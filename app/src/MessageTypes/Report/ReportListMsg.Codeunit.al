@@ -32,7 +32,7 @@ codeunit 10035593 "Report List Msg ori" implements "Msg Interface ori", "Msg Dis
 
     procedure GetSelectionDescription(): Text
     var
-        SelectionLbl: Label 'List reports visible to the current user, optionally filtered by processing-only status. Read-only. Use Orchestrator.Report.Get for one report.', Comment = 'is-IS=Lista skýrslur sem núverandi notandi sér, mögulega síaðar eftir því hvort þær séu vinnsluskýrslur. Lesaðgerð. Notaðu Orchestrator.Report.Get fyrir eina skýrslu.';
+        SelectionLbl: Label 'List reports visible to the current user, optionally filtered by name or caption text and by processing-only status. Read-only. Use Orchestrator.Report.Get for one report.', Comment = 'is-IS=Lista skýrslur sem núverandi notandi sér, mögulega síaðar eftir texta í heiti eða skýringartexta og eftir því hvort þær séu vinnsluskýrslur. Lesaðgerð. Notaðu Orchestrator.Report.Get fyrir eina skýrslu.';
     begin
         exit(SelectionLbl);
     end;
@@ -55,6 +55,7 @@ codeunit 10035593 "Report List Msg ori" implements "Msg Interface ori", "Msg Dis
         ContractMgt: Codeunit "Msg Contract Mgt ori";
     begin
         Parameters.Add(ContractMgt.Parameter('processingOnly', 'boolean', false, 'When supplied, limits results to processing-only or output reports.'));
+        Parameters.Add(ContractMgt.Parameter('search', 'string', false, 'When supplied, limits results to reports whose name or caption contains this text, ignoring case. Empty text lists every report.'));
         exit(true);
     end;
 
@@ -82,6 +83,7 @@ codeunit 10035593 "Report List Msg ori" implements "Msg Interface ori", "Msg Dis
         Parts: Codeunit "Orch B2 Contract Parts ori";
     begin
         Parts.AddRuntimeError(Errors, 'processingOnly is not a boolean.', 'Send true, false, or omit processingOnly.');
+        Parts.AddContractError(Errors, "Bifrost Error Code ori"::InvalidParameterFormat, '"search" must be text.', 'data.search is an object or array.', 'Send search as text, or leave it out to list every report.');
         exit(true);
     end;
 
@@ -112,7 +114,7 @@ codeunit 10035593 "Report List Msg ori" implements "Msg Interface ori", "Msg Dis
         ContractMgt: Codeunit "Msg Contract Mgt ori";
         Steps: JsonArray;
     begin
-        Steps.Add(ContractMgt.WorkflowStep('Orchestrator.Report.List', 'Find the reportId, optionally with processingOnly.'));
+        Steps.Add(ContractMgt.WorkflowStep('Orchestrator.Report.List', 'Find the reportId, optionally with search and processingOnly.'));
         Steps.Add(ContractMgt.WorkflowStep('Orchestrator.Report.Get', 'Confirm what the report is and read its layouts and saved preset.'));
         Steps.Add(ContractMgt.WorkflowStep('Orchestrator.Report.SaveAs', 'Render a report that produces a document; use Orchestrator.Report.Run for a processing-only report.'));
         Workflow.Add('steps', Steps);
@@ -129,13 +131,13 @@ codeunit 10035593 "Report List Msg ori" implements "Msg Interface ori", "Msg Dis
 
     procedure GetOverview(var Overview: Text): Boolean
     begin
-        Overview := 'Lists the reports available to the current user with their id, name, caption, whether they are processing-only, default layout, first data item table and request page, optionally only the processing-only ones. Use it to find a reportId for Orchestrator.Report.Get, Orchestrator.Report.SaveAs or Orchestrator.Report.Run.';
+        Overview := 'Lists the reports available to the current user with their id, name, caption, whether they are processing-only, default layout, first data item table and request page, optionally only the processing-only ones and only those whose name or caption contains the search text. Use it to find a reportId for Orchestrator.Report.Get, Orchestrator.Report.SaveAs or Orchestrator.Report.Run.';
         exit(true);
     end;
 
     procedure GetNotes(var Notes: Text): Boolean
     begin
-        Notes := 'Obsolete reports are excluded by the Report Metadata source. The answer has no status key. processingOnly is the only filter: destructive batch jobs such as Date Compress G/L Entries and Delete Invoiced Sales Orders are listed next to harmless ones, so confirm a report with Orchestrator.Report.Get before running it.';
+        Notes := 'Obsolete reports are excluded by the Report Metadata source. The answer has no status key. search matches the name and caption, ignoring case, and combines with processingOnly. Destructive batch jobs such as Date Compress G/L Entries and Delete Invoiced Sales Orders are listed next to harmless ones, so confirm a report with Orchestrator.Report.Get before running it.';
         exit(true);
     end;
 
