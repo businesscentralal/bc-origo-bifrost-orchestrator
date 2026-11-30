@@ -174,7 +174,7 @@ codeunit 96453 "Orch B2 Contract Tests"
         // [WHEN] The current contract is generated.
         // [THEN] All entries, their order, codes and text are identical.
         AssertMainErrors("Message Type ori"::"Orchestrator.Report.List",
-            '[{"code":"BusinessCentralError","error":"Business Central''s own error text","when":"processingOnly is not a boolean.","fix":"Send true, false, or omit processingOnly."}]');
+            '[{"code":"BusinessCentralError","error":"Business Central''s own error text","when":"processingOnly is not a boolean.","fix":"Send true, false, or omit processingOnly."},{"code":"InvalidParameterFormat","error":"\"search\" must be text.","when":"data.search is an object or array.","fix":"Send search as text, or leave it out to list every report."}]');
     end;
 
     /// <summary>Preserves the main errors chapter for Orchestrator.Report.Run.</summary>

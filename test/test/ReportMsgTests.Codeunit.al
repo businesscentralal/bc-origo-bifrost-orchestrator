@@ -435,6 +435,101 @@ codeunit 96416 "Report Msg Tests"
             'Preset table should be write-restricted');
     end;
 
+    // --- Report.List search (#277) ---
+
+    /// <summary>Issue #277 AC02: search keeps only reports whose name or caption contains the text, ignoring case, and lists fewer than all.</summary>
+    [Test]
+    procedure Scenario_277_AC02_ListSearchFiltersNameOrCaption()
+    var
+        TempArgument: Record "Message Argument ori" temporary;
+        TempAllArgument: Record "Message Argument ori" temporary;
+        Handler: Codeunit "Report Msg Handler ori";
+        Reports: JsonArray;
+        ReportToken: JsonToken;
+        NameToken: JsonToken;
+        CaptionToken: JsonToken;
+        FilteredCount: Integer;
+        AllCount: Integer;
+    begin
+        // [GIVEN] The full report list
+        CreateArgument(TempAllArgument, '{}');
+        Handler.ExecuteList(TempAllArgument);
+        AllCount := ReadReports(TempAllArgument, Reports);
+
+        // [WHEN] Report.List is called with search "cUsToMeR"
+        CreateArgument(TempArgument, '{"search":"cUsToMeR"}');
+        Handler.ExecuteList(TempArgument);
+        FilteredCount := ReadReports(TempArgument, Reports);
+
+        // [THEN] Some reports match, fewer than all, and each one names customer in its name or caption
+        Assert.IsTrue(FilteredCount > 0, 'At least one report matches Customer');
+        Assert.IsTrue(FilteredCount < AllCount, 'search filters the list');
+        foreach ReportToken in Reports do begin
+            ReportToken.AsObject().Get('name', NameToken);
+            ReportToken.AsObject().Get('caption', CaptionToken);
+            Assert.IsTrue(
+                NameToken.AsValue().AsText().ToLower().Contains('customer') or CaptionToken.AsValue().AsText().ToLower().Contains('customer'),
+                'Every returned report matches the search text');
+        end;
+    end;
+
+    /// <summary>Issue #277 AC02 edge: search combines with processingOnly, and a text no report carries returns an empty list.</summary>
+    [Test]
+    procedure Scenario_277_AC02_ListSearchCombinesAndEmpty()
+    var
+        TempArgument: Record "Message Argument ori" temporary;
+        Handler: Codeunit "Report Msg Handler ori";
+        Reports: JsonArray;
+        ReportToken: JsonToken;
+        ProcessingOnlyToken: JsonToken;
+    begin
+        // [WHEN] search is combined with processingOnly=false
+        CreateArgument(TempArgument, '{"search":"Customer","processingOnly":false}');
+        Handler.ExecuteList(TempArgument);
+        ReadReports(TempArgument, Reports);
+        // [THEN] Only output reports are returned
+        foreach ReportToken in Reports do begin
+            ReportToken.AsObject().Get('processingOnly', ProcessingOnlyToken);
+            Assert.IsFalse(ProcessingOnlyToken.AsValue().AsBoolean(), 'processingOnly still applies next to search');
+        end;
+
+        // [WHEN] search names no report
+        Clear(TempArgument);
+        TempArgument.DeleteAll();
+        CreateArgument(TempArgument, '{"search":"zz-no-report-277-zz"}');
+        Handler.ExecuteList(TempArgument);
+        // [THEN] The list and the count are empty
+        Assert.AreEqual(0, ReadReports(TempArgument, Reports), 'No report matches the text');
+    end;
+
+    /// <summary>Issue #277 AC02 invalid input: an object as search is refused with InvalidParameterFormat instead of being ignored.</summary>
+    [Test]
+    procedure Scenario_277_AC02_ListSearchNotTextIsRefused()
+    var
+        TempArgument: Record "Message Argument ori" temporary;
+        Handler: Codeunit "Report Msg Handler ori";
+    begin
+        // [GIVEN] search is an object
+        CreateArgument(TempArgument, '{"search":{"name":"Customer"}}');
+        // [WHEN] Report.List runs
+        asserterror Handler.ExecuteList(TempArgument);
+        // [THEN] The call fails and names the parameter
+        Assert.ExpectedError('"search" must be text.');
+    end;
+
+    local procedure ReadReports(var TempArgument: Record "Message Argument ori" temporary; var Reports: JsonArray): Integer
+    var
+        ResponseJson: JsonObject;
+        Token: JsonToken;
+    begin
+        ResponseJson := TempArgument.GetResponseJson();
+        Assert.IsTrue(ResponseJson.Get('reports', Token), 'Missing reports array');
+        Reports := Token.AsArray();
+        Assert.IsTrue(ResponseJson.Get('count', Token), 'Missing count');
+        Assert.AreEqual(Reports.Count(), Token.AsValue().AsInteger(), 'count equals the number of returned reports');
+        exit(Reports.Count());
+    end;
+
     // --- Helpers ---
 
     local procedure BuildJson(JsonText: Text) Result: JsonObject

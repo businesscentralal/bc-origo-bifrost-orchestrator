@@ -27,17 +27,19 @@ codeunit 10035592 "Report Msg Handler ori"
         ProcessingOnlyFilter: Boolean;
         HasProcessingOnlyFilter: Boolean;
         ProcessingOnlyToken: JsonToken;
+        SearchText: Text;
     begin
         RequestJson := Argument.GetRequestJson();
         if RequestJson.Get('processingOnly', ProcessingOnlyToken) then begin
             HasProcessingOnlyFilter := true;
             ProcessingOnlyFilter := ProcessingOnlyToken.AsValue().AsBoolean();
         end;
+        SearchText := GetSearchText(Argument, RequestJson);
 
         ReportMeta.SetLoadFields(ID, Name, Caption, ProcessingOnly, DefaultLayout, FirstDataItemTableID, UseRequestPage);
         if ReportMeta.FindSet() then
             repeat
-                if not HasProcessingOnlyFilter or (ReportMeta.ProcessingOnly = ProcessingOnlyFilter) then begin
+                if (not HasProcessingOnlyFilter or (ReportMeta.ProcessingOnly = ProcessingOnlyFilter)) and MatchesSearch(ReportMeta, SearchText) then begin
                     Clear(ReportJson);
                     ReportJson.Add('id', ReportMeta.ID);
                     ReportJson.Add('name', ReportMeta.Name);
@@ -334,6 +336,37 @@ codeunit 10035592 "Report Msg Handler ori"
             RaiseParameterError(Argument, "Bifrost Error Code ori"::MissingParameter, MissingReportIdErr, 'reportId', '', ReportIdExpectedTok, MissingReportIdNextStepTok);
         if not TryReadInteger(ReportIdToken, ReportId) then
             RaiseParameterError(Argument, "Bifrost Error Code ori"::InvalidParameterFormat, ReportIdNotIntegerErr, 'reportId', Format(ReportIdToken), ReportIdExpectedTok, MissingReportIdNextStepTok);
+    end;
+
+    /// <summary>
+    /// Reads the optional search text of Orchestrator.Report.List (#277), lower-cased and trimmed. An empty text means no filter.
+    /// </summary>
+    local procedure GetSearchText(var Argument: Record "Message Argument ori"; RequestJson: JsonObject): Text
+    var
+        SearchToken: JsonToken;
+        SearchNotTextErr: Label '"search" must be text.', Comment = 'is-IS="search" verður að vera texti.';
+        SearchExpectedTok: Label 'part of a report name or caption', Comment = 'is-IS=hluti af heiti eða skýringartexta skýrslu';
+        SearchNextStepTok: Label 'Send search as text, for example "Customer", or leave search out to list every report.', Comment = 'is-IS=Sendu search sem texta, til dæmis "Customer", eða slepptu search til að fá allar skýrslur.';
+    begin
+        if not RequestJson.Get('search', SearchToken) then
+            exit('');
+        if not SearchToken.IsValue() then
+            RaiseParameterError(Argument, "Bifrost Error Code ori"::InvalidParameterFormat, SearchNotTextErr, 'search', Format(SearchToken), SearchExpectedTok, SearchNextStepTok);
+        if SearchToken.AsValue().IsNull() then
+            exit('');
+        exit(SearchToken.AsValue().AsText().Trim().ToLower());
+    end;
+
+    /// <summary>
+    /// Tells whether a report matches the search text: the text occurs in the report name or caption, ignoring case.
+    /// </summary>
+    local procedure MatchesSearch(var ReportMeta: Record "Report Metadata"; SearchText: Text): Boolean
+    begin
+        if SearchText = '' then
+            exit(true);
+        if ReportMeta.Name.ToLower().Contains(SearchText) then
+            exit(true);
+        exit(ReportMeta.Caption.ToLower().Contains(SearchText));
     end;
 
     local procedure ParseFormat(var Argument: Record "Message Argument ori"; RequestJson: JsonObject): ReportFormat
