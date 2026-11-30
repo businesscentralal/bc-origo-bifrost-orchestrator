@@ -22,24 +22,36 @@ codeunit 96467 "Overview Navigation Tests ori"
         VerifyNavigation(1039);
     end;
 
-    /// <summary>AC01/AC03: Setup retains its configuration entry and contains no moved actions or Tools group.</summary>
+    /// <summary>AC01/AC03: Setup retains configuration and keeps legacy operational actions hidden.</summary>
     [Test]
     procedure AC03_SetupContainsOnlyConfiguration()
+    begin
+        VerifyHiddenSetupActions(1033);
+        VerifyHiddenSetupActions(1039);
+    end;
+
+    local procedure VerifyHiddenSetupActions(LanguageId: Integer)
     var
-        PageAction: Record "Page Action";
         Setup: TestPage "Setup ori";
         OrchestratorSetup: TestPage "Scheduler Setup ori";
+        PreviousLanguage: Integer;
     begin
-        PageAction.SetRange("Page ID", Page::"Setup ori");
-        PageAction.SetFilter(Name, 'Playbooks|Tools|PlaybookInstances|TableData|TableDataWorksheet|CopyTablesMapping|CopyPlans');
-        Assert.IsTrue(PageAction.IsEmpty(), 'Moved operational actions must be absent from Setup metadata');
+        PreviousLanguage := GlobalLanguage();
+        GlobalLanguage(LanguageId);
         Setup.OpenView();
+        Assert.IsFalse(Setup.Playbooks.Visible(), 'Legacy Playbooks stays hidden on Setup');
+        Assert.IsFalse(Setup.PlaybookInstances.Visible(), 'Legacy PlaybookInstances stays hidden on Setup');
+        Assert.IsFalse(Setup.TableData.Visible(), 'Legacy TableData stays hidden on Setup');
+        Assert.IsFalse(Setup.TableDataWorksheet.Visible(), 'Legacy TableDataWorksheet stays hidden on Setup');
+        Assert.IsFalse(Setup.CopyTablesMapping.Visible(), 'Legacy CopyTablesMapping stays hidden on Setup');
+        Assert.IsFalse(Setup.CopyPlans.Visible(), 'Legacy CopyPlans stays hidden on Setup');
         Assert.IsTrue(Setup.OrchestratorSetup.Enabled(), 'Setup retains its Orchestrator configuration entry');
         OrchestratorSetup.Trap();
         Setup.OrchestratorSetup.Invoke();
         Assert.IsTrue(OrchestratorSetup.Editable(), 'The configuration page opens');
         OrchestratorSetup.Close();
         Setup.Close();
+        GlobalLanguage(PreviousLanguage);
     end;
 
     /// <summary>AC01/AC02: placement, captions and tooltips remain correct in both locales.</summary>

@@ -21,7 +21,8 @@ Business Central release versioning (`major.minor.build.revision`).
 ## [28.0.7.0] — Unreleased — Issue #273
 
 ### Changed
-- Bifröst Related now opens Orchestrator setup immediately after Bifrost Setup, then Playbooks and Tools. The original Setup extension retains only the setup entry; permissions and target pages are unchanged.
+- Requires Foundation 28.0.19.0, the first release containing the Bifröst overview page.
+- Bifröst Related now opens Orchestrator setup immediately after Bifrost Setup, then Playbooks and Tools. The original Setup extension shows only the setup entry; shipped operational controls remain hidden for compatibility. Permissions and target pages are unchanged.
 - Runtime help, README and Icelandic translations follow the new navigation. Existing navigation tests use Bifröst.
 
 ### Added

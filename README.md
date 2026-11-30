@@ -442,7 +442,7 @@ Finance wants the nightly *Aged Accounts Receivable* report generated every work
 
 | App | ID | Purpose |
 | --- | --- | --- |
-| Bifrost Foundation | `7505e808-6e52-4b96-a328-82573391297a` | Origo 28.0.0.0 — the message-type kernel (`Message Type ori`, `Msg Interface ori`, `Message Argument ori`, `Dispatcher ori`, `Secret Store ori`, `User Setup ori`, the Queue → Task → Data API route). |
+| Bifrost Foundation | `7505e808-6e52-4b96-a328-82573391297a` | Origo 28.0.19.0 or later — the Bifröst overview page and message-type kernel (`Message Type ori`, `Msg Interface ori`, `Message Argument ori`, `Dispatcher ori`, `Secret Store ori`, `User Setup ori`, the Queue → Task → Data API route). |
 
 This is the only AL dependency. Bifrost Orchestrator does **not** depend on Bifrost Bragi (chat,
 language models, MCP Tool Server).
