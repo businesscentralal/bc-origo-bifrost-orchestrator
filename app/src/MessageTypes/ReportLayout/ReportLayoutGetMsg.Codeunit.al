@@ -40,9 +40,11 @@ codeunit 10035613 "Report Layout Get Msg ori" implements "Msg Interface ori", "M
     var
         Builder: TextBuilder;
         SelectionLbl: Label 'Export the bytes of one report layout, extension or user-defined, as base64. Read-only. Use Orchestrator.ReportLayout.List first to find the layout name and appId, or Orchestrator.ReportLayout.Set to import a layout.', Comment = 'is-IS=Fluttu út gögn eins skýrsluútlits, úr viðbót eða notandaskilgreind, sem base64. Lesaðgerð. Notaðu Orchestrator.ReportLayout.List fyrst til að finna heiti útlitsins og appId, eða Orchestrator.ReportLayout.Set til að flytja inn útlit.';
+        WordAddinGetLbl: Label 'The Business Central Word add-in needs current report metadata. Get exports the stored bytes and does not run Update and Export Layout. If the add-in shows no fields, export the layout from Report Layouts > Layout > Update and Export Layout, edit it, then import it with Orchestrator.ReportLayout.Set.', Comment = 'is-IS=Business Central Word-viðbótin þarf núverandi lýsigögn skýrslu. Get flytur út vistuðu gögnin og keyrir ekki Update and Export Layout. Ef viðbótin sýnir enga reiti skaltu flytja útlitið út með Report Layouts > Layout > Update and Export Layout, breyta því og flytja það inn með Orchestrator.ReportLayout.Set.';
     begin
         Builder.AppendLine(SelectionLbl);
         Builder.AppendLine(MimeHelpLbl);
+        Builder.AppendLine(WordAddinGetLbl);
         Builder.AppendLine(DeletePolicyLbl);
         exit(Builder.ToText());
     end;
