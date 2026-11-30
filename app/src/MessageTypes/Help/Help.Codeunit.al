@@ -140,6 +140,7 @@ codeunit 10035576 "Help ori"
         AppendRosterRow(O, EnabledTypes, 'Sales.Quote.Pdf', '| `Sales.Quote.Pdf` | `quoteNo` or `quoteId` | Print a sales quote as PDF |');
         AppendRosterRow(O, EnabledTypes, 'Help.Orchestrator.Get', '| `Help.Orchestrator.Get` | none | This help document |');
         O.AppendLine('');
+        BuildWordLayoutGuide(O);
         O.AppendLine('## Run Reporting — `_run` and `_steps`');
         O.AppendLine('');
         O.AppendLine('The runner maintains two reserved top-level workspace keys. Reference them together');
@@ -263,6 +264,26 @@ codeunit 10035576 "Help ori"
         BuildSchedulingGuide(O);
         BuildLLMPatternsGuide(O);
         BuildAgentRules(O);
+    end;
+
+    local procedure BuildWordLayoutGuide(var O: TextBuilder)
+    var
+        WordHeadLbl: Label '## Editing Word layouts', Comment = 'is-IS=## Breyta Word-útlitum';
+        WordInstallLbl: Label 'Install the add-in in Word under Home > Add-ins > More Add-ins: "Dynamics 365 Business Central Word add-in". A Business Central tab then appears. It offers Add Data (Data, Labels, Report Information), Insert table (repeater), Insert layout comment (shown while designing, not rendered) and Hide if empty (Hide Field if Zero, Hide Empty Table, Hide Empty Table Row, Hide Empty Table Column). Docs: https://learn.microsoft.com/en-us/dynamics365/business-central/ui-design-word-layouts-business-central-add-in', Comment = 'is-IS=Settu viðbótina upp í Word undir Home > Add-ins > More Add-ins: "Dynamics 365 Business Central Word add-in". Þá birtist flipinn Business Central. Þar eru Add Data (Data, Labels, Report Information), Insert table (endurtekning), Insert layout comment (sýnd við hönnun, ekki birt í skýrslu) og Hide if empty (Hide Field if Zero, Hide Empty Table, Hide Empty Table Row, Hide Empty Table Column). Leiðbeiningar: https://learn.microsoft.com/en-us/dynamics365/business-central/ui-design-word-layouts-business-central-add-in';
+        WordMetaLbl: Label 'The add-in needs a file with current report metadata, or it cannot list fields. Export with Report Layouts > Layout > Update and Export Layout, or create a blank Word layout first. Orchestrator.ReportLayout.Get exports the stored bytes and does not run Update and Export Layout.', Comment = 'is-IS=Viðbótin þarf skrá með núverandi lýsigögnum skýrslu, annars getur hún ekki sýnt reiti. Fluttu út með Report Layouts > Layout > Update and Export Layout, eða búðu fyrst til autt Word-útlit. Orchestrator.ReportLayout.Get flytur út vistuðu gögnin og keyrir ekki Update and Export Layout.';
+        WordSetLbl: Label 'Import the edited .docx with Orchestrator.ReportLayout.Set as a user-defined layout (layoutFormat Word). Extension-provided layouts cannot be replaced: import a copy and test it with Orchestrator.Report.SaveAs. In version 29, replacing a layout sets its Layout Status to Draft; set it to Approved to make it selectable on request pages.', Comment = 'is-IS=Fluttu breytta .docx-skrá inn með Orchestrator.ReportLayout.Set sem notandaskilgreint útlit (layoutFormat Word). Ekki er hægt að skipta út útlitum úr viðbótum: fluttu inn afrit og prófaðu það með Orchestrator.Report.SaveAs. Í útgáfu 29 fær útlit stöðuna Draft (Layout Status) þegar því er skipt út; settu það á Approved til að hægt sé að velja það á beiðnisíðum.';
+        WordFallbackLbl: Label 'Without the add-in, Word''s XML Mapping Pane also works. Related: Set up reusable themes and header/footer layouts, https://learn.microsoft.com/en-us/dynamics365/business-central/ui-design-word-layouts-business-central-add-in', Comment = 'is-IS=Án viðbótarinnar virkar XML Mapping Pane í Word einnig. Tengt: Set up reusable themes and header/footer layouts, https://learn.microsoft.com/en-us/dynamics365/business-central/ui-design-word-layouts-business-central-add-in';
+    begin
+        O.AppendLine(WordHeadLbl);
+        O.AppendLine('');
+        O.AppendLine(WordInstallLbl);
+        O.AppendLine('');
+        O.AppendLine(WordMetaLbl);
+        O.AppendLine('');
+        O.AppendLine(WordSetLbl);
+        O.AppendLine('');
+        O.AppendLine(WordFallbackLbl);
+        O.AppendLine('');
     end;
 
     local procedure BuildToolsNavigationGuide(var O: TextBuilder)

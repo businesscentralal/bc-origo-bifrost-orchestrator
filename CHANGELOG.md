@@ -5,6 +5,11 @@ All notable changes to Bifrost Orchestrator are documented here.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this app uses
 Business Central release versioning (`major.minor.build.revision`).
 
+## [Unreleased] — Issue #279
+
+### Changed
+- `Orchestrator.ReportLayout.Get` (**Report Layout Get Msg ori**) and `Orchestrator.ReportLayout.Set` (**Report Layout Set Msg ori**) notes, and `Help.Orchestrator.Get` (**Help ori**, new "Editing Word layouts" section), describe editing Word layouts with the Dynamics 365 Business Central Word add-in: Get does not run Update and Export Layout, Set imports a user-defined copy, and in version 29 a replaced layout becomes Draft. en-US and is-IS; no new objects.
+
 ## [Unreleased] — Issue #277
 
 ### Fixed
