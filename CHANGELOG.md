@@ -5,6 +5,13 @@ All notable changes to Bifrost Orchestrator are documented here.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this app uses
 Business Central release versioning (`major.minor.build.revision`).
 
+## [Unreleased] — Issue #277
+
+### Fixed
+- `Help.Orchestrator.Get` (**Help ori**, 10035576) now counts and lists only the message types of this app that are enabled for the caller in this company (`IsEnabled()`), as the installed catalogue does: a type that is off (for example `Orchestrator.Telegram.Message` without a Telegram chat, or a document type without read permission) is neither counted nor given a table row. The overview also says that the `Sales.*`, `Purchase.*` and `Help.Orchestrator.Get` types belong to this app, so the count is not compared with the `Orchestrator.*` prefix alone (the UAT sweep's 23 = the `Orchestrator.*` types only).
+- `Orchestrator.Report.List` (**Report Msg Handler ori** 10035592, **Report List Msg ori** 10035593) accepts the documented `search` parameter: it keeps the reports whose name or caption contains the text, ignoring case, and combines with `processingOnly`. A `search` that is an object or array is refused with `InvalidParameterFormat`; the contract declares the parameter and the error. English and Icelandic texts.
+- Tests: `Report Msg Tests` (96416) +3, `Misc Msg Smoke Tests` (96422) +1 and the #228 roster test now follows `IsEnabled()`, `Orch B2 Contract Tests` (96453) Report.List errors fixture carries the new entry. No object IDs added.
+
 ## [Unreleased] — Issue #275
 
 ### Fixed

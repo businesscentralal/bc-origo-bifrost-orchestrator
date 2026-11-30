@@ -24,25 +24,57 @@ codeunit 10035576 "Help ori"
         exit(O.ToText());
     end;
 
-    /// <summary>Counts the message types this app registers, from the enum values in the app's object ID range, so the overview cannot go stale.</summary>
-    local procedure RosterCount() Count: Integer
+    /// <summary>
+    /// Collects the message types this app registers that are enabled for the caller (#277): the enum values in the
+    /// app's object ID range whose IsEnabled() answers true, as the installed catalogue lists them. A type that is off
+    /// for this user or company (no read permission on its table, no Telegram chat) is neither counted nor listed.
+    /// </summary>
+    local procedure CollectEnabledTypes(var EnabledTypes: List of [Text])
     var
         MessageType: Enum "Message Type ori";
-        Ordinal: Integer;
+        Names: List of [Text];
+        Ordinals: List of [Integer];
+        Index: Integer;
+        Enabled: Boolean;
     begin
-        foreach Ordinal in MessageType.Ordinals() do
-            if (Ordinal >= 10035535) and (Ordinal <= 10035634) then
-                Count += 1;
+        Names := MessageType.Names();
+        Ordinals := MessageType.Ordinals();
+        for Index := 1 to Ordinals.Count() do
+            if (Ordinals.Get(Index) >= 10035535) and (Ordinals.Get(Index) <= 10035634) then begin
+                Enabled := false;
+                if TryIsEnabled("Message Type ori".FromInteger(Ordinals.Get(Index)), Enabled) then
+                    if Enabled then
+                        EnabledTypes.Add(Names.Get(Index));
+            end;
+    end;
+
+    [TryFunction]
+    local procedure TryIsEnabled(MessageType: Enum "Message Type ori"; var Enabled: Boolean)
+    var
+        MessageTypeInterface: Interface "Msg Interface ori";
+    begin
+        MessageTypeInterface := MessageType;
+        Enabled := MessageTypeInterface.IsEnabled();
+    end;
+
+    /// <summary>Appends one row of the message type table when the type is enabled for the caller.</summary>
+    local procedure AppendRosterRow(var O: TextBuilder; EnabledTypes: List of [Text]; TypeName: Text; Row: Text)
+    begin
+        if EnabledTypes.Contains(TypeName) then
+            O.AppendLine(Row);
     end;
 
     local procedure BuildOverview(var O: TextBuilder)
     var
-        RosterSummaryLbl: Label '%1 Bifrost message types for managing job queues, building workflow playbooks, generating reports, and sending purchase orders, sales quotes and sales order confirmations.', Locked = true, Comment = '%1 = number of registered message types; invariant technical help.';
-        RosterHeadingLbl: Label '## Message Types (%1)', Locked = true, Comment = '%1 = number of registered message types; invariant Markdown heading.';
+        EnabledTypes: List of [Text];
+        RosterSummaryLbl: Label '%1 Bifrost message types for managing job queues, building workflow playbooks, generating reports, and sending purchase orders, sales quotes and sales order confirmations.', Locked = true, Comment = '%1 = number of registered message types enabled for the caller; invariant technical help.';
+        RosterHeadingLbl: Label '## Message Types (%1)', Locked = true, Comment = '%1 = number of registered message types enabled for the caller; invariant Markdown heading.';
     begin
+        CollectEnabledTypes(EnabledTypes);
         O.AppendLine('# Job Queue Orchestrator & Playbook Workflow Engine');
         O.AppendLine('');
-        O.AppendLine(StrSubstNo(RosterSummaryLbl, RosterCount()));
+        O.AppendLine(StrSubstNo(RosterSummaryLbl, EnabledTypes.Count()));
+        O.AppendLine('The count and the table below hold only the types enabled for you in this company. Not every type uses the `Orchestrator.` prefix: the `Sales.*`, `Purchase.*` and `Help.Orchestrator.Get` types belong to this app too.');
         O.AppendLine('Call `Help.Implementation.Get` with `subject = "<type>"` for per-type technical guides.');
         O.AppendLine('');
         O.AppendLine('## Quick Decision Tree for AI Agents');
@@ -73,40 +105,40 @@ codeunit 10035576 "Help ori"
         O.AppendLine('');
         BuildSafeAuthoringGuide(O);
         BuildWorkedExamples(O);
-        O.AppendLine(StrSubstNo(RosterHeadingLbl, RosterCount()));
+        O.AppendLine(StrSubstNo(RosterHeadingLbl, EnabledTypes.Count()));
         O.AppendLine('');
         O.AppendLine('| Type | Required parameters | Description |');
         O.AppendLine('|---|---|---|');
-        O.AppendLine('| `Orchestrator.Entry.Run` | `id` | Execute entry immediately (one-time) |');
-        O.AppendLine('| `Orchestrator.Entry.Restart` | `id` | Restart a failed/held entry |');
-        O.AppendLine('| `Orchestrator.Entry.Register` | `jobQueueEntryId` | Register a Job Queue Entry as an orchestrator entry |');
-        O.AppendLine('| `Orchestrator.Entry.Schedule` | `id` | Delete + immediately reschedule entry |');
-        O.AppendLine('| `Orchestrator.Email.Send` | `outboxSystemId` | Send an email (same params as Email.Draft.Set) |');
-        O.AppendLine('| `Orchestrator.Status.Get` | none | Get orchestrator health + entry counts |');
-        O.AppendLine('| `Orchestrator.Status.Restart` | none | Restart orchestrator unconditionally |');
-        O.AppendLine('| `Orchestrator.Status.RestartIfNeeded` | none | Restart only if not running |');
-        O.AppendLine('| `Orchestrator.JobQueueEntry.Restart` | `id` | Restart any Job Queue Entry |');
-        O.AppendLine('| `Orchestrator.JobQueueEntry.RestartIfNeeded` | `id` | Restart only if in Error/On Hold |');
-        O.AppendLine('| `Orchestrator.Playbook.Run` | `playbookCode` | Execute playbook, return results |');
-        O.AppendLine('| `Orchestrator.Playbook.Schedule` | `playbookCode`, `recurringTemplateCode` | Schedule playbook as an Orchestrator Entry with recurring template |');
-        O.AppendLine('| `Orchestrator.Playbook.Enqueue` | `playbookCode` | Queue playbook for one-time execution with custom data |');
-        O.AppendLine('| `Orchestrator.Playbook.Verify` | `playbookCode` | Read a playbook and return errors and warnings (unknown message type or role, bad template, ungated per-item write ...) before it runs |');
-        O.AppendLine('| `Orchestrator.Telegram.Message` | `message` | Send a Telegram message to the current user |');
-        O.AppendLine('| `Orchestrator.Report.List` | none | List available reports with metadata |');
-        O.AppendLine('| `Orchestrator.Report.Get` | `reportId` | Get report details, layouts, and saved preset |');
-        O.AppendLine('| `Orchestrator.ReportLayout.List` | `reportId` | List extension and user-defined report layouts |');
-        O.AppendLine('| `Orchestrator.ReportLayout.Get` | `reportId`, `name` | Export layout bytes without changing defaults |');
-        O.AppendLine('| `Orchestrator.Report.SaveAs` | `reportId` (`format` optional, default PDF) | Generate report output (PDF, Excel, Word, XML) |');
-        O.AppendLine('| `Purchase.Order.Send` | `documentNo` or `documentId` | Send a purchase order through the Document Sending Profile |');
-        O.AppendLine('| `Sales.Quote.Send` | `documentNo` or `documentId` | Send a sales quote through the Document Sending Profile |');
-        O.AppendLine('| `Sales.OrderConfirmation.Send` | `documentNo` or `documentId` | Send a sales order confirmation through the Document Sending Profile |');
-        O.AppendLine('| `Orchestrator.Report.Run` | `reportId` | Run a processing-only report (batch job) |');
-        O.AppendLine('| `Sales.OrderConfirmation.Pdf` | `orderNo` or `orderId` | Print a sales order confirmation (Report Selections usage S.Order) as PDF; when Archive Orders is on, stores a Sales Header Archive version that cannot be removed over MCP |');
-        O.AppendLine('| `Purchase.Order.Pdf` | `orderNo` or `orderId` | Print a purchase order (Report Selections usage P.Order) as PDF; writes an interaction log entry when an interaction template is set up. The standard report does not archive the order on this call |');
-        O.AppendLine('| `Orchestrator.Workspace.Preview` | none | Preview seeded workspace (_sys dates, _who user context) |');
-        O.AppendLine('| `Orchestrator.ReportLayout.Set` | `reportId` + one of: import `name`, `layoutFormat` and `layoutBase64` or `stagingId`; select default `name` and `setAsDefault: true` (no `layoutFormat`); clear default `clearDefault: true` (no `name`, `layoutFormat` or layout source) | Import a user-defined report layout, select an existing layout as the report default, or clear the report default |');
-        O.AppendLine('| `Sales.Quote.Pdf` | `quoteNo` or `quoteId` | Print a sales quote as PDF |');
-        O.AppendLine('| `Help.Orchestrator.Get` | none | This help document |');
+        AppendRosterRow(O, EnabledTypes, 'Orchestrator.Entry.Run', '| `Orchestrator.Entry.Run` | `id` | Execute entry immediately (one-time) |');
+        AppendRosterRow(O, EnabledTypes, 'Orchestrator.Entry.Restart', '| `Orchestrator.Entry.Restart` | `id` | Restart a failed/held entry |');
+        AppendRosterRow(O, EnabledTypes, 'Orchestrator.Entry.Register', '| `Orchestrator.Entry.Register` | `jobQueueEntryId` | Register a Job Queue Entry as an orchestrator entry |');
+        AppendRosterRow(O, EnabledTypes, 'Orchestrator.Entry.Schedule', '| `Orchestrator.Entry.Schedule` | `id` | Delete + immediately reschedule entry |');
+        AppendRosterRow(O, EnabledTypes, 'Orchestrator.Email.Send', '| `Orchestrator.Email.Send` | `outboxSystemId` | Send an email (same params as Email.Draft.Set) |');
+        AppendRosterRow(O, EnabledTypes, 'Orchestrator.Status.Get', '| `Orchestrator.Status.Get` | none | Get orchestrator health + entry counts |');
+        AppendRosterRow(O, EnabledTypes, 'Orchestrator.Status.Restart', '| `Orchestrator.Status.Restart` | none | Restart orchestrator unconditionally |');
+        AppendRosterRow(O, EnabledTypes, 'Orchestrator.Status.RestartIfNeeded', '| `Orchestrator.Status.RestartIfNeeded` | none | Restart only if not running |');
+        AppendRosterRow(O, EnabledTypes, 'Orchestrator.JobQueueEntry.Restart', '| `Orchestrator.JobQueueEntry.Restart` | `id` | Restart any Job Queue Entry |');
+        AppendRosterRow(O, EnabledTypes, 'Orchestrator.JobQueueEntry.RestartIfNeeded', '| `Orchestrator.JobQueueEntry.RestartIfNeeded` | `id` | Restart only if in Error/On Hold |');
+        AppendRosterRow(O, EnabledTypes, 'Orchestrator.Playbook.Run', '| `Orchestrator.Playbook.Run` | `playbookCode` | Execute playbook, return results |');
+        AppendRosterRow(O, EnabledTypes, 'Orchestrator.Playbook.Schedule', '| `Orchestrator.Playbook.Schedule` | `playbookCode`, `recurringTemplateCode` | Schedule playbook as an Orchestrator Entry with recurring template |');
+        AppendRosterRow(O, EnabledTypes, 'Orchestrator.Playbook.Enqueue', '| `Orchestrator.Playbook.Enqueue` | `playbookCode` | Queue playbook for one-time execution with custom data |');
+        AppendRosterRow(O, EnabledTypes, 'Orchestrator.Playbook.Verify', '| `Orchestrator.Playbook.Verify` | `playbookCode` | Read a playbook and return errors and warnings (unknown message type or role, bad template, ungated per-item write ...) before it runs |');
+        AppendRosterRow(O, EnabledTypes, 'Orchestrator.Telegram.Message', '| `Orchestrator.Telegram.Message` | `message` | Send a Telegram message to the current user |');
+        AppendRosterRow(O, EnabledTypes, 'Orchestrator.Report.List', '| `Orchestrator.Report.List` | none | List available reports with metadata |');
+        AppendRosterRow(O, EnabledTypes, 'Orchestrator.Report.Get', '| `Orchestrator.Report.Get` | `reportId` | Get report details, layouts, and saved preset |');
+        AppendRosterRow(O, EnabledTypes, 'Orchestrator.ReportLayout.List', '| `Orchestrator.ReportLayout.List` | `reportId` | List extension and user-defined report layouts |');
+        AppendRosterRow(O, EnabledTypes, 'Orchestrator.ReportLayout.Get', '| `Orchestrator.ReportLayout.Get` | `reportId`, `name` | Export layout bytes without changing defaults |');
+        AppendRosterRow(O, EnabledTypes, 'Orchestrator.Report.SaveAs', '| `Orchestrator.Report.SaveAs` | `reportId` (`format` optional, default PDF) | Generate report output (PDF, Excel, Word, XML) |');
+        AppendRosterRow(O, EnabledTypes, 'Purchase.Order.Send', '| `Purchase.Order.Send` | `documentNo` or `documentId` | Send a purchase order through the Document Sending Profile |');
+        AppendRosterRow(O, EnabledTypes, 'Sales.Quote.Send', '| `Sales.Quote.Send` | `documentNo` or `documentId` | Send a sales quote through the Document Sending Profile |');
+        AppendRosterRow(O, EnabledTypes, 'Sales.OrderConfirmation.Send', '| `Sales.OrderConfirmation.Send` | `documentNo` or `documentId` | Send a sales order confirmation through the Document Sending Profile |');
+        AppendRosterRow(O, EnabledTypes, 'Orchestrator.Report.Run', '| `Orchestrator.Report.Run` | `reportId` | Run a processing-only report (batch job) |');
+        AppendRosterRow(O, EnabledTypes, 'Sales.OrderConfirmation.Pdf', '| `Sales.OrderConfirmation.Pdf` | `orderNo` or `orderId` | Print a sales order confirmation (Report Selections usage S.Order) as PDF; when Archive Orders is on, stores a Sales Header Archive version that cannot be removed over MCP |');
+        AppendRosterRow(O, EnabledTypes, 'Purchase.Order.Pdf', '| `Purchase.Order.Pdf` | `orderNo` or `orderId` | Print a purchase order (Report Selections usage P.Order) as PDF; writes an interaction log entry when an interaction template is set up. The standard report does not archive the order on this call |');
+        AppendRosterRow(O, EnabledTypes, 'Orchestrator.Workspace.Preview', '| `Orchestrator.Workspace.Preview` | none | Preview seeded workspace (_sys dates, _who user context) |');
+        AppendRosterRow(O, EnabledTypes, 'Orchestrator.ReportLayout.Set', '| `Orchestrator.ReportLayout.Set` | `reportId` + one of: import `name`, `layoutFormat` and `layoutBase64` or `stagingId`; select default `name` and `setAsDefault: true` (no `layoutFormat`); clear default `clearDefault: true` (no `name`, `layoutFormat` or layout source) | Import a user-defined report layout, select an existing layout as the report default, or clear the report default |');
+        AppendRosterRow(O, EnabledTypes, 'Sales.Quote.Pdf', '| `Sales.Quote.Pdf` | `quoteNo` or `quoteId` | Print a sales quote as PDF |');
+        AppendRosterRow(O, EnabledTypes, 'Help.Orchestrator.Get', '| `Help.Orchestrator.Get` | none | This help document |');
         O.AppendLine('');
         O.AppendLine('## Run Reporting — `_run` and `_steps`');
         O.AppendLine('');

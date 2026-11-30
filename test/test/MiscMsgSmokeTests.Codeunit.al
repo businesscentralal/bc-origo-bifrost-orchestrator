@@ -44,7 +44,7 @@ codeunit 96422 "Misc Msg Smoke Tests"
         GlobalLanguage(PreviousLanguage);
     end;
 
-    /// <summary>Issue #228 AC01: the count in the overview equals the registered roster and every registered type has a table row.</summary>
+    /// <summary>Issue #228 AC01 / #277 AC01: the count in the overview equals the types enabled for the caller, every enabled type has a table row and no disabled type has one.</summary>
     [Test]
     procedure Scenario_228_AC01_OverviewCountAndRosterMatchEnum()
     var
@@ -55,6 +55,8 @@ codeunit 96422 "Misc Msg Smoke Tests"
         Overview: Text;
         Index: Integer;
         RosterCount: Integer;
+        EnabledCount: Integer;
+        Enabled: Boolean;
     begin
         Names := MessageType.Names();
         Ordinals := MessageType.Ordinals();
@@ -62,12 +64,46 @@ codeunit 96422 "Misc Msg Smoke Tests"
         for Index := 1 to Names.Count() do
             if (Ordinals.Get(Index) >= 10035535) and (Ordinals.Get(Index) <= 10035634) then begin
                 RosterCount += 1;
-                Assert.IsTrue(Overview.Contains('| `' + Names.Get(Index) + '` |'), Names.Get(Index) + ' has a row in the overview table');
+                Enabled := false;
+                if TryIsEnabled("Message Type ori".FromInteger(Ordinals.Get(Index)), Enabled) then;
+                if Enabled then begin
+                    EnabledCount += 1;
+                    Assert.IsTrue(Overview.Contains('| `' + Names.Get(Index) + '` |'), Names.Get(Index) + ' has a row in the overview table');
+                end else
+                    Assert.IsFalse(Overview.Contains('| `' + Names.Get(Index) + '` |'), Names.Get(Index) + ' is disabled for the caller and has no row');
             end;
         Assert.IsTrue(RosterCount >= 29, 'The roster holds at least the 29 known types');
-        Assert.IsTrue(Overview.Contains(Format(RosterCount) + ' Bifrost message types for'), 'Intro sentence carries the roster count');
-        Assert.IsTrue(Overview.Contains('## Message Types (' + Format(RosterCount) + ')'), 'Table heading carries the roster count');
+        Assert.IsTrue(EnabledCount > 0, 'At least Help.Orchestrator.Get is enabled');
+        Assert.IsTrue(Overview.Contains(Format(EnabledCount) + ' Bifrost message types for'), 'Intro sentence carries the enabled count');
+        Assert.IsTrue(Overview.Contains('## Message Types (' + Format(EnabledCount) + ')'), 'Table heading carries the enabled count');
         Assert.IsFalse(Overview.Contains('26 Bifrost message types'), 'No stale count');
+    end;
+
+    /// <summary>Issue #277 AC01 edge: Orchestrator.Telegram.Message is disabled without a Telegram chat for the user, so the overview lists it only when it is enabled.</summary>
+    [Test]
+    procedure Scenario_277_AC01_TelegramRowFollowsIsEnabled()
+    var
+        Help: Codeunit "Help ori";
+        Enabled: Boolean;
+        Overview: Text;
+    begin
+        // [GIVEN] Whether the Telegram type is enabled for the test user (it needs a bot token and a Telegram chat id)
+        Assert.IsTrue(TryIsEnabled("Message Type ori"::"Orchestrator.Telegram.Message", Enabled), 'IsEnabled answers');
+        // [WHEN] The overview is built
+        Overview := Help.GetOverview();
+        // [THEN] The Telegram row is present exactly when the type is enabled, and the prefix note is present
+        Assert.AreEqual(Enabled, Overview.Contains('| `Orchestrator.Telegram.Message` | `message` |'), 'Telegram row follows IsEnabled');
+        Assert.IsTrue(Overview.Contains('Not every type uses the `Orchestrator.` prefix'), 'The overview explains the non-Orchestrator prefixes');
+        Assert.IsTrue(Overview.Contains('| `Help.Orchestrator.Get` | none |'), 'The always-enabled help type keeps its row');
+    end;
+
+    [TryFunction]
+    local procedure TryIsEnabled(MessageType: Enum "Message Type ori"; var Enabled: Boolean)
+    var
+        MessageTypeInterface: Interface "Msg Interface ori";
+    begin
+        MessageTypeInterface := MessageType;
+        Enabled := MessageTypeInterface.IsEnabled();
     end;
 
     /// <summary>Issue #228 AC02: the overview table names the required parameters, including name for ReportLayout.Get.</summary>
@@ -86,7 +122,7 @@ codeunit 96422 "Misc Msg Smoke Tests"
         Assert.IsTrue(Overview.Contains('select default `name` and `setAsDefault: true` (no `layoutFormat`)'), 'ReportLayout.Set describes select-default');
         Assert.IsTrue(Overview.Contains('clear default `clearDefault: true` (no `name`, `layoutFormat` or layout source)'), 'ReportLayout.Set describes clear-default');
         Assert.IsTrue(Overview.Contains('| `Orchestrator.Report.Get` | `reportId` |'), 'Report.Get names reportId');
-        Assert.IsTrue(Overview.Contains('| `Orchestrator.Telegram.Message` | `message` |'), 'Telegram names message');
+        Assert.IsTrue(Overview.Contains('| `Orchestrator.Entry.Run` | `id` |'), 'Entry.Run names id');
         Assert.IsTrue(Overview.Contains('| `Orchestrator.Status.Get` | none |'), 'A type without required parameters says none');
     end;
 

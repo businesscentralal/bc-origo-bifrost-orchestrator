@@ -4096,9 +4096,9 @@
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit Report List Msg ori - Method GetKeywords - NamedType KeywordsLbl</note>
         </trans-unit>
         <trans-unit id="Codeunit 1335621907 - Method 79446908 - NamedType 895773054" size-unit="char" translate="yes" xml:space="preserve">
-          <source>List reports visible to the current user, optionally filtered by processing-only status. Read-only. Use Orchestrator.Report.Get for one report.</source>
-          <target>Lista skýrslur sem núverandi notandi sér, mögulega síaðar eftir því hvort þær séu vinnsluskýrslur. Lesaðgerð. Notaðu Orchestrator.Report.Get fyrir eina skýrslu.</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=Lista skýrslur sem núverandi notandi sér, mögulega síaðar eftir því hvort þær séu vinnsluskýrslur. Lesaðgerð. Notaðu Orchestrator.Report.Get fyrir eina skýrslu.</note>
+          <source>List reports visible to the current user, optionally filtered by name or caption text and by processing-only status. Read-only. Use Orchestrator.Report.Get for one report.</source>
+          <target>Lista skýrslur sem núverandi notandi sér, mögulega síaðar eftir texta í heiti eða skýringartexta og eftir því hvort þær séu vinnsluskýrslur. Lesaðgerð. Notaðu Orchestrator.Report.Get fyrir eina skýrslu.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Lista skýrslur sem núverandi notandi sér, mögulega síaðar eftir texta í heiti eða skýringartexta og eftir því hvort þær séu vinnsluskýrslur. Lesaðgerð. Notaðu Orchestrator.Report.Get fyrir eina skýrslu.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit Report List Msg ori - Method GetSelectionDescription - NamedType SelectionLbl</note>
         </trans-unit>
         <trans-unit id="Codeunit 3520747181 - NamedType 3567093383" size-unit="char" translate="yes" xml:space="preserve">
@@ -4226,6 +4226,24 @@
           <target>"reportId" verður að vera heiltala.</target>
           <note from="Developer" annotates="general" priority="2">is-IS="reportId" verður að vera heiltala.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit Report Msg Handler ori - Method GetReportId - NamedType ReportIdNotIntegerErr</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 3520747181 - Method 3608105807 - NamedType 2715168845" size-unit="char" translate="yes" xml:space="preserve">
+          <source>"search" must be text.</source>
+          <target>"search" verður að vera texti.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS="search" verður að vera texti.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Report Msg Handler ori - Method GetSearchText - NamedType SearchNotTextErr</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 3520747181 - Method 3608105807 - NamedType 1542813204" size-unit="char" translate="yes" xml:space="preserve">
+          <source>part of a report name or caption</source>
+          <target>hluti af heiti eða skýringartexta skýrslu</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=hluti af heiti eða skýringartexta skýrslu</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Report Msg Handler ori - Method GetSearchText - NamedType SearchExpectedTok</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 3520747181 - Method 3608105807 - NamedType 1530949813" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Send search as text, for example "Customer", or leave search out to list every report.</source>
+          <target>Sendu search sem texta, til dæmis "Customer", eða slepptu search til að fá allar skýrslur.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Sendu search sem texta, til dæmis "Customer", eða slepptu search til að fá allar skýrslur.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Report Msg Handler ori - Method GetSearchText - NamedType SearchNextStepTok</note>
         </trans-unit>
         <trans-unit id="Codeunit 3954080676 - NamedType 2566772706" size-unit="char" translate="yes" xml:space="preserve">
           <source>Request page parameter %1 must be one of: %2.</source>
