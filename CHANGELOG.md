@@ -26,7 +26,7 @@ Business Central release versioning (`major.minor.build.revision`).
 ## [28.0.7.0] — Unreleased — Issue #273
 
 ### Changed
-- Requires Foundation 28.0.20.0. The Bifröst overview page shipped in 28.0.19.0; 28.0.20.0 gives public `Serializer ori` inherent Execute on its internal data-record codeunits (core#1675), so a table-data reader can export without a wider role.
+- Requires Foundation 28.0.20.0. The Bifröst overview page shipped in 28.0.19.0. Foundation 28.0.20.860 (core#1676) gives public `Serializer ori` inherent Execute on its internal data-record codeunits (core#1675), so a table-data reader can export without a wider role.
 - Bifröst Related now opens Orchestrator setup immediately after Bifrost Setup, then Playbooks and Tools. The original Setup extension shows only the setup entry; shipped operational controls remain hidden for compatibility. Permissions and target pages are unchanged.
 - Runtime help, README and Icelandic translations follow the new navigation. Existing navigation tests use Bifröst.
 
