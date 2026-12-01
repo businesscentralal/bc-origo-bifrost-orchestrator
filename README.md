@@ -442,7 +442,7 @@ Finance wants the nightly *Aged Accounts Receivable* report generated every work
 
 | App | ID | Purpose |
 | --- | --- | --- |
-| Bifrost Foundation | `7505e808-6e52-4b96-a328-82573391297a` | Origo 28.0.0.0 — the message-type kernel (`Message Type ori`, `Msg Interface ori`, `Message Argument ori`, `Dispatcher ori`, `Secret Store ori`, `User Setup ori`, the Queue → Task → Data API route). |
+| Bifrost Foundation | `7505e808-6e52-4b96-a328-82573391297a` | Origo 28.0.20.0 or later — the Bifröst overview page, `Serializer ori` inherent Execute (core#1675) and the message-type kernel (`Message Type ori`, `Msg Interface ori`, `Message Argument ori`, `Dispatcher ori`, `Secret Store ori`, `User Setup ori`, the Queue → Task → Data API route). |
 
 This is the only AL dependency. Bifrost Orchestrator does **not** depend on Bifrost Bragi (chat,
 language models, MCP Tool Server).
@@ -680,7 +680,7 @@ is available; revisit only when Microsoft exposes one.
 
 ## Data copy (Copy Tables Mapping)
 
-A port of the Tools for Power Users data copy (#262). In the Web Client, **Bifrost Setup > Related > Tools**
+A port of the Tools for Power Users data copy (#262). In the Web Client, **Bifröst > Related > Tools**
 (or **Bifrost Playbooks > Related > Tools**) opens **Copy Tables Mapping**. Each row maps a source table to a
 destination table; the list is an indented parent/child tree with root and parent rows in bold, sorted by
 presentation order (**Recalculate** rebuilds the tree).
@@ -761,4 +761,4 @@ a released Foundation version containing public `Serializer ori` and are not inc
 
 ### Tools navigation
 
-In the Web Client, **Bifrost Setup > Related > Bifrost Playbooks** opens the playbook list and sits before the **Tools** group; **Related > Tools** opens **Playbook Execution Log**, **Table Data**, **Table Data Worksheet**, **Copy Tables Mapping** and **Copy Plans**. The **Bifrost Playbooks** list also has **Related > Tools** for **Table Data**, **Table Data Worksheet**, **Copy Tables Mapping** and **Copy Plans**. **Bifrost Orchestrator Setup** remains under **Apps**. Actions follow the target page permissions: **Table Data** opens **Table Data Management** (10035627), with Show Audit Fields, four date filters and the Permissions FactBox. **BIFROST TblRead ori** grants view and export within the user's table and field permissions; **BIFROST PlaybAdm ori** also grants edit and import. **Table Data Worksheet / Vinnublað töflugagna** keeps the original single-table worksheet (10035569) reachable with Playbook Admin access; Copy Plans is also readable by Playbook View. Both roles include Execute on the Copy Plan table for navigation, with their existing data access unchanged. `Help.Orchestrator.Get` includes this navigation guide in English and Icelandic.
+In the Web Client, **Bifröst > Related > Bifrost Playbooks** opens the playbook list and sits before the **Tools** group; **Related > Tools** opens **Playbook Execution Log**, **Table Data**, **Table Data Worksheet**, **Copy Tables Mapping** and **Copy Plans**. The **Bifrost Playbooks** list also has **Related > Tools** for **Table Data**, **Table Data Worksheet**, **Copy Tables Mapping** and **Copy Plans**. **Bifröst > Related > Bifrost Orchestrator Setup** opens the setup page immediately after **Bifrost Setup**, followed by **Bifrost Playbooks** and **Tools**. **Bifrost Setup > Apps** retains the Orchestrator setup entry; Playbooks and Tools are on Bifröst. Actions follow the target page permissions: **Table Data** opens **Table Data Management** (10035627), with Show Audit Fields, four date filters and the Permissions FactBox. **BIFROST TblRead ori** grants view and export within the user's table and field permissions; **BIFROST PlaybAdm ori** also grants edit and import. **Table Data Worksheet / Vinnublað töflugagna** keeps the original single-table worksheet (10035569) reachable with Playbook Admin access; Copy Plans is also readable by Playbook View. Both roles include Execute on the Copy Plan table for navigation, with their existing data access unchanged. `Help.Orchestrator.Get` includes this navigation guide in English and Icelandic.

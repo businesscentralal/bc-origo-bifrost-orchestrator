@@ -1,8 +1,4 @@
-/// <summary>
-/// Adds Bifrost Orchestrator to the Bifröst Setup page. The Apps action opens the application setup
-/// page. Bifrost Playbooks stands directly before the Tools group, which holds the execution log, Table Data and Copy Plans without
-/// changing the existing action names.
-/// </summary>
+/// <summary>Adds the Orchestrator configuration entry to Bifrost Setup.</summary>
 namespace Origo.Bifrost.Orchestrator;
 
 using Origo.Bifrost;
@@ -13,8 +9,10 @@ pageextension 10035537 "Setup JQ ori" extends "Setup ori"
     {
         addlast(Navigation)
         {
+            // hidden, moved to Bifrost Related (#273); remove later
             action(Playbooks)
             {
+                Visible = false;
                 ApplicationArea = All;
                 Caption = 'Bifrost Playbooks', Comment = 'is-IS=Bifröst keðjur';
                 Image = Relationship;
@@ -24,11 +22,15 @@ pageextension 10035537 "Setup JQ ori" extends "Setup ori"
             }
             group(Tools)
             {
+                // hidden, moved to Bifrost Related (#273); remove later
+                Visible = false;
                 Caption = 'Tools', Comment = 'is-IS=Verkfæri';
                 ToolTip = 'Open playbook and table data tools.', Comment = 'is-IS=Opna verkfæri fyrir keðjur og töflugögn.';
                 Image = Tools;
                 action(PlaybookInstances)
                 {
+                    // hidden, moved to Bifrost Related (#273); remove later
+                    Visible = false;
                     ApplicationArea = All;
                     Caption = 'Playbook Execution Log', Comment = 'is-IS=Keyrsluskrá keðju';
                     Image = Log;
@@ -38,6 +40,8 @@ pageextension 10035537 "Setup JQ ori" extends "Setup ori"
                 }
                 action(TableData)
                 {
+                    // hidden, moved to Bifrost Related (#273); remove later
+                    Visible = false;
                     ApplicationArea = All;
                     Caption = 'Table Data', Comment = 'is-IS=Töflugögn';
                     ToolTip = 'Open Table Data Management to view, filter and export tables, or edit and import with write access.', Comment = 'is-IS=Opna Vinna með töflugögn til að skoða, afmarka og flytja út töflur eða breyta og flytja inn með skrifheimildum.';
@@ -47,6 +51,8 @@ pageextension 10035537 "Setup JQ ori" extends "Setup ori"
                 }
                 action(TableDataWorksheet)
                 {
+                    // hidden, moved to Bifrost Related (#273); remove later
+                    Visible = false;
                     ApplicationArea = All;
                     Caption = 'Table Data Worksheet', Comment = 'is-IS=Vinnublað töflugagna';
                     ToolTip = 'Open the single-table worksheet to browse and edit records within your permissions.', Comment = 'is-IS=Opna vinnublað fyrir eina töflu til að skoða og breyta færslum innan heimilda þinna.';
@@ -56,6 +62,8 @@ pageextension 10035537 "Setup JQ ori" extends "Setup ori"
                 }
                 action(CopyTablesMapping)
                 {
+                    // hidden, moved to Bifrost Related (#273); remove later
+                    Visible = false;
                     ApplicationArea = All;
                     Caption = 'Copy Tables Mapping', Comment = 'is-IS=Töfluafritun - vörpun';
                     ToolTip = 'Map source tables to destination tables and copy their data through the Bifrost write guards.', Comment = 'is-IS=Varpa upprunatöflum á viðtökutöflur og afrita gögn þeirra í gegnum skrifvarnir Bifrastar.';
@@ -65,6 +73,8 @@ pageextension 10035537 "Setup JQ ori" extends "Setup ori"
                 }
                 action(CopyPlans)
                 {
+                    // hidden, moved to Bifrost Related (#273); remove later
+                    Visible = false;
                     ApplicationArea = All;
                     Caption = 'Copy Plans', Comment = 'is-IS=Afritunaráætlanir';
                     ToolTip = 'View copy plans and configure table-to-table playbooks within your permissions.', Comment = 'is-IS=Skoða afritunaráætlanir og stilla keðjur til að afrita milli taflna innan heimilda þinna.';
