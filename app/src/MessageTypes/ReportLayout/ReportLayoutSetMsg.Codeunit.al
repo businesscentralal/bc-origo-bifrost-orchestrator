@@ -34,10 +34,12 @@ codeunit 10035599 "Report Layout Set Msg ori" implements "Msg Interface ori", "M
     var
         Builder: TextBuilder;
         SelectionLbl: Label 'Create or replace a user-defined tenant report layout from base64 or from a staging row, and optionally make it the default; or make an existing layout the default, or clear the default, in the current company. Write operation. Use Orchestrator.ReportLayout.List to inspect existing layouts.', Comment = 'is-IS=Búðu til eða skiptu út notandaskilgreindu útliti leigjanda úr base64 eða milligeymslufærslu og gerðu það sjálfgefið ef þú vilt; eða gerðu útlit sem er til sjálfgefið, eða hreinsaðu sjálfgefna útlitið, í núverandi fyrirtæki. Skrifaðgerð. Notaðu Orchestrator.ReportLayout.List til að skoða núverandi útlit.';
+        WordAddinSetLbl: Label 'To edit a Word layout with the Dynamics 365 Business Central Word add-in, start from a file with current report metadata (Report Layouts > Layout > Update and Export Layout, or a blank Word layout). Import the edited .docx as a user-defined layout (layoutFormat Word). Extension-provided layouts cannot be replaced: import a copy and test it with Orchestrator.Report.SaveAs. In version 29, replacing a layout sets its Layout Status to Draft; set it to Approved to make it selectable on request pages.', Comment = 'is-IS=Til að breyta Word-útliti með Dynamics 365 Business Central Word add-in skaltu byrja á skrá með núverandi lýsigögnum skýrslu (Report Layouts > Layout > Update and Export Layout, eða autt Word-útlit). Fluttu breyttu .docx-skrána inn sem notandaskilgreint útlit (layoutFormat Word). Ekki er hægt að skipta út útlitum úr viðbótum: fluttu inn afrit og prófaðu það með Orchestrator.Report.SaveAs. Í útgáfu 29 fær útlit stöðuna Draft (Layout Status) þegar því er skipt út; settu það á Approved til að hægt sé að velja það á beiðnisíðum.';
     begin
         Builder.AppendLine(SelectionLbl);
         Builder.AppendLine(SetDefaultHelpLbl);
         Builder.AppendLine(AppIdHelpLbl);
+        Builder.AppendLine(WordAddinSetLbl);
         Builder.AppendLine(DeletePolicyLbl);
         exit(Builder.ToText());
     end;
