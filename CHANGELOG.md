@@ -5,6 +5,15 @@ All notable changes to Bifrost Orchestrator are documented here.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this app uses
 Business Central release versioning (`major.minor.build.revision`).
 
+## [Unreleased] — Issue #289
+
+### Added
+- **Delete Disabled Steps** action on the Steps part of the Playbook card (**Playbook Steps Subpage ori**, 10035553; is-IS "Eyða óvirkum skrefum"): confirms with the count and step numbers, deletes the disabled steps of the playbook with their conditions and Transform mappings (run history is kept) and reports the number removed. Hidden without delete permission on **Playbook Step ori**, greyed out when no step is disabled.
+- `Playbook ori`.`DeleteDisabledSteps()` and `GetDisabledStepNos()` (10035539). Next Step (Success) and (Failure) links that point at a deleted step are re-pointed to the deleted step's own success target, through a chain of deleted steps (0 stays 0). An enabled step that still refers to a deleted step (Iterate Source Step No., Skip If Step Failed, Page Through Step No., an `@N`, `@collect:N` or `@N,M` reference in its request template, Iterate Array Path, conditions or Transform mappings), a re-point that would loop and a disabled first step that would change where the run starts are listed in one error; nothing is changed.
+- Help chapter "Building a playbook safely" step 8 recommends Delete Disabled Steps when the playbook is finished.
+- Tests: new codeunit 96451 `Playbook Delete Disabled ori` (8 tests).
+- No new object IDs.
+
 ## [Unreleased] — Issue #279
 
 ### Changed

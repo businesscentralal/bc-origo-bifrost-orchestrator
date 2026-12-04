@@ -675,6 +675,30 @@
           <note from="Developer" annotates="general" priority="2">is-IS=Bifröst keðja</note>
           <note from="Xliff Generator" annotates="general" priority="3">Table Playbook ori - Property Caption</note>
         </trans-unit>
+        <trans-unit id="Table 3885886371 - NamedType 3621259247" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Playbook %1 has %2 reference(s) that stop Delete Disabled Steps. Fix them first; nothing was deleted.%3</source>
+          <target>Keðja %1 er með %2 tilvísun(ir) sem stöðva eyðingu óvirkra skrefa. Lagaðu þær fyrst; engu var eytt.%3</target>
+          <note from="Developer" annotates="general" priority="2">%1 = playbook code, %2 = number of blockers, %3 = the blockers, one per line, is-IS=Keðja %1 er með %2 tilvísun(ir) sem stöðva eyðingu óvirkra skrefa. Lagaðu þær fyrst; engu var eytt.%3</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table Playbook ori - NamedType BlockedErr</note>
+        </trans-unit>
+        <trans-unit id="Table 3885886371 - NamedType 2924255050" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Step %1, %2, refers to disabled step %3.</source>
+          <target>Skref %1, %2, vísar í óvirka skrefið %3.</target>
+          <note from="Developer" annotates="general" priority="2">%1 = step no., %2 = field, %3 = disabled step no., is-IS=Skref %1, %2, vísar í óvirka skrefið %3.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table Playbook ori - NamedType FieldBlockerLbl</note>
+        </trans-unit>
+        <trans-unit id="Table 3885886371 - NamedType 1478660168" size-unit="char" translate="yes" xml:space="preserve">
+          <source>The first step %1 is disabled and continues at step %2, but the playbook would then start at step %3.</source>
+          <target>Fyrsta skrefið %1 er óvirkt og heldur áfram í skrefi %2, en keðjan myndi þá byrja í skrefi %3.</target>
+          <note from="Developer" annotates="general" priority="2">%1 = first step, %2 = where it continues, %3 = lowest remaining step, is-IS=Fyrsta skrefið %1 er óvirkt og heldur áfram í skrefi %2, en keðjan myndi þá byrja í skrefi %3.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table Playbook ori - NamedType FirstStepBlockerLbl</note>
+        </trans-unit>
+        <trans-unit id="Table 3885886371 - NamedType 3302010572" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Step %1, %2, would loop back to itself or around deleted steps.</source>
+          <target>Skref %1, %2, myndi lykkjast aftur á sig eða í kringum eytt skref.</target>
+          <note from="Developer" annotates="general" priority="2">%1 = step no., %2 = field, is-IS=Skref %1, %2, myndi lykkjast aftur á sig eða í kringum eytt skref.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table Playbook ori - NamedType LoopBlockerLbl</note>
+        </trans-unit>
         <trans-unit id="Table 3885886371 - Method 3635356458 - NamedType 3244126606" size-unit="char" translate="yes" xml:space="preserve">
           <source>Playbook %1 is already scheduled. Remove the existing orchestrator entry first.</source>
           <target>Keðja %1 er þegar tímasett. Fjarlægðu núverandi vinnsluraðarstjórafærslu fyrst.</target>
@@ -6873,6 +6897,24 @@
           <note from="Developer" annotates="general" priority="2">is-IS=Keðjuskref</note>
           <note from="Xliff Generator" annotates="general" priority="3">Page Playbook Steps Subpage ori - Property Caption</note>
         </trans-unit>
+        <trans-unit id="Page 17830481 - NamedType 977916953" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Delete %1 disabled steps (%2) from playbook %3? Their conditions and Transform mappings are deleted too. Run history is kept.</source>
+          <target>Eyða %1 óvirkum skrefum (%2) úr keðju %3? Skilyrðum og umbreytingarvörpunum þeirra er einnig eytt. Keyrsluskrá er varðveitt.</target>
+          <note from="Developer" annotates="general" priority="2">%1 = number of steps, %2 = step numbers, %3 = playbook code, is-IS=Eyða %1 óvirkum skrefum (%2) úr keðju %3? Skilyrðum og umbreytingarvörpunum þeirra er einnig eytt. Keyrsluskrá er varðveitt.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Page Playbook Steps Subpage ori - NamedType DeleteDisabledQst</note>
+        </trans-unit>
+        <trans-unit id="Page 17830481 - NamedType 3569834648" size-unit="char" translate="yes" xml:space="preserve">
+          <source>%1 disabled steps deleted.</source>
+          <target>%1 óvirkum skrefum var eytt.</target>
+          <note from="Developer" annotates="general" priority="2">%1 = number of steps, is-IS=%1 óvirkum skrefum var eytt.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Page Playbook Steps Subpage ori - NamedType DisabledDeletedMsg</note>
+        </trans-unit>
+        <trans-unit id="Page 17830481 - NamedType 3633688186" size-unit="char" translate="yes" xml:space="preserve">
+          <source>There are no disabled steps to delete.</source>
+          <target>Engin óvirk skref eru til að eyða.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Engin óvirk skref eru til að eyða.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Page Playbook Steps Subpage ori - NamedType NothingToDeleteMsg</note>
+        </trans-unit>
         <trans-unit id="Page 17830481 - Control 3461834954 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
           <source>Specifies the step description.</source>
           <target>Tilgreinir lýsingu skrefsins.</target>
@@ -6962,6 +7004,18 @@
           <target>Slóðir í svari sem afritast í keyrsluskýrslu þessa skrefs. Hafðu það stutt — þetta fer í skýrsluna, ekki í síðari skref.</target>
           <note from="Developer" annotates="general" priority="2">is-IS=Slóðir í svari sem afritast í keyrsluskýrslu þessa skrefs. Hafðu það stutt — þetta fer í skýrsluna, ekki í síðari skref.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Page Playbook Steps Subpage ori - Control Summary Paths - Property ToolTip</note>
+        </trans-unit>
+        <trans-unit id="Page 17830481 - Action 965340444 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Deletes every disabled step of this playbook with its conditions and Transform mappings, and re-points next-step links past them. Run history is kept.</source>
+          <target>Eyðir öllum óvirkum skrefum þessarar keðju ásamt skilyrðum og umbreytingarvörpunum þeirra og beinir næsta-skref tenglum framhjá þeim. Keyrsluskrá er varðveitt.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Eyðir öllum óvirkum skrefum þessarar keðju ásamt skilyrðum og umbreytingarvörpunum þeirra og beinir næsta-skref tenglum framhjá þeim. Keyrsluskrá er varðveitt.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Page Playbook Steps Subpage ori - Action DeleteDisabledSteps - Property ToolTip</note>
+        </trans-unit>
+        <trans-unit id="Page 17830481 - Action 965340444 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Delete Disabled Steps</source>
+          <target>Eyða óvirkum skrefum</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Eyða óvirkum skrefum</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Page Playbook Steps Subpage ori - Action DeleteDisabledSteps - Property Caption</note>
         </trans-unit>
         <trans-unit id="Page 560157820 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
           <source>Playbook Template Editor</source>

@@ -128,6 +128,228 @@ table 10035539 "Playbook ori"
         exit(Removed);
     end;
 
+    /// <summary>
+    /// Lists the steps of this playbook that are switched off (Disabled = true).
+    /// </summary>
+    /// <param name="StepNos">Receives the step numbers in ascending order.</param>
+    /// <returns>The number of disabled steps.</returns>
+    procedure GetDisabledStepNos(var StepNos: List of [Integer]): Integer
+    var
+        PlaybookStep: Record "Playbook Step ori";
+    begin
+        Clear(StepNos);
+        PlaybookStep.SetRange("Playbook Code", Code);
+        PlaybookStep.SetRange(Disabled, true);
+        PlaybookStep.SetLoadFields("Playbook Code", "Step No.", Disabled);
+        if PlaybookStep.FindSet() then
+            repeat
+                StepNos.Add(PlaybookStep."Step No.");
+            until PlaybookStep.Next() = 0;
+        exit(StepNos.Count());
+    end;
+
+    /// <summary>
+    /// Deletes the disabled steps of this playbook with their conditions and Transform mappings (Delete(true) runs the
+    /// step OnDelete). The runner skips a disabled step along its success path, so every Next Step edge that points at a
+    /// deleted step is first re-pointed to that step's own success target, followed through a chain of deleted steps.
+    /// Any other reference to a deleted step (Iterate Source Step No., Skip If Step Failed, Page Through Step No.,
+    /// a request template, condition or Transform @N reference of an enabled step), a re-point that would loop and a
+    /// disabled first step that jumps past the next step all block: one error lists every blocker and nothing changes.
+    /// Run history is kept.
+    /// </summary>
+    /// <returns>The number of steps deleted; 0 when no step is disabled.</returns>
+    procedure DeleteDisabledSteps(): Integer
+    var
+        PlaybookStep: Record "Playbook Step ori";
+        DeletedNos: List of [Integer];
+        DeletedNext: Dictionary of [Integer, Integer];
+        NewSuccess: Dictionary of [Integer, Integer];
+        NewFailure: Dictionary of [Integer, Integer];
+        Blockers: List of [Text];
+        StepNo: Integer;
+        Target: Integer;
+        FirstNo: Integer;
+        LowestRemaining: Integer;
+        BlockerText: Text;
+        Blocker: Text;
+    begin
+        if GetDisabledStepNos(DeletedNos) = 0 then
+            exit(0);
+
+        PlaybookStep.SetRange("Playbook Code", Code);
+        PlaybookStep.SetRange(Disabled, true);
+        PlaybookStep.FindSet();
+        repeat
+            DeletedNext.Add(PlaybookStep."Step No.", PlaybookStep."Next Step No. (Success)");
+        until PlaybookStep.Next() = 0;
+
+        PlaybookStep.SetRange(Disabled, false);
+        if PlaybookStep.FindSet() then
+            repeat
+                CheckStepReferences(PlaybookStep, DeletedNos, Blockers);
+                if ResolveTarget(PlaybookStep."Step No.", PlaybookStep."Next Step No. (Success)", DeletedNext, Target) then begin
+                    if Target <> PlaybookStep."Next Step No. (Success)" then
+                        NewSuccess.Add(PlaybookStep."Step No.", Target);
+                end else
+                    Blockers.Add(StrSubstNo(LoopBlockerLbl, PlaybookStep."Step No.", PlaybookStep.FieldCaption("Next Step No. (Success)")));
+                if ResolveTarget(PlaybookStep."Step No.", PlaybookStep."Next Step No. (Failure)", DeletedNext, Target) then begin
+                    if Target <> PlaybookStep."Next Step No. (Failure)" then
+                        NewFailure.Add(PlaybookStep."Step No.", Target);
+                end else
+                    Blockers.Add(StrSubstNo(LoopBlockerLbl, PlaybookStep."Step No.", PlaybookStep.FieldCaption("Next Step No. (Failure)")));
+            until PlaybookStep.Next() = 0;
+
+        // The run starts at the lowest step number. A disabled first step is skipped along its success path, so
+        // deleting it must leave the run starting where it started.
+        PlaybookStep.SetRange(Disabled);
+        PlaybookStep.FindFirst();
+        FirstNo := PlaybookStep."Step No.";
+        if DeletedNext.ContainsKey(FirstNo) then begin
+            PlaybookStep.SetRange(Disabled, false);
+            if PlaybookStep.FindFirst() then
+                LowestRemaining := PlaybookStep."Step No."
+            else
+                LowestRemaining := 0;
+            if ResolveTarget(FirstNo, DeletedNext.Get(FirstNo), DeletedNext, Target) then begin
+                if Target <> LowestRemaining then
+                    Blockers.Add(StrSubstNo(FirstStepBlockerLbl, FirstNo, Target, LowestRemaining));
+            end else
+                Blockers.Add(StrSubstNo(LoopBlockerLbl, FirstNo, PlaybookStep.FieldCaption("Next Step No. (Success)")));
+        end;
+
+        if Blockers.Count() > 0 then begin
+            foreach Blocker in Blockers do
+                BlockerText += '' + Blocker;
+            Error(BlockedErr, Code, Blockers.Count(), BlockerText);
+        end;
+
+        PlaybookStep.Reset();
+        foreach StepNo in NewSuccess.Keys() do begin
+            PlaybookStep.Get(Code, StepNo);
+            PlaybookStep."Next Step No. (Success)" := NewSuccess.Get(StepNo);
+            PlaybookStep.Modify(true);
+        end;
+        foreach StepNo in NewFailure.Keys() do begin
+            PlaybookStep.Get(Code, StepNo);
+            PlaybookStep."Next Step No. (Failure)" := NewFailure.Get(StepNo);
+            PlaybookStep.Modify(true);
+        end;
+        foreach StepNo in DeletedNos do begin
+            PlaybookStep.Get(Code, StepNo);
+            PlaybookStep.Delete(true);
+        end;
+        exit(DeletedNos.Count());
+    end;
+
+    local procedure ResolveTarget(FromStepNo: Integer; Target: Integer; DeletedNext: Dictionary of [Integer, Integer]; var Resolved: Integer): Boolean
+    var
+        Hops: Integer;
+    begin
+        while (Target > 0) and DeletedNext.ContainsKey(Target) do begin
+            Hops += 1;
+            if Hops > DeletedNext.Count() then
+                exit(false);
+            Target := DeletedNext.Get(Target);
+        end;
+        Resolved := Target;
+        exit((Target = 0) or (Target <> FromStepNo));
+    end;
+
+    local procedure CheckStepReferences(PlaybookStep: Record "Playbook Step ori"; DeletedNos: List of [Integer]; var Blockers: List of [Text])
+    var
+        PlaybookCondition: Record "Playbook Condition ori";
+        PlaybookTransform: Record "Playbook Transform ori";
+    begin
+        if DeletedNos.Contains(PlaybookStep."Iterate Source Step No.") then
+            Blockers.Add(StrSubstNo(FieldBlockerLbl, PlaybookStep."Step No.", PlaybookStep.FieldCaption("Iterate Source Step No."), PlaybookStep."Iterate Source Step No."));
+        if DeletedNos.Contains(PlaybookStep."Skip If Step Failed") then
+            Blockers.Add(StrSubstNo(FieldBlockerLbl, PlaybookStep."Step No.", PlaybookStep.FieldCaption("Skip If Step Failed"), PlaybookStep."Skip If Step Failed"));
+        if DeletedNos.Contains(PlaybookStep."Page Through Step No.") then
+            Blockers.Add(StrSubstNo(FieldBlockerLbl, PlaybookStep."Step No.", PlaybookStep.FieldCaption("Page Through Step No."), PlaybookStep."Page Through Step No."));
+        CheckTextReferences(PlaybookStep."Step No.", PlaybookStep.FieldCaption("Request Template"), PlaybookStep.GetRequestTemplate(), DeletedNos, Blockers);
+        CheckTextReferences(PlaybookStep."Step No.", PlaybookStep.FieldCaption("Iterate Array Path"), PlaybookStep."Iterate Array Path", DeletedNos, Blockers);
+
+        PlaybookCondition.SetRange("Playbook Code", PlaybookStep."Playbook Code");
+        PlaybookCondition.SetRange("Step No.", PlaybookStep."Step No.");
+        if PlaybookCondition.FindSet() then
+            repeat
+                CheckTextReferences(PlaybookStep."Step No.", PlaybookCondition.FieldCaption(Path), PlaybookCondition.Path, DeletedNos, Blockers);
+                CheckTextReferences(PlaybookStep."Step No.", PlaybookCondition.FieldCaption("Value"), PlaybookCondition."Value", DeletedNos, Blockers);
+            until PlaybookCondition.Next() = 0;
+
+        PlaybookTransform.SetRange("Playbook Code", PlaybookStep."Playbook Code");
+        PlaybookTransform.SetRange("Step No.", PlaybookStep."Step No.");
+        if PlaybookTransform.FindSet() then
+            repeat
+                CheckTextReferences(PlaybookStep."Step No.", PlaybookTransform.FieldCaption("Source Path"), PlaybookTransform."Source Path", DeletedNos, Blockers);
+                CheckTextReferences(PlaybookStep."Step No.", PlaybookTransform.FieldCaption("Argument 1"), PlaybookTransform."Argument 1", DeletedNos, Blockers);
+                CheckTextReferences(PlaybookStep."Step No.", PlaybookTransform.FieldCaption("Argument 2"), PlaybookTransform."Argument 2", DeletedNos, Blockers);
+            until PlaybookTransform.Next() = 0;
+    end;
+
+    /// <summary>
+    /// Finds @N, @N.path, @collect:N and @N,M,... references in the text and blocks on those naming a deleted step.
+    /// </summary>
+    local procedure CheckTextReferences(StepNo: Integer; FieldName: Text; Value: Text; DeletedNos: List of [Integer]; var Blockers: List of [Text])
+    var
+        Position: Integer;
+    begin
+        Position := 1;
+        while Position <= StrLen(Value) do
+            if (CharAt(Value, Position) = '@') and not IsWordChar(CharAt(Value, Position - 1)) then
+                Position := CheckReferenceAt(StepNo, FieldName, Value, Position + 1, DeletedNos, Blockers)
+            else
+                Position += 1;
+    end;
+
+    /// <returns>The position after the reference that starts at DigitStart.</returns>
+    local procedure CheckReferenceAt(StepNo: Integer; FieldName: Text; Value: Text; DigitStart: Integer; DeletedNos: List of [Integer]; var Blockers: List of [Text]): Integer
+    var
+        Position: Integer;
+        ReferencedNo: Integer;
+        BlockerMsg: Text;
+        More: Boolean;
+    begin
+        if CopyStr(Value, DigitStart, 8) = 'collect:' then
+            DigitStart += 8;
+        repeat
+            Position := DigitStart;
+            while IsDigitChar(CharAt(Value, Position)) do
+                Position += 1;
+            if (Position > DigitStart) and (Position - DigitStart <= 9) and not IsWordChar(CharAt(Value, Position)) then begin
+                Evaluate(ReferencedNo, CopyStr(Value, DigitStart, Position - DigitStart));
+                if DeletedNos.Contains(ReferencedNo) then begin
+                    BlockerMsg := StrSubstNo(FieldBlockerLbl, StepNo, FieldName, ReferencedNo);
+                    if not Blockers.Contains(BlockerMsg) then
+                        Blockers.Add(BlockerMsg);
+                end;
+            end;
+            More := (CharAt(Value, Position) = ',') and IsDigitChar(CharAt(Value, Position + 1));
+            DigitStart := Position + 1;
+        until not More;
+        exit(Position);
+    end;
+
+    /// <summary>One character of Value, or '' outside the text (AL does not short-circuit, so no CopyStr at 0).</summary>
+    local procedure CharAt(Value: Text; Position: Integer): Text
+    begin
+        if (Position < 1) or (Position > StrLen(Value)) then
+            exit('');
+        exit(CopyStr(Value, Position, 1));
+    end;
+
+    local procedure IsDigitChar(Part: Text): Boolean
+    begin
+        exit((Part <> '') and (Part[1] >= '0') and (Part[1] <= '9'));
+    end;
+
+    local procedure IsWordChar(Part: Text): Boolean
+    begin
+        if Part = '' then
+            exit(false);
+        exit(((Part[1] >= '0') and (Part[1] <= '9')) or ((Part[1] >= 'a') and (Part[1] <= 'z')) or ((Part[1] >= 'A') and (Part[1] <= 'Z')) or (Part[1] = '_'));
+    end;
+
     local procedure DeleteStepFamily(PlaybookCode: Code[20]): Integer
     var
         PlaybookStep: Record "Playbook Step ori";
@@ -317,4 +539,10 @@ table 10035539 "Playbook ori"
         Codeunit.Run(Codeunit::"Job Queue - Enqueue", JQEntry);
         exit(JQEntry.ID);
     end;
+
+    var
+        BlockedErr: Label 'Playbook %1 has %2 reference(s) that stop Delete Disabled Steps. Fix them first; nothing was deleted.%3', Comment = '%1 = playbook code, %2 = number of blockers, %3 = the blockers, one per line, is-IS=Keðja %1 er með %2 tilvísun(ir) sem stöðva eyðingu óvirkra skrefa. Lagaðu þær fyrst; engu var eytt.%3';
+        FieldBlockerLbl: Label 'Step %1, %2, refers to disabled step %3.', Comment = '%1 = step no., %2 = field, %3 = disabled step no., is-IS=Skref %1, %2, vísar í óvirka skrefið %3.';
+        LoopBlockerLbl: Label 'Step %1, %2, would loop back to itself or around deleted steps.', Comment = '%1 = step no., %2 = field, is-IS=Skref %1, %2, myndi lykkjast aftur á sig eða í kringum eytt skref.';
+        FirstStepBlockerLbl: Label 'The first step %1 is disabled and continues at step %2, but the playbook would then start at step %3.', Comment = '%1 = first step, %2 = where it continues, %3 = lowest remaining step, is-IS=Fyrsta skrefið %1 er óvirkt og heldur áfram í skrefi %2, en keðjan myndi þá byrja í skrefi %3.';
 }

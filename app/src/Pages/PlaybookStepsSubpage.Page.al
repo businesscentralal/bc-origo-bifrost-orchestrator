@@ -111,6 +111,61 @@ page 10035553 "Playbook Steps Subpage ori"
         }
     }
 
+    actions
+    {
+        area(Processing)
+        {
+            action(DeleteDisabledSteps)
+            {
+                ApplicationArea = All;
+                Caption = 'Delete Disabled Steps', Comment = 'is-IS=Eyða óvirkum skrefum';
+                ToolTip = 'Deletes every disabled step of this playbook with its conditions and Transform mappings, and re-points next-step links past them. Run history is kept.', Comment = 'is-IS=Eyðir öllum óvirkum skrefum þessarar keðju ásamt skilyrðum og umbreytingarvörpunum þeirra og beinir næsta-skref tenglum framhjá þeim. Keyrsluskrá er varðveitt.';
+                Image = Delete;
+                AccessByPermission = tabledata "Playbook Step ori" = D;
+                Enabled = HasDisabledSteps;
+
+                trigger OnAction()
+                var
+                    Playbook: Record "Playbook ori";
+                    StepNos: List of [Integer];
+                    StepNo: Integer;
+                    StepList: Text;
+                    Removed: Integer;
+                begin
+                    if not Playbook.Get(Rec."Playbook Code") then
+                        exit;
+                    if Playbook.GetDisabledStepNos(StepNos) = 0 then begin
+                        Message(NothingToDeleteMsg);
+                        exit;
+                    end;
+                    foreach StepNo in StepNos do begin
+                        if StepList <> '' then
+                            StepList += ', ';
+                        StepList += Format(StepNo);
+                    end;
+                    if not Confirm(StrSubstNo(DeleteDisabledQst, StepNos.Count(), StepList, Playbook.Code), false) then
+                        exit;
+                    Removed := Playbook.DeleteDisabledSteps();
+                    Message(DisabledDeletedMsg, Removed);
+                    CurrPage.Update(false);
+                end;
+            }
+        }
+    }
+
+    trigger OnAfterGetCurrRecord()
+    begin
+        SetHasDisabledSteps();
+    end;
+
+    local procedure SetHasDisabledSteps()
+    var
+        Playbook: Record "Playbook ori";
+        StepNos: List of [Integer];
+    begin
+        HasDisabledSteps := Playbook.Get(Rec."Playbook Code") and (Playbook.GetDisabledStepNos(StepNos) > 0);
+    end;
+
     trigger OnAfterGetRecord()
     begin
         SetDescriptionStyle();
@@ -180,10 +235,14 @@ page 10035553 "Playbook Steps Subpage ori"
     end;
 
     var
+        HasDisabledSteps: Boolean;
         IndentLevel: Integer;
         DescriptionStyle: Text;
         StepStatusStyle: Text;
         LastRunStatusText: Text;
+        DeleteDisabledQst: Label 'Delete %1 disabled steps (%2) from playbook %3? Their conditions and Transform mappings are deleted too. Run history is kept.', Comment = '%1 = number of steps, %2 = step numbers, %3 = playbook code, is-IS=Eyða %1 óvirkum skrefum (%2) úr keðju %3? Skilyrðum og umbreytingarvörpunum þeirra er einnig eytt. Keyrsluskrá er varðveitt.';
+        DisabledDeletedMsg: Label '%1 disabled steps deleted.', Comment = '%1 = number of steps, is-IS=%1 óvirkum skrefum var eytt.';
+        NothingToDeleteMsg: Label 'There are no disabled steps to delete.', Comment = 'is-IS=Engin óvirk skref eru til að eyða.';
         CompletedTok: Label '✓', Locked = true;
         FailedTok: Label '✗', Locked = true;
         SkippedTok: Label '–', Locked = true;
