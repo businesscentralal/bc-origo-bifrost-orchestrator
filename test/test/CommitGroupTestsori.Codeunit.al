@@ -5,7 +5,7 @@ using Origo.Bifrost.Orchestrator;
 using System.TestLibraries.Utilities;
 
 /// <summary>
-/// Issue #288: "Commit With Next Step". Linked steps run row-wise per item inside one isolated scope and commit once;
+/// Issue #288: "Commit After Step". Linked steps run row-wise per item inside one isolated scope and commit once;
 /// a failing member rolls the item back. The fixture writes a Test Run Marker per call, so the marker rows show the
 /// execution order and exactly what was committed. Unit-level, no live calls.
 /// </summary>
@@ -22,7 +22,7 @@ codeunit 96479 "Commit Group Tests ori"
         WriteTemplateTok: Label '{"mode":"write","source":"%1","item":"@_current.n","failOn":"%2"}', Locked = true;
         SingleTemplateTok: Label '{"mode":"write","source":"%1","item":"0","failOn":"%2"}', Locked = true;
 
-    /// <summary>AC1: the field defaults to false and a playbook without it runs column-wise exactly as before.</summary>
+    /// <summary>AC1: the field defaults to true and a playbook without it runs column-wise exactly as before.</summary>
     [Test]
     procedure NoFlag_RunsColumnWiseAsBefore()
     var
@@ -31,7 +31,7 @@ codeunit 96479 "Commit Group Tests ori"
     begin
         BuildIterating('', '');
         Step.Get(PlaybookCodeTok, 30);
-        Assert.IsFalse(Step."Commit With Next Step", 'Default is false');
+        Assert.IsTrue(Step."Commit After Step", 'Default is true');
 
         Lib.RunPlaybook(PlaybookCodeTok, InstanceId);
 
@@ -233,7 +233,7 @@ codeunit 96479 "Commit Group Tests ori"
         BuildSingle('');
         Step.Get(PlaybookCodeTok, 30);
         Step."Step Kind" := Step."Step Kind"::Transform;
-        asserterror Step.Validate("Commit With Next Step", true);
+        asserterror Step.Validate("Commit After Step", false);
         Assert.ExpectedError('is not a Message step');
         Cleanup();
     end;
@@ -267,9 +267,82 @@ codeunit 96479 "Commit Group Tests ori"
             'CommitGroupIrreversible', 'CommitGroupSelfCommitting', 'CommitGroupNoEffectContract', 'CommitGroupPaged');
         foreach FindingCode in Expected do
             Assert.IsTrue(OverviewText.Contains('| `' + FindingCode + '` |'), 'Help lists ' + FindingCode);
-        Assert.IsTrue(OverviewText.Contains('| Commit With Next Step | CommitWithNextStep | Boolean |'), 'Field table row');
+        Assert.IsTrue(OverviewText.Contains('| Commit After Step | CommitAfterStep | Boolean |'), 'Field table row');
         Assert.IsTrue(OverviewText.Contains('### Known limit'), 'Known limit section');
         Assert.IsFalse(OverviewText.Contains('**No rollback** of previous steps on failure'), 'Old sentence replaced');
+    end;
+
+    /// <summary>AC-R1: steps that read false before the upgrade (a new field on existing rows) read true after it and run as before.</summary>
+    [Test]
+    procedure Upgrade_SetsCommitAfterStepOnExistingSteps()
+    var
+        Step: Record "Playbook Step ori";
+        CommitGroup: Codeunit "Playbook Commit Group ori";
+        InstanceId: Guid;
+    begin
+        BuildIterating('', '');
+        Step.SetRange("Playbook Code", PlaybookCodeTok);
+        Step.ModifyAll("Commit After Step", false);
+
+        CommitGroup.SetCommitAfterStepOnExistingSteps();
+
+        Step.SetRange("Commit After Step", false);
+        Assert.RecordIsEmpty(Step);
+        Lib.RunPlaybook(PlaybookCodeTok, InstanceId);
+        AssertMarkers('CGA1|CGA2|CGA3|CGB1|CGB2|CGB3');
+        Cleanup();
+    end;
+
+    /// <summary>AC-R2: false is refused on a step whose message type is irreversible; the error names the type and the effect.</summary>
+    [Test]
+    procedure IrreversibleStep_FalseRefusedOnValidate()
+    var
+        Step: Record "Playbook Step ori";
+        GroupFixture: Codeunit "Commit Group Fixture Msg ori";
+    begin
+        BuildSingle('');
+        GroupFixture.SetIrreversible(true);
+        Step.Get(PlaybookCodeTok, 30);
+        asserterror Step.Validate("Commit After Step", false);
+        Assert.ExpectedError('irreversible');
+        Assert.IsTrue(GetLastErrorText().Contains('Test.Orchestrator.CommitGroupWrite'), 'The error names the message type: ' + GetLastErrorText());
+        Step.Validate("Commit After Step", true);
+        Cleanup();
+    end;
+
+    /// <summary>AC-R3: a stored false on an irreversible step is a Verify error, and the runner commits after that step anyway.</summary>
+    [Test]
+    procedure IrreversibleStoredFalse_VerifyErrorAndCommitsAfterStep()
+    var
+        Step: Record "Playbook Step ori";
+        CommitGroup: Codeunit "Playbook Commit Group ori";
+        GroupFixture: Codeunit "Commit Group Fixture Msg ori";
+        Verify: Codeunit "Playbook Verify ori";
+        Findings: JsonArray;
+        Finding: JsonToken;
+        Token: JsonToken;
+        Found: Boolean;
+        InstanceId: Guid;
+    begin
+        BuildSingle('0');
+        SetFlag(30);
+        GroupFixture.SetIrreversible(true);
+
+        Verify.GetFindings(PlaybookCodeTok, Findings);
+        foreach Finding in Findings do
+            if Finding.AsObject().Get('code', Token) then
+                if Token.AsValue().AsText() = 'CommitGroupIrreversible' then begin
+                    Finding.AsObject().Get('stepNo', Token);
+                    Found := Found or (Token.AsValue().AsInteger() = 30);
+                end;
+        Assert.IsTrue(Found, 'Verify reports the stored false on irreversible step 30');
+        Step.Get(PlaybookCodeTok, 30);
+        Assert.IsFalse(CommitGroup.CommitsWithNext(Step), 'An irreversible step never starts a commit group');
+
+        Lib.RunPlaybook(PlaybookCodeTok, InstanceId);
+        // Step 40 fails, but step 30 committed after itself, so its write stays.
+        AssertMarkers('CGA0');
+        Cleanup();
     end;
 
     local procedure AssertFindingAndRefusal(FindingCode: Text; StepNo: Integer)
@@ -328,7 +401,7 @@ codeunit 96479 "Commit Group Tests ori"
         Step: Record "Playbook Step ori";
     begin
         Step.Get(PlaybookCodeTok, StepNo);
-        Step."Commit With Next Step" := true;
+        Step."Commit After Step" := false;
         Step."Next Step No. (Success)" := 0;
         Step."Next Step No. (Failure)" := 0;
         Step.Modify();
@@ -360,7 +433,9 @@ codeunit 96479 "Commit Group Tests ori"
     local procedure Cleanup()
     var
         Marker: Record "Test Run Marker";
+        GroupFixture: Codeunit "Commit Group Fixture Msg ori";
     begin
+        GroupFixture.SetIrreversible(false);
         Marker.SetFilter(Source, 'CG*');
         Marker.DeleteAll();
         Lib.Cleanup(PlaybookCodeTok);

@@ -3,16 +3,16 @@ namespace Origo.Bifrost.Orchestrator;
 using Origo.Bifrost;
 
 /// <summary>
-/// Rules for "Commit With Next Step" (issue #288). A commit group is a run of consecutive enabled steps where every
-/// step except the last carries the flag; the runner runs the group once per item inside one isolated scope and
+/// Rules for "Commit After Step" (issue #288). A commit group is a run of consecutive enabled steps where every
+/// step except the last has "Commit After Step" off (false); the runner runs the group once per item inside one isolated scope and
 /// commits once after the last member. The same problems are Verify findings and run-time refusals.
 /// </summary>
 codeunit 10035565 "Playbook Commit Group ori"
 {
     Access = Internal;
 
-    /// <summary>The flag is checked against the step itself when it is set: only a Message step whose type may run under Omit Commit.</summary>
-    /// <param name="Step">The step the flag is set on.</param>
+    /// <summary>Turning "Commit After Step" off is checked against the step itself: only a Message step whose type may run under Omit Commit. An irreversible, self-committing or contract-less type must commit after itself.</summary>
+    /// <param name="Step">The step on which "Commit After Step" is turned off.</param>
     procedure CheckFlagAllowed(Step: Record "Playbook Step ori")
     var
         EffectGuard: Codeunit "Playbook Effect Guard ori";
@@ -20,6 +20,38 @@ codeunit 10035565 "Playbook Commit Group ori"
         if Step."Step Kind" <> Step."Step Kind"::Message then
             Error(NotMessageMsg, Step."Step No.");
         EffectGuard.CheckOmitCommitAllowed(Step."Playbook Code", Step."Step No.", Step."Message Type");
+    end;
+
+    /// <summary>
+    /// True when the step starts or continues a commit group: "Commit After Step" is false and the step's message type is
+    /// not irreversible. Gunnar 04.12.2026: an irreversible step always commits after itself, so a stored false on such a
+    /// step (for example after its message type changed) is a Verify error and the runner commits after the step anyway.
+    /// </summary>
+    /// <param name="Step">The step to check.</param>
+    /// <returns>True when the runner runs the step together with the next enabled step.</returns>
+    procedure CommitsWithNext(Step: Record "Playbook Step ori"): Boolean
+    var
+        EffectGuard: Codeunit "Playbook Effect Guard ori";
+    begin
+        if Step."Commit After Step" then
+            exit(false);
+        if Step."Step Kind" = Step."Step Kind"::Message then
+            if EffectGuard.GetOmitCommitRefusal(Step."Message Type") = 'irreversible' then
+                exit(false);
+        exit(true);
+    end;
+
+    /// <summary>
+    /// Sets "Commit After Step" to true on every existing step (upgrade, Gunnar 04.12.2026), so no existing playbook
+    /// changes behaviour: a field added to a table with rows does not take its InitValue on those rows.
+    /// </summary>
+    procedure SetCommitAfterStepOnExistingSteps()
+    var
+        Step: Record "Playbook Step ori";
+    begin
+        Step.SetRange("Commit After Step", false);
+        if not Step.IsEmpty() then
+            Step.ModifyAll("Commit After Step", true);
     end;
 
     /// <summary>Collects the members of the group that starts at a flagged step: the step itself and the next enabled steps by step number up to the first one without the flag.</summary>
@@ -33,7 +65,7 @@ codeunit 10035565 "Playbook Commit Group ori"
         Clear(Members);
         Step := FirstStep;
         Members.Add(Step."Step No.");
-        while Step."Commit With Next Step" and FindNextEnabledStep(Step, NextStep) do begin
+        while CommitsWithNext(Step) and FindNextEnabledStep(Step, NextStep) do begin
             Members.Add(NextStep."Step No.");
             Step := NextStep;
         end;
@@ -54,7 +86,7 @@ codeunit 10035565 "Playbook Commit Group ori"
         GetMembers(FirstStep, Members);
         foreach StepNo in Members do
             if Step.Get(FirstStep."Playbook Code", StepNo) then
-                if Step."Commit With Next Step" then
+                if not Step."Commit After Step" then
                     CheckFlaggedStep(Step, Problems);
         if Problems.Count() = 0 then
             exit('');
@@ -76,7 +108,7 @@ codeunit 10035565 "Playbook Commit Group ori"
         else
             Step.SetRange("Step No.", PagedStep."Step No.");
         Step.SetRange(Disabled, false);
-        Step.SetRange("Commit With Next Step", true);
+        Step.SetRange("Commit After Step", false);
         Step.SetLoadFields("Step No.");
         if Step.FindFirst() then
             exit(Step."Step No.");
@@ -94,7 +126,7 @@ codeunit 10035565 "Playbook Commit Group ori"
         Problem: JsonToken;
     begin
         Step.SetRange("Playbook Code", PlaybookCode);
-        Step.SetRange("Commit With Next Step", true);
+        Step.SetRange("Commit After Step", false);
         if Step.FindSet() then
             repeat
                 Clear(Problems);
@@ -148,7 +180,7 @@ codeunit 10035565 "Playbook Commit Group ori"
             AddProblem(Problems, NextStep."Step No.", IterationMismatchCodeTok, StrSubstNo(IterationMismatchMsg, Step."Step No.", NextStep."Step No."),
                 StrSubstNo(IterationMismatchNextTxt, Step."Step No.", NextStep."Step No."));
         // The last member is dispatched under Omit Commit too; a flagged next step is checked as its own entry.
-        if not NextStep."Commit With Next Step" then begin
+        if NextStep."Commit After Step" then begin
             if IsInPagedBlock(NextStep) then
                 AddProblem(Problems, NextStep."Step No.", PagedCodeTok, StrSubstNo(PagedMsg, NextStep."Step No."), StrSubstNo(PagedNextTxt, Step."Step No."));
             CheckType(NextStep, Problems);
@@ -231,18 +263,18 @@ codeunit 10035565 "Playbook Commit Group ori"
         SelfCommittingCodeTok: Label 'CommitGroupSelfCommitting', Locked = true;
         NoContractCodeTok: Label 'CommitGroupNoEffectContract', Locked = true;
         PagedCodeTok: Label 'CommitGroupPaged', Locked = true;
-        NotMessageMsg: Label 'Step %1 is in a Commit With Next Step group but is not a Message step. Only Message steps can be committed together.', Comment = '%1 = step no, is-IS=Skref %1 er í hópi með Bóka með næsta skrefi en er ekki skilaboðaskref. Aðeins skilaboðaskref er hægt að bóka saman.';
-        NotMessageNextTxt: Label 'Clear Commit With Next Step on step %1, or make the linked steps Message steps.', Comment = '%1 = step no, is-IS=Hreinsaðu Bóka með næsta skrefi í skrefi %1, eða gerðu tengdu skrefin að skilaboðaskrefum.';
-        LastStepMsg: Label 'Step %1 has Commit With Next Step, but no enabled step follows it, so there is nothing to commit with.', Comment = '%1 = step no, is-IS=Skref %1 er með Bóka með næsta skrefi, en ekkert virkt skref kemur á eftir því, svo það er ekkert til að bóka með.';
-        LastStepNextTxt: Label 'Clear Commit With Next Step on step %1; the last step of a group carries no flag.', Comment = '%1 = step no, is-IS=Hreinsaðu Bóka með næsta skrefi í skrefi %1; síðasta skref hóps er ekki merkt.';
-        ExplicitNextStepMsg: Label 'Step %1 has Commit With Next Step and also Next Step No. (Success) or (Failure). A flagged step always continues with the next enabled step by step number.', Comment = '%1 = step no, is-IS=Skref %1 er með Bóka með næsta skrefi og líka Næsta skref (árangur) eða (mistök). Merkt skref heldur alltaf áfram með næsta virka skrefi eftir skrefnúmeri.';
+        NotMessageMsg: Label 'Step %1 is in a commit group but is not a Message step. Only Message steps can be committed together.', Comment = '%1 = step no, is-IS=Skref %1 er í bókunarhópi en er ekki skilaboðaskref. Aðeins skilaboðaskref er hægt að bóka saman.';
+        NotMessageNextTxt: Label 'Turn Commit After Step back on for step %1, or make the linked steps Message steps.', Comment = '%1 = step no, is-IS=Kveiktu aftur á Bóka eftir skref í skrefi %1, eða gerðu tengdu skrefin að skilaboðaskrefum.';
+        LastStepMsg: Label 'Step %1 has Commit After Step off, but no enabled step follows it, so there is nothing to commit with.', Comment = '%1 = step no, is-IS=Skref %1 er með slökkt á Bóka eftir skref, en ekkert virkt skref kemur á eftir því, svo það er ekkert til að bóka með.';
+        LastStepNextTxt: Label 'Turn Commit After Step back on for step %1; the last step of a group has Commit After Step on.', Comment = '%1 = step no, is-IS=Kveiktu aftur á Bóka eftir skref í skrefi %1; síðasta skref hóps er með kveikt á Bóka eftir skref.';
+        ExplicitNextStepMsg: Label 'Step %1 has Commit After Step off and also Next Step No. (Success) or (Failure). A step with Commit After Step off always continues with the next enabled step by step number.', Comment = '%1 = step no, is-IS=Skref %1 er með slökkt á Bóka eftir skref og líka Næsta skref (árangur) eða (mistök). Skref með slökkt á Bóka eftir skref heldur alltaf áfram með næsta virka skrefi eftir skrefnúmeri.';
         ExplicitNextStepNextTxt: Label 'Set Next Step No. (Success) and Next Step No. (Failure) on step %1 to 0. Put the failure path on the last step of the group.', Comment = '%1 = step no, is-IS=Stilltu Næsta skref (árangur) og Næsta skref (mistök) í skrefi %1 á 0. Settu mistakaleiðina á síðasta skref hópsins.';
         IterationMismatchMsg: Label 'Steps %1 and %2 are committed together but do not iterate the same array from the same source step. Either both iterate the same Iterate Array Path of the same Iterate Source Step No., or neither iterates.', Comment = '%1 = flagged step no, %2 = next step no, is-IS=Skref %1 og %2 eru bókuð saman en ítra ekki yfir sama fylki úr sama upprunaskrefi. Annaðhvort ítra bæði yfir sömu fylkisslóð sama upprunaskrefs, eða hvorugt ítrar.';
-        IterationMismatchNextTxt: Label 'Give steps %1 and %2 the same Iterate Array Path and Iterate Source Step No., or clear Commit With Next Step on step %1.', Comment = '%1 = flagged step no, %2 = next step no, is-IS=Gefðu skrefum %1 og %2 sömu fylkisslóð og upprunaskref ítrunar, eða hreinsaðu Bóka með næsta skrefi í skrefi %1.';
-        IrreversibleMsg: Label 'Step %1 runs %2, whose effect is irreversible, inside a Commit With Next Step group. It cannot be rolled back with the group.', Comment = '%1 = step no, %2 = message type, is-IS=Skref %1 keyrir %2, sem hefur óafturkræf áhrif, innan hóps með Bóka með næsta skrefi. Ekki er hægt að bakka því með hópnum.';
-        SelfCommittingMsg: Label 'Step %1 runs %2, which commits on its own, inside a Commit With Next Step group. It cannot be rolled back with the group.', Comment = '%1 = step no, %2 = message type, is-IS=Skref %1 keyrir %2, sem bókar sjálft, innan hóps með Bóka með næsta skrefi. Ekki er hægt að bakka því með hópnum.';
-        NoContractMsg: Label 'Step %1 runs %2, which declares no effect contract, inside a Commit With Next Step group. It is treated as not safe to roll back.', Comment = '%1 = step no, %2 = message type, is-IS=Skref %1 keyrir %2, sem lýsir engum áhrifasamningi, innan hóps með Bóka með næsta skrefi. Ekki er talið öruggt að bakka því.';
-        TypeNextTxt: Label 'Take step %1 out of the group: clear Commit With Next Step on it and on the step before it.', Comment = '%1 = step no, is-IS=Taktu skref %1 úr hópnum: hreinsaðu Bóka með næsta skrefi í því og í skrefinu á undan.';
-        PagedMsg: Label 'Step %1 is inside a paged block and in a Commit With Next Step group. Groups inside paged blocks are not supported.', Comment = '%1 = step no, is-IS=Skref %1 er innan síðaðrar blokkar og í hópi með Bóka með næsta skrefi. Hópar innan síðaðra blokka eru ekki studdir.';
-        PagedNextTxt: Label 'Clear Commit With Next Step on step %1, or move the steps out of the paged block.', Comment = '%1 = step no, is-IS=Hreinsaðu Bóka með næsta skrefi í skrefi %1, eða færðu skrefin út úr síðuðu blokkinni.';
+        IterationMismatchNextTxt: Label 'Give steps %1 and %2 the same Iterate Array Path and Iterate Source Step No., or turn Commit After Step back on for step %1.', Comment = '%1 = flagged step no, %2 = next step no, is-IS=Gefðu skrefum %1 og %2 sömu fylkisslóð og upprunaskref ítrunar, eða kveiktu aftur á Bóka eftir skref í skrefi %1.';
+        IrreversibleMsg: Label 'Step %1 runs %2, whose effect is irreversible, inside a commit group. It cannot be rolled back with the group.', Comment = '%1 = step no, %2 = message type, is-IS=Skref %1 keyrir %2, sem hefur óafturkræf áhrif, innan bókunarhóps. Ekki er hægt að bakka því með hópnum.';
+        SelfCommittingMsg: Label 'Step %1 runs %2, which commits on its own, inside a commit group. It cannot be rolled back with the group.', Comment = '%1 = step no, %2 = message type, is-IS=Skref %1 keyrir %2, sem bókar sjálft, innan bókunarhóps. Ekki er hægt að bakka því með hópnum.';
+        NoContractMsg: Label 'Step %1 runs %2, which declares no effect contract, inside a commit group. It is treated as not safe to roll back.', Comment = '%1 = step no, %2 = message type, is-IS=Skref %1 keyrir %2, sem lýsir engum áhrifasamningi, innan bókunarhóps. Ekki er talið öruggt að bakka því.';
+        TypeNextTxt: Label 'Take step %1 out of the group: turn Commit After Step on for it and for the step before it.', Comment = '%1 = step no, is-IS=Taktu skref %1 úr hópnum: kveiktu á Bóka eftir skref í því og í skrefinu á undan.';
+        PagedMsg: Label 'Step %1 is inside a paged block and in a commit group. Groups inside paged blocks are not supported.', Comment = '%1 = step no, is-IS=Skref %1 er innan síðaðrar blokkar og í bókunarhópi. Hópar innan síðaðra blokka eru ekki studdir.';
+        PagedNextTxt: Label 'Turn Commit After Step back on for step %1, or move the steps out of the paged block.', Comment = '%1 = step no, is-IS=Kveiktu aftur á Bóka eftir skref í skrefi %1, eða færðu skrefin út úr síðuðu blokkinni.';
 }

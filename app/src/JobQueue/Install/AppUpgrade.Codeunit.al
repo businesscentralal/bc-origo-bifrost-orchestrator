@@ -5,6 +5,7 @@ namespace Origo.Bifrost.Orchestrator;
 
 using System.DataAdministration;
 using System.Environment.Configuration;
+using System.Upgrade;
 
 codeunit 10035538 "App Upgrade ori"
 {
@@ -30,6 +31,22 @@ codeunit 10035538 "App Upgrade ori"
         RegisterRetentionPolicies();
         DropLegacySecretKeys();
         RegisterSecrets();
+        SetCommitAfterStepOnExistingSteps();
+    end;
+
+    /// <summary>
+    /// Issue #288 (Gunnar 04.12.2026): "Playbook Step ori"."Commit After Step" defaults to true. Existing steps get
+    /// true once, guarded by an upgrade tag, so no existing playbook changes behaviour.
+    /// </summary>
+    local procedure SetCommitAfterStepOnExistingSteps()
+    var
+        CommitGroup: Codeunit "Playbook Commit Group ori";
+        UpgradeTag: Codeunit "Upgrade Tag";
+    begin
+        if UpgradeTag.HasUpgradeTag(CommitAfterStepUpgradeTagTok) then
+            exit;
+        CommitGroup.SetCommitAfterStepOnExistingSteps();
+        UpgradeTag.SetUpgradeTag(CommitAfterStepUpgradeTagTok);
     end;
 
     local procedure CreateJobqueueOrchestratorSetup()
@@ -106,4 +123,7 @@ codeunit 10035538 "App Upgrade ori"
             until RecRef.Next() = 0;
         RecRef.Close();
     end;
+
+    var
+        CommitAfterStepUpgradeTagTok: Label 'ORI-288-COMMIT-AFTER-STEP-20261204', Locked = true;
 }

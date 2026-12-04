@@ -649,43 +649,43 @@ codeunit 10035576 "Help ori"
         O.AppendLine('');
     end;
 
-    /// <summary>Agent guide for Commit With Next Step (issue #288): what, when, how, worked example, rules, findings, result, limit.</summary>
+    /// <summary>Agent guide for Commit After Step (issue #288): what, when, how, worked example, rules, findings, result, limit.</summary>
     local procedure BuildCommitGroupGuide(var O: TextBuilder)
     var
         CommitGroup: Codeunit "Playbook Commit Group ori";
     begin
-        O.AppendLine('## Commit With Next Step');
+        O.AppendLine('## Commit After Step');
         O.AppendLine('');
         O.AppendLine('### What it does');
         O.AppendLine('');
-        O.AppendLine('By default every step commits its own writes, so a failure in a later step never undoes an earlier one. A step with `Commit With Next Step` (`CommitWithNextStep`) does not commit on its own: it runs together with the next enabled step for the same item inside one transaction, and the item commits once after the last step of the group, or rolls back as a whole when any step of the group fails for that item.');
+        O.AppendLine('By default every step commits its own writes, so a failure in a later step never undoes an earlier one. Every step has `Commit After Step` (`CommitAfterStep`), on (true) by default. A step with the field **off** (false) does not commit on its own: it runs together with the next enabled step for the same item inside one transaction, and the item commits once after the last step of the group, or rolls back as a whole when any step of the group fails for that item.');
         O.AppendLine('');
-        O.AppendLine('A **group** is a run of consecutive enabled steps (by step number, disabled steps are skipped) where every step except the last carries the flag. The last member has no flag. When the members iterate, the runner works row-wise: item 1 runs every member and commits, then item 2, and so on. A group that does not iterate runs once and commits once.');
+        O.AppendLine('A **group** is a run of consecutive enabled steps (by step number, disabled steps are skipped) where every step except the last has `CommitAfterStep` false. The last member is the first step with `CommitAfterStep` true. When the members iterate, the runner works row-wise: item 1 runs every member and commits, then item 2, and so on. A group that does not iterate runs once and commits once.');
         O.AppendLine('');
         O.AppendLine('### When to use it, and when not');
         O.AppendLine('');
-        O.AppendLine('- **Use it** for two steps that belong together per item, typically "fetch and store" followed by "confirm to the sender": a document is fetched and stored in BC, then marked as read at the sender. Without the flag, a failure in the confirm step leaves the stored document committed while the sender still reports it unread, so the next run fetches it again.');
+        O.AppendLine('- **Use it** for two steps that belong together per item, typically "fetch and store" followed by "confirm to the sender": a document is fetched and stored in BC, then marked as read at the sender. With both steps on (the default), a failure in the confirm step leaves the stored document committed while the sender still reports it unread, so the next run fetches it again.');
         O.AppendLine('- **Do not use it** for unrelated steps, for posting (posting types are `irreversible` and refused), for types that commit on their own (refused), for long chains (one item holds its locks until the last member ends), or inside a paged block (not supported, refused).');
         O.AppendLine('');
         O.AppendLine('### How to set it');
         O.AppendLine('');
-        O.AppendLine('Set the field on the step records with `Data.Records.Set`. Put `CommitWithNextStep` after `MessageType` in `fields`: setting it checks the step''s own message type. On a new playbook, add it to the call that creates the step; on an existing playbook send only the key and the field:');
+        O.AppendLine('Set the field on the step records with `Data.Records.Set`. Put `CommitAfterStep` after `MessageType` in `fields`: setting it checks the step''s own message type. On a new playbook, add it to the call that creates the step; on an existing playbook send only the key and the field:');
         O.AppendLine('```json');
         O.AppendLine('{ "type": "Data.Records.Set", "data": {');
         O.AppendLine('  "tableName": "Playbook Step ori",');
         O.AppendLine('  "data": [{ "primaryKey": { "PlaybookCode": "ADVANIA-11", "StepNo_": 30 },');
-        O.AppendLine('    "fields": { "CommitWithNextStep": true, "NextStepNo_Success": 0, "NextStepNo_Failure": 0 } }]');
+        O.AppendLine('    "fields": { "CommitAfterStep": false, "NextStepNo_Success": 0, "NextStepNo_Failure": 0 } }]');
         O.AppendLine('} }');
         O.AppendLine('```');
         O.AppendLine('Read it back with:');
         O.AppendLine('```json');
         O.AppendLine('{ "type": "Data.Records.Get", "data": { "tableName": "Playbook Step ori", "tableView": "WHERE(Playbook Code=CONST(ADVANIA-11))" } }');
         O.AppendLine('```');
-        O.AppendLine('Each step answers `"CommitWithNextStep": true` or `false`. Then run `Orchestrator.Playbook.Verify` with `{"playbookCode":"ADVANIA-11"}`.');
+        O.AppendLine('Each step answers `"CommitAfterStep": true` (the default, commits after itself) or `false`. Then run `Orchestrator.Playbook.Verify` with `{"playbookCode":"ADVANIA-11"}`.');
         O.AppendLine('');
         O.AppendLine('### Worked example: fetch a document, confirm it to the sender, one commit');
         O.AppendLine('');
-        O.AppendLine('`ADVANIA-11` reads the unread documents (step 20), fetches and stores each one in BC (step 30) and marks it as read at Advania (step 40). Step 30 carries the flag; step 40 is the committing step and the last member. Steps 30 and 40 iterate the same `items` array of step 20. Ask `describe_message_type` for the exact request keys of the DocumentExchange types in your deployment before you encode the templates; the templates below use `@_current.<key>` for the id that step 20 returns per item.');
+        O.AppendLine('`ADVANIA-11` reads the unread documents (step 20), fetches and stores each one in BC (step 30) and marks it as read at Advania (step 40). Step 30 has `CommitAfterStep` false; step 40 keeps the default true and is the committing step and the last member. Steps 30 and 40 iterate the same `items` array of step 20. Ask `describe_message_type` for the exact request keys of the DocumentExchange types in your deployment before you encode the templates; the templates below use `@_current.<key>` for the id that step 20 returns per item.');
         O.AppendLine('');
         O.AppendLine('**Header**');
         O.AppendLine('```json');
@@ -705,7 +705,7 @@ codeunit 10035576 "Help ori"
         O.AppendLine('        "NextStepNo_Success": 30, "Disabled": true } },');
         O.AppendLine('    { "primaryKey": { "PlaybookCode": "ADVANIA-11", "StepNo_": 30 },');
         O.AppendLine('      "fields": { "Description": "Fetch and store the document", "MessageType": "DocumentExchange.Advania.GetDocument",');
-        O.AppendLine('        "IterateSourceStepNo_": 20, "IterateArrayPath": "items", "CommitWithNextStep": true,');
+        O.AppendLine('        "IterateSourceStepNo_": 20, "IterateArrayPath": "items", "CommitAfterStep": false,');
         O.AppendLine('        "RequestTemplate": "<base64 of the step 30 template>", "Disabled": true } },');
         O.AppendLine('    { "primaryKey": { "PlaybookCode": "ADVANIA-11", "StepNo_": 40 },');
         O.AppendLine('      "fields": { "Description": "Mark the document as read at Advania", "MessageType": "DocumentExchange.Advania.UpdateStatus",');
@@ -730,13 +730,13 @@ codeunit 10035576 "Help ori"
         O.AppendLine('');
         O.AppendLine('### Rules checklist');
         O.AppendLine('');
-        O.AppendLine('- [ ] The members are consecutive enabled steps; every member except the last has the flag, the last has none.');
+        O.AppendLine('- [ ] The members are consecutive enabled steps; every member except the last has `CommitAfterStep` false, the last has true.');
         O.AppendLine('- [ ] Every member is a Message step (not a Transform).');
         O.AppendLine('- [ ] All members iterate the same `IterateArrayPath` of the same `IterateSourceStepNo_`, or none iterates.');
-        O.AppendLine('- [ ] A flagged step has `NextStepNo_Success` = 0 and `NextStepNo_Failure` = 0; the last member carries the success and failure paths.');
+        O.AppendLine('- [ ] A step with `CommitAfterStep` false has `NextStepNo_Success` = 0 and `NextStepNo_Failure` = 0; the last member carries the success and failure paths.');
         O.AppendLine('- [ ] No member is a posting (`irreversible`) type, a type that commits on its own, or a type without an effect contract.');
         O.AppendLine('- [ ] No member is inside a paged block.');
-        O.AppendLine('- [ ] **Put the step that changes an outside system last**, because an outside change cannot be rolled back. A step that reads from outside and writes only in BC may carry the flag.');
+        O.AppendLine('- [ ] **Put the step that changes an outside system last**, because an outside change cannot be rolled back. A step that reads from outside and writes only in BC may have `CommitAfterStep` false. A step whose type is `irreversible` always commits after itself: setting false on it is refused.');
         O.AppendLine('- [ ] Start conditions and `Skip If Step Failed` are read from the first member only.');
         O.AppendLine('- [ ] Run `Orchestrator.Playbook.Verify` after every change, while every step is still disabled.');
         O.AppendLine('');
@@ -746,14 +746,14 @@ codeunit 10035576 "Help ori"
         O.AppendLine('');
         O.AppendLine('| Code | Meaning | Fix |');
         O.AppendLine('|---|---|---|');
-        O.AppendLine('| `' + CommitGroup.FindingCodes().Get(1) + '` | A member is not a Message step | Clear the flag, or make the members Message steps |');
-        O.AppendLine('| `' + CommitGroup.FindingCodes().Get(2) + '` | The flagged step is the last enabled step: nothing to commit with | Clear the flag on that step |');
-        O.AppendLine('| `' + CommitGroup.FindingCodes().Get(3) + '` | A flagged step has `Next Step No. (Success)` or `(Failure)` | Set both to 0; put the paths on the last member |');
-        O.AppendLine('| `' + CommitGroup.FindingCodes().Get(4) + '` | Members iterate different arrays or sources, or one iterates and another does not | Give the members the same iteration, or clear the flag |');
+        O.AppendLine('| `' + CommitGroup.FindingCodes().Get(1) + '` | A member is not a Message step | Set `CommitAfterStep` true again, or make the members Message steps |');
+        O.AppendLine('| `' + CommitGroup.FindingCodes().Get(2) + '` | A step with `CommitAfterStep` false is the last enabled step: nothing to commit with | Set it to true on that step |');
+        O.AppendLine('| `' + CommitGroup.FindingCodes().Get(3) + '` | A step with `CommitAfterStep` false has `Next Step No. (Success)` or `(Failure)` | Set both to 0; put the paths on the last member |');
+        O.AppendLine('| `' + CommitGroup.FindingCodes().Get(4) + '` | Members iterate different arrays or sources, or one iterates and another does not | Give the members the same iteration, or set `CommitAfterStep` true |');
         O.AppendLine('| `' + CommitGroup.FindingCodes().Get(5) + '` | A member''s effect is `irreversible` (posting) | Take the step out of the group |');
         O.AppendLine('| `' + CommitGroup.FindingCodes().Get(6) + '` | A member''s type commits on its own | Take the step out of the group |');
         O.AppendLine('| `' + CommitGroup.FindingCodes().Get(7) + '` | A member''s type declares no effect contract | Take the step out of the group |');
-        O.AppendLine('| `' + CommitGroup.FindingCodes().Get(8) + '` | A member is inside a paged block | Clear the flag, or move the steps out of the block |');
+        O.AppendLine('| `' + CommitGroup.FindingCodes().Get(8) + '` | A member is inside a paged block | Set `CommitAfterStep` true, or move the steps out of the block |');
         O.AppendLine('');
         O.AppendLine('### How to read the result');
         O.AppendLine('');
@@ -777,7 +777,7 @@ codeunit 10035576 "Help ori"
         O.AppendLine('### Execution Model');
         O.AppendLine('');
         O.AppendLine('- Each step calls one Bifrost message type');
-        O.AppendLine('- Steps execute sequentially; each step''s writes commit on their own, unless `Commit With Next Step` links them (see "Commit With Next Step" below)');
+        O.AppendLine('- Steps execute sequentially; each step''s writes commit on their own, unless `Commit After Step` is turned off to link them (see "Commit After Step" below)');
         O.AppendLine('- A linked group commits once per item and rolls back as a whole for that item; steps outside a group are never rolled back when a later step fails');
         O.AppendLine('- Group members run under Omit Commit. The internal executor refuses Omit Commit for irreversible, missing or unknown effect contracts. Only types that can post declare `irreversible`; committing and external-write types declare `write`, and the guard refuses the Orchestrator types that commit on their own execute path by name. Only explicit `read` and `write` types that do not commit are allowed.');
         O.AppendLine('- Steps branch on success/failure via `Next Step No. (Success)` / `Next Step No. (Failure)`');
@@ -1388,7 +1388,7 @@ codeunit 10035576 "Help ori"
         O.AppendLine('| Summary Paths | SummaryPaths | Text[2048] | Response paths copied into the run report. Keep small |');
         O.AppendLine('| Exclude From Run Status | ExcludeFromRunStatus | Boolean | Keep this step out of _run and _steps |');
         O.AppendLine('| Stop On Item Error | StopOnItemError | Boolean | For foreach: abort on first failure |');
-        O.AppendLine('| Commit With Next Step | CommitWithNextStep | Boolean | Message steps only: commit this step''s writes together with the next enabled step, once per item; a failure rolls the item back. Leave both Next Step No. fields at 0 on a flagged step. See "Commit With Next Step" |');
+        O.AppendLine('| Commit After Step | CommitAfterStep | Boolean | Default true: the step commits after itself. False (Message steps only, never an `irreversible` type): commit this step''s writes together with the next enabled step, once per item; a failure rolls the item back. Leave both Next Step No. fields at 0 on a step with false. See "Commit After Step" |');
         O.AppendLine('| Max Count | MaxCount | Integer | The most a step may confirm on its own when its request sends `"expectedCount": "@preview"`. Blank otherwise |');
         O.AppendLine('| Skip If Step Failed | SkipIfStepFailed | Integer | The per-item gate: skip this iteration if the named step''s same iteration did not succeed, an answer of no included. Next Step edges are per step, not per item |');
         O.AppendLine('| Paged | Paged | Boolean | Enable auto-paging (skip/take) |');

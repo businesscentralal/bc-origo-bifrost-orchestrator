@@ -837,17 +837,17 @@
           <note from="Developer" annotates="general" priority="2">is-IS=Skref Bifröst keðju</note>
           <note from="Xliff Generator" annotates="general" priority="3">Table Playbook Step ori - Property Caption</note>
         </trans-unit>
-        <trans-unit id="Table 2378468741 - Field 2706972282 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
-          <source>Specifies that the writes of this step are not committed on their own but together with the next enabled step, once per item. If any step of the group fails for an item, that item is rolled back as a whole. Only for Message steps; the next steps are taken by step number, so leave Next Step No. (Success) and (Failure) at 0 on this step.</source>
-          <target>Tilgreinir að breytingar þessa skrefs eru ekki bókaðar sérstaklega heldur með næsta virka skrefi, einu sinni fyrir hvern hlut. Ef eitthvert skref hópsins mistekst fyrir hlut er öllum breytingum hlutarins bakkað. Aðeins fyrir skilaboðaskref; næstu skref eru tekin eftir skrefnúmeri, svo hafðu Næsta skref (árangur) og (mistök) 0 í þessu skrefi.</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=Tilgreinir að breytingar þessa skrefs eru ekki bókaðar sérstaklega heldur með næsta virka skrefi, einu sinni fyrir hvern hlut. Ef eitthvert skref hópsins mistekst fyrir hlut er öllum breytingum hlutarins bakkað. Aðeins fyrir skilaboðaskref; næstu skref eru tekin eftir skrefnúmeri, svo hafðu Næsta skref (árangur) og (mistök) 0 í þessu skrefi.</note>
-          <note from="Xliff Generator" annotates="general" priority="3">Table Playbook Step ori - Field Commit With Next Step - Property ToolTip</note>
+        <trans-unit id="Table 2378468741 - Field 4269277497 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Specifies whether the writes of this step are committed right after the step (the default). Turn it off to commit them together with the next enabled step, once per item: if any step of the group fails for an item, that item is rolled back as a whole. Only Message steps can be turned off, and never a step whose message type has an irreversible effect. The next steps are taken by step number, so leave Next Step No. (Success) and (Failure) at 0 on a step that is turned off.</source>
+          <target>Tilgreinir hvort breytingar þessa skrefs eru bókaðar strax eftir skrefið (sjálfgefið). Slökktu á því til að bóka þær með næsta virka skrefi, einu sinni fyrir hvern hlut: ef eitthvert skref hópsins mistekst fyrir hlut er öllum breytingum hlutarins bakkað. Aðeins er hægt að slökkva á skilaboðaskrefum, og aldrei á skrefi þar sem skilaboðategundin hefur óafturkræf áhrif. Næstu skref eru tekin eftir skrefnúmeri, svo hafðu Næsta skref (árangur) og (mistök) 0 í skrefi þar sem slökkt er á þessu.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Tilgreinir hvort breytingar þessa skrefs eru bókaðar strax eftir skrefið (sjálfgefið). Slökktu á því til að bóka þær með næsta virka skrefi, einu sinni fyrir hvern hlut: ef eitthvert skref hópsins mistekst fyrir hlut er öllum breytingum hlutarins bakkað. Aðeins er hægt að slökkva á skilaboðaskrefum, og aldrei á skrefi þar sem skilaboðategundin hefur óafturkræf áhrif. Næstu skref eru tekin eftir skrefnúmeri, svo hafðu Næsta skref (árangur) og (mistök) 0 í skrefi þar sem slökkt er á þessu.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table Playbook Step ori - Field Commit After Step - Property ToolTip</note>
         </trans-unit>
-        <trans-unit id="Table 2378468741 - Field 2706972282 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
-          <source>Commit With Next Step</source>
-          <target>Bóka með næsta skrefi</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=Bóka með næsta skrefi</note>
-          <note from="Xliff Generator" annotates="general" priority="3">Table Playbook Step ori - Field Commit With Next Step - Property Caption</note>
+        <trans-unit id="Table 2378468741 - Field 4269277497 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Commit After Step</source>
+          <target>Bóka eftir skref</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Bóka eftir skref</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table Playbook Step ori - Field Commit After Step - Property Caption</note>
         </trans-unit>
         <trans-unit id="Table 2378468741 - Field 3461834954 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
           <source>Description</source>
@@ -2872,9 +2872,9 @@
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit Order Conf Send Msg ori - NamedType SendThatSalesOrderConfirmationLbl</note>
         </trans-unit>
         <trans-unit id="Codeunit 126466201 - NamedType 224322510" size-unit="char" translate="yes" xml:space="preserve">
-          <source>Step %1 has Commit With Next Step and also Next Step No. (Success) or (Failure). A flagged step always continues with the next enabled step by step number.</source>
-          <target>Skref %1 er með Bóka með næsta skrefi og líka Næsta skref (árangur) eða (mistök). Merkt skref heldur alltaf áfram með næsta virka skrefi eftir skrefnúmeri.</target>
-          <note from="Developer" annotates="general" priority="2">%1 = step no, is-IS=Skref %1 er með Bóka með næsta skrefi og líka Næsta skref (árangur) eða (mistök). Merkt skref heldur alltaf áfram með næsta virka skrefi eftir skrefnúmeri.</note>
+          <source>Step %1 has Commit After Step off and also Next Step No. (Success) or (Failure). A step with Commit After Step off always continues with the next enabled step by step number.</source>
+          <target>Skref %1 er með slökkt á Bóka eftir skref og líka Næsta skref (árangur) eða (mistök). Skref með slökkt á Bóka eftir skref heldur alltaf áfram með næsta virka skrefi eftir skrefnúmeri.</target>
+          <note from="Developer" annotates="general" priority="2">%1 = step no, is-IS=Skref %1 er með slökkt á Bóka eftir skref og líka Næsta skref (árangur) eða (mistök). Skref með slökkt á Bóka eftir skref heldur alltaf áfram með næsta virka skrefi eftir skrefnúmeri.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit Playbook Commit Group ori - NamedType ExplicitNextStepMsg</note>
         </trans-unit>
         <trans-unit id="Codeunit 126466201 - NamedType 2569666648" size-unit="char" translate="yes" xml:space="preserve">
@@ -2884,9 +2884,9 @@
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit Playbook Commit Group ori - NamedType ExplicitNextStepNextTxt</note>
         </trans-unit>
         <trans-unit id="Codeunit 126466201 - NamedType 587238951" size-unit="char" translate="yes" xml:space="preserve">
-          <source>Step %1 runs %2, whose effect is irreversible, inside a Commit With Next Step group. It cannot be rolled back with the group.</source>
-          <target>Skref %1 keyrir %2, sem hefur óafturkræf áhrif, innan hóps með Bóka með næsta skrefi. Ekki er hægt að bakka því með hópnum.</target>
-          <note from="Developer" annotates="general" priority="2">%1 = step no, %2 = message type, is-IS=Skref %1 keyrir %2, sem hefur óafturkræf áhrif, innan hóps með Bóka með næsta skrefi. Ekki er hægt að bakka því með hópnum.</note>
+          <source>Step %1 runs %2, whose effect is irreversible, inside a commit group. It cannot be rolled back with the group.</source>
+          <target>Skref %1 keyrir %2, sem hefur óafturkræf áhrif, innan bókunarhóps. Ekki er hægt að bakka því með hópnum.</target>
+          <note from="Developer" annotates="general" priority="2">%1 = step no, %2 = message type, is-IS=Skref %1 keyrir %2, sem hefur óafturkræf áhrif, innan bókunarhóps. Ekki er hægt að bakka því með hópnum.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit Playbook Commit Group ori - NamedType IrreversibleMsg</note>
         </trans-unit>
         <trans-unit id="Codeunit 126466201 - NamedType 2511005798" size-unit="char" translate="yes" xml:space="preserve">
@@ -2896,63 +2896,63 @@
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit Playbook Commit Group ori - NamedType IterationMismatchMsg</note>
         </trans-unit>
         <trans-unit id="Codeunit 126466201 - NamedType 4179542416" size-unit="char" translate="yes" xml:space="preserve">
-          <source>Give steps %1 and %2 the same Iterate Array Path and Iterate Source Step No., or clear Commit With Next Step on step %1.</source>
-          <target>Gefðu skrefum %1 og %2 sömu fylkisslóð og upprunaskref ítrunar, eða hreinsaðu Bóka með næsta skrefi í skrefi %1.</target>
-          <note from="Developer" annotates="general" priority="2">%1 = flagged step no, %2 = next step no, is-IS=Gefðu skrefum %1 og %2 sömu fylkisslóð og upprunaskref ítrunar, eða hreinsaðu Bóka með næsta skrefi í skrefi %1.</note>
+          <source>Give steps %1 and %2 the same Iterate Array Path and Iterate Source Step No., or turn Commit After Step back on for step %1.</source>
+          <target>Gefðu skrefum %1 og %2 sömu fylkisslóð og upprunaskref ítrunar, eða kveiktu aftur á Bóka eftir skref í skrefi %1.</target>
+          <note from="Developer" annotates="general" priority="2">%1 = flagged step no, %2 = next step no, is-IS=Gefðu skrefum %1 og %2 sömu fylkisslóð og upprunaskref ítrunar, eða kveiktu aftur á Bóka eftir skref í skrefi %1.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit Playbook Commit Group ori - NamedType IterationMismatchNextTxt</note>
         </trans-unit>
         <trans-unit id="Codeunit 126466201 - NamedType 3628676691" size-unit="char" translate="yes" xml:space="preserve">
-          <source>Step %1 has Commit With Next Step, but no enabled step follows it, so there is nothing to commit with.</source>
-          <target>Skref %1 er með Bóka með næsta skrefi, en ekkert virkt skref kemur á eftir því, svo það er ekkert til að bóka með.</target>
-          <note from="Developer" annotates="general" priority="2">%1 = step no, is-IS=Skref %1 er með Bóka með næsta skrefi, en ekkert virkt skref kemur á eftir því, svo það er ekkert til að bóka með.</note>
+          <source>Step %1 has Commit After Step off, but no enabled step follows it, so there is nothing to commit with.</source>
+          <target>Skref %1 er með slökkt á Bóka eftir skref, en ekkert virkt skref kemur á eftir því, svo það er ekkert til að bóka með.</target>
+          <note from="Developer" annotates="general" priority="2">%1 = step no, is-IS=Skref %1 er með slökkt á Bóka eftir skref, en ekkert virkt skref kemur á eftir því, svo það er ekkert til að bóka með.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit Playbook Commit Group ori - NamedType LastStepMsg</note>
         </trans-unit>
         <trans-unit id="Codeunit 126466201 - NamedType 849175441" size-unit="char" translate="yes" xml:space="preserve">
-          <source>Clear Commit With Next Step on step %1; the last step of a group carries no flag.</source>
-          <target>Hreinsaðu Bóka með næsta skrefi í skrefi %1; síðasta skref hóps er ekki merkt.</target>
-          <note from="Developer" annotates="general" priority="2">%1 = step no, is-IS=Hreinsaðu Bóka með næsta skrefi í skrefi %1; síðasta skref hóps er ekki merkt.</note>
+          <source>Turn Commit After Step back on for step %1; the last step of a group has Commit After Step on.</source>
+          <target>Kveiktu aftur á Bóka eftir skref í skrefi %1; síðasta skref hóps er með kveikt á Bóka eftir skref.</target>
+          <note from="Developer" annotates="general" priority="2">%1 = step no, is-IS=Kveiktu aftur á Bóka eftir skref í skrefi %1; síðasta skref hóps er með kveikt á Bóka eftir skref.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit Playbook Commit Group ori - NamedType LastStepNextTxt</note>
         </trans-unit>
         <trans-unit id="Codeunit 126466201 - NamedType 2807263830" size-unit="char" translate="yes" xml:space="preserve">
-          <source>Step %1 runs %2, which declares no effect contract, inside a Commit With Next Step group. It is treated as not safe to roll back.</source>
-          <target>Skref %1 keyrir %2, sem lýsir engum áhrifasamningi, innan hóps með Bóka með næsta skrefi. Ekki er talið öruggt að bakka því.</target>
-          <note from="Developer" annotates="general" priority="2">%1 = step no, %2 = message type, is-IS=Skref %1 keyrir %2, sem lýsir engum áhrifasamningi, innan hóps með Bóka með næsta skrefi. Ekki er talið öruggt að bakka því.</note>
+          <source>Step %1 runs %2, which declares no effect contract, inside a commit group. It is treated as not safe to roll back.</source>
+          <target>Skref %1 keyrir %2, sem lýsir engum áhrifasamningi, innan bókunarhóps. Ekki er talið öruggt að bakka því.</target>
+          <note from="Developer" annotates="general" priority="2">%1 = step no, %2 = message type, is-IS=Skref %1 keyrir %2, sem lýsir engum áhrifasamningi, innan bókunarhóps. Ekki er talið öruggt að bakka því.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit Playbook Commit Group ori - NamedType NoContractMsg</note>
         </trans-unit>
         <trans-unit id="Codeunit 126466201 - NamedType 4098205825" size-unit="char" translate="yes" xml:space="preserve">
-          <source>Step %1 is in a Commit With Next Step group but is not a Message step. Only Message steps can be committed together.</source>
-          <target>Skref %1 er í hópi með Bóka með næsta skrefi en er ekki skilaboðaskref. Aðeins skilaboðaskref er hægt að bóka saman.</target>
-          <note from="Developer" annotates="general" priority="2">%1 = step no, is-IS=Skref %1 er í hópi með Bóka með næsta skrefi en er ekki skilaboðaskref. Aðeins skilaboðaskref er hægt að bóka saman.</note>
+          <source>Step %1 is in a commit group but is not a Message step. Only Message steps can be committed together.</source>
+          <target>Skref %1 er í bókunarhópi en er ekki skilaboðaskref. Aðeins skilaboðaskref er hægt að bóka saman.</target>
+          <note from="Developer" annotates="general" priority="2">%1 = step no, is-IS=Skref %1 er í bókunarhópi en er ekki skilaboðaskref. Aðeins skilaboðaskref er hægt að bóka saman.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit Playbook Commit Group ori - NamedType NotMessageMsg</note>
         </trans-unit>
         <trans-unit id="Codeunit 126466201 - NamedType 3486042275" size-unit="char" translate="yes" xml:space="preserve">
-          <source>Clear Commit With Next Step on step %1, or make the linked steps Message steps.</source>
-          <target>Hreinsaðu Bóka með næsta skrefi í skrefi %1, eða gerðu tengdu skrefin að skilaboðaskrefum.</target>
-          <note from="Developer" annotates="general" priority="2">%1 = step no, is-IS=Hreinsaðu Bóka með næsta skrefi í skrefi %1, eða gerðu tengdu skrefin að skilaboðaskrefum.</note>
+          <source>Turn Commit After Step back on for step %1, or make the linked steps Message steps.</source>
+          <target>Kveiktu aftur á Bóka eftir skref í skrefi %1, eða gerðu tengdu skrefin að skilaboðaskrefum.</target>
+          <note from="Developer" annotates="general" priority="2">%1 = step no, is-IS=Kveiktu aftur á Bóka eftir skref í skrefi %1, eða gerðu tengdu skrefin að skilaboðaskrefum.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit Playbook Commit Group ori - NamedType NotMessageNextTxt</note>
         </trans-unit>
         <trans-unit id="Codeunit 126466201 - NamedType 4203810650" size-unit="char" translate="yes" xml:space="preserve">
-          <source>Step %1 is inside a paged block and in a Commit With Next Step group. Groups inside paged blocks are not supported.</source>
-          <target>Skref %1 er innan síðaðrar blokkar og í hópi með Bóka með næsta skrefi. Hópar innan síðaðra blokka eru ekki studdir.</target>
-          <note from="Developer" annotates="general" priority="2">%1 = step no, is-IS=Skref %1 er innan síðaðrar blokkar og í hópi með Bóka með næsta skrefi. Hópar innan síðaðra blokka eru ekki studdir.</note>
+          <source>Step %1 is inside a paged block and in a commit group. Groups inside paged blocks are not supported.</source>
+          <target>Skref %1 er innan síðaðrar blokkar og í bókunarhópi. Hópar innan síðaðra blokka eru ekki studdir.</target>
+          <note from="Developer" annotates="general" priority="2">%1 = step no, is-IS=Skref %1 er innan síðaðrar blokkar og í bókunarhópi. Hópar innan síðaðra blokka eru ekki studdir.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit Playbook Commit Group ori - NamedType PagedMsg</note>
         </trans-unit>
         <trans-unit id="Codeunit 126466201 - NamedType 3007960876" size-unit="char" translate="yes" xml:space="preserve">
-          <source>Clear Commit With Next Step on step %1, or move the steps out of the paged block.</source>
-          <target>Hreinsaðu Bóka með næsta skrefi í skrefi %1, eða færðu skrefin út úr síðuðu blokkinni.</target>
-          <note from="Developer" annotates="general" priority="2">%1 = step no, is-IS=Hreinsaðu Bóka með næsta skrefi í skrefi %1, eða færðu skrefin út úr síðuðu blokkinni.</note>
+          <source>Turn Commit After Step back on for step %1, or move the steps out of the paged block.</source>
+          <target>Kveiktu aftur á Bóka eftir skref í skrefi %1, eða færðu skrefin út úr síðuðu blokkinni.</target>
+          <note from="Developer" annotates="general" priority="2">%1 = step no, is-IS=Kveiktu aftur á Bóka eftir skref í skrefi %1, eða færðu skrefin út úr síðuðu blokkinni.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit Playbook Commit Group ori - NamedType PagedNextTxt</note>
         </trans-unit>
         <trans-unit id="Codeunit 126466201 - NamedType 4003270908" size-unit="char" translate="yes" xml:space="preserve">
-          <source>Step %1 runs %2, which commits on its own, inside a Commit With Next Step group. It cannot be rolled back with the group.</source>
-          <target>Skref %1 keyrir %2, sem bókar sjálft, innan hóps með Bóka með næsta skrefi. Ekki er hægt að bakka því með hópnum.</target>
-          <note from="Developer" annotates="general" priority="2">%1 = step no, %2 = message type, is-IS=Skref %1 keyrir %2, sem bókar sjálft, innan hóps með Bóka með næsta skrefi. Ekki er hægt að bakka því með hópnum.</note>
+          <source>Step %1 runs %2, which commits on its own, inside a commit group. It cannot be rolled back with the group.</source>
+          <target>Skref %1 keyrir %2, sem bókar sjálft, innan bókunarhóps. Ekki er hægt að bakka því með hópnum.</target>
+          <note from="Developer" annotates="general" priority="2">%1 = step no, %2 = message type, is-IS=Skref %1 keyrir %2, sem bókar sjálft, innan bókunarhóps. Ekki er hægt að bakka því með hópnum.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit Playbook Commit Group ori - NamedType SelfCommittingMsg</note>
         </trans-unit>
         <trans-unit id="Codeunit 126466201 - NamedType 3178192377" size-unit="char" translate="yes" xml:space="preserve">
-          <source>Take step %1 out of the group: clear Commit With Next Step on it and on the step before it.</source>
-          <target>Taktu skref %1 úr hópnum: hreinsaðu Bóka með næsta skrefi í því og í skrefinu á undan.</target>
-          <note from="Developer" annotates="general" priority="2">%1 = step no, is-IS=Taktu skref %1 úr hópnum: hreinsaðu Bóka með næsta skrefi í því og í skrefinu á undan.</note>
+          <source>Take step %1 out of the group: turn Commit After Step on for it and for the step before it.</source>
+          <target>Taktu skref %1 úr hópnum: kveiktu á Bóka eftir skref í því og í skrefinu á undan.</target>
+          <note from="Developer" annotates="general" priority="2">%1 = step no, is-IS=Taktu skref %1 úr hópnum: kveiktu á Bóka eftir skref í því og í skrefinu á undan.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit Playbook Commit Group ori - NamedType TypeNextTxt</note>
         </trans-unit>
         <trans-unit id="Codeunit 1127509453 - NamedType 1577587659" size-unit="char" translate="yes" xml:space="preserve">
@@ -3142,9 +3142,9 @@
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit Playbook Runner ori - NamedType CheckAnsweredNoTok</note>
         </trans-unit>
         <trans-unit id="Codeunit 3386553435 - NamedType 3814194093" size-unit="char" translate="yes" xml:space="preserve">
-          <source>Step %1 has Commit With Next Step inside a paged block. Groups inside paged blocks are not supported; clear the flag or move the steps out of the block.</source>
-          <target>Skref %1 er með Bóka með næsta skrefi innan síðaðrar blokkar. Hópar innan síðaðra blokka eru ekki studdir; hreinsaðu merkið eða færðu skrefin út úr blokkinni.</target>
-          <note from="Developer" annotates="general" priority="2">%1 = step no, is-IS=Skref %1 er með Bóka með næsta skrefi innan síðaðrar blokkar. Hópar innan síðaðra blokka eru ekki studdir; hreinsaðu merkið eða færðu skrefin út úr blokkinni.</note>
+          <source>Step %1 has Commit After Step off inside a paged block. Groups inside paged blocks are not supported; turn Commit After Step back on or move the steps out of the block.</source>
+          <target>Skref %1 er með slökkt á Bóka eftir skref innan síðaðrar blokkar. Hópar innan síðaðra blokka eru ekki studdir; kveiktu aftur á Bóka eftir skref eða færðu skrefin út úr blokkinni.</target>
+          <note from="Developer" annotates="general" priority="2">%1 = step no, is-IS=Skref %1 er með slökkt á Bóka eftir skref innan síðaðrar blokkar. Hópar innan síðaðra blokka eru ekki studdir; kveiktu aftur á Bóka eftir skref eða færðu skrefin út úr blokkinni.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit Playbook Runner ori - NamedType GroupInPagedBlockErr</note>
         </trans-unit>
         <trans-unit id="Codeunit 3386553435 - NamedType 1074352701" size-unit="char" translate="yes" xml:space="preserve">

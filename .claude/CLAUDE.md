@@ -256,7 +256,7 @@ Key rules always in effect:
 
 - Test codeunit 96464 `Report Output 239 Tests ori` verifies format-specific MIME types and rendered byte lengths.
 
-## Commit With Next Step (#288)
+## Commit After Step (#288)
 
 - App codeunits 10035565 `Playbook Commit Group ori` and 10035569 `Playbook Group Exec ori`; table field 140 on `Playbook Step ori`.
 - Tests: codeunit 96479 `Commit Group Tests ori`; fixture enumextension + codeunit 96474 (value 96474 `Test.Orchestrator.CommitGroupWrite`).

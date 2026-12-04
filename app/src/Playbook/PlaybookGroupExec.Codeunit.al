@@ -3,7 +3,7 @@ namespace Origo.Bifrost.Orchestrator;
 using Origo.Bifrost;
 
 /// <summary>
-/// Runs the members of one Commit With Next Step group for one item inside a single Codeunit.Run scope (issue #288).
+/// Runs the members of one Commit After Step group for one item inside a single Codeunit.Run scope (issue #288).
 /// Every member is dispatched through <see cref="Msg Executor ori"/> with Omit Commit, and with a plain Codeunit.Run
 /// (no return value), so a failing member raises and the runner's scope rolls back the whole item. The runner
 /// commits once after the scope succeeds and writes the step log after a rollback. SingleInstance keeps the

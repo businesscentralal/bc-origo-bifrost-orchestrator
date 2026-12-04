@@ -66,7 +66,7 @@ codeunit 10035616 "Playbook Verify ori"
     begin
         Clear(Findings);
         Step.SetLoadFields("Step No.", Description, "Step Type", "Step Kind", "Message Type", "Iterate Array Path", "Iterate Source Step No.",
-            "Next Step No. (Success)", "Next Step No. (Failure)", "Skip If Step Failed", "Result Log Paths", Disabled, Paged, "Commit With Next Step");
+            "Next Step No. (Success)", "Next Step No. (Failure)", "Skip If Step Failed", "Result Log Paths", Disabled, Paged, "Commit After Step");
         Step.SetRange("Playbook Code", PlaybookCode);
         if Step.FindSet() then
             repeat

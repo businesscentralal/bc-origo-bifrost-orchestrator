@@ -3,12 +3,24 @@ namespace Origo.Bifrost.Orchestrator.Test;
 using Origo.Bifrost;
 
 /// <summary>
-/// Write fixture for Commit With Next Step (issue #288). Request "mode":"list" answers three items; "mode":"write"
+/// Write fixture for Commit After Step (issue #288). Request "mode":"list" answers three items; "mode":"write"
 /// inserts a Test Run Marker with source + item and raises an error when item equals failOn, so a test can see
 /// the execution order and what was committed or rolled back. No provider is called.
 /// </summary>
 codeunit 96474 "Commit Group Fixture Msg ori" implements "Msg Interface ori", "Msg Contract ori"
 {
+    SingleInstance = true;
+
+    var
+        IrreversibleEffect: Boolean;
+
+    /// <summary>Makes the fixture declare the irreversible effect (issue #288, Gunnar 04.12.2026), until reset.</summary>
+    /// <param name="NewIrreversible">True to declare irreversible, false for write.</param>
+    procedure SetIrreversible(NewIrreversible: Boolean)
+    begin
+        IrreversibleEffect := NewIrreversible;
+    end;
+
     /// <summary>The fixture is always available in the test app.</summary>
     procedure IsEnabled(): Boolean
     begin
@@ -88,7 +100,10 @@ codeunit 96474 "Commit Group Fixture Msg ori" implements "Msg Interface ori", "M
     /// <returns>True.</returns>
     procedure GetEffect(var Effect: JsonObject): Boolean
     begin
-        Effect.Add('effect', 'write');
+        if IrreversibleEffect then
+            Effect.Add('effect', 'irreversible')
+        else
+            Effect.Add('effect', 'write');
         Effect.Add('changes', 'Inserts one Test Run Marker row; does not commit.');
         Effect.Add('idempotent', false);
         exit(true);

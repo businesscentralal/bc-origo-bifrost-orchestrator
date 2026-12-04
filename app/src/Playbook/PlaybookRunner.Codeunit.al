@@ -34,7 +34,7 @@ codeunit 10035547 "Playbook Runner ori"
         RunFailedAtStepNoReasonErr: Label 'Step %1 failed.', Comment = '%1 = step no, is-IS=Skref %1 mistókst.';
         GroupRolledBackTok: Label 'Rolled back: step %1 failed for this item, so the writes of this step for the item were undone.', Comment = '%1 = failed step no, is-IS=Bakkað: skref %1 mistókst fyrir þennan hlut, svo breytingar þessa skrefs fyrir hlutinn voru afturkallaðar.';
         GroupNotRunTok: Label 'Not run: step %1 failed for this item.', Comment = '%1 = failed step no, is-IS=Ekki keyrt: skref %1 mistókst fyrir þennan hlut.';
-        GroupInPagedBlockErr: Label 'Step %1 has Commit With Next Step inside a paged block. Groups inside paged blocks are not supported; clear the flag or move the steps out of the block.', Comment = '%1 = step no, is-IS=Skref %1 er með Bóka með næsta skrefi innan síðaðrar blokkar. Hópar innan síðaðra blokka eru ekki studdir; hreinsaðu merkið eða færðu skrefin út úr blokkinni.';
+        GroupInPagedBlockErr: Label 'Step %1 has Commit After Step off inside a paged block. Groups inside paged blocks are not supported; turn Commit After Step back on or move the steps out of the block.', Comment = '%1 = step no, is-IS=Skref %1 er með slökkt á Bóka eftir skref innan síðaðrar blokkar. Hópar innan síðaðra blokka eru ekki studdir; kveiktu aftur á Bóka eftir skref eða færðu skrefin út úr blokkinni.';
         PerItemResults: Dictionary of [Text, Boolean];
         PageItemOffset: Integer;
         CurrentPageNo: Integer;
@@ -109,7 +109,7 @@ codeunit 10035547 "Playbook Runner ori"
                         if CommitGroup.FindFlagInPagedBlock(PlaybookStep) <> 0 then
                             FailRunAtRefusedGroup(PlaybookCode, InstanceId, StrSubstNo(GroupInPagedBlockErr, CommitGroup.FindFlagInPagedBlock(PlaybookStep)),
                                 StepsExecuted, StepsFailed, ItemsProcessed);
-                    if PlaybookStep."Commit With Next Step" then begin
+                    if CommitGroup.CommitsWithNext(PlaybookStep) then begin
                         RefusalText := CommitGroup.GetRunRefusal(PlaybookStep);
                         if RefusalText <> '' then
                             FailRunAtRefusedGroup(PlaybookCode, InstanceId, RefusalText, StepsExecuted, StepsFailed, ItemsProcessed);
@@ -198,7 +198,7 @@ codeunit 10035547 "Playbook Runner ori"
                         if CommitGroup.FindFlagInPagedBlock(PlaybookStep) <> 0 then
                             FailRunAtRefusedGroup(PlaybookCode, InstanceId, StrSubstNo(GroupInPagedBlockErr, CommitGroup.FindFlagInPagedBlock(PlaybookStep)),
                                 StepsExecuted, StepsFailed, ItemsProcessed);
-                    if PlaybookStep."Commit With Next Step" then begin
+                    if CommitGroup.CommitsWithNext(PlaybookStep) then begin
                         RefusalText := CommitGroup.GetRunRefusal(PlaybookStep);
                         if RefusalText <> '' then
                             FailRunAtRefusedGroup(PlaybookCode, InstanceId, RefusalText, StepsExecuted, StepsFailed, ItemsProcessed);
@@ -253,7 +253,7 @@ codeunit 10035547 "Playbook Runner ori"
     end;
 
     /// <summary>
-    /// Closes the instance as Failed when a Commit With Next Step group may not run (issue #288), then raises the
+    /// Closes the instance as Failed when a Commit After Step group may not run (issue #288), then raises the
     /// refusal. Like a missing step, the instance and the log rows are committed first so the run is not left Running.
     /// </summary>
     local procedure FailRunAtRefusedGroup(PlaybookCode: Code[20]; InstanceId: Guid; RefusalText: Text; StepsExecuted: Integer; StepsFailed: Integer; ItemsProcessed: Integer)
@@ -266,7 +266,7 @@ codeunit 10035547 "Playbook Runner ori"
     end;
 
     /// <summary>
-    /// Runs a Commit With Next Step group row-wise (issue #288): for every item all members run in one isolated
+    /// Runs a Commit After Step group row-wise (issue #288): for every item all members run in one isolated
     /// scope under Omit Commit, then one commit. A failing member rolls the item back; the step log is written after
     /// the rollback. On return PlaybookStep is the last member, so the main loop follows its success or failure path.
     /// </summary>
