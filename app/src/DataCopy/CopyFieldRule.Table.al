@@ -24,11 +24,19 @@ table 10035541 "Copy Field Rule ori"
         {
             Caption = 'Source Field ID', Comment = 'is-IS=Kenni upprunareits';
             ToolTip = 'Specifies source field id for this mapping.', Comment = 'is-IS=Tilgreinir kenni upprunareits fyrir þessa vörpun.';
+            trigger OnValidate()
+            begin
+                MappingCheck.ValidateRuleFields(Rec);
+            end;
         }
         field(4; "Transform"; Enum "Copy Transform ori")
         {
             Caption = 'Transform', Comment = 'is-IS=Umbreyting';
             ToolTip = 'Specifies transform for this mapping.', Comment = 'is-IS=Tilgreinir umbreyting fyrir þessa vörpun.';
+            trigger OnValidate()
+            begin
+                MappingCheck.ValidateRuleFields(Rec);
+            end;
         }
         field(5; "Argument 1"; Text[250])
         {

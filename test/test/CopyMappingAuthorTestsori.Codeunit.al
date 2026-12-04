@@ -575,6 +575,109 @@ codeunit 96474 "Copy Mapping Author Tests ori"
         GlobalLanguage(PreviousLanguage);
     end;
 
+    /// <summary>AC7: actual Data.Records dispatch refuses all three published run-table names.</summary>
+    [Test]
+    procedure AC07_RunTablesArePrivate()
+    begin
+        VerifyRunTableRestricted(Database::"Copy Table Run ori");
+        VerifyRunTableRestricted(Database::"Copy Table Run Issue ori");
+        VerifyRunTableRestricted(Database::"Copy Key Map ori");
+    end;
+
+    local procedure VerifyRunTableRestricted(TableNo: Integer)
+    var
+        Argument: Record "Message Argument ori" temporary;
+        Request: JsonObject;
+        Response: JsonObject;
+        Row: JsonObject;
+    begin
+        // [GIVEN] Metadata-only tables named by the published engine contract, with no row data.
+        Assert.IsTrue(Argument.IsTableReadRestrictedForDataRecords(TableNo), 'Run read policy');
+        // [WHEN] Generic reads and writes reach the real restriction subscribers.
+        Request.Add('tableId', TableNo);
+        Response := Dispatch("Message Type ori"::"Data.Records.Get", Request);
+        AssertFailure(Response, '');
+        Row.Add('ID', 1);
+        Response := SetRow(TableNo, Row, false);
+        // [THEN] Run metadata cannot be obtained or created through Data.Records.
+        AssertFailure(Response, '');
+    end;
+
+    /// <summary>AC6: invalid natural-key and parent-key references are rejected without reading business rows.</summary>
+    [Test]
+    procedure AC06_InvalidMatchAndParentReferences()
+    var
+        MappingId: Guid;
+        Row: JsonObject;
+        Response: JsonObject;
+    begin
+        // [GIVEN] A valid header authored with an explicit key-map strategy.
+        MappingId := CreateHeader();
+        Row.Add('ID', Format(MappingId, 0, 4));
+        Row.Add('Match Strategy', 'Fields');
+        Row.Add('Match Fields', 'X-NO-SUCH-FIELD');
+        // [WHEN] A missing match field or parent mapping is supplied.
+        Response := SetRow(Database::"Copy Table Mapping ori", Row, false);
+        AssertFailure(Response, 'FieldReference');
+        Row.Replace('Match Fields', 'ID');
+        SetRow(Database::"Copy Table Mapping ori", Row, true);
+        Row := RuleRow(MappingId, 3);
+        Row.Add('Transform', 'ParentKey');
+        Row.Add('Argument 1', 'X-MISSING-PARENT');
+        Row.Add('Argument 2', 'Customer No.');
+        Response := SetRow(Database::"Copy Field Rule ori", Row, false);
+        // [THEN] A valid natural-key field is accepted; missing/foreign parents are indistinguishable.
+        AssertFailure(Response, 'NotFound');
+        Cleanup(MappingId);
+    end;
+
+    /// <summary>AC6: transformations apply to in-memory fields and reject invalid arguments before a copy.</summary>
+    [Test]
+    procedure AC06_ApplyTextTransformBoundaries()
+    var
+        Source: Record "Test Copy Author Source ori" temporary;
+        Target: Record "Test Copy Author Target ori" temporary;
+        Rule: Record "Copy Field Rule ori";
+        Check: Codeunit "Copy Mapping Check ori";
+        SourceRef: RecordRef;
+        TargetRef: RecordRef;
+        SourceField: FieldRef;
+        TargetField: FieldRef;
+        MappingId: Guid;
+    begin
+        // [GIVEN] A metadata-only mapping and synthetic text held only in memory.
+        MappingId := CreateHeader();
+        Source."Long Text" := '  XABCDE  ';
+        SourceRef.GetTable(Source);
+        TargetRef.GetTable(Target);
+        SourceField := SourceRef.Field(Source.FieldNo("Long Text"));
+        TargetField := TargetRef.Field(Target.FieldNo(Token));
+        Rule."Mapping ID" := MappingId;
+        Rule."Source Field ID" := Source.FieldNo("Long Text");
+        Rule."Destination Field ID" := Target.FieldNo(Token);
+        // [WHEN] Trim, exact-boundary Substring, Replace and Constant are applied.
+        Rule.Transform := Rule.Transform::Trim;
+        Assert.IsTrue(Check.ApplyRule(Rule, SourceField, TargetField), 'Trim applies');
+        Assert.AreEqual('XABCDE', TargetField.Value, 'Trimmed text');
+        Rule.Transform := Rule.Transform::Substring;
+        Rule."Argument 1" := '3';
+        Rule."Argument 2" := '6';
+        Assert.IsTrue(Check.ApplyRule(Rule, SourceField, TargetField), 'Substring applies');
+        Assert.AreEqual('XABCDE', TargetField.Value, 'Substring uses one-based start');
+        Rule.Transform := Rule.Transform::Replace;
+        Rule."Argument 1" := 'XABCDE';
+        Rule."Argument 2" := 'XREPLACED';
+        Assert.IsTrue(Check.ApplyRule(Rule, SourceField, TargetField), 'Replace applies');
+        Assert.AreEqual('  XREPLACED  ', TargetField.Value, 'Replacement preserves surrounding text');
+        Rule.Transform := Rule.Transform::Constant;
+        Rule."Source Field ID" := 0;
+        Rule."Argument 1" := '';
+        Assert.IsTrue(Check.ApplyRule(Rule, SourceField, TargetField), 'Empty text constant is valid');
+        // [THEN] The empty boundary is preserved, with no source or destination records persisted.
+        Assert.AreEqual('', TargetField.Value, 'Empty constant');
+        Cleanup(MappingId);
+    end;
+
     local procedure CreateHeader() MappingId: Guid
     var
         Mapping: Record "Copy Table Mapping ori";
@@ -646,6 +749,8 @@ codeunit 96474 "Copy Mapping Author Tests ori"
                     IsKey := Name in ['Mapping ID', 'Code'];
                 Database::"Copy Value Map Entry ori":
                     IsKey := Name in ['Mapping ID', 'Code', 'From'];
+                else
+                    IsKey := Name = 'ID';
             end;
             if IsKey then
                 PrimaryKey.Add(JsonName, Token)

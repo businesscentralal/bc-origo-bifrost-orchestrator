@@ -103,6 +103,7 @@ codeunit 10035565 "Copy Mapping Check ori"
         if (Mapping."Batch Size" < 1) or (Mapping."Batch Size" > 5000) then
             Error(PolicyErr, Database::"Copy Table Mapping ori", Mapping.FieldNo("Batch Size"), 'BatchSize');
         CheckCode(Mapping);
+        ValidateMatchFields(Mapping);
         ValidateTree(Mapping);
         ValidateView(Mapping);
         Rule.SetRange("Mapping ID", Mapping.ID);
@@ -125,6 +126,49 @@ codeunit 10035565 "Copy Mapping Check ori"
             if not Other.IsEmpty() then
                 Error(DuplicateCodeErr);
         end;
+    end;
+
+    local procedure ValidateMatchFields(Mapping: Record "Copy Table Mapping ori")
+    var
+        Argument: Record "Message Argument ori" temporary;
+        WritePolicy: Codeunit "Write Policy ori";
+        Target: RecordRef;
+        MatchField: FieldRef;
+        Name: Text;
+        Fields: List of [Text];
+    begin
+        if Mapping."Match Strategy" <> Mapping."Match Strategy"::Fields then
+            exit;
+        if Mapping."Match Fields" = '' then
+            Error(PolicyErr, Mapping."Destination Table ID", 0, 'MatchFields');
+        Target.Open(Mapping."Destination Table ID");
+        Fields := Mapping."Match Fields".Split(',');
+        foreach Name in Fields do begin
+            MatchField := ResolveField(Target, Name.Trim());
+            if not MatchField.Active() or (MatchField.Class <> FieldClass::Normal) or
+                Argument.IsFieldReadRestricted(Target.Number, MatchField.Number) or
+                WritePolicy.IsFieldWriteRestrictedForDataRecords(Target.Number, MatchField.Number)
+            then
+                Error(PolicyErr, Target.Number, MatchField.Number, 'MatchFields');
+        end;
+        Target.Close();
+    end;
+
+    local procedure ResolveField(TableRef: RecordRef; Name: Text): FieldRef
+    var
+        Number: Integer;
+        Index: Integer;
+        Candidate: FieldRef;
+    begin
+        if Evaluate(Number, Name, 9) then
+            if TableRef.FieldExist(Number) then
+                exit(TableRef.Field(Number));
+        for Index := 1 to TableRef.FieldCount do begin
+            Candidate := TableRef.FieldIndex(Index);
+            if LowerCase(Candidate.Name) = LowerCase(Name) then
+                exit(Candidate);
+        end;
+        Error(PolicyErr, TableRef.Number, 0, 'FieldReference');
     end;
 
     local procedure ValidateTree(Mapping: Record "Copy Table Mapping ori")
@@ -254,37 +298,21 @@ codeunit 10035565 "Copy Mapping Check ori"
     /// <summary>Validates policy, type, length and transform arguments from metadata; never serializes a row value.</summary>
     procedure ValidateRule(Rule: Record "Copy Field Rule ori"; SourceField: FieldRef; TargetField: FieldRef)
     var
-        Argument: Record "Message Argument ori" temporary;
         ValueMap: Record "Copy Value Map ori";
         TransformationRule: Record "Transformation Rule";
-        WritePolicy: Codeunit "Write Policy ori";
-        Source: RecordRef;
         Target: RecordRef;
         Start: Integer;
         Length: Integer;
-        Sensitive: Boolean;
     begin
         Target := TargetField.Record();
-        if (TargetField.Class <> FieldClass::Normal) or not TargetField.Active() or
-            WritePolicy.IsFieldWriteRestrictedForDataRecords(Target.Number, TargetField.Number) or
-            Argument.IsFieldReadRestricted(Target.Number, TargetField.Number)
+        ValidateRulePolicy(Rule, SourceField, TargetField);
+        if (Rule."Source Field ID" = 0) and
+            not (Rule.Transform in [Rule.Transform::Constant, Rule.Transform::GenerateGuid, Rule.Transform::AutoIncrement,
+                Rule.Transform::ParentKey, Rule.Transform::CurrentDateTime, Rule.Transform::CompanyName])
         then
-            Error(PolicyErr, Target.Number, TargetField.Number, 'R1-field');
-        if Rule."Source Field ID" <> 0 then begin
-            Source := SourceField.Record();
-            Sensitive := IsSensitive(Source.Number, SourceField.Number);
-            if Sensitive and not IsSensitive(Target.Number, TargetField.Number) then
-                Error(ClassificationErr, Source.Number, SourceField.Number, TargetField.Number);
-            if Sensitive and not (Rule.Transform in [Rule.Transform::Copy, Rule.Transform::Substring, Rule.Transform::Trim]) then
-                Error(PolicyErr, Source.Number, SourceField.Number, 'Z5');
-            if not SourceField.Active() or (SourceField.Class <> FieldClass::Normal) or
-                Argument.IsFieldReadRestricted(Source.Number, SourceField.Number)
-            then
-                Error(PolicyErr, Source.Number, SourceField.Number, 'R1-field');
-        end else
-            if not (Rule.Transform in [Rule.Transform::Constant, Rule.Transform::GenerateGuid, Rule.Transform::AutoIncrement,
-                Rule.Transform::ParentKey, Rule.Transform::CurrentDateTime, Rule.Transform::CompanyName]) then
-                Error(RuleErr, Target.Number, TargetField.Number, Rule.Transform.AsInteger());
+            Error(RuleErr, Target.Number, TargetField.Number, Rule.Transform.AsInteger());
+        if Rule."Require Related" and (TargetField.Relation() = 0) then
+            Error(RuleErr, Target.Number, TargetField.Number, Rule.Transform.AsInteger());
         case Rule.Transform of
             Rule.Transform::Copy, Rule.Transform::Trim:
                 begin
@@ -351,8 +379,7 @@ codeunit 10035565 "Copy Mapping Check ori"
                 if not (TargetField.Type in [FieldType::Integer, FieldType::BigInteger]) then
                     Error(RuleErr, Target.Number, TargetField.Number, Rule.Transform.AsInteger());
             Rule.Transform::ParentKey:
-                if (Rule."Argument 1" = '') or (Rule."Argument 2" = '') then
-                    Error(RuleErr, Target.Number, TargetField.Number, Rule.Transform.AsInteger());
+                ValidateParentKey(Rule, TargetField);
             Rule.Transform::CurrentDateTime:
                 if TargetField.Type <> FieldType::DateTime then
                     Error(RuleErr, Target.Number, TargetField.Number, Rule.Transform.AsInteger());
@@ -362,6 +389,86 @@ codeunit 10035565 "Copy Mapping Check ori"
             else
                 Error(RuleErr, Target.Number, TargetField.Number, Rule.Transform.AsInteger());
         end;
+    end;
+
+    local procedure ValidateRulePolicy(Rule: Record "Copy Field Rule ori"; SourceField: FieldRef; TargetField: FieldRef)
+    var
+        Argument: Record "Message Argument ori" temporary;
+        WritePolicy: Codeunit "Write Policy ori";
+        Source: RecordRef;
+        Target: RecordRef;
+        Sensitive: Boolean;
+    begin
+        Target := TargetField.Record();
+        if (TargetField.Class <> FieldClass::Normal) or not TargetField.Active() or
+            WritePolicy.IsFieldWriteRestrictedForDataRecords(Target.Number, TargetField.Number) or
+            Argument.IsFieldReadRestricted(Target.Number, TargetField.Number)
+        then
+            Error(PolicyErr, Target.Number, TargetField.Number, 'R1-field');
+        if Rule."Source Field ID" <> 0 then begin
+            Source := SourceField.Record();
+            Sensitive := IsSensitive(Source.Number, SourceField.Number);
+            if Sensitive and not IsSensitive(Target.Number, TargetField.Number) then
+                Error(ClassificationErr, Source.Number, SourceField.Number, TargetField.Number);
+            if Sensitive and not (Rule.Transform in [Rule.Transform::Copy, Rule.Transform::Substring, Rule.Transform::Trim]) then
+                Error(PolicyErr, Source.Number, SourceField.Number, 'Z5');
+            if not SourceField.Active() or (SourceField.Class <> FieldClass::Normal) or
+                Argument.IsFieldReadRestricted(Source.Number, SourceField.Number)
+            then
+                Error(PolicyErr, Source.Number, SourceField.Number, 'R1-field');
+        end;
+    end;
+
+    /// <summary>Checks available field metadata during staged field validation without requiring later transform arguments.</summary>
+    internal procedure ValidateRuleFields(Rule: Record "Copy Field Rule ori")
+    var
+        Mapping: Record "Copy Table Mapping ori";
+        Source: RecordRef;
+        Target: RecordRef;
+        SourceField: FieldRef;
+        TargetField: FieldRef;
+    begin
+        GetOwnedHeader(Rule."Mapping ID", Mapping);
+        CheckTable(Mapping."Source Table ID", false);
+        CheckTable(Mapping."Destination Table ID", true);
+        Source.Open(Mapping."Source Table ID");
+        Target.Open(Mapping."Destination Table ID");
+        if not Target.FieldExist(Rule."Destination Field ID") then
+            Error(RuleErr, Target.Number, Rule."Destination Field ID", Rule.Transform.AsInteger());
+        TargetField := Target.Field(Rule."Destination Field ID");
+        if Rule."Source Field ID" <> 0 then begin
+            if not Source.FieldExist(Rule."Source Field ID") then
+                Error(RuleErr, Source.Number, Rule."Source Field ID", Rule.Transform.AsInteger());
+            SourceField := Source.Field(Rule."Source Field ID");
+        end;
+        ValidateRulePolicy(Rule, SourceField, TargetField);
+        Source.Close();
+        Target.Close();
+    end;
+
+    local procedure ValidateParentKey(Rule: Record "Copy Field Rule ori"; TargetField: FieldRef)
+    var
+        Parent: Record "Copy Table Mapping ori";
+        ParentTable: RecordRef;
+        ParentField: FieldRef;
+    begin
+        if (Rule."Argument 1" = '') or (Rule."Argument 2" = '') then
+            Error(PolicyErr, Database::"Copy Field Rule ori", Rule."Destination Field ID", 'ParentKey');
+        Parent.SetRange(Code, Rule."Argument 1");
+        Parent.SetRange(SystemModifiedBy, GetCallerUserSecurityId());
+        if not Parent.FindFirst() then
+            Error(NotFoundErr);
+        if Parent.ID = Rule."Mapping ID" then
+            Error(CycleErr);
+        CheckTable(Parent."Source Table ID", false);
+        CheckTable(Parent."Destination Table ID", true);
+        ParentTable.Open(Parent."Destination Table ID");
+        ParentField := ResolveField(ParentTable, Rule."Argument 2");
+        if not CompatibleTypes(ParentField, TargetField) then
+            Error(PolicyErr, ParentTable.Number, ParentField.Number, 'ParentKey');
+        if IsText(ParentField) and (ParentField.Length > TargetField.Length) then
+            Error(PolicyErr, ParentTable.Number, ParentField.Number, 'ParentKey');
+        ParentTable.Close();
     end;
 
     [TryFunction]
@@ -448,7 +555,27 @@ codeunit 10035565 "Copy Mapping Check ori"
             ClearLastError();
             Error(RuleErr, Target.Number, TargetField.Number, Rule.Transform.AsInteger());
         end;
+        if Applied and Rule."Require Related" then
+            CheckRelated(TargetField);
         exit(Applied);
+    end;
+
+    local procedure CheckRelated(TargetField: FieldRef)
+    var
+        Related: RecordRef;
+        RelatedKey: KeyRef;
+        RelatedField: FieldRef;
+    begin
+        CheckTable(TargetField.Relation(), false);
+        Related.Open(TargetField.Relation());
+        RelatedKey := Related.KeyIndex(1);
+        if RelatedKey.FieldCount <> 1 then
+            Error(PolicyErr, Related.Number, 0, 'RequireRelated');
+        RelatedField := RelatedKey.FieldIndex(1);
+        RelatedField.SetRange(TargetField.Value);
+        if Related.IsEmpty() then
+            Error(PolicyErr, Related.Number, RelatedField.Number, 'RequireRelated');
+        Related.Close();
     end;
 
     [TryFunction]
