@@ -168,6 +168,16 @@ page 10035612 "Copy Tables Mapping ori"
         SourceTableFilterText: Text;
         StyleTxt: Text;
 
+    trigger OnOpenPage()
+    var
+        MappingCheck: Codeunit "Copy Mapping Check ori";
+    begin
+        Rec.FilterGroup(2);
+        Rec.SetRange(SystemModifiedBy, MappingCheck.GetCallerUserSecurityId());
+        Rec.FilterGroup(0);
+    end;
+
+
     trigger OnInit()
     var
         Progress: Codeunit "Copy Table Progress Dialog ori";

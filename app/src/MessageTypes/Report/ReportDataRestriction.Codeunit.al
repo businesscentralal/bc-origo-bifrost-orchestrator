@@ -16,6 +16,7 @@ codeunit 10035590 "Report Data Restriction ori"
     SingleInstance = true;
 
     var
+        MappingCheck: Codeunit "Copy Mapping Check ori";
         JobQueueEntryWriteHintTxt: Label 'Orchestrator.Entry.Register / Orchestrator.Entry.Schedule / Orchestrator.JobQueueEntry.Restart', Locked = true;
         ScheduledTaskWriteHintTxt: Label 'Orchestrator.Status.Restart', Locked = true;
         ReportPresetHintTxt: Label 'Orchestrator.Report.Get / Orchestrator.Report.Run / Orchestrator.Report.SaveAs', Locked = true;
@@ -23,14 +24,14 @@ codeunit 10035590 "Report Data Restriction ori"
     [EventSubscriber(ObjectType::Table, Database::"Message Argument ori", OnAfterIsTableReadRestrictedForDataRecords, '', false, false)]
     local procedure RestrictPresetTableRead(TableNo: Integer; var IsRestricted: Boolean)
     begin
-        if TableNo = Database::"Report Request Preset ori" then
+        if (TableNo = Database::"Report Request Preset ori") or MappingCheck.IsRunTable(TableNo) then
             IsRestricted := true;
     end;
 
     [EventSubscriber(ObjectType::Table, Database::"Message Argument ori", OnAfterIsTableWriteRestrictedForDataRecords, '', false, false)]
     local procedure RestrictPresetTableWrite(TableNo: Integer; var IsRestricted: Boolean)
     begin
-        if TableNo = Database::"Report Request Preset ori" then
+        if (TableNo = Database::"Report Request Preset ori") or MappingCheck.IsRunTable(TableNo) then
             IsRestricted := true;
     end;
 
@@ -69,5 +70,14 @@ codeunit 10035590 "Report Data Restriction ori"
             Database::"Report Request Preset ori":
                 Hint := ReportPresetHintTxt;
         end;
+    end;
+    [EventSubscriber(ObjectType::Table, Database::"Message Argument ori", OnAfterIsFieldWriteRestrictedForDataRecords, '', false, false)]
+    local procedure RestrictMappingSystemFields(TableNo: Integer; FieldNo: Integer; Force: Boolean; var IsRestricted: Boolean)
+    begin
+        if TableNo in [Database::"Copy Table Mapping ori", Database::"Copy Field Rule ori",
+            Database::"Copy Value Map ori", Database::"Copy Value Map Entry ori"]
+        then
+            if (FieldNo >= 2000000000) or ((TableNo = Database::"Copy Table Mapping ori") and (FieldNo = 22)) then
+                IsRestricted := true;
     end;
 }

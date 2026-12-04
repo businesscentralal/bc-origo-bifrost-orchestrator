@@ -5,6 +5,17 @@ All notable changes to Bifrost Orchestrator are documented here.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this app uses
 Business Central release versioning (`major.minor.build.revision`).
 
+## Unreleased
+
+### Added
+- Copy Table Mapping authoring through Data.Records.Get/Set (#284): new header options, version and owner checks; field-rule and value-map definitions; author permission set and bilingual recipe. Preserves the released GUID primary key and legacy Copy Fields Mapping page.
+- Objects: codeunit 10035565 `Copy Mapping Check ori`; tables 10035541, 10035545–10035546; enums 10035537, 10035540–10035543; permission set 10035541 `BIFROST CopyAuth ori`; test codeunit 96474 and fixture tables 96474–96475.
+- `OnBeforeGetCallerUserSecurityId` is a two-user test seam: production defaults to UserSecurityId. `OnResolveKey` lets the engine resolve ParentKey/AutoIncrement without adding a second transform codeunit.
+
+### Changed
+- Mapping list and card show the caller's definitions only. Legacy field-mapping triggers reject foreign owners. Source/destination tables, fields and filters are checked against Foundation policy without Force.
+- Requires Foundation 28.0.22.0 with the public Write Policy ori probes (core#1724).
+
 ## [Unreleased] — Issue #279
 
 ### Changed
