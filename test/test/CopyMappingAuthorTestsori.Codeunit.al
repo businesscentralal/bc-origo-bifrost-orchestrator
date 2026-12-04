@@ -190,6 +190,38 @@ codeunit 96474 "Copy Mapping Author Tests ori"
         Cleanup(MappingId);
     end;
 
+    /// <summary>AC3: an already-open card cannot validate another owner's table configuration.</summary>
+    [Test]
+    procedure AC03_OpenCardRefusesForeignCaller()
+    var
+        Mapping: Record "Copy Table Mapping ori";
+        Hooks: Codeunit "Copy Mapping Author Tests ori";
+        MappingCheck: Codeunit "Copy Mapping Check ori";
+        Card: TestPage "Copy Table Mapping Card ori";
+        MappingId: Guid;
+        ForeignError: Text;
+    begin
+        // Story #284, AC03 | Time: no date dependency | Risk: owner may change after a page opens.
+        // [GIVEN] A's mapping is already open when the caller seam changes to B.
+        MappingId := CreateHeader();
+        Mapping.Get(MappingId);
+        Card.OpenEdit();
+        Card.GoToRecord(Mapping);
+        Hooks.SetCaller(CreateGuid());
+        BindSubscription(Hooks);
+        // [WHEN] B validates a different destination through the actual card field.
+        asserterror Card."Destination Table ID".SetValue(Database::"Test Copy Author Source ori");
+        ForeignError := GetLastErrorText();
+        // [THEN] The page refusal is indistinguishable from a missing mapping.
+        asserterror MappingCheck.CheckOwner(CreateGuid());
+        Assert.AreEqual(GetLastErrorText(), ForeignError, 'Page preserves owner privacy');
+        UnbindSubscription(Hooks);
+        Card.Close();
+        Mapping.Get(MappingId);
+        Assert.AreEqual(Database::"Test Copy Author Target ori", Mapping."Destination Table ID", 'Foreign edit not stored');
+        Cleanup(MappingId);
+    end;
+
     /// <summary>AC3: old Copy Fields Mapping rows use the same owner check.</summary>
     [Test]
     procedure AC03_LegacyFieldOwnerCheck()
@@ -406,6 +438,33 @@ codeunit 96474 "Copy Mapping Author Tests ori"
         Mapping.Get(MappingId);
         Assert.AreEqual(3, Mapping.Version, 'Rule edit adds one');
         Assert.AreEqual(UserSecurityId(), Mapping.SystemModifiedBy, 'Owner retained');
+        Cleanup(MappingId);
+    end;
+
+    /// <summary>AC4: completing a key-only child validates the incoming definition before one header bump.</summary>
+    [Test]
+    procedure AC04_StagedRuleUsesIncomingDefinition()
+    var
+        Mapping: Record "Copy Table Mapping ori";
+        Rule: Record "Copy Field Rule ori";
+        MappingId: Guid;
+    begin
+        // Story #284, AC04 | Time: no date dependency | Risk: Foundation stages inserts before field updates.
+        // [GIVEN] The key-only row that Data.Records.Set inserts before applying non-key fields.
+        MappingId := CreateHeader();
+        Rule."Mapping ID" := MappingId;
+        Rule."Destination Field ID" := 4;
+        Rule.Insert(true);
+        Mapping.Get(MappingId);
+        Assert.AreEqual(1, Mapping.Version, 'Incomplete insert does not bump');
+        // [WHEN] The next trigger completes the row while its stored version is still incomplete.
+        Rule.Validate("Source Field ID", 3);
+        Rule.Modify(true);
+        // [THEN] The incoming child is accepted and the header changes exactly once.
+        Mapping.Get(MappingId);
+        Assert.AreEqual(2, Mapping.Version, 'Completing the incoming rule bumps once');
+        Rule.Get(MappingId, 4);
+        Assert.AreEqual(3, Rule."Source Field ID", 'Completed source field persisted');
         Cleanup(MappingId);
     end;
 
@@ -775,10 +834,14 @@ codeunit 96474 "Copy Mapping Author Tests ori"
         RequestText: Text;
         ResponseText: Text;
         ContentType: Text[100];
+        TaskId: Guid;
+        MessageId: Guid;
+        ResponseTime: Duration;
     begin
         Request.WriteTo(RequestText);
         RequestBody.AddText(RequestText);
-        Dispatcher.Execute(MessageType, "Message Version ori"::"1.0", '', '', 'application/json', RequestBody, ResponseBody, ContentType);
+        Dispatcher.EnqueueAndProcess(MessageType, "Message Version ori"::"1.0", '', '', 'application/json', RequestBody,
+            TaskId, GlobalLanguage(), MessageId, ResponseBody, ContentType, ResponseTime);
         ResponseBody.GetSubText(ResponseText, 1);
         Assert.IsTrue(Response.ReadFrom(ResponseText), 'JSON response');
     end;

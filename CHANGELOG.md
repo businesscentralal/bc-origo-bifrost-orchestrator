@@ -14,6 +14,7 @@ Business Central release versioning (`major.minor.build.revision`).
 
 ### Changed
 - Foundation staged inserts preserve initial header Version 1 and count completed rule changes once; unchanged writes do not bump. Nonblank codes are unique while released blank codes remain valid by ID. Secret-field policy follows Foundation read restrictions in every mode (04.12 ruling).
+- Completing a staged field rule validates the incoming definition before updating its header; header edits still revalidate all stored rules.
 - Mapping list and card show the caller's definitions only. Legacy field-mapping triggers reject foreign owners. Source/destination tables, fields and filters are checked against Foundation policy without Force.
 - Requires Foundation 28.0.22.0 with the public Write Policy ori probes (core#1724).
 

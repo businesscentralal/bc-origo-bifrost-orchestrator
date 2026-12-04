@@ -51,7 +51,8 @@ codeunit 10035565 "Copy Mapping Check ori"
         Mapping: Record "Copy Table Mapping ori";
     begin
         GetOwnedHeader(MappingId, Mapping);
-        ValidateHeader(Mapping);
+        // The child trigger validates its incoming Rec. Its stored row can still contain only keys.
+        ValidateHeaderConfiguration(Mapping);
         Mapping.Version += 1;
         Mapping.Modify(false);
     end;
@@ -98,6 +99,16 @@ codeunit 10035565 "Copy Mapping Check ori"
     var
         Rule: Record "Copy Field Rule ori";
     begin
+        ValidateHeaderConfiguration(Mapping);
+        Rule.SetRange("Mapping ID", Mapping.ID);
+        if Rule.FindSet() then
+            repeat
+                ValidateRuleForHeader(Rule, Mapping);
+            until Rule.Next() = 0;
+    end;
+
+    local procedure ValidateHeaderConfiguration(var Mapping: Record "Copy Table Mapping ori")
+    begin
         CheckTable(Mapping."Source Table ID", false);
         CheckTable(Mapping."Destination Table ID", true);
         if (Mapping."Batch Size" < 1) or (Mapping."Batch Size" > 5000) then
@@ -106,11 +117,6 @@ codeunit 10035565 "Copy Mapping Check ori"
         ValidateMatchFields(Mapping);
         ValidateTree(Mapping);
         ValidateView(Mapping);
-        Rule.SetRange("Mapping ID", Mapping.ID);
-        if Rule.FindSet() then
-            repeat
-                ValidateRuleForHeader(Rule, Mapping);
-            until Rule.Next() = 0;
     end;
 
     /// <summary>Preserves released blank codes and refuses duplicate nonblank codes.</summary>
