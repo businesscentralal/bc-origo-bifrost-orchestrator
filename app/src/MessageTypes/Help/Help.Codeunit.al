@@ -383,6 +383,8 @@ codeunit 10035576 "Help ori"
         O.AppendLine('6. **Enable the write steps one at a time**, starting with a filter that hits a single test record (for example `No.=CONST(10000)` in the read step). Run, read the step log, confirm that exactly that record changed, and verify again before you enable the next write step. Widen the filter last.');
         O.AppendLine('7. **Only then schedule the playbook** (`Orchestrator.Playbook.Schedule`, or the Schedule action on the Playbook Card). Scheduling verifies once more. It refuses a playbook with an error, and one with a warning unless the request says `"ignoreWarnings": true`; `ignoreWarnings` never waives an error.');
         O.AppendLine('');
+        O.AppendLine('**When the playbook is finished, use Delete Disabled Steps on the Steps part of the card.** It removes disabled steps with their conditions and Transform mappings, keeps run history and follows their success paths. Fix any references or loops it reports first, then verify again.');
+        O.AppendLine('');
         O.AppendLine('### What `Orchestrator.Playbook.Verify` checks');
         O.AppendLine('');
         O.AppendLine('Every step is checked, enabled or not; a finding about a disabled step carries `"stepDisabled": true` and never blocks a run. `Orchestrator.Playbook.Run` and the schedule refuse on the findings of enabled steps.');
@@ -1123,7 +1125,7 @@ codeunit 10035576 "Help ori"
         O.AppendLine('12. **Use `result[0]>name` in Result Log Paths** for single-record steps to avoid array wrapper in workspace');
         O.AppendLine('13. **Always add a Success condition** — one `Playbook Condition ori` row per step with `ConditionType=Success`, `Path=status`, `Operator=Equals`, `Value=Success` catches application-level errors. Set `StepType=Check` when a false answer is a legitimate result rather than a failure');
         O.AppendLine('14. **Use `@_iter` for cross-step forEach data** — in forEach templates, `@30.@_iter.fieldName` references another forEach step''s data at the same iteration index');
-        O.AppendLine('15. **Use `Disabled=true` to skip steps** — disabled steps follow the success path without executing. Use this instead of deleting steps.');
+        O.AppendLine('15. **Use `Disabled=true` to skip steps** — disabled steps follow the success path without executing. Keep unfinished steps disabled; when the playbook is finished, use Delete Disabled Steps on the card.');
         O.AppendLine('16. **LLM steps should set `roleCode`** — add `"roleCode":"HAIKU"` (or other role) in the request template to control which model is used. The code must exist in this company: verify it with `Data.Records.Get` on `Bifrost Language Model ori`');
         O.AppendLine('17. **Data.Records.Get uses `tableView` not `filter`** — the parameter name for BC filters is `tableView`, e.g. `"tableView":"WHERE(Registration Number=FILTER(<>''''))"`. Use English field names in tableView.');
         O.AppendLine('18. **Guard on the result, not just the status** — add `noOfRecords GreaterThan 0` beside `status Equals Success` on every query step whose emptiness would make the rest of the run pointless. See "`status Equals Success` is not enough".');

@@ -5,9 +5,13 @@ All notable changes to Bifrost Orchestrator are documented here.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this app uses
 Business Central release versioning (`major.minor.build.revision`).
 
-## Unreleased
+## [Unreleased] — Issue #289
 
 ### Added
+- Playbook Steps has **Delete Disabled Steps** / **Eyða óvirkum skrefum**, with delete permission, count and step-number confirmation. `Playbook ori.DeleteDisabledSteps()` resolves disabled success chains for both navigation fields, refuses all remaining output references and loops together, preserves the entry path and refuses new Verify errors in one transaction. Step conditions and Transform mappings cascade; execution history stays.
+- Regression tests: codeunit 96483 `Delete Disabled Tests ori` and permission set 96483 `Cleanup ReadOnly ori` (test fixture only); no new product object IDs. English/Icelandic tooltips, labels and Help guidance updated.
+## Unreleased
+
 - Copy Table Mapping authoring through Data.Records.Get/Set (#284): new header options, version and owner checks; field-rule and value-map definitions; author permission set and bilingual recipe. Preserves the released GUID primary key and legacy Copy Fields Mapping page.
 - Objects: codeunit 10035565 `Copy Mapping Check ori`; tables 10035541, 10035545–10035546; enums 10035537, 10035540–10035543; permission set 10035541 `BIFROST CopyAuth ori`; test codeunit 96474 and fixture tables 96474–96478 and test permission sets 96474–96475.
 - `OnBeforeGetCallerUserSecurityId` is a two-user test seam: production defaults to UserSecurityId. `OnResolveKey` lets the engine resolve ParentKey/AutoIncrement without adding a second transform codeunit.
