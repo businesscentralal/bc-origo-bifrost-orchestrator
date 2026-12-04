@@ -82,7 +82,7 @@ codeunit 96474 "Copy Mapping Author Tests ori"
         Rule.SetRange("Mapping ID", MappingId);
         Assert.AreEqual(8, Rule.Count(), 'Eight rules');
         Request.Add('tableId', Database::"Copy Field Rule ori");
-        Request.Add('tableView', StrSubstNo('WHERE(1=CONST(%1))', Format(MappingId, 0, 4)));
+        Request.Add('tableView', 'WHERE(1=CONST(' + Format(MappingId, 0, 4) + '))');
         Response := Dispatch("Message Type ori"::"Data.Records.Get", Request);
         AssertSuccess(Response);
         Card.OpenView();
@@ -96,8 +96,8 @@ codeunit 96474 "Copy Mapping Author Tests ori"
     [Test]
     procedure AC02_RestrictedTargetIsNotStored()
     var
-        Hooks: Codeunit "Copy Mapping Author Tests ori";
         Mapping: Record "Copy Table Mapping ori";
+        Hooks: Codeunit "Copy Mapping Author Tests ori";
         MappingId: Guid;
         Response: JsonObject;
     begin
@@ -117,8 +117,8 @@ codeunit 96474 "Copy Mapping Author Tests ori"
     [Test]
     procedure AC02_RestrictedSourceIsNotStored()
     var
-        Hooks: Codeunit "Copy Mapping Author Tests ori";
         Mapping: Record "Copy Table Mapping ori";
+        Hooks: Codeunit "Copy Mapping Author Tests ori";
         MappingId: Guid;
         Response: JsonObject;
     begin
@@ -670,13 +670,13 @@ codeunit 96474 "Copy Mapping Author Tests ori"
 
     local procedure VerifyRunTableRestricted(TableNo: Integer)
     var
-        Argument: Record "Message Argument ori" temporary;
+        TempArgument: Record "Message Argument ori" temporary;
         Request: JsonObject;
         Response: JsonObject;
         Row: JsonObject;
     begin
         // [GIVEN] Metadata-only tables named by the published engine contract, with no row data.
-        Assert.IsTrue(Argument.IsTableReadRestrictedForDataRecords(TableNo), 'Run read policy');
+        Assert.IsTrue(TempArgument.IsTableReadRestrictedForDataRecords(TableNo), 'Run read policy');
         // [WHEN] Generic reads and writes reach the real restriction subscribers.
         Request.Add('tableId', TableNo);
         Response := Dispatch("Message Type ori"::"Data.Records.Get", Request);
@@ -768,8 +768,8 @@ codeunit 96474 "Copy Mapping Author Tests ori"
     [Test]
     procedure AC06_ApplyTextTransformBoundaries()
     var
-        Source: Record "Test Copy Author Source ori" temporary;
-        Target: Record "Test Copy Author Target ori" temporary;
+        TempSource: Record "Test Copy Author Source ori" temporary;
+        TempTarget: Record "Test Copy Author Target ori" temporary;
         Rule: Record "Copy Field Rule ori";
         Check: Codeunit "Copy Mapping Check ori";
         SourceRef: RecordRef;
@@ -780,14 +780,14 @@ codeunit 96474 "Copy Mapping Author Tests ori"
     begin
         // [GIVEN] A metadata-only mapping and synthetic text held only in memory.
         MappingId := CreateHeader();
-        Source."Long Text" := '  XABCDE  ';
-        SourceRef.GetTable(Source);
-        TargetRef.GetTable(Target);
-        SourceField := SourceRef.Field(Source.FieldNo("Long Text"));
-        TargetField := TargetRef.Field(Target.FieldNo(Token));
+        TempSource."Long Text" := '  XABCDE  ';
+        SourceRef.GetTable(TempSource);
+        TargetRef.GetTable(TempTarget);
+        SourceField := SourceRef.Field(TempSource.FieldNo("Long Text"));
+        TargetField := TargetRef.Field(TempTarget.FieldNo(Token));
         Rule."Mapping ID" := MappingId;
-        Rule."Source Field ID" := Source.FieldNo("Long Text");
-        Rule."Destination Field ID" := Target.FieldNo(Token);
+        Rule."Source Field ID" := TempSource.FieldNo("Long Text");
+        Rule."Destination Field ID" := TempTarget.FieldNo(Token);
         // [WHEN] Trim, exact-boundary Substring, Replace and Constant are applied.
         Rule.Transform := Rule.Transform::Trim;
         Assert.IsTrue(Check.ApplyRule(Rule, SourceField, TargetField), 'Trim applies');
@@ -811,7 +811,7 @@ codeunit 96474 "Copy Mapping Author Tests ori"
         Cleanup(MappingId);
     end;
 
-    local procedure CreateHeader() MappingId: Guid
+    local procedure CreateHeader(): Guid
     var
         Mapping: Record "Copy Table Mapping ori";
     begin
@@ -1024,9 +1024,9 @@ codeunit 96474 "Copy Mapping Author Tests ori"
     end;
 
     /// <summary>Configures the caller seam for this bound test instance.</summary>
-    procedure SetCaller(Caller: Guid)
+    procedure SetCaller(NewCaller: Guid)
     begin
-        OtherCaller := Caller;
+        OtherCaller := NewCaller;
     end;
 
     /// <summary>Configures policy events for metadata-only fixtures.</summary>

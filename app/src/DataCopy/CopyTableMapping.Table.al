@@ -247,8 +247,6 @@ table 10035632 "Copy Table Mapping ori"
     }
 
     trigger OnInsert()
-    var
-        MappingCheck: Codeunit "Copy Mapping Check ori";
     begin
         if ("Source Table ID" <> 0) and ("Destination Table ID" <> 0) then
             MappingCheck.ValidateHeader(Rec);
@@ -265,7 +263,6 @@ table 10035632 "Copy Table Mapping ori"
     trigger OnModify()
     var
         Previous: Record "Copy Table Mapping ori";
-        MappingCheck: Codeunit "Copy Mapping Check ori";
     begin
         MappingCheck.CheckOwner(ID);
         Previous.Get(ID);
@@ -287,7 +284,6 @@ table 10035632 "Copy Table Mapping ori"
         FieldMapping: Record "Copy Field Mapping ori";
         FieldRule: Record "Copy Field Rule ori";
         ValueMap: Record "Copy Value Map ori";
-        MappingCheck: Codeunit "Copy Mapping Check ori";
     begin
         MappingCheck.CheckOwner(ID);
         if HasChildren() then

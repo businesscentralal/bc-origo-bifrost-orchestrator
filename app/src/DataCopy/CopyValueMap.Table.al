@@ -72,7 +72,7 @@ table 10035545 "Copy Value Map ori"
     end;
 
     var
-        MappingCheck: Codeunit "Copy Mapping Check ori";
         Entry: Record "Copy Value Map Entry ori";
+        MappingCheck: Codeunit "Copy Mapping Check ori";
         RenameErr: Label 'Rename is not supported for mapping configuration. Block the mapping instead.', Comment = 'is-IS=Ekki er hægt að endurnefna vörpunarstillingar. Lokaðu vörpuninni í staðinn.';
 }

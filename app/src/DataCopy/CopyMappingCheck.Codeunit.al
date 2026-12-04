@@ -60,7 +60,7 @@ codeunit 10035565 "Copy Mapping Check ori"
     /// <summary>Checks BC permissions and Foundation policy for a table without force or elevated permissions.</summary>
     procedure CheckTable(TableNo: Integer; ForWrite: Boolean)
     var
-        Argument: Record "Message Argument ori" temporary;
+        TempArgument: Record "Message Argument ori" temporary;
         WritePolicy: Codeunit "Write Policy ori";
         TableRef: RecordRef;
     begin
@@ -72,7 +72,7 @@ codeunit 10035565 "Copy Mapping Check ori"
             if not TableRef.WritePermission() or WritePolicy.IsRecordsSetTableWriteRestricted(TableNo) then
                 Error(PolicyErr, TableNo, 0, 'R1-write');
         end else
-            if not TableRef.ReadPermission() or Argument.IsTableReadRestrictedForDataRecords(TableNo) then
+            if not TableRef.ReadPermission() or TempArgument.IsTableReadRestrictedForDataRecords(TableNo) then
                 Error(PolicyErr, TableNo, 0, 'R1-read');
         TableRef.Close();
     end;
@@ -136,7 +136,7 @@ codeunit 10035565 "Copy Mapping Check ori"
 
     local procedure ValidateMatchFields(Mapping: Record "Copy Table Mapping ori")
     var
-        Argument: Record "Message Argument ori" temporary;
+        TempArgument: Record "Message Argument ori" temporary;
         WritePolicy: Codeunit "Write Policy ori";
         Target: RecordRef;
         MatchField: FieldRef;
@@ -152,7 +152,7 @@ codeunit 10035565 "Copy Mapping Check ori"
         foreach Name in Fields do begin
             MatchField := ResolveField(Target, Name.Trim());
             if not MatchField.Active() or (MatchField.Class <> FieldClass::Normal) or
-                Argument.IsFieldReadRestricted(Target.Number, MatchField.Number) or
+                TempArgument.IsFieldReadRestricted(Target.Number, MatchField.Number) or
                 WritePolicy.IsFieldWriteRestrictedForDataRecords(Target.Number, MatchField.Number)
             then
                 Error(PolicyErr, Target.Number, MatchField.Number, 'MatchFields');
@@ -162,9 +162,9 @@ codeunit 10035565 "Copy Mapping Check ori"
 
     local procedure ResolveField(TableRef: RecordRef; Name: Text): FieldRef
     var
+        Candidate: FieldRef;
         Number: Integer;
         Index: Integer;
-        Candidate: FieldRef;
     begin
         if Evaluate(Number, Name, 9) then
             if TableRef.FieldExist(Number) then
@@ -208,18 +208,18 @@ codeunit 10035565 "Copy Mapping Check ori"
 
     local procedure ValidateView(var Mapping: Record "Copy Table Mapping ori")
     var
-        Argument: Record "Message Argument ori" temporary;
-        Source: RecordRef;
-        SourceField: FieldRef;
+        TempArgument: Record "Message Argument ori" temporary;
         FilterHelper: Codeunit "Request Page Parameters Helper";
         TempBlob: Codeunit "Temp Blob";
+        Source: RecordRef;
+        SourceField: FieldRef;
         Request: JsonObject;
         Index: Integer;
     begin
         Source.Open(Mapping."Source Table ID");
         if Mapping."Source Table View" <> '' then begin
             Request.Add('tableView', Mapping."Source Table View");
-            if not Argument.ApplyTableView(Request, Source) then
+            if not TempArgument.ApplyTableView(Request, Source) then
                 Error(FilterErr, Source.Number);
             Mapping.SetViewAsFilter(Mapping."Source Table View");
         end else begin
@@ -399,7 +399,7 @@ codeunit 10035565 "Copy Mapping Check ori"
 
     local procedure ValidateRulePolicy(Rule: Record "Copy Field Rule ori"; SourceField: FieldRef; TargetField: FieldRef)
     var
-        Argument: Record "Message Argument ori" temporary;
+        TempArgument: Record "Message Argument ori" temporary;
         WritePolicy: Codeunit "Write Policy ori";
         Source: RecordRef;
         Target: RecordRef;
@@ -408,7 +408,7 @@ codeunit 10035565 "Copy Mapping Check ori"
         Target := TargetField.Record();
         if (TargetField.Class <> FieldClass::Normal) or not TargetField.Active() or
             WritePolicy.IsFieldWriteRestrictedForDataRecords(Target.Number, TargetField.Number) or
-            Argument.IsFieldReadRestricted(Target.Number, TargetField.Number)
+            TempArgument.IsFieldReadRestricted(Target.Number, TargetField.Number)
         then
             Error(PolicyErr, Target.Number, TargetField.Number, 'R1-field');
         if Rule."Source Field ID" <> 0 then begin
@@ -419,7 +419,7 @@ codeunit 10035565 "Copy Mapping Check ori"
             if Sensitive and not (Rule.Transform in [Rule.Transform::Copy, Rule.Transform::Substring, Rule.Transform::Trim]) then
                 Error(PolicyErr, Source.Number, SourceField.Number, 'Z5');
             if not SourceField.Active() or (SourceField.Class <> FieldClass::Normal) or
-                Argument.IsFieldReadRestricted(Source.Number, SourceField.Number)
+                TempArgument.IsFieldReadRestricted(Source.Number, SourceField.Number)
             then
                 Error(PolicyErr, Source.Number, SourceField.Number, 'R1-field');
         end;
@@ -573,8 +573,8 @@ codeunit 10035565 "Copy Mapping Check ori"
     local procedure CheckRelated(TargetField: FieldRef)
     var
         Related: RecordRef;
-        RelatedKey: KeyRef;
         RelatedField: FieldRef;
+        RelatedKey: KeyRef;
     begin
         CheckTable(TargetField.Relation(), false);
         Related.Open(TargetField.Relation());
@@ -728,6 +728,7 @@ codeunit 10035565 "Copy Mapping Check ori"
 
     local procedure AssignLiteral(Value: Text; var Target: FieldRef)
     var
+        RecRef: RecordRef;
         Number: Decimal;
         Whole: BigInteger;
         Flag: Boolean;
@@ -735,7 +736,6 @@ codeunit 10035565 "Copy Mapping Check ori"
         DateTimeValue: DateTime;
         GuidValue: Guid;
         Index: Integer;
-        RecRef: RecordRef;
     begin
         RecRef := Target.Record();
         if not FitsLiteral(Value, Target) then
@@ -789,9 +789,9 @@ codeunit 10035565 "Copy Mapping Check ori"
 
     local procedure IsSensitive(TableNo: Integer; FieldNo: Integer): Boolean
     var
-        Argument: Record "Message Argument ori" temporary;
+        TempArgument: Record "Message Argument ori" temporary;
     begin
-        exit(Argument.IsTableReadRestrictedForDataRecords(TableNo) or Argument.IsFieldReadRestricted(TableNo, FieldNo));
+        exit(TempArgument.IsTableReadRestrictedForDataRecords(TableNo) or TempArgument.IsFieldReadRestricted(TableNo, FieldNo));
     end;
 
     local procedure IsText(Field: FieldRef): Boolean
