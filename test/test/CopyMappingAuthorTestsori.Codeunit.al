@@ -379,9 +379,19 @@ codeunit 96474 "Copy Mapping Author Tests ori"
     end;
 
     local procedure CreateHeader() MappingId: Guid
+    var
+        Mapping: Record "Copy Table Mapping ori";
     begin
-        MappingId := CreateGuid();
-        SetRow(Database::"Copy Table Mapping ori", HeaderRow(MappingId), true);
+        // Isolate update/child checks from the separate AC1 Dispatcher insertion contract.
+        Mapping.Init();
+        Mapping.ID := CreateGuid();
+        Mapping.Code := CopyStr('BIFT-' + DelChr(Format(Mapping.ID, 0, 4), '=', '-'), 1, MaxStrLen(Mapping.Code));
+        Mapping."Source Table ID" := Database::"Test Copy Author Source ori";
+        Mapping."Destination Table ID" := Database::"Test Copy Author Target ori";
+        Mapping."Match Strategy" := Mapping."Match Strategy"::KeyMap;
+        Mapping."Conflict Mode" := Mapping."Conflict Mode"::SkipExisting;
+        Mapping.Insert(true);
+        exit(Mapping.ID);
     end;
 
     local procedure HeaderRow(MappingId: Guid) Row: JsonObject
