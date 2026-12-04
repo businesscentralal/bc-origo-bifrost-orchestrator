@@ -11,10 +11,14 @@ codeunit 96474 "Copy Mapping Author Tests ori"
     Subtype = Test;
     TestPermissions = Disabled;
     EventSubscriberInstance = Manual;
+    // #284 ruling 7425512509: a Dispatcher Data.Records.Set hangs inside an isolated test transaction, so this codeunit
+    // runs on runner 130451 and every test removes its own data and restores Change Log state explicitly.
+    RequiredTestIsolation = Disabled;
 
     var
         TempSavedCoverage: Record "Change Log Setup (Table)" temporary;
         Assert: Codeunit "Library Assert";
+        CreatedMappings: List of [Guid];
         OtherCaller: Guid;
         RestrictSource: Boolean;
         RestrictTarget: Boolean;
@@ -37,6 +41,7 @@ codeunit 96474 "Copy Mapping Author Tests ori"
         MappingId: Guid;
         Index: Integer;
     begin
+        Initialize();
         // [GIVEN] Self-owned metadata fixtures, no card data and no dependency on Today or WorkDate.
         MappingId := CreateGuid();
         Row := HeaderRow(MappingId);
@@ -105,6 +110,7 @@ codeunit 96474 "Copy Mapping Author Tests ori"
         MappingId: Guid;
         Response: JsonObject;
     begin
+        Initialize();
         // [GIVEN] The target is closed by the real Foundation policy event.
         Hooks.SetRestrictions(false, true, false);
         BindSubscription(Hooks);
@@ -127,6 +133,7 @@ codeunit 96474 "Copy Mapping Author Tests ori"
         MappingId: Guid;
         Response: JsonObject;
     begin
+        Initialize();
         // [GIVEN] A read-closed fixture table.
         Hooks.SetRestrictions(true, false, false);
         BindSubscription(Hooks);
@@ -147,6 +154,7 @@ codeunit 96474 "Copy Mapping Author Tests ori"
         Row: JsonObject;
         Response: JsonObject;
     begin
+        Initialize();
         // [GIVEN] A request naming an Orchestrator configuration table as destination.
         Row := HeaderRow(CreateGuid());
         Row.Replace('Destination Table ID', Database::"Copy Table Mapping ori");
@@ -170,6 +178,7 @@ codeunit 96474 "Copy Mapping Author Tests ori"
         MappingId: Guid;
         ForeignError: Text;
     begin
+        Initialize();
         // [GIVEN] A's persisted mapping and a bound caller identity B; no sign-in state is changed.
         MappingId := CreateHeader();
         Mapping.Get(MappingId);
@@ -209,6 +218,7 @@ codeunit 96474 "Copy Mapping Author Tests ori"
         MappingId: Guid;
         ForeignError: Text;
     begin
+        Initialize();
         // Story #284, AC03 | Time: no date dependency | Risk: owner may change after a page opens.
         // [GIVEN] A's mapping is already open when the caller seam changes to B.
         MappingId := CreateHeader();
@@ -249,6 +259,7 @@ codeunit 96474 "Copy Mapping Author Tests ori"
         Hooks: Codeunit "Copy Mapping Author Tests ori";
         MappingId: Guid;
     begin
+        Initialize();
         // [GIVEN] An existing owner mapping and another caller.
         MappingId := CreateHeader();
         FieldMapping.Init();
@@ -277,6 +288,7 @@ codeunit 96474 "Copy Mapping Author Tests ori"
         Row: JsonObject;
         Response: JsonObject;
     begin
+        Initialize();
         // [GIVEN] A new header starts at one.
         MappingId := CreateHeader();
         Mapping.Get(MappingId);
@@ -314,6 +326,7 @@ codeunit 96474 "Copy Mapping Author Tests ori"
         Rule: Record "Copy Field Rule ori";
         MappingId: Guid;
     begin
+        Initialize();
         // [GIVEN] A valid copy rule under a fresh header.
         MappingId := CreateHeader();
         Rule.Init();
@@ -339,6 +352,12 @@ codeunit 96474 "Copy Mapping Author Tests ori"
     /// <summary>AC6: a restricted source field cannot downgrade to an open destination.</summary>
     [Test]
     procedure AC06_ClassificationDowngrade()
+    begin
+        Initialize();
+        VerifyClassificationDowngrade();
+    end;
+
+    local procedure VerifyClassificationDowngrade()
     var
         Hooks: Codeunit "Copy Mapping Author Tests ori";
         Row: JsonObject;
@@ -367,6 +386,7 @@ codeunit 96474 "Copy Mapping Author Tests ori"
         Response: JsonObject;
         MappingId: Guid;
     begin
+        Initialize();
         // [GIVEN] A source wider than the target.
         MappingId := CreateHeader();
         Row := RuleRow(MappingId, 9);
@@ -393,6 +413,7 @@ codeunit 96474 "Copy Mapping Author Tests ori"
         Row: JsonObject;
         Response: JsonObject;
     begin
+        Initialize();
         // [GIVEN] A restricted field and a filter containing a synthetic sentinel.
         Hooks.SetRestrictions(false, false, true);
         BindSubscription(Hooks);
@@ -415,6 +436,7 @@ codeunit 96474 "Copy Mapping Author Tests ori"
         Row: JsonObject;
         MappingId: Guid;
     begin
+        Initialize();
         // [GIVEN] A permitted table pair.
         MappingId := CreateGuid();
         Row := HeaderRow(MappingId);
@@ -445,6 +467,7 @@ codeunit 96474 "Copy Mapping Author Tests ori"
         MappingId: Guid;
         Row: JsonObject;
     begin
+        Initialize();
         // [GIVEN] A header created through the public API rather than a direct insert.
         MappingId := CreateGuid();
         SetRow(Database::"Copy Table Mapping ori", HeaderRow(MappingId), true);
@@ -476,6 +499,7 @@ codeunit 96474 "Copy Mapping Author Tests ori"
         Rule: Record "Copy Field Rule ori";
         MappingId: Guid;
     begin
+        Initialize();
         // Story #284, AC04 | Time: no date dependency | Risk: Foundation stages inserts before field updates.
         // [GIVEN] The key-only row that Data.Records.Set inserts before applying non-key fields.
         MappingId := CreateHeader();
@@ -505,6 +529,7 @@ codeunit 96474 "Copy Mapping Author Tests ori"
         Row: JsonObject;
         Response: JsonObject;
     begin
+        Initialize();
         // [GIVEN] A named mapping and another prospective mapping.
         FirstId := CreateHeader();
         Mapping.Get(FirstId);
@@ -537,6 +562,7 @@ codeunit 96474 "Copy Mapping Author Tests ori"
         Row: JsonObject;
         Response: JsonObject;
     begin
+        Initialize();
         // [GIVEN] A valid enum value map and rule.
         MappingId := CreateHeader();
         AddValueMap(MappingId);
@@ -568,6 +594,7 @@ codeunit 96474 "Copy Mapping Author Tests ori"
     [TestPermissions(TestPermissions::Restrictive)]
     procedure AC02_NoTargetWritePermission()
     begin
+        Initialize();
         VerifyMissingPermission(true);
     end;
 
@@ -576,6 +603,7 @@ codeunit 96474 "Copy Mapping Author Tests ori"
     [TestPermissions(TestPermissions::Restrictive)]
     procedure AC02_NoSourceReadPermission()
     begin
+        Initialize();
         VerifyMissingPermission(false);
     end;
 
@@ -627,6 +655,7 @@ codeunit 96474 "Copy Mapping Author Tests ori"
         Row: JsonObject;
         Response: JsonObject;
     begin
+        Initialize();
         // [GIVEN] A complete map owned by A and a bound caller B.
         MappingId := CreateHeader();
         AddValueMap(MappingId);
@@ -657,9 +686,10 @@ codeunit 96474 "Copy Mapping Author Tests ori"
     var
         PreviousLanguage: Integer;
     begin
+        Initialize();
         PreviousLanguage := GlobalLanguage();
         GlobalLanguage(1039);
-        AC06_ClassificationDowngrade();
+        VerifyClassificationDowngrade();
         GlobalLanguage(PreviousLanguage);
     end;
 
@@ -667,6 +697,7 @@ codeunit 96474 "Copy Mapping Author Tests ori"
     [Test]
     procedure AC07_RunTablesArePrivate()
     begin
+        Initialize();
         VerifyRunTableRestricted(Database::"Copy Table Run ori");
         VerifyRunTableRestricted(Database::"Copy Table Run Issue ori");
         VerifyRunTableRestricted(Database::"Copy Key Map ori");
@@ -699,6 +730,7 @@ codeunit 96474 "Copy Mapping Author Tests ori"
         Row: JsonObject;
         Response: JsonObject;
     begin
+        Initialize();
         // [GIVEN] A valid header authored with an explicit key-map strategy.
         MappingId := CreateHeader();
         Row.Add('ID', Format(MappingId, 0, 4));
@@ -734,6 +766,7 @@ codeunit 96474 "Copy Mapping Author Tests ori"
         PreviousLanguage: Integer;
         PreviousVersion: Integer;
     begin
+        Initialize();
         // Story #284, AC06 | Time: no date dependency | Risk: ParentKey reads a second mapping's destination field.
         // [GIVEN] An owned parent field and compatible child field, accepted while both are readable.
         ParentId := CreateHeader();
@@ -782,6 +815,7 @@ codeunit 96474 "Copy Mapping Author Tests ori"
         TargetField: FieldRef;
         MappingId: Guid;
     begin
+        Initialize();
         // [GIVEN] A metadata-only mapping and synthetic text held only in memory.
         MappingId := CreateHeader();
         TempSource."Long Text" := '  XABCDE  ';
@@ -815,6 +849,26 @@ codeunit 96474 "Copy Mapping Author Tests ori"
         Cleanup(MappingId);
     end;
 
+    /// <summary>Disabled isolation: runs last and proves that no tracked fixture or Change Log coverage outlives the codeunit.</summary>
+    [Test]
+    procedure AC99_TeardownLeavesNoResidue()
+    var
+        Mapping: Record "Copy Table Mapping ori";
+        Leftover: List of [Guid];
+        MappingId: Guid;
+    begin
+        // [GIVEN] Whatever an earlier failed test may have left in this codeunit instance.
+        foreach MappingId in CreatedMappings do
+            Leftover.Add(MappingId);
+        // [WHEN] The shared teardown runs.
+        Initialize();
+        // [THEN] No tracked mapping remains and the Change Log state is restored.
+        foreach MappingId in Leftover do
+            Assert.IsFalse(Mapping.Get(MappingId), 'Tracked mapping removed');
+        Assert.AreEqual(0, CreatedMappings.Count(), 'Tracking list cleared');
+        Assert.IsFalse(WriteCoverageActive, 'Change Log coverage restored');
+    end;
+
     local procedure CreateHeader(): Guid
     var
         Mapping: Record "Copy Table Mapping ori";
@@ -828,11 +882,15 @@ codeunit 96474 "Copy Mapping Author Tests ori"
         Mapping."Match Strategy" := Mapping."Match Strategy"::KeyMap;
         Mapping."Conflict Mode" := Mapping."Conflict Mode"::SkipExisting;
         Mapping.Insert(true);
+        TrackMapping(Mapping.ID);
+        // Disabled isolation: commit the fixture so an asserterror rollback cannot remove or revive it.
+        Commit();
         exit(Mapping.ID);
     end;
 
     local procedure HeaderRow(MappingId: Guid) Row: JsonObject
     begin
+        TrackMapping(MappingId);
         Row.Add('ID', Format(MappingId, 0, 4));
         Row.Add('Code', CopyStr('XBIFT-' + DelChr(Format(MappingId, 0, 4), '=', '-'), 1, 20));
         Row.Add('Source Table ID', Database::"Test Copy Author Source ori");
@@ -1051,7 +1109,36 @@ codeunit 96474 "Copy Mapping Author Tests ori"
     begin
         if Mapping.Get(MappingId) then
             Mapping.Delete(true);
+        if CreatedMappings.Contains(MappingId) then
+            CreatedMappings.Remove(MappingId);
         RestoreWriteCoverage();
+        // Disabled isolation: the teardown must persist, and a later asserterror must not undo it.
+        Commit();
+    end;
+
+    /// <summary>Disabled isolation: removes what an earlier failed test left behind (tracked mappings, Change Log coverage).</summary>
+    local procedure Initialize()
+    var
+        Mapping: Record "Copy Table Mapping ori";
+        MappingId: Guid;
+    begin
+        RestoreWriteCoverage();
+        foreach MappingId in CreatedMappings do
+            if Mapping.Get(MappingId) then
+                Mapping.Delete(true);
+        Clear(CreatedMappings);
+        Clear(OtherCaller);
+        RestrictSource := false;
+        RestrictTarget := false;
+        RestrictSourceField := false;
+        RestrictParentField := false;
+        Commit();
+    end;
+
+    local procedure TrackMapping(MappingId: Guid)
+    begin
+        if not CreatedMappings.Contains(MappingId) then
+            CreatedMappings.Add(MappingId);
     end;
 
     /// <summary>Configures the caller seam for this bound test instance.</summary>
