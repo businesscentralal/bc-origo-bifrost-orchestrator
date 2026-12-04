@@ -347,11 +347,14 @@ codeunit 96483 "Delete Disabled Tests ori"
         Seed();
         Playbook.Get('X289');
         LowerPermissions.SetExactPermissionSet('BIFROST PlaybVw ori');
+        LowerPermissions.AddPermissionSet('Cleanup ReadOnly ori');
         LowerPermissions.AddPermissionSet('LOGIN');
         Assert.IsTrue(LowerPermissions.HasChangedPermissions(), 'permissions lowered');
         Assert.IsFalse(Step.WritePermission(), 'viewer has no step write permission');
         Card.OpenView();
         Card.GoToRecord(Playbook);
+        Card.Steps.First();
+        Assert.AreEqual('10', Card.Steps."Step No.".Value(), 'viewer can read the part before action is refused');
         asserterror Card.Steps.DeleteDisabledSteps.Invoke();
         Assert.ExpectedError('The action with ID');
         ClearLastError();

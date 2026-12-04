@@ -258,4 +258,4 @@ Key rules always in effect:
 
 ## Issue #289 object reservation
 
-- Test codeunit 96483 `Delete Disabled Tests ori`: transactional disabled-step cleanup and Steps page actions. No new product objects.
+- Test codeunit 96483 `Delete Disabled Tests ori`: transactional disabled-step cleanup and Steps page actions. Test permission set 96483 `Cleanup ReadOnly ori` adds only table-object execute rights, no data writes. No new product objects.

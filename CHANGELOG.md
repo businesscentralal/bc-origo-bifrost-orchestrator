@@ -9,7 +9,7 @@ Business Central release versioning (`major.minor.build.revision`).
 
 ### Added
 - Playbook Steps has **Delete Disabled Steps** / **Eyða óvirkum skrefum**, with delete permission, count and step-number confirmation. `Playbook ori.DeleteDisabledSteps()` resolves disabled success chains for both navigation fields, refuses all remaining output references and loops together, preserves the entry path and refuses new Verify errors in one transaction. Step conditions and Transform mappings cascade; execution history stays.
-- Regression tests: codeunit 96483 `Delete Disabled Tests ori`; no new product object IDs. English/Icelandic tooltips, labels and Help guidance updated.
+- Regression tests: codeunit 96483 `Delete Disabled Tests ori` and permission set 96483 `Cleanup ReadOnly ori` (test fixture only); no new product object IDs. English/Icelandic tooltips, labels and Help guidance updated.
 
 ## [Unreleased] — Issue #279
 
