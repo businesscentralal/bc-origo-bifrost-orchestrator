@@ -62,7 +62,7 @@ codeunit 10035616 "Playbook Verify ori"
         Step: Record "Playbook Step ori";
         StepChecks: Codeunit "Playbook Verify Step ori";
         TemplateChecks: Codeunit "Playbook Verify Template ori";
-        CommitGroup: Codeunit "Playbook Commit Group ori";
+        CommitGroup: Codeunit "Playbook Effect Guard ori";
     begin
         Clear(Findings);
         Step.SetLoadFields("Step No.", Description, "Step Type", "Step Kind", "Message Type", "Iterate Array Path", "Iterate Source Step No.",

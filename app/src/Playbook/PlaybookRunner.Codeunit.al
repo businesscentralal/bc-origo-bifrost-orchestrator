@@ -22,7 +22,7 @@ codeunit 10035547 "Playbook Runner ori"
         LogMgt: Codeunit "Playbook Log Mgt ori";
         Workspace: Codeunit "Playbook Workspace ori";
         PreviewCountMgt: Codeunit "Playbook Preview Count ori";
-        CommitGroup: Codeunit "Playbook Commit Group ori";
+        CommitGroup: Codeunit "Playbook Effect Guard ori";
         PlaybookNotFoundErr: Label 'Playbook %1 not found.', Comment = '%1 = playbook code, is-IS=Keðja %1 fannst ekki.';
         StepNotFoundErr: Label 'Step %1 not found in playbook %2.', Comment = '%1 = step no, %2 = playbook code, is-IS=Skref %1 fannst ekki í keðju %2.';
         MaxIterationsErr: Label 'Step %1 exceeded max iterations (%2).', Comment = '%1 = step no, %2 = max, is-IS=Skref %1 fór yfir hámarksfjölda ítrana (%2).';
@@ -39,6 +39,131 @@ codeunit 10035547 "Playbook Runner ori"
         PageItemOffset: Integer;
         CurrentPageNo: Integer;
         RunStartTime: DateTime;
+        GroupMembers: List of [Integer];
+        GroupRequestTexts: Dictionary of [Integer, Text];
+        GroupResponseTexts: Dictionary of [Integer, Text];
+        GroupDurations: Dictionary of [Integer, Duration];
+        GroupPlaybookCode: Code[20];
+        GroupInitialRequestText: Text;
+        GroupIterationNo: Integer;
+        GroupCurrentIndex: Integer;
+        GroupIsIterated: Boolean;
+
+    /// <summary>
+    /// Runs the members of one Commit After Step group for one item (issue #288). RunGroupItem calls this trigger on a
+    /// second instance of this codeunit inside a Codeunit.Run scope, after SetupGroupItem. Every member is dispatched through
+    /// Msg Executor ori with Omit Commit and a plain Run (no return value), so a failing member raises and the scope rolls
+    /// back the whole item; RunGroupItem commits once after the scope succeeds and writes the step log after a rollback.
+    /// The per-member results stay readable on the instance after a failed run.
+    /// </summary>
+    trigger OnRun()
+    var
+        Step: Record "Playbook Step ori";
+        MsgExecutor: Codeunit "Msg Executor ori";
+        ResponseScrub: Codeunit "Playbook Response Scrub ori";
+        RequestJson: JsonObject;
+        ResponseJson: JsonObject;
+        RequestText: Text;
+        ResponseText: Text;
+        ErrorText: Text;
+        StartTime: DateTime;
+        Index: Integer;
+    begin
+        for Index := 1 to GroupMembers.Count() do begin
+            GroupCurrentIndex := Index;
+            Step.Get(GroupPlaybookCode, GroupMembers.Get(Index));
+
+            Clear(RequestJson);
+            RequestText := Step.GetRequestTemplate();
+            if (RequestText = '') and not GroupIsIterated then
+                RequestText := GroupInitialRequestText;
+            if RequestText <> '' then
+                RequestJson.ReadFrom(RequestText);
+            ErrorText := '';
+            if not JsonHelper.TryResolveWorkspaceRefs(RequestJson, ErrorText) then
+                Error(ErrorText);
+            RequestJson.WriteTo(RequestText);
+            GroupRequestTexts.Set(Index, RequestText);
+
+            StartTime := CurrentDateTime();
+            MsgExecutor.SetParameters(Step."Message Type", '', RequestText);
+            MsgExecutor.SetOmitCommit(true, Step."Playbook Code", Step."Step No.");
+            MsgExecutor.Run();
+            ResponseText := MsgExecutor.GetResponseText();
+            ResponseScrub.Scrub(Workspace.MessageTypeToText(Step."Message Type"), ResponseText);
+            GroupResponseTexts.Set(Index, ResponseText);
+            GroupDurations.Set(Index, CurrentDateTime() - StartTime);
+
+            // A member that answers status Error fails the item: the group is all or nothing.
+            ErrorText := '';
+            if JsonHelper.IsErrorResponse(ResponseText, ErrorText) then
+                Error(ErrorText);
+            if Step.HasConditions("Playbook Cond. Type ori"::Success) then begin
+                Clear(ResponseJson);
+                if not ((ResponseText <> '') and ResponseJson.ReadFrom(ResponseText)) then
+                    Error(JsonHelper.DescribeStepFailure(ResponseText, Step."Playbook Code", Step."Step No.", "Playbook Cond. Type ori"::Success));
+                if not JsonHelper.EvaluateConditionSet(ResponseJson, Step."Playbook Code", Step."Step No.", "Playbook Cond. Type ori"::Success) then
+                    Error(JsonHelper.DescribeStepFailure(ResponseText, Step."Playbook Code", Step."Step No.", "Playbook Cond. Type ori"::Success));
+            end;
+
+            // The next member may refer to this member's result for the same item.
+            Workspace.WriteFromResponse(Step."Step No.", GroupIterationNo, GroupIsIterated, ResponseText, Step."Result Log Paths");
+        end;
+        GroupCurrentIndex := 0;
+    end;
+
+    /// <summary>Prepares the scope for one item; call before Run.</summary>
+    /// <param name="NewPlaybookCode">The playbook.</param>
+    /// <param name="NewMembers">The member step numbers in run order.</param>
+    /// <param name="NewIterationNo">The item index, or the page number when the group does not iterate.</param>
+    /// <param name="NewIsIterated">True when the members iterate.</param>
+    /// <param name="NewInitialRequestText">The run's initial request, used by a non-iterating member without a template.</param>
+    procedure SetupGroupItem(NewPlaybookCode: Code[20]; NewMembers: List of [Integer]; NewIterationNo: Integer; NewIsIterated: Boolean; NewInitialRequestText: Text)
+    begin
+        GroupPlaybookCode := NewPlaybookCode;
+        GroupMembers := NewMembers;
+        GroupIterationNo := NewIterationNo;
+        GroupIsIterated := NewIsIterated;
+        GroupInitialRequestText := NewInitialRequestText;
+        Clear(GroupRequestTexts);
+        Clear(GroupResponseTexts);
+        Clear(GroupDurations);
+        GroupCurrentIndex := 0;
+    end;
+
+    /// <summary>The 1-based position of the member that failed in the last run, or 0 when the run succeeded.</summary>
+    /// <returns>The member position.</returns>
+    procedure GetGroupFailedIndex(): Integer
+    begin
+        exit(GroupCurrentIndex);
+    end;
+
+    /// <summary>The resolved request of a member in the last run.</summary>
+    /// <param name="Index">The 1-based member position.</param>
+    /// <returns>The request text, or an empty text when the member did not get that far.</returns>
+    procedure GetGroupRequestText(Index: Integer): Text
+    begin
+        if GroupRequestTexts.ContainsKey(Index) then
+            exit(GroupRequestTexts.Get(Index));
+    end;
+
+    /// <summary>The response of a member in the last run.</summary>
+    /// <param name="Index">The 1-based member position.</param>
+    /// <returns>The response text, or an empty text.</returns>
+    procedure GetGroupResponseText(Index: Integer): Text
+    begin
+        if GroupResponseTexts.ContainsKey(Index) then
+            exit(GroupResponseTexts.Get(Index));
+    end;
+
+    /// <summary>The run time of a member in the last run.</summary>
+    /// <param name="Index">The 1-based member position.</param>
+    /// <returns>The duration, or 0.</returns>
+    procedure GetGroupDuration(Index: Integer): Duration
+    begin
+        if GroupDurations.ContainsKey(Index) then
+            exit(GroupDurations.Get(Index));
+    end;
 
     /// <summary>
     /// Runs a playbook to completion.
@@ -349,7 +474,7 @@ codeunit 10035547 "Playbook Runner ori"
     local procedure RunGroupItem(Members: List of [Integer]; PlaybookCode: Code[20]; InstanceId: Guid; IterationNo: Integer; IsIterated: Boolean; ElementToken: JsonToken; ElementText: Text; InitialRequestText: Text; var ResponseStore: Dictionary of [Integer, JsonObject]; var MemberItems: Dictionary of [Integer, Integer]; var MemberItemsFailed: Dictionary of [Integer, Integer]; var FirstErrors: Dictionary of [Integer, Text]; var StepsExecuted: Integer; var StepsFailed: Integer; var ItemsProcessed: Integer; var StopRun: Boolean; var LastResponseText: Text): Boolean
     var
         MemberStep: Record "Playbook Step ori";
-        GroupExec: Codeunit "Playbook Group Exec ori";
+        GroupExec: Codeunit "Playbook Runner ori";
         ResponseJson: JsonObject;
         StepStatus: Enum "Playbook Inst. Status ori";
         ErrorText: Text;
@@ -364,13 +489,13 @@ codeunit 10035547 "Playbook Runner ori"
     begin
         // The runner's own state is committed before the scope; no Commit runs inside it.
         Commit();
-        GroupExec.Setup(PlaybookCode, Members, IterationNo, IsIterated, InitialRequestText);
+        GroupExec.SetupGroupItem(PlaybookCode, Members, IterationNo, IsIterated, InitialRequestText);
         Ok := GroupExec.Run();
         if Ok then
             Commit() // the one commit for this item
         else begin
             ErrorText := GetLastErrorText();
-            FailedIndex := GroupExec.GetFailedIndex();
+            FailedIndex := GroupExec.GetGroupFailedIndex();
             if FailedIndex = 0 then
                 FailedIndex := 1;
             FailedStepNo := Members.Get(FailedIndex);
@@ -378,7 +503,7 @@ codeunit 10035547 "Playbook Runner ori"
 
         for Index := 1 to Members.Count() do begin
             MemberStep.Get(PlaybookCode, Members.Get(Index));
-            ResponseText := GroupExec.GetResponseText(Index);
+            ResponseText := GroupExec.GetGroupResponseText(Index);
             LogErrorText := '';
             OutcomeNote := '';
             if Ok then begin
@@ -417,7 +542,7 @@ codeunit 10035547 "Playbook Runner ori"
             MemberItems.Set(Index, MemberItems.Get(Index) + 1);
 
             LogMgt.LogStep(InstanceId, MemberStep."Step No.", IterationNo, MemberStep."Message Type",
-                GroupExec.GetRequestText(Index), ResponseText, GroupExec.GetDuration(Index), StepStatus, LogErrorText, ElementText, Workspace.ToText(), '', OutcomeNote);
+                GroupExec.GetGroupRequestText(Index), ResponseText, GroupExec.GetGroupDuration(Index), StepStatus, LogErrorText, ElementText, Workspace.ToText(), '', OutcomeNote);
             if IsIterated then begin
                 SetIterationSuccess(MemberStep."Step No.", IterationNo, Ok);
                 Workspace.SetToken(Format(MemberStep."Step No.") + '.' + Format(IterationNo) + '._item', ElementToken);

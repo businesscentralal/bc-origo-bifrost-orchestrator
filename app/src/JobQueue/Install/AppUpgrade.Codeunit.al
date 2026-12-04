@@ -40,7 +40,7 @@ codeunit 10035538 "App Upgrade ori"
     /// </summary>
     local procedure SetCommitAfterStepOnExistingSteps()
     var
-        CommitGroup: Codeunit "Playbook Commit Group ori";
+        CommitGroup: Codeunit "Playbook Effect Guard ori";
         UpgradeTag: Codeunit "Upgrade Tag";
     begin
         if UpgradeTag.HasUpgradeTag(CommitAfterStepUpgradeTagTok) then

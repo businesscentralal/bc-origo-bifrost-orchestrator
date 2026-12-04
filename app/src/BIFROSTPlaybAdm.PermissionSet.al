@@ -75,8 +75,6 @@ permissionset 10035538 "BIFROST PlaybAdm ori"
         codeunit "Playbook Response Scrub ori" = X,
         codeunit "Msg Executor ori" = X,
         codeunit "Playbook Effect Guard ori" = X,
-        codeunit "Playbook Commit Group ori" = X,
-        codeunit "Playbook Group Exec ori" = X,
         codeunit "Playbook JQ Dispatcher ori" = X,
         codeunit "Playbook Log Mgt ori" = X,
         codeunit "Table JSON Export ori" = X,

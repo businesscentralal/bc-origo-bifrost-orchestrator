@@ -110,7 +110,7 @@ table 10035540 "Playbook Step ori"
 
             trigger OnValidate()
             var
-                CommitGroup: Codeunit "Playbook Commit Group ori";
+                CommitGroup: Codeunit "Playbook Effect Guard ori";
             begin
                 if not "Commit After Step" then
                     CommitGroup.CheckFlagAllowed(Rec);

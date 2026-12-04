@@ -258,6 +258,8 @@ Key rules always in effect:
 
 ## Commit After Step (#288)
 
-- App codeunits 10035565 `Playbook Commit Group ori` and 10035569 `Playbook Group Exec ori`; table field 140 on `Playbook Step ori`.
-- Tests: codeunit 96479 `Commit Group Tests ori`; fixture enumextension + codeunit 96474 (value 96474 `Test.Orchestrator.CommitGroupWrite`).
-  Checked against main ca90e94 on 2026-12-04 (no open PR branches allocate these).
+- No new object IDs: the group rules are internal procedures of `Playbook Effect Guard ori` (10035554) and the per-item
+  scope is the `OnRun` trigger of `Playbook Runner ori` (10035547); table field 140 on `Playbook Step ori`.
+  10035565, 10035569, 96474 and 96479 stay reserved for the Copy Table chain (#284/#285), Claude Code 04.12.2026.
+- Tests: in `Playbook Runner Defects ori` (96485); fixture value 96466 `Test.Orchestrator.CommitGroupWrite` in enumextension
+  96461, implemented by `Effect Contract Fixture ori` (96462, commit-group mode via `SetCommitGroupWrite`).

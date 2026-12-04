@@ -652,7 +652,7 @@ codeunit 10035576 "Help ori"
     /// <summary>Agent guide for Commit After Step (issue #288): what, when, how, worked example, rules, findings, result, limit.</summary>
     local procedure BuildCommitGroupGuide(var O: TextBuilder)
     var
-        CommitGroup: Codeunit "Playbook Commit Group ori";
+        CommitGroup: Codeunit "Playbook Effect Guard ori";
     begin
         O.AppendLine('## Commit After Step');
         O.AppendLine('');

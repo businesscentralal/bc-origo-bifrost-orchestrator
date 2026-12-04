@@ -78,8 +78,6 @@ permissionset 10035535 "BIFROST Orchestr ori"
         codeunit "Help ori" = X,
         codeunit "Msg Executor ori" = X,
         codeunit "Playbook Effect Guard ori" = X,
-        codeunit "Playbook Commit Group ori" = X,
-        codeunit "Playbook Group Exec ori" = X,
         codeunit "None Notification ori" = X,
         codeunit "Orch B1 Contract Parts ori" = X,
         codeunit "Orch B2 Contract Parts ori" = X,
