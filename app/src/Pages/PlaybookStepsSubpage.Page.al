@@ -102,6 +102,10 @@ page 10035553 "Playbook Steps Subpage ori"
                     ApplicationArea = All;
                     ToolTip = 'Specifies whether to abort the playbook when a foreach item fails.', Comment = 'is-IS=Tilgreinir hvort stöðva eigi keðjuna þegar hlutur í ítrun bregst.';
                 }
+                field("Commit With Next Step"; Rec."Commit With Next Step")
+                {
+                    ApplicationArea = All;
+                }
                 field(Disabled; Rec.Disabled)
                 {
                     ApplicationArea = All;

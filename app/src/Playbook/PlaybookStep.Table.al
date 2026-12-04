@@ -102,6 +102,19 @@ table 10035540 "Playbook Step ori"
             MinValue = 0;
             ToolTip = 'Specifies the most the step may confirm on its own. Required when the request sends "expectedCount": "@preview": the runner previews the call, confirms with the previewed count if it is at most Max Count, and otherwise stops with ConfirmationRequired. Leave blank when the step does not use @preview.', Comment = 'is-IS=Tilgreinir mest það sem skrefið má staðfesta sjálft. Krafist þegar beiðnin sendir "expectedCount": "@preview": keyrsluvélin forskoðar kallið, staðfestir með forskoðaða fjöldanum ef hann er ekki hærri en hámarksfjöldinn, og stöðvar annars með ConfirmationRequired. Skildu autt ef skrefið notar ekki @preview.';
         }
+        field(140; "Commit With Next Step"; Boolean)
+        {
+            Caption = 'Commit With Next Step', Comment = 'is-IS=Bóka með næsta skrefi';
+            ToolTip = 'Specifies that the writes of this step are not committed on their own but together with the next enabled step, once per item. If any step of the group fails for an item, that item is rolled back as a whole. Only for Message steps; the next steps are taken by step number, so leave Next Step No. (Success) and (Failure) at 0 on this step.', Comment = 'is-IS=Tilgreinir að breytingar þessa skrefs eru ekki bókaðar sérstaklega heldur með næsta virka skrefi, einu sinni fyrir hvern hlut. Ef eitthvert skref hópsins mistekst fyrir hlut er öllum breytingum hlutarins bakkað. Aðeins fyrir skilaboðaskref; næstu skref eru tekin eftir skrefnúmeri, svo hafðu Næsta skref (árangur) og (mistök) 0 í þessu skrefi.';
+
+            trigger OnValidate()
+            var
+                CommitGroup: Codeunit "Playbook Commit Group ori";
+            begin
+                if "Commit With Next Step" then
+                    CommitGroup.CheckFlagAllowed(Rec);
+            end;
+        }
         field(120; "Step Kind"; Enum "Playbook Step Kind ori")
         {
             Caption = 'Step Kind', Comment = 'is-IS=Tegund skrefs';

@@ -76,6 +76,39 @@ codeunit 10035554 "Playbook Effect Guard ori"
             "Message Type ori"::"Orchestrator.Report.Run"]);
     end;
 
+    /// <summary>
+    /// Names why a type may not run under Omit Commit, without raising an error, for Verify and the commit-group refusal.
+    /// </summary>
+    /// <param name="MessageType">The type a step dispatches.</param>
+    /// <returns>'commits' for a type that commits on its execute path, 'irreversible' for an irreversible effect, 'noContract' for a missing or unknown effect, and an empty text when the type may run under Omit Commit.</returns>
+    procedure GetOmitCommitRefusal(MessageType: Enum "Message Type ori"): Text
+    var
+        Contract: Interface "Msg Contract ori";
+        Effect: JsonObject;
+        EffectToken: JsonToken;
+    begin
+        if CommitsOnExecute(MessageType) then
+            exit('commits');
+        if not MessageType.Ordinals().Contains(MessageType.AsInteger()) then
+            exit('noContract');
+        Contract := MessageType;
+        if not Contract.GetEffect(Effect) then
+            exit('noContract');
+        if not Effect.Get('effect', EffectToken) then
+            exit('noContract');
+        if not EffectToken.IsValue() then
+            exit('noContract');
+        if EffectToken.AsValue().IsNull() or EffectToken.AsValue().IsUndefined() then
+            exit('noContract');
+        case EffectToken.AsValue().AsText() of
+            'read', 'write':
+                exit('');
+            'irreversible':
+                exit('irreversible');
+        end;
+        exit('noContract');
+    end;
+
     /// <summary>Checks every enabled Message step, including Check steps. Local Transform steps do not dispatch.</summary>
     procedure ValidateOmitCommitChain(PlaybookCode: Code[20])
     var

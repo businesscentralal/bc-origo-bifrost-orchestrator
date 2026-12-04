@@ -22,6 +22,7 @@ codeunit 10035547 "Playbook Runner ori"
         LogMgt: Codeunit "Playbook Log Mgt ori";
         Workspace: Codeunit "Playbook Workspace ori";
         PreviewCountMgt: Codeunit "Playbook Preview Count ori";
+        CommitGroup: Codeunit "Playbook Commit Group ori";
         PlaybookNotFoundErr: Label 'Playbook %1 not found.', Comment = '%1 = playbook code, is-IS=Keðja %1 fannst ekki.';
         StepNotFoundErr: Label 'Step %1 not found in playbook %2.', Comment = '%1 = step no, %2 = playbook code, is-IS=Skref %1 fannst ekki í keðju %2.';
         MaxIterationsErr: Label 'Step %1 exceeded max iterations (%2).', Comment = '%1 = step no, %2 = max, is-IS=Skref %1 fór yfir hámarksfjölda ítrana (%2).';
@@ -31,6 +32,9 @@ codeunit 10035547 "Playbook Runner ori"
         SkippedPriorFailedTok: Label 'Skipped: prior step failed for this item.', Comment = 'is-IS=Sleppt: fyrra skref mistókst fyrir þennan hlut.';
         RunFailedAtStepErr: Label 'Step %1 failed: %2', Comment = '%1 = step no, %2 = the error text of that step, is-IS=Skref %1 mistókst: %2';
         RunFailedAtStepNoReasonErr: Label 'Step %1 failed.', Comment = '%1 = step no, is-IS=Skref %1 mistókst.';
+        GroupRolledBackTok: Label 'Rolled back: step %1 failed for this item, so the writes of this step for the item were undone.', Comment = '%1 = failed step no, is-IS=Bakkað: skref %1 mistókst fyrir þennan hlut, svo breytingar þessa skrefs fyrir hlutinn voru afturkallaðar.';
+        GroupNotRunTok: Label 'Not run: step %1 failed for this item.', Comment = '%1 = failed step no, is-IS=Ekki keyrt: skref %1 mistókst fyrir þennan hlut.';
+        GroupInPagedBlockErr: Label 'Step %1 has Commit With Next Step inside a paged block. Groups inside paged blocks are not supported; clear the flag or move the steps out of the block.', Comment = '%1 = step no, is-IS=Skref %1 er með Bóka með næsta skrefi innan síðaðrar blokkar. Hópar innan síðaðra blokka eru ekki studdir; hreinsaðu merkið eða færðu skrefin út úr blokkinni.';
         PerItemResults: Dictionary of [Text, Boolean];
         PageItemOffset: Integer;
         CurrentPageNo: Integer;
@@ -57,6 +61,7 @@ codeunit 10035547 "Playbook Runner ori"
         NextStepNo: Integer;
         StepSuccess: Boolean;
         PlaybookFailed: Boolean;
+        RefusalText: Text;
     begin
         if not Playbook.Get(PlaybookCode) then
             Error(PlaybookNotFoundErr, PlaybookCode);
@@ -100,6 +105,17 @@ codeunit 10035547 "Playbook Runner ori"
                     RecordSkippedStep(PlaybookStep, InstanceId);
                     NextStepNo := PlaybookStep."Next Step No. (Success)";
                 end else begin
+                    if PlaybookStep.Paged then
+                        if CommitGroup.FindFlagInPagedBlock(PlaybookStep) <> 0 then
+                            FailRunAtRefusedGroup(PlaybookCode, InstanceId, StrSubstNo(GroupInPagedBlockErr, CommitGroup.FindFlagInPagedBlock(PlaybookStep)),
+                                StepsExecuted, StepsFailed, ItemsProcessed);
+                    if PlaybookStep."Commit With Next Step" then begin
+                        RefusalText := CommitGroup.GetRunRefusal(PlaybookStep);
+                        if RefusalText <> '' then
+                            FailRunAtRefusedGroup(PlaybookCode, InstanceId, RefusalText, StepsExecuted, StepsFailed, ItemsProcessed);
+                        // The group follows the last member's success or failure path.
+                        ExecuteCommitGroup(PlaybookStep, InstanceId, InitialRequestText, ResponseStore, StepSuccess, StepsExecuted, StepsFailed, ItemsProcessed, LastResponseText);
+                    end else
                     if PlaybookStep.Paged and (PlaybookStep."Step Kind" = PlaybookStep."Step Kind"::Message) then begin
                         ExecutePagedBlock(PlaybookStep, InstanceId, InitialRequestText, ResponseStore, StepSuccess, StepsExecuted, StepsFailed, ItemsProcessed, LastResponseText);
                         if StepSuccess then
@@ -144,6 +160,7 @@ codeunit 10035547 "Playbook Runner ori"
         NextStepNo: Integer;
         StepSuccess: Boolean;
         PlaybookFailed: Boolean;
+        RefusalText: Text;
     begin
         if not Playbook.Get(PlaybookCode) then
             Error(PlaybookNotFoundErr, PlaybookCode);
@@ -177,6 +194,17 @@ codeunit 10035547 "Playbook Runner ori"
                     RecordSkippedStep(PlaybookStep, InstanceId);
                     NextStepNo := PlaybookStep."Next Step No. (Success)";
                 end else begin
+                    if PlaybookStep.Paged then
+                        if CommitGroup.FindFlagInPagedBlock(PlaybookStep) <> 0 then
+                            FailRunAtRefusedGroup(PlaybookCode, InstanceId, StrSubstNo(GroupInPagedBlockErr, CommitGroup.FindFlagInPagedBlock(PlaybookStep)),
+                                StepsExecuted, StepsFailed, ItemsProcessed);
+                    if PlaybookStep."Commit With Next Step" then begin
+                        RefusalText := CommitGroup.GetRunRefusal(PlaybookStep);
+                        if RefusalText <> '' then
+                            FailRunAtRefusedGroup(PlaybookCode, InstanceId, RefusalText, StepsExecuted, StepsFailed, ItemsProcessed);
+                        // The group follows the last member's success or failure path.
+                        ExecuteCommitGroup(PlaybookStep, InstanceId, InitialRequestText, ResponseStore, StepSuccess, StepsExecuted, StepsFailed, ItemsProcessed, LastResponseText);
+                    end else
                     if PlaybookStep.Paged then begin
                         ExecutePagedBlock(PlaybookStep, InstanceId, InitialRequestText, ResponseStore, StepSuccess, StepsExecuted, StepsFailed, ItemsProcessed, LastResponseText);
                         if StepSuccess then
@@ -222,6 +250,207 @@ codeunit 10035547 "Playbook Runner ori"
         UpdateLastRun(PlaybookCode, InstanceId, "Playbook Inst. Status ori"::Failed);
         Commit();
         Error(ErrorText);
+    end;
+
+    /// <summary>
+    /// Closes the instance as Failed when a Commit With Next Step group may not run (issue #288), then raises the
+    /// refusal. Like a missing step, the instance and the log rows are committed first so the run is not left Running.
+    /// </summary>
+    local procedure FailRunAtRefusedGroup(PlaybookCode: Code[20]; InstanceId: Guid; RefusalText: Text; StepsExecuted: Integer; StepsFailed: Integer; ItemsProcessed: Integer)
+    begin
+        Workspace.CompleteRun(CurrentDateTime() - RunStartTime);
+        LogMgt.CompleteInstance(InstanceId, "Playbook Inst. Status ori"::Failed, StepsExecuted, StepsFailed, ItemsProcessed, RefusalText);
+        UpdateLastRun(PlaybookCode, InstanceId, "Playbook Inst. Status ori"::Failed);
+        Commit();
+        Error(RefusalText);
+    end;
+
+    /// <summary>
+    /// Runs a Commit With Next Step group row-wise (issue #288): for every item all members run in one isolated
+    /// scope under Omit Commit, then one commit. A failing member rolls the item back; the step log is written after
+    /// the rollback. On return PlaybookStep is the last member, so the main loop follows its success or failure path.
+    /// </summary>
+    local procedure ExecuteCommitGroup(var PlaybookStep: Record "Playbook Step ori"; InstanceId: Guid; InitialRequestText: Text; var ResponseStore: Dictionary of [Integer, JsonObject]; var StepSuccess: Boolean; var StepsExecuted: Integer; var StepsFailed: Integer; var ItemsProcessed: Integer; var LastResponseText: Text)
+    var
+        MemberStep: Record "Playbook Step ori";
+        SourceResponseJson: JsonObject;
+        ItemsArray: JsonArray;
+        ElementToken: JsonToken;
+        Members: List of [Integer];
+        MemberItems: Dictionary of [Integer, Integer];
+        MemberItemsFailed: Dictionary of [Integer, Integer];
+        FirstErrors: Dictionary of [Integer, Text];
+        ElementText: Text;
+        i: Integer;
+        Index: Integer;
+        AnyFailed: Boolean;
+        StopRun: Boolean;
+        ItemOk: Boolean;
+        AggregateStatus: Text;
+    begin
+        CommitGroup.GetMembers(PlaybookStep, Members);
+        for Index := 1 to Members.Count() do begin
+            MemberItems.Add(Index, 0);
+            MemberItemsFailed.Add(Index, 0);
+            FirstErrors.Add(Index, '');
+        end;
+        StepSuccess := true;
+        i := 0;
+
+        if PlaybookStep.IsForEach() then begin
+            if not ResponseStore.ContainsKey(PlaybookStep."Iterate Source Step No.") then
+                StepSuccess := false
+            else begin
+                SourceResponseJson := ResponseStore.Get(PlaybookStep."Iterate Source Step No.");
+                if JsonHelper.ExtractArray(SourceResponseJson, PlaybookStep."Iterate Array Path", ItemsArray) then
+                    while (i < ItemsArray.Count()) and (i < 10000) and not StopRun do begin
+                        ItemsArray.Get(i, ElementToken);
+                        ElementToken.WriteTo(ElementText);
+                        if (PlaybookStep."Skip If Step Failed" <> 0) and not GetIterationSuccess(PlaybookStep."Skip If Step Failed", i) then
+                            LogGroupItemSkipped(Members, PlaybookStep."Playbook Code", InstanceId, i, ElementToken, ElementText)
+                        else begin
+                            Workspace.SetToken('_current', ElementToken);
+                            Workspace.SetValue('_iter', Format(i));
+                            ItemOk := RunGroupItem(Members, PlaybookStep."Playbook Code", InstanceId, i, true, ElementToken, ElementText, InitialRequestText,
+                                ResponseStore, MemberItems, MemberItemsFailed, FirstErrors, StepsExecuted, StepsFailed, ItemsProcessed, StopRun, LastResponseText);
+                            if not ItemOk then
+                                AnyFailed := true;
+                        end;
+                        i += 1;
+                    end;
+                StepSuccess := not StopRun;
+            end;
+        end else begin
+            ItemOk := RunGroupItem(Members, PlaybookStep."Playbook Code", InstanceId, CurrentPageNo, false, ElementToken, '', InitialRequestText,
+                ResponseStore, MemberItems, MemberItemsFailed, FirstErrors, StepsExecuted, StepsFailed, ItemsProcessed, StopRun, LastResponseText);
+            AnyFailed := not ItemOk;
+            StepSuccess := ItemOk;
+        end;
+
+        for Index := 1 to Members.Count() do begin
+            MemberStep.Get(PlaybookStep."Playbook Code", Members.Get(Index));
+            if MemberItemsFailed.Get(Index) > 0 then
+                AggregateStatus := 'Failed'
+            else
+                if AnyFailed and not PlaybookStep.IsForEach() then
+                    AggregateStatus := 'Cancelled'
+                else
+                    AggregateStatus := 'Completed';
+            if PlaybookStep.IsForEach() then
+                RecordStepOutcome(MemberStep, AggregateStatus, false, false, 0, FirstErrors.Get(Index), '', MemberItems.Get(Index), MemberItemsFailed.Get(Index))
+            else
+                RecordStepOutcome(MemberStep, AggregateStatus, false, false, 0, FirstErrors.Get(Index), LastResponseText, 0, 0);
+            ApplyErrorConditions(MemberStep);
+        end;
+        PlaybookStep := MemberStep;
+    end;
+
+    /// <summary>Runs all members for one item in one isolated scope, commits once on success and logs every member afterwards.</summary>
+    local procedure RunGroupItem(Members: List of [Integer]; PlaybookCode: Code[20]; InstanceId: Guid; IterationNo: Integer; IsIterated: Boolean; ElementToken: JsonToken; ElementText: Text; InitialRequestText: Text; var ResponseStore: Dictionary of [Integer, JsonObject]; var MemberItems: Dictionary of [Integer, Integer]; var MemberItemsFailed: Dictionary of [Integer, Integer]; var FirstErrors: Dictionary of [Integer, Text]; var StepsExecuted: Integer; var StepsFailed: Integer; var ItemsProcessed: Integer; var StopRun: Boolean; var LastResponseText: Text): Boolean
+    var
+        MemberStep: Record "Playbook Step ori";
+        GroupExec: Codeunit "Playbook Group Exec ori";
+        ResponseJson: JsonObject;
+        StepStatus: Enum "Playbook Inst. Status ori";
+        ErrorText: Text;
+        LogErrorText: Text;
+        OutcomeNote: Text;
+        ItemOutcome: Text;
+        ResponseText: Text;
+        FailedStepNo: Integer;
+        FailedIndex: Integer;
+        Index: Integer;
+        Ok: Boolean;
+    begin
+        // The runner's own state is committed before the scope; no Commit runs inside it.
+        Commit();
+        GroupExec.Setup(PlaybookCode, Members, IterationNo, IsIterated, InitialRequestText);
+        Ok := GroupExec.Run();
+        if Ok then
+            Commit() // the one commit for this item
+        else begin
+            ErrorText := GetLastErrorText();
+            FailedIndex := GroupExec.GetFailedIndex();
+            if FailedIndex = 0 then
+                FailedIndex := 1;
+            FailedStepNo := Members.Get(FailedIndex);
+        end;
+
+        for Index := 1 to Members.Count() do begin
+            MemberStep.Get(PlaybookCode, Members.Get(Index));
+            ResponseText := GroupExec.GetResponseText(Index);
+            LogErrorText := '';
+            OutcomeNote := '';
+            if Ok then begin
+                StepStatus := "Playbook Inst. Status ori"::Completed;
+                ItemOutcome := 'Completed';
+            end else
+                if Index < FailedIndex then begin
+                    StepStatus := "Playbook Inst. Status ori"::Cancelled;
+                    ItemOutcome := 'Failed';
+                    LogErrorText := StrSubstNo(GroupRolledBackTok, FailedStepNo);
+                end else
+                    if Index = FailedIndex then begin
+                        StepStatus := "Playbook Inst. Status ori"::Failed;
+                        ItemOutcome := 'Failed';
+                        LogErrorText := ErrorText;
+                        if LogErrorText = '' then
+                            LogErrorText := StrSubstNo(RunFailedAtStepNoReasonErr, FailedStepNo);
+                    end else begin
+                        StepStatus := "Playbook Inst. Status ori"::Cancelled;
+                        ItemOutcome := 'Skipped';
+                        LogErrorText := StrSubstNo(GroupNotRunTok, FailedStepNo);
+                    end;
+
+            if Ok or (Index <= FailedIndex) then begin
+                StepsExecuted += 1;
+                if IsIterated then
+                    ItemsProcessed += 1;
+            end;
+            if (Index = FailedIndex) and not Ok then
+                StepsFailed += 1;
+            if ItemOutcome = 'Failed' then begin
+                MemberItemsFailed.Set(Index, MemberItemsFailed.Get(Index) + 1);
+                if FirstErrors.Get(Index) = '' then
+                    FirstErrors.Set(Index, LogErrorText);
+            end;
+            MemberItems.Set(Index, MemberItems.Get(Index) + 1);
+
+            LogMgt.LogStep(InstanceId, MemberStep."Step No.", IterationNo, MemberStep."Message Type",
+                GroupExec.GetRequestText(Index), ResponseText, GroupExec.GetDuration(Index), StepStatus, LogErrorText, ElementText, Workspace.ToText(), '', OutcomeNote);
+            if IsIterated then begin
+                SetIterationSuccess(MemberStep."Step No.", IterationNo, Ok);
+                Workspace.SetToken(Format(MemberStep."Step No.") + '.' + Format(IterationNo) + '._item', ElementToken);
+                Workspace.RecordIteration(MemberStep."Step No.", IterationNo, ItemOutcome, ElementToken, LogErrorText, MemberStep."Exclude From Run Status");
+                Workspace.RecordStepSummary(MemberStep."Step No.", ResponseText, MemberStep."Summary Paths", MemberStep."Exclude From Run Status");
+            end else
+                if Ok and (ResponseText <> '') then begin
+                    Clear(ResponseJson);
+                    if ResponseJson.ReadFrom(ResponseText) then
+                        if ResponseStore.ContainsKey(MemberStep."Step No.") then
+                            ResponseStore.Set(MemberStep."Step No.", ResponseJson)
+                        else
+                            ResponseStore.Add(MemberStep."Step No.", ResponseJson);
+                end;
+            if (Index = FailedIndex) and not Ok and MemberStep."Stop On Item Error" then
+                StopRun := true;
+            if ResponseText <> '' then
+                LastResponseText := ResponseText;
+        end;
+        exit(Ok);
+    end;
+
+    local procedure LogGroupItemSkipped(Members: List of [Integer]; PlaybookCode: Code[20]; InstanceId: Guid; IterationNo: Integer; ElementToken: JsonToken; ElementText: Text)
+    var
+        MemberStep: Record "Playbook Step ori";
+        StepNo: Integer;
+    begin
+        foreach StepNo in Members do begin
+            MemberStep.Get(PlaybookCode, StepNo);
+            LogMgt.LogStep(InstanceId, StepNo, IterationNo, MemberStep."Message Type",
+                '', '', 0, "Playbook Inst. Status ori"::Cancelled, SkippedPriorFailedTok, ElementText, Workspace.ToText());
+            Workspace.RecordIteration(StepNo, IterationNo, 'Skipped', ElementToken, '', MemberStep."Exclude From Run Status");
+        end;
     end;
 
     /// <summary>

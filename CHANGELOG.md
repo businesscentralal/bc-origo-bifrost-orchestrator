@@ -5,6 +5,16 @@ All notable changes to Bifrost Orchestrator are documented here.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this app uses
 Business Central release versioning (`major.minor.build.revision`).
 
+## [Unreleased] — Issue #288
+
+### Added
+- `Playbook Step ori` field 140 **Commit With Next Step** (`CommitWithNextStep`, default false), on **Playbook Steps** after Stop On Item Error. A flagged Message step commits together with the next enabled step: the runner runs the group row-wise per item (A1 B1, A2 B2, ...) inside one `Codeunit.Run` scope, dispatches every member through `Msg Executor ori` with Omit Commit and commits once after the last member. A member that raises, answers `status` Error or misses its Success conditions rolls the item back; the step log is written after the rollback (failed member Failed, earlier members Cancelled "Rolled back", later members Cancelled "Not run"). The playbook follows the last member's next-step paths; `Stop On Item Error` of the failing member stops the run.
+- Codeunit 10035565 **Playbook Commit Group ori** (group rules, Verify findings `CommitGroupNotMessage`, `CommitGroupLastStep`, `CommitGroupExplicitNextStep`, `CommitGroupIterationMismatch`, `CommitGroupIrreversible`, `CommitGroupSelfCommitting`, `CommitGroupNoEffectContract`, `CommitGroupPaged`, the same problems refused at run time) and codeunit 10035569 **Playbook Group Exec ori** (the per-item scope). Both added to `BIFROST PlaybAdm ori` and `BIFROST Orchestr ori`.
+- `Playbook Effect Guard ori.GetOmitCommitRefusal` (non-raising form of `CheckOmitCommitAllowed`).
+- `Help.Orchestrator.Get`: new "Commit With Next Step" section for the agent that builds playbooks (what, when, how to set it with `Data.Records.Set`, an `ADVANIA-11`-shaped example, rules checklist, finding table, how to read the result, known limit); the field table row; the "each step commits independently / no rollback" sentences corrected.
+- Groups inside paged blocks are not supported: Verify error `CommitGroupPaged` and a run-time refusal.
+- Tests: codeunit 96479 **Commit Group Tests ori**; fixture enumextension/codeunit 96474 `Test.Orchestrator.CommitGroupWrite` / **Commit Group Fixture Msg ori**.
+
 ## [Unreleased] — Issue #279
 
 ### Changed
