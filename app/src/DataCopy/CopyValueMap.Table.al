@@ -50,7 +50,8 @@ table 10035545 "Copy Value Map ori"
     begin
         MappingCheck.CheckOwner(xRec."Mapping ID");
         MappingCheck.ValidateValueMap(Rec);
-        MappingCheck.TouchHeader("Mapping ID");
+        if ("Default Behaviour" <> xRec."Default Behaviour") or ("Default Value" <> xRec."Default Value") then
+            MappingCheck.TouchHeader("Mapping ID");
     end;
 
     trigger OnDelete()

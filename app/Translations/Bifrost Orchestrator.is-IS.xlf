@@ -12717,6 +12717,12 @@
           <note from="Developer" annotates="general" priority="2">is-IS=Bifröst höfundur afritunarvarpana</note>
           <note from="Xliff Generator" annotates="general" priority="3">PermissionSet BIFROST CopyAuth ori - Property Caption</note>
         </trans-unit>
+<trans-unit id="Codeunit 293043543 - Method 2427444210 - NamedType 371151164" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Secret fields follow Foundation read restrictions in every mode: a field Data.Records.Get refuses cannot be a source, destination or filter field. No additional Cloud MaskType metadata check is available. Named codes must be unique; released blank-code mappings are selected by ID only. A new header starts at Version 1; completing its initial fields keeps Version 1. A key-only rule does not bump the version; completing it bumps once, and unchanged writes do not bump.</source>
+          <target>Leynireitir fylgja lestrartakmörkunum Foundation í öllum hamum: reitur sem Data.Records.Get hafnar má ekki vera uppruna-, viðtöku- eða afmörkunarreitur. Engin viðbótarskoðun á MaskType lýsigögnum er tiltæk í Cloud. Kóðar sem eru ekki auðir verða að vera einkvæmir; eldri varpanir með auðan kóða eru aðeins valdar eftir ID. Nýr haus byrjar á Version 1 og helst þar þegar upphafsreitir hans eru fylltir út. Regla með aðeins lykil hækkar ekki útgáfuna; fullgerð regla hækkar hana einu sinni og óbreytt skrif hækka hana ekki.</target><note from="Developer" annotates="general" priority="2">is-IS=Leynireitir fylgja lestrartakmörkunum Foundation í öllum hamum: reitur sem Data.Records.Get hafnar má ekki vera uppruna-, viðtöku- eða afmörkunarreitur. Engin viðbótarskoðun á MaskType lýsigögnum er tiltæk í Cloud. Kóðar sem eru ekki auðir verða að vera einkvæmir; eldri varpanir með auðan kóða eru aðeins valdar eftir ID. Nýr haus byrjar á Version 1 og helst þar þegar upphafsreitir hans eru fylltir út. Regla með aðeins lykil hækkar ekki útgáfuna; fullgerð regla hækkar hana einu sinni og óbreytt skrif hækka hana ekki.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Help ori - Method BuildCopyAuthoring - NamedType Policy</note>
+        </trans-unit>
+
       </group>
     </body>
   </file>

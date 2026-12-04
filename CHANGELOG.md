@@ -13,6 +13,7 @@ Business Central release versioning (`major.minor.build.revision`).
 - `OnBeforeGetCallerUserSecurityId` is a two-user test seam: production defaults to UserSecurityId. `OnResolveKey` lets the engine resolve ParentKey/AutoIncrement without adding a second transform codeunit.
 
 ### Changed
+- Foundation staged inserts preserve initial header Version 1 and count completed rule changes once; unchanged writes do not bump. Nonblank codes are unique while released blank codes remain valid by ID. Secret-field policy follows Foundation read restrictions in every mode (04.12 ruling).
 - Mapping list and card show the caller's definitions only. Legacy field-mapping triggers reject foreign owners. Source/destination tables, fields and filters are checked against Foundation policy without Force.
 - Requires Foundation 28.0.22.0 with the public Write Policy ori probes (core#1724).
 

@@ -1,6 +1,7 @@
 namespace Origo.Bifrost.Orchestrator;
 
 using Origo.Bifrost;
+using System.Automation;
 using System.IO;
 using System.Reflection;
 using System.Text;
@@ -95,21 +96,13 @@ codeunit 10035565 "Copy Mapping Check ori"
     /// <summary>Validates the header, including filter fields and ownership of its tree.</summary>
     procedure ValidateHeader(var Mapping: Record "Copy Table Mapping ori")
     var
-        Other: Record "Copy Table Mapping ori";
         Rule: Record "Copy Field Rule ori";
     begin
         CheckTable(Mapping."Source Table ID", false);
         CheckTable(Mapping."Destination Table ID", true);
         if (Mapping."Batch Size" < 1) or (Mapping."Batch Size" > 5000) then
             Error(PolicyErr, Database::"Copy Table Mapping ori", Mapping.FieldNo("Batch Size"), 'BatchSize');
-        // Released page mappings have blank codes. Preserve them; serialize uniqueness checks for named mappings.
-        if Mapping.Code <> '' then begin
-            Other.LockTable();
-            Other.SetRange(Code, Mapping.Code);
-            Other.SetFilter(ID, '<>%1', Mapping.ID);
-            if not Other.IsEmpty() then
-                Error(DuplicateCodeErr);
-        end;
+        CheckCode(Mapping);
         ValidateTree(Mapping);
         ValidateView(Mapping);
         Rule.SetRange("Mapping ID", Mapping.ID);
@@ -119,6 +112,21 @@ codeunit 10035565 "Copy Mapping Check ori"
             until Rule.Next() = 0;
     end;
 
+    /// <summary>Preserves released blank codes and refuses duplicate nonblank codes.</summary>
+    procedure CheckCode(Mapping: Record "Copy Table Mapping ori")
+    var
+        Other: Record "Copy Table Mapping ori";
+    begin
+        // Released page mappings have blank codes. Preserve them; serialize uniqueness checks for named mappings.
+        if Mapping.Code <> '' then begin
+            Other.LockTable();
+            Other.SetRange(Code, Mapping.Code);
+            Other.SetFilter(ID, '<>%1', Mapping.ID);
+            if not Other.IsEmpty() then
+                Error(DuplicateCodeErr);
+        end;
+    end;
+
     local procedure ValidateTree(Mapping: Record "Copy Table Mapping ori")
     var
         Parent: Record "Copy Table Mapping ori";
@@ -126,6 +134,7 @@ codeunit 10035565 "Copy Mapping Check ori"
         Seen: List of [Integer];
         ParentTable: Integer;
     begin
+        Parent.SetLoadFields("Source Table ID", "Parent Source Table ID", SystemModifiedBy);
         ParentTable := Mapping."Parent Source Table ID";
         Seen.Add(Mapping."Source Table ID");
         while ParentTable <> 0 do begin
@@ -152,13 +161,25 @@ codeunit 10035565 "Copy Mapping Check ori"
         Argument: Record "Message Argument ori" temporary;
         Source: RecordRef;
         SourceField: FieldRef;
+        FilterHelper: Codeunit "Request Page Parameters Helper";
+        TempBlob: Codeunit "Temp Blob";
         Request: JsonObject;
         Index: Integer;
     begin
         Source.Open(Mapping."Source Table ID");
-        Request.Add('tableView', Mapping."Source Table View");
-        if not Argument.ApplyTableView(Request, Source) then
-            Error(FilterErr, Source.Number);
+        if Mapping."Source Table View" <> '' then begin
+            Request.Add('tableView', Mapping."Source Table View");
+            if not Argument.ApplyTableView(Request, Source) then
+                Error(FilterErr, Source.Number);
+            Mapping.SetViewAsFilter(Mapping."Source Table View");
+        end else begin
+            Mapping.CalcFields("Source Table Filter");
+            if Mapping."Source Table Filter".HasValue() then begin
+                TempBlob.FromRecord(Mapping, Mapping.FieldNo("Source Table Filter"));
+                if not FilterHelper.ConvertParametersToFilters(Source, TempBlob) then
+                    Error(FilterErr, Source.Number);
+            end;
+        end;
         for Index := 1 to Source.FieldCount do begin
             SourceField := Source.FieldIndex(Index);
             if SourceField.GetFilter() <> '' then
@@ -166,8 +187,6 @@ codeunit 10035565 "Copy Mapping Check ori"
                     Error(FilterErr, Source.Number);
         end;
         Source.Close();
-        if Mapping."Source Table View" <> '' then
-            Mapping.SetViewAsFilter(Mapping."Source Table View");
     end;
 
     /// <summary>Compares configuration only; system stamps, Version and tree maintenance do not invalidate previews.</summary>
@@ -177,6 +196,7 @@ codeunit 10035565 "Copy Mapping Check ori"
             (Mapping.Blocked <> Previous.Blocked) or (Mapping."Source Table ID" <> Previous."Source Table ID") or
             (Mapping."Destination Table ID" <> Previous."Destination Table ID") or
             (Mapping."Source Table View" <> Previous."Source Table View") or
+            (FilterText(Mapping) <> FilterText(Previous)) or
             (Mapping."Parent Source Table ID" <> Previous."Parent Source Table ID") or
             (Mapping."Data Template Code" <> Previous."Data Template Code") or (Mapping."Manual Copy" <> Previous."Manual Copy") or
             (Mapping."Copy Method" <> Previous."Copy Method") or (Mapping."Match Strategy" <> Previous."Match Strategy") or
@@ -185,6 +205,17 @@ codeunit 10035565 "Copy Mapping Check ori"
             (Mapping."Validate Fields" <> Previous."Validate Fields") or
             (Mapping."Run Insert Trigger" <> Previous."Run Insert Trigger") or
             (Mapping."Run Modify Trigger" <> Previous."Run Modify Trigger"));
+    end;
+
+    local procedure FilterText(Mapping: Record "Copy Table Mapping ori") Result: Text
+    var
+        FilterStream: InStream;
+    begin
+        Mapping.CalcFields("Source Table Filter");
+        if Mapping."Source Table Filter".HasValue() then begin
+            Mapping."Source Table Filter".CreateInStream(FilterStream);
+            FilterStream.ReadText(Result);
+        end;
     end;
 
     /// <summary>Validates a rule against its owned header before any child write.</summary>
@@ -235,7 +266,8 @@ codeunit 10035565 "Copy Mapping Check ori"
     begin
         Target := TargetField.Record();
         if (TargetField.Class <> FieldClass::Normal) or not TargetField.Active() or
-            WritePolicy.IsFieldWriteRestrictedForDataRecords(Target.Number, TargetField.Number)
+            WritePolicy.IsFieldWriteRestrictedForDataRecords(Target.Number, TargetField.Number) or
+            Argument.IsFieldReadRestricted(Target.Number, TargetField.Number)
         then
             Error(PolicyErr, Target.Number, TargetField.Number, 'R1-field');
         if Rule."Source Field ID" <> 0 then begin
@@ -279,13 +311,30 @@ codeunit 10035565 "Copy Mapping Check ori"
                 if not IsText(SourceField) or not IsText(TargetField) or not TransformationRule.Get(Rule."BC Transformation Rule") then
                     Error(RuleErr, Target.Number, TargetField.Number, Rule.Transform.AsInteger());
             Rule.Transform::Replace, Rule.Transform::RegexReplace, Rule.Transform::Template:
-                if not IsText(SourceField) or not IsText(TargetField) or (Rule."Argument 1" = '') then
-                    Error(RuleErr, Target.Number, TargetField.Number, Rule.Transform.AsInteger());
+                begin
+                    if not IsText(SourceField) or not IsText(TargetField) or (Rule."Argument 1" = '') then
+                        Error(RuleErr, Target.Number, TargetField.Number, Rule.Transform.AsInteger());
+                    if Rule.Transform = Rule.Transform::RegexReplace then
+                        if not TryValidateRegex(Rule."Argument 1") then begin
+                            ClearLastError();
+                            Error(RuleErr, Target.Number, TargetField.Number, Rule.Transform.AsInteger());
+                        end;
+                end;
             Rule.Transform::ValueMap:
-                if not ValueMap.Get(Rule."Mapping ID", Rule."Value Map Code") then
+                begin
+                    if not ValueMap.Get(Rule."Mapping ID", Rule."Value Map Code") then
+                        Error(RuleErr, Target.Number, TargetField.Number, Rule.Transform.AsInteger());
+                    ValidateMapValues(ValueMap, TargetField, Rule.Transform.AsInteger());
+                end;
+            Rule.Transform::EnumByName:
+                if (TargetField.Type <> FieldType::Option) or
+                    not (IsText(SourceField) or (SourceField.Type = FieldType::Option))
+                then
                     Error(RuleErr, Target.Number, TargetField.Number, Rule.Transform.AsInteger());
-            Rule.Transform::EnumByName, Rule.Transform::EnumByOrdinal:
-                if TargetField.Type <> FieldType::Option then
+            Rule.Transform::EnumByOrdinal:
+                if (TargetField.Type <> FieldType::Option) or
+                    not (SourceField.Type in [FieldType::Integer, FieldType::Option])
+                then
                     Error(RuleErr, Target.Number, TargetField.Number, Rule.Transform.AsInteger());
             Rule.Transform::DateFormat:
                 if not (SourceField.Type in [FieldType::Date, FieldType::DateTime]) or not IsText(TargetField) then
@@ -315,12 +364,65 @@ codeunit 10035565 "Copy Mapping Check ori"
         end;
     end;
 
+    [TryFunction]
+    local procedure TryValidateRegex(Pattern: Text)
+    var
+        Regex: Codeunit Regex;
+    begin
+        Regex.IsMatch('', Pattern);
+    end;
+
+    local procedure ValidateMapValues(ValueMap: Record "Copy Value Map ori"; TargetField: FieldRef; TransformNo: Integer)
+    var
+        Entry: Record "Copy Value Map Entry ori";
+        Target: RecordRef;
+    begin
+        Target := TargetField.Record();
+        if (ValueMap."Default Behaviour" = ValueMap."Default Behaviour"::Constant) and
+            not FitsLiteral(ValueMap."Default Value", TargetField)
+        then
+            Error(RuleErr, Target.Number, TargetField.Number, TransformNo);
+        Entry.SetLoadFields("Mapping ID", Code, "To");
+        Entry.SetRange("Mapping ID", ValueMap."Mapping ID");
+        Entry.SetRange(Code, ValueMap.Code);
+        if Entry.FindSet() then
+            repeat
+                if not FitsLiteral(Entry."To", TargetField) then
+                    Error(RuleErr, Target.Number, TargetField.Number, TransformNo);
+            until Entry.Next() = 0;
+    end;
+
+    local procedure ValidateMapConsumers(MappingId: Guid; MapCode: Code[20]; Value: Text)
+    var
+        Mapping: Record "Copy Table Mapping ori";
+        Rule: Record "Copy Field Rule ori";
+        Target: RecordRef;
+        TargetField: FieldRef;
+    begin
+        GetOwnedHeader(MappingId, Mapping);
+        CheckTable(Mapping."Source Table ID", false);
+        CheckTable(Mapping."Destination Table ID", true);
+        Target.Open(Mapping."Destination Table ID");
+        Rule.SetRange("Mapping ID", MappingId);
+        Rule.SetRange(Transform, Rule.Transform::ValueMap);
+        Rule.SetRange("Value Map Code", MapCode);
+        if Rule.FindSet() then
+            repeat
+                TargetField := Target.Field(Rule."Destination Field ID");
+                if not FitsLiteral(Value, TargetField) then
+                    Error(RuleErr, Target.Number, TargetField.Number, Rule.Transform.AsInteger());
+            until Rule.Next() = 0;
+        Target.Close();
+    end;
+
     /// <summary>Checks a value map without permitting an ownership change.</summary>
     procedure ValidateValueMap(ValueMap: Record "Copy Value Map ori")
     begin
         CheckOwner(ValueMap."Mapping ID");
         if ValueMap.Code = '' then
             Error(PolicyErr, Database::"Copy Value Map ori", ValueMap.FieldNo(Code), 'Code');
+        if ValueMap."Default Behaviour" = ValueMap."Default Behaviour"::Constant then
+            ValidateMapConsumers(ValueMap."Mapping ID", ValueMap.Code, ValueMap."Default Value");
     end;
 
     /// <summary>Checks the parent value map before inserting or updating an entry.</summary>
@@ -331,6 +433,7 @@ codeunit 10035565 "Copy Mapping Check ori"
         CheckOwner(Entry."Mapping ID");
         if not ValueMap.Get(Entry."Mapping ID", Entry.Code) then
             Error(NotFoundErr);
+        ValidateMapConsumers(Entry."Mapping ID", Entry.Code, Entry."To");
     end;
 
     /// <summary>Applies one validated rule to an in-memory target field. False means the value map requests SkipRow.</summary>

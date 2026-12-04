@@ -41,15 +41,19 @@ table 10035546 "Copy Value Map Entry ori"
     }
     trigger OnInsert()
     begin
-        MappingCheck.ValidateValueMapEntry(Rec);
-        MappingCheck.TouchHeader("Mapping ID");
+        MappingCheck.CheckOwner("Mapping ID");
+        if "To" <> '' then begin
+            MappingCheck.ValidateValueMapEntry(Rec);
+            MappingCheck.TouchHeader("Mapping ID");
+        end;
     end;
 
     trigger OnModify()
     begin
         MappingCheck.CheckOwner(xRec."Mapping ID");
         MappingCheck.ValidateValueMapEntry(Rec);
-        MappingCheck.TouchHeader("Mapping ID");
+        if "To" <> xRec."To" then
+            MappingCheck.TouchHeader("Mapping ID");
     end;
 
     trigger OnDelete()

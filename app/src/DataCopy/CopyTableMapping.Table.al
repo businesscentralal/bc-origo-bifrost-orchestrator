@@ -36,6 +36,8 @@ table 10035632 "Copy Table Mapping ori"
 
             trigger OnValidate()
             begin
+                if not IsNullGuid(SystemId) then
+                    MappingCheck.CheckOwner(ID);
                 if HasChildren() then
                     Error(DeleteWithChildrenErr);
                 MappingCheck.CheckTable("Source Table ID", false);
@@ -51,6 +53,8 @@ table 10035632 "Copy Table Mapping ori"
 
             trigger OnValidate()
             begin
+                if not IsNullGuid(SystemId) then
+                    MappingCheck.CheckOwner(ID);
                 MappingCheck.CheckTable("Destination Table ID", true);
                 CalcFields("Destination Table Caption");
             end;
@@ -137,6 +141,12 @@ table 10035632 "Copy Table Mapping ori"
         {
             Caption = 'Code', Comment = 'is-IS=Kóði';
             ToolTip = 'Specifies code for this mapping.', Comment = 'is-IS=Tilgreinir kóði fyrir þessa vörpun.';
+            trigger OnValidate()
+            begin
+                if not IsNullGuid(SystemId) then
+                    MappingCheck.CheckOwner(ID);
+                MappingCheck.CheckCode(Rec);
+            end;
         }
         field(21; "Description"; Text[100])
         {
@@ -240,11 +250,13 @@ table 10035632 "Copy Table Mapping ori"
     var
         MappingCheck: Codeunit "Copy Mapping Check ori";
     begin
-        MappingCheck.ValidateHeader(Rec);
+        if ("Source Table ID" <> 0) and ("Destination Table ID" <> 0) then
+            MappingCheck.ValidateHeader(Rec);
         Version := 1;
         if IsNullGuid(ID) then
             ID := CreateGuid();
-        TestField("Source Table ID");
+        if ("Source Table ID" = 0) or ("Destination Table ID" = 0) then
+            exit;
         UpdateIndentation();
         "Has Children" := HasChildren();
         CalcPresentationOrder();
@@ -255,9 +267,13 @@ table 10035632 "Copy Table Mapping ori"
         MappingCheck: Codeunit "Copy Mapping Check ori";
     begin
         MappingCheck.CheckOwner(ID);
+        if "Source Table View" <> xRec."Source Table View" then
+            SetViewAsFilter("Source Table View");
         MappingCheck.ValidateHeader(Rec);
         Version := xRec.Version;
-        if MappingCheck.ConfigurationChanged(Rec, xRec) then
+        if (xRec."Source Table ID" <> 0) and (xRec."Destination Table ID" <> 0) and
+            MappingCheck.ConfigurationChanged(Rec, xRec)
+        then
             Version += 1;
         UpdateIndentation();
         "Has Children" := HasChildren();
@@ -405,6 +421,7 @@ table 10035632 "Copy Table Mapping ori"
         TableMapping: Record "Copy Table Mapping ori";
         TempTableMapping: Record "Copy Table Mapping ori" temporary;
     begin
+        TableMapping.SetRange(SystemModifiedBy, MappingCheck.GetCallerUserSecurityId());
         TableMapping.ReadIsolation := IsolationLevel::ReadUncommitted;
         if TableMapping.FindSet() then
             repeat
@@ -438,6 +455,7 @@ table 10035632 "Copy Table Mapping ori"
     var
         TableMapping: Record "Copy Table Mapping ori";
     begin
+        TableMapping.SetRange(SystemModifiedBy, MappingCheck.GetCallerUserSecurityId());
         TableMapping.SetRange("Source Table ID", SourceTableId);
         Found := TableMapping.FindLast();
         Rec := TableMapping;
@@ -497,6 +515,7 @@ table 10035632 "Copy Table Mapping ori"
     begin
         if "Source Table ID" = 0 then
             exit(false);
+        TableMapping.SetRange(SystemModifiedBy, MappingCheck.GetCallerUserSecurityId());
         TableMapping.SetRange("Parent Source Table ID", "Source Table ID");
         exit(not TableMapping.IsEmpty());
     end;
@@ -550,6 +569,7 @@ table 10035632 "Copy Table Mapping ori"
     var
         TableMapping: Record "Copy Table Mapping ori";
     begin
+        TableMapping.SetRange(SystemModifiedBy, MappingCheck.GetCallerUserSecurityId());
         TableMapping.SetRange("Parent Source Table ID", "Source Table ID");
         if TableMapping.FindSet() then
             repeat
@@ -574,6 +594,9 @@ table 10035632 "Copy Table Mapping ori"
             exit;
         end;
 
+        TableMappingPrev.SetRange(SystemModifiedBy, MappingCheck.GetCallerUserSecurityId());
+        TableMappingNext.SetRange(SystemModifiedBy, MappingCheck.GetCallerUserSecurityId());
+        TableMappingSearch.SetRange(SystemModifiedBy, MappingCheck.GetCallerUserSecurityId());
         TableMappingPrev.SetRange("Parent Source Table ID", "Parent Source Table ID");
         TableMappingPrev.SetFilter("Source Table ID", '<%1', "Source Table ID");
         TableMappingPrevExists := TableMappingPrev.FindLast();
@@ -587,6 +610,7 @@ table 10035632 "Copy Table Mapping ori"
         TableMappingNextExists := TableMappingNext.FindFirst();
         if not TableMappingNextExists and TableMappingPrevExists then begin
             TableMappingNext.Reset();
+            TableMappingNext.SetRange(SystemModifiedBy, MappingCheck.GetCallerUserSecurityId());
             TableMappingNext.SetCurrentKey("Presentation Order");
             TableMappingNext.SetFilter("Source Table ID", '<>%1', "Source Table ID");
             TableMappingNext.SetFilter("Presentation Order", '>%1', TableMappingPrev."Presentation Order");
@@ -630,6 +654,7 @@ table 10035632 "Copy Table Mapping ori"
     begin
         ChildID := ParentTableId;
 
+        TableMapping.SetRange(SystemModifiedBy, MappingCheck.GetCallerUserSecurityId());
         TableMapping.Ascending(false);
         TableMapping.SetRange("Parent Source Table ID", ParentTableId);
         if TableMapping.FindSet() then
@@ -685,6 +710,7 @@ table 10035632 "Copy Table Mapping ori"
     var
         TableMapping: Record "Copy Table Mapping ori";
     begin
+        TableMapping.SetRange(SystemModifiedBy, MappingCheck.GetCallerUserSecurityId());
         TableMapping.SetRange("Source Table ID", "Parent Source Table ID");
         if ("Parent Source Table ID" <> 0) and TableMapping.FindFirst() then
             UpdateIndentationTree(TableMapping.Indentation + 1)
@@ -735,6 +761,7 @@ table 10035632 "Copy Table Mapping ori"
             if (TempCurTableMapping."Presentation Order" <> PresentationOrder) or
                (TempCurTableMapping.Indentation <> NewIndentation) or (TempCurTableMapping."Has Children" <> NewHasChildren)
             then begin
+                MappingCheck.CheckOwner(TempCurTableMapping.ID);
                 TableMapping.Get(TempCurTableMapping.ID);
                 TableMapping."Presentation Order" := PresentationOrder;
                 TableMapping.Indentation := NewIndentation;

@@ -81,20 +81,43 @@ table 10035541 "Copy Field Rule ori"
     }
     trigger OnInsert()
     begin
-        MappingCheck.ValidateRuleRecord(Rec);
-        MappingCheck.TouchHeader("Mapping ID");
+        MappingCheck.CheckOwner("Mapping ID");
+        if IsComplete() then begin
+            MappingCheck.ValidateRuleRecord(Rec);
+            MappingCheck.TouchHeader("Mapping ID");
+        end;
     end;
 
     trigger OnModify()
     begin
         MappingCheck.CheckOwner(xRec."Mapping ID");
         MappingCheck.ValidateRuleRecord(Rec);
-        MappingCheck.TouchHeader("Mapping ID");
+        if ConfigurationChanged() then
+            MappingCheck.TouchHeader("Mapping ID");
     end;
 
     trigger OnDelete()
     begin
-        MappingCheck.TouchHeader("Mapping ID");
+        MappingCheck.CheckOwner("Mapping ID");
+        if IsComplete() then
+            MappingCheck.TouchHeader("Mapping ID");
+    end;
+
+    local procedure IsComplete(): Boolean
+    begin
+        exit(("Destination Field ID" <> 0) and (("Source Field ID" <> 0) or
+            (Transform in [Transform::Constant, Transform::GenerateGuid, Transform::AutoIncrement,
+                Transform::ParentKey, Transform::CurrentDateTime, Transform::CompanyName])));
+    end;
+
+    local procedure ConfigurationChanged(): Boolean
+    begin
+        exit(("Source Field ID" <> xRec."Source Field ID") or (Transform <> xRec.Transform) or
+            ("Argument 1" <> xRec."Argument 1") or ("Argument 2" <> xRec."Argument 2") or
+            ("Argument 3" <> xRec."Argument 3") or ("Value Map Code" <> xRec."Value Map Code") or
+            ("BC Transformation Rule" <> xRec."BC Transformation Rule") or
+            ("Require Related" <> xRec."Require Related") or ("Validate Field" <> xRec."Validate Field") or
+            ("Sequence No." <> xRec."Sequence No."));
     end;
 
     trigger OnRename()

@@ -378,6 +378,105 @@ codeunit 96474 "Copy Mapping Author Tests ori"
         Cleanup(MappingId);
     end;
 
+    /// <summary>AC4: Foundation's staged header and rule inserts each count only their completed configuration.</summary>
+    [Test]
+    procedure AC04_DispatcherInsertAndNoOpVersions()
+    var
+        Mapping: Record "Copy Table Mapping ori";
+        MappingId: Guid;
+        Row: JsonObject;
+    begin
+        // [GIVEN] A header created through the public API rather than a direct insert.
+        MappingId := CreateGuid();
+        SetRow(Database::"Copy Table Mapping ori", HeaderRow(MappingId), true);
+        Mapping.Get(MappingId);
+        Assert.AreEqual(1, Mapping.Version, 'Completing the staged header keeps version one');
+        // [WHEN] One complete rule is written, repeated unchanged, and then changed.
+        Row := RuleRow(MappingId, 4);
+        Row.Add('Source Field ID', 3);
+        SetRow(Database::"Copy Field Rule ori", Row, true);
+        Mapping.Get(MappingId);
+        Assert.AreEqual(2, Mapping.Version, 'Staged rule adds exactly one');
+        SetRow(Database::"Copy Field Rule ori", Row, true);
+        Mapping.Get(MappingId);
+        Assert.AreEqual(2, Mapping.Version, 'No-op does not bump');
+        Row.Add('Sequence No.', 100);
+        SetRow(Database::"Copy Field Rule ori", Row, true);
+        // [THEN] The real edit adds one and re-stamps the owner.
+        Mapping.Get(MappingId);
+        Assert.AreEqual(3, Mapping.Version, 'Rule edit adds one');
+        Assert.AreEqual(UserSecurityId(), Mapping.SystemModifiedBy, 'Owner retained');
+        Cleanup(MappingId);
+    end;
+
+    /// <summary>AC4: named codes are unique while two released blank codes remain valid.</summary>
+    [Test]
+    procedure AC04_CodeUniquenessPreservesBlankRows()
+    var
+        Mapping: Record "Copy Table Mapping ori";
+        FirstId: Guid;
+        SecondId: Guid;
+        Row: JsonObject;
+        Response: JsonObject;
+    begin
+        // [GIVEN] A named mapping and another prospective mapping.
+        FirstId := CreateHeader();
+        Mapping.Get(FirstId);
+        SecondId := CreateGuid();
+        Row := HeaderRow(SecondId);
+        Row.Replace('Code', Mapping.Code);
+        // [WHEN] The duplicate is rejected and both records are assigned blank codes.
+        Response := SetRow(Database::"Copy Table Mapping ori", Row, false);
+        AssertFailure(Response, 'DuplicateCode');
+        Assert.IsFalse(Mapping.Get(SecondId), 'Duplicate insertion rolls back');
+        Row.Replace('Code', '');
+        SetRow(Database::"Copy Table Mapping ori", Row, true);
+        Row := HeaderRow(FirstId);
+        Row.Replace('Code', '');
+        SetRow(Database::"Copy Table Mapping ori", Row, true);
+        // [THEN] Both blank codes survive without changing the released primary key.
+        Mapping.Get(FirstId);
+        Assert.AreEqual('', Mapping.Code, 'First legacy blank');
+        Mapping.Get(SecondId);
+        Assert.AreEqual('', Mapping.Code, 'Second legacy blank');
+        Cleanup(SecondId);
+        Cleanup(FirstId);
+    end;
+
+    /// <summary>AC6: value-map target literals and regex arguments are checked before source data is read.</summary>
+    [Test]
+    procedure AC06_InvalidMapLiteralAndRegexRefused()
+    var
+        MappingId: Guid;
+        Row: JsonObject;
+        Response: JsonObject;
+    begin
+        // [GIVEN] A valid enum value map and rule.
+        MappingId := CreateHeader();
+        AddValueMap(MappingId);
+        Row := RuleRow(MappingId, 7);
+        Row.Add('Source Field ID', 5);
+        Row.Add('Transform', 'ValueMap');
+        Row.Add('Value Map Code', 'VP-STATUS');
+        SetRow(Database::"Copy Field Rule ori", Row, true);
+        // [WHEN] A mapped enum name or regular expression is invalid.
+        Clear(Row);
+        Row.Add('Mapping ID', Format(MappingId, 0, 4));
+        Row.Add('Code', 'VP-STATUS');
+        Row.Add('From', 'true');
+        Row.Add('To', 'X-NOT-A-STATUS');
+        Response := SetRow(Database::"Copy Value Map Entry ori", Row, false);
+        AssertFailure(Response, 'InvalidRule');
+        Row := RuleRow(MappingId, 4);
+        Row.Add('Source Field ID', 3);
+        Row.Add('Transform', 'RegexReplace');
+        Row.Add('Argument 1', '[');
+        // [THEN] Both writes are refused without leaking input values through policy errors.
+        Response := SetRow(Database::"Copy Field Rule ori", Row, false);
+        AssertFailure(Response, 'InvalidRule');
+        Cleanup(MappingId);
+    end;
+
     local procedure CreateHeader() MappingId: Guid
     var
         Mapping: Record "Copy Table Mapping ori";
@@ -385,7 +484,7 @@ codeunit 96474 "Copy Mapping Author Tests ori"
         // Isolate update/child checks from the separate AC1 Dispatcher insertion contract.
         Mapping.Init();
         Mapping.ID := CreateGuid();
-        Mapping.Code := CopyStr('BIFT-' + DelChr(Format(Mapping.ID, 0, 4), '=', '-'), 1, MaxStrLen(Mapping.Code));
+        Mapping.Code := CopyStr('XBIFT-' + DelChr(Format(Mapping.ID, 0, 4), '=', '-'), 1, MaxStrLen(Mapping.Code));
         Mapping."Source Table ID" := Database::"Test Copy Author Source ori";
         Mapping."Destination Table ID" := Database::"Test Copy Author Target ori";
         Mapping."Match Strategy" := Mapping."Match Strategy"::KeyMap;
@@ -397,7 +496,7 @@ codeunit 96474 "Copy Mapping Author Tests ori"
     local procedure HeaderRow(MappingId: Guid) Row: JsonObject
     begin
         Row.Add('ID', Format(MappingId, 0, 4));
-        Row.Add('Code', CopyStr('BIFT-' + DelChr(Format(MappingId, 0, 4), '=', '-'), 1, 20));
+        Row.Add('Code', CopyStr('XBIFT-' + DelChr(Format(MappingId, 0, 4), '=', '-'), 1, 20));
         Row.Add('Source Table ID', Database::"Test Copy Author Source ori");
         Row.Add('Destination Table ID', Database::"Test Copy Author Target ori");
         Row.Add('Match Strategy', 'KeyMap');
