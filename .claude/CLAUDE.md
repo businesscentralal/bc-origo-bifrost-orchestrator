@@ -256,3 +256,7 @@ Key rules always in effect:
 ## Report output regression tests (#239)
 
 - Test codeunit 96464 `Report Output 239 Tests ori` verifies format-specific MIME types and rendered byte lengths.
+
+## Issue #289 object reservation
+
+- Test codeunit 96483 `Delete Disabled Tests ori`: transactional disabled-step cleanup and Steps page actions. Test permission set 96483 `Cleanup ReadOnly ori` adds only table-object execute rights, no data writes. No new product objects.

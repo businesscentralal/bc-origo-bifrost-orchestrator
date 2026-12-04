@@ -17,6 +17,11 @@ Business Central release versioning (`major.minor.build.revision`).
 - Completing a staged field rule validates the incoming definition before updating its header; header edits still revalidate all stored rules.
 - Mapping list and card show the caller's definitions only. Legacy field-mapping triggers reject foreign owners. Source/destination tables, fields and filters are checked against Foundation policy without Force.
 - Requires Foundation 28.0.22.0 with the public Write Policy ori probes (core#1724).
+## [Unreleased] — Issue #289
+
+### Added
+- Playbook Steps has **Delete Disabled Steps** / **Eyða óvirkum skrefum**, with delete permission, count and step-number confirmation. `Playbook ori.DeleteDisabledSteps()` resolves disabled success chains for both navigation fields, refuses all remaining output references and loops together, preserves the entry path and refuses new Verify errors in one transaction. Step conditions and Transform mappings cascade; execution history stays.
+- Regression tests: codeunit 96483 `Delete Disabled Tests ori` and permission set 96483 `Cleanup ReadOnly ori` (test fixture only); no new product object IDs. English/Icelandic tooltips, labels and Help guidance updated.
 
 ## [Unreleased] — Issue #279
 
