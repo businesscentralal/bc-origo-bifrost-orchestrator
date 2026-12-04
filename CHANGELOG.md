@@ -17,6 +17,7 @@ Business Central release versioning (`major.minor.build.revision`).
 - Completing a staged field rule validates the incoming definition before updating its header; header edits still revalidate all stored rules.
 - Mapping list and card show the caller's definitions only. Legacy field-mapping triggers reject foreign owners. Source/destination tables, fields and filters are checked against Foundation policy without Force.
 - Requires Foundation 28.0.22.0 with the public Write Policy ori probes (core#1724).
+
 ## [Unreleased] — Issue #289
 
 ### Added
