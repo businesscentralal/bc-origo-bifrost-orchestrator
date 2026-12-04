@@ -89,10 +89,14 @@ table 10035541 "Copy Field Rule ori"
     end;
 
     trigger OnModify()
+    var
+        Previous: Record "Copy Field Rule ori";
     begin
-        MappingCheck.CheckOwner(xRec."Mapping ID");
+        MappingCheck.CheckOwner("Mapping ID");
+        Previous.LockTable();
+        Previous.Get("Mapping ID", "Destination Field ID");
         MappingCheck.ValidateRuleRecord(Rec);
-        if ConfigurationChanged() then
+        if ConfigurationChanged(Previous) then
             MappingCheck.TouchHeader("Mapping ID");
     end;
 
@@ -110,14 +114,14 @@ table 10035541 "Copy Field Rule ori"
                 Transform::ParentKey, Transform::CurrentDateTime, Transform::CompanyName])));
     end;
 
-    local procedure ConfigurationChanged(): Boolean
+    local procedure ConfigurationChanged(Previous: Record "Copy Field Rule ori"): Boolean
     begin
-        exit(("Source Field ID" <> xRec."Source Field ID") or (Transform <> xRec.Transform) or
-            ("Argument 1" <> xRec."Argument 1") or ("Argument 2" <> xRec."Argument 2") or
-            ("Argument 3" <> xRec."Argument 3") or ("Value Map Code" <> xRec."Value Map Code") or
-            ("BC Transformation Rule" <> xRec."BC Transformation Rule") or
-            ("Require Related" <> xRec."Require Related") or ("Validate Field" <> xRec."Validate Field") or
-            ("Sequence No." <> xRec."Sequence No."));
+        exit(("Source Field ID" <> Previous."Source Field ID") or (Transform <> Previous.Transform) or
+            ("Argument 1" <> Previous."Argument 1") or ("Argument 2" <> Previous."Argument 2") or
+            ("Argument 3" <> Previous."Argument 3") or ("Value Map Code" <> Previous."Value Map Code") or
+            ("BC Transformation Rule" <> Previous."BC Transformation Rule") or
+            ("Require Related" <> Previous."Require Related") or ("Validate Field" <> Previous."Validate Field") or
+            ("Sequence No." <> Previous."Sequence No."));
     end;
 
     trigger OnRename()

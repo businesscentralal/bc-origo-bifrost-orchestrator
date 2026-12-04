@@ -49,10 +49,14 @@ table 10035546 "Copy Value Map Entry ori"
     end;
 
     trigger OnModify()
+    var
+        Previous: Record "Copy Value Map Entry ori";
     begin
-        MappingCheck.CheckOwner(xRec."Mapping ID");
+        MappingCheck.CheckOwner("Mapping ID");
+        Previous.LockTable();
+        Previous.Get("Mapping ID", Code, "From");
         MappingCheck.ValidateValueMapEntry(Rec);
-        if "To" <> xRec."To" then
+        if "To" <> Previous."To" then
             MappingCheck.TouchHeader("Mapping ID");
     end;
 

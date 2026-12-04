@@ -477,6 +477,104 @@ codeunit 96474 "Copy Mapping Author Tests ori"
         Cleanup(MappingId);
     end;
 
+    /// <summary>AC2: missing target write rights are refused through the public Dispatcher.</summary>
+    [Test]
+    [TestPermissions(TestPermissions::Restrictive)]
+    procedure AC02_NoTargetWritePermission()
+    begin
+        VerifyMissingPermission(true);
+    end;
+
+    /// <summary>AC2: missing source read rights are refused through the public Dispatcher.</summary>
+    [Test]
+    [TestPermissions(TestPermissions::Restrictive)]
+    procedure AC02_NoSourceReadPermission()
+    begin
+        VerifyMissingPermission(false);
+    end;
+
+    local procedure VerifyMissingPermission(SourceReadable: Boolean)
+    var
+        Mapping: Record "Copy Table Mapping ori";
+        Source: Record "Test Copy Author Source ori";
+        Target: Record "Test Copy Author Target ori";
+        LowerPermissions: Codeunit "Library - Lower Permissions";
+        MappingId: Guid;
+        Response: JsonObject;
+        CanRead: Boolean;
+        CanWrite: Boolean;
+    begin
+        // [GIVEN] Author rights with exactly one missing data-table permission, never SUPER.
+        MappingId := CreateGuid();
+        LowerPermissions.StartLoggingNAVPermissions();
+        LowerPermissions.SetExactPermissionSet('BIFROST Full ori');
+        LowerPermissions.AddPermissionSet('BIFROST Orchestr ori');
+        LowerPermissions.AddPermissionSet('BIFROST PlaybAdm ori');
+        if SourceReadable then
+            LowerPermissions.AddPermissionSet('Copy Source Read ori')
+        else
+            LowerPermissions.AddPermissionSet('Copy Target Wr ori');
+        CanRead := Source.ReadPermission();
+        CanWrite := Target.WritePermission();
+        // [WHEN] A complete mapping is submitted through Data.Records.Set.
+        Response := SetRow(Database::"Copy Table Mapping ori", HeaderRow(MappingId), false);
+        LowerPermissions.StopLoggingNAVPermissions();
+        LowerPermissions.SetOutsideO365Scope();
+        // [THEN] The missing permission was real and the failed authoring did not store a row.
+        Assert.AreEqual(SourceReadable, CanRead, 'Source permission fixture');
+        Assert.AreEqual(not SourceReadable, CanWrite, 'Target permission fixture');
+        if SourceReadable then
+            AssertFailure(Response, 'R1-write')
+        else
+            AssertFailure(Response, 'R1-read');
+        Assert.IsFalse(Mapping.Get(MappingId), 'Denied mapping rolled back');
+    end;
+
+    /// <summary>AC3: map and entry writes by a second user produce the same ownership refusal.</summary>
+    [Test]
+    procedure AC03_ForeignValueMapAndEntryRefused()
+    var
+        Hooks: Codeunit "Copy Mapping Author Tests ori";
+        MappingId: Guid;
+        Row: JsonObject;
+        Response: JsonObject;
+    begin
+        // [GIVEN] A complete map owned by A and a bound caller B.
+        MappingId := CreateHeader();
+        AddValueMap(MappingId);
+        Hooks.SetCaller(CreateGuid());
+        BindSubscription(Hooks);
+        // [WHEN] B changes a map, changes an entry, and inserts another entry.
+        Row.Add('Mapping ID', Format(MappingId, 0, 4));
+        Row.Add('Code', 'VP-STATUS');
+        Row.Add('Default Behaviour', 'SkipRow');
+        Response := SetRow(Database::"Copy Value Map ori", Row, false);
+        AssertFailure(Response, 'NotFound');
+        Row.Remove('Default Behaviour');
+        Row.Add('From', 'true');
+        Row.Add('To', 'Active');
+        Response := SetRow(Database::"Copy Value Map Entry ori", Row, false);
+        AssertFailure(Response, 'NotFound');
+        Row.Replace('From', 'XNEW');
+        Response := SetRow(Database::"Copy Value Map Entry ori", Row, false);
+        // [THEN] All child paths enforce the same owner, without any sign-in change.
+        AssertFailure(Response, 'NotFound');
+        UnbindSubscription(Hooks);
+        Cleanup(MappingId);
+    end;
+
+    /// <summary>AC6: Icelandic sessions enforce the same Foundation restriction floor.</summary>
+    [Test]
+    procedure AC06_ClassificationIcelandic()
+    var
+        PreviousLanguage: Integer;
+    begin
+        PreviousLanguage := GlobalLanguage();
+        GlobalLanguage(1039);
+        AC06_ClassificationDowngrade();
+        GlobalLanguage(PreviousLanguage);
+    end;
+
     local procedure CreateHeader() MappingId: Guid
     var
         Mapping: Record "Copy Table Mapping ori";
@@ -559,7 +657,6 @@ codeunit 96474 "Copy Mapping Author Tests ori"
         Rows.Add(Entry);
         Request.Add('tableId', TableNo);
         Request.Add('data', Rows);
-        Request.Add('expectedCount', 1);
         Response := Dispatch("Message Type ori"::"Data.Records.Set", Request);
         if SuccessExpected then
             AssertSuccess(Response);

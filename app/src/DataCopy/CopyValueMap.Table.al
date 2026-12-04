@@ -47,10 +47,14 @@ table 10035545 "Copy Value Map ori"
     end;
 
     trigger OnModify()
+    var
+        Previous: Record "Copy Value Map ori";
     begin
-        MappingCheck.CheckOwner(xRec."Mapping ID");
+        MappingCheck.CheckOwner("Mapping ID");
+        Previous.LockTable();
+        Previous.Get("Mapping ID", Code);
         MappingCheck.ValidateValueMap(Rec);
-        if ("Default Behaviour" <> xRec."Default Behaviour") or ("Default Value" <> xRec."Default Value") then
+        if ("Default Behaviour" <> Previous."Default Behaviour") or ("Default Value" <> Previous."Default Value") then
             MappingCheck.TouchHeader("Mapping ID");
     end;
 

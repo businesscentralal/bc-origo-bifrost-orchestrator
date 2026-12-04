@@ -264,15 +264,17 @@ table 10035632 "Copy Table Mapping ori"
 
     trigger OnModify()
     var
+        Previous: Record "Copy Table Mapping ori";
         MappingCheck: Codeunit "Copy Mapping Check ori";
     begin
         MappingCheck.CheckOwner(ID);
-        if "Source Table View" <> xRec."Source Table View" then
+        Previous.Get(ID);
+        if "Source Table View" <> Previous."Source Table View" then
             SetViewAsFilter("Source Table View");
         MappingCheck.ValidateHeader(Rec);
-        Version := xRec.Version;
-        if (xRec."Source Table ID" <> 0) and (xRec."Destination Table ID" <> 0) and
-            MappingCheck.ConfigurationChanged(Rec, xRec)
+        Version := Previous.Version;
+        if (Previous."Source Table ID" <> 0) and (Previous."Destination Table ID" <> 0) and
+            MappingCheck.ConfigurationChanged(Rec, Previous)
         then
             Version += 1;
         UpdateIndentation();
