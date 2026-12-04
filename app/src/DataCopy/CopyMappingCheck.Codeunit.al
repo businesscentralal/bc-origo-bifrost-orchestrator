@@ -470,6 +470,10 @@ codeunit 10035565 "Copy Mapping Check ori"
         CheckTable(Parent."Destination Table ID", true);
         ParentTable.Open(Parent."Destination Table ID");
         ParentField := ResolveField(ParentTable, Rule."Argument 2");
+        if IsSensitive(ParentTable.Number, ParentField.Number) then
+            Error(ClassificationErr, ParentTable.Number, ParentField.Number, TargetField.Number);
+        if not ParentField.Active() or (ParentField.Class <> FieldClass::Normal) then
+            Error(PolicyErr, ParentTable.Number, ParentField.Number, 'ParentKey');
         if not CompatibleTypes(ParentField, TargetField) then
             Error(PolicyErr, ParentTable.Number, ParentField.Number, 'ParentKey');
         if IsText(ParentField) and (ParentField.Length > TargetField.Length) then

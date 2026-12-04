@@ -17,6 +17,7 @@ codeunit 96474 "Copy Mapping Author Tests ori"
         RestrictSource: Boolean;
         RestrictTarget: Boolean;
         RestrictSourceField: Boolean;
+        RestrictParentField: Boolean;
 
     /// <summary>AC1: the eight-rule card-token definition round-trips through the Dispatcher and opens in the card.</summary>
     [Test]
@@ -391,6 +392,7 @@ codeunit 96474 "Copy Mapping Author Tests ori"
     procedure AC09_TriggerOptionsCanBeDisabled()
     var
         Mapping: Record "Copy Table Mapping ori";
+        Rule: Record "Copy Field Rule ori";
         Row: JsonObject;
         MappingId: Guid;
     begin
@@ -407,6 +409,12 @@ codeunit 96474 "Copy Mapping Author Tests ori"
         Assert.IsFalse(Mapping."Validate Fields", 'Validation disabled');
         Assert.IsFalse(Mapping."Run Insert Trigger", 'Insert trigger disabled');
         Assert.IsFalse(Mapping."Run Modify Trigger", 'Modify trigger disabled');
+        Row := RuleRow(MappingId, 4);
+        Row.Add('Source Field ID', 3);
+        Row.Add('Validate Field', 'No');
+        SetRow(Database::"Copy Field Rule ori", Row, true);
+        Rule.Get(MappingId, 4);
+        Assert.AreEqual(Rule."Validate Field"::No, Rule."Validate Field", 'Per-rule validation disabled');
         Cleanup(MappingId);
     end;
 
@@ -690,6 +698,55 @@ codeunit 96474 "Copy Mapping Author Tests ori"
         Cleanup(MappingId);
     end;
 
+    /// <summary>AC6: ParentKey cannot expose a field hidden by Foundation, in either supported language.</summary>
+    [Test]
+    procedure AC06_ParentKeyReadPolicy()
+    var
+        Parent: Record "Copy Table Mapping ori";
+        Mapping: Record "Copy Table Mapping ori";
+        Rule: Record "Copy Field Rule ori";
+        Hooks: Codeunit "Copy Mapping Author Tests ori";
+        ParentId: Guid;
+        MappingId: Guid;
+        Row: JsonObject;
+        Response: JsonObject;
+        PreviousLanguage: Integer;
+        PreviousVersion: Integer;
+    begin
+        // Story #284, AC06 | Time: no date dependency | Risk: ParentKey reads a second mapping's destination field.
+        // [GIVEN] An owned parent field and compatible child field, accepted while both are readable.
+        ParentId := CreateHeader();
+        Parent.Get(ParentId);
+        MappingId := CreateHeader();
+        Row := RuleRow(MappingId, 8);
+        Row.Add('Transform', 'ParentKey');
+        Row.Add('Argument 1', Parent.Code);
+        Row.Add('Argument 2', 'Provider');
+        SetRow(Database::"Copy Field Rule ori", Row, true);
+        Mapping.Get(MappingId);
+        PreviousVersion := Mapping.Version;
+        Hooks.SetParentFieldRestriction(true);
+        BindSubscription(Hooks);
+        // [WHEN] Foundation hides the parent field before another child configuration write.
+        Row.Add('Sequence No.', 10);
+        PreviousLanguage := GlobalLanguage();
+        GlobalLanguage(1033);
+        Response := SetRow(Database::"Copy Field Rule ori", Row, false);
+        AssertFailure(Response, 'ClassificationDowngrade');
+        GlobalLanguage(1039);
+        Response := SetRow(Database::"Copy Field Rule ori", Row, false);
+        AssertFailure(Response, 'ClassificationDowngrade');
+        GlobalLanguage(PreviousLanguage);
+        UnbindSubscription(Hooks);
+        // [THEN] Both refusals leave the child and header version unchanged; no business rows were read.
+        Rule.Get(MappingId, 8);
+        Assert.AreEqual(0, Rule."Sequence No.", 'Restricted parent cannot be used by an edited rule');
+        Mapping.Get(MappingId);
+        Assert.AreEqual(PreviousVersion, Mapping.Version, 'Rejected changes do not invalidate the definition');
+        Cleanup(MappingId);
+        Cleanup(ParentId);
+    end;
+
     /// <summary>AC6: transformations apply to in-memory fields and reject invalid arguments before a copy.</summary>
     [Test]
     procedure AC06_ApplyTextTransformBoundaries()
@@ -890,6 +947,12 @@ codeunit 96474 "Copy Mapping Author Tests ori"
         RestrictSourceField := SourceFieldClosed;
     end;
 
+    /// <summary>Restricts only the parent Provider field, leaving the child destination readable.</summary>
+    procedure SetParentFieldRestriction(Restricted: Boolean)
+    begin
+        RestrictParentField := Restricted;
+    end;
+
     [EventSubscriber(ObjectType::Codeunit, Codeunit::"Copy Mapping Check ori", OnBeforeGetCallerUserSecurityId, '', false, false)]
     local procedure Caller(var CallerUserSecurityId: Guid)
     begin
@@ -915,6 +978,8 @@ codeunit 96474 "Copy Mapping Author Tests ori"
     local procedure SourceFieldPolicy(TableNo: Integer; FieldNo: Integer; var IsRestricted: Boolean)
     begin
         if RestrictSourceField and (TableNo = Database::"Test Copy Author Source ori") and (FieldNo = 3) then
+            IsRestricted := true;
+        if RestrictParentField and (TableNo = Database::"Test Copy Author Target ori") and (FieldNo = 2) then
             IsRestricted := true;
     end;
 }
