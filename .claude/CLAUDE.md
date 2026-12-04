@@ -257,6 +257,14 @@ Key rules always in effect:
 
 - Test codeunit 96464 `Report Output 239 Tests ori` verifies format-specific MIME types and rendered byte lengths.
 
+## Commit After Step (#288)
+
+- No new object IDs: the group rules are internal procedures of `Playbook Effect Guard ori` (10035554) and the per-item
+  scope is the `OnRun` trigger of `Playbook Runner ori` (10035547); table field 140 on `Playbook Step ori`.
+  10035565, 10035569, 96474 and 96479 stay reserved for the Copy Table chain (#284/#285), Claude Code 04.12.2026.
+- Tests: in `Playbook Runner Defects ori` (96485); fixture value 96466 `Test.Orchestrator.CommitGroupWrite` in enumextension
+  96461, implemented by `Effect Contract Fixture ori` (96462, commit-group mode via `SetCommitGroupWrite`).
+
 ## Issue #289 object reservation
 
 - Test codeunit 96483 `Delete Disabled Tests ori`: transactional disabled-step cleanup and Steps page actions. Test permission set 96483 `Cleanup ReadOnly ori` adds only table-object execute rights, no data writes. No new product objects.

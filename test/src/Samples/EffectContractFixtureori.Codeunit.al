@@ -2,7 +2,7 @@ namespace Origo.Bifrost.Orchestrator.Test;
 
 using Origo.Bifrost;
 
-/// <summary>Own contract fixture; dispatch always fails so guard tests cannot perform work.</summary>
+/// <summary>Own contract fixture; dispatch always fails so guard tests cannot perform work, except in the commit-group mode (issue #288).</summary>
 codeunit 96462 "Effect Contract Fixture ori" implements "Msg Interface ori", "Msg Contract ori"
 {
     SingleInstance = true;
@@ -10,17 +10,42 @@ codeunit 96462 "Effect Contract Fixture ori" implements "Msg Interface ori", "Ms
     var
         EffectJson: Text;
         HasEffect: Boolean;
+        CommitGroupMode: Boolean;
+        IrreversibleEffect: Boolean;
 
-    /// <summary>Sets the complete effect chapter for the next guard call.</summary>
+    /// <summary>Sets the complete effect chapter for the next guard call and leaves the commit-group mode.</summary>
     procedure Configure(NewEffectJson: Text; NewHasEffect: Boolean)
     begin
         EffectJson := NewEffectJson;
         HasEffect := NewHasEffect;
+        CommitGroupMode := false;
+        IrreversibleEffect := false;
+    end;
+
+    /// <summary>
+    /// Commit After Step (issue #288): makes the fixture act as the write type Test.Orchestrator.CommitGroupWrite until
+    /// Configure is called. Request "mode":"list" answers three items; "mode":"write" inserts a Test Run Marker with
+    /// source + item and raises an error when item equals failOn. No provider is called.
+    /// </summary>
+    /// <param name="NewIrreversible">True to declare the irreversible effect, false for write.</param>
+    procedure SetCommitGroupWrite(NewIrreversible: Boolean)
+    begin
+        CommitGroupMode := true;
+        IrreversibleEffect := NewIrreversible;
     end;
 
     procedure GetEffect(var Effect: JsonObject): Boolean
     begin
         Clear(Effect);
+        if CommitGroupMode then begin
+            if IrreversibleEffect then
+                Effect.Add('effect', 'irreversible')
+            else
+                Effect.Add('effect', 'write');
+            Effect.Add('changes', 'Inserts one Test Run Marker row; does not commit.');
+            Effect.Add('idempotent', false);
+            exit(true);
+        end;
         if EffectJson <> '' then
             Effect.ReadFrom(EffectJson);
         exit(HasEffect);
@@ -28,7 +53,7 @@ codeunit 96462 "Effect Contract Fixture ori" implements "Msg Interface ori", "Ms
 
     procedure IsEnabled(): Boolean
     begin
-        exit(false);
+        exit(CommitGroupMode);
     end;
 
     procedure GetFilterTableNo(): Integer
@@ -38,23 +63,60 @@ codeunit 96462 "Effect Contract Fixture ori" implements "Msg Interface ori", "Ms
 
     procedure GetDescription(): Text[250]
     begin
+        if CommitGroupMode then
+            exit('Commit group write fixture');
         exit('Test-only effect contract');
     end;
 
     procedure GetMessageDirection(): Enum "Msg Direction ori"
     begin
+        if CommitGroupMode then
+            exit("Msg Direction ori"::Inbound);
         exit("Msg Direction ori"::Outbound);
     end;
 
     procedure ExecuteBifrostTask(var Argument: Record "Message Argument ori")
+    var
+        Marker: Record "Test Run Marker";
+        Request: JsonObject;
+        Response: JsonObject;
+        Item: Text;
     begin
+        if CommitGroupMode then begin
+            Request := Argument.GetRequestJson();
+            if GetText(Request, 'mode') = 'list' then begin
+                Response.ReadFrom('{"status":"Success","items":[{"n":"1"},{"n":"2"},{"n":"3"}]}');
+                Argument.SetResponseJson(Response);
+                exit;
+            end;
+            Item := GetText(Request, 'item');
+            Marker.Init();
+            Marker.Source := CopyStr(GetText(Request, 'source') + Item, 1, MaxStrLen(Marker.Source));
+            Marker.Insert();
+            if (Item <> '') and (Item = GetText(Request, 'failOn')) then
+                Error(ForcedFailureErr, Marker.Source);
+            Response.ReadFrom('{"status":"Success"}');
+            Response.Add('written', Marker.Source);
+            Argument.SetResponseJson(Response);
+            exit;
+        end;
         Clear(Argument);
         Error('The effect-contract fixture must never dispatch.');
     end;
 
     procedure GetEnvelope(var Envelope: JsonObject): Boolean
+    var
+        Subject: JsonObject;
     begin
         Clear(Envelope);
+        if CommitGroupMode then begin
+            Subject.Add('use', 'notUsed');
+            Envelope.Add('subject', Subject);
+            Envelope.Add('dataRequired', false);
+            Envelope.Add('version', '1.0');
+            Envelope.Add('contentType', 'text/json');
+            exit(true);
+        end;
         exit(false);
     end;
 
@@ -67,12 +129,20 @@ codeunit 96462 "Effect Contract Fixture ori" implements "Msg Interface ori", "Ms
     procedure GetParameters(var Parameters: JsonArray): Boolean
     begin
         Clear(Parameters);
+        if CommitGroupMode then begin
+            Parameters.ReadFrom('[{"name":"mode","type":"string"},{"name":"source","type":"string"},{"name":"item","type":"string"},{"name":"failOn","type":"string"}]');
+            exit(true);
+        end;
         exit(false);
     end;
 
     procedure GetResponse(var Response: JsonObject): Boolean
     begin
         Clear(Response);
+        if CommitGroupMode then begin
+            Response.ReadFrom('{"contentType":"text/json","fields":[{"name":"status","type":"string"},{"name":"written","type":"string"},{"name":"items[]","type":"array","children":[{"name":"n","type":"string"}]}]}');
+            exit(true);
+        end;
         exit(false);
     end;
 
@@ -117,4 +187,16 @@ codeunit 96462 "Effect Contract Fixture ori" implements "Msg Interface ori", "Ms
         Clear(Notes);
         exit(false);
     end;
+
+    local procedure GetText(Request: JsonObject; Name: Text): Text
+    var
+        Token: JsonToken;
+    begin
+        if Request.Get(Name, Token) then
+            if Token.IsValue() then
+                exit(Token.AsValue().AsText());
+    end;
+
+    var
+        ForcedFailureErr: Label 'Forced failure at %1.', Comment = '%1 = marker source, is-IS=Þvinguð villa við %1.';
 }
