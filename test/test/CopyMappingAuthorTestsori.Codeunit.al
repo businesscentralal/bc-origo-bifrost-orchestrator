@@ -2,6 +2,7 @@ namespace Origo.Bifrost.Orchestrator.Test;
 
 using Origo.Bifrost;
 using Origo.Bifrost.Orchestrator;
+using System.Diagnostics;
 using System.TestLibraries.Utilities;
 
 /// <summary>Issue #284: public Dispatcher authoring, owner isolation and trigger-level policy regression tests.</summary>
@@ -197,7 +198,6 @@ codeunit 96474 "Copy Mapping Author Tests ori"
     var
         Mapping: Record "Copy Table Mapping ori";
         Hooks: Codeunit "Copy Mapping Author Tests ori";
-        MappingCheck: Codeunit "Copy Mapping Check ori";
         Card: TestPage "Copy Table Mapping Card ori";
         MappingId: Guid;
         ForeignError: Text;
@@ -213,14 +213,25 @@ codeunit 96474 "Copy Mapping Author Tests ori"
         // [WHEN] B validates a different destination through the actual card field.
         asserterror Card."Destination Table ID".SetValue(Database::"Test Copy Author Source ori");
         ForeignError := GetLastErrorText();
-        // [THEN] The page refusal is indistinguishable from a missing mapping.
-        asserterror MappingCheck.CheckOwner(CreateGuid());
+        Assert.ExpectedError('NotFound');
+        UnbindSubscription(Hooks);
+        Mapping.Get(MappingId);
+        Assert.AreEqual(Database::"Test Copy Author Target ori", Mapping."Destination Table ID", 'Foreign edit not stored');
+        Card.Close();
+        Cleanup(MappingId);
+        Clear(Card);
+        MappingId := CreateHeader();
+        Mapping.Get(MappingId);
+        Card.OpenEdit();
+        Card.GoToRecord(Mapping);
+        // [THEN] A fresh card whose record has been deleted gives exactly the same field error.
+        // Both refusals include the platform's page-validation wrapper.
+        Cleanup(MappingId);
+        BindSubscription(Hooks);
+        asserterror Card."Destination Table ID".SetValue(Database::"Test Copy Author Source ori");
         Assert.AreEqual(GetLastErrorText(), ForeignError, 'Page preserves owner privacy');
         UnbindSubscription(Hooks);
         Card.Close();
-        Mapping.Get(MappingId);
-        Assert.AreEqual(Database::"Test Copy Author Target ori", Mapping."Destination Table ID", 'Foreign edit not stored');
-        Cleanup(MappingId);
     end;
 
     /// <summary>AC3: old Copy Fields Mapping rows use the same owner check.</summary>
@@ -565,14 +576,19 @@ codeunit 96474 "Copy Mapping Author Tests ori"
         Mapping: Record "Copy Table Mapping ori";
         Source: Record "Test Copy Author Source ori";
         Target: Record "Test Copy Author Target ori";
+        SavedCoverage: Record "Change Log Setup (Table)";
         LowerPermissions: Codeunit "Library - Lower Permissions";
         MappingId: Guid;
         Response: JsonObject;
         CanRead: Boolean;
         CanWrite: Boolean;
+        HadCoverage: Boolean;
+        HadChangeLogSetup: Boolean;
+        WasChangeLogActivated: Boolean;
     begin
         // [GIVEN] Author rights with exactly one missing data-table permission, never SUPER.
         MappingId := CreateGuid();
+        SetupWriteCoverage(Database::"Copy Table Mapping ori", SavedCoverage, HadCoverage, HadChangeLogSetup, WasChangeLogActivated);
         LowerPermissions.StartLoggingNAVPermissions();
         LowerPermissions.SetExactPermissionSet('BIFROST Full ori');
         LowerPermissions.AddPermissionSet('BIFROST Orchestr ori');
@@ -584,9 +600,10 @@ codeunit 96474 "Copy Mapping Author Tests ori"
         CanRead := Source.ReadPermission();
         CanWrite := Target.WritePermission();
         // [WHEN] A complete mapping is submitted through Data.Records.Set.
-        Response := SetRow(Database::"Copy Table Mapping ori", HeaderRow(MappingId), false);
+        Response := Dispatch("Message Type ori"::"Data.Records.Set", BuildSetRequest(Database::"Copy Table Mapping ori", HeaderRow(MappingId)));
         LowerPermissions.StopLoggingNAVPermissions();
         LowerPermissions.SetOutsideO365Scope();
+        RestoreWriteCoverage(Database::"Copy Table Mapping ori", SavedCoverage, HadCoverage, HadChangeLogSetup, WasChangeLogActivated);
         // [THEN] The missing permission was real and the failed authoring did not store a row.
         Assert.AreEqual(SourceReadable, CanRead, 'Source permission fixture');
         Assert.AreEqual(not SourceReadable, CanWrite, 'Target permission fixture');
@@ -843,7 +860,20 @@ codeunit 96474 "Copy Mapping Author Tests ori"
 
     local procedure SetRow(TableNo: Integer; Row: JsonObject; SuccessExpected: Boolean) Response: JsonObject
     var
-        Request: JsonObject;
+        SavedCoverage: Record "Change Log Setup (Table)";
+        HadCoverage: Boolean;
+        HadChangeLogSetup: Boolean;
+        WasChangeLogActivated: Boolean;
+    begin
+        SetupWriteCoverage(TableNo, SavedCoverage, HadCoverage, HadChangeLogSetup, WasChangeLogActivated);
+        Response := Dispatch("Message Type ori"::"Data.Records.Set", BuildSetRequest(TableNo, Row));
+        RestoreWriteCoverage(TableNo, SavedCoverage, HadCoverage, HadChangeLogSetup, WasChangeLogActivated);
+        if SuccessExpected then
+            AssertSuccess(Response);
+    end;
+
+    local procedure BuildSetRequest(TableNo: Integer; Row: JsonObject) Request: JsonObject
+    var
         Entry: JsonObject;
         PrimaryKey: JsonObject;
         Fields: JsonObject;
@@ -878,9 +908,69 @@ codeunit 96474 "Copy Mapping Author Tests ori"
         Rows.Add(Entry);
         Request.Add('tableId', TableNo);
         Request.Add('data', Rows);
-        Response := Dispatch("Message Type ori"::"Data.Records.Set", Request);
-        if SuccessExpected then
-            AssertSuccess(Response);
+    end;
+
+    local procedure SetupWriteCoverage(TableNo: Integer; var SavedCoverage: Record "Change Log Setup (Table)"; var HadCoverage: Boolean; var HadSetup: Boolean; var WasActivated: Boolean)
+    var
+        ChangeLogSetup: Record "Change Log Setup";
+        Coverage: Record "Change Log Setup (Table)";
+    begin
+        // Cover only authoring fixtures; keep the guard and all restriction subscribers active.
+        if not IsAuthoringTable(TableNo) then
+            exit;
+        ChangeLogSetup.SetLoadFields("Change Log Activated");
+        HadSetup := ChangeLogSetup.Get();
+        if not HadSetup then begin
+            ChangeLogSetup.Init();
+            ChangeLogSetup.Insert(true);
+        end;
+        WasActivated := ChangeLogSetup."Change Log Activated";
+        ChangeLogSetup."Change Log Activated" := true;
+        ChangeLogSetup.Modify(true);
+        // Preserve the whole coverage row, including deletion and field-selection settings.
+        SavedCoverage.SetLoadFields();
+        HadCoverage := SavedCoverage.Get(TableNo);
+        if HadCoverage then
+            Coverage := SavedCoverage
+        else begin
+            Coverage.Init();
+            Coverage."Table No." := TableNo;
+        end;
+        Coverage."Log Insertion" := Coverage."Log Insertion"::"All Fields";
+        Coverage."Log Modification" := Coverage."Log Modification"::"All Fields";
+        if HadCoverage then
+            Coverage.Modify(true)
+        else
+            Coverage.Insert(true);
+    end;
+
+    local procedure RestoreWriteCoverage(TableNo: Integer; SavedCoverage: Record "Change Log Setup (Table)"; HadCoverage: Boolean; HadSetup: Boolean; WasActivated: Boolean)
+    var
+        ChangeLogSetup: Record "Change Log Setup";
+        Coverage: Record "Change Log Setup (Table)";
+    begin
+        if not IsAuthoringTable(TableNo) then
+            exit;
+        if HadCoverage then
+            SavedCoverage.Modify(true)
+        else begin
+            Coverage.SetLoadFields("Table No.");
+            Coverage.Get(TableNo);
+            Coverage.Delete(true);
+        end;
+        ChangeLogSetup.SetLoadFields("Change Log Activated");
+        ChangeLogSetup.Get();
+        if HadSetup then begin
+            ChangeLogSetup."Change Log Activated" := WasActivated;
+            ChangeLogSetup.Modify(true);
+        end else
+            ChangeLogSetup.Delete(true);
+    end;
+
+    local procedure IsAuthoringTable(TableNo: Integer): Boolean
+    begin
+        exit(TableNo in [Database::"Copy Table Mapping ori", Database::"Copy Field Rule ori",
+            Database::"Copy Value Map ori", Database::"Copy Value Map Entry ori"]);
     end;
 
     local procedure Dispatch(MessageType: Enum "Message Type ori"; Request: JsonObject) Response: JsonObject
