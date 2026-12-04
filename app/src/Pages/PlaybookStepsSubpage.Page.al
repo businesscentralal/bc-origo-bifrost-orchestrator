@@ -3,6 +3,8 @@
 /// </summary>
 namespace Origo.Bifrost.Orchestrator;
 
+using System.Utilities;
+
 page 10035553 "Playbook Steps Subpage ori"
 {
     ContextSensitiveHelpPage = 'playbook-steps';
@@ -131,31 +133,8 @@ page 10035553 "Playbook Steps Subpage ori"
                 Enabled = HasDisabledSteps;
 
                 trigger OnAction()
-                var
-                    Playbook: Record "Playbook ori";
-                    Step: Record "Playbook Step ori";
-                    StepNumbers: Text;
-                    Removed: Integer;
                 begin
-                    CurrPage.SaveRecord();
-                    Step.SetRange("Playbook Code", Rec."Playbook Code");
-                    Step.SetRange(Disabled, true);
-                    Step.SetLoadFields("Step No.");
-                    if not Step.FindSet() then begin
-                        Message(NothingToDeleteMsg);
-                        exit;
-                    end;
-                    repeat
-                        if StepNumbers <> '' then
-                            StepNumbers += ', ';
-                        StepNumbers += Format(Step."Step No.");
-                    until Step.Next() = 0;
-                    if not Confirm(StrSubstNo(DeleteDisabledQst, Step.Count(), StepNumbers, Rec."Playbook Code"), false) then
-                        exit;
-                    Playbook.Get(Rec."Playbook Code");
-                    Removed := Playbook.DeleteDisabledSteps();
-                    CurrPage.Update(false);
-                    Message(DisabledRemovedMsg, Removed);
+                    DeleteDisabledStepsWithConfirmation();
                 end;
             }
         }
@@ -169,6 +148,36 @@ page 10035553 "Playbook Steps Subpage ori"
     trigger OnNewRecord(BelowxRec: Boolean)
     begin
         UpdateDisabledState();
+    end;
+
+    local procedure DeleteDisabledStepsWithConfirmation()
+    var
+        Playbook: Record "Playbook ori";
+        Step: Record "Playbook Step ori";
+        ConfirmManagement: Codeunit "Confirm Management";
+        StepNumbers: Text;
+        Removed: Integer;
+    begin
+        CurrPage.SaveRecord();
+        Step.SetRange("Playbook Code", Rec."Playbook Code");
+        Step.SetRange(Disabled, true);
+        Step.SetLoadFields("Step No.");
+        Step.ReadIsolation := IsolationLevel::ReadCommitted;
+        if not Step.FindSet() then begin
+            Message(NothingToDeleteMsg);
+            exit;
+        end;
+        repeat
+            if StepNumbers <> '' then
+                StepNumbers += ', ';
+            StepNumbers += Format(Step."Step No.");
+        until Step.Next() = 0;
+        if not ConfirmManagement.GetResponseOrDefault(StrSubstNo(DeleteDisabledQst, Step.Count(), StepNumbers, Rec."Playbook Code"), false) then
+            exit;
+        Playbook.Get(Rec."Playbook Code");
+        Removed := Playbook.DeleteDisabledSteps();
+        CurrPage.Update(false);
+        Message(DisabledRemovedMsg, Removed);
     end;
 
     local procedure UpdateDisabledState()
