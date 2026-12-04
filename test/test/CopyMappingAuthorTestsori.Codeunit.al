@@ -13,12 +13,16 @@ codeunit 96474 "Copy Mapping Author Tests ori"
     EventSubscriberInstance = Manual;
 
     var
+        TempSavedCoverage: Record "Change Log Setup (Table)" temporary;
         Assert: Codeunit "Library Assert";
         OtherCaller: Guid;
         RestrictSource: Boolean;
         RestrictTarget: Boolean;
         RestrictSourceField: Boolean;
         RestrictParentField: Boolean;
+        WriteCoverageActive: Boolean;
+        HadChangeLogSetup: Boolean;
+        WasChangeLogActivated: Boolean;
 
     /// <summary>AC1: the eight-rule card-token definition round-trips through the Dispatcher and opens in the card.</summary>
     [Test]
@@ -111,6 +115,7 @@ codeunit 96474 "Copy Mapping Author Tests ori"
         AssertFailure(Response, 'R1-write');
         Assert.IsFalse(Mapping.Get(MappingId), 'No partial mapping');
         UnbindSubscription(Hooks);
+        RestoreWriteCoverage();
     end;
 
     /// <summary>AC2: a configured source read restriction refuses the header.</summary>
@@ -132,6 +137,7 @@ codeunit 96474 "Copy Mapping Author Tests ori"
         AssertFailure(Response, 'R1-read');
         Assert.IsFalse(Mapping.Get(MappingId), 'No partial mapping');
         UnbindSubscription(Hooks);
+        RestoreWriteCoverage();
     end;
 
     /// <summary>AC2: configuration tables cannot be copy destinations, even for a super user.</summary>
@@ -148,6 +154,7 @@ codeunit 96474 "Copy Mapping Author Tests ori"
         Response := SetRow(Database::"Copy Table Mapping ori", Row, false);
         // [THEN] The copy policy refuses the table, irrespective of SUPER rights.
         AssertFailure(Response, 'R1');
+        RestoreWriteCoverage();
     end;
 
     /// <summary>AC3: another caller cannot block, add rules or see the owner's mapping in the list.</summary>
@@ -396,6 +403,7 @@ codeunit 96474 "Copy Mapping Author Tests ori"
         // [THEN] The view is refused without exposing the filter value in our policy message.
         AssertFailure(Response, 'InvalidFilter');
         UnbindSubscription(Hooks);
+        RestoreWriteCoverage();
     end;
 
     /// <summary>AC9: the options are ordinary owner configuration and do not require setup mode.</summary>
@@ -576,19 +584,15 @@ codeunit 96474 "Copy Mapping Author Tests ori"
         Mapping: Record "Copy Table Mapping ori";
         Source: Record "Test Copy Author Source ori";
         Target: Record "Test Copy Author Target ori";
-        SavedCoverage: Record "Change Log Setup (Table)";
         LowerPermissions: Codeunit "Library - Lower Permissions";
         MappingId: Guid;
         Response: JsonObject;
         CanRead: Boolean;
         CanWrite: Boolean;
-        HadCoverage: Boolean;
-        HadChangeLogSetup: Boolean;
-        WasChangeLogActivated: Boolean;
     begin
         // [GIVEN] Author rights with exactly one missing data-table permission, never SUPER.
         MappingId := CreateGuid();
-        SetupWriteCoverage(Database::"Copy Table Mapping ori", SavedCoverage, HadCoverage, HadChangeLogSetup, WasChangeLogActivated);
+        EnableWriteCoverage();
         LowerPermissions.StartLoggingNAVPermissions();
         LowerPermissions.SetExactPermissionSet('BIFROST Full ori');
         LowerPermissions.AddPermissionSet('BIFROST Orchestr ori');
@@ -603,7 +607,7 @@ codeunit 96474 "Copy Mapping Author Tests ori"
         Response := Dispatch("Message Type ori"::"Data.Records.Set", BuildSetRequest(Database::"Copy Table Mapping ori", HeaderRow(MappingId)));
         LowerPermissions.StopLoggingNAVPermissions();
         LowerPermissions.SetOutsideO365Scope();
-        RestoreWriteCoverage(Database::"Copy Table Mapping ori", SavedCoverage, HadCoverage, HadChangeLogSetup, WasChangeLogActivated);
+        RestoreWriteCoverage();
         // [THEN] The missing permission was real and the failed authoring did not store a row.
         Assert.AreEqual(SourceReadable, CanRead, 'Source permission fixture');
         Assert.AreEqual(not SourceReadable, CanWrite, 'Target permission fixture');
@@ -859,15 +863,11 @@ codeunit 96474 "Copy Mapping Author Tests ori"
     end;
 
     local procedure SetRow(TableNo: Integer; Row: JsonObject; SuccessExpected: Boolean) Response: JsonObject
-    var
-        SavedCoverage: Record "Change Log Setup (Table)";
-        HadCoverage: Boolean;
-        HadChangeLogSetup: Boolean;
-        WasChangeLogActivated: Boolean;
     begin
-        SetupWriteCoverage(TableNo, SavedCoverage, HadCoverage, HadChangeLogSetup, WasChangeLogActivated);
+        // Coverage is enabled once per test, never around each Dispatcher call (#284 hang on Change Log Setup writes).
+        if IsAuthoringTable(TableNo) then
+            EnableWriteCoverage();
         Response := Dispatch("Message Type ori"::"Data.Records.Set", BuildSetRequest(TableNo, Row));
-        RestoreWriteCoverage(TableNo, SavedCoverage, HadCoverage, HadChangeLogSetup, WasChangeLogActivated);
         if SuccessExpected then
             AssertSuccess(Response);
     end;
@@ -910,67 +910,97 @@ codeunit 96474 "Copy Mapping Author Tests ori"
         Request.Add('data', Rows);
     end;
 
-    local procedure SetupWriteCoverage(TableNo: Integer; var SavedCoverage: Record "Change Log Setup (Table)"; var HadCoverage: Boolean; var HadSetup: Boolean; var WasActivated: Boolean)
+    /// <summary>Activates Change Log and covers the four authoring tables once for the running test; the write guard stays on.</summary>
+    local procedure EnableWriteCoverage()
     var
         ChangeLogSetup: Record "Change Log Setup";
         Coverage: Record "Change Log Setup (Table)";
+        TableNo: Integer;
     begin
-        // Cover only authoring fixtures; keep the guard and all restriction subscribers active.
-        if not IsAuthoringTable(TableNo) then
+        if WriteCoverageActive then
             exit;
         ChangeLogSetup.SetLoadFields("Change Log Activated");
-        HadSetup := ChangeLogSetup.Get();
-        if not HadSetup then begin
+        HadChangeLogSetup := ChangeLogSetup.Get();
+        if not HadChangeLogSetup then begin
             ChangeLogSetup.Init();
             ChangeLogSetup.Insert(true);
         end;
-        WasActivated := ChangeLogSetup."Change Log Activated";
-        ChangeLogSetup."Change Log Activated" := true;
-        ChangeLogSetup.Modify(true);
-        // Preserve the whole coverage row, including deletion and field-selection settings.
-        SavedCoverage.SetLoadFields();
-        HadCoverage := SavedCoverage.Get(TableNo);
-        if HadCoverage then
-            Coverage := SavedCoverage
-        else begin
-            Coverage.Init();
-            Coverage."Table No." := TableNo;
+        WasChangeLogActivated := ChangeLogSetup."Change Log Activated";
+        if not WasChangeLogActivated then begin
+            ChangeLogSetup."Change Log Activated" := true;
+            ChangeLogSetup.Modify(true);
         end;
-        Coverage."Log Insertion" := Coverage."Log Insertion"::"All Fields";
-        Coverage."Log Modification" := Coverage."Log Modification"::"All Fields";
-        if HadCoverage then
-            Coverage.Modify(true)
-        else
-            Coverage.Insert(true);
+        TempSavedCoverage.Reset();
+        TempSavedCoverage.DeleteAll();
+        foreach TableNo in AuthoringTables() do begin
+            // Preserve the whole coverage row, including deletion and field-selection settings.
+            if Coverage.Get(TableNo) then begin
+                TempSavedCoverage := Coverage;
+                TempSavedCoverage.Insert();
+            end else begin
+                Coverage.Init();
+                Coverage."Table No." := TableNo;
+                Coverage.Insert(true);
+            end;
+            if (Coverage."Log Insertion" <> Coverage."Log Insertion"::"All Fields") or
+               (Coverage."Log Modification" <> Coverage."Log Modification"::"All Fields")
+            then begin
+                Coverage."Log Insertion" := Coverage."Log Insertion"::"All Fields";
+                Coverage."Log Modification" := Coverage."Log Modification"::"All Fields";
+                Coverage.Modify(true);
+            end;
+        end;
+        WriteCoverageActive := true;
     end;
 
-    local procedure RestoreWriteCoverage(TableNo: Integer; SavedCoverage: Record "Change Log Setup (Table)"; HadCoverage: Boolean; HadSetup: Boolean; WasActivated: Boolean)
+    /// <summary>Restores the Change Log state saved by EnableWriteCoverage, once at the end of the test.</summary>
+    local procedure RestoreWriteCoverage()
     var
         ChangeLogSetup: Record "Change Log Setup";
         Coverage: Record "Change Log Setup (Table)";
+        TableNo: Integer;
     begin
-        if not IsAuthoringTable(TableNo) then
+        if not WriteCoverageActive then
             exit;
-        if HadCoverage then
-            SavedCoverage.Modify(true)
-        else begin
-            Coverage.SetLoadFields("Table No.");
-            Coverage.Get(TableNo);
-            Coverage.Delete(true);
-        end;
+        foreach TableNo in AuthoringTables() do
+            if TempSavedCoverage.Get(TableNo) then begin
+                if Coverage.Get(TableNo) then begin
+                    Coverage.TransferFields(TempSavedCoverage, false);
+                    Coverage.Modify(true);
+                end else begin
+                    Coverage := TempSavedCoverage;
+                    Coverage.Insert(true);
+                end;
+            end else
+                if Coverage.Get(TableNo) then
+                    Coverage.Delete(true);
+        TempSavedCoverage.DeleteAll();
         ChangeLogSetup.SetLoadFields("Change Log Activated");
-        ChangeLogSetup.Get();
-        if HadSetup then begin
-            ChangeLogSetup."Change Log Activated" := WasActivated;
-            ChangeLogSetup.Modify(true);
-        end else
-            ChangeLogSetup.Delete(true);
+        if ChangeLogSetup.Get() then
+            if not HadChangeLogSetup then
+                ChangeLogSetup.Delete(true)
+            else
+                if ChangeLogSetup."Change Log Activated" <> WasChangeLogActivated then begin
+                    ChangeLogSetup."Change Log Activated" := WasChangeLogActivated;
+                    ChangeLogSetup.Modify(true);
+                end;
+        WriteCoverageActive := false;
+    end;
+
+    local procedure AuthoringTables(): List of [Integer]
+    var
+        Tables: List of [Integer];
+    begin
+        Tables.Add(Database::"Copy Table Mapping ori");
+        Tables.Add(Database::"Copy Field Rule ori");
+        Tables.Add(Database::"Copy Value Map ori");
+        Tables.Add(Database::"Copy Value Map Entry ori");
+        exit(Tables);
     end;
 
     local procedure IsAuthoringTable(TableNo: Integer): Boolean
     begin
-        exit(TableNo in [Database::"Copy Table Mapping ori", Database::"Copy Field Rule ori",
-            Database::"Copy Value Map ori", Database::"Copy Value Map Entry ori"]);
+        exit(AuthoringTables().Contains(TableNo));
     end;
 
     local procedure Dispatch(MessageType: Enum "Message Type ori"; Request: JsonObject) Response: JsonObject
@@ -1021,6 +1051,7 @@ codeunit 96474 "Copy Mapping Author Tests ori"
     begin
         if Mapping.Get(MappingId) then
             Mapping.Delete(true);
+        RestoreWriteCoverage();
     end;
 
     /// <summary>Configures the caller seam for this bound test instance.</summary>
