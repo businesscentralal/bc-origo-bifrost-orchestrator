@@ -5,6 +5,16 @@ All notable changes to Bifrost Orchestrator are documented here.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this app uses
 Business Central release versioning (`major.minor.build.revision`).
 
+## [Unreleased] — Issue #288
+
+### Added
+- `Playbook Step ori` field 140 **Commit After Step** (`CommitAfterStep`, Boolean, `InitValue` true = every step commits after itself as before), on **Playbook Steps** after Stop On Item Error. A Message step with the field off (false) commits together with the next enabled step; a step whose message type's effect is `irreversible` (or that commits on its own or has no effect contract) cannot be turned off (OnValidate, Verify, runner). Existing steps are set to true by the upgrade (`App Upgrade ori`, upgrade tag `ORI-288-COMMIT-AFTER-STEP-20261204`): the runner runs the group row-wise per item (A1 B1, A2 B2, ...) inside one `Codeunit.Run` scope, dispatches every member through `Msg Executor ori` with Omit Commit and commits once after the last member. A member that raises, answers `status` Error or misses its Success conditions rolls the item back; the step log is written after the rollback (failed member Failed, earlier members Cancelled "Rolled back", later members Cancelled "Not run"). The playbook follows the last member's next-step paths; `Stop On Item Error` of the failing member stops the run.
+- No new codeunit IDs (Claude Code 04.12.2026: 10035565/10035569 stay reserved for the Copy Table chain). The commit group rules (Verify findings `CommitGroupNotMessage`, `CommitGroupLastStep`, `CommitGroupExplicitNextStep`, `CommitGroupIterationMismatch`, `CommitGroupIrreversible`, `CommitGroupSelfCommitting`, `CommitGroupNoEffectContract`, `CommitGroupPaged`, the same problems refused at run time) are internal procedures of **Playbook Effect Guard ori**; the per-item scope is the `OnRun` trigger of **Playbook Runner ori**, run on a second instance of the runner.
+- `Playbook Effect Guard ori.GetOmitCommitRefusal` (non-raising form of `CheckOmitCommitAllowed`).
+- `Help.Orchestrator.Get`: new "Commit After Step" section for the agent that builds playbooks (what, when, how to set it with `Data.Records.Set`, an `ADVANIA-11`-shaped example, rules checklist, finding table, how to read the result, known limit); the field table row; the "each step commits independently / no rollback" sentences corrected.
+- Groups inside paged blocks are not supported: Verify error `CommitGroupPaged` and a run-time refusal.
+- Tests: the commit-group cases are in **Playbook Runner Defects ori** (96485); the write fixture `Test.Orchestrator.CommitGroupWrite` is enum value 96466 in enumextension 96461, implemented by **Effect Contract Fixture ori** (96462) in its commit-group mode. No new test object IDs.
+
 ## [Unreleased] — Issue #289
 
 ### Added

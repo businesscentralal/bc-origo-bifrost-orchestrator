@@ -102,6 +102,20 @@ table 10035540 "Playbook Step ori"
             MinValue = 0;
             ToolTip = 'Specifies the most the step may confirm on its own. Required when the request sends "expectedCount": "@preview": the runner previews the call, confirms with the previewed count if it is at most Max Count, and otherwise stops with ConfirmationRequired. Leave blank when the step does not use @preview.', Comment = 'is-IS=Tilgreinir mest það sem skrefið má staðfesta sjálft. Krafist þegar beiðnin sendir "expectedCount": "@preview": keyrsluvélin forskoðar kallið, staðfestir með forskoðaða fjöldanum ef hann er ekki hærri en hámarksfjöldinn, og stöðvar annars með ConfirmationRequired. Skildu autt ef skrefið notar ekki @preview.';
         }
+        field(140; "Commit After Step"; Boolean)
+        {
+            Caption = 'Commit After Step', Comment = 'is-IS=Bóka eftir skref';
+            InitValue = true;
+            ToolTip = 'Specifies whether the writes of this step are committed right after the step (the default). Turn it off to commit them together with the next enabled step, once per item: if any step of the group fails for an item, that item is rolled back as a whole. Only Message steps can be turned off, and never a step whose message type has an irreversible effect. The next steps are taken by step number, so leave Next Step No. (Success) and (Failure) at 0 on a step that is turned off.', Comment = 'is-IS=Tilgreinir hvort breytingar þessa skrefs eru bókaðar strax eftir skrefið (sjálfgefið). Slökktu á því til að bóka þær með næsta virka skrefi, einu sinni fyrir hvern hlut: ef eitthvert skref hópsins mistekst fyrir hlut er öllum breytingum hlutarins bakkað. Aðeins er hægt að slökkva á skilaboðaskrefum, og aldrei á skrefi þar sem skilaboðategundin hefur óafturkræf áhrif. Næstu skref eru tekin eftir skrefnúmeri, svo hafðu Næsta skref (árangur) og (mistök) 0 í skrefi þar sem slökkt er á þessu.';
+
+            trigger OnValidate()
+            var
+                CommitGroup: Codeunit "Playbook Effect Guard ori";
+            begin
+                if not "Commit After Step" then
+                    CommitGroup.CheckFlagAllowed(Rec);
+            end;
+        }
         field(120; "Step Kind"; Enum "Playbook Step Kind ori")
         {
             Caption = 'Step Kind', Comment = 'is-IS=Tegund skrefs';
