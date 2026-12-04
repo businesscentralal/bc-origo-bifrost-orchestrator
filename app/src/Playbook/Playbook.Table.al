@@ -128,6 +128,306 @@ table 10035539 "Playbook ori"
         exit(Removed);
     end;
 
+    /// <summary>
+    /// Removes this playbook's disabled steps and their conditions and Transform mappings, keeping history.
+    /// Resolves navigation along disabled success paths, refuses output references and loops, and refuses
+    /// new Verify errors. All validation and deletion share the caller's transaction; this never commits.
+    /// </summary>
+    /// <returns>The number of disabled steps removed, or zero when there are none.</returns>
+    procedure DeleteDisabledSteps(): Integer
+    var
+        Step: Record "Playbook Step ori";
+        Condition: Record "Playbook Condition ori";
+        Mapping: Record "Playbook Transform ori";
+        Verify: Codeunit "Playbook Verify ori";
+        DisabledSteps: List of [Integer];
+        SuccessEdges: Dictionary of [Integer, Integer];
+        FailureEdges: Dictionary of [Integer, Integer];
+        BeforeFindings: JsonArray;
+        Blockers: TextBuilder;
+        StepNo: Integer;
+        FirstStepNo: Integer;
+        FirstRemainingNo: Integer;
+    begin
+        TestField(Code);
+        Step.LockTable();
+        Condition.LockTable();
+        Mapping.LockTable();
+        Step.SetRange("Playbook Code", Code);
+        Step.SetRange(Disabled, true);
+        Step.SetLoadFields(Disabled, "Next Step No. (Success)");
+        if Step.FindSet() then
+            repeat
+                DisabledSteps.Add(Step."Step No.");
+            until Step.Next() = 0;
+        if DisabledSteps.Count() = 0 then
+            exit(0);
+
+        Verify.GetFindings(Code, BeforeFindings);
+        FirstStepNo := 0;
+        FirstRemainingNo := 0;
+        Step.SetRange(Disabled);
+        Step.SetLoadFields(Disabled, "Next Step No. (Success)", "Next Step No. (Failure)",
+            "Iterate Source Step No.", "Skip If Step Failed", "Page Through Step No.",
+            "Iterate Array Path", "Result Log Paths", "Summary Paths");
+        if Step.FindSet() then
+            repeat
+                if FirstStepNo = 0 then
+                    FirstStepNo := Step."Step No.";
+                if not Step.Disabled then begin
+                    if FirstRemainingNo = 0 then
+                        FirstRemainingNo := Step."Step No.";
+                    CollectDisabledReferences(Step, DisabledSteps, Blockers);
+                    SuccessEdges.Add(Step."Step No.", ResolveDisabledTarget(Step."Next Step No. (Success)", DisabledSteps, Blockers));
+                    FailureEdges.Add(Step."Step No.", ResolveDisabledTarget(Step."Next Step No. (Failure)", DisabledSteps, Blockers));
+                end;
+            until Step.Next() = 0;
+        // The runner starts at the lowest step number, even when that step is disabled.
+        if DisabledSteps.Contains(FirstStepNo) then
+            if ResolveDisabledTarget(FirstStepNo, DisabledSteps, Blockers) <> FirstRemainingNo then
+                Blockers.AppendLine(EntryChangedErr);
+        Step.SetRange(Disabled, false);
+        if Step.FindSet() then
+            repeat
+                CheckRepointLoop(Step, Step."Next Step No. (Success)", SuccessEdges.Get(Step."Step No."),
+                    Step.FieldCaption("Next Step No. (Success)"), SuccessEdges, FailureEdges, Blockers);
+                CheckRepointLoop(Step, Step."Next Step No. (Failure)", FailureEdges.Get(Step."Step No."),
+                    Step.FieldCaption("Next Step No. (Failure)"), SuccessEdges, FailureEdges, Blockers);
+            until Step.Next() = 0;
+        if Blockers.Length() > 0 then
+            Error(DeleteDisabledBlockedErr, Code, Blockers.ToText());
+
+        // No writes before the complete preflight. Delete(true) owns the child cascade.
+        Step.Reset();
+        foreach StepNo in SuccessEdges.Keys() do begin
+            Step.Get(Code, StepNo);
+            if (Step."Next Step No. (Success)" <> SuccessEdges.Get(StepNo)) or
+               (Step."Next Step No. (Failure)" <> FailureEdges.Get(StepNo))
+            then begin
+                Step."Next Step No. (Success)" := SuccessEdges.Get(StepNo);
+                Step."Next Step No. (Failure)" := FailureEdges.Get(StepNo);
+                Step.Modify(true);
+            end;
+        end;
+        foreach StepNo in DisabledSteps do begin
+            Step.Get(Code, StepNo);
+            Step.Delete(true);
+        end;
+        AssertNoNewVerifyErrors(BeforeFindings);
+        exit(DisabledSteps.Count());
+    end;
+
+    local procedure ResolveDisabledTarget(TargetNo: Integer; DisabledSteps: List of [Integer]; var Blockers: TextBuilder): Integer
+    var
+        Target: Record "Playbook Step ori";
+        Seen: List of [Integer];
+    begin
+        Target.SetLoadFields("Next Step No. (Success)");
+        while DisabledSteps.Contains(TargetNo) do begin
+            if Seen.Contains(TargetNo) then begin
+                Blockers.AppendLine(StrSubstNo(DisabledCycleErr, TargetNo));
+                exit(0);
+            end;
+            Seen.Add(TargetNo);
+            Target.Get(Code, TargetNo);
+            TargetNo := Target."Next Step No. (Success)";
+        end;
+        exit(TargetNo);
+    end;
+
+    local procedure CheckRepointLoop(Step: Record "Playbook Step ori"; OldTarget: Integer; NewTarget: Integer; FieldName: Text;
+        SuccessEdges: Dictionary of [Integer, Integer]; FailureEdges: Dictionary of [Integer, Integer]; var Blockers: TextBuilder)
+    var
+        Pending: List of [Integer];
+        Seen: List of [Integer];
+        Target: Integer;
+        Index: Integer;
+    begin
+        if (OldTarget = NewTarget) or (NewTarget = 0) then
+            exit;
+        Pending.Add(NewTarget);
+        Index := 1;
+        while Index <= Pending.Count() do begin
+            Target := Pending.Get(Index);
+            Index += 1;
+            if Target = Step."Step No." then begin
+                Blockers.AppendLine(StrSubstNo(RepointLoopErr, Step."Step No.", FieldName, NewTarget));
+                exit;
+            end;
+            if (Target <> 0) and not Seen.Contains(Target) then begin
+                Seen.Add(Target);
+                if SuccessEdges.ContainsKey(Target) then begin
+                    Pending.Add(SuccessEdges.Get(Target));
+                    Pending.Add(FailureEdges.Get(Target));
+                end;
+            end;
+        end;
+    end;
+
+    local procedure CollectDisabledReferences(Step: Record "Playbook Step ori"; DisabledSteps: List of [Integer]; var Blockers: TextBuilder)
+    var
+        Condition: Record "Playbook Condition ori";
+        Mapping: Record "Playbook Transform ori";
+        Template: JsonToken;
+    begin
+        CheckDisabledReference(Step."Step No.", Step.FieldCaption("Iterate Source Step No."), Step."Iterate Source Step No.", DisabledSteps, Blockers);
+        CheckDisabledReference(Step."Step No.", Step.FieldCaption("Skip If Step Failed"), Step."Skip If Step Failed", DisabledSteps, Blockers);
+        CheckDisabledReference(Step."Step No.", Step.FieldCaption("Page Through Step No."), Step."Page Through Step No.", DisabledSteps, Blockers);
+        CheckReferenceText(Step."Step No.", Step.FieldCaption("Iterate Array Path"), Step."Iterate Array Path", false, DisabledSteps, Blockers);
+        if Template.ReadFrom(Step.GetRequestTemplate()) then
+            CheckReferenceToken(Step."Step No.", Step.FieldCaption("Request Template"), Template, DisabledSteps, Blockers);
+        Condition.SetRange("Playbook Code", Code);
+        Condition.SetRange("Step No.", Step."Step No.");
+        Condition.SetLoadFields(Path, Value);
+        if Condition.FindSet() then
+            repeat
+                CheckReferenceText(Step."Step No.", Condition.TableCaption() + ' ' + Format(Condition."Line No.") + ' ' + Condition.FieldCaption(Path),
+                    Condition.Path, true, DisabledSteps, Blockers);
+                CheckReferenceText(Step."Step No.", Condition.TableCaption() + ' ' + Format(Condition."Line No.") + ' ' + Condition.FieldCaption(Value),
+                    Condition.Value, false, DisabledSteps, Blockers);
+            until Condition.Next() = 0;
+        Mapping.SetRange("Playbook Code", Code);
+        Mapping.SetRange("Step No.", Step."Step No.");
+        Mapping.SetLoadFields("Source Path", Operation);
+        if Mapping.FindSet() then
+            repeat
+                if Mapping.Operation <> Mapping.Operation::Constant then
+                    CheckReferenceText(Step."Step No.", Mapping.TableCaption() + ' ' + Format(Mapping."Line No.") + ' ' + Mapping.FieldCaption("Source Path"),
+                        Mapping."Source Path", false, DisabledSteps, Blockers);
+            until Mapping.Next() = 0;
+    end;
+
+    local procedure CheckReferenceToken(StepNo: Integer; FieldName: Text; Token: JsonToken; DisabledSteps: List of [Integer]; var Blockers: TextBuilder)
+    var
+        Child: JsonToken;
+        PropertyName: Text;
+    begin
+        case true of
+            Token.IsObject():
+                foreach PropertyName in Token.AsObject().Keys() do begin
+                    Token.AsObject().Get(PropertyName, Child);
+                    CheckReferenceToken(StepNo, FieldName + '.' + PropertyName, Child, DisabledSteps, Blockers);
+                end;
+            Token.IsArray():
+                foreach Child in Token.AsArray() do
+                    CheckReferenceToken(StepNo, FieldName, Child, DisabledSteps, Blockers);
+            Token.IsValue():
+                if not Token.AsValue().IsNull() then
+                    CheckReferenceText(StepNo, FieldName, Token.AsValue().AsText(), false, DisabledSteps, Blockers);
+        end;
+    end;
+
+    local procedure CheckReferenceText(StepNo: Integer; FieldName: Text; Value: Text; PlainPath: Boolean; DisabledSteps: List of [Integer]; var Blockers: TextBuilder)
+    var
+        References: List of [Integer];
+        Reference: Text;
+        Part: Text;
+        TargetNo: Integer;
+        Position: Integer;
+        EndPosition: Integer;
+    begin
+        if PlainPath then
+            CollectReferenceNumber(Value, References);
+        // Standalone combined responses (@10,20), collections (@collect:10), workspace outputs
+        // (@10.data, @10.@_iter.data), and run-summary paths (@_steps.10.result).
+        if Value.StartsWith('@collect:') then
+            CollectReferenceNumber(CopyStr(Value, 10), References);
+        if Value.StartsWith('@') and Value.Contains(',') then
+            foreach Part in CopyStr(Value, 2).Split(',') do
+                CollectReferenceNumber(Part.Trim(), References);
+        Position := Value.IndexOf('@');
+        while Position > 0 do begin
+            EndPosition := Position + 1;
+            while EndPosition <= StrLen(Value) do begin
+                if not (Value[EndPosition] in ['0' .. '9', 'a' .. 'z', 'A' .. 'Z', '_', '.', '[', ']']) then
+                    break;
+                EndPosition += 1;
+            end;
+            Reference := CopyStr(Value, Position + 1, EndPosition - Position - 1);
+            if Reference.StartsWith('_steps.') then
+                Reference := CopyStr(Reference, 8);
+            if Reference.StartsWith('_excluded._steps.') then
+                Reference := CopyStr(Reference, 18);
+            CollectReferenceNumber(Reference, References);
+            Position := Value.IndexOf('@', Position + 1);
+        end;
+        foreach TargetNo in References do
+            CheckDisabledReference(StepNo, FieldName, TargetNo, DisabledSteps, Blockers);
+    end;
+
+    local procedure CollectReferenceNumber(Path: Text; var References: List of [Integer])
+    var
+        Number: Text;
+        Position: Integer;
+        TargetNo: Integer;
+    begin
+        Position := 1;
+        while Position <= StrLen(Path) do begin
+            if not (Path[Position] in ['0' .. '9']) then
+                break;
+            Number += Path[Position];
+            Position += 1;
+        end;
+        if Number = '' then
+            exit;
+        if Position <= StrLen(Path) then
+            if not (Path[Position] in ['.', '[']) then
+                exit;
+        if Evaluate(TargetNo, Number, 9) then
+            if not References.Contains(TargetNo) then
+                References.Add(TargetNo);
+    end;
+
+    local procedure CheckDisabledReference(StepNo: Integer; FieldName: Text; TargetNo: Integer; DisabledSteps: List of [Integer]; var Blockers: TextBuilder)
+    begin
+        if DisabledSteps.Contains(TargetNo) then
+            Blockers.AppendLine(StrSubstNo(DisabledReferenceErr, StepNo, FieldName, TargetNo));
+    end;
+
+    local procedure AssertNoNewVerifyErrors(BeforeFindings: JsonArray)
+    var
+        Verify: Codeunit "Playbook Verify ori";
+        AfterFindings: JsonArray;
+        Finding: JsonToken;
+        Value: JsonToken;
+        ExistingErrors: List of [Text];
+        Blockers: TextBuilder;
+    begin
+        foreach Finding in BeforeFindings do begin
+            Finding.AsObject().Get('severity', Value);
+            if Value.AsValue().AsText() = 'error' then
+                ExistingErrors.Add(VerifyFindingKey(Finding));
+        end;
+        Verify.GetFindings(Code, AfterFindings);
+        foreach Finding in AfterFindings do begin
+            Finding.AsObject().Get('severity', Value);
+            if Value.AsValue().AsText() = 'error' then
+                if not ExistingErrors.Contains(VerifyFindingKey(Finding)) then begin
+                    Finding.AsObject().Get('message', Value);
+                    Blockers.AppendLine(Value.AsValue().AsText());
+                end;
+        end;
+        if Blockers.Length() > 0 then
+            Error(DeleteDisabledBlockedErr, Code, Blockers.ToText());
+    end;
+
+    local procedure VerifyFindingKey(Finding: JsonToken): Text
+    var
+        StepNo: JsonToken;
+        FindingCode: JsonToken;
+    begin
+        Finding.AsObject().Get('stepNo', StepNo);
+        Finding.AsObject().Get('code', FindingCode);
+        exit(StepNo.AsValue().AsText() + ':' + FindingCode.AsValue().AsText());
+    end;
+
+    var
+        DeleteDisabledBlockedErr: Label 'Cannot delete disabled steps from playbook %1:\%2', Comment = '%1 = playbook code, %2 = all blockers, is-IS=Ekki er hægt að eyða óvirkum skrefum úr keðju %1:\%2';
+        DisabledReferenceErr: Label 'Step %1, %2 references disabled step %3.', Comment = '%1 = referencing step, %2 = field, %3 = disabled step, is-IS=Skref %1, %2 vísar í óvirkt skref %3.';
+        DisabledCycleErr: Label 'The success path through disabled step %1 contains a loop.', Comment = '%1 = disabled step, is-IS=Árangursleiðin í gegnum óvirkt skref %1 inniheldur lykkju.';
+        RepointLoopErr: Label 'Step %1, %2 would point to step %3 and create a loop.', Comment = '%1 = step, %2 = navigation field, %3 = target, is-IS=Skref %1, %2 myndi vísa í skref %3 og mynda lykkju.';
+        EntryChangedErr: Label 'Deleting the first disabled steps would change the playbook entry path. Correct the first success path before deleting.', Comment = 'is-IS=Eyðing fyrstu óvirku skrefanna myndi breyta upphafsleið keðjunnar. Leiðréttu fyrstu árangursleiðina áður en þú eyðir.';
+
     local procedure DeleteStepFamily(PlaybookCode: Code[20]): Integer
     var
         PlaybookStep: Record "Playbook Step ori";
