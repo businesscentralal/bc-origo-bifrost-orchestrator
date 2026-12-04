@@ -263,3 +263,7 @@ Key rules always in effect:
   10035565, 10035569, 96474 and 96479 stay reserved for the Copy Table chain (#284/#285), Claude Code 04.12.2026.
 - Tests: in `Playbook Runner Defects ori` (96485); fixture value 96466 `Test.Orchestrator.CommitGroupWrite` in enumextension
   96461, implemented by `Effect Contract Fixture ori` (96462, commit-group mode via `SetCommitGroupWrite`).
+
+## Issue #289 object reservation
+
+- Test codeunit 96483 `Delete Disabled Tests ori`: transactional disabled-step cleanup and Steps page actions. Test permission set 96483 `Cleanup ReadOnly ori` adds only table-object execute rights, no data writes. No new product objects.

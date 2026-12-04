@@ -15,6 +15,12 @@ Business Central release versioning (`major.minor.build.revision`).
 - Groups inside paged blocks are not supported: Verify error `CommitGroupPaged` and a run-time refusal.
 - Tests: the commit-group cases are in **Playbook Runner Defects ori** (96485); the write fixture `Test.Orchestrator.CommitGroupWrite` is enum value 96466 in enumextension 96461, implemented by **Effect Contract Fixture ori** (96462) in its commit-group mode. No new test object IDs.
 
+## [Unreleased] — Issue #289
+
+### Added
+- Playbook Steps has **Delete Disabled Steps** / **Eyða óvirkum skrefum**, with delete permission, count and step-number confirmation. `Playbook ori.DeleteDisabledSteps()` resolves disabled success chains for both navigation fields, refuses all remaining output references and loops together, preserves the entry path and refuses new Verify errors in one transaction. Step conditions and Transform mappings cascade; execution history stays.
+- Regression tests: codeunit 96483 `Delete Disabled Tests ori` and permission set 96483 `Cleanup ReadOnly ori` (test fixture only); no new product object IDs. English/Icelandic tooltips, labels and Help guidance updated.
+
 ## [Unreleased] — Issue #279
 
 ### Changed
