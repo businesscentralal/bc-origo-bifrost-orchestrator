@@ -1,5 +1,7 @@
 # Extension: Bifrost Orchestrator
 
+> **Story writers and checkers:** read [docs/big-picture.md](../docs/big-picture.md) first: scope, neighbours, standing design rules with date and source, and what a story in this repository must always state. The cross-app rules are on the portfolio page in the private support repository.
+
 > Renamed 2026-09-06 from **Bifrost Nornir** (repository `bc-origo-bifrost-nornir`) to the
 > descriptive name **Bifrost Orchestrator** (repository `bc-origo-bifrost-orchestrator`).
 > Message-type keys (`Orchestrator.*`, `Help.Orchestrator.Get`) were already descriptive and
