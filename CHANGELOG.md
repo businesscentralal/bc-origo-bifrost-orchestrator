@@ -10,6 +10,10 @@ Business Central release versioning (`major.minor.build.revision`).
 ### Fixed
 - Telegram restart notifications display ⚠️, 📋, ❌, 🏢 and 🔴 correctly instead of corrupted text. Message wording and translations are unchanged. Formatter regressions extend test codeunit 96411; no new object IDs.
 - Added an optional pre-commit hook that rejects corrupt emoji sequences and invalid UTF-8 in AL files under `app/` and `test/` (setup in README).
+## [Unreleased] — Issue #295
+
+- `Help.Orchestrator.Get` explains pausing, resuming and retiring scheduled playbooks, the `ID`/`SystemId` distinction, guarded writes and safe step removal. The Scheduled Entry reference now covers all 34 declared fields, their types, enum/option members and read-only FlowFields. Entry.Schedule and Playbook.Verify implementation help matches the overview.
+- The retirement heading is translated into Icelandic; technical guidance and API keys remain invariant English. Bilingual lifecycle-help regression tests extend `Overview Navigation Tests ori` (96467). No runtime or permission changes; no new object IDs.
 
 ## [Unreleased] — Issue #288
 
