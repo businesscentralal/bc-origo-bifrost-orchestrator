@@ -779,3 +779,12 @@ a released Foundation version containing public `Serializer ori` and are not inc
 ### Tools navigation
 
 In the Web Client, **Bifröst > Related > Bifrost Playbooks** opens the playbook list and sits before the **Tools** group; **Related > Tools** opens **Playbook Execution Log**, **Table Data**, **Table Data Worksheet**, **Copy Tables Mapping** and **Copy Plans**. The **Bifrost Playbooks** list also has **Related > Tools** for **Table Data**, **Table Data Worksheet**, **Copy Tables Mapping** and **Copy Plans**. **Bifröst > Related > Bifrost Orchestrator Setup** opens the setup page immediately after **Bifrost Setup**, followed by **Bifrost Playbooks** and **Tools**. **Bifrost Setup > Apps** retains the Orchestrator setup entry; Playbooks and Tools are on Bifröst. Actions follow the target page permissions: **Table Data** opens **Table Data Management** (10035627), with Show Audit Fields, four date filters and the Permissions FactBox. **BIFROST TblRead ori** grants view and export within the user's table and field permissions; **BIFROST PlaybAdm ori** also grants edit and import. **Table Data Worksheet / Vinnublað töflugagna** keeps the original single-table worksheet (10035569) reachable with Playbook Admin access; Copy Plans is also readable by Playbook View. Both roles include Execute on the Copy Plan table for navigation, with their existing data access unchanged. `Help.Orchestrator.Get` includes this navigation guide in English and Icelandic.
+
+## AL source encoding check
+
+Run `node tools/check-al-encoding.cjs` from the repository root to check all AL files
+under `app/` and `test/` for invalid UTF-8 and the corrupted emoji prefixes from #294.
+Enable the repository pre-commit hook once per clone with
+`git config core.hooksPath .githooks` (requires Node.js). The hook checks the entire
+staged AL source, including partially staged files, and rejects corrupt text before
+commit. Run its regression tests with `node --test tools/check-al-encoding.test.cjs`.

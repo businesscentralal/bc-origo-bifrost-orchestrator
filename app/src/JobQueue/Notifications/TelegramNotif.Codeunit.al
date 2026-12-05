@@ -106,27 +106,28 @@ codeunit 10035587 "Telegram Notif. ori" implements "Notification ori"
             Error(HttpClientNotEnabledErr);
     end;
 
-    local procedure BuildRestartMessage("Scheduled Entry ori": Record "Scheduled Entry ori"; JobQueueEntry: Record "Job Queue Entry") MessageText: Text
+    /// <summary>Builds the restart notification without sending it to Telegram.</summary>
+    internal procedure BuildRestartMessage("Scheduled Entry ori": Record "Scheduled Entry ori"; JobQueueEntry: Record "Job Queue Entry") MessageText: Text
     var
         EnvironmentInformation: Codeunit "Environment Information";
         Builder: TextBuilder;
     begin
-        Builder.Append('âš ï¸ <b>');
+        Builder.Append('⚠️ <b>');
         Builder.Append(JobRestartedLbl);
         Builder.AppendLine('</b>');
         Builder.AppendLine();
-        Builder.Append('ðŸ“‹ ');
+        Builder.Append('📋 ');
         Builder.AppendLine("Scheduled Entry ori".Description);
         Builder.AppendLine();
         if JobQueueEntry."Error Message" <> '' then begin
-            Builder.Append('âŒ ');
+            Builder.Append('❌ ');
             Builder.AppendLine(JobQueueEntry."Error Message");
             Builder.AppendLine();
         end;
-        Builder.Append('ðŸ¢ ');
+        Builder.Append('🏢 ');
         Builder.AppendLine(CompanyName());
         if EnvironmentInformation.IsProduction() then
-            Builder.AppendLine('ðŸ”´ Production');
+            Builder.AppendLine('🔴 Production');
         Builder.AppendLine();
         MessageText := Builder.ToText();
     end;
