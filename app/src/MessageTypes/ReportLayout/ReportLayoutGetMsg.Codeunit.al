@@ -71,7 +71,7 @@ codeunit 10035613 "Report Layout Get Msg ori" implements "Msg Interface ori", "M
     begin
         Parameters.Add(ContractMgt.Parameter('reportId', 'integer', true, 'Report object ID.'));
         Parameters.Add(ContractMgt.Parameter('name', 'string', true, 'Exact layout name from ReportLayout.List.'));
-        Parameters.Add(ContractMgt.Parameter('appId', 'string', false, 'Layout app GUID from ReportLayout.List; omitted means a user-defined layout.'));
+        Parameters.Add(ContractMgt.Parameter('appId', 'string', false, AppIdParameterLbl));
         exit(true);
     end;
 
@@ -102,7 +102,8 @@ codeunit 10035613 "Report Layout Get Msg ori" implements "Msg Interface ori", "M
         Parts.AddContractError(Errors, 'Request must include "reportId".', 'reportId is missing.', 'Send reportId.');
         Errors.Add(ContractMgt.ErrorEntry("Bifrost Error Code ori"::MissingParameter, MissingNameLbl, NameNextStepLbl));
         Parts.AddContractError(Errors, 'appId must be a valid GUID.', 'The supplied appId is not a GUID.', 'Use the appId returned by ReportLayout.List.');
-        Parts.AddContractError(Errors, 'Layout <name> not found on report <reportId>.', 'No layout matches the name and appId.', 'Use ReportLayout.List and send the returned name and appId.');
+        Parts.AddContractError(Errors, 'Layout <name> not found on report <reportId>.', NoMatchCauseLbl, 'Use ReportLayout.List and send the returned name and appId.');
+        Parts.AddContractError(Errors, AmbiguousErrorLbl, AmbiguousCauseLbl, AmbiguousNextStepLbl);
 
         exit(true);
     end;
@@ -141,9 +142,9 @@ codeunit 10035613 "Report Layout Get Msg ori" implements "Msg Interface ori", "M
         Steps: JsonArray;
     begin
         Steps.Add(ContractMgt.WorkflowStep('Orchestrator.ReportLayout.List', 'Find the layout name and appId of the layout to export.'));
-        Steps.Add(ContractMgt.WorkflowStep('Orchestrator.ReportLayout.Get', 'Export it as base64 with data.name and data.appId from the list.'));
+        Steps.Add(ContractMgt.WorkflowStep('Orchestrator.ReportLayout.Get', ExportStepLbl));
         Workflow.Add('steps', Steps);
-        Workflow.Add('text', 'Send appId only for an extension layout; a user-defined layout has none.');
+        Workflow.Add('text', AppIdParameterLbl);
         exit(true);
     end;
 
@@ -190,6 +191,12 @@ codeunit 10035613 "Report Layout Get Msg ori" implements "Msg Interface ori", "M
 
     var
         Handler: Codeunit "Report Layout Read Handler ori";
+        AppIdParameterLbl: Label 'Layout app GUID from ReportLayout.List. A supplied GUID (including zero) must match exactly. Omit appId to select the zero-GUID layout if present, or the only matching owner. If several owners match and none has the zero GUID, send appId.', Comment = 'is-IS=GUID forrits fyrir útlitið úr ReportLayout.List. Uppgefið GUID (þar á meðal núll-GUID) verður að passa nákvæmlega. Slepptu appId til að velja útlitið með núll-GUID ef það er til, annars eina eigandann sem passar. Ef fleiri eigendur passa og enginn er með núll-GUID skaltu senda appId.';
+        NoMatchCauseLbl: Label 'No layout matches the name and any supplied appId.', Comment = 'is-IS=Ekkert útlit passar við heitið og uppgefið appId, ef það var sent.';
+        AmbiguousErrorLbl: Label 'Multiple owners match layout <name> on report <reportId>.', Comment = 'is-IS=Fleiri en einn eigandi samsvarar útliti <name> fyrir skýrslu <reportId>.';
+        AmbiguousCauseLbl: Label 'Several owners use this layout name and none has the zero GUID.', Comment = 'is-IS=Fleiri en einn eigandi notar þetta heiti útlits og enginn er með núll-GUID.';
+        AmbiguousNextStepLbl: Label 'Pass appId from Orchestrator.ReportLayout.List.', Comment = 'is-IS=Sendu appId úr Orchestrator.ReportLayout.List.';
+        ExportStepLbl: Label 'Export the layout as base64 with data.reportId and data.name. Pass data.appId from the list to select a specific owner.', Comment = 'is-IS=Sæktu útlitið sem base64 með data.reportId og data.name. Sendu data.appId úr listanum til að velja tiltekinn eiganda.';
         MissingNameLbl: Label 'name is missing. parameter: name.', Comment = 'is-IS=name vantar. parameter: name.';
         NameNextStepLbl: Label 'Send name from Orchestrator.ReportLayout.List.', Comment = 'is-IS=Sendu name úr Orchestrator.ReportLayout.List.';
         MimeHelpLbl: Label 'MIME type: Word = application/vnd.openxmlformats-officedocument.wordprocessingml.document; RDLC = application/xml; Excel = application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.', Comment = 'is-IS=MIME-gerð: Word = application/vnd.openxmlformats-officedocument.wordprocessingml.document; RDLC = application/xml; Excel = application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.';
