@@ -5,9 +5,13 @@ All notable changes to Bifrost Orchestrator are documented here.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this app uses
 Business Central release versioning (`major.minor.build.revision`).
 
-## [Unreleased] — Issue #293
+## [Unreleased] — Issue #294
 
 ### Fixed
+- Telegram restart notifications display ⚠️, 📋, ❌, 🏢 and 🔴 correctly instead of corrupted text. Message wording and translations are unchanged. Formatter regressions extend test codeunit 96411; no new object IDs.
+- Added an optional pre-commit hook that rejects corrupt emoji sequences and invalid UTF-8 in AL files under `app/` and `test/` (setup in README).
+## [Unreleased] — Issue #293
+
 - `Orchestrator.ReportLayout.Get` now exports an unambiguous extension layout by report ID and name, returning the selected layout's `appId`. Omission still prefers a zero-GUID layout, and ambiguous names require an explicit `appId` from List. Explicit IDs, including zero, still match exactly. No new object IDs.
 
 ## [Unreleased] — Issue #288
