@@ -195,6 +195,6 @@ codeunit 10035611 "Report Layout Read Handler ori"
         MissingNameErr: Label 'Request must include "name".', Comment = 'is-IS=Beiðni verður að innihalda "name".';
         ReportNotFoundErr: Label 'Report %1 not found.', Comment = 'is-IS=Skýrsla %1 fannst ekki.';
         LayoutNotFoundErr: Label 'Layout %1 not found on report %2.', Comment = 'is-IS=Útlit %1 fannst ekki fyrir skýrslu %2.';
-        AmbiguousLayoutErr: Label 'Multiple owners match layout %1 on report %2. Pass appId from Orchestrator.ReportLayout.List.', Comment = 'is-IS=Fleiri en einn eigandi samsvarar útliti %1 fyrir skýrslu %2. Sendu appId úr Orchestrator.ReportLayout.List.; %1 = layout name, %2 = report ID';
+        AmbiguousLayoutErr: Label 'Multiple owners match layout %1 on report %2. Pass appId from Orchestrator.ReportLayout.List.', Comment = '%1 = layout name, %2 = report ID, is-IS=Fleiri en einn eigandi samsvarar útliti %1 fyrir skýrslu %2. Sendu appId úr Orchestrator.ReportLayout.List.';
         InvalidAppIdErr: Label 'appId must be a valid GUID.', Comment = 'is-IS=appId verður að vera gilt GUID.';
 }

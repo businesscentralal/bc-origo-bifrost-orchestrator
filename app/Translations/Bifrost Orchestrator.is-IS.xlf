@@ -3987,23 +3987,17 @@
           <note from="Developer" annotates="general" priority="2">is-IS=GUID forrits fyrir útlitið úr ReportLayout.List. Uppgefið GUID (þar á meðal núll-GUID) verður að passa nákvæmlega. Slepptu appId til að velja útlitið með núll-GUID ef það er til, annars eina eigandann sem passar. Ef fleiri eigendur passa og enginn er með núll-GUID skaltu senda appId.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit Report Layout Get Msg ori - NamedType AppIdParameterLbl</note>
         </trans-unit>
-        <trans-unit id="Codeunit 386601961 - NamedType 3397502864" size-unit="char" translate="yes" xml:space="preserve">
-          <source>Export the layout as base64 with data.reportId and data.name. Pass data.appId from the list to select a specific owner.</source>
-          <target>Sæktu útlitið sem base64 með data.reportId og data.name. Sendu data.appId úr listanum til að velja tiltekinn eiganda.</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=Sæktu útlitið sem base64 með data.reportId og data.name. Sendu data.appId úr listanum til að velja tiltekinn eiganda.</note>
-          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Report Layout Get Msg ori - NamedType ExportStepLbl</note>
-        </trans-unit>
-        <trans-unit id="Codeunit 386601961 - NamedType 510579539" size-unit="char" translate="yes" xml:space="preserve">
-          <source>No layout matches the name and any supplied appId.</source>
-          <target>Ekkert útlit passar við heitið og uppgefið appId, ef það var sent.</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=Ekkert útlit passar við heitið og uppgefið appId, ef það var sent.</note>
-          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Report Layout Get Msg ori - NamedType NoMatchCauseLbl</note>
-        </trans-unit>
         <trans-unit id="Codeunit 386601961 - NamedType 2538106317" size-unit="char" translate="yes" xml:space="preserve">
           <source>No layout delete message type exists by design: message types must not delete data. Remove a test layout in BC on the Report Layouts page.</source>
           <target>Engin skilaboðategund til að eyða útliti er til samkvæmt hönnun: skilaboðategundir mega ekki eyða gögnum. Fjarlægðu prófunarútlit í BC á síðunni Skýrsluútlit.</target>
           <note from="Developer" annotates="general" priority="2">is-IS=Engin skilaboðategund til að eyða útliti er til samkvæmt hönnun: skilaboðategundir mega ekki eyða gögnum. Fjarlægðu prófunarútlit í BC á síðunni Skýrsluútlit.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit Report Layout Get Msg ori - NamedType DeletePolicyLbl</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 386601961 - NamedType 3397502864" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Export the layout as base64 with data.reportId and data.name. Pass data.appId from the list to select a specific owner.</source>
+          <target>Sæktu útlitið sem base64 með data.reportId og data.name. Sendu data.appId úr listanum til að velja tiltekinn eiganda.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Sæktu útlitið sem base64 með data.reportId og data.name. Sendu data.appId úr listanum til að velja tiltekinn eiganda.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Report Layout Get Msg ori - NamedType ExportStepLbl</note>
         </trans-unit>
         <trans-unit id="Codeunit 386601961 - NamedType 2254261649" size-unit="char" translate="yes" xml:space="preserve">
           <source>MIME type: Word = application/vnd.openxmlformats-officedocument.wordprocessingml.document; RDLC = application/xml; Excel = application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.</source>
@@ -4022,6 +4016,12 @@
           <target>Sendu name úr Orchestrator.ReportLayout.List.</target>
           <note from="Developer" annotates="general" priority="2">is-IS=Sendu name úr Orchestrator.ReportLayout.List.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit Report Layout Get Msg ori - NamedType NameNextStepLbl</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 386601961 - NamedType 510579539" size-unit="char" translate="yes" xml:space="preserve">
+          <source>No layout matches the name and any supplied appId.</source>
+          <target>Ekkert útlit passar við heitið og uppgefið appId, ef það var sent.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Ekkert útlit passar við heitið og uppgefið appId, ef það var sent.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Report Layout Get Msg ori - NamedType NoMatchCauseLbl</note>
         </trans-unit>
         <trans-unit id="Codeunit 386601961 - Method 4077369804 - NamedType 3569966352" size-unit="char" translate="yes" xml:space="preserve">
           <source>Exports the bytes of an extension or user-defined report layout.</source>
@@ -4206,7 +4206,7 @@
         <trans-unit id="Codeunit 3544975446 - NamedType 1474270157" size-unit="char" translate="yes" xml:space="preserve">
           <source>Multiple owners match layout %1 on report %2. Pass appId from Orchestrator.ReportLayout.List.</source>
           <target>Fleiri en einn eigandi samsvarar útliti %1 fyrir skýrslu %2. Sendu appId úr Orchestrator.ReportLayout.List.</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=Fleiri en einn eigandi samsvarar útliti %1 fyrir skýrslu %2. Sendu appId úr Orchestrator.ReportLayout.List.; %1 = layout name, %2 = report ID</note>
+          <note from="Developer" annotates="general" priority="2">%1 = layout name, %2 = report ID, is-IS=Fleiri en einn eigandi samsvarar útliti %1 fyrir skýrslu %2. Sendu appId úr Orchestrator.ReportLayout.List.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit Report Layout Read Handler ori - NamedType AmbiguousLayoutErr</note>
         </trans-unit>
         <trans-unit id="Codeunit 3544975446 - NamedType 1435033756" size-unit="char" translate="yes" xml:space="preserve">
