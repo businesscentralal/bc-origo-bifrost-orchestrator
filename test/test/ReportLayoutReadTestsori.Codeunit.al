@@ -421,6 +421,7 @@ codeunit 96409 "Report Layout Read Tests ori"
         TempLayout.Init();
         TempLayout."Report ID" := Report::"Layout Sample Report ori";
         TempLayout.Name := 'Shared.rdlc';
+        TempLayout."Runtime Package ID" := AppId;
         TempLayout."Application ID" := AppId;
         TempLayout.Insert();
     end;
