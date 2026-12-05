@@ -24,6 +24,58 @@ page 10035613 "Copy Table Mapping Card ori"
             {
                 Caption = 'General', Comment = 'is-IS=Almennt';
 
+                field("Code"; Rec."Code")
+                {
+                    ApplicationArea = All;
+                }
+                field("Description"; Rec."Description")
+                {
+                    ApplicationArea = All;
+                }
+                field("Version"; Rec."Version")
+                {
+                    ApplicationArea = All;
+                }
+                field("Blocked"; Rec."Blocked")
+                {
+                    ApplicationArea = All;
+                }
+                field("Source Table View"; Rec."Source Table View")
+                {
+                    ApplicationArea = All;
+                }
+                field("Match Strategy"; Rec."Match Strategy")
+                {
+                    ApplicationArea = All;
+                }
+                field("Match Fields"; Rec."Match Fields")
+                {
+                    ApplicationArea = All;
+                }
+                field("Conflict Mode"; Rec."Conflict Mode")
+                {
+                    ApplicationArea = All;
+                }
+                field("On Error"; Rec."On Error")
+                {
+                    ApplicationArea = All;
+                }
+                field("Batch Size"; Rec."Batch Size")
+                {
+                    ApplicationArea = All;
+                }
+                field("Validate Fields"; Rec."Validate Fields")
+                {
+                    ApplicationArea = All;
+                }
+                field("Run Insert Trigger"; Rec."Run Insert Trigger")
+                {
+                    ApplicationArea = All;
+                }
+                field("Run Modify Trigger"; Rec."Run Modify Trigger")
+                {
+                    ApplicationArea = All;
+                }
                 field("Parent Source Table ID"; Rec."Parent Source Table ID")
                 {
                 }
@@ -142,6 +194,16 @@ page 10035613 "Copy Table Mapping Card ori"
             }
         }
     }
+
+    trigger OnOpenPage()
+    var
+        MappingCheck: Codeunit "Copy Mapping Check ori";
+    begin
+        Rec.FilterGroup(2);
+        Rec.SetRange(SystemModifiedBy, MappingCheck.GetCallerUserSecurityId());
+        Rec.FilterGroup(0);
+    end;
+
 
     var
         SourceTableFilterText: Text;

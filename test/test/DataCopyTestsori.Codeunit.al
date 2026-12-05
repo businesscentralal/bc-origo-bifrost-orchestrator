@@ -51,8 +51,8 @@ codeunit 96476 "Data Copy Tests ori"
         FieldMapping: Record "Copy Field Mapping ori";
     begin
         ResetFixtures();
-        // [GIVEN] Destination fields 1..3 are Guid/Integer/Integer, source fields are Code/Text/Decimal
-        CreateMapping(Mapping, Database::"Test Copy Parent ori", Database::"Copy Table Mapping ori", 0, false);
+        // [GIVEN] Destination fields 1..3 are Guid/Code[20]/Code[20], source fields are Code[20]/Text[100]/Decimal
+        CreateMapping(Mapping, Database::"Test Copy Parent ori", Database::"Test Copy Author Target ori", 0, false);
         // [THEN] No destination field is matched
         FieldMapping.SetRange("Copy Table Mapping ID", Mapping.ID);
         Assert.AreEqual(3, FieldMapping.Count(), 'Lines are still created');
