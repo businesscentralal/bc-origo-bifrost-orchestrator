@@ -5,6 +5,12 @@ All notable changes to Bifrost Orchestrator are documented here.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this app uses
 Business Central release versioning (`major.minor.build.revision`).
 
+## [Unreleased] — Issue #295
+
+### Fixed
+- `Help.Orchestrator.Get` explains pausing, resuming and retiring scheduled playbooks, the `ID`/`SystemId` distinction, guarded writes and safe step removal. The Scheduled Entry reference now covers all 34 declared fields, their types, enum/option members and read-only FlowFields. Entry.Schedule and Playbook.Verify implementation help matches the overview.
+- The retirement heading is translated into Icelandic; technical guidance and API keys remain invariant English. Bilingual lifecycle-help regression tests extend `Overview Navigation Tests ori` (96467). No runtime or permission changes; no new object IDs.
+
 ## [Unreleased] — Issue #288
 
 ### Added
