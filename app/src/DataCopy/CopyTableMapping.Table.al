@@ -295,6 +295,9 @@ table 10035632 "Copy Table Mapping ori"
         FieldRule.DeleteAll(true);
         ValueMap.SetRange("Mapping ID", ID);
         ValueMap.DeleteAll(true);
+        // #292: the child delete triggers touch this header (Version), so re-read it; otherwise the platform refuses
+        // the delete because the record is not up to date.
+        Find();
     end;
 
     trigger OnRename()
@@ -595,14 +598,17 @@ table 10035632 "Copy Table Mapping ori"
         TableMappingPrev.SetRange(SystemModifiedBy, MappingCheck.GetCallerUserSecurityId());
         TableMappingNext.SetRange(SystemModifiedBy, MappingCheck.GetCallerUserSecurityId());
         TableMappingSearch.SetRange(SystemModifiedBy, MappingCheck.GetCallerUserSecurityId());
+        // #292: never anchor on this row's own stored state or on a staged row without a source table.
+        TableMappingPrev.SetFilter(ID, '<>%1', ID);
         TableMappingPrev.SetRange("Parent Source Table ID", "Parent Source Table ID");
-        TableMappingPrev.SetFilter("Source Table ID", '<%1', "Source Table ID");
+        TableMappingPrev.SetFilter("Source Table ID", '<%1&<>0', "Source Table ID");
         TableMappingPrevExists := TableMappingPrev.FindLast();
         if not TableMappingPrevExists then
             TableMappingPrevExists := TableMappingPrev.FindLastBySourceTableId("Parent Source Table ID")
         else
             TableMappingPrev.FindLastBySourceTableId(GetLastChildID(TableMappingPrev."Source Table ID"));
 
+        TableMappingNext.SetFilter(ID, '<>%1', ID);
         TableMappingNext.SetRange("Parent Source Table ID", "Parent Source Table ID");
         TableMappingNext.SetFilter("Source Table ID", '>%1', "Source Table ID");
         TableMappingNextExists := TableMappingNext.FindFirst();
@@ -649,8 +655,14 @@ table 10035632 "Copy Table Mapping ori"
         TableMapping: Record "Copy Table Mapping ori";
         TempStack: Record TempStack temporary;
         RecId: RecordId;
+        Expanded: List of [Integer];
     begin
         ChildID := ParentTableId;
+        // #292: table 0 is no parent (staged rows), and each source table is expanded once, so a staged row or a
+        // duplicate or cyclic parent link cannot loop forever.
+        if ParentTableId = 0 then
+            exit;
+        Expanded.Add(ParentTableId);
 
         TableMapping.SetRange(SystemModifiedBy, MappingCheck.GetCallerUserSecurityId());
         TableMapping.Ascending(false);
@@ -664,11 +676,14 @@ table 10035632 "Copy Table Mapping ori"
             TableMapping.Get(RecId);
             ChildID := TableMapping."Source Table ID";
 
-            TableMapping.SetRange("Parent Source Table ID", TableMapping."Source Table ID");
-            if TableMapping.FindSet() then
-                repeat
-                    TempStack.Push(TableMapping.RecordId());
-                until TableMapping.Next() = 0;
+            if (ChildID <> 0) and not Expanded.Contains(ChildID) then begin
+                Expanded.Add(ChildID);
+                TableMapping.SetRange("Parent Source Table ID", ChildID);
+                if TableMapping.FindSet() then
+                    repeat
+                        TempStack.Push(TableMapping.RecordId());
+                    until TableMapping.Next() = 0;
+            end;
         end;
     end;
 

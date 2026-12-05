@@ -52,6 +52,33 @@ codeunit 96459 "Copy Mapping Indent Tests ori"
         ResetFixtures();
     end;
 
+    /// <summary>#292 regression: a staged mapping without a source table does not make the next insert loop in the presentation order.</summary>
+    [Test]
+    procedure StagedRowDoesNotLoopPresentationOrder()
+    var
+        StagedMapping: Record "Copy Table Mapping ori";
+        RootMapping: Record "Copy Table Mapping ori";
+    begin
+        ResetFixtures();
+        // [GIVEN] A staged mapping without source or destination table (an incomplete header)
+        StagedMapping.Init();
+        StagedMapping.ID := CreateGuid();
+        StagedMapping.Insert(true);
+
+        // [WHEN] A root mapping is inserted after it (#292: GetLastChildID(0) looped forever on the staged row)
+        CreateMapping(RootMapping, Database::"Test Copy Parent ori", 0);
+
+        // [THEN] The insert completes, the root gets a presentation order and the staged row is unchanged
+        RootMapping.Find();
+        Assert.AreNotEqual(0, RootMapping."Presentation Order", 'The root mapping gets a presentation order');
+        StagedMapping.Find();
+        Assert.AreEqual(0, StagedMapping."Source Table ID", 'The staged mapping stays staged');
+
+        RootMapping.Delete(true);
+        StagedMapping.Delete(false);
+        ResetFixtures();
+    end;
+
     local procedure CreateMapping(var Mapping: Record "Copy Table Mapping ori"; SourceTableId: Integer; ParentSourceTableId: Integer)
     begin
         Clear(Mapping);

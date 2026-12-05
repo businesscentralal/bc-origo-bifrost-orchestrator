@@ -92,7 +92,7 @@ codeunit 96474 "Copy Mapping Author Tests ori"
         Rule.SetRange("Mapping ID", MappingId);
         Assert.AreEqual(8, Rule.Count(), 'Eight rules');
         Request.Add('tableId', Database::"Copy Field Rule ori");
-        Request.Add('tableView', 'WHERE(1=CONST(' + Format(MappingId, 0, 4) + '))');
+        Request.Add('tableView', 'WHERE(Mapping ID=CONST(' + Format(MappingId, 0, 4) + '))');
         Response := Dispatch("Message Type ori"::"Data.Records.Get", Request);
         AssertSuccess(Response);
         Card.OpenView();
@@ -1076,10 +1076,10 @@ codeunit 96474 "Copy Mapping Author Tests ori"
     begin
         Request.WriteTo(RequestText);
         RequestBody.AddText(RequestText);
-        // #292 ruling 7435748274: OmitCommit = true keeps the Dispatcher from committing inside the test; the fixtures and
-        // teardown still commit explicitly. This codeunit covers the authoring tables, not Foundation's commit semantics.
+        // #292: normal Dispatcher commits, so a refused request comes back as an Error response (OmitCommit = true would
+        // raise it instead). The 96474 CI hang was the Copy Table Mapping presentation-order loop, not the commits.
         Dispatcher.EnqueueAndProcess(MessageType, "Message Version ori"::"1.0", '', '', 'application/json', RequestBody,
-            TaskId, GlobalLanguage(), MessageId, ResponseTempBlob, ContentType, ResponseTime, true);
+            TaskId, GlobalLanguage(), MessageId, ResponseTempBlob, ContentType, ResponseTime, false);
         ResponseTempBlob.CreateInStream(ResponseInStream, TextEncoding::UTF8);
         Assert.IsTrue(Response.ReadFrom(ResponseInStream), 'JSON response');
     end;

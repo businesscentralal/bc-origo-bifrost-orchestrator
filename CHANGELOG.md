@@ -17,6 +17,7 @@ Business Central release versioning (`major.minor.build.revision`).
 ## Unreleased
 
 - Copy Table Mapping authoring through Data.Records.Get/Set (#284): new header options, version and owner checks; field-rule and value-map definitions; author permission set and bilingual recipe. Preserves the released GUID primary key and legacy Copy Fields Mapping page.
+- Copy Table Mapping no longer loops forever when ordering a new mapping next to a staged row without a source table, and a mapping with field rules or value maps can be deleted again (#292).
 - Objects: codeunit 10035565 `Copy Mapping Check ori`; tables 10035541, 10035545–10035546; enums 10035537, 10035540–10035543; permission set 10035541 `BIFROST CopyAuth ori`; test codeunit 96474 and fixture tables 96474–96478 and test permission sets 96474–96475.
 - Test codeunit 96474 runs with `RequiredTestIsolation = Disabled` (runner 130451, ruling on PR #292): a Dispatcher `Data.Records.Set` hangs inside an isolated test transaction. Each test removes its own mappings and restores Change Log coverage, and `AC99_TeardownLeavesNoResidue` runs last.
 - `OnBeforeGetCallerUserSecurityId` is a two-user test seam: production defaults to UserSecurityId. `OnResolveKey` lets the engine resolve ParentKey/AutoIncrement without adding a second transform codeunit.
