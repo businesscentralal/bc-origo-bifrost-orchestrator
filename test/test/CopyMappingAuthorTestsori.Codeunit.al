@@ -4,6 +4,7 @@ using Origo.Bifrost;
 using Origo.Bifrost.Orchestrator;
 using System.Diagnostics;
 using System.TestLibraries.Utilities;
+using System.Utilities;
 
 /// <summary>Issue #284: public Dispatcher authoring, owner isolation and trigger-level policy regression tests.</summary>
 codeunit 96474 "Copy Mapping Author Tests ori"
@@ -1064,10 +1065,10 @@ codeunit 96474 "Copy Mapping Author Tests ori"
     local procedure Dispatch(MessageType: Enum "Message Type ori"; Request: JsonObject) Response: JsonObject
     var
         Dispatcher: Codeunit "Dispatcher ori";
+        ResponseTempBlob: Codeunit "Temp Blob";
         RequestBody: BigText;
-        ResponseBody: BigText;
         RequestText: Text;
-        ResponseText: Text;
+        ResponseInStream: InStream;
         ContentType: Text[100];
         TaskId: Guid;
         MessageId: Guid;
@@ -1075,10 +1076,12 @@ codeunit 96474 "Copy Mapping Author Tests ori"
     begin
         Request.WriteTo(RequestText);
         RequestBody.AddText(RequestText);
+        // #292 ruling 7435748274: OmitCommit = true keeps the Dispatcher from committing inside the test; the fixtures and
+        // teardown still commit explicitly. This codeunit covers the authoring tables, not Foundation's commit semantics.
         Dispatcher.EnqueueAndProcess(MessageType, "Message Version ori"::"1.0", '', '', 'application/json', RequestBody,
-            TaskId, GlobalLanguage(), MessageId, ResponseBody, ContentType, ResponseTime);
-        ResponseBody.GetSubText(ResponseText, 1);
-        Assert.IsTrue(Response.ReadFrom(ResponseText), 'JSON response');
+            TaskId, GlobalLanguage(), MessageId, ResponseTempBlob, ContentType, ResponseTime, true);
+        ResponseTempBlob.CreateInStream(ResponseInStream, TextEncoding::UTF8);
+        Assert.IsTrue(Response.ReadFrom(ResponseInStream), 'JSON response');
     end;
 
     local procedure AssertSuccess(Response: JsonObject)
