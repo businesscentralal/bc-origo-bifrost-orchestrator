@@ -10,7 +10,7 @@ Bifröst message types with data flow, iteration and branching (README, public d
 
 ## In scope
 - Playbook runner, verify, scheduling, monitoring; Tools for Power Users ports (Table Data, Copy Plan, Transform).
-- Posting and other multi-step work for apps that must not post in AL (Iceland Treasury runs its posting through
+- Posting and other multi-step work for apps that must not post in AL (such apps run their posting through
   playbooks or agents).
 
 ## Out of scope
