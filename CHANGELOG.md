@@ -6,6 +6,11 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 Business Central release versioning (`major.minor.build.revision`).
 
 ## [Unreleased] — Issue #294
+## [Unreleased] — Issue #287
+
+### Changed
+- App ID range extended down to 10035485-10035634 (absorbs the ex-ODBC block 10035485-10035534). Only the lower bound moved, so existing objects and upgrades are unaffected. No AL objects changed.
+
 
 ### Fixed
 - Telegram restart notifications display ⚠️, 📋, ❌, 🏢 and 🔴 correctly instead of corrupted text. Message wording and translations are unchanged. Formatter regressions extend test codeunit 96411; no new object IDs.
