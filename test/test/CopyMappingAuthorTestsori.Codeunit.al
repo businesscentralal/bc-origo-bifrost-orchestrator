@@ -619,11 +619,12 @@ codeunit 96474 "Copy Mapping Author Tests ori"
         CanRead: Boolean;
         CanWrite: Boolean;
     begin
-        // [GIVEN] Author rights with exactly one missing data-table permission, never SUPER.
+        // [GIVEN] API caller and author rights with exactly one missing data-table permission, never SUPER.
         MappingId := CreateGuid();
         EnableWriteCoverage();
         LowerPermissions.StartLoggingNAVPermissions();
         LowerPermissions.SetExactPermissionSet('BIFROST Full ori');
+        LowerPermissions.AddPermissionSet('BIFROST API ori');
         LowerPermissions.AddPermissionSet('BIFROST Orchestr ori');
         LowerPermissions.AddPermissionSet('BIFROST PlaybAdm ori');
         if SourceReadable then
