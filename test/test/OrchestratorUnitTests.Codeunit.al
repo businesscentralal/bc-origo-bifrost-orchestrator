@@ -56,8 +56,8 @@ codeunit 96411 "Orchestrator Unit Tests"
 
     local procedure AssertRestartEmoji(LanguageId: Integer; IncludeDetails: Boolean)
     var
-        ScheduledEntry: Record "Scheduled Entry ori" temporary;
-        JobQueueEntry: Record "Job Queue Entry" temporary;
+        TempScheduledEntry: Record "Scheduled Entry ori" temporary;
+        TempJobQueueEntry: Record "Job Queue Entry" temporary;
         TelegramNotification: Codeunit "Telegram Notif. ori";
         EnvironmentInformation: Codeunit "Environment Information";
         PreviousLanguage: Integer;
@@ -65,23 +65,23 @@ codeunit 96411 "Orchestrator Unit Tests"
     begin
         // [GIVEN] In-memory records only; optional field values include Icelandic letters.
         if IncludeDetails then begin
-            ScheduledEntry.Description := 'X294 Áætlun fyrir Þór';
-            JobQueueEntry."Error Message" := 'X294 Villa við færslu: æð og ö';
+            TempScheduledEntry.Description := 'X294 Áætlun fyrir Þór';
+            TempJobQueueEntry."Error Message" := 'X294 Villa við færslu: æð og ö';
         end;
         PreviousLanguage := GlobalLanguage();
         GlobalLanguage(LanguageId);
 
         // [WHEN] Build the exact text used by SendRestartNotification, without sending HTTP.
-        MessageText := TelegramNotification.BuildRestartMessage(ScheduledEntry, JobQueueEntry);
+        MessageText := TelegramNotification.BuildRestartMessage(TempScheduledEntry, TempJobQueueEntry);
         GlobalLanguage(PreviousLanguage);
 
         // [THEN] Every prefix is an actual emoji, with no double-encoded sequences.
         Assert.IsTrue(MessageText.StartsWith('⚠️ <b>'), 'Restart message starts with warning emoji');
-        Assert.IsTrue(MessageText.Contains('📋 ' + ScheduledEntry.Description), 'Description and clipboard emoji');
+        Assert.IsTrue(MessageText.Contains('📋 ' + TempScheduledEntry.Description), 'Description and clipboard emoji');
         Assert.IsTrue(MessageText.Contains('🏢 ' + CompanyName()), 'Company and office emoji');
         Assert.AreEqual(IncludeDetails, MessageText.Contains('❌ '), 'Error emoji only with an error');
         if IncludeDetails then
-            Assert.IsTrue(MessageText.Contains('❌ ' + JobQueueEntry."Error Message"), 'Error text is preserved');
+            Assert.IsTrue(MessageText.Contains('❌ ' + TempJobQueueEntry."Error Message"), 'Error text is preserved');
         Assert.AreEqual(EnvironmentInformation.IsProduction(), MessageText.Contains('🔴 Production'), 'Production marker follows environment');
         if LanguageId = 1039 then
             Assert.IsTrue(MessageText.Contains('Verk hefur verið endurræst'), 'Existing Icelandic label')

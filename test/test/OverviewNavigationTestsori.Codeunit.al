@@ -5,7 +5,7 @@ using Origo.Bifrost.Orchestrator;
 using System.Reflection;
 using System.TestLibraries.Utilities;
 
-/// <summary>Issue #273: bilingual Bifröst navigation and configuration-only Setup.</summary>
+/// <summary>Issues #273/#295: bilingual navigation, configuration-only Setup and safe scheduled-playbook help.</summary>
 codeunit 96467 "Overview Navigation Tests ori"
 {
     Subtype = Test;
@@ -28,6 +28,187 @@ codeunit 96467 "Overview Navigation Tests ori"
     begin
         VerifyHiddenSetupActions(1033);
         VerifyHiddenSetupActions(1039);
+    end;
+
+    /// <summary>Issue #295 AC01: PauseHelp stays accurate in both help languages.</summary>
+    [Test]
+    procedure Scenario_AC01_PauseHelp()
+    begin
+        VerifyLifecycleHelp(1033, 1);
+        VerifyLifecycleHelp(1039, 1);
+    end;
+
+    /// <summary>Issue #295 AC02: ResumeHelp stays accurate in both help languages.</summary>
+    [Test]
+    procedure Scenario_AC02_ResumeHelp()
+    begin
+        VerifyLifecycleHelp(1033, 2);
+        VerifyLifecycleHelp(1039, 2);
+    end;
+
+    /// <summary>Issue #295 AC03: RetireHelp stays accurate in both help languages.</summary>
+    [Test]
+    procedure Scenario_AC03_RetireHelp()
+    begin
+        VerifyLifecycleHelp(1033, 3);
+        VerifyLifecycleHelp(1039, 3);
+    end;
+
+    /// <summary>Issue #295 AC04: StepRemovalHelp stays accurate in both help languages.</summary>
+    [Test]
+    procedure Scenario_AC04_StepRemovalHelp()
+    begin
+        VerifyLifecycleHelp(1033, 4);
+        VerifyLifecycleHelp(1039, 4);
+    end;
+
+    /// <summary>Issue #295 AC07: ScheduledPlaybookHelp stays accurate in both help languages.</summary>
+    [Test]
+    procedure Scenario_AC07_ScheduledPlaybookHelp()
+    begin
+        VerifyLifecycleHelp(1033, 7);
+        VerifyLifecycleHelp(1039, 7);
+    end;
+
+    local procedure VerifyLifecycleHelp(LanguageId: Integer; ScenarioNo: Integer)
+    var
+        PreviousLanguage: Integer;
+        FailureText: Text;
+    begin
+        // [GIVEN] Technical help in either language; no schedule or live-provider data is needed.
+        PreviousLanguage := GlobalLanguage();
+        GlobalLanguage(LanguageId);
+        // [WHEN] Read-only help is inspected. Restore the caller's language even after an assertion.
+        if not TryVerifyLifecycleHelp(ScenarioNo) then
+            FailureText := GetLastErrorText();
+        GlobalLanguage(PreviousLanguage);
+        if FailureText <> '' then
+            Error(FailureText);
+    end;
+
+    [TryFunction]
+    local procedure TryVerifyLifecycleHelp(ScenarioNo: Integer)
+    var
+        Help: Codeunit "Help ori";
+        ScheduleMessage: Codeunit "SE Schedule Msg ori";
+        VerifyMessage: Codeunit "Playbook Verify Msg ori";
+        Workflow: JsonObject;
+        Overview: Text;
+        DecisionTree: Text;
+        Retirement: Text;
+        StepRule: Text;
+        Notes: Text;
+        WorkflowText: Text;
+    begin
+        // These are the overview and contract chapters exposed by the two Help message types.
+        Overview := Help.GetOverview();
+        DecisionTree := HelpSection(Overview, '## Quick Decision Tree', '## Building');
+        Retirement := HelpSection(Overview, RetirementHeading(), '## Using LLM.Prompt.Complete');
+        StepRule := HelpSection(Overview, '15. **Use `Disabled=true`', '16. ');
+        // [THEN] The relevant section, not an unrelated mention, carries each safety instruction.
+        case ScenarioNo of
+            1:
+                begin
+                    AssertContains(DecisionTree, '- Pause a scheduled playbook or entry');
+                    AssertContains(DecisionTree, '`Data.Records.Set`');
+                    AssertContains(DecisionTree, '`ID` primary key and `Blocked = true`');
+                    AssertContains(DecisionTree, 'authorized `force`');
+                    AssertContains(DecisionTree, 'Validation deletes the linked Job Queue Entry, not the schedule row');
+                    AssertContains(DecisionTree, 'Never write or delete the Job Queue Entry yourself');
+                end;
+            2:
+                begin
+                    AssertContains(DecisionTree, '- Resume a paused entry');
+                    AssertContains(DecisionTree, '`Blocked = false`');
+                    AssertContains(DecisionTree, '`data.id` = the schedule row''s `SystemId` (not its `ID`)');
+                    AssertContains(DecisionTree, 'future earliest start');
+                    ScheduleMessage.GetWorkflow(Workflow);
+                    Workflow.WriteTo(WorkflowText);
+                    AssertContains(WorkflowText, 'Blocked = false');
+                    AssertContains(WorkflowText, 'ID primary key and authorized force');
+                    AssertContains(WorkflowText, 'SystemId, not its ID primary key');
+                    ScheduleMessage.GetNotes(Notes);
+                    AssertContains(Notes, 'clear Blocked = false');
+                    AssertContains(Notes, 'data.id = the schedule row''s SystemId, not its ID');
+                    AssertContains(Notes, 'creates it later');
+                end;
+            3:
+                begin
+                    AssertOrdered(Retirement, '1. Block every scheduled entry', '2. Find and resolve other playbooks');
+                    AssertOrdered(Retirement, '2. Find and resolve other playbooks', '3. Delete the playbook from');
+                    AssertOrdered(Retirement, '3. Delete the playbook from', '4. Optionally delete the blocked');
+                    AssertContains(Retirement, '`Data.Records.Get`');
+                    AssertContains(Retirement, '`Blocked = true` and `Scheduled = false`');
+                    AssertContains(Retirement, 'count of `Job Queue Entry` rows matching the schedule''s `ID` is 0');
+                    AssertContains(Retirement, '`Orchestrator.Playbook.Run` and `Orchestrator.Playbook.Enqueue`');
+                    AssertContains(Retirement, '**Playbook Card**');
+                    AssertContains(Retirement, 'steps, conditions and transform mappings and retains execution history');
+                    AssertContains(Retirement, 'older deployments without the #275 cascade');
+                    AssertContains(Retirement, 'Never delete a playbook header while a scheduled entry is live');
+                    AssertContains(Retirement, 'Never edit, put on hold or delete the Job Queue Entry directly');
+                end;
+            4:
+                begin
+                    AssertRemovalGuidance(StepRule);
+                    AssertContains(StepRule, '`Disabled=true`');
+                    VerifyMessage.GetNotes(Notes);
+                    AssertRemovalGuidance(Notes);
+                    AssertContains(Notes, 'Prefer Disabled = true');
+                end;
+            7:
+                begin
+                    AssertContains(DecisionTree, '`Blocked = true`');
+                    AssertContains(StepRule, '`NextStepNotFound`');
+                    AssertOrdered(Overview, '## Scheduling Playbooks', RetirementHeading());
+                    AssertContains(Retirement, RetirementHeading());
+                    if GlobalLanguage() = 1039 then
+                        Assert.IsFalse(Overview.Contains('### Retiring a playbook'), 'Icelandic help must not use the English retirement heading');
+                end;
+        end;
+    end;
+
+    local procedure RetirementHeading(): Text
+    begin
+        if GlobalLanguage() = 1039 then
+            exit('### Taka verkflæði úr notkun');
+        exit('### Retiring a playbook');
+    end;
+
+    local procedure HelpSection(Overview: Text; StartHeading: Text; EndHeading: Text): Text
+    var
+        SectionText: Text;
+        EndPosition: Integer;
+    begin
+        AssertContains(Overview, StartHeading);
+        SectionText := CopyStr(Overview, StrPos(Overview, StartHeading));
+        EndPosition := StrPos(SectionText, EndHeading);
+        Assert.IsTrue(EndPosition > 0, 'Section ends at ' + EndHeading);
+        exit(CopyStr(SectionText, 1, EndPosition - 1));
+    end;
+
+    local procedure AssertRemovalGuidance(HelpText: Text)
+    begin
+        AssertContains(HelpText, 'NextStepNo_Success');
+        AssertContains(HelpText, 'NextStepNo_Failure');
+        AssertContains(HelpText, 'SkipIfStepFailed');
+        AssertContains(HelpText, 'IterateSourceStepNo_');
+        AssertContains(HelpText, 'Orchestrator.Playbook.Verify');
+        AssertContains(HelpText, 'NextStepNotFound');
+        AssertContains(HelpText, 'InvalidSkipGate');
+        AssertContains(HelpText, 'IterateSourceInvalid');
+        AssertContains(HelpText, 'A run that reaches a missing step fails the job queue entry');
+    end;
+
+    local procedure AssertContains(HelpText: Text; Expected: Text)
+    begin
+        Assert.IsTrue(HelpText.Contains(Expected), 'Help must contain: ' + Expected);
+    end;
+
+    local procedure AssertOrdered(HelpText: Text; Earlier: Text; Later: Text)
+    begin
+        AssertContains(HelpText, Earlier);
+        AssertContains(HelpText, Later);
+        Assert.IsTrue(StrPos(HelpText, Earlier) < StrPos(HelpText, Later), 'Help order: ' + Earlier + ' before ' + Later);
     end;
 
     local procedure VerifyHiddenSetupActions(LanguageId: Integer)
