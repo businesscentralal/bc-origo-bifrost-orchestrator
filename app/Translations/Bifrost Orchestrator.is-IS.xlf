@@ -2787,6 +2787,12 @@
           <note from="Developer" annotates="general" priority="2">is-IS=Lestu yfirlit yfir skilaboðategundir Bifröst stjórnanda og uppsetningarleiðbeiningar. Lesaðgerð. Notaðu Help.Implementation.Get fyrir samning einnar tegundar.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit Help Get Impl ori - Method GetSelectionDescription - NamedType SelectionLbl</note>
         </trans-unit>
+        <trans-unit id="Codeunit 293043543 - Method 1578202400 - NamedType 1806390737" size-unit="char" translate="yes" xml:space="preserve">
+          <source>### Retiring a playbook</source>
+          <target>### Taka verkflæði úr notkun</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=### Taka verkflæði úr notkun</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Help ori - Method BuildSchedulingGuide - NamedType RetireHeadLbl</note>
+        </trans-unit>
         <trans-unit id="Codeunit 293043543 - Method 1754934487 - NamedType 3153258668" size-unit="char" translate="yes" xml:space="preserve">
           <source>## Find the tools in the Web Client</source>
           <target>## Finna verkfærin í vefbiðlaranum</target>
