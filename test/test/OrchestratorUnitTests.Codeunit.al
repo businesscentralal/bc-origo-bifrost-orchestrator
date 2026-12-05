@@ -4,6 +4,7 @@ using Microsoft.Sales.Reports;
 using Origo.Bifrost.Orchestrator;
 using System.DateTime;
 using System.EMail;
+using System.Environment;
 using System.Environment.Configuration;
 using System.TestLibraries.Utilities;
 using System.Threading;
@@ -27,6 +28,83 @@ codeunit 96411 "Orchestrator Unit Tests"
         EntryRemovedErr: Label '%1 removed.', Locked = true, Comment = '%1 - Table Name';
         EntryNotRemovedErr: Label '%1 not removed.', Locked = true, Comment = '%1 - Table Name';
         InvalidFieldValueTok: Label 'Invalid value in field %1', Locked = true, Comment = '%1 - Field Name';
+
+    /// <summary>Restart notifications preserve emoji and Icelandic field values in English.</summary>
+    [Test]
+    procedure Scenario_294_AC02_RestartEmojiEnglish()
+    begin
+        // Story #294, AC01/AC02 | Time: independent | Risk: no provider calls
+        AssertRestartEmoji(1033, true);
+    end;
+
+    /// <summary>Restart notifications preserve emoji and Icelandic field values in Icelandic.</summary>
+    [Test]
+    procedure Scenario_294_AC02_RestartEmojiIcelandic()
+    begin
+        // Story #294, AC01/AC02 | Time: independent | Risk: no provider calls
+        AssertRestartEmoji(1039, true);
+    end;
+
+    /// <summary>Missing optional description and error still produce a valid restart notification.</summary>
+    [Test]
+    procedure Scenario_294_AC02_RestartEmptyFields()
+    begin
+        // Story #294, AC02 | Time: independent | Risk: no provider calls
+        AssertRestartEmoji(1033, false);
+        AssertRestartEmoji(1039, false);
+    end;
+
+    local procedure AssertRestartEmoji(LanguageId: Integer; IncludeDetails: Boolean)
+    var
+        ScheduledEntry: Record "Scheduled Entry ori" temporary;
+        JobQueueEntry: Record "Job Queue Entry" temporary;
+        TelegramNotification: Codeunit "Telegram Notif. ori";
+        EnvironmentInformation: Codeunit "Environment Information";
+        PreviousLanguage: Integer;
+        MessageText: Text;
+    begin
+        // [GIVEN] In-memory records only; optional field values include Icelandic letters.
+        if IncludeDetails then begin
+            ScheduledEntry.Description := 'X294 Áætlun fyrir Þór';
+            JobQueueEntry."Error Message" := 'X294 Villa við færslu: æð og ö';
+        end;
+        PreviousLanguage := GlobalLanguage();
+        GlobalLanguage(LanguageId);
+
+        // [WHEN] Build the exact text used by SendRestartNotification, without sending HTTP.
+        MessageText := TelegramNotification.BuildRestartMessage(ScheduledEntry, JobQueueEntry);
+        GlobalLanguage(PreviousLanguage);
+
+        // [THEN] Every prefix is an actual emoji, with no double-encoded sequences.
+        Assert.IsTrue(MessageText.StartsWith('⚠️ <b>'), 'Restart message starts with warning emoji');
+        Assert.IsTrue(MessageText.Contains('📋 ' + ScheduledEntry.Description), 'Description and clipboard emoji');
+        Assert.IsTrue(MessageText.Contains('🏢 ' + CompanyName()), 'Company and office emoji');
+        Assert.AreEqual(IncludeDetails, MessageText.Contains('❌ '), 'Error emoji only with an error');
+        if IncludeDetails then
+            Assert.IsTrue(MessageText.Contains('❌ ' + JobQueueEntry."Error Message"), 'Error text is preserved');
+        Assert.AreEqual(EnvironmentInformation.IsProduction(), MessageText.Contains('🔴 Production'), 'Production marker follows environment');
+        if LanguageId = 1039 then
+            Assert.IsTrue(MessageText.Contains('Verk hefur verið endurræst'), 'Existing Icelandic label')
+        else
+            Assert.IsTrue(MessageText.Contains('Job has been restarted'), 'Existing English label');
+        AssertNoMojibake(MessageText, 240, 376);
+        AssertNoMojibake(MessageText, 226, 353);
+        AssertNoMojibake(MessageText, 226, 338);
+        AssertNoMojibake(MessageText, 226, 339);
+    end;
+
+    local procedure AssertNoMojibake(MessageText: Text; FirstCodepoint: Integer; SecondCodepoint: Integer)
+    var
+        FirstCharacter: Char;
+        SecondCharacter: Char;
+        ForbiddenSequence: Text;
+    begin
+        // Construct corrupt prefixes from code points so the source guard also covers test AL.
+        FirstCharacter := FirstCodepoint;
+        SecondCharacter := SecondCodepoint;
+        ForbiddenSequence := Format(FirstCharacter) + Format(SecondCharacter);
+        Assert.IsFalse(MessageText.Contains(ForbiddenSequence), 'Restart message must not contain mojibake');
+    end;
 
     /// <summary>Preserves Office MIME types longer than the former fifty-character limit.</summary>
     [Test]
