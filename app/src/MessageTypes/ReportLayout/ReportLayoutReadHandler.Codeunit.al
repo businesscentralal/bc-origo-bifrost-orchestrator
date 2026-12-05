@@ -74,6 +74,7 @@ codeunit 10035611 "Report Layout Read Handler ori"
         LayoutName: Text;
         ReportId: Integer;
         AppId: Guid;
+        HasAppId: Boolean;
         Content: InStream;
         Output: OutStream;
     begin
@@ -86,26 +87,51 @@ codeunit 10035611 "Report Layout Read Handler ori"
         LayoutName := Value.AsValue().AsText();
         if (LayoutName = '') or (StrLen(LayoutName) > MaxStrLen(LayoutList.Name)) then
             Error(LayoutNotFoundErr, LayoutName, ReportId);
-        if Request.Get('appId', Value) then
+        HasAppId := Request.Get('appId', Value);
+        if HasAppId then
             if not Evaluate(AppId, Value.AsValue().AsText()) then
                 Error(InvalidAppIdErr);
-        LayoutList.SetRange("Report ID", ReportId);
-        LayoutList.SetRange(Name, LayoutName);
-        LayoutList.SetRange("Application ID", AppId);
-        LayoutList.SetLoadFields(Name, "Layout Format", "MIME Type", Layout);
-        if not LayoutList.FindFirst() then
-            Error(LayoutNotFoundErr, LayoutName, ReportId);
+        ResolveLayout(LayoutList, ReportId, LayoutName, HasAppId, AppId);
         TempBlob.CreateOutStream(Output);
         LayoutList.Layout.ExportStream(Output);
         TempBlob.CreateInStream(Content);
         Response.Add('status', 'Success');
         Response.Add('reportId', ReportId);
         Response.Add('name', LayoutName);
-        Response.Add('appId', Format(AppId, 0, 4));
+        Response.Add('appId', Format(LayoutList."Application ID", 0, 4));
         Response.Add('format', FormatName(LayoutList."Layout Format"));
         Response.Add('mimeType', LayoutMimeType(LayoutList));
         Response.Add('layoutBase64', Base64Convert.ToBase64(Content));
         Argument.SetResponseJson(Response);
+    end;
+
+    /// <summary>Resolves an exact owner, or prefers the legacy zero GUID before trying a unique name match.</summary>
+    procedure ResolveLayout(var LayoutList: Record "Report Layout List"; ReportId: Integer; LayoutName: Text; HasAppId: Boolean; AppId: Guid)
+    var
+        FirstMatch: Record "Report Layout List";
+        EmptyGuid: Guid;
+    begin
+        LayoutList.SetRange("Report ID", ReportId);
+        LayoutList.SetRange(Name, LayoutName);
+        LayoutList.SetLoadFields("Report ID", Name, "Application ID", "Layout Format", "MIME Type", Layout);
+        if HasAppId then begin
+            LayoutList.SetRange("Application ID", AppId);
+            if not LayoutList.FindFirst() then
+                Error(LayoutNotFoundErr, LayoutName, ReportId);
+            exit;
+        end;
+
+        LayoutList.SetRange("Application ID", EmptyGuid);
+        if LayoutList.FindFirst() then
+            exit;
+
+        LayoutList.SetRange("Application ID");
+        if not LayoutList.FindSet() then
+            Error(LayoutNotFoundErr, LayoutName, ReportId);
+        FirstMatch := LayoutList;
+        if LayoutList.Next() <> 0 then
+            Error(AmbiguousLayoutErr, LayoutName, ReportId);
+        LayoutList := FirstMatch;
     end;
 
     local procedure GetReport(Request: JsonObject; var ReportMeta: Record "Report Metadata") ReportId: Integer
@@ -169,5 +195,6 @@ codeunit 10035611 "Report Layout Read Handler ori"
         MissingNameErr: Label 'Request must include "name".', Comment = 'is-IS=Beiðni verður að innihalda "name".';
         ReportNotFoundErr: Label 'Report %1 not found.', Comment = 'is-IS=Skýrsla %1 fannst ekki.';
         LayoutNotFoundErr: Label 'Layout %1 not found on report %2.', Comment = 'is-IS=Útlit %1 fannst ekki fyrir skýrslu %2.';
+        AmbiguousLayoutErr: Label 'Multiple owners match layout %1 on report %2. Pass appId from Orchestrator.ReportLayout.List.', Comment = 'is-IS=Fleiri en einn eigandi samsvarar útliti %1 fyrir skýrslu %2. Sendu appId úr Orchestrator.ReportLayout.List.; %1 = layout name, %2 = report ID';
         InvalidAppIdErr: Label 'appId must be a valid GUID.', Comment = 'is-IS=appId verður að vera gilt GUID.';
 }

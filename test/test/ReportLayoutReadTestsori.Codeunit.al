@@ -74,6 +74,113 @@ codeunit 96409 "Report Layout Read Tests ori"
         Assert.AreEqual('RDLC', Value.AsValue().AsText(), 'Sample format');
     end;
 
+    /// <summary>Name-only export returns the same bytes and owner as an exact extension lookup.</summary>
+    [Test]
+    procedure Scenario_AC02_NameOnlyReturnsOwner()
+    var
+        Layout: Record "Report Layout List";
+        Request: JsonObject;
+        Response: JsonObject;
+        Value: JsonToken;
+        ExpectedBytes: Text;
+    begin
+        FindSampleLayout(Layout);
+        Assert.IsFalse(IsNullGuid(Layout."Application ID"), 'Fixture has an extension owner');
+        Request := GetLayoutRequest(Layout.Name, Layout."Application ID");
+        Response := Execute("Message Type ori"::"Orchestrator.ReportLayout.Get", Request);
+        ExpectedBytes := Response.GetText('layoutBase64');
+        Request.Remove('appId');
+
+        Response := Execute("Message Type ori"::"Orchestrator.ReportLayout.Get", Request);
+
+        Assert.IsTrue(Response.Get('appId', Value), 'Resolved owner returned');
+        Assert.AreEqual(Format(Layout."Application ID", 0, 4), Value.AsValue().AsText(), 'Resolved extension owner');
+        Assert.AreNotEqual('', ExpectedBytes, 'Explicit export has bytes');
+        Assert.AreEqual(ExpectedBytes, Response.GetText('layoutBase64'), 'Name-only export has the same bytes');
+    end;
+
+    /// <summary>Name-only export still selects a user-defined zero-GUID layout.</summary>
+    [Test]
+    procedure Scenario_AC03_NameOnlyKeepsZeroGuidLayout()
+    var
+        Layout: Record "Report Layout List";
+        TenantLayout: Record "Tenant Report Layout";
+        Request: JsonObject;
+        Response: JsonObject;
+        FixtureName: Text[250];
+        Exported: Text;
+        EmptyGuid: Guid;
+    begin
+        FindSampleLayout(Layout);
+        Response := Execute("Message Type ori"::"Orchestrator.ReportLayout.Get", GetLayoutRequest(Layout.Name, Layout."Application ID"));
+        Exported := Response.GetText('layoutBase64');
+        FixtureName := CopyStr('XLAYOUT-' + Format(CreateGuid(), 0, 4), 1, MaxStrLen(FixtureName));
+        Request := GetLayoutRequest(FixtureName, EmptyGuid);
+        Request.Remove('appId');
+        Request.Add('layoutFormat', 'RDLC');
+        Request.Add('layoutBase64', Exported);
+        Execute("Message Type ori"::"Orchestrator.ReportLayout.Set", Request);
+        Request.Remove('layoutFormat');
+        Request.Remove('layoutBase64');
+
+        Response := Execute("Message Type ori"::"Orchestrator.ReportLayout.Get", Request);
+
+        Assert.AreEqual(Format(EmptyGuid, 0, 4), Response.GetText('appId'), 'Resolved zero-GUID owner');
+        Assert.AreEqual(Exported, Response.GetText('layoutBase64'), 'User layout bytes unchanged');
+        TenantLayout.Get(Report::"Layout Sample Report ori", FixtureName, EmptyGuid);
+        TenantLayout.Delete(true);
+    end;
+
+    /// <summary>Explicit wrong and zero GUIDs do not fall back to the only extension owner.</summary>
+    [Test]
+    procedure Scenario_AC04_ExplicitIdDoesNotFallBack()
+    var
+        Layout: Record "Report Layout List";
+        EmptyGuid: Guid;
+    begin
+        FindSampleLayout(Layout);
+
+        asserterror Execute("Message Type ori"::"Orchestrator.ReportLayout.Get", GetLayoutRequest(Layout.Name, CreateGuid()));
+        Assert.ExpectedError('not found');
+
+        asserterror Execute("Message Type ori"::"Orchestrator.ReportLayout.Get", GetLayoutRequest(Layout.Name, EmptyGuid));
+        Assert.ExpectedError('not found');
+    end;
+
+    /// <summary>Invalid appId text is rejected instead of treated as omission.</summary>
+    [Test]
+    procedure Scenario_AC05_RejectsInvalidAppId()
+    var
+        Layout: Record "Report Layout List";
+        Request: JsonObject;
+    begin
+        FindSampleLayout(Layout);
+        Request := GetLayoutRequest(Layout.Name, Layout."Application ID");
+        Request.Replace('appId', 'not-a-guid');
+
+        asserterror Execute("Message Type ori"::"Orchestrator.ReportLayout.Get", Request);
+        Assert.ExpectedError('appId must be a valid GUID');
+    end;
+
+    /// <summary>Several owners cannot be resolved by name alone unless one is the legacy zero owner.</summary>
+    [Test]
+    procedure Scenario_AC06_RejectsAmbiguousOwners()
+    var
+        TempLayout: Record "Report Layout List" temporary;
+        Handler: Codeunit "Report Layout Read Handler ori";
+        EmptyGuid: Guid;
+    begin
+        InsertLayoutIdentity(TempLayout, CreateGuid());
+        InsertLayoutIdentity(TempLayout, CreateGuid());
+
+        asserterror Handler.ResolveLayout(TempLayout, Report::"Layout Sample Report ori", 'Shared.rdlc', false, EmptyGuid);
+        Assert.ExpectedError('Pass appId from Orchestrator.ReportLayout.List.');
+
+        InsertLayoutIdentity(TempLayout, EmptyGuid);
+        Handler.ResolveLayout(TempLayout, Report::"Layout Sample Report ori", 'Shared.rdlc', false, EmptyGuid);
+        Assert.IsTrue(IsNullGuid(TempLayout."Application ID"), 'Zero GUID takes precedence even when extension owners also match');
+    end;
+
     /// <summary>Creates a user layout through the existing Set path, lists and exports it exactly, then deletes it.</summary>
     [Test]
     procedure OwnUserLayoutRoundTripsBytes()
@@ -307,6 +414,15 @@ codeunit 96409 "Report Layout Read Tests ori"
         Layout.SetRange("User Defined", false);
         Layout.SetLoadFields(Name, "Application ID");
         Assert.IsTrue(Layout.FindFirst(), 'Own installed sample report layout exists');
+    end;
+
+    local procedure InsertLayoutIdentity(var TempLayout: Record "Report Layout List" temporary; AppId: Guid)
+    begin
+        TempLayout.Init();
+        TempLayout."Report ID" := Report::"Layout Sample Report ori";
+        TempLayout.Name := 'Shared.rdlc';
+        TempLayout."Application ID" := AppId;
+        TempLayout.Insert();
     end;
 
     local procedure GetLayoutRequest(LayoutName: Text; AppId: Guid) Request: JsonObject

@@ -5,6 +5,11 @@ All notable changes to Bifrost Orchestrator are documented here.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this app uses
 Business Central release versioning (`major.minor.build.revision`).
 
+## [Unreleased] — Issue #293
+
+### Fixed
+- `Orchestrator.ReportLayout.Get` now exports an unambiguous extension layout by report ID and name, returning the selected layout's `appId`. Omission still prefers a zero-GUID layout, and ambiguous names require an explicit `appId` from List. Explicit IDs, including zero, still match exactly. No new object IDs.
+
 ## [Unreleased] — Issue #288
 
 ### Added
