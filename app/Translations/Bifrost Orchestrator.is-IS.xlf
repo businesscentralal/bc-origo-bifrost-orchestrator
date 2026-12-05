@@ -117,6 +117,162 @@
           <note from="Developer" annotates="general" priority="2">is-IS=Umbreytingarregla</note>
           <note from="Xliff Generator" annotates="general" priority="3">Table Copy Field Mapping ori - Field Transformation Rule - Property Caption</note>
         </trans-unit>
+        <trans-unit id="Table 2545924607 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Copy Field Rule</source>
+          <target>Afritunarregla reits</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Afritunarregla reits</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table Copy Field Rule ori - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Table 2545924607 - NamedType 430254759" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Rename is not supported for mapping configuration. Block the mapping instead.</source>
+          <target>Ekki er hægt að endurnefna vörpunarstillingar. Lokaðu vörpuninni í staðinn.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Ekki er hægt að endurnefna vörpunarstillingar. Lokaðu vörpuninni í staðinn.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table Copy Field Rule ori - NamedType RenameErr</note>
+        </trans-unit>
+        <trans-unit id="Table 2545924607 - Field 3716523614 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Specifies argument 1 for this mapping.</source>
+          <target>Tilgreinir viðfang 1 fyrir þessa vörpun.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Tilgreinir viðfang 1 fyrir þessa vörpun.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table Copy Field Rule ori - Field Argument 1 - Property ToolTip</note>
+        </trans-unit>
+        <trans-unit id="Table 2545924607 - Field 3716523614 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Argument 1</source>
+          <target>Viðfang 1</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Viðfang 1</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table Copy Field Rule ori - Field Argument 1 - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Table 2545924607 - Field 1803433763 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Specifies argument 2 for this mapping.</source>
+          <target>Tilgreinir viðfang 2 fyrir þessa vörpun.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Tilgreinir viðfang 2 fyrir þessa vörpun.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table Copy Field Rule ori - Field Argument 2 - Property ToolTip</note>
+        </trans-unit>
+        <trans-unit id="Table 2545924607 - Field 1803433763 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Argument 2</source>
+          <target>Viðfang 2</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Viðfang 2</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table Copy Field Rule ori - Field Argument 2 - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Table 2545924607 - Field 2441130380 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Specifies argument 3 for this mapping.</source>
+          <target>Tilgreinir viðfang 3 fyrir þessa vörpun.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Tilgreinir viðfang 3 fyrir þessa vörpun.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table Copy Field Rule ori - Field Argument 3 - Property ToolTip</note>
+        </trans-unit>
+        <trans-unit id="Table 2545924607 - Field 2441130380 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Argument 3</source>
+          <target>Viðfang 3</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Viðfang 3</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table Copy Field Rule ori - Field Argument 3 - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Table 2545924607 - Field 1904569130 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Specifies bc transformation rule for this mapping.</source>
+          <target>Tilgreinir bc umbreytingarregla fyrir þessa vörpun.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Tilgreinir bc umbreytingarregla fyrir þessa vörpun.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table Copy Field Rule ori - Field BC Transformation Rule - Property ToolTip</note>
+        </trans-unit>
+        <trans-unit id="Table 2545924607 - Field 1904569130 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>BC Transformation Rule</source>
+          <target>BC umbreytingarregla</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=BC umbreytingarregla</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table Copy Field Rule ori - Field BC Transformation Rule - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Table 2545924607 - Field 2951992125 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Specifies destination field id for this mapping.</source>
+          <target>Tilgreinir kenni viðtökureits fyrir þessa vörpun.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Tilgreinir kenni viðtökureits fyrir þessa vörpun.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table Copy Field Rule ori - Field Destination Field ID - Property ToolTip</note>
+        </trans-unit>
+        <trans-unit id="Table 2545924607 - Field 2951992125 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Destination Field ID</source>
+          <target>Kenni viðtökureits</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Kenni viðtökureits</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table Copy Field Rule ori - Field Destination Field ID - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Table 2545924607 - Field 1622827531 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Specifies mapping id for this mapping.</source>
+          <target>Tilgreinir vörpunarkenni fyrir þessa vörpun.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Tilgreinir vörpunarkenni fyrir þessa vörpun.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table Copy Field Rule ori - Field Mapping ID - Property ToolTip</note>
+        </trans-unit>
+        <trans-unit id="Table 2545924607 - Field 1622827531 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Mapping ID</source>
+          <target>Vörpunarkenni</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Vörpunarkenni</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table Copy Field Rule ori - Field Mapping ID - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Table 2545924607 - Field 2981783414 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Specifies require related for this mapping.</source>
+          <target>Tilgreinir krefjast tengdrar færslu fyrir þessa vörpun.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Tilgreinir krefjast tengdrar færslu fyrir þessa vörpun.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table Copy Field Rule ori - Field Require Related - Property ToolTip</note>
+        </trans-unit>
+        <trans-unit id="Table 2545924607 - Field 2981783414 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Require Related</source>
+          <target>Krefjast tengdrar færslu</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Krefjast tengdrar færslu</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table Copy Field Rule ori - Field Require Related - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Table 2545924607 - Field 3014885516 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Specifies sequence no. for this mapping.</source>
+          <target>Tilgreinir raðnúmer fyrir þessa vörpun.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Tilgreinir raðnúmer fyrir þessa vörpun.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table Copy Field Rule ori - Field Sequence No. - Property ToolTip</note>
+        </trans-unit>
+        <trans-unit id="Table 2545924607 - Field 3014885516 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Sequence No.</source>
+          <target>Raðnúmer</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Raðnúmer</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table Copy Field Rule ori - Field Sequence No. - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Table 2545924607 - Field 3784552926 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Specifies source field id for this mapping.</source>
+          <target>Tilgreinir kenni upprunareits fyrir þessa vörpun.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Tilgreinir kenni upprunareits fyrir þessa vörpun.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table Copy Field Rule ori - Field Source Field ID - Property ToolTip</note>
+        </trans-unit>
+        <trans-unit id="Table 2545924607 - Field 3784552926 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Source Field ID</source>
+          <target>Kenni upprunareits</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Kenni upprunareits</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table Copy Field Rule ori - Field Source Field ID - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Table 2545924607 - Field 3612416368 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Specifies transform for this mapping.</source>
+          <target>Tilgreinir umbreyting fyrir þessa vörpun.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Tilgreinir umbreyting fyrir þessa vörpun.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table Copy Field Rule ori - Field Transform - Property ToolTip</note>
+        </trans-unit>
+        <trans-unit id="Table 2545924607 - Field 3612416368 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Transform</source>
+          <target>Umbreyting</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Umbreyting</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table Copy Field Rule ori - Field Transform - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Table 2545924607 - Field 3272773416 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Specifies validate field for this mapping.</source>
+          <target>Tilgreinir sannprófa reit fyrir þessa vörpun.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Tilgreinir sannprófa reit fyrir þessa vörpun.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table Copy Field Rule ori - Field Validate Field - Property ToolTip</note>
+        </trans-unit>
+        <trans-unit id="Table 2545924607 - Field 3272773416 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Validate Field</source>
+          <target>Sannprófa reit</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Sannprófa reit</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table Copy Field Rule ori - Field Validate Field - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Table 2545924607 - Field 3458626054 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Specifies value map code for this mapping.</source>
+          <target>Tilgreinir kóði gildavörpunar fyrir þessa vörpun.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Tilgreinir kóði gildavörpunar fyrir þessa vörpun.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table Copy Field Rule ori - Field Value Map Code - Property ToolTip</note>
+        </trans-unit>
+        <trans-unit id="Table 2545924607 - Field 3458626054 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Value Map Code</source>
+          <target>Kóði gildavörpunar</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Kóði gildavörpunar</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table Copy Field Rule ori - Field Value Map Code - Property Caption</note>
+        </trans-unit>
         <trans-unit id="Table 3499757020 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
           <source>Copy Plan Field</source>
           <target>Reitur afritunaráætlunar</target>
@@ -363,11 +519,65 @@
           <note from="Developer" annotates="general" priority="2">is-IS=Þú getur ekki eytt þessari töfluvörpun þar sem það eru til undirtöfluvarpanir sem tengjast þessari vörpun.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Table Copy Table Mapping ori - NamedType DeleteWithChildrenErr</note>
         </trans-unit>
+        <trans-unit id="Table 4188658997 - NamedType 1985921843" size-unit="char" translate="yes" xml:space="preserve">
+          <source>The mapping ID cannot be renamed.</source>
+          <target>Ekki er hægt að endurnefna vörpunarkennið.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Ekki er hægt að endurnefna vörpunarkennið.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table Copy Table Mapping ori - NamedType RenameMappingErr</note>
+        </trans-unit>
         <trans-unit id="Table 4188658997 - NamedType 1660612816" size-unit="char" translate="yes" xml:space="preserve">
           <source>%1 and %2 can not be the same table Id!</source>
           <target>%1 og %2 geta ekki verið sama töflukennið!</target>
           <note from="Developer" annotates="general" priority="2">%1 = Parent Source Table ID, %2 = Source Table ID, is-IS=%1 og %2 geta ekki verið sama töflukennið!</note>
           <note from="Xliff Generator" annotates="general" priority="3">Table Copy Table Mapping ori - NamedType SameTableIdErr</note>
+        </trans-unit>
+        <trans-unit id="Table 4188658997 - Field 596754667 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Specifies batch size for this mapping.</source>
+          <target>Tilgreinir lotustærð fyrir þessa vörpun.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Tilgreinir lotustærð fyrir þessa vörpun.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table Copy Table Mapping ori - Field Batch Size - Property ToolTip</note>
+        </trans-unit>
+        <trans-unit id="Table 4188658997 - Field 596754667 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Batch Size</source>
+          <target>Lotustærð</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Lotustærð</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table Copy Table Mapping ori - Field Batch Size - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Table 4188658997 - Field 3543129988 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Specifies blocked for this mapping.</source>
+          <target>Tilgreinir lokað fyrir þessa vörpun.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Tilgreinir lokað fyrir þessa vörpun.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table Copy Table Mapping ori - Field Blocked - Property ToolTip</note>
+        </trans-unit>
+        <trans-unit id="Table 4188658997 - Field 3543129988 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Blocked</source>
+          <target>Lokað</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Lokað</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table Copy Table Mapping ori - Field Blocked - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Table 4188658997 - Field 3004954119 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Specifies code for this mapping.</source>
+          <target>Tilgreinir kóði fyrir þessa vörpun.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Tilgreinir kóði fyrir þessa vörpun.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table Copy Table Mapping ori - Field Code - Property ToolTip</note>
+        </trans-unit>
+        <trans-unit id="Table 4188658997 - Field 3004954119 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Code</source>
+          <target>Kóði</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Kóði</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table Copy Table Mapping ori - Field Code - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Table 4188658997 - Field 1750377271 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Specifies conflict mode for this mapping.</source>
+          <target>Tilgreinir árekstrarhamur fyrir þessa vörpun.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Tilgreinir árekstrarhamur fyrir þessa vörpun.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table Copy Table Mapping ori - Field Conflict Mode - Property ToolTip</note>
+        </trans-unit>
+        <trans-unit id="Table 4188658997 - Field 1750377271 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Conflict Mode</source>
+          <target>Árekstrarhamur</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Árekstrarhamur</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table Copy Table Mapping ori - Field Conflict Mode - Property Caption</note>
         </trans-unit>
         <trans-unit id="Table 4188658997 - Field 235015414 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
           <source>Specifies the value of the Copy Method field.</source>
@@ -392,6 +602,18 @@
           <target>Gagnasnið mátskóti</target>
           <note from="Developer" annotates="general" priority="2">is-IS=Gagnasnið mátskóti</note>
           <note from="Xliff Generator" annotates="general" priority="3">Table Copy Table Mapping ori - Field Data Template Code - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Table 4188658997 - Field 3461834954 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Specifies description for this mapping.</source>
+          <target>Tilgreinir lýsing fyrir þessa vörpun.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Tilgreinir lýsing fyrir þessa vörpun.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table Copy Table Mapping ori - Field Description - Property ToolTip</note>
+        </trans-unit>
+        <trans-unit id="Table 4188658997 - Field 3461834954 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Description</source>
+          <target>Lýsing</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Lýsing</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table Copy Table Mapping ori - Field Description - Property Caption</note>
         </trans-unit>
         <trans-unit id="Table 4188658997 - Field 3342193144 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
           <source>Specifies the value of the Destination Table Caption field.</source>
@@ -465,6 +687,42 @@
           <note from="Developer" annotates="general" priority="2">is-IS=Afrita handvirkt</note>
           <note from="Xliff Generator" annotates="general" priority="3">Table Copy Table Mapping ori - Field Manual Copy - Property Caption</note>
         </trans-unit>
+        <trans-unit id="Table 4188658997 - Field 391023702 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Specifies match fields for this mapping.</source>
+          <target>Tilgreinir samsvörunarreitir fyrir þessa vörpun.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Tilgreinir samsvörunarreitir fyrir þessa vörpun.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table Copy Table Mapping ori - Field Match Fields - Property ToolTip</note>
+        </trans-unit>
+        <trans-unit id="Table 4188658997 - Field 391023702 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Match Fields</source>
+          <target>Samsvörunarreitir</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Samsvörunarreitir</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table Copy Table Mapping ori - Field Match Fields - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Table 4188658997 - Field 2786451508 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Specifies match strategy for this mapping.</source>
+          <target>Tilgreinir samsvörunaraðferð fyrir þessa vörpun.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Tilgreinir samsvörunaraðferð fyrir þessa vörpun.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table Copy Table Mapping ori - Field Match Strategy - Property ToolTip</note>
+        </trans-unit>
+        <trans-unit id="Table 4188658997 - Field 2786451508 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Match Strategy</source>
+          <target>Samsvörunaraðferð</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Samsvörunaraðferð</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table Copy Table Mapping ori - Field Match Strategy - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Table 4188658997 - Field 1650941299 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Specifies on error for this mapping.</source>
+          <target>Tilgreinir við villu fyrir þessa vörpun.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Tilgreinir við villu fyrir þessa vörpun.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table Copy Table Mapping ori - Field On Error - Property ToolTip</note>
+        </trans-unit>
+        <trans-unit id="Table 4188658997 - Field 1650941299 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>On Error</source>
+          <target>Við villu</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Við villu</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table Copy Table Mapping ori - Field On Error - Property Caption</note>
+        </trans-unit>
         <trans-unit id="Table 4188658997 - Field 3640165302 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
           <source>Specifies the value of the Parent Source Table ID field.</source>
           <target>Tilgreinir gildi reitsins töflukenni upprunastaðs foreldris.</target>
@@ -482,6 +740,30 @@
           <target>Framsetningarröð</target>
           <note from="Developer" annotates="general" priority="2">is-IS=Framsetningarröð</note>
           <note from="Xliff Generator" annotates="general" priority="3">Table Copy Table Mapping ori - Field Presentation Order - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Table 4188658997 - Field 2473501570 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Specifies run insert trigger for this mapping.</source>
+          <target>Tilgreinir keyra stofnunarkveikju fyrir þessa vörpun.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Tilgreinir keyra stofnunarkveikju fyrir þessa vörpun.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table Copy Table Mapping ori - Field Run Insert Trigger - Property ToolTip</note>
+        </trans-unit>
+        <trans-unit id="Table 4188658997 - Field 2473501570 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Run Insert Trigger</source>
+          <target>Keyra stofnunarkveikju</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Keyra stofnunarkveikju</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table Copy Table Mapping ori - Field Run Insert Trigger - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Table 4188658997 - Field 1137657443 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Specifies run modify trigger for this mapping.</source>
+          <target>Tilgreinir keyra breytingarkveikju fyrir þessa vörpun.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Tilgreinir keyra breytingarkveikju fyrir þessa vörpun.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table Copy Table Mapping ori - Field Run Modify Trigger - Property ToolTip</note>
+        </trans-unit>
+        <trans-unit id="Table 4188658997 - Field 1137657443 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Run Modify Trigger</source>
+          <target>Keyra breytingarkveikju</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Keyra breytingarkveikju</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table Copy Table Mapping ori - Field Run Modify Trigger - Property Caption</note>
         </trans-unit>
         <trans-unit id="Table 4188658997 - Field 3793209967 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
           <source>Specifies the value of the Source Table Caption field.</source>
@@ -512,6 +794,168 @@
           <target>Töflukenni upprunastaðs</target>
           <note from="Developer" annotates="general" priority="2">is-IS=Töflukenni upprunastaðs</note>
           <note from="Xliff Generator" annotates="general" priority="3">Table Copy Table Mapping ori - Field Source Table ID - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Table 4188658997 - Field 3231026338 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Specifies source table view for this mapping.</source>
+          <target>Tilgreinir sýn upprunatöflu fyrir þessa vörpun.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Tilgreinir sýn upprunatöflu fyrir þessa vörpun.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table Copy Table Mapping ori - Field Source Table View - Property ToolTip</note>
+        </trans-unit>
+        <trans-unit id="Table 4188658997 - Field 3231026338 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Source Table View</source>
+          <target>Sýn upprunatöflu</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Sýn upprunatöflu</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table Copy Table Mapping ori - Field Source Table View - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Table 4188658997 - Field 1436659689 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Specifies validate fields for this mapping.</source>
+          <target>Tilgreinir sannprófa reiti fyrir þessa vörpun.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Tilgreinir sannprófa reiti fyrir þessa vörpun.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table Copy Table Mapping ori - Field Validate Fields - Property ToolTip</note>
+        </trans-unit>
+        <trans-unit id="Table 4188658997 - Field 1436659689 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Validate Fields</source>
+          <target>Sannprófa reiti</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Sannprófa reiti</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table Copy Table Mapping ori - Field Validate Fields - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Table 4188658997 - Field 237762718 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Specifies version for this mapping.</source>
+          <target>Tilgreinir útgáfa fyrir þessa vörpun.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Tilgreinir útgáfa fyrir þessa vörpun.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table Copy Table Mapping ori - Field Version - Property ToolTip</note>
+        </trans-unit>
+        <trans-unit id="Table 4188658997 - Field 237762718 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Version</source>
+          <target>Útgáfa</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Útgáfa</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table Copy Table Mapping ori - Field Version - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Table 3627890518 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Copy Value Map Entry</source>
+          <target>Færsla gildavörpunar</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Færsla gildavörpunar</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table Copy Value Map Entry ori - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Table 3627890518 - NamedType 430254759" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Rename is not supported for mapping configuration. Block the mapping instead.</source>
+          <target>Ekki er hægt að endurnefna vörpunarstillingar. Lokaðu vörpuninni í staðinn.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Ekki er hægt að endurnefna vörpunarstillingar. Lokaðu vörpuninni í staðinn.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table Copy Value Map Entry ori - NamedType RenameErr</note>
+        </trans-unit>
+        <trans-unit id="Table 3627890518 - Field 3004954119 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Specifies code for this mapping.</source>
+          <target>Tilgreinir kóði fyrir þessa vörpun.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Tilgreinir kóði fyrir þessa vörpun.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table Copy Value Map Entry ori - Field Code - Property ToolTip</note>
+        </trans-unit>
+        <trans-unit id="Table 3627890518 - Field 3004954119 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Code</source>
+          <target>Kóði</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Kóði</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table Copy Value Map Entry ori - Field Code - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Table 3627890518 - Field 1958180954 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Specifies from for this mapping.</source>
+          <target>Tilgreinir frá fyrir þessa vörpun.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Tilgreinir frá fyrir þessa vörpun.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table Copy Value Map Entry ori - Field From - Property ToolTip</note>
+        </trans-unit>
+        <trans-unit id="Table 3627890518 - Field 1958180954 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>From</source>
+          <target>Frá</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Frá</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table Copy Value Map Entry ori - Field From - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Table 3627890518 - Field 1622827531 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Specifies mapping id for this mapping.</source>
+          <target>Tilgreinir vörpunarkenni fyrir þessa vörpun.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Tilgreinir vörpunarkenni fyrir þessa vörpun.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table Copy Value Map Entry ori - Field Mapping ID - Property ToolTip</note>
+        </trans-unit>
+        <trans-unit id="Table 3627890518 - Field 1622827531 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Mapping ID</source>
+          <target>Vörpunarkenni</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Vörpunarkenni</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table Copy Value Map Entry ori - Field Mapping ID - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Table 3627890518 - Field 3483619077 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Specifies to for this mapping.</source>
+          <target>Tilgreinir til fyrir þessa vörpun.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Tilgreinir til fyrir þessa vörpun.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table Copy Value Map Entry ori - Field To - Property ToolTip</note>
+        </trans-unit>
+        <trans-unit id="Table 3627890518 - Field 3483619077 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>To</source>
+          <target>Til</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Til</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table Copy Value Map Entry ori - Field To - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Table 1679976946 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Copy Value Map</source>
+          <target>Gildavörpun afritunar</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Gildavörpun afritunar</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table Copy Value Map ori - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Table 1679976946 - NamedType 430254759" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Rename is not supported for mapping configuration. Block the mapping instead.</source>
+          <target>Ekki er hægt að endurnefna vörpunarstillingar. Lokaðu vörpuninni í staðinn.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Ekki er hægt að endurnefna vörpunarstillingar. Lokaðu vörpuninni í staðinn.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table Copy Value Map ori - NamedType RenameErr</note>
+        </trans-unit>
+        <trans-unit id="Table 1679976946 - Field 3004954119 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Specifies code for this mapping.</source>
+          <target>Tilgreinir kóði fyrir þessa vörpun.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Tilgreinir kóði fyrir þessa vörpun.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table Copy Value Map ori - Field Code - Property ToolTip</note>
+        </trans-unit>
+        <trans-unit id="Table 1679976946 - Field 3004954119 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Code</source>
+          <target>Kóði</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Kóði</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table Copy Value Map ori - Field Code - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Table 1679976946 - Field 1498800606 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Specifies default behaviour for this mapping.</source>
+          <target>Tilgreinir sjálfgefin hegðun fyrir þessa vörpun.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Tilgreinir sjálfgefin hegðun fyrir þessa vörpun.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table Copy Value Map ori - Field Default Behaviour - Property ToolTip</note>
+        </trans-unit>
+        <trans-unit id="Table 1679976946 - Field 1498800606 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Default Behaviour</source>
+          <target>Sjálfgefin hegðun</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Sjálfgefin hegðun</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table Copy Value Map ori - Field Default Behaviour - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Table 1679976946 - Field 1498800606 - Property 62802879" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Fail,Skip row,Constant</source>
+          <target>Villa,Sleppa línu,Fasti</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Villa,Sleppa línu,Fasti</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table Copy Value Map ori - Field Default Behaviour - Property OptionCaption</note>
+        </trans-unit>
+        <trans-unit id="Table 1679976946 - Field 2913739292 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Specifies default value for this mapping.</source>
+          <target>Tilgreinir sjálfgefið gildi fyrir þessa vörpun.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Tilgreinir sjálfgefið gildi fyrir þessa vörpun.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table Copy Value Map ori - Field Default Value - Property ToolTip</note>
+        </trans-unit>
+        <trans-unit id="Table 1679976946 - Field 2913739292 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Default Value</source>
+          <target>Sjálfgefið gildi</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Sjálfgefið gildi</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table Copy Value Map ori - Field Default Value - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Table 1679976946 - Field 1622827531 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Specifies mapping id for this mapping.</source>
+          <target>Tilgreinir vörpunarkenni fyrir þessa vörpun.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Tilgreinir vörpunarkenni fyrir þessa vörpun.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table Copy Value Map ori - Field Mapping ID - Property ToolTip</note>
+        </trans-unit>
+        <trans-unit id="Table 1679976946 - Field 1622827531 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Mapping ID</source>
+          <target>Vörpunarkenni</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Vörpunarkenni</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table Copy Value Map ori - Field Mapping ID - Property Caption</note>
         </trans-unit>
         <trans-unit id="Table 3364439874 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
           <source>Bifrost JQ Parameter</source>
@@ -1803,6 +2247,48 @@
           <note from="Developer" annotates="general" priority="2">is-IS=Samantekt</note>
           <note from="Xliff Generator" annotates="general" priority="3">Table Table Data Row ori - Field Summary - Property Caption</note>
         </trans-unit>
+        <trans-unit id="Codeunit 4162871117 - NamedType 3625180877" size-unit="char" translate="yes" xml:space="preserve">
+          <source>ClassificationDowngrade: table %1, field %2, rule %3 cannot write to an open field.</source>
+          <target>ClassificationDowngrade: tafla %1, reitur %2, regla %3 má ekki skrifa í opinn reit.</target>
+          <note from="Developer" annotates="general" priority="2">%1 = source table ID, %2 = source field ID, %3 = destination field ID, is-IS=ClassificationDowngrade: tafla %1, reitur %2, regla %3 má ekki skrifa í opinn reit.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Copy Mapping Check ori - NamedType ClassificationErr</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 4162871117 - NamedType 1913014239" size-unit="char" translate="yes" xml:space="preserve">
+          <source>InvalidTree: the mapping hierarchy contains a cycle or an ambiguous parent.</source>
+          <target>InvalidTree: vörpunartréð inniheldur hring eða óljóst foreldri.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=InvalidTree: vörpunartréð inniheldur hring eða óljóst foreldri.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Copy Mapping Check ori - NamedType CycleErr</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 4162871117 - NamedType 1639785641" size-unit="char" translate="yes" xml:space="preserve">
+          <source>DuplicateCode: the mapping code is already in use.</source>
+          <target>DuplicateCode: vörpunarkóðinn er þegar í notkun.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=DuplicateCode: vörpunarkóðinn er þegar í notkun.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Copy Mapping Check ori - NamedType DuplicateCodeErr</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 4162871117 - NamedType 199971095" size-unit="char" translate="yes" xml:space="preserve">
+          <source>InvalidFilter: table %1 has an invalid or restricted source view.</source>
+          <target>InvalidFilter: tafla %1 hefur ógilda eða takmarkaða upprunasýn.</target>
+          <note from="Developer" annotates="general" priority="2">%1 = source table ID, is-IS=InvalidFilter: tafla %1 hefur ógilda eða takmarkaða upprunasýn.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Copy Mapping Check ori - NamedType FilterErr</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 4162871117 - NamedType 3351274" size-unit="char" translate="yes" xml:space="preserve">
+          <source>NotFound: copy mapping not found.</source>
+          <target>NotFound: afritunarvörpun fannst ekki.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=NotFound: afritunarvörpun fannst ekki.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Copy Mapping Check ori - NamedType NotFoundErr</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 4162871117 - NamedType 529108071" size-unit="char" translate="yes" xml:space="preserve">
+          <source>CopyPolicy: table %1, field %2, rule %3 is not permitted.</source>
+          <target>CopyPolicy: tafla %1, reitur %2, regla %3 er ekki leyfð.</target>
+          <note from="Developer" annotates="general" priority="2">%1 = table ID, %2 = field ID, %3 = policy rule, is-IS=CopyPolicy: tafla %1, reitur %2, regla %3 er ekki leyfð.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Copy Mapping Check ori - NamedType PolicyErr</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 4162871117 - NamedType 2546448333" size-unit="char" translate="yes" xml:space="preserve">
+          <source>InvalidRule: table %1, field %2, rule %3 has incompatible metadata or arguments.</source>
+          <target>InvalidRule: tafla %1, reitur %2, regla %3 hefur ósamhæf lýsigögn eða viðföng.</target>
+          <note from="Developer" annotates="general" priority="2">%1 = target table ID, %2 = target field ID, %3 = transform ordinal, is-IS=InvalidRule: tafla %1, reitur %2, regla %3 hefur ósamhæf lýsigögn eða viðföng.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Copy Mapping Check ori - NamedType RuleErr</note>
+        </trans-unit>
         <trans-unit id="Codeunit 2797933787 - NamedType 1913014239" size-unit="char" translate="yes" xml:space="preserve">
           <source>Copy plan %1 occurs twice in the parent hierarchy.</source>
           <target>Afritunaráætlunin %1 kemur tvisvar fyrir í stigveldi yfirskipaðra áætlana.</target>
@@ -2786,6 +3272,66 @@
           <target>Lestu yfirlit yfir skilaboðategundir Bifröst stjórnanda og uppsetningarleiðbeiningar. Lesaðgerð. Notaðu Help.Implementation.Get fyrir samning einnar tegundar.</target>
           <note from="Developer" annotates="general" priority="2">is-IS=Lestu yfirlit yfir skilaboðategundir Bifröst stjórnanda og uppsetningarleiðbeiningar. Lesaðgerð. Notaðu Help.Implementation.Get fyrir samning einnar tegundar.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit Help Get Impl ori - Method GetSelectionDescription - NamedType SelectionLbl</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 293043543 - Method 2427444210 - NamedType 1582893390" size-unit="char" translate="yes" xml:space="preserve">
+          <source>## Authoring Copy Table Mappings</source>
+          <target>## Skilgreina afritunarvarpanir</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=## Skilgreina afritunarvarpanir</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Help ori - Method BuildCopyAuthoring - NamedType TitleLbl</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 293043543 - Method 2427444210 - NamedType 3783589672" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Write mapping definitions with Data.Records.Set and read them with Data.Records.Get. Never send source row data. Only the user recorded in SystemModifiedBy may edit the mapping; another user receives the same NotFound refusal as a missing mapping.</source>
+          <target>Skrifaðu vörpunarskilgreiningar með Data.Records.Set og lestu þær með Data.Records.Get. Sendu aldrei gögn úr upprunalínum. Aðeins notandinn í SystemModifiedBy má breyta vörpuninni; annar notandi fær sama NotFound svar og fyrir vörpun sem vantar.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Skrifaðu vörpunarskilgreiningar með Data.Records.Set og lestu þær með Data.Records.Get. Sendu aldrei gögn úr upprunalínum. Aðeins notandinn í SystemModifiedBy má breyta vörpuninni; annar notandi fær sama NotFound svar og fyrir vörpun sem vantar.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Help ori - Method BuildCopyAuthoring - NamedType IntroLbl</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 293043543 - Method 2427444210 - NamedType 3868920883" size-unit="char" translate="yes" xml:space="preserve">
+          <source>1. Create Copy Table Mapping ori: a new ID (GUID), unique Code, Description, Source Table ID, Destination Table ID and Source Table View. Choose Match Strategy, Conflict Mode, On Error and Batch Size (1–5000, default 500). Validate Fields, Run Insert Trigger and Run Modify Trigger default to true; you may turn them off when table permissions and Foundation policy allow the mapping.</source>
+          <target>1. Stofnaðu Copy Table Mapping ori: nýtt ID (GUID), einkvæman Code, Description, Source Table ID, Destination Table ID og Source Table View. Veldu Match Strategy, Conflict Mode, On Error og Batch Size (1–5000, sjálfgefið 500). Validate Fields, Run Insert Trigger og Run Modify Trigger eru sjálfgefið virk; þú mátt slökkva á þeim þegar töfluheimildir og reglur Foundation leyfa vörpunina.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=1. Stofnaðu Copy Table Mapping ori: nýtt ID (GUID), einkvæman Code, Description, Source Table ID, Destination Table ID og Source Table View. Veldu Match Strategy, Conflict Mode, On Error og Batch Size (1–5000, sjálfgefið 500). Validate Fields, Run Insert Trigger og Run Modify Trigger eru sjálfgefið virk; þú mátt slökkva á þeim þegar töfluheimildir og reglur Foundation leyfa vörpunina.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Help ori - Method BuildCopyAuthoring - NamedType Step1Lbl</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 293043543 - Method 2427444210 - NamedType 4032900822" size-unit="char" translate="yes" xml:space="preserve">
+          <source>2. Create Copy Value Map ori and Copy Value Map Entry ori when values need translation. Both carry Mapping ID and Code; entries carry From and To. Default Behaviour is Fail, SkipRow or Constant.</source>
+          <target>2. Stofnaðu Copy Value Map ori og Copy Value Map Entry ori þegar þarf að varpa gildum. Báðar bera Mapping ID og Code; færslur bera From og To. Default Behaviour er Fail, SkipRow eða Constant.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=2. Stofnaðu Copy Value Map ori og Copy Value Map Entry ori þegar þarf að varpa gildum. Báðar bera Mapping ID og Code; færslur bera From og To. Default Behaviour er Fail, SkipRow eða Constant.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Help ori - Method BuildCopyAuthoring - NamedType Step2Lbl</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 293043543 - Method 2427444210 - NamedType 2006519413" size-unit="char" translate="yes" xml:space="preserve">
+          <source>3. Create Copy Field Rule ori, one row per Destination Field ID. Supply Mapping ID, Source Field ID (0 for generated values), Transform and its arguments. Validate Field is Default, Yes or No; Default inherits Validate Fields.</source>
+          <target>3. Stofnaðu Copy Field Rule ori, eina línu á hvert Destination Field ID. Tilgreindu Mapping ID, Source Field ID (0 fyrir mynduð gildi), Transform og viðföng. Validate Field er Default, Yes eða No; Default erfir Validate Fields.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=3. Stofnaðu Copy Field Rule ori, eina línu á hvert Destination Field ID. Tilgreindu Mapping ID, Source Field ID (0 fyrir mynduð gildi), Transform og viðföng. Validate Field er Default, Yes eða No; Default erfir Validate Fields.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Help ori - Method BuildCopyAuthoring - NamedType Step3Lbl</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 293043543 - Method 2427444210 - NamedType 1924846736" size-unit="char" translate="yes" xml:space="preserve">
+          <source>4. Read the four configuration tables back with Data.Records.Get. Version increases once per configuration edit, including rules, maps, entries and Blocked. Do not supply Version or system fields. Open the header in Copy Table Mapping Card. Copy Fields Mapping still edits the released legacy field mappings, not Copy Field Rule ori.</source>
+          <target>4. Lestu stillingartöflurnar fjórar með Data.Records.Get. Version hækkar einu sinni við hverja stillingabreytingu, þar með taldar reglur, gildavarpanir, færslur og Blocked. Sendu ekki Version eða kerfisreiti. Opnaðu hausinn í Töfluvörpunarspjaldi. Copy Fields Mapping breytir áfram eldri reitavörpunum, ekki Copy Field Rule ori.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=4. Lestu stillingartöflurnar fjórar með Data.Records.Get. Version hækkar einu sinni við hverja stillingabreytingu, þar með taldar reglur, gildavarpanir, færslur og Blocked. Sendu ekki Version eða kerfisreiti. Opnaðu hausinn í Töfluvörpunarspjaldi. Copy Fields Mapping breytir áfram eldri reitavörpunum, ekki Copy Field Rule ori.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Help ori - Method BuildCopyAuthoring - NamedType Step4Lbl</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 293043543 - Method 2427444210 - NamedType 2056343151" size-unit="char" translate="yes" xml:space="preserve">
+          <source>5. When the execution message types are installed, call Orchestrator.CopyMapping.Preview and then Orchestrator.CopyMapping.Enqueue with the returned version and expected count. Authoring itself never copies data.</source>
+          <target>5. Þegar keyrsluskeytagerðirnar eru uppsettar skaltu kalla á Orchestrator.CopyMapping.Preview og síðan Orchestrator.CopyMapping.Enqueue með útgáfu og væntanlegum fjölda úr svarinu. Skilgreiningin sjálf afritar aldrei gögn.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=5. Þegar keyrsluskeytagerðirnar eru uppsettar skaltu kalla á Orchestrator.CopyMapping.Preview og síðan Orchestrator.CopyMapping.Enqueue með útgáfu og væntanlegum fjölda úr svarinu. Skilgreiningin sjálf afritar aldrei gögn.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Help ori - Method BuildCopyAuthoring - NamedType Step5Lbl</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 293043543 - Method 2427444210 - NamedType 2178746386" size-unit="char" translate="yes" xml:space="preserve">
+          <source>6. Stop using a mapping by setting Blocked = true with Data.Records.Set. The owner may clear Blocked again. There is no Bifröst delete path. CopyPolicy identifies a refused table/field/rule; ClassificationDowngrade refuses sensitive-to-open copying; InvalidFilter refuses an unsafe view. Refusals never include a source value.</source>
+          <target>6. Hættu að nota vörpun með því að setja Blocked = true með Data.Records.Set. Eigandinn má opna hana aftur. Engin eyðingarleið er í Bifröst. CopyPolicy tilgreinir töflu/reit/reglu sem er hafnað; ClassificationDowngrade hafnar afritun viðkvæmra gagna í opinn reit; InvalidFilter hafnar óöruggri sýn. Höfnun birtir aldrei upprunagildi.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=6. Hættu að nota vörpun með því að setja Blocked = true með Data.Records.Set. Eigandinn má opna hana aftur. Engin eyðingarleið er í Bifröst. CopyPolicy tilgreinir töflu/reit/reglu sem er hafnað; ClassificationDowngrade hafnar afritun viðkvæmra gagna í opinn reit; InvalidFilter hafnar óöruggri sýn. Höfnun birtir aldrei upprunagildi.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Help ori - Method BuildCopyAuthoring - NamedType Step6Lbl</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 293043543 - Method 2427444210 - NamedType 634184694" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Secret fields follow Foundation read restrictions in every mode: a field Data.Records.Get refuses cannot be a source, destination or filter field. No additional Cloud MaskType metadata check is available. Named codes must be unique; released blank-code mappings are selected by ID only. A new header starts at Version 1; completing its initial fields keeps Version 1. A key-only rule does not bump the version; completing it bumps once, and unchanged writes do not bump.</source>
+          <target>Leynireitir fylgja lestrartakmörkunum Foundation í öllum hamum: reitur sem Data.Records.Get hafnar má ekki vera uppruna-, viðtöku- eða afmörkunarreitur. Engin viðbótarskoðun á MaskType lýsigögnum er tiltæk í Cloud. Kóðar sem eru ekki auðir verða að vera einkvæmir; eldri varpanir með auðan kóða eru aðeins valdar eftir ID. Nýr haus byrjar á Version 1 og helst þar þegar upphafsreitir hans eru fylltir út. Regla með aðeins lykil hækkar ekki útgáfuna; fullgerð regla hækkar hana einu sinni og óbreytt skrif hækka hana ekki.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Leynireitir fylgja lestrartakmörkunum Foundation í öllum hamum: reitur sem Data.Records.Get hafnar má ekki vera uppruna-, viðtöku- eða afmörkunarreitur. Engin viðbótarskoðun á MaskType lýsigögnum er tiltæk í Cloud. Kóðar sem eru ekki auðir verða að vera einkvæmir; eldri varpanir með auðan kóða eru aðeins valdar eftir ID. Nýr haus byrjar á Version 1 og helst þar þegar upphafsreitir hans eru fylltir út. Regla með aðeins lykil hækkar ekki útgáfuna; fullgerð regla hækkar hana einu sinni og óbreytt skrif hækka hana ekki.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Help ori - Method BuildCopyAuthoring - NamedType PolicyLbl</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 293043543 - Method 2427444210 - NamedType 36270934" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Card-token example (use metadata field IDs, never card values): VP-CARDS maps a legacy card table to Treasury Card Token ori, Match Strategy = KeyMap, Conflict Mode = SkipExisting. VP-STATUS maps true → Blocked and false → Active. The eight target rules are ID ← GenerateGuid; Provider ← Constant ValitorPay; Customer No. ← Copy the customer reference with Require Related; Token ← Copy VirtualCardNo; Expiry Month ← Substring ExpDate (1,2); Expiry Year ← Substring ExpDate (3,4); Status ← ValueMap VP-STATUS; Registration Source ← Constant TAKEOVER-VP. The mapping can only be saved while the target is write-open under Foundation policy and the caller has BC permission.</source>
+          <target>Dæmi um kortatákn (notaðu reitakenni lýsigagna, aldrei kortagildi): VP-CARDS varpar eldri kortatöflu í Treasury Card Token ori, Match Strategy = KeyMap, Conflict Mode = SkipExisting. VP-STATUS varpar true → Blocked og false → Active. Átta viðtökureglur eru ID ← GenerateGuid; Provider ← Constant ValitorPay; Customer No. ← Copy tilvísun viðskiptamanns með Require Related; Token ← Copy VirtualCardNo; Expiry Month ← Substring ExpDate (1,2); Expiry Year ← Substring ExpDate (3,4); Status ← ValueMap VP-STATUS; Registration Source ← Constant TAKEOVER-VP. Aðeins má vista vörpunina þegar reglur Foundation leyfa skrif í viðtökutöfluna og notandinn hefur BC-heimild.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Dæmi um kortatákn (notaðu reitakenni lýsigagna, aldrei kortagildi): VP-CARDS varpar eldri kortatöflu í Treasury Card Token ori, Match Strategy = KeyMap, Conflict Mode = SkipExisting. VP-STATUS varpar true → Blocked og false → Active. Átta viðtökureglur eru ID ← GenerateGuid; Provider ← Constant ValitorPay; Customer No. ← Copy tilvísun viðskiptamanns með Require Related; Token ← Copy VirtualCardNo; Expiry Month ← Substring ExpDate (1,2); Expiry Year ← Substring ExpDate (3,4); Status ← ValueMap VP-STATUS; Registration Source ← Constant TAKEOVER-VP. Aðeins má vista vörpunina þegar reglur Foundation leyfa skrif í viðtökutöfluna og notandinn hefur BC-heimild.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Help ori - Method BuildCopyAuthoring - NamedType ExampleLbl</note>
         </trans-unit>
         <trans-unit id="Codeunit 293043543 - Method 1578202400 - NamedType 1806390737" size-unit="char" translate="yes" xml:space="preserve">
           <source>### Retiring a playbook</source>
@@ -11919,11 +12465,191 @@
           <note from="Developer" annotates="general" priority="2">is-IS=Telegram-spjallauðkenni</note>
           <note from="Xliff Generator" annotates="general" priority="3">TableExtension User Setup Ext ori - Field Telegram Chat ID ori - Property Caption</note>
         </trans-unit>
+        <trans-unit id="Enum 3161195184 - EnumValue 2759404613 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>InsertOnly</source>
+          <target>Aðeins stofna</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Aðeins stofna</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Enum Copy Conflict Mode ori - EnumValue InsertOnly - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Enum 3161195184 - EnumValue 1094655662 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>InsertOrModify</source>
+          <target>Stofna eða breyta</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Stofna eða breyta</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Enum Copy Conflict Mode ori - EnumValue InsertOrModify - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Enum 3161195184 - EnumValue 227226688 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>ModifyOnly</source>
+          <target>Aðeins breyta</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Aðeins breyta</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Enum Copy Conflict Mode ori - EnumValue ModifyOnly - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Enum 3161195184 - EnumValue 2355121206 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>SkipExisting</source>
+          <target>Sleppa fyrirliggjandi</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Sleppa fyrirliggjandi</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Enum Copy Conflict Mode ori - EnumValue SkipExisting - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Enum 2169629107 - EnumValue 183296051 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Fields</source>
+          <target>Reitir</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Reitir</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Enum Copy Match Strategy ori - EnumValue Fields - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Enum 2169629107 - EnumValue 2888409821 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>KeyMap</source>
+          <target>Lyklavörpun</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Lyklavörpun</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Enum Copy Match Strategy ori - EnumValue KeyMap - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Enum 2169629107 - EnumValue 2333076789 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>PrimaryKey</source>
+          <target>Frumlykill</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Frumlykill</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Enum Copy Match Strategy ori - EnumValue PrimaryKey - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Enum 2742014372 - EnumValue 228919309 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>SkipRow</source>
+          <target>Sleppa línu</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Sleppa línu</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Enum Copy On Error ori - EnumValue SkipRow - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Enum 2742014372 - EnumValue 915332364 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Stop</source>
+          <target>Stöðva</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Stöðva</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Enum Copy On Error ori - EnumValue Stop - Property Caption</note>
+        </trans-unit>
         <trans-unit id="Enum 2990303016 - EnumValue 990296649 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
           <source>Internal</source>
           <target>Innanhúss</target>
           <note from="Developer" annotates="general" priority="2">is-IS=Innanhúss</note>
           <note from="Xliff Generator" annotates="general" priority="3">Enum Copy Table Data Transfer ori - EnumValue Internal - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Enum 2336522759 - EnumValue 3178349274 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>AutoIncrement</source>
+          <target>Sjálfvirkt númer</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Sjálfvirkt númer</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Enum Copy Transform ori - EnumValue AutoIncrement - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Enum 2336522759 - EnumValue 176652753 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>BCRule</source>
+          <target>BC regla</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=BC regla</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Enum Copy Transform ori - EnumValue BCRule - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Enum 2336522759 - EnumValue 552006252 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>CompanyName</source>
+          <target>Heiti fyrirtækis</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Heiti fyrirtækis</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Enum Copy Transform ori - EnumValue CompanyName - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Enum 2336522759 - EnumValue 809579490 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Constant</source>
+          <target>Fasti</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Fasti</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Enum Copy Transform ori - EnumValue Constant - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Enum 2336522759 - EnumValue 4254856415 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Copy</source>
+          <target>Afrita</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Afrita</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Enum Copy Transform ori - EnumValue Copy - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Enum 2336522759 - EnumValue 2630697924 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>CurrentDateTime</source>
+          <target>Núverandi tími</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Núverandi tími</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Enum Copy Transform ori - EnumValue CurrentDateTime - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Enum 2336522759 - EnumValue 521147009 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>DateFormat</source>
+          <target>Dagsetningarsnið</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Dagsetningarsnið</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Enum Copy Transform ori - EnumValue DateFormat - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Enum 2336522759 - EnumValue 1217103465 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>EnumByName</source>
+          <target>Upptalning eftir heiti</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Upptalning eftir heiti</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Enum Copy Transform ori - EnumValue EnumByName - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Enum 2336522759 - EnumValue 1552427997 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>EnumByOrdinal</source>
+          <target>Upptalning eftir númeri</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Upptalning eftir númeri</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Enum Copy Transform ori - EnumValue EnumByOrdinal - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Enum 2336522759 - EnumValue 2627545416 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>GenerateGuid</source>
+          <target>Búa til GUID</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Búa til GUID</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Enum Copy Transform ori - EnumValue GenerateGuid - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Enum 2336522759 - EnumValue 1736095600 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Negate</source>
+          <target>Snúa formerki</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Snúa formerki</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Enum Copy Transform ori - EnumValue Negate - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Enum 2336522759 - EnumValue 2951007349 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>ParentKey</source>
+          <target>Lykill foreldris</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Lykill foreldris</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Enum Copy Transform ori - EnumValue ParentKey - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Enum 2336522759 - EnumValue 1532252035 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>RegexReplace</source>
+          <target>Regluleg segð</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Regluleg segð</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Enum Copy Transform ori - EnumValue RegexReplace - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Enum 2336522759 - EnumValue 2320886912 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Replace</source>
+          <target>Skipta út</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Skipta út</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Enum Copy Transform ori - EnumValue Replace - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Enum 2336522759 - EnumValue 1931484883 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Substring</source>
+          <target>Hlutstrengur</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Hlutstrengur</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Enum Copy Transform ori - EnumValue Substring - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Enum 2336522759 - EnumValue 3379441404 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Template</source>
+          <target>Sniðmát</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Sniðmát</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Enum Copy Transform ori - EnumValue Template - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Enum 2336522759 - EnumValue 1174510318 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Trim</source>
+          <target>Snyrta</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Snyrta</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Enum Copy Transform ori - EnumValue Trim - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Enum 2336522759 - EnumValue 1078271801 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>ValueMap</source>
+          <target>Gildavörpun</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Gildavörpun</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Enum Copy Transform ori - EnumValue ValueMap - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Enum 2275953605 - EnumValue 1383905037 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Default</source>
+          <target>Sjálfgefið</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Sjálfgefið</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Enum Copy Validate Override ori - EnumValue Default - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Enum 2275953605 - EnumValue 949215307 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>No</source>
+          <target>Nei</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Nei</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Enum Copy Validate Override ori - EnumValue No - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Enum 2275953605 - EnumValue 1517371649 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Yes</source>
+          <target>Já</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Já</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Enum Copy Validate Override ori - EnumValue Yes - Property Caption</note>
         </trans-unit>
         <trans-unit id="Enum 1845063620 - EnumValue 1472620112 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
           <source>EMail</source>
@@ -12135,6 +12861,12 @@
           <note from="Developer" annotates="general" priority="2">is-IS=Breyta formerki upphæðar</note>
           <note from="Xliff Generator" annotates="general" priority="3">EnumExtension Swap Amount Sign ori - EnumValue Swap Amount Sign ori - Property Caption</note>
         </trans-unit>
+        <trans-unit id="PermissionSet 240975570 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Bifrost Copy Mapping Author</source>
+          <target>Bifröst höfundur afritunarvarpana</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Bifröst höfundur afritunarvarpana</note>
+          <note from="Xliff Generator" annotates="general" priority="3">PermissionSet BIFROST CopyAuth ori - Property Caption</note>
+        </trans-unit>
         <trans-unit id="PermissionSet 1202486007 - Property 2879900210" maxwidth="30" size-unit="char" translate="yes" xml:space="preserve">
           <source>Bifrost Orchestrator</source>
           <target>Bifröst stjórnandi</target>
@@ -12170,738 +12902,6 @@
           <target>Bifröst töflugögn lestur</target>
           <note from="Developer" annotates="general" priority="2">is-IS=Bifröst töflugögn lestur</note>
           <note from="Xliff Generator" annotates="general" priority="3">PermissionSet BIFROST TblRead ori - Property Caption</note>
-        </trans-unit>
-        <trans-unit id="Table 2545924607 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
-          <source>Copy Field Rule</source>
-          <target>Afritunarregla reits</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=Afritunarregla reits</note>
-          <note from="Xliff Generator" annotates="general" priority="3">Table Copy Field Rule ori - Property Caption</note>
-        </trans-unit>
-        <trans-unit id="Table 2545924607 - NamedType 430254759" size-unit="char" translate="yes" xml:space="preserve">
-          <source>Rename is not supported for mapping configuration. Block the mapping instead.</source>
-          <target>Ekki er hægt að endurnefna vörpunarstillingar. Lokaðu vörpuninni í staðinn.</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=Ekki er hægt að endurnefna vörpunarstillingar. Lokaðu vörpuninni í staðinn.</note>
-          <note from="Xliff Generator" annotates="general" priority="3">Table Copy Field Rule ori - NamedType RenameErr</note>
-        </trans-unit>
-        <trans-unit id="Table 2545924607 - Field 3716523614 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
-          <source>Specifies argument 1 for this mapping.</source>
-          <target>Tilgreinir viðfang 1 fyrir þessa vörpun.</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=Tilgreinir viðfang 1 fyrir þessa vörpun.</note>
-          <note from="Xliff Generator" annotates="general" priority="3">Table Copy Field Rule ori - Field Argument 1 - Property ToolTip</note>
-        </trans-unit>
-        <trans-unit id="Table 2545924607 - Field 3716523614 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
-          <source>Argument 1</source>
-          <target>Viðfang 1</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=Viðfang 1</note>
-          <note from="Xliff Generator" annotates="general" priority="3">Table Copy Field Rule ori - Field Argument 1 - Property Caption</note>
-        </trans-unit>
-        <trans-unit id="Table 2545924607 - Field 1803433763 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
-          <source>Specifies argument 2 for this mapping.</source>
-          <target>Tilgreinir viðfang 2 fyrir þessa vörpun.</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=Tilgreinir viðfang 2 fyrir þessa vörpun.</note>
-          <note from="Xliff Generator" annotates="general" priority="3">Table Copy Field Rule ori - Field Argument 2 - Property ToolTip</note>
-        </trans-unit>
-        <trans-unit id="Table 2545924607 - Field 1803433763 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
-          <source>Argument 2</source>
-          <target>Viðfang 2</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=Viðfang 2</note>
-          <note from="Xliff Generator" annotates="general" priority="3">Table Copy Field Rule ori - Field Argument 2 - Property Caption</note>
-        </trans-unit>
-        <trans-unit id="Table 2545924607 - Field 2441130380 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
-          <source>Specifies argument 3 for this mapping.</source>
-          <target>Tilgreinir viðfang 3 fyrir þessa vörpun.</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=Tilgreinir viðfang 3 fyrir þessa vörpun.</note>
-          <note from="Xliff Generator" annotates="general" priority="3">Table Copy Field Rule ori - Field Argument 3 - Property ToolTip</note>
-        </trans-unit>
-        <trans-unit id="Table 2545924607 - Field 2441130380 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
-          <source>Argument 3</source>
-          <target>Viðfang 3</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=Viðfang 3</note>
-          <note from="Xliff Generator" annotates="general" priority="3">Table Copy Field Rule ori - Field Argument 3 - Property Caption</note>
-        </trans-unit>
-        <trans-unit id="Table 2545924607 - Field 1904569130 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
-          <source>Specifies bc transformation rule for this mapping.</source>
-          <target>Tilgreinir bc umbreytingarregla fyrir þessa vörpun.</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=Tilgreinir bc umbreytingarregla fyrir þessa vörpun.</note>
-          <note from="Xliff Generator" annotates="general" priority="3">Table Copy Field Rule ori - Field BC Transformation Rule - Property ToolTip</note>
-        </trans-unit>
-        <trans-unit id="Table 2545924607 - Field 1904569130 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
-          <source>BC Transformation Rule</source>
-          <target>BC umbreytingarregla</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=BC umbreytingarregla</note>
-          <note from="Xliff Generator" annotates="general" priority="3">Table Copy Field Rule ori - Field BC Transformation Rule - Property Caption</note>
-        </trans-unit>
-        <trans-unit id="Table 2545924607 - Field 2951992125 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
-          <source>Specifies destination field id for this mapping.</source>
-          <target>Tilgreinir kenni viðtökureits fyrir þessa vörpun.</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=Tilgreinir kenni viðtökureits fyrir þessa vörpun.</note>
-          <note from="Xliff Generator" annotates="general" priority="3">Table Copy Field Rule ori - Field Destination Field ID - Property ToolTip</note>
-        </trans-unit>
-        <trans-unit id="Table 2545924607 - Field 2951992125 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
-          <source>Destination Field ID</source>
-          <target>Kenni viðtökureits</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=Kenni viðtökureits</note>
-          <note from="Xliff Generator" annotates="general" priority="3">Table Copy Field Rule ori - Field Destination Field ID - Property Caption</note>
-        </trans-unit>
-        <trans-unit id="Table 2545924607 - Field 1622827531 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
-          <source>Specifies mapping id for this mapping.</source>
-          <target>Tilgreinir vörpunarkenni fyrir þessa vörpun.</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=Tilgreinir vörpunarkenni fyrir þessa vörpun.</note>
-          <note from="Xliff Generator" annotates="general" priority="3">Table Copy Field Rule ori - Field Mapping ID - Property ToolTip</note>
-        </trans-unit>
-        <trans-unit id="Table 2545924607 - Field 1622827531 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
-          <source>Mapping ID</source>
-          <target>Vörpunarkenni</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=Vörpunarkenni</note>
-          <note from="Xliff Generator" annotates="general" priority="3">Table Copy Field Rule ori - Field Mapping ID - Property Caption</note>
-        </trans-unit>
-        <trans-unit id="Table 2545924607 - Field 2981783414 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
-          <source>Specifies require related for this mapping.</source>
-          <target>Tilgreinir krefjast tengdrar færslu fyrir þessa vörpun.</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=Tilgreinir krefjast tengdrar færslu fyrir þessa vörpun.</note>
-          <note from="Xliff Generator" annotates="general" priority="3">Table Copy Field Rule ori - Field Require Related - Property ToolTip</note>
-        </trans-unit>
-        <trans-unit id="Table 2545924607 - Field 2981783414 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
-          <source>Require Related</source>
-          <target>Krefjast tengdrar færslu</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=Krefjast tengdrar færslu</note>
-          <note from="Xliff Generator" annotates="general" priority="3">Table Copy Field Rule ori - Field Require Related - Property Caption</note>
-        </trans-unit>
-        <trans-unit id="Table 2545924607 - Field 3014885516 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
-          <source>Specifies sequence no. for this mapping.</source>
-          <target>Tilgreinir raðnúmer fyrir þessa vörpun.</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=Tilgreinir raðnúmer fyrir þessa vörpun.</note>
-          <note from="Xliff Generator" annotates="general" priority="3">Table Copy Field Rule ori - Field Sequence No. - Property ToolTip</note>
-        </trans-unit>
-        <trans-unit id="Table 2545924607 - Field 3014885516 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
-          <source>Sequence No.</source>
-          <target>Raðnúmer</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=Raðnúmer</note>
-          <note from="Xliff Generator" annotates="general" priority="3">Table Copy Field Rule ori - Field Sequence No. - Property Caption</note>
-        </trans-unit>
-        <trans-unit id="Table 2545924607 - Field 3784552926 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
-          <source>Specifies source field id for this mapping.</source>
-          <target>Tilgreinir kenni upprunareits fyrir þessa vörpun.</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=Tilgreinir kenni upprunareits fyrir þessa vörpun.</note>
-          <note from="Xliff Generator" annotates="general" priority="3">Table Copy Field Rule ori - Field Source Field ID - Property ToolTip</note>
-        </trans-unit>
-        <trans-unit id="Table 2545924607 - Field 3784552926 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
-          <source>Source Field ID</source>
-          <target>Kenni upprunareits</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=Kenni upprunareits</note>
-          <note from="Xliff Generator" annotates="general" priority="3">Table Copy Field Rule ori - Field Source Field ID - Property Caption</note>
-        </trans-unit>
-        <trans-unit id="Table 2545924607 - Field 3612416368 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
-          <source>Specifies transform for this mapping.</source>
-          <target>Tilgreinir umbreyting fyrir þessa vörpun.</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=Tilgreinir umbreyting fyrir þessa vörpun.</note>
-          <note from="Xliff Generator" annotates="general" priority="3">Table Copy Field Rule ori - Field Transform - Property ToolTip</note>
-        </trans-unit>
-        <trans-unit id="Table 2545924607 - Field 3612416368 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
-          <source>Transform</source>
-          <target>Umbreyting</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=Umbreyting</note>
-          <note from="Xliff Generator" annotates="general" priority="3">Table Copy Field Rule ori - Field Transform - Property Caption</note>
-        </trans-unit>
-        <trans-unit id="Table 2545924607 - Field 3272773416 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
-          <source>Specifies validate field for this mapping.</source>
-          <target>Tilgreinir sannprófa reit fyrir þessa vörpun.</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=Tilgreinir sannprófa reit fyrir þessa vörpun.</note>
-          <note from="Xliff Generator" annotates="general" priority="3">Table Copy Field Rule ori - Field Validate Field - Property ToolTip</note>
-        </trans-unit>
-        <trans-unit id="Table 2545924607 - Field 3272773416 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
-          <source>Validate Field</source>
-          <target>Sannprófa reit</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=Sannprófa reit</note>
-          <note from="Xliff Generator" annotates="general" priority="3">Table Copy Field Rule ori - Field Validate Field - Property Caption</note>
-        </trans-unit>
-        <trans-unit id="Table 2545924607 - Field 3458626054 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
-          <source>Specifies value map code for this mapping.</source>
-          <target>Tilgreinir kóði gildavörpunar fyrir þessa vörpun.</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=Tilgreinir kóði gildavörpunar fyrir þessa vörpun.</note>
-          <note from="Xliff Generator" annotates="general" priority="3">Table Copy Field Rule ori - Field Value Map Code - Property ToolTip</note>
-        </trans-unit>
-        <trans-unit id="Table 2545924607 - Field 3458626054 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
-          <source>Value Map Code</source>
-          <target>Kóði gildavörpunar</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=Kóði gildavörpunar</note>
-          <note from="Xliff Generator" annotates="general" priority="3">Table Copy Field Rule ori - Field Value Map Code - Property Caption</note>
-        </trans-unit>
-        <trans-unit id="Table 4188658997 - NamedType 1985921843" size-unit="char" translate="yes" xml:space="preserve">
-          <source>The mapping ID cannot be renamed.</source>
-          <target>Ekki er hægt að endurnefna vörpunarkennið.</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=Ekki er hægt að endurnefna vörpunarkennið.</note>
-          <note from="Xliff Generator" annotates="general" priority="3">Table Copy Table Mapping ori - NamedType RenameMappingErr</note>
-        </trans-unit>
-        <trans-unit id="Table 4188658997 - Field 596754667 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
-          <source>Specifies batch size for this mapping.</source>
-          <target>Tilgreinir lotustærð fyrir þessa vörpun.</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=Tilgreinir lotustærð fyrir þessa vörpun.</note>
-          <note from="Xliff Generator" annotates="general" priority="3">Table Copy Table Mapping ori - Field Batch Size - Property ToolTip</note>
-        </trans-unit>
-        <trans-unit id="Table 4188658997 - Field 596754667 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
-          <source>Batch Size</source>
-          <target>Lotustærð</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=Lotustærð</note>
-          <note from="Xliff Generator" annotates="general" priority="3">Table Copy Table Mapping ori - Field Batch Size - Property Caption</note>
-        </trans-unit>
-        <trans-unit id="Table 4188658997 - Field 3543129988 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
-          <source>Specifies blocked for this mapping.</source>
-          <target>Tilgreinir lokað fyrir þessa vörpun.</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=Tilgreinir lokað fyrir þessa vörpun.</note>
-          <note from="Xliff Generator" annotates="general" priority="3">Table Copy Table Mapping ori - Field Blocked - Property ToolTip</note>
-        </trans-unit>
-        <trans-unit id="Table 4188658997 - Field 3543129988 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
-          <source>Blocked</source>
-          <target>Lokað</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=Lokað</note>
-          <note from="Xliff Generator" annotates="general" priority="3">Table Copy Table Mapping ori - Field Blocked - Property Caption</note>
-        </trans-unit>
-        <trans-unit id="Table 4188658997 - Field 3004954119 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
-          <source>Specifies code for this mapping.</source>
-          <target>Tilgreinir kóði fyrir þessa vörpun.</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=Tilgreinir kóði fyrir þessa vörpun.</note>
-          <note from="Xliff Generator" annotates="general" priority="3">Table Copy Table Mapping ori - Field Code - Property ToolTip</note>
-        </trans-unit>
-        <trans-unit id="Table 4188658997 - Field 3004954119 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
-          <source>Code</source>
-          <target>Kóði</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=Kóði</note>
-          <note from="Xliff Generator" annotates="general" priority="3">Table Copy Table Mapping ori - Field Code - Property Caption</note>
-        </trans-unit>
-        <trans-unit id="Table 4188658997 - Field 1750377271 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
-          <source>Specifies conflict mode for this mapping.</source>
-          <target>Tilgreinir árekstrarhamur fyrir þessa vörpun.</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=Tilgreinir árekstrarhamur fyrir þessa vörpun.</note>
-          <note from="Xliff Generator" annotates="general" priority="3">Table Copy Table Mapping ori - Field Conflict Mode - Property ToolTip</note>
-        </trans-unit>
-        <trans-unit id="Table 4188658997 - Field 1750377271 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
-          <source>Conflict Mode</source>
-          <target>Árekstrarhamur</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=Árekstrarhamur</note>
-          <note from="Xliff Generator" annotates="general" priority="3">Table Copy Table Mapping ori - Field Conflict Mode - Property Caption</note>
-        </trans-unit>
-        <trans-unit id="Table 4188658997 - Field 3461834954 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
-          <source>Specifies description for this mapping.</source>
-          <target>Tilgreinir lýsing fyrir þessa vörpun.</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=Tilgreinir lýsing fyrir þessa vörpun.</note>
-          <note from="Xliff Generator" annotates="general" priority="3">Table Copy Table Mapping ori - Field Description - Property ToolTip</note>
-        </trans-unit>
-        <trans-unit id="Table 4188658997 - Field 3461834954 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
-          <source>Description</source>
-          <target>Lýsing</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=Lýsing</note>
-          <note from="Xliff Generator" annotates="general" priority="3">Table Copy Table Mapping ori - Field Description - Property Caption</note>
-        </trans-unit>
-        <trans-unit id="Table 4188658997 - Field 391023702 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
-          <source>Specifies match fields for this mapping.</source>
-          <target>Tilgreinir samsvörunarreitir fyrir þessa vörpun.</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=Tilgreinir samsvörunarreitir fyrir þessa vörpun.</note>
-          <note from="Xliff Generator" annotates="general" priority="3">Table Copy Table Mapping ori - Field Match Fields - Property ToolTip</note>
-        </trans-unit>
-        <trans-unit id="Table 4188658997 - Field 391023702 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
-          <source>Match Fields</source>
-          <target>Samsvörunarreitir</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=Samsvörunarreitir</note>
-          <note from="Xliff Generator" annotates="general" priority="3">Table Copy Table Mapping ori - Field Match Fields - Property Caption</note>
-        </trans-unit>
-        <trans-unit id="Table 4188658997 - Field 2786451508 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
-          <source>Specifies match strategy for this mapping.</source>
-          <target>Tilgreinir samsvörunaraðferð fyrir þessa vörpun.</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=Tilgreinir samsvörunaraðferð fyrir þessa vörpun.</note>
-          <note from="Xliff Generator" annotates="general" priority="3">Table Copy Table Mapping ori - Field Match Strategy - Property ToolTip</note>
-        </trans-unit>
-        <trans-unit id="Table 4188658997 - Field 2786451508 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
-          <source>Match Strategy</source>
-          <target>Samsvörunaraðferð</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=Samsvörunaraðferð</note>
-          <note from="Xliff Generator" annotates="general" priority="3">Table Copy Table Mapping ori - Field Match Strategy - Property Caption</note>
-        </trans-unit>
-        <trans-unit id="Table 4188658997 - Field 1650941299 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
-          <source>Specifies on error for this mapping.</source>
-          <target>Tilgreinir við villu fyrir þessa vörpun.</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=Tilgreinir við villu fyrir þessa vörpun.</note>
-          <note from="Xliff Generator" annotates="general" priority="3">Table Copy Table Mapping ori - Field On Error - Property ToolTip</note>
-        </trans-unit>
-        <trans-unit id="Table 4188658997 - Field 1650941299 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
-          <source>On Error</source>
-          <target>Við villu</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=Við villu</note>
-          <note from="Xliff Generator" annotates="general" priority="3">Table Copy Table Mapping ori - Field On Error - Property Caption</note>
-        </trans-unit>
-        <trans-unit id="Table 4188658997 - Field 2473501570 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
-          <source>Specifies run insert trigger for this mapping.</source>
-          <target>Tilgreinir keyra stofnunarkveikju fyrir þessa vörpun.</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=Tilgreinir keyra stofnunarkveikju fyrir þessa vörpun.</note>
-          <note from="Xliff Generator" annotates="general" priority="3">Table Copy Table Mapping ori - Field Run Insert Trigger - Property ToolTip</note>
-        </trans-unit>
-        <trans-unit id="Table 4188658997 - Field 2473501570 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
-          <source>Run Insert Trigger</source>
-          <target>Keyra stofnunarkveikju</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=Keyra stofnunarkveikju</note>
-          <note from="Xliff Generator" annotates="general" priority="3">Table Copy Table Mapping ori - Field Run Insert Trigger - Property Caption</note>
-        </trans-unit>
-        <trans-unit id="Table 4188658997 - Field 1137657443 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
-          <source>Specifies run modify trigger for this mapping.</source>
-          <target>Tilgreinir keyra breytingarkveikju fyrir þessa vörpun.</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=Tilgreinir keyra breytingarkveikju fyrir þessa vörpun.</note>
-          <note from="Xliff Generator" annotates="general" priority="3">Table Copy Table Mapping ori - Field Run Modify Trigger - Property ToolTip</note>
-        </trans-unit>
-        <trans-unit id="Table 4188658997 - Field 1137657443 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
-          <source>Run Modify Trigger</source>
-          <target>Keyra breytingarkveikju</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=Keyra breytingarkveikju</note>
-          <note from="Xliff Generator" annotates="general" priority="3">Table Copy Table Mapping ori - Field Run Modify Trigger - Property Caption</note>
-        </trans-unit>
-        <trans-unit id="Table 4188658997 - Field 3231026338 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
-          <source>Specifies source table view for this mapping.</source>
-          <target>Tilgreinir sýn upprunatöflu fyrir þessa vörpun.</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=Tilgreinir sýn upprunatöflu fyrir þessa vörpun.</note>
-          <note from="Xliff Generator" annotates="general" priority="3">Table Copy Table Mapping ori - Field Source Table View - Property ToolTip</note>
-        </trans-unit>
-        <trans-unit id="Table 4188658997 - Field 3231026338 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
-          <source>Source Table View</source>
-          <target>Sýn upprunatöflu</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=Sýn upprunatöflu</note>
-          <note from="Xliff Generator" annotates="general" priority="3">Table Copy Table Mapping ori - Field Source Table View - Property Caption</note>
-        </trans-unit>
-        <trans-unit id="Table 4188658997 - Field 1436659689 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
-          <source>Specifies validate fields for this mapping.</source>
-          <target>Tilgreinir sannprófa reiti fyrir þessa vörpun.</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=Tilgreinir sannprófa reiti fyrir þessa vörpun.</note>
-          <note from="Xliff Generator" annotates="general" priority="3">Table Copy Table Mapping ori - Field Validate Fields - Property ToolTip</note>
-        </trans-unit>
-        <trans-unit id="Table 4188658997 - Field 1436659689 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
-          <source>Validate Fields</source>
-          <target>Sannprófa reiti</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=Sannprófa reiti</note>
-          <note from="Xliff Generator" annotates="general" priority="3">Table Copy Table Mapping ori - Field Validate Fields - Property Caption</note>
-        </trans-unit>
-        <trans-unit id="Table 4188658997 - Field 237762718 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
-          <source>Specifies version for this mapping.</source>
-          <target>Tilgreinir útgáfa fyrir þessa vörpun.</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=Tilgreinir útgáfa fyrir þessa vörpun.</note>
-          <note from="Xliff Generator" annotates="general" priority="3">Table Copy Table Mapping ori - Field Version - Property ToolTip</note>
-        </trans-unit>
-        <trans-unit id="Table 4188658997 - Field 237762718 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
-          <source>Version</source>
-          <target>Útgáfa</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=Útgáfa</note>
-          <note from="Xliff Generator" annotates="general" priority="3">Table Copy Table Mapping ori - Field Version - Property Caption</note>
-        </trans-unit>
-        <trans-unit id="Table 3627890518 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
-          <source>Copy Value Map Entry</source>
-          <target>Færsla gildavörpunar</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=Færsla gildavörpunar</note>
-          <note from="Xliff Generator" annotates="general" priority="3">Table Copy Value Map Entry ori - Property Caption</note>
-        </trans-unit>
-        <trans-unit id="Table 3627890518 - NamedType 430254759" size-unit="char" translate="yes" xml:space="preserve">
-          <source>Rename is not supported for mapping configuration. Block the mapping instead.</source>
-          <target>Ekki er hægt að endurnefna vörpunarstillingar. Lokaðu vörpuninni í staðinn.</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=Ekki er hægt að endurnefna vörpunarstillingar. Lokaðu vörpuninni í staðinn.</note>
-          <note from="Xliff Generator" annotates="general" priority="3">Table Copy Value Map Entry ori - NamedType RenameErr</note>
-        </trans-unit>
-        <trans-unit id="Table 3627890518 - Field 3004954119 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
-          <source>Specifies code for this mapping.</source>
-          <target>Tilgreinir kóði fyrir þessa vörpun.</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=Tilgreinir kóði fyrir þessa vörpun.</note>
-          <note from="Xliff Generator" annotates="general" priority="3">Table Copy Value Map Entry ori - Field Code - Property ToolTip</note>
-        </trans-unit>
-        <trans-unit id="Table 3627890518 - Field 3004954119 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
-          <source>Code</source>
-          <target>Kóði</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=Kóði</note>
-          <note from="Xliff Generator" annotates="general" priority="3">Table Copy Value Map Entry ori - Field Code - Property Caption</note>
-        </trans-unit>
-        <trans-unit id="Table 3627890518 - Field 1958180954 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
-          <source>Specifies from for this mapping.</source>
-          <target>Tilgreinir frá fyrir þessa vörpun.</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=Tilgreinir frá fyrir þessa vörpun.</note>
-          <note from="Xliff Generator" annotates="general" priority="3">Table Copy Value Map Entry ori - Field From - Property ToolTip</note>
-        </trans-unit>
-        <trans-unit id="Table 3627890518 - Field 1958180954 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
-          <source>From</source>
-          <target>Frá</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=Frá</note>
-          <note from="Xliff Generator" annotates="general" priority="3">Table Copy Value Map Entry ori - Field From - Property Caption</note>
-        </trans-unit>
-        <trans-unit id="Table 3627890518 - Field 1622827531 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
-          <source>Specifies mapping id for this mapping.</source>
-          <target>Tilgreinir vörpunarkenni fyrir þessa vörpun.</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=Tilgreinir vörpunarkenni fyrir þessa vörpun.</note>
-          <note from="Xliff Generator" annotates="general" priority="3">Table Copy Value Map Entry ori - Field Mapping ID - Property ToolTip</note>
-        </trans-unit>
-        <trans-unit id="Table 3627890518 - Field 1622827531 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
-          <source>Mapping ID</source>
-          <target>Vörpunarkenni</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=Vörpunarkenni</note>
-          <note from="Xliff Generator" annotates="general" priority="3">Table Copy Value Map Entry ori - Field Mapping ID - Property Caption</note>
-        </trans-unit>
-        <trans-unit id="Table 3627890518 - Field 3483619077 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
-          <source>Specifies to for this mapping.</source>
-          <target>Tilgreinir til fyrir þessa vörpun.</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=Tilgreinir til fyrir þessa vörpun.</note>
-          <note from="Xliff Generator" annotates="general" priority="3">Table Copy Value Map Entry ori - Field To - Property ToolTip</note>
-        </trans-unit>
-        <trans-unit id="Table 3627890518 - Field 3483619077 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
-          <source>To</source>
-          <target>Til</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=Til</note>
-          <note from="Xliff Generator" annotates="general" priority="3">Table Copy Value Map Entry ori - Field To - Property Caption</note>
-        </trans-unit>
-        <trans-unit id="Table 1679976946 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
-          <source>Copy Value Map</source>
-          <target>Gildavörpun afritunar</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=Gildavörpun afritunar</note>
-          <note from="Xliff Generator" annotates="general" priority="3">Table Copy Value Map ori - Property Caption</note>
-        </trans-unit>
-        <trans-unit id="Table 1679976946 - NamedType 430254759" size-unit="char" translate="yes" xml:space="preserve">
-          <source>Rename is not supported for mapping configuration. Block the mapping instead.</source>
-          <target>Ekki er hægt að endurnefna vörpunarstillingar. Lokaðu vörpuninni í staðinn.</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=Ekki er hægt að endurnefna vörpunarstillingar. Lokaðu vörpuninni í staðinn.</note>
-          <note from="Xliff Generator" annotates="general" priority="3">Table Copy Value Map ori - NamedType RenameErr</note>
-        </trans-unit>
-        <trans-unit id="Table 1679976946 - Field 3004954119 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
-          <source>Specifies code for this mapping.</source>
-          <target>Tilgreinir kóði fyrir þessa vörpun.</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=Tilgreinir kóði fyrir þessa vörpun.</note>
-          <note from="Xliff Generator" annotates="general" priority="3">Table Copy Value Map ori - Field Code - Property ToolTip</note>
-        </trans-unit>
-        <trans-unit id="Table 1679976946 - Field 3004954119 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
-          <source>Code</source>
-          <target>Kóði</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=Kóði</note>
-          <note from="Xliff Generator" annotates="general" priority="3">Table Copy Value Map ori - Field Code - Property Caption</note>
-        </trans-unit>
-        <trans-unit id="Table 1679976946 - Field 1498800606 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
-          <source>Specifies default behaviour for this mapping.</source>
-          <target>Tilgreinir sjálfgefin hegðun fyrir þessa vörpun.</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=Tilgreinir sjálfgefin hegðun fyrir þessa vörpun.</note>
-          <note from="Xliff Generator" annotates="general" priority="3">Table Copy Value Map ori - Field Default Behaviour - Property ToolTip</note>
-        </trans-unit>
-        <trans-unit id="Table 1679976946 - Field 1498800606 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
-          <source>Default Behaviour</source>
-          <target>Sjálfgefin hegðun</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=Sjálfgefin hegðun</note>
-          <note from="Xliff Generator" annotates="general" priority="3">Table Copy Value Map ori - Field Default Behaviour - Property Caption</note>
-        </trans-unit>
-        <trans-unit id="Table 1679976946 - Field 1498800606 - Property 62802879" size-unit="char" translate="yes" xml:space="preserve">
-          <source>Fail,Skip row,Constant</source>
-          <target>Villa,Sleppa línu,Fasti</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=Villa,Sleppa línu,Fasti</note>
-          <note from="Xliff Generator" annotates="general" priority="3">Table Copy Value Map ori - Field Default Behaviour - Property OptionCaption</note>
-        </trans-unit>
-        <trans-unit id="Table 1679976946 - Field 2913739292 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
-          <source>Specifies default value for this mapping.</source>
-          <target>Tilgreinir sjálfgefið gildi fyrir þessa vörpun.</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=Tilgreinir sjálfgefið gildi fyrir þessa vörpun.</note>
-          <note from="Xliff Generator" annotates="general" priority="3">Table Copy Value Map ori - Field Default Value - Property ToolTip</note>
-        </trans-unit>
-        <trans-unit id="Table 1679976946 - Field 2913739292 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
-          <source>Default Value</source>
-          <target>Sjálfgefið gildi</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=Sjálfgefið gildi</note>
-          <note from="Xliff Generator" annotates="general" priority="3">Table Copy Value Map ori - Field Default Value - Property Caption</note>
-        </trans-unit>
-        <trans-unit id="Table 1679976946 - Field 1622827531 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
-          <source>Specifies mapping id for this mapping.</source>
-          <target>Tilgreinir vörpunarkenni fyrir þessa vörpun.</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=Tilgreinir vörpunarkenni fyrir þessa vörpun.</note>
-          <note from="Xliff Generator" annotates="general" priority="3">Table Copy Value Map ori - Field Mapping ID - Property ToolTip</note>
-        </trans-unit>
-        <trans-unit id="Table 1679976946 - Field 1622827531 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
-          <source>Mapping ID</source>
-          <target>Vörpunarkenni</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=Vörpunarkenni</note>
-          <note from="Xliff Generator" annotates="general" priority="3">Table Copy Value Map ori - Field Mapping ID - Property Caption</note>
-        </trans-unit>
-        <trans-unit id="Codeunit 4162871117 - NamedType 3625180877" size-unit="char" translate="yes" xml:space="preserve">
-          <source>ClassificationDowngrade: table %1, field %2, rule %3 cannot write to an open field.</source>
-          <target>ClassificationDowngrade: tafla %1, reitur %2, regla %3 má ekki skrifa í opinn reit.</target>
-          <note from="Developer" annotates="general" priority="2">%1 = source table ID, %2 = source field ID, %3 = destination field ID, is-IS=ClassificationDowngrade: tafla %1, reitur %2, regla %3 má ekki skrifa í opinn reit.</note>
-          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Copy Mapping Check ori - NamedType ClassificationErr</note>
-        </trans-unit>
-        <trans-unit id="Codeunit 4162871117 - NamedType 1913014239" size-unit="char" translate="yes" xml:space="preserve">
-          <source>InvalidTree: the mapping hierarchy contains a cycle or an ambiguous parent.</source>
-          <target>InvalidTree: vörpunartréð inniheldur hring eða óljóst foreldri.</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=InvalidTree: vörpunartréð inniheldur hring eða óljóst foreldri.</note>
-          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Copy Mapping Check ori - NamedType CycleErr</note>
-        </trans-unit>
-        <trans-unit id="Codeunit 4162871117 - NamedType 1639785641" size-unit="char" translate="yes" xml:space="preserve">
-          <source>DuplicateCode: the mapping code is already in use.</source>
-          <target>DuplicateCode: vörpunarkóðinn er þegar í notkun.</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=DuplicateCode: vörpunarkóðinn er þegar í notkun.</note>
-          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Copy Mapping Check ori - NamedType DuplicateCodeErr</note>
-        </trans-unit>
-        <trans-unit id="Codeunit 4162871117 - NamedType 199971095" size-unit="char" translate="yes" xml:space="preserve">
-          <source>InvalidFilter: table %1 has an invalid or restricted source view.</source>
-          <target>InvalidFilter: tafla %1 hefur ógilda eða takmarkaða upprunasýn.</target>
-          <note from="Developer" annotates="general" priority="2">%1 = source table ID, is-IS=InvalidFilter: tafla %1 hefur ógilda eða takmarkaða upprunasýn.</note>
-          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Copy Mapping Check ori - NamedType FilterErr</note>
-        </trans-unit>
-        <trans-unit id="Codeunit 4162871117 - NamedType 3351274" size-unit="char" translate="yes" xml:space="preserve">
-          <source>NotFound: copy mapping not found.</source>
-          <target>NotFound: afritunarvörpun fannst ekki.</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=NotFound: afritunarvörpun fannst ekki.</note>
-          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Copy Mapping Check ori - NamedType NotFoundErr</note>
-        </trans-unit>
-        <trans-unit id="Codeunit 4162871117 - NamedType 529108071" size-unit="char" translate="yes" xml:space="preserve">
-          <source>CopyPolicy: table %1, field %2, rule %3 is not permitted.</source>
-          <target>CopyPolicy: tafla %1, reitur %2, regla %3 er ekki leyfð.</target>
-          <note from="Developer" annotates="general" priority="2">%1 = table ID, %2 = field ID, %3 = policy rule, is-IS=CopyPolicy: tafla %1, reitur %2, regla %3 er ekki leyfð.</note>
-          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Copy Mapping Check ori - NamedType PolicyErr</note>
-        </trans-unit>
-        <trans-unit id="Codeunit 4162871117 - NamedType 2546448333" size-unit="char" translate="yes" xml:space="preserve">
-          <source>InvalidRule: table %1, field %2, rule %3 has incompatible metadata or arguments.</source>
-          <target>InvalidRule: tafla %1, reitur %2, regla %3 hefur ósamhæf lýsigögn eða viðföng.</target>
-          <note from="Developer" annotates="general" priority="2">%1 = target table ID, %2 = target field ID, %3 = transform ordinal, is-IS=InvalidRule: tafla %1, reitur %2, regla %3 hefur ósamhæf lýsigögn eða viðföng.</note>
-          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Copy Mapping Check ori - NamedType RuleErr</note>
-        </trans-unit>
-        <trans-unit id="Codeunit 293043543 - Method 2427444210 - NamedType 1582893390" size-unit="char" translate="yes" xml:space="preserve">
-          <source>## Authoring Copy Table Mappings</source>
-          <target>## Skilgreina afritunarvarpanir</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=## Skilgreina afritunarvarpanir</note>
-          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Help ori - Method BuildCopyAuthoring - NamedType TitleLbl</note>
-        </trans-unit>
-        <trans-unit id="Codeunit 293043543 - Method 2427444210 - NamedType 3783589672" size-unit="char" translate="yes" xml:space="preserve">
-          <source>Write mapping definitions with Data.Records.Set and read them with Data.Records.Get. Never send source row data. Only the user recorded in SystemModifiedBy may edit the mapping; another user receives the same NotFound refusal as a missing mapping.</source>
-          <target>Skrifaðu vörpunarskilgreiningar með Data.Records.Set og lestu þær með Data.Records.Get. Sendu aldrei gögn úr upprunalínum. Aðeins notandinn í SystemModifiedBy má breyta vörpuninni; annar notandi fær sama NotFound svar og fyrir vörpun sem vantar.</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=Skrifaðu vörpunarskilgreiningar með Data.Records.Set og lestu þær með Data.Records.Get. Sendu aldrei gögn úr upprunalínum. Aðeins notandinn í SystemModifiedBy má breyta vörpuninni; annar notandi fær sama NotFound svar og fyrir vörpun sem vantar.</note>
-          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Help ori - Method BuildCopyAuthoring - NamedType IntroLbl</note>
-        </trans-unit>
-        <trans-unit id="Codeunit 293043543 - Method 2427444210 - NamedType 3868920883" size-unit="char" translate="yes" xml:space="preserve">
-          <source>1. Create Copy Table Mapping ori: a new ID (GUID), unique Code, Description, Source Table ID, Destination Table ID and Source Table View. Choose Match Strategy, Conflict Mode, On Error and Batch Size (1–5000, default 500). Validate Fields, Run Insert Trigger and Run Modify Trigger default to true; you may turn them off when table permissions and Foundation policy allow the mapping.</source>
-          <target>1. Stofnaðu Copy Table Mapping ori: nýtt ID (GUID), einkvæman Code, Description, Source Table ID, Destination Table ID og Source Table View. Veldu Match Strategy, Conflict Mode, On Error og Batch Size (1–5000, sjálfgefið 500). Validate Fields, Run Insert Trigger og Run Modify Trigger eru sjálfgefið virk; þú mátt slökkva á þeim þegar töfluheimildir og reglur Foundation leyfa vörpunina.</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=1. Stofnaðu Copy Table Mapping ori: nýtt ID (GUID), einkvæman Code, Description, Source Table ID, Destination Table ID og Source Table View. Veldu Match Strategy, Conflict Mode, On Error og Batch Size (1–5000, sjálfgefið 500). Validate Fields, Run Insert Trigger og Run Modify Trigger eru sjálfgefið virk; þú mátt slökkva á þeim þegar töfluheimildir og reglur Foundation leyfa vörpunina.</note>
-          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Help ori - Method BuildCopyAuthoring - NamedType Step1Lbl</note>
-        </trans-unit>
-        <trans-unit id="Codeunit 293043543 - Method 2427444210 - NamedType 4032900822" size-unit="char" translate="yes" xml:space="preserve">
-          <source>2. Create Copy Value Map ori and Copy Value Map Entry ori when values need translation. Both carry Mapping ID and Code; entries carry From and To. Default Behaviour is Fail, SkipRow or Constant.</source>
-          <target>2. Stofnaðu Copy Value Map ori og Copy Value Map Entry ori þegar þarf að varpa gildum. Báðar bera Mapping ID og Code; færslur bera From og To. Default Behaviour er Fail, SkipRow eða Constant.</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=2. Stofnaðu Copy Value Map ori og Copy Value Map Entry ori þegar þarf að varpa gildum. Báðar bera Mapping ID og Code; færslur bera From og To. Default Behaviour er Fail, SkipRow eða Constant.</note>
-          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Help ori - Method BuildCopyAuthoring - NamedType Step2Lbl</note>
-        </trans-unit>
-        <trans-unit id="Codeunit 293043543 - Method 2427444210 - NamedType 2006519413" size-unit="char" translate="yes" xml:space="preserve">
-          <source>3. Create Copy Field Rule ori, one row per Destination Field ID. Supply Mapping ID, Source Field ID (0 for generated values), Transform and its arguments. Validate Field is Default, Yes or No; Default inherits Validate Fields.</source>
-          <target>3. Stofnaðu Copy Field Rule ori, eina línu á hvert Destination Field ID. Tilgreindu Mapping ID, Source Field ID (0 fyrir mynduð gildi), Transform og viðföng. Validate Field er Default, Yes eða No; Default erfir Validate Fields.</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=3. Stofnaðu Copy Field Rule ori, eina línu á hvert Destination Field ID. Tilgreindu Mapping ID, Source Field ID (0 fyrir mynduð gildi), Transform og viðföng. Validate Field er Default, Yes eða No; Default erfir Validate Fields.</note>
-          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Help ori - Method BuildCopyAuthoring - NamedType Step3Lbl</note>
-        </trans-unit>
-        <trans-unit id="Codeunit 293043543 - Method 2427444210 - NamedType 1924846736" size-unit="char" translate="yes" xml:space="preserve">
-          <source>4. Read the four configuration tables back with Data.Records.Get. Version increases once per configuration edit, including rules, maps, entries and Blocked. Do not supply Version or system fields. Open the header in Copy Table Mapping Card. Copy Fields Mapping still edits the released legacy field mappings, not Copy Field Rule ori.</source>
-          <target>4. Lestu stillingartöflurnar fjórar með Data.Records.Get. Version hækkar einu sinni við hverja stillingabreytingu, þar með taldar reglur, gildavarpanir, færslur og Blocked. Sendu ekki Version eða kerfisreiti. Opnaðu hausinn í Töfluvörpunarspjaldi. Copy Fields Mapping breytir áfram eldri reitavörpunum, ekki Copy Field Rule ori.</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=4. Lestu stillingartöflurnar fjórar með Data.Records.Get. Version hækkar einu sinni við hverja stillingabreytingu, þar með taldar reglur, gildavarpanir, færslur og Blocked. Sendu ekki Version eða kerfisreiti. Opnaðu hausinn í Töfluvörpunarspjaldi. Copy Fields Mapping breytir áfram eldri reitavörpunum, ekki Copy Field Rule ori.</note>
-          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Help ori - Method BuildCopyAuthoring - NamedType Step4Lbl</note>
-        </trans-unit>
-        <trans-unit id="Codeunit 293043543 - Method 2427444210 - NamedType 2056343151" size-unit="char" translate="yes" xml:space="preserve">
-          <source>5. When the execution message types are installed, call Orchestrator.CopyMapping.Preview and then Orchestrator.CopyMapping.Enqueue with the returned version and expected count. Authoring itself never copies data.</source>
-          <target>5. Þegar keyrsluskeytagerðirnar eru uppsettar skaltu kalla á Orchestrator.CopyMapping.Preview og síðan Orchestrator.CopyMapping.Enqueue með útgáfu og væntanlegum fjölda úr svarinu. Skilgreiningin sjálf afritar aldrei gögn.</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=5. Þegar keyrsluskeytagerðirnar eru uppsettar skaltu kalla á Orchestrator.CopyMapping.Preview og síðan Orchestrator.CopyMapping.Enqueue með útgáfu og væntanlegum fjölda úr svarinu. Skilgreiningin sjálf afritar aldrei gögn.</note>
-          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Help ori - Method BuildCopyAuthoring - NamedType Step5Lbl</note>
-        </trans-unit>
-        <trans-unit id="Codeunit 293043543 - Method 2427444210 - NamedType 2178746386" size-unit="char" translate="yes" xml:space="preserve">
-          <source>6. Stop using a mapping by setting Blocked = true with Data.Records.Set. The owner may clear Blocked again. There is no Bifröst delete path. CopyPolicy identifies a refused table/field/rule; ClassificationDowngrade refuses sensitive-to-open copying; InvalidFilter refuses an unsafe view. Refusals never include a source value.</source>
-          <target>6. Hættu að nota vörpun með því að setja Blocked = true með Data.Records.Set. Eigandinn má opna hana aftur. Engin eyðingarleið er í Bifröst. CopyPolicy tilgreinir töflu/reit/reglu sem er hafnað; ClassificationDowngrade hafnar afritun viðkvæmra gagna í opinn reit; InvalidFilter hafnar óöruggri sýn. Höfnun birtir aldrei upprunagildi.</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=6. Hættu að nota vörpun með því að setja Blocked = true með Data.Records.Set. Eigandinn má opna hana aftur. Engin eyðingarleið er í Bifröst. CopyPolicy tilgreinir töflu/reit/reglu sem er hafnað; ClassificationDowngrade hafnar afritun viðkvæmra gagna í opinn reit; InvalidFilter hafnar óöruggri sýn. Höfnun birtir aldrei upprunagildi.</note>
-          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Help ori - Method BuildCopyAuthoring - NamedType Step6Lbl</note>
-        </trans-unit>
-        <trans-unit id="Codeunit 293043543 - Method 2427444210 - NamedType 634184694" size-unit="char" translate="yes" xml:space="preserve">
-          <source>Secret fields follow Foundation read restrictions in every mode: a field Data.Records.Get refuses cannot be a source, destination or filter field. No additional Cloud MaskType metadata check is available. Named codes must be unique; released blank-code mappings are selected by ID only. A new header starts at Version 1; completing its initial fields keeps Version 1. A key-only rule does not bump the version; completing it bumps once, and unchanged writes do not bump.</source>
-          <target>Leynireitir fylgja lestrartakmörkunum Foundation í öllum hamum: reitur sem Data.Records.Get hafnar má ekki vera uppruna-, viðtöku- eða afmörkunarreitur. Engin viðbótarskoðun á MaskType lýsigögnum er tiltæk í Cloud. Kóðar sem eru ekki auðir verða að vera einkvæmir; eldri varpanir með auðan kóða eru aðeins valdar eftir ID. Nýr haus byrjar á Version 1 og helst þar þegar upphafsreitir hans eru fylltir út. Regla með aðeins lykil hækkar ekki útgáfuna; fullgerð regla hækkar hana einu sinni og óbreytt skrif hækka hana ekki.</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=Leynireitir fylgja lestrartakmörkunum Foundation í öllum hamum: reitur sem Data.Records.Get hafnar má ekki vera uppruna-, viðtöku- eða afmörkunarreitur. Engin viðbótarskoðun á MaskType lýsigögnum er tiltæk í Cloud. Kóðar sem eru ekki auðir verða að vera einkvæmir; eldri varpanir með auðan kóða eru aðeins valdar eftir ID. Nýr haus byrjar á Version 1 og helst þar þegar upphafsreitir hans eru fylltir út. Regla með aðeins lykil hækkar ekki útgáfuna; fullgerð regla hækkar hana einu sinni og óbreytt skrif hækka hana ekki.</note>
-          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Help ori - Method BuildCopyAuthoring - NamedType PolicyLbl</note>
-        </trans-unit>
-        <trans-unit id="Codeunit 293043543 - Method 2427444210 - NamedType 36270934" size-unit="char" translate="yes" xml:space="preserve">
-          <source>Card-token example (use metadata field IDs, never card values): VP-CARDS maps a legacy card table to Treasury Card Token ori, Match Strategy = KeyMap, Conflict Mode = SkipExisting. VP-STATUS maps true → Blocked and false → Active. The eight target rules are ID ← GenerateGuid; Provider ← Constant ValitorPay; Customer No. ← Copy the customer reference with Require Related; Token ← Copy VirtualCardNo; Expiry Month ← Substring ExpDate (1,2); Expiry Year ← Substring ExpDate (3,4); Status ← ValueMap VP-STATUS; Registration Source ← Constant TAKEOVER-VP. The mapping can only be saved while the target is write-open under Foundation policy and the caller has BC permission.</source>
-          <target>Dæmi um kortatákn (notaðu reitakenni lýsigagna, aldrei kortagildi): VP-CARDS varpar eldri kortatöflu í Treasury Card Token ori, Match Strategy = KeyMap, Conflict Mode = SkipExisting. VP-STATUS varpar true → Blocked og false → Active. Átta viðtökureglur eru ID ← GenerateGuid; Provider ← Constant ValitorPay; Customer No. ← Copy tilvísun viðskiptamanns með Require Related; Token ← Copy VirtualCardNo; Expiry Month ← Substring ExpDate (1,2); Expiry Year ← Substring ExpDate (3,4); Status ← ValueMap VP-STATUS; Registration Source ← Constant TAKEOVER-VP. Aðeins má vista vörpunina þegar reglur Foundation leyfa skrif í viðtökutöfluna og notandinn hefur BC-heimild.</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=Dæmi um kortatákn (notaðu reitakenni lýsigagna, aldrei kortagildi): VP-CARDS varpar eldri kortatöflu í Treasury Card Token ori, Match Strategy = KeyMap, Conflict Mode = SkipExisting. VP-STATUS varpar true → Blocked og false → Active. Átta viðtökureglur eru ID ← GenerateGuid; Provider ← Constant ValitorPay; Customer No. ← Copy tilvísun viðskiptamanns með Require Related; Token ← Copy VirtualCardNo; Expiry Month ← Substring ExpDate (1,2); Expiry Year ← Substring ExpDate (3,4); Status ← ValueMap VP-STATUS; Registration Source ← Constant TAKEOVER-VP. Aðeins má vista vörpunina þegar reglur Foundation leyfa skrif í viðtökutöfluna og notandinn hefur BC-heimild.</note>
-          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Help ori - Method BuildCopyAuthoring - NamedType ExampleLbl</note>
-        </trans-unit>
-        <trans-unit id="Enum 3161195184 - EnumValue 2759404613 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
-          <source>InsertOnly</source>
-          <target>Aðeins stofna</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=Aðeins stofna</note>
-          <note from="Xliff Generator" annotates="general" priority="3">Enum Copy Conflict Mode ori - EnumValue InsertOnly - Property Caption</note>
-        </trans-unit>
-        <trans-unit id="Enum 3161195184 - EnumValue 1094655662 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
-          <source>InsertOrModify</source>
-          <target>Stofna eða breyta</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=Stofna eða breyta</note>
-          <note from="Xliff Generator" annotates="general" priority="3">Enum Copy Conflict Mode ori - EnumValue InsertOrModify - Property Caption</note>
-        </trans-unit>
-        <trans-unit id="Enum 3161195184 - EnumValue 227226688 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
-          <source>ModifyOnly</source>
-          <target>Aðeins breyta</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=Aðeins breyta</note>
-          <note from="Xliff Generator" annotates="general" priority="3">Enum Copy Conflict Mode ori - EnumValue ModifyOnly - Property Caption</note>
-        </trans-unit>
-        <trans-unit id="Enum 3161195184 - EnumValue 2355121206 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
-          <source>SkipExisting</source>
-          <target>Sleppa fyrirliggjandi</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=Sleppa fyrirliggjandi</note>
-          <note from="Xliff Generator" annotates="general" priority="3">Enum Copy Conflict Mode ori - EnumValue SkipExisting - Property Caption</note>
-        </trans-unit>
-        <trans-unit id="Enum 2169629107 - EnumValue 183296051 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
-          <source>Fields</source>
-          <target>Reitir</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=Reitir</note>
-          <note from="Xliff Generator" annotates="general" priority="3">Enum Copy Match Strategy ori - EnumValue Fields - Property Caption</note>
-        </trans-unit>
-        <trans-unit id="Enum 2169629107 - EnumValue 2888409821 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
-          <source>KeyMap</source>
-          <target>Lyklavörpun</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=Lyklavörpun</note>
-          <note from="Xliff Generator" annotates="general" priority="3">Enum Copy Match Strategy ori - EnumValue KeyMap - Property Caption</note>
-        </trans-unit>
-        <trans-unit id="Enum 2169629107 - EnumValue 2333076789 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
-          <source>PrimaryKey</source>
-          <target>Frumlykill</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=Frumlykill</note>
-          <note from="Xliff Generator" annotates="general" priority="3">Enum Copy Match Strategy ori - EnumValue PrimaryKey - Property Caption</note>
-        </trans-unit>
-        <trans-unit id="Enum 2742014372 - EnumValue 228919309 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
-          <source>SkipRow</source>
-          <target>Sleppa línu</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=Sleppa línu</note>
-          <note from="Xliff Generator" annotates="general" priority="3">Enum Copy On Error ori - EnumValue SkipRow - Property Caption</note>
-        </trans-unit>
-        <trans-unit id="Enum 2742014372 - EnumValue 915332364 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
-          <source>Stop</source>
-          <target>Stöðva</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=Stöðva</note>
-          <note from="Xliff Generator" annotates="general" priority="3">Enum Copy On Error ori - EnumValue Stop - Property Caption</note>
-        </trans-unit>
-        <trans-unit id="Enum 2336522759 - EnumValue 3178349274 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
-          <source>AutoIncrement</source>
-          <target>Sjálfvirkt númer</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=Sjálfvirkt númer</note>
-          <note from="Xliff Generator" annotates="general" priority="3">Enum Copy Transform ori - EnumValue AutoIncrement - Property Caption</note>
-        </trans-unit>
-        <trans-unit id="Enum 2336522759 - EnumValue 176652753 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
-          <source>BCRule</source>
-          <target>BC regla</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=BC regla</note>
-          <note from="Xliff Generator" annotates="general" priority="3">Enum Copy Transform ori - EnumValue BCRule - Property Caption</note>
-        </trans-unit>
-        <trans-unit id="Enum 2336522759 - EnumValue 552006252 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
-          <source>CompanyName</source>
-          <target>Heiti fyrirtækis</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=Heiti fyrirtækis</note>
-          <note from="Xliff Generator" annotates="general" priority="3">Enum Copy Transform ori - EnumValue CompanyName - Property Caption</note>
-        </trans-unit>
-        <trans-unit id="Enum 2336522759 - EnumValue 809579490 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
-          <source>Constant</source>
-          <target>Fasti</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=Fasti</note>
-          <note from="Xliff Generator" annotates="general" priority="3">Enum Copy Transform ori - EnumValue Constant - Property Caption</note>
-        </trans-unit>
-        <trans-unit id="Enum 2336522759 - EnumValue 4254856415 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
-          <source>Copy</source>
-          <target>Afrita</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=Afrita</note>
-          <note from="Xliff Generator" annotates="general" priority="3">Enum Copy Transform ori - EnumValue Copy - Property Caption</note>
-        </trans-unit>
-        <trans-unit id="Enum 2336522759 - EnumValue 2630697924 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
-          <source>CurrentDateTime</source>
-          <target>Núverandi tími</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=Núverandi tími</note>
-          <note from="Xliff Generator" annotates="general" priority="3">Enum Copy Transform ori - EnumValue CurrentDateTime - Property Caption</note>
-        </trans-unit>
-        <trans-unit id="Enum 2336522759 - EnumValue 521147009 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
-          <source>DateFormat</source>
-          <target>Dagsetningarsnið</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=Dagsetningarsnið</note>
-          <note from="Xliff Generator" annotates="general" priority="3">Enum Copy Transform ori - EnumValue DateFormat - Property Caption</note>
-        </trans-unit>
-        <trans-unit id="Enum 2336522759 - EnumValue 1217103465 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
-          <source>EnumByName</source>
-          <target>Upptalning eftir heiti</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=Upptalning eftir heiti</note>
-          <note from="Xliff Generator" annotates="general" priority="3">Enum Copy Transform ori - EnumValue EnumByName - Property Caption</note>
-        </trans-unit>
-        <trans-unit id="Enum 2336522759 - EnumValue 1552427997 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
-          <source>EnumByOrdinal</source>
-          <target>Upptalning eftir númeri</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=Upptalning eftir númeri</note>
-          <note from="Xliff Generator" annotates="general" priority="3">Enum Copy Transform ori - EnumValue EnumByOrdinal - Property Caption</note>
-        </trans-unit>
-        <trans-unit id="Enum 2336522759 - EnumValue 2627545416 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
-          <source>GenerateGuid</source>
-          <target>Búa til GUID</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=Búa til GUID</note>
-          <note from="Xliff Generator" annotates="general" priority="3">Enum Copy Transform ori - EnumValue GenerateGuid - Property Caption</note>
-        </trans-unit>
-        <trans-unit id="Enum 2336522759 - EnumValue 1736095600 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
-          <source>Negate</source>
-          <target>Snúa formerki</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=Snúa formerki</note>
-          <note from="Xliff Generator" annotates="general" priority="3">Enum Copy Transform ori - EnumValue Negate - Property Caption</note>
-        </trans-unit>
-        <trans-unit id="Enum 2336522759 - EnumValue 2951007349 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
-          <source>ParentKey</source>
-          <target>Lykill foreldris</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=Lykill foreldris</note>
-          <note from="Xliff Generator" annotates="general" priority="3">Enum Copy Transform ori - EnumValue ParentKey - Property Caption</note>
-        </trans-unit>
-        <trans-unit id="Enum 2336522759 - EnumValue 1532252035 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
-          <source>RegexReplace</source>
-          <target>Regluleg segð</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=Regluleg segð</note>
-          <note from="Xliff Generator" annotates="general" priority="3">Enum Copy Transform ori - EnumValue RegexReplace - Property Caption</note>
-        </trans-unit>
-        <trans-unit id="Enum 2336522759 - EnumValue 2320886912 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
-          <source>Replace</source>
-          <target>Skipta út</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=Skipta út</note>
-          <note from="Xliff Generator" annotates="general" priority="3">Enum Copy Transform ori - EnumValue Replace - Property Caption</note>
-        </trans-unit>
-        <trans-unit id="Enum 2336522759 - EnumValue 1931484883 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
-          <source>Substring</source>
-          <target>Hlutstrengur</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=Hlutstrengur</note>
-          <note from="Xliff Generator" annotates="general" priority="3">Enum Copy Transform ori - EnumValue Substring - Property Caption</note>
-        </trans-unit>
-        <trans-unit id="Enum 2336522759 - EnumValue 3379441404 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
-          <source>Template</source>
-          <target>Sniðmát</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=Sniðmát</note>
-          <note from="Xliff Generator" annotates="general" priority="3">Enum Copy Transform ori - EnumValue Template - Property Caption</note>
-        </trans-unit>
-        <trans-unit id="Enum 2336522759 - EnumValue 1174510318 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
-          <source>Trim</source>
-          <target>Snyrta</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=Snyrta</note>
-          <note from="Xliff Generator" annotates="general" priority="3">Enum Copy Transform ori - EnumValue Trim - Property Caption</note>
-        </trans-unit>
-        <trans-unit id="Enum 2336522759 - EnumValue 1078271801 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
-          <source>ValueMap</source>
-          <target>Gildavörpun</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=Gildavörpun</note>
-          <note from="Xliff Generator" annotates="general" priority="3">Enum Copy Transform ori - EnumValue ValueMap - Property Caption</note>
-        </trans-unit>
-        <trans-unit id="Enum 2275953605 - EnumValue 1383905037 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
-          <source>Default</source>
-          <target>Sjálfgefið</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=Sjálfgefið</note>
-          <note from="Xliff Generator" annotates="general" priority="3">Enum Copy Validate Override ori - EnumValue Default - Property Caption</note>
-        </trans-unit>
-        <trans-unit id="Enum 2275953605 - EnumValue 949215307 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
-          <source>No</source>
-          <target>Nei</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=Nei</note>
-          <note from="Xliff Generator" annotates="general" priority="3">Enum Copy Validate Override ori - EnumValue No - Property Caption</note>
-        </trans-unit>
-        <trans-unit id="Enum 2275953605 - EnumValue 1517371649 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
-          <source>Yes</source>
-          <target>Já</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=Já</note>
-          <note from="Xliff Generator" annotates="general" priority="3">Enum Copy Validate Override ori - EnumValue Yes - Property Caption</note>
-        </trans-unit>
-        <trans-unit id="PermissionSet 240975570 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
-          <source>Bifrost Copy Mapping Author</source>
-          <target>Bifröst höfundur afritunarvarpana</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=Bifröst höfundur afritunarvarpana</note>
-          <note from="Xliff Generator" annotates="general" priority="3">PermissionSet BIFROST CopyAuth ori - Property Caption</note>
         </trans-unit>
       </group>
     </body>
