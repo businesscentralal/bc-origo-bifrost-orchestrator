@@ -87,6 +87,9 @@ codeunit 10035576 "Help ori"
         O.AppendLine('- Restart a failed entry → `Orchestrator.Entry.Restart` or `Orchestrator.JobQueueEntry.Restart`');
         O.AppendLine('- Register a JQ entry → `Orchestrator.Entry.Register`');
         O.AppendLine('- Schedule an entry → `Orchestrator.Entry.Schedule`');
+        O.AppendLine('- Pause a scheduled playbook or entry → `Data.Records.Set` on the existing `Scheduled Entry ori` row, using its `ID` primary key and `Blocked = true` with authorized `force`. Validation deletes the linked Job Queue Entry, not the schedule row. Never write or delete the Job Queue Entry yourself.');
+        O.AppendLine('- Resume a paused entry → clear `Blocked = false` with the same guarded write, then call `Orchestrator.Entry.Schedule` with `data.id` = the schedule row''s `SystemId` (not its `ID`). A future earliest start does not guarantee immediate queue creation.');
+        O.AppendLine('- Retire a playbook → follow the retirement section after "Scheduling Playbooks" below.');
         O.AppendLine('- Build a workflow → read "Building a playbook safely" and "Worked Playbook Examples" below first, then create the playbook + steps via `Data.Records.Set` with every step disabled, and set request templates with `@` workspace references');
         O.AppendLine('- Run a workflow → `Orchestrator.Playbook.Run`');
         O.AppendLine('- Queue a workflow for later → `Orchestrator.Playbook.Enqueue`');
@@ -1054,6 +1057,8 @@ codeunit 10035576 "Help ori"
     end;
 
     local procedure BuildSchedulingGuide(var O: TextBuilder)
+    var
+        RetireHeadLbl: Label '### Retiring a playbook', Comment = 'is-IS=### Taka verkflæði úr notkun';
     begin
         O.AppendLine('## Scheduling Playbooks for Recurring Execution');
         O.AppendLine('');
@@ -1123,6 +1128,17 @@ codeunit 10035576 "Help ori"
         O.AppendLine('| `EndingTime` | Time | Latest time of day |');
         O.AppendLine('| `Scheduled` | Boolean (FlowField) | Whether a JQ Entry exists (read-only) |');
         O.AppendLine('| `JobQueueEntryID` | Guid | The created JQ Entry ID (read-only) |');
+        O.AppendLine('');
+        O.AppendLine(RetireHeadLbl);
+        O.AppendLine('');
+        O.AppendLine('1. Block every scheduled entry for the playbook: use `Data.Records.Set` on the existing `Scheduled Entry ori` row with its `ID` primary key, `Blocked = true` and authorized `force`. The `ID` and `Blocked` fields are under the change log write guard; `force` requires `BIFROST Force ori`. Validation deletes the linked Job Queue Entry and leaves the schedule row blocked so the orchestrator does not recreate the queue entry.');
+        O.AppendLine('   Confirm with `Data.Records.Get`: the schedule has `Blocked = true` and `Scheduled = false`, and the count of `Job Queue Entry` rows matching the schedule''s `ID` is 0. `Scheduled` and `Status` are read-only FlowFields; a status value alone does not prove that a queue entry exists.');
+        O.AppendLine('2. Find and resolve other playbooks that call this code, including `Orchestrator.Playbook.Run` and `Orchestrator.Playbook.Enqueue` steps and their request templates. Repoint, disable or retire those callers before deleting the playbook.');
+        O.AppendLine('3. Delete the playbook from the **Playbook Card**. The current delete cascade removes its steps, conditions and transform mappings and retains execution history. On older deployments without the #275 cascade, also check that no `Playbook Step ori` rows remain for this code.');
+        O.AppendLine('4. Optionally delete the blocked `Scheduled Entry ori` row last.');
+        O.AppendLine('');
+        O.AppendLine('Never delete a playbook header while a scheduled entry is live. Never edit, put on hold or delete the Job Queue Entry directly to pause or retire a playbook: the scheduler can recreate or restart it.');
+        O.AppendLine('To resume instead of retiring, clear `Blocked = false` on the same schedule row with authorized `force`, then call `Orchestrator.Entry.Schedule` with `data.id` = its `SystemId`, not its `ID` primary key. A future earliest start can defer queue creation.');
         O.AppendLine('');
     end;
 
@@ -1245,7 +1261,7 @@ codeunit 10035576 "Help ori"
         O.AppendLine('12. **Use `result[0]>name` in Result Log Paths** for single-record steps to avoid array wrapper in workspace');
         O.AppendLine('13. **Always add a Success condition** — one `Playbook Condition ori` row per step with `ConditionType=Success`, `Path=status`, `Operator=Equals`, `Value=Success` catches application-level errors. Set `StepType=Check` when a false answer is a legitimate result rather than a failure');
         O.AppendLine('14. **Use `@_iter` for cross-step forEach data** — in forEach templates, `@30.@_iter.fieldName` references another forEach step''s data at the same iteration index');
-        O.AppendLine('15. **Use `Disabled=true` to skip steps** — disabled steps follow the success path without executing. Keep unfinished steps disabled; when the playbook is finished, use Delete Disabled Steps on the card.');
+        O.AppendLine('15. **Use `Disabled=true` to skip steps** — disabled steps follow the success path without executing. Keep unfinished steps disabled; when the playbook is finished, use Delete Disabled Steps on the card. If you delete a step individually, first repoint every `NextStepNo_Success`, `NextStepNo_Failure`, `SkipIfStepFailed` and `IterateSourceStepNo_` that names it, then run `Orchestrator.Playbook.Verify`. `NextStepNotFound` catches missing next-step edges, `InvalidSkipGate` catches invalid skip gates and `IterateSourceInvalid` catches missing or invalid iteration sources. A run that reaches a missing step fails the job queue entry.');
         O.AppendLine('16. **LLM steps should set `roleCode`** — add `"roleCode":"HAIKU"` (or other role) in the request template to control which model is used. The code must exist in this company: verify it with `Data.Records.Get` on `Bifrost Language Model ori`');
         O.AppendLine('17. **Data.Records.Get uses `tableView` not `filter`** — the parameter name for BC filters is `tableView`, e.g. `"tableView":"WHERE(Registration Number=FILTER(<>''''))"`. Use English field names in tableView.');
         O.AppendLine('18. **Guard on the result, not just the status** — add `noOfRecords GreaterThan 0` beside `status Equals Success` on every query step whose emptiness would make the rest of the run pointless. See "`status Equals Success` is not enough".');
@@ -1315,12 +1331,13 @@ codeunit 10035576 "Help ori"
         O.AppendLine('');
         O.AppendLine('### Restricted tables (dedicated message types)');
         O.AppendLine('');
-        O.AppendLine('Foundation / this app block `Data.Records.Get` / `Data.Records.Set` on the tables below.');
+        O.AppendLine('Foundation / this app restrict generic reads and writes on the tables below; the scope and force exceptions differ.');
         O.AppendLine('The error text ends with `Use {hint}.` and the response `nextStep` field carries the same dedicated types:');
         O.AppendLine('');
         O.AppendLine('| Table | Direction | Use instead |');
         O.AppendLine('|---|---|---|');
-        O.AppendLine('| `Job Queue Entry` | write | `Orchestrator.Entry.Register` / `Orchestrator.Entry.Schedule` / `Orchestrator.JobQueueEntry.Restart` |');
+        O.AppendLine('| `Job Queue Entry` | write restricted; `force` opens it for users with `BIFROST Force ori` | Use `Orchestrator.Entry.Register` / `Orchestrator.Entry.Schedule` / `Orchestrator.JobQueueEntry.Restart`; pause via `Scheduled Entry ori.Blocked`, never generic queue writes or deletes |');
+        O.AppendLine('| `Scheduled Entry ori` | generic write allowed; `ID` and `Blocked` require authorized `force` under the change log write guard | Pause/resume by validating `Blocked`; `Job Queue User ID` and `Notification Recipient` remain restricted even with `force` |');
         O.AppendLine('| `Scheduled Task` | write | `Orchestrator.Status.Restart` (no generic write) |');
         O.AppendLine('| `Report Request Preset ori` | read / write | `Orchestrator.Report.Get` / `Orchestrator.Report.Run` / `Orchestrator.Report.SaveAs` |');
         O.AppendLine('');
@@ -1336,20 +1353,40 @@ codeunit 10035576 "Help ori"
         O.AppendLine('');
         O.AppendLine('| Field | JSON Key | Type | Notes |');
         O.AppendLine('|---|---|---|---|');
-        O.AppendLine('| ID | ID | GUID | PK — matches the Job Queue Entry ID |');
-        O.AppendLine('| Object Type to Run | ObjectTypetoRun | Option | Codeunit/Report |');
+        O.AppendLine('| ID | ID | Guid | Primary key, matches Job Queue Entry ID; guarded write needs authorized force. Not SystemId |');
+        O.AppendLine('| Scheduled | Scheduled | Boolean | FlowField, read-only: a matching Job Queue Entry exists |');
+        O.AppendLine('| Status | Status | Option | FlowField, read-only: Ready, In Process, Error, On Hold, Finished, On Hold with Inactivity Timeout; queue status, meaningful only when Scheduled = true |');
+        O.AppendLine('| Record ID to Process | RecordIDtoProcess | RecordId | Record passed to the scheduled object |');
+        O.AppendLine('| Earliest Start Date/Time | EarliestStartDate_Time | DateTime | A future start can defer queue creation |');
+        O.AppendLine('| Object Type to Run | ObjectTypetoRun | Option | Report (3), Codeunit (5); unnamed slots 0, 1, 2, 4; default Report |');
         O.AppendLine('| Object ID to Run | ObjectIDtoRun | Integer | BC object ID |');
-        O.AppendLine('| Description | Description | Text[250] | |');
-        O.AppendLine('| Blocked | Blocked | Boolean | Prevents scheduling when true |');
-        O.AppendLine('| No. of Minutes between Runs | No_ofMinutesbetweenRuns | Integer | |');
-        O.AppendLine('| Run on Mondays..Sundays | RunonMondays..RunonSundays | Boolean | |');
-        O.AppendLine('| Starting Time | StartingTime | Time | |');
-        O.AppendLine('| Ending Time | EndingTime | Time | |');
-        O.AppendLine('| Notification Type | NotificationType | Option | None/Email |');
-        O.AppendLine('| Notification Recipient | NotificationRecipient | Text | Field 110: not writable through Data.Records.Set. Set with Orchestrator.Playbook.Schedule or edit on the Scheduled Entry card. |');
-        O.AppendLine('| Job Queue User ID | JobQueueUserID | Code[50] | Field 140: not writable through Data.Records.Set. Edit on the Scheduled Entry card. |');
-        O.AppendLine('| Retry Policy | RetryPolicy | Option | Always/Limited/None |');
-        O.AppendLine('| Client Credentials Code | ClientCredentialsCode | Code[20] | For API-based scheduling |');
+        O.AppendLine('| Object Caption to Run | ObjectCaptiontoRun | Text[250] | FlowField, read-only: object caption |');
+        O.AppendLine('| Report Output Type | ReportOutputType | Enum Job Queue Report Output Type | Print, PDF, Word, Excel, None (Processing only) |');
+        O.AppendLine('| No. of Minutes between Runs | No_ofMinutesbetweenRuns | Integer | Run interval |');
+        O.AppendLine('| Job Queue Category Code | JobQueueCategoryCode | Code[10] | Queue category |');
+        O.AppendLine('| Blocked | Blocked | Boolean | Default true. Validating true deletes the linked Job Queue Entry; guarded write needs authorized force |');
+        O.AppendLine('| Related Record System Id | RelatedRecordSystemId | Guid | Related record identity |');
+        O.AppendLine('| Description | Description | Text[1024] | Entry description |');
+        O.AppendLine('| Notification Type | NotificationType | Enum Notif. Type ori | None, EMail, Telegram |');
+        O.AppendLine('| Notification Recipient | NotificationRecipient | Text[2048] | Field 110: not writable through Data.Records.Set, even with force. Use Orchestrator.Playbook.Schedule or the Scheduled Entry card |');
+        O.AppendLine('| Job Queue User ID | JobQueueUserID | Code[50] | Field 140: not writable through Data.Records.Set, even with force. Use the Scheduled Entry card |');
+        O.AppendLine('| Emit Telemetry | EmitTelemetry | Boolean | Emit job telemetry |');
+        O.AppendLine('| Recurring Template Code | RecurringTemplateCode | Code[20] | Reusable recurrence settings |');
+        O.AppendLine('| Time Zone Nr. | TimeZoneNr_ | Integer | Time zone number |');
+        O.AppendLine('| Time Zone Display Name | TimeZoneDisplayName | Text[250] | FlowField, read-only: time zone display name |');
+        O.AppendLine('| Run on Mondays | RunonMondays | Boolean | Run on this weekday |');
+        O.AppendLine('| Run on Tuesdays | RunonTuesdays | Boolean | Run on this weekday |');
+        O.AppendLine('| Run on Wednesdays | RunonWednesdays | Boolean | Run on this weekday |');
+        O.AppendLine('| Run on Thursdays | RunonThursdays | Boolean | Run on this weekday |');
+        O.AppendLine('| Run on Fridays | RunonFridays | Boolean | Run on this weekday |');
+        O.AppendLine('| Run on Saturdays | RunonSaturdays | Boolean | Run on this weekday |');
+        O.AppendLine('| Run on Sundays | RunonSundays | Boolean | Run on this weekday |');
+        O.AppendLine('| Starting Time | StartingTime | Time | Start of daily window |');
+        O.AppendLine('| Ending Time | EndingTime | Time | End of daily window |');
+        O.AppendLine('| Next Run Date Formula | NextRunDateFormula | DateFormula | Next-run date calculation |');
+        O.AppendLine('| Client Credentials Code | ClientCredentialsCode | Code[50] | For API-based scheduling |');
+        O.AppendLine('| Retry Policy | RetryPolicy | Enum Retry Policy ori | Always, Three Times, Never |');
+        O.AppendLine('| Errors Since Last Success | ErrorsSinceLastSuccess | Integer | Error counter; default 0 |');
         O.AppendLine('');
         O.AppendLine('#### Scheduler Setup ori');
         O.AppendLine('Singleton setup table. Read with `Data.Records.Get`, tableName = "Scheduler Setup ori".');
