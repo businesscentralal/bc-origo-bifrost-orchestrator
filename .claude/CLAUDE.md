@@ -14,7 +14,7 @@
 Origo.Bifrost.Orchestrator (tests: Origo.Bifrost.Orchestrator.Test)
 
 ## Object ID Range
-App:   10035535-10035634 (migrated from the legacy Orchestrator range 10076035-10076134, offset -40500)
+App:   10035485-10035634 (extended down 03.12.2026 to absorb the ex-ODBC block 10035485-10035534, see issue #287 and the object ID ranges artifact https://claude.ai/artifact/WhVkArRSdEdq3eAjLuPqja; originally migrated from the legacy Orchestrator range 10076035-10076134, offset -40500)
 Tests: 96400-96499 (moved 2026-09-05 from the originally proposed 96300-96399: that block
   collides with the still-unregistered `Cloud Events Gagnatorg - Tests` app, which also occupies
   96300-96399 on bc28-is/bc28-w1. Legacy Orchestrator test range was 93000-93099.)
