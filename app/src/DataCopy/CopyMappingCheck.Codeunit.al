@@ -533,7 +533,7 @@ codeunit 10035565 "Copy Mapping Check ori"
     end;
 
     /// <summary>Checks a value map without permitting an ownership change.</summary>
-    procedure ValidateValueMap(ValueMap: Record "Copy Value Map ori")
+    internal procedure ValidateValueMap(ValueMap: Record "Copy Value Map ori")
     begin
         CheckOwner(ValueMap."Mapping ID");
         if ValueMap.Code = '' then

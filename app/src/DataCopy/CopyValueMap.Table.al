@@ -5,7 +5,7 @@ table 10035545 "Copy Value Map ori"
 {
     Caption = 'Copy Value Map', Comment = 'is-IS=Gildavörpun afritunar';
     DataClassification = SystemMetadata;
-    Access = Public;
+    Access = Internal;
     AllowInCustomizations = AsReadOnly;
     fields
     {

@@ -441,7 +441,7 @@ codeunit 96474 "Copy Mapping Author Tests ori"
         Cleanup(MappingId);
     end;
 
-    /// <summary>AC4: key-only AL inserts defer versioning until completion, including default options.</summary>
+    /// <summary>AC4: staged key-only inserts defer versioning until completion, including default options.</summary>
     [Test]
     procedure AC04_ValueMapStagedDefault()
     var

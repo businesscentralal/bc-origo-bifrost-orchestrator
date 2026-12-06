@@ -40,6 +40,7 @@ Business Central release versioning (`major.minor.build.revision`).
 - `OnBeforeGetCallerUserSecurityId` is a two-user test seam: production defaults to UserSecurityId. `OnResolveKey` lets the engine resolve ParentKey/AutoIncrement without adding a second transform codeunit.
 
 ### Changed
+- Value-map authoring is internal to the app and uses `Data.Records.Set` for external writes (#292 AC4). External typed AL inserts cannot leave default definitions uncounted; generic writes retain Insert-plus-Modify staging and exactly one version increment.
 - Value-map creation through `Data.Records.Set` increments the header once even with nondefault options (#292 AC4). Table 10035545 field 5 marks pending staged writes (existing rows remain complete) and is protected from generic writes; later edits increment once and unchanged writes do not increment. Regression tests extend codeunit 96474; no new objects.
 - Foundation staged inserts preserve initial header Version 1 and count completed rule changes once; unchanged writes do not bump. Nonblank codes are unique while released blank codes remain valid by ID. Secret-field policy follows Foundation read restrictions in every mode (04.12 ruling).
 - Completing a staged field rule validates the incoming definition before updating its header; header edits still revalidate all stored rules.
