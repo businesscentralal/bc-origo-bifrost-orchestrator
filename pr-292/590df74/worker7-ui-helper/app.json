@@ -1,0 +1,29 @@
+{
+  "id": "29db1017-2920-4100-9000-292000000017",
+  "name": "PR292 UI Verification",
+  "publisher": "Worker7",
+  "version": "1.0.0.0",
+  "application": "29.0.0.0",
+  "platform": "29.0.0.0",
+  "runtime": "17.0",
+  "idRanges": [
+    {
+      "from": 50179,
+      "to": 50179
+    }
+  ],
+  "dependencies": [
+    {
+      "id": "7da3f512-5c19-47cd-bbe4-4c2bc713f1db",
+      "name": "Bifrost Orchestrator",
+      "publisher": "Origo",
+      "version": "28.0.8.0"
+    },
+    {
+      "id": "194ecd04-5688-4af6-94bc-732c714251fc",
+      "name": "Bifrost Orchestrator - Tests",
+      "publisher": "Origo",
+      "version": "28.0.8.0"
+    }
+  ]
+}
