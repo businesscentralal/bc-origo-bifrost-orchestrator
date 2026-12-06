@@ -77,7 +77,10 @@ codeunit 10035590 "Report Data Restriction ori"
         if TableNo in [Database::"Copy Table Mapping ori", Database::"Copy Field Rule ori",
             Database::"Copy Value Map ori", Database::"Copy Value Map Entry ori"]
         then
-            if (FieldNo >= 2000000000) or ((TableNo = Database::"Copy Table Mapping ori") and (FieldNo = 22)) then
+            if (FieldNo >= 2000000000) or
+               ((TableNo = Database::"Copy Table Mapping ori") and (FieldNo = 22)) or
+               ((TableNo = Database::"Copy Value Map ori") and (FieldNo = 5))
+            then
                 IsRestricted := true;
     end;
 }

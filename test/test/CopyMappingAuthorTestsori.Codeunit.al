@@ -350,6 +350,133 @@ codeunit 96474 "Copy Mapping Author Tests ori"
         Cleanup(MappingId);
     end;
 
+    /// <summary>AC4: a complete nondefault value map created through Data.Records.Set bumps once.</summary>
+    [Test]
+    procedure AC04_ValueMapConstantBumpsOnce()
+    begin
+        VerifyValueMapVersion('Constant', 'Active');
+    end;
+
+    /// <summary>AC4: completing a default value map also bumps once, and repeated writes do not bump.</summary>
+    [Test]
+    procedure AC04_ValueMapDefaultBumpsOnce()
+    begin
+        VerifyValueMapVersion('Fail', '');
+    end;
+
+    local procedure VerifyValueMapVersion(DefaultBehaviour: Text; DefaultValue: Text)
+    var
+        Mapping: Record "Copy Table Mapping ori";
+        ValueMap: Record "Copy Value Map ori";
+        MappingId: Guid;
+        Row: JsonObject;
+        Response: JsonObject;
+    begin
+        Initialize();
+        // [GIVEN] An owned header at Version 1.
+        MappingId := CreateHeader();
+        Row.Add('Mapping ID', Format(MappingId, 0, 4));
+        Row.Add('Code', 'X-VERSION');
+        Row.Add('Default Behaviour', DefaultBehaviour);
+        Row.Add('Default Value', DefaultValue);
+        // [WHEN] One public request inserts the key and applies the complete definition.
+        SetRow(Database::"Copy Value Map ori", Row, true);
+        Mapping.Get(MappingId);
+        // [THEN] Insert bumps once, unchanged writes do not bump, and later edits bump once each.
+        Assert.AreEqual(2, Mapping.Version, 'Complete value-map insert bumps once');
+        SetRow(Database::"Copy Value Map ori", Row, true);
+        Mapping.Get(MappingId);
+        Assert.AreEqual(2, Mapping.Version, 'Unchanged value map does not bump');
+        Row.Replace('Default Behaviour', 'SkipRow');
+        SetRow(Database::"Copy Value Map ori", Row, true);
+        Mapping.Get(MappingId);
+        Assert.AreEqual(3, Mapping.Version, 'Later behaviour edit bumps once');
+        Row.Replace('Default Value', 'Changed');
+        SetRow(Database::"Copy Value Map ori", Row, true);
+        Mapping.Get(MappingId);
+        Assert.AreEqual(4, Mapping.Version, 'Later default-value edit bumps once');
+        Row.Add('Version Initialized', false);
+        Response := SetRow(Database::"Copy Value Map ori", Row, false);
+        AssertFailure(Response, '');
+        Mapping.Get(MappingId);
+        Assert.AreEqual(4, Mapping.Version, 'Internal completion state cannot be reset through Data.Records.Set');
+        ValueMap.Get(MappingId, 'X-VERSION');
+        ValueMap.Delete(true);
+        Mapping.Get(MappingId);
+        Assert.AreEqual(5, Mapping.Version, 'Complete value-map deletion bumps once');
+        Cleanup(MappingId);
+    end;
+
+    /// <summary>AC4: direct AL complete inserts and later modifications remain separate configuration changes.</summary>
+    [Test]
+    procedure AC04_ValueMapDirectChanges()
+    var
+        Mapping: Record "Copy Table Mapping ori";
+        ValueMap: Record "Copy Value Map ori";
+        MappingId: Guid;
+    begin
+        Initialize();
+        // [GIVEN] A complete nondefault value map under an owned header.
+        MappingId := CreateHeader();
+        ValueMap.Init();
+        ValueMap."Mapping ID" := MappingId;
+        ValueMap.Code := 'X-DIRECT';
+        ValueMap."Default Behaviour" := ValueMap."Default Behaviour"::Constant;
+        ValueMap."Default Value" := 'Active';
+        // [WHEN] AL inserts a complete definition, modifies it and repeats the modification.
+        ValueMap.Insert(true);
+        Mapping.Get(MappingId);
+        Assert.AreEqual(2, Mapping.Version, 'Direct complete insert bumps once');
+        ValueMap."Default Value" := 'Changed';
+        ValueMap.Modify(true);
+        Mapping.Get(MappingId);
+        Assert.AreEqual(3, Mapping.Version, 'Direct later edit bumps once');
+        ValueMap.Modify(true);
+        Mapping.Get(MappingId);
+        // [THEN] No-op writes retain the version, and deleting the complete definition bumps once.
+        Assert.AreEqual(3, Mapping.Version, 'Direct no-op does not bump');
+        ValueMap.Delete(true);
+        Mapping.Get(MappingId);
+        Assert.AreEqual(4, Mapping.Version, 'Direct delete bumps once');
+        Cleanup(MappingId);
+    end;
+
+    /// <summary>AC4: key-only AL inserts defer versioning until completion, including default options.</summary>
+    [Test]
+    procedure AC04_ValueMapStagedDefault()
+    var
+        Mapping: Record "Copy Table Mapping ori";
+        ValueMap: Record "Copy Value Map ori";
+        MappingId: Guid;
+    begin
+        Initialize();
+        // [GIVEN] A key-only value map is staged beneath a fresh header.
+        MappingId := CreateHeader();
+        ValueMap.Init();
+        ValueMap."Mapping ID" := MappingId;
+        ValueMap.Code := 'X-STAGED';
+        ValueMap.Insert(true);
+        Mapping.Get(MappingId);
+        Assert.AreEqual(1, Mapping.Version, 'Staged insert does not bump');
+        ValueMap.Delete(true);
+        Mapping.Get(MappingId);
+        Assert.AreEqual(1, Mapping.Version, 'Deleting a staged row does not bump');
+        ValueMap.Insert(true);
+        // [WHEN] A new record variable completes the staged row with default options.
+        Clear(ValueMap);
+        ValueMap.Get(MappingId, 'X-STAGED');
+        ValueMap.Modify(true);
+        Mapping.Get(MappingId);
+        // [THEN] Persisted completion produces one bump and survives reloading the record.
+        Assert.AreEqual(2, Mapping.Version, 'Default completion bumps once');
+        Clear(ValueMap);
+        ValueMap.Get(MappingId, 'X-STAGED');
+        ValueMap.Modify(true);
+        Mapping.Get(MappingId);
+        Assert.AreEqual(2, Mapping.Version, 'Reloaded no-op does not bump');
+        Cleanup(MappingId);
+    end;
+
     /// <summary>AC6: a restricted source field cannot downgrade to an open destination.</summary>
     [Test]
     procedure AC06_ClassificationDowngrade()

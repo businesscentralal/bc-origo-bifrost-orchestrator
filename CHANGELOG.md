@@ -40,6 +40,7 @@ Business Central release versioning (`major.minor.build.revision`).
 - `OnBeforeGetCallerUserSecurityId` is a two-user test seam: production defaults to UserSecurityId. `OnResolveKey` lets the engine resolve ParentKey/AutoIncrement without adding a second transform codeunit.
 
 ### Changed
+- Value-map creation through `Data.Records.Set` increments the header once even with nondefault options (#292 AC4). Table 10035545 field 5 tracks completion of staged writes and is protected from generic writes; later edits increment once and unchanged writes do not increment. Regression tests extend codeunit 96474; no new objects.
 - Foundation staged inserts preserve initial header Version 1 and count completed rule changes once; unchanged writes do not bump. Nonblank codes are unique while released blank codes remain valid by ID. Secret-field policy follows Foundation read restrictions in every mode (04.12 ruling).
 - Completing a staged field rule validates the incoming definition before updating its header; header edits still revalidate all stored rules.
 - ParentKey validates Foundation field restrictions on the parent's destination, so a restricted parent field cannot feed an open child field; bilingual Dispatcher regression coverage is included.

@@ -32,6 +32,14 @@ table 10035545 "Copy Value Map ori"
             Caption = 'Default Value', Comment = 'is-IS=Sjálfgefið gildi';
             ToolTip = 'Specifies default value for this mapping.', Comment = 'is-IS=Tilgreinir sjálfgefið gildi fyrir þessa vörpun.';
         }
+        field(5; "Version Initialized"; Boolean)
+        {
+            Caption = 'Version Initialized', Comment = 'is-IS=Útgáfa frumstillt';
+            Access = Internal;
+            Editable = false;
+            // Existing maps predate staged-completion tracking and are already complete.
+            InitValue = true;
+        }
     }
     keys
     {
@@ -43,7 +51,11 @@ table 10035545 "Copy Value Map ori"
     trigger OnInsert()
     begin
         MappingCheck.ValidateValueMap(Rec);
-        MappingCheck.TouchHeader("Mapping ID");
+        // Data.Records.Set inserts keys first, then always calls Modify with the completed definition.
+        // Default options are valid too, so persist completion instead of inferring it from their values.
+        "Version Initialized" := ("Default Behaviour" <> "Default Behaviour"::Fail) or ("Default Value" <> '');
+        if "Version Initialized" then
+            MappingCheck.TouchHeader("Mapping ID");
     end;
 
     trigger OnModify()
@@ -54,13 +66,18 @@ table 10035545 "Copy Value Map ori"
         Previous.LockTable();
         Previous.Get("Mapping ID", Code);
         MappingCheck.ValidateValueMap(Rec);
-        if ("Default Behaviour" <> Previous."Default Behaviour") or ("Default Value" <> Previous."Default Value") then
+        if not Previous."Version Initialized" or
+           ("Default Behaviour" <> Previous."Default Behaviour") or ("Default Value" <> Previous."Default Value")
+        then
             MappingCheck.TouchHeader("Mapping ID");
+        "Version Initialized" := true;
     end;
 
     trigger OnDelete()
     begin
-        MappingCheck.TouchHeader("Mapping ID");
+        MappingCheck.CheckOwner("Mapping ID");
+        if "Version Initialized" then
+            MappingCheck.TouchHeader("Mapping ID");
         Entry.SetRange("Mapping ID", "Mapping ID");
         Entry.SetRange(Code, Code);
         Entry.DeleteAll(false);
