@@ -32,13 +32,11 @@ table 10035545 "Copy Value Map ori"
             Caption = 'Default Value', Comment = 'is-IS=Sjálfgefið gildi';
             ToolTip = 'Specifies default value for this mapping.', Comment = 'is-IS=Tilgreinir sjálfgefið gildi fyrir þessa vörpun.';
         }
-        field(5; "Version Initialized"; Boolean)
+        field(5; "Version Pending"; Boolean)
         {
-            Caption = 'Version Initialized', Comment = 'is-IS=Útgáfa frumstillt';
+            Caption = 'Version Pending', Comment = 'is-IS=Útgáfa í bið';
             Access = Internal;
             Editable = false;
-            // Existing maps predate staged-completion tracking and are already complete.
-            InitValue = true;
         }
     }
     keys
@@ -53,8 +51,9 @@ table 10035545 "Copy Value Map ori"
         MappingCheck.ValidateValueMap(Rec);
         // Data.Records.Set inserts keys first, then always calls Modify with the completed definition.
         // Default options are valid too, so persist completion instead of inferring it from their values.
-        "Version Initialized" := ("Default Behaviour" <> "Default Behaviour"::Fail) or ("Default Value" <> '');
-        if "Version Initialized" then
+        // False also describes existing maps when schema synchronization adds this field.
+        "Version Pending" := ("Default Behaviour" = "Default Behaviour"::Fail) and ("Default Value" = '');
+        if not "Version Pending" then
             MappingCheck.TouchHeader("Mapping ID");
     end;
 
@@ -66,17 +65,17 @@ table 10035545 "Copy Value Map ori"
         Previous.LockTable();
         Previous.Get("Mapping ID", Code);
         MappingCheck.ValidateValueMap(Rec);
-        if not Previous."Version Initialized" or
+        if Previous."Version Pending" or
            ("Default Behaviour" <> Previous."Default Behaviour") or ("Default Value" <> Previous."Default Value")
         then
             MappingCheck.TouchHeader("Mapping ID");
-        "Version Initialized" := true;
+        "Version Pending" := false;
     end;
 
     trigger OnDelete()
     begin
         MappingCheck.CheckOwner("Mapping ID");
-        if "Version Initialized" then
+        if not "Version Pending" then
             MappingCheck.TouchHeader("Mapping ID");
         Entry.SetRange("Mapping ID", "Mapping ID");
         Entry.SetRange(Code, Code);

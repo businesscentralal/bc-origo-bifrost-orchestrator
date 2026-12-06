@@ -395,7 +395,7 @@ codeunit 96474 "Copy Mapping Author Tests ori"
         SetRow(Database::"Copy Value Map ori", Row, true);
         Mapping.Get(MappingId);
         Assert.AreEqual(4, Mapping.Version, 'Later default-value edit bumps once');
-        Row.Add('Version Initialized', false);
+        Row.Add('Version Pending', true);
         Response := SetRow(Database::"Copy Value Map ori", Row, false);
         AssertFailure(Response, '');
         Mapping.Get(MappingId);

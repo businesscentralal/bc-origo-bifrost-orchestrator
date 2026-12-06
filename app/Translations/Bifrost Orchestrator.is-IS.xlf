@@ -957,11 +957,11 @@
           <note from="Developer" annotates="general" priority="2">is-IS=Vörpunarkenni</note>
           <note from="Xliff Generator" annotates="general" priority="3">Table Copy Value Map ori - Field Mapping ID - Property Caption</note>
         </trans-unit>
-        <trans-unit id="Table 1679976946 - Field 3480866458 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
-          <source>Version Initialized</source>
-          <target>Útgáfa frumstillt</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=Útgáfa frumstillt</note>
-          <note from="Xliff Generator" annotates="general" priority="3">Table Copy Value Map ori - Field Version Initialized - Property Caption</note>
+        <trans-unit id="Table 1679976946 - Field 436557391 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Version Pending</source>
+          <target>Útgáfa í bið</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Útgáfa í bið</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table Copy Value Map ori - Field Version Pending - Property Caption</note>
         </trans-unit>
         <trans-unit id="Table 3364439874 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
           <source>Bifrost JQ Parameter</source>
