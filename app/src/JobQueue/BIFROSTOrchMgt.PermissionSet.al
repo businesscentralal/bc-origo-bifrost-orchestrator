@@ -12,6 +12,7 @@ permissionset 10035537 "BIFROST OrchMgt ori"
     Caption = 'Bifrost Orchestrator Mgt.', MaxLength = 30, Comment = 'is-IS=Stjórnun Bifröst stjórnanda';
 
     Permissions =
+        codeunit "Orchestrator App Status ori" = X,
         tabledata "Playbook Transform ori" = RIMD,
         page "Playbook Transforms ori" = X,
         codeunit "Playbook Transform Exec ori" = X,
