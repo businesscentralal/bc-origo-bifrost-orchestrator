@@ -87,7 +87,7 @@ codeunit 10035559 "Status Get Msg ori" implements "Msg Interface ori", "Msg Disc
         Parts.AddResponseField(Fields, 'jobQueueCategoryCode', 'string', 'Job Queue Category Code of the scheduler setup, e.g. JOBSSCHDLR.');
         Parts.AddResponseField(Fields, 'logJobQueueActivity', 'boolean', 'Whether Job Queue activity is logged.');
         Parts.AddResponseField(Fields, 'entries', 'object', 'Counts of orchestrator entries. blocked counts Scheduled Entries with Blocked set; it is not the failed entries, see failedEntries.', EntryFields);
-        Parts.AddResponseField(MgmtFields, 'status', 'string', 'Untranslated Job Queue Entry status of the management job (Ready, In Process, On Hold, Error, Finished) or NotFound.');
+        Parts.AddResponseField(MgmtFields, 'status', 'string', 'Untranslated Job Queue Entry status of the management job (Ready, In Process, On Hold, Error, Finished, On Hold with Inactivity Timeout) or NotFound.');
         Parts.AddResponseField(MgmtFields, 'errorMessage', 'string', 'First 250 characters of the management job error message; absent when NotFound.');
         Parts.AddResponseField(Fields, 'managementJob', 'object', 'Status and error of the orchestrator management Job Queue Entry.', MgmtFields);
         Parts.AddResponseField(FailedFields, 'id', 'string', 'Scheduled Entry ID, equal to its Job Queue Entry ID.');

@@ -16,6 +16,7 @@ codeunit 96451 "Status Get Perm Tests ori"
         Assert: Codeunit "Library Assert";
         FailedId: Guid;
         BaselineFailedCount: Integer;
+        RefusalErrorText: Text;
 
     [Test]
     procedure Scenario_AC20a()
@@ -62,7 +63,7 @@ codeunit 96451 "Status Get Perm Tests ori"
         // [SCENARIO] Set 96400: response status is not Success and the error text equals JobQueueReadDeniedErr
         Response := RunGetUnderRole('Status NoJQ Read ori', false);
         Assert.AreNotEqual('Success', GetText(Response, 'status'), 'AC21a status');
-        Assert.AreEqual('Reading the orchestrator job queue diagnostics needs permission to read Job Queue Entry.', GetText(Response, 'error'), 'AC21a error text');
+        Assert.AreEqual('Reading the orchestrator job queue diagnostics needs permission to read Job Queue Entry.', RefusalErrorText, 'AC21a error text');
     end;
 
     [Test]
@@ -70,7 +71,7 @@ codeunit 96451 "Status Get Perm Tests ori"
     var
         Response: JsonObject;
     begin
-        // [SCENARIO] Set 96400: no managementJob and no failedEntries key
+        // [SCENARIO] Set 96400: the actual dispatch response (not a test-built object) has no managementJob and no failedEntries key
         Response := RunGetUnderRole('Status NoJQ Read ori', false);
         Assert.IsFalse(Response.Contains('managementJob'), 'AC21b managementJob');
         Assert.IsFalse(Response.Contains('failedEntries'), 'AC21b failedEntries');
@@ -107,12 +108,11 @@ codeunit 96451 "Status Get Perm Tests ori"
             Dispatch.Execute("Message Type ori"::"Orchestrator.Status.Get", TempArgument)
         else begin
             asserterror Dispatch.Execute("Message Type ori"::"Orchestrator.Status.Get", TempArgument);
-            Result.Add('status', 'Error');
-            Result.Add('error', GetLastErrorText());
+            RefusalErrorText := GetLastErrorText();
             ClearLastError();
         end;
-        if WithJobQueueRead then
-            Result := TempArgument.GetResponseJson();
+        // The actual response the dispatch left on the argument, also after a refusal.
+        Result := TempArgument.GetResponseJson();
         LowerPermissions.SetExactPermissionSet('Status Seed ori');
         LowerPermissions.AddPermissionSet('LOGIN');
         Cleanup();
