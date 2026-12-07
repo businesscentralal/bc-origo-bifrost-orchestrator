@@ -76,6 +76,7 @@ codeunit 10035576 "Help ori"
         O.AppendLine('');
         O.AppendLine(StrSubstNo(RosterSummaryLbl, EnabledTypes.Count()));
         O.AppendLine('The count and the table below hold only the types enabled for you in this company. Not every type uses the `Orchestrator.` prefix: the `Sales.*`, `Purchase.*` and `Help.Orchestrator.Get` types belong to this app too.');
+        O.AppendLine(AppStatusHelpTxt);
         O.AppendLine('Call `Help.Implementation.Get` with `subject = "<type>"` for per-type technical guides.');
         O.AppendLine('');
         O.AppendLine('## Quick Decision Tree for AI Agents');
@@ -1500,4 +1501,7 @@ codeunit 10035576 "Help ori"
         O.AppendLine(ExampleLbl);
         O.AppendLine(PolicyLbl);
     end;
+    var
+        AppStatusHelpTxt: Label 'Orchestrator reports its setup record and Job Queue user readiness to Help.Apps.Get; use that type for the next setup action.', Comment = 'is-IS=Vinnsluraðari birtir stöðu uppsetningarfærslu og notanda vinnsluraða í Help.Apps.Get; notaðu þá tegund fyrir næsta skref uppsetningar.';
+
 }

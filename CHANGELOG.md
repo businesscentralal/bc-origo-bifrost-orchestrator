@@ -12,6 +12,12 @@ Business Central release versioning (`major.minor.build.revision`).
 - `Orchestrator.Status.Get` returns `managementJob` (status, errorMessage) and `failedEntries` (Scheduled Entries whose Job Queue Entry is in Error). Additive; the caller needs read permission on Job Queue Entry. is-IS translations added.
 - Tests: Status Msg Tests 96419 (AC01-AC30), Status Get Perm Tests 96451, stub 96479, permission sets 96400-96403.
 
+## [Unreleased] — Issue #305
+
+### Added
+- `Help.Apps.Get` now receives Orchestrator's own read-only setup status: create Scheduler Setup, then select its Job Queue user. Detailed answers include both steps and their setup-page actions; ready answers point to `Orchestrator.Status.Get`. Notification and client-credential setup remain optional. New codeunit 10035573 `Orchestrator App Status ori`; new test codeunit 96493 `Orch App Status Tests ori` covers both languages through the Dispatcher.
+- Foundation dependency floor 28.0.22.0 in both manifests (already on main); application/platform/runtime floors are unchanged.
+
 ## [Unreleased] — Issue #287
 
 ### Changed

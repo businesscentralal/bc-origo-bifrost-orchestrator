@@ -270,3 +270,9 @@ Key rules always in effect:
 ## Issue #289 object reservation
 
 - Test codeunit 96483 `Delete Disabled Tests ori`: transactional disabled-step cleanup and Steps page actions. Test permission set 96483 `Cleanup ReadOnly ori` adds only table-object execute rights, no data writes. No new product objects.
+
+## Issue #305 app status objects
+
+- App codeunit 10035573 `Orchestrator App Status ori` reports read-only setup status to `Help.Apps.Get`.
+- Test codeunit 96493 `Orch App Status Tests ori` covers Dispatcher detail/overview in 1033 and 1039 and foreign-app isolation.
+- Codeunit 10035573 was free in main and the open PR heads; the absorbed ODBC block remains unused by this change.
