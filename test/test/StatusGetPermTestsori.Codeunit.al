@@ -15,6 +15,7 @@ codeunit 96451 "Status Get Perm Tests ori"
     var
         Assert: Codeunit "Library Assert";
         FailedId: Guid;
+        BaselineFailedCount: Integer;
 
     [Test]
     procedure Scenario_AC20a()
@@ -47,8 +48,8 @@ codeunit 96451 "Status Get Perm Tests ori"
         Response := RunGetUnderRole('BIFROST Read ori');
         Response.Get('failedEntries', Token);
         Failed := Token.AsArray();
-        Assert.AreEqual(1, Failed.Count(), 'AC20c one failed entry');
-        Failed.Get(0, Token);
+        Assert.AreEqual(BaselineFailedCount + 1, Failed.Count(), 'AC20c one owned failure added');
+        Token := FindOwnedFailed(Failed);
         Assert.AreEqual(Format(FailedId, 0, 4), GetText(Token.AsObject(), 'id'), 'AC20c id');
         Assert.AreEqual('AC15-ERROR', GetText(Token.AsObject(), 'errorMessage'), 'AC20c errorMessage');
     end;
@@ -75,12 +76,12 @@ codeunit 96451 "Status Get Perm Tests ori"
         Assert.IsFalse(Response.Contains('failedEntries'), 'AC21b failedEntries');
     end;
 
-    local procedure RunGetUnderRole(Role: Text): JsonObject
+    local procedure RunGetUnderRole(Role: Code[20]): JsonObject
     begin
         exit(RunGetUnderRole(Role, true));
     end;
 
-    local procedure RunGetUnderRole(Role: Text; WithJobQueueRead: Boolean): JsonObject
+    local procedure RunGetUnderRole(Role: Code[20]; WithJobQueueRead: Boolean): JsonObject
     var
         TempArgument: Record "Message Argument ori" temporary;
         LowerPermissions: Codeunit "Library - Lower Permissions";
@@ -114,6 +115,7 @@ codeunit 96451 "Status Get Perm Tests ori"
             Result := TempArgument.GetResponseJson();
         LowerPermissions.SetExactPermissionSet('Status Seed ori');
         LowerPermissions.AddPermissionSet('LOGIN');
+        Cleanup();
         LowerPermissions.StopLoggingNAVPermissions();
         exit(Result);
     end;
@@ -125,6 +127,14 @@ codeunit 96451 "Status Get Perm Tests ori"
         Mgt: Codeunit "Scheduler Mgt ori";
     begin
         Cleanup();
+        BaselineFailedCount := 0;
+        JQEntry.SetRange(Status, JQEntry.Status::Error);
+        if JQEntry.FindSet() then
+            repeat
+                if Entry.Get(JQEntry.ID) then
+                    BaselineFailedCount += 1;
+            until JQEntry.Next() = 0;
+        JQEntry.Reset();
         JQEntry.Init();
         JQEntry.ID := Mgt.GetManagementJobQueueId();
         JQEntry."Object Type to Run" := JQEntry."Object Type to Run"::Codeunit;
@@ -166,6 +176,16 @@ codeunit 96451 "Status Get Perm Tests ori"
             if Entry.Get(FailedId) then
                 Entry.Delete(false);
         end;
+    end;
+
+    local procedure FindOwnedFailed(Failed: JsonArray): JsonToken
+    var
+        Token: JsonToken;
+    begin
+        foreach Token in Failed do
+            if GetText(Token.AsObject(), 'id') = Format(FailedId, 0, 4) then
+                exit(Token);
+        Error('Owned failed entry missing from diagnostic response.');
     end;
 
     local procedure GetText(Obj: JsonObject; KeyName: Text): Text

@@ -23,8 +23,8 @@ codeunit 10035551 "Status Msg Handler ori"
     var
         Setup: Record "Scheduler Setup ori";
         Entry: Record "Scheduled Entry ori";
-        Mgt: Codeunit "Scheduler Mgt ori";
         JobQueueEntry: Record "Job Queue Entry";
+        Mgt: Codeunit "Scheduler Mgt ori";
         ResponseJson: JsonObject;
         EntriesJson: JsonObject;
         StatusText: Text;

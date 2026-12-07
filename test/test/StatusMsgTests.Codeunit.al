@@ -13,9 +13,10 @@ codeunit 96419 "Status Msg Tests"
 
     var
         Assert: Codeunit Assert;
-        PreviewPlaybookTok: Label 'XST-257', Locked = true;
-        FailedId302: Guid;
         CanCreateStub: Codeunit "Can Create Task Stub ori";
+        FailedId302: Guid;
+        BaselineFailed302: JsonArray;
+        PreviewPlaybookTok: Label 'XST-257', Locked = true;
 
     [Test]
     procedure GetReturnsSuccessWithEntryCounts()
@@ -343,7 +344,10 @@ codeunit 96419 "Status Msg Tests"
         // [THEN] the step completes once and the log says the type asked for no confirmation
         StepLog.Get(InstanceId, 10, 0);
         Assert.AreEqual(StepLog.Status::Completed, StepLog.Status, 'The @preview step completes: ' + StepLog."Error Text");
-        Assert.IsTrue(StepLog."Confirmation Note".Contains('ran once'), StepLog."Confirmation Note");
+        if GlobalLanguage() = 1039 then
+            Assert.AreEqual('Hámarksfjöldi 1: tegundin bað ekki um staðfestingu, svo hún keyrði einu sinni án expectedCount.', StepLog."Confirmation Note", 'Localized confirmation note')
+        else
+            Assert.AreEqual('Max Count 1: the type asked for no confirmation, so it ran once without expectedCount.', StepLog."Confirmation Note", 'Confirmation note');
         AssertManagementJQEntryUnchanged(JQEntryBefore);
         Lib.Cleanup(PreviewPlaybookTok);
         CleanupManagementJQEntry();
@@ -680,15 +684,46 @@ codeunit 96419 "Status Msg Tests"
     end;
 
     [Test]
+    procedure DiagnosticsPreserveUnrelatedErrorEntry()
+    var
+        UnrelatedEntry: Record "Job Queue Entry";
+        OwnedEntry: Record "Job Queue Entry";
+        UnrelatedId: Guid;
+        SavedUser: Code[50];
+        Item: JsonObject;
+    begin
+        // [GIVEN] A failure from a previous session exists before initialization.
+        SeedFailedEntry();
+        UnrelatedId := FailedId302;
+        Clear(FailedId302);
+        Initialize302(SavedUser);
+        SeedFailedEntry();
+        // [THEN] Select the owned row by ID and preserve the pre-existing failure.
+        Item := GetOwnedFailed();
+        Assert.AreEqual(Format(FailedId302, 0, 4), GetJsonText(Item, 'id'), 'Owned diagnostic row');
+        OwnedEntry.Get(FailedId302);
+        OwnedEntry.Status := OwnedEntry.Status::Ready;
+        OwnedEntry.Modify(false);
+        AssertFailedEntriesUnchanged(GetFailedArray(), 'Ready fixture leaves unrelated diagnostics unchanged');
+        UnrelatedEntry.Get(UnrelatedId);
+        Assert.AreEqual(UnrelatedEntry.Status::Error, UnrelatedEntry.Status, 'Unrelated Error status preserved');
+        Assert.AreEqual('AC15-ERROR', UnrelatedEntry."Error Message", 'Unrelated error text preserved');
+        CleanupFailedEntry();
+        FailedId302 := UnrelatedId;
+        CleanupFailedEntry();
+        Finish302(SavedUser);
+    end;
+
+    [Test]
     procedure Scenario_AC15a()
     var
         SavedUser: Code[50];
         Item: JsonObject;
     begin
-        // [SCENARIO] failedEntries[0].id = Scheduled Entry ID
+        // [SCENARIO] owned failedEntries row: id = Scheduled Entry ID
         Initialize302(SavedUser);
         SeedFailedEntry();
-        Item := GetFirstFailed();
+        Item := GetOwnedFailed();
         Assert.AreEqual(Format(FailedId302, 0, 4), GetJsonText(Item, 'id'), 'AC15a id');
         CleanupFailedEntry();
         Finish302(SavedUser);
@@ -700,10 +735,10 @@ codeunit 96419 "Status Msg Tests"
         SavedUser: Code[50];
         Item: JsonObject;
     begin
-        // [SCENARIO] failedEntries[0].description comes from the Scheduled Entry
+        // [SCENARIO] owned failedEntries row: description comes from the Scheduled Entry
         Initialize302(SavedUser);
         SeedFailedEntry();
-        Item := GetFirstFailed();
+        Item := GetOwnedFailed();
         Assert.AreEqual('AC15-SE', GetJsonText(Item, 'description'), 'AC15b description');
         CleanupFailedEntry();
         Finish302(SavedUser);
@@ -715,10 +750,10 @@ codeunit 96419 "Status Msg Tests"
         SavedUser: Code[50];
         Item: JsonObject;
     begin
-        // [SCENARIO] failedEntries[0].objectIdToRun = 10035559 (Scheduled Entry)
+        // [SCENARIO] owned failedEntries row: objectIdToRun = 10035559 (Scheduled Entry)
         Initialize302(SavedUser);
         SeedFailedEntry();
-        Item := GetFirstFailed();
+        Item := GetOwnedFailed();
         Assert.AreEqual(10035559, GetJsonInt(Item, 'objectIdToRun'), 'AC15c objectIdToRun');
         CleanupFailedEntry();
         Finish302(SavedUser);
@@ -730,10 +765,10 @@ codeunit 96419 "Status Msg Tests"
         SavedUser: Code[50];
         Item: JsonObject;
     begin
-        // [SCENARIO] failedEntries[0].jobQueueObjectIdToRun = 10035548 (Job Queue Entry)
+        // [SCENARIO] owned failedEntries row: jobQueueObjectIdToRun = 10035548 (Job Queue Entry)
         Initialize302(SavedUser);
         SeedFailedEntry();
-        Item := GetFirstFailed();
+        Item := GetOwnedFailed();
         Assert.AreEqual(10035548, GetJsonInt(Item, 'jobQueueObjectIdToRun'), 'AC15d jobQueueObjectIdToRun');
         CleanupFailedEntry();
         Finish302(SavedUser);
@@ -745,10 +780,10 @@ codeunit 96419 "Status Msg Tests"
         SavedUser: Code[50];
         Item: JsonObject;
     begin
-        // [SCENARIO] failedEntries[0].errorMessage = AC15-ERROR
+        // [SCENARIO] owned failedEntries row: errorMessage = AC15-ERROR
         Initialize302(SavedUser);
         SeedFailedEntry();
-        Item := GetFirstFailed();
+        Item := GetOwnedFailed();
         Assert.AreEqual('AC15-ERROR', GetJsonText(Item, 'errorMessage'), 'AC15e errorMessage');
         CleanupFailedEntry();
         Finish302(SavedUser);
@@ -768,7 +803,7 @@ codeunit 96419 "Status Msg Tests"
         JQEntry.Status := JQEntry.Status::Ready;
         JQEntry.Modify(false);
         Failed := GetFailedArray();
-        Assert.AreEqual(0, Failed.Count(), 'AC16 nothing listed');
+        AssertFailedEntriesUnchanged(Failed, 'AC16 Ready fixture excluded');
         CleanupFailedEntry();
         Finish302(SavedUser);
     end;
@@ -792,7 +827,7 @@ codeunit 96419 "Status Msg Tests"
         JQEntry."Error Message" := 'AC17-ERR';
         JQEntry.Modify(false);
         Failed := GetFailedArray();
-        Assert.AreEqual(0, Failed.Count(), 'AC17 nothing listed');
+        AssertFailedEntriesUnchanged(Failed, 'AC17 orphan excluded');
         JQEntry.Delete(false);
         Finish302(SavedUser);
     end;
@@ -806,7 +841,7 @@ codeunit 96419 "Status Msg Tests"
         // [SCENARIO] Get, nothing in Error: failedEntries = []
         Initialize302(SavedUser);
         Failed := GetFailedArray();
-        Assert.AreEqual(0, Failed.Count(), 'AC18 empty');
+        AssertFailedEntriesUnchanged(Failed, 'AC18 no new failures');
         Finish302(SavedUser);
     end;
 
@@ -872,7 +907,10 @@ codeunit 96419 "Status Msg Tests"
         JQEntry.Get(Mgt.GetManagementJobQueueId());
         Mgt.MarkRearmFailed(JQEntry, 'RunAsAssignmentFailed');
         JQEntry.Get(Mgt.GetManagementJobQueueId());
-        Assert.AreEqual('The Orchestrator management job could not be re-armed after upgrade (RunAsAssignmentFailed). Run Orchestrator.Status.Restart.', JQEntry."Error Message", 'AC27 message');
+        if GlobalLanguage() = 1039 then
+            Assert.AreEqual('Ekki tókst að endurvekja stjórnunarverk Orchestrator eftir uppfærslu (RunAsAssignmentFailed). Keyrðu Orchestrator.Status.Restart.', JQEntry."Error Message", 'AC27 Icelandic message')
+        else
+            Assert.AreEqual('The Orchestrator management job could not be re-armed after upgrade (RunAsAssignmentFailed). Run Orchestrator.Status.Restart.', JQEntry."Error Message", 'AC27 message');
         Finish302(SavedUser);
     end;
 
@@ -911,6 +949,8 @@ codeunit 96419 "Status Msg Tests"
         SavedUser := Setup."Job Queue User ID";
         SetSetupUser(CopyStr(UserId(), 1, 50));
         CleanupManagementJQEntry();
+        CleanupFailedEntry();
+        BaselineFailed302 := GetFailedArray();
         if UnbindSubscription(CanCreateStub) then;
         BindSubscription(CanCreateStub);
     end;
@@ -1047,14 +1087,27 @@ codeunit 96419 "Status Msg Tests"
         exit(Token.AsArray());
     end;
 
-    local procedure GetFirstFailed(): JsonObject
+    local procedure GetOwnedFailed(): JsonObject
     var
         Failed: JsonArray;
         Token: JsonToken;
     begin
         Failed := GetFailedArray();
-        Failed.Get(0, Token);
-        exit(Token.AsObject());
+        Assert.AreEqual(BaselineFailed302.Count() + 1, Failed.Count(), 'Exactly one owned failure added');
+        foreach Token in Failed do
+            if GetJsonText(Token.AsObject(), 'id') = Format(FailedId302, 0, 4) then
+                exit(Token.AsObject());
+        Error('Owned failed entry missing from diagnostic response.');
+    end;
+
+    local procedure AssertFailedEntriesUnchanged(Failed: JsonArray; Context: Text)
+    var
+        Expected: Text;
+        Actual: Text;
+    begin
+        BaselineFailed302.WriteTo(Expected);
+        Failed.WriteTo(Actual);
+        Assert.AreEqual(Expected, Actual, Context);
     end;
 
     local procedure GetJsonText(Obj: JsonObject; KeyName: Text): Text
