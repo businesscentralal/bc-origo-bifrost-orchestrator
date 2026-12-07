@@ -1,6 +1,7 @@
 namespace Origo.Bifrost.Orchestrator.Test;
 
 using Origo.Bifrost;
+using Origo.Bifrost.Orchestrator;
 using System.TestLibraries.Utilities;
 
 /// <summary>
@@ -331,6 +332,258 @@ codeunit 96441 "Contract Complete Tests ori"
             Assert.AreNotEqual('', IcelandicKeywords, TypeName + ' is-IS keywords');
         end;
         GlobalLanguage(PreviousLanguage);
+    end;
+
+    /// <summary>Issue #309 AC03: RetireBlockStepNoForce, in both help languages.</summary>
+    [Test]
+    procedure Scenario_AC03_RetireBlockStepNoForce()
+    begin
+        // Story #309, AC03 | Time: Today()/WorkDate() unused | Risk: None; read-only help.
+        VerifyForceGuidance(1033, 3);
+        VerifyForceGuidance(1039, 3);
+    end;
+
+    /// <summary>Issue #309 AC04: RetireResumeNoForce, in both help languages.</summary>
+    [Test]
+    procedure Scenario_AC04_RetireResumeNoForce()
+    begin
+        // Story #309, AC04 | Time: Today()/WorkDate() unused | Risk: None; read-only help.
+        VerifyForceGuidance(1033, 4);
+        VerifyForceGuidance(1039, 4);
+    end;
+
+    /// <summary>Issue #309 AC05: ScheduleWorkflowNoForce, in both help languages.</summary>
+    [Test]
+    procedure Scenario_AC05_ScheduleWorkflowNoForce()
+    begin
+        // Story #309, AC05 | Time: Today()/WorkDate() unused | Risk: None; read-only help.
+        VerifyForceGuidance(1033, 5);
+        VerifyForceGuidance(1039, 5);
+    end;
+
+    /// <summary>Issue #309 AC06: ScheduleNotesNoForce, in both help languages.</summary>
+    [Test]
+    procedure Scenario_AC06_ScheduleNotesNoForce()
+    begin
+        // Story #309, AC06 | Time: Today()/WorkDate() unused | Risk: None; read-only help.
+        VerifyForceGuidance(1033, 6);
+        VerifyForceGuidance(1039, 6);
+    end;
+
+    /// <summary>Issue #309 AC07: DataReferenceNoForce, in both help languages.</summary>
+    [Test]
+    procedure Scenario_AC07_DataReferenceNoForce()
+    begin
+        // Story #309, AC07 | Time: Today()/WorkDate() unused | Risk: None; read-only help.
+        VerifyForceGuidance(1033, 7);
+        VerifyForceGuidance(1039, 7);
+    end;
+
+    /// <summary>Issue #309 AC08: PlainForceFactKept, in both help languages.</summary>
+    [Test]
+    procedure Scenario_AC08_PlainForceFactKept()
+    begin
+        // Story #309, AC08 | Time: Today()/WorkDate() unused | Risk: None; read-only help.
+        VerifyForceGuidance(1033, 8);
+        VerifyForceGuidance(1039, 8);
+    end;
+
+    /// <summary>Issue #309 AC09: NoForceSuggestionGuard, in both help languages.</summary>
+    [Test]
+    procedure Scenario_AC09_NoForceSuggestionGuard()
+    begin
+        // Story #309, AC09 | Time: Today()/WorkDate() unused | Risk: None; read-only help.
+        VerifyForceGuidance(1033, 9);
+        VerifyForceGuidance(1039, 9);
+    end;
+
+    /// <summary>Issue #309 AC10: MatcherRejectsBacktickForce, in both help languages.</summary>
+    [Test]
+    procedure Scenario_AC10_MatcherRejectsBacktickForce()
+    begin
+        // Story #309, AC10 | Time: Today()/WorkDate() unused | Risk: None; read-only help.
+        VerifyForceGuidance(1033, 10);
+        VerifyForceGuidance(1039, 10);
+    end;
+
+    /// <summary>Issue #309 AC11: MatcherRejectsJsonForce, in both help languages.</summary>
+    [Test]
+    procedure Scenario_AC11_MatcherRejectsJsonForce()
+    begin
+        // Story #309, AC11 | Time: Today()/WorkDate() unused | Risk: None; read-only help.
+        VerifyForceGuidance(1033, 11);
+        VerifyForceGuidance(1039, 11);
+    end;
+
+    /// <summary>Issue #309 AC12: MatcherAllowsPlainFact, in both help languages.</summary>
+    [Test]
+    procedure Scenario_AC12_MatcherAllowsPlainFact()
+    begin
+        // Story #309, AC12 | Time: Today()/WorkDate() unused | Risk: None; read-only help.
+        VerifyForceGuidance(1033, 12);
+        VerifyForceGuidance(1039, 12);
+    end;
+
+    local procedure VerifyForceGuidance(LanguageId: Integer; ScenarioNo: Integer)
+    var
+        PreviousLanguage: Integer;
+        FailureText: Text;
+    begin
+        // [GIVEN] Help in the requested language without seeded business data.
+        PreviousLanguage := GlobalLanguage();
+        GlobalLanguage(LanguageId);
+        // [WHEN] Inspect the changed guidance and restore language even after a failed assertion.
+        if not TryVerifyForceGuidance(ScenarioNo) then
+            FailureText := GetLastErrorText();
+        GlobalLanguage(PreviousLanguage);
+        if FailureText <> '' then
+            Error(FailureText);
+    end;
+
+    [TryFunction]
+    local procedure TryVerifyForceGuidance(ScenarioNo: Integer)
+    var
+        Help: Codeunit "Help ori";
+        ScheduleMessage: Codeunit "SE Schedule Msg ori";
+        Workflow: JsonObject;
+        Overview: Text;
+        SectionText: Text;
+        Heading: Text;
+    begin
+        Overview := Help.GetOverview();
+        case ScenarioNo of
+            3, 4:
+                begin
+                    Heading := '### Retiring a playbook';
+                    if GlobalLanguage() = 1039 then
+                        Heading := '### Taka verkflæði úr notkun';
+                    SectionText := ForceHelpSection(Overview, Heading, '## Using LLM.Prompt.Complete');
+                    if ScenarioNo = 3 then
+                        SectionText := ForceHelpSection(SectionText, '1. Block every scheduled entry', '2. Find and resolve')
+                    else begin
+                        SectionText := CopyStr(SectionText, StrPos(SectionText, 'To resume instead of retiring'));
+                        Assert.IsTrue(SectionText.Contains('SystemId'), 'Resume keeps the SystemId distinction');
+                    end;
+                    AssertAdministratorGuidance(SectionText);
+                end;
+            5:
+                begin
+                    Assert.IsTrue(ScheduleMessage.GetWorkflow(Workflow), 'Scheduling has a workflow');
+                    Workflow.WriteTo(SectionText);
+                    AssertAdministratorGuidance(SectionText);
+                    Assert.IsTrue(SectionText.Contains('Blocked = false'), 'Workflow describes unblocking');
+                    Assert.IsTrue(SectionText.Contains('SystemId'), 'Workflow keeps SystemId');
+                end;
+            6:
+                begin
+                    Assert.IsTrue(ScheduleMessage.GetNotes(SectionText), 'Scheduling has notes');
+                    AssertAdministratorGuidance(SectionText);
+                    Assert.IsTrue(SectionText.Contains('Blocked = false'), 'Notes describe unblocking');
+                    Assert.IsTrue(SectionText.Contains('SystemId'), 'Notes keep SystemId');
+                end;
+            7:
+                begin
+                    SectionText := CopyStr(Overview, StrPos(Overview, '#### Scheduled Entry ori'));
+                    AssertAdministratorGuidance(SectionText);
+                    Assert.IsFalse(IsForceSuggestion(Overview), 'Data reference must not suggest force');
+                    Assert.IsTrue(Overview.Contains('| `Job Queue Entry` | write restricted |'), 'Queue writes remain restricted');
+                    Assert.IsTrue(SectionText.Contains('change log write guard'), 'Generic writes retain their guard');
+                end;
+            8:
+                begin
+                    Assert.IsTrue(Overview.Contains('Field 110: not writable through Data.Records.Set, even with force. Use Orchestrator.Playbook.Schedule or the Scheduled Entry card'), 'Field 110 plain restriction fact is preserved');
+                    Assert.IsTrue(Overview.Contains('Field 140: not writable through Data.Records.Set, even with force. Use the Scheduled Entry card'), 'Field 140 plain restriction fact is preserved');
+                end;
+            9:
+                VerifyAllContractsNoForce(Overview);
+            10:
+                Assert.IsTrue(IsForceSuggestion('To resume instead of retiring, clear `Blocked = false` on the same schedule row with authorized `force`'), 'Reject the original backtick guidance');
+            11:
+                begin
+                    Assert.IsTrue(IsForceSuggestion('{"force": true}'), 'Reject JSON force suggestion');
+                    Assert.IsTrue(IsForceSuggestion('Set **force** = true'), 'Reject Markdown and equals suggestion');
+                    Assert.IsTrue(IsForceSuggestion('force true'), 'Reject space-separated suggestion');
+                    Assert.IsTrue(IsForceSuggestion('resend with force'), 'Reject resend guidance');
+                    Assert.IsTrue(IsForceSuggestion('retry with force'), 'Reject retry guidance');
+                    Assert.IsTrue(IsForceSuggestion('again with force'), 'Reject repeat guidance');
+                    Assert.IsTrue(IsForceSuggestion('Obtain BIFROST Force ori'), 'Reject permission-set suggestion');
+                end;
+            12:
+                begin
+                    Assert.IsFalse(IsForceSuggestion('not writable through Data.Records.Set, even with force'), 'Allow a plain restriction fact');
+                    Assert.IsFalse(IsForceSuggestion('force restart'), 'Allow the existing restart keyword');
+                    Assert.IsFalse(IsForceSuggestion(''), 'Empty guidance contains no suggestion');
+                end;
+        end;
+    end;
+
+    local procedure VerifyAllContractsNoForce(Overview: Text)
+    var
+        ContractMgt: Codeunit "Msg Contract Mgt ori";
+        Contract: JsonObject;
+        Token: JsonToken;
+        Chapters: List of [Text];
+        Chapter: Text;
+        ChapterText: Text;
+        Ordinal: Integer;
+    begin
+        // [THEN] Cover all guidance, leaving parameter documentation and discovery keywords factual.
+        Assert.IsFalse(IsForceSuggestion(Overview), 'Help overview must not suggest force');
+        Chapters.AddRange('overview', 'nextStep', 'errors', 'warnings', 'workflow', 'notes', 'examples', 'response');
+        foreach Ordinal in OrchestratorTypes() do begin
+            Assert.IsTrue(ContractMgt.GetContract(TypeOf(Ordinal), Contract), NameOf(Ordinal) + ' has a contract');
+            foreach Chapter in Chapters do
+                if Contract.Get(Chapter, Token) then begin
+                    Token.WriteTo(ChapterText);
+                    Assert.IsFalse(IsForceSuggestion(ChapterText), NameOf(Ordinal) + ' ' + Chapter + ' must not suggest force');
+                end;
+        end;
+    end;
+
+    local procedure AssertAdministratorGuidance(Guidance: Text)
+    begin
+        Assert.IsTrue(Guidance.Contains('Scheduled Entry Card in Business Central'), 'Name the administrator page');
+        Assert.IsTrue(Guidance.Contains('administrator'), 'Name the administrator');
+        Assert.IsFalse(IsForceSuggestion(Guidance), 'Guidance must not suggest force');
+    end;
+
+    local procedure ForceHelpSection(Overview: Text; StartHeading: Text; EndHeading: Text): Text
+    var
+        SectionText: Text;
+        EndPosition: Integer;
+    begin
+        Assert.IsTrue(Overview.Contains(StartHeading), 'Section starts at ' + StartHeading);
+        SectionText := CopyStr(Overview, StrPos(Overview, StartHeading));
+        EndPosition := StrPos(SectionText, EndHeading);
+        Assert.IsTrue(EndPosition > 0, 'Section ends at ' + EndHeading);
+        exit(CopyStr(SectionText, 1, EndPosition - 1));
+    end;
+
+    local procedure IsForceSuggestion(Value: Text): Boolean
+    var
+        Normalized: Text;
+        Character: Char;
+        Patterns: List of [Text];
+        Pattern: Text;
+        Index: Integer;
+    begin
+        Value := LowerCase(Value);
+        // Strip Markdown/JSON quoting and collapse all whitespace before matching.
+        for Index := 1 to StrLen(Value) do begin
+            Character := Value[Index];
+            if Character in [9, 10, 13, 32] then begin
+                if (Normalized <> '') and not Normalized.EndsWith(' ') then
+                    Normalized += ' ';
+            end else
+                if not (Character in [34, 42, 96]) then
+                    Normalized += CopyStr(Value, Index, 1);
+        end;
+        Normalized := Normalized.Replace(' :', ':').Replace(': ', ':').Replace(' =', '=').Replace('= ', '=');
+        Patterns.AddRange('force true', 'force:true', 'force=true', 'authorized force', 'bifrost force', 'resend with force', 'retry with force', 'again with force');
+        foreach Pattern in Patterns do
+            if Normalized.Contains(Pattern) then
+                exit(true);
+        exit(false);
     end;
 
     local procedure OrchestratorTypes() Ordinals: List of [Integer]
