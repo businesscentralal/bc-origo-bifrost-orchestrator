@@ -8,7 +8,7 @@ Business Central release versioning (`major.minor.build.revision`).
 ## [Unreleased] — Issue #305
 
 ### Added
-- `Help.Apps.Get` now receives Orchestrator's own read-only setup status: create Scheduler Setup, then select its Job Queue user. Detailed answers include both steps and their setup-page actions; ready answers point to `Orchestrator.Status.Get`. Notification and client-credential setup remain optional. New codeunit 10035485 `Orchestrator App Status ori`; new test codeunit 96493 `Orch App Status Tests ori` covers both languages through the Dispatcher.
+- `Help.Apps.Get` now receives Orchestrator's own read-only setup status: create Scheduler Setup, then select its Job Queue user. Detailed answers include both steps and their setup-page actions; ready answers point to `Orchestrator.Status.Get`. Notification and client-credential setup remain optional. New codeunit 10035573 `Orchestrator App Status ori`; new test codeunit 96493 `Orch App Status Tests ori` covers both languages through the Dispatcher.
 - Foundation dependency floor 28.0.22.0 in both manifests (already on main); application/platform/runtime floors are unchanged.
 
 ## [Unreleased] — Issue #287

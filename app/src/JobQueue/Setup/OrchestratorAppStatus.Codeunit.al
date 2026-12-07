@@ -3,7 +3,7 @@ namespace Origo.Bifrost.Orchestrator;
 using Origo.Bifrost;
 
 /// <summary>Reports read-only Orchestrator setup readiness to Help.Apps.Get.</summary>
-codeunit 10035485 "Orchestrator App Status ori"
+codeunit 10035573 "Orchestrator App Status ori"
 {
     Access = Internal;
     InherentPermissions = X;
