@@ -687,11 +687,12 @@ presentation order (**Recalculate** rebuilds the tree).
 
 - **Source Table Filter** opens the filter dialog; the filter is stored as request-page parameters, and
   **Show Filter as View** shows it as a table view.
-- Setting the source and destination table creates one field line for every normal, enabled, non-obsolete
-  source field and matches the destination field by number and compatible type (text/code of at least the
-  same length, integer to integer or big integer, otherwise the same type). **Field Mapping** opens
-  **Copy Fields Mapping**, where **Clear Destination Mapping** removes a match and a BC **Transformation Rule**
-  can be set per field. The rule type **Swap Amount Sign** turns 100 into -100 and back.
+- Setting the source and destination table creates one **Copy Field Rule** for each matching, policy-allowed
+  source field. Unmatched or refused fields are omitted. **Field Mapping** opens **Copy Fields Mapping**:
+  enter the destination field first, then a source field or a source-less **Constant**, **GenerateGuid** or
+  another transform. Set arguments, value maps, BC transformation rules and processing sequence there.
+  **Clear Destination Mapping** deletes the selected rule. **BCRule** with **Swap Amount Sign** turns 100 into -100
+  and back, including Decimal fields. The page and Data.Records share the same rules and owner checks.
 - **Data Template** applies a configuration template (Copy Table Templates) when a record is inserted.
 - **Copy Table Data** matches each filtered source record on the destination primary key. A new record gets the
   template and the mapped values; an existing record is updated only when a mapped value changed, and an
@@ -718,8 +719,12 @@ Foundation table and field restrictions apply even in Setup Mode. Secret fields 
 Headers start at Version 1. Completed configuration changes invalidate earlier versions; unchanged writes and
 presentation maintenance do not. Set **Blocked** to stop using a definition; there is no Bifröst delete path.
 Nonblank codes must be unique; released blank-code mappings remain addressable by ID. Validation and insert/modify
-trigger options belong to each mapping. **Copy Fields Mapping** continues to edit the released legacy field table;
-the new destination-keyed rules are for the message-driven engine.
+trigger options belong to each mapping. **Copy Fields Mapping** edits the same destination-keyed rules as
+`Data.Records.Set`. Upgrades convert legacy lines once without changing header Version or ownership;
+existing rule sets are retained. Duplicate destinations keep the last legacy source field, while destination 0
+and orphan lines are omitted. Legacy rows remain stored in their Pending table but are ignored by the copy.
+The page-path copy still uses Foundation validation and triggers: header/per-rule validation and trigger options
+await #283. **AutoIncrement** and **ParentKey** fail with `InvalidRule` until that engine is available.
 
 ## Copy plans
 

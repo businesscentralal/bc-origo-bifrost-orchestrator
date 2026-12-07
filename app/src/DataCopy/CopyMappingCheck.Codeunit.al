@@ -268,12 +268,15 @@ codeunit 10035565 "Copy Mapping Check ori"
         end;
     end;
 
-    /// <summary>Validates a rule against its owned header before any child write.</summary>
+    /// <summary>Validates a rule read-only against its owned header; child triggers acquire the owner lock before writing.</summary>
     procedure ValidateRuleRecord(Rule: Record "Copy Field Rule ori")
     var
         Mapping: Record "Copy Table Mapping ori";
     begin
-        GetOwnedHeader(Rule."Mapping ID", Mapping);
+        if not Mapping.Get(Rule."Mapping ID") then
+            Error(NotFoundErr);
+        if Mapping.SystemModifiedBy <> GetCallerUserSecurityId() then
+            Error(NotFoundErr);
         CheckTable(Mapping."Source Table ID", false);
         CheckTable(Mapping."Destination Table ID", true);
         ValidateRuleForHeader(Rule, Mapping);
@@ -342,7 +345,7 @@ codeunit 10035565 "Copy Mapping Check ori"
                 if not FitsLiteral(Rule."Argument 1", TargetField) then
                     Error(RuleErr, Target.Number, TargetField.Number, Rule.Transform.AsInteger());
             Rule.Transform::BCRule:
-                if not IsText(SourceField) or not IsText(TargetField) or not TransformationRule.Get(Rule."BC Transformation Rule") then
+                if not IsScalar(SourceField) or not IsScalar(TargetField) or not TransformationRule.Get(Rule."BC Transformation Rule") then
                     Error(RuleErr, Target.Number, TargetField.Number, Rule.Transform.AsInteger());
             Rule.Transform::Replace, Rule.Transform::RegexReplace, Rule.Transform::Template:
                 begin
@@ -653,7 +656,7 @@ codeunit 10035565 "Copy Mapping Check ori"
             Rule.Transform::BCRule:
                 begin
                     TransformationRule.Get(Rule."BC Transformation Rule");
-                    Value := SourceField.Value;
+                    Value := FieldText(SourceField);
                     Value := TransformationRule.TransformText(Value);
                 end;
             Rule.Transform::ValueMap:
@@ -713,6 +716,12 @@ codeunit 10035565 "Copy Mapping Check ori"
         end;
         AssignLiteral(Value, TargetField);
         exit(true);
+    end;
+
+    local procedure IsScalar(Field: FieldRef): Boolean
+    begin
+        exit(Field.Type in [FieldType::Text, FieldType::Code, FieldType::Integer, FieldType::BigInteger,
+            FieldType::Decimal, FieldType::Boolean, FieldType::Date, FieldType::DateTime, FieldType::Guid, FieldType::Option]);
     end;
 
     local procedure FieldText(Source: FieldRef): Text

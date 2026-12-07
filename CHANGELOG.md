@@ -1,5 +1,13 @@
 # Changelog
 
+## [Unreleased] — Issue #301
+
+### Changed
+- Copy Fields Mapping (page 10035614) edits Copy Field Rule (table 10035541), shared with Data.Records authoring. Destination-first entry supports source-less constants and all rule columns; Clear Destination Mapping deletes a rule. CopyAuth grants both field pages and OrchMgt includes CopyAuth.
+- Field suggestions create matched, policy-allowed Copy rules with one header version increment. The page-path engine reads only rules in sequence/destination order, applies transforms through Copy Mapping Check (10035565), and counts ValueMap SkipRow records as unchanged without writing them. Foundation write guards remain in force; scalar BCRule input uses invariant formatting.
+- App Upgrade (10035538) converts legacy field lines once, preserving header Version and SystemModifiedBy. Existing rule sets, orphan lines and destination 0 are skipped; duplicate destinations keep the last source field and emit a metadata-only count. Legacy Copy Field Mapping (10035633) remains stored and becomes Pending at 28.0.8.0.
+- English/Icelandic field captions, tooltips, authoring help and README explain the common rules and the page-path limits before #283. No new object IDs; existing test codeunits 96474, 96476 and 96459 cover the change.
+
 All notable changes to Bifrost Orchestrator are documented here.
 
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this app uses

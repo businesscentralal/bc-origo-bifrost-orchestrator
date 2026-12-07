@@ -5,6 +5,8 @@ using System.Diagnostics;
 using System.IO;
 using System.TestLibraries.Utilities;
 using System.Threading;
+using System.Upgrade;
+using System.Reflection;
 
 /// <summary>
 /// #262 Data Copy (port of Tools for Power Users): field auto-fill and auto-match, Copy Table Data through Foundation's
@@ -24,22 +26,23 @@ codeunit 96476 "Data Copy Tests ori"
     procedure AC05_SelectAllFieldsAutoFillsAndMatches()
     var
         Mapping: Record "Copy Table Mapping ori";
-        FieldMapping: Record "Copy Field Mapping ori";
+        FieldMapping: Record "Copy Field Rule ori";
+        TableField: Record Field;
         FieldNo: Integer;
     begin
         ResetFixtures();
         // [GIVEN] A mapping between two tables with the same field numbers and types
         CreateMapping(Mapping, Database::"Test Copy Parent ori", Database::"Test Copy Child ori", 0, false);
         // [THEN] Every normal source field has a line, matched to the same destination field
-        FieldMapping.SetRange("Copy Table Mapping ID", Mapping.ID);
+        FieldMapping.SetRange("Mapping ID", Mapping.ID);
         Assert.AreEqual(3, FieldMapping.Count(), 'One line per normal, enabled source field');
         for FieldNo := 1 to 3 do begin
             FieldMapping.Get(Mapping.ID, FieldNo);
             Assert.AreEqual(FieldNo, FieldMapping."Destination Field ID", 'Matched by number and compatible type');
         end;
         FieldMapping.Get(Mapping.ID, 1);
-        FieldMapping.CalcFields("Is Part Of Primary Key");
-        Assert.IsTrue(FieldMapping."Is Part Of Primary Key", 'Code is the destination primary key');
+        TableField.Get(Mapping."Destination Table ID", FieldMapping."Destination Field ID");
+        Assert.IsTrue(TableField.IsPartOfPrimaryKey, 'Code is the destination primary key');
         DeleteMapping(Mapping);
     end;
 
@@ -48,16 +51,14 @@ codeunit 96476 "Data Copy Tests ori"
     procedure AC05_IncompatibleTypeIsNotMatched()
     var
         Mapping: Record "Copy Table Mapping ori";
-        FieldMapping: Record "Copy Field Mapping ori";
+        FieldMapping: Record "Copy Field Rule ori";
     begin
         ResetFixtures();
         // [GIVEN] Destination fields 1..3 are Guid/Code[20]/Code[20], source fields are Code[20]/Text[100]/Decimal
         CreateMapping(Mapping, Database::"Test Copy Parent ori", Database::"Test Copy Author Target ori", 0, false);
         // [THEN] No destination field is matched
-        FieldMapping.SetRange("Copy Table Mapping ID", Mapping.ID);
-        Assert.AreEqual(3, FieldMapping.Count(), 'Lines are still created');
-        FieldMapping.SetFilter("Destination Field ID", '<>0');
-        Assert.IsTrue(FieldMapping.IsEmpty(), 'Incompatible types stay unmatched');
+        FieldMapping.SetRange("Mapping ID", Mapping.ID);
+        Assert.IsTrue(FieldMapping.IsEmpty(), 'Incompatible pairs create no rules');
         DeleteMapping(Mapping);
     end;
 
@@ -89,8 +90,11 @@ codeunit 96476 "Data Copy Tests ori"
         ModificationsBefore: Integer;
         UntouchedBefore: Integer;
         RowNo: Integer;
+        SavedLanguage: Integer;
     begin
         ResetFixtures();
+        SavedLanguage := GlobalLanguage();
+        GlobalLanguage(1039);
         // [GIVEN] Change-log coverage for both owned scratch tables; the production write guard stays on
         AddCoverage(Database::"Test Copy Parent ori");
         AddCoverage(Database::"Test Copy Child ori");
@@ -165,6 +169,7 @@ codeunit 96476 "Data Copy Tests ori"
         DeleteRule(RuleCode);
         RemoveCoverage(Database::"Test Copy Parent ori");
         RemoveCoverage(Database::"Test Copy Child ori");
+        GlobalLanguage(SavedLanguage);
         Commit();
     end;
 
@@ -257,6 +262,325 @@ codeunit 96476 "Data Copy Tests ori"
         DeleteRule(RuleCode);
     end;
 
+    /// <summary>#301 AC2/AC3: upgrade preserves existing page rules; retained legacy rows have no effect on inserts or updates.</summary>
+    [Test]
+    procedure AC301_UpgradePreservesPageCopyRules()
+    var
+        Mapping: Record "Copy Table Mapping ori";
+        Rule: Record "Copy Field Rule ori";
+        Legacy: Record "Copy Field Mapping ori";
+        Child: Record "Test Copy Child ori";
+        Upgrade: Codeunit "App Upgrade ori";
+        SavedTag: RecordRef;
+        Fields: TestPage "Copy Fields Mapping ori";
+        Prefix: Code[10];
+    begin
+        // Story #301 AC2 | Time: none | Risk: owned scratch rows and Foundation write guards.
+        ResetFixtures();
+        SaveAndRemoveFieldRulesTag(SavedTag);
+        AddCoverage(Database::"Test Copy Child ori");
+        Prefix := NewPrefix();
+        InsertParent(Prefix + '1', 'Source', 10);
+        CreateMapping(Mapping, Database::"Test Copy Parent ori", Database::"Test Copy Child ori", 0, true);
+        SetPrefixFilter(Mapping, Prefix);
+        Rule.Get(Mapping.ID, 2);
+        Fields.OpenEdit();
+        Fields.GoToRecord(Rule);
+        Fields.Transform.SetValue('Constant');
+        Fields."Source Field ID".SetValue(0);
+        Fields."Argument 1".SetValue('X301-CONSTANT');
+        Fields.Close();
+        Legacy.Init();
+        Legacy."Copy Table Mapping ID" := Mapping.ID;
+        Legacy."Source Field ID" := 3;
+        Legacy."Destination Field ID" := 2;
+        Legacy.Insert(false);
+        Upgrade.ConvertLegacyFieldMappings();
+        Rule.Get(Mapping.ID, 2);
+        Assert.AreEqual(Rule.Transform::Constant, Rule.Transform, 'Upgrade preserves existing page-authored rules');
+        Commit();
+        Mapping.Find();
+        Mapping.CopyTableData(true);
+        Child.Get(Prefix + '1');
+        Assert.AreEqual('X301-CONSTANT', Child.Description, 'Insert uses page constant, ignoring legacy row');
+        Rule.Get(Mapping.ID, 2);
+        Fields.OpenEdit();
+        Fields.GoToRecord(Rule);
+        Fields."Argument 1".SetValue('X301-UPDATED');
+        Fields.Close();
+        Commit();
+        Mapping.Find();
+        Mapping.CopyTableData(true);
+        Child.Get(Prefix + '1');
+        Assert.AreEqual('X301-UPDATED', Child.Description, 'Existing row uses changed page constant');
+        RestoreFieldRulesTag(SavedTag);
+        DeleteMapping(Mapping);
+        CleanupRows(Prefix);
+        RemoveCoverage(Database::"Test Copy Child ori");
+        Commit();
+    end;
+
+    /// <summary>#301 AC2: a missing value-map entry with SkipRow writes neither a new nor an existing row.</summary>
+    [Test]
+    procedure AC301_SkipRowLeavesRowsUnchanged()
+    var
+        Mapping: Record "Copy Table Mapping ori";
+        Rule: Record "Copy Field Rule ori";
+        ValueMap: Record "Copy Value Map ori";
+        Child: Record "Test Copy Child ori";
+        Engine: Codeunit "Internal Copy Table ori";
+        Progress: Codeunit "Copy Table Progress Dialog ori";
+        Prefix: Code[10];
+        Inserted: Integer;
+        Modified: Integer;
+        Unchanged: Integer;
+    begin
+        // Story #301 AC2 | Time: none | Risk: no real data or provider calls.
+        ResetFixtures();
+        AddCoverage(Database::"Test Copy Child ori");
+        Prefix := NewPrefix();
+        InsertParent(Prefix + '1', 'Unmapped', 10);
+        InsertParent(Prefix + '2', 'Unmapped', 20);
+        Child.Init();
+        Child.Code := Prefix + '2';
+        Child.Description := 'Keep';
+        Child.Amount := 99;
+        Child.Insert(true);
+        CreateMapping(Mapping, Database::"Test Copy Parent ori", Database::"Test Copy Child ori", 0, true);
+        SetPrefixFilter(Mapping, Prefix);
+        ValueMap.Init();
+        ValueMap."Mapping ID" := Mapping.ID;
+        ValueMap.Code := 'X301-SKIP';
+        ValueMap."Default Behaviour" := ValueMap."Default Behaviour"::SkipRow;
+        ValueMap.Insert(true);
+        Rule.Get(Mapping.ID, 2);
+        Rule.Transform := Rule.Transform::ValueMap;
+        Rule."Value Map Code" := ValueMap.Code;
+        Rule.Modify(true);
+        Commit();
+        Mapping.Find();
+        Engine.TransferTableData(Mapping, Progress, false);
+        Engine.GetLastCounts(Inserted, Modified, Unchanged);
+        Assert.AreEqual(0, Inserted, 'Skipped new row not inserted');
+        Assert.AreEqual(0, Modified, 'Skipped existing row not modified');
+        Assert.AreEqual(2, Unchanged, 'Every skipped row counted unchanged once');
+        Assert.IsFalse(Child.Get(Prefix + '1'), 'No new row');
+        Child.Get(Prefix + '2');
+        Assert.AreEqual('Keep', Child.Description, 'Existing value unchanged');
+        Assert.AreEqual(99, Child.Amount, 'Other mapped field unchanged');
+        DeleteMapping(Mapping);
+        CleanupRows(Prefix);
+        RemoveCoverage(Database::"Test Copy Child ori");
+        Commit();
+    end;
+
+    /// <summary>#301 AC2/9: unsupported keys and invalid converted rules fail with metadata-only InvalidRule.</summary>
+    [Test]
+    procedure AC301_InvalidRuleNeverCopiesValue()
+    var
+        Mapping: Record "Copy Table Mapping ori";
+        Rule: Record "Copy Field Rule ori";
+        Child: Record "Test Copy Child ori";
+        Prefix: Code[10];
+    begin
+        // Story #301 AC2/9 | Time: none | Risk: error text must not reveal fixture value.
+        ResetFixtures();
+        AddCoverage(Database::"Test Copy Child ori");
+        Prefix := NewPrefix();
+        InsertParent(Prefix + '1', 'X301-PRIVATE-VALUE', 10);
+        CreateMapping(Mapping, Database::"Test Copy Parent ori", Database::"Test Copy Child ori", 0, true);
+        SetPrefixFilter(Mapping, Prefix);
+        Rule.Get(Mapping.ID, 3);
+        Rule.Transform := Rule.Transform::AutoIncrement;
+        Rule."Source Field ID" := 0;
+        // Seed an invalid converted rule without triggers so the run-time refusal is exercised.
+        Rule.Modify(false);
+        Commit();
+        Mapping.Find();
+        asserterror Mapping.CopyTableData(true);
+        Assert.ExpectedError('InvalidRule');
+        Assert.IsFalse(GetLastErrorText().Contains('X301-PRIVATE-VALUE'), 'No source value in error');
+        Rule.Get(Mapping.ID, 3);
+        Rule.Transform := Rule.Transform::Copy;
+        Rule."Source Field ID" := 2;
+        Rule.Modify(false);
+        Commit();
+        Mapping.Find();
+        asserterror Mapping.CopyTableData(true);
+        Assert.ExpectedError('InvalidRule');
+        Assert.IsFalse(GetLastErrorText().Contains('X301-PRIVATE-VALUE'), 'Invalid converted line contains no value');
+        Assert.IsFalse(Child.Get(Prefix + '1'), 'Neither failure creates a destination');
+        Rule.Get(Mapping.ID, 3);
+        Rule.Delete(true);
+        DeleteMapping(Mapping);
+        CleanupRows(Prefix);
+        RemoveCoverage(Database::"Test Copy Child ori");
+        Commit();
+    end;
+
+    /// <summary>#301 AC3: conversion is idempotent and preserves header ownership/version, including under a foreign caller.</summary>
+    [Test]
+    procedure AC301_UpgradePreservesHeaderAndRules()
+    var
+        Mapping: Record "Copy Table Mapping ori";
+        ExistingMapping: Record "Copy Table Mapping ori";
+        Rule: Record "Copy Field Rule ori";
+        Legacy: Record "Copy Field Mapping ori";
+        Upgrade: Codeunit "App Upgrade ori";
+        Hooks: Codeunit "Copy Mapping Author Tests ori";
+        Tag: RecordRef;
+        SavedTag: RecordRef;
+        SavedOwner: Guid;
+        SavedVersion: Integer;
+        SwapCode: Code[20];
+    begin
+        // Story #301 AC3 | Time: none | Risk: restore only this upgrade tag, retain legacy rows.
+        ResetFixtures();
+        SaveAndRemoveFieldRulesTag(SavedTag);
+        CreateMapping(Mapping, Database::"Test Copy Parent ori", Database::"Test Copy Child ori", 0, true);
+        Rule.SetRange("Mapping ID", Mapping.ID);
+        Rule.DeleteAll(false);
+        Mapping.Find();
+        SavedVersion := Mapping.Version;
+        SavedOwner := Mapping.SystemModifiedBy;
+        SwapCode := CreateSwapRule();
+        InsertLegacyLine(Mapping.ID, 1, 1, '');
+        InsertLegacyLine(Mapping.ID, 2, 2, '');
+        InsertLegacyLine(Mapping.ID, 3, 3, SwapCode);
+        InsertLegacyLine(Mapping.ID, 4, 0, '');
+        CreateMapping(ExistingMapping, Database::"Test Copy Parent ori", Database::"Test Copy Child ori", 0, true);
+        InsertLegacyLine(ExistingMapping.ID, 3, 2, SwapCode);
+        Legacy.SetRange("Copy Table Mapping ID", Mapping.ID);
+        Assert.AreEqual(4, Legacy.Count(), 'Four retained old lines');
+        Hooks.SetCaller(CreateGuid());
+        BindSubscription(Hooks);
+        Upgrade.ConvertLegacyFieldMappings();
+        Upgrade.ConvertLegacyFieldMappings();
+        OpenFieldRulesTag(Tag);
+        if Tag.FindFirst() then
+            Tag.Delete(false);
+        Tag.Close();
+        Upgrade.ConvertLegacyFieldMappings();
+        UnbindSubscription(Hooks);
+        Rule.Get(Mapping.ID, 1);
+        Assert.AreEqual(Rule.Transform::Copy, Rule.Transform, 'Plain line');
+        Assert.AreEqual(10, Rule."Sequence No.", 'Primary key first');
+        Rule.Get(Mapping.ID, 3);
+        Assert.AreEqual(Rule.Transform::BCRule, Rule.Transform, 'Transformation line');
+        Assert.AreEqual(SwapCode, Rule."BC Transformation Rule", 'Transformation rule kept');
+        Assert.AreEqual(30, Rule."Sequence No.", 'Source processing order kept');
+        Assert.AreEqual(Rule."Validate Field"::Default, Rule."Validate Field", 'Default validation override');
+        Assert.IsFalse(Rule."Require Related", 'No relation requirement added');
+        Rule.SetRange("Mapping ID", Mapping.ID);
+        Assert.AreEqual(3, Rule.Count(), 'Zero destination ignored; reruns create no duplicates');
+        Rule.Get(ExistingMapping.ID, 2);
+        Assert.AreEqual(Rule.Transform::Copy, Rule.Transform, 'Existing rules untouched');
+        Mapping.Find();
+        Assert.AreEqual(SavedVersion, Mapping.Version, 'Upgrade leaves version unchanged');
+        Assert.AreEqual(SavedOwner, Mapping.SystemModifiedBy, 'Upgrade does not take ownership');
+        Assert.AreEqual(4, Legacy.Count(), 'Legacy rows retained');
+        DeleteMapping(Mapping);
+        DeleteMapping(ExistingMapping);
+        DeleteRule(SwapCode);
+        RestoreFieldRulesTag(SavedTag);
+    end;
+
+    /// <summary>#301 AC3: duplicate destinations keep the last source field; orphan mappings are never converted.</summary>
+    [Test]
+    procedure AC301_UpgradeDuplicateAndOrphan()
+    var
+        Mapping: Record "Copy Table Mapping ori";
+        Rule: Record "Copy Field Rule ori";
+        Legacy: Record "Copy Field Mapping ori";
+        Upgrade: Codeunit "App Upgrade ori";
+        SavedTag: RecordRef;
+        OrphanId: Guid;
+    begin
+        // Story #301 AC3 | Time: none | Risk: metadata-only legacy fixtures.
+        ResetFixtures();
+        SaveAndRemoveFieldRulesTag(SavedTag);
+        CreateMapping(Mapping, Database::"Test Copy Parent ori", Database::"Test Copy Child ori", 0, true);
+        Rule.SetRange("Mapping ID", Mapping.ID);
+        Rule.DeleteAll(false);
+        InsertLegacyLine(Mapping.ID, 1, 1, '');
+        InsertLegacyLine(Mapping.ID, 2, 2, '');
+        InsertLegacyLine(Mapping.ID, 3, 2, '');
+        OrphanId := CreateGuid();
+        InsertLegacyLine(OrphanId, 1, 1, '');
+        Upgrade.ConvertLegacyFieldMappings();
+        Rule.Get(Mapping.ID, 2);
+        Assert.AreEqual(3, Rule."Source Field ID", 'Last legacy source wins');
+        Rule.SetRange("Mapping ID", OrphanId);
+        Assert.IsTrue(Rule.IsEmpty(), 'Orphan ignored');
+        Legacy.SetRange("Copy Table Mapping ID", OrphanId);
+        Legacy.DeleteAll(false);
+        DeleteMapping(Mapping);
+        RestoreFieldRulesTag(SavedTag);
+    end;
+
+    local procedure InsertLegacyLine(MappingId: Guid; SourceFieldNo: Integer; DestinationFieldNo: Integer; TransformCode: Code[20])
+    var
+        Legacy: Record "Copy Field Mapping ori";
+    begin
+        Legacy.Init();
+        Legacy."Copy Table Mapping ID" := MappingId;
+        Legacy."Source Field ID" := SourceFieldNo;
+        Legacy."Destination Field ID" := DestinationFieldNo;
+        Legacy."Transformation Rule" := TransformCode;
+        Legacy.Insert(false);
+    end;
+
+    local procedure SaveAndRemoveFieldRulesTag(var Saved: RecordRef)
+    var
+        Tag: RecordRef;
+        FieldIndex: Integer;
+    begin
+        OpenFieldRulesTag(Tag);
+        Saved.Open(Tag.Number, true);
+        if Tag.FindFirst() then begin
+            for FieldIndex := 1 to Tag.FieldCount() do
+                if (Tag.FieldIndex(FieldIndex).Class = FieldClass::Normal) and
+                    (Tag.FieldIndex(FieldIndex).Number < 2000000000) then
+                    Saved.FieldIndex(FieldIndex).Value := Tag.FieldIndex(FieldIndex).Value;
+            Saved.Insert(false);
+            Tag.Delete(false);
+        end;
+        Tag.Close();
+    end;
+
+    local procedure RestoreFieldRulesTag(var Saved: RecordRef)
+    var
+        Tag: RecordRef;
+        FieldIndex: Integer;
+    begin
+        OpenFieldRulesTag(Tag);
+        if Tag.FindFirst() then
+            Tag.Delete(false);
+        if Saved.FindFirst() then begin
+            Tag.Init();
+            for FieldIndex := 1 to Saved.FieldCount() do
+                if (Saved.FieldIndex(FieldIndex).Class = FieldClass::Normal) and
+                    (Saved.FieldIndex(FieldIndex).Number < 2000000000) then
+                    Tag.FieldIndex(FieldIndex).Value := Saved.FieldIndex(FieldIndex).Value;
+            Tag.Insert(false);
+        end;
+        Tag.Close();
+        Saved.Close();
+    end;
+
+    local procedure OpenFieldRulesTag(var Tag: RecordRef)
+    var
+        Metadata: Record AllObjWithCaption;
+    begin
+        // The system table is internal; generic access removes only this fixture's company/tag row.
+        Metadata.SetRange("Object Type", Metadata."Object Type"::Table);
+        Metadata.SetRange("Object Name", 'Upgrade Tags');
+        Metadata.FindFirst();
+        Tag.Open(Metadata."Object ID");
+        Tag.Field(1).SetRange('ORI-301-FIELD-RULES-20261207');
+        Tag.Field(3).SetRange(CompanyName());
+    end;
+
     local procedure CountModifications(Code: Code[20]): Integer
     var
         ChangeLogEntry: Record "Change Log Entry";
@@ -271,15 +595,9 @@ codeunit 96476 "Data Copy Tests ori"
     local procedure ResetFixtures()
     var
         Mapping: Record "Copy Table Mapping ori";
-        FieldMapping: Record "Copy Field Mapping ori";
     begin
         Mapping.SetFilter("Source Table ID", '%1|%2', Database::"Test Copy Parent ori", Database::"Test Copy Child ori");
-        if Mapping.FindSet() then
-            repeat
-                FieldMapping.SetRange("Copy Table Mapping ID", Mapping.ID);
-                FieldMapping.DeleteAll(false);
-            until Mapping.Next() = 0;
-        Mapping.DeleteAll(false);
+        Mapping.DeleteAll(true);
         RemoveCoverage(Database::"Test Copy Parent ori");
         RemoveCoverage(Database::"Test Copy Child ori");
     end;
@@ -338,19 +656,19 @@ codeunit 96476 "Data Copy Tests ori"
 
     local procedure ClearDestination(Mapping: Record "Copy Table Mapping ori"; SourceFieldNo: Integer)
     var
-        FieldMapping: Record "Copy Field Mapping ori";
+        FieldMapping: Record "Copy Field Rule ori";
     begin
         FieldMapping.Get(Mapping.ID, SourceFieldNo);
-        FieldMapping."Destination Field ID" := 0;
-        FieldMapping.Modify(true);
+        FieldMapping.Delete(true);
     end;
 
     local procedure SetRule(Mapping: Record "Copy Table Mapping ori"; SourceFieldNo: Integer; RuleCode: Code[20])
     var
-        FieldMapping: Record "Copy Field Mapping ori";
+        FieldMapping: Record "Copy Field Rule ori";
     begin
         FieldMapping.Get(Mapping.ID, SourceFieldNo);
-        FieldMapping.Validate("Transformation Rule", RuleCode);
+        FieldMapping.Transform := FieldMapping.Transform::BCRule;
+        FieldMapping."BC Transformation Rule" := RuleCode;
         FieldMapping.Modify(true);
     end;
 

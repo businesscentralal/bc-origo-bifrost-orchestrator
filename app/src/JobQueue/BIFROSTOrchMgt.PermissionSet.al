@@ -9,6 +9,7 @@ namespace Origo.Bifrost.Orchestrator;
 permissionset 10035537 "BIFROST OrchMgt ori"
 {
     Assignable = true;
+    IncludedPermissionSets = "BIFROST CopyAuth ori";
     Caption = 'Bifrost Orchestrator Mgt.', MaxLength = 30, Comment = 'is-IS=Stjórnun Bifröst stjórnanda';
 
     Permissions =
