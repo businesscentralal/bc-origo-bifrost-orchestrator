@@ -25,6 +25,7 @@ codeunit 10035536 "Scheduler Mgt ori"
         JobQueueNotConfiguredErr: Label 'Job Queue has not been configured', Comment = 'is-IS=Vinnsluröð hefur ekki verið stillt';
         JobQueueNotScheduledQst: Label 'Job Queue has not been scheduled, schedule now?', Comment = 'is-IS=Vinnsluröð hefur ekki verið tímasett, tímasetja núna?';
         JobQueueRunningColorTok: Label 'Favorable', Locked = true;
+        RearmFailedErr: Label 'The Orchestrator management job could not be re-armed after upgrade (%1). Run Orchestrator.Status.Restart.', Comment = '%1 = reason, is-IS=Ekki tókst að endurvekja stjórnunarverk Orchestrator eftir uppfærslu (%1). Keyrðu Orchestrator.Status.Restart.';
         RunOnceQst: Label 'This will create a temporary non-recurrent copy of this job and will run it once in the foreground.\Do you want to continue?', Comment = 'is-IS=Þetta mun stofna tímabundinn einskiptisafrit af þessu verki og keyra það einu sinni í forgrunni.\Viltu halda áfram?';
 
     /// <summary>
@@ -228,12 +229,35 @@ codeunit 10035536 "Scheduler Mgt ori"
         JobQueueScheduleEntry: Record "Scheduled Entry ori";
         ScheduledTask: Record "Scheduled Task";
         User: Record User;
-        UserPersonalization: Record "User Personalization";
         CustomDimensions: Dictionary of [Text, Text];
         JobQueueEntryCreatedTok: Label 'Job Queue Entry for Orchestrator Created', Locked = true;
-        JobQueueEntryDescTxt: Label 'Job Queue Orchestrator - Handler', MaxLength = 250, Comment = 'is-IS=Vinnsluraðari - Meðhöndlun';
     begin
         CancelJobQueueEntry();
+        InitManagementEntry(JobQueueEntry, JobQueueCategoryCode);
+        JobQueueEntry.Insert(true);
+        Codeunit.Run(Codeunit::"Job Queue - Enqueue", JobQueueEntry);
+
+        CustomDimensions.Add(DelChr(JobQueueScheduleEntry.FieldName("Job Queue Category Code"), '=', ' '), JobQueueCategoryCode);
+        CustomDimensions.Add(DelChr(JobQueueScheduleEntry.FieldName("Job Queue User ID"), '=', ' '), JobQueueUserId);
+        Log('O4NJQS-0000', JobQueueEntryCreatedTok, Verbosity::Normal, CustomDimensions);
+        Commit();
+        if JobQueueUserId = '' then exit;
+        User.SetLoadFields(State, "User Security ID", "User Name");
+        User.SetRange("User Name", JobQueueUserId);
+        if not User.FindFirst() then exit;
+        if User.State = User.State::Disabled then exit;
+        if not ScheduledTask.Get(JobQueueEntry."System Task ID") then exit;
+        ApplyRunAsUser(ScheduledTask, User);
+        ScheduledTask.Modify();
+        JobQueueEntry."User ID" := JobQueueUserId;
+        JobQueueEntry.Modify();
+        Commit();
+    end;
+
+    local procedure InitManagementEntry(var JobQueueEntry: Record "Job Queue Entry"; JobQueueCategoryCode: Code[10])
+    var
+        JobQueueEntryDescTxt: Label 'Job Queue Orchestrator - Handler', MaxLength = 250, Comment = 'is-IS=Vinnsluraðari - Meðhöndlun';
+    begin
         JobQueueEntry.Init();
         JobQueueEntry.ID := GetManagementJobQueueId();
         JobQueueEntry."Recurring Job" := true;
@@ -252,31 +276,115 @@ codeunit 10035536 "Scheduler Mgt ori"
         JobQueueEntry."Maximum No. of Attempts to Run" := 3;
         JobQueueEntry."Job Queue Category Code" := JobQueueCategoryCode;
         JobQueueEntry.Description := JobQueueEntryDescTxt;
-        JobQueueEntry.Insert(true);
-        Codeunit.Run(Codeunit::"Job Queue - Enqueue", JobQueueEntry);
+    end;
 
-        CustomDimensions.Add(DelChr(JobQueueScheduleEntry.FieldName("Job Queue Category Code"), '=', ' '), JobQueueCategoryCode);
-        CustomDimensions.Add(DelChr(JobQueueScheduleEntry.FieldName("Job Queue User ID"), '=', ' '), JobQueueUserId);
-        Log('O4NJQS-0000', JobQueueEntryCreatedTok, Verbosity::Normal, CustomDimensions);
-        Commit();
-        if JobQueueUserId = '' then exit;
-        User.SetLoadFields(State, "User Security ID", "User Name");
-        User.SetRange("User Name", JobQueueUserId);
-        if not User.FindFirst() then exit;
-        if User.State = User.State::Disabled then exit;
-        if not ScheduledTask.Get(JobQueueEntry."System Task ID") then exit;
+    local procedure ApplyRunAsUser(var ScheduledTask: Record "Scheduled Task"; User: Record User)
+    var
+        UserPersonalization: Record "User Personalization";
+    begin
         ScheduledTask."User ID" := User."User Security ID";
         ScheduledTask."User Name" := User."User Name";
-
         UserPersonalization.SetLoadFields("Locale ID");
         if UserPersonalization.Get(User."User Security ID") then
             if UserPersonalization."Locale ID" <> 0 then
                 ScheduledTask."User Format ID" := UserPersonalization."Locale ID";
+    end;
 
-        ScheduledTask.Modify();
-        JobQueueEntry."User ID" := JobQueueUserId;
+    /// <summary>
+    /// Issue #302: after an upgrade, re-arms the management Job Queue Entry when it is in Error (for example after it
+    /// ran a codeunit ID that did not exist yet). Entries that are missing, Ready, In Process or On Hold are left alone.
+    /// Every precheck runs before the first write; a refused precheck writes nothing and logs telemetry. There is no
+    /// Commit here: the upgrade owns the transaction.
+    /// </summary>
+    procedure RearmManagementJobAfterUpgrade()
+    var
+        JobQueueEntry: Record "Job Queue Entry";
+        Setup: Record "Scheduler Setup ori";
+        ScheduledTask: Record "Scheduled Task";
+        User: Record User;
+        CustomDimensions: Dictionary of [Text, Text];
+        RearmedTok: Label 'Orchestrator management job re-armed after upgrade', Locked = true;
+    begin
+        if not JobQueueEntry.Get(GetManagementJobQueueId()) then
+            exit;
+        if JobQueueEntry.Status <> JobQueueEntry.Status::Error then
+            exit;
+        if not CanCreateTask() then begin
+            LogRearmRefused('CannotCreateTask');
+            exit;
+        end;
+        Setup.GetRecordOnce();
+        if Setup."Job Queue User ID" = '' then begin
+            LogRearmRefused('NoJobQueueUser');
+            exit;
+        end;
+        User.SetLoadFields(State, "User Security ID", "User Name");
+        User.SetRange("User Name", Setup."Job Queue User ID");
+        if not User.FindFirst() then begin
+            LogRearmRefused('UserNotFound');
+            exit;
+        end;
+        if User.State = User.State::Disabled then begin
+            LogRearmRefused('UserDisabled');
+            exit;
+        end;
+
+        CancelJobQueueEntry();
+        InitManagementEntry(JobQueueEntry, Setup.GetJobQueueCategoryCode());
+        JobQueueEntry.Insert(true);
+        Codeunit.Run(Codeunit::"Job Queue - Enqueue", JobQueueEntry);
+        if not ScheduledTask.Get(JobQueueEntry."System Task ID") then begin
+            MarkRearmFailed(JobQueueEntry, 'NoLiveTask');
+            exit;
+        end;
+        ApplyRunAsUser(ScheduledTask, User);
+        if not ScheduledTask.Modify() then begin
+            MarkRearmFailed(JobQueueEntry, 'RunAsAssignmentFailed');
+            exit;
+        end;
+        JobQueueEntry."User ID" := Setup."Job Queue User ID";
         JobQueueEntry.Modify();
-        Commit();
+        CustomDimensions.Add('JobQueueUserId', Setup."Job Queue User ID");
+        Log('O4NJQS-0015', RearmedTok, Verbosity::Normal, CustomDimensions);
+    end;
+
+    /// <summary>
+    /// Records that the re-arm after upgrade did not produce a live, correctly assigned task: the entry goes to Error
+    /// with a message that points at Orchestrator.Status.Restart, so Orchestrator.Status.Get shows it.
+    /// </summary>
+    /// <param name="JobQueueEntry">The management Job Queue Entry.</param>
+    /// <param name="Reason">NoLiveTask or RunAsAssignmentFailed.</param>
+    procedure MarkRearmFailed(var JobQueueEntry: Record "Job Queue Entry"; Reason: Text)
+    var
+        CustomDimensions: Dictionary of [Text, Text];
+        RearmFailedTok: Label 'Orchestrator management job re-arm after upgrade failed', Locked = true;
+    begin
+        JobQueueEntry.Status := JobQueueEntry.Status::Error;
+        JobQueueEntry."Error Message" := CopyStr(StrSubstNo(RearmFailedErr, Reason), 1, MaxStrLen(JobQueueEntry."Error Message"));
+        JobQueueEntry.Modify(false);
+        CustomDimensions.Add('Reason', Reason);
+        Log('O4NJQS-0016', RearmFailedTok, Verbosity::Warning, CustomDimensions);
+    end;
+
+    local procedure CanCreateTask() CanCreate: Boolean
+    begin
+        CanCreate := TaskScheduler.CanCreateTask();
+        OnAfterCanCreateTask(CanCreate);
+    end;
+
+    /// <summary>Test seam: lets the test app override the task scheduler capability check. Internal, not part of the public surface.</summary>
+    [InternalEvent(false)]
+    internal procedure OnAfterCanCreateTask(var CanCreate: Boolean)
+    begin
+    end;
+
+    local procedure LogRearmRefused(Reason: Text)
+    var
+        CustomDimensions: Dictionary of [Text, Text];
+        RearmRefusedTok: Label 'Orchestrator management job re-arm after upgrade refused', Locked = true;
+    begin
+        CustomDimensions.Add('Reason', Reason);
+        Log('O4NJQS-0014', RearmRefusedTok, Verbosity::Warning, CustomDimensions);
     end;
 
     /// <summary>

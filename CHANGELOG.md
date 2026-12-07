@@ -5,6 +5,13 @@ All notable changes to Bifrost Orchestrator are documented here.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this app uses
 Business Central release versioning (`major.minor.build.revision`).
 
+## [Unreleased] — Issue #302
+
+### Added
+- Upgrade re-arms the Orchestrator management Job Queue Entry when it is in Error (codeunit 10035536 `RearmManagementJobAfterUpgrade`, called from App Upgrade 10035538 on every upgrade). Ready, In Process, On Hold and missing entries are untouched; a missing task scheduler, a blank, unknown or disabled Job Queue User ID writes nothing and logs telemetry O4NJQS-0014; success logs O4NJQS-0015; a re-arm that yields no live task or run-as assignment marks the entry Error with a message pointing at Orchestrator.Status.Restart (O4NJQS-0016).
+- `Orchestrator.Status.Get` returns `managementJob` (status, errorMessage) and `failedEntries` (Scheduled Entries whose Job Queue Entry is in Error). Additive; the caller needs read permission on Job Queue Entry. is-IS translations added.
+- Tests: Status Msg Tests 96419 (AC01-AC30), Status Get Perm Tests 96451, stub 96479, permission sets 96400-96403.
+
 ## [Unreleased] — Issue #305
 
 ### Added
