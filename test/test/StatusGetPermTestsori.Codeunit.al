@@ -13,6 +13,7 @@ codeunit 96451 "Status Get Perm Tests ori"
     TestPermissions = Restrictive;
 
     var
+        TempParkedJQEntry: Record "Job Queue Entry" temporary;
         Assert: Codeunit "Library Assert";
         FailedId: Guid;
 
@@ -75,12 +76,12 @@ codeunit 96451 "Status Get Perm Tests ori"
         Assert.IsFalse(Response.Contains('failedEntries'), 'AC21b failedEntries');
     end;
 
-    local procedure RunGetUnderRole(Role: Text): JsonObject
+    local procedure RunGetUnderRole(Role: Code[20]): JsonObject
     begin
         exit(RunGetUnderRole(Role, true));
     end;
 
-    local procedure RunGetUnderRole(Role: Text; WithJobQueueRead: Boolean): JsonObject
+    local procedure RunGetUnderRole(Role: Code[20]; WithJobQueueRead: Boolean): JsonObject
     var
         TempArgument: Record "Message Argument ori" temporary;
         LowerPermissions: Codeunit "Library - Lower Permissions";
@@ -114,6 +115,7 @@ codeunit 96451 "Status Get Perm Tests ori"
             Result := TempArgument.GetResponseJson();
         LowerPermissions.SetExactPermissionSet('Status Seed ori');
         LowerPermissions.AddPermissionSet('LOGIN');
+        RestoreParkedEntries();
         LowerPermissions.StopLoggingNAVPermissions();
         exit(Result);
     end;
@@ -150,6 +152,46 @@ codeunit 96451 "Status Get Perm Tests ori"
         JQEntry.Status := JQEntry.Status::Error;
         JQEntry."Error Message" := 'AC15-ERROR';
         JQEntry.Modify(false);
+        ParkForeignFailedEntries();
+    end;
+
+    local procedure ParkForeignFailedEntries()
+    var
+        JQEntry: Record "Job Queue Entry";
+        Mgt: Codeunit "Scheduler Mgt ori";
+    begin
+        // failedEntries scans every Error Job Queue Entry in the company; park the ones this test did not seed
+        // (restored right after the Get, before any assertion) so the role fixture only sees its own rows.
+        TempParkedJQEntry.Reset();
+        TempParkedJQEntry.DeleteAll();
+        JQEntry.SetRange(Status, JQEntry.Status::Error);
+        if JQEntry.FindSet() then
+            repeat
+                if (JQEntry.ID <> FailedId) and (JQEntry.ID <> Mgt.GetManagementJobQueueId()) then begin
+                    TempParkedJQEntry := JQEntry;
+                    TempParkedJQEntry.Insert();
+                end;
+            until JQEntry.Next() = 0;
+        if TempParkedJQEntry.FindSet() then
+            repeat
+                JQEntry.Get(TempParkedJQEntry.ID);
+                JQEntry.Status := JQEntry.Status::"On Hold";
+                JQEntry.Modify(false);
+            until TempParkedJQEntry.Next() = 0;
+    end;
+
+    local procedure RestoreParkedEntries()
+    var
+        JQEntry: Record "Job Queue Entry";
+    begin
+        if TempParkedJQEntry.FindSet() then
+            repeat
+                if JQEntry.Get(TempParkedJQEntry.ID) then begin
+                    JQEntry.Status := JQEntry.Status::Error;
+                    JQEntry.Modify(false);
+                end;
+            until TempParkedJQEntry.Next() = 0;
+        TempParkedJQEntry.DeleteAll();
     end;
 
     local procedure Cleanup()

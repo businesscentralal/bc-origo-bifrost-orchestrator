@@ -12,10 +12,11 @@ codeunit 96419 "Status Msg Tests"
     TestPermissions = Disabled;
 
     var
+        TempParkedJQEntry: Record "Job Queue Entry" temporary;
         Assert: Codeunit Assert;
-        PreviewPlaybookTok: Label 'XST-257', Locked = true;
-        FailedId302: Guid;
         CanCreateStub: Codeunit "Can Create Task Stub ori";
+        FailedId302: Guid;
+        PreviewPlaybookTok: Label 'XST-257', Locked = true;
 
     [Test]
     procedure GetReturnsSuccessWithEntryCounts()
@@ -343,7 +344,10 @@ codeunit 96419 "Status Msg Tests"
         // [THEN] the step completes once and the log says the type asked for no confirmation
         StepLog.Get(InstanceId, 10, 0);
         Assert.AreEqual(StepLog.Status::Completed, StepLog.Status, 'The @preview step completes: ' + StepLog."Error Text");
-        Assert.IsTrue(StepLog."Confirmation Note".Contains('ran once'), StepLog."Confirmation Note");
+        if GlobalLanguage() = 1039 then
+            Assert.IsTrue(StepLog."Confirmation Note".Contains('keyrði einu sinni'), StepLog."Confirmation Note")
+        else
+            Assert.IsTrue(StepLog."Confirmation Note".Contains('ran once'), StepLog."Confirmation Note");
         AssertManagementJQEntryUnchanged(JQEntryBefore);
         Lib.Cleanup(PreviewPlaybookTok);
         CleanupManagementJQEntry();
@@ -872,7 +876,11 @@ codeunit 96419 "Status Msg Tests"
         JQEntry.Get(Mgt.GetManagementJobQueueId());
         Mgt.MarkRearmFailed(JQEntry, 'RunAsAssignmentFailed');
         JQEntry.Get(Mgt.GetManagementJobQueueId());
-        Assert.AreEqual('The Orchestrator management job could not be re-armed after upgrade (RunAsAssignmentFailed). Run Orchestrator.Status.Restart.', JQEntry."Error Message", 'AC27 message');
+        // RearmFailedErr is translated (is-IS); the reason and the restart message type are invariant in every language.
+        if GlobalLanguage() = 1033 then
+            Assert.AreEqual('The Orchestrator management job could not be re-armed after upgrade (RunAsAssignmentFailed). Run Orchestrator.Status.Restart.', JQEntry."Error Message", 'AC27 message');
+        Assert.IsTrue(JQEntry."Error Message".Contains('(RunAsAssignmentFailed)'), 'AC27 reason: ' + JQEntry."Error Message");
+        Assert.IsTrue(JQEntry."Error Message".Contains('Orchestrator.Status.Restart'), 'AC27 restart hint: ' + JQEntry."Error Message");
         Finish302(SavedUser);
     end;
 
@@ -1042,7 +1050,11 @@ codeunit 96419 "Status Msg Tests"
         Response: JsonObject;
         Token: JsonToken;
     begin
+        // failedEntries scans every Error Job Queue Entry in the company; park the ones this test did not seed
+        // so the assertions only see the fixture, and restore them before any assertion can stop the test.
+        ParkForeignFailedEntries();
         Response := GetResponse302();
+        RestoreParkedEntries();
         Response.Get('failedEntries', Token);
         exit(Token.AsArray());
     end;
@@ -1052,9 +1064,48 @@ codeunit 96419 "Status Msg Tests"
         Failed: JsonArray;
         Token: JsonToken;
     begin
+        // Picks the seeded row by its id, never by position.
         Failed := GetFailedArray();
-        Failed.Get(0, Token);
-        exit(Token.AsObject());
+        foreach Token in Failed do
+            if GetJsonText(Token.AsObject(), 'id') = Format(FailedId302, 0, 4) then
+                exit(Token.AsObject());
+        Error('The seeded failed entry %1 is not in failedEntries.', Format(FailedId302, 0, 4));
+    end;
+
+    local procedure ParkForeignFailedEntries()
+    var
+        JQEntry: Record "Job Queue Entry";
+    begin
+        TempParkedJQEntry.Reset();
+        TempParkedJQEntry.DeleteAll();
+        JQEntry.SetRange(Status, JQEntry.Status::Error);
+        if JQEntry.FindSet() then
+            repeat
+                if JQEntry.ID <> FailedId302 then begin
+                    TempParkedJQEntry := JQEntry;
+                    TempParkedJQEntry.Insert();
+                end;
+            until JQEntry.Next() = 0;
+        if TempParkedJQEntry.FindSet() then
+            repeat
+                JQEntry.Get(TempParkedJQEntry.ID);
+                JQEntry.Status := JQEntry.Status::"On Hold";
+                JQEntry.Modify(false);
+            until TempParkedJQEntry.Next() = 0;
+    end;
+
+    local procedure RestoreParkedEntries()
+    var
+        JQEntry: Record "Job Queue Entry";
+    begin
+        if TempParkedJQEntry.FindSet() then
+            repeat
+                if JQEntry.Get(TempParkedJQEntry.ID) then begin
+                    JQEntry.Status := JQEntry.Status::Error;
+                    JQEntry.Modify(false);
+                end;
+            until TempParkedJQEntry.Next() = 0;
+        TempParkedJQEntry.DeleteAll();
     end;
 
     local procedure GetJsonText(Obj: JsonObject; KeyName: Text): Text
