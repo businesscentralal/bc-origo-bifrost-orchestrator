@@ -36,8 +36,11 @@ table 10035632 "Copy Table Mapping ori"
 
             trigger OnValidate()
             begin
+                if not IsNullGuid(SystemId) then
+                    MappingCheck.CheckOwner(ID);
                 if HasChildren() then
                     Error(DeleteWithChildrenErr);
+                MappingCheck.CheckTable("Source Table ID", false);
                 CalcFields("Source Table Caption");
             end;
         }
@@ -50,6 +53,9 @@ table 10035632 "Copy Table Mapping ori"
 
             trigger OnValidate()
             begin
+                if not IsNullGuid(SystemId) then
+                    MappingCheck.CheckOwner(ID);
+                MappingCheck.CheckTable("Destination Table ID", true);
                 CalcFields("Destination Table Caption");
             end;
         }
@@ -131,12 +137,93 @@ table 10035632 "Copy Table Mapping ori"
         {
             Caption = 'Has Children', Comment = 'is-IS=Hefur undireiningar';
         }
+        field(20; "Code"; Code[20])
+        {
+            Caption = 'Code', Comment = 'is-IS=Kóði';
+            ToolTip = 'Specifies code for this mapping.', Comment = 'is-IS=Tilgreinir kóði fyrir þessa vörpun.';
+            trigger OnValidate()
+            begin
+                if not IsNullGuid(SystemId) then
+                    MappingCheck.CheckOwner(ID);
+                MappingCheck.CheckCode(Rec);
+            end;
+        }
+        field(21; "Description"; Text[100])
+        {
+            Caption = 'Description', Comment = 'is-IS=Lýsing';
+            ToolTip = 'Specifies description for this mapping.', Comment = 'is-IS=Tilgreinir lýsing fyrir þessa vörpun.';
+        }
+        field(22; "Version"; Integer)
+        {
+            Caption = 'Version', Comment = 'is-IS=Útgáfa';
+            ToolTip = 'Specifies version for this mapping.', Comment = 'is-IS=Tilgreinir útgáfa fyrir þessa vörpun.';
+            Editable = false;
+        }
+        field(23; "Blocked"; Boolean)
+        {
+            Caption = 'Blocked', Comment = 'is-IS=Lokað';
+            ToolTip = 'Specifies blocked for this mapping.', Comment = 'is-IS=Tilgreinir lokað fyrir þessa vörpun.';
+        }
+        field(24; "Source Table View"; Text[2048])
+        {
+            Caption = 'Source Table View', Comment = 'is-IS=Sýn upprunatöflu';
+            ToolTip = 'Specifies source table view for this mapping.', Comment = 'is-IS=Tilgreinir sýn upprunatöflu fyrir þessa vörpun.';
+        }
+        field(25; "Match Strategy"; Enum "Copy Match Strategy ori")
+        {
+            Caption = 'Match Strategy', Comment = 'is-IS=Samsvörunaraðferð';
+            ToolTip = 'Specifies match strategy for this mapping.', Comment = 'is-IS=Tilgreinir samsvörunaraðferð fyrir þessa vörpun.';
+        }
+        field(26; "Match Fields"; Text[250])
+        {
+            Caption = 'Match Fields', Comment = 'is-IS=Samsvörunarreitir';
+            ToolTip = 'Specifies match fields for this mapping.', Comment = 'is-IS=Tilgreinir samsvörunarreitir fyrir þessa vörpun.';
+        }
+        field(27; "Conflict Mode"; Enum "Copy Conflict Mode ori")
+        {
+            Caption = 'Conflict Mode', Comment = 'is-IS=Árekstrarhamur';
+            ToolTip = 'Specifies conflict mode for this mapping.', Comment = 'is-IS=Tilgreinir árekstrarhamur fyrir þessa vörpun.';
+        }
+        field(28; "On Error"; Enum "Copy On Error ori")
+        {
+            Caption = 'On Error', Comment = 'is-IS=Við villu';
+            ToolTip = 'Specifies on error for this mapping.', Comment = 'is-IS=Tilgreinir við villu fyrir þessa vörpun.';
+        }
+        field(29; "Batch Size"; Integer)
+        {
+            Caption = 'Batch Size', Comment = 'is-IS=Lotustærð';
+            ToolTip = 'Specifies batch size for this mapping.', Comment = 'is-IS=Tilgreinir lotustærð fyrir þessa vörpun.';
+            InitValue = 500;
+            MinValue = 1;
+            MaxValue = 5000;
+        }
+        field(30; "Validate Fields"; Boolean)
+        {
+            Caption = 'Validate Fields', Comment = 'is-IS=Sannprófa reiti';
+            ToolTip = 'Specifies validate fields for this mapping.', Comment = 'is-IS=Tilgreinir sannprófa reiti fyrir þessa vörpun.';
+            InitValue = true;
+        }
+        field(31; "Run Insert Trigger"; Boolean)
+        {
+            Caption = 'Run Insert Trigger', Comment = 'is-IS=Keyra stofnunarkveikju';
+            ToolTip = 'Specifies run insert trigger for this mapping.', Comment = 'is-IS=Tilgreinir keyra stofnunarkveikju fyrir þessa vörpun.';
+            InitValue = true;
+        }
+        field(32; "Run Modify Trigger"; Boolean)
+        {
+            Caption = 'Run Modify Trigger', Comment = 'is-IS=Keyra breytingarkveikju';
+            ToolTip = 'Specifies run modify trigger for this mapping.', Comment = 'is-IS=Tilgreinir keyra breytingarkveikju fyrir þessa vörpun.';
+            InitValue = true;
+        }
     }
     keys
     {
         key(PK; ID)
         {
             Clustered = true;
+        }
+        key(CodeKey; Code)
+        {
         }
         key(SourceKey; "Source Table ID")
         {
@@ -161,16 +248,32 @@ table 10035632 "Copy Table Mapping ori"
 
     trigger OnInsert()
     begin
+        if ("Source Table ID" <> 0) and ("Destination Table ID" <> 0) then
+            MappingCheck.ValidateHeader(Rec);
+        Version := 1;
         if IsNullGuid(ID) then
             ID := CreateGuid();
-        TestField("Source Table ID");
+        if ("Source Table ID" = 0) or ("Destination Table ID" = 0) then
+            exit;
         UpdateIndentation();
         "Has Children" := HasChildren();
         CalcPresentationOrder();
     end;
 
     trigger OnModify()
+    var
+        Previous: Record "Copy Table Mapping ori";
     begin
+        MappingCheck.CheckOwner(ID);
+        Previous.Get(ID);
+        if "Source Table View" <> Previous."Source Table View" then
+            SetViewAsFilter("Source Table View");
+        MappingCheck.ValidateHeader(Rec);
+        Version := Previous.Version;
+        if (Previous."Source Table ID" <> 0) and (Previous."Destination Table ID" <> 0) and
+            MappingCheck.ConfigurationChanged(Rec, Previous)
+        then
+            Version += 1;
         UpdateIndentation();
         "Has Children" := HasChildren();
         CalcPresentationOrder();
@@ -179,15 +282,33 @@ table 10035632 "Copy Table Mapping ori"
     trigger OnDelete()
     var
         FieldMapping: Record "Copy Field Mapping ori";
+        FieldRule: Record "Copy Field Rule ori";
+        ValueMap: Record "Copy Value Map ori";
     begin
+        MappingCheck.CheckOwner(ID);
         if HasChildren() then
             Error(DeleteWithChildrenErr);
 
         FieldMapping.SetRange("Copy Table Mapping ID", ID);
         FieldMapping.DeleteAll(true);
+        FieldRule.SetRange("Mapping ID", ID);
+        FieldRule.DeleteAll(true);
+        ValueMap.SetRange("Mapping ID", ID);
+        ValueMap.DeleteAll(true);
+        // #292: the child delete triggers touch this header (Version), so re-read it; otherwise the platform refuses
+        // the delete because the record is not up to date.
+        Find();
+    end;
+
+    trigger OnRename()
+    begin
+        MappingCheck.CheckOwner(xRec.ID);
+        Error(RenameMappingErr);
     end;
 
     var
+        MappingCheck: Codeunit "Copy Mapping Check ori";
+        RenameMappingErr: Label 'The mapping ID cannot be renamed.', Comment = 'is-IS=Ekki er hægt að endurnefna vörpunarkennið.';
         DefineFiltersTxt: Label 'Specify criteria for when the template will be applied.', Comment = 'is-IS=Tilgreina skilyrði um hvenær nota á sniðmátið.';
         DeleteWithChildrenErr: Label 'You cannot delete this table mapping because it has child table mappings.', Comment = 'is-IS=Þú getur ekki eytt þessari töfluvörpun þar sem það eru til undirtöfluvarpanir sem tengjast þessari vörpun.';
         SameTableIdErr: Label '%1 and %2 can not be the same table Id!', Comment = '%1 = Parent Source Table ID, %2 = Source Table ID, is-IS=%1 og %2 geta ekki verið sama töflukennið!';
@@ -301,6 +422,7 @@ table 10035632 "Copy Table Mapping ori"
         TableMapping: Record "Copy Table Mapping ori";
         TempTableMapping: Record "Copy Table Mapping ori" temporary;
     begin
+        TableMapping.SetRange(SystemModifiedBy, MappingCheck.GetCallerUserSecurityId());
         TableMapping.ReadIsolation := IsolationLevel::ReadUncommitted;
         if TableMapping.FindSet() then
             repeat
@@ -334,6 +456,7 @@ table 10035632 "Copy Table Mapping ori"
     var
         TableMapping: Record "Copy Table Mapping ori";
     begin
+        TableMapping.SetRange(SystemModifiedBy, MappingCheck.GetCallerUserSecurityId());
         TableMapping.SetRange("Source Table ID", SourceTableId);
         Found := TableMapping.FindLast();
         Rec := TableMapping;
@@ -393,6 +516,7 @@ table 10035632 "Copy Table Mapping ori"
     begin
         if "Source Table ID" = 0 then
             exit(false);
+        TableMapping.SetRange(SystemModifiedBy, MappingCheck.GetCallerUserSecurityId());
         TableMapping.SetRange("Parent Source Table ID", "Source Table ID");
         exit(not TableMapping.IsEmpty());
     end;
@@ -446,11 +570,14 @@ table 10035632 "Copy Table Mapping ori"
     var
         TableMapping: Record "Copy Table Mapping ori";
     begin
+        TableMapping.SetRange(SystemModifiedBy, MappingCheck.GetCallerUserSecurityId());
         TableMapping.SetRange("Parent Source Table ID", "Source Table ID");
         if TableMapping.FindSet() then
             repeat
-                TableMapping.Indentation := ChildLevel;
-                TableMapping.Modify(false);
+                if TableMapping.Indentation <> ChildLevel then begin
+                    TableMapping.Indentation := ChildLevel;
+                    TableMapping.Modify(false);
+                end;
                 TableMapping.UpdateChildIndentation(ChildLevel + 1);
             until TableMapping.Next() = 0;
     end;
@@ -468,19 +595,26 @@ table 10035632 "Copy Table Mapping ori"
             exit;
         end;
 
+        TableMappingPrev.SetRange(SystemModifiedBy, MappingCheck.GetCallerUserSecurityId());
+        TableMappingNext.SetRange(SystemModifiedBy, MappingCheck.GetCallerUserSecurityId());
+        TableMappingSearch.SetRange(SystemModifiedBy, MappingCheck.GetCallerUserSecurityId());
+        // #292: never anchor on this row's own stored state or on a staged row without a source table.
+        TableMappingPrev.SetFilter(ID, '<>%1', ID);
         TableMappingPrev.SetRange("Parent Source Table ID", "Parent Source Table ID");
-        TableMappingPrev.SetFilter("Source Table ID", '<%1', "Source Table ID");
+        TableMappingPrev.SetFilter("Source Table ID", '<%1&<>0', "Source Table ID");
         TableMappingPrevExists := TableMappingPrev.FindLast();
         if not TableMappingPrevExists then
             TableMappingPrevExists := TableMappingPrev.FindLastBySourceTableId("Parent Source Table ID")
         else
             TableMappingPrev.FindLastBySourceTableId(GetLastChildID(TableMappingPrev."Source Table ID"));
 
+        TableMappingNext.SetFilter(ID, '<>%1', ID);
         TableMappingNext.SetRange("Parent Source Table ID", "Parent Source Table ID");
         TableMappingNext.SetFilter("Source Table ID", '>%1', "Source Table ID");
         TableMappingNextExists := TableMappingNext.FindFirst();
         if not TableMappingNextExists and TableMappingPrevExists then begin
             TableMappingNext.Reset();
+            TableMappingNext.SetRange(SystemModifiedBy, MappingCheck.GetCallerUserSecurityId());
             TableMappingNext.SetCurrentKey("Presentation Order");
             TableMappingNext.SetFilter("Source Table ID", '<>%1', "Source Table ID");
             TableMappingNext.SetFilter("Presentation Order", '>%1', TableMappingPrev."Presentation Order");
@@ -521,9 +655,16 @@ table 10035632 "Copy Table Mapping ori"
         TableMapping: Record "Copy Table Mapping ori";
         TempStack: Record TempStack temporary;
         RecId: RecordId;
+        Expanded: List of [Integer];
     begin
         ChildID := ParentTableId;
+        // #292: table 0 is no parent (staged rows), and each source table is expanded once, so a staged row or a
+        // duplicate or cyclic parent link cannot loop forever.
+        if ParentTableId = 0 then
+            exit;
+        Expanded.Add(ParentTableId);
 
+        TableMapping.SetRange(SystemModifiedBy, MappingCheck.GetCallerUserSecurityId());
         TableMapping.Ascending(false);
         TableMapping.SetRange("Parent Source Table ID", ParentTableId);
         if TableMapping.FindSet() then
@@ -535,11 +676,14 @@ table 10035632 "Copy Table Mapping ori"
             TableMapping.Get(RecId);
             ChildID := TableMapping."Source Table ID";
 
-            TableMapping.SetRange("Parent Source Table ID", TableMapping."Source Table ID");
-            if TableMapping.FindSet() then
-                repeat
-                    TempStack.Push(TableMapping.RecordId());
-                until TableMapping.Next() = 0;
+            if (ChildID <> 0) and not Expanded.Contains(ChildID) then begin
+                Expanded.Add(ChildID);
+                TableMapping.SetRange("Parent Source Table ID", ChildID);
+                if TableMapping.FindSet() then
+                    repeat
+                        TempStack.Push(TableMapping.RecordId());
+                    until TableMapping.Next() = 0;
+            end;
         end;
     end;
 
@@ -579,6 +723,7 @@ table 10035632 "Copy Table Mapping ori"
     var
         TableMapping: Record "Copy Table Mapping ori";
     begin
+        TableMapping.SetRange(SystemModifiedBy, MappingCheck.GetCallerUserSecurityId());
         TableMapping.SetRange("Source Table ID", "Parent Source Table ID");
         if ("Parent Source Table ID" <> 0) and TableMapping.FindFirst() then
             UpdateIndentationTree(TableMapping.Indentation + 1)
@@ -629,6 +774,7 @@ table 10035632 "Copy Table Mapping ori"
             if (TempCurTableMapping."Presentation Order" <> PresentationOrder) or
                (TempCurTableMapping.Indentation <> NewIndentation) or (TempCurTableMapping."Has Children" <> NewHasChildren)
             then begin
+                MappingCheck.CheckOwner(TempCurTableMapping.ID);
                 TableMapping.Get(TempCurTableMapping.ID);
                 TableMapping."Presentation Order" := PresentationOrder;
                 TableMapping.Indentation := NewIndentation;

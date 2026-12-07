@@ -1,0 +1,1324 @@
+namespace Origo.Bifrost.Orchestrator.Test;
+
+using Origo.Bifrost;
+using Origo.Bifrost.Orchestrator;
+using System.Diagnostics;
+using System.TestLibraries.Utilities;
+using System.Utilities;
+
+/// <summary>Issue #284: public Dispatcher authoring, owner isolation and trigger-level policy regression tests.</summary>
+codeunit 96474 "Copy Mapping Author Tests ori"
+{
+    Subtype = Test;
+    TestPermissions = Disabled;
+    EventSubscriberInstance = Manual;
+    // #284 ruling 7425512509: a Dispatcher Data.Records.Set hangs inside an isolated test transaction, so this codeunit
+    // runs on runner 130451 and every test removes its own data and restores Change Log state explicitly.
+    RequiredTestIsolation = Disabled;
+
+    var
+        TempSavedCoverage: Record "Change Log Setup (Table)" temporary;
+        Assert: Codeunit "Library Assert";
+        CreatedMappings: List of [Guid];
+        OtherCaller: Guid;
+        RestrictSource: Boolean;
+        RestrictTarget: Boolean;
+        RestrictSourceField: Boolean;
+        RestrictParentField: Boolean;
+        WriteCoverageActive: Boolean;
+        HadChangeLogSetup: Boolean;
+        WasChangeLogActivated: Boolean;
+
+    /// <summary>AC1: the eight-rule card-token definition round-trips through the Dispatcher and opens in the card.</summary>
+    [Test]
+    procedure AC01_CardTokenDefinitionRoundTrip()
+    var
+        Mapping: Record "Copy Table Mapping ori";
+        Rule: Record "Copy Field Rule ori";
+        Card: TestPage "Copy Table Mapping Card ori";
+        Row: JsonObject;
+        Response: JsonObject;
+        Request: JsonObject;
+        MappingId: Guid;
+        Index: Integer;
+    begin
+        Initialize();
+        // [GIVEN] Self-owned metadata fixtures, no card data and no dependency on Today or WorkDate.
+        MappingId := CreateGuid();
+        Row := HeaderRow(MappingId);
+        SetRow(Database::"Copy Table Mapping ori", Row, true);
+        AddValueMap(MappingId);
+        // [WHEN] The example's eight rules are authored through Data.Records.Set.
+        for Index := 1 to 8 do begin
+            Row := RuleRow(MappingId, Index);
+            case Index of
+                1: Row.Add('Transform', 'GenerateGuid');
+                2: begin
+                    Row.Add('Transform', 'Constant');
+                    Row.Add('Argument 1', 'ValitorPay');
+                end;
+                3: begin
+                    Row.Add('Source Field ID', 2);
+                    Row.Add('Require Related', true);
+                end;
+                4: Row.Add('Source Field ID', 3);
+                5, 6: begin
+                    Row.Add('Source Field ID', 4);
+                    Row.Add('Transform', 'Substring');
+                    if Index = 5 then begin
+                        Row.Add('Argument 1', '1');
+                        Row.Add('Argument 2', '2');
+                    end else begin
+                        Row.Add('Argument 1', '3');
+                        Row.Add('Argument 2', '4');
+                    end;
+                end;
+                7: begin
+                    Row.Add('Source Field ID', 5);
+                    Row.Add('Transform', 'ValueMap');
+                    Row.Add('Value Map Code', 'VP-STATUS');
+                end;
+                8: begin
+                    Row.Add('Transform', 'Constant');
+                    Row.Add('Argument 1', 'TAKEOVER-VP');
+                end;
+            end;
+            SetRow(Database::"Copy Field Rule ori", Row, true);
+        end;
+        // [THEN] All rules persisted, version counts each child write, and the card resolves the header.
+        Mapping.Get(MappingId);
+        Assert.AreEqual(12, Mapping.Version, 'Header + map + two entries + eight rules');
+        Assert.AreEqual(UserSecurityId(), Mapping.SystemModifiedBy, 'Owner stamp');
+        Rule.SetRange("Mapping ID", MappingId);
+        Assert.AreEqual(8, Rule.Count(), 'Eight rules');
+        Request.Add('tableId', Database::"Copy Field Rule ori");
+        Request.Add('tableView', 'WHERE(Mapping ID=CONST(' + Format(MappingId, 0, 4) + '))');
+        Response := Dispatch("Message Type ori"::"Data.Records.Get", Request);
+        AssertSuccess(Response);
+        Card.OpenView();
+        Card.GoToRecord(Mapping);
+        Assert.AreEqual(Mapping.Code, Card.Code.Value(), 'Card shows authored header');
+        Card.Close();
+        Cleanup(MappingId);
+    end;
+
+    /// <summary>AC2: a configured write restriction refuses the header without persisting it.</summary>
+    [Test]
+    procedure AC02_RestrictedTargetIsNotStored()
+    var
+        Mapping: Record "Copy Table Mapping ori";
+        Hooks: Codeunit "Copy Mapping Author Tests ori";
+        MappingId: Guid;
+        Response: JsonObject;
+    begin
+        Initialize();
+        // [GIVEN] The target is closed by the real Foundation policy event.
+        Hooks.SetRestrictions(false, true, false);
+        BindSubscription(Hooks);
+        MappingId := CreateGuid();
+        // [WHEN] The public Dispatcher authors a mapping.
+        Response := SetRow(Database::"Copy Table Mapping ori", HeaderRow(MappingId), false);
+        // [THEN] R1 refuses, with no stored header.
+        AssertFailure(Response, 'R1-write');
+        Assert.IsFalse(Mapping.Get(MappingId), 'No partial mapping');
+        UnbindSubscription(Hooks);
+        RestoreWriteCoverage();
+    end;
+
+    /// <summary>AC2: a configured source read restriction refuses the header.</summary>
+    [Test]
+    procedure AC02_RestrictedSourceIsNotStored()
+    var
+        Mapping: Record "Copy Table Mapping ori";
+        Hooks: Codeunit "Copy Mapping Author Tests ori";
+        MappingId: Guid;
+        Response: JsonObject;
+    begin
+        Initialize();
+        // [GIVEN] A read-closed fixture table.
+        Hooks.SetRestrictions(true, false, false);
+        BindSubscription(Hooks);
+        MappingId := CreateGuid();
+        // [WHEN] A header is authored.
+        Response := SetRow(Database::"Copy Table Mapping ori", HeaderRow(MappingId), false);
+        // [THEN] R1 refuses and inserts nothing.
+        AssertFailure(Response, 'R1-read');
+        Assert.IsFalse(Mapping.Get(MappingId), 'No partial mapping');
+        UnbindSubscription(Hooks);
+        RestoreWriteCoverage();
+    end;
+
+    /// <summary>AC2: configuration tables cannot be copy destinations, even for a super user.</summary>
+    [Test]
+    procedure AC02_ConfigTargetRefused()
+    var
+        Row: JsonObject;
+        Response: JsonObject;
+    begin
+        Initialize();
+        // [GIVEN] A request naming an Orchestrator configuration table as destination.
+        Row := HeaderRow(CreateGuid());
+        Row.Replace('Destination Table ID', Database::"Copy Table Mapping ori");
+        // [WHEN] The header is written.
+        Response := SetRow(Database::"Copy Table Mapping ori", Row, false);
+        // [THEN] The copy policy refuses the table, irrespective of SUPER rights.
+        AssertFailure(Response, 'R1');
+        RestoreWriteCoverage();
+    end;
+
+    /// <summary>AC3: another caller cannot block, add rules or see the owner's mapping in the list.</summary>
+    [Test]
+    procedure AC03_ForeignOwnerHiddenAndRefused()
+    var
+        Mapping: Record "Copy Table Mapping ori";
+        Hooks: Codeunit "Copy Mapping Author Tests ori";
+        MappingCheck: Codeunit "Copy Mapping Check ori";
+        ListPage: TestPage "Copy Tables Mapping ori";
+        Row: JsonObject;
+        Response: JsonObject;
+        MappingId: Guid;
+        ForeignError: Text;
+    begin
+        Initialize();
+        // [GIVEN] A's persisted mapping and a bound caller identity B; no sign-in state is changed.
+        MappingId := CreateHeader();
+        Mapping.Get(MappingId);
+        Hooks.SetCaller(CreateGuid());
+        BindSubscription(Hooks);
+        // [WHEN] B attempts a block, a child insert and a direct page-table edit.
+        Row.Add('ID', Format(MappingId, 0, 4));
+        Row.Add('Blocked', true);
+        Response := SetRow(Database::"Copy Table Mapping ori", Row, false);
+        AssertFailure(Response, 'NotFound');
+        Row := RuleRow(MappingId, 4);
+        Row.Add('Source Field ID', 3);
+        Response := SetRow(Database::"Copy Field Rule ori", Row, false);
+        AssertFailure(Response, 'NotFound');
+        Mapping.Blocked := true;
+        asserterror Mapping.Modify(true);
+        ForeignError := GetLastErrorText();
+        asserterror MappingCheck.CheckOwner(CreateGuid());
+        // [THEN] Both errors are identical and the page shows no foreign header.
+        Assert.AreEqual(ForeignError, GetLastErrorText(), 'Missing and foreign are indistinguishable');
+        ListPage.OpenView();
+        Assert.IsFalse(ListPage.First(), 'B has no A mappings');
+        ListPage.Close();
+        UnbindSubscription(Hooks);
+        Mapping.Get(MappingId);
+        Assert.IsFalse(Mapping.Blocked, 'Failed foreign write did not persist');
+        Cleanup(MappingId);
+    end;
+
+    /// <summary>AC3: an already-open card cannot validate another owner's table configuration.</summary>
+    [Test]
+    procedure AC03_OpenCardRefusesForeignCaller()
+    var
+        Mapping: Record "Copy Table Mapping ori";
+        Hooks: Codeunit "Copy Mapping Author Tests ori";
+        Card: TestPage "Copy Table Mapping Card ori";
+        MappingId: Guid;
+        ForeignError: Text;
+    begin
+        Initialize();
+        // Story #284, AC03 | Time: no date dependency | Risk: owner may change after a page opens.
+        // [GIVEN] A's mapping is already open when the caller seam changes to B.
+        MappingId := CreateHeader();
+        Mapping.Get(MappingId);
+        Card.OpenEdit();
+        Card.GoToRecord(Mapping);
+        Hooks.SetCaller(CreateGuid());
+        BindSubscription(Hooks);
+        // [WHEN] B validates a different destination through the actual card field.
+        asserterror Card."Destination Table ID".SetValue(Database::"Test Copy Author Source ori");
+        ForeignError := GetLastErrorText();
+        Assert.ExpectedError('NotFound');
+        UnbindSubscription(Hooks);
+        Mapping.Get(MappingId);
+        Assert.AreEqual(Database::"Test Copy Author Target ori", Mapping."Destination Table ID", 'Foreign edit not stored');
+        Card.Close();
+        Cleanup(MappingId);
+        Clear(Card);
+        MappingId := CreateHeader();
+        Mapping.Get(MappingId);
+        Card.OpenEdit();
+        Card.GoToRecord(Mapping);
+        // [THEN] A fresh card whose record has been deleted gives exactly the same field error.
+        // Both refusals include the platform's page-validation wrapper.
+        Cleanup(MappingId);
+        BindSubscription(Hooks);
+        asserterror Card."Destination Table ID".SetValue(Database::"Test Copy Author Source ori");
+        Assert.AreEqual(GetLastErrorText(), ForeignError, 'Page preserves owner privacy');
+        UnbindSubscription(Hooks);
+        Card.Close();
+    end;
+
+    /// <summary>AC3: old Copy Fields Mapping rows use the same owner check.</summary>
+    [Test]
+    procedure AC03_LegacyFieldOwnerCheck()
+    var
+        FieldMapping: Record "Copy Field Mapping ori";
+        Hooks: Codeunit "Copy Mapping Author Tests ori";
+        MappingId: Guid;
+    begin
+        Initialize();
+        // [GIVEN] An existing owner mapping and another caller.
+        MappingId := CreateHeader();
+        FieldMapping.Init();
+        FieldMapping."Copy Table Mapping ID" := MappingId;
+        FieldMapping."Source Field ID" := 3;
+        FieldMapping.Insert(true);
+        Hooks.SetCaller(CreateGuid());
+        BindSubscription(Hooks);
+        // [WHEN] B edits and deletes the page's source record.
+        FieldMapping."Destination Field ID" := 4;
+        asserterror FieldMapping.Modify(true);
+        Assert.ExpectedError('NotFound');
+        asserterror FieldMapping.Delete(true);
+        // [THEN] Neither route bypasses the common owner guard.
+        Assert.ExpectedError('NotFound');
+        UnbindSubscription(Hooks);
+        Cleanup(MappingId);
+    end;
+
+    /// <summary>AC4/5: block and unblock increment exactly once; maintenance and supplied versions do not.</summary>
+    [Test]
+    procedure AC04_AC05_VersionAndBlocked()
+    var
+        Mapping: Record "Copy Table Mapping ori";
+        MappingId: Guid;
+        Row: JsonObject;
+        Response: JsonObject;
+    begin
+        Initialize();
+        // [GIVEN] A new header starts at one.
+        MappingId := CreateHeader();
+        Mapping.Get(MappingId);
+        Assert.AreEqual(1, Mapping.Version, 'Initial version');
+        // [WHEN] Block, unblock and maintenance edits are performed.
+        Row.Add('ID', Format(MappingId, 0, 4));
+        Row.Add('Blocked', true);
+        SetRow(Database::"Copy Table Mapping ori", Row, true);
+        Mapping.Get(MappingId);
+        Assert.AreEqual(2, Mapping.Version, 'Block increments once');
+        Row.Replace('Blocked', false);
+        SetRow(Database::"Copy Table Mapping ori", Row, true);
+        Mapping.Get(MappingId);
+        Assert.AreEqual(3, Mapping.Version, 'Unblock increments once');
+        Mapping."Last Copy Time" := CurrentDateTime();
+        Mapping.Version := 500;
+        Mapping.Modify(true);
+        Mapping.Get(MappingId);
+        // [THEN] Caller supplied version is overwritten, maintenance does not invalidate preview.
+        Assert.AreEqual(3, Mapping.Version, 'Maintenance and direct Version ignored');
+        Row.Remove('Blocked');
+        Row.Add('Version', 999);
+        Response := SetRow(Database::"Copy Table Mapping ori", Row, false);
+        AssertFailure(Response, '');
+        Mapping.Get(MappingId);
+        Assert.AreEqual(3, Mapping.Version, 'Generic Version write refused');
+        Cleanup(MappingId);
+    end;
+
+    /// <summary>AC4: child insert, modification and deletion each increment the header once.</summary>
+    [Test]
+    procedure AC04_ChildChangesBumpOnce()
+    var
+        Mapping: Record "Copy Table Mapping ori";
+        Rule: Record "Copy Field Rule ori";
+        MappingId: Guid;
+    begin
+        Initialize();
+        // [GIVEN] A valid copy rule under a fresh header.
+        MappingId := CreateHeader();
+        Rule.Init();
+        Rule."Mapping ID" := MappingId;
+        Rule."Destination Field ID" := 4;
+        Rule."Source Field ID" := 3;
+        // [WHEN] The child is inserted, modified and deleted using its triggers.
+        Rule.Insert(true);
+        Mapping.Get(MappingId);
+        Assert.AreEqual(2, Mapping.Version, 'Insert once');
+        Rule."Sequence No." := 10;
+        Rule.Modify(true);
+        Mapping.Get(MappingId);
+        Assert.AreEqual(3, Mapping.Version, 'Modify once');
+        Rule.Delete(true);
+        Mapping.Get(MappingId);
+        // [THEN] Ownership is re-stamped and every child change invalidates earlier previews exactly once.
+        Assert.AreEqual(4, Mapping.Version, 'Delete once');
+        Assert.AreEqual(UserSecurityId(), Mapping.SystemModifiedBy, 'Caller stamp');
+        Cleanup(MappingId);
+    end;
+
+    /// <summary>AC4: a complete nondefault value map created through Data.Records.Set bumps once.</summary>
+    [Test]
+    procedure AC04_ValueMapConstantBumpsOnce()
+    begin
+        VerifyValueMapVersion('Constant', 'Active');
+    end;
+
+    /// <summary>AC4: completing a default value map also bumps once, and repeated writes do not bump.</summary>
+    [Test]
+    procedure AC04_ValueMapDefaultBumpsOnce()
+    begin
+        VerifyValueMapVersion('Fail', '');
+    end;
+
+    local procedure VerifyValueMapVersion(DefaultBehaviour: Text; DefaultValue: Text)
+    var
+        Mapping: Record "Copy Table Mapping ori";
+        ValueMap: Record "Copy Value Map ori";
+        MappingId: Guid;
+        Row: JsonObject;
+        Response: JsonObject;
+    begin
+        Initialize();
+        // [GIVEN] An owned header at Version 1.
+        MappingId := CreateHeader();
+        Row.Add('Mapping ID', Format(MappingId, 0, 4));
+        Row.Add('Code', 'X-VERSION');
+        Row.Add('Default Behaviour', DefaultBehaviour);
+        Row.Add('Default Value', DefaultValue);
+        // [WHEN] One public request inserts the key and applies the complete definition.
+        SetRow(Database::"Copy Value Map ori", Row, true);
+        Mapping.Get(MappingId);
+        // [THEN] Insert bumps once, unchanged writes do not bump, and later edits bump once each.
+        Assert.AreEqual(2, Mapping.Version, 'Complete value-map insert bumps once');
+        SetRow(Database::"Copy Value Map ori", Row, true);
+        Mapping.Get(MappingId);
+        Assert.AreEqual(2, Mapping.Version, 'Unchanged value map does not bump');
+        Row.Replace('Default Behaviour', 'SkipRow');
+        SetRow(Database::"Copy Value Map ori", Row, true);
+        Mapping.Get(MappingId);
+        Assert.AreEqual(3, Mapping.Version, 'Later behaviour edit bumps once');
+        Row.Replace('Default Value', 'Changed');
+        SetRow(Database::"Copy Value Map ori", Row, true);
+        Mapping.Get(MappingId);
+        Assert.AreEqual(4, Mapping.Version, 'Later default-value edit bumps once');
+        Row.Add('Version Pending', true);
+        Response := SetRow(Database::"Copy Value Map ori", Row, false);
+        AssertFailure(Response, '');
+        Mapping.Get(MappingId);
+        Assert.AreEqual(4, Mapping.Version, 'Internal completion state cannot be reset through Data.Records.Set');
+        ValueMap.Get(MappingId, 'X-VERSION');
+        ValueMap.Delete(true);
+        Mapping.Get(MappingId);
+        Assert.AreEqual(5, Mapping.Version, 'Complete value-map deletion bumps once');
+        Cleanup(MappingId);
+    end;
+
+    /// <summary>AC4: direct AL complete inserts and later modifications remain separate configuration changes.</summary>
+    [Test]
+    procedure AC04_ValueMapDirectChanges()
+    var
+        Mapping: Record "Copy Table Mapping ori";
+        ValueMap: Record "Copy Value Map ori";
+        MappingId: Guid;
+    begin
+        Initialize();
+        // [GIVEN] A complete nondefault value map under an owned header.
+        MappingId := CreateHeader();
+        ValueMap.Init();
+        ValueMap."Mapping ID" := MappingId;
+        ValueMap.Code := 'X-DIRECT';
+        ValueMap."Default Behaviour" := ValueMap."Default Behaviour"::Constant;
+        ValueMap."Default Value" := 'Active';
+        // [WHEN] AL inserts a complete definition, modifies it and repeats the modification.
+        ValueMap.Insert(true);
+        Mapping.Get(MappingId);
+        Assert.AreEqual(2, Mapping.Version, 'Direct complete insert bumps once');
+        ValueMap."Default Value" := 'Changed';
+        ValueMap.Modify(true);
+        Mapping.Get(MappingId);
+        Assert.AreEqual(3, Mapping.Version, 'Direct later edit bumps once');
+        ValueMap.Modify(true);
+        Mapping.Get(MappingId);
+        // [THEN] No-op writes retain the version, and deleting the complete definition bumps once.
+        Assert.AreEqual(3, Mapping.Version, 'Direct no-op does not bump');
+        ValueMap.Delete(true);
+        Mapping.Get(MappingId);
+        Assert.AreEqual(4, Mapping.Version, 'Direct delete bumps once');
+        Cleanup(MappingId);
+    end;
+
+    /// <summary>AC4: staged key-only inserts defer versioning until completion, including default options.</summary>
+    [Test]
+    procedure AC04_ValueMapStagedDefault()
+    var
+        Mapping: Record "Copy Table Mapping ori";
+        ValueMap: Record "Copy Value Map ori";
+        MappingId: Guid;
+    begin
+        Initialize();
+        // [GIVEN] A key-only value map is staged beneath a fresh header.
+        MappingId := CreateHeader();
+        ValueMap.Init();
+        ValueMap."Mapping ID" := MappingId;
+        ValueMap.Code := 'X-STAGED';
+        ValueMap.Insert(true);
+        Mapping.Get(MappingId);
+        Assert.AreEqual(1, Mapping.Version, 'Staged insert does not bump');
+        ValueMap.Delete(true);
+        Mapping.Get(MappingId);
+        Assert.AreEqual(1, Mapping.Version, 'Deleting a staged row does not bump');
+        ValueMap.Insert(true);
+        // [WHEN] A new record variable completes the staged row with default options.
+        Clear(ValueMap);
+        ValueMap.Get(MappingId, 'X-STAGED');
+        ValueMap.Modify(true);
+        Mapping.Get(MappingId);
+        // [THEN] Persisted completion produces one bump and survives reloading the record.
+        Assert.AreEqual(2, Mapping.Version, 'Default completion bumps once');
+        Clear(ValueMap);
+        ValueMap.Get(MappingId, 'X-STAGED');
+        ValueMap.Modify(true);
+        Mapping.Get(MappingId);
+        Assert.AreEqual(2, Mapping.Version, 'Reloaded no-op does not bump');
+        Cleanup(MappingId);
+    end;
+
+    /// <summary>AC6: a restricted source field cannot downgrade to an open destination.</summary>
+    [Test]
+    procedure AC06_ClassificationDowngrade()
+    begin
+        Initialize();
+        VerifyClassificationDowngrade();
+    end;
+
+    local procedure VerifyClassificationDowngrade()
+    var
+        Hooks: Codeunit "Copy Mapping Author Tests ori";
+        Row: JsonObject;
+        Response: JsonObject;
+        MappingId: Guid;
+    begin
+        // [GIVEN] A mapping and a source-field restriction via Foundation's actual event.
+        MappingId := CreateHeader();
+        Hooks.SetRestrictions(false, false, true);
+        BindSubscription(Hooks);
+        Row := RuleRow(MappingId, 4);
+        Row.Add('Source Field ID', 3);
+        // [WHEN] An open destination is selected.
+        Response := SetRow(Database::"Copy Field Rule ori", Row, false);
+        // [THEN] The rule is refused before a value is read.
+        AssertFailure(Response, 'ClassificationDowngrade');
+        UnbindSubscription(Hooks);
+        Cleanup(MappingId);
+    end;
+
+    /// <summary>AC6: Text[20] to Code[10] requires a bounded Substring.</summary>
+    [Test]
+    procedure AC06_LengthBoundary()
+    var
+        Row: JsonObject;
+        Response: JsonObject;
+        MappingId: Guid;
+    begin
+        Initialize();
+        // [GIVEN] A source wider than the target.
+        MappingId := CreateHeader();
+        Row := RuleRow(MappingId, 9);
+        Row.Add('Source Field ID', 6);
+        // [WHEN] A direct copy and an overlong substring are attempted.
+        Response := SetRow(Database::"Copy Field Rule ori", Row, false);
+        AssertFailure(Response, 'InvalidRule');
+        Row.Add('Transform', 'Substring');
+        Row.Add('Argument 1', '1');
+        Row.Add('Argument 2', '11');
+        Response := SetRow(Database::"Copy Field Rule ori", Row, false);
+        AssertFailure(Response, 'InvalidRule');
+        // [THEN] The exact target length succeeds.
+        Row.Replace('Argument 2', '10');
+        SetRow(Database::"Copy Field Rule ori", Row, true);
+        Cleanup(MappingId);
+    end;
+
+    /// <summary>AC6: filters cannot use Foundation-restricted fields.</summary>
+    [Test]
+    procedure AC06_RestrictedFilterRefused()
+    var
+        Hooks: Codeunit "Copy Mapping Author Tests ori";
+        Row: JsonObject;
+        Response: JsonObject;
+    begin
+        Initialize();
+        // [GIVEN] A restricted field and a filter containing a synthetic sentinel.
+        Hooks.SetRestrictions(false, false, true);
+        BindSubscription(Hooks);
+        Row := HeaderRow(CreateGuid());
+        Row.Add('Source Table View', 'WHERE(3=CONST(BIFT-SENTINEL))');
+        // [WHEN] The header is authored.
+        Response := SetRow(Database::"Copy Table Mapping ori", Row, false);
+        // [THEN] The view is refused without exposing the filter value in our policy message.
+        AssertFailure(Response, 'InvalidFilter');
+        UnbindSubscription(Hooks);
+        RestoreWriteCoverage();
+    end;
+
+    /// <summary>AC9: the options are ordinary owner configuration and do not require setup mode.</summary>
+    [Test]
+    procedure AC09_TriggerOptionsCanBeDisabled()
+    var
+        Mapping: Record "Copy Table Mapping ori";
+        Rule: Record "Copy Field Rule ori";
+        Row: JsonObject;
+        MappingId: Guid;
+    begin
+        Initialize();
+        // [GIVEN] A permitted table pair.
+        MappingId := CreateGuid();
+        Row := HeaderRow(MappingId);
+        Row.Add('Validate Fields', false);
+        Row.Add('Run Insert Trigger', false);
+        Row.Add('Run Modify Trigger', false);
+        // [WHEN] The options are authored through the Dispatcher.
+        SetRow(Database::"Copy Table Mapping ori", Row, true);
+        // [THEN] All false values persist without a separate permission or setup requirement.
+        Mapping.Get(MappingId);
+        Assert.IsFalse(Mapping."Validate Fields", 'Validation disabled');
+        Assert.IsFalse(Mapping."Run Insert Trigger", 'Insert trigger disabled');
+        Assert.IsFalse(Mapping."Run Modify Trigger", 'Modify trigger disabled');
+        Row := RuleRow(MappingId, 4);
+        Row.Add('Source Field ID', 3);
+        Row.Add('Validate Field', 'No');
+        SetRow(Database::"Copy Field Rule ori", Row, true);
+        Rule.Get(MappingId, 4);
+        Assert.AreEqual(Rule."Validate Field"::No, Rule."Validate Field", 'Per-rule validation disabled');
+        Cleanup(MappingId);
+    end;
+
+    /// <summary>AC4: Foundation's staged header and rule inserts each count only their completed configuration.</summary>
+    [Test]
+    procedure AC04_DispatcherInsertAndNoOpVersions()
+    var
+        Mapping: Record "Copy Table Mapping ori";
+        MappingId: Guid;
+        Row: JsonObject;
+    begin
+        Initialize();
+        // [GIVEN] A header created through the public API rather than a direct insert.
+        MappingId := CreateGuid();
+        SetRow(Database::"Copy Table Mapping ori", HeaderRow(MappingId), true);
+        Mapping.Get(MappingId);
+        Assert.AreEqual(1, Mapping.Version, 'Completing the staged header keeps version one');
+        // [WHEN] One complete rule is written, repeated unchanged, and then changed.
+        Row := RuleRow(MappingId, 4);
+        Row.Add('Source Field ID', 3);
+        SetRow(Database::"Copy Field Rule ori", Row, true);
+        Mapping.Get(MappingId);
+        Assert.AreEqual(2, Mapping.Version, 'Staged rule adds exactly one');
+        SetRow(Database::"Copy Field Rule ori", Row, true);
+        Mapping.Get(MappingId);
+        Assert.AreEqual(2, Mapping.Version, 'No-op does not bump');
+        Row.Add('Sequence No.', 100);
+        SetRow(Database::"Copy Field Rule ori", Row, true);
+        // [THEN] The real edit adds one and re-stamps the owner.
+        Mapping.Get(MappingId);
+        Assert.AreEqual(3, Mapping.Version, 'Rule edit adds one');
+        Assert.AreEqual(UserSecurityId(), Mapping.SystemModifiedBy, 'Owner retained');
+        Cleanup(MappingId);
+    end;
+
+    /// <summary>AC4: completing a key-only child validates the incoming definition before one header bump.</summary>
+    [Test]
+    procedure AC04_StagedRuleUsesIncomingDefinition()
+    var
+        Mapping: Record "Copy Table Mapping ori";
+        Rule: Record "Copy Field Rule ori";
+        MappingId: Guid;
+    begin
+        Initialize();
+        // Story #284, AC04 | Time: no date dependency | Risk: Foundation stages inserts before field updates.
+        // [GIVEN] The key-only row that Data.Records.Set inserts before applying non-key fields.
+        MappingId := CreateHeader();
+        Rule."Mapping ID" := MappingId;
+        Rule."Destination Field ID" := 4;
+        Rule.Insert(true);
+        Mapping.Get(MappingId);
+        Assert.AreEqual(1, Mapping.Version, 'Incomplete insert does not bump');
+        // [WHEN] The next trigger completes the row while its stored version is still incomplete.
+        Rule.Validate("Source Field ID", 3);
+        Rule.Modify(true);
+        // [THEN] The incoming child is accepted and the header changes exactly once.
+        Mapping.Get(MappingId);
+        Assert.AreEqual(2, Mapping.Version, 'Completing the incoming rule bumps once');
+        Rule.Get(MappingId, 4);
+        Assert.AreEqual(3, Rule."Source Field ID", 'Completed source field persisted');
+        Cleanup(MappingId);
+    end;
+
+    /// <summary>AC4: named codes are unique while two released blank codes remain valid.</summary>
+    [Test]
+    procedure AC04_CodeUniquenessPreservesBlankRows()
+    var
+        Mapping: Record "Copy Table Mapping ori";
+        FirstId: Guid;
+        SecondId: Guid;
+        Row: JsonObject;
+        Response: JsonObject;
+    begin
+        Initialize();
+        // [GIVEN] A named mapping and another prospective mapping.
+        FirstId := CreateHeader();
+        Mapping.Get(FirstId);
+        SecondId := CreateGuid();
+        Row := HeaderRow(SecondId);
+        Row.Replace('Code', Mapping.Code);
+        // [WHEN] The duplicate is rejected and both records are assigned blank codes.
+        Response := SetRow(Database::"Copy Table Mapping ori", Row, false);
+        AssertFailure(Response, 'DuplicateCode');
+        Assert.IsFalse(Mapping.Get(SecondId), 'Duplicate insertion rolls back');
+        Row.Replace('Code', '');
+        SetRow(Database::"Copy Table Mapping ori", Row, true);
+        Row := HeaderRow(FirstId);
+        Row.Replace('Code', '');
+        SetRow(Database::"Copy Table Mapping ori", Row, true);
+        // [THEN] Both blank codes survive without changing the released primary key.
+        Mapping.Get(FirstId);
+        Assert.AreEqual('', Mapping.Code, 'First legacy blank');
+        Mapping.Get(SecondId);
+        Assert.AreEqual('', Mapping.Code, 'Second legacy blank');
+        Cleanup(SecondId);
+        Cleanup(FirstId);
+    end;
+
+    /// <summary>AC6: value-map target literals and regex arguments are checked before source data is read.</summary>
+    [Test]
+    procedure AC06_InvalidMapLiteralAndRegexRefused()
+    var
+        MappingId: Guid;
+        Row: JsonObject;
+        Response: JsonObject;
+    begin
+        Initialize();
+        // [GIVEN] A valid enum value map and rule.
+        MappingId := CreateHeader();
+        AddValueMap(MappingId);
+        Row := RuleRow(MappingId, 7);
+        Row.Add('Source Field ID', 5);
+        Row.Add('Transform', 'ValueMap');
+        Row.Add('Value Map Code', 'VP-STATUS');
+        SetRow(Database::"Copy Field Rule ori", Row, true);
+        // [WHEN] A mapped enum name or regular expression is invalid.
+        Clear(Row);
+        Row.Add('Mapping ID', Format(MappingId, 0, 4));
+        Row.Add('Code', 'VP-STATUS');
+        Row.Add('From', 'true');
+        Row.Add('To', 'X-NOT-A-STATUS');
+        Response := SetRow(Database::"Copy Value Map Entry ori", Row, false);
+        AssertFailure(Response, 'InvalidRule');
+        Row := RuleRow(MappingId, 4);
+        Row.Add('Source Field ID', 3);
+        Row.Add('Transform', 'RegexReplace');
+        Row.Add('Argument 1', '[');
+        // [THEN] Both writes are refused without leaking input values through policy errors.
+        Response := SetRow(Database::"Copy Field Rule ori", Row, false);
+        AssertFailure(Response, 'InvalidRule');
+        Cleanup(MappingId);
+    end;
+
+    /// <summary>AC2: missing target write rights are refused through the public Dispatcher.</summary>
+    [Test]
+    [TestPermissions(TestPermissions::Restrictive)]
+    procedure AC02_NoTargetWritePermission()
+    begin
+        Initialize();
+        VerifyMissingPermission(true);
+    end;
+
+    /// <summary>AC2: missing source read rights are refused through the public Dispatcher.</summary>
+    [Test]
+    [TestPermissions(TestPermissions::Restrictive)]
+    procedure AC02_NoSourceReadPermission()
+    begin
+        Initialize();
+        VerifyMissingPermission(false);
+    end;
+
+    local procedure VerifyMissingPermission(SourceReadable: Boolean)
+    var
+        Mapping: Record "Copy Table Mapping ori";
+        Source: Record "Test Copy Author Source ori";
+        Target: Record "Test Copy Author Target ori";
+        LowerPermissions: Codeunit "Library - Lower Permissions";
+        MappingId: Guid;
+        Response: JsonObject;
+        CanRead: Boolean;
+        CanWrite: Boolean;
+    begin
+        // [GIVEN] API caller and author rights with exactly one missing data-table permission, never SUPER.
+        MappingId := CreateGuid();
+        EnableWriteCoverage();
+        LowerPermissions.StartLoggingNAVPermissions();
+        LowerPermissions.SetExactPermissionSet('BIFROST Full ori');
+        LowerPermissions.AddPermissionSet('BIFROST API ori');
+        LowerPermissions.AddPermissionSet('BIFROST Orchestr ori');
+        LowerPermissions.AddPermissionSet('BIFROST PlaybAdm ori');
+        if SourceReadable then
+            LowerPermissions.AddPermissionSet('Copy Source Read ori')
+        else
+            LowerPermissions.AddPermissionSet('Copy Target Wr ori');
+        CanRead := Source.ReadPermission();
+        CanWrite := Target.WritePermission();
+        // [WHEN] A complete mapping is submitted through Data.Records.Set.
+        Response := Dispatch("Message Type ori"::"Data.Records.Set", BuildSetRequest(Database::"Copy Table Mapping ori", HeaderRow(MappingId)));
+        LowerPermissions.StopLoggingNAVPermissions();
+        LowerPermissions.SetOutsideO365Scope();
+        RestoreWriteCoverage();
+        // [THEN] The missing permission was real and the failed authoring did not store a row.
+        Assert.AreEqual(SourceReadable, CanRead, 'Source permission fixture');
+        Assert.AreEqual(not SourceReadable, CanWrite, 'Target permission fixture');
+        if SourceReadable then
+            AssertFailure(Response, 'R1-write')
+        else
+            AssertFailure(Response, 'R1-read');
+        Assert.IsFalse(Mapping.Get(MappingId), 'Denied mapping rolled back');
+    end;
+
+    /// <summary>AC3: map and entry writes by a second user produce the same ownership refusal.</summary>
+    [Test]
+    procedure AC03_ForeignValueMapAndEntryRefused()
+    var
+        Hooks: Codeunit "Copy Mapping Author Tests ori";
+        MappingId: Guid;
+        Row: JsonObject;
+        Response: JsonObject;
+    begin
+        Initialize();
+        // [GIVEN] A complete map owned by A and a bound caller B.
+        MappingId := CreateHeader();
+        AddValueMap(MappingId);
+        Hooks.SetCaller(CreateGuid());
+        BindSubscription(Hooks);
+        // [WHEN] B changes a map, changes an entry, and inserts another entry.
+        Row.Add('Mapping ID', Format(MappingId, 0, 4));
+        Row.Add('Code', 'VP-STATUS');
+        Row.Add('Default Behaviour', 'SkipRow');
+        Response := SetRow(Database::"Copy Value Map ori", Row, false);
+        AssertFailure(Response, 'NotFound');
+        Row.Remove('Default Behaviour');
+        Row.Add('From', 'true');
+        Row.Add('To', 'Active');
+        Response := SetRow(Database::"Copy Value Map Entry ori", Row, false);
+        AssertFailure(Response, 'NotFound');
+        Row.Replace('From', 'XNEW');
+        Response := SetRow(Database::"Copy Value Map Entry ori", Row, false);
+        // [THEN] All child paths enforce the same owner, without any sign-in change.
+        AssertFailure(Response, 'NotFound');
+        UnbindSubscription(Hooks);
+        Cleanup(MappingId);
+    end;
+
+    /// <summary>AC6: Icelandic sessions enforce the same Foundation restriction floor.</summary>
+    [Test]
+    procedure AC06_ClassificationIcelandic()
+    var
+        PreviousLanguage: Integer;
+    begin
+        Initialize();
+        PreviousLanguage := GlobalLanguage();
+        GlobalLanguage(1039);
+        VerifyClassificationDowngrade();
+        GlobalLanguage(PreviousLanguage);
+    end;
+
+    /// <summary>AC7: actual Data.Records dispatch refuses all three published run-table names.</summary>
+    [Test]
+    procedure AC07_RunTablesArePrivate()
+    begin
+        Initialize();
+        VerifyRunTableRestricted(Database::"Copy Table Run ori");
+        VerifyRunTableRestricted(Database::"Copy Table Run Issue ori");
+        VerifyRunTableRestricted(Database::"Copy Key Map ori");
+    end;
+
+    local procedure VerifyRunTableRestricted(TableNo: Integer)
+    var
+        TempArgument: Record "Message Argument ori" temporary;
+        Request: JsonObject;
+        Response: JsonObject;
+        Row: JsonObject;
+    begin
+        // [GIVEN] Metadata-only tables named by the published engine contract, with no row data.
+        Assert.IsTrue(TempArgument.IsTableReadRestrictedForDataRecords(TableNo), 'Run read policy');
+        // [WHEN] Generic reads and writes reach the real restriction subscribers.
+        Request.Add('tableId', TableNo);
+        Response := Dispatch("Message Type ori"::"Data.Records.Get", Request);
+        AssertFailure(Response, '');
+        Row.Add('ID', 1);
+        Response := SetRow(TableNo, Row, false);
+        // [THEN] Run metadata cannot be obtained or created through Data.Records.
+        AssertFailure(Response, '');
+    end;
+
+    /// <summary>AC6: invalid natural-key and parent-key references are rejected without reading business rows.</summary>
+    [Test]
+    procedure AC06_InvalidMatchAndParentReferences()
+    var
+        MappingId: Guid;
+        Row: JsonObject;
+        Response: JsonObject;
+    begin
+        Initialize();
+        // [GIVEN] A valid header authored with an explicit key-map strategy.
+        MappingId := CreateHeader();
+        Row.Add('ID', Format(MappingId, 0, 4));
+        Row.Add('Match Strategy', 'Fields');
+        Row.Add('Match Fields', 'X-NO-SUCH-FIELD');
+        // [WHEN] A missing match field or parent mapping is supplied.
+        Response := SetRow(Database::"Copy Table Mapping ori", Row, false);
+        AssertFailure(Response, 'FieldReference');
+        Row.Replace('Match Fields', 'ID');
+        SetRow(Database::"Copy Table Mapping ori", Row, true);
+        Row := RuleRow(MappingId, 3);
+        Row.Add('Transform', 'ParentKey');
+        Row.Add('Argument 1', 'X-MISSING-PARENT');
+        Row.Add('Argument 2', 'Customer No.');
+        Response := SetRow(Database::"Copy Field Rule ori", Row, false);
+        // [THEN] A valid natural-key field is accepted; missing/foreign parents are indistinguishable.
+        AssertFailure(Response, 'NotFound');
+        Cleanup(MappingId);
+    end;
+
+    /// <summary>AC6: ParentKey cannot expose a field hidden by Foundation, in either supported language.</summary>
+    [Test]
+    procedure AC06_ParentKeyReadPolicy()
+    var
+        Parent: Record "Copy Table Mapping ori";
+        Mapping: Record "Copy Table Mapping ori";
+        Rule: Record "Copy Field Rule ori";
+        Hooks: Codeunit "Copy Mapping Author Tests ori";
+        ParentId: Guid;
+        MappingId: Guid;
+        Row: JsonObject;
+        Response: JsonObject;
+        PreviousLanguage: Integer;
+        PreviousVersion: Integer;
+    begin
+        Initialize();
+        // Story #284, AC06 | Time: no date dependency | Risk: ParentKey reads a second mapping's destination field.
+        // [GIVEN] An owned parent field and compatible child field, accepted while both are readable.
+        ParentId := CreateHeader();
+        Parent.Get(ParentId);
+        MappingId := CreateHeader();
+        Row := RuleRow(MappingId, 8);
+        Row.Add('Transform', 'ParentKey');
+        Row.Add('Argument 1', Parent.Code);
+        Row.Add('Argument 2', 'Provider');
+        SetRow(Database::"Copy Field Rule ori", Row, true);
+        Mapping.Get(MappingId);
+        PreviousVersion := Mapping.Version;
+        Hooks.SetParentFieldRestriction(true);
+        BindSubscription(Hooks);
+        // [WHEN] Foundation hides the parent field before another child configuration write.
+        Row.Add('Sequence No.', 10);
+        PreviousLanguage := GlobalLanguage();
+        GlobalLanguage(1033);
+        Response := SetRow(Database::"Copy Field Rule ori", Row, false);
+        AssertFailure(Response, 'ClassificationDowngrade');
+        GlobalLanguage(1039);
+        Response := SetRow(Database::"Copy Field Rule ori", Row, false);
+        AssertFailure(Response, 'ClassificationDowngrade');
+        GlobalLanguage(PreviousLanguage);
+        UnbindSubscription(Hooks);
+        // [THEN] Both refusals leave the child and header version unchanged; no business rows were read.
+        Rule.Get(MappingId, 8);
+        Assert.AreEqual(0, Rule."Sequence No.", 'Restricted parent cannot be used by an edited rule');
+        Mapping.Get(MappingId);
+        Assert.AreEqual(PreviousVersion, Mapping.Version, 'Rejected changes do not invalidate the definition');
+        Cleanup(MappingId);
+        Cleanup(ParentId);
+    end;
+
+    /// <summary>AC6: transformations apply to in-memory fields and reject invalid arguments before a copy.</summary>
+    [Test]
+    procedure AC06_ApplyTextTransformBoundaries()
+    var
+        TempSource: Record "Test Copy Author Source ori" temporary;
+        TempTarget: Record "Test Copy Author Target ori" temporary;
+        Rule: Record "Copy Field Rule ori";
+        Check: Codeunit "Copy Mapping Check ori";
+        SourceRef: RecordRef;
+        TargetRef: RecordRef;
+        SourceField: FieldRef;
+        TargetField: FieldRef;
+        MappingId: Guid;
+    begin
+        Initialize();
+        // [GIVEN] A metadata-only mapping and synthetic text held only in memory.
+        MappingId := CreateHeader();
+        TempSource."Long Text" := '  XABCDE  ';
+        SourceRef.GetTable(TempSource);
+        TargetRef.GetTable(TempTarget);
+        SourceField := SourceRef.Field(TempSource.FieldNo("Long Text"));
+        TargetField := TargetRef.Field(TempTarget.FieldNo(Token));
+        Rule."Mapping ID" := MappingId;
+        Rule."Source Field ID" := TempSource.FieldNo("Long Text");
+        Rule."Destination Field ID" := TempTarget.FieldNo(Token);
+        // [WHEN] Trim, exact-boundary Substring, Replace and Constant are applied.
+        Rule.Transform := Rule.Transform::Trim;
+        Assert.IsTrue(Check.ApplyRule(Rule, SourceField, TargetField), 'Trim applies');
+        Assert.AreEqual('XABCDE', TargetField.Value, 'Trimmed text');
+        Rule.Transform := Rule.Transform::Substring;
+        Rule."Argument 1" := '3';
+        Rule."Argument 2" := '6';
+        Assert.IsTrue(Check.ApplyRule(Rule, SourceField, TargetField), 'Substring applies');
+        Assert.AreEqual('XABCDE', TargetField.Value, 'Substring uses one-based start');
+        Rule.Transform := Rule.Transform::Replace;
+        Rule."Argument 1" := 'XABCDE';
+        Rule."Argument 2" := 'XREPLACED';
+        Assert.IsTrue(Check.ApplyRule(Rule, SourceField, TargetField), 'Replace applies');
+        Assert.AreEqual('  XREPLACED  ', TargetField.Value, 'Replacement preserves surrounding text');
+        Rule.Transform := Rule.Transform::Constant;
+        Rule."Source Field ID" := 0;
+        Rule."Argument 1" := '';
+        Assert.IsTrue(Check.ApplyRule(Rule, SourceField, TargetField), 'Empty text constant is valid');
+        // [THEN] The empty boundary is preserved, with no source or destination records persisted.
+        Assert.AreEqual('', TargetField.Value, 'Empty constant');
+        Cleanup(MappingId);
+    end;
+
+    /// <summary>Disabled isolation: runs last and proves that no tracked fixture or Change Log coverage outlives the codeunit.</summary>
+    [Test]
+    procedure AC99_TeardownLeavesNoResidue()
+    var
+        Mapping: Record "Copy Table Mapping ori";
+        Leftover: List of [Guid];
+        MappingId: Guid;
+    begin
+        // [GIVEN] Whatever an earlier failed test may have left in this codeunit instance.
+        foreach MappingId in CreatedMappings do
+            Leftover.Add(MappingId);
+        // [WHEN] The shared teardown runs.
+        Initialize();
+        // [THEN] No tracked mapping remains and the Change Log state is restored.
+        foreach MappingId in Leftover do
+            Assert.IsFalse(Mapping.Get(MappingId), 'Tracked mapping removed');
+        Assert.AreEqual(0, CreatedMappings.Count(), 'Tracking list cleared');
+        Assert.IsFalse(WriteCoverageActive, 'Change Log coverage restored');
+    end;
+
+    local procedure CreateHeader(): Guid
+    var
+        Mapping: Record "Copy Table Mapping ori";
+    begin
+        // Isolate update/child checks from the separate AC1 Dispatcher insertion contract.
+        Mapping.Init();
+        Mapping.ID := CreateGuid();
+        Mapping.Code := CopyStr('XBIFT-' + DelChr(Format(Mapping.ID, 0, 4), '=', '-'), 1, MaxStrLen(Mapping.Code));
+        Mapping."Source Table ID" := Database::"Test Copy Author Source ori";
+        Mapping."Destination Table ID" := Database::"Test Copy Author Target ori";
+        Mapping."Match Strategy" := Mapping."Match Strategy"::KeyMap;
+        Mapping."Conflict Mode" := Mapping."Conflict Mode"::SkipExisting;
+        Mapping.Insert(true);
+        TrackMapping(Mapping.ID);
+        // Disabled isolation: commit the fixture so an asserterror rollback cannot remove or revive it.
+        Commit();
+        exit(Mapping.ID);
+    end;
+
+    local procedure HeaderRow(MappingId: Guid) Row: JsonObject
+    begin
+        TrackMapping(MappingId);
+        Row.Add('ID', Format(MappingId, 0, 4));
+        Row.Add('Code', CopyStr('XBIFT-' + DelChr(Format(MappingId, 0, 4), '=', '-'), 1, 20));
+        Row.Add('Source Table ID', Database::"Test Copy Author Source ori");
+        Row.Add('Destination Table ID', Database::"Test Copy Author Target ori");
+        Row.Add('Match Strategy', 'KeyMap');
+        Row.Add('Conflict Mode', 'SkipExisting');
+    end;
+
+    local procedure RuleRow(MappingId: Guid; TargetField: Integer) Row: JsonObject
+    begin
+        Row.Add('Mapping ID', Format(MappingId, 0, 4));
+        Row.Add('Destination Field ID', TargetField);
+    end;
+
+    local procedure AddValueMap(MappingId: Guid)
+    var
+        Row: JsonObject;
+    begin
+        Row.Add('Mapping ID', Format(MappingId, 0, 4));
+        Row.Add('Code', 'VP-STATUS');
+        SetRow(Database::"Copy Value Map ori", Row, true);
+        Row.Add('From', 'true');
+        Row.Add('To', 'Blocked');
+        SetRow(Database::"Copy Value Map Entry ori", Row, true);
+        Row.Replace('From', 'false');
+        Row.Replace('To', 'Active');
+        SetRow(Database::"Copy Value Map Entry ori", Row, true);
+    end;
+
+    local procedure SetRow(TableNo: Integer; Row: JsonObject; SuccessExpected: Boolean) Response: JsonObject
+    begin
+        // Coverage is enabled once per test, never around each Dispatcher call (#284 hang on Change Log Setup writes).
+        if IsAuthoringTable(TableNo) then
+            EnableWriteCoverage();
+        Response := Dispatch("Message Type ori"::"Data.Records.Set", BuildSetRequest(TableNo, Row));
+        if SuccessExpected then
+            AssertSuccess(Response);
+    end;
+
+    local procedure BuildSetRequest(TableNo: Integer; Row: JsonObject) Request: JsonObject
+    var
+        Entry: JsonObject;
+        PrimaryKey: JsonObject;
+        Fields: JsonObject;
+        Rows: JsonArray;
+        Token: JsonToken;
+        Name: Text;
+        JsonName: Text;
+        IsKey: Boolean;
+    begin
+        foreach Name in Row.Keys() do begin
+            Row.Get(Name, Token);
+            JsonName := DelChr(Name.Replace('.', '_'), '=', ' ');
+            case TableNo of
+                Database::"Copy Table Mapping ori":
+                    IsKey := Name = 'ID';
+                Database::"Copy Field Rule ori":
+                    IsKey := Name in ['Mapping ID', 'Destination Field ID'];
+                Database::"Copy Value Map ori":
+                    IsKey := Name in ['Mapping ID', 'Code'];
+                Database::"Copy Value Map Entry ori":
+                    IsKey := Name in ['Mapping ID', 'Code', 'From'];
+                else
+                    IsKey := Name = 'ID';
+            end;
+            if IsKey then
+                PrimaryKey.Add(JsonName, Token)
+            else
+                Fields.Add(JsonName, Token);
+        end;
+        Entry.Add('primaryKey', PrimaryKey);
+        Entry.Add('fields', Fields);
+        Rows.Add(Entry);
+        Request.Add('tableId', TableNo);
+        Request.Add('data', Rows);
+    end;
+
+    /// <summary>Activates Change Log and covers the four authoring tables once for the running test; the write guard stays on.</summary>
+    local procedure EnableWriteCoverage()
+    var
+        ChangeLogSetup: Record "Change Log Setup";
+        Coverage: Record "Change Log Setup (Table)";
+        TableNo: Integer;
+    begin
+        if WriteCoverageActive then
+            exit;
+        ChangeLogSetup.SetLoadFields("Change Log Activated");
+        HadChangeLogSetup := ChangeLogSetup.Get();
+        if not HadChangeLogSetup then begin
+            ChangeLogSetup.Init();
+            ChangeLogSetup.Insert(true);
+        end;
+        WasChangeLogActivated := ChangeLogSetup."Change Log Activated";
+        if not WasChangeLogActivated then begin
+            ChangeLogSetup."Change Log Activated" := true;
+            ChangeLogSetup.Modify(true);
+        end;
+        TempSavedCoverage.Reset();
+        TempSavedCoverage.DeleteAll();
+        foreach TableNo in AuthoringTables() do begin
+            // Preserve the whole coverage row, including deletion and field-selection settings.
+            if Coverage.Get(TableNo) then begin
+                TempSavedCoverage := Coverage;
+                TempSavedCoverage.Insert();
+            end else begin
+                Coverage.Init();
+                Coverage."Table No." := TableNo;
+                Coverage.Insert(true);
+            end;
+            if (Coverage."Log Insertion" <> Coverage."Log Insertion"::"All Fields") or
+               (Coverage."Log Modification" <> Coverage."Log Modification"::"All Fields")
+            then begin
+                Coverage."Log Insertion" := Coverage."Log Insertion"::"All Fields";
+                Coverage."Log Modification" := Coverage."Log Modification"::"All Fields";
+                Coverage.Modify(true);
+            end;
+        end;
+        WriteCoverageActive := true;
+    end;
+
+    /// <summary>Restores the Change Log state saved by EnableWriteCoverage, once at the end of the test.</summary>
+    local procedure RestoreWriteCoverage()
+    var
+        ChangeLogSetup: Record "Change Log Setup";
+        Coverage: Record "Change Log Setup (Table)";
+        TableNo: Integer;
+    begin
+        if not WriteCoverageActive then
+            exit;
+        foreach TableNo in AuthoringTables() do
+            if TempSavedCoverage.Get(TableNo) then begin
+                if Coverage.Get(TableNo) then begin
+                    Coverage.TransferFields(TempSavedCoverage, false);
+                    Coverage.Modify(true);
+                end else begin
+                    Coverage := TempSavedCoverage;
+                    Coverage.Insert(true);
+                end;
+            end else
+                if Coverage.Get(TableNo) then
+                    Coverage.Delete(true);
+        TempSavedCoverage.DeleteAll();
+        ChangeLogSetup.SetLoadFields("Change Log Activated");
+        if ChangeLogSetup.Get() then
+            if not HadChangeLogSetup then
+                ChangeLogSetup.Delete(true)
+            else
+                if ChangeLogSetup."Change Log Activated" <> WasChangeLogActivated then begin
+                    ChangeLogSetup."Change Log Activated" := WasChangeLogActivated;
+                    ChangeLogSetup.Modify(true);
+                end;
+        WriteCoverageActive := false;
+    end;
+
+    local procedure AuthoringTables(): List of [Integer]
+    var
+        Tables: List of [Integer];
+    begin
+        Tables.Add(Database::"Copy Table Mapping ori");
+        Tables.Add(Database::"Copy Field Rule ori");
+        Tables.Add(Database::"Copy Value Map ori");
+        Tables.Add(Database::"Copy Value Map Entry ori");
+        exit(Tables);
+    end;
+
+    local procedure IsAuthoringTable(TableNo: Integer): Boolean
+    begin
+        exit(AuthoringTables().Contains(TableNo));
+    end;
+
+    local procedure Dispatch(MessageType: Enum "Message Type ori"; Request: JsonObject) Response: JsonObject
+    var
+        Dispatcher: Codeunit "Dispatcher ori";
+        ResponseTempBlob: Codeunit "Temp Blob";
+        RequestBody: BigText;
+        RequestText: Text;
+        ResponseInStream: InStream;
+        ContentType: Text[100];
+        TaskId: Guid;
+        MessageId: Guid;
+        ResponseTime: Duration;
+    begin
+        Request.WriteTo(RequestText);
+        RequestBody.AddText(RequestText);
+        // #292: normal Dispatcher commits, so a refused request comes back as an Error response (OmitCommit = true would
+        // raise it instead). The 96474 CI hang was the Copy Table Mapping presentation-order loop, not the commits.
+        Dispatcher.EnqueueAndProcess(MessageType, "Message Version ori"::"1.0", '', '', 'application/json', RequestBody,
+            TaskId, GlobalLanguage(), MessageId, ResponseTempBlob, ContentType, ResponseTime, false);
+        ResponseTempBlob.CreateInStream(ResponseInStream, TextEncoding::UTF8);
+        Assert.IsTrue(Response.ReadFrom(ResponseInStream), 'JSON response');
+    end;
+
+    local procedure AssertSuccess(Response: JsonObject)
+    var
+        Token: JsonToken;
+        Text: Text;
+    begin
+        Response.WriteTo(Text);
+        Assert.IsTrue(Response.Get('status', Token), 'Response status: ' + Text);
+        Assert.AreEqual('Success', Token.AsValue().AsText(), Text);
+    end;
+
+    local procedure AssertFailure(Response: JsonObject; Fragment: Text)
+    var
+        Token: JsonToken;
+        Text: Text;
+    begin
+        Response.WriteTo(Text);
+        Assert.IsTrue(Response.Get('status', Token), 'Response status: ' + Text);
+        Assert.AreEqual('Error', Token.AsValue().AsText(), Text);
+        if Fragment <> '' then
+            Assert.IsTrue(Text.Contains(Fragment), 'Expected refusal ' + Fragment + ': ' + Text);
+    end;
+
+    local procedure Cleanup(MappingId: Guid)
+    var
+        Mapping: Record "Copy Table Mapping ori";
+    begin
+        if Mapping.Get(MappingId) then
+            Mapping.Delete(true);
+        if CreatedMappings.Contains(MappingId) then
+            CreatedMappings.Remove(MappingId);
+        RestoreWriteCoverage();
+        // Disabled isolation: the teardown must persist, and a later asserterror must not undo it.
+        Commit();
+    end;
+
+    /// <summary>Disabled isolation: removes what an earlier failed test left behind (tracked mappings, Change Log coverage).</summary>
+    local procedure Initialize()
+    var
+        Mapping: Record "Copy Table Mapping ori";
+        MappingId: Guid;
+    begin
+        RestoreWriteCoverage();
+        foreach MappingId in CreatedMappings do
+            if Mapping.Get(MappingId) then
+                Mapping.Delete(true);
+        Clear(CreatedMappings);
+        Clear(OtherCaller);
+        RestrictSource := false;
+        RestrictTarget := false;
+        RestrictSourceField := false;
+        RestrictParentField := false;
+        Commit();
+    end;
+
+    local procedure TrackMapping(MappingId: Guid)
+    begin
+        if not CreatedMappings.Contains(MappingId) then
+            CreatedMappings.Add(MappingId);
+    end;
+
+    /// <summary>Configures the caller seam for this bound test instance.</summary>
+    procedure SetCaller(NewCaller: Guid)
+    begin
+        OtherCaller := NewCaller;
+    end;
+
+    /// <summary>Configures policy events for metadata-only fixtures.</summary>
+    procedure SetRestrictions(SourceClosed: Boolean; TargetClosed: Boolean; SourceFieldClosed: Boolean)
+    begin
+        RestrictSource := SourceClosed;
+        RestrictTarget := TargetClosed;
+        RestrictSourceField := SourceFieldClosed;
+    end;
+
+    /// <summary>Restricts only the parent Provider field, leaving the child destination readable.</summary>
+    procedure SetParentFieldRestriction(Restricted: Boolean)
+    begin
+        RestrictParentField := Restricted;
+    end;
+
+    [EventSubscriber(ObjectType::Codeunit, Codeunit::"Copy Mapping Check ori", OnBeforeGetCallerUserSecurityId, '', false, false)]
+    local procedure Caller(var CallerUserSecurityId: Guid)
+    begin
+        if not IsNullGuid(OtherCaller) then
+            CallerUserSecurityId := OtherCaller;
+    end;
+
+    [EventSubscriber(ObjectType::Table, Database::"Message Argument ori", OnAfterIsTableReadRestrictedForDataRecords, '', false, false)]
+    local procedure SourcePolicy(TableNo: Integer; var IsRestricted: Boolean)
+    begin
+        if RestrictSource and (TableNo = Database::"Test Copy Author Source ori") then
+            IsRestricted := true;
+    end;
+
+    [EventSubscriber(ObjectType::Table, Database::"Message Argument ori", OnAfterIsTableWriteRestrictedForDataRecords, '', false, false)]
+    local procedure TargetPolicy(TableNo: Integer; Force: Boolean; var IsRestricted: Boolean)
+    begin
+        if RestrictTarget and (TableNo = Database::"Test Copy Author Target ori") then
+            IsRestricted := true;
+    end;
+
+    [EventSubscriber(ObjectType::Table, Database::"Message Argument ori", OnAfterIsFieldReadRestrictedForDataRecords, '', false, false)]
+    local procedure SourceFieldPolicy(TableNo: Integer; FieldNo: Integer; var IsRestricted: Boolean)
+    begin
+        if RestrictSourceField and (TableNo = Database::"Test Copy Author Source ori") and (FieldNo = 3) then
+            IsRestricted := true;
+        if RestrictParentField and (TableNo = Database::"Test Copy Author Target ori") and (FieldNo = 2) then
+            IsRestricted := true;
+    end;
+}

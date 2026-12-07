@@ -116,6 +116,31 @@ table 10035633 "Copy Field Mapping ori"
         }
     }
 
+    trigger OnInsert()
+    begin
+        MappingCheck.CheckOwner("Copy Table Mapping ID");
+    end;
+
+    trigger OnModify()
+    begin
+        MappingCheck.CheckOwner(xRec."Copy Table Mapping ID");
+        MappingCheck.CheckOwner("Copy Table Mapping ID");
+    end;
+
+    trigger OnDelete()
+    begin
+        MappingCheck.CheckOwner("Copy Table Mapping ID");
+    end;
+
+    trigger OnRename()
+    begin
+        MappingCheck.CheckOwner(xRec."Copy Table Mapping ID");
+        MappingCheck.CheckOwner("Copy Table Mapping ID");
+    end;
+
+    var
+        MappingCheck: Codeunit "Copy Mapping Check ori";
+
     local procedure CopyTableIDs()
     var
         TableMapping: Record "Copy Table Mapping ori";

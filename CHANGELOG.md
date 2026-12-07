@@ -31,6 +31,22 @@ Business Central release versioning (`major.minor.build.revision`).
 - `Help.Orchestrator.Get`: new "Commit After Step" section for the agent that builds playbooks (what, when, how to set it with `Data.Records.Set`, an `ADVANIA-11`-shaped example, rules checklist, finding table, how to read the result, known limit); the field table row; the "each step commits independently / no rollback" sentences corrected.
 - Groups inside paged blocks are not supported: Verify error `CommitGroupPaged` and a run-time refusal.
 - Tests: the commit-group cases are in **Playbook Runner Defects ori** (96485); the write fixture `Test.Orchestrator.CommitGroupWrite` is enum value 96466 in enumextension 96461, implemented by **Effect Contract Fixture ori** (96462) in its commit-group mode. No new test object IDs.
+## Unreleased
+
+- Copy Table Mapping authoring through Data.Records.Get/Set (#284): new header options, version and owner checks; field-rule and value-map definitions; author permission set and bilingual recipe. Preserves the released GUID primary key and legacy Copy Fields Mapping page.
+- Copy Table Mapping no longer loops forever when ordering a new mapping next to a staged row without a source table, and a mapping with field rules or value maps can be deleted again (#292).
+- Objects: codeunit 10035565 `Copy Mapping Check ori`; tables 10035541, 10035545–10035546; enums 10035537, 10035540–10035543; permission set 10035541 `BIFROST CopyAuth ori`; test codeunit 96474 and fixture tables 96474–96478 and test permission sets 96474–96475.
+- Test codeunit 96474 runs with `RequiredTestIsolation = Disabled` (runner 130451, ruling on PR #292): a Dispatcher `Data.Records.Set` hangs inside an isolated test transaction. Each test removes its own mappings and restores Change Log coverage, and `AC99_TeardownLeavesNoResidue` runs last.
+- `OnBeforeGetCallerUserSecurityId` is a two-user test seam: production defaults to UserSecurityId. `OnResolveKey` lets the engine resolve ParentKey/AutoIncrement without adding a second transform codeunit.
+
+### Changed
+- Value-map authoring is internal to the app and uses `Data.Records.Set` for external writes (#292 AC4). External typed AL inserts cannot leave default definitions uncounted; generic writes retain Insert-plus-Modify staging and exactly one version increment.
+- Value-map creation through `Data.Records.Set` increments the header once even with nondefault options (#292 AC4). Table 10035545 field 5 marks pending staged writes (existing rows remain complete) and is protected from generic writes; later edits increment once and unchanged writes do not increment. Regression tests extend codeunit 96474; no new objects.
+- Foundation staged inserts preserve initial header Version 1 and count completed rule changes once; unchanged writes do not bump. Nonblank codes are unique while released blank codes remain valid by ID. Secret-field policy follows Foundation read restrictions in every mode (04.12 ruling).
+- Completing a staged field rule validates the incoming definition before updating its header; header edits still revalidate all stored rules.
+- ParentKey validates Foundation field restrictions on the parent's destination, so a restricted parent field cannot feed an open child field; bilingual Dispatcher regression coverage is included.
+- Mapping list and card show the caller's definitions only. Legacy field-mapping triggers reject foreign owners. Source/destination tables, fields and filters are checked against Foundation policy without Force.
+- Requires Foundation 28.0.22.0 with the public Write Policy ori probes (core#1724).
 
 ## [Unreleased] — Issue #289
 

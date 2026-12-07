@@ -1,0 +1,856 @@
+namespace Origo.Bifrost.Orchestrator;
+
+using Origo.Bifrost;
+using System.Automation;
+using System.IO;
+using System.Reflection;
+using System.Text;
+using System.Utilities;
+
+/// <summary>Checks ownership, copy policy and declarative transformations without reading source rows.</summary>
+codeunit 10035565 "Copy Mapping Check ori"
+{
+    Access = Public;
+
+    var
+        NotFoundErr: Label 'NotFound: copy mapping not found.', Comment = 'is-IS=NotFound: afritunarvörpun fannst ekki.';
+        PolicyErr: Label 'CopyPolicy: table %1, field %2, rule %3 is not permitted.', Comment = '%1 = table ID, %2 = field ID, %3 = policy rule, is-IS=CopyPolicy: tafla %1, reitur %2, regla %3 er ekki leyfð.';
+        ClassificationErr: Label 'ClassificationDowngrade: table %1, field %2, rule %3 cannot write to an open field.', Comment = '%1 = source table ID, %2 = source field ID, %3 = destination field ID, is-IS=ClassificationDowngrade: tafla %1, reitur %2, regla %3 má ekki skrifa í opinn reit.';
+        RuleErr: Label 'InvalidRule: table %1, field %2, rule %3 has incompatible metadata or arguments.', Comment = '%1 = target table ID, %2 = target field ID, %3 = transform ordinal, is-IS=InvalidRule: tafla %1, reitur %2, regla %3 hefur ósamhæf lýsigögn eða viðföng.';
+        DuplicateCodeErr: Label 'DuplicateCode: the mapping code is already in use.', Comment = 'is-IS=DuplicateCode: vörpunarkóðinn er þegar í notkun.';
+        FilterErr: Label 'InvalidFilter: table %1 has an invalid or restricted source view.', Comment = '%1 = source table ID, is-IS=InvalidFilter: tafla %1 hefur ógilda eða takmarkaða upprunasýn.';
+        CycleErr: Label 'InvalidTree: the mapping hierarchy contains a cycle or an ambiguous parent.', Comment = 'is-IS=InvalidTree: vörpunartréð inniheldur hring eða óljóst foreldri.';
+
+    /// <summary>Returns the caller identity. The event supports two-user isolation tests without changing sign-in state.</summary>
+    procedure GetCallerUserSecurityId() Caller: Guid
+    begin
+        Caller := UserSecurityId();
+        OnBeforeGetCallerUserSecurityId(Caller);
+    end;
+
+    /// <summary>Refuses missing and foreign mappings with the same text, while holding the header lock.</summary>
+    procedure CheckOwner(MappingId: Guid)
+    var
+        Mapping: Record "Copy Table Mapping ori";
+    begin
+        GetOwnedHeader(MappingId, Mapping);
+    end;
+
+    local procedure GetOwnedHeader(MappingId: Guid; var Mapping: Record "Copy Table Mapping ori")
+    begin
+        Mapping.LockTable();
+        if not Mapping.Get(MappingId) then
+            Error(NotFoundErr);
+        if Mapping.SystemModifiedBy <> GetCallerUserSecurityId() then
+            Error(NotFoundErr);
+    end;
+
+    /// <summary>Rechecks permissions and policy, then increments exactly once and re-stamps the header.</summary>
+    procedure TouchHeader(MappingId: Guid)
+    var
+        Mapping: Record "Copy Table Mapping ori";
+    begin
+        GetOwnedHeader(MappingId, Mapping);
+        // The child trigger validates its incoming Rec. Its stored row can still contain only keys.
+        ValidateHeaderConfiguration(Mapping);
+        Mapping.Version += 1;
+        Mapping.Modify(false);
+    end;
+
+    /// <summary>Checks BC permissions and Foundation policy for a table without force or elevated permissions.</summary>
+    procedure CheckTable(TableNo: Integer; ForWrite: Boolean)
+    var
+        TempArgument: Record "Message Argument ori" temporary;
+        WritePolicy: Codeunit "Write Policy ori";
+        TableRef: RecordRef;
+    begin
+        if (TableNo <= 0) or IsOrchestratorTable(TableNo) then
+            Error(PolicyErr, TableNo, 0, 'R1');
+        if not TryOpenTable(TableRef, TableNo) then
+            Error(PolicyErr, TableNo, 0, 'R1');
+        if ForWrite then begin
+            if not TableRef.WritePermission() or WritePolicy.IsRecordsSetTableWriteRestricted(TableNo) then
+                Error(PolicyErr, TableNo, 0, 'R1-write');
+        end else
+            if not TableRef.ReadPermission() or TempArgument.IsTableReadRestrictedForDataRecords(TableNo) then
+                Error(PolicyErr, TableNo, 0, 'R1-read');
+        TableRef.Close();
+    end;
+
+    /// <summary>Identifies all Orchestrator configuration and execution tables, including reserved run tables.</summary>
+    procedure IsOrchestratorTable(TableNo: Integer): Boolean
+    begin
+        exit((TableNo >= 10035535) and (TableNo <= 10035634));
+    end;
+
+    /// <summary>Identifies the run tables by published name, without requiring the sibling engine app objects.</summary>
+    procedure IsRunTable(TableNo: Integer): Boolean
+    var
+        Obj: Record AllObjWithCaption;
+    begin
+        Obj.SetLoadFields("Object Name");
+        if not Obj.Get(Obj."Object Type"::Table, TableNo) then
+            exit(false);
+        exit(Obj."Object Name" in ['Copy Table Run ori', 'Copy Table Run Issue ori', 'Copy Key Map ori']);
+    end;
+
+    /// <summary>Validates the header, including filter fields and ownership of its tree.</summary>
+    procedure ValidateHeader(var Mapping: Record "Copy Table Mapping ori")
+    var
+        Rule: Record "Copy Field Rule ori";
+    begin
+        ValidateHeaderConfiguration(Mapping);
+        Rule.SetRange("Mapping ID", Mapping.ID);
+        if Rule.FindSet() then
+            repeat
+                ValidateRuleForHeader(Rule, Mapping);
+            until Rule.Next() = 0;
+    end;
+
+    local procedure ValidateHeaderConfiguration(var Mapping: Record "Copy Table Mapping ori")
+    begin
+        CheckTable(Mapping."Source Table ID", false);
+        CheckTable(Mapping."Destination Table ID", true);
+        if (Mapping."Batch Size" < 1) or (Mapping."Batch Size" > 5000) then
+            Error(PolicyErr, Database::"Copy Table Mapping ori", Mapping.FieldNo("Batch Size"), 'BatchSize');
+        CheckCode(Mapping);
+        ValidateMatchFields(Mapping);
+        ValidateTree(Mapping);
+        ValidateView(Mapping);
+    end;
+
+    /// <summary>Preserves released blank codes and refuses duplicate nonblank codes.</summary>
+    procedure CheckCode(Mapping: Record "Copy Table Mapping ori")
+    var
+        Other: Record "Copy Table Mapping ori";
+    begin
+        // Released page mappings have blank codes. Preserve them; serialize uniqueness checks for named mappings.
+        if Mapping.Code <> '' then begin
+            Other.LockTable();
+            Other.SetRange(Code, Mapping.Code);
+            Other.SetFilter(ID, '<>%1', Mapping.ID);
+            if not Other.IsEmpty() then
+                Error(DuplicateCodeErr);
+        end;
+    end;
+
+    local procedure ValidateMatchFields(Mapping: Record "Copy Table Mapping ori")
+    var
+        TempArgument: Record "Message Argument ori" temporary;
+        WritePolicy: Codeunit "Write Policy ori";
+        Target: RecordRef;
+        MatchField: FieldRef;
+        Name: Text;
+        Fields: List of [Text];
+    begin
+        if Mapping."Match Strategy" <> Mapping."Match Strategy"::Fields then
+            exit;
+        if Mapping."Match Fields" = '' then
+            Error(PolicyErr, Mapping."Destination Table ID", 0, 'MatchFields');
+        Target.Open(Mapping."Destination Table ID");
+        Fields := Mapping."Match Fields".Split(',');
+        foreach Name in Fields do begin
+            MatchField := ResolveField(Target, Name.Trim());
+            if not MatchField.Active() or (MatchField.Class <> FieldClass::Normal) or
+                TempArgument.IsFieldReadRestricted(Target.Number, MatchField.Number) or
+                WritePolicy.IsFieldWriteRestrictedForDataRecords(Target.Number, MatchField.Number)
+            then
+                Error(PolicyErr, Target.Number, MatchField.Number, 'MatchFields');
+        end;
+        Target.Close();
+    end;
+
+    local procedure ResolveField(TableRef: RecordRef; Name: Text): FieldRef
+    var
+        Candidate: FieldRef;
+        Number: Integer;
+        Index: Integer;
+    begin
+        if Evaluate(Number, Name, 9) then
+            if TableRef.FieldExist(Number) then
+                exit(TableRef.Field(Number));
+        for Index := 1 to TableRef.FieldCount do begin
+            Candidate := TableRef.FieldIndex(Index);
+            if LowerCase(Candidate.Name) = LowerCase(Name) then
+                exit(Candidate);
+        end;
+        Error(PolicyErr, TableRef.Number, 0, 'FieldReference');
+    end;
+
+    local procedure ValidateTree(Mapping: Record "Copy Table Mapping ori")
+    var
+        Parent: Record "Copy Table Mapping ori";
+        Child: Record "Copy Table Mapping ori";
+        Seen: List of [Integer];
+        ParentTable: Integer;
+    begin
+        Parent.SetLoadFields("Source Table ID", "Parent Source Table ID", SystemModifiedBy);
+        ParentTable := Mapping."Parent Source Table ID";
+        Seen.Add(Mapping."Source Table ID");
+        while ParentTable <> 0 do begin
+            if Seen.Contains(ParentTable) then
+                Error(CycleErr);
+            Seen.Add(ParentTable);
+            Parent.SetRange("Source Table ID", ParentTable);
+            Parent.SetRange(SystemModifiedBy, GetCallerUserSecurityId());
+            if not Parent.FindFirst() then
+                Error(NotFoundErr);
+            if Parent.Count() <> 1 then
+                Error(CycleErr);
+            ParentTable := Parent."Parent Source Table ID";
+        end;
+        Child.SetRange("Parent Source Table ID", Mapping."Source Table ID");
+        Child.SetFilter(ID, '<>%1', Mapping.ID);
+        Child.SetFilter(SystemModifiedBy, '<>%1', GetCallerUserSecurityId());
+        if not Child.IsEmpty() then
+            Error(NotFoundErr);
+    end;
+
+    local procedure ValidateView(var Mapping: Record "Copy Table Mapping ori")
+    var
+        TempArgument: Record "Message Argument ori" temporary;
+        FilterHelper: Codeunit "Request Page Parameters Helper";
+        TempBlob: Codeunit "Temp Blob";
+        Source: RecordRef;
+        SourceField: FieldRef;
+        Request: JsonObject;
+        Index: Integer;
+    begin
+        Source.Open(Mapping."Source Table ID");
+        if Mapping."Source Table View" <> '' then begin
+            Request.Add('tableView', Mapping."Source Table View");
+            if not TempArgument.ApplyTableView(Request, Source) then
+                Error(FilterErr, Source.Number);
+            Mapping.SetViewAsFilter(Mapping."Source Table View");
+        end else begin
+            Mapping.CalcFields("Source Table Filter");
+            if Mapping."Source Table Filter".HasValue() then begin
+                TempBlob.FromRecord(Mapping, Mapping.FieldNo("Source Table Filter"));
+                if not FilterHelper.ConvertParametersToFilters(Source, TempBlob) then
+                    Error(FilterErr, Source.Number);
+            end;
+        end;
+        for Index := 1 to Source.FieldCount do begin
+            SourceField := Source.FieldIndex(Index);
+            if SourceField.GetFilter() <> '' then
+                if IsSensitive(Source.Number, SourceField.Number) then
+                    Error(FilterErr, Source.Number);
+        end;
+        Source.Close();
+    end;
+
+    /// <summary>Compares configuration only; system stamps, Version and tree maintenance do not invalidate previews.</summary>
+    procedure ConfigurationChanged(Mapping: Record "Copy Table Mapping ori"; Previous: Record "Copy Table Mapping ori"): Boolean
+    begin
+        exit((Mapping.Code <> Previous.Code) or (Mapping.Description <> Previous.Description) or
+            (Mapping.Blocked <> Previous.Blocked) or (Mapping."Source Table ID" <> Previous."Source Table ID") or
+            (Mapping."Destination Table ID" <> Previous."Destination Table ID") or
+            (Mapping."Source Table View" <> Previous."Source Table View") or
+            (FilterText(Mapping) <> FilterText(Previous)) or
+            (Mapping."Parent Source Table ID" <> Previous."Parent Source Table ID") or
+            (Mapping."Data Template Code" <> Previous."Data Template Code") or (Mapping."Manual Copy" <> Previous."Manual Copy") or
+            (Mapping."Copy Method" <> Previous."Copy Method") or (Mapping."Match Strategy" <> Previous."Match Strategy") or
+            (Mapping."Match Fields" <> Previous."Match Fields") or (Mapping."Conflict Mode" <> Previous."Conflict Mode") or
+            (Mapping."On Error" <> Previous."On Error") or (Mapping."Batch Size" <> Previous."Batch Size") or
+            (Mapping."Validate Fields" <> Previous."Validate Fields") or
+            (Mapping."Run Insert Trigger" <> Previous."Run Insert Trigger") or
+            (Mapping."Run Modify Trigger" <> Previous."Run Modify Trigger"));
+    end;
+
+    local procedure FilterText(Mapping: Record "Copy Table Mapping ori") Result: Text
+    var
+        FilterStream: InStream;
+    begin
+        Mapping.CalcFields("Source Table Filter");
+        if Mapping."Source Table Filter".HasValue() then begin
+            Mapping."Source Table Filter".CreateInStream(FilterStream);
+            FilterStream.ReadText(Result);
+        end;
+    end;
+
+    /// <summary>Validates a rule against its owned header before any child write.</summary>
+    procedure ValidateRuleRecord(Rule: Record "Copy Field Rule ori")
+    var
+        Mapping: Record "Copy Table Mapping ori";
+    begin
+        GetOwnedHeader(Rule."Mapping ID", Mapping);
+        CheckTable(Mapping."Source Table ID", false);
+        CheckTable(Mapping."Destination Table ID", true);
+        ValidateRuleForHeader(Rule, Mapping);
+    end;
+
+    local procedure ValidateRuleForHeader(Rule: Record "Copy Field Rule ori"; Mapping: Record "Copy Table Mapping ori")
+    var
+        Source: RecordRef;
+        Target: RecordRef;
+        SourceField: FieldRef;
+        TargetField: FieldRef;
+    begin
+        Source.Open(Mapping."Source Table ID");
+        Target.Open(Mapping."Destination Table ID");
+        if not Target.FieldExist(Rule."Destination Field ID") then
+            Error(RuleErr, Target.Number, Rule."Destination Field ID", Rule.Transform.AsInteger());
+        TargetField := Target.Field(Rule."Destination Field ID");
+        if Rule."Source Field ID" <> 0 then begin
+            if not Source.FieldExist(Rule."Source Field ID") then
+                Error(RuleErr, Source.Number, Rule."Source Field ID", Rule.Transform.AsInteger());
+            SourceField := Source.Field(Rule."Source Field ID");
+        end;
+        ValidateRule(Rule, SourceField, TargetField);
+        Source.Close();
+        Target.Close();
+    end;
+
+    /// <summary>Validates policy, type, length and transform arguments from metadata; never serializes a row value.</summary>
+    procedure ValidateRule(Rule: Record "Copy Field Rule ori"; SourceField: FieldRef; TargetField: FieldRef)
+    var
+        ValueMap: Record "Copy Value Map ori";
+        TransformationRule: Record "Transformation Rule";
+        Target: RecordRef;
+        Start: Integer;
+        Length: Integer;
+    begin
+        Target := TargetField.Record();
+        ValidateRulePolicy(Rule, SourceField, TargetField);
+        if (Rule."Source Field ID" = 0) and
+            not (Rule.Transform in [Rule.Transform::Constant, Rule.Transform::GenerateGuid, Rule.Transform::AutoIncrement,
+                Rule.Transform::ParentKey, Rule.Transform::CurrentDateTime, Rule.Transform::CompanyName])
+        then
+            Error(RuleErr, Target.Number, TargetField.Number, Rule.Transform.AsInteger());
+        if Rule."Require Related" and (TargetField.Relation() = 0) then
+            Error(RuleErr, Target.Number, TargetField.Number, Rule.Transform.AsInteger());
+        case Rule.Transform of
+            Rule.Transform::Copy, Rule.Transform::Trim:
+                begin
+                    if not CompatibleTypes(SourceField, TargetField) then
+                        Error(RuleErr, Target.Number, TargetField.Number, Rule.Transform.AsInteger());
+                    if IsText(SourceField) and (SourceField.Length > TargetField.Length) then
+                        Error(RuleErr, Target.Number, TargetField.Number, Rule.Transform.AsInteger());
+                    if (Rule.Transform = Rule.Transform::Trim) and not IsText(SourceField) then
+                        Error(RuleErr, Target.Number, TargetField.Number, Rule.Transform.AsInteger());
+                end;
+            Rule.Transform::Substring:
+                begin
+                    if not IsText(SourceField) or not IsText(TargetField) or
+                        not Evaluate(Start, Rule."Argument 1", 9) or not Evaluate(Length, Rule."Argument 2", 9)
+                    then
+                        Error(RuleErr, Target.Number, TargetField.Number, Rule.Transform.AsInteger());
+                    if (Start < 1) or (Length < 1) or (Length > TargetField.Length) or (Start > SourceField.Length) then
+                        Error(RuleErr, Target.Number, TargetField.Number, Rule.Transform.AsInteger());
+                end;
+            Rule.Transform::Constant:
+                if not FitsLiteral(Rule."Argument 1", TargetField) then
+                    Error(RuleErr, Target.Number, TargetField.Number, Rule.Transform.AsInteger());
+            Rule.Transform::BCRule:
+                if not IsText(SourceField) or not IsText(TargetField) or not TransformationRule.Get(Rule."BC Transformation Rule") then
+                    Error(RuleErr, Target.Number, TargetField.Number, Rule.Transform.AsInteger());
+            Rule.Transform::Replace, Rule.Transform::RegexReplace, Rule.Transform::Template:
+                begin
+                    if not IsText(SourceField) or not IsText(TargetField) or (Rule."Argument 1" = '') then
+                        Error(RuleErr, Target.Number, TargetField.Number, Rule.Transform.AsInteger());
+                    if Rule.Transform = Rule.Transform::RegexReplace then
+                        if not TryValidateRegex(Rule."Argument 1") then begin
+                            ClearLastError();
+                            Error(RuleErr, Target.Number, TargetField.Number, Rule.Transform.AsInteger());
+                        end;
+                end;
+            Rule.Transform::ValueMap:
+                begin
+                    if not ValueMap.Get(Rule."Mapping ID", Rule."Value Map Code") then
+                        Error(RuleErr, Target.Number, TargetField.Number, Rule.Transform.AsInteger());
+                    ValidateMapValues(ValueMap, TargetField, Rule.Transform.AsInteger());
+                end;
+            Rule.Transform::EnumByName:
+                if (TargetField.Type <> FieldType::Option) or
+                    not (IsText(SourceField) or (SourceField.Type = FieldType::Option))
+                then
+                    Error(RuleErr, Target.Number, TargetField.Number, Rule.Transform.AsInteger());
+            Rule.Transform::EnumByOrdinal:
+                if (TargetField.Type <> FieldType::Option) or
+                    not (SourceField.Type in [FieldType::Integer, FieldType::Option])
+                then
+                    Error(RuleErr, Target.Number, TargetField.Number, Rule.Transform.AsInteger());
+            Rule.Transform::DateFormat:
+                if not (SourceField.Type in [FieldType::Date, FieldType::DateTime]) or not IsText(TargetField) then
+                    Error(RuleErr, Target.Number, TargetField.Number, Rule.Transform.AsInteger());
+            Rule.Transform::Negate:
+                if not (SourceField.Type in [FieldType::Integer, FieldType::BigInteger, FieldType::Decimal]) or
+                    not CompatibleTypes(SourceField, TargetField)
+                then
+                    Error(RuleErr, Target.Number, TargetField.Number, Rule.Transform.AsInteger());
+            Rule.Transform::GenerateGuid:
+                if TargetField.Type <> FieldType::Guid then
+                    Error(RuleErr, Target.Number, TargetField.Number, Rule.Transform.AsInteger());
+            Rule.Transform::AutoIncrement:
+                if not (TargetField.Type in [FieldType::Integer, FieldType::BigInteger]) then
+                    Error(RuleErr, Target.Number, TargetField.Number, Rule.Transform.AsInteger());
+            Rule.Transform::ParentKey:
+                ValidateParentKey(Rule, TargetField);
+            Rule.Transform::CurrentDateTime:
+                if TargetField.Type <> FieldType::DateTime then
+                    Error(RuleErr, Target.Number, TargetField.Number, Rule.Transform.AsInteger());
+            Rule.Transform::CompanyName:
+                if not IsText(TargetField) or (TargetField.Length < StrLen(CompanyName())) then
+                    Error(RuleErr, Target.Number, TargetField.Number, Rule.Transform.AsInteger());
+            else
+                Error(RuleErr, Target.Number, TargetField.Number, Rule.Transform.AsInteger());
+        end;
+    end;
+
+    local procedure ValidateRulePolicy(Rule: Record "Copy Field Rule ori"; SourceField: FieldRef; TargetField: FieldRef)
+    var
+        TempArgument: Record "Message Argument ori" temporary;
+        WritePolicy: Codeunit "Write Policy ori";
+        Source: RecordRef;
+        Target: RecordRef;
+        Sensitive: Boolean;
+    begin
+        Target := TargetField.Record();
+        if (TargetField.Class <> FieldClass::Normal) or not TargetField.Active() or
+            WritePolicy.IsFieldWriteRestrictedForDataRecords(Target.Number, TargetField.Number) or
+            TempArgument.IsFieldReadRestricted(Target.Number, TargetField.Number)
+        then
+            Error(PolicyErr, Target.Number, TargetField.Number, 'R1-field');
+        if Rule."Source Field ID" <> 0 then begin
+            Source := SourceField.Record();
+            Sensitive := IsSensitive(Source.Number, SourceField.Number);
+            if Sensitive and not IsSensitive(Target.Number, TargetField.Number) then
+                Error(ClassificationErr, Source.Number, SourceField.Number, TargetField.Number);
+            if Sensitive and not (Rule.Transform in [Rule.Transform::Copy, Rule.Transform::Substring, Rule.Transform::Trim]) then
+                Error(PolicyErr, Source.Number, SourceField.Number, 'Z5');
+            if not SourceField.Active() or (SourceField.Class <> FieldClass::Normal) or
+                TempArgument.IsFieldReadRestricted(Source.Number, SourceField.Number)
+            then
+                Error(PolicyErr, Source.Number, SourceField.Number, 'R1-field');
+        end;
+    end;
+
+    /// <summary>Checks available field metadata during staged field validation without requiring later transform arguments.</summary>
+    internal procedure ValidateRuleFields(Rule: Record "Copy Field Rule ori")
+    var
+        Mapping: Record "Copy Table Mapping ori";
+        Source: RecordRef;
+        Target: RecordRef;
+        SourceField: FieldRef;
+        TargetField: FieldRef;
+    begin
+        GetOwnedHeader(Rule."Mapping ID", Mapping);
+        CheckTable(Mapping."Source Table ID", false);
+        CheckTable(Mapping."Destination Table ID", true);
+        Source.Open(Mapping."Source Table ID");
+        Target.Open(Mapping."Destination Table ID");
+        if not Target.FieldExist(Rule."Destination Field ID") then
+            Error(RuleErr, Target.Number, Rule."Destination Field ID", Rule.Transform.AsInteger());
+        TargetField := Target.Field(Rule."Destination Field ID");
+        if Rule."Source Field ID" <> 0 then begin
+            if not Source.FieldExist(Rule."Source Field ID") then
+                Error(RuleErr, Source.Number, Rule."Source Field ID", Rule.Transform.AsInteger());
+            SourceField := Source.Field(Rule."Source Field ID");
+        end;
+        ValidateRulePolicy(Rule, SourceField, TargetField);
+        Source.Close();
+        Target.Close();
+    end;
+
+    local procedure ValidateParentKey(Rule: Record "Copy Field Rule ori"; TargetField: FieldRef)
+    var
+        Parent: Record "Copy Table Mapping ori";
+        ParentTable: RecordRef;
+        ParentField: FieldRef;
+    begin
+        if (Rule."Argument 1" = '') or (Rule."Argument 2" = '') then
+            Error(PolicyErr, Database::"Copy Field Rule ori", Rule."Destination Field ID", 'ParentKey');
+        Parent.SetRange(Code, Rule."Argument 1");
+        Parent.SetRange(SystemModifiedBy, GetCallerUserSecurityId());
+        if not Parent.FindFirst() then
+            Error(NotFoundErr);
+        if Parent.ID = Rule."Mapping ID" then
+            Error(CycleErr);
+        CheckTable(Parent."Source Table ID", false);
+        CheckTable(Parent."Destination Table ID", true);
+        ParentTable.Open(Parent."Destination Table ID");
+        ParentField := ResolveField(ParentTable, Rule."Argument 2");
+        if IsSensitive(ParentTable.Number, ParentField.Number) then
+            Error(ClassificationErr, ParentTable.Number, ParentField.Number, TargetField.Number);
+        if not ParentField.Active() or (ParentField.Class <> FieldClass::Normal) then
+            Error(PolicyErr, ParentTable.Number, ParentField.Number, 'ParentKey');
+        if not CompatibleTypes(ParentField, TargetField) then
+            Error(PolicyErr, ParentTable.Number, ParentField.Number, 'ParentKey');
+        if IsText(ParentField) and (ParentField.Length > TargetField.Length) then
+            Error(PolicyErr, ParentTable.Number, ParentField.Number, 'ParentKey');
+        ParentTable.Close();
+    end;
+
+    [TryFunction]
+    local procedure TryValidateRegex(Pattern: Text)
+    var
+        Regex: Codeunit Regex;
+    begin
+        Regex.IsMatch('', Pattern);
+    end;
+
+    local procedure ValidateMapValues(ValueMap: Record "Copy Value Map ori"; TargetField: FieldRef; TransformNo: Integer)
+    var
+        Entry: Record "Copy Value Map Entry ori";
+        Target: RecordRef;
+    begin
+        Target := TargetField.Record();
+        if (ValueMap."Default Behaviour" = ValueMap."Default Behaviour"::Constant) and
+            not FitsLiteral(ValueMap."Default Value", TargetField)
+        then
+            Error(RuleErr, Target.Number, TargetField.Number, TransformNo);
+        Entry.SetLoadFields("Mapping ID", Code, "To");
+        Entry.SetRange("Mapping ID", ValueMap."Mapping ID");
+        Entry.SetRange(Code, ValueMap.Code);
+        if Entry.FindSet() then
+            repeat
+                if not FitsLiteral(Entry."To", TargetField) then
+                    Error(RuleErr, Target.Number, TargetField.Number, TransformNo);
+            until Entry.Next() = 0;
+    end;
+
+    local procedure ValidateMapConsumers(MappingId: Guid; MapCode: Code[20]; Value: Text)
+    var
+        Mapping: Record "Copy Table Mapping ori";
+        Rule: Record "Copy Field Rule ori";
+        Target: RecordRef;
+        TargetField: FieldRef;
+    begin
+        GetOwnedHeader(MappingId, Mapping);
+        CheckTable(Mapping."Source Table ID", false);
+        CheckTable(Mapping."Destination Table ID", true);
+        Target.Open(Mapping."Destination Table ID");
+        Rule.SetRange("Mapping ID", MappingId);
+        Rule.SetRange(Transform, Rule.Transform::ValueMap);
+        Rule.SetRange("Value Map Code", MapCode);
+        if Rule.FindSet() then
+            repeat
+                TargetField := Target.Field(Rule."Destination Field ID");
+                if not FitsLiteral(Value, TargetField) then
+                    Error(RuleErr, Target.Number, TargetField.Number, Rule.Transform.AsInteger());
+            until Rule.Next() = 0;
+        Target.Close();
+    end;
+
+    /// <summary>Checks a value map without permitting an ownership change.</summary>
+    internal procedure ValidateValueMap(ValueMap: Record "Copy Value Map ori")
+    begin
+        CheckOwner(ValueMap."Mapping ID");
+        if ValueMap.Code = '' then
+            Error(PolicyErr, Database::"Copy Value Map ori", ValueMap.FieldNo(Code), 'Code');
+        if ValueMap."Default Behaviour" = ValueMap."Default Behaviour"::Constant then
+            ValidateMapConsumers(ValueMap."Mapping ID", ValueMap.Code, ValueMap."Default Value");
+    end;
+
+    /// <summary>Checks the parent value map before inserting or updating an entry.</summary>
+    procedure ValidateValueMapEntry(Entry: Record "Copy Value Map Entry ori")
+    var
+        ValueMap: Record "Copy Value Map ori";
+    begin
+        CheckOwner(Entry."Mapping ID");
+        if not ValueMap.Get(Entry."Mapping ID", Entry.Code) then
+            Error(NotFoundErr);
+        ValidateMapConsumers(Entry."Mapping ID", Entry.Code, Entry."To");
+    end;
+
+    /// <summary>Applies one validated rule to an in-memory target field. False means the value map requests SkipRow.</summary>
+    procedure ApplyRule(Rule: Record "Copy Field Rule ori"; SourceField: FieldRef; var TargetField: FieldRef): Boolean
+    var
+        Target: RecordRef;
+        Applied: Boolean;
+    begin
+        ValidateRuleRecord(Rule);
+        Target := TargetField.Record();
+        if not TryApplyRule(Rule, SourceField, TargetField, Applied) then begin
+            ClearLastError();
+            Error(RuleErr, Target.Number, TargetField.Number, Rule.Transform.AsInteger());
+        end;
+        if Applied and Rule."Require Related" then
+            CheckRelated(TargetField);
+        exit(Applied);
+    end;
+
+    local procedure CheckRelated(TargetField: FieldRef)
+    var
+        Related: RecordRef;
+        RelatedField: FieldRef;
+        RelatedKey: KeyRef;
+    begin
+        CheckTable(TargetField.Relation(), false);
+        Related.Open(TargetField.Relation());
+        RelatedKey := Related.KeyIndex(1);
+        if RelatedKey.FieldCount <> 1 then
+            Error(PolicyErr, Related.Number, 0, 'RequireRelated');
+        RelatedField := RelatedKey.FieldIndex(1);
+        RelatedField.SetRange(TargetField.Value);
+        if Related.IsEmpty() then
+            Error(PolicyErr, Related.Number, RelatedField.Number, 'RequireRelated');
+        Related.Close();
+    end;
+
+    [TryFunction]
+    local procedure TryApplyRule(Rule: Record "Copy Field Rule ori"; SourceField: FieldRef; var TargetField: FieldRef; var Applied: Boolean)
+    begin
+        Applied := ApplyValidatedRule(Rule, SourceField, TargetField);
+    end;
+
+    local procedure ApplyValidatedRule(Rule: Record "Copy Field Rule ori"; SourceField: FieldRef; var TargetField: FieldRef): Boolean
+    var
+        ValueMap: Record "Copy Value Map ori";
+        Entry: Record "Copy Value Map Entry ori";
+        TransformationRule: Record "Transformation Rule";
+        TempBlob: Codeunit "Temp Blob";
+        Regex: Codeunit Regex;
+        Target: RecordRef;
+        Value: Text;
+        Start: Integer;
+        Length: Integer;
+        Number: Decimal;
+        ResolvedValue: Variant;
+        Handled: Boolean;
+    begin
+        ValidateRule(Rule, SourceField, TargetField);
+        Target := TargetField.Record();
+        case Rule.Transform of
+            Rule.Transform::Copy:
+                begin
+                    if SourceField.Type = FieldType::Blob then begin
+                        TempBlob.FromFieldRef(SourceField);
+                        TempBlob.ToFieldRef(TargetField);
+                    end else
+                        TargetField.Value := SourceField.Value;
+                    exit(true);
+                end;
+            Rule.Transform::Constant:
+                Value := Rule."Argument 1";
+            Rule.Transform::Substring:
+                begin
+                    Evaluate(Start, Rule."Argument 1", 9);
+                    Evaluate(Length, Rule."Argument 2", 9);
+                    Value := SourceField.Value;
+                    Value := CopyStr(Value, Start, Length);
+                end;
+            Rule.Transform::Trim:
+                begin
+                    Value := SourceField.Value;
+                    Value := Value.Trim();
+                end;
+            Rule.Transform::Replace:
+                begin
+                    Value := SourceField.Value;
+                    Value := Value.Replace(Rule."Argument 1", Rule."Argument 2");
+                end;
+            Rule.Transform::RegexReplace:
+                begin
+                    Value := SourceField.Value;
+                    Value := Regex.Replace(Value, Rule."Argument 1", Rule."Argument 2");
+                end;
+            Rule.Transform::Template:
+                begin
+                    Value := SourceField.Value;
+                    Value := Rule."Argument 1".Replace('{value}', Value);
+                end;
+            Rule.Transform::BCRule:
+                begin
+                    TransformationRule.Get(Rule."BC Transformation Rule");
+                    Value := SourceField.Value;
+                    Value := TransformationRule.TransformText(Value);
+                end;
+            Rule.Transform::ValueMap:
+                begin
+                    Value := FieldText(SourceField);
+                    if Entry.Get(Rule."Mapping ID", Rule."Value Map Code", Value) then
+                        Value := Entry."To"
+                    else begin
+                        ValueMap.Get(Rule."Mapping ID", Rule."Value Map Code");
+                        case ValueMap."Default Behaviour" of
+                            ValueMap."Default Behaviour"::SkipRow:
+                                exit(false);
+                            ValueMap."Default Behaviour"::Constant:
+                                Value := ValueMap."Default Value";
+                            else
+                                Error(RuleErr, Target.Number, TargetField.Number, Rule.Transform.AsInteger());
+                        end;
+                    end;
+                end;
+            Rule.Transform::EnumByName:
+                Value := FieldText(SourceField);
+            Rule.Transform::EnumByOrdinal:
+                begin
+                    Start := SourceField.Value;
+                    Value := TargetField.GetEnumValueNameFromOrdinalValue(Start);
+                    if Value = '' then
+                        Error(RuleErr, Target.Number, TargetField.Number, Rule.Transform.AsInteger());
+                end;
+            Rule.Transform::DateFormat:
+                Value := Format(SourceField.Value, 0, 9);
+            Rule.Transform::Negate:
+                begin
+                    Number := SourceField.Value;
+                    TargetField.Value := -Number;
+                    exit(true);
+                end;
+            Rule.Transform::GenerateGuid:
+                begin
+                    TargetField.Value := CreateGuid();
+                    exit(true);
+                end;
+            Rule.Transform::CurrentDateTime:
+                begin
+                    TargetField.Value := CurrentDateTime();
+                    exit(true);
+                end;
+            Rule.Transform::CompanyName:
+                Value := CompanyName();
+            Rule.Transform::AutoIncrement, Rule.Transform::ParentKey:
+                begin
+                    OnResolveKey(Rule, SourceField, TargetField, ResolvedValue, Handled);
+                    if not Handled then
+                        Error(RuleErr, Target.Number, TargetField.Number, Rule.Transform.AsInteger());
+                    TargetField.Value := ResolvedValue;
+                    exit(true);
+                end;
+        end;
+        AssignLiteral(Value, TargetField);
+        exit(true);
+    end;
+
+    local procedure FieldText(Source: FieldRef): Text
+    var
+        Ordinal: Integer;
+    begin
+        if Source.Type = FieldType::Option then begin
+            Ordinal := Source.Value;
+            exit(Source.GetEnumValueNameFromOrdinalValue(Ordinal));
+        end;
+        exit(Format(Source.Value, 0, 9));
+    end;
+
+    local procedure AssignLiteral(Value: Text; var Target: FieldRef)
+    var
+        RecRef: RecordRef;
+        Number: Decimal;
+        Whole: BigInteger;
+        Flag: Boolean;
+        DateValue: Date;
+        DateTimeValue: DateTime;
+        GuidValue: Guid;
+        Index: Integer;
+    begin
+        RecRef := Target.Record();
+        if not FitsLiteral(Value, Target) then
+            Error(RuleErr, RecRef.Number, Target.Number, 0);
+        case Target.Type of
+            FieldType::Text, FieldType::Code:
+                Target.Value := Value;
+            FieldType::Integer, FieldType::BigInteger:
+                begin
+                    Evaluate(Whole, Value, 9);
+                    Target.Value := Whole;
+                end;
+            FieldType::Decimal:
+                begin
+                    Evaluate(Number, Value, 9);
+                    Target.Value := Number;
+                end;
+            FieldType::Boolean:
+                begin
+                    Evaluate(Flag, Value, 9);
+                    Target.Value := Flag;
+                end;
+            FieldType::Date:
+                begin
+                    Evaluate(DateValue, Value, 9);
+                    Target.Value := DateValue;
+                end;
+            FieldType::DateTime:
+                begin
+                    Evaluate(DateTimeValue, Value, 9);
+                    Target.Value := DateTimeValue;
+                end;
+            FieldType::Guid:
+                begin
+                    Evaluate(GuidValue, Value);
+                    Target.Value := GuidValue;
+                end;
+            FieldType::Option:
+                for Index := 1 to Target.EnumValueCount() do
+                    if Target.GetEnumValueName(Index) = Value then begin
+                        Target.Value := Target.GetEnumValueOrdinal(Index);
+                        exit;
+                    end;
+        end;
+    end;
+
+    [IntegrationEvent(false, false)]
+    local procedure OnResolveKey(Rule: Record "Copy Field Rule ori"; SourceField: FieldRef; TargetField: FieldRef; var Value: Variant; var Handled: Boolean)
+    begin
+    end;
+
+    local procedure IsSensitive(TableNo: Integer; FieldNo: Integer): Boolean
+    var
+        TempArgument: Record "Message Argument ori" temporary;
+    begin
+        exit(TempArgument.IsTableReadRestrictedForDataRecords(TableNo) or TempArgument.IsFieldReadRestricted(TableNo, FieldNo));
+    end;
+
+    local procedure IsText(Field: FieldRef): Boolean
+    begin
+        exit(Field.Type in [FieldType::Text, FieldType::Code]);
+    end;
+
+    local procedure CompatibleTypes(Source: FieldRef; Target: FieldRef): Boolean
+    begin
+        if IsText(Source) then
+            exit(IsText(Target));
+        exit((Source.Type = Target.Type) or
+            ((Source.Type = FieldType::Integer) and (Target.Type in [FieldType::BigInteger, FieldType::Decimal])));
+    end;
+
+    local procedure FitsLiteral(Value: Text; Target: FieldRef): Boolean
+    var
+        Number: Decimal;
+        Whole: BigInteger;
+        SmallWhole: Integer;
+        Flag: Boolean;
+        DateValue: Date;
+        DateTimeValue: DateTime;
+        GuidValue: Guid;
+        Index: Integer;
+    begin
+        case Target.Type of
+            FieldType::Text, FieldType::Code:
+                exit(StrLen(Value) <= Target.Length);
+            FieldType::Integer:
+                exit(Evaluate(SmallWhole, Value, 9));
+            FieldType::BigInteger:
+                exit(Evaluate(Whole, Value, 9));
+            FieldType::Decimal:
+                exit(Evaluate(Number, Value, 9));
+            FieldType::Boolean:
+                exit(Evaluate(Flag, Value, 9));
+            FieldType::Date:
+                exit(Evaluate(DateValue, Value, 9));
+            FieldType::DateTime:
+                exit(Evaluate(DateTimeValue, Value, 9));
+            FieldType::Guid:
+                exit(Evaluate(GuidValue, Value));
+            FieldType::Option:
+                for Index := 1 to Target.EnumValueCount() do
+                    if Target.GetEnumValueName(Index) = Value then
+                        exit(true);
+        end;
+        exit(false);
+    end;
+
+    [TryFunction]
+    local procedure TryOpenTable(var TableRef: RecordRef; TableNo: Integer)
+    begin
+        TableRef.Open(TableNo);
+    end;
+
+    [IntegrationEvent(false, false)]
+    local procedure OnBeforeGetCallerUserSecurityId(var CallerUserSecurityId: Guid)
+    begin
+    end;
+}

@@ -704,6 +704,23 @@ presentation order (**Recalculate** rebuilds the tree).
 - Job queue: codeunit **Copy Table Job Queue ori** (10035591) copies the mapping in *Record ID to Process*, or every
   mapping not marked **Manual Copy**, parents before children.
 
+### Author mappings with Data.Records
+
+`Data.Records.Set` writes the Copy Table Mapping, Copy Field Rule, Copy Value Map and Copy Value Map Entry
+configuration tables; `Data.Records.Get` reads their definitions. See `Help.Orchestrator.Get` for the bilingual
+six-step recipe and eight-rule card-token example. Authoring never sends source-row values or executes a copy.
+
+Only the user in a header's `SystemModifiedBy` may change it or its children. The list and card show that user's
+mappings, while `Data.Records.Get` may list other users' configuration. The author role is **BIFROST CopyAuth ori**,
+included in Playbook Admin; the caller also needs read permission on the source and write permission on the target.
+Foundation table and field restrictions apply even in Setup Mode. Secret fields follow Foundation read restrictions.
+
+Headers start at Version 1. Completed configuration changes invalidate earlier versions; unchanged writes and
+presentation maintenance do not. Set **Blocked** to stop using a definition; there is no Bifröst delete path.
+Nonblank codes must be unique; released blank-code mappings remain addressable by ID. Validation and insert/modify
+trigger options belong to each mapping. **Copy Fields Mapping** continues to edit the released legacy field table;
+the new destination-keyed rules are for the message-driven engine.
+
 ## Copy plans
 
 Open **Copy Plans**, create a plan, choose source and destination tables, and add field mappings.

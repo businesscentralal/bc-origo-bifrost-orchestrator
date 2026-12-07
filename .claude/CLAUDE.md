@@ -20,6 +20,7 @@ Tests: 96400-96499 (moved 2026-09-05 from the originally proposed 96300-96399: t
   96300-96399 on bc28-is/bc28-w1. Legacy Orchestrator test range was 93000-93099.)
 
 ### Object IDs in use / free
+- #284 (Claude Code ruling 04.12.2026): codeunit 10035565 `Copy Mapping Check ori`; tables 10035541 `Copy Field Rule ori`, 10035545 `Copy Value Map ori`, 10035546 `Copy Value Map Entry ori`; enums 10035537, 10035540–10035543; permission set 10035541 `BIFROST CopyAuth ori`; test codeunit 96474 and fixture tables 96474–96475; permission sets 96474–96475 for source-read/target-write denial fixtures; empty run-name fixture tables 96476–96478. #290 must move its conflicting codeunit IDs. Released Copy Table/Field Mapping IDs and primary keys remain unchanged.
 - Used app ids: 10035535-10035556, 10035559-10035562, 10035566-10035568, 10035570-10035572,
   10035574, 10035576, 10035579, 10035581-10035610.
   **Free: 10035557-10035558, 10035563-10035565, 10035569, 10035573, 10035575, 10035577-10035578,
