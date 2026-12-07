@@ -13,6 +13,7 @@ permissionset 10035536 "BIFROST OrchSet ori"
     Caption = 'Bifrost Orchestrator Setup', MaxLength = 30, Comment = 'is-IS=Uppsetning Bifröst stjórnanda';
 
     Permissions =
+        codeunit "Orchestrator App Status ori" = X,
         tabledata "Scheduled Entry ori" = RIMD,
         tabledata "Scheduler Setup ori" = RIMD,
         tabledata "Recurring Template ori" = RIMD,
