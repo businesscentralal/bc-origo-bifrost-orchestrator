@@ -24,11 +24,15 @@ codeunit 10035551 "Status Msg Handler ori"
         Setup: Record "Scheduler Setup ori";
         Entry: Record "Scheduled Entry ori";
         Mgt: Codeunit "Scheduler Mgt ori";
+        JobQueueEntry: Record "Job Queue Entry";
         ResponseJson: JsonObject;
         EntriesJson: JsonObject;
         StatusText: Text;
         StyleExpr: Text;
     begin
+        // Issue #302: the diagnostic fields come from Job Queue Entry, so the caller must be allowed to read it.
+        if not JobQueueEntry.ReadPermission() then
+            Error(JobQueueReadDeniedErr);
         Setup.GetRecordOnce();
 
         ResponseJson.Add('status', 'Success');
@@ -44,8 +48,71 @@ codeunit 10035551 "Status Msg Handler ori"
         Entry.SetRange(Blocked, false);
         EntriesJson.Add('active', Entry.Count());
         ResponseJson.Add('entries', EntriesJson);
+        ResponseJson.Add('managementJob', GetManagementJobJson(Mgt));
+        ResponseJson.Add('failedEntries', GetFailedEntriesJson());
 
         Argument.SetResponseJson(ResponseJson);
+    end;
+
+    local procedure GetManagementJobJson(Mgt: Codeunit "Scheduler Mgt ori"): JsonObject
+    var
+        JobQueueEntry: Record "Job Queue Entry";
+        ManagementJson: JsonObject;
+    begin
+        // Validated: a row hidden by a security filter raises the platform permission error instead of "NotFound".
+        JobQueueEntry.SecurityFiltering(SecurityFilter::Validated);
+        JobQueueEntry.SetLoadFields(Status, "Error Message");
+        if JobQueueEntry.Get(Mgt.GetManagementJobQueueId()) then begin
+            ManagementJson.Add('status', GetStatusName(JobQueueEntry));
+            ManagementJson.Add('errorMessage', CopyStr(JobQueueEntry."Error Message", 1, 250));
+        end else
+            ManagementJson.Add('status', NotFoundTok);
+        exit(ManagementJson);
+    end;
+
+    local procedure GetStatusName(JobQueueEntry: Record "Job Queue Entry"): Text
+    begin
+        // Untranslated, so the value is the same in every session language.
+        case JobQueueEntry.Status of
+            JobQueueEntry.Status::Ready:
+                exit('Ready');
+            JobQueueEntry.Status::"In Process":
+                exit('In Process');
+            JobQueueEntry.Status::Error:
+                exit('Error');
+            JobQueueEntry.Status::"On Hold":
+                exit('On Hold');
+            JobQueueEntry.Status::Finished:
+                exit('Finished');
+            else
+                exit('On Hold with Inactivity Timeout');
+        end;
+    end;
+
+    local procedure GetFailedEntriesJson(): JsonArray
+    var
+        JobQueueEntry: Record "Job Queue Entry";
+        Entry: Record "Scheduled Entry ori";
+        FailedJson: JsonArray;
+        ItemJson: JsonObject;
+    begin
+        JobQueueEntry.SecurityFiltering(SecurityFilter::Validated);
+        JobQueueEntry.SetLoadFields(ID, Status, "Object ID to Run", "Error Message");
+        JobQueueEntry.SetRange(Status, JobQueueEntry.Status::Error);
+        Entry.SetLoadFields(ID, Description, "Object ID to Run");
+        if JobQueueEntry.FindSet() then
+            repeat
+                if Entry.Get(JobQueueEntry.ID) then begin
+                    Clear(ItemJson);
+                    ItemJson.Add('id', Format(Entry.ID, 0, 4));
+                    ItemJson.Add('description', Entry.Description);
+                    ItemJson.Add('objectIdToRun', Entry."Object ID to Run");
+                    ItemJson.Add('jobQueueObjectIdToRun', JobQueueEntry."Object ID to Run");
+                    ItemJson.Add('errorMessage', CopyStr(JobQueueEntry."Error Message", 1, 250));
+                    FailedJson.Add(ItemJson);
+                end;
+            until JobQueueEntry.Next() = 0;
+        exit(FailedJson);
     end;
 
     /// <summary>
@@ -109,6 +176,8 @@ codeunit 10035551 "Status Msg Handler ori"
     end;
 
     var
+        JobQueueReadDeniedErr: Label 'Reading the orchestrator job queue diagnostics needs permission to read Job Queue Entry.', Comment = 'is-IS=Til að lesa greiningu vinnsluraðar þarf heimild til að lesa Job Queue Entry.';
+        NotFoundTok: Label 'NotFound', Locked = true;
         RestartedMsg: Label 'Orchestrator restarted.', Comment = 'is-IS=Áætlari endurræstur.';
         AlreadyRunningMsg: Label 'Orchestrator is already running.', Comment = 'is-IS=Áætlari er þegar í gangi.';
 }

@@ -12951,6 +12951,25 @@
           <note from="Developer" annotates="general" priority="2">is-IS=Bifröst töflugögn lestur</note>
           <note from="Xliff Generator" annotates="general" priority="3">PermissionSet BIFROST TblRead ori - Property Caption</note>
         </trans-unit>
+      
+        <trans-unit id="Codeunit 1397928927 - NamedType 349678201" size-unit="char" translate="yes" xml:space="preserve">
+          <source>The Orchestrator management job could not be re-armed after upgrade (%1). Run Orchestrator.Status.Restart.</source>
+          <target>Ekki tókst að endurvekja stjórnunarverk Orchestrator eftir uppfærslu (%1). Keyrðu Orchestrator.Status.Restart.</target>
+          <note from="Developer" annotates="general" priority="2">%1 = reason, is-IS=Ekki tókst að endurvekja stjórnunarverk Orchestrator eftir uppfærslu (%1). Keyrðu Orchestrator.Status.Restart.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Scheduler Mgt ori - NamedType RearmFailedErr</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 1397928927 - Method 865645511 - NamedType 1920994117" maxwidth="250" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Job Queue Orchestrator - Handler</source>
+          <target>Vinnsluraðari - Meðhöndlun</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Vinnsluraðari - Meðhöndlun</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Scheduler Mgt ori - Method InitManagementEntry - NamedType JobQueueEntryDescTxt</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 1369520475 - NamedType 1381598850" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Reading the orchestrator job queue diagnostics needs permission to read Job Queue Entry.</source>
+          <target>Til að lesa greiningu vinnsluraðar þarf heimild til að lesa Job Queue Entry.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Til að lesa greiningu vinnsluraðar þarf heimild til að lesa Job Queue Entry.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Status Msg Handler ori - NamedType JobQueueReadDeniedErr</note>
+        </trans-unit>
       </group>
     </body>
   </file>
