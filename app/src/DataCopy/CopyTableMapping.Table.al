@@ -346,24 +346,19 @@ table 10035632 "Copy Table Mapping ori"
     procedure SelectAllFields()
     var
         TableField: Record "Field";
-        CopyFieldMapping: Record "Copy Field Mapping ori";
+        FieldRule: Record "Copy Field Rule ori";
+        DestinationField: Record Field;
         IsHandled: Boolean;
     begin
         OnBeforeSelectAllFields(Rec, IsHandled);
         if IsHandled then
             exit;
-
-        if IsNullGuid(ID) then
+        if IsNullGuid(ID) or ("Source Table ID" = 0) or ("Destination Table ID" = 0) then
             exit;
-        if "Source Table ID" = 0 then
-            exit;
-        if "Destination Table ID" = 0 then
-            exit;
-        CopyFieldMapping.SetRange("Copy Table Mapping ID", ID);
-        if not CopyFieldMapping.IsEmpty() then
-            CopyFieldMapping.DeleteAll(true);
-
-        TableField.SetLoadFields(TableNo, "No.");
+        MappingCheck.CheckOwner(ID);
+        FieldRule.SetRange("Mapping ID", ID);
+        FieldRule.DeleteAll(false);
+        TableField.SetLoadFields(TableNo, "No.", Class, Enabled, ObsoleteState, Type, Len);
         TableField.SetRange(TableNo, "Source Table ID");
         TableField.SetRange(Class, TableField.Class::Normal);
         TableField.SetRange("No.", 0, 1999999999);
@@ -372,18 +367,46 @@ table 10035632 "Copy Table Mapping ori"
         OnAfterFilterTableFieldsBeforeSelectAllFields(Rec, TableField);
         if TableField.FindSet() then
             repeat
-                IsHandled := false;
-                CopyFieldMapping.Init();
-                CopyFieldMapping."Copy Table Mapping ID" := ID;
-                CopyFieldMapping."Source Table ID" := Rec."Source Table ID";
-                CopyFieldMapping."Destination Table ID" := Rec."Destination Table ID";
-                CopyFieldMapping.Validate("Source Field ID", TableField."No.");
-                OnAfterPopulatingCopyFieldMappingBeforeInsert(Rec, TableField, CopyFieldMapping, IsHandled);
-                if not IsHandled then
-                    CopyFieldMapping.Insert(true);
+                if DestinationField.Get("Destination Table ID", TableField."No.") then
+                    if CompatibleDestination(TableField, DestinationField) then begin
+                        FieldRule.Init();
+                        FieldRule."Mapping ID" := ID;
+                        FieldRule."Source Field ID" := TableField."No.";
+                        FieldRule."Destination Field ID" := DestinationField."No.";
+                        FieldRule.Transform := FieldRule.Transform::Copy;
+                        IsHandled := false;
+                        OnAfterPopulatingCopyFieldRuleBeforeInsert(Rec, TableField, FieldRule, IsHandled);
+                        if not IsHandled then
+                            if TryValidateSuggestedRule(FieldRule) then
+                                FieldRule.Insert(false)
+                            else
+                                ClearLastError();
+                    end;
             until TableField.Next() = 0;
+        OnAfterSelectAllFieldRules(Rec, TableField, FieldRule);
+        MappingCheck.TouchHeader(ID);
+        Find();
+    end;
 
-        OnAfterSelectAllFields(Rec, TableField, CopyFieldMapping);
+    local procedure CompatibleDestination(Source: Record Field; Destination: Record Field): Boolean
+    begin
+        if (Destination.Class <> Source.Class) or (Destination.Enabled <> Source.Enabled) or
+            not (Destination.ObsoleteState in [Destination.ObsoleteState::No, Destination.ObsoleteState::Pending])
+        then
+            exit(false);
+        case Source.Type of
+            Source.Type::Code, Source.Type::Text:
+                exit((Destination.Type in [Source.Type::Code, Source.Type::Text]) and (Destination.Len >= Source.Len));
+            Source.Type::Integer:
+                exit(Destination.Type in [Source.Type::Integer, Source.Type::BigInteger]);
+        end;
+        exit(Destination.Type = Source.Type);
+    end;
+
+    [TryFunction]
+    local procedure TryValidateSuggestedRule(FieldRule: Record "Copy Field Rule ori")
+    begin
+        MappingCheck.ValidateRuleRecord(FieldRule);
     end;
 
     /// <summary>
@@ -793,13 +816,25 @@ table 10035632 "Copy Table Mapping ori"
     begin
     end;
 
+    [Obsolete('Use the Copy Field Rule ori replacement event (#301).', '28.0.8.0')]
     [IntegrationEvent(false, false)]
     local procedure OnAfterPopulatingCopyFieldMappingBeforeInsert(Rec: Record "Copy Table Mapping ori"; TableField: Record Field; var CopyFieldMapping: Record "Copy Field Mapping ori"; var IsHandled: Boolean)
     begin
     end;
 
+    [Obsolete('Use the Copy Field Rule ori replacement event (#301).', '28.0.8.0')]
     [IntegrationEvent(false, false)]
     local procedure OnAfterSelectAllFields(var Rec: Record "Copy Table Mapping ori"; TableField: Record "Field"; CopyFieldMapping: Record "Copy Field Mapping ori")
+    begin
+    end;
+
+    [IntegrationEvent(false, false)]
+    local procedure OnAfterPopulatingCopyFieldRuleBeforeInsert(Rec: Record "Copy Table Mapping ori"; TableField: Record Field; var FieldRule: Record "Copy Field Rule ori"; var IsHandled: Boolean)
+    begin
+    end;
+
+    [IntegrationEvent(false, false)]
+    local procedure OnAfterSelectAllFieldRules(var Rec: Record "Copy Table Mapping ori"; TableField: Record Field; FieldRule: Record "Copy Field Rule ori")
     begin
     end;
 

@@ -36,6 +36,7 @@ codeunit 96474 "Copy Mapping Author Tests ori"
         Mapping: Record "Copy Table Mapping ori";
         Rule: Record "Copy Field Rule ori";
         Card: TestPage "Copy Table Mapping Card ori";
+        Fields: TestPage "Copy Fields Mapping ori";
         Row: JsonObject;
         Response: JsonObject;
         Request: JsonObject;
@@ -99,6 +100,14 @@ codeunit 96474 "Copy Mapping Author Tests ori"
         Card.GoToRecord(Mapping);
         Assert.AreEqual(Mapping.Code, Card.Code.Value(), 'Card shows authored header');
         Card.Close();
+        Rule.Get(MappingId, 2);
+        Fields.OpenEdit();
+        Fields.GoToRecord(Rule);
+        Fields.Transform.AssertEquals('Constant');
+        Fields."Source Field ID".AssertEquals(0);
+        Fields."Argument 1".AssertEquals('ValitorPay');
+        Fields."Destination Field Caption".AssertEquals('Provider');
+        Fields.Close();
         Cleanup(MappingId);
     end;
 
@@ -996,6 +1005,171 @@ codeunit 96474 "Copy Mapping Author Tests ori"
             Assert.IsFalse(Mapping.Get(MappingId), 'Tracked mapping removed');
         Assert.AreEqual(0, CreatedMappings.Count(), 'Tracking list cleared');
         Assert.IsFalse(WriteCoverageActive, 'Change Log coverage restored');
+    end;
+
+    /// <summary>#301 AC1/2: a destination-first, source-less rule can be created, edited and deleted in the page.</summary>
+    [Test]
+    procedure AC301_PageCreatesConstantRule()
+    var
+        Rule: Record "Copy Field Rule ori";
+        Fields: TestPage "Copy Fields Mapping ori";
+        MappingId: Guid;
+    begin
+        // Story #301 AC1/2 | Time: none | Risk: page edits use the real owner/version triggers.
+        Initialize();
+        MappingId := CreateHeader();
+        Fields.OpenEdit();
+        Fields.Filter.SetFilter("Mapping ID", Format(MappingId, 0, 4));
+        Fields.New();
+        Fields."Destination Field ID".SetValue(2);
+        Fields.Transform.SetValue('Constant');
+        Fields."Argument 1".SetValue('X301-CREATED');
+        Fields.Close();
+        Rule.Get(MappingId, 2);
+        Assert.AreEqual(0, Rule."Source Field ID", 'No source is required');
+        Assert.AreEqual(Rule.Transform::Constant, Rule.Transform, 'Page stored the transform');
+        Fields.OpenEdit();
+        Fields.GoToRecord(Rule);
+        Fields."Argument 1".SetValue('X301-EDITED');
+        Fields.Close();
+        Rule.Get(MappingId, 2);
+        Assert.AreEqual('X301-EDITED', Rule."Argument 1", 'Page edit saved');
+        Fields.OpenEdit();
+        Fields.GoToRecord(Rule);
+        Fields.ClearDestinationMapping.Invoke();
+        Fields.Close();
+        Assert.IsFalse(Rule.Get(MappingId, 2), 'Clear Destination Mapping deletes the rule');
+        Cleanup(MappingId);
+    end;
+
+    /// <summary>#301 AC5: a foreign caller cannot insert, edit or delete rules through the page.</summary>
+    [Test]
+    procedure AC301_PageForeignOwnerIsRefused()
+    var
+        Rule: Record "Copy Field Rule ori";
+        Hooks: Codeunit "Copy Mapping Author Tests ori";
+        Fields: TestPage "Copy Fields Mapping ori";
+        Row: JsonObject;
+        MappingId: Guid;
+    begin
+        // Story #301 AC5 | Time: none | Risk: synthetic caller seam only, no sign-in changes.
+        Initialize();
+        MappingId := CreateHeader();
+        Row := RuleRow(MappingId, 2);
+        Row.Add('Transform', 'Constant');
+        Row.Add('Argument 1', 'X301-OWNER');
+        SetRow(Database::"Copy Field Rule ori", Row, true);
+        Rule.Get(MappingId, 2);
+        Fields.OpenEdit();
+        Fields.GoToRecord(Rule);
+        Hooks.SetCaller(CreateGuid());
+        BindSubscription(Hooks);
+        Fields."Argument 1".SetValue('X301-FOREIGN');
+        asserterror Fields.Close();
+        Assert.ExpectedError('NotFound');
+        UnbindSubscription(Hooks);
+        // Closing after the refusal is safe with the original value restored by its owner.
+        Fields."Argument 1".SetValue('X301-OWNER');
+        Fields.Close();
+        Fields.OpenEdit();
+        Fields.GoToRecord(Rule);
+        BindSubscription(Hooks);
+        asserterror Fields.ClearDestinationMapping.Invoke();
+        Assert.ExpectedError('NotFound');
+        UnbindSubscription(Hooks);
+        Fields.Close();
+        BindSubscription(Hooks);
+        asserterror InsertPageConstant(MappingId);
+        Assert.ExpectedError('NotFound');
+        UnbindSubscription(Hooks);
+        Rule.Get(MappingId, 2);
+        Assert.AreEqual('X301-OWNER', Rule."Argument 1", 'Foreign caller changed nothing');
+        Cleanup(MappingId);
+    end;
+
+    local procedure InsertPageConstant(MappingId: Guid)
+    var
+        Fields: TestPage "Copy Fields Mapping ori";
+    begin
+        Fields.OpenEdit();
+        Fields.Filter.SetFilter("Mapping ID", Format(MappingId, 0, 4));
+        Fields.New();
+        Fields."Destination Field ID".SetValue(8);
+        Fields.Transform.SetValue('Constant');
+        Fields."Argument 1".SetValue('X301-FOREIGN');
+        Fields.Close();
+    end;
+
+    /// <summary>#301 AC5: field validation rejects sensitive Constant/ValueMap and a classification downgrade.</summary>
+    [Test]
+    procedure AC301_PageSensitivityIsRefused()
+    var
+        Rule: Record "Copy Field Rule ori";
+        Hooks: Codeunit "Copy Mapping Author Tests ori";
+        Fields: TestPage "Copy Fields Mapping ori";
+        MappingId: Guid;
+    begin
+        // Story #301 AC5 | Time: none | Risk: metadata restriction, never a sensitive value.
+        Initialize();
+        MappingId := CreateHeader();
+        Rule."Mapping ID" := MappingId;
+        Rule."Destination Field ID" := 4;
+        Rule."Source Field ID" := 3;
+        Rule.Insert(true);
+        Fields.OpenEdit();
+        Fields.GoToRecord(Rule);
+        Hooks.SetRestrictions(false, false, true);
+        BindSubscription(Hooks);
+        asserterror Fields.Transform.SetValue('Constant');
+        Assert.ExpectedError('ClassificationDowngrade');
+        asserterror Fields.Transform.SetValue('ValueMap');
+        Assert.ExpectedError('ClassificationDowngrade');
+        asserterror Fields."Source Field ID".SetValue(3);
+        Assert.ExpectedError('ClassificationDowngrade');
+        UnbindSubscription(Hooks);
+        Fields.Close();
+        Cleanup(MappingId);
+    end;
+
+    /// <summary>#301 AC8: card field validation suggests only allowed matches, increments once and leaves a saveable header.</summary>
+    [Test]
+    procedure AC301_CardSuggestsRulesOneVersion()
+    var
+        Mapping: Record "Copy Table Mapping ori";
+        Rule: Record "Copy Field Rule ori";
+        Hooks: Codeunit "Copy Mapping Author Tests ori";
+        Card: TestPage "Copy Table Mapping Card ori";
+        MappingId: Guid;
+        PreviousVersion: Integer;
+    begin
+        // Story #301 AC8 | Time: none | Risk: card save after TouchHeader must not use a stale record.
+        Initialize();
+        MappingId := CreateHeader();
+        Mapping.Get(MappingId);
+        Mapping."Source Table ID" := Database::"Test Copy Parent ori";
+        Mapping."Destination Table ID" := Database::"Test Copy Child ori";
+        Mapping.Modify(true);
+        PreviousVersion := Mapping.Version;
+        Card.OpenEdit();
+        Card.GoToRecord(Mapping);
+        Card."Destination Table ID".SetValue(Database::"Test Copy Child ori");
+        Card.Description.SetValue('X301-SAVE-AFTER-SUGGEST');
+        Card.Close();
+        Mapping.Find();
+        Assert.AreEqual(PreviousVersion + 2, Mapping.Version, 'One suggestion bump and one description edit');
+        Rule.SetRange("Mapping ID", MappingId);
+        Assert.AreEqual(3, Rule.Count(), 'Only the three matching fields');
+        // A target-field policy refuses the only compatible author fixture pair without a message.
+        Mapping."Source Table ID" := Database::"Test Copy Author Source ori";
+        Mapping."Destination Table ID" := Database::"Test Copy Author Target ori";
+        Rule.DeleteAll(false);
+        Mapping.Modify(true);
+        Hooks.SetParentFieldRestriction(true);
+        BindSubscription(Hooks);
+        Mapping.SelectAllFields();
+        UnbindSubscription(Hooks);
+        Assert.IsFalse(Rule.Get(MappingId, 2), 'A policy-refused field is omitted');
+        Cleanup(MappingId);
     end;
 
     local procedure CreateHeader(): Guid

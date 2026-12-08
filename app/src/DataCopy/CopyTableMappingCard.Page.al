@@ -142,7 +142,7 @@ page 10035613 "Copy Table Mapping Card ori"
                 Caption = 'Field Mapping', Comment = 'is-IS=Vörpun reita';
                 Image = Relationship;
                 RunObject = page "Copy Fields Mapping ori";
-                RunPageLink = "Copy Table Mapping ID" = field(ID);
+                RunPageLink = "Mapping ID" = field(ID);
                 ToolTip = 'View or edit the field mapping for the selected table mapping.', Comment = 'is-IS=Skoða eða breyta reitavörpun fyrir valda töfluvörpun.';
             }
         }

@@ -19,6 +19,7 @@ codeunit 10035624 "Internal Copy Table ori" implements "Copy Table Data Transfer
 
     var
         CopyTableEvents: Codeunit "Copy Table Events ori";
+        SkipCurrentRow: Boolean;
         LastInsertedCount: Integer;
         LastModifiedCount: Integer;
         LastUnchangedCount: Integer;
@@ -74,23 +75,31 @@ codeunit 10035624 "Internal Copy Table ori" implements "Copy Table Data Transfer
         WriteFieldNos: List of [Integer];
         IsHandled: Boolean;
         RecordExists: Boolean;
+        ValueChanged: Boolean;
     begin
         OnBeforeCopyEntry(TableMapping, SourceRecRef, IsHandled);
         if IsHandled then
             exit;
 
+        SkipCurrentRow := false;
         // The destination record is built in a temporary buffer; only Data.Records.Set writes the real table.
         DestRecRef.Open(TableMapping."Destination Table ID", true);
         DestRecRef.Init();
         CopyFields(TableMapping.ID, SourceRecRef, DestRecRef, true, false, WriteFieldNos);
+        if RowSkipped() then
+            exit;
         RecordExists := FindExisting(DestRecRef, ExistingRecRef);
 
         if not RecordExists then begin
             DestRecRef.Init();
             Clear(WriteFieldNos);
             CopyFields(TableMapping.ID, SourceRecRef, DestRecRef, true, false, WriteFieldNos);
+            if RowSkipped() then
+                exit;
             ApplyConfigurationPackage(DestRecRef, TableMapping."Data Template Code", WriteFieldNos);
             CopyFields(TableMapping.ID, SourceRecRef, DestRecRef, false, false, WriteFieldNos);
+            if RowSkipped() then
+                exit;
             OnBeforeInsertNewEntry(TableMapping, SourceRecRef, DestRecRef, IsHandled);
             if not IsHandled then begin
                 WriteThroughFoundation(DestRecRef, WriteFieldNos);
@@ -101,12 +110,16 @@ codeunit 10035624 "Internal Copy Table ori" implements "Copy Table Data Transfer
             OnBeforeUpdateExistingEntry(TableMapping, SourceRecRef, ExistingRecRef, IsHandled);
             CopyExistingValues(ExistingRecRef, DestRecRef);
             Clear(WriteFieldNos);
-            if not IsHandled then
-                if CopyFields(TableMapping.ID, SourceRecRef, DestRecRef, false, true, WriteFieldNos) then begin
+            if not IsHandled then begin
+                ValueChanged := CopyFields(TableMapping.ID, SourceRecRef, DestRecRef, false, true, WriteFieldNos);
+                if RowSkipped() then
+                    exit;
+                if ValueChanged then begin
                     WriteThroughFoundation(DestRecRef, WriteFieldNos);
                     LastModifiedCount += 1;
                 end else
                     LastUnchangedCount += 1;
+            end;
             OnAfterCopyEntry(false, DestRecRef, TableMapping, SourceRecRef);
         end;
     end;
@@ -164,23 +177,10 @@ codeunit 10035624 "Internal Copy Table ori" implements "Copy Table Data Transfer
         OnAfterApplyConfigurationPackage(LocalRecRef, DataTemplateCode);
     end;
 
-    local procedure ApplyTransformationRule(TransformationRuleCode: Code[20]; var FieldValue: Text)
-    var
-        TransformationRule: Record "Transformation Rule";
-        IsHandled: Boolean;
-    begin
-        OnBeforeApplyTransformationRule(TransformationRuleCode, FieldValue, IsHandled);
-        if IsHandled then
-            exit;
-
-        TransformationRule.Get(TransformationRuleCode);
-        FieldValue := TransformationRule.TransformText(FieldValue);
-        OnAfterApplyTransformationRule(TransformationRule, FieldValue);
-    end;
-
     local procedure CopyFields(TableMappingID: Guid; var SourceRecRef: RecordRef; var DestRecRef: RecordRef; PrimaryKeyFields: Boolean; ExistingRecord: Boolean; var WriteFieldNos: List of [Integer]) HasChangedValue: Boolean
     var
-        FieldMapping: Record "Copy Field Mapping ori";
+        FieldRule: Record "Copy Field Rule ori";
+        TempSequences: Record Integer temporary;
         DestFldRef: FieldRef;
         IsHandled: Boolean;
         ValueChanged: Boolean;
@@ -188,61 +188,71 @@ codeunit 10035624 "Internal Copy Table ori" implements "Copy Table Data Transfer
         OnBeforeCopyFields(TableMappingID, SourceRecRef, DestRecRef, IsHandled);
         if IsHandled then
             exit;
-
-        FieldMapping.SetRange("Copy Table Mapping ID", TableMappingID);
-        FieldMapping.SetFilter("Destination Field ID", '<>%1', 0);
-        FieldMapping.SetRange("Is Part Of Primary Key", PrimaryKeyFields);
-        if not FieldMapping.FindSet() then
-            exit;
-        repeat
-            DestFldRef := DestRecRef.Field(FieldMapping."Destination Field ID");
-            ValueChanged := CopyValue(FieldMapping, SourceRecRef, DestFldRef);
-            if (not ExistingRecord) or ValueChanged then
-                AddFieldNo(WriteFieldNos, FieldMapping."Destination Field ID");
-            HasChangedValue := HasChangedValue or ValueChanged;
-        until FieldMapping.Next() = 0;
+        FieldRule.SetRange("Mapping ID", TableMappingID);
+        if FieldRule.FindSet() then
+            repeat
+                if not TempSequences.Get(FieldRule."Sequence No.") then begin
+                    TempSequences.Number := FieldRule."Sequence No.";
+                    TempSequences.Insert();
+                end;
+            until FieldRule.Next() = 0;
+        if TempSequences.FindSet() then
+            repeat
+                FieldRule.SetRange("Sequence No.", TempSequences.Number);
+                if FieldRule.FindSet() then
+                    repeat
+                        if IsPrimaryKeyField(DestRecRef, FieldRule."Destination Field ID") = PrimaryKeyFields then begin
+                            DestFldRef := DestRecRef.Field(FieldRule."Destination Field ID");
+                            ValueChanged := CopyValue(FieldRule, SourceRecRef, DestFldRef);
+                            if SkipCurrentRow then
+                                exit(false);
+                            if (not ExistingRecord) or ValueChanged then
+                                AddFieldNo(WriteFieldNos, FieldRule."Destination Field ID");
+                            HasChangedValue := HasChangedValue or ValueChanged;
+                        end;
+                    until FieldRule.Next() = 0;
+            until TempSequences.Next() = 0;
         OnAfterCopyFields(TableMappingID, SourceRecRef, DestRecRef, PrimaryKeyFields, ExistingRecord, HasChangedValue);
     end;
 
-    local procedure CopyValue(FieldMapping: Record "Copy Field Mapping ori"; var SourceRecRef: RecordRef; var DestFldRef: FieldRef) HasChangedValue: Boolean
+    local procedure IsPrimaryKeyField(Destination: RecordRef; FieldNo: Integer): Boolean
     var
+        PrimaryKey: KeyRef;
+        Index: Integer;
+    begin
+        PrimaryKey := Destination.KeyIndex(1);
+        for Index := 1 to PrimaryKey.FieldCount() do
+            if PrimaryKey.FieldIndex(Index).Number() = FieldNo then
+                exit(true);
+        exit(false);
+    end;
+
+    local procedure CopyValue(FieldMapping: Record "Copy Field Rule ori"; var SourceRecRef: RecordRef; var DestFldRef: FieldRef) HasChangedValue: Boolean
+    var
+        MappingCheck: Codeunit "Copy Mapping Check ori";
         SourceFldRef: FieldRef;
         OldValueText: Text;
         IsHandled: Boolean;
-        SrcFldValueAsText: Text;
     begin
         OnBeforeCopyValue(FieldMapping, SourceRecRef, DestFldRef, IsHandled);
         if IsHandled then
             exit;
-
         OldValueText := Format(DestFldRef.Value(), 0, 9);
-        SourceFldRef := SourceRecRef.Field(FieldMapping."Source Field ID");
-        if FieldMapping."Transformation Rule" <> '' then begin
-            SrcFldValueAsText := Format(SourceFldRef.Value(), 0, 9);
-            ApplyTransformationRule(FieldMapping."Transformation Rule", SrcFldValueAsText);
-            EvaluateFieldValue(SrcFldValueAsText, DestFldRef);
-        end else begin
-            if SourceFldRef.Type() = FieldType::Blob then
-                SourceFldRef.CalcField();
-            OnBeforeSetDestinationFieldValue(SourceFldRef, DestFldRef, IsHandled);
-            if not IsHandled then
-                DestFldRef.Value(SourceFldRef.Value());
-        end;
+        if FieldMapping."Source Field ID" <> 0 then
+            SourceFldRef := SourceRecRef.Field(FieldMapping."Source Field ID");
+        SkipCurrentRow := not MappingCheck.ApplyRule(FieldMapping, SourceFldRef, DestFldRef);
+        if SkipCurrentRow then
+            exit(false);
         HasChangedValue := Format(DestFldRef.Value(), 0, 9) <> OldValueText;
         OnAfterCopyValue(FieldMapping, SourceRecRef, DestFldRef);
     end;
 
-    local procedure EvaluateFieldValue(Value: Text; var DestFldRef: FieldRef) Success: Boolean
-    var
-        ConfigValidateMgt: Codeunit "Config. Validate Management";
-        IsHandled: Boolean;
+    local procedure RowSkipped(): Boolean
     begin
-        OnBeforeEvaluateFieldValue(Value, DestFldRef, Success, IsHandled);
-        if IsHandled then
-            exit;
-
-        Success := ConfigValidateMgt.EvaluateTextToFieldRef(Value, DestFldRef, false);
-        OnAfterEvaluateFieldValue(Value, DestFldRef, Success);
+        if not SkipCurrentRow then
+            exit(false);
+        LastUnchangedCount += 1;
+        exit(true);
     end;
 
     local procedure AddFieldNo(var FieldNos: List of [Integer]; FieldNo: Integer)
@@ -327,11 +337,6 @@ codeunit 10035624 "Internal Copy Table ori" implements "Copy Table Data Transfer
     end;
 
     [IntegrationEvent(false, false)]
-    local procedure OnAfterApplyTransformationRule(TransformationRule: Record "Transformation Rule"; var FieldValue: Text)
-    begin
-    end;
-
-    [IntegrationEvent(false, false)]
     local procedure OnAfterCopyEntry(EntryCreated: Boolean; DestRecRef: RecordRef; var TableMapping: Record "Copy Table Mapping ori"; SourceRecRef: RecordRef)
     begin
     end;
@@ -342,17 +347,7 @@ codeunit 10035624 "Internal Copy Table ori" implements "Copy Table Data Transfer
     end;
 
     [IntegrationEvent(false, false)]
-    local procedure OnAfterCopyValue(FieldMapping: Record "Copy Field Mapping ori"; var SourceRecRef: RecordRef; var DestFldRef: FieldRef)
-    begin
-    end;
-
-    [IntegrationEvent(false, false)]
-    local procedure OnAfterEvaluateFieldValue(Value: Text; var DestFldRef: FieldRef; var Success: Boolean)
-    begin
-    end;
-
-    [IntegrationEvent(false, false)]
-    local procedure OnBeforeApplyTransformationRule(TransformationRuleCode: Code[20]; var FieldValue: Text; var IsHandled: Boolean)
+    local procedure OnAfterCopyValue(FieldMapping: Record "Copy Field Rule ori"; var SourceRecRef: RecordRef; var DestFldRef: FieldRef)
     begin
     end;
 
@@ -367,22 +362,12 @@ codeunit 10035624 "Internal Copy Table ori" implements "Copy Table Data Transfer
     end;
 
     [IntegrationEvent(false, false)]
-    local procedure OnBeforeCopyValue(FieldMapping: Record "Copy Field Mapping ori"; var SourceRecRef: RecordRef; var DestFldRef: FieldRef; var IsHandled: Boolean)
-    begin
-    end;
-
-    [IntegrationEvent(false, false)]
-    local procedure OnBeforeEvaluateFieldValue(Value: Text; var DestFldRef: FieldRef; var Success: Boolean; var IsHandled: Boolean)
+    local procedure OnBeforeCopyValue(FieldMapping: Record "Copy Field Rule ori"; var SourceRecRef: RecordRef; var DestFldRef: FieldRef; var IsHandled: Boolean)
     begin
     end;
 
     [IntegrationEvent(false, false)]
     local procedure OnBeforeInsertNewEntry(var TableMapping: Record "Copy Table Mapping ori"; SourceRecRef: RecordRef; var DestRecRef: RecordRef; var IsHandled: Boolean)
-    begin
-    end;
-
-    [IntegrationEvent(false, false)]
-    local procedure OnBeforeSetDestinationFieldValue(SourceFldRef: FieldRef; var DestFldRef: FieldRef; var IsHandled: Boolean)
     begin
     end;
 

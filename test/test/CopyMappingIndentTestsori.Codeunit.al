@@ -94,12 +94,12 @@ codeunit 96459 "Copy Mapping Indent Tests ori"
     local procedure ResetFixtures()
     var
         Mapping: Record "Copy Table Mapping ori";
-        FieldMapping: Record "Copy Field Mapping ori";
+        FieldMapping: Record "Copy Field Rule ori";
     begin
         Mapping.SetFilter("Source Table ID", '%1|%2|%3', Database::"Test Copy Parent ori", Database::"Test Copy Child ori", Database::"Test Run Marker");
         if Mapping.FindSet() then
             repeat
-                FieldMapping.SetRange("Copy Table Mapping ID", Mapping.ID);
+                FieldMapping.SetRange("Mapping ID", Mapping.ID);
                 FieldMapping.DeleteAll(false);
             until Mapping.Next() = 0;
         Mapping.DeleteAll(false);

@@ -13,6 +13,9 @@ table 10035633 "Copy Field Mapping ori"
     DataClassification = SystemMetadata;
     AllowInCustomizations = AsReadOnly;
     Access = Public;
+    ObsoleteState = Pending;
+    ObsoleteReason = 'Use Copy Field Rule ori; legacy lines are converted by the upgrade for issue #301.';
+    ObsoleteTag = '28.0.8.0';
 
     fields
     {

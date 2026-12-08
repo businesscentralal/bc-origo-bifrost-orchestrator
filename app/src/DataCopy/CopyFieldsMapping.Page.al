@@ -1,15 +1,15 @@
 namespace Origo.Bifrost.Orchestrator;
 
-/// <summary>
-/// Lists the field mappings of one Copy Table Mapping, source field to destination field with an optional
-/// Transformation Rule (port of Tools for Power Users "Copy Fields Mapping").
-/// </summary>
+using System.Reflection;
+
+/// <summary>Edits the shared destination-keyed field rules of one owned Copy Table Mapping.</summary>
 page 10035614 "Copy Fields Mapping ori"
 {
     ApplicationArea = All;
     Caption = 'Copy Fields Mapping', Comment = 'is-IS=Reitaafritun - vörpun';
     PageType = List;
-    SourceTable = "Copy Field Mapping ori";
+    DelayedInsert = true;
+    SourceTable = "Copy Field Rule ori";
     UsageCategory = None;
     ContextSensitiveHelpPage = 'playbooks';
 
@@ -19,25 +19,66 @@ page 10035614 "Copy Fields Mapping ori"
         {
             repeater(General)
             {
-                field("Source Field ID"; Rec."Source Field ID")
-                {
-                    LookupPageId = "Copy Tbl. Fields Selection ori";
-                }
-                field("Source Field Caption"; Rec."Source Field Caption")
-                {
-                }
                 field("Destination Field ID"; Rec."Destination Field ID")
                 {
-                    LookupPageId = "Copy Tbl. Fields Selection ori";
+                    Editable = NewRule;
+                    ShowMandatory = true;
+                    trigger OnLookup(var Text: Text): Boolean
+                    begin
+                        exit(LookupField(false));
+                    end;
                 }
-                field("Destination Field Caption"; Rec."Destination Field Caption")
+                field("Destination Field Caption"; DestinationCaption)
+                {
+                    Caption = 'Destination Field Caption', Comment = 'is-IS=Texti viðtökureits';
+                    ToolTip = 'Shows the destination field name.', Comment = 'is-IS=Sýnir heiti viðtökureits.';
+                    Editable = false;
+                }
+                field("Source Field ID"; Rec."Source Field ID")
+                {
+                    trigger OnLookup(var Text: Text): Boolean
+                    begin
+                        exit(LookupField(true));
+                    end;
+                }
+                field("Source Field Caption"; SourceCaption)
+                {
+                    Caption = 'Source Field Caption', Comment = 'is-IS=Texti upprunareits';
+                    ToolTip = 'Shows the source field name, or blank for a source-less rule.', Comment = 'is-IS=Sýnir heiti upprunareits eða autt fyrir reglu án upprunareits.';
+                    Editable = false;
+                }
+                field("Transform"; Rec."Transform")
                 {
                 }
-                field("Transformation Rule"; Rec."Transformation Rule")
+                field("Argument 1"; Rec."Argument 1")
                 {
                 }
-                field("Is Part Of Primary Key"; Rec."Is Part Of Primary Key")
+                field("Argument 2"; Rec."Argument 2")
                 {
+                }
+                field("Argument 3"; Rec."Argument 3")
+                {
+                }
+                field("Value Map Code"; Rec."Value Map Code")
+                {
+                }
+                field("Transformation Rule"; Rec."BC Transformation Rule")
+                {
+                }
+                field("Require Related"; Rec."Require Related")
+                {
+                }
+                field("Validate Field"; Rec."Validate Field")
+                {
+                }
+                field("Sequence No."; Rec."Sequence No.")
+                {
+                }
+                field("Is Part Of Primary Key"; IsPrimaryKey)
+                {
+                    Caption = 'Is Part Of Primary Key', Comment = 'is-IS=Er hluti af frumlykli';
+                    ToolTip = 'Shows whether the destination field belongs to the primary key.', Comment = 'is-IS=Sýnir hvort viðtökureitur tilheyrir frumlykli.';
+                    Editable = false;
                 }
             }
         }
@@ -50,12 +91,10 @@ page 10035614 "Copy Fields Mapping ori"
             {
                 Caption = 'Clear Destination Mapping', Comment = 'is-IS=Hreinsa vörpun viðtökustaðar.';
                 Image = Restore;
-                ToolTip = 'Clears the Destination Field ID field.', Comment = 'is-IS=Hreinsar reitarkenni viðtökustaðar.';
-
+                ToolTip = 'Deletes the selected destination field rule.', Comment = 'is-IS=Eyðir valinni reglu viðtökureits.';
                 trigger OnAction()
                 begin
-                    Rec."Destination Field ID" := 0;
-                    Rec.Modify(true);
+                    Rec.Delete(true);
                 end;
             }
         }
@@ -72,9 +111,69 @@ page 10035614 "Copy Fields Mapping ori"
 
     trigger OnNewRecord(BelowxRec: Boolean)
     var
-        TableMappingId: Guid;
+        MappingId: Guid;
     begin
-        if Evaluate(TableMappingId, Rec.GetFilter("Copy Table Mapping ID")) then
-            Rec.Validate("Copy Table Mapping ID", TableMappingId);
+        if Evaluate(MappingId, Rec.GetFilter("Mapping ID")) then
+            Rec.Validate("Mapping ID", MappingId);
+        NewRule := true;
+        UpdateMetadata();
     end;
+
+    trigger OnAfterGetRecord()
+    begin
+        UpdateMetadata();
+    end;
+
+    trigger OnAfterGetCurrRecord()
+    begin
+        NewRule := IsNullGuid(Rec.SystemId);
+        UpdateMetadata();
+    end;
+
+    local procedure UpdateMetadata()
+    var
+        Header: Record "Copy Table Mapping ori";
+        TableField: Record Field;
+    begin
+        Clear(SourceCaption);
+        Clear(DestinationCaption);
+        IsPrimaryKey := false;
+        if not Header.Get(Rec."Mapping ID") then
+            exit;
+        if TableField.Get(Header."Source Table ID", Rec."Source Field ID") then
+            SourceCaption := TableField."Field Caption";
+        if TableField.Get(Header."Destination Table ID", Rec."Destination Field ID") then begin
+            DestinationCaption := TableField."Field Caption";
+            IsPrimaryKey := TableField.IsPartOfPrimaryKey;
+        end;
+    end;
+
+    local procedure LookupField(Source: Boolean): Boolean
+    var
+        Header: Record "Copy Table Mapping ori";
+        TableField: Record Field;
+        Selection: Page "Copy Tbl. Fields Selection ori";
+    begin
+        Header.Get(Rec."Mapping ID");
+        if Source then
+            Selection.SetTableId(Header."Source Table ID")
+        else
+            Selection.SetTableId(Header."Destination Table ID");
+        Selection.LookupMode(true);
+        if Selection.RunModal() <> Action::LookupOK then
+            exit(false);
+        Selection.GetRecord(TableField);
+        if Source then
+            Rec.Validate("Source Field ID", TableField."No.")
+        else
+            Rec.Validate("Destination Field ID", TableField."No.");
+        UpdateMetadata();
+        exit(true);
+    end;
+
+    var
+        SourceCaption: Text[250];
+        DestinationCaption: Text[250];
+        IsPrimaryKey: Boolean;
+        NewRule: Boolean;
 }

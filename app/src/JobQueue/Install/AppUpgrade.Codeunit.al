@@ -6,6 +6,7 @@ namespace Origo.Bifrost.Orchestrator;
 using System.DataAdministration;
 using System.Environment.Configuration;
 using System.Upgrade;
+using System.Reflection;
 
 codeunit 10035538 "App Upgrade ori"
 {
@@ -32,6 +33,7 @@ codeunit 10035538 "App Upgrade ori"
         DropLegacySecretKeys();
         RegisterSecrets();
         SetCommitAfterStepOnExistingSteps();
+        ConvertLegacyFieldMappings();
         RearmManagementJob();
     end;
 
@@ -56,6 +58,68 @@ codeunit 10035538 "App Upgrade ori"
             exit;
         CommitGroup.SetCommitAfterStepOnExistingSteps();
         UpgradeTag.SetUpgradeTag(CommitAfterStepUpgradeTagTok);
+    end;
+
+    /// <summary>Converts retained legacy lines once, preserving header ownership and version without running owner triggers.</summary>
+    internal procedure ConvertLegacyFieldMappings()
+    var
+        Header: Record "Copy Table Mapping ori";
+        Rule: Record "Copy Field Rule ori";
+        UpgradeTag: Codeunit "Upgrade Tag";
+        DroppedLines: Integer;
+    begin
+        if UpgradeTag.HasUpgradeTag(FieldRulesUpgradeTagTok) then
+            exit;
+        Header.SetLoadFields(ID, "Destination Table ID");
+        if Header.FindSet() then
+            repeat
+                Rule.SetRange("Mapping ID", Header.ID);
+                if Rule.IsEmpty() then
+                    ConvertMappingLines(Header, DroppedLines);
+            until Header.Next() = 0;
+        if DroppedLines > 0 then
+            Session.LogMessage('ORI000301', StrSubstNo(DuplicateLinesTok, DroppedLines), Verbosity::Normal,
+                DataClassification::SystemMetadata, TelemetryScope::ExtensionPublisher, 'Category', 'Upgrade');
+        UpgradeTag.SetUpgradeTag(FieldRulesUpgradeTagTok);
+    end;
+
+    local procedure ConvertMappingLines(Header: Record "Copy Table Mapping ori"; var DroppedLines: Integer)
+    var
+        Legacy: Record "Copy Field Mapping ori";
+        Rule: Record "Copy Field Rule ori";
+        DestinationField: Record Field;
+        SequenceNo: Integer;
+        Pass: Integer;
+        PrimaryKeyField: Boolean;
+    begin
+        Legacy.SetLoadFields("Copy Table Mapping ID", "Source Field ID", "Destination Field ID", "Transformation Rule");
+        Legacy.SetRange("Copy Table Mapping ID", Header.ID);
+        Legacy.SetFilter("Destination Field ID", '<>%1', 0);
+        for Pass := 1 to 2 do
+            if Legacy.FindSet() then
+                repeat
+                    PrimaryKeyField := false;
+                    if DestinationField.Get(Header."Destination Table ID", Legacy."Destination Field ID") then
+                        PrimaryKeyField := DestinationField.IsPartOfPrimaryKey;
+                    if PrimaryKeyField = (Pass = 1) then begin
+                        SequenceNo += 10;
+                        if Rule.Get(Header.ID, Legacy."Destination Field ID") then begin
+                            DroppedLines += 1;
+                            Rule.Delete(false);
+                        end;
+                        Rule.Init();
+                        Rule."Mapping ID" := Header.ID;
+                        Rule."Destination Field ID" := Legacy."Destination Field ID";
+                        Rule."Source Field ID" := Legacy."Source Field ID";
+                        Rule.Transform := Rule.Transform::Copy;
+                        if Legacy."Transformation Rule" <> '' then begin
+                            Rule.Transform := Rule.Transform::BCRule;
+                            Rule."BC Transformation Rule" := Legacy."Transformation Rule";
+                        end;
+                        Rule."Sequence No." := SequenceNo;
+                        Rule.Insert(false);
+                    end;
+                until Legacy.Next() = 0;
     end;
 
     local procedure CreateJobqueueOrchestratorSetup()
@@ -134,5 +198,7 @@ codeunit 10035538 "App Upgrade ori"
     end;
 
     var
+        FieldRulesUpgradeTagTok: Label 'ORI-301-FIELD-RULES-20261207', Locked = true;
+        DuplicateLinesTok: Label 'Copy field rule upgrade dropped %1 duplicate destination lines.', Locked = true;
         CommitAfterStepUpgradeTagTok: Label 'ORI-288-COMMIT-AFTER-STEP-20261204', Locked = true;
 }
