@@ -34,6 +34,15 @@ codeunit 10035538 "App Upgrade ori"
         RegisterSecrets();
         SetCommitAfterStepOnExistingSteps();
         ConvertLegacyFieldMappings();
+        RearmManagementJob();
+    end;
+
+    /// <summary>Issue #302: an Error management Job Queue Entry is re-armed on every upgrade (no upgrade tag).</summary>
+    local procedure RearmManagementJob()
+    var
+        SchedulerMgt: Codeunit "Scheduler Mgt ori";
+    begin
+        SchedulerMgt.RearmManagementJobAfterUpgrade();
     end;
 
     /// <summary>

@@ -2,6 +2,8 @@ namespace Origo.Bifrost.Orchestrator.Test;
 
 using Origo.Bifrost;
 using Origo.Bifrost.Orchestrator;
+using System.Environment;
+using System.Security.AccessControl;
 using System.Threading;
 
 codeunit 96419 "Status Msg Tests"
@@ -11,6 +13,9 @@ codeunit 96419 "Status Msg Tests"
 
     var
         Assert: Codeunit Assert;
+        CanCreateStub: Codeunit "Can Create Task Stub ori";
+        FailedId302: Guid;
+        BaselineFailed302: JsonArray;
         PreviewPlaybookTok: Label 'XST-257', Locked = true;
 
     [Test]
@@ -339,7 +344,10 @@ codeunit 96419 "Status Msg Tests"
         // [THEN] the step completes once and the log says the type asked for no confirmation
         StepLog.Get(InstanceId, 10, 0);
         Assert.AreEqual(StepLog.Status::Completed, StepLog.Status, 'The @preview step completes: ' + StepLog."Error Text");
-        Assert.IsTrue(StepLog."Confirmation Note".Contains('ran once'), StepLog."Confirmation Note");
+        if GlobalLanguage() = 1039 then
+            Assert.AreEqual('Hámarksfjöldi 1: tegundin bað ekki um staðfestingu, svo hún keyrði einu sinni án expectedCount.', StepLog."Confirmation Note", 'Localized confirmation note')
+        else
+            Assert.AreEqual('Max Count 1: the type asked for no confirmation, so it ran once without expectedCount.', StepLog."Confirmation Note", 'Confirmation note');
         AssertManagementJQEntryUnchanged(JQEntryBefore);
         Lib.Cleanup(PreviewPlaybookTok);
         CleanupManagementJQEntry();
@@ -375,6 +383,739 @@ codeunit 96419 "Status Msg Tests"
 
         JQEntry.SetLoadFields(SystemId, Status, "Earliest Start Date/Time");
         JQEntry.Get(Mgt.GetManagementJobQueueId());
+    end;
+
+    // ===== Issue #302: management job re-arm after upgrade and Status.Get diagnostics =====
+
+    [Test]
+    procedure Scenario_AC01()
+    var
+        Fixture: Record "Job Queue Entry";
+        JQEntry: Record "Job Queue Entry";
+        Mgt: Codeunit "Scheduler Mgt ori";
+        SavedUser: Code[50];
+    begin
+        // [SCENARIO] Re-arm of an Error entry: Object ID to Run = 10035535
+        Initialize302(SavedUser);
+        SeedManagement(Fixture.Status::Error, 'AC01-ERR');
+        Mgt.RearmManagementJobAfterUpgrade();
+        JQEntry.Get(Mgt.GetManagementJobQueueId());
+        Assert.AreEqual(10035535, JQEntry."Object ID to Run", 'AC01 Object ID to Run');
+        Finish302(SavedUser);
+    end;
+
+    [Test]
+    procedure Scenario_AC02a_RearmReady()
+    var
+        Fixture: Record "Job Queue Entry";
+        JQEntry: Record "Job Queue Entry";
+        Mgt: Codeunit "Scheduler Mgt ori";
+        SavedUser: Code[50];
+    begin
+        // [SCENARIO] Re-arm of an Error entry: Status = Ready
+        Initialize302(SavedUser);
+        SeedManagement(Fixture.Status::Error, 'AC02a-ERR');
+        Mgt.RearmManagementJobAfterUpgrade();
+        JQEntry.Get(Mgt.GetManagementJobQueueId());
+        Assert.AreEqual(JQEntry.Status::Ready, JQEntry.Status, 'AC02a Status Ready');
+        Finish302(SavedUser);
+    end;
+
+    [Test]
+    procedure Scenario_AC02b_RearmHasLiveTask()
+    var
+        Fixture: Record "Job Queue Entry";
+        JQEntry: Record "Job Queue Entry";
+        ScheduledTask: Record "Scheduled Task";
+        Mgt: Codeunit "Scheduler Mgt ori";
+        SavedUser: Code[50];
+    begin
+        // [SCENARIO] Re-arm of an Error entry: a live Scheduled Task exists
+        Initialize302(SavedUser);
+        SeedManagement(Fixture.Status::Error, 'AC02b-ERR');
+        Mgt.RearmManagementJobAfterUpgrade();
+        JQEntry.Get(Mgt.GetManagementJobQueueId());
+        Assert.IsTrue(ScheduledTask.Get(JQEntry."System Task ID"), 'AC02b Scheduled Task exists');
+        Finish302(SavedUser);
+    end;
+
+    [Test]
+    procedure Scenario_AC03()
+    var
+        Fixture: Record "Job Queue Entry";
+        JQEntry: Record "Job Queue Entry";
+        ScheduledTask: Record "Scheduled Task";
+        Mgt: Codeunit "Scheduler Mgt ori";
+        SavedUser: Code[50];
+    begin
+        // [SCENARIO] Re-arm: Scheduled Task User Name = the configured user
+        Initialize302(SavedUser);
+        SeedManagement(Fixture.Status::Error, 'AC03-ERR');
+        Mgt.RearmManagementJobAfterUpgrade();
+        JQEntry.Get(Mgt.GetManagementJobQueueId());
+        ScheduledTask.Get(JQEntry."System Task ID");
+        Assert.AreEqual(UserId(), ScheduledTask."User Name", 'AC03 task user name');
+        Finish302(SavedUser);
+    end;
+
+    [Test]
+    procedure Scenario_AC04()
+    var
+        Fixture: Record "Job Queue Entry";
+        JQEntry: Record "Job Queue Entry";
+        Mgt: Codeunit "Scheduler Mgt ori";
+        SavedUser: Code[50];
+    begin
+        // [SCENARIO] Re-arm: entry User ID = the configured user
+        Initialize302(SavedUser);
+        SeedManagement(Fixture.Status::Error, 'AC04-ERR');
+        Mgt.RearmManagementJobAfterUpgrade();
+        JQEntry.Get(Mgt.GetManagementJobQueueId());
+        Assert.AreEqual(UserId(), JQEntry."User ID", 'AC04 entry user');
+        Finish302(SavedUser);
+    end;
+
+    [Test]
+    procedure Scenario_AC05a()
+    var
+        Fixture: Record "Job Queue Entry";
+        JQBefore: Record "Job Queue Entry";
+        JQEntry: Record "Job Queue Entry";
+        Mgt: Codeunit "Scheduler Mgt ori";
+        SavedUser: Code[50];
+    begin
+        // [SCENARIO] Re-arm on a Ready entry keeps its SystemId
+        Initialize302(SavedUser);
+        SeedManagement(Fixture.Status::Ready, '');
+        JQBefore.Get(Mgt.GetManagementJobQueueId());
+        Mgt.RearmManagementJobAfterUpgrade();
+        JQEntry.Get(Mgt.GetManagementJobQueueId());
+        Assert.AreEqual(JQBefore.SystemId, JQEntry.SystemId, 'AC05a SystemId');
+        Finish302(SavedUser);
+    end;
+
+    [Test]
+    procedure Scenario_AC05b()
+    var
+        Fixture: Record "Job Queue Entry";
+        JQEntry: Record "Job Queue Entry";
+        Mgt: Codeunit "Scheduler Mgt ori";
+        SavedUser: Code[50];
+    begin
+        // [SCENARIO] Re-arm on a Ready entry keeps Status Ready
+        Initialize302(SavedUser);
+        SeedManagement(Fixture.Status::Ready, '');
+        Mgt.RearmManagementJobAfterUpgrade();
+        JQEntry.Get(Mgt.GetManagementJobQueueId());
+        Assert.AreEqual(JQEntry.Status::Ready, JQEntry.Status, 'AC05b Status');
+        Finish302(SavedUser);
+    end;
+
+    [Test]
+    procedure Scenario_AC05c()
+    var
+        Fixture: Record "Job Queue Entry";
+        JQBefore: Record "Job Queue Entry";
+        JQEntry: Record "Job Queue Entry";
+        Mgt: Codeunit "Scheduler Mgt ori";
+        SavedUser: Code[50];
+    begin
+        // [SCENARIO] Re-arm on a Ready entry keeps the same System Task ID
+        Initialize302(SavedUser);
+        SeedManagement(Fixture.Status::Ready, '');
+        JQBefore.Get(Mgt.GetManagementJobQueueId());
+        Mgt.RearmManagementJobAfterUpgrade();
+        JQEntry.Get(Mgt.GetManagementJobQueueId());
+        Assert.AreEqual(JQBefore."System Task ID", JQEntry."System Task ID", 'AC05c System Task ID');
+        Finish302(SavedUser);
+    end;
+
+    [Test]
+    procedure Scenario_AC06()
+    var
+        Fixture: Record "Job Queue Entry";
+        Mgt: Codeunit "Scheduler Mgt ori";
+        SavedUser: Code[50];
+    begin
+        // [SCENARIO] Re-arm keeps an In Process entry
+        Initialize302(SavedUser);
+        SeedManagement(Fixture.Status::"In Process", '');
+        Mgt.RearmManagementJobAfterUpgrade();
+        AssertManagementStatus(Fixture.Status::"In Process");
+        Finish302(SavedUser);
+    end;
+
+    [Test]
+    procedure Scenario_AC07()
+    var
+        Fixture: Record "Job Queue Entry";
+        Mgt: Codeunit "Scheduler Mgt ori";
+        SavedUser: Code[50];
+    begin
+        // [SCENARIO] Re-arm keeps an On Hold entry
+        Initialize302(SavedUser);
+        SeedManagement(Fixture.Status::"On Hold", '');
+        Mgt.RearmManagementJobAfterUpgrade();
+        AssertManagementStatus(Fixture.Status::"On Hold");
+        Finish302(SavedUser);
+    end;
+
+    [Test]
+    procedure Scenario_AC08()
+    var
+        JQEntry: Record "Job Queue Entry";
+        Mgt: Codeunit "Scheduler Mgt ori";
+        SavedUser: Code[50];
+    begin
+        // [SCENARIO] Re-arm creates no entry when none exists
+        Initialize302(SavedUser);
+        Mgt.RearmManagementJobAfterUpgrade();
+        Assert.IsFalse(JQEntry.Get(Mgt.GetManagementJobQueueId()), 'AC08 no entry created');
+        Finish302(SavedUser);
+    end;
+
+    [Test]
+    procedure Scenario_AC09()
+    var
+        Fixture: Record "Job Queue Entry";
+        Setup: Record "Scheduler Setup ori";
+        Mgt: Codeunit "Scheduler Mgt ori";
+        SavedUser: Code[50];
+        Before: Guid;
+    begin
+        // [SCENARIO] Blank Job Queue User ID: the Error entry is unchanged
+        Initialize302(SavedUser);
+        SetSetupUser('');
+        SeedManagement(Fixture.Status::Error, 'AC09-ERR');
+        Before := GetManagementSystemId();
+        Mgt.RearmManagementJobAfterUpgrade();
+        AssertManagementUnchanged(Before, 'AC09-ERR');
+        Setup.Get();
+        Finish302(SavedUser);
+    end;
+
+    [Test]
+    procedure Scenario_AC10()
+    var
+        Fixture: Record "Job Queue Entry";
+        Mgt: Codeunit "Scheduler Mgt ori";
+        SavedUser: Code[50];
+        Before: Guid;
+    begin
+        // [SCENARIO] Unknown user name: the Error entry is unchanged
+        Initialize302(SavedUser);
+        SetSetupUser('NO-SUCH-USER-302');
+        SeedManagement(Fixture.Status::Error, 'AC10-ERR');
+        Before := GetManagementSystemId();
+        Mgt.RearmManagementJobAfterUpgrade();
+        AssertManagementUnchanged(Before, 'AC10-ERR');
+        Finish302(SavedUser);
+    end;
+
+    [Test]
+    procedure Scenario_RearmDisabledUserNoWrite()
+    var
+        Fixture: Record "Job Queue Entry";
+        User: Record User;
+        Mgt: Codeunit "Scheduler Mgt ori";
+        SavedUser: Code[50];
+        Before: Guid;
+    begin
+        // [SCENARIO] AC29: configured user with State Disabled: the Error entry is unchanged
+        Initialize302(SavedUser);
+        User.Init();
+        User."User Security ID" := CreateGuid();
+        User."User Name" := 'AC29-DISABLED';
+        User.State := User.State::Disabled;
+        User.Insert();
+        SetSetupUser('AC29-DISABLED');
+        SeedManagement(Fixture.Status::Error, 'AC29-ERR');
+        Before := GetManagementSystemId();
+        Mgt.RearmManagementJobAfterUpgrade();
+        AssertManagementUnchanged(Before, 'AC29-ERR');
+        User.Delete();
+        Finish302(SavedUser);
+    end;
+
+    [Test]
+    procedure Scenario_AC12()
+    var
+        Fixture: Record "Job Queue Entry";
+        SavedUser: Code[50];
+        MgmtJson: JsonObject;
+    begin
+        // [SCENARIO] Get, Error management entry: managementJob.status "Error"
+        Initialize302(SavedUser);
+        SeedManagement(Fixture.Status::Error, 'AC12-ERR');
+        MgmtJson := GetManagementJson();
+        Assert.AreEqual('Error', GetJsonText(MgmtJson, 'status'), 'AC12 status');
+        Finish302(SavedUser);
+    end;
+
+    [Test]
+    procedure Scenario_AC13()
+    var
+        Fixture: Record "Job Queue Entry";
+        SavedUser: Code[50];
+        MgmtJson: JsonObject;
+        LongText: Text;
+    begin
+        // [SCENARIO] Get, 300-char error: errorMessage = its first 250 chars
+        Initialize302(SavedUser);
+        LongText := PadStr('', 300, 'x');
+        SeedManagement(Fixture.Status::Error, CopyStr(LongText, 1, 300));
+        MgmtJson := GetManagementJson();
+        Assert.AreEqual(250, StrLen(GetJsonText(MgmtJson, 'errorMessage')), 'AC13 length');
+        Assert.AreEqual(CopyStr(LongText, 1, 250), GetJsonText(MgmtJson, 'errorMessage'), 'AC13 content');
+        Finish302(SavedUser);
+    end;
+
+    [Test]
+    procedure Scenario_AC14()
+    var
+        SavedUser: Code[50];
+        MgmtJson: JsonObject;
+    begin
+        // [SCENARIO] Get, no management entry: managementJob.status "NotFound"
+        Initialize302(SavedUser);
+        MgmtJson := GetManagementJson();
+        Assert.AreEqual('NotFound', GetJsonText(MgmtJson, 'status'), 'AC14 status');
+        Finish302(SavedUser);
+    end;
+
+    [Test]
+    procedure DiagnosticsPreserveUnrelatedErrorEntry()
+    var
+        UnrelatedEntry: Record "Job Queue Entry";
+        OwnedEntry: Record "Job Queue Entry";
+        UnrelatedId: Guid;
+        SavedUser: Code[50];
+        Item: JsonObject;
+    begin
+        // [GIVEN] A failure from a previous session exists before initialization.
+        SeedFailedEntry();
+        UnrelatedId := FailedId302;
+        Clear(FailedId302);
+        Initialize302(SavedUser);
+        SeedFailedEntry();
+        // [THEN] Select the owned row by ID and preserve the pre-existing failure.
+        Item := GetOwnedFailed();
+        Assert.AreEqual(Format(FailedId302, 0, 4), GetJsonText(Item, 'id'), 'Owned diagnostic row');
+        OwnedEntry.Get(FailedId302);
+        OwnedEntry.Status := OwnedEntry.Status::Ready;
+        OwnedEntry.Modify(false);
+        AssertFailedEntriesUnchanged(GetFailedArray(), 'Ready fixture leaves unrelated diagnostics unchanged');
+        UnrelatedEntry.Get(UnrelatedId);
+        Assert.AreEqual(UnrelatedEntry.Status::Error, UnrelatedEntry.Status, 'Unrelated Error status preserved');
+        Assert.AreEqual('AC15-ERROR', UnrelatedEntry."Error Message", 'Unrelated error text preserved');
+        CleanupFailedEntry();
+        FailedId302 := UnrelatedId;
+        CleanupFailedEntry();
+        Finish302(SavedUser);
+    end;
+
+    [Test]
+    procedure Scenario_AC15a()
+    var
+        SavedUser: Code[50];
+        Item: JsonObject;
+    begin
+        // [SCENARIO] owned failedEntries row: id = Scheduled Entry ID
+        Initialize302(SavedUser);
+        SeedFailedEntry();
+        Item := GetOwnedFailed();
+        Assert.AreEqual(Format(FailedId302, 0, 4), GetJsonText(Item, 'id'), 'AC15a id');
+        CleanupFailedEntry();
+        Finish302(SavedUser);
+    end;
+
+    [Test]
+    procedure Scenario_AC15b()
+    var
+        SavedUser: Code[50];
+        Item: JsonObject;
+    begin
+        // [SCENARIO] owned failedEntries row: description comes from the Scheduled Entry
+        Initialize302(SavedUser);
+        SeedFailedEntry();
+        Item := GetOwnedFailed();
+        Assert.AreEqual('AC15-SE', GetJsonText(Item, 'description'), 'AC15b description');
+        CleanupFailedEntry();
+        Finish302(SavedUser);
+    end;
+
+    [Test]
+    procedure Scenario_AC15c()
+    var
+        SavedUser: Code[50];
+        Item: JsonObject;
+    begin
+        // [SCENARIO] owned failedEntries row: objectIdToRun = 10035559 (Scheduled Entry)
+        Initialize302(SavedUser);
+        SeedFailedEntry();
+        Item := GetOwnedFailed();
+        Assert.AreEqual(10035559, GetJsonInt(Item, 'objectIdToRun'), 'AC15c objectIdToRun');
+        CleanupFailedEntry();
+        Finish302(SavedUser);
+    end;
+
+    [Test]
+    procedure Scenario_AC15d()
+    var
+        SavedUser: Code[50];
+        Item: JsonObject;
+    begin
+        // [SCENARIO] owned failedEntries row: jobQueueObjectIdToRun = 10035548 (Job Queue Entry)
+        Initialize302(SavedUser);
+        SeedFailedEntry();
+        Item := GetOwnedFailed();
+        Assert.AreEqual(10035548, GetJsonInt(Item, 'jobQueueObjectIdToRun'), 'AC15d jobQueueObjectIdToRun');
+        CleanupFailedEntry();
+        Finish302(SavedUser);
+    end;
+
+    [Test]
+    procedure Scenario_AC15e()
+    var
+        SavedUser: Code[50];
+        Item: JsonObject;
+    begin
+        // [SCENARIO] owned failedEntries row: errorMessage = AC15-ERROR
+        Initialize302(SavedUser);
+        SeedFailedEntry();
+        Item := GetOwnedFailed();
+        Assert.AreEqual('AC15-ERROR', GetJsonText(Item, 'errorMessage'), 'AC15e errorMessage');
+        CleanupFailedEntry();
+        Finish302(SavedUser);
+    end;
+
+    [Test]
+    procedure Scenario_AC16()
+    var
+        JQEntry: Record "Job Queue Entry";
+        SavedUser: Code[50];
+        Failed: JsonArray;
+    begin
+        // [SCENARIO] Get excludes a Scheduled Entry whose Job Queue Entry is Ready
+        Initialize302(SavedUser);
+        SeedFailedEntry();
+        JQEntry.Get(FailedId302);
+        JQEntry.Status := JQEntry.Status::Ready;
+        JQEntry.Modify(false);
+        Failed := GetFailedArray();
+        AssertFailedEntriesUnchanged(Failed, 'AC16 Ready fixture excluded');
+        CleanupFailedEntry();
+        Finish302(SavedUser);
+    end;
+
+    [Test]
+    procedure Scenario_AC17()
+    var
+        JQEntry: Record "Job Queue Entry";
+        SavedUser: Code[50];
+        Failed: JsonArray;
+    begin
+        // [SCENARIO] Get excludes an Error Job Queue Entry without Scheduled Entry
+        Initialize302(SavedUser);
+        FailedId302 := CreateGuid();
+        JQEntry.Init();
+        JQEntry.ID := FailedId302;
+        JQEntry."Object Type to Run" := JQEntry."Object Type to Run"::Codeunit;
+        JQEntry."Object ID to Run" := 10035548;
+        JQEntry.Insert(false);
+        JQEntry.Status := JQEntry.Status::Error;
+        JQEntry."Error Message" := 'AC17-ERR';
+        JQEntry.Modify(false);
+        Failed := GetFailedArray();
+        AssertFailedEntriesUnchanged(Failed, 'AC17 orphan excluded');
+        JQEntry.Delete(false);
+        Finish302(SavedUser);
+    end;
+
+    [Test]
+    procedure Scenario_AC18()
+    var
+        SavedUser: Code[50];
+        Failed: JsonArray;
+    begin
+        // [SCENARIO] Get, nothing in Error: failedEntries = []
+        Initialize302(SavedUser);
+        Failed := GetFailedArray();
+        AssertFailedEntriesUnchanged(Failed, 'AC18 no new failures');
+        Finish302(SavedUser);
+    end;
+
+    [Test]
+    procedure Scenario_AC19()
+    var
+        TempArgument: Record "Message Argument ori" temporary;
+        Entry: Record "Scheduled Entry ori";
+        Handler: Codeunit "Status Msg Handler ori";
+        SavedUser: Code[50];
+        Response: JsonObject;
+        Token: JsonToken;
+        Total: Integer;
+        Blocked: Integer;
+    begin
+        // [SCENARIO] Get on the AC15 fixture: legacy fields and entries counts equal the expected values
+        Initialize302(SavedUser);
+        Total := Entry.Count();
+        SeedFailedEntry();
+        Blocked := CountBlocked();
+        CreateArgument(TempArgument, '{}');
+        Handler.ExecuteGet(TempArgument);
+        Response := TempArgument.GetResponseJson();
+        Assert.AreEqual('Success', GetJsonText(Response, 'status'), 'AC19 status');
+        Assert.IsTrue(Response.Contains('orchestratorStatus'), 'AC19 orchestratorStatus');
+        Assert.IsTrue(Response.Contains('jobQueueCategoryCode'), 'AC19 category');
+        Response.Get('entries', Token);
+        Assert.AreEqual(Total + 1, GetJsonInt(Token.AsObject(), 'total'), 'AC19 total');
+        Assert.AreEqual(Blocked, GetJsonInt(Token.AsObject(), 'blocked'), 'AC19 blocked');
+        CleanupFailedEntry();
+        Finish302(SavedUser);
+    end;
+
+    [Test]
+    procedure Scenario_AC26()
+    var
+        Fixture: Record "Job Queue Entry";
+        JQEntry: Record "Job Queue Entry";
+        Mgt: Codeunit "Scheduler Mgt ori";
+        SavedUser: Code[50];
+    begin
+        // [SCENARIO] MarkRearmFailed on a Ready seeded management entry sets Status Error
+        Initialize302(SavedUser);
+        SeedManagement(Fixture.Status::Ready, '');
+        JQEntry.Get(Mgt.GetManagementJobQueueId());
+        Mgt.MarkRearmFailed(JQEntry, 'NoLiveTask');
+        JQEntry.Get(Mgt.GetManagementJobQueueId());
+        Assert.AreEqual(JQEntry.Status::Error, JQEntry.Status, 'AC26 Status Error');
+        Finish302(SavedUser);
+    end;
+
+    [Test]
+    procedure Scenario_AC27()
+    var
+        Fixture: Record "Job Queue Entry";
+        JQEntry: Record "Job Queue Entry";
+        Mgt: Codeunit "Scheduler Mgt ori";
+        SavedUser: Code[50];
+    begin
+        // [SCENARIO] MarkRearmFailed sets Error Message to RearmFailedErr with the reason
+        Initialize302(SavedUser);
+        SeedManagement(Fixture.Status::Ready, '');
+        JQEntry.Get(Mgt.GetManagementJobQueueId());
+        Mgt.MarkRearmFailed(JQEntry, 'RunAsAssignmentFailed');
+        JQEntry.Get(Mgt.GetManagementJobQueueId());
+        if GlobalLanguage() = 1039 then
+            Assert.AreEqual('Ekki tókst að endurvekja stjórnunarverk Orchestrator eftir uppfærslu (RunAsAssignmentFailed). Keyrðu Orchestrator.Status.Restart.', JQEntry."Error Message", 'AC27 Icelandic message')
+        else
+            Assert.AreEqual('The Orchestrator management job could not be re-armed after upgrade (RunAsAssignmentFailed). Run Orchestrator.Status.Restart.', JQEntry."Error Message", 'AC27 message');
+        Finish302(SavedUser);
+    end;
+
+    [Test]
+    procedure Scenario_AC30()
+    var
+        TempArgument: Record "Message Argument ori" temporary;
+        JQEntry: Record "Job Queue Entry";
+        Handler: Codeunit "Status Msg Handler ori";
+        SavedUser: Code[50];
+        Serialized: Text;
+    begin
+        // [SCENARIO] The serialized response contains neither the parameter string nor the user id
+        Initialize302(SavedUser);
+        SeedFailedEntry();
+        JQEntry.Get(FailedId302);
+        JQEntry."Parameter String" := 'AC-SECRET-PARAM-302';
+        JQEntry."User ID" := 'AC30-SECRET-USER';
+        JQEntry.Modify(false);
+        CreateArgument(TempArgument, '{}');
+        Handler.ExecuteGet(TempArgument);
+        TempArgument.GetResponseJson().WriteTo(Serialized);
+        Assert.IsFalse(Serialized.Contains('AC-SECRET-PARAM-302'), 'AC30 parameter string leaked');
+        Assert.IsFalse(Serialized.Contains('AC30-SECRET-USER'), 'AC30 user id leaked');
+        CleanupFailedEntry();
+        Finish302(SavedUser);
+    end;
+
+    local procedure Initialize302(var SavedUser: Code[50])
+    var
+        Setup: Record "Scheduler Setup ori";
+        LibraryOrchestrator: Codeunit "Library Orchestrator";
+    begin
+        LibraryOrchestrator.EnsureSchedulerSetup();
+        Setup.Get();
+        SavedUser := Setup."Job Queue User ID";
+        SetSetupUser(CopyStr(UserId(), 1, 50));
+        CleanupManagementJQEntry();
+        CleanupFailedEntry();
+        BaselineFailed302 := GetFailedArray();
+        if UnbindSubscription(CanCreateStub) then;
+        BindSubscription(CanCreateStub);
+    end;
+
+    local procedure Finish302(SavedUser: Code[50])
+    begin
+        UnbindSubscription(CanCreateStub);
+        CleanupManagementJQEntry();
+        SetSetupUser(SavedUser);
+    end;
+
+    local procedure SetSetupUser(UserName: Code[50])
+    var
+        Setup: Record "Scheduler Setup ori";
+    begin
+        Setup.Get();
+        Setup."Job Queue User ID" := UserName;
+        Setup.Modify(false);
+    end;
+
+    local procedure SeedManagement(NewStatus: Option; ErrorText: Text)
+    var
+        JQEntry: Record "Job Queue Entry";
+        Mgt: Codeunit "Scheduler Mgt ori";
+    begin
+        JQEntry.Init();
+        JQEntry.ID := Mgt.GetManagementJobQueueId();
+        JQEntry."Object Type to Run" := JQEntry."Object Type to Run"::Codeunit;
+        JQEntry."Object ID to Run" := Codeunit::"Scheduler Handler ori";
+        JQEntry.Insert(false);
+        JQEntry.Status := NewStatus;
+        JQEntry."Error Message" := CopyStr(ErrorText, 1, MaxStrLen(JQEntry."Error Message"));
+        JQEntry.Modify(false);
+    end;
+
+    local procedure GetManagementSystemId(): Guid
+    var
+        JQEntry: Record "Job Queue Entry";
+        Mgt: Codeunit "Scheduler Mgt ori";
+    begin
+        JQEntry.Get(Mgt.GetManagementJobQueueId());
+        exit(JQEntry.SystemId);
+    end;
+
+    local procedure AssertManagementStatus(Expected: Option)
+    var
+        JQEntry: Record "Job Queue Entry";
+        Mgt: Codeunit "Scheduler Mgt ori";
+    begin
+        JQEntry.Get(Mgt.GetManagementJobQueueId());
+        Assert.AreEqual(Expected, JQEntry.Status, 'Management entry status unchanged');
+    end;
+
+    local procedure AssertManagementUnchanged(ExpectedSystemId: Guid; ExpectedError: Text)
+    var
+        JQEntry: Record "Job Queue Entry";
+        Mgt: Codeunit "Scheduler Mgt ori";
+    begin
+        JQEntry.Get(Mgt.GetManagementJobQueueId());
+        Assert.AreEqual(ExpectedSystemId, JQEntry.SystemId, 'SystemId unchanged');
+        Assert.AreEqual(JQEntry.Status::Error, JQEntry.Status, 'Status unchanged');
+        Assert.AreEqual(ExpectedError, JQEntry."Error Message", 'Error Message unchanged');
+    end;
+
+    local procedure SeedFailedEntry()
+    var
+        Entry: Record "Scheduled Entry ori";
+        JQEntry: Record "Job Queue Entry";
+    begin
+        FailedId302 := CreateGuid();
+        Entry.Init();
+        Entry.ID := FailedId302;
+        Entry.Description := 'AC15-SE';
+        Entry."Object Type to Run" := Entry."Object Type to Run"::Codeunit;
+        Entry."Object ID to Run" := 10035559;
+        Entry.Insert(false);
+        JQEntry.Init();
+        JQEntry.ID := FailedId302;
+        JQEntry.Description := 'AC15-JQE';
+        JQEntry."Object Type to Run" := JQEntry."Object Type to Run"::Codeunit;
+        JQEntry."Object ID to Run" := 10035548;
+        JQEntry.Insert(false);
+        JQEntry.Status := JQEntry.Status::Error;
+        JQEntry."Error Message" := 'AC15-ERROR';
+        JQEntry.Modify(false);
+    end;
+
+    local procedure CleanupFailedEntry()
+    var
+        Entry: Record "Scheduled Entry ori";
+        JQEntry: Record "Job Queue Entry";
+    begin
+        if JQEntry.Get(FailedId302) then
+            JQEntry.Delete(false);
+        if Entry.Get(FailedId302) then
+            Entry.Delete(false);
+    end;
+
+    local procedure CountBlocked(): Integer
+    var
+        Entry: Record "Scheduled Entry ori";
+    begin
+        Entry.SetRange(Blocked, true);
+        exit(Entry.Count());
+    end;
+
+    local procedure GetResponse302(): JsonObject
+    var
+        TempArgument: Record "Message Argument ori" temporary;
+        Handler: Codeunit "Status Msg Handler ori";
+    begin
+        CreateArgument(TempArgument, '{}');
+        Handler.ExecuteGet(TempArgument);
+        exit(TempArgument.GetResponseJson());
+    end;
+
+    local procedure GetManagementJson(): JsonObject
+    var
+        Response: JsonObject;
+        Token: JsonToken;
+    begin
+        Response := GetResponse302();
+        Response.Get('managementJob', Token);
+        exit(Token.AsObject());
+    end;
+
+    local procedure GetFailedArray(): JsonArray
+    var
+        Response: JsonObject;
+        Token: JsonToken;
+    begin
+        Response := GetResponse302();
+        Response.Get('failedEntries', Token);
+        exit(Token.AsArray());
+    end;
+
+    local procedure GetOwnedFailed(): JsonObject
+    var
+        Failed: JsonArray;
+        Token: JsonToken;
+    begin
+        Failed := GetFailedArray();
+        Assert.AreEqual(BaselineFailed302.Count() + 1, Failed.Count(), 'Exactly one owned failure added');
+        foreach Token in Failed do
+            if GetJsonText(Token.AsObject(), 'id') = Format(FailedId302, 0, 4) then
+                exit(Token.AsObject());
+        Error('Owned failed entry missing from diagnostic response.');
+    end;
+
+    local procedure AssertFailedEntriesUnchanged(Failed: JsonArray; Context: Text)
+    var
+        Expected: Text;
+        Actual: Text;
+    begin
+        BaselineFailed302.WriteTo(Expected);
+        Failed.WriteTo(Actual);
+        Assert.AreEqual(Expected, Actual, Context);
+    end;
+
+    local procedure GetJsonText(Obj: JsonObject; KeyName: Text): Text
+    var
+        Token: JsonToken;
+    begin
+        Obj.Get(KeyName, Token);
+        exit(Token.AsValue().AsText());
     end;
 
     local procedure AssertManagementJQEntryUnchanged(JQEntryBefore: Record "Job Queue Entry")

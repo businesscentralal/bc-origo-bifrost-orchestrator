@@ -119,7 +119,7 @@ codeunit 10035581 "SE Schedule Msg ori" implements "Msg Interface ori", "Msg Dis
         Steps: JsonArray;
     begin
         Steps.Add(ContractMgt.WorkflowStep('Orchestrator.Entry.Register', 'Bring a Job Queue Entry under orchestrator control, or skip this when the orchestrator entry already exists.'));
-        Steps.Add(ContractMgt.WorkflowStep('Data.Records.Set', 'To resume a blocked entry, set Blocked = false on the existing Scheduled Entry row (tableId 10035535) using its ID primary key and authorized force (requires the Bifrost Force permission set).'));
+        Steps.Add(ContractMgt.WorkflowStep('Data.Records.Set', 'To resume a blocked entry, ask an administrator to set Blocked = false on the Scheduled Entry Card in Business Central. Data.Records.Set remains subject to the change log write guard.'));
         Steps.Add(ContractMgt.WorkflowStep('Orchestrator.Entry.Schedule', 'Rebuild its Job Queue schedule with data.id = the Scheduled Entry row''s SystemId, not its ID primary key. A future earliest start can defer queue creation.'));
         Steps.Add(ContractMgt.WorkflowStep('Orchestrator.Status.Get', 'Check that the orchestrator itself is running.'));
         Workflow.Add('steps', Steps);
@@ -142,7 +142,7 @@ codeunit 10035581 "SE Schedule Msg ori" implements "Msg Interface ori", "Msg Dis
 
     procedure GetNotes(var Notes: Text): Boolean
     begin
-        Notes := 'To pause, use Data.Records.Set on the existing Scheduled Entry row (tableId 10035535) (ID primary key), validating Blocked = true with authorized force (requires the Bifrost Force permission set). This deletes the linked Job Queue Entry, not the schedule row. Never write or delete the Job Queue Entry directly. Confirm Blocked = true, Scheduled = false and zero matching Job Queue Entry rows with Data.Records.Get. To resume, clear Blocked = false with the same guarded write, then call Orchestrator.Entry.Schedule with data.id = the schedule row''s SystemId, not its ID. Blocked entries are refused. With client credentials the update goes through the scheduling API. Without them the Job Queue Entry is deleted and created again from the entry''s recurrence when its earliest start has passed; when it lies in the future the Job Queue Entry is only deleted and the orchestrator management job creates it later.';
+        Notes := 'To pause, ask an administrator to set Blocked = true on the Scheduled Entry Card in Business Central. Generic writes to ID and Blocked remain under the change log write guard. This deletes the linked Job Queue Entry, not the schedule row. Never write or delete the Job Queue Entry directly. Confirm Blocked = true, Scheduled = false and zero matching Job Queue Entry rows with Data.Records.Get. To resume, ask an administrator to clear Blocked = false on the Scheduled Entry Card in Business Central, then call Orchestrator.Entry.Schedule with data.id = the schedule row''s SystemId, not its ID. Blocked entries are refused. With client credentials the update goes through the scheduling API. Without them the Job Queue Entry is deleted and created again from the entry''s recurrence when its earliest start has passed; when it lies in the future the Job Queue Entry is only deleted and the orchestrator management job creates it later.';
         exit(true);
     end;
 

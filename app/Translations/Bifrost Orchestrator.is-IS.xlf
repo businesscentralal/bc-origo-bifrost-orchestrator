@@ -3279,6 +3279,12 @@
           <note from="Developer" annotates="general" priority="2">is-IS=Lestu yfirlit yfir skilaboðategundir Bifröst stjórnanda og uppsetningarleiðbeiningar. Lesaðgerð. Notaðu Help.Implementation.Get fyrir samning einnar tegundar.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit Help Get Impl ori - Method GetSelectionDescription - NamedType SelectionLbl</note>
         </trans-unit>
+        <trans-unit id="Codeunit 293043543 - NamedType 15480848" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Orchestrator reports its setup record and Job Queue user readiness to Help.Apps.Get; use that type for the next setup action.</source>
+          <target>Vinnsluraðari birtir stöðu uppsetningarfærslu og notanda vinnsluraða í Help.Apps.Get; notaðu þá tegund fyrir næsta skref uppsetningar.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Vinnsluraðari birtir stöðu uppsetningarfærslu og notanda vinnsluraða í Help.Apps.Get; notaðu þá tegund fyrir næsta skref uppsetningar.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Help ori - NamedType AppStatusHelpTxt</note>
+        </trans-unit>
         <trans-unit id="Codeunit 293043543 - Method 2427444210 - NamedType 1582893390" size-unit="char" translate="yes" xml:space="preserve">
           <source>## Authoring Copy Table Mappings</source>
           <target>## Skilgreina afritunarvarpanir</target>
@@ -3416,6 +3422,42 @@
           <target>Valfrjálst Boolean-gildi á efsta stigi, sjálfgefið false. Þegar það er true er óþekktum gagnalyklum hafnað fyrir keyrslu með UnknownParameter. Ekki setja þennan valkost inni í data.</target>
           <note from="Developer" annotates="general" priority="2">is-IS=Valfrjálst Boolean-gildi á efsta stigi, sjálfgefið false. Þegar það er true er óþekktum gagnalyklum hafnað fyrir keyrslu með UnknownParameter. Ekki setja þennan valkost inni í data.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit Orch B1 Contract Parts ori - Method BuildEnvelope - NamedType StrictDescriptionTxt</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 1444206753 - NamedType 3680689950" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Check Orchestrator health and scheduled entries with Orchestrator.Status.Get.</source>
+          <target>Athugaðu stöðu vinnsluraðara og áætlaðar færslur með Orchestrator.Status.Get.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Athugaðu stöðu vinnsluraðara og áætlaðar færslur með Orchestrator.Status.Get.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Orchestrator App Status ori - NamedType CheckStatusTxt</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 1444206753 - NamedType 615814064" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Select the user who will run the Job Queue in Orchestrator Setup.</source>
+          <target>Veldu notandann sem keyrir vinnsluraðir í uppsetningu vinnsluraðara.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Veldu notandann sem keyrir vinnsluraðir í uppsetningu vinnsluraðara.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Orchestrator App Status ori - NamedType ChooseUserTxt</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 1444206753 - NamedType 648729261" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Open Orchestrator Setup to create the setup record.</source>
+          <target>Opnaðu uppsetningu vinnsluraðara til að stofna uppsetningarfærsluna.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Opnaðu uppsetningu vinnsluraðara til að stofna uppsetningarfærsluna.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Orchestrator App Status ori - NamedType OpenSetupTxt</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 1444206753 - NamedType 2699712375" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Setup readiness checks the setup record and configured Job Queue user. Use Orchestrator.Status.Get for running status. Notifications and client credentials are optional.</source>
+          <target>Staða uppsetningar byggist á uppsetningarfærslu og völdum notanda vinnsluraða. Notaðu Orchestrator.Status.Get fyrir keyrslustöðu. Tilkynningar og biðlaraauðkenni eru valfrjáls.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Staða uppsetningar byggist á uppsetningarfærslu og völdum notanda vinnsluraða. Notaðu Orchestrator.Status.Get fyrir keyrslustöðu. Tilkynningar og biðlaraauðkenni eru valfrjáls.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Orchestrator App Status ori - NamedType SetupScopeTxt</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 1444206753 - NamedType 3290405335" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Create Orchestrator setup</source>
+          <target>Stofnaðu uppsetningu vinnsluraðara</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Stofnaðu uppsetningu vinnsluraðara</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Orchestrator App Status ori - NamedType SetupStepTxt</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 1444206753 - NamedType 786092053" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Select the Job Queue user</source>
+          <target>Veldu notanda vinnsluraða</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Veldu notanda vinnsluraða</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Orchestrator App Status ori - NamedType UserStepTxt</note>
         </trans-unit>
         <trans-unit id="Codeunit 147867309 - NamedType 76061626" size-unit="char" translate="yes" xml:space="preserve">
           <source>Customer</source>
@@ -5553,17 +5595,23 @@
           <note from="Developer" annotates="general" priority="2">is-IS=Vinnsluröð hefur ekki verið tímasett, tímasetja núna?</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit Scheduler Mgt ori - NamedType JobQueueNotScheduledQst</note>
         </trans-unit>
+        <trans-unit id="Codeunit 1397928927 - NamedType 349678201" size-unit="char" translate="yes" xml:space="preserve">
+          <source>The Orchestrator management job could not be re-armed after upgrade (%1). Run Orchestrator.Status.Restart.</source>
+          <target>Ekki tókst að endurvekja stjórnunarverk Orchestrator eftir uppfærslu (%1). Keyrðu Orchestrator.Status.Restart.</target>
+          <note from="Developer" annotates="general" priority="2">%1 = reason, is-IS=Ekki tókst að endurvekja stjórnunarverk Orchestrator eftir uppfærslu (%1). Keyrðu Orchestrator.Status.Restart.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Scheduler Mgt ori - NamedType RearmFailedErr</note>
+        </trans-unit>
         <trans-unit id="Codeunit 1397928927 - NamedType 2452058444" size-unit="char" translate="yes" xml:space="preserve">
           <source>This will create a temporary non-recurrent copy of this job and will run it once in the foreground.\Do you want to continue?</source>
           <target>Þetta mun stofna tímabundinn einskiptisafrit af þessu verki og keyra það einu sinni í forgrunni.\Viltu halda áfram?</target>
           <note from="Developer" annotates="general" priority="2">is-IS=Þetta mun stofna tímabundinn einskiptisafrit af þessu verki og keyra það einu sinni í forgrunni.\Viltu halda áfram?</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit Scheduler Mgt ori - NamedType RunOnceQst</note>
         </trans-unit>
-        <trans-unit id="Codeunit 1397928927 - Method 4027935521 - NamedType 1920994117" maxwidth="250" size-unit="char" translate="yes" xml:space="preserve">
+        <trans-unit id="Codeunit 1397928927 - Method 865645511 - NamedType 1920994117" maxwidth="250" size-unit="char" translate="yes" xml:space="preserve">
           <source>Job Queue Orchestrator - Handler</source>
           <target>Vinnsluraðari - Meðhöndlun</target>
           <note from="Developer" annotates="general" priority="2">is-IS=Vinnsluraðari - Meðhöndlun</note>
-          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Scheduler Mgt ori - Method ScheduleJobQueueEntry - NamedType JobQueueEntryDescTxt</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Scheduler Mgt ori - Method InitManagementEntry - NamedType JobQueueEntryDescTxt</note>
         </trans-unit>
         <trans-unit id="Codeunit 4037076730 - Method 2002529781 - NamedType 1234330033" size-unit="char" translate="yes" xml:space="preserve">
           <source>Set up Bifrost Orchestrator</source>
@@ -5780,6 +5828,12 @@
           <target>Áætlari er þegar í gangi.</target>
           <note from="Developer" annotates="general" priority="2">is-IS=Áætlari er þegar í gangi.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit Status Msg Handler ori - NamedType AlreadyRunningMsg</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 1369520475 - NamedType 1381598850" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Reading the orchestrator job queue diagnostics needs permission to read Job Queue Entry.</source>
+          <target>Til að lesa greiningu vinnsluraðar þarf heimild til að lesa Job Queue Entry.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Til að lesa greiningu vinnsluraðar þarf heimild til að lesa Job Queue Entry.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Status Msg Handler ori - NamedType JobQueueReadDeniedErr</note>
         </trans-unit>
         <trans-unit id="Codeunit 1369520475 - NamedType 838312617" size-unit="char" translate="yes" xml:space="preserve">
           <source>Orchestrator restarted.</source>

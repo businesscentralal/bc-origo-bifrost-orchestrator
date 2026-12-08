@@ -13,6 +13,24 @@ All notable changes to Bifrost Orchestrator are documented here.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this app uses
 Business Central release versioning (`major.minor.build.revision`).
 
+## [Unreleased] — Issue #309
+
+### Fixed
+- Orchestrator help, scheduling workflow and notes direct pause/resume changes to an administrator on the Scheduled Entry Card in Business Central. Removed suggestions to use force or obtain its permission set; retained plain field-restriction facts. English-only technical chapters stay identical in en-US and is-IS; translated Labels and XLF are unchanged. Behavior, permissions and message contracts are unchanged. Regression coverage extends test codeunits 96441 and 96467; no new object IDs.
+
+## [Unreleased] — Issue #302
+
+### Added
+- Upgrade re-arms the Orchestrator management Job Queue Entry when it is in Error (codeunit 10035536 `RearmManagementJobAfterUpgrade`, called from App Upgrade 10035538 on every upgrade). Ready, In Process, On Hold and missing entries are untouched; a missing task scheduler, a blank, unknown or disabled Job Queue User ID writes nothing and logs telemetry O4NJQS-0014; success logs O4NJQS-0015; a re-arm that yields no live task or run-as assignment marks the entry Error with a message pointing at Orchestrator.Status.Restart (O4NJQS-0016).
+- `Orchestrator.Status.Get` returns `managementJob` (status, errorMessage) and `failedEntries` (Scheduled Entries whose Job Queue Entry is in Error). Additive; the caller needs read permission on Job Queue Entry. is-IS translations added.
+- Tests: Status Msg Tests 96419 (AC01-AC30), Status Get Perm Tests 96451, stub 96479, permission sets 96400-96403.
+
+## [Unreleased] — Issue #305
+
+### Added
+- `Help.Apps.Get` now receives Orchestrator's own read-only setup status: create Scheduler Setup, then select its Job Queue user. Detailed answers include both steps and their setup-page actions; ready answers point to `Orchestrator.Status.Get`. Notification and client-credential setup remain optional. New codeunit 10035573 `Orchestrator App Status ori`; new test codeunit 96493 `Orch App Status Tests ori` covers both languages through the Dispatcher.
+- Foundation dependency floor 28.0.22.0 in both manifests (already on main); application/platform/runtime floors are unchanged.
+
 ## [Unreleased] — Issue #287
 
 ### Changed
