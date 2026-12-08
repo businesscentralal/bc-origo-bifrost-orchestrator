@@ -62,7 +62,7 @@ page 10035614 "Copy Fields Mapping ori"
                 field("Value Map Code"; Rec."Value Map Code")
                 {
                 }
-                field("BC Transformation Rule"; Rec."BC Transformation Rule")
+                field("Transformation Rule"; Rec."BC Transformation Rule")
                 {
                 }
                 field("Require Related"; Rec."Require Related")

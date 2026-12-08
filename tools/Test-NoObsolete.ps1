@@ -53,6 +53,17 @@ $ErrorActionPreference = 'Stop'
 # around a "Record "VAT Amount Line" temporary" variable declaration. Delete the entry together with the pragma.
 $AllowedPragmas = @()
 
+# Exactly the five declarations approved by Gunnar and the Architect for #301 / PR #304:
+# https://github.com/businesscentralal/bc-origo-bifrost-orchestrator/issues/301#issuecomment-7480803095
+# Match path, line and full text; changed or missing declarations fail as stale entries.
+$AllowedDeclarations = @(
+    @{ File = 'src/DataCopy/CopyFieldMapping.Table.al'; Line = 16; Text = 'ObsoleteState = Pending;' }
+    @{ File = 'src/DataCopy/CopyFieldMapping.Table.al'; Line = 17; Text = "ObsoleteReason = 'Use Copy Field Rule ori; legacy lines are converted by the upgrade for issue #301.';" }
+    @{ File = 'src/DataCopy/CopyFieldMapping.Table.al'; Line = 18; Text = "ObsoleteTag = '28.0.8.0';" }
+    @{ File = 'src/DataCopy/CopyTableMapping.Table.al'; Line = 819; Text = "[Obsolete('Use the Copy Field Rule ori replacement event (#301).', '28.0.8.0')]" }
+    @{ File = 'src/DataCopy/CopyTableMapping.Table.al'; Line = 825; Text = "[Obsolete('Use the Copy Field Rule ori replacement event (#301).', '28.0.8.0')]" }
+)
+
 # A property declaration starts the statement: "ObsoleteState = Pending;". A runtime filter never does.
 $property = [regex]::new('^\s*Obsolete(State|Reason|Tag)\s*=', 'IgnoreCase')
 $attribute = [regex]::new('\[\s*Obsolete\s*[\(\]]', 'IgnoreCase')
@@ -63,8 +74,9 @@ $allowedDisable = [regex]::new('^\s*#pragma\s+warning\s+disable\s+AL0432\s*$', '
 $allowedDeclaration = [regex]::new('^\s*\w+\s*:\s*Record\s+"VAT Amount Line"\s+temporary\s*;\s*$', 'IgnoreCase')
 $allowedRestore = [regex]::new('^\s*#pragma\s+warning\s+restore\s+AL0432\s*$', 'IgnoreCase')
 
-function Find-Obsolete([string]$Folder, [object[]]$Allowed) {
+function Find-Obsolete([string]$Folder, [object[]]$Allowed, [object[]]$Declarations = @()) {
     $violations = New-Object 'System.Collections.Generic.List[string]'
+    $usedDeclarations = @{}
     $used = @{}
     foreach ($entry in $Allowed) { $used[$entry.File] = 0 }
     foreach ($file in Get-ChildItem -LiteralPath $Folder -Recurse -Filter '*.al') {
@@ -88,12 +100,24 @@ function Find-Obsolete([string]$Folder, [object[]]$Allowed) {
             }
             elseif ($property.IsMatch($code)) { $kind = 'declaration' }
             elseif ($attribute.IsMatch($code)) { $kind = 'attribute' }
+            if ($kind -in @('declaration', 'attribute')) {
+                $approved = @($Declarations | Where-Object { $_.File -ceq $relative -and $_.Line -eq $lineNo -and $_.Text -ceq $line.Trim() })
+                if ($approved.Count -eq 1) {
+                    $usedDeclarations["${relative}:${lineNo}"] = $true
+                    continue
+                }
+            }
             if ($kind) { $violations.Add("${relative}:${lineNo}: [$kind] $($line.Trim())") }
         }
     }
     foreach ($entry in $Allowed) {
         if ($used[$entry.File] -eq 0) {
             $violations.Add("$($entry.File): [stale-allow-list] no allowed VAT Amount Line pragma in this file any more; remove the entry from `$AllowedPragmas in tools/Test-NoObsolete.ps1")
+        }
+    }
+    foreach ($entry in $Declarations) {
+        if (-not $usedDeclarations.ContainsKey("$($entry.File):$($entry.Line)")) {
+            $violations.Add("$($entry.File):$($entry.Line): [stale-allow-list] approved #301 declaration is missing or changed; review the exact allow-list entry")
         }
     }
     return ,$violations
@@ -247,10 +271,10 @@ if ($SelfTest) {
     exit 0
 }
 
-$violations = Find-Obsolete $AppFolder $AllowedPragmas
+$violations = Find-Obsolete $AppFolder $AllowedPragmas $AllowedDeclarations
 if ($violations.Count -gt 0) {
-    Write-Host "::error::The app must not declare anything obsolete or suppress AL0432/AL0667 before the AppSource publish, except the one allowed VAT Amount Line pragma ($($violations.Count) line(s)). Delete the code, or move the call to the supported replacement."
+    Write-Host "::error::The app must not declare anything obsolete or suppress AL0432/AL0667 before the AppSource publish, except the allow-listed VAT Amount Line pragmas and five approved #301 declarations ($($violations.Count) line(s)). Delete the code, or move the call to the supported replacement."
     $violations | ForEach-Object { Write-Host $_ }
     exit 1
 }
-Write-Host 'No obsolete declaration and no AL0432/AL0667 pragma in the app, apart from the allow-listed VAT Amount Line pragmas.'
+Write-Host 'No obsolete declaration and no AL0432/AL0667 pragma in the app, apart from the exact allow-listed VAT Amount Line pragmas and five approved #301 declarations.'

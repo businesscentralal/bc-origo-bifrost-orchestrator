@@ -3345,6 +3345,12 @@
           <note from="Developer" annotates="general" priority="2">is-IS=Dæmi um kortatákn (notaðu reitakenni lýsigagna, aldrei kortagildi): VP-CARDS varpar eldri kortatöflu í Treasury Card Token ori, Match Strategy = KeyMap, Conflict Mode = SkipExisting. VP-STATUS varpar true → Blocked og false → Active. Átta viðtökureglur eru ID ← GenerateGuid; Provider ← Constant ValitorPay; Customer No. ← Copy tilvísun viðskiptamanns með Require Related; Token ← Copy VirtualCardNo; Expiry Month ← Substring ExpDate (1,2); Expiry Year ← Substring ExpDate (3,4); Status ← ValueMap VP-STATUS; Registration Source ← Constant TAKEOVER-VP. Aðeins má vista vörpunina þegar reglur Foundation leyfa skrif í viðtökutöfluna og notandinn hefur BC-heimild.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit Help ori - Method BuildCopyAuthoring - NamedType ExampleLbl</note>
         </trans-unit>
+        <trans-unit id="Codeunit 293043543 - Method 3740832030 - NamedType 283005876" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Open **Copy Tables Mapping**, set the tables, filter and data template, then open **Copy Fields Mapping**. Enter the destination field first; choose a source field or a source-less Constant and set Transform, arguments, value maps, BC Transformation Rule and Sequence No. The page and Data.Records.Set share the same rules. Clear Destination Mapping deletes a rule. Copy Table Data matches destination primary keys and inserts or updates only changed records through Foundation Data.Records.Set guards. BCRule supports Swap Amount Sign on Decimal fields. The page-path copy still uses Foundation validation and triggers; the header and per-rule validation/trigger options await #283. AutoIncrement and ParentKey fail with InvalidRule until that engine is available. The job queue copies one mapping or all non-manual mappings, parents first.</source>
+          <target>Opnaðu **Copy Tables Mapping**, veldu töflur, afmörkun og gagnasniðmát og opnaðu síðan **Copy Fields Mapping**. Veldu viðtökureit fyrst; veldu upprunareit eða Constant án upprunareits og stilltu umbreytingu, viðföng, gildavörpun, BC umbreytingarreglu og raðnúmer. Síðan og Data.Records.Set nota sömu reglur. Hreinsa vörpun viðtökustaðar eyðir reglu. Afrita töflugögn notar frumlykil viðtökutöflunnar og stofnar eða uppfærir aðeins breyttar færslur í gegnum varnir Data.Records.Set í Bifröst grunni. BCRule styður formerkjaskipti á tugabrotsreitum. Síðan notar enn sannprófun og kveikjur grunnsins; valkostir um sannprófun og kveikjur bíða #283. AutoIncrement og ParentKey skila InvalidRule þar til sú vél er tiltæk. Verkröðin afritar eina vörpun eða allar sem eru ekki handvirkar, foreldra fyrst.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Opnaðu **Copy Tables Mapping**, veldu töflur, afmörkun og gagnasniðmát og opnaðu síðan **Copy Fields Mapping**. Veldu viðtökureit fyrst; veldu upprunareit eða Constant án upprunareits og stilltu umbreytingu, viðföng, gildavörpun, BC umbreytingarreglu og raðnúmer. Síðan og Data.Records.Set nota sömu reglur. Hreinsa vörpun viðtökustaðar eyðir reglu. Afrita töflugögn notar frumlykil viðtökutöflunnar og stofnar eða uppfærir aðeins breyttar færslur í gegnum varnir Data.Records.Set í Bifröst grunni. BCRule styður formerkjaskipti á tugabrotsreitum. Síðan notar enn sannprófun og kveikjur grunnsins; valkostir um sannprófun og kveikjur bíða #283. AutoIncrement og ParentKey skila InvalidRule þar til sú vél er tiltæk. Verkröðin afritar eina vörpun eða allar sem eru ekki handvirkar, foreldra fyrst.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Help ori - Method BuildCopyPlanGuide - NamedType CopyRulesGuideLbl</note>
+        </trans-unit>
         <trans-unit id="Codeunit 293043543 - Method 1578202400 - NamedType 1806390737" size-unit="char" translate="yes" xml:space="preserve">
           <source>### Retiring a playbook</source>
           <target>### Taka verkflæði úr notkun</target>
@@ -6254,6 +6260,42 @@
           <target>Reitaafritun - vörpun</target>
           <note from="Developer" annotates="general" priority="2">is-IS=Reitaafritun - vörpun</note>
           <note from="Xliff Generator" annotates="general" priority="3">Page Copy Fields Mapping ori - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Page 1856127328 - Control 2635100628 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Shows the destination field name.</source>
+          <target>Sýnir heiti viðtökureits.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Sýnir heiti viðtökureits.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Page Copy Fields Mapping ori - Control Destination Field Caption - Property ToolTip</note>
+        </trans-unit>
+        <trans-unit id="Page 1856127328 - Control 2635100628 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Destination Field Caption</source>
+          <target>Texti viðtökureits</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Texti viðtökureits</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Page Copy Fields Mapping ori - Control Destination Field Caption - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Page 1856127328 - Control 2492540457 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Shows whether the destination field belongs to the primary key.</source>
+          <target>Sýnir hvort viðtökureitur tilheyrir frumlykli.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Sýnir hvort viðtökureitur tilheyrir frumlykli.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Page Copy Fields Mapping ori - Control Is Part Of Primary Key - Property ToolTip</note>
+        </trans-unit>
+        <trans-unit id="Page 1856127328 - Control 2492540457 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Is Part Of Primary Key</source>
+          <target>Er hluti af frumlykli</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Er hluti af frumlykli</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Page Copy Fields Mapping ori - Control Is Part Of Primary Key - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Page 1856127328 - Control 4163973499 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Shows the source field name, or blank for a source-less rule.</source>
+          <target>Sýnir heiti upprunareits eða autt fyrir reglu án upprunareits.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Sýnir heiti upprunareits eða autt fyrir reglu án upprunareits.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Page Copy Fields Mapping ori - Control Source Field Caption - Property ToolTip</note>
+        </trans-unit>
+        <trans-unit id="Page 1856127328 - Control 4163973499 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Source Field Caption</source>
+          <target>Texti upprunareits</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Texti upprunareits</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Page Copy Fields Mapping ori - Control Source Field Caption - Property Caption</note>
         </trans-unit>
         <trans-unit id="Page 1856127328 - Action 973812875 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
           <source>Deletes the selected destination field rule.</source>
@@ -13004,48 +13046,6 @@
           <target>Bifröst töflugögn lestur</target>
           <note from="Developer" annotates="general" priority="2">is-IS=Bifröst töflugögn lestur</note>
           <note from="Xliff Generator" annotates="general" priority="3">PermissionSet BIFROST TblRead ori - Property Caption</note>
-        </trans-unit>
-        <trans-unit id="Codeunit 293043543 - Method 3740832030 - NamedType 283005876" size-unit="char" translate="yes" xml:space="preserve">
-          <source>Open **Copy Tables Mapping**, set the tables, filter and data template, then open **Copy Fields Mapping**. Enter the destination field first; choose a source field or a source-less Constant and set Transform, arguments, value maps, BC Transformation Rule and Sequence No. The page and Data.Records.Set share the same rules. Clear Destination Mapping deletes a rule. Copy Table Data matches destination primary keys and inserts or updates only changed records through Foundation Data.Records.Set guards. BCRule supports Swap Amount Sign on Decimal fields. The page-path copy still uses Foundation validation and triggers; the header and per-rule validation/trigger options await #283. AutoIncrement and ParentKey fail with InvalidRule until that engine is available. The job queue copies one mapping or all non-manual mappings, parents first.</source>
-          <target>Opnaðu **Copy Tables Mapping**, veldu töflur, afmörkun og gagnasniðmát og opnaðu síðan **Copy Fields Mapping**. Veldu viðtökureit fyrst; veldu upprunareit eða Constant án upprunareits og stilltu umbreytingu, viðföng, gildavörpun, BC umbreytingarreglu og raðnúmer. Síðan og Data.Records.Set nota sömu reglur. Hreinsa vörpun viðtökustaðar eyðir reglu. Afrita töflugögn notar frumlykil viðtökutöflunnar og stofnar eða uppfærir aðeins breyttar færslur í gegnum varnir Data.Records.Set í Bifröst grunni. BCRule styður formerkjaskipti á tugabrotsreitum. Síðan notar enn sannprófun og kveikjur grunnsins; valkostir um sannprófun og kveikjur bíða #283. AutoIncrement og ParentKey skila InvalidRule þar til sú vél er tiltæk. Verkröðin afritar eina vörpun eða allar sem eru ekki handvirkar, foreldra fyrst.</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=Opnaðu **Copy Tables Mapping**, veldu töflur, afmörkun og gagnasniðmát og opnaðu síðan **Copy Fields Mapping**. Veldu viðtökureit fyrst; veldu upprunareit eða Constant án upprunareits og stilltu umbreytingu, viðföng, gildavörpun, BC umbreytingarreglu og raðnúmer. Síðan og Data.Records.Set nota sömu reglur. Hreinsa vörpun viðtökustaðar eyðir reglu. Afrita töflugögn notar frumlykil viðtökutöflunnar og stofnar eða uppfærir aðeins breyttar færslur í gegnum varnir Data.Records.Set í Bifröst grunni. BCRule styður formerkjaskipti á tugabrotsreitum. Síðan notar enn sannprófun og kveikjur grunnsins; valkostir um sannprófun og kveikjur bíða #283. AutoIncrement og ParentKey skila InvalidRule þar til sú vél er tiltæk. Verkröðin afritar eina vörpun eða allar sem eru ekki handvirkar, foreldra fyrst.</note>
-          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Help ori - Method BuildCopyPlanGuide - NamedType CopyRulesGuideLbl</note>
-        </trans-unit>
-        <trans-unit id="Page 1856127328 - Control 2635100628 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
-          <source>Shows the destination field name.</source>
-          <target>Sýnir heiti viðtökureits.</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=Sýnir heiti viðtökureits.</note>
-          <note from="Xliff Generator" annotates="general" priority="3">Page Copy Fields Mapping ori - Control Destination Field Caption - Property ToolTip</note>
-        </trans-unit>
-        <trans-unit id="Page 1856127328 - Control 2635100628 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
-          <source>Destination Field Caption</source>
-          <target>Texti viðtökureits</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=Texti viðtökureits</note>
-          <note from="Xliff Generator" annotates="general" priority="3">Page Copy Fields Mapping ori - Control Destination Field Caption - Property Caption</note>
-        </trans-unit>
-        <trans-unit id="Page 1856127328 - Control 2492540457 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
-          <source>Shows whether the destination field belongs to the primary key.</source>
-          <target>Sýnir hvort viðtökureitur tilheyrir frumlykli.</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=Sýnir hvort viðtökureitur tilheyrir frumlykli.</note>
-          <note from="Xliff Generator" annotates="general" priority="3">Page Copy Fields Mapping ori - Control Is Part Of Primary Key - Property ToolTip</note>
-        </trans-unit>
-        <trans-unit id="Page 1856127328 - Control 2492540457 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
-          <source>Is Part Of Primary Key</source>
-          <target>Er hluti af frumlykli</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=Er hluti af frumlykli</note>
-          <note from="Xliff Generator" annotates="general" priority="3">Page Copy Fields Mapping ori - Control Is Part Of Primary Key - Property Caption</note>
-        </trans-unit>
-        <trans-unit id="Page 1856127328 - Control 4163973499 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
-          <source>Shows the source field name, or blank for a source-less rule.</source>
-          <target>Sýnir heiti upprunareits eða autt fyrir reglu án upprunareits.</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=Sýnir heiti upprunareits eða autt fyrir reglu án upprunareits.</note>
-          <note from="Xliff Generator" annotates="general" priority="3">Page Copy Fields Mapping ori - Control Source Field Caption - Property ToolTip</note>
-        </trans-unit>
-        <trans-unit id="Page 1856127328 - Control 4163973499 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
-          <source>Source Field Caption</source>
-          <target>Texti upprunareits</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=Texti upprunareits</note>
-          <note from="Xliff Generator" annotates="general" priority="3">Page Copy Fields Mapping ori - Control Source Field Caption - Property Caption</note>
         </trans-unit>
       </group>
     </body>
