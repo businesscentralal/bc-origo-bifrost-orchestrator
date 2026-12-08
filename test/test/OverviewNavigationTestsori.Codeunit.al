@@ -110,9 +110,9 @@ codeunit 96467 "Overview Navigation Tests ori"
             1:
                 begin
                     AssertContains(DecisionTree, '- Pause a scheduled playbook or entry');
-                    AssertContains(DecisionTree, '`Data.Records.Set`');
-                    AssertContains(DecisionTree, '`ID` primary key and `Blocked = true`');
-                    AssertContains(DecisionTree, 'authorized `force`');
+                    AssertContains(DecisionTree, 'Scheduled Entry Card in Business Central');
+                    AssertContains(DecisionTree, '`Blocked = true`');
+                    Assert.IsFalse(DecisionTree.Contains('authorized `force`'), 'Pause help must not suggest force');
                     AssertContains(DecisionTree, 'Validation deletes the linked Job Queue Entry, not the schedule row');
                     AssertContains(DecisionTree, 'Never write or delete the Job Queue Entry yourself');
                 end;
@@ -125,7 +125,9 @@ codeunit 96467 "Overview Navigation Tests ori"
                     ScheduleMessage.GetWorkflow(Workflow);
                     Workflow.WriteTo(WorkflowText);
                     AssertContains(WorkflowText, 'Blocked = false');
-                    AssertContains(WorkflowText, 'ID primary key and authorized force');
+                    AssertContains(DecisionTree, 'Scheduled Entry Card in Business Central');
+                    AssertContains(WorkflowText, 'Scheduled Entry Card in Business Central');
+                    Assert.IsFalse(WorkflowText.Contains('authorized force'), 'Resume workflow must not suggest force');
                     AssertContains(WorkflowText, 'SystemId, not its ID primary key');
                     ScheduleMessage.GetNotes(Notes);
                     AssertContains(Notes, 'clear Blocked = false');

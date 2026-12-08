@@ -5,6 +5,11 @@ All notable changes to Bifrost Orchestrator are documented here.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this app uses
 Business Central release versioning (`major.minor.build.revision`).
 
+## [Unreleased] — Issue #309
+
+### Fixed
+- Orchestrator help, scheduling workflow and notes direct pause/resume changes to an administrator on the Scheduled Entry Card in Business Central. Removed suggestions to use force or obtain its permission set; retained plain field-restriction facts. English-only technical chapters stay identical in en-US and is-IS; translated Labels and XLF are unchanged. Behavior, permissions and message contracts are unchanged. Regression coverage extends test codeunits 96441 and 96467; no new object IDs.
+
 ## [Unreleased] — Issue #302
 
 ### Added

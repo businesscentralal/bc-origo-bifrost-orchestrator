@@ -88,8 +88,8 @@ codeunit 10035576 "Help ori"
         O.AppendLine('- Restart a failed entry → `Orchestrator.Entry.Restart` or `Orchestrator.JobQueueEntry.Restart`');
         O.AppendLine('- Register a JQ entry → `Orchestrator.Entry.Register`');
         O.AppendLine('- Schedule an entry → `Orchestrator.Entry.Schedule`');
-        O.AppendLine('- Pause a scheduled playbook or entry → `Data.Records.Set` on the existing `Scheduled Entry ori` row, using its `ID` primary key and `Blocked = true` with authorized `force`. Validation deletes the linked Job Queue Entry, not the schedule row. Never write or delete the Job Queue Entry yourself.');
-        O.AppendLine('- Resume a paused entry → clear `Blocked = false` with the same guarded write, then call `Orchestrator.Entry.Schedule` with `data.id` = the schedule row''s `SystemId` (not its `ID`). A future earliest start does not guarantee immediate queue creation.');
+        O.AppendLine('- Pause a scheduled playbook or entry → ask an administrator to set `Blocked = true` on the Scheduled Entry Card in Business Central. Validation deletes the linked Job Queue Entry, not the schedule row. Never write or delete the Job Queue Entry yourself.');
+        O.AppendLine('- Resume a paused entry → ask an administrator to clear `Blocked = false` on the Scheduled Entry Card in Business Central, then call `Orchestrator.Entry.Schedule` with `data.id` = the schedule row''s `SystemId` (not its `ID`). A future earliest start does not guarantee immediate queue creation.');
         O.AppendLine('- Retire a playbook → follow the retirement section after "Scheduling Playbooks" below.');
         O.AppendLine('- Build a workflow → read "Building a playbook safely" and "Worked Playbook Examples" below first, then create the playbook + steps via `Data.Records.Set` with every step disabled, and set request templates with `@` workspace references');
         O.AppendLine('- Run a workflow → `Orchestrator.Playbook.Run`');
@@ -1132,14 +1132,14 @@ codeunit 10035576 "Help ori"
         O.AppendLine('');
         O.AppendLine(RetireHeadLbl);
         O.AppendLine('');
-        O.AppendLine('1. Block every scheduled entry for the playbook: use `Data.Records.Set` on the existing `Scheduled Entry ori` row with its `ID` primary key, `Blocked = true` and authorized `force`. The `ID` and `Blocked` fields are under the change log write guard; `force` requires `BIFROST Force ori`. Validation deletes the linked Job Queue Entry and leaves the schedule row blocked so the orchestrator does not recreate the queue entry.');
+        O.AppendLine('1. Block every scheduled entry for the playbook: ask an administrator to set `Blocked = true` on the Scheduled Entry Card in Business Central. Generic writes to `ID` and `Blocked` remain under the change log write guard. Validation deletes the linked Job Queue Entry and leaves the schedule row blocked so the orchestrator does not recreate the queue entry.');
         O.AppendLine('   Confirm with `Data.Records.Get`: the schedule has `Blocked = true` and `Scheduled = false`, and the count of `Job Queue Entry` rows matching the schedule''s `ID` is 0. `Scheduled` and `Status` are read-only FlowFields; a status value alone does not prove that a queue entry exists.');
         O.AppendLine('2. Find and resolve other playbooks that call this code, including `Orchestrator.Playbook.Run` and `Orchestrator.Playbook.Enqueue` steps and their request templates. Repoint, disable or retire those callers before deleting the playbook.');
         O.AppendLine('3. Delete the playbook from the **Playbook Card**. The current delete cascade removes its steps, conditions and transform mappings and retains execution history. On older deployments without the #275 cascade, also check that no `Playbook Step ori` rows remain for this code.');
         O.AppendLine('4. Optionally delete the blocked `Scheduled Entry ori` row last.');
         O.AppendLine('');
         O.AppendLine('Never delete a playbook header while a scheduled entry is live. Never edit, put on hold or delete the Job Queue Entry directly to pause or retire a playbook: the scheduler can recreate or restart it.');
-        O.AppendLine('To resume instead of retiring, clear `Blocked = false` on the same schedule row with authorized `force`, then call `Orchestrator.Entry.Schedule` with `data.id` = its `SystemId`, not its `ID` primary key. A future earliest start can defer queue creation.');
+        O.AppendLine('To resume instead of retiring, ask an administrator to clear `Blocked = false` on the Scheduled Entry Card in Business Central for the same schedule row, then call `Orchestrator.Entry.Schedule` with `data.id` = its `SystemId`, not its `ID` primary key. A future earliest start can defer queue creation.');
         O.AppendLine('');
     end;
 
@@ -1337,8 +1337,8 @@ codeunit 10035576 "Help ori"
         O.AppendLine('');
         O.AppendLine('| Table | Direction | Use instead |');
         O.AppendLine('|---|---|---|');
-        O.AppendLine('| `Job Queue Entry` | write restricted; `force` opens it for users with `BIFROST Force ori` | Use `Orchestrator.Entry.Register` / `Orchestrator.Entry.Schedule` / `Orchestrator.JobQueueEntry.Restart`; pause via `Scheduled Entry ori.Blocked`, never generic queue writes or deletes |');
-        O.AppendLine('| `Scheduled Entry ori` | generic write allowed; `ID` and `Blocked` require authorized `force` under the change log write guard | Pause/resume by validating `Blocked`; `Job Queue User ID` and `Notification Recipient` remain restricted even with `force` |');
+        O.AppendLine('| `Job Queue Entry` | write restricted | Use `Orchestrator.Entry.Register` / `Orchestrator.Entry.Schedule` / `Orchestrator.JobQueueEntry.Restart`; pause via `Scheduled Entry ori.Blocked`, never generic queue writes or deletes |');
+        O.AppendLine('| `Scheduled Entry ori` | generic write allowed; `ID` and `Blocked` remain under the change log write guard; ask an administrator to change them on the Scheduled Entry Card in Business Central | Pause/resume by validating `Blocked`; `Job Queue User ID` and `Notification Recipient` remain restricted even with `force` |');
         O.AppendLine('| `Scheduled Task` | write | `Orchestrator.Status.Restart` (no generic write) |');
         O.AppendLine('| `Report Request Preset ori` | read / write | `Orchestrator.Report.Get` / `Orchestrator.Report.Run` / `Orchestrator.Report.SaveAs` |');
         O.AppendLine('');
@@ -1354,7 +1354,7 @@ codeunit 10035576 "Help ori"
         O.AppendLine('');
         O.AppendLine('| Field | JSON Key | Type | Notes |');
         O.AppendLine('|---|---|---|---|');
-        O.AppendLine('| ID | ID | Guid | Primary key, matches Job Queue Entry ID; guarded write needs authorized force. Not SystemId |');
+        O.AppendLine('| ID | ID | Guid | Primary key, matches Job Queue Entry ID; under the change log write guard; ask an administrator to change it on the Scheduled Entry Card in Business Central. Not SystemId |');
         O.AppendLine('| Scheduled | Scheduled | Boolean | FlowField, read-only: a matching Job Queue Entry exists |');
         O.AppendLine('| Status | Status | Option | FlowField, read-only: Ready, In Process, Error, On Hold, Finished, On Hold with Inactivity Timeout; queue status, meaningful only when Scheduled = true |');
         O.AppendLine('| Record ID to Process | RecordIDtoProcess | RecordId | Record passed to the scheduled object |');
@@ -1365,7 +1365,7 @@ codeunit 10035576 "Help ori"
         O.AppendLine('| Report Output Type | ReportOutputType | Enum Job Queue Report Output Type | Print, PDF, Word, Excel, None (Processing only) |');
         O.AppendLine('| No. of Minutes between Runs | No_ofMinutesbetweenRuns | Integer | Run interval |');
         O.AppendLine('| Job Queue Category Code | JobQueueCategoryCode | Code[10] | Queue category |');
-        O.AppendLine('| Blocked | Blocked | Boolean | Default true. Validating true deletes the linked Job Queue Entry; guarded write needs authorized force |');
+        O.AppendLine('| Blocked | Blocked | Boolean | Default true. Validating true deletes the linked Job Queue Entry; under the change log write guard; ask an administrator to change it on the Scheduled Entry Card in Business Central |');
         O.AppendLine('| Related Record System Id | RelatedRecordSystemId | Guid | Related record identity |');
         O.AppendLine('| Description | Description | Text[1024] | Entry description |');
         O.AppendLine('| Notification Type | NotificationType | Enum Notif. Type ori | None, EMail, Telegram |');
