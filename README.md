@@ -694,16 +694,27 @@ presentation order (**Recalculate** rebuilds the tree).
   **Clear Destination Mapping** deletes the selected rule. **BCRule** with **Swap Amount Sign** turns 100 into -100
   and back, including Decimal fields. The page and Data.Records share the same rules and owner checks.
 - **Data Template** applies a configuration template (Copy Table Templates) when a record is inserted.
-- **Copy Table Data** matches each filtered source record on the destination primary key. A new record gets the
-  template and the mapped values; an existing record is updated only when a mapped value changed, and an
-  unchanged one is not written. **Last Copy Time** is stamped and a progress dialog is shown.
-- Every write goes through Bifrost Foundation's **Data.Records.Set** (the change log write guard, field and
-  write-once restrictions and the user's permissions apply). A refusal stops the copy with Foundation's message.
-  The data copy grants no base-table permissions.
-- **Copy Method** is an extensible enum and interface (`Copy Table Data Transfer ori`); **Internal** is the guarded
-  copy. Integration events are kept from the original.
-- Job queue: codeunit **Copy Table Job Queue ori** (10035591) copies the mapping in *Record ID to Process*, or every
-  mapping not marked **Manual Copy**, parents before children.
+- **Copy Table Data** copies typed values natively inside Business Central. Choose primary-key, named-field or
+  internal key-map matching and an explicit conflict mode: insert only, insert or modify, modify only, or skip existing.
+  A new record receives its template and ordered field rules. Existing rows are written only when mapped values change.
+- The header's validation default and each rule's Yes/No override control field validation. Insert and modify triggers
+  run only when their header options are enabled. These choices also work outside Setup Mode.
+- Execution checks the mapping's last-saving user, Business Central data permissions and Foundation table/field policy
+  before copying and at every batch boundary. **Blocked** and configuration Version changes stop a running copy after
+  its last committed batch. **Last Copy Time** does not change Version. The execution role **BIFROST CopyExec ori**
+  grants private history access and execution; users must obtain source/target data permissions separately.
+- Batches use source SystemId ordering internally. Stop rolls back the failed batch; resume starts after the last
+  committed checkpoint. SkipRow isolates failures and keeps valid rows. Public history contains only aggregate counts,
+  stable issue codes and field numbers. Row values and source/target SystemIds are never public results.
+- Simulation counts candidate outcomes. Trial also assigns converted values into temporary records. Both modes avoid
+  durable writes, validation and insert/modify triggers. KeyMap supports generated keys and ParentKey child rules.
+- **Copy Method** remains an extensible enum and interface (`Copy Table Data Transfer ori`); **Internal** is the native
+  engine. Existing integration events remain available.
+- Job Queue codeunit **Copy Table Job Queue ori** (10035591) copies its owned mapping, or all non-manual mappings
+  last saved by the caller, parents before children. A job running under another caller is refused.
+
+Release gate for #283: do not release until parent decision D10 is answered and the platform-telemetry finding Z9
+has been recorded. Message-type integration is delivered separately in #285.
 
 ### Author mappings with Data.Records
 
@@ -723,8 +734,8 @@ trigger options belong to each mapping. **Copy Fields Mapping** edits the same d
 `Data.Records.Set`. Upgrades convert legacy lines once without changing header Version or ownership;
 existing rule sets are retained. Duplicate destinations keep the last legacy source field, while destination 0
 and orphan lines are omitted. Legacy rows remain stored in their Pending table but are ignored by the copy.
-The page-path copy still uses Foundation validation and triggers: header/per-rule validation and trigger options
-await #283. **AutoIncrement** and **ParentKey** fail with `InvalidRule` until that engine is available.
+The native engine reads these rules on every entry point. A mapping without rules is refused with `NoFieldRules`
+before any target write. **AutoIncrement** and **ParentKey** use the private key map for generated parent/child keys.
 
 ## Copy plans
 
