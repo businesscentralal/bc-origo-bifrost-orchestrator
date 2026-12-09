@@ -5,6 +5,9 @@
 ### Changed
 - Reworks native Copy Field Rule execution in existing engine codeunit 10035624. Supports validation and trigger options, conflict strategies, ownership checks, batch checkpoints, resume and no-write simulation/trial. Header and rule policy checks run in isolated scopes so named ParentKey mappings can take their required locks without a nested TryFunction.
 
+### Fixed
+- Interrupted native copy runs whose owning session has ended can be resumed from the committed checkpoint or replaced by a new run. Active sessions remain protected, including session-number reuse after server restart. Source batch scans now run inside the guarded scope so permission or policy loss stops the run with a coded aggregate.
+
 ### Added
 - Private copy history tables 10035547 `Copy Table Run ori` and 10035548 `Copy Table Run Issue ori`, internal key/checkpoint table 10035549 `Copy Key Map ori`, enums 10035544 `Copy Run Status ori` and 10035545 `Copy Issue Code ori`, and permission set 10035542 `BIFROST CopyExec ori`. Existing test fixture tables 96476–96478 keep their IDs and receive distinct `Test Copy` names. No new test codeunit allocation is assumed.
 - Icelandic captions for the new aggregate history, issue codes, status and execution permission set.

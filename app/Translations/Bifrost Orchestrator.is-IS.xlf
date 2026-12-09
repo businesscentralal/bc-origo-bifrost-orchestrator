@@ -963,6 +963,24 @@
           <note from="Developer" annotates="general" priority="2">is-IS=Breytt</note>
           <note from="Xliff Generator" annotates="general" priority="3">Table Copy Table Run ori - Field Modified - Property Caption</note>
         </trans-unit>
+        <trans-unit id="Table 3832973594 - Field 3975658731 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Server Instance ID</source>
+          <target>Kenni þjónstilviks</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Kenni þjónstilviks</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table Copy Table Run ori - Field Server Instance ID - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Table 3832973594 - Field 1829104285 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Session ID</source>
+          <target>Setukenni</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Setukenni</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table Copy Table Run ori - Field Session ID - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Table 3832973594 - Field 1196097820 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Session Unique ID</source>
+          <target>Einkvæmt setukenni</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Einkvæmt setukenni</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table Copy Table Run ori - Field Session Unique ID - Property Caption</note>
+        </trans-unit>
         <trans-unit id="Table 3832973594 - Field 2791901420 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
           <source>Skipped</source>
           <target>Sleppt</target>

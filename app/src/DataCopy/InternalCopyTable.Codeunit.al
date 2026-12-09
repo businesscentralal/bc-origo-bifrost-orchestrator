@@ -1,6 +1,7 @@
 namespace Origo.Bifrost.Orchestrator;
 
 using Origo.Bifrost;
+using System.Environment;
 using System.IO;
 using System.Reflection;
 using System.Threading;
@@ -95,8 +96,14 @@ codeunit 10035624 "Internal Copy Table ori" implements "Copy Table Data Transfer
         CopyRun.LockTable();
         CopyRun.SetRange("Mapping ID", MappingId);
         CopyRun.SetRange(Status, CopyRun.Status::Running);
-        if not CopyRun.IsEmpty() then
-            RaiseCode(Code::Blocked);
+        if CopyRun.FindSet(true) then
+            repeat
+                if IsRunSessionActive(CopyRun) then
+                    RaiseCode(Code::Blocked);
+                // A closed session cannot return to this run. Keep its committed checkpoint.
+                CopyRun.Status := CopyRun.Status::Stopped;
+                CopyRun.Modify();
+            until CopyRun.Next() = 0;
         CopyRun.Reset();
         if IsNullGuid(ResumeId) then begin
             CopyRun.Init();
@@ -105,6 +112,7 @@ codeunit 10035624 "Internal Copy Table ori" implements "Copy Table Data Transfer
             CopyRun.Version := Mapping.Version;
             CopyRun."Started At" := CurrentDateTime();
             CopyRun.Status := CopyRun.Status::Running;
+            SetRunSession(CopyRun);
             CopyRun.Insert();
             InitCheckpoint(MappingId, CopyRun.ID);
         end else begin
@@ -116,16 +124,18 @@ codeunit 10035624 "Internal Copy Table ori" implements "Copy Table Data Transfer
                 RaiseCode(Code::Blocked);
             if CopyRun.Version <> Mapping.Version then
                 RaiseCode(Code::VersionChanged);
-            Checkpoint.Get(MappingId, LastSource);
+            if not Checkpoint.Get(MappingId, LastSource) then
+                RaiseCode(Code::NotFound);
             if Checkpoint."Run ID" <> CopyRun.ID then
                 RaiseCode(Code::NotFound);
             LastSource := Checkpoint.Checkpoint;
             CopyRun.Status := CopyRun.Status::Running;
             CopyRun."Issue Code" := Code::None;
+            SetRunSession(CopyRun);
             CopyRun.Modify();
         end;
         Commit();
-        while LoadBatch(Mapping, LastSource, Rows) do begin
+        while LoadRunBatch(Mapping, CopyRun, LastSource, Rows) do begin
             Runner.Prepare(Mapping, CopyRun.ID, CopyRun.Version, Rows, 'run');
             ClearLastError();
             if Runner.Run() then begin
@@ -158,6 +168,8 @@ codeunit 10035624 "Internal Copy Table ori" implements "Copy Table Data Transfer
                 exit;
             OnAfterCopyBatch(MappingId, CopyRun.ID, CopyRun.Batches);
         end;
+        if CopyRun.Status <> CopyRun.Status::Running then
+            exit;
         Clear(Rows);
         Runner.Prepare(Mapping, CopyRun.ID, CopyRun.Version, Rows, 'finish');
         ClearLastError();
@@ -174,6 +186,58 @@ codeunit 10035624 "Internal Copy Table ori" implements "Copy Table Data Transfer
             Commit();
         end;
         CopyRun.Get(CopyRun.ID);
+    end;
+
+    local procedure SetRunSession(var CopyRun: Record "Copy Table Run ori")
+    var
+        ActiveSession: Record "Active Session";
+    begin
+        ActiveSession.SetLoadFields("Session Unique ID");
+        ActiveSession.Get(ServiceInstanceId(), SessionId());
+        CopyRun."Session ID" := SessionId();
+        CopyRun."Server Instance ID" := ServiceInstanceId();
+        CopyRun."Session Unique ID" := ActiveSession."Session Unique ID";
+    end;
+
+    local procedure IsRunSessionActive(CopyRun: Record "Copy Table Run ori"): Boolean
+    var
+        ActiveSession: Record "Active Session";
+    begin
+        ActiveSession.SetLoadFields("Session Unique ID");
+        if not ActiveSession.Get(CopyRun."Server Instance ID", CopyRun."Session ID") then
+            exit(false);
+        // Session numbers can be reused after an NST restart.
+        exit(ActiveSession."Session Unique ID" = CopyRun."Session Unique ID");
+    end;
+
+    local procedure LoadRunBatch(Mapping: Record "Copy Table Mapping ori"; var CopyRun: Record "Copy Table Run ori"; LastSource: Guid; var Rows: List of [Guid]): Boolean
+    var
+        Runner: Codeunit "Internal Copy Table ori";
+        RuntimeCode: Text;
+    begin
+        Clear(Rows);
+        Rows.Add(LastSource);
+        Runner.Prepare(Mapping, CopyRun.ID, CopyRun.Version, Rows, 'load');
+        ClearLastError();
+        if not Runner.Run() then begin
+            RuntimeCode := GetLastErrorCode();
+            ClearLastError();
+            CopyRun.Get(CopyRun.ID);
+            CopyRun.Status := CopyRun.Status::Stopped;
+            CopyRun."Issue Code" := Classify(RuntimeCode, FailureCode);
+            AddIssue(CopyRun.ID, CopyRun."Issue Code", 0, 0);
+            CopyRun.Modify();
+            Commit();
+            exit(false);
+        end;
+        Runner.GetLoadedRows(Rows);
+        exit(Rows.Count() <> 0);
+    end;
+
+    /// <summary>Returns source identifiers from the isolated batch-loading scope.</summary>
+    internal procedure GetLoadedRows(var Rows: List of [Guid])
+    begin
+        Rows := WorkRows;
     end;
 
     local procedure ProcessRowsSeparately(Mapping: Record "Copy Table Mapping ori"; var CopyRun: Record "Copy Table Run ori"; Rows: List of [Guid]; var LastSource: Guid)
@@ -404,6 +468,14 @@ codeunit 10035624 "Internal Copy Table ori" implements "Copy Table Data Transfer
         ValidateStart(WorkMapping);
         if WorkMode = 'check' then
             exit;
+        if WorkMode = 'load' then begin
+            // Read permissions and policy are rechecked before any source scan.
+            FailureCode := FailureCode::Policy;
+            SourceId := WorkRows.Get(1);
+            LoadBatch(WorkMapping, SourceId, WorkRows);
+            FailureCode := FailureCode::None;
+            exit;
+        end;
         if WorkMode = 'finish' then begin
             WorkMapping."Last Copy Time" := CurrentDateTime();
             WorkMapping.Modify(false);

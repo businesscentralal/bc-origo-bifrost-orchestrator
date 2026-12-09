@@ -1,5 +1,7 @@
 namespace Origo.Bifrost.Orchestrator;
 
+using System.Environment;
+
 /// <summary>Grants execution and private history access without granting base-table data permissions.</summary>
 permissionset 10035542 "BIFROST CopyExec ori"
 {
@@ -16,5 +18,6 @@ permissionset 10035542 "BIFROST CopyExec ori"
         tabledata "Copy Value Map Entry ori" = R,
         tabledata "Copy Table Run ori" = RIM,
         tabledata "Copy Table Run Issue ori" = RIM,
-        tabledata "Copy Key Map ori" = RIM;
+        tabledata "Copy Key Map ori" = RIM,
+        tabledata "Active Session" = R;
 }

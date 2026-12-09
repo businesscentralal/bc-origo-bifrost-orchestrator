@@ -2,6 +2,7 @@ namespace Origo.Bifrost.Orchestrator.Test;
 
 using Origo.Bifrost.Orchestrator;
 using System.Diagnostics;
+using System.Environment;
 using System.IO;
 using System.TestLibraries.Utilities;
 using System.Threading;
@@ -207,7 +208,6 @@ codeunit 96476 "Data Copy Tests ori"
         Child.Delete(true);
         Commit();
     end;
-
 
     /// <summary>AC06: the job queue copies the mapping in Record ID to Process, or every non-manual mapping.</summary>
     [Test]
@@ -789,6 +789,7 @@ codeunit 96476 "Data Copy Tests ori"
         BoundaryMapping: Guid;
         BoundaryAction: Integer;
         NativeRestrictTarget: Boolean;
+        NativeRestrictSource: Boolean;
 
     /// <summary>#283 AC1: native typed copy leaves the Foundation message queue unchanged.</summary>
     [Test]
@@ -1341,6 +1342,8 @@ codeunit 96476 "Data Copy Tests ori"
         Engine.Execute(Mapping.ID, EmptyId, false, CopyRun);
         UnbindSubscription(Bound);
         Assert.AreEqual(CopyRun.Status::Stopped, CopyRun.Status, 'Boundary stop recorded');
+        if Action = 6 then
+            Assert.AreEqual(CopyRun."Issue Code"::Policy, CopyRun."Issue Code", 'Source policy loss is coded');
         if LastBatch then
             Assert.AreEqual(3, Target.Count(), 'Last batch committed')
         else
@@ -1364,6 +1367,7 @@ codeunit 96476 "Data Copy Tests ori"
         BoundaryMapping := MappingId;
         BoundaryAction := Action;
         NativeRestrictTarget := false;
+        NativeRestrictSource := false;
     end;
 
     [EventSubscriber(ObjectType::Codeunit, Codeunit::"Copy Mapping Check ori", 'OnBeforeGetCallerUserSecurityId', '', false, false)]
@@ -1408,6 +1412,8 @@ codeunit 96476 "Data Copy Tests ori"
                 end;
             5:
                 NativeRestrictTarget := true;
+            6:
+                NativeRestrictSource := true;
         end;
         Commit();
     end;
@@ -1579,6 +1585,7 @@ codeunit 96476 "Data Copy Tests ori"
         KeyMap.Insert();
         CopyRun.ID := CreateGuid();
         CopyRun.Status := CopyRun.Status::Running;
+        NativeStampActiveSession(CopyRun);
         CopyRun.Insert();
         Commit();
         asserterror Engine.Execute(Mapping.ID, ResumeId, false, CopyRun);
@@ -1586,6 +1593,131 @@ codeunit 96476 "Data Copy Tests ori"
         CopyRun.Get(ResumeId);
         Assert.AreEqual(CopyRun.Status::Failed, CopyRun.Status, 'Resume run unchanged');
         NativeCleanup();
+    end;
+
+    /// <summary>PR312 F2: loss of source access between batches stops before another source scan.</summary>
+    [Test]
+    procedure AC283_SourcePolicyBoundary()
+    begin
+        NativeBoundaryCase(6, false);
+    end;
+
+    [EventSubscriber(ObjectType::Table, Database::Origo.Bifrost."Message Argument ori", 'OnAfterIsTableReadRestrictedForDataRecords', '', false, false)]
+    local procedure NativeSourcePolicy(TableNo: Integer; var IsRestricted: Boolean)
+    begin
+        if NativeRestrictSource and (TableNo = Database::"Copy Marker Source ori") then
+            IsRestricted := true;
+    end;
+
+    /// <summary>PR312 F2: a committed orphaned run resumes from its last successful batch.</summary>
+    [Test]
+    procedure AC283_InterruptedRunResumes()
+    begin
+        NativeInterruptedResume(false);
+    end;
+
+    /// <summary>PR312 F2: an NST restart may reuse session numbers but never the session unique ID.</summary>
+    [Test]
+    procedure AC283_ReusedSessionResumes()
+    begin
+        NativeInterruptedResume(true);
+    end;
+
+    local procedure NativeInterruptedResume(ReusedSession: Boolean)
+    var
+        Mapping: Record "Copy Table Mapping ori";
+        Source: Record "Copy Marker Source ori";
+        Target: Record "Copy Marker Target ori";
+        CopyRun: Record Origo.Bifrost.Orchestrator."Copy Table Run ori";
+        KeyMap: Record Origo.Bifrost.Orchestrator."Copy Key Map ori";
+        Engine: Codeunit "Internal Copy Table ori";
+        EmptyId: Guid;
+        ResumeId: Guid;
+        CheckpointId: Guid;
+    begin
+        // Given one committed batch followed by an interrupted Running run.
+        NativeSetup(Mapping, 5);
+        NativeOrderSource();
+        Mapping."Batch Size" := 2;
+        Mapping."Validate Fields" := true;
+        Mapping.Modify(true);
+        Source.Get(4);
+        Source.Value := 'ZX-LEAK-VALIDATE-4';
+        Source.Modify();
+        Commit();
+        Engine.Execute(Mapping.ID, EmptyId, false, CopyRun);
+        Assert.AreEqual(CopyRun.Status::Failed, CopyRun.Status, 'Interrupted fixture has committed first batch');
+        Assert.AreEqual(2, Target.Count(), 'Two rows committed before interruption');
+        KeyMap.Get(Mapping.ID, EmptyId);
+        CheckpointId := KeyMap.Checkpoint;
+        Assert.IsFalse(IsNullGuid(CheckpointId), 'Committed checkpoint exists');
+        ResumeId := CopyRun.ID;
+        CopyRun.Status := CopyRun.Status::Running;
+        CopyRun."Session ID" := -1;
+        if ReusedSession then
+            NativeStampActiveSession(CopyRun);
+        CopyRun."Session Unique ID" := CreateGuid();
+        CopyRun.Modify();
+        Source.Value := 'Fixed';
+        Source.Modify();
+        Commit();
+        // When its owner resumes, the dead session is recovered without replaying the first batch.
+        Engine.Execute(Mapping.ID, ResumeId, false, CopyRun);
+        Assert.AreEqual(ResumeId, CopyRun.ID, 'Original run resumed');
+        Assert.AreEqual(CopyRun.Status::Completed, CopyRun.Status, 'Orphaned run completed');
+        Assert.AreEqual(5, Target.Count(), 'All five rows present');
+        Assert.AreEqual(5, CopyRun.Inserted, 'Committed rows counted exactly once');
+        Assert.AreEqual(3, CopyRun.Batches, 'Only remaining batches executed');
+        Assert.AreEqual(SessionId(), CopyRun."Session ID", 'Resume takes session ownership');
+        Assert.AreEqual(ServiceInstanceId(), CopyRun."Server Instance ID", 'Resume takes server ownership');
+        NativeCleanup();
+    end;
+
+    /// <summary>PR312 F2: a new run closes an orphan but refuses a live session.</summary>
+    [Test]
+    procedure AC283_InterruptedRunReplaced()
+    var
+        Mapping: Record "Copy Table Mapping ori";
+        CopyRun: Record Origo.Bifrost.Orchestrator."Copy Table Run ori";
+        Orphan: Record Origo.Bifrost.Orchestrator."Copy Table Run ori";
+        Target: Record "Copy Marker Target ori";
+        Engine: Codeunit "Internal Copy Table ori";
+        EmptyId: Guid;
+    begin
+        NativeSetup(Mapping, 1);
+        Orphan.Init();
+        Orphan.ID := CreateGuid();
+        Orphan."Mapping ID" := Mapping.ID;
+        Orphan.Version := Mapping.Version;
+        Orphan.Status := Orphan.Status::Running;
+        NativeStampActiveSession(Orphan);
+        Orphan.Insert();
+        Commit();
+        asserterror Engine.Execute(Mapping.ID, EmptyId, false, CopyRun);
+        Assert.ExpectedError('ORI-COPY-Blocked');
+        Orphan.Get(Orphan.ID);
+        Assert.AreEqual(Orphan.Status::Running, Orphan.Status, 'Live run protected');
+        Orphan."Session ID" := -1;
+        Orphan.Modify();
+        Commit();
+        Engine.Execute(Mapping.ID, EmptyId, false, CopyRun);
+        Orphan.Get(Orphan.ID);
+        Assert.AreEqual(Orphan.Status::Stopped, Orphan.Status, 'Orphan closed');
+        Assert.AreEqual(CopyRun.Status::Completed, CopyRun.Status, 'New run completes');
+        Assert.AreNotEqual(Orphan.ID, CopyRun.ID, 'New run has its own identity');
+        Assert.AreEqual(1, Target.Count(), 'Mapping is usable again');
+        NativeCleanup();
+    end;
+
+    local procedure NativeStampActiveSession(var CopyRun: Record Origo.Bifrost.Orchestrator."Copy Table Run ori")
+    var
+        ActiveSession: Record "Active Session";
+    begin
+        ActiveSession.SetLoadFields("Session Unique ID");
+        ActiveSession.Get(ServiceInstanceId(), SessionId());
+        CopyRun."Session ID" := SessionId();
+        CopyRun."Server Instance ID" := ServiceInstanceId();
+        CopyRun."Session Unique ID" := ActiveSession."Session Unique ID";
     end;
 
     /// <summary>#283 AC8: a header/line tree resolves generated parent keys and is idempotent.</summary>
@@ -1789,6 +1921,10 @@ codeunit 96476 "Data Copy Tests ori"
         AC283_AC6_ForeignJobStart();
         AC283_AC6_EnqueueCaller();
         AC283_AC7_ActiveResumeRefused();
+        AC283_SourcePolicyBoundary();
+        AC283_InterruptedRunResumes();
+        AC283_ReusedSessionResumes();
+        AC283_InterruptedRunReplaced();
         AC283_AC8_ParentKeyTree();
         GlobalLanguage(SavedLanguage);
     end;
@@ -1831,6 +1967,10 @@ codeunit 96476 "Data Copy Tests ori"
         AC283_AC6_ForeignJobStart();
         AC283_AC6_EnqueueCaller();
         AC283_AC7_ActiveResumeRefused();
+        AC283_SourcePolicyBoundary();
+        AC283_InterruptedRunResumes();
+        AC283_ReusedSessionResumes();
+        AC283_InterruptedRunReplaced();
         AC283_AC8_ParentKeyTree();
         GlobalLanguage(SavedLanguage);
     end;

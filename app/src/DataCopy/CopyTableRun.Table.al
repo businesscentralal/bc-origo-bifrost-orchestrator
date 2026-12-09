@@ -56,6 +56,18 @@ table 10035547 "Copy Table Run ori"
         {
             Caption = 'Batches', Comment = 'is-IS=Lotur';
         }
+        field(13; "Session ID"; Integer)
+        {
+            Caption = 'Session ID', Comment = 'is-IS=Setukenni';
+        }
+        field(14; "Server Instance ID"; Integer)
+        {
+            Caption = 'Server Instance ID', Comment = 'is-IS=Kenni þjónstilviks';
+        }
+        field(15; "Session Unique ID"; Guid)
+        {
+            Caption = 'Session Unique ID', Comment = 'is-IS=Einkvæmt setukenni';
+        }
     }
     keys
     {
