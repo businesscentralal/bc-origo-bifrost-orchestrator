@@ -67,14 +67,14 @@ codeunit 96428 "Data Records Hint Tests"
         ExpectedError: Text;
         ExpectedNextStep: Text;
         ExpectedWriteAccess: Text;
-        ForceErrorTxt: Label 'Table %1 (%2) is a force-openable setup table. Writing requires force and the appropriate permission.', Locked = true;
-        ForceErrorIsTxt: Label 'Tafla %1 (%2) er uppsetningartafla sem hægt er að opna með force. Skrif krefjast force og viðeigandi heimildar.', Locked = true;
-        ForceNextStepIsTxt: Label 'Þessi tafla opnast fyrir skrif með force sem true í Data.Records.Set; notandinn þarf heimildasamstæðuna BIFROST Force ori. Tengingar- og auðkennisreitir eru áfram lokaðir. Skrifvörn breytingaskrár leyfir þvingun aðeins í hamnum Með þvingunarheimild.', Locked = true;
+        SetupClosedErrorTxt: Label 'Table %1 (%2) is closed for setup writes through this request.', Locked = true;
+        SetupClosedErrorIsTxt: Label 'Tafla %1 (%2) er lokuð fyrir uppsetningarskrif með þessari beiðni.', Locked = true;
+        AdminNextStepIsTxt: Label 'Biddu stjórnanda að gera þessa uppsetningarbreytingu í Business Central. Tengingar- og auðkennisreitir eru áfram lokaðir fyrir Data.Records.Set.', Locked = true;
         WriteExpectedIsTxt: Label 'tafla sem notandinn má skrifa í með almennu Data-gerðunum', Locked = true;
-        ForceNextStepTxt: Label 'This table opens for writing with force set to true in Data.Records.Set; the user needs the BIFROST Force ori permission set. Connection and credential fields stay closed. The change log write guard allows force only in Via force mode.', Locked = true;
+        AdminNextStepTxt: Label 'Ask an administrator to make this setup change in Business Central. Connection and credential fields stay closed to Data.Records.Set.', Locked = true;
         WriteExpectedTxt: Label 'a table the user may write through the generic data types', Locked = true;
     begin
-        // [SCENARIO] Foundation's Force tier changes shared refusal guidance, preserving direct Orchestrator hints.
+        // [SCENARIO] Foundation 28.0.23 closes setup tables to requests and points to an administrator, preserving direct Orchestrator hints.
         // PR #67 alignment | Time: independent of Today/WorkDate | Risk: Foundation #901 Force-tier contract.
         PreviousLanguage := GlobalLanguage();
         GlobalLanguage(LanguageId);
@@ -89,15 +89,15 @@ codeunit 96428 "Data Records Hint Tests"
         // The caller's old internal-table text must be replaced by the current Force-tier refusal.
         BaseError := BaseRefusal(Database::"Job Queue Entry", TableName, true, LanguageId);
         if LanguageId = 1039 then begin
-            ExpectedError := StrSubstNo(ForceErrorIsTxt, Database::"Job Queue Entry", TableName);
-            ExpectedNextStep := ForceNextStepIsTxt;
+            ExpectedError := StrSubstNo(SetupClosedErrorIsTxt, Database::"Job Queue Entry", TableName);
+            ExpectedNextStep := AdminNextStepIsTxt;
             ExpectedWriteAccess := WriteExpectedIsTxt;
         end else begin
-            ExpectedError := StrSubstNo(ForceErrorTxt, Database::"Job Queue Entry", TableName);
-            ExpectedNextStep := ForceNextStepTxt;
+            ExpectedError := StrSubstNo(SetupClosedErrorTxt, Database::"Job Queue Entry", TableName);
+            ExpectedNextStep := AdminNextStepTxt;
             ExpectedWriteAccess := WriteExpectedTxt;
         end;
-        Assert.AreEqual(ExpectedError, TempArgument.GetRestrictedTableErrorText(Database::"Job Queue Entry", BaseError, true), 'Force-tier error has no companion suffix');
+        Assert.AreEqual(ExpectedError, TempArgument.GetRestrictedTableErrorText(Database::"Job Queue Entry", BaseError, true), 'Setup-closed error has no companion suffix');
 
         TempArgument.RespondWithRestrictedTableError(Database::"Job Queue Entry", BaseError, true);
         ResponseJson := TempArgument.GetResponseJson();
