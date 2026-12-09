@@ -98,6 +98,9 @@ codeunit 10035624 "Internal Copy Table ori" implements "Copy Table Data Transfer
         CopyRun.SetRange(Status, CopyRun.Status::Running);
         if CopyRun.FindSet(true) then
             repeat
+                // Check ownership before recovery updates SystemModifiedBy.
+                if (CopyRun.ID = ResumeId) and (CopyRun.SystemModifiedBy <> MappingCheck.GetCallerUserSecurityId()) then
+                    RaiseCode(Code::NotFound);
                 if IsRunSessionActive(CopyRun) then
                     RaiseCode(Code::Blocked);
                 // A closed session cannot return to this run. Keep its committed checkpoint.
