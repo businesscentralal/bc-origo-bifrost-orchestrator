@@ -89,8 +89,8 @@ codeunit 10035624 "Internal Copy Table ori" implements "Copy Table Data Transfer
     begin
         if OmitCommit or Database.IsInWriteTransaction() then
             RaiseCode(Code::OpenTransaction);
-        CheckStart(MappingId, Mapping);
-        Mapping.LockTable();
+        // CheckStart locks and rechecks the header in its isolated scope.
+        // No boolean Codeunit.Run may be nested under a caller-held write lock.
         CheckStart(MappingId, Mapping);
         CopyRun.LockTable();
         CopyRun.SetRange("Mapping ID", MappingId);
@@ -290,31 +290,34 @@ codeunit 10035624 "Internal Copy Table ori" implements "Copy Table Data Transfer
     end;
 
     local procedure CheckStart(MappingId: Guid; var Mapping: Record "Copy Table Mapping ori")
+    var
+        Runner: Codeunit "Internal Copy Table ori";
+        Rows: List of [Guid];
+        EmptyId: Guid;
     begin
         MappingCheck.CheckExecutionOwner(MappingId);
         Mapping.Get(MappingId);
-        if Mapping.Blocked then
-            RaiseCode(FailureCode::Blocked);
-        if not TryCheckStart(Mapping) then begin
+        Runner.Prepare(Mapping, EmptyId, Mapping.Version, Rows, 'check');
+        if not Runner.Run() then begin
             ClearLastError();
             RaiseCode(FailureCode);
         end;
     end;
 
-    [TryFunction]
-    local procedure TryCheckStart(var Mapping: Record "Copy Table Mapping ori")
+    local procedure ValidateStart(var Mapping: Record "Copy Table Mapping ori")
     var
         Rule: Record "Copy Field Rule ori";
-        Code: Enum "Copy Issue Code ori";
     begin
-        FailureCode := Code::Policy;
+        // Header/rule validation takes locks (including named ParentKey mappings).
+        // Keep the complete chain in Codeunit.Run, outside every TryFunction.
+        FailureCode := FailureCode::Policy;
         MappingCheck.ValidateHeader(Mapping);
         Rule.SetRange("Mapping ID", Mapping.ID);
         if Rule.IsEmpty() then begin
-            FailureCode := Code::NoFieldRules;
+            FailureCode := FailureCode::NoFieldRules;
             RaiseCode(FailureCode);
         end;
-        FailureCode := Code::None;
+        FailureCode := FailureCode::None;
     end;
 
     local procedure LoadBatch(Mapping: Record "Copy Table Mapping ori"; LastSource: Guid; var Rows: List of [Guid]): Boolean
@@ -398,7 +401,9 @@ codeunit 10035624 "Internal Copy Table ori" implements "Copy Table Data Transfer
             RaiseCode(FailureCode);
         end;
         FailureCode := FailureCode::Policy;
-        CheckStart(WorkMapping.ID, WorkMapping);
+        ValidateStart(WorkMapping);
+        if WorkMode = 'check' then
+            exit;
         if WorkMode = 'finish' then begin
             WorkMapping."Last Copy Time" := CurrentDateTime();
             WorkMapping.Modify(false);

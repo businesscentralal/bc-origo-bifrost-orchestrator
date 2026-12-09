@@ -788,6 +788,7 @@ codeunit 96476 "Data Copy Tests ori"
         NativeCaller: Guid;
         BoundaryMapping: Guid;
         BoundaryAction: Integer;
+        NativeRestrictTarget: Boolean;
 
     /// <summary>#283 AC1: native typed copy leaves the Foundation message queue unchanged.</summary>
     [Test]
@@ -994,10 +995,15 @@ codeunit 96476 "Data Copy Tests ori"
     var
         Mapping: Record "Copy Table Mapping ori";
         Target: Record "Copy Marker Target ori";
+        Source: Record "Copy Marker Source ori";
+        Issue: Record Origo.Bifrost.Orchestrator."Copy Table Run Issue ori";
         CopyRun: Record Origo.Bifrost.Orchestrator."Copy Table Run ori";
         KeyMap: Record Origo.Bifrost.Orchestrator."Copy Key Map ori";
         TempIssues: Record Origo.Bifrost.Orchestrator."Copy Table Run Issue ori" temporary;
         Engine: Codeunit "Internal Copy Table ori";
+        RunCount: Integer;
+        IssueCount: Integer;
+        KeyMapCount: Integer;
         WouldInsert: Integer;
         WouldModify: Integer;
         WouldSkip: Integer;
@@ -1008,6 +1014,9 @@ codeunit 96476 "Data Copy Tests ori"
         Target.Value := 'Existing';
         Target.Insert(false);
         Commit();
+        RunCount := CopyRun.Count();
+        IssueCount := Issue.Count();
+        KeyMapCount := KeyMap.Count();
         Engine.Preview(Mapping.ID, false, false, WouldInsert, WouldModify, WouldSkip, TempIssues);
         Assert.AreEqual(2, WouldInsert, 'Simulate predicts new rows');
         Assert.AreEqual(1, WouldModify, 'Simulate predicts existing row');
@@ -1020,6 +1029,12 @@ codeunit 96476 "Data Copy Tests ori"
         Assert.IsFalse(Target.Validated, 'No validation in preview');
         Assert.AreEqual(0, Target."Insert Marker", 'No insert trigger');
         Assert.AreEqual(0, Target."Modify Marker", 'No modify trigger');
+        Assert.AreEqual(3, Source.Count(), 'Source rows unchanged');
+        Assert.AreEqual(RunCount, CopyRun.Count(), 'Global run count unchanged');
+        Assert.AreEqual(IssueCount, Issue.Count(), 'Global issue count unchanged');
+        Assert.AreEqual(KeyMapCount, KeyMap.Count(), 'Global key-map count unchanged');
+        CopyRun.SetRange("Mapping ID", Mapping.ID);
+        KeyMap.SetRange("Mapping ID", Mapping.ID);
         Assert.IsTrue(CopyRun.IsEmpty(), 'No run persisted');
         Assert.IsTrue(KeyMap.IsEmpty(), 'No key-map persisted');
         NativeCleanup();
@@ -1068,6 +1083,27 @@ codeunit 96476 "Data Copy Tests ori"
     procedure AC283_AC7_FinalBoundary()
     begin
         NativeBoundaryCase(1, true);
+    end;
+
+    /// <summary>#283 AC7: a header edit stops the next batch and preserves its checkpoint.</summary>
+    [Test]
+    procedure AC283_AC7_HeaderBoundary()
+    begin
+        NativeBoundaryCase(3, false);
+    end;
+
+    /// <summary>#283 AC7: a value-map entry edit stops the next batch and preserves its checkpoint.</summary>
+    [Test]
+    procedure AC283_AC7_ValueMapBoundary()
+    begin
+        NativeBoundaryCase(4, false);
+    end;
+
+    /// <summary>#283 AC5: the public write-policy probe is rechecked before every batch.</summary>
+    [Test]
+    procedure AC283_AC5_PolicyBoundary()
+    begin
+        NativeBoundaryCase(5, false);
     end;
 
     /// <summary>#283 AC8: KeyMap AutoIncrement is idempotent without primary-key lookup.</summary>
@@ -1273,6 +1309,8 @@ codeunit 96476 "Data Copy Tests ori"
     local procedure NativeBoundaryCase(Action: Integer; LastBatch: Boolean)
     var
         Mapping: Record "Copy Table Mapping ori";
+        ValueMap: Record "Copy Value Map ori";
+        Entry: Record "Copy Value Map Entry ori";
         CopyRun: Record Origo.Bifrost.Orchestrator."Copy Table Run ori";
         Target: Record "Copy Marker Target ori";
         KeyMap: Record Origo.Bifrost.Orchestrator."Copy Key Map ori";
@@ -1285,6 +1323,18 @@ codeunit 96476 "Data Copy Tests ori"
         if LastBatch then
             Mapping."Batch Size" := 3;
         Mapping.Modify(true);
+        if Action = 4 then begin
+            ValueMap.Init();
+            ValueMap."Mapping ID" := Mapping.ID;
+            ValueMap.Code := 'X283-BOUNDARY';
+            ValueMap.Insert(true);
+            Entry.Init();
+            Entry."Mapping ID" := Mapping.ID;
+            Entry.Code := ValueMap.Code;
+            Entry."From" := 'X283-FROM';
+            Entry."To" := 'X283-INITIAL';
+            Entry.Insert(true);
+        end;
         Commit();
         Bound.NativeSetBoundary(Mapping.ID, Action);
         BindSubscription(Bound);
@@ -1313,6 +1363,7 @@ codeunit 96476 "Data Copy Tests ori"
     begin
         BoundaryMapping := MappingId;
         BoundaryAction := Action;
+        NativeRestrictTarget := false;
     end;
 
     [EventSubscriber(ObjectType::Codeunit, Codeunit::"Copy Mapping Check ori", 'OnBeforeGetCallerUserSecurityId', '', false, false)]
@@ -1327,21 +1378,47 @@ codeunit 96476 "Data Copy Tests ori"
     var
         Mapping: Record "Copy Table Mapping ori";
         Rule: Record "Copy Field Rule ori";
+        Entry: Record "Copy Value Map Entry ori";
     begin
         if (MappingId <> BoundaryMapping) or (BatchNo <> 1) then
             exit;
         Mapping.Get(MappingId);
-        if BoundaryAction = 1 then begin
-            Mapping.Blocked := true;
-            Mapping.Modify(true);
-        end else begin
-            Rule.Get(MappingId, 2);
-            Rule."Validate Field" := Rule."Validate Field"::No;
-            Rule.Modify(true);
+        case BoundaryAction of
+            1:
+                begin
+                    Mapping.Blocked := true;
+                    Mapping.Modify(true);
+                end;
+            2:
+                begin
+                    Rule.Get(MappingId, 2);
+                    Rule."Validate Field" := Rule."Validate Field"::No;
+                    Rule.Modify(true);
+                end;
+            3:
+                begin
+                    Mapping.Description := 'X283-CHANGED';
+                    Mapping.Modify(true);
+                end;
+            4:
+                begin
+                    Entry.Get(MappingId, 'X283-BOUNDARY', 'X283-FROM');
+                    Entry."To" := 'X283-CHANGED';
+                    Entry.Modify(true);
+                end;
+            5:
+                NativeRestrictTarget := true;
         end;
         Commit();
     end;
 
+
+    [EventSubscriber(ObjectType::Table, Database::Origo.Bifrost."Message Argument ori", 'OnAfterIsTableWriteRestrictedForDataRecords', '', false, false)]
+    local procedure NativeTargetPolicy(TableNo: Integer; Force: Boolean; var IsRestricted: Boolean)
+    begin
+        if NativeRestrictTarget and (TableNo = Database::"Copy Marker Target ori") then
+            IsRestricted := true;
+    end;
 
     /// <summary>#283 AC4: duplicate primary keys produce a coded aggregate without values.</summary>
     [Test]
@@ -1693,6 +1770,9 @@ codeunit 96476 "Data Copy Tests ori"
         AC283_AC7_BlockedBoundary();
         AC283_AC7_VersionBoundary();
         AC283_AC7_FinalBoundary();
+        AC283_AC7_HeaderBoundary();
+        AC283_AC7_ValueMapBoundary();
+        AC283_AC5_PolicyBoundary();
         AC283_AC8_KeyMapRepeat();
         AC283_AC13_PageNoRules();
         AC283_AC13_RunAllNoRules();
@@ -1732,6 +1812,9 @@ codeunit 96476 "Data Copy Tests ori"
         AC283_AC7_BlockedBoundary();
         AC283_AC7_VersionBoundary();
         AC283_AC7_FinalBoundary();
+        AC283_AC7_HeaderBoundary();
+        AC283_AC7_ValueMapBoundary();
+        AC283_AC5_PolicyBoundary();
         AC283_AC8_KeyMapRepeat();
         AC283_AC13_PageNoRules();
         AC283_AC13_RunAllNoRules();

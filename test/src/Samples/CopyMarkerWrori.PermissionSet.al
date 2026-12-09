@@ -4,5 +4,5 @@ namespace Origo.Bifrost.Orchestrator.Test;
 permissionset 96405 "Copy Marker Wr ori"
 {
     Assignable = true;
-    Permissions = tabledata "Copy Marker Target ori" = IM;
+    Permissions = tabledata "Copy Marker Target ori" = IMD;
 }
