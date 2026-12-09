@@ -4,19 +4,64 @@ namespace Origo.Bifrost.Orchestrator;
 enum 10035545 "Copy Issue Code ori"
 {
     Extensible = false;
-    value(0; None) { Caption = 'None', Comment = 'is-IS=Ekkert'; }
-    value(1; NotFound) { Caption = 'NotFound', Comment = 'is-IS=Fannst ekki'; }
-    value(2; NoFieldRules) { Caption = 'NoFieldRules', Comment = 'is-IS=Engar reitareglur'; }
-    value(3; Blocked) { Caption = 'Blocked', Comment = 'is-IS=Lokað'; }
-    value(4; VersionChanged) { Caption = 'VersionChanged', Comment = 'is-IS=Útgáfa breytt'; }
-    value(5; Policy) { Caption = 'Policy', Comment = 'is-IS=Stefna'; }
-    value(6; Validation) { Caption = 'Validation', Comment = 'is-IS=Sannprófun'; }
-    value(7; DuplicateKey) { Caption = 'DuplicateKey', Comment = 'is-IS=Tvítekinn lykill'; }
-    value(8; Conversion) { Caption = 'Conversion', Comment = 'is-IS=Gildabreyting'; }
-    value(9; "Trigger") { Caption = 'Trigger', Comment = 'is-IS=Kveikja'; }
-    value(10; RelatedRecord) { Caption = 'RelatedRecord', Comment = 'is-IS=Tengd færsla'; }
-    value(11; OpenTransaction) { Caption = 'OpenTransaction', Comment = 'is-IS=Opin færsla'; }
-    value(12; UnsupportedFieldType) { Caption = 'UnsupportedFieldType', Comment = 'is-IS=Óstudd reitagerð'; }
-    value(13; MissingKeyMap) { Caption = 'MissingKeyMap', Comment = 'is-IS=Lykilvörpun vantar'; }
-    value(14; Failed) { Caption = 'Failed', Comment = 'is-IS=Mistókst'; }
+    value(0; None)
+    {
+        Caption = 'None', Comment = 'is-IS=Ekkert';
+    }
+    value(1; NotFound)
+    {
+        Caption = 'NotFound', Comment = 'is-IS=Fannst ekki';
+    }
+    value(2; NoFieldRules)
+    {
+        Caption = 'NoFieldRules', Comment = 'is-IS=Engar reitareglur';
+    }
+    value(3; Blocked)
+    {
+        Caption = 'Blocked', Comment = 'is-IS=Lokað';
+    }
+    value(4; VersionChanged)
+    {
+        Caption = 'VersionChanged', Comment = 'is-IS=Útgáfa breytt';
+    }
+    value(5; Policy)
+    {
+        Caption = 'Policy', Comment = 'is-IS=Stefna';
+    }
+    value(6; Validation)
+    {
+        Caption = 'Validation', Comment = 'is-IS=Sannprófun';
+    }
+    value(7; DuplicateKey)
+    {
+        Caption = 'DuplicateKey', Comment = 'is-IS=Tvítekinn lykill';
+    }
+    value(8; Conversion)
+    {
+        Caption = 'Conversion', Comment = 'is-IS=Gildabreyting';
+    }
+    value(9; "Trigger")
+    {
+        Caption = 'Trigger', Comment = 'is-IS=Kveikja';
+    }
+    value(10; RelatedRecord)
+    {
+        Caption = 'RelatedRecord', Comment = 'is-IS=Tengd færsla';
+    }
+    value(11; OpenTransaction)
+    {
+        Caption = 'OpenTransaction', Comment = 'is-IS=Opin færsla';
+    }
+    value(12; UnsupportedFieldType)
+    {
+        Caption = 'UnsupportedFieldType', Comment = 'is-IS=Óstudd reitagerð';
+    }
+    value(13; MissingKeyMap)
+    {
+        Caption = 'MissingKeyMap', Comment = 'is-IS=Lykilvörpun vantar';
+    }
+    value(14; Failed)
+    {
+        Caption = 'Failed', Comment = 'is-IS=Mistókst';
+    }
 }

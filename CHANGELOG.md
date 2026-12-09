@@ -1,13 +1,14 @@
 # Changelog
 
-## [Unreleased] — Issue #283 (draft; verification pending)
+## [28.0.8.0] — 2026-12-09 — Issue #283
 
 ### Changed
-- Reworks native Copy Field Rule execution in existing engine codeunit 10035624. The draft includes validation and trigger options, conflict strategies, ownership checks, batch checkpoints, resume and no-write simulation/trial. Acceptance tests and tenant verification are pending; this entry does not claim a completed implementation.
+- Reworks native Copy Field Rule execution in existing engine codeunit 10035624. Supports validation and trigger options, conflict strategies, ownership checks, batch checkpoints, resume and no-write simulation/trial. Header and rule policy checks run in isolated scopes so named ParentKey mappings can take their required locks without a nested TryFunction.
 
 ### Added
 - Private copy history tables 10035547 `Copy Table Run ori` and 10035548 `Copy Table Run Issue ori`, internal key/checkpoint table 10035549 `Copy Key Map ori`, enums 10035544 `Copy Run Status ori` and 10035545 `Copy Issue Code ori`, and permission set 10035542 `BIFROST CopyExec ori`. Existing test fixture tables 96476–96478 keep their IDs and receive distinct `Test Copy` names. No new test codeunit allocation is assumed.
 - Icelandic captions for the new aggregate history, issue codes, status and execution permission set.
+- Acceptance coverage in existing test codeunits 96476 and 96474 proves native copy, validation/trigger overrides, sanitized failures, permissions, ownership, generated parent/child keys, checkpoint/resume, no-write previews, empty-rule refusal and equivalent page/API rule authoring. Header, rule, value-map and policy changes are rechecked at batch boundaries.
 
 ## [Unreleased] — Issue #301
 

@@ -59,7 +59,12 @@ table 10035547 "Copy Table Run ori"
     }
     keys
     {
-        key(PK; "ID") { Clustered = true; }
-        key(Mapping; "Mapping ID", "Status") { }
+        key(PK; "ID")
+        {
+            Clustered = true;
+        }
+        key(Mapping; "Mapping ID", "Status")
+        {
+        }
     }
 }

@@ -6,7 +6,10 @@ table 96401 "Copy Marker Target ori"
     DataClassification = CustomerContent;
     fields
     {
-        field(1; "No."; Integer) { AutoIncrement = true; }
+        field(1; "No."; Integer)
+        {
+            AutoIncrement = true;
+        }
         field(2; Value; Text[100])
         {
             trigger OnValidate()
@@ -17,14 +20,31 @@ table 96401 "Copy Marker Target ori"
             end;
 
         }
-        field(3; Amount; Decimal) { }
-        field(4; "Parent No."; Integer) { TableRelation = "Copy Marker Target ori"."No."; }
+        field(3; Amount; Decimal)
+        {
+        }
+        field(4; "Parent No."; Integer)
+        {
+            TableRelation = "Copy Marker Target ori"."No.";
+        }
 
-        field(10; Validated; Boolean) { }
-        field(11; "Insert Marker"; Integer) { }
-        field(12; "Modify Marker"; Integer) { }
+        field(10; Validated; Boolean)
+        {
+        }
+        field(11; "Insert Marker"; Integer)
+        {
+        }
+        field(12; "Modify Marker"; Integer)
+        {
+        }
     }
-    keys { key(PK; "No.") { Clustered = true; } }
+    keys
+    {
+        key(PK; "No.")
+        {
+            Clustered = true;
+        }
+    }
 
     trigger OnInsert()
     begin

@@ -581,7 +581,7 @@ codeunit 10035624 "Internal Copy Table ori" implements "Copy Table Data Transfer
     var
         Line: Record "Config. Template Line";
         Convert: Codeunit "Config. Validate Management";
-        Field: FieldRef;
+        TargetField: FieldRef;
     begin
         if DataTemplateCode = '' then
             exit;
@@ -594,8 +594,8 @@ codeunit 10035624 "Internal Copy Table ori" implements "Copy Table Data Transfer
                 FailureTarget := Line."Field ID";
                 FailureSource := 0;
                 FailureCode := FailureCode::Conversion;
-                Field := LocalRecRef.Field(Line."Field ID");
-                Convert.ValidateFieldValue(LocalRecRef, Field, Line."Default Value", false, Line."Language ID");
+                TargetField := LocalRecRef.Field(Line."Field ID");
+                Convert.ValidateFieldValue(LocalRecRef, TargetField, Line."Default Value", false, Line."Language ID");
                 WriteFieldNos.Add(Line."Field ID");
             until Line.Next() = 0;
         if WorkMode = 'run' then
@@ -771,7 +771,7 @@ codeunit 10035624 "Internal Copy Table ori" implements "Copy Table Data Transfer
 
     local procedure ResolveFieldNo(TableRef: RecordRef; Name: Text): Integer
     var
-        Field: FieldRef;
+        TargetField: FieldRef;
         Index: Integer;
         Number: Integer;
     begin
@@ -779,9 +779,9 @@ codeunit 10035624 "Internal Copy Table ori" implements "Copy Table Data Transfer
             if TableRef.FieldExist(Number) then
                 exit(Number);
         for Index := 1 to TableRef.FieldCount() do begin
-            Field := TableRef.FieldIndex(Index);
-            if LowerCase(Field.Name) = LowerCase(Name) then
-                exit(Field.Number);
+            TargetField := TableRef.FieldIndex(Index);
+            if LowerCase(TargetField.Name) = LowerCase(Name) then
+                exit(TargetField.Number);
         end;
         RaiseCode(FailureCode::Policy);
     end;
@@ -815,7 +815,7 @@ codeunit 10035624 "Internal Copy Table ori" implements "Copy Table Data Transfer
     local procedure StoreSnapshot(MappingId: Guid; SourceId: Guid; Target: RecordRef)
     var
         Map: Record "Copy Key Map ori";
-        Field: FieldRef;
+        SnapshotField: FieldRef;
         Stream: OutStream;
         Index: Integer;
         Number: Integer;
@@ -832,15 +832,15 @@ codeunit 10035624 "Internal Copy Table ori" implements "Copy Table Data Transfer
         Clear(Map."Target Snapshot");
         Map."Target Snapshot".CreateOutStream(Stream, TextEncoding::UTF8);
         for Index := 1 to Target.FieldCount() do begin
-            Field := Target.FieldIndex(Index);
-            if Field.Active() and (Field.Class = FieldClass::Normal) and (Field.Number < 2000000000) then
-                if not (Field.Type in [FieldType::Blob, FieldType::Media, FieldType::MediaSet]) then begin
-                    Number := Field.Number;
-                    if Field.Type = FieldType::Option then begin
-                        Ordinal := Field.Value;
+            SnapshotField := Target.FieldIndex(Index);
+            if SnapshotField.Active() and (SnapshotField.Class = FieldClass::Normal) and (SnapshotField.Number < 2000000000) then
+                if not (SnapshotField.Type in [FieldType::Blob, FieldType::Media, FieldType::MediaSet]) then begin
+                    Number := SnapshotField.Number;
+                    if SnapshotField.Type = FieldType::Option then begin
+                        Ordinal := SnapshotField.Value;
                         Value := Format(Ordinal, 0, 9);
                     end else
-                        Value := Format(Field.Value, 0, 9);
+                        Value := Format(SnapshotField.Value, 0, 9);
                     Stream.Write(Number);
                     Stream.Write(Value);
                 end;
@@ -851,7 +851,7 @@ codeunit 10035624 "Internal Copy Table ori" implements "Copy Table Data Transfer
     local procedure RestoreSnapshot(var Map: Record "Copy Key Map ori"; var Target: RecordRef)
     var
         Convert: Codeunit "Config. Validate Management";
-        Field: FieldRef;
+        SnapshotField: FieldRef;
         Stream: InStream;
         Number: Integer;
         Ordinal: Integer;
@@ -862,15 +862,15 @@ codeunit 10035624 "Internal Copy Table ori" implements "Copy Table Data Transfer
         while not Stream.EOS() do begin
             Stream.Read(Number);
             Stream.Read(Value);
-            Field := Target.Field(Number);
-            if Field.Type = FieldType::Option then begin
+            SnapshotField := Target.Field(Number);
+            if SnapshotField.Type = FieldType::Option then begin
                 Evaluate(Ordinal, Value, 9);
-                Field.Value := Ordinal;
+                SnapshotField.Value := Ordinal;
             end else
-                if Field.Type in [FieldType::Text, FieldType::Code] then
-                    Field.Value := Value
+                if SnapshotField.Type in [FieldType::Text, FieldType::Code] then
+                    SnapshotField.Value := Value
                 else
-                    Convert.EvaluateTextToFieldRef(Value, Field, false);
+                    Convert.EvaluateTextToFieldRef(Value, SnapshotField, false);
         end;
     end;
 

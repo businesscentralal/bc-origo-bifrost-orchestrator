@@ -31,6 +31,9 @@ table 10035548 "Copy Table Run Issue ori"
     }
     keys
     {
-        key(PK; "Run ID", "Code", "Target Field No.", "Source Field No.") { Clustered = true; }
+        key(PK; "Run ID", "Code", "Target Field No.", "Source Field No.")
+        {
+            Clustered = true;
+        }
     }
 }

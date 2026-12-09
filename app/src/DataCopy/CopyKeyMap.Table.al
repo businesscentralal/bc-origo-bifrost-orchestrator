@@ -36,7 +36,12 @@ table 10035549 "Copy Key Map ori"
     }
     keys
     {
-        key(PK; "Mapping ID", "Source SystemId") { Clustered = true; }
-        key(Run; "Run ID") { }
+        key(PK; "Mapping ID", "Source SystemId")
+        {
+            Clustered = true;
+        }
+        key(Run; "Run ID")
+        {
+        }
     }
 }
