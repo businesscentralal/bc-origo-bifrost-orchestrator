@@ -3,64 +3,67 @@ namespace Origo.Bifrost.Orchestrator;
 using Origo.Bifrost;
 using System.IO;
 using System.Reflection;
+using System.Threading;
 using System.Utilities;
 
-/// <summary>
-/// Copy method Internal of Copy Table Data (port of Tools for Power Users "Internal Copy Table").
-/// Each source record is matched on the destination primary key. A new record gets the data template and the mapped
-/// values; an existing record is updated only when a mapped value changed. Every write goes through Bifrost
-/// Foundation's Data.Records.Set (JSON from Foundation's Serializer), so the change log write guard, field and
-/// write-once restrictions and permissions apply and a refusal stops the copy with Foundation's own error. The
-/// codeunit grants no table permissions of its own and never calls Insert or Modify on the destination.
-/// </summary>
+/// <summary>Copies typed AL values in isolated batches; public results contain aggregates only.</summary>
 codeunit 10035624 "Internal Copy Table ori" implements "Copy Table Data Transfer ori"
 {
     Access = Internal;
+    SingleInstance = true;
+
+    trigger OnRun()
+    begin
+        if not Armed then
+            Error(CopyErr, 'NotFound');
+        Armed := false;
+        ExecuteWork();
+    end;
 
     var
+        WorkMapping: Record "Copy Table Mapping ori";
         CopyTableEvents: Codeunit "Copy Table Events ori";
+        MappingCheck: Codeunit "Copy Mapping Check ori";
+        WorkRows: List of [Guid];
+        WorkRunId: Guid;
+        WorkVersion: Integer;
+        WorkMode: Text[10];
+        Armed: Boolean;
         SkipCurrentRow: Boolean;
+        WorkInserted: Integer;
+        WorkModified: Integer;
+        WorkSkipped: Integer;
         LastInsertedCount: Integer;
         LastModifiedCount: Integer;
         LastUnchangedCount: Integer;
-        RefusedErr: Label 'Bifrost refused to write %1 in table %2: %3', Comment = '%1 = record key, %2 = table caption, %3 = Foundation refusal, is-IS=Bifröst hafnaði því að skrifa %1 í töflu %2: %3';
+        FailureCode: Enum "Copy Issue Code ori";
+        FailureTarget: Integer;
+        FailureSource: Integer;
+        CopyErr: Label 'ORI-COPY-%1', Comment = '%1 = aggregate issue code, is-IS=ORI-COPY-%1';
 
-    /// <summary>Raises BeforeUsingTableMapping.</summary>
-    /// <param name="Progress">The progress dialog of the run.</param>
+    /// <summary>Raises the released pre-transfer event.</summary>
     procedure StartDataTransfer(var Progress: Codeunit "Copy Table Progress Dialog ori")
     begin
         CopyTableEvents.BeforeUsingTableMapping(Progress);
     end;
 
-    /// <summary>Copies every filtered source record of the mapping and stamps Last Copy Time.</summary>
-    /// <param name="TableMapping">The table mapping to copy.</param>
-    /// <param name="Progress">The progress dialog of the run.</param>
-    /// <param name="UpdateCopyCount">True to count every record in the progress dialog.</param>
+    /// <summary>Runs one mapping without opening dialogs or exposing row values.</summary>
     procedure TransferTableData(var TableMapping: Record "Copy Table Mapping ori"; var Progress: Codeunit "Copy Table Progress Dialog ori"; UpdateCopyCount: Boolean)
     var
-        SourceRecRef: RecordRef;
+        CopyRun: Record "Copy Table Run ori";
+        EmptyId: Guid;
     begin
-        LastInsertedCount := 0;
-        LastModifiedCount := 0;
-        LastUnchangedCount := 0;
-        TableMapping.TestField("Destination Table ID");
-        if TableMapping.GetRecRefWithFilters(SourceRecRef) then
-            repeat
-                if UpdateCopyCount then
-                    Progress.UpdateCopyCount();
-                CopyEntry(TableMapping, SourceRecRef);
-            until SourceRecRef.Next() = 0;
-
+        Execute(TableMapping.ID, EmptyId, false, CopyRun);
+        LastInsertedCount := CopyRun.Inserted;
+        LastModifiedCount := CopyRun.Modified;
+        LastUnchangedCount := CopyRun.Skipped;
         TableMapping.Get(TableMapping.ID);
-        TableMapping."Last Copy Time" := CurrentDateTime();
-        TableMapping.Modify(true);
+        if CopyRun.Status <> CopyRun.Status::Completed then
+            RaiseCode(CopyRun."Issue Code");
         OnAfterTransferTableData(TableMapping);
     end;
 
-    /// <summary>Returns the counts of the last TransferTableData call in this codeunit instance.</summary>
-    /// <param name="Inserted">Records inserted.</param>
-    /// <param name="Modified">Records modified.</param>
-    /// <param name="Unchanged">Existing records left unchanged.</param>
+    /// <summary>Returns aggregate counts from the last released transfer call.</summary>
     internal procedure GetLastCounts(var Inserted: Integer; var Modified: Integer; var Unchanged: Integer)
     begin
         Inserted := LastInsertedCount;
@@ -68,60 +71,452 @@ codeunit 10035624 "Internal Copy Table ori" implements "Copy Table Data Transfer
         Unchanged := LastUnchangedCount;
     end;
 
+    /// <summary>Starts or resumes a native run. OmitCommit is refused before any write.</summary>
+    internal procedure Execute(MappingId: Guid; ResumeId: Guid; OmitCommit: Boolean; var CopyRun: Record "Copy Table Run ori")
+    var
+        Mapping: Record "Copy Table Mapping ori";
+        Checkpoint: Record "Copy Key Map ori";
+        Runner: Codeunit "Internal Copy Table ori";
+        Rows: List of [Guid];
+        LastSource: Guid;
+        Code: Enum "Copy Issue Code ori";
+        Inserted: Integer;
+        Modified: Integer;
+        Skipped: Integer;
+        TargetNo: Integer;
+        SourceNo: Integer;
+        RuntimeCode: Text;
+    begin
+        if OmitCommit or Database.IsInWriteTransaction() then
+            RaiseCode(Code::OpenTransaction);
+        CheckStart(MappingId, Mapping);
+        Mapping.LockTable();
+        CheckStart(MappingId, Mapping);
+        CopyRun.LockTable();
+        CopyRun.SetRange("Mapping ID", MappingId);
+        CopyRun.SetRange(Status, CopyRun.Status::Running);
+        if not CopyRun.IsEmpty() then
+            RaiseCode(Code::Blocked);
+        CopyRun.Reset();
+        if IsNullGuid(ResumeId) then begin
+            CopyRun.Init();
+            CopyRun.ID := CreateGuid();
+            CopyRun."Mapping ID" := MappingId;
+            CopyRun.Version := Mapping.Version;
+            CopyRun."Started At" := CurrentDateTime();
+            CopyRun.Status := CopyRun.Status::Running;
+            CopyRun.Insert();
+            InitCheckpoint(MappingId, CopyRun.ID);
+        end else begin
+            if not CopyRun.Get(ResumeId) then
+                RaiseCode(Code::NotFound);
+            if (CopyRun."Mapping ID" <> MappingId) or (CopyRun.SystemModifiedBy <> MappingCheck.GetCallerUserSecurityId()) then
+                RaiseCode(Code::NotFound);
+            if not (CopyRun.Status in [CopyRun.Status::Failed, CopyRun.Status::Stopped]) then
+                RaiseCode(Code::Blocked);
+            if CopyRun.Version <> Mapping.Version then
+                RaiseCode(Code::VersionChanged);
+            Checkpoint.Get(MappingId, LastSource);
+            if Checkpoint."Run ID" <> CopyRun.ID then
+                RaiseCode(Code::NotFound);
+            LastSource := Checkpoint.Checkpoint;
+            CopyRun.Status := CopyRun.Status::Running;
+            CopyRun."Issue Code" := Code::None;
+            CopyRun.Modify();
+        end;
+        Commit();
+        while LoadBatch(Mapping, LastSource, Rows) do begin
+            Runner.Prepare(Mapping, CopyRun.ID, CopyRun.Version, Rows, 'run');
+            ClearLastError();
+            if Runner.Run() then begin
+                Runner.GetWorkResult(Inserted, Modified, Skipped, Code, TargetNo, SourceNo);
+                CopyRun.Get(CopyRun.ID);
+                LastSource := Rows.Get(Rows.Count());
+            end else begin
+                RuntimeCode := GetLastErrorCode();
+                Runner.GetWorkResult(Inserted, Modified, Skipped, Code, TargetNo, SourceNo);
+                Code := Classify(RuntimeCode, Code);
+                ClearLastError();
+                CopyRun.Get(CopyRun.ID);
+                if Code in [Code::NotFound, Code::Blocked, Code::VersionChanged, Code::Policy] then begin
+                    CopyRun.Status := CopyRun.Status::Stopped;
+                    CopyRun."Issue Code" := Code;
+                    AddIssue(CopyRun.ID, Code, TargetNo, SourceNo);
+                end else
+                    if Mapping."On Error" = Mapping."On Error"::SkipRow then
+                        ProcessRowsSeparately(Mapping, CopyRun, Rows, LastSource)
+                    else begin
+                        CopyRun.Status := CopyRun.Status::Failed;
+                        CopyRun.Failed += 1;
+                        CopyRun."Issue Code" := Code;
+                        AddIssue(CopyRun.ID, Code, TargetNo, SourceNo);
+                    end;
+            end;
+            CopyRun.Modify();
+            Commit();
+            if CopyRun.Status <> CopyRun.Status::Running then
+                exit;
+            OnAfterCopyBatch(MappingId, CopyRun.ID, CopyRun.Batches);
+        end;
+        Clear(Rows);
+        Runner.Prepare(Mapping, CopyRun.ID, CopyRun.Version, Rows, 'finish');
+        ClearLastError();
+        if not Runner.Run() then begin
+            RuntimeCode := GetLastErrorCode();
+            Runner.GetWorkResult(Inserted, Modified, Skipped, Code, TargetNo, SourceNo);
+            Code := Classify(RuntimeCode, Code);
+            ClearLastError();
+            CopyRun.Get(CopyRun.ID);
+            CopyRun.Status := CopyRun.Status::Stopped;
+            CopyRun."Issue Code" := Code;
+            AddIssue(CopyRun.ID, Code, TargetNo, SourceNo);
+            CopyRun.Modify();
+            Commit();
+        end;
+        CopyRun.Get(CopyRun.ID);
+    end;
+
+    local procedure ProcessRowsSeparately(Mapping: Record "Copy Table Mapping ori"; var CopyRun: Record "Copy Table Run ori"; Rows: List of [Guid]; var LastSource: Guid)
+    var
+        Runner: Codeunit "Internal Copy Table ori";
+        OneRow: List of [Guid];
+        SourceId: Guid;
+        Code: Enum "Copy Issue Code ori";
+        Inserted: Integer;
+        Modified: Integer;
+        Skipped: Integer;
+        TargetNo: Integer;
+        SourceNo: Integer;
+        RuntimeCode: Text;
+    begin
+        // The failed batch has rolled back. Retry each row in a separate clean scope.
+        foreach SourceId in Rows do begin
+            Clear(OneRow);
+            OneRow.Add(SourceId);
+            Runner.Prepare(Mapping, CopyRun.ID, CopyRun.Version, OneRow, 'run');
+            if Runner.Run() then begin
+                Runner.GetWorkResult(Inserted, Modified, Skipped, Code, TargetNo, SourceNo);
+                CopyRun.Get(CopyRun.ID);
+            end else begin
+                RuntimeCode := GetLastErrorCode();
+                Runner.GetWorkResult(Inserted, Modified, Skipped, Code, TargetNo, SourceNo);
+                Code := Classify(RuntimeCode, Code);
+                ClearLastError();
+                CopyRun.Failed += 1;
+                AddIssue(CopyRun.ID, Code, TargetNo, SourceNo);
+                if Code in [Code::NotFound, Code::Blocked, Code::VersionChanged, Code::Policy] then begin
+                    CopyRun.Status := CopyRun.Status::Stopped;
+                    CopyRun."Issue Code" := Code;
+                    Commit();
+                    exit;
+                end;
+                Commit();
+            end;
+            LastSource := SourceId;
+            SaveCheckpoint(Mapping.ID, CopyRun.ID, LastSource);
+            CopyRun.Modify();
+            Commit();
+        end;
+        CopyRun.Batches += 1;
+    end;
+
+    /// <summary>Plans without durable writes or trigger/validation calls. Trial also assigns every rule into a temporary record.</summary>
+    internal procedure Preview(MappingId: Guid; Trial: Boolean; OmitCommit: Boolean; var WouldInsert: Integer; var WouldModify: Integer; var WouldSkip: Integer; var Issues: Record "Copy Table Run Issue ori" temporary)
+    var
+        Mapping: Record "Copy Table Mapping ori";
+        Runner: Codeunit "Internal Copy Table ori";
+        Rows: List of [Guid];
+        OneRow: List of [Guid];
+        LastSource: Guid;
+        SourceId: Guid;
+        EmptyId: Guid;
+        Code: Enum "Copy Issue Code ori";
+        Inserted: Integer;
+        Modified: Integer;
+        Skipped: Integer;
+        TargetNo: Integer;
+        SourceNo: Integer;
+        RuntimeCode: Text;
+        Mode: Text[10];
+    begin
+        if OmitCommit and Trial then
+            RaiseCode(Code::OpenTransaction);
+        CheckStart(MappingId, Mapping);
+        Clear(WouldInsert);
+        Clear(WouldModify);
+        Clear(WouldSkip);
+        Issues.DeleteAll();
+        Mode := 'simulate';
+        if Trial then
+            Mode := 'trial';
+        while LoadBatch(Mapping, LastSource, Rows) do
+            foreach SourceId in Rows do begin
+                Clear(OneRow);
+                OneRow.Add(SourceId);
+                Runner.Prepare(Mapping, EmptyId, Mapping.Version, OneRow, Mode);
+                if Runner.Run() then begin
+                    Runner.GetWorkResult(Inserted, Modified, Skipped, Code, TargetNo, SourceNo);
+                    WouldInsert += Inserted;
+                    WouldModify += Modified;
+                    WouldSkip += Skipped;
+                end else begin
+                    RuntimeCode := GetLastErrorCode();
+                    Runner.GetWorkResult(Inserted, Modified, Skipped, Code, TargetNo, SourceNo);
+                    Code := Classify(RuntimeCode, Code);
+                    ClearLastError();
+                    AggregateIssue(Issues, EmptyId, Code, TargetNo, SourceNo);
+                end;
+                LastSource := SourceId;
+            end;
+    end;
+
+    /// <summary>Enqueues only an owned, permitted mapping. The platform stamps the creating caller on the job.</summary>
+    internal procedure Enqueue(MappingId: Guid): Guid
+    var
+        Mapping: Record "Copy Table Mapping ori";
+        Entry: Record "Job Queue Entry";
+    begin
+        CheckStart(MappingId, Mapping);
+        Entry.Init();
+        Entry.ID := CreateGuid();
+        Entry."Object Type to Run" := Entry."Object Type to Run"::Codeunit;
+        Entry."Object ID to Run" := Codeunit::"Copy Table Job Queue ori";
+        Entry."Record ID to Process" := Mapping.RecordId();
+        Entry."User ID" := CopyStr(UserId(), 1, MaxStrLen(Entry."User ID"));
+        Entry."Earliest Start Date/Time" := CurrentDateTime();
+        Entry.Insert(true);
+        Entry.SetStatus(Entry.Status::Ready);
+        exit(Entry.ID);
+    end;
+
+    local procedure CheckStart(MappingId: Guid; var Mapping: Record "Copy Table Mapping ori")
+    begin
+        MappingCheck.CheckExecutionOwner(MappingId);
+        Mapping.Get(MappingId);
+        if Mapping.Blocked then
+            RaiseCode(FailureCode::Blocked);
+        if not TryCheckStart(Mapping) then begin
+            ClearLastError();
+            RaiseCode(FailureCode);
+        end;
+    end;
+
+    [TryFunction]
+    local procedure TryCheckStart(var Mapping: Record "Copy Table Mapping ori")
+    var
+        Rule: Record "Copy Field Rule ori";
+        Code: Enum "Copy Issue Code ori";
+    begin
+        FailureCode := Code::Policy;
+        MappingCheck.ValidateHeader(Mapping);
+        Rule.SetRange("Mapping ID", Mapping.ID);
+        if Rule.IsEmpty() then begin
+            FailureCode := Code::NoFieldRules;
+            RaiseCode(FailureCode);
+        end;
+        FailureCode := Code::None;
+    end;
+
+    local procedure LoadBatch(Mapping: Record "Copy Table Mapping ori"; LastSource: Guid; var Rows: List of [Guid]): Boolean
+    var
+        Source: RecordRef;
+        SourceId: FieldRef;
+        SystemIdKey: KeyRef;
+        Index: Integer;
+        FoundKey: Boolean;
+    begin
+        Clear(Rows);
+        Mapping.GetRecRefWithFilters(Source);
+        for Index := 1 to Source.KeyCount() do begin
+            SystemIdKey := Source.KeyIndex(Index);
+            if SystemIdKey.FieldIndex(1).Number() = 2000000000 then begin
+                Source.CurrentKeyIndex(Index);
+                FoundKey := true;
+            end;
+        end;
+        if not FoundKey then
+            RaiseCode(FailureCode::Policy);
+        Source.FilterGroup(10);
+        SourceId := Source.Field(2000000000);
+        if not IsNullGuid(LastSource) then
+            SourceId.SetFilter('>%1', LastSource);
+        Source.FilterGroup(0);
+        if Source.FindSet() then
+            repeat
+                Rows.Add(Source.Field(2000000000).Value);
+            until (Source.Next() = 0) or (Rows.Count() >= Mapping."Batch Size");
+        Source.Close();
+        exit(Rows.Count() <> 0);
+    end;
+
+    /// <summary>Primes one private Codeunit.Run scope; no row values cross the codeunit boundary.</summary>
+    internal procedure Prepare(Mapping: Record "Copy Table Mapping ori"; RunId: Guid; Version: Integer; Rows: List of [Guid]; Mode: Text[10])
+    begin
+        WorkMapping := Mapping;
+        WorkRunId := RunId;
+        WorkVersion := Version;
+        WorkRows := Rows;
+        WorkMode := Mode;
+        WorkInserted := 0;
+        WorkModified := 0;
+        WorkSkipped := 0;
+        FailureCode := FailureCode::None;
+        FailureTarget := 0;
+        FailureSource := 0;
+        Armed := true;
+    end;
+
+    /// <summary>Returns only aggregate state and failing field numbers, even after rollback.</summary>
+    internal procedure GetWorkResult(var Inserted: Integer; var Modified: Integer; var Skipped: Integer; var Code: Enum "Copy Issue Code ori"; var TargetNo: Integer; var SourceNo: Integer)
+    begin
+        Inserted := WorkInserted;
+        Modified := WorkModified;
+        Skipped := WorkSkipped;
+        Code := FailureCode;
+        TargetNo := FailureTarget;
+        SourceNo := FailureSource;
+    end;
+
+    [CommitBehavior(CommitBehavior::Error)]
+    local procedure ExecuteWork()
+    var
+        CopyRun: Record "Copy Table Run ori";
+        SetupMode: Codeunit "Bifrost Setup Mode ori";
+        Source: RecordRef;
+        SourceId: Guid;
+    begin
+        FailureCode := FailureCode::NotFound;
+        MappingCheck.CheckOwner(WorkMapping.ID);
+        WorkMapping.LockTable();
+        WorkMapping.Get(WorkMapping.ID);
+        if WorkMapping.Version <> WorkVersion then begin
+            FailureCode := FailureCode::VersionChanged;
+            RaiseCode(FailureCode);
+        end;
+        if WorkMapping.Blocked then begin
+            FailureCode := FailureCode::Blocked;
+            RaiseCode(FailureCode);
+        end;
+        FailureCode := FailureCode::Policy;
+        CheckStart(WorkMapping.ID, WorkMapping);
+        if WorkMode = 'finish' then begin
+            WorkMapping."Last Copy Time" := CurrentDateTime();
+            WorkMapping.Modify(false);
+            CopyRun.Get(WorkRunId);
+            CopyRun.Status := CopyRun.Status::Completed;
+            CopyRun."Finished At" := CurrentDateTime();
+            CopyRun.Modify();
+            exit;
+        end;
+        if WorkMode = 'run' then
+            SetupMode.LogWrite(WorkMapping."Destination Table ID");
+        Source.Open(WorkMapping."Source Table ID");
+        foreach SourceId in WorkRows do begin
+            FailureCode := FailureCode::Failed;
+            FailureSource := 0;
+            FailureTarget := 0;
+            if not Source.GetBySystemId(SourceId) then
+                RaiseCode(FailureCode::NotFound);
+            CopyEntry(WorkMapping, Source);
+        end;
+        Source.Close();
+        if WorkMode = 'run' then begin
+            CopyRun.Get(WorkRunId);
+            CopyRun.Inserted += WorkInserted;
+            CopyRun.Modified += WorkModified;
+            CopyRun.Skipped += WorkSkipped;
+            CopyRun.Batches += 1;
+            CopyRun.Modify();
+            SaveCheckpoint(WorkMapping.ID, WorkRunId, WorkRows.Get(WorkRows.Count()));
+        end;
+    end;
+
     local procedure CopyEntry(var TableMapping: Record "Copy Table Mapping ori"; SourceRecRef: RecordRef)
     var
-        DestRecRef: RecordRef;
-        ExistingRecRef: RecordRef;
-        WriteFieldNos: List of [Integer];
+        KeyMap: Record "Copy Key Map ori";
+        Destination: RecordRef;
+        Existing: RecordRef;
+        FieldNos: List of [Integer];
         IsHandled: Boolean;
-        RecordExists: Boolean;
-        ValueChanged: Boolean;
+        Exists: Boolean;
+        Changed: Boolean;
+        SourceId: Guid;
     begin
-        OnBeforeCopyEntry(TableMapping, SourceRecRef, IsHandled);
+        if WorkMode = 'run' then
+            OnBeforeCopyEntry(TableMapping, SourceRecRef, IsHandled);
         if IsHandled then
             exit;
-
         SkipCurrentRow := false;
-        // The destination record is built in a temporary buffer; only Data.Records.Set writes the real table.
-        DestRecRef.Open(TableMapping."Destination Table ID", true);
-        DestRecRef.Init();
-        CopyFields(TableMapping.ID, SourceRecRef, DestRecRef, true, false, WriteFieldNos);
-        if RowSkipped() then
+        SourceId := SourceRecRef.Field(2000000000).Value;
+        Destination.Open(TableMapping."Destination Table ID", WorkMode <> 'run');
+        Destination.Init();
+        CopyFields(TableMapping.ID, SourceRecRef, Destination, true, false, FieldNos);
+        if SkipCurrentRow then begin
+            WorkSkipped += 1;
             exit;
-        RecordExists := FindExisting(DestRecRef, ExistingRecRef);
-
-        if not RecordExists then begin
-            DestRecRef.Init();
-            Clear(WriteFieldNos);
-            CopyFields(TableMapping.ID, SourceRecRef, DestRecRef, true, false, WriteFieldNos);
-            if RowSkipped() then
-                exit;
-            ApplyConfigurationPackage(DestRecRef, TableMapping."Data Template Code", WriteFieldNos);
-            CopyFields(TableMapping.ID, SourceRecRef, DestRecRef, false, false, WriteFieldNos);
-            if RowSkipped() then
-                exit;
-            OnBeforeInsertNewEntry(TableMapping, SourceRecRef, DestRecRef, IsHandled);
-            if not IsHandled then begin
-                WriteThroughFoundation(DestRecRef, WriteFieldNos);
-                LastInsertedCount += 1;
-            end;
-            OnAfterCopyEntry(true, DestRecRef, TableMapping, SourceRecRef);
-        end else begin
-            OnBeforeUpdateExistingEntry(TableMapping, SourceRecRef, ExistingRecRef, IsHandled);
-            CopyExistingValues(ExistingRecRef, DestRecRef);
-            Clear(WriteFieldNos);
-            if not IsHandled then begin
-                ValueChanged := CopyFields(TableMapping.ID, SourceRecRef, DestRecRef, false, true, WriteFieldNos);
-                if RowSkipped() then
-                    exit;
-                if ValueChanged then begin
-                    WriteThroughFoundation(DestRecRef, WriteFieldNos);
-                    LastModifiedCount += 1;
-                end else
-                    LastUnchangedCount += 1;
-            end;
-            OnAfterCopyEntry(false, DestRecRef, TableMapping, SourceRecRef);
         end;
+        if TableMapping."Match Strategy" = TableMapping."Match Strategy"::KeyMap then begin
+            Exists := KeyMap.Get(TableMapping.ID, SourceId);
+            if Exists then
+                RestoreSnapshot(KeyMap, Destination);
+        end else begin
+            Exists := FindExisting(Destination, Existing);
+            if Exists then
+                CopyExistingValues(Existing, Destination);
+        end;
+        if Exists and (TableMapping."Conflict Mode" = TableMapping."Conflict Mode"::InsertOnly) then begin
+            FailureCode := FailureCode::DuplicateKey;
+            RaiseCode(FailureCode);
+        end;
+        if (Exists and (TableMapping."Conflict Mode" = TableMapping."Conflict Mode"::SkipExisting)) or
+            (not Exists and (TableMapping."Conflict Mode" = TableMapping."Conflict Mode"::ModifyOnly))
+        then begin
+            WorkSkipped += 1;
+            exit;
+        end;
+        if WorkMode = 'simulate' then begin
+            if Exists then
+                WorkModified += 1
+            else
+                WorkInserted += 1;
+            exit;
+        end;
+        if not Exists then
+            ApplyConfigurationPackage(Destination, TableMapping."Data Template Code", FieldNos);
+        Changed := CopyFields(TableMapping.ID, SourceRecRef, Destination, false, Exists, FieldNos);
+        if SkipCurrentRow then begin
+            WorkSkipped += 1;
+            exit;
+        end;
+        if WorkMode = 'trial' then begin
+            if Exists then
+                WorkModified += 1
+            else
+                WorkInserted += 1;
+            exit;
+        end;
+        FailureTarget := 0;
+        FailureSource := 0;
+        FailureCode := FailureCode::"Trigger";
+        if not Exists then begin
+            OnBeforeInsertNewEntry(TableMapping, SourceRecRef, Destination, IsHandled);
+            if not IsHandled then begin
+                Destination.Insert(TableMapping."Run Insert Trigger");
+                WorkInserted += 1;
+            end;
+        end else begin
+            OnBeforeUpdateExistingEntry(TableMapping, SourceRecRef, Destination, IsHandled);
+            if not IsHandled then
+                if Changed then begin
+                    Destination.Modify(TableMapping."Run Modify Trigger");
+                    WorkModified += 1;
+                end else
+                    WorkSkipped += 1;
+        end;
+        if (TableMapping."Match Strategy" = TableMapping."Match Strategy"::KeyMap) and not IsHandled then
+            StoreSnapshot(TableMapping.ID, SourceId, Destination);
+        OnAfterCopyEntry(not Exists, Destination, TableMapping, SourceRecRef);
+        Destination.Close();
     end;
 
     local procedure FindExisting(DestRecRef: RecordRef; var ExistingRecRef: RecordRef): Boolean
@@ -129,97 +524,132 @@ codeunit 10035624 "Internal Copy Table ori" implements "Copy Table Data Transfer
         PrimaryKey: KeyRef;
         Index: Integer;
         FieldNo: Integer;
+        Name: Text;
+        Names: List of [Text];
     begin
+        MappingCheck.CheckTable(DestRecRef.Number(), false);
         ExistingRecRef.Open(DestRecRef.Number());
-        PrimaryKey := DestRecRef.KeyIndex(1);
-        for Index := 1 to PrimaryKey.FieldCount() do begin
-            FieldNo := PrimaryKey.FieldIndex(Index).Number();
-            ExistingRecRef.Field(FieldNo).SetRange(DestRecRef.Field(FieldNo).Value());
+        if WorkMapping."Match Strategy" = WorkMapping."Match Strategy"::Fields then begin
+            Names := WorkMapping."Match Fields".Split(',');
+            foreach Name in Names do begin
+                FieldNo := ResolveFieldNo(DestRecRef, Name.Trim());
+                ExistingRecRef.Field(FieldNo).SetRange(DestRecRef.Field(FieldNo).Value());
+            end;
+        end else begin
+            PrimaryKey := DestRecRef.KeyIndex(1);
+            for Index := 1 to PrimaryKey.FieldCount() do begin
+                FieldNo := PrimaryKey.FieldIndex(Index).Number();
+                ExistingRecRef.Field(FieldNo).SetRange(DestRecRef.Field(FieldNo).Value());
+            end;
         end;
         exit(ExistingRecRef.FindFirst());
     end;
 
     local procedure CopyExistingValues(ExistingRecRef: RecordRef; var DestRecRef: RecordRef)
     var
-        TableField: Record Field;
+        TempBlob: Codeunit "Temp Blob";
+        Source: FieldRef;
+        Target: FieldRef;
+        Index: Integer;
     begin
-        TableField.SetLoadFields(TableNo, "No.");
-        TableField.SetRange(TableNo, ExistingRecRef.Number());
-        TableField.SetRange(Class, TableField.Class::Normal);
-        TableField.SetRange(Enabled, true);
-        TableField.SetFilter(ObsoleteState, '<>%1', TableField.ObsoleteState::Removed);
-        TableField.SetFilter(Type, '<>%1&<>%2&<>%3', TableField.Type::BLOB, TableField.Type::Media, TableField.Type::MediaSet);
-        if TableField.FindSet() then
-            repeat
-                DestRecRef.Field(TableField."No.").Value(ExistingRecRef.Field(TableField."No.").Value());
-            until TableField.Next() = 0;
+        for Index := 1 to ExistingRecRef.FieldCount() do begin
+            Source := ExistingRecRef.FieldIndex(Index);
+            if Source.Active() and (Source.Class = FieldClass::Normal) and (Source.Number < 2000000000) then begin
+                Target := DestRecRef.Field(Source.Number);
+                case Source.Type of
+                    FieldType::Media, FieldType::MediaSet:
+                        ;
+                    FieldType::Blob:
+                        begin
+                            Source.CalcField();
+                            TempBlob.FromFieldRef(Source);
+                            TempBlob.ToFieldRef(Target);
+                        end;
+                    else
+                        Target.Value := Source.Value;
+                end;
+            end;
+        end;
     end;
 
     local procedure ApplyConfigurationPackage(var LocalRecRef: RecordRef; DataTemplateCode: Code[10]; var WriteFieldNos: List of [Integer])
     var
-        ConfigTemplateLine: Record "Config. Template Line";
-        ConfigValidateMgt: Codeunit "Config. Validate Management";
-        LocalFieldRef: FieldRef;
+        Line: Record "Config. Template Line";
+        Convert: Codeunit "Config. Validate Management";
+        Field: FieldRef;
     begin
         if DataTemplateCode = '' then
             exit;
-        ConfigTemplateLine.SetLoadFields("Field ID", "Default Value", "Language ID");
-        ConfigTemplateLine.SetRange("Data Template Code", DataTemplateCode);
-        ConfigTemplateLine.SetRange(Type, ConfigTemplateLine.Type::Field);
-        ConfigTemplateLine.SetFilter("Field ID", '<>%1', 0);
-        if ConfigTemplateLine.FindSet() then
+        Line.SetLoadFields("Field ID", "Default Value", "Language ID");
+        Line.SetRange("Data Template Code", DataTemplateCode);
+        Line.SetRange(Type, Line.Type::Field);
+        Line.SetFilter("Field ID", '<>%1', 0);
+        if Line.FindSet() then
             repeat
-                LocalFieldRef := LocalRecRef.Field(ConfigTemplateLine."Field ID");
-                // No validation here: Data.Records.Set validates every written field under the guards.
-                ConfigValidateMgt.ValidateFieldValue(LocalRecRef, LocalFieldRef, ConfigTemplateLine."Default Value", false, ConfigTemplateLine."Language ID");
-                AddFieldNo(WriteFieldNos, ConfigTemplateLine."Field ID");
-            until ConfigTemplateLine.Next() = 0;
-        OnAfterApplyConfigurationPackage(LocalRecRef, DataTemplateCode);
+                FailureTarget := Line."Field ID";
+                FailureSource := 0;
+                FailureCode := FailureCode::Conversion;
+                Field := LocalRecRef.Field(Line."Field ID");
+                Convert.ValidateFieldValue(LocalRecRef, Field, Line."Default Value", false, Line."Language ID");
+                WriteFieldNos.Add(Line."Field ID");
+            until Line.Next() = 0;
+        if WorkMode = 'run' then
+            OnAfterApplyConfigurationPackage(LocalRecRef, DataTemplateCode);
     end;
 
     local procedure CopyFields(TableMappingID: Guid; var SourceRecRef: RecordRef; var DestRecRef: RecordRef; PrimaryKeyFields: Boolean; ExistingRecord: Boolean; var WriteFieldNos: List of [Integer]) HasChangedValue: Boolean
     var
-        FieldRule: Record "Copy Field Rule ori";
+        Rule: Record "Copy Field Rule ori";
         TempSequences: Record Integer temporary;
-        DestFldRef: FieldRef;
+        Target: FieldRef;
         IsHandled: Boolean;
-        ValueChanged: Boolean;
+        Changed: Boolean;
     begin
-        OnBeforeCopyFields(TableMappingID, SourceRecRef, DestRecRef, IsHandled);
+        if WorkMode = 'run' then
+            OnBeforeCopyFields(TableMappingID, SourceRecRef, DestRecRef, IsHandled);
         if IsHandled then
             exit;
-        FieldRule.SetRange("Mapping ID", TableMappingID);
-        if FieldRule.FindSet() then
+        Rule.SetRange("Mapping ID", TableMappingID);
+        if Rule.FindSet() then
             repeat
-                if not TempSequences.Get(FieldRule."Sequence No.") then begin
-                    TempSequences.Number := FieldRule."Sequence No.";
+                if not TempSequences.Get(Rule."Sequence No.") then begin
+                    TempSequences.Number := Rule."Sequence No.";
                     TempSequences.Insert();
                 end;
-            until FieldRule.Next() = 0;
+            until Rule.Next() = 0;
         if TempSequences.FindSet() then
             repeat
-                FieldRule.SetRange("Sequence No.", TempSequences.Number);
-                if FieldRule.FindSet() then
+                Rule.SetRange("Sequence No.", TempSequences.Number);
+                if Rule.FindSet() then
                     repeat
-                        if IsPrimaryKeyField(DestRecRef, FieldRule."Destination Field ID") = PrimaryKeyFields then begin
-                            DestFldRef := DestRecRef.Field(FieldRule."Destination Field ID");
-                            ValueChanged := CopyValue(FieldRule, SourceRecRef, DestFldRef);
+                        if IsMatchField(DestRecRef, Rule."Destination Field ID") = PrimaryKeyFields then begin
+                            Target := DestRecRef.Field(Rule."Destination Field ID");
+                            Changed := CopyValue(Rule, SourceRecRef, Target);
                             if SkipCurrentRow then
                                 exit(false);
-                            if (not ExistingRecord) or ValueChanged then
-                                AddFieldNo(WriteFieldNos, FieldRule."Destination Field ID");
-                            HasChangedValue := HasChangedValue or ValueChanged;
+                            if (not ExistingRecord) or Changed then
+                                WriteFieldNos.Add(Rule."Destination Field ID");
+                            HasChangedValue := HasChangedValue or Changed;
                         end;
-                    until FieldRule.Next() = 0;
+                    until Rule.Next() = 0;
             until TempSequences.Next() = 0;
-        OnAfterCopyFields(TableMappingID, SourceRecRef, DestRecRef, PrimaryKeyFields, ExistingRecord, HasChangedValue);
+        if WorkMode = 'run' then
+            OnAfterCopyFields(TableMappingID, SourceRecRef, DestRecRef, PrimaryKeyFields, ExistingRecord, HasChangedValue);
     end;
 
-    local procedure IsPrimaryKeyField(Destination: RecordRef; FieldNo: Integer): Boolean
+    local procedure IsMatchField(Destination: RecordRef; FieldNo: Integer): Boolean
     var
         PrimaryKey: KeyRef;
+        Names: List of [Text];
+        Name: Text;
         Index: Integer;
     begin
+        if WorkMapping."Match Strategy" = WorkMapping."Match Strategy"::Fields then begin
+            Names := WorkMapping."Match Fields".Split(',');
+            foreach Name in Names do
+                if ResolveFieldNo(Destination, Name.Trim()) = FieldNo then
+                    exit(true);
+        end;
         PrimaryKey := Destination.KeyIndex(1);
         for Index := 1 to PrimaryKey.FieldCount() do
             if PrimaryKey.FieldIndex(Index).Number() = FieldNo then
@@ -229,108 +659,255 @@ codeunit 10035624 "Internal Copy Table ori" implements "Copy Table Data Transfer
 
     local procedure CopyValue(FieldMapping: Record "Copy Field Rule ori"; var SourceRecRef: RecordRef; var DestFldRef: FieldRef) HasChangedValue: Boolean
     var
-        MappingCheck: Codeunit "Copy Mapping Check ori";
-        SourceFldRef: FieldRef;
+        TempBlob: Codeunit "Temp Blob";
+        Source: FieldRef;
+        OldValue: Variant;
+        NewValue: Variant;
         OldValueText: Text;
         IsHandled: Boolean;
+        Validate: Boolean;
     begin
-        OnBeforeCopyValue(FieldMapping, SourceRecRef, DestFldRef, IsHandled);
+        if WorkMode = 'run' then
+            OnBeforeCopyValue(FieldMapping, SourceRecRef, DestFldRef, IsHandled);
         if IsHandled then
             exit;
-        OldValueText := Format(DestFldRef.Value(), 0, 9);
+        FailureTarget := FieldMapping."Destination Field ID";
+        FailureSource := FieldMapping."Source Field ID";
+        FailureCode := FailureCode::Conversion;
         if FieldMapping."Source Field ID" <> 0 then
-            SourceFldRef := SourceRecRef.Field(FieldMapping."Source Field ID");
-        SkipCurrentRow := not MappingCheck.ApplyRule(FieldMapping, SourceFldRef, DestFldRef);
-        if SkipCurrentRow then
-            exit(false);
-        HasChangedValue := Format(DestFldRef.Value(), 0, 9) <> OldValueText;
-        OnAfterCopyValue(FieldMapping, SourceRecRef, DestFldRef);
-    end;
-
-    local procedure RowSkipped(): Boolean
-    begin
-        if not SkipCurrentRow then
-            exit(false);
-        LastUnchangedCount += 1;
-        exit(true);
-    end;
-
-    local procedure AddFieldNo(var FieldNos: List of [Integer]; FieldNo: Integer)
-    begin
-        if not FieldNos.Contains(FieldNo) then
-            FieldNos.Add(FieldNo);
-    end;
-
-    /// <summary>
-    /// Writes the buffer through Foundation's Data.Records.Set: the primary key plus the listed fields. A refusal
-    /// (write guard, restricted or write-once field, permission, validation) stops the copy with Foundation's text.
-    /// </summary>
-    local procedure WriteThroughFoundation(var DestRecRef: RecordRef; WriteFieldNos: List of [Integer])
-    var
-        Serializer: Codeunit "Serializer ori";
-        MsgExecutor: Codeunit "Msg Executor ori";
-        Entry: JsonObject;
-        Request: JsonObject;
-        Rows: JsonArray;
-        Response: JsonObject;
-        RequestText: Text;
-        ResponseText: Text;
-    begin
-        Entry := Serializer.SerializeToJson(DestRecRef, WriteFieldNos);
-        if Entry.Contains('id') then
-            Entry.Remove('id');
-        Rows.Add(Entry);
-        Request.Add('tableName', DestRecRef.Name());
-        Request.Add('data', Rows);
-        Request.WriteTo(RequestText);
-
-        MsgExecutor.SetParameters("Message Type ori"::"Data.Records.Set", '', RequestText);
-        MsgExecutor.Run();
-        ResponseText := MsgExecutor.GetResponseText();
-        if Response.ReadFrom(ResponseText) then
-            if GetText(Response, 'status') = 'Success' then
-                exit;
-        Error(RefusedErr, DestRecRef.GetPosition(false), DestRecRef.Caption(), RefusalText(Response, ResponseText));
-    end;
-
-    local procedure RefusalText(Response: JsonObject; ResponseText: Text): Text
-    var
-        Token: JsonToken;
-        ErrorText: Text;
-    begin
-        if Response.Get('error', Token) then
-            if Token.IsObject() then begin
-                ErrorText := GetText(Token.AsObject(), 'code');
-                if GetText(Token.AsObject(), 'message') <> '' then
-                    ErrorText := ErrorText + ': ' + GetText(Token.AsObject(), 'message');
+            Source := SourceRecRef.Field(FieldMapping."Source Field ID");
+        if DestFldRef.Type in [FieldType::Media, FieldType::MediaSet] then begin
+            FailureCode := FailureCode::UnsupportedFieldType;
+            RaiseCode(FailureCode);
+        end;
+        if DestFldRef.Type = FieldType::Blob then begin
+            Source.CalcField();
+            TempBlob.FromFieldRef(Source);
+            TempBlob.ToFieldRef(DestFldRef);
+            exit(true);
+        end;
+        OldValue := DestFldRef.Value;
+        OldValueText := ScalarText(DestFldRef);
+        case FieldMapping.Transform of
+            FieldMapping.Transform::AutoIncrement:
+                DestFldRef.Value := 0;
+            FieldMapping.Transform::ParentKey:
+                ResolveParentKey(FieldMapping, SourceRecRef, DestFldRef);
+            else begin
+                if FieldMapping."Require Related" then
+                    FailureCode := FailureCode::RelatedRecord;
+                SkipCurrentRow := not MappingCheck.ApplyRule(FieldMapping, Source, DestFldRef);
+                if SkipCurrentRow then
+                    exit(false);
             end;
-        if Response.Get('errors', Token) then
-            if Token.IsArray() then
-                if Token.AsArray().Count() > 0 then
-                    if Token.AsArray().Get(0, Token) then
-                        if Token.IsObject() then begin
-                            ErrorText := GetText(Token.AsObject(), 'code');
-                            if GetText(Token.AsObject(), 'message') <> '' then
-                                ErrorText := ErrorText + ': ' + GetText(Token.AsObject(), 'message');
-                        end;
-        if ErrorText = '' then
-            ErrorText := CopyStr(ResponseText, 1, 1024);
-        exit(ErrorText);
+        end;
+        NewValue := DestFldRef.Value;
+        HasChangedValue := OldValueText <> ScalarText(DestFldRef);
+        Validate := WorkMapping."Validate Fields";
+        case FieldMapping."Validate Field" of
+            FieldMapping."Validate Field"::Yes:
+                Validate := true;
+            FieldMapping."Validate Field"::No:
+                Validate := false;
+        end;
+        if Validate and (WorkMode = 'run') and (FieldMapping.Transform <> FieldMapping.Transform::AutoIncrement) then begin
+            FailureCode := FailureCode::Validation;
+            DestFldRef.Value := OldValue;
+            DestFldRef.Validate(NewValue);
+        end;
+        if WorkMode = 'run' then
+            OnAfterCopyValue(FieldMapping, SourceRecRef, DestFldRef);
     end;
 
-    local procedure GetText(JObject: JsonObject; PropertyName: Text): Text
+    local procedure ScalarText(Field: FieldRef): Text
     var
-        Token: JsonToken;
+        Ordinal: Integer;
     begin
-        if not JObject.Get(PropertyName, Token) then
-            exit('');
-        if not Token.IsValue() then
-            exit('');
-        if Token.AsValue().IsNull() then
-            exit('');
-        exit(Token.AsValue().AsText());
+        if Field.Type = FieldType::Option then begin
+            Ordinal := Field.Value;
+            exit(Format(Ordinal, 0, 9));
+        end;
+        exit(Format(Field.Value, 0, 9));
     end;
 
+    local procedure ResolveParentKey(Rule: Record "Copy Field Rule ori"; Source: RecordRef; var Target: FieldRef)
+    var
+        Parent: Record "Copy Table Mapping ori";
+        Map: Record "Copy Key Map ori";
+        ParentSource: RecordRef;
+        ParentTarget: RecordRef;
+        PrimaryKey: KeyRef;
+        SourceId: Guid;
+    begin
+        FailureCode := FailureCode::MissingKeyMap;
+        Parent.SetRange(Code, Rule."Argument 1");
+        Parent.SetRange(SystemModifiedBy, MappingCheck.GetCallerUserSecurityId());
+        if not Parent.FindFirst() then
+            RaiseCode(FailureCode::NotFound);
+        if Rule."Source Field ID" = 0 then
+            RaiseCode(FailureCode);
+        ParentSource.Open(Parent."Source Table ID");
+        PrimaryKey := ParentSource.KeyIndex(1);
+        if PrimaryKey.FieldCount <> 1 then
+            RaiseCode(FailureCode);
+        PrimaryKey.FieldIndex(1).SetRange(Source.Field(Rule."Source Field ID").Value);
+        if not ParentSource.FindFirst() then
+            RaiseCode(FailureCode);
+        SourceId := ParentSource.Field(2000000000).Value;
+        if not Map.Get(Parent.ID, SourceId) then
+            RaiseCode(FailureCode);
+        ParentTarget.Open(Parent."Destination Table ID", true);
+        ParentTarget.Init();
+        RestoreSnapshot(Map, ParentTarget);
+        Target.Value := ParentTarget.Field(ResolveFieldNo(ParentTarget, Rule."Argument 2")).Value;
+        ParentTarget.Close();
+        ParentSource.Close();
+    end;
+
+    local procedure ResolveFieldNo(TableRef: RecordRef; Name: Text): Integer
+    var
+        Field: FieldRef;
+        Index: Integer;
+        Number: Integer;
+    begin
+        if Evaluate(Number, Name, 9) then
+            if TableRef.FieldExist(Number) then
+                exit(Number);
+        for Index := 1 to TableRef.FieldCount() do begin
+            Field := TableRef.FieldIndex(Index);
+            if LowerCase(Field.Name) = LowerCase(Name) then
+                exit(Field.Number);
+        end;
+        RaiseCode(FailureCode::Policy);
+    end;
+
+    local procedure InitCheckpoint(MappingId: Guid; RunId: Guid)
+    var
+        Map: Record "Copy Key Map ori";
+        EmptyId: Guid;
+    begin
+        if not Map.Get(MappingId, EmptyId) then begin
+            Map.Init();
+            Map."Mapping ID" := MappingId;
+            Map.Insert();
+        end;
+        Map."Run ID" := RunId;
+        Clear(Map.Checkpoint);
+        Map.Modify();
+    end;
+
+    local procedure SaveCheckpoint(MappingId: Guid; RunId: Guid; SourceId: Guid)
+    var
+        Map: Record "Copy Key Map ori";
+        EmptyId: Guid;
+    begin
+        Map.Get(MappingId, EmptyId);
+        Map."Run ID" := RunId;
+        Map.Checkpoint := SourceId;
+        Map.Modify();
+    end;
+
+    local procedure StoreSnapshot(MappingId: Guid; SourceId: Guid; Target: RecordRef)
+    var
+        Map: Record "Copy Key Map ori";
+        Field: FieldRef;
+        Stream: OutStream;
+        Index: Integer;
+        Number: Integer;
+        Value: Text;
+        Ordinal: Integer;
+    begin
+        if not Map.Get(MappingId, SourceId) then begin
+            Map.Init();
+            Map."Mapping ID" := MappingId;
+            Map."Source SystemId" := SourceId;
+            Map.Insert();
+        end;
+        Map."Target SystemId" := Target.Field(2000000000).Value;
+        Clear(Map."Target Snapshot");
+        Map."Target Snapshot".CreateOutStream(Stream, TextEncoding::UTF8);
+        for Index := 1 to Target.FieldCount() do begin
+            Field := Target.FieldIndex(Index);
+            if Field.Active() and (Field.Class = FieldClass::Normal) and (Field.Number < 2000000000) then
+                if not (Field.Type in [FieldType::Blob, FieldType::Media, FieldType::MediaSet]) then begin
+                    Number := Field.Number;
+                    if Field.Type = FieldType::Option then begin
+                        Ordinal := Field.Value;
+                        Value := Format(Ordinal, 0, 9);
+                    end else
+                        Value := Format(Field.Value, 0, 9);
+                    Stream.Write(Number);
+                    Stream.Write(Value);
+                end;
+        end;
+        Map.Modify();
+    end;
+
+    local procedure RestoreSnapshot(var Map: Record "Copy Key Map ori"; var Target: RecordRef)
+    var
+        Convert: Codeunit "Config. Validate Management";
+        Field: FieldRef;
+        Stream: InStream;
+        Number: Integer;
+        Ordinal: Integer;
+        Value: Text;
+    begin
+        Map.CalcFields("Target Snapshot");
+        Map."Target Snapshot".CreateInStream(Stream, TextEncoding::UTF8);
+        while not Stream.EOS() do begin
+            Stream.Read(Number);
+            Stream.Read(Value);
+            Field := Target.Field(Number);
+            if Field.Type = FieldType::Option then begin
+                Evaluate(Ordinal, Value, 9);
+                Field.Value := Ordinal;
+            end else
+                if Field.Type in [FieldType::Text, FieldType::Code] then
+                    Field.Value := Value
+                else
+                    Convert.EvaluateTextToFieldRef(Value, Field, false);
+        end;
+    end;
+
+    local procedure AddIssue(RunId: Guid; Code: Enum "Copy Issue Code ori"; TargetNo: Integer; SourceNo: Integer)
+    var
+        Issue: Record "Copy Table Run Issue ori";
+    begin
+        AggregateIssue(Issue, RunId, Code, TargetNo, SourceNo);
+    end;
+
+    local procedure AggregateIssue(var Issue: Record "Copy Table Run Issue ori"; RunId: Guid; Code: Enum "Copy Issue Code ori"; TargetNo: Integer; SourceNo: Integer)
+    begin
+        if not Issue.Get(RunId, Code, TargetNo, SourceNo) then begin
+            Issue.Init();
+            Issue."Run ID" := RunId;
+            Issue.Code := Code;
+            Issue."Target Field No." := TargetNo;
+            Issue."Source Field No." := SourceNo;
+            Issue.Insert();
+        end;
+        Issue.Count += 1;
+        Issue.Modify();
+    end;
+
+    local procedure Classify(RuntimeCode: Text; Code: Enum "Copy Issue Code ori"): Enum "Copy Issue Code ori"
+    begin
+        if RuntimeCode.Contains('DuplicateKey') then
+            exit(Code::DuplicateKey);
+        if Code = Code::None then
+            exit(Code::Failed);
+        exit(Code);
+    end;
+
+    local procedure RaiseCode(Code: Enum "Copy Issue Code ori")
+    begin
+        Error(CopyErr, Code.Names().Get(Code.Ordinals().IndexOf(Code.AsInteger())));
+    end;
+
+    [IntegrationEvent(false, false)]
+    local procedure OnAfterCopyBatch(MappingId: Guid; RunId: Guid; BatchNo: Integer)
+    begin
+    end;
     [IntegrationEvent(false, false)]
     local procedure OnAfterApplyConfigurationPackage(var LocalRecRef: RecordRef; DataTemplateCode: Code[10])
     begin

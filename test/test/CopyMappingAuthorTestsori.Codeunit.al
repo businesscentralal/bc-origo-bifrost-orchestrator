@@ -103,7 +103,7 @@ codeunit 96474 "Copy Mapping Author Tests ori"
         Rule.Get(MappingId, 2);
         Fields.OpenEdit();
         Fields.GoToRecord(Rule);
-        Fields.Transform.AssertEquals('Constant');
+        Fields.Transform.AssertEquals(Rule.Transform::Constant);
         Fields."Source Field ID".AssertEquals(0);
         Fields."Argument 1".AssertEquals('ValitorPay');
         Fields."Destination Field Caption".AssertEquals('Provider');
@@ -1022,7 +1022,7 @@ codeunit 96474 "Copy Mapping Author Tests ori"
         Fields.Filter.SetFilter("Mapping ID", Format(MappingId, 0, 4));
         Fields.New();
         Fields."Destination Field ID".SetValue(2);
-        Fields.Transform.SetValue('Constant');
+        Fields.Transform.SetValue(Enum::"Copy Transform ori"::Constant);
         Fields."Argument 1".SetValue('X301-CREATED');
         Fields.Close();
         Rule.Get(MappingId, 2);
@@ -1095,7 +1095,7 @@ codeunit 96474 "Copy Mapping Author Tests ori"
         Fields.Filter.SetFilter("Mapping ID", Format(MappingId, 0, 4));
         Fields.New();
         Fields."Destination Field ID".SetValue(8);
-        Fields.Transform.SetValue('Constant');
+        Fields.Transform.SetValue(Enum::"Copy Transform ori"::Constant);
         Fields."Argument 1".SetValue('X301-FOREIGN');
         Fields.Close();
     end;
@@ -1120,9 +1120,9 @@ codeunit 96474 "Copy Mapping Author Tests ori"
         Fields.GoToRecord(Rule);
         Hooks.SetRestrictions(false, false, true);
         BindSubscription(Hooks);
-        asserterror Fields.Transform.SetValue('Constant');
+        asserterror Fields.Transform.SetValue(Enum::"Copy Transform ori"::Constant);
         Assert.ExpectedError('ClassificationDowngrade');
-        asserterror Fields.Transform.SetValue('ValueMap');
+        asserterror Fields.Transform.SetValue(Enum::"Copy Transform ori"::ValueMap);
         Assert.ExpectedError('ClassificationDowngrade');
         asserterror Fields."Source Field ID".SetValue(3);
         Assert.ExpectedError('ClassificationDowngrade');
@@ -1494,5 +1494,89 @@ codeunit 96474 "Copy Mapping Author Tests ori"
             IsRestricted := true;
         if RestrictParentField and (TableNo = Database::"Test Copy Author Target ori") and (FieldNo = 2) then
             IsRestricted := true;
+    end;
+
+    /// <summary>#283: repeats the acceptance scenarios under language 1033, restoring the session language afterwards.</summary>
+    [Test]
+    procedure AC283_BilingualRegression1033()
+    var
+        SavedLanguage: Integer;
+    begin
+        SavedLanguage := GlobalLanguage();
+        GlobalLanguage(1033);
+        AC01_CardTokenDefinitionRoundTrip();
+        AC02_RestrictedTargetIsNotStored();
+        AC02_RestrictedSourceIsNotStored();
+        AC02_ConfigTargetRefused();
+        AC03_ForeignOwnerHiddenAndRefused();
+        AC03_OpenCardRefusesForeignCaller();
+        AC03_LegacyFieldOwnerCheck();
+        AC04_AC05_VersionAndBlocked();
+        AC04_ChildChangesBumpOnce();
+        AC04_ValueMapConstantBumpsOnce();
+        AC04_ValueMapDefaultBumpsOnce();
+        AC04_ValueMapDirectChanges();
+        AC04_ValueMapStagedDefault();
+        AC06_ClassificationDowngrade();
+        AC06_LengthBoundary();
+        AC06_RestrictedFilterRefused();
+        AC09_TriggerOptionsCanBeDisabled();
+        AC04_DispatcherInsertAndNoOpVersions();
+        AC04_StagedRuleUsesIncomingDefinition();
+        AC04_CodeUniquenessPreservesBlankRows();
+        AC06_InvalidMapLiteralAndRegexRefused();
+        AC03_ForeignValueMapAndEntryRefused();
+        AC06_ClassificationIcelandic();
+        AC07_RunTablesArePrivate();
+        AC06_InvalidMatchAndParentReferences();
+        AC06_ParentKeyReadPolicy();
+        AC06_ApplyTextTransformBoundaries();
+        AC301_PageCreatesConstantRule();
+        AC301_PageForeignOwnerIsRefused();
+        AC301_PageSensitivityIsRefused();
+        AC301_CardSuggestsRulesOneVersion();
+        GlobalLanguage(SavedLanguage);
+    end;
+
+    /// <summary>#283: repeats the acceptance scenarios under language 1039, restoring the session language afterwards.</summary>
+    [Test]
+    procedure AC283_BilingualRegression1039()
+    var
+        SavedLanguage: Integer;
+    begin
+        SavedLanguage := GlobalLanguage();
+        GlobalLanguage(1039);
+        AC01_CardTokenDefinitionRoundTrip();
+        AC02_RestrictedTargetIsNotStored();
+        AC02_RestrictedSourceIsNotStored();
+        AC02_ConfigTargetRefused();
+        AC03_ForeignOwnerHiddenAndRefused();
+        AC03_OpenCardRefusesForeignCaller();
+        AC03_LegacyFieldOwnerCheck();
+        AC04_AC05_VersionAndBlocked();
+        AC04_ChildChangesBumpOnce();
+        AC04_ValueMapConstantBumpsOnce();
+        AC04_ValueMapDefaultBumpsOnce();
+        AC04_ValueMapDirectChanges();
+        AC04_ValueMapStagedDefault();
+        AC06_ClassificationDowngrade();
+        AC06_LengthBoundary();
+        AC06_RestrictedFilterRefused();
+        AC09_TriggerOptionsCanBeDisabled();
+        AC04_DispatcherInsertAndNoOpVersions();
+        AC04_StagedRuleUsesIncomingDefinition();
+        AC04_CodeUniquenessPreservesBlankRows();
+        AC06_InvalidMapLiteralAndRegexRefused();
+        AC03_ForeignValueMapAndEntryRefused();
+        AC06_ClassificationIcelandic();
+        AC07_RunTablesArePrivate();
+        AC06_InvalidMatchAndParentReferences();
+        AC06_ParentKeyReadPolicy();
+        AC06_ApplyTextTransformBoundaries();
+        AC301_PageCreatesConstantRule();
+        AC301_PageForeignOwnerIsRefused();
+        AC301_PageSensitivityIsRefused();
+        AC301_CardSuggestsRulesOneVersion();
+        GlobalLanguage(SavedLanguage);
     end;
 }

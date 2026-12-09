@@ -36,6 +36,17 @@ codeunit 10035565 "Copy Mapping Check ori"
         GetOwnedHeader(MappingId, Mapping);
     end;
 
+    /// <summary>Checks execution ownership without starting a write transaction; the engine locks and rechecks at the batch boundary.</summary>
+    procedure CheckExecutionOwner(MappingId: Guid)
+    var
+        Mapping: Record "Copy Table Mapping ori";
+    begin
+        if not Mapping.Get(MappingId) then
+            Error('ORI-COPY-NotFound');
+        if Mapping.SystemModifiedBy <> GetCallerUserSecurityId() then
+            Error('ORI-COPY-NotFound');
+    end;
+
     local procedure GetOwnedHeader(MappingId: Guid; var Mapping: Record "Copy Table Mapping ori")
     begin
         Mapping.LockTable();

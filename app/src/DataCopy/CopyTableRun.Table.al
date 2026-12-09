@@ -1,0 +1,65 @@
+namespace Origo.Bifrost.Orchestrator;
+
+/// <summary>Aggregate copy history; contains no source or target row identifiers or values.</summary>
+table 10035547 "Copy Table Run ori"
+{
+    Access = Internal;
+    DataClassification = SystemMetadata;
+    Caption = 'Copy Table Run', Comment = 'is-IS=Afritunarvinnsla';
+    fields
+    {
+        field(1; "ID"; Guid)
+        {
+            Caption = 'ID', Comment = 'is-IS=Kenni';
+        }
+        field(2; "Mapping ID"; Guid)
+        {
+            Caption = 'Mapping ID', Comment = 'is-IS=Vörpunarkenni';
+        }
+        field(3; "Version"; Integer)
+        {
+            Caption = 'Version', Comment = 'is-IS=Útgáfa';
+        }
+        field(4; "Status"; Enum "Copy Run Status ori")
+        {
+            Caption = 'Status', Comment = 'is-IS=Staða';
+        }
+        field(5; "Started At"; DateTime)
+        {
+            Caption = 'Started At', Comment = 'is-IS=Hófst';
+        }
+        field(6; "Finished At"; DateTime)
+        {
+            Caption = 'Finished At', Comment = 'is-IS=Lauk';
+        }
+        field(7; "Inserted"; Integer)
+        {
+            Caption = 'Inserted', Comment = 'is-IS=Stofnað';
+        }
+        field(8; "Modified"; Integer)
+        {
+            Caption = 'Modified', Comment = 'is-IS=Breytt';
+        }
+        field(9; "Skipped"; Integer)
+        {
+            Caption = 'Skipped', Comment = 'is-IS=Sleppt';
+        }
+        field(10; "Failed"; Integer)
+        {
+            Caption = 'Failed', Comment = 'is-IS=Mistókst';
+        }
+        field(11; "Issue Code"; Enum "Copy Issue Code ori")
+        {
+            Caption = 'Issue Code', Comment = 'is-IS=Villukóði';
+        }
+        field(12; "Batches"; Integer)
+        {
+            Caption = 'Batches', Comment = 'is-IS=Lotur';
+        }
+    }
+    keys
+    {
+        key(PK; "ID") { Clustered = true; }
+        key(Mapping; "Mapping ID", "Status") { }
+    }
+}

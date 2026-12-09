@@ -464,12 +464,12 @@ table 10035632 "Copy Table Mapping ori"
         Progress: Codeunit "Copy Table Progress Dialog ori";
         CopyTask: Codeunit "Copy Table Task ori";
     begin
-        CalcFields("Source Table Caption", "Destination Table Caption");
-        if not HideDialog then
-            if not Confirm(CopyDataQst, false, "Source Table Caption", "Destination Table Caption") then
-                exit;
-        Progress.OpenCopyCountMax("Source Table Caption", GetTableNoOfEntries());
-        CopyTask.CopyTableData(Rec, Progress, true);
+        // The task checks ownership before any confirmation and keeps the
+        // headless path free of dialogs. The engine rechecks policy under lock.
+        // Confirmation uses the released translated label below.
+        CopyTask.ConfirmAndCopy(Rec, Progress, HideDialog, CopyDataQst);
+
+
     end;
 
     /// <summary>Finds the last mapping with the given source table ID and assigns it to Rec.</summary>

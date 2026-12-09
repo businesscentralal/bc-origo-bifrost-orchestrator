@@ -1,5 +1,14 @@
 # Changelog
 
+## [Unreleased] — Issue #283 (draft; verification pending)
+
+### Changed
+- Reworks native Copy Field Rule execution in existing engine codeunit 10035624. The draft includes validation and trigger options, conflict strategies, ownership checks, batch checkpoints, resume and no-write simulation/trial. Acceptance tests and tenant verification are pending; this entry does not claim a completed implementation.
+
+### Added
+- Private copy history tables 10035547 `Copy Table Run ori` and 10035548 `Copy Table Run Issue ori`, internal key/checkpoint table 10035549 `Copy Key Map ori`, enums 10035544 `Copy Run Status ori` and 10035545 `Copy Issue Code ori`, and permission set 10035542 `BIFROST CopyExec ori`. Existing test fixture tables 96476–96478 keep their IDs and receive distinct `Test Copy` names. No new test codeunit allocation is assumed.
+- Icelandic captions for the new aggregate history, issue codes, status and execution permission set.
+
 ## [Unreleased] — Issue #301
 
 ### Changed

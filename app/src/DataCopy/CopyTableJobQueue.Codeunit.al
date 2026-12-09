@@ -16,12 +16,16 @@ codeunit 10035591 "Copy Table Job Queue ori"
         CopyTableMapping: Record "Copy Table Mapping ori";
         Progress: Codeunit "Copy Table Progress Dialog ori";
         CopyTask: Codeunit "Copy Table Task ori";
+        MappingCheck: Codeunit "Copy Mapping Check ori";
     begin
         TableMappingEvents.BeforeUsingTableMapping(Progress);
         TableMappingEvents.BeforeDataCopy();
-        if (Rec."Record ID to Process".TableNo() = Database::"Copy Table Mapping ori") and CopyTableMapping.Get(Rec."Record ID to Process") then
-            CopyTableMapping.CopyTableData(true)
-        else
+        if Rec."Record ID to Process".TableNo() = Database::"Copy Table Mapping ori" then begin
+            if not CopyTableMapping.Get(Rec."Record ID to Process") then
+                Error('ORI-COPY-NotFound');
+            MappingCheck.CheckExecutionOwner(CopyTableMapping.ID);
+            CopyTableMapping.CopyTableData(true);
+        end else
             CopyTask.StartDataTransfer();
         TableMappingEvents.AfterDataCopy();
     end;
