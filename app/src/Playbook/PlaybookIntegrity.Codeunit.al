@@ -11,14 +11,14 @@ codeunit 10035490 "Playbook Integrity ori"
     internal procedure AssertStep(PlaybookCode: Code[20]; StepNo: Integer)
     var
         Step: Record "Playbook Step ori";
-        Argument: Record "Message Argument ori" temporary;
+        TempArgument: Record "Message Argument ori" temporary;
         ErrorText: Text;
     begin
         Step.SetLoadFields("Step No.");
         if not Step.Get(PlaybookCode, StepNo) then begin
             ErrorText := StrSubstNo(MissingStepErr, StepNo);
-            Argument.AddError("Bifrost Error Code ori"::PreconditionFailed, ErrorText, 'stepNo', Format(StepNo, 0, 9), ExistingStepTxt, ImportNextStepTxt);
-            Argument.RaiseCollectedErrors("Bifrost Error Code ori"::PreconditionFailed, ErrorText);
+            TempArgument.AddError("Bifrost Error Code ori"::PreconditionFailed, ErrorText, 'stepNo', Format(StepNo, 0, 9), ExistingStepTxt, ImportNextStepTxt);
+            TempArgument.RaiseCollectedErrors("Bifrost Error Code ori"::PreconditionFailed, ErrorText);
         end;
     end;
 
@@ -254,41 +254,41 @@ codeunit 10035490 "Playbook Integrity ori"
     /// <summary>Reports one actionable finding per orphan step group, including counts for both kinds of saved rows.</summary>
     internal procedure AddFindings(PlaybookCode: Code[20]; var Findings: JsonArray)
     var
-        Groups: Record "Playbook Step ori" temporary;
+        TempGroups: Record "Playbook Step ori" temporary;
         Verify: Codeunit "Playbook Verify ori";
         Finding: JsonObject;
         Conditions: Integer;
         Transforms: Integer;
     begin
-        GetOrphanGroups(PlaybookCode, Groups);
-        if Groups.FindSet() then
+        GetOrphanGroups(PlaybookCode, TempGroups);
+        if TempGroups.FindSet() then
             repeat
-                CountChildren(PlaybookCode, Groups."Step No.", Conditions, Transforms);
-                Finding := Verify.BuildFinding(Verify.ErrorSeverity(), Groups."Step No.", 'OrphanStepRows',
-                    StrSubstNo(OrphanFindingMsg, Groups."Step No.", Conditions, Transforms), CleanupNextStepTxt, false);
+                CountChildren(PlaybookCode, TempGroups."Step No.", Conditions, Transforms);
+                Finding := Verify.BuildFinding(Verify.ErrorSeverity(), TempGroups."Step No.", 'OrphanStepRows',
+                    StrSubstNo(OrphanFindingMsg, TempGroups."Step No.", Conditions, Transforms), CleanupNextStepTxt, false);
                 Finding.Add('playbookCode', PlaybookCode);
                 Finding.Add('conditionsCount', Conditions);
                 Finding.Add('transformsCount', Transforms);
                 Finding.Add('pageId', Page::"Playbook Card ori");
                 Findings.Add(Finding);
-            until Groups.Next() = 0;
+            until TempGroups.Next() = 0;
     end;
 
     /// <summary>Deletes only conditions and field transforms whose step is missing; blank code means every playbook.</summary>
     internal procedure RemoveOrphans(PlaybookCode: Code[20]) Removed: Integer
     var
-        Groups: Record "Playbook Step ori" temporary;
+        TempGroups: Record "Playbook Step ori" temporary;
         Step: Record "Playbook Step ori";
     begin
         Step.LockTable();
-        GetOrphanGroups(PlaybookCode, Groups);
-        if Groups.FindSet() then
+        GetOrphanGroups(PlaybookCode, TempGroups);
+        if TempGroups.FindSet() then
             repeat
-                Removed += DeleteChildren(Groups."Playbook Code", Groups."Step No.");
-            until Groups.Next() = 0;
+                Removed += DeleteChildren(TempGroups."Playbook Code", TempGroups."Step No.");
+            until TempGroups.Next() = 0;
     end;
 
-    local procedure DeleteChildren(PlaybookCode: Code[20]; StepNo: Integer) Removed: Integer
+    local procedure DeleteChildren(PlaybookCode: Code[20]; StepNo: Integer): Integer
     var
         Condition: Record "Playbook Condition ori";
         Transform: Record "Playbook Transform ori";

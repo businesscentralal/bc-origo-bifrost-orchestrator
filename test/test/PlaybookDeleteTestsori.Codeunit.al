@@ -12,11 +12,10 @@ codeunit 96450 "Playbook Delete Tests ori"
     TestPermissions = Disabled;
 
     var
-        AC321SavedNotification: Notification;
-        AC321DeleteRows: Boolean;
-        AC321NotificationSeen: Boolean;
         Assert: Codeunit "Library Assert";
         Lib: Codeunit "Playbook Test Library ori";
+        AC321SavedNotification: Notification;
+        AC321NotificationSeen: Boolean;
 
     /// <summary>AC01: delete with steps, conditions and transforms removes all children and leaves other playbooks alone.</summary>
     [Test]
@@ -408,17 +407,16 @@ codeunit 96450 "Playbook Delete Tests ori"
     local procedure AC321SavedRows(DeleteRows: Boolean)
     var
         Step: Record "Playbook Step ori";
+        NewCondition: Record "Playbook Condition ori";
         Integrity: Codeunit "Playbook Integrity ori";
         Card: TestPage "Playbook Card ori";
         Conditions: Integer;
         Transforms: Integer;
-        NewCondition: Record "Playbook Condition ori";
     begin
         // Story #321 AC7/AC8 | Time: independent | Risk: None
         Seed('X321NOTICE');
         Step.Get('X321NOTICE', 10);
         Step.Delete(false);
-        AC321DeleteRows := DeleteRows;
         AC321NotificationSeen := false;
         Card.OpenEdit();
         Card.GoToKey('X321NOTICE');
