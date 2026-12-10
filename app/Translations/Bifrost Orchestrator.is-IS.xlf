@@ -1203,6 +1203,12 @@
           <note from="Developer" annotates="general" priority="2">is-IS=Kóði keðju</note>
           <note from="Xliff Generator" annotates="general" priority="3">Table Playbook Condition ori - Field Playbook Code - Property Caption</note>
         </trans-unit>
+        <trans-unit id="Table 1861188574 - Field 1579264494 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Step Exists</source>
+          <target>Skref er til</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Skref er til</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table Playbook Condition ori - Field Step Exists - Property Caption</note>
+        </trans-unit>
         <trans-unit id="Table 1861188574 - Field 250551527 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
           <source>Step No.</source>
           <target>Skrefnúmer</target>
@@ -1718,6 +1724,12 @@
           <target>Upprunaslóð</target>
           <note from="Developer" annotates="general" priority="2">is-IS=Upprunaslóð</note>
           <note from="Xliff Generator" annotates="general" priority="3">Table Playbook Transform ori - Field Source Path - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Table 580399095 - Field 1579264494 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Step Exists</source>
+          <target>Skref er til</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Skref er til</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table Playbook Transform ori - Field Step Exists - Property Caption</note>
         </trans-unit>
         <trans-unit id="Table 580399095 - Field 250551527 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
           <source>Specifies the Transform step.</source>
@@ -4178,6 +4190,60 @@
           <target>Settu Bifröst-keðju í biðröð fyrir einskiptis bakgrunnsvinnslu. Skrifaðgerð. Notaðu Orchestrator.Playbook.Run fyrir tafarlausa keyrslu í forgrunni.</target>
           <note from="Developer" annotates="general" priority="2">is-IS=Settu Bifröst-keðju í biðröð fyrir einskiptis bakgrunnsvinnslu. Skrifaðgerð. Notaðu Orchestrator.Playbook.Run fyrir tafarlausa keyrslu í forgrunni.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit Playbook Enqueue Msg ori - Method GetSelectionDescription - NamedType SelectionLbl</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 265265362 - NamedType 3437703629" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Attach them</source>
+          <target>Tengja þær</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Tengja þær</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Playbook Integrity ori - NamedType AttachTxt</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 265265362 - NamedType 4060441015" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Open this playbook card and choose Remove orphaned rows, or create the missing step to attach its saved rows.</source>
+          <target>Opnaðu spjald þessarar keðju og veldu Fjarlægja munaðarlausar línur, eða stofnaðu skrefið sem vantar til að tengja vistaðar línur þess.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Opnaðu spjald þessarar keðju og veldu Fjarlægja munaðarlausar línur, eða stofnaðu skrefið sem vantar til að tengja vistaðar línur þess.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Playbook Integrity ori - NamedType CleanupNextStepTxt</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 265265362 - NamedType 1080983611" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Delete them</source>
+          <target>Eyða þeim</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Eyða þeim</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Playbook Integrity ori - NamedType DeleteTxt</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 265265362 - NamedType 812912163" size-unit="char" translate="yes" xml:space="preserve">
+          <source>an existing step in this playbook</source>
+          <target>skref sem er til í þessari keðju</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=skref sem er til í þessari keðju</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Playbook Integrity ori - NamedType ExistingStepTxt</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 265265362 - NamedType 878526820" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Create the step first. To save a step, its conditions and field transforms together, use one playbook import; steps are saved before their conditions and field transforms and a failure rolls back the whole import.</source>
+          <target>Stofnaðu skrefið fyrst. Til að vista skref, skilyrði þess og reitaumbreytingar saman skaltu nota einn keðjuinnflutning; skref eru vistuð á undan skilyrðum og reitaumbreytingum og villa bakfærir allan innflutninginn.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Stofnaðu skrefið fyrst. Til að vista skref, skilyrði þess og reitaumbreytingar saman skaltu nota einn keðjuinnflutning; skref eru vistuð á undan skilyrðum og reitaumbreytingum og villa bakfærir allan innflutninginn.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Playbook Integrity ori - NamedType ImportNextStepTxt</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 265265362 - NamedType 240155581" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Create step %1 first, or send the step with its conditions and field transforms in one playbook import call.</source>
+          <target>Stofnaðu skref %1 fyrst, eða sendu skrefið með skilyrðum og reitaumbreytingum í einu innflutningskalli keðju.</target>
+          <note from="Developer" annotates="general" priority="2">%1 = step number, is-IS=Stofnaðu skref %1 fyrst, eða sendu skrefið með skilyrðum og reitaumbreytingum í einu innflutningskalli keðju.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Playbook Integrity ori - NamedType MissingStepErr</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 265265362 - NamedType 899382938" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Step %1 is missing but has %2 saved conditions and %3 field transforms.</source>
+          <target>Skref %1 vantar en það hefur %2 vistuð skilyrði og %3 reitaumbreytingar.</target>
+          <note from="Developer" annotates="general" priority="2">%1 = step number, %2 = condition count, %3 = transform count, is-IS=Skref %1 vantar en það hefur %2 vistuð skilyrði og %3 reitaumbreytingar.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Playbook Integrity ori - NamedType OrphanFindingMsg</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 265265362 - NamedType 2584866090" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Renumbering would make a path longer than %1 characters. Shorten the path before renumbering.</source>
+          <target>Endurnúmerun myndi lengja slóð umfram %1 stafi. Styttu slóðina áður en skrefið er endurnúmerað.</target>
+          <note from="Developer" annotates="general" priority="2">%1 = maximum path length, is-IS=Endurnúmerun myndi lengja slóð umfram %1 stafi. Styttu slóðina áður en skrefið er endurnúmerað.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Playbook Integrity ori - NamedType PathTooLongErr</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 265265362 - NamedType 2837034999" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Step %1 has %2 saved conditions and %3 field transforms from earlier.</source>
+          <target>Skref %1 hefur %2 vistuð skilyrði og %3 reitaumbreytingar frá því áður.</target>
+          <note from="Developer" annotates="general" priority="2">%1 = step number, %2 = condition count, %3 = transform count, is-IS=Skref %1 hefur %2 vistuð skilyrði og %3 reitaumbreytingar frá því áður.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Playbook Integrity ori - NamedType SavedRowsMsg</note>
         </trans-unit>
         <trans-unit id="Codeunit 2939314393 - NamedType 2023570327" size-unit="char" translate="yes" xml:space="preserve">
           <source>%1 condition not met: path "%2" %3 "%4", actual %5.</source>
@@ -7701,6 +7767,18 @@
           <note from="Developer" annotates="general" priority="2">is-IS=Bifröst keðja</note>
           <note from="Xliff Generator" annotates="general" priority="3">Page Playbook Card ori - Property Caption</note>
         </trans-unit>
+        <trans-unit id="Page 853968823 - NamedType 3888874082" size-unit="char" translate="yes" xml:space="preserve">
+          <source>No problems found.</source>
+          <target>Engin vandamál fundust.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Engin vandamál fundust.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Page Playbook Card ori - NamedType NoFindingsMsg</note>
+        </trans-unit>
+        <trans-unit id="Page 853968823 - NamedType 2133895611" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Remove all saved conditions and field transforms whose step is missing from this playbook?</source>
+          <target>Fjarlægja öll vistuð skilyrði og reitaumbreytingar sem vantar skref í þessari keðju?</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Fjarlægja öll vistuð skilyrði og reitaumbreytingar sem vantar skref í þessari keðju?</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Page Playbook Card ori - NamedType RemoveOrphansQst</note>
+        </trans-unit>
         <trans-unit id="Page 853968823 - NamedType 3303549463" size-unit="char" translate="yes" xml:space="preserve">
           <source>Playbook %1 completed with status: %2.</source>
           <target>Keðja %1 lauk með stöðu: %2.</target>
@@ -7815,6 +7893,18 @@
           <note from="Developer" annotates="general" priority="2">is-IS=Vinnsluraðarstjórafærsla</note>
           <note from="Xliff Generator" annotates="general" priority="3">Page Playbook Card ori - Action OpenOrchestratorEntry - Property Caption</note>
         </trans-unit>
+        <trans-unit id="Page 853968823 - Action 2112221944 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Remove saved conditions and field transforms whose step is missing. Execution history is kept.</source>
+          <target>Fjarlægja vistuð skilyrði og reitaumbreytingar sem vantar skref. Keyrslusaga er varðveitt.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Fjarlægja vistuð skilyrði og reitaumbreytingar sem vantar skref. Keyrslusaga er varðveitt.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Page Playbook Card ori - Action RemoveOrphanedRows - Property ToolTip</note>
+        </trans-unit>
+        <trans-unit id="Page 853968823 - Action 2112221944 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Remove orphaned rows</source>
+          <target>Fjarlægja munaðarlausar línur</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Fjarlægja munaðarlausar línur</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Page Playbook Card ori - Action RemoveOrphanedRows - Property Caption</note>
+        </trans-unit>
         <trans-unit id="Page 853968823 - Action 746829113 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
           <source>Execute the playbook immediately in the foreground.</source>
           <target>Keyra keðjuna strax í forgrunni.</target>
@@ -7838,6 +7928,18 @@
           <target>Tímasetja</target>
           <note from="Developer" annotates="general" priority="2">is-IS=Tímasetja</note>
           <note from="Xliff Generator" annotates="general" priority="3">Page Playbook Card ori - Action ScheduleAction - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Page 853968823 - Action 2911054174 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Check this playbook and show what needs fixing, including saved rows whose step is missing.</source>
+          <target>Athuga þessa keðju og sýna hvað þarf að laga, þar á meðal vistaðar línur sem vantar skref.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Athuga þessa keðju og sýna hvað þarf að laga, þar á meðal vistaðar línur sem vantar skref.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Page Playbook Card ori - Action VerifyPlaybook - Property ToolTip</note>
+        </trans-unit>
+        <trans-unit id="Page 853968823 - Action 2911054174 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Verify</source>
+          <target>Sannreyna</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Sannreyna</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Page Playbook Card ori - Action VerifyPlaybook - Property Caption</note>
         </trans-unit>
         <trans-unit id="Page 853968823 - Action 3383493608 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
           <source>Process</source>
@@ -8416,9 +8518,9 @@
           <note from="Xliff Generator" annotates="general" priority="3">Page Playbook Steps Subpage ori - Control Next Step No. (Success) - Property ToolTip</note>
         </trans-unit>
         <trans-unit id="Page 17830481 - Control 250551527 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
-          <source>Specifies the step sequence number.</source>
-          <target>Tilgreinir raðnúmer skrefsins.</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=Tilgreinir raðnúmer skrefsins.</note>
+          <source>Specifies the step sequence number. Renumbering moves its conditions and field transforms and updates references. Save the step before adding conditions or field transforms. A playbook import saves steps before their children in one transaction; a failed row rolls back the whole import.</source>
+          <target>Tilgreinir raðnúmer skrefsins. Endurnúmerun flytur skilyrði og reitaumbreytingar þess og uppfærir tilvísanir. Vistaðu skrefið áður en skilyrðum eða reitaumbreytingum er bætt við. Keðjuinnflutningur vistar skref á undan undirlínum í einni færslu; villa í línu bakfærir allan innflutninginn.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Tilgreinir raðnúmer skrefsins. Endurnúmerun flytur skilyrði og reitaumbreytingar þess og uppfærir tilvísanir. Vistaðu skrefið áður en skilyrðum eða reitaumbreytingum er bætt við. Keðjuinnflutningur vistar skref á undan undirlínum í einni færslu; villa í línu bakfærir allan innflutninginn.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Page Playbook Steps Subpage ori - Control Step No. - Property ToolTip</note>
         </trans-unit>
         <trans-unit id="Page 17830481 - Control 3674987782 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">

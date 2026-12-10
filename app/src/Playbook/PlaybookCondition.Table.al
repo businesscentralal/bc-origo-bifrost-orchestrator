@@ -20,11 +20,14 @@ table 10035599 "Playbook Condition ori"
         {
             Caption = 'Playbook Code', Comment = 'is-IS=Kóði keðju';
             TableRelation = "Playbook ori".Code;
+            ValidateTableRelation = false;
         }
         field(2; "Step No."; Integer)
         {
             Caption = 'Step No.', Comment = 'is-IS=Skrefnúmer';
             TableRelation = "Playbook Step ori"."Step No." where("Playbook Code" = field("Playbook Code"));
+            ValidateTableRelation = false;
+
         }
         field(3; "Condition Type"; Enum "Playbook Cond. Type ori")
         {
@@ -56,6 +59,14 @@ table 10035599 "Playbook Condition ori"
         {
             Caption = 'Description', Comment = 'is-IS=Lýsing';
         }
+        field(321; "Step Exists"; Boolean)
+        {
+            Caption = 'Step Exists', Comment = 'is-IS=Skref er til';
+            FieldClass = FlowField;
+            CalcFormula = exist("Playbook Step ori" where("Playbook Code" = field("Playbook Code"), "Step No." = field("Step No.")));
+            Editable = false;
+        }
+
     }
 
     keys
