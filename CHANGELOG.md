@@ -11,6 +11,15 @@
 - Use-time refusal: choosing a template without a schedule on a Scheduled Entry (also from Schedule Playbook) and unblocking a Scheduled Entry without a schedule raise an error with a title, the template/entry and the next step (open the template action). `Orchestrator.Playbook.Schedule` refuses such a template with `PreconditionFailed` on `recurringTemplateCode` and a next step; the contract errors chapter lists it.
 - New public procedures `HasRecurringSchedule` and `CheckScheduleForUse` on both tables; `ValidateRecurringSchedule` is unchanged. No new object IDs; existing test codeunits 96411, 96415 and 96452 cover the change (1033 and 1039).
 
+## [Unreleased] — Issue #285 acceptance evidence
+
+### Changed
+- Issue #285 AC10 (ruling https://github.com/businesscentralal/bc-origo-bifrost-orchestrator/issues/285#issuecomment-7580774898): `Orchestrator.CopyMapping.Preview` (every level: schema, simulate, trial) and `Orchestrator.CopyMapping.Enqueue` answer the coded `OpenTransaction` refusal under Omit Commit or any open write transaction, before any check runs; they write nothing, queue no job and echo no value. `Orchestrator.CopyRun.Get` keeps working under Omit Commit. Help notes and PreconditionFailed contracts of Preview, Enqueue and CopyRun.Get say so (without Omit Commit Preview and Enqueue stay playbook-safe). Tests `AC285_AC10_OmitCommit_Preview` and `AC285_AC10_OmitCommit_Enqueue` in 96476.
+- Issue #285 AC10 help (ruling point 3, worker review AMEND at 548c1c2): the changed notes of `Orchestrator.CopyMapping.Preview`, `Orchestrator.CopyMapping.Enqueue` and `Orchestrator.CopyRun.Get` and the PreconditionFailed contract entries of Preview and Enqueue are translatable labels with is-IS translations, so `get_message_type_help` serves them in Icelandic at 1039.
+
+### Tests
+- Issue #285 tests (no new object IDs, existing codeunits 96476 and 96474): AC1 zero exposure across failing rows, Run, CopyRun.Get, Enqueue plus a failing job, run/issue rows, persisted `Message ori` request/response and `Playbook Step Log ori` (no marker, no source SystemId); AC3 page-authored rules with a source-less Constant give the same Preview/Run/Enqueue counts as `Data.Records.Set` authoring; AC5 a caller holding SUPER gets exactly the missing-mapping/missing-run `NotFound` answer from all four types; AC10 Run and Preview trial refuse an open write transaction, CopyRun.Get works under Omit Commit.
+
 ## [28.0.8.0] — 2026-12-09 — Issue #283
 
 ### Changed

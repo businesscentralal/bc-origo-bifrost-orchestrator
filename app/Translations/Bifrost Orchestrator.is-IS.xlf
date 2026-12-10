@@ -2463,11 +2463,35 @@
           <note from="Developer" annotates="general" priority="2">is-IS=Setja afritunarvörpun í vinnsluröð sem keyrir sem þú.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit Copy Enqueue Msg ori - Method GetDescription - NamedType DescriptionLbl</note>
         </trans-unit>
+        <trans-unit id="Codeunit 2714072262 - Method 1158096087 - NamedType 1813029455" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Blocked / VersionChanged / OpenTransaction / NoFieldRules / Policy / ClassificationDowngrade: nothing was enqueued.</source>
+          <target>Blocked / VersionChanged / OpenTransaction / NoFieldRules / Policy / ClassificationDowngrade: ekkert var sett í verkröð.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Blocked / VersionChanged / OpenTransaction / NoFieldRules / Policy / ClassificationDowngrade: ekkert var sett í verkröð.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Copy Enqueue Msg ori - Method GetErrors - NamedType PreconditionFailedLbl</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 2714072262 - Method 1158096087 - NamedType 1783655488" size-unit="char" translate="yes" xml:space="preserve">
+          <source>The mapping is Blocked, changed after Preview, has no rules, is refused by permissions or protection, copies a sensitive field into an open field, or the call is inside an open transaction (Omit Commit).</source>
+          <target>Vörpunin er lokuð, breyttist eftir Preview, hefur engar reglur, heimildir eða vernd hafna henni, hún afritar viðkvæman reit í opinn reit, eða kallið er innan opinnar færslu (Omit Commit).</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Vörpunin er lokuð, breyttist eftir Preview, hefur engar reglur, heimildir eða vernd hafna henni, hún afritar viðkvæman reit í opinn reit, eða kallið er innan opinnar færslu (Omit Commit).</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Copy Enqueue Msg ori - Method GetErrors - NamedType PreconditionFailedCauseLbl</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 2714072262 - Method 1158096087 - NamedType 4182609902" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Preview again and send the new version and expectedCount, or call without Omit Commit.</source>
+          <target>Forskoðaðu aftur og sendu nýju útgáfuna og expectedCount, eða kallaðu án Omit Commit.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Forskoðaðu aftur og sendu nýju útgáfuna og expectedCount, eða kallaðu án Omit Commit.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Copy Enqueue Msg ori - Method GetErrors - NamedType PreconditionFailedFixLbl</note>
+        </trans-unit>
         <trans-unit id="Codeunit 2714072262 - Method 1027590672 - NamedType 1290244428" size-unit="char" translate="yes" xml:space="preserve">
           <source>copy mapping enqueue, take over legacy data, copy table, job queue copy</source>
           <target>setja afritun í röð, taka yfir eldri gögn, afrita töflu, afritun í vinnsluröð</target>
           <note from="Developer" annotates="general" priority="2">is-IS=setja afritun í röð, taka yfir eldri gögn, afrita töflu, afritun í vinnsluröð</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit Copy Enqueue Msg ori - Method GetKeywords - NamedType KeywordsLbl</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 2714072262 - Method 3650283039 - NamedType 2344026547" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Nothing is copied by this call; follow the job with Orchestrator.CopyRun.Get using the mapping code. A mapping that is Blocked while the job runs stops at the next batch. Without Omit Commit Enqueue is playbook-safe: it writes only the Job Queue Entry and echoes no value. Under Omit Commit (or any open write transaction) it answers OpenTransaction and queues nothing, because its checks need their own transaction.</source>
+          <target>Þetta kall afritar ekkert; fylgstu með verkinu með Orchestrator.CopyRun.Get og kóða vörpunarinnar. Vörpun sem er lokuð meðan verkið keyrir stöðvast við næstu runu. Án Omit Commit er Enqueue öruggt í keðju: það skrifar aðeins verkraðarfærsluna og skilar engu gildi. Með Omit Commit (eða í hvaða opinni skrifafærslu sem er) svarar það OpenTransaction og setur ekkert í verkröð, því athuganir þess þurfa eigin færslu.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Þetta kall afritar ekkert; fylgstu með verkinu með Orchestrator.CopyRun.Get og kóða vörpunarinnar. Vörpun sem er lokuð meðan verkið keyrir stöðvast við næstu runu. Án Omit Commit er Enqueue öruggt í keðju: það skrifar aðeins verkraðarfærsluna og skilar engu gildi. Með Omit Commit (eða í hvaða opinni skrifafærslu sem er) svarar það OpenTransaction og setur ekkert í verkröð, því athuganir þess þurfa eigin færslu.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Copy Enqueue Msg ori - Method GetNotes - NamedType NotesLbl</note>
         </trans-unit>
         <trans-unit id="Codeunit 2714072262 - Method 79446908 - NamedType 895773054" size-unit="char" translate="yes" xml:space="preserve">
           <source>Start a Copy Table Mapping you own as a Job Queue job running as you, after Preview. Requires expectedCount and version. Refuses a Blocked mapping.</source>
@@ -2799,11 +2823,35 @@
           <note from="Developer" annotates="general" priority="2">is-IS=Forskoða afritunarvörpun: fjölda, villur og útgáfu, engin gildi.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit Copy Preview Msg ori - Method GetDescription - NamedType DescriptionLbl</note>
         </trans-unit>
+        <trans-unit id="Codeunit 1567124894 - Method 1158096087 - NamedType 1813029455" size-unit="char" translate="yes" xml:space="preserve">
+          <source>NoFieldRules / Policy / ClassificationDowngrade / OpenTransaction: the request was refused and nothing was written.</source>
+          <target>NoFieldRules / Policy / ClassificationDowngrade / OpenTransaction: beiðninni var hafnað og ekkert var skrifað.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=NoFieldRules / Policy / ClassificationDowngrade / OpenTransaction: beiðninni var hafnað og ekkert var skrifað.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Copy Preview Msg ori - Method GetErrors - NamedType PreconditionFailedLbl</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 1567124894 - Method 1158096087 - NamedType 1783655488" size-unit="char" translate="yes" xml:space="preserve">
+          <source>The mapping has no field rules, a protected or permission-denied table, a rule that copies a sensitive field into an open field (ClassificationDowngrade), or the call is inside an open transaction (Omit Commit), at any level.</source>
+          <target>Vörpunin hefur engar reitareglur, varða töflu eða töflu sem heimildir hafna, reglu sem afritar viðkvæman reit í opinn reit (ClassificationDowngrade), eða kallið er innan opinnar færslu (Omit Commit), á hvaða stigi sem er.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Vörpunin hefur engar reitareglur, varða töflu eða töflu sem heimildir hafna, reglu sem afritar viðkvæman reit í opinn reit (ClassificationDowngrade), eða kallið er innan opinnar færslu (Omit Commit), á hvaða stigi sem er.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Copy Preview Msg ori - Method GetErrors - NamedType PreconditionFailedCauseLbl</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 1567124894 - Method 1158096087 - NamedType 4182609902" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Fix the mapping or call again without Omit Commit.</source>
+          <target>Lagaðu vörpunina eða kallaðu aftur án Omit Commit.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Lagaðu vörpunina eða kallaðu aftur án Omit Commit.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Copy Preview Msg ori - Method GetErrors - NamedType PreconditionFailedFixLbl</note>
+        </trans-unit>
         <trans-unit id="Codeunit 1567124894 - Method 1027590672 - NamedType 1290244428" size-unit="char" translate="yes" xml:space="preserve">
           <source>copy mapping preview, take over legacy data, copy table, would insert, would modify</source>
           <target>forskoða afritun, taka yfir eldri gögn, afrita töflu, myndi stofna, myndi breyta</target>
           <note from="Developer" annotates="general" priority="2">is-IS=forskoða afritun, taka yfir eldri gögn, afrita töflu, myndi stofna, myndi breyta</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit Copy Preview Msg ori - Method GetKeywords - NamedType KeywordsLbl</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 1567124894 - Method 3650283039 - NamedType 2344026547" size-unit="char" translate="yes" xml:space="preserve">
+          <source>level schema runs the checks only; simulate adds the rows in scope and whether each destination exists; trial also assigns every rule into a temporary record without Validate, Insert or Modify, and reports conversion and length failures as issue codes with field names. Every level runs its checks in an isolated scope that needs its own transaction, so under Omit Commit (or any open write transaction) schema, simulate and trial answer OpenTransaction and write nothing. Without Omit Commit Preview is playbook-safe: it writes nothing and echoes no value. Child mappings are separate mappings: preview each by its own code. includeSystemIds is not supported and is refused.</source>
+          <target>level schema keyrir aðeins athuganirnar; simulate bætir við línunum í umfangi og hvort hver áfangastaður sé til; trial úthlutar auk þess hverri reglu í tímabundna línu án Validate, Insert eða Modify og skilar umbreytingar- og lengdarvillum sem villukóðum með reitarheitum. Hvert stig keyrir athuganir sínar í einangruðu umfangi sem þarf eigin færslu, svo með Omit Commit (eða í hvaða opinni skrifafærslu sem er) svara schema, simulate og trial OpenTransaction og skrifa ekkert. Án Omit Commit er Preview öruggt í keðju: það skrifar ekkert og skilar engu gildi. Undirvarpanir eru sérstakar varpanir: forskoðaðu hverja með eigin kóða. includeSystemIds er ekki stutt og er hafnað.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=level schema keyrir aðeins athuganirnar; simulate bætir við línunum í umfangi og hvort hver áfangastaður sé til; trial úthlutar auk þess hverri reglu í tímabundna línu án Validate, Insert eða Modify og skilar umbreytingar- og lengdarvillum sem villukóðum með reitarheitum. Hvert stig keyrir athuganir sínar í einangruðu umfangi sem þarf eigin færslu, svo með Omit Commit (eða í hvaða opinni skrifafærslu sem er) svara schema, simulate og trial OpenTransaction og skrifa ekkert. Án Omit Commit er Preview öruggt í keðju: það skrifar ekkert og skilar engu gildi. Undirvarpanir eru sérstakar varpanir: forskoðaðu hverja með eigin kóða. includeSystemIds er ekki stutt og er hafnað.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Copy Preview Msg ori - Method GetNotes - NamedType NotesLbl</note>
         </trans-unit>
         <trans-unit id="Codeunit 1567124894 - Method 79446908 - NamedType 895773054" size-unit="char" translate="yes" xml:space="preserve">
           <source>Preview a Copy Table Mapping you own: checks, counts of rows that would be inserted, modified or skipped, issues and the version to confirm in Run or Enqueue. Read-only; never returns row values.</source>
@@ -2822,6 +2870,12 @@
           <target>afritunarkeyrsla, framvinda afritunar, staða afritunar, afritunarsaga</target>
           <note from="Developer" annotates="general" priority="2">is-IS=afritunarkeyrsla, framvinda afritunar, staða afritunar, afritunarsaga</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit Copy Run Get Msg ori - Method GetKeywords - NamedType KeywordsLbl</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 3515307993 - Method 3650283039 - NamedType 2344026547" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Ownership is the user who last saved the run (SystemModifiedBy); no admin exception. issues hold codes, field names and counts only. CopyRun.Get is the only copy type that also works under Omit Commit; Preview, Run and Enqueue answer OpenTransaction there.</source>
+          <target>Eigandi er notandinn sem síðast vistaði keyrsluna (SystemModifiedBy); engin undanþága fyrir stjórnendur. issues innihalda aðeins kóða, reitarheiti og fjölda. CopyRun.Get er eina afritunartegundin sem virkar líka með Omit Commit; Preview, Run og Enqueue svara þar OpenTransaction.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Eigandi er notandinn sem síðast vistaði keyrsluna (SystemModifiedBy); engin undanþága fyrir stjórnendur. issues innihalda aðeins kóða, reitarheiti og fjölda. CopyRun.Get er eina afritunartegundin sem virkar líka með Omit Commit; Preview, Run og Enqueue svara þar OpenTransaction.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Copy Run Get Msg ori - Method GetNotes - NamedType NotesLbl</note>
         </trans-unit>
         <trans-unit id="Codeunit 3515307993 - Method 79446908 - NamedType 895773054" size-unit="char" translate="yes" xml:space="preserve">
           <source>Read a copy run you own by runId, or the last N runs of a mapping you own: status, counts, issues, progress and duration. Read-only.</source>
