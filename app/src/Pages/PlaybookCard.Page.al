@@ -121,25 +121,8 @@ page 10035548 "Playbook Card ori"
                 ToolTip = 'Check this playbook and show what needs fixing, including saved rows whose step is missing.', Comment = 'is-IS=Athuga þessa keðju og sýna hvað þarf að laga, þar á meðal vistaðar línur sem vantar skref.';
 
                 trigger OnAction()
-                var
-                    Verify: Codeunit "Playbook Verify ori";
-                    Findings: JsonArray;
-                    Finding: JsonToken;
-                    Value: JsonToken;
-                    Lines: TextBuilder;
                 begin
-                    CurrPage.SaveRecord();
-                    Verify.GetFindings(Rec.Code, Findings);
-                    foreach Finding in Findings do begin
-                        if Finding.AsObject().Get('message', Value) then
-                            Lines.AppendLine(Value.AsValue().AsText());
-                        if Finding.AsObject().Get('nextStep', Value) then
-                            Lines.AppendLine(Value.AsValue().AsText());
-                    end;
-                    if Findings.Count() = 0 then
-                        Message(NoFindingsMsg)
-                    else
-                        Message('%1', Lines.ToText());
+                    ShowVerificationFindings();
                 end;
             }
             action(RemoveOrphanedRows)
@@ -151,14 +134,8 @@ page 10035548 "Playbook Card ori"
                 AccessByPermission = tabledata "Playbook Condition ori" = D;
 
                 trigger OnAction()
-                var
-                    Integrity: Codeunit "Playbook Integrity ori";
-                    ConfirmManagement: Codeunit "Confirm Management";
                 begin
-                    if not ConfirmManagement.GetResponseOrDefault(RemoveOrphansQst, false) then
-                        exit;
-                    Integrity.RemoveOrphans(Rec.Code);
-                    CurrPage.Update(false);
+                    RemoveOrphansWithConfirmation();
                 end;
             }
             action(RunNow)
@@ -268,6 +245,41 @@ page 10035548 "Playbook Card ori"
         RunCompletedMsg: Label 'Playbook %1 completed with status: %2.', Comment = '%1 = playbook code, %2 = status, is-IS=Keðja %1 lauk með stöðu: %2.';
         ScheduledMsg: Label 'Playbook %1 has been scheduled.', Comment = '%1 = playbook code, is-IS=Keðja %1 hefur verið tímasett.';
         ChatContextTok: Label '%1 %2', Locked = true;
+
+    /// <summary>Displays the existing Verify findings as business guidance in the card's current language.</summary>
+    local procedure ShowVerificationFindings()
+    var
+        Verify: Codeunit "Playbook Verify ori";
+        Findings: JsonArray;
+        Finding: JsonToken;
+        Value: JsonToken;
+        Lines: TextBuilder;
+    begin
+        CurrPage.SaveRecord();
+        Verify.GetFindings(Rec.Code, Findings);
+        foreach Finding in Findings do begin
+            if Finding.AsObject().Get('message', Value) then
+                Lines.AppendLine(Value.AsValue().AsText());
+            if Finding.AsObject().Get('nextStep', Value) then
+                Lines.AppendLine(Value.AsValue().AsText());
+        end;
+        if Findings.Count() = 0 then
+            Message(NoFindingsMsg)
+        else
+            Message('%1', Lines.ToText());
+    end;
+
+    /// <summary>Confirms removal of saved rows without a step and refreshes the visible card.</summary>
+    local procedure RemoveOrphansWithConfirmation()
+    var
+        Integrity: Codeunit "Playbook Integrity ori";
+        ConfirmManagement: Codeunit "Confirm Management";
+    begin
+        if not ConfirmManagement.GetResponseOrDefault(RemoveOrphansQst, false) then
+            exit;
+        Integrity.RemoveOrphans(Rec.Code);
+        CurrPage.Update(false);
+    end;
 
     trigger OnOpenPage()
     var
