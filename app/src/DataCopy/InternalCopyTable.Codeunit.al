@@ -204,28 +204,45 @@ codeunit 10035624 "Internal Copy Table ori" implements "Copy Table Data Transfer
 
     local procedure SetRunSession(var CopyRun: Record "Copy Table Run ori")
     var
-        ActiveSession: Record "Active Session";
+        SessionUniqueId: Guid;
     begin
-        ActiveSession.SetLoadFields("Session Unique ID");
-        // A web service or API session is not always listed in Active Session (#285 AC7); record it without the unique ID.
-        if not ActiveSession.Get(ServiceInstanceId(), SessionId()) then
-            Clear(ActiveSession);
+        FindRunSession(ServiceInstanceId(), SessionId(), SessionUniqueId);
         CopyRun."Session ID" := SessionId();
         CopyRun."Server Instance ID" := ServiceInstanceId();
-        CopyRun."Session Unique ID" := ActiveSession."Session Unique ID";
+        CopyRun."Session Unique ID" := SessionUniqueId;
     end;
 
     local procedure IsRunSessionActive(CopyRun: Record "Copy Table Run ori"): Boolean
     var
-        ActiveSession: Record "Active Session";
+        SessionUniqueId: Guid;
     begin
-        ActiveSession.SetLoadFields("Session Unique ID");
-        if not ActiveSession.Get(CopyRun."Server Instance ID", CopyRun."Session ID") then
+        if FindRunSession(CopyRun."Server Instance ID", CopyRun."Session ID", SessionUniqueId) then begin
+            // Session numbers can be reused after an NST restart.
+            if IsNullGuid(CopyRun."Session Unique ID") then
+                exit(true);
+            exit(SessionUniqueId = CopyRun."Session Unique ID");
+        end;
+        if not IsNullGuid(CopyRun."Session Unique ID") then
             exit(false);
-        // Session numbers can be reused after an NST restart. A run recorded without a unique ID counts as active.
-        if IsNullGuid(CopyRun."Session Unique ID") then
-            exit(true);
-        exit(ActiveSession."Session Unique ID" = CopyRun."Session Unique ID");
+        // API sessions may be absent from Active Session. Probe the owning NST directly.
+        if CopyRun."Server Instance ID" = ServiceInstanceId() then
+            exit(Session.IsSessionActive(CopyRun."Session ID"));
+        // The local probe cannot establish liveness on another NST: keep ownership until it can.
+        exit(true);
+    end;
+
+    local procedure FindRunSession(ServerInstanceId: Integer; RunSessionId: Integer; var SessionUniqueId: Guid): Boolean
+    var
+        ActiveSession: Record "Active Session";
+        Found: Boolean;
+    begin
+        Clear(SessionUniqueId);
+        ActiveSession.SetLoadFields("Session Unique ID");
+        Found := ActiveSession.Get(ServerInstanceId, RunSessionId);
+        if Found then
+            SessionUniqueId := ActiveSession."Session Unique ID";
+        OnAfterFindRunSession(ServerInstanceId, RunSessionId, Found, SessionUniqueId);
+        exit(Found);
     end;
 
     local procedure LoadRunBatch(Mapping: Record "Copy Table Mapping ori"; var CopyRun: Record "Copy Table Run ori"; LastSource: Guid; var Rows: List of [Guid]): Boolean
@@ -1073,6 +1090,11 @@ codeunit 10035624 "Internal Copy Table ori" implements "Copy Table Data Transfer
     local procedure RaiseCode(Code: Enum "Copy Issue Code ori")
     begin
         Error(CopyErr, Code.Names().Get(Code.Ordinals().IndexOf(Code.AsInteger())));
+    end;
+
+    [IntegrationEvent(false, false)]
+    local procedure OnAfterFindRunSession(ServerInstanceId: Integer; RunSessionId: Integer; var Found: Boolean; var SessionUniqueId: Guid)
+    begin
     end;
 
     [IntegrationEvent(false, false)]
