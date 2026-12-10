@@ -27,7 +27,7 @@ page 10035553 "Playbook Steps Subpage ori"
                 field("Step No."; Rec."Step No.")
                 {
                     ApplicationArea = All;
-                    ToolTip = 'Specifies the step sequence number.', Comment = 'is-IS=Tilgreinir raðnúmer skrefsins.';
+                    ToolTip = 'Specifies the step sequence number. Renumbering moves its conditions and field transforms and updates references. Save the step before adding conditions or field transforms. A playbook import saves steps before their children in one transaction; a failed row rolls back the whole import.', Comment = 'is-IS=Tilgreinir raðnúmer skrefsins. Endurnúmerun flytur skilyrði og reitaumbreytingar þess og uppfærir tilvísanir. Vistaðu skrefið áður en skilyrðum eða reitaumbreytingum er bætt við. Keðjuinnflutningur vistar skref á undan undirlínum í einni færslu; villa í línu bakfærir allan innflutninginn.';
                     StyleExpr = StepStatusStyle;
                 }
                 field(LastStatus; LastRunStatusText)
@@ -143,6 +143,14 @@ page 10035553 "Playbook Steps Subpage ori"
             }
         }
     }
+
+    trigger OnInsertRecord(BelowxRec: Boolean): Boolean
+    var
+        Integrity: Codeunit "Playbook Integrity ori";
+    begin
+        Integrity.NotifySavedRows(Rec."Playbook Code", Rec."Step No.");
+        exit(true);
+    end;
 
     trigger OnAfterGetCurrRecord()
     begin

@@ -50,6 +50,14 @@ table 10035625 "Playbook Transform ori"
             Caption = 'Argument 2', Comment = 'is-IS=Viðfang 2';
             ToolTip = 'Specifies the replacement text.', Comment = 'is-IS=Tilgreinir nýja textann.';
         }
+        field(321; "Step Exists"; Boolean)
+        {
+            Caption = 'Step Exists', Comment = 'is-IS=Skref er til';
+            FieldClass = FlowField;
+            CalcFormula = exist("Playbook Step ori" where("Playbook Code" = field("Playbook Code"), "Step No." = field("Step No.")));
+            Editable = false;
+        }
+
     }
     keys
     {
