@@ -4,6 +4,7 @@ using Origo.Bifrost;
 using Origo.Bifrost.Orchestrator;
 using System.Diagnostics;
 using System.TestLibraries.Utilities;
+using System.Threading;
 using System.Utilities;
 
 /// <summary>Issue #284: public Dispatcher authoring, owner isolation and trigger-level policy regression tests.</summary>
@@ -19,6 +20,8 @@ codeunit 96474 "Copy Mapping Author Tests ori"
     var
         TempSavedCoverage: Record "Change Log Setup (Table)" temporary;
         Assert: Codeunit "Library Assert";
+        LevelCountsTok: Label '%1 %2/%3/%4; ', Locked = true;
+        RunCountsTok: Label 'run %1 %2/%3/%4; ', Locked = true;
         CreatedMappings: List of [Guid];
         OtherCaller: Guid;
         RestrictSource: Boolean;
@@ -1247,6 +1250,153 @@ codeunit 96474 "Copy Mapping Author Tests ori"
         Target.DeleteAll();
         Source.DeleteAll();
         Commit();
+    end;
+
+    /// <summary>#285 AC3 (D3 option a): a mapping whose rules, including a source-less Constant, were authored on the page gives the same Preview, Run and Enqueue counts as the same mapping authored through Data.Records.Set.</summary>
+    [Test]
+    procedure AC285_AC3_AuthoringPathsSameMessageCounts()
+    var
+        Mapping: Record "Copy Table Mapping ori";
+        Source: Record "Copy Marker Source ori";
+        Target: Record "Copy Marker Target ori";
+        Fields: TestPage "Copy Fields Mapping ori";
+        PageMappingId: Guid;
+        ApiMappingId: Guid;
+        Row: JsonObject;
+        PageCounts: Text;
+        ApiCounts: Text;
+        Index: Integer;
+    begin
+        // Story #285 AC3 / intake re-check 07.12 | Time: none | Risk: the message types read page rules differently.
+        Initialize();
+        Source.DeleteAll();
+        Target.DeleteAll();
+        for Index := 1 to 3 do begin
+            Source.Init();
+            Source."No." := Index;
+            Source.Value := 'XBIFT-285-SOURCE';
+            Source.Insert();
+        end;
+        PageMappingId := CreateHeader();
+        Mapping.Get(PageMappingId);
+        Mapping."Source Table ID" := Database::"Copy Marker Source ori";
+        Mapping."Destination Table ID" := Database::"Copy Marker Target ori";
+        Mapping."Match Strategy" := Mapping."Match Strategy"::PrimaryKey;
+        Mapping."Conflict Mode" := Mapping."Conflict Mode"::InsertOrModify;
+        Mapping.Modify(true);
+        Commit();
+        Fields.OpenEdit();
+        Fields.Filter.SetFilter("Mapping ID", Format(PageMappingId, 0, 4));
+        Fields.New();
+        Fields."Destination Field ID".SetValue(1);
+        Fields."Source Field ID".SetValue(1);
+        Fields.New();
+        Fields."Destination Field ID".SetValue(2);
+        Fields.Transform.SetValue(Enum::"Copy Transform ori"::Constant);
+        Fields."Argument 1".SetValue('XBIFT-285-CONSTANT');
+        Fields.Close();
+        Commit();
+        PageCounts := MessageCounts(PageMappingId);
+        Target.DeleteAll();
+        Commit();
+        ApiMappingId := CreateGuid();
+        Row := HeaderRow(ApiMappingId);
+        Row.Replace('Source Table ID', Database::"Copy Marker Source ori");
+        Row.Replace('Destination Table ID', Database::"Copy Marker Target ori");
+        Row.Replace('Match Strategy', 'PrimaryKey');
+        Row.Replace('Conflict Mode', 'InsertOrModify');
+        SetRow(Database::"Copy Table Mapping ori", Row, true);
+        Row := RuleRow(ApiMappingId, 1);
+        Row.Add('Source Field ID', 1);
+        SetRow(Database::"Copy Field Rule ori", Row, true);
+        Row := RuleRow(ApiMappingId, 2);
+        Row.Add('Transform', 'Constant');
+        Row.Add('Argument 1', 'XBIFT-285-CONSTANT');
+        SetRow(Database::"Copy Field Rule ori", Row, true);
+        Commit();
+        ApiCounts := MessageCounts(ApiMappingId);
+        Assert.AreEqual('simulate 3/3/0; trial 3/3/0; run Completed 3/0/0; enqueue Success', PageCounts, 'Page-authored mapping counts');
+        Assert.AreEqual(PageCounts, ApiCounts, 'Both authoring paths give the same message-type counts');
+        Cleanup(PageMappingId);
+        Cleanup(ApiMappingId);
+        Target.DeleteAll();
+        Source.DeleteAll();
+        Commit();
+    end;
+
+    /// <summary>Runs Preview simulate and trial, Run and Enqueue on a mapping and returns their counts as one comparable line; removes the scheduled job.</summary>
+    local procedure MessageCounts(MappingId: Guid) Result: Text
+    var
+        Mapping: Record "Copy Table Mapping ori";
+        Entry: Record "Job Queue Entry";
+        Target: Record "Copy Marker Target ori";
+        Request: JsonObject;
+        Response: JsonObject;
+        Level: Text;
+        JobId: Guid;
+    begin
+        Mapping.Get(MappingId);
+        foreach Level in Levels() do begin
+            Clear(Request);
+            Request.Add('code', Mapping.Code);
+            Request.Add('level', Level);
+            Response := Dispatch("Message Type ori"::"Orchestrator.CopyMapping.Preview", Request);
+            AssertSuccess(Response);
+            Result += StrSubstNo(LevelCountsTok, Level, JsonInt(Response, 'expectedCount'), CountOf(Response, 'wouldInsert'), CountOf(Response, 'wouldModify'));
+        end;
+        Mapping.Get(MappingId);
+        Clear(Request);
+        Request.Add('code', Mapping.Code);
+        Request.Add('expectedCount', 3);
+        Request.Add('version', Mapping.Version);
+        Response := Dispatch("Message Type ori"::"Orchestrator.CopyMapping.Run", Request);
+        AssertSuccess(Response);
+        Result += StrSubstNo(RunCountsTok, JsonText(Response, 'runStatus'), CountOf(Response, 'inserted'), CountOf(Response, 'modified'), CountOf(Response, 'failed'));
+        Assert.AreEqual(3, Target.Count(), 'Run copied three rows');
+        Target.DeleteAll();
+        Commit();
+        Mapping.Get(MappingId);
+        Request.Replace('version', Mapping.Version);
+        Response := Dispatch("Message Type ori"::"Orchestrator.CopyMapping.Enqueue", Request);
+        AssertSuccess(Response);
+        Result += 'enqueue ' + JsonText(Response, 'status');
+        Assert.IsTrue(Evaluate(JobId, JsonText(Response, 'jobQueueEntryId')), 'Job id returned');
+        Entry.Get(JobId);
+        Entry.SetStatus(Entry.Status::"On Hold");
+        Entry.Delete(true);
+        Commit();
+    end;
+
+    local procedure Levels() Result: List of [Text]
+    begin
+        Result.Add('simulate');
+        Result.Add('trial');
+    end;
+
+    local procedure JsonInt(Response: JsonObject; KeyName: Text): Integer
+    var
+        Token: JsonToken;
+    begin
+        Assert.IsTrue(Response.Get(KeyName, Token), 'Missing ' + KeyName);
+        exit(Token.AsValue().AsInteger());
+    end;
+
+    local procedure JsonText(Response: JsonObject; KeyName: Text): Text
+    var
+        Token: JsonToken;
+    begin
+        Assert.IsTrue(Response.Get(KeyName, Token), 'Missing ' + KeyName);
+        exit(Token.AsValue().AsText());
+    end;
+
+    local procedure CountOf(Response: JsonObject; KeyName: Text): Integer
+    var
+        Token: JsonToken;
+        Counts: JsonToken;
+    begin
+        Assert.IsTrue(Response.Get('counts', Counts), 'Missing counts');
+        Assert.IsTrue(Counts.AsObject().Get(KeyName, Token), 'Missing count ' + KeyName);
+        exit(Token.AsValue().AsInteger());
     end;
 
     local procedure CreateHeader(): Guid
