@@ -328,6 +328,7 @@ codeunit 10035624 "Internal Copy Table ori" implements "Copy Table Data Transfer
         Mode := 'simulate';
         if Trial then
             Mode := 'trial';
+        Evaluated := 0;
         while not SampleReached(Evaluated) do begin
             if not LoadBatch(Mapping, LastSource, Rows) then
                 break;
