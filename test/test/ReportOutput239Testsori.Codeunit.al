@@ -135,12 +135,12 @@ codeunit 96464 "Report Output 239 Tests ori"
     procedure AutomaticStagingAboveLimitOnly()
     var
         TempArgument: Record "Message Argument ori" temporary;
-        Inline: Record "Message Argument ori" temporary;
-        Staged: Record "Message Argument ori" temporary;
+        TempInline: Record "Message Argument ori" temporary;
+        TempStaged: Record "Message Argument ori" temporary;
         Size: Integer;
     begin
-        RenderWith(Inline, '{"format":"XML"}');
-        Size := Inline.GetResponseContentLength();
+        RenderWith(TempInline, '{"format":"XML"}');
+        Size := TempInline.GetResponseContentLength();
         Assert.IsTrue(Size > 0, 'Inline render has bytes');
 
         BindSubscription(LimitSeam);
@@ -150,8 +150,8 @@ codeunit 96464 "Report Output 239 Tests ori"
         Assert.AreEqual(Size, TempArgument.GetResponseContentLength(), 'Inline bytes at the limit');
 
         LimitSeam.SetLimits(Size - 1, 0);
-        RenderWith(Staged, '{"format":"XML"}');
-        AssertStagedAnswer(Staged, 'XML', 'application/xml', '.xml', Inline);
+        RenderWith(TempStaged, '{"format":"XML"}');
+        AssertStagedAnswer(TempStaged, 'XML', 'application/xml', '.xml', TempInline);
         UnbindSubscription(LimitSeam);
     end;
 
@@ -385,16 +385,16 @@ codeunit 96464 "Report Output 239 Tests ori"
 
     local procedure VerifyStagedOne(FormatText: Text; FormatName: Text; Mime: Text; Extension: Text; LanguageId: Integer)
     var
-        Staged: Record "Message Argument ori" temporary;
-        Inline: Record "Message Argument ori" temporary;
+        TempStaged: Record "Message Argument ori" temporary;
+        TempInline: Record "Message Argument ori" temporary;
         PriorLanguage: Integer;
     begin
         PriorLanguage := GlobalLanguage();
         GlobalLanguage(LanguageId);
-        RenderWith(Inline, '{"format":"' + FormatText + '"}');
-        RenderWith(Staged, '{"format":"' + FormatText + '","output":"staged"}');
+        RenderWith(TempInline, '{"format":"' + FormatText + '"}');
+        RenderWith(TempStaged, '{"format":"' + FormatText + '","output":"staged"}');
         GlobalLanguage(PriorLanguage);
-        AssertStagedAnswer(Staged, FormatName, Mime, Extension, Inline);
+        AssertStagedAnswer(TempStaged, FormatName, Mime, Extension, TempInline);
     end;
 
     local procedure VerifyOutputRefusal(OutputJson: Text; LanguageId: Integer)
