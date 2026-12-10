@@ -1,6 +1,6 @@
 # Changelog
 
-## [Unreleased] — after 28.0.8
+## [28.0.9.0] — Unreleased
 
 - Playbook conditions and field transforms now require a saved step for inserts, updates and renames, including generic data writers. Playbook import saves the header and steps before children and rolls back the entire import on a failed row.
 - Renumbering a step moves its saved rows and updates branching, iteration, paging and workspace references in the same playbook. Execution history stays unchanged.

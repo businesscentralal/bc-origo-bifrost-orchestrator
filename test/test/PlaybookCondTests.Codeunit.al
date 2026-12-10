@@ -15,7 +15,7 @@ codeunit 96418 "Playbook Cond Tests"
 
     var
         Assert: Codeunit Assert;
-        PlaybookCodeTok: Label 'COND-TEST', Locked = true;
+        PlaybookCodeTok: Label 'XCOND-TEST', Locked = true;
         IsInitialized: Boolean;
 
     local procedure Initialize()
@@ -535,7 +535,21 @@ codeunit 96418 "Playbook Cond Tests"
     local procedure AddCondition(StepNo: Integer; CondType: Enum "Playbook Cond. Type ori"; GroupNo: Integer; LineNo: Integer; Path: Text; Operator: Enum "Playbook Cond. Operator ori"; ConditionValue: Text)
     var
         Condition: Record "Playbook Condition ori";
+        Playbook: Record "Playbook ori";
+        Step: Record "Playbook Step ori";
     begin
+        // Persist the fixture's parent before its conditions, as every real authoring path must now do.
+        if not Playbook.Get(PlaybookCodeTok) then begin
+            Playbook.Init();
+            Playbook.Code := PlaybookCodeTok;
+            Playbook.Insert(true);
+        end;
+        if not Step.Get(PlaybookCodeTok, StepNo) then begin
+            Step.Init();
+            Step."Playbook Code" := PlaybookCodeTok;
+            Step."Step No." := StepNo;
+            Step.Insert(true);
+        end;
         Condition.Init();
         Condition."Playbook Code" := CopyStr(PlaybookCodeTok, 1, MaxStrLen(Condition."Playbook Code"));
         Condition."Step No." := StepNo;
