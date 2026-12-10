@@ -13,6 +13,7 @@ codeunit 10035565 "Copy Mapping Check ori"
     Access = Public;
 
     var
+        ClassificationRaised: Boolean;
         NotFoundErr: Label 'NotFound: copy mapping not found.', Comment = 'is-IS=NotFound: afritunarvörpun fannst ekki.';
         PolicyErr: Label 'CopyPolicy: table %1, field %2, rule %3 is not permitted.', Comment = '%1 = table ID, %2 = field ID, %3 = policy rule, is-IS=CopyPolicy: tafla %1, reitur %2, regla %3 er ekki leyfð.';
         ClassificationErr: Label 'ClassificationDowngrade: table %1, field %2, rule %3 cannot write to an open field.', Comment = '%1 = source table ID, %2 = source field ID, %3 = destination field ID, is-IS=ClassificationDowngrade: tafla %1, reitur %2, regla %3 má ekki skrifa í opinn reit.';
@@ -411,6 +412,23 @@ codeunit 10035565 "Copy Mapping Check ori"
         end;
     end;
 
+    /// <summary>True when the last policy refusal on this instance was a sensitive-to-open copy (#285 ClassificationDowngrade).</summary>
+    internal procedure WasClassificationDowngrade(): Boolean
+    begin
+        exit(ClassificationRaised);
+    end;
+
+    internal procedure ResetClassificationDowngrade()
+    begin
+        ClassificationRaised := false;
+    end;
+
+    local procedure RaiseClassification(SourceTable: Integer; SourceField: Integer; TargetField: Integer)
+    begin
+        ClassificationRaised := true;
+        Error(ClassificationErr, SourceTable, SourceField, TargetField);
+    end;
+
     local procedure ValidateRulePolicy(Rule: Record "Copy Field Rule ori"; SourceField: FieldRef; TargetField: FieldRef)
     var
         TempArgument: Record "Message Argument ori" temporary;
@@ -429,7 +447,7 @@ codeunit 10035565 "Copy Mapping Check ori"
             Source := SourceField.Record();
             Sensitive := IsSensitive(Source.Number, SourceField.Number);
             if Sensitive and not IsSensitive(Target.Number, TargetField.Number) then
-                Error(ClassificationErr, Source.Number, SourceField.Number, TargetField.Number);
+                RaiseClassification(Source.Number, SourceField.Number, TargetField.Number);
             if Sensitive and not (Rule.Transform in [Rule.Transform::Copy, Rule.Transform::Substring, Rule.Transform::Trim]) then
                 Error(PolicyErr, Source.Number, SourceField.Number, 'Z5');
             if not SourceField.Active() or (SourceField.Class <> FieldClass::Normal) or
@@ -485,7 +503,7 @@ codeunit 10035565 "Copy Mapping Check ori"
         ParentTable.Open(Parent."Destination Table ID");
         ParentField := ResolveField(ParentTable, Rule."Argument 2");
         if IsSensitive(ParentTable.Number, ParentField.Number) then
-            Error(ClassificationErr, ParentTable.Number, ParentField.Number, TargetField.Number);
+            RaiseClassification(ParentTable.Number, ParentField.Number, TargetField.Number);
         if not ParentField.Active() or (ParentField.Class <> FieldClass::Normal) then
             Error(PolicyErr, ParentTable.Number, ParentField.Number, 'ParentKey');
         if not CompatibleTypes(ParentField, TargetField) then

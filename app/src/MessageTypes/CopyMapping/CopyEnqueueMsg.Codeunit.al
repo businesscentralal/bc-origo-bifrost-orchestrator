@@ -83,7 +83,7 @@ codeunit 10035486 "Copy Enqueue Msg ori" implements "Msg Interface ori", "Msg Di
         Parts: Codeunit "Orch B1 Contract Parts ori";
     begin
         Parts.AddContractError(Errors, "Bifrost Error Code ori"::RecordNotFound, 'The copy mapping or run was not found.', 'The mapping does not exist or belongs to another user.', 'Send the code of a mapping you saved yourself.');
-        Parts.AddContractError(Errors, "Bifrost Error Code ori"::PreconditionFailed, 'Blocked / VersionChanged / NoFieldRules / Policy: nothing was enqueued.', 'The mapping is Blocked, changed after Preview, has no rules, or is refused by permissions or protection.', 'Preview again and send the new version and expectedCount.');
+        Parts.AddContractError(Errors, "Bifrost Error Code ori"::PreconditionFailed, 'Blocked / VersionChanged / NoFieldRules / Policy / ClassificationDowngrade: nothing was enqueued.', 'The mapping is Blocked, changed after Preview, has no rules, or is refused by permissions or protection, or copies a sensitive field into an open field.', 'Preview again and send the new version and expectedCount.');
         exit(true);
     end;
 

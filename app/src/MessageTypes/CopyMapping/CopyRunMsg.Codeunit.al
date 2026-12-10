@@ -96,7 +96,7 @@ codeunit 10035485 "Copy Run Msg ori" implements "Msg Interface ori", "Msg Discov
         Parts: Codeunit "Orch B1 Contract Parts ori";
     begin
         Parts.AddContractError(Errors, "Bifrost Error Code ori"::RecordNotFound, 'The copy mapping or run was not found.', 'The mapping does not exist or belongs to another user.', 'Send the code of a mapping you saved yourself.');
-        Parts.AddContractError(Errors, "Bifrost Error Code ori"::PreconditionFailed, 'Blocked / VersionChanged / UseEnqueue / OpenTransaction / NoFieldRules / Policy: nothing was written.', 'The mapping is Blocked, changed after Preview, has too many rows for the foreground, has no rules, is refused by permissions or protection, or the call is inside an open transaction.', 'Preview again and send the new version and expectedCount, or use Enqueue.');
+        Parts.AddContractError(Errors, "Bifrost Error Code ori"::PreconditionFailed, 'Blocked / VersionChanged / UseEnqueue / OpenTransaction / NoFieldRules / Policy / ClassificationDowngrade: nothing was written.', 'The mapping is Blocked, changed after Preview, has too many rows for the foreground, has no rules, is refused by permissions or protection, copies a sensitive field into an open field, or the call is inside an open transaction.', 'Preview again and send the new version and expectedCount, or use Enqueue.');
         Parts.AddContractError(Errors, "Bifrost Error Code ori"::PreconditionFailed, 'PreconditionFailed: expectedCount does not match.', 'The number of source rows differs from expectedCount.', 'Preview again and send the returned expectedCount.');
         exit(true);
     end;

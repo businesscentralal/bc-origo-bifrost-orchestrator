@@ -35,6 +35,18 @@ codeunit 10035489 "Copy Msg Handler ori"
         Failed: Integer;
         Matched: Integer;
         SamplePresent: Boolean;
+        Child: Record "Copy Table Mapping ori";
+        ChildIssues: Record "Copy Table Run Issue ori" temporary;
+        Children: List of [Guid];
+        ChildId: Guid;
+        IssuesJson: JsonArray;
+        MappingsJson: JsonObject;
+        PlanMappings: JsonObject;
+        ChildInserted: Integer;
+        ChildModified: Integer;
+        ChildSkipped: Integer;
+        ChildFailed: Integer;
+        TotalIssues: Integer;
     begin
         RequestJson := Argument.GetRequestJson();
         if not Common.ResolveMapping(Argument, RequestJson, Mapping) then
@@ -57,20 +69,44 @@ codeunit 10035489 "Copy Msg Handler ori"
             exit;
         end;
 
-        if Level = 'schema' then
-            ResultCode := Common.Check(Mapping.ID, true)
-        else
-            ResultCode := Common.PreviewRows(Mapping.ID, Level = 'trial', Argument."Omit Commit", Inserted, Modified, Skipped, TempIssues);
+        if not SamplePresent then
+            Sample := DefaultSampleSize();
+        Common.SetPreviewSample(Sample);
+        ResultCode := PreviewMapping(Common, Mapping.ID, Level, Argument."Omit Commit", TempIssues, Inserted, Modified, Skipped);
+        Common.SetPreviewSample(0);
         if ResultCode <> '' then begin
             Common.RespondCode(Argument, ResultCode);
             exit;
         end;
         Mapping.Get(Mapping.ID);
         Matched := Common.SourceCount(Mapping);
-        if TempIssues.FindSet() then
-            repeat
-                Failed += TempIssues."Count";
-            until TempIssues.Next() = 0;
+        Failed := IssueTotal(TempIssues);
+        IssuesJson := Common.IssuesJson(TempIssues, Mapping);
+        TotalIssues := Failed;
+
+        // #285 D5: a root mapping answers counts per mapping in its tree, keyed by the mapping code.
+        CollectDescendants(Mapping, Children);
+        if Children.Count() > 0 then begin
+            MappingsJson.Add(Mapping.Code, CountsFor(Level, Matched, Inserted, Modified, Skipped, Failed));
+            PlanMappings.Add(Mapping.Code, PlanFor(Inserted, Modified));
+            foreach ChildId in Children do begin
+                Child.Get(ChildId);
+                Clear(ChildIssues);
+                ResultCode := PreviewMapping(Common, Child.ID, Level, Argument."Omit Commit", ChildIssues, ChildInserted, ChildModified, ChildSkipped);
+                Common.SetPreviewSample(0);
+                if ResultCode <> '' then begin
+                    Common.RespondCode(Argument, ResultCode);
+                    exit;
+                end;
+                Child.Get(ChildId);
+                ChildFailed := IssueTotal(ChildIssues);
+                TotalIssues += ChildFailed;
+                MappingsJson.Add(Child.Code, CountsFor(Level, Common.SourceCount(Child), ChildInserted, ChildModified, ChildSkipped, ChildFailed));
+                PlanMappings.Add(Child.Code, PlanFor(ChildInserted, ChildModified));
+                AppendIssues(IssuesJson, Common.IssuesJson(ChildIssues, Child), Child.Code);
+            end;
+            TagIssues(IssuesJson, Mapping.Code, Children.Count());
+        end;
 
         ResponseJson.Add('status', 'Success');
         ResponseJson.Add('code', Mapping.Code);
@@ -78,16 +114,11 @@ codeunit 10035489 "Copy Msg Handler ori"
         ResponseJson.Add('blocked', Mapping.Blocked);
         ResponseJson.Add('version', Mapping.Version);
         ResponseJson.Add('expectedCount', Matched);
-        CountsJson.Add('sourceMatched', Matched);
-        if Level <> 'schema' then begin
-            CountsJson.Add('evaluated', Inserted + Modified + Skipped + Failed);
-            CountsJson.Add('wouldInsert', Inserted);
-            CountsJson.Add('wouldModify', Modified);
-            CountsJson.Add('wouldSkip', Skipped);
-            CountsJson.Add('wouldFail', Failed);
-        end;
+        CountsJson := CountsFor(Level, Matched, Inserted, Modified, Skipped, Failed);
+        if Children.Count() > 0 then
+            CountsJson.Add('mappings', MappingsJson);
         ResponseJson.Add('counts', CountsJson);
-        ResponseJson.Add('issues', Common.IssuesJson(TempIssues, Mapping));
+        ResponseJson.Add('issues', IssuesJson);
         FieldsJson := Common.FieldsJson(Argument, Mapping);
         ResponseJson.Add('fields', FieldsJson);
         OptionsJson.Add('validation', Mapping."Validate Fields");
@@ -97,16 +128,112 @@ codeunit 10035489 "Copy Msg Handler ori"
         if Level = 'trial' then begin
             PlanJson.Add('insert', ActionPlan(Inserted, FieldsJson));
             PlanJson.Add('modify', ActionPlan(Modified, FieldsJson));
+            if Children.Count() > 0 then
+                PlanJson.Add('mappings', PlanMappings);
             ResponseJson.Add('plan', PlanJson);
         end;
         if Mapping.Blocked then
             ResponseJson.Add('nextStep', BlockedNextTok)
         else
-            if TempIssues.IsEmpty() then
+            if TotalIssues = 0 then
                 ResponseJson.Add('nextStep', 'Orchestrator.CopyMapping.Enqueue')
             else
                 ResponseJson.Add('nextStep', FixNextTok);
         Argument.SetResponseJson(ResponseJson);
+    end;
+
+    local procedure PreviewMapping(var Common: Codeunit "Copy Msg Common ori"; MappingId: Guid; Level: Text; OmitCommit: Boolean; var Issues: Record "Copy Table Run Issue ori" temporary; var Inserted: Integer; var Modified: Integer; var Skipped: Integer): Text
+    begin
+        if Level = 'schema' then
+            exit(Common.Check(MappingId, true));
+        exit(Common.PreviewRows(MappingId, Level = 'trial', OmitCommit, Inserted, Modified, Skipped, Issues));
+    end;
+
+    local procedure IssueTotal(var Issues: Record "Copy Table Run Issue ori" temporary) Total: Integer
+    begin
+        if Issues.FindSet() then
+            repeat
+                Total += Issues."Count";
+            until Issues.Next() = 0;
+    end;
+
+    local procedure CountsFor(Level: Text; Matched: Integer; Inserted: Integer; Modified: Integer; Skipped: Integer; Failed: Integer) Counts: JsonObject
+    begin
+        Counts.Add('sourceMatched', Matched);
+        if Level <> 'schema' then begin
+            Counts.Add('evaluated', Inserted + Modified + Skipped + Failed);
+            Counts.Add('wouldInsert', Inserted);
+            Counts.Add('wouldModify', Modified);
+            Counts.Add('wouldSkip', Skipped);
+            Counts.Add('wouldFail', Failed);
+        end;
+    end;
+
+    local procedure DefaultSampleSize(): Integer
+    begin
+        exit(200);
+    end;
+
+    local procedure MaxTreeMappings(): Integer
+    begin
+        exit(50);
+    end;
+
+    local procedure PlanFor(Inserted: Integer; Modified: Integer) Plan: JsonObject
+    begin
+        Plan.Add('insert', Inserted);
+        Plan.Add('modify', Modified);
+    end;
+
+    /// <summary>Own mappings below the root, found through Parent Source Table ID. Bounded; cycles are refused by the engine.</summary>
+    local procedure CollectDescendants(Root: Record "Copy Table Mapping ori"; var Found: List of [Guid])
+    var
+        MappingCheck: Codeunit "Copy Mapping Check ori";
+        Child: Record "Copy Table Mapping ori";
+        Queue: List of [Integer];
+        Current: Integer;
+        Index: Integer;
+    begin
+        Queue.Add(Root."Source Table ID");
+        Index := 1;
+        while (Index <= Queue.Count()) and (Found.Count() < MaxTreeMappings()) do begin
+            Current := Queue.Get(Index);
+            Index += 1;
+            Child.Reset();
+            Child.SetRange("Parent Source Table ID", Current);
+            Child.SetRange(SystemModifiedBy, MappingCheck.GetCallerUserSecurityId());
+            Child.SetFilter(ID, '<>%1', Root.ID);
+            if Child.FindSet() then
+                repeat
+                    if not Found.Contains(Child.ID) then begin
+                        Found.Add(Child.ID);
+                        if not Queue.Contains(Child."Source Table ID") then
+                            Queue.Add(Child."Source Table ID");
+                    end;
+                until Child.Next() = 0;
+        end;
+    end;
+
+    local procedure AppendIssues(var Target: JsonArray; Source: JsonArray; MappingCode: Text)
+    var
+        Token: JsonToken;
+    begin
+        foreach Token in Source do begin
+            Token.AsObject().Add('mapping', MappingCode);
+            Target.Add(Token);
+        end;
+    end;
+
+    local procedure TagIssues(var Issues: JsonArray; RootCode: Text; ChildCount: Integer)
+    var
+        Token: JsonToken;
+        Existing: JsonToken;
+    begin
+        if ChildCount = 0 then
+            exit;
+        foreach Token in Issues do
+            if not Token.AsObject().Get('mapping', Existing) then
+                Token.AsObject().Add('mapping', RootCode);
     end;
 
     local procedure ActionPlan(Count: Integer; FieldsJson: JsonArray) Plan: JsonObject

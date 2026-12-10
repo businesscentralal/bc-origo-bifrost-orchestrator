@@ -13107,6 +13107,12 @@
           <note from="Developer" annotates="general" priority="2">is-IS=Lokað</note>
           <note from="Xliff Generator" annotates="general" priority="3">Enum Copy Issue Code ori - EnumValue Blocked - Property Caption</note>
         </trans-unit>
+        <trans-unit id="Enum 3282259055 - EnumValue 3295818067 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>ClassificationDowngrade</source>
+          <target>Flokkunarlækkun</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Flokkunarlækkun</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Enum Copy Issue Code ori - EnumValue ClassificationDowngrade - Property Caption</note>
+        </trans-unit>
         <trans-unit id="Enum 3282259055 - EnumValue 213671212 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
           <source>Conversion</source>
           <target>Gildabreyting</target>

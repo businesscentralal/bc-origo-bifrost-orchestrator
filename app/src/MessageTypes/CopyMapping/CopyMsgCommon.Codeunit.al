@@ -109,7 +109,7 @@ codeunit 10035488 "Copy Msg Common ori"
         ErrText: Text;
         Prefix: Text;
         Index: Integer;
-        Ch: Text;
+        Ch: Char;
     begin
         WorkOp := Op;
         ClearLastError();
@@ -122,8 +122,9 @@ codeunit 10035488 "Copy Msg Common ori"
             exit('Failed');
         ErrText := ErrText.Substring(StrLen(Prefix) + 1);
         for Index := 1 to StrLen(ErrText) do begin
-            Ch := ErrText.Substring(Index, 1);
-            if not ((Ch >= 'A') and (Ch <= 'Z')) then
+            Ch := ErrText[Index];
+            // Ordinal char codes: a text comparison is culture sensitive and stops at the first lower-case 'a'.
+            if not (((Ch >= 65) and (Ch <= 90)) or ((Ch >= 97) and (Ch <= 122))) then
                 exit(ErrText.Substring(1, Index - 1));
         end;
         exit(ErrText);
@@ -141,6 +142,12 @@ codeunit 10035488 "Copy Msg Common ori"
         exit(Result);
     end;
 
+    /// <summary>Limits the rows evaluated by the next PreviewRows (0 = all).</summary>
+    internal procedure SetPreviewSample(Sample: Integer)
+    begin
+        WorkSample := Sample;
+    end;
+
     internal procedure PreviewRows(MappingId: Guid; Trial: Boolean; OmitCommit: Boolean; var Inserted: Integer; var Modified: Integer; var Skipped: Integer; var Issues: Record "Copy Table Run Issue ori" temporary): Text
     var
         Engine: Codeunit "Internal Copy Table ori";
@@ -150,8 +157,10 @@ codeunit 10035488 "Copy Msg Common ori"
         WorkTrial := Trial;
         WorkOmitCommit := OmitCommit;
         Engine.SetPreviewAllowsBlocked(true);
+        Engine.SetPreviewSample(WorkSample);
         Result := RunOp(2);
         Engine.SetPreviewAllowsBlocked(false);
+        Engine.SetPreviewSample(0);
         Inserted := WorkInserted;
         Modified := WorkModified;
         Skipped := WorkSkipped;
@@ -310,6 +319,7 @@ codeunit 10035488 "Copy Msg Common ori"
         WorkModified: Integer;
         WorkSkipped: Integer;
         WorkTrial: Boolean;
+        WorkSample: Integer;
         WorkOmitCommit: Boolean;
         NotFoundErr: Label 'The copy mapping or run was not found.', Comment = 'is-IS=Afritunarvörpun eða keyrsla fannst ekki.';
         NotFoundNextTok: Label 'Send the code of a mapping that you saved yourself, or the runId of one of your own runs.', Comment = 'is-IS=Sendu kóða vörpunar sem þú vistaðir sjálf/ur, eða keyrslukenni þinnar eigin keyrslu.';

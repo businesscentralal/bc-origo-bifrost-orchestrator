@@ -792,6 +792,7 @@ codeunit 96476 "Data Copy Tests ori"
         BoundaryAction: Integer;
         NativeRestrictTarget: Boolean;
         NativeRestrictSource: Boolean;
+        NativeSensitiveSourceField: Boolean;
 
     /// <summary>#283 AC1: native typed copy leaves the Foundation message queue unchanged.</summary>
     [Test]
@@ -2253,6 +2254,167 @@ codeunit 96476 "Data Copy Tests ori"
         RunResponse.WriteTo(Text);
         Assert.IsTrue(Text.Contains('"batches":3'), 'Three committed batches: ' + Text);
         MsgCleanup();
+    end;
+
+    /// <summary>#285 AC4: R1 refusals answer Policy or ClassificationDowngrade from Preview schema, Run and Enqueue, with nothing written or enqueued.</summary>
+    [Test]
+    procedure AC285_R1_Refusals_NothingWrittenOrEnqueued()
+    var
+        Mapping: Record "Copy Table Mapping ori";
+        Target: Record "Copy Marker Target ori";
+        Job: Record "Job Queue Entry";
+        Bound: Codeunit "Data Copy Tests ori";
+        JobsBefore: Integer;
+    begin
+        MsgSetup(Mapping, 2);
+        Mapping.Get(Mapping.ID);
+        Job.SetRange("Object ID to Run", Codeunit::"Copy Table Job Queue ori");
+        JobsBefore := Job.Count();
+        // (i) a protected or write-restricted target
+        Bound.NativeSetPolicyCase(1);
+        BindSubscription(Bound);
+        MsgAssertR1Refusal(Mapping, 'Policy');
+        UnbindSubscription(Bound);
+        // (iii) a rule from a sensitive field to an open field
+        Bound.NativeSetPolicyCase(3);
+        BindSubscription(Bound);
+        MsgAssertR1Refusal(Mapping, 'ClassificationDowngrade');
+        UnbindSubscription(Bound);
+        Assert.IsTrue(Target.IsEmpty(), 'R1 refusals wrote nothing');
+        Assert.AreEqual(JobsBefore, Job.Count(), 'R1 refusals enqueued nothing');
+        MsgCleanup();
+    end;
+
+    /// <summary>#285 AC4 (ii): a caller without source read or target write permission is refused with Policy by Preview schema, Run and Enqueue.</summary>
+    [Test]
+    procedure AC285_R1_PermissionDenied_Policy()
+    var
+        Mapping: Record "Copy Table Mapping ori";
+        Target: Record "Copy Marker Target ori";
+        LowerPermissions: Codeunit "Library - Lower Permissions";
+        Response: JsonObject;
+    begin
+        MsgSetup(Mapping, 2);
+        Mapping.Get(Mapping.ID);
+        Commit();
+        LowerPermissions.StartLoggingNAVPermissions();
+        LowerPermissions.SetExactPermissionSet('BIFROST Full ori');
+        LowerPermissions.AddPermissionSet('BIFROST API ori');
+        LowerPermissions.AddPermissionSet('BIFROST Orchestr ori');
+        LowerPermissions.AddPermissionSet('BIFROST CopyExec ori');
+        LowerPermissions.AddPermissionSet('Copy Marker Wr ori');
+        Response := MsgDispatch("Message Type ori"::"Orchestrator.CopyMapping.Preview", MsgRequest(Mapping.Code, 'schema'));
+        MsgAssertRefused(Response, 'Policy');
+        Response := MsgDispatch("Message Type ori"::"Orchestrator.CopyMapping.Run", MsgConfirm(Mapping, 2));
+        MsgAssertRefused(Response, 'Policy');
+        Response := MsgDispatch("Message Type ori"::"Orchestrator.CopyMapping.Enqueue", MsgConfirm(Mapping, 2));
+        MsgAssertRefused(Response, 'Policy');
+        LowerPermissions.StopLoggingNAVPermissions();
+        LowerPermissions.SetOutsideO365Scope();
+        Assert.IsTrue(Target.IsEmpty(), 'Denied caller wrote nothing');
+        MsgCleanup();
+    end;
+
+    /// <summary>#285 D5: Preview on a root mapping counts per mapping in the tree, keyed by code; sampleSize limits only evaluated.</summary>
+    [Test]
+    procedure AC285_Preview_TreeCounts_And_SampleSize()
+    var
+        Mapping: Record "Copy Table Mapping ori";
+        Child: Record "Copy Table Mapping ori";
+        LineSource: Record "Copy Marker Line Source ori";
+        Request: JsonObject;
+        Response: JsonObject;
+        CountsToken: JsonToken;
+        MappingsToken: JsonToken;
+        RootToken: JsonToken;
+        ChildToken: JsonToken;
+        Text: Text;
+    begin
+        MsgSetup(Mapping, 5);
+        LineSource.DeleteAll();
+        LineSource.Init();
+        LineSource."No." := 1;
+        LineSource."Parent No." := 1;
+        LineSource.Insert();
+        LineSource."No." := 2;
+        LineSource."Parent No." := 1;
+        LineSource.Insert();
+        CreateMapping(Child, Database::"Copy Marker Line Source ori", Database::"Copy Marker Line Target ori", Database::"Copy Marker Source ori", false);
+        Child.Code := 'BIFT-285L';
+        Child.Modify(true);
+        Commit();
+        Response := MsgDispatch("Message Type ori"::"Orchestrator.CopyMapping.Preview", MsgRequest(Mapping.Code, 'simulate'));
+        MsgAssertSuccess(Response);
+        Response.WriteTo(Text);
+        Assert.IsTrue(Response.Get('counts', CountsToken), 'counts');
+        Assert.IsTrue(CountsToken.AsObject().Get('mappings', MappingsToken), 'counts.mappings in ' + Text);
+        Assert.IsTrue(MappingsToken.AsObject().Get(Mapping.Code, RootToken), 'Root keyed by code');
+        Assert.IsTrue(MappingsToken.AsObject().Get(Child.Code, ChildToken), 'Child keyed by code');
+        Assert.AreEqual(5, MsgTokenInt(RootToken, 'sourceMatched'), 'Root rows in scope');
+        Assert.AreEqual(2, MsgTokenInt(ChildToken, 'sourceMatched'), 'Child rows in scope');
+        Assert.AreEqual(5, MsgGetInt(Response, 'expectedCount'), 'expectedCount stays the root count');
+        // sampleSize limits evaluated only
+        Request := MsgRequest(Mapping.Code, 'simulate');
+        Request.Add('sampleSize', 2);
+        Response := MsgDispatch("Message Type ori"::"Orchestrator.CopyMapping.Preview", Request);
+        MsgAssertSuccess(Response);
+        Assert.AreEqual(2, MsgGetCount(Response, 'evaluated'), 'Only the sample is evaluated');
+        Assert.AreEqual(5, MsgGetCount(Response, 'sourceMatched'), 'sourceMatched counts every row');
+        Assert.AreEqual(5, MsgGetInt(Response, 'expectedCount'), 'expectedCount counts every row');
+        Child.Get(Child.ID);
+        Child.Delete(true);
+        LineSource.DeleteAll();
+        MsgCleanup();
+    end;
+
+    /// <summary>#285 AC8: above 5 000 source rows Run answers UseEnqueue and writes nothing.</summary>
+    [Test]
+    procedure AC285_Run_Above5000Rows_UseEnqueue()
+    var
+        Mapping: Record "Copy Table Mapping ori";
+        Target: Record "Copy Marker Target ori";
+        Response: JsonObject;
+    begin
+        MsgSetup(Mapping, 5001);
+        Mapping.Get(Mapping.ID);
+        Response := MsgDispatch("Message Type ori"::"Orchestrator.CopyMapping.Run", MsgConfirm(Mapping, 5001));
+        MsgAssertRefused(Response, 'UseEnqueue');
+        Assert.IsTrue(Target.IsEmpty(), 'UseEnqueue wrote nothing');
+        MsgCleanup();
+    end;
+
+    local procedure MsgAssertR1Refusal(Mapping: Record "Copy Table Mapping ori"; Code: Text)
+    var
+        Response: JsonObject;
+    begin
+        Response := MsgDispatch("Message Type ori"::"Orchestrator.CopyMapping.Preview", MsgRequest(Mapping.Code, 'schema'));
+        MsgAssertRefused(Response, Code);
+        Response := MsgDispatch("Message Type ori"::"Orchestrator.CopyMapping.Run", MsgConfirm(Mapping, 2));
+        MsgAssertRefused(Response, Code);
+        Response := MsgDispatch("Message Type ori"::"Orchestrator.CopyMapping.Enqueue", MsgConfirm(Mapping, 2));
+        MsgAssertRefused(Response, Code);
+    end;
+
+    local procedure MsgTokenInt(Token: JsonToken; KeyName: Text): Integer
+    var
+        Value: JsonToken;
+    begin
+        Assert.IsTrue(Token.AsObject().Get(KeyName, Value), 'Missing ' + KeyName);
+        exit(Value.AsValue().AsInteger());
+    end;
+
+    /// <summary>Selects a R1 fixture for this test instance: 1 = protected target, 3 = sensitive source field.</summary>
+    procedure NativeSetPolicyCase(CaseNo: Integer)
+    begin
+        NativeRestrictTarget := CaseNo = 1;
+        NativeSensitiveSourceField := CaseNo = 3;
+    end;
+
+    [EventSubscriber(ObjectType::Table, Database::Origo.Bifrost."Message Argument ori", 'OnAfterIsFieldReadRestrictedForDataRecords', '', false, false)]
+    local procedure NativeSensitiveField(TableNo: Integer; FieldNo: Integer; var IsRestricted: Boolean)
+    begin
+        if NativeSensitiveSourceField and (TableNo = Database::"Copy Marker Source ori") and (FieldNo = 2) then
+            IsRestricted := true;
     end;
 
     local procedure MsgSetup(var Mapping: Record "Copy Table Mapping ori"; Rows: Integer)

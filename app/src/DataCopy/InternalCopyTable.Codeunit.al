@@ -31,6 +31,7 @@ codeunit 10035624 "Internal Copy Table ori" implements "Copy Table Data Transfer
         WorkMode: Text[10];
         Armed: Boolean;
         PreviewAllowsBlocked: Boolean;
+        PreviewSample: Integer;
         HasOnErrorOverride: Boolean;
         OnErrorOverride: Enum "Copy On Error ori";
         BatchSizeOverride: Integer;
@@ -161,7 +162,7 @@ codeunit 10035624 "Internal Copy Table ori" implements "Copy Table Data Transfer
                 Code := Classify(RuntimeCode, Code);
                 ClearLastError();
                 CopyRun.Get(CopyRun.ID);
-                if Code in [Code::NotFound, Code::Blocked, Code::VersionChanged, Code::Policy] then begin
+                if Code in [Code::NotFound, Code::Blocked, Code::VersionChanged, Code::Policy, Code::ClassificationDowngrade] then begin
                     CopyRun.Status := CopyRun.Status::Stopped;
                     CopyRun."Issue Code" := Code;
                     AddIssue(CopyRun.ID, Code, TargetNo, SourceNo);
@@ -281,7 +282,7 @@ codeunit 10035624 "Internal Copy Table ori" implements "Copy Table Data Transfer
                 ClearLastError();
                 CopyRun.Failed += 1;
                 AddIssue(CopyRun.ID, Code, TargetNo, SourceNo);
-                if Code in [Code::NotFound, Code::Blocked, Code::VersionChanged, Code::Policy] then begin
+                if Code in [Code::NotFound, Code::Blocked, Code::VersionChanged, Code::Policy, Code::ClassificationDowngrade] then begin
                     CopyRun.Status := CopyRun.Status::Stopped;
                     CopyRun."Issue Code" := Code;
                     Commit();
@@ -315,6 +316,7 @@ codeunit 10035624 "Internal Copy Table ori" implements "Copy Table Data Transfer
         SourceNo: Integer;
         RuntimeCode: Text;
         Mode: Text[10];
+        Evaluated: Integer;
     begin
         if OmitCommit and Trial then
             RaiseCode(Code::OpenTransaction);
@@ -326,8 +328,11 @@ codeunit 10035624 "Internal Copy Table ori" implements "Copy Table Data Transfer
         Mode := 'simulate';
         if Trial then
             Mode := 'trial';
-        while LoadBatch(Mapping, LastSource, Rows) do
+        while not SampleReached(Evaluated) and LoadBatch(Mapping, LastSource, Rows) do
             foreach SourceId in Rows do begin
+                if SampleReached(Evaluated) then
+                    break;
+                Evaluated += 1;
                 Clear(OneRow);
                 OneRow.Add(SourceId);
                 Runner.Prepare(Mapping, EmptyId, Mapping.Version, OneRow, Mode);
@@ -345,6 +350,17 @@ codeunit 10035624 "Internal Copy Table ori" implements "Copy Table Data Transfer
                 end;
                 LastSource := SourceId;
             end;
+    end;
+
+    /// <summary>#285: limits how many source rows the next Preview evaluates (0 = all). Counts of rows in scope are not affected.</summary>
+    internal procedure SetPreviewSample(Sample: Integer)
+    begin
+        PreviewSample := Sample;
+    end;
+
+    local procedure SampleReached(Evaluated: Integer): Boolean
+    begin
+        exit((PreviewSample > 0) and (Evaluated >= PreviewSample));
     end;
 
     /// <summary>#285: lets the next Preview report a Blocked mapping instead of refusing it. Execute and Enqueue clear it.</summary>
@@ -413,13 +429,20 @@ codeunit 10035624 "Internal Copy Table ori" implements "Copy Table Data Transfer
         Runner: Codeunit "Internal Copy Table ori";
         Rows: List of [Guid];
         EmptyId: Guid;
+        Code: Enum "Copy Issue Code ori";
+        Inserted: Integer;
+        Modified: Integer;
+        Skipped: Integer;
+        TargetNo: Integer;
+        SourceNo: Integer;
     begin
         MappingCheck.CheckExecutionOwner(MappingId);
         Mapping.Get(MappingId);
         Runner.Prepare(Mapping, EmptyId, Mapping.Version, Rows, 'check');
         if not Runner.Run() then begin
             ClearLastError();
-            RaiseCode(FailureCode);
+            Runner.GetWorkResult(Inserted, Modified, Skipped, Code, TargetNo, SourceNo);
+            RaiseCode(Code);
         end;
     end;
 
@@ -483,6 +506,7 @@ codeunit 10035624 "Internal Copy Table ori" implements "Copy Table Data Transfer
         WorkModified := 0;
         WorkSkipped := 0;
         FailureCode := FailureCode::None;
+        MappingCheck.ResetClassificationDowngrade();
         FailureTarget := 0;
         FailureSource := 0;
         Armed := true;
@@ -495,6 +519,8 @@ codeunit 10035624 "Internal Copy Table ori" implements "Copy Table Data Transfer
         Modified := WorkModified;
         Skipped := WorkSkipped;
         Code := FailureCode;
+        if (Code = Code::Policy) and MappingCheck.WasClassificationDowngrade() then
+            Code := Code::ClassificationDowngrade;
         TargetNo := FailureTarget;
         SourceNo := FailureSource;
     end;

@@ -61,7 +61,7 @@ codeunit 10035569 "Copy Preview Msg ori" implements "Msg Interface ori", "Msg Di
         Parameters.Add(ContractMgt.Parameter('code', 'string', false, 'Code of your own copy mapping (Code[20]). Send code or id.'));
         Parameters.Add(ContractMgt.Parameter('id', 'string', false, 'Mapping ID as a GUID, instead of code.'));
         Parameters.Add(ContractMgt.Parameter('level', 'string', false, 'schema (permission, protection and rule checks only), simulate (default: plus rows in scope and destination existence) or trial (simulate plus a field plan; needs its own transaction).'));
-        Parameters.Add(ContractMgt.Parameter('sampleSize', 'integer', false, 'Accepted for compatibility, 1 to 1000, default 200. Counts always cover every row in scope.'));
+        Parameters.Add(ContractMgt.Parameter('sampleSize', 'integer', false, 'Rows evaluated by simulate and trial, 1 to 1000, default 200. sourceMatched and expectedCount always cover every row in scope.'));
         Parameters.Add(CountParts.IgnoredExpectedCountParameter());
         exit(true);
     end;
@@ -104,7 +104,7 @@ codeunit 10035569 "Copy Preview Msg ori" implements "Msg Interface ori", "Msg Di
         Parts: Codeunit "Orch B1 Contract Parts ori";
     begin
         Parts.AddContractError(Errors, "Bifrost Error Code ori"::RecordNotFound, 'The copy mapping or run was not found.', 'The mapping does not exist or belongs to another user; the answer is the same.', 'Send the code of a mapping you saved yourself.');
-        Parts.AddContractError(Errors, "Bifrost Error Code ori"::PreconditionFailed, 'NoFieldRules / Policy / OpenTransaction: the request was refused and nothing was written.', 'The mapping has no field rules, a protected or permission-denied table, or trial was asked inside an open transaction.', 'Fix the mapping or call again without Omit Commit.');
+        Parts.AddContractError(Errors, "Bifrost Error Code ori"::PreconditionFailed, 'NoFieldRules / Policy / ClassificationDowngrade / OpenTransaction: the request was refused and nothing was written.', 'The mapping has no field rules, a protected or permission-denied table, a rule that copies a sensitive field into an open field (ClassificationDowngrade), or trial was asked inside an open transaction.', 'Fix the mapping or call again without Omit Commit.');
         exit(true);
     end;
 
