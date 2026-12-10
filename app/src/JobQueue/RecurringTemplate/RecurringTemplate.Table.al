@@ -158,7 +158,6 @@ table 10035537 "Recurring Template ori"
             begin
                 Clear("No. of Minutes between Runs");
                 ClearRunOnWeekdays();
-                ValidateRecurringSchedule();
             end;
         }
     }
@@ -185,14 +184,9 @@ table 10035537 "Recurring Template ori"
         NoValidRecurringScheduleErr: Label 'At least one weekday or a next run date formula must be configured.', Comment = 'is-IS=Að minnsta kosti einn vikudag eða næstu keyrsludagsetningarformúlu verður að stilla.';
         EndingTimeBeforeStartingTimeErr: Label 'Ending Time must be greater than Starting Time.', Comment = 'is-IS=Lokatími verður að vera síðar en upphafstími.';
 
-    trigger OnModify()
-    begin
-        ValidateRecurringSchedule();
-    end;
-
     local procedure ValidateWeekday()
     begin
-        ValidateRecurringSchedule();
+        // The schedule check runs where the template is used (CheckScheduleForUse), not while it is being edited.
         SetMinimumNumberOfMinutesBetweenRuns();
     end;
 
@@ -224,8 +218,42 @@ table 10035537 "Recurring Template ori"
     /// </summary>
     procedure ValidateRecurringSchedule()
     begin
-        if not (HasWeekdaySelected() or IsNextRunDateFormulaSet()) then
+        if not HasRecurringSchedule() then
             Error(NoValidRecurringScheduleErr);
+    end;
+
+    /// <summary>
+    /// Checks whether the template has a schedule: at least one weekday or a next run date formula.
+    /// </summary>
+    /// <returns>True if the template can be used to schedule an entry.</returns>
+    procedure HasRecurringSchedule(): Boolean
+    begin
+        exit(HasWeekdaySelected() or IsNextRunDateFormulaSet());
+    end;
+
+    /// <summary>
+    /// Refuses a template without a schedule when it is used to schedule a job queue or playbook entry.
+    /// The error names the template and the next step and offers to open the template card.
+    /// </summary>
+    procedure CheckScheduleForUse()
+    var
+        NoScheduleErrorInfo: ErrorInfo;
+        ErrorDimensions: Dictionary of [Text, Text];
+        NoScheduleTitleLbl: Label 'The recurring template has no schedule', Comment = 'is-IS=Endurtekningarsniðmátið hefur enga tímaáætlun';
+        NoScheduleForUseErr: Label 'Recurring template %1 has no schedule, so nothing can be scheduled with it. Open the template, select at least one weekday or enter a next run date formula, and then try again.', Comment = '%1 = recurring template code, is-IS=Endurtekningarsniðmát %1 hefur enga tímaáætlun og því er ekki hægt að tímasetja neitt með því. Opnaðu sniðmátið, veldu að minnsta kosti einn vikudag eða sláðu inn formúlu næsta keyrsludags og reyndu svo aftur.';
+        OpenTemplateLbl: Label 'Open the recurring template', Comment = 'is-IS=Opna endurtekningarsniðmátið';
+    begin
+        if HasRecurringSchedule() then
+            exit;
+        NoScheduleErrorInfo := ErrorInfo.Create(StrSubstNo(NoScheduleForUseErr, Code));
+        NoScheduleErrorInfo.Title := NoScheduleTitleLbl;
+        NoScheduleErrorInfo.ErrorType := ErrorType::Client;
+        ErrorDimensions.Add('errorCode', 'RecurringTemplateNoSchedule');
+        NoScheduleErrorInfo.CustomDimensions(ErrorDimensions);
+        NoScheduleErrorInfo.RecordId := RecordId();
+        NoScheduleErrorInfo.PageNo := Page::"Recurring Template ori";
+        NoScheduleErrorInfo.AddNavigationAction(OpenTemplateLbl);
+        Error(NoScheduleErrorInfo);
     end;
 
     local procedure HasWeekdaySelected(): Boolean
