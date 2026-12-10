@@ -77,7 +77,8 @@ codeunit 10035554 "Playbook Effect Guard ori"
             "Message Type ori"::"Orchestrator.Entry.Run",
             "Message Type ori"::"Orchestrator.Status.Restart",
             "Message Type ori"::"Orchestrator.Status.RestartIfNeeded",
-            "Message Type ori"::"Orchestrator.Report.Run"]);
+            "Message Type ori"::"Orchestrator.Report.Run",
+            "Message Type ori"::"Orchestrator.CopyMapping.Run"]);
     end;
 
     /// <summary>

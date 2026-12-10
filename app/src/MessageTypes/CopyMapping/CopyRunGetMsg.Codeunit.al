@@ -1,0 +1,175 @@
+/// <summary>
+/// Implements the Orchestrator.CopyRun.Get message type (#285): reads copy runs by runId or the last runs of a mapping.
+/// </summary>
+namespace Origo.Bifrost.Orchestrator;
+
+using Origo.Bifrost;
+
+codeunit 10035487 "Copy Run Get Msg ori" implements "Msg Interface ori", "Msg Discovery ori", "Msg Contract ori"
+{
+    Access = Internal;
+
+    procedure IsEnabled(): Boolean
+    begin
+        exit(true);
+    end;
+
+    procedure GetFilterTableNo(): Integer
+    begin
+        exit(0);
+    end;
+
+    procedure GetDescription(): Text[250]
+    var
+        DescriptionLbl: Label 'Read a copy run by runId or the last runs of a mapping: status, counts, issues.', Comment = 'is-IS=Lesa afritunarkeyrslu eftir runId eða síðustu keyrslur vörpunar: stöðu, fjölda, villur.';
+    begin
+        exit(DescriptionLbl);
+    end;
+
+    procedure GetKeywords(): Text
+    var
+        KeywordsLbl: Label 'copy run, copy progress, take over legacy data, copy status', Comment = 'is-IS=afritunarkeyrsla, framvinda afritunar, staða afritunar, afritunarsaga';
+    begin
+        exit(KeywordsLbl);
+    end;
+
+    procedure GetSelectionDescription(): Text
+    var
+        SelectionLbl: Label 'Read a copy run you own by runId, or the last N runs of a mapping you own: status, counts, issues, progress and duration. Read-only.', Comment = 'is-IS=Lestu afritunarkeyrslu sem þú átt eftir runId, eða síðustu N keyrslur vörpunar sem þú átt: stöðu, fjölda, villur, framvindu og tímalengd. Lesaðgerð.';
+    begin
+        exit(SelectionLbl);
+    end;
+
+    procedure GetEnvelope(var Envelope: JsonObject): Boolean
+    var
+        Parts: Codeunit "Orch B1 Contract Parts ori";
+    begin
+        Envelope := Parts.NoSubjectEnvelope(true, 'text/json');
+        exit(true);
+    end;
+
+    procedure GetTarget(var Target: JsonArray): Boolean
+    begin
+        exit(false);
+    end;
+
+    procedure GetParameters(var Parameters: JsonArray): Boolean
+    var
+        ContractMgt: Codeunit "Msg Contract Mgt ori";
+    begin
+        Parameters.Add(ContractMgt.Parameter('runId', 'string', false, 'Run ID as a GUID. Send runId or code.'));
+        Parameters.Add(ContractMgt.Parameter('code', 'string', false, 'Code of your own mapping; returns its last runs.'));
+        Parameters.Add(ContractMgt.Parameter('last', 'integer', false, 'Number of runs to return for code, 1 to 50, default 5.'));
+        Parameters.Add(ContractMgt.Parameter('id', 'string', false, 'Mapping ID as a GUID, instead of code.'));
+        exit(true);
+    end;
+
+    procedure GetResponse(var Response: JsonObject): Boolean
+    var
+        Parts: Codeunit "Orch B1 Contract Parts ori";
+        Fields: JsonArray;
+        Children: JsonArray;
+    begin
+        Parts.AddResponseField(Fields, 'status', 'string', 'Success.');
+        Parts.AddResponseField(Children, 'runId', 'string', 'Run ID.');
+        Parts.AddResponseField(Children, 'runStatus', 'string', 'Running, Completed, Stopped or Failed.');
+        Parts.AddResponseField(Children, 'version', 'integer', 'Mapping version the run started with.');
+        Parts.AddResponseField(Children, 'startedAt', 'string', 'Start time (UTC, ISO 8601).');
+        Parts.AddResponseField(Children, 'finishedAt', 'string', 'Finish time; absent while running.');
+        Parts.AddResponseField(Children, 'durationSeconds', 'integer', 'Duration so far or total.');
+        Parts.AddResponseField(Children, 'batches', 'integer', 'Committed batches (progress).');
+        Parts.AddResponseField(Children, 'inserted', 'integer', 'Rows inserted.');
+        Parts.AddResponseField(Children, 'modified', 'integer', 'Rows modified.');
+        Parts.AddResponseField(Children, 'skipped', 'integer', 'Rows skipped.');
+        Parts.AddResponseField(Children, 'failed', 'integer', 'Rows failed.');
+        Parts.AddResponseField(Children, 'issueCode', 'string', 'Run level aggregate code; None when clean.');
+        Parts.AddResponseField(Children, 'checkpoint', 'boolean', 'Whether a checkpoint exists to resume from.');
+        Parts.AddResponseField(Children, 'issues', 'array', 'Aggregate issues: code, field names, count.');
+        Parts.AddResponseField(Fields, 'runs', 'array', 'The runs.', Children);
+        Response := Parts.Response(Fields, 'text/json');
+        exit(true);
+    end;
+
+    procedure GetErrors(var Errors: JsonArray): Boolean
+    var
+        Parts: Codeunit "Orch B1 Contract Parts ori";
+    begin
+        Parts.AddContractError(Errors, "Bifrost Error Code ori"::RecordNotFound, 'The copy mapping or run was not found.', 'The run or mapping does not exist or belongs to another user; the answer is the same.', 'Send a runId or code of your own.');
+        exit(true);
+    end;
+
+    procedure GetEffect(var Effect: JsonObject): Boolean
+    var
+        Parts: Codeunit "Orch B1 Contract Parts ori";
+        Preconditions: JsonArray;
+    begin
+        Effect := Parts.Effect('read', 'Reads runs and their aggregate issues; writes nothing.', true, '', Preconditions);
+        exit(true);
+    end;
+
+    procedure GetMetering(var Metering: JsonObject): Boolean
+    begin
+        exit(false);
+    end;
+
+    procedure GetRelated(var Related: JsonArray): Boolean
+    var
+        Parts: Codeunit "Orch B1 Contract Parts ori";
+    begin
+        Parts.Related(Related, 'Orchestrator.CopyMapping.Enqueue', 'Use this to start the copy this reads.');
+        exit(true);
+    end;
+
+    procedure GetWorkflow(var Workflow: JsonObject): Boolean
+    var
+        ContractMgt: Codeunit "Msg Contract Mgt ori";
+        Steps: JsonArray;
+    begin
+        Steps.Add(ContractMgt.WorkflowStep('Data.Records.Set', 'Author the mapping header and its Copy Field Rule rows.'));
+        Steps.Add(ContractMgt.WorkflowStep('Orchestrator.CopyMapping.Preview', 'Read counts, issues and the version without writing.'));
+        Steps.Add(ContractMgt.WorkflowStep('Orchestrator.CopyMapping.Enqueue', 'Start the copy as a job, confirming expectedCount and version.'));
+        Steps.Add(ContractMgt.WorkflowStep('Orchestrator.CopyRun.Get', 'Follow the run by runId.'));
+        Workflow.Add('steps', Steps);
+        exit(true);
+    end;
+
+    procedure GetExamples(var Examples: JsonArray): Boolean
+    var
+        Parts: Codeunit "Orch B1 Contract Parts ori";
+    begin
+        Parts.Example(Examples, 'Last runs', '{"type":"Orchestrator.CopyRun.Get","data":{"code":"LEGACY1","last":1}}', '{"status":"Success","runs":[{"runId":"<guid>","runStatus":"Completed","batches":40,"inserted":20000,"modified":0,"skipped":0,"failed":0,"issueCode":"None","checkpoint":true,"issues":[]}]}');
+        exit(true);
+    end;
+
+    procedure GetOverview(var Overview: Text): Boolean
+    begin
+        Overview := 'Reads copy runs you own: by runId, or the last N runs of a mapping by code. Returns status, counts, aggregate issues, batches as progress, duration and whether a checkpoint exists. A run that is not yours is answered as not found.';
+        exit(true);
+    end;
+
+    procedure GetNotes(var Notes: Text): Boolean
+    begin
+        Notes := 'Ownership is the user who last saved the run (SystemModifiedBy); no admin exception. issues hold codes, field names and counts only.' + CommonNotes();
+        exit(true);
+    end;
+
+    local procedure CommonNotes(): Text
+    begin
+        exit(' Zero exposure: a response holds counts, codes and field names only, never a source or target value, key or SystemId. Strict isolation: only the user who last saved a mapping (SystemModifiedBy) can use it or see its runs; another user, SUPER included, gets the same NotFound as for a missing mapping. Protected tables and BC permissions are re-checked on every call, also in Setup Mode.');
+    end;
+
+    procedure GetMessageDirection(): Enum "Msg Direction ori"
+    begin
+        exit("Msg Direction ori"::Outbound);
+    end;
+
+    procedure ExecuteBifrostTask(var Argument: Record "Message Argument ori")
+    begin
+        Argument.AssertVersion1();
+        Argument.AssertIsLicensed();
+        Handler.ExecuteRunGet(Argument);
+    end;
+
+    var
+        Handler: Codeunit "Copy Msg Handler ori";
+}

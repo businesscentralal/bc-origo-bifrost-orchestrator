@@ -1,0 +1,165 @@
+/// <summary>
+/// Implements the Orchestrator.CopyMapping.Enqueue message type (#285): enqueues a Copy Table Mapping as a Job Queue job running as the caller.
+/// </summary>
+namespace Origo.Bifrost.Orchestrator;
+
+using Origo.Bifrost;
+
+codeunit 10035486 "Copy Enqueue Msg ori" implements "Msg Interface ori", "Msg Discovery ori", "Msg Contract ori"
+{
+    Access = Internal;
+
+    procedure IsEnabled(): Boolean
+    begin
+        exit(true);
+    end;
+
+    procedure GetFilterTableNo(): Integer
+    begin
+        exit(0);
+    end;
+
+    procedure GetDescription(): Text[250]
+    var
+        DescriptionLbl: Label 'Enqueue a copy mapping as a job queue job that runs as you.', Comment = 'is-IS=Setja afritunarvörpun í vinnsluröð sem keyrir sem þú.';
+    begin
+        exit(DescriptionLbl);
+    end;
+
+    procedure GetKeywords(): Text
+    var
+        KeywordsLbl: Label 'copy mapping enqueue, take over legacy data, copy table, job queue copy', Comment = 'is-IS=setja afritun í röð, taka yfir eldri gögn, afrita töflu, afritun í vinnsluröð';
+    begin
+        exit(KeywordsLbl);
+    end;
+
+    procedure GetSelectionDescription(): Text
+    var
+        SelectionLbl: Label 'Start a Copy Table Mapping you own as a Job Queue job running as you, after Preview. Requires expectedCount and version. Refuses a Blocked mapping.', Comment = 'is-IS=Ræstu afritunarvörpun sem þú átt sem verk í vinnsluröð sem keyrir sem þú, eftir forskoðun. Krefst expectedCount og version. Hafnar lokaðri vörpun.';
+    begin
+        exit(SelectionLbl);
+    end;
+
+    procedure GetEnvelope(var Envelope: JsonObject): Boolean
+    var
+        Parts: Codeunit "Orch B1 Contract Parts ori";
+    begin
+        Envelope := Parts.NoSubjectEnvelope(true, 'text/json');
+        exit(true);
+    end;
+
+    procedure GetTarget(var Target: JsonArray): Boolean
+    begin
+        exit(false);
+    end;
+
+    procedure GetParameters(var Parameters: JsonArray): Boolean
+    var
+        ContractMgt: Codeunit "Msg Contract Mgt ori";
+    begin
+        Parameters.Add(ContractMgt.Parameter('code', 'string', false, 'Code of your own copy mapping (Code[20]). Send code or id.'));
+        Parameters.Add(ContractMgt.Parameter('id', 'string', false, 'Mapping ID as a GUID, instead of code.'));
+        Parameters.Add(ContractMgt.Parameter('expectedCount', 'integer', true, 'Source rows in scope, as returned by Orchestrator.CopyMapping.Preview.'));
+        Parameters.Add(ContractMgt.Parameter('version', 'integer', true, 'Mapping version, as returned by Orchestrator.CopyMapping.Preview.'));
+        exit(true);
+    end;
+
+    procedure GetResponse(var Response: JsonObject): Boolean
+    var
+        Parts: Codeunit "Orch B1 Contract Parts ori";
+        Fields: JsonArray;
+    begin
+        Parts.AddResponseField(Fields, 'status', 'string', 'Success.');
+        Parts.AddResponseField(Fields, 'code', 'string', 'Mapping code.');
+        Parts.AddResponseField(Fields, 'jobQueueEntryId', 'string', 'ID of the Job Queue Entry that runs the copy as the caller.');
+        Parts.AddResponseField(Fields, 'version', 'integer', 'The confirmed version the job carries.');
+        Parts.AddResponseField(Fields, 'nextStep', 'string', 'What to call next.');
+        Response := Parts.Response(Fields, 'text/json');
+        exit(true);
+    end;
+
+    procedure GetErrors(var Errors: JsonArray): Boolean
+    var
+        Parts: Codeunit "Orch B1 Contract Parts ori";
+    begin
+        Parts.AddContractError(Errors, "Bifrost Error Code ori"::RecordNotFound, 'The copy mapping or run was not found.', 'The mapping does not exist or belongs to another user.', 'Send the code of a mapping you saved yourself.');
+        Parts.AddContractError(Errors, "Bifrost Error Code ori"::PreconditionFailed, 'Blocked / VersionChanged / NoFieldRules / Policy / ClassificationDowngrade: nothing was enqueued.', 'The mapping is Blocked, changed after Preview, has no rules, or is refused by permissions or protection, or copies a sensitive field into an open field.', 'Preview again and send the new version and expectedCount.');
+        exit(true);
+    end;
+
+    procedure GetEffect(var Effect: JsonObject): Boolean
+    var
+        Parts: Codeunit "Orch B1 Contract Parts ori";
+        Preconditions: JsonArray;
+    begin
+        Effect := Parts.Effect('write', 'Creates one Job Queue Entry for the copy job that runs as the caller and carries the confirmed version. The job then copies in committed batches.', false, '', Preconditions);
+        exit(true);
+    end;
+
+    procedure GetMetering(var Metering: JsonObject): Boolean
+    begin
+        exit(false);
+    end;
+
+    procedure GetRelated(var Related: JsonArray): Boolean
+    var
+        Parts: Codeunit "Orch B1 Contract Parts ori";
+    begin
+        Parts.Related(Related, 'Orchestrator.CopyMapping.Preview', 'Use this first to read expectedCount and version.');
+        Parts.Related(Related, 'Orchestrator.CopyRun.Get', 'Use this to follow the run the job creates.');
+        exit(true);
+    end;
+
+    procedure GetWorkflow(var Workflow: JsonObject): Boolean
+    var
+        ContractMgt: Codeunit "Msg Contract Mgt ori";
+        Steps: JsonArray;
+    begin
+        Steps.Add(ContractMgt.WorkflowStep('Data.Records.Set', 'Author the mapping header and its Copy Field Rule rows.'));
+        Steps.Add(ContractMgt.WorkflowStep('Orchestrator.CopyMapping.Preview', 'Read counts, issues and the version without writing.'));
+        Steps.Add(ContractMgt.WorkflowStep('Orchestrator.CopyMapping.Enqueue', 'Start the copy as a job, confirming expectedCount and version.'));
+        Steps.Add(ContractMgt.WorkflowStep('Orchestrator.CopyRun.Get', 'Follow the run by runId.'));
+        Workflow.Add('steps', Steps);
+        exit(true);
+    end;
+
+    procedure GetExamples(var Examples: JsonArray): Boolean
+    var
+        Parts: Codeunit "Orch B1 Contract Parts ori";
+    begin
+        Parts.Example(Examples, 'Enqueue', '{"type":"Orchestrator.CopyMapping.Enqueue","data":{"code":"LEGACY1","expectedCount":20000,"version":3}}', '{"status":"Success","code":"LEGACY1","jobQueueEntryId":"<guid>","version":3,"nextStep":"Orchestrator.CopyRun.Get"}');
+        exit(true);
+    end;
+
+    procedure GetOverview(var Overview: Text): Boolean
+    begin
+        Overview := 'Creates a Job Queue Entry that copies one Copy Table Mapping you own, running as you (not as the scheduler user). expectedCount and version from Preview must still match. The job rechecks Blocked, version, permissions and ownership at start and before every batch.';
+        exit(true);
+    end;
+
+    procedure GetNotes(var Notes: Text): Boolean
+    begin
+        Notes := 'Nothing is copied by this call; follow the job with Orchestrator.CopyRun.Get using the mapping code. A mapping that is Blocked while the job runs stops at the next batch. Enqueue is playbook-safe: it writes only the Job Queue Entry and echoes no value.' + CommonNotes();
+        exit(true);
+    end;
+
+    local procedure CommonNotes(): Text
+    begin
+        exit(' Zero exposure: a response holds counts, codes and field names only, never a source or target value, key or SystemId. Strict isolation: only the user who last saved a mapping (SystemModifiedBy) can use it or see its runs; another user, SUPER included, gets the same NotFound as for a missing mapping. Protected tables and BC permissions are re-checked on every call, also in Setup Mode.');
+    end;
+
+    procedure GetMessageDirection(): Enum "Msg Direction ori"
+    begin
+        exit("Msg Direction ori"::Inbound);
+    end;
+
+    procedure ExecuteBifrostTask(var Argument: Record "Message Argument ori")
+    begin
+        Argument.AssertVersion1();
+        Argument.AssertIsLicensed();
+        Handler.ExecuteEnqueue(Argument);
+    end;
+
+    var
+        Handler: Codeunit "Copy Msg Handler ori";
+}

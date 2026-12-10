@@ -64,4 +64,8 @@ enum 10035545 "Copy Issue Code ori"
     {
         Caption = 'Failed', Comment = 'is-IS=Mistókst';
     }
+    value(15; ClassificationDowngrade)
+    {
+        Caption = 'ClassificationDowngrade', Comment = 'is-IS=Flokkunarlækkun';
+    }
 }
