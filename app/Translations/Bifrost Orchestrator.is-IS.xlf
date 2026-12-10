@@ -1761,6 +1761,24 @@
           <note from="Developer" annotates="general" priority="2">is-IS=Að minnsta kosti einn vikudag eða næstu keyrsludagsetningarformúlu verður að stilla.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Table Recurring Template ori - NamedType NoValidRecurringScheduleErr</note>
         </trans-unit>
+        <trans-unit id="Table 905065511 - Method 3520993141 - NamedType 78298370" size-unit="char" translate="yes" xml:space="preserve">
+          <source>The recurring template has no schedule</source>
+          <target>Endurtekningarsniðmátið hefur enga tímaáætlun</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Endurtekningarsniðmátið hefur enga tímaáætlun</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table Recurring Template ori - Method CheckScheduleForUse - NamedType NoScheduleTitleLbl</note>
+        </trans-unit>
+        <trans-unit id="Table 905065511 - Method 3520993141 - NamedType 1226251115" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Recurring template %1 has no schedule, so nothing can be scheduled with it. Open the template, select at least one weekday or enter a next run date formula, and then try again.</source>
+          <target>Endurtekningarsniðmát %1 hefur enga tímaáætlun og því er ekki hægt að tímasetja neitt með því. Opnaðu sniðmátið, veldu að minnsta kosti einn vikudag eða sláðu inn formúlu næsta keyrsludags og reyndu svo aftur.</target>
+          <note from="Developer" annotates="general" priority="2">%1 = recurring template code, is-IS=Endurtekningarsniðmát %1 hefur enga tímaáætlun og því er ekki hægt að tímasetja neitt með því. Opnaðu sniðmátið, veldu að minnsta kosti einn vikudag eða sláðu inn formúlu næsta keyrsludags og reyndu svo aftur.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table Recurring Template ori - Method CheckScheduleForUse - NamedType NoScheduleForUseErr</note>
+        </trans-unit>
+        <trans-unit id="Table 905065511 - Method 3520993141 - NamedType 3171666" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Open the recurring template</source>
+          <target>Opna endurtekningarsniðmátið</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Opna endurtekningarsniðmátið</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table Recurring Template ori - Method CheckScheduleForUse - NamedType OpenTemplateLbl</note>
+        </trans-unit>
         <trans-unit id="Table 905065511 - Field 3004954119 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
           <source>Code</source>
           <target>Kóði</target>
@@ -1916,6 +1934,18 @@
           <target>Áætlun kóðaeiningar "Job Queue Orchestrator Handler" mun valda endurkvæmni.</target>
           <note from="Developer" annotates="general" priority="2">is-IS=Áætlun kóðaeiningar "Job Queue Orchestrator Handler" mun valda endurkvæmni.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Table Scheduled Entry ori - Method CheckRecursion - NamedType RecursionErr</note>
+        </trans-unit>
+        <trans-unit id="Table 4028614243 - Method 3520993141 - NamedType 78298370" size-unit="char" translate="yes" xml:space="preserve">
+          <source>The scheduled entry has no schedule</source>
+          <target>Áætlaða færslan hefur enga tímaáætlun</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Áætlaða færslan hefur enga tímaáætlun</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table Scheduled Entry ori - Method CheckScheduleForUse - NamedType NoScheduleTitleLbl</note>
+        </trans-unit>
+        <trans-unit id="Table 4028614243 - Method 3520993141 - NamedType 1226251115" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Scheduled entry %1 has no schedule, so it cannot be started. Select at least one weekday or enter a next run date formula (or choose a recurring template that has one), and then unblock the entry again.</source>
+          <target>Áætlaða færslan %1 hefur enga tímaáætlun og því er ekki hægt að ræsa hana. Veldu að minnsta kosti einn vikudag eða sláðu inn formúlu næsta keyrsludags (eða veldu endurtekningarsniðmát sem hefur hana) og opnaðu svo færsluna aftur.</target>
+          <note from="Developer" annotates="general" priority="2">%1 = scheduled entry description, is-IS=Áætlaða færslan %1 hefur enga tímaáætlun og því er ekki hægt að ræsa hana. Veldu að minnsta kosti einn vikudag eða sláðu inn formúlu næsta keyrsludags (eða veldu endurtekningarsniðmát sem hefur hana) og opnaðu svo færsluna aftur.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table Scheduled Entry ori - Method CheckScheduleForUse - NamedType NoScheduleForUseErr</note>
         </trans-unit>
         <trans-unit id="Table 4028614243 - Method 3781278805 - NamedType 3742526182" size-unit="char" translate="yes" xml:space="preserve">
           <source>Job Queue Orchestrator Entry has been created, do you want to open it?</source>
@@ -4227,6 +4257,18 @@
           <note from="Developer" annotates="general" priority="2">is-IS=kóði endurtekningarsniðmáts</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit Playbook Msg Handler ori - NamedType TemplateExpectedTok</note>
         </trans-unit>
+        <trans-unit id="Codeunit 4100168724 - NamedType 1041080419" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Recurring template %1 has no schedule.</source>
+          <target>Endurtekningarsniðmát %1 hefur enga tímaáætlun.</target>
+          <note from="Developer" annotates="general" priority="2">%1 = the template code received, is-IS=Endurtekningarsniðmát %1 hefur enga tímaáætlun.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Playbook Msg Handler ori - NamedType TemplateNoScheduleErr</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 4100168724 - NamedType 3513114915" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Set at least one weekday or a next run date formula on the template, or send the code of a template that has a schedule.</source>
+          <target>Stilltu að minnsta kosti einn vikudag eða formúlu næsta keyrsludags á sniðmátinu eða sendu kóða sniðmáts sem hefur tímaáætlun.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Stilltu að minnsta kosti einn vikudag eða formúlu næsta keyrsludags á sniðmátinu eða sendu kóða sniðmáts sem hefur tímaáætlun.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Playbook Msg Handler ori - NamedType TemplateNoScheduleNextStepTok</note>
+        </trans-unit>
         <trans-unit id="Codeunit 4100168724 - NamedType 1069379362" size-unit="char" translate="yes" xml:space="preserve">
           <source>No recurring template has the code %1.</source>
           <target>Ekkert endurtekningarsniðmát hefur kóðann %1.</target>
@@ -4238,6 +4280,12 @@
           <target>Sendu kóða endurtekningarsniðmáts sem er til.</target>
           <note from="Developer" annotates="general" priority="2">is-IS=Sendu kóða endurtekningarsniðmáts sem er til.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit Playbook Msg Handler ori - NamedType TemplateNotFoundNextStepTok</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 4100168724 - NamedType 281446891" size-unit="char" translate="yes" xml:space="preserve">
+          <source>the code of a recurring template with at least one weekday or a next run date formula</source>
+          <target>kóði endurtekningarsniðmáts með að minnsta kosti einn vikudag eða formúlu næsta keyrsludags</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=kóði endurtekningarsniðmáts með að minnsta kosti einn vikudag eða formúlu næsta keyrsludags</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Playbook Msg Handler ori - NamedType TemplateWithScheduleExpectedTok</note>
         </trans-unit>
         <trans-unit id="Codeunit 2457996212 - NamedType 2409500461" size-unit="char" translate="yes" xml:space="preserve">
           <source>Preview count %1, Max Count %2: confirmed with expectedCount %3.</source>
@@ -8613,6 +8661,12 @@
           <note from="Developer" annotates="general" priority="2">is-IS=Endurtekningarsniðmát vinnsluraða</note>
           <note from="Xliff Generator" annotates="general" priority="3">Page Recurring Template ori - Property Caption</note>
         </trans-unit>
+        <trans-unit id="Page 905065511 - Method 4177352842 - NamedType 3845676648" size-unit="char" translate="yes" xml:space="preserve">
+          <source>This template has no schedule. Close anyway?</source>
+          <target>Þetta sniðmát hefur enga tímaáætlun. Loka samt?</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Þetta sniðmát hefur enga tímaáætlun. Loka samt?</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Page Recurring Template ori - Method OnQueryClosePage - NamedType NoScheduleCloseQst</note>
+        </trans-unit>
         <trans-unit id="Page 905065511 - Control 2445482498 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
           <source>General</source>
           <target>Almennt</target>
@@ -9302,6 +9356,12 @@
           <target>Vinnsluraðarfærslu hefur verið eytt. Ný færsla verður búin til af vinnsluraðaranum.</target>
           <note from="Developer" annotates="general" priority="2">is-IS=Vinnsluraðarfærslu hefur verið eytt. Ný færsla verður búin til af vinnsluraðaranum.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Page Scheduled Entry Card ori - NamedType EntryRemovedMsg</note>
+        </trans-unit>
+        <trans-unit id="Page 2105910135 - Method 4177352842 - NamedType 3845676648" size-unit="char" translate="yes" xml:space="preserve">
+          <source>This entry has no schedule. Close anyway?</source>
+          <target>Þessi færsla hefur enga tímaáætlun. Loka samt?</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Þessi færsla hefur enga tímaáætlun. Loka samt?</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Page Scheduled Entry Card ori - Method OnQueryClosePage - NamedType NoScheduleCloseQst</note>
         </trans-unit>
         <trans-unit id="Page 2105910135 - Control 2445482498 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
           <source>General</source>
