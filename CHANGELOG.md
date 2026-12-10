@@ -1,5 +1,10 @@
 # Changelog
 
+## [Unreleased] — Issue #285 acceptance evidence
+
+### Tests
+- Issue #285 tests (no new object IDs, existing codeunits 96476 and 96474): AC1 zero exposure across failing rows, Run, CopyRun.Get, Enqueue plus a failing job, run/issue rows, persisted `Message ori` request/response and `Playbook Step Log ori` (no marker, no source SystemId); AC3 page-authored rules with a source-less Constant give the same Preview/Run/Enqueue counts as `Data.Records.Set` authoring; AC5 a caller holding SUPER gets exactly the missing-mapping/missing-run `NotFound` answer from all four types; AC10 Run and Preview trial refuse an open write transaction, CopyRun.Get works under Omit Commit.
+
 ## [28.0.8.0] — 2026-12-09 — Issue #283
 
 ### Changed

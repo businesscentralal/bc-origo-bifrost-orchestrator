@@ -9,6 +9,7 @@ using System.TestLibraries.Utilities;
 using System.Threading;
 using System.Upgrade;
 using System.Reflection;
+using System.Security.AccessControl;
 using System.Utilities;
 
 /// <summary>
@@ -23,6 +24,8 @@ codeunit 96476 "Data Copy Tests ori"
     EventSubscriberInstance = Manual;
     var
         Assert: Codeunit "Library Assert";
+        PlaybookTok: Label 'BIFT-285-PB', Locked = true;
+        EnqueueTemplateTok: Label '{"code":"%1","expectedCount":2,"version":%2}', Locked = true;
 
     /// <summary>AC05: setting the tables creates one line per normal field and matches the destination by number and type.</summary>
     [Test]
@@ -2437,6 +2440,229 @@ codeunit 96476 "Data Copy Tests ori"
         MsgCleanup();
     end;
 
+    /// <summary>AC1: failing rows, Run, CopyRun.Get, Enqueue plus a failing job, the run and issue rows and the persisted Message ori request/response hold no marker and no source SystemId.</summary>
+    [Test]
+    procedure AC285_AC1_ZeroExposure_FailingRows_Job_MessageLog()
+    var
+        Mapping: Record "Copy Table Mapping ori";
+        Source: Record "Copy Marker Source ori";
+        Target: Record "Copy Marker Target ori";
+        CopyRun: Record Origo.Bifrost.Orchestrator."Copy Table Run ori";
+        Entry: Record "Job Queue Entry";
+        Response: JsonObject;
+        Ids: List of [Text];
+        Level: Text;
+        Levels: List of [Text];
+        RunId: Text;
+        Since: DateTime;
+        JobId: Guid;
+        JobOk: Boolean;
+    begin
+        // Story #285 AC1 | Time: none | Risk: a value or SystemId of a failing row reaches a response, log or job error.
+        MsgSetup(Mapping, 3);
+        Source.Get(2);
+        Source.Value := 'ZX-LEAK-TRIGGER-2';
+        Source.Modify();
+        Ids := MsgSourceIds();
+        Mapping.Get(Mapping.ID);
+        Mapping."Run Insert Trigger" := true;
+        Mapping."On Error" := Mapping."On Error"::SkipRow;
+        Mapping.Modify(true);
+        Commit();
+        Since := CurrentDateTime() - 1000;
+        Levels.Add('schema');
+        Levels.Add('simulate');
+        Levels.Add('trial');
+        foreach Level in Levels do
+            MsgAssertNoLeak(MsgDispatchText("Message Type ori"::"Orchestrator.CopyMapping.Preview", MsgRequest(Mapping.Code, Level)), Ids, 'Preview ' + Level);
+        Mapping.Get(Mapping.ID);
+        Response := MsgDispatch("Message Type ori"::"Orchestrator.CopyMapping.Run", MsgConfirm(Mapping, 3));
+        MsgAssertSuccess(Response);
+        MsgAssertNoLeak(MsgJsonText(Response), Ids, 'Run with a failing row');
+        Assert.AreEqual(2, MsgGetCount(Response, 'inserted'), 'The two good rows are copied');
+        RunId := MsgGetText(Response, 'runId');
+        MsgAssertNoLeak(MsgDispatchText("Message Type ori"::"Orchestrator.CopyRun.Get", MsgRunIdRequest(RunId)), Ids, 'CopyRun.Get');
+        // [WHEN] The same failing row runs through Enqueue and the job with On Error = Stop.
+        Target.DeleteAll();
+        Mapping.Get(Mapping.ID);
+        Mapping."On Error" := Mapping."On Error"::Stop;
+        Mapping.Modify(true);
+        Commit();
+        Mapping.Get(Mapping.ID);
+        Response := MsgDispatch("Message Type ori"::"Orchestrator.CopyMapping.Enqueue", MsgConfirm(Mapping, 3));
+        MsgAssertSuccess(Response);
+        MsgAssertNoLeak(MsgJsonText(Response), Ids, 'Enqueue');
+        Assert.IsTrue(Evaluate(JobId, MsgGetText(Response, 'jobQueueEntryId')), 'Job id returned');
+        Entry.Get(JobId);
+        ClearLastError();
+        JobOk := Codeunit.Run(Codeunit::"Copy Table Job Queue ori", Entry);
+        if not JobOk then
+            MsgAssertNoLeak(GetLastErrorText() + GetLastErrorCallStack(), Ids, 'Job error text');
+        Response := MsgRequest(Mapping.Code, '');
+        Response.Add('last', 5);
+        MsgAssertNoLeak(MsgDispatchText("Message Type ori"::"Orchestrator.CopyRun.Get", Response), Ids, 'CopyRun.Get after the job');
+        // [THEN] No run or issue row and no persisted message holds a marker or SystemId.
+        CopyRun.SetRange("Mapping ID", Mapping.ID);
+        Assert.IsTrue(CopyRun.Count() >= 2, 'Run and job both recorded a run');
+        if CopyRun.FindSet() then
+            repeat
+                NativeAssertSafe(CopyRun.ID);
+                MsgAssertRunRowsSafe(CopyRun.ID, Ids);
+            until CopyRun.Next() = 0;
+        MsgAssertMessagesSafe(Since, Ids);
+        if Entry.Get(JobId) then begin
+            MsgAssertNoLeak(Entry."Error Message", Ids, 'Job Queue Entry error');
+            Entry.SetStatus(Entry.Status::"On Hold");
+            Entry.Delete(true);
+        end;
+        Commit();
+        MsgCleanup();
+    end;
+
+    /// <summary>AC1: a playbook that runs Preview and Enqueue logs no marker and no SystemId in Playbook Step Log ori.</summary>
+    [Test]
+    procedure AC285_AC1_PlaybookStepLog_NoMarker()
+    var
+        Mapping: Record "Copy Table Mapping ori";
+        Instance: Record "Playbook Instance ori";
+        StepLog: Record "Playbook Step Log ori";
+        Entry: Record "Job Queue Entry";
+        Lib: Codeunit "Playbook Test Library ori";
+        Row: RecordRef;
+        Ids: List of [Text];
+        InstanceId: Guid;
+        Template: Text;
+    begin
+        // Story #285 AC1, scope item 7 | Time: none | Risk: a playbook step log stores row values.
+        MsgSetup(Mapping, 2);
+        Ids := MsgSourceIds();
+        Mapping.Get(Mapping.ID);
+        Lib.CreatePlaybook(PlaybookTok);
+        Lib.AddStep(PlaybookTok, 10, "Playbook Step Type ori"::Action, "Message Type ori"::"Orchestrator.CopyMapping.Preview", '{"code":"' + Mapping.Code + '","level":"simulate"}', 0, '', 0);
+        Template := StrSubstNo(EnqueueTemplateTok, Mapping.Code, Format(Mapping.Version, 0, 9));
+        Lib.AddStep(PlaybookTok, 20, "Playbook Step Type ori"::Action, "Message Type ori"::"Orchestrator.CopyMapping.Enqueue", Template, 0, '', 0);
+        Lib.RunPlaybook(PlaybookTok, InstanceId);
+        Instance.Get(InstanceId);
+        StepLog.SetRange("Instance ID", InstanceId);
+        Assert.AreEqual(2, StepLog.Count(), 'Both steps are logged');
+        StepLog.SetRange(Status, StepLog.Status::Failed);
+        Assert.IsTrue(StepLog.IsEmpty(), 'Preview and Enqueue are playbook-safe');
+        StepLog.SetRange(Status);
+        StepLog.FindSet();
+        repeat
+            Row.GetTable(StepLog);
+            MsgAssertRowSafe(Row, Ids, 'Playbook Step Log');
+        until StepLog.Next() = 0;
+        Entry.SetRange("Object ID to Run", Codeunit::"Copy Table Job Queue ori");
+        Entry.SetRange("Record ID to Process", Mapping.RecordId());
+        Assert.AreEqual(1, Entry.Count(), 'The Enqueue step scheduled one job');
+        Entry.FindFirst();
+        Entry.SetStatus(Entry.Status::"On Hold");
+        Entry.Delete(true);
+        Lib.Cleanup(PlaybookTok);
+        MsgCleanup();
+    end;
+
+    /// <summary>AC5 (D11): a caller with SUPER who did not save the mapping gets exactly the NotFound answer of a missing mapping from all four types, and for the run exactly that of a missing runId.</summary>
+    [Test]
+    procedure AC285_AC5_SuperUser_ExactNotFound()
+    var
+        Mapping: Record "Copy Table Mapping ori";
+        Target: Record "Copy Marker Target ori";
+        Job: Record "Job Queue Entry";
+        AccessControl: Record "Access Control";
+        Bound: Codeunit "Data Copy Tests ori";
+        Response: JsonObject;
+        Missing: JsonObject;
+        UserB: Guid;
+        RunId: Text;
+        JobsBefore: Integer;
+    begin
+        // Story #285 AC5 | Time: none | Risk: SUPER sees or runs another user's mapping or run.
+        MsgSetup(Mapping, 1);
+        Mapping.Get(Mapping.ID);
+        Response := MsgDispatch("Message Type ori"::"Orchestrator.CopyMapping.Run", MsgConfirm(Mapping, 1));
+        MsgAssertSuccess(Response);
+        RunId := MsgGetText(Response, 'runId');
+        Target.DeleteAll();
+        UserB := CreateGuid();
+        AccessControl.Init();
+        AccessControl."User Security ID" := UserB;
+        AccessControl."Role ID" := 'SUPER';
+        AccessControl.Scope := AccessControl.Scope::System;
+        AccessControl.Insert();
+        Commit();
+        Job.SetRange("Object ID to Run", Codeunit::"Copy Table Job Queue ori");
+        JobsBefore := Job.Count();
+        Bound.NativeSetCaller(UserB);
+        BindSubscription(Bound);
+        Missing := MsgConfirm(Mapping, 1);
+        Missing.Replace('code', 'BIFT-NOPE');
+        Missing.Add('level', 'simulate');
+        Response := MsgConfirm(Mapping, 1);
+        Response.Add('level', 'simulate');
+        Assert.AreEqual(MsgDispatchText("Message Type ori"::"Orchestrator.CopyMapping.Preview", Missing), MsgDispatchText("Message Type ori"::"Orchestrator.CopyMapping.Preview", Response), 'Preview: same answer as a missing mapping');
+        Missing.Remove('level');
+        Response.Remove('level');
+        Assert.AreEqual(MsgDispatchText("Message Type ori"::"Orchestrator.CopyMapping.Run", Missing), MsgDispatchText("Message Type ori"::"Orchestrator.CopyMapping.Run", Response), 'Run: same answer as a missing mapping');
+        Assert.AreEqual(MsgDispatchText("Message Type ori"::"Orchestrator.CopyMapping.Enqueue", Missing), MsgDispatchText("Message Type ori"::"Orchestrator.CopyMapping.Enqueue", Response), 'Enqueue: same answer as a missing mapping');
+        Assert.AreEqual(MsgDispatchText("Message Type ori"::"Orchestrator.CopyRun.Get", MsgRunIdRequest(Format(CreateGuid(), 0, 4))), MsgDispatchText("Message Type ori"::"Orchestrator.CopyRun.Get", MsgRunIdRequest(RunId)), 'CopyRun.Get: same answer as a missing run');
+        Assert.AreEqual(MsgDispatchText("Message Type ori"::"Orchestrator.CopyRun.Get", MsgLastRequest('BIFT-NOPE')), MsgDispatchText("Message Type ori"::"Orchestrator.CopyRun.Get", MsgLastRequest(Mapping.Code)), 'CopyRun.Get by code: same answer as a missing mapping');
+        UnbindSubscription(Bound);
+        Assert.IsTrue(MsgDispatchText("Message Type ori"::"Orchestrator.CopyMapping.Preview", Missing).Contains('was not found'), 'The shared answer is NotFound');
+        Assert.IsTrue(Target.IsEmpty(), 'SUPER user B wrote nothing');
+        Assert.AreEqual(JobsBefore, Job.Count(), 'SUPER user B enqueued nothing');
+        AccessControl.SetRange("User Security ID", UserB);
+        AccessControl.DeleteAll();
+        Commit();
+        MsgCleanup();
+    end;
+
+    /// <summary>AC10, Run: an open write transaction (Omit Commit after a pending write) refuses Run and trial with OpenTransaction, writes nothing and echoes no value.</summary>
+    [Test]
+    procedure AC285_AC10_OpenWriteTransaction_Run()
+    var
+        Mapping: Record "Copy Table Mapping ori";
+        Source: Record "Copy Marker Source ori";
+        Target: Record "Copy Marker Target ori";
+    begin
+        // Story #285 AC10 | Time: none | Risk: Run commits a caller's half-done transaction.
+        MsgSetup(Mapping, 1);
+        Mapping.Get(Mapping.ID);
+        Source.Init();
+        Source."No." := 2;
+        Source.Value := 'ZX-LEAK-PENDING';
+        Source.Insert();
+        MsgAssertRefused(MsgDispatchOmit("Message Type ori"::"Orchestrator.CopyMapping.Run", MsgConfirm(Mapping, 2)), 'OpenTransaction');
+        MsgAssertRefused(MsgDispatchOmit("Message Type ori"::"Orchestrator.CopyMapping.Preview", MsgRequest(Mapping.Code, 'trial')), 'OpenTransaction');
+        Assert.IsTrue(Target.IsEmpty(), 'Nothing written');
+        MsgCleanup();
+    end;
+
+    /// <summary>AC10, CopyRun.Get: with Omit Commit, the run is read by runId and by code.</summary>
+    [Test]
+    procedure AC285_AC10_OmitCommit_RunGet()
+    var
+        Mapping: Record "Copy Table Mapping ori";
+        Response: JsonObject;
+        RunId: Text;
+    begin
+        // Story #285 AC10 | Time: none | Risk: CopyRun.Get refuses inside a playbook transaction.
+        MsgSetup(Mapping, 1);
+        Mapping.Get(Mapping.ID);
+        Response := MsgDispatch("Message Type ori"::"Orchestrator.CopyMapping.Run", MsgConfirm(Mapping, 1));
+        MsgAssertSuccess(Response);
+        RunId := MsgGetText(Response, 'runId');
+        Response := MsgDispatchOmit("Message Type ori"::"Orchestrator.CopyRun.Get", MsgRunIdRequest(RunId));
+        MsgAssertSuccess(Response);
+        Assert.IsTrue(MsgJsonText(Response).Contains(RunId), 'Run read by id under Omit Commit');
+        Response := MsgDispatchOmit("Message Type ori"::"Orchestrator.CopyRun.Get", MsgLastRequest(Mapping.Code));
+        MsgAssertSuccess(Response);
+        Assert.IsTrue(MsgJsonText(Response).Contains(RunId), 'Run read by code under Omit Commit');
+        MsgAssertNoLeak(MsgJsonText(Response), MsgSourceIds(), 'Omit Commit CopyRun.Get');
+        MsgCleanup();
+    end;
+
     local procedure MsgAssertR1Refusal(Mapping: Record "Copy Table Mapping ori"; Code: Text)
     var
         Response: JsonObject;
@@ -2611,6 +2837,108 @@ codeunit 96476 "Data Copy Tests ori"
     begin
         Assert.IsTrue(Actual.Contains('was not found'), 'NotFound: ' + Actual);
         Assert.IsTrue(Expected.Contains('was not found'), 'Missing mapping is NotFound: ' + Expected);
+    end;
+
+    local procedure MsgLastRequest(MappingCode: Text) Result: JsonObject
+    begin
+        Result.Add('code', MappingCode);
+        Result.Add('last', 5);
+    end;
+
+    local procedure MsgJsonText(Response: JsonObject) Text: Text
+    begin
+        Response.WriteTo(Text);
+    end;
+
+    local procedure MsgSourceIds() Ids: List of [Text]
+    var
+        Source: Record "Copy Marker Source ori";
+    begin
+        if Source.FindSet() then
+            repeat
+                Ids.Add(LowerCase(Format(Source.SystemId, 0, 4)));
+            until Source.Next() = 0;
+    end;
+
+    local procedure MsgAssertNoLeak(Content: Text; Ids: List of [Text]; Context: Text)
+    var
+        Lower: Text;
+        Id: Text;
+    begin
+        Assert.IsFalse(Content.Contains('ZX-LEAK'), 'Marker in ' + Context);
+        Lower := LowerCase(Content);
+        foreach Id in Ids do
+            Assert.IsFalse(Lower.Contains(Id), 'Source SystemId in ' + Context);
+    end;
+
+    local procedure MsgAssertRunRowsSafe(RunId: Guid; Ids: List of [Text])
+    var
+        CopyRun: Record Origo.Bifrost.Orchestrator."Copy Table Run ori";
+        Issue: Record Origo.Bifrost.Orchestrator."Copy Table Run Issue ori";
+        Row: RecordRef;
+    begin
+        CopyRun.Get(RunId);
+        Row.GetTable(CopyRun);
+        MsgAssertRowSafe(Row, Ids, 'Copy Table Run');
+        Issue.SetRange("Run ID", RunId);
+        if Issue.FindSet() then
+            repeat
+                Row.GetTable(Issue);
+                MsgAssertRowSafe(Row, Ids, 'Copy Table Run Issue');
+            until Issue.Next() = 0;
+    end;
+
+    local procedure MsgAssertMessagesSafe(Since: DateTime; Ids: List of [Text])
+    var
+        Metadata: Record AllObjWithCaption;
+        Messages: RecordRef;
+        Readable: Integer;
+    begin
+        // Foundation keeps Message ori internal; read the persisted request/response blobs without consuming internals.
+        Metadata.SetRange("Object Type", Metadata."Object Type"::Table);
+        Metadata.SetRange("Object Name", 'Message ori');
+        Metadata.FindFirst();
+        Messages.Open(Metadata."Object ID");
+        Messages.Field(Messages.SystemCreatedAtNo()).SetFilter('>=%1', Since);
+        Assert.IsTrue(Messages.FindSet(), 'The message types persisted their messages');
+        repeat
+            if MsgAssertRowSafe(Messages, Ids, 'Message ori') then
+                Readable += 1;
+        until Messages.Next() = 0;
+        Messages.Close();
+        Assert.IsTrue(Readable > 0, 'The persisted message bodies are readable text');
+    end;
+
+    /// <summary>Checks every field of a row, Blob content included; returns true when a Blob holds a JSON status (readable, not compressed).</summary>
+    local procedure MsgAssertRowSafe(var Row: RecordRef; Ids: List of [Text]; Context: Text) HasStatus: Boolean
+    var
+        TempBlob: Codeunit "Temp Blob";
+        Field: FieldRef;
+        InStream: InStream;
+        Content: Text;
+        Chunk: Text;
+        Index: Integer;
+    begin
+        for Index := 1 to Row.FieldCount() do begin
+            Field := Row.FieldIndex(Index);
+            if Field.Type = FieldType::Blob then begin
+                Field.CalcField();
+                Clear(TempBlob);
+                TempBlob.FromFieldRef(Field);
+                Content := '';
+                if TempBlob.HasValue() then begin
+                    TempBlob.CreateInStream(InStream, TextEncoding::UTF8);
+                    while not InStream.EOS() do begin
+                        InStream.ReadText(Chunk);
+                        Content += Chunk;
+                    end;
+                end;
+                if Content.Contains('"status"') then
+                    HasStatus := true;
+            end else
+                Content := Format(Field.Value, 0, 9);
+            MsgAssertNoLeak(Content, Ids, Context + ' field ' + Field.Name);
+        end;
     end;
 
     local procedure MsgGetInt(Response: JsonObject; KeyName: Text): Integer
