@@ -92,7 +92,7 @@ codeunit 10035486 "Copy Enqueue Msg ori" implements "Msg Interface ori", "Msg Di
         Parts: Codeunit "Orch B1 Contract Parts ori";
         Preconditions: JsonArray;
     begin
-        Effect := Parts.Effect('write', 'Creates one Job Queue Entry for Copy Table Job Queue ori that runs as the caller and carries the confirmed version. The job then copies in committed batches.', false, '', Preconditions);
+        Effect := Parts.Effect('write', 'Creates one Job Queue Entry for the copy job that runs as the caller and carries the confirmed version. The job then copies in committed batches.', false, '', Preconditions);
         exit(true);
     end;
 
