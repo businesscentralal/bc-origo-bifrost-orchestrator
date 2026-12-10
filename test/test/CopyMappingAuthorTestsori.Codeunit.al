@@ -103,7 +103,7 @@ codeunit 96474 "Copy Mapping Author Tests ori"
         Rule.Get(MappingId, 2);
         Fields.OpenEdit();
         Fields.GoToRecord(Rule);
-        Fields.Transform.AssertEquals('Constant');
+        Fields.Transform.AssertEquals(Rule.Transform::Constant);
         Fields."Source Field ID".AssertEquals(0);
         Fields."Argument 1".AssertEquals('ValitorPay');
         Fields."Destination Field Caption".AssertEquals('Provider');
@@ -1022,7 +1022,7 @@ codeunit 96474 "Copy Mapping Author Tests ori"
         Fields.Filter.SetFilter("Mapping ID", Format(MappingId, 0, 4));
         Fields.New();
         Fields."Destination Field ID".SetValue(2);
-        Fields.Transform.SetValue('Constant');
+        Fields.Transform.SetValue(Enum::"Copy Transform ori"::Constant);
         Fields."Argument 1".SetValue('X301-CREATED');
         Fields.Close();
         Rule.Get(MappingId, 2);
@@ -1095,7 +1095,7 @@ codeunit 96474 "Copy Mapping Author Tests ori"
         Fields.Filter.SetFilter("Mapping ID", Format(MappingId, 0, 4));
         Fields.New();
         Fields."Destination Field ID".SetValue(8);
-        Fields.Transform.SetValue('Constant');
+        Fields.Transform.SetValue(Enum::"Copy Transform ori"::Constant);
         Fields."Argument 1".SetValue('X301-FOREIGN');
         Fields.Close();
     end;
@@ -1120,9 +1120,9 @@ codeunit 96474 "Copy Mapping Author Tests ori"
         Fields.GoToRecord(Rule);
         Hooks.SetRestrictions(false, false, true);
         BindSubscription(Hooks);
-        asserterror Fields.Transform.SetValue('Constant');
+        asserterror Fields.Transform.SetValue(Enum::"Copy Transform ori"::Constant);
         Assert.ExpectedError('ClassificationDowngrade');
-        asserterror Fields.Transform.SetValue('ValueMap');
+        asserterror Fields.Transform.SetValue(Enum::"Copy Transform ori"::ValueMap);
         Assert.ExpectedError('ClassificationDowngrade');
         asserterror Fields."Source Field ID".SetValue(3);
         Assert.ExpectedError('ClassificationDowngrade');
@@ -1170,6 +1170,83 @@ codeunit 96474 "Copy Mapping Author Tests ori"
         UnbindSubscription(Hooks);
         Assert.IsFalse(Rule.Get(MappingId, 2), 'A policy-refused field is omitted');
         Cleanup(MappingId);
+    end;
+
+    /// <summary>#283 AC11: page-authored and Data.Records.Set-authored rules copy identical typed rows.</summary>
+    [Test]
+    procedure AC283_AC11_AuthoringPathsEqual()
+    var
+        Mapping: Record "Copy Table Mapping ori";
+        Source: Record "Copy Marker Source ori";
+        Target: Record "Copy Marker Target ori";
+        CopyRun: Record Origo.Bifrost.Orchestrator."Copy Table Run ori";
+        Engine: Codeunit "Internal Copy Table ori";
+        Fields: TestPage "Copy Fields Mapping ori";
+        PageMappingId: Guid;
+        ApiMappingId: Guid;
+        EmptyId: Guid;
+        Row: JsonObject;
+        ExpectedValue: Text;
+    begin
+        // Story #283 AC11 | Time: none | Risk: both authoring surfaces must reach the same rule engine.
+        Initialize();
+        Source.DeleteAll();
+        Target.DeleteAll();
+        Source.Init();
+        Source."No." := 1;
+        Source.Value := 'XBIFT-283-SOURCE';
+        Source.Insert();
+        PageMappingId := CreateHeader();
+        Mapping.Get(PageMappingId);
+        Mapping."Source Table ID" := Database::"Copy Marker Source ori";
+        Mapping."Destination Table ID" := Database::"Copy Marker Target ori";
+        Mapping."Match Strategy" := Mapping."Match Strategy"::PrimaryKey;
+        Mapping."Conflict Mode" := Mapping."Conflict Mode"::InsertOrModify;
+        Mapping.Modify(true);
+        Commit();
+        Fields.OpenEdit();
+        Fields.Filter.SetFilter("Mapping ID", Format(PageMappingId, 0, 4));
+        Fields.New();
+        Fields."Destination Field ID".SetValue(1);
+        Fields."Source Field ID".SetValue(1);
+        Fields.New();
+        Fields."Destination Field ID".SetValue(2);
+        Fields.Transform.SetValue(Enum::"Copy Transform ori"::Constant);
+        Fields."Argument 1".SetValue('XBIFT-283-CONSTANT');
+        Fields.Close();
+        Commit();
+        Mapping.Get(PageMappingId);
+        Mapping.CopyTableData(true);
+        Target.Get(1);
+        ExpectedValue := Target.Value;
+        Assert.AreEqual('XBIFT-283-CONSTANT', ExpectedValue, 'Page-authored source-less constant copied');
+        Target.DeleteAll();
+        Commit();
+        ApiMappingId := CreateGuid();
+        Row := HeaderRow(ApiMappingId);
+        Row.Replace('Source Table ID', Database::"Copy Marker Source ori");
+        Row.Replace('Destination Table ID', Database::"Copy Marker Target ori");
+        Row.Replace('Match Strategy', 'PrimaryKey');
+        Row.Replace('Conflict Mode', 'InsertOrModify');
+        SetRow(Database::"Copy Table Mapping ori", Row, true);
+        Row := RuleRow(ApiMappingId, 1);
+        Row.Add('Source Field ID', 1);
+        SetRow(Database::"Copy Field Rule ori", Row, true);
+        Row := RuleRow(ApiMappingId, 2);
+        Row.Add('Transform', 'Constant');
+        Row.Add('Argument 1', 'XBIFT-283-CONSTANT');
+        SetRow(Database::"Copy Field Rule ori", Row, true);
+        Commit();
+        Engine.Execute(ApiMappingId, EmptyId, false, CopyRun);
+        Assert.AreEqual(CopyRun.Status::Completed, CopyRun.Status, 'Headless entry completed');
+        Assert.AreEqual(1, Target.Count(), 'Same destination row count');
+        Target.Get(1);
+        Assert.AreEqual(ExpectedValue, Target.Value, 'Both authoring paths copy identical values');
+        Cleanup(PageMappingId);
+        Cleanup(ApiMappingId);
+        Target.DeleteAll();
+        Source.DeleteAll();
+        Commit();
     end;
 
     local procedure CreateHeader(): Guid
@@ -1411,7 +1488,19 @@ codeunit 96474 "Copy Mapping Author Tests ori"
     local procedure Cleanup(MappingId: Guid)
     var
         Mapping: Record "Copy Table Mapping ori";
+        CopyRun: Record Origo.Bifrost.Orchestrator."Copy Table Run ori";
+        Issue: Record Origo.Bifrost.Orchestrator."Copy Table Run Issue ori";
+        KeyMap: Record Origo.Bifrost.Orchestrator."Copy Key Map ori";
     begin
+        CopyRun.SetRange("Mapping ID", MappingId);
+        if CopyRun.FindSet() then
+            repeat
+                Issue.SetRange("Run ID", CopyRun.ID);
+                Issue.DeleteAll();
+            until CopyRun.Next() = 0;
+        CopyRun.DeleteAll();
+        KeyMap.SetRange("Mapping ID", MappingId);
+        KeyMap.DeleteAll();
         if Mapping.Get(MappingId) then
             Mapping.Delete(true);
         if CreatedMappings.Contains(MappingId) then
@@ -1494,5 +1583,91 @@ codeunit 96474 "Copy Mapping Author Tests ori"
             IsRestricted := true;
         if RestrictParentField and (TableNo = Database::"Test Copy Author Target ori") and (FieldNo = 2) then
             IsRestricted := true;
+    end;
+
+    /// <summary>#283: repeats the acceptance scenarios under language 1033, restoring the session language afterwards.</summary>
+    [Test]
+    procedure AC283_BilingualRegression1033()
+    var
+        SavedLanguage: Integer;
+    begin
+        SavedLanguage := GlobalLanguage();
+        GlobalLanguage(1033);
+        AC01_CardTokenDefinitionRoundTrip();
+        AC02_RestrictedTargetIsNotStored();
+        AC02_RestrictedSourceIsNotStored();
+        AC02_ConfigTargetRefused();
+        AC03_ForeignOwnerHiddenAndRefused();
+        AC03_OpenCardRefusesForeignCaller();
+        AC03_LegacyFieldOwnerCheck();
+        AC04_AC05_VersionAndBlocked();
+        AC04_ChildChangesBumpOnce();
+        AC04_ValueMapConstantBumpsOnce();
+        AC04_ValueMapDefaultBumpsOnce();
+        AC04_ValueMapDirectChanges();
+        AC04_ValueMapStagedDefault();
+        AC06_ClassificationDowngrade();
+        AC06_LengthBoundary();
+        AC06_RestrictedFilterRefused();
+        AC09_TriggerOptionsCanBeDisabled();
+        AC04_DispatcherInsertAndNoOpVersions();
+        AC04_StagedRuleUsesIncomingDefinition();
+        AC04_CodeUniquenessPreservesBlankRows();
+        AC06_InvalidMapLiteralAndRegexRefused();
+        AC03_ForeignValueMapAndEntryRefused();
+        AC06_ClassificationIcelandic();
+        AC07_RunTablesArePrivate();
+        AC06_InvalidMatchAndParentReferences();
+        AC06_ParentKeyReadPolicy();
+        AC06_ApplyTextTransformBoundaries();
+        AC301_PageCreatesConstantRule();
+        AC283_AC11_AuthoringPathsEqual();
+        AC301_PageForeignOwnerIsRefused();
+        AC301_PageSensitivityIsRefused();
+        AC301_CardSuggestsRulesOneVersion();
+        GlobalLanguage(SavedLanguage);
+    end;
+
+    /// <summary>#283: repeats the acceptance scenarios under language 1039, restoring the session language afterwards.</summary>
+    [Test]
+    procedure AC283_BilingualRegression1039()
+    var
+        SavedLanguage: Integer;
+    begin
+        SavedLanguage := GlobalLanguage();
+        GlobalLanguage(1039);
+        AC01_CardTokenDefinitionRoundTrip();
+        AC02_RestrictedTargetIsNotStored();
+        AC02_RestrictedSourceIsNotStored();
+        AC02_ConfigTargetRefused();
+        AC03_ForeignOwnerHiddenAndRefused();
+        AC03_OpenCardRefusesForeignCaller();
+        AC03_LegacyFieldOwnerCheck();
+        AC04_AC05_VersionAndBlocked();
+        AC04_ChildChangesBumpOnce();
+        AC04_ValueMapConstantBumpsOnce();
+        AC04_ValueMapDefaultBumpsOnce();
+        AC04_ValueMapDirectChanges();
+        AC04_ValueMapStagedDefault();
+        AC06_ClassificationDowngrade();
+        AC06_LengthBoundary();
+        AC06_RestrictedFilterRefused();
+        AC09_TriggerOptionsCanBeDisabled();
+        AC04_DispatcherInsertAndNoOpVersions();
+        AC04_StagedRuleUsesIncomingDefinition();
+        AC04_CodeUniquenessPreservesBlankRows();
+        AC06_InvalidMapLiteralAndRegexRefused();
+        AC03_ForeignValueMapAndEntryRefused();
+        AC06_ClassificationIcelandic();
+        AC07_RunTablesArePrivate();
+        AC06_InvalidMatchAndParentReferences();
+        AC06_ParentKeyReadPolicy();
+        AC06_ApplyTextTransformBoundaries();
+        AC301_PageCreatesConstantRule();
+        AC283_AC11_AuthoringPathsEqual();
+        AC301_PageForeignOwnerIsRefused();
+        AC301_PageSensitivityIsRefused();
+        AC301_CardSuggestsRulesOneVersion();
+        GlobalLanguage(SavedLanguage);
     end;
 }

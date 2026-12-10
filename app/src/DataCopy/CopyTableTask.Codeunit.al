@@ -8,6 +8,9 @@ codeunit 10035578 "Copy Table Task ori"
 {
     Access = Public;
 
+    var
+        MappingCheck: Codeunit "Copy Mapping Check ori";
+
     trigger OnRun()
     begin
         StartDataTransfer();
@@ -22,6 +25,7 @@ codeunit 10035578 "Copy Table Task ori"
         IsHandled: Boolean;
         CopyTableDataInterface: Interface "Copy Table Data Transfer ori";
     begin
+        MappingCheck.CheckExecutionOwner(CopyTableMapping.ID);
         OnBeforeCopyTableData(CopyTableMapping, Progress, IsHandled);
         if IsHandled then
             exit;
@@ -29,6 +33,19 @@ codeunit 10035578 "Copy Table Task ori"
         CopyTableDataInterface := CopyTableMapping."Copy Method";
         CopyTableDataInterface.TransferTableData(CopyTableMapping, Progress, UpdateCopyCount);
         OnAfterCopyTableData(CopyTableDataInterface, CopyTableMapping, Progress);
+    end;
+
+    /// <summary>Checks ownership before confirmation and keeps the headless path free of dialogs.</summary>
+    procedure ConfirmAndCopy(var Mapping: Record "Copy Table Mapping ori"; var Progress: Codeunit "Copy Table Progress Dialog ori"; HideDialog: Boolean; Confirmation: Text)
+    begin
+        MappingCheck.CheckExecutionOwner(Mapping.ID);
+        if not HideDialog then begin
+            Mapping.CalcFields("Source Table Caption", "Destination Table Caption");
+            if not Confirm(Confirmation, false, Mapping."Source Table Caption", Mapping."Destination Table Caption") then
+                exit;
+            Progress.OpenCopyCountMax(Mapping."Source Table Caption", Mapping.GetTableNoOfEntries());
+        end;
+        CopyTableData(Mapping, Progress, not HideDialog);
     end;
 
     /// <summary>Copies every table mapping not marked Manual Copy, parents before children.</summary>
@@ -43,6 +60,7 @@ codeunit 10035578 "Copy Table Task ori"
         if IsHandled then
             exit;
 
+        CopyTableMapping.SetRange(SystemModifiedBy, MappingCheck.GetCallerUserSecurityId());
         CopyTableMapping.SetRange("Manual Copy", false);
         Progress.OpenCopyCountMax(TableDataTok, CopyTableMapping.Count());
         CopyChildTables(0, Progress);
@@ -54,6 +72,7 @@ codeunit 10035578 "Copy Table Task ori"
         CopyTableMapping: Record "Copy Table Mapping ori";
     begin
         CopyTableMapping.SetCurrentKey("Parent Source Table ID", "Has Children", "Destination Table ID");
+        CopyTableMapping.SetRange(SystemModifiedBy, MappingCheck.GetCallerUserSecurityId());
         CopyTableMapping.SetRange("Manual Copy", false);
         CopyTableMapping.SetRange("Parent Source Table ID", ParentSourceTableID);
         CopyTableMapping.SetAutoCalcFields("Source Table Caption");

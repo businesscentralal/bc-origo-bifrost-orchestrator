@@ -2,6 +2,7 @@ namespace Origo.Bifrost.Orchestrator.Test;
 
 using Origo.Bifrost.Orchestrator;
 using System.Diagnostics;
+using System.Environment;
 using System.IO;
 using System.TestLibraries.Utilities;
 using System.Threading;
@@ -17,7 +18,7 @@ codeunit 96476 "Data Copy Tests ori"
 {
     Subtype = Test;
     TestPermissions = Disabled;
-
+    EventSubscriberInstance = Manual;
     var
         Assert: Codeunit "Library Assert";
 
@@ -173,19 +174,17 @@ codeunit 96476 "Data Copy Tests ori"
         Commit();
     end;
 
-    /// <summary>AC04: a copy into a destination the change log write guard does not cover is refused by Foundation; nothing is written.</summary>
+    /// <summary>AC5 (#283): a stale mapping to a HARD-restricted destination is refused before native writes.</summary>
     [Test]
     procedure AC04_GuardedDestinationIsRefused()
     var
         Mapping: Record "Copy Table Mapping ori";
         Parent: Record "Test Copy Parent ori";
         Child: Record "Test Copy Child ori";
-        Coverage: Record "Change Log Setup (Table)";
         Prefix: Code[10];
     begin
         ResetFixtures();
-        // [GIVEN] The destination table has no change-log coverage; the production guard is on
-        Assert.IsFalse(Coverage.Get(Database::"Test Copy Parent ori"), 'Negative fixture destination has no coverage');
+        // #283 AC5 replaces the guarded writer with a native, runtime policy refusal.
         Prefix := NewPrefix();
         Child.Init();
         Child.Code := Prefix + '1';
@@ -193,16 +192,17 @@ codeunit 96476 "Data Copy Tests ori"
         Child.Insert(true);
         CreateMapping(Mapping, Database::"Test Copy Child ori", Database::"Test Copy Parent ori", 0, true);
         SetPrefixFilter(Mapping, Prefix);
+        // Simulate stale authoring metadata: the runtime must recheck this HARD target.
+        Mapping."Destination Table ID" := Database::"Job Queue Entry";
+        Mapping.Modify(false);
         Commit();
-
-        // [WHEN] Copy Table Data runs
         asserterror Mapping.CopyTableData(true);
-
-        // [THEN] Foundation's own refusal stops the copy and the destination stays empty
-        Assert.ExpectedError('BlockedByWriteGuard');
+        Assert.ExpectedError('ORI-COPY-Policy');
         Assert.IsFalse(Parent.Get(Prefix + '1'), 'Refused destination remains absent');
-        Mapping.Find();
+        Mapping.Get(Mapping.ID);
         Assert.AreEqual(0DT, Mapping."Last Copy Time", 'A refused copy is not stamped');
+        Mapping."Destination Table ID" := Database::"Test Copy Parent ori";
+        Mapping.Modify(false);
         DeleteMapping(Mapping);
         Child.Get(Prefix + '1');
         Child.Delete(true);
@@ -286,7 +286,7 @@ codeunit 96476 "Data Copy Tests ori"
         Rule.Get(Mapping.ID, 2);
         Fields.OpenEdit();
         Fields.GoToRecord(Rule);
-        Fields.Transform.SetValue('Constant');
+        Fields.Transform.SetValue(Rule.Transform::Constant);
         Fields."Source Field ID".SetValue(0);
         Fields."Argument 1".SetValue('X301-CONSTANT');
         Fields.Close();
@@ -398,7 +398,7 @@ codeunit 96476 "Data Copy Tests ori"
         Commit();
         Mapping.Find();
         asserterror Mapping.CopyTableData(true);
-        Assert.ExpectedError('InvalidRule');
+        Assert.ExpectedError('ORI-COPY-Policy');
         Assert.IsFalse(GetLastErrorText().Contains('X301-PRIVATE-VALUE'), 'No source value in error');
         Rule.Get(Mapping.ID, 3);
         Rule.Transform := Rule.Transform::Copy;
@@ -407,7 +407,7 @@ codeunit 96476 "Data Copy Tests ori"
         Commit();
         Mapping.Find();
         asserterror Mapping.CopyTableData(true);
-        Assert.ExpectedError('InvalidRule');
+        Assert.ExpectedError('ORI-COPY-Policy');
         Assert.IsFalse(GetLastErrorText().Contains('X301-PRIVATE-VALUE'), 'Invalid converted line contains no value');
         Assert.IsFalse(Child.Get(Prefix + '1'), 'Neither failure creates a destination');
         Rule.Get(Mapping.ID, 3);
@@ -597,7 +597,7 @@ codeunit 96476 "Data Copy Tests ori"
         Mapping: Record "Copy Table Mapping ori";
     begin
         Mapping.SetFilter("Source Table ID", '%1|%2', Database::"Test Copy Parent ori", Database::"Test Copy Child ori");
-        Mapping.DeleteAll(true);
+        DeleteFixtureMappings(Mapping);
         RemoveCoverage(Database::"Test Copy Parent ori");
         RemoveCoverage(Database::"Test Copy Child ori");
     end;
@@ -634,6 +634,7 @@ codeunit 96476 "Data Copy Tests ori"
         Mapping.Validate("Destination Table ID", DestinationTableId);
         Mapping."Parent Source Table ID" := ParentSourceTableId;
         Mapping."Manual Copy" := ManualCopy;
+        Mapping."Conflict Mode" := Mapping."Conflict Mode"::InsertOrModify;
         Mapping.Insert(true);
         Mapping.SelectAllFields();
     end;
@@ -782,4 +783,1195 @@ codeunit 96476 "Data Copy Tests ori"
 
     var
         WasActivatedByTest: Boolean;
+
+    var
+        NativeCaller: Guid;
+        BoundaryMapping: Guid;
+        BoundaryAction: Integer;
+        NativeRestrictTarget: Boolean;
+        NativeRestrictSource: Boolean;
+
+    /// <summary>#283 AC1: native typed copy leaves the Foundation message queue unchanged.</summary>
+    [Test]
+    procedure AC283_AC1_NativeCopyThreeRows()
+    var
+        Mapping: Record "Copy Table Mapping ori";
+        CopyRun: Record Origo.Bifrost.Orchestrator."Copy Table Run ori";
+        Target: Record "Copy Marker Target ori";
+        Engine: Codeunit "Internal Copy Table ori";
+        EmptyId: Guid;
+        BeforeMessages: Integer;
+    begin
+        // Assumption: fixture tables are owned test data, never customer records.
+        NativeSetup(Mapping, 3);
+        BeforeMessages := NativeCountMessages();
+        Engine.Execute(Mapping.ID, EmptyId, false, CopyRun);
+        Assert.AreEqual(CopyRun.Status::Completed, CopyRun.Status, 'Native copy completes');
+        Assert.AreEqual(3, CopyRun.Inserted, 'Three native inserts');
+        Assert.AreEqual(3, Target.Count(), 'Three target records');
+        Assert.AreEqual(BeforeMessages, NativeCountMessages(), 'No Message rows created');
+        Assert.AreEqual(Mapping.Version, CopyRun.Version, 'Version captured');
+        Mapping.Get(Mapping.ID);
+        Assert.AreEqual(CopyRun.Version, Mapping.Version, 'Last Copy Time does not touch Version');
+        Assert.AreNotEqual(0DT, Mapping."Last Copy Time", 'Completed copy stamped');
+        NativeCleanup();
+    end;
+
+    /// <summary>#283 AC2/AC3: validation and insert trigger switches work without Setup Mode.</summary>
+    [Test]
+    procedure AC283_AC2_AC3_HeaderOptions()
+    var
+        Mapping: Record "Copy Table Mapping ori";
+        CopyRun: Record Origo.Bifrost.Orchestrator."Copy Table Run ori";
+        Target: Record "Copy Marker Target ori";
+        Engine: Codeunit "Internal Copy Table ori";
+        EmptyId: Guid;
+    begin
+        NativeSetup(Mapping, 1);
+        Mapping."Validate Fields" := true;
+        Mapping."Run Insert Trigger" := true;
+        Mapping.Modify(true);
+        Commit();
+        Engine.Execute(Mapping.ID, EmptyId, false, CopyRun);
+        Target.Get(1);
+        Assert.IsTrue(Target.Validated, 'Header validation runs');
+        Assert.AreEqual(1, Target."Insert Marker", 'Insert trigger runs');
+        NativeSetup(Mapping, 1);
+        Mapping."Validate Fields" := false;
+        Mapping."Run Insert Trigger" := false;
+        Mapping.Modify(true);
+        Commit();
+        Engine.Execute(Mapping.ID, EmptyId, false, CopyRun);
+        Target.Get(1);
+        Assert.IsFalse(Target.Validated, 'Header disables validation');
+        Assert.AreEqual(0, Target."Insert Marker", 'Insert trigger disabled');
+        NativeCleanup();
+    end;
+
+    /// <summary>#283 AC2: the rule overrides the header in both directions.</summary>
+    [Test]
+    procedure AC283_AC2_RuleOverrides()
+    var
+        Mapping: Record "Copy Table Mapping ori";
+        Rule: Record "Copy Field Rule ori";
+        CopyRun: Record Origo.Bifrost.Orchestrator."Copy Table Run ori";
+        Target: Record "Copy Marker Target ori";
+        Engine: Codeunit "Internal Copy Table ori";
+        EmptyId: Guid;
+    begin
+        NativeSetup(Mapping, 1);
+        Mapping."Validate Fields" := false;
+        Mapping.Modify(true);
+        Rule.Get(Mapping.ID, 2);
+        Rule."Validate Field" := Rule."Validate Field"::Yes;
+        Rule.Modify(true);
+        Commit();
+        Engine.Execute(Mapping.ID, EmptyId, false, CopyRun);
+        Target.Get(1);
+        Assert.IsTrue(Target.Validated, 'Rule Yes overrides header false');
+        NativeSetup(Mapping, 1);
+        Mapping."Validate Fields" := true;
+        Mapping.Modify(true);
+        Rule.Get(Mapping.ID, 2);
+        Rule."Validate Field" := Rule."Validate Field"::No;
+        Rule.Modify(true);
+        Commit();
+        Engine.Execute(Mapping.ID, EmptyId, false, CopyRun);
+        Target.Get(1);
+        Assert.IsFalse(Target.Validated, 'Rule No overrides header true');
+        NativeCleanup();
+    end;
+
+    /// <summary>#283 AC3: modify trigger runs only when enabled and a value changes.</summary>
+    [Test]
+    procedure AC283_AC3_ModifyOptions()
+    var
+        Mapping: Record "Copy Table Mapping ori";
+        Source: Record "Copy Marker Source ori";
+        Target: Record "Copy Marker Target ori";
+        CopyRun: Record Origo.Bifrost.Orchestrator."Copy Table Run ori";
+        Engine: Codeunit "Internal Copy Table ori";
+        EmptyId: Guid;
+    begin
+        NativeSetup(Mapping, 1);
+        Mapping."Run Modify Trigger" := true;
+        Mapping.Modify(true);
+        Commit();
+        Engine.Execute(Mapping.ID, EmptyId, false, CopyRun);
+        Source.Get(1);
+        Source.Value := 'Changed';
+        Source.Modify();
+        Commit();
+        Engine.Execute(Mapping.ID, EmptyId, false, CopyRun);
+        Target.Get(1);
+        Assert.AreEqual(1, Target."Modify Marker", 'Modify trigger enabled');
+        Mapping.Get(Mapping.ID);
+        Mapping."Run Modify Trigger" := false;
+        Mapping.Modify(true);
+        Source.Value := 'Changed again';
+        Source.Modify();
+        Commit();
+        Engine.Execute(Mapping.ID, EmptyId, false, CopyRun);
+        Target.Get(1);
+        Assert.AreEqual(1, Target."Modify Marker", 'Modify trigger disabled');
+        Assert.AreEqual('Changed again', Target.Value, 'Native modify still writes');
+        NativeCleanup();
+    end;
+
+    /// <summary>#283 AC4/AC9: Stop rolls back the failed batch and resume continues from its checkpoint.</summary>
+    [Test]
+    procedure AC283_AC4_AC9_StopResume()
+    var
+        Mapping: Record "Copy Table Mapping ori";
+        Source: Record "Copy Marker Source ori";
+        Target: Record "Copy Marker Target ori";
+        CopyRun: Record Origo.Bifrost.Orchestrator."Copy Table Run ori";
+        Engine: Codeunit "Internal Copy Table ori";
+        EmptyId: Guid;
+        ResumeId: Guid;
+    begin
+        NativeSetup(Mapping, 5);
+        NativeOrderSource();
+        Mapping."Batch Size" := 2;
+        Mapping."Validate Fields" := true;
+        Mapping.Modify(true);
+        Source.Get(4);
+        Source.Value := 'ZX-LEAK-VALIDATE-4';
+        Source.Modify();
+        Commit();
+        Engine.Execute(Mapping.ID, EmptyId, false, CopyRun);
+        Assert.AreEqual(CopyRun.Status::Failed, CopyRun.Status, 'Stop fails one batch');
+        Assert.AreEqual(2, Target.Count(), 'Only first committed batch survives');
+        Assert.AreEqual(2, CopyRun.Inserted, 'Rolled back counters excluded');
+        NativeAssertSafe(CopyRun.ID);
+        ResumeId := CopyRun.ID;
+        Source.Value := 'Fixed';
+        Source.Modify();
+        Commit();
+        Engine.Execute(Mapping.ID, ResumeId, false, CopyRun);
+        Assert.AreEqual(CopyRun.Status::Completed, CopyRun.Status, 'Resume finishes');
+        Assert.AreEqual(5, Target.Count(), 'All five targets now present');
+        Assert.AreEqual(5, CopyRun.Inserted, 'Resume counts exactly five inserts');
+        NativeCleanup();
+    end;
+
+    /// <summary>#283 AC4/AC9: SkipRow catches an embedded marker and commits the other four rows.</summary>
+    [Test]
+    procedure AC283_AC4_AC9_SkipRow()
+    var
+        Mapping: Record "Copy Table Mapping ori";
+        Source: Record "Copy Marker Source ori";
+        Target: Record "Copy Marker Target ori";
+        CopyRun: Record Origo.Bifrost.Orchestrator."Copy Table Run ori";
+        Issue: Record Origo.Bifrost.Orchestrator."Copy Table Run Issue ori";
+        Engine: Codeunit "Internal Copy Table ori";
+        EmptyId: Guid;
+    begin
+        NativeSetup(Mapping, 5);
+        NativeOrderSource();
+        Mapping."Batch Size" := 2;
+        Mapping."On Error" := Mapping."On Error"::SkipRow;
+        Mapping."Run Insert Trigger" := true;
+        Mapping.Modify(true);
+        Source.Get(4);
+        Source.Value := 'ZX-LEAK-TRIGGER-4';
+        Source.Modify();
+        Commit();
+        Engine.Execute(Mapping.ID, EmptyId, false, CopyRun);
+        Assert.AreEqual(CopyRun.Status::Completed, CopyRun.Status, 'SkipRow completes');
+        Assert.AreEqual(4, Target.Count(), 'Four good rows survive');
+        Assert.AreEqual(4, CopyRun.Inserted, 'Only committed inserts counted');
+        Assert.AreEqual(1, CopyRun.Failed, 'One failure counted');
+        Issue.SetRange("Run ID", CopyRun.ID);
+        Assert.AreEqual(1, Issue.Count(), 'One aggregate issue');
+        Issue.FindFirst();
+        Assert.AreEqual(1, Issue.Count, 'Issue occurrence count');
+        NativeAssertSafe(CopyRun.ID);
+        NativeCleanup();
+    end;
+
+    /// <summary>#283 AC10: both preview modes leave all durable tables and trigger markers unchanged.</summary>
+    [Test]
+    procedure AC283_AC10_DryModes()
+    var
+        Mapping: Record "Copy Table Mapping ori";
+        Target: Record "Copy Marker Target ori";
+        Source: Record "Copy Marker Source ori";
+        Issue: Record Origo.Bifrost.Orchestrator."Copy Table Run Issue ori";
+        CopyRun: Record Origo.Bifrost.Orchestrator."Copy Table Run ori";
+        KeyMap: Record Origo.Bifrost.Orchestrator."Copy Key Map ori";
+        TempIssues: Record Origo.Bifrost.Orchestrator."Copy Table Run Issue ori" temporary;
+        Engine: Codeunit "Internal Copy Table ori";
+        RunCount: Integer;
+        IssueCount: Integer;
+        KeyMapCount: Integer;
+        WouldInsert: Integer;
+        WouldModify: Integer;
+        WouldSkip: Integer;
+    begin
+        NativeSetup(Mapping, 3);
+        Target.Init();
+        Target."No." := 1;
+        Target.Value := 'Existing';
+        Target.Insert(false);
+        Commit();
+        RunCount := CopyRun.Count();
+        IssueCount := Issue.Count();
+        KeyMapCount := KeyMap.Count();
+        Engine.Preview(Mapping.ID, false, false, WouldInsert, WouldModify, WouldSkip, TempIssues);
+        Assert.AreEqual(2, WouldInsert, 'Simulate predicts new rows');
+        Assert.AreEqual(1, WouldModify, 'Simulate predicts existing row');
+        Engine.Preview(Mapping.ID, true, false, WouldInsert, WouldModify, WouldSkip, TempIssues);
+        Assert.AreEqual(2, WouldInsert, 'Trial predicts new rows');
+        Assert.AreEqual(1, WouldModify, 'Trial predicts existing row');
+        Assert.AreEqual(1, Target.Count(), 'No inserts in preview');
+        Target.Get(1);
+        Assert.AreEqual('Existing', Target.Value, 'Existing row unchanged');
+        Assert.IsFalse(Target.Validated, 'No validation in preview');
+        Assert.AreEqual(0, Target."Insert Marker", 'No insert trigger');
+        Assert.AreEqual(0, Target."Modify Marker", 'No modify trigger');
+        Assert.AreEqual(3, Source.Count(), 'Source rows unchanged');
+        Assert.AreEqual(RunCount, CopyRun.Count(), 'Global run count unchanged');
+        Assert.AreEqual(IssueCount, Issue.Count(), 'Global issue count unchanged');
+        Assert.AreEqual(KeyMapCount, KeyMap.Count(), 'Global key-map count unchanged');
+        CopyRun.SetRange("Mapping ID", Mapping.ID);
+        KeyMap.SetRange("Mapping ID", Mapping.ID);
+        Assert.IsTrue(CopyRun.IsEmpty(), 'No run persisted');
+        Assert.IsTrue(KeyMap.IsEmpty(), 'No key-map persisted');
+        NativeCleanup();
+    end;
+
+    /// <summary>#283 AC6: foreign callers cannot execute, resume or enqueue another user's mapping.</summary>
+    [Test]
+    procedure AC283_AC6_ForeignCaller()
+    var
+        Mapping: Record "Copy Table Mapping ori";
+        CopyRun: Record Origo.Bifrost.Orchestrator."Copy Table Run ori";
+        Engine: Codeunit "Internal Copy Table ori";
+        Bound: Codeunit "Data Copy Tests ori";
+        EmptyId: Guid;
+        JobId: Guid;
+    begin
+        NativeSetup(Mapping, 1);
+        Bound.NativeSetCaller(CreateGuid());
+        BindSubscription(Bound);
+        asserterror Engine.Execute(Mapping.ID, EmptyId, false, CopyRun);
+        Assert.ExpectedError('ORI-COPY-NotFound');
+        asserterror JobId := Engine.Enqueue(Mapping.ID);
+        Assert.ExpectedError('ORI-COPY-NotFound');
+        asserterror Engine.Execute(Mapping.ID, CreateGuid(), false, CopyRun);
+        Assert.ExpectedError('ORI-COPY-NotFound');
+        UnbindSubscription(Bound);
+        NativeCleanup();
+    end;
+
+    /// <summary>#283 AC7: Blocked at a batch boundary stops and preserves the last committed checkpoint.</summary>
+    [Test]
+    procedure AC283_AC7_BlockedBoundary()
+    begin
+        NativeBoundaryCase(1, false);
+    end;
+
+    /// <summary>#283 AC7: a rule edit at a boundary invalidates the captured version.</summary>
+    [Test]
+    procedure AC283_AC7_VersionBoundary()
+    begin
+        NativeBoundaryCase(2, false);
+    end;
+
+    /// <summary>#283 AC7 edge: the last boundary still records Stopped instead of throwing.</summary>
+    [Test]
+    procedure AC283_AC7_FinalBoundary()
+    begin
+        NativeBoundaryCase(1, true);
+    end;
+
+    /// <summary>#283 AC7: a header edit stops the next batch and preserves its checkpoint.</summary>
+    [Test]
+    procedure AC283_AC7_HeaderBoundary()
+    begin
+        NativeBoundaryCase(3, false);
+    end;
+
+    /// <summary>#283 AC7: a value-map entry edit stops the next batch and preserves its checkpoint.</summary>
+    [Test]
+    procedure AC283_AC7_ValueMapBoundary()
+    begin
+        NativeBoundaryCase(4, false);
+    end;
+
+    /// <summary>#283 AC5: the public write-policy probe is rechecked before every batch.</summary>
+    [Test]
+    procedure AC283_AC5_PolicyBoundary()
+    begin
+        NativeBoundaryCase(5, false);
+    end;
+
+    /// <summary>#283 AC8: KeyMap AutoIncrement is idempotent without primary-key lookup.</summary>
+    [Test]
+    procedure AC283_AC8_KeyMapRepeat()
+    var
+        Mapping: Record "Copy Table Mapping ori";
+        Rule: Record "Copy Field Rule ori";
+        Target: Record "Copy Marker Target ori";
+        CopyRun: Record Origo.Bifrost.Orchestrator."Copy Table Run ori";
+        Engine: Codeunit "Internal Copy Table ori";
+        EmptyId: Guid;
+    begin
+        NativeSetup(Mapping, 3);
+        Mapping."Match Strategy" := Mapping."Match Strategy"::KeyMap;
+        Mapping.Modify(true);
+        Rule.Get(Mapping.ID, 1);
+        Rule.Transform := Rule.Transform::AutoIncrement;
+        Rule."Source Field ID" := 0;
+        Rule.Modify(true);
+        Commit();
+        Engine.Execute(Mapping.ID, EmptyId, false, CopyRun);
+        Assert.AreEqual(3, CopyRun.Inserted, 'First run inserts generated keys');
+        Engine.Execute(Mapping.ID, EmptyId, false, CopyRun);
+        Assert.AreEqual(0, CopyRun.Inserted, 'Second run uses key map');
+        Assert.AreEqual(3, Target.Count(), 'No duplicates');
+        NativeCleanup();
+    end;
+
+    /// <summary>#283 AC13: the page action refuses an empty mapping before writes.</summary>
+    [Test]
+    procedure AC283_AC13_PageNoRules()
+    begin
+        NativeNoRules(1);
+    end;
+
+    /// <summary>#283 AC13: run-all refuses an empty mapping before writes.</summary>
+    [Test]
+    procedure AC283_AC13_RunAllNoRules()
+    begin
+        NativeNoRules(2);
+    end;
+
+    /// <summary>#283 AC13: Job Queue refuses an empty mapping before writes.</summary>
+    [Test]
+    procedure AC283_AC13_JobNoRules()
+    begin
+        NativeNoRules(3);
+    end;
+
+    /// <summary>#283: the defensive entry refuses an open transaction before a run is written.</summary>
+    [Test]
+    procedure AC283_OpenTransaction()
+    var
+        Mapping: Record "Copy Table Mapping ori";
+        CopyRun: Record Origo.Bifrost.Orchestrator."Copy Table Run ori";
+        Engine: Codeunit "Internal Copy Table ori";
+        EmptyId: Guid;
+    begin
+        NativeSetup(Mapping, 1);
+        asserterror Engine.Execute(Mapping.ID, EmptyId, true, CopyRun);
+        Assert.ExpectedError('ORI-COPY-OpenTransaction');
+        CopyRun.SetRange("Mapping ID", Mapping.ID);
+        Assert.IsTrue(CopyRun.IsEmpty(), 'No run created');
+        NativeCleanup();
+    end;
+
+    local procedure DeleteFixtureMappings(var Mapping: Record "Copy Table Mapping ori")
+    begin
+        Mapping.SetCurrentKey("Parent Source Table ID");
+        while Mapping.FindLast() do
+            Mapping.Delete(true);
+    end;
+
+    local procedure NativeCountMessages(): Integer
+    var
+        Metadata: Record AllObjWithCaption;
+        Messages: RecordRef;
+        Result: Integer;
+    begin
+        // Foundation keeps the table internal; inspect its count without consuming internals.
+        Metadata.SetRange("Object Type", Metadata."Object Type"::Table);
+        Metadata.SetRange("Object Name", 'Message ori');
+        Metadata.FindFirst();
+        Messages.Open(Metadata."Object ID");
+        Result := Messages.Count();
+        Messages.Close();
+        exit(Result);
+    end;
+
+    local procedure NativeSetup(var Mapping: Record "Copy Table Mapping ori"; Rows: Integer)
+    var
+        Source: Record "Copy Marker Source ori";
+        Index: Integer;
+    begin
+        NativeCleanup();
+        for Index := 1 to Rows do begin
+            Source.Init();
+            Source."No." := Index;
+            Source.Value := 'ZX-LEAK-' + Format(Index, 0, 9);
+            Source.Amount := Index;
+            Source.Insert();
+        end;
+        CreateMapping(Mapping, Database::"Copy Marker Source ori", Database::"Copy Marker Target ori", 0, false);
+        Commit();
+    end;
+
+    local procedure NativeCleanup()
+    var
+        Mapping: Record "Copy Table Mapping ori";
+        Source: Record "Copy Marker Source ori";
+        SourceLine: Record "Copy Marker Line Source ori";
+        TargetLine: Record "Copy Marker Line Target ori";
+        Target: Record "Copy Marker Target ori";
+        CopyRun: Record Origo.Bifrost.Orchestrator."Copy Table Run ori";
+        Issue: Record Origo.Bifrost.Orchestrator."Copy Table Run Issue ori";
+        KeyMap: Record Origo.Bifrost.Orchestrator."Copy Key Map ori";
+    begin
+        Mapping.SetFilter("Source Table ID", '%1|%2', Database::"Copy Marker Source ori", Database::"Copy Marker Line Source ori");
+        if Mapping.FindSet() then
+            repeat
+                CopyRun.SetRange("Mapping ID", Mapping.ID);
+                if CopyRun.FindSet() then
+                    repeat
+                        Issue.SetRange("Run ID", CopyRun.ID);
+                        Issue.DeleteAll();
+                    until CopyRun.Next() = 0;
+                CopyRun.DeleteAll();
+                KeyMap.SetRange("Mapping ID", Mapping.ID);
+                KeyMap.DeleteAll();
+            until Mapping.Next() = 0;
+        DeleteFixtureMappings(Mapping);
+        SourceLine.DeleteAll();
+        TargetLine.DeleteAll();
+        Source.DeleteAll();
+        Target.DeleteAll();
+        Commit();
+    end;
+
+    local procedure NativeOrderSource()
+    var
+        Source: Record "Copy Marker Source ori";
+        Index: Integer;
+        OrderedId: Guid;
+    begin
+        // Set deterministic ascending SystemIds before the batch test, never expose them in results.
+        Source.DeleteAll();
+        for Index := 1 to 5 do begin
+            Source.Init();
+            Source."No." := Index;
+            Source.Value := 'ZX-LEAK-' + Format(Index, 0, 9);
+            Evaluate(OrderedId, '00000000-0000-0000-0000-00000000000' + Format(Index, 0, 9));
+            Source.SystemId := OrderedId;
+            Source.Insert(false, true);
+        end;
+    end;
+
+    local procedure NativeNoRules(EntryPoint: Integer)
+    var
+        Mapping: Record "Copy Table Mapping ori";
+        Rule: Record "Copy Field Rule ori";
+        Target: Record "Copy Marker Target ori";
+        Job: Record "Job Queue Entry";
+        Task: Codeunit "Copy Table Task ori";
+    begin
+        NativeSetup(Mapping, 1);
+        Rule.SetRange("Mapping ID", Mapping.ID);
+        Rule.DeleteAll(true);
+        Commit();
+        case EntryPoint of
+            1: asserterror Mapping.CopyTableData(true);
+            2: asserterror Task.StartDataTransfer();
+            3: begin
+                Job."Record ID to Process" := Mapping.RecordId();
+                asserterror Codeunit.Run(Codeunit::"Copy Table Job Queue ori", Job);
+            end;
+        end;
+        Assert.ExpectedError('ORI-COPY-NoFieldRules');
+        Assert.IsTrue(Target.IsEmpty(), 'Empty mapping writes nothing');
+        NativeCleanup();
+    end;
+
+    local procedure NativeAssertSafe(RunId: Guid)
+    var
+        CopyRun: Record Origo.Bifrost.Orchestrator."Copy Table Run ori";
+        Issue: Record Origo.Bifrost.Orchestrator."Copy Table Run Issue ori";
+        Row: RecordRef;
+        Index: Integer;
+    begin
+        CopyRun.Get(RunId);
+        Row.GetTable(CopyRun);
+        for Index := 1 to Row.FieldCount() do
+            Assert.IsFalse(Format(Row.FieldIndex(Index).Value, 0, 9).Contains('ZX-LEAK-'), 'No marker in run');
+        Issue.SetRange("Run ID", RunId);
+        if Issue.FindSet() then
+            repeat
+                Row.GetTable(Issue);
+                for Index := 1 to Row.FieldCount() do
+                    Assert.IsFalse(Format(Row.FieldIndex(Index).Value, 0, 9).Contains('ZX-LEAK-'), 'No marker in issues');
+            until Issue.Next() = 0;
+    end;
+
+    local procedure NativeBoundaryCase(Action: Integer; LastBatch: Boolean)
+    var
+        Mapping: Record "Copy Table Mapping ori";
+        ValueMap: Record "Copy Value Map ori";
+        Entry: Record "Copy Value Map Entry ori";
+        CopyRun: Record Origo.Bifrost.Orchestrator."Copy Table Run ori";
+        Target: Record "Copy Marker Target ori";
+        KeyMap: Record Origo.Bifrost.Orchestrator."Copy Key Map ori";
+        Engine: Codeunit "Internal Copy Table ori";
+        Bound: Codeunit "Data Copy Tests ori";
+        EmptyId: Guid;
+    begin
+        NativeSetup(Mapping, 3);
+        Mapping."Batch Size" := 1;
+        if LastBatch then
+            Mapping."Batch Size" := 3;
+        Mapping.Modify(true);
+        if Action = 4 then begin
+            ValueMap.Init();
+            ValueMap."Mapping ID" := Mapping.ID;
+            ValueMap.Code := 'X283-BOUNDARY';
+            ValueMap.Insert(true);
+            Entry.Init();
+            Entry."Mapping ID" := Mapping.ID;
+            Entry.Code := ValueMap.Code;
+            Entry."From" := 'X283-FROM';
+            Entry."To" := 'X283-INITIAL';
+            Entry.Insert(true);
+        end;
+        Commit();
+        Bound.NativeSetBoundary(Mapping.ID, Action);
+        BindSubscription(Bound);
+        Engine.Execute(Mapping.ID, EmptyId, false, CopyRun);
+        UnbindSubscription(Bound);
+        Assert.AreEqual(CopyRun.Status::Stopped, CopyRun.Status, 'Boundary stop recorded');
+        if Action = 6 then
+            Assert.AreEqual(CopyRun."Issue Code"::Policy, CopyRun."Issue Code", 'Source policy loss is coded');
+        if LastBatch then
+            Assert.AreEqual(3, Target.Count(), 'Last batch committed')
+        else
+            Assert.AreEqual(1, Target.Count(), 'First batch committed');
+        KeyMap.Get(Mapping.ID, EmptyId);
+        Assert.IsFalse(IsNullGuid(KeyMap.Checkpoint), 'Checkpoint preserved');
+        Mapping.Get(Mapping.ID);
+        Assert.AreEqual(0DT, Mapping."Last Copy Time", 'Stopped run not stamped');
+        NativeCleanup();
+    end;
+
+    /// <summary>Configures the existing two-user seam for this test instance only.</summary>
+    procedure NativeSetCaller(Caller: Guid)
+    begin
+        NativeCaller := Caller;
+    end;
+
+    /// <summary>Configures a change through the real batch-boundary event.</summary>
+    procedure NativeSetBoundary(MappingId: Guid; Action: Integer)
+    begin
+        BoundaryMapping := MappingId;
+        BoundaryAction := Action;
+        NativeRestrictTarget := false;
+        NativeRestrictSource := false;
+    end;
+
+    [EventSubscriber(ObjectType::Codeunit, Codeunit::"Copy Mapping Check ori", 'OnBeforeGetCallerUserSecurityId', '', false, false)]
+    local procedure NativeCallerSeam(var CallerUserSecurityId: Guid)
+    begin
+        if not IsNullGuid(NativeCaller) then
+            CallerUserSecurityId := NativeCaller;
+    end;
+
+    [EventSubscriber(ObjectType::Codeunit, Codeunit::"Internal Copy Table ori", 'OnAfterCopyBatch', '', false, false)]
+    local procedure NativeBatchBoundary(MappingId: Guid; RunId: Guid; BatchNo: Integer)
+    var
+        Mapping: Record "Copy Table Mapping ori";
+        Rule: Record "Copy Field Rule ori";
+        Entry: Record "Copy Value Map Entry ori";
+    begin
+        if (MappingId <> BoundaryMapping) or (BatchNo <> 1) then
+            exit;
+        Mapping.Get(MappingId);
+        case BoundaryAction of
+            1:
+                begin
+                    Mapping.Blocked := true;
+                    Mapping.Modify(true);
+                end;
+            2:
+                begin
+                    Rule.Get(MappingId, 2);
+                    Rule."Validate Field" := Rule."Validate Field"::No;
+                    Rule.Modify(true);
+                end;
+            3:
+                begin
+                    Mapping.Description := 'X283-CHANGED';
+                    Mapping.Modify(true);
+                end;
+            4:
+                begin
+                    Entry.Get(MappingId, 'X283-BOUNDARY', 'X283-FROM');
+                    Entry."To" := 'X283-CHANGED';
+                    Entry.Modify(true);
+                end;
+            5:
+                NativeRestrictTarget := true;
+            6:
+                NativeRestrictSource := true;
+        end;
+        Commit();
+    end;
+
+
+    [EventSubscriber(ObjectType::Table, Database::Origo.Bifrost."Message Argument ori", 'OnAfterIsTableWriteRestrictedForDataRecords', '', false, false)]
+    local procedure NativeTargetPolicy(TableNo: Integer; Force: Boolean; var IsRestricted: Boolean)
+    begin
+        if NativeRestrictTarget and (TableNo = Database::"Copy Marker Target ori") then
+            IsRestricted := true;
+    end;
+
+    /// <summary>#283 AC4: duplicate primary keys produce a coded aggregate without values.</summary>
+    [Test]
+    procedure AC283_AC4_DuplicateKey()
+    begin
+        NativeFailureCase(1);
+    end;
+
+    /// <summary>#283 AC4: bad transformed scalar text is caught as Conversion.</summary>
+    [Test]
+    procedure AC283_AC4_Conversion()
+    begin
+        NativeFailureCase(2);
+    end;
+
+    /// <summary>#283 AC4: a missing related row produces the RelatedRecord aggregate.</summary>
+    [Test]
+    procedure AC283_AC4_RelatedRecord()
+    begin
+        NativeFailureCase(3);
+    end;
+
+    /// <summary>#283 AC10 edge: trial catches expansion beyond the target length without a write.</summary>
+    [Test]
+    procedure AC283_AC10_TrialLength()
+    var
+        Mapping: Record "Copy Table Mapping ori";
+        Source: Record "Copy Marker Source ori";
+        Target: Record "Copy Marker Target ori";
+        Rule: Record "Copy Field Rule ori";
+        TempIssues: Record Origo.Bifrost.Orchestrator."Copy Table Run Issue ori" temporary;
+        Engine: Codeunit "Internal Copy Table ori";
+        WouldInsert: Integer;
+        WouldModify: Integer;
+        WouldSkip: Integer;
+    begin
+        NativeSetup(Mapping, 1);
+        Source.Get(1);
+        Source.Value := PadStr('ZX-LEAK-', 100, 'X');
+        Source.Modify();
+        Rule.Get(Mapping.ID, 2);
+        Rule.Transform := Rule.Transform::Template;
+        Rule."Argument 1" := '{value}{value}';
+        Rule.Modify(true);
+        Commit();
+        Engine.Preview(Mapping.ID, false, false, WouldInsert, WouldModify, WouldSkip, TempIssues);
+        Assert.AreEqual(1, WouldInsert, 'Simulate counts without conversion');
+        Assert.IsTrue(TempIssues.IsEmpty(), 'Simulate does not execute the transform');
+        Engine.Preview(Mapping.ID, true, false, WouldInsert, WouldModify, WouldSkip, TempIssues);
+        Assert.AreEqual(0, WouldInsert, 'Invalid trial row not counted');
+        Assert.AreEqual(1, TempIssues.Count(), 'Trial captures one conversion issue');
+        TempIssues.FindFirst();
+        Assert.AreEqual(TempIssues.Code::Conversion, TempIssues.Code, 'Conversion aggregate');
+        Assert.IsTrue(Target.IsEmpty(), 'Trial never writes');
+        NativeCleanup();
+    end;
+
+    /// <summary>#283 AC5: execute rechecks the actual missing target-write permission.</summary>
+    [Test]
+    procedure AC283_AC5_NoWritePermission()
+    begin
+        NativePermissionCase(1);
+    end;
+
+    /// <summary>#283 AC5: execute rechecks the actual missing source-read permission.</summary>
+    [Test]
+    procedure AC283_AC5_NoReadPermission()
+    begin
+        NativePermissionCase(2);
+    end;
+
+    /// <summary>#283 AC8: KeyMap writes a target with no target read permission.</summary>
+    [Test]
+    procedure AC283_AC8_WriteOnlyTarget()
+    begin
+        NativePermissionCase(3);
+    end;
+
+    /// <summary>#283 AC6: run-all skips mappings belonging to the other caller.</summary>
+    [Test]
+    procedure AC283_AC6_RunAllSkipsForeign()
+    var
+        Mapping: Record "Copy Table Mapping ori";
+        Target: Record "Copy Marker Target ori";
+        Bound: Codeunit "Data Copy Tests ori";
+        Task: Codeunit "Copy Table Task ori";
+    begin
+        NativeSetup(Mapping, 1);
+        Bound.NativeSetCaller(CreateGuid());
+        BindSubscription(Bound);
+        Task.StartDataTransfer();
+        UnbindSubscription(Bound);
+        Assert.IsTrue(Target.IsEmpty(), 'Foreign mappings excluded from run-all');
+        NativeCleanup();
+    end;
+
+    /// <summary>#283 AC6: the Job Queue start rejects a different caller before copying.</summary>
+    [Test]
+    procedure AC283_AC6_ForeignJobStart()
+    var
+        Mapping: Record "Copy Table Mapping ori";
+        Target: Record "Copy Marker Target ori";
+        Entry: Record "Job Queue Entry";
+        Bound: Codeunit "Data Copy Tests ori";
+    begin
+        NativeSetup(Mapping, 1);
+        Entry."Record ID to Process" := Mapping.RecordId();
+        Bound.NativeSetCaller(CreateGuid());
+        BindSubscription(Bound);
+        asserterror Codeunit.Run(Codeunit::"Copy Table Job Queue ori", Entry);
+        Assert.ExpectedError('ORI-COPY-NotFound');
+        UnbindSubscription(Bound);
+        Assert.IsTrue(Target.IsEmpty(), 'Foreign Job Queue wrote nothing');
+        NativeCleanup();
+    end;
+
+    /// <summary>#283 AC6: enqueue records the caller as the job user; the test cancels its demo job immediately.</summary>
+    [Test]
+    procedure AC283_AC6_EnqueueCaller()
+    var
+        Mapping: Record "Copy Table Mapping ori";
+        Entry: Record "Job Queue Entry";
+        Engine: Codeunit "Internal Copy Table ori";
+        JobId: Guid;
+    begin
+        NativeSetup(Mapping, 0);
+        JobId := Engine.Enqueue(Mapping.ID);
+        Entry.Get(JobId);
+        Assert.AreEqual(UserId(), Entry."User ID", 'Enqueue job user is the caller');
+        Assert.AreEqual(Mapping.RecordId(), Entry."Record ID to Process", 'Job bound to owned mapping');
+        Entry.SetStatus(Entry.Status::"On Hold");
+        Entry.Delete(true);
+        Commit();
+        NativeCleanup();
+    end;
+
+    /// <summary>#283 AC7 edge: resume cannot overlap an existing active run.</summary>
+    [Test]
+    procedure AC283_AC7_ActiveResumeRefused()
+    var
+        Mapping: Record "Copy Table Mapping ori";
+        CopyRun: Record Origo.Bifrost.Orchestrator."Copy Table Run ori";
+        KeyMap: Record Origo.Bifrost.Orchestrator."Copy Key Map ori";
+        Engine: Codeunit "Internal Copy Table ori";
+        ResumeId: Guid;
+    begin
+        NativeSetup(Mapping, 1);
+        CopyRun.Init();
+        CopyRun.ID := CreateGuid();
+        ResumeId := CopyRun.ID;
+        CopyRun."Mapping ID" := Mapping.ID;
+        CopyRun.Version := Mapping.Version;
+        CopyRun.Status := CopyRun.Status::Failed;
+        CopyRun.Insert();
+        KeyMap.Init();
+        KeyMap."Mapping ID" := Mapping.ID;
+        KeyMap."Run ID" := ResumeId;
+        KeyMap.Insert();
+        CopyRun.ID := CreateGuid();
+        CopyRun.Status := CopyRun.Status::Running;
+        NativeStampActiveSession(CopyRun);
+        CopyRun.Insert();
+        Commit();
+        asserterror Engine.Execute(Mapping.ID, ResumeId, false, CopyRun);
+        Assert.ExpectedError('ORI-COPY-Blocked');
+        CopyRun.Get(ResumeId);
+        Assert.AreEqual(CopyRun.Status::Failed, CopyRun.Status, 'Resume run unchanged');
+        NativeCleanup();
+    end;
+
+    /// <summary>PR312 F2: loss of source access between batches stops before another source scan.</summary>
+    [Test]
+    procedure AC283_SourcePolicyBoundary()
+    begin
+        NativeBoundaryCase(6, false);
+    end;
+
+    [EventSubscriber(ObjectType::Table, Database::Origo.Bifrost."Message Argument ori", 'OnAfterIsTableReadRestrictedForDataRecords', '', false, false)]
+    local procedure NativeSourcePolicy(TableNo: Integer; var IsRestricted: Boolean)
+    begin
+        if NativeRestrictSource and (TableNo = Database::"Copy Marker Source ori") then
+            IsRestricted := true;
+    end;
+
+    /// <summary>PR312 F2: a committed orphaned run resumes from its last successful batch.</summary>
+    [Test]
+    procedure AC283_InterruptedRunResumes()
+    begin
+        NativeInterruptedResume(false);
+    end;
+
+    /// <summary>PR312 F2: an NST restart may reuse session numbers but never the session unique ID.</summary>
+    [Test]
+    procedure AC283_ReusedSessionResumes()
+    begin
+        NativeInterruptedResume(true);
+    end;
+
+    local procedure NativeInterruptedResume(ReusedSession: Boolean)
+    var
+        Mapping: Record "Copy Table Mapping ori";
+        Source: Record "Copy Marker Source ori";
+        Target: Record "Copy Marker Target ori";
+        CopyRun: Record Origo.Bifrost.Orchestrator."Copy Table Run ori";
+        KeyMap: Record Origo.Bifrost.Orchestrator."Copy Key Map ori";
+        Engine: Codeunit "Internal Copy Table ori";
+        EmptyId: Guid;
+        ResumeId: Guid;
+        CheckpointId: Guid;
+    begin
+        // Given one committed batch followed by an interrupted Running run.
+        NativeSetup(Mapping, 5);
+        NativeOrderSource();
+        Mapping."Batch Size" := 2;
+        Mapping."Validate Fields" := true;
+        Mapping.Modify(true);
+        Source.Get(4);
+        Source.Value := 'ZX-LEAK-VALIDATE-4';
+        Source.Modify();
+        Commit();
+        Engine.Execute(Mapping.ID, EmptyId, false, CopyRun);
+        Assert.AreEqual(CopyRun.Status::Failed, CopyRun.Status, 'Interrupted fixture has committed first batch');
+        Assert.AreEqual(2, Target.Count(), 'Two rows committed before interruption');
+        KeyMap.Get(Mapping.ID, EmptyId);
+        CheckpointId := KeyMap.Checkpoint;
+        Assert.IsFalse(IsNullGuid(CheckpointId), 'Committed checkpoint exists');
+        ResumeId := CopyRun.ID;
+        CopyRun.Status := CopyRun.Status::Running;
+        CopyRun."Session ID" := -1;
+        if ReusedSession then
+            NativeStampActiveSession(CopyRun);
+        CopyRun."Session Unique ID" := CreateGuid();
+        CopyRun.Modify();
+        Source.Value := 'Fixed';
+        Source.Modify();
+        Commit();
+        // When its owner resumes, the dead session is recovered without replaying the first batch.
+        Engine.Execute(Mapping.ID, ResumeId, false, CopyRun);
+        Assert.AreEqual(ResumeId, CopyRun.ID, 'Original run resumed');
+        Assert.AreEqual(CopyRun.Status::Completed, CopyRun.Status, 'Orphaned run completed');
+        Assert.AreEqual(5, Target.Count(), 'All five rows present');
+        Assert.AreEqual(5, CopyRun.Inserted, 'Committed rows counted exactly once');
+        Assert.AreEqual(3, CopyRun.Batches, 'Only remaining batches executed');
+        Assert.AreEqual(SessionId(), CopyRun."Session ID", 'Resume takes session ownership');
+        Assert.AreEqual(ServiceInstanceId(), CopyRun."Server Instance ID", 'Resume takes server ownership');
+        NativeCleanup();
+    end;
+
+    /// <summary>PR312 F2: a new run closes an orphan but refuses a live session.</summary>
+    [Test]
+    procedure AC283_InterruptedRunReplaced()
+    var
+        Mapping: Record "Copy Table Mapping ori";
+        CopyRun: Record Origo.Bifrost.Orchestrator."Copy Table Run ori";
+        Orphan: Record Origo.Bifrost.Orchestrator."Copy Table Run ori";
+        Target: Record "Copy Marker Target ori";
+        Engine: Codeunit "Internal Copy Table ori";
+        EmptyId: Guid;
+    begin
+        NativeSetup(Mapping, 1);
+        Orphan.Init();
+        Orphan.ID := CreateGuid();
+        Orphan."Mapping ID" := Mapping.ID;
+        Orphan.Version := Mapping.Version;
+        Orphan.Status := Orphan.Status::Running;
+        NativeStampActiveSession(Orphan);
+        Orphan.Insert();
+        Commit();
+        asserterror Engine.Execute(Mapping.ID, EmptyId, false, CopyRun);
+        Assert.ExpectedError('ORI-COPY-Blocked');
+        Orphan.Get(Orphan.ID);
+        Assert.AreEqual(Orphan.Status::Running, Orphan.Status, 'Live run protected');
+        Orphan."Session ID" := -1;
+        Orphan.Modify();
+        Commit();
+        Engine.Execute(Mapping.ID, EmptyId, false, CopyRun);
+        Orphan.Get(Orphan.ID);
+        Assert.AreEqual(Orphan.Status::Stopped, Orphan.Status, 'Orphan closed');
+        Assert.AreEqual(CopyRun.Status::Completed, CopyRun.Status, 'New run completes');
+        Assert.AreNotEqual(Orphan.ID, CopyRun.ID, 'New run has its own identity');
+        Assert.AreEqual(1, Target.Count(), 'Mapping is usable again');
+        NativeCleanup();
+    end;
+
+    local procedure NativeStampActiveSession(var CopyRun: Record Origo.Bifrost.Orchestrator."Copy Table Run ori")
+    var
+        ActiveSession: Record "Active Session";
+    begin
+        ActiveSession.SetLoadFields("Session Unique ID");
+        ActiveSession.Get(ServiceInstanceId(), SessionId());
+        CopyRun."Session ID" := SessionId();
+        CopyRun."Server Instance ID" := ServiceInstanceId();
+        CopyRun."Session Unique ID" := ActiveSession."Session Unique ID";
+    end;
+
+    /// <summary>#283 AC8: a header/line tree resolves generated parent keys and is idempotent.</summary>
+    [Test]
+    procedure AC283_AC8_ParentKeyTree()
+    var
+        Header: Record "Copy Table Mapping ori";
+        Line: Record "Copy Table Mapping ori";
+        Rule: Record "Copy Field Rule ori";
+        SourceLine: Record "Copy Marker Line Source ori";
+        TargetHeader: Record "Copy Marker Target ori";
+        TargetLine: Record "Copy Marker Line Target ori";
+        Task: Codeunit "Copy Table Task ori";
+        GeneratedNo: Integer;
+    begin
+        NativeSetup(Header, 1);
+        Header.Code := 'X283-HEADER';
+        Header."Match Strategy" := Header."Match Strategy"::KeyMap;
+        Header.Modify(true);
+        Rule.Get(Header.ID, 1);
+        Rule.Transform := Rule.Transform::AutoIncrement;
+        Rule."Source Field ID" := 0;
+        Rule.Modify(true);
+        TargetHeader.Init();
+        TargetHeader."No." := 500;
+        TargetHeader.Insert();
+        SourceLine.Init();
+        SourceLine."No." := 1;
+        SourceLine."Parent No." := 1;
+        SourceLine.Value := 'ZX-LEAK-LINE';
+        SourceLine.Insert();
+        CreateMapping(Line, Database::"Copy Marker Line Source ori", Database::"Copy Marker Line Target ori", Database::"Copy Marker Source ori", false);
+        Line.Code := 'X283-LINE';
+        Line."Match Strategy" := Line."Match Strategy"::KeyMap;
+        Line.Modify(true);
+        Rule.Get(Line.ID, 1);
+        Rule.Transform := Rule.Transform::AutoIncrement;
+        Rule."Source Field ID" := 0;
+        Rule.Modify(true);
+        Rule.Get(Line.ID, 4);
+        Rule.Transform := Rule.Transform::ParentKey;
+        Rule."Argument 1" := Header.Code;
+        Rule."Argument 2" := '1';
+        Rule.Modify(true);
+        Commit();
+        Task.StartDataTransfer();
+        TargetHeader.FindLast();
+        GeneratedNo := TargetHeader."No.";
+        Assert.IsTrue(GeneratedNo > 500, 'Generated key differs from source key');
+        TargetLine.FindFirst();
+        Assert.AreEqual(GeneratedNo, TargetLine."Parent No.", 'Child points at generated header');
+        Task.StartDataTransfer();
+        Assert.AreEqual(2, TargetHeader.Count(), 'Second run inserts no header');
+        Assert.AreEqual(1, TargetLine.Count(), 'Second run inserts no line');
+        TargetLine.FindFirst();
+        Assert.AreEqual(GeneratedNo, TargetLine."Parent No.", 'Parent key remains stable');
+        NativeCleanup();
+    end;
+
+    local procedure NativeFailureCase(CaseNo: Integer)
+    var
+        Mapping: Record "Copy Table Mapping ori";
+        Source: Record "Copy Marker Source ori";
+        Target: Record "Copy Marker Target ori";
+        Rule: Record "Copy Field Rule ori";
+        CopyRun: Record Origo.Bifrost.Orchestrator."Copy Table Run ori";
+        Engine: Codeunit "Internal Copy Table ori";
+        EmptyId: Guid;
+        TransformCode: Code[20];
+        ExpectedCode: Enum "Copy Issue Code ori";
+    begin
+        NativeSetup(Mapping, 1);
+        case CaseNo of
+            1: begin
+                Target.Init();
+                Target."No." := 1;
+                Target.Insert();
+                Mapping."Conflict Mode" := Mapping."Conflict Mode"::InsertOnly;
+                Mapping.Modify(true);
+                ExpectedCode := ExpectedCode::DuplicateKey;
+            end;
+            2: begin
+                TransformCode := CreateSwapRule();
+                Rule.Get(Mapping.ID, 3);
+                Rule."Source Field ID" := 2;
+                Rule.Transform := Rule.Transform::BCRule;
+                Rule."BC Transformation Rule" := TransformCode;
+                Rule.Modify(true);
+                ExpectedCode := ExpectedCode::Conversion;
+            end;
+            3: begin
+                Source.Get(1);
+                Source."Parent No." := 999;
+                Source.Modify();
+                Rule.Get(Mapping.ID, 4);
+                Rule."Require Related" := true;
+                Rule.Modify(true);
+                ExpectedCode := ExpectedCode::RelatedRecord;
+            end;
+        end;
+        Commit();
+        Engine.Execute(Mapping.ID, EmptyId, false, CopyRun);
+        Assert.AreEqual(CopyRun.Status::Failed, CopyRun.Status, 'Failure recorded');
+        Assert.AreEqual(ExpectedCode, CopyRun."Issue Code", 'Stable aggregate code');
+        NativeAssertSafe(CopyRun.ID);
+        NativeCleanup();
+        if TransformCode <> '' then
+            DeleteRule(TransformCode);
+        Commit();
+    end;
+
+    local procedure NativePermissionCase(CaseNo: Integer)
+    var
+        Mapping: Record "Copy Table Mapping ori";
+        Rule: Record "Copy Field Rule ori";
+        Source: Record "Copy Marker Source ori";
+        Target: Record "Copy Marker Target ori";
+        CopyRun: Record Origo.Bifrost.Orchestrator."Copy Table Run ori";
+        LowerPermissions: Codeunit "Library - Lower Permissions";
+        Engine: Codeunit "Internal Copy Table ori";
+        EmptyId: Guid;
+        CanRead: Boolean;
+        CanWrite: Boolean;
+        CanReadTarget: Boolean;
+    begin
+        NativeSetup(Mapping, 1);
+        Mapping."Match Strategy" := Mapping."Match Strategy"::KeyMap;
+        Mapping.Modify(true);
+        Rule.Get(Mapping.ID, 1);
+        Rule.Transform := Rule.Transform::AutoIncrement;
+        Rule."Source Field ID" := 0;
+        Rule.Modify(true);
+        Commit();
+        LowerPermissions.StartLoggingNAVPermissions();
+        LowerPermissions.SetExactPermissionSet('BIFROST Full ori');
+        LowerPermissions.AddPermissionSet('BIFROST API ori');
+        LowerPermissions.AddPermissionSet('BIFROST Orchestr ori');
+        LowerPermissions.AddPermissionSet('BIFROST CopyExec ori');
+        if CaseNo <> 2 then
+            LowerPermissions.AddPermissionSet('Copy Marker Read ori');
+        if CaseNo <> 1 then
+            LowerPermissions.AddPermissionSet('Copy Marker Wr ori');
+        CanRead := Source.ReadPermission();
+        CanWrite := Target.WritePermission();
+        CanReadTarget := Target.ReadPermission();
+        Commit();
+        if CaseNo = 3 then
+            Engine.Execute(Mapping.ID, EmptyId, false, CopyRun)
+        else begin
+            asserterror Engine.Execute(Mapping.ID, EmptyId, false, CopyRun);
+            Assert.ExpectedError('ORI-COPY-Policy');
+        end;
+        LowerPermissions.StopLoggingNAVPermissions();
+        LowerPermissions.SetOutsideO365Scope();
+        Assert.AreEqual(CaseNo <> 2, CanRead, 'Exact source-read fixture');
+        Assert.AreEqual(CaseNo <> 1, CanWrite, 'Exact target-write fixture');
+        Assert.IsFalse(CanReadTarget, 'No target read permission');
+        if CaseNo = 3 then begin
+            Assert.AreEqual(CopyRun.Status::Completed, CopyRun.Status, 'Write-only copy completed');
+            Assert.AreEqual(1, Target.Count(), 'Write-only target inserted');
+        end else
+            Assert.IsTrue(Target.IsEmpty(), 'Denied copy wrote nothing');
+        NativeCleanup();
+    end;
+
+    /// <summary>#283: repeats native acceptance cases under 1033 and restores the session language.</summary>
+    [Test]
+    procedure AC283_BilingualRegression1033()
+    var
+        SavedLanguage: Integer;
+    begin
+        SavedLanguage := GlobalLanguage();
+        GlobalLanguage(1033);
+        AC283_AC1_NativeCopyThreeRows();
+        AC283_AC2_AC3_HeaderOptions();
+        AC283_AC2_RuleOverrides();
+        AC283_AC3_ModifyOptions();
+        AC283_AC4_AC9_StopResume();
+        AC283_AC4_AC9_SkipRow();
+        AC283_AC10_DryModes();
+        AC283_AC6_ForeignCaller();
+        AC283_AC7_BlockedBoundary();
+        AC283_AC7_VersionBoundary();
+        AC283_AC7_FinalBoundary();
+        AC283_AC7_HeaderBoundary();
+        AC283_AC7_ValueMapBoundary();
+        AC283_AC5_PolicyBoundary();
+        AC283_AC8_KeyMapRepeat();
+        AC283_AC13_PageNoRules();
+        AC283_AC13_RunAllNoRules();
+        AC283_AC13_JobNoRules();
+        AC283_OpenTransaction();
+        AC283_AC4_DuplicateKey();
+        AC283_AC4_Conversion();
+        AC283_AC4_RelatedRecord();
+        AC283_AC10_TrialLength();
+        AC283_AC5_NoWritePermission();
+        AC283_AC5_NoReadPermission();
+        AC283_AC8_WriteOnlyTarget();
+        AC283_AC6_RunAllSkipsForeign();
+        AC283_AC6_ForeignJobStart();
+        AC283_AC6_EnqueueCaller();
+        AC283_AC7_ActiveResumeRefused();
+        AC283_SourcePolicyBoundary();
+        AC283_InterruptedRunResumes();
+        AC283_ReusedSessionResumes();
+        AC283_InterruptedRunReplaced();
+        AC283_AC8_ParentKeyTree();
+        GlobalLanguage(SavedLanguage);
+    end;
+
+    /// <summary>#283: repeats native acceptance cases under 1039 and restores the session language.</summary>
+    [Test]
+    procedure AC283_BilingualRegression1039()
+    var
+        SavedLanguage: Integer;
+    begin
+        SavedLanguage := GlobalLanguage();
+        GlobalLanguage(1039);
+        AC283_AC1_NativeCopyThreeRows();
+        AC283_AC2_AC3_HeaderOptions();
+        AC283_AC2_RuleOverrides();
+        AC283_AC3_ModifyOptions();
+        AC283_AC4_AC9_StopResume();
+        AC283_AC4_AC9_SkipRow();
+        AC283_AC10_DryModes();
+        AC283_AC6_ForeignCaller();
+        AC283_AC7_BlockedBoundary();
+        AC283_AC7_VersionBoundary();
+        AC283_AC7_FinalBoundary();
+        AC283_AC7_HeaderBoundary();
+        AC283_AC7_ValueMapBoundary();
+        AC283_AC5_PolicyBoundary();
+        AC283_AC8_KeyMapRepeat();
+        AC283_AC13_PageNoRules();
+        AC283_AC13_RunAllNoRules();
+        AC283_AC13_JobNoRules();
+        AC283_OpenTransaction();
+        AC283_AC4_DuplicateKey();
+        AC283_AC4_Conversion();
+        AC283_AC4_RelatedRecord();
+        AC283_AC10_TrialLength();
+        AC283_AC5_NoWritePermission();
+        AC283_AC5_NoReadPermission();
+        AC283_AC8_WriteOnlyTarget();
+        AC283_AC6_RunAllSkipsForeign();
+        AC283_AC6_ForeignJobStart();
+        AC283_AC6_EnqueueCaller();
+        AC283_AC7_ActiveResumeRefused();
+        AC283_SourcePolicyBoundary();
+        AC283_InterruptedRunResumes();
+        AC283_ReusedSessionResumes();
+        AC283_InterruptedRunReplaced();
+        AC283_AC8_ParentKeyTree();
+        GlobalLanguage(SavedLanguage);
+    end;
 }
