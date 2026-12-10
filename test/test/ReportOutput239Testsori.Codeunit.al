@@ -147,6 +147,7 @@ codeunit 96464 "Report Output 239 Tests ori"
         Size := TempInline.GetResponseContentLength();
         Assert.IsTrue(Size > 0, 'Inline render has bytes');
 
+        Clear(LimitSeam);
         BindSubscription(LimitSeam);
         LimitSeam.SetLimits(Size, 0);
         RenderWith(TempArgument, '{"format":"XML"}');
@@ -182,6 +183,7 @@ codeunit 96464 "Report Output 239 Tests ori"
         Handler: Codeunit "Report Msg Handler ori";
         Request: JsonObject;
     begin
+        Clear(LimitSeam);
         BindSubscription(LimitSeam);
         LimitSeam.SetLimits(0, 10);
         Request.ReadFrom('{"reportId":96455,"format":"XML","output":"staged","tableView":"WHERE(Number=CONST(1))"}');
@@ -409,6 +411,7 @@ codeunit 96464 "Report Output 239 Tests ori"
     begin
         PriorLanguage := GlobalLanguage();
         GlobalLanguage(LanguageId);
+        Clear(LimitSeam);
         BindSubscription(LimitSeam);
         RenderWith(TempStaged, '{"format":"' + FormatText + '","output":"staged"}');
         GlobalLanguage(PriorLanguage);
