@@ -390,6 +390,123 @@ codeunit 96415 "Schedule Playbook Tests"
         Cleanup(Playbook.Code);
     end;
 
+    [Test]
+    procedure ScheduleRefusesTemplateWithoutSchedule1033()
+    begin
+        // [SCENARIO] #322 AC02: Playbook.Schedule refuses a template without a schedule (en-US)
+        VerifyScheduleRefusesTemplateWithoutSchedule(1033, 'Recurring template SCHED-NOSCH has no schedule.', 'Set at least one weekday or a next run date formula on the template');
+    end;
+
+    [Test]
+    procedure ScheduleRefusesTemplateWithoutSchedule1039()
+    begin
+        // [SCENARIO] #322 AC02: Playbook.Schedule refuses a template without a schedule (is-IS)
+        VerifyScheduleRefusesTemplateWithoutSchedule(1039, 'Endurtekningarsniðmát SCHED-NOSCH hefur enga tímaáætlun.', 'Stilltu að minnsta kosti einn vikudag eða formúlu næsta keyrsludags á sniðmátinu');
+    end;
+
+    [Test]
+    procedure CreateOrchestratorEntryRefusesTemplateWithoutSchedule()
+    var
+        Playbook: Record "Playbook ori";
+        Entry: Record "Scheduled Entry ori";
+        EntryPkId: Guid;
+        PreviousLanguage: Integer;
+    begin
+        // [SCENARIO] #322 AC02: scheduling a playbook from the UI path refuses a template without a schedule, names it and the next step
+        // The expected text is en-US: run in 1033 whatever the runner session language is
+        PreviousLanguage := GlobalLanguage();
+        GlobalLanguage(1033);
+        CreatePlaybook(Playbook, 'SCHED-NOS2');
+        CreateTemplateWithoutSchedule('SCHED-NOSCH');
+
+        asserterror Playbook.CreateOrchestratorEntry(
+            'SCHED-NOSCH',
+            "Notif. Type ori"::None, '', '', false,
+            "Retry Policy ori"::Always, EntryPkId);
+
+        Assert.ExpectedError('Recurring template SCHED-NOSCH has no schedule');
+        Assert.IsTrue(GetLastErrorText().Contains('select at least one weekday or enter a next run date formula'), 'The error names the next step: ' + GetLastErrorText());
+        // asserterror rolled the write transaction back: no Scheduled Entry ori uses the template
+        Entry.SetRange("Recurring Template Code", 'SCHED-NOSCH');
+        Assert.IsTrue(Entry.IsEmpty(), 'No Scheduled Entry ori was created');
+
+        Cleanup(Playbook.Code);
+        GlobalLanguage(PreviousLanguage);
+    end;
+
+    [Test]
+    procedure ScheduleAcceptsTemplateWithDateFormulaOnly()
+    var
+        Playbook: Record "Playbook ori";
+        RecurringTemplate: Record "Recurring Template ori";
+        TempArgument: Record "Message Argument ori" temporary;
+        Handler: Codeunit "Playbook Msg Handler ori";
+        ResponseJson: JsonObject;
+        Token: JsonToken;
+    begin
+        // [SCENARIO] #322 AC02 edge: a next run date formula alone is a schedule, so the template is accepted
+        CreatePlaybook(Playbook, 'SCHED-NOS3');
+        CreateTemplateWithoutSchedule('SCHED-FORM');
+        RecurringTemplate.Get('SCHED-FORM');
+        Evaluate(RecurringTemplate."Next Run Date Formula", '<1M>');
+        RecurringTemplate.Modify(true);
+
+        CreateArgument(TempArgument, '{"playbookCode": "' + Playbook.Code + '", "recurringTemplateCode": "SCHED-FORM"}');
+        Handler.ExecuteSchedule(TempArgument);
+
+        ResponseJson := TempArgument.GetResponseJson();
+        ResponseJson.Get('status', Token);
+        Assert.AreEqual('Success', Token.AsValue().AsText(), 'A template with only a date formula schedules');
+
+        Cleanup(Playbook.Code);
+    end;
+
+    local procedure VerifyScheduleRefusesTemplateWithoutSchedule(LanguageId: Integer; ExpectedMessage: Text; ExpectedNextStepStart: Text)
+    var
+        Playbook: Record "Playbook ori";
+        TempArgument: Record "Message Argument ori" temporary;
+        Handler: Codeunit "Playbook Msg Handler ori";
+        ErrorJson: JsonObject;
+        Token: JsonToken;
+        LastErrorText: Text;
+        PreviousLanguage: Integer;
+    begin
+        PreviousLanguage := GlobalLanguage();
+        CreatePlaybook(Playbook, 'SCHED-NOS1');
+        CreateTemplateWithoutSchedule('SCHED-NOSCH');
+        CreateArgument(TempArgument, '{"playbookCode": "' + Playbook.Code + '", "recurringTemplateCode": "SCHED-NOSCH"}');
+
+        GlobalLanguage(LanguageId);
+        asserterror Handler.ExecuteSchedule(TempArgument);
+        LastErrorText := GetLastErrorText();
+        GlobalLanguage(PreviousLanguage);
+
+        Assert.AreEqual(1, TempArgument.GetCollectedErrorsJson().Count(), 'One no-schedule error');
+        TempArgument.GetCollectedErrorsJson().Get(0, Token);
+        ErrorJson := Token.AsObject();
+        ErrorJson.Get('code', Token);
+        Assert.AreEqual('PreconditionFailed', Token.AsValue().AsText(), 'No-schedule error code');
+        ErrorJson.Get('parameter', Token);
+        Assert.AreEqual('recurringTemplateCode', Token.AsValue().AsText(), 'No-schedule parameter');
+        Assert.IsTrue(LastErrorText.Contains(ExpectedMessage), 'No-schedule message expected: ' + ExpectedMessage + ' got: ' + LastErrorText);
+        ErrorJson.Get('nextStep', Token);
+        Assert.IsTrue(Token.AsValue().AsText().StartsWith(ExpectedNextStepStart), 'Next step expected: ' + ExpectedNextStepStart + ' got: ' + Token.AsValue().AsText());
+
+        Cleanup(Playbook.Code);
+    end;
+
+    local procedure CreateTemplateWithoutSchedule(TemplateCode: Code[20])
+    var
+        RecurringTemplate: Record "Recurring Template ori";
+    begin
+        if RecurringTemplate.Get(TemplateCode) then
+            RecurringTemplate.Delete(true);
+        RecurringTemplate.Init();
+        RecurringTemplate.Code := TemplateCode;
+        RecurringTemplate.Description := 'Template without schedule';
+        RecurringTemplate.Insert(true);
+    end;
+
     local procedure CreateArgument(var TempArgument: Record "Message Argument ori" temporary; RequestJsonText: Text)
     var
         RequestJson: JsonObject;

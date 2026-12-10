@@ -252,6 +252,8 @@ table 10035535 "Scheduled Entry ori"
                     exit;
 
                 if RecurringTemplate.Get("Recurring Template Code") then begin
+                    // A template without a schedule cannot be used: refuse it with a next step.
+                    RecurringTemplate.CheckScheduleForUse();
                     // Copy all fields EXCEPT Description
                     "Time Zone Nr." := RecurringTemplate."Time Zone Nr.";
                     "Run on Mondays" := RecurringTemplate."Run on Mondays";
@@ -423,7 +425,6 @@ table 10035535 "Scheduled Entry ori"
             begin
                 Clear("No. of Minutes between Runs");
                 ClearRunOnWeekdays();
-                ValidateRecurringSchedule();
 
                 ModifyRecurringFields();
             end;
@@ -589,8 +590,11 @@ table 10035535 "Scheduled Entry ori"
         DeleteScheduledQst: Label 'Do you want to delete the scheduled job queue entry?', Comment = 'is-IS=Viltu eyða áætlaðri vinnsluraðafærslu?';
     begin
         TestField("Object ID to Run");
-        if not Blocked then
+        if not Blocked then begin
+            // Unblocking starts the entry: refuse it while it has no schedule.
+            CheckScheduleForUse();
             exit;
+        end;
 
         Rec.CalcFields(Scheduled);
         if Rec.Scheduled then
@@ -824,7 +828,7 @@ table 10035535 "Scheduled Entry ori"
 
     local procedure ValidateWeekday()
     begin
-        ValidateRecurringSchedule();
+        // The schedule check runs when the entry is unblocked (CheckScheduleForUse), not while it is being edited.
         SetMinimumNumberOfMinutesBetweenRuns();
     end;
 
@@ -846,8 +850,37 @@ table 10035535 "Scheduled Entry ori"
     var
         NoValidRecurringScheduleErr: Label 'At least one weekday or a next run date formula must be configured.', Comment = 'is-IS=Að minnsta kosti einn vikudag eða næstu keyrsludagsetningarformúlu verður að stilla.';
     begin
-        if not (HasWeekdaySelected() or IsNextRunDateFormulaSet()) then
+        if not HasRecurringSchedule() then
             Error(NoValidRecurringScheduleErr);
+    end;
+
+    /// <summary>
+    /// Checks whether the entry has a schedule: at least one weekday or a next run date formula.
+    /// </summary>
+    /// <returns>True if the entry can be started.</returns>
+    procedure HasRecurringSchedule(): Boolean
+    begin
+        exit(HasWeekdaySelected() or IsNextRunDateFormulaSet());
+    end;
+
+    /// <summary>
+    /// Refuses to start (unblock) an entry without a schedule. The error names the entry and the next step.
+    /// </summary>
+    procedure CheckScheduleForUse()
+    var
+        NoScheduleErrorInfo: ErrorInfo;
+        ErrorDimensions: Dictionary of [Text, Text];
+        NoScheduleTitleLbl: Label 'The scheduled entry has no schedule', Comment = 'is-IS=Áætlaða færslan hefur enga tímaáætlun';
+        NoScheduleForUseErr: Label 'Scheduled entry %1 has no schedule, so it cannot be started. Select at least one weekday or enter a next run date formula (or choose a recurring template that has one), and then unblock the entry again.', Comment = '%1 = scheduled entry description, is-IS=Áætlaða færslan %1 hefur enga tímaáætlun og því er ekki hægt að ræsa hana. Veldu að minnsta kosti einn vikudag eða sláðu inn formúlu næsta keyrsludags (eða veldu endurtekningarsniðmát sem hefur hana) og opnaðu svo færsluna aftur.';
+    begin
+        if HasRecurringSchedule() then
+            exit;
+        NoScheduleErrorInfo := ErrorInfo.Create(StrSubstNo(NoScheduleForUseErr, Description));
+        NoScheduleErrorInfo.Title := NoScheduleTitleLbl;
+        NoScheduleErrorInfo.ErrorType := ErrorType::Client;
+        ErrorDimensions.Add('errorCode', 'ScheduledEntryNoSchedule');
+        NoScheduleErrorInfo.CustomDimensions(ErrorDimensions);
+        Error(NoScheduleErrorInfo);
     end;
 
     /// <summary>
