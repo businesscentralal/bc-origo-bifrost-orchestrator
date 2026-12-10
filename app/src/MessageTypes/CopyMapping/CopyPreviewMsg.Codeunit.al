@@ -105,7 +105,7 @@ codeunit 10035569 "Copy Preview Msg ori" implements "Msg Interface ori", "Msg Di
         Parts: Codeunit "Orch B1 Contract Parts ori";
     begin
         Parts.AddContractError(Errors, "Bifrost Error Code ori"::RecordNotFound, 'The copy mapping or run was not found.', 'The mapping does not exist or belongs to another user; the answer is the same.', 'Send the code of a mapping you saved yourself.');
-        Parts.AddContractError(Errors, "Bifrost Error Code ori"::PreconditionFailed, 'NoFieldRules / Policy / ClassificationDowngrade / OpenTransaction: the request was refused and nothing was written.', 'The mapping has no field rules, a protected or permission-denied table, a rule that copies a sensitive field into an open field (ClassificationDowngrade), or trial was asked inside an open transaction.', 'Fix the mapping or call again without Omit Commit.');
+        Parts.AddContractError(Errors, "Bifrost Error Code ori"::PreconditionFailed, 'NoFieldRules / Policy / ClassificationDowngrade / OpenTransaction: the request was refused and nothing was written.', 'The mapping has no field rules, a protected or permission-denied table, a rule that copies a sensitive field into an open field (ClassificationDowngrade), or the call is inside an open transaction (Omit Commit), at any level.', 'Fix the mapping or call again without Omit Commit.');
         exit(true);
     end;
 
@@ -161,7 +161,7 @@ codeunit 10035569 "Copy Preview Msg ori" implements "Msg Interface ori", "Msg Di
 
     procedure GetNotes(var Notes: Text): Boolean
     begin
-        Notes := 'level schema runs the checks only; simulate adds the rows in scope and whether each destination exists; trial also assigns every rule into a temporary record without Validate, Insert or Modify, and reports conversion and length failures as issue codes with field names. Trial needs its own transaction and answers OpenTransaction under Omit Commit. Child mappings are separate mappings: preview each by its own code. includeSystemIds is not supported and is refused.' + CommonNotes();
+        Notes := 'level schema runs the checks only; simulate adds the rows in scope and whether each destination exists; trial also assigns every rule into a temporary record without Validate, Insert or Modify, and reports conversion and length failures as issue codes with field names. Every level runs its checks in an isolated scope that needs its own transaction, so under Omit Commit (or any open write transaction) schema, simulate and trial answer OpenTransaction and write nothing. Without Omit Commit Preview is playbook-safe: it writes nothing and echoes no value. Child mappings are separate mappings: preview each by its own code. includeSystemIds is not supported and is refused.' + CommonNotes();
         exit(true);
     end;
 

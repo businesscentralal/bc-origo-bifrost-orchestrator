@@ -64,7 +64,8 @@ codeunit 10035489 "Copy Msg Handler ori"
             Argument.RespondWithError("Bifrost Error Code ori"::InvalidParameter, SampleErr, 'sampleSize', Format(Sample), SampleExpectedTok, SampleNextTok);
             exit;
         end;
-        if (Level = 'trial') and Argument."Omit Commit" then begin
+        // #285 AC10 (ruling 7580774898): every level runs its checks through an isolated Codeunit.Run, which an open write transaction refuses.
+        if Argument."Omit Commit" or Database.IsInWriteTransaction() then begin
             Common.RespondCode(Argument, 'OpenTransaction');
             exit;
         end;
@@ -353,6 +354,11 @@ codeunit 10035489 "Copy Msg Handler ori"
             exit;
         if not ReadConfirmation(Argument, RequestJson, Common, ExpectedCount, ConfirmedVersion) then
             exit;
+        // #285 AC10 (ruling 7580774898): Check and Enqueue run through an isolated Codeunit.Run, which an open write transaction refuses.
+        if Argument."Omit Commit" or Database.IsInWriteTransaction() then begin
+            Common.RespondCode(Argument, 'OpenTransaction');
+            exit;
+        end;
         ResultCode := Common.Check(Mapping.ID, false);
         if ResultCode <> '' then begin
             Common.RespondCode(Argument, ResultCode);

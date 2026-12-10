@@ -2663,6 +2663,59 @@ codeunit 96476 "Data Copy Tests ori"
         MsgCleanup();
     end;
 
+    /// <summary>AC10, Preview (ruling 7580774898): under Omit Commit, schema, simulate and trial answer OpenTransaction, write no run or target row and echo no value.</summary>
+    [Test]
+    procedure AC285_AC10_OmitCommit_Preview()
+    var
+        Mapping: Record "Copy Table Mapping ori";
+        Target: Record "Copy Marker Target ori";
+        CopyRun: Record "Copy Table Run ori";
+        Response: JsonObject;
+        Levels: List of [Text];
+        Level: Text;
+        RunsBefore: Integer;
+    begin
+        // Story #285 AC10 | Time: none | Risk: a Preview inside a playbook transaction fails uncoded or leaks a value.
+        MsgSetup(Mapping, 2);
+        RunsBefore := CopyRun.Count();
+        Levels.AddRange('schema', 'simulate', 'trial');
+        foreach Level in Levels do begin
+            Response := MsgDispatchOmit("Message Type ori"::"Orchestrator.CopyMapping.Preview", MsgRequest(Mapping.Code, Level));
+            MsgAssertRefused(Response, 'OpenTransaction');
+            MsgAssertNoLeak(MsgJsonText(Response), MsgSourceIds(), 'Omit Commit Preview ' + Level);
+        end;
+        Assert.AreEqual(RunsBefore, CopyRun.Count(), 'Preview under Omit Commit writes no run row');
+        Assert.IsTrue(Target.IsEmpty(), 'Preview under Omit Commit writes no target row');
+        MsgCleanup();
+    end;
+
+    /// <summary>AC10, Enqueue (ruling 7580774898): under Omit Commit, Enqueue answers OpenTransaction, queues no job, writes no run or target row and echoes no value.</summary>
+    [Test]
+    procedure AC285_AC10_OmitCommit_Enqueue()
+    var
+        Mapping: Record "Copy Table Mapping ori";
+        Target: Record "Copy Marker Target ori";
+        CopyRun: Record "Copy Table Run ori";
+        Entry: Record "Job Queue Entry";
+        Response: JsonObject;
+        RunsBefore: Integer;
+        JobsBefore: Integer;
+    begin
+        // Story #285 AC10 | Time: none | Risk: an Enqueue step inside a playbook transaction fails uncoded or queues a job that the rollback removes.
+        MsgSetup(Mapping, 1);
+        Mapping.Get(Mapping.ID);
+        RunsBefore := CopyRun.Count();
+        JobsBefore := Entry.Count();
+        Response := MsgDispatchOmit("Message Type ori"::"Orchestrator.CopyMapping.Enqueue", MsgConfirm(Mapping, 1));
+        MsgAssertRefused(Response, 'OpenTransaction');
+        MsgAssertNoLeak(MsgJsonText(Response), MsgSourceIds(), 'Omit Commit Enqueue');
+        Assert.IsFalse(MsgJsonText(Response).Contains('jobQueueEntryId'), 'No job id under Omit Commit');
+        Assert.AreEqual(JobsBefore, Entry.Count(), 'Enqueue under Omit Commit queues no job');
+        Assert.AreEqual(RunsBefore, CopyRun.Count(), 'Enqueue under Omit Commit writes no run row');
+        Assert.IsTrue(Target.IsEmpty(), 'Enqueue under Omit Commit writes no target row');
+        MsgCleanup();
+    end;
+
     local procedure MsgAssertR1Refusal(Mapping: Record "Copy Table Mapping ori"; Code: Text)
     var
         Response: JsonObject;

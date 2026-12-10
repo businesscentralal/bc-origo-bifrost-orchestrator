@@ -149,7 +149,7 @@ codeunit 10035487 "Copy Run Get Msg ori" implements "Msg Interface ori", "Msg Di
 
     procedure GetNotes(var Notes: Text): Boolean
     begin
-        Notes := 'Ownership is the user who last saved the run (SystemModifiedBy); no admin exception. issues hold codes, field names and counts only.' + CommonNotes();
+        Notes := 'Ownership is the user who last saved the run (SystemModifiedBy); no admin exception. issues hold codes, field names and counts only. CopyRun.Get is the only copy type that also works under Omit Commit; Preview, Run and Enqueue answer OpenTransaction there.' + CommonNotes();
         exit(true);
     end;
 
