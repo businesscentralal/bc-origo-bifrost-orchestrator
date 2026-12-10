@@ -22,6 +22,8 @@ permissionset 10035538 "BIFROST PlaybAdm ori"
     IncludedPermissionSets = "BIFROST CopyAuth ori";
 
     Permissions =
+        codeunit "Playbook Integrity ori" = X,
+        codeunit "Playbook Integrity Events ori" = X,
         tabledata "Playbook Transform ori" = RIMD,
         page "Playbook Transforms ori" = X,
         codeunit "Playbook Transform Exec ori" = X,

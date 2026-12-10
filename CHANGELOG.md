@@ -19,6 +19,14 @@
 
 ### Tests
 - Issue #285 tests (no new object IDs, existing codeunits 96476 and 96474): AC1 zero exposure across failing rows, Run, CopyRun.Get, Enqueue plus a failing job, run/issue rows, persisted `Message ori` request/response and `Playbook Step Log ori` (no marker, no source SystemId); AC3 page-authored rules with a source-less Constant give the same Preview/Run/Enqueue counts as `Data.Records.Set` authoring; AC5 a caller holding SUPER gets exactly the missing-mapping/missing-run `NotFound` answer from all four types; AC10 Run and Preview trial refuse an open write transaction, CopyRun.Get works under Omit Commit.
+## [28.0.9.0] — Unreleased
+
+- Playbook conditions and field transforms now require a saved step for inserts, updates and renames, including generic data writers. Playbook import saves the header and steps before children and rolls back the entire import on a failed row.
+- Renumbering a step moves its saved rows and updates branching, iteration, paging and workspace references in the same playbook. Execution history stays unchanged.
+- Upgrade tag `ORI-321-OrphanStepRows-20261210` removes legacy conditions and field transforms without a step, with telemetry recording the playbook, step, table and count. Verify reports each group; the card offers **Remove orphaned rows** with confirmation.
+- Unsaved steps display empty child parts. Adding a step with legacy saved rows shows one bilingual notification with **Attach them** and **Delete them** choices.
+- New codeunits: 10035490 `Playbook Integrity ori`, 10035491 `Playbook Integrity Events ori`. New child-table FlowField 321 `Step Exists`. Bilingual in-app authoring guidance; help-site follow-up is tracked separately after merge (#321).
+
 
 ## [28.0.8.0] — 2026-12-09 — Issue #283
 
