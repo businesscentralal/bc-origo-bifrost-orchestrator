@@ -106,6 +106,7 @@ table 10035540 "Playbook Step ori"
         {
             Caption = 'Commit After Step', Comment = 'is-IS=Bóka eftir skref';
             InitValue = true;
+            AllowInCustomizations = AsReadWrite;
             ToolTip = 'Specifies whether the writes of this step are committed right after the step (the default). Turn it off to commit them together with the next enabled step, once per item: if any step of the group fails for an item, that item is rolled back as a whole. Only Message steps can be turned off, and never a step whose message type has an irreversible effect. The next steps are taken by step number, so leave Next Step No. (Success) and (Failure) at 0 on a step that is turned off.', Comment = 'is-IS=Tilgreinir hvort breytingar þessa skrefs eru bókaðar strax eftir skrefið (sjálfgefið). Slökktu á því til að bóka þær með næsta virka skrefi, einu sinni fyrir hvern hlut: ef eitthvert skref hópsins mistekst fyrir hlut er öllum breytingum hlutarins bakkað. Aðeins er hægt að slökkva á skilaboðaskrefum, og aldrei á skrefi þar sem skilaboðategundin hefur óafturkræf áhrif. Næstu skref eru tekin eftir skrefnúmeri, svo hafðu Næsta skref (árangur) og (mistök) 0 í skrefi þar sem slökkt er á þessu.';
 
             trigger OnValidate()

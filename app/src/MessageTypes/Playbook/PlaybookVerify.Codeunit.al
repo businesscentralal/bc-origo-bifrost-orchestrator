@@ -63,6 +63,7 @@ codeunit 10035616 "Playbook Verify ori"
         StepChecks: Codeunit "Playbook Verify Step ori";
         TemplateChecks: Codeunit "Playbook Verify Template ori";
         CommitGroup: Codeunit "Playbook Effect Guard ori";
+        Integrity: Codeunit "Playbook Integrity ori";
     begin
         Clear(Findings);
         Step.SetLoadFields("Step No.", Description, "Step Type", "Step Kind", "Message Type", "Iterate Array Path", "Iterate Source Step No.",
@@ -74,6 +75,7 @@ codeunit 10035616 "Playbook Verify ori"
                 TemplateChecks.CheckTemplate(Step, Findings);
             until Step.Next() = 0;
         CommitGroup.AddFindings(PlaybookCode, Findings);
+        Integrity.AddFindings(PlaybookCode, Findings);
 
         SortFindings(Findings);
         CheckScheduleWithErrors(PlaybookCode, Findings);
