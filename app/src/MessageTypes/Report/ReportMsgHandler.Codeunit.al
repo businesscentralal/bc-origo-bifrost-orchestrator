@@ -150,11 +150,13 @@ codeunit 10035592 "Report Msg Handler ori"
         XmlParams: Text;
         OutputFormat: ReportFormat;
         XmlToken: JsonToken;
+        ContentType: Text;
+        StageRequested: Boolean;
     begin
         RequestJson := Argument.GetRequestJson();
         ReportId := GetReportId(Argument, RequestJson);
 
-        ReportMeta.SetLoadFields(ProcessingOnly, FirstDataItemTableID);
+        ReportMeta.SetLoadFields(ProcessingOnly, FirstDataItemTableID, Name);
         if not ReportMeta.Get(ReportId) then
             RaiseParameterError(Argument, "Bifrost Error Code ori"::RecordNotFound, StrSubstNo(ReportNotFoundErr, ReportId), 'reportId', Format(ReportId), ReportIdExpectedTok, ReportNotFoundNextStepTok);
         if ReportMeta.ProcessingOnly then
@@ -170,6 +172,7 @@ codeunit 10035592 "Report Msg Handler ori"
                     XmlParams := Preset.GetRequestPageXml();
 
         OutputFormat := ParseFormat(Argument, RequestJson);
+        StageRequested := ParseOutputMode(Argument, RequestJson);
 
         if ReportMeta.FirstDataItemTableID <> 0 then begin
             RecRef.Open(ReportMeta.FirstDataItemTableID);
@@ -187,15 +190,169 @@ codeunit 10035592 "Report Msg Handler ori"
         if RecRef.Number <> 0 then
             RecRef.Close();
 
+        ContentType := GetContentType(OutputFormat);
+        if StageRequested or (TempBlob.Length() > GetInlineLimitBytes()) then begin
+            StageRendered(Argument, TempBlob, OutputFormat, ContentType, ReportMeta.Name, ReportId);
+            exit;
+        end;
+
         Argument.SetResponsePdf(TempBlob);
+        Argument."Content Type" := CopyStr(ContentType, 1, MaxStrLen(Argument."Content Type"));
+    end;
+
+    /// <summary>
+    /// Reads the optional <c>output</c> request property of Orchestrator.Report.SaveAs. Returns true when the caller
+    /// asked for <c>staged</c>, false for <c>inline</c> or when the property is left out. Anything else is refused.
+    /// </summary>
+    local procedure ParseOutputMode(var Argument: Record "Message Argument ori"; RequestJson: JsonObject): Boolean
+    var
+        OutputToken: JsonToken;
+        OutputText: Text;
+    begin
+        if not RequestJson.Get('output', OutputToken) then
+            exit(false);
+        if not OutputToken.IsValue() then
+            RaiseParameterError(Argument, "Bifrost Error Code ori"::InvalidParameter, StrSubstNo(UnsupportedOutputErr, Format(OutputToken)), 'output', Format(OutputToken), OutputExpectedTok, OutputNextStepTok);
+        if OutputToken.AsValue().IsNull() then
+            exit(false);
+        OutputText := OutputToken.AsValue().AsText();
+        case OutputText.ToLower() of
+            'inline':
+                exit(false);
+            'staged':
+                exit(true);
+            else
+                RaiseParameterError(Argument, "Bifrost Error Code ori"::InvalidParameter, StrSubstNo(UnsupportedOutputErr, OutputText), 'output', OutputText, OutputExpectedTok, OutputNextStepTok);
+        end;
+    end;
+
+    local procedure GetContentType(OutputFormat: ReportFormat): Text
+    begin
         case OutputFormat of
             ReportFormat::Word:
-                Argument."Content Type" := 'application/vnd.openxmlformats-officedocument.wordprocessingml.document';
+                exit('application/vnd.openxmlformats-officedocument.wordprocessingml.document');
             ReportFormat::Excel:
-                Argument."Content Type" := 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
+                exit('application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
             ReportFormat::Xml:
-                Argument."Content Type" := 'application/xml';
+                exit('application/xml');
+            else
+                exit('application/pdf');
         end;
+    end;
+
+    local procedure GetFormatName(OutputFormat: ReportFormat): Text
+    begin
+        case OutputFormat of
+            ReportFormat::Word:
+                exit('Word');
+            ReportFormat::Excel:
+                exit('Excel');
+            ReportFormat::Xml:
+                exit('XML');
+            else
+                exit('PDF');
+        end;
+    end;
+
+    local procedure GetFileExtension(OutputFormat: ReportFormat): Text
+    begin
+        case OutputFormat of
+            ReportFormat::Word:
+                exit('.docx');
+            ReportFormat::Excel:
+                exit('.xlsx');
+            ReportFormat::Xml:
+                exit('.xml');
+            else
+                exit('.pdf');
+        end;
+    end;
+
+    /// <summary>
+    /// Builds the file name of a staged report: the report name without path or control characters, at most
+    /// 250 characters including the extension of the format. Falls back to "Report 123" when the report has no name.
+    /// </summary>
+    local procedure BuildFileName(ReportName: Text; ReportId: Integer; OutputFormat: ReportFormat) FileName: Text
+    var
+        Extension: Text;
+        Character: Char;
+        Index: Integer;
+        Base: Text;
+    begin
+        Extension := GetFileExtension(OutputFormat);
+        for Index := 1 to StrLen(ReportName) do begin
+            Character := ReportName[Index];
+            if (Character < 32) or (Character = 127) or (StrPos(PathCharactersTok, Format(Character)) > 0) then
+                Base += '_'
+            else
+                Base += Format(Character);
+        end;
+        Base := Base.Trim();
+        if Base = '' then
+            Base := StrSubstNo(DefaultFileNameLbl, ReportId);
+        FileName := CopyStr(Base, 1, 250 - StrLen(Extension)) + Extension;
+    end;
+
+    /// <summary>
+    /// Writes the rendered file to Blob Staging and answers with the staging reference instead of the bytes.
+    /// Refuses a file above the staging cap before anything is stored.
+    /// </summary>
+    local procedure StageRendered(var Argument: Record "Message Argument ori"; var TempBlob: Codeunit "Temp Blob"; OutputFormat: ReportFormat; ContentType: Text; ReportName: Text; ReportId: Integer)
+    var
+        BlobStaging: Codeunit "Blob Staging ori";
+        ResponseJson: JsonObject;
+        InStr: InStream;
+        StagingId: Guid;
+        ByteSize: Integer;
+        FileName: Text;
+    begin
+        ByteSize := TempBlob.Length();
+        if ByteSize > GetMaxStagedBytes() then
+            RaiseParameterError(Argument, "Bifrost Error Code ori"::PreconditionFailed, StrSubstNo(StagedTooLargeErr, ByteSize, GetMaxStagedBytes()), 'output', Format(ByteSize), StagedTooLargeExpectedTok, StagedTooLargeNextStepTok);
+        FileName := BuildFileName(ReportName, ReportId, OutputFormat);
+        TempBlob.CreateInStream(InStr);
+        StagingId := BlobStaging.Create(InStr, FileName, ContentType, StagingSourceTok);
+        ResponseJson.Add('staged', true);
+        ResponseJson.Add('stagingId', Format(StagingId, 0, 4).ToLower());
+        ResponseJson.Add('contentType', ContentType);
+        ResponseJson.Add('byteSize', ByteSize);
+        ResponseJson.Add('fileName', FileName);
+        ResponseJson.Add('format', GetFormatName(OutputFormat));
+        Argument.SetResponseJson(ResponseJson);
+    end;
+
+    local procedure GetInlineLimitBytes() Bytes: Integer
+    begin
+        Bytes := DefaultInlineLimitBytes();
+        OnGetInlineLimitBytes(Bytes);
+    end;
+
+    local procedure GetMaxStagedBytes() Bytes: Integer
+    begin
+        Bytes := DefaultMaxStagedBytes();
+        OnGetMaxStagedBytes(Bytes);
+    end;
+
+    local procedure DefaultInlineLimitBytes(): Integer
+    begin
+        exit(1048576);
+    end;
+
+    local procedure DefaultMaxStagedBytes(): Integer
+    begin
+        exit(26214400);
+    end;
+
+    /// <summary>Test seam: lets the test app lower the inline size limit (default 1 MiB). Internal, not part of the public surface.</summary>
+    [InternalEvent(false)]
+    internal procedure OnGetInlineLimitBytes(var Bytes: Integer)
+    begin
+    end;
+
+    /// <summary>Test seam: lets the test app lower the staging cap (default 25 MB). Internal, not part of the public surface.</summary>
+    [InternalEvent(false)]
+    internal procedure OnGetMaxStagedBytes(var Bytes: Integer)
+    begin
     end;
 
     /// <summary>
@@ -409,6 +566,15 @@ codeunit 10035592 "Report Msg Handler ori"
     end;
 
     var
+        PathCharactersTok: Label '\/:*?"<>|', Locked = true;
+        StagingSourceTok: Label 'Orchestrator.Report.SaveAs', Locked = true;
+        DefaultFileNameLbl: Label 'Report %1', Comment = '%1 = report object ID; is-IS=Skýrsla %1';
+        UnsupportedOutputErr: Label 'Unsupported output "%1". Use inline or staged.', Comment = 'is-IS=Óstutt úttak "%1". Notaðu inline eða staged.';
+        OutputExpectedTok: Label 'inline or staged', Comment = 'is-IS=inline eða staged';
+        OutputNextStepTok: Label 'Send output inline to get the file in the response, or staged to save it and get a stagingId, or leave output out.', Comment = 'is-IS=Sendu output inline til að fá skrána í svarinu, eða staged til að vista hana og fá stagingId, eða slepptu output.';
+        StagedTooLargeErr: Label 'The rendered file is %1 bytes, more than the %2 bytes that can be saved. Nothing was saved.', Comment = '%1 = file size, %2 = limit; is-IS=Myndaða skráin er %1 bæti, meira en þau %2 bæti sem hægt er að vista. Engu var vistað.';
+        StagedTooLargeExpectedTok: Label 'a file of at most 25 MB', Comment = 'is-IS=skrá sem er í mesta lagi 25 MB';
+        StagedTooLargeNextStepTok: Label 'Narrow the report with tableView or the request page options so the file is smaller, or split it into several calls.', Comment = 'is-IS=Þrengdu skýrsluna með tableView eða valkostum beiðnisíðu svo skráin verði minni, eða skiptu henni í nokkur köll.';
         LayoutNotFoundErr: Label 'Layout %1 not found on report %2.', Comment = 'is-IS=Útlit %1 fannst ekki fyrir skýrslu %2.';
         InvalidLayoutAppIdErr: Label 'appId must be a valid GUID.', Comment = 'is-IS=appId verður að vera gilt GUID.';
         ReportNotFoundErr: Label 'Report %1 not found.', Comment = 'is-IS=Skýrsla %1 finnst ekki.';
