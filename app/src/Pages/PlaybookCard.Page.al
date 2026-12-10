@@ -3,6 +3,8 @@
 /// </summary>
 namespace Origo.Bifrost.Orchestrator;
 
+using System.Utilities;
+
 using Origo.Bifrost;
 
 page 10035548 "Playbook Card ori"
@@ -45,14 +47,14 @@ page 10035548 "Playbook Card ori"
             {
                 ApplicationArea = All;
                 Provider = Steps;
-                SubPageLink = "Playbook Code" = field("Playbook Code"), "Step No." = field("Step No.");
+                SubPageLink = "Playbook Code" = field("Playbook Code"), "Step No." = field("Step No."), "Step Exists" = const(true);
                 Caption = 'Step Conditions', Comment = 'is-IS=Skilyrði skrefa';
             }
             part(Transforms; "Playbook Transforms ori")
             {
                 ApplicationArea = All;
                 Provider = Steps;
-                SubPageLink = "Playbook Code" = field("Playbook Code"), "Step No." = field("Step No.");
+                SubPageLink = "Playbook Code" = field("Playbook Code"), "Step No." = field("Step No."), "Step Exists" = const(true);
                 Caption = 'Transform Fields', Comment = 'is-IS=Reitaumbreytingar';
             }
             group(Schedule)
@@ -111,6 +113,31 @@ page 10035548 "Playbook Card ori"
     {
         area(Processing)
         {
+            action(VerifyPlaybook)
+            {
+                Caption = 'Verify', Comment = 'is-IS=Sannreyna';
+                ApplicationArea = All;
+                Image = Check;
+                ToolTip = 'Check this playbook and show what needs fixing, including saved rows whose step is missing.', Comment = 'is-IS=Athuga þessa keðju og sýna hvað þarf að laga, þar á meðal vistaðar línur sem vantar skref.';
+
+                trigger OnAction()
+                begin
+                    ShowVerificationFindings();
+                end;
+            }
+            action(RemoveOrphanedRows)
+            {
+                Caption = 'Remove orphaned rows', Comment = 'is-IS=Fjarlægja munaðarlausar línur';
+                ApplicationArea = All;
+                Image = Delete;
+                ToolTip = 'Remove saved conditions and field transforms whose step is missing. Execution history is kept.', Comment = 'is-IS=Fjarlægja vistuð skilyrði og reitaumbreytingar sem vantar skref. Keyrslusaga er varðveitt.';
+                AccessByPermission = tabledata "Playbook Condition ori" = D;
+
+                trigger OnAction()
+                begin
+                    RemoveOrphansWithConfirmation();
+                end;
+            }
             action(RunNow)
             {
                 Caption = 'Run Now', Comment = 'is-IS=Keyra núna';
@@ -195,6 +222,8 @@ page 10035548 "Playbook Card ori"
             {
                 Caption = 'Process', Comment = 'is-IS=Vinna';
 
+                actionref(VerifyPlaybook_Promoted; VerifyPlaybook) { }
+                actionref(RemoveOrphanedRows_Promoted; RemoveOrphanedRows) { }
                 actionref(RunNow_Promoted; RunNow) { }
                 actionref(Schedule_Promoted; ScheduleAction) { }
                 actionref(OpenEntry_Promoted; OpenOrchestratorEntry) { }
@@ -209,11 +238,48 @@ page 10035548 "Playbook Card ori"
     }
 
     var
+        NoFindingsMsg: Label 'No problems found.', Comment = 'is-IS=Engin vandamál fundust.';
+        RemoveOrphansQst: Label 'Remove all saved conditions and field transforms whose step is missing from this playbook?', Comment = 'is-IS=Fjarlægja öll vistuð skilyrði og reitaumbreytingar sem vantar skref í þessari keðju?';
         InitialRequestText: Text;
         ChatFactBoxVisible: Boolean;
         RunCompletedMsg: Label 'Playbook %1 completed with status: %2.', Comment = '%1 = playbook code, %2 = status, is-IS=Keðja %1 lauk með stöðu: %2.';
         ScheduledMsg: Label 'Playbook %1 has been scheduled.', Comment = '%1 = playbook code, is-IS=Keðja %1 hefur verið tímasett.';
         ChatContextTok: Label '%1 %2', Locked = true;
+
+    /// <summary>Displays the existing Verify findings as business guidance in the card's current language.</summary>
+    local procedure ShowVerificationFindings()
+    var
+        Verify: Codeunit "Playbook Verify ori";
+        Findings: JsonArray;
+        Finding: JsonToken;
+        Value: JsonToken;
+        Lines: TextBuilder;
+    begin
+        CurrPage.SaveRecord();
+        Verify.GetFindings(Rec.Code, Findings);
+        foreach Finding in Findings do begin
+            if Finding.AsObject().Get('message', Value) then
+                Lines.AppendLine(Value.AsValue().AsText());
+            if Finding.AsObject().Get('nextStep', Value) then
+                Lines.AppendLine(Value.AsValue().AsText());
+        end;
+        if Findings.Count() = 0 then
+            Message(NoFindingsMsg)
+        else
+            Message('%1', Lines.ToText());
+    end;
+
+    /// <summary>Confirms removal of saved rows without a step and refreshes the visible card.</summary>
+    local procedure RemoveOrphansWithConfirmation()
+    var
+        Integrity: Codeunit "Playbook Integrity ori";
+        ConfirmManagement: Codeunit "Confirm Management";
+    begin
+        if not ConfirmManagement.GetResponseOrDefault(RemoveOrphansQst, false) then
+            exit;
+        Integrity.RemoveOrphans(Rec.Code);
+        CurrPage.Update(false);
+    end;
 
     trigger OnOpenPage()
     var

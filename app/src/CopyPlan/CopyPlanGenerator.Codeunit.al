@@ -163,8 +163,11 @@ codeunit 10035622 "Copy Plan Generator ori"
         Plan.Get(PlanCode);
         HasTransform := HasOperations(PlanCode);
         SetStepNo := StepNo + 10;
-        if HasTransform then
+        if HasTransform then begin
             SetStepNo += 10;
+            // Save the owning step before any field transforms are written.
+            AddTransformStep(PlaybookCode, StepNo, SetStepNo);
+        end;
         Source.Open(Plan."Source Table No.");
         Destination.Open(Plan."Destination Table No.");
         Mapping.SetRange("Plan Code", PlanCode);
@@ -235,8 +238,6 @@ codeunit 10035622 "Copy Plan Generator ori"
         Step.SetRequestTemplate(RequestText);
         Step.Insert(true);
         AddSuccessCondition(PlaybookCode, SetStepNo, 'status', "Playbook Cond. Operator ori"::Equals, 'Success');
-        if HasTransform then
-            AddTransformStep(PlaybookCode, StepNo, SetStepNo);
         StepNo := SetStepNo + 10;
         Source.Close();
         Destination.Close();

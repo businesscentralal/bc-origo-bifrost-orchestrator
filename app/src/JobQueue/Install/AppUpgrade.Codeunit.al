@@ -34,7 +34,21 @@ codeunit 10035538 "App Upgrade ori"
         RegisterSecrets();
         SetCommitAfterStepOnExistingSteps();
         ConvertLegacyFieldMappings();
+        RemoveOrphanStepRows();
         RearmManagementJob();
+    end;
+
+    /// <summary>Removes legacy conditions and field transforms without a step once per company, with grouped telemetry.</summary>
+    internal procedure RemoveOrphanStepRows()
+    var
+        UpgradeTag: Codeunit "Upgrade Tag";
+        Integrity: Codeunit "Playbook Integrity ori";
+        OrphanRowsTagTok: Label 'ORI-321-OrphanStepRows-20261210', Locked = true;
+    begin
+        if UpgradeTag.HasUpgradeTag(OrphanRowsTagTok) then
+            exit;
+        Integrity.RemoveOrphans('');
+        UpgradeTag.SetUpgradeTag(OrphanRowsTagTok);
     end;
 
     /// <summary>Issue #302: an Error management Job Queue Entry is re-armed on every upgrade (no upgrade tag).</summary>
