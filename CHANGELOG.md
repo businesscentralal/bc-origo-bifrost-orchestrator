@@ -27,6 +27,13 @@ All notable changes to Bifrost Orchestrator are documented here.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this app uses
 Business Central release versioning (`major.minor.build.revision`).
 
+## [Unreleased] — Issue #314
+
+### Fixed
+- `96428 Data Records Hint Tests` (`JobQueueEntry_WriteHint`, `_Icelandic`) assert the Foundation 28.0.23 refusal text ("closed for setup writes through this request") and its administrator next step in en-US and is-IS, instead of the old force text. No new object IDs.
+- Help keeps its plain factual "even with force" notes on restricted fields (guarded by the #309 tests); nothing suggests using `force`.
+- Foundation dependency floor 28.0.23.0 in both manifests.
+
 ## [Unreleased] — Issue #309
 
 ### Fixed
