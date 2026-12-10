@@ -28,7 +28,7 @@ codeunit 10035485 "Copy Run Msg ori" implements "Msg Interface ori", "Msg Discov
 
     procedure GetKeywords(): Text
     var
-        KeywordsLbl: Label 'copy mapping run, take over legacy data, copy table, foreground copy', Comment = 'is-IS=keyra afritun, taka yfir eldri gögn, afrita töflu';
+        KeywordsLbl: Label 'copy mapping run, take over legacy data, copy table, foreground copy', Comment = 'is-IS=keyra afritun, taka yfir eldri gögn, afrita töflu, afritun í forgrunni';
     begin
         exit(KeywordsLbl);
     end;

@@ -28,7 +28,7 @@ codeunit 10035486 "Copy Enqueue Msg ori" implements "Msg Interface ori", "Msg Di
 
     procedure GetKeywords(): Text
     var
-        KeywordsLbl: Label 'copy mapping enqueue, take over legacy data, copy table, job queue copy', Comment = 'is-IS=setja afritun í röð, taka yfir eldri gögn, afrita töflu';
+        KeywordsLbl: Label 'copy mapping enqueue, take over legacy data, copy table, job queue copy', Comment = 'is-IS=setja afritun í röð, taka yfir eldri gögn, afrita töflu, afritun í vinnsluröð';
     begin
         exit(KeywordsLbl);
     end;

@@ -44,10 +44,6 @@ codeunit 10035488 "Copy Msg Common ori"
         MappingGuid: Guid;
         Found: Boolean;
     begin
-        if RequestJson.Contains('includeSystemIds') then begin
-            Argument.RespondWithError("Bifrost Error Code ori"::InvalidParameter, UnknownParamErr, 'includeSystemIds', '', KnownTok, UnknownNextTok);
-            exit(false);
-        end;
         if RequestJson.Get('code', Token) and Token.IsValue() then
             MappingCode := Token.AsValue().AsText();
         if MappingCode = '' then
@@ -320,9 +316,6 @@ codeunit 10035488 "Copy Msg Common ori"
         CodeExpectedTok: Label 'the code of one of your own copy mappings', Comment = 'is-IS=kóði einnar af þínum eigin afritunarvörpunum';
         MissingCodeErr: Label 'Parameter "code" is required.', Comment = 'is-IS=Færibreytan "code" er nauðsynleg.';
         MissingCodeNextTok: Label 'Send the code of the copy mapping in data.code.', Comment = 'is-IS=Sendu kóða afritunarvörpunarinnar í data.code.';
-        UnknownParamErr: Label 'Parameter "includeSystemIds" is not supported; responses never contain SystemIds.', Comment = 'is-IS=Færibreytan "includeSystemIds" er ekki studd; svör innihalda aldrei SystemId.';
-        KnownTok: Label 'a parameter named in the contract', Comment = 'is-IS=færibreyta sem er nefnd í samningnum';
-        UnknownNextTok: Label 'Remove the parameter. Read the contract with Help.Implementation.Get.', Comment = 'is-IS=Fjarlægðu færibreytuna. Lestu samninginn með Help.Implementation.Get.';
         RefusedErr: Label '%1: the request was refused and nothing was written.', Comment = '%1 = aggregate issue code, is-IS=%1: beiðninni var hafnað og engu var skrifað.';
         BlockedNextTok: Label 'The mapping is Blocked. Clear Blocked with Data.Records.Set when the copy may run, then Preview again.', Comment = 'is-IS=Vörpunin er lokuð. Hreinsaðu Blocked með Data.Records.Set þegar afritun má keyra og forskoðaðu aftur.';
         VersionNextTok: Label 'The mapping changed after Preview. Run Orchestrator.CopyMapping.Preview again and send the new version.', Comment = 'is-IS=Vörpunin breyttist eftir forskoðun. Keyrðu Orchestrator.CopyMapping.Preview aftur og sendu nýju útgáfuna.';

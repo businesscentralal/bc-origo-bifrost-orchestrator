@@ -28,7 +28,7 @@ codeunit 10035487 "Copy Run Get Msg ori" implements "Msg Interface ori", "Msg Di
 
     procedure GetKeywords(): Text
     var
-        KeywordsLbl: Label 'copy run, copy progress, take over legacy data, copy status', Comment = 'is-IS=afritunarkeyrsla, framvinda afritunar, staða afritunar';
+        KeywordsLbl: Label 'copy run, copy progress, take over legacy data, copy status', Comment = 'is-IS=afritunarkeyrsla, framvinda afritunar, staða afritunar, afritunarsaga';
     begin
         exit(KeywordsLbl);
     end;
@@ -56,12 +56,11 @@ codeunit 10035487 "Copy Run Get Msg ori" implements "Msg Interface ori", "Msg Di
     procedure GetParameters(var Parameters: JsonArray): Boolean
     var
         ContractMgt: Codeunit "Msg Contract Mgt ori";
-        CountParts: Codeunit "Orch B1 Contract Parts ori";
     begin
         Parameters.Add(ContractMgt.Parameter('runId', 'string', false, 'Run ID as a GUID. Send runId or code.'));
         Parameters.Add(ContractMgt.Parameter('code', 'string', false, 'Code of your own mapping; returns its last runs.'));
         Parameters.Add(ContractMgt.Parameter('last', 'integer', false, 'Number of runs to return for code, 1 to 50, default 5.'));
-        Parameters.Add(CountParts.IgnoredExpectedCountParameter());
+        Parameters.Add(ContractMgt.Parameter('id', 'string', false, 'Mapping ID as a GUID, instead of code.'));
         exit(true);
     end;
 

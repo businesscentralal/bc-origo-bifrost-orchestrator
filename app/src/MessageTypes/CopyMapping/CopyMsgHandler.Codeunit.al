@@ -388,23 +388,23 @@ codeunit 10035489 "Copy Msg Handler ori"
 
     var
         LevelErr: Label 'Parameter "level" has value "%1", which is not supported.', Comment = '%1 = received value, is-IS=Færibreytan "level" hefur gildið "%1", sem er ekki stutt.';
-        LevelExpectedTok: Label 'schema, simulate or trial', Locked = true;
+        LevelExpectedTok: Label 'schema, simulate or trial', Comment = 'is-IS=schema, simulate eða trial';
         LevelNextTok: Label 'Send level schema, simulate or trial, or leave it out for simulate.', Comment = 'is-IS=Sendu level schema, simulate eða trial, eða slepptu því fyrir simulate.';
         SampleErr: Label 'Parameter "sampleSize" must be between 1 and 1000.', Comment = 'is-IS=Færibreytan "sampleSize" verður að vera á milli 1 og 1000.';
-        SampleExpectedTok: Label '1 to 1000', Locked = true;
+        SampleExpectedTok: Label '1 to 1000', Comment = 'is-IS=1 til 1000';
         SampleNextTok: Label 'Send a sampleSize from 1 to 1000, or leave it out.', Comment = 'is-IS=Sendu sampleSize frá 1 til 1000, eða slepptu því.';
         OnErrorErr: Label 'Parameter "onError" has value "%1", which is not supported.', Comment = '%1 = received value, is-IS=Færibreytan "onError" hefur gildið "%1", sem er ekki stutt.';
-        OnErrorExpectedTok: Label 'Stop or SkipRow', Locked = true;
+        OnErrorExpectedTok: Label 'Stop or SkipRow', Comment = 'is-IS=Stop eða SkipRow';
         OnErrorNextTok: Label 'Send onError Stop or SkipRow, or leave it out.', Comment = 'is-IS=Sendu onError Stop eða SkipRow, eða slepptu því.';
         BatchErr: Label 'Parameter "batchSize" must be between 1 and 5000.', Comment = 'is-IS=Færibreytan "batchSize" verður að vera á milli 1 og 5000.';
-        BatchExpectedTok: Label '1 to 5000', Locked = true;
+        BatchExpectedTok: Label '1 to 5000', Comment = 'is-IS=1 til 5000';
         BatchNextTok: Label 'Send a batchSize from 1 to 5000, or leave it out.', Comment = 'is-IS=Sendu batchSize frá 1 til 5000, eða slepptu því.';
         LastErr: Label 'Parameter "last" must be between 1 and 50.', Comment = 'is-IS=Færibreytan "last" verður að vera á milli 1 og 50.';
-        LastExpectedTok: Label '1 to 50', Locked = true;
+        LastExpectedTok: Label '1 to 50', Comment = 'is-IS=1 til 50';
         LastNextTok: Label 'Send last from 1 to 50, or leave it out.', Comment = 'is-IS=Sendu last frá 1 til 50, eða slepptu því.';
         MissingErr: Label 'Parameter "%1" is required.', Comment = '%1 = parameter name, is-IS=Færibreytan "%1" er nauðsynleg.';
-        CountExpectedTok: Label 'expectedCount from Orchestrator.CopyMapping.Preview', Locked = true;
-        VersionExpectedTok: Label 'version from Orchestrator.CopyMapping.Preview', Locked = true;
+        CountExpectedTok: Label 'expectedCount from Orchestrator.CopyMapping.Preview', Comment = 'is-IS=expectedCount úr Orchestrator.CopyMapping.Preview';
+        VersionExpectedTok: Label 'version from Orchestrator.CopyMapping.Preview', Comment = 'is-IS=version úr Orchestrator.CopyMapping.Preview';
         PreviewNextTok: Label 'Call Orchestrator.CopyMapping.Preview and send its expectedCount and version unchanged.', Comment = 'is-IS=Kallaðu á Orchestrator.CopyMapping.Preview og sendu expectedCount og version óbreytt.';
         CountMismatchErr: Label 'PreconditionFailed: expectedCount does not match the source rows in scope; nothing was written.', Comment = 'is-IS=PreconditionFailed: expectedCount passar ekki við upprunafærslurnar; engu var skrifað.';
         BlockedNextTok: Label 'The mapping is Blocked: clear Blocked with Data.Records.Set when the copy may run, then call Preview again.', Comment = 'is-IS=Vörpunin er lokuð: hreinsaðu Blocked með Data.Records.Set þegar afritun má keyra og kallaðu aftur á Preview.';

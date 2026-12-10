@@ -28,7 +28,7 @@ codeunit 10035569 "Copy Preview Msg ori" implements "Msg Interface ori", "Msg Di
 
     procedure GetKeywords(): Text
     var
-        KeywordsLbl: Label 'copy mapping preview, take over legacy data, copy table, would insert, would modify', Comment = 'is-IS=forskoða afritun, taka yfir eldri gögn, afrita töflu';
+        KeywordsLbl: Label 'copy mapping preview, take over legacy data, copy table, would insert, would modify', Comment = 'is-IS=forskoða afritun, taka yfir eldri gögn, afrita töflu, myndi stofna, myndi breyta';
     begin
         exit(KeywordsLbl);
     end;
