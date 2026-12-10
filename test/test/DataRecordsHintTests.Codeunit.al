@@ -39,7 +39,7 @@ codeunit 96428 "Data Records Hint Tests"
     end;
 
     /// <summary>
-    /// Keeps ordinary Job Queue Entry writes denied while exposing Foundation's Force guidance and direct companion hints.
+    /// Keeps ordinary Job Queue Entry writes denied while exposing Foundation's administrator guidance and direct companion hints.
     /// </summary>
     [Test]
     procedure JobQueueEntry_WriteHint()
@@ -67,15 +67,15 @@ codeunit 96428 "Data Records Hint Tests"
         ExpectedError: Text;
         ExpectedNextStep: Text;
         ExpectedWriteAccess: Text;
-        ForceErrorTxt: Label 'Table %1 (%2) is a force-openable setup table. Writing requires force and the appropriate permission.', Locked = true;
-        ForceErrorIsTxt: Label 'Tafla %1 (%2) er uppsetningartafla sem hægt er að opna með force. Skrif krefjast force og viðeigandi heimildar.', Locked = true;
-        ForceNextStepIsTxt: Label 'Þessi tafla opnast fyrir skrif með force sem true í Data.Records.Set; notandinn þarf heimildasamstæðuna BIFROST Force ori. Tengingar- og auðkennisreitir eru áfram lokaðir. Skrifvörn breytingaskrár leyfir þvingun aðeins í hamnum Með þvingunarheimild.', Locked = true;
+        SetupErrorTxt: Label 'Table %1 (%2) is closed for setup writes through this request.', Locked = true;
+        SetupErrorIsTxt: Label 'Tafla %1 (%2) er lokuð fyrir uppsetningarskrif með þessari beiðni.', Locked = true;
+        SetupNextStepIsTxt: Label 'Biddu stjórnanda að gera þessa uppsetningarbreytingu í Business Central. Tengingar- og auðkennisreitir eru áfram lokaðir fyrir Data.Records.Set.', Locked = true;
         WriteExpectedIsTxt: Label 'tafla sem notandinn má skrifa í með almennu Data-gerðunum', Locked = true;
-        ForceNextStepTxt: Label 'This table opens for writing with force set to true in Data.Records.Set; the user needs the BIFROST Force ori permission set. Connection and credential fields stay closed. The change log write guard allows force only in Via force mode.', Locked = true;
+        SetupNextStepTxt: Label 'Ask an administrator to make this setup change in Business Central. Connection and credential fields stay closed to Data.Records.Set.', Locked = true;
         WriteExpectedTxt: Label 'a table the user may write through the generic data types', Locked = true;
     begin
-        // [SCENARIO] Foundation's Force tier changes shared refusal guidance, preserving direct Orchestrator hints.
-        // PR #67 alignment | Time: independent of Today/WorkDate | Risk: Foundation #901 Force-tier contract.
+        // [SCENARIO] Foundation's setup refusal directs callers to an administrator, preserving direct Orchestrator hints.
+        // PR #317 alignment | Time: independent of Today/WorkDate | Risk: Foundation #1764 bilingual refusal contract.
         PreviousLanguage := GlobalLanguage();
         GlobalLanguage(LanguageId);
         TempArgument.Init();
@@ -86,18 +86,18 @@ codeunit 96428 "Data Records Hint Tests"
         Assert.AreEqual(JobQueueEntryWriteHintTxt, TempArgument.GetDedicatedMessageTypeHintForField(Database::"Job Queue Entry", 1), 'field companion hint');
 
         TableName := TempArgument.GetTableName(Database::"Job Queue Entry");
-        // The caller's old internal-table text must be replaced by the current Force-tier refusal.
+        // The caller's old internal-table text must be replaced by the current setup-write refusal.
         BaseError := BaseRefusal(Database::"Job Queue Entry", TableName, true, LanguageId);
         if LanguageId = 1039 then begin
-            ExpectedError := StrSubstNo(ForceErrorIsTxt, Database::"Job Queue Entry", TableName);
-            ExpectedNextStep := ForceNextStepIsTxt;
+            ExpectedError := StrSubstNo(SetupErrorIsTxt, Database::"Job Queue Entry", TableName);
+            ExpectedNextStep := SetupNextStepIsTxt;
             ExpectedWriteAccess := WriteExpectedIsTxt;
         end else begin
-            ExpectedError := StrSubstNo(ForceErrorTxt, Database::"Job Queue Entry", TableName);
-            ExpectedNextStep := ForceNextStepTxt;
+            ExpectedError := StrSubstNo(SetupErrorTxt, Database::"Job Queue Entry", TableName);
+            ExpectedNextStep := SetupNextStepTxt;
             ExpectedWriteAccess := WriteExpectedTxt;
         end;
-        Assert.AreEqual(ExpectedError, TempArgument.GetRestrictedTableErrorText(Database::"Job Queue Entry", BaseError, true), 'Force-tier error has no companion suffix');
+        Assert.AreEqual(ExpectedError, TempArgument.GetRestrictedTableErrorText(Database::"Job Queue Entry", BaseError, true), 'setup-write error has no companion suffix');
 
         TempArgument.RespondWithRestrictedTableError(Database::"Job Queue Entry", BaseError, true);
         ResponseJson := TempArgument.GetResponseJson();
