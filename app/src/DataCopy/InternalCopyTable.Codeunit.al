@@ -328,7 +328,9 @@ codeunit 10035624 "Internal Copy Table ori" implements "Copy Table Data Transfer
         Mode := 'simulate';
         if Trial then
             Mode := 'trial';
-        while not SampleReached(Evaluated) and LoadBatch(Mapping, LastSource, Rows) do
+        while not SampleReached(Evaluated) do begin
+            if not LoadBatch(Mapping, LastSource, Rows) then
+                break;
             foreach SourceId in Rows do begin
                 if SampleReached(Evaluated) then
                     break;
@@ -350,6 +352,7 @@ codeunit 10035624 "Internal Copy Table ori" implements "Copy Table Data Transfer
                 end;
                 LastSource := SourceId;
             end;
+        end;
     end;
 
     /// <summary>#285: limits how many source rows the next Preview evaluates (0 = all). Counts of rows in scope are not affected.</summary>

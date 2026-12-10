@@ -2322,49 +2322,103 @@ codeunit 96476 "Data Copy Tests ori"
         Mapping: Record "Copy Table Mapping ori";
         Child: Record "Copy Table Mapping ori";
         LineSource: Record "Copy Marker Line Source ori";
-        Request: JsonObject;
+        LineTarget: Record "Copy Marker Line Target ori";
+        Target: Record "Copy Marker Target ori";
         Response: JsonObject;
         CountsToken: JsonToken;
         MappingsToken: JsonToken;
         RootToken: JsonToken;
         ChildToken: JsonToken;
-        Text: Text;
+        Index: Integer;
     begin
         MsgSetup(Mapping, 5);
         LineSource.DeleteAll();
-        LineSource.Init();
-        LineSource."No." := 1;
-        LineSource."Parent No." := 1;
-        LineSource.Insert();
-        LineSource."No." := 2;
-        LineSource."Parent No." := 1;
-        LineSource.Insert();
+        for Index := 1 to 3 do begin
+            LineSource.Init();
+            LineSource."No." := Index;
+            LineSource."Parent No." := 1;
+            LineSource.Value := 'ZX-LEAK-TREE-LINE';
+            LineSource.Insert();
+        end;
         CreateMapping(Child, Database::"Copy Marker Line Source ori", Database::"Copy Marker Line Target ori", Database::"Copy Marker Source ori", false);
         Child.Code := 'BIFT-285L';
         Child.Modify(true);
         Commit();
         Response := MsgDispatch("Message Type ori"::"Orchestrator.CopyMapping.Preview", MsgRequest(Mapping.Code, 'simulate'));
         MsgAssertSuccess(Response);
-        Response.WriteTo(Text);
         Assert.IsTrue(Response.Get('counts', CountsToken), 'counts');
-        Assert.IsTrue(CountsToken.AsObject().Get('mappings', MappingsToken), 'counts.mappings in ' + Text);
+        Assert.IsTrue(CountsToken.AsObject().Get('mappings', MappingsToken), 'counts.mappings');
         Assert.IsTrue(MappingsToken.AsObject().Get(Mapping.Code, RootToken), 'Root keyed by code');
         Assert.IsTrue(MappingsToken.AsObject().Get(Child.Code, ChildToken), 'Child keyed by code');
         Assert.AreEqual(5, MsgTokenInt(RootToken, 'sourceMatched'), 'Root rows in scope');
-        Assert.AreEqual(2, MsgTokenInt(ChildToken, 'sourceMatched'), 'Child rows in scope');
+        Assert.AreEqual(3, MsgTokenInt(ChildToken, 'sourceMatched'), 'Child rows in scope');
         Assert.AreEqual(5, MsgGetInt(Response, 'expectedCount'), 'expectedCount stays the root count');
-        // sampleSize limits evaluated only
-        Request := MsgRequest(Mapping.Code, 'simulate');
-        Request.Add('sampleSize', 2);
-        Response := MsgDispatch("Message Type ori"::"Orchestrator.CopyMapping.Preview", Request);
-        MsgAssertSuccess(Response);
-        Assert.AreEqual(2, MsgGetCount(Response, 'evaluated'), 'Only the sample is evaluated');
-        Assert.AreEqual(5, MsgGetCount(Response, 'sourceMatched'), 'sourceMatched counts every row');
-        Assert.AreEqual(5, MsgGetInt(Response, 'expectedCount'), 'expectedCount counts every row');
+        AssertTreeSample(Mapping.Code, Child.Code, 'simulate');
+        Response := AssertTreeSample(Mapping.Code, Child.Code, 'trial');
+        AssertTreeTrialPlan(Response, Child.Code, LineTarget.FieldNo("Parent No."));
+        Assert.IsTrue(Target.IsEmpty(), 'Preview wrote no root rows');
+        Assert.IsTrue(LineTarget.IsEmpty(), 'Preview wrote no child rows');
         Child.Get(Child.ID);
         Child.Delete(true);
         LineSource.DeleteAll();
         MsgCleanup();
+    end;
+
+    local procedure AssertTreeSample(RootCode: Code[20]; ChildCode: Code[20]; Level: Text) Response: JsonObject
+    var
+        Request: JsonObject;
+        Counts: JsonToken;
+        Mappings: JsonToken;
+        Child: JsonToken;
+    begin
+        Request := MsgRequest(RootCode, Level);
+        Request.Add('sampleSize', 2);
+        Response := MsgDispatch("Message Type ori"::"Orchestrator.CopyMapping.Preview", Request);
+        MsgAssertSuccess(Response);
+        Assert.AreEqual(2, MsgGetCount(Response, 'evaluated'), 'Only the root sample is evaluated');
+        Assert.AreEqual(5, MsgGetCount(Response, 'sourceMatched'), 'sourceMatched counts every root row');
+        Assert.AreEqual(5, MsgGetInt(Response, 'expectedCount'), 'expectedCount counts every root row');
+        Assert.IsTrue(Response.Get('counts', Counts), 'counts');
+        Assert.IsTrue(Counts.AsObject().Get('mappings', Mappings), 'counts.mappings');
+        Assert.IsTrue(Mappings.AsObject().Get(ChildCode, Child), 'Child counts are keyed by code');
+        Assert.AreEqual(2, MsgTokenInt(Child, 'evaluated'), 'Only the child sample is evaluated');
+        Assert.AreEqual(3, MsgTokenInt(Child, 'sourceMatched'), 'sourceMatched counts every child row');
+    end;
+
+    local procedure AssertTreeTrialPlan(Response: JsonObject; ChildCode: Code[20]; ParentFieldNo: Integer)
+    var
+        Plan: JsonToken;
+        Mappings: JsonToken;
+        Child: JsonToken;
+        Action: JsonToken;
+        ResponseText: Text;
+    begin
+        Assert.IsTrue(Response.Get('plan', Plan), 'trial plan');
+        Assert.IsTrue(Plan.AsObject().Get('mappings', Mappings), 'plan.mappings');
+        Assert.IsTrue(Mappings.AsObject().Get(ChildCode, Child), 'Child plan is keyed by code');
+        Assert.IsTrue(Child.AsObject().Get('insert', Action), 'Child insert action');
+        Assert.AreEqual(2, MsgTokenInt(Action, 'count'), 'Trial plans the sampled child inserts');
+        AssertActionHasChildField(Action.AsObject(), ParentFieldNo);
+        Assert.IsTrue(Child.AsObject().Get('modify', Action), 'Child modify action');
+        AssertActionHasChildField(Action.AsObject(), ParentFieldNo);
+        Response.WriteTo(ResponseText);
+        Assert.IsFalse(ResponseText.Contains('ZX-LEAK-'), 'Trial does not expose source values');
+    end;
+
+    local procedure AssertActionHasChildField(Action: JsonObject; ParentFieldNo: Integer)
+    var
+        Fields: JsonToken;
+        Field: JsonToken;
+        FieldName: JsonToken;
+    begin
+        Assert.IsTrue(Action.Get('fields', Fields), 'Child action has a field list');
+        foreach Field in Fields.AsArray() do
+            if MsgTokenInt(Field, 'targetFieldNo') = ParentFieldNo then begin
+                Assert.IsTrue(Field.AsObject().Get('targetField', FieldName), 'Field name is included');
+                Assert.AreEqual('Parent No.', FieldName.AsValue().AsText(), 'Only the child has a parent field');
+                exit;
+            end;
+        Assert.IsTrue(false, 'The child action is missing its parent field');
     end;
 
     /// <summary>#285 AC8: above 5 000 source rows Run answers UseEnqueue and writes nothing.</summary>

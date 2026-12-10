@@ -143,12 +143,7 @@ codeunit 10035488 "Copy Msg Common ori"
     end;
 
     /// <summary>Limits the rows evaluated by the next PreviewRows (0 = all).</summary>
-    internal procedure SetPreviewSample(Sample: Integer)
-    begin
-        WorkSample := Sample;
-    end;
-
-    internal procedure PreviewRows(MappingId: Guid; Trial: Boolean; OmitCommit: Boolean; var Inserted: Integer; var Modified: Integer; var Skipped: Integer; var Issues: Record "Copy Table Run Issue ori" temporary): Text
+    internal procedure PreviewRows(MappingId: Guid; Trial: Boolean; OmitCommit: Boolean; Sample: Integer; var Inserted: Integer; var Modified: Integer; var Skipped: Integer; var Issues: Record "Copy Table Run Issue ori" temporary): Text
     var
         Engine: Codeunit "Internal Copy Table ori";
         Result: Text;
@@ -157,7 +152,7 @@ codeunit 10035488 "Copy Msg Common ori"
         WorkTrial := Trial;
         WorkOmitCommit := OmitCommit;
         Engine.SetPreviewAllowsBlocked(true);
-        Engine.SetPreviewSample(WorkSample);
+        Engine.SetPreviewSample(Sample);
         Result := RunOp(2);
         Engine.SetPreviewAllowsBlocked(false);
         Engine.SetPreviewSample(0);
@@ -319,7 +314,6 @@ codeunit 10035488 "Copy Msg Common ori"
         WorkModified: Integer;
         WorkSkipped: Integer;
         WorkTrial: Boolean;
-        WorkSample: Integer;
         WorkOmitCommit: Boolean;
         NotFoundErr: Label 'The copy mapping or run was not found.', Comment = 'is-IS=Afritunarvörpun eða keyrsla fannst ekki.';
         NotFoundNextTok: Label 'Send the code of a mapping that you saved yourself, or the runId of one of your own runs.', Comment = 'is-IS=Sendu kóða vörpunar sem þú vistaðir sjálf/ur, eða keyrslukenni þinnar eigin keyrslu.';

@@ -61,7 +61,7 @@ codeunit 10035569 "Copy Preview Msg ori" implements "Msg Interface ori", "Msg Di
         Parameters.Add(ContractMgt.Parameter('code', 'string', false, 'Code of your own copy mapping (Code[20]). Send code or id.'));
         Parameters.Add(ContractMgt.Parameter('id', 'string', false, 'Mapping ID as a GUID, instead of code.'));
         Parameters.Add(ContractMgt.Parameter('level', 'string', false, 'schema (permission, protection and rule checks only), simulate (default: plus rows in scope and destination existence) or trial (simulate plus a field plan; needs its own transaction).'));
-        Parameters.Add(ContractMgt.Parameter('sampleSize', 'integer', false, 'Rows evaluated by simulate and trial, 1 to 1000, default 200. sourceMatched and expectedCount always cover every row in scope.'));
+        Parameters.Add(ContractMgt.Parameter('sampleSize', 'integer', false, 'Rows evaluated per mapping by simulate and trial, 1 to 1000, default 200. sourceMatched and expectedCount always cover every row in scope.'));
         Parameters.Add(CountParts.IgnoredExpectedCountParameter());
         exit(true);
     end;
@@ -85,6 +85,7 @@ codeunit 10035569 "Copy Preview Msg ori" implements "Msg Interface ori", "Msg Di
         Parts.AddResponseField(Children, 'wouldModify', 'integer', 'Rows that would be modified.');
         Parts.AddResponseField(Children, 'wouldSkip', 'integer', 'Rows that would be skipped (unchanged or ignored).');
         Parts.AddResponseField(Children, 'wouldFail', 'integer', 'Rows that would fail.');
+        Parts.AddResponseField(Children, 'mappings', 'object', 'For a tree, the same counts per mapping, keyed by mapping code.');
         Parts.AddResponseField(Fields, 'counts', 'object', 'Row counts.', Children);
         Parts.AddResponseField(IssueFields, 'code', 'string', 'Aggregate issue code, for example Validation, DuplicateKey, RelatedRecord or Failed.');
         Parts.AddResponseField(IssueFields, 'targetField', 'string', 'Name of the target field the issue is about; absent when not field specific.');
@@ -93,7 +94,7 @@ codeunit 10035569 "Copy Preview Msg ori" implements "Msg Interface ori", "Msg Di
         Parts.AddResponseField(Fields, 'issues', 'array', 'Aggregate issues: codes, field names and counts.', IssueFields);
         Parts.AddResponseField(Fields, 'fields', 'array', 'One entry per field rule: targetField, sourceField and sensitive (read-restricted).');
         Parts.AddResponseField(Fields, 'options', 'object', 'Effective validation, insertTrigger and modifyTrigger switches.');
-        Parts.AddResponseField(Fields, 'plan', 'object', 'trial only: destination field numbers and names set per action, with the action counts.');
+        Parts.AddResponseField(Fields, 'plan', 'object', 'trial only: action counts and destination field numbers and names. For a tree, plan.mappings gives each mapping its own action plan, keyed by mapping code.');
         Parts.AddResponseField(Fields, 'nextStep', 'string', 'What to call next.');
         Response := Parts.Response(Fields, 'text/json');
         exit(true);
