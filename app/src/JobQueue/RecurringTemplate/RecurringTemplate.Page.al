@@ -115,8 +115,19 @@ page 10035543 "Recurring Template ori"
     end;
 
     trigger OnQueryClosePage(CloseAction: Action): Boolean
+    var
+        SavedTemplate: Record "Recurring Template ori";
+        NoScheduleCloseQst: Label 'This template has no schedule. Close anyway?', Comment = 'is-IS=Þetta sniðmát hefur enga tímaáætlun. Loka samt?';
     begin
-        if CloseAction in [Action::OK, Action::LookupOK] then
-            Rec.ValidateRecurringSchedule();
+        if not (CloseAction in [Action::OK, Action::LookupOK]) then
+            exit(true);
+        // A new card on which nothing was entered was never inserted: close it silently.
+        if Rec.Code = '' then
+            exit(true);
+        if not SavedTemplate.Get(Rec.Code) then
+            exit(true);
+        if Rec.HasRecurringSchedule() then
+            exit(true);
+        exit(Confirm(NoScheduleCloseQst, false));
     end;
 }

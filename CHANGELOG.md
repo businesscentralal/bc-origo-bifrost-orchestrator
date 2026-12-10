@@ -1,5 +1,16 @@
 # Changelog
 
+## [Unreleased] — Issue #322
+
+### Fixed
+- Recurring Template card (page 10035543): closing a new card on which nothing was entered closes silently and saves nothing. Closing a saved template without a weekday or a Next Run Date Formula asks "This template has no schedule. Close anyway?" (is-IS: "Þetta sniðmát hefur enga tímaáætlun. Loka samt?") instead of a hard error; the template stays saved but unusable.
+- Recurring Template (table 10035537) and Scheduled Entry (table 10035535): the schedule check no longer runs in OnModify or in the weekday / Next Run Date Formula OnValidate triggers, so fields can be edited in any order. The Ending/Starting Time range check stays.
+- Scheduled Entry card (page 10035544) applies the same close rules: a new empty card closes silently, a saved entry without a schedule asks "This entry has no schedule. Close anyway?".
+
+### Changed
+- Use-time refusal: choosing a template without a schedule on a Scheduled Entry (also from Schedule Playbook) and unblocking a Scheduled Entry without a schedule raise an error with a title, the template/entry and the next step (open the template action). `Orchestrator.Playbook.Schedule` refuses such a template with `PreconditionFailed` on `recurringTemplateCode` and a next step; the contract errors chapter lists it.
+- New public procedures `HasRecurringSchedule` and `CheckScheduleForUse` on both tables; `ValidateRecurringSchedule` is unchanged. No new object IDs; existing test codeunits 96411, 96415 and 96452 cover the change (1033 and 1039).
+
 ## [Unreleased] — Issue #285 acceptance evidence
 
 ### Changed
