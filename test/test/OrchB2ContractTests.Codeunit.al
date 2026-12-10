@@ -114,7 +114,7 @@ codeunit 96453 "Orch B2 Contract Tests"
         // Story #68, AC05 | Time: independent of Today/WorkDate | Risk: #71 shared Parts helper.
         // [GIVEN] The choice entry captured from main 6413d705.
         // [WHEN] Its message contract is generated.
-        // [THEN] Every entry field and its position remain unchanged; #129 appends stagingId (8 entries after #320 appended output as the last entry),
+        // [THEN] Every entry field and its position remain unchanged; #129 appends stagingId (7 entries),
         // #197 appends setAsDefault, clearDefault and appId (10 entries).
         AssertChoiceParameter("Message Type ori"::"Orchestrator.ReportLayout.Set", 2, 10,
             '{"name":"layoutFormat","type":"string","required":true,"description":"Layout format. Case-insensitive; RDL is stored as RDLC.","allowed":["Word","Excel","RDLC","RDL"]}');

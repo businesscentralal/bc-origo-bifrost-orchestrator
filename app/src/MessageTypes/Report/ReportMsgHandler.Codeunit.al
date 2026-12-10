@@ -214,7 +214,7 @@ codeunit 10035592 "Report Msg Handler ori"
         if not OutputToken.IsValue() then
             RaiseParameterError(Argument, "Bifrost Error Code ori"::InvalidParameter, StrSubstNo(UnsupportedOutputErr, Format(OutputToken)), 'output', Format(OutputToken), OutputExpectedTok, OutputNextStepTok);
         if OutputToken.AsValue().IsNull() then
-            exit(false);
+            RaiseParameterError(Argument, "Bifrost Error Code ori"::InvalidParameter, StrSubstNo(UnsupportedOutputErr, Format(OutputToken)), 'output', Format(OutputToken), OutputExpectedTok, OutputNextStepTok);
         OutputText := OutputToken.AsValue().AsText();
         case OutputText.ToLower() of
             'inline':
@@ -310,6 +310,7 @@ codeunit 10035592 "Report Msg Handler ori"
         if ByteSize > GetMaxStagedBytes() then
             RaiseParameterError(Argument, "Bifrost Error Code ori"::PreconditionFailed, StrSubstNo(StagedTooLargeErr, ByteSize, GetMaxStagedBytes()), 'output', Format(ByteSize), StagedTooLargeExpectedTok, StagedTooLargeNextStepTok);
         FileName := BuildFileName(ReportName, ReportId, OutputFormat);
+        OnBeforeStageRendered(TempBlob);
         TempBlob.CreateInStream(InStr);
         StagingId := BlobStaging.Create(InStr, FileName, ContentType, StagingSourceTok);
         ResponseJson.Add('staged', true);
@@ -319,6 +320,13 @@ codeunit 10035592 "Report Msg Handler ori"
         ResponseJson.Add('fileName', FileName);
         ResponseJson.Add('format', GetFormatName(OutputFormat));
         Argument.SetResponseJson(ResponseJson);
+    end;
+
+    /// <summary>Observes the completed render before staging so tests compare the stored bytes with that same render.</summary>
+    /// <param name="RenderedBlob">The original binary report output, without another render or text conversion.</param>
+    [InternalEvent(false)]
+    internal procedure OnBeforeStageRendered(RenderedBlob: Codeunit "Temp Blob")
+    begin
     end;
 
     local procedure GetInlineLimitBytes() Bytes: Integer

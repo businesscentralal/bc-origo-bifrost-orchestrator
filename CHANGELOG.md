@@ -10,6 +10,9 @@
 - Issue #285 tests (no new object IDs, existing codeunits 96476 and 96474): AC1 zero exposure across failing rows, Run, CopyRun.Get, Enqueue plus a failing job, run/issue rows, persisted `Message ori` request/response and `Playbook Step Log ori` (no marker, no source SystemId); AC3 page-authored rules with a source-less Constant give the same Preview/Run/Enqueue counts as `Data.Records.Set` authoring; AC5 a caller holding SUPER gets exactly the missing-mapping/missing-run `NotFound` answer from all four types; AC10 Run and Preview trial refuse an open write transaction, CopyRun.Get works under Omit Commit.
 ## [Unreleased] — Issue #320
 
+### Fixed
+- Explicit `output: null` is refused as InvalidParameter in both languages, like every unsupported output value. Report staging tests compare all bytes of the same render for PDF, Word, Excel and XML.
+
 ### Added
 - `Orchestrator.Report.SaveAs` takes the optional parameter `output` (`inline` default, `staged`). `staged`, and any file above 1 MiB (1,048,576 bytes) when `output` is left out, saves the rendered file to Blob Staging (source `Orchestrator.Report.SaveAs`) and answers with `staged`, `stagingId`, `contentType`, `byteSize`, `fileName` and `format` instead of `base64`. A file above 25 MB is refused (PreconditionFailed) and nothing is saved. A caller that does not send `output` and stays under 1 MiB sees no change. No new objects. Help roster, decision tree and contract text updated in en-US and is-IS; tests extended in 96464 and 96453.
 

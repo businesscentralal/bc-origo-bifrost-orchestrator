@@ -3,6 +3,7 @@ namespace Origo.Bifrost.Orchestrator.Test;
 using Origo.Bifrost;
 using Origo.Bifrost.Orchestrator;
 using System.TestLibraries.Utilities;
+using System.Text;
 using System.Utilities;
 
 /// <summary>Issue 239: output MIME types, byte lengths and refusal boundaries with owned report fixtures.</summary>
@@ -18,6 +19,7 @@ codeunit 96464 "Report Output 239 Tests ori"
         LimitSeam: Codeunit "Report Output 239 Tests ori";
         InlineLimitOverride: Integer;
         MaxStagedOverride: Integer;
+        RenderedBase64: Text;
         PlaybookCodeTok: Label 'XRPT-STAGE-320', Locked = true;
 
     /// <summary>AC01: all four formats declare their real MIME type and retain their bytes in English.</summary>
@@ -105,10 +107,11 @@ codeunit 96464 "Report Output 239 Tests ori"
         VerifyOutput('XML', 'application/xml', '<?xml', LanguageId);
     end;
 
-    /// <summary>#320 AC2, AC4: all four formats stage in English with a readable lowercase id and the same bytes as inline.</summary>
+    /// <summary>#320 AC2, AC4: all four formats stage in English with a readable lowercase id and the same bytes as the original render.</summary>
     [Test]
     procedure StagedFormatsEnglish()
     begin
+        // Story #320, AC4 | Time: independent of Today/WorkDate | Risk: binary metadata varies between renders.
         VerifyStagedFormats(1033);
     end;
 
@@ -116,6 +119,7 @@ codeunit 96464 "Report Output 239 Tests ori"
     [Test]
     procedure StagedFormatsIcelandic()
     begin
+        // Story #320, AC4 | Time: independent of Today/WorkDate | Risk: binary metadata varies between renders.
         VerifyStagedFormats(1039);
     end;
 
@@ -151,7 +155,7 @@ codeunit 96464 "Report Output 239 Tests ori"
 
         LimitSeam.SetLimits(Size - 1, 0);
         RenderWith(TempStaged, '{"format":"XML"}');
-        AssertStagedAnswer(TempStaged, 'XML', 'application/xml', '.xml', TempInline);
+        AssertStagedAnswer(TempStaged, 'XML', 'application/xml', '.xml');
         UnbindSubscription(LimitSeam);
     end;
 
@@ -159,6 +163,11 @@ codeunit 96464 "Report Output 239 Tests ori"
     [Test]
     procedure UnknownOutputIsRefused()
     begin
+        // Story #320, AC6 | Time: independent of Today/WorkDate | Risk: None.
+        VerifyOutputRefusal('null', 1033);
+        VerifyOutputRefusal('null', 1039);
+        VerifyOutputRefusal('true', 1033);
+        VerifyOutputRefusal('[]', 1039);
         VerifyOutputRefusal('"file"', 1033);
         VerifyOutputRefusal('"file"', 1039);
         VerifyOutputRefusal('7', 1033);
@@ -287,6 +296,22 @@ codeunit 96464 "Report Output 239 Tests ori"
         MaxStagedOverride := MaxStaged;
     end;
 
+    /// <summary>Returns the binary render observed immediately before BlobStaging.Create.</summary>
+    procedure GetRenderedBase64(): Text
+    begin
+        exit(RenderedBase64);
+    end;
+
+    [EventSubscriber(ObjectType::Codeunit, Codeunit::"Report Msg Handler ori", 'OnBeforeStageRendered', '', false, false)]
+    local procedure CaptureRenderedBytes(RenderedBlob: Codeunit "Temp Blob")
+    var
+        Base64Convert: Codeunit "Base64 Convert";
+        RenderedIn: InStream;
+    begin
+        RenderedBlob.CreateInStream(RenderedIn);
+        RenderedBase64 := Base64Convert.ToBase64(RenderedIn);
+    end;
+
     [EventSubscriber(ObjectType::Codeunit, Codeunit::"Report Msg Handler ori", 'OnGetInlineLimitBytes', '', false, false)]
     local procedure OverrideInlineLimit(var Bytes: Integer)
     begin
@@ -332,20 +357,19 @@ codeunit 96464 "Report Output 239 Tests ori"
         exit(Format(Token.AsValue().AsText()));
     end;
 
-    local procedure AssertStagedAnswer(var TempArgument: Record "Message Argument ori" temporary; FormatName: Text; Mime: Text; Extension: Text; var Inline: Record "Message Argument ori" temporary)
+    local procedure AssertStagedAnswer(var TempArgument: Record "Message Argument ori" temporary; FormatName: Text; Mime: Text; Extension: Text)
     var
         BlobStaging: Codeunit "Blob Staging ori";
         TempBlob: Codeunit "Temp Blob";
+        Base64Convert: Codeunit "Base64 Convert";
         Response: JsonObject;
         Token: JsonToken;
         StagedIn: InStream;
-        InlineIn: InStream;
         StagingId: Guid;
         ContentType: Text;
         FileName: Text;
         IdText: Text;
-        StagedText: Text;
-        InlineText: Text;
+        ExpectedBase64: Text;
     begin
         Response := TempArgument.GetResponseJson();
         Assert.IsFalse(Response.Contains('base64'), 'A staged answer carries no base64');
@@ -358,19 +382,14 @@ codeunit 96464 "Report Output 239 Tests ori"
         Assert.AreEqual(FormatName, ResponseValue(TempArgument, 'format'), 'format');
         Assert.IsTrue(ResponseValue(TempArgument, 'fileName').EndsWith(Extension), 'fileName extension');
         Response.Get('byteSize', Token);
-        Assert.AreEqual(Inline.GetResponseContentLength(), Token.AsValue().AsInteger(), 'byteSize equals the rendered length');
+        ExpectedBase64 := LimitSeam.GetRenderedBase64();
+        Assert.IsTrue(ExpectedBase64 <> '', 'The original render was captured before staging');
         Evaluate(StagingId, IdText);
         Assert.IsTrue(BlobStaging.Exists(StagingId), 'The staging row exists for the caller');
         Assert.IsTrue(BlobStaging.Take(StagingId, TempBlob, ContentType, FileName), 'The staged bytes can be taken');
         Assert.AreEqual(Token.AsValue().AsInteger(), TempBlob.Length(), 'Row size equals byteSize');
-        Assert.AreEqual(Inline.GetResponseContentLength(), TempBlob.Length(), 'Staged length equals the inline render');
-        if Mime = 'application/xml' then begin
-            TempBlob.CreateInStream(StagedIn, TextEncoding::UTF8);
-            Inline."Response Content".CreateInStream(InlineIn, TextEncoding::UTF8);
-            StagedIn.ReadText(StagedText);
-            InlineIn.ReadText(InlineText);
-            Assert.AreEqual(InlineText, StagedText, 'Staged XML is byte-identical to the inline render');
-        end;
+        TempBlob.CreateInStream(StagedIn);
+        Assert.AreEqual(ExpectedBase64, Base64Convert.ToBase64(StagedIn), 'Every staged byte matches the same original render for ' + FormatName);
         Assert.AreEqual(Mime, ContentType, 'Row content type');
         Assert.AreEqual(ResponseValue(TempArgument, 'fileName'), FileName, 'Row file name');
     end;
@@ -386,15 +405,15 @@ codeunit 96464 "Report Output 239 Tests ori"
     local procedure VerifyStagedOne(FormatText: Text; FormatName: Text; Mime: Text; Extension: Text; LanguageId: Integer)
     var
         TempStaged: Record "Message Argument ori" temporary;
-        TempInline: Record "Message Argument ori" temporary;
         PriorLanguage: Integer;
     begin
         PriorLanguage := GlobalLanguage();
         GlobalLanguage(LanguageId);
-        RenderWith(TempInline, '{"format":"' + FormatText + '"}');
+        BindSubscription(LimitSeam);
         RenderWith(TempStaged, '{"format":"' + FormatText + '","output":"staged"}');
         GlobalLanguage(PriorLanguage);
-        AssertStagedAnswer(TempStaged, FormatName, Mime, Extension, TempInline);
+        AssertStagedAnswer(TempStaged, FormatName, Mime, Extension);
+        UnbindSubscription(LimitSeam);
     end;
 
     local procedure VerifyOutputRefusal(OutputJson: Text; LanguageId: Integer)
