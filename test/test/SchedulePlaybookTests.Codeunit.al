@@ -410,8 +410,12 @@ codeunit 96415 "Schedule Playbook Tests"
         Playbook: Record "Playbook ori";
         Entry: Record "Scheduled Entry ori";
         EntryPkId: Guid;
+        PreviousLanguage: Integer;
     begin
         // [SCENARIO] #322 AC02: scheduling a playbook from the UI path refuses a template without a schedule, names it and the next step
+        // The expected text is en-US: run in 1033 whatever the runner session language is
+        PreviousLanguage := GlobalLanguage();
+        GlobalLanguage(1033);
         CreatePlaybook(Playbook, 'SCHED-NOS2');
         CreateTemplateWithoutSchedule('SCHED-NOSCH');
 
@@ -427,6 +431,7 @@ codeunit 96415 "Schedule Playbook Tests"
         Assert.IsTrue(Entry.IsEmpty(), 'No Scheduled Entry ori was created');
 
         Cleanup(Playbook.Code);
+        GlobalLanguage(PreviousLanguage);
     end;
 
     [Test]

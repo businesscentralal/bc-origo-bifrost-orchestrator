@@ -736,7 +736,12 @@ codeunit 96411 "Orchestrator Unit Tests"
     procedure Scenario_322_AC02_UsingTemplateWithoutScheduleIsRefused()
     var
         OrchestratorEntry: Record "Scheduled Entry ori";
+        PreviousLanguage: Integer;
     begin
+        // The expected text is en-US: run in 1033 whatever the runner session language is
+        PreviousLanguage := GlobalLanguage();
+        GlobalLanguage(1033);
+
         // [GIVEN] A saved template without weekdays or a date formula, and a scheduled entry
         CreateTemplateWithoutSchedule('T322-USE');
         CreateEntryWithoutSchedule(OrchestratorEntry);
@@ -749,6 +754,7 @@ codeunit 96411 "Orchestrator Unit Tests"
         Assert.IsTrue(GetLastErrorText().Contains('select at least one weekday or enter a next run date formula'), 'Next step expected: ' + GetLastErrorText());
 
         CleanupScenario322(OrchestratorEntry);
+        GlobalLanguage(PreviousLanguage);
     end;
 
     /// <summary>#322 AC03: the template card fields can be edited in any order without an error part-way through (en-US and is-IS).</summary>
@@ -766,7 +772,12 @@ codeunit 96411 "Orchestrator Unit Tests"
     var
         RecurringTemplate: Record "Recurring Template ori";
         RecurringTemplateCard: TestPage "Recurring Template ori";
+        PreviousLanguage: Integer;
     begin
+        // The expected texts are en-US: run in 1033 whatever the runner session language is
+        PreviousLanguage := GlobalLanguage();
+        GlobalLanguage(1033);
+
         // [GIVEN] A saved template with a date formula
         CreateTemplateWithoutSchedule('T322-ORDER');
         RecurringTemplate.Get('T322-ORDER');
@@ -794,6 +805,7 @@ codeunit 96411 "Orchestrator Unit Tests"
 
         if RecurringTemplate.Get('T322-ORDER') then
             RecurringTemplate.Delete(true);
+        GlobalLanguage(PreviousLanguage);
     end;
 
     /// <summary>#322 AC04: a new Scheduled Entry card on which nothing was entered closes silently (en-US and is-IS).</summary>
