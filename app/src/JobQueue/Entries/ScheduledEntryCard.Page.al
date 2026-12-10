@@ -360,9 +360,17 @@ page 10035544 "Scheduled Entry Card ori"
     end;
 
     trigger OnQueryClosePage(CloseAction: Action): Boolean
+    var
+        SavedEntry: Record "Scheduled Entry ori";
+        NoScheduleCloseQst: Label 'This entry has no schedule. Close anyway?', Comment = 'is-IS=Þessi færsla hefur enga tímaáætlun. Loka samt?';
     begin
+        // A new card on which nothing was entered was never inserted: close it silently.
+        if not SavedEntry.Get(Rec.ID) then
+            exit(true);
         Rec.TestField("Object ID to Run");
-        Rec.ValidateRecurringSchedule();
+        if Rec.HasRecurringSchedule() then
+            exit(true);
+        exit(Confirm(NoScheduleCloseQst, false));
     end;
 
     trigger OnAfterGetCurrRecord()

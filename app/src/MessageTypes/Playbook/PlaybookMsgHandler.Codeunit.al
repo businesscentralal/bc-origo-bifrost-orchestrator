@@ -95,6 +95,8 @@ codeunit 10035552 "Playbook Msg Handler ori"
             RaiseParameterError(Argument, "Bifrost Error Code ori"::MissingParameter, MissingTemplateCodeErr, 'recurringTemplateCode', '', TemplateExpectedTok, MissingTemplateNextStepTok);
         if not RecurringTemplate.Get(RecurringTemplateCode) then
             RaiseParameterError(Argument, "Bifrost Error Code ori"::RecordNotFound, StrSubstNo(TemplateNotFoundErr, RecurringTemplateCode), 'recurringTemplateCode', RecurringTemplateCode, TemplateExpectedTok, TemplateNotFoundNextStepTok);
+        if not RecurringTemplate.HasRecurringSchedule() then
+            RaiseParameterError(Argument, "Bifrost Error Code ori"::PreconditionFailed, StrSubstNo(TemplateNoScheduleErr, RecurringTemplateCode), 'recurringTemplateCode', RecurringTemplateCode, TemplateWithScheduleExpectedTok, TemplateNoScheduleNextStepTok);
 
         NotificationType := ParseNotificationType(GetJsonText(RequestJson, 'notificationType'));
         NotificationRecipient := CopyStr(GetJsonText(RequestJson, 'notificationRecipient'), 1, 2048);
@@ -200,6 +202,9 @@ codeunit 10035552 "Playbook Msg Handler ori"
         MissingTemplateNextStepTok: Label 'Send the code of a recurring template in data.recurringTemplateCode.', Comment = 'is-IS=Sendu kóða endurtekningarsniðmáts í data.recurringTemplateCode.';
         TemplateNotFoundErr: Label 'No recurring template has the code %1.', Comment = '%1 = the template code received, is-IS=Ekkert endurtekningarsniðmát hefur kóðann %1.';
         TemplateNotFoundNextStepTok: Label 'Send the code of an existing recurring template.', Comment = 'is-IS=Sendu kóða endurtekningarsniðmáts sem er til.';
+        TemplateNoScheduleErr: Label 'Recurring template %1 has no schedule.', Comment = '%1 = the template code received, is-IS=Endurtekningarsniðmát %1 hefur enga tímaáætlun.';
+        TemplateWithScheduleExpectedTok: Label 'the code of a recurring template with at least one weekday or a next run date formula', Comment = 'is-IS=kóði endurtekningarsniðmáts með að minnsta kosti einn vikudag eða formúlu næsta keyrsludags';
+        TemplateNoScheduleNextStepTok: Label 'Set at least one weekday or a next run date formula on the template, or send the code of a template that has a schedule.', Comment = 'is-IS=Stilltu að minnsta kosti einn vikudag eða formúlu næsta keyrsludags á sniðmátinu eða sendu kóða sniðmáts sem hefur tímaáætlun.';
 
     local procedure GetJsonText(RequestJson: JsonObject; PropertyName: Text): Text
     var

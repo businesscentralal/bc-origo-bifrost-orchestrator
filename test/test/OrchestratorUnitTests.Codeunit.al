@@ -28,6 +28,7 @@ codeunit 96411 "Orchestrator Unit Tests"
         EntryRemovedErr: Label '%1 removed.', Locked = true, Comment = '%1 - Table Name';
         EntryNotRemovedErr: Label '%1 not removed.', Locked = true, Comment = '%1 - Table Name';
         InvalidFieldValueTok: Label 'Invalid value in field %1', Locked = true, Comment = '%1 - Field Name';
+        LastConfirmQuestion: Text;
 
     /// <summary>Restart notifications preserve emoji and Icelandic field values in English.</summary>
     [Test]
@@ -700,49 +701,303 @@ codeunit 96411 "Orchestrator Unit Tests"
         JobQueueGeneralSetup.VerifyJobQueueCategoryCode(CategoryCode, CategoryCode);
     end;
 
+    /// <summary>#322 AC01: a new Recurring Template card on which nothing was entered closes silently (en-US).</summary>
     [Test]
-    procedure RecurringTemplateWeekdayValidation()
+    procedure Scenario_322_AC01_NewTemplateCardClosesSilently1033()
+    begin
+        VerifyNewTemplateCardClosesSilently(1033);
+    end;
+
+    /// <summary>#322 AC01: a new Recurring Template card on which nothing was entered closes silently (is-IS).</summary>
+    [Test]
+    procedure Scenario_322_AC01_NewTemplateCardClosesSilently1039()
+    begin
+        VerifyNewTemplateCardClosesSilently(1039);
+    end;
+
+    /// <summary>#322 AC02: closing a saved template without a schedule asks to close anyway (en-US); the template stays saved.</summary>
+    [Test]
+    [HandlerFunctions('ConfirmHandlerCaptureYes')]
+    procedure Scenario_322_AC02_SavedTemplateWithoutScheduleConfirms1033()
+    begin
+        VerifySavedTemplateWithoutScheduleConfirms(1033, 'This template has no schedule. Close anyway?');
+    end;
+
+    /// <summary>#322 AC02: closing a saved template without a schedule asks to close anyway (is-IS); the template stays saved.</summary>
+    [Test]
+    [HandlerFunctions('ConfirmHandlerCaptureYes')]
+    procedure Scenario_322_AC02_SavedTemplateWithoutScheduleConfirms1039()
+    begin
+        VerifySavedTemplateWithoutScheduleConfirms(1039, 'Þetta sniðmát hefur enga tímaáætlun. Loka samt?');
+    end;
+
+    /// <summary>#322 AC02: a template that is used without a schedule is refused with a title, the template code and the next step.</summary>
+    [Test]
+    procedure Scenario_322_AC02_UsingTemplateWithoutScheduleIsRefused()
+    var
+        OrchestratorEntry: Record "Scheduled Entry ori";
+    begin
+        // [GIVEN] A saved template without weekdays or a date formula, and a scheduled entry
+        CreateTemplateWithoutSchedule('T322-USE');
+        CreateEntryWithoutSchedule(OrchestratorEntry);
+
+        // [WHEN] The template is chosen on the entry
+        asserterror OrchestratorEntry.Validate("Recurring Template Code", 'T322-USE');
+
+        // [THEN] The error names the template and the next step; nothing was copied
+        Assert.ExpectedError('Recurring template T322-USE has no schedule');
+        Assert.IsTrue(GetLastErrorText().Contains('select at least one weekday or enter a next run date formula'), 'Next step expected: ' + GetLastErrorText());
+
+        CleanupScenario322(OrchestratorEntry);
+    end;
+
+    /// <summary>#322 AC03: the template card fields can be edited in any order without an error part-way through (en-US and is-IS).</summary>
+    [Test]
+    procedure Scenario_322_AC03_TemplateFieldsInAnyOrder()
+    begin
+        VerifyTemplateFieldsInAnyOrder(1033);
+        VerifyTemplateFieldsInAnyOrder(1039);
+    end;
+
+    /// <summary>#322 AC03: the last weekday can be turned off before a date formula is entered; the time-range check stays.</summary>
+    [Test]
+    [HandlerFunctions('ConfirmHandlerCaptureYes')]
+    procedure Scenario_322_AC03_LastWeekdayOffThenCloseConfirms()
     var
         RecurringTemplate: Record "Recurring Template ori";
         RecurringTemplateCard: TestPage "Recurring Template ori";
-        OrchestratorSetupPg: TestPage "Scheduler Setup ori";
-        RecurringTemplatesPage: TestPage "Recurring Templates ori";
     begin
-        // [FEATURE] [JOB QUEUE SCHEDULER] [RECURRING TEMPLATE]
-        // [SCENARIO] At least one weekday OR Next Run Date Formula must be set
+        // [GIVEN] A saved template with a date formula
+        CreateTemplateWithoutSchedule('T322-ORDER');
+        RecurringTemplate.Get('T322-ORDER');
+        RecurringTemplateCard.OpenEdit();
+        RecurringTemplateCard.GoToRecord(RecurringTemplate);
+        RecurringTemplateCard."Next Run Date Formula".SetValue('<1W>');
 
-        // [GIVEN] A new Recurring Template record with all weekdays set to false and no DateFormula
+        // [WHEN] A weekday is turned on (clears the formula) and then off again, then the description is edited
+        RecurringTemplateCard."Run on Mondays".SetValue(true);
+        RecurringTemplateCard."Run on Mondays".SetValue(false);
+        RecurringTemplateCard.Description.SetValue('No schedule yet');
+        RecurringTemplateCard."Starting Time".SetValue(100000T);
+
+        // [THEN] Closing asks to close anyway, and the template stays saved without a schedule
+        LastConfirmQuestion := '';
+        RecurringTemplateCard.Close();
+        Assert.AreEqual('This template has no schedule. Close anyway?', LastConfirmQuestion, 'Close asks to close anyway');
+        RecurringTemplate.Get('T322-ORDER');
+        Assert.AreEqual('No schedule yet', RecurringTemplate.Description, 'The description was saved');
+        Assert.IsFalse(RecurringTemplate.HasRecurringSchedule(), 'The template is saved without a schedule');
+
+        // [THEN] The time-range check stays: an ending time before the starting time is refused (asserterror rolls back, so it runs last)
+        asserterror RecurringTemplate.Validate("Ending Time", 090000T);
+        Assert.ExpectedError('Ending Time must be greater than Starting Time.');
+
+        if RecurringTemplate.Get('T322-ORDER') then
+            RecurringTemplate.Delete(true);
+    end;
+
+    /// <summary>#322 AC04: a new Scheduled Entry card on which nothing was entered closes silently (en-US and is-IS).</summary>
+    [Test]
+    procedure Scenario_322_AC04_NewEntryCardClosesSilently()
+    begin
+        VerifyNewEntryCardClosesSilently(1033);
+        VerifyNewEntryCardClosesSilently(1039);
+    end;
+
+    /// <summary>#322 AC04: a saved entry without a schedule: weekdays edit freely, close asks (en-US), unblocking is refused.</summary>
+    [Test]
+    [HandlerFunctions('ConfirmHandlerCaptureYes')]
+    procedure Scenario_322_AC04_SavedEntryWithoutSchedule1033()
+    begin
+        VerifySavedEntryWithoutSchedule(1033, 'This entry has no schedule. Close anyway?', 'has no schedule, so it cannot be started');
+    end;
+
+    /// <summary>#322 AC04: a saved entry without a schedule: weekdays edit freely, close asks (is-IS), unblocking is refused.</summary>
+    [Test]
+    [HandlerFunctions('ConfirmHandlerCaptureYes')]
+    procedure Scenario_322_AC04_SavedEntryWithoutSchedule1039()
+    begin
+        VerifySavedEntryWithoutSchedule(1039, 'Þessi færsla hefur enga tímaáætlun. Loka samt?', 'hefur enga tímaáætlun og því er ekki hægt að ræsa hana');
+    end;
+
+    local procedure VerifyNewTemplateCardClosesSilently(LanguageId: Integer)
+    var
+        RecurringTemplate: Record "Recurring Template ori";
+        RecurringTemplateCard: TestPage "Recurring Template ori";
+        CountBefore: Integer;
+        PreviousLanguage: Integer;
+    begin
+        // [GIVEN] The number of saved templates
+        CountBefore := RecurringTemplate.Count();
+        PreviousLanguage := GlobalLanguage();
+        GlobalLanguage(LanguageId);
+
+        // [WHEN] New is pressed and the empty card is closed (no confirm handler: any dialog fails the test)
+        RecurringTemplateCard.OpenNew();
+        RecurringTemplateCard.Close();
+        GlobalLanguage(PreviousLanguage);
+
+        // [THEN] Nothing was saved
+        Assert.AreEqual(CountBefore, RecurringTemplate.Count(), 'No template was saved');
+        Assert.IsFalse(RecurringTemplate.Get(''), 'No template with a blank code');
+    end;
+
+    local procedure VerifySavedTemplateWithoutScheduleConfirms(LanguageId: Integer; ExpectedQuestion: Text)
+    var
+        RecurringTemplate: Record "Recurring Template ori";
+        RecurringTemplateCard: TestPage "Recurring Template ori";
+        PreviousLanguage: Integer;
+    begin
+        // [GIVEN] A saved template without weekdays or a date formula
+        CreateTemplateWithoutSchedule('T322-SAVED');
+        RecurringTemplate.Get('T322-SAVED');
+        PreviousLanguage := GlobalLanguage();
+        GlobalLanguage(LanguageId);
+
+        // [WHEN] Its card is opened and closed
+        LastConfirmQuestion := '';
+        RecurringTemplateCard.OpenEdit();
+        RecurringTemplateCard.GoToRecord(RecurringTemplate);
+        RecurringTemplateCard.Close();
+        GlobalLanguage(PreviousLanguage);
+
+        // [THEN] A confirm (not an error) asked to close anyway, and the template stays saved without a schedule
+        Assert.AreEqual(ExpectedQuestion, LastConfirmQuestion, 'Close asks to close anyway');
+        Assert.IsTrue(RecurringTemplate.Get('T322-SAVED'), 'The template stays saved');
+        Assert.IsFalse(RecurringTemplate.HasRecurringSchedule(), 'The template has no schedule');
+
+        RecurringTemplate.Delete(true);
+    end;
+
+    local procedure VerifyTemplateFieldsInAnyOrder(LanguageId: Integer)
+    var
+        RecurringTemplate: Record "Recurring Template ori";
+        RecurringTemplateCard: TestPage "Recurring Template ori";
+        PreviousLanguage: Integer;
+    begin
+        // [GIVEN] A saved template without a schedule
+        CreateTemplateWithoutSchedule('T322-ANY');
+        RecurringTemplate.Get('T322-ANY');
+        PreviousLanguage := GlobalLanguage();
+        GlobalLanguage(LanguageId);
+        RecurringTemplateCard.OpenEdit();
+        RecurringTemplateCard.GoToRecord(RecurringTemplate);
+
+        // [WHEN] The description is edited before any schedule, weekdays go on and off, then the date formula is set
+        RecurringTemplateCard.Description.SetValue('Edited before a schedule');
+        RecurringTemplateCard."Run on Tuesdays".SetValue(true);
+        RecurringTemplateCard."Run on Fridays".SetValue(true);
+        RecurringTemplateCard."Run on Tuesdays".SetValue(false);
+        RecurringTemplateCard."Run on Fridays".SetValue(false);
+        RecurringTemplateCard."Next Run Date Formula".SetValue('<1D>');
+        RecurringTemplateCard.Description.SetValue('Edited after the schedule');
+
+        // [THEN] Nothing errored and the card closes without a question (no confirm handler)
+        RecurringTemplateCard.Close();
+        GlobalLanguage(PreviousLanguage);
+        RecurringTemplate.Get('T322-ANY');
+        Assert.AreEqual('Edited after the schedule', RecurringTemplate.Description, 'The description was saved');
+        Assert.IsTrue(RecurringTemplate.IsNextRunDateFormulaSet(), 'The date formula was saved');
+        Assert.IsFalse(RecurringTemplate."Run on Tuesdays" or RecurringTemplate."Run on Fridays", 'The date formula cleared the weekdays');
+
+        RecurringTemplate.Delete(true);
+    end;
+
+    local procedure VerifyNewEntryCardClosesSilently(LanguageId: Integer)
+    var
+        OrchestratorEntry: Record "Scheduled Entry ori";
+        OrchestratorEntryCard: TestPage "Scheduled Entry Card ori";
+        CountBefore: Integer;
+        PreviousLanguage: Integer;
+    begin
+        CountBefore := OrchestratorEntry.Count();
+        PreviousLanguage := GlobalLanguage();
+        GlobalLanguage(LanguageId);
+
+        // [WHEN] New is pressed and the empty card is closed (no confirm handler: any dialog fails the test)
+        OrchestratorEntryCard.OpenNew();
+        OrchestratorEntryCard.Close();
+        GlobalLanguage(PreviousLanguage);
+
+        // [THEN] Nothing was saved
+        Assert.AreEqual(CountBefore, OrchestratorEntry.Count(), 'No scheduled entry was saved');
+    end;
+
+    local procedure VerifySavedEntryWithoutSchedule(LanguageId: Integer; ExpectedQuestion: Text; ExpectedUnblockError: Text)
+    var
+        OrchestratorEntry: Record "Scheduled Entry ori";
+        OrchestratorEntryCard: TestPage "Scheduled Entry Card ori";
+        LastErrorText: Text;
+        PreviousLanguage: Integer;
+    begin
+        // [GIVEN] A saved, blocked entry with a weekday
+        CreateEntryWithoutSchedule(OrchestratorEntry);
+        OrchestratorEntry."Run on Mondays" := true;
+        OrchestratorEntry.Modify();
+        PreviousLanguage := GlobalLanguage();
+        GlobalLanguage(LanguageId);
+        OrchestratorEntryCard.OpenEdit();
+        OrchestratorEntryCard.GoToRecord(OrchestratorEntry);
+
+        // [WHEN] The last weekday is turned off and the description edited
+        OrchestratorEntryCard."Run on Mondays".SetValue(false);
+        OrchestratorEntryCard.Description.SetValue('T322 entry without schedule');
+
+        // [THEN] Closing asks to close anyway (a confirm, not an error)
+        LastConfirmQuestion := '';
+        OrchestratorEntryCard.Close();
+        Assert.AreEqual(ExpectedQuestion, LastConfirmQuestion, 'Close asks to close anyway');
+        OrchestratorEntry.Get(OrchestratorEntry.ID);
+        Assert.IsFalse(OrchestratorEntry.HasRecurringSchedule(), 'The entry is saved without a schedule');
+        Assert.IsTrue(OrchestratorEntry.Blocked, 'The entry stays blocked');
+
+        // [THEN] Unblocking (starting) the entry is refused with the next step (asserterror rolls back, so it runs last)
+        asserterror OrchestratorEntry.Validate(Blocked, false);
+        LastErrorText := GetLastErrorText();
+        GlobalLanguage(PreviousLanguage);
+        Assert.IsTrue(LastErrorText.Contains(ExpectedUnblockError), 'Unblock refusal expected: ' + ExpectedUnblockError + ' got: ' + LastErrorText);
+
+        CleanupScenario322(OrchestratorEntry);
+    end;
+
+    local procedure CreateTemplateWithoutSchedule(TemplateCode: Code[20])
+    var
+        RecurringTemplate: Record "Recurring Template ori";
+    begin
+        if RecurringTemplate.Get(TemplateCode) then
+            RecurringTemplate.Delete(true);
         RecurringTemplate.Init();
-        RecurringTemplate.Code := 'TEST001';
-        RecurringTemplate.Description := 'Test Template';
-        RecurringTemplate.Insert();
+        RecurringTemplate.Code := TemplateCode;
+        RecurringTemplate.Description := 'T322 template without schedule';
+        RecurringTemplate.Insert(true);
+    end;
 
-        // [GIVEN] Job Queue Scheduler Setup page is opened
-        OrchestratorSetupPg.OpenView();
+    local procedure CreateEntryWithoutSchedule(var OrchestratorEntry: Record "Scheduled Entry ori")
+    begin
+        OrchestratorEntry.Init();
+        OrchestratorEntry.ID := CreateGuid();
+        OrchestratorEntry."Object Type to Run" := OrchestratorEntry."Object Type to Run"::Codeunit;
+        OrchestratorEntry."Object ID to Run" := Codeunit::"Library Assert";
+        OrchestratorEntry.Description := 'T322 entry';
+        OrchestratorEntry.Blocked := true;
+        OrchestratorEntry.Insert(true);
+    end;
 
-        // [GIVEN] Recurring Templates list page is opened via RecurringTemplates action
-        RecurringTemplatesPage.Trap();
-        OrchestratorSetupPg.RecurringTemplates.Invoke();
+    local procedure CleanupScenario322(var OrchestratorEntry: Record "Scheduled Entry ori")
+    var
+        RecurringTemplate: Record "Recurring Template ori";
+    begin
+        if OrchestratorEntry.Get(OrchestratorEntry.ID) then
+            OrchestratorEntry.Delete(true);
+        RecurringTemplate.SetFilter(Code, 'T322-*');
+        RecurringTemplate.DeleteAll(true);
+    end;
 
-        // [GIVEN] Card page is opened by clicking Edit on record in the list
-        RecurringTemplateCard.Trap();
-        RecurringTemplatesPage.GoToRecord(RecurringTemplate);
-        RecurringTemplatesPage.Edit().Invoke();
-
-        // [WHEN] Attempting to close the card page after modifying a field triggers OnModify validation
-        RecurringTemplateCard.Description.SetValue('Trigger OnModify');
-        asserterror RecurringTemplateCard.Close();
-
-        // [WHEN] All weekdays are unchecked
-        asserterror RecurringTemplate.Validate("Run on Mondays");
-        asserterror RecurringTemplate.Validate("Run on Tuesdays");
-        asserterror RecurringTemplate.Validate("Run on Wednesdays");
-        asserterror RecurringTemplate.Validate("Run on Thursdays");
-        asserterror RecurringTemplate.Validate("Run on Fridays");
-        asserterror RecurringTemplate.Validate("Run on Saturdays");
-        asserterror RecurringTemplate.Validate("Run on Sundays");
-
-        // [THEN] Error should be raised indicating at least one scheduling option must be set
+    [ConfirmHandler]
+    procedure ConfirmHandlerCaptureYes(Question: Text[1024]; var Reply: Boolean)
+    begin
+        LastConfirmQuestion := Question;
+        Reply := true;
     end;
 
     [Test]
