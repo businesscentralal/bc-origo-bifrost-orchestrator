@@ -13341,6 +13341,240 @@
           <note from="Developer" annotates="general" priority="2">is-IS=Bifröst töflugögn lestur</note>
           <note from="Xliff Generator" annotates="general" priority="3">PermissionSet BIFROST TblRead ori - Property Caption</note>
         </trans-unit>
+        <trans-unit id="Codeunit 2714072262 - Method 4077369804 - NamedType 3569966352" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Enqueue a copy mapping as a job queue job that runs as you.</source>
+          <target>Setja afritunarvörpun í vinnsluröð sem keyrir sem þú.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Setja afritunarvörpun í vinnsluröð sem keyrir sem þú.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Copy Enqueue Msg ori - Method GetDescription - NamedType DescriptionLbl</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 2714072262 - Method 1027590672 - NamedType 1290244428" size-unit="char" translate="yes" xml:space="preserve">
+          <source>copy mapping enqueue, take over legacy data, copy table, job queue copy</source>
+          <target>setja afritun í röð, taka yfir eldri gögn, afrita töflu</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=setja afritun í röð, taka yfir eldri gögn, afrita töflu</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Copy Enqueue Msg ori - Method GetKeywords - NamedType KeywordsLbl</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 2714072262 - Method 79446908 - NamedType 895773054" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Start a Copy Table Mapping you own as a Job Queue job running as you, after Preview. Requires expectedCount and version. Refuses a Blocked mapping.</source>
+          <target>Ræstu afritunarvörpun sem þú átt sem verk í vinnsluröð sem keyrir sem þú, eftir forskoðun. Krefst expectedCount og version. Hafnar lokaðri vörpun.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Ræstu afritunarvörpun sem þú átt sem verk í vinnsluröð sem keyrir sem þú, eftir forskoðun. Krefst expectedCount og version. Hafnar lokaðri vörpun.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Copy Enqueue Msg ori - Method GetSelectionDescription - NamedType SelectionLbl</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 790225063 - NamedType 1782793921" size-unit="char" translate="yes" xml:space="preserve">
+          <source>The mapping is Blocked. Clear Blocked with Data.Records.Set when the copy may run, then Preview again.</source>
+          <target>Vörpunin er lokuð. Hreinsaðu Blocked með Data.Records.Set þegar afritun má keyra og forskoðaðu aftur.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Vörpunin er lokuð. Hreinsaðu Blocked með Data.Records.Set þegar afritun má keyra og forskoðaðu aftur.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Copy Msg Common ori - NamedType BlockedNextTok</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 790225063 - NamedType 343364309" size-unit="char" translate="yes" xml:space="preserve">
+          <source>the code of one of your own copy mappings</source>
+          <target>kóði einnar af þínum eigin afritunarvörpunum</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=kóði einnar af þínum eigin afritunarvörpunum</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Copy Msg Common ori - NamedType CodeExpectedTok</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 790225063 - NamedType 2063938978" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Run Orchestrator.CopyMapping.Preview with level schema to see the aggregate issues.</source>
+          <target>Keyrðu Orchestrator.CopyMapping.Preview með level schema til að sjá samantektarvillur.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Keyrðu Orchestrator.CopyMapping.Preview með level schema til að sjá samantektarvillur.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Copy Msg Common ori - NamedType GenericNextTok</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 790225063 - NamedType 1978864421" size-unit="char" translate="yes" xml:space="preserve">
+          <source>a parameter named in the contract</source>
+          <target>færibreyta sem er nefnd í samningnum</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=færibreyta sem er nefnd í samningnum</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Copy Msg Common ori - NamedType KnownTok</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 790225063 - NamedType 3897527576" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Parameter "code" is required.</source>
+          <target>Færibreytan "code" er nauðsynleg.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Færibreytan "code" er nauðsynleg.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Copy Msg Common ori - NamedType MissingCodeErr</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 790225063 - NamedType 2012489466" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Send the code of the copy mapping in data.code.</source>
+          <target>Sendu kóða afritunarvörpunarinnar í data.code.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Sendu kóða afritunarvörpunarinnar í data.code.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Copy Msg Common ori - NamedType MissingCodeNextTok</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 790225063 - NamedType 275062877" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Add at least one field rule with Data.Records.Set (table Copy Field Rule) or the Copy Fields Mapping page.</source>
+          <target>Bættu við að minnsta kosti einni reitareglu með Data.Records.Set (taflan Copy Field Rule) eða síðunni Copy Fields Mapping.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Bættu við að minnsta kosti einni reitareglu með Data.Records.Set (taflan Copy Field Rule) eða síðunni Copy Fields Mapping.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Copy Msg Common ori - NamedType NoRulesNextTok</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 790225063 - NamedType 3351274" size-unit="char" translate="yes" xml:space="preserve">
+          <source>The copy mapping or run was not found.</source>
+          <target>Afritunarvörpun eða keyrsla fannst ekki.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Afritunarvörpun eða keyrsla fannst ekki.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Copy Msg Common ori - NamedType NotFoundErr</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 790225063 - NamedType 3006082728" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Send the code of a mapping that you saved yourself, or the runId of one of your own runs.</source>
+          <target>Sendu kóða vörpunar sem þú vistaðir sjálf/ur, eða keyrslukenni þinnar eigin keyrslu.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Sendu kóða vörpunar sem þú vistaðir sjálf/ur, eða keyrslukenni þinnar eigin keyrslu.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Copy Msg Common ori - NamedType NotFoundNextTok</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 790225063 - NamedType 1177483721" size-unit="char" translate="yes" xml:space="preserve">
+          <source>This request needs its own transaction. Call it outside a rollback chain (Omit Commit off).</source>
+          <target>Þessi beiðni þarf eigin færslu. Kallaðu á hana utan afturkallanlegrar keðju (Omit Commit slökkt).</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Þessi beiðni þarf eigin færslu. Kallaðu á hana utan afturkallanlegrar keðju (Omit Commit slökkt).</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Copy Msg Common ori - NamedType OpenTxNextTok</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 790225063 - NamedType 1912582201" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Remove the parameter. Read the contract with Help.Implementation.Get.</source>
+          <target>Fjarlægðu færibreytuna. Lestu samninginn með Help.Implementation.Get.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Fjarlægðu færibreytuna. Lestu samninginn með Help.Implementation.Get.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Copy Msg Common ori - NamedType UnknownNextTok</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 790225063 - NamedType 3991224302" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Parameter "includeSystemIds" is not supported; responses never contain SystemIds.</source>
+          <target>Færibreytan "includeSystemIds" er ekki studd; svör innihalda aldrei SystemId.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Færibreytan "includeSystemIds" er ekki studd; svör innihalda aldrei SystemId.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Copy Msg Common ori - NamedType UnknownParamErr</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 790225063 - NamedType 2227752250" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Too many source rows for a foreground run. Use Orchestrator.CopyMapping.Enqueue.</source>
+          <target>Of margar upprunafærslur fyrir keyrslu í forgrunni. Notaðu Orchestrator.CopyMapping.Enqueue.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Of margar upprunafærslur fyrir keyrslu í forgrunni. Notaðu Orchestrator.CopyMapping.Enqueue.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Copy Msg Common ori - NamedType UseEnqueueNextTok</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 790225063 - NamedType 320330663" size-unit="char" translate="yes" xml:space="preserve">
+          <source>The mapping changed after Preview. Run Orchestrator.CopyMapping.Preview again and send the new version.</source>
+          <target>Vörpunin breyttist eftir forskoðun. Keyrðu Orchestrator.CopyMapping.Preview aftur og sendu nýju útgáfuna.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Vörpunin breyttist eftir forskoðun. Keyrðu Orchestrator.CopyMapping.Preview aftur og sendu nýju útgáfuna.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Copy Msg Common ori - NamedType VersionNextTok</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 790225063 - NamedType 2145545894" size-unit="char" translate="yes" xml:space="preserve">
+          <source>a whole number</source>
+          <target>heil tala</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=heil tala</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Copy Msg Common ori - NamedType WholeNumberTok</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 3866586980 - NamedType 1698601683" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Parameter "batchSize" must be between 1 and 5000.</source>
+          <target>Færibreytan "batchSize" verður að vera á milli 1 og 5000.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Færibreytan "batchSize" verður að vera á milli 1 og 5000.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Copy Msg Handler ori - NamedType BatchErr</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 3866586980 - NamedType 2038474341" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Send a batchSize from 1 to 5000, or leave it out.</source>
+          <target>Sendu batchSize frá 1 til 5000, eða slepptu því.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Sendu batchSize frá 1 til 5000, eða slepptu því.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Copy Msg Handler ori - NamedType BatchNextTok</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 3866586980 - NamedType 1782793921" size-unit="char" translate="yes" xml:space="preserve">
+          <source>The mapping is Blocked: clear Blocked with Data.Records.Set when the copy may run, then call Preview again.</source>
+          <target>Vörpunin er lokuð: hreinsaðu Blocked með Data.Records.Set þegar afritun má keyra og kallaðu aftur á Preview.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Vörpunin er lokuð: hreinsaðu Blocked með Data.Records.Set þegar afritun má keyra og kallaðu aftur á Preview.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Copy Msg Handler ori - NamedType BlockedNextTok</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 3866586980 - NamedType 251673366" size-unit="char" translate="yes" xml:space="preserve">
+          <source>PreconditionFailed: expectedCount does not match the source rows in scope; nothing was written.</source>
+          <target>PreconditionFailed: expectedCount passar ekki við upprunafærslurnar; engu var skrifað.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=PreconditionFailed: expectedCount passar ekki við upprunafærslurnar; engu var skrifað.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Copy Msg Handler ori - NamedType CountMismatchErr</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 3866586980 - NamedType 1693225092" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Fix the issues (field rules, source filter, destination), then call Preview again.</source>
+          <target>Lagaðu villurnar (reitareglur, upprunasíu, viðtökutöflu) og kallaðu aftur á Preview.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Lagaðu villurnar (reitareglur, upprunasíu, viðtökutöflu) og kallaðu aftur á Preview.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Copy Msg Handler ori - NamedType FixNextTok</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 3866586980 - NamedType 3158519713" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Parameter "last" must be between 1 and 50.</source>
+          <target>Færibreytan "last" verður að vera á milli 1 og 50.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Færibreytan "last" verður að vera á milli 1 og 50.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Copy Msg Handler ori - NamedType LastErr</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 3866586980 - NamedType 2943209039" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Send last from 1 to 50, or leave it out.</source>
+          <target>Sendu last frá 1 til 50, eða slepptu því.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Sendu last frá 1 til 50, eða slepptu því.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Copy Msg Handler ori - NamedType LastNextTok</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 3866586980 - NamedType 2089048075" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Send level schema, simulate or trial, or leave it out for simulate.</source>
+          <target>Sendu level schema, simulate eða trial, eða slepptu því fyrir simulate.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Sendu level schema, simulate eða trial, eða slepptu því fyrir simulate.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Copy Msg Handler ori - NamedType LevelNextTok</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 3866586980 - NamedType 1328170458" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Send onError Stop or SkipRow, or leave it out.</source>
+          <target>Sendu onError Stop eða SkipRow, eða slepptu því.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Sendu onError Stop eða SkipRow, eða slepptu því.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Copy Msg Handler ori - NamedType OnErrorNextTok</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 3866586980 - NamedType 4240389031" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Call Orchestrator.CopyMapping.Preview and send its expectedCount and version unchanged.</source>
+          <target>Kallaðu á Orchestrator.CopyMapping.Preview og sendu expectedCount og version óbreytt.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Kallaðu á Orchestrator.CopyMapping.Preview og sendu expectedCount og version óbreytt.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Copy Msg Handler ori - NamedType PreviewNextTok</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 3866586980 - NamedType 3151731093" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Parameter "sampleSize" must be between 1 and 1000.</source>
+          <target>Færibreytan "sampleSize" verður að vera á milli 1 og 1000.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Færibreytan "sampleSize" verður að vera á milli 1 og 1000.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Copy Msg Handler ori - NamedType SampleErr</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 3866586980 - NamedType 3116988963" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Send a sampleSize from 1 to 1000, or leave it out.</source>
+          <target>Sendu sampleSize frá 1 til 1000, eða slepptu því.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Sendu sampleSize frá 1 til 1000, eða slepptu því.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Copy Msg Handler ori - NamedType SampleNextTok</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 1567124894 - Method 4077369804 - NamedType 3569966352" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Preview a copy mapping: counts, issues and version, no row values.</source>
+          <target>Forskoða afritunarvörpun: fjölda, villur og útgáfu, engin gildi.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Forskoða afritunarvörpun: fjölda, villur og útgáfu, engin gildi.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Copy Preview Msg ori - Method GetDescription - NamedType DescriptionLbl</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 1567124894 - Method 1027590672 - NamedType 1290244428" size-unit="char" translate="yes" xml:space="preserve">
+          <source>copy mapping preview, take over legacy data, copy table, would insert, would modify</source>
+          <target>forskoða afritun, taka yfir eldri gögn, afrita töflu</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=forskoða afritun, taka yfir eldri gögn, afrita töflu</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Copy Preview Msg ori - Method GetKeywords - NamedType KeywordsLbl</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 1567124894 - Method 79446908 - NamedType 895773054" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Preview a Copy Table Mapping you own: checks, counts of rows that would be inserted, modified or skipped, issues and the version to confirm in Run or Enqueue. Read-only; never returns row values.</source>
+          <target>Forskoðaðu afritunarvörpun sem þú átt: athuganir, fjölda færslna sem yrðu stofnaðar, breyttar eða sleppt, villur og útgáfuna sem staðfesta þarf í Run eða Enqueue. Lesaðgerð; skilar aldrei gildum.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Forskoðaðu afritunarvörpun sem þú átt: athuganir, fjölda færslna sem yrðu stofnaðar, breyttar eða sleppt, villur og útgáfuna sem staðfesta þarf í Run eða Enqueue. Lesaðgerð; skilar aldrei gildum.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Copy Preview Msg ori - Method GetSelectionDescription - NamedType SelectionLbl</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 3515307993 - Method 4077369804 - NamedType 3569966352" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Read a copy run by runId or the last runs of a mapping: status, counts, issues.</source>
+          <target>Lesa afritunarkeyrslu eftir runId eða síðustu keyrslur vörpunar: stöðu, fjölda, villur.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Lesa afritunarkeyrslu eftir runId eða síðustu keyrslur vörpunar: stöðu, fjölda, villur.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Copy Run Get Msg ori - Method GetDescription - NamedType DescriptionLbl</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 3515307993 - Method 1027590672 - NamedType 1290244428" size-unit="char" translate="yes" xml:space="preserve">
+          <source>copy run, copy progress, take over legacy data, copy status</source>
+          <target>afritunarkeyrsla, framvinda afritunar, staða afritunar</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=afritunarkeyrsla, framvinda afritunar, staða afritunar</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Copy Run Get Msg ori - Method GetKeywords - NamedType KeywordsLbl</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 3515307993 - Method 79446908 - NamedType 895773054" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Read a copy run you own by runId, or the last N runs of a mapping you own: status, counts, issues, progress and duration. Read-only.</source>
+          <target>Lestu afritunarkeyrslu sem þú átt eftir runId, eða síðustu N keyrslur vörpunar sem þú átt: stöðu, fjölda, villur, framvindu og tímalengd. Lesaðgerð.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Lestu afritunarkeyrslu sem þú átt eftir runId, eða síðustu N keyrslur vörpunar sem þú átt: stöðu, fjölda, villur, framvindu og tímalengd. Lesaðgerð.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Copy Run Get Msg ori - Method GetSelectionDescription - NamedType SelectionLbl</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 1602110963 - Method 4077369804 - NamedType 3569966352" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Run a copy mapping in the foreground (up to 5000 source rows).</source>
+          <target>Keyra afritunarvörpun í forgrunni (allt að 5000 upprunafærslur).</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Keyra afritunarvörpun í forgrunni (allt að 5000 upprunafærslur).</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Copy Run Msg ori - Method GetDescription - NamedType DescriptionLbl</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 1602110963 - Method 1027590672 - NamedType 1290244428" size-unit="char" translate="yes" xml:space="preserve">
+          <source>copy mapping run, take over legacy data, copy table, foreground copy</source>
+          <target>keyra afritun, taka yfir eldri gögn, afrita töflu</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=keyra afritun, taka yfir eldri gögn, afrita töflu</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Copy Run Msg ori - Method GetKeywords - NamedType KeywordsLbl</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 1602110963 - Method 79446908 - NamedType 895773054" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Run a Copy Table Mapping you own in the foreground after Preview. Requires expectedCount and version from Preview. Refuses a Blocked mapping. Writes the destination table.</source>
+          <target>Keyrðu afritunarvörpun sem þú átt í forgrunni eftir forskoðun. Krefst expectedCount og version úr forskoðun. Hafnar lokaðri vörpun. Skrifar í viðtökutöfluna.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Keyrðu afritunarvörpun sem þú átt í forgrunni eftir forskoðun. Krefst expectedCount og version úr forskoðun. Hafnar lokaðri vörpun. Skrifar í viðtökutöfluna.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Copy Run Msg ori - Method GetSelectionDescription - NamedType SelectionLbl</note>
+        </trans-unit>
       </group>
     </body>
   </file>

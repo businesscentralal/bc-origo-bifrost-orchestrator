@@ -109,6 +109,7 @@ codeunit 10035576 "Help ori"
         O.AppendLine('- See what workspace variables are available → `Orchestrator.Workspace.Preview`');
         O.AppendLine('');
         BuildSafeAuthoringGuide(O);
+        O.AppendLine('- Take over legacy data → author the mapping and its `Copy Field Rule` rows with `Data.Records.Set` (or the Copy Fields Mapping page), then `Orchestrator.CopyMapping.Preview` → fix → `Orchestrator.CopyMapping.Enqueue` (or `Orchestrator.CopyMapping.Run` up to 5 000 rows) → `Orchestrator.CopyRun.Get`. Stop a copy by setting `Blocked = true` on the mapping. Responses hold counts, codes and field names only; only the user who saved a mapping can use it.');
         BuildWorkedExamples(O);
         O.AppendLine(StrSubstNo(RosterHeadingLbl, EnabledTypes.Count()));
         O.AppendLine('');
@@ -143,6 +144,10 @@ codeunit 10035576 "Help ori"
         AppendRosterRow(O, EnabledTypes, 'Orchestrator.Workspace.Preview', '| `Orchestrator.Workspace.Preview` | none | Preview seeded workspace (_sys dates, _who user context) |');
         AppendRosterRow(O, EnabledTypes, 'Orchestrator.ReportLayout.Set', '| `Orchestrator.ReportLayout.Set` | `reportId` + one of: import `name`, `layoutFormat` and `layoutBase64` or `stagingId`; select default `name` and `setAsDefault: true` (no `layoutFormat`); clear default `clearDefault: true` (no `name`, `layoutFormat` or layout source) | Import a user-defined report layout, select an existing layout as the report default, or clear the report default |');
         AppendRosterRow(O, EnabledTypes, 'Sales.Quote.Pdf', '| `Sales.Quote.Pdf` | `quoteNo` or `quoteId` | Print a sales quote as PDF |');
+        AppendRosterRow(O, EnabledTypes, 'Orchestrator.CopyMapping.Preview', '| `Orchestrator.CopyMapping.Preview` | `code` (`level` optional: schema, simulate, trial) | Preview a copy mapping: counts, issues and version, no row values |');
+        AppendRosterRow(O, EnabledTypes, 'Orchestrator.CopyMapping.Run', '| `Orchestrator.CopyMapping.Run` | `code`, `expectedCount`, `version` | Run a copy mapping in the foreground (up to 5 000 source rows); refuses a Blocked mapping |');
+        AppendRosterRow(O, EnabledTypes, 'Orchestrator.CopyMapping.Enqueue', '| `Orchestrator.CopyMapping.Enqueue` | `code`, `expectedCount`, `version` | Start a copy mapping as a job queue job that runs as you; refuses a Blocked mapping |');
+        AppendRosterRow(O, EnabledTypes, 'Orchestrator.CopyRun.Get', '| `Orchestrator.CopyRun.Get` | `runId` or `code` | Read a copy run: status, counts, issues, progress |');
         AppendRosterRow(O, EnabledTypes, 'Help.Orchestrator.Get', '| `Help.Orchestrator.Get` | none | This help document |');
         O.AppendLine('');
         BuildWordLayoutGuide(O);

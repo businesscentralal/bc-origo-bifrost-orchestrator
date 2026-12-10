@@ -1,0 +1,179 @@
+/// <summary>
+/// Implements the Orchestrator.CopyMapping.Run message type (#285): runs a Copy Table Mapping in the foreground.
+/// </summary>
+namespace Origo.Bifrost.Orchestrator;
+
+using Origo.Bifrost;
+
+codeunit 10035485 "Copy Run Msg ori" implements "Msg Interface ori", "Msg Discovery ori", "Msg Contract ori"
+{
+    Access = Internal;
+
+    procedure IsEnabled(): Boolean
+    begin
+        exit(true);
+    end;
+
+    procedure GetFilterTableNo(): Integer
+    begin
+        exit(0);
+    end;
+
+    procedure GetDescription(): Text[250]
+    var
+        DescriptionLbl: Label 'Run a copy mapping in the foreground (up to 5000 source rows).', Comment = 'is-IS=Keyra afritunarvörpun í forgrunni (allt að 5000 upprunafærslur).';
+    begin
+        exit(DescriptionLbl);
+    end;
+
+    procedure GetKeywords(): Text
+    var
+        KeywordsLbl: Label 'copy mapping run, take over legacy data, copy table, foreground copy', Comment = 'is-IS=keyra afritun, taka yfir eldri gögn, afrita töflu';
+    begin
+        exit(KeywordsLbl);
+    end;
+
+    procedure GetSelectionDescription(): Text
+    var
+        SelectionLbl: Label 'Run a Copy Table Mapping you own in the foreground after Preview. Requires expectedCount and version from Preview. Refuses a Blocked mapping. Writes the destination table.', Comment = 'is-IS=Keyrðu afritunarvörpun sem þú átt í forgrunni eftir forskoðun. Krefst expectedCount og version úr forskoðun. Hafnar lokaðri vörpun. Skrifar í viðtökutöfluna.';
+    begin
+        exit(SelectionLbl);
+    end;
+
+    procedure GetEnvelope(var Envelope: JsonObject): Boolean
+    var
+        Parts: Codeunit "Orch B1 Contract Parts ori";
+    begin
+        Envelope := Parts.NoSubjectEnvelope(true, 'text/json');
+        exit(true);
+    end;
+
+    procedure GetTarget(var Target: JsonArray): Boolean
+    begin
+        exit(false);
+    end;
+
+    procedure GetParameters(var Parameters: JsonArray): Boolean
+    var
+        ContractMgt: Codeunit "Msg Contract Mgt ori";
+    begin
+        Parameters.Add(ContractMgt.Parameter('code', 'string', false, 'Code of your own copy mapping (Code[20]). Send code or id.'));
+        Parameters.Add(ContractMgt.Parameter('id', 'string', false, 'Mapping ID as a GUID, instead of code.'));
+        Parameters.Add(ContractMgt.Parameter('expectedCount', 'integer', true, 'Source rows in scope, as returned by Orchestrator.CopyMapping.Preview.'));
+        Parameters.Add(ContractMgt.Parameter('version', 'integer', true, 'Mapping version, as returned by Orchestrator.CopyMapping.Preview.'));
+        Parameters.Add(ContractMgt.Parameter('onError', 'string', false, 'Stop or SkipRow for this run only; the mapping is not changed.'));
+        Parameters.Add(ContractMgt.Parameter('batchSize', 'integer', false, 'Rows per committed batch for this run only, 1 to 5000.'));
+        Parameters.Add(ContractMgt.Parameter('resume', 'string', false, 'runId of a stopped or failed run of this mapping to resume from its checkpoint.'));
+        exit(true);
+    end;
+
+    procedure GetResponse(var Response: JsonObject): Boolean
+    var
+        Parts: Codeunit "Orch B1 Contract Parts ori";
+        Fields: JsonArray;
+        Children: JsonArray;
+        IssueFields: JsonArray;
+    begin
+        Parts.AddResponseField(Fields, 'status', 'string', 'Success.');
+        Parts.AddResponseField(Fields, 'runId', 'string', 'Run ID; read it with Orchestrator.CopyRun.Get.');
+        Parts.AddResponseField(Fields, 'runStatus', 'string', 'Running, Completed, Stopped or Failed.');
+        Parts.AddResponseField(Children, 'inserted', 'integer', 'Rows inserted.');
+        Parts.AddResponseField(Children, 'modified', 'integer', 'Rows modified.');
+        Parts.AddResponseField(Children, 'skipped', 'integer', 'Rows skipped.');
+        Parts.AddResponseField(Children, 'failed', 'integer', 'Rows failed.');
+        Parts.AddResponseField(Fields, 'counts', 'object', 'Row counts.', Children);
+        Parts.AddResponseField(IssueFields, 'code', 'string', 'Aggregate issue code, for example Validation, DuplicateKey, RelatedRecord or Failed.');
+        Parts.AddResponseField(IssueFields, 'targetField', 'string', 'Name of the target field the issue is about; absent when not field specific.');
+        Parts.AddResponseField(IssueFields, 'sourceField', 'string', 'Name of the source field the issue is about; absent when not field specific.');
+        Parts.AddResponseField(IssueFields, 'count', 'integer', 'Number of rows with this issue.');
+        Parts.AddResponseField(Fields, 'issues', 'array', 'Aggregate issues: codes, field names and counts.', IssueFields);
+        Response := Parts.Response(Fields, 'text/json');
+        exit(true);
+    end;
+
+    procedure GetErrors(var Errors: JsonArray): Boolean
+    var
+        Parts: Codeunit "Orch B1 Contract Parts ori";
+    begin
+        Parts.AddContractError(Errors, "Bifrost Error Code ori"::RecordNotFound, 'The copy mapping or run was not found.', 'The mapping does not exist or belongs to another user.', 'Send the code of a mapping you saved yourself.');
+        Parts.AddContractError(Errors, "Bifrost Error Code ori"::PreconditionFailed, 'Blocked / VersionChanged / UseEnqueue / OpenTransaction / NoFieldRules / Policy: nothing was written.', 'The mapping is Blocked, changed after Preview, has too many rows for the foreground, has no rules, is refused by permissions or protection, or the call is inside an open transaction.', 'Preview again and send the new version and expectedCount, or use Enqueue.');
+        Parts.AddContractError(Errors, "Bifrost Error Code ori"::PreconditionFailed, 'PreconditionFailed: expectedCount does not match.', 'The number of source rows differs from expectedCount.', 'Preview again and send the returned expectedCount.');
+        exit(true);
+    end;
+
+    procedure GetEffect(var Effect: JsonObject): Boolean
+    var
+        Parts: Codeunit "Orch B1 Contract Parts ori";
+    begin
+        Effect := Parts.CommittingEffect('Copies source rows into the destination table in committed batches and writes a run and its aggregate issues.', false);
+        exit(true);
+    end;
+
+    procedure GetMetering(var Metering: JsonObject): Boolean
+    begin
+        exit(false);
+    end;
+
+    procedure GetRelated(var Related: JsonArray): Boolean
+    var
+        Parts: Codeunit "Orch B1 Contract Parts ori";
+    begin
+        Parts.Related(Related, 'Orchestrator.CopyMapping.Preview', 'Use this first to read expectedCount and version.');
+        Parts.Related(Related, 'Orchestrator.CopyMapping.Enqueue', 'Use this for more than 5000 source rows or a run that must not depend on the session.');
+        Parts.Related(Related, 'Orchestrator.CopyRun.Get', 'Use this to read a run.');
+        exit(true);
+    end;
+
+    procedure GetWorkflow(var Workflow: JsonObject): Boolean
+    var
+        ContractMgt: Codeunit "Msg Contract Mgt ori";
+        Steps: JsonArray;
+    begin
+        Steps.Add(ContractMgt.WorkflowStep('Data.Records.Set', 'Author the mapping header and its Copy Field Rule rows.'));
+        Steps.Add(ContractMgt.WorkflowStep('Orchestrator.CopyMapping.Preview', 'Read counts, issues and the version without writing.'));
+        Steps.Add(ContractMgt.WorkflowStep('Orchestrator.CopyMapping.Enqueue', 'Start the copy as a job, confirming expectedCount and version.'));
+        Steps.Add(ContractMgt.WorkflowStep('Orchestrator.CopyRun.Get', 'Follow the run by runId.'));
+        Workflow.Add('steps', Steps);
+        exit(true);
+    end;
+
+    procedure GetExamples(var Examples: JsonArray): Boolean
+    var
+        Parts: Codeunit "Orch B1 Contract Parts ori";
+    begin
+        Parts.Example(Examples, 'Run', '{"type":"Orchestrator.CopyMapping.Run","data":{"code":"LEGACY1","expectedCount":120,"version":3}}', '{"status":"Success","runId":"<guid>","runStatus":"Completed","counts":{"inserted":120,"modified":0,"skipped":0,"failed":0},"issues":[]}');
+        exit(true);
+    end;
+
+    procedure GetOverview(var Overview: Text): Boolean
+    begin
+        Overview := 'Runs one Copy Table Mapping that you own in the foreground, in committed batches, after you confirmed expectedCount and version from Preview. A Blocked mapping is refused and nothing is written. Above 5000 source rows the call answers UseEnqueue.';
+        exit(true);
+    end;
+
+    procedure GetNotes(var Notes: Text): Boolean
+    begin
+        Notes := 'The header is re-read under lock: a different version answers VersionChanged, then the source rows are counted again and a different expectedCount answers PreconditionFailed. onError and batchSize apply to this run only. Run commits per batch and answers OpenTransaction under Omit Commit, so it is refused in a rollback chain and is not playbook-safe.' + CommonNotes();
+        exit(true);
+    end;
+
+    local procedure CommonNotes(): Text
+    begin
+        exit(' Zero exposure: a response holds counts, codes and field names only, never a source or target value, key or SystemId. Strict isolation: only the user who last saved a mapping (SystemModifiedBy) can use it or see its runs; another user, SUPER included, gets the same NotFound as for a missing mapping. Protected tables and BC permissions are re-checked on every call, also in Setup Mode.');
+    end;
+
+    procedure GetMessageDirection(): Enum "Msg Direction ori"
+    begin
+        exit("Msg Direction ori"::Inbound);
+    end;
+
+    procedure ExecuteBifrostTask(var Argument: Record "Message Argument ori")
+    begin
+        Argument.AssertVersion1();
+        Argument.AssertIsLicensed();
+        Handler.ExecuteRun(Argument);
+    end;
+
+    var
+        Handler: Codeunit "Copy Msg Handler ori";
+}

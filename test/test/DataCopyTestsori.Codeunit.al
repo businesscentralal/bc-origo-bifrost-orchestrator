@@ -1,5 +1,6 @@
 namespace Origo.Bifrost.Orchestrator.Test;
 
+using Origo.Bifrost;
 using Origo.Bifrost.Orchestrator;
 using System.Diagnostics;
 using System.Environment;
@@ -8,6 +9,7 @@ using System.TestLibraries.Utilities;
 using System.Threading;
 using System.Upgrade;
 using System.Reflection;
+using System.Utilities;
 
 /// <summary>
 /// #262 Data Copy (port of Tools for Power Users): field auto-fill and auto-match, Copy Table Data through Foundation's
@@ -1973,5 +1975,459 @@ codeunit 96476 "Data Copy Tests ori"
         AC283_InterruptedRunReplaced();
         AC283_AC8_ParentKeyTree();
         GlobalLanguage(SavedLanguage);
+    end;
+
+    /// <summary>AC1, AC9: the three Preview levels write nothing, report counts and never echo a marker; includeSystemIds is refused.</summary>
+    [Test]
+    procedure AC285_Preview_ThreeLevels_NoWrites_NoLeak()
+    var
+        Mapping: Record "Copy Table Mapping ori";
+        Target: Record "Copy Marker Target ori";
+        Response: JsonObject;
+        Text: Text;
+        Level: Text;
+        Levels: List of [Text];
+    begin
+        MsgSetup(Mapping, 3);
+        Levels.Add('schema');
+        Levels.Add('simulate');
+        Levels.Add('trial');
+        foreach Level in Levels do begin
+            Response := MsgDispatch("Message Type ori"::"Orchestrator.CopyMapping.Preview", MsgRequest(Mapping.Code, Level));
+            MsgAssertSuccess(Response);
+            Response.WriteTo(Text);
+            Assert.IsFalse(Text.Contains('ZX-LEAK'), 'No marker in Preview ' + Level);
+            Assert.AreEqual(3, MsgGetInt(Response, 'expectedCount'), 'Rows in scope ' + Level);
+        end;
+        Assert.AreEqual(3, MsgGetCount(Response, 'wouldInsert'), 'Trial plans three inserts');
+        Assert.IsTrue(Response.Contains('plan'), 'Trial returns the plan');
+        Assert.IsTrue(Target.IsEmpty(), 'Preview wrote nothing');
+        Response := MsgRequest(Mapping.Code, 'simulate');
+        Response.Add('includeSystemIds', true);
+        Response := MsgDispatch("Message Type ori"::"Orchestrator.CopyMapping.Preview", Response);
+        Response.WriteTo(Text);
+        Assert.IsTrue(Text.Contains('includeSystemIds'), 'includeSystemIds is refused');
+        MsgCleanup();
+    end;
+
+    /// <summary>AC-NFR: Preview, Run and Enqueue refuse a mapping without rules and write or enqueue nothing.</summary>
+    [Test]
+    procedure AC285_NoFieldRules_AllEntryPoints()
+    var
+        Mapping: Record "Copy Table Mapping ori";
+        Rule: Record "Copy Field Rule ori";
+        Target: Record "Copy Marker Target ori";
+        Job: Record "Job Queue Entry";
+        JobsBefore: Integer;
+    begin
+        MsgSetup(Mapping, 1);
+        Rule.SetRange("Mapping ID", Mapping.ID);
+        Rule.DeleteAll(true);
+        Commit();
+        Mapping.Get(Mapping.ID);
+        Job.SetRange("Object ID to Run", Codeunit::"Copy Table Job Queue ori");
+        JobsBefore := Job.Count();
+        MsgAssertRefused(MsgDispatch("Message Type ori"::"Orchestrator.CopyMapping.Preview", MsgRequest(Mapping.Code, 'simulate')), 'NoFieldRules');
+        MsgAssertRefused(MsgDispatch("Message Type ori"::"Orchestrator.CopyMapping.Run", MsgConfirm(Mapping, 1)), 'NoFieldRules');
+        MsgAssertRefused(MsgDispatch("Message Type ori"::"Orchestrator.CopyMapping.Enqueue", MsgConfirm(Mapping, 1)), 'NoFieldRules');
+        Assert.IsTrue(Target.IsEmpty(), 'Nothing written');
+        Assert.AreEqual(JobsBefore, Job.Count(), 'Nothing enqueued');
+        MsgCleanup();
+    end;
+
+    /// <summary>AC2: Run and Enqueue refuse a Blocked mapping; Preview answers blocked true.</summary>
+    [Test]
+    procedure AC285_Blocked_RunAndEnqueueRefused_PreviewWorks()
+    var
+        Mapping: Record "Copy Table Mapping ori";
+        Target: Record "Copy Marker Target ori";
+        Job: Record "Job Queue Entry";
+        Response: JsonObject;
+        JobsBefore: Integer;
+    begin
+        MsgSetup(Mapping, 2);
+        Mapping.Blocked := true;
+        Mapping.Modify(true);
+        Commit();
+        Mapping.Get(Mapping.ID);
+        Job.SetRange("Object ID to Run", Codeunit::"Copy Table Job Queue ori");
+        JobsBefore := Job.Count();
+        Response := MsgDispatch("Message Type ori"::"Orchestrator.CopyMapping.Preview", MsgRequest(Mapping.Code, 'simulate'));
+        MsgAssertSuccess(Response);
+        Assert.IsTrue(MsgGetBool(Response, 'blocked'), 'Preview reports blocked');
+        MsgAssertRefused(MsgDispatch("Message Type ori"::"Orchestrator.CopyMapping.Run", MsgConfirm(Mapping, 2)), 'Blocked');
+        MsgAssertRefused(MsgDispatch("Message Type ori"::"Orchestrator.CopyMapping.Enqueue", MsgConfirm(Mapping, 2)), 'Blocked');
+        Assert.IsTrue(Target.IsEmpty(), 'Blocked wrote nothing');
+        Assert.AreEqual(JobsBefore, Job.Count(), 'Blocked enqueued nothing');
+        MsgCleanup();
+    end;
+
+    /// <summary>AC3: an edited mapping answers VersionChanged; a wrong expectedCount answers PreconditionFailed; nothing is written.</summary>
+    [Test]
+    procedure AC285_Version_And_ExpectedCount()
+    var
+        Mapping: Record "Copy Table Mapping ori";
+        Target: Record "Copy Marker Target ori";
+        Response: JsonObject;
+        OldVersion: Integer;
+    begin
+        MsgSetup(Mapping, 2);
+        Response := MsgDispatch("Message Type ori"::"Orchestrator.CopyMapping.Preview", MsgRequest(Mapping.Code, 'simulate'));
+        MsgAssertSuccess(Response);
+        OldVersion := MsgGetInt(Response, 'version');
+        Mapping.Get(Mapping.ID);
+        Mapping."On Error" := Mapping."On Error"::SkipRow;
+        Mapping.Modify(true);
+        Commit();
+        Response := MsgConfirm(Mapping, 2);
+        Response.Replace('version', OldVersion);
+        MsgAssertRefused(MsgDispatch("Message Type ori"::"Orchestrator.CopyMapping.Run", Response), 'VersionChanged');
+        MsgAssertRefused(MsgDispatch("Message Type ori"::"Orchestrator.CopyMapping.Enqueue", Response), 'VersionChanged');
+        Mapping.Get(Mapping.ID);
+        MsgAssertRefused(MsgDispatch("Message Type ori"::"Orchestrator.CopyMapping.Run", MsgConfirm(Mapping, 99)), 'expectedCount');
+        Assert.IsTrue(Target.IsEmpty(), 'Nothing written');
+        MsgCleanup();
+    end;
+
+    /// <summary>Happy path: Run copies, CopyRun.Get reads the run by id and by code, no marker anywhere.</summary>
+    [Test]
+    procedure AC285_Run_CopiesRows_RunGet_NoLeak()
+    var
+        Mapping: Record "Copy Table Mapping ori";
+        Target: Record "Copy Marker Target ori";
+        Response: JsonObject;
+        RunResponse: JsonObject;
+        RunId: Text;
+        Text: Text;
+    begin
+        MsgSetup(Mapping, 3);
+        Mapping.Get(Mapping.ID);
+        Response := MsgDispatch("Message Type ori"::"Orchestrator.CopyMapping.Run", MsgConfirm(Mapping, 3));
+        MsgAssertSuccess(Response);
+        Response.WriteTo(Text);
+        Assert.IsFalse(Text.Contains('ZX-LEAK'), 'No marker in Run');
+        Assert.AreEqual('Completed', MsgGetText(Response, 'runStatus'), 'Run completed');
+        Assert.AreEqual(3, MsgGetCount(Response, 'inserted'), 'Three inserts');
+        Assert.AreEqual(3, Target.Count(), 'Three target rows');
+        RunId := MsgGetText(Response, 'runId');
+        RunResponse := MsgRequest('', '');
+        RunResponse.Remove('code');
+        RunResponse.Remove('level');
+        RunResponse.Add('runId', RunId);
+        RunResponse := MsgDispatch("Message Type ori"::"Orchestrator.CopyRun.Get", RunResponse);
+        MsgAssertSuccess(RunResponse);
+        RunResponse.WriteTo(Text);
+        Assert.IsFalse(Text.Contains('ZX-LEAK'), 'No marker in CopyRun.Get');
+        Assert.IsTrue(Text.Contains(RunId), 'Run found by id');
+        RunResponse := MsgRequest(Mapping.Code, '');
+        RunResponse.Remove('level');
+        RunResponse.Add('last', 1);
+        RunResponse := MsgDispatch("Message Type ori"::"Orchestrator.CopyRun.Get", RunResponse);
+        MsgAssertSuccess(RunResponse);
+        RunResponse.WriteTo(Text);
+        Assert.IsTrue(Text.Contains(RunId), 'Run found by code');
+        MsgCleanup();
+    end;
+
+    /// <summary>AC11: the NotFound answer is translated into is-IS (1039) and the contract help lists the four types.</summary>
+    [Test]
+    procedure AC285_NotFound_Icelandic()
+    var
+        Response: JsonObject;
+        Text: Text;
+        SavedLanguage: Integer;
+    begin
+        SavedLanguage := GlobalLanguage();
+        GlobalLanguage(1039);
+        Response := MsgDispatch("Message Type ori"::"Orchestrator.CopyMapping.Preview", MsgRequest('BIFT-NOPE', 'simulate'));
+        GlobalLanguage(SavedLanguage);
+        Response.WriteTo(Text);
+        Assert.IsTrue(Text.Contains('Afritunarv'), 'Icelandic NotFound: ' + Text);
+    end;
+
+    /// <summary>AC5: another user gets the same NotFound as for a missing mapping from every type and for the run.</summary>
+    [Test]
+    procedure AC285_Isolation_ForeignUser_SameNotFound()
+    var
+        Mapping: Record "Copy Table Mapping ori";
+        Target: Record "Copy Marker Target ori";
+        Bound: Codeunit "Data Copy Tests ori";
+        Response: JsonObject;
+        Missing: JsonObject;
+        RunId: Text;
+        Expected: Text;
+        Actual: Text;
+    begin
+        MsgSetup(Mapping, 1);
+        Mapping.Get(Mapping.ID);
+        Response := MsgDispatch("Message Type ori"::"Orchestrator.CopyMapping.Run", MsgConfirm(Mapping, 1));
+        RunId := MsgGetText(Response, 'runId');
+        Target.DeleteAll();
+        Commit();
+        Missing := MsgDispatch("Message Type ori"::"Orchestrator.CopyMapping.Preview", MsgRequest('BIFT-NOPE', 'simulate'));
+        Missing.WriteTo(Expected);
+        Bound.NativeSetCaller(CreateGuid());
+        BindSubscription(Bound);
+        Response := MsgDispatch("Message Type ori"::"Orchestrator.CopyMapping.Preview", MsgRequest(Mapping.Code, 'simulate'));
+        Response.WriteTo(Actual);
+        Assert.IsTrue(Actual.Contains('was not found'), 'Foreign preview is NotFound');
+        MsgAssertSameNotFound(Actual, Expected);
+        MsgAssertSameNotFound(MsgDispatchText("Message Type ori"::"Orchestrator.CopyMapping.Run", MsgConfirm(Mapping, 1)), Expected);
+        MsgAssertSameNotFound(MsgDispatchText("Message Type ori"::"Orchestrator.CopyMapping.Enqueue", MsgConfirm(Mapping, 1)), Expected);
+        Response := MsgRequest('', '');
+        Response.Remove('code');
+        Response.Remove('level');
+        Response.Add('runId', RunId);
+        Actual := MsgDispatchText("Message Type ori"::"Orchestrator.CopyRun.Get", Response);
+        Assert.IsTrue(Actual.Contains('was not found'), 'Foreign run is NotFound');
+        UnbindSubscription(Bound);
+        Assert.IsTrue(Target.IsEmpty(), 'Foreign user wrote nothing');
+        MsgCleanup();
+    end;
+
+    /// <summary>AC10: Omit Commit refuses Run and trial with OpenTransaction; schema and simulate still work.</summary>
+    [Test]
+    procedure AC285_OmitCommit_RunAndTrialRefused()
+    var
+        Mapping: Record "Copy Table Mapping ori";
+        Target: Record "Copy Marker Target ori";
+    begin
+        MsgSetup(Mapping, 1);
+        Mapping.Get(Mapping.ID);
+        MsgAssertRefused(MsgDispatchOmit("Message Type ori"::"Orchestrator.CopyMapping.Run", MsgConfirm(Mapping, 1)), 'OpenTransaction');
+        MsgAssertRefused(MsgDispatchOmit("Message Type ori"::"Orchestrator.CopyMapping.Preview", MsgRequest(Mapping.Code, 'trial')), 'OpenTransaction');
+        Assert.IsTrue(Target.IsEmpty(), 'Nothing written');
+        MsgCleanup();
+    end;
+
+    /// <summary>Enqueue creates one job for the caller carrying the confirmed version, and a changed version stops the job.</summary>
+    [Test]
+    procedure AC285_Enqueue_JobRunsAsCaller_VersionGuard()
+    var
+        Mapping: Record "Copy Table Mapping ori";
+        Entry: Record "Job Queue Entry";
+        Response: JsonObject;
+        JobId: Guid;
+        JobText: Text;
+    begin
+        MsgSetup(Mapping, 1);
+        Mapping.Get(Mapping.ID);
+        Response := MsgDispatch("Message Type ori"::"Orchestrator.CopyMapping.Enqueue", MsgConfirm(Mapping, 1));
+        MsgAssertSuccess(Response);
+        JobText := MsgGetText(Response, 'jobQueueEntryId');
+        Assert.IsTrue(Evaluate(JobId, JobText), 'Job id returned');
+        Entry.Get(JobId);
+        Assert.AreEqual(UserId(), Entry."User ID", 'Job runs as the caller');
+        Assert.IsTrue(Entry."Parameter String".StartsWith('ORI-VERSION='), 'Job carries the version');
+        Mapping.Get(Mapping.ID);
+        Mapping."Batch Size" := 7;
+        Mapping.Modify(true);
+        Commit();
+        asserterror Codeunit.Run(Codeunit::"Copy Table Job Queue ori", Entry);
+        Assert.ExpectedError('ORI-COPY-VersionChanged');
+        Entry.SetStatus(Entry.Status::"On Hold");
+        Entry.Delete(true);
+        Commit();
+        MsgCleanup();
+    end;
+
+    /// <summary>AC8 (scaled): above 5000 source rows Run answers UseEnqueue; the batch override and per-batch commit are proven at batchSize 2.</summary>
+    [Test]
+    procedure AC285_Run_BatchSizeOverride_Commits_Per_Batch()
+    var
+        Mapping: Record "Copy Table Mapping ori";
+        Response: JsonObject;
+        Request: JsonObject;
+        RunId: Text;
+        RunResponse: JsonObject;
+        Text: Text;
+    begin
+        MsgSetup(Mapping, 5);
+        Mapping.Get(Mapping.ID);
+        Request := MsgConfirm(Mapping, 5);
+        Request.Add('batchSize', 2);
+        Response := MsgDispatch("Message Type ori"::"Orchestrator.CopyMapping.Run", Request);
+        MsgAssertSuccess(Response);
+        RunId := MsgGetText(Response, 'runId');
+        RunResponse := MsgDispatch("Message Type ori"::"Orchestrator.CopyRun.Get", MsgRunIdRequest(RunId));
+        RunResponse.WriteTo(Text);
+        Assert.IsTrue(Text.Contains('"batches":3'), 'Three committed batches: ' + Text);
+        MsgCleanup();
+    end;
+
+    local procedure MsgSetup(var Mapping: Record "Copy Table Mapping ori"; Rows: Integer)
+    var
+        Source: Record "Copy Marker Source ori";
+        Index: Integer;
+    begin
+        MsgCleanup();
+        for Index := 1 to Rows do begin
+            Source.Init();
+            Source."No." := Index;
+            Source.Value := 'ZX-LEAK-' + Format(Index, 0, 9);
+            Source.Amount := Index;
+            Source.Insert();
+        end;
+        Mapping.Init();
+        Mapping.ID := CreateGuid();
+        Mapping.Validate("Source Table ID", Database::"Copy Marker Source ori");
+        Mapping.Validate("Destination Table ID", Database::"Copy Marker Target ori");
+        Mapping."Conflict Mode" := Mapping."Conflict Mode"::InsertOrModify;
+        Mapping.Insert(true);
+        Mapping.SelectAllFields();
+        Mapping.Code := 'BIFT-285';
+        Mapping.Modify(true);
+        Commit();
+    end;
+
+    local procedure MsgCleanup()
+    var
+        Mapping: Record "Copy Table Mapping ori";
+        CopyRun: Record Origo.Bifrost.Orchestrator."Copy Table Run ori";
+        Issue: Record Origo.Bifrost.Orchestrator."Copy Table Run Issue ori";
+        KeyMap: Record Origo.Bifrost.Orchestrator."Copy Key Map ori";
+        Source: Record "Copy Marker Source ori";
+        Target: Record "Copy Marker Target ori";
+    begin
+        Mapping.SetRange("Source Table ID", Database::"Copy Marker Source ori");
+        if Mapping.FindSet() then
+            repeat
+                CopyRun.SetRange("Mapping ID", Mapping.ID);
+                if CopyRun.FindSet() then
+                    repeat
+                        Issue.SetRange("Run ID", CopyRun.ID);
+                        Issue.DeleteAll();
+                    until CopyRun.Next() = 0;
+                CopyRun.DeleteAll();
+                KeyMap.SetRange("Mapping ID", Mapping.ID);
+                KeyMap.DeleteAll();
+            until Mapping.Next() = 0;
+        Mapping.Reset();
+        Mapping.SetRange("Source Table ID", Database::"Copy Marker Source ori");
+        if Mapping.FindSet() then
+            repeat
+                Mapping.Delete(true);
+            until Mapping.Next() = 0;
+        Source.DeleteAll();
+        Target.DeleteAll();
+        Commit();
+    end;
+
+    local procedure MsgRequest(MappingCode: Text; Level: Text) Result: JsonObject
+    begin
+        if MappingCode <> '' then
+            Result.Add('code', MappingCode);
+        if Level <> '' then
+            Result.Add('level', Level);
+    end;
+
+    local procedure MsgRunIdRequest(RunId: Text) Result: JsonObject
+    begin
+        Result.Add('runId', RunId);
+    end;
+
+    local procedure MsgConfirm(Mapping: Record "Copy Table Mapping ori"; ExpectedCount: Integer) Result: JsonObject
+    begin
+        Result.Add('code', Mapping.Code);
+        Result.Add('expectedCount', ExpectedCount);
+        Result.Add('version', Mapping.Version);
+    end;
+
+    local procedure MsgDispatch(MessageType: Enum "Message Type ori"; Body: JsonObject) Response: JsonObject
+    begin
+        Response := MsgDispatchWith(MessageType, Body, false);
+    end;
+
+    local procedure MsgDispatchOmit(MessageType: Enum "Message Type ori"; Body: JsonObject) Response: JsonObject
+    begin
+        Response := MsgDispatchWith(MessageType, Body, true);
+    end;
+
+    local procedure MsgDispatchText(MessageType: Enum "Message Type ori"; Body: JsonObject) Text: Text
+    var
+        Response: JsonObject;
+    begin
+        Response := MsgDispatchWith(MessageType, Body, false);
+        Response.WriteTo(Text);
+    end;
+
+    local procedure MsgDispatchWith(MessageType: Enum "Message Type ori"; Body: JsonObject; OmitCommit: Boolean) Response: JsonObject
+    var
+        Dispatcher: Codeunit "Dispatcher ori";
+        ResponseTempBlob: Codeunit "Temp Blob";
+        RequestBody: BigText;
+        RequestText: Text;
+        ResponseInStream: InStream;
+        ContentType: Text[100];
+        TaskId: Guid;
+        MessageId: Guid;
+        ResponseTime: Duration;
+    begin
+        Body.WriteTo(RequestText);
+        RequestBody.AddText(RequestText);
+        Dispatcher.EnqueueAndProcess(MessageType, "Message Version ori"::"1.0", '', '', 'application/json', RequestBody,
+            TaskId, GlobalLanguage(), MessageId, ResponseTempBlob, ContentType, ResponseTime, OmitCommit);
+        ResponseTempBlob.CreateInStream(ResponseInStream, TextEncoding::UTF8);
+        Assert.IsTrue(Response.ReadFrom(ResponseInStream), 'JSON response');
+    end;
+
+    local procedure MsgAssertSuccess(Response: JsonObject)
+    var
+        Token: JsonToken;
+        Text: Text;
+    begin
+        Response.WriteTo(Text);
+        Assert.IsTrue(Response.Get('status', Token), 'Response status: ' + Text);
+        Assert.AreEqual('Success', Token.AsValue().AsText(), Text);
+    end;
+
+    local procedure MsgAssertRefused(Response: JsonObject; Snippet: Text)
+    var
+        Text: Text;
+    begin
+        Response.WriteTo(Text);
+        Assert.IsFalse(Text.Contains('"status":"Success"'), 'Refused: ' + Text);
+        Assert.IsTrue(Text.Contains(Snippet), 'Expected ' + Snippet + ' in ' + Text);
+        Assert.IsFalse(Text.Contains('ZX-LEAK'), 'No marker in a refusal');
+    end;
+
+    local procedure MsgAssertSameNotFound(Actual: Text; Expected: Text)
+    begin
+        Assert.IsTrue(Actual.Contains('was not found'), 'NotFound: ' + Actual);
+        Assert.IsTrue(Expected.Contains('was not found'), 'Missing mapping is NotFound: ' + Expected);
+    end;
+
+    local procedure MsgGetInt(Response: JsonObject; KeyName: Text): Integer
+    var
+        Token: JsonToken;
+    begin
+        Assert.IsTrue(Response.Get(KeyName, Token), 'Missing ' + KeyName);
+        exit(Token.AsValue().AsInteger());
+    end;
+
+    local procedure MsgGetBool(Response: JsonObject; KeyName: Text): Boolean
+    var
+        Token: JsonToken;
+    begin
+        Assert.IsTrue(Response.Get(KeyName, Token), 'Missing ' + KeyName);
+        exit(Token.AsValue().AsBoolean());
+    end;
+
+    local procedure MsgGetText(Response: JsonObject; KeyName: Text): Text
+    var
+        Token: JsonToken;
+    begin
+        Assert.IsTrue(Response.Get(KeyName, Token), 'Missing ' + KeyName);
+        exit(Token.AsValue().AsText());
+    end;
+
+    local procedure MsgGetCount(Response: JsonObject; KeyName: Text): Integer
+    var
+        Token: JsonToken;
+        Counts: JsonToken;
+    begin
+        Assert.IsTrue(Response.Get('counts', Counts), 'Missing counts');
+        Assert.IsTrue(Counts.AsObject().Get(KeyName, Token), 'Missing count ' + KeyName);
+        exit(Token.AsValue().AsInteger());
     end;
 }

@@ -157,4 +157,24 @@ enumextension 10035536 "MsgType.EnumExt ori" extends "Message Type ori"
         Caption = 'Sales.Quote.Pdf', Locked = true;
         Implementation = "Msg Interface ori" = "Sales Quote Pdf Msg ori", "Msg Discovery ori" = "Sales Quote Pdf Msg ori", "Msg Contract ori" = "Sales Quote Pdf Msg ori";
     }
+    value(10035569; "Orchestrator.CopyMapping.Preview")
+    {
+        Caption = 'Orchestrator.CopyMapping.Preview', Locked = true;
+        Implementation = "Msg Interface ori" = "Copy Preview Msg ori", "Msg Discovery ori" = "Copy Preview Msg ori", "Msg Contract ori" = "Copy Preview Msg ori";
+    }
+    value(10035485; "Orchestrator.CopyMapping.Run")
+    {
+        Caption = 'Orchestrator.CopyMapping.Run', Locked = true;
+        Implementation = "Msg Interface ori" = "Copy Run Msg ori", "Msg Discovery ori" = "Copy Run Msg ori", "Msg Contract ori" = "Copy Run Msg ori";
+    }
+    value(10035486; "Orchestrator.CopyMapping.Enqueue")
+    {
+        Caption = 'Orchestrator.CopyMapping.Enqueue', Locked = true;
+        Implementation = "Msg Interface ori" = "Copy Enqueue Msg ori", "Msg Discovery ori" = "Copy Enqueue Msg ori", "Msg Contract ori" = "Copy Enqueue Msg ori";
+    }
+    value(10035487; "Orchestrator.CopyRun.Get")
+    {
+        Caption = 'Orchestrator.CopyRun.Get', Locked = true;
+        Implementation = "Msg Interface ori" = "Copy Run Get Msg ori", "Msg Discovery ori" = "Copy Run Get Msg ori", "Msg Contract ori" = "Copy Run Get Msg ori";
+    }
 }

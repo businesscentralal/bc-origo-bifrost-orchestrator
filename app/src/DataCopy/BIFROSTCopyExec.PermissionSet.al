@@ -12,6 +12,8 @@ permissionset 10035542 "BIFROST CopyExec ori"
         codeunit "Copy Mapping Check ori" = X,
         codeunit "Copy Table Task ori" = X,
         codeunit "Copy Table Job Queue ori" = X,
+        codeunit "Copy Msg Common ori" = X,
+        codeunit "Copy Msg Handler ori" = X,
         tabledata "Copy Table Mapping ori" = RM,
         tabledata "Copy Field Rule ori" = R,
         tabledata "Copy Value Map ori" = R,

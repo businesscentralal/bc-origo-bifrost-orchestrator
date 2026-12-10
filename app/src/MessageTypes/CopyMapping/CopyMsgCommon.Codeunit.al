@@ -1,0 +1,336 @@
+/// <summary>
+/// Shared logic of the Orchestrator.CopyMapping.* and Orchestrator.CopyRun.Get message types (#285): owner-only
+/// resolution, one isolated Codeunit.Run around the copy engine, and JSON built from counts, codes and field names.
+/// No source or target value, key or SystemId is ever read into a response.
+/// </summary>
+namespace Origo.Bifrost.Orchestrator;
+
+using Origo.Bifrost;
+using System.Reflection;
+
+codeunit 10035488 "Copy Msg Common ori"
+{
+    Access = Internal;
+    SingleInstance = true;
+    Permissions =
+        tabledata "Copy Table Mapping ori" = R,
+        tabledata "Copy Table Run ori" = R,
+        tabledata "Copy Table Run Issue ori" = R,
+        tabledata "Copy Field Rule ori" = R,
+        tabledata Field = R;
+
+    trigger OnRun()
+    var
+        Engine: Codeunit "Internal Copy Table ori";
+    begin
+        case WorkOp of
+            1:
+                Engine.CheckSchema(WorkMappingId);
+            2:
+                Engine.Preview(WorkMappingId, WorkTrial, WorkOmitCommit, WorkInserted, WorkModified, WorkSkipped, TempWorkIssues);
+            3:
+                Engine.Execute(WorkMappingId, WorkResumeId, WorkOmitCommit, WorkRun);
+            4:
+                WorkJobId := Engine.EnqueueConfirmed(WorkMappingId, WorkVersion);
+        end;
+    end;
+
+    /// <summary>Finds the caller's own mapping by code or id; a missing and a foreign mapping answer identically.</summary>
+    internal procedure ResolveMapping(var Argument: Record "Message Argument ori"; RequestJson: JsonObject; var Mapping: Record "Copy Table Mapping ori"): Boolean
+    var
+        MappingCheck: Codeunit "Copy Mapping Check ori";
+        Token: JsonToken;
+        MappingCode: Text;
+        MappingGuid: Guid;
+        Found: Boolean;
+    begin
+        if RequestJson.Contains('includeSystemIds') then begin
+            Argument.RespondWithError("Bifrost Error Code ori"::InvalidParameter, UnknownParamErr, 'includeSystemIds', '', KnownTok, UnknownNextTok);
+            exit(false);
+        end;
+        if RequestJson.Get('code', Token) and Token.IsValue() then
+            MappingCode := Token.AsValue().AsText();
+        if MappingCode = '' then
+            if RequestJson.Get('id', Token) and Token.IsValue() then
+                if Evaluate(MappingGuid, Token.AsValue().AsText()) then
+                    Found := Mapping.Get(MappingGuid)
+                else
+                    MappingCode := '';
+        if (MappingCode = '') and IsNullGuid(MappingGuid) then begin
+            Argument.RespondWithError("Bifrost Error Code ori"::MissingParameter, MissingCodeErr, 'code', '', CodeExpectedTok, MissingCodeNextTok);
+            exit(false);
+        end;
+        if MappingCode <> '' then begin
+            Mapping.SetRange(SystemModifiedBy, MappingCheck.GetCallerUserSecurityId());
+            Mapping.SetRange(Code, CopyStr(MappingCode, 1, MaxStrLen(Mapping.Code)));
+            Found := Mapping.FindFirst();
+        end;
+        if Found then
+            Found := Mapping.SystemModifiedBy = MappingCheck.GetCallerUserSecurityId();
+        if not Found then begin
+            RespondNotFound(Argument);
+            exit(false);
+        end;
+        exit(true);
+    end;
+
+    internal procedure RespondNotFound(var Argument: Record "Message Argument ori")
+    begin
+        Argument.RespondWithError("Bifrost Error Code ori"::RecordNotFound, NotFoundErr, 'code', '', CodeExpectedTok, NotFoundNextTok);
+    end;
+
+    /// <summary>Answers a refused request with the aggregate engine code; the text never carries a value.</summary>
+    internal procedure RespondCode(var Argument: Record "Message Argument ori"; IssueCodeName: Text)
+    begin
+        if IssueCodeName = 'NotFound' then begin
+            RespondNotFound(Argument);
+            exit;
+        end;
+        Argument.RespondWithError("Bifrost Error Code ori"::PreconditionFailed, StrSubstNo(RefusedErr, IssueCodeName), 'code', IssueCodeName, '', NextStepFor(IssueCodeName));
+    end;
+
+    local procedure NextStepFor(IssueCodeName: Text): Text
+    begin
+        case IssueCodeName of
+            'Blocked':
+                exit(BlockedNextTok);
+            'VersionChanged':
+                exit(VersionNextTok);
+            'OpenTransaction':
+                exit(OpenTxNextTok);
+            'NoFieldRules':
+                exit(NoRulesNextTok);
+            'UseEnqueue':
+                exit(UseEnqueueNextTok);
+            else
+                exit(GenericNextTok);
+        end;
+    end;
+
+    /// <summary>Runs one engine operation in its own Codeunit.Run scope. Returns the aggregate code name, or '' on success.</summary>
+    local procedure RunOp(Op: Integer): Text
+    var
+        ErrText: Text;
+        Prefix: Text;
+        Index: Integer;
+        Ch: Text;
+    begin
+        WorkOp := Op;
+        ClearLastError();
+        if Codeunit.Run(Codeunit::"Copy Msg Common ori") then
+            exit('');
+        ErrText := GetLastErrorText();
+        ClearLastError();
+        Prefix := 'ORI-COPY-';
+        if not ErrText.StartsWith(Prefix) then
+            exit('Failed');
+        ErrText := ErrText.Substring(StrLen(Prefix) + 1);
+        for Index := 1 to StrLen(ErrText) do begin
+            Ch := ErrText.Substring(Index, 1);
+            if not ((Ch >= 'A') and (Ch <= 'Z')) then
+                exit(ErrText.Substring(1, Index - 1));
+        end;
+        exit(ErrText);
+    end;
+
+    internal procedure Check(MappingId: Guid; AllowBlocked: Boolean): Text
+    var
+        Engine: Codeunit "Internal Copy Table ori";
+        Result: Text;
+    begin
+        WorkMappingId := MappingId;
+        Engine.SetPreviewAllowsBlocked(AllowBlocked);
+        Result := RunOp(1);
+        Engine.SetPreviewAllowsBlocked(false);
+        exit(Result);
+    end;
+
+    internal procedure PreviewRows(MappingId: Guid; Trial: Boolean; OmitCommit: Boolean; var Inserted: Integer; var Modified: Integer; var Skipped: Integer; var Issues: Record "Copy Table Run Issue ori" temporary): Text
+    var
+        Engine: Codeunit "Internal Copy Table ori";
+        Result: Text;
+    begin
+        WorkMappingId := MappingId;
+        WorkTrial := Trial;
+        WorkOmitCommit := OmitCommit;
+        Engine.SetPreviewAllowsBlocked(true);
+        Result := RunOp(2);
+        Engine.SetPreviewAllowsBlocked(false);
+        Inserted := WorkInserted;
+        Modified := WorkModified;
+        Skipped := WorkSkipped;
+        Issues.Reset();
+        Issues.DeleteAll();
+        if TempWorkIssues.FindSet() then
+            repeat
+                Issues := TempWorkIssues;
+                Issues.Insert();
+            until TempWorkIssues.Next() = 0;
+        exit(Result);
+    end;
+
+    internal procedure Execute(MappingId: Guid; ResumeId: Guid; OmitCommit: Boolean; var CopyRun: Record "Copy Table Run ori"): Text
+    var
+        Result: Text;
+    begin
+        WorkMappingId := MappingId;
+        WorkResumeId := ResumeId;
+        WorkOmitCommit := OmitCommit;
+        Clear(WorkRun);
+        Result := RunOp(3);
+        CopyRun := WorkRun;
+        exit(Result);
+    end;
+
+    internal procedure Enqueue(MappingId: Guid; ConfirmedVersion: Integer; var JobId: Guid): Text
+    var
+        Result: Text;
+    begin
+        WorkMappingId := MappingId;
+        WorkVersion := ConfirmedVersion;
+        Clear(WorkJobId);
+        Result := RunOp(4);
+        JobId := WorkJobId;
+        exit(Result);
+    end;
+
+    /// <summary>Counts the source rows in scope; used as expectedCount for Run and Enqueue.</summary>
+    internal procedure SourceCount(Mapping: Record "Copy Table Mapping ori"): Integer
+    var
+        Source: RecordRef;
+    begin
+        if not Mapping.GetRecRefWithFilters(Source) then
+            exit(0);
+        exit(Source.Count());
+    end;
+
+    /// <summary>Reads an optional integer; false (after answering) when the value is not a whole number.</summary>
+    internal procedure ReadInteger(var Argument: Record "Message Argument ori"; RequestJson: JsonObject; KeyName: Text; var Value: Integer; var Present: Boolean): Boolean
+    var
+        Token: JsonToken;
+        Written: Text;
+    begin
+        Present := false;
+        if not RequestJson.Get(KeyName, Token) then
+            exit(true);
+        if Token.IsValue() then
+            if Token.AsValue().IsNull() then
+                exit(true);
+        Token.WriteTo(Written);
+        if not Token.IsValue() or not Evaluate(Value, Written) then begin
+            Argument.RespondWithError("Bifrost Error Code ori"::InvalidParameterFormat, StrSubstNo(NotIntegerErr, KeyName), KeyName, '', WholeNumberTok, StrSubstNo(NotIntegerNextTok, KeyName));
+            exit(false);
+        end;
+        Present := true;
+        exit(true);
+    end;
+
+    internal procedure ReadText(RequestJson: JsonObject; KeyName: Text): Text
+    var
+        Token: JsonToken;
+    begin
+        if RequestJson.Get(KeyName, Token) and Token.IsValue() then
+            if not Token.AsValue().IsNull() then
+                exit(Token.AsValue().AsText());
+        exit('');
+    end;
+
+    /// <summary>Aggregate issues as {code, targetField, sourceField, count}: codes, field numbers and names only.</summary>
+    internal procedure IssuesJson(var Issues: Record "Copy Table Run Issue ori"; Mapping: Record "Copy Table Mapping ori"): JsonArray
+    var
+        Result: JsonArray;
+        Item: JsonObject;
+    begin
+        if Issues.FindSet() then
+            repeat
+                Clear(Item);
+                Item.Add('code', CodeName(Issues.Code));
+                if Issues."Target Field No." <> 0 then begin
+                    Item.Add('targetFieldNo', Issues."Target Field No.");
+                    Item.Add('targetField', FieldName(Mapping."Destination Table ID", Issues."Target Field No."));
+                end;
+                if Issues."Source Field No." <> 0 then begin
+                    Item.Add('sourceFieldNo', Issues."Source Field No.");
+                    Item.Add('sourceField', FieldName(Mapping."Source Table ID", Issues."Source Field No."));
+                end;
+                Item.Add('count', Issues."Count");
+                Result.Add(Item);
+            until Issues.Next() = 0;
+        exit(Result);
+    end;
+
+    internal procedure CodeName(Code: Enum "Copy Issue Code ori"): Text
+    begin
+        exit(Code.Names().Get(Code.Ordinals().IndexOf(Code.AsInteger())));
+    end;
+
+    internal procedure StatusName(Status: Enum "Copy Run Status ori"): Text
+    begin
+        exit(Status.Names().Get(Status.Ordinals().IndexOf(Status.AsInteger())));
+    end;
+
+    local procedure FieldName(TableNo: Integer; FieldNo: Integer): Text
+    var
+        FieldRec: Record Field;
+    begin
+        FieldRec.SetLoadFields(FieldName);
+        if FieldRec.Get(TableNo, FieldNo) then
+            exit(FieldRec.FieldName);
+        exit('');
+    end;
+
+    /// <summary>Per-field metadata of the rules: field numbers, names and whether the field is read-restricted. Never values.</summary>
+    internal procedure FieldsJson(var Argument: Record "Message Argument ori"; Mapping: Record "Copy Table Mapping ori"): JsonArray
+    var
+        Rule: Record "Copy Field Rule ori";
+        Result: JsonArray;
+        Item: JsonObject;
+    begin
+        Rule.SetRange("Mapping ID", Mapping.ID);
+        if Rule.FindSet() then
+            repeat
+                Clear(Item);
+                Item.Add('targetFieldNo', Rule."Destination Field ID");
+                Item.Add('targetField', FieldName(Mapping."Destination Table ID", Rule."Destination Field ID"));
+                if Rule."Source Field ID" <> 0 then begin
+                    Item.Add('sourceFieldNo', Rule."Source Field ID");
+                    Item.Add('sourceField', FieldName(Mapping."Source Table ID", Rule."Source Field ID"));
+                end;
+                Item.Add('sensitive', Argument.IsFieldReadRestricted(Mapping."Source Table ID", Rule."Source Field ID") or Argument.IsFieldReadRestricted(Mapping."Destination Table ID", Rule."Destination Field ID"));
+                Result.Add(Item);
+            until Rule.Next() = 0;
+        exit(Result);
+    end;
+
+    var
+        TempWorkIssues: Record "Copy Table Run Issue ori" temporary;
+        WorkRun: Record "Copy Table Run ori";
+        WorkMappingId: Guid;
+        WorkResumeId: Guid;
+        WorkJobId: Guid;
+        WorkVersion: Integer;
+        WorkOp: Integer;
+        WorkInserted: Integer;
+        WorkModified: Integer;
+        WorkSkipped: Integer;
+        WorkTrial: Boolean;
+        WorkOmitCommit: Boolean;
+        NotFoundErr: Label 'The copy mapping or run was not found.', Comment = 'is-IS=Afritunarvörpun eða keyrsla fannst ekki.';
+        NotFoundNextTok: Label 'Send the code of a mapping that you saved yourself, or the runId of one of your own runs.', Comment = 'is-IS=Sendu kóða vörpunar sem þú vistaðir sjálf/ur, eða keyrslukenni þinnar eigin keyrslu.';
+        CodeExpectedTok: Label 'the code of one of your own copy mappings', Comment = 'is-IS=kóði einnar af þínum eigin afritunarvörpunum';
+        MissingCodeErr: Label 'Parameter "code" is required.', Comment = 'is-IS=Færibreytan "code" er nauðsynleg.';
+        MissingCodeNextTok: Label 'Send the code of the copy mapping in data.code.', Comment = 'is-IS=Sendu kóða afritunarvörpunarinnar í data.code.';
+        UnknownParamErr: Label 'Parameter "includeSystemIds" is not supported; responses never contain SystemIds.', Comment = 'is-IS=Færibreytan "includeSystemIds" er ekki studd; svör innihalda aldrei SystemId.';
+        KnownTok: Label 'a parameter named in the contract', Comment = 'is-IS=færibreyta sem er nefnd í samningnum';
+        UnknownNextTok: Label 'Remove the parameter. Read the contract with Help.Implementation.Get.', Comment = 'is-IS=Fjarlægðu færibreytuna. Lestu samninginn með Help.Implementation.Get.';
+        RefusedErr: Label '%1: the request was refused and nothing was written.', Comment = '%1 = aggregate issue code, is-IS=%1: beiðninni var hafnað og engu var skrifað.';
+        BlockedNextTok: Label 'The mapping is Blocked. Clear Blocked with Data.Records.Set when the copy may run, then Preview again.', Comment = 'is-IS=Vörpunin er lokuð. Hreinsaðu Blocked með Data.Records.Set þegar afritun má keyra og forskoðaðu aftur.';
+        VersionNextTok: Label 'The mapping changed after Preview. Run Orchestrator.CopyMapping.Preview again and send the new version.', Comment = 'is-IS=Vörpunin breyttist eftir forskoðun. Keyrðu Orchestrator.CopyMapping.Preview aftur og sendu nýju útgáfuna.';
+        OpenTxNextTok: Label 'This request needs its own transaction. Call it outside a rollback chain (Omit Commit off).', Comment = 'is-IS=Þessi beiðni þarf eigin færslu. Kallaðu á hana utan afturkallanlegrar keðju (Omit Commit slökkt).';
+        NoRulesNextTok: Label 'Add at least one field rule with Data.Records.Set (table Copy Field Rule) or the Copy Fields Mapping page.', Comment = 'is-IS=Bættu við að minnsta kosti einni reitareglu með Data.Records.Set (taflan Copy Field Rule) eða síðunni Copy Fields Mapping.';
+        UseEnqueueNextTok: Label 'Too many source rows for a foreground run. Use Orchestrator.CopyMapping.Enqueue.', Comment = 'is-IS=Of margar upprunafærslur fyrir keyrslu í forgrunni. Notaðu Orchestrator.CopyMapping.Enqueue.';
+        GenericNextTok: Label 'Run Orchestrator.CopyMapping.Preview with level schema to see the aggregate issues.', Comment = 'is-IS=Keyrðu Orchestrator.CopyMapping.Preview með level schema til að sjá samantektarvillur.';
+        NotIntegerErr: Label 'Parameter "%1" is not a whole number.', Comment = '%1 = parameter name, is-IS=Færibreytan "%1" er ekki heil tala.';
+        WholeNumberTok: Label 'a whole number', Comment = 'is-IS=heil tala';
+        NotIntegerNextTok: Label 'Send %1 as a JSON integer, or leave the key out.', Comment = '%1 = parameter name, is-IS=Sendu %1 sem JSON-heiltölu, eða slepptu lyklinum.';
+}
