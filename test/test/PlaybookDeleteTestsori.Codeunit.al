@@ -157,6 +157,8 @@ codeunit 96450 "Playbook Delete Tests ori"
         Condition."Step No." := 40;
         Condition."Line No." := 10000;
         Commit();
+        asserterror Condition.Validate("Step No.", 40);
+        Assert.ExpectedError('40');
         asserterror Condition.Insert(true);
         Assert.ExpectedError('40');
         asserterror Condition.Insert(false);

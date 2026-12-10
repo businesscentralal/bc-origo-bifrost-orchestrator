@@ -13,12 +13,22 @@ table 10035625 "Playbook Transform ori"
             Caption = 'Playbook Code', Comment = 'is-IS=Keðjukóði';
             ToolTip = 'Specifies the playbook that owns this mapping.', Comment = 'is-IS=Tilgreinir keðjuna sem á þessa vörpun.';
             TableRelation = "Playbook ori".Code;
+            ValidateTableRelation = false;
         }
         field(2; "Step No."; Integer)
         {
             Caption = 'Step No.', Comment = 'is-IS=Skrefnúmer';
             ToolTip = 'Specifies the Transform step.', Comment = 'is-IS=Tilgreinir umbreytingarskrefið.';
             TableRelation = "Playbook Step ori"."Step No." where("Playbook Code" = field("Playbook Code"));
+            ValidateTableRelation = false;
+
+            trigger OnValidate()
+            var
+                Integrity: Codeunit "Playbook Integrity ori";
+            begin
+                Integrity.AssertStep("Playbook Code", "Step No.");
+            end;
+
         }
         field(3; "Line No."; Integer)
         {

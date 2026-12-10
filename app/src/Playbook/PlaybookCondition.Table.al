@@ -20,11 +20,21 @@ table 10035599 "Playbook Condition ori"
         {
             Caption = 'Playbook Code', Comment = 'is-IS=Kóði keðju';
             TableRelation = "Playbook ori".Code;
+            ValidateTableRelation = false;
         }
         field(2; "Step No."; Integer)
         {
             Caption = 'Step No.', Comment = 'is-IS=Skrefnúmer';
             TableRelation = "Playbook Step ori"."Step No." where("Playbook Code" = field("Playbook Code"));
+            ValidateTableRelation = false;
+
+            trigger OnValidate()
+            var
+                Integrity: Codeunit "Playbook Integrity ori";
+            begin
+                Integrity.AssertStep("Playbook Code", "Step No.");
+            end;
+
         }
         field(3; "Condition Type"; Enum "Playbook Cond. Type ori")
         {
