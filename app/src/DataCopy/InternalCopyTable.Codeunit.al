@@ -207,7 +207,9 @@ codeunit 10035624 "Internal Copy Table ori" implements "Copy Table Data Transfer
         ActiveSession: Record "Active Session";
     begin
         ActiveSession.SetLoadFields("Session Unique ID");
-        ActiveSession.Get(ServiceInstanceId(), SessionId());
+        // A web service or API session is not always listed in Active Session (#285 AC7); record it without the unique ID.
+        if not ActiveSession.Get(ServiceInstanceId(), SessionId()) then
+            Clear(ActiveSession);
         CopyRun."Session ID" := SessionId();
         CopyRun."Server Instance ID" := ServiceInstanceId();
         CopyRun."Session Unique ID" := ActiveSession."Session Unique ID";
@@ -220,7 +222,9 @@ codeunit 10035624 "Internal Copy Table ori" implements "Copy Table Data Transfer
         ActiveSession.SetLoadFields("Session Unique ID");
         if not ActiveSession.Get(CopyRun."Server Instance ID", CopyRun."Session ID") then
             exit(false);
-        // Session numbers can be reused after an NST restart.
+        // Session numbers can be reused after an NST restart. A run recorded without a unique ID counts as active.
+        if IsNullGuid(CopyRun."Session Unique ID") then
+            exit(true);
         exit(ActiveSession."Session Unique ID" = CopyRun."Session Unique ID");
     end;
 
