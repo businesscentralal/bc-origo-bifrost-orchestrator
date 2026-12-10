@@ -28,13 +28,6 @@ table 10035599 "Playbook Condition ori"
             TableRelation = "Playbook Step ori"."Step No." where("Playbook Code" = field("Playbook Code"));
             ValidateTableRelation = false;
 
-            trigger OnValidate()
-            var
-                Integrity: Codeunit "Playbook Integrity ori";
-            begin
-                Integrity.AssertStep("Playbook Code", "Step No.");
-            end;
-
         }
         field(3; "Condition Type"; Enum "Playbook Cond. Type ori")
         {
