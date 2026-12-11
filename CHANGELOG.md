@@ -1,5 +1,11 @@
 # Changelog
 
+## [Unreleased] — Issue #285 queued copy
+
+### Fixed
+- Copy Mapping Enqueue now inserts its Job Queue Entry On Hold before transitioning to Ready, so the platform creates a scheduled task for the caller. Existing codeunit 10035624; no new object IDs. Scheduling regressions in test codeunit 96476 check both confirmed and empty-source enqueue paths and retain the version guard.
+- The card-token help recipe uses pre-split Integer month/year fields with Copy for expiry, matching the supported field types. English and Icelandic are synchronized (ruling 7598864140 §4).
+
 ## [Unreleased] — Issue #327
 
 ### Fixed

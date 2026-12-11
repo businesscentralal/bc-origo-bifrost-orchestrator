@@ -437,6 +437,7 @@ codeunit 10035624 "Internal Copy Table ori" implements "Copy Table Data Transfer
     begin
         Entry.Init();
         Entry.ID := CreateGuid();
+        Entry.Status := Entry.Status::"On Hold";
         Entry."Object Type to Run" := Entry."Object Type to Run"::Codeunit;
         Entry."Object ID to Run" := Codeunit::"Copy Table Job Queue ori";
         Entry."Record ID to Process" := Mapping.RecordId();
