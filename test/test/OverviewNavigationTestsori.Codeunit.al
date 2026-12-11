@@ -297,6 +297,8 @@ codeunit 96467 "Overview Navigation Tests ori"
         LanguageIds: List of [Integer];
         LanguageId: Integer;
         PreviousLanguage: Integer;
+        ActionVisible: Boolean;
+        ActionEnabled: Boolean;
     begin
         // Story #286, AC2 | Time: independent of Today/WorkDate | Risk: None.
         PreviousLanguage := GlobalLanguage();
@@ -305,13 +307,28 @@ codeunit 96467 "Overview Navigation Tests ori"
         foreach LanguageId in LanguageIds do begin
             GlobalLanguage(LanguageId);
             Overview.OpenView();
-            Assert.IsFalse(Overview.CopyPlans.Visible(), 'Retired Overview action stays hidden');
-            Assert.IsFalse(Overview.CopyPlans.Enabled(), 'Retired Overview action stays disabled');
+            PageAction.SetRange("Page ID", Page::"Bifrost ori");
+            PageAction.SetRange(Name, 'CopyPlans');
+            Assert.IsTrue(PageAction.FindFirst(), 'Released Overview action remains in metadata');
+            Assert.AreEqual(0, PageAction.RunObjectID, 'Retired Overview action has no run target');
+            if TryReadOverviewAction(Overview, ActionVisible, ActionEnabled) then begin
+                Assert.IsFalse(ActionVisible, 'Retired Overview action stays hidden');
+                Assert.IsFalse(ActionEnabled, 'Retired Overview action stays disabled');
+            end else
+                Assert.IsTrue(GetLastErrorText().Contains(Format(PageAction."Action ID", 0, 9)), 'Only the hidden action may be absent from the TestPage');
+            ClearLastError();
             Assert.IsTrue(Overview.CopyTablesMapping.Visible(), 'Replacement Copy Tables Mapping stays visible');
             Overview.Close();
             Setup.OpenView();
-            Assert.IsFalse(Setup.CopyPlans.Visible(), 'Retired Setup action stays hidden');
-            Assert.IsFalse(Setup.CopyPlans.Enabled(), 'Retired Setup action stays disabled');
+            PageAction.SetRange("Page ID", Page::"Setup ori");
+            Assert.IsTrue(PageAction.FindFirst(), 'Released Setup action remains in metadata');
+            Assert.AreEqual(0, PageAction.RunObjectID, 'Retired Setup action has no run target');
+            if TryReadSetupAction(Setup, ActionVisible, ActionEnabled) then begin
+                Assert.IsFalse(ActionVisible, 'Retired Setup action stays hidden');
+                Assert.IsFalse(ActionEnabled, 'Retired Setup action stays disabled');
+            end else
+                Assert.IsTrue(GetLastErrorText().Contains(Format(PageAction."Action ID", 0, 9)), 'Only the hidden action may be absent from the TestPage');
+            ClearLastError();
             Setup.Close();
             // The Pending card has no non-obsolete TestPage surface; verify its retained action has no run target.
             PageAction.SetRange("Page ID", 10035604);
@@ -323,6 +340,20 @@ codeunit 96467 "Overview Navigation Tests ori"
             Assert.IsTrue(PageAction.IsEmpty(), 'Unreleased Playbooks action is removed');
         end;
         GlobalLanguage(PreviousLanguage);
+    end;
+
+    [TryFunction]
+    local procedure TryReadOverviewAction(var Overview: TestPage "Bifrost ori"; var ActionVisible: Boolean; var ActionEnabled: Boolean)
+    begin
+        ActionVisible := Overview.CopyPlans.Visible();
+        ActionEnabled := Overview.CopyPlans.Enabled();
+    end;
+
+    [TryFunction]
+    local procedure TryReadSetupAction(var Setup: TestPage "Setup ori"; var ActionVisible: Boolean; var ActionEnabled: Boolean)
+    begin
+        ActionVisible := Setup.CopyPlans.Visible();
+        ActionEnabled := Setup.CopyPlans.Enabled();
     end;
 
     /// <summary>Issue #286 AC2: help describes the replacement and preserves standalone Transform guidance.</summary>
