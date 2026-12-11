@@ -796,6 +796,8 @@ codeunit 96476 "Data Copy Tests ori"
         NativeRestrictTarget: Boolean;
         NativeRestrictSource: Boolean;
         NativeSensitiveSourceField: Boolean;
+        NativeUnlistedSession: Boolean;
+        NativeCompetingCalls: Integer;
 
     /// <summary>#283 AC1: native typed copy leaves the Foundation message queue unchanged.</summary>
     [Test]
@@ -1420,6 +1422,8 @@ codeunit 96476 "Data Copy Tests ori"
                 NativeRestrictTarget := true;
             6:
                 NativeRestrictSource := true;
+            7:
+                NativeCompeteBetweenBatches(MappingId, RunId);
         end;
         Commit();
     end;
@@ -1599,6 +1603,134 @@ codeunit 96476 "Data Copy Tests ori"
         CopyRun.Get(ResumeId);
         Assert.AreEqual(CopyRun.Status::Failed, CopyRun.Status, 'Resume run unchanged');
         NativeCleanup();
+    end;
+
+    /// <summary>PR326: an unlisted live API session retains its checkpoint between committed batches.</summary>
+    [Test]
+    procedure AC285_UnlistedLiveSessionProtected()
+    var
+        Mapping: Record "Copy Table Mapping ori";
+        CopyRun: Record Origo.Bifrost.Orchestrator."Copy Table Run ori";
+        Target: Record "Copy Marker Target ori";
+        Subscriber: Codeunit "Data Copy Tests ori";
+        Engine: Codeunit "Internal Copy Table ori";
+        EmptyId: Guid;
+    begin
+        NativeSetup(Mapping, 3);
+        Mapping."Batch Size" := 1;
+        Mapping.Modify(true);
+        Commit();
+        Subscriber.NativeSetUnlistedSession(Mapping.ID);
+        BindSubscription(Subscriber);
+        Engine.Execute(Mapping.ID, EmptyId, false, CopyRun);
+        UnbindSubscription(Subscriber);
+        Assert.AreEqual(1, Subscriber.NativeGetCompetingCalls(), 'Second invocation ran between committed batches');
+        Assert.IsTrue(IsNullGuid(CopyRun."Session Unique ID"), 'Run was recorded without an Active Session row');
+        Assert.AreEqual(CopyRun.Status::Completed, CopyRun.Status, 'Original run completes');
+        Assert.AreEqual(3, CopyRun.Inserted, 'Every batch belongs to the original run');
+        Assert.AreEqual(3, Target.Count(), 'No row lost or duplicated');
+        CopyRun.SetRange("Mapping ID", Mapping.ID);
+        Assert.AreEqual(1, CopyRun.Count(), 'No replacement run was created');
+        NativeCleanup();
+    end;
+
+    /// <summary>PR326: a dead unlisted session can still be recovered.</summary>
+    [Test]
+    procedure AC285_UnlistedDeadSessionRecovered()
+    var
+        Mapping: Record "Copy Table Mapping ori";
+        CopyRun: Record Origo.Bifrost.Orchestrator."Copy Table Run ori";
+        Orphan: Record Origo.Bifrost.Orchestrator."Copy Table Run ori";
+        Engine: Codeunit "Internal Copy Table ori";
+        EmptyId: Guid;
+    begin
+        NativeSetup(Mapping, 1);
+        Orphan.Init();
+        Orphan.ID := CreateGuid();
+        Orphan."Mapping ID" := Mapping.ID;
+        Orphan.Version := Mapping.Version;
+        Orphan.Status := Orphan.Status::Running;
+        Orphan."Session ID" := -1;
+        Orphan."Server Instance ID" := ServiceInstanceId();
+        Orphan.Insert();
+        Commit();
+        Engine.Execute(Mapping.ID, EmptyId, false, CopyRun);
+        Orphan.Get(Orphan.ID);
+        Assert.AreEqual(Orphan.Status::Stopped, Orphan.Status, 'Dead unlisted run recovered');
+        Assert.AreEqual(CopyRun.Status::Completed, CopyRun.Status, 'Replacement completed');
+        NativeCleanup();
+    end;
+
+    /// <summary>PR326: an unlisted session on another NST cannot be declared dead by a local probe.</summary>
+    [Test]
+    procedure AC285_UnlistedRemoteSessionProtected()
+    var
+        Mapping: Record "Copy Table Mapping ori";
+        CopyRun: Record Origo.Bifrost.Orchestrator."Copy Table Run ori";
+        Orphan: Record Origo.Bifrost.Orchestrator."Copy Table Run ori";
+        Engine: Codeunit "Internal Copy Table ori";
+        EmptyId: Guid;
+    begin
+        NativeSetup(Mapping, 1);
+        Orphan.Init();
+        Orphan.ID := CreateGuid();
+        Orphan."Mapping ID" := Mapping.ID;
+        Orphan.Version := Mapping.Version;
+        Orphan.Status := Orphan.Status::Running;
+        Orphan."Session ID" := SessionId();
+        Orphan."Server Instance ID" := -1;
+        Orphan.Insert();
+        Commit();
+        asserterror Engine.Execute(Mapping.ID, EmptyId, false, CopyRun);
+        Assert.ExpectedError('ORI-COPY-Blocked');
+        Orphan.Get(Orphan.ID);
+        Assert.AreEqual(Orphan.Status::Running, Orphan.Status, 'Unknown remote owner remains protected');
+        NativeCleanup();
+    end;
+
+    /// <summary>Configures absence from Active Session for a real batch-boundary competitor.</summary>
+    procedure NativeSetUnlistedSession(MappingId: Guid)
+    begin
+        NativeSetBoundary(MappingId, 7);
+        NativeUnlistedSession := true;
+        NativeCompetingCalls := 0;
+    end;
+
+    /// <summary>Returns how many competing invocations were exercised by the boundary subscriber.</summary>
+    procedure NativeGetCompetingCalls(): Integer
+    begin
+        exit(NativeCompetingCalls);
+    end;
+
+    [EventSubscriber(ObjectType::Codeunit, Codeunit::"Internal Copy Table ori", 'OnAfterFindRunSession', '', false, false)]
+    local procedure NativeUnlistedSessionSeam(ServerInstanceId: Integer; RunSessionId: Integer; var Found: Boolean; var SessionUniqueId: Guid)
+    begin
+        if not NativeUnlistedSession then
+            exit;
+        Found := false;
+        Clear(SessionUniqueId);
+    end;
+
+    local procedure NativeCompeteBetweenBatches(MappingId: Guid; RunId: Guid)
+    var
+        CopyRun: Record Origo.Bifrost.Orchestrator."Copy Table Run ori";
+        KeyMap: Record Origo.Bifrost.Orchestrator."Copy Key Map ori";
+        Engine: Codeunit "Internal Copy Table ori";
+        CheckpointId: Guid;
+        EmptyId: Guid;
+    begin
+        KeyMap.Get(MappingId, EmptyId);
+        CheckpointId := KeyMap.Checkpoint;
+        Assert.IsFalse(IsNullGuid(CheckpointId), 'First batch committed its checkpoint');
+        BoundaryAction := 0;
+        asserterror Engine.Execute(MappingId, EmptyId, false, CopyRun);
+        Assert.ExpectedError('ORI-COPY-Blocked');
+        CopyRun.Get(RunId);
+        Assert.AreEqual(CopyRun.Status::Running, CopyRun.Status, 'Live original owner remains Running');
+        KeyMap.Get(MappingId, EmptyId);
+        Assert.AreEqual(RunId, KeyMap."Run ID", 'Checkpoint still owned by original run');
+        Assert.AreEqual(CheckpointId, KeyMap.Checkpoint, 'Competing request did not reset the checkpoint');
+        NativeCompetingCalls += 1;
     end;
 
     /// <summary>PR312 F2: loss of source access between batches stops before another source scan.</summary>

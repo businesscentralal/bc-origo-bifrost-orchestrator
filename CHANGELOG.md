@@ -1,5 +1,10 @@
 # Changelog
 
+## [Unreleased] — Issue #327
+
+### Fixed
+- The Alpaca v2.11 container wait no longer hangs when the Test job reconnects to the container Default already started. A live app-info answer skips the replayed log, which does not contain `Ready for connections!`. Otherwise Test fails after 10 minutes (5 with no new log line) and Default after 20 minutes (10 with no new log line), with a clear message. No new object IDs.
+
 ## [Unreleased] — Issue #322
 
 ### Fixed
@@ -14,6 +19,7 @@
 ## [Unreleased] — Issue #285 acceptance evidence
 
 ### Changed
+- Issue #285 AC7 (walkthrough https://github.com/businesscentralal/bc-origo-bifrost-orchestrator/issues/285#issuecomment-7594125232): `Orchestrator.CopyMapping.Run` no longer fails with an uncoded `Failed` when the calling web service or API session is not listed in `Active Session`. The run records the session without its unique ID, and uses the owning server’s session-liveness probe when that row is absent. A competing call between committed batches is refused without changing the original run or checkpoint; a confirmed dead session is recoverable. An unlisted session on another server stays protected because the local probe cannot establish its liveness. No new object IDs.
 - Issue #285 AC10 (ruling https://github.com/businesscentralal/bc-origo-bifrost-orchestrator/issues/285#issuecomment-7580774898): `Orchestrator.CopyMapping.Preview` (every level: schema, simulate, trial) and `Orchestrator.CopyMapping.Enqueue` answer the coded `OpenTransaction` refusal under Omit Commit or any open write transaction, before any check runs; they write nothing, queue no job and echo no value. `Orchestrator.CopyRun.Get` keeps working under Omit Commit. Help notes and PreconditionFailed contracts of Preview, Enqueue and CopyRun.Get say so (without Omit Commit Preview and Enqueue stay playbook-safe). Tests `AC285_AC10_OmitCommit_Preview` and `AC285_AC10_OmitCommit_Enqueue` in 96476.
 - Issue #285 AC10 help (ruling point 3, worker review AMEND at 548c1c2): the changed notes of `Orchestrator.CopyMapping.Preview`, `Orchestrator.CopyMapping.Enqueue` and `Orchestrator.CopyRun.Get` and the PreconditionFailed contract entries of Preview and Enqueue are translatable labels with is-IS translations, so `get_message_type_help` serves them in Icelandic at 1039.
 
