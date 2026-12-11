@@ -71,17 +71,6 @@ pageextension 10035537 "Setup JQ ori" extends "Setup ori"
                     RunObject = page "Copy Tables Mapping ori";
                     AccessByPermission = page "Copy Tables Mapping ori" = X;
                 }
-                action(CopyPlans)
-                {
-                    // hidden, moved to Bifrost Related (#273); remove later
-                    Visible = false;
-                    ApplicationArea = All;
-                    Caption = 'Copy Plans', Comment = 'is-IS=Afritunaráætlanir';
-                    ToolTip = 'View copy plans and configure table-to-table playbooks within your permissions.', Comment = 'is-IS=Skoða afritunaráætlanir og stilla keðjur til að afrita milli taflna innan heimilda þinna.';
-                    Image = Copy;
-                    RunObject = page "Copy Plans ori";
-                    AccessByPermission = page "Copy Plans ori" = X;
-                }
             }
         }
         addlast(Apps)

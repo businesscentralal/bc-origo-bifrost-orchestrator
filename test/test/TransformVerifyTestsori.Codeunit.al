@@ -4,7 +4,7 @@ using Origo.Bifrost;
 using Origo.Bifrost.Orchestrator;
 using System.TestLibraries.Utilities;
 
-/// <summary>Transform Verify findings, source references and generated Copy Plan acceptance.</summary>
+/// <summary>Transform Verify findings, source references.</summary>
 codeunit 96469 "Transform Verify Tests ori"
 {
     Subtype = Test;
@@ -104,61 +104,6 @@ codeunit 96469 "Transform Verify Tests ori"
             end;
         end;
         exit(false);
-    end;
-
-    /// <summary>CopyOperationGeneratesVerifiedTransform.</summary>
-    [Test]
-    procedure Scenario_AC45_CopyOperationGeneratesVerifiedTransform()
-    var
-        Plan: Record "Copy Plan ori";
-        Field: Record "Copy Plan Field ori";
-        Step: Record "Playbook Step ori";
-        Transform: Record "Playbook Transform ori";
-        Generator: Codeunit "Copy Plan Generator ori";
-        Verify: Codeunit "Playbook Verify ori";
-        Findings: JsonArray;
-        Finding: JsonToken;
-        Severity: JsonToken;
-        FieldNo: Integer;
-    begin
-        // Story #155, AC4.5 | Time: independent of Today/WorkDate | Risk: Public Data.Records metadata
-        Plan.Init();
-        Plan.Code := NewCode();
-        Plan."Source Table No." := Database::"Test Copy Parent ori";
-        Plan."Destination Table No." := Database::"Test Copy Child ori";
-        Plan."Page Size" := 2;
-        Plan.Insert(true);
-        for FieldNo := 1 to 3 do begin
-            Field.Init();
-            Field."Plan Code" := Plan.Code;
-            Field."Line No." := FieldNo * 10000;
-            Field.Validate("Source Field No.", FieldNo);
-            Field.Validate("Destination Field No.", FieldNo);
-            if FieldNo = 3 then
-                Field.Operation := Field.Operation::Negate;
-            Field.Insert(true);
-        end;
-        Generator.Generate(Plan.Code);
-        Step.Get(Plan.Code, 10);
-        Assert.AreEqual(30, Step."Page Through Step No.", 'Paging includes Transform and destination');
-        Step.Get(Plan.Code, 20);
-        Assert.AreEqual(Step."Step Kind"::Transform, Step."Step Kind", 'Middle step is local');
-        Step.Get(Plan.Code, 30);
-        Assert.AreEqual(20, Step."Iterate Source Step No.", 'Set consumes transformed output');
-        Transform.Get(Plan.Code, 20, 30000);
-        Assert.AreEqual('fields.Amount', Transform."Source Path", 'Mapping uses source row field');
-        Assert.AreEqual('fields.Amount', Transform."Target Path", 'Mapping writes destination field');
-        Verify.GetFindings(Plan.Code, Findings);
-        foreach Finding in Findings do begin
-            Finding.AsObject().Get('severity', Severity);
-            Assert.AreNotEqual('error', Severity.AsValue().AsText().ToLower(), Format(Finding));
-        end;
-        Generator.Generate(Plan.Code);
-        Transform.SetRange("Playbook Code", Plan.Code);
-        Assert.AreEqual(3, Transform.Count(), 'Regeneration replaces mappings without duplicates');
-        Lib.Cleanup(Plan.Code);
-        Plan.Get(Plan.Code);
-        Plan.Delete(true);
     end;
 
     /// <summary>The user can author a local Transform and its mapping through the playbook card.</summary>

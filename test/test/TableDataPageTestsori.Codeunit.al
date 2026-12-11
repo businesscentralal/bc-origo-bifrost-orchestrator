@@ -36,15 +36,13 @@ codeunit 96448 "Table Data Page Tests ori"
         VerifyToolsNavigation(1039, false);
     end;
 
-    /// <summary>The view role can reach Copy Plans but has no Table Data action.</summary>
+    /// <summary>The view role has no Table Data action.</summary>
     [Test]
     [TestPermissions(TestPermissions::Restrictive)]
-    procedure Scenario_AC03_Viewer_HidesTableDataAndOpensCopyPlans()
+    procedure Scenario_AC03_Viewer_HidesTableData()
     var
-        Plan: Record "Copy Plan ori";
         LowerPermissions: Codeunit "Library - Lower Permissions";
         Playbooks: TestPage "Playbooks ori";
-        CopyPlans: TestPage "Copy Plans ori";
     begin
         // Story #199, AC03 | Time: independent of Today/WorkDate | Risk: Permission mock must be active.
         // [GIVEN] The read-only playbook role and the standard login baseline, without SUPER or an admin role.
@@ -58,22 +56,14 @@ codeunit 96448 "Table Data Page Tests ori"
         asserterror Playbooks.TableDataWorksheet.Invoke();
         Assert.ExpectedError('The action with ID');
         ClearLastError();
-        Assert.IsTrue(Plan.ReadPermission(), 'The viewer has Copy Plan read permission');
-        CopyPlans.OpenView();
-        CopyPlans.Close();
-        Assert.IsTrue(Playbooks.CopyPlans.Visible(), 'Copy Plans remains available to viewers');
-        CopyPlans.Trap();
-        Playbooks.CopyPlans.Invoke();
-        Assert.IsFalse(CopyPlans.Editable(), 'Copy Plans list remains read-only');
-        CopyPlans.Close();
         Playbooks.Close();
         LowerPermissions.StopLoggingNAVPermissions();
     end;
 
-    /// <summary>The admin role retains access to both tools.</summary>
+    /// <summary>The admin role retains access to the Table Data tool.</summary>
     [Test]
     [TestPermissions(TestPermissions::Restrictive)]
-    procedure Scenario_AC03_Admin_OpensBothTools()
+    procedure Scenario_AC03_Admin_OpensTableData()
     var
         LowerPermissions: Codeunit "Library - Lower Permissions";
     begin
@@ -86,12 +76,11 @@ codeunit 96448 "Table Data Page Tests ori"
         LowerPermissions.StopLoggingNAVPermissions();
     end;
 
-    /// <summary>A user who can read Playbooks but has neither tool role is not offered either tool action.</summary>
+    /// <summary>A user who can read Playbooks but has neither tool role is not offered the Table Data action.</summary>
     [Test]
     [TestPermissions(TestPermissions::Restrictive)]
-    procedure Scenario_AC03_NoToolRole_HidesBothTools()
+    procedure Scenario_AC03_NoToolRole_HidesTableData()
     var
-        Plan: Record "Copy Plan ori";
         LowerPermissions: Codeunit "Library - Lower Permissions";
         Playbooks: TestPage "Playbooks ori";
     begin
@@ -100,12 +89,8 @@ codeunit 96448 "Table Data Page Tests ori"
         LowerPermissions.SetExactPermissionSet('LOGIN');
         LowerPermissions.AddPermissionSet('Orch NoTools ori');
         Assert.IsTrue(LowerPermissions.HasChangedPermissions(), 'Permissions must be lowered');
-        Assert.IsFalse(Plan.ReadPermission(), 'The parent-only fixture does not grant access to Copy Plans data');
         Playbooks.OpenView();
         // Parent read/execute is only a prerequisite; neither tool permission is granted.
-        asserterror Playbooks.CopyPlans.Invoke();
-        Assert.ExpectedError('The action with ID');
-        ClearLastError();
         asserterror Playbooks.TableDataWorksheet.Invoke();
         Assert.ExpectedError('The action with ID');
         ClearLastError();
@@ -118,7 +103,6 @@ codeunit 96448 "Table Data Page Tests ori"
         Overview: TestPage "Bifrost ori";
         Playbooks: TestPage "Playbooks ori";
         TableData: TestPage "Table Data ori";
-        CopyPlans: TestPage "Copy Plans ori";
         Instances: TestPage "Playbook Instances ori";
         PreviousLanguage: Integer;
     begin
@@ -132,10 +116,6 @@ codeunit 96448 "Table Data Page Tests ori"
             Overview.TableDataWorksheet.Invoke();
             TableData.PageSizeField.AssertEquals(50);
             TableData.Close();
-            CopyPlans.Trap();
-            Overview.CopyPlans.Invoke();
-            Assert.IsFalse(CopyPlans.Editable(), 'Copy Plans list opens');
-            CopyPlans.Close();
             Playbooks.Trap();
             Overview.Playbooks.Invoke();
             Playbooks.Close();
@@ -152,10 +132,6 @@ codeunit 96448 "Table Data Page Tests ori"
             // [THEN] The target starts with its normal empty table selection and default page size.
             TableData.PageSizeField.AssertEquals(50);
             TableData.Close();
-            CopyPlans.Trap();
-            Playbooks.CopyPlans.Invoke();
-            Assert.IsFalse(CopyPlans.Editable(), 'Copy Plans list opens');
-            CopyPlans.Close();
             Playbooks.Close();
         end;
         GlobalLanguage(PreviousLanguage);

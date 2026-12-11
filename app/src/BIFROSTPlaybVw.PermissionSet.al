@@ -38,6 +38,7 @@ permissionset 10035539 "BIFROST PlaybVw ori"
         tabledata "Playbook Transform ori" = R,
         page "Playbook Transforms ori" = X,
         // The RunObject navigation check also requires Execute on the source table.
+        // #286: retain grants for the released Copy Plan tables and pages while Pending.
         table "Copy Plan ori" = X,
         page "Copy Plans ori" = X,
         page "Copy Plan Card ori" = X,

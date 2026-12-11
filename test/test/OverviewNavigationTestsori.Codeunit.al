@@ -227,7 +227,6 @@ codeunit 96467 "Overview Navigation Tests ori"
         Assert.IsFalse(Setup.TableData.Visible(), 'Legacy TableData stays hidden on Setup');
         Assert.IsFalse(Setup.TableDataWorksheet.Visible(), 'Legacy TableDataWorksheet stays hidden on Setup');
         Assert.IsFalse(Setup.CopyTablesMapping.Visible(), 'Legacy CopyTablesMapping stays hidden on Setup');
-        Assert.IsFalse(Setup.CopyPlans.Visible(), 'Legacy CopyPlans stays hidden on Setup');
         Assert.IsTrue(Setup.OrchestratorSetup.Enabled(), 'Setup retains its Orchestrator configuration entry');
         OrchestratorSetup.Trap();
         Setup.OrchestratorSetup.Invoke();
@@ -288,6 +287,64 @@ codeunit 96467 "Overview Navigation Tests ori"
         GlobalLanguage(PreviousLanguage);
     end;
 
+    /// <summary>Issue #286 AC2: retired navigation is absent on every entry page in both locales.</summary>
+    [Test]
+    procedure AC286_AC2_CopyPlanActionsAreAbsent()
+    var
+        PageAction: Record "Page Action";
+        PageIds: List of [Integer];
+        PageId: Integer;
+        LanguageIds: List of [Integer];
+        LanguageId: Integer;
+        PreviousLanguage: Integer;
+    begin
+        // Story #286, AC2 | Time: independent of Today/WorkDate | Risk: None.
+        PageIds.Add(Page::"Bifrost ori");
+        PageIds.Add(Page::"Setup ori");
+        PageIds.Add(Page::"Playbooks ori");
+        PreviousLanguage := GlobalLanguage();
+        LanguageIds.Add(1033);
+        LanguageIds.Add(1039);
+        foreach LanguageId in LanguageIds do begin
+            GlobalLanguage(LanguageId);
+            foreach PageId in PageIds do begin
+                PageAction.SetRange("Page ID", PageId);
+                PageAction.SetRange(Name, 'CopyPlans');
+                Assert.IsTrue(PageAction.IsEmpty(), 'Copy Plans navigation is removed');
+            end;
+        end;
+        GlobalLanguage(PreviousLanguage);
+    end;
+
+    /// <summary>Issue #286 AC2: help describes the replacement and preserves standalone Transform guidance.</summary>
+    [Test]
+    procedure AC286_AC2_HelpUsesCopyMapping()
+    var
+        Help: Codeunit "Help ori";
+        Overview: Text;
+        LanguageIds: List of [Integer];
+        LanguageId: Integer;
+        PreviousLanguage: Integer;
+    begin
+        // Story #286, AC2 | Time: independent of Today/WorkDate | Risk: None.
+        PreviousLanguage := GlobalLanguage();
+        LanguageIds.Add(1033);
+        LanguageIds.Add(1039);
+        foreach LanguageId in LanguageIds do begin
+            GlobalLanguage(LanguageId);
+            Overview := Help.GetOverview();
+            Assert.IsFalse(Overview.Contains('Copy Plans'), 'Help must not direct users to Copy Plans');
+            Assert.IsFalse(Overview.Contains('Afritunaráætlanir'), 'Icelandic help must not direct users to Copy Plans');
+            Assert.IsFalse(Overview.Contains('Generate Playbook'), 'Help must not offer the retired generator');
+            AssertContains(Overview, 'Orchestrator.CopyMapping.Preview');
+            AssertContains(Overview, 'Orchestrator.CopyMapping.Run');
+            AssertContains(Overview, 'Orchestrator.CopyMapping.Enqueue');
+            AssertContains(Overview, 'Orchestrator.CopyRun.Get');
+            AssertContains(Overview, '### Authoring a Transform');
+        end;
+        GlobalLanguage(PreviousLanguage);
+    end;
+
     local procedure VerifyNavigation(LanguageId: Integer)
     var
         Overview: TestPage "Bifrost ori";
@@ -297,7 +354,6 @@ codeunit 96467 "Overview Navigation Tests ori"
         Management: TestPage "Table Data Management ori";
         Worksheet: TestPage "Table Data ori";
         Mapping: TestPage "Copy Tables Mapping ori";
-        Plans: TestPage "Copy Plans ori";
         PreviousLanguage: Integer;
     begin
         PreviousLanguage := GlobalLanguage();
@@ -330,10 +386,6 @@ codeunit 96467 "Overview Navigation Tests ori"
         Mapping.Trap();
         Overview.CopyTablesMapping.Invoke();
         Mapping.Close();
-        Plans.Trap();
-        Overview.CopyPlans.Invoke();
-        Assert.IsFalse(Plans.Editable(), 'Copy Plans opens its read-only list');
-        Plans.Close();
         Overview.Close();
         GlobalLanguage(PreviousLanguage);
     end;
