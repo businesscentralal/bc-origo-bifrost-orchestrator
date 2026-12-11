@@ -5,7 +5,7 @@
 ### Changed
 - Retire Copy Plan navigation and generation in favour of Copy Table Mapping. Tables 10035577/10035578 and pages 10035580/10035604/10035608 are Pending at 28.0.9.0; existing data and permissions remain. No upgrade or data deletion runs.
 - Remove internal generator codeunit 10035622 and its permission grants and feature-specific tests. Keep the three released Copy Plan actions hidden, disabled and inert for AppSource compatibility (Architect ruling 7637610973); the generator is not restored. Keep standalone Transform and Table Data coverage, and add bilingual navigation/help retirement checks in 96467. No new IDs; deleted IDs are not reused.
-- Synchronize English and Icelandic help with the replacement recipe and decision tree.
+- Synchronize English and Icelandic help with the replacement recipe and decision tree, preserving the Playbook View role boundary for Table Data pages.
 
 ## [Unreleased] — Issue #285 legacy take-over sample
 
