@@ -5571,6 +5571,12 @@
           <note from="Developer" annotates="general" priority="2">is-IS=Lista skýrslur sem núverandi notandi sér, mögulega síaðar eftir texta í heiti eða skýringartexta og eftir því hvort þær séu vinnsluskýrslur. Lesaðgerð. Notaðu Orchestrator.Report.Get fyrir eina skýrslu.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit Report List Msg ori - Method GetSelectionDescription - NamedType SelectionLbl</note>
         </trans-unit>
+        <trans-unit id="Codeunit 3520747181 - NamedType 1976773684" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Report %1</source>
+          <target>Skýrsla %1</target>
+          <note from="Developer" annotates="general" priority="2">%1 = report object ID; is-IS=Skýrsla %1</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Report Msg Handler ori - NamedType DefaultFileNameLbl</note>
+        </trans-unit>
         <trans-unit id="Codeunit 3520747181 - NamedType 3567093383" size-unit="char" translate="yes" xml:space="preserve">
           <source>PDF, Excel, Word or XML</source>
           <target>PDF, Excel, Word eða XML</target>
@@ -5631,6 +5637,18 @@
           <note from="Developer" annotates="general" priority="2">is-IS=Vistaðu skýrslu sem skilar úttaki með Orchestrator.Report.SaveAs.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit Report Msg Handler ori - NamedType NotProcessingOnlyNextStepTok</note>
         </trans-unit>
+        <trans-unit id="Codeunit 3520747181 - NamedType 35836027" size-unit="char" translate="yes" xml:space="preserve">
+          <source>inline or staged</source>
+          <target>inline eða staged</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=inline eða staged</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Report Msg Handler ori - NamedType OutputExpectedTok</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 3520747181 - NamedType 2077642686" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Send output inline to get the file in the response, or staged to save it and get a stagingId, or leave output out.</source>
+          <target>Sendu output inline til að fá skrána í svarinu, eða staged til að vista hana og fá stagingId, eða slepptu output.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Sendu output inline til að fá skrána í svarinu, eða staged til að vista hana og fá stagingId, eða slepptu output.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Report Msg Handler ori - NamedType OutputNextStepTok</note>
+        </trans-unit>
         <trans-unit id="Codeunit 3520747181 - NamedType 4143805441" size-unit="char" translate="yes" xml:space="preserve">
           <source>a report that produces output</source>
           <target>skýrsla sem skilar úttaki</target>
@@ -5673,11 +5691,35 @@
           <note from="Developer" annotates="general" priority="2">is-IS=Sendu auðkenni skýrslu sem er til. Orchestrator.Report.List birtir þær.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit Report Msg Handler ori - NamedType ReportNotFoundNextStepTok</note>
         </trans-unit>
+        <trans-unit id="Codeunit 3520747181 - NamedType 2719162984" size-unit="char" translate="yes" xml:space="preserve">
+          <source>The rendered file is %1 bytes, more than the %2 bytes that can be saved. Nothing was saved.</source>
+          <target>Myndaða skráin er %1 bæti, meira en þau %2 bæti sem hægt er að vista. Engu var vistað.</target>
+          <note from="Developer" annotates="general" priority="2">%1 = file size, %2 = limit; is-IS=Myndaða skráin er %1 bæti, meira en þau %2 bæti sem hægt er að vista. Engu var vistað.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Report Msg Handler ori - NamedType StagedTooLargeErr</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 3520747181 - NamedType 1900909465" size-unit="char" translate="yes" xml:space="preserve">
+          <source>a file of at most 25 MB</source>
+          <target>skrá sem er í mesta lagi 25 MB</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=skrá sem er í mesta lagi 25 MB</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Report Msg Handler ori - NamedType StagedTooLargeExpectedTok</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 3520747181 - NamedType 2394456088" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Narrow the report with tableView or the request page options so the file is smaller, or split it into several calls.</source>
+          <target>Þrengdu skýrsluna með tableView eða valkostum beiðnisíðu svo skráin verði minni, eða skiptu henni í nokkur köll.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Þrengdu skýrsluna með tableView eða valkostum beiðnisíðu svo skráin verði minni, eða skiptu henni í nokkur köll.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Report Msg Handler ori - NamedType StagedTooLargeNextStepTok</note>
+        </trans-unit>
         <trans-unit id="Codeunit 3520747181 - NamedType 2855561205" size-unit="char" translate="yes" xml:space="preserve">
           <source>Unsupported format "%1". Use PDF, Excel, Word, or XML.</source>
           <target>Óstutt snið "%1". Notaðu PDF, Excel, Word eða XML.</target>
           <note from="Developer" annotates="general" priority="2">is-IS=Óstutt snið "%1". Notaðu PDF, Excel, Word eða XML.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit Report Msg Handler ori - NamedType UnsupportedFormatErr</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 3520747181 - NamedType 2224467793" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Unsupported output "%1". Use inline or staged.</source>
+          <target>Óstutt úttak "%1". Notaðu inline eða staged.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Óstutt úttak "%1". Notaðu inline eða staged.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Report Msg Handler ori - NamedType UnsupportedOutputErr</note>
         </trans-unit>
         <trans-unit id="Codeunit 3520747181 - Method 1925016623 - NamedType 625280694" size-unit="char" translate="yes" xml:space="preserve">
           <source>Request must include "reportId".</source>
@@ -5776,16 +5818,22 @@
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit Report Run Msg ori - Method GetSelectionDescription - NamedType SelectionLbl</note>
         </trans-unit>
         <trans-unit id="Codeunit 3308826164 - NamedType 4093078032" size-unit="char" translate="yes" xml:space="preserve">
-          <source>Inline document bytes; datacontenttype is application/pdf (PDF), application/vnd.openxmlformats-officedocument.wordprocessingml.document (Word), application/vnd.openxmlformats-officedocument.spreadsheetml.sheet (Excel), or application/xml (XML).</source>
-          <target>Skjalsgögn beint í svari; datacontenttype er application/pdf (PDF), application/vnd.openxmlformats-officedocument.wordprocessingml.document (Word), application/vnd.openxmlformats-officedocument.spreadsheetml.sheet (Excel) eða application/xml (XML).</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=Skjalsgögn beint í svari; datacontenttype er application/pdf (PDF), application/vnd.openxmlformats-officedocument.wordprocessingml.document (Word), application/vnd.openxmlformats-officedocument.spreadsheetml.sheet (Excel) eða application/xml (XML).</note>
+          <source>Inline document bytes (up to 1 MiB, otherwise or on request the file is saved and stagingId is returned); datacontenttype is application/pdf (PDF), application/vnd.openxmlformats-officedocument.wordprocessingml.document (Word), application/vnd.openxmlformats-officedocument.spreadsheetml.sheet (Excel), or application/xml (XML).</source>
+          <target>Skjalsgögn beint í svari (upp að 1 MiB, annars eða sé þess óskað er skráin vistuð og stagingId skilað); datacontenttype er application/pdf (PDF), application/vnd.openxmlformats-officedocument.wordprocessingml.document (Word), application/vnd.openxmlformats-officedocument.spreadsheetml.sheet (Excel) eða application/xml (XML).</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Skjalsgögn beint í svari (upp að 1 MiB, annars eða sé þess óskað er skráin vistuð og stagingId skilað); datacontenttype er application/pdf (PDF), application/vnd.openxmlformats-officedocument.wordprocessingml.document (Word), application/vnd.openxmlformats-officedocument.spreadsheetml.sheet (Excel) eða application/xml (XML).</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit Report SaveAs Msg ori - NamedType BinaryHelpLbl</note>
         </trans-unit>
         <trans-unit id="Codeunit 3308826164 - NamedType 3413981584" size-unit="char" translate="yes" xml:space="preserve">
-          <source>For document reports, tableView must select the document. PDF and other output return inline; no size hint is available before rendering. A slow tenant may require a longer client timeout. The response MIME type matches the requested format. File size is the rendered stream byte length; the MCP reply size field depends on the MCP runtime (mcp-stateless#265), not on this binary response.</source>
-          <target>Fyrir skjalaskýrslur verður tableView að velja skjalið. PDF og önnur úttaksgögn koma beint í svari; engin stærðarvísbending er tiltæk fyrir myndun. Hægur leigjandi getur krafist lengri biðtíma biðlara. MIME-gerð svarsins samsvarar umbeðnu sniði. Skráarstærð er bætafjöldi myndaðs gagnastraums; stærðarreitur MCP-svarsins er háður MCP-keyrsluumhverfinu (mcp-stateless#265), ekki þessu tvíundarsvari.</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=Fyrir skjalaskýrslur verður tableView að velja skjalið. PDF og önnur úttaksgögn koma beint í svari; engin stærðarvísbending er tiltæk fyrir myndun. Hægur leigjandi getur krafist lengri biðtíma biðlara. MIME-gerð svarsins samsvarar umbeðnu sniði. Skráarstærð er bætafjöldi myndaðs gagnastraums; stærðarreitur MCP-svarsins er háður MCP-keyrsluumhverfinu (mcp-stateless#265), ekki þessu tvíundarsvari.</note>
+          <source>For document reports, tableView must select the document. The file comes back inline up to 1 MiB (1,048,576 bytes); a larger file, or output = staged, is saved for later use and the answer carries stagingId instead of the bytes. A slow tenant may require a longer client timeout. The response MIME type matches the requested format. File size is the rendered stream byte length; the MCP reply size field depends on the MCP runtime (mcp-stateless#265), not on this binary response.</source>
+          <target>Fyrir skjalaskýrslur verður tableView að velja skjalið. Skráin kemur beint í svari upp að 1 MiB (1.048.576 bætum); stærri skrá, eða output = staged, er vistuð til síðari nota og svarið inniheldur stagingId í stað gagnanna. Hægur leigjandi getur krafist lengri biðtíma biðlara. MIME-gerð svarsins samsvarar umbeðnu sniði. Skráarstærð er bætafjöldi myndaðs gagnastraums; stærðarreitur MCP-svarsins er háður MCP-keyrsluumhverfinu (mcp-stateless#265), ekki þessu tvíundarsvari.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Fyrir skjalaskýrslur verður tableView að velja skjalið. Skráin kemur beint í svari upp að 1 MiB (1.048.576 bætum); stærri skrá, eða output = staged, er vistuð til síðari nota og svarið inniheldur stagingId í stað gagnanna. Hægur leigjandi getur krafist lengri biðtíma biðlara. MIME-gerð svarsins samsvarar umbeðnu sniði. Skráarstærð er bætafjöldi myndaðs gagnastraums; stærðarreitur MCP-svarsins er háður MCP-keyrsluumhverfinu (mcp-stateless#265), ekki þessu tvíundarsvari.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit Report SaveAs Msg ori - NamedType OutputHelpLbl</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 3308826164 - NamedType 923269863" size-unit="char" translate="yes" xml:space="preserve">
+          <source>inline returns the file in the response (default). staged saves the file and returns stagingId. A file above 1 MiB is saved automatically. Case-insensitive.</source>
+          <target>inline skilar skránni í svarinu (sjálfgefið). staged vistar skrána og skilar stagingId. Skrá yfir 1 MiB er vistuð sjálfkrafa. Há- og lágstafir skipta ekki máli.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=inline skilar skránni í svarinu (sjálfgefið). staged vistar skrána og skilar stagingId. Skrá yfir 1 MiB er vistuð sjálfkrafa. Há- og lágstafir skipta ekki máli.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Report SaveAs Msg ori - NamedType OutputParameterHelpLbl</note>
         </trans-unit>
         <trans-unit id="Codeunit 3308826164 - NamedType 1007226324" size-unit="char" translate="yes" xml:space="preserve">
           <source>For a document report, send tableView to select the document, for example WHERE(No.=CONST(XINV001)). Applied to the first data item; ignored when there is no data item table.</source>

@@ -99,7 +99,7 @@ codeunit 10035576 "Help ori"
         O.AppendLine('- List available reports → `Orchestrator.Report.List`');
         O.AppendLine('- Get report details + layouts → `Orchestrator.Report.Get`');
         O.AppendLine('- Inspect or export report layouts → `Orchestrator.ReportLayout.List` / `Orchestrator.ReportLayout.Get`');
-        O.AppendLine('- Generate PDF/Excel/Word report → `Orchestrator.Report.SaveAs`');
+        O.AppendLine('- Generate PDF/Excel/Word report → `Orchestrator.Report.SaveAs` (`output = staged` saves the file and returns `stagingId`)');
         O.AppendLine('- Send a purchase order through its document sending profile → `Purchase.Order.Send`');
         O.AppendLine('- Send a sales quote through its document sending profile → `Sales.Quote.Send`');
         O.AppendLine('- Send a sales order confirmation through its document sending profile → `Sales.OrderConfirmation.Send`');
@@ -134,7 +134,7 @@ codeunit 10035576 "Help ori"
         AppendRosterRow(O, EnabledTypes, 'Orchestrator.Report.Get', '| `Orchestrator.Report.Get` | `reportId` | Get report details, layouts, and saved preset |');
         AppendRosterRow(O, EnabledTypes, 'Orchestrator.ReportLayout.List', '| `Orchestrator.ReportLayout.List` | `reportId` | List extension and user-defined report layouts |');
         AppendRosterRow(O, EnabledTypes, 'Orchestrator.ReportLayout.Get', '| `Orchestrator.ReportLayout.Get` | `reportId`, `name` | Export layout bytes without changing defaults |');
-        AppendRosterRow(O, EnabledTypes, 'Orchestrator.Report.SaveAs', '| `Orchestrator.Report.SaveAs` | `reportId` (`format` optional, default PDF) | Generate report output (PDF, Excel, Word, XML) |');
+        AppendRosterRow(O, EnabledTypes, 'Orchestrator.Report.SaveAs', '| `Orchestrator.Report.SaveAs` | `reportId` (`format` optional, default PDF; `output` inline or staged, staged returns `stagingId`) | Generate report output (PDF, Excel, Word, XML) |');
         AppendRosterRow(O, EnabledTypes, 'Purchase.Order.Send', '| `Purchase.Order.Send` | `documentNo` or `documentId` | Send a purchase order through the Document Sending Profile |');
         AppendRosterRow(O, EnabledTypes, 'Sales.Quote.Send', '| `Sales.Quote.Send` | `documentNo` or `documentId` | Send a sales quote through the Document Sending Profile |');
         AppendRosterRow(O, EnabledTypes, 'Sales.OrderConfirmation.Send', '| `Sales.OrderConfirmation.Send` | `documentNo` or `documentId` | Send a sales order confirmation through the Document Sending Profile |');
