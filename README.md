@@ -71,6 +71,21 @@ their existing guards.
 
 ---
 
+## Keep a playbook's saved rows attached
+
+Save a step before adding its conditions or field transforms. Writers, including `Data.Records.Set`,
+receive `PreconditionFailed` with a next step when the selected step does not exist.
+`Data.Records.Set` targets one table per call; separate calls do not form one transaction.
+For an atomic header/step/condition/transform change, use one playbook import. Import processes the
+header, then steps, then conditions and field transforms, regardless of the order of tables in the
+file. Any failing row rolls back the whole playbook import.
+
+Changing a step number moves its saved rows and updates references in the same playbook. **Verify**
+reports any legacy saved rows without a step, and **Remove orphaned rows** removes them after
+confirmation. The upgrade removes those legacy rows once per company and logs their counts.
+Adding a step that still has legacy saved rows shows **Attach them** and **Delete them**; deleting
+from that notification affects only the rows it described. Execution history is preserved.
+
 ## Benefits
 
 - **One place to watch the job queue.** Restart policy, failure counter, weekday windows and
@@ -524,7 +539,7 @@ the complete reasoning, including:
 | `app/src/Pages/` | Playbook, instance and template editor pages |
 | `app/src/MessageTypes/` | Message type enum extension, implementations and their contracts, shared handlers, contract parts and the overview codeunit `Help ori` |
 | `app/src/Install/` | `App Takeover ori` — data take-over from the published legacy app |
-| `app/assets/playbooks/` | Sample playbook step templates |
+| `app/assets/playbooks/` | Sample playbook step templates (`CUST-KT-SYNC`, `LEGACY-TAKEOVER`) |
 | `test/` | Test app (`Bifrost Orchestrator - Tests`, range 96400–96499) |
 | `test/reports/` | End-to-end message-type test reports (internal, not published) |
 | `.AL-Go/`, `.github/` | AL-Go for GitHub / COSMO Alpaca pipeline configuration |

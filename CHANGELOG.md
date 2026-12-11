@@ -1,5 +1,49 @@
 # Changelog
 
+## [Unreleased] — Issue #285 legacy take-over sample
+
+### Added
+- Sample playbook `app/assets/playbooks/LEGACY-TAKEOVER/` (issue #285 scope item 7): step templates for Preview (step 10), Enqueue with the previewed `version` and `expectedCount` (step 20, Start condition `10.blocked` Equals `false`) and CopyRun.Get (step 30), each with the Success condition `status` Equals `Success`, with a README for the step settings and the Omit Commit rule. No AL change and no new object IDs.
+
+## [Unreleased] — Issue #285 queued copy
+
+### Fixed
+- Copy Mapping Enqueue now inserts its Job Queue Entry On Hold before transitioning to Ready, so the platform creates a scheduled task for the caller. Existing codeunit 10035624; no new object IDs. Scheduling regressions in test codeunit 96476 check both confirmed and empty-source enqueue paths and retain the version guard.
+- The card-token help recipe uses pre-split Integer month/year fields with Copy for expiry, matching the supported field types. English and Icelandic are synchronized (ruling 7598864140 §4).
+
+## [Unreleased] — Issue #327
+
+- The Alpaca v2.11 container wait no longer hangs when the Test job reconnects to the container Default already started. A live app-info answer skips the replayed log, which does not contain `Ready for connections!`. Otherwise Test fails after 10 minutes (5 with no new log line) and Default after 20 minutes (10 with no new log line), with a clear message. No new object IDs.
+
+## [Unreleased] — Issue #322
+
+- Recurring Template card (page 10035543): closing a new card on which nothing was entered closes silently and saves nothing. Closing a saved template without a weekday or a Next Run Date Formula asks "This template has no schedule. Close anyway?" (is-IS: "Þetta sniðmát hefur enga tímaáætlun. Loka samt?") instead of a hard error; the template stays saved but unusable.
+- Recurring Template (table 10035537) and Scheduled Entry (table 10035535): the schedule check no longer runs in OnModify or in the weekday / Next Run Date Formula OnValidate triggers, so fields can be edited in any order. The Ending/Starting Time range check stays.
+- Scheduled Entry card (page 10035544) applies the same close rules: a new empty card closes silently, a saved entry without a schedule asks "This entry has no schedule. Close anyway?".
+
+### Changed
+- Use-time refusal: choosing a template without a schedule on a Scheduled Entry (also from Schedule Playbook) and unblocking a Scheduled Entry without a schedule raise an error with a title, the template/entry and the next step (open the template action). `Orchestrator.Playbook.Schedule` refuses such a template with `PreconditionFailed` on `recurringTemplateCode` and a next step; the contract errors chapter lists it.
+- New public procedures `HasRecurringSchedule` and `CheckScheduleForUse` on both tables; `ValidateRecurringSchedule` is unchanged. No new object IDs; existing test codeunits 96411, 96415 and 96452 cover the change (1033 and 1039).
+
+## [Unreleased] — Issue #285 acceptance evidence
+
+- Issue #285 AC7 (walkthrough https://github.com/businesscentralal/bc-origo-bifrost-orchestrator/issues/285#issuecomment-7594125232): `Orchestrator.CopyMapping.Run` no longer fails with an uncoded `Failed` when the calling web service or API session is not listed in `Active Session`. The run records the session without its unique ID, and uses the owning server’s session-liveness probe when that row is absent. A competing call between committed batches is refused without changing the original run or checkpoint; a confirmed dead session is recoverable. An unlisted session on another server stays protected because the local probe cannot establish its liveness. No new object IDs.
+- Issue #285 AC10 (ruling https://github.com/businesscentralal/bc-origo-bifrost-orchestrator/issues/285#issuecomment-7580774898): `Orchestrator.CopyMapping.Preview` (every level: schema, simulate, trial) and `Orchestrator.CopyMapping.Enqueue` answer the coded `OpenTransaction` refusal under Omit Commit or any open write transaction, before any check runs; they write nothing, queue no job and echo no value. `Orchestrator.CopyRun.Get` keeps working under Omit Commit. Help notes and PreconditionFailed contracts of Preview, Enqueue and CopyRun.Get say so (without Omit Commit Preview and Enqueue stay playbook-safe). Tests `AC285_AC10_OmitCommit_Preview` and `AC285_AC10_OmitCommit_Enqueue` in 96476.
+- Issue #285 AC10 help (ruling point 3, worker review AMEND at 548c1c2): the changed notes of `Orchestrator.CopyMapping.Preview`, `Orchestrator.CopyMapping.Enqueue` and `Orchestrator.CopyRun.Get` and the PreconditionFailed contract entries of Preview and Enqueue are translatable labels with is-IS translations, so `get_message_type_help` serves them in Icelandic at 1039.
+
+### Tests
+- Issue #285 tests (no new object IDs, existing codeunits 96476 and 96474): AC1 zero exposure across failing rows, Run, CopyRun.Get, Enqueue plus a failing job, run/issue rows, persisted `Message ori` request/response and `Playbook Step Log ori` (no marker, no source SystemId); AC3 page-authored rules with a source-less Constant give the same Preview/Run/Enqueue counts as `Data.Records.Set` authoring; AC5 a caller holding SUPER gets exactly the missing-mapping/missing-run `NotFound` answer from all four types; AC10 Run and Preview trial refuse an open write transaction, CopyRun.Get works under Omit Commit.
+## [28.0.9.0] — Unreleased
+
+- Playbook conditions and field transforms now require a saved step for inserts, updates and renames, including generic data writers. Playbook import saves the header and steps before children and rolls back the entire import on a failed row.
+- Renumbering a step moves its saved rows and updates branching, iteration, paging and workspace references in the same playbook. Execution history stays unchanged.
+- Upgrade tag `ORI-321-OrphanStepRows-20261210` removes legacy conditions and field transforms without a step, with telemetry recording the playbook, step, table and count. Verify reports each group; the card offers **Remove orphaned rows** with confirmation.
+- Unsaved steps display empty child parts. Adding a step with legacy saved rows shows one bilingual notification with **Attach them** and **Delete them** choices.
+- New codeunits: 10035490 `Playbook Integrity ori`, 10035491 `Playbook Integrity Events ori`. New child-table FlowField 321 `Step Exists`. Bilingual in-app authoring guidance; help-site follow-up is tracked separately after merge (#321).
+
+- Explicit `output: null` is refused as InvalidParameter in both languages, like every unsupported output value. Report staging tests compare all bytes of the same render for PDF, Word, Excel and XML.
+
+- `Orchestrator.Report.SaveAs` takes the optional parameter `output` (`inline` default, `staged`). `staged`, and any file above 1 MiB (1,048,576 bytes) when `output` is left out, saves the rendered file to Blob Staging (source `Orchestrator.Report.SaveAs`) and answers with `staged`, `stagingId`, `contentType`, `byteSize`, `fileName` and `format` instead of `base64`. A file above 25 MB is refused (PreconditionFailed) and nothing is saved. A caller that does not send `output` and stays under 1 MiB sees no change. No new objects. Help roster, decision tree and contract text updated in en-US and is-IS; tests extended in 96464 and 96453.
 ## [Unreleased] — Issue #331
 
 ### Deprecated
@@ -14,6 +58,7 @@
 - Interrupted native copy runs whose owning session has ended can be resumed from the committed checkpoint or replaced by a new run. Active sessions remain protected, including session-number reuse after server restart. Source batch scans now run inside the guarded scope so permission or policy loss stops the run with a coded aggregate.
 
 ### Added
+- Issue #285: message types `Orchestrator.CopyMapping.Preview` (codeunit 10035569, read, levels schema/simulate/trial), `Orchestrator.CopyMapping.Run` (10035485, foreground up to 5 000 rows, `UseEnqueue` above), `Orchestrator.CopyMapping.Enqueue` (10035486, job runs as the caller and carries the confirmed version) and `Orchestrator.CopyRun.Get` (10035487), with shared codeunits 10035488 `Copy Msg Common ori` and 10035489 `Copy Msg Handler ori`. Responses hold counts, codes and field names only; Run and Enqueue refuse a Blocked mapping and check `version` then `expectedCount`; only the user who saved a mapping or run can use it (same NotFound as for a missing one). Run is on the Omit Commit guard list. Help decision tree "Take over legacy data", is-IS captions, tests `AC285_*` in 96476. Amend: new issue code `ClassificationDowngrade` (enum value 15, is-IS caption) for a copy of a sensitive field into an open field, listed in the PreconditionFailed contracts of Preview, Run and Enqueue (other R1 refusals stay `Policy`); Preview on a root mapping returns `counts.mappings` (and `plan.mappings` for trial) per mapping in the tree, keyed by code, with the issues of the whole tree; `sampleSize` (default 200) now limits `evaluated`, while `sourceMatched` and `expectedCount` count every row; the `ORI-COPY-` code is read by letter codes, so names containing a lower-case 'a' are no longer cut short. Tests `AC285_R1_*`, `AC285_Preview_TreeCounts_And_SampleSize`, `AC285_Run_Above5000Rows_UseEnqueue`.
 - Private copy history tables 10035547 `Copy Table Run ori` and 10035548 `Copy Table Run Issue ori`, internal key/checkpoint table 10035549 `Copy Key Map ori`, enums 10035544 `Copy Run Status ori` and 10035545 `Copy Issue Code ori`, and permission set 10035542 `BIFROST CopyExec ori`. Existing test fixture tables 96476–96478 keep their IDs and receive distinct `Test Copy` names. No new test codeunit allocation is assumed.
 - Icelandic captions for the new aggregate history, issue codes, status and execution permission set.
 - Acceptance coverage in existing test codeunits 96476 and 96474 proves native copy, validation/trigger overrides, sanitized failures, permissions, ownership, generated parent/child keys, checkpoint/resume, no-write previews, empty-rule refusal and equivalent page/API rule authoring. Header, rule, value-map and policy changes are rechecked at batch boundaries.

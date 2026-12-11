@@ -30,6 +30,11 @@ codeunit 10035624 "Internal Copy Table ori" implements "Copy Table Data Transfer
         WorkVersion: Integer;
         WorkMode: Text[10];
         Armed: Boolean;
+        PreviewAllowsBlocked: Boolean;
+        PreviewSample: Integer;
+        HasOnErrorOverride: Boolean;
+        OnErrorOverride: Enum "Copy On Error ori";
+        BatchSizeOverride: Integer;
         SkipCurrentRow: Boolean;
         WorkInserted: Integer;
         WorkModified: Integer;
@@ -40,6 +45,7 @@ codeunit 10035624 "Internal Copy Table ori" implements "Copy Table Data Transfer
         FailureCode: Enum "Copy Issue Code ori";
         FailureTarget: Integer;
         FailureSource: Integer;
+        VersionTok: Label 'ORI-VERSION=', Locked = true;
         CopyErr: Label 'ORI-COPY-%1', Comment = '%1 = aggregate issue code, is-IS=ORI-COPY-%1';
 
     /// <summary>Raises the released pre-transfer event.</summary>
@@ -92,7 +98,12 @@ codeunit 10035624 "Internal Copy Table ori" implements "Copy Table Data Transfer
             RaiseCode(Code::OpenTransaction);
         // CheckStart locks and rechecks the header in its isolated scope.
         // No boolean Codeunit.Run may be nested under a caller-held write lock.
+        PreviewAllowsBlocked := false;
         CheckStart(MappingId, Mapping);
+        if HasOnErrorOverride then
+            Mapping."On Error" := OnErrorOverride;
+        if BatchSizeOverride > 0 then
+            Mapping."Batch Size" := BatchSizeOverride;
         CopyRun.LockTable();
         CopyRun.SetRange("Mapping ID", MappingId);
         CopyRun.SetRange(Status, CopyRun.Status::Running);
@@ -151,7 +162,7 @@ codeunit 10035624 "Internal Copy Table ori" implements "Copy Table Data Transfer
                 Code := Classify(RuntimeCode, Code);
                 ClearLastError();
                 CopyRun.Get(CopyRun.ID);
-                if Code in [Code::NotFound, Code::Blocked, Code::VersionChanged, Code::Policy] then begin
+                if Code in [Code::NotFound, Code::Blocked, Code::VersionChanged, Code::Policy, Code::ClassificationDowngrade] then begin
                     CopyRun.Status := CopyRun.Status::Stopped;
                     CopyRun."Issue Code" := Code;
                     AddIssue(CopyRun.ID, Code, TargetNo, SourceNo);
@@ -193,24 +204,45 @@ codeunit 10035624 "Internal Copy Table ori" implements "Copy Table Data Transfer
 
     local procedure SetRunSession(var CopyRun: Record "Copy Table Run ori")
     var
-        ActiveSession: Record "Active Session";
+        SessionUniqueId: Guid;
     begin
-        ActiveSession.SetLoadFields("Session Unique ID");
-        ActiveSession.Get(ServiceInstanceId(), SessionId());
+        FindRunSession(ServiceInstanceId(), SessionId(), SessionUniqueId);
         CopyRun."Session ID" := SessionId();
         CopyRun."Server Instance ID" := ServiceInstanceId();
-        CopyRun."Session Unique ID" := ActiveSession."Session Unique ID";
+        CopyRun."Session Unique ID" := SessionUniqueId;
     end;
 
     local procedure IsRunSessionActive(CopyRun: Record "Copy Table Run ori"): Boolean
     var
-        ActiveSession: Record "Active Session";
+        SessionUniqueId: Guid;
     begin
-        ActiveSession.SetLoadFields("Session Unique ID");
-        if not ActiveSession.Get(CopyRun."Server Instance ID", CopyRun."Session ID") then
+        if FindRunSession(CopyRun."Server Instance ID", CopyRun."Session ID", SessionUniqueId) then begin
+            // Session numbers can be reused after an NST restart.
+            if IsNullGuid(CopyRun."Session Unique ID") then
+                exit(true);
+            exit(SessionUniqueId = CopyRun."Session Unique ID");
+        end;
+        if not IsNullGuid(CopyRun."Session Unique ID") then
             exit(false);
-        // Session numbers can be reused after an NST restart.
-        exit(ActiveSession."Session Unique ID" = CopyRun."Session Unique ID");
+        // API sessions may be absent from Active Session. Probe the owning NST directly.
+        if CopyRun."Server Instance ID" = ServiceInstanceId() then
+            exit(Session.IsSessionActive(CopyRun."Session ID"));
+        // The local probe cannot establish liveness on another NST: keep ownership until it can.
+        exit(true);
+    end;
+
+    local procedure FindRunSession(ServerInstanceId: Integer; RunSessionId: Integer; var SessionUniqueId: Guid): Boolean
+    var
+        ActiveSession: Record "Active Session";
+        Found: Boolean;
+    begin
+        Clear(SessionUniqueId);
+        ActiveSession.SetLoadFields("Session Unique ID");
+        Found := ActiveSession.Get(ServerInstanceId, RunSessionId);
+        if Found then
+            SessionUniqueId := ActiveSession."Session Unique ID";
+        OnAfterFindRunSession(ServerInstanceId, RunSessionId, Found, SessionUniqueId);
+        exit(Found);
     end;
 
     local procedure LoadRunBatch(Mapping: Record "Copy Table Mapping ori"; var CopyRun: Record "Copy Table Run ori"; LastSource: Guid; var Rows: List of [Guid]): Boolean
@@ -271,7 +303,7 @@ codeunit 10035624 "Internal Copy Table ori" implements "Copy Table Data Transfer
                 ClearLastError();
                 CopyRun.Failed += 1;
                 AddIssue(CopyRun.ID, Code, TargetNo, SourceNo);
-                if Code in [Code::NotFound, Code::Blocked, Code::VersionChanged, Code::Policy] then begin
+                if Code in [Code::NotFound, Code::Blocked, Code::VersionChanged, Code::Policy, Code::ClassificationDowngrade] then begin
                     CopyRun.Status := CopyRun.Status::Stopped;
                     CopyRun."Issue Code" := Code;
                     Commit();
@@ -305,6 +337,7 @@ codeunit 10035624 "Internal Copy Table ori" implements "Copy Table Data Transfer
         SourceNo: Integer;
         RuntimeCode: Text;
         Mode: Text[10];
+        Evaluated: Integer;
     begin
         if OmitCommit and Trial then
             RaiseCode(Code::OpenTransaction);
@@ -316,8 +349,14 @@ codeunit 10035624 "Internal Copy Table ori" implements "Copy Table Data Transfer
         Mode := 'simulate';
         if Trial then
             Mode := 'trial';
-        while LoadBatch(Mapping, LastSource, Rows) do
+        Evaluated := 0;
+        while not SampleReached(Evaluated) do begin
+            if not LoadBatch(Mapping, LastSource, Rows) then
+                break;
             foreach SourceId in Rows do begin
+                if SampleReached(Evaluated) then
+                    break;
+                Evaluated += 1;
                 Clear(OneRow);
                 OneRow.Add(SourceId);
                 Runner.Prepare(Mapping, EmptyId, Mapping.Version, OneRow, Mode);
@@ -335,21 +374,76 @@ codeunit 10035624 "Internal Copy Table ori" implements "Copy Table Data Transfer
                 end;
                 LastSource := SourceId;
             end;
+        end;
+    end;
+
+    /// <summary>#285: limits how many source rows the next Preview evaluates (0 = all). Counts of rows in scope are not affected.</summary>
+    internal procedure SetPreviewSample(Sample: Integer)
+    begin
+        PreviewSample := Sample;
+    end;
+
+    local procedure SampleReached(Evaluated: Integer): Boolean
+    begin
+        exit((PreviewSample > 0) and (Evaluated >= PreviewSample));
+    end;
+
+    /// <summary>#285: lets the next Preview report a Blocked mapping instead of refusing it. Execute and Enqueue clear it.</summary>
+    internal procedure SetPreviewAllowsBlocked(Allow: Boolean)
+    begin
+        PreviewAllowsBlocked := Allow;
+    end;
+
+    /// <summary>#285: per-run overrides for the next Execute only; they are never saved on the mapping.</summary>
+    internal procedure SetRunOverrides(UseOnError: Boolean; OnError: Enum "Copy On Error ori"; BatchSize: Integer)
+    begin
+        HasOnErrorOverride := UseOnError;
+        OnErrorOverride := OnError;
+        BatchSizeOverride := BatchSize;
+    end;
+
+    /// <summary>#285: runs the full start checks (owner, Blocked, permissions, protection, rules) and writes nothing.</summary>
+    internal procedure CheckSchema(MappingId: Guid)
+    var
+        Mapping: Record "Copy Table Mapping ori";
+    begin
+        CheckStart(MappingId, Mapping);
     end;
 
     /// <summary>Enqueues only an owned, permitted mapping. The platform stamps the creating caller on the job.</summary>
     internal procedure Enqueue(MappingId: Guid): Guid
     var
         Mapping: Record "Copy Table Mapping ori";
-        Entry: Record "Job Queue Entry";
     begin
         CheckStart(MappingId, Mapping);
+        exit(EnqueueVersion(Mapping, 0));
+    end;
+
+    /// <summary>#285: enqueues for the caller and records the confirmed version; the job refuses to start when the header changed.</summary>
+    internal procedure EnqueueConfirmed(MappingId: Guid; ConfirmedVersion: Integer): Guid
+    var
+        Mapping: Record "Copy Table Mapping ori";
+    begin
+        PreviewAllowsBlocked := false;
+        CheckStart(MappingId, Mapping);
+        if Mapping.Version <> ConfirmedVersion then
+            RaiseCode(FailureCode::VersionChanged);
+        exit(EnqueueVersion(Mapping, ConfirmedVersion));
+    end;
+
+    local procedure EnqueueVersion(Mapping: Record "Copy Table Mapping ori"; ConfirmedVersion: Integer): Guid
+    var
+        Entry: Record "Job Queue Entry";
+    begin
         Entry.Init();
         Entry.ID := CreateGuid();
+        Entry.Status := Entry.Status::"On Hold";
         Entry."Object Type to Run" := Entry."Object Type to Run"::Codeunit;
         Entry."Object ID to Run" := Codeunit::"Copy Table Job Queue ori";
         Entry."Record ID to Process" := Mapping.RecordId();
         Entry."User ID" := CopyStr(UserId(), 1, MaxStrLen(Entry."User ID"));
+        if ConfirmedVersion <> 0 then
+            Entry."Parameter String" := CopyStr(VersionTok + Format(ConfirmedVersion, 0, 9), 1, MaxStrLen(Entry."Parameter String"));
         Entry."Earliest Start Date/Time" := CurrentDateTime();
         Entry.Insert(true);
         Entry.SetStatus(Entry.Status::Ready);
@@ -361,13 +455,20 @@ codeunit 10035624 "Internal Copy Table ori" implements "Copy Table Data Transfer
         Runner: Codeunit "Internal Copy Table ori";
         Rows: List of [Guid];
         EmptyId: Guid;
+        Code: Enum "Copy Issue Code ori";
+        Inserted: Integer;
+        Modified: Integer;
+        Skipped: Integer;
+        TargetNo: Integer;
+        SourceNo: Integer;
     begin
         MappingCheck.CheckExecutionOwner(MappingId);
         Mapping.Get(MappingId);
         Runner.Prepare(Mapping, EmptyId, Mapping.Version, Rows, 'check');
         if not Runner.Run() then begin
             ClearLastError();
-            RaiseCode(FailureCode);
+            Runner.GetWorkResult(Inserted, Modified, Skipped, Code, TargetNo, SourceNo);
+            RaiseCode(Code);
         end;
     end;
 
@@ -431,6 +532,7 @@ codeunit 10035624 "Internal Copy Table ori" implements "Copy Table Data Transfer
         WorkModified := 0;
         WorkSkipped := 0;
         FailureCode := FailureCode::None;
+        MappingCheck.ResetClassificationDowngrade();
         FailureTarget := 0;
         FailureSource := 0;
         Armed := true;
@@ -443,6 +545,8 @@ codeunit 10035624 "Internal Copy Table ori" implements "Copy Table Data Transfer
         Modified := WorkModified;
         Skipped := WorkSkipped;
         Code := FailureCode;
+        if (Code = Code::Policy) and MappingCheck.WasClassificationDowngrade() then
+            Code := Code::ClassificationDowngrade;
         TargetNo := FailureTarget;
         SourceNo := FailureSource;
     end;
@@ -459,11 +563,16 @@ codeunit 10035624 "Internal Copy Table ori" implements "Copy Table Data Transfer
         MappingCheck.CheckOwner(WorkMapping.ID);
         WorkMapping.LockTable();
         WorkMapping.Get(WorkMapping.ID);
+        // #285: per-run overrides are never saved on the mapping, so they are applied again after every re-read.
+        if HasOnErrorOverride then
+            WorkMapping."On Error" := OnErrorOverride;
+        if BatchSizeOverride > 0 then
+            WorkMapping."Batch Size" := BatchSizeOverride;
         if WorkMapping.Version <> WorkVersion then begin
             FailureCode := FailureCode::VersionChanged;
             RaiseCode(FailureCode);
         end;
-        if WorkMapping.Blocked then begin
+        if WorkMapping.Blocked and not (PreviewAllowsBlocked and (WorkMode in ['check', 'simulate', 'trial'])) then begin
             FailureCode := FailureCode::Blocked;
             RaiseCode(FailureCode);
         end;
@@ -982,6 +1091,11 @@ codeunit 10035624 "Internal Copy Table ori" implements "Copy Table Data Transfer
     local procedure RaiseCode(Code: Enum "Copy Issue Code ori")
     begin
         Error(CopyErr, Code.Names().Get(Code.Ordinals().IndexOf(Code.AsInteger())));
+    end;
+
+    [IntegrationEvent(false, false)]
+    local procedure OnAfterFindRunSession(ServerInstanceId: Integer; RunSessionId: Integer; var Found: Boolean; var SessionUniqueId: Guid)
+    begin
     end;
 
     [IntegrationEvent(false, false)]

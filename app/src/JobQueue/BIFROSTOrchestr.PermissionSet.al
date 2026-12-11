@@ -15,6 +15,8 @@ permissionset 10035535 "BIFROST Orchestr ori"
     Caption = 'Bifrost Orchestrator', MaxLength = 30, Comment = 'is-IS=Bifröst stjórnandi';
 
     Permissions =
+        codeunit "Playbook Integrity ori" = X,
+        codeunit "Playbook Integrity Events ori" = X,
         codeunit "Orchestrator App Status ori" = X,
         tabledata "Playbook Transform ori" = RIMD,
         page "Playbook Transforms ori" = X,
@@ -124,6 +126,12 @@ permissionset 10035535 "BIFROST Orchestr ori"
         codeunit "Scheduler Mgt ori" = X,
         codeunit "Scheduler Wizard Reg. ori" = X,
         codeunit "Secrets ori" = X,
+        codeunit "Copy Enqueue Msg ori" = X,
+        codeunit "Copy Msg Common ori" = X,
+        codeunit "Copy Msg Handler ori" = X,
+        codeunit "Copy Preview Msg ori" = X,
+        codeunit "Copy Run Get Msg ori" = X,
+        codeunit "Copy Run Msg ori" = X,
         codeunit "Status Get Msg ori" = X,
         codeunit "Status Msg Handler ori" = X,
         codeunit "Status Restart Msg ori" = X,

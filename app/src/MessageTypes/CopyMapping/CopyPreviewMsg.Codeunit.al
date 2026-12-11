@@ -1,0 +1,192 @@
+/// <summary>
+/// Implements the Orchestrator.CopyMapping.Preview message type (#285): previews a Copy Table Mapping without writing.
+/// </summary>
+namespace Origo.Bifrost.Orchestrator;
+
+using Origo.Bifrost;
+
+codeunit 10035569 "Copy Preview Msg ori" implements "Msg Interface ori", "Msg Discovery ori", "Msg Contract ori"
+{
+    Access = Internal;
+
+    procedure IsEnabled(): Boolean
+    begin
+        exit(true);
+    end;
+
+    procedure GetFilterTableNo(): Integer
+    begin
+        exit(0);
+    end;
+
+    procedure GetDescription(): Text[250]
+    var
+        DescriptionLbl: Label 'Preview a copy mapping: counts, issues and version, no row values.', Comment = 'is-IS=Forskoða afritunarvörpun: fjölda, villur og útgáfu, engin gildi.';
+    begin
+        exit(DescriptionLbl);
+    end;
+
+    procedure GetKeywords(): Text
+    var
+        KeywordsLbl: Label 'copy mapping preview, take over legacy data, copy table, would insert, would modify', Comment = 'is-IS=forskoða afritun, taka yfir eldri gögn, afrita töflu, myndi stofna, myndi breyta';
+    begin
+        exit(KeywordsLbl);
+    end;
+
+    procedure GetSelectionDescription(): Text
+    var
+        SelectionLbl: Label 'Preview a Copy Table Mapping you own: checks, counts of rows that would be inserted, modified or skipped, issues and the version to confirm in Run or Enqueue. Read-only; never returns row values.', Comment = 'is-IS=Forskoðaðu afritunarvörpun sem þú átt: athuganir, fjölda færslna sem yrðu stofnaðar, breyttar eða sleppt, villur og útgáfuna sem staðfesta þarf í Run eða Enqueue. Lesaðgerð; skilar aldrei gildum.';
+    begin
+        exit(SelectionLbl);
+    end;
+
+    procedure GetEnvelope(var Envelope: JsonObject): Boolean
+    var
+        Parts: Codeunit "Orch B1 Contract Parts ori";
+    begin
+        Envelope := Parts.NoSubjectEnvelope(true, 'text/json');
+        exit(true);
+    end;
+
+    procedure GetTarget(var Target: JsonArray): Boolean
+    begin
+        exit(false);
+    end;
+
+    procedure GetParameters(var Parameters: JsonArray): Boolean
+    var
+        ContractMgt: Codeunit "Msg Contract Mgt ori";
+        CountParts: Codeunit "Orch B1 Contract Parts ori";
+    begin
+        Parameters.Add(ContractMgt.Parameter('code', 'string', false, 'Code of your own copy mapping (Code[20]). Send code or id.'));
+        Parameters.Add(ContractMgt.Parameter('id', 'string', false, 'Mapping ID as a GUID, instead of code.'));
+        Parameters.Add(ContractMgt.Parameter('level', 'string', false, 'schema (permission, protection and rule checks only), simulate (default: plus rows in scope and destination existence) or trial (simulate plus a field plan; needs its own transaction).'));
+        Parameters.Add(ContractMgt.Parameter('sampleSize', 'integer', false, 'Rows evaluated per mapping by simulate and trial, 1 to 1000, default 200. sourceMatched and expectedCount always cover every row in scope.'));
+        Parameters.Add(CountParts.IgnoredExpectedCountParameter());
+        exit(true);
+    end;
+
+    procedure GetResponse(var Response: JsonObject): Boolean
+    var
+        Parts: Codeunit "Orch B1 Contract Parts ori";
+        Fields: JsonArray;
+        Children: JsonArray;
+        IssueFields: JsonArray;
+    begin
+        Parts.AddResponseField(Fields, 'status', 'string', 'Success.');
+        Parts.AddResponseField(Fields, 'code', 'string', 'Mapping code.');
+        Parts.AddResponseField(Fields, 'level', 'string', 'schema, simulate or trial.');
+        Parts.AddResponseField(Fields, 'blocked', 'boolean', 'True when the mapping is Blocked: Run and Enqueue refuse it.');
+        Parts.AddResponseField(Fields, 'version', 'integer', 'Mapping version; send it unchanged to Run or Enqueue.');
+        Parts.AddResponseField(Fields, 'expectedCount', 'integer', 'Source rows in scope; send it unchanged to Run or Enqueue.');
+        Parts.AddResponseField(Children, 'sourceMatched', 'integer', 'Source rows in scope.');
+        Parts.AddResponseField(Children, 'evaluated', 'integer', 'Rows evaluated (simulate and trial).');
+        Parts.AddResponseField(Children, 'wouldInsert', 'integer', 'Rows that would be inserted.');
+        Parts.AddResponseField(Children, 'wouldModify', 'integer', 'Rows that would be modified.');
+        Parts.AddResponseField(Children, 'wouldSkip', 'integer', 'Rows that would be skipped (unchanged or ignored).');
+        Parts.AddResponseField(Children, 'wouldFail', 'integer', 'Rows that would fail.');
+        Parts.AddResponseField(Children, 'mappings', 'object', 'For a tree, the same counts per mapping, keyed by mapping code.');
+        Parts.AddResponseField(Fields, 'counts', 'object', 'Row counts.', Children);
+        Parts.AddResponseField(IssueFields, 'code', 'string', 'Aggregate issue code, for example Validation, DuplicateKey, RelatedRecord or Failed.');
+        Parts.AddResponseField(IssueFields, 'targetField', 'string', 'Name of the target field the issue is about; absent when not field specific.');
+        Parts.AddResponseField(IssueFields, 'sourceField', 'string', 'Name of the source field the issue is about; absent when not field specific.');
+        Parts.AddResponseField(IssueFields, 'count', 'integer', 'Number of rows with this issue.');
+        Parts.AddResponseField(Fields, 'issues', 'array', 'Aggregate issues: codes, field names and counts.', IssueFields);
+        Parts.AddResponseField(Fields, 'fields', 'array', 'One entry per field rule: targetField, sourceField and sensitive (read-restricted).');
+        Parts.AddResponseField(Fields, 'options', 'object', 'Effective validation, insertTrigger and modifyTrigger switches.');
+        Parts.AddResponseField(Fields, 'plan', 'object', 'trial only: action counts and destination field numbers and names. For a tree, plan.mappings gives each mapping its own action plan, keyed by mapping code.');
+        Parts.AddResponseField(Fields, 'nextStep', 'string', 'What to call next.');
+        Response := Parts.Response(Fields, 'text/json');
+        exit(true);
+    end;
+
+    procedure GetErrors(var Errors: JsonArray): Boolean
+    var
+        Parts: Codeunit "Orch B1 Contract Parts ori";
+        PreconditionFailedLbl: Label 'NoFieldRules / Policy / ClassificationDowngrade / OpenTransaction: the request was refused and nothing was written.', Comment = 'is-IS=NoFieldRules / Policy / ClassificationDowngrade / OpenTransaction: beiðninni var hafnað og ekkert var skrifað.';
+        PreconditionFailedCauseLbl: Label 'The mapping has no field rules, a protected or permission-denied table, a rule that copies a sensitive field into an open field (ClassificationDowngrade), or the call is inside an open transaction (Omit Commit), at any level.', Comment = 'is-IS=Vörpunin hefur engar reitareglur, varða töflu eða töflu sem heimildir hafna, reglu sem afritar viðkvæman reit í opinn reit (ClassificationDowngrade), eða kallið er innan opinnar færslu (Omit Commit), á hvaða stigi sem er.';
+        PreconditionFailedFixLbl: Label 'Fix the mapping or call again without Omit Commit.', Comment = 'is-IS=Lagaðu vörpunina eða kallaðu aftur án Omit Commit.';
+    begin
+        Parts.AddContractError(Errors, "Bifrost Error Code ori"::RecordNotFound, 'The copy mapping or run was not found.', 'The mapping does not exist or belongs to another user; the answer is the same.', 'Send the code of a mapping you saved yourself.');
+        Parts.AddContractError(Errors, "Bifrost Error Code ori"::PreconditionFailed, PreconditionFailedLbl, PreconditionFailedCauseLbl, PreconditionFailedFixLbl);
+        exit(true);
+    end;
+
+    procedure GetEffect(var Effect: JsonObject): Boolean
+    var
+        Parts: Codeunit "Orch B1 Contract Parts ori";
+        Preconditions: JsonArray;
+    begin
+        Effect := Parts.Effect('read', 'Reads the mapping, its rules and the source rows; no table is written. Level trial assigns values into a temporary record only.', true, '', Preconditions);
+        exit(true);
+    end;
+
+    procedure GetMetering(var Metering: JsonObject): Boolean
+    begin
+        exit(false);
+    end;
+
+    procedure GetRelated(var Related: JsonArray): Boolean
+    var
+        Parts: Codeunit "Orch B1 Contract Parts ori";
+    begin
+        Parts.Related(Related, 'Orchestrator.CopyMapping.Enqueue', 'Use this to start the copy as a job after the preview is clean.');
+        Parts.Related(Related, 'Orchestrator.CopyMapping.Run', 'Use this for a small foreground copy (up to 5000 source rows).');
+        exit(true);
+    end;
+
+    procedure GetWorkflow(var Workflow: JsonObject): Boolean
+    var
+        ContractMgt: Codeunit "Msg Contract Mgt ori";
+        Steps: JsonArray;
+    begin
+        Steps.Add(ContractMgt.WorkflowStep('Data.Records.Set', 'Author the mapping header and its Copy Field Rule rows.'));
+        Steps.Add(ContractMgt.WorkflowStep('Orchestrator.CopyMapping.Preview', 'Read counts, issues and the version without writing.'));
+        Steps.Add(ContractMgt.WorkflowStep('Orchestrator.CopyMapping.Enqueue', 'Start the copy as a job, confirming expectedCount and version.'));
+        Steps.Add(ContractMgt.WorkflowStep('Orchestrator.CopyRun.Get', 'Follow the run by runId.'));
+        Workflow.Add('steps', Steps);
+        exit(true);
+    end;
+
+    procedure GetExamples(var Examples: JsonArray): Boolean
+    var
+        Parts: Codeunit "Orch B1 Contract Parts ori";
+    begin
+        Parts.Example(Examples, 'Preview', '{"type":"Orchestrator.CopyMapping.Preview","data":{"code":"LEGACY1","level":"simulate"}}', '{"status":"Success","code":"LEGACY1","level":"simulate","blocked":false,"version":3,"expectedCount":120,"counts":{"sourceMatched":120,"evaluated":120,"wouldInsert":120,"wouldModify":0,"wouldSkip":0,"wouldFail":0},"issues":[],"nextStep":"Orchestrator.CopyMapping.Enqueue"}');
+        exit(true);
+    end;
+
+    procedure GetOverview(var Overview: Text): Boolean
+    begin
+        Overview := 'Previews one Copy Table Mapping that you own: the permission, protection and rule checks, the number of source rows in scope and, for simulate and trial, how many rows would be inserted, modified, skipped or fail. Nothing is written and no row value is returned. A Blocked mapping is still previewed and answers blocked true.';
+        exit(true);
+    end;
+
+    procedure GetNotes(var Notes: Text): Boolean
+    var
+        NotesLbl: Label 'level schema runs the checks only; simulate adds the rows in scope and whether each destination exists; trial also assigns every rule into a temporary record without Validate, Insert or Modify, and reports conversion and length failures as issue codes with field names. Every level runs its checks in an isolated scope that needs its own transaction, so under Omit Commit (or any open write transaction) schema, simulate and trial answer OpenTransaction and write nothing. Without Omit Commit Preview is playbook-safe: it writes nothing and echoes no value. Child mappings are separate mappings: preview each by its own code. includeSystemIds is not supported and is refused.', Comment = 'is-IS=level schema keyrir aðeins athuganirnar; simulate bætir við línunum í umfangi og hvort hver áfangastaður sé til; trial úthlutar auk þess hverri reglu í tímabundna línu án Validate, Insert eða Modify og skilar umbreytingar- og lengdarvillum sem villukóðum með reitarheitum. Hvert stig keyrir athuganir sínar í einangruðu umfangi sem þarf eigin færslu, svo með Omit Commit (eða í hvaða opinni skrifafærslu sem er) svara schema, simulate og trial OpenTransaction og skrifa ekkert. Án Omit Commit er Preview öruggt í keðju: það skrifar ekkert og skilar engu gildi. Undirvarpanir eru sérstakar varpanir: forskoðaðu hverja með eigin kóða. includeSystemIds er ekki stutt og er hafnað.';
+    begin
+        Notes := NotesLbl + CommonNotes();
+        exit(true);
+    end;
+
+    local procedure CommonNotes(): Text
+    begin
+        exit(' Zero exposure: a response holds counts, codes and field names only, never a source or target value, key or SystemId. Strict isolation: only the user who last saved a mapping (SystemModifiedBy) can use it or see its runs; another user, SUPER included, gets the same NotFound as for a missing mapping. Protected tables and BC permissions are re-checked on every call, also in Setup Mode.');
+    end;
+
+    procedure GetMessageDirection(): Enum "Msg Direction ori"
+    begin
+        exit("Msg Direction ori"::Outbound);
+    end;
+
+    procedure ExecuteBifrostTask(var Argument: Record "Message Argument ori")
+    begin
+        Argument.AssertVersion1();
+        Argument.AssertIsLicensed();
+        Handler.ExecutePreview(Argument);
+    end;
+
+    var
+        Handler: Codeunit "Copy Msg Handler ori";
+}

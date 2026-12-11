@@ -1203,6 +1203,12 @@
           <note from="Developer" annotates="general" priority="2">is-IS=Kóði keðju</note>
           <note from="Xliff Generator" annotates="general" priority="3">Table Playbook Condition ori - Field Playbook Code - Property Caption</note>
         </trans-unit>
+        <trans-unit id="Table 1861188574 - Field 1579264494 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Step Exists</source>
+          <target>Skref er til</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Skref er til</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table Playbook Condition ori - Field Step Exists - Property Caption</note>
+        </trans-unit>
         <trans-unit id="Table 1861188574 - Field 250551527 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
           <source>Step No.</source>
           <target>Skrefnúmer</target>
@@ -1719,6 +1725,12 @@
           <note from="Developer" annotates="general" priority="2">is-IS=Upprunaslóð</note>
           <note from="Xliff Generator" annotates="general" priority="3">Table Playbook Transform ori - Field Source Path - Property Caption</note>
         </trans-unit>
+        <trans-unit id="Table 580399095 - Field 1579264494 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Step Exists</source>
+          <target>Skref er til</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Skref er til</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table Playbook Transform ori - Field Step Exists - Property Caption</note>
+        </trans-unit>
         <trans-unit id="Table 580399095 - Field 250551527 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
           <source>Specifies the Transform step.</source>
           <target>Tilgreinir umbreytingarskrefið.</target>
@@ -1760,6 +1772,24 @@
           <target>Að minnsta kosti einn vikudag eða næstu keyrsludagsetningarformúlu verður að stilla.</target>
           <note from="Developer" annotates="general" priority="2">is-IS=Að minnsta kosti einn vikudag eða næstu keyrsludagsetningarformúlu verður að stilla.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Table Recurring Template ori - NamedType NoValidRecurringScheduleErr</note>
+        </trans-unit>
+        <trans-unit id="Table 905065511 - Method 3520993141 - NamedType 78298370" size-unit="char" translate="yes" xml:space="preserve">
+          <source>The recurring template has no schedule</source>
+          <target>Endurtekningarsniðmátið hefur enga tímaáætlun</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Endurtekningarsniðmátið hefur enga tímaáætlun</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table Recurring Template ori - Method CheckScheduleForUse - NamedType NoScheduleTitleLbl</note>
+        </trans-unit>
+        <trans-unit id="Table 905065511 - Method 3520993141 - NamedType 1226251115" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Recurring template %1 has no schedule, so nothing can be scheduled with it. Open the template, select at least one weekday or enter a next run date formula, and then try again.</source>
+          <target>Endurtekningarsniðmát %1 hefur enga tímaáætlun og því er ekki hægt að tímasetja neitt með því. Opnaðu sniðmátið, veldu að minnsta kosti einn vikudag eða sláðu inn formúlu næsta keyrsludags og reyndu svo aftur.</target>
+          <note from="Developer" annotates="general" priority="2">%1 = recurring template code, is-IS=Endurtekningarsniðmát %1 hefur enga tímaáætlun og því er ekki hægt að tímasetja neitt með því. Opnaðu sniðmátið, veldu að minnsta kosti einn vikudag eða sláðu inn formúlu næsta keyrsludags og reyndu svo aftur.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table Recurring Template ori - Method CheckScheduleForUse - NamedType NoScheduleForUseErr</note>
+        </trans-unit>
+        <trans-unit id="Table 905065511 - Method 3520993141 - NamedType 3171666" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Open the recurring template</source>
+          <target>Opna endurtekningarsniðmátið</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Opna endurtekningarsniðmátið</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table Recurring Template ori - Method CheckScheduleForUse - NamedType OpenTemplateLbl</note>
         </trans-unit>
         <trans-unit id="Table 905065511 - Field 3004954119 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
           <source>Code</source>
@@ -1916,6 +1946,18 @@
           <target>Áætlun kóðaeiningar "Job Queue Orchestrator Handler" mun valda endurkvæmni.</target>
           <note from="Developer" annotates="general" priority="2">is-IS=Áætlun kóðaeiningar "Job Queue Orchestrator Handler" mun valda endurkvæmni.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Table Scheduled Entry ori - Method CheckRecursion - NamedType RecursionErr</note>
+        </trans-unit>
+        <trans-unit id="Table 4028614243 - Method 3520993141 - NamedType 78298370" size-unit="char" translate="yes" xml:space="preserve">
+          <source>The scheduled entry has no schedule</source>
+          <target>Áætlaða færslan hefur enga tímaáætlun</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Áætlaða færslan hefur enga tímaáætlun</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table Scheduled Entry ori - Method CheckScheduleForUse - NamedType NoScheduleTitleLbl</note>
+        </trans-unit>
+        <trans-unit id="Table 4028614243 - Method 3520993141 - NamedType 1226251115" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Scheduled entry %1 has no schedule, so it cannot be started. Select at least one weekday or enter a next run date formula (or choose a recurring template that has one), and then unblock the entry again.</source>
+          <target>Áætlaða færslan %1 hefur enga tímaáætlun og því er ekki hægt að ræsa hana. Veldu að minnsta kosti einn vikudag eða sláðu inn formúlu næsta keyrsludags (eða veldu endurtekningarsniðmát sem hefur hana) og opnaðu svo færsluna aftur.</target>
+          <note from="Developer" annotates="general" priority="2">%1 = scheduled entry description, is-IS=Áætlaða færslan %1 hefur enga tímaáætlun og því er ekki hægt að ræsa hana. Veldu að minnsta kosti einn vikudag eða sláðu inn formúlu næsta keyrsludags (eða veldu endurtekningarsniðmát sem hefur hana) og opnaðu svo færsluna aftur.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table Scheduled Entry ori - Method CheckScheduleForUse - NamedType NoScheduleForUseErr</note>
         </trans-unit>
         <trans-unit id="Table 4028614243 - Method 3781278805 - NamedType 3742526182" size-unit="char" translate="yes" xml:space="preserve">
           <source>Job Queue Orchestrator Entry has been created, do you want to open it?</source>
@@ -2427,6 +2469,48 @@
           <note from="Developer" annotates="general" priority="2">is-IS=Samantekt</note>
           <note from="Xliff Generator" annotates="general" priority="3">Table Table Data Row ori - Field Summary - Property Caption</note>
         </trans-unit>
+        <trans-unit id="Codeunit 2714072262 - Method 4077369804 - NamedType 3569966352" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Enqueue a copy mapping as a job queue job that runs as you.</source>
+          <target>Setja afritunarvörpun í vinnsluröð sem keyrir sem þú.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Setja afritunarvörpun í vinnsluröð sem keyrir sem þú.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Copy Enqueue Msg ori - Method GetDescription - NamedType DescriptionLbl</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 2714072262 - Method 1158096087 - NamedType 1813029455" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Blocked / VersionChanged / OpenTransaction / NoFieldRules / Policy / ClassificationDowngrade: nothing was enqueued.</source>
+          <target>Blocked / VersionChanged / OpenTransaction / NoFieldRules / Policy / ClassificationDowngrade: ekkert var sett í verkröð.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Blocked / VersionChanged / OpenTransaction / NoFieldRules / Policy / ClassificationDowngrade: ekkert var sett í verkröð.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Copy Enqueue Msg ori - Method GetErrors - NamedType PreconditionFailedLbl</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 2714072262 - Method 1158096087 - NamedType 1783655488" size-unit="char" translate="yes" xml:space="preserve">
+          <source>The mapping is Blocked, changed after Preview, has no rules, is refused by permissions or protection, copies a sensitive field into an open field, or the call is inside an open transaction (Omit Commit).</source>
+          <target>Vörpunin er lokuð, breyttist eftir Preview, hefur engar reglur, heimildir eða vernd hafna henni, hún afritar viðkvæman reit í opinn reit, eða kallið er innan opinnar færslu (Omit Commit).</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Vörpunin er lokuð, breyttist eftir Preview, hefur engar reglur, heimildir eða vernd hafna henni, hún afritar viðkvæman reit í opinn reit, eða kallið er innan opinnar færslu (Omit Commit).</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Copy Enqueue Msg ori - Method GetErrors - NamedType PreconditionFailedCauseLbl</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 2714072262 - Method 1158096087 - NamedType 4182609902" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Preview again and send the new version and expectedCount, or call without Omit Commit.</source>
+          <target>Forskoðaðu aftur og sendu nýju útgáfuna og expectedCount, eða kallaðu án Omit Commit.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Forskoðaðu aftur og sendu nýju útgáfuna og expectedCount, eða kallaðu án Omit Commit.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Copy Enqueue Msg ori - Method GetErrors - NamedType PreconditionFailedFixLbl</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 2714072262 - Method 1027590672 - NamedType 1290244428" size-unit="char" translate="yes" xml:space="preserve">
+          <source>copy mapping enqueue, take over legacy data, copy table, job queue copy</source>
+          <target>setja afritun í röð, taka yfir eldri gögn, afrita töflu, afritun í vinnsluröð</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=setja afritun í röð, taka yfir eldri gögn, afrita töflu, afritun í vinnsluröð</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Copy Enqueue Msg ori - Method GetKeywords - NamedType KeywordsLbl</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 2714072262 - Method 3650283039 - NamedType 2344026547" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Nothing is copied by this call; follow the job with Orchestrator.CopyRun.Get using the mapping code. A mapping that is Blocked while the job runs stops at the next batch. Without Omit Commit Enqueue is playbook-safe: it writes only the Job Queue Entry and echoes no value. Under Omit Commit (or any open write transaction) it answers OpenTransaction and queues nothing, because its checks need their own transaction.</source>
+          <target>Þetta kall afritar ekkert; fylgstu með verkinu með Orchestrator.CopyRun.Get og kóða vörpunarinnar. Vörpun sem er lokuð meðan verkið keyrir stöðvast við næstu runu. Án Omit Commit er Enqueue öruggt í keðju: það skrifar aðeins verkraðarfærsluna og skilar engu gildi. Með Omit Commit (eða í hvaða opinni skrifafærslu sem er) svarar það OpenTransaction og setur ekkert í verkröð, því athuganir þess þurfa eigin færslu.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Þetta kall afritar ekkert; fylgstu með verkinu með Orchestrator.CopyRun.Get og kóða vörpunarinnar. Vörpun sem er lokuð meðan verkið keyrir stöðvast við næstu runu. Án Omit Commit er Enqueue öruggt í keðju: það skrifar aðeins verkraðarfærsluna og skilar engu gildi. Með Omit Commit (eða í hvaða opinni skrifafærslu sem er) svarar það OpenTransaction og setur ekkert í verkröð, því athuganir þess þurfa eigin færslu.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Copy Enqueue Msg ori - Method GetNotes - NamedType NotesLbl</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 2714072262 - Method 79446908 - NamedType 895773054" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Start a Copy Table Mapping you own as a Job Queue job running as you, after Preview. Requires expectedCount and version. Refuses a Blocked mapping.</source>
+          <target>Ræstu afritunarvörpun sem þú átt sem verk í vinnsluröð sem keyrir sem þú, eftir forskoðun. Krefst expectedCount og version. Hafnar lokaðri vörpun.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Ræstu afritunarvörpun sem þú átt sem verk í vinnsluröð sem keyrir sem þú, eftir forskoðun. Krefst expectedCount og version. Hafnar lokaðri vörpun.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Copy Enqueue Msg ori - Method GetSelectionDescription - NamedType SelectionLbl</note>
+        </trans-unit>
         <trans-unit id="Codeunit 4162871117 - NamedType 3625180877" size-unit="char" translate="yes" xml:space="preserve">
           <source>ClassificationDowngrade: table %1, field %2, rule %3 cannot write to an open field.</source>
           <target>ClassificationDowngrade: tafla %1, reitur %2, regla %3 má ekki skrifa í opinn reit.</target>
@@ -2468,6 +2552,228 @@
           <target>InvalidRule: tafla %1, reitur %2, regla %3 hefur ósamhæf lýsigögn eða viðföng.</target>
           <note from="Developer" annotates="general" priority="2">%1 = target table ID, %2 = target field ID, %3 = transform ordinal, is-IS=InvalidRule: tafla %1, reitur %2, regla %3 hefur ósamhæf lýsigögn eða viðföng.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit Copy Mapping Check ori - NamedType RuleErr</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 790225063 - NamedType 1782793921" size-unit="char" translate="yes" xml:space="preserve">
+          <source>The mapping is Blocked. Clear Blocked with Data.Records.Set when the copy may run, then Preview again.</source>
+          <target>Vörpunin er lokuð. Hreinsaðu Blocked með Data.Records.Set þegar afritun má keyra og forskoðaðu aftur.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Vörpunin er lokuð. Hreinsaðu Blocked með Data.Records.Set þegar afritun má keyra og forskoðaðu aftur.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Copy Msg Common ori - NamedType BlockedNextTok</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 790225063 - NamedType 343364309" size-unit="char" translate="yes" xml:space="preserve">
+          <source>the code of one of your own copy mappings</source>
+          <target>kóði einnar af þínum eigin afritunarvörpunum</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=kóði einnar af þínum eigin afritunarvörpunum</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Copy Msg Common ori - NamedType CodeExpectedTok</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 790225063 - NamedType 2063938978" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Run Orchestrator.CopyMapping.Preview with level schema to see the aggregate issues.</source>
+          <target>Keyrðu Orchestrator.CopyMapping.Preview með level schema til að sjá samantektarvillur.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Keyrðu Orchestrator.CopyMapping.Preview með level schema til að sjá samantektarvillur.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Copy Msg Common ori - NamedType GenericNextTok</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 790225063 - NamedType 3897527576" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Parameter "code" is required.</source>
+          <target>Færibreytan "code" er nauðsynleg.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Færibreytan "code" er nauðsynleg.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Copy Msg Common ori - NamedType MissingCodeErr</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 790225063 - NamedType 2012489466" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Send the code of the copy mapping in data.code.</source>
+          <target>Sendu kóða afritunarvörpunarinnar í data.code.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Sendu kóða afritunarvörpunarinnar í data.code.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Copy Msg Common ori - NamedType MissingCodeNextTok</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 790225063 - NamedType 275062877" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Add at least one field rule with Data.Records.Set (table Copy Field Rule) or the Copy Fields Mapping page.</source>
+          <target>Bættu við að minnsta kosti einni reitareglu með Data.Records.Set (taflan Copy Field Rule) eða síðunni Copy Fields Mapping.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Bættu við að minnsta kosti einni reitareglu með Data.Records.Set (taflan Copy Field Rule) eða síðunni Copy Fields Mapping.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Copy Msg Common ori - NamedType NoRulesNextTok</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 790225063 - NamedType 3351274" size-unit="char" translate="yes" xml:space="preserve">
+          <source>The copy mapping or run was not found.</source>
+          <target>Afritunarvörpun eða keyrsla fannst ekki.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Afritunarvörpun eða keyrsla fannst ekki.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Copy Msg Common ori - NamedType NotFoundErr</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 790225063 - NamedType 3006082728" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Send the code of a mapping that you saved yourself, or the runId of one of your own runs.</source>
+          <target>Sendu kóða vörpunar sem þú vistaðir sjálf/ur, eða keyrslukenni þinnar eigin keyrslu.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Sendu kóða vörpunar sem þú vistaðir sjálf/ur, eða keyrslukenni þinnar eigin keyrslu.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Copy Msg Common ori - NamedType NotFoundNextTok</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 790225063 - NamedType 2987230146" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Parameter "%1" is not a whole number.</source>
+          <target>Færibreytan "%1" er ekki heil tala.</target>
+          <note from="Developer" annotates="general" priority="2">%1 = parameter name, is-IS=Færibreytan "%1" er ekki heil tala.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Copy Msg Common ori - NamedType NotIntegerErr</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 790225063 - NamedType 3456589344" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Send %1 as a JSON integer, or leave the key out.</source>
+          <target>Sendu %1 sem JSON-heiltölu, eða slepptu lyklinum.</target>
+          <note from="Developer" annotates="general" priority="2">%1 = parameter name, is-IS=Sendu %1 sem JSON-heiltölu, eða slepptu lyklinum.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Copy Msg Common ori - NamedType NotIntegerNextTok</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 790225063 - NamedType 1177483721" size-unit="char" translate="yes" xml:space="preserve">
+          <source>This request needs its own transaction. Call it outside a rollback chain (Omit Commit off).</source>
+          <target>Þessi beiðni þarf eigin færslu. Kallaðu á hana utan afturkallanlegrar keðju (Omit Commit slökkt).</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Þessi beiðni þarf eigin færslu. Kallaðu á hana utan afturkallanlegrar keðju (Omit Commit slökkt).</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Copy Msg Common ori - NamedType OpenTxNextTok</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 790225063 - NamedType 1603624325" size-unit="char" translate="yes" xml:space="preserve">
+          <source>%1: the request was refused and nothing was written.</source>
+          <target>%1: beiðninni var hafnað og engu var skrifað.</target>
+          <note from="Developer" annotates="general" priority="2">%1 = aggregate issue code, is-IS=%1: beiðninni var hafnað og engu var skrifað.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Copy Msg Common ori - NamedType RefusedErr</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 790225063 - NamedType 2227752250" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Too many source rows for a foreground run. Use Orchestrator.CopyMapping.Enqueue.</source>
+          <target>Of margar upprunafærslur fyrir keyrslu í forgrunni. Notaðu Orchestrator.CopyMapping.Enqueue.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Of margar upprunafærslur fyrir keyrslu í forgrunni. Notaðu Orchestrator.CopyMapping.Enqueue.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Copy Msg Common ori - NamedType UseEnqueueNextTok</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 790225063 - NamedType 320330663" size-unit="char" translate="yes" xml:space="preserve">
+          <source>The mapping changed after Preview. Run Orchestrator.CopyMapping.Preview again and send the new version.</source>
+          <target>Vörpunin breyttist eftir forskoðun. Keyrðu Orchestrator.CopyMapping.Preview aftur og sendu nýju útgáfuna.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Vörpunin breyttist eftir forskoðun. Keyrðu Orchestrator.CopyMapping.Preview aftur og sendu nýju útgáfuna.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Copy Msg Common ori - NamedType VersionNextTok</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 790225063 - NamedType 2145545894" size-unit="char" translate="yes" xml:space="preserve">
+          <source>a whole number</source>
+          <target>heil tala</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=heil tala</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Copy Msg Common ori - NamedType WholeNumberTok</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 3866586980 - NamedType 1698601683" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Parameter "batchSize" must be between 1 and 5000.</source>
+          <target>Færibreytan "batchSize" verður að vera á milli 1 og 5000.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Færibreytan "batchSize" verður að vera á milli 1 og 5000.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Copy Msg Handler ori - NamedType BatchErr</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 3866586980 - NamedType 993276150" size-unit="char" translate="yes" xml:space="preserve">
+          <source>1 to 5000</source>
+          <target>1 til 5000</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=1 til 5000</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Copy Msg Handler ori - NamedType BatchExpectedTok</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 3866586980 - NamedType 2038474341" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Send a batchSize from 1 to 5000, or leave it out.</source>
+          <target>Sendu batchSize frá 1 til 5000, eða slepptu því.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Sendu batchSize frá 1 til 5000, eða slepptu því.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Copy Msg Handler ori - NamedType BatchNextTok</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 3866586980 - NamedType 1782793921" size-unit="char" translate="yes" xml:space="preserve">
+          <source>The mapping is Blocked: clear Blocked with Data.Records.Set when the copy may run, then call Preview again.</source>
+          <target>Vörpunin er lokuð: hreinsaðu Blocked með Data.Records.Set þegar afritun má keyra og kallaðu aftur á Preview.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Vörpunin er lokuð: hreinsaðu Blocked með Data.Records.Set þegar afritun má keyra og kallaðu aftur á Preview.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Copy Msg Handler ori - NamedType BlockedNextTok</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 3866586980 - NamedType 2832232127" size-unit="char" translate="yes" xml:space="preserve">
+          <source>expectedCount from Orchestrator.CopyMapping.Preview</source>
+          <target>expectedCount úr Orchestrator.CopyMapping.Preview</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=expectedCount úr Orchestrator.CopyMapping.Preview</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Copy Msg Handler ori - NamedType CountExpectedTok</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 3866586980 - NamedType 251673366" size-unit="char" translate="yes" xml:space="preserve">
+          <source>PreconditionFailed: expectedCount does not match the source rows in scope; nothing was written.</source>
+          <target>PreconditionFailed: expectedCount passar ekki við upprunafærslurnar; engu var skrifað.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=PreconditionFailed: expectedCount passar ekki við upprunafærslurnar; engu var skrifað.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Copy Msg Handler ori - NamedType CountMismatchErr</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 3866586980 - NamedType 1693225092" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Fix the issues (field rules, source filter, destination), then call Preview again.</source>
+          <target>Lagaðu villurnar (reitareglur, upprunasíu, viðtökutöflu) og kallaðu aftur á Preview.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Lagaðu villurnar (reitareglur, upprunasíu, viðtökutöflu) og kallaðu aftur á Preview.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Copy Msg Handler ori - NamedType FixNextTok</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 3866586980 - NamedType 3158519713" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Parameter "last" must be between 1 and 50.</source>
+          <target>Færibreytan "last" verður að vera á milli 1 og 50.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Færibreytan "last" verður að vera á milli 1 og 50.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Copy Msg Handler ori - NamedType LastErr</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 3866586980 - NamedType 1216081024" size-unit="char" translate="yes" xml:space="preserve">
+          <source>1 to 50</source>
+          <target>1 til 50</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=1 til 50</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Copy Msg Handler ori - NamedType LastExpectedTok</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 3866586980 - NamedType 2943209039" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Send last from 1 to 50, or leave it out.</source>
+          <target>Sendu last frá 1 til 50, eða slepptu því.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Sendu last frá 1 til 50, eða slepptu því.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Copy Msg Handler ori - NamedType LastNextTok</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 3866586980 - NamedType 4259682397" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Parameter "level" has value "%1", which is not supported.</source>
+          <target>Færibreytan "level" hefur gildið "%1", sem er ekki stutt.</target>
+          <note from="Developer" annotates="general" priority="2">%1 = received value, is-IS=Færibreytan "level" hefur gildið "%1", sem er ekki stutt.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Copy Msg Handler ori - NamedType LevelErr</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 3866586980 - NamedType 2397513004" size-unit="char" translate="yes" xml:space="preserve">
+          <source>schema, simulate or trial</source>
+          <target>schema, simulate eða trial</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=schema, simulate eða trial</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Copy Msg Handler ori - NamedType LevelExpectedTok</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 3866586980 - NamedType 2089048075" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Send level schema, simulate or trial, or leave it out for simulate.</source>
+          <target>Sendu level schema, simulate eða trial, eða slepptu því fyrir simulate.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Sendu level schema, simulate eða trial, eða slepptu því fyrir simulate.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Copy Msg Handler ori - NamedType LevelNextTok</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 3866586980 - NamedType 1830439019" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Parameter "%1" is required.</source>
+          <target>Færibreytan "%1" er nauðsynleg.</target>
+          <note from="Developer" annotates="general" priority="2">%1 = parameter name, is-IS=Færibreytan "%1" er nauðsynleg.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Copy Msg Handler ori - NamedType MissingErr</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 3866586980 - NamedType 1268065592" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Parameter "onError" has value "%1", which is not supported.</source>
+          <target>Færibreytan "onError" hefur gildið "%1", sem er ekki stutt.</target>
+          <note from="Developer" annotates="general" priority="2">%1 = received value, is-IS=Færibreytan "onError" hefur gildið "%1", sem er ekki stutt.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Copy Msg Handler ori - NamedType OnErrorErr</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 3866586980 - NamedType 4016357737" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Stop or SkipRow</source>
+          <target>Stop eða SkipRow</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Stop eða SkipRow</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Copy Msg Handler ori - NamedType OnErrorExpectedTok</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 3866586980 - NamedType 1328170458" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Send onError Stop or SkipRow, or leave it out.</source>
+          <target>Sendu onError Stop eða SkipRow, eða slepptu því.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Sendu onError Stop eða SkipRow, eða slepptu því.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Copy Msg Handler ori - NamedType OnErrorNextTok</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 3866586980 - NamedType 4240389031" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Call Orchestrator.CopyMapping.Preview and send its expectedCount and version unchanged.</source>
+          <target>Kallaðu á Orchestrator.CopyMapping.Preview og sendu expectedCount og version óbreytt.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Kallaðu á Orchestrator.CopyMapping.Preview og sendu expectedCount og version óbreytt.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Copy Msg Handler ori - NamedType PreviewNextTok</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 3866586980 - NamedType 3151731093" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Parameter "sampleSize" must be between 1 and 1000.</source>
+          <target>Færibreytan "sampleSize" verður að vera á milli 1 og 1000.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Færibreytan "sampleSize" verður að vera á milli 1 og 1000.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Copy Msg Handler ori - NamedType SampleErr</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 3866586980 - NamedType 2484285364" size-unit="char" translate="yes" xml:space="preserve">
+          <source>1 to 1000</source>
+          <target>1 til 1000</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=1 til 1000</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Copy Msg Handler ori - NamedType SampleExpectedTok</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 3866586980 - NamedType 3116988963" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Send a sampleSize from 1 to 1000, or leave it out.</source>
+          <target>Sendu sampleSize frá 1 til 1000, eða slepptu því.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Sendu sampleSize frá 1 til 1000, eða slepptu því.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Copy Msg Handler ori - NamedType SampleNextTok</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 3866586980 - NamedType 1065029128" size-unit="char" translate="yes" xml:space="preserve">
+          <source>version from Orchestrator.CopyMapping.Preview</source>
+          <target>version úr Orchestrator.CopyMapping.Preview</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=version úr Orchestrator.CopyMapping.Preview</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Copy Msg Handler ori - NamedType VersionExpectedTok</note>
         </trans-unit>
         <trans-unit id="Codeunit 2797933787 - NamedType 1913014239" size-unit="char" translate="yes" xml:space="preserve">
           <source>Copy plan %1 occurs twice in the parent hierarchy.</source>
@@ -2522,6 +2828,90 @@
           <target>Umbreyta afritunarreitum</target>
           <note from="Developer" annotates="general" priority="2">is-IS=Umbreyta afritunarreitum</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit Copy Plan Generator ori - NamedType TransformDescriptionLbl</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 1567124894 - Method 4077369804 - NamedType 3569966352" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Preview a copy mapping: counts, issues and version, no row values.</source>
+          <target>Forskoða afritunarvörpun: fjölda, villur og útgáfu, engin gildi.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Forskoða afritunarvörpun: fjölda, villur og útgáfu, engin gildi.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Copy Preview Msg ori - Method GetDescription - NamedType DescriptionLbl</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 1567124894 - Method 1158096087 - NamedType 1813029455" size-unit="char" translate="yes" xml:space="preserve">
+          <source>NoFieldRules / Policy / ClassificationDowngrade / OpenTransaction: the request was refused and nothing was written.</source>
+          <target>NoFieldRules / Policy / ClassificationDowngrade / OpenTransaction: beiðninni var hafnað og ekkert var skrifað.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=NoFieldRules / Policy / ClassificationDowngrade / OpenTransaction: beiðninni var hafnað og ekkert var skrifað.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Copy Preview Msg ori - Method GetErrors - NamedType PreconditionFailedLbl</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 1567124894 - Method 1158096087 - NamedType 1783655488" size-unit="char" translate="yes" xml:space="preserve">
+          <source>The mapping has no field rules, a protected or permission-denied table, a rule that copies a sensitive field into an open field (ClassificationDowngrade), or the call is inside an open transaction (Omit Commit), at any level.</source>
+          <target>Vörpunin hefur engar reitareglur, varða töflu eða töflu sem heimildir hafna, reglu sem afritar viðkvæman reit í opinn reit (ClassificationDowngrade), eða kallið er innan opinnar færslu (Omit Commit), á hvaða stigi sem er.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Vörpunin hefur engar reitareglur, varða töflu eða töflu sem heimildir hafna, reglu sem afritar viðkvæman reit í opinn reit (ClassificationDowngrade), eða kallið er innan opinnar færslu (Omit Commit), á hvaða stigi sem er.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Copy Preview Msg ori - Method GetErrors - NamedType PreconditionFailedCauseLbl</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 1567124894 - Method 1158096087 - NamedType 4182609902" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Fix the mapping or call again without Omit Commit.</source>
+          <target>Lagaðu vörpunina eða kallaðu aftur án Omit Commit.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Lagaðu vörpunina eða kallaðu aftur án Omit Commit.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Copy Preview Msg ori - Method GetErrors - NamedType PreconditionFailedFixLbl</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 1567124894 - Method 1027590672 - NamedType 1290244428" size-unit="char" translate="yes" xml:space="preserve">
+          <source>copy mapping preview, take over legacy data, copy table, would insert, would modify</source>
+          <target>forskoða afritun, taka yfir eldri gögn, afrita töflu, myndi stofna, myndi breyta</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=forskoða afritun, taka yfir eldri gögn, afrita töflu, myndi stofna, myndi breyta</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Copy Preview Msg ori - Method GetKeywords - NamedType KeywordsLbl</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 1567124894 - Method 3650283039 - NamedType 2344026547" size-unit="char" translate="yes" xml:space="preserve">
+          <source>level schema runs the checks only; simulate adds the rows in scope and whether each destination exists; trial also assigns every rule into a temporary record without Validate, Insert or Modify, and reports conversion and length failures as issue codes with field names. Every level runs its checks in an isolated scope that needs its own transaction, so under Omit Commit (or any open write transaction) schema, simulate and trial answer OpenTransaction and write nothing. Without Omit Commit Preview is playbook-safe: it writes nothing and echoes no value. Child mappings are separate mappings: preview each by its own code. includeSystemIds is not supported and is refused.</source>
+          <target>level schema keyrir aðeins athuganirnar; simulate bætir við línunum í umfangi og hvort hver áfangastaður sé til; trial úthlutar auk þess hverri reglu í tímabundna línu án Validate, Insert eða Modify og skilar umbreytingar- og lengdarvillum sem villukóðum með reitarheitum. Hvert stig keyrir athuganir sínar í einangruðu umfangi sem þarf eigin færslu, svo með Omit Commit (eða í hvaða opinni skrifafærslu sem er) svara schema, simulate og trial OpenTransaction og skrifa ekkert. Án Omit Commit er Preview öruggt í keðju: það skrifar ekkert og skilar engu gildi. Undirvarpanir eru sérstakar varpanir: forskoðaðu hverja með eigin kóða. includeSystemIds er ekki stutt og er hafnað.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=level schema keyrir aðeins athuganirnar; simulate bætir við línunum í umfangi og hvort hver áfangastaður sé til; trial úthlutar auk þess hverri reglu í tímabundna línu án Validate, Insert eða Modify og skilar umbreytingar- og lengdarvillum sem villukóðum með reitarheitum. Hvert stig keyrir athuganir sínar í einangruðu umfangi sem þarf eigin færslu, svo með Omit Commit (eða í hvaða opinni skrifafærslu sem er) svara schema, simulate og trial OpenTransaction og skrifa ekkert. Án Omit Commit er Preview öruggt í keðju: það skrifar ekkert og skilar engu gildi. Undirvarpanir eru sérstakar varpanir: forskoðaðu hverja með eigin kóða. includeSystemIds er ekki stutt og er hafnað.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Copy Preview Msg ori - Method GetNotes - NamedType NotesLbl</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 1567124894 - Method 79446908 - NamedType 895773054" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Preview a Copy Table Mapping you own: checks, counts of rows that would be inserted, modified or skipped, issues and the version to confirm in Run or Enqueue. Read-only; never returns row values.</source>
+          <target>Forskoðaðu afritunarvörpun sem þú átt: athuganir, fjölda færslna sem yrðu stofnaðar, breyttar eða sleppt, villur og útgáfuna sem staðfesta þarf í Run eða Enqueue. Lesaðgerð; skilar aldrei gildum.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Forskoðaðu afritunarvörpun sem þú átt: athuganir, fjölda færslna sem yrðu stofnaðar, breyttar eða sleppt, villur og útgáfuna sem staðfesta þarf í Run eða Enqueue. Lesaðgerð; skilar aldrei gildum.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Copy Preview Msg ori - Method GetSelectionDescription - NamedType SelectionLbl</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 3515307993 - Method 4077369804 - NamedType 3569966352" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Read a copy run by runId or the last runs of a mapping: status, counts, issues.</source>
+          <target>Lesa afritunarkeyrslu eftir runId eða síðustu keyrslur vörpunar: stöðu, fjölda, villur.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Lesa afritunarkeyrslu eftir runId eða síðustu keyrslur vörpunar: stöðu, fjölda, villur.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Copy Run Get Msg ori - Method GetDescription - NamedType DescriptionLbl</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 3515307993 - Method 1027590672 - NamedType 1290244428" size-unit="char" translate="yes" xml:space="preserve">
+          <source>copy run, copy progress, take over legacy data, copy status</source>
+          <target>afritunarkeyrsla, framvinda afritunar, staða afritunar, afritunarsaga</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=afritunarkeyrsla, framvinda afritunar, staða afritunar, afritunarsaga</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Copy Run Get Msg ori - Method GetKeywords - NamedType KeywordsLbl</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 3515307993 - Method 3650283039 - NamedType 2344026547" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Ownership is the user who last saved the run (SystemModifiedBy); no admin exception. issues hold codes, field names and counts only. CopyRun.Get is the only copy type that also works under Omit Commit; Preview, Run and Enqueue answer OpenTransaction there.</source>
+          <target>Eigandi er notandinn sem síðast vistaði keyrsluna (SystemModifiedBy); engin undanþága fyrir stjórnendur. issues innihalda aðeins kóða, reitarheiti og fjölda. CopyRun.Get er eina afritunartegundin sem virkar líka með Omit Commit; Preview, Run og Enqueue svara þar OpenTransaction.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Eigandi er notandinn sem síðast vistaði keyrsluna (SystemModifiedBy); engin undanþága fyrir stjórnendur. issues innihalda aðeins kóða, reitarheiti og fjölda. CopyRun.Get er eina afritunartegundin sem virkar líka með Omit Commit; Preview, Run og Enqueue svara þar OpenTransaction.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Copy Run Get Msg ori - Method GetNotes - NamedType NotesLbl</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 3515307993 - Method 79446908 - NamedType 895773054" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Read a copy run you own by runId, or the last N runs of a mapping you own: status, counts, issues, progress and duration. Read-only.</source>
+          <target>Lestu afritunarkeyrslu sem þú átt eftir runId, eða síðustu N keyrslur vörpunar sem þú átt: stöðu, fjölda, villur, framvindu og tímalengd. Lesaðgerð.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Lestu afritunarkeyrslu sem þú átt eftir runId, eða síðustu N keyrslur vörpunar sem þú átt: stöðu, fjölda, villur, framvindu og tímalengd. Lesaðgerð.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Copy Run Get Msg ori - Method GetSelectionDescription - NamedType SelectionLbl</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 1602110963 - Method 4077369804 - NamedType 3569966352" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Run a copy mapping in the foreground (up to 5000 source rows).</source>
+          <target>Keyra afritunarvörpun í forgrunni (allt að 5000 upprunafærslur).</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Keyra afritunarvörpun í forgrunni (allt að 5000 upprunafærslur).</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Copy Run Msg ori - Method GetDescription - NamedType DescriptionLbl</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 1602110963 - Method 1027590672 - NamedType 1290244428" size-unit="char" translate="yes" xml:space="preserve">
+          <source>copy mapping run, take over legacy data, copy table, foreground copy</source>
+          <target>keyra afritun, taka yfir eldri gögn, afrita töflu, afritun í forgrunni</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=keyra afritun, taka yfir eldri gögn, afrita töflu, afritun í forgrunni</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Copy Run Msg ori - Method GetKeywords - NamedType KeywordsLbl</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 1602110963 - Method 79446908 - NamedType 895773054" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Run a Copy Table Mapping you own in the foreground after Preview. Requires expectedCount and version from Preview. Refuses a Blocked mapping. Writes the destination table.</source>
+          <target>Keyrðu afritunarvörpun sem þú átt í forgrunni eftir forskoðun. Krefst expectedCount og version úr forskoðun. Hafnar lokaðri vörpun. Skrifar í viðtökutöfluna.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Keyrðu afritunarvörpun sem þú átt í forgrunni eftir forskoðun. Krefst expectedCount og version úr forskoðun. Hafnar lokaðri vörpun. Skrifar í viðtökutöfluna.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Copy Run Msg ori - Method GetSelectionDescription - NamedType SelectionLbl</note>
         </trans-unit>
         <trans-unit id="Codeunit 1152855974 - NamedType 3022036506" size-unit="char" translate="yes" xml:space="preserve">
           <source>Copying #1###### #2###### out of #3#######</source>
@@ -3514,9 +3904,9 @@
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit Help ori - Method BuildCopyAuthoring - NamedType PolicyLbl</note>
         </trans-unit>
         <trans-unit id="Codeunit 293043543 - Method 2427444210 - NamedType 36270934" size-unit="char" translate="yes" xml:space="preserve">
-          <source>Card-token example (use metadata field IDs, never card values): VP-CARDS maps a legacy card table to Treasury Card Token ori, Match Strategy = KeyMap, Conflict Mode = SkipExisting. VP-STATUS maps true → Blocked and false → Active. The eight target rules are ID ← GenerateGuid; Provider ← Constant ValitorPay; Customer No. ← Copy the customer reference with Require Related; Token ← Copy VirtualCardNo; Expiry Month ← Substring ExpDate (1,2); Expiry Year ← Substring ExpDate (3,4); Status ← ValueMap VP-STATUS; Registration Source ← Constant TAKEOVER-VP. The mapping can only be saved while the target is write-open under Foundation policy and the caller has BC permission.</source>
-          <target>Dæmi um kortatákn (notaðu reitakenni lýsigagna, aldrei kortagildi): VP-CARDS varpar eldri kortatöflu í Treasury Card Token ori, Match Strategy = KeyMap, Conflict Mode = SkipExisting. VP-STATUS varpar true → Blocked og false → Active. Átta viðtökureglur eru ID ← GenerateGuid; Provider ← Constant ValitorPay; Customer No. ← Copy tilvísun viðskiptamanns með Require Related; Token ← Copy VirtualCardNo; Expiry Month ← Substring ExpDate (1,2); Expiry Year ← Substring ExpDate (3,4); Status ← ValueMap VP-STATUS; Registration Source ← Constant TAKEOVER-VP. Aðeins má vista vörpunina þegar reglur Foundation leyfa skrif í viðtökutöfluna og notandinn hefur BC-heimild.</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=Dæmi um kortatákn (notaðu reitakenni lýsigagna, aldrei kortagildi): VP-CARDS varpar eldri kortatöflu í Treasury Card Token ori, Match Strategy = KeyMap, Conflict Mode = SkipExisting. VP-STATUS varpar true → Blocked og false → Active. Átta viðtökureglur eru ID ← GenerateGuid; Provider ← Constant ValitorPay; Customer No. ← Copy tilvísun viðskiptamanns með Require Related; Token ← Copy VirtualCardNo; Expiry Month ← Substring ExpDate (1,2); Expiry Year ← Substring ExpDate (3,4); Status ← ValueMap VP-STATUS; Registration Source ← Constant TAKEOVER-VP. Aðeins má vista vörpunina þegar reglur Foundation leyfa skrif í viðtökutöfluna og notandinn hefur BC-heimild.</note>
+          <source>Card-token example (use metadata field IDs, never card values): VP-CARDS maps a legacy card table to Treasury Card Token ori, Match Strategy = KeyMap, Conflict Mode = SkipExisting. VP-STATUS maps true → Blocked and false → Active. The eight target rules are ID ← GenerateGuid; Provider ← Constant ValitorPay; Customer No. ← Copy the customer reference with Require Related; Token ← Copy VirtualCardNo; Expiry Month ← Copy pre-split Integer month; Expiry Year ← Copy pre-split Integer year; Status ← ValueMap VP-STATUS; Registration Source ← Constant TAKEOVER-VP. The mapping can only be saved while the target is write-open under Foundation policy and the caller has BC permission.</source>
+          <target>Dæmi um kortatákn (notaðu reitakenni lýsigagna, aldrei kortagildi): VP-CARDS varpar eldri kortatöflu í Treasury Card Token ori, Match Strategy = KeyMap, Conflict Mode = SkipExisting. VP-STATUS varpar true → Blocked og false → Active. Átta viðtökureglur eru ID ← GenerateGuid; Provider ← Constant ValitorPay; Customer No. ← Copy tilvísun viðskiptamanns með Require Related; Token ← Copy VirtualCardNo; Expiry Month ← Copy úr fyrirfram aðskildum Integer-mánuði; Expiry Year ← Copy úr fyrirfram aðskildu Integer-ári; Status ← ValueMap VP-STATUS; Registration Source ← Constant TAKEOVER-VP. Aðeins má vista vörpunina þegar reglur Foundation leyfa skrif í viðtökutöfluna og notandinn hefur BC-heimild.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Dæmi um kortatákn (notaðu reitakenni lýsigagna, aldrei kortagildi): VP-CARDS varpar eldri kortatöflu í Treasury Card Token ori, Match Strategy = KeyMap, Conflict Mode = SkipExisting. VP-STATUS varpar true → Blocked og false → Active. Átta viðtökureglur eru ID ← GenerateGuid; Provider ← Constant ValitorPay; Customer No. ← Copy tilvísun viðskiptamanns með Require Related; Token ← Copy VirtualCardNo; Expiry Month ← Copy úr fyrirfram aðskildum Integer-mánuði; Expiry Year ← Copy úr fyrirfram aðskildu Integer-ári; Status ← ValueMap VP-STATUS; Registration Source ← Constant TAKEOVER-VP. Aðeins má vista vörpunina þegar reglur Foundation leyfa skrif í viðtökutöfluna og notandinn hefur BC-heimild.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit Help ori - Method BuildCopyAuthoring - NamedType ExampleLbl</note>
         </trans-unit>
         <trans-unit id="Codeunit 293043543 - Method 3740832030 - NamedType 283005876" size-unit="char" translate="yes" xml:space="preserve">
@@ -3801,6 +4191,60 @@
           <note from="Developer" annotates="general" priority="2">is-IS=Settu Bifröst-keðju í biðröð fyrir einskiptis bakgrunnsvinnslu. Skrifaðgerð. Notaðu Orchestrator.Playbook.Run fyrir tafarlausa keyrslu í forgrunni.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit Playbook Enqueue Msg ori - Method GetSelectionDescription - NamedType SelectionLbl</note>
         </trans-unit>
+        <trans-unit id="Codeunit 265265362 - NamedType 3437703629" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Attach them</source>
+          <target>Tengja þær</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Tengja þær</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Playbook Integrity ori - NamedType AttachTxt</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 265265362 - NamedType 4060441015" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Open this playbook card and choose Remove orphaned rows, or create the missing step to attach its saved rows.</source>
+          <target>Opnaðu spjald þessarar keðju og veldu Fjarlægja munaðarlausar línur, eða stofnaðu skrefið sem vantar til að tengja vistaðar línur þess.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Opnaðu spjald þessarar keðju og veldu Fjarlægja munaðarlausar línur, eða stofnaðu skrefið sem vantar til að tengja vistaðar línur þess.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Playbook Integrity ori - NamedType CleanupNextStepTxt</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 265265362 - NamedType 1080983611" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Delete them</source>
+          <target>Eyða þeim</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Eyða þeim</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Playbook Integrity ori - NamedType DeleteTxt</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 265265362 - NamedType 812912163" size-unit="char" translate="yes" xml:space="preserve">
+          <source>an existing step in this playbook</source>
+          <target>skref sem er til í þessari keðju</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=skref sem er til í þessari keðju</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Playbook Integrity ori - NamedType ExistingStepTxt</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 265265362 - NamedType 878526820" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Create the step first. To save a step, its conditions and field transforms together, use one playbook import; steps are saved before their conditions and field transforms and a failure rolls back the whole import.</source>
+          <target>Stofnaðu skrefið fyrst. Til að vista skref, skilyrði þess og reitaumbreytingar saman skaltu nota einn keðjuinnflutning; skref eru vistuð á undan skilyrðum og reitaumbreytingum og villa bakfærir allan innflutninginn.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Stofnaðu skrefið fyrst. Til að vista skref, skilyrði þess og reitaumbreytingar saman skaltu nota einn keðjuinnflutning; skref eru vistuð á undan skilyrðum og reitaumbreytingum og villa bakfærir allan innflutninginn.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Playbook Integrity ori - NamedType ImportNextStepTxt</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 265265362 - NamedType 240155581" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Create step %1 first, or send the step with its conditions and field transforms in one playbook import call.</source>
+          <target>Stofnaðu skref %1 fyrst, eða sendu skrefið með skilyrðum og reitaumbreytingum í einu innflutningskalli keðju.</target>
+          <note from="Developer" annotates="general" priority="2">%1 = step number, is-IS=Stofnaðu skref %1 fyrst, eða sendu skrefið með skilyrðum og reitaumbreytingum í einu innflutningskalli keðju.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Playbook Integrity ori - NamedType MissingStepErr</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 265265362 - NamedType 899382938" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Step %1 is missing but has %2 saved conditions and %3 field transforms.</source>
+          <target>Skref %1 vantar en það hefur %2 vistuð skilyrði og %3 reitaumbreytingar.</target>
+          <note from="Developer" annotates="general" priority="2">%1 = step number, %2 = condition count, %3 = transform count, is-IS=Skref %1 vantar en það hefur %2 vistuð skilyrði og %3 reitaumbreytingar.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Playbook Integrity ori - NamedType OrphanFindingMsg</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 265265362 - NamedType 2584866090" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Renumbering would make a path longer than %1 characters. Shorten the path before renumbering.</source>
+          <target>Endurnúmerun myndi lengja slóð umfram %1 stafi. Styttu slóðina áður en skrefið er endurnúmerað.</target>
+          <note from="Developer" annotates="general" priority="2">%1 = maximum path length, is-IS=Endurnúmerun myndi lengja slóð umfram %1 stafi. Styttu slóðina áður en skrefið er endurnúmerað.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Playbook Integrity ori - NamedType PathTooLongErr</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 265265362 - NamedType 2837034999" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Step %1 has %2 saved conditions and %3 field transforms from earlier.</source>
+          <target>Skref %1 hefur %2 vistuð skilyrði og %3 reitaumbreytingar frá því áður.</target>
+          <note from="Developer" annotates="general" priority="2">%1 = step number, %2 = condition count, %3 = transform count, is-IS=Skref %1 hefur %2 vistuð skilyrði og %3 reitaumbreytingar frá því áður.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Playbook Integrity ori - NamedType SavedRowsMsg</note>
+        </trans-unit>
         <trans-unit id="Codeunit 2939314393 - NamedType 2023570327" size-unit="char" translate="yes" xml:space="preserve">
           <source>%1 condition not met: path "%2" %3 "%4", actual %5.</source>
           <target>%1 skilyrði ekki uppfyllt: slóð "%2" %3 "%4", raunverulegt gildi %5.</target>
@@ -3879,6 +4323,18 @@
           <note from="Developer" annotates="general" priority="2">is-IS=kóði endurtekningarsniðmáts</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit Playbook Msg Handler ori - NamedType TemplateExpectedTok</note>
         </trans-unit>
+        <trans-unit id="Codeunit 4100168724 - NamedType 1041080419" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Recurring template %1 has no schedule.</source>
+          <target>Endurtekningarsniðmát %1 hefur enga tímaáætlun.</target>
+          <note from="Developer" annotates="general" priority="2">%1 = the template code received, is-IS=Endurtekningarsniðmát %1 hefur enga tímaáætlun.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Playbook Msg Handler ori - NamedType TemplateNoScheduleErr</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 4100168724 - NamedType 3513114915" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Set at least one weekday or a next run date formula on the template, or send the code of a template that has a schedule.</source>
+          <target>Stilltu að minnsta kosti einn vikudag eða formúlu næsta keyrsludags á sniðmátinu eða sendu kóða sniðmáts sem hefur tímaáætlun.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Stilltu að minnsta kosti einn vikudag eða formúlu næsta keyrsludags á sniðmátinu eða sendu kóða sniðmáts sem hefur tímaáætlun.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Playbook Msg Handler ori - NamedType TemplateNoScheduleNextStepTok</note>
+        </trans-unit>
         <trans-unit id="Codeunit 4100168724 - NamedType 1069379362" size-unit="char" translate="yes" xml:space="preserve">
           <source>No recurring template has the code %1.</source>
           <target>Ekkert endurtekningarsniðmát hefur kóðann %1.</target>
@@ -3890,6 +4346,12 @@
           <target>Sendu kóða endurtekningarsniðmáts sem er til.</target>
           <note from="Developer" annotates="general" priority="2">is-IS=Sendu kóða endurtekningarsniðmáts sem er til.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit Playbook Msg Handler ori - NamedType TemplateNotFoundNextStepTok</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 4100168724 - NamedType 281446891" size-unit="char" translate="yes" xml:space="preserve">
+          <source>the code of a recurring template with at least one weekday or a next run date formula</source>
+          <target>kóði endurtekningarsniðmáts með að minnsta kosti einn vikudag eða formúlu næsta keyrsludags</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=kóði endurtekningarsniðmáts með að minnsta kosti einn vikudag eða formúlu næsta keyrsludags</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Playbook Msg Handler ori - NamedType TemplateWithScheduleExpectedTok</note>
         </trans-unit>
         <trans-unit id="Codeunit 2457996212 - NamedType 2409500461" size-unit="char" translate="yes" xml:space="preserve">
           <source>Preview count %1, Max Count %2: confirmed with expectedCount %3.</source>
@@ -5109,6 +5571,12 @@
           <note from="Developer" annotates="general" priority="2">is-IS=Lista skýrslur sem núverandi notandi sér, mögulega síaðar eftir texta í heiti eða skýringartexta og eftir því hvort þær séu vinnsluskýrslur. Lesaðgerð. Notaðu Orchestrator.Report.Get fyrir eina skýrslu.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit Report List Msg ori - Method GetSelectionDescription - NamedType SelectionLbl</note>
         </trans-unit>
+        <trans-unit id="Codeunit 3520747181 - NamedType 1976773684" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Report %1</source>
+          <target>Skýrsla %1</target>
+          <note from="Developer" annotates="general" priority="2">%1 = report object ID; is-IS=Skýrsla %1</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Report Msg Handler ori - NamedType DefaultFileNameLbl</note>
+        </trans-unit>
         <trans-unit id="Codeunit 3520747181 - NamedType 3567093383" size-unit="char" translate="yes" xml:space="preserve">
           <source>PDF, Excel, Word or XML</source>
           <target>PDF, Excel, Word eða XML</target>
@@ -5169,6 +5637,18 @@
           <note from="Developer" annotates="general" priority="2">is-IS=Vistaðu skýrslu sem skilar úttaki með Orchestrator.Report.SaveAs.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit Report Msg Handler ori - NamedType NotProcessingOnlyNextStepTok</note>
         </trans-unit>
+        <trans-unit id="Codeunit 3520747181 - NamedType 35836027" size-unit="char" translate="yes" xml:space="preserve">
+          <source>inline or staged</source>
+          <target>inline eða staged</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=inline eða staged</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Report Msg Handler ori - NamedType OutputExpectedTok</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 3520747181 - NamedType 2077642686" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Send output inline to get the file in the response, or staged to save it and get a stagingId, or leave output out.</source>
+          <target>Sendu output inline til að fá skrána í svarinu, eða staged til að vista hana og fá stagingId, eða slepptu output.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Sendu output inline til að fá skrána í svarinu, eða staged til að vista hana og fá stagingId, eða slepptu output.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Report Msg Handler ori - NamedType OutputNextStepTok</note>
+        </trans-unit>
         <trans-unit id="Codeunit 3520747181 - NamedType 4143805441" size-unit="char" translate="yes" xml:space="preserve">
           <source>a report that produces output</source>
           <target>skýrsla sem skilar úttaki</target>
@@ -5211,11 +5691,35 @@
           <note from="Developer" annotates="general" priority="2">is-IS=Sendu auðkenni skýrslu sem er til. Orchestrator.Report.List birtir þær.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit Report Msg Handler ori - NamedType ReportNotFoundNextStepTok</note>
         </trans-unit>
+        <trans-unit id="Codeunit 3520747181 - NamedType 2719162984" size-unit="char" translate="yes" xml:space="preserve">
+          <source>The rendered file is %1 bytes, more than the %2 bytes that can be saved. Nothing was saved.</source>
+          <target>Myndaða skráin er %1 bæti, meira en þau %2 bæti sem hægt er að vista. Engu var vistað.</target>
+          <note from="Developer" annotates="general" priority="2">%1 = file size, %2 = limit; is-IS=Myndaða skráin er %1 bæti, meira en þau %2 bæti sem hægt er að vista. Engu var vistað.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Report Msg Handler ori - NamedType StagedTooLargeErr</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 3520747181 - NamedType 1900909465" size-unit="char" translate="yes" xml:space="preserve">
+          <source>a file of at most 25 MB</source>
+          <target>skrá sem er í mesta lagi 25 MB</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=skrá sem er í mesta lagi 25 MB</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Report Msg Handler ori - NamedType StagedTooLargeExpectedTok</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 3520747181 - NamedType 2394456088" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Narrow the report with tableView or the request page options so the file is smaller, or split it into several calls.</source>
+          <target>Þrengdu skýrsluna með tableView eða valkostum beiðnisíðu svo skráin verði minni, eða skiptu henni í nokkur köll.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Þrengdu skýrsluna með tableView eða valkostum beiðnisíðu svo skráin verði minni, eða skiptu henni í nokkur köll.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Report Msg Handler ori - NamedType StagedTooLargeNextStepTok</note>
+        </trans-unit>
         <trans-unit id="Codeunit 3520747181 - NamedType 2855561205" size-unit="char" translate="yes" xml:space="preserve">
           <source>Unsupported format "%1". Use PDF, Excel, Word, or XML.</source>
           <target>Óstutt snið "%1". Notaðu PDF, Excel, Word eða XML.</target>
           <note from="Developer" annotates="general" priority="2">is-IS=Óstutt snið "%1". Notaðu PDF, Excel, Word eða XML.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit Report Msg Handler ori - NamedType UnsupportedFormatErr</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 3520747181 - NamedType 2224467793" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Unsupported output "%1". Use inline or staged.</source>
+          <target>Óstutt úttak "%1". Notaðu inline eða staged.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Óstutt úttak "%1". Notaðu inline eða staged.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Report Msg Handler ori - NamedType UnsupportedOutputErr</note>
         </trans-unit>
         <trans-unit id="Codeunit 3520747181 - Method 1925016623 - NamedType 625280694" size-unit="char" translate="yes" xml:space="preserve">
           <source>Request must include "reportId".</source>
@@ -5314,16 +5818,22 @@
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit Report Run Msg ori - Method GetSelectionDescription - NamedType SelectionLbl</note>
         </trans-unit>
         <trans-unit id="Codeunit 3308826164 - NamedType 4093078032" size-unit="char" translate="yes" xml:space="preserve">
-          <source>Inline document bytes; datacontenttype is application/pdf (PDF), application/vnd.openxmlformats-officedocument.wordprocessingml.document (Word), application/vnd.openxmlformats-officedocument.spreadsheetml.sheet (Excel), or application/xml (XML).</source>
-          <target>Skjalsgögn beint í svari; datacontenttype er application/pdf (PDF), application/vnd.openxmlformats-officedocument.wordprocessingml.document (Word), application/vnd.openxmlformats-officedocument.spreadsheetml.sheet (Excel) eða application/xml (XML).</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=Skjalsgögn beint í svari; datacontenttype er application/pdf (PDF), application/vnd.openxmlformats-officedocument.wordprocessingml.document (Word), application/vnd.openxmlformats-officedocument.spreadsheetml.sheet (Excel) eða application/xml (XML).</note>
+          <source>Inline document bytes (up to 1 MiB, otherwise or on request the file is saved and stagingId is returned); datacontenttype is application/pdf (PDF), application/vnd.openxmlformats-officedocument.wordprocessingml.document (Word), application/vnd.openxmlformats-officedocument.spreadsheetml.sheet (Excel), or application/xml (XML).</source>
+          <target>Skjalsgögn beint í svari (upp að 1 MiB, annars eða sé þess óskað er skráin vistuð og stagingId skilað); datacontenttype er application/pdf (PDF), application/vnd.openxmlformats-officedocument.wordprocessingml.document (Word), application/vnd.openxmlformats-officedocument.spreadsheetml.sheet (Excel) eða application/xml (XML).</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Skjalsgögn beint í svari (upp að 1 MiB, annars eða sé þess óskað er skráin vistuð og stagingId skilað); datacontenttype er application/pdf (PDF), application/vnd.openxmlformats-officedocument.wordprocessingml.document (Word), application/vnd.openxmlformats-officedocument.spreadsheetml.sheet (Excel) eða application/xml (XML).</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit Report SaveAs Msg ori - NamedType BinaryHelpLbl</note>
         </trans-unit>
         <trans-unit id="Codeunit 3308826164 - NamedType 3413981584" size-unit="char" translate="yes" xml:space="preserve">
-          <source>For document reports, tableView must select the document. PDF and other output return inline; no size hint is available before rendering. A slow tenant may require a longer client timeout. The response MIME type matches the requested format. File size is the rendered stream byte length; the MCP reply size field depends on the MCP runtime (mcp-stateless#265), not on this binary response.</source>
-          <target>Fyrir skjalaskýrslur verður tableView að velja skjalið. PDF og önnur úttaksgögn koma beint í svari; engin stærðarvísbending er tiltæk fyrir myndun. Hægur leigjandi getur krafist lengri biðtíma biðlara. MIME-gerð svarsins samsvarar umbeðnu sniði. Skráarstærð er bætafjöldi myndaðs gagnastraums; stærðarreitur MCP-svarsins er háður MCP-keyrsluumhverfinu (mcp-stateless#265), ekki þessu tvíundarsvari.</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=Fyrir skjalaskýrslur verður tableView að velja skjalið. PDF og önnur úttaksgögn koma beint í svari; engin stærðarvísbending er tiltæk fyrir myndun. Hægur leigjandi getur krafist lengri biðtíma biðlara. MIME-gerð svarsins samsvarar umbeðnu sniði. Skráarstærð er bætafjöldi myndaðs gagnastraums; stærðarreitur MCP-svarsins er háður MCP-keyrsluumhverfinu (mcp-stateless#265), ekki þessu tvíundarsvari.</note>
+          <source>For document reports, tableView must select the document. The file comes back inline up to 1 MiB (1,048,576 bytes); a larger file, or output = staged, is saved for later use and the answer carries stagingId instead of the bytes. A slow tenant may require a longer client timeout. The response MIME type matches the requested format. File size is the rendered stream byte length; the MCP reply size field depends on the MCP runtime (mcp-stateless#265), not on this binary response.</source>
+          <target>Fyrir skjalaskýrslur verður tableView að velja skjalið. Skráin kemur beint í svari upp að 1 MiB (1.048.576 bætum); stærri skrá, eða output = staged, er vistuð til síðari nota og svarið inniheldur stagingId í stað gagnanna. Hægur leigjandi getur krafist lengri biðtíma biðlara. MIME-gerð svarsins samsvarar umbeðnu sniði. Skráarstærð er bætafjöldi myndaðs gagnastraums; stærðarreitur MCP-svarsins er háður MCP-keyrsluumhverfinu (mcp-stateless#265), ekki þessu tvíundarsvari.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Fyrir skjalaskýrslur verður tableView að velja skjalið. Skráin kemur beint í svari upp að 1 MiB (1.048.576 bætum); stærri skrá, eða output = staged, er vistuð til síðari nota og svarið inniheldur stagingId í stað gagnanna. Hægur leigjandi getur krafist lengri biðtíma biðlara. MIME-gerð svarsins samsvarar umbeðnu sniði. Skráarstærð er bætafjöldi myndaðs gagnastraums; stærðarreitur MCP-svarsins er háður MCP-keyrsluumhverfinu (mcp-stateless#265), ekki þessu tvíundarsvari.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit Report SaveAs Msg ori - NamedType OutputHelpLbl</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 3308826164 - NamedType 923269863" size-unit="char" translate="yes" xml:space="preserve">
+          <source>inline returns the file in the response (default). staged saves the file and returns stagingId. A file above 1 MiB is saved automatically. Case-insensitive.</source>
+          <target>inline skilar skránni í svarinu (sjálfgefið). staged vistar skrána og skilar stagingId. Skrá yfir 1 MiB er vistuð sjálfkrafa. Há- og lágstafir skipta ekki máli.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=inline skilar skránni í svarinu (sjálfgefið). staged vistar skrána og skilar stagingId. Skrá yfir 1 MiB er vistuð sjálfkrafa. Há- og lágstafir skipta ekki máli.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Report SaveAs Msg ori - NamedType OutputParameterHelpLbl</note>
         </trans-unit>
         <trans-unit id="Codeunit 3308826164 - NamedType 1007226324" size-unit="char" translate="yes" xml:space="preserve">
           <source>For a document report, send tableView to select the document, for example WHERE(No.=CONST(XINV001)). Applied to the first data item; ignored when there is no data item table.</source>
@@ -7257,6 +7767,18 @@
           <note from="Developer" annotates="general" priority="2">is-IS=Bifröst keðja</note>
           <note from="Xliff Generator" annotates="general" priority="3">Page Playbook Card ori - Property Caption</note>
         </trans-unit>
+        <trans-unit id="Page 853968823 - NamedType 3888874082" size-unit="char" translate="yes" xml:space="preserve">
+          <source>No problems found.</source>
+          <target>Engin vandamál fundust.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Engin vandamál fundust.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Page Playbook Card ori - NamedType NoFindingsMsg</note>
+        </trans-unit>
+        <trans-unit id="Page 853968823 - NamedType 2133895611" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Remove all saved conditions and field transforms whose step is missing from this playbook?</source>
+          <target>Fjarlægja öll vistuð skilyrði og reitaumbreytingar sem vantar skref í þessari keðju?</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Fjarlægja öll vistuð skilyrði og reitaumbreytingar sem vantar skref í þessari keðju?</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Page Playbook Card ori - NamedType RemoveOrphansQst</note>
+        </trans-unit>
         <trans-unit id="Page 853968823 - NamedType 3303549463" size-unit="char" translate="yes" xml:space="preserve">
           <source>Playbook %1 completed with status: %2.</source>
           <target>Keðja %1 lauk með stöðu: %2.</target>
@@ -7371,6 +7893,18 @@
           <note from="Developer" annotates="general" priority="2">is-IS=Vinnsluraðarstjórafærsla</note>
           <note from="Xliff Generator" annotates="general" priority="3">Page Playbook Card ori - Action OpenOrchestratorEntry - Property Caption</note>
         </trans-unit>
+        <trans-unit id="Page 853968823 - Action 2112221944 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Remove saved conditions and field transforms whose step is missing. Execution history is kept.</source>
+          <target>Fjarlægja vistuð skilyrði og reitaumbreytingar sem vantar skref. Keyrslusaga er varðveitt.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Fjarlægja vistuð skilyrði og reitaumbreytingar sem vantar skref. Keyrslusaga er varðveitt.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Page Playbook Card ori - Action RemoveOrphanedRows - Property ToolTip</note>
+        </trans-unit>
+        <trans-unit id="Page 853968823 - Action 2112221944 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Remove orphaned rows</source>
+          <target>Fjarlægja munaðarlausar línur</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Fjarlægja munaðarlausar línur</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Page Playbook Card ori - Action RemoveOrphanedRows - Property Caption</note>
+        </trans-unit>
         <trans-unit id="Page 853968823 - Action 746829113 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
           <source>Execute the playbook immediately in the foreground.</source>
           <target>Keyra keðjuna strax í forgrunni.</target>
@@ -7394,6 +7928,18 @@
           <target>Tímasetja</target>
           <note from="Developer" annotates="general" priority="2">is-IS=Tímasetja</note>
           <note from="Xliff Generator" annotates="general" priority="3">Page Playbook Card ori - Action ScheduleAction - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Page 853968823 - Action 2911054174 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Check this playbook and show what needs fixing, including saved rows whose step is missing.</source>
+          <target>Athuga þessa keðju og sýna hvað þarf að laga, þar á meðal vistaðar línur sem vantar skref.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Athuga þessa keðju og sýna hvað þarf að laga, þar á meðal vistaðar línur sem vantar skref.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Page Playbook Card ori - Action VerifyPlaybook - Property ToolTip</note>
+        </trans-unit>
+        <trans-unit id="Page 853968823 - Action 2911054174 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Verify</source>
+          <target>Sannreyna</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Sannreyna</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Page Playbook Card ori - Action VerifyPlaybook - Property Caption</note>
         </trans-unit>
         <trans-unit id="Page 853968823 - Action 3383493608 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
           <source>Process</source>
@@ -7972,9 +8518,9 @@
           <note from="Xliff Generator" annotates="general" priority="3">Page Playbook Steps Subpage ori - Control Next Step No. (Success) - Property ToolTip</note>
         </trans-unit>
         <trans-unit id="Page 17830481 - Control 250551527 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
-          <source>Specifies the step sequence number.</source>
-          <target>Tilgreinir raðnúmer skrefsins.</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=Tilgreinir raðnúmer skrefsins.</note>
+          <source>Specifies the step sequence number. Renumbering moves its conditions and field transforms and updates references. Save the step before adding conditions or field transforms. A playbook import saves steps before their children in one transaction; a failed row rolls back the whole import.</source>
+          <target>Tilgreinir raðnúmer skrefsins. Endurnúmerun flytur skilyrði og reitaumbreytingar þess og uppfærir tilvísanir. Vistaðu skrefið áður en skilyrðum eða reitaumbreytingum er bætt við. Keðjuinnflutningur vistar skref á undan undirlínum í einni færslu; villa í línu bakfærir allan innflutninginn.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Tilgreinir raðnúmer skrefsins. Endurnúmerun flytur skilyrði og reitaumbreytingar þess og uppfærir tilvísanir. Vistaðu skrefið áður en skilyrðum eða reitaumbreytingum er bætt við. Keðjuinnflutningur vistar skref á undan undirlínum í einni færslu; villa í línu bakfærir allan innflutninginn.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Page Playbook Steps Subpage ori - Control Step No. - Property ToolTip</note>
         </trans-unit>
         <trans-unit id="Page 17830481 - Control 3674987782 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
@@ -8216,6 +8762,12 @@
           <target>Endurtekningarsniðmát vinnsluraða</target>
           <note from="Developer" annotates="general" priority="2">is-IS=Endurtekningarsniðmát vinnsluraða</note>
           <note from="Xliff Generator" annotates="general" priority="3">Page Recurring Template ori - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Page 905065511 - Method 4177352842 - NamedType 3845676648" size-unit="char" translate="yes" xml:space="preserve">
+          <source>This template has no schedule. Close anyway?</source>
+          <target>Þetta sniðmát hefur enga tímaáætlun. Loka samt?</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Þetta sniðmát hefur enga tímaáætlun. Loka samt?</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Page Recurring Template ori - Method OnQueryClosePage - NamedType NoScheduleCloseQst</note>
         </trans-unit>
         <trans-unit id="Page 905065511 - Control 2445482498 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
           <source>General</source>
@@ -8906,6 +9458,12 @@
           <target>Vinnsluraðarfærslu hefur verið eytt. Ný færsla verður búin til af vinnsluraðaranum.</target>
           <note from="Developer" annotates="general" priority="2">is-IS=Vinnsluraðarfærslu hefur verið eytt. Ný færsla verður búin til af vinnsluraðaranum.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Page Scheduled Entry Card ori - NamedType EntryRemovedMsg</note>
+        </trans-unit>
+        <trans-unit id="Page 2105910135 - Method 4177352842 - NamedType 3845676648" size-unit="char" translate="yes" xml:space="preserve">
+          <source>This entry has no schedule. Close anyway?</source>
+          <target>Þessi færsla hefur enga tímaáætlun. Loka samt?</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Þessi færsla hefur enga tímaáætlun. Loka samt?</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Page Scheduled Entry Card ori - Method OnQueryClosePage - NamedType NoScheduleCloseQst</note>
         </trans-unit>
         <trans-unit id="Page 2105910135 - Control 2445482498 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
           <source>General</source>
@@ -12812,6 +13370,12 @@
           <target>Lokað</target>
           <note from="Developer" annotates="general" priority="2">is-IS=Lokað</note>
           <note from="Xliff Generator" annotates="general" priority="3">Enum Copy Issue Code ori - EnumValue Blocked - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Enum 3282259055 - EnumValue 3295818067 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>ClassificationDowngrade</source>
+          <target>Flokkunarlækkun</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Flokkunarlækkun</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Enum Copy Issue Code ori - EnumValue ClassificationDowngrade - Property Caption</note>
         </trans-unit>
         <trans-unit id="Enum 3282259055 - EnumValue 213671212 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
           <source>Conversion</source>

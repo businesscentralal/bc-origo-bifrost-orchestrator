@@ -63,7 +63,10 @@ codeunit 10035595 "Report SaveAs Msg ori" implements "Msg Interface ori", "Msg D
         ContractMgt: Codeunit "Msg Contract Mgt ori";
         Parts: Codeunit "Orch B2 Contract Parts ori";
         Formats: List of [Text];
+        OutputModes: List of [Text];
     begin
+        OutputModes.Add('inline');
+        OutputModes.Add('staged');
         Formats.Add('PDF');
         Formats.Add('Excel');
         Formats.Add('Word');
@@ -75,6 +78,7 @@ codeunit 10035595 "Report SaveAs Msg ori" implements "Msg Interface ori", "Msg D
         Parameters.Add(ContractMgt.Parameter('layoutName', 'string', false, 'Temporary layout override from Orchestrator.ReportLayout.List. The prior session selection and stored defaults are preserved.'));
         Parameters.Add(ContractMgt.Parameter('appId', 'string', false, 'Extension layout application GUID; omitted means a user-defined layout. Used with layoutName.'));
         Parameters.Add(ContractMgt.Parameter('tableView', 'string', false, TableViewHelpLbl));
+        Parameters.Add(Parts.WithChoices(ContractMgt.Parameter('output', 'string', false, OutputParameterHelpLbl), OutputModes, 'inline'));
         exit(true);
     end;
 
@@ -84,6 +88,12 @@ codeunit 10035595 "Report SaveAs Msg ori" implements "Msg Interface ori", "Msg D
         Fields: JsonArray;
     begin
         Parts.AddResponseField(Fields, 'binary', 'binary', BinaryHelpLbl);
+        Parts.AddResponseField(Fields, 'staged', 'boolean', 'true when the file was saved for later use instead of being returned inline. Only present then.');
+        Parts.AddResponseField(Fields, 'stagingId', 'string', 'Id of the saved file (lowercase GUID). Pass it to a later step. List it in the step''s Result Log Paths to read it as @N.stagingId.');
+        Parts.AddResponseField(Fields, 'contentType', 'string', 'MIME type of the saved file.');
+        Parts.AddResponseField(Fields, 'byteSize', 'integer', 'Size of the saved file in bytes.');
+        Parts.AddResponseField(Fields, 'fileName', 'string', 'Report name plus .pdf, .xlsx, .docx or .xml.');
+        Parts.AddResponseField(Fields, 'format', 'string', 'The format used: PDF, Excel, Word or XML.');
         Response := Parts.Response(Fields, 'application/pdf');
         Response.Add('contentTypesByFormat', ContentTypesByFormat());
         exit(true);
@@ -101,6 +111,8 @@ codeunit 10035595 "Report SaveAs Msg ori" implements "Msg Interface ori", "Msg D
         Parts.AddRuntimeError(Errors, 'The report fails while rendering, or tableView is not a valid view.', 'Read the text; check the request page XML and the view.');
         Parts.AddContractError(Errors, "Bifrost Error Code ori"::RecordNotFound, 'Layout <layoutName> not found on report <reportId>.', 'No layout with that name exists for the selected report and appId.', 'Send the name of a layout of this report. Orchestrator.ReportLayout.List lists them.');
         Parts.AddContractError(Errors, "Bifrost Error Code ori"::InvalidParameterFormat, 'appId must be a valid GUID.', 'data.appId is not a valid GUID.', 'Send the app ID of the layout as a GUID, or leave appId out.');
+        Parts.AddContractError(Errors, "Bifrost Error Code ori"::InvalidParameter, 'Unsupported output "<output>". Use inline or staged.', 'data.output is not inline or staged.', 'Send inline or staged, or leave output out.');
+        Parts.AddContractError(Errors, "Bifrost Error Code ori"::PreconditionFailed, 'The rendered file is <size> bytes, more than the <limit> bytes that can be saved. Nothing was saved.', 'The rendered file is larger than 25 MB.', 'Narrow the report with tableView or the request page options so the file is smaller, or split it into several calls.');
         exit(true);
     end;
 
@@ -136,6 +148,7 @@ codeunit 10035595 "Report SaveAs Msg ori" implements "Msg Interface ori", "Msg D
         Steps.Add(ContractMgt.WorkflowStep('Orchestrator.Report.SaveAs', 'forEach customer: {"reportId":206,"format":"PDF","tableView":"WHERE(Sell-to Customer No.=CONST(@_current.no))"}.'));
         Steps.Add(ContractMgt.WorkflowStep('Email.Draft.Set', 'forEach: create the draft with the rendered document as attachment.'));
         Steps.Add(ContractMgt.WorkflowStep('Orchestrator.Email.Send', 'forEach: send the draft.'));
+        Steps.Add(ContractMgt.WorkflowStep('Orchestrator.Report.SaveAs', 'With "output":"staged" the step answers with stagingId instead of the file. List stagingId in the step''s Result Log Paths (stagingId>stagingId); a later step reads @N.stagingId, and the step log holds the id, never the document.'));
         Workflow.Add('steps', Steps);
         Workflow.Add('text', 'A playbook that sends a report to each customer by email.');
         exit(true);
@@ -146,6 +159,7 @@ codeunit 10035595 "Report SaveAs Msg ori" implements "Msg Interface ori", "Msg D
         Parts: Codeunit "Orch B2 Contract Parts ori";
     begin
         Parts.Example(Examples, 'Render a PDF', '{"type":"Orchestrator.Report.SaveAs","data":{"reportId":50100,"format":"PDF"}}', '{"contentType":"application/pdf","size":1024,"base64":"<base64>"}');
+        Parts.Example(Examples, 'Save a PDF for a later step', '{"type":"Orchestrator.Report.SaveAs","data":{"reportId":50100,"format":"PDF","output":"staged"}}', '{"staged":true,"stagingId":"0b6f2a52-6a0e-4c8e-9a53-2f0d3f1d7c11","contentType":"application/pdf","byteSize":182044,"fileName":"Standard Sales - Invoice.pdf","format":"PDF"}');
         exit(true);
     end;
 
@@ -188,7 +202,8 @@ codeunit 10035595 "Report SaveAs Msg ori" implements "Msg Interface ori", "Msg D
 
     var
         Handler: Codeunit "Report Msg Handler ori";
-        OutputHelpLbl: Label 'For document reports, tableView must select the document. PDF and other output return inline; no size hint is available before rendering. A slow tenant may require a longer client timeout. The response MIME type matches the requested format. File size is the rendered stream byte length; the MCP reply size field depends on the MCP runtime (mcp-stateless#265), not on this binary response.', Comment = 'is-IS=Fyrir skjalaskýrslur verður tableView að velja skjalið. PDF og önnur úttaksgögn koma beint í svari; engin stærðarvísbending er tiltæk fyrir myndun. Hægur leigjandi getur krafist lengri biðtíma biðlara. MIME-gerð svarsins samsvarar umbeðnu sniði. Skráarstærð er bætafjöldi myndaðs gagnastraums; stærðarreitur MCP-svarsins er háður MCP-keyrsluumhverfinu (mcp-stateless#265), ekki þessu tvíundarsvari.';
-        BinaryHelpLbl: Label 'Inline document bytes; datacontenttype is application/pdf (PDF), application/vnd.openxmlformats-officedocument.wordprocessingml.document (Word), application/vnd.openxmlformats-officedocument.spreadsheetml.sheet (Excel), or application/xml (XML).', Comment = 'is-IS=Skjalsgögn beint í svari; datacontenttype er application/pdf (PDF), application/vnd.openxmlformats-officedocument.wordprocessingml.document (Word), application/vnd.openxmlformats-officedocument.spreadsheetml.sheet (Excel) eða application/xml (XML).';
+        OutputHelpLbl: Label 'For document reports, tableView must select the document. The file comes back inline up to 1 MiB (1,048,576 bytes); a larger file, or output = staged, is saved for later use and the answer carries stagingId instead of the bytes. A slow tenant may require a longer client timeout. The response MIME type matches the requested format. File size is the rendered stream byte length; the MCP reply size field depends on the MCP runtime (mcp-stateless#265), not on this binary response.', Comment = 'is-IS=Fyrir skjalaskýrslur verður tableView að velja skjalið. Skráin kemur beint í svari upp að 1 MiB (1.048.576 bætum); stærri skrá, eða output = staged, er vistuð til síðari nota og svarið inniheldur stagingId í stað gagnanna. Hægur leigjandi getur krafist lengri biðtíma biðlara. MIME-gerð svarsins samsvarar umbeðnu sniði. Skráarstærð er bætafjöldi myndaðs gagnastraums; stærðarreitur MCP-svarsins er háður MCP-keyrsluumhverfinu (mcp-stateless#265), ekki þessu tvíundarsvari.';
+        OutputParameterHelpLbl: Label 'inline returns the file in the response (default). staged saves the file and returns stagingId. A file above 1 MiB is saved automatically. Case-insensitive.', Comment = 'is-IS=inline skilar skránni í svarinu (sjálfgefið). staged vistar skrána og skilar stagingId. Skrá yfir 1 MiB er vistuð sjálfkrafa. Há- og lágstafir skipta ekki máli.';
+        BinaryHelpLbl: Label 'Inline document bytes (up to 1 MiB, otherwise or on request the file is saved and stagingId is returned); datacontenttype is application/pdf (PDF), application/vnd.openxmlformats-officedocument.wordprocessingml.document (Word), application/vnd.openxmlformats-officedocument.spreadsheetml.sheet (Excel), or application/xml (XML).', Comment = 'is-IS=Skjalsgögn beint í svari (upp að 1 MiB, annars eða sé þess óskað er skráin vistuð og stagingId skilað); datacontenttype er application/pdf (PDF), application/vnd.openxmlformats-officedocument.wordprocessingml.document (Word), application/vnd.openxmlformats-officedocument.spreadsheetml.sheet (Excel) eða application/xml (XML).';
         TableViewHelpLbl: Label 'For a document report, send tableView to select the document, for example WHERE(No.=CONST(XINV001)). Applied to the first data item; ignored when there is no data item table.', Comment = 'is-IS=Fyrir skjalaskýrslu skaltu senda tableView til að velja skjalið, til dæmis WHERE(No.=CONST(XINV001)). Gildir fyrir fyrsta gagnalið; hunsað þegar engin gagnaliðstafla er til.';
 }
