@@ -1565,6 +1565,9 @@ codeunit 96476 "Data Copy Tests ori"
         Entry.Get(JobId);
         Assert.AreEqual(UserId(), Entry."User ID", 'Enqueue job user is the caller');
         Assert.AreEqual(Mapping.RecordId(), Entry."Record ID to Process", 'Job bound to owned mapping');
+        Assert.AreEqual(Entry.Status::Ready, Entry.Status, 'Empty-source job is ready');
+        Assert.IsFalse(IsNullGuid(Entry."System Task ID"), 'Enqueue creates a scheduled task');
+        Assert.IsTrue(TaskScheduler.TaskExists(Entry."System Task ID"), 'The platform task exists');
         Entry.SetStatus(Entry.Status::"On Hold");
         Entry.Delete(true);
         Commit();
@@ -2355,6 +2358,11 @@ codeunit 96476 "Data Copy Tests ori"
         Entry.Get(JobId);
         Assert.AreEqual(UserId(), Entry."User ID", 'Job runs as the caller');
         Assert.IsTrue(Entry."Parameter String".StartsWith('ORI-VERSION='), 'Job carries the version');
+        Assert.AreEqual(Entry.Status::Ready, Entry.Status, 'Confirmed job is ready');
+        Assert.IsFalse(IsNullGuid(Entry."System Task ID"), 'Confirmed enqueue creates a scheduled task');
+        Assert.IsTrue(TaskScheduler.TaskExists(Entry."System Task ID"), 'The platform task exists');
+        // Hold the real task before committing the version change for the direct guard check.
+        Entry.SetStatus(Entry.Status::"On Hold");
         Mapping.Get(Mapping.ID);
         Mapping."Batch Size" := 7;
         Mapping.Modify(true);
@@ -2626,6 +2634,8 @@ codeunit 96476 "Data Copy Tests ori"
         MsgAssertNoLeak(MsgJsonText(Response), Ids, 'Enqueue');
         Assert.IsTrue(Evaluate(JobId, MsgGetText(Response, 'jobQueueEntryId')), 'Job id returned');
         Entry.Get(JobId);
+        Entry.SetStatus(Entry.Status::"On Hold");
+        Commit();
         ClearLastError();
         JobOk := Codeunit.Run(Codeunit::"Copy Table Job Queue ori", Entry);
         if not JobOk then
