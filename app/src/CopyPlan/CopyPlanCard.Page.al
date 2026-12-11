@@ -69,6 +69,17 @@ page 10035604 "Copy Plan Card ori"
     {
         area(Processing)
         {
+            action(GeneratePlaybook)
+            {
+                // hidden, inert: retired with Copy Plan (#286); kept for AppSource compatibility, remove with the Pending pages
+                Visible = false;
+                Enabled = false;
+                Caption = 'Generate Playbook', Comment = 'is-IS=Mynda keðju';
+                ToolTip = 'Creates the copy playbook or replaces its previously generated steps.', Comment = 'is-IS=Býr til afritunarkeðju eða skiptir út áður mynduðum skrefum hennar.';
+                ApplicationArea = All;
+                Image = CreateDocument;
+                AccessByPermission = tabledata "Playbook Step ori" = M;
+            }
             action(OpenPlaybook)
             {
                 Caption = 'Open Playbook', Comment = 'is-IS=Opna keðju';

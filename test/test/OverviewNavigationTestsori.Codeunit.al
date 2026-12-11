@@ -287,31 +287,40 @@ codeunit 96467 "Overview Navigation Tests ori"
         GlobalLanguage(PreviousLanguage);
     end;
 
-    /// <summary>Issue #286 AC2: retired navigation is absent on every entry page in both locales.</summary>
+    /// <summary>Issue #286 AC2: compatibility actions stay hidden and inert while Copy Mapping remains available.</summary>
     [Test]
-    procedure AC286_AC2_CopyPlanActionsAreAbsent()
+    procedure AC286_AC2_CopyPlanActionsStayHidden()
     var
         PageAction: Record "Page Action";
-        PageIds: List of [Integer];
-        PageId: Integer;
+        Overview: TestPage "Bifrost ori";
+        Setup: TestPage "Setup ori";
         LanguageIds: List of [Integer];
         LanguageId: Integer;
         PreviousLanguage: Integer;
     begin
         // Story #286, AC2 | Time: independent of Today/WorkDate | Risk: None.
-        PageIds.Add(Page::"Bifrost ori");
-        PageIds.Add(Page::"Setup ori");
-        PageIds.Add(Page::"Playbooks ori");
         PreviousLanguage := GlobalLanguage();
         LanguageIds.Add(1033);
         LanguageIds.Add(1039);
         foreach LanguageId in LanguageIds do begin
             GlobalLanguage(LanguageId);
-            foreach PageId in PageIds do begin
-                PageAction.SetRange("Page ID", PageId);
-                PageAction.SetRange(Name, 'CopyPlans');
-                Assert.IsTrue(PageAction.IsEmpty(), 'Copy Plans navigation is removed');
-            end;
+            Overview.OpenView();
+            Assert.IsFalse(Overview.CopyPlans.Visible(), 'Retired Overview action stays hidden');
+            Assert.IsFalse(Overview.CopyPlans.Enabled(), 'Retired Overview action stays disabled');
+            Assert.IsTrue(Overview.CopyTablesMapping.Visible(), 'Replacement Copy Tables Mapping stays visible');
+            Overview.Close();
+            Setup.OpenView();
+            Assert.IsFalse(Setup.CopyPlans.Visible(), 'Retired Setup action stays hidden');
+            Assert.IsFalse(Setup.CopyPlans.Enabled(), 'Retired Setup action stays disabled');
+            Setup.Close();
+            // The Pending card has no non-obsolete TestPage surface; verify its retained action has no run target.
+            PageAction.SetRange("Page ID", 10035604);
+            PageAction.SetRange(Name, 'GeneratePlaybook');
+            Assert.IsTrue(PageAction.FindFirst(), 'Released GeneratePlaybook action remains for compatibility');
+            Assert.AreEqual(0, PageAction.RunObjectID, 'Retired generator action has no run target');
+            PageAction.SetRange("Page ID", Page::"Playbooks ori");
+            PageAction.SetRange(Name, 'CopyPlans');
+            Assert.IsTrue(PageAction.IsEmpty(), 'Unreleased Playbooks action is removed');
         end;
         GlobalLanguage(PreviousLanguage);
     end;

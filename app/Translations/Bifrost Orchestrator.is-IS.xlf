@@ -6957,6 +6957,18 @@
           <note from="Developer" annotates="general" priority="2">is-IS=Almennt</note>
           <note from="Xliff Generator" annotates="general" priority="3">Page Copy Plan Card ori - Control General - Property Caption</note>
         </trans-unit>
+        <trans-unit id="Page 3082714482 - Action 2668085354 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Creates the copy playbook or replaces its previously generated steps.</source>
+          <target>Býr til afritunarkeðju eða skiptir út áður mynduðum skrefum hennar.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Býr til afritunarkeðju eða skiptir út áður mynduðum skrefum hennar.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Page Copy Plan Card ori - Action GeneratePlaybook - Property ToolTip</note>
+        </trans-unit>
+        <trans-unit id="Page 3082714482 - Action 2668085354 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Generate Playbook</source>
+          <target>Mynda keðju</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Mynda keðju</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Page Copy Plan Card ori - Action GeneratePlaybook - Property Caption</note>
+        </trans-unit>
         <trans-unit id="Page 3082714482 - Action 3622966387 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
           <source>Opens the generated playbook to verify, run or schedule it.</source>
           <target>Opnar mynduðu keðjuna til að staðfesta, keyra eða tímasetja hana.</target>
@@ -13095,6 +13107,18 @@
           <note from="Developer" annotates="general" priority="2">is-IS=Verkfæri</note>
           <note from="Xliff Generator" annotates="general" priority="3">PageExtension Overview Orchestrator ori - Action Tools - Property Caption</note>
         </trans-unit>
+        <trans-unit id="PageExtension 1348529347 - Action 2836670895 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve" al-object-target="Page 859178725">
+          <source>View copy plans and configure table-to-table playbooks within your permissions.</source>
+          <target>Skoða afritunaráætlanir og stilla keðjur til að afrita milli taflna innan heimilda þinna.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Skoða afritunaráætlanir og stilla keðjur til að afrita milli taflna innan heimilda þinna.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">PageExtension Overview Orchestrator ori - Action CopyPlans - Property ToolTip</note>
+        </trans-unit>
+        <trans-unit id="PageExtension 1348529347 - Action 2836670895 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve" al-object-target="Page 859178725">
+          <source>Copy Plans</source>
+          <target>Afritunaráætlanir</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Afritunaráætlanir</note>
+          <note from="Xliff Generator" annotates="general" priority="3">PageExtension Overview Orchestrator ori - Action CopyPlans - Property Caption</note>
+        </trans-unit>
         <trans-unit id="PageExtension 1348529347 - Action 1021686464 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve" al-object-target="Page 859178725">
           <source>Map source tables to destination tables and copy their data through the Bifrost write guards.</source>
           <target>Varpa upprunatöflum á viðtökutöflur og afrita gögn þeirra í gegnum skrifvarnir Bifrastar.</target>
@@ -13166,6 +13190,18 @@
           <target>Verkfæri</target>
           <note from="Developer" annotates="general" priority="2">is-IS=Verkfæri</note>
           <note from="Xliff Generator" annotates="general" priority="3">PageExtension Setup JQ ori - Action Tools - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="PageExtension 2327273444 - Action 2836670895 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve" al-object-target="Page 1243421685">
+          <source>View copy plans and configure table-to-table playbooks within your permissions.</source>
+          <target>Skoða afritunaráætlanir og stilla keðjur til að afrita milli taflna innan heimilda þinna.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Skoða afritunaráætlanir og stilla keðjur til að afrita milli taflna innan heimilda þinna.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">PageExtension Setup JQ ori - Action CopyPlans - Property ToolTip</note>
+        </trans-unit>
+        <trans-unit id="PageExtension 2327273444 - Action 2836670895 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve" al-object-target="Page 1243421685">
+          <source>Copy Plans</source>
+          <target>Afritunaráætlanir</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Afritunaráætlanir</note>
+          <note from="Xliff Generator" annotates="general" priority="3">PageExtension Setup JQ ori - Action CopyPlans - Property Caption</note>
         </trans-unit>
         <trans-unit id="PageExtension 2327273444 - Action 1021686464 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve" al-object-target="Page 1243421685">
           <source>Map source tables to destination tables and copy their data through the Bifrost write guards.</source>
