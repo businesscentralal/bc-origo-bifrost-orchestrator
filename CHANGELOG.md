@@ -33,6 +33,11 @@
 - Unsaved steps display empty child parts. Adding a step with legacy saved rows shows one bilingual notification with **Attach them** and **Delete them** choices.
 - New codeunits: 10035490 `Playbook Integrity ori`, 10035491 `Playbook Integrity Events ori`. New child-table FlowField 321 `Step Exists`. Bilingual in-app authoring guidance; help-site follow-up is tracked separately after merge (#321).
 
+### Fixed
+- Explicit `output: null` is refused as InvalidParameter in both languages, like every unsupported output value. Report staging tests compare all bytes of the same render for PDF, Word, Excel and XML.
+
+### Added
+- `Orchestrator.Report.SaveAs` takes the optional parameter `output` (`inline` default, `staged`). `staged`, and any file above 1 MiB (1,048,576 bytes) when `output` is left out, saves the rendered file to Blob Staging (source `Orchestrator.Report.SaveAs`) and answers with `staged`, `stagingId`, `contentType`, `byteSize`, `fileName` and `format` instead of `base64`. A file above 25 MB is refused (PreconditionFailed) and nothing is saved. A caller that does not send `output` and stays under 1 MiB sees no change. No new objects. Help roster, decision tree and contract text updated in en-US and is-IS; tests extended in 96464 and 96453.
 
 ## [28.0.8.0] — 2026-12-09 — Issue #283
 
