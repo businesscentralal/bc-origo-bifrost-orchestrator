@@ -539,7 +539,7 @@ the complete reasoning, including:
 | `app/src/Pages/` | Playbook, instance and template editor pages |
 | `app/src/MessageTypes/` | Message type enum extension, implementations and their contracts, shared handlers, contract parts and the overview codeunit `Help ori` |
 | `app/src/Install/` | `App Takeover ori` — data take-over from the published legacy app |
-| `app/assets/playbooks/` | Sample playbook step templates |
+| `app/assets/playbooks/` | Sample playbook step templates (`CUST-KT-SYNC`, `LEGACY-TAKEOVER`) |
 | `test/` | Test app (`Bifrost Orchestrator - Tests`, range 96400–96499) |
 | `test/reports/` | End-to-end message-type test reports (internal, not published) |
 | `.AL-Go/`, `.github/` | AL-Go for GitHub / COSMO Alpaca pipeline configuration |
