@@ -47,7 +47,7 @@
 ## [Unreleased] — Issue #331
 
 ### Deprecated
-- The five Orchestrator API pages (publisher `origo`, group `jobQueueOrchestrator`, v1.0) are `ObsoleteState = Pending` (tag 28.0.8.0): 10035537 `Scheduled Entry API ori`, 10035538 `Entries API ori`, 10035539 `Scheduler Status ori`, 10035540 `Log Entry ori` (the log-entry API) and 10035541 `Categories ori`. Feature Apps expose no API endpoints; use the Orchestrator message types through Bifröst Foundation instead. The pages stay callable (the client-credentials restart path still uses `scheduledEntries`); removal follow-up: #332. No new object IDs.
+- The five Orchestrator API pages (publisher `origo`, group `jobQueueOrchestrator`, v1.0) are `ObsoleteState = Pending` (tag 28.0.9.0): 10035537 `Scheduled Entry API ori`, 10035538 `Entries API ori`, 10035539 `Scheduler Status ori`, 10035540 `Log Entry ori` (the log-entry API) and 10035541 `Categories ori`. Feature Apps expose no API endpoints; use the Orchestrator message types through Bifröst Foundation instead. The pages stay callable (the client-credentials restart path still uses `scheduledEntries`); removal follow-up: #332. No new object IDs.
 
 ## [28.0.8.0] — 2026-12-09 — Issue #283
 
