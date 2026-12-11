@@ -1,5 +1,10 @@
 # Changelog
 
+## [Unreleased] — Issue #335
+
+### Changed
+- Copy Mapping help in English and Icelandic explains that Enqueue accepts Setup-Mode-only targets, but its Job Queue session has no Setup Mode and fails with `ORI-COPY-Policy`. Enqueue, Run and the Copy Mapping topic direct callers to `Orchestrator.CopyMapping.Run` in Setup Mode. No behavior change or new object IDs.
+
 ## [Unreleased] — Issue #285 legacy take-over sample
 
 ### Added
