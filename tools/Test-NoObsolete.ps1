@@ -23,6 +23,13 @@
     pragma in a listed file, a pragma that wraps more than that one declaration, and a pragma with another warning number
     in the same list.
 
+    Two exact allow-lists cover declarations that Gunnar and the Architect approved (see the source links at each list):
+    $AllowedDeclarations pins each approved ObsoleteState/ObsoleteReason/ObsoleteTag or [Obsolete] line by app-relative
+    path, line and complete trimmed text (#301 and the five #331 API pages), and $AllowedGrantPragmas pins each #331
+    single-grant triple "#pragma warning disable AL0432" / one existing page grant / "#pragma warning restore AL0432" by
+    path, closing line and complete text. A changed, moved, duplicate or unlisted line fails, and so does a triple that
+    encloses more than its one grant or names another warning (AL0667, or a combined list).
+
     The allow-list must stay honest: an entry whose file is missing, or whose file no longer holds the allowed pragma,
     is stale and fails. Remove the entry together with the pragma, at the next application version bump in app/app.json, or
     earlier if a compile without the pragma is identical.
@@ -37,7 +44,9 @@
 .PARAMETER SelfTest
     Runs the guard against a small synthetic app and checks that it reports every kind of declaration and pragma, accepts
     the allowed VAT Amount Line pragma, rejects every other AL0432 pragma, reports a stale allow-list entry, and reports
-    nothing for the runtime filters. Exits 1 when it does not.
+    nothing for the runtime filters. It then rebuilds the real $AllowedDeclarations and $AllowedGrantPragmas entries in a
+    synthetic app, checks that they pass, and checks that changed text/path/line, missing entries/files, an extra enclosed
+    grant, duplicate or unlisted triples, AL0667 and a combined warning list fail. Exits 1 when it does not.
 
 .EXAMPLE
     ./tools/Test-NoObsolete.ps1
@@ -53,7 +62,7 @@ $ErrorActionPreference = 'Stop'
 # around a "Record "VAT Amount Line" temporary" variable declaration. Delete the entry together with the pragma.
 $AllowedPragmas = @()
 
-# Exactly the five declarations approved by Gunnar and the Architect for #301 / PR #304:
+# The five declarations approved by Gunnar and the Architect for #301 / PR #304:
 # https://github.com/businesscentralal/bc-origo-bifrost-orchestrator/issues/301#issuecomment-7480803095
 # Match path, line and full text; changed or missing declarations fail as stale entries.
 $AllowedDeclarations = @(
@@ -62,6 +71,42 @@ $AllowedDeclarations = @(
     @{ File = 'src/DataCopy/CopyFieldMapping.Table.al'; Line = 18; Text = "ObsoleteTag = '28.0.8.0';" }
     @{ File = 'src/DataCopy/CopyTableMapping.Table.al'; Line = 819; Text = "[Obsolete('Use the Copy Field Rule ori replacement event (#301).', '28.0.8.0')]" }
     @{ File = 'src/DataCopy/CopyTableMapping.Table.al'; Line = 825; Text = "[Obsolete('Use the Copy Field Rule ori replacement event (#301).', '28.0.8.0')]" }
+    # Exactly the fifteen #331 declarations (five API pages x lines 23-25), bounded by the Architect CI confirmation for
+    # PR #333 / issue #331: https://github.com/businesscentralal/bc-origo-bifrost-orchestrator/pull/333#issuecomment-7630311053
+    # If main's version changes before merge, align the five tags and these five tag texts with #331 AC1; nothing broader.
+    @{ File = 'src/JobQueue/API/Categories.Page.al'; Line = 23; Text = 'ObsoleteState = Pending;' }
+    @{ File = 'src/JobQueue/API/Categories.Page.al'; Line = 24; Text = "ObsoleteReason = 'Feature Apps expose no API endpoints. Use the Orchestrator message types through Bifröst Foundation instead. Removal follow-up: businesscentralal/bc-origo-bifrost-orchestrator#332.';" }
+    @{ File = 'src/JobQueue/API/Categories.Page.al'; Line = 25; Text = "ObsoleteTag = '28.0.9.0';" }
+    @{ File = 'src/JobQueue/API/EntriesAPI.Page.al'; Line = 23; Text = 'ObsoleteState = Pending;' }
+    @{ File = 'src/JobQueue/API/EntriesAPI.Page.al'; Line = 24; Text = "ObsoleteReason = 'Feature Apps expose no API endpoints. Use the Orchestrator message types through Bifröst Foundation instead. Removal follow-up: businesscentralal/bc-origo-bifrost-orchestrator#332.';" }
+    @{ File = 'src/JobQueue/API/EntriesAPI.Page.al'; Line = 25; Text = "ObsoleteTag = '28.0.9.0';" }
+    @{ File = 'src/JobQueue/API/LogEntry.Page.al'; Line = 23; Text = 'ObsoleteState = Pending;' }
+    @{ File = 'src/JobQueue/API/LogEntry.Page.al'; Line = 24; Text = "ObsoleteReason = 'Feature Apps expose no API endpoints. Use the Orchestrator message types through Bifröst Foundation instead. Removal follow-up: businesscentralal/bc-origo-bifrost-orchestrator#332.';" }
+    @{ File = 'src/JobQueue/API/LogEntry.Page.al'; Line = 25; Text = "ObsoleteTag = '28.0.9.0';" }
+    @{ File = 'src/JobQueue/API/ScheduledEntryAPI.Page.al'; Line = 23; Text = 'ObsoleteState = Pending;' }
+    @{ File = 'src/JobQueue/API/ScheduledEntryAPI.Page.al'; Line = 24; Text = "ObsoleteReason = 'Feature Apps expose no API endpoints. Use the Orchestrator message types through Bifröst Foundation instead. Removal follow-up: businesscentralal/bc-origo-bifrost-orchestrator#332.';" }
+    @{ File = 'src/JobQueue/API/ScheduledEntryAPI.Page.al'; Line = 25; Text = "ObsoleteTag = '28.0.9.0';" }
+    @{ File = 'src/JobQueue/API/SchedulerStatus.Page.al'; Line = 23; Text = 'ObsoleteState = Pending;' }
+    @{ File = 'src/JobQueue/API/SchedulerStatus.Page.al'; Line = 24; Text = "ObsoleteReason = 'Feature Apps expose no API endpoints. Use the Orchestrator message types through Bifröst Foundation instead. Removal follow-up: businesscentralal/bc-origo-bifrost-orchestrator#332.';" }
+    @{ File = 'src/JobQueue/API/SchedulerStatus.Page.al'; Line = 25; Text = "ObsoleteTag = '28.0.9.0';" }
+)
+
+# Exactly the eleven #331 single-grant AL0432 triples (disable / one existing obsolete API page grant / restore), same
+# Architect CI confirmation: https://github.com/businesscentralal/bc-origo-bifrost-orchestrator/pull/333#issuecomment-7630311053
+# File is app-relative, Line is the line of the closing restore, Text is the complete trimmed text of the three lines.
+# No file-wide pragma is allowed: a wider, narrower, duplicate, unlisted, changed or missing triple fails.
+$AllowedGrantPragmas = @(
+    @{ File = 'src/JobQueue/BIFROSTOrchMgt.PermissionSet.al'; Line = 53; Text = @('#pragma warning disable AL0432', 'page "Scheduler Status ori" = X,', '#pragma warning restore AL0432') }
+    @{ File = 'src/JobQueue/BIFROSTOrchMgt.PermissionSet.al'; Line = 59; Text = @('#pragma warning disable AL0432', 'page "Log Entry ori" = X,', '#pragma warning restore AL0432') }
+    @{ File = 'src/JobQueue/BIFROSTOrchMgt.PermissionSet.al'; Line = 63; Text = @('#pragma warning disable AL0432', 'page "Categories ori" = X,', '#pragma warning restore AL0432') }
+    @{ File = 'src/JobQueue/BIFROSTOrchMgt.PermissionSet.al'; Line = 67; Text = @('#pragma warning disable AL0432', 'page "Entries API ori" = X,', '#pragma warning restore AL0432') }
+    @{ File = 'src/JobQueue/BIFROSTOrchMgt.PermissionSet.al'; Line = 71; Text = @('#pragma warning disable AL0432', 'page "Scheduled Entry API ori" = X,', '#pragma warning restore AL0432') }
+    @{ File = 'src/JobQueue/BIFROSTOrchSet.PermissionSet.al'; Line = 27; Text = @('#pragma warning disable AL0432', 'page "Scheduler Status ori" = X,', '#pragma warning restore AL0432') }
+    @{ File = 'src/JobQueue/BIFROSTOrchestr.PermissionSet.al'; Line = 48; Text = @('#pragma warning disable AL0432', 'page "Categories ori" = X,', '#pragma warning restore AL0432') }
+    @{ File = 'src/JobQueue/BIFROSTOrchestr.PermissionSet.al'; Line = 54; Text = @('#pragma warning disable AL0432', 'page "Entries API ori" = X,', '#pragma warning restore AL0432') }
+    @{ File = 'src/JobQueue/BIFROSTOrchestr.PermissionSet.al'; Line = 58; Text = @('#pragma warning disable AL0432', 'page "Log Entry ori" = X,', '#pragma warning restore AL0432') }
+    @{ File = 'src/JobQueue/BIFROSTOrchestr.PermissionSet.al'; Line = 78; Text = @('#pragma warning disable AL0432', 'page "Scheduled Entry API ori" = X,', '#pragma warning restore AL0432') }
+    @{ File = 'src/JobQueue/BIFROSTOrchestr.PermissionSet.al'; Line = 85; Text = @('#pragma warning disable AL0432', 'page "Scheduler Status ori" = X,', '#pragma warning restore AL0432') }
 )
 
 # A property declaration starts the statement: "ObsoleteState = Pending;". A runtime filter never does.
@@ -74,8 +119,9 @@ $allowedDisable = [regex]::new('^\s*#pragma\s+warning\s+disable\s+AL0432\s*$', '
 $allowedDeclaration = [regex]::new('^\s*\w+\s*:\s*Record\s+"VAT Amount Line"\s+temporary\s*;\s*$', 'IgnoreCase')
 $allowedRestore = [regex]::new('^\s*#pragma\s+warning\s+restore\s+AL0432\s*$', 'IgnoreCase')
 
-function Find-Obsolete([string]$Folder, [object[]]$Allowed, [object[]]$Declarations = @()) {
+function Find-Obsolete([string]$Folder, [object[]]$Allowed, [object[]]$Declarations = @(), [object[]]$GrantPragmas = @()) {
     $violations = New-Object 'System.Collections.Generic.List[string]'
+    $usedGrantPragmas = @{}
     $usedDeclarations = @{}
     $used = @{}
     foreach ($entry in $Allowed) { $used[$entry.File] = 0 }
@@ -95,6 +141,15 @@ function Find-Obsolete([string]$Folder, [object[]]$Allowed, [object[]]$Declarati
                     -and $allowedDeclaration.IsMatch($lines[$i + 1]) -and $allowedRestore.IsMatch($lines[$i + 2])
                 if ($isListed -and $wrapsOnlyVat -and $used[$relative] -eq 0) {
                     $used[$relative] = 1
+                    continue
+                }
+                # An approved single-grant triple: the same file, closed on the listed line, with exactly the listed text.
+                $closing = $lineNo + 2
+                $grant = @($GrantPragmas | Where-Object { $_.File -ceq $relative -and $_.Line -eq $closing })
+                if ($grant.Count -eq 1 -and $i + 2 -lt $lines.Count -and -not $usedGrantPragmas.ContainsKey("${relative}:${closing}") `
+                    -and $lines[$i].Trim() -ceq $grant[0].Text[0] -and $lines[$i + 1].Trim() -ceq $grant[0].Text[1] `
+                    -and $lines[$i + 2].Trim() -ceq $grant[0].Text[2]) {
+                    $usedGrantPragmas["${relative}:${closing}"] = $true
                     continue
                 }
             }
@@ -117,10 +172,45 @@ function Find-Obsolete([string]$Folder, [object[]]$Allowed, [object[]]$Declarati
     }
     foreach ($entry in $Declarations) {
         if (-not $usedDeclarations.ContainsKey("$($entry.File):$($entry.Line)")) {
-            $violations.Add("$($entry.File):$($entry.Line): [stale-allow-list] approved #301 declaration is missing or changed; review the exact allow-list entry")
+            $violations.Add("$($entry.File):$($entry.Line): [stale-allow-list] approved declaration is missing or changed; review the exact `$AllowedDeclarations entry")
+        }
+    }
+    foreach ($entry in $GrantPragmas) {
+        if (-not $usedGrantPragmas.ContainsKey("$($entry.File):$($entry.Line)")) {
+            $violations.Add("$($entry.File):$($entry.Line): [stale-allow-list] approved single-grant AL0432 triple is missing or changed; review the exact `$AllowedGrantPragmas entry")
         }
     }
     return ,$violations
+}
+
+# Self-test helper: writes a synthetic app in which every approved declaration and grant triple sits at its exact
+# path and line (other lines are comments), applies one mutation, and returns the guard's report for it.
+function Test-AllowListCase([string]$Root, [string]$Name, [scriptblock]$Mutate) {
+    $folder = Join-Path $Root $Name
+    $files = @{}
+    foreach ($entry in $AllowedDeclarations) {
+        if (-not $files.ContainsKey($entry.File)) { $files[$entry.File] = @{} }
+        $files[$entry.File][$entry.Line] = $entry.Text
+    }
+    foreach ($entry in $AllowedGrantPragmas) {
+        if (-not $files.ContainsKey($entry.File)) { $files[$entry.File] = @{} }
+        for ($k = 0; $k -lt 3; $k++) { $files[$entry.File][$entry.Line - 2 + $k] = $entry.Text[$k] }
+    }
+    $content = @{}
+    foreach ($file in $files.Keys) {
+        $last = ($files[$file].Keys | Measure-Object -Maximum).Maximum
+        $content[$file] = [System.Collections.Generic.List[string]]::new()
+        for ($n = 1; $n -le $last + 1; $n++) {
+            if ($files[$file].ContainsKey($n)) { $content[$file].Add('    ' + $files[$file][$n]) } else { $content[$file].Add('    // filler') }
+        }
+    }
+    if ($Mutate) { & $Mutate $content }
+    foreach ($file in $content.Keys) {
+        $path = Join-Path $folder $file
+        New-Item -ItemType Directory -Path (Split-Path $path) -Force | Out-Null
+        Set-Content -LiteralPath $path -Value $content[$file] -Encoding UTF8
+    }
+    return ,(Find-Obsolete $folder @() $AllowedDeclarations $AllowedGrantPragmas)
 }
 
 function Invoke-SelfTest {
@@ -258,6 +348,33 @@ codeunit 5 "Vat Unlisted ori"
         if ($vatUnlisted.Count -ne 1) { Write-Host "SelfTest FAILED: a VAT pragma in a file that is not in the allow-list must fail, got $($vatUnlisted.Count)."; $failed = $true }
         # A stale allow-list entry fails.
         if ($stale.Count -ne 1 -or -not $stale[0].StartsWith('Gone.Codeunit.al')) { Write-Host "SelfTest FAILED: expected exactly one stale allow-list report for Gone.Codeunit.al, got: $($stale -join '; ')"; $failed = $true }
+
+        # The exact #301/#331 declarations and #331 single-grant triples pass where they are listed.
+        $page = 'src/JobQueue/API/SchedulerStatus.Page.al'
+        $perm = 'src/JobQueue/BIFROSTOrchSet.PermissionSet.al'
+        $exact = Test-AllowListCase $root 'exact' $null
+        if ($exact.Count -ne 0) { Write-Host "SelfTest FAILED: the exact allow-listed declarations and grant triples must pass: $($exact -join '; ')"; $failed = $true }
+        # Every mutation must fail with the named report.
+        $negatives = @(
+            @{ Name = 'changed-text'; Expect = "${page}:25: [declaration]"; Mutate = { param($c) $c[$page][24] = "    ObsoleteTag = '28.0.9.1';" } }
+            @{ Name = 'changed-path'; Expect = "src/JobQueue/API/Other.Page.al:23: [declaration]"; Mutate = { param($c) $c['src/JobQueue/API/Other.Page.al'] = $c[$page]; $c.Remove($page) } }
+            @{ Name = 'changed-line'; Expect = "${page}:24: [declaration]"; Mutate = { param($c) $c[$page].Insert(0, '    // moved') } }
+            @{ Name = 'missing-file'; Expect = "${page}:23: [stale-allow-list]"; Mutate = { param($c) $c.Remove($page) } }
+            @{ Name = 'missing-triple'; Expect = "${perm}:27: [stale-allow-list]"; Mutate = { param($c) for ($n = 24; $n -le 26; $n++) { $c[$perm][$n] = '    // filler' } } }
+            @{ Name = 'changed-grant'; Expect = "${perm}:25: [pragma]"; Mutate = { param($c) $c[$perm][25] = '    page "Scheduler Status ori" = RX,' } }
+            @{ Name = 'extra-grant'; Expect = "${perm}:25: [pragma]"; Mutate = { param($c) $c[$perm].Insert(25, '    page "Credentials Card ori" = X,') } }
+            @{ Name = 'duplicate-triple'; Expect = "${perm}:29: [pragma]"; Mutate = { param($c) $c[$perm].AddRange([string[]]@('    #pragma warning disable AL0432', '    page "Scheduler Status ori" = X,', '    #pragma warning restore AL0432')) } }
+            @{ Name = 'unlisted-triple'; Expect = "src/JobQueue/Unlisted.PermissionSet.al:1: [pragma]"; Mutate = { param($c) $c['src/JobQueue/Unlisted.PermissionSet.al'] = [System.Collections.Generic.List[string]]@('#pragma warning disable AL0432', 'page "Scheduler Status ori" = X,', '#pragma warning restore AL0432') } }
+            @{ Name = 'al0667'; Expect = "${perm}:25: [pragma]"; Mutate = { param($c) $c[$perm][24] = '    #pragma warning disable AL0667' } }
+            @{ Name = 'combined'; Expect = "${perm}:25: [pragma]"; Mutate = { param($c) $c[$perm][24] = '    #pragma warning disable AL0432, AL0667' } }
+            @{ Name = 'file-wide'; Expect = "${perm}:1: [pragma]"; Mutate = { param($c) $c[$perm].Insert(0, '#pragma warning disable AL0432') } }
+        )
+        foreach ($case in $negatives) {
+            $report = Test-AllowListCase $root $case.Name $case.Mutate
+            if (-not ($report | Where-Object { $_.StartsWith($case.Expect) })) {
+                Write-Host "SelfTest FAILED: $($case.Name) must report '$($case.Expect)', got: $($report -join '; ')"; $failed = $true
+            }
+        }
         if ($failed) { exit 1 }
         Write-Host 'SelfTest passed.'
     }
@@ -271,10 +388,10 @@ if ($SelfTest) {
     exit 0
 }
 
-$violations = Find-Obsolete $AppFolder $AllowedPragmas $AllowedDeclarations
+$violations = Find-Obsolete $AppFolder $AllowedPragmas $AllowedDeclarations $AllowedGrantPragmas
 if ($violations.Count -gt 0) {
-    Write-Host "::error::The app must not declare anything obsolete or suppress AL0432/AL0667 before the AppSource publish, except the allow-listed VAT Amount Line pragmas and five approved #301 declarations ($($violations.Count) line(s)). Delete the code, or move the call to the supported replacement."
+    Write-Host "::error::The app must not declare anything obsolete or suppress AL0432/AL0667 before the AppSource publish, except the allow-listed VAT Amount Line pragmas, the exact approved #301/#331 declarations and the exact #331 single-grant AL0432 triples ($($violations.Count) line(s)). Delete the code, or move the call to the supported replacement."
     $violations | ForEach-Object { Write-Host $_ }
     exit 1
 }
-Write-Host 'No obsolete declaration and no AL0432/AL0667 pragma in the app, apart from the exact allow-listed VAT Amount Line pragmas and five approved #301 declarations.'
+Write-Host 'No obsolete declaration and no AL0432/AL0667 pragma in the app, apart from the exact allow-listed VAT Amount Line pragmas, the approved #301/#331 declarations and the #331 single-grant AL0432 triples.'
