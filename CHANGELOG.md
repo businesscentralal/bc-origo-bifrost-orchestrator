@@ -1,5 +1,10 @@
 # Changelog
 
+## [Unreleased] — Issue #327
+
+### Fixed
+- The Alpaca v2.11 container wait no longer hangs when the Test job reconnects to the container Default already started. A live app-info answer skips the replayed log, which does not contain `Ready for connections!`. Otherwise Test fails after 10 minutes (5 with no new log line) and Default after 20 minutes (10 with no new log line), with a clear message. No new object IDs.
+
 ## [Unreleased] — Issue #322
 
 ### Fixed
