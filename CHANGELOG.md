@@ -1,5 +1,10 @@
 # Changelog
 
+## [Unreleased] — Issue #285 legacy take-over sample
+
+### Added
+- Sample playbook `app/assets/playbooks/LEGACY-TAKEOVER/` (issue #285 scope item 7): step templates for Preview (step 10), Enqueue with the previewed `version` and `expectedCount` (step 20, Start condition `10.blocked` Equals `false`) and CopyRun.Get (step 30), each with the Success condition `status` Equals `Success`, with a README for the step settings and the Omit Commit rule. No AL change and no new object IDs.
+
 ## [Unreleased] — Issue #285 queued copy
 
 ### Fixed
