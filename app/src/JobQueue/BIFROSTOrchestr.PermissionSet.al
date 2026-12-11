@@ -1,5 +1,7 @@
 namespace Origo.Bifrost.Orchestrator;
 
+// AL0432: the five API pages are Obsolete Pending (issue #331, removal #332). The entries stay because the client-credentials restart path still calls scheduledEntries.
+#pragma warning disable AL0432
 /// <summary>
 /// Full permission set for the Bifrost Orchestrator extension: every table, page and
 /// codeunit the application owns. Assign it together with a Bifröst Foundation
@@ -138,3 +140,4 @@ permissionset 10035535 "BIFROST Orchestr ori"
         codeunit "Sales Quote Send Msg ori" = X,
         codeunit "Workspace Preview Msg ori" = X;
 }
+#pragma warning restore AL0432

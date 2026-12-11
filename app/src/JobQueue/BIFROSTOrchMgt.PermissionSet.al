@@ -1,5 +1,7 @@
 namespace Origo.Bifrost.Orchestrator;
 
+// AL0432: the five API pages are Obsolete Pending (issue #331, removal #332). The entries stay because the client-credentials restart path still calls scheduledEntries.
+#pragma warning disable AL0432
 /// <summary>
 /// Operations role for Bifrost Orchestrator: monitor, run and restart scheduled entries
 /// and read the scheduler setup, without being able to change the setup, the credentials
@@ -66,3 +68,4 @@ permissionset 10035537 "BIFROST OrchMgt ori"
         codeunit "Telegram Send ori" = X,
         codeunit "Telegram Notif. ori" = X;
 }
+#pragma warning restore AL0432

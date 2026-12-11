@@ -20,6 +20,9 @@ page 10035537 "Scheduled Entry API ori"
     Extensible = false;
     ODataKeyFields = ID;
     PageType = API;
+    ObsoleteState = Pending;
+    ObsoleteReason = 'Feature Apps expose no API endpoints. Use the Orchestrator message types through Bifröst Foundation instead. Removal follow-up: businesscentralal/bc-origo-bifrost-orchestrator#332.';
+    ObsoleteTag = '28.0.8.0';
     SourceTable = "Scheduled Entry ori";
 
     layout
