@@ -294,6 +294,7 @@ codeunit 96467 "Overview Navigation Tests ori"
         PageAction: Record "Page Action";
         Overview: TestPage "Bifrost ori";
         Setup: TestPage "Setup ori";
+        CopyPlanCard: TestPage "Copy Plan Card ori";
         LanguageIds: List of [Integer];
         LanguageId: Integer;
         PreviousLanguage: Integer;
@@ -330,11 +331,19 @@ codeunit 96467 "Overview Navigation Tests ori"
                 Assert.IsTrue(GetLastErrorText().Contains(Format(PageAction."Action ID", 0, 9)), 'Only the hidden action may be absent from the TestPage');
             ClearLastError();
             Setup.Close();
-            // The Pending card has no non-obsolete TestPage surface; verify its retained action has no run target.
+            // Assert the retained generator is hidden and disabled in both languages.
             PageAction.SetRange("Page ID", 10035604);
             PageAction.SetRange(Name, 'GeneratePlaybook');
             Assert.IsTrue(PageAction.FindFirst(), 'Released GeneratePlaybook action remains for compatibility');
             Assert.AreEqual(0, PageAction.RunObjectID, 'Retired generator action has no run target');
+            CopyPlanCard.OpenView();
+            if TryReadGeneratePlaybookAction(CopyPlanCard, ActionVisible, ActionEnabled) then begin
+                Assert.IsFalse(ActionVisible, 'Retired generator action stays hidden');
+                Assert.IsFalse(ActionEnabled, 'Retired generator action stays disabled');
+            end else
+                Assert.IsTrue(GetLastErrorText().Contains(Format(PageAction."Action ID", 0, 9)), 'Only the hidden generator action may be absent from the TestPage');
+            ClearLastError();
+            CopyPlanCard.Close();
             PageAction.SetRange("Page ID", Page::"Playbooks ori");
             PageAction.SetRange(Name, 'CopyPlans');
             Assert.IsTrue(PageAction.IsEmpty(), 'Unreleased Playbooks action is removed');
@@ -354,6 +363,13 @@ codeunit 96467 "Overview Navigation Tests ori"
     begin
         ActionVisible := Setup.CopyPlans.Visible();
         ActionEnabled := Setup.CopyPlans.Enabled();
+    end;
+
+    [TryFunction]
+    local procedure TryReadGeneratePlaybookAction(var CopyPlanCard: TestPage "Copy Plan Card ori"; var ActionVisible: Boolean; var ActionEnabled: Boolean)
+    begin
+        ActionVisible := CopyPlanCard.GeneratePlaybook.Visible();
+        ActionEnabled := CopyPlanCard.GeneratePlaybook.Enabled();
     end;
 
     /// <summary>Issue #286 AC2: help describes the replacement and preserves standalone Transform guidance.</summary>
