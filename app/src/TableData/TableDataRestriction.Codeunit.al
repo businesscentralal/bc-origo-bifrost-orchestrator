@@ -92,7 +92,7 @@ codeunit 10035492 "Table Data Restriction ori"
             exit(false);
         if not TableField.Get(TableNo, FieldNo) then
             exit(false);
-        if (TableField.Class <> TableField.Class::Normal) or (FieldNo >= 2000000000) then
+        if TableField.Class <> TableField.Class::Normal then
             exit(false);
         exit(not WritePolicy.IsFieldWriteRestrictedForDataRecords(TableNo, FieldNo));
     end;
@@ -106,6 +106,8 @@ codeunit 10035492 "Table Data Restriction ori"
         Allowed: Boolean;
     begin
         if not CanWriteTable(RecRef.Number()) then
+            exit(false);
+        if FieldNo >= 2000000000 then
             exit(false);
         if not CanWriteField(RecRef.Number(), FieldNo) then
             exit(false);
@@ -136,7 +138,6 @@ codeunit 10035492 "Table Data Restriction ori"
     var
         Argument: Record "Message Argument ori" temporary;
     begin
-        AssertReadable(TableNo);
         if not CanWriteTable(TableNo) then
             Error(ErrorInfo.Create(Argument.GetRestrictedTableErrorText(TableNo, StrSubstNo(WriteRestrictedErr, TableNo, TableName(TableNo)), true)));
     end;
@@ -168,7 +169,13 @@ codeunit 10035492 "Table Data Restriction ori"
         if Field.FindSet() then
             repeat
                 if Fields.Contains(TableDataMgt.GetJsonKey(Field.FieldName)) then
-                    AssertFieldWritable(RecRef, Field."No.", true);
+                    // Audit metadata in an exported envelope is ignored by the serializer, not assigned.
+                    // It still must pass the same Foundation read/write policy as any imported key.
+                    if Field."No." >= 2000000000 then begin
+                        if not CanWriteField(RecRef.Number(), Field."No.") then
+                            Error(ErrorInfo.Create(StrSubstNo(FieldRestrictedErr, Field.FieldName)));
+                    end else
+                        AssertFieldWritable(RecRef, Field."No.", true);
             until Field.Next() = 0;
     end;
 

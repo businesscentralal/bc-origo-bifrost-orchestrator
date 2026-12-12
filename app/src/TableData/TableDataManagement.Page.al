@@ -140,7 +140,7 @@ page 10035627 "Table Data Management ori"
                 ToolTip = 'Executes the Edit records action.', Comment = 'is-IS=Opnar töflugögn í breytingarham';
                 trigger OnAction()
                 begin
-                    ShowRecords();
+                    ShowRecords(true);
                 end;
             }
             group(JSONGroup)
@@ -288,7 +288,7 @@ page 10035627 "Table Data Management ori"
                 AccessByPermission = tabledata "Table Data Access ori" = R;
                 trigger OnAction()
                 begin
-                    ViewRecords();
+                    ShowRecords(false);
                 end;
             }
         }
@@ -378,15 +378,6 @@ page 10035627 "Table Data Management ori"
         IsWriteRestricted := not isEditRecordsEnabled;
     end;
 
-    local procedure ViewRecords()
-    var
-        TableData: Page "Table Data ori";
-    begin
-        Restriction.AssertReadable(Rec.ID);
-        TableData.SetTable(Rec.ID, '');
-        TableData.RunModal();
-    end;
-
     local procedure SetSelectionCriteria(TableID: Integer; var TempFilterStorage: Record "Name/Value Buffer"; HideDialog: Boolean): Boolean
     var
         FilterMgt: Codeunit "Table Data Filter Mgt ori";
@@ -394,7 +385,7 @@ page 10035627 "Table Data Management ori"
         exit(FilterMgt.SetSelectionCriteria(TableID, HideDialog, TempFilterStorage));
     end;
 
-    local procedure ShowRecords()
+    local procedure ShowRecords(AllowEdit: Boolean)
     var
         TempFilterStorage: Record "Name/Value Buffer" temporary;
         TableRecords: Page "Table Data Editor ori";
@@ -406,6 +397,7 @@ page 10035627 "Table Data Management ori"
 
         Clear(TableRecords);
         TableRecords.LookupMode(false);
+        TableRecords.Editable(AllowEdit);
         TableRecords.SetTableNo(Rec.ID, Rec.Caption);
         TableRecords.SetShowAuditFields(ShowAuditFields);
         TableRecords.LoadColumnCaptions();

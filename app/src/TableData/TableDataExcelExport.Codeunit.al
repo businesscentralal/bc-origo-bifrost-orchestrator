@@ -8,7 +8,7 @@ using System.Utilities;
 /// <summary>
 /// Excel export of the Table Data Management main page (#261). Port of "Tools Excel Export Mgt" from Tools for Power Users:
 /// one workbook per table, the field names in the first row; several tables go into one zip file. Every cell value is read
-/// through Foundation's "Serializer ori" (a restricted table is refused, a restricted field is blank).
+/// through Foundation's "Serializer ori" (a restricted table is refused, a restricted field is omitted).
 /// </summary>
 codeunit 10035605 "Table Data Excel Export ori"
 {

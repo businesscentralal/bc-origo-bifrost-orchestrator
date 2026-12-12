@@ -48,7 +48,7 @@ codeunit 10035602 "Table Data Edit Mgt ori"
 
     /// <summary>Reads the values of one grid row through the Foundation serializer.</summary>
     /// <param name="MatrixColumnOrdinal">Returns the number of columns.</param>
-    /// <param name="MatrixCellData">Returns the cell text per column; a field Foundation hides is blank.</param>
+    /// <param name="MatrixCellData">Returns the cell text per column; hidden fields have no column.</param>
     /// <param name="RecordColumnField">Returns the field number per column.</param>
     /// <param name="TempTableEdit">The grid row.</param>
     /// <param name="ShowAuditFields">Whether the system audit fields are columns.</param>
