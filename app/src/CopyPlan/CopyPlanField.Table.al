@@ -1,8 +1,13 @@
 namespace Origo.Bifrost.Orchestrator;
 
+using System.Reflection;
+
 /// <summary>Maps one source field to one destination field without granting access to either table.</summary>
 table 10035578 "Copy Plan Field ori"
 {
+    ObsoleteState = Pending;
+    ObsoleteReason = 'Use Orchestrator.CopyMapping.Preview/Run/Enqueue and Orchestrator.CopyRun.Get instead.';
+    ObsoleteTag = '28.0.9.0';
     Access = Internal;
     Caption = 'Copy Plan Field', Comment = 'is-IS=Reitur afritunaráætlunar';
     DataClassification = CustomerContent;
@@ -26,10 +31,9 @@ table 10035578 "Copy Plan Field ori"
             trigger OnValidate()
             var
                 Plan: Record "Copy Plan ori";
-                Generator: Codeunit "Copy Plan Generator ori";
             begin
                 Plan.Get("Plan Code");
-                Generator.ValidateField(Plan."Source Table No.", "Source Field No.");
+                ValidateField(Plan."Source Table No.", "Source Field No.");
             end;
         }
         field(4; "Destination Field No."; Integer)
@@ -39,10 +43,9 @@ table 10035578 "Copy Plan Field ori"
             trigger OnValidate()
             var
                 Plan: Record "Copy Plan ori";
-                Generator: Codeunit "Copy Plan Generator ori";
             begin
                 Plan.Get("Plan Code");
-                Generator.ValidateField(Plan."Destination Table No.", "Destination Field No.");
+                ValidateField(Plan."Destination Table No.", "Destination Field No.");
             end;
         }
         field(5; Skip; Boolean)
@@ -73,4 +76,15 @@ table 10035578 "Copy Plan Field ori"
             Clustered = true;
         }
     }
+    local procedure ValidateField(TableNo: Integer; FieldNo: Integer)
+    var
+        TableField: Record Field;
+        SystemFieldErr: Label 'System fields cannot be mapped by a copy plan.', Comment = 'is-IS=Ekki er hægt að varpa kerfisreitum með afritunaráætlun.';
+    begin
+        TableField.Get(TableNo, FieldNo);
+        TableField.TestField(Class, TableField.Class::Normal);
+        TableField.TestField(Enabled, true);
+        if FieldNo >= 2000000000 then
+            Error(ErrorInfo.Create(SystemFieldErr));
+    end;
 }

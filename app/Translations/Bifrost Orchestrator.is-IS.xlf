@@ -321,6 +321,12 @@
           <note from="Developer" annotates="general" priority="2">is-IS=Reitur afritunaráætlunar</note>
           <note from="Xliff Generator" annotates="general" priority="3">Table Copy Plan Field ori - Property Caption</note>
         </trans-unit>
+        <trans-unit id="Table 3499757020 - Method 1435628464 - NamedType 3176109846" size-unit="char" translate="yes" xml:space="preserve">
+          <source>System fields cannot be mapped by a copy plan.</source>
+          <target>Ekki er hægt að varpa kerfisreitum með afritunaráætlun.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Ekki er hægt að varpa kerfisreitum með afritunaráætlun.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table Copy Plan Field ori - Method ValidateField - NamedType SystemFieldErr</note>
+        </trans-unit>
         <trans-unit id="Table 3499757020 - Field 3716523614 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
           <source>Specifies the constant value or text to replace.</source>
           <target>Tilgreinir fastagildið eða textann sem á að skipta út.</target>
@@ -2775,60 +2781,6 @@
           <note from="Developer" annotates="general" priority="2">is-IS=version úr Orchestrator.CopyMapping.Preview</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit Copy Msg Handler ori - NamedType VersionExpectedTok</note>
         </trans-unit>
-        <trans-unit id="Codeunit 2797933787 - NamedType 1913014239" size-unit="char" translate="yes" xml:space="preserve">
-          <source>Copy plan %1 occurs twice in the parent hierarchy.</source>
-          <target>Afritunaráætlunin %1 kemur tvisvar fyrir í stigveldi yfirskipaðra áætlana.</target>
-          <note from="Developer" annotates="general" priority="2">%1 = plan code, is-IS=Afritunaráætlunin %1 kemur tvisvar fyrir í stigveldi yfirskipaðra áætlana.</note>
-          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Copy Plan Generator ori - NamedType CycleErr</note>
-        </trans-unit>
-        <trans-unit id="Codeunit 2797933787 - NamedType 2712193876" size-unit="char" translate="yes" xml:space="preserve">
-          <source>Destination field %1 is mapped more than once.</source>
-          <target>Markreitnum %1 er varpað oftar en einu sinni.</target>
-          <note from="Developer" annotates="general" priority="2">%1 = field number, is-IS=Markreitnum %1 er varpað oftar en einu sinni.</note>
-          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Copy Plan Generator ori - NamedType DuplicateFieldErr</note>
-        </trans-unit>
-        <trans-unit id="Codeunit 2797933787 - NamedType 1575191754" size-unit="char" translate="yes" xml:space="preserve">
-          <source>Map destination primary-key field %1 before generating the playbook.</source>
-          <target>Varpaðu aðallykilsreitnum %1 í marktöflunni áður en keðjan er mynduð.</target>
-          <note from="Developer" annotates="general" priority="2">%1 = field name, is-IS=Varpaðu aðallykilsreitnum %1 í marktöflunni áður en keðjan er mynduð.</note>
-          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Copy Plan Generator ori - NamedType MissingKeyErr</note>
-        </trans-unit>
-        <trans-unit id="Codeunit 2797933787 - NamedType 3660386871" size-unit="char" translate="yes" xml:space="preserve">
-          <source>Copy plan %1 needs at least one active field mapping.</source>
-          <target>Afritunaráætlunin %1 þarf að minnsta kosti eina virka reitavörpun.</target>
-          <note from="Developer" annotates="general" priority="2">%1 = plan code, is-IS=Afritunaráætlunin %1 þarf að minnsta kosti eina virka reitavörpun.</note>
-          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Copy Plan Generator ori - NamedType NoFieldsErr</note>
-        </trans-unit>
-        <trans-unit id="Codeunit 2797933787 - NamedType 286251253" size-unit="char" translate="yes" xml:space="preserve">
-          <source>Page size must be between 1 and 500.</source>
-          <target>Síðustærð verður að vera á milli 1 og 500.</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=Síðustærð verður að vera á milli 1 og 500.</note>
-          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Copy Plan Generator ori - NamedType PageSizeErr</note>
-        </trans-unit>
-        <trans-unit id="Codeunit 2797933787 - NamedType 3047469292" size-unit="char" translate="yes" xml:space="preserve">
-          <source>Playbook %1 already exists. Choose a different plan code; generation never takes over an unrelated playbook.</source>
-          <target>Keðjan %1 er þegar til. Veldu annan áætlunarkóða; myndun tekur aldrei yfir ótengda keðju.</target>
-          <note from="Developer" annotates="general" priority="2">%1 = playbook code, is-IS=Keðjan %1 er þegar til. Veldu annan áætlunarkóða; myndun tekur aldrei yfir ótengda keðju.</note>
-          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Copy Plan Generator ori - NamedType PlaybookExistsErr</note>
-        </trans-unit>
-        <trans-unit id="Codeunit 2797933787 - NamedType 2217099951" size-unit="char" translate="yes" xml:space="preserve">
-          <source>The source table view is invalid. Use existing field names and permitted filters.</source>
-          <target>Upprunatöflusýn er ógild. Notaðu gild reitaheiti og leyfilegar síur.</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=Upprunatöflusýn er ógild. Notaðu gild reitaheiti og leyfilegar síur.</note>
-          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Copy Plan Generator ori - NamedType SourceViewErr</note>
-        </trans-unit>
-        <trans-unit id="Codeunit 2797933787 - NamedType 3176109846" size-unit="char" translate="yes" xml:space="preserve">
-          <source>System fields cannot be mapped by a copy plan.</source>
-          <target>Ekki er hægt að varpa kerfisreitum með afritunaráætlun.</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=Ekki er hægt að varpa kerfisreitum með afritunaráætlun.</note>
-          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Copy Plan Generator ori - NamedType SystemFieldErr</note>
-        </trans-unit>
-        <trans-unit id="Codeunit 2797933787 - NamedType 3165231940" size-unit="char" translate="yes" xml:space="preserve">
-          <source>Transform copy fields</source>
-          <target>Umbreyta afritunarreitum</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=Umbreyta afritunarreitum</note>
-          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Copy Plan Generator ori - NamedType TransformDescriptionLbl</note>
-        </trans-unit>
         <trans-unit id="Codeunit 1567124894 - Method 4077369804 - NamedType 3569966352" size-unit="char" translate="yes" xml:space="preserve">
           <source>Preview a copy mapping: counts, issues and version, no row values.</source>
           <target>Forskoða afritunarvörpun: fjölda, villur og útgáfu, engin gildi.</target>
@@ -3915,11 +3867,11 @@
           <note from="Developer" annotates="general" priority="2">is-IS=Dæmi um kortatákn (notaðu reitakenni lýsigagna, aldrei kortagildi): VP-CARDS varpar eldri kortatöflu í Treasury Card Token ori, Match Strategy = KeyMap, Conflict Mode = SkipExisting. VP-STATUS varpar true → Blocked og false → Active. Átta viðtökureglur eru ID ← GenerateGuid; Provider ← Constant ValitorPay; Customer No. ← Copy tilvísun viðskiptamanns með Require Related; Token ← Copy VirtualCardNo; Expiry Month ← Copy úr fyrirfram aðskildum Integer-mánuði; Expiry Year ← Copy úr fyrirfram aðskildu Integer-ári; Status ← ValueMap VP-STATUS; Registration Source ← Constant TAKEOVER-VP. Aðeins má vista vörpunina þegar reglur Foundation leyfa skrif í viðtökutöfluna og notandinn hefur BC-heimild.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit Help ori - Method BuildCopyAuthoring - NamedType ExampleLbl</note>
         </trans-unit>
-        <trans-unit id="Codeunit 293043543 - Method 3740832030 - NamedType 283005876" size-unit="char" translate="yes" xml:space="preserve">
-          <source>Open **Copy Tables Mapping**, set the tables, filter and data template, then open **Copy Fields Mapping**. Enter the destination field first; choose a source field or a source-less Constant and set Transform, arguments, value maps, BC Transformation Rule and Sequence No. The page and Data.Records.Set share the same rules. Clear Destination Mapping deletes a rule. Copy Table Data matches destination primary keys and inserts or updates only changed records through Foundation Data.Records.Set guards. BCRule supports Swap Amount Sign on Decimal fields. The page-path copy still uses Foundation validation and triggers; the header and per-rule validation/trigger options await #283. AutoIncrement and ParentKey fail with InvalidRule until that engine is available. The job queue copies one mapping or all non-manual mappings, parents first.</source>
-          <target>Opnaðu **Copy Tables Mapping**, veldu töflur, afmörkun og gagnasniðmát og opnaðu síðan **Copy Fields Mapping**. Veldu viðtökureit fyrst; veldu upprunareit eða Constant án upprunareits og stilltu umbreytingu, viðföng, gildavörpun, BC umbreytingarreglu og raðnúmer. Síðan og Data.Records.Set nota sömu reglur. Hreinsa vörpun viðtökustaðar eyðir reglu. Afrita töflugögn notar frumlykil viðtökutöflunnar og stofnar eða uppfærir aðeins breyttar færslur í gegnum varnir Data.Records.Set í Bifröst grunni. BCRule styður formerkjaskipti á tugabrotsreitum. Síðan notar enn sannprófun og kveikjur grunnsins; valkostir um sannprófun og kveikjur bíða #283. AutoIncrement og ParentKey skila InvalidRule þar til sú vél er tiltæk. Verkröðin afritar eina vörpun eða allar sem eru ekki handvirkar, foreldra fyrst.</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=Opnaðu **Copy Tables Mapping**, veldu töflur, afmörkun og gagnasniðmát og opnaðu síðan **Copy Fields Mapping**. Veldu viðtökureit fyrst; veldu upprunareit eða Constant án upprunareits og stilltu umbreytingu, viðföng, gildavörpun, BC umbreytingarreglu og raðnúmer. Síðan og Data.Records.Set nota sömu reglur. Hreinsa vörpun viðtökustaðar eyðir reglu. Afrita töflugögn notar frumlykil viðtökutöflunnar og stofnar eða uppfærir aðeins breyttar færslur í gegnum varnir Data.Records.Set í Bifröst grunni. BCRule styður formerkjaskipti á tugabrotsreitum. Síðan notar enn sannprófun og kveikjur grunnsins; valkostir um sannprófun og kveikjur bíða #283. AutoIncrement og ParentKey skila InvalidRule þar til sú vél er tiltæk. Verkröðin afritar eina vörpun eða allar sem eru ekki handvirkar, foreldra fyrst.</note>
-          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Help ori - Method BuildCopyPlanGuide - NamedType CopyRulesGuideLbl</note>
+        <trans-unit id="Codeunit 293043543 - Method 1481594142 - NamedType 283005876" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Open **Copy Tables Mapping**, choose the source and destination tables, then open **Copy Fields Mapping** to define the rules. The page and Data.Records.Set share the same rules. Follow the Copy Table Mapping authoring recipe and the take-over decision tree: Orchestrator.CopyMapping.Preview, correct any issues, then Orchestrator.CopyMapping.Run or Orchestrator.CopyMapping.Enqueue with the previewed version and expected count. Read progress with Orchestrator.CopyRun.Get. The native copy returns counts and issues without exposing row values in the playbook workspace or step log.</source>
+          <target>Opnaðu **Töfluafritun - vörpun**, veldu uppruna- og viðtökutöflur og opnaðu síðan **Reitavörpun afritunar** til að skilgreina reglurnar. Síðan og Data.Records.Set nota sömu reglur. Fylgdu leiðbeiningunum um töfluvörpun og ákvörðunartrénu fyrir yfirtöku: Orchestrator.CopyMapping.Preview, leiðréttu villur og keyrðu síðan Orchestrator.CopyMapping.Run eða Orchestrator.CopyMapping.Enqueue með útgáfu og væntum fjölda úr forskoðuninni. Fylgstu með framvindu með Orchestrator.CopyRun.Get. Afritunin skilar fjölda og villum án þess að birta reitagildi á vinnusvæði keðju eða í skrefaskrá.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Opnaðu **Töfluafritun - vörpun**, veldu uppruna- og viðtökutöflur og opnaðu síðan **Reitavörpun afritunar** til að skilgreina reglurnar. Síðan og Data.Records.Set nota sömu reglur. Fylgdu leiðbeiningunum um töfluvörpun og ákvörðunartrénu fyrir yfirtöku: Orchestrator.CopyMapping.Preview, leiðréttu villur og keyrðu síðan Orchestrator.CopyMapping.Run eða Orchestrator.CopyMapping.Enqueue með útgáfu og væntum fjölda úr forskoðuninni. Fylgstu með framvindu með Orchestrator.CopyRun.Get. Afritunin skilar fjölda og villum án þess að birta reitagildi á vinnusvæði keðju eða í skrefaskrá.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Help ori - Method BuildCopyMappingAndTransformGuide - NamedType CopyRulesGuideLbl</note>
         </trans-unit>
         <trans-unit id="Codeunit 293043543 - Method 1578202400 - NamedType 1806390737" size-unit="char" translate="yes" xml:space="preserve">
           <source>### Retiring a playbook</source>
@@ -3934,21 +3886,21 @@
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit Help ori - Method BuildToolsNavigationGuide - NamedType HeadingTxt</note>
         </trans-unit>
         <trans-unit id="Codeunit 293043543 - Method 1754934487 - NamedType 60656952" size-unit="char" translate="yes" xml:space="preserve">
-          <source>On **Bifröst**, open **Related &gt; Bifrost Orchestrator Setup** after **Bifrost Setup**, then **Related &gt; Bifrost Playbooks**, which sits before the **Tools** group, and **Related &gt; Tools** for **Playbook Execution Log**, **Table Data**, **Table Data Worksheet**, **Copy Tables Mapping** and **Copy Plans**. **Bifrost Setup &gt; Apps** also opens **Bifrost Orchestrator Setup**; playbooks and tools are on **Bifröst**.</source>
-          <target>Á síðunni **Bifröst** skaltu opna **Tengt &gt; Uppsetning Bifröst stjórnanda** á eftir **Uppsetning Bifröst** og síðan **Tengt &gt; Bifröst keðjur**, sem er á undan hópnum **Verkfæri**, og **Tengt &gt; Verkfæri** til að finna **Keyrsluskrá keðju**, **Töflugögn**, **Vinnublað töflugagna**, **Töfluafritun - vörpun** og **Afritunaráætlanir**. **Uppsetning Bifröst &gt; Forrit** opnar einnig **Uppsetning Bifröst stjórnanda**; keðjur og verkfæri eru á síðunni **Bifröst**.</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=Á síðunni **Bifröst** skaltu opna **Tengt &gt; Uppsetning Bifröst stjórnanda** á eftir **Uppsetning Bifröst** og síðan **Tengt &gt; Bifröst keðjur**, sem er á undan hópnum **Verkfæri**, og **Tengt &gt; Verkfæri** til að finna **Keyrsluskrá keðju**, **Töflugögn**, **Vinnublað töflugagna**, **Töfluafritun - vörpun** og **Afritunaráætlanir**. **Uppsetning Bifröst &gt; Forrit** opnar einnig **Uppsetning Bifröst stjórnanda**; keðjur og verkfæri eru á síðunni **Bifröst**.</note>
+          <source>On **Bifröst**, open **Related &gt; Bifrost Orchestrator Setup** after **Bifrost Setup**, then **Related &gt; Bifrost Playbooks**, which sits before the **Tools** group, and **Related &gt; Tools** for **Playbook Execution Log**, **Table Data**, **Table Data Worksheet**, **Copy Tables Mapping**. **Bifrost Setup &gt; Apps** also opens **Bifrost Orchestrator Setup**; playbooks and tools are on **Bifröst**.</source>
+          <target>Á síðunni **Bifröst** skaltu opna **Tengt &gt; Uppsetning Bifröst stjórnanda** á eftir **Uppsetning Bifröst** og síðan **Tengt &gt; Bifröst keðjur**, sem er á undan hópnum **Verkfæri**, og **Tengt &gt; Verkfæri** til að finna **Keyrsluskrá keðju**, **Töflugögn**, **Vinnublað töflugagna**, **Töfluafritun - vörpun**. **Uppsetning Bifröst &gt; Forrit** opnar einnig **Uppsetning Bifröst stjórnanda**; keðjur og verkfæri eru á síðunni **Bifröst**.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Á síðunni **Bifröst** skaltu opna **Tengt &gt; Uppsetning Bifröst stjórnanda** á eftir **Uppsetning Bifröst** og síðan **Tengt &gt; Bifröst keðjur**, sem er á undan hópnum **Verkfæri**, og **Tengt &gt; Verkfæri** til að finna **Keyrsluskrá keðju**, **Töflugögn**, **Vinnublað töflugagna**, **Töfluafritun - vörpun**. **Uppsetning Bifröst &gt; Forrit** opnar einnig **Uppsetning Bifröst stjórnanda**; keðjur og verkfæri eru á síðunni **Bifröst**.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit Help ori - Method BuildToolsNavigationGuide - NamedType SetupToolsTxt</note>
         </trans-unit>
         <trans-unit id="Codeunit 293043543 - Method 1754934487 - NamedType 2977294634" size-unit="char" translate="yes" xml:space="preserve">
-          <source>On the **Bifrost Playbooks** list, open **Related &gt; Tools** for **Table Data**, **Table Data Worksheet**, **Copy Tables Mapping** and **Copy Plans**. These tools are Web Client pages, not new message types.</source>
-          <target>Á listanum **Bifröst keðjur** skaltu opna **Tengt &gt; Verkfæri** til að finna **Töflugögn**, **Vinnublað töflugagna**, **Töfluafritun - vörpun** og **Afritunaráætlanir**. Þessi verkfæri eru síður í vefbiðlara, ekki nýjar skilaboðategundir.</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=Á listanum **Bifröst keðjur** skaltu opna **Tengt &gt; Verkfæri** til að finna **Töflugögn**, **Vinnublað töflugagna**, **Töfluafritun - vörpun** og **Afritunaráætlanir**. Þessi verkfæri eru síður í vefbiðlara, ekki nýjar skilaboðategundir.</note>
+          <source>On the **Bifrost Playbooks** list, open **Related &gt; Tools** for **Table Data**, **Table Data Worksheet**, **Copy Tables Mapping**. These tools are Web Client pages, not new message types.</source>
+          <target>Á listanum **Bifröst keðjur** skaltu opna **Tengt &gt; Verkfæri** til að finna **Töflugögn**, **Vinnublað töflugagna**, **Töfluafritun - vörpun**. Þessi verkfæri eru síður í vefbiðlara, ekki nýjar skilaboðategundir.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Á listanum **Bifröst keðjur** skaltu opna **Tengt &gt; Verkfæri** til að finna **Töflugögn**, **Vinnublað töflugagna**, **Töfluafritun - vörpun**. Þessi verkfæri eru síður í vefbiðlara, ekki nýjar skilaboðategundir.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit Help ori - Method BuildToolsNavigationGuide - NamedType PlaybookToolsTxt</note>
         </trans-unit>
         <trans-unit id="Codeunit 293043543 - Method 1754934487 - NamedType 1357293956" size-unit="char" translate="yes" xml:space="preserve">
-          <source>Tools follow your page permissions. **Table Data** opens **Table Data Management** (table list, audit fields, date filters and Permissions FactBox). **BIFROST TblRead ori** grants view and export; **Bifrost Playbook Admin** also grants edit and import. **Table Data Worksheet** opens the original single-table worksheet and requires **Bifrost Playbook Admin**; **Copy Plans** is also available to **Bifrost Playbook View** for reading. Ask your administrator for access if an action is unavailable. Table and field permissions still apply.</source>
-          <target>Verkfæri fylgja síðuheimildum þínum. **Töflugögn** opna **Vinna með töflugögn** (töflulista, eftirlitsreiti, dagsetningarafmarkanir og upplýsingareitinn Heimildir). **BIFROST TblRead ori** veitir skoðunar- og útflutningsheimildir; **Bifröst keðjustjórnandi** veitir einnig breytinga- og innflutningsheimildir. **Vinnublað töflugagna** opnar upphaflega vinnublaðið fyrir eina töflu og krefst heimildasamstæðunnar **Bifröst keðjustjórnandi**; **Afritunaráætlanir** eru einnig aðgengilegar til lestrar með **Bifröst keðjuskoðun**. Leitaðu til kerfisstjóra ef aðgerð er ekki aðgengileg. Töflu- og reitaheimildir gilda áfram.</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=Verkfæri fylgja síðuheimildum þínum. **Töflugögn** opna **Vinna með töflugögn** (töflulista, eftirlitsreiti, dagsetningarafmarkanir og upplýsingareitinn Heimildir). **BIFROST TblRead ori** veitir skoðunar- og útflutningsheimildir; **Bifröst keðjustjórnandi** veitir einnig breytinga- og innflutningsheimildir. **Vinnublað töflugagna** opnar upphaflega vinnublaðið fyrir eina töflu og krefst heimildasamstæðunnar **Bifröst keðjustjórnandi**; **Afritunaráætlanir** eru einnig aðgengilegar til lestrar með **Bifröst keðjuskoðun**. Leitaðu til kerfisstjóra ef aðgerð er ekki aðgengileg. Töflu- og reitaheimildir gilda áfram.</note>
+          <source>Tools follow your page permissions. **Table Data** opens **Table Data Management** (table list, audit fields, date filters and Permissions FactBox). **BIFROST TblRead ori** grants view and export; **Bifrost Playbook Admin** also grants edit and import. **Table Data Worksheet** opens the original single-table worksheet and requires **Bifrost Playbook Admin**. **Bifrost Playbook View** alone does not grant access to the Table Data pages. Ask your administrator for access if an action is unavailable. Table and field permissions still apply.</source>
+          <target>Verkfæri fylgja síðuheimildum þínum. **Töflugögn** opna **Vinna með töflugögn** (töflulista, eftirlitsreiti, dagsetningarafmarkanir og upplýsingareitinn Heimildir). **BIFROST TblRead ori** veitir skoðunar- og útflutningsheimildir; **Bifröst keðjustjórnandi** veitir einnig breytinga- og innflutningsheimildir. **Vinnublað töflugagna** opnar upphaflega vinnublaðið fyrir eina töflu og krefst heimildasamstæðunnar **Bifröst keðjustjórnandi**. **Bifröst keðjuskoðun** ein og sér veitir ekki aðgang að síðum fyrir töflugögn. Leitaðu til kerfisstjóra ef aðgerð er ekki aðgengileg. Töflu- og reitaheimildir gilda áfram.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Verkfæri fylgja síðuheimildum þínum. **Töflugögn** opna **Vinna með töflugögn** (töflulista, eftirlitsreiti, dagsetningarafmarkanir og upplýsingareitinn Heimildir). **BIFROST TblRead ori** veitir skoðunar- og útflutningsheimildir; **Bifröst keðjustjórnandi** veitir einnig breytinga- og innflutningsheimildir. **Vinnublað töflugagna** opnar upphaflega vinnublaðið fyrir eina töflu og krefst heimildasamstæðunnar **Bifröst keðjustjórnandi**. **Bifröst keðjuskoðun** ein og sér veitir ekki aðgang að síðum fyrir töflugögn. Leitaðu til kerfisstjóra ef aðgerð er ekki aðgengileg. Töflu- og reitaheimildir gilda áfram.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit Help ori - Method BuildToolsNavigationGuide - NamedType ToolPermissionsTxt</note>
         </trans-unit>
         <trans-unit id="Codeunit 293043543 - Method 3326364388 - NamedType 2024505400" size-unit="char" translate="yes" xml:space="preserve">
@@ -8714,18 +8666,6 @@
           <target>Verkfæri</target>
           <note from="Developer" annotates="general" priority="2">is-IS=Verkfæri</note>
           <note from="Xliff Generator" annotates="general" priority="3">Page Playbooks ori - Action Tools - Property Caption</note>
-        </trans-unit>
-        <trans-unit id="Page 608463566 - Action 2836670895 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
-          <source>View copy plans and configure table-to-table playbooks within your permissions.</source>
-          <target>Skoða afritunaráætlanir og stilla keðjur til að afrita milli taflna innan heimilda þinna.</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=Skoða afritunaráætlanir og stilla keðjur til að afrita milli taflna innan heimilda þinna.</note>
-          <note from="Xliff Generator" annotates="general" priority="3">Page Playbooks ori - Action CopyPlans - Property ToolTip</note>
-        </trans-unit>
-        <trans-unit id="Page 608463566 - Action 2836670895 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
-          <source>Copy Plans</source>
-          <target>Afritunaráætlanir</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=Afritunaráætlanir</note>
-          <note from="Xliff Generator" annotates="general" priority="3">Page Playbooks ori - Action CopyPlans - Property Caption</note>
         </trans-unit>
         <trans-unit id="Page 608463566 - Action 1021686464 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
           <source>Map source tables to destination tables and copy their data through the Bifrost write guards.</source>

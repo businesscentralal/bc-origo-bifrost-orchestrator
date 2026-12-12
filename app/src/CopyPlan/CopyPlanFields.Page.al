@@ -5,6 +5,9 @@ using System.Reflection;
 /// <summary>Maintains the fields definition used by the guarded copy generator.</summary>
 page 10035608 "Copy Plan Fields ori"
 {
+    ObsoleteState = Pending;
+    ObsoleteReason = 'Use Orchestrator.CopyMapping.Preview/Run/Enqueue and Orchestrator.CopyRun.Get instead.';
+    ObsoleteTag = '28.0.9.0';
     Caption = 'Fields', Comment = 'is-IS=Reitir';
     PageType = ListPart;
     SourceTable = "Copy Plan Field ori";

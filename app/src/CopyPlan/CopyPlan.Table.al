@@ -5,6 +5,9 @@ using System.Reflection;
 /// <summary>A reusable field mapping that generates a guarded, schedulable copy playbook.</summary>
 table 10035577 "Copy Plan ori"
 {
+    ObsoleteState = Pending;
+    ObsoleteReason = 'Use Orchestrator.CopyMapping.Preview/Run/Enqueue and Orchestrator.CopyRun.Get instead.';
+    ObsoleteTag = '28.0.9.0';
     Access = Internal;
     Caption = 'Copy Plan', Comment = 'is-IS=Afritunaráætlun';
     DataClassification = CustomerContent;
