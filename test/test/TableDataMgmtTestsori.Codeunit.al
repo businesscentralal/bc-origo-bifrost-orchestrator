@@ -3,6 +3,8 @@ namespace Origo.Bifrost.Orchestrator.Test;
 using Microsoft.Utilities;
 using Origo.Bifrost.Orchestrator;
 using System.Diagnostics;
+using System.IO;
+using System.Reflection;
 using System.TestLibraries.Security.AccessControl;
 using System.TestLibraries.Utilities;
 using System.Utilities;
@@ -21,6 +23,9 @@ codeunit 96449 "Table Data Mgmt Tests ori"
         WasActivated: Boolean;
         CoverageAdded: Boolean;
         ChildCoverageAdded: Boolean;
+        RestrictionFixture: Codeunit "Library Orchestrator";
+        FixtureBound: Boolean;
+        RestrictedFieldHidden: Boolean;
 
     /// <summary>AC03: an export has the original shape, { "TableName": [ { RecordSystemId, PrimaryKeyFields, Fields } ] }.</summary>
     [Test]
@@ -169,9 +174,9 @@ codeunit 96449 "Table Data Mgmt Tests ori"
         Commit();
     end;
 
-    /// <summary>AC05: a read-restricted field is blank in the grid and refused as a save.</summary>
+    /// <summary>AC05: a read-restricted field has no column in the grid and refused as a save.</summary>
     [Test]
-    procedure AC05_ReadRestrictedFieldIsBlankInGrid()
+    procedure AC05_ReadRestrictedFieldIsOmittedFromGrid()
     var
         Marker: Record "Test Run Marker";
         TempEdit: Record "Table Data Edit ori" temporary;
@@ -195,8 +200,7 @@ codeunit 96449 "Table Data Mgmt Tests ori"
         EditMgt.GetColumnValues(Ordinal, CellData, ColumnField, TempEdit, false);
         for Index := 1 to Ordinal do begin
             Assert.AreNotEqual('TJD-HIDDEN', CellData[Index], 'Restricted value is not shown');
-            if ColumnField[Index] = Marker.FieldNo(Source) then
-                Assert.AreEqual('', CellData[Index], 'The restricted cell is blank');
+            Assert.AreNotEqual(Marker.FieldNo(Source), ColumnField[Index], 'The restricted column is omitted');
         end;
         asserterror EditMgt.SaveCell(Database::"Test Run Marker", Marker.SystemId, Marker.FieldNo(Source), 'TJD-X');
         UnbindSubscription(Restrictions);
@@ -300,6 +304,499 @@ codeunit 96449 "Table Data Mgmt Tests ori"
         GlobalLanguage(PreviousLanguage);
     end;
 
+    /// <summary>Story #344: Listing, locale 1033, with owned fixtures and cleanup.</summary>
+    [Test]
+    procedure AC344_Listing_1033()
+    var
+        PreviousLanguage: Integer;
+    begin
+        PreviousLanguage := GlobalLanguage();
+        GlobalLanguage(1033);
+        Listing344();
+        GlobalLanguage(PreviousLanguage);
+    end;
+
+    /// <summary>Story #344: Listing, locale 1039, with owned fixtures and cleanup.</summary>
+    [Test]
+    procedure AC344_Listing_1039()
+    var
+        PreviousLanguage: Integer;
+    begin
+        PreviousLanguage := GlobalLanguage();
+        GlobalLanguage(1039);
+        Listing344();
+        GlobalLanguage(PreviousLanguage);
+    end;
+
+    /// <summary>Story #344: ReadEntryPoints, locale 1033, with owned fixtures and cleanup.</summary>
+    [Test]
+    procedure AC344_ReadEntryPoints_1033()
+    var
+        PreviousLanguage: Integer;
+    begin
+        PreviousLanguage := GlobalLanguage();
+        GlobalLanguage(1033);
+        ReadEntryPoints344();
+        GlobalLanguage(PreviousLanguage);
+    end;
+
+    /// <summary>Story #344: ReadEntryPoints, locale 1039, with owned fixtures and cleanup.</summary>
+    [Test]
+    procedure AC344_ReadEntryPoints_1039()
+    var
+        PreviousLanguage: Integer;
+    begin
+        PreviousLanguage := GlobalLanguage();
+        GlobalLanguage(1039);
+        ReadEntryPoints344();
+        GlobalLanguage(PreviousLanguage);
+    end;
+
+    /// <summary>Story #344: HiddenFields, locale 1033, with owned fixtures and cleanup.</summary>
+    [Test]
+    [HandlerFunctions('Fields344Handler')]
+    procedure AC344_HiddenFields_1033()
+    var
+        PreviousLanguage: Integer;
+    begin
+        PreviousLanguage := GlobalLanguage();
+        GlobalLanguage(1033);
+        HiddenFields344();
+        GlobalLanguage(PreviousLanguage);
+    end;
+
+    /// <summary>Story #344: HiddenFields, locale 1039, with owned fixtures and cleanup.</summary>
+    [Test]
+    [HandlerFunctions('Fields344Handler')]
+    procedure AC344_HiddenFields_1039()
+    var
+        PreviousLanguage: Integer;
+    begin
+        PreviousLanguage := GlobalLanguage();
+        GlobalLanguage(1039);
+        HiddenFields344();
+        GlobalLanguage(PreviousLanguage);
+    end;
+
+    /// <summary>Story #344: WriteField, locale 1033, with owned fixtures and cleanup.</summary>
+    [Test]
+    [HandlerFunctions('Fields344Handler,Editor344Handler')]
+    procedure AC344_WriteField_1033()
+    var
+        PreviousLanguage: Integer;
+    begin
+        PreviousLanguage := GlobalLanguage();
+        GlobalLanguage(1033);
+        WriteField344();
+        GlobalLanguage(PreviousLanguage);
+    end;
+
+    /// <summary>Story #344: WriteField, locale 1039, with owned fixtures and cleanup.</summary>
+    [Test]
+    [HandlerFunctions('Fields344Handler,Editor344Handler')]
+    procedure AC344_WriteField_1039()
+    var
+        PreviousLanguage: Integer;
+    begin
+        PreviousLanguage := GlobalLanguage();
+        GlobalLanguage(1039);
+        WriteField344();
+        GlobalLanguage(PreviousLanguage);
+    end;
+
+    /// <summary>Story #344: ImportRestrictions, locale 1033, with owned fixtures and cleanup.</summary>
+    [Test]
+    procedure AC344_ImportRestrictions_1033()
+    var
+        PreviousLanguage: Integer;
+    begin
+        PreviousLanguage := GlobalLanguage();
+        GlobalLanguage(1033);
+        ImportRestrictions344();
+        GlobalLanguage(PreviousLanguage);
+    end;
+
+    /// <summary>Story #344: ImportRestrictions, locale 1039, with owned fixtures and cleanup.</summary>
+    [Test]
+    procedure AC344_ImportRestrictions_1039()
+    var
+        PreviousLanguage: Integer;
+    begin
+        PreviousLanguage := GlobalLanguage();
+        GlobalLanguage(1039);
+        ImportRestrictions344();
+        GlobalLanguage(PreviousLanguage);
+    end;
+
+    /// <summary>Story #344: WriteTableActions, locale 1033, with owned fixtures and cleanup.</summary>
+    [Test]
+    procedure AC344_WriteTableActions_1033()
+    var
+        PreviousLanguage: Integer;
+    begin
+        PreviousLanguage := GlobalLanguage();
+        GlobalLanguage(1033);
+        WriteTableActions344();
+        GlobalLanguage(PreviousLanguage);
+    end;
+
+    /// <summary>Story #344: WriteTableActions, locale 1039, with owned fixtures and cleanup.</summary>
+    [Test]
+    procedure AC344_WriteTableActions_1039()
+    var
+        PreviousLanguage: Integer;
+    begin
+        PreviousLanguage := GlobalLanguage();
+        GlobalLanguage(1039);
+        WriteTableActions344();
+        GlobalLanguage(PreviousLanguage);
+    end;
+
+    /// <summary>Story #344: OpenRegression, locale 1033, with owned fixtures and cleanup.</summary>
+    [Test]
+    procedure AC344_OpenRegression_1033()
+    var
+        PreviousLanguage: Integer;
+    begin
+        PreviousLanguage := GlobalLanguage();
+        GlobalLanguage(1033);
+        OpenRegression344();
+        GlobalLanguage(PreviousLanguage);
+    end;
+
+    /// <summary>Story #344: OpenRegression, locale 1039, with owned fixtures and cleanup.</summary>
+    [Test]
+    procedure AC344_OpenRegression_1039()
+    var
+        PreviousLanguage: Integer;
+    begin
+        PreviousLanguage := GlobalLanguage();
+        GlobalLanguage(1039);
+        OpenRegression344();
+        GlobalLanguage(PreviousLanguage);
+    end;
+
+    local procedure Bind344(ReadTable: Boolean; WriteField: Boolean; ReadField: Boolean; WriteTable: Boolean; InsertTable: Boolean)
+    begin
+        RestrictionFixture.SetTableDataRestrictions(ReadField, WriteTable);
+        RestrictionFixture.SetTableDataAccess(ReadTable, WriteField, InsertTable);
+        BindSubscription(RestrictionFixture);
+        FixtureBound := true;
+    end;
+
+    local procedure Listing344()
+    var
+        MainPage: TestPage "Table Data Management ori";
+        PermissionPage: TestPage "Table Data Permissions ori";
+    begin
+        Setup();
+        Bind344(true, false, false, false, false);
+        MainPage.OpenEdit();
+        MainPage.Filter.SetFilter(ID, Format(Database::"Test Run Marker"));
+        Assert.IsTrue(MainPage.First(), 'Restricted table is listed by default');
+        MainPage.ReadRestricted.AssertEquals(true);
+        MainPage.WriteRestricted.AssertEquals(true);
+        Assert.IsFalse(MainPage.Run.Enabled(), 'No view action');
+        Assert.IsFalse(MainPage.EditRecords.Enabled(), 'No edit action');
+        Assert.IsFalse(MainPage.ExportRecordsJSONAction.Enabled(), 'No JSON export');
+        Assert.IsFalse(MainPage.ExportRecordsExcelAction.Enabled(), 'No Excel export');
+        if GlobalLanguage() = 1039 then begin
+            Assert.AreEqual('Lestur takmarkaður', MainPage.ReadRestricted.Caption(), 'Icelandic read mark');
+            Assert.AreEqual('Fela takmarkaðar töflur', MainPage.HideRestrictedTables.Caption(), 'Icelandic hide toggle');
+        end;
+        MainPage.HideRestrictedTables.SetValue(true);
+        Assert.IsFalse(MainPage.First(), 'Hide toggle removes the restricted table');
+        MainPage.HideRestrictedTables.SetValue(false);
+        Assert.IsTrue(MainPage.First(), 'Turning hide off restores the table');
+        MainPage.Close();
+        PermissionPage.OpenView();
+        PermissionPage.Filter.SetFilter(ID, Format(Database::"Test Run Marker"));
+        PermissionPage.First();
+        PermissionPage.ReadRestricted.AssertEquals(true);
+        PermissionPage."Has Read Permission".AssertEquals(true);
+        PermissionPage.Close();
+        TearDown();
+    end;
+
+    local procedure ReadEntryPoints344()
+    var
+        TempFilter: Record "Table Data Edit ori" temporary;
+        TempEdit: Record "Table Data Edit ori" temporary;
+        TempFields: Record "Table Data Field ori" temporary;
+        TempRows: Record "Table Data Row ori" temporary;
+        Marker: Record "Test Run Marker";
+        Mgt: Codeunit "Table Data Mgt ori";
+        EditMgt: Codeunit "Table Data Edit Mgt ori";
+        JsonExport: Codeunit "Table JSON Export ori";
+        JsonMgt: Codeunit "Table Data JSON Mgt ori";
+        ExcelExport: Codeunit "Table Data Excel Export ori";
+        Restriction: Codeunit "Table Data Restriction ori";
+        Blob: Codeunit "Temp Blob";
+        Viewer: TestPage "Table Data ori";
+        Editor: Page "Table Data Editor ori";
+        FieldNos: List of [Integer];
+        NotExported: Text;
+    begin
+        Setup();
+        InsertMarker('X344-READ');
+        Marker.SetRange(Source, 'X344-READ');
+        Marker.FindFirst();
+        Commit();
+        Bind344(true, false, false, false, false);
+        asserterror Mgt.LoadPage(Database::"Test Run Marker", '', 1, 50, TempRows);
+        AssertReadError344();
+        Assert.IsTrue(TempRows.IsEmpty(), 'No rows buffered');
+        asserterror Mgt.LoadRecord(Database::"Test Run Marker", Marker.SystemId, TempFields);
+        AssertReadError344();
+        Assert.IsTrue(TempFields.IsEmpty(), 'No fields buffered');
+        asserterror EditMgt.InitRecords(Database::"Test Run Marker", '', TempFilter, TempEdit);
+        AssertReadError344();
+        asserterror JsonExport.ExportTable(Database::"Test Run Marker", '', FieldNos);
+        AssertReadError344();
+        asserterror JsonMgt.ExportRows(Database::"Test Run Marker", false, '', TempFilter);
+        AssertReadError344();
+        asserterror ExcelExport.BuildWorkbook(Database::"Test Run Marker", false, '', TempFilter, Blob, false);
+        AssertReadError344();
+        Assert.IsFalse(Blob.HasValue(), 'No partial workbook');
+        Editor.SetTableNo(Database::"Test Run Marker", 'Marker');
+        asserterror Editor.InitRecords('', TempFilter);
+        AssertReadError344();
+        Viewer.OpenEdit();
+        asserterror Viewer.TableNoField.SetValue(Database::"Test Run Marker");
+        AssertReadError344();
+        Viewer.Close();
+        // Both multi-table exporters call this same decision before the filter dialog or file builder.
+        Assert.IsFalse(Restriction.IncludeExport(Database::"Test Run Marker", true, NotExported), 'Restricted table skipped');
+        Assert.IsTrue(NotExported.Contains('Test Run Marker'), 'Skipped table named');
+        Assert.IsTrue(Restriction.IncludeExport(Database::"Test Copy Child ori", true, NotExported), 'Open table still exported');
+        asserterror Restriction.IncludeExport(Database::"Test Run Marker", false, NotExported);
+        AssertReadError344();
+        TearDown();
+    end;
+
+    local procedure AssertReadError344()
+    begin
+        Assert.ExpectedError('Test Run Marker');
+        if GlobalLanguage() = 1039 then
+            Assert.ExpectedError('Bifröst-takmarkana')
+        else
+            Assert.ExpectedError('Bifrost restrictions');
+    end;
+
+    local procedure HiddenFields344()
+    var
+        Marker: Record "Test Run Marker";
+        TempFields: Record "Table Data Field ori" temporary;
+        TempRows: Record "Table Data Row ori" temporary;
+        TempFilter: Record "Table Data Edit ori" temporary;
+        ExcelBuffer: Record "Excel Buffer" temporary;
+        Mgt: Codeunit "Table Data Mgt ori";
+        EditMgt: Codeunit "Table Data Edit Mgt ori";
+        JsonExport: Codeunit "Table JSON Export ori";
+        ExcelExport: Codeunit "Table Data Excel Export ori";
+        Blob: Codeunit "Temp Blob";
+        FieldsPage: Page "Table Data Fields ori";
+        FieldNos: List of [Integer];
+        Envelope: JsonObject;
+        ExportText: Text;
+        Captions: array[1000] of Text[100];
+        InStr: InStream;
+    begin
+        Setup();
+        InsertMarker('X344-HIDDEN');
+        Marker.SetRange(Source, 'X344-HIDDEN');
+        Marker.FindFirst();
+        Bind344(false, false, true, false, false);
+        RestrictedFieldHidden := true;
+        FieldsPage.SetRecord(Database::"Test Run Marker", Marker.SystemId);
+        FieldsPage.RunModal();
+        Mgt.LoadRecord(Database::"Test Run Marker", Marker.SystemId, TempFields);
+        Assert.IsFalse(TempFields.Get(Marker.FieldNo(Source)), 'No hidden field in field buffer');
+        Assert.AreEqual(1, EditMgt.GetFieldsCount(Database::"Test Run Marker", false), 'Only key column remains');
+        CopyArray(Captions, EditMgt.GetColumnCaptions(Database::"Test Run Marker", false), 1);
+        Assert.AreEqual('', Captions[2], 'No hidden caption');
+        Mgt.LoadPage(Database::"Test Run Marker", '', 1, 50, TempRows);
+        Assert.IsFalse(TempRows.Summary.Contains('X344-HIDDEN'), 'Summary omits hidden value');
+        Assert.IsFalse(TempRows.Summary.Contains('Source='), 'Summary omits hidden name');
+        Envelope := JsonExport.ExportTable(Database::"Test Run Marker", '', FieldNos);
+        Envelope.WriteTo(ExportText);
+        Assert.IsFalse(ExportText.Contains('Source'), 'JSON omits hidden key');
+        Assert.IsFalse(ExportText.Contains('X344-HIDDEN'), 'JSON omits hidden value');
+        ExcelExport.BuildWorkbook(Database::"Test Run Marker", false, '', TempFilter, Blob, false);
+        Blob.CreateInStream(InStr);
+        ExcelBuffer.OpenBookStream(InStr, 'Test Run Marker');
+        ExcelBuffer.ReadSheet();
+        Assert.IsFalse(ExcelBuffer.Get(1, 2), 'Excel has no Source header');
+        Assert.IsFalse(ExcelBuffer.Get(2, 2), 'Excel has no hidden cell');
+        TearDown();
+    end;
+
+    /// <summary>Tests the Fields page rather than only the underlying editability predicate.</summary>
+    [ModalPageHandler]
+    procedure Fields344Handler(var FieldsPage: TestPage "Table Data Fields ori")
+    begin
+        if RestrictedFieldHidden then
+            Assert.IsFalse(FieldsPage.FindFirstField("Field Name", 'Source'), 'Hidden field is absent')
+        else begin
+            Assert.IsTrue(FieldsPage.FindFirstField("Field Name", 'Source'), 'Restricted write field remains readable');
+            Assert.IsFalse(FieldsPage.Value.Editable(), 'Write field is read-only');
+        end;
+        FieldsPage.OK().Invoke();
+    end;
+
+    local procedure WriteField344()
+    var
+        Marker: Record "Test Run Marker";
+        TempFilter: Record "Table Data Edit ori" temporary;
+        Mgt: Codeunit "Table Data Mgt ori";
+        EditMgt: Codeunit "Table Data Edit Mgt ori";
+        FieldsPage: Page "Table Data Fields ori";
+        Editor: Page "Table Data Editor ori";
+    begin
+        Setup();
+        InsertMarker('X344-WRITE');
+        Marker.SetRange(Source, 'X344-WRITE');
+        Marker.FindFirst();
+        Commit();
+        Bind344(false, true, false, false, false);
+        RestrictedFieldHidden := false;
+        FieldsPage.SetRecord(Database::"Test Run Marker", Marker.SystemId);
+        FieldsPage.RunModal();
+        Editor.SetTableNo(Database::"Test Run Marker", 'Marker');
+        Editor.LoadColumnCaptions();
+        Editor.LoadRecordColumnReadOnly();
+        Editor.InitRecords('', TempFilter);
+        Editor.RunModal();
+        Assert.IsFalse(Mgt.CanEditField(Database::"Test Run Marker", Marker.SystemId, Marker.FieldNo(Source)), 'Field policy closes edit');
+        asserterror Mgt.SaveField(Database::"Test Run Marker", Marker.SystemId, Marker.FieldNo(Source), 'X344-DENIED');
+        AssertFieldError344();
+        asserterror EditMgt.SaveCell(Database::"Test Run Marker", Marker.SystemId, Marker.FieldNo(Source), 'X344-DENIED');
+        AssertFieldError344();
+        Marker.Get(Marker."Entry No.");
+        Assert.AreEqual('X344-WRITE', Marker.Source, 'No write occurred');
+        TearDown();
+    end;
+
+    /// <summary>Tests that the editor marks a policy-restricted Source cell read-only.</summary>
+    [ModalPageHandler]
+    procedure Editor344Handler(var Editor: TestPage "Table Data Editor ori")
+    begin
+        Assert.IsFalse(Editor.Field1.Editable(), 'Key is read-only');
+        Assert.IsFalse(Editor.Field2.Editable(), 'Policy-restricted field is read-only');
+        Editor.OK().Invoke();
+    end;
+
+    local procedure AssertFieldError344()
+    begin
+        Assert.ExpectedError('Source');
+        if GlobalLanguage() = 1039 then
+            Assert.ExpectedError('takmarkaður af Bifröst')
+        else
+            Assert.ExpectedError('restricted by Bifrost');
+    end;
+
+    local procedure ImportRestrictions344()
+    var
+        Marker: Record "Test Run Marker";
+        TempFilter: Record "Table Data Edit ori" temporary;
+        JsonImport: Codeunit "Table JSON Import ori";
+        JsonExport: Codeunit "Table JSON Export ori";
+        ExcelExport: Codeunit "Table Data Excel Export ori";
+        ExcelImport: Codeunit "Table Data Excel Import ori";
+        Blob: Codeunit "Temp Blob";
+        Envelope: JsonObject;
+        Result: JsonObject;
+        Token: JsonToken;
+        FieldNos: List of [Integer];
+        InStr: InStream;
+        Inserted: Integer;
+        Modified: Integer;
+        Failed: Integer;
+        ResultText: Text;
+    begin
+        Setup();
+        InsertMarker('X344-IMPORT');
+        Marker.SetRange(Source, 'X344-IMPORT');
+        Marker.FindFirst();
+        Envelope := JsonExport.ExportTable(Database::"Test Run Marker", Marker.GetView(), FieldNos);
+        ExcelExport.BuildWorkbook(Database::"Test Run Marker", false, '', TempFilter, Blob, false);
+        Bind344(false, true, false, false, false);
+        Result := JsonImport.ImportTable(Envelope, true, false);
+        Result.Get('failed', Token);
+        Assert.AreEqual(1, Token.AsValue().AsInteger(), 'Restricted JSON field refused in preview');
+        Result.WriteTo(ResultText);
+        Assert.IsTrue(ResultText.Contains('Source'), 'Per-field refusal identifies Source');
+        if GlobalLanguage() = 1039 then
+            Assert.IsTrue(ResultText.Contains('takmarkaður af Bifröst'), 'Icelandic per-field refusal');
+        Blob.CreateInStream(InStr);
+        ExcelImport.ImportStream(Database::"Test Run Marker", 'Marker', InStr, false, Inserted, Modified, Failed);
+        Assert.AreEqual(1, Failed, 'Restricted Excel field refused');
+        Assert.IsTrue(ExcelImport.GetLastErrors().Contains('Source'), 'Excel result names the restricted field');
+        Assert.AreEqual(0, Modified, 'No silently discarded field');
+        UnbindSubscription(RestrictionFixture);
+        FixtureBound := false;
+        Bind344(false, false, false, false, true);
+        Marker.Delete();
+        Result := JsonImport.ImportTable(Envelope, true, false);
+        Result.Get('failed', Token);
+        Assert.AreEqual(1, Token.AsValue().AsInteger(), 'Insert policy refused new row');
+        Assert.IsFalse(Marker.Get(Marker."Entry No."), 'No insert occurred');
+        TearDown();
+    end;
+
+    local procedure WriteTableActions344()
+    var
+        MainPage: TestPage "Table Data Management ori";
+        PermissionPage: TestPage "Table Data Permissions ori";
+    begin
+        Setup();
+        Bind344(false, false, false, true, false);
+        MainPage.OpenEdit();
+        MainPage.Filter.SetFilter(ID, Format(Database::"Test Run Marker"));
+        MainPage.First();
+        MainPage.ReadRestricted.AssertEquals(false);
+        MainPage.WriteRestricted.AssertEquals(true);
+        Assert.IsTrue(MainPage.Run.Enabled(), 'Read remains enabled');
+        Assert.IsTrue(MainPage.ExportRecordsJSONAction.Enabled(), 'Export remains enabled');
+        Assert.IsFalse(MainPage.EditRecords.Enabled(), 'Edit disabled');
+        Assert.IsFalse(MainPage.ImportRecordsJSONAction.Enabled(), 'JSON import disabled');
+        Assert.IsFalse(MainPage.ImportRecordsExcelAction.Enabled(), 'Excel import disabled');
+        MainPage.Close();
+        PermissionPage.OpenView();
+        PermissionPage.Filter.SetFilter(ID, Format(Database::"Test Run Marker"));
+        PermissionPage.First();
+        PermissionPage.WriteRestricted.AssertEquals(true);
+        PermissionPage."Has Write Permission".AssertEquals(true);
+        PermissionPage.Close();
+        TearDown();
+    end;
+
+    local procedure OpenRegression344()
+    var
+        Marker: Record "Test Run Marker";
+        MainPage: TestPage "Table Data Management ori";
+        EditMgt: Codeunit "Table Data Edit Mgt ori";
+    begin
+        Setup();
+        InsertMarker('X344-OPEN');
+        Marker.SetRange(Source, 'X344-OPEN');
+        Marker.FindFirst();
+        MainPage.OpenView();
+        MainPage.Filter.SetFilter(ID, Format(Database::"Test Run Marker"));
+        MainPage.First();
+        MainPage.ReadRestricted.AssertEquals(false);
+        MainPage.WriteRestricted.AssertEquals(false);
+        Assert.IsTrue(MainPage.EditRecords.Enabled(), 'Open table remains editable without subscribers');
+        MainPage.Close();
+        Assert.AreEqual(2, EditMgt.GetFieldsCount(Database::"Test Run Marker", false), 'Both fields remain visible');
+        EditMgt.SaveCell(Database::"Test Run Marker", Marker.SystemId, Marker.FieldNo(Source), 'X344-EDITED');
+        Marker.Get(Marker."Entry No.");
+        Assert.AreEqual('X344-EDITED', Marker.Source, 'Allowed edit persisted');
+        EditMgt.DeleteRecord(Database::"Test Run Marker", Marker.SystemId);
+        Assert.IsFalse(Marker.Get(Marker."Entry No."), 'Allowed delete persisted');
+        TearDown();
+    end;
+
     local procedure MarkerFixtureText(): Text
     begin
         exit('{"TestRunMarker":[{"PrimaryKeyFields":{"Entry_No_":9001},"Fields":{"Source":"TJD-X"}}]}');
@@ -310,6 +807,10 @@ codeunit 96449 "Table Data Mgmt Tests ori"
         ChangeLogSetup: Record "Change Log Setup";
         Coverage: Record "Change Log Setup (Table)";
     begin
+        if FixtureBound then
+            UnbindSubscription(RestrictionFixture);
+        Clear(RestrictionFixture);
+        FixtureBound := false;
         DeleteMarkers();
         if not ChangeLogSetup.Get() then begin
             ChangeLogSetup.Init();
@@ -339,6 +840,10 @@ codeunit 96449 "Table Data Mgmt Tests ori"
         ChangeLogSetup: Record "Change Log Setup";
         Coverage: Record "Change Log Setup (Table)";
     begin
+        if FixtureBound then
+            UnbindSubscription(RestrictionFixture);
+        Clear(RestrictionFixture);
+        FixtureBound := false;
         DeleteMarkers();
         if CoverageAdded then
             if Coverage.Get(Database::"Test Run Marker") then

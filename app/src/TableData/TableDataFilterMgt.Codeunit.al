@@ -81,12 +81,14 @@ codeunit 10035601 "Table Data Filter Mgt ori"
     internal procedure SetSelectionCriteria(TableID: Integer; HideDialog: Boolean; var TempFilterStorage: Record "Name/Value Buffer"): Boolean
     var
         RequestPageParametersHelper: Codeunit "Request Page Parameters Helper";
+        Restriction: Codeunit "Table Data Restriction ori";
         RecRef: RecordRef;
         FilterPageBuilder: FilterPageBuilder;
         DefineFiltersTxt: Label 'Define filters...', Comment = 'is-IS=Skilgr. afmörkun...';
         ExistingFilters: Text;
         NewFilters: Text;
     begin
+        Restriction.AssertReadable(TableID);
         if HideDialog then begin
             RecRef.Open(TableID);
             exit(RecRef.Count > 0);

@@ -46,6 +46,38 @@ codeunit 96413 "Library Orchestrator"
     begin
         TableDataReadField := ReadField;
         TableDataWriteTable := WriteTable;
+        TableDataReadTable := false;
+        TableDataWriteField := false;
+        TableDataInsert := false;
+    end;
+
+    /// <summary>Closes only the story #344 marker fixture through Foundation's public events.</summary>
+    procedure SetTableDataAccess(ReadTable: Boolean; WriteField: Boolean; InsertTable: Boolean)
+    begin
+        TableDataReadTable := ReadTable;
+        TableDataWriteField := WriteField;
+        TableDataInsert := InsertTable;
+    end;
+
+    [EventSubscriber(ObjectType::Table, Database::"Message Argument ori", 'OnAfterIsTableReadRestrictedForDataRecords', '', false, false)]
+    local procedure RestrictTableDataReadTable(TableNo: Integer; var IsRestricted: Boolean)
+    begin
+        if TableDataReadTable and (TableNo = Database::"Test Run Marker") then
+            IsRestricted := true;
+    end;
+
+    [EventSubscriber(ObjectType::Table, Database::"Message Argument ori", 'OnAfterIsFieldWriteRestrictedForDataRecords', '', false, false)]
+    local procedure RestrictTableDataWriteField(TableNo: Integer; FieldNo: Integer; Force: Boolean; var IsRestricted: Boolean)
+    begin
+        if TableDataWriteField and (TableNo = Database::"Test Run Marker") and (FieldNo = 2) then
+            IsRestricted := true;
+    end;
+
+    [EventSubscriber(ObjectType::Table, Database::"Message Argument ori", 'OnAfterIsTableInsertRestrictedForDataRecords', '', false, false)]
+    local procedure RestrictTableDataInsert(TableNo: Integer; RecRef: RecordRef; Force: Boolean; IdentityInsert: Boolean; var IsRestricted: Boolean)
+    begin
+        if TableDataInsert and (TableNo = Database::"Test Run Marker") then
+            IsRestricted := true;
     end;
 
     [EventSubscriber(ObjectType::Table, Database::"Message Argument ori", 'OnAfterIsFieldReadRestrictedForDataRecords', '', false, false)]
@@ -69,6 +101,9 @@ codeunit 96413 "Library Orchestrator"
         DoNotHandleSendNotificationEvent: Boolean;
         TrackingJobQueueEntryID: Guid;
         CopyAmountWriteOnce: Boolean;
+        TableDataReadTable: Boolean;
+        TableDataWriteField: Boolean;
+        TableDataInsert: Boolean;
         TableDataReadField: Boolean;
         TableDataWriteTable: Boolean;
         MultipleTrackJobQueueEntryErr: Label 'Can''t track multiple job queue entries';

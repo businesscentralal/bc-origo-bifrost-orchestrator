@@ -22,15 +22,9 @@ codeunit 10035602 "Table Data Edit Mgt ori"
     /// <returns>True when the table exists, the user has write permission and the table is not write restricted.</returns>
     internal procedure CheckIfWritePermissionsExistForTheUser(TableId: Integer): Boolean
     var
-        TempArgument: Record "Message Argument ori" temporary;
-        RecRef: RecordRef;
+        Restriction: Codeunit "Table Data Restriction ori";
     begin
-        if not TableExists(TableId) then
-            exit(false);
-        if TempArgument.IsTableWriteRestrictedForDataRecords(TableId, false) then
-            exit(false);
-        RecRef.Open(TableId);
-        exit(RecRef.WritePermission);
+        exit(Restriction.CanWriteTable(TableId));
     end;
 
     /// <summary>Returns the field captions of the grid columns.</summary>
@@ -109,16 +103,35 @@ codeunit 10035602 "Table Data Edit Mgt ori"
     internal procedure GetIfRecordColumnReadOnly(TableId: Integer; ShowAuditFields: Boolean) RecordColumnReadOnly: array[1000] of Boolean
     var
         Field: Record Field;
+        Restriction: Codeunit "Table Data Restriction ori";
         i: Integer;
     begin
-        i := 1;
         SetFilterOnFields(Field, TableId, ShowAuditFields);
-        Field.SetLoadFields("No.", IsPartOfPrimaryKey);
         if Field.FindSet() then
             repeat
-                RecordColumnReadOnly[i] := Field.IsPartOfPrimaryKey or (Field."No." >= 2000000000);
-                i := i + 1;
+                i += 1;
+                RecordColumnReadOnly[i] := Field.IsPartOfPrimaryKey or not Restriction.CanWriteTable(TableId) or not Restriction.CanWriteField(TableId, Field."No.");
             until Field.Next() = 0;
+    end;
+
+    /// <summary>Rechecks write-once and policy decisions for each cell on the current stored row.</summary>
+    internal procedure GetRowReadOnly(TableId: Integer; RecordSystemId: Guid; ShowAuditFields: Boolean) ReadOnly: array[1000] of Boolean
+    var
+        Field: Record Field;
+        Restriction: Codeunit "Table Data Restriction ori";
+        RecRef: RecordRef;
+        Index: Integer;
+    begin
+        SetFilterOnFields(Field, TableId, ShowAuditFields);
+        RecRef.Open(TableId);
+        if not RecRef.GetBySystemId(RecordSystemId) then
+            Error(ErrorInfo.Create(StrSubstNo(RecordNotFoundErr, TableId)));
+        if Field.FindSet() then
+            repeat
+                Index += 1;
+                ReadOnly[Index] := not Restriction.CanWriteValue(RecRef, Field."No.", false);
+            until Field.Next() = 0;
+        RecRef.Close();
     end;
 
     /// <summary>Loads the grid rows of a table, after the Foundation table read guard.</summary>
@@ -168,12 +181,21 @@ codeunit 10035602 "Table Data Edit Mgt ori"
     /// <param name="TableId">The table number.</param>
     /// <param name="ShowAuditFields">Whether the system audit fields are included.</param>
     internal procedure SetFilterOnFields(var Field: Record Field; TableId: Integer; ShowAuditFields: Boolean)
+    var
+        Restriction: Codeunit "Table Data Restriction ori";
     begin
+        Restriction.AssertReadable(TableId);
+        Field.Reset();
         Field.SetRange(TableNo, TableId);
         Field.SetRange(ObsoleteState, Field.ObsoleteState::No, Field.ObsoleteState::Pending);
         if not ShowAuditFields then
             Field.SetRange("No.", 1, 1999999999);
         Field.SetRange(Class, Field.Class::Normal);
+        if Field.FindSet() then
+            repeat
+                Field.Mark(Restriction.CanReadField(TableId, Field."No."));
+            until Field.Next() = 0;
+        Field.MarkedOnly(true);
     end;
 
     /// <summary>Whether the table exists.</summary>

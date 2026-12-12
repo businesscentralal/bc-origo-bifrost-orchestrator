@@ -2492,6 +2492,8 @@ page 10035628 "Table Data Editor ori"
         EditMgt: Codeunit "Table Data Edit Mgt ori";
     begin
         EditMgt.GetColumnValues(MatrixColumnOrdinal, MatrixCellData, RecordColumnField, Rec, ShowAuditFields);
+        CopyArray(RecordColumnReadOnly, EditMgt.GetRowReadOnly(TableNo, Rec."Record System Id", ShowAuditFields), 1);
+        SetFieldsEditable();
     end;
 
     trigger OnClosePage()

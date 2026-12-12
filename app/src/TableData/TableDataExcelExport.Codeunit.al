@@ -35,6 +35,9 @@ codeunit 10035605 "Table Data Excel Export ori"
         Window: Dialog;
         Counter: Integer;
         Total: Integer;
+        Exported: Integer;
+        Restriction: Codeunit "Table Data Restriction ori";
+        NotExported: Text;
     begin
         TableDataAccess.AssertReadAccess();
         if SelectedObjects.IsEmpty() then
@@ -47,15 +50,21 @@ codeunit 10035605 "Table Data Excel Export ori"
         SelectedObjects.FindSet();
         repeat
             Counter += 1;
-            if FilterMgt.SetSelectionCriteria(SelectedObjects.ID, HideDialog, TempFilterStorage) then begin
-                Window.Update(1, StrSubstNo(WindowUpdateTok, SelectedObjects.Name, Counter, Total));
-                BuildWorkbook(SelectedObjects.ID, ShowAuditFields, TempFilterStorage.GetValue(), TempFilter, TempBlob, false);
-                SaveWorkbook(SelectedObjects.Name, TempBlob);
-            end;
+            if Restriction.IncludeExport(SelectedObjects.ID, UseDataCompression, NotExported) then
+                if FilterMgt.SetSelectionCriteria(SelectedObjects.ID, HideDialog, TempFilterStorage) then begin
+                    Window.Update(1, StrSubstNo(WindowUpdateTok, SelectedObjects.Name, Counter, Total));
+                    BuildWorkbook(SelectedObjects.ID, ShowAuditFields, TempFilterStorage.GetValue(), TempFilter, TempBlob, false);
+                    SaveWorkbook(SelectedObjects.Name, TempBlob);
+                    Exported += 1;
+                end;
         until SelectedObjects.Next() = 0;
         Window.Close();
-        if UseDataCompression then
-            SaveZipArchive();
+        if UseDataCompression then begin
+            if Exported > 0 then
+                SaveZipArchive();
+            DataCompression.CloseZipArchive();
+        end;
+        Restriction.ShowNotExported(NotExported);
     end;
 
     /// <summary>Builds the workbook of one table: field names in row 1, one row per record.</summary>

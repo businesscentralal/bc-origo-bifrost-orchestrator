@@ -16,6 +16,7 @@ codeunit 10035608 "Table Data Excel Import ori"
     Access = Internal;
 
     var
+        LastErrors: Text;
         TempExcelBuffer: Record "Excel Buffer" temporary;
         TempFieldErrors: Record "Excel Buffer" temporary;
         TempFieldValidateBuffer: Record "Integer" temporary;
@@ -60,6 +61,7 @@ codeunit 10035608 "Table Data Excel Import ori"
     begin
         TableDataAccess.AssertModifyAccess();
         TableJSONImport.AssertTableWritable(TableID);
+        Clear(LastErrors);
         Inserted := 0;
         Modified := 0;
         Failed := 0;
@@ -77,11 +79,18 @@ codeunit 10035608 "Table Data Excel Import ori"
         end;
     end;
 
+    /// <summary>Returns per-field refusals from the last stream import, also displayed in the preview.</summary>
+    internal procedure GetLastErrors(): Text
+    begin
+        exit(LastErrors);
+    end;
+
     local procedure EditImportData(TableID: Integer; TableCaption: Text) LookupOK: Boolean
     var
         ImportTable: Page "Table Data Import ori";
     begin
         ImportTable.LookupMode(true);
+        ImportTable.SetImportErrors(LastErrors);
         ImportTable.LoadColumnCaptions(TableID, TempFieldMapping);
         ImportTable.LoadFactbox(TableID, TempFieldMapping, TempFieldValidateBuffer);
         ImportTable.LoadRows(TempExcelBuffer, TempFieldErrors, CopyStr(TableCaption, 1, 1024), GetLastRowNo());
@@ -107,6 +116,9 @@ codeunit 10035608 "Table Data Excel Import ori"
         NoOfImported: Integer;
         NoOfModified: Integer;
         NoOfErrors: Integer;
+        Errors: JsonToken;
+        ErrorToken: JsonToken;
+        ErrorText: JsonToken;
     begin
         LastRowNo := GetLastRowNo();
         if GuiAllowed() then begin
@@ -128,6 +140,13 @@ codeunit 10035608 "Table Data Excel Import ori"
                     Commit();
                 end else begin
                     NoOfErrors += 1;
+                    if Result.Get('errors', Errors) then
+                        foreach ErrorToken in Errors.AsArray() do
+                            if ErrorToken.AsObject().Get('error', ErrorText) then begin
+                                if LastErrors <> '' then
+                                    LastErrors += ' ';
+                                LastErrors += ErrorText.AsValue().AsText();
+                            end;
                     MarkRowAsError(RowNo);
                 end;
             end;

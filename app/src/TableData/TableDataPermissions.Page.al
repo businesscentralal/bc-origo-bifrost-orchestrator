@@ -30,12 +30,22 @@ page 10035631 "Table Data Permissions ori"
                 {
                     ToolTip = 'Specifies the names of the available Windows languages.', Comment = 'is-IS=Tilgreinir heiti tiltækra Windows-tungumála.';
                 }
-                field("Has Read Permission"; TableHasReadPermission())
+                field(ReadRestricted; Restriction.IsReadRestricted(Rec.ID))
+                {
+                    Caption = 'Read restricted by Bifrost', Comment = 'is-IS=Lestur takmarkaður af Bifröst';
+                    ToolTip = 'Specifies whether Bifrost restricts reading the table.', Comment = 'is-IS=Tilgreinir hvort Bifröst takmarki lestur töflunnar.';
+                }
+                field(WriteRestricted; Restriction.IsWriteRestricted(Rec.ID))
+                {
+                    Caption = 'Write restricted by Bifrost', Comment = 'is-IS=Skrif takmörkuð af Bifröst';
+                    ToolTip = 'Specifies whether Bifrost restricts writing the table.', Comment = 'is-IS=Tilgreinir hvort Bifröst takmarki skrif í töfluna.';
+                }
+                field("Has Read Permission"; Restriction.HasPermission(Rec.ID, false))
                 {
                     Caption = 'Has Read Permission', Comment = 'is-IS=Hefur lesheimildir';
                     ToolTip = 'Specifies whether the user has read permission for the table.', Comment = 'is-IS=Tilgreinir hvort að notandi hefur lesheimildir í töfluna.';
                 }
-                field("Has Write Permission"; TableHasWritePermission())
+                field("Has Write Permission"; Restriction.HasPermission(Rec.ID, true))
                 {
                     Caption = 'Has Write Permission', Comment = 'is-IS=Hefur skrifheimildir';
                     ToolTip = 'Specifies whether the user has write permission for the table.', Comment = 'is-IS=Tilgreinir hvort að notandi hefur skrifheimildir í töfluna.';
@@ -44,31 +54,6 @@ page 10035631 "Table Data Permissions ori"
         }
     }
 
-    local procedure TableHasReadPermission(): Boolean
     var
-        RecRef: RecordRef;
-    begin
-        if Rec.ID = 0 then
-            exit(false);
-        if not TryOpenTable(Rec.ID, RecRef) then
-            exit(false);
-        exit(RecRef.ReadPermission());
-    end;
-
-    local procedure TableHasWritePermission(): Boolean
-    var
-        RecRef: RecordRef;
-    begin
-        if Rec.ID = 0 then
-            exit(false);
-        if not TryOpenTable(Rec.ID, RecRef) then
-            exit(false);
-        exit(RecRef.WritePermission());
-    end;
-
-    [TryFunction]
-    local procedure TryOpenTable(TableId: Integer; var RecRef: RecordRef)
-    begin
-        RecRef.Open(TableId);
-    end;
+        Restriction: Codeunit "Table Data Restriction ori";
 }
