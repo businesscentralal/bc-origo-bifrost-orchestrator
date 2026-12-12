@@ -1,5 +1,10 @@
 # Changelog
 
+## [Unreleased] — Issue #340 Runtime Package workflow sync
+
+### Maintenance
+- #340: Runtime Package (`.github/workflows/RuntimePackage.yaml`) synced from core 19d3bfc (core #1832/#1833): majors below app.json application are skipped with a step-summary line, not failed. Workflow file lands through the gated host push.
+
 ## [Unreleased] — Issue #338 copy existence check
 
 ### Fixed
