@@ -152,8 +152,10 @@ codeunit 10035485 "Copy Run Msg ori" implements "Msg Interface ori", "Msg Discov
     end;
 
     procedure GetNotes(var Notes: Text): Boolean
+    var
+        SetupModeLbl: Label 'Run works in Setup Mode for targets writable only in that mode. A queued Job Queue session has no Setup Mode; Enqueue accepts these targets, but its job fails with ORI-COPY-Policy.', Comment = 'is-IS=Run virkar í uppsetningarham fyrir viðtökutöflur sem aðeins má skrifa í í þeim ham. Verkraðarlota er ekki í uppsetningarham; Enqueue samþykkir þessar viðtökutöflur, en verkið bregst með ORI-COPY-Policy.';
     begin
-        Notes := 'The header is re-read under lock: a different version answers VersionChanged, then the source rows are counted again and a different expectedCount answers PreconditionFailed. onError and batchSize apply to this run only. Run commits per batch and answers OpenTransaction under Omit Commit, so it is refused in a rollback chain and is not playbook-safe.' + CommonNotes();
+        Notes := 'The header is re-read under lock: a different version answers VersionChanged, then the source rows are counted again and a different expectedCount answers PreconditionFailed. onError and batchSize apply to this run only. Run commits per batch and answers OpenTransaction under Omit Commit, so it is refused in a rollback chain and is not playbook-safe. ' + SetupModeLbl + CommonNotes();
         exit(true);
     end;
 
