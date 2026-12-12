@@ -14,8 +14,6 @@ codeunit 10035558 "Table JSON Export ori"
     Access = Internal;
 
     var
-        TableNotFoundErr: Label 'Table %1 does not exist.', Comment = '%1 = table number, is-IS=Tafla %1 er ekki til.';
-        TableReadRestrictedErr: Label 'Table %1 (%2) cannot be read by the table data export.', Comment = '%1 = table number, %2 = table name, is-IS=Útflutningur töflugagna getur ekki lesið töflu %1 (%2).';
         PlaybookNotFoundErr: Label 'Playbook %1 does not exist.', Comment = '%1 = playbook code, is-IS=Keðjan %1 er ekki til.';
         TableViewInvalidErr: Label 'The table view is not valid for table %1.', Comment = '%1 = table number, is-IS=Töflusýnin er ekki gild fyrir töflu %1.';
 
@@ -196,14 +194,9 @@ codeunit 10035558 "Table JSON Export ori"
     /// <param name="TableNo">Number of the table.</param>
     internal procedure AssertTableReadable(TableNo: Integer)
     var
-        TempArgument: Record "Message Argument ori" temporary;
-        AllObj: Record AllObjWithCaption;
+        Restriction: Codeunit "Table Data Restriction ori";
     begin
-        AllObj.SetLoadFields("Object Name");
-        if not AllObj.Get(AllObj."Object Type"::Table, TableNo) then
-            Error(ErrorInfo.Create(StrSubstNo(TableNotFoundErr, TableNo)));
-        if TempArgument.IsTableReadRestrictedForDataRecords(TableNo) then
-            Error(ErrorInfo.Create(TempArgument.GetRestrictedTableErrorText(TableNo, StrSubstNo(TableReadRestrictedErr, TableNo, AllObj."Object Name"), false)));
+        Restriction.AssertReadable(TableNo);
     end;
 
     /// <summary>The format name written to and expected in a table data file.</summary>

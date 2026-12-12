@@ -281,3 +281,7 @@ Key rules always in effect:
 - App codeunit 10035573 `Orchestrator App Status ori` reports read-only setup status to `Help.Apps.Get`.
 - Test codeunit 96493 `Orch App Status Tests ori` covers Dispatcher detail/overview in 1033 and 1039 and foreign-app isolation.
 - Codeunit 10035573 was free in main and the open PR heads; the absorbed ODBC block remains unused by this change.
+
+## Issue #344 object reservation
+- Internal codeunit 10035492 `Table Data Restriction ori`; shared table/field policy and temporary listing helpers.
+- Regression tests `AC344_*` extend codeunit 96449 because 96400–96499 has no free test codeunit ID.

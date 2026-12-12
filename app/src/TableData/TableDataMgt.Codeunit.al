@@ -99,11 +99,17 @@ codeunit 10035575 "Table Data Mgt ori"
         TempField: Record "Table Data Field ori" temporary;
         TableJSONImport: Codeunit "Table JSON Import ori";
         Serializer: Codeunit "Serializer ori";
+        Restriction: Codeunit "Table Data Restriction ori";
         RecRef: RecordRef;
         FieldsJson: JsonObject;
         OldValue: Text;
     begin
         TableJSONImport.AssertTableWritable(TableNo);
+        RecRef.Open(TableNo);
+        if not RecRef.GetBySystemId(RecordSystemId) then
+            Error(ErrorInfo.Create(StrSubstNo(RecordNotFoundErr, TableNo)));
+        Restriction.AssertFieldWritable(RecRef, FieldNo, true);
+        RecRef.Close();
         LoadRecord(TableNo, RecordSystemId, TempField);
         if not TempField.Get(FieldNo) then
             Error(ErrorInfo.Create(StrSubstNo(FieldNotShownErr, FieldNo)));
@@ -129,31 +135,19 @@ codeunit 10035575 "Table Data Mgt ori"
     /// <param name="RecordSystemId">Stored row SystemId.</param>
     /// <param name="FieldNo">Field number.</param>
     /// <returns>False for a write-restricted table or an already filled write-once field.</returns>
-    internal procedure CanEditField(TableNo: Integer; RecordSystemId: Guid; FieldNo: Integer): Boolean
+    internal procedure CanEditField(TableNo: Integer; RecordSystemId: Guid; FieldNo: Integer) Allowed: Boolean
     var
-        TempArgument: Record "Message Argument ori" temporary;
+        Restriction: Codeunit "Table Data Restriction ori";
         StoredRecord: RecordRef;
-        BlankRecord: RecordRef;
-        CanEdit: Boolean;
     begin
-        if TempArgument.IsTableWriteRestrictedForDataRecords(TableNo, false) then
+        if not Restriction.CanWriteTable(TableNo) then
             exit(false);
-        if not TempArgument.IsFieldWriteOnceForDataRecords(TableNo, FieldNo, false) then
-            exit(true);
+        if not Restriction.CanWriteField(TableNo, FieldNo) then
+            exit(false);
         StoredRecord.Open(TableNo);
-        if not StoredRecord.GetBySystemId(RecordSystemId) then begin
-            StoredRecord.Close();
-            exit(false);
-        end;
-        if StoredRecord.Field(FieldNo).Type in [FieldType::BLOB, FieldType::Media, FieldType::MediaSet] then begin
-            StoredRecord.Close();
-            exit(false);
-        end;
-        BlankRecord.Open(TableNo);
-        CanEdit := Format(StoredRecord.Field(FieldNo).Value(), 0, 9) = Format(BlankRecord.Field(FieldNo).Value(), 0, 9);
-        BlankRecord.Close();
+        if StoredRecord.GetBySystemId(RecordSystemId) then
+            Allowed := Restriction.CanWriteValue(StoredRecord, FieldNo, false);
         StoredRecord.Close();
-        exit(CanEdit);
     end;
 
     /// <summary>The largest page size the viewer accepts.</summary>

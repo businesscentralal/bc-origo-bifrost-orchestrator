@@ -22,6 +22,7 @@ page 10035627 "Table Data Management ori"
     PageType = List;
     PromotedActionCategories = 'New,Process,Report,JSON,Excel', Comment = 'is-IS=Nýtt,Vinnsla,Skýrsla,JSON,Excel';
     SourceTable = "Table Metadata";
+    SourceTableTemporary = true;
     SourceTableView = where(TableType = const(Normal), ObsoleteState = filter(No | Pending));
     UsageCategory = None;
     ContextSensitiveHelpPage = 'playbooks';
@@ -33,6 +34,17 @@ page 10035627 "Table Data Management ori"
             group(Options)
             {
                 Caption = 'Options', Comment = 'is-IS=Valkostir';
+                field(HideRestrictedTables; HideRestricted)
+                {
+                    ApplicationArea = All;
+                    Caption = 'Hide restricted tables', Comment = 'is-IS=Fela takmarkaðar töflur';
+                    ToolTip = 'Specifies whether tables you cannot read are hidden.', Comment = 'is-IS=Tilgreinir hvort töflur sem þú mátt ekki lesa séu faldar.';
+                    trigger OnValidate()
+                    begin
+                        Restriction.FilterReadable(Rec, HideRestricted);
+                        CurrPage.Update(false);
+                    end;
+                }
                 field(ShowAuditFieldsField; ShowAuditFields)
                 {
                     ApplicationArea = All;
@@ -72,6 +84,18 @@ page 10035627 "Table Data Management ori"
             {
                 Editable = false;
                 ShowCaption = false;
+                field(ReadRestricted; IsReadRestricted)
+                {
+                    ApplicationArea = All;
+                    Caption = 'Read Restricted', Comment = 'is-IS=Lestur takmarkaður';
+                    ToolTip = 'Specifies whether Bifrost restrictions or table permissions prevent reading this table.', Comment = 'is-IS=Tilgreinir hvort Bifröst-takmarkanir eða töfluheimildir hindri lestur töflunnar.';
+                }
+                field(WriteRestricted; IsWriteRestricted)
+                {
+                    ApplicationArea = All;
+                    Caption = 'Write Restricted', Comment = 'is-IS=Skrif takmörkuð';
+                    ToolTip = 'Specifies whether Bifrost restrictions or table permissions prevent editing this table.', Comment = 'is-IS=Tilgreinir hvort Bifröst-takmarkanir eða töfluheimildir hindri breytingar á töflunni.';
+                }
                 field(ID; Rec.ID)
                 {
                     ApplicationArea = Basic, Suite;
@@ -93,7 +117,6 @@ page 10035627 "Table Data Management ori"
                 ApplicationArea = All;
                 Caption = 'Permissions', Comment = 'is-IS=Heimildir';
                 SubPageLink = ID = field(ID);
-                Visible = false;
             }
         }
     }
@@ -115,7 +138,7 @@ page 10035627 "Table Data Management ori"
                 ToolTip = 'Executes the Edit records action.', Comment = 'is-IS=Opnar töflugögn í breytingarham';
                 trigger OnAction()
                 begin
-                    ShowRecords();
+                    ShowRecords(true);
                 end;
             }
             group(JSONGroup)
@@ -124,6 +147,7 @@ page 10035627 "Table Data Management ori"
 
                 action(ExportRecordsJSONAction)
                 {
+                    Enabled = isReadRecordsEnabled;
                     ApplicationArea = All;
                     Caption = 'Export Records', Comment = 'is-IS=Flytja út færslur';
                     Image = Export;
@@ -140,6 +164,7 @@ page 10035627 "Table Data Management ori"
                 }
                 action(ExportFilteredRecordsJSONAction)
                 {
+                    Enabled = isReadRecordsEnabled;
                     ApplicationArea = All;
                     Caption = 'Export Filtered Records', Comment = 'is-IS=Flytja út afmarkaðar færslur';
                     Image = Export;
@@ -196,6 +221,7 @@ page 10035627 "Table Data Management ori"
                 Caption = 'Excel Format', Comment = 'is-IS=Excel snið';
                 action(ExportRecordsExcelAction)
                 {
+                    Enabled = isReadRecordsEnabled;
                     ApplicationArea = All;
                     Caption = 'Export Records', Comment = 'is-IS=Flytja út færslur';
                     Image = Export;
@@ -212,6 +238,7 @@ page 10035627 "Table Data Management ori"
                 }
                 action(ExportFilteredRecordsExcelAction)
                 {
+                    Enabled = isReadRecordsEnabled;
                     ApplicationArea = All;
                     Caption = 'Export Filtered Records', Comment = 'is-IS=Flytja út afmarkaðar færslur';
                     Image = Export;
@@ -247,6 +274,7 @@ page 10035627 "Table Data Management ori"
             }
             action(Run)
             {
+                    Enabled = isReadRecordsEnabled;
                 ApplicationArea = All;
                 Caption = 'View records', Comment = 'is-IS=Skoða færslur';
                 Image = NextRecord;
@@ -258,7 +286,7 @@ page 10035627 "Table Data Management ori"
                 AccessByPermission = tabledata "Table Data Access ori" = R;
                 trigger OnAction()
                 begin
-                    Hyperlink(GetUrl(ClientType::Current, CompanyName(), ObjectType::Table, Rec.ID));
+                    ShowRecords(false);
                 end;
             }
         }
@@ -266,15 +294,27 @@ page 10035627 "Table Data Management ori"
 
     var
         TempFilter: Record "Table Data Edit ori" temporary;
+        Restriction: Codeunit "Table Data Restriction ori";
+        HideRestricted: Boolean;
+        IsReadRestricted: Boolean;
+        IsWriteRestricted: Boolean;
+        isReadRecordsEnabled: Boolean;
         isEditRecordsEnabled: Boolean;
         ShowAuditFields: Boolean;
 
     trigger OnOpenPage()
     begin
-        if IsSuperUser() then exit;
+        Restriction.LoadTables(Rec);
+        if IsSuperUser() then
+            exit;
         Rec.FilterGroup(2);
         Rec.SetRange(ID, 1, 2000000000);
         Rec.FilterGroup(0);
+    end;
+
+    trigger OnAfterGetRecord()
+    begin
+        SetEnabled();
     end;
 
     trigger OnAfterGetCurrRecord()
@@ -284,18 +324,20 @@ page 10035627 "Table Data Management ori"
 
     local procedure ExportRecordsToExcel(HideDialog: Boolean)
     var
-        SelectedObjects: Record "Table Metadata";
+        SelectedObjects: Record "Table Metadata" temporary;
         ExcelExportMgt: Codeunit "Table Data Excel Export ori";
     begin
+        SelectedObjects.Copy(Rec, true);
         CurrPage.SetSelectionFilter(SelectedObjects);
         ExcelExportMgt.ExportRecords(SelectedObjects, ShowAuditFields, TempFilter, HideDialog);
     end;
 
     local procedure ExportRecordsToJSON(HideDialog: Boolean)
     var
-        SelectedObjects: Record "Table Metadata";
+        SelectedObjects: Record "Table Metadata" temporary;
         JSONMgt: Codeunit "Table Data JSON Mgt ori";
     begin
+        SelectedObjects.Copy(Rec, true);
         CurrPage.SetSelectionFilter(SelectedObjects);
         JSONMgt.ExportRecords(SelectedObjects, ShowAuditFields, TempFilter, HideDialog);
     end;
@@ -309,9 +351,10 @@ page 10035627 "Table Data Management ori"
 
     local procedure ImportRecordsFromJSON(HideDialog: Boolean)
     var
-        SelectedObjects: Record "Table Metadata";
+        SelectedObjects: Record "Table Metadata" temporary;
         JSONMgt: Codeunit "Table Data JSON Mgt ori";
     begin
+        SelectedObjects.Copy(Rec, true);
         CurrPage.SetSelectionFilter(SelectedObjects);
         JSONMgt.ImportRecords(SelectedObjects, HideDialog);
     end;
@@ -326,10 +369,11 @@ page 10035627 "Table Data Management ori"
     end;
 
     local procedure SetEnabled()
-    var
-        EditMgt: Codeunit "Table Data Edit Mgt ori";
     begin
-        isEditRecordsEnabled := EditMgt.CheckIfWritePermissionsExistForTheUser(Rec.ID);
+        isReadRecordsEnabled := Restriction.CanReadTable(Rec.ID);
+        isEditRecordsEnabled := Restriction.CanWriteTable(Rec.ID);
+        IsReadRestricted := not isReadRecordsEnabled;
+        IsWriteRestricted := not isEditRecordsEnabled;
     end;
 
     local procedure SetSelectionCriteria(TableID: Integer; var TempFilterStorage: Record "Name/Value Buffer"; HideDialog: Boolean): Boolean
@@ -339,7 +383,7 @@ page 10035627 "Table Data Management ori"
         exit(FilterMgt.SetSelectionCriteria(TableID, HideDialog, TempFilterStorage));
     end;
 
-    local procedure ShowRecords()
+    local procedure ShowRecords(AllowEdit: Boolean)
     var
         TempFilterStorage: Record "Name/Value Buffer" temporary;
         TableRecords: Page "Table Data Editor ori";
@@ -351,6 +395,7 @@ page 10035627 "Table Data Management ori"
 
         Clear(TableRecords);
         TableRecords.LookupMode(false);
+        TableRecords.Editable(AllowEdit);
         TableRecords.SetTableNo(Rec.ID, Rec.Caption);
         TableRecords.SetShowAuditFields(ShowAuditFields);
         TableRecords.LoadColumnCaptions();

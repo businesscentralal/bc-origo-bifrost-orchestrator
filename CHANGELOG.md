@@ -1,5 +1,11 @@
 # Changelog
 
+## [Unreleased] — after 28.0.9
+
+### Changed
+- Table Data Management marks restricted tables, can hide them, and checks access before viewing, editing, importing or exporting. Restricted fields are omitted from the editor and exports; write restrictions produce per-field errors. Multi-table exports skip restricted tables and name them in a summary (#344).
+- New internal codeunit 10035492 `Table Data Restriction ori` centralizes Foundation and BC access checks. No new message types or app dependencies.
+
 ## [Unreleased] — Issue #340 Runtime Package workflow sync
 
 ### Maintenance

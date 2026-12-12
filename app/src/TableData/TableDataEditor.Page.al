@@ -2446,6 +2446,8 @@ page 10035628 "Table Data Editor ori"
         {
             action(DeleteEntries)
             {
+                Enabled = CanDelete;
+                AccessByPermission = tabledata "Table Data Access ori" = M;
                 ApplicationArea = All;
                 Caption = 'Delete Selected Lines', Comment = 'is-IS=Eyða völdum línum';
                 Image = DeleteRow;
@@ -2482,7 +2484,9 @@ page 10035628 "Table Data Editor ori"
 
     trigger OnOpenPage()
     var
+        EditMgt: Codeunit "Table Data Edit Mgt ori";
     begin
+        CanDelete := CurrPage.Editable() and EditMgt.CheckIfWritePermissionsExistForTheUser(TableNo);
         SetFieldsVisibility(GetFieldsCount());
         SetFieldsEditable();
     end;
@@ -2491,7 +2495,10 @@ page 10035628 "Table Data Editor ori"
     var
         EditMgt: Codeunit "Table Data Edit Mgt ori";
     begin
+        CanDelete := CurrPage.Editable() and EditMgt.CheckIfWritePermissionsExistForTheUser(TableNo);
         EditMgt.GetColumnValues(MatrixColumnOrdinal, MatrixCellData, RecordColumnField, Rec, ShowAuditFields);
+        CopyArray(RecordColumnReadOnly, EditMgt.GetRowReadOnly(TableNo, Rec."Record System Id", ShowAuditFields), 1);
+        SetFieldsEditable();
     end;
 
     trigger OnClosePage()
@@ -3099,6 +3106,7 @@ page 10035628 "Table Data Editor ori"
         Field198Visible: Boolean;
         Field199Visible: Boolean;
         Field200Visible: Boolean;
+        CanDelete: Boolean;
         RecordColumnReadOnly: array[1000] of Boolean;
         ShowAuditFields: Boolean;
         MatrixColumnOrdinal: Integer;
