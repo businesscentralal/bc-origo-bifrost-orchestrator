@@ -62,8 +62,9 @@ $ErrorActionPreference = 'Stop'
 # around a "Record "VAT Amount Line" temporary" variable declaration. Delete the entry together with the pragma.
 $AllowedPragmas = @()
 
-# The five declarations approved by Gunnar and the Architect for #301 / PR #304:
-# https://github.com/businesscentralal/bc-origo-bifrost-orchestrator/issues/301#issuecomment-7480803095
+# Exactly the five #301 declarations and fifteen #286 declarations approved by Gunnar and the Architect:
+# Architect ruling 7565917781: released Internal tables 10035577/10035578 stay Pending under the schema rule;
+# public released pages 10035580/10035604/10035608 stay Pending too (PR #337 CI confirmation 7640934015).
 # Match path, line and full text; changed or missing declarations fail as stale entries.
 $AllowedDeclarations = @(
     @{ File = 'src/DataCopy/CopyFieldMapping.Table.al'; Line = 16; Text = 'ObsoleteState = Pending;' }
@@ -89,8 +90,25 @@ $AllowedDeclarations = @(
     @{ File = 'src/JobQueue/API/SchedulerStatus.Page.al'; Line = 23; Text = 'ObsoleteState = Pending;' }
     @{ File = 'src/JobQueue/API/SchedulerStatus.Page.al'; Line = 24; Text = "ObsoleteReason = 'Feature Apps expose no API endpoints. Use the Orchestrator message types through Bifröst Foundation instead. Removal follow-up: businesscentralal/bc-origo-bifrost-orchestrator#332.';" }
     @{ File = 'src/JobQueue/API/SchedulerStatus.Page.al'; Line = 25; Text = "ObsoleteTag = '28.0.9.0';" }
+    # Exactly the fifteen #286 declarations (Copy Plan tables 10035577/10035578 and pages 10035580/10035604/10035608)
+    # approved by Gunnar and the Architect on main (https://github.com/businesscentralal/bc-origo-bifrost-orchestrator/issues/286).
+    # Architect ruling 7565917781 keeps these released objects Pending under the schema rule.
+    @{ File = 'src/CopyPlan/CopyPlan.Table.al'; Line = 8; Text = 'ObsoleteState = Pending;' }
+    @{ File = 'src/CopyPlan/CopyPlan.Table.al'; Line = 9; Text = "ObsoleteReason = 'Use Orchestrator.CopyMapping.Preview/Run/Enqueue and Orchestrator.CopyRun.Get instead.';" }
+    @{ File = 'src/CopyPlan/CopyPlan.Table.al'; Line = 10; Text = "ObsoleteTag = '28.0.9.0';" }
+    @{ File = 'src/CopyPlan/CopyPlanField.Table.al'; Line = 8; Text = 'ObsoleteState = Pending;' }
+    @{ File = 'src/CopyPlan/CopyPlanField.Table.al'; Line = 9; Text = "ObsoleteReason = 'Use Orchestrator.CopyMapping.Preview/Run/Enqueue and Orchestrator.CopyRun.Get instead.';" }
+    @{ File = 'src/CopyPlan/CopyPlanField.Table.al'; Line = 10; Text = "ObsoleteTag = '28.0.9.0';" }
+    @{ File = 'src/CopyPlan/CopyPlans.Page.al'; Line = 8; Text = 'ObsoleteState = Pending;' }
+    @{ File = 'src/CopyPlan/CopyPlans.Page.al'; Line = 9; Text = "ObsoleteReason = 'Use Orchestrator.CopyMapping.Preview/Run/Enqueue and Orchestrator.CopyRun.Get instead.';" }
+    @{ File = 'src/CopyPlan/CopyPlans.Page.al'; Line = 10; Text = "ObsoleteTag = '28.0.9.0';" }
+    @{ File = 'src/CopyPlan/CopyPlanCard.Page.al'; Line = 8; Text = 'ObsoleteState = Pending;' }
+    @{ File = 'src/CopyPlan/CopyPlanCard.Page.al'; Line = 9; Text = "ObsoleteReason = 'Use Orchestrator.CopyMapping.Preview/Run/Enqueue and Orchestrator.CopyRun.Get instead.';" }
+    @{ File = 'src/CopyPlan/CopyPlanCard.Page.al'; Line = 10; Text = "ObsoleteTag = '28.0.9.0';" }
+    @{ File = 'src/CopyPlan/CopyPlanFields.Page.al'; Line = 8; Text = 'ObsoleteState = Pending;' }
+    @{ File = 'src/CopyPlan/CopyPlanFields.Page.al'; Line = 9; Text = "ObsoleteReason = 'Use Orchestrator.CopyMapping.Preview/Run/Enqueue and Orchestrator.CopyRun.Get instead.';" }
+    @{ File = 'src/CopyPlan/CopyPlanFields.Page.al'; Line = 10; Text = "ObsoleteTag = '28.0.9.0';" }
 )
-
 # Exactly the eleven #331 single-grant AL0432 triples (disable / one existing obsolete API page grant / restore), same
 # Architect CI confirmation: https://github.com/businesscentralal/bc-origo-bifrost-orchestrator/pull/333#issuecomment-7630311053
 # File is app-relative, Line is the line of the closing restore, Text is the complete trimmed text of the three lines.
@@ -390,8 +408,8 @@ if ($SelfTest) {
 
 $violations = Find-Obsolete $AppFolder $AllowedPragmas $AllowedDeclarations $AllowedGrantPragmas
 if ($violations.Count -gt 0) {
-    Write-Host "::error::The app must not declare anything obsolete or suppress AL0432/AL0667 before the AppSource publish, except the allow-listed VAT Amount Line pragmas, the exact approved #301/#331 declarations and the exact #331 single-grant AL0432 triples ($($violations.Count) line(s)). Delete the code, or move the call to the supported replacement."
+    Write-Host "::error::The app must not declare anything obsolete or suppress AL0432/AL0667 before the AppSource publish, except the allow-listed VAT Amount Line pragmas, the exact approved #301/#286/#331 declarations and the exact #331 single-grant AL0432 triples ($($violations.Count) line(s)). Delete the code, or move the call to the supported replacement."
     $violations | ForEach-Object { Write-Host $_ }
     exit 1
 }
-Write-Host 'No obsolete declaration and no AL0432/AL0667 pragma in the app, apart from the exact allow-listed VAT Amount Line pragmas, the approved #301/#331 declarations and the #331 single-grant AL0432 triples.'
+Write-Host 'No obsolete declaration and no AL0432/AL0667 pragma in the app, apart from the exact allow-listed VAT Amount Line pragmas, the approved #301/#286/#331 declarations and the #331 single-grant AL0432 triples.'

@@ -29,13 +29,13 @@ permissionset 10035538 "BIFROST PlaybAdm ori"
         codeunit "Playbook Transform Exec ori" = X,
         codeunit "Playbook Transform Verify ori" = X,
         // The RunObject navigation check also requires Execute on the source table.
+        // #286: retain grants for the released Copy Plan tables and pages while Pending.
         table "Copy Plan ori" = X,
         page "Copy Plans ori" = X,
         page "Copy Plan Card ori" = X,
         page "Copy Plan Fields ori" = X,
         tabledata "Copy Plan ori" = RIMD,
         tabledata "Copy Plan Field ori" = RIMD,
-        codeunit "Copy Plan Generator ori" = X,
         table "Copy Table Mapping ori" = X,
         table "Copy Field Mapping ori" = X,
         tabledata "Copy Table Mapping ori" = RIMD,

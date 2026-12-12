@@ -69,12 +69,13 @@ pageextension 10035538 "Overview Orchestrator ori" extends "Bifrost ori"
                 }
                 action(CopyPlans)
                 {
+                    // hidden, inert: retired with Copy Plan (#286); kept for AppSource compatibility, remove with the Pending pages
+                    Visible = false;
+                    Enabled = false;
                     ApplicationArea = All;
                     Caption = 'Copy Plans', Comment = 'is-IS=Afritunaráætlanir';
                     ToolTip = 'View copy plans and configure table-to-table playbooks within your permissions.', Comment = 'is-IS=Skoða afritunaráætlanir og stilla keðjur til að afrita milli taflna innan heimilda þinna.';
                     Image = Copy;
-                    RunObject = page "Copy Plans ori";
-                    AccessByPermission = page "Copy Plans ori" = X;
                 }
             }
         }

@@ -227,7 +227,6 @@ codeunit 96467 "Overview Navigation Tests ori"
         Assert.IsFalse(Setup.TableData.Visible(), 'Legacy TableData stays hidden on Setup');
         Assert.IsFalse(Setup.TableDataWorksheet.Visible(), 'Legacy TableDataWorksheet stays hidden on Setup');
         Assert.IsFalse(Setup.CopyTablesMapping.Visible(), 'Legacy CopyTablesMapping stays hidden on Setup');
-        Assert.IsFalse(Setup.CopyPlans.Visible(), 'Legacy CopyPlans stays hidden on Setup');
         Assert.IsTrue(Setup.OrchestratorSetup.Enabled(), 'Setup retains its Orchestrator configuration entry');
         OrchestratorSetup.Trap();
         Setup.OrchestratorSetup.Invoke();
@@ -288,6 +287,120 @@ codeunit 96467 "Overview Navigation Tests ori"
         GlobalLanguage(PreviousLanguage);
     end;
 
+    /// <summary>Issue #286 AC2: compatibility actions stay hidden and inert while Copy Mapping remains available.</summary>
+    [Test]
+    procedure AC286_AC2_CopyPlanActionsStayHidden()
+    var
+        PageAction: Record "Page Action";
+        Overview: TestPage "Bifrost ori";
+        Setup: TestPage "Setup ori";
+        CopyPlanCard: TestPage "Copy Plan Card ori";
+        LanguageIds: List of [Integer];
+        LanguageId: Integer;
+        PreviousLanguage: Integer;
+        ActionVisible: Boolean;
+        ActionEnabled: Boolean;
+    begin
+        // Story #286, AC2 | Time: independent of Today/WorkDate | Risk: None.
+        PreviousLanguage := GlobalLanguage();
+        LanguageIds.Add(1033);
+        LanguageIds.Add(1039);
+        foreach LanguageId in LanguageIds do begin
+            GlobalLanguage(LanguageId);
+            Overview.OpenView();
+            PageAction.SetRange("Page ID", Page::"Bifrost ori");
+            PageAction.SetRange(Name, 'CopyPlans');
+            Assert.IsTrue(PageAction.FindFirst(), 'Released Overview action remains in metadata');
+            Assert.AreEqual(0, PageAction.RunObjectID, 'Retired Overview action has no run target');
+            if TryReadOverviewAction(Overview, ActionVisible, ActionEnabled) then begin
+                Assert.IsFalse(ActionVisible, 'Retired Overview action stays hidden');
+                Assert.IsFalse(ActionEnabled, 'Retired Overview action stays disabled');
+            end else
+                Assert.IsTrue(GetLastErrorText().Contains(Format(PageAction."Action ID", 0, 9)), 'Only the hidden action may be absent from the TestPage');
+            ClearLastError();
+            Assert.IsTrue(Overview.CopyTablesMapping.Visible(), 'Replacement Copy Tables Mapping stays visible');
+            Overview.Close();
+            Setup.OpenView();
+            PageAction.SetRange("Page ID", Page::"Setup ori");
+            Assert.IsTrue(PageAction.FindFirst(), 'Released Setup action remains in metadata');
+            Assert.AreEqual(0, PageAction.RunObjectID, 'Retired Setup action has no run target');
+            if TryReadSetupAction(Setup, ActionVisible, ActionEnabled) then begin
+                Assert.IsFalse(ActionVisible, 'Retired Setup action stays hidden');
+                Assert.IsFalse(ActionEnabled, 'Retired Setup action stays disabled');
+            end else
+                Assert.IsTrue(GetLastErrorText().Contains(Format(PageAction."Action ID", 0, 9)), 'Only the hidden action may be absent from the TestPage');
+            ClearLastError();
+            Setup.Close();
+            // Assert the retained generator is hidden and disabled in both languages.
+            PageAction.SetRange("Page ID", 10035604);
+            PageAction.SetRange(Name, 'GeneratePlaybook');
+            Assert.IsTrue(PageAction.FindFirst(), 'Released GeneratePlaybook action remains for compatibility');
+            Assert.AreEqual(0, PageAction.RunObjectID, 'Retired generator action has no run target');
+            CopyPlanCard.OpenView();
+            if TryReadGeneratePlaybookAction(CopyPlanCard, ActionVisible, ActionEnabled) then begin
+                Assert.IsFalse(ActionVisible, 'Retired generator action stays hidden');
+                Assert.IsFalse(ActionEnabled, 'Retired generator action stays disabled');
+            end else
+                Assert.IsTrue(GetLastErrorText().Contains(Format(PageAction."Action ID", 0, 9)), 'Only the hidden generator action may be absent from the TestPage');
+            ClearLastError();
+            CopyPlanCard.Close();
+            PageAction.SetRange("Page ID", Page::"Playbooks ori");
+            PageAction.SetRange(Name, 'CopyPlans');
+            Assert.IsTrue(PageAction.IsEmpty(), 'Unreleased Playbooks action is removed');
+        end;
+        GlobalLanguage(PreviousLanguage);
+    end;
+
+    [TryFunction]
+    local procedure TryReadOverviewAction(var Overview: TestPage "Bifrost ori"; var ActionVisible: Boolean; var ActionEnabled: Boolean)
+    begin
+        ActionVisible := Overview.CopyPlans.Visible();
+        ActionEnabled := Overview.CopyPlans.Enabled();
+    end;
+
+    [TryFunction]
+    local procedure TryReadSetupAction(var Setup: TestPage "Setup ori"; var ActionVisible: Boolean; var ActionEnabled: Boolean)
+    begin
+        ActionVisible := Setup.CopyPlans.Visible();
+        ActionEnabled := Setup.CopyPlans.Enabled();
+    end;
+
+    [TryFunction]
+    local procedure TryReadGeneratePlaybookAction(var CopyPlanCard: TestPage "Copy Plan Card ori"; var ActionVisible: Boolean; var ActionEnabled: Boolean)
+    begin
+        ActionVisible := CopyPlanCard.GeneratePlaybook.Visible();
+        ActionEnabled := CopyPlanCard.GeneratePlaybook.Enabled();
+    end;
+
+    /// <summary>Issue #286 AC2: help describes the replacement and preserves standalone Transform guidance.</summary>
+    [Test]
+    procedure AC286_AC2_HelpUsesCopyMapping()
+    var
+        Help: Codeunit "Help ori";
+        Overview: Text;
+        LanguageIds: List of [Integer];
+        LanguageId: Integer;
+        PreviousLanguage: Integer;
+    begin
+        // Story #286, AC2 | Time: independent of Today/WorkDate | Risk: None.
+        PreviousLanguage := GlobalLanguage();
+        LanguageIds.Add(1033);
+        LanguageIds.Add(1039);
+        foreach LanguageId in LanguageIds do begin
+            GlobalLanguage(LanguageId);
+            Overview := Help.GetOverview();
+            Assert.IsFalse(Overview.Contains('Copy Plans'), 'Help must not direct users to Copy Plans');
+            Assert.IsFalse(Overview.Contains('Afritunaráætlanir'), 'Icelandic help must not direct users to Copy Plans');
+            Assert.IsFalse(Overview.Contains('Generate Playbook'), 'Help must not offer the retired generator');
+            AssertContains(Overview, 'Orchestrator.CopyMapping.Preview');
+            AssertContains(Overview, 'Orchestrator.CopyMapping.Run');
+            AssertContains(Overview, 'Orchestrator.CopyMapping.Enqueue');
+            AssertContains(Overview, 'Orchestrator.CopyRun.Get');
+            AssertContains(Overview, '### Authoring a Transform');
+        end;
+        GlobalLanguage(PreviousLanguage);
+    end;
+
     local procedure VerifyNavigation(LanguageId: Integer)
     var
         Overview: TestPage "Bifrost ori";
@@ -297,7 +410,6 @@ codeunit 96467 "Overview Navigation Tests ori"
         Management: TestPage "Table Data Management ori";
         Worksheet: TestPage "Table Data ori";
         Mapping: TestPage "Copy Tables Mapping ori";
-        Plans: TestPage "Copy Plans ori";
         PreviousLanguage: Integer;
     begin
         PreviousLanguage := GlobalLanguage();
@@ -330,10 +442,6 @@ codeunit 96467 "Overview Navigation Tests ori"
         Mapping.Trap();
         Overview.CopyTablesMapping.Invoke();
         Mapping.Close();
-        Plans.Trap();
-        Overview.CopyPlans.Invoke();
-        Assert.IsFalse(Plans.Editable(), 'Copy Plans opens its read-only list');
-        Plans.Close();
         Overview.Close();
         GlobalLanguage(PreviousLanguage);
     end;

@@ -5,6 +5,9 @@ using System.Reflection;
 /// <summary>Maintains the copy plan definition used by the guarded copy generator.</summary>
 page 10035604 "Copy Plan Card ori"
 {
+    ObsoleteState = Pending;
+    ObsoleteReason = 'Use Orchestrator.CopyMapping.Preview/Run/Enqueue and Orchestrator.CopyRun.Get instead.';
+    ObsoleteTag = '28.0.9.0';
     Caption = 'Copy Plan', Comment = 'is-IS=Afritunaráætlun';
     PageType = Card;
     SourceTable = "Copy Plan ori";
@@ -68,19 +71,14 @@ page 10035604 "Copy Plan Card ori"
         {
             action(GeneratePlaybook)
             {
+                // hidden, inert: retired with Copy Plan (#286); kept for AppSource compatibility, remove with the Pending pages
+                Visible = false;
+                Enabled = false;
                 Caption = 'Generate Playbook', Comment = 'is-IS=Mynda keðju';
                 ToolTip = 'Creates the copy playbook or replaces its previously generated steps.', Comment = 'is-IS=Býr til afritunarkeðju eða skiptir út áður mynduðum skrefum hennar.';
                 ApplicationArea = All;
                 Image = CreateDocument;
                 AccessByPermission = tabledata "Playbook Step ori" = M;
-                trigger OnAction()
-                var
-                    Generator: Codeunit "Copy Plan Generator ori";
-                begin
-                    CurrPage.SaveRecord();
-                    Generator.Generate(Rec.Code);
-                    CurrPage.Update(false);
-                end;
             }
             action(OpenPlaybook)
             {

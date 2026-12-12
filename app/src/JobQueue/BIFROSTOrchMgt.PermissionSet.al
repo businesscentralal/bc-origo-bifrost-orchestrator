@@ -18,12 +18,12 @@ permissionset 10035537 "BIFROST OrchMgt ori"
         page "Playbook Transforms ori" = X,
         codeunit "Playbook Transform Exec ori" = X,
         codeunit "Playbook Transform Verify ori" = X,
+        // #286: retain grants for the released Copy Plan tables and pages while Pending.
         page "Copy Plans ori" = X,
         page "Copy Plan Card ori" = X,
         page "Copy Plan Fields ori" = X,
         tabledata "Copy Plan ori" = RIMD,
         tabledata "Copy Plan Field ori" = RIMD,
-        codeunit "Copy Plan Generator ori" = X,
         table "Copy Table Mapping ori" = X,
         table "Copy Field Mapping ori" = X,
         tabledata "Copy Table Mapping ori" = RIMD,
