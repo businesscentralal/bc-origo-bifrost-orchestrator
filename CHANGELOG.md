@@ -1,8 +1,11 @@
 # Changelog
 
-## [Unreleased] — Issue #286
+## [Unreleased] — Issue #335
 
 ### Changed
+- Copy Mapping help in English and Icelandic explains that Enqueue accepts Setup-Mode-only targets, but its Job Queue session has no Setup Mode and fails with `ORI-COPY-Policy`. Enqueue, Run and the Copy Mapping topic direct callers to `Orchestrator.CopyMapping.Run` in Setup Mode. No behavior change or new object IDs.
+## [Unreleased] — Issue #286
+
 - Retire Copy Plan navigation and generation in favour of Copy Table Mapping. Tables 10035577/10035578 and pages 10035580/10035604/10035608 are Pending at 28.0.9.0; existing data and permissions remain. No upgrade or data deletion runs.
 - Remove internal generator codeunit 10035622 and its permission grants and feature-specific tests. Keep the three released Copy Plan actions hidden, disabled and inert for AppSource compatibility (Architect ruling 7637610973); the generator is not restored. Keep standalone Transform and Table Data coverage, and add bilingual navigation/help retirement checks in 96467. No new IDs; deleted IDs are not reused.
 - Synchronize English and Icelandic help with the replacement recipe and decision tree, preserving the Playbook View role boundary for Table Data pages.
