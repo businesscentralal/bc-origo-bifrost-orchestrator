@@ -132,3 +132,13 @@ stripping, signing requests, deferred cleanup, merged settings before secrets, a
 upgrade skipping. Keep this repository's app IDs, action versions, dependency settings and
 deployment variables. Apply compatible upstream updates and reapply the Bifrost custom blocks
 before pushing; do not disable the guard or exclude generated workflows from future updates.
+
+## Table Data restrictions (#344)
+
+All generic Table Data entry points delegate to internal codeunit 10035492 `Table Data Restriction ori`,
+which calls Foundation public probes without Force or operation-specific restriction lifting. There are
+currently no Orchestrator table-data message types. Any future message type that lists tables, reads
+rows/fields or writes table data must use this shared check and return Foundation's structured
+`PermissionDenied` refusal. Keep other Feature Apps and their gates out of Orchestrator.
+Foundation per-user Field Access write rows still fail in the serializer; the editor predicate will
+adopt the forthcoming public probe only after core#1845 is released (Architect ruling 7651486757).

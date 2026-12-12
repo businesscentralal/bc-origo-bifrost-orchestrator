@@ -18,6 +18,7 @@ codeunit 10035604 "Table Data JSON Mgt ori"
     Access = Internal;
 
     var
+        LastErrors: Text;
         FileNameTok: Label 'TableData.json', Locked = true;
         NotJsonErr: Label 'The file is not a JSON file.', Comment = 'is-IS=Skráin er ekki JSON-skrá.';
         TableMissingErr: Label 'The file has no records for table %1.', Comment = '%1 = table name, is-IS=Skráin inniheldur engar færslur fyrir töflu %1.';
@@ -30,17 +31,33 @@ codeunit 10035604 "Table Data JSON Mgt ori"
     /// <param name="HideDialog">True to export every record, false to ask for filters per table.</param>
     internal procedure ExportRecords(var SelectedObjects: Record "Table Metadata"; ShowAuditFields: Boolean; var TempFilter: Record "Table Data Edit ori"; HideDialog: Boolean)
     var
+        Restriction: Codeunit "Table Data Restriction ori";
+        JObject: JsonObject;
+        NotExported: Text;
+    begin
+        JObject := BuildExport(SelectedObjects, ShowAuditFields, TempFilter, HideDialog, NotExported);
+        if JObject.Keys().Count() > 0 then
+            ExportToFile(JObject);
+        Restriction.ShowNotExported(NotExported);
+    end;
+
+    /// <summary>Builds the selected tables as JSON, skipping restricted tables only for a multi-table export.</summary>
+    internal procedure BuildExport(var SelectedObjects: Record "Table Metadata"; ShowAuditFields: Boolean; var TempFilter: Record "Table Data Edit ori"; HideDialog: Boolean; var NotExported: Text) JObject: JsonObject
+    var
         TempFilterStorage: Record "Name/Value Buffer" temporary;
         FilterMgt: Codeunit "Table Data Filter Mgt ori";
-        JObject: JsonObject;
+        Restriction: Codeunit "Table Data Restriction ori";
+        MultipleTables: Boolean;
     begin
         AssertReadAccess();
+        Clear(NotExported);
+        MultipleTables := SelectedObjects.Count() > 1;
         if SelectedObjects.FindSet() then
             repeat
-                if FilterMgt.SetSelectionCriteria(SelectedObjects.ID, HideDialog, TempFilterStorage) then
-                    JObject.Add(GetFileKey(SelectedObjects.ID), ExportRows(SelectedObjects.ID, ShowAuditFields, TempFilterStorage.GetValue(), TempFilter));
+                if Restriction.IncludeExport(SelectedObjects.ID, MultipleTables, NotExported) then
+                    if FilterMgt.SetSelectionCriteria(SelectedObjects.ID, HideDialog, TempFilterStorage) then
+                        JObject.Add(GetFileKey(SelectedObjects.ID), ExportRows(SelectedObjects.ID, ShowAuditFields, TempFilterStorage.GetValue(), TempFilter));
             until SelectedObjects.Next() = 0;
-        ExportToFile(JObject);
     end;
 
     /// <summary>Imports the selected tables from one JSON file.</summary>
@@ -58,6 +75,7 @@ codeunit 10035604 "Table Data JSON Mgt ori"
         TotalInserted: Integer;
         TotalModified: Integer;
         TotalFailed: Integer;
+        AllErrors: Text;
     begin
         AssertModifyAccess();
         if FileMgt.BLOBImport(TempBlob, FileNameTok) = '' then
@@ -71,11 +89,13 @@ codeunit 10035604 "Table Data JSON Mgt ori"
                     TotalInserted += Inserted;
                     TotalModified += Modified;
                     TotalFailed += Failed;
+                    if LastErrors <> '' then
+                        AllErrors += LastErrors + ' ';
                 end else
                     if not HideDialog then
                         Error(ErrorInfo.Create(StrSubstNo(TableMissingErr, SelectedObjects.Name)));
             until SelectedObjects.Next() = 0;
-        Message(ImportedMsg, TotalInserted, TotalModified, TotalFailed);
+        Message(ImportedMsg + '\%4', TotalInserted, TotalModified, TotalFailed, AllErrors);
     end;
 
     /// <summary>Serializes the filtered records of a table in the original tool's row shape.</summary>
@@ -135,6 +155,8 @@ codeunit 10035604 "Table Data JSON Mgt ori"
         Row: JsonObject;
     begin
         AssertModifyAccess();
+        TableJSONImport.AssertTableWritable(TableNo);
+        Clear(LastErrors);
         Inserted := 0;
         Modified := 0;
         Failed := 0;
@@ -188,7 +210,15 @@ codeunit 10035604 "Table Data JSON Mgt ori"
     end;
 
     local procedure ReadCounts(Result: JsonObject; var Inserted: Integer; var Modified: Integer; var Failed: Integer)
+    var
+        Errors: JsonToken;
+        ErrorToken: JsonToken;
+        ErrorText: JsonToken;
     begin
+        if Result.Get('errors', Errors) then
+            foreach ErrorToken in Errors.AsArray() do
+                if ErrorToken.AsObject().Get('error', ErrorText) then
+                    LastErrors += ErrorText.AsValue().AsText() + ' ';
         Inserted := GetCount(Result, 'inserted');
         Modified := GetCount(Result, 'modified');
         Failed := GetCount(Result, 'failed');
@@ -204,11 +234,17 @@ codeunit 10035604 "Table Data JSON Mgt ori"
     end;
 
     local procedure AddAuditFields(RecRef: RecordRef; var FileRow: JsonObject)
+    var
+        Restriction: Codeunit "Table Data Restriction ori";
     begin
-        FileRow.Add('CreatedAt', Format(RecRef.Field(RecRef.SystemCreatedAtNo).Value(), 0, 9));
-        FileRow.Add('CreatedBy', GetUserName(RecRef.Field(RecRef.SystemCreatedByNo).Value()));
-        FileRow.Add('ModifiedAt', Format(RecRef.Field(RecRef.SystemModifiedAtNo).Value(), 0, 9));
-        FileRow.Add('ModifiedBy', GetUserName(RecRef.Field(RecRef.SystemModifiedByNo).Value()));
+        if Restriction.CanReadField(RecRef.Number(), RecRef.SystemCreatedAtNo) then
+            FileRow.Add('CreatedAt', Format(RecRef.Field(RecRef.SystemCreatedAtNo).Value(), 0, 9));
+        if Restriction.CanReadField(RecRef.Number(), RecRef.SystemCreatedByNo) then
+            FileRow.Add('CreatedBy', GetUserName(RecRef.Field(RecRef.SystemCreatedByNo).Value()));
+        if Restriction.CanReadField(RecRef.Number(), RecRef.SystemModifiedAtNo) then
+            FileRow.Add('ModifiedAt', Format(RecRef.Field(RecRef.SystemModifiedAtNo).Value(), 0, 9));
+        if Restriction.CanReadField(RecRef.Number(), RecRef.SystemModifiedByNo) then
+            FileRow.Add('ModifiedBy', GetUserName(RecRef.Field(RecRef.SystemModifiedByNo).Value()));
     end;
 
     local procedure GetUserName(UserSecurityId: Guid): Text

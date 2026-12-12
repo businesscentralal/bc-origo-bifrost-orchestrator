@@ -6609,23 +6609,47 @@
           <note from="Developer" annotates="general" priority="2">%1 = table number, is-IS=Færslan er ekki lengur til í töflu %1.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit Table Data Mgt ori - NamedType RecordNotFoundErr</note>
         </trans-unit>
+        <trans-unit id="Codeunit 220363786 - NamedType 2068155654" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Field %1 is restricted by Bifrost and cannot be edited.</source>
+          <target>Reiturinn %1 er takmarkaður af Bifröst og honum má ekki breyta.</target>
+          <note from="Developer" annotates="general" priority="2">%1 = field name, is-IS=Reiturinn %1 er takmarkaður af Bifröst og honum má ekki breyta.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Table Data Restriction ori - NamedType FieldRestrictedErr</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 220363786 - NamedType 1030601889" size-unit="char" translate="yes" xml:space="preserve">
+          <source>A new row cannot be inserted into table %1 (%2). Access is restricted by Bifrost.</source>
+          <target>Ekki er hægt að bæta nýrri línu við töflu %1 (%2). Aðgangur er takmarkaður af Bifröst.</target>
+          <note from="Developer" annotates="general" priority="2">%1 = table number, %2 = table name, is-IS=Ekki er hægt að bæta nýrri línu við töflu %1 (%2). Aðgangur er takmarkaður af Bifröst.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Table Data Restriction ori - NamedType InsertRestrictedErr</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 220363786 - NamedType 715139267" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Not exported (restricted tables): %1</source>
+          <target>Ekki flutt út (takmarkaðar töflur): %1</target>
+          <note from="Developer" annotates="general" priority="2">%1 = table names, is-IS=Ekki flutt út (takmarkaðar töflur): %1</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Table Data Restriction ori - NamedType NotExportedMsg</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 220363786 - NamedType 4059872958" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Table %1 (%2) cannot be read by the table data export. You have no access through Bifrost restrictions or table permissions.</source>
+          <target>Útflutningur töflugagna getur ekki lesið töflu %1 (%2). Þú hefur ekki aðgang vegna Bifröst-takmarkana eða töfluheimilda.</target>
+          <note from="Developer" annotates="general" priority="2">%1 = table number, %2 = table name, is-IS=Útflutningur töflugagna getur ekki lesið töflu %1 (%2). Þú hefur ekki aðgang vegna Bifröst-takmarkana eða töfluheimilda.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Table Data Restriction ori - NamedType ReadRestrictedErr</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 220363786 - NamedType 448691940" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Table %1 does not exist.</source>
+          <target>Tafla %1 er ekki til.</target>
+          <note from="Developer" annotates="general" priority="2">%1 = table number, is-IS=Tafla %1 er ekki til.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Table Data Restriction ori - NamedType TableNotFoundErr</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 220363786 - NamedType 1596262015" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Table %1 (%2) cannot be written by the table data import. Access is restricted by Bifrost or table permissions.</source>
+          <target>Innflutningur töflugagna getur ekki skrifað í töflu %1 (%2). Aðgangur er takmarkaður af Bifröst eða töfluheimildum.</target>
+          <note from="Developer" annotates="general" priority="2">%1 = table number, %2 = table name, is-IS=Innflutningur töflugagna getur ekki skrifað í töflu %1 (%2). Aðgangur er takmarkaður af Bifröst eða töfluheimildum.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Table Data Restriction ori - NamedType WriteRestrictedErr</note>
+        </trans-unit>
         <trans-unit id="Codeunit 2389894866 - NamedType 631086101" size-unit="char" translate="yes" xml:space="preserve">
           <source>Playbook %1 does not exist.</source>
           <target>Keðjan %1 er ekki til.</target>
           <note from="Developer" annotates="general" priority="2">%1 = playbook code, is-IS=Keðjan %1 er ekki til.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit Table JSON Export ori - NamedType PlaybookNotFoundErr</note>
-        </trans-unit>
-        <trans-unit id="Codeunit 2389894866 - NamedType 448691940" size-unit="char" translate="yes" xml:space="preserve">
-          <source>Table %1 does not exist.</source>
-          <target>Tafla %1 er ekki til.</target>
-          <note from="Developer" annotates="general" priority="2">%1 = table number, is-IS=Tafla %1 er ekki til.</note>
-          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Table JSON Export ori - NamedType TableNotFoundErr</note>
-        </trans-unit>
-        <trans-unit id="Codeunit 2389894866 - NamedType 3563140640" size-unit="char" translate="yes" xml:space="preserve">
-          <source>Table %1 (%2) cannot be read by the table data export.</source>
-          <target>Útflutningur töflugagna getur ekki lesið töflu %1 (%2).</target>
-          <note from="Developer" annotates="general" priority="2">%1 = table number, %2 = table name, is-IS=Útflutningur töflugagna getur ekki lesið töflu %1 (%2).</note>
-          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Table JSON Export ori - NamedType TableReadRestrictedErr</note>
         </trans-unit>
         <trans-unit id="Codeunit 2389894866 - NamedType 3901123449" size-unit="char" translate="yes" xml:space="preserve">
           <source>The table view is not valid for table %1.</source>
@@ -6638,12 +6662,6 @@
           <target>Skráin er ekki Bifröst-töflugagnaskrá (búist var við sniði %1, útgáfu %2).</target>
           <note from="Developer" annotates="general" priority="2">%1 = format name, %2 = version number, is-IS=Skráin er ekki Bifröst-töflugagnaskrá (búist var við sniði %1, útgáfu %2).</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit Table JSON Import ori - NamedType FormatErr</note>
-        </trans-unit>
-        <trans-unit id="Codeunit 1136529745 - NamedType 1030601889" size-unit="char" translate="yes" xml:space="preserve">
-          <source>A new row cannot be inserted into table %1 (%2).</source>
-          <target>Ekki er hægt að bæta nýrri línu við töflu %1 (%2).</target>
-          <note from="Developer" annotates="general" priority="2">%1 = table number, %2 = table name, is-IS=Ekki er hægt að bæta nýrri línu við töflu %1 (%2).</note>
-          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Table JSON Import ori - NamedType InsertRestrictedErr</note>
         </trans-unit>
         <trans-unit id="Codeunit 1136529745 - NamedType 597325203" size-unit="char" translate="yes" xml:space="preserve">
           <source>The file does not name the playbook (playbookCode).</source>
@@ -6710,18 +6728,6 @@
           <target>Skráin tilgreinir ekki töflu (tableNo).</target>
           <note from="Developer" annotates="general" priority="2">is-IS=Skráin tilgreinir ekki töflu (tableNo).</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit Table JSON Import ori - NamedType TableNoMissingErr</note>
-        </trans-unit>
-        <trans-unit id="Codeunit 1136529745 - NamedType 448691940" size-unit="char" translate="yes" xml:space="preserve">
-          <source>Table %1 does not exist.</source>
-          <target>Tafla %1 er ekki til.</target>
-          <note from="Developer" annotates="general" priority="2">%1 = table number, is-IS=Tafla %1 er ekki til.</note>
-          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Table JSON Import ori - NamedType TableNotFoundErr</note>
-        </trans-unit>
-        <trans-unit id="Codeunit 1136529745 - NamedType 45187949" size-unit="char" translate="yes" xml:space="preserve">
-          <source>Table %1 (%2) cannot be written by the table data import.</source>
-          <target>Innflutningur töflugagna getur ekki skrifað í töflu %1 (%2).</target>
-          <note from="Developer" annotates="general" priority="2">%1 = table number, %2 = table name, is-IS=Innflutningur töflugagna getur ekki skrifað í töflu %1 (%2).</note>
-          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Table JSON Import ori - NamedType TableWriteRestrictedErr</note>
         </trans-unit>
         <trans-unit id="Codeunit 1136529745 - Method 121768046 - NamedType 4076095586" size-unit="char" translate="yes" xml:space="preserve">
           <source>The value for field %1 is not valid.</source>
@@ -12567,6 +12573,24 @@
           <note from="Developer" annotates="general" priority="2">is-IS=Tilgreinir gildið sem flutt verður inn í töflureitinn.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Page Table Data Import ori - Control Field99 - Property ToolTip</note>
         </trans-unit>
+        <trans-unit id="Page 3874078097 - Control 2570377872 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Import errors</source>
+          <target>Innflutningsvillur</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Innflutningsvillur</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Page Table Data Import ori - Control ImportResult - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Page 3874078097 - Control 326912672 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Specifies why rows or fields were refused. Correct the file before importing again.</source>
+          <target>Tilgreinir hvers vegna línum eða reitum var hafnað. Leiðréttu skrána áður en þú flytur aftur inn.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Tilgreinir hvers vegna línum eða reitum var hafnað. Leiðréttu skrána áður en þú flytur aftur inn.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Page Table Data Import ori - Control ImportErrorsField - Property ToolTip</note>
+        </trans-unit>
+        <trans-unit id="Page 3874078097 - Control 326912672 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Errors</source>
+          <target>Villur</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Villur</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Page Table Data Import ori - Control ImportErrorsField - Property Caption</note>
+        </trans-unit>
         <trans-unit id="Page 3874078097 - Action 3713480317 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
           <source>Deletes the selected lines from the import data</source>
           <target>Eyðir völdum færslum úr innfluttum gögnum</target>
@@ -12620,6 +12644,30 @@
           <target>Kenni</target>
           <note from="Developer" annotates="general" priority="2">is-IS=Kenni</note>
           <note from="Xliff Generator" annotates="general" priority="3">Page Table Data Management ori - Control ID - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Page 3532816955 - Control 481827105 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Specifies whether Bifrost restrictions or table permissions prevent reading this table.</source>
+          <target>Tilgreinir hvort Bifröst-takmarkanir eða töfluheimildir hindri lestur töflunnar.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Tilgreinir hvort Bifröst-takmarkanir eða töfluheimildir hindri lestur töflunnar.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Page Table Data Management ori - Control ReadRestricted - Property ToolTip</note>
+        </trans-unit>
+        <trans-unit id="Page 3532816955 - Control 481827105 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Read Restricted</source>
+          <target>Lestur takmarkaður</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Lestur takmarkaður</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Page Table Data Management ori - Control ReadRestricted - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Page 3532816955 - Control 2141553812 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Specifies whether Bifrost restrictions or table permissions prevent editing this table.</source>
+          <target>Tilgreinir hvort Bifröst-takmarkanir eða töfluheimildir hindri breytingar á töflunni.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Tilgreinir hvort Bifröst-takmarkanir eða töfluheimildir hindri breytingar á töflunni.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Page Table Data Management ori - Control WriteRestricted - Property ToolTip</note>
+        </trans-unit>
+        <trans-unit id="Page 3532816955 - Control 2141553812 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Write Restricted</source>
+          <target>Skrif takmörkuð</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Skrif takmörkuð</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Page Table Data Management ori - Control WriteRestricted - Property Caption</note>
         </trans-unit>
         <trans-unit id="Page 3532816955 - Control 284195533 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
           <source>Edit/Export Filters</source>
@@ -12680,6 +12728,18 @@
           <target>Valkostir</target>
           <note from="Developer" annotates="general" priority="2">is-IS=Valkostir</note>
           <note from="Xliff Generator" annotates="general" priority="3">Page Table Data Management ori - Control Options - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Page 3532816955 - Control 2746010420 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Specifies whether tables you cannot read are hidden.</source>
+          <target>Tilgreinir hvort töflur sem þú mátt ekki lesa séu faldar.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Tilgreinir hvort töflur sem þú mátt ekki lesa séu faldar.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Page Table Data Management ori - Control HideRestrictedTables - Property ToolTip</note>
+        </trans-unit>
+        <trans-unit id="Page 3532816955 - Control 2746010420 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Hide restricted tables</source>
+          <target>Fela takmarkaðar töflur</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Fela takmarkaðar töflur</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Page Table Data Management ori - Control HideRestrictedTables - Property Caption</note>
         </trans-unit>
         <trans-unit id="Page 3532816955 - Control 4172999855 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
           <source>Specifies the value of the Show Audit Fields field.</source>
@@ -13022,6 +13082,30 @@
           <target>Tilgreinir heiti tiltækra Windows-tungumála.</target>
           <note from="Developer" annotates="general" priority="2">is-IS=Tilgreinir heiti tiltækra Windows-tungumála.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Page Table Data Permissions ori - Control Name - Property ToolTip</note>
+        </trans-unit>
+        <trans-unit id="Page 501159246 - Control 481827105 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Specifies whether Bifrost restricts reading the table.</source>
+          <target>Tilgreinir hvort Bifröst takmarki lestur töflunnar.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Tilgreinir hvort Bifröst takmarki lestur töflunnar.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Page Table Data Permissions ori - Control ReadRestricted - Property ToolTip</note>
+        </trans-unit>
+        <trans-unit id="Page 501159246 - Control 481827105 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Read restricted by Bifrost</source>
+          <target>Lestur takmarkaður af Bifröst</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Lestur takmarkaður af Bifröst</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Page Table Data Permissions ori - Control ReadRestricted - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Page 501159246 - Control 2141553812 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Specifies whether Bifrost restricts writing the table.</source>
+          <target>Tilgreinir hvort Bifröst takmarki skrif í töfluna.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Tilgreinir hvort Bifröst takmarki skrif í töfluna.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Page Table Data Permissions ori - Control WriteRestricted - Property ToolTip</note>
+        </trans-unit>
+        <trans-unit id="Page 501159246 - Control 2141553812 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Write restricted by Bifrost</source>
+          <target>Skrif takmörkuð af Bifröst</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Skrif takmörkuð af Bifröst</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Page Table Data Permissions ori - Control WriteRestricted - Property Caption</note>
         </trans-unit>
         <trans-unit id="Page 2896477137 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
           <source>Validated Fields</source>

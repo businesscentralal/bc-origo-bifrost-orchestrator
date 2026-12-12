@@ -24,9 +24,6 @@ codeunit 10035563 "Table JSON Import ori"
 
     var
         ExpectedPlaybookCode: Text;
-        TableNotFoundErr: Label 'Table %1 does not exist.', Comment = '%1 = table number, is-IS=Tafla %1 er ekki til.';
-        TableWriteRestrictedErr: Label 'Table %1 (%2) cannot be written by the table data import.', Comment = '%1 = table number, %2 = table name, is-IS=Innflutningur töflugagna getur ekki skrifað í töflu %1 (%2).';
-        InsertRestrictedErr: Label 'A new row cannot be inserted into table %1 (%2).', Comment = '%1 = table number, %2 = table name, is-IS=Ekki er hægt að bæta nýrri línu við töflu %1 (%2).';
         FormatErr: Label 'The file is not a Bifrost table data file (format %1, version %2 expected).', Comment = '%1 = format name, %2 = version number, is-IS=Skráin er ekki Bifröst-töflugagnaskrá (búist var við sniði %1, útgáfu %2).';
         TableNoMissingErr: Label 'The file does not name a table (tableNo).', Comment = 'is-IS=Skráin tilgreinir ekki töflu (tableNo).';
         RowsMissingErr: Label 'The file has no rows array.', Comment = 'is-IS=Skráin inniheldur engan línulista (rows).';
@@ -103,14 +100,9 @@ codeunit 10035563 "Table JSON Import ori"
     /// <param name="TableNo">Number of the table.</param>
     internal procedure AssertTableWritable(TableNo: Integer)
     var
-        TempArgument: Record "Message Argument ori" temporary;
-        AllObj: Record AllObjWithCaption;
+        Restriction: Codeunit "Table Data Restriction ori";
     begin
-        AllObj.SetLoadFields("Object Name");
-        if not AllObj.Get(AllObj."Object Type"::Table, TableNo) then
-            Error(ErrorInfo.Create(StrSubstNo(TableNotFoundErr, TableNo)));
-        if TempArgument.IsTableWriteRestrictedForDataRecords(TableNo, false) then
-            Error(ErrorInfo.Create(TempArgument.GetRestrictedTableErrorText(TableNo, StrSubstNo(TableWriteRestrictedErr, TableNo, AllObj."Object Name"), true)));
+        Restriction.AssertWritable(TableNo);
     end;
 
     local procedure ReadEnvelope(Envelope: JsonObject; var TableNo: Integer; var Rows: JsonArray)
@@ -166,7 +158,7 @@ codeunit 10035563 "Table JSON Import ori"
 
     local procedure PrepareRow(TableNo: Integer; Row: JsonObject; var RecRef: RecordRef; var IsNew: Boolean; FromPlaybookUI: Boolean)
     var
-        TempArgument: Record "Message Argument ori" temporary;
+        Restriction: Codeunit "Table Data Restriction ori";
         Token: JsonToken;
         FieldsJson: JsonObject;
         BlankFieldNos: List of [Integer];
@@ -175,11 +167,12 @@ codeunit 10035563 "Table JSON Import ori"
         LocateRow(Row, RecRef, IsNew, FromPlaybookUI);
         AssertRowInPlaybook(RecRef);
         if IsNew and not FromPlaybookUI then
-            if TempArgument.IsTableInsertRestrictedForDataRecords(TableNo, RecRef, false, false) then
-                Error(ErrorInfo.Create(TempArgument.GetRestrictedTableErrorText(TableNo, StrSubstNo(InsertRestrictedErr, TableNo, RecRef.Name()), true)));
+            Restriction.AssertInsertable(RecRef);
         if Row.Get('fields', Token) then
             if Token.IsObject() then begin
                 FieldsJson := Token.AsObject().Clone().AsObject();
+                if not FromPlaybookUI then
+                    Restriction.AssertFieldsWritable(RecRef, FieldsJson);
                 BlankFieldNos := TakeBlankOptionValues(RecRef, FieldsJson);
                 ApplyFields(RecRef, FieldsJson, FromPlaybookUI);
                 SetBlankOptionValues(RecRef, BlankFieldNos);
@@ -395,12 +388,14 @@ codeunit 10035563 "Table JSON Import ori"
     local procedure ApplyFields(var RecRef: RecordRef; Fields: JsonObject; FromPlaybookUI: Boolean)
     var
         Serializer: Codeunit "Serializer ori";
+        Restriction: Codeunit "Table Data Restriction ori";
         TableDataMgt: Codeunit "Table Data Mgt ori";
         FieldRef: FieldRef;
         Token: JsonToken;
         Index: Integer;
     begin
         if not FromPlaybookUI then begin
+            Restriction.AssertFieldsWritable(RecRef, Fields);
             RecRef := Serializer.DeserializeFromJson(RecRef, Fields);
             exit;
         end;

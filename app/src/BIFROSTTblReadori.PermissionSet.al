@@ -13,6 +13,7 @@ permissionset 10035540 "BIFROST TblRead ori"
     Assignable = true;
 
     Permissions =
+        codeunit "Table Data Restriction ori" = X,
         tabledata "Table Data Access ori" = R,
         tabledata "Table Data Edit ori" = RIMD,
         table "Table Data Access ori" = X,
