@@ -506,6 +506,13 @@ codeunit 96449 "Table Data Mgmt Tests ori"
             Assert.AreEqual('Lestur takmarkaður', MainPage.ReadRestricted.Caption(), 'Icelandic read mark');
             Assert.AreEqual('Fela takmarkaðar töflur', MainPage.HideRestrictedTables.Caption(), 'Icelandic hide toggle');
         end;
+        Assert.IsTrue(MainPage.DataPermission.Visible(), 'Permissions FactBox is shown');
+        MainPage.DataPermission.ReadRestricted.AssertEquals(true);
+        MainPage.DataPermission.WriteRestricted.AssertEquals(false);
+        if GlobalLanguage() = 1039 then
+            Assert.AreEqual('Lestur takmarkaður af Bifröst', MainPage.DataPermission.ReadRestricted.Caption(), 'Icelandic FactBox read mark')
+        else
+            Assert.AreEqual('Read restricted by Bifrost', MainPage.DataPermission.ReadRestricted.Caption(), 'FactBox read mark');
         MainPage.HideRestrictedTables.SetValue(true);
         Assert.IsFalse(MainPage.First(), 'Hide toggle removes the restricted table');
         MainPage.HideRestrictedTables.SetValue(false);
@@ -766,6 +773,8 @@ codeunit 96449 "Table Data Mgmt Tests ori"
         Assert.IsFalse(MainPage.EditRecords.Enabled(), 'Edit disabled');
         Assert.IsFalse(MainPage.ImportRecordsJSONAction.Enabled(), 'JSON import disabled');
         Assert.IsFalse(MainPage.ImportRecordsExcelAction.Enabled(), 'Excel import disabled');
+        MainPage.DataPermission.ReadRestricted.AssertEquals(false);
+        MainPage.DataPermission.WriteRestricted.AssertEquals(true);
         MainPage.Close();
         PermissionPage.OpenView();
         PermissionPage.Filter.SetFilter(ID, Format(Database::"Test Run Marker"));

@@ -117,8 +117,6 @@ page 10035627 "Table Data Management ori"
                 ApplicationArea = All;
                 Caption = 'Permissions', Comment = 'is-IS=Heimildir';
                 SubPageLink = ID = field(ID);
-                Enabled = isReadRecordsEnabled;
-                Visible = false;
             }
         }
     }
