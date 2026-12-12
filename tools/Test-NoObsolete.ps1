@@ -53,8 +53,10 @@ $ErrorActionPreference = 'Stop'
 # around a "Record "VAT Amount Line" temporary" variable declaration. Delete the entry together with the pragma.
 $AllowedPragmas = @()
 
-# Exactly the five declarations approved by Gunnar and the Architect for #301 / PR #304:
+# Exactly the five #301 declarations and fifteen #286 declarations approved by Gunnar and the Architect:
 # https://github.com/businesscentralal/bc-origo-bifrost-orchestrator/issues/301#issuecomment-7480803095
+# Architect ruling 7565917781: released Internal tables 10035577/10035578 stay Pending under the schema rule;
+# public released pages 10035580/10035604/10035608 stay Pending too (PR #337 CI confirmation 7640934015).
 # Match path, line and full text; changed or missing declarations fail as stale entries.
 $AllowedDeclarations = @(
     @{ File = 'src/DataCopy/CopyFieldMapping.Table.al'; Line = 16; Text = 'ObsoleteState = Pending;' }
@@ -62,6 +64,21 @@ $AllowedDeclarations = @(
     @{ File = 'src/DataCopy/CopyFieldMapping.Table.al'; Line = 18; Text = "ObsoleteTag = '28.0.8.0';" }
     @{ File = 'src/DataCopy/CopyTableMapping.Table.al'; Line = 819; Text = "[Obsolete('Use the Copy Field Rule ori replacement event (#301).', '28.0.8.0')]" }
     @{ File = 'src/DataCopy/CopyTableMapping.Table.al'; Line = 825; Text = "[Obsolete('Use the Copy Field Rule ori replacement event (#301).', '28.0.8.0')]" }
+    @{ File = 'src/CopyPlan/CopyPlan.Table.al'; Line = 8; Text = 'ObsoleteState = Pending;' }
+    @{ File = 'src/CopyPlan/CopyPlan.Table.al'; Line = 9; Text = "ObsoleteReason = 'Use Orchestrator.CopyMapping.Preview/Run/Enqueue and Orchestrator.CopyRun.Get instead.';" }
+    @{ File = 'src/CopyPlan/CopyPlan.Table.al'; Line = 10; Text = "ObsoleteTag = '28.0.9.0';" }
+    @{ File = 'src/CopyPlan/CopyPlanField.Table.al'; Line = 8; Text = 'ObsoleteState = Pending;' }
+    @{ File = 'src/CopyPlan/CopyPlanField.Table.al'; Line = 9; Text = "ObsoleteReason = 'Use Orchestrator.CopyMapping.Preview/Run/Enqueue and Orchestrator.CopyRun.Get instead.';" }
+    @{ File = 'src/CopyPlan/CopyPlanField.Table.al'; Line = 10; Text = "ObsoleteTag = '28.0.9.0';" }
+    @{ File = 'src/CopyPlan/CopyPlans.Page.al'; Line = 8; Text = 'ObsoleteState = Pending;' }
+    @{ File = 'src/CopyPlan/CopyPlans.Page.al'; Line = 9; Text = "ObsoleteReason = 'Use Orchestrator.CopyMapping.Preview/Run/Enqueue and Orchestrator.CopyRun.Get instead.';" }
+    @{ File = 'src/CopyPlan/CopyPlans.Page.al'; Line = 10; Text = "ObsoleteTag = '28.0.9.0';" }
+    @{ File = 'src/CopyPlan/CopyPlanCard.Page.al'; Line = 8; Text = 'ObsoleteState = Pending;' }
+    @{ File = 'src/CopyPlan/CopyPlanCard.Page.al'; Line = 9; Text = "ObsoleteReason = 'Use Orchestrator.CopyMapping.Preview/Run/Enqueue and Orchestrator.CopyRun.Get instead.';" }
+    @{ File = 'src/CopyPlan/CopyPlanCard.Page.al'; Line = 10; Text = "ObsoleteTag = '28.0.9.0';" }
+    @{ File = 'src/CopyPlan/CopyPlanFields.Page.al'; Line = 8; Text = 'ObsoleteState = Pending;' }
+    @{ File = 'src/CopyPlan/CopyPlanFields.Page.al'; Line = 9; Text = "ObsoleteReason = 'Use Orchestrator.CopyMapping.Preview/Run/Enqueue and Orchestrator.CopyRun.Get instead.';" }
+    @{ File = 'src/CopyPlan/CopyPlanFields.Page.al'; Line = 10; Text = "ObsoleteTag = '28.0.9.0';" }
 )
 
 # A property declaration starts the statement: "ObsoleteState = Pending;". A runtime filter never does.
@@ -117,7 +134,7 @@ function Find-Obsolete([string]$Folder, [object[]]$Allowed, [object[]]$Declarati
     }
     foreach ($entry in $Declarations) {
         if (-not $usedDeclarations.ContainsKey("$($entry.File):$($entry.Line)")) {
-            $violations.Add("$($entry.File):$($entry.Line): [stale-allow-list] approved #301 declaration is missing or changed; review the exact allow-list entry")
+            $violations.Add("$($entry.File):$($entry.Line): [stale-allow-list] approved #301/#286 declaration is missing or changed; review the exact allow-list entry")
         }
     }
     return ,$violations
@@ -273,8 +290,8 @@ if ($SelfTest) {
 
 $violations = Find-Obsolete $AppFolder $AllowedPragmas $AllowedDeclarations
 if ($violations.Count -gt 0) {
-    Write-Host "::error::The app must not declare anything obsolete or suppress AL0432/AL0667 before the AppSource publish, except the allow-listed VAT Amount Line pragmas and five approved #301 declarations ($($violations.Count) line(s)). Delete the code, or move the call to the supported replacement."
+    Write-Host "::error::The app must not declare anything obsolete or suppress AL0432/AL0667 before the AppSource publish, except the allow-listed VAT Amount Line pragmas and five approved #301 and fifteen approved #286 declarations ($($violations.Count) line(s)). Delete the code, or move the call to the supported replacement."
     $violations | ForEach-Object { Write-Host $_ }
     exit 1
 }
-Write-Host 'No obsolete declaration and no AL0432/AL0667 pragma in the app, apart from the exact allow-listed VAT Amount Line pragmas and five approved #301 declarations.'
+Write-Host 'No obsolete declaration and no AL0432/AL0667 pragma in the app, apart from the exact allow-listed VAT Amount Line pragmas and five approved #301 and fifteen approved #286 declarations.'
