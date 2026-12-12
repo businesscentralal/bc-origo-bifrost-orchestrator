@@ -31,14 +31,26 @@ codeunit 10035604 "Table Data JSON Mgt ori"
     /// <param name="HideDialog">True to export every record, false to ask for filters per table.</param>
     internal procedure ExportRecords(var SelectedObjects: Record "Table Metadata"; ShowAuditFields: Boolean; var TempFilter: Record "Table Data Edit ori"; HideDialog: Boolean)
     var
+        Restriction: Codeunit "Table Data Restriction ori";
+        JObject: JsonObject;
+        NotExported: Text;
+    begin
+        JObject := BuildExport(SelectedObjects, ShowAuditFields, TempFilter, HideDialog, NotExported);
+        if JObject.Keys().Count() > 0 then
+            ExportToFile(JObject);
+        Restriction.ShowNotExported(NotExported);
+    end;
+
+    /// <summary>Builds the selected tables as JSON, skipping restricted tables only for a multi-table export.</summary>
+    internal procedure BuildExport(var SelectedObjects: Record "Table Metadata"; ShowAuditFields: Boolean; var TempFilter: Record "Table Data Edit ori"; HideDialog: Boolean; var NotExported: Text) JObject: JsonObject
+    var
         TempFilterStorage: Record "Name/Value Buffer" temporary;
         FilterMgt: Codeunit "Table Data Filter Mgt ori";
-        JObject: JsonObject;
         Restriction: Codeunit "Table Data Restriction ori";
-        NotExported: Text;
         MultipleTables: Boolean;
     begin
         AssertReadAccess();
+        Clear(NotExported);
         MultipleTables := SelectedObjects.Count() > 1;
         if SelectedObjects.FindSet() then
             repeat
@@ -46,9 +58,6 @@ codeunit 10035604 "Table Data JSON Mgt ori"
                     if FilterMgt.SetSelectionCriteria(SelectedObjects.ID, HideDialog, TempFilterStorage) then
                         JObject.Add(GetFileKey(SelectedObjects.ID), ExportRows(SelectedObjects.ID, ShowAuditFields, TempFilterStorage.GetValue(), TempFilter));
             until SelectedObjects.Next() = 0;
-        if JObject.Keys().Count() > 0 then
-            ExportToFile(JObject);
-        Restriction.ShowNotExported(NotExported);
     end;
 
     /// <summary>Imports the selected tables from one JSON file.</summary>

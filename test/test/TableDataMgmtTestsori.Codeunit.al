@@ -430,6 +430,7 @@ codeunit 96449 "Table Data Mgmt Tests ori"
 
     /// <summary>Story #344: WriteTableActions, locale 1033, with owned fixtures and cleanup.</summary>
     [Test]
+    [HandlerFunctions('WriteTableEditor344Handler')]
     procedure AC344_WriteTableActions_1033()
     var
         PreviousLanguage: Integer;
@@ -442,6 +443,7 @@ codeunit 96449 "Table Data Mgmt Tests ori"
 
     /// <summary>Story #344: WriteTableActions, locale 1039, with owned fixtures and cleanup.</summary>
     [Test]
+    [HandlerFunctions('WriteTableEditor344Handler')]
     procedure AC344_WriteTableActions_1039()
     var
         PreviousLanguage: Integer;
@@ -748,8 +750,11 @@ codeunit 96449 "Table Data Mgmt Tests ori"
     var
         MainPage: TestPage "Table Data Management ori";
         PermissionPage: TestPage "Table Data Permissions ori";
+        TempFilter: Record "Table Data Edit ori" temporary;
+        Editor: Page "Table Data Editor ori";
     begin
         Setup();
+        InsertMarker('X344-ACTIONS');
         Bind344(false, false, false, true, false);
         MainPage.OpenEdit();
         MainPage.Filter.SetFilter(ID, Format(Database::"Test Run Marker"));
@@ -768,6 +773,9 @@ codeunit 96449 "Table Data Mgmt Tests ori"
         PermissionPage.WriteRestricted.AssertEquals(true);
         PermissionPage."Has Write Permission".AssertEquals(true);
         PermissionPage.Close();
+        Editor.SetTableNo(Database::"Test Run Marker", 'Marker');
+        Editor.InitRecords('', TempFilter);
+        Editor.RunModal();
         TearDown();
     end;
 
@@ -794,6 +802,83 @@ codeunit 96449 "Table Data Mgmt Tests ori"
         Assert.AreEqual('X344-EDITED', Marker.Source, 'Allowed edit persisted');
         EditMgt.DeleteRecord(Database::"Test Run Marker", Marker.SystemId);
         Assert.IsFalse(Marker.Get(Marker."Entry No."), 'Allowed delete persisted');
+        TearDown();
+    end;
+
+    /// <summary>Read-only table views disable delete as well as cell editing.</summary>
+    [ModalPageHandler]
+    procedure WriteTableEditor344Handler(var Editor: TestPage "Table Data Editor ori")
+    begin
+        Assert.IsFalse(Editor.DeleteEntries.Enabled(), 'Delete disabled by table write policy');
+        Assert.IsFalse(Editor.Field2.Editable(), 'Cells are read-only');
+        Editor.OK().Invoke();
+    end;
+
+    /// <summary>Both multi-table file builders skip restricted tables and preserve the allowed table, locale 1033.</summary>
+    [Test]
+    procedure AC344_MultiTableFiles_1033()
+    var
+        PreviousLanguage: Integer;
+    begin
+        PreviousLanguage := GlobalLanguage();
+        GlobalLanguage(1033);
+        MultiTableFiles344();
+        GlobalLanguage(PreviousLanguage);
+    end;
+
+    /// <summary>Both multi-table file builders skip restricted tables and preserve the allowed table, locale 1039.</summary>
+    [Test]
+    procedure AC344_MultiTableFiles_1039()
+    var
+        PreviousLanguage: Integer;
+    begin
+        PreviousLanguage := GlobalLanguage();
+        GlobalLanguage(1039);
+        MultiTableFiles344();
+        GlobalLanguage(PreviousLanguage);
+    end;
+
+    local procedure MultiTableFiles344()
+    var
+        Selected: Record "Table Metadata" temporary;
+        Metadata: Record "Table Metadata";
+        TempFilter: Record "Table Data Edit ori" temporary;
+        Child: Record "Test Copy Child ori";
+        JsonMgt: Codeunit "Table Data JSON Mgt ori";
+        ExcelExport: Codeunit "Table Data Excel Export ori";
+        Blob: Codeunit "Temp Blob";
+        Archive: Codeunit "Data Compression";
+        Entries: List of [Text];
+        JObject: JsonObject;
+        InStr: InStream;
+        NotExported: Text;
+    begin
+        Setup();
+        InsertMarker('X344-MULTI');
+        Child.Code := 'X344-MULTI';
+        Child.Description := 'X344-ALLOWED';
+        Child.Insert(true);
+        Metadata.Get(Database::"Test Run Marker");
+        Selected := Metadata;
+        Selected.Insert();
+        Metadata.Get(Database::"Test Copy Child ori");
+        Selected := Metadata;
+        Selected.Insert();
+        Bind344(true, false, false, false, false);
+        JObject := JsonMgt.BuildExport(Selected, false, TempFilter, true, NotExported);
+        Assert.AreEqual(1, JObject.Keys().Count(), 'Only the open table is in JSON');
+        Assert.IsFalse(JObject.Contains(JsonMgt.GetFileKey(Database::"Test Run Marker")), 'No partial restricted-table JSON');
+        Assert.IsTrue(JObject.Contains(JsonMgt.GetFileKey(Database::"Test Copy Child ori")), 'Allowed table exported');
+        Assert.IsTrue(NotExported.Contains('Test Run Marker'), 'JSON summary names skipped table');
+        Assert.AreEqual(1, ExcelExport.BuildArchive(Selected, false, TempFilter, true, Blob, NotExported), 'One workbook exported');
+        Blob.CreateInStream(InStr);
+        Archive.OpenZipArchive(InStr, false);
+        Archive.GetEntryList(Entries);
+        Assert.AreEqual(1, Entries.Count(), 'No partial workbook for the restricted table');
+        Assert.IsFalse(Entries.Contains('TestRunMarker.xlsx'), 'No restricted-table workbook');
+        Archive.CloseZipArchive();
+        Assert.IsTrue(NotExported.Contains('Test Run Marker'), 'Excel summary names skipped table');
+        Child.Delete(true);
         TearDown();
     end;
 
