@@ -716,8 +716,15 @@ codeunit 10035624 "Internal Copy Table ori" implements "Copy Table Data Transfer
         Name: Text;
         Names: List of [Text];
     begin
-        MappingCheck.CheckTable(DestRecRef.Number(), false);
+        // #338: this lookup is part of the write path and returns no row values. A Foundation read
+        // restriction must not survive as the Conversion label left on the last key field.
+        FailureCode := FailureCode::Policy;
+        FailureTarget := 0;
+        FailureSource := 0;
+        MappingCheck.CheckTable(DestRecRef.Number(), true);
         ExistingRecRef.Open(DestRecRef.Number());
+        if not ExistingRecRef.ReadPermission() then
+            RaiseCode(FailureCode::Policy);
         if WorkMapping."Match Strategy" = WorkMapping."Match Strategy"::Fields then begin
             Names := WorkMapping."Match Fields".Split(',');
             foreach Name in Names do begin

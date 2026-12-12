@@ -1,5 +1,13 @@
 # Changelog
 
+## [Unreleased] — Issue #338 copy existence check
+
+### Fixed
+- Copy Table existence check (`FindExisting` in codeunit 10035624) uses the write policy and records a refusal as `Policy` with target field 0 and source field 0. A destination that Setup Mode leaves write-open and read-restricted for Data.Records no longer fails a PrimaryKey trial as `Conversion` on the last key field. The check still requires Business Central read permission on the destination and returns no row values. No new object IDs. Treasury is unchanged.
+
+### Tests
+- Codeunit 96476: a read-restricted write-open target returns a trial insert, a rerun modify, Preview and Run responses without row text, and a Stopped Policy issue at field 0/0 when Business Central read permission is missing. The trial insert and the rerun are repeated under language 1039. No new object IDs.
+
 ## [Unreleased] — Issue #335
 
 ### Changed

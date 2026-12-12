@@ -794,6 +794,7 @@ codeunit 96476 "Data Copy Tests ori"
         BoundaryMapping: Guid;
         BoundaryAction: Integer;
         NativeRestrictTarget: Boolean;
+        NativeReadRestrictTarget: Boolean;
         NativeRestrictSource: Boolean;
         NativeSensitiveSourceField: Boolean;
         NativeUnlistedSession: Boolean;
@@ -1376,6 +1377,7 @@ codeunit 96476 "Data Copy Tests ori"
         BoundaryAction := Action;
         NativeRestrictTarget := false;
         NativeRestrictSource := false;
+        NativeReadRestrictTarget := false;
     end;
 
     [EventSubscriber(ObjectType::Codeunit, Codeunit::"Copy Mapping Check ori", 'OnBeforeGetCallerUserSecurityId', '', false, false)]
@@ -1747,6 +1749,9 @@ codeunit 96476 "Data Copy Tests ori"
     local procedure NativeSourcePolicy(TableNo: Integer; var IsRestricted: Boolean)
     begin
         if NativeRestrictSource and (TableNo = Database::"Copy Marker Source ori") then
+            IsRestricted := true;
+        // #338: read-restrict the copy target only. NativeRestrictTarget stays the write-restriction flag.
+        if NativeReadRestrictTarget and (TableNo = Database::"Copy Marker Target ori") then
             IsRestricted := true;
     end;
 
@@ -2885,6 +2890,12 @@ codeunit 96476 "Data Copy Tests ori"
         NativeSensitiveSourceField := CaseNo = 3;
     end;
 
+    /// <summary>#338: read-restricts Copy Marker Target ori on this bound test instance only.</summary>
+    procedure NativeSetTargetReadRestricted(Restricted: Boolean)
+    begin
+        NativeReadRestrictTarget := Restricted;
+    end;
+
     [EventSubscriber(ObjectType::Table, Database::Origo.Bifrost."Message Argument ori", 'OnAfterIsFieldReadRestrictedForDataRecords', '', false, false)]
     local procedure NativeSensitiveField(TableNo: Integer; FieldNo: Integer; var IsRestricted: Boolean)
     begin
@@ -3168,5 +3179,347 @@ codeunit 96476 "Data Copy Tests ori"
         Assert.IsTrue(Response.Get('counts', Counts), 'Missing counts');
         Assert.IsTrue(Counts.AsObject().Get(KeyName, Token), 'Missing count ' + KeyName);
         exit(Token.AsValue().AsInteger());
+    end;
+
+    /// <summary>#338 AC01: a PrimaryKey trial on an empty read-restricted write-open target plans every insert.</summary>
+    [Test]
+    procedure Scenario_AC01_RestrictedTrialWouldInsert()
+    var
+        Mapping: Record "Copy Table Mapping ori";
+        TempIssues: Record Origo.Bifrost.Orchestrator."Copy Table Run Issue ori" temporary;
+        Bound: Codeunit "Data Copy Tests ori";
+        Engine: Codeunit "Internal Copy Table ori";
+        WouldInsert: Integer;
+        WouldModify: Integer;
+        WouldSkip: Integer;
+    begin
+        BindRestrictedTarget(Bound, Mapping, RestrictedRows());
+        Engine.Preview(Mapping.ID, true, false, WouldInsert, WouldModify, WouldSkip, TempIssues);
+        UnbindRestrictedTarget(Bound);
+        Assert.AreEqual(RestrictedRows(), WouldInsert, 'Trial would insert every source row');
+        NativeCleanup();
+    end;
+
+    /// <summary>#338 AC02: that trial records no issue rows.</summary>
+    [Test]
+    procedure Scenario_AC02_RestrictedTrialNoIssues()
+    var
+        Mapping: Record "Copy Table Mapping ori";
+        TempIssues: Record Origo.Bifrost.Orchestrator."Copy Table Run Issue ori" temporary;
+        Bound: Codeunit "Data Copy Tests ori";
+        Engine: Codeunit "Internal Copy Table ori";
+        WouldInsert: Integer;
+        WouldModify: Integer;
+        WouldSkip: Integer;
+    begin
+        BindRestrictedTarget(Bound, Mapping, RestrictedRows());
+        Engine.Preview(Mapping.ID, true, false, WouldInsert, WouldModify, WouldSkip, TempIssues);
+        UnbindRestrictedTarget(Bound);
+        Assert.AreEqual(0, TempIssues.Count(), 'Trial wouldFail 0');
+        NativeCleanup();
+    end;
+
+    /// <summary>#338 AC03: the first run inserts every source row on the restricted target.</summary>
+    [Test]
+    procedure Scenario_AC03_RestrictedRunInsertsRows()
+    var
+        Mapping: Record "Copy Table Mapping ori";
+        Target: Record "Copy Marker Target ori";
+        CopyRun: Record Origo.Bifrost.Orchestrator."Copy Table Run ori";
+        Bound: Codeunit "Data Copy Tests ori";
+        Engine: Codeunit "Internal Copy Table ori";
+        EmptyId: Guid;
+    begin
+        BindRestrictedTarget(Bound, Mapping, RestrictedRows());
+        Engine.Execute(Mapping.ID, EmptyId, false, CopyRun);
+        UnbindRestrictedTarget(Bound);
+        Assert.AreEqual(RestrictedRows(), Target.Count(), 'Run inserted every source row');
+        NativeCleanup();
+    end;
+
+    /// <summary>#338 AC04: the first run completes.</summary>
+    [Test]
+    procedure Scenario_AC04_RestrictedRunCompleted()
+    var
+        Mapping: Record "Copy Table Mapping ori";
+        CopyRun: Record Origo.Bifrost.Orchestrator."Copy Table Run ori";
+        Bound: Codeunit "Data Copy Tests ori";
+        Engine: Codeunit "Internal Copy Table ori";
+        EmptyId: Guid;
+    begin
+        BindRestrictedTarget(Bound, Mapping, RestrictedRows());
+        Engine.Execute(Mapping.ID, EmptyId, false, CopyRun);
+        UnbindRestrictedTarget(Bound);
+        Assert.AreEqual(CopyRun.Status::Completed, CopyRun.Status, 'Run completed');
+        NativeCleanup();
+    end;
+
+    /// <summary>#338 AC05: after the insert, a changed non-key field trials as a modify.</summary>
+    [Test]
+    procedure Scenario_AC05_RestrictedTrialWouldModify()
+    var
+        Mapping: Record "Copy Table Mapping ori";
+        CopyRun: Record Origo.Bifrost.Orchestrator."Copy Table Run ori";
+        TempIssues: Record Origo.Bifrost.Orchestrator."Copy Table Run Issue ori" temporary;
+        Bound: Codeunit "Data Copy Tests ori";
+        Engine: Codeunit "Internal Copy Table ori";
+        EmptyId: Guid;
+        WouldInsert: Integer;
+        WouldModify: Integer;
+        WouldSkip: Integer;
+    begin
+        BindRestrictedTarget(Bound, Mapping, RestrictedRows());
+        Engine.Execute(Mapping.ID, EmptyId, false, CopyRun);
+        ChangeRestrictedSourceAmounts();
+        Commit();
+        Engine.Preview(Mapping.ID, true, false, WouldInsert, WouldModify, WouldSkip, TempIssues);
+        UnbindRestrictedTarget(Bound);
+        Assert.AreEqual(RestrictedRows(), WouldModify, 'Trial would modify every row');
+        NativeCleanup();
+    end;
+
+    /// <summary>#338 AC06: that rerun trial plans no inserts.</summary>
+    [Test]
+    procedure Scenario_AC06_RestrictedTrialNoInsert()
+    var
+        Mapping: Record "Copy Table Mapping ori";
+        CopyRun: Record Origo.Bifrost.Orchestrator."Copy Table Run ori";
+        TempIssues: Record Origo.Bifrost.Orchestrator."Copy Table Run Issue ori" temporary;
+        Bound: Codeunit "Data Copy Tests ori";
+        Engine: Codeunit "Internal Copy Table ori";
+        EmptyId: Guid;
+        WouldInsert: Integer;
+        WouldModify: Integer;
+        WouldSkip: Integer;
+    begin
+        BindRestrictedTarget(Bound, Mapping, RestrictedRows());
+        Engine.Execute(Mapping.ID, EmptyId, false, CopyRun);
+        ChangeRestrictedSourceAmounts();
+        Commit();
+        Engine.Preview(Mapping.ID, true, false, WouldInsert, WouldModify, WouldSkip, TempIssues);
+        UnbindRestrictedTarget(Bound);
+        Assert.AreEqual(0, WouldInsert, 'Trial would insert nothing on the rerun');
+        NativeCleanup();
+    end;
+
+    /// <summary>#338 AC07: the rerun modifies every row.</summary>
+    [Test]
+    procedure Scenario_AC07_RestrictedRerunModified()
+    var
+        Mapping: Record "Copy Table Mapping ori";
+        CopyRun: Record Origo.Bifrost.Orchestrator."Copy Table Run ori";
+        Bound: Codeunit "Data Copy Tests ori";
+        Engine: Codeunit "Internal Copy Table ori";
+        EmptyId: Guid;
+    begin
+        BindRestrictedTarget(Bound, Mapping, RestrictedRows());
+        Engine.Execute(Mapping.ID, EmptyId, false, CopyRun);
+        ChangeRestrictedSourceAmounts();
+        Commit();
+        Engine.Execute(Mapping.ID, EmptyId, false, CopyRun);
+        UnbindRestrictedTarget(Bound);
+        Assert.AreEqual(RestrictedRows(), CopyRun.Modified, 'Rerun modified every row');
+        NativeCleanup();
+    end;
+
+    /// <summary>#338 AC08: the rerun completes.</summary>
+    [Test]
+    procedure Scenario_AC08_RestrictedRerunCompleted()
+    var
+        Mapping: Record "Copy Table Mapping ori";
+        CopyRun: Record Origo.Bifrost.Orchestrator."Copy Table Run ori";
+        Bound: Codeunit "Data Copy Tests ori";
+        Engine: Codeunit "Internal Copy Table ori";
+        EmptyId: Guid;
+    begin
+        BindRestrictedTarget(Bound, Mapping, RestrictedRows());
+        Engine.Execute(Mapping.ID, EmptyId, false, CopyRun);
+        ChangeRestrictedSourceAmounts();
+        Commit();
+        Engine.Execute(Mapping.ID, EmptyId, false, CopyRun);
+        UnbindRestrictedTarget(Bound);
+        Assert.AreEqual(CopyRun.Status::Completed, CopyRun.Status, 'Rerun completed');
+        NativeCleanup();
+    end;
+
+    /// <summary>#338 AC09: Preview of the restricted target does not return marker text.</summary>
+    [Test]
+    procedure Scenario_AC09_RestrictedPreviewResponseNoValues()
+    var
+        Mapping: Record "Copy Table Mapping ori";
+        Bound: Codeunit "Data Copy Tests ori";
+        Response: JsonObject;
+        Text: Text;
+    begin
+        BindRestrictedTarget(Bound, Mapping, RestrictedRows());
+        Mapping.Code := 'BIFT-338';
+        Mapping.Modify(true);
+        Commit();
+        Response := MsgDispatch("Message Type ori"::"Orchestrator.CopyMapping.Preview", MsgRequest(Mapping.Code, 'trial'));
+        UnbindRestrictedTarget(Bound);
+        MsgAssertSuccess(Response);
+        Response.WriteTo(Text);
+        Assert.IsFalse(Text.Contains('ZX-LEAK'), 'No marker in Preview');
+        MsgCleanup();
+    end;
+
+    /// <summary>#338 AC10: Run of the restricted target does not return marker text.</summary>
+    [Test]
+    procedure Scenario_AC10_RestrictedRunResponseNoValues()
+    var
+        Mapping: Record "Copy Table Mapping ori";
+        Bound: Codeunit "Data Copy Tests ori";
+        Response: JsonObject;
+        Text: Text;
+    begin
+        BindRestrictedTarget(Bound, Mapping, RestrictedRows());
+        Mapping.Code := 'BIFT-338';
+        Mapping.Modify(true);
+        Commit();
+        Mapping.Get(Mapping.ID);
+        Response := MsgDispatch("Message Type ori"::"Orchestrator.CopyMapping.Run", MsgConfirm(Mapping, RestrictedRows()));
+        UnbindRestrictedTarget(Bound);
+        MsgAssertSuccess(Response);
+        Response.WriteTo(Text);
+        Assert.IsFalse(Text.Contains('ZX-LEAK'), 'No marker in Run');
+        MsgCleanup();
+    end;
+
+    /// <summary>#338 AC11: missing Business Central read permission stops the run.</summary>
+    [Test]
+    procedure Scenario_AC11_NoTargetReadStopped()
+    var
+        CopyRun: Record Origo.Bifrost.Orchestrator."Copy Table Run ori";
+    begin
+        ExecuteWithoutTargetRead(CopyRun);
+        Assert.AreEqual(CopyRun.Status::Stopped, CopyRun.Status, 'Run stopped');
+        NativeCleanup();
+    end;
+
+    /// <summary>#338 AC12: missing Business Central read permission is issue code Policy.</summary>
+    [Test]
+    procedure Scenario_AC12_NoTargetReadIssuePolicy()
+    var
+        CopyRun: Record Origo.Bifrost.Orchestrator."Copy Table Run ori";
+    begin
+        ExecuteWithoutTargetRead(CopyRun);
+        Assert.AreEqual(CopyRun."Issue Code"::Policy, CopyRun."Issue Code", 'Issue code Policy');
+        NativeCleanup();
+    end;
+
+    /// <summary>#338 AC13: the Policy issue is stored at target field 0 and source field 0.</summary>
+    [Test]
+    procedure Scenario_AC13_NoTargetReadIssueFieldsZero()
+    var
+        CopyRun: Record Origo.Bifrost.Orchestrator."Copy Table Run ori";
+        Issue: Record Origo.Bifrost.Orchestrator."Copy Table Run Issue ori";
+    begin
+        ExecuteWithoutTargetRead(CopyRun);
+        Assert.IsTrue(Issue.Get(CopyRun.ID, Issue.Code::Policy, 0, 0), 'Policy issue at field 0/0');
+        NativeCleanup();
+    end;
+
+    /// <summary>#338 AC14: the refused run writes no target row.</summary>
+    [Test]
+    procedure Scenario_AC14_NoTargetReadNoWrite()
+    var
+        Target: Record "Copy Marker Target ori";
+        CopyRun: Record Origo.Bifrost.Orchestrator."Copy Table Run ori";
+    begin
+        ExecuteWithoutTargetRead(CopyRun);
+        Assert.IsTrue(Target.IsEmpty(), 'Target stays empty');
+        NativeCleanup();
+    end;
+
+    /// <summary>#338 AC15: the restricted trial insert holds under language 1039.</summary>
+    [Test]
+    procedure Scenario_AC15_RestrictedTrialWouldInsert1039()
+    var
+        SavedLanguage: Integer;
+    begin
+        SavedLanguage := GlobalLanguage();
+        GlobalLanguage(1039);
+        Scenario_AC01_RestrictedTrialWouldInsert();
+        GlobalLanguage(SavedLanguage);
+    end;
+
+    /// <summary>#338 AC16: the restricted rerun modify holds under language 1039.</summary>
+    [Test]
+    procedure Scenario_AC16_RestrictedRerunModified1039()
+    var
+        SavedLanguage: Integer;
+    begin
+        SavedLanguage := GlobalLanguage();
+        GlobalLanguage(1039);
+        Scenario_AC07_RestrictedRerunModified();
+        GlobalLanguage(SavedLanguage);
+    end;
+
+    local procedure RestrictedRows(): Integer
+    begin
+        exit(2);
+    end;
+
+    local procedure BindRestrictedTarget(var Bound: Codeunit "Data Copy Tests ori"; var Mapping: Record "Copy Table Mapping ori"; Rows: Integer)
+    var
+        TempArgument: Record "Message Argument ori" temporary;
+    begin
+        NativeSetup(Mapping, Rows);
+        Mapping."Match Strategy" := Mapping."Match Strategy"::PrimaryKey;
+        Mapping.Modify(true);
+        Commit();
+        Bound.NativeSetTargetReadRestricted(true);
+        BindSubscription(Bound);
+        Assert.IsTrue(
+            TempArgument.IsTableReadRestrictedForDataRecords(Database::"Copy Marker Target ori"),
+            'Precondition: target read-restricted');
+        Assert.IsFalse(
+            TempArgument.IsTableWriteRestrictedForDataRecords(Database::"Copy Marker Target ori", false),
+            'Precondition: target write-open');
+    end;
+
+    local procedure UnbindRestrictedTarget(var Bound: Codeunit "Data Copy Tests ori")
+    begin
+        UnbindSubscription(Bound);
+        Bound.NativeSetTargetReadRestricted(false);
+    end;
+
+    local procedure ChangeRestrictedSourceAmounts()
+    var
+        Source: Record "Copy Marker Source ori";
+    begin
+        Source.FindSet();
+        repeat
+            Source.Amount := Source.Amount + 10;
+            Source.Modify();
+        until Source.Next() = 0;
+    end;
+
+    local procedure ExecuteWithoutTargetRead(var CopyRun: Record Origo.Bifrost.Orchestrator."Copy Table Run ori")
+    var
+        Mapping: Record "Copy Table Mapping ori";
+        Target: Record "Copy Marker Target ori";
+        LowerPermissions: Codeunit "Library - Lower Permissions";
+        Engine: Codeunit "Internal Copy Table ori";
+        EmptyId: Guid;
+    begin
+        // PrimaryKey, read-restriction flag off. The permission set can read the source and write the target, not read it.
+        NativeSetup(Mapping, 1);
+        Mapping."Match Strategy" := Mapping."Match Strategy"::PrimaryKey;
+        Mapping.Modify(true);
+        Commit();
+        LowerPermissions.StartLoggingNAVPermissions();
+        LowerPermissions.SetExactPermissionSet('BIFROST Full ori');
+        LowerPermissions.AddPermissionSet('BIFROST API ori');
+        LowerPermissions.AddPermissionSet('BIFROST Orchestr ori');
+        LowerPermissions.AddPermissionSet('BIFROST CopyExec ori');
+        LowerPermissions.AddPermissionSet('Copy Marker Read ori');
+        LowerPermissions.AddPermissionSet('Copy Marker Wr ori');
+        Assert.IsFalse(Target.ReadPermission(), 'No target read permission');
+        Commit();
+        Engine.Execute(Mapping.ID, EmptyId, false, CopyRun);
+        LowerPermissions.StopLoggingNAVPermissions();
+        LowerPermissions.SetOutsideO365Scope();
+        CopyRun.Get(CopyRun.ID);
     end;
 }
