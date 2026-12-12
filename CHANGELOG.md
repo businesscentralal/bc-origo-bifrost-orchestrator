@@ -31,12 +31,10 @@
 
 ## [Unreleased] — Issue #327
 
-### Fixed
 - The Alpaca v2.11 container wait no longer hangs when the Test job reconnects to the container Default already started. A live app-info answer skips the replayed log, which does not contain `Ready for connections!`. Otherwise Test fails after 10 minutes (5 with no new log line) and Default after 20 minutes (10 with no new log line), with a clear message. No new object IDs.
 
 ## [Unreleased] — Issue #322
 
-### Fixed
 - Recurring Template card (page 10035543): closing a new card on which nothing was entered closes silently and saves nothing. Closing a saved template without a weekday or a Next Run Date Formula asks "This template has no schedule. Close anyway?" (is-IS: "Þetta sniðmát hefur enga tímaáætlun. Loka samt?") instead of a hard error; the template stays saved but unusable.
 - Recurring Template (table 10035537) and Scheduled Entry (table 10035535): the schedule check no longer runs in OnModify or in the weekday / Next Run Date Formula OnValidate triggers, so fields can be edited in any order. The Ending/Starting Time range check stays.
 - Scheduled Entry card (page 10035544) applies the same close rules: a new empty card closes silently, a saved entry without a schedule asks "This entry has no schedule. Close anyway?".
@@ -47,7 +45,6 @@
 
 ## [Unreleased] — Issue #285 acceptance evidence
 
-### Changed
 - Issue #285 AC7 (walkthrough https://github.com/businesscentralal/bc-origo-bifrost-orchestrator/issues/285#issuecomment-7594125232): `Orchestrator.CopyMapping.Run` no longer fails with an uncoded `Failed` when the calling web service or API session is not listed in `Active Session`. The run records the session without its unique ID, and uses the owning server’s session-liveness probe when that row is absent. A competing call between committed batches is refused without changing the original run or checkpoint; a confirmed dead session is recoverable. An unlisted session on another server stays protected because the local probe cannot establish its liveness. No new object IDs.
 - Issue #285 AC10 (ruling https://github.com/businesscentralal/bc-origo-bifrost-orchestrator/issues/285#issuecomment-7580774898): `Orchestrator.CopyMapping.Preview` (every level: schema, simulate, trial) and `Orchestrator.CopyMapping.Enqueue` answer the coded `OpenTransaction` refusal under Omit Commit or any open write transaction, before any check runs; they write nothing, queue no job and echo no value. `Orchestrator.CopyRun.Get` keeps working under Omit Commit. Help notes and PreconditionFailed contracts of Preview, Enqueue and CopyRun.Get say so (without Omit Commit Preview and Enqueue stay playbook-safe). Tests `AC285_AC10_OmitCommit_Preview` and `AC285_AC10_OmitCommit_Enqueue` in 96476.
 - Issue #285 AC10 help (ruling point 3, worker review AMEND at 548c1c2): the changed notes of `Orchestrator.CopyMapping.Preview`, `Orchestrator.CopyMapping.Enqueue` and `Orchestrator.CopyRun.Get` and the PreconditionFailed contract entries of Preview and Enqueue are translatable labels with is-IS translations, so `get_message_type_help` serves them in Icelandic at 1039.
@@ -62,11 +59,13 @@
 - Unsaved steps display empty child parts. Adding a step with legacy saved rows shows one bilingual notification with **Attach them** and **Delete them** choices.
 - New codeunits: 10035490 `Playbook Integrity ori`, 10035491 `Playbook Integrity Events ori`. New child-table FlowField 321 `Step Exists`. Bilingual in-app authoring guidance; help-site follow-up is tracked separately after merge (#321).
 
-### Fixed
 - Explicit `output: null` is refused as InvalidParameter in both languages, like every unsupported output value. Report staging tests compare all bytes of the same render for PDF, Word, Excel and XML.
 
-### Added
 - `Orchestrator.Report.SaveAs` takes the optional parameter `output` (`inline` default, `staged`). `staged`, and any file above 1 MiB (1,048,576 bytes) when `output` is left out, saves the rendered file to Blob Staging (source `Orchestrator.Report.SaveAs`) and answers with `staged`, `stagingId`, `contentType`, `byteSize`, `fileName` and `format` instead of `base64`. A file above 25 MB is refused (PreconditionFailed) and nothing is saved. A caller that does not send `output` and stays under 1 MiB sees no change. No new objects. Help roster, decision tree and contract text updated in en-US and is-IS; tests extended in 96464 and 96453.
+## [Unreleased] — Issue #331
+
+### Deprecated
+- The five Orchestrator API pages (publisher `origo`, group `jobQueueOrchestrator`, v1.0) are `ObsoleteState = Pending` (tag 28.0.9.0): 10035537 `Scheduled Entry API ori`, 10035538 `Entries API ori`, 10035539 `Scheduler Status ori`, 10035540 `Log Entry ori` (the log-entry API) and 10035541 `Categories ori`. Feature Apps expose no API endpoints; use the Orchestrator message types through Bifröst Foundation instead. The pages stay callable (the client-credentials restart path still uses `scheduledEntries`); removal follow-up: #332. No new object IDs.
 
 ## [28.0.8.0] — 2026-12-09 — Issue #283
 

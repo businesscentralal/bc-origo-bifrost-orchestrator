@@ -42,11 +42,20 @@ permissionset 10035535 "BIFROST Orchestr ori"
         tabledata "Report Request Preset ori" = RIMD,
         tabledata "Scheduled Entry ori" = RIMD,
         tabledata "Scheduler Setup ori" = RIMD,
+        // AL0432: Obsolete Pending API page (#331, removal #332); the grant stays because the client-credentials restart path still calls scheduledEntries.
+#pragma warning disable AL0432
         page "Categories ori" = X,
+#pragma warning restore AL0432
         page "Credentials Card ori" = X,
         page "Credentials List ori" = X,
+        // AL0432: Obsolete Pending API page (#331, removal #332); the grant stays because the client-credentials restart path still calls scheduledEntries.
+#pragma warning disable AL0432
         page "Entries API ori" = X,
+#pragma warning restore AL0432
+        // AL0432: Obsolete Pending API page (#331, removal #332); the grant stays because the client-credentials restart path still calls scheduledEntries.
+#pragma warning disable AL0432
         page "Log Entry ori" = X,
+#pragma warning restore AL0432
         page "Playbook Card ori" = X,
         page "Playbook Cond. Subpage ori" = X,
         page "Playbook Instance Card ori" = X,
@@ -63,11 +72,17 @@ permissionset 10035535 "BIFROST Orchestr ori"
         page "Report Preset Card ori" = X,
         page "Sched. Entry Subform ori" = X,
         page "Schedule Playbook ori" = X,
+        // AL0432: Obsolete Pending API page (#331, removal #332); the grant stays because the client-credentials restart path still calls scheduledEntries.
+#pragma warning disable AL0432
         page "Scheduled Entry API ori" = X,
+#pragma warning restore AL0432
         page "Scheduled Entry Card ori" = X,
         page "Scheduler Setup Wizard ori" = X,
         page "Scheduler Setup ori" = X,
+        // AL0432: Obsolete Pending API page (#331, removal #332); the grant stays because the client-credentials restart path still calls scheduledEntries.
+#pragma warning disable AL0432
         page "Scheduler Status ori" = X,
+#pragma warning restore AL0432
         codeunit "App Install ori" = X,
         codeunit "App Upgrade ori" = X,
         codeunit "Email Notification ori" = X,

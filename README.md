@@ -318,11 +318,11 @@ Finance wants the nightly *Aged Accounts Receivable* report generated every work
 | --- | --- | --- |
 | 10035535 | `Sched. Entry Subform ori` | List part page displaying scheduled entries as a subform. |
 | 10035536 | `Scheduler Setup ori` | The module's own setup page — where it is configured. |
-| 10035537 | `Scheduled Entry API ori` | API page exposing scheduled entries for external integrations. |
-| 10035538 | `Entries API ori` | API page exposing Job Queue Entries with an action to add entries to the orchestrator. |
-| 10035539 | `Scheduler Status ori` | API page exposing the orchestrator status and restart actions. |
-| 10035540 | `Log Entry ori` | API page exposing Job Queue Log Entries for external integrations. |
-| 10035541 | `Categories ori` | API page exposing Job Queue Categories for external integrations. |
+| 10035537 | `Scheduled Entry API ori` | **Deprecated (Obsolete Pending, removal: #332).** API page exposing scheduled entries for external integrations. |
+| 10035538 | `Entries API ori` | **Deprecated (Obsolete Pending, removal: #332).** API page exposing Job Queue Entries with an action to add entries to the orchestrator. |
+| 10035539 | `Scheduler Status ori` | **Deprecated (Obsolete Pending, removal: #332).** API page exposing the orchestrator status and restart actions. |
+| 10035540 | `Log Entry ori` | **Deprecated (Obsolete Pending, removal: #332).** API page exposing Job Queue Log Entries for external integrations. |
+| 10035541 | `Categories ori` | **Deprecated (Obsolete Pending, removal: #332).** API page exposing Job Queue Categories for external integrations. |
 | 10035542 | `Recurring Templates ori` | List page for browsing and selecting recurring templates. |
 | 10035543 | `Recurring Template ori` | Card page for viewing and editing a recurring template. |
 | 10035544 | `Scheduled Entry Card ori` | Card page for a single scheduled entry. |

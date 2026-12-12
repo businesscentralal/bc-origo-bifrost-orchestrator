@@ -21,7 +21,10 @@ permissionset 10035536 "BIFROST OrchSet ori"
         tabledata "JQ Parameter ori" = RIMD,
         page "Scheduler Setup ori" = X,
         page "Scheduler Setup Wizard ori" = X,
+        // AL0432: Obsolete Pending API page (#331, removal #332); the grant stays because the client-credentials restart path still calls scheduledEntries.
+#pragma warning disable AL0432
         page "Scheduler Status ori" = X,
+#pragma warning restore AL0432
         page "Credentials Card ori" = X,
         page "Credentials List ori" = X,
         page "Recurring Templates ori" = X,
