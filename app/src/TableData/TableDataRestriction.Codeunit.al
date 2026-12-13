@@ -19,17 +19,17 @@ codeunit 10035492 "Table Data Restriction ori"
     /// <summary>Whether Foundation restricts reading this table, without naming the restricting app.</summary>
     internal procedure IsReadRestricted(TableNo: Integer): Boolean
     var
-        Argument: Record "Message Argument ori" temporary;
+        TempArgument: Record "Message Argument ori" temporary;
     begin
-        exit(Argument.IsTableReadRestrictedForDataRecords(TableNo));
+        exit(TempArgument.IsTableReadRestrictedForDataRecords(TableNo));
     end;
 
     /// <summary>Whether Foundation restricts writing this table. Force is always false.</summary>
     internal procedure IsWriteRestricted(TableNo: Integer): Boolean
     var
-        Argument: Record "Message Argument ori" temporary;
+        TempArgument: Record "Message Argument ori" temporary;
     begin
-        exit(Argument.IsTableWriteRestrictedForDataRecords(TableNo, false));
+        exit(TempArgument.IsTableWriteRestrictedForDataRecords(TableNo, false));
     end;
 
     /// <summary>Returns the user's BC table permission without reading a row.</summary>
@@ -67,19 +67,19 @@ codeunit 10035492 "Table Data Restriction ori"
     /// <summary>Whether a new row may be inserted with neither Force nor identity insert.</summary>
     internal procedure CanInsert(RecRef: RecordRef): Boolean
     var
-        Argument: Record "Message Argument ori" temporary;
+        TempArgument: Record "Message Argument ori" temporary;
     begin
         if not CanWriteTable(RecRef.Number()) then
             exit(false);
-        exit(not Argument.IsTableInsertRestrictedForDataRecords(RecRef.Number(), RecRef, false, false));
+        exit(not TempArgument.IsTableInsertRestrictedForDataRecords(RecRef.Number(), RecRef, false, false));
     end;
 
     /// <summary>Whether Foundation allows the field to be read. Callers check the table first.</summary>
     internal procedure CanReadField(TableNo: Integer; FieldNo: Integer): Boolean
     var
-        Argument: Record "Message Argument ori" temporary;
+        TempArgument: Record "Message Argument ori" temporary;
     begin
-        exit(not Argument.IsFieldReadRestricted(TableNo, FieldNo));
+        exit(not TempArgument.IsFieldReadRestricted(TableNo, FieldNo));
     end;
 
     /// <summary>Whether a normal field is readable and passes the public Foundation field-write policy.</summary>
@@ -100,7 +100,7 @@ codeunit 10035492 "Table Data Restriction ori"
     /// <summary>Checks the stored value for write-once fields without reading a hidden value.</summary>
     internal procedure CanWriteValue(RecRef: RecordRef; FieldNo: Integer; AllowPrimaryKey: Boolean): Boolean
     var
-        Argument: Record "Message Argument ori" temporary;
+        TempArgument: Record "Message Argument ori" temporary;
         TableField: Record Field;
         BlankRecord: RecordRef;
         Allowed: Boolean;
@@ -114,7 +114,7 @@ codeunit 10035492 "Table Data Restriction ori"
         TableField.Get(RecRef.Number(), FieldNo);
         if TableField.IsPartOfPrimaryKey and not AllowPrimaryKey then
             exit(false);
-        if not Argument.IsFieldWriteOnceForDataRecords(RecRef.Number(), FieldNo, false) then
+        if not TempArgument.IsFieldWriteOnceForDataRecords(RecRef.Number(), FieldNo, false) then
             exit(true);
         if RecRef.Field(FieldNo).Type() in [FieldType::BLOB, FieldType::Media, FieldType::MediaSet] then
             exit(false);
@@ -127,28 +127,28 @@ codeunit 10035492 "Table Data Restriction ori"
     /// <summary>Refuses access before callers read any row.</summary>
     internal procedure AssertReadable(TableNo: Integer)
     var
-        Argument: Record "Message Argument ori" temporary;
+        TempArgument: Record "Message Argument ori" temporary;
     begin
         if not CanReadTable(TableNo) then
-            Error(ErrorInfo.Create(Argument.GetRestrictedTableErrorText(TableNo, StrSubstNo(ReadRestrictedErr, TableNo, TableName(TableNo)), false)));
+            Error(ErrorInfo.Create(TempArgument.GetRestrictedTableErrorText(TableNo, StrSubstNo(ReadRestrictedErr, TableNo, TableName(TableNo)), false)));
     end;
 
     /// <summary>Refuses access before callers read or write any row.</summary>
     internal procedure AssertWritable(TableNo: Integer)
     var
-        Argument: Record "Message Argument ori" temporary;
+        TempArgument: Record "Message Argument ori" temporary;
     begin
         if not CanWriteTable(TableNo) then
-            Error(ErrorInfo.Create(Argument.GetRestrictedTableErrorText(TableNo, StrSubstNo(WriteRestrictedErr, TableNo, TableName(TableNo)), true)));
+            Error(ErrorInfo.Create(TempArgument.GetRestrictedTableErrorText(TableNo, StrSubstNo(WriteRestrictedErr, TableNo, TableName(TableNo)), true)));
     end;
 
     /// <summary>Refuses an insert before a new row is persisted.</summary>
     internal procedure AssertInsertable(RecRef: RecordRef)
     var
-        Argument: Record "Message Argument ori" temporary;
+        TempArgument: Record "Message Argument ori" temporary;
     begin
         if not CanInsert(RecRef) then
-            Error(ErrorInfo.Create(Argument.GetRestrictedTableErrorText(RecRef.Number(), StrSubstNo(InsertRestrictedErr, RecRef.Number(), RecRef.Name()), true)));
+            Error(ErrorInfo.Create(TempArgument.GetRestrictedTableErrorText(RecRef.Number(), StrSubstNo(InsertRestrictedErr, RecRef.Number(), RecRef.Name()), true)));
     end;
 
     /// <summary>Refuses an individual field with a bilingual, per-field error before deserialization.</summary>

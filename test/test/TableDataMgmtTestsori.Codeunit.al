@@ -20,10 +20,10 @@ codeunit 96449 "Table Data Mgmt Tests ori"
 
     var
         Assert: Codeunit "Library Assert";
+        RestrictionFixture: Codeunit "Library Orchestrator";
         WasActivated: Boolean;
         CoverageAdded: Boolean;
         ChildCoverageAdded: Boolean;
-        RestrictionFixture: Codeunit "Library Orchestrator";
         FixtureBound: Boolean;
         RestrictedFieldHidden: Boolean;
 
@@ -541,8 +541,8 @@ codeunit 96449 "Table Data Mgmt Tests ori"
         ExcelExport: Codeunit "Table Data Excel Export ori";
         Restriction: Codeunit "Table Data Restriction ori";
         Blob: Codeunit "Temp Blob";
-        Viewer: TestPage "Table Data ori";
         Editor: Page "Table Data Editor ori";
+        Viewer: TestPage "Table Data ori";
         FieldNos: List of [Integer];
         NotExported: Text;
     begin
@@ -598,7 +598,7 @@ codeunit 96449 "Table Data Mgmt Tests ori"
         TempFields: Record "Table Data Field ori" temporary;
         TempRows: Record "Table Data Row ori" temporary;
         TempFilter: Record "Table Data Edit ori" temporary;
-        ExcelBuffer: Record "Excel Buffer" temporary;
+        TempExcelBuffer: Record "Excel Buffer" temporary;
         Mgt: Codeunit "Table Data Mgt ori";
         EditMgt: Codeunit "Table Data Edit Mgt ori";
         JsonExport: Codeunit "Table JSON Export ori";
@@ -633,10 +633,10 @@ codeunit 96449 "Table Data Mgmt Tests ori"
         Assert.IsFalse(ExportText.Contains('X344-HIDDEN'), 'JSON omits hidden value');
         ExcelExport.BuildWorkbook(Database::"Test Run Marker", false, '', TempFilter, Blob, false);
         Blob.CreateInStream(InStr);
-        ExcelBuffer.OpenBookStream(InStr, 'Test Run Marker');
-        ExcelBuffer.ReadSheet();
-        Assert.IsFalse(ExcelBuffer.Get(1, 2), 'Excel has no Source header');
-        Assert.IsFalse(ExcelBuffer.Get(2, 2), 'Excel has no hidden cell');
+        TempExcelBuffer.OpenBookStream(InStr, 'Test Run Marker');
+        TempExcelBuffer.ReadSheet();
+        Assert.IsFalse(TempExcelBuffer.Get(1, 2), 'Excel has no Source header');
+        Assert.IsFalse(TempExcelBuffer.Get(2, 2), 'Excel has no hidden cell');
         TearDown();
     end;
 
@@ -755,10 +755,10 @@ codeunit 96449 "Table Data Mgmt Tests ori"
 
     local procedure WriteTableActions344()
     var
-        MainPage: TestPage "Table Data Management ori";
-        PermissionPage: TestPage "Table Data Permissions ori";
         TempFilter: Record "Table Data Edit ori" temporary;
         Editor: Page "Table Data Editor ori";
+        MainPage: TestPage "Table Data Management ori";
+        PermissionPage: TestPage "Table Data Permissions ori";
     begin
         Setup();
         InsertMarker('X344-ACTIONS');
@@ -791,8 +791,8 @@ codeunit 96449 "Table Data Mgmt Tests ori"
     local procedure OpenRegression344()
     var
         Marker: Record "Test Run Marker";
-        MainPage: TestPage "Table Data Management ori";
         EditMgt: Codeunit "Table Data Edit Mgt ori";
+        MainPage: TestPage "Table Data Management ori";
     begin
         Setup();
         InsertMarker('X344-OPEN');
@@ -849,7 +849,7 @@ codeunit 96449 "Table Data Mgmt Tests ori"
 
     local procedure MultiTableFiles344()
     var
-        Selected: Record "Table Metadata" temporary;
+        TempSelected: Record "Table Metadata" temporary;
         Metadata: Record "Table Metadata";
         TempFilter: Record "Table Data Edit ori" temporary;
         Child: Record "Test Copy Child ori";
@@ -868,18 +868,18 @@ codeunit 96449 "Table Data Mgmt Tests ori"
         Child.Description := 'X344-ALLOWED';
         Child.Insert(true);
         Metadata.Get(Database::"Test Run Marker");
-        Selected := Metadata;
-        Selected.Insert();
+        TempSelected := Metadata;
+        TempSelected.Insert();
         Metadata.Get(Database::"Test Copy Child ori");
-        Selected := Metadata;
-        Selected.Insert();
+        TempSelected := Metadata;
+        TempSelected.Insert();
         Bind344(true, false, false, false, false);
-        JObject := JsonMgt.BuildExport(Selected, false, TempFilter, true, NotExported);
+        JObject := JsonMgt.BuildExport(TempSelected, false, TempFilter, true, NotExported);
         Assert.AreEqual(1, JObject.Keys().Count(), 'Only the open table is in JSON');
         Assert.IsFalse(JObject.Contains(JsonMgt.GetFileKey(Database::"Test Run Marker")), 'No partial restricted-table JSON');
         Assert.IsTrue(JObject.Contains(JsonMgt.GetFileKey(Database::"Test Copy Child ori")), 'Allowed table exported');
         Assert.IsTrue(NotExported.Contains('Test Run Marker'), 'JSON summary names skipped table');
-        Assert.AreEqual(1, ExcelExport.BuildArchive(Selected, false, TempFilter, true, Blob, NotExported), 'One workbook exported');
+        Assert.AreEqual(1, ExcelExport.BuildArchive(TempSelected, false, TempFilter, true, Blob, NotExported), 'One workbook exported');
         Blob.CreateInStream(InStr);
         Archive.OpenZipArchive(InStr, false);
         Archive.GetEntryList(Entries);

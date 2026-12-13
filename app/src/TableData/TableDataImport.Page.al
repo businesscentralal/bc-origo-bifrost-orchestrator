@@ -2712,8 +2712,8 @@ page 10035629 "Table Data Import ori"
 
     var
         TempExcelBuffer: Record "Excel Buffer" temporary;
-        ImportErrors: Text;
         TempFieldErrors: Record "Excel Buffer" temporary;
+        ImportErrors: Text;
 
         Field1Editable: Boolean;
         Field1Visible: Boolean;

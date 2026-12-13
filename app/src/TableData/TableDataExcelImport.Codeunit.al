@@ -16,11 +16,11 @@ codeunit 10035608 "Table Data Excel Import ori"
     Access = Internal;
 
     var
-        LastErrors: Text;
         TempExcelBuffer: Record "Excel Buffer" temporary;
         TempFieldErrors: Record "Excel Buffer" temporary;
         TempFieldValidateBuffer: Record "Integer" temporary;
         TempFieldMapping: Record "Line Number Buffer" temporary;
+        LastErrors: Text;
         Excel2007FileTypeTok: Label 'Excel Files (*.xlsx;*.xls)|*.xlsx;*.xls', Locked = true;
         ExcelFileExtensionTok: Label '.xlsx', Locked = true;
         ImportedTok: Label '%1 record(s) imported\%2 record(s) modified\%3 record(s) with errors', Comment = '%1 = inserted record count, %2 = modified record count, %3 = error record count, is-IS=%1 færslur fluttar inn\%2 færslum breytt\%3 færslur með villum';
