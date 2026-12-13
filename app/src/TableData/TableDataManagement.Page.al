@@ -324,22 +324,22 @@ page 10035627 "Table Data Management ori"
 
     local procedure ExportRecordsToExcel(HideDialog: Boolean)
     var
-        SelectedObjects: Record "Table Metadata" temporary;
+        TempSelectedObjects: Record "Table Metadata" temporary;
         ExcelExportMgt: Codeunit "Table Data Excel Export ori";
     begin
-        SelectedObjects.Copy(Rec, true);
-        CurrPage.SetSelectionFilter(SelectedObjects);
-        ExcelExportMgt.ExportRecords(SelectedObjects, ShowAuditFields, TempFilter, HideDialog);
+        TempSelectedObjects.Copy(Rec, true);
+        CurrPage.SetSelectionFilter(TempSelectedObjects);
+        ExcelExportMgt.ExportRecords(TempSelectedObjects, ShowAuditFields, TempFilter, HideDialog);
     end;
 
     local procedure ExportRecordsToJSON(HideDialog: Boolean)
     var
-        SelectedObjects: Record "Table Metadata" temporary;
+        TempSelectedObjects: Record "Table Metadata" temporary;
         JSONMgt: Codeunit "Table Data JSON Mgt ori";
     begin
-        SelectedObjects.Copy(Rec, true);
-        CurrPage.SetSelectionFilter(SelectedObjects);
-        JSONMgt.ExportRecords(SelectedObjects, ShowAuditFields, TempFilter, HideDialog);
+        TempSelectedObjects.Copy(Rec, true);
+        CurrPage.SetSelectionFilter(TempSelectedObjects);
+        JSONMgt.ExportRecords(TempSelectedObjects, ShowAuditFields, TempFilter, HideDialog);
     end;
 
     local procedure ImportRecordsFromExcel(HideDialog: Boolean)
@@ -351,12 +351,12 @@ page 10035627 "Table Data Management ori"
 
     local procedure ImportRecordsFromJSON(HideDialog: Boolean)
     var
-        SelectedObjects: Record "Table Metadata" temporary;
+        TempSelectedObjects: Record "Table Metadata" temporary;
         JSONMgt: Codeunit "Table Data JSON Mgt ori";
     begin
-        SelectedObjects.Copy(Rec, true);
-        CurrPage.SetSelectionFilter(SelectedObjects);
-        JSONMgt.ImportRecords(SelectedObjects, HideDialog);
+        TempSelectedObjects.Copy(Rec, true);
+        CurrPage.SetSelectionFilter(TempSelectedObjects);
+        JSONMgt.ImportRecords(TempSelectedObjects, HideDialog);
     end;
 
     local procedure IsSuperUser(): Boolean

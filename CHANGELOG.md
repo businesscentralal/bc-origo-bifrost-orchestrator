@@ -8,6 +8,9 @@
 
 ### Changed
 - Table Data Management marks restricted tables, can hide them, and checks access before viewing, editing, importing or exporting. Restricted fields are omitted from the editor and exports; write restrictions produce per-field errors. Multi-table exports skip restricted tables and name them in a summary (#344).
+
+### Maintenance
+- CodeCop on unchanged Table Data and retired Copy Plan objects: temporary records use the Temp prefix (AA0073), declarations are ordered by type (AA0021), and the three hidden Copy Plan actions have an empty OnAction so AA0194 is satisfied. They stay hidden, disabled and inert; generation is not restored (#286). No behavior change.
 - New internal codeunit 10035492 `Table Data Restriction ori` centralizes Foundation and BC access checks. No new message types or app dependencies.
 
 ## [Unreleased] — Issue #340 Runtime Package workflow sync
