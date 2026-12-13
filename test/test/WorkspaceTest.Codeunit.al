@@ -24,6 +24,11 @@ codeunit 96401 "Workspace Test"
         HasSucceededTemplateTok: Label '{"tableName":"Playbook Instance ori","fieldNumbers":[1],"tableView":"WHERE(Playbook Code=CONST(%1),Status=CONST(Completed))"}', Locked = true;
         ChangedSinceTemplateTok: Label '{"tableName":"Customer","fieldNumbers":[1],"tableView":"WHERE(SystemModifiedAt=FILTER(>=@_sys.lastSuccessfulRun.startedAt))"}', Locked = true;
         FullLoadTemplateTok: Label '{"tableName":"Customer","fieldNumbers":[1]}', Locked = true;
+        ParamInLanguageMsg: Label 'playbookCode description in %1: %2', Locked = true;
+        FieldInLanguageMsg: Label 'lastRun.instanceId description in %1', Locked = true;
+        ErrorInLanguageMsg: Label 'RecordNotFound message in %1: %2', Locked = true;
+        ExampleInLanguageMsg: Label 'example title in %1', Locked = true;
+        HelpRowInLanguageMsg: Label '_sys.lastRun.instanceId row in %1', Locked = true;
 
     local procedure Initialize()
     begin
@@ -355,6 +360,60 @@ codeunit 96401 "Workspace Test"
         Assert.IsFalse(JsonHelper.EvaluateCondition(Workspace.GetData(), '_sys.lastSuccessfulRun.startedAt', "Playbook Cond. Operator ori"::Exists, ''), 'lastSuccessfulRun Exists is false');
         Assert.IsTrue(JsonHelper.EvaluateCondition(Workspace.GetData(), '_sys.lastRun.startedAt', "Playbook Cond. Operator ori"::Exists, ''), 'lastRun Exists is true');
         CleanupHistory();
+    end;
+
+    [Test]
+    procedure PreviousRuns_HelpAndContract_Translated()
+    begin
+        // [SCENARIO] #346 amend: the new help rows and Preview contract text answer in the language of the call (1033 and 1039)
+        VerifyHelpAndContractLanguage(1033, 'A playbook code. When sent, _sys also holds lastRun', 'The playbook instance of that run.', 'No playbook has the code <playbookCode>.', 'Instance of the newest ended run (Completed, Failed or Cancelled)', 'Preview the previous runs of a playbook');
+        VerifyHelpAndContractLanguage(1039, 'Kóði verkáætlunar. Þegar hann er sendur geymir _sys einnig lastRun', 'Tilvik verkáætlunar fyrir þá keyrslu.', 'Engin verkáætlun hefur kóðann <playbookCode>.', 'Tilvik nýjustu keyrslu sem lauk (Completed, Failed eða Cancelled)', 'Forskoða fyrri keyrslur verkáætlunar');
+    end;
+
+    local procedure VerifyHelpAndContractLanguage(LanguageId: Integer; ExpectedParameter: Text; ExpectedResponseField: Text; ExpectedError: Text; ExpectedHelpRow: Text; ExpectedExample: Text)
+    var
+        TempArgument: Record "Message Argument ori" temporary;
+        PreviewMsg: Codeunit "Workspace Preview Msg ori";
+        HelpImpl: Codeunit "Help Get Impl ori";
+        Parameters: JsonArray;
+        Errors: JsonArray;
+        Examples: JsonArray;
+        Response: JsonObject;
+        ResponseJson: JsonObject;
+        Token: JsonToken;
+        ContractText: Text;
+        Markdown: Text;
+        PreviousLanguage: Integer;
+    begin
+        // [GIVEN] The session language
+        Initialize();
+        PreviousLanguage := SwitchLanguage(LanguageId);
+
+        // [WHEN] The Preview contract is read
+        PreviewMsg.GetParameters(Parameters);
+        PreviewMsg.GetResponse(Response);
+        PreviewMsg.GetErrors(Errors);
+        PreviewMsg.GetExamples(Examples);
+        // [THEN] The playbookCode parameter, the lastRun fields, the RecordNotFound error and the example title are in that language
+        Parameters.WriteTo(ContractText);
+        Assert.IsTrue(ContractText.Contains(ExpectedParameter), StrSubstNo(ParamInLanguageMsg, LanguageId, ContractText));
+        Response.WriteTo(ContractText);
+        Assert.IsTrue(ContractText.Contains(ExpectedResponseField), StrSubstNo(FieldInLanguageMsg, LanguageId));
+        Errors.WriteTo(ContractText);
+        Assert.IsTrue(ContractText.Contains(ExpectedError), StrSubstNo(ErrorInLanguageMsg, LanguageId, ContractText));
+        Examples.WriteTo(ContractText);
+        Assert.IsTrue(ContractText.Contains(ExpectedExample), StrSubstNo(ExampleInLanguageMsg, LanguageId));
+
+        // [WHEN] Help.Orchestrator.Get runs
+        CreateArgument(TempArgument, '{}');
+        HelpImpl.ExecuteBifrostTask(TempArgument);
+        ResponseJson := TempArgument.GetResponseJson();
+        ResponseJson.SelectToken('result.markdown', Token);
+        Markdown := Token.AsValue().AsText();
+        // [THEN] The new _sys.lastRun.instanceId row is in that language; the path and status names stay invariant
+        Assert.IsTrue(Markdown.Contains('| `_sys.lastRun.instanceId` | `4f6c2a0e-…` | ' + ExpectedHelpRow), StrSubstNo(HelpRowInLanguageMsg, LanguageId));
+
+        GlobalLanguage(PreviousLanguage);
     end;
 
     local procedure VerifyFirstRun(LanguageId: Integer)

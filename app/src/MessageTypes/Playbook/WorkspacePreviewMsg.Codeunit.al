@@ -56,7 +56,7 @@ codeunit 10035596 "Workspace Preview Msg ori" implements "Msg Interface ori", "M
         ContractMgt: Codeunit "Msg Contract Mgt ori";
     begin
         Parameters.Add(ContractMgt.Parameter('initialRequest', 'object', false, 'Simulates a run''s initial request: stored at _initial. A JSON string that holds an object is accepted too; any other string, number or boolean is ignored.'));
-        Parameters.Add(ContractMgt.Parameter('playbookCode', 'string', false, 'A playbook code. When sent, _sys also holds lastRun and lastSuccessfulRun of that playbook in this company, as a run of it would see them. Left out: both blocks are left out.'));
+        Parameters.Add(ContractMgt.Parameter('playbookCode', 'string', false, PlaybookCodeParamLbl));
         Parameters.Add(CountParts.IgnoredExpectedCountParameter());
         exit(true);
     end;
@@ -69,13 +69,13 @@ codeunit 10035596 "Workspace Preview Msg ori" implements "Msg Interface ori", "M
         LastRunFields: JsonArray;
         LastSuccessFields: JsonArray;
     begin
-        Parts.AddResponseField(LastRunFields, 'instanceId', 'string', 'The playbook instance of that run.');
-        Parts.AddResponseField(LastRunFields, 'status', 'string', 'Completed, Failed or Cancelled (the enum name, the same in every language).');
-        Parts.AddResponseField(LastRunFields, 'startedAt', 'string', 'When that run started, ISO 8601 UTC.');
-        Parts.AddResponseField(LastRunFields, 'finishedAt', 'string', 'When that run ended, ISO 8601 UTC. Left out when the instance has no end time.');
-        Parts.AddResponseField(LastSuccessFields, 'instanceId', 'string', 'The playbook instance of that run.');
-        Parts.AddResponseField(LastSuccessFields, 'startedAt', 'string', 'When that run started, ISO 8601 UTC. The cut-off for changed-since filters.');
-        Parts.AddResponseField(LastSuccessFields, 'finishedAt', 'string', 'When that run ended, ISO 8601 UTC. Left out when the instance has no end time.');
+        Parts.AddResponseField(LastRunFields, 'instanceId', 'string', InstanceOfRunLbl);
+        Parts.AddResponseField(LastRunFields, 'status', 'string', StatusOfRunLbl);
+        Parts.AddResponseField(LastRunFields, 'startedAt', 'string', RunStartedLbl);
+        Parts.AddResponseField(LastRunFields, 'finishedAt', 'string', RunFinishedLbl);
+        Parts.AddResponseField(LastSuccessFields, 'instanceId', 'string', InstanceOfRunLbl);
+        Parts.AddResponseField(LastSuccessFields, 'startedAt', 'string', SuccessStartedLbl);
+        Parts.AddResponseField(LastSuccessFields, 'finishedAt', 'string', RunFinishedLbl);
         Parts.AddResponseField(SysFields, 'today', 'string', 'Today''s date.');
         Parts.AddResponseField(SysFields, 'workDate', 'string', 'The work date.');
         Parts.AddResponseField(SysFields, 'now', 'string', 'The current date and time.');
@@ -87,8 +87,8 @@ codeunit 10035596 "Workspace Preview Msg ori" implements "Msg Interface ori", "M
         Parts.AddResponseField(SysFields, 'thisYearStart', 'string', 'First day of this year.');
         Parts.AddResponseField(SysFields, 'companyName', 'string', 'The company.');
         Parts.AddResponseField(SysFields, 'userId', 'string', 'The calling user.');
-        Parts.AddResponseField(SysFields, 'lastRun', 'object', 'The newest ended run (Completed, Failed or Cancelled) of playbookCode in this company. Left out without playbookCode or when there is none.', LastRunFields);
-        Parts.AddResponseField(SysFields, 'lastSuccessfulRun', 'object', 'The newest Completed run of playbookCode in this company. Left out without playbookCode or when there is none.', LastSuccessFields);
+        Parts.AddResponseField(SysFields, 'lastRun', 'object', LastRunFieldLbl, LastRunFields);
+        Parts.AddResponseField(SysFields, 'lastSuccessfulRun', 'object', LastSuccessFieldLbl, LastSuccessFields);
         Parts.AddResponseField(Fields, 'status', 'string', 'Success.');
         Parts.AddResponseField(Fields, '_sys', 'object', 'System constants, as @_sys.<key>. Dates are ISO 8601.', SysFields);
         Parts.AddResponseField(Fields, '_who', 'object', 'The Help.WhoAmI.Get answer without its status (user, salesperson, companyInfo, telegramChatId and more), as @_who.<path>. Left out when Help.WhoAmI.Get fails.');
@@ -102,7 +102,7 @@ codeunit 10035596 "Workspace Preview Msg ori" implements "Msg Interface ori", "M
         Parts: Codeunit "Orch B2 Contract Parts ori";
     begin
         Parts.AddRuntimeError(Errors, 'initialRequest is a JSON array.', 'Send an object, a string that holds one, or leave initialRequest out.');
-        Parts.AddContractError(Errors, "Bifrost Error Code ori"::RecordNotFound, 'No playbook has the code <playbookCode>.', 'playbookCode is sent, but no playbook in this company has that code.', 'Send the code of an existing playbook, or leave playbookCode out.');
+        Parts.AddContractError(Errors, "Bifrost Error Code ori"::RecordNotFound, StrSubstNo(PlaybookNotFoundErr, '<playbookCode>'), PlaybookNotFoundCauseLbl, PlaybookNotFoundNextStepTok);
         exit(true);
     end;
 
@@ -133,7 +133,7 @@ codeunit 10035596 "Workspace Preview Msg ori" implements "Msg Interface ori", "M
         ContractMgt: Codeunit "Msg Contract Mgt ori";
         Steps: JsonArray;
     begin
-        Steps.Add(ContractMgt.WorkflowStep('Orchestrator.Workspace.Preview', 'Read the _sys and _who paths, optionally with a sample initialRequest and the playbookCode whose previous runs to show.'));
+        Steps.Add(ContractMgt.WorkflowStep('Orchestrator.Workspace.Preview', WorkflowPreviewLbl));
         Steps.Add(ContractMgt.WorkflowStep('Orchestrator.Playbook.Verify', 'Check the request templates that use those paths.'));
         Steps.Add(ContractMgt.WorkflowStep('Orchestrator.Playbook.Run', 'Run the playbook once it verifies.'));
         Workflow.Add('steps', Steps);
@@ -145,7 +145,7 @@ codeunit 10035596 "Workspace Preview Msg ori" implements "Msg Interface ori", "M
         Parts: Codeunit "Orch B2 Contract Parts ori";
     begin
         Parts.Example(Examples, 'Preview the workspace', '{"type":"Orchestrator.Workspace.Preview","data":{"initialRequest":{"invoiceNo":"103002"}}}', '{"status":"Success","_sys":{"today":"2026-09-30","lastMonthStart":"2026-08-01","lastMonthEnd":"2026-08-31","companyName":"CRONUS"},"_who":{"salesperson":{"email":"<email>"},"telegramChatId":"<chatId>"},"_initial":{"invoiceNo":"103002"}}');
-        Parts.Example(Examples, 'Preview the previous runs of a playbook', '{"type":"Orchestrator.Workspace.Preview","data":{"playbookCode":"CUST-SYNC"}}', '{"status":"Success","_sys":{"today":"2026-12-13","now":"2026-12-13T08:00:00Z","lastRun":{"instanceId":"4f6c2a0e-1b2c-4d3e-8f90-112233445566","status":"Failed","startedAt":"2026-12-12T02:00:03Z","finishedAt":"2026-12-12T02:01:10Z"},"lastSuccessfulRun":{"instanceId":"9b1d7c33-5e6f-4a7b-8c9d-aabbccddeeff","startedAt":"2026-12-11T02:00:02Z","finishedAt":"2026-12-11T02:00:58Z"}}}');
+        Parts.Example(Examples, ExamplePreviousRunsLbl, '{"type":"Orchestrator.Workspace.Preview","data":{"playbookCode":"CUST-SYNC"}}', '{"status":"Success","_sys":{"today":"2026-12-13","now":"2026-12-13T08:00:00Z","lastRun":{"instanceId":"4f6c2a0e-1b2c-4d3e-8f90-112233445566","status":"Failed","startedAt":"2026-12-12T02:00:03Z","finishedAt":"2026-12-12T02:01:10Z"},"lastSuccessfulRun":{"instanceId":"9b1d7c33-5e6f-4a7b-8c9d-aabbccddeeff","startedAt":"2026-12-11T02:00:02Z","finishedAt":"2026-12-11T02:00:58Z"}}}');
         exit(true);
     end;
 
@@ -161,7 +161,7 @@ codeunit 10035596 "Workspace Preview Msg ori" implements "Msg Interface ori", "M
     begin
         Notes := 'The workspace is temporary; this message does not create a playbook instance or step log.' +
             ' Seeding _who dispatches Help.WhoAmI.Get in its own committed scope. Its queue entry and a possible first-use user setup cannot roll back with an outer transaction, so the effect is write, the Omit Commit guard refuses the type, and it cannot run inside an open write transaction. ' + DirectionNoteLbl +
-            ' With playbookCode, _sys.lastRun and _sys.lastSuccessfulRun show the previous runs of that playbook as its next run would see them (no current run is excluded); without it, or when the playbook has no ended run, they are left out.' +
+            ' ' + NotesPreviousRunsLbl +
             ' Call it before building a playbook to find the paths the request templates can use, such as @_sys.lastMonthStart and @_sys.lastMonthEnd for monthly filters, @_who.companyInfo.registrationNo, @_who.salesperson.email for recipients and @_who.telegramChatId. When debugging, compare it with the workspace snapshot of a failed step in the Bifrost Playbook Step Log.';
         exit(true);
     end;
@@ -220,6 +220,18 @@ codeunit 10035596 "Workspace Preview Msg ori" implements "Msg Interface ori", "M
     end;
 
     var
+        PlaybookCodeParamLbl: Label 'A playbook code. When sent, _sys also holds lastRun and lastSuccessfulRun of that playbook in this company, as a run of it would see them. Left out: both blocks are left out.', Comment = 'is-IS=Kóði verkáætlunar. Þegar hann er sendur geymir _sys einnig lastRun og lastSuccessfulRun þeirrar verkáætlunar í þessu fyrirtæki, eins og keyrsla hennar sæi þá. Sleppt: báðum bálkum er sleppt.';
+        InstanceOfRunLbl: Label 'The playbook instance of that run.', Comment = 'is-IS=Tilvik verkáætlunar fyrir þá keyrslu.';
+        StatusOfRunLbl: Label 'Completed, Failed or Cancelled (the enum name, the same in every language).', Comment = 'is-IS=Completed, Failed eða Cancelled (heiti í upptalningu, eins á öllum tungumálum).';
+        RunStartedLbl: Label 'When that run started, ISO 8601 UTC.', Comment = 'is-IS=Hvenær sú keyrsla hófst, ISO 8601 UTC.';
+        RunFinishedLbl: Label 'When that run ended, ISO 8601 UTC. Left out when the instance has no end time.', Comment = 'is-IS=Hvenær sú keyrsla endaði, ISO 8601 UTC. Sleppt þegar tilvikið hefur engan lokatíma.';
+        SuccessStartedLbl: Label 'When that run started, ISO 8601 UTC. The cut-off for changed-since filters.', Comment = 'is-IS=Hvenær sú keyrsla hófst, ISO 8601 UTC. Viðmiðunartíminn fyrir síur á breytingar frá síðustu keyrslu.';
+        LastRunFieldLbl: Label 'The newest ended run (Completed, Failed or Cancelled) of playbookCode in this company. Left out without playbookCode or when there is none.', Comment = 'is-IS=Nýjasta keyrsla playbookCode sem lauk (Completed, Failed eða Cancelled) í þessu fyrirtæki. Sleppt án playbookCode eða þegar engin er til.';
+        LastSuccessFieldLbl: Label 'The newest Completed run of playbookCode in this company. Left out without playbookCode or when there is none.', Comment = 'is-IS=Nýjasta Completed keyrsla playbookCode í þessu fyrirtæki. Sleppt án playbookCode eða þegar engin er til.';
+        PlaybookNotFoundCauseLbl: Label 'playbookCode is sent, but no playbook in this company has that code.', Comment = 'is-IS=playbookCode er sendur, en engin verkáætlun í þessu fyrirtæki hefur þann kóða.';
+        WorkflowPreviewLbl: Label 'Read the _sys and _who paths, optionally with a sample initialRequest and the playbookCode whose previous runs to show.', Comment = 'is-IS=Lestu _sys- og _who-slóðirnar, valfrjálst með sýnishorni af initialRequest og playbookCode verkáætlunarinnar sem sýna á fyrri keyrslur fyrir.';
+        ExamplePreviousRunsLbl: Label 'Preview the previous runs of a playbook', Comment = 'is-IS=Forskoða fyrri keyrslur verkáætlunar';
+        NotesPreviousRunsLbl: Label 'With playbookCode, _sys.lastRun and _sys.lastSuccessfulRun show the previous runs of that playbook as its next run would see them (no current run is excluded); without it, or when the playbook has no ended run, they are left out.', Comment = 'is-IS=Með playbookCode sýna _sys.lastRun og _sys.lastSuccessfulRun fyrri keyrslur þeirrar verkáætlunar eins og næsta keyrsla hennar sæi þær (engin núverandi keyrsla er undanskilin); án hans, eða þegar verkáætlunin hefur enga keyrslu sem lauk, er þeim sleppt.';
         PlaybookExpectedTok: Label 'the code of a playbook', Comment = 'is-IS=kóði verkáætlunar';
         PlaybookNotFoundErr: Label 'No playbook has the code %1.', Comment = '%1 = the playbook code received, is-IS=Engin verkáætlun hefur kóðann %1.';
         PlaybookNotFoundNextStepTok: Label 'Send the code of an existing playbook, or leave playbookCode out.', Comment = 'is-IS=Sendu kóða verkáætlunar sem er til, eða slepptu playbookCode.';

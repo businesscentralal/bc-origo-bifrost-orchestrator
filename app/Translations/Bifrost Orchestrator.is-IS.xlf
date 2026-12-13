@@ -3807,6 +3807,42 @@
           <note from="Developer" annotates="general" priority="2">is-IS=Vinnsluraðari birtir stöðu uppsetningarfærslu og notanda vinnsluraða í Help.Apps.Get; notaðu þá tegund fyrir næsta skref uppsetningar.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit Help ori - NamedType AppStatusHelpTxt</note>
         </trans-unit>
+        <trans-unit id="Codeunit 293043543 - Method 3661944678 - NamedType 3832935628" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Instance of the newest ended run (Completed, Failed or Cancelled) of this playbook in this company; the block is left out when there is none</source>
+          <target>Tilvik nýjustu keyrslu sem lauk (Completed, Failed eða Cancelled) þessarar verkáætlunar í þessu fyrirtæki; bálkinum er sleppt þegar engin er til</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Tilvik nýjustu keyrslu sem lauk (Completed, Failed eða Cancelled) þessarar verkáætlunar í þessu fyrirtæki; bálkinum er sleppt þegar engin er til</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Help ori - Method BuildAgentRules - NamedType LastRunInstanceLbl</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 293043543 - Method 3661944678 - NamedType 134182391" size-unit="char" translate="yes" xml:space="preserve">
+          <source>`Completed`, `Failed` or `Cancelled` (enum name, the same in every language)</source>
+          <target>`Completed`, `Failed` eða `Cancelled` (heiti í upptalningu, eins á öllum tungumálum)</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=`Completed`, `Failed` eða `Cancelled` (heiti í upptalningu, eins á öllum tungumálum)</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Help ori - Method BuildAgentRules - NamedType LastRunStatusLbl</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 293043543 - Method 3661944678 - NamedType 418255022" size-unit="char" translate="yes" xml:space="preserve">
+          <source>When that run started (ISO 8601 UTC)</source>
+          <target>Hvenær sú keyrsla hófst (ISO 8601 UTC)</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Hvenær sú keyrsla hófst (ISO 8601 UTC)</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Help ori - Method BuildAgentRules - NamedType RunStartedLbl</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 293043543 - Method 3661944678 - NamedType 2206696515" size-unit="char" translate="yes" xml:space="preserve">
+          <source>When that run ended; left out when the instance has no end time</source>
+          <target>Hvenær sú keyrsla endaði; sleppt þegar tilvikið hefur engan lokatíma</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Hvenær sú keyrsla endaði; sleppt þegar tilvikið hefur engan lokatíma</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Help ori - Method BuildAgentRules - NamedType RunFinishedLbl</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 293043543 - Method 3661944678 - NamedType 587663990" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Instance of the newest Completed run of this playbook in this company; the block is left out when there is none</source>
+          <target>Tilvik nýjustu Completed keyrslu þessarar verkáætlunar í þessu fyrirtæki; bálkinum er sleppt þegar engin er til</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Tilvik nýjustu Completed keyrslu þessarar verkáætlunar í þessu fyrirtæki; bálkinum er sleppt þegar engin er til</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Help ori - Method BuildAgentRules - NamedType LastSuccessInstanceLbl</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 293043543 - Method 3661944678 - NamedType 4070849126" size-unit="char" translate="yes" xml:space="preserve">
+          <source>When that run started: the cut-off for "changed since"</source>
+          <target>Hvenær sú keyrsla hófst: viðmiðunartíminn fyrir „breytt frá“</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Hvenær sú keyrsla hófst: viðmiðunartíminn fyrir „breytt frá“</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Help ori - Method BuildAgentRules - NamedType LastSuccessStartedLbl</note>
+        </trans-unit>
         <trans-unit id="Codeunit 293043543 - Method 1324645936 - NamedType 871122974" size-unit="char" translate="yes" xml:space="preserve">
           <source>### Changed since the last successful run</source>
           <target>### Breytt frá síðustu vel heppnuðu keyrslu</target>
@@ -3927,11 +3963,29 @@
           <note from="Developer" annotates="general" priority="2">is-IS=Dæmi um kortatákn (notaðu reitakenni lýsigagna, aldrei kortagildi): VP-CARDS varpar eldri kortatöflu í Treasury Card Token ori, Match Strategy = KeyMap, Conflict Mode = SkipExisting. VP-STATUS varpar true → Blocked og false → Active. Átta viðtökureglur eru ID ← GenerateGuid; Provider ← Constant ValitorPay; Customer No. ← Copy tilvísun viðskiptamanns með Require Related; Token ← Copy VirtualCardNo; Expiry Month ← Copy úr fyrirfram aðskildum Integer-mánuði; Expiry Year ← Copy úr fyrirfram aðskildu Integer-ári; Status ← ValueMap VP-STATUS; Registration Source ← Constant TAKEOVER-VP. Aðeins má vista vörpunina þegar reglur Foundation leyfa skrif í viðtökutöfluna og notandinn hefur BC-heimild.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit Help ori - Method BuildCopyAuthoring - NamedType ExampleLbl</note>
         </trans-unit>
+        <trans-unit id="Codeunit 293043543 - Method 1481594142 - NamedType 2385153200" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Orchestrator.Workspace.Preview remains a seeded-workspace preview: it returns _sys (with playbookCode also _sys.lastRun and _sys.lastSuccessfulRun), _who and optional _initial without executing saved Message or Transform steps. Run the playbook to inspect transformed output. No new message type or request parameter is required.</source>
+          <target>Orchestrator.Workspace.Preview er áfram forskoðun á upphafsstilltu vinnusvæði: það skilar _sys (með playbookCode einnig _sys.lastRun og _sys.lastSuccessfulRun), _who og valfrjálsu _initial án þess að keyra vistuð Message- eða Transform-skref. Keyrðu verkáætlunina til að skoða umbreytta úttakið. Engin ný skeytategund eða ný færibreyta beiðnar er nauðsynleg.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Orchestrator.Workspace.Preview er áfram forskoðun á upphafsstilltu vinnusvæði: það skilar _sys (með playbookCode einnig _sys.lastRun og _sys.lastSuccessfulRun), _who og valfrjálsu _initial án þess að keyra vistuð Message- eða Transform-skref. Keyrðu verkáætlunina til að skoða umbreytta úttakið. Engin ný skeytategund eða ný færibreyta beiðnar er nauðsynleg.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Help ori - Method BuildCopyMappingAndTransformGuide - NamedType TransformPreviewLbl</note>
+        </trans-unit>
         <trans-unit id="Codeunit 293043543 - Method 1481594142 - NamedType 283005876" size-unit="char" translate="yes" xml:space="preserve">
           <source>Open **Copy Tables Mapping**, choose the source and destination tables, then open **Copy Fields Mapping** to define the rules. The page and Data.Records.Set share the same rules. Follow the Copy Table Mapping authoring recipe and the take-over decision tree: Orchestrator.CopyMapping.Preview, correct any issues, then Orchestrator.CopyMapping.Run or Orchestrator.CopyMapping.Enqueue with the previewed version and expected count. Read progress with Orchestrator.CopyRun.Get. The native copy returns counts and issues without exposing row values in the playbook workspace or step log.</source>
           <target>Opnaðu **Töfluafritun - vörpun**, veldu uppruna- og viðtökutöflur og opnaðu síðan **Reitavörpun afritunar** til að skilgreina reglurnar. Síðan og Data.Records.Set nota sömu reglur. Fylgdu leiðbeiningunum um töfluvörpun og ákvörðunartrénu fyrir yfirtöku: Orchestrator.CopyMapping.Preview, leiðréttu villur og keyrðu síðan Orchestrator.CopyMapping.Run eða Orchestrator.CopyMapping.Enqueue með útgáfu og væntum fjölda úr forskoðuninni. Fylgstu með framvindu með Orchestrator.CopyRun.Get. Afritunin skilar fjölda og villum án þess að birta reitagildi á vinnusvæði keðju eða í skrefaskrá.</target>
           <note from="Developer" annotates="general" priority="2">is-IS=Opnaðu **Töfluafritun - vörpun**, veldu uppruna- og viðtökutöflur og opnaðu síðan **Reitavörpun afritunar** til að skilgreina reglurnar. Síðan og Data.Records.Set nota sömu reglur. Fylgdu leiðbeiningunum um töfluvörpun og ákvörðunartrénu fyrir yfirtöku: Orchestrator.CopyMapping.Preview, leiðréttu villur og keyrðu síðan Orchestrator.CopyMapping.Run eða Orchestrator.CopyMapping.Enqueue með útgáfu og væntum fjölda úr forskoðuninni. Fylgstu með framvindu með Orchestrator.CopyRun.Get. Afritunin skilar fjölda og villum án þess að birta reitagildi á vinnusvæði keðju eða í skrefaskrá.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit Help ori - Method BuildCopyMappingAndTransformGuide - NamedType CopyRulesGuideLbl</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 293043543 - Method 4282556015 - NamedType 2270736487" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Preview seeded workspace (_sys dates, _who user context; with `playbookCode`, _sys.lastRun and _sys.lastSuccessfulRun of that playbook)</source>
+          <target>Forskoða upphafsstillt vinnusvæði (_sys dagsetningar, _who notandasamhengi; með `playbookCode` einnig _sys.lastRun og _sys.lastSuccessfulRun þeirrar verkáætlunar)</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Forskoða upphafsstillt vinnusvæði (_sys dagsetningar, _who notandasamhengi; með `playbookCode` einnig _sys.lastRun og _sys.lastSuccessfulRun þeirrar verkáætlunar)</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Help ori - Method BuildOverview - NamedType PreviewRosterLbl</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 293043543 - Method 452773846 - NamedType 1496901426" size-unit="char" translate="yes" xml:space="preserve">
+          <source>- System constants: stored at `_sys` (dates, company, user, and the previous runs of the playbook in `_sys.lastRun` and `_sys.lastSuccessfulRun`)</source>
+          <target>- Kerfisfastar: geymdir í `_sys` (dagsetningar, fyrirtæki, notandi og fyrri keyrslur verkáætlunarinnar í `_sys.lastRun` og `_sys.lastSuccessfulRun`)</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=- Kerfisfastar: geymdir í `_sys` (dagsetningar, fyrirtæki, notandi og fyrri keyrslur verkáætlunarinnar í `_sys.lastRun` og `_sys.lastSuccessfulRun`)</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Help ori - Method BuildPlaybookWorkflowGuide - NamedType SysConstantsLbl</note>
         </trans-unit>
         <trans-unit id="Codeunit 293043543 - Method 1578202400 - NamedType 1806390737" size-unit="char" translate="yes" xml:space="preserve">
           <source>### Retiring a playbook</source>
@@ -6897,11 +6951,53 @@
           <note from="Developer" annotates="general" priority="2">%1 = Job Description, is-IS=✅ Prófunartilkynning fyrir: %1</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit Telegram Notif. ori - NamedType TestMessageLbl</note>
         </trans-unit>
+        <trans-unit id="Codeunit 4247402998 - NamedType 1601752995" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Preview the previous runs of a playbook</source>
+          <target>Forskoða fyrri keyrslur verkáætlunar</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Forskoða fyrri keyrslur verkáætlunar</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Workspace Preview Msg ori - NamedType ExamplePreviousRunsLbl</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 4247402998 - NamedType 1355190589" size-unit="char" translate="yes" xml:space="preserve">
+          <source>The playbook instance of that run.</source>
+          <target>Tilvik verkáætlunar fyrir þá keyrslu.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Tilvik verkáætlunar fyrir þá keyrslu.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Workspace Preview Msg ori - NamedType InstanceOfRunLbl</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 4247402998 - NamedType 1000406573" size-unit="char" translate="yes" xml:space="preserve">
+          <source>The newest ended run (Completed, Failed or Cancelled) of playbookCode in this company. Left out without playbookCode or when there is none.</source>
+          <target>Nýjasta keyrsla playbookCode sem lauk (Completed, Failed eða Cancelled) í þessu fyrirtæki. Sleppt án playbookCode eða þegar engin er til.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Nýjasta keyrsla playbookCode sem lauk (Completed, Failed eða Cancelled) í þessu fyrirtæki. Sleppt án playbookCode eða þegar engin er til.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Workspace Preview Msg ori - NamedType LastRunFieldLbl</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 4247402998 - NamedType 3514182675" size-unit="char" translate="yes" xml:space="preserve">
+          <source>The newest Completed run of playbookCode in this company. Left out without playbookCode or when there is none.</source>
+          <target>Nýjasta Completed keyrsla playbookCode í þessu fyrirtæki. Sleppt án playbookCode eða þegar engin er til.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Nýjasta Completed keyrsla playbookCode í þessu fyrirtæki. Sleppt án playbookCode eða þegar engin er til.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Workspace Preview Msg ori - NamedType LastSuccessFieldLbl</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 4247402998 - NamedType 3243366198" size-unit="char" translate="yes" xml:space="preserve">
+          <source>With playbookCode, _sys.lastRun and _sys.lastSuccessfulRun show the previous runs of that playbook as its next run would see them (no current run is excluded); without it, or when the playbook has no ended run, they are left out.</source>
+          <target>Með playbookCode sýna _sys.lastRun og _sys.lastSuccessfulRun fyrri keyrslur þeirrar verkáætlunar eins og næsta keyrsla hennar sæi þær (engin núverandi keyrsla er undanskilin); án hans, eða þegar verkáætlunin hefur enga keyrslu sem lauk, er þeim sleppt.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Með playbookCode sýna _sys.lastRun og _sys.lastSuccessfulRun fyrri keyrslur þeirrar verkáætlunar eins og næsta keyrsla hennar sæi þær (engin núverandi keyrsla er undanskilin); án hans, eða þegar verkáætlunin hefur enga keyrslu sem lauk, er þeim sleppt.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Workspace Preview Msg ori - NamedType NotesPreviousRunsLbl</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 4247402998 - NamedType 1773330447" size-unit="char" translate="yes" xml:space="preserve">
+          <source>A playbook code. When sent, _sys also holds lastRun and lastSuccessfulRun of that playbook in this company, as a run of it would see them. Left out: both blocks are left out.</source>
+          <target>Kóði verkáætlunar. Þegar hann er sendur geymir _sys einnig lastRun og lastSuccessfulRun þeirrar verkáætlunar í þessu fyrirtæki, eins og keyrsla hennar sæi þá. Sleppt: báðum bálkum er sleppt.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Kóði verkáætlunar. Þegar hann er sendur geymir _sys einnig lastRun og lastSuccessfulRun þeirrar verkáætlunar í þessu fyrirtæki, eins og keyrsla hennar sæi þá. Sleppt: báðum bálkum er sleppt.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Workspace Preview Msg ori - NamedType PlaybookCodeParamLbl</note>
+        </trans-unit>
         <trans-unit id="Codeunit 4247402998 - NamedType 1470811021" size-unit="char" translate="yes" xml:space="preserve">
           <source>the code of a playbook</source>
           <target>kóði verkáætlunar</target>
           <note from="Developer" annotates="general" priority="2">is-IS=kóði verkáætlunar</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit Workspace Preview Msg ori - NamedType PlaybookExpectedTok</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 4247402998 - NamedType 2384525327" size-unit="char" translate="yes" xml:space="preserve">
+          <source>playbookCode is sent, but no playbook in this company has that code.</source>
+          <target>playbookCode er sendur, en engin verkáætlun í þessu fyrirtæki hefur þann kóða.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=playbookCode er sendur, en engin verkáætlun í þessu fyrirtæki hefur þann kóða.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Workspace Preview Msg ori - NamedType PlaybookNotFoundCauseLbl</note>
         </trans-unit>
         <trans-unit id="Codeunit 4247402998 - NamedType 631086101" size-unit="char" translate="yes" xml:space="preserve">
           <source>No playbook has the code %1.</source>
@@ -6914,6 +7010,36 @@
           <target>Sendu kóða verkáætlunar sem er til, eða slepptu playbookCode.</target>
           <note from="Developer" annotates="general" priority="2">is-IS=Sendu kóða verkáætlunar sem er til, eða slepptu playbookCode.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit Workspace Preview Msg ori - NamedType PlaybookNotFoundNextStepTok</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 4247402998 - NamedType 2206696515" size-unit="char" translate="yes" xml:space="preserve">
+          <source>When that run ended, ISO 8601 UTC. Left out when the instance has no end time.</source>
+          <target>Hvenær sú keyrsla endaði, ISO 8601 UTC. Sleppt þegar tilvikið hefur engan lokatíma.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Hvenær sú keyrsla endaði, ISO 8601 UTC. Sleppt þegar tilvikið hefur engan lokatíma.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Workspace Preview Msg ori - NamedType RunFinishedLbl</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 4247402998 - NamedType 418255022" size-unit="char" translate="yes" xml:space="preserve">
+          <source>When that run started, ISO 8601 UTC.</source>
+          <target>Hvenær sú keyrsla hófst, ISO 8601 UTC.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Hvenær sú keyrsla hófst, ISO 8601 UTC.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Workspace Preview Msg ori - NamedType RunStartedLbl</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 4247402998 - NamedType 266207138" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Completed, Failed or Cancelled (the enum name, the same in every language).</source>
+          <target>Completed, Failed eða Cancelled (heiti í upptalningu, eins á öllum tungumálum).</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Completed, Failed eða Cancelled (heiti í upptalningu, eins á öllum tungumálum).</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Workspace Preview Msg ori - NamedType StatusOfRunLbl</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 4247402998 - NamedType 1841724308" size-unit="char" translate="yes" xml:space="preserve">
+          <source>When that run started, ISO 8601 UTC. The cut-off for changed-since filters.</source>
+          <target>Hvenær sú keyrsla hófst, ISO 8601 UTC. Viðmiðunartíminn fyrir síur á breytingar frá síðustu keyrslu.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Hvenær sú keyrsla hófst, ISO 8601 UTC. Viðmiðunartíminn fyrir síur á breytingar frá síðustu keyrslu.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Workspace Preview Msg ori - NamedType SuccessStartedLbl</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 4247402998 - NamedType 661031693" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Read the _sys and _who paths, optionally with a sample initialRequest and the playbookCode whose previous runs to show.</source>
+          <target>Lestu _sys- og _who-slóðirnar, valfrjálst með sýnishorni af initialRequest og playbookCode verkáætlunarinnar sem sýna á fyrri keyrslur fyrir.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Lestu _sys- og _who-slóðirnar, valfrjálst með sýnishorni af initialRequest og playbookCode verkáætlunarinnar sem sýna á fyrri keyrslur fyrir.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Workspace Preview Msg ori - NamedType WorkflowPreviewLbl</note>
         </trans-unit>
         <trans-unit id="Codeunit 4247402998 - Method 4077369804 - NamedType 3569966352" size-unit="char" translate="yes" xml:space="preserve">
           <source>Returns the seeded workspace (_sys dates, _who user context) without running any steps.</source>

@@ -67,6 +67,7 @@ codeunit 10035576 "Help ori"
 
     local procedure BuildOverview(var O: TextBuilder)
     var
+        PreviewRosterLbl: Label 'Preview seeded workspace (_sys dates, _who user context; with `playbookCode`, _sys.lastRun and _sys.lastSuccessfulRun of that playbook)', Comment = 'is-IS=Forskoða upphafsstillt vinnusvæði (_sys dagsetningar, _who notandasamhengi; með `playbookCode` einnig _sys.lastRun og _sys.lastSuccessfulRun þeirrar verkáætlunar)';
         EnabledTypes: List of [Text];
         RosterSummaryLbl: Label '%1 Bifrost message types for managing job queues, building workflow playbooks, generating reports, and sending purchase orders, sales quotes and sales order confirmations.', Locked = true, Comment = '%1 = number of registered message types enabled for the caller; invariant technical help.';
         RosterHeadingLbl: Label '## Message Types (%1)', Locked = true, Comment = '%1 = number of registered message types enabled for the caller; invariant Markdown heading.';
@@ -141,7 +142,7 @@ codeunit 10035576 "Help ori"
         AppendRosterRow(O, EnabledTypes, 'Orchestrator.Report.Run', '| `Orchestrator.Report.Run` | `reportId` | Run a processing-only report (batch job) |');
         AppendRosterRow(O, EnabledTypes, 'Sales.OrderConfirmation.Pdf', '| `Sales.OrderConfirmation.Pdf` | `orderNo` or `orderId` | Print a sales order confirmation (Report Selections usage S.Order) as PDF; when Archive Orders is on, stores a Sales Header Archive version that cannot be removed over MCP |');
         AppendRosterRow(O, EnabledTypes, 'Purchase.Order.Pdf', '| `Purchase.Order.Pdf` | `orderNo` or `orderId` | Print a purchase order (Report Selections usage P.Order) as PDF; writes an interaction log entry when an interaction template is set up. The standard report does not archive the order on this call |');
-        AppendRosterRow(O, EnabledTypes, 'Orchestrator.Workspace.Preview', '| `Orchestrator.Workspace.Preview` | none (`playbookCode` optional) | Preview seeded workspace (_sys dates, _who user context; with `playbookCode`, _sys.lastRun and _sys.lastSuccessfulRun of that playbook) |');
+        AppendRosterRow(O, EnabledTypes, 'Orchestrator.Workspace.Preview', '| `Orchestrator.Workspace.Preview` | none (`playbookCode` optional) | ' + PreviewRosterLbl + ' |');
         AppendRosterRow(O, EnabledTypes, 'Orchestrator.ReportLayout.Set', '| `Orchestrator.ReportLayout.Set` | `reportId` + one of: import `name`, `layoutFormat` and `layoutBase64` or `stagingId`; select default `name` and `setAsDefault: true` (no `layoutFormat`); clear default `clearDefault: true` (no `name`, `layoutFormat` or layout source) | Import a user-defined report layout, select an existing layout as the report default, or clear the report default |');
         AppendRosterRow(O, EnabledTypes, 'Sales.Quote.Pdf', '| `Sales.Quote.Pdf` | `quoteNo` or `quoteId` | Print a sales quote as PDF |');
         AppendRosterRow(O, EnabledTypes, 'Orchestrator.CopyMapping.Preview', '| `Orchestrator.CopyMapping.Preview` | `code` (`level` optional: schema, simulate, trial) | Preview a copy mapping: counts, issues and version, no row values |');
@@ -392,6 +393,7 @@ codeunit 10035576 "Help ori"
 
     local procedure BuildCopyMappingAndTransformGuide(var O: TextBuilder)
     var
+        TransformPreviewLbl: Label 'Orchestrator.Workspace.Preview remains a seeded-workspace preview: it returns _sys (with playbookCode also _sys.lastRun and _sys.lastSuccessfulRun), _who and optional _initial without executing saved Message or Transform steps. Run the playbook to inspect transformed output. No new message type or request parameter is required.', Comment = 'is-IS=Orchestrator.Workspace.Preview er áfram forskoðun á upphafsstilltu vinnusvæði: það skilar _sys (með playbookCode einnig _sys.lastRun og _sys.lastSuccessfulRun), _who og valfrjálsu _initial án þess að keyra vistuð Message- eða Transform-skref. Keyrðu verkáætlunina til að skoða umbreytta úttakið. Engin ný skeytategund eða ný færibreyta beiðnar er nauðsynleg.';
         CopyRulesGuideLbl: Label 'Open **Copy Tables Mapping**, choose the source and destination tables, then open **Copy Fields Mapping** to define the rules. The page and Data.Records.Set share the same rules. Follow the Copy Table Mapping authoring recipe and the take-over decision tree: Orchestrator.CopyMapping.Preview, correct any issues, then Orchestrator.CopyMapping.Run or Orchestrator.CopyMapping.Enqueue with the previewed version and expected count. Read progress with Orchestrator.CopyRun.Get. The native copy returns counts and issues without exposing row values in the playbook workspace or step log.', Comment = 'is-IS=Opnaðu **Töfluafritun - vörpun**, veldu uppruna- og viðtökutöflur og opnaðu síðan **Reitavörpun afritunar** til að skilgreina reglurnar. Síðan og Data.Records.Set nota sömu reglur. Fylgdu leiðbeiningunum um töfluvörpun og ákvörðunartrénu fyrir yfirtöku: Orchestrator.CopyMapping.Preview, leiðréttu villur og keyrðu síðan Orchestrator.CopyMapping.Run eða Orchestrator.CopyMapping.Enqueue með útgáfu og væntum fjölda úr forskoðuninni. Fylgstu með framvindu með Orchestrator.CopyRun.Get. Afritunin skilar fjölda og villum án þess að birta reitagildi á vinnusvæði keðju eða í skrefaskrá.';
     begin
         O.AppendLine('## Data copy (Copy Tables Mapping)');
@@ -407,7 +409,7 @@ codeunit 10035576 "Help ori"
         O.AppendLine('For a single step the request template is the input object. For a forEach step the current source row is the input. Source paths are relative to that input (for example fields.Amount), or explicitly reference the workspace (for example @_initial.amount). Constant needs no source path.');
         O.AppendLine('A Transform dispatches no message and writes no business record. Its output is available to subsequent steps. A forEach Transform publishes its output rows under result and <stepNo>.result. Choose the Transform as the Iterate Source Step and result as the Iterate Array Path of a later forEach step.');
         O.AppendLine('Verify reports missing or overlapping targets, unknown source paths, unsupported operations, empty text searches, and an assigned Message Type. Transform itself cannot fetch pages; use a preceding paged reader. Step logs show Step Kind = Transform and the mapped response or failure.');
-        O.AppendLine('Orchestrator.Workspace.Preview remains a seeded-workspace preview: it returns _sys (with playbookCode also _sys.lastRun and _sys.lastSuccessfulRun), _who and optional _initial without executing saved Message or Transform steps. Run the playbook to inspect transformed output. No new message type or request parameter is required.');
+        O.AppendLine(TransformPreviewLbl);
         O.AppendLine('');
     end;
 
@@ -813,6 +815,8 @@ codeunit 10035576 "Help ori"
     end;
 
     local procedure BuildPlaybookWorkflowGuide(var O: TextBuilder)
+    var
+        SysConstantsLbl: Label '- System constants: stored at `_sys` (dates, company, user, and the previous runs of the playbook in `_sys.lastRun` and `_sys.lastSuccessfulRun`)', Comment = 'is-IS=- Kerfisfastar: geymdir í `_sys` (dagsetningar, fyrirtæki, notandi og fyrri keyrslur verkáætlunarinnar í `_sys.lastRun` og `_sys.lastSuccessfulRun`)';
     begin
         O.AppendLine('## Playbook Workflow Engine — Concepts');
         O.AppendLine('');
@@ -838,7 +842,7 @@ codeunit 10035576 "Help ori"
         O.AppendLine('- forEach step: `<StepNo>.<IterationNo>.<fieldName>` (e.g. `20.0.valid`, `20.1.valid`)');
         O.AppendLine('- Initial request: stored at `_initial` (e.g. `_initial.invoiceNo`)');
         O.AppendLine('- Current forEach element: stored at `_current` during each iteration');
-        O.AppendLine('- System constants: stored at `_sys` (dates, company, user, and the previous runs of the playbook in `_sys.lastRun` and `_sys.lastSuccessfulRun`)');
+        O.AppendLine(SysConstantsLbl);
         O.AppendLine('- WhoAmI context: stored at `_who` (user profile, salesperson, company info)');
         O.AppendLine('');
         O.AppendLine('**Phase 2 — Build:** Request templates use `@path` references resolved from workspace:');
@@ -1282,6 +1286,13 @@ codeunit 10035576 "Help ori"
     end;
 
     local procedure BuildAgentRules(var O: TextBuilder)
+    var
+        LastRunInstanceLbl: Label 'Instance of the newest ended run (Completed, Failed or Cancelled) of this playbook in this company; the block is left out when there is none', Comment = 'is-IS=Tilvik nýjustu keyrslu sem lauk (Completed, Failed eða Cancelled) þessarar verkáætlunar í þessu fyrirtæki; bálkinum er sleppt þegar engin er til';
+        LastRunStatusLbl: Label '`Completed`, `Failed` or `Cancelled` (enum name, the same in every language)', Comment = 'is-IS=`Completed`, `Failed` eða `Cancelled` (heiti í upptalningu, eins á öllum tungumálum)';
+        RunStartedLbl: Label 'When that run started (ISO 8601 UTC)', Comment = 'is-IS=Hvenær sú keyrsla hófst (ISO 8601 UTC)';
+        RunFinishedLbl: Label 'When that run ended; left out when the instance has no end time', Comment = 'is-IS=Hvenær sú keyrsla endaði; sleppt þegar tilvikið hefur engan lokatíma';
+        LastSuccessInstanceLbl: Label 'Instance of the newest Completed run of this playbook in this company; the block is left out when there is none', Comment = 'is-IS=Tilvik nýjustu Completed keyrslu þessarar verkáætlunar í þessu fyrirtæki; bálkinum er sleppt þegar engin er til';
+        LastSuccessStartedLbl: Label 'When that run started: the cut-off for "changed since"', Comment = 'is-IS=Hvenær sú keyrsla hófst: viðmiðunartíminn fyrir „breytt frá“';
     begin
         O.AppendLine('## Rules for AI Agents');
         O.AppendLine('');
@@ -1340,13 +1351,13 @@ codeunit 10035576 "Help ori"
         O.AppendLine('| `_sys.thisYearStart` | `2026-01-01` | First day of current year |');
         O.AppendLine('| `_sys.companyName` | `CRONUS IS` | Current BC company |');
         O.AppendLine('| `_sys.userId` | `ADMIN` | Current user ID |');
-        O.AppendLine('| `_sys.lastRun.instanceId` | `4f6c2a0e-…` | Instance of the newest ended run (Completed, Failed or Cancelled) of this playbook in this company; the block is left out when there is none |');
-        O.AppendLine('| `_sys.lastRun.status` | `Failed` | `Completed`, `Failed` or `Cancelled` (enum name, the same in every language) |');
-        O.AppendLine('| `_sys.lastRun.startedAt` | `2026-12-12T02:00:03Z` | When that run started (ISO 8601 UTC) |');
-        O.AppendLine('| `_sys.lastRun.finishedAt` | `2026-12-12T02:01:10Z` | When that run ended; left out when the instance has no end time |');
-        O.AppendLine('| `_sys.lastSuccessfulRun.instanceId` | `9b1d7c33-…` | Instance of the newest Completed run of this playbook in this company; the block is left out when there is none |');
-        O.AppendLine('| `_sys.lastSuccessfulRun.startedAt` | `2026-12-11T02:00:02Z` | When that run started: the cut-off for "changed since" |');
-        O.AppendLine('| `_sys.lastSuccessfulRun.finishedAt` | `2026-12-11T02:00:58Z` | When that run ended; left out when the instance has no end time |');
+        O.AppendLine('| `_sys.lastRun.instanceId` | `4f6c2a0e-…` | ' + LastRunInstanceLbl + ' |');
+        O.AppendLine('| `_sys.lastRun.status` | `Failed` | ' + LastRunStatusLbl + ' |');
+        O.AppendLine('| `_sys.lastRun.startedAt` | `2026-12-12T02:00:03Z` | ' + RunStartedLbl + ' |');
+        O.AppendLine('| `_sys.lastRun.finishedAt` | `2026-12-12T02:01:10Z` | ' + RunFinishedLbl + ' |');
+        O.AppendLine('| `_sys.lastSuccessfulRun.instanceId` | `9b1d7c33-…` | ' + LastSuccessInstanceLbl + ' |');
+        O.AppendLine('| `_sys.lastSuccessfulRun.startedAt` | `2026-12-11T02:00:02Z` | ' + LastSuccessStartedLbl + ' |');
+        O.AppendLine('| `_sys.lastSuccessfulRun.finishedAt` | `2026-12-11T02:00:58Z` | ' + RunFinishedLbl + ' |');
         O.AppendLine('');
         BuildChangedSinceGuide(O);
         O.AppendLine('### `_who` — User & Company Context (from Help.WhoAmI.Get)');
