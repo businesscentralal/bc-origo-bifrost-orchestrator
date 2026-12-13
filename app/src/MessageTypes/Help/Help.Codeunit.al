@@ -141,7 +141,7 @@ codeunit 10035576 "Help ori"
         AppendRosterRow(O, EnabledTypes, 'Orchestrator.Report.Run', '| `Orchestrator.Report.Run` | `reportId` | Run a processing-only report (batch job) |');
         AppendRosterRow(O, EnabledTypes, 'Sales.OrderConfirmation.Pdf', '| `Sales.OrderConfirmation.Pdf` | `orderNo` or `orderId` | Print a sales order confirmation (Report Selections usage S.Order) as PDF; when Archive Orders is on, stores a Sales Header Archive version that cannot be removed over MCP |');
         AppendRosterRow(O, EnabledTypes, 'Purchase.Order.Pdf', '| `Purchase.Order.Pdf` | `orderNo` or `orderId` | Print a purchase order (Report Selections usage P.Order) as PDF; writes an interaction log entry when an interaction template is set up. The standard report does not archive the order on this call |');
-        AppendRosterRow(O, EnabledTypes, 'Orchestrator.Workspace.Preview', '| `Orchestrator.Workspace.Preview` | none | Preview seeded workspace (_sys dates, _who user context) |');
+        AppendRosterRow(O, EnabledTypes, 'Orchestrator.Workspace.Preview', '| `Orchestrator.Workspace.Preview` | none (`playbookCode` optional) | Preview seeded workspace (_sys dates, _who user context; with `playbookCode`, _sys.lastRun and _sys.lastSuccessfulRun of that playbook) |');
         AppendRosterRow(O, EnabledTypes, 'Orchestrator.ReportLayout.Set', '| `Orchestrator.ReportLayout.Set` | `reportId` + one of: import `name`, `layoutFormat` and `layoutBase64` or `stagingId`; select default `name` and `setAsDefault: true` (no `layoutFormat`); clear default `clearDefault: true` (no `name`, `layoutFormat` or layout source) | Import a user-defined report layout, select an existing layout as the report default, or clear the report default |');
         AppendRosterRow(O, EnabledTypes, 'Sales.Quote.Pdf', '| `Sales.Quote.Pdf` | `quoteNo` or `quoteId` | Print a sales quote as PDF |');
         AppendRosterRow(O, EnabledTypes, 'Orchestrator.CopyMapping.Preview', '| `Orchestrator.CopyMapping.Preview` | `code` (`level` optional: schema, simulate, trial) | Preview a copy mapping: counts, issues and version, no row values |');
@@ -277,6 +277,39 @@ codeunit 10035576 "Help ori"
         BuildAgentRules(O);
     end;
 
+    local procedure BuildChangedSinceGuide(var O: TextBuilder)
+    var
+        HeadLbl: Label '### Changed since the last successful run', Comment = 'is-IS=### Breytt frá síðustu vel heppnuðu keyrslu';
+        BlocksLbl: Label 'At the start of every run the workspace holds the previous runs of the same playbook in this company. `_sys.lastRun` is the newest run that ended (status Completed, Failed or Cancelled) and `_sys.lastSuccessfulRun` the newest Completed run. Each has instanceId, startedAt and finishedAt (ISO 8601 UTC); lastRun also has status. Runs that are still Running (a concurrent or abandoned run) and the current run never count.', Comment = 'is-IS=Í upphafi hverrar keyrslu geymir vinnusvæðið fyrri keyrslur sömu verkáætlunar í þessu fyrirtæki. `_sys.lastRun` er nýjasta keyrslan sem lauk (staða Completed, Failed eða Cancelled) og `_sys.lastSuccessfulRun` nýjasta Completed-keyrslan. Hvor um sig hefur instanceId, startedAt og finishedAt (ISO 8601 UTC); lastRun hefur einnig status. Keyrslur sem eru enn í gangi (samhliða eða yfirgefin keyrsla) og núverandi keyrsla teljast aldrei með.';
+        MissingLbl: Label 'A block is left out, never null, when there is no such run: on the first run, and after retention has deleted the history. An Exists condition on it is then false, and a request template that references it fails the step before its message is sent (unresolved reference).', Comment = 'is-IS=Bálki er sleppt, hann er aldrei null, þegar engin slík keyrsla er til: í fyrstu keyrslu og eftir að varðveislustefna hefur eytt sögunni. Exists-skilyrði á hann er þá ósatt og beiðnisniðmát sem vísar í hann fellir skrefið áður en skilaboðin eru send (óleyst tilvísun).';
+        CutOffLbl: Label 'Use `_sys.lastSuccessfulRun.startedAt` as the cut-off, not finishedAt. A record changed while that run was working (after it read the record, before it finished) has a modified time between the start and the end of that run; a filter on the end time would miss it forever. The start time may select a few records twice, so steps that use it must tolerate seeing the same record again (idempotent writes).', Comment = 'is-IS=Notaðu `_sys.lastSuccessfulRun.startedAt` sem viðmið, ekki finishedAt. Færsla sem breyttist á meðan sú keyrsla var að vinna (eftir að hún las færsluna, áður en henni lauk) hefur breytingartíma milli upphafs og loka keyrslunnar; sía á lokatímann myndi missa af henni að eilífu. Upphafstíminn getur valið nokkrar færslur tvisvar, svo skref sem nota hann verða að þola að sjá sömu færslu aftur (endurtekningarþolnar skriftir).';
+        GuardLbl: Label 'Guard pattern: give the changed-since step the Start condition `_sys.lastSuccessfulRun.startedAt` Exists, and add a full-load branch for the first run. A Start condition cannot test that a path is missing, so route with a `Check` step that finds a Completed instance of the playbook: yes goes to the changed-since step, no goes to the full load. A Check that answers no does not fail the run.', Comment = 'is-IS=Varnarmynstur: gefðu breytt-frá-skrefinu upphafsskilyrðið `_sys.lastSuccessfulRun.startedAt` Exists og bættu við grein með fullri hleðslu fyrir fyrstu keyrslu. Upphafsskilyrði getur ekki prófað að slóð vanti, svo beindu flæðinu með `Check`-skrefi sem finnur Completed-tilvik verkáætlunarinnar: já fer í breytt-frá-skrefið, nei fer í fulla hleðslu. Check sem svarar nei fellir ekki keyrsluna.';
+        ExampleLbl: Label 'Worked example, playbook CUST-SYNC:', Comment = 'is-IS=Unnið dæmi, verkáætlun CUST-SYNC:';
+        Step5Lbl: Label '- Step 5, `Check`, `Data.Records.Get`: `{"tableName":"Playbook Instance ori","fieldNumbers":[1],"tableView":"WHERE(Playbook Code=CONST(CUST-SYNC),Status=CONST(Completed))"}`, Success condition `noOfRecords` GreaterThan `0`, Next Step (Success) 10, Next Step (Failure) 20.', Comment = 'is-IS=- Skref 5, `Check`, `Data.Records.Get`: `{"tableName":"Playbook Instance ori","fieldNumbers":[1],"tableView":"WHERE(Playbook Code=CONST(CUST-SYNC),Status=CONST(Completed))"}`, árangursskilyrði `noOfRecords` GreaterThan `0`, næsta skref (árangur) 10, næsta skref (villa) 20.';
+        Step10Lbl: Label '- Step 10, `Action`, `Data.Records.Get` on Customer with `"tableView":"WHERE(SystemModifiedAt=FILTER(>=@_sys.lastSuccessfulRun.startedAt))"` and the Start condition `_sys.lastSuccessfulRun.startedAt` Exists: only the customers changed since the last successful run. The ISO 8601 UTC value is accepted in the DateTime FILTER as written.', Comment = 'is-IS=- Skref 10, `Action`, `Data.Records.Get` á Customer með `"tableView":"WHERE(SystemModifiedAt=FILTER(>=@_sys.lastSuccessfulRun.startedAt))"` og upphafsskilyrðinu `_sys.lastSuccessfulRun.startedAt` Exists: aðeins viðskiptamenn sem hafa breyst frá síðustu vel heppnuðu keyrslu. ISO 8601 UTC gildið er samþykkt óbreytt í DateTime-síunni (FILTER).';
+        Step20Lbl: Label '- Step 20, `Action`, `Data.Records.Get` on Customer without a filter on SystemModifiedAt: the full load on the first run, or after the history was deleted.', Comment = 'is-IS=- Skref 20, `Action`, `Data.Records.Get` á Customer án síu á SystemModifiedAt: full hleðsla í fyrstu keyrslu, eða eftir að sögunni var eytt.';
+        PreviewLbl: Label 'To see the values a playbook''s next run will get, call Orchestrator.Workspace.Preview with playbookCode.', Comment = 'is-IS=Til að sjá gildin sem næsta keyrsla verkáætlunar fær skaltu kalla á Orchestrator.Workspace.Preview með playbookCode.';
+    begin
+        O.AppendLine(HeadLbl);
+        O.AppendLine('');
+        O.AppendLine(BlocksLbl);
+        O.AppendLine('');
+        O.AppendLine(MissingLbl);
+        O.AppendLine('');
+        O.AppendLine(CutOffLbl);
+        O.AppendLine('');
+        O.AppendLine(GuardLbl);
+        O.AppendLine('');
+        O.AppendLine(ExampleLbl);
+        O.AppendLine('');
+        O.AppendLine(Step5Lbl);
+        O.AppendLine(Step10Lbl);
+        O.AppendLine(Step20Lbl);
+        O.AppendLine('');
+        O.AppendLine(PreviewLbl);
+        O.AppendLine('');
+    end;
+
     local procedure BuildWordLayoutGuide(var O: TextBuilder)
     var
         WordHeadLbl: Label '## Editing Word layouts', Comment = 'is-IS=## Breyta Word-útlitum';
@@ -374,7 +407,7 @@ codeunit 10035576 "Help ori"
         O.AppendLine('For a single step the request template is the input object. For a forEach step the current source row is the input. Source paths are relative to that input (for example fields.Amount), or explicitly reference the workspace (for example @_initial.amount). Constant needs no source path.');
         O.AppendLine('A Transform dispatches no message and writes no business record. Its output is available to subsequent steps. A forEach Transform publishes its output rows under result and <stepNo>.result. Choose the Transform as the Iterate Source Step and result as the Iterate Array Path of a later forEach step.');
         O.AppendLine('Verify reports missing or overlapping targets, unknown source paths, unsupported operations, empty text searches, and an assigned Message Type. Transform itself cannot fetch pages; use a preceding paged reader. Step logs show Step Kind = Transform and the mapped response or failure.');
-        O.AppendLine('Orchestrator.Workspace.Preview remains a seeded-workspace preview: it returns _sys, _who and optional _initial without executing saved Message or Transform steps. Run the playbook to inspect transformed output. No new message type or request parameter is required.');
+        O.AppendLine('Orchestrator.Workspace.Preview remains a seeded-workspace preview: it returns _sys (with playbookCode also _sys.lastRun and _sys.lastSuccessfulRun), _who and optional _initial without executing saved Message or Transform steps. Run the playbook to inspect transformed output. No new message type or request parameter is required.');
         O.AppendLine('');
     end;
 
@@ -805,7 +838,7 @@ codeunit 10035576 "Help ori"
         O.AppendLine('- forEach step: `<StepNo>.<IterationNo>.<fieldName>` (e.g. `20.0.valid`, `20.1.valid`)');
         O.AppendLine('- Initial request: stored at `_initial` (e.g. `_initial.invoiceNo`)');
         O.AppendLine('- Current forEach element: stored at `_current` during each iteration');
-        O.AppendLine('- System constants: stored at `_sys` (dates, company, user)');
+        O.AppendLine('- System constants: stored at `_sys` (dates, company, user, and the previous runs of the playbook in `_sys.lastRun` and `_sys.lastSuccessfulRun`)');
         O.AppendLine('- WhoAmI context: stored at `_who` (user profile, salesperson, company info)');
         O.AppendLine('');
         O.AppendLine('**Phase 2 — Build:** Request templates use `@path` references resolved from workspace:');
@@ -1307,7 +1340,15 @@ codeunit 10035576 "Help ori"
         O.AppendLine('| `_sys.thisYearStart` | `2026-01-01` | First day of current year |');
         O.AppendLine('| `_sys.companyName` | `CRONUS IS` | Current BC company |');
         O.AppendLine('| `_sys.userId` | `ADMIN` | Current user ID |');
+        O.AppendLine('| `_sys.lastRun.instanceId` | `4f6c2a0e-…` | Instance of the newest ended run (Completed, Failed or Cancelled) of this playbook in this company; the block is left out when there is none |');
+        O.AppendLine('| `_sys.lastRun.status` | `Failed` | `Completed`, `Failed` or `Cancelled` (enum name, the same in every language) |');
+        O.AppendLine('| `_sys.lastRun.startedAt` | `2026-12-12T02:00:03Z` | When that run started (ISO 8601 UTC) |');
+        O.AppendLine('| `_sys.lastRun.finishedAt` | `2026-12-12T02:01:10Z` | When that run ended; left out when the instance has no end time |');
+        O.AppendLine('| `_sys.lastSuccessfulRun.instanceId` | `9b1d7c33-…` | Instance of the newest Completed run of this playbook in this company; the block is left out when there is none |');
+        O.AppendLine('| `_sys.lastSuccessfulRun.startedAt` | `2026-12-11T02:00:02Z` | When that run started: the cut-off for "changed since" |');
+        O.AppendLine('| `_sys.lastSuccessfulRun.finishedAt` | `2026-12-11T02:00:58Z` | When that run ended; left out when the instance has no end time |');
         O.AppendLine('');
+        BuildChangedSinceGuide(O);
         O.AppendLine('### `_who` — User & Company Context (from Help.WhoAmI.Get)');
         O.AppendLine('');
         O.AppendLine('Bifrost Orchestrator adds `telegramChatId` while installed. Playbooks read it as `@_who.telegramChatId`; it is an empty string when no Telegram chat ID is set in the calling user''s Bifrost user setup.');

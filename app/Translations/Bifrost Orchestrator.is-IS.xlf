@@ -3807,6 +3807,66 @@
           <note from="Developer" annotates="general" priority="2">is-IS=Vinnsluraðari birtir stöðu uppsetningarfærslu og notanda vinnsluraða í Help.Apps.Get; notaðu þá tegund fyrir næsta skref uppsetningar.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit Help ori - NamedType AppStatusHelpTxt</note>
         </trans-unit>
+        <trans-unit id="Codeunit 293043543 - Method 1324645936 - NamedType 871122974" size-unit="char" translate="yes" xml:space="preserve">
+          <source>### Changed since the last successful run</source>
+          <target>### Breytt frá síðustu vel heppnuðu keyrslu</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=### Breytt frá síðustu vel heppnuðu keyrslu</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Help ori - Method BuildChangedSinceGuide - NamedType HeadLbl</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 293043543 - Method 1324645936 - NamedType 3933901540" size-unit="char" translate="yes" xml:space="preserve">
+          <source>At the start of every run the workspace holds the previous runs of the same playbook in this company. `_sys.lastRun` is the newest run that ended (status Completed, Failed or Cancelled) and `_sys.lastSuccessfulRun` the newest Completed run. Each has instanceId, startedAt and finishedAt (ISO 8601 UTC); lastRun also has status. Runs that are still Running (a concurrent or abandoned run) and the current run never count.</source>
+          <target>Í upphafi hverrar keyrslu geymir vinnusvæðið fyrri keyrslur sömu verkáætlunar í þessu fyrirtæki. `_sys.lastRun` er nýjasta keyrslan sem lauk (staða Completed, Failed eða Cancelled) og `_sys.lastSuccessfulRun` nýjasta Completed-keyrslan. Hvor um sig hefur instanceId, startedAt og finishedAt (ISO 8601 UTC); lastRun hefur einnig status. Keyrslur sem eru enn í gangi (samhliða eða yfirgefin keyrsla) og núverandi keyrsla teljast aldrei með.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Í upphafi hverrar keyrslu geymir vinnusvæðið fyrri keyrslur sömu verkáætlunar í þessu fyrirtæki. `_sys.lastRun` er nýjasta keyrslan sem lauk (staða Completed, Failed eða Cancelled) og `_sys.lastSuccessfulRun` nýjasta Completed-keyrslan. Hvor um sig hefur instanceId, startedAt og finishedAt (ISO 8601 UTC); lastRun hefur einnig status. Keyrslur sem eru enn í gangi (samhliða eða yfirgefin keyrsla) og núverandi keyrsla teljast aldrei með.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Help ori - Method BuildChangedSinceGuide - NamedType BlocksLbl</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 293043543 - Method 1324645936 - NamedType 1128910002" size-unit="char" translate="yes" xml:space="preserve">
+          <source>A block is left out, never null, when there is no such run: on the first run, and after retention has deleted the history. An Exists condition on it is then false, and a request template that references it fails the step before its message is sent (unresolved reference).</source>
+          <target>Bálki er sleppt, hann er aldrei null, þegar engin slík keyrsla er til: í fyrstu keyrslu og eftir að varðveislustefna hefur eytt sögunni. Exists-skilyrði á hann er þá ósatt og beiðnisniðmát sem vísar í hann fellir skrefið áður en skilaboðin eru send (óleyst tilvísun).</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Bálki er sleppt, hann er aldrei null, þegar engin slík keyrsla er til: í fyrstu keyrslu og eftir að varðveislustefna hefur eytt sögunni. Exists-skilyrði á hann er þá ósatt og beiðnisniðmát sem vísar í hann fellir skrefið áður en skilaboðin eru send (óleyst tilvísun).</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Help ori - Method BuildChangedSinceGuide - NamedType MissingLbl</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 293043543 - Method 1324645936 - NamedType 3090616441" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Use `_sys.lastSuccessfulRun.startedAt` as the cut-off, not finishedAt. A record changed while that run was working (after it read the record, before it finished) has a modified time between the start and the end of that run; a filter on the end time would miss it forever. The start time may select a few records twice, so steps that use it must tolerate seeing the same record again (idempotent writes).</source>
+          <target>Notaðu `_sys.lastSuccessfulRun.startedAt` sem viðmið, ekki finishedAt. Færsla sem breyttist á meðan sú keyrsla var að vinna (eftir að hún las færsluna, áður en henni lauk) hefur breytingartíma milli upphafs og loka keyrslunnar; sía á lokatímann myndi missa af henni að eilífu. Upphafstíminn getur valið nokkrar færslur tvisvar, svo skref sem nota hann verða að þola að sjá sömu færslu aftur (endurtekningarþolnar skriftir).</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Notaðu `_sys.lastSuccessfulRun.startedAt` sem viðmið, ekki finishedAt. Færsla sem breyttist á meðan sú keyrsla var að vinna (eftir að hún las færsluna, áður en henni lauk) hefur breytingartíma milli upphafs og loka keyrslunnar; sía á lokatímann myndi missa af henni að eilífu. Upphafstíminn getur valið nokkrar færslur tvisvar, svo skref sem nota hann verða að þola að sjá sömu færslu aftur (endurtekningarþolnar skriftir).</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Help ori - Method BuildChangedSinceGuide - NamedType CutOffLbl</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 293043543 - Method 1324645936 - NamedType 864272537" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Guard pattern: give the changed-since step the Start condition `_sys.lastSuccessfulRun.startedAt` Exists, and add a full-load branch for the first run. A Start condition cannot test that a path is missing, so route with a `Check` step that finds a Completed instance of the playbook: yes goes to the changed-since step, no goes to the full load. A Check that answers no does not fail the run.</source>
+          <target>Varnarmynstur: gefðu breytt-frá-skrefinu upphafsskilyrðið `_sys.lastSuccessfulRun.startedAt` Exists og bættu við grein með fullri hleðslu fyrir fyrstu keyrslu. Upphafsskilyrði getur ekki prófað að slóð vanti, svo beindu flæðinu með `Check`-skrefi sem finnur Completed-tilvik verkáætlunarinnar: já fer í breytt-frá-skrefið, nei fer í fulla hleðslu. Check sem svarar nei fellir ekki keyrsluna.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Varnarmynstur: gefðu breytt-frá-skrefinu upphafsskilyrðið `_sys.lastSuccessfulRun.startedAt` Exists og bættu við grein með fullri hleðslu fyrir fyrstu keyrslu. Upphafsskilyrði getur ekki prófað að slóð vanti, svo beindu flæðinu með `Check`-skrefi sem finnur Completed-tilvik verkáætlunarinnar: já fer í breytt-frá-skrefið, nei fer í fulla hleðslu. Check sem svarar nei fellir ekki keyrsluna.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Help ori - Method BuildChangedSinceGuide - NamedType GuardLbl</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 293043543 - Method 1324645936 - NamedType 36270934" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Worked example, playbook CUST-SYNC:</source>
+          <target>Unnið dæmi, verkáætlun CUST-SYNC:</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Unnið dæmi, verkáætlun CUST-SYNC:</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Help ori - Method BuildChangedSinceGuide - NamedType ExampleLbl</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 293043543 - Method 1324645936 - NamedType 2056343151" size-unit="char" translate="yes" xml:space="preserve">
+          <source>- Step 5, `Check`, `Data.Records.Get`: `{"tableName":"Playbook Instance ori","fieldNumbers":[1],"tableView":"WHERE(Playbook Code=CONST(CUST-SYNC),Status=CONST(Completed))"}`, Success condition `noOfRecords` GreaterThan `0`, Next Step (Success) 10, Next Step (Failure) 20.</source>
+          <target>- Skref 5, `Check`, `Data.Records.Get`: `{"tableName":"Playbook Instance ori","fieldNumbers":[1],"tableView":"WHERE(Playbook Code=CONST(CUST-SYNC),Status=CONST(Completed))"}`, árangursskilyrði `noOfRecords` GreaterThan `0`, næsta skref (árangur) 10, næsta skref (villa) 20.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=- Skref 5, `Check`, `Data.Records.Get`: `{"tableName":"Playbook Instance ori","fieldNumbers":[1],"tableView":"WHERE(Playbook Code=CONST(CUST-SYNC),Status=CONST(Completed))"}`, árangursskilyrði `noOfRecords` GreaterThan `0`, næsta skref (árangur) 10, næsta skref (villa) 20.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Help ori - Method BuildChangedSinceGuide - NamedType Step5Lbl</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 293043543 - Method 1324645936 - NamedType 3497357139" size-unit="char" translate="yes" xml:space="preserve">
+          <source>- Step 10, `Action`, `Data.Records.Get` on Customer with `"tableView":"WHERE(SystemModifiedAt=FILTER(&gt;=@_sys.lastSuccessfulRun.startedAt))"` and the Start condition `_sys.lastSuccessfulRun.startedAt` Exists: only the customers changed since the last successful run. The ISO 8601 UTC value is accepted in the DateTime FILTER as written.</source>
+          <target>- Skref 10, `Action`, `Data.Records.Get` á Customer með `"tableView":"WHERE(SystemModifiedAt=FILTER(&gt;=@_sys.lastSuccessfulRun.startedAt))"` og upphafsskilyrðinu `_sys.lastSuccessfulRun.startedAt` Exists: aðeins viðskiptamenn sem hafa breyst frá síðustu vel heppnuðu keyrslu. ISO 8601 UTC gildið er samþykkt óbreytt í DateTime-síunni (FILTER).</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=- Skref 10, `Action`, `Data.Records.Get` á Customer með `"tableView":"WHERE(SystemModifiedAt=FILTER(&gt;=@_sys.lastSuccessfulRun.startedAt))"` og upphafsskilyrðinu `_sys.lastSuccessfulRun.startedAt` Exists: aðeins viðskiptamenn sem hafa breyst frá síðustu vel heppnuðu keyrslu. ISO 8601 UTC gildið er samþykkt óbreytt í DateTime-síunni (FILTER).</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Help ori - Method BuildChangedSinceGuide - NamedType Step10Lbl</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 293043543 - Method 1324645936 - NamedType 1645569710" size-unit="char" translate="yes" xml:space="preserve">
+          <source>- Step 20, `Action`, `Data.Records.Get` on Customer without a filter on SystemModifiedAt: the full load on the first run, or after the history was deleted.</source>
+          <target>- Skref 20, `Action`, `Data.Records.Get` á Customer án síu á SystemModifiedAt: full hleðsla í fyrstu keyrslu, eða eftir að sögunni var eytt.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=- Skref 20, `Action`, `Data.Records.Get` á Customer án síu á SystemModifiedAt: full hleðsla í fyrstu keyrslu, eða eftir að sögunni var eytt.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Help ori - Method BuildChangedSinceGuide - NamedType Step20Lbl</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 293043543 - Method 1324645936 - NamedType 2544287428" size-unit="char" translate="yes" xml:space="preserve">
+          <source>To see the values a playbook's next run will get, call Orchestrator.Workspace.Preview with playbookCode.</source>
+          <target>Til að sjá gildin sem næsta keyrsla verkáætlunar fær skaltu kalla á Orchestrator.Workspace.Preview með playbookCode.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Til að sjá gildin sem næsta keyrsla verkáætlunar fær skaltu kalla á Orchestrator.Workspace.Preview með playbookCode.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Help ori - Method BuildChangedSinceGuide - NamedType PreviewLbl</note>
+        </trans-unit>
         <trans-unit id="Codeunit 293043543 - Method 2427444210 - NamedType 1582893390" size-unit="char" translate="yes" xml:space="preserve">
           <source>## Authoring Copy Table Mappings</source>
           <target>## Skilgreina afritunarvarpanir</target>
@@ -6836,6 +6896,24 @@
           <target>✅ Prófunartilkynning fyrir: %1</target>
           <note from="Developer" annotates="general" priority="2">%1 = Job Description, is-IS=✅ Prófunartilkynning fyrir: %1</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit Telegram Notif. ori - NamedType TestMessageLbl</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 4247402998 - NamedType 1470811021" size-unit="char" translate="yes" xml:space="preserve">
+          <source>the code of a playbook</source>
+          <target>kóði verkáætlunar</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=kóði verkáætlunar</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Workspace Preview Msg ori - NamedType PlaybookExpectedTok</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 4247402998 - NamedType 631086101" size-unit="char" translate="yes" xml:space="preserve">
+          <source>No playbook has the code %1.</source>
+          <target>Engin verkáætlun hefur kóðann %1.</target>
+          <note from="Developer" annotates="general" priority="2">%1 = the playbook code received, is-IS=Engin verkáætlun hefur kóðann %1.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Workspace Preview Msg ori - NamedType PlaybookNotFoundErr</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 4247402998 - NamedType 2760965653" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Send the code of an existing playbook, or leave playbookCode out.</source>
+          <target>Sendu kóða verkáætlunar sem er til, eða slepptu playbookCode.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Sendu kóða verkáætlunar sem er til, eða slepptu playbookCode.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Workspace Preview Msg ori - NamedType PlaybookNotFoundNextStepTok</note>
         </trans-unit>
         <trans-unit id="Codeunit 4247402998 - Method 4077369804 - NamedType 3569966352" size-unit="char" translate="yes" xml:space="preserve">
           <source>Returns the seeded workspace (_sys dates, _who user context) without running any steps.</source>

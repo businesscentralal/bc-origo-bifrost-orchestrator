@@ -273,6 +273,61 @@ codeunit 10035583 "Playbook Workspace ori"
         RunObj.Add('firstFailedStepNo', 0);
         RunObj.Add('failedStepNos', EmptyArr);
         SetTokenAtPath('_run', RunObj.AsToken());
+        SeedPreviousRuns(PlaybookCode, InstanceId);
+    end;
+
+    /// <summary>
+    /// Adds _sys.lastRun and _sys.lastSuccessfulRun for the playbook (issue #346). lastRun is the newest ended
+    /// instance (Completed, Failed or Cancelled) of the same playbook in this company, lastSuccessfulRun the newest
+    /// Completed one. Running and Draft instances never count, nor does the current instance. A block with no
+    /// matching instance is left out, never null, so an Exists condition is false and a reference fails the step.
+    /// </summary>
+    /// <param name="PlaybookCode">The playbook whose history is read.</param>
+    /// <param name="CurrentInstanceId">The run to exclude; a null GUID when there is no current run (preview).</param>
+    procedure SeedPreviousRuns(PlaybookCode: Code[20]; CurrentInstanceId: Guid)
+    var
+        Instance: Record "Playbook Instance ori";
+        SysObj: JsonObject;
+        Token: JsonToken;
+    begin
+        if GetTokenAtPath('_sys', Token) then
+            if Token.IsObject() then
+                SysObj := Token.AsObject();
+        if SysObj.Contains('lastRun') then
+            SysObj.Remove('lastRun');
+        if SysObj.Contains('lastSuccessfulRun') then
+            SysObj.Remove('lastSuccessfulRun');
+        if FindPreviousRun(PlaybookCode, CurrentInstanceId, false, Instance) then
+            SysObj.Add('lastRun', PreviousRunBlock(Instance, true));
+        if FindPreviousRun(PlaybookCode, CurrentInstanceId, true, Instance) then
+            SysObj.Add('lastSuccessfulRun', PreviousRunBlock(Instance, false));
+        SetTokenAtPath('_sys', SysObj.AsToken());
+    end;
+
+    local procedure FindPreviousRun(PlaybookCode: Code[20]; CurrentInstanceId: Guid; SuccessfulOnly: Boolean; var Instance: Record "Playbook Instance ori"): Boolean
+    begin
+        Clear(Instance);
+        Instance.Reset();
+        Instance.SetLoadFields(ID, Status, "Started At", "Completed At");
+        Instance.SetCurrentKey("Playbook Code", "Started At");
+        Instance.SetRange("Playbook Code", PlaybookCode);
+        if SuccessfulOnly then
+            Instance.SetRange(Status, Instance.Status::Completed)
+        else
+            Instance.SetFilter(Status, '%1|%2|%3', Instance.Status::Completed, Instance.Status::Failed, Instance.Status::Cancelled);
+        if not IsNullGuid(CurrentInstanceId) then
+            Instance.SetFilter(ID, '<>%1', CurrentInstanceId);
+        exit(Instance.FindLast());
+    end;
+
+    local procedure PreviousRunBlock(Instance: Record "Playbook Instance ori"; WithStatus: Boolean) Block: JsonObject
+    begin
+        Block.Add('instanceId', Format(Instance.ID, 0, 4));
+        if WithStatus then
+            Block.Add('status', StatusToText(Instance.Status));
+        Block.Add('startedAt', Format(Instance."Started At", 0, 9));
+        if Instance."Completed At" <> 0DT then
+            Block.Add('finishedAt', Format(Instance."Completed At", 0, 9));
     end;
 
     /// <summary>Records the outcome of one step execution. Accumulates: a paged or

@@ -56,6 +56,7 @@ codeunit 10035596 "Workspace Preview Msg ori" implements "Msg Interface ori", "M
         ContractMgt: Codeunit "Msg Contract Mgt ori";
     begin
         Parameters.Add(ContractMgt.Parameter('initialRequest', 'object', false, 'Simulates a run''s initial request: stored at _initial. A JSON string that holds an object is accepted too; any other string, number or boolean is ignored.'));
+        Parameters.Add(ContractMgt.Parameter('playbookCode', 'string', false, 'A playbook code. When sent, _sys also holds lastRun and lastSuccessfulRun of that playbook in this company, as a run of it would see them. Left out: both blocks are left out.'));
         Parameters.Add(CountParts.IgnoredExpectedCountParameter());
         exit(true);
     end;
@@ -65,7 +66,16 @@ codeunit 10035596 "Workspace Preview Msg ori" implements "Msg Interface ori", "M
         Parts: Codeunit "Orch B2 Contract Parts ori";
         Fields: JsonArray;
         SysFields: JsonArray;
+        LastRunFields: JsonArray;
+        LastSuccessFields: JsonArray;
     begin
+        Parts.AddResponseField(LastRunFields, 'instanceId', 'string', 'The playbook instance of that run.');
+        Parts.AddResponseField(LastRunFields, 'status', 'string', 'Completed, Failed or Cancelled (the enum name, the same in every language).');
+        Parts.AddResponseField(LastRunFields, 'startedAt', 'string', 'When that run started, ISO 8601 UTC.');
+        Parts.AddResponseField(LastRunFields, 'finishedAt', 'string', 'When that run ended, ISO 8601 UTC. Left out when the instance has no end time.');
+        Parts.AddResponseField(LastSuccessFields, 'instanceId', 'string', 'The playbook instance of that run.');
+        Parts.AddResponseField(LastSuccessFields, 'startedAt', 'string', 'When that run started, ISO 8601 UTC. The cut-off for changed-since filters.');
+        Parts.AddResponseField(LastSuccessFields, 'finishedAt', 'string', 'When that run ended, ISO 8601 UTC. Left out when the instance has no end time.');
         Parts.AddResponseField(SysFields, 'today', 'string', 'Today''s date.');
         Parts.AddResponseField(SysFields, 'workDate', 'string', 'The work date.');
         Parts.AddResponseField(SysFields, 'now', 'string', 'The current date and time.');
@@ -77,6 +87,8 @@ codeunit 10035596 "Workspace Preview Msg ori" implements "Msg Interface ori", "M
         Parts.AddResponseField(SysFields, 'thisYearStart', 'string', 'First day of this year.');
         Parts.AddResponseField(SysFields, 'companyName', 'string', 'The company.');
         Parts.AddResponseField(SysFields, 'userId', 'string', 'The calling user.');
+        Parts.AddResponseField(SysFields, 'lastRun', 'object', 'The newest ended run (Completed, Failed or Cancelled) of playbookCode in this company. Left out without playbookCode or when there is none.', LastRunFields);
+        Parts.AddResponseField(SysFields, 'lastSuccessfulRun', 'object', 'The newest Completed run of playbookCode in this company. Left out without playbookCode or when there is none.', LastSuccessFields);
         Parts.AddResponseField(Fields, 'status', 'string', 'Success.');
         Parts.AddResponseField(Fields, '_sys', 'object', 'System constants, as @_sys.<key>. Dates are ISO 8601.', SysFields);
         Parts.AddResponseField(Fields, '_who', 'object', 'The Help.WhoAmI.Get answer without its status (user, salesperson, companyInfo, telegramChatId and more), as @_who.<path>. Left out when Help.WhoAmI.Get fails.');
@@ -90,6 +102,7 @@ codeunit 10035596 "Workspace Preview Msg ori" implements "Msg Interface ori", "M
         Parts: Codeunit "Orch B2 Contract Parts ori";
     begin
         Parts.AddRuntimeError(Errors, 'initialRequest is a JSON array.', 'Send an object, a string that holds one, or leave initialRequest out.');
+        Parts.AddContractError(Errors, "Bifrost Error Code ori"::RecordNotFound, 'No playbook has the code <playbookCode>.', 'playbookCode is sent, but no playbook in this company has that code.', 'Send the code of an existing playbook, or leave playbookCode out.');
         exit(true);
     end;
 
@@ -120,7 +133,7 @@ codeunit 10035596 "Workspace Preview Msg ori" implements "Msg Interface ori", "M
         ContractMgt: Codeunit "Msg Contract Mgt ori";
         Steps: JsonArray;
     begin
-        Steps.Add(ContractMgt.WorkflowStep('Orchestrator.Workspace.Preview', 'Read the _sys and _who paths, optionally with a sample initialRequest.'));
+        Steps.Add(ContractMgt.WorkflowStep('Orchestrator.Workspace.Preview', 'Read the _sys and _who paths, optionally with a sample initialRequest and the playbookCode whose previous runs to show.'));
         Steps.Add(ContractMgt.WorkflowStep('Orchestrator.Playbook.Verify', 'Check the request templates that use those paths.'));
         Steps.Add(ContractMgt.WorkflowStep('Orchestrator.Playbook.Run', 'Run the playbook once it verifies.'));
         Workflow.Add('steps', Steps);
@@ -132,6 +145,7 @@ codeunit 10035596 "Workspace Preview Msg ori" implements "Msg Interface ori", "M
         Parts: Codeunit "Orch B2 Contract Parts ori";
     begin
         Parts.Example(Examples, 'Preview the workspace', '{"type":"Orchestrator.Workspace.Preview","data":{"initialRequest":{"invoiceNo":"103002"}}}', '{"status":"Success","_sys":{"today":"2026-09-30","lastMonthStart":"2026-08-01","lastMonthEnd":"2026-08-31","companyName":"CRONUS"},"_who":{"salesperson":{"email":"<email>"},"telegramChatId":"<chatId>"},"_initial":{"invoiceNo":"103002"}}');
+        Parts.Example(Examples, 'Preview the previous runs of a playbook', '{"type":"Orchestrator.Workspace.Preview","data":{"playbookCode":"CUST-SYNC"}}', '{"status":"Success","_sys":{"today":"2026-12-13","now":"2026-12-13T08:00:00Z","lastRun":{"instanceId":"4f6c2a0e-1b2c-4d3e-8f90-112233445566","status":"Failed","startedAt":"2026-12-12T02:00:03Z","finishedAt":"2026-12-12T02:01:10Z"},"lastSuccessfulRun":{"instanceId":"9b1d7c33-5e6f-4a7b-8c9d-aabbccddeeff","startedAt":"2026-12-11T02:00:02Z","finishedAt":"2026-12-11T02:00:58Z"}}}');
         exit(true);
     end;
 
@@ -147,6 +161,7 @@ codeunit 10035596 "Workspace Preview Msg ori" implements "Msg Interface ori", "M
     begin
         Notes := 'The workspace is temporary; this message does not create a playbook instance or step log.' +
             ' Seeding _who dispatches Help.WhoAmI.Get in its own committed scope. Its queue entry and a possible first-use user setup cannot roll back with an outer transaction, so the effect is write, the Omit Commit guard refuses the type, and it cannot run inside an open write transaction. ' + DirectionNoteLbl +
+            ' With playbookCode, _sys.lastRun and _sys.lastSuccessfulRun show the previous runs of that playbook as its next run would see them (no current run is excluded); without it, or when the playbook has no ended run, they are left out.' +
             ' Call it before building a playbook to find the paths the request templates can use, such as @_sys.lastMonthStart and @_sys.lastMonthEnd for monthly filters, @_who.companyInfo.registrationNo, @_who.salesperson.email for recipients and @_who.telegramChatId. When debugging, compare it with the workspace snapshot of a failed step in the Bifrost Playbook Step Log.';
         exit(true);
     end;
@@ -166,6 +181,7 @@ codeunit 10035596 "Workspace Preview Msg ori" implements "Msg Interface ori", "M
         Argument.AssertVersion1();
         Argument.AssertIsLicensed();
         Workspace.Reset();
+        SeedPreviousRuns(Argument, Workspace);
 
         if Argument.GetRequestJson().Get('initialRequest', InitialToken) then
             if InitialToken.IsObject() then
@@ -178,4 +194,33 @@ codeunit 10035596 "Workspace Preview Msg ori" implements "Msg Interface ori", "M
         ResponseJson.Add('status', 'Success');
         Argument.SetResponseJson(ResponseJson);
     end;
+
+    local procedure SeedPreviousRuns(var Argument: Record "Message Argument ori"; var Workspace: Codeunit "Playbook Workspace ori")
+    var
+        Playbook: Record "Playbook ori";
+        CodeToken: JsonToken;
+        CodeText: Text;
+        EmptyGuid: Guid;
+    begin
+        if not Argument.GetRequestJson().Get('playbookCode', CodeToken) then
+            exit;
+        if not CodeToken.IsValue() then
+            exit;
+        if CodeToken.AsValue().IsNull() then
+            exit;
+        CodeText := CodeToken.AsValue().AsText();
+        if CodeText = '' then
+            exit;
+        Playbook.SetLoadFields(Code);
+        if (StrLen(CodeText) > MaxStrLen(Playbook.Code)) or not Playbook.Get(CopyStr(CodeText, 1, MaxStrLen(Playbook.Code))) then begin
+            Argument.AddError("Bifrost Error Code ori"::RecordNotFound, StrSubstNo(PlaybookNotFoundErr, CodeText), 'playbookCode', CodeText, PlaybookExpectedTok, PlaybookNotFoundNextStepTok);
+            Argument.RaiseCollectedErrors("Bifrost Error Code ori"::RecordNotFound, StrSubstNo(PlaybookNotFoundErr, CodeText));
+        end;
+        Workspace.SeedPreviousRuns(Playbook.Code, EmptyGuid);
+    end;
+
+    var
+        PlaybookExpectedTok: Label 'the code of a playbook', Comment = 'is-IS=kóði verkáætlunar';
+        PlaybookNotFoundErr: Label 'No playbook has the code %1.', Comment = '%1 = the playbook code received, is-IS=Engin verkáætlun hefur kóðann %1.';
+        PlaybookNotFoundNextStepTok: Label 'Send the code of an existing playbook, or leave playbookCode out.', Comment = 'is-IS=Sendu kóða verkáætlunar sem er til, eða slepptu playbookCode.';
 }

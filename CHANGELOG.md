@@ -2,6 +2,10 @@
 
 ## [Unreleased] — after 28.0.9
 
+### Added
+- Release note: a playbook run now knows about the previous run of the same playbook and about its last successful run (status, start and end times), so its steps can work only on what changed since the last successful run. The first run has no previous run to compare with.
+- Issue #346: `Playbook Workspace ori` (10035583) seeds `_sys.lastRun` (instanceId, status, startedAt, finishedAt) and `_sys.lastSuccessfulRun` (instanceId, startedAt, finishedAt) in `BeginRun` from `Playbook Instance ori` of the same playbook in the current company (Completed, Failed or Cancelled; Running, Draft and the current instance never count). A block with no matching instance is left out. `Orchestrator.Workspace.Preview` takes an optional `playbookCode` (unknown code: RecordNotFound) and seeds the same blocks. Help.Orchestrator.Get documents both blocks, the `startedAt` cut-off and a worked changed-since example (en-US and is-IS). No new object IDs, no schema change; tests extend `Workspace Test` (96401) because the test range has no free codeunit ID.
+
 ### Changed
 - Table Data Management marks restricted tables, can hide them, and checks access before viewing, editing, importing or exporting. Restricted fields are omitted from the editor and exports; write restrictions produce per-field errors. Multi-table exports skip restricted tables and name them in a summary (#344).
 - New internal codeunit 10035492 `Table Data Restriction ori` centralizes Foundation and BC access checks. No new message types or app dependencies.

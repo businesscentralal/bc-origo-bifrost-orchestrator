@@ -148,8 +148,9 @@ codeunit 96453 "Orch B2 Contract Tests"
         // [GIVEN] The errors chapter captured from main 6413d705.
         // [WHEN] The current contract is generated.
         // [THEN] All entries, their order, codes and text are identical; since #257 the type is write, so Foundation adds Retryable.
+        // #346 adds RecordNotFound for an unknown optional playbookCode (Architect AC6).
         AssertMainErrors("Message Type ori"::"Orchestrator.Workspace.Preview",
-            '[{"code":"BusinessCentralError","error":"Business Central''s own error text","when":"initialRequest is a JSON array.","fix":"Send an object, a string that holds one, or leave initialRequest out."},{"code":"Retryable","when":"A transient lock or deadlock caught while writing or posting. The error preserves Business Central''s original text. Uncaught errors are Retryable only for types with effect write.","fix":"Retry the same call after a few seconds; nothing was changed."}]');
+            '[{"code":"BusinessCentralError","error":"Business Central''s own error text","when":"initialRequest is a JSON array.","fix":"Send an object, a string that holds one, or leave initialRequest out."},{"code":"RecordNotFound","error":"No playbook has the code <playbookCode>.","when":"playbookCode is sent, but no playbook in this company has that code.","fix":"Send the code of an existing playbook, or leave playbookCode out."},{"code":"Retryable","when":"A transient lock or deadlock caught while writing or posting. The error preserves Business Central''s original text. Uncaught errors are Retryable only for types with effect write.","fix":"Retry the same call after a few seconds; nothing was changed."}]');
     end;
 
     /// <summary>Preserves the main errors chapter for Orchestrator.Report.Get.</summary>
