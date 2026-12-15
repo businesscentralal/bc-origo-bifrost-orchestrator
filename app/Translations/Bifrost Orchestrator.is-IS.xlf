@@ -2529,12 +2529,6 @@
           <note from="Developer" annotates="general" priority="2">is-IS=Ræstu afritunarvörpun sem þú átt sem verk í vinnsluröð sem keyrir sem þú, eftir forskoðun. Krefst expectedCount og version. Hafnar lokaðri vörpun.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit Copy Enqueue Msg ori - Method GetSelectionDescription - NamedType SelectionLbl</note>
         </trans-unit>
-        <trans-unit id="Codeunit 4162871117 - NamedType 3625180877" size-unit="char" translate="yes" xml:space="preserve">
-          <source>ClassificationDowngrade: table %1, field %2, rule %3 cannot write to an open field.</source>
-          <target>ClassificationDowngrade: tafla %1, reitur %2, regla %3 má ekki skrifa í opinn reit.</target>
-          <note from="Developer" annotates="general" priority="2">%1 = source table ID, %2 = source field ID, %3 = destination field ID, is-IS=ClassificationDowngrade: tafla %1, reitur %2, regla %3 má ekki skrifa í opinn reit.</note>
-          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Copy Mapping Check ori - NamedType ClassificationErr</note>
-        </trans-unit>
         <trans-unit id="Codeunit 4162871117 - NamedType 2167175644" size-unit="char" translate="yes" xml:space="preserve">
           <source>ORI-COPY-ClassificationFailed: protection check failed for mapping %1, table %2, field %3. Ask the owning app administrator.</source>
           <target>ORI-COPY-ClassificationFailed: verndarskoðun mistókst fyrir vörpun %1, töflu %2, reit %3. Leitaðu til stjórnanda appsins sem á töfluna.</target>

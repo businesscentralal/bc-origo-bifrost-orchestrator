@@ -24,8 +24,8 @@ codeunit 96476 "Data Copy Tests ori"
     EventSubscriberInstance = Manual;
     var
         Assert: Codeunit "Library Assert";
-        ForegroundOnlyExpectedLbl: Label 'Copy Table runs only in setup mode, which background jobs do not have. Run it in the foreground with Orchestrator.CopyMapping.Run while setup mode is on.', Locked = true, Comment = 'is-IS=Copy Table keyrist aðeins í uppsetningarham, sem bakgrunnsverk hafa ekki. Keyrðu það í forgrunni með Orchestrator.CopyMapping.Run á meðan kveikt er á uppsetningarham.';
-        ForegroundOnlyIcelandicTok: Label 'Copy Table keyrist aðeins í uppsetningarham, sem bakgrunnsverk hafa ekki. Keyrðu það í forgrunni með Orchestrator.CopyMapping.Run á meðan kveikt er á uppsetningarham.', Locked = true;
+        ForegroundOnlyExpectedLbl: Label 'Setup mode is on. Turn it off to queue the copy, or run the copy in the foreground with Orchestrator.CopyMapping.Run.', Locked = true;
+        ForegroundOnlyIcelandicTok: Label 'Kveikt er á uppsetningarham. Slökktu á honum til að setja afritun í biðröð eða keyrðu hana í forgrunni með Orchestrator.CopyMapping.Run.', Locked = true;
         PlaybookTok: Label 'BIFT-285-PB', Locked = true;
         EnqueueTemplateTok: Label '{"code":"%1","expectedCount":2,"version":%2}', Locked = true;
 
@@ -2907,6 +2907,76 @@ codeunit 96476 "Data Copy Tests ori"
         MsgCleanup();
     end;
 
+    /// <summary>#348: an approved setup session refuses both open and protected mappings with the bilingual foreground-only contract.</summary>
+    [Test]
+    procedure AC348_SetupOnEnqueueForegroundOnly()
+    var
+        Mapping: Record "Copy Table Mapping ori";
+        CopyRun: Record "Copy Table Run ori";
+        Entry: Record "Job Queue Entry";
+        Target: Record "Copy Marker Target ori";
+        Bound: Codeunit "Data Copy Tests ori";
+        Wizard: TestPage "Setup Mode Wizard ori";
+        ApprovalRequest: JsonObject;
+        ApprovalResponse: JsonObject;
+        Response: JsonObject;
+        Responses: List of [JsonObject];
+        Languages: List of [Integer];
+        LanguageId: Integer;
+        SavedLanguage: Integer;
+        RunsBefore: Integer;
+        JobsBefore: Integer;
+        ResponseIndex: Integer;
+        Written: Text;
+    begin
+        // [GIVEN] Real setup mode started by its public wizard, and a source approved through the public dispatcher.
+        MsgSetup(Mapping, 2);
+        Mapping.Get(Mapping.ID);
+        RunsBefore := CopyRun.Count();
+        JobsBefore := Entry.Count();
+        SavedLanguage := GlobalLanguage();
+        Wizard.OpenEdit();
+        Wizard.Next.Invoke();
+        Wizard.Finish.Invoke();
+        Commit();
+        ApprovalRequest.Add('action', 'Approve');
+        ApprovalResponse := MsgDispatchFrom("Message Type ori"::"Session.Source.Approve", ApprovalRequest, false, 'X-COPY348');
+        Languages.Add(1033);
+        Languages.Add(1039);
+        foreach LanguageId in Languages do begin
+            GlobalLanguage(LanguageId);
+            // [WHEN] An otherwise open mapping is queued, then the same mapping with a protected source.
+            Responses.Add(MsgDispatchFrom("Message Type ori"::"Orchestrator.CopyMapping.Enqueue", MsgConfirm(Mapping, 2), false, 'X-COPY348'));
+            Bound.NativeSetPolicyCase(1);
+            BindSubscription(Bound);
+            Responses.Add(MsgDispatchFrom("Message Type ori"::"Orchestrator.CopyMapping.Enqueue", MsgConfirm(Mapping, 2), false, 'X-COPY348'));
+            UnbindSubscription(Bound);
+        end;
+        // End the window before assertions, including when the response is wrong.
+        GlobalLanguage(SavedLanguage);
+        Wizard.OpenEdit();
+        Wizard.EndSetupMode.Invoke();
+        Commit();
+        // [THEN] Every refusal is value-free, uses the exact recovery text and creates no copy job, run or business row.
+        MsgAssertSuccess(ApprovalResponse);
+        foreach Response in Responses do begin
+            ResponseIndex += 1;
+            MsgAssertRefused(Response, 'ForegroundOnly');
+            Response.WriteTo(Written);
+            Assert.IsTrue(Written.Contains('PreconditionFailed'), 'Stable error code');
+            if ResponseIndex <= 2 then
+                Assert.IsTrue(Written.Contains(ForegroundOnlyExpectedLbl), 'English recovery text')
+            else
+                Assert.IsTrue(Written.Contains(ForegroundOnlyIcelandicTok), 'Icelandic recovery text');
+            Assert.IsFalse(Written.Contains('jobQueueEntryId'), 'Nothing queued');
+            MsgAssertNoLeak(Written, MsgSourceIds(), 'Setup-on Enqueue');
+        end;
+        Assert.AreEqual(JobsBefore, Entry.Count(), 'Setup-on Enqueue creates no job');
+        Assert.AreEqual(RunsBefore, CopyRun.Count(), 'Setup-on Enqueue creates no run');
+        Assert.IsTrue(Target.IsEmpty(), 'Setup-on Enqueue writes no target row');
+        MsgCleanup();
+    end;
+
     /// <summary>#348: audit identity, tables and counts survive later mapping changes without storing row values.</summary>
     [Test]
     procedure AC348_RunAuditSnapshot()
@@ -3440,6 +3510,11 @@ codeunit 96476 "Data Copy Tests ori"
     end;
 
     local procedure MsgDispatchWith(MessageType: Enum "Message Type ori"; Body: JsonObject; OmitCommit: Boolean) Response: JsonObject
+    begin
+        Response := MsgDispatchFrom(MessageType, Body, OmitCommit, '');
+    end;
+
+    local procedure MsgDispatchFrom(MessageType: Enum "Message Type ori"; Body: JsonObject; OmitCommit: Boolean; Source: Text[250]) Response: JsonObject
     var
         Dispatcher: Codeunit "Dispatcher ori";
         ResponseTempBlob: Codeunit "Temp Blob";
@@ -3453,7 +3528,7 @@ codeunit 96476 "Data Copy Tests ori"
     begin
         Body.WriteTo(RequestText);
         RequestBody.AddText(RequestText);
-        Dispatcher.EnqueueAndProcess(MessageType, "Message Version ori"::"1.0", '', '', 'application/json', RequestBody,
+        Dispatcher.EnqueueAndProcess(MessageType, "Message Version ori"::"1.0", '', Source, 'application/json', RequestBody,
             TaskId, GlobalLanguage(), MessageId, ResponseTempBlob, ContentType, ResponseTime, OmitCommit);
         ResponseTempBlob.CreateInStream(ResponseInStream, TextEncoding::UTF8);
         Assert.IsTrue(Response.ReadFrom(ResponseInStream), 'JSON response');

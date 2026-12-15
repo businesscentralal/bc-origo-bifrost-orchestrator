@@ -21,7 +21,6 @@ codeunit 10035565 "Copy Mapping Check ori"
         SetupModeRequiredErr: Label 'Copy Table runs only in setup mode. Turn on setup mode to import data.', Comment = 'is-IS=Copy Table keyrist aðeins í uppsetningarham. Kveiktu á uppsetningarham til að flytja inn gögn.';
         NotFoundErr: Label 'NotFound: copy mapping not found.', Comment = 'is-IS=NotFound: afritunarvörpun fannst ekki.';
         PolicyErr: Label 'CopyPolicy: table %1, field %2, rule %3 is not permitted.', Comment = '%1 = table ID, %2 = field ID, %3 = policy rule, is-IS=CopyPolicy: tafla %1, reitur %2, regla %3 er ekki leyfð.';
-        ClassificationErr: Label 'ClassificationDowngrade: table %1, field %2, rule %3 cannot write to an open field.', Comment = '%1 = source table ID, %2 = source field ID, %3 = destination field ID, is-IS=ClassificationDowngrade: tafla %1, reitur %2, regla %3 má ekki skrifa í opinn reit.';
         RuleErr: Label 'InvalidRule: table %1, field %2, rule %3 has incompatible metadata or arguments.', Comment = '%1 = target table ID, %2 = target field ID, %3 = transform ordinal, is-IS=InvalidRule: tafla %1, reitur %2, regla %3 hefur ósamhæf lýsigögn eða viðföng.';
         DuplicateCodeErr: Label 'DuplicateCode: the mapping code is already in use.', Comment = 'is-IS=DuplicateCode: vörpunarkóðinn er þegar í notkun.';
         FilterErr: Label 'InvalidFilter: table %1 has an invalid or restricted source view.', Comment = '%1 = source table ID, is-IS=InvalidFilter: tafla %1 hefur ógilda eða takmarkaða upprunasýn.';
@@ -187,9 +186,9 @@ codeunit 10035565 "Copy Mapping Check ori"
     var
         Rule: Record "Copy Field Rule ori";
         Parent: Record "Copy Table Mapping ori";
+        TempArgument: Record "Message Argument ori" temporary;
         WritePolicy: Codeunit "Write Policy ori";
         SetupMode: Codeunit "Bifrost Setup Mode ori";
-        TempArgument: Record "Message Argument ori" temporary;
         Target: RecordRef;
         MatchField: FieldRef;
         ParentTarget: RecordRef;
@@ -608,12 +607,6 @@ codeunit 10035565 "Copy Mapping Check ori"
     begin
         ClassificationRaised := false;
         ClassificationFailed := false;
-    end;
-
-    local procedure RaiseClassification(SourceTable: Integer; SourceField: Integer; TargetField: Integer)
-    begin
-        ClassificationRaised := true;
-        Error(ClassificationErr, SourceTable, SourceField, TargetField);
     end;
 
     local procedure ValidateRulePolicy(Rule: Record "Copy Field Rule ori"; SourceField: FieldRef; TargetField: FieldRef)
