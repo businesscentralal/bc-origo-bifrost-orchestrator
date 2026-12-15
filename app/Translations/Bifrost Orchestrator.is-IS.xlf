@@ -927,6 +927,12 @@
           <note from="Developer" annotates="general" priority="2">is-IS=Lotur</note>
           <note from="Xliff Generator" annotates="general" priority="3">Table Copy Table Run ori - Field Batches - Property Caption</note>
         </trans-unit>
+        <trans-unit id="Table 3832973594 - Field 2771754529 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Destination Table ID</source>
+          <target>Töflukenni viðtökustaðar</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Töflukenni viðtökustaðar</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table Copy Table Run ori - Field Destination Table ID - Property Caption</note>
+        </trans-unit>
         <trans-unit id="Table 3832973594 - Field 3826689261 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
           <source>Failed</source>
           <target>Mistókst</target>
@@ -992,6 +998,12 @@
           <target>Sleppt</target>
           <note from="Developer" annotates="general" priority="2">is-IS=Sleppt</note>
           <note from="Xliff Generator" annotates="general" priority="3">Table Copy Table Run ori - Field Skipped - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Table 3832973594 - Field 90601618 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Source Table ID</source>
+          <target>Töflukenni upprunastaðar</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Töflukenni upprunastaðar</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table Copy Table Run ori - Field Source Table ID - Property Caption</note>
         </trans-unit>
         <trans-unit id="Table 3832973594 - Field 2014922888 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
           <source>Started At</source>
@@ -2506,9 +2518,9 @@
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit Copy Enqueue Msg ori - Method GetKeywords - NamedType KeywordsLbl</note>
         </trans-unit>
         <trans-unit id="Codeunit 2714072262 - Method 3650283039 - NamedType 2344026547" size-unit="char" translate="yes" xml:space="preserve">
-          <source>Nothing is copied by this call; follow the job with Orchestrator.CopyRun.Get using the mapping code. A mapping that is Blocked while the job runs stops at the next batch. Without Omit Commit Enqueue is playbook-safe: it writes only the Job Queue Entry and echoes no value. Under Omit Commit (or any open write transaction) it answers OpenTransaction and queues nothing, because its checks need their own transaction. A queued copy runs in a Job Queue session where Setup Mode does not apply. Enqueue accepts a target writable only in Setup Mode, but the queued job fails with ORI-COPY-Policy. Use Orchestrator.CopyMapping.Run in Setup Mode for such targets.</source>
-          <target>Þetta kall afritar ekkert; fylgstu með verkinu með Orchestrator.CopyRun.Get og kóða vörpunarinnar. Vörpun sem er lokuð meðan verkið keyrir stöðvast við næstu runu. Án Omit Commit er Enqueue öruggt í keðju: það skrifar aðeins verkraðarfærsluna og skilar engu gildi. Með Omit Commit (eða í hvaða opinni skrifafærslu sem er) svarar það OpenTransaction og setur ekkert í verkröð, því athuganir þess þurfa eigin færslu. Afritun í verkröð keyrir í verkraðarlotu þar sem uppsetningarhamur gildir ekki. Enqueue samþykkir viðtökutöflu sem aðeins má skrifa í í uppsetningarham, en verkið í verkröð bregst með ORI-COPY-Policy. Notaðu Orchestrator.CopyMapping.Run í uppsetningarham fyrir slíkar viðtökutöflur.</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=Þetta kall afritar ekkert; fylgstu með verkinu með Orchestrator.CopyRun.Get og kóða vörpunarinnar. Vörpun sem er lokuð meðan verkið keyrir stöðvast við næstu runu. Án Omit Commit er Enqueue öruggt í keðju: það skrifar aðeins verkraðarfærsluna og skilar engu gildi. Með Omit Commit (eða í hvaða opinni skrifafærslu sem er) svarar það OpenTransaction og setur ekkert í verkröð, því athuganir þess þurfa eigin færslu. Afritun í verkröð keyrir í verkraðarlotu þar sem uppsetningarhamur gildir ekki. Enqueue samþykkir viðtökutöflu sem aðeins má skrifa í í uppsetningarham, en verkið í verkröð bregst með ORI-COPY-Policy. Notaðu Orchestrator.CopyMapping.Run í uppsetningarham fyrir slíkar viðtökutöflur.</note>
+          <source>Nothing is copied by this call; follow the job with Orchestrator.CopyRun.Get using the mapping code. A mapping that is Blocked while the job runs stops at the next batch. Without Omit Commit Enqueue is playbook-safe: it writes only the Job Queue Entry and echoes no value. Under Omit Commit (or any open write transaction) it answers OpenTransaction and queues nothing, because its checks need their own transaction. A queued copy runs in a Job Queue session where Setup Mode does not apply. While Setup Mode is on, every mapping is refused with PreconditionFailed / ForegroundOnly: turn it off to queue a copy or run in the foreground. With Setup Mode off, open mappings can be queued and restricted mappings are refused with SetupModeRequired. The job checks restrictions again at start. A failed protection check answers ClassificationFailed without exposing the owning app error text.</source>
+          <target>Þetta kall afritar ekkert; fylgstu með verkinu með Orchestrator.CopyRun.Get og kóða vörpunarinnar. Vörpun sem er lokuð meðan verkið keyrir stöðvast við næstu runu. Án Omit Commit er Enqueue öruggt í keðju: það skrifar aðeins verkraðarfærsluna og skilar engu gildi. Með Omit Commit (eða í hvaða opinni skrifafærslu sem er) svarar það OpenTransaction og setur ekkert í verkröð, því athuganir þess þurfa eigin færslu. Afritun í verkröð keyrir í verkraðarlotu þar sem uppsetningarhamur gildir ekki. Í uppsetningarham er öllum vörpunum hafnað með PreconditionFailed / ForegroundOnly: slökktu á honum til að setja afritun í biðröð eða keyrðu hana í forgrunni. Án uppsetningarhams má setja opnar varpanir í biðröð en takmörkuðum vörpunum er hafnað með SetupModeRequired. Verkið skoðar takmarkanir aftur við ræsingu. Ef verndarskoðun mistekst fæst ClassificationFailed án villutexta appsins sem á töfluna.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Þetta kall afritar ekkert; fylgstu með verkinu með Orchestrator.CopyRun.Get og kóða vörpunarinnar. Vörpun sem er lokuð meðan verkið keyrir stöðvast við næstu runu. Án Omit Commit er Enqueue öruggt í keðju: það skrifar aðeins verkraðarfærsluna og skilar engu gildi. Með Omit Commit (eða í hvaða opinni skrifafærslu sem er) svarar það OpenTransaction og setur ekkert í verkröð, því athuganir þess þurfa eigin færslu. Afritun í verkröð keyrir í verkraðarlotu þar sem uppsetningarhamur gildir ekki. Í uppsetningarham er öllum vörpunum hafnað með PreconditionFailed / ForegroundOnly: slökktu á honum til að setja afritun í biðröð eða keyrðu hana í forgrunni. Án uppsetningarhams má setja opnar varpanir í biðröð en takmörkuðum vörpunum er hafnað með SetupModeRequired. Verkið skoðar takmarkanir aftur við ræsingu. Ef verndarskoðun mistekst fæst ClassificationFailed án villutexta appsins sem á töfluna.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit Copy Enqueue Msg ori - Method GetNotes - NamedType NotesLbl</note>
         </trans-unit>
         <trans-unit id="Codeunit 2714072262 - Method 79446908 - NamedType 895773054" size-unit="char" translate="yes" xml:space="preserve">
@@ -2517,11 +2529,11 @@
           <note from="Developer" annotates="general" priority="2">is-IS=Ræstu afritunarvörpun sem þú átt sem verk í vinnsluröð sem keyrir sem þú, eftir forskoðun. Krefst expectedCount og version. Hafnar lokaðri vörpun.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit Copy Enqueue Msg ori - Method GetSelectionDescription - NamedType SelectionLbl</note>
         </trans-unit>
-        <trans-unit id="Codeunit 4162871117 - NamedType 3625180877" size-unit="char" translate="yes" xml:space="preserve">
-          <source>ClassificationDowngrade: table %1, field %2, rule %3 cannot write to an open field.</source>
-          <target>ClassificationDowngrade: tafla %1, reitur %2, regla %3 má ekki skrifa í opinn reit.</target>
-          <note from="Developer" annotates="general" priority="2">%1 = source table ID, %2 = source field ID, %3 = destination field ID, is-IS=ClassificationDowngrade: tafla %1, reitur %2, regla %3 má ekki skrifa í opinn reit.</note>
-          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Copy Mapping Check ori - NamedType ClassificationErr</note>
+        <trans-unit id="Codeunit 4162871117 - NamedType 2167175644" size-unit="char" translate="yes" xml:space="preserve">
+          <source>ORI-COPY-ClassificationFailed: protection check failed for mapping %1, table %2, field %3. Ask the owning app administrator.</source>
+          <target>ORI-COPY-ClassificationFailed: verndarskoðun mistókst fyrir vörpun %1, töflu %2, reit %3. Leitaðu til stjórnanda appsins sem á töfluna.</target>
+          <note from="Developer" annotates="general" priority="2">%1 = mapping code, %2 = table ID, %3 = field ID, is-IS=ORI-COPY-ClassificationFailed: verndarskoðun mistókst fyrir vörpun %1, töflu %2, reit %3. Leitaðu til stjórnanda appsins sem á töfluna.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Copy Mapping Check ori - NamedType ClassificationFailedErr</note>
         </trans-unit>
         <trans-unit id="Codeunit 4162871117 - NamedType 1913014239" size-unit="char" translate="yes" xml:space="preserve">
           <source>InvalidTree: the mapping hierarchy contains a cycle or an ambiguous parent.</source>
@@ -2559,17 +2571,41 @@
           <note from="Developer" annotates="general" priority="2">%1 = target table ID, %2 = target field ID, %3 = transform ordinal, is-IS=InvalidRule: tafla %1, reitur %2, regla %3 hefur ósamhæf lýsigögn eða viðföng.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit Copy Mapping Check ori - NamedType RuleErr</note>
         </trans-unit>
+        <trans-unit id="Codeunit 4162871117 - NamedType 74613940" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Copy Table runs only in setup mode. Turn on setup mode to import data.</source>
+          <target>Copy Table keyrist aðeins í uppsetningarham. Kveiktu á uppsetningarham til að flytja inn gögn.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Copy Table keyrist aðeins í uppsetningarham. Kveiktu á uppsetningarham til að flytja inn gögn.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Copy Mapping Check ori - NamedType SetupModeRequiredErr</note>
+        </trans-unit>
         <trans-unit id="Codeunit 790225063 - NamedType 1782793921" size-unit="char" translate="yes" xml:space="preserve">
           <source>The mapping is Blocked. Clear Blocked with Data.Records.Set when the copy may run, then Preview again.</source>
           <target>Vörpunin er lokuð. Hreinsaðu Blocked með Data.Records.Set þegar afritun má keyra og forskoðaðu aftur.</target>
           <note from="Developer" annotates="general" priority="2">is-IS=Vörpunin er lokuð. Hreinsaðu Blocked með Data.Records.Set þegar afritun má keyra og forskoðaðu aftur.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit Copy Msg Common ori - NamedType BlockedNextTok</note>
         </trans-unit>
+        <trans-unit id="Codeunit 790225063 - NamedType 1671997246" size-unit="char" translate="yes" xml:space="preserve">
+          <source>The protection check of the app that owns the table failed. Ask that app's administrator.</source>
+          <target>Verndarskoðun appsins sem á töfluna mistókst. Leitaðu til stjórnanda þess apps.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Verndarskoðun appsins sem á töfluna mistókst. Leitaðu til stjórnanda þess apps.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Copy Msg Common ori - NamedType ClassificationFailedNextTok</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 790225063 - NamedType 4228798581" size-unit="char" translate="yes" xml:space="preserve">
+          <source>ClassificationFailed: the protection check failed. No further data was written; any earlier committed mappings or batches remain.</source>
+          <target>ClassificationFailed: verndarskoðun mistókst. Engin frekari gögn voru skrifuð; varpanir eða runur sem þegar hafa verið staðfestar haldast.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=ClassificationFailed: verndarskoðun mistókst. Engin frekari gögn voru skrifuð; varpanir eða runur sem þegar hafa verið staðfestar haldast.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Copy Msg Common ori - NamedType ClassificationFailedResponseErr</note>
+        </trans-unit>
         <trans-unit id="Codeunit 790225063 - NamedType 343364309" size-unit="char" translate="yes" xml:space="preserve">
           <source>the code of one of your own copy mappings</source>
           <target>kóði einnar af þínum eigin afritunarvörpunum</target>
           <note from="Developer" annotates="general" priority="2">is-IS=kóði einnar af þínum eigin afritunarvörpunum</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit Copy Msg Common ori - NamedType CodeExpectedTok</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 790225063 - NamedType 1139371108" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Setup mode is on. Turn it off to queue the copy, or run the copy in the foreground with Orchestrator.CopyMapping.Run.</source>
+          <target>Kveikt er á uppsetningarham. Slökktu á honum til að setja afritun í biðröð eða keyrðu hana í forgrunni með Orchestrator.CopyMapping.Run.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Kveikt er á uppsetningarham. Slökktu á honum til að setja afritun í biðröð eða keyrðu hana í forgrunni með Orchestrator.CopyMapping.Run.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Copy Msg Common ori - NamedType ForegroundOnlyNextTok</note>
         </trans-unit>
         <trans-unit id="Codeunit 790225063 - NamedType 2063938978" size-unit="char" translate="yes" xml:space="preserve">
           <source>Run Orchestrator.CopyMapping.Preview with level schema to see the aggregate issues.</source>
@@ -2630,6 +2666,12 @@
           <target>%1: beiðninni var hafnað og engu var skrifað.</target>
           <note from="Developer" annotates="general" priority="2">%1 = aggregate issue code, is-IS=%1: beiðninni var hafnað og engu var skrifað.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit Copy Msg Common ori - NamedType RefusedErr</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 790225063 - NamedType 1782130261" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Copy Table runs only in setup mode. Turn on setup mode to import data.</source>
+          <target>Copy Table keyrist aðeins í uppsetningarham. Kveiktu á uppsetningarham til að flytja inn gögn.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Copy Table keyrist aðeins í uppsetningarham. Kveiktu á uppsetningarham til að flytja inn gögn.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Copy Msg Common ori - NamedType SetupModeNextTok</note>
         </trans-unit>
         <trans-unit id="Codeunit 790225063 - NamedType 2227752250" size-unit="char" translate="yes" xml:space="preserve">
           <source>Too many source rows for a foreground run. Use Orchestrator.CopyMapping.Enqueue.</source>
@@ -2860,9 +2902,9 @@
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit Copy Run Msg ori - Method GetKeywords - NamedType KeywordsLbl</note>
         </trans-unit>
         <trans-unit id="Codeunit 1602110963 - Method 3650283039 - NamedType 4056721322" size-unit="char" translate="yes" xml:space="preserve">
-          <source>Run works in Setup Mode for targets writable only in that mode. A queued Job Queue session has no Setup Mode; Enqueue accepts these targets, but its job fails with ORI-COPY-Policy.</source>
-          <target>Run virkar í uppsetningarham fyrir viðtökutöflur sem aðeins má skrifa í í þeim ham. Verkraðarlota er ekki í uppsetningarham; Enqueue samþykkir þessar viðtökutöflur, en verkið bregst með ORI-COPY-Policy.</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=Run virkar í uppsetningarham fyrir viðtökutöflur sem aðeins má skrifa í í þeim ham. Verkraðarlota er ekki í uppsetningarham; Enqueue samþykkir þessar viðtökutöflur, en verkið bregst með ORI-COPY-Policy.</note>
+          <source>Restricted mappings run through Orchestrator.CopyMapping.Run in an approved setup-mode session. Copy Table Data refuses a selection containing a restricted mapping before writing. While setup mode is on, Enqueue refuses every mapping with ForegroundOnly. Turn setup mode off to queue an open mapping. Restricted mappings are then refused with SetupModeRequired; jobs check restrictions again at start. ClassificationFailed means a protection check failed; no owning app error text is returned.</source>
+          <target>Takmarkaðar varpanir eru keyrðar með Orchestrator.CopyMapping.Run í samþykktri lotu í uppsetningarham. Afrita töflugögn hafnar vali sem inniheldur takmarkaða vörpun áður en nokkuð er skrifað. Í uppsetningarham hafnar Enqueue öllum vörpunum með ForegroundOnly. Slökktu á uppsetningarham til að setja opna vörpun í biðröð. Takmörkuðum vörpunum er þá hafnað með SetupModeRequired; verk skoða takmarkanir aftur við ræsingu. ClassificationFailed merkir að verndarskoðun mistókst; villutexti appsins sem á töfluna er ekki birtur.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Takmarkaðar varpanir eru keyrðar með Orchestrator.CopyMapping.Run í samþykktri lotu í uppsetningarham. Afrita töflugögn hafnar vali sem inniheldur takmarkaða vörpun áður en nokkuð er skrifað. Í uppsetningarham hafnar Enqueue öllum vörpunum með ForegroundOnly. Slökktu á uppsetningarham til að setja opna vörpun í biðröð. Takmörkuðum vörpunum er þá hafnað með SetupModeRequired; verk skoða takmarkanir aftur við ræsingu. ClassificationFailed merkir að verndarskoðun mistókst; villutexti appsins sem á töfluna er ekki birtur.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit Copy Run Msg ori - Method GetNotes - NamedType SetupModeLbl</note>
         </trans-unit>
         <trans-unit id="Codeunit 1602110963 - Method 79446908 - NamedType 895773054" size-unit="char" translate="yes" xml:space="preserve">
@@ -13611,6 +13653,12 @@
           <note from="Developer" annotates="general" priority="2">is-IS=Flokkunarlækkun</note>
           <note from="Xliff Generator" annotates="general" priority="3">Enum Copy Issue Code ori - EnumValue ClassificationDowngrade - Property Caption</note>
         </trans-unit>
+        <trans-unit id="Enum 3282259055 - EnumValue 1188043695 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>ClassificationFailed</source>
+          <target>Verndarskoðun mistókst</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Verndarskoðun mistókst</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Enum Copy Issue Code ori - EnumValue ClassificationFailed - Property Caption</note>
+        </trans-unit>
         <trans-unit id="Enum 3282259055 - EnumValue 213671212 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
           <source>Conversion</source>
           <target>Gildabreyting</target>
@@ -13628,6 +13676,12 @@
           <target>Mistókst</target>
           <note from="Developer" annotates="general" priority="2">is-IS=Mistókst</note>
           <note from="Xliff Generator" annotates="general" priority="3">Enum Copy Issue Code ori - EnumValue Failed - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Enum 3282259055 - EnumValue 463666569 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>ForegroundOnly</source>
+          <target>Aðeins forgrunnur</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Aðeins forgrunnur</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Enum Copy Issue Code ori - EnumValue ForegroundOnly - Property Caption</note>
         </trans-unit>
         <trans-unit id="Enum 3282259055 - EnumValue 3635724417 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
           <source>MissingKeyMap</source>
@@ -13670,6 +13724,12 @@
           <target>Tengd færsla</target>
           <note from="Developer" annotates="general" priority="2">is-IS=Tengd færsla</note>
           <note from="Xliff Generator" annotates="general" priority="3">Enum Copy Issue Code ori - EnumValue RelatedRecord - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Enum 3282259055 - EnumValue 1647179943 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>SetupModeRequired</source>
+          <target>Uppsetningarhamur nauðsynlegur</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Uppsetningarhamur nauðsynlegur</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Enum Copy Issue Code ori - EnumValue SetupModeRequired - Property Caption</note>
         </trans-unit>
         <trans-unit id="Enum 3282259055 - EnumValue 3570832196 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
           <source>Trigger</source>

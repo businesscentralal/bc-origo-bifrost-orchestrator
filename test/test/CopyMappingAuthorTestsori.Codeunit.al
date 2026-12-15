@@ -28,6 +28,7 @@ codeunit 96474 "Copy Mapping Author Tests ori"
         RestrictTarget: Boolean;
         RestrictSourceField: Boolean;
         RestrictParentField: Boolean;
+        DenyFixture: Boolean;
         WriteCoverageActive: Boolean;
         HadChangeLogSetup: Boolean;
         WasChangeLogActivated: Boolean;
@@ -116,7 +117,7 @@ codeunit 96474 "Copy Mapping Author Tests ori"
 
     /// <summary>AC2: a configured write restriction refuses the header without persisting it.</summary>
     [Test]
-    procedure AC02_RestrictedTargetIsNotStored()
+    procedure AC348_RestrictedTargetCanBeAuthored()
     var
         Mapping: Record "Copy Table Mapping ori";
         Hooks: Codeunit "Copy Mapping Author Tests ori";
@@ -129,17 +130,16 @@ codeunit 96474 "Copy Mapping Author Tests ori"
         BindSubscription(Hooks);
         MappingId := CreateGuid();
         // [WHEN] The public Dispatcher authors a mapping.
-        Response := SetRow(Database::"Copy Table Mapping ori", HeaderRow(MappingId), false);
-        // [THEN] R1 refuses, with no stored header.
-        AssertFailure(Response, 'R1-write');
-        Assert.IsFalse(Mapping.Get(MappingId), 'No partial mapping');
+        Response := SetRow(Database::"Copy Table Mapping ori", HeaderRow(MappingId), true);
+        Assert.IsTrue(Mapping.Get(MappingId), 'Native copy metadata is allowed');
+        AssertRestricted(MappingId);
         UnbindSubscription(Hooks);
-        RestoreWriteCoverage();
+        Cleanup(MappingId);
     end;
 
     /// <summary>AC2: a configured source read restriction refuses the header.</summary>
     [Test]
-    procedure AC02_RestrictedSourceIsNotStored()
+    procedure AC348_RestrictedSourceCanBeAuthored()
     var
         Mapping: Record "Copy Table Mapping ori";
         Hooks: Codeunit "Copy Mapping Author Tests ori";
@@ -152,12 +152,11 @@ codeunit 96474 "Copy Mapping Author Tests ori"
         BindSubscription(Hooks);
         MappingId := CreateGuid();
         // [WHEN] A header is authored.
-        Response := SetRow(Database::"Copy Table Mapping ori", HeaderRow(MappingId), false);
-        // [THEN] R1 refuses and inserts nothing.
-        AssertFailure(Response, 'R1-read');
-        Assert.IsFalse(Mapping.Get(MappingId), 'No partial mapping');
+        Response := SetRow(Database::"Copy Table Mapping ori", HeaderRow(MappingId), true);
+        Assert.IsTrue(Mapping.Get(MappingId), 'Protected sources can be configured');
+        AssertRestricted(MappingId);
         UnbindSubscription(Hooks);
-        RestoreWriteCoverage();
+        Cleanup(MappingId);
     end;
 
     /// <summary>AC2: configuration tables cannot be copy destinations, even for a super user.</summary>
@@ -491,13 +490,13 @@ codeunit 96474 "Copy Mapping Author Tests ori"
 
     /// <summary>AC6: a restricted source field cannot downgrade to an open destination.</summary>
     [Test]
-    procedure AC06_ClassificationDowngrade()
+    procedure AC348_ProtectedSourceClassifies()
     begin
         Initialize();
-        VerifyClassificationDowngrade();
+        VerifyRestrictedClassification();
     end;
 
-    local procedure VerifyClassificationDowngrade()
+    local procedure VerifyRestrictedClassification()
     var
         Hooks: Codeunit "Copy Mapping Author Tests ori";
         Row: JsonObject;
@@ -511,9 +510,9 @@ codeunit 96474 "Copy Mapping Author Tests ori"
         Row := RuleRow(MappingId, 4);
         Row.Add('Source Field ID', 3);
         // [WHEN] An open destination is selected.
-        Response := SetRow(Database::"Copy Field Rule ori", Row, false);
-        // [THEN] The rule is refused before a value is read.
-        AssertFailure(Response, 'ClassificationDowngrade');
+        Response := SetRow(Database::"Copy Field Rule ori", Row, true);
+        // [THEN] The source makes the mapping restricted without blocking authoring.
+        AssertRestricted(MappingId);
         UnbindSubscription(Hooks);
         Cleanup(MappingId);
     end;
@@ -547,24 +546,27 @@ codeunit 96474 "Copy Mapping Author Tests ori"
 
     /// <summary>AC6: filters cannot use Foundation-restricted fields.</summary>
     [Test]
-    procedure AC06_RestrictedFilterRefused()
+    procedure AC348_ProtectedFilterCannotBeAuthored()
     var
         Hooks: Codeunit "Copy Mapping Author Tests ori";
         Row: JsonObject;
         Response: JsonObject;
+        MappingId: Guid;
     begin
         Initialize();
         // [GIVEN] A restricted field and a filter containing a synthetic sentinel.
         Hooks.SetRestrictions(false, false, true);
         BindSubscription(Hooks);
-        Row := HeaderRow(CreateGuid());
-        Row.Add('Source Table View', 'WHERE(3=CONST(BIFT-SENTINEL))');
+        MappingId := CreateGuid();
+        Row := HeaderRow(MappingId);
+        Row.Add('Source Table View', 'WHERE(VirtualCardNo=CONST(BIFT-SENTINEL))');
         // [WHEN] The header is authored.
         Response := SetRow(Database::"Copy Table Mapping ori", Row, false);
         // [THEN] The view is refused without exposing the filter value in our policy message.
         AssertFailure(Response, 'InvalidFilter');
+        Assert.IsFalse(Format(Response).Contains('BIFT-SENTINEL'), 'Protected filter value is not exposed');
         UnbindSubscription(Hooks);
-        RestoreWriteCoverage();
+        Cleanup(MappingId);
     end;
 
     /// <summary>AC9: the options are ordinary owner configuration and do not require setup mode.</summary>
@@ -830,7 +832,7 @@ codeunit 96474 "Copy Mapping Author Tests ori"
         Initialize();
         PreviousLanguage := GlobalLanguage();
         GlobalLanguage(1039);
-        VerifyClassificationDowngrade();
+        VerifyRestrictedClassification();
         GlobalLanguage(PreviousLanguage);
     end;
 
@@ -926,18 +928,18 @@ codeunit 96474 "Copy Mapping Author Tests ori"
         Row.Add('Sequence No.', 10);
         PreviousLanguage := GlobalLanguage();
         GlobalLanguage(1033);
-        Response := SetRow(Database::"Copy Field Rule ori", Row, false);
-        AssertFailure(Response, 'ClassificationDowngrade');
+        Response := SetRow(Database::"Copy Field Rule ori", Row, true);
+        AssertRestricted(MappingId);
         GlobalLanguage(1039);
-        Response := SetRow(Database::"Copy Field Rule ori", Row, false);
-        AssertFailure(Response, 'ClassificationDowngrade');
+        Response := SetRow(Database::"Copy Field Rule ori", Row, true);
+        AssertRestricted(MappingId);
         GlobalLanguage(PreviousLanguage);
         UnbindSubscription(Hooks);
         // [THEN] Both refusals leave the child and header version unchanged; no business rows were read.
         Rule.Get(MappingId, 8);
-        Assert.AreEqual(0, Rule."Sequence No.", 'Restricted parent cannot be used by an edited rule');
+        Assert.AreEqual(10, Rule."Sequence No.", 'Protected parent remains usable by native copy');
         Mapping.Get(MappingId);
-        Assert.AreEqual(PreviousVersion, Mapping.Version, 'Rejected changes do not invalidate the definition');
+        Assert.AreEqual(PreviousVersion + 1, Mapping.Version, 'A real configuration change increments once');
         Cleanup(MappingId);
         Cleanup(ParentId);
     end;
@@ -1105,7 +1107,7 @@ codeunit 96474 "Copy Mapping Author Tests ori"
 
     /// <summary>#301 AC5: field validation rejects sensitive Constant/ValueMap and a classification downgrade.</summary>
     [Test]
-    procedure AC301_PageSensitivityIsRefused()
+    procedure AC348_PageProtectedFieldCanBeAuthored()
     var
         Rule: Record "Copy Field Rule ori";
         Hooks: Codeunit "Copy Mapping Author Tests ori";
@@ -1123,12 +1125,9 @@ codeunit 96474 "Copy Mapping Author Tests ori"
         Fields.GoToRecord(Rule);
         Hooks.SetRestrictions(false, false, true);
         BindSubscription(Hooks);
-        asserterror Fields.Transform.SetValue(Enum::"Copy Transform ori"::Constant);
-        Assert.ExpectedError('ClassificationDowngrade');
-        asserterror Fields.Transform.SetValue(Enum::"Copy Transform ori"::ValueMap);
-        Assert.ExpectedError('ClassificationDowngrade');
-        asserterror Fields."Source Field ID".SetValue(3);
-        Assert.ExpectedError('ClassificationDowngrade');
+        Fields."Source Field ID".SetValue(3);
+        Fields.Transform.SetValue(Enum::"Copy Transform ori"::Copy);
+        AssertRestricted(MappingId);
         UnbindSubscription(Hooks);
         Fields.Close();
         Cleanup(MappingId);
@@ -1171,7 +1170,7 @@ codeunit 96474 "Copy Mapping Author Tests ori"
         BindSubscription(Hooks);
         Mapping.SelectAllFields();
         UnbindSubscription(Hooks);
-        Assert.IsFalse(Rule.Get(MappingId, 2), 'A policy-refused field is omitted');
+        Assert.IsTrue(Rule.Get(MappingId, 2), 'Native copy includes a protected field without exposing its value');
         Cleanup(MappingId);
     end;
 
@@ -1397,6 +1396,80 @@ codeunit 96474 "Copy Mapping Author Tests ori"
         Assert.IsTrue(Response.Get('counts', Counts), 'Missing counts');
         Assert.IsTrue(Counts.AsObject().Get(KeyName, Token), 'Missing count ' + KeyName);
         exit(Token.AsValue().AsInteger());
+    end;
+
+    /// <summary>#348: config, identity, permission, licence and credential stores remain denied, independently of policy.</summary>
+    [Test]
+    procedure AC348_DenyListCategories()
+    var
+        Check: Codeunit "Copy Mapping Check ori";
+        TableNo: Integer;
+        Denied: List of [Integer];
+    begin
+        for TableNo := 10035535 to 10035634 do
+            Denied.Add(TableNo);
+        Denied.AddRange(91, 402, 403, 404, 9005, 9017, 9018, 9019, 9020, 9802,
+            2000000004, 2000000005, 2000000053, 2000000107, 2000000120, 2000000121,
+            2000000165, 2000000166, 2000000167, 2000000250, 2000000251, 2000000253, 2000000254,
+            10077889, 10078381, 10077901, 10078277, 10077900, 10078304, 10077909,
+            10077914, 10078327, 10078326, 10078329, 10077913, 10077892, 10077895,
+            10078338, 10077903, 10077904, 10077905, 10077906, 10077907, 10077975,
+            10077976, 10077977, 10078383, 10077887);
+        Denied.AddRange(10077135, 10077137, 10077138, 10077144, 10077145, 10077360, 10077427, 10077428, 10077429, 10077430);
+        Denied.AddRange(10035689, 10035751, 10036200, 10036201, 10036370, 10036371, 10036372, 10036373, 10036374, 10036375, 10036376, 10036377, 10036378, 10036379, 10036380, 10036381, 10036383, 10036384);
+        foreach TableNo in Denied do begin
+            Assert.IsTrue(Check.IsDeniedTarget(TableNo), 'Deny-list table ' + Format(TableNo, 0, 9));
+            asserterror Check.CheckTable(TableNo, true);
+            Assert.ExpectedError('CopyPolicy');
+        end;
+        // Check the exact app-ID inventory, including IDs whose apps are absent from the tenant.
+        for TableNo := 10035000 to 10078999 do
+            Assert.AreEqual(Denied.Contains(TableNo), Check.IsDeniedTarget(TableNo), 'Exact app deny-list ' + Format(TableNo, 0, 9));
+        Assert.IsFalse(Check.IsDeniedTarget(10036333), 'Treasury Card Token remains writable');
+        Assert.IsFalse(Check.IsDeniedTarget(10035690), 'Card Token Import remains writable');
+        Assert.IsFalse(Check.IsDeniedTarget(10036590), 'DocEx non-secret credential identifiers remain allowed');
+        Assert.IsFalse(Check.IsDeniedTarget(10035534), 'Below the Orchestrator table range');
+        Assert.IsFalse(Check.IsDeniedTarget(10035635), 'Above the Orchestrator table range');
+        Assert.IsFalse(Check.IsDeniedTarget(2000000001), 'System metadata is not blanket-denied');
+        Assert.IsFalse(Check.IsDeniedTarget(9000), 'Removed user-group tables are not on the list');
+        Assert.IsFalse(Check.IsDeniedTarget(Database::"Test Copy Author Target ori"), 'A data target is not a security table');
+    end;
+
+    /// <summary>#348: feature apps register additional gates without replacing the built-in security floor.</summary>
+    [Test]
+    procedure AC348_FeatureGateRegistration()
+    var
+        Check: Codeunit "Copy Mapping Check ori";
+        Hooks: Codeunit "Copy Mapping Author Tests ori";
+    begin
+        Hooks.SetDeniedFixture(true);
+        BindSubscription(Hooks);
+        Assert.IsTrue(Check.IsDeniedTarget(Database::"Test Copy Author Target ori"), 'Feature gate is denied');
+        Assert.IsTrue(Check.IsDeniedTarget(Database::"Copy Table Mapping ori"), 'Built-in denial is retained');
+        UnbindSubscription(Hooks);
+        Assert.IsFalse(Check.IsDeniedTarget(Database::"Test Copy Author Target ori"), 'Unregistered data target is allowed');
+    end;
+
+    /// <summary>Registers only the synthetic security target for this test instance.</summary>
+    procedure SetDeniedFixture(Deny: Boolean)
+    begin
+        DenyFixture := Deny;
+    end;
+
+    [EventSubscriber(ObjectType::Codeunit, Codeunit::"Copy Mapping Check ori", OnCollectDeniedCopyTargets, '', false, false)]
+    local procedure DeniedTargets(var DeniedTables: List of [Integer])
+    begin
+        if DenyFixture then
+            DeniedTables.Add(Database::"Test Copy Author Target ori");
+    end;
+
+    local procedure AssertRestricted(MappingId: Guid)
+    var
+        Mapping: Record "Copy Table Mapping ori";
+        Check: Codeunit "Copy Mapping Check ori";
+    begin
+        Mapping.Get(MappingId);
+        Assert.IsTrue(Check.IsRestrictedMapping(Mapping), 'Policy classifies this mapping as restricted');
     end;
 
     local procedure CreateHeader(): Guid
@@ -1744,8 +1817,8 @@ codeunit 96474 "Copy Mapping Author Tests ori"
         SavedLanguage := GlobalLanguage();
         GlobalLanguage(1033);
         AC01_CardTokenDefinitionRoundTrip();
-        AC02_RestrictedTargetIsNotStored();
-        AC02_RestrictedSourceIsNotStored();
+        AC348_RestrictedTargetCanBeAuthored();
+        AC348_RestrictedSourceCanBeAuthored();
         AC02_ConfigTargetRefused();
         AC03_ForeignOwnerHiddenAndRefused();
         AC03_OpenCardRefusesForeignCaller();
@@ -1756,9 +1829,9 @@ codeunit 96474 "Copy Mapping Author Tests ori"
         AC04_ValueMapDefaultBumpsOnce();
         AC04_ValueMapDirectChanges();
         AC04_ValueMapStagedDefault();
-        AC06_ClassificationDowngrade();
+        AC348_ProtectedSourceClassifies();
         AC06_LengthBoundary();
-        AC06_RestrictedFilterRefused();
+        AC348_ProtectedFilterCannotBeAuthored();
         AC09_TriggerOptionsCanBeDisabled();
         AC04_DispatcherInsertAndNoOpVersions();
         AC04_StagedRuleUsesIncomingDefinition();
@@ -1773,7 +1846,7 @@ codeunit 96474 "Copy Mapping Author Tests ori"
         AC301_PageCreatesConstantRule();
         AC283_AC11_AuthoringPathsEqual();
         AC301_PageForeignOwnerIsRefused();
-        AC301_PageSensitivityIsRefused();
+        AC348_PageProtectedFieldCanBeAuthored();
         AC301_CardSuggestsRulesOneVersion();
         GlobalLanguage(SavedLanguage);
     end;
@@ -1787,8 +1860,8 @@ codeunit 96474 "Copy Mapping Author Tests ori"
         SavedLanguage := GlobalLanguage();
         GlobalLanguage(1039);
         AC01_CardTokenDefinitionRoundTrip();
-        AC02_RestrictedTargetIsNotStored();
-        AC02_RestrictedSourceIsNotStored();
+        AC348_RestrictedTargetCanBeAuthored();
+        AC348_RestrictedSourceCanBeAuthored();
         AC02_ConfigTargetRefused();
         AC03_ForeignOwnerHiddenAndRefused();
         AC03_OpenCardRefusesForeignCaller();
@@ -1799,9 +1872,9 @@ codeunit 96474 "Copy Mapping Author Tests ori"
         AC04_ValueMapDefaultBumpsOnce();
         AC04_ValueMapDirectChanges();
         AC04_ValueMapStagedDefault();
-        AC06_ClassificationDowngrade();
+        AC348_ProtectedSourceClassifies();
         AC06_LengthBoundary();
-        AC06_RestrictedFilterRefused();
+        AC348_ProtectedFilterCannotBeAuthored();
         AC09_TriggerOptionsCanBeDisabled();
         AC04_DispatcherInsertAndNoOpVersions();
         AC04_StagedRuleUsesIncomingDefinition();
@@ -1816,7 +1889,7 @@ codeunit 96474 "Copy Mapping Author Tests ori"
         AC301_PageCreatesConstantRule();
         AC283_AC11_AuthoringPathsEqual();
         AC301_PageForeignOwnerIsRefused();
-        AC301_PageSensitivityIsRefused();
+        AC348_PageProtectedFieldCanBeAuthored();
         AC301_CardSuggestsRulesOneVersion();
         GlobalLanguage(SavedLanguage);
     end;

@@ -68,4 +68,16 @@ enum 10035545 "Copy Issue Code ori"
     {
         Caption = 'ClassificationDowngrade', Comment = 'is-IS=Flokkunarlækkun';
     }
+    value(16; SetupModeRequired)
+    {
+        Caption = 'SetupModeRequired', Comment = 'is-IS=Uppsetningarhamur nauðsynlegur';
+    }
+    value(17; ForegroundOnly)
+    {
+        Caption = 'ForegroundOnly', Comment = 'is-IS=Aðeins forgrunnur';
+    }
+    value(18; ClassificationFailed)
+    {
+        Caption = 'ClassificationFailed', Comment = 'is-IS=Verndarskoðun mistókst';
+    }
 }

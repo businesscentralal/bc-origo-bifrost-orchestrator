@@ -11,4 +11,10 @@ table 96464 "Test Copy Child ori"
         field(3; Amount; Decimal) { }
     }
     keys { key(PK; Code) { Clustered = true; } }
+
+    trigger OnModify()
+    begin
+        if Description = 'ZX-LEAK-348-FAIL' then
+            Error('Synthetic validation rejected %1: %2', Code, Description);
+    end;
 }
