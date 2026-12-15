@@ -20,6 +20,9 @@ page 10035541 "Categories ori"
     EntitySetName = 'queueCategories';
     ODataKeyFields = Code;
     PageType = API;
+    ObsoleteState = Pending;
+    ObsoleteReason = 'Feature Apps expose no API endpoints. Use the Orchestrator message types through Bifröst Foundation instead. Removal follow-up: businesscentralal/bc-origo-bifrost-orchestrator#332.';
+    ObsoleteTag = '28.0.9.0';
     SourceTable = "Job Queue Category";
 
     layout

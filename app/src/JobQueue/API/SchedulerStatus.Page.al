@@ -20,6 +20,9 @@ page 10035539 "Scheduler Status ori"
     Extensible = false;
     ODataKeyFields = SystemId;
     PageType = API;
+    ObsoleteState = Pending;
+    ObsoleteReason = 'Feature Apps expose no API endpoints. Use the Orchestrator message types through Bifröst Foundation instead. Removal follow-up: businesscentralal/bc-origo-bifrost-orchestrator#332.';
+    ObsoleteTag = '28.0.9.0';
     SourceTable = "Scheduler Setup ori";
 
     layout
