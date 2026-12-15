@@ -28,7 +28,6 @@ codeunit 96465 "Client Cred Removal Tests ori"
         SecondIdCodeTok: Label 'CREDENTIAL-BIFT350-B-CLIENT-ID', Locked = true;
         SecondSecretCodeTok: Label 'CREDENTIAL-BIFT350-B-CLIENT-SECRET', Locked = true;
         FakeValueTok: Label 'bift350-fake-value', Locked = true;
-        RemoveClientCredentialsTagTok: Label 'ORI-350-REMOVE-CLIENT-CREDENTIALS-20261215', Locked = true;
 
     [Test]
     procedure UpgradeRemovesStoredSecretsFieldAndRows()
@@ -40,7 +39,6 @@ codeunit 96465 "Client Cred Removal Tests ori"
         ClientCredentials: Record "Client Credentials ori";
 #pragma warning restore AL0432
         AppUpgrade: Codeunit "App Upgrade ori";
-        UpgradeTag: Codeunit "Upgrade Tag";
         RowCountAfterFirstRun: Integer;
     begin
         // [SCENARIO] The upgrade step clears every CREDENTIAL-* secret, blanks field 280 and empties the table, once
@@ -54,11 +52,9 @@ codeunit 96465 "Client Cred Removal Tests ori"
         StoreFake(Secrets.TelegramBotTokenCode());
         CreateEntry(EntryA, FirstCodeTok);
         CreateEntry(EntryB, SecondCodeTok);
-        if UpgradeTag.HasUpgradeTag(RemoveClientCredentialsTagTok) then
-            UpgradeTag.SetSkippedUpgrade(RemoveClientCredentialsTagTok, false);
 
         // [WHEN] the upgrade step runs
-        AppUpgrade.RemoveClientCredentials();
+        AppUpgrade.ClearClientCredentials();
 
         // [THEN] no CREDENTIAL-* registry row is left for this app and no code is set
         AppSecret.SetRange("App Id", Secrets.GetAppId());
@@ -85,7 +81,7 @@ codeunit 96465 "Client Cred Removal Tests ori"
         // [WHEN] a second run happens
         AppSecret.SetRange("Secret Code");
         RowCountAfterFirstRun := AppSecret.Count();
-        AppUpgrade.RemoveClientCredentials();
+        AppUpgrade.ClearClientCredentials();
 
         // [THEN] nothing changes
         Assert.AreEqual(RowCountAfterFirstRun, AppSecret.Count(), 'A second run must change nothing');

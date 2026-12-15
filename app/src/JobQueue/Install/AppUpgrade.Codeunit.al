@@ -47,23 +47,30 @@ codeunit 10035538 "App Upgrade ori"
     /// </summary>
     internal procedure RemoveClientCredentials()
     var
+        UpgradeTag: Codeunit "Upgrade Tag";
+        RemoveClientCredentialsTagTok: Label 'ORI-350-REMOVE-CLIENT-CREDENTIALS-20261215', Locked = true;
+    begin
+        if UpgradeTag.HasUpgradeTag(RemoveClientCredentialsTagTok) then
+            exit;
+        ClearClientCredentials();
+        UpgradeTag.SetUpgradeTag(RemoveClientCredentialsTagTok);
+    end;
+
+    /// <summary>The untagged body of <c>RemoveClientCredentials</c>; idempotent, so tests can run it on a company whose tag is already set.</summary>
+    internal procedure ClearClientCredentials()
+    var
         AppSecret: Record "App Secret ori";
         ScheduledEntry: Record "Scheduled Entry ori";
         ClientCredentials: Record "Client Credentials ori";
         SecretStore: Codeunit "Secret Store ori";
         Secrets: Codeunit "Secrets ori";
-        UpgradeTag: Codeunit "Upgrade Tag";
         SecretCodes: List of [Code[50]];
         SecretCode: Code[50];
         CustomDimensions: Dictionary of [Text, Text];
         RemovedCount: Integer;
         CredentialSecretFilterTok: Label 'CREDENTIAL-*', Locked = true;
-        RemoveClientCredentialsTagTok: Label 'ORI-350-REMOVE-CLIENT-CREDENTIALS-20261215', Locked = true;
         RemovedTelemetryTok: Label 'Client credentials removal unregistered secret registrations.', Locked = true;
     begin
-        if UpgradeTag.HasUpgradeTag(RemoveClientCredentialsTagTok) then
-            exit;
-
         AppSecret.SetLoadFields("Secret Code");
         AppSecret.SetRange("App Id", Secrets.GetAppId());
         AppSecret.SetFilter("Secret Code", CredentialSecretFilterTok);
@@ -85,7 +92,6 @@ codeunit 10035538 "App Upgrade ori"
             CustomDimensions.Add('RemovedRegistrations', Format(RemovedCount));
             Session.LogMessage('O4NJQS-0350', RemovedTelemetryTok, Verbosity::Normal, DataClassification::SystemMetadata, TelemetryScope::All, CustomDimensions);
         end;
-        UpgradeTag.SetUpgradeTag(RemoveClientCredentialsTagTok);
     end;
 
     /// <summary>Removes legacy conditions and field transforms without a step once per company, with grouped telemetry.</summary>
