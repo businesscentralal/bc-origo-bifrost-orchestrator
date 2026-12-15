@@ -123,6 +123,37 @@ codeunit 10035565 "Copy Mapping Check ori"
         DeniedTables.Add(10077977); // Group Message Type ori
         DeniedTables.Add(10078383); // Bifrost Caller ori
         DeniedTables.Add(10077887); // Delete Setup ori
+        // Iceland gates: central inventory from Architect ruling 7733944114. IDs work without the app installed.
+        DeniedTables.Add(10077135); // Umsja Gate ori
+        DeniedTables.Add(10077137); // SMS Gate ori
+        DeniedTables.Add(10077138); // SMS Foreign Gate ori
+        DeniedTables.Add(10077144); // Umsja NatReg Gate ori
+        DeniedTables.Add(10077145); // Umsja DeltaMonthly Gate ori
+        DeniedTables.Add(10077360); // Iceland Ja Gate ori
+        DeniedTables.Add(10077427); // Iceland Payroll Calc ori
+        DeniedTables.Add(10077428); // Iceland Payroll Post ori
+        DeniedTables.Add(10077429); // Iceland Payroll File ori
+        DeniedTables.Add(10077430); // Iceland Payroll View ori
+        // Treasury main: permission gates and the table storing the Landsbankinn bearer token.
+        DeniedTables.Add(10035689); // Treasury Cert Gate ori
+        DeniedTables.Add(10035751); // Lbi Cards Token ori
+        DeniedTables.Add(10036200); // ExpCard Personal Gate ori
+        DeniedTables.Add(10036201); // ExpCard Posting Gate ori
+        DeniedTables.Add(10036370); // Treasury Payment Gate ori
+        DeniedTables.Add(10036371); // Treasury Foreign Pay Gate ori
+        DeniedTables.Add(10036372); // Treasury Claim Edit Gate ori
+        DeniedTables.Add(10036373); // Treasury Claim Pmt Gate ori
+        DeniedTables.Add(10036374); // Treasury Statement Gate ori
+        DeniedTables.Add(10036375); // Treasury Bill Gate ori
+        DeniedTables.Add(10036376); // Treasury Card Gate ori
+        DeniedTables.Add(10036377); // Treasury Document Gate ori
+        DeniedTables.Add(10036378); // Treasury Asset Gate ori
+        DeniedTables.Add(10036379); // Treasury Admin Gate ori
+        DeniedTables.Add(10036380); // Treasury Foreign Conf Gate ori
+        DeniedTables.Add(10036381); // Treasury Reverse Gate ori
+        DeniedTables.Add(10036383); // Card Charge Gate ori
+        DeniedTables.Add(10036384); // Card Token Gate ori
+        // DocEx main stores secrets in Foundation; its setup and credential-ID tables remain writable.
         if DeniedTables.Contains(TableNo) then
             exit(true);
         Clear(DeniedTables);
@@ -130,7 +161,7 @@ codeunit 10035565 "Copy Mapping Check ori"
         exit(DeniedTables.Contains(TableNo));
     end;
 
-    /// <summary>Feature apps append their permission, gate and credential tables to the Copy Table deny-list.</summary>
+    /// <summary>Other extensions append security tables to the central Copy Table deny-list.</summary>
     /// <param name="DeniedTables">Append table IDs; built-in denials are enforced independently.</param>
     [IntegrationEvent(false, false)]
     procedure OnCollectDeniedCopyTargets(var DeniedTables: List of [Integer])
@@ -332,13 +363,18 @@ codeunit 10035565 "Copy Mapping Check ori"
 
     local procedure ValidateView(var Mapping: Record "Copy Table Mapping ori")
     var
+        TempArgument: Record "Message Argument ori" temporary;
         FilterHelper: Codeunit "Request Page Parameters Helper";
         TempBlob: Codeunit "Temp Blob";
         Source: RecordRef;
+        SourceField: FieldRef;
+        Request: JsonObject;
+        Index: Integer;
     begin
         Source.Open(Mapping."Source Table ID");
         if Mapping."Source Table View" <> '' then begin
-            if not TrySetSourceView(Source, Mapping."Source Table View") then
+            Request.Add('tableView', Mapping."Source Table View");
+            if not TempArgument.ApplyTableView(Request, Source) then
                 Error(FilterErr, Source.Number);
             Mapping.SetViewAsFilter(Mapping."Source Table View");
         end else begin
@@ -349,13 +385,13 @@ codeunit 10035565 "Copy Mapping Check ori"
                     Error(FilterErr, Source.Number);
             end;
         end;
+        for Index := 1 to Source.FieldCount do begin
+            SourceField := Source.FieldIndex(Index);
+            if SourceField.GetFilter() <> '' then
+                if IsSensitive(Source.Number, SourceField.Number) then
+                    Error(FilterErr, Source.Number);
+        end;
         Source.Close();
-    end;
-
-    [TryFunction]
-    local procedure TrySetSourceView(var Source: RecordRef; View: Text)
-    begin
-        Source.SetView(View);
     end;
 
     /// <summary>Compares configuration only; system stamps, Version and tree maintenance do not invalidate previews.</summary>

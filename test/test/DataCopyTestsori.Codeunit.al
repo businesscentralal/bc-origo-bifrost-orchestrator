@@ -3095,7 +3095,8 @@ codeunit 96476 "Data Copy Tests ori"
         JobsBefore: Integer;
         Response: Text;
     begin
-        NativeSetup(Mapping, 1);
+        MsgSetup(Mapping, 1);
+        Mapping.Get(Mapping.ID);
         JobsBefore := Entry.Count();
         Bound.NativeSetPolicyCase(4);
         BindSubscription(Bound);
@@ -3114,6 +3115,68 @@ codeunit 96476 "Data Copy Tests ori"
         Assert.AreEqual(JobsBefore, Entry.Count(), 'No job entry');
         CopyRun.SetRange("Mapping ID", Mapping.ID);
         Assert.IsTrue(CopyRun.IsEmpty(), 'No run created');
+        MsgCleanup();
+    end;
+
+    /// <summary>#348: a protected filter is refused; removing only the filter permits the same open-field mapping.</summary>
+    [Test]
+    procedure AC348_ProtectedFilterRefusedWithoutOracle()
+    var
+        Mapping: Record "Copy Table Mapping ori";
+        Rule: Record "Copy Field Rule ori";
+        Target: Record "Copy Marker Target ori";
+        CopyRun: Record Origo.Bifrost.Orchestrator."Copy Table Run ori";
+        Bound: Codeunit "Data Copy Tests ori";
+        Check: Codeunit "Copy Mapping Check ori";
+        Engine: Codeunit "Internal Copy Table ori";
+        EmptyId: Guid;
+    begin
+        NativeSetup(Mapping, 2);
+        // The protected Value field is only a filter, not a copied field or match key.
+        Rule.Get(Mapping.ID, 2);
+        Rule.Delete(true);
+        Mapping.Get(Mapping.ID);
+        Mapping."Source Table View" := 'WHERE(2=CONST(ZX-LEAK-1))';
+        Bound.NativeSetPolicyCase(3);
+        BindSubscription(Bound);
+        asserterror Check.ValidateHeader(Mapping);
+        Assert.ExpectedError('InvalidFilter');
+        Assert.IsTrue(Target.IsEmpty(), 'Protected filter writes nothing');
+        Mapping."Source Table View" := '';
+        Clear(Mapping."Source Table Filter");
+        Mapping.Modify(true);
+        Commit();
+        Check.ValidateHeader(Mapping);
+        Engine.Execute(Mapping.ID, EmptyId, false, CopyRun);
+        Assert.AreEqual(CopyRun.Status::Completed, CopyRun.Status, 'No-filter mapping completes');
+        Assert.AreEqual(2, Target.Count(), 'No-filter mapping copies both source rows');
+        UnbindSubscription(Bound);
+        NativeCleanup();
+    end;
+
+    /// <summary>#348: the page action refuses a restricted selection before any copy or run write.</summary>
+    [Test]
+    procedure AC348_RestrictedPageSelectionWritesNothing()
+    var
+        Mapping: Record "Copy Table Mapping ori";
+        Target: Record "Copy Marker Target ori";
+        CopyRun: Record Origo.Bifrost.Orchestrator."Copy Table Run ori";
+        Bound: Codeunit "Data Copy Tests ori";
+        ListPage: TestPage "Copy Tables Mapping ori";
+        SetupModeRequiredLbl: Label 'Copy Table runs only in setup mode. Turn on setup mode to import data.', Comment = 'is-IS=Copy Table keyrist aðeins í uppsetningarham. Kveiktu á uppsetningarham til að flytja inn gögn.';
+    begin
+        NativeSetup(Mapping, 1);
+        Bound.NativeSetPolicyCase(1);
+        BindSubscription(Bound);
+        ListPage.OpenView();
+        ListPage.GoToRecord(Mapping);
+        asserterror ListPage.CopyTableData.Invoke();
+        Assert.ExpectedError(SetupModeRequiredLbl);
+        ListPage.Close();
+        UnbindSubscription(Bound);
+        Assert.IsTrue(Target.IsEmpty(), 'Page preflight writes no target rows');
+        CopyRun.SetRange("Mapping ID", Mapping.ID);
+        Assert.IsTrue(CopyRun.IsEmpty(), 'Page preflight creates no run');
         NativeCleanup();
     end;
 

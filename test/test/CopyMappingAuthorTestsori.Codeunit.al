@@ -1414,11 +1414,18 @@ codeunit 96474 "Copy Mapping Author Tests ori"
             10077914, 10078327, 10078326, 10078329, 10077913, 10077892, 10077895,
             10078338, 10077903, 10077904, 10077905, 10077906, 10077907, 10077975,
             10077976, 10077977, 10078383, 10077887);
+        Denied.AddRange(10077135, 10077137, 10077138, 10077144, 10077145, 10077360, 10077427, 10077428, 10077429, 10077430);
+        Denied.AddRange(10035689, 10035751, 10036200, 10036201, 10036370, 10036371, 10036372, 10036373, 10036374, 10036375, 10036376, 10036377, 10036378, 10036379, 10036380, 10036381, 10036383, 10036384);
         foreach TableNo in Denied do begin
             Assert.IsTrue(Check.IsDeniedTarget(TableNo), 'Deny-list table ' + Format(TableNo, 0, 9));
             asserterror Check.CheckTable(TableNo, true);
             Assert.ExpectedError('CopyPolicy');
         end;
+        // Check the exact app-ID inventory, including IDs whose apps are absent from the tenant.
+        for TableNo := 10035000 to 10078999 do
+            Assert.AreEqual(Denied.Contains(TableNo), Check.IsDeniedTarget(TableNo), 'Exact app deny-list ' + Format(TableNo, 0, 9));
+        Assert.IsFalse(Check.IsDeniedTarget(10036333), 'Treasury Card Token remains writable');
+        Assert.IsFalse(Check.IsDeniedTarget(10035690), 'Card Token Import remains writable');
         Assert.IsFalse(Check.IsDeniedTarget(10036590), 'DocEx non-secret credential identifiers remain allowed');
         Assert.IsFalse(Check.IsDeniedTarget(10035534), 'Below the Orchestrator table range');
         Assert.IsFalse(Check.IsDeniedTarget(10035635), 'Above the Orchestrator table range');

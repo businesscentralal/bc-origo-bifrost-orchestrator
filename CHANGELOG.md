@@ -1,13 +1,14 @@
 # Changelog
 
 ## Unreleased — #348 (in progress)
-- Copy Table uses native AL access with BC permissions and a central config/security target deny-list. Feature apps register additional gate tables through `Copy Mapping Check ori.OnCollectDeniedCopyTargets`.
+- Copy Table uses native AL access with BC permissions and a central config/security target deny-list. Iceland and Treasury gates and stored-secret tables are listed centrally by ID; other extensions can add tables through `Copy Mapping Check ori.OnCollectDeniedCopyTargets`. Treasury Card Token, Card Token Import and DocEx Credential Id remain writable.
 - Protected source or write-restricted target mappings require setup mode and foreground execution. Open mappings remain eligible for Enqueue; jobs reclassify before copying.
 - New checkpoints retain identities only; existing values and parent keys are read natively under BC permissions. Public copy results continue to contain aggregate counts and codes only.
 - Copy-run audit rows now freeze source/destination table IDs alongside the platform-created user and aggregate counts, so later mapping edits do not rewrite history.
 - Existing objects changed: codeunits 10035565, 10035624, 10035591, 10035578; enum 10035545; table 10035547 fields 16/17; tests 96474/96476. No new object IDs.
 - Requires Foundation 28.0.26.0 for setup-independent source-read and target-write classifiers. The exact security deny-list is checked before opening a target table; mixed selections retain their most restrictive setup requirement at each table boundary.
-- Verification pending: compatibility diagnostics disposition, restricted UI setup-context contract, and complete bilingual runtime evidence.
+- Source views retain Foundation validation and refuse filters on protected fields. Restricted page selections fail before writing; use `Orchestrator.CopyMapping.Run` in an approved setup-mode session for restricted mappings.
+- Verification pending: complete bilingual runtime evidence and the Foundation release pin tracked in #365.
 
 ## [Unreleased] — after 28.0.9
 

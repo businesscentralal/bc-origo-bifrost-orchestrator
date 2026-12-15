@@ -2890,9 +2890,9 @@
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit Copy Run Msg ori - Method GetKeywords - NamedType KeywordsLbl</note>
         </trans-unit>
         <trans-unit id="Codeunit 1602110963 - Method 3650283039 - NamedType 4056721322" size-unit="char" translate="yes" xml:space="preserve">
-          <source>Run works in Setup Mode for targets writable only in that mode. A queued Job Queue session has no Setup Mode; Enqueue accepts these targets, but its job fails with ORI-COPY-Policy.</source>
-          <target>Run virkar í uppsetningarham fyrir viðtökutöflur sem aðeins má skrifa í í þeim ham. Verkraðarlota er ekki í uppsetningarham; Enqueue samþykkir þessar viðtökutöflur, en verkið bregst með ORI-COPY-Policy.</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=Run virkar í uppsetningarham fyrir viðtökutöflur sem aðeins má skrifa í í þeim ham. Verkraðarlota er ekki í uppsetningarham; Enqueue samþykkir þessar viðtökutöflur, en verkið bregst með ORI-COPY-Policy.</note>
+          <source>Restricted mappings run through Orchestrator.CopyMapping.Run in an approved setup-mode session. Copy Table Data refuses a selection containing a restricted mapping before writing. Enqueue refuses restricted mappings with ForegroundOnly; open mappings can run without setup mode.</source>
+          <target>Takmarkaðar varpanir eru keyrðar með Orchestrator.CopyMapping.Run í samþykktri lotu í uppsetningarham. Afrita töflugögn hafnar vali sem inniheldur takmarkaða vörpun áður en nokkuð er skrifað. Enqueue hafnar takmörkuðum vörpunum með ForegroundOnly; opnar varpanir má keyra án uppsetningarhams.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Takmarkaðar varpanir eru keyrðar með Orchestrator.CopyMapping.Run í samþykktri lotu í uppsetningarham. Afrita töflugögn hafnar vali sem inniheldur takmarkaða vörpun áður en nokkuð er skrifað. Enqueue hafnar takmörkuðum vörpunum með ForegroundOnly; opnar varpanir má keyra án uppsetningarhams.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit Copy Run Msg ori - Method GetNotes - NamedType SetupModeLbl</note>
         </trans-unit>
         <trans-unit id="Codeunit 1602110963 - Method 79446908 - NamedType 895773054" size-unit="char" translate="yes" xml:space="preserve">
