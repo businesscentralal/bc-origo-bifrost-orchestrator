@@ -36,7 +36,6 @@ codeunit 96446 "Scheduler Wizard Reg Tests ori"
     var
         SchedulerSetup: Record "Scheduler Setup ori";
         ScheduledEntry: Record "Scheduled Entry ori";
-        ClientCredentials: Record "Client Credentials ori";
         BifrostSetup: Record "Setup ori";
         NavAppSetting: Record "NAV App Setting";
         GuidedExperience: Codeunit "Guided Experience";
@@ -62,7 +61,6 @@ codeunit 96446 "Scheduler Wizard Reg Tests ori"
         // [GIVEN] Fresh metadata and a snapshot of business/configuration tables; no consent or licence writes.
         TableIds.Add(Database::"Scheduler Setup ori");
         TableIds.Add(Database::"Scheduled Entry ori");
-        TableIds.Add(Database::"Client Credentials ori");
         TableIds.Add(Database::"Job Queue Entry");
         TableIds.Add(Database::"Setup ori");
         TableIds.Add(Database::"NAV App Setting");
@@ -77,7 +75,6 @@ codeunit 96446 "Scheduler Wizard Reg Tests ori"
         PermissionsLowered := LowerPermissions.HasChangedPermissions();
         HasBusinessAccess := SchedulerSetup.ReadPermission() or SchedulerSetup.WritePermission() or
             ScheduledEntry.ReadPermission() or ScheduledEntry.WritePermission() or
-            ClientCredentials.ReadPermission() or ClientCredentials.WritePermission() or
             BifrostSetup.WritePermission() or NavAppSetting.WritePermission();
 
         // [WHEN] Opening the standard page raises Guided Experience.OnRegisterAssistedSetup twice.
@@ -102,7 +99,7 @@ codeunit 96446 "Scheduler Wizard Reg Tests ori"
         LowerPermissions.StopLoggingNAVPermissions();
         GlobalLanguage(PreviousLanguage);
         Assert.IsTrue(PermissionsLowered, 'The permission mock must be active.');
-        Assert.IsFalse(HasBusinessAccess, 'Metadata registration must not grant scheduler, credential, consent or HTTP-setting access.');
+        Assert.IsFalse(HasBusinessAccess, 'Metadata registration must not grant scheduler, consent or HTTP-setting access.');
         Assert.AreEqual(0, FirstVisibleCount, 'Assisted Setup must hide a wizard the user cannot execute.');
         Assert.AreEqual(0, SecondVisibleCount, 'Repeated registration must not grant wizard visibility.');
         Assert.AreEqual(1, FirstCount, 'The scheduler wizard metadata must be registered once.');

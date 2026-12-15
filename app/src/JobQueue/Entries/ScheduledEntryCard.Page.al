@@ -89,11 +89,6 @@ page 10035544 "Scheduled Entry Card ori"
                     ApplicationArea = All;
                     ToolTip = 'Specifies if telemetry is emitted for every execution.', Comment = 'is-IS=Tilgreinir hvort fjarmælingar eru sendar á hverri keyrslu.';
                 }
-                field("Client Credentials Code"; Rec."Client Credentials Code")
-                {
-                    ApplicationArea = All;
-                    ToolTip = 'Specifies the Client Credentials Code to use for this orchestrator entry.', Comment = 'is-IS=Tilgreinir kóða biðlaraauðkenninga.';
-                }
                 field("Earliest Start Date/Time"; Rec."Earliest Start Date/Time")
                 {
                     ApplicationArea = All;
@@ -281,14 +276,8 @@ page 10035544 "Scheduled Entry Card ori"
                 trigger OnAction()
                 var
                     JobQueueHandler: Codeunit "Scheduler Handler ori";
-                    ApiClient: Codeunit "Scheduler API Client ori";
                 begin
                     Rec.TestField(Blocked, false);
-                    if ApiClient.Initialize(Rec) then begin
-                        ApiClient.CallUpdateJobQueueEntry(Rec);
-                        CurrPage.Update();
-                        exit;
-                    end;
                     Rec.DeleteJobQueueEntry();
                     JobQueueHandler.ScheduleTask(Rec);
                     CurrPage.Update();

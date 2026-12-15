@@ -1300,7 +1300,7 @@ codeunit 10035576 "Help ori"
         O.AppendLine('2. **Verify before every run, and before every schedule.** Call `Orchestrator.Playbook.Verify` after every change and fix every finding. `Orchestrator.Playbook.Run` and `Orchestrator.Playbook.Schedule` verify again and refuse with `PreconditionFailed` when an enabled step has an error, or a warning unless `ignoreWarnings` is true. Never pass `ignoreWarnings` to get past a warning you do not understand.');
         O.AppendLine('3. **Never write in a forEach without a per-record gate.** Every forEach write step that follows a forEach `Check` over the same array must set `Skip If Step Failed` to that `Check`. The Next Step edges apply once per step, not per item; without the gate the write runs for every item. See "Per-item decisions in a forEach" and the worked example "Per-record decision, then per-record write".');
         O.AppendLine('4. **Check that every message type and every role code you name exists.** `describe_message_type` or `Help.Implementation.Get` for a message type; `Data.Records.Get` on `Bifrost Language Model ori` for the `roleCode` of an `LLM.*` step. A code you remember or guess (`HAIKU`) may not exist in this company.');
-        O.AppendLine('5. **Use Data.Records.Get/Set for all CRUD** — reading/writing playbooks, steps, templates, credentials');
+        O.AppendLine('5. **Use Data.Records.Get/Set for all CRUD** — reading/writing playbooks, steps, templates');
         O.AppendLine('6. **Use action message types for operations** — Run, Restart, Schedule, etc.');
         O.AppendLine('7. **Always check logs after Run** — read Playbook Instance ori and Playbook Step Log ori to verify');
         O.AppendLine('8. **Step numbering convention** — use 10, 20, 30... (allows inserting steps between)');
@@ -1441,7 +1441,6 @@ codeunit 10035576 "Help ori"
         O.AppendLine('| Starting Time | StartingTime | Time | Start of daily window |');
         O.AppendLine('| Ending Time | EndingTime | Time | End of daily window |');
         O.AppendLine('| Next Run Date Formula | NextRunDateFormula | DateFormula | Next-run date calculation |');
-        O.AppendLine('| Client Credentials Code | ClientCredentialsCode | Code[50] | For API-based scheduling |');
         O.AppendLine('| Retry Policy | RetryPolicy | Enum Retry Policy ori | Always, Three Times, Never |');
         O.AppendLine('| Errors Since Last Success | ErrorsSinceLastSuccess | Integer | Error counter; default 0 |');
         O.AppendLine('');

@@ -99,7 +99,7 @@ codeunit 10035556 "SE Restart Msg ori" implements "Msg Interface ori", "Msg Disc
         Parts: Codeunit "Orch B1 Contract Parts ori";
     begin
         Parts.AddScheduledEntryErrors(Errors);
-        Parts.AddRuntimeError(Errors, 'The Job Queue Entry cannot be restarted or created.', 'Check the entry''s object to run, its client credentials and the scheduler setup.');
+        Parts.AddRuntimeError(Errors, 'The Job Queue Entry cannot be restarted or created.', 'Check the entry''s object to run and the scheduler setup.');
         exit(true);
     end;
 

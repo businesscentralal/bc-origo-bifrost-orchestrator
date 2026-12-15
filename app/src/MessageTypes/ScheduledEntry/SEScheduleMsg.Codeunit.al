@@ -88,7 +88,7 @@ codeunit 10035581 "SE Schedule Msg ori" implements "Msg Interface ori", "Msg Dis
     begin
         Parts.AddScheduledEntryErrors(Errors);
         Parts.AddRuntimeError(Errors, 'The entry is blocked (Business Central''s TestField error on Blocked).', 'Unblock the entry first.');
-        Parts.AddRuntimeError(Errors, 'The scheduling API call or the local scheduling fails.', 'Check the entry''s client credentials and the scheduler setup.');
+        Parts.AddRuntimeError(Errors, 'The local scheduling fails.', 'Check the entry''s object to run and the scheduler setup.');
         exit(true);
     end;
 
@@ -96,7 +96,7 @@ codeunit 10035581 "SE Schedule Msg ori" implements "Msg Interface ori", "Msg Dis
     var
         Parts: Codeunit "Orch B1 Contract Parts ori";
     begin
-        Effect := Parts.CommittingEffect('Rebuilds the Job Queue schedule of the orchestrator entry. With client credentials the scheduling API commits the change in its own session; otherwise the Job Queue Entry is deleted and created again.', false);
+        Effect := Parts.CommittingEffect('Rebuilds the Job Queue schedule of the orchestrator entry. The Job Queue Entry is deleted and created again in the session of the caller.', false);
         exit(true);
     end;
 

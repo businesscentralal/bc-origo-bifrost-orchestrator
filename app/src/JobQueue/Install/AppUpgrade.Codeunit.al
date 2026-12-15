@@ -3,6 +3,7 @@
 /// </summary>
 namespace Origo.Bifrost.Orchestrator;
 
+using Origo.Bifrost;
 using System.DataAdministration;
 using System.Environment.Configuration;
 using System.Upgrade;
@@ -31,11 +32,60 @@ codeunit 10035538 "App Upgrade ori"
         SetDefaultTypeToCodeunit();
         RegisterRetentionPolicies();
         DropLegacySecretKeys();
+        RemoveClientCredentials();
         RegisterSecrets();
         SetCommitAfterStepOnExistingSteps();
         ConvertLegacyFieldMappings();
         RemoveOrphanStepRows();
         RearmManagementJob();
+    end;
+
+    /// <summary>
+    /// Issue #350: the Client Credentials feature is removed. Once per company, under its own upgrade tag and in one
+    /// transaction: (1) unregister every CREDENTIAL-* secret of this app (value and registry row), (2) blank field 280 on
+    /// every Scheduled Entry, (3) empty the obsolete Client Credentials table. No secret value is ever read.
+    /// </summary>
+    internal procedure RemoveClientCredentials()
+    var
+        AppSecret: Record "App Secret ori";
+        ScheduledEntry: Record "Scheduled Entry ori";
+        ClientCredentials: Record "Client Credentials ori";
+        SecretStore: Codeunit "Secret Store ori";
+        Secrets: Codeunit "Secrets ori";
+        UpgradeTag: Codeunit "Upgrade Tag";
+        SecretCodes: List of [Code[50]];
+        SecretCode: Code[50];
+        CustomDimensions: Dictionary of [Text, Text];
+        RemovedCount: Integer;
+        CredentialSecretFilterTok: Label 'CREDENTIAL-*', Locked = true;
+        RemoveClientCredentialsTagTok: Label 'ORI-350-REMOVE-CLIENT-CREDENTIALS-20261215', Locked = true;
+        RemovedTelemetryTok: Label 'Client credentials removal unregistered secret registrations.', Locked = true;
+    begin
+        if UpgradeTag.HasUpgradeTag(RemoveClientCredentialsTagTok) then
+            exit;
+
+        AppSecret.SetLoadFields("Secret Code");
+        AppSecret.SetRange("App Id", Secrets.GetAppId());
+        AppSecret.SetFilter("Secret Code", CredentialSecretFilterTok);
+        AppSecret.ReadIsolation := IsolationLevel::ReadCommitted;
+        if AppSecret.FindSet() then
+            repeat
+                SecretCodes.Add(AppSecret."Secret Code");
+            until AppSecret.Next() = 0;
+        foreach SecretCode in SecretCodes do begin
+            SecretStore.Unregister(Secrets.GetAppId(), SecretCode);
+            RemovedCount += 1;
+        end;
+
+        ScheduledEntry.SetFilter("Client Credentials Code", '<>%1', '');
+        ScheduledEntry.ModifyAll("Client Credentials Code", '', false);
+        ClientCredentials.DeleteAll(false);
+
+        if RemovedCount > 0 then begin
+            CustomDimensions.Add('RemovedRegistrations', Format(RemovedCount));
+            Session.LogMessage('O4NJQS-0350', RemovedTelemetryTok, Verbosity::Normal, DataClassification::SystemMetadata, TelemetryScope::All, CustomDimensions);
+        end;
+        UpgradeTag.SetUpgradeTag(RemoveClientCredentialsTagTok);
     end;
 
     /// <summary>Removes legacy conditions and field transforms without a step once per company, with grouped telemetry.</summary>

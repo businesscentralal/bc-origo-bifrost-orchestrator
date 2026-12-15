@@ -4084,9 +4084,9 @@
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit Orchestrator App Status ori - NamedType OpenSetupTxt</note>
         </trans-unit>
         <trans-unit id="Codeunit 1444206753 - NamedType 2699712375" size-unit="char" translate="yes" xml:space="preserve">
-          <source>Setup readiness checks the setup record and configured Job Queue user. Use Orchestrator.Status.Get for running status. Notifications and client credentials are optional.</source>
-          <target>Staða uppsetningar byggist á uppsetningarfærslu og völdum notanda vinnsluraða. Notaðu Orchestrator.Status.Get fyrir keyrslustöðu. Tilkynningar og biðlaraauðkenni eru valfrjáls.</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=Staða uppsetningar byggist á uppsetningarfærslu og völdum notanda vinnsluraða. Notaðu Orchestrator.Status.Get fyrir keyrslustöðu. Tilkynningar og biðlaraauðkenni eru valfrjáls.</note>
+          <source>Setup readiness checks the setup record and configured Job Queue user. Use Orchestrator.Status.Get for running status. Notifications are optional.</source>
+          <target>Staða uppsetningar byggist á uppsetningarfærslu og völdum notanda vinnsluraða. Notaðu Orchestrator.Status.Get fyrir keyrslustöðu. Tilkynningar eru valfrjálsar.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Staða uppsetningar byggist á uppsetningarfærslu og völdum notanda vinnsluraða. Notaðu Orchestrator.Status.Get fyrir keyrslustöðu. Tilkynningar eru valfrjálsar.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit Orchestrator App Status ori - NamedType SetupScopeTxt</note>
         </trans-unit>
         <trans-unit id="Codeunit 1444206753 - NamedType 3290405335" size-unit="char" translate="yes" xml:space="preserve">
@@ -6279,18 +6279,6 @@
           <note from="Developer" annotates="general" priority="2">%1 = Last Run DateTime, %2 = New Run DateTime, %3 = Skip Boolean, is-IS=Síðasta keyrsla: %1, Næsta keyrsla: %2, Sleppa: %3</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit Schedule Calc ori - Method JobQueueDispatcher_OnBeforeRun - NamedType ActivityDescriptionTok</note>
         </trans-unit>
-        <trans-unit id="Codeunit 2690727118 - NamedType 909536863" size-unit="char" translate="yes" xml:space="preserve">
-          <source>No response received from API call for orchestrator entry %1.</source>
-          <target>Ekkert svar barst frá API-kalli fyrir vinnsluraðarafærslu %1.</target>
-          <note from="Developer" annotates="general" priority="2">%1 = Orchestrator Entry ID||is-IS=Ekkert svar barst frá API-kalli fyrir vinnsluraðarafærslu %1.</note>
-          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Scheduler API Client ori - NamedType ApiCallNoResponseErr</note>
-        </trans-unit>
-        <trans-unit id="Codeunit 2690727118 - NamedType 4288808506" size-unit="char" translate="yes" xml:space="preserve">
-          <source>Failed to acquire OAuth2 token for client credentials code %1.</source>
-          <target>Ekki tókst að sækja OAuth2-tóka fyrir auðkenniskóða %1.</target>
-          <note from="Developer" annotates="general" priority="2">%1 = Client Credentials Code||is-IS=Ekki tókst að sækja OAuth2-tóka fyrir auðkenniskóða %1.</note>
-          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Scheduler API Client ori - NamedType FailedToAcquireTokenErr</note>
-        </trans-unit>
         <trans-unit id="Codeunit 644407197 - NamedType 269697657" maxwidth="30" size-unit="char" translate="yes" xml:space="preserve">
           <source>Job Queue Orchestrator</source>
           <target>Vinnsluraðari</target>
@@ -6548,18 +6536,6 @@
           <target>Telegram-vélmennislykill hefur ekki verið skráður. Opnaðu uppsetningu Bifröst stjórnandans og skráðu hann.</target>
           <note from="Developer" annotates="general" priority="2">is-IS=Telegram-vélmennislykill hefur ekki verið skráður. Opnaðu uppsetningu Bifröst stjórnandans og skráðu hann.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit Secrets ori - NamedType BotTokenNotSetErr</note>
-        </trans-unit>
-        <trans-unit id="Codeunit 4100043099 - NamedType 3987857436" size-unit="char" translate="yes" xml:space="preserve">
-          <source>OAuth 2.0 client id of client credentials %1.</source>
-          <target>OAuth 2.0 biðlaraauðkenni fyrir auðkenni biðlara %1.</target>
-          <note from="Developer" annotates="general" priority="2">%1 = client credentials code, is-IS=OAuth 2.0 biðlaraauðkenni fyrir auðkenni biðlara %1.</note>
-          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Secrets ori - NamedType ClientIdDescriptionLbl</note>
-        </trans-unit>
-        <trans-unit id="Codeunit 4100043099 - NamedType 1435138637" size-unit="char" translate="yes" xml:space="preserve">
-          <source>OAuth 2.0 client secret of client credentials %1.</source>
-          <target>OAuth 2.0 leyniorð biðlara fyrir auðkenni biðlara %1.</target>
-          <note from="Developer" annotates="general" priority="2">%1 = client credentials code, is-IS=OAuth 2.0 leyniorð biðlara fyrir auðkenni biðlara %1.</note>
-          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Secrets ori - NamedType ClientSecretDescriptionLbl</note>
         </trans-unit>
         <trans-unit id="Codeunit 4100043099 - NamedType 3684101241" size-unit="char" translate="yes" xml:space="preserve">
           <source>Telegram bot token used to send Bifrost Orchestrator notifications.</source>
@@ -7413,24 +7389,6 @@
           <note from="Developer" annotates="general" priority="2">is-IS=Spjald auðkenni biðlara</note>
           <note from="Xliff Generator" annotates="general" priority="3">Page Credentials Card ori - Property Caption</note>
         </trans-unit>
-        <trans-unit id="Page 3564186828 - NamedType 444195844" size-unit="char" translate="yes" xml:space="preserve">
-          <source>Remove the stored client id and client secret of client credentials %1?</source>
-          <target>Fjarlægja geymt biðlaraauðkenni og leyniorð biðlara fyrir auðkenni biðlara %1?</target>
-          <note from="Developer" annotates="general" priority="2">%1 = client credentials code, is-IS=Fjarlægja geymt biðlaraauðkenni og leyniorð biðlara fyrir auðkenni biðlara %1?</note>
-          <note from="Xliff Generator" annotates="general" priority="3">Page Credentials Card ori - NamedType ConfirmClearSecretsQst</note>
-        </trans-unit>
-        <trans-unit id="Page 3564186828 - NamedType 1999041823" size-unit="char" translate="yes" xml:space="preserve">
-          <source>Not set</source>
-          <target>Ekki skráð</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=Ekki skráð</note>
-          <note from="Xliff Generator" annotates="general" priority="3">Page Credentials Card ori - NamedType NotSetLbl</note>
-        </trans-unit>
-        <trans-unit id="Page 3564186828 - NamedType 1653650412" size-unit="char" translate="yes" xml:space="preserve">
-          <source>Set</source>
-          <target>Skráð</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=Skráð</note>
-          <note from="Xliff Generator" annotates="general" priority="3">Page Credentials Card ori - NamedType SetLbl</note>
-        </trans-unit>
         <trans-unit id="Page 3564186828 - Control 2445482498 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
           <source>General</source>
           <target>Almennt</target>
@@ -7449,101 +7407,11 @@
           <note from="Developer" annotates="general" priority="2">is-IS=Tilgreinir lýsingu á þessu auðkennispari.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Page Credentials Card ori - Control Description - Property ToolTip</note>
         </trans-unit>
-        <trans-unit id="Page 3564186828 - Control 1446995958 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
-          <source>Secrets</source>
-          <target>Leyndarmál</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=Leyndarmál</note>
-          <note from="Xliff Generator" annotates="general" priority="3">Page Credentials Card ori - Control SecretsGroup - Property Caption</note>
-        </trans-unit>
-        <trans-unit id="Page 3564186828 - Control 2047962726 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
-          <source>Specifies whether the OAuth 2.0 client id has been entered. Use Set Client ID to enter it.</source>
-          <target>Tilgreinir hvort OAuth 2.0 biðlaraauðkenni hafi verið skráð. Notaðu Skrá auðkenni biðlara til að skrá það.</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=Tilgreinir hvort OAuth 2.0 biðlaraauðkenni hafi verið skráð. Notaðu Skrá auðkenni biðlara til að skrá það.</note>
-          <note from="Xliff Generator" annotates="general" priority="3">Page Credentials Card ori - Control ClientIdStatusField - Property ToolTip</note>
-        </trans-unit>
-        <trans-unit id="Page 3564186828 - Control 2047962726 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
-          <source>Client ID</source>
-          <target>Auðkenni biðlara</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=Auðkenni biðlara</note>
-          <note from="Xliff Generator" annotates="general" priority="3">Page Credentials Card ori - Control ClientIdStatusField - Property Caption</note>
-        </trans-unit>
-        <trans-unit id="Page 3564186828 - Control 1029388635 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
-          <source>Specifies whether the OAuth 2.0 client secret has been entered. Use Set Client Secret to enter it.</source>
-          <target>Tilgreinir hvort OAuth 2.0 leyniorð biðlara hafi verið skráð. Notaðu Skrá leyniorð biðlara til að skrá það.</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=Tilgreinir hvort OAuth 2.0 leyniorð biðlara hafi verið skráð. Notaðu Skrá leyniorð biðlara til að skrá það.</note>
-          <note from="Xliff Generator" annotates="general" priority="3">Page Credentials Card ori - Control ClientSecretStatusField - Property ToolTip</note>
-        </trans-unit>
-        <trans-unit id="Page 3564186828 - Control 1029388635 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
-          <source>Client Secret</source>
-          <target>Leyniorð biðlara</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=Leyniorð biðlara</note>
-          <note from="Xliff Generator" annotates="general" priority="3">Page Credentials Card ori - Control ClientSecretStatusField - Property Caption</note>
-        </trans-unit>
-        <trans-unit id="Page 3564186828 - Action 1040269973 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
-          <source>Secrets</source>
-          <target>Leyndarmál</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=Leyndarmál</note>
-          <note from="Xliff Generator" annotates="general" priority="3">Page Credentials Card ori - Action SecretActions - Property Caption</note>
-        </trans-unit>
-        <trans-unit id="Page 3564186828 - Action 3929932560 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
-          <source>Remove the stored client id and client secret of this credential pair.</source>
-          <target>Fjarlægja geymt biðlaraauðkenni og leyniorð biðlara fyrir þetta auðkennispar.</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=Fjarlægja geymt biðlaraauðkenni og leyniorð biðlara fyrir þetta auðkennispar.</note>
-          <note from="Xliff Generator" annotates="general" priority="3">Page Credentials Card ori - Action ClearSecrets - Property ToolTip</note>
-        </trans-unit>
-        <trans-unit id="Page 3564186828 - Action 3929932560 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
-          <source>Clear Secrets</source>
-          <target>Hreinsa leyndarmál</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=Hreinsa leyndarmál</note>
-          <note from="Xliff Generator" annotates="general" priority="3">Page Credentials Card ori - Action ClearSecrets - Property Caption</note>
-        </trans-unit>
-        <trans-unit id="Page 3564186828 - Action 2849609834 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
-          <source>Enter the OAuth 2.0 client id. The value is stored in the Bifrost secret store and is never shown again.</source>
-          <target>Skrá OAuth 2.0 biðlaraauðkenni. Gildið er geymt í leyndarmálageymslu Bifröst og er aldrei sýnt aftur.</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=Skrá OAuth 2.0 biðlaraauðkenni. Gildið er geymt í leyndarmálageymslu Bifröst og er aldrei sýnt aftur.</note>
-          <note from="Xliff Generator" annotates="general" priority="3">Page Credentials Card ori - Action SetClientId - Property ToolTip</note>
-        </trans-unit>
-        <trans-unit id="Page 3564186828 - Action 2849609834 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
-          <source>Set Client ID</source>
-          <target>Skrá auðkenni biðlara</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=Skrá auðkenni biðlara</note>
-          <note from="Xliff Generator" annotates="general" priority="3">Page Credentials Card ori - Action SetClientId - Property Caption</note>
-        </trans-unit>
-        <trans-unit id="Page 3564186828 - Action 2167919815 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
-          <source>Enter the OAuth 2.0 client secret. The value is stored in the Bifrost secret store and is never shown again.</source>
-          <target>Skrá OAuth 2.0 leyniorð biðlara. Gildið er geymt í leyndarmálageymslu Bifröst og er aldrei sýnt aftur.</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=Skrá OAuth 2.0 leyniorð biðlara. Gildið er geymt í leyndarmálageymslu Bifröst og er aldrei sýnt aftur.</note>
-          <note from="Xliff Generator" annotates="general" priority="3">Page Credentials Card ori - Action SetClientSecret - Property ToolTip</note>
-        </trans-unit>
-        <trans-unit id="Page 3564186828 - Action 2167919815 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
-          <source>Set Client Secret</source>
-          <target>Skrá leyniorð biðlara</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=Skrá leyniorð biðlara</note>
-          <note from="Xliff Generator" annotates="general" priority="3">Page Credentials Card ori - Action SetClientSecret - Property Caption</note>
-        </trans-unit>
-        <trans-unit id="Page 3564186828 - Action 3383493608 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
-          <source>Process</source>
-          <target>Vinna</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=Vinna</note>
-          <note from="Xliff Generator" annotates="general" priority="3">Page Credentials Card ori - Action Category_Process - Property Caption</note>
-        </trans-unit>
         <trans-unit id="Page 1550786570 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
           <source>Client Credentials</source>
           <target>Auðkenni biðlara</target>
           <note from="Developer" annotates="general" priority="2">is-IS=Auðkenni biðlara</note>
           <note from="Xliff Generator" annotates="general" priority="3">Page Credentials List ori - Property Caption</note>
-        </trans-unit>
-        <trans-unit id="Page 1550786570 - NamedType 1999041823" size-unit="char" translate="yes" xml:space="preserve">
-          <source>Not set</source>
-          <target>Ekki skráð</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=Ekki skráð</note>
-          <note from="Xliff Generator" annotates="general" priority="3">Page Credentials List ori - NamedType NotSetLbl</note>
-        </trans-unit>
-        <trans-unit id="Page 1550786570 - NamedType 1653650412" size-unit="char" translate="yes" xml:space="preserve">
-          <source>Set</source>
-          <target>Skráð</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=Skráð</note>
-          <note from="Xliff Generator" annotates="general" priority="3">Page Credentials List ori - NamedType SetLbl</note>
         </trans-unit>
         <trans-unit id="Page 1550786570 - Control 3004954119 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
           <source>Specifies the unique code for this client credential pair.</source>
@@ -7556,18 +7424,6 @@
           <target>Tilgreinir lýsingu á þessu auðkennispari.</target>
           <note from="Developer" annotates="general" priority="2">is-IS=Tilgreinir lýsingu á þessu auðkennispari.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Page Credentials List ori - Control Description - Property ToolTip</note>
-        </trans-unit>
-        <trans-unit id="Page 1550786570 - Control 228036781 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
-          <source>Specifies whether both the client id and the client secret have been entered. Open the card to enter them.</source>
-          <target>Tilgreinir hvort bæði biðlaraauðkenni og leyniorð biðlara hafi verið skráð. Opnaðu spjaldið til að skrá þau.</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=Tilgreinir hvort bæði biðlaraauðkenni og leyniorð biðlara hafi verið skráð. Opnaðu spjaldið til að skrá þau.</note>
-          <note from="Xliff Generator" annotates="general" priority="3">Page Credentials List ori - Control SecretsStatusField - Property ToolTip</note>
-        </trans-unit>
-        <trans-unit id="Page 1550786570 - Control 228036781 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
-          <source>Secrets</source>
-          <target>Leyndarmál</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=Leyndarmál</note>
-          <note from="Xliff Generator" annotates="general" priority="3">Page Credentials List ori - Control SecretsStatusField - Property Caption</note>
         </trans-unit>
         <trans-unit id="Page 104719386 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
           <source>Job Queue Entries API</source>
@@ -9177,12 +9033,6 @@
           <note from="Developer" annotates="general" priority="2">is-IS=Tilgreinir hvort færslan sé lokuð.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Page Sched. Entry Subform ori - Control Blocked - Property ToolTip</note>
         </trans-unit>
-        <trans-unit id="Page 3300858647 - Control 1873319704 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
-          <source>Specifies the Client Credentials Code to use for this orchestrator entry.</source>
-          <target>Tilgreinir kóða auðkenningar.</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=Tilgreinir kóða auðkenningar.</note>
-          <note from="Xliff Generator" annotates="general" priority="3">Page Sched. Entry Subform ori - Control Client Credentials Code - Property ToolTip</note>
-        </trans-unit>
         <trans-unit id="Page 3300858647 - Control 3461834954 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
           <source>Specifies the value of the Description field.</source>
           <target>Tilgreinir lýsingu.</target>
@@ -9633,12 +9483,6 @@
           <note from="Developer" annotates="general" priority="2">is-IS=Tilgreinir hvort vinnsluraðarfærslan sé lokuð.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Page Scheduled Entry Card ori - Control Blocked - Property ToolTip</note>
         </trans-unit>
-        <trans-unit id="Page 2105910135 - Control 1873319704 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
-          <source>Specifies the Client Credentials Code to use for this orchestrator entry.</source>
-          <target>Tilgreinir kóða biðlaraauðkenninga.</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=Tilgreinir kóða biðlaraauðkenninga.</note>
-          <note from="Xliff Generator" annotates="general" priority="3">Page Scheduled Entry Card ori - Control Client Credentials Code - Property ToolTip</note>
-        </trans-unit>
         <trans-unit id="Page 2105910135 - Control 3461834954 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
           <source>Specifies a description of the job queue orchestrator entry.</source>
           <target>Tilgreinir lýsingu vinnsluraðarfærslu.</target>
@@ -9998,18 +9842,6 @@
           <target>Vinnsluraðafærslur</target>
           <note from="Developer" annotates="general" priority="2">is-IS=Vinnsluraðafærslur</note>
           <note from="Xliff Generator" annotates="general" priority="3">Page Scheduler Setup ori - Action JobQueueEntries - Property Caption</note>
-        </trans-unit>
-        <trans-unit id="Page 778417224 - Action 4131186053 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
-          <source>Manage client credentials for external service authentication.</source>
-          <target>Stjórna auðkennum biðlara fyrir ytri þjónustuvottun.</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=Stjórna auðkennum biðlara fyrir ytri þjónustuvottun.</note>
-          <note from="Xliff Generator" annotates="general" priority="3">Page Scheduler Setup ori - Action JQCredentials - Property ToolTip</note>
-        </trans-unit>
-        <trans-unit id="Page 778417224 - Action 4131186053 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
-          <source>Client Credentials</source>
-          <target>Auðkenni biðlara</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=Auðkenni biðlara</note>
-          <note from="Xliff Generator" annotates="general" priority="3">Page Scheduler Setup ori - Action JQCredentials - Property Caption</note>
         </trans-unit>
         <trans-unit id="Page 778417224 - Action 3732935745 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
           <source>View the execution log for playbook runs.</source>
@@ -13366,9 +13198,9 @@
           <note from="Xliff Generator" annotates="general" priority="3">PageExtension JobQueueEntryCard.PageExt ori - Control Scheduler Enabled ori - Property ToolTip</note>
         </trans-unit>
         <trans-unit id="PageExtension 1348529347 - Action 1837510643 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve" al-object-target="Page 859178725">
-          <source>Configure Bifrost Orchestrator: job queue scheduling, playbooks, client credentials and secrets.</source>
-          <target>Stilla Bifröst stjórnandann: tímasetningu vinnsluraða, keðjur, auðkenni biðlara og leyndarmál.</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=Stilla Bifröst stjórnandann: tímasetningu vinnsluraða, keðjur, auðkenni biðlara og leyndarmál.</note>
+          <source>Configure Bifrost Orchestrator: job queue scheduling, playbooks and secrets.</source>
+          <target>Stilla Bifröst stjórnandann: tímasetningu vinnsluraða, keðjur og leyndarmál.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Stilla Bifröst stjórnandann: tímasetningu vinnsluraða, keðjur og leyndarmál.</note>
           <note from="Xliff Generator" annotates="general" priority="3">PageExtension Overview Orchestrator ori - Action OrchestratorSetup - Property ToolTip</note>
         </trans-unit>
         <trans-unit id="PageExtension 1348529347 - Action 1837510643 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve" al-object-target="Page 859178725">
@@ -13546,9 +13378,9 @@
           <note from="Xliff Generator" annotates="general" priority="3">PageExtension Setup JQ ori - Action TableDataWorksheet - Property Caption</note>
         </trans-unit>
         <trans-unit id="PageExtension 2327273444 - Action 1837510643 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve" al-object-target="Page 1243421685">
-          <source>Configure Bifrost Orchestrator: job queue scheduling, playbooks, client credentials and secrets.</source>
-          <target>Stilla Bifröst stjórnandann: tímasetningu vinnsluraða, keðjur, auðkenni biðlara og leyndarmál.</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=Stilla Bifröst stjórnandann: tímasetningu vinnsluraða, keðjur, auðkenni biðlara og leyndarmál.</note>
+          <source>Configure Bifrost Orchestrator: job queue scheduling, playbooks and secrets.</source>
+          <target>Stilla Bifröst stjórnandann: tímasetningu vinnsluraða, keðjur og leyndarmál.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Stilla Bifröst stjórnandann: tímasetningu vinnsluraða, keðjur og leyndarmál.</note>
           <note from="Xliff Generator" annotates="general" priority="3">PageExtension Setup JQ ori - Action OrchestratorSetup - Property ToolTip</note>
         </trans-unit>
         <trans-unit id="PageExtension 2327273444 - Action 1837510643 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve" al-object-target="Page 1243421685">
