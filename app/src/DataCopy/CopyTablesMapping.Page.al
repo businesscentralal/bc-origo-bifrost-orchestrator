@@ -111,14 +111,19 @@ page 10035612 "Copy Tables Mapping ori"
                 trigger OnAction()
                 var
                     CopyTableMapping: Record "Copy Table Mapping ori";
+                    CopyTask: Codeunit "Copy Table Task ori";
+                    RestrictedRun: Boolean;
                     CopyDataQst: Label 'Copy data for %1 table(s)?', Comment = '%1 = No. of tables selected, is-IS=Afrita gögn fyrir %1 töflu(r)?';
                 begin
                     CurrPage.SetSelectionFilter(CopyTableMapping);
+                    RestrictedRun := CopyTask.IsRestrictedSelection(CopyTableMapping);
+                    CopyTask.CheckMappingsContext(CopyTableMapping);
                     if not Confirm(CopyDataQst, true, CopyTableMapping.Count()) then
                         exit;
                     TableMappingEvents.BeforeDataCopy();
                     if CopyTableMapping.FindSet() then
                         repeat
+                            CopyTask.CheckRunBoundary(CopyTableMapping, RestrictedRun);
                             CopyTableMapping.CopyTableData(true);
                             Commit();
                         until CopyTableMapping.Next() = 0;

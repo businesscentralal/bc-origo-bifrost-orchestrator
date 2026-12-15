@@ -68,6 +68,14 @@ table 10035547 "Copy Table Run ori"
         {
             Caption = 'Session Unique ID', Comment = 'is-IS=Einkvæmt setukenni';
         }
+        field(16; "Source Table ID"; Integer)
+        {
+            Caption = 'Source Table ID', Comment = 'is-IS=Töflukenni upprunastaðar';
+        }
+        field(17; "Destination Table ID"; Integer)
+        {
+            Caption = 'Destination Table ID', Comment = 'is-IS=Töflukenni viðtökustaðar';
+        }
     }
     keys
     {

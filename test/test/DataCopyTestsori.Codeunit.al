@@ -24,6 +24,8 @@ codeunit 96476 "Data Copy Tests ori"
     EventSubscriberInstance = Manual;
     var
         Assert: Codeunit "Library Assert";
+        ForegroundOnlyExpectedLbl: Label 'Setup mode is on. Turn it off to queue the copy, or run the copy in the foreground with Orchestrator.CopyMapping.Run.', Locked = true;
+        ForegroundOnlyIcelandicTok: Label 'Kveikt er á uppsetningarham. Slökktu á honum til að setja afritun í biðröð eða keyrðu hana í forgrunni með Orchestrator.CopyMapping.Run.', Locked = true;
         PlaybookTok: Label 'BIFT-285-PB', Locked = true;
         EnqueueTemplateTok: Label '{"code":"%1","expectedCount":2,"version":%2}', Locked = true;
 
@@ -202,7 +204,7 @@ codeunit 96476 "Data Copy Tests ori"
         Mapping.Modify(false);
         Commit();
         asserterror Mapping.CopyTableData(true);
-        Assert.ExpectedError('ORI-COPY-Policy');
+        Assert.ExpectedError('ORI-COPY-SetupModeRequired');
         Assert.IsFalse(Parent.Get(Prefix + '1'), 'Refused destination remains absent');
         Mapping.Get(Mapping.ID);
         Assert.AreEqual(0DT, Mapping."Last Copy Time", 'A refused copy is not stamped');
@@ -1352,7 +1354,7 @@ codeunit 96476 "Data Copy Tests ori"
         UnbindSubscription(Bound);
         Assert.AreEqual(CopyRun.Status::Stopped, CopyRun.Status, 'Boundary stop recorded');
         if Action = 6 then
-            Assert.AreEqual(CopyRun."Issue Code"::Policy, CopyRun."Issue Code", 'Source policy loss is coded');
+            Assert.AreEqual(CopyRun."Issue Code"::SetupModeRequired, CopyRun."Issue Code", 'Source protection requires setup at the boundary');
         if LastBatch then
             Assert.AreEqual(3, Target.Count(), 'Last batch committed')
         else
@@ -1426,6 +1428,8 @@ codeunit 96476 "Data Copy Tests ori"
                 NativeRestrictSource := true;
             7:
                 NativeCompeteBetweenBatches(MappingId, RunId);
+            8:
+                ClassifierFailure := true;
         end;
         Commit();
     end;
@@ -1748,6 +1752,8 @@ codeunit 96476 "Data Copy Tests ori"
     [EventSubscriber(ObjectType::Table, Database::Origo.Bifrost."Message Argument ori", 'OnAfterIsTableReadRestrictedForDataRecords', '', false, false)]
     local procedure NativeSourcePolicy(TableNo: Integer; var IsRestricted: Boolean)
     begin
+        if BoundaryFailure and (TableNo = Database::"Copy Marker Line Source ori") then
+            Error('CLASSIFIER_348 ZX-CLASSIFIER-348');
         if NativeRestrictSource and (TableNo = Database::"Copy Marker Source ori") then
             IsRestricted := true;
         // #338: read-restrict the copy target only. NativeRestrictTarget stays the write-restriction flag.
@@ -2421,12 +2427,12 @@ codeunit 96476 "Data Copy Tests ori"
         // (i) a protected or write-restricted target
         Bound.NativeSetPolicyCase(1);
         BindSubscription(Bound);
-        MsgAssertR1Refusal(Mapping, 'Policy');
+        MsgAssertR1Refusal(Mapping, 'SetupModeRequired');
         UnbindSubscription(Bound);
         // (iii) a rule from a sensitive field to an open field
         Bound.NativeSetPolicyCase(3);
         BindSubscription(Bound);
-        MsgAssertR1Refusal(Mapping, 'ClassificationDowngrade');
+        MsgAssertR1Refusal(Mapping, 'SetupModeRequired');
         UnbindSubscription(Bound);
         Assert.IsTrue(Target.IsEmpty(), 'R1 refusals wrote nothing');
         Assert.AreEqual(JobsBefore, Job.Count(), 'R1 refusals enqueued nothing');
@@ -2863,6 +2869,204 @@ codeunit 96476 "Data Copy Tests ori"
         MsgCleanup();
     end;
 
+    /// <summary>#348: protected-source and restricted-target Enqueue share the exact setup-required response in both languages.</summary>
+    [Test]
+    procedure AC348_RestrictedEnqueueContract()
+    var
+        Mapping: Record "Copy Table Mapping ori";
+        Bound: Codeunit "Data Copy Tests ori";
+        Response: JsonObject;
+        LanguageId: Integer;
+        SavedLanguage: Integer;
+        PolicyCase: Integer;
+        Languages: List of [Integer];
+        Written: Text;
+    begin
+        MsgSetup(Mapping, 2);
+        Mapping.Get(Mapping.ID);
+        SavedLanguage := GlobalLanguage();
+        Languages.Add(1033);
+        Languages.Add(1039);
+        foreach LanguageId in Languages do begin
+            GlobalLanguage(LanguageId);
+            for PolicyCase := 1 to 3 do
+                if PolicyCase <> 2 then begin
+                    Bound.NativeSetPolicyCase(PolicyCase);
+                    BindSubscription(Bound);
+                    Response := MsgDispatch("Message Type ori"::"Orchestrator.CopyMapping.Enqueue", MsgConfirm(Mapping, 2));
+                    UnbindSubscription(Bound);
+                    MsgAssertRefused(Response, 'SetupModeRequired');
+                    Response.WriteTo(Written);
+                    Assert.IsTrue(Written.Contains('PreconditionFailed'), 'Stable error code');
+                    Assert.IsTrue(Written.Contains('setup') or Written.Contains('uppsetningar'), 'Foreground recovery action');
+                    Assert.IsFalse(Written.Contains('jobQueueEntryId'), 'Nothing queued');
+                    MsgAssertNoLeak(Written, MsgSourceIds(), 'Restricted Enqueue');
+                end;
+        end;
+        GlobalLanguage(SavedLanguage);
+        MsgCleanup();
+    end;
+
+    /// <summary>#348: an approved setup session refuses both open and protected mappings with the bilingual foreground-only contract.</summary>
+    [Test]
+    procedure AC348_SetupOnEnqueueForegroundOnly()
+    var
+        Mapping: Record "Copy Table Mapping ori";
+        CopyRun: Record "Copy Table Run ori";
+        Entry: Record "Job Queue Entry";
+        Target: Record "Copy Marker Target ori";
+        Bound: Codeunit "Data Copy Tests ori";
+        Wizard: TestPage "Setup Mode Wizard ori";
+        ApprovalRequest: JsonObject;
+        ApprovalResponse: JsonObject;
+        Response: JsonObject;
+        Responses: List of [JsonObject];
+        Languages: List of [Integer];
+        LanguageId: Integer;
+        SavedLanguage: Integer;
+        RunsBefore: Integer;
+        JobsBefore: Integer;
+        ResponseIndex: Integer;
+        Written: Text;
+    begin
+        // [GIVEN] Real setup mode started by its public wizard, and a source approved through the public dispatcher.
+        MsgSetup(Mapping, 2);
+        Mapping.Get(Mapping.ID);
+        RunsBefore := CopyRun.Count();
+        JobsBefore := Entry.Count();
+        SavedLanguage := GlobalLanguage();
+        Wizard.OpenEdit();
+        Wizard.Next.Invoke();
+        Wizard.Finish.Invoke();
+        Commit();
+        ApprovalRequest.Add('action', 'Approve');
+        ApprovalResponse := MsgDispatchFrom("Message Type ori"::"Session.Source.Approve", ApprovalRequest, false, 'X-COPY348');
+        Languages.Add(1033);
+        Languages.Add(1039);
+        foreach LanguageId in Languages do begin
+            GlobalLanguage(LanguageId);
+            // [WHEN] An otherwise open mapping is queued, then the same mapping with a protected source.
+            Responses.Add(MsgDispatchFrom("Message Type ori"::"Orchestrator.CopyMapping.Enqueue", MsgConfirm(Mapping, 2), false, 'X-COPY348'));
+            Bound.NativeSetPolicyCase(1);
+            BindSubscription(Bound);
+            Responses.Add(MsgDispatchFrom("Message Type ori"::"Orchestrator.CopyMapping.Enqueue", MsgConfirm(Mapping, 2), false, 'X-COPY348'));
+            UnbindSubscription(Bound);
+        end;
+        // End the window before assertions, including when the response is wrong.
+        GlobalLanguage(SavedLanguage);
+        Wizard.OpenEdit();
+        Wizard.EndSetupMode.Invoke();
+        Commit();
+        // [THEN] Every refusal is value-free, uses the exact recovery text and creates no copy job, run or business row.
+        MsgAssertSuccess(ApprovalResponse);
+        foreach Response in Responses do begin
+            ResponseIndex += 1;
+            MsgAssertRefused(Response, 'ForegroundOnly');
+            Response.WriteTo(Written);
+            Assert.IsTrue(Written.Contains('PreconditionFailed'), 'Stable error code');
+            if ResponseIndex <= 2 then
+                Assert.IsTrue(Written.Contains(ForegroundOnlyExpectedLbl), 'English recovery text')
+            else
+                Assert.IsTrue(Written.Contains(ForegroundOnlyIcelandicTok), 'Icelandic recovery text');
+            Assert.IsFalse(Written.Contains('jobQueueEntryId'), 'Nothing queued');
+            MsgAssertNoLeak(Written, MsgSourceIds(), 'Setup-on Enqueue');
+        end;
+        Assert.AreEqual(JobsBefore, Entry.Count(), 'Setup-on Enqueue creates no job');
+        Assert.AreEqual(RunsBefore, CopyRun.Count(), 'Setup-on Enqueue creates no run');
+        Assert.IsTrue(Target.IsEmpty(), 'Setup-on Enqueue writes no target row');
+        MsgCleanup();
+    end;
+
+    /// <summary>#348: audit identity, tables and counts survive later mapping changes without storing row values.</summary>
+    [Test]
+    procedure AC348_RunAuditSnapshot()
+    var
+        Mapping: Record "Copy Table Mapping ori";
+        CopyRun: Record Origo.Bifrost.Orchestrator."Copy Table Run ori";
+        Engine: Codeunit "Internal Copy Table ori";
+        EmptyId: Guid;
+        Response: JsonObject;
+        RunsToken: JsonToken;
+        RunToken: JsonToken;
+    begin
+        NativeSetup(Mapping, 1);
+        Engine.Execute(Mapping.ID, EmptyId, false, CopyRun);
+        Assert.AreEqual(CopyRun.Status::Completed, CopyRun.Status, 'Run completed');
+        Assert.AreEqual(UserSecurityId(), CopyRun.SystemCreatedBy, 'Audit keeps the executing user');
+        Mapping.Get(Mapping.ID);
+        Mapping."Source Table ID" := Database::"Copy Marker Target ori";
+        Mapping."Destination Table ID" := Database::"Copy Marker Source ori";
+        Mapping.Modify(false);
+        Commit();
+        Response := MsgDispatch("Message Type ori"::"Orchestrator.CopyRun.Get", MsgRunIdRequest(Format(CopyRun.ID, 0, 4)));
+        MsgAssertSuccess(Response);
+        Response.Get('runs', RunsToken);
+        RunsToken.AsArray().Get(0, RunToken);
+        Assert.AreEqual(Database::"Copy Marker Source ori", MsgTokenInt(RunToken, 'sourceTableId'), 'Historical source remains fixed');
+        Assert.AreEqual(Database::"Copy Marker Target ori", MsgTokenInt(RunToken, 'destinationTableId'), 'Historical destination remains fixed');
+        Assert.AreEqual(1, MsgTokenInt(RunToken, 'inserted'), 'Committed count is audited');
+        NativeAssertSafe(CopyRun.ID);
+        Mapping."Source Table ID" := Database::"Copy Marker Source ori";
+        Mapping."Destination Table ID" := Database::"Copy Marker Target ori";
+        Mapping.Modify(false);
+        NativeCleanup();
+    end;
+
+    /// <summary>#348: one restricted table makes a selected set restricted before any open table is copied.</summary>
+    [Test]
+    procedure AC348_MixedSelectionPreflight()
+    var
+        Mapping: Record "Copy Table Mapping ori";
+        Restricted: Record "Copy Table Mapping ori";
+        Selection: Record "Copy Table Mapping ori";
+        Target: Record "Copy Marker Target ori";
+        Task: Codeunit "Copy Table Task ori";
+    begin
+        NativeSetup(Mapping, 2);
+        CreateMapping(Restricted, Database::"Copy Marker Line Source ori", Database::"Job Queue Entry", 0, false);
+        Selection.SetFilter(ID, '%1|%2', Mapping.ID, Restricted.ID);
+        Commit();
+        asserterror Task.CheckMappingsContext(Selection);
+        Assert.ExpectedError('ORI-COPY-SetupModeRequired');
+        Assert.IsTrue(Target.IsEmpty(), 'No earlier open table was copied');
+        NativeCleanup();
+    end;
+
+    /// <summary>#348: a job that became restricted is refused before any source row or target write.</summary>
+    [Test]
+    procedure AC348_QueuedMappingBecomesRestricted()
+    var
+        Mapping: Record "Copy Table Mapping ori";
+        Target: Record "Copy Marker Target ori";
+        Entry: Record "Job Queue Entry";
+        Bound: Codeunit "Data Copy Tests ori";
+        Languages: List of [Integer];
+        LanguageId: Integer;
+        SavedLanguage: Integer;
+    begin
+        NativeSetup(Mapping, 1);
+        Entry.Init();
+        Entry."Record ID to Process" := Mapping.RecordId();
+        Entry."Object ID to Run" := Codeunit::"Copy Table Job Queue ori";
+        Bound.NativeSetPolicyCase(1);
+        BindSubscription(Bound);
+        SavedLanguage := GlobalLanguage();
+        Languages.Add(1033);
+        Languages.Add(1039);
+        foreach LanguageId in Languages do begin
+            GlobalLanguage(LanguageId);
+            asserterror Codeunit.Run(Codeunit::"Copy Table Job Queue ori", Entry);
+            if LanguageId = 1033 then
+                Assert.ExpectedError('ORI-COPY-SetupModeRequired')
+            else
+                Assert.ExpectedError('ORI-COPY-SetupModeRequired');
+        end;
+        GlobalLanguage(SavedLanguage);
+        UnbindSubscription(Bound);
+        Assert.IsTrue(Target.IsEmpty(), 'Reclassification prevents writes');
+        NativeCleanup();
+    end;
+
     local procedure MsgAssertR1Refusal(Mapping: Record "Copy Table Mapping ori"; Code: Text)
     var
         Response: JsonObject;
@@ -2872,7 +3076,7 @@ codeunit 96476 "Data Copy Tests ori"
         Response := MsgDispatch("Message Type ori"::"Orchestrator.CopyMapping.Run", MsgConfirm(Mapping, 2));
         MsgAssertRefused(Response, Code);
         Response := MsgDispatch("Message Type ori"::"Orchestrator.CopyMapping.Enqueue", MsgConfirm(Mapping, 2));
-        MsgAssertRefused(Response, Code);
+        MsgAssertRefused(Response, 'SetupModeRequired');
     end;
 
     local procedure MsgTokenInt(Token: JsonToken; KeyName: Text): Integer
@@ -2888,6 +3092,308 @@ codeunit 96476 "Data Copy Tests ori"
     begin
         NativeRestrictTarget := CaseNo = 1;
         NativeSensitiveSourceField := CaseNo = 3;
+        ClassifierFailure := CaseNo = 4;
+        ProtectedFixture := CaseNo = 5;
+    end;
+
+    var
+        ClassifierFailure: Boolean;
+        BoundaryFailure: Boolean;
+        BoundaryArmed: Boolean;
+        ProtectedFixture: Boolean;
+
+    /// <summary>#348: protected match keys, mapped values and native error text never reach copy responses or run logs.</summary>
+    [Test]
+    procedure AC348_ProtectedKeyAndNativeError()
+    var
+        Mapping: Record "Copy Table Mapping ori";
+        Source: Record "Test Copy Parent ori";
+        Target: Record "Test Copy Child ori";
+        CopyRun: Record Origo.Bifrost.Orchestrator."Copy Table Run ori";
+        Bound: Codeunit "Data Copy Tests ori";
+        Check: Codeunit "Copy Mapping Check ori";
+        Engine: Codeunit "Internal Copy Table ori";
+        EmptyId: Guid;
+        Response: Text;
+    begin
+        ResetFixtures();
+        Source.Init();
+        Source.Code := 'X348-SECRET-KEY';
+        Source.Description := 'ZX-LEAK-348-VALUE';
+        Source.Insert();
+        CreateMapping(Mapping, Database::"Test Copy Parent ori", Database::"Test Copy Child ori", 0, false);
+        Mapping.Code := 'X348-PROTECTED';
+        Mapping."Match Strategy" := Mapping."Match Strategy"::Fields;
+        Mapping."Match Fields" := 'Code';
+        Mapping."Run Modify Trigger" := true;
+        Mapping.Modify(true);
+        Commit();
+        Bound.NativeSetPolicyCase(5);
+        BindSubscription(Bound);
+        Assert.IsTrue(Check.IsSensitive(Database::"Test Copy Child ori", 1), 'Target match key is protected');
+        Assert.IsTrue(Check.IsSensitive(Database::"Test Copy Child ori", 2), 'Target value is protected');
+        Response := MsgDispatchText("Message Type ori"::"Orchestrator.CopyMapping.Preview", MsgRequest(Mapping.Code, 'simulate'));
+        Assert.IsFalse(Response.Contains(Source.Code), 'Preview hides protected key');
+        Assert.IsFalse(Response.Contains(Source.Description), 'Preview hides protected value');
+        Engine.Execute(Mapping.ID, EmptyId, false, CopyRun);
+        Assert.AreEqual(CopyRun.Status::Completed, CopyRun.Status, 'Read-protected target remains writable');
+        NativeAssertSafe(CopyRun.ID);
+        Source.Description := 'ZX-LEAK-348-FAIL';
+        Source.Modify();
+        Commit();
+        Engine.Execute(Mapping.ID, EmptyId, false, CopyRun);
+        Assert.AreEqual(CopyRun.Status::Failed, CopyRun.Status, 'Native trigger failure is recorded');
+        NativeAssertSafe(CopyRun.ID);
+        Response := MsgDispatchText("Message Type ori"::"Orchestrator.CopyRun.Get", MsgRunIdRequest(Format(CopyRun.ID, 0, 4)));
+        Assert.IsFalse(Response.Contains(Source.Code), 'Run response hides protected key');
+        Assert.IsFalse(Response.Contains(Source.Description), 'Run response hides native error value');
+        Assert.IsFalse(Response.Contains('Synthetic validation'), 'Native error text is discarded');
+        UnbindSubscription(Bound);
+        Target.Get(Source.Code);
+        Assert.AreEqual('ZX-LEAK-348-VALUE', Target.Description, 'Failed native write was rolled back');
+        Target.Delete();
+        Source.Delete();
+        DeleteMapping(Mapping);
+        Commit();
+    end;
+
+    /// <summary>#348: classifier failures are redacted from Run and Enqueue, with no business or job writes.</summary>
+    [Test]
+    procedure AC348_ClassifierFailureIsNotForegroundOnly()
+    var
+        Mapping: Record "Copy Table Mapping ori";
+        Target: Record "Copy Marker Target ori";
+        Entry: Record "Job Queue Entry";
+        CopyRun: Record Origo.Bifrost.Orchestrator."Copy Table Run ori";
+        Issue: Record Origo.Bifrost.Orchestrator."Copy Table Run Issue ori";
+        Bound: Codeunit "Data Copy Tests ori";
+        Engine: Codeunit "Internal Copy Table ori";
+        ListPage: TestPage "Copy Tables Mapping ori";
+        EmptyId: Guid;
+        IssuesBefore: Integer;
+        JobsBefore: Integer;
+        Response: Text;
+    begin
+        MsgSetup(Mapping, 1);
+        Mapping.Get(Mapping.ID);
+        JobsBefore := Entry.Count();
+        IssuesBefore := Issue.Count();
+        Bound.NativeSetPolicyCase(4);
+        BindSubscription(Bound);
+        asserterror Engine.Execute(Mapping.ID, EmptyId, false, CopyRun);
+        Assert.ExpectedError('ORI-COPY-ClassificationFailed');
+        Assert.IsFalse(GetLastErrorText().Contains('ZX-CLASSIFIER-348'), 'Engine discards marker');
+        Assert.IsFalse(GetLastErrorText().Contains('CLASSIFIER_348'), 'Engine discards subscriber text');
+        asserterror Engine.Enqueue(Mapping.ID);
+        Assert.ExpectedError('ORI-COPY-ClassificationFailed');
+        Assert.IsFalse(GetLastErrorText().Contains('ZX-CLASSIFIER-348'), 'Engine discards marker');
+        Assert.IsFalse(GetLastErrorText().Contains('CLASSIFIER_348'), 'Engine discards subscriber text');
+        Response := MsgDispatchText("Message Type ori"::"Orchestrator.CopyMapping.Run", MsgConfirm(Mapping, 1));
+        Assert.IsTrue(Response.Contains('ClassificationFailed'), 'Run returns stable failure');
+        Assert.IsFalse(Response.Contains('CLASSIFIER_348') or Response.Contains('ZX-CLASSIFIER-348'), 'Run discards subscriber text');
+        Assert.IsFalse(Response.Contains('SetupModeRequired'), 'Failure is not a restriction');
+        Assert.IsFalse(Response.Contains('ForegroundOnly'), 'An error is not a restricted classification');
+        Response := MsgDispatchText("Message Type ori"::"Orchestrator.CopyMapping.Enqueue", MsgConfirm(Mapping, 1));
+        Assert.IsTrue(Response.Contains('ClassificationFailed'), 'Enqueue returns stable failure');
+        Assert.IsFalse(Response.Contains('CLASSIFIER_348') or Response.Contains('ZX-CLASSIFIER-348'), 'Enqueue discards subscriber text');
+        Assert.IsFalse(Response.Contains('SetupModeRequired'), 'Failure is not a restriction');
+        Assert.IsFalse(Response.Contains('ForegroundOnly'), 'An error is not a restricted classification');
+        Response := MsgDispatchText("Message Type ori"::"Orchestrator.CopyMapping.Preview", MsgRequest(Mapping.Code, 'schema'));
+        Assert.IsTrue(Response.Contains('ClassificationFailed'), 'Preview returns stable failure');
+        Assert.IsFalse(Response.Contains('CLASSIFIER_348') or Response.Contains('ZX-CLASSIFIER-348'), 'Preview discards subscriber text');
+        ListPage.OpenView();
+        ListPage.GoToRecord(Mapping);
+        asserterror ListPage.CopyTableData.Invoke();
+        Assert.ExpectedError('ORI-COPY-ClassificationFailed');
+        Assert.IsFalse(GetLastErrorText().Contains('ZX-CLASSIFIER-348'), 'Page discards marker');
+        ListPage.Close();
+        Entry.Init();
+        Entry."Record ID to Process" := Mapping.RecordId();
+        asserterror Codeunit.Run(Codeunit::"Copy Table Job Queue ori", Entry);
+        Assert.ExpectedError('ORI-COPY-ClassificationFailed');
+        Assert.IsFalse(GetLastErrorText().Contains('ZX-CLASSIFIER-348'), 'Job discards marker');
+        UnbindSubscription(Bound);
+        Assert.AreEqual(IssuesBefore, Issue.Count(), 'No issue created');
+        Assert.IsTrue(Target.IsEmpty(), 'No target write');
+        Assert.AreEqual(JobsBefore, Entry.Count(), 'No job entry');
+        CopyRun.SetRange("Mapping ID", Mapping.ID);
+        Assert.IsTrue(CopyRun.IsEmpty(), 'No run created');
+        MsgCleanup();
+    end;
+
+    /// <summary>#348: a classifier error after one committed batch fails the run even when row errors would be skipped.</summary>
+    [Test]
+    procedure AC348_ClassifierFailsAfterBatch()
+    var
+        Mapping: Record "Copy Table Mapping ori";
+        Target: Record "Copy Marker Target ori";
+        CopyRun: Record Origo.Bifrost.Orchestrator."Copy Table Run ori";
+        Bound: Codeunit "Data Copy Tests ori";
+        Engine: Codeunit "Internal Copy Table ori";
+        EmptyId: Guid;
+    begin
+        NativeSetup(Mapping, 2);
+        Mapping.Code := 'X348-BATCH';
+        Mapping."Batch Size" := 1;
+        Mapping."On Error" := Mapping."On Error"::SkipRow;
+        Mapping.Modify(true);
+        Commit();
+        Bound.NativeSetBoundary(Mapping.ID, 8);
+        BindSubscription(Bound);
+        asserterror Engine.Execute(Mapping.ID, EmptyId, false, CopyRun);
+        Assert.ExpectedError('ORI-COPY-ClassificationFailed');
+        Assert.IsFalse(GetLastErrorText().Contains('CLASSIFIER_348') or GetLastErrorText().Contains('ZX-CLASSIFIER-348'), 'Batch failure discards subscriber text');
+        UnbindSubscription(Bound);
+        Assert.AreEqual(1, Target.Count(), 'Only the first committed batch remains');
+        CopyRun.SetRange("Mapping ID", Mapping.ID);
+        Assert.IsTrue(CopyRun.FindFirst(), 'Run audit remains');
+        Assert.AreEqual(CopyRun.Status::Failed, CopyRun.Status, 'Protection errors cannot return a successful or stopped run');
+        Assert.AreEqual(CopyRun."Issue Code"::ClassificationFailed, CopyRun."Issue Code", 'Stable run failure code');
+        NativeAssertSafe(CopyRun.ID);
+        NativeCleanup();
+    end;
+
+    /// <summary>#348: a second mapping boundary failure preserves the first committed copy and its completed run.</summary>
+    [Test]
+    procedure AC348_BoundaryClassifierFailure()
+    var
+        Mapping: Record "Copy Table Mapping ori";
+        Second: Record "Copy Table Mapping ori";
+        SourceLine: Record "Copy Marker Line Source ori";
+        Target: Record "Copy Marker Target ori";
+        TargetLine: Record "Copy Marker Line Target ori";
+        CopyRun: Record Origo.Bifrost.Orchestrator."Copy Table Run ori";
+        Issue: Record Origo.Bifrost.Orchestrator."Copy Table Run Issue ori";
+        Entry: Record "Job Queue Entry";
+        Bound: Codeunit "Data Copy Tests ori";
+    begin
+        NativeSetup(Mapping, 1);
+        CreateMapping(Second, Database::"Copy Marker Line Source ori", Database::"Copy Marker Line Target ori", 0, false);
+        SourceLine.Init();
+        SourceLine."No." := 1;
+        SourceLine.Value := 'ZX-SECOND-348';
+        SourceLine.Insert();
+        Commit();
+        Bound.NativeArmBoundaryFailure();
+        BindSubscription(Bound);
+        asserterror Codeunit.Run(Codeunit::"Copy Table Job Queue ori", Entry);
+        Assert.ExpectedError('ORI-COPY-ClassificationFailed');
+        Assert.IsFalse(GetLastErrorText().Contains('CLASSIFIER_348') or GetLastErrorText().Contains('ZX-CLASSIFIER-348'), 'Boundary error is value-free');
+        UnbindSubscription(Bound);
+        Assert.AreEqual(1, Target.Count(), 'First committed business row remains');
+        Assert.IsTrue(TargetLine.IsEmpty(), 'Second mapping writes nothing');
+        CopyRun.SetRange("Mapping ID", Mapping.ID);
+        Assert.IsTrue(CopyRun.FindFirst(), 'First run remains');
+        Assert.AreEqual(CopyRun.Status::Completed, CopyRun.Status, 'First run stays completed');
+        NativeAssertSafe(CopyRun.ID);
+        CopyRun.SetRange("Mapping ID", Second.ID);
+        Assert.IsTrue(CopyRun.IsEmpty(), 'Second mapping starts no run');
+        Issue.SetRange(Code, Issue.Code::Failed);
+        Assert.IsTrue(Issue.IsEmpty(), 'No native error issue created by classifier');
+        NativeCleanup();
+    end;
+
+    /// <summary>Arms a synthetic classifier failure only after the first table completes.</summary>
+    procedure NativeArmBoundaryFailure()
+    begin
+        BoundaryArmed := true;
+    end;
+
+    [EventSubscriber(ObjectType::Codeunit, Codeunit::"Copy Table Task ori", 'OnAfterCopyTableData', '', false, false)]
+    local procedure NativeFailNextBoundary(CopyTableDataInterface: Interface "Copy Table Data Transfer ori"; var CopyTableMapping: Record "Copy Table Mapping ori"; var Progress: Codeunit "Copy Table Progress Dialog ori")
+    begin
+        if BoundaryArmed and (CopyTableMapping."Source Table ID" = Database::"Copy Marker Source ori") then
+            BoundaryFailure := true;
+    end;
+
+    /// <summary>#348: a protected filter is refused; removing only the filter permits the same open-field mapping.</summary>
+    [Test]
+    procedure AC348_ProtectedFilterRefusedWithoutOracle()
+    var
+        Mapping: Record "Copy Table Mapping ori";
+        Rule: Record "Copy Field Rule ori";
+        Target: Record "Copy Marker Target ori";
+        CopyRun: Record Origo.Bifrost.Orchestrator."Copy Table Run ori";
+        Bound: Codeunit "Data Copy Tests ori";
+        Check: Codeunit "Copy Mapping Check ori";
+        Engine: Codeunit "Internal Copy Table ori";
+        EmptyId: Guid;
+    begin
+        NativeSetup(Mapping, 2);
+        // The protected Value field is only a filter, not a copied field or match key.
+        Rule.Get(Mapping.ID, 2);
+        Rule.Delete(true);
+        // The expected validation error rolls back its transaction; retain the unmapped-field fixture.
+        Commit();
+        Mapping.Get(Mapping.ID);
+        Mapping."Source Table View" := 'WHERE(Value=CONST(ZX-LEAK-1))';
+        Bound.NativeSetPolicyCase(3);
+        BindSubscription(Bound);
+        asserterror Check.ValidateHeader(Mapping);
+        Assert.ExpectedError('InvalidFilter');
+        Assert.IsTrue(Target.IsEmpty(), 'Protected filter writes nothing');
+        Mapping."Source Table View" := '';
+        Clear(Mapping."Source Table Filter");
+        Mapping.Modify(true);
+        Commit();
+        Check.ValidateHeader(Mapping);
+        Engine.Execute(Mapping.ID, EmptyId, false, CopyRun);
+        Assert.AreEqual(CopyRun.Status::Completed, CopyRun.Status, 'No-filter mapping completes');
+        Assert.AreEqual(2, Target.Count(), 'No-filter mapping copies both source rows');
+        UnbindSubscription(Bound);
+        NativeCleanup();
+    end;
+
+    /// <summary>#348: the page action refuses a restricted selection before any copy or run write.</summary>
+    [Test]
+    procedure AC348_RestrictedPageSelectionWritesNothing()
+    var
+        Mapping: Record "Copy Table Mapping ori";
+        Target: Record "Copy Marker Target ori";
+        CopyRun: Record Origo.Bifrost.Orchestrator."Copy Table Run ori";
+        Bound: Codeunit "Data Copy Tests ori";
+        ListPage: TestPage "Copy Tables Mapping ori";
+        SetupModeRequiredLbl: Label 'Copy Table runs only in setup mode. Turn on setup mode to import data.', Locked = true;
+        SetupModeRequiredIcelandicTok: Label 'Copy Table keyrist aðeins í uppsetningarham. Kveiktu á uppsetningarham til að flytja inn gögn.', Locked = true;
+    begin
+        NativeSetup(Mapping, 1);
+        Bound.NativeSetPolicyCase(1);
+        BindSubscription(Bound);
+        ListPage.OpenView();
+        ListPage.GoToRecord(Mapping);
+        asserterror ListPage.CopyTableData.Invoke();
+        if GlobalLanguage() = 1039 then
+            Assert.ExpectedError(SetupModeRequiredIcelandicTok)
+        else
+            Assert.ExpectedError(SetupModeRequiredLbl);
+        ListPage.Close();
+        UnbindSubscription(Bound);
+        Assert.IsTrue(Target.IsEmpty(), 'Page preflight writes no target rows');
+        CopyRun.SetRange("Mapping ID", Mapping.ID);
+        Assert.IsTrue(CopyRun.IsEmpty(), 'Page preflight creates no run');
+        NativeCleanup();
+    end;
+
+    /// <summary>#348: catch-all jobs refuse a restricted included mapping before copying an open one.</summary>
+    [Test]
+    procedure AC348_CatchAllJobPreflight()
+    var
+        Mapping: Record "Copy Table Mapping ori";
+        Target: Record "Copy Marker Target ori";
+        Entry: Record "Job Queue Entry";
+        Bound: Codeunit "Data Copy Tests ori";
+    begin
+        NativeSetup(Mapping, 1);
+        Bound.NativeSetPolicyCase(1);
+        BindSubscription(Bound);
+        asserterror Codeunit.Run(Codeunit::"Copy Table Job Queue ori", Entry);
+        if GlobalLanguage() = 1039 then
+            Assert.ExpectedError('ORI-COPY-SetupModeRequired')
+        else
+            Assert.ExpectedError('ORI-COPY-SetupModeRequired');
+        UnbindSubscription(Bound);
+        Assert.IsTrue(Target.IsEmpty(), 'Catch-all preflight writes no rows');
+        NativeCleanup();
     end;
 
     /// <summary>#338: read-restricts Copy Marker Target ori on this bound test instance only.</summary>
@@ -2899,6 +3405,10 @@ codeunit 96476 "Data Copy Tests ori"
     [EventSubscriber(ObjectType::Table, Database::Origo.Bifrost."Message Argument ori", 'OnAfterIsFieldReadRestrictedForDataRecords', '', false, false)]
     local procedure NativeSensitiveField(TableNo: Integer; FieldNo: Integer; var IsRestricted: Boolean)
     begin
+        if ClassifierFailure and (TableNo = Database::"Copy Marker Source ori") then
+            Error('CLASSIFIER_348 ZX-CLASSIFIER-348');
+        if ProtectedFixture and (TableNo = Database::"Test Copy Child ori") and (FieldNo in [1, 2]) then
+            IsRestricted := true;
         if NativeSensitiveSourceField and (TableNo = Database::"Copy Marker Source ori") and (FieldNo = 2) then
             IsRestricted := true;
     end;
@@ -3000,6 +3510,11 @@ codeunit 96476 "Data Copy Tests ori"
     end;
 
     local procedure MsgDispatchWith(MessageType: Enum "Message Type ori"; Body: JsonObject; OmitCommit: Boolean) Response: JsonObject
+    begin
+        Response := MsgDispatchFrom(MessageType, Body, OmitCommit, '');
+    end;
+
+    local procedure MsgDispatchFrom(MessageType: Enum "Message Type ori"; Body: JsonObject; OmitCommit: Boolean; Source: Text[250]) Response: JsonObject
     var
         Dispatcher: Codeunit "Dispatcher ori";
         ResponseTempBlob: Codeunit "Temp Blob";
@@ -3013,7 +3528,7 @@ codeunit 96476 "Data Copy Tests ori"
     begin
         Body.WriteTo(RequestText);
         RequestBody.AddText(RequestText);
-        Dispatcher.EnqueueAndProcess(MessageType, "Message Version ori"::"1.0", '', '', 'application/json', RequestBody,
+        Dispatcher.EnqueueAndProcess(MessageType, "Message Version ori"::"1.0", '', Source, 'application/json', RequestBody,
             TaskId, GlobalLanguage(), MessageId, ResponseTempBlob, ContentType, ResponseTime, OmitCommit);
         ResponseTempBlob.CreateInStream(ResponseInStream, TextEncoding::UTF8);
         Assert.IsTrue(Response.ReadFrom(ResponseInStream), 'JSON response');
