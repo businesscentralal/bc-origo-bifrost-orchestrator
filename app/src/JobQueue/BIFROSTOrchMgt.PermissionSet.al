@@ -47,13 +47,28 @@ permissionset 10035537 "BIFROST OrchMgt ori"
         tabledata "JQ Parameter ori" = RIMD,
         page "Scheduled Entry Card ori" = X,
         page "Sched. Entry Subform ori" = X,
+        // AL0432: Obsolete Pending API page (#331, removal #332); the grant stays because the client-credentials restart path still calls scheduledEntries.
+#pragma warning disable AL0432
         page "Scheduler Status ori" = X,
+#pragma warning restore AL0432
         page "Recurring Templates ori" = X,
         page "Recurring Template ori" = X,
+        // AL0432: Obsolete Pending API page (#331, removal #332); the grant stays because the client-credentials restart path still calls scheduledEntries.
+#pragma warning disable AL0432
         page "Log Entry ori" = X,
+#pragma warning restore AL0432
+        // AL0432: Obsolete Pending API page (#331, removal #332); the grant stays because the client-credentials restart path still calls scheduledEntries.
+#pragma warning disable AL0432
         page "Categories ori" = X,
+#pragma warning restore AL0432
+        // AL0432: Obsolete Pending API page (#331, removal #332); the grant stays because the client-credentials restart path still calls scheduledEntries.
+#pragma warning disable AL0432
         page "Entries API ori" = X,
+#pragma warning restore AL0432
+        // AL0432: Obsolete Pending API page (#331, removal #332); the grant stays because the client-credentials restart path still calls scheduledEntries.
+#pragma warning disable AL0432
         page "Scheduled Entry API ori" = X,
+#pragma warning restore AL0432
         codeunit "Scheduler Mgt ori" = X,
         codeunit "Scheduler Handler ori" = X,
         codeunit "Scheduler Events ori" = X,
