@@ -107,7 +107,7 @@ codeunit 10035556 "SE Restart Msg ori" implements "Msg Interface ori", "Msg Disc
     var
         Parts: Codeunit "Orch B1 Contract Parts ori";
     begin
-        Effect := Parts.CommittingEffect('Requeues the orchestrator entry and applies its retry and notification rules. An e-mail restart notification commits before it is sent, and a Telegram notification or the scheduling API writes outside this transaction.', false);
+        Effect := Parts.CommittingEffect('Requeues the orchestrator entry and applies its retry and notification rules. An e-mail restart notification commits before it is sent, and a Telegram notification is sent outside this transaction.', false);
         exit(true);
     end;
 
@@ -150,6 +150,7 @@ codeunit 10035556 "SE Restart Msg ori" implements "Msg Interface ori", "Msg Disc
             ' **On Hold**: set to Ready.' +
             ' **Ready or In Process**: left alone; the error counter is reset.' +
             ' **None**: one is created when the entry''s earliest start has passed.' +
+            ' The restart runs in the session of the caller; the entry is then owned by its configured Job Queue User ID when one is set, otherwise by the user who restarted it, and that user''s rights apply to the background run.' +
             ' The answer is the same in every case. Use Orchestrator.Entry.Run to run once without touching the schedule.';
         exit(true);
     end;

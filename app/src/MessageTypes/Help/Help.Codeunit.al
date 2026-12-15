@@ -89,6 +89,7 @@ codeunit 10035576 "Help ori"
         O.AppendLine('- Restart a failed entry → `Orchestrator.Entry.Restart` or `Orchestrator.JobQueueEntry.Restart`');
         O.AppendLine('- Register a JQ entry → `Orchestrator.Entry.Register`');
         O.AppendLine('- Schedule an entry → `Orchestrator.Entry.Schedule`');
+        O.AppendLine('- Who owns a restarted or scheduled entry → the call runs in the caller''s session; the Job Queue Entry is then owned by the entry''s configured Job Queue User ID when set, otherwise by the user who scheduled or restarted it, and that user''s rights apply to the background run.');
         O.AppendLine('- Pause a scheduled playbook or entry → ask an administrator to set `Blocked = true` on the Scheduled Entry Card in Business Central. Validation deletes the linked Job Queue Entry, not the schedule row. Never write or delete the Job Queue Entry yourself.');
         O.AppendLine('- Resume a paused entry → ask an administrator to clear `Blocked = false` on the Scheduled Entry Card in Business Central, then call `Orchestrator.Entry.Schedule` with `data.id` = the schedule row''s `SystemId` (not its `ID`). A future earliest start does not guarantee immediate queue creation.');
         O.AppendLine('- Retire a playbook → follow the retirement section after "Scheduling Playbooks" below.');
