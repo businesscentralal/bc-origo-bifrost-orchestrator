@@ -14,6 +14,10 @@ codeunit 10035565 "Copy Mapping Check ori"
 
     var
         ClassificationRaised: Boolean;
+        ClassificationFailed: Boolean;
+        ClassificationTableNo: Integer;
+        ClassificationFieldNo: Integer;
+        ClassificationFailedErr: Label 'ORI-COPY-ClassificationFailed: protection check failed for mapping %1, table %2, field %3. Ask the owning app administrator.', Comment = '%1 = mapping code, %2 = table ID, %3 = field ID, is-IS=ORI-COPY-ClassificationFailed: verndarskoðun mistókst fyrir vörpun %1, töflu %2, reit %3. Leitaðu til stjórnanda appsins sem á töfluna.';
         SetupModeRequiredErr: Label 'Copy Table runs only in setup mode. Turn on setup mode to import data.', Comment = 'is-IS=Copy Table keyrist aðeins í uppsetningarham. Kveiktu á uppsetningarham til að flytja inn gögn.';
         NotFoundErr: Label 'NotFound: copy mapping not found.', Comment = 'is-IS=NotFound: afritunarvörpun fannst ekki.';
         PolicyErr: Label 'CopyPolicy: table %1, field %2, rule %3 is not permitted.', Comment = '%1 = table ID, %2 = field ID, %3 = policy rule, is-IS=CopyPolicy: tafla %1, reitur %2, regla %3 er ekki leyfð.';
@@ -168,30 +172,54 @@ codeunit 10035565 "Copy Mapping Check ori"
     begin
     end;
 
-    /// <summary>Classifies metadata only. Policy determines execution context, never whether native copying is allowed.</summary>
+    /// <summary>Classifies metadata and discards subscriber errors before they can escape into any output.</summary>
     procedure IsRestrictedMapping(Mapping: Record "Copy Table Mapping ori") Restricted: Boolean
+    begin
+        ClearLastError();
+        if TryClassifyMapping(Mapping, Restricted) then
+            exit(Restricted);
+        ClearLastError();
+        RaiseClassificationFailed(Mapping.Code);
+    end;
+
+    [TryFunction]
+    local procedure TryClassifyMapping(Mapping: Record "Copy Table Mapping ori"; var Restricted: Boolean)
     var
         Rule: Record "Copy Field Rule ori";
         Parent: Record "Copy Table Mapping ori";
         WritePolicy: Codeunit "Write Policy ori";
+        SetupMode: Codeunit "Bifrost Setup Mode ori";
+        TempArgument: Record "Message Argument ori" temporary;
         Target: RecordRef;
         MatchField: FieldRef;
         ParentTarget: RecordRef;
         ParentField: FieldRef;
         Name: Text;
     begin
-        // Evaluate every classifier, even after a restriction: a later error must still propagate unchanged.
-        if WritePolicy.IsTableReadRestrictedWithoutSetupMode(Mapping."Source Table ID") then
+        ClassificationTableNo := Mapping."Source Table ID";
+        ClassificationFieldNo := 0;
+        // Released probes relax writes in Setup Mode. Treat every mapping as foreground-only there.
+        if SetupMode.IsActive() then begin
             Restricted := true;
-        if WritePolicy.IsTableWriteRestrictedWithoutSetupMode(Mapping."Destination Table ID") then
+            exit;
+        end;
+        // Evaluate every probe even after a restriction so a later failure still refuses the request.
+        if TempArgument.IsTableReadRestrictedForDataRecords(Mapping."Source Table ID") then
+            Restricted := true;
+        ClassificationTableNo := Mapping."Destination Table ID";
+        if WritePolicy.IsRecordsSetTableWriteRestricted(Mapping."Destination Table ID") then
             Restricted := true;
         Rule.SetRange("Mapping ID", Mapping.ID);
         if Rule.FindSet() then
             repeat
+                ClassificationTableNo := Mapping."Source Table ID";
+                ClassificationFieldNo := Rule."Source Field ID";
                 if Rule."Source Field ID" <> 0 then
-                    if WritePolicy.IsFieldReadRestrictedWithoutSetupMode(Mapping."Source Table ID", Rule."Source Field ID") then
+                    if TempArgument.IsFieldReadRestricted(Mapping."Source Table ID", Rule."Source Field ID") then
                         Restricted := true;
-                if WritePolicy.IsFieldWriteRestrictedWithoutSetupMode(Mapping."Destination Table ID", Rule."Destination Field ID") then
+                ClassificationTableNo := Mapping."Destination Table ID";
+                ClassificationFieldNo := Rule."Destination Field ID";
+                if WritePolicy.IsFieldWriteRestrictedForDataRecords(Mapping."Destination Table ID", Rule."Destination Field ID") then
                     Restricted := true;
                 if Rule.Transform = Rule.Transform::ParentKey then begin
                     Parent.SetRange(Code, Rule."Argument 1");
@@ -209,7 +237,9 @@ codeunit 10035565 "Copy Mapping Check ori"
             Target.Open(Mapping."Destination Table ID");
             foreach Name in Mapping."Match Fields".Split(',') do begin
                 MatchField := ResolveField(Target, Name.Trim());
-                if WritePolicy.IsFieldWriteRestrictedWithoutSetupMode(Target.Number, MatchField.Number) then
+                ClassificationTableNo := Target.Number;
+                ClassificationFieldNo := MatchField.Number;
+                if WritePolicy.IsFieldWriteRestrictedForDataRecords(Target.Number, MatchField.Number) then
                     Restricted := true;
             end;
             Target.Close();
@@ -221,7 +251,7 @@ codeunit 10035565 "Copy Mapping Check ori"
     var
         SetupMode: Codeunit "Bifrost Setup Mode ori";
     begin
-        if Background then
+        if Background and SetupMode.IsActive() then
             Error('ORI-COPY-ForegroundOnly');
         if not SetupMode.IsActive() then
             Error('ORI-COPY-SetupModeRequired: %1', SetupModeRequiredErr);
@@ -555,6 +585,19 @@ codeunit 10035565 "Copy Mapping Check ori"
         end;
     end;
 
+    /// <summary>Raises only labelled classification metadata, never an owning-app error or row value.</summary>
+    internal procedure RaiseClassificationFailed(MappingCode: Code[20])
+    begin
+        ClassificationFailed := true;
+        Error(ClassificationFailedErr, MappingCode, ClassificationTableNo, ClassificationFieldNo);
+    end;
+
+    /// <summary>Reports a caught classification failure across the isolated engine boundary.</summary>
+    internal procedure WasClassificationFailed(): Boolean
+    begin
+        exit(ClassificationFailed);
+    end;
+
     /// <summary>True when the last policy refusal on this instance was a sensitive-to-open copy (#285 ClassificationDowngrade).</summary>
     internal procedure WasClassificationDowngrade(): Boolean
     begin
@@ -564,6 +607,7 @@ codeunit 10035565 "Copy Mapping Check ori"
     internal procedure ResetClassificationDowngrade()
     begin
         ClassificationRaised := false;
+        ClassificationFailed := false;
     end;
 
     local procedure RaiseClassification(SourceTable: Integer; SourceField: Integer; TargetField: Integer)
@@ -953,14 +997,26 @@ codeunit 10035565 "Copy Mapping Check ori"
     begin
     end;
 
-    /// <summary>Classifies read protection without setup relaxation; callers use it only to redact metadata.</summary>
+    /// <summary>Classifies read protection with released probes, discarding subscriber error text.</summary>
     procedure IsSensitive(TableNo: Integer; FieldNo: Integer) ReadProtected: Boolean
-    var
-        WritePolicy: Codeunit "Write Policy ori";
     begin
-        ReadProtected := WritePolicy.IsTableReadRestrictedWithoutSetupMode(TableNo);
+        ClassificationTableNo := TableNo;
+        ClassificationFieldNo := FieldNo;
+        ClearLastError();
+        if TrySensitive(TableNo, FieldNo, ReadProtected) then
+            exit(ReadProtected);
+        ClearLastError();
+        RaiseClassificationFailed('');
+    end;
+
+    [TryFunction]
+    local procedure TrySensitive(TableNo: Integer; FieldNo: Integer; var ReadProtected: Boolean)
+    var
+        TempArgument: Record "Message Argument ori" temporary;
+    begin
+        ReadProtected := TempArgument.IsTableReadRestrictedForDataRecords(TableNo);
         if FieldNo <> 0 then
-            if WritePolicy.IsFieldReadRestrictedWithoutSetupMode(TableNo, FieldNo) then
+            if TempArgument.IsFieldReadRestricted(TableNo, FieldNo) then
                 ReadProtected := true;
     end;
 

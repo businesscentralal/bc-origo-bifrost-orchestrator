@@ -261,6 +261,7 @@ codeunit 10035624 "Internal Copy Table ori" implements "Copy Table Data Transfer
             ClearLastError();
             CopyRun.Get(CopyRun.ID);
             CopyRun.Status := CopyRun.Status::Stopped;
+            Runner.GetWorkResult(LastInsertedCount, LastModifiedCount, LastUnchangedCount, FailureCode, FailureTarget, FailureSource);
             CopyRun."Issue Code" := Classify(RuntimeCode, FailureCode);
             AddIssue(CopyRun.ID, CopyRun."Issue Code", 0, 0);
             CopyRun.Modify();
@@ -487,6 +488,8 @@ codeunit 10035624 "Internal Copy Table ori" implements "Copy Table Data Transfer
         if not Runner.Run() then begin
             ClearLastError();
             Runner.GetWorkResult(Inserted, Modified, Skipped, Code, TargetNo, SourceNo);
+            if Code = Code::ClassificationFailed then
+                MappingCheck.RaiseClassificationFailed(Mapping.Code);
             RaiseCode(Code);
         end;
     end;
@@ -564,6 +567,8 @@ codeunit 10035624 "Internal Copy Table ori" implements "Copy Table Data Transfer
         Modified := WorkModified;
         Skipped := WorkSkipped;
         Code := FailureCode;
+        if MappingCheck.WasClassificationFailed() then
+            Code := Code::ClassificationFailed;
         if (Code = Code::Policy) and MappingCheck.WasClassificationDowngrade() then
             Code := Code::ClassificationDowngrade;
         TargetNo := FailureTarget;
@@ -595,13 +600,8 @@ codeunit 10035624 "Internal Copy Table ori" implements "Copy Table Data Transfer
             FailureCode := FailureCode::Blocked;
             RaiseCode(FailureCode);
         end;
-        FailureCode := FailureCode::ForegroundOnly;
-        if MappingCheck.IsRestrictedMapping(WorkMapping) then begin
-            if IsBackgroundSession() then
-                RaiseCode(FailureCode);
-            FailureCode := FailureCode::SetupModeRequired;
-            MappingCheck.CheckCopyContext(WorkMapping, false);
-        end;
+        FailureCode := FailureCode::SetupModeRequired;
+        MappingCheck.CheckCopyContext(WorkMapping, IsBackgroundSession());
         FailureCode := FailureCode::Policy;
         ValidateStart(WorkMapping);
         if WorkMode = 'check' then

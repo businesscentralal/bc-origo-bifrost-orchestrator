@@ -25,7 +25,7 @@ codeunit 10035591 "Copy Table Job Queue ori"
                 Error('ORI-COPY-NotFound');
             MappingCheck.CheckExecutionOwner(CopyTableMapping.ID);
             if MappingCheck.IsRestrictedMapping(CopyTableMapping) then
-                Error(ForegroundOnlyErr);
+                MappingCheck.CheckRestrictedRunContext(true);
             // #285: Enqueue records the confirmed version; a changed or blocked header stops the job before any copy.
             if Rec."Parameter String".StartsWith(VersionTok) then begin
                 if Format(CopyTableMapping.Version, 0, 9) <> CopyStr(Rec."Parameter String", StrLen(VersionTok) + 1) then
@@ -37,11 +37,8 @@ codeunit 10035591 "Copy Table Job Queue ori"
         end else begin
             CopyTableMapping.SetRange(SystemModifiedBy, MappingCheck.GetCallerUserSecurityId());
             CopyTableMapping.SetRange("Manual Copy", false);
-            if CopyTableMapping.FindSet() then
-                repeat
-                    if MappingCheck.IsRestrictedMapping(CopyTableMapping) then
-                        Error(ForegroundOnlyErr);
-                until CopyTableMapping.Next() = 0;
+            if CopyTask.IsRestrictedSelection(CopyTableMapping) then
+                MappingCheck.CheckRestrictedRunContext(true);
             CopyTask.StartDataTransfer();
         end;
         TableMappingEvents.AfterDataCopy();
@@ -49,6 +46,5 @@ codeunit 10035591 "Copy Table Job Queue ori"
 
     var
         TableMappingEvents: Codeunit "Copy Table Events ori";
-        ForegroundOnlyErr: Label 'Copy Table runs only in setup mode, which background jobs do not have. Run it in the foreground with Orchestrator.CopyMapping.Run while setup mode is on.', Comment = 'is-IS=Copy Table keyrist aðeins í uppsetningarham, sem bakgrunnsverk hafa ekki. Keyrðu það í forgrunni með Orchestrator.CopyMapping.Run á meðan kveikt er á uppsetningarham.';
         VersionTok: Label 'ORI-VERSION=', Locked = true;
 }

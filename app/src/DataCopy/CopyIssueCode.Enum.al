@@ -76,4 +76,8 @@ enum 10035545 "Copy Issue Code ori"
     {
         Caption = 'ForegroundOnly', Comment = 'is-IS=Aðeins forgrunnur';
     }
+    value(18; ClassificationFailed)
+    {
+        Caption = 'ClassificationFailed', Comment = 'is-IS=Verndarskoðun mistókst';
+    }
 }

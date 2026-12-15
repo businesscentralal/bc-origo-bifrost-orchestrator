@@ -345,7 +345,6 @@ codeunit 10035489 "Copy Msg Handler ori"
     var
         Mapping: Record "Copy Table Mapping ori";
         Common: Codeunit "Copy Msg Common ori";
-        MappingCheck: Codeunit "Copy Mapping Check ori";
         RequestJson: JsonObject;
         ResponseJson: JsonObject;
         ExpectedCount: Integer;
@@ -366,10 +365,8 @@ codeunit 10035489 "Copy Msg Handler ori"
             Common.RespondCode(Argument, 'OpenTransaction');
             exit;
         end;
-        if MappingCheck.IsRestrictedMapping(Mapping) then begin
-            Common.RespondCode(Argument, 'ForegroundOnly');
+        if not Common.CheckQueueClassification(Argument, Mapping) then
             exit;
-        end;
         ResultCode := Common.Check(Mapping.ID, false);
         if ResultCode <> '' then begin
             Common.RespondCode(Argument, ResultCode);

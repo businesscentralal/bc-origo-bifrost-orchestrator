@@ -75,17 +75,14 @@ codeunit 10035488 "Copy Msg Common ori"
         Argument.RespondWithError("Bifrost Error Code ori"::RecordNotFound, NotFoundErr, 'code', '', CodeExpectedTok, NotFoundNextTok);
     end;
 
-    /// <summary>Returns classifier failures unchanged in the public error response, before the native-write boundary.</summary>
+    /// <summary>Returns a stable value-free refusal for classifier failures before the native-write boundary.</summary>
     internal procedure CheckClassification(var Argument: Record "Message Argument ori"; Mapping: Record "Copy Table Mapping ori"): Boolean
-    var
-        ClassifierError: Text;
     begin
         ClearLastError();
         if TryClassify(Mapping) then
             exit(true);
-        ClassifierError := GetLastErrorText();
         ClearLastError();
-        Argument.RespondWithError(ClassifierError);
+        RespondCode(Argument, 'ClassificationFailed');
         exit(false);
     end;
 
@@ -95,6 +92,35 @@ codeunit 10035488 "Copy Msg Common ori"
         MappingCheck: Codeunit "Copy Mapping Check ori";
     begin
         MappingCheck.IsRestrictedMapping(Mapping);
+    end;
+
+    /// <summary>Classifies the queue decision and answers every classifier failure with its stable code.</summary>
+    internal procedure CheckQueueClassification(var Argument: Record "Message Argument ori"; Mapping: Record "Copy Table Mapping ori"): Boolean
+    var
+        SetupMode: Codeunit "Bifrost Setup Mode ori";
+        Restricted: Boolean;
+    begin
+        ClearLastError();
+        if not TryQueueClassification(Mapping, Restricted) then begin
+            ClearLastError();
+            RespondCode(Argument, 'ClassificationFailed');
+            exit(false);
+        end;
+        if not Restricted then
+            exit(true);
+        if SetupMode.IsActive() then
+            RespondCode(Argument, 'ForegroundOnly')
+        else
+            RespondCode(Argument, 'SetupModeRequired');
+        exit(false);
+    end;
+
+    [TryFunction]
+    local procedure TryQueueClassification(Mapping: Record "Copy Table Mapping ori"; var Restricted: Boolean)
+    var
+        MappingCheck: Codeunit "Copy Mapping Check ori";
+    begin
+        Restricted := MappingCheck.IsRestrictedMapping(Mapping);
     end;
 
     /// <summary>Answers a refused request with the aggregate engine code; the text never carries a value.</summary>
@@ -110,6 +136,8 @@ codeunit 10035488 "Copy Msg Common ori"
     local procedure NextStepFor(IssueCodeName: Text): Text
     begin
         case IssueCodeName of
+            'ClassificationFailed':
+                exit(ClassificationFailedNextTok);
             'ForegroundOnly':
                 exit(ForegroundOnlyNextTok);
             'SetupModeRequired':
@@ -142,7 +170,10 @@ codeunit 10035488 "Copy Msg Common ori"
         // Keep classifier errors outside the aggregate native-write error boundary.
         MappingCheck.CheckExecutionOwner(WorkMappingId);
         Mapping.Get(WorkMappingId);
-        MappingCheck.IsRestrictedMapping(Mapping);
+        if not TryClassify(Mapping) then begin
+            ClearLastError();
+            exit('ClassificationFailed');
+        end;
         WorkOp := Op;
         ClearLastError();
         if Codeunit.Run(Codeunit::"Copy Msg Common ori") then
@@ -354,7 +385,8 @@ codeunit 10035488 "Copy Msg Common ori"
         MissingCodeErr: Label 'Parameter "code" is required.', Comment = 'is-IS=Færibreytan "code" er nauðsynleg.';
         MissingCodeNextTok: Label 'Send the code of the copy mapping in data.code.', Comment = 'is-IS=Sendu kóða afritunarvörpunarinnar í data.code.';
         RefusedErr: Label '%1: the request was refused and nothing was written.', Comment = '%1 = aggregate issue code, is-IS=%1: beiðninni var hafnað og engu var skrifað.';
-        ForegroundOnlyNextTok: Label 'Copy Table runs only in setup mode, which background jobs do not have. Run it in the foreground with Orchestrator.CopyMapping.Run while setup mode is on.', Comment = 'is-IS=Copy Table keyrist aðeins í uppsetningarham, sem bakgrunnsverk hafa ekki. Keyrðu það í forgrunni með Orchestrator.CopyMapping.Run á meðan kveikt er á uppsetningarham.';
+        ClassificationFailedNextTok: Label 'The protection check of the app that owns the table failed. Ask that app''s administrator.', Comment = 'is-IS=Verndarskoðun appsins sem á töfluna mistókst. Leitaðu til stjórnanda þess apps.';
+        ForegroundOnlyNextTok: Label 'Setup mode is on. Turn it off to queue the copy, or run the copy in the foreground with Orchestrator.CopyMapping.Run.', Comment = 'is-IS=Kveikt er á uppsetningarham. Slökktu á honum til að setja afritun í biðröð eða keyrðu hana í forgrunni með Orchestrator.CopyMapping.Run.';
         SetupModeNextTok: Label 'Copy Table runs only in setup mode. Turn on setup mode to import data.', Comment = 'is-IS=Copy Table keyrist aðeins í uppsetningarham. Kveiktu á uppsetningarham til að flytja inn gögn.';
         BlockedNextTok: Label 'The mapping is Blocked. Clear Blocked with Data.Records.Set when the copy may run, then Preview again.', Comment = 'is-IS=Vörpunin er lokuð. Hreinsaðu Blocked með Data.Records.Set þegar afritun má keyra og forskoðaðu aftur.';
         VersionNextTok: Label 'The mapping changed after Preview. Run Orchestrator.CopyMapping.Preview again and send the new version.', Comment = 'is-IS=Vörpunin breyttist eftir forskoðun. Keyrðu Orchestrator.CopyMapping.Preview aftur og sendu nýju útgáfuna.';
