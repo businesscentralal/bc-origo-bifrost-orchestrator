@@ -51,6 +51,8 @@ codeunit 10035489 "Copy Msg Handler ori"
         RequestJson := Argument.GetRequestJson();
         if not Common.ResolveMapping(Argument, RequestJson, Mapping) then
             exit;
+        if not Common.CheckClassification(Argument, Mapping) then
+            exit;
         Level := Common.ReadText(RequestJson, 'level').ToLower();
         if Level = '' then
             Level := 'simulate';
@@ -264,6 +266,8 @@ codeunit 10035489 "Copy Msg Handler ori"
         RequestJson := Argument.GetRequestJson();
         if not Common.ResolveMapping(Argument, RequestJson, Mapping) then
             exit;
+        if not Common.CheckClassification(Argument, Mapping) then
+            exit;
         if not ReadConfirmation(Argument, RequestJson, Common, ExpectedCount, ConfirmedVersion) then
             exit;
         if Argument."Omit Commit" then begin
@@ -352,6 +356,8 @@ codeunit 10035489 "Copy Msg Handler ori"
     begin
         RequestJson := Argument.GetRequestJson();
         if not Common.ResolveMapping(Argument, RequestJson, Mapping) then
+            exit;
+        if not Common.CheckClassification(Argument, Mapping) then
             exit;
         if not ReadConfirmation(Argument, RequestJson, Common, ExpectedCount, ConfirmedVersion) then
             exit;

@@ -2919,6 +2919,7 @@ codeunit 96476 "Data Copy Tests ori"
         Engine.Execute(Mapping.ID, EmptyId, false, CopyRun);
         Assert.AreEqual(CopyRun.Status::Completed, CopyRun.Status, 'Run completed');
         Assert.AreEqual(UserSecurityId(), CopyRun.SystemCreatedBy, 'Audit keeps the executing user');
+        Mapping.Get(Mapping.ID);
         Mapping."Source Table ID" := Database::"Copy Marker Target ori";
         Mapping."Destination Table ID" := Database::"Copy Marker Source ori";
         Mapping.Modify(false);
@@ -3129,7 +3130,10 @@ codeunit 96476 "Data Copy Tests ori"
         Bound.NativeSetPolicyCase(1);
         BindSubscription(Bound);
         asserterror Codeunit.Run(Codeunit::"Copy Table Job Queue ori", Entry);
-        Assert.ExpectedError(ForegroundOnlyExpectedLbl);
+        if GlobalLanguage() = 1039 then
+            Assert.ExpectedError(ForegroundOnlyIcelandicTok)
+        else
+            Assert.ExpectedError(ForegroundOnlyExpectedLbl);
         UnbindSubscription(Bound);
         Assert.IsTrue(Target.IsEmpty(), 'Catch-all preflight writes no rows');
         NativeCleanup();

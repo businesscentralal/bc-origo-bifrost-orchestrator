@@ -75,6 +75,28 @@ codeunit 10035488 "Copy Msg Common ori"
         Argument.RespondWithError("Bifrost Error Code ori"::RecordNotFound, NotFoundErr, 'code', '', CodeExpectedTok, NotFoundNextTok);
     end;
 
+    /// <summary>Returns classifier failures unchanged in the public error response, before the native-write boundary.</summary>
+    internal procedure CheckClassification(var Argument: Record "Message Argument ori"; Mapping: Record "Copy Table Mapping ori"): Boolean
+    var
+        ClassifierError: Text;
+    begin
+        ClearLastError();
+        if TryClassify(Mapping) then
+            exit(true);
+        ClassifierError := GetLastErrorText();
+        ClearLastError();
+        Argument.RespondWithError(ClassifierError);
+        exit(false);
+    end;
+
+    [TryFunction]
+    local procedure TryClassify(Mapping: Record "Copy Table Mapping ori")
+    var
+        MappingCheck: Codeunit "Copy Mapping Check ori";
+    begin
+        MappingCheck.IsRestrictedMapping(Mapping);
+    end;
+
     /// <summary>Answers a refused request with the aggregate engine code; the text never carries a value.</summary>
     internal procedure RespondCode(var Argument: Record "Message Argument ori"; IssueCodeName: Text)
     begin
