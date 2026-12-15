@@ -14,6 +14,7 @@ codeunit 10035565 "Copy Mapping Check ori"
 
     var
         ClassificationRaised: Boolean;
+        SetupModeRequiredErr: Label 'Copy Table runs only in setup mode. Turn on setup mode to import data.', Comment = 'is-IS=Copy Table keyrist aðeins í uppsetningarham. Kveiktu á uppsetningarham til að flytja inn gögn.';
         NotFoundErr: Label 'NotFound: copy mapping not found.', Comment = 'is-IS=NotFound: afritunarvörpun fannst ekki.';
         PolicyErr: Label 'CopyPolicy: table %1, field %2, rule %3 is not permitted.', Comment = '%1 = table ID, %2 = field ID, %3 = policy rule, is-IS=CopyPolicy: tafla %1, reitur %2, regla %3 er ekki leyfð.';
         ClassificationErr: Label 'ClassificationDowngrade: table %1, field %2, rule %3 cannot write to an open field.', Comment = '%1 = source table ID, %2 = source field ID, %3 = destination field ID, is-IS=ClassificationDowngrade: tafla %1, reitur %2, regla %3 má ekki skrifa í opinn reit.';
@@ -69,24 +70,140 @@ codeunit 10035565 "Copy Mapping Check ori"
         Mapping.Modify(false);
     end;
 
-    /// <summary>Checks BC permissions and Foundation policy for a table without force or elevated permissions.</summary>
+    /// <summary>Checks native BC permissions and the central target deny-list without elevated permissions.</summary>
     procedure CheckTable(TableNo: Integer; ForWrite: Boolean)
     var
-        TempArgument: Record "Message Argument ori" temporary;
-        WritePolicy: Codeunit "Write Policy ori";
         TableRef: RecordRef;
     begin
-        if (TableNo <= 0) or IsOrchestratorTable(TableNo) then
+        if (TableNo <= 0) or IsOrchestratorTable(TableNo) or (ForWrite and IsDeniedTarget(TableNo)) then
             Error(PolicyErr, TableNo, 0, 'R1');
         if not TryOpenTable(TableRef, TableNo) then
             Error(PolicyErr, TableNo, 0, 'R1');
         if ForWrite then begin
-            if not TableRef.WritePermission() or WritePolicy.IsRecordsSetTableWriteRestricted(TableNo) then
+            if not TableRef.WritePermission() then
                 Error(PolicyErr, TableNo, 0, 'R1-write');
         end else
-            if not TableRef.ReadPermission() or TempArgument.IsTableReadRestrictedForDataRecords(TableNo) then
+            if not TableRef.ReadPermission() then
                 Error(PolicyErr, TableNo, 0, 'R1-read');
         TableRef.Close();
+    end;
+
+    /// <summary>Central Copy Table deny-list. Subscribers may add security tables; they cannot reopen built-in entries.</summary>
+    procedure IsDeniedTarget(TableNo: Integer): Boolean
+    var
+        DeniedTables: List of [Integer];
+    begin
+        if IsOrchestratorTable(TableNo) then
+            exit(true);
+        // BC permission, identity and audit configuration; exact inventory from ruling 7699637436.
+        DeniedTables.AddRange(91, 402, 403, 404, 9005, 9017, 9018, 9019, 9020, 9802,
+            2000000004, 2000000005, 2000000053, 2000000107, 2000000120, 2000000121,
+            2000000165, 2000000166, 2000000167, 2000000250, 2000000251, 2000000253, 2000000254);
+        DeniedTables.AddRange(Database::"App Secret ori", Database::"User Setup ori", Database::"Bifrost Group ori");
+        // Foundation internal tables are deliberately referenced by ID, without adding access grants.
+        DeniedTables.Add(10077889); // Field Access ori
+        DeniedTables.Add(10078381); // Field Access Line ori
+        DeniedTables.Add(10077901); // Setup ori
+        DeniedTables.Add(10078277); // Admin Gate ori
+        DeniedTables.Add(10077900); // Force Access ori
+        DeniedTables.Add(10077914); // License Access ori
+        DeniedTables.Add(10078327); // Approved Session Source ori
+        DeniedTables.Add(10078326); // Session Src Appr Gate ori
+        DeniedTables.Add(10078329); // Session Src Appr Adm Gate ori
+        DeniedTables.Add(10077913); // ChangeLog Guard Exception ori
+        DeniedTables.Add(10077892); // Chat Gate ori
+        DeniedTables.Add(10077895); // Approval Access ori
+        DeniedTables.Add(10078338); // Webhook Access ori
+        DeniedTables.Add(10077903); // FA Posting ori
+        DeniedTables.Add(10077904); // G/L Posting ori
+        DeniedTables.Add(10077905); // Item Posting ori
+        DeniedTables.Add(10077906); // Job Posting ori
+        DeniedTables.Add(10077907); // Resource Posting ori
+        DeniedTables.Add(10077976); // Group Field Access ori
+        DeniedTables.Add(10077977); // Group Message Type ori
+        DeniedTables.Add(10078383); // Bifrost Caller ori
+        DeniedTables.Add(10077887); // Delete Setup ori
+        if DeniedTables.Contains(TableNo) then
+            exit(true);
+        Clear(DeniedTables);
+        OnCollectDeniedCopyTargets(DeniedTables);
+        exit(DeniedTables.Contains(TableNo));
+    end;
+
+    /// <summary>Feature apps append their permission, gate and credential tables to the Copy Table deny-list.</summary>
+    /// <param name="DeniedTables">Append table IDs; built-in denials are enforced independently.</param>
+    [IntegrationEvent(false, false)]
+    procedure OnCollectDeniedCopyTargets(var DeniedTables: List of [Integer])
+    begin
+    end;
+
+    /// <summary>Classifies metadata only. Policy determines execution context, never whether native copying is allowed.</summary>
+    procedure IsRestrictedMapping(Mapping: Record "Copy Table Mapping ori") Restricted: Boolean
+    var
+        Rule: Record "Copy Field Rule ori";
+        Parent: Record "Copy Table Mapping ori";
+        WritePolicy: Codeunit "Write Policy ori";
+        Target: RecordRef;
+        MatchField: FieldRef;
+        ParentTarget: RecordRef;
+        ParentField: FieldRef;
+        Name: Text;
+    begin
+        // Evaluate every classifier, even after a restriction: a later error must still propagate unchanged.
+        if WritePolicy.IsTableReadRestrictedWithoutSetupMode(Mapping."Source Table ID") then
+            Restricted := true;
+        if WritePolicy.IsTableWriteRestrictedWithoutSetupMode(Mapping."Destination Table ID") then
+            Restricted := true;
+        Rule.SetRange("Mapping ID", Mapping.ID);
+        if Rule.FindSet() then
+            repeat
+                if Rule."Source Field ID" <> 0 then
+                    if WritePolicy.IsFieldReadRestrictedWithoutSetupMode(Mapping."Source Table ID", Rule."Source Field ID") then
+                        Restricted := true;
+                if WritePolicy.IsFieldWriteRestrictedWithoutSetupMode(Mapping."Destination Table ID", Rule."Destination Field ID") then
+                    Restricted := true;
+                if Rule.Transform = Rule.Transform::ParentKey then begin
+                    Parent.SetRange(Code, Rule."Argument 1");
+                    Parent.SetRange(SystemModifiedBy, GetCallerUserSecurityId());
+                    if Parent.FindFirst() then begin
+                        ParentTarget.Open(Parent."Destination Table ID");
+                        ParentField := ResolveField(ParentTarget, Rule."Argument 2");
+                        if IsSensitive(ParentTarget.Number, ParentField.Number) then
+                            Restricted := true;
+                        ParentTarget.Close();
+                    end;
+                end;
+            until Rule.Next() = 0;
+        if Mapping."Match Strategy" = Mapping."Match Strategy"::Fields then begin
+            Target.Open(Mapping."Destination Table ID");
+            foreach Name in Mapping."Match Fields".Split(',') do begin
+                MatchField := ResolveField(Target, Name.Trim());
+                if WritePolicy.IsFieldWriteRestrictedWithoutSetupMode(Target.Number, MatchField.Number) then
+                    Restricted := true;
+            end;
+            Target.Close();
+        end;
+    end;
+
+    /// <summary>Checks a run already classified as restricted at each mapping boundary.</summary>
+    procedure CheckRestrictedRunContext(Background: Boolean)
+    var
+        SetupMode: Codeunit "Bifrost Setup Mode ori";
+    begin
+        if Background then
+            Error('ORI-COPY-ForegroundOnly');
+        if not SetupMode.IsActive() then
+            Error('ORI-COPY-SetupModeRequired: %1', SetupModeRequiredErr);
+    end;
+
+    /// <summary>Checks the required context before any source rows are read or written.</summary>
+    procedure CheckCopyContext(Mapping: Record "Copy Table Mapping ori"; Background: Boolean)
+    begin
+        if IsDeniedTarget(Mapping."Destination Table ID") or IsOrchestratorTable(Mapping."Source Table ID") then
+            Error('ORI-COPY-Policy');
+        if not IsRestrictedMapping(Mapping) then
+            exit;
+        CheckRestrictedRunContext(Background);
     end;
 
     /// <summary>Identifies all Orchestrator configuration and execution tables, including reserved run tables.</summary>
@@ -148,8 +265,6 @@ codeunit 10035565 "Copy Mapping Check ori"
 
     local procedure ValidateMatchFields(Mapping: Record "Copy Table Mapping ori")
     var
-        TempArgument: Record "Message Argument ori" temporary;
-        WritePolicy: Codeunit "Write Policy ori";
         Target: RecordRef;
         MatchField: FieldRef;
         Name: Text;
@@ -163,10 +278,7 @@ codeunit 10035565 "Copy Mapping Check ori"
         Fields := Mapping."Match Fields".Split(',');
         foreach Name in Fields do begin
             MatchField := ResolveField(Target, Name.Trim());
-            if not MatchField.Active() or (MatchField.Class <> FieldClass::Normal) or
-                TempArgument.IsFieldReadRestricted(Target.Number, MatchField.Number) or
-                WritePolicy.IsFieldWriteRestrictedForDataRecords(Target.Number, MatchField.Number)
-            then
+            if not MatchField.Active() or (MatchField.Class <> FieldClass::Normal) then
                 Error(PolicyErr, Target.Number, MatchField.Number, 'MatchFields');
         end;
         Target.Close();
@@ -220,18 +332,13 @@ codeunit 10035565 "Copy Mapping Check ori"
 
     local procedure ValidateView(var Mapping: Record "Copy Table Mapping ori")
     var
-        TempArgument: Record "Message Argument ori" temporary;
         FilterHelper: Codeunit "Request Page Parameters Helper";
         TempBlob: Codeunit "Temp Blob";
         Source: RecordRef;
-        SourceField: FieldRef;
-        Request: JsonObject;
-        Index: Integer;
     begin
         Source.Open(Mapping."Source Table ID");
         if Mapping."Source Table View" <> '' then begin
-            Request.Add('tableView', Mapping."Source Table View");
-            if not TempArgument.ApplyTableView(Request, Source) then
+            if not TrySetSourceView(Source, Mapping."Source Table View") then
                 Error(FilterErr, Source.Number);
             Mapping.SetViewAsFilter(Mapping."Source Table View");
         end else begin
@@ -242,13 +349,13 @@ codeunit 10035565 "Copy Mapping Check ori"
                     Error(FilterErr, Source.Number);
             end;
         end;
-        for Index := 1 to Source.FieldCount do begin
-            SourceField := Source.FieldIndex(Index);
-            if SourceField.GetFilter() <> '' then
-                if IsSensitive(Source.Number, SourceField.Number) then
-                    Error(FilterErr, Source.Number);
-        end;
         Source.Close();
+    end;
+
+    [TryFunction]
+    local procedure TrySetSourceView(var Source: RecordRef; View: Text)
+    begin
+        Source.SetView(View);
     end;
 
     /// <summary>Compares configuration only; system stamps, Version and tree maintenance do not invalidate previews.</summary>
@@ -431,28 +538,15 @@ codeunit 10035565 "Copy Mapping Check ori"
 
     local procedure ValidateRulePolicy(Rule: Record "Copy Field Rule ori"; SourceField: FieldRef; TargetField: FieldRef)
     var
-        TempArgument: Record "Message Argument ori" temporary;
-        WritePolicy: Codeunit "Write Policy ori";
         Source: RecordRef;
         Target: RecordRef;
-        Sensitive: Boolean;
     begin
         Target := TargetField.Record();
-        if (TargetField.Class <> FieldClass::Normal) or not TargetField.Active() or
-            WritePolicy.IsFieldWriteRestrictedForDataRecords(Target.Number, TargetField.Number) or
-            TempArgument.IsFieldReadRestricted(Target.Number, TargetField.Number)
-        then
+        if (TargetField.Class <> FieldClass::Normal) or not TargetField.Active() then
             Error(PolicyErr, Target.Number, TargetField.Number, 'R1-field');
         if Rule."Source Field ID" <> 0 then begin
             Source := SourceField.Record();
-            Sensitive := IsSensitive(Source.Number, SourceField.Number);
-            if Sensitive and not IsSensitive(Target.Number, TargetField.Number) then
-                RaiseClassification(Source.Number, SourceField.Number, TargetField.Number);
-            if Sensitive and not (Rule.Transform in [Rule.Transform::Copy, Rule.Transform::Substring, Rule.Transform::Trim]) then
-                Error(PolicyErr, Source.Number, SourceField.Number, 'Z5');
-            if not SourceField.Active() or (SourceField.Class <> FieldClass::Normal) or
-                TempArgument.IsFieldReadRestricted(Source.Number, SourceField.Number)
-            then
+            if not SourceField.Active() or (SourceField.Class <> FieldClass::Normal) then
                 Error(PolicyErr, Source.Number, SourceField.Number, 'R1-field');
         end;
     end;
@@ -502,8 +596,6 @@ codeunit 10035565 "Copy Mapping Check ori"
         CheckTable(Parent."Destination Table ID", true);
         ParentTable.Open(Parent."Destination Table ID");
         ParentField := ResolveField(ParentTable, Rule."Argument 2");
-        if IsSensitive(ParentTable.Number, ParentField.Number) then
-            RaiseClassification(ParentTable.Number, ParentField.Number, TargetField.Number);
         if not ParentField.Active() or (ParentField.Class <> FieldClass::Normal) then
             Error(PolicyErr, ParentTable.Number, ParentField.Number, 'ParentKey');
         if not CompatibleTypes(ParentField, TargetField) then
@@ -825,11 +917,15 @@ codeunit 10035565 "Copy Mapping Check ori"
     begin
     end;
 
-    local procedure IsSensitive(TableNo: Integer; FieldNo: Integer): Boolean
+    /// <summary>Classifies read protection without setup relaxation; callers use it only to redact metadata.</summary>
+    procedure IsSensitive(TableNo: Integer; FieldNo: Integer) ReadProtected: Boolean
     var
-        TempArgument: Record "Message Argument ori" temporary;
+        WritePolicy: Codeunit "Write Policy ori";
     begin
-        exit(TempArgument.IsTableReadRestrictedForDataRecords(TableNo) or TempArgument.IsFieldReadRestricted(TableNo, FieldNo));
+        ReadProtected := WritePolicy.IsTableReadRestrictedWithoutSetupMode(TableNo);
+        if FieldNo <> 0 then
+            if WritePolicy.IsFieldReadRestrictedWithoutSetupMode(TableNo, FieldNo) then
+                ReadProtected := true;
     end;
 
     local procedure IsText(Field: FieldRef): Boolean

@@ -341,6 +341,7 @@ codeunit 10035489 "Copy Msg Handler ori"
     var
         Mapping: Record "Copy Table Mapping ori";
         Common: Codeunit "Copy Msg Common ori";
+        MappingCheck: Codeunit "Copy Mapping Check ori";
         RequestJson: JsonObject;
         ResponseJson: JsonObject;
         ExpectedCount: Integer;
@@ -357,6 +358,10 @@ codeunit 10035489 "Copy Msg Handler ori"
         // #285 AC10 (ruling 7580774898): Check and Enqueue run through an isolated Codeunit.Run, which an open write transaction refuses.
         if Argument."Omit Commit" or Database.IsInWriteTransaction() then begin
             Common.RespondCode(Argument, 'OpenTransaction');
+            exit;
+        end;
+        if MappingCheck.IsRestrictedMapping(Mapping) then begin
+            Common.RespondCode(Argument, 'ForegroundOnly');
             exit;
         end;
         ResultCode := Common.Check(Mapping.ID, false);
@@ -461,6 +466,8 @@ codeunit 10035489 "Copy Msg Handler ori"
         Result.Add('runId', Format(CopyRun.ID, 0, 4));
         Result.Add('runStatus', Common.StatusName(CopyRun.Status));
         Result.Add('version', CopyRun.Version);
+        Result.Add('sourceTableId', CopyRun."Source Table ID");
+        Result.Add('destinationTableId', CopyRun."Destination Table ID");
         Result.Add('startedAt', Format(CopyRun."Started At", 0, 9));
         EndTime := CopyRun."Finished At";
         if EndTime <> 0DT then

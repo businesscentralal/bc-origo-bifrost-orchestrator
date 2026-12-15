@@ -161,7 +161,7 @@ codeunit 10035485 "Copy Run Msg ori" implements "Msg Interface ori", "Msg Discov
 
     local procedure CommonNotes(): Text
     begin
-        exit(' Zero exposure: a response holds counts, codes and field names only, never a source or target value, key or SystemId. Strict isolation: only the user who last saved a mapping (SystemModifiedBy) can use it or see its runs; another user, SUPER included, gets the same NotFound as for a missing mapping. Protected tables and BC permissions are re-checked on every call, also in Setup Mode.');
+        exit(' Zero exposure: a response holds counts, codes and field names only, never a source or target value, key or SystemId. Strict isolation: only the user who last saved a mapping (SystemModifiedBy) can use it or see its runs; another user, SUPER included, gets the same NotFound as for a missing mapping. BC permissions and the config/security deny-list are rechecked on every call. Data.Records policy classifies the mapping only: protected sources or restricted targets require setup mode and foreground execution; open mappings can run without setup mode and can use Enqueue. Protected values are never returned.');
     end;
 
     procedure GetMessageDirection(): Enum "Msg Direction ori"

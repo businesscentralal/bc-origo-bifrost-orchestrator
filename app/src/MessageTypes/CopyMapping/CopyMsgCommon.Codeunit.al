@@ -88,6 +88,10 @@ codeunit 10035488 "Copy Msg Common ori"
     local procedure NextStepFor(IssueCodeName: Text): Text
     begin
         case IssueCodeName of
+            'ForegroundOnly':
+                exit(ForegroundOnlyNextTok);
+            'SetupModeRequired':
+                exit(SetupModeNextTok);
             'Blocked':
                 exit(BlockedNextTok);
             'VersionChanged':
@@ -106,11 +110,17 @@ codeunit 10035488 "Copy Msg Common ori"
     /// <summary>Runs one engine operation in its own Codeunit.Run scope. Returns the aggregate code name, or '' on success.</summary>
     local procedure RunOp(Op: Integer): Text
     var
+        Mapping: Record "Copy Table Mapping ori";
+        MappingCheck: Codeunit "Copy Mapping Check ori";
         ErrText: Text;
         Prefix: Text;
         Index: Integer;
         Ch: Char;
     begin
+        // Keep classifier errors outside the aggregate native-write error boundary.
+        MappingCheck.CheckExecutionOwner(WorkMappingId);
+        Mapping.Get(WorkMappingId);
+        MappingCheck.IsRestrictedMapping(Mapping);
         WorkOp := Op;
         ClearLastError();
         if Codeunit.Run(Codeunit::"Copy Msg Common ori") then
@@ -283,6 +293,7 @@ codeunit 10035488 "Copy Msg Common ori"
     internal procedure FieldsJson(var Argument: Record "Message Argument ori"; Mapping: Record "Copy Table Mapping ori"): JsonArray
     var
         Rule: Record "Copy Field Rule ori";
+        MappingCheck: Codeunit "Copy Mapping Check ori";
         Result: JsonArray;
         Item: JsonObject;
     begin
@@ -296,7 +307,7 @@ codeunit 10035488 "Copy Msg Common ori"
                     Item.Add('sourceFieldNo', Rule."Source Field ID");
                     Item.Add('sourceField', FieldName(Mapping."Source Table ID", Rule."Source Field ID"));
                 end;
-                Item.Add('sensitive', Argument.IsFieldReadRestricted(Mapping."Source Table ID", Rule."Source Field ID") or Argument.IsFieldReadRestricted(Mapping."Destination Table ID", Rule."Destination Field ID"));
+                Item.Add('sensitive', MappingCheck.IsSensitive(Mapping."Source Table ID", Rule."Source Field ID") or MappingCheck.IsSensitive(Mapping."Destination Table ID", Rule."Destination Field ID"));
                 Result.Add(Item);
             until Rule.Next() = 0;
         exit(Result);
@@ -321,6 +332,8 @@ codeunit 10035488 "Copy Msg Common ori"
         MissingCodeErr: Label 'Parameter "code" is required.', Comment = 'is-IS=Færibreytan "code" er nauðsynleg.';
         MissingCodeNextTok: Label 'Send the code of the copy mapping in data.code.', Comment = 'is-IS=Sendu kóða afritunarvörpunarinnar í data.code.';
         RefusedErr: Label '%1: the request was refused and nothing was written.', Comment = '%1 = aggregate issue code, is-IS=%1: beiðninni var hafnað og engu var skrifað.';
+        ForegroundOnlyNextTok: Label 'Copy Table runs only in setup mode, which background jobs do not have. Run it in the foreground with Orchestrator.CopyMapping.Run while setup mode is on.', Comment = 'is-IS=Copy Table keyrist aðeins í uppsetningarham, sem bakgrunnsverk hafa ekki. Keyrðu það í forgrunni með Orchestrator.CopyMapping.Run á meðan kveikt er á uppsetningarham.';
+        SetupModeNextTok: Label 'Copy Table runs only in setup mode. Turn on setup mode to import data.', Comment = 'is-IS=Copy Table keyrist aðeins í uppsetningarham. Kveiktu á uppsetningarham til að flytja inn gögn.';
         BlockedNextTok: Label 'The mapping is Blocked. Clear Blocked with Data.Records.Set when the copy may run, then Preview again.', Comment = 'is-IS=Vörpunin er lokuð. Hreinsaðu Blocked með Data.Records.Set þegar afritun má keyra og forskoðaðu aftur.';
         VersionNextTok: Label 'The mapping changed after Preview. Run Orchestrator.CopyMapping.Preview again and send the new version.', Comment = 'is-IS=Vörpunin breyttist eftir forskoðun. Keyrðu Orchestrator.CopyMapping.Preview aftur og sendu nýju útgáfuna.';
         OpenTxNextTok: Label 'This request needs its own transaction. Call it outside a rollback chain (Omit Commit off).', Comment = 'is-IS=Þessi beiðni þarf eigin færslu. Kallaðu á hana utan afturkallanlegrar keðju (Omit Commit slökkt).';

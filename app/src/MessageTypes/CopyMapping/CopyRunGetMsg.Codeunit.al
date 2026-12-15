@@ -73,6 +73,8 @@ codeunit 10035487 "Copy Run Get Msg ori" implements "Msg Interface ori", "Msg Di
         Parts.AddResponseField(Fields, 'status', 'string', 'Success.');
         Parts.AddResponseField(Children, 'runId', 'string', 'Run ID.');
         Parts.AddResponseField(Children, 'runStatus', 'string', 'Running, Completed, Stopped or Failed.');
+        Parts.AddResponseField(Children, 'sourceTableId', 'integer', 'Source table captured when the run began; 0 for older runs without a captured table.');
+        Parts.AddResponseField(Children, 'destinationTableId', 'integer', 'Destination table captured when the run began; 0 for older runs without a captured table.');
         Parts.AddResponseField(Children, 'version', 'integer', 'Mapping version the run started with.');
         Parts.AddResponseField(Children, 'startedAt', 'string', 'Start time (UTC, ISO 8601).');
         Parts.AddResponseField(Children, 'finishedAt', 'string', 'Finish time; absent while running.');
