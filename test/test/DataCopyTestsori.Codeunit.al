@@ -3135,8 +3135,10 @@ codeunit 96476 "Data Copy Tests ori"
         // The protected Value field is only a filter, not a copied field or match key.
         Rule.Get(Mapping.ID, 2);
         Rule.Delete(true);
+        // The expected validation error rolls back its transaction; retain the unmapped-field fixture.
+        Commit();
         Mapping.Get(Mapping.ID);
-        Mapping."Source Table View" := 'WHERE(2=CONST(ZX-LEAK-1))';
+        Mapping."Source Table View" := 'WHERE(Value=CONST(ZX-LEAK-1))';
         Bound.NativeSetPolicyCase(3);
         BindSubscription(Bound);
         asserterror Check.ValidateHeader(Mapping);
@@ -3163,7 +3165,8 @@ codeunit 96476 "Data Copy Tests ori"
         CopyRun: Record Origo.Bifrost.Orchestrator."Copy Table Run ori";
         Bound: Codeunit "Data Copy Tests ori";
         ListPage: TestPage "Copy Tables Mapping ori";
-        SetupModeRequiredLbl: Label 'Copy Table runs only in setup mode. Turn on setup mode to import data.', Comment = 'is-IS=Copy Table keyrist aðeins í uppsetningarham. Kveiktu á uppsetningarham til að flytja inn gögn.';
+        SetupModeRequiredLbl: Label 'Copy Table runs only in setup mode. Turn on setup mode to import data.', Locked = true;
+        SetupModeRequiredIcelandicTok: Label 'Copy Table keyrist aðeins í uppsetningarham. Kveiktu á uppsetningarham til að flytja inn gögn.', Locked = true;
     begin
         NativeSetup(Mapping, 1);
         Bound.NativeSetPolicyCase(1);
@@ -3171,7 +3174,10 @@ codeunit 96476 "Data Copy Tests ori"
         ListPage.OpenView();
         ListPage.GoToRecord(Mapping);
         asserterror ListPage.CopyTableData.Invoke();
-        Assert.ExpectedError(SetupModeRequiredLbl);
+        if GlobalLanguage() = 1039 then
+            Assert.ExpectedError(SetupModeRequiredIcelandicTok)
+        else
+            Assert.ExpectedError(SetupModeRequiredLbl);
         ListPage.Close();
         UnbindSubscription(Bound);
         Assert.IsTrue(Target.IsEmpty(), 'Page preflight writes no target rows');

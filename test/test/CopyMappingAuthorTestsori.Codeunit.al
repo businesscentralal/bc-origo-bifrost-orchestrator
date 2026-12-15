@@ -546,7 +546,7 @@ codeunit 96474 "Copy Mapping Author Tests ori"
 
     /// <summary>AC6: filters cannot use Foundation-restricted fields.</summary>
     [Test]
-    procedure AC348_ProtectedFilterCanBeAuthored()
+    procedure AC348_ProtectedFilterCannotBeAuthored()
     var
         Hooks: Codeunit "Copy Mapping Author Tests ori";
         Row: JsonObject;
@@ -559,11 +559,12 @@ codeunit 96474 "Copy Mapping Author Tests ori"
         BindSubscription(Hooks);
         MappingId := CreateGuid();
         Row := HeaderRow(MappingId);
-        Row.Add('Source Table View', 'WHERE(3=CONST(BIFT-SENTINEL))');
+        Row.Add('Source Table View', 'WHERE(VirtualCardNo=CONST(BIFT-SENTINEL))');
         // [WHEN] The header is authored.
-        Response := SetRow(Database::"Copy Table Mapping ori", Row, true);
+        Response := SetRow(Database::"Copy Table Mapping ori", Row, false);
         // [THEN] The view is refused without exposing the filter value in our policy message.
-        AssertSuccess(Response);
+        AssertFailure(Response, 'InvalidFilter');
+        Assert.IsFalse(Format(Response).Contains('BIFT-SENTINEL'), 'Protected filter value is not exposed');
         UnbindSubscription(Hooks);
         Cleanup(MappingId);
     end;
@@ -1830,7 +1831,7 @@ codeunit 96474 "Copy Mapping Author Tests ori"
         AC04_ValueMapStagedDefault();
         AC348_ProtectedSourceClassifies();
         AC06_LengthBoundary();
-        AC348_ProtectedFilterCanBeAuthored();
+        AC348_ProtectedFilterCannotBeAuthored();
         AC09_TriggerOptionsCanBeDisabled();
         AC04_DispatcherInsertAndNoOpVersions();
         AC04_StagedRuleUsesIncomingDefinition();
@@ -1873,7 +1874,7 @@ codeunit 96474 "Copy Mapping Author Tests ori"
         AC04_ValueMapStagedDefault();
         AC348_ProtectedSourceClassifies();
         AC06_LengthBoundary();
-        AC348_ProtectedFilterCanBeAuthored();
+        AC348_ProtectedFilterCannotBeAuthored();
         AC09_TriggerOptionsCanBeDisabled();
         AC04_DispatcherInsertAndNoOpVersions();
         AC04_StagedRuleUsesIncomingDefinition();
