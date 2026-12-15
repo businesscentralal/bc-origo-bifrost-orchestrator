@@ -3807,6 +3807,102 @@
           <note from="Developer" annotates="general" priority="2">is-IS=Vinnsluraðari birtir stöðu uppsetningarfærslu og notanda vinnsluraða í Help.Apps.Get; notaðu þá tegund fyrir næsta skref uppsetningar.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit Help ori - NamedType AppStatusHelpTxt</note>
         </trans-unit>
+        <trans-unit id="Codeunit 293043543 - Method 3661944678 - NamedType 3832935628" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Instance of the newest ended run (Completed, Failed or Cancelled) of this playbook in this company; the block is left out when there is none</source>
+          <target>Tilvik nýjustu keyrslu sem lauk (Completed, Failed eða Cancelled) þessarar verkáætlunar í þessu fyrirtæki; bálkinum er sleppt þegar engin er til</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Tilvik nýjustu keyrslu sem lauk (Completed, Failed eða Cancelled) þessarar verkáætlunar í þessu fyrirtæki; bálkinum er sleppt þegar engin er til</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Help ori - Method BuildAgentRules - NamedType LastRunInstanceLbl</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 293043543 - Method 3661944678 - NamedType 134182391" size-unit="char" translate="yes" xml:space="preserve">
+          <source>`Completed`, `Failed` or `Cancelled` (enum name, the same in every language)</source>
+          <target>`Completed`, `Failed` eða `Cancelled` (heiti í upptalningu, eins á öllum tungumálum)</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=`Completed`, `Failed` eða `Cancelled` (heiti í upptalningu, eins á öllum tungumálum)</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Help ori - Method BuildAgentRules - NamedType LastRunStatusLbl</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 293043543 - Method 3661944678 - NamedType 418255022" size-unit="char" translate="yes" xml:space="preserve">
+          <source>When that run started (ISO 8601 UTC)</source>
+          <target>Hvenær sú keyrsla hófst (ISO 8601 UTC)</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Hvenær sú keyrsla hófst (ISO 8601 UTC)</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Help ori - Method BuildAgentRules - NamedType RunStartedLbl</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 293043543 - Method 3661944678 - NamedType 2206696515" size-unit="char" translate="yes" xml:space="preserve">
+          <source>When that run ended; left out when the instance has no end time</source>
+          <target>Hvenær sú keyrsla endaði; sleppt þegar tilvikið hefur engan lokatíma</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Hvenær sú keyrsla endaði; sleppt þegar tilvikið hefur engan lokatíma</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Help ori - Method BuildAgentRules - NamedType RunFinishedLbl</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 293043543 - Method 3661944678 - NamedType 587663990" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Instance of the newest Completed run of this playbook in this company; the block is left out when there is none</source>
+          <target>Tilvik nýjustu Completed keyrslu þessarar verkáætlunar í þessu fyrirtæki; bálkinum er sleppt þegar engin er til</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Tilvik nýjustu Completed keyrslu þessarar verkáætlunar í þessu fyrirtæki; bálkinum er sleppt þegar engin er til</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Help ori - Method BuildAgentRules - NamedType LastSuccessInstanceLbl</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 293043543 - Method 3661944678 - NamedType 4070849126" size-unit="char" translate="yes" xml:space="preserve">
+          <source>When that run started: the cut-off for "changed since"</source>
+          <target>Hvenær sú keyrsla hófst: viðmiðunartíminn fyrir „breytt frá“</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Hvenær sú keyrsla hófst: viðmiðunartíminn fyrir „breytt frá“</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Help ori - Method BuildAgentRules - NamedType LastSuccessStartedLbl</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 293043543 - Method 1324645936 - NamedType 871122974" size-unit="char" translate="yes" xml:space="preserve">
+          <source>### Changed since the last successful run</source>
+          <target>### Breytt frá síðustu vel heppnuðu keyrslu</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=### Breytt frá síðustu vel heppnuðu keyrslu</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Help ori - Method BuildChangedSinceGuide - NamedType HeadLbl</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 293043543 - Method 1324645936 - NamedType 3933901540" size-unit="char" translate="yes" xml:space="preserve">
+          <source>At the start of every run the workspace holds the previous runs of the same playbook in this company. `_sys.lastRun` is the newest run that ended (status Completed, Failed or Cancelled) and `_sys.lastSuccessfulRun` the newest Completed run. Each has instanceId, startedAt and finishedAt (ISO 8601 UTC); lastRun also has status. Runs that are still Running (a concurrent or abandoned run) and the current run never count.</source>
+          <target>Í upphafi hverrar keyrslu geymir vinnusvæðið fyrri keyrslur sömu verkáætlunar í þessu fyrirtæki. `_sys.lastRun` er nýjasta keyrslan sem lauk (staða Completed, Failed eða Cancelled) og `_sys.lastSuccessfulRun` nýjasta Completed-keyrslan. Hvor um sig hefur instanceId, startedAt og finishedAt (ISO 8601 UTC); lastRun hefur einnig status. Keyrslur sem eru enn í gangi (samhliða eða yfirgefin keyrsla) og núverandi keyrsla teljast aldrei með.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Í upphafi hverrar keyrslu geymir vinnusvæðið fyrri keyrslur sömu verkáætlunar í þessu fyrirtæki. `_sys.lastRun` er nýjasta keyrslan sem lauk (staða Completed, Failed eða Cancelled) og `_sys.lastSuccessfulRun` nýjasta Completed-keyrslan. Hvor um sig hefur instanceId, startedAt og finishedAt (ISO 8601 UTC); lastRun hefur einnig status. Keyrslur sem eru enn í gangi (samhliða eða yfirgefin keyrsla) og núverandi keyrsla teljast aldrei með.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Help ori - Method BuildChangedSinceGuide - NamedType BlocksLbl</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 293043543 - Method 1324645936 - NamedType 1128910002" size-unit="char" translate="yes" xml:space="preserve">
+          <source>A block is left out, never null, when there is no such run: on the first run, and after retention has deleted the history. An Exists condition on it is then false, and a request template that references it fails the step before its message is sent (unresolved reference).</source>
+          <target>Bálki er sleppt, hann er aldrei null, þegar engin slík keyrsla er til: í fyrstu keyrslu og eftir að varðveislustefna hefur eytt sögunni. Exists-skilyrði á hann er þá ósatt og beiðnisniðmát sem vísar í hann fellir skrefið áður en skilaboðin eru send (óleyst tilvísun).</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Bálki er sleppt, hann er aldrei null, þegar engin slík keyrsla er til: í fyrstu keyrslu og eftir að varðveislustefna hefur eytt sögunni. Exists-skilyrði á hann er þá ósatt og beiðnisniðmát sem vísar í hann fellir skrefið áður en skilaboðin eru send (óleyst tilvísun).</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Help ori - Method BuildChangedSinceGuide - NamedType MissingLbl</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 293043543 - Method 1324645936 - NamedType 3090616441" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Use `_sys.lastSuccessfulRun.startedAt` as the cut-off, not finishedAt. A record changed while that run was working (after it read the record, before it finished) has a modified time between the start and the end of that run; a filter on the end time would miss it forever. The start time may select a few records twice, so steps that use it must tolerate seeing the same record again (idempotent writes).</source>
+          <target>Notaðu `_sys.lastSuccessfulRun.startedAt` sem viðmið, ekki finishedAt. Færsla sem breyttist á meðan sú keyrsla var að vinna (eftir að hún las færsluna, áður en henni lauk) hefur breytingartíma milli upphafs og loka keyrslunnar; sía á lokatímann myndi missa af henni að eilífu. Upphafstíminn getur valið nokkrar færslur tvisvar, svo skref sem nota hann verða að þola að sjá sömu færslu aftur (endurtekningarþolnar skriftir).</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Notaðu `_sys.lastSuccessfulRun.startedAt` sem viðmið, ekki finishedAt. Færsla sem breyttist á meðan sú keyrsla var að vinna (eftir að hún las færsluna, áður en henni lauk) hefur breytingartíma milli upphafs og loka keyrslunnar; sía á lokatímann myndi missa af henni að eilífu. Upphafstíminn getur valið nokkrar færslur tvisvar, svo skref sem nota hann verða að þola að sjá sömu færslu aftur (endurtekningarþolnar skriftir).</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Help ori - Method BuildChangedSinceGuide - NamedType CutOffLbl</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 293043543 - Method 1324645936 - NamedType 864272537" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Guard pattern: give the changed-since step the Start condition `_sys.lastSuccessfulRun.startedAt` Exists, and add a full-load branch for the first run. A Start condition cannot test that a path is missing, so route with a `Check` step that finds a Completed instance of the playbook: yes goes to the changed-since step, no goes to the full load. A Check that answers no does not fail the run.</source>
+          <target>Varnarmynstur: gefðu breytt-frá-skrefinu upphafsskilyrðið `_sys.lastSuccessfulRun.startedAt` Exists og bættu við grein með fullri hleðslu fyrir fyrstu keyrslu. Upphafsskilyrði getur ekki prófað að slóð vanti, svo beindu flæðinu með `Check`-skrefi sem finnur Completed-tilvik verkáætlunarinnar: já fer í breytt-frá-skrefið, nei fer í fulla hleðslu. Check sem svarar nei fellir ekki keyrsluna.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Varnarmynstur: gefðu breytt-frá-skrefinu upphafsskilyrðið `_sys.lastSuccessfulRun.startedAt` Exists og bættu við grein með fullri hleðslu fyrir fyrstu keyrslu. Upphafsskilyrði getur ekki prófað að slóð vanti, svo beindu flæðinu með `Check`-skrefi sem finnur Completed-tilvik verkáætlunarinnar: já fer í breytt-frá-skrefið, nei fer í fulla hleðslu. Check sem svarar nei fellir ekki keyrsluna.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Help ori - Method BuildChangedSinceGuide - NamedType GuardLbl</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 293043543 - Method 1324645936 - NamedType 36270934" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Worked example, playbook CUST-SYNC:</source>
+          <target>Unnið dæmi, verkáætlun CUST-SYNC:</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Unnið dæmi, verkáætlun CUST-SYNC:</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Help ori - Method BuildChangedSinceGuide - NamedType ExampleLbl</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 293043543 - Method 1324645936 - NamedType 2056343151" size-unit="char" translate="yes" xml:space="preserve">
+          <source>- Step 5, `Check`, `Data.Records.Get`: `{"tableName":"Playbook Instance ori","fieldNumbers":[1],"tableView":"WHERE(Playbook Code=CONST(CUST-SYNC),Status=CONST(Completed))"}`, Success condition `noOfRecords` GreaterThan `0`, Next Step (Success) 10, Next Step (Failure) 20.</source>
+          <target>- Skref 5, `Check`, `Data.Records.Get`: `{"tableName":"Playbook Instance ori","fieldNumbers":[1],"tableView":"WHERE(Playbook Code=CONST(CUST-SYNC),Status=CONST(Completed))"}`, árangursskilyrði `noOfRecords` GreaterThan `0`, næsta skref (árangur) 10, næsta skref (villa) 20.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=- Skref 5, `Check`, `Data.Records.Get`: `{"tableName":"Playbook Instance ori","fieldNumbers":[1],"tableView":"WHERE(Playbook Code=CONST(CUST-SYNC),Status=CONST(Completed))"}`, árangursskilyrði `noOfRecords` GreaterThan `0`, næsta skref (árangur) 10, næsta skref (villa) 20.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Help ori - Method BuildChangedSinceGuide - NamedType Step5Lbl</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 293043543 - Method 1324645936 - NamedType 3497357139" size-unit="char" translate="yes" xml:space="preserve">
+          <source>- Step 10, `Action`, `Data.Records.Get` on Customer with `"tableView":"WHERE(SystemModifiedAt=FILTER(&gt;=@_sys.lastSuccessfulRun.startedAt))"` and the Start condition `_sys.lastSuccessfulRun.startedAt` Exists: only the customers changed since the last successful run. The ISO 8601 UTC value is accepted in the DateTime FILTER as written.</source>
+          <target>- Skref 10, `Action`, `Data.Records.Get` á Customer með `"tableView":"WHERE(SystemModifiedAt=FILTER(&gt;=@_sys.lastSuccessfulRun.startedAt))"` og upphafsskilyrðinu `_sys.lastSuccessfulRun.startedAt` Exists: aðeins viðskiptamenn sem hafa breyst frá síðustu vel heppnuðu keyrslu. ISO 8601 UTC gildið er samþykkt óbreytt í DateTime-síunni (FILTER).</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=- Skref 10, `Action`, `Data.Records.Get` á Customer með `"tableView":"WHERE(SystemModifiedAt=FILTER(&gt;=@_sys.lastSuccessfulRun.startedAt))"` og upphafsskilyrðinu `_sys.lastSuccessfulRun.startedAt` Exists: aðeins viðskiptamenn sem hafa breyst frá síðustu vel heppnuðu keyrslu. ISO 8601 UTC gildið er samþykkt óbreytt í DateTime-síunni (FILTER).</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Help ori - Method BuildChangedSinceGuide - NamedType Step10Lbl</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 293043543 - Method 1324645936 - NamedType 1645569710" size-unit="char" translate="yes" xml:space="preserve">
+          <source>- Step 20, `Action`, `Data.Records.Get` on Customer without a filter on SystemModifiedAt: the full load on the first run, or after the history was deleted.</source>
+          <target>- Skref 20, `Action`, `Data.Records.Get` á Customer án síu á SystemModifiedAt: full hleðsla í fyrstu keyrslu, eða eftir að sögunni var eytt.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=- Skref 20, `Action`, `Data.Records.Get` á Customer án síu á SystemModifiedAt: full hleðsla í fyrstu keyrslu, eða eftir að sögunni var eytt.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Help ori - Method BuildChangedSinceGuide - NamedType Step20Lbl</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 293043543 - Method 1324645936 - NamedType 2544287428" size-unit="char" translate="yes" xml:space="preserve">
+          <source>To see the values a playbook's next run will get, call Orchestrator.Workspace.Preview with playbookCode.</source>
+          <target>Til að sjá gildin sem næsta keyrsla verkáætlunar fær skaltu kalla á Orchestrator.Workspace.Preview með playbookCode.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Til að sjá gildin sem næsta keyrsla verkáætlunar fær skaltu kalla á Orchestrator.Workspace.Preview með playbookCode.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Help ori - Method BuildChangedSinceGuide - NamedType PreviewLbl</note>
+        </trans-unit>
         <trans-unit id="Codeunit 293043543 - Method 2427444210 - NamedType 1582893390" size-unit="char" translate="yes" xml:space="preserve">
           <source>## Authoring Copy Table Mappings</source>
           <target>## Skilgreina afritunarvarpanir</target>
@@ -3867,11 +3963,29 @@
           <note from="Developer" annotates="general" priority="2">is-IS=Dæmi um kortatákn (notaðu reitakenni lýsigagna, aldrei kortagildi): VP-CARDS varpar eldri kortatöflu í Treasury Card Token ori, Match Strategy = KeyMap, Conflict Mode = SkipExisting. VP-STATUS varpar true → Blocked og false → Active. Átta viðtökureglur eru ID ← GenerateGuid; Provider ← Constant ValitorPay; Customer No. ← Copy tilvísun viðskiptamanns með Require Related; Token ← Copy VirtualCardNo; Expiry Month ← Copy úr fyrirfram aðskildum Integer-mánuði; Expiry Year ← Copy úr fyrirfram aðskildu Integer-ári; Status ← ValueMap VP-STATUS; Registration Source ← Constant TAKEOVER-VP. Aðeins má vista vörpunina þegar reglur Foundation leyfa skrif í viðtökutöfluna og notandinn hefur BC-heimild.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit Help ori - Method BuildCopyAuthoring - NamedType ExampleLbl</note>
         </trans-unit>
+        <trans-unit id="Codeunit 293043543 - Method 1481594142 - NamedType 2385153200" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Orchestrator.Workspace.Preview remains a seeded-workspace preview: it returns _sys (with playbookCode also _sys.lastRun and _sys.lastSuccessfulRun), _who and optional _initial without executing saved Message or Transform steps. Run the playbook to inspect transformed output. No new message type or request parameter is required.</source>
+          <target>Orchestrator.Workspace.Preview er áfram forskoðun á upphafsstilltu vinnusvæði: það skilar _sys (með playbookCode einnig _sys.lastRun og _sys.lastSuccessfulRun), _who og valfrjálsu _initial án þess að keyra vistuð Message- eða Transform-skref. Keyrðu verkáætlunina til að skoða umbreytta úttakið. Engin ný skeytategund eða ný færibreyta beiðnar er nauðsynleg.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Orchestrator.Workspace.Preview er áfram forskoðun á upphafsstilltu vinnusvæði: það skilar _sys (með playbookCode einnig _sys.lastRun og _sys.lastSuccessfulRun), _who og valfrjálsu _initial án þess að keyra vistuð Message- eða Transform-skref. Keyrðu verkáætlunina til að skoða umbreytta úttakið. Engin ný skeytategund eða ný færibreyta beiðnar er nauðsynleg.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Help ori - Method BuildCopyMappingAndTransformGuide - NamedType TransformPreviewLbl</note>
+        </trans-unit>
         <trans-unit id="Codeunit 293043543 - Method 1481594142 - NamedType 283005876" size-unit="char" translate="yes" xml:space="preserve">
           <source>Open **Copy Tables Mapping**, choose the source and destination tables, then open **Copy Fields Mapping** to define the rules. The page and Data.Records.Set share the same rules. Follow the Copy Table Mapping authoring recipe and the take-over decision tree: Orchestrator.CopyMapping.Preview, correct any issues, then Orchestrator.CopyMapping.Run or Orchestrator.CopyMapping.Enqueue with the previewed version and expected count. Read progress with Orchestrator.CopyRun.Get. The native copy returns counts and issues without exposing row values in the playbook workspace or step log.</source>
           <target>Opnaðu **Töfluafritun - vörpun**, veldu uppruna- og viðtökutöflur og opnaðu síðan **Reitavörpun afritunar** til að skilgreina reglurnar. Síðan og Data.Records.Set nota sömu reglur. Fylgdu leiðbeiningunum um töfluvörpun og ákvörðunartrénu fyrir yfirtöku: Orchestrator.CopyMapping.Preview, leiðréttu villur og keyrðu síðan Orchestrator.CopyMapping.Run eða Orchestrator.CopyMapping.Enqueue með útgáfu og væntum fjölda úr forskoðuninni. Fylgstu með framvindu með Orchestrator.CopyRun.Get. Afritunin skilar fjölda og villum án þess að birta reitagildi á vinnusvæði keðju eða í skrefaskrá.</target>
           <note from="Developer" annotates="general" priority="2">is-IS=Opnaðu **Töfluafritun - vörpun**, veldu uppruna- og viðtökutöflur og opnaðu síðan **Reitavörpun afritunar** til að skilgreina reglurnar. Síðan og Data.Records.Set nota sömu reglur. Fylgdu leiðbeiningunum um töfluvörpun og ákvörðunartrénu fyrir yfirtöku: Orchestrator.CopyMapping.Preview, leiðréttu villur og keyrðu síðan Orchestrator.CopyMapping.Run eða Orchestrator.CopyMapping.Enqueue með útgáfu og væntum fjölda úr forskoðuninni. Fylgstu með framvindu með Orchestrator.CopyRun.Get. Afritunin skilar fjölda og villum án þess að birta reitagildi á vinnusvæði keðju eða í skrefaskrá.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit Help ori - Method BuildCopyMappingAndTransformGuide - NamedType CopyRulesGuideLbl</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 293043543 - Method 4282556015 - NamedType 2270736487" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Preview seeded workspace (_sys dates, _who user context; with `playbookCode`, _sys.lastRun and _sys.lastSuccessfulRun of that playbook)</source>
+          <target>Forskoða upphafsstillt vinnusvæði (_sys dagsetningar, _who notandasamhengi; með `playbookCode` einnig _sys.lastRun og _sys.lastSuccessfulRun þeirrar verkáætlunar)</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Forskoða upphafsstillt vinnusvæði (_sys dagsetningar, _who notandasamhengi; með `playbookCode` einnig _sys.lastRun og _sys.lastSuccessfulRun þeirrar verkáætlunar)</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Help ori - Method BuildOverview - NamedType PreviewRosterLbl</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 293043543 - Method 452773846 - NamedType 1496901426" size-unit="char" translate="yes" xml:space="preserve">
+          <source>- System constants: stored at `_sys` (dates, company, user, and the previous runs of the playbook in `_sys.lastRun` and `_sys.lastSuccessfulRun`)</source>
+          <target>- Kerfisfastar: geymdir í `_sys` (dagsetningar, fyrirtæki, notandi og fyrri keyrslur verkáætlunarinnar í `_sys.lastRun` og `_sys.lastSuccessfulRun`)</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=- Kerfisfastar: geymdir í `_sys` (dagsetningar, fyrirtæki, notandi og fyrri keyrslur verkáætlunarinnar í `_sys.lastRun` og `_sys.lastSuccessfulRun`)</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Help ori - Method BuildPlaybookWorkflowGuide - NamedType SysConstantsLbl</note>
         </trans-unit>
         <trans-unit id="Codeunit 293043543 - Method 1578202400 - NamedType 1806390737" size-unit="char" translate="yes" xml:space="preserve">
           <source>### Retiring a playbook</source>
@@ -6609,23 +6723,47 @@
           <note from="Developer" annotates="general" priority="2">%1 = table number, is-IS=Færslan er ekki lengur til í töflu %1.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit Table Data Mgt ori - NamedType RecordNotFoundErr</note>
         </trans-unit>
+        <trans-unit id="Codeunit 220363786 - NamedType 2068155654" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Field %1 is restricted by Bifrost and cannot be edited.</source>
+          <target>Reiturinn %1 er takmarkaður af Bifröst og honum má ekki breyta.</target>
+          <note from="Developer" annotates="general" priority="2">%1 = field name, is-IS=Reiturinn %1 er takmarkaður af Bifröst og honum má ekki breyta.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Table Data Restriction ori - NamedType FieldRestrictedErr</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 220363786 - NamedType 1030601889" size-unit="char" translate="yes" xml:space="preserve">
+          <source>A new row cannot be inserted into table %1 (%2). Access is restricted by Bifrost.</source>
+          <target>Ekki er hægt að bæta nýrri línu við töflu %1 (%2). Aðgangur er takmarkaður af Bifröst.</target>
+          <note from="Developer" annotates="general" priority="2">%1 = table number, %2 = table name, is-IS=Ekki er hægt að bæta nýrri línu við töflu %1 (%2). Aðgangur er takmarkaður af Bifröst.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Table Data Restriction ori - NamedType InsertRestrictedErr</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 220363786 - NamedType 715139267" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Not exported (restricted tables): %1</source>
+          <target>Ekki flutt út (takmarkaðar töflur): %1</target>
+          <note from="Developer" annotates="general" priority="2">%1 = table names, is-IS=Ekki flutt út (takmarkaðar töflur): %1</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Table Data Restriction ori - NamedType NotExportedMsg</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 220363786 - NamedType 4059872958" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Table %1 (%2) cannot be read by the table data export. You have no access through Bifrost restrictions or table permissions.</source>
+          <target>Útflutningur töflugagna getur ekki lesið töflu %1 (%2). Þú hefur ekki aðgang vegna Bifröst-takmarkana eða töfluheimilda.</target>
+          <note from="Developer" annotates="general" priority="2">%1 = table number, %2 = table name, is-IS=Útflutningur töflugagna getur ekki lesið töflu %1 (%2). Þú hefur ekki aðgang vegna Bifröst-takmarkana eða töfluheimilda.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Table Data Restriction ori - NamedType ReadRestrictedErr</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 220363786 - NamedType 448691940" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Table %1 does not exist.</source>
+          <target>Tafla %1 er ekki til.</target>
+          <note from="Developer" annotates="general" priority="2">%1 = table number, is-IS=Tafla %1 er ekki til.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Table Data Restriction ori - NamedType TableNotFoundErr</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 220363786 - NamedType 1596262015" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Table %1 (%2) cannot be written by the table data import. Access is restricted by Bifrost or table permissions.</source>
+          <target>Innflutningur töflugagna getur ekki skrifað í töflu %1 (%2). Aðgangur er takmarkaður af Bifröst eða töfluheimildum.</target>
+          <note from="Developer" annotates="general" priority="2">%1 = table number, %2 = table name, is-IS=Innflutningur töflugagna getur ekki skrifað í töflu %1 (%2). Aðgangur er takmarkaður af Bifröst eða töfluheimildum.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Table Data Restriction ori - NamedType WriteRestrictedErr</note>
+        </trans-unit>
         <trans-unit id="Codeunit 2389894866 - NamedType 631086101" size-unit="char" translate="yes" xml:space="preserve">
           <source>Playbook %1 does not exist.</source>
           <target>Keðjan %1 er ekki til.</target>
           <note from="Developer" annotates="general" priority="2">%1 = playbook code, is-IS=Keðjan %1 er ekki til.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit Table JSON Export ori - NamedType PlaybookNotFoundErr</note>
-        </trans-unit>
-        <trans-unit id="Codeunit 2389894866 - NamedType 448691940" size-unit="char" translate="yes" xml:space="preserve">
-          <source>Table %1 does not exist.</source>
-          <target>Tafla %1 er ekki til.</target>
-          <note from="Developer" annotates="general" priority="2">%1 = table number, is-IS=Tafla %1 er ekki til.</note>
-          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Table JSON Export ori - NamedType TableNotFoundErr</note>
-        </trans-unit>
-        <trans-unit id="Codeunit 2389894866 - NamedType 3563140640" size-unit="char" translate="yes" xml:space="preserve">
-          <source>Table %1 (%2) cannot be read by the table data export.</source>
-          <target>Útflutningur töflugagna getur ekki lesið töflu %1 (%2).</target>
-          <note from="Developer" annotates="general" priority="2">%1 = table number, %2 = table name, is-IS=Útflutningur töflugagna getur ekki lesið töflu %1 (%2).</note>
-          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Table JSON Export ori - NamedType TableReadRestrictedErr</note>
         </trans-unit>
         <trans-unit id="Codeunit 2389894866 - NamedType 3901123449" size-unit="char" translate="yes" xml:space="preserve">
           <source>The table view is not valid for table %1.</source>
@@ -6638,12 +6776,6 @@
           <target>Skráin er ekki Bifröst-töflugagnaskrá (búist var við sniði %1, útgáfu %2).</target>
           <note from="Developer" annotates="general" priority="2">%1 = format name, %2 = version number, is-IS=Skráin er ekki Bifröst-töflugagnaskrá (búist var við sniði %1, útgáfu %2).</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit Table JSON Import ori - NamedType FormatErr</note>
-        </trans-unit>
-        <trans-unit id="Codeunit 1136529745 - NamedType 1030601889" size-unit="char" translate="yes" xml:space="preserve">
-          <source>A new row cannot be inserted into table %1 (%2).</source>
-          <target>Ekki er hægt að bæta nýrri línu við töflu %1 (%2).</target>
-          <note from="Developer" annotates="general" priority="2">%1 = table number, %2 = table name, is-IS=Ekki er hægt að bæta nýrri línu við töflu %1 (%2).</note>
-          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Table JSON Import ori - NamedType InsertRestrictedErr</note>
         </trans-unit>
         <trans-unit id="Codeunit 1136529745 - NamedType 597325203" size-unit="char" translate="yes" xml:space="preserve">
           <source>The file does not name the playbook (playbookCode).</source>
@@ -6710,18 +6842,6 @@
           <target>Skráin tilgreinir ekki töflu (tableNo).</target>
           <note from="Developer" annotates="general" priority="2">is-IS=Skráin tilgreinir ekki töflu (tableNo).</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit Table JSON Import ori - NamedType TableNoMissingErr</note>
-        </trans-unit>
-        <trans-unit id="Codeunit 1136529745 - NamedType 448691940" size-unit="char" translate="yes" xml:space="preserve">
-          <source>Table %1 does not exist.</source>
-          <target>Tafla %1 er ekki til.</target>
-          <note from="Developer" annotates="general" priority="2">%1 = table number, is-IS=Tafla %1 er ekki til.</note>
-          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Table JSON Import ori - NamedType TableNotFoundErr</note>
-        </trans-unit>
-        <trans-unit id="Codeunit 1136529745 - NamedType 45187949" size-unit="char" translate="yes" xml:space="preserve">
-          <source>Table %1 (%2) cannot be written by the table data import.</source>
-          <target>Innflutningur töflugagna getur ekki skrifað í töflu %1 (%2).</target>
-          <note from="Developer" annotates="general" priority="2">%1 = table number, %2 = table name, is-IS=Innflutningur töflugagna getur ekki skrifað í töflu %1 (%2).</note>
-          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Table JSON Import ori - NamedType TableWriteRestrictedErr</note>
         </trans-unit>
         <trans-unit id="Codeunit 1136529745 - Method 121768046 - NamedType 4076095586" size-unit="char" translate="yes" xml:space="preserve">
           <source>The value for field %1 is not valid.</source>
@@ -6830,6 +6950,96 @@
           <target>✅ Prófunartilkynning fyrir: %1</target>
           <note from="Developer" annotates="general" priority="2">%1 = Job Description, is-IS=✅ Prófunartilkynning fyrir: %1</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit Telegram Notif. ori - NamedType TestMessageLbl</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 4247402998 - NamedType 1601752995" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Preview the previous runs of a playbook</source>
+          <target>Forskoða fyrri keyrslur verkáætlunar</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Forskoða fyrri keyrslur verkáætlunar</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Workspace Preview Msg ori - NamedType ExamplePreviousRunsLbl</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 4247402998 - NamedType 1355190589" size-unit="char" translate="yes" xml:space="preserve">
+          <source>The playbook instance of that run.</source>
+          <target>Tilvik verkáætlunar fyrir þá keyrslu.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Tilvik verkáætlunar fyrir þá keyrslu.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Workspace Preview Msg ori - NamedType InstanceOfRunLbl</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 4247402998 - NamedType 1000406573" size-unit="char" translate="yes" xml:space="preserve">
+          <source>The newest ended run (Completed, Failed or Cancelled) of playbookCode in this company. Left out without playbookCode or when there is none.</source>
+          <target>Nýjasta keyrsla playbookCode sem lauk (Completed, Failed eða Cancelled) í þessu fyrirtæki. Sleppt án playbookCode eða þegar engin er til.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Nýjasta keyrsla playbookCode sem lauk (Completed, Failed eða Cancelled) í þessu fyrirtæki. Sleppt án playbookCode eða þegar engin er til.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Workspace Preview Msg ori - NamedType LastRunFieldLbl</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 4247402998 - NamedType 3514182675" size-unit="char" translate="yes" xml:space="preserve">
+          <source>The newest Completed run of playbookCode in this company. Left out without playbookCode or when there is none.</source>
+          <target>Nýjasta Completed keyrsla playbookCode í þessu fyrirtæki. Sleppt án playbookCode eða þegar engin er til.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Nýjasta Completed keyrsla playbookCode í þessu fyrirtæki. Sleppt án playbookCode eða þegar engin er til.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Workspace Preview Msg ori - NamedType LastSuccessFieldLbl</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 4247402998 - NamedType 3243366198" size-unit="char" translate="yes" xml:space="preserve">
+          <source>With playbookCode, _sys.lastRun and _sys.lastSuccessfulRun show the previous runs of that playbook as its next run would see them (no current run is excluded); without it, or when the playbook has no ended run, they are left out.</source>
+          <target>Með playbookCode sýna _sys.lastRun og _sys.lastSuccessfulRun fyrri keyrslur þeirrar verkáætlunar eins og næsta keyrsla hennar sæi þær (engin núverandi keyrsla er undanskilin); án hans, eða þegar verkáætlunin hefur enga keyrslu sem lauk, er þeim sleppt.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Með playbookCode sýna _sys.lastRun og _sys.lastSuccessfulRun fyrri keyrslur þeirrar verkáætlunar eins og næsta keyrsla hennar sæi þær (engin núverandi keyrsla er undanskilin); án hans, eða þegar verkáætlunin hefur enga keyrslu sem lauk, er þeim sleppt.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Workspace Preview Msg ori - NamedType NotesPreviousRunsLbl</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 4247402998 - NamedType 1773330447" size-unit="char" translate="yes" xml:space="preserve">
+          <source>A playbook code. When sent, _sys also holds lastRun and lastSuccessfulRun of that playbook in this company, as a run of it would see them. Left out: both blocks are left out.</source>
+          <target>Kóði verkáætlunar. Þegar hann er sendur geymir _sys einnig lastRun og lastSuccessfulRun þeirrar verkáætlunar í þessu fyrirtæki, eins og keyrsla hennar sæi þá. Sleppt: báðum bálkum er sleppt.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Kóði verkáætlunar. Þegar hann er sendur geymir _sys einnig lastRun og lastSuccessfulRun þeirrar verkáætlunar í þessu fyrirtæki, eins og keyrsla hennar sæi þá. Sleppt: báðum bálkum er sleppt.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Workspace Preview Msg ori - NamedType PlaybookCodeParamLbl</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 4247402998 - NamedType 1470811021" size-unit="char" translate="yes" xml:space="preserve">
+          <source>the code of a playbook</source>
+          <target>kóði verkáætlunar</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=kóði verkáætlunar</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Workspace Preview Msg ori - NamedType PlaybookExpectedTok</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 4247402998 - NamedType 2384525327" size-unit="char" translate="yes" xml:space="preserve">
+          <source>playbookCode is sent, but no playbook in this company has that code.</source>
+          <target>playbookCode er sendur, en engin verkáætlun í þessu fyrirtæki hefur þann kóða.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=playbookCode er sendur, en engin verkáætlun í þessu fyrirtæki hefur þann kóða.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Workspace Preview Msg ori - NamedType PlaybookNotFoundCauseLbl</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 4247402998 - NamedType 631086101" size-unit="char" translate="yes" xml:space="preserve">
+          <source>No playbook has the code %1.</source>
+          <target>Engin verkáætlun hefur kóðann %1.</target>
+          <note from="Developer" annotates="general" priority="2">%1 = the playbook code received, is-IS=Engin verkáætlun hefur kóðann %1.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Workspace Preview Msg ori - NamedType PlaybookNotFoundErr</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 4247402998 - NamedType 2760965653" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Send the code of an existing playbook, or leave playbookCode out.</source>
+          <target>Sendu kóða verkáætlunar sem er til, eða slepptu playbookCode.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Sendu kóða verkáætlunar sem er til, eða slepptu playbookCode.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Workspace Preview Msg ori - NamedType PlaybookNotFoundNextStepTok</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 4247402998 - NamedType 2206696515" size-unit="char" translate="yes" xml:space="preserve">
+          <source>When that run ended, ISO 8601 UTC. Left out when the instance has no end time.</source>
+          <target>Hvenær sú keyrsla endaði, ISO 8601 UTC. Sleppt þegar tilvikið hefur engan lokatíma.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Hvenær sú keyrsla endaði, ISO 8601 UTC. Sleppt þegar tilvikið hefur engan lokatíma.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Workspace Preview Msg ori - NamedType RunFinishedLbl</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 4247402998 - NamedType 418255022" size-unit="char" translate="yes" xml:space="preserve">
+          <source>When that run started, ISO 8601 UTC.</source>
+          <target>Hvenær sú keyrsla hófst, ISO 8601 UTC.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Hvenær sú keyrsla hófst, ISO 8601 UTC.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Workspace Preview Msg ori - NamedType RunStartedLbl</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 4247402998 - NamedType 266207138" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Completed, Failed or Cancelled (the enum name, the same in every language).</source>
+          <target>Completed, Failed eða Cancelled (heiti í upptalningu, eins á öllum tungumálum).</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Completed, Failed eða Cancelled (heiti í upptalningu, eins á öllum tungumálum).</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Workspace Preview Msg ori - NamedType StatusOfRunLbl</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 4247402998 - NamedType 1841724308" size-unit="char" translate="yes" xml:space="preserve">
+          <source>When that run started, ISO 8601 UTC. The cut-off for changed-since filters.</source>
+          <target>Hvenær sú keyrsla hófst, ISO 8601 UTC. Viðmiðunartíminn fyrir síur á breytingar frá síðustu keyrslu.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Hvenær sú keyrsla hófst, ISO 8601 UTC. Viðmiðunartíminn fyrir síur á breytingar frá síðustu keyrslu.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Workspace Preview Msg ori - NamedType SuccessStartedLbl</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 4247402998 - NamedType 661031693" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Read the _sys and _who paths, optionally with a sample initialRequest and the playbookCode whose previous runs to show.</source>
+          <target>Lestu _sys- og _who-slóðirnar, valfrjálst með sýnishorni af initialRequest og playbookCode verkáætlunarinnar sem sýna á fyrri keyrslur fyrir.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Lestu _sys- og _who-slóðirnar, valfrjálst með sýnishorni af initialRequest og playbookCode verkáætlunarinnar sem sýna á fyrri keyrslur fyrir.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Workspace Preview Msg ori - NamedType WorkflowPreviewLbl</note>
         </trans-unit>
         <trans-unit id="Codeunit 4247402998 - Method 4077369804 - NamedType 3569966352" size-unit="char" translate="yes" xml:space="preserve">
           <source>Returns the seeded workspace (_sys dates, _who user context) without running any steps.</source>
@@ -12567,6 +12777,24 @@
           <note from="Developer" annotates="general" priority="2">is-IS=Tilgreinir gildið sem flutt verður inn í töflureitinn.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Page Table Data Import ori - Control Field99 - Property ToolTip</note>
         </trans-unit>
+        <trans-unit id="Page 3874078097 - Control 2570377872 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Import errors</source>
+          <target>Innflutningsvillur</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Innflutningsvillur</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Page Table Data Import ori - Control ImportResult - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Page 3874078097 - Control 326912672 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Specifies why rows or fields were refused. Correct the file before importing again.</source>
+          <target>Tilgreinir hvers vegna línum eða reitum var hafnað. Leiðréttu skrána áður en þú flytur aftur inn.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Tilgreinir hvers vegna línum eða reitum var hafnað. Leiðréttu skrána áður en þú flytur aftur inn.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Page Table Data Import ori - Control ImportErrorsField - Property ToolTip</note>
+        </trans-unit>
+        <trans-unit id="Page 3874078097 - Control 326912672 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Errors</source>
+          <target>Villur</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Villur</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Page Table Data Import ori - Control ImportErrorsField - Property Caption</note>
+        </trans-unit>
         <trans-unit id="Page 3874078097 - Action 3713480317 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
           <source>Deletes the selected lines from the import data</source>
           <target>Eyðir völdum færslum úr innfluttum gögnum</target>
@@ -12620,6 +12848,30 @@
           <target>Kenni</target>
           <note from="Developer" annotates="general" priority="2">is-IS=Kenni</note>
           <note from="Xliff Generator" annotates="general" priority="3">Page Table Data Management ori - Control ID - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Page 3532816955 - Control 481827105 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Specifies whether Bifrost restrictions or table permissions prevent reading this table.</source>
+          <target>Tilgreinir hvort Bifröst-takmarkanir eða töfluheimildir hindri lestur töflunnar.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Tilgreinir hvort Bifröst-takmarkanir eða töfluheimildir hindri lestur töflunnar.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Page Table Data Management ori - Control ReadRestricted - Property ToolTip</note>
+        </trans-unit>
+        <trans-unit id="Page 3532816955 - Control 481827105 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Read Restricted</source>
+          <target>Lestur takmarkaður</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Lestur takmarkaður</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Page Table Data Management ori - Control ReadRestricted - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Page 3532816955 - Control 2141553812 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Specifies whether Bifrost restrictions or table permissions prevent editing this table.</source>
+          <target>Tilgreinir hvort Bifröst-takmarkanir eða töfluheimildir hindri breytingar á töflunni.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Tilgreinir hvort Bifröst-takmarkanir eða töfluheimildir hindri breytingar á töflunni.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Page Table Data Management ori - Control WriteRestricted - Property ToolTip</note>
+        </trans-unit>
+        <trans-unit id="Page 3532816955 - Control 2141553812 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Write Restricted</source>
+          <target>Skrif takmörkuð</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Skrif takmörkuð</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Page Table Data Management ori - Control WriteRestricted - Property Caption</note>
         </trans-unit>
         <trans-unit id="Page 3532816955 - Control 284195533 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
           <source>Edit/Export Filters</source>
@@ -12680,6 +12932,18 @@
           <target>Valkostir</target>
           <note from="Developer" annotates="general" priority="2">is-IS=Valkostir</note>
           <note from="Xliff Generator" annotates="general" priority="3">Page Table Data Management ori - Control Options - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Page 3532816955 - Control 2746010420 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Specifies whether tables you cannot read are hidden.</source>
+          <target>Tilgreinir hvort töflur sem þú mátt ekki lesa séu faldar.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Tilgreinir hvort töflur sem þú mátt ekki lesa séu faldar.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Page Table Data Management ori - Control HideRestrictedTables - Property ToolTip</note>
+        </trans-unit>
+        <trans-unit id="Page 3532816955 - Control 2746010420 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Hide restricted tables</source>
+          <target>Fela takmarkaðar töflur</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Fela takmarkaðar töflur</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Page Table Data Management ori - Control HideRestrictedTables - Property Caption</note>
         </trans-unit>
         <trans-unit id="Page 3532816955 - Control 4172999855 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
           <source>Specifies the value of the Show Audit Fields field.</source>
@@ -13022,6 +13286,30 @@
           <target>Tilgreinir heiti tiltækra Windows-tungumála.</target>
           <note from="Developer" annotates="general" priority="2">is-IS=Tilgreinir heiti tiltækra Windows-tungumála.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Page Table Data Permissions ori - Control Name - Property ToolTip</note>
+        </trans-unit>
+        <trans-unit id="Page 501159246 - Control 481827105 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Specifies whether Bifrost restricts reading the table.</source>
+          <target>Tilgreinir hvort Bifröst takmarki lestur töflunnar.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Tilgreinir hvort Bifröst takmarki lestur töflunnar.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Page Table Data Permissions ori - Control ReadRestricted - Property ToolTip</note>
+        </trans-unit>
+        <trans-unit id="Page 501159246 - Control 481827105 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Read restricted by Bifrost</source>
+          <target>Lestur takmarkaður af Bifröst</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Lestur takmarkaður af Bifröst</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Page Table Data Permissions ori - Control ReadRestricted - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Page 501159246 - Control 2141553812 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Specifies whether Bifrost restricts writing the table.</source>
+          <target>Tilgreinir hvort Bifröst takmarki skrif í töfluna.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Tilgreinir hvort Bifröst takmarki skrif í töfluna.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Page Table Data Permissions ori - Control WriteRestricted - Property ToolTip</note>
+        </trans-unit>
+        <trans-unit id="Page 501159246 - Control 2141553812 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Write restricted by Bifrost</source>
+          <target>Skrif takmörkuð af Bifröst</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Skrif takmörkuð af Bifröst</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Page Table Data Permissions ori - Control WriteRestricted - Property Caption</note>
         </trans-unit>
         <trans-unit id="Page 2896477137 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
           <source>Validated Fields</source>

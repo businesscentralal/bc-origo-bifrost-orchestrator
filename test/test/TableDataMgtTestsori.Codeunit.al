@@ -225,7 +225,7 @@ codeunit 96426 "Table Data Mgt Tests ori"
         Assert.IsFalse(TableDataMgt.CanEditField(Database::"Test Copy Child ori", Child.SystemId, Child.FieldNo(Amount)), 'Filled write-once field is read-only');
         Commit();
         asserterror TableDataMgt.SaveField(Database::"Test Copy Child ori", Child.SystemId, Child.FieldNo(Amount), '13');
-        Assert.ExpectedError('can be written only once');
+        Assert.ExpectedError('Field Amount is restricted by Bifrost');
         Child.Get(Child.Code);
         Assert.AreEqual(12, Child.Amount, 'Stored value is unchanged');
         Child.Amount := 0;

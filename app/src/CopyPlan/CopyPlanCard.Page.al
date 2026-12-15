@@ -79,6 +79,12 @@ page 10035604 "Copy Plan Card ori"
                 ApplicationArea = All;
                 Image = CreateDocument;
                 AccessByPermission = tabledata "Playbook Step ori" = M;
+
+                trigger OnAction()
+                begin
+                    // Retired with Copy Plan (#286). Hidden and disabled; exit keeps it inert and satisfies AA0194.
+                    exit;
+                end;
             }
             action(OpenPlaybook)
             {

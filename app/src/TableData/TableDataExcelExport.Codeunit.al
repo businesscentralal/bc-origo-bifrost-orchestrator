@@ -8,16 +8,13 @@ using System.Utilities;
 /// <summary>
 /// Excel export of the Table Data Management main page (#261). Port of "Tools Excel Export Mgt" from Tools for Power Users:
 /// one workbook per table, the field names in the first row; several tables go into one zip file. Every cell value is read
-/// through Foundation's "Serializer ori" (a restricted table is refused, a restricted field is blank).
+/// through Foundation's "Serializer ori" (a restricted table is refused, a restricted field is omitted).
 /// </summary>
 codeunit 10035605 "Table Data Excel Export ori"
 {
     Access = Internal;
 
     var
-        DataCompression: Codeunit "Data Compression";
-        UseDataCompression: Boolean;
-        WindowUpdateTok: Label '%1: (%2/%3)', Locked = true;
         ExcelFileExtensionTok: Label '.xlsx', Locked = true;
         ZipFileNameTok: Label 'TableExport.zip', Locked = true;
 
@@ -31,31 +28,60 @@ codeunit 10035605 "Table Data Excel Export ori"
         TempFilterStorage: Record "Name/Value Buffer" temporary;
         TableDataAccess: Record "Table Data Access ori";
         FilterMgt: Codeunit "Table Data Filter Mgt ori";
+        Restriction: Codeunit "Table Data Restriction ori";
+        FileMgt: Codeunit "File Management";
         TempBlob: Codeunit "Temp Blob";
-        Window: Dialog;
-        Counter: Integer;
-        Total: Integer;
+        NotExported: Text;
     begin
         TableDataAccess.AssertReadAccess();
         if SelectedObjects.IsEmpty() then
             exit;
-        Total := SelectedObjects.Count();
-        UseDataCompression := Total > 1;
-        if UseDataCompression then
-            DataCompression.CreateZipArchive();
-        Window.Open('#1#######################################');
-        SelectedObjects.FindSet();
-        repeat
-            Counter += 1;
+        if SelectedObjects.Count() > 1 then begin
+            if BuildArchive(SelectedObjects, ShowAuditFields, TempFilter, HideDialog, TempBlob, NotExported) > 0 then
+                FileMgt.BLOBExport(TempBlob, ZipFileNameTok, true);
+        end else begin
+            SelectedObjects.FindFirst();
+            Restriction.AssertReadable(SelectedObjects.ID);
             if FilterMgt.SetSelectionCriteria(SelectedObjects.ID, HideDialog, TempFilterStorage) then begin
-                Window.Update(1, StrSubstNo(WindowUpdateTok, SelectedObjects.Name, Counter, Total));
                 BuildWorkbook(SelectedObjects.ID, ShowAuditFields, TempFilterStorage.GetValue(), TempFilter, TempBlob, false);
                 SaveWorkbook(SelectedObjects.Name, TempBlob);
             end;
-        until SelectedObjects.Next() = 0;
-        Window.Close();
-        if UseDataCompression then
-            SaveZipArchive();
+        end;
+        Restriction.ShowNotExported(NotExported);
+    end;
+
+    /// <summary>Builds a complete multi-table archive, with no entry created for a restricted table.</summary>
+    internal procedure BuildArchive(var SelectedObjects: Record "Table Metadata"; ShowAuditFields: Boolean; var TempFilter: Record "Table Data Edit ori"; HideDialog: Boolean; var ArchiveBlob: Codeunit "Temp Blob"; var NotExported: Text) Exported: Integer
+    var
+        TempFilterStorage: Record "Name/Value Buffer" temporary;
+        TableDataAccess: Record "Table Data Access ori";
+        FilterMgt: Codeunit "Table Data Filter Mgt ori";
+        Restriction: Codeunit "Table Data Restriction ori";
+        TableDataMgt: Codeunit "Table Data Mgt ori";
+        Archive: Codeunit "Data Compression";
+        Workbook: Codeunit "Temp Blob";
+        InStr: InStream;
+        OutStr: OutStream;
+    begin
+        TableDataAccess.AssertReadAccess();
+        Clear(NotExported);
+        Clear(ArchiveBlob);
+        Archive.CreateZipArchive();
+        if SelectedObjects.FindSet() then
+            repeat
+                if Restriction.IncludeExport(SelectedObjects.ID, true, NotExported) then
+                    if FilterMgt.SetSelectionCriteria(SelectedObjects.ID, HideDialog, TempFilterStorage) then begin
+                        BuildWorkbook(SelectedObjects.ID, ShowAuditFields, TempFilterStorage.GetValue(), TempFilter, Workbook, false);
+                        Workbook.CreateInStream(InStr);
+                        Archive.AddEntry(InStr, TableDataMgt.GetJsonKey(SelectedObjects.Name) + ExcelFileExtensionTok);
+                        Exported += 1;
+                    end;
+            until SelectedObjects.Next() = 0;
+        if Exported > 0 then begin
+            ArchiveBlob.CreateOutStream(OutStr);
+            Archive.SaveZipArchive(OutStr);
+        end;
+        Archive.CloseZipArchive();
     end;
 
     /// <summary>Builds the workbook of one table: field names in row 1, one row per record.</summary>
@@ -108,10 +134,7 @@ codeunit 10035605 "Table Data Excel Export ori"
     begin
         FileName := FileMgt.GetJsonKey(SheetName) + ExcelFileExtensionTok;
         TempBlob.CreateInStream(InStr);
-        if UseDataCompression then
-            DataCompression.AddEntry(InStr, FileName)
-        else
-            DownloadFromStream(InStr, '', '', '', FileName);
+        DownloadFromStream(InStr, '', '', '', FileName);
     end;
 
     local procedure CreateHeaderRow(var TempExcelBuffer: Record "Excel Buffer"; var TableField: Record "Field")
@@ -167,14 +190,4 @@ codeunit 10035605 "Table Data Excel Export ori"
         TempExcelBuffer.Insert();
     end;
 
-    local procedure SaveZipArchive()
-    var
-        FileMgt: Codeunit "File Management";
-        TempBlob: Codeunit "Temp Blob";
-        OutStr: OutStream;
-    begin
-        TempBlob.CreateOutStream(OutStr, TextEncoding::UTF8);
-        DataCompression.SaveZipArchive(OutStr);
-        FileMgt.BLOBExport(TempBlob, ZipFileNameTok, true);
-    end;
 }

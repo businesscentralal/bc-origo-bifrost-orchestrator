@@ -80,6 +80,12 @@ pageextension 10035537 "Setup JQ ori" extends "Setup ori"
                     Caption = 'Copy Plans', Comment = 'is-IS=Afritunaráætlanir';
                     ToolTip = 'View copy plans and configure table-to-table playbooks within your permissions.', Comment = 'is-IS=Skoða afritunaráætlanir og stilla keðjur til að afrita milli taflna innan heimilda þinna.';
                     Image = Copy;
+
+                    trigger OnAction()
+                    begin
+                        // Retired with Copy Plan (#286). Hidden and disabled; exit keeps it inert and satisfies AA0194.
+                        exit;
+                    end;
                 }
             }
         }

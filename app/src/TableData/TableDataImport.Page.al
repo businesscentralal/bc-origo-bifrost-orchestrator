@@ -27,6 +27,19 @@ page 10035629 "Table Data Import ori"
     {
         area(Content)
         {
+            group(ImportResult)
+            {
+                Caption = 'Import errors', Comment = 'is-IS=Innflutningsvillur';
+                Visible = ImportErrors <> '';
+                field(ImportErrorsField; ImportErrors)
+                {
+                    ApplicationArea = All;
+                    Caption = 'Errors', Comment = 'is-IS=Villur';
+                    ToolTip = 'Specifies why rows or fields were refused. Correct the file before importing again.', Comment = 'is-IS=Tilgreinir hvers vegna línum eða reitum var hafnað. Leiðréttu skrána áður en þú flytur aftur inn.';
+                    MultiLine = true;
+                    Editable = false;
+                }
+            }
             repeater(Control1)
             {
                 ShowCaption = false;
@@ -2700,6 +2713,7 @@ page 10035629 "Table Data Import ori"
     var
         TempExcelBuffer: Record "Excel Buffer" temporary;
         TempFieldErrors: Record "Excel Buffer" temporary;
+        ImportErrors: Text;
 
         Field1Editable: Boolean;
         Field1Visible: Boolean;
@@ -4310,5 +4324,10 @@ page 10035629 "Table Data Import ori"
             TempExcelBuffer.Insert();
         end;
         CurrPage.Update(false);
+    end;
+    /// <summary>Displays the per-field refusal details returned by the import validator.</summary>
+    internal procedure SetImportErrors(NewErrors: Text)
+    begin
+        ImportErrors := NewErrors;
     end;
 }
