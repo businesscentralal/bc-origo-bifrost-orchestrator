@@ -488,8 +488,6 @@ codeunit 10035624 "Internal Copy Table ori" implements "Copy Table Data Transfer
         if not Runner.Run() then begin
             ClearLastError();
             Runner.GetWorkResult(Inserted, Modified, Skipped, Code, TargetNo, SourceNo);
-            if Code = Code::ClassificationFailed then
-                MappingCheck.RaiseClassificationFailed(Mapping.Code);
             RaiseCode(Code);
         end;
     end;
@@ -560,8 +558,10 @@ codeunit 10035624 "Internal Copy Table ori" implements "Copy Table Data Transfer
         Armed := true;
     end;
 
-    /// <summary>Returns only aggregate state and failing field numbers, even after rollback.</summary>
+    /// <summary>Returns aggregate state after rollback; classification failures terminate the run with metadata only.</summary>
     internal procedure GetWorkResult(var Inserted: Integer; var Modified: Integer; var Skipped: Integer; var Code: Enum "Copy Issue Code ori"; var TargetNo: Integer; var SourceNo: Integer)
+    var
+        CopyRun: Record "Copy Table Run ori";
     begin
         Inserted := WorkInserted;
         Modified := WorkModified;
@@ -573,6 +573,19 @@ codeunit 10035624 "Internal Copy Table ori" implements "Copy Table Data Transfer
             Code := Code::ClassificationDowngrade;
         TargetNo := FailureTarget;
         SourceNo := FailureSource;
+        if Code = Code::ClassificationFailed then begin
+            ClearLastError();
+            // A protection failure is never a row error, even under SkipRow. Earlier committed batches remain.
+            if not IsNullGuid(WorkRunId) then
+                if CopyRun.Get(WorkRunId) then begin
+                    CopyRun.Status := CopyRun.Status::Failed;
+                    CopyRun."Issue Code" := Code;
+                    AddIssue(CopyRun.ID, Code, TargetNo, SourceNo);
+                    CopyRun.Modify();
+                    Commit();
+                end;
+            MappingCheck.RaiseClassificationFailed(WorkMapping.Code);
+        end;
     end;
 
     [CommitBehavior(CommitBehavior::Error)]

@@ -3,7 +3,7 @@
 ## Unreleased — #348 (in progress)
 - Copy Table uses native AL access with BC permissions and a central config/security target deny-list. Iceland and Treasury gates and stored-secret tables are listed centrally by ID; other extensions can add tables through `Copy Mapping Check ori.OnCollectDeniedCopyTargets`. Treasury Card Token, Card Token Import and DocEx Credential Id remain writable.
 - Restricted copies require Setup Mode and foreground execution. While Setup Mode is on, no copy can be queued: run it in the foreground or turn Setup Mode off. With Setup Mode off, open copies can be queued and restricted copies are refused. Queued copies check restrictions again when they start.
-- Protection-check failures refuse the copy without exposing the owning app error text. Preflight writes nothing; mappings already committed remain if a later mapping fails its check.
+- Protection-check failures refuse the copy without exposing the owning app error text. Preflight writes nothing; mappings and batches already committed remain if a later check fails. A protection failure ends the run as failed even when ordinary row errors would be skipped.
 - New checkpoints retain identities only; existing values and parent keys are read natively under BC permissions. Public copy results continue to contain aggregate counts and codes only.
 - Copy-run audit rows now freeze source/destination table IDs alongside the platform-created user and aggregate counts, so later mapping edits do not rewrite history.
 - Existing objects changed: codeunits 10035565, 10035624, 10035591, 10035578; enum 10035545; table 10035547 fields 16/17; tests 96474/96476. No new object IDs.

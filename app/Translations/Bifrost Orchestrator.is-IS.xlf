@@ -2595,6 +2595,12 @@
           <note from="Developer" annotates="general" priority="2">is-IS=Verndarskoðun appsins sem á töfluna mistókst. Leitaðu til stjórnanda þess apps.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit Copy Msg Common ori - NamedType ClassificationFailedNextTok</note>
         </trans-unit>
+        <trans-unit id="Codeunit 790225063 - NamedType 4228798581" size-unit="char" translate="yes" xml:space="preserve">
+          <source>ClassificationFailed: the protection check failed. No further data was written; any earlier committed mappings or batches remain.</source>
+          <target>ClassificationFailed: verndarskoðun mistókst. Engin frekari gögn voru skrifuð; varpanir eða runur sem þegar hafa verið staðfestar haldast.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=ClassificationFailed: verndarskoðun mistókst. Engin frekari gögn voru skrifuð; varpanir eða runur sem þegar hafa verið staðfestar haldast.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Copy Msg Common ori - NamedType ClassificationFailedResponseErr</note>
+        </trans-unit>
         <trans-unit id="Codeunit 790225063 - NamedType 343364309" size-unit="char" translate="yes" xml:space="preserve">
           <source>the code of one of your own copy mappings</source>
           <target>kóði einnar af þínum eigin afritunarvörpunum</target>

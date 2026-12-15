@@ -130,6 +130,10 @@ codeunit 10035488 "Copy Msg Common ori"
             RespondNotFound(Argument);
             exit;
         end;
+        if IssueCodeName = 'ClassificationFailed' then begin
+            Argument.RespondWithError("Bifrost Error Code ori"::PreconditionFailed, ClassificationFailedResponseErr, 'code', IssueCodeName, '', NextStepFor(IssueCodeName));
+            exit;
+        end;
         Argument.RespondWithError("Bifrost Error Code ori"::PreconditionFailed, StrSubstNo(RefusedErr, IssueCodeName), 'code', IssueCodeName, '', NextStepFor(IssueCodeName));
     end;
 
@@ -385,6 +389,7 @@ codeunit 10035488 "Copy Msg Common ori"
         MissingCodeErr: Label 'Parameter "code" is required.', Comment = 'is-IS=Færibreytan "code" er nauðsynleg.';
         MissingCodeNextTok: Label 'Send the code of the copy mapping in data.code.', Comment = 'is-IS=Sendu kóða afritunarvörpunarinnar í data.code.';
         RefusedErr: Label '%1: the request was refused and nothing was written.', Comment = '%1 = aggregate issue code, is-IS=%1: beiðninni var hafnað og engu var skrifað.';
+        ClassificationFailedResponseErr: Label 'ClassificationFailed: the protection check failed. No further data was written; any earlier committed mappings or batches remain.', Comment = 'is-IS=ClassificationFailed: verndarskoðun mistókst. Engin frekari gögn voru skrifuð; varpanir eða runur sem þegar hafa verið staðfestar haldast.';
         ClassificationFailedNextTok: Label 'The protection check of the app that owns the table failed. Ask that app''s administrator.', Comment = 'is-IS=Verndarskoðun appsins sem á töfluna mistókst. Leitaðu til stjórnanda þess apps.';
         ForegroundOnlyNextTok: Label 'Setup mode is on. Turn it off to queue the copy, or run the copy in the foreground with Orchestrator.CopyMapping.Run.', Comment = 'is-IS=Kveikt er á uppsetningarham. Slökktu á honum til að setja afritun í biðröð eða keyrðu hana í forgrunni með Orchestrator.CopyMapping.Run.';
         SetupModeNextTok: Label 'Copy Table runs only in setup mode. Turn on setup mode to import data.', Comment = 'is-IS=Copy Table keyrist aðeins í uppsetningarham. Kveiktu á uppsetningarham til að flytja inn gögn.';

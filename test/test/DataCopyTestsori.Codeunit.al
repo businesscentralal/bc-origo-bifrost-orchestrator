@@ -1428,6 +1428,8 @@ codeunit 96476 "Data Copy Tests ori"
                 NativeRestrictSource := true;
             7:
                 NativeCompeteBetweenBatches(MappingId, RunId);
+            8:
+                ClassifierFailure := true;
         end;
         Commit();
     end;
@@ -3147,6 +3149,38 @@ codeunit 96476 "Data Copy Tests ori"
         CopyRun.SetRange("Mapping ID", Mapping.ID);
         Assert.IsTrue(CopyRun.IsEmpty(), 'No run created');
         MsgCleanup();
+    end;
+
+    /// <summary>#348: a classifier error after one committed batch fails the run even when row errors would be skipped.</summary>
+    [Test]
+    procedure AC348_ClassifierFailsAfterBatch()
+    var
+        Mapping: Record "Copy Table Mapping ori";
+        Target: Record "Copy Marker Target ori";
+        CopyRun: Record Origo.Bifrost.Orchestrator."Copy Table Run ori";
+        Bound: Codeunit "Data Copy Tests ori";
+        Engine: Codeunit "Internal Copy Table ori";
+        EmptyId: Guid;
+    begin
+        NativeSetup(Mapping, 2);
+        Mapping.Code := 'X348-BATCH';
+        Mapping."Batch Size" := 1;
+        Mapping."On Error" := Mapping."On Error"::SkipRow;
+        Mapping.Modify(true);
+        Commit();
+        Bound.NativeSetBoundary(Mapping.ID, 8);
+        BindSubscription(Bound);
+        asserterror Engine.Execute(Mapping.ID, EmptyId, false, CopyRun);
+        Assert.ExpectedError('ORI-COPY-ClassificationFailed');
+        Assert.IsFalse(GetLastErrorText().Contains('CLASSIFIER_348') or GetLastErrorText().Contains('ZX-CLASSIFIER-348'), 'Batch failure discards subscriber text');
+        UnbindSubscription(Bound);
+        Assert.AreEqual(1, Target.Count(), 'Only the first committed batch remains');
+        CopyRun.SetRange("Mapping ID", Mapping.ID);
+        Assert.IsTrue(CopyRun.FindFirst(), 'Run audit remains');
+        Assert.AreEqual(CopyRun.Status::Failed, CopyRun.Status, 'Protection errors cannot return a successful or stopped run');
+        Assert.AreEqual(CopyRun."Issue Code"::ClassificationFailed, CopyRun."Issue Code", 'Stable run failure code');
+        NativeAssertSafe(CopyRun.ID);
+        NativeCleanup();
     end;
 
     /// <summary>#348: a second mapping boundary failure preserves the first committed copy and its completed run.</summary>
