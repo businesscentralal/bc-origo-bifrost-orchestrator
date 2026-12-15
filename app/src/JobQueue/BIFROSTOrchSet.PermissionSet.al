@@ -24,6 +24,18 @@ permissionset 10035536 "BIFROST OrchSet ori"
 #pragma warning disable AL0432
         page "Scheduler Status ori" = X,
 #pragma warning restore AL0432
+        // AL0432: Obsolete Pending retired table (#350, removal #332); read-only source of the two retired pages below.
+#pragma warning disable AL0432
+        tabledata "Client Credentials ori" = R,
+#pragma warning restore AL0432
+        // AL0432: Obsolete Pending retired page (#350, removal #332); granted until the Removed step so the permission coverage check passes.
+#pragma warning disable AL0432
+        page "Credentials Card ori" = X,
+#pragma warning restore AL0432
+        // AL0432: Obsolete Pending retired page (#350, removal #332); granted until the Removed step so the permission coverage check passes.
+#pragma warning disable AL0432
+        page "Credentials List ori" = X,
+#pragma warning restore AL0432
         page "Recurring Templates ori" = X,
         page "Recurring Template ori" = X,
         page "Scheduled Entry Card ori" = X,

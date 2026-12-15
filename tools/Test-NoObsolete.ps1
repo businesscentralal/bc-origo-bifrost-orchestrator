@@ -125,8 +125,8 @@ $AllowedDeclarations = @(
 )
 # Exactly the eleven #331 single-grant AL0432 triples (disable / one existing obsolete API page grant / restore), same
 # Architect CI confirmation: https://github.com/businesscentralal/bc-origo-bifrost-orchestrator/pull/333#issuecomment-7630311053
-# (lines repinned by #350 after its grant removals), plus the one #350 triple for tabledata "Client Credentials ori" in
-# BIFROSTOrchestr (AS0103 requires a grant; Architect CI confirmation https://github.com/businesscentralal/bc-origo-bifrost-orchestrator/issues/350#issuecomment-7682427249)
+# (lines repinned by #350 after its grant removals), plus the #350 triples for tabledata "Client Credentials ori" in
+# BIFROSTOrchestr and for the table read and the two retired Credentials pages in BIFROSTOrchSet (permission coverage check) (AS0103 requires a grant; Architect CI confirmation https://github.com/businesscentralal/bc-origo-bifrost-orchestrator/issues/350#issuecomment-7682427249)
 # File is app-relative, Line is the line of the closing restore, Text is the complete trimmed text of the three lines.
 # No file-wide pragma is allowed: a wider, narrower, duplicate, unlisted, changed or missing triple fails.
 $AllowedGrantPragmas = @(
@@ -141,6 +141,9 @@ $AllowedGrantPragmas = @(
     @{ File = 'src/JobQueue/BIFROSTOrchestr.PermissionSet.al'; Line = 59; Text = @('#pragma warning disable AL0432', 'page "Log Entry ori" = X,', '#pragma warning restore AL0432') }
     @{ File = 'src/JobQueue/BIFROSTOrchestr.PermissionSet.al'; Line = 79; Text = @('#pragma warning disable AL0432', 'page "Scheduled Entry API ori" = X,', '#pragma warning restore AL0432') }
     @{ File = 'src/JobQueue/BIFROSTOrchestr.PermissionSet.al'; Line = 86; Text = @('#pragma warning disable AL0432', 'page "Scheduler Status ori" = X,', '#pragma warning restore AL0432') }
+    @{ File = 'src/JobQueue/BIFROSTOrchSet.PermissionSet.al'; Line = 30; Text = @('#pragma warning disable AL0432', 'tabledata "Client Credentials ori" = R,', '#pragma warning restore AL0432') }
+    @{ File = 'src/JobQueue/BIFROSTOrchSet.PermissionSet.al'; Line = 34; Text = @('#pragma warning disable AL0432', 'page "Credentials Card ori" = X,', '#pragma warning restore AL0432') }
+    @{ File = 'src/JobQueue/BIFROSTOrchSet.PermissionSet.al'; Line = 38; Text = @('#pragma warning disable AL0432', 'page "Credentials List ori" = X,', '#pragma warning restore AL0432') }
     @{ File = 'src/JobQueue/BIFROSTOrchestr.PermissionSet.al'; Line = 38; Text = @('#pragma warning disable AL0432', 'tabledata "Client Credentials ori" = RIMD,', '#pragma warning restore AL0432') }
 )
 
@@ -398,7 +401,7 @@ codeunit 5 "Vat Unlisted ori"
             @{ Name = 'missing-triple'; Expect = "${perm}:26: [stale-allow-list]"; Mutate = { param($c) for ($n = 23; $n -le 25; $n++) { $c[$perm][$n] = '    // filler' } } }
             @{ Name = 'changed-grant'; Expect = "${perm}:24: [pragma]"; Mutate = { param($c) $c[$perm][24] = '    page "Scheduler Status ori" = RX,' } }
             @{ Name = 'extra-grant'; Expect = "${perm}:24: [pragma]"; Mutate = { param($c) $c[$perm].Insert(24, '    page "Scheduled Entry Card ori" = X,') } }
-            @{ Name = 'duplicate-triple'; Expect = "${perm}:28: [pragma]"; Mutate = { param($c) $c[$perm].AddRange([string[]]@('    #pragma warning disable AL0432', '    page "Scheduler Status ori" = X,', '    #pragma warning restore AL0432')) } }
+            @{ Name = 'duplicate-triple'; Expect = "${perm}:40: [pragma]"; Mutate = { param($c) $c[$perm].AddRange([string[]]@('    #pragma warning disable AL0432', '    page "Scheduler Status ori" = X,', '    #pragma warning restore AL0432')) } }
             @{ Name = 'unlisted-triple'; Expect = "src/JobQueue/Unlisted.PermissionSet.al:1: [pragma]"; Mutate = { param($c) $c['src/JobQueue/Unlisted.PermissionSet.al'] = [System.Collections.Generic.List[string]]@('#pragma warning disable AL0432', 'page "Scheduler Status ori" = X,', '#pragma warning restore AL0432') } }
             @{ Name = 'al0667'; Expect = "${perm}:24: [pragma]"; Mutate = { param($c) $c[$perm][23] = '    #pragma warning disable AL0667' } }
             @{ Name = 'combined'; Expect = "${perm}:24: [pragma]"; Mutate = { param($c) $c[$perm][23] = '    #pragma warning disable AL0432, AL0667' } }
