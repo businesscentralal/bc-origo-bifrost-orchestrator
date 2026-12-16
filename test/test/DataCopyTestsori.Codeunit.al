@@ -2591,6 +2591,69 @@ codeunit 96476 "Data Copy Tests ori"
         MsgCleanup();
     end;
 
+    /// <summary>#349 AC25 (ruling 7692003213 p.3): a clean Preview of an open 3-row mapping points to foreground Run.</summary>
+    [Test]
+    procedure Scenario_AC25_CleanPreviewOpen_NextStepRun()
+    begin
+        AssertCleanPreviewNextStep(3, 'Orchestrator.CopyMapping.Run');
+    end;
+
+    /// <summary>#349 clarify 5 (7679692315): at exactly the foreground cap of 5000 rows a clean Preview still points to Run.</summary>
+    [Test]
+    procedure Scenario_AC349_CleanPreviewOpen5000_NextStepRun()
+    begin
+        AssertCleanPreviewNextStep(5000, 'Orchestrator.CopyMapping.Run');
+    end;
+
+    /// <summary>#349 (ruling 7692003213 p.3): above the cap, a clean Preview of an open mapping points to Enqueue.</summary>
+    [Test]
+    procedure Scenario_AC349_CleanPreviewOpen5001_NextStepEnqueue()
+    begin
+        AssertCleanPreviewNextStep(5001, 'Orchestrator.CopyMapping.Enqueue');
+    end;
+
+    /// <summary>#349: Run above 5000 rows on an open mapping keeps UseEnqueue with the Enqueue next step, in 1033 and 1039.</summary>
+    [Test]
+    procedure Scenario_AC349_RunOpen5001_UseEnqueueNextStep()
+    var
+        Mapping: Record "Copy Table Mapping ori";
+        Response: JsonObject;
+        SavedLanguage: Integer;
+    begin
+        MsgSetup(Mapping, 5001);
+        Mapping.Get(Mapping.ID);
+        Response := MsgDispatch("Message Type ori"::"Orchestrator.CopyMapping.Run", MsgConfirm(Mapping, 5001));
+        Assert.AreEqual('UseEnqueue', MsgText(Response, 'received'), 'received');
+        Assert.AreEqual('Too many source rows for a foreground run. Use Orchestrator.CopyMapping.Enqueue.', MsgText(Response, 'nextStep'), 'English nextStep');
+        SavedLanguage := GlobalLanguage();
+        GlobalLanguage(1039);
+        Response := MsgDispatch("Message Type ori"::"Orchestrator.CopyMapping.Run", MsgConfirm(Mapping, 5001));
+        GlobalLanguage(SavedLanguage);
+        Assert.AreEqual('Of margar upprunafærslur fyrir keyrslu í forgrunni. Notaðu Orchestrator.CopyMapping.Enqueue.', MsgText(Response, 'nextStep'), 'is-IS nextStep');
+        MsgCleanup();
+    end;
+
+    local procedure AssertCleanPreviewNextStep(Rows: Integer; Expected: Text)
+    var
+        Mapping: Record "Copy Table Mapping ori";
+        Response: JsonObject;
+    begin
+        MsgSetup(Mapping, Rows);
+        Response := MsgDispatch("Message Type ori"::"Orchestrator.CopyMapping.Preview", MsgRequest(Mapping.Code, 'schema'));
+        Assert.AreEqual('Success', MsgText(Response, 'status'), 'Preview succeeds');
+        Assert.AreEqual(Expected, MsgText(Response, 'nextStep'), 'Clean Preview next step');
+        MsgCleanup();
+    end;
+
+    local procedure MsgText(Response: JsonObject; Name: Text): Text
+    var
+        Token: JsonToken;
+    begin
+        if not Response.Get(Name, Token) then
+            exit('');
+        exit(Token.AsValue().AsText());
+    end;
+
     /// <summary>AC1: failing rows, Run, CopyRun.Get, Enqueue plus a failing job, the run and issue rows and the persisted Message ori request/response hold no marker and no source SystemId.</summary>
     [Test]
     procedure AC285_AC1_ZeroExposure_FailingRows_Job_MessageLog()

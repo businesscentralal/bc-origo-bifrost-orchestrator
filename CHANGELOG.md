@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased — #349 (slice 1, guidance)
+- `Orchestrator.CopyMapping.Preview`: a clean preview now points to `Orchestrator.CopyMapping.Run` up to 5000 source rows. Above that it points to `Orchestrator.CopyMapping.Enqueue` for an open mapping, and for a restricted mapping (or while setup mode is on) to a new slice instruction: narrow the source filter to at most 5000 rows, Preview again, then Run in setup mode; repeat per part (ruling 7692003213 point 3).
+- `Orchestrator.CopyMapping.Run` above 5000 rows keeps the code `UseEnqueue`; its next step names Enqueue only for an open mapping, otherwise the slice instruction. English and is-IS texts.
+- Existing objects changed: codeunits 10035488, 10035489; tests 96476. No new object IDs.
+
 ## Unreleased — #348 (in progress)
 - Copy Table uses native AL access with BC permissions and a central config/security target deny-list. Iceland and Treasury gates and stored-secret tables are listed centrally by ID; other extensions can add tables through `Copy Mapping Check ori.OnCollectDeniedCopyTargets`. Treasury Card Token, Card Token Import and DocEx Credential Id remain writable.
 - Restricted copies require Setup Mode and foreground execution. While Setup Mode is on, no copy can be queued: run it in the foreground or turn Setup Mode off. With Setup Mode off, open copies can be queued and restricted copies are refused. Queued copies check restrictions again when they start.

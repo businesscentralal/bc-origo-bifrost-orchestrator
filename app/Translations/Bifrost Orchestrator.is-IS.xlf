@@ -2679,6 +2679,12 @@
           <note from="Developer" annotates="general" priority="2">is-IS=Of margar upprunafærslur fyrir keyrslu í forgrunni. Notaðu Orchestrator.CopyMapping.Enqueue.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit Copy Msg Common ori - NamedType UseEnqueueNextTok</note>
         </trans-unit>
+        <trans-unit id="Codeunit 790225063 - NamedType 1731067441" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Too many source rows for one foreground run. Narrow the mapping's source filter to at most 5000 rows, run Orchestrator.CopyMapping.Preview again, then run Orchestrator.CopyMapping.Run in setup mode with that preview's version and expectedCount. Repeat for each part.</source>
+          <target>Of margar upprunafærslur fyrir eina keyrslu í forgrunni. Þrengdu upprunasíu vörpunarinnar í mest 5000 færslur, keyrðu Orchestrator.CopyMapping.Preview aftur og keyrðu svo Orchestrator.CopyMapping.Run í uppsetningarham með version og expectedCount úr þeirri forskoðun. Endurtaktu fyrir hvern hluta.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Of margar upprunafærslur fyrir eina keyrslu í forgrunni. Þrengdu upprunasíu vörpunarinnar í mest 5000 færslur, keyrðu Orchestrator.CopyMapping.Preview aftur og keyrðu svo Orchestrator.CopyMapping.Run í uppsetningarham með version og expectedCount úr þeirri forskoðun. Endurtaktu fyrir hvern hluta.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Copy Msg Common ori - NamedType SliceNextTok</note>
+        </trans-unit>
         <trans-unit id="Codeunit 790225063 - NamedType 320330663" size-unit="char" translate="yes" xml:space="preserve">
           <source>The mapping changed after Preview. Run Orchestrator.CopyMapping.Preview again and send the new version.</source>
           <target>Vörpunin breyttist eftir forskoðun. Keyrðu Orchestrator.CopyMapping.Preview aftur og sendu nýju útgáfuna.</target>
