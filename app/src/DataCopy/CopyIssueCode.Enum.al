@@ -68,4 +68,8 @@ enum 10035545 "Copy Issue Code ori"
     {
         Caption = 'ClassificationDowngrade', Comment = 'is-IS=Flokkunarlækkun';
     }
+    value(16; ParseFailed)
+    {
+        Caption = 'ParseFailed', Comment = 'is-IS=Þáttun mistókst';
+    }
 }

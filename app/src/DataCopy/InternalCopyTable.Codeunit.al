@@ -889,6 +889,16 @@ codeunit 10035624 "Internal Copy Table ori" implements "Copy Table Data Transfer
                 DestFldRef.Value := 0;
             FieldMapping.Transform::ParentKey:
                 ResolveParentKey(FieldMapping, SourceRecRef, DestFldRef);
+            FieldMapping.Transform::Parse:
+                begin
+                    FailureCode := FailureCode::ParseFailed;
+                    // An empty value under Empty Handling = Blank assigns nothing; the row and its other rules continue.
+                    if not MappingCheck.ApplyParse(FieldMapping, Source, DestFldRef) then begin
+                        FailureCode := FailureCode::Conversion;
+                        exit(false);
+                    end;
+                    FailureCode := FailureCode::Conversion;
+                end;
             else begin
                 if FieldMapping."Require Related" then
                     FailureCode := FailureCode::RelatedRecord;
