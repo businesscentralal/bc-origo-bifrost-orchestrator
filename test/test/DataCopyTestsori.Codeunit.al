@@ -2768,6 +2768,60 @@ codeunit 96476 "Data Copy Tests ori"
         Assert.IsTrue(Written.Contains('Enqueue an open mapping (setup mode off)'), 'AC37: accepted example labelled setup-off');
     end;
 
+    /// <summary>#349 AC10-AC15 (ruling 7766502249 §3): with setup mode off, direct EnqueueConfirmed, the single-mapping job after an open mapping becomes restricted, and the no-record-ID job over a restricted non-manual selection all raise the localized SetupModeRequired error before transfer; no job, run or fixture row is written.</summary>
+    [Test]
+    procedure Scenario_AC10_AC15_RestrictedStartupSetupOff()
+    var
+        Mapping: Record "Copy Table Mapping ori";
+        CopyRun: Record Origo.Bifrost.Orchestrator."Copy Table Run ori";
+        Target: Record "Copy Marker Target ori";
+        Entry: Record "Job Queue Entry";
+        EmptyEntry: Record "Job Queue Entry";
+        Engine: Codeunit "Internal Copy Table ori";
+        Bound: Codeunit "Data Copy Tests ori";
+        Languages: List of [Integer];
+        LanguageId: Integer;
+        SavedLanguage: Integer;
+        JobsBefore: Integer;
+        RunsBefore: Integer;
+        Expected: Text;
+    begin
+        // [GIVEN] An owned, open, non-manual mapping that was valid when it was queued, then classified restricted; setup mode off.
+        NativeSetup(Mapping, 1);
+        Mapping.Get(Mapping.ID);
+        Mapping.TestField("Manual Copy", false);
+        Entry."Record ID to Process" := Mapping.RecordId();
+        JobsBefore := Entry.Count();
+        RunsBefore := CopyRun.Count();
+        SavedLanguage := GlobalLanguage();
+        Languages.Add(1033);
+        Languages.Add(1039);
+        Bound.NativeSetPolicyCase(1);
+        BindSubscription(Bound);
+        foreach LanguageId in Languages do begin
+            GlobalLanguage(LanguageId);
+            if LanguageId = 1039 then
+                Expected := 'ORI-COPY-SetupModeRequired: Copy Table keyrist aðeins í uppsetningarham. Kveiktu á uppsetningarham til að flytja inn gögn.'
+            else
+                Expected := 'ORI-COPY-SetupModeRequired: Copy Table runs only in setup mode. Turn on setup mode to import data.';
+            // [WHEN] Direct EnqueueConfirmed. [THEN] Localized SetupModeRequired, no queue entry.
+            asserterror Engine.EnqueueConfirmed(Mapping.ID, Mapping.Version);
+            Assert.AreEqual(Expected, GetLastErrorText(), 'AC10 EnqueueConfirmed ' + Format(LanguageId));
+            // [WHEN] The single-mapping job starts. [THEN] Same error before transfer.
+            asserterror Codeunit.Run(Codeunit::"Copy Table Job Queue ori", Entry);
+            Assert.AreEqual(Expected, GetLastErrorText(), 'AC11/AC12 single-mapping job ' + Format(LanguageId));
+            // [WHEN] The no-record-ID job starts over the owned non-manual selection. [THEN] Same error before transfer.
+            asserterror Codeunit.Run(Codeunit::"Copy Table Job Queue ori", EmptyEntry);
+            Assert.AreEqual(Expected, GetLastErrorText(), 'AC14 no-record-ID job ' + Format(LanguageId));
+        end;
+        GlobalLanguage(SavedLanguage);
+        UnbindSubscription(Bound);
+        Assert.AreEqual(JobsBefore, Entry.Count(), 'AC10: no queue entry');
+        Assert.AreEqual(RunsBefore, CopyRun.Count(), 'AC13/AC15: no run record');
+        Assert.IsTrue(Target.IsEmpty(), 'AC13/AC15: no fixture write');
+        NativeCleanup();
+    end;
+
     local procedure AssertGuidance(Related: JsonArray; Workflow: JsonObject; Context: Text)
     var
         Item: JsonToken;
