@@ -319,7 +319,8 @@ codeunit 10035489 "Copy Msg Handler ori"
         end;
         if not ConfirmedCheck(Argument, Common, Mapping, ExpectedCount, ConfirmedVersion, Matched) then
             exit;
-        if Matched > 5000 then begin
+        // Dispatcher (a playbook step or MCP) skips the cap. This branch does not commit and does not enqueue.
+        if (Matched > 5000) and (Argument.GetInvocationSource() <> "Invocation Source ori"::Dispatcher) then begin
             Common.RespondTooManyRows(Argument, Mapping);
             exit;
         end;
