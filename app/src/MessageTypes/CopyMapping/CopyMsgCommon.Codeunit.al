@@ -123,6 +123,60 @@ codeunit 10035488 "Copy Msg Common ori"
         Restricted := MappingCheck.IsRestrictedMapping(Mapping);
     end;
 
+    /// <summary>Next step of a clean Preview (#349, ruling 7692003213 point 3): Run up to the foreground cap; above it Enqueue for an open mapping, the slice text for a restricted one.</summary>
+    internal procedure CleanPreviewNextStep(Mapping: Record "Copy Table Mapping ori"; Children: List of [Guid]; ExpectedCount: Integer): Text
+    begin
+        if ExpectedCount <= ForegroundCap() then
+            exit('Orchestrator.CopyMapping.Run');
+        if IsRestrictedOrUnknown(Mapping, Children) then
+            exit(SliceNextTok);
+        exit('Orchestrator.CopyMapping.Enqueue');
+    end;
+
+    /// <summary>Run above the foreground cap: UseEnqueue; the next step names Enqueue only for an open mapping, else the slice text.</summary>
+    internal procedure RespondTooManyRows(var Argument: Record "Message Argument ori"; Mapping: Record "Copy Table Mapping ori")
+    var
+        NoChildren: List of [Guid];
+    begin
+        if IsRestrictedOrUnknown(Mapping, NoChildren) then
+            Argument.RespondWithError("Bifrost Error Code ori"::PreconditionFailed, StrSubstNo(RefusedErr, 'UseEnqueue'), 'code', 'UseEnqueue', '', SliceNextTok)
+        else
+            RespondCode(Argument, 'UseEnqueue');
+    end;
+
+    /// <summary>Most restrictive class over the mapping and its children; a classifier failure counts as restricted (fail closed).</summary>
+    local procedure IsRestrictedOrUnknown(Mapping: Record "Copy Table Mapping ori"; Children: List of [Guid]): Boolean
+    var
+        Restricted: Boolean;
+    begin
+        ClearLastError();
+        if not TryClassifyTree(Mapping, Children, Restricted) then begin
+            ClearLastError();
+            exit(true);
+        end;
+        exit(Restricted);
+    end;
+
+    [TryFunction]
+    local procedure TryClassifyTree(Mapping: Record "Copy Table Mapping ori"; Children: List of [Guid]; var Restricted: Boolean)
+    var
+        Child: Record "Copy Table Mapping ori";
+        MappingCheck: Codeunit "Copy Mapping Check ori";
+        ChildId: Guid;
+    begin
+        Restricted := MappingCheck.IsRestrictedMapping(Mapping);
+        foreach ChildId in Children do
+            if not Restricted then
+                if Child.Get(ChildId) then
+                    Restricted := MappingCheck.IsRestrictedMapping(Child);
+    end;
+
+    /// <summary>Largest source row count for one foreground Run.</summary>
+    internal procedure ForegroundCap(): Integer
+    begin
+        exit(5000);
+    end;
+
     /// <summary>Answers a refused request with the aggregate engine code; the text never carries a value.</summary>
     internal procedure RespondCode(var Argument: Record "Message Argument ori"; IssueCodeName: Text)
     begin
@@ -398,6 +452,7 @@ codeunit 10035488 "Copy Msg Common ori"
         OpenTxNextTok: Label 'This request needs its own transaction. Call it outside a rollback chain (Omit Commit off).', Comment = 'is-IS=Þessi beiðni þarf eigin færslu. Kallaðu á hana utan afturkallanlegrar keðju (Omit Commit slökkt).';
         NoRulesNextTok: Label 'Add at least one field rule with Data.Records.Set (table Copy Field Rule) or the Copy Fields Mapping page.', Comment = 'is-IS=Bættu við að minnsta kosti einni reitareglu með Data.Records.Set (taflan Copy Field Rule) eða síðunni Copy Fields Mapping.';
         UseEnqueueNextTok: Label 'Too many source rows for a foreground run. Use Orchestrator.CopyMapping.Enqueue.', Comment = 'is-IS=Of margar upprunafærslur fyrir keyrslu í forgrunni. Notaðu Orchestrator.CopyMapping.Enqueue.';
+        SliceNextTok: Label 'Too many source rows for one foreground run. Narrow the mapping''s source filter to at most 5000 rows, run Orchestrator.CopyMapping.Preview again, then run Orchestrator.CopyMapping.Run in setup mode with that preview''s version and expectedCount. Repeat for each part.', Comment = 'is-IS=Of margar upprunafærslur fyrir eina keyrslu í forgrunni. Þrengdu upprunasíu vörpunarinnar í mest 5000 færslur, keyrðu Orchestrator.CopyMapping.Preview aftur og keyrðu svo Orchestrator.CopyMapping.Run í uppsetningarham með version og expectedCount úr þeirri forskoðun. Endurtaktu fyrir hvern hluta.';
         GenericNextTok: Label 'Run Orchestrator.CopyMapping.Preview with level schema to see the aggregate issues.', Comment = 'is-IS=Keyrðu Orchestrator.CopyMapping.Preview með level schema til að sjá samantektarvillur.';
         NotIntegerErr: Label 'Parameter "%1" is not a whole number.', Comment = '%1 = parameter name, is-IS=Færibreytan "%1" er ekki heil tala.';
         WholeNumberTok: Label 'a whole number', Comment = 'is-IS=heil tala';

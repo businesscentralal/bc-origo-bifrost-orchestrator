@@ -95,7 +95,7 @@ codeunit 10035486 "Copy Enqueue Msg ori" implements "Msg Interface ori", "Msg Di
         Parts: Codeunit "Orch B1 Contract Parts ori";
         Preconditions: JsonArray;
     begin
-        Effect := Parts.Effect('write', 'Creates one Job Queue Entry for the copy job that runs as the caller and carries the confirmed version. The job then copies in committed batches.', false, '', Preconditions);
+        Effect := Parts.Effect('write', 'Three outcomes. Setup mode off and an open mapping: creates one Job Queue Entry for the copy job that runs as the caller and carries the confirmed version; the job then copies in committed batches. Setup mode on: refused with ForegroundOnly, nothing queued. Setup mode off and a restricted mapping: refused with SetupModeRequired, nothing queued.', false, '', Preconditions);
         exit(true);
     end;
 
@@ -120,7 +120,8 @@ codeunit 10035486 "Copy Enqueue Msg ori" implements "Msg Interface ori", "Msg Di
     begin
         Steps.Add(ContractMgt.WorkflowStep('Data.Records.Set', 'Author the mapping header and its Copy Field Rule rows.'));
         Steps.Add(ContractMgt.WorkflowStep('Orchestrator.CopyMapping.Preview', 'Read counts, issues and the version without writing.'));
-        Steps.Add(ContractMgt.WorkflowStep('Orchestrator.CopyMapping.Enqueue', 'Start the copy as a job, confirming expectedCount and version.'));
+        Steps.Add(ContractMgt.WorkflowStep('Orchestrator.CopyMapping.Run', 'Copy in the foreground, confirming expectedCount and version: up to 5000 source rows per run; restricted mappings need setup mode; slice larger copies by source filter.'));
+        Steps.Add(ContractMgt.WorkflowStep('Orchestrator.CopyMapping.Enqueue', 'Optional above 5000 source rows for an open mapping while setup mode is off: queue the copy with the same expectedCount and version. Restricted mappings and setup-mode sessions are refused; slice them into foreground Runs.'));
         Steps.Add(ContractMgt.WorkflowStep('Orchestrator.CopyRun.Get', 'Follow the run by runId.'));
         Workflow.Add('steps', Steps);
         exit(true);
@@ -130,13 +131,15 @@ codeunit 10035486 "Copy Enqueue Msg ori" implements "Msg Interface ori", "Msg Di
     var
         Parts: Codeunit "Orch B1 Contract Parts ori";
     begin
-        Parts.Example(Examples, 'Enqueue', '{"type":"Orchestrator.CopyMapping.Enqueue","data":{"code":"LEGACY1","expectedCount":20000,"version":3}}', '{"status":"Success","code":"LEGACY1","jobQueueEntryId":"<guid>","version":3,"nextStep":"Orchestrator.CopyRun.Get"}');
+        Parts.Example(Examples, 'Enqueue an open mapping (setup mode off)', '{"type":"Orchestrator.CopyMapping.Enqueue","data":{"code":"LEGACY1","expectedCount":20000,"version":3}}', '{"status":"Success","code":"LEGACY1","jobQueueEntryId":"<guid>","version":3,"nextStep":"Orchestrator.CopyRun.Get"}');
+        Parts.Example(Examples, 'Enqueue while setup mode is on (setup-on refusal, not universal)', '{"type":"Orchestrator.CopyMapping.Enqueue","data":{"code":"LEGACY1","expectedCount":20000,"version":3}}', '{"status":"Error","code":"PreconditionFailed","error":"ForegroundOnly: the request was refused and nothing was written.","parameter":"code","received":"ForegroundOnly","nextStep":"Setup mode is on. Turn it off to queue the copy, or run the copy in the foreground with Orchestrator.CopyMapping.Run."}');
+        Parts.Example(Examples, 'Enqueue a restricted mapping (setup mode off)', '{"type":"Orchestrator.CopyMapping.Enqueue","data":{"code":"LEGACY2","expectedCount":20000,"version":3}}', '{"status":"Error","code":"PreconditionFailed","error":"SetupModeRequired: the request was refused and nothing was written.","parameter":"code","received":"SetupModeRequired","nextStep":"Copy Table runs only in setup mode. Turn on setup mode to import data."}');
         exit(true);
     end;
 
     procedure GetOverview(var Overview: Text): Boolean
     begin
-        Overview := 'Creates a Job Queue Entry that copies one Copy Table Mapping you own, running as you (not as the scheduler user). expectedCount and version from Preview must still match. The job rechecks Blocked, version, permissions and ownership at start and before every batch.';
+        Overview := 'Only for an open mapping while setup mode is off: creates a Job Queue Entry that copies one Copy Table Mapping you own, running as you (not as the scheduler user). While setup mode is on it answers ForegroundOnly; a restricted mapping answers SetupModeRequired. expectedCount and version from Preview must still match. The job rechecks Blocked, version, permissions and ownership at start and before every batch.';
         exit(true);
     end;
 
