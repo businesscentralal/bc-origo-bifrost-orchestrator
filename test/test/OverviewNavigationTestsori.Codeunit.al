@@ -130,9 +130,15 @@ codeunit 96467 "Overview Navigation Tests ori"
                     Assert.IsFalse(WorkflowText.Contains('authorized force'), 'Resume workflow must not suggest force');
                     AssertContains(WorkflowText, 'SystemId, not its ID primary key');
                     ScheduleMessage.GetNotes(Notes);
-                    AssertContains(Notes, 'clear Blocked = false');
-                    AssertContains(Notes, 'data.id = the schedule row''s SystemId, not its ID');
-                    AssertContains(Notes, 'creates it later');
+                    if GlobalLanguage() = 1039 then begin
+                        AssertContains(Notes, 'hreinsa Blocked = false');
+                        AssertContains(Notes, 'SystemId tímasetningarlínunnar, ekki ID hennar');
+                        AssertContains(Notes, 'ekki fyrr');
+                    end else begin
+                        AssertContains(Notes, 'clear Blocked = false');
+                        AssertContains(Notes, 'data.id = the schedule row''s SystemId, not its ID');
+                        AssertContains(Notes, 'exists immediately');
+                    end;
                 end;
             3:
                 begin
