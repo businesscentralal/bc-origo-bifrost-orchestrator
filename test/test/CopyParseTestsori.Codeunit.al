@@ -352,8 +352,8 @@ codeunit 96465 "Copy Parse Tests ori"
         // [THEN] The schema check and Run refuse it and nothing is written.
         asserterror Engine.CheckSchema(Mapping.ID);
         Assert.ExpectedError('Policy');
-        Engine.Execute(Mapping.ID, EmptyId, false, CopyRun);
-        Assert.AreNotEqual(CopyRun.Status::Completed, CopyRun.Status, 'Run refuses the stored invalid rule');
+        asserterror Engine.Execute(Mapping.ID, EmptyId, false, CopyRun);
+        Assert.ExpectedError('ORI-COPY-Policy');
         Assert.AreEqual(0, Target.Count(), 'Run wrote nothing');
         EngineCleanup();
     end;
