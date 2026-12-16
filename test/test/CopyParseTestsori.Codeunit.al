@@ -1,6 +1,7 @@
 namespace Origo.Bifrost.Orchestrator.Test;
 
 using Origo.Bifrost.Orchestrator;
+using System.IO;
 using System.TestLibraries.Utilities;
 
 /// <summary>#352: the Parse transform turns text into nine typed targets, counts ParseFailed without the value and refuses unusable configurations.</summary>
@@ -193,6 +194,84 @@ codeunit 96465 "Copy Parse Tests ori"
         asserterror Check.ApplyParse(Rule, SourceRef.Field(2), TargetField);
         Assert.ExpectedError('ParseFailed');
         Cleanup(MappingId);
+    end;
+
+    /// <summary>AC1: DateTime accepts an explicit UTC offset and refuses an impossible one.</summary>
+    [Test]
+    procedure AC1_DateTimeExplicitOffset()
+    var
+        Rule: Record "Copy Field Rule ori";
+        MappingId: Guid;
+        Expected: DateTime;
+    begin
+        Initialize();
+        MappingId := CreateHeader();
+        Evaluate(Expected, '2026-12-31T13:45:10Z', 9);
+        Assert.AreEqual(Format(Expected, 0, 9), Parsed(MappingId, Rule, FieldDateTime, '2026-12-31T13:45:10Z'), 'UTC literal');
+        Evaluate(Expected, '2026-12-31T15:45:10+02:00', 9);
+        Assert.AreEqual(Format(Expected, 0, 9), Parsed(MappingId, Rule, FieldDateTime, '2026-12-31T15:45:10+02:00'), 'Explicit offset');
+        AssertFails(MappingId, Rule, FieldDateTime, '2026-13-31T15:45:10+02:00');
+        AssertFails(MappingId, Rule, FieldDateTime, 'yesterday at noon');
+        Cleanup(MappingId);
+    end;
+
+    /// <summary>AC2: Blank on a new record keeps a configuration template default.</summary>
+    [Test]
+    procedure AC2_BlankKeepsTemplateDefault()
+    var
+        Mapping: Record "Copy Table Mapping ori";
+        Target: Record "Test Copy Parse Target ori";
+        CopyRun: Record Origo.Bifrost.Orchestrator."Copy Table Run ori";
+        Engine: Codeunit "Internal Copy Table ori";
+        TemplateCode: Code[10];
+        EmptyId: Guid;
+    begin
+        Initialize();
+        EngineSetup(Mapping, Mapping."On Error"::SkipRow);
+        TemplateCode := CreateTemplate(Database::"Test Copy Parse Target ori", FieldDecimal, '9.5');
+        Mapping."Data Template Code" := TemplateCode;
+        Mapping.Modify(true);
+        Commit();
+        Engine.Execute(Mapping.ID, EmptyId, false, CopyRun);
+        Target.Get('R2');
+        Assert.AreEqual(9.5, Target."Decimal Value", 'Blank keeps the template default');
+        Target.Get('R1');
+        Assert.AreEqual(1234.56, Target."Decimal Value", 'A parsed value overrides the template');
+        DeleteTemplate(TemplateCode);
+        EngineCleanup();
+    end;
+
+    local procedure CreateTemplate(TableId: Integer; FieldId: Integer; DefaultValue: Text[250]): Code[10]
+    var
+        ConfigTemplateHeader: Record "Config. Template Header";
+        ConfigTemplateLine: Record "Config. Template Line";
+    begin
+        ConfigTemplateHeader.Init();
+        ConfigTemplateHeader.Code := CopyStr('T' + DelChr(Format(CreateGuid(), 0, 4), '=', '{}-'), 1, MaxStrLen(ConfigTemplateHeader.Code));
+        ConfigTemplateHeader."Table ID" := TableId;
+        ConfigTemplateHeader.Enabled := true;
+        ConfigTemplateHeader.Insert(false);
+        ConfigTemplateLine.Init();
+        ConfigTemplateLine."Data Template Code" := ConfigTemplateHeader.Code;
+        ConfigTemplateLine."Line No." := 10000;
+        ConfigTemplateLine.Type := ConfigTemplateLine.Type::Field;
+        ConfigTemplateLine."Table ID" := TableId;
+        ConfigTemplateLine."Field ID" := FieldId;
+        ConfigTemplateLine."Default Value" := DefaultValue;
+        ConfigTemplateLine.Insert(false);
+        exit(ConfigTemplateHeader.Code);
+    end;
+
+    local procedure DeleteTemplate(TemplateCode: Code[10])
+    var
+        ConfigTemplateHeader: Record "Config. Template Header";
+        ConfigTemplateLine: Record "Config. Template Line";
+    begin
+        ConfigTemplateLine.SetRange("Data Template Code", TemplateCode);
+        ConfigTemplateLine.DeleteAll(false);
+        if ConfigTemplateHeader.Get(TemplateCode) then
+            ConfigTemplateHeader.Delete(false);
+        Commit();
     end;
 
     /// <summary>AC3: a bad value fails with ParseFailed, the table and field numbers and never the value.</summary>
