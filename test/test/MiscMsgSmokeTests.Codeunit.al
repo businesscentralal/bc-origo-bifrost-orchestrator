@@ -62,7 +62,7 @@ codeunit 96422 "Misc Msg Smoke Tests"
         Ordinals := MessageType.Ordinals();
         Overview := Help.GetOverview();
         for Index := 1 to Names.Count() do
-            if (Ordinals.Get(Index) >= 10035535) and (Ordinals.Get(Index) <= 10035634) then begin
+            if (Ordinals.Get(Index) >= 10035485) and (Ordinals.Get(Index) <= 10035634) then begin
                 RosterCount += 1;
                 Enabled := false;
                 if TryIsEnabled("Message Type ori".FromInteger(Ordinals.Get(Index)), Enabled) then;

@@ -26,6 +26,8 @@ codeunit 96476 "Data Copy Tests ori"
         Assert: Codeunit "Library Assert";
         ForegroundOnlyExpectedLbl: Label 'Setup mode is on. Turn it off to queue the copy, or run the copy in the foreground with Orchestrator.CopyMapping.Run.', Locked = true;
         ForegroundOnlyIcelandicTok: Label 'Kveikt er á uppsetningarham. Slökktu á honum til að setja afritun í biðröð eða keyrðu hana í forgrunni með Orchestrator.CopyMapping.Run.', Locked = true;
+        SliceExpectedLbl: Label 'Too many source rows for one foreground run. Narrow the mapping''s source filter to at most 5000 rows, run Orchestrator.CopyMapping.Preview again, then run Orchestrator.CopyMapping.Run in setup mode with that preview''s version and expectedCount. Repeat for each part.', Locked = true;
+        SliceIcelandicTok: Label 'Of margar upprunafærslur fyrir eina keyrslu í forgrunni. Þrengdu upprunasíu vörpunarinnar í mest 5000 færslur, keyrðu Orchestrator.CopyMapping.Preview aftur og keyrðu svo Orchestrator.CopyMapping.Run í uppsetningarham með version og expectedCount úr þeirri forskoðun. Endurtaktu fyrir hvern hluta.', Locked = true;
         PlaybookTok: Label 'BIFT-285-PB', Locked = true;
         EnqueueTemplateTok: Label '{"code":"%1","expectedCount":2,"version":%2}', Locked = true;
 
@@ -2631,6 +2633,159 @@ codeunit 96476 "Data Copy Tests ori"
         GlobalLanguage(SavedLanguage);
         Assert.AreEqual('Of margar upprunafærslur fyrir keyrslu í forgrunni. Notaðu Orchestrator.CopyMapping.Enqueue.', MsgText(Response, 'nextStep'), 'is-IS nextStep');
         MsgCleanup();
+    end;
+
+    /// <summary>#349 AC26 (ruling 7766502249 §5): with setup mode on every mapping counts as restricted, so above 5000 rows a clean Preview and Run point to the foreground slice text, never to Enqueue, in 1033 and 1039.</summary>
+    [Test]
+    procedure Scenario_AC26_SetupOn5001_PreviewAndRunPointToSlice()
+    var
+        Mapping: Record "Copy Table Mapping ori";
+        Target: Record "Copy Marker Target ori";
+        Wizard: TestPage "Setup Mode Wizard ori";
+        ApprovalRequest: JsonObject;
+        ApprovalResponse: JsonObject;
+        PreviewEn: JsonObject;
+        RunEn: JsonObject;
+        PreviewIs: JsonObject;
+        RunIs: JsonObject;
+        SavedLanguage: Integer;
+    begin
+        // [GIVEN] An open mapping with 5001 source rows and real setup mode with an approved source.
+        MsgSetup(Mapping, 5001);
+        Mapping.Get(Mapping.ID);
+        SavedLanguage := GlobalLanguage();
+        Wizard.OpenEdit();
+        Wizard.Next.Invoke();
+        Wizard.Finish.Invoke();
+        Commit();
+        ApprovalRequest.Add('action', 'Approve');
+        ApprovalResponse := MsgDispatchFrom("Message Type ori"::"Session.Source.Approve", ApprovalRequest, false, 'X-COPY349');
+        // [WHEN] Preview and Run are called in 1033 and 1039.
+        GlobalLanguage(1033);
+        PreviewEn := MsgDispatchFrom("Message Type ori"::"Orchestrator.CopyMapping.Preview", MsgRequest(Mapping.Code, 'schema'), false, 'X-COPY349');
+        RunEn := MsgDispatchFrom("Message Type ori"::"Orchestrator.CopyMapping.Run", MsgConfirm(Mapping, 5001), false, 'X-COPY349');
+        GlobalLanguage(1039);
+        PreviewIs := MsgDispatchFrom("Message Type ori"::"Orchestrator.CopyMapping.Preview", MsgRequest(Mapping.Code, 'schema'), false, 'X-COPY349');
+        RunIs := MsgDispatchFrom("Message Type ori"::"Orchestrator.CopyMapping.Run", MsgConfirm(Mapping, 5001), false, 'X-COPY349');
+        // End the window before assertions, including when a response is wrong.
+        GlobalLanguage(SavedLanguage);
+        Wizard.OpenEdit();
+        Wizard.EndSetupMode.Invoke();
+        Commit();
+        // [THEN] Both point to the slice text; Run keeps UseEnqueue and writes nothing.
+        MsgAssertSuccess(ApprovalResponse);
+        Assert.AreEqual('Success', MsgText(PreviewEn, 'status'), 'Setup-on Preview succeeds');
+        Assert.AreEqual(SliceExpectedLbl, MsgText(PreviewEn, 'nextStep'), 'English Preview slice next step');
+        Assert.AreEqual(SliceIcelandicTok, MsgText(PreviewIs, 'nextStep'), 'is-IS Preview slice next step');
+        MsgAssertRefused(RunEn, 'UseEnqueue');
+        Assert.AreEqual('PreconditionFailed', MsgText(RunEn, 'code'), 'Run code');
+        Assert.AreEqual('code', MsgText(RunEn, 'parameter'), 'Run parameter');
+        Assert.AreEqual(SliceExpectedLbl, MsgText(RunEn, 'nextStep'), 'English Run slice next step');
+        MsgAssertRefused(RunIs, 'UseEnqueue');
+        Assert.AreEqual(SliceIcelandicTok, MsgText(RunIs, 'nextStep'), 'is-IS Run slice next step');
+        Assert.IsTrue(Target.IsEmpty(), 'UseEnqueue wrote nothing');
+        MsgCleanup();
+    end;
+
+    /// <summary>#349 AC27-AC29 and AC35 (ruling 7766502249 §5): Preview, Run and CopyRun.Get guidance names foreground Run, limits Enqueue to open mappings with setup mode off, and never says 'Start the copy as a job'.</summary>
+    [Test]
+    procedure Scenario_AC27_AC29_RelatedAndWorkflowGuidance()
+    var
+        PreviewMsg: Codeunit "Copy Preview Msg ori";
+        RunMsg: Codeunit "Copy Run Msg ori";
+        RunGetMsg: Codeunit "Copy Run Get Msg ori";
+        EnqueueMsg: Codeunit "Copy Enqueue Msg ori";
+        Related: JsonArray;
+        Workflow: JsonObject;
+        Written: Text;
+    begin
+        PreviewMsg.GetRelated(Related);
+        PreviewMsg.GetWorkflow(Workflow);
+        AssertGuidance(Related, Workflow, 'Preview');
+        Clear(Related);
+        Clear(Workflow);
+        RunMsg.GetRelated(Related);
+        RunMsg.GetWorkflow(Workflow);
+        AssertGuidance(Related, Workflow, 'Run');
+        Clear(Related);
+        Clear(Workflow);
+        RunGetMsg.GetRelated(Related);
+        RunGetMsg.GetWorkflow(Workflow);
+        AssertGuidance(Related, Workflow, 'CopyRun.Get');
+        Clear(Workflow);
+        EnqueueMsg.GetWorkflow(Workflow);
+        Workflow.WriteTo(Written);
+        Assert.IsFalse(Written.Contains('Start the copy as a job'), 'Enqueue workflow: no job-start step');
+        Assert.IsTrue(Written.Contains('Orchestrator.CopyMapping.Run'), 'Enqueue workflow names Run');
+    end;
+
+    /// <summary>#349 AC30-AC35 (ruling 7766502249 §5): Run notes and the Help overview route the take-over through foreground Run; Enqueue appears only with its setup-off/open condition and the ForegroundOnly refusal.</summary>
+    [Test]
+    procedure Scenario_AC30_AC35_HelpAndNotesGuidance()
+    var
+        RunMsg: Codeunit "Copy Run Msg ori";
+        Help: Codeunit "Help ori";
+        Notes: Text;
+        Overview: Text;
+        SavedLanguage: Integer;
+    begin
+        SavedLanguage := GlobalLanguage();
+        GlobalLanguage(1033);
+        RunMsg.GetNotes(Notes);
+        Overview := Help.GetOverview();
+        GlobalLanguage(SavedLanguage);
+        Assert.IsFalse(Notes.Contains('Enqueue accepts'), 'AC30: SetupModeLbl has no Enqueue accepts');
+        Assert.IsFalse(Overview.Contains('then Orchestrator.CopyMapping.Enqueue'), 'AC31: no Enqueue as the step after Preview');
+        Assert.IsTrue(Overview.Contains('call Orchestrator.CopyMapping.Preview and then Orchestrator.CopyMapping.Run in setup mode'), 'AC32: Step5 names Run');
+        Assert.IsFalse(Overview.Contains('→ `Orchestrator.CopyMapping.Enqueue`'), 'AC33: take-over line has no Enqueue arrow');
+        Assert.IsTrue(Overview.Contains('→ fix → `Orchestrator.CopyMapping.Run` in the foreground'), 'AC33: take-over line routes to Run');
+        Assert.IsTrue(Overview.Contains('refused with ForegroundOnly while setup mode is on'), 'AC34: Enqueue roster row names ForegroundOnly');
+        Assert.IsFalse(Overview.Contains('Start the copy as a job'), 'AC35: no job-start text in help');
+        Assert.IsFalse(Overview.Contains('Start a copy mapping as a job'), 'AC34: roster row no longer an unconditional job start');
+    end;
+
+    /// <summary>#349 AC36-AC37 (ruling 7766502249 §5): the Enqueue effect keeps kind write and describes all three queue outcomes; the ForegroundOnly example is labelled setup-on.</summary>
+    [Test]
+    procedure Scenario_AC36_AC37_EnqueueEffectAndExamples()
+    var
+        EnqueueMsg: Codeunit "Copy Enqueue Msg ori";
+        Effect: JsonObject;
+        Examples: JsonArray;
+        Written: Text;
+    begin
+        EnqueueMsg.GetEffect(Effect);
+        Effect.WriteTo(Written);
+        Assert.IsTrue(Written.Contains('"write"'), 'AC36: effect kind stays write');
+        Assert.IsTrue(Written.Contains('Setup mode off and an open mapping: creates one Job Queue Entry'), 'AC36: open, setup-off outcome');
+        Assert.IsTrue(Written.Contains('Setup mode on: refused with ForegroundOnly, nothing queued.'), 'AC36: setup-on outcome');
+        Assert.IsTrue(Written.Contains('Setup mode off and a restricted mapping: refused with SetupModeRequired, nothing queued.'), 'AC36: restricted outcome');
+        EnqueueMsg.GetExamples(Examples);
+        Examples.WriteTo(Written);
+        Written := Written.Replace('\"', '"');
+        Assert.IsTrue(Written.Contains('Enqueue while setup mode is on (setup-on refusal, not universal)'), 'AC37: ForegroundOnly example labelled setup-on');
+        Assert.IsTrue(Written.Contains('"received":"ForegroundOnly"'), 'AC37: example carries received ForegroundOnly');
+        Assert.IsTrue(Written.Contains('"received":"SetupModeRequired"'), 'AC37: restricted setup-off example');
+        Assert.IsTrue(Written.Contains('Enqueue an open mapping (setup mode off)'), 'AC37: accepted example labelled setup-off');
+    end;
+
+    local procedure AssertGuidance(Related: JsonArray; Workflow: JsonObject; Context: Text)
+    var
+        Item: JsonToken;
+        Written: Text;
+        Text: Text;
+    begin
+        Related.WriteTo(Written);
+        if Context <> 'Run' then
+            Assert.IsTrue(Written.Contains('Orchestrator.CopyMapping.Run'), Context + ': Related names Run');
+        foreach Item in Related do begin
+            Item.WriteTo(Text);
+            if Text.Contains('Orchestrator.CopyMapping.Enqueue') then
+                Assert.IsTrue(Text.Contains('open mapping while setup mode is off'), Context + ': Related Enqueue is limited to open, setup-off mappings');
+        end;
+        Workflow.WriteTo(Written);
+        Assert.IsTrue(Written.Contains('Orchestrator.CopyMapping.Run'), Context + ': Workflow names Run');
+        Assert.IsFalse(Written.Contains('Start the copy as a job'), Context + ': no job-start step');
+        Assert.IsTrue(Written.Contains('open mapping while setup mode is off'), Context + ': Workflow Enqueue step carries its condition');
     end;
 
     local procedure AssertCleanPreviewNextStep(Rows: Integer; Expected: Text)

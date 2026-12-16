@@ -119,7 +119,7 @@ codeunit 10035485 "Copy Run Msg ori" implements "Msg Interface ori", "Msg Discov
         Parts: Codeunit "Orch B1 Contract Parts ori";
     begin
         Parts.Related(Related, 'Orchestrator.CopyMapping.Preview', 'Use this first to read expectedCount and version.');
-        Parts.Related(Related, 'Orchestrator.CopyMapping.Enqueue', 'Use this for more than 5000 source rows or a run that must not depend on the session.');
+        Parts.Related(Related, 'Orchestrator.CopyMapping.Enqueue', 'Use this only above 5000 source rows for an open mapping while setup mode is off; restricted mappings and setup-mode sessions are refused, so slice those into foreground Runs.');
         Parts.Related(Related, 'Orchestrator.CopyRun.Get', 'Use this to read a run.');
         exit(true);
     end;
@@ -131,7 +131,8 @@ codeunit 10035485 "Copy Run Msg ori" implements "Msg Interface ori", "Msg Discov
     begin
         Steps.Add(ContractMgt.WorkflowStep('Data.Records.Set', 'Author the mapping header and its Copy Field Rule rows.'));
         Steps.Add(ContractMgt.WorkflowStep('Orchestrator.CopyMapping.Preview', 'Read counts, issues and the version without writing.'));
-        Steps.Add(ContractMgt.WorkflowStep('Orchestrator.CopyMapping.Enqueue', 'Start the copy as a job, confirming expectedCount and version.'));
+        Steps.Add(ContractMgt.WorkflowStep('Orchestrator.CopyMapping.Run', 'Copy in the foreground, confirming expectedCount and version: up to 5000 source rows per run; restricted mappings need setup mode; slice larger copies by source filter.'));
+        Steps.Add(ContractMgt.WorkflowStep('Orchestrator.CopyMapping.Enqueue', 'Optional above 5000 source rows for an open mapping while setup mode is off: queue the copy with the same expectedCount and version. Restricted mappings and setup-mode sessions are refused; slice them into foreground Runs.'));
         Steps.Add(ContractMgt.WorkflowStep('Orchestrator.CopyRun.Get', 'Follow the run by runId.'));
         Workflow.Add('steps', Steps);
         exit(true);
@@ -147,7 +148,7 @@ codeunit 10035485 "Copy Run Msg ori" implements "Msg Interface ori", "Msg Discov
 
     procedure GetOverview(var Overview: Text): Boolean
     begin
-        Overview := 'Runs one Copy Table Mapping that you own in the foreground, in committed batches, after you confirmed expectedCount and version from Preview. A Blocked mapping is refused and nothing is written. Above 5000 source rows the call answers UseEnqueue.';
+        Overview := 'Runs one Copy Table Mapping that you own in the foreground, in committed batches, after you confirmed expectedCount and version from Preview. A Blocked mapping is refused and nothing is written. Above 5000 source rows the call answers UseEnqueue; its nextStep names Enqueue only for an open mapping while setup mode is off, otherwise it tells you to slice the source filter into foreground runs of at most 5000 rows.';
         exit(true);
     end;
 
