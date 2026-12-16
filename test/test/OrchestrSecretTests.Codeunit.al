@@ -371,6 +371,13 @@ codeunit 96403 "Orchestr Secret Tests"
         Secrets.SetSecret(SecretCode, Value);
     end;
 
+    local procedure BlockOutboundHttp()
+    begin
+        // The in-process scheduler must not send any request: with HttpClient requests disabled for this
+        // application a request attempt raises an error and fails the scenario (Cloud-compatible).
+        DisableHttpClientRequests(Secrets.GetAppId());
+    end;
+
     [Test]
     procedure UpgradeRemovesStoredSecretsFieldAndRows()
     var
@@ -443,6 +450,7 @@ codeunit 96403 "Orchestr Secret Tests"
 
         // [GIVEN] an entry that used to carry a credential code (now blank) and an errored Job Queue Entry
         CleanUpClientCred();
+        BlockOutboundHttp();
         CreateClientCredEntry(Entry, '');
         Entry."Retry Policy" := Entry."Retry Policy"::Always;
         Entry.Modify();
@@ -471,6 +479,7 @@ codeunit 96403 "Orchestr Secret Tests"
 
         // [GIVEN] an entry with an On Hold Job Queue Entry
         CleanUpClientCred();
+        BlockOutboundHttp();
         CreateClientCredEntry(Entry, '');
         InsertClientCredJobQueueEntry(Entry, JobQueueEntry, JobQueueEntry.Status::"On Hold");
 
@@ -494,6 +503,7 @@ codeunit 96403 "Orchestr Secret Tests"
 
         // [GIVEN] an entry without a Job Queue Entry
         CleanUpClientCred();
+        BlockOutboundHttp();
         CreateClientCredEntry(Entry, '');
         Assert.IsFalse(JobQueueEntry.Get(Entry.ID), 'No Job Queue Entry may exist before scheduling');
 
@@ -517,6 +527,7 @@ codeunit 96403 "Orchestr Secret Tests"
 
         // [GIVEN] an entry with a configured Job Queue User ID and an errored Job Queue Entry
         CleanUpClientCred();
+        BlockOutboundHttp();
         CreateClientCredEntry(Entry, '');
         Entry."Job Queue User ID" := ConfiguredUserTok;
         Entry."Retry Policy" := Entry."Retry Policy"::Always;
@@ -544,6 +555,7 @@ codeunit 96403 "Orchestr Secret Tests"
 
         // [GIVEN] an entry with a blank Job Queue User ID and an errored Job Queue Entry
         CleanUpClientCred();
+        BlockOutboundHttp();
         CreateClientCredEntry(Entry, '');
         Entry."Retry Policy" := Entry."Retry Policy"::Always;
         Entry.Modify();

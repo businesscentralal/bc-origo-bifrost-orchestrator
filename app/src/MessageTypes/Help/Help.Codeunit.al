@@ -67,6 +67,7 @@ codeunit 10035576 "Help ori"
 
     local procedure BuildOverview(var O: TextBuilder)
     var
+        OwnerGuideLbl: Label 'Who owns a restarted or scheduled entry → the call runs in the caller''s session; the Job Queue Entry is then owned by the entry''s configured Job Queue User ID when set, otherwise by the user who scheduled or restarted it, and that user''s rights apply to the background run.', Comment = 'is-IS=Hver á endurræsta eða tímasetta færslu → kallið keyrir í lotu þess sem kallar; vinnsluraðarfærslan er þá í eigu vinnsluraðarnotanda færslunnar (Job Queue User ID) ef hann er stilltur, annars þess notanda sem tímasetti hana eða endurræsti, og réttindi þess notanda gilda fyrir bakgrunnskeyrsluna.';
         PreviewRosterLbl: Label 'Preview seeded workspace (_sys dates, _who user context; with `playbookCode`, _sys.lastRun and _sys.lastSuccessfulRun of that playbook)', Comment = 'is-IS=Forskoða upphafsstillt vinnusvæði (_sys dagsetningar, _who notandasamhengi; með `playbookCode` einnig _sys.lastRun og _sys.lastSuccessfulRun þeirrar verkáætlunar)';
         EnabledTypes: List of [Text];
         RosterSummaryLbl: Label '%1 Bifrost message types for managing job queues, building workflow playbooks, generating reports, and sending purchase orders, sales quotes and sales order confirmations.', Locked = true, Comment = '%1 = number of registered message types enabled for the caller; invariant technical help.';
@@ -89,7 +90,7 @@ codeunit 10035576 "Help ori"
         O.AppendLine('- Restart a failed entry → `Orchestrator.Entry.Restart` or `Orchestrator.JobQueueEntry.Restart`');
         O.AppendLine('- Register a JQ entry → `Orchestrator.Entry.Register`');
         O.AppendLine('- Schedule an entry → `Orchestrator.Entry.Schedule`');
-        O.AppendLine('- Who owns a restarted or scheduled entry → the call runs in the caller''s session; the Job Queue Entry is then owned by the entry''s configured Job Queue User ID when set, otherwise by the user who scheduled or restarted it, and that user''s rights apply to the background run.');
+        O.AppendLine('- ' + OwnerGuideLbl);
         O.AppendLine('- Pause a scheduled playbook or entry → ask an administrator to set `Blocked = true` on the Scheduled Entry Card in Business Central. Validation deletes the linked Job Queue Entry, not the schedule row. Never write or delete the Job Queue Entry yourself.');
         O.AppendLine('- Resume a paused entry → ask an administrator to clear `Blocked = false` on the Scheduled Entry Card in Business Central, then call `Orchestrator.Entry.Schedule` with `data.id` = the schedule row''s `SystemId` (not its `ID`). A future earliest start does not guarantee immediate queue creation.');
         O.AppendLine('- Retire a playbook → follow the retirement section after "Scheduling Playbooks" below.');
