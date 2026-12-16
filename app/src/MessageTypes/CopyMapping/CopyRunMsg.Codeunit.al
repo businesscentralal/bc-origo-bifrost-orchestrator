@@ -21,7 +21,7 @@ codeunit 10035485 "Copy Run Msg ori" implements "Msg Interface ori", "Msg Discov
 
     procedure GetDescription(): Text[250]
     var
-        DescriptionLbl: Label 'Run a copy mapping in the foreground (up to 5000 source rows).', Comment = 'is-IS=Keyra afritunarvörpun í forgrunni (allt að 5000 upprunafærslur).';
+        DescriptionLbl: Label 'Run a copy mapping in the foreground (up to 5000 source rows unless the call comes through the dispatcher, a playbook step or MCP). An outer timeout still applies.', Comment = 'is-IS=Keyra afritunarvörpun í forgrunni (allt að 5000 upprunafærslur nema kallið komi í gegnum miðlarann, keðjuskref eða MCP). Ytra tímamark gildir áfram.';
     begin
         exit(DescriptionLbl);
     end;
@@ -97,7 +97,7 @@ codeunit 10035485 "Copy Run Msg ori" implements "Msg Interface ori", "Msg Discov
     begin
         Parts.AddContractError(Errors, "Bifrost Error Code ori"::RecordNotFound, 'The copy mapping or run was not found.', 'The mapping does not exist or belongs to another user.', 'Send the code of a mapping you saved yourself.');
         Parts.AddContractError(Errors, "Bifrost Error Code ori"::PreconditionFailed, 'Blocked / VersionChanged / OpenTransaction / NoFieldRules / Policy / ClassificationDowngrade: nothing was written.', 'The mapping is Blocked, changed after Preview, has no rules, is refused by permissions or protection, copies a sensitive field into an open field, or the call is inside an open transaction.', 'Resolve the reported precondition, Preview again and send the new version and expectedCount.');
-        Parts.AddContractError(Errors, "Bifrost Error Code ori"::PreconditionFailed, 'UseEnqueue: nothing was written.', 'The mapping has more than 5000 source rows for a foreground run.', 'Use Orchestrator.CopyMapping.Enqueue only for an open mapping while setup mode is off. Otherwise narrow the source filter to at most 5000 rows, Preview again, then use Orchestrator.CopyMapping.Run with that preview''s version and expectedCount; restricted mappings need setup mode. Repeat for each part.');
+        Parts.AddContractError(Errors, "Bifrost Error Code ori"::PreconditionFailed, 'UseEnqueue: nothing was written.', 'The mapping has more than 5000 source rows for a foreground run that did not come through the dispatcher (a playbook step or MCP). An outer timeout still applies.', 'Use Orchestrator.CopyMapping.Enqueue only for an open mapping while setup mode is off. Otherwise narrow the source filter to at most 5000 rows, Preview again, then use Orchestrator.CopyMapping.Run with that preview''s version and expectedCount; restricted mappings need setup mode. Repeat for each part.');
         Parts.AddContractError(Errors, "Bifrost Error Code ori"::PreconditionFailed, 'PreconditionFailed: expectedCount does not match.', 'The number of source rows differs from expectedCount.', 'Preview again and send the returned expectedCount.');
         exit(true);
     end;
@@ -120,7 +120,7 @@ codeunit 10035485 "Copy Run Msg ori" implements "Msg Interface ori", "Msg Discov
         Parts: Codeunit "Orch B1 Contract Parts ori";
     begin
         Parts.Related(Related, 'Orchestrator.CopyMapping.Preview', 'Use this first to read expectedCount and version.');
-        Parts.Related(Related, 'Orchestrator.CopyMapping.Enqueue', 'Use this only above 5000 source rows for an open mapping while setup mode is off; restricted mappings and setup-mode sessions are refused, so slice those into foreground Runs.');
+        Parts.Related(Related, 'Orchestrator.CopyMapping.Enqueue', 'Use this only above 5000 source rows for an open mapping while setup mode is off. A call through the dispatcher (a playbook step or MCP) is not capped at 5000 rows; an outer timeout still applies. Restricted mappings and setup-mode sessions are refused, so slice those into foreground Runs.');
         Parts.Related(Related, 'Orchestrator.CopyRun.Get', 'Use this to read a run.');
         exit(true);
     end;
@@ -132,8 +132,8 @@ codeunit 10035485 "Copy Run Msg ori" implements "Msg Interface ori", "Msg Discov
     begin
         Steps.Add(ContractMgt.WorkflowStep('Data.Records.Set', 'Author the mapping header and its Copy Field Rule rows.'));
         Steps.Add(ContractMgt.WorkflowStep('Orchestrator.CopyMapping.Preview', 'Read counts, issues and the version without writing.'));
-        Steps.Add(ContractMgt.WorkflowStep('Orchestrator.CopyMapping.Run', 'Copy in the foreground, confirming expectedCount and version: up to 5000 source rows per run; restricted mappings need setup mode; slice larger copies by source filter.'));
-        Steps.Add(ContractMgt.WorkflowStep('Orchestrator.CopyMapping.Enqueue', 'Optional above 5000 source rows for an open mapping while setup mode is off: queue the copy with the same expectedCount and version. Restricted mappings and setup-mode sessions are refused; slice them into foreground Runs.'));
+        Steps.Add(ContractMgt.WorkflowStep('Orchestrator.CopyMapping.Run', 'Copy in the foreground, confirming expectedCount and version: up to 5000 source rows per run unless the call comes through the dispatcher (a playbook step or MCP); an outer timeout still applies; restricted mappings need setup mode; slice larger copies by source filter.'));
+        Steps.Add(ContractMgt.WorkflowStep('Orchestrator.CopyMapping.Enqueue', 'Optional above 5000 source rows for an open mapping while setup mode is off: queue the copy with the same expectedCount and version. A call through the dispatcher (a playbook step or MCP) is not capped at 5000 rows; an outer timeout still applies. Restricted mappings and setup-mode sessions are refused; slice them into foreground Runs.'));
         Steps.Add(ContractMgt.WorkflowStep('Orchestrator.CopyRun.Get', 'Follow the run by runId.'));
         Workflow.Add('steps', Steps);
         exit(true);
@@ -149,7 +149,7 @@ codeunit 10035485 "Copy Run Msg ori" implements "Msg Interface ori", "Msg Discov
 
     procedure GetOverview(var Overview: Text): Boolean
     begin
-        Overview := 'Runs one Copy Table Mapping that you own in the foreground, in committed batches, after you confirmed expectedCount and version from Preview. A Blocked mapping is refused and nothing is written. Above 5000 source rows the call answers UseEnqueue; its nextStep names Enqueue only for an open mapping while setup mode is off, otherwise it tells you to slice the source filter into foreground runs of at most 5000 rows.';
+        Overview := 'Runs one Copy Table Mapping that you own in the foreground, in committed batches, after you confirmed expectedCount and version from Preview. A Blocked mapping is refused and nothing is written. Above 5000 source rows the call answers UseEnqueue unless it comes through the dispatcher (a playbook step or MCP); an outer timeout still applies. Its nextStep names Enqueue only for an open mapping while setup mode is off, otherwise it tells you to slice the source filter into foreground runs of at most 5000 rows.';
         exit(true);
     end;
 
