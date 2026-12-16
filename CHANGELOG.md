@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased — #369 (Copy Table sensitive fields)
+- Copy Table classifies a source field as sensitive when Foundation reports it read-restricted (`IsFieldReadRestricted`) or when it is a Blob, Media or MediaSet field (new internal `IsSensitiveField`; the Orchestrator keeps no field list of its own).
+- Z4: a `Source Table View` filter on such a field is refused with `InvalidFilter` at authoring, Preview, Run and Enqueue, before any count.
+- Z5: a rule with a sensitive source field may only use Copy, Substring or Trim; Constant (with a source field), ValueMap, Template, Replace, Regex and the other transforms are refused with the `CopyPolicy` code `Z5` (table, field, rule only). Source-free rules are unaffected.
+- Preview `sensitive` metadata uses the same classification. A sensitive type does not make a mapping restricted.
+- D5 (Gunnar 03.12.2026): trial never writes; regression tests only, no `ExternalEffect` flag. Limit (Architect ruling 7772439811): Masked/Password fields that Foundation does not report are outside this change.
+- Existing objects changed: codeunits 10035565 (Copy Mapping Check), Copy Msg Common; test tables 96400 (fields 5-7) and 96401 (field 13); tests 96474/96476. No new object IDs.
+
 ## Unreleased — #349 (slice 1, guidance)
 - Receipt amendment: the clean 120-row Preview help example points to foreground Run. Run help separates oversized-copy recovery from other preconditions: Enqueue only for open mappings with setup mode off; otherwise use filtered foreground slices of at most 5000 rows. Regression coverage checks the example against runtime Preview and limits queue advice to the oversized refusal. No new object IDs.
 - `Orchestrator.CopyMapping.Preview`: a clean preview now points to `Orchestrator.CopyMapping.Run` up to 5000 source rows. Above that it points to `Orchestrator.CopyMapping.Enqueue` for an open mapping, and for a restricted mapping (or while setup mode is on) to a new slice instruction: narrow the source filter to at most 5000 rows, Preview again, then Run in setup mode; repeat per part (ruling 7692003213 point 3).

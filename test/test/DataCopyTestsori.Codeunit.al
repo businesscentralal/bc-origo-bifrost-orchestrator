@@ -3440,6 +3440,9 @@ codeunit 96476 "Data Copy Tests ori"
         BoundaryFailure: Boolean;
         BoundaryArmed: Boolean;
         ProtectedFixture: Boolean;
+        InsertEvents: Integer;
+        ModifyEvents: Integer;
+        ValidateEvents: Integer;
 
     /// <summary>#348: protected match keys, mapped values and native error text never reach copy responses or run logs.</summary>
     [Test]
@@ -4307,6 +4310,453 @@ codeunit 96476 "Data Copy Tests ori"
         GlobalLanguage(1039);
         Scenario_AC07_RestrictedRerunModified();
         GlobalLanguage(SavedLanguage);
+    end;
+
+    /// <summary>#369 AC01: a Blob field is sensitive by type although Foundation reports nothing.</summary>
+    [Test]
+    procedure Scenario_AC01_ClassifierBlob()
+    var
+        Check: Codeunit "Copy Mapping Check ori";
+    begin
+        Assert.IsTrue(Check.IsSensitiveField(Database::"Copy Marker Source ori", 5), 'Blob is sensitive');
+    end;
+
+    /// <summary>#369 AC02: a Media field is sensitive by type.</summary>
+    [Test]
+    procedure Scenario_AC02_ClassifierMedia()
+    var
+        Check: Codeunit "Copy Mapping Check ori";
+    begin
+        Assert.IsTrue(Check.IsSensitiveField(Database::"Copy Marker Source ori", 6), 'Media is sensitive');
+    end;
+
+    /// <summary>#369 AC03: a MediaSet field is sensitive by type.</summary>
+    [Test]
+    procedure Scenario_AC03_ClassifierMediaSet()
+    var
+        Check: Codeunit "Copy Mapping Check ori";
+    begin
+        Assert.IsTrue(Check.IsSensitiveField(Database::"Copy Marker Source ori", 7), 'MediaSet is sensitive');
+    end;
+
+    /// <summary>#369 AC04: an open Text field is not sensitive.</summary>
+    [Test]
+    procedure Scenario_AC04_ClassifierOpenText()
+    var
+        Check: Codeunit "Copy Mapping Check ori";
+    begin
+        Assert.IsFalse(Check.IsSensitiveField(Database::"Copy Marker Source ori", 2), 'Open text is not sensitive');
+    end;
+
+    /// <summary>#369 AC05: a field that Foundation restricts is sensitive.</summary>
+    [Test]
+    procedure Scenario_AC05_ClassifierFoundation()
+    var
+        Bound: Codeunit "Data Copy Tests ori";
+        Check: Codeunit "Copy Mapping Check ori";
+    begin
+        Bound.NativeSetPolicyCase(3);
+        BindSubscription(Bound);
+        Assert.IsTrue(Check.IsSensitiveField(Database::"Copy Marker Source ori", 2), 'Foundation restriction is sensitive');
+        UnbindSubscription(Bound);
+    end;
+
+    /// <summary>#369 AC06: a probe failure fails closed.</summary>
+    [Test]
+    procedure Scenario_AC06_ProbeFailureFailsClosed()
+    var
+        Bound: Codeunit "Data Copy Tests ori";
+        Check: Codeunit "Copy Mapping Check ori";
+    begin
+        Bound.NativeSetPolicyCase(4);
+        BindSubscription(Bound);
+        asserterror Check.IsSensitiveField(Database::"Copy Marker Source ori", 2);
+        Assert.ExpectedError('ORI-COPY-ClassificationFailed');
+        UnbindSubscription(Bound);
+    end;
+
+    /// <summary>#369 AC07: the failure text discards the subscriber text.</summary>
+    [Test]
+    procedure Scenario_AC07_ProbeFailureSanitised()
+    var
+        Bound: Codeunit "Data Copy Tests ori";
+        Check: Codeunit "Copy Mapping Check ori";
+    begin
+        Bound.NativeSetPolicyCase(4);
+        BindSubscription(Bound);
+        asserterror Check.IsSensitiveField(Database::"Copy Marker Source ori", 2);
+        Assert.IsFalse(GetLastErrorText().Contains('CLASSIFIER_348'), 'Subscriber text is discarded');
+        UnbindSubscription(Bound);
+    end;
+
+    /// <summary>#369 AC08: authoring a header whose view filters a Media field is refused with InvalidFilter (parser or type branch).</summary>
+    [Test]
+    procedure Scenario_AC08_MediaFilterAuthoring()
+    var
+        Mapping: Record "Copy Table Mapping ori";
+        Check: Codeunit "Copy Mapping Check ori";
+    begin
+        MsgSetup(Mapping, 1);
+        Mapping.Get(Mapping.ID);
+        Mapping."Source Table View" := 'WHERE(Picture=FILTER(<>''''))';
+        asserterror Check.ValidateHeader(Mapping);
+        Assert.ExpectedError('InvalidFilter');
+        MsgCleanup();
+    end;
+
+    /// <summary>#369 AC09: Preview of a stored restricted-field filter answers Policy.</summary>
+    [Test]
+    procedure Scenario_AC09_FilterPreviewRefused()
+    var
+        Mapping: Record "Copy Table Mapping ori";
+    begin
+        Z4StoredFilter(Mapping, 'Value');
+        Z4AssertPolicy(Z4Dispatch("Message Type ori"::"Orchestrator.CopyMapping.Preview", MsgRequest(Mapping.Code, 'simulate')));
+        MsgCleanup();
+    end;
+
+    /// <summary>#369 AC10: the refused Preview carries no counts.</summary>
+    [Test]
+    procedure Scenario_AC10_RefusedPreviewNoCounts()
+    var
+        Mapping: Record "Copy Table Mapping ori";
+        Text: Text;
+    begin
+        Z4StoredFilter(Mapping, 'Value');
+        Text := MsgJsonText(Z4Dispatch("Message Type ori"::"Orchestrator.CopyMapping.Preview", MsgRequest(Mapping.Code, 'simulate')));
+        Assert.IsTrue(Text.Contains('Policy'), Text);
+        Assert.IsFalse(Text.Contains('expectedCount') or Text.Contains('sourceMatched') or Text.Contains('wouldInsert'), 'No counts: ' + Text);
+        MsgCleanup();
+    end;
+
+    /// <summary>#369 AC11: Run of the same view answers Policy.</summary>
+    [Test]
+    procedure Scenario_AC11_FilterRunRefused()
+    var
+        Mapping: Record "Copy Table Mapping ori";
+    begin
+        Z4StoredFilter(Mapping, 'Value');
+        Z4AssertPolicy(Z4Dispatch("Message Type ori"::"Orchestrator.CopyMapping.Run", MsgConfirm(Mapping, 1)));
+        MsgCleanup();
+    end;
+
+    /// <summary>#369 AC12: the refused Run writes nothing.</summary>
+    [Test]
+    procedure Scenario_AC12_RefusedRunWritesNothing()
+    var
+        Mapping: Record "Copy Table Mapping ori";
+        Target: Record "Copy Marker Target ori";
+        Before: Integer;
+    begin
+        Z4StoredFilter(Mapping, 'Value');
+        Before := Target.Count();
+        Z4AssertPolicy(Z4Dispatch("Message Type ori"::"Orchestrator.CopyMapping.Run", MsgConfirm(Mapping, 1)));
+        Assert.AreEqual(Before, Target.Count(), 'Refused Run writes nothing');
+        MsgCleanup();
+    end;
+
+    /// <summary>#369 AC13: Enqueue of the same view answers Policy.</summary>
+    [Test]
+    procedure Scenario_AC13_FilterEnqueueRefused()
+    var
+        Mapping: Record "Copy Table Mapping ori";
+    begin
+        Z4StoredFilter(Mapping, 'Value');
+        Z4AssertPolicy(Z4Dispatch("Message Type ori"::"Orchestrator.CopyMapping.Enqueue", MsgConfirm(Mapping, 1)));
+        MsgCleanup();
+    end;
+
+    /// <summary>#369 AC14: the refused Enqueue creates no job.</summary>
+    [Test]
+    procedure Scenario_AC14_RefusedEnqueueNoJob()
+    var
+        Mapping: Record "Copy Table Mapping ori";
+        Job: Record "Job Queue Entry";
+        Before: Integer;
+    begin
+        Z4StoredFilter(Mapping, 'Value');
+        Before := Job.Count();
+        Z4AssertPolicy(Z4Dispatch("Message Type ori"::"Orchestrator.CopyMapping.Enqueue", MsgConfirm(Mapping, 1)));
+        Assert.AreEqual(Before, Job.Count(), 'Refused Enqueue creates no job');
+        MsgCleanup();
+    end;
+
+    /// <summary>#369 AC15: a filter on the open No. field keeps today's Preview count.</summary>
+    [Test]
+    procedure Scenario_AC15_OpenFilterPreserved()
+    var
+        Mapping: Record "Copy Table Mapping ori";
+        Bound: Codeunit "Data Copy Tests ori";
+        Response: JsonObject;
+    begin
+        Z4StoredFilter(Mapping, 'No.');
+        Bound.NativeSetPolicyCase(3);
+        BindSubscription(Bound);
+        Response := MsgDispatch("Message Type ori"::"Orchestrator.CopyMapping.Preview", MsgRequest(Mapping.Code, 'simulate'));
+        UnbindSubscription(Bound);
+        MsgAssertSuccess(Response);
+        Assert.AreEqual(1, MsgGetInt(Response, 'expectedCount'), 'Open filter keeps the count');
+        MsgCleanup();
+    end;
+
+    /// <summary>#369 AC25: a stored Constant rule with a Media source makes Run answer Policy.</summary>
+    [Test]
+    procedure Scenario_AC25_StoredZ5RunRefused()
+    var
+        Mapping: Record "Copy Table Mapping ori";
+    begin
+        Z5StoredRule(Mapping);
+        Z4AssertPolicy(MsgDispatch("Message Type ori"::"Orchestrator.CopyMapping.Run", MsgConfirm(Mapping, 2)));
+        MsgCleanup();
+    end;
+
+    /// <summary>#369 AC26: that refused Run writes nothing.</summary>
+    [Test]
+    procedure Scenario_AC26_StoredZ5WritesNothing()
+    var
+        Mapping: Record "Copy Table Mapping ori";
+        Target: Record "Copy Marker Target ori";
+    begin
+        Z5StoredRule(Mapping);
+        Z4AssertPolicy(MsgDispatch("Message Type ori"::"Orchestrator.CopyMapping.Run", MsgConfirm(Mapping, 2)));
+        Assert.IsTrue(Target.IsEmpty(), 'Refused Run writes nothing');
+        MsgCleanup();
+    end;
+
+    /// <summary>#369 AC27: a Media to Media Copy rule is reported sensitive in the Preview schema.</summary>
+    [Test]
+    procedure Scenario_AC27_MediaFlaggedSensitive()
+    var
+        Mapping: Record "Copy Table Mapping ori";
+        Response: JsonObject;
+    begin
+        MediaMapping(Mapping);
+        Response := MsgDispatch("Message Type ori"::"Orchestrator.CopyMapping.Preview", MsgRequest(Mapping.Code, 'schema'));
+        MsgAssertSuccess(Response);
+        Assert.IsTrue(MsgJsonText(Response).Contains('"sourceField":"Picture","sensitive":true'), MsgJsonText(Response));
+        MsgCleanup();
+    end;
+
+    /// <summary>#369 AC28: classifying a Media field as sensitive does not make the mapping restricted.</summary>
+    [Test]
+    procedure Scenario_AC28_TypeKeepsEligibility()
+    var
+        Mapping: Record "Copy Table Mapping ori";
+        Check: Codeunit "Copy Mapping Check ori";
+    begin
+        MediaMapping(Mapping);
+        Assert.IsFalse(Check.IsRestrictedMapping(Mapping), 'Type classification keeps eligibility');
+        MsgCleanup();
+    end;
+
+    /// <summary>#369 AC29: Preview trial with an insert candidate leaves the target row count unchanged.</summary>
+    [Test]
+    procedure Scenario_AC29_TrialInsertNoRow()
+    var
+        Target: Record "Copy Marker Target ori";
+        Bound: Codeunit "Data Copy Tests ori";
+    begin
+        TrialPreview(false, Bound);
+        Assert.AreEqual(0, Target.Count(), 'Trial inserts no row');
+        MsgCleanup();
+    end;
+
+    /// <summary>#369 AC30: trial fires no OnBeforeInsertEvent on the target.</summary>
+    [Test]
+    procedure Scenario_AC30_TrialNoInsertTrigger()
+    var
+        Bound: Codeunit "Data Copy Tests ori";
+    begin
+        TrialPreview(false, Bound);
+        Assert.AreEqual(0, Bound.TrialInserts(), 'Trial fires no OnBeforeInsert');
+        MsgCleanup();
+    end;
+
+    /// <summary>#369 AC31: trial with a modify candidate fires no OnBeforeModifyEvent.</summary>
+    [Test]
+    procedure Scenario_AC31_TrialNoModifyTrigger()
+    var
+        Bound: Codeunit "Data Copy Tests ori";
+    begin
+        TrialPreview(true, Bound);
+        Assert.AreEqual(0, Bound.TrialModifies(), 'Trial fires no OnBeforeModify');
+        MsgCleanup();
+    end;
+
+    /// <summary>#369 AC32: trial leaves the stored target Value unchanged.</summary>
+    [Test]
+    procedure Scenario_AC32_TrialModifyNoChange()
+    var
+        Target: Record "Copy Marker Target ori";
+        Bound: Codeunit "Data Copy Tests ori";
+    begin
+        TrialPreview(true, Bound);
+        Target.Get(1);
+        Assert.AreEqual('ZX-OLD', Target.Value, 'Stored value is unchanged');
+        Assert.AreEqual(1, Target.Count(), 'No row added');
+        MsgCleanup();
+    end;
+
+    /// <summary>#369 AC33: trial fires no OnBeforeValidateEvent on the target.</summary>
+    [Test]
+    procedure Scenario_AC33_TrialNoValidation()
+    var
+        Bound: Codeunit "Data Copy Tests ori";
+    begin
+        TrialPreview(false, Bound);
+        Assert.AreEqual(0, Bound.TrialValidates(), 'Trial fires no OnBeforeValidate');
+        MsgCleanup();
+    end;
+
+    /// <summary>Seeds one insert or modify candidate, arms the counters after seeding, and asserts a successful exact trial first (#369 ruling).</summary>
+    local procedure TrialPreview(ModifyCase: Boolean; var Bound: Codeunit "Data Copy Tests ori")
+    var
+        Mapping: Record "Copy Table Mapping ori";
+        Target: Record "Copy Marker Target ori";
+        Response: JsonObject;
+        Token: JsonToken;
+    begin
+        MsgSetup(Mapping, 1);
+        Mapping.Get(Mapping.ID);
+        Mapping."Match Strategy" := Mapping."Match Strategy"::PrimaryKey;
+        Mapping."Validate Fields" := true;
+        Mapping."Run Insert Trigger" := true;
+        Mapping."Run Modify Trigger" := true;
+        Mapping.Modify(true);
+        if ModifyCase then begin
+            Target.Init();
+            Target."No." := 1;
+            Target.Value := 'ZX-OLD';
+            Target.Insert(false);
+        end;
+        Commit();
+        BindSubscription(Bound);
+        Response := MsgDispatch("Message Type ori"::"Orchestrator.CopyMapping.Preview", MsgRequest(Mapping.Code, 'trial'));
+        UnbindSubscription(Bound);
+        MsgAssertSuccess(Response);
+        if ModifyCase then begin
+            Assert.AreEqual(1, MsgGetCount(Response, 'wouldModify'), 'Modify candidate');
+            Assert.AreEqual(0, MsgGetCount(Response, 'wouldInsert'), 'No insert candidate');
+        end else begin
+            Assert.AreEqual(1, MsgGetCount(Response, 'wouldInsert'), 'Insert candidate');
+            Assert.AreEqual(0, MsgGetCount(Response, 'wouldModify'), 'No modify candidate');
+        end;
+        Assert.AreEqual(0, MsgGetCount(Response, 'wouldFail'), 'No failures');
+        if Response.Get('issues', Token) then
+            Assert.AreEqual(0, Token.AsArray().Count(), 'No issues');
+    end;
+
+    procedure TrialInserts(): Integer
+    begin
+        exit(InsertEvents);
+    end;
+
+    procedure TrialModifies(): Integer
+    begin
+        exit(ModifyEvents);
+    end;
+
+    procedure TrialValidates(): Integer
+    begin
+        exit(ValidateEvents);
+    end;
+
+    [EventSubscriber(ObjectType::Table, Database::"Copy Marker Target ori", 'OnBeforeInsertEvent', '', false, false)]
+    local procedure CountInsert(var Rec: Record "Copy Marker Target ori"; RunTrigger: Boolean)
+    begin
+        InsertEvents += 1;
+    end;
+
+    [EventSubscriber(ObjectType::Table, Database::"Copy Marker Target ori", 'OnBeforeModifyEvent', '', false, false)]
+    local procedure CountModify(var Rec: Record "Copy Marker Target ori"; var xRec: Record "Copy Marker Target ori"; RunTrigger: Boolean)
+    begin
+        ModifyEvents += 1;
+    end;
+
+    [EventSubscriber(ObjectType::Table, Database::"Copy Marker Target ori", 'OnBeforeValidateEvent', 'Amount', false, false)]
+    local procedure CountValidateAmount(var Rec: Record "Copy Marker Target ori"; var xRec: Record "Copy Marker Target ori"; CurrFieldNo: Integer)
+    begin
+        ValidateEvents += 1;
+    end;
+
+    [EventSubscriber(ObjectType::Table, Database::"Copy Marker Target ori", 'OnBeforeValidateEvent', 'Value', false, false)]
+    local procedure CountValidate(var Rec: Record "Copy Marker Target ori"; var xRec: Record "Copy Marker Target ori"; CurrFieldNo: Integer)
+    begin
+        ValidateEvents += 1;
+    end;
+
+    /// <summary>Stored (Modify(false)) view filtering the named field; the copied Value rule is removed so only the filter is restricted.</summary>
+    local procedure Z4StoredFilter(var Mapping: Record "Copy Table Mapping ori"; FilterField: Text)
+    var
+        Rule: Record "Copy Field Rule ori";
+    begin
+        MsgSetup(Mapping, 2);
+        Rule.Get(Mapping.ID, 2);
+        Rule.Delete(true);
+        Mapping.Get(Mapping.ID);
+        if FilterField = 'Value' then
+            Mapping."Source Table View" := 'WHERE(Value=CONST(ZX-LEAK-1))'
+        else
+            Mapping."Source Table View" := 'WHERE(No.=CONST(1))';
+        // An open view is authored normally so that it becomes the stored filter; the restricted view bypasses authoring.
+        Mapping.Modify(FilterField <> 'Value');
+        Commit();
+        Mapping.Get(Mapping.ID);
+    end;
+
+    local procedure Z5StoredRule(var Mapping: Record "Copy Table Mapping ori")
+    var
+        Rule: Record "Copy Field Rule ori";
+    begin
+        MsgSetup(Mapping, 2);
+        Rule.Get(Mapping.ID, 2);
+        Rule.Delete(true);
+        Rule.Init();
+        Rule."Mapping ID" := Mapping.ID;
+        Rule."Destination Field ID" := 2;
+        Rule."Source Field ID" := 6;
+        Rule.Transform := Rule.Transform::Constant;
+        Rule."Argument 1" := 'X';
+        Rule.Insert(false);
+        Commit();
+        Mapping.Get(Mapping.ID);
+    end;
+
+    local procedure MediaMapping(var Mapping: Record "Copy Table Mapping ori")
+    var
+        Rule: Record "Copy Field Rule ori";
+    begin
+        MsgSetup(Mapping, 1);
+        Rule.Init();
+        Rule."Mapping ID" := Mapping.ID;
+        Rule."Source Field ID" := 6;
+        Rule."Destination Field ID" := 13;
+        Rule.Transform := Rule.Transform::Copy;
+        Rule.Insert(true);
+        Commit();
+        Mapping.Get(Mapping.ID);
+    end;
+
+    /// <summary>Dispatches with the Value field read-restricted by Foundation (policy case 3).</summary>
+    local procedure Z4Dispatch(MessageType: Enum "Message Type ori"; Body: JsonObject) Response: JsonObject
+    var
+        Bound: Codeunit "Data Copy Tests ori";
+    begin
+        Bound.NativeSetPolicyCase(3);
+        BindSubscription(Bound);
+        Response := MsgDispatch(MessageType, Body);
+        UnbindSubscription(Bound);
+    end;
+
+    local procedure Z4AssertPolicy(Response: JsonObject)
+    var
+        Text: Text;
+    begin
+        Text := MsgJsonText(Response);
+        Assert.IsFalse(Text.Contains('"status":"Success"'), 'Refused: ' + Text);
+        Assert.IsTrue(Text.Contains('Policy'), 'Policy code: ' + Text);
+        Assert.IsFalse(Text.Contains('VersionChanged') or Text.Contains('ClassificationFailed') or Text.Contains('expectedCount'), 'Only the policy refusal: ' + Text);
+        Assert.IsFalse(Text.Contains('ZX-LEAK'), 'No marker in a refusal');
     end;
 
     local procedure RestrictedRows(): Integer
