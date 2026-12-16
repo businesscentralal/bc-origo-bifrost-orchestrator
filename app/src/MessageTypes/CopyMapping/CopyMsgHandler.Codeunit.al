@@ -51,6 +51,8 @@ codeunit 10035489 "Copy Msg Handler ori"
         RequestJson := Argument.GetRequestJson();
         if not Common.ResolveMapping(Argument, RequestJson, Mapping) then
             exit;
+        if not Common.CheckClassification(Argument, Mapping) then
+            exit;
         Level := Common.ReadText(RequestJson, 'level').ToLower();
         if Level = '' then
             Level := 'simulate';
@@ -133,7 +135,7 @@ codeunit 10035489 "Copy Msg Handler ori"
             ResponseJson.Add('nextStep', BlockedNextTok)
         else
             if TotalIssues = 0 then
-                ResponseJson.Add('nextStep', 'Orchestrator.CopyMapping.Enqueue')
+                ResponseJson.Add('nextStep', Common.CleanPreviewNextStep(Mapping, Children, Matched))
             else
                 ResponseJson.Add('nextStep', FixNextTok);
         Argument.SetResponseJson(ResponseJson);
@@ -264,6 +266,8 @@ codeunit 10035489 "Copy Msg Handler ori"
         RequestJson := Argument.GetRequestJson();
         if not Common.ResolveMapping(Argument, RequestJson, Mapping) then
             exit;
+        if not Common.CheckClassification(Argument, Mapping) then
+            exit;
         if not ReadConfirmation(Argument, RequestJson, Common, ExpectedCount, ConfirmedVersion) then
             exit;
         if Argument."Omit Commit" then begin
@@ -312,7 +316,7 @@ codeunit 10035489 "Copy Msg Handler ori"
         if not ConfirmedCheck(Argument, Common, Mapping, ExpectedCount, ConfirmedVersion, Matched) then
             exit;
         if Matched > 5000 then begin
-            Common.RespondCode(Argument, 'UseEnqueue');
+            Common.RespondTooManyRows(Argument, Mapping);
             exit;
         end;
 
@@ -352,6 +356,8 @@ codeunit 10035489 "Copy Msg Handler ori"
         RequestJson := Argument.GetRequestJson();
         if not Common.ResolveMapping(Argument, RequestJson, Mapping) then
             exit;
+        if not Common.CheckClassification(Argument, Mapping) then
+            exit;
         if not ReadConfirmation(Argument, RequestJson, Common, ExpectedCount, ConfirmedVersion) then
             exit;
         // #285 AC10 (ruling 7580774898): Check and Enqueue run through an isolated Codeunit.Run, which an open write transaction refuses.
@@ -359,6 +365,8 @@ codeunit 10035489 "Copy Msg Handler ori"
             Common.RespondCode(Argument, 'OpenTransaction');
             exit;
         end;
+        if not Common.CheckQueueClassification(Argument, Mapping) then
+            exit;
         ResultCode := Common.Check(Mapping.ID, false);
         if ResultCode <> '' then begin
             Common.RespondCode(Argument, ResultCode);
@@ -461,6 +469,8 @@ codeunit 10035489 "Copy Msg Handler ori"
         Result.Add('runId', Format(CopyRun.ID, 0, 4));
         Result.Add('runStatus', Common.StatusName(CopyRun.Status));
         Result.Add('version', CopyRun.Version);
+        Result.Add('sourceTableId', CopyRun."Source Table ID");
+        Result.Add('destinationTableId', CopyRun."Destination Table ID");
         Result.Add('startedAt', Format(CopyRun."Started At", 0, 9));
         EndTime := CopyRun."Finished At";
         if EndTime <> 0DT then

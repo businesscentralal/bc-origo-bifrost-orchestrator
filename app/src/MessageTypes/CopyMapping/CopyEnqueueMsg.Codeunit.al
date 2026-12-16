@@ -95,7 +95,7 @@ codeunit 10035486 "Copy Enqueue Msg ori" implements "Msg Interface ori", "Msg Di
         Parts: Codeunit "Orch B1 Contract Parts ori";
         Preconditions: JsonArray;
     begin
-        Effect := Parts.Effect('write', 'Creates one Job Queue Entry for the copy job that runs as the caller and carries the confirmed version. The job then copies in committed batches.', false, '', Preconditions);
+        Effect := Parts.Effect('write', 'Three outcomes. Setup mode off and an open mapping: creates one Job Queue Entry for the copy job that runs as the caller and carries the confirmed version; the job then copies in committed batches. Setup mode on: refused with ForegroundOnly, nothing queued. Setup mode off and a restricted mapping: refused with SetupModeRequired, nothing queued.', false, '', Preconditions);
         exit(true);
     end;
 
@@ -120,7 +120,8 @@ codeunit 10035486 "Copy Enqueue Msg ori" implements "Msg Interface ori", "Msg Di
     begin
         Steps.Add(ContractMgt.WorkflowStep('Data.Records.Set', 'Author the mapping header and its Copy Field Rule rows.'));
         Steps.Add(ContractMgt.WorkflowStep('Orchestrator.CopyMapping.Preview', 'Read counts, issues and the version without writing.'));
-        Steps.Add(ContractMgt.WorkflowStep('Orchestrator.CopyMapping.Enqueue', 'Start the copy as a job, confirming expectedCount and version.'));
+        Steps.Add(ContractMgt.WorkflowStep('Orchestrator.CopyMapping.Run', 'Copy in the foreground, confirming expectedCount and version: up to 5000 source rows per run; restricted mappings need setup mode; slice larger copies by source filter.'));
+        Steps.Add(ContractMgt.WorkflowStep('Orchestrator.CopyMapping.Enqueue', 'Optional above 5000 source rows for an open mapping while setup mode is off: queue the copy with the same expectedCount and version. Restricted mappings and setup-mode sessions are refused; slice them into foreground Runs.'));
         Steps.Add(ContractMgt.WorkflowStep('Orchestrator.CopyRun.Get', 'Follow the run by runId.'));
         Workflow.Add('steps', Steps);
         exit(true);
@@ -130,19 +131,21 @@ codeunit 10035486 "Copy Enqueue Msg ori" implements "Msg Interface ori", "Msg Di
     var
         Parts: Codeunit "Orch B1 Contract Parts ori";
     begin
-        Parts.Example(Examples, 'Enqueue', '{"type":"Orchestrator.CopyMapping.Enqueue","data":{"code":"LEGACY1","expectedCount":20000,"version":3}}', '{"status":"Success","code":"LEGACY1","jobQueueEntryId":"<guid>","version":3,"nextStep":"Orchestrator.CopyRun.Get"}');
+        Parts.Example(Examples, 'Enqueue an open mapping (setup mode off)', '{"type":"Orchestrator.CopyMapping.Enqueue","data":{"code":"LEGACY1","expectedCount":20000,"version":3}}', '{"status":"Success","code":"LEGACY1","jobQueueEntryId":"<guid>","version":3,"nextStep":"Orchestrator.CopyRun.Get"}');
+        Parts.Example(Examples, 'Enqueue while setup mode is on (setup-on refusal, not universal)', '{"type":"Orchestrator.CopyMapping.Enqueue","data":{"code":"LEGACY1","expectedCount":20000,"version":3}}', '{"status":"Error","code":"PreconditionFailed","error":"ForegroundOnly: the request was refused and nothing was written.","parameter":"code","received":"ForegroundOnly","nextStep":"Setup mode is on. Turn it off to queue the copy, or run the copy in the foreground with Orchestrator.CopyMapping.Run."}');
+        Parts.Example(Examples, 'Enqueue a restricted mapping (setup mode off)', '{"type":"Orchestrator.CopyMapping.Enqueue","data":{"code":"LEGACY2","expectedCount":20000,"version":3}}', '{"status":"Error","code":"PreconditionFailed","error":"SetupModeRequired: the request was refused and nothing was written.","parameter":"code","received":"SetupModeRequired","nextStep":"Copy Table runs only in setup mode. Turn on setup mode to import data."}');
         exit(true);
     end;
 
     procedure GetOverview(var Overview: Text): Boolean
     begin
-        Overview := 'Creates a Job Queue Entry that copies one Copy Table Mapping you own, running as you (not as the scheduler user). expectedCount and version from Preview must still match. The job rechecks Blocked, version, permissions and ownership at start and before every batch.';
+        Overview := 'Only for an open mapping while setup mode is off: creates a Job Queue Entry that copies one Copy Table Mapping you own, running as you (not as the scheduler user). While setup mode is on it answers ForegroundOnly; a restricted mapping answers SetupModeRequired. expectedCount and version from Preview must still match. The job rechecks Blocked, version, permissions and ownership at start and before every batch.';
         exit(true);
     end;
 
     procedure GetNotes(var Notes: Text): Boolean
     var
-        NotesLbl: Label 'Nothing is copied by this call; follow the job with Orchestrator.CopyRun.Get using the mapping code. A mapping that is Blocked while the job runs stops at the next batch. Without Omit Commit Enqueue is playbook-safe: it writes only the Job Queue Entry and echoes no value. Under Omit Commit (or any open write transaction) it answers OpenTransaction and queues nothing, because its checks need their own transaction. A queued copy runs in a Job Queue session where Setup Mode does not apply. Enqueue accepts a target writable only in Setup Mode, but the queued job fails with ORI-COPY-Policy. Use Orchestrator.CopyMapping.Run in Setup Mode for such targets.', Comment = 'is-IS=Þetta kall afritar ekkert; fylgstu með verkinu með Orchestrator.CopyRun.Get og kóða vörpunarinnar. Vörpun sem er lokuð meðan verkið keyrir stöðvast við næstu runu. Án Omit Commit er Enqueue öruggt í keðju: það skrifar aðeins verkraðarfærsluna og skilar engu gildi. Með Omit Commit (eða í hvaða opinni skrifafærslu sem er) svarar það OpenTransaction og setur ekkert í verkröð, því athuganir þess þurfa eigin færslu. Afritun í verkröð keyrir í verkraðarlotu þar sem uppsetningarhamur gildir ekki. Enqueue samþykkir viðtökutöflu sem aðeins má skrifa í í uppsetningarham, en verkið í verkröð bregst með ORI-COPY-Policy. Notaðu Orchestrator.CopyMapping.Run í uppsetningarham fyrir slíkar viðtökutöflur.';
+        NotesLbl: Label 'Nothing is copied by this call; follow the job with Orchestrator.CopyRun.Get using the mapping code. A mapping that is Blocked while the job runs stops at the next batch. Without Omit Commit Enqueue is playbook-safe: it writes only the Job Queue Entry and echoes no value. Under Omit Commit (or any open write transaction) it answers OpenTransaction and queues nothing, because its checks need their own transaction. A queued copy runs in a Job Queue session where Setup Mode does not apply. While Setup Mode is on, every mapping is refused with PreconditionFailed / ForegroundOnly: turn it off to queue a copy or run in the foreground. With Setup Mode off, open mappings can be queued and restricted mappings are refused with SetupModeRequired. The job checks restrictions again at start. A failed protection check answers ClassificationFailed without exposing the owning app error text.', Comment = 'is-IS=Þetta kall afritar ekkert; fylgstu með verkinu með Orchestrator.CopyRun.Get og kóða vörpunarinnar. Vörpun sem er lokuð meðan verkið keyrir stöðvast við næstu runu. Án Omit Commit er Enqueue öruggt í keðju: það skrifar aðeins verkraðarfærsluna og skilar engu gildi. Með Omit Commit (eða í hvaða opinni skrifafærslu sem er) svarar það OpenTransaction og setur ekkert í verkröð, því athuganir þess þurfa eigin færslu. Afritun í verkröð keyrir í verkraðarlotu þar sem uppsetningarhamur gildir ekki. Í uppsetningarham er öllum vörpunum hafnað með PreconditionFailed / ForegroundOnly: slökktu á honum til að setja afritun í biðröð eða keyrðu hana í forgrunni. Án uppsetningarhams má setja opnar varpanir í biðröð en takmörkuðum vörpunum er hafnað með SetupModeRequired. Verkið skoðar takmarkanir aftur við ræsingu. Ef verndarskoðun mistekst fæst ClassificationFailed án villutexta appsins sem á töfluna.';
     begin
         Notes := NotesLbl + CommonNotes();
         exit(true);
@@ -150,7 +153,7 @@ codeunit 10035486 "Copy Enqueue Msg ori" implements "Msg Interface ori", "Msg Di
 
     local procedure CommonNotes(): Text
     begin
-        exit(' Zero exposure: a response holds counts, codes and field names only, never a source or target value, key or SystemId. Strict isolation: only the user who last saved a mapping (SystemModifiedBy) can use it or see its runs; another user, SUPER included, gets the same NotFound as for a missing mapping. Protected tables and BC permissions are re-checked on every call, also in Setup Mode.');
+        exit(' Zero exposure: a response holds counts, codes and field names only, never a source or target value, key or SystemId. Strict isolation: only the user who last saved a mapping (SystemModifiedBy) can use it or see its runs; another user, SUPER included, gets the same NotFound as for a missing mapping. BC permissions and the config/security deny-list are rechecked on every call. Data.Records policy classifies the mapping only: protected sources or restricted targets require setup mode and foreground execution; open mappings can run without setup mode and can use Enqueue. Protected values are never returned.');
     end;
 
     procedure GetMessageDirection(): Enum "Msg Direction ori"

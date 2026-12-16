@@ -14,9 +14,13 @@ codeunit 10035565 "Copy Mapping Check ori"
 
     var
         ClassificationRaised: Boolean;
+        ClassificationFailed: Boolean;
+        ClassificationTableNo: Integer;
+        ClassificationFieldNo: Integer;
+        ClassificationFailedErr: Label 'ORI-COPY-ClassificationFailed: protection check failed for mapping %1, table %2, field %3. Ask the owning app administrator.', Comment = '%1 = mapping code, %2 = table ID, %3 = field ID, is-IS=ORI-COPY-ClassificationFailed: verndarskoðun mistókst fyrir vörpun %1, töflu %2, reit %3. Leitaðu til stjórnanda appsins sem á töfluna.';
+        SetupModeRequiredErr: Label 'Copy Table runs only in setup mode. Turn on setup mode to import data.', Comment = 'is-IS=Copy Table keyrist aðeins í uppsetningarham. Kveiktu á uppsetningarham til að flytja inn gögn.';
         NotFoundErr: Label 'NotFound: copy mapping not found.', Comment = 'is-IS=NotFound: afritunarvörpun fannst ekki.';
         PolicyErr: Label 'CopyPolicy: table %1, field %2, rule %3 is not permitted.', Comment = '%1 = table ID, %2 = field ID, %3 = policy rule, is-IS=CopyPolicy: tafla %1, reitur %2, regla %3 er ekki leyfð.';
-        ClassificationErr: Label 'ClassificationDowngrade: table %1, field %2, rule %3 cannot write to an open field.', Comment = '%1 = source table ID, %2 = source field ID, %3 = destination field ID, is-IS=ClassificationDowngrade: tafla %1, reitur %2, regla %3 má ekki skrifa í opinn reit.';
         RuleErr: Label 'InvalidRule: table %1, field %2, rule %3 has incompatible metadata or arguments.', Comment = '%1 = target table ID, %2 = target field ID, %3 = transform ordinal, is-IS=InvalidRule: tafla %1, reitur %2, regla %3 hefur ósamhæf lýsigögn eða viðföng.';
         ParseRuleErr: Label 'InvalidRule: table %1, field %2, rule %3 cannot Parse. %4 Next step: %5', Comment = '%1 = target table ID, %2 = target field ID, %3 = transform ordinal, %4 = reason, %5 = next step, is-IS=InvalidRule: tafla %1, reitur %2, regla %3 getur ekki þáttað. %4 Næsta skref: %5';
         ParseFailedErr: Label 'ParseFailed: table %1, field %2 has a value that does not parse.', Comment = '%1 = target table ID, %2 = target field ID, is-IS=ParseFailed: tafla %1, reitur %2 hefur gildi sem er ekki hægt að þátta.';
@@ -75,24 +79,197 @@ codeunit 10035565 "Copy Mapping Check ori"
         Mapping.Modify(false);
     end;
 
-    /// <summary>Checks BC permissions and Foundation policy for a table without force or elevated permissions.</summary>
+    /// <summary>Checks native BC permissions and the central target deny-list without elevated permissions.</summary>
     procedure CheckTable(TableNo: Integer; ForWrite: Boolean)
     var
-        TempArgument: Record "Message Argument ori" temporary;
-        WritePolicy: Codeunit "Write Policy ori";
         TableRef: RecordRef;
     begin
-        if (TableNo <= 0) or IsOrchestratorTable(TableNo) then
+        if (TableNo <= 0) or IsOrchestratorTable(TableNo) or (ForWrite and IsDeniedTarget(TableNo)) then
             Error(PolicyErr, TableNo, 0, 'R1');
         if not TryOpenTable(TableRef, TableNo) then
             Error(PolicyErr, TableNo, 0, 'R1');
         if ForWrite then begin
-            if not TableRef.WritePermission() or WritePolicy.IsRecordsSetTableWriteRestricted(TableNo) then
+            if not TableRef.WritePermission() then
                 Error(PolicyErr, TableNo, 0, 'R1-write');
         end else
-            if not TableRef.ReadPermission() or TempArgument.IsTableReadRestrictedForDataRecords(TableNo) then
+            if not TableRef.ReadPermission() then
                 Error(PolicyErr, TableNo, 0, 'R1-read');
         TableRef.Close();
+    end;
+
+    /// <summary>Central Copy Table deny-list. Subscribers may add security tables; they cannot reopen built-in entries.</summary>
+    procedure IsDeniedTarget(TableNo: Integer): Boolean
+    var
+        DeniedTables: List of [Integer];
+    begin
+        if IsOrchestratorTable(TableNo) then
+            exit(true);
+        // BC permission, identity and audit configuration; exact inventory from ruling 7699637436.
+        DeniedTables.AddRange(91, 402, 403, 404, 9005, 9017, 9018, 9019, 9020, 9802,
+            2000000004, 2000000005, 2000000053, 2000000107, 2000000120, 2000000121,
+            2000000165, 2000000166, 2000000167, 2000000250, 2000000251, 2000000253, 2000000254);
+        DeniedTables.AddRange(Database::"App Secret ori", Database::"User Setup ori", Database::"Bifrost Group ori");
+        // Foundation internal tables are deliberately referenced by ID, without adding access grants.
+        DeniedTables.Add(10077889); // Field Access ori
+        DeniedTables.Add(10078381); // Field Access Line ori
+        DeniedTables.Add(10077901); // Setup ori
+        DeniedTables.Add(10078277); // Admin Gate ori
+        DeniedTables.Add(10077900); // Force Access ori
+        DeniedTables.Add(10077914); // License Access ori
+        DeniedTables.Add(10078327); // Approved Session Source ori
+        DeniedTables.Add(10078326); // Session Src Appr Gate ori
+        DeniedTables.Add(10078329); // Session Src Appr Adm Gate ori
+        DeniedTables.Add(10077913); // ChangeLog Guard Exception ori
+        DeniedTables.Add(10077892); // Chat Gate ori
+        DeniedTables.Add(10077895); // Approval Access ori
+        DeniedTables.Add(10078338); // Webhook Access ori
+        DeniedTables.Add(10077903); // FA Posting ori
+        DeniedTables.Add(10077904); // G/L Posting ori
+        DeniedTables.Add(10077905); // Item Posting ori
+        DeniedTables.Add(10077906); // Job Posting ori
+        DeniedTables.Add(10077907); // Resource Posting ori
+        DeniedTables.Add(10077976); // Group Field Access ori
+        DeniedTables.Add(10077977); // Group Message Type ori
+        DeniedTables.Add(10078383); // Bifrost Caller ori
+        DeniedTables.Add(10077887); // Delete Setup ori
+        // Iceland gates: central inventory from Architect ruling 7733944114. IDs work without the app installed.
+        DeniedTables.Add(10077135); // Umsja Gate ori
+        DeniedTables.Add(10077137); // SMS Gate ori
+        DeniedTables.Add(10077138); // SMS Foreign Gate ori
+        DeniedTables.Add(10077144); // Umsja NatReg Gate ori
+        DeniedTables.Add(10077145); // Umsja DeltaMonthly Gate ori
+        DeniedTables.Add(10077360); // Iceland Ja Gate ori
+        DeniedTables.Add(10077427); // Iceland Payroll Calc ori
+        DeniedTables.Add(10077428); // Iceland Payroll Post ori
+        DeniedTables.Add(10077429); // Iceland Payroll File ori
+        DeniedTables.Add(10077430); // Iceland Payroll View ori
+        // Treasury main: permission gates and the table storing the Landsbankinn bearer token.
+        DeniedTables.Add(10035689); // Treasury Cert Gate ori
+        DeniedTables.Add(10035751); // Lbi Cards Token ori
+        DeniedTables.Add(10036200); // ExpCard Personal Gate ori
+        DeniedTables.Add(10036201); // ExpCard Posting Gate ori
+        DeniedTables.Add(10036370); // Treasury Payment Gate ori
+        DeniedTables.Add(10036371); // Treasury Foreign Pay Gate ori
+        DeniedTables.Add(10036372); // Treasury Claim Edit Gate ori
+        DeniedTables.Add(10036373); // Treasury Claim Pmt Gate ori
+        DeniedTables.Add(10036374); // Treasury Statement Gate ori
+        DeniedTables.Add(10036375); // Treasury Bill Gate ori
+        DeniedTables.Add(10036376); // Treasury Card Gate ori
+        DeniedTables.Add(10036377); // Treasury Document Gate ori
+        DeniedTables.Add(10036378); // Treasury Asset Gate ori
+        DeniedTables.Add(10036379); // Treasury Admin Gate ori
+        DeniedTables.Add(10036380); // Treasury Foreign Conf Gate ori
+        DeniedTables.Add(10036381); // Treasury Reverse Gate ori
+        DeniedTables.Add(10036383); // Card Charge Gate ori
+        DeniedTables.Add(10036384); // Card Token Gate ori
+        // DocEx main stores secrets in Foundation; its setup and credential-ID tables remain writable.
+        if DeniedTables.Contains(TableNo) then
+            exit(true);
+        Clear(DeniedTables);
+        OnCollectDeniedCopyTargets(DeniedTables);
+        exit(DeniedTables.Contains(TableNo));
+    end;
+
+    /// <summary>Other extensions append security tables to the central Copy Table deny-list.</summary>
+    /// <param name="DeniedTables">Append table IDs; built-in denials are enforced independently.</param>
+    [IntegrationEvent(false, false)]
+    procedure OnCollectDeniedCopyTargets(var DeniedTables: List of [Integer])
+    begin
+    end;
+
+    /// <summary>Classifies metadata and discards subscriber errors before they can escape into any output.</summary>
+    procedure IsRestrictedMapping(Mapping: Record "Copy Table Mapping ori") Restricted: Boolean
+    begin
+        ClearLastError();
+        if TryClassifyMapping(Mapping, Restricted) then
+            exit(Restricted);
+        ClearLastError();
+        RaiseClassificationFailed(Mapping.Code);
+    end;
+
+    [TryFunction]
+    local procedure TryClassifyMapping(Mapping: Record "Copy Table Mapping ori"; var Restricted: Boolean)
+    var
+        Rule: Record "Copy Field Rule ori";
+        Parent: Record "Copy Table Mapping ori";
+        TempArgument: Record "Message Argument ori" temporary;
+        WritePolicy: Codeunit "Write Policy ori";
+        SetupMode: Codeunit "Bifrost Setup Mode ori";
+        Target: RecordRef;
+        MatchField: FieldRef;
+        ParentTarget: RecordRef;
+        ParentField: FieldRef;
+        Name: Text;
+    begin
+        ClassificationTableNo := Mapping."Source Table ID";
+        ClassificationFieldNo := 0;
+        // Released probes relax writes in Setup Mode. Treat every mapping as foreground-only there.
+        if SetupMode.IsActive() then begin
+            Restricted := true;
+            exit;
+        end;
+        // Evaluate every probe even after a restriction so a later failure still refuses the request.
+        if TempArgument.IsTableReadRestrictedForDataRecords(Mapping."Source Table ID") then
+            Restricted := true;
+        ClassificationTableNo := Mapping."Destination Table ID";
+        if WritePolicy.IsRecordsSetTableWriteRestricted(Mapping."Destination Table ID") then
+            Restricted := true;
+        Rule.SetRange("Mapping ID", Mapping.ID);
+        if Rule.FindSet() then
+            repeat
+                ClassificationTableNo := Mapping."Source Table ID";
+                ClassificationFieldNo := Rule."Source Field ID";
+                if Rule."Source Field ID" <> 0 then
+                    if TempArgument.IsFieldReadRestricted(Mapping."Source Table ID", Rule."Source Field ID") then
+                        Restricted := true;
+                ClassificationTableNo := Mapping."Destination Table ID";
+                ClassificationFieldNo := Rule."Destination Field ID";
+                if WritePolicy.IsFieldWriteRestrictedForDataRecords(Mapping."Destination Table ID", Rule."Destination Field ID") then
+                    Restricted := true;
+                if Rule.Transform = Rule.Transform::ParentKey then begin
+                    Parent.SetRange(Code, Rule."Argument 1");
+                    Parent.SetRange(SystemModifiedBy, GetCallerUserSecurityId());
+                    if Parent.FindFirst() then begin
+                        ParentTarget.Open(Parent."Destination Table ID");
+                        ParentField := ResolveField(ParentTarget, Rule."Argument 2");
+                        if IsSensitive(ParentTarget.Number, ParentField.Number) then
+                            Restricted := true;
+                        ParentTarget.Close();
+                    end;
+                end;
+            until Rule.Next() = 0;
+        if Mapping."Match Strategy" = Mapping."Match Strategy"::Fields then begin
+            Target.Open(Mapping."Destination Table ID");
+            foreach Name in Mapping."Match Fields".Split(',') do begin
+                MatchField := ResolveField(Target, Name.Trim());
+                ClassificationTableNo := Target.Number;
+                ClassificationFieldNo := MatchField.Number;
+                if WritePolicy.IsFieldWriteRestrictedForDataRecords(Target.Number, MatchField.Number) then
+                    Restricted := true;
+            end;
+            Target.Close();
+        end;
+    end;
+
+    /// <summary>Checks a run already classified as restricted at each mapping boundary.</summary>
+    procedure CheckRestrictedRunContext(Background: Boolean)
+    var
+        SetupMode: Codeunit "Bifrost Setup Mode ori";
+    begin
+        if Background and SetupMode.IsActive() then
+            Error('ORI-COPY-ForegroundOnly');
+        if not SetupMode.IsActive() then
+            Error('ORI-COPY-SetupModeRequired: %1', SetupModeRequiredErr);
+    end;
+
+    /// <summary>Checks the required context before any source rows are read or written.</summary>
+    procedure CheckCopyContext(Mapping: Record "Copy Table Mapping ori"; Background: Boolean)
+    begin
+        if IsDeniedTarget(Mapping."Destination Table ID") or IsOrchestratorTable(Mapping."Source Table ID") then
+            Error('ORI-COPY-Policy');
+        if not IsRestrictedMapping(Mapping) then
+            exit;
+        CheckRestrictedRunContext(Background);
     end;
 
     /// <summary>Identifies all Orchestrator configuration and execution tables, including reserved run tables.</summary>
@@ -154,8 +331,6 @@ codeunit 10035565 "Copy Mapping Check ori"
 
     local procedure ValidateMatchFields(Mapping: Record "Copy Table Mapping ori")
     var
-        TempArgument: Record "Message Argument ori" temporary;
-        WritePolicy: Codeunit "Write Policy ori";
         Target: RecordRef;
         MatchField: FieldRef;
         Name: Text;
@@ -169,10 +344,7 @@ codeunit 10035565 "Copy Mapping Check ori"
         Fields := Mapping."Match Fields".Split(',');
         foreach Name in Fields do begin
             MatchField := ResolveField(Target, Name.Trim());
-            if not MatchField.Active() or (MatchField.Class <> FieldClass::Normal) or
-                TempArgument.IsFieldReadRestricted(Target.Number, MatchField.Number) or
-                WritePolicy.IsFieldWriteRestrictedForDataRecords(Target.Number, MatchField.Number)
-            then
+            if not MatchField.Active() or (MatchField.Class <> FieldClass::Normal) then
                 Error(PolicyErr, Target.Number, MatchField.Number, 'MatchFields');
         end;
         Target.Close();
@@ -420,6 +592,19 @@ codeunit 10035565 "Copy Mapping Check ori"
         end;
     end;
 
+    /// <summary>Raises only labelled classification metadata, never an owning-app error or row value.</summary>
+    internal procedure RaiseClassificationFailed(MappingCode: Code[20])
+    begin
+        ClassificationFailed := true;
+        Error(ClassificationFailedErr, MappingCode, ClassificationTableNo, ClassificationFieldNo);
+    end;
+
+    /// <summary>Reports a caught classification failure across the isolated engine boundary.</summary>
+    internal procedure WasClassificationFailed(): Boolean
+    begin
+        exit(ClassificationFailed);
+    end;
+
     /// <summary>True when the last policy refusal on this instance was a sensitive-to-open copy (#285 ClassificationDowngrade).</summary>
     internal procedure WasClassificationDowngrade(): Boolean
     begin
@@ -429,38 +614,20 @@ codeunit 10035565 "Copy Mapping Check ori"
     internal procedure ResetClassificationDowngrade()
     begin
         ClassificationRaised := false;
-    end;
-
-    local procedure RaiseClassification(SourceTable: Integer; SourceField: Integer; TargetField: Integer)
-    begin
-        ClassificationRaised := true;
-        Error(ClassificationErr, SourceTable, SourceField, TargetField);
+        ClassificationFailed := false;
     end;
 
     local procedure ValidateRulePolicy(Rule: Record "Copy Field Rule ori"; SourceField: FieldRef; TargetField: FieldRef)
     var
-        TempArgument: Record "Message Argument ori" temporary;
-        WritePolicy: Codeunit "Write Policy ori";
         Source: RecordRef;
         Target: RecordRef;
-        Sensitive: Boolean;
     begin
         Target := TargetField.Record();
-        if (TargetField.Class <> FieldClass::Normal) or not TargetField.Active() or
-            WritePolicy.IsFieldWriteRestrictedForDataRecords(Target.Number, TargetField.Number) or
-            TempArgument.IsFieldReadRestricted(Target.Number, TargetField.Number)
-        then
+        if (TargetField.Class <> FieldClass::Normal) or not TargetField.Active() then
             Error(PolicyErr, Target.Number, TargetField.Number, 'R1-field');
         if Rule."Source Field ID" <> 0 then begin
             Source := SourceField.Record();
-            Sensitive := IsSensitive(Source.Number, SourceField.Number);
-            if Sensitive and not IsSensitive(Target.Number, TargetField.Number) then
-                RaiseClassification(Source.Number, SourceField.Number, TargetField.Number);
-            if Sensitive and not (Rule.Transform in [Rule.Transform::Copy, Rule.Transform::Substring, Rule.Transform::Trim]) then
-                Error(PolicyErr, Source.Number, SourceField.Number, 'Z5');
-            if not SourceField.Active() or (SourceField.Class <> FieldClass::Normal) or
-                TempArgument.IsFieldReadRestricted(Source.Number, SourceField.Number)
-            then
+            if not SourceField.Active() or (SourceField.Class <> FieldClass::Normal) then
                 Error(PolicyErr, Source.Number, SourceField.Number, 'R1-field');
         end;
     end;
@@ -510,8 +677,6 @@ codeunit 10035565 "Copy Mapping Check ori"
         CheckTable(Parent."Destination Table ID", true);
         ParentTable.Open(Parent."Destination Table ID");
         ParentField := ResolveField(ParentTable, Rule."Argument 2");
-        if IsSensitive(ParentTable.Number, ParentField.Number) then
-            RaiseClassification(ParentTable.Number, ParentField.Number, TargetField.Number);
         if not ParentField.Active() or (ParentField.Class <> FieldClass::Normal) then
             Error(PolicyErr, ParentTable.Number, ParentField.Number, 'ParentKey');
         if not CompatibleTypes(ParentField, TargetField) then
@@ -875,11 +1040,27 @@ codeunit 10035565 "Copy Mapping Check ori"
     begin
     end;
 
-    local procedure IsSensitive(TableNo: Integer; FieldNo: Integer): Boolean
+    /// <summary>Classifies read protection with released probes, discarding subscriber error text.</summary>
+    procedure IsSensitive(TableNo: Integer; FieldNo: Integer) ReadProtected: Boolean
+    begin
+        ClassificationTableNo := TableNo;
+        ClassificationFieldNo := FieldNo;
+        ClearLastError();
+        if TrySensitive(TableNo, FieldNo, ReadProtected) then
+            exit(ReadProtected);
+        ClearLastError();
+        RaiseClassificationFailed('');
+    end;
+
+    [TryFunction]
+    local procedure TrySensitive(TableNo: Integer; FieldNo: Integer; var ReadProtected: Boolean)
     var
         TempArgument: Record "Message Argument ori" temporary;
     begin
-        exit(TempArgument.IsTableReadRestrictedForDataRecords(TableNo) or TempArgument.IsFieldReadRestricted(TableNo, FieldNo));
+        ReadProtected := TempArgument.IsTableReadRestrictedForDataRecords(TableNo);
+        if FieldNo <> 0 then
+            if TempArgument.IsFieldReadRestricted(TableNo, FieldNo) then
+                ReadProtected := true;
     end;
 
     local procedure IsText(Field: FieldRef): Boolean

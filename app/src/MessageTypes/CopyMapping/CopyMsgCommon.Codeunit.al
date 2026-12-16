@@ -75,11 +75,117 @@ codeunit 10035488 "Copy Msg Common ori"
         Argument.RespondWithError("Bifrost Error Code ori"::RecordNotFound, NotFoundErr, 'code', '', CodeExpectedTok, NotFoundNextTok);
     end;
 
+    /// <summary>Returns a stable value-free refusal for classifier failures before the native-write boundary.</summary>
+    internal procedure CheckClassification(var Argument: Record "Message Argument ori"; Mapping: Record "Copy Table Mapping ori"): Boolean
+    begin
+        ClearLastError();
+        if TryClassify(Mapping) then
+            exit(true);
+        ClearLastError();
+        RespondCode(Argument, 'ClassificationFailed');
+        exit(false);
+    end;
+
+    [TryFunction]
+    local procedure TryClassify(Mapping: Record "Copy Table Mapping ori")
+    var
+        MappingCheck: Codeunit "Copy Mapping Check ori";
+    begin
+        MappingCheck.IsRestrictedMapping(Mapping);
+    end;
+
+    /// <summary>Classifies the queue decision and answers every classifier failure with its stable code.</summary>
+    internal procedure CheckQueueClassification(var Argument: Record "Message Argument ori"; Mapping: Record "Copy Table Mapping ori"): Boolean
+    var
+        SetupMode: Codeunit "Bifrost Setup Mode ori";
+        Restricted: Boolean;
+    begin
+        ClearLastError();
+        if not TryQueueClassification(Mapping, Restricted) then begin
+            ClearLastError();
+            RespondCode(Argument, 'ClassificationFailed');
+            exit(false);
+        end;
+        if not Restricted then
+            exit(true);
+        if SetupMode.IsActive() then
+            RespondCode(Argument, 'ForegroundOnly')
+        else
+            RespondCode(Argument, 'SetupModeRequired');
+        exit(false);
+    end;
+
+    [TryFunction]
+    local procedure TryQueueClassification(Mapping: Record "Copy Table Mapping ori"; var Restricted: Boolean)
+    var
+        MappingCheck: Codeunit "Copy Mapping Check ori";
+    begin
+        Restricted := MappingCheck.IsRestrictedMapping(Mapping);
+    end;
+
+    /// <summary>Next step of a clean Preview (#349, ruling 7692003213 point 3): Run up to the foreground cap; above it Enqueue for an open mapping, the slice text for a restricted one.</summary>
+    internal procedure CleanPreviewNextStep(Mapping: Record "Copy Table Mapping ori"; Children: List of [Guid]; ExpectedCount: Integer): Text
+    begin
+        if ExpectedCount <= ForegroundCap() then
+            exit('Orchestrator.CopyMapping.Run');
+        if IsRestrictedOrUnknown(Mapping, Children) then
+            exit(SliceNextTok);
+        exit('Orchestrator.CopyMapping.Enqueue');
+    end;
+
+    /// <summary>Run above the foreground cap: UseEnqueue; the next step names Enqueue only for an open mapping, else the slice text.</summary>
+    internal procedure RespondTooManyRows(var Argument: Record "Message Argument ori"; Mapping: Record "Copy Table Mapping ori")
+    var
+        NoChildren: List of [Guid];
+    begin
+        if IsRestrictedOrUnknown(Mapping, NoChildren) then
+            Argument.RespondWithError("Bifrost Error Code ori"::PreconditionFailed, StrSubstNo(RefusedErr, 'UseEnqueue'), 'code', 'UseEnqueue', '', SliceNextTok)
+        else
+            RespondCode(Argument, 'UseEnqueue');
+    end;
+
+    /// <summary>Most restrictive class over the mapping and its children; a classifier failure counts as restricted (fail closed).</summary>
+    local procedure IsRestrictedOrUnknown(Mapping: Record "Copy Table Mapping ori"; Children: List of [Guid]): Boolean
+    var
+        Restricted: Boolean;
+    begin
+        ClearLastError();
+        if not TryClassifyTree(Mapping, Children, Restricted) then begin
+            ClearLastError();
+            exit(true);
+        end;
+        exit(Restricted);
+    end;
+
+    [TryFunction]
+    local procedure TryClassifyTree(Mapping: Record "Copy Table Mapping ori"; Children: List of [Guid]; var Restricted: Boolean)
+    var
+        Child: Record "Copy Table Mapping ori";
+        MappingCheck: Codeunit "Copy Mapping Check ori";
+        ChildId: Guid;
+    begin
+        Restricted := MappingCheck.IsRestrictedMapping(Mapping);
+        foreach ChildId in Children do
+            if not Restricted then
+                if Child.Get(ChildId) then
+                    Restricted := MappingCheck.IsRestrictedMapping(Child);
+    end;
+
+    /// <summary>Largest source row count for one foreground Run.</summary>
+    internal procedure ForegroundCap(): Integer
+    begin
+        exit(5000);
+    end;
+
     /// <summary>Answers a refused request with the aggregate engine code; the text never carries a value.</summary>
     internal procedure RespondCode(var Argument: Record "Message Argument ori"; IssueCodeName: Text)
     begin
         if IssueCodeName = 'NotFound' then begin
             RespondNotFound(Argument);
+            exit;
+        end;
+        if IssueCodeName = 'ClassificationFailed' then begin
+            Argument.RespondWithError("Bifrost Error Code ori"::PreconditionFailed, ClassificationFailedResponseErr, 'code', IssueCodeName, '', NextStepFor(IssueCodeName));
             exit;
         end;
         Argument.RespondWithError("Bifrost Error Code ori"::PreconditionFailed, StrSubstNo(RefusedErr, IssueCodeName), 'code', IssueCodeName, '', NextStepFor(IssueCodeName));
@@ -88,6 +194,12 @@ codeunit 10035488 "Copy Msg Common ori"
     local procedure NextStepFor(IssueCodeName: Text): Text
     begin
         case IssueCodeName of
+            'ClassificationFailed':
+                exit(ClassificationFailedNextTok);
+            'ForegroundOnly':
+                exit(ForegroundOnlyNextTok);
+            'SetupModeRequired':
+                exit(SetupModeNextTok);
             'Blocked':
                 exit(BlockedNextTok);
             'VersionChanged':
@@ -106,11 +218,20 @@ codeunit 10035488 "Copy Msg Common ori"
     /// <summary>Runs one engine operation in its own Codeunit.Run scope. Returns the aggregate code name, or '' on success.</summary>
     local procedure RunOp(Op: Integer): Text
     var
+        Mapping: Record "Copy Table Mapping ori";
+        MappingCheck: Codeunit "Copy Mapping Check ori";
         ErrText: Text;
         Prefix: Text;
         Index: Integer;
         Ch: Char;
     begin
+        // Keep classifier errors outside the aggregate native-write error boundary.
+        MappingCheck.CheckExecutionOwner(WorkMappingId);
+        Mapping.Get(WorkMappingId);
+        if not TryClassify(Mapping) then begin
+            ClearLastError();
+            exit('ClassificationFailed');
+        end;
         WorkOp := Op;
         ClearLastError();
         if Codeunit.Run(Codeunit::"Copy Msg Common ori") then
@@ -283,6 +404,7 @@ codeunit 10035488 "Copy Msg Common ori"
     internal procedure FieldsJson(var Argument: Record "Message Argument ori"; Mapping: Record "Copy Table Mapping ori"): JsonArray
     var
         Rule: Record "Copy Field Rule ori";
+        MappingCheck: Codeunit "Copy Mapping Check ori";
         Result: JsonArray;
         Item: JsonObject;
     begin
@@ -296,7 +418,7 @@ codeunit 10035488 "Copy Msg Common ori"
                     Item.Add('sourceFieldNo', Rule."Source Field ID");
                     Item.Add('sourceField', FieldName(Mapping."Source Table ID", Rule."Source Field ID"));
                 end;
-                Item.Add('sensitive', Argument.IsFieldReadRestricted(Mapping."Source Table ID", Rule."Source Field ID") or Argument.IsFieldReadRestricted(Mapping."Destination Table ID", Rule."Destination Field ID"));
+                Item.Add('sensitive', MappingCheck.IsSensitive(Mapping."Source Table ID", Rule."Source Field ID") or MappingCheck.IsSensitive(Mapping."Destination Table ID", Rule."Destination Field ID"));
                 Result.Add(Item);
             until Rule.Next() = 0;
         exit(Result);
@@ -321,11 +443,16 @@ codeunit 10035488 "Copy Msg Common ori"
         MissingCodeErr: Label 'Parameter "code" is required.', Comment = 'is-IS=Færibreytan "code" er nauðsynleg.';
         MissingCodeNextTok: Label 'Send the code of the copy mapping in data.code.', Comment = 'is-IS=Sendu kóða afritunarvörpunarinnar í data.code.';
         RefusedErr: Label '%1: the request was refused and nothing was written.', Comment = '%1 = aggregate issue code, is-IS=%1: beiðninni var hafnað og engu var skrifað.';
+        ClassificationFailedResponseErr: Label 'ClassificationFailed: the protection check failed. No further data was written; any earlier committed mappings or batches remain.', Comment = 'is-IS=ClassificationFailed: verndarskoðun mistókst. Engin frekari gögn voru skrifuð; varpanir eða runur sem þegar hafa verið staðfestar haldast.';
+        ClassificationFailedNextTok: Label 'The protection check of the app that owns the table failed. Ask that app''s administrator.', Comment = 'is-IS=Verndarskoðun appsins sem á töfluna mistókst. Leitaðu til stjórnanda þess apps.';
+        ForegroundOnlyNextTok: Label 'Setup mode is on. Turn it off to queue the copy, or run the copy in the foreground with Orchestrator.CopyMapping.Run.', Comment = 'is-IS=Kveikt er á uppsetningarham. Slökktu á honum til að setja afritun í biðröð eða keyrðu hana í forgrunni með Orchestrator.CopyMapping.Run.';
+        SetupModeNextTok: Label 'Copy Table runs only in setup mode. Turn on setup mode to import data.', Comment = 'is-IS=Copy Table keyrist aðeins í uppsetningarham. Kveiktu á uppsetningarham til að flytja inn gögn.';
         BlockedNextTok: Label 'The mapping is Blocked. Clear Blocked with Data.Records.Set when the copy may run, then Preview again.', Comment = 'is-IS=Vörpunin er lokuð. Hreinsaðu Blocked með Data.Records.Set þegar afritun má keyra og forskoðaðu aftur.';
         VersionNextTok: Label 'The mapping changed after Preview. Run Orchestrator.CopyMapping.Preview again and send the new version.', Comment = 'is-IS=Vörpunin breyttist eftir forskoðun. Keyrðu Orchestrator.CopyMapping.Preview aftur og sendu nýju útgáfuna.';
         OpenTxNextTok: Label 'This request needs its own transaction. Call it outside a rollback chain (Omit Commit off).', Comment = 'is-IS=Þessi beiðni þarf eigin færslu. Kallaðu á hana utan afturkallanlegrar keðju (Omit Commit slökkt).';
         NoRulesNextTok: Label 'Add at least one field rule with Data.Records.Set (table Copy Field Rule) or the Copy Fields Mapping page.', Comment = 'is-IS=Bættu við að minnsta kosti einni reitareglu með Data.Records.Set (taflan Copy Field Rule) eða síðunni Copy Fields Mapping.';
         UseEnqueueNextTok: Label 'Too many source rows for a foreground run. Use Orchestrator.CopyMapping.Enqueue.', Comment = 'is-IS=Of margar upprunafærslur fyrir keyrslu í forgrunni. Notaðu Orchestrator.CopyMapping.Enqueue.';
+        SliceNextTok: Label 'Too many source rows for one foreground run. Narrow the mapping''s source filter to at most 5000 rows, run Orchestrator.CopyMapping.Preview again, then run Orchestrator.CopyMapping.Run in setup mode with that preview''s version and expectedCount. Repeat for each part.', Comment = 'is-IS=Of margar upprunafærslur fyrir eina keyrslu í forgrunni. Þrengdu upprunasíu vörpunarinnar í mest 5000 færslur, keyrðu Orchestrator.CopyMapping.Preview aftur og keyrðu svo Orchestrator.CopyMapping.Run í uppsetningarham með version og expectedCount úr þeirri forskoðun. Endurtaktu fyrir hvern hluta.';
         GenericNextTok: Label 'Run Orchestrator.CopyMapping.Preview with level schema to see the aggregate issues.', Comment = 'is-IS=Keyrðu Orchestrator.CopyMapping.Preview með level schema til að sjá samantektarvillur.';
         NotIntegerErr: Label 'Parameter "%1" is not a whole number.', Comment = '%1 = parameter name, is-IS=Færibreytan "%1" er ekki heil tala.';
         WholeNumberTok: Label 'a whole number', Comment = 'is-IS=heil tala';

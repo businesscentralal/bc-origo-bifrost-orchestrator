@@ -96,7 +96,8 @@ codeunit 10035485 "Copy Run Msg ori" implements "Msg Interface ori", "Msg Discov
         Parts: Codeunit "Orch B1 Contract Parts ori";
     begin
         Parts.AddContractError(Errors, "Bifrost Error Code ori"::RecordNotFound, 'The copy mapping or run was not found.', 'The mapping does not exist or belongs to another user.', 'Send the code of a mapping you saved yourself.');
-        Parts.AddContractError(Errors, "Bifrost Error Code ori"::PreconditionFailed, 'Blocked / VersionChanged / UseEnqueue / OpenTransaction / NoFieldRules / Policy / ClassificationDowngrade: nothing was written.', 'The mapping is Blocked, changed after Preview, has too many rows for the foreground, has no rules, is refused by permissions or protection, copies a sensitive field into an open field, or the call is inside an open transaction.', 'Preview again and send the new version and expectedCount, or use Enqueue.');
+        Parts.AddContractError(Errors, "Bifrost Error Code ori"::PreconditionFailed, 'Blocked / VersionChanged / OpenTransaction / NoFieldRules / Policy / ClassificationDowngrade: nothing was written.', 'The mapping is Blocked, changed after Preview, has no rules, is refused by permissions or protection, copies a sensitive field into an open field, or the call is inside an open transaction.', 'Resolve the reported precondition, Preview again and send the new version and expectedCount.');
+        Parts.AddContractError(Errors, "Bifrost Error Code ori"::PreconditionFailed, 'UseEnqueue: nothing was written.', 'The mapping has more than 5000 source rows for a foreground run.', 'Use Orchestrator.CopyMapping.Enqueue only for an open mapping while setup mode is off. Otherwise narrow the source filter to at most 5000 rows, Preview again, then use Orchestrator.CopyMapping.Run with that preview''s version and expectedCount; restricted mappings need setup mode. Repeat for each part.');
         Parts.AddContractError(Errors, "Bifrost Error Code ori"::PreconditionFailed, 'PreconditionFailed: expectedCount does not match.', 'The number of source rows differs from expectedCount.', 'Preview again and send the returned expectedCount.');
         exit(true);
     end;
@@ -119,7 +120,7 @@ codeunit 10035485 "Copy Run Msg ori" implements "Msg Interface ori", "Msg Discov
         Parts: Codeunit "Orch B1 Contract Parts ori";
     begin
         Parts.Related(Related, 'Orchestrator.CopyMapping.Preview', 'Use this first to read expectedCount and version.');
-        Parts.Related(Related, 'Orchestrator.CopyMapping.Enqueue', 'Use this for more than 5000 source rows or a run that must not depend on the session.');
+        Parts.Related(Related, 'Orchestrator.CopyMapping.Enqueue', 'Use this only above 5000 source rows for an open mapping while setup mode is off; restricted mappings and setup-mode sessions are refused, so slice those into foreground Runs.');
         Parts.Related(Related, 'Orchestrator.CopyRun.Get', 'Use this to read a run.');
         exit(true);
     end;
@@ -131,7 +132,8 @@ codeunit 10035485 "Copy Run Msg ori" implements "Msg Interface ori", "Msg Discov
     begin
         Steps.Add(ContractMgt.WorkflowStep('Data.Records.Set', 'Author the mapping header and its Copy Field Rule rows.'));
         Steps.Add(ContractMgt.WorkflowStep('Orchestrator.CopyMapping.Preview', 'Read counts, issues and the version without writing.'));
-        Steps.Add(ContractMgt.WorkflowStep('Orchestrator.CopyMapping.Enqueue', 'Start the copy as a job, confirming expectedCount and version.'));
+        Steps.Add(ContractMgt.WorkflowStep('Orchestrator.CopyMapping.Run', 'Copy in the foreground, confirming expectedCount and version: up to 5000 source rows per run; restricted mappings need setup mode; slice larger copies by source filter.'));
+        Steps.Add(ContractMgt.WorkflowStep('Orchestrator.CopyMapping.Enqueue', 'Optional above 5000 source rows for an open mapping while setup mode is off: queue the copy with the same expectedCount and version. Restricted mappings and setup-mode sessions are refused; slice them into foreground Runs.'));
         Steps.Add(ContractMgt.WorkflowStep('Orchestrator.CopyRun.Get', 'Follow the run by runId.'));
         Workflow.Add('steps', Steps);
         exit(true);
@@ -147,13 +149,13 @@ codeunit 10035485 "Copy Run Msg ori" implements "Msg Interface ori", "Msg Discov
 
     procedure GetOverview(var Overview: Text): Boolean
     begin
-        Overview := 'Runs one Copy Table Mapping that you own in the foreground, in committed batches, after you confirmed expectedCount and version from Preview. A Blocked mapping is refused and nothing is written. Above 5000 source rows the call answers UseEnqueue.';
+        Overview := 'Runs one Copy Table Mapping that you own in the foreground, in committed batches, after you confirmed expectedCount and version from Preview. A Blocked mapping is refused and nothing is written. Above 5000 source rows the call answers UseEnqueue; its nextStep names Enqueue only for an open mapping while setup mode is off, otherwise it tells you to slice the source filter into foreground runs of at most 5000 rows.';
         exit(true);
     end;
 
     procedure GetNotes(var Notes: Text): Boolean
     var
-        SetupModeLbl: Label 'Run works in Setup Mode for targets writable only in that mode. A queued Job Queue session has no Setup Mode; Enqueue accepts these targets, but its job fails with ORI-COPY-Policy.', Comment = 'is-IS=Run virkar í uppsetningarham fyrir viðtökutöflur sem aðeins má skrifa í í þeim ham. Verkraðarlota er ekki í uppsetningarham; Enqueue samþykkir þessar viðtökutöflur, en verkið bregst með ORI-COPY-Policy.';
+        SetupModeLbl: Label 'Restricted mappings run through Orchestrator.CopyMapping.Run in an approved setup-mode session. Copy Table Data refuses a selection containing a restricted mapping before writing. While setup mode is on, Enqueue refuses every mapping with ForegroundOnly. Turn setup mode off to queue an open mapping. Restricted mappings are then refused with SetupModeRequired; jobs check restrictions again at start. ClassificationFailed means a protection check failed; no owning app error text is returned.', Comment = 'is-IS=Takmarkaðar varpanir eru keyrðar með Orchestrator.CopyMapping.Run í samþykktri lotu í uppsetningarham. Afrita töflugögn hafnar vali sem inniheldur takmarkaða vörpun áður en nokkuð er skrifað. Í uppsetningarham hafnar Enqueue öllum vörpunum með ForegroundOnly. Slökktu á uppsetningarham til að setja opna vörpun í biðröð. Takmörkuðum vörpunum er þá hafnað með SetupModeRequired; verk skoða takmarkanir aftur við ræsingu. ClassificationFailed merkir að verndarskoðun mistókst; villutexti appsins sem á töfluna er ekki birtur.';
     begin
         Notes := 'The header is re-read under lock: a different version answers VersionChanged, then the source rows are counted again and a different expectedCount answers PreconditionFailed. onError and batchSize apply to this run only. Run commits per batch and answers OpenTransaction under Omit Commit, so it is refused in a rollback chain and is not playbook-safe. ' + SetupModeLbl + CommonNotes();
         exit(true);
@@ -161,7 +163,7 @@ codeunit 10035485 "Copy Run Msg ori" implements "Msg Interface ori", "Msg Discov
 
     local procedure CommonNotes(): Text
     begin
-        exit(' Zero exposure: a response holds counts, codes and field names only, never a source or target value, key or SystemId. Strict isolation: only the user who last saved a mapping (SystemModifiedBy) can use it or see its runs; another user, SUPER included, gets the same NotFound as for a missing mapping. Protected tables and BC permissions are re-checked on every call, also in Setup Mode.');
+        exit(' Zero exposure: a response holds counts, codes and field names only, never a source or target value, key or SystemId. Strict isolation: only the user who last saved a mapping (SystemModifiedBy) can use it or see its runs; another user, SUPER included, gets the same NotFound as for a missing mapping. BC permissions and the config/security deny-list are rechecked on every call. Data.Records policy classifies the mapping only: protected sources or restricted targets require setup mode and foreground execution; open mappings can run without setup mode and can use Enqueue. Protected values are never returned.');
     end;
 
     procedure GetMessageDirection(): Enum "Msg Direction ori"

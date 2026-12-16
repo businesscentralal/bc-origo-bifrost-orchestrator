@@ -130,8 +130,8 @@ codeunit 10035569 "Copy Preview Msg ori" implements "Msg Interface ori", "Msg Di
     var
         Parts: Codeunit "Orch B1 Contract Parts ori";
     begin
-        Parts.Related(Related, 'Orchestrator.CopyMapping.Enqueue', 'Use this to start the copy as a job after the preview is clean.');
-        Parts.Related(Related, 'Orchestrator.CopyMapping.Run', 'Use this for a small foreground copy (up to 5000 source rows).');
+        Parts.Related(Related, 'Orchestrator.CopyMapping.Run', 'Use this next after a clean preview: a foreground copy of up to 5000 source rows (restricted mappings need setup mode).');
+        Parts.Related(Related, 'Orchestrator.CopyMapping.Enqueue', 'Use this only above 5000 source rows for an open mapping while setup mode is off; restricted mappings and setup-mode sessions are refused, so slice those into foreground Runs.');
         exit(true);
     end;
 
@@ -142,7 +142,8 @@ codeunit 10035569 "Copy Preview Msg ori" implements "Msg Interface ori", "Msg Di
     begin
         Steps.Add(ContractMgt.WorkflowStep('Data.Records.Set', 'Author the mapping header and its Copy Field Rule rows.'));
         Steps.Add(ContractMgt.WorkflowStep('Orchestrator.CopyMapping.Preview', 'Read counts, issues and the version without writing.'));
-        Steps.Add(ContractMgt.WorkflowStep('Orchestrator.CopyMapping.Enqueue', 'Start the copy as a job, confirming expectedCount and version.'));
+        Steps.Add(ContractMgt.WorkflowStep('Orchestrator.CopyMapping.Run', 'Copy in the foreground, confirming expectedCount and version: up to 5000 source rows per run; restricted mappings need setup mode; slice larger copies by source filter.'));
+        Steps.Add(ContractMgt.WorkflowStep('Orchestrator.CopyMapping.Enqueue', 'Optional above 5000 source rows for an open mapping while setup mode is off: queue the copy with the same expectedCount and version. Restricted mappings and setup-mode sessions are refused; slice them into foreground Runs.'));
         Steps.Add(ContractMgt.WorkflowStep('Orchestrator.CopyRun.Get', 'Follow the run by runId.'));
         Workflow.Add('steps', Steps);
         exit(true);
@@ -152,7 +153,7 @@ codeunit 10035569 "Copy Preview Msg ori" implements "Msg Interface ori", "Msg Di
     var
         Parts: Codeunit "Orch B1 Contract Parts ori";
     begin
-        Parts.Example(Examples, 'Preview', '{"type":"Orchestrator.CopyMapping.Preview","data":{"code":"LEGACY1","level":"simulate"}}', '{"status":"Success","code":"LEGACY1","level":"simulate","blocked":false,"version":3,"expectedCount":120,"counts":{"sourceMatched":120,"evaluated":120,"wouldInsert":120,"wouldModify":0,"wouldSkip":0,"wouldFail":0},"issues":[],"nextStep":"Orchestrator.CopyMapping.Enqueue"}');
+        Parts.Example(Examples, 'Preview', '{"type":"Orchestrator.CopyMapping.Preview","data":{"code":"LEGACY1","level":"simulate"}}', '{"status":"Success","code":"LEGACY1","level":"simulate","blocked":false,"version":3,"expectedCount":120,"counts":{"sourceMatched":120,"evaluated":120,"wouldInsert":120,"wouldModify":0,"wouldSkip":0,"wouldFail":0},"issues":[],"nextStep":"Orchestrator.CopyMapping.Run"}');
         exit(true);
     end;
 
@@ -172,7 +173,7 @@ codeunit 10035569 "Copy Preview Msg ori" implements "Msg Interface ori", "Msg Di
 
     local procedure CommonNotes(): Text
     begin
-        exit(' Zero exposure: a response holds counts, codes and field names only, never a source or target value, key or SystemId. Strict isolation: only the user who last saved a mapping (SystemModifiedBy) can use it or see its runs; another user, SUPER included, gets the same NotFound as for a missing mapping. Protected tables and BC permissions are re-checked on every call, also in Setup Mode.');
+        exit(' Zero exposure: a response holds counts, codes and field names only, never a source or target value, key or SystemId. Strict isolation: only the user who last saved a mapping (SystemModifiedBy) can use it or see its runs; another user, SUPER included, gets the same NotFound as for a missing mapping. BC permissions and the config/security deny-list are rechecked on every call. Data.Records policy classifies the mapping only: protected sources or restricted targets require setup mode and foreground execution; open mappings can run without setup mode and can use Enqueue. Protected values are never returned.');
     end;
 
     procedure GetMessageDirection(): Enum "Msg Direction ori"

@@ -24,6 +24,8 @@ codeunit 10035591 "Copy Table Job Queue ori"
             if not CopyTableMapping.Get(Rec."Record ID to Process") then
                 Error('ORI-COPY-NotFound');
             MappingCheck.CheckExecutionOwner(CopyTableMapping.ID);
+            if MappingCheck.IsRestrictedMapping(CopyTableMapping) then
+                MappingCheck.CheckRestrictedRunContext(true);
             // #285: Enqueue records the confirmed version; a changed or blocked header stops the job before any copy.
             if Rec."Parameter String".StartsWith(VersionTok) then begin
                 if Format(CopyTableMapping.Version, 0, 9) <> CopyStr(Rec."Parameter String", StrLen(VersionTok) + 1) then
@@ -32,8 +34,13 @@ codeunit 10035591 "Copy Table Job Queue ori"
                     Error('ORI-COPY-Blocked');
             end;
             CopyTableMapping.CopyTableData(true);
-        end else
+        end else begin
+            CopyTableMapping.SetRange(SystemModifiedBy, MappingCheck.GetCallerUserSecurityId());
+            CopyTableMapping.SetRange("Manual Copy", false);
+            if CopyTask.IsRestrictedSelection(CopyTableMapping) then
+                MappingCheck.CheckRestrictedRunContext(true);
             CopyTask.StartDataTransfer();
+        end;
         TableMappingEvents.AfterDataCopy();
     end;
 

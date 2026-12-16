@@ -124,6 +124,8 @@ codeunit 10035624 "Internal Copy Table ori" implements "Copy Table Data Transfer
             CopyRun.ID := CreateGuid();
             CopyRun."Mapping ID" := MappingId;
             CopyRun.Version := Mapping.Version;
+            CopyRun."Source Table ID" := Mapping."Source Table ID";
+            CopyRun."Destination Table ID" := Mapping."Destination Table ID";
             CopyRun."Started At" := CurrentDateTime();
             CopyRun.Status := CopyRun.Status::Running;
             SetRunSession(CopyRun);
@@ -162,7 +164,7 @@ codeunit 10035624 "Internal Copy Table ori" implements "Copy Table Data Transfer
                 Code := Classify(RuntimeCode, Code);
                 ClearLastError();
                 CopyRun.Get(CopyRun.ID);
-                if Code in [Code::NotFound, Code::Blocked, Code::VersionChanged, Code::Policy, Code::ClassificationDowngrade] then begin
+                if Code in [Code::NotFound, Code::Blocked, Code::VersionChanged, Code::Policy, Code::ClassificationDowngrade, Code::SetupModeRequired, Code::ForegroundOnly] then begin
                     CopyRun.Status := CopyRun.Status::Stopped;
                     CopyRun."Issue Code" := Code;
                     AddIssue(CopyRun.ID, Code, TargetNo, SourceNo);
@@ -259,6 +261,7 @@ codeunit 10035624 "Internal Copy Table ori" implements "Copy Table Data Transfer
             ClearLastError();
             CopyRun.Get(CopyRun.ID);
             CopyRun.Status := CopyRun.Status::Stopped;
+            Runner.GetWorkResult(LastInsertedCount, LastModifiedCount, LastUnchangedCount, FailureCode, FailureTarget, FailureSource);
             CopyRun."Issue Code" := Classify(RuntimeCode, FailureCode);
             AddIssue(CopyRun.ID, CopyRun."Issue Code", 0, 0);
             CopyRun.Modify();
@@ -303,7 +306,7 @@ codeunit 10035624 "Internal Copy Table ori" implements "Copy Table Data Transfer
                 ClearLastError();
                 CopyRun.Failed += 1;
                 AddIssue(CopyRun.ID, Code, TargetNo, SourceNo);
-                if Code in [Code::NotFound, Code::Blocked, Code::VersionChanged, Code::Policy, Code::ClassificationDowngrade] then begin
+                if Code in [Code::NotFound, Code::Blocked, Code::VersionChanged, Code::Policy, Code::ClassificationDowngrade, Code::SetupModeRequired, Code::ForegroundOnly] then begin
                     CopyRun.Status := CopyRun.Status::Stopped;
                     CopyRun."Issue Code" := Code;
                     Commit();
@@ -415,6 +418,9 @@ codeunit 10035624 "Internal Copy Table ori" implements "Copy Table Data Transfer
     var
         Mapping: Record "Copy Table Mapping ori";
     begin
+        MappingCheck.CheckExecutionOwner(MappingId);
+        Mapping.Get(MappingId);
+        MappingCheck.CheckCopyContext(Mapping, true);
         CheckStart(MappingId, Mapping);
         exit(EnqueueVersion(Mapping, 0));
     end;
@@ -425,6 +431,9 @@ codeunit 10035624 "Internal Copy Table ori" implements "Copy Table Data Transfer
         Mapping: Record "Copy Table Mapping ori";
     begin
         PreviewAllowsBlocked := false;
+        MappingCheck.CheckExecutionOwner(MappingId);
+        Mapping.Get(MappingId);
+        MappingCheck.CheckCopyContext(Mapping, true);
         CheckStart(MappingId, Mapping);
         if Mapping.Version <> ConfirmedVersion then
             RaiseCode(FailureCode::VersionChanged);
@@ -435,6 +444,7 @@ codeunit 10035624 "Internal Copy Table ori" implements "Copy Table Data Transfer
     var
         Entry: Record "Job Queue Entry";
     begin
+        MappingCheck.CheckCopyContext(Mapping, true);
         Entry.Init();
         Entry.ID := CreateGuid();
         Entry.Status := Entry.Status::"On Hold";
@@ -448,6 +458,15 @@ codeunit 10035624 "Internal Copy Table ori" implements "Copy Table Data Transfer
         Entry.Insert(true);
         Entry.SetStatus(Entry.Status::Ready);
         exit(Entry.ID);
+    end;
+
+    local procedure IsBackgroundSession(): Boolean
+    var
+        CurrentSession: Record "Active Session";
+    begin
+        if CurrentSession.Get(ServiceInstanceId(), SessionId()) then
+            exit(CurrentSession."Client Type" in [CurrentSession."Client Type"::Background, CurrentSession."Client Type"::NAS]);
+        exit(false);
     end;
 
     local procedure CheckStart(MappingId: Guid; var Mapping: Record "Copy Table Mapping ori")
@@ -464,6 +483,7 @@ codeunit 10035624 "Internal Copy Table ori" implements "Copy Table Data Transfer
     begin
         MappingCheck.CheckExecutionOwner(MappingId);
         Mapping.Get(MappingId);
+        MappingCheck.CheckCopyContext(Mapping, IsBackgroundSession());
         Runner.Prepare(Mapping, EmptyId, Mapping.Version, Rows, 'check');
         if not Runner.Run() then begin
             ClearLastError();
@@ -538,17 +558,34 @@ codeunit 10035624 "Internal Copy Table ori" implements "Copy Table Data Transfer
         Armed := true;
     end;
 
-    /// <summary>Returns only aggregate state and failing field numbers, even after rollback.</summary>
+    /// <summary>Returns aggregate state after rollback; classification failures terminate the run with metadata only.</summary>
     internal procedure GetWorkResult(var Inserted: Integer; var Modified: Integer; var Skipped: Integer; var Code: Enum "Copy Issue Code ori"; var TargetNo: Integer; var SourceNo: Integer)
+    var
+        CopyRun: Record "Copy Table Run ori";
     begin
         Inserted := WorkInserted;
         Modified := WorkModified;
         Skipped := WorkSkipped;
         Code := FailureCode;
+        if MappingCheck.WasClassificationFailed() then
+            Code := Code::ClassificationFailed;
         if (Code = Code::Policy) and MappingCheck.WasClassificationDowngrade() then
             Code := Code::ClassificationDowngrade;
         TargetNo := FailureTarget;
         SourceNo := FailureSource;
+        if Code = Code::ClassificationFailed then begin
+            ClearLastError();
+            // A protection failure is never a row error, even under SkipRow. Earlier committed batches remain.
+            if not IsNullGuid(WorkRunId) then
+                if CopyRun.Get(WorkRunId) then begin
+                    CopyRun.Status := CopyRun.Status::Failed;
+                    CopyRun."Issue Code" := Code;
+                    AddIssue(CopyRun.ID, Code, TargetNo, SourceNo);
+                    CopyRun.Modify();
+                    Commit();
+                end;
+            MappingCheck.RaiseClassificationFailed(WorkMapping.Code);
+        end;
     end;
 
     [CommitBehavior(CommitBehavior::Error)]
@@ -576,6 +613,8 @@ codeunit 10035624 "Internal Copy Table ori" implements "Copy Table Data Transfer
             FailureCode := FailureCode::Blocked;
             RaiseCode(FailureCode);
         end;
+        FailureCode := FailureCode::SetupModeRequired;
+        MappingCheck.CheckCopyContext(WorkMapping, IsBackgroundSession());
         FailureCode := FailureCode::Policy;
         ValidateStart(WorkMapping);
         if WorkMode = 'check' then
@@ -646,8 +685,10 @@ codeunit 10035624 "Internal Copy Table ori" implements "Copy Table Data Transfer
         end;
         if TableMapping."Match Strategy" = TableMapping."Match Strategy"::KeyMap then begin
             Exists := KeyMap.Get(TableMapping.ID, SourceId);
-            if Exists then
-                RestoreSnapshot(KeyMap, Destination);
+            if Exists then begin
+                OpenMappedTarget(KeyMap, TableMapping."Destination Table ID", Existing);
+                CopyExistingValues(Existing, Destination);
+            end;
         end else begin
             Exists := FindExisting(Destination, Existing);
             if Exists then
@@ -962,9 +1003,7 @@ codeunit 10035624 "Internal Copy Table ori" implements "Copy Table Data Transfer
         SourceId := ParentSource.Field(2000000000).Value;
         if not Map.Get(Parent.ID, SourceId) then
             RaiseCode(FailureCode);
-        ParentTarget.Open(Parent."Destination Table ID", true);
-        ParentTarget.Init();
-        RestoreSnapshot(Map, ParentTarget);
+        OpenMappedTarget(Map, Parent."Destination Table ID", ParentTarget);
         Target.Value := ParentTarget.Field(ResolveFieldNo(ParentTarget, Rule."Argument 2")).Value;
         ParentTarget.Close();
         ParentSource.Close();
@@ -1016,12 +1055,7 @@ codeunit 10035624 "Internal Copy Table ori" implements "Copy Table Data Transfer
     local procedure StoreSnapshot(MappingId: Guid; SourceId: Guid; Target: RecordRef)
     var
         Map: Record "Copy Key Map ori";
-        SnapshotField: FieldRef;
-        Stream: OutStream;
-        Index: Integer;
-        Number: Integer;
-        Value: Text;
-        Ordinal: Integer;
+        TargetId: Guid;
     begin
         if not Map.Get(MappingId, SourceId) then begin
             Map.Init();
@@ -1029,24 +1063,28 @@ codeunit 10035624 "Internal Copy Table ori" implements "Copy Table Data Transfer
             Map."Source SystemId" := SourceId;
             Map.Insert();
         end;
-        Map."Target SystemId" := Target.Field(2000000000).Value;
+        TargetId := Target.Field(2000000000).Value;
+        if not IsNullGuid(TargetId) then
+            Map."Target SystemId" := TargetId;
+        // Checkpoints contain identity only. Read existing values natively under BC permissions.
         Clear(Map."Target Snapshot");
-        Map."Target Snapshot".CreateOutStream(Stream, TextEncoding::UTF8);
-        for Index := 1 to Target.FieldCount() do begin
-            SnapshotField := Target.FieldIndex(Index);
-            if SnapshotField.Active() and (SnapshotField.Class = FieldClass::Normal) and (SnapshotField.Number < 2000000000) then
-                if not (SnapshotField.Type in [FieldType::Blob, FieldType::Media, FieldType::MediaSet]) then begin
-                    Number := SnapshotField.Number;
-                    if SnapshotField.Type = FieldType::Option then begin
-                        Ordinal := SnapshotField.Value;
-                        Value := Format(Ordinal, 0, 9);
-                    end else
-                        Value := Format(SnapshotField.Value, 0, 9);
-                    Stream.Write(Number);
-                    Stream.Write(Value);
-                end;
-        end;
         Map.Modify();
+    end;
+
+    local procedure OpenMappedTarget(var Map: Record "Copy Key Map ori"; TableNo: Integer; var Target: RecordRef)
+    begin
+        MappingCheck.CheckTable(TableNo, false);
+        Target.Open(TableNo);
+        if IsNullGuid(Map."Target SystemId") then begin
+            // Released checkpoints could lose the SystemId during a modify. Recover their key once.
+            RestoreSnapshot(Map, Target);
+            if not Target.Find('=') then
+                RaiseCode(FailureCode::MissingKeyMap);
+            Map."Target SystemId" := Target.Field(2000000000).Value;
+            Map.Modify();
+        end else
+            if not Target.GetBySystemId(Map."Target SystemId") then
+                RaiseCode(FailureCode::MissingKeyMap);
     end;
 
     local procedure RestoreSnapshot(var Map: Record "Copy Key Map ori"; var Target: RecordRef)
