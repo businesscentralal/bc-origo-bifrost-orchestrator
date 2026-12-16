@@ -8,6 +8,13 @@
 - D5 (Gunnar 03.12.2026): trial never writes; regression tests only, no `ExternalEffect` flag. Limit (Architect ruling 7772439811): Masked/Password fields that Foundation does not report are outside this change.
 - Existing objects changed: codeunits 10035565 (Copy Mapping Check), Copy Msg Common; test tables 96400 (fields 5-7) and 96401 (field 13); tests 96474/96476. No new object IDs.
 
+## Unreleased — #360 (dispatcher foreground cap)
+- `Orchestrator.CopyMapping.Run` skips the 5000-row foreground cap when `GetInvocationSource()` is `Dispatcher` (a playbook step or an MCP call). Queue, Task and Direct calls above 5000 rows still answer `UseEnqueue`. The exemption does not commit and does not enqueue. `batchSize` 1–5000, the caller timeout and the Omit Commit refusal are unchanged.
+- A restricted mapping run as a playbook step above 5000 rows still answers `SetupModeRequired`. Preview nextStep stays classification-based.
+- Help and the copy contracts, in en-US and is-IS, say the cap applies unless the call comes through the dispatcher, and that an outer timeout still applies.
+- No new object IDs. Existing objects changed: codeunits 10035485, 10035486, 10035487, 10035569, 10035489, 10035576; tests 96476.
+
+
 ## Unreleased — #349 (slice 1, guidance)
 - Receipt amendment: the clean 120-row Preview help example points to foreground Run. Run help separates oversized-copy recovery from other preconditions: Enqueue only for open mappings with setup mode off; otherwise use filtered foreground slices of at most 5000 rows. Regression coverage checks the example against runtime Preview and limits queue advice to the oversized refusal. No new object IDs.
 - `Orchestrator.CopyMapping.Preview`: a clean preview now points to `Orchestrator.CopyMapping.Run` up to 5000 source rows. Above that it points to `Orchestrator.CopyMapping.Enqueue` for an open mapping, and for a restricted mapping (or while setup mode is on) to a new slice instruction: narrow the source filter to at most 5000 rows, Preview again, then Run in setup mode; repeat per part (ruling 7692003213 point 3).

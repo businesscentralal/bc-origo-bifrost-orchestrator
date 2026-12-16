@@ -30,6 +30,8 @@ codeunit 96476 "Data Copy Tests ori"
         SliceIcelandicTok: Label 'Of margar upprunafærslur fyrir eina keyrslu í forgrunni. Þrengdu upprunasíu vörpunarinnar í mest 5000 færslur, keyrðu Orchestrator.CopyMapping.Preview aftur og keyrðu svo Orchestrator.CopyMapping.Run í uppsetningarham með version og expectedCount úr þeirri forskoðun. Endurtaktu fyrir hvern hluta.', Locked = true;
         PlaybookTok: Label 'BIFT-285-PB', Locked = true;
         EnqueueTemplateTok: Label '{"code":"%1","expectedCount":2,"version":%2}', Locked = true;
+        RunAboveCapTemplateTok: Label '{"code":"%1","expectedCount":%2,"version":%3,"batchSize":5000}', Locked = true;
+        RestrictedRunTemplateTok: Label '{"code":"%1","expectedCount":%2,"version":%3}', Locked = true;
 
     /// <summary>AC05: setting the tables creates one line per normal field and matches the destination by number and type.</summary>
     [Test]
@@ -2577,7 +2579,7 @@ codeunit 96476 "Data Copy Tests ori"
         Assert.IsTrue(false, 'The child action is missing its parent field');
     end;
 
-    /// <summary>#285 AC8: above 5 000 source rows Run answers UseEnqueue and writes nothing.</summary>
+    /// <summary>#285 AC8 and #360 AC1: a non-dispatcher Run above 5000 source rows answers UseEnqueue and writes nothing. Queue and Task share this branch; Foundation does not let this app stamp those sources, and a bare argument is Direct.</summary>
     [Test]
     procedure AC285_Run_Above5000Rows_UseEnqueue()
     var
@@ -2587,9 +2589,94 @@ codeunit 96476 "Data Copy Tests ori"
     begin
         MsgSetup(Mapping, 5001);
         Mapping.Get(Mapping.ID);
-        Response := MsgDispatch("Message Type ori"::"Orchestrator.CopyMapping.Run", MsgConfirm(Mapping, 5001));
+        Response := MsgRunDirect(MsgConfirm(Mapping, 5001));
         MsgAssertRefused(Response, 'UseEnqueue');
         Assert.IsTrue(Target.IsEmpty(), 'UseEnqueue wrote nothing');
+        MsgCleanup();
+    end;
+
+    /// <summary>#360 AC4: a direct Run at or below 5000 rows still copies. The exemption adds no commit and no enqueue of its own.</summary>
+    [Test]
+    procedure Scenario_AC360_DirectAtOrBelowCap_Unchanged()
+    var
+        Mapping: Record "Copy Table Mapping ori";
+        Target: Record "Copy Marker Target ori";
+        Response: JsonObject;
+    begin
+        MsgSetup(Mapping, 2);
+        Mapping.Get(Mapping.ID);
+        Response := MsgRunDirect(MsgConfirm(Mapping, 2));
+        MsgAssertSuccess(Response);
+        Assert.AreEqual(2, Target.Count(), 'Direct run below the cap still copies');
+        MsgCleanup();
+    end;
+
+    /// <summary>#360 AC2 and AC3: a playbook step above 5000 rows on an open table runs. MCP uses the same Dispatcher source, so an MCP call above 5000 rows runs too. The run still commits per batch.</summary>
+    [Test]
+    procedure Scenario_AC360_PlaybookAbove5000_Runs()
+    var
+        Mapping: Record "Copy Table Mapping ori";
+        Target: Record "Copy Marker Target ori";
+        CopyRun: Record Origo.Bifrost.Orchestrator."Copy Table Run ori";
+        Job: Record "Job Queue Entry";
+        Lib: Codeunit "Playbook Test Library ori";
+        JobsBefore: Integer;
+        InstanceId: Guid;
+    begin
+        MsgSetup(Mapping, 5001);
+        Mapping.Get(Mapping.ID);
+        Job.SetRange("Object ID to Run", Codeunit::"Copy Table Job Queue ori");
+        JobsBefore := Job.Count();
+        Lib.CreatePlaybook('BIFT-360-RUN');
+        Lib.AddStep('BIFT-360-RUN', 10, "Playbook Step Type ori"::Action, "Message Type ori"::"Orchestrator.CopyMapping.Run",
+            StrSubstNo(RunAboveCapTemplateTok, Mapping.Code, Format(5001, 0, 9), Format(Mapping.Version, 0, 9)),
+            0, '', 0);
+        Lib.RunPlaybook('BIFT-360-RUN', InstanceId);
+        Assert.AreEqual(5001, Target.Count(), 'Playbook step copied every open row');
+        CopyRun.SetRange("Mapping ID", Mapping.ID);
+        Assert.AreEqual(1, CopyRun.Count(), 'One run');
+        CopyRun.FindFirst();
+        Assert.AreEqual(5001, CopyRun.Inserted, 'Inserted count');
+        Assert.AreEqual(2, CopyRun.Batches, 'Committed per batch');
+        Assert.AreEqual(JobsBefore, Job.Count(), 'The exemption did not enqueue');
+        Lib.Cleanup('BIFT-360-RUN');
+        MsgCleanup();
+    end;
+
+    /// <summary>#360: a restricted mapping run as a playbook step above 5000 rows answers SetupModeRequired, not UseEnqueue and not Success.</summary>
+    [Test]
+    procedure Scenario_AC360_RestrictedPlaybookAbove5000_Refuses()
+    var
+        Mapping: Record "Copy Table Mapping ori";
+        Target: Record "Copy Marker Target ori";
+        StepLog: Record "Playbook Step Log ori";
+        Bound: Codeunit "Data Copy Tests ori";
+        Lib: Codeunit "Playbook Test Library ori";
+        InstanceId: Guid;
+        Answer: Text;
+    begin
+        // The runner keeps an Action step that returns a JSON refusal; the answer is the step response.
+        MsgSetup(Mapping, 5001);
+        Mapping.Get(Mapping.ID);
+        Lib.CreatePlaybook('BIFT-360-RST');
+        Lib.AddStep('BIFT-360-RST', 10, "Playbook Step Type ori"::Action, "Message Type ori"::"Orchestrator.CopyMapping.Run",
+            StrSubstNo(RestrictedRunTemplateTok, Mapping.Code, Format(5001, 0, 9), Format(Mapping.Version, 0, 9)),
+            0, '', 0);
+        Bound.NativeSetPolicyCase(1);
+        BindSubscription(Bound);
+        Lib.RunPlaybook('BIFT-360-RST', InstanceId);
+        UnbindSubscription(Bound);
+        StepLog.SetRange("Instance ID", InstanceId);
+        Assert.AreEqual(1, StepLog.Count(), 'One playbook step');
+        StepLog.FindFirst();
+        Answer := StepLog.GetResponseReceived();
+        if Answer = '' then
+            Answer := StepLog."Error Text";
+        Assert.IsTrue(Answer.Contains('SetupModeRequired'), Answer);
+        Assert.IsFalse(Answer.Contains('UseEnqueue'), Answer);
+        Assert.IsFalse(Answer.Contains('"status":"Success"'), Answer);
+        Assert.IsTrue(Target.IsEmpty(), 'Restricted playbook step wrote nothing');
+        Lib.Cleanup('BIFT-360-RST');
         MsgCleanup();
     end;
 
@@ -2614,7 +2701,7 @@ codeunit 96476 "Data Copy Tests ori"
         AssertCleanPreviewNextStep(5001, 'Orchestrator.CopyMapping.Enqueue');
     end;
 
-    /// <summary>#349: Run above 5000 rows on an open mapping keeps UseEnqueue with the Enqueue next step, in 1033 and 1039.</summary>
+    /// <summary>#349 and #360 AC1: a direct Run above 5000 rows on an open mapping keeps UseEnqueue with the Enqueue next step, in 1033 and 1039. Queue and Task take this same non-dispatcher branch.</summary>
     [Test]
     procedure Scenario_AC349_RunOpen5001_UseEnqueueNextStep()
     var
@@ -2624,12 +2711,12 @@ codeunit 96476 "Data Copy Tests ori"
     begin
         MsgSetup(Mapping, 5001);
         Mapping.Get(Mapping.ID);
-        Response := MsgDispatch("Message Type ori"::"Orchestrator.CopyMapping.Run", MsgConfirm(Mapping, 5001));
+        Response := MsgRunDirect(MsgConfirm(Mapping, 5001));
         Assert.AreEqual('UseEnqueue', MsgText(Response, 'received'), 'received');
         Assert.AreEqual('Too many source rows for a foreground run. Use Orchestrator.CopyMapping.Enqueue.', MsgText(Response, 'nextStep'), 'English nextStep');
         SavedLanguage := GlobalLanguage();
         GlobalLanguage(1039);
-        Response := MsgDispatch("Message Type ori"::"Orchestrator.CopyMapping.Run", MsgConfirm(Mapping, 5001));
+        Response := MsgRunDirect(MsgConfirm(Mapping, 5001));
         GlobalLanguage(SavedLanguage);
         Assert.AreEqual('Of margar upprunafærslur fyrir keyrslu í forgrunni. Notaðu Orchestrator.CopyMapping.Enqueue.', MsgText(Response, 'nextStep'), 'is-IS nextStep');
         MsgCleanup();
@@ -2692,7 +2779,7 @@ codeunit 96476 "Data Copy Tests ori"
             if Recovery.Contains('Enqueue') then begin
                 QueueErrors += 1;
                 Assert.AreEqual('UseEnqueue: nothing was written.', MsgText(Entry.AsObject(), 'error'), 'Queue advice belongs only to the oversized refusal');
-                Assert.AreEqual('The mapping has more than 5000 source rows for a foreground run.', MsgText(Entry.AsObject(), 'when'), 'Queue advice applies only above the cap');
+                Assert.AreEqual('The mapping has more than 5000 source rows for a foreground run that did not come through the dispatcher (a playbook step or MCP). An outer timeout still applies.', MsgText(Entry.AsObject(), 'when'), 'Queue advice applies only above the cap');
                 Assert.IsTrue(Recovery.Contains('only for an open mapping while setup mode is off'), 'Queue eligibility');
                 Assert.IsTrue(Recovery.Contains('Otherwise narrow the source filter to at most 5000 rows'), 'Ineligible copies use bounded slices');
                 Assert.IsTrue(Recovery.Contains('Preview again, then use Orchestrator.CopyMapping.Run'), 'Slices use fresh Preview and foreground Run');
@@ -2702,7 +2789,7 @@ codeunit 96476 "Data Copy Tests ori"
         Assert.AreEqual(1, QueueErrors, 'Exactly one oversized-copy recovery mentions Enqueue');
     end;
 
-    /// <summary>#349 AC26 (ruling 7766502249 §5): with setup mode on every mapping counts as restricted, so above 5000 rows a clean Preview and Run point to the foreground slice text, never to Enqueue, in 1033 and 1039.</summary>
+    /// <summary>#349 AC26 (ruling 7766502249 §5) and #360: with setup mode on, a clean Preview above 5000 rows stays on the slice text, in 1033 and 1039. A dispatcher Run is no longer capped and is covered by Scenario_AC360_PlaybookAbove5000_Runs.</summary>
     [Test]
     procedure Scenario_AC26_SetupOn5001_PreviewAndRunPointToSlice()
     var
@@ -2712,9 +2799,7 @@ codeunit 96476 "Data Copy Tests ori"
         ApprovalRequest: JsonObject;
         ApprovalResponse: JsonObject;
         PreviewEn: JsonObject;
-        RunEn: JsonObject;
         PreviewIs: JsonObject;
-        RunIs: JsonObject;
         SavedLanguage: Integer;
     begin
         // [GIVEN] An open mapping with 5001 source rows and real setup mode with an approved source.
@@ -2727,30 +2812,22 @@ codeunit 96476 "Data Copy Tests ori"
         Commit();
         ApprovalRequest.Add('action', 'Approve');
         ApprovalResponse := MsgDispatchFrom("Message Type ori"::"Session.Source.Approve", ApprovalRequest, false, 'X-COPY349');
-        // [WHEN] Preview and Run are called in 1033 and 1039.
+        // [WHEN] Preview is called in 1033 and 1039. Preview nextStep stays classification-based.
         GlobalLanguage(1033);
         PreviewEn := MsgDispatchFrom("Message Type ori"::"Orchestrator.CopyMapping.Preview", MsgRequest(Mapping.Code, 'schema'), false, 'X-COPY349');
-        RunEn := MsgDispatchFrom("Message Type ori"::"Orchestrator.CopyMapping.Run", MsgConfirm(Mapping, 5001), false, 'X-COPY349');
         GlobalLanguage(1039);
         PreviewIs := MsgDispatchFrom("Message Type ori"::"Orchestrator.CopyMapping.Preview", MsgRequest(Mapping.Code, 'schema'), false, 'X-COPY349');
-        RunIs := MsgDispatchFrom("Message Type ori"::"Orchestrator.CopyMapping.Run", MsgConfirm(Mapping, 5001), false, 'X-COPY349');
         // End the window before assertions, including when a response is wrong.
         GlobalLanguage(SavedLanguage);
         Wizard.OpenEdit();
         Wizard.EndSetupMode.Invoke();
         Commit();
-        // [THEN] Both point to the slice text; Run keeps UseEnqueue and writes nothing.
+        // [THEN] Preview points to the slice text and writes nothing.
         MsgAssertSuccess(ApprovalResponse);
         Assert.AreEqual('Success', MsgText(PreviewEn, 'status'), 'Setup-on Preview succeeds');
         Assert.AreEqual(SliceExpectedLbl, MsgText(PreviewEn, 'nextStep'), 'English Preview slice next step');
         Assert.AreEqual(SliceIcelandicTok, MsgText(PreviewIs, 'nextStep'), 'is-IS Preview slice next step');
-        MsgAssertRefused(RunEn, 'UseEnqueue');
-        Assert.AreEqual('PreconditionFailed', MsgText(RunEn, 'code'), 'Run code');
-        Assert.AreEqual('code', MsgText(RunEn, 'parameter'), 'Run parameter');
-        Assert.AreEqual(SliceExpectedLbl, MsgText(RunEn, 'nextStep'), 'English Run slice next step');
-        MsgAssertRefused(RunIs, 'UseEnqueue');
-        Assert.AreEqual(SliceIcelandicTok, MsgText(RunIs, 'nextStep'), 'is-IS Run slice next step');
-        Assert.IsTrue(Target.IsEmpty(), 'UseEnqueue wrote nothing');
+        Assert.IsTrue(Target.IsEmpty(), 'Preview wrote nothing');
         MsgCleanup();
     end;
 
@@ -3836,6 +3913,20 @@ codeunit 96476 "Data Copy Tests ori"
     local procedure MsgDispatch(MessageType: Enum "Message Type ori"; Body: JsonObject) Response: JsonObject
     begin
         Response := MsgDispatchWith(MessageType, Body, false);
+    end;
+
+    /// <summary>Runs CopyMapping.Run on a bare argument. GetInvocationSource is Direct, the same cap branch as Queue and Task.</summary>
+    local procedure MsgRunDirect(Body: JsonObject) Response: JsonObject
+    var
+        TempArgument: Record "Message Argument ori";
+        Handler: Codeunit "Copy Msg Handler ori";
+    begin
+        TempArgument.ID := CreateGuid();
+        TempArgument.Insert();
+        TempArgument.SetRequestJson(Body);
+        Assert.AreEqual("Invocation Source ori"::Direct, TempArgument.GetInvocationSource(), 'A bare argument is Direct');
+        Handler.ExecuteRun(TempArgument);
+        Response := TempArgument.GetResponseJson();
     end;
 
     local procedure MsgDispatchOmit(MessageType: Enum "Message Type ori"; Body: JsonObject) Response: JsonObject
