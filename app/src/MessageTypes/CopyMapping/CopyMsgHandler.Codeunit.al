@@ -135,7 +135,7 @@ codeunit 10035489 "Copy Msg Handler ori"
             ResponseJson.Add('nextStep', BlockedNextTok)
         else
             if TotalIssues = 0 then
-                ResponseJson.Add('nextStep', 'Orchestrator.CopyMapping.Enqueue')
+                ResponseJson.Add('nextStep', Common.CleanPreviewNextStep(Mapping, Children, Matched))
             else
                 ResponseJson.Add('nextStep', FixNextTok);
         Argument.SetResponseJson(ResponseJson);
@@ -316,7 +316,7 @@ codeunit 10035489 "Copy Msg Handler ori"
         if not ConfirmedCheck(Argument, Common, Mapping, ExpectedCount, ConfirmedVersion, Matched) then
             exit;
         if Matched > 5000 then begin
-            Common.RespondCode(Argument, 'UseEnqueue');
+            Common.RespondTooManyRows(Argument, Mapping);
             exit;
         end;
 
