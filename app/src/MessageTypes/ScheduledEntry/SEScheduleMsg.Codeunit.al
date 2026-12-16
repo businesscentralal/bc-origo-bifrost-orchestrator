@@ -125,7 +125,7 @@ codeunit 10035581 "SE Schedule Msg ori" implements "Msg Interface ori", "Msg Dis
     begin
         Steps.Add(ContractMgt.WorkflowStep('Orchestrator.Entry.Register', 'Bring a Job Queue Entry under orchestrator control, or skip this when the orchestrator entry already exists.'));
         Steps.Add(ContractMgt.WorkflowStep('Data.Records.Set', 'To resume a blocked entry, ask an administrator to set Blocked = false on the Scheduled Entry Card in Business Central. Data.Records.Set remains subject to the change log write guard.'));
-        Steps.Add(ContractMgt.WorkflowStep('Orchestrator.Entry.Schedule', 'Rebuild its Job Queue schedule with data.id = the Scheduled Entry row''s SystemId, not its ID primary key. A future earliest start can defer queue creation.'));
+        Steps.Add(ContractMgt.WorkflowStep('Orchestrator.Entry.Schedule', 'Rebuild its Job Queue schedule with data.id = the Scheduled Entry row''s SystemId, not its ID primary key. The Job Queue Entry is created immediately, also for a future earliest start; it then runs at that start, not before.'));
         Steps.Add(ContractMgt.WorkflowStep('Orchestrator.Status.Get', 'Check that the orchestrator itself is running.'));
         Workflow.Add('steps', Steps);
         exit(true);

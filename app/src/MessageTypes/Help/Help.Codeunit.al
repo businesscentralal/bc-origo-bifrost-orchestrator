@@ -92,7 +92,7 @@ codeunit 10035576 "Help ori"
         O.AppendLine('- Schedule an entry → `Orchestrator.Entry.Schedule`');
         O.AppendLine('- ' + OwnerGuideLbl);
         O.AppendLine('- Pause a scheduled playbook or entry → ask an administrator to set `Blocked = true` on the Scheduled Entry Card in Business Central. Validation deletes the linked Job Queue Entry, not the schedule row. Never write or delete the Job Queue Entry yourself.');
-        O.AppendLine('- Resume a paused entry → ask an administrator to clear `Blocked = false` on the Scheduled Entry Card in Business Central, then call `Orchestrator.Entry.Schedule` with `data.id` = the schedule row''s `SystemId` (not its `ID`). A future earliest start does not guarantee immediate queue creation.');
+        O.AppendLine('- Resume a paused entry → ask an administrator to clear `Blocked = false` on the Scheduled Entry Card in Business Central, then call `Orchestrator.Entry.Schedule` with `data.id` = the schedule row''s `SystemId` (not its `ID`). The Job Queue Entry is created immediately, also for a future earliest start; it then runs at that start, not before.');
         O.AppendLine('- Retire a playbook → follow the retirement section after "Scheduling Playbooks" below.');
         O.AppendLine('- Build a workflow → read "Building a playbook safely" and "Worked Playbook Examples" below first, then create the playbook + steps via `Data.Records.Set` with every step disabled, and set request templates with `@` workspace references');
         O.AppendLine('- Run a workflow → `Orchestrator.Playbook.Run`');
@@ -1182,7 +1182,7 @@ codeunit 10035576 "Help ori"
         O.AppendLine('4. Optionally delete the blocked `Scheduled Entry ori` row last.');
         O.AppendLine('');
         O.AppendLine('Never delete a playbook header while a scheduled entry is live. Never edit, put on hold or delete the Job Queue Entry directly to pause or retire a playbook: the scheduler can recreate or restart it.');
-        O.AppendLine('To resume instead of retiring, ask an administrator to clear `Blocked = false` on the Scheduled Entry Card in Business Central for the same schedule row, then call `Orchestrator.Entry.Schedule` with `data.id` = its `SystemId`, not its `ID` primary key. A future earliest start can defer queue creation.');
+        O.AppendLine('To resume instead of retiring, ask an administrator to clear `Blocked = false` on the Scheduled Entry Card in Business Central for the same schedule row, then call `Orchestrator.Entry.Schedule` with `data.id` = its `SystemId`, not its `ID` primary key. The Job Queue Entry is created immediately, also for a future earliest start; it then runs at that start, not before.');
         O.AppendLine('');
     end;
 
@@ -1416,7 +1416,7 @@ codeunit 10035576 "Help ori"
         O.AppendLine('| Scheduled | Scheduled | Boolean | FlowField, read-only: a matching Job Queue Entry exists |');
         O.AppendLine('| Status | Status | Option | FlowField, read-only: Ready, In Process, Error, On Hold, Finished, On Hold with Inactivity Timeout; queue status, meaningful only when Scheduled = true |');
         O.AppendLine('| Record ID to Process | RecordIDtoProcess | RecordId | Record passed to the scheduled object |');
-        O.AppendLine('| Earliest Start Date/Time | EarliestStartDate_Time | DateTime | A future start can defer queue creation |');
+        O.AppendLine('| Earliest Start Date/Time | EarliestStartDate_Time | DateTime | `Orchestrator.Entry.Schedule` creates the Job Queue Entry immediately and it runs at this start; the scheduler loop recreates a missing Job Queue Entry only once this start is reached |');
         O.AppendLine('| Object Type to Run | ObjectTypetoRun | Option | Report (3), Codeunit (5); unnamed slots 0, 1, 2, 4; default Report |');
         O.AppendLine('| Object ID to Run | ObjectIDtoRun | Integer | BC object ID |');
         O.AppendLine('| Object Caption to Run | ObjectCaptiontoRun | Text[250] | FlowField, read-only: object caption |');
