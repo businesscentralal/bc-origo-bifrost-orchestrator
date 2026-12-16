@@ -1,5 +1,7 @@
 namespace Origo.Bifrost.Orchestrator;
 
+using System.IO;
+
 /// <summary>
 /// Raises the events around the use of table mappings and around a data copy
 /// (port of Tools for Power Users "Copy Table Events").
@@ -7,6 +9,21 @@ namespace Origo.Bifrost.Orchestrator;
 codeunit 10035623 "Copy Table Events ori"
 {
     Access = Public;
+    Permissions = tabledata "Copy Key Map ori" = rd;
+
+    /// <summary>#353: key map rows of a Data Exchange entry never outlive the entry.</summary>
+    [EventSubscriber(ObjectType::Table, Database::"Data Exch.", OnAfterDeleteEvent, '', false, false)]
+    local procedure DeleteKeyMapRowsOnDataExchDelete(var Rec: Record "Data Exch."; RunTrigger: Boolean)
+    var
+        KeyMap: Record "Copy Key Map ori";
+    begin
+        if Rec.IsTemporary() then
+            exit;
+        KeyMap.SetCurrentKey("Data Exch. Entry No.");
+        KeyMap.SetRange("Data Exch. Entry No.", Rec."Entry No.");
+        if not KeyMap.IsEmpty() then
+            KeyMap.DeleteAll();
+    end;
 
     /// <summary>Raised when a table mapping list or job opens, before any mapping is used.</summary>
     /// <param name="Progress">The progress dialog of the run.</param>

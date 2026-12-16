@@ -70,6 +70,17 @@ codeunit 10035488 "Copy Msg Common ori"
         exit(true);
     end;
 
+    /// <summary>#353: a Data Exchange Line mapping needs an entry; the entry parameter arrives with #354, Enqueue with #356. Returns true when it answered.</summary>
+    internal procedure RefuseDataExchange(var Argument: Record "Message Argument ori"; Mapping: Record "Copy Table Mapping ori"): Boolean
+    var
+        MappingCheck: Codeunit "Copy Mapping Check ori";
+    begin
+        if not MappingCheck.IsDataExch(Mapping) then
+            exit(false);
+        Argument.RespondWithError("Bifrost Error Code ori"::InvalidParameter, DataExchangeErr, 'code', Mapping.Code, CodeExpectedTok, DataExchangeNextTok);
+        exit(true);
+    end;
+
     internal procedure RespondNotFound(var Argument: Record "Message Argument ori")
     begin
         Argument.RespondWithError("Bifrost Error Code ori"::RecordNotFound, NotFoundErr, 'code', '', CodeExpectedTok, NotFoundNextTok);
@@ -438,6 +449,8 @@ codeunit 10035488 "Copy Msg Common ori"
         WorkTrial: Boolean;
         WorkOmitCommit: Boolean;
         NotFoundErr: Label 'The copy mapping or run was not found.', Comment = 'is-IS=Afritunarvörpun eða keyrsla fannst ekki.';
+        DataExchangeErr: Label 'A mapping with the source kind Data Exchange Line cannot be previewed, run or enqueued yet.', Comment = 'is-IS=Ekki er enn hægt að forskoða, keyra eða setja í biðröð vörpun með upprunategundina gagnaskiptalína.';
+        DataExchangeNextTok: Label 'The entry parameter for Data Exchange Line mappings arrives with story #354 (Enqueue with #356). Use a mapping with the source kind Table until then.', Comment = 'is-IS=Færslubreytan fyrir gagnaskiptalínuvarpanir kemur með sögu #354 (biðröð með #356). Notaðu vörpun með upprunategundina Tafla þangað til.';
         NotFoundNextTok: Label 'Send the code of a mapping that you saved yourself, or the runId of one of your own runs.', Comment = 'is-IS=Sendu kóða vörpunar sem þú vistaðir sjálf/ur, eða keyrslukenni þinnar eigin keyrslu.';
         CodeExpectedTok: Label 'the code of one of your own copy mappings', Comment = 'is-IS=kóði einnar af þínum eigin afritunarvörpunum';
         MissingCodeErr: Label 'Parameter "code" is required.', Comment = 'is-IS=Færibreytan "code" er nauðsynleg.';

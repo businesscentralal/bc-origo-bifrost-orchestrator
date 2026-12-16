@@ -14205,6 +14205,144 @@
           <note from="Developer" annotates="general" priority="2">is-IS=Bifröst töflugögn lestur</note>
           <note from="Xliff Generator" annotates="general" priority="3">PermissionSet BIFROST TblRead ori - Property Caption</note>
         </trans-unit>
+        <trans-unit id="Table 3071851449 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Copy Column Buffer</source>
+          <target>Dálkabuffer afritunar</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Dálkabuffer afritunar</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table Copy Column Buffer ori - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Table 3071851449 - Field 1389794395 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Column No.</source>
+          <target>Dálkanúmer</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Dálkanúmer</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table Copy Column Buffer ori - Field Column No. - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Table 3071851449 - Field 2115749376 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Overflow</source>
+          <target>Umfram lengd</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Umfram lengd</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table Copy Column Buffer ori - Field Overflow - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Table 3071851449 - Field 1131619133 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Value</source>
+          <target>Gildi</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Gildi</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table Copy Column Buffer ori - Field Value - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Table 3071851449 - Field 2453223020 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Value Blob</source>
+          <target>Gildi (blob)</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Gildi (blob)</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table Copy Column Buffer ori - Field Value Blob - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Table 1665633078 - Field 4135611573 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Data Exch. Entry No.</source>
+          <target>Færslunúmer gagnaskipta</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Færslunúmer gagnaskipta</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table Copy Key Map ori - Field Data Exch. Entry No. - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Table 4188658997 - NamedType 2963218679" size-unit="char" translate="yes" xml:space="preserve">
+          <source>InvalidRule: the source table of a Data Exchange Line mapping is always Data Exch. Field. Next step: leave the source table as it is, or set the source kind to Table.</source>
+          <target>InvalidRule: upprunataflan í gagnaskiptalínuvörpun er alltaf Data Exch. Field. Næsta skref: láttu upprunatöfluna vera eða stilltu upprunategund á Tafla.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=InvalidRule: upprunataflan í gagnaskiptalínuvörpun er alltaf Data Exch. Field. Næsta skref: láttu upprunatöfluna vera eða stilltu upprunategund á Tafla.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table Copy Table Mapping ori - NamedType DataExchTableErr</note>
+        </trans-unit>
+        <trans-unit id="Table 4188658997 - Field 2642766006 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Specifies the data exchange definition that the source entry must use. Used only when the source kind is Data Exchange Line.</source>
+          <target>Tilgreinir gagnaskiptaskilgreininguna sem upprunafærslan verður að nota. Aðeins notað þegar upprunategund er gagnaskiptalína.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Tilgreinir gagnaskiptaskilgreininguna sem upprunafærslan verður að nota. Aðeins notað þegar upprunategund er gagnaskiptalína.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table Copy Table Mapping ori - Field Data Exch. Def Code - Property ToolTip</note>
+        </trans-unit>
+        <trans-unit id="Table 4188658997 - Field 2642766006 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Data Exch. Def Code</source>
+          <target>Kóði gagnaskiptaskilgreiningar</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Kóði gagnaskiptaskilgreiningar</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table Copy Table Mapping ori - Field Data Exch. Def Code - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Table 4188658997 - Field 1276863776 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Specifies the line definition whose lines are the source rows. Used only when the source kind is Data Exchange Line.</source>
+          <target>Tilgreinir línuskilgreininguna sem línurnar koma úr. Aðeins notað þegar upprunategund er gagnaskiptalína.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Tilgreinir línuskilgreininguna sem línurnar koma úr. Aðeins notað þegar upprunategund er gagnaskiptalína.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table Copy Table Mapping ori - Field Data Exch. Line Def Code - Property ToolTip</note>
+        </trans-unit>
+        <trans-unit id="Table 4188658997 - Field 1276863776 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Data Exch. Line Def Code</source>
+          <target>Kóði línuskilgreiningar gagnaskipta</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Kóði línuskilgreiningar gagnaskipta</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table Copy Table Mapping ori - Field Data Exch. Line Def Code - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Table 4188658997 - Field 4231333639 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Specifies whether the source is a table or one line definition of a Data Exchange entry. Data Exchange Line reads Data Exch. Field rows and the source rule field is a column number.</source>
+          <target>Tilgreinir hvort upprunagögn eru tafla eða ein línuskilgreining gagnaskiptafærslu. Gagnaskiptalína les Data Exch. Field raðir og upprunareitur reglunnar er dálkanúmer.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Tilgreinir hvort upprunagögn eru tafla eða ein línuskilgreining gagnaskiptafærslu. Gagnaskiptalína les Data Exch. Field raðir og upprunareitur reglunnar er dálkanúmer.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table Copy Table Mapping ori - Field Source Kind - Property ToolTip</note>
+        </trans-unit>
+        <trans-unit id="Table 4188658997 - Field 4231333639 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Source Kind</source>
+          <target>Tegund upprunagagna</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Tegund upprunagagna</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table Copy Table Mapping ori - Field Source Kind - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 4162871117 - NamedType 745364815" size-unit="char" translate="yes" xml:space="preserve">
+          <source>InvalidRule: column %1 is not a column of line definition %2. Next step: use a column number from the line definition (Data Exch. Column Def).</source>
+          <target>InvalidRule: dálkur %1 er ekki dálkur í línuskilgreiningu %2. Næsta skref: notaðu dálkanúmer úr línuskilgreiningunni (Data Exch. Column Def).</target>
+          <note from="Developer" annotates="general" priority="2">%1 = column number, %2 = line definition code, is-IS=InvalidRule: dálkur %1 er ekki dálkur í línuskilgreiningu %2. Næsta skref: notaðu dálkanúmer úr línuskilgreiningunni (Data Exch. Column Def).</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Copy Mapping Check ori - NamedType DataExchColumnErr</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 4162871117 - NamedType 2451549652" size-unit="char" translate="yes" xml:space="preserve">
+          <source>InvalidRule: Match Strategy KeyMap is not available for a Data Exchange Line source, because source identifiers are new for every entry. Next step: use PrimaryKey or Fields matching.</source>
+          <target>InvalidRule: pörunaraðferðin KeyMap er ekki í boði fyrir gagnaskiptalínu þar sem upprunakenni eru ný fyrir hverja færslu. Næsta skref: notaðu PrimaryKey eða Fields pörun.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=InvalidRule: pörunaraðferðin KeyMap er ekki í boði fyrir gagnaskiptalínu þar sem upprunakenni eru ný fyrir hverja færslu. Næsta skref: notaðu PrimaryKey eða Fields pörun.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Copy Mapping Check ori - NamedType DataExchKeyMapErr</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 4162871117 - NamedType 1667989801" size-unit="char" translate="yes" xml:space="preserve">
+          <source>InvalidRule: ParentKey on a Data Exchange Line source needs an XML definition, a parent Data Exchange Line mapping with the same definition and another line definition, and no source column. Next step: use a parent mapping on the header line definition of the XML definition and leave the source field empty; flat files (CSV, fixed width) have no parent lines.</source>
+          <target>InvalidRule: ParentKey á gagnaskiptalínu þarf XML skilgreiningu, foreldravörpun með sömu skilgreiningu og aðra línuskilgreiningu og engan upprunadálk. Næsta skref: notaðu foreldravörpun á hauslínuskilgreiningu XML skilgreiningarinnar og hafðu upprunareit tóman; flatar skrár (CSV, fastlengd) hafa engar foreldralínur.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=InvalidRule: ParentKey á gagnaskiptalínu þarf XML skilgreiningu, foreldravörpun með sömu skilgreiningu og aðra línuskilgreiningu og engan upprunadálk. Næsta skref: notaðu foreldravörpun á hauslínuskilgreiningu XML skilgreiningarinnar og hafðu upprunareit tóman; flatar skrár (CSV, fastlengd) hafa engar foreldralínur.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Copy Mapping Check ori - NamedType DataExchParentErr</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 4162871117 - NamedType 293366824" size-unit="char" translate="yes" xml:space="preserve">
+          <source>InvalidRule: a Data Exchange Line mapping needs an existing data exchange definition and one of its line definitions, and no source view or filter; a Table mapping has neither code. Next step: set both codes, or clear them, and clear the source view and filter.</source>
+          <target>InvalidRule: gagnaskiptalínuvörpun þarf til gagnaskiptaskilgreiningu og eina línuskilgreiningu hennar og enga upprunasýn eða síu; töfluvörpun hefur hvorugan kóðann. Næsta skref: stilltu báða kóðana eða hreinsaðu þá og hreinsaðu upprunasýn og síu.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=InvalidRule: gagnaskiptalínuvörpun þarf til gagnaskiptaskilgreiningu og eina línuskilgreiningu hennar og enga upprunasýn eða síu; töfluvörpun hefur hvorugan kóðann. Næsta skref: stilltu báða kóðana eða hreinsaðu þá og hreinsaðu upprunasýn og síu.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Copy Mapping Check ori - NamedType DataExchSetupErr</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 4162871117 - NamedType 1003640730" size-unit="char" translate="yes" xml:space="preserve">
+          <source>InvalidRule: the source kind and the data exchange codes cannot change while the mapping has rules. Next step: delete the rules first.</source>
+          <target>InvalidRule: ekki er hægt að breyta upprunategund og gagnaskiptakóðum meðan vörpunin hefur reglur. Næsta skref: eyddu reglunum fyrst.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=InvalidRule: ekki er hægt að breyta upprunategund og gagnaskiptakóðum meðan vörpunin hefur reglur. Næsta skref: eyddu reglunum fyrst.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Copy Mapping Check ori - NamedType SourceChangeErr</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 790225063 - NamedType 358549002" size-unit="char" translate="yes" xml:space="preserve">
+          <source>A mapping with the source kind Data Exchange Line cannot be previewed, run or enqueued yet.</source>
+          <target>Ekki er enn hægt að forskoða, keyra eða setja í biðröð vörpun með upprunategundina gagnaskiptalína.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Ekki er enn hægt að forskoða, keyra eða setja í biðröð vörpun með upprunategundina gagnaskiptalína.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Copy Msg Common ori - NamedType DataExchangeErr</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 790225063 - NamedType 4189509768" size-unit="char" translate="yes" xml:space="preserve">
+          <source>The entry parameter for Data Exchange Line mappings arrives with story #354 (Enqueue with #356). Use a mapping with the source kind Table until then.</source>
+          <target>Færslubreytan fyrir gagnaskiptalínuvarpanir kemur með sögu #354 (biðröð með #356). Notaðu vörpun með upprunategundina Tafla þangað til.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Færslubreytan fyrir gagnaskiptalínuvarpanir kemur með sögu #354 (biðröð með #356). Notaðu vörpun með upprunategundina Tafla þangað til.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Copy Msg Common ori - NamedType DataExchangeNextTok</note>
+        </trans-unit>
+        <trans-unit id="Enum 4194747600 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Copy Source Kind</source>
+          <target>Tegund upprunagagna afritunar</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Tegund upprunagagna afritunar</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Enum Copy Source Kind ori - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Enum 4194747600 - EnumValue 765534799 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Data Exchange Line</source>
+          <target>Lína gagnaskipta</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Lína gagnaskipta</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Enum Copy Source Kind ori - EnumValue Data Exchange Line - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Enum 4194747600 - EnumValue 1500409770 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Table</source>
+          <target>Tafla</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Tafla</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Enum Copy Source Kind ori - EnumValue Table - Property Caption</note>
+        </trans-unit>
       </group>
     </body>
   </file>

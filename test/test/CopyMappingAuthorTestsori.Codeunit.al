@@ -1324,6 +1324,60 @@ codeunit 96474 "Copy Mapping Author Tests ori"
     end;
 
     /// <summary>Runs Preview simulate and trial, Run and Enqueue on a mapping and returns their counts as one comparable line; removes the scheduled job.</summary>
+    /// <summary>#353 AC5/AC6: Data Exchange Line authoring: unknown column, KeyMap, missing codes, kind change with rules, flat ParentKey, classification.</summary>
+    [Test]
+    procedure AC353_DataExchangeAuthoring()
+    var
+        Fixture: Codeunit "Data Copy Tests ori";
+        MappingCheck: Codeunit "Copy Mapping Check ori";
+        First: Record "Copy Table Mapping ori";
+        Second: Record "Copy Table Mapping ori";
+        Bad: Record "Copy Table Mapping ori";
+        Rule: Record "Copy Field Rule ori";
+    begin
+        Fixture.ExchCleanup();
+        Fixture.ExchCreateDef('T353F', false, 'LINE', 2);
+        Fixture.ExchMapping(First, 'T353M1', 'T353F', 'LINE');
+        Fixture.ExchMapping(Second, 'T353M2', 'T353F', 'LINE');
+        Commit();
+        // AC5: a column that the definition does not have is refused with a next step.
+        asserterror Fixture.ExchRule(First, 99, 3, 0, '', '');
+        Assert.ExpectedError('Next step: use a column number');
+        Fixture.ExchRule(First, 1, 1, 0, '', '');
+        Fixture.ExchRule(First, 2, 3, 0, '', '');
+        Commit();
+        // KeyMap is not available: source identifiers are new for every entry.
+        First.Get(First.ID);
+        First."Match Strategy" := First."Match Strategy"::KeyMap;
+        asserterror First.Modify(true);
+        Assert.ExpectedError('PrimaryKey or Fields');
+        // The kind and the codes cannot change while rules exist.
+        Rule.SetRange("Mapping ID", First.ID);
+        Assert.AreEqual(2, Rule.Count(), 'Two rules exist');
+        First.Get(First.ID);
+        Assert.AreEqual(First."Source Kind"::"Data Exchange Line", First."Source Kind", 'Stored kind');
+        First."Source Kind" := First."Source Kind"::Table;
+        First."Data Exch. Def Code" := '';
+        First."Data Exch. Line Def Code" := '';
+        asserterror First.Modify(true);
+        Assert.ExpectedError('delete the rules first');
+        // A Data Exchange Line mapping needs both codes.
+        Bad.Init();
+        Bad.ID := CreateGuid();
+        Bad.Code := 'T353BAD';
+        Bad.Validate("Source Kind", Bad."Source Kind"::"Data Exchange Line");
+        Bad.Validate("Destination Table ID", Database::"Copy Exch Target ori");
+        asserterror Bad.Insert(true);
+        Assert.ExpectedError('set both codes');
+        // ParentKey is refused for flat definitions (CSV, fixed width).
+        asserterror Fixture.ExchRule(First, 0, 2, 1, 'T353M2', 'Code');
+        Assert.ExpectedError('flat files');
+        // Column numbers that equal field numbers of table 1221 classify like its Value fields, never as a field number.
+        First.Get(First.ID);
+        Assert.IsFalse(MappingCheck.IsRestrictedMapping(First), 'Plain definition columns are not restricted');
+        Fixture.ExchCleanup();
+    end;
+
     local procedure MessageCounts(MappingId: Guid) Result: Text
     var
         Mapping: Record "Copy Table Mapping ori";
