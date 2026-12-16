@@ -153,7 +153,7 @@ codeunit 10035569 "Copy Preview Msg ori" implements "Msg Interface ori", "Msg Di
     var
         Parts: Codeunit "Orch B1 Contract Parts ori";
     begin
-        Parts.Example(Examples, 'Preview', '{"type":"Orchestrator.CopyMapping.Preview","data":{"code":"LEGACY1","level":"simulate"}}', '{"status":"Success","code":"LEGACY1","level":"simulate","blocked":false,"version":3,"expectedCount":120,"counts":{"sourceMatched":120,"evaluated":120,"wouldInsert":120,"wouldModify":0,"wouldSkip":0,"wouldFail":0},"issues":[],"nextStep":"Orchestrator.CopyMapping.Enqueue"}');
+        Parts.Example(Examples, 'Preview', '{"type":"Orchestrator.CopyMapping.Preview","data":{"code":"LEGACY1","level":"simulate"}}', '{"status":"Success","code":"LEGACY1","level":"simulate","blocked":false,"version":3,"expectedCount":120,"counts":{"sourceMatched":120,"evaluated":120,"wouldInsert":120,"wouldModify":0,"wouldSkip":0,"wouldFail":0},"issues":[],"nextStep":"Orchestrator.CopyMapping.Run"}');
         exit(true);
     end;
 

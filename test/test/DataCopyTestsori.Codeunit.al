@@ -2635,6 +2635,73 @@ codeunit 96476 "Data Copy Tests ori"
         MsgCleanup();
     end;
 
+    /// <summary>#349 receipt 7769586032: the clean 120-row help example agrees with a real simulate Preview below the foreground cap.</summary>
+    [Test]
+    procedure Scenario_AC25_HelpExample120Rows_MatchesPreviewRun()
+    var
+        Mapping: Record "Copy Table Mapping ori";
+        PreviewMsg: Codeunit "Copy Preview Msg ori";
+        Examples: JsonArray;
+        ExampleToken: JsonToken;
+        ResponseToken: JsonToken;
+        ExampleResponse: JsonObject;
+        ActualResponse: JsonObject;
+        Rows: Integer;
+    begin
+        // Story #349, AC25 | Time: None | Risk: Preview example must follow the runtime cap.
+        // [GIVEN] The published clean simulate example, including its effective row count.
+        PreviewMsg.GetExamples(Examples);
+        Assert.AreEqual(1, Examples.Count(), 'One Preview example');
+        Examples.Get(0, ExampleToken);
+        ExampleToken.AsObject().Get('response', ResponseToken);
+        ExampleResponse := ResponseToken.AsObject();
+        Rows := ExampleResponse.GetInteger('expectedCount');
+        Assert.AreEqual(120, Rows, 'Example row count');
+        Assert.IsTrue(Rows <= 5000, 'Example is inside the foreground cap');
+        Assert.IsFalse(ExampleResponse.GetBoolean('blocked'), 'Example is unblocked');
+        Assert.AreEqual(0, ExampleResponse.GetArray('issues').Count(), 'Example is clean');
+        MsgSetup(Mapping, Rows);
+        // [WHEN] The same number of rows is previewed with simulate.
+        ActualResponse := MsgDispatch("Message Type ori"::"Orchestrator.CopyMapping.Preview", MsgRequest(Mapping.Code, 'simulate'));
+        // [THEN] The example and the runtime both direct this clean result to foreground Run.
+        MsgAssertSuccess(ActualResponse);
+        Assert.AreEqual(Rows, ActualResponse.GetInteger('expectedCount'), 'Runtime row count');
+        Assert.AreEqual(0, ActualResponse.GetArray('issues').Count(), 'Runtime is clean');
+        Assert.AreEqual('Orchestrator.CopyMapping.Run', MsgText(ExampleResponse, 'nextStep'), 'Help example next step');
+        Assert.AreEqual(MsgText(ActualResponse, 'nextStep'), MsgText(ExampleResponse, 'nextStep'), 'Example follows runtime guidance');
+        MsgCleanup();
+    end;
+
+    /// <summary>#349 receipt 7769586032: queue recovery is confined to oversized open/setup-off copies, with foreground slicing otherwise.</summary>
+    [Test]
+    procedure Scenario_AC26_RunHelpRecovery_QueuesOnlyEligibleOversize()
+    var
+        RunMsg: Codeunit "Copy Run Msg ori";
+        Errors: JsonArray;
+        Entry: JsonToken;
+        Recovery: Text;
+        QueueErrors: Integer;
+    begin
+        // Story #349, AC26 | Time: None | Risk: Shared recovery must not bypass a policy refusal.
+        // [GIVEN] All published Run error/recovery pairs.
+        RunMsg.GetErrors(Errors);
+        // [WHEN] Each recovery is inspected, including the shared preconditions and count mismatch.
+        foreach Entry in Errors do begin
+            Recovery := MsgText(Entry.AsObject(), 'fix');
+            // [THEN] Only UseEnqueue recommends queueing, with all eligibility conditions and a slice fallback.
+            if Recovery.Contains('Enqueue') then begin
+                QueueErrors += 1;
+                Assert.AreEqual('UseEnqueue: nothing was written.', MsgText(Entry.AsObject(), 'error'), 'Queue advice belongs only to the oversized refusal');
+                Assert.AreEqual('The mapping has more than 5000 source rows for a foreground run.', MsgText(Entry.AsObject(), 'when'), 'Queue advice applies only above the cap');
+                Assert.IsTrue(Recovery.Contains('only for an open mapping while setup mode is off'), 'Queue eligibility');
+                Assert.IsTrue(Recovery.Contains('Otherwise narrow the source filter to at most 5000 rows'), 'Ineligible copies use bounded slices');
+                Assert.IsTrue(Recovery.Contains('Preview again, then use Orchestrator.CopyMapping.Run'), 'Slices use fresh Preview and foreground Run');
+                Assert.IsTrue(Recovery.Contains('restricted mappings need setup mode'), 'Restricted slices require setup mode');
+            end;
+        end;
+        Assert.AreEqual(1, QueueErrors, 'Exactly one oversized-copy recovery mentions Enqueue');
+    end;
+
     /// <summary>#349 AC26 (ruling 7766502249 §5): with setup mode on every mapping counts as restricted, so above 5000 rows a clean Preview and Run point to the foreground slice text, never to Enqueue, in 1033 and 1039.</summary>
     [Test]
     procedure Scenario_AC26_SetupOn5001_PreviewAndRunPointToSlice()
