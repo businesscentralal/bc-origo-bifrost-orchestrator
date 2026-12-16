@@ -1555,8 +1555,8 @@ codeunit 96474 "Copy Mapping Author Tests ori"
 
     local procedure Z5Refusal(Transform: Text; Argument: Text; var Response: JsonObject; var MappingId: Guid)
     var
-        Hooks: Codeunit "Copy Mapping Author Tests ori";
         Source: Record "Copy Marker Source ori";
+        Hooks: Codeunit "Copy Mapping Author Tests ori";
     begin
         Initialize();
         ClearMarkerRows();
