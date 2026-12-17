@@ -1323,17 +1323,28 @@ codeunit 96474 "Copy Mapping Author Tests ori"
         Commit();
     end;
 
-    /// <summary>Runs Preview simulate and trial, Run and Enqueue on a mapping and returns their counts as one comparable line; removes the scheduled job.</summary>
-    /// <summary>#353 AC5/AC6: Data Exchange Line authoring: unknown column, KeyMap, missing codes, kind change with rules, flat ParentKey, classification.</summary>
+    /// <summary>#353 AC5/AC6: Data Exchange Line authoring in 1033 and 1039: unknown column, KeyMap, missing codes, kind change with rules, flat ParentKey, classification.</summary>
     [Test]
     procedure AC353_DataExchangeAuthoring()
     var
-        Fixture: Codeunit "Data Copy Tests ori";
-        MappingCheck: Codeunit "Copy Mapping Check ori";
+        PreviousLanguage: Integer;
+    begin
+        PreviousLanguage := GlobalLanguage();
+        GlobalLanguage(1033);
+        DataExchangeAuthoringScenario();
+        GlobalLanguage(1039);
+        DataExchangeAuthoringScenario();
+        GlobalLanguage(PreviousLanguage);
+    end;
+
+    local procedure DataExchangeAuthoringScenario()
+    var
         First: Record "Copy Table Mapping ori";
         Second: Record "Copy Table Mapping ori";
         Bad: Record "Copy Table Mapping ori";
         Rule: Record "Copy Field Rule ori";
+        Fixture: Codeunit "Data Copy Tests ori";
+        MappingCheck: Codeunit "Copy Mapping Check ori";
     begin
         Fixture.ExchCleanup();
         Fixture.ExchCreateDef('T353F', false, 'LINE', 2);
@@ -1342,7 +1353,7 @@ codeunit 96474 "Copy Mapping Author Tests ori"
         Commit();
         // AC5: a column that the definition does not have is refused with a next step.
         asserterror Fixture.ExchRule(First, 99, 3, 0, '', '');
-        Assert.ExpectedError('Next step: use a column number');
+        ExpectedLocalizedError('Next step: use a column number', 'Næsta skref: notaðu dálkanúmer');
         Fixture.ExchRule(First, 1, 1, 0, '', '');
         Fixture.ExchRule(First, 2, 3, 0, '', '');
         Commit();
@@ -1350,7 +1361,7 @@ codeunit 96474 "Copy Mapping Author Tests ori"
         First.Get(First.ID);
         First."Match Strategy" := First."Match Strategy"::KeyMap;
         asserterror First.Modify(true);
-        Assert.ExpectedError('PrimaryKey or Fields');
+        ExpectedLocalizedError('Next step: use PrimaryKey or Fields', 'Næsta skref: notaðu PrimaryKey eða Fields');
         // The kind and the codes cannot change while rules exist.
         Rule.SetRange("Mapping ID", First.ID);
         Assert.AreEqual(2, Rule.Count(), 'Two rules exist');
@@ -1360,7 +1371,7 @@ codeunit 96474 "Copy Mapping Author Tests ori"
         First."Data Exch. Def Code" := '';
         First."Data Exch. Line Def Code" := '';
         asserterror First.Modify(true);
-        Assert.ExpectedError('delete the rules first');
+        ExpectedLocalizedError('Next step: delete the rules first', 'Næsta skref: eyddu reglunum fyrst');
         // A Data Exchange Line mapping needs both codes.
         Bad.Init();
         Bad.ID := CreateGuid();
@@ -1368,16 +1379,27 @@ codeunit 96474 "Copy Mapping Author Tests ori"
         Bad.Validate("Source Kind", Bad."Source Kind"::"Data Exchange Line");
         Bad.Validate("Destination Table ID", Database::"Copy Exch Target ori");
         asserterror Bad.Insert(true);
-        Assert.ExpectedError('set both codes');
+        ExpectedLocalizedError('Next step: set both codes', 'Næsta skref: stilltu báða kóðana');
         // ParentKey is refused for flat definitions (CSV, fixed width).
         asserterror Fixture.ExchRule(First, 0, 2, 1, 'T353M2', 'Code');
-        Assert.ExpectedError('flat files');
+        ExpectedLocalizedError('flat files (CSV, fixed width) have no parent lines', 'flatar skrár (CSV, fastlengd) hafa engar foreldralínur');
         // Column numbers that equal field numbers of table 1221 classify like its Value fields, never as a field number.
         First.Get(First.ID);
         Assert.IsFalse(MappingCheck.IsRestrictedMapping(First), 'Plain definition columns are not restricted');
         Fixture.ExchCleanup();
+        Commit();
     end;
 
+    /// <summary>Asserts the last error in the session language: the English text under 1033, the Icelandic text under 1039.</summary>
+    local procedure ExpectedLocalizedError(English: Text; Icelandic: Text)
+    begin
+        if GlobalLanguage() = 1039 then
+            Assert.ExpectedError(Icelandic)
+        else
+            Assert.ExpectedError(English);
+    end;
+
+    /// <summary>Runs Preview simulate and trial, Run and Enqueue on a mapping and returns their counts as one comparable line; removes the scheduled job.</summary>
     local procedure MessageCounts(MappingId: Guid) Result: Text
     var
         Mapping: Record "Copy Table Mapping ori";

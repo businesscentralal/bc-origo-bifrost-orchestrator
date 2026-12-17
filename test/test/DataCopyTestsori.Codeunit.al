@@ -1319,6 +1319,70 @@ codeunit 96476 "Data Copy Tests ori"
         ExchCleanup();
     end;
 
+    /// <summary>#353 added AC (comment 7692720485, ruling 7781981424 point 7): a flat CSV entry produced from a query result, whose definition carries the query column names, pivots, previews and runs like an uploaded CSV.</summary>
+    [Test]
+    procedure AC353_QueryCsvPivot()
+    var
+        Mapping: Record "Copy Table Mapping ori";
+        CopyRun: Record Origo.Bifrost.Orchestrator."Copy Table Run ori";
+        Target: Record "Copy Exch Target ori";
+        ColumnDef: Record "Data Exch. Column Def";
+        TempIssues: Record Origo.Bifrost.Orchestrator."Copy Table Run Issue ori" temporary;
+        Engine: Codeunit "Internal Copy Table ori";
+        EmptyId: Guid;
+        EntryNo: Integer;
+        WouldInsert: Integer;
+        WouldModify: Integer;
+        WouldSkip: Integer;
+    begin
+        // [GIVEN] A flat definition whose columns are named after the columns of a query result (No, Name, City),
+        // and an entry with three lines in the order the query returned them, one value missing.
+        ExchCleanup();
+        Target.DeleteAll();
+        ExchCreateDef('T353Q', false, 'QUERY', 3);
+        ExchNameColumn('T353Q', 'QUERY', 1, 'No');
+        ExchNameColumn('T353Q', 'QUERY', 2, 'Name');
+        ExchNameColumn('T353Q', 'QUERY', 3, 'City');
+        EntryNo := ExchNewEntry('T353Q', false);
+        ExchField(EntryNo, 'QUERY', 1, 1, '', '', 'Q10000');
+        ExchField(EntryNo, 'QUERY', 1, 2, '', '', 'Adatum Corporation');
+        ExchField(EntryNo, 'QUERY', 1, 3, '', '', 'Reykjavik');
+        ExchField(EntryNo, 'QUERY', 2, 1, '', '', 'Q20000');
+        ExchField(EntryNo, 'QUERY', 2, 2, '', '', 'Trey Research');
+        ExchField(EntryNo, 'QUERY', 2, 3, '', '', 'Akureyri');
+        ExchField(EntryNo, 'QUERY', 3, 1, '', '', 'Q30000');
+        ExchField(EntryNo, 'QUERY', 3, 2, '', '', 'School of Fine Art');
+        ExchMapping(Mapping, 'T353QM', 'T353Q', 'QUERY');
+        ExchRule(Mapping, 1, 1, 0, '', '');
+        ExchRule(Mapping, 2, 3, 0, '', '');
+        ExchRule(Mapping, 3, 4, 0, '', '');
+        Commit();
+        ColumnDef.SetRange("Data Exch. Def Code", 'T353Q');
+        ColumnDef.SetRange("Data Exch. Line Def Code", 'QUERY');
+        ColumnDef.SetRange(Name, 'City');
+        Assert.IsTrue(ColumnDef.FindFirst(), 'The definition carries the query column names');
+        Assert.AreEqual(3, ColumnDef."Column No.", 'Query column City is column 3');
+        // [WHEN] Preview and Run read the entry through the column buffer.
+        Engine.SetDataExchEntry(EntryNo);
+        Engine.Preview(Mapping.ID, false, false, WouldInsert, WouldModify, WouldSkip, TempIssues);
+        Assert.AreEqual(3, WouldInsert, 'Preview inserts every query line');
+        Assert.AreEqual(0, WouldModify, 'Preview modifies nothing');
+        Assert.AreEqual(0, WouldSkip, 'Preview skips nothing');
+        Engine.Execute(Mapping.ID, EmptyId, false, CopyRun);
+        // [THEN] Every query line arrives once with its column values; the missing City reads as empty text.
+        Assert.AreEqual(CopyRun.Status::Completed, CopyRun.Status, 'Run completes');
+        Assert.AreEqual(3, CopyRun.Inserted, 'Inserted query lines');
+        Assert.AreEqual(0, CopyRun.Skipped, 'No query line repeated');
+        Assert.AreEqual(3, Target.Count(), 'Three targets');
+        Target.Get('Q20000');
+        Assert.AreEqual('Trey Research', Target."Text 1", 'Name column');
+        Assert.AreEqual('Akureyri', Target."Text 2", 'City column');
+        Target.Get('Q30000');
+        Assert.AreEqual('School of Fine Art', Target."Text 1", 'Name column, last line');
+        Assert.AreEqual('', Target."Text 2", 'Missing City reads as empty text');
+        ExchCleanup();
+    end;
+
     /// <summary>#353 AC3 and AC5: a value over 250 and 2,048 characters arrives complete in a Blob; an absent column reads as empty text.</summary>
     [Test]
     procedure AC353_AC3_AC5_LongValueAndAbsentColumn()
@@ -1475,6 +1539,16 @@ codeunit 96476 "Data Copy Tests ori"
             ColumnDef.Name := 'Column ' + Format(Index);
             ColumnDef.Insert();
         end;
+    end;
+
+    /// <summary>#353 fixture: names a column of a line definition, for example after a query column.</summary>
+    internal procedure ExchNameColumn(DefCode: Code[20]; LineDefCode: Code[20]; ColumnNo: Integer; ColumnName: Text[250])
+    var
+        ColumnDef: Record "Data Exch. Column Def";
+    begin
+        ColumnDef.Get(DefCode, LineDefCode, ColumnNo);
+        ColumnDef.Name := ColumnName;
+        ColumnDef.Modify();
     end;
 
     internal procedure ExchNewEntry(DefCode: Code[20]; Unused: Boolean): Integer

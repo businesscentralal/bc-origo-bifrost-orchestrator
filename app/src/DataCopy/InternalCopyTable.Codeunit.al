@@ -23,8 +23,10 @@ codeunit 10035624 "Internal Copy Table ori" implements "Copy Table Data Transfer
 
     var
         WorkMapping: Record "Copy Table Mapping ori";
+        TempColumn: Record "Copy Column Buffer ori" temporary;
         CopyTableEvents: Codeunit "Copy Table Events ori";
         MappingCheck: Codeunit "Copy Mapping Check ori";
+        ColumnRef: RecordRef;
         WorkRows: List of [Guid];
         WorkRunId: Guid;
         WorkVersion: Integer;
@@ -37,8 +39,6 @@ codeunit 10035624 "Internal Copy Table ori" implements "Copy Table Data Transfer
         BatchSizeOverride: Integer;
         SkipCurrentRow: Boolean;
         DataExchEntryNo: Integer;
-        TempColumn: Record "Copy Column Buffer ori" temporary;
-        ColumnRef: RecordRef;
         WorkInserted: Integer;
         WorkModified: Integer;
         WorkSkipped: Integer;
@@ -527,9 +527,8 @@ codeunit 10035624 "Internal Copy Table ori" implements "Copy Table Data Transfer
         FoundKey: Boolean;
     begin
         Clear(Rows);
-        if MappingCheck.IsDataExch(Mapping) then begin
+        if MappingCheck.IsDataExch(Mapping) then
             exit(LoadDataExchBatch(Mapping, LastSource, Rows));
-        end;
         Mapping.GetRecRefWithFilters(Source);
         for Index := 1 to Source.KeyCount() do begin
             SystemIdKey := Source.KeyIndex(Index);

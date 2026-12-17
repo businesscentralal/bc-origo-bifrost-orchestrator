@@ -193,9 +193,9 @@ codeunit 10035565 "Copy Mapping Check ori"
         Rule: Record "Copy Field Rule ori";
         Parent: Record "Copy Table Mapping ori";
         TempArgument: Record "Message Argument ori" temporary;
+        DataExchField: Record "Data Exch. Field";
         WritePolicy: Codeunit "Write Policy ori";
         SetupMode: Codeunit "Bifrost Setup Mode ori";
-        DataExchField: Record "Data Exch. Field";
         Target: RecordRef;
         MatchField: FieldRef;
         ParentTarget: RecordRef;
@@ -761,14 +761,13 @@ codeunit 10035565 "Copy Mapping Check ori"
         if Parent.ID = Rule."Mapping ID" then
             Error(CycleErr);
         if Child.Get(Rule."Mapping ID") then
-            if IsDataExch(Child) or IsDataExch(Parent) then begin
+            if IsDataExch(Child) or IsDataExch(Parent) then
                 if not (IsDataExch(Child) and IsDataExch(Parent)) or (Rule."Source Field ID" <> 0) or
                    (Child."Data Exch. Def Code" <> Parent."Data Exch. Def Code") or
                    (Child."Data Exch. Line Def Code" = Parent."Data Exch. Line Def Code") or
                    not DataExchDef.Get(Child."Data Exch. Def Code") or (DataExchDef."File Type" <> DataExchDef."File Type"::Xml)
                 then
                     Error(DataExchParentErr);
-            end;
         CheckTable(Parent."Source Table ID", false);
         CheckTable(Parent."Destination Table ID", true);
         ParentTable.Open(Parent."Destination Table ID");
