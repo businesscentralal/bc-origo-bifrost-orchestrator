@@ -24,6 +24,8 @@ codeunit 96403 "Orchestr Secret Tests"
         IsInitialized: Boolean;
         FirstCodeTok: Label 'BIFT350-A', Locked = true;
         SecondCodeTok: Label 'BIFT350-B', Locked = true;
+        ThirdCodeTok: Label 'BIFT350-C', Locked = true;
+        FourthCodeTok: Label 'BIFT350-D', Locked = true;
         OrphanSecretCodeTok: Label 'CREDENTIAL-BIFT350-ORPHAN-CLIENT-ID', Locked = true;
         FirstIdCodeTok: Label 'CREDENTIAL-BIFT350-A-CLIENT-ID', Locked = true;
         FirstSecretCodeTok: Label 'CREDENTIAL-BIFT350-A-CLIENT-SECRET', Locked = true;
@@ -435,6 +437,48 @@ codeunit 96403 "Orchestr Secret Tests"
         // [THEN] nothing changes
         Assert.AreEqual(RowCountAfterFirstRun, AppSecret.Count(), 'A second run must change nothing');
         Assert.IsTrue(Secrets.IsTelegramBotTokenSet(), 'The Telegram bot token must still be set after the second run');
+        CleanUpClientCred();
+    end;
+
+    [Test]
+    procedure UpgradeClearsCredentialsWithoutRegisteredSecrets()
+    var
+        AppSecret: Record "App Secret ori";
+        Entry: Record "Scheduled Entry ori";
+#pragma warning disable AL0432
+        ClientCredentials: Record "Client Credentials ori";
+#pragma warning restore AL0432
+        AppUpgrade: Codeunit "App Upgrade ori";
+        RegistrationsBefore: Integer;
+    begin
+        // [SCENARIO] main CI fix: the secret codes come from the app's own rows, and a credential whose secrets were never
+        // registered (or were already removed) does not stop the upgrade step
+
+        // [GIVEN] a credential row and an entry pointing at a code that has no registered secret, and a Telegram token
+        CleanUpClientCred();
+        ClientCredentials.Init();
+        ClientCredentials.Code := ThirdCodeTok;
+        ClientCredentials.Description := ThirdCodeTok;
+#pragma warning disable AL0432
+        ClientCredentials.Insert(false);
+#pragma warning restore AL0432
+        CreateClientCredEntry(Entry, FourthCodeTok);
+        Secrets.RegisterTelegramBotToken();
+        StoreFakeClientCred(Secrets.TelegramBotTokenCode());
+        AppSecret.SetRange("App Id", Secrets.GetAppId());
+        RegistrationsBefore := AppSecret.Count();
+
+        // [WHEN] the upgrade step runs
+        AppUpgrade.ClearClientCredentials();
+
+        // [THEN] it completes, blanks field 280, empties the table and leaves every other registration alone
+        Entry.Get(Entry.ID);
+#pragma warning disable AL0432
+        Assert.AreEqual('', Entry."Client Credentials Code", 'Field 280 must be blank');
+        Assert.IsTrue(ClientCredentials.IsEmpty(), 'The Client Credentials table must be empty');
+#pragma warning restore AL0432
+        Assert.AreEqual(RegistrationsBefore, AppSecret.Count(), 'No other registration may be removed');
+        Assert.IsTrue(Secrets.IsTelegramBotTokenSet(), 'The Telegram bot token must stay set');
         CleanUpClientCred();
     end;
 
