@@ -72,6 +72,7 @@ codeunit 10035486 "Copy Enqueue Msg ori" implements "Msg Interface ori", "Msg Di
         Parts.AddResponseField(Fields, 'status', 'string', 'Success.');
         Parts.AddResponseField(Fields, 'code', 'string', 'Mapping code.');
         Parts.AddResponseField(Fields, 'jobQueueEntryId', 'string', 'ID of the Job Queue Entry that runs the copy as the caller.');
+        Parts.AddResponseField(Fields, 'options', 'object', 'Effective validation, insertTrigger and modifyTrigger switches.');
         Parts.AddResponseField(Fields, 'version', 'integer', 'The confirmed version the job carries.');
         Parts.AddResponseField(Fields, 'nextStep', 'string', 'What to call next.');
         Response := Parts.Response(Fields, 'text/json');

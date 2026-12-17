@@ -16,7 +16,7 @@ codeunit 10035624 "Internal Copy Table ori" implements "Copy Table Data Transfer
     trigger OnRun()
     begin
         if not Armed then
-            Error(CopyErr, 'NotFound');
+            CopyMsgCommon.RaiseCode('NotFound', '');
         Armed := false;
         ExecuteWork();
     end;
@@ -25,6 +25,7 @@ codeunit 10035624 "Internal Copy Table ori" implements "Copy Table Data Transfer
         WorkMapping: Record "Copy Table Mapping ori";
         CopyTableEvents: Codeunit "Copy Table Events ori";
         MappingCheck: Codeunit "Copy Mapping Check ori";
+        CopyMsgCommon: Codeunit "Copy Msg Common ori";
         WorkRows: List of [Guid];
         WorkRunId: Guid;
         WorkVersion: Integer;
@@ -46,7 +47,6 @@ codeunit 10035624 "Internal Copy Table ori" implements "Copy Table Data Transfer
         FailureTarget: Integer;
         FailureSource: Integer;
         VersionTok: Label 'ORI-VERSION=', Locked = true;
-        CopyErr: Label 'ORI-COPY-%1', Comment = '%1 = aggregate issue code, is-IS=ORI-COPY-%1';
 
     /// <summary>Raises the released pre-transfer event.</summary>
     procedure StartDataTransfer(var Progress: Codeunit "Copy Table Progress Dialog ori")
@@ -124,6 +124,10 @@ codeunit 10035624 "Internal Copy Table ori" implements "Copy Table Data Transfer
             CopyRun.ID := CreateGuid();
             CopyRun."Mapping ID" := MappingId;
             CopyRun.Version := Mapping.Version;
+            // #282 D4: keep the switches this run uses, so run history does not report later mapping edits.
+            CopyRun."Validate Fields" := Mapping."Validate Fields";
+            CopyRun."Run Insert Trigger" := Mapping."Run Insert Trigger";
+            CopyRun."Run Modify Trigger" := Mapping."Run Modify Trigger";
             CopyRun."Source Table ID" := Mapping."Source Table ID";
             CopyRun."Destination Table ID" := Mapping."Destination Table ID";
             CopyRun."Started At" := CurrentDateTime();
@@ -1150,7 +1154,7 @@ codeunit 10035624 "Internal Copy Table ori" implements "Copy Table Data Transfer
 
     local procedure RaiseCode(Code: Enum "Copy Issue Code ori")
     begin
-        Error(CopyErr, Code.Names().Get(Code.Ordinals().IndexOf(Code.AsInteger())));
+        CopyMsgCommon.RaiseCode(Code.Names().Get(Code.Ordinals().IndexOf(Code.AsInteger())), '');
     end;
 
     [IntegrationEvent(false, false)]

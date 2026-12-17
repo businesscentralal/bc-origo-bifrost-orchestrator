@@ -94,6 +94,7 @@ codeunit 10035569 "Copy Preview Msg ori" implements "Msg Interface ori", "Msg Di
         Parts.AddResponseField(Fields, 'issues', 'array', 'Aggregate issues: codes, field names and counts.', IssueFields);
         Parts.AddResponseField(Fields, 'fields', 'array', 'One entry per field rule: targetField, sourceField and sensitive (read-restricted).');
         Parts.AddResponseField(Fields, 'options', 'object', 'Effective validation, insertTrigger and modifyTrigger switches.');
+        Parts.AddResponseField(Fields, 'checks', 'object', 'Gate results: schema, permissions, protection, ownership, blocked, setupModeActive and classification.');
         Parts.AddResponseField(Fields, 'plan', 'object', 'trial only: action counts and destination field numbers and names. For a tree, plan.mappings gives each mapping its own action plan, keyed by mapping code.');
         Parts.AddResponseField(Fields, 'nextStep', 'string', 'What to call next.');
         Response := Parts.Response(Fields, 'text/json');

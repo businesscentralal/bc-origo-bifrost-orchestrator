@@ -76,6 +76,21 @@ table 10035547 "Copy Table Run ori"
         {
             Caption = 'Destination Table ID', Comment = 'is-IS=Töflukenni viðtökustaðar';
         }
+        /// <summary>#282 §4.4 / D4: the mapping's Validate Fields switch when this run started; run history reports it.</summary>
+        field(18; "Validate Fields"; Boolean)
+        {
+            Caption = 'Validate Fields', Comment = 'is-IS=Sannprófa reiti';
+        }
+        /// <summary>#282 §4.4 / D4: the mapping's Run Insert Trigger switch when this run started.</summary>
+        field(19; "Run Insert Trigger"; Boolean)
+        {
+            Caption = 'Run Insert Trigger', Comment = 'is-IS=Keyra stofnunarkveikju';
+        }
+        /// <summary>#282 §4.4 / D4: the mapping's Run Modify Trigger switch when this run started.</summary>
+        field(20; "Run Modify Trigger"; Boolean)
+        {
+            Caption = 'Run Modify Trigger', Comment = 'is-IS=Keyra breytingarkveikju';
+        }
     }
     keys
     {
