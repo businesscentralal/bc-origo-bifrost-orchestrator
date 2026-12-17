@@ -466,6 +466,14 @@ codeunit 10035489 "Copy Msg Handler ori"
         Options.Add('modifyTrigger', Mapping."Run Modify Trigger");
     end;
 
+    /// <summary>§4.4 / D4: the switches a run used, from its own snapshot; later mapping edits or deletion do not change them.</summary>
+    local procedure RunOptions(CopyRun: Record "Copy Table Run ori") Options: JsonObject
+    begin
+        Options.Add('validation', CopyRun."Validate Fields");
+        Options.Add('insertTrigger', CopyRun."Run Insert Trigger");
+        Options.Add('modifyTrigger', CopyRun."Run Modify Trigger");
+    end;
+
     /// <summary>§4.5: the gate results of a Preview that reached its answer. A failed gate answers with its code instead, so a passed gate is true.</summary>
     local procedure ChecksFor(Mapping: Record "Copy Table Mapping ori") Checks: JsonObject
     var
@@ -491,7 +499,7 @@ codeunit 10035489 "Copy Msg Handler ori"
         Result.Add('runId', Format(CopyRun.ID, 0, 4));
         Result.Add('runStatus', Common.StatusName(CopyRun.Status));
         Result.Add('version', CopyRun.Version);
-        Result.Add('options', OptionsFor(Mapping));
+        Result.Add('options', RunOptions(CopyRun));
         Result.Add('sourceTableId', CopyRun."Source Table ID");
         Result.Add('destinationTableId', CopyRun."Destination Table ID");
         Result.Add('startedAt', Format(CopyRun."Started At", 0, 9));

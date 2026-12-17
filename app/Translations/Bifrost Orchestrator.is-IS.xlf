@@ -975,6 +975,18 @@
           <note from="Developer" annotates="general" priority="2">is-IS=Breytt</note>
           <note from="Xliff Generator" annotates="general" priority="3">Table Copy Table Run ori - Field Modified - Property Caption</note>
         </trans-unit>
+        <trans-unit id="Table 3832973594 - Field 2473501570 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Run Insert Trigger</source>
+          <target>Keyra stofnunarkveikju</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Keyra stofnunarkveikju</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table Copy Table Run ori - Field Run Insert Trigger - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Table 3832973594 - Field 1137657443 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Run Modify Trigger</source>
+          <target>Keyra breytingarkveikju</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Keyra breytingarkveikju</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table Copy Table Run ori - Field Run Modify Trigger - Property Caption</note>
+        </trans-unit>
         <trans-unit id="Table 3832973594 - Field 3975658731 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
           <source>Server Instance ID</source>
           <target>Kenni þjónstilviks</target>
@@ -1016,6 +1028,12 @@
           <target>Staða</target>
           <note from="Developer" annotates="general" priority="2">is-IS=Staða</note>
           <note from="Xliff Generator" annotates="general" priority="3">Table Copy Table Run ori - Field Status - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Table 3832973594 - Field 1436659689 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Validate Fields</source>
+          <target>Sannprófa reiti</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Sannprófa reiti</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table Copy Table Run ori - Field Validate Fields - Property Caption</note>
         </trans-unit>
         <trans-unit id="Table 3832973594 - Field 237762718 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
           <source>Version</source>

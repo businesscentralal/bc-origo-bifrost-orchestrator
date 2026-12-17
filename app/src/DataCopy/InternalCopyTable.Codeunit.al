@@ -124,6 +124,10 @@ codeunit 10035624 "Internal Copy Table ori" implements "Copy Table Data Transfer
             CopyRun.ID := CreateGuid();
             CopyRun."Mapping ID" := MappingId;
             CopyRun.Version := Mapping.Version;
+            // #282 D4: keep the switches this run uses, so run history does not report later mapping edits.
+            CopyRun."Validate Fields" := Mapping."Validate Fields";
+            CopyRun."Run Insert Trigger" := Mapping."Run Insert Trigger";
+            CopyRun."Run Modify Trigger" := Mapping."Run Modify Trigger";
             CopyRun."Source Table ID" := Mapping."Source Table ID";
             CopyRun."Destination Table ID" := Mapping."Destination Table ID";
             CopyRun."Started At" := CurrentDateTime();

@@ -2645,6 +2645,43 @@ codeunit 96476 "Data Copy Tests ori"
         MsgCleanup();
     end;
 
+    /// <summary>#282 §4.4 / D4 (receipt F1): CopyRun.Get reports the switches the run used, not the mapping's switches after a later edit.</summary>
+    [Test]
+    procedure Scenario_282_RunGetKeepsHistoricalOptions()
+    var
+        Mapping: Record "Copy Table Mapping ori";
+        UsedMapping: Record "Copy Table Mapping ori";
+        Response: JsonObject;
+        Runs: JsonArray;
+        Token: JsonToken;
+        RunToken: JsonToken;
+        RunId: Text;
+    begin
+        // [GIVEN] A completed run of an owned mapping
+        MsgSetup(Mapping, 2);
+        Mapping.Get(Mapping.ID);
+        UsedMapping := Mapping;
+        Response := MsgRunDirect(MsgConfirm(Mapping, 2));
+        MsgAssertSuccess(Response);
+        RunId := MsgGetText(Response, 'runId');
+
+        // [WHEN] The owner flips every switch on the mapping afterwards
+        Mapping.Get(Mapping.ID);
+        Mapping.Validate("Validate Fields", not UsedMapping."Validate Fields");
+        Mapping.Validate("Run Insert Trigger", not UsedMapping."Run Insert Trigger");
+        Mapping.Validate("Run Modify Trigger", not UsedMapping."Run Modify Trigger");
+        Mapping.Modify(true);
+
+        // [THEN] The run history still states the switches the run used
+        Response := MsgDispatch("Message Type ori"::"Orchestrator.CopyRun.Get", MsgRunIdRequest(RunId));
+        MsgAssertSuccess(Response);
+        Assert.IsTrue(Response.Get('runs', Token), 'runs');
+        Runs := Token.AsArray();
+        Runs.Get(0, RunToken);
+        MsgAssertOptions(RunToken.AsObject(), UsedMapping);
+        MsgCleanup();
+    end;
+
     local procedure MsgAssertOptions(Response: JsonObject; Mapping: Record "Copy Table Mapping ori")
     var
         Token: JsonToken;
