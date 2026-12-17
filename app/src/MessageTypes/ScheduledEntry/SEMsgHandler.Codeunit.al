@@ -81,8 +81,7 @@ codeunit 10035550 "SE Msg Handler ori"
 
     /// <summary>
     /// Rebuilds the schedule of an orchestrator entry from its current recurring settings. When the
-    /// entry has client credentials the update is delegated to the scheduling API; otherwise the
-    /// Job Queue Entry is dropped and created again locally. A blocked entry is refused. The entry
+    /// entry's Job Queue Entry is dropped and created again in-process. A blocked entry is refused. The entry
     /// is identified by the <c>id</c> request property or, failing that, by a GUID subject.
     /// </summary>
     /// <param name="Argument">Message argument carrying the request and receiving the response.</param>
@@ -90,16 +89,11 @@ codeunit 10035550 "SE Msg Handler ori"
     var
         Entry: Record "Scheduled Entry ori";
         Handler: Codeunit "Scheduler Handler ori";
-        ApiClient: Codeunit "Scheduler API Client ori";
     begin
         FindEntry(Argument, Entry);
         Entry.TestField(Blocked, false);
-        if ApiClient.Initialize(Entry) then
-            ApiClient.CallUpdateJobQueueEntry(Entry)
-        else begin
-            Entry.DeleteJobQueueEntry();
-            Handler.ScheduleTask(Entry, true);
-        end;
+        Entry.DeleteJobQueueEntry();
+        Handler.ScheduleTask(Entry, true);
         RespondWithEntry(Argument, Entry, ScheduledMsg);
     end;
 

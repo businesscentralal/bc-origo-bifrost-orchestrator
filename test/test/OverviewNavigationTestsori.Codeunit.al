@@ -122,6 +122,8 @@ codeunit 96467 "Overview Navigation Tests ori"
                     AssertContains(DecisionTree, '`Blocked = false`');
                     AssertContains(DecisionTree, '`data.id` = the schedule row''s `SystemId` (not its `ID`)');
                     AssertContains(DecisionTree, 'future earliest start');
+                    AssertContains(DecisionTree, 'The Job Queue Entry is created immediately');
+                    Assert.IsFalse(DecisionTree.Contains('does not guarantee immediate queue creation'), 'Resume help must not suggest deferred queue creation');
                     ScheduleMessage.GetWorkflow(Workflow);
                     Workflow.WriteTo(WorkflowText);
                     AssertContains(WorkflowText, 'Blocked = false');
@@ -129,10 +131,18 @@ codeunit 96467 "Overview Navigation Tests ori"
                     AssertContains(WorkflowText, 'Scheduled Entry Card in Business Central');
                     Assert.IsFalse(WorkflowText.Contains('authorized force'), 'Resume workflow must not suggest force');
                     AssertContains(WorkflowText, 'SystemId, not its ID primary key');
+                    AssertContains(WorkflowText, 'The Job Queue Entry is created immediately');
+                    Assert.IsFalse(WorkflowText.Contains('defer queue creation'), 'Schedule workflow must not suggest deferred queue creation');
                     ScheduleMessage.GetNotes(Notes);
-                    AssertContains(Notes, 'clear Blocked = false');
-                    AssertContains(Notes, 'data.id = the schedule row''s SystemId, not its ID');
-                    AssertContains(Notes, 'creates it later');
+                    if GlobalLanguage() = 1039 then begin
+                        AssertContains(Notes, 'hreinsa Blocked = false');
+                        AssertContains(Notes, 'SystemId tímasetningarlínunnar, ekki ID hennar');
+                        AssertContains(Notes, 'ekki fyrr');
+                    end else begin
+                        AssertContains(Notes, 'clear Blocked = false');
+                        AssertContains(Notes, 'data.id = the schedule row''s SystemId, not its ID');
+                        AssertContains(Notes, 'exists immediately');
+                    end;
                 end;
             3:
                 begin
@@ -148,6 +158,8 @@ codeunit 96467 "Overview Navigation Tests ori"
                     AssertContains(Retirement, 'older deployments without the #275 cascade');
                     AssertContains(Retirement, 'Never delete a playbook header while a scheduled entry is live');
                     AssertContains(Retirement, 'Never edit, put on hold or delete the Job Queue Entry directly');
+                    AssertContains(Retirement, 'The Job Queue Entry is created immediately');
+                    Assert.IsFalse(Retirement.Contains('defer queue creation'), 'Retirement resume must not suggest deferred queue creation');
                 end;
             4:
                 begin

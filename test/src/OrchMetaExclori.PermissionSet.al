@@ -16,7 +16,9 @@ permissionset 96447 "Orch Meta Excl ori"
                   page "Scheduler Setup Wizard ori" = X,
                   tabledata "Scheduler Setup ori" = RIMD,
                   tabledata "Scheduled Entry ori" = RIMD,
+#pragma warning disable AL0432
                   tabledata "Client Credentials ori" = RIMD,
+#pragma warning restore AL0432
                   tabledata "Setup ori" = RIMD,
                   tabledata "NAV App Setting" = IMD;
 }

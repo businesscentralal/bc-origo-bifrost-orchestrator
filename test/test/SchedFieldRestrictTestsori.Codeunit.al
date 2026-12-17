@@ -72,7 +72,6 @@ codeunit 96405 "Sched Field Restrict Tests ori"
         // [THEN] Only the three governed fields are closed for generic writes.
         Assert.IsFalse(IsFieldRestricted(Database::"Scheduled Entry ori", 70, false), 'Blocked stays writable');
         Assert.IsFalse(IsFieldRestricted(Database::"Scheduled Entry ori", 90, false), 'Description stays writable');
-        Assert.IsFalse(IsFieldRestricted(Database::"Scheduled Entry ori", 280, false), 'Client Credentials Code is outside this scope');
         Assert.IsFalse(IsFieldRestricted(Database::"Scheduler Setup ori", 20, false), 'Setup neighbour 20 stays writable');
         Assert.IsFalse(IsFieldRestricted(Database::"Scheduler Setup ori", 50, false), 'Setup neighbour 50 stays writable');
         GlobalLanguage(PreviousLanguage);
@@ -134,7 +133,6 @@ codeunit 96405 "Sched Field Restrict Tests ori"
         // [WHEN] The public restriction/hint API raises the real subscribers.
         // [THEN] Only the three governed fields are closed for generic writes.
         Assert.AreEqual('', TempArgument.GetDedicatedMessageTypeHintForField(Database::"Scheduled Entry ori", 90), 'No description hint');
-        Assert.AreEqual('', TempArgument.GetDedicatedMessageTypeHintForField(Database::"Scheduled Entry ori", 280), 'No credentials code hint');
         Assert.AreEqual('', TempArgument.GetDedicatedMessageTypeHintForField(Database::"Scheduler Setup ori", 20), 'No setup neighbour hint');
         GlobalLanguage(PreviousLanguage);
     end;
