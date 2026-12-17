@@ -67,6 +67,7 @@ codeunit 10035576 "Help ori"
 
     local procedure BuildOverview(var O: TextBuilder)
     var
+        OwnerGuideLbl: Label 'Who owns a restarted or scheduled entry → the call runs in the caller''s session; the Job Queue Entry is then owned by the entry''s configured Job Queue User ID when set, otherwise by the user who scheduled or restarted it, and that user''s rights apply to the background run.', Comment = 'is-IS=Hver á endurræsta eða tímasetta færslu → kallið keyrir í lotu þess sem kallar; vinnsluraðarfærslan er þá í eigu vinnsluraðarnotanda færslunnar (Job Queue User ID) ef hann er stilltur, annars þess notanda sem tímasetti hana eða endurræsti, og réttindi þess notanda gilda fyrir bakgrunnskeyrsluna.';
         PreviewRosterLbl: Label 'Preview seeded workspace (_sys dates, _who user context; with `playbookCode`, _sys.lastRun and _sys.lastSuccessfulRun of that playbook)', Comment = 'is-IS=Forskoða upphafsstillt vinnusvæði (_sys dagsetningar, _who notandasamhengi; með `playbookCode` einnig _sys.lastRun og _sys.lastSuccessfulRun þeirrar verkáætlunar)';
         EnabledTypes: List of [Text];
         RosterSummaryLbl: Label '%1 Bifrost message types for managing job queues, building workflow playbooks, generating reports, and sending purchase orders, sales quotes and sales order confirmations.', Locked = true, Comment = '%1 = number of registered message types enabled for the caller; invariant technical help.';
@@ -89,8 +90,9 @@ codeunit 10035576 "Help ori"
         O.AppendLine('- Restart a failed entry → `Orchestrator.Entry.Restart` or `Orchestrator.JobQueueEntry.Restart`');
         O.AppendLine('- Register a JQ entry → `Orchestrator.Entry.Register`');
         O.AppendLine('- Schedule an entry → `Orchestrator.Entry.Schedule`');
+        O.AppendLine('- ' + OwnerGuideLbl);
         O.AppendLine('- Pause a scheduled playbook or entry → ask an administrator to set `Blocked = true` on the Scheduled Entry Card in Business Central. Validation deletes the linked Job Queue Entry, not the schedule row. Never write or delete the Job Queue Entry yourself.');
-        O.AppendLine('- Resume a paused entry → ask an administrator to clear `Blocked = false` on the Scheduled Entry Card in Business Central, then call `Orchestrator.Entry.Schedule` with `data.id` = the schedule row''s `SystemId` (not its `ID`). A future earliest start does not guarantee immediate queue creation.');
+        O.AppendLine('- Resume a paused entry → ask an administrator to clear `Blocked = false` on the Scheduled Entry Card in Business Central, then call `Orchestrator.Entry.Schedule` with `data.id` = the schedule row''s `SystemId` (not its `ID`). The Job Queue Entry is created immediately, also for a future earliest start; it then runs at that start, not before.');
         O.AppendLine('- Retire a playbook → follow the retirement section after "Scheduling Playbooks" below.');
         O.AppendLine('- Build a workflow → read "Building a playbook safely" and "Worked Playbook Examples" below first, then create the playbook + steps via `Data.Records.Set` with every step disabled, and set request templates with `@` workspace references');
         O.AppendLine('- Run a workflow → `Orchestrator.Playbook.Run`');
@@ -1180,7 +1182,7 @@ codeunit 10035576 "Help ori"
         O.AppendLine('4. Optionally delete the blocked `Scheduled Entry ori` row last.');
         O.AppendLine('');
         O.AppendLine('Never delete a playbook header while a scheduled entry is live. Never edit, put on hold or delete the Job Queue Entry directly to pause or retire a playbook: the scheduler can recreate or restart it.');
-        O.AppendLine('To resume instead of retiring, ask an administrator to clear `Blocked = false` on the Scheduled Entry Card in Business Central for the same schedule row, then call `Orchestrator.Entry.Schedule` with `data.id` = its `SystemId`, not its `ID` primary key. A future earliest start can defer queue creation.');
+        O.AppendLine('To resume instead of retiring, ask an administrator to clear `Blocked = false` on the Scheduled Entry Card in Business Central for the same schedule row, then call `Orchestrator.Entry.Schedule` with `data.id` = its `SystemId`, not its `ID` primary key. The Job Queue Entry is created immediately, also for a future earliest start; it then runs at that start, not before.');
         O.AppendLine('');
     end;
 
@@ -1300,7 +1302,7 @@ codeunit 10035576 "Help ori"
         O.AppendLine('2. **Verify before every run, and before every schedule.** Call `Orchestrator.Playbook.Verify` after every change and fix every finding. `Orchestrator.Playbook.Run` and `Orchestrator.Playbook.Schedule` verify again and refuse with `PreconditionFailed` when an enabled step has an error, or a warning unless `ignoreWarnings` is true. Never pass `ignoreWarnings` to get past a warning you do not understand.');
         O.AppendLine('3. **Never write in a forEach without a per-record gate.** Every forEach write step that follows a forEach `Check` over the same array must set `Skip If Step Failed` to that `Check`. The Next Step edges apply once per step, not per item; without the gate the write runs for every item. See "Per-item decisions in a forEach" and the worked example "Per-record decision, then per-record write".');
         O.AppendLine('4. **Check that every message type and every role code you name exists.** `describe_message_type` or `Help.Implementation.Get` for a message type; `Data.Records.Get` on `Bifrost Language Model ori` for the `roleCode` of an `LLM.*` step. A code you remember or guess (`HAIKU`) may not exist in this company.');
-        O.AppendLine('5. **Use Data.Records.Get/Set for all CRUD** — reading/writing playbooks, steps, templates, credentials');
+        O.AppendLine('5. **Use Data.Records.Get/Set for all CRUD** — reading/writing playbooks, steps, templates');
         O.AppendLine('6. **Use action message types for operations** — Run, Restart, Schedule, etc.');
         O.AppendLine('7. **Always check logs after Run** — read Playbook Instance ori and Playbook Step Log ori to verify');
         O.AppendLine('8. **Step numbering convention** — use 10, 20, 30... (allows inserting steps between)');
@@ -1414,7 +1416,7 @@ codeunit 10035576 "Help ori"
         O.AppendLine('| Scheduled | Scheduled | Boolean | FlowField, read-only: a matching Job Queue Entry exists |');
         O.AppendLine('| Status | Status | Option | FlowField, read-only: Ready, In Process, Error, On Hold, Finished, On Hold with Inactivity Timeout; queue status, meaningful only when Scheduled = true |');
         O.AppendLine('| Record ID to Process | RecordIDtoProcess | RecordId | Record passed to the scheduled object |');
-        O.AppendLine('| Earliest Start Date/Time | EarliestStartDate_Time | DateTime | A future start can defer queue creation |');
+        O.AppendLine('| Earliest Start Date/Time | EarliestStartDate_Time | DateTime | `Orchestrator.Entry.Schedule` creates the Job Queue Entry immediately and it runs at this start; the scheduler loop recreates a missing Job Queue Entry only once this start is reached |');
         O.AppendLine('| Object Type to Run | ObjectTypetoRun | Option | Report (3), Codeunit (5); unnamed slots 0, 1, 2, 4; default Report |');
         O.AppendLine('| Object ID to Run | ObjectIDtoRun | Integer | BC object ID |');
         O.AppendLine('| Object Caption to Run | ObjectCaptiontoRun | Text[250] | FlowField, read-only: object caption |');
@@ -1441,7 +1443,6 @@ codeunit 10035576 "Help ori"
         O.AppendLine('| Starting Time | StartingTime | Time | Start of daily window |');
         O.AppendLine('| Ending Time | EndingTime | Time | End of daily window |');
         O.AppendLine('| Next Run Date Formula | NextRunDateFormula | DateFormula | Next-run date calculation |');
-        O.AppendLine('| Client Credentials Code | ClientCredentialsCode | Code[50] | For API-based scheduling |');
         O.AppendLine('| Retry Policy | RetryPolicy | Enum Retry Policy ori | Always, Three Times, Never |');
         O.AppendLine('| Errors Since Last Success | ErrorsSinceLastSuccess | Integer | Error counter; default 0 |');
         O.AppendLine('');

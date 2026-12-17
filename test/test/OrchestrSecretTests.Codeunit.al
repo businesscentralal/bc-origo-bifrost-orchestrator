@@ -3,13 +3,14 @@ namespace Origo.Bifrost.Orchestrator.Test;
 using Origo.Bifrost;
 using Origo.Bifrost.Orchestrator;
 using System.Environment.Configuration;
+using System.Threading;
+using System.Upgrade;
 using System.TestLibraries.Utilities;
 
 /// <summary>
 /// Covers the move of the Bifrost Orchestrator secrets into the Bifröst Foundation secret store:
 /// the composed secret codes, the registration done by install and upgrade, the set / is-set /
-/// clear round trip of the Telegram bot token and of a client credentials pair, the cleanup when a
-/// credential record is deleted or renamed, and the Bifröst Setup page extension.
+/// clear round trip of the Telegram bot token, and the Bifröst Setup page extension.
 /// </summary>
 codeunit 96403 "Orchestr Secret Tests"
 {
@@ -19,17 +20,20 @@ codeunit 96403 "Orchestr Secret Tests"
     var
         Assert: Codeunit Assert;
         Secrets: Codeunit "Secrets ori";
-        CredentialCodeTok: Label 'BIFT-SEC-A', Locked = true;
-        LongCredentialCodeATok: Label 'BIFT-SEC-LONG-CODE-THAT-OVERFLOWS-A', Locked = true;
-        LongCredentialCodeBTok: Label 'BIFT-SEC-LONG-CODE-THAT-OVERFLOWS-B', Locked = true;
-        RenamedCredentialCodeTok: Label 'BIFT-SEC-B', Locked = true;
         SecretValueTok: Label 'bift-secret-value', Locked = true;
         IsInitialized: Boolean;
+        FirstCodeTok: Label 'BIFT350-A', Locked = true;
+        SecondCodeTok: Label 'BIFT350-B', Locked = true;
+        OrphanSecretCodeTok: Label 'CREDENTIAL-BIFT350-ORPHAN-CLIENT-ID', Locked = true;
+        FirstIdCodeTok: Label 'CREDENTIAL-BIFT350-A-CLIENT-ID', Locked = true;
+        FirstSecretCodeTok: Label 'CREDENTIAL-BIFT350-A-CLIENT-SECRET', Locked = true;
+        SecondIdCodeTok: Label 'CREDENTIAL-BIFT350-B-CLIENT-ID', Locked = true;
+        SecondSecretCodeTok: Label 'CREDENTIAL-BIFT350-B-CLIENT-SECRET', Locked = true;
+        FakeValueTok: Label 'bift350-fake-value', Locked = true;
+        ConfiguredUserTok: Label 'BIFT350USER', Locked = true;
 
     local procedure Initialize()
     begin
-        CleanUpCredential(CopyStr(CredentialCodeTok, 1, 50));
-        CleanUpCredential(CopyStr(RenamedCredentialCodeTok, 1, 50));
         Secrets.ClearTelegramBotToken();
 
         if IsInitialized then
@@ -141,35 +145,10 @@ codeunit 96403 "Orchestr Secret Tests"
     begin
         // [SCENARIO] The secret codes are the published contract of the application
 
-        // [GIVEN] a client credentials code
         Initialize();
 
-        // [THEN] the composed codes are the documented ones and the credential code is uppercased
+        // [THEN] the only code is the Telegram bot token
         Assert.AreEqual('TELEGRAM-BOT-TOKEN', Secrets.TelegramBotTokenCode(), 'Unexpected Telegram bot token secret code');
-        Assert.AreEqual('CREDENTIAL-BIFT-SEC-A-CLIENT-ID', Secrets.ClientIdCode(CopyStr(CredentialCodeTok, 1, 50)), 'Unexpected client id secret code');
-        Assert.AreEqual('CREDENTIAL-BIFT-SEC-A-CLIENT-SECRET', Secrets.ClientSecretCode(CopyStr(CredentialCodeTok, 1, 50)), 'Unexpected client secret secret code');
-        Assert.AreEqual('CREDENTIAL-BIFT-SEC-A-CLIENT-ID', Secrets.ClientIdCode('bift-sec-a'), 'A lowercase credential code must produce the same secret code');
-    end;
-
-    [Test]
-    procedure LongCredentialCodesFitCode50AndStayDistinct()
-    var
-        FirstIdCode: Code[50];
-        SecondIdCode: Code[50];
-    begin
-        // [SCENARIO] Two long codes sharing a 16 character prefix must not collapse onto one secret
-
-        // [GIVEN] two credential codes longer than the 25 characters the composed code allows
-        Initialize();
-
-        // [WHEN] the client id secret codes are composed
-        FirstIdCode := Secrets.ClientIdCode(CopyStr(LongCredentialCodeATok, 1, 50));
-        SecondIdCode := Secrets.ClientIdCode(CopyStr(LongCredentialCodeBTok, 1, 50));
-
-        // [THEN] both fit Code[50], stay distinct and are deterministic
-        Assert.IsTrue(StrLen(Secrets.ClientSecretCode(CopyStr(LongCredentialCodeATok, 1, 50))) <= 50, 'A composed secret code must fit Code[50]');
-        Assert.AreNotEqual(FirstIdCode, SecondIdCode, 'Two long credential codes must not share a secret code');
-        Assert.AreEqual(FirstIdCode, Secrets.ClientIdCode(CopyStr(LongCredentialCodeATok, 1, 50)), 'The composed secret code must be deterministic');
     end;
 
     // ---------- registration ----------
@@ -195,26 +174,25 @@ codeunit 96403 "Orchestr Secret Tests"
     end;
 
     [Test]
-    procedure RegisterAllRegistersBothSecretsOfEveryCredential()
+    procedure RegisterAllRegistersNoCredentialCode()
     var
         AppSecret: Record "App Secret ori";
-        CredentialCode: Code[50];
     begin
-        // [SCENARIO] Upgrade must register existing credential secret metadata when registrations are missing
+        // [SCENARIO] #350: the Client Credentials feature is removed, so no CREDENTIAL-* secret is registered
 
-        // [GIVEN] a client credentials record whose registrations were removed
+        // [GIVEN] no credential registration in this company
         Initialize();
-        CredentialCode := CopyStr(CredentialCodeTok, 1, 50);
-        CreateCredential(CredentialCode);
-        DeleteRegistration(Secrets.ClientIdCode(CredentialCode));
-        DeleteRegistration(Secrets.ClientSecretCode(CredentialCode));
+        AppSecret.SetRange("App Id", Secrets.GetAppId());
+        AppSecret.SetFilter("Secret Code", 'CREDENTIAL-*');
+        AppSecret.DeleteAll(false);
 
         // [WHEN] the application registers its secrets
         Secrets.RegisterAll();
 
-        // [THEN] both registry rows exist again
-        Assert.IsTrue(AppSecret.Get(Secrets.GetAppId(), Secrets.ClientIdCode(CredentialCode)), 'The client id must be registered');
-        Assert.IsTrue(AppSecret.Get(Secrets.GetAppId(), Secrets.ClientSecretCode(CredentialCode)), 'The client secret must be registered');
+        // [THEN] only the Telegram bot token is registered
+        Assert.IsTrue(AppSecret.IsEmpty(), 'RegisterAll must register no CREDENTIAL-* code');
+        AppSecret.SetRange("Secret Code");
+        Assert.AreEqual(1, AppSecret.Count(), 'RegisterAll must register only the Telegram bot token');
     end;
 
     [Test]
@@ -270,130 +248,6 @@ codeunit 96403 "Orchestr Secret Tests"
     end;
 
     // ---------- client credentials round trip ----------
-
-    [Test]
-    procedure CredentialClientIdAndSecretRoundTrip()
-    var
-        ClientCredentials: Record "Client Credentials ori";
-        Value: SecretText;
-        CredentialCode: Code[50];
-    begin
-        // [SCENARIO] Both halves of a credential pair are entered through the secret store
-
-        // [GIVEN] a new client credentials record
-        Initialize();
-        CredentialCode := CopyStr(CredentialCodeTok, 1, 50);
-        CreateCredential(CredentialCode);
-        ClientCredentials.SetLoadFields(Code);
-        ClientCredentials.Get(CredentialCode);
-        Assert.IsFalse(ClientCredentials.IsComplete(), 'A new credential pair must start incomplete');
-
-        // [WHEN] both values are stored
-        StoreSecret(Secrets.ClientIdCode(CredentialCode));
-        StoreSecret(Secrets.ClientSecretCode(CredentialCode));
-
-        // [THEN] the pair is complete and both values read back
-        Assert.IsTrue(Secrets.IsClientIdSet(CredentialCode), 'The client id must be reported as set');
-        Assert.IsTrue(Secrets.IsClientSecretSet(CredentialCode), 'The client secret must be reported as set');
-        Assert.IsTrue(ClientCredentials.IsComplete(), 'A credential pair with both values must be complete');
-        Assert.IsTrue(Secrets.TryGetClientId(CredentialCode, Value), 'The client id must read back');
-        Assert.IsTrue(Secrets.TryGetClientSecret(CredentialCode, Value), 'The client secret must read back');
-    end;
-
-    [Test]
-    procedure DeletingACredentialClearsItsSecrets()
-    var
-        AppSecret: Record "App Secret ori";
-        ClientCredentials: Record "Client Credentials ori";
-        CredentialCode: Code[50];
-    begin
-        // [SCENARIO] Removing a credential pair must leave behind neither its values nor its
-        // registry rows. Foundation's "Secret Store ori".Unregister is documented as the call
-        // belonging in the OnDelete trigger of the record that owns the registration.
-
-        // [GIVEN] a client credentials record with both values stored
-        Initialize();
-        CredentialCode := CopyStr(CredentialCodeTok, 1, 50);
-        CreateCredential(CredentialCode);
-        StoreSecret(Secrets.ClientIdCode(CredentialCode));
-        StoreSecret(Secrets.ClientSecretCode(CredentialCode));
-
-        // [WHEN] the record is deleted
-        ClientCredentials.SetLoadFields(Code);
-        ClientCredentials.Get(CredentialCode);
-        ClientCredentials.Delete(true);
-
-        // [THEN] both values are gone
-        Assert.IsFalse(Secrets.IsClientIdSet(CredentialCode), 'The client id must be cleared with the record');
-        Assert.IsFalse(Secrets.IsClientSecretSet(CredentialCode), 'The client secret must be cleared with the record');
-
-        // [THEN] and so are both registry rows - the credential no longer exists, so nobody could
-        // ever enter a value for them and they would count as missing secrets for ever
-        Assert.IsFalse(AppSecret.Get(Secrets.GetAppId(), Secrets.ClientIdCode(CredentialCode)), 'The client id registration must be removed with the record');
-        Assert.IsFalse(AppSecret.Get(Secrets.GetAppId(), Secrets.ClientSecretCode(CredentialCode)), 'The client secret registration must be removed with the record');
-    end;
-
-    [Test]
-    procedure DeletingACredentialLeavesNoMissingSecretsBehind()
-    var
-        ClientCredentials: Record "Client Credentials ori";
-        CredentialCode: Code[50];
-        MissingAfter: Integer;
-        MissingBefore: Integer;
-    begin
-        // [SCENARIO] The "secrets missing" notification on the setup page must not keep firing for a
-        // credential the administrator has deleted - there would be no way left to clear it
-
-        // [GIVEN] the number of registered secrets without a value before anything is created
-        Initialize();
-        CredentialCode := CopyStr(CredentialCodeTok, 1, 50);
-        MissingBefore := Secrets.CountMissingSecrets();
-
-        // [WHEN] a credential is created without values and then deleted again
-        CreateCredential(CredentialCode);
-        ClientCredentials.SetLoadFields(Code);
-        ClientCredentials.Get(CredentialCode);
-        ClientCredentials.Delete(true);
-
-        // [THEN] the missing-secret count is back where it started
-        MissingAfter := Secrets.CountMissingSecrets();
-        Assert.AreEqual(MissingBefore, MissingAfter, 'Deleting a credential must not leave registered secrets nobody can enter');
-    end;
-
-    [Test]
-    procedure RenamingACredentialMovesItsSecrets()
-    var
-        AppSecret: Record "App Secret ori";
-        ClientCredentials: Record "Client Credentials ori";
-        NewCredentialCode: Code[50];
-        OldCredentialCode: Code[50];
-    begin
-        // [SCENARIO] The secret codes contain the record code, so a rename must move the values
-
-        // [GIVEN] a client credentials record with both values stored
-        Initialize();
-        OldCredentialCode := CopyStr(CredentialCodeTok, 1, 50);
-        NewCredentialCode := CopyStr(RenamedCredentialCodeTok, 1, 50);
-        CreateCredential(OldCredentialCode);
-        StoreSecret(Secrets.ClientIdCode(OldCredentialCode));
-        StoreSecret(Secrets.ClientSecretCode(OldCredentialCode));
-
-        // [WHEN] the record is renamed
-        ClientCredentials.SetLoadFields(Code);
-        ClientCredentials.Get(OldCredentialCode);
-        ClientCredentials.Rename(NewCredentialCode);
-
-        // [THEN] the values follow the new code and the old codes are empty
-        Assert.IsTrue(Secrets.IsClientIdSet(NewCredentialCode), 'The client id must follow the renamed record');
-        Assert.IsTrue(Secrets.IsClientSecretSet(NewCredentialCode), 'The client secret must follow the renamed record');
-        Assert.IsFalse(Secrets.IsClientIdSet(OldCredentialCode), 'The client id must be cleared from the old code');
-        Assert.IsFalse(Secrets.IsClientSecretSet(OldCredentialCode), 'The client secret must be cleared from the old code');
-
-        // [THEN] the old registrations are gone too - the old code no longer names any record, so
-        // keeping them would count as missing secrets for ever
-        Assert.IsFalse(AppSecret.Get(Secrets.GetAppId(), Secrets.ClientIdCode(OldCredentialCode)), 'The old client id registration must be removed by the rename');
-        Assert.IsFalse(AppSecret.Get(Secrets.GetAppId(), Secrets.ClientSecretCode(OldCredentialCode)), 'The old client secret registration must be removed by the rename');
-    end;
 
     // ---------- pages ----------
 
@@ -498,26 +352,6 @@ codeunit 96403 "Orchestr Secret Tests"
         NavAppSetting.Modify();
     end;
 
-    local procedure CreateCredential(CredentialCode: Code[50])
-    var
-        ClientCredentials: Record "Client Credentials ori";
-    begin
-        ClientCredentials.Init();
-        ClientCredentials.Code := CredentialCode;
-        ClientCredentials.Description := CopyStr(CredentialCode, 1, MaxStrLen(ClientCredentials.Description));
-        ClientCredentials.Insert(true);
-    end;
-
-    local procedure CleanUpCredential(CredentialCode: Code[50])
-    var
-        ClientCredentials: Record "Client Credentials ori";
-    begin
-        Secrets.ClearCredential(CredentialCode);
-        ClientCredentials.SetLoadFields(Code);
-        if ClientCredentials.Get(CredentialCode) then
-            ClientCredentials.Delete(true);
-    end;
-
     local procedure DeleteRegistration(SecretCode: Code[50])
     var
         AppSecret: Record "App Secret ori";
@@ -535,5 +369,323 @@ codeunit 96403 "Orchestr Secret Tests"
         ValueText := SecretValueTok;
         Value := ValueText;
         Secrets.SetSecret(SecretCode, Value);
+    end;
+
+    local procedure BlockOutboundHttp()
+    begin
+        // The in-process scheduler must not send any request: with HttpClient requests disabled for this
+        // application a request attempt raises an error and fails the scenario (Cloud-compatible).
+        DisableHttpClientRequests(Secrets.GetAppId());
+    end;
+
+    [Test]
+    procedure UpgradeRemovesStoredSecretsFieldAndRows()
+    var
+        AppSecret: Record "App Secret ori";
+        EntryA: Record "Scheduled Entry ori";
+        EntryB: Record "Scheduled Entry ori";
+#pragma warning disable AL0432
+        ClientCredentials: Record "Client Credentials ori";
+#pragma warning restore AL0432
+        AppUpgrade: Codeunit "App Upgrade ori";
+        RowCountAfterFirstRun: Integer;
+    begin
+        // [SCENARIO] The upgrade step clears every CREDENTIAL-* secret, blanks field 280 and empties the table, once
+
+        // [GIVEN] two credential rows with set fake secrets, an orphan registration, a Telegram token, two entries with field 280 set
+        CleanUpClientCred();
+        SeedCredential(FirstCodeTok, FirstIdCodeTok, FirstSecretCodeTok);
+        SeedCredential(SecondCodeTok, SecondIdCodeTok, SecondSecretCodeTok);
+        RegisterAndStoreClientCred(OrphanSecretCodeTok);
+        Secrets.RegisterTelegramBotToken();
+        StoreFakeClientCred(Secrets.TelegramBotTokenCode());
+        CreateClientCredEntry(EntryA, FirstCodeTok);
+        CreateClientCredEntry(EntryB, SecondCodeTok);
+
+        // [WHEN] the upgrade step runs
+        AppUpgrade.ClearClientCredentials();
+
+        // [THEN] no CREDENTIAL-* registry row is left for this app and no code is set
+        AppSecret.SetRange("App Id", Secrets.GetAppId());
+        AppSecret.SetFilter("Secret Code", 'CREDENTIAL-*');
+        Assert.IsTrue(AppSecret.IsEmpty(), 'No CREDENTIAL-* registration may remain');
+        Assert.IsFalse(IsClientCredSecretSet(FirstIdCodeTok), 'First client id must be cleared');
+        Assert.IsFalse(IsClientCredSecretSet(FirstSecretCodeTok), 'First client secret must be cleared');
+        Assert.IsFalse(IsClientCredSecretSet(SecondIdCodeTok), 'Second client id must be cleared');
+        Assert.IsFalse(IsClientCredSecretSet(SecondSecretCodeTok), 'Second client secret must be cleared');
+        Assert.IsFalse(IsClientCredSecretSet(OrphanSecretCodeTok), 'The orphan secret must be cleared');
+
+        // [THEN] the Telegram bot token is untouched
+        Assert.IsTrue(Secrets.IsTelegramBotTokenSet(), 'The Telegram bot token must stay set');
+
+        // [THEN] field 280 is blank on both entries and the table is empty
+        EntryA.Get(EntryA.ID);
+        EntryB.Get(EntryB.ID);
+#pragma warning disable AL0432
+        Assert.AreEqual('', EntryA."Client Credentials Code", 'Field 280 must be blank on entry A');
+        Assert.AreEqual('', EntryB."Client Credentials Code", 'Field 280 must be blank on entry B');
+        Assert.IsTrue(ClientCredentials.IsEmpty(), 'The Client Credentials table must be empty');
+#pragma warning restore AL0432
+
+        // [WHEN] a second run happens
+        AppSecret.SetRange("Secret Code");
+        RowCountAfterFirstRun := AppSecret.Count();
+        AppUpgrade.ClearClientCredentials();
+
+        // [THEN] nothing changes
+        Assert.AreEqual(RowCountAfterFirstRun, AppSecret.Count(), 'A second run must change nothing');
+        Assert.IsTrue(Secrets.IsTelegramBotTokenSet(), 'The Telegram bot token must still be set after the second run');
+        CleanUpClientCred();
+    end;
+
+    [Test]
+    procedure ErroredEntryRestartsInProcessAndCountsTheError()
+    var
+        Entry: Record "Scheduled Entry ori";
+        JobQueueEntry: Record "Job Queue Entry";
+        Handler: Codeunit "Scheduler Handler ori";
+        ErrorsBefore: Integer;
+    begin
+        // [SCENARIO] An entry whose Job Queue Entry is in Error is restarted in-process, without any HTTP request
+
+        // [GIVEN] an entry that used to carry a credential code (now blank) and an errored Job Queue Entry
+        CleanUpClientCred();
+        BlockOutboundHttp();
+        CreateClientCredEntry(Entry, '');
+        Entry."Retry Policy" := Entry."Retry Policy"::Always;
+        Entry.Modify();
+        InsertClientCredJobQueueEntry(Entry, JobQueueEntry, JobQueueEntry.Status::Error);
+        ErrorsBefore := Entry."Errors Since Last Success";
+
+        // [WHEN] the scheduler handles the entry
+        Handler.ScheduleTask(Entry);
+
+        // [THEN] the Job Queue Entry has left Error and the error counter grew by one
+        JobQueueEntry.Get(Entry.ID);
+        Assert.AreNotEqual(JobQueueEntry.Status::Error, JobQueueEntry.Status, 'The Job Queue Entry must leave Error');
+        Entry.Get(Entry.ID);
+        Assert.AreEqual(ErrorsBefore + 1, Entry."Errors Since Last Success", 'Errors Since Last Success must grow by one');
+        CleanUpClientCred();
+    end;
+
+    [Test]
+    procedure OnHoldEntryBecomesReadyInProcess()
+    var
+        Entry: Record "Scheduled Entry ori";
+        JobQueueEntry: Record "Job Queue Entry";
+        Handler: Codeunit "Scheduler Handler ori";
+    begin
+        // [SCENARIO] An On Hold Job Queue Entry is set to Ready in-process
+
+        // [GIVEN] an entry with an On Hold Job Queue Entry
+        CleanUpClientCred();
+        BlockOutboundHttp();
+        CreateClientCredEntry(Entry, '');
+        InsertClientCredJobQueueEntry(Entry, JobQueueEntry, JobQueueEntry.Status::"On Hold");
+
+        // [WHEN] the scheduler handles the entry
+        Handler.ScheduleTask(Entry);
+
+        // [THEN] the Job Queue Entry is no longer On Hold
+        JobQueueEntry.Get(Entry.ID);
+        Assert.AreNotEqual(JobQueueEntry.Status::"On Hold", JobQueueEntry.Status, 'The Job Queue Entry must leave On Hold');
+        CleanUpClientCred();
+    end;
+
+    [Test]
+    procedure ScheduleNowRecreatesTheJobQueueEntry()
+    var
+        Entry: Record "Scheduled Entry ori";
+        JobQueueEntry: Record "Job Queue Entry";
+        Handler: Codeunit "Scheduler Handler ori";
+    begin
+        // [SCENARIO] Schedule Now drops and creates the Job Queue Entry in-process
+
+        // [GIVEN] an entry without a Job Queue Entry
+        CleanUpClientCred();
+        BlockOutboundHttp();
+        CreateClientCredEntry(Entry, '');
+        Assert.IsFalse(JobQueueEntry.Get(Entry.ID), 'No Job Queue Entry may exist before scheduling');
+
+        // [WHEN] Schedule Now runs
+        Entry.DeleteJobQueueEntry();
+        Handler.ScheduleTask(Entry, true);
+
+        // [THEN] a Job Queue Entry exists for the entry
+        Assert.IsTrue(JobQueueEntry.Get(Entry.ID), 'A Job Queue Entry must be created');
+        CleanUpClientCred();
+    end;
+
+    [Test]
+    procedure ErroredEntryWithConfiguredUserRestartsAsThatUser()
+    var
+        Entry: Record "Scheduled Entry ori";
+        JobQueueEntry: Record "Job Queue Entry";
+        Handler: Codeunit "Scheduler Handler ori";
+    begin
+        // [SCENARIO] Ruling 13.12.2026 point 3: a restart keeps the configured Job Queue User ID as owner of the background run
+
+        // [GIVEN] an entry with a configured Job Queue User ID and an errored Job Queue Entry
+        CleanUpClientCred();
+        BlockOutboundHttp();
+        CreateClientCredEntry(Entry, '');
+        Entry."Job Queue User ID" := ConfiguredUserTok;
+        Entry."Retry Policy" := Entry."Retry Policy"::Always;
+        Entry.Modify();
+        InsertClientCredJobQueueEntry(Entry, JobQueueEntry, JobQueueEntry.Status::Error);
+
+        // [WHEN] the scheduler handles the entry
+        Handler.ScheduleTask(Entry);
+
+        // [THEN] the Job Queue Entry left Error and is owned by the configured user
+        JobQueueEntry.Get(Entry.ID);
+        Assert.AreNotEqual(JobQueueEntry.Status::Error, JobQueueEntry.Status, 'The Job Queue Entry must leave Error');
+        Assert.AreEqual(ConfiguredUserTok, JobQueueEntry."User ID", 'The configured Job Queue User ID must own the restarted entry');
+        CleanUpClientCred();
+    end;
+
+    [Test]
+    procedure ErroredEntryWithBlankUserIsNotOwnedByTheConfiguredUser()
+    var
+        Entry: Record "Scheduled Entry ori";
+        JobQueueEntry: Record "Job Queue Entry";
+        Handler: Codeunit "Scheduler Handler ori";
+    begin
+        // [SCENARIO] Ruling 13.12.2026 point 3: with a blank Job Queue User ID the user who restarts owns the entry
+
+        // [GIVEN] an entry with a blank Job Queue User ID and an errored Job Queue Entry
+        CleanUpClientCred();
+        BlockOutboundHttp();
+        CreateClientCredEntry(Entry, '');
+        Entry."Retry Policy" := Entry."Retry Policy"::Always;
+        Entry.Modify();
+        InsertClientCredJobQueueEntry(Entry, JobQueueEntry, JobQueueEntry.Status::Error);
+
+        // [WHEN] the scheduler handles the entry
+        Handler.ScheduleTask(Entry);
+
+        // [THEN] the entry is not owned by the configured test user
+        JobQueueEntry.Get(Entry.ID);
+        Assert.AreNotEqual(JobQueueEntry.Status::Error, JobQueueEntry.Status, 'The Job Queue Entry must leave Error');
+        Assert.AreNotEqual(ConfiguredUserTok, JobQueueEntry."User ID", 'A blank Job Queue User ID must not assign the configured user');
+        CleanUpClientCred();
+    end;
+
+    local procedure CreateClientCredEntry(var Entry: Record "Scheduled Entry ori"; CredentialCode: Code[50])
+    begin
+        Entry.Init();
+        Entry.ID := CreateGuid();
+        Entry."Object Type to Run" := Entry."Object Type to Run"::Codeunit;
+        Entry."Object ID to Run" := Codeunit::"Scheduler Handler ori";
+        Entry."Run on Mondays" := true;
+        Entry."Run on Tuesdays" := true;
+        Entry."Run on Wednesdays" := true;
+        Entry."Run on Thursdays" := true;
+        Entry."Run on Fridays" := true;
+        Entry."Run on Saturdays" := true;
+        Entry."Run on Sundays" := true;
+        Entry."No. of Minutes between Runs" := 60;
+        Entry."Earliest Start Date/Time" := CurrentDateTime() - 60000;
+        Entry.Description := 'BIFT350';
+        if CredentialCode <> '' then
+#pragma warning disable AL0432
+            Entry."Client Credentials Code" := CredentialCode;
+#pragma warning restore AL0432
+        Entry.Insert();
+    end;
+
+    local procedure InsertClientCredJobQueueEntry(Entry: Record "Scheduled Entry ori"; var JobQueueEntry: Record "Job Queue Entry"; Status: Option)
+    begin
+        JobQueueEntry.Init();
+        JobQueueEntry.ID := Entry.ID;
+        JobQueueEntry."Object Type to Run" := Entry."Object Type to Run";
+        JobQueueEntry."Object ID to Run" := Entry."Object ID to Run";
+        JobQueueEntry."Recurring Job" := true;
+        JobQueueEntry."Run on Mondays" := true;
+        JobQueueEntry."Run on Tuesdays" := true;
+        JobQueueEntry."Run on Wednesdays" := true;
+        JobQueueEntry."Run on Thursdays" := true;
+        JobQueueEntry."Run on Fridays" := true;
+        JobQueueEntry."Run on Saturdays" := true;
+        JobQueueEntry."Run on Sundays" := true;
+        JobQueueEntry."No. of Minutes between Runs" := 60;
+        JobQueueEntry.Status := Status;
+        JobQueueEntry.Insert(false);
+    end;
+
+    local procedure SeedCredential(CredentialCode: Code[50]; IdCode: Code[50]; SecretCode: Code[50])
+    var
+#pragma warning disable AL0432
+        ClientCredentials: Record "Client Credentials ori";
+#pragma warning restore AL0432
+    begin
+        ClientCredentials.Init();
+        ClientCredentials.Code := CredentialCode;
+        ClientCredentials.Description := CredentialCode;
+#pragma warning disable AL0432
+        ClientCredentials.Insert(false);
+#pragma warning restore AL0432
+        RegisterAndStoreClientCred(IdCode);
+        RegisterAndStoreClientCred(SecretCode);
+    end;
+
+    local procedure RegisterAndStoreClientCred(SecretCode: Code[50])
+    var
+        AppSecret: Record "App Secret ori";
+    begin
+        // The secret store only lets an app register its own secrets, so the registry row is seeded directly.
+        AppSecret.Init();
+        AppSecret."App Id" := Secrets.GetAppId();
+        AppSecret."Secret Code" := SecretCode;
+        AppSecret.Description := 'BIFT350 test secret';
+        AppSecret.Scope := "Secret Scope ori"::Company;
+        if not AppSecret.Insert(false) then
+            AppSecret.Modify(false);
+        StoreFakeClientCred(SecretCode);
+    end;
+
+    local procedure IsClientCredSecretSet(SecretCode: Code[50]): Boolean
+    var
+        Value: SecretText;
+    begin
+        exit(Secrets.TryGetSecret(SecretCode, Value));
+    end;
+
+    local procedure StoreFakeClientCred(SecretCode: Code[50])
+    var
+        Value: SecretText;
+        ValueText: Text;
+    begin
+        ValueText := FakeValueTok;
+        Value := ValueText;
+        Secrets.SetSecret(SecretCode, Value);
+    end;
+
+    local procedure CleanUpClientCred()
+    var
+        Entry: Record "Scheduled Entry ori";
+        JobQueueEntry: Record "Job Queue Entry";
+#pragma warning disable AL0432
+        ClientCredentials: Record "Client Credentials ori";
+#pragma warning restore AL0432
+        AppSecret: Record "App Secret ori";
+    begin
+        Entry.SetRange(Description, 'BIFT350');
+        if Entry.FindSet() then
+            repeat
+                if JobQueueEntry.Get(Entry.ID) then
+                    JobQueueEntry.Delete(false);
+            until Entry.Next() = 0;
+        Entry.DeleteAll(false);
+#pragma warning disable AL0432
+        ClientCredentials.DeleteAll(false);
+#pragma warning restore AL0432
+        AppSecret.SetRange("App Id", Secrets.GetAppId());
+        AppSecret.SetFilter("Secret Code", 'CREDENTIAL-BIFT350-*');
+        if AppSecret.FindSet() then
+            repeat
+                Secrets.ClearSecret(AppSecret."Secret Code");
+                AppSecret.Delete(false);
+            until AppSecret.Next() = 0;
     end;
 }

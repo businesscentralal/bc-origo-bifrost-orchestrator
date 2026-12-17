@@ -8,7 +8,7 @@ using System.Utilities;
 /// <summary>
 /// Setup page of the Bifrost Orchestrator application. The Apps action on the Bifröst Setup page opens
 /// it, and it carries everything the administrator needs: the job queue orchestrator configuration,
-/// the Telegram bot token, and navigation to playbooks, client credentials, the playbook execution
+/// the Telegram bot token, and navigation to playbooks, the playbook execution
 /// log and the Bifröst secret list filtered to this application. The playbook list and the execution
 /// log are also opened from the Navigate area of the Bifröst Setup page.
 /// </summary>
@@ -99,14 +99,6 @@ page 10035536 "Scheduler Setup ori"
                 Image = Relationship;
                 RunObject = page "Playbooks ori";
                 ToolTip = 'View and configure Bifrost message playbooks.', Comment = 'is-IS=Skoða og stilla keðjur Bifröst skilaboða.';
-            }
-            action(JQCredentials)
-            {
-                ApplicationArea = All;
-                Caption = 'Client Credentials', Comment = 'is-IS=Auðkenni biðlara';
-                Image = EncryptionKeys;
-                RunObject = page "Credentials List ori";
-                ToolTip = 'Manage client credentials for external service authentication.', Comment = 'is-IS=Stjórna auðkennum biðlara fyrir ytri þjónustuvottun.';
             }
             action(PlaybookInstances)
             {
@@ -215,7 +207,6 @@ page 10035536 "Scheduler Setup ori"
             {
                 Caption = 'Setup', Comment = 'is-IS=Uppsetning';
 
-                actionref(JQCredentials_Promoted; JQCredentials) { }
                 actionref(AppSecrets_Promoted; AppSecrets) { }
                 actionref(SetupWizard_Promoted; SetupWizard) { }
                 actionref(RecurringTemplates_Promoted; RecurringTemplates) { }

@@ -97,17 +97,20 @@ codeunit 10035556 "SE Restart Msg ori" implements "Msg Interface ori", "Msg Disc
     procedure GetErrors(var Errors: JsonArray): Boolean
     var
         Parts: Codeunit "Orch B1 Contract Parts ori";
+        CannotRestartLbl: Label 'The Job Queue Entry cannot be restarted or created.', Comment = 'is-IS=Ekki er hægt að endurræsa eða stofna vinnsluraðarfærsluna.';
+        CannotRestartFixLbl: Label 'Check the entry''s object to run and the scheduler setup.', Comment = 'is-IS=Athugaðu hlutinn sem færslan keyrir og uppsetningu tímasetningar.';
     begin
         Parts.AddScheduledEntryErrors(Errors);
-        Parts.AddRuntimeError(Errors, 'The Job Queue Entry cannot be restarted or created.', 'Check the entry''s object to run, its client credentials and the scheduler setup.');
+        Parts.AddRuntimeError(Errors, CannotRestartLbl, CannotRestartFixLbl);
         exit(true);
     end;
 
     procedure GetEffect(var Effect: JsonObject): Boolean
     var
         Parts: Codeunit "Orch B1 Contract Parts ori";
+        EffectLbl: Label 'Requeues the orchestrator entry and applies its retry and notification rules. An e-mail restart notification commits before it is sent, and a Telegram notification is sent outside this transaction.', Comment = 'is-IS=Setur áætlunarfærsluna aftur í bið og beitir endurtekningar- og tilkynningarreglum hennar. Tilkynning í tölvupósti er vistuð áður en hún er send og Telegram-tilkynning er send utan þessarar færslu.';
     begin
-        Effect := Parts.CommittingEffect('Requeues the orchestrator entry and applies its retry and notification rules. An e-mail restart notification commits before it is sent, and a Telegram notification or the scheduling API writes outside this transaction.', false);
+        Effect := Parts.CommittingEffect(EffectLbl, false);
         exit(true);
     end;
 
@@ -144,13 +147,12 @@ codeunit 10035556 "SE Restart Msg ori" implements "Msg Interface ori", "Msg Disc
     end;
 
     procedure GetNotes(var Notes: Text): Boolean
+    var
+        NotesLbl: Label 'What happens depends on the entry''s Job Queue Entry: **Error**: restarted unless the retry policy forbids it (Never, or ThreeTimes after three errors since the last success); the error counter goes up and the restart notification is sent. **On Hold**: set to Ready. **Ready or In Process**: left alone; the error counter is reset. **None**: one is created when the entry''s earliest start has passed.', Comment = 'is-IS=Hvað gerist fer eftir vinnsluraðarfærslu áætlunarfærslunnar: **Error**: endurræst nema endurtekningarstefnan banni það (Never, eða ThreeTimes eftir þrjár villur frá síðasta árangri); villuteljarinn hækkar og endurræsingartilkynning er send. **On Hold**: sett í Ready. **Ready eða In Process**: látin vera; villuteljarinn er núllstilltur. **None**: ný er stofnuð þegar fyrsti upphafstími færslunnar er liðinn.';
+        OwnerLbl: Label 'The restart runs in the session of the caller; the entry is then owned by its configured Job Queue User ID when one is set, otherwise by the user who restarted it, and that user''s rights apply to the background run.', Comment = 'is-IS=Endurræsingin keyrir í lotu þess sem kallar; færslan er þá í eigu vinnsluraðarnotanda sínum (Job Queue User ID) ef hann er stilltur, annars þess notanda sem endurræsti hana, og réttindi þess notanda gilda fyrir bakgrunnskeyrsluna.';
+        SameAnswerLbl: Label 'The answer is the same in every case. Use Orchestrator.Entry.Run to run once without touching the schedule.', Comment = 'is-IS=Svarið er það sama í öllum tilvikum. Notaðu Orchestrator.Entry.Run til að keyra einu sinni án þess að breyta tímasetningunni.';
     begin
-        Notes := 'What happens depends on the entry''s Job Queue Entry:' +
-            ' **Error**: restarted unless the retry policy forbids it (Never, or ThreeTimes after three errors since the last success); the error counter goes up and the restart notification is sent.' +
-            ' **On Hold**: set to Ready.' +
-            ' **Ready or In Process**: left alone; the error counter is reset.' +
-            ' **None**: one is created when the entry''s earliest start has passed.' +
-            ' The answer is the same in every case. Use Orchestrator.Entry.Run to run once without touching the schedule.';
+        Notes := NotesLbl + ' ' + OwnerLbl + ' ' + SameAnswerLbl;
         exit(true);
     end;
 

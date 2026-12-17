@@ -542,6 +542,12 @@ codeunit 96441 "Contract Complete Tests ori"
 
     local procedure AssertAdministratorGuidance(Guidance: Text)
     begin
+        // The Schedule notes, errors and effect are translated; the other chapters stay English at 1039.
+        if Guidance.Contains('stjórnanda') then begin
+            Assert.IsTrue(Guidance.Contains('Scheduled Entry Card'), 'Name the administrator page');
+            Assert.IsFalse(IsForceSuggestion(Guidance), 'Guidance must not suggest force');
+            exit;
+        end;
         Assert.IsTrue(Guidance.Contains('Scheduled Entry Card in Business Central'), 'Name the administrator page');
         Assert.IsTrue(Guidance.Contains('administrator'), 'Name the administrator');
         Assert.IsFalse(IsForceSuggestion(Guidance), 'Guidance must not suggest force');

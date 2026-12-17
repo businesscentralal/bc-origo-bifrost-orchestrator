@@ -31,8 +31,11 @@ permissionset 10035535 "BIFROST Orchestr ori"
         codeunit "Report Layout Read Handler ori" = X,
         codeunit "Report Layout List Msg ori" = X,
         codeunit "Report Layout Get Msg ori" = X,
-        tabledata "Client Credentials ori" = RIMD,
         tabledata "JQ Parameter ori" = RIMD,
+        // AL0432: Obsolete Pending table (#350, removal #332); AS0103 requires a grant until the Removed step. The upgrade empties the table.
+#pragma warning disable AL0432
+        tabledata "Client Credentials ori" = RIMD,
+#pragma warning restore AL0432
         tabledata "Playbook Condition ori" = RIMD,
         tabledata "Playbook Instance ori" = RIMD,
         tabledata "Playbook Step Log ori" = RIMD,
@@ -42,17 +45,15 @@ permissionset 10035535 "BIFROST Orchestr ori"
         tabledata "Report Request Preset ori" = RIMD,
         tabledata "Scheduled Entry ori" = RIMD,
         tabledata "Scheduler Setup ori" = RIMD,
-        // AL0432: Obsolete Pending API page (#331, removal #332); the grant stays because the client-credentials restart path still calls scheduledEntries.
+        // AL0432: Obsolete Pending API page (#331, removal #332); the grant stays only for external callers of scheduledEntries until #332 removes the page (no in-app path calls it since #350).
 #pragma warning disable AL0432
         page "Categories ori" = X,
 #pragma warning restore AL0432
-        page "Credentials Card ori" = X,
-        page "Credentials List ori" = X,
-        // AL0432: Obsolete Pending API page (#331, removal #332); the grant stays because the client-credentials restart path still calls scheduledEntries.
+        // AL0432: Obsolete Pending API page (#331, removal #332); the grant stays only for external callers of scheduledEntries until #332 removes the page (no in-app path calls it since #350).
 #pragma warning disable AL0432
         page "Entries API ori" = X,
 #pragma warning restore AL0432
-        // AL0432: Obsolete Pending API page (#331, removal #332); the grant stays because the client-credentials restart path still calls scheduledEntries.
+        // AL0432: Obsolete Pending API page (#331, removal #332); the grant stays only for external callers of scheduledEntries until #332 removes the page (no in-app path calls it since #350).
 #pragma warning disable AL0432
         page "Log Entry ori" = X,
 #pragma warning restore AL0432
@@ -72,14 +73,14 @@ permissionset 10035535 "BIFROST Orchestr ori"
         page "Report Preset Card ori" = X,
         page "Sched. Entry Subform ori" = X,
         page "Schedule Playbook ori" = X,
-        // AL0432: Obsolete Pending API page (#331, removal #332); the grant stays because the client-credentials restart path still calls scheduledEntries.
+        // AL0432: Obsolete Pending API page (#331, removal #332); the grant stays only for external callers of scheduledEntries until #332 removes the page (no in-app path calls it since #350).
 #pragma warning disable AL0432
         page "Scheduled Entry API ori" = X,
 #pragma warning restore AL0432
         page "Scheduled Entry Card ori" = X,
         page "Scheduler Setup Wizard ori" = X,
         page "Scheduler Setup ori" = X,
-        // AL0432: Obsolete Pending API page (#331, removal #332); the grant stays because the client-credentials restart path still calls scheduledEntries.
+        // AL0432: Obsolete Pending API page (#331, removal #332); the grant stays only for external callers of scheduledEntries until #332 removes the page (no in-app path calls it since #350).
 #pragma warning disable AL0432
         page "Scheduler Status ori" = X,
 #pragma warning restore AL0432
@@ -132,7 +133,6 @@ permissionset 10035535 "BIFROST Orchestr ori"
         codeunit "SE Run Msg ori" = X,
         codeunit "SE Schedule Msg ori" = X,
         codeunit "Schedule Calc ori" = X,
-        codeunit "Scheduler API Client ori" = X,
         codeunit "Scheduler Events ori" = X,
         codeunit "Scheduler Handler ori" = X,
         codeunit "Scheduler Manual Evt ori" = X,

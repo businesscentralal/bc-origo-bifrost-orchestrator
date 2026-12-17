@@ -35,7 +35,6 @@ codeunit 10035535 "Scheduler Handler ori"
     internal procedure ScheduleTask("Scheduled Entry ori": Record "Scheduled Entry ori"; CreateFutureEntry: Boolean)
     var
         JobQueueEntry: Record "Job Queue Entry";
-        ApiClient: Codeunit "Scheduler API Client ori";
         CustomDimensions: Dictionary of [Text, Text];
         NotificationInterface: Interface "Notification ori";
         RestartJobQueueEntryTok: Label 'Restart Job Queue Entry', Locked = true;
@@ -53,7 +52,7 @@ codeunit 10035535 "Scheduler Handler ori"
                         ActivityLog.LogActivity("Scheduled Entry ori", ActivityLog.Status::Failed, ContextTok, Format(JobQueueEntry.Status), JobQueueEntry."Error Message");
                         JobErrorMessage := JobQueueEntry."Error Message";
                         if not ShouldSkipRestartByPolicy("Scheduled Entry ori") then
-                            RestartJobQueueEntryWithCounter("Scheduled Entry ori", JobQueueEntry, ApiClient)
+                            RestartJobQueueEntryWithCounter("Scheduled Entry ori", JobQueueEntry)
                         else
                             LogRestartSuppressed("Scheduled Entry ori", CustomDimensions);
                         CustomDimensions.Add(DelChr(JobQueueEntry.FieldName("Error Message"), '=', ' '), JobErrorMessage);
@@ -70,10 +69,7 @@ codeunit 10035535 "Scheduler Handler ori"
                         if JobQueueGeneralSetup."Log Job Queue Activity" then
                             ActivityLog.LogActivity("Scheduled Entry ori", ActivityLog.Status::Success, ContextTok, TaskScheduledMsg, '');
                         OnBeforeSetStatusReady("Scheduled Entry ori", JobQueueEntry);
-                        if ApiClient.Initialize("Scheduled Entry ori") then
-                            ApiClient.CallSetStatusToReady("Scheduled Entry ori")
-                        else
-                            JobQueueEntry.SetStatus(JobQueueEntry.Status::Ready);
+                        JobQueueEntry.SetStatus(JobQueueEntry.Status::Ready);
                         Log('O4NJQS-0003', RestartJobQueueEntryTok, Verbosity::Warning, CustomDimensions);
                     end;
                 else begin
@@ -121,8 +117,6 @@ codeunit 10035535 "Scheduler Handler ori"
     local procedure ScheduleJobs(EmitTelemetry: Boolean)
     var
         "Scheduled Entry ori": Record "Scheduled Entry ori";
-        JobQueueEntry: Record "Job Queue Entry";
-        ApiClient: Codeunit "Scheduler API Client ori";
         IsHandled: Boolean;
         CustomDimensions: Dictionary of [Text, Text];
         SendOrchestratorHeartbeatNotificationTok: Label 'Orchestrator Executed', Locked = true;
@@ -138,10 +132,7 @@ codeunit 10035535 "Scheduler Handler ori"
         "Scheduled Entry ori".SetRange(Blocked, false);
         if "Scheduled Entry ori".FindSet() then
             repeat
-                if JobQueueEntryFound("Scheduled Entry ori", JobQueueEntry) or (not ApiClient.Initialize("Scheduled Entry ori")) then
-                    ScheduleTask("Scheduled Entry ori")
-                else
-                    ApiClient.CallUpdateJobQueueEntry("Scheduled Entry ori");
+                ScheduleTask("Scheduled Entry ori");
                 Commit();
             until "Scheduled Entry ori".Next() = 0;
     end;
@@ -230,17 +221,14 @@ codeunit 10035535 "Scheduler Handler ori"
     end;
 
     /// <summary>
-    /// Increments the error counter and restarts the Job Queue Entry via API or directly.
+    /// Increments the error counter and restarts the Job Queue Entry in-process.
     /// </summary>
-    local procedure RestartJobQueueEntryWithCounter("Scheduled Entry ori": Record "Scheduled Entry ori"; var JobQueueEntry: Record "Job Queue Entry"; ApiClient: Codeunit "Scheduler API Client ori")
+    local procedure RestartJobQueueEntryWithCounter("Scheduled Entry ori": Record "Scheduled Entry ori"; var JobQueueEntry: Record "Job Queue Entry")
     begin
         OnBeforeRestartJobQueueEntry("Scheduled Entry ori", JobQueueEntry);
         "Scheduled Entry ori"."Errors Since Last Success" += 1;
         "Scheduled Entry ori".Modify();
-        if ApiClient.Initialize("Scheduled Entry ori") then
-            ApiClient.CallRestartJobQueueEntry("Scheduled Entry ori")
-        else
-            JobQueueEntry.Restart();
+        JobQueueEntry.Restart();
     end;
 
     /// <summary>
