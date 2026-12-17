@@ -33,6 +33,10 @@ table 10035549 "Copy Key Map ori"
         {
             Caption = 'Checkpoint', Comment = 'is-IS=Vinnslumark';
         }
+        field(7; "Data Exch. Entry No."; Integer)
+        {
+            Caption = 'Data Exch. Entry No.', Comment = 'is-IS=Færslunúmer gagnaskipta';
+        }
     }
     keys
     {
@@ -41,6 +45,9 @@ table 10035549 "Copy Key Map ori"
             Clustered = true;
         }
         key(Run; "Run ID")
+        {
+        }
+        key(DataExchEntry; "Data Exch. Entry No.")
         {
         }
     }

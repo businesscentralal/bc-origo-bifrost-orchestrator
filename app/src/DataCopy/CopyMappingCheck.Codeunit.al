@@ -18,6 +18,12 @@ codeunit 10035565 "Copy Mapping Check ori"
         ClassificationFailed: Boolean;
         ClassificationTableNo: Integer;
         ClassificationFieldNo: Integer;
+        DataExchSource: Boolean;
+        DataExchSetupErr: Label 'InvalidRule: a Data Exchange Line mapping needs an existing data exchange definition and one of its line definitions, and no source view or filter; a Table mapping has neither code. Next step: set both codes, or clear them, and clear the source view and filter.', Comment = 'is-IS=InvalidRule: gagnaskiptalínuvörpun þarf til gagnaskiptaskilgreiningu og eina línuskilgreiningu hennar og enga upprunasýn eða síu; töfluvörpun hefur hvorugan kóðann. Næsta skref: stilltu báða kóðana eða hreinsaðu þá og hreinsaðu upprunasýn og síu.';
+        DataExchKeyMapErr: Label 'InvalidRule: Match Strategy KeyMap is not available for a Data Exchange Line source, because source identifiers are new for every entry. Next step: use PrimaryKey or Fields matching.', Comment = 'is-IS=InvalidRule: pörunaraðferðin KeyMap er ekki í boði fyrir gagnaskiptalínu þar sem upprunakenni eru ný fyrir hverja færslu. Næsta skref: notaðu PrimaryKey eða Fields pörun.';
+        DataExchColumnErr: Label 'InvalidRule: column %1 is not a column of line definition %2. Next step: use a column number from the line definition (Data Exch. Column Def).', Comment = '%1 = column number, %2 = line definition code, is-IS=InvalidRule: dálkur %1 er ekki dálkur í línuskilgreiningu %2. Næsta skref: notaðu dálkanúmer úr línuskilgreiningunni (Data Exch. Column Def).';
+        DataExchParentErr: Label 'InvalidRule: ParentKey on a Data Exchange Line source needs an XML definition, a parent Data Exchange Line mapping with the same definition and another line definition, and no source column. Next step: use a parent mapping on the header line definition of the XML definition and leave the source field empty; flat files (CSV, fixed width) have no parent lines.', Comment = 'is-IS=InvalidRule: ParentKey á gagnaskiptalínu þarf XML skilgreiningu, foreldravörpun með sömu skilgreiningu og aðra línuskilgreiningu og engan upprunadálk. Næsta skref: notaðu foreldravörpun á hauslínuskilgreiningu XML skilgreiningarinnar og hafðu upprunareit tóman; flatar skrár (CSV, fastlengd) hafa engar foreldralínur.';
+        SourceChangeErr: Label 'InvalidRule: the source kind and the data exchange codes cannot change while the mapping has rules. Next step: delete the rules first.', Comment = 'is-IS=InvalidRule: ekki er hægt að breyta upprunategund og gagnaskiptakóðum meðan vörpunin hefur reglur. Næsta skref: eyddu reglunum fyrst.';
         ClassificationFailedErr: Label 'ORI-COPY-ClassificationFailed: protection check failed for mapping %1, table %2, field %3. Ask the owning app administrator.', Comment = '%1 = mapping code, %2 = table ID, %3 = field ID, is-IS=ORI-COPY-ClassificationFailed: verndarskoðun mistókst fyrir vörpun %1, töflu %2, reit %3. Leitaðu til stjórnanda appsins sem á töfluna.';
         SetupModeRequiredErr: Label 'Copy Table runs only in setup mode. Turn on setup mode to import data.', Comment = 'is-IS=Copy Table keyrist aðeins í uppsetningarham. Kveiktu á uppsetningarham til að flytja inn gögn.';
         NotFoundErr: Label 'NotFound: copy mapping not found.', Comment = 'is-IS=NotFound: afritunarvörpun fannst ekki.';
@@ -194,6 +200,7 @@ codeunit 10035565 "Copy Mapping Check ori"
         Rule: Record "Copy Field Rule ori";
         Parent: Record "Copy Table Mapping ori";
         TempArgument: Record "Message Argument ori" temporary;
+        DataExchField: Record "Data Exch. Field";
         WritePolicy: Codeunit "Write Policy ori";
         SetupMode: Codeunit "Bifrost Setup Mode ori";
         Target: RecordRef;
@@ -221,8 +228,17 @@ codeunit 10035565 "Copy Mapping Check ori"
                 ClassificationTableNo := Mapping."Source Table ID";
                 ClassificationFieldNo := Rule."Source Field ID";
                 if Rule."Source Field ID" <> 0 then
-                    if TempArgument.IsFieldReadRestricted(Mapping."Source Table ID", Rule."Source Field ID") then
-                        Restricted := true;
+                    if IsDataExch(Mapping) then begin
+                        // #353: a column number is never a field number; the source is the Value and Value BLOB fields of table 1221.
+                        ClassificationFieldNo := DataExchField.FieldNo(Value);
+                        if TempArgument.IsFieldReadRestricted(Mapping."Source Table ID", ClassificationFieldNo) then
+                            Restricted := true;
+                        ClassificationFieldNo := DataExchField.FieldNo("Value BLOB");
+                        if TempArgument.IsFieldReadRestricted(Mapping."Source Table ID", ClassificationFieldNo) then
+                            Restricted := true;
+                    end else
+                        if TempArgument.IsFieldReadRestricted(Mapping."Source Table ID", Rule."Source Field ID") then
+                            Restricted := true;
                 ClassificationTableNo := Mapping."Destination Table ID";
                 ClassificationFieldNo := Rule."Destination Field ID";
                 if WritePolicy.IsFieldWriteRestrictedForDataRecords(Mapping."Destination Table ID", Rule."Destination Field ID") then
@@ -305,6 +321,7 @@ codeunit 10035565 "Copy Mapping Check ori"
 
     local procedure ValidateHeaderConfiguration(var Mapping: Record "Copy Table Mapping ori")
     begin
+        ValidateDataExchHeader(Mapping);
         CheckTable(Mapping."Source Table ID", false);
         CheckTable(Mapping."Destination Table ID", true);
         if (Mapping."Batch Size" < 1) or (Mapping."Batch Size" > 5000) then
@@ -313,6 +330,60 @@ codeunit 10035565 "Copy Mapping Check ori"
         ValidateMatchFields(Mapping);
         ValidateTree(Mapping);
         ValidateView(Mapping);
+    end;
+
+    internal procedure IsDataExch(Mapping: Record "Copy Table Mapping ori"): Boolean
+    begin
+        exit(Mapping."Source Kind" = Mapping."Source Kind"::"Data Exchange Line");
+    end;
+
+    /// <summary>#353: kind, then definition code, then line definition code; a changed kind or code needs the rules deleted first.</summary>
+    local procedure ValidateDataExchHeader(var Mapping: Record "Copy Table Mapping ori")
+    var
+        DataExchDef: Record "Data Exch. Def";
+        LineDef: Record "Data Exch. Line Def";
+    begin
+        if not IsDataExch(Mapping) then begin
+            if (Mapping."Data Exch. Def Code" <> '') or (Mapping."Data Exch. Line Def Code" <> '') then
+                Error(DataExchSetupErr);
+            exit;
+        end;
+        if Mapping."Source Table ID" <> Database::"Data Exch. Field" then
+            Error(DataExchSetupErr);
+        if (Mapping."Data Exch. Def Code" = '') or not DataExchDef.Get(Mapping."Data Exch. Def Code") then
+            Error(DataExchSetupErr);
+        if (Mapping."Data Exch. Line Def Code" = '') or not LineDef.Get(Mapping."Data Exch. Def Code", Mapping."Data Exch. Line Def Code") then
+            Error(DataExchSetupErr);
+        if (Mapping."Source Table View" <> '') or (FilterText(Mapping) <> '') then
+            Error(DataExchSetupErr);
+        if Mapping."Match Strategy" = Mapping."Match Strategy"::KeyMap then
+            Error(DataExchKeyMapErr);
+    end;
+
+    procedure CheckSourceChange(Mapping: Record "Copy Table Mapping ori"; Previous: Record "Copy Table Mapping ori")
+    var
+        Rule: Record "Copy Field Rule ori";
+    begin
+        if (Mapping."Source Kind" = Previous."Source Kind") and (Mapping."Data Exch. Def Code" = Previous."Data Exch. Def Code") and
+           (Mapping."Data Exch. Line Def Code" = Previous."Data Exch. Line Def Code")
+        then
+            exit;
+        Rule.SetRange("Mapping ID", Mapping.ID);
+        if not Rule.IsEmpty() then
+            Error(SourceChangeErr);
+    end;
+
+    /// <summary>Returns the buffer field that stands for a Data Exchange column; the column must exist in the line definition.</summary>
+    local procedure DataExchSourceField(Mapping: Record "Copy Table Mapping ori"; Rule: Record "Copy Field Rule ori"; TargetField: FieldRef; var Buffer: RecordRef): FieldRef
+    var
+        ColumnDef: Record "Data Exch. Column Def";
+    begin
+        if not ColumnDef.Get(Mapping."Data Exch. Def Code", Mapping."Data Exch. Line Def Code", Rule."Source Field ID") then
+            Error(DataExchColumnErr, Rule."Source Field ID", Mapping."Data Exch. Line Def Code");
+        Buffer.Open(Database::"Copy Column Buffer ori", true);
+        if TargetField.Type = FieldType::Blob then
+            exit(Buffer.Field(3));
+        exit(Buffer.Field(2));
     end;
 
     /// <summary>Preserves released blank codes and refuses duplicate nonblank codes.</summary>
@@ -407,6 +478,8 @@ codeunit 10035565 "Copy Mapping Check ori"
         Request: JsonObject;
         Index: Integer;
     begin
+        if IsDataExch(Mapping) then
+            exit;
         Source.Open(Mapping."Source Table ID");
         if Mapping."Source Table View" <> '' then begin
             Request.Add('tableView', Mapping."Source Table View");
@@ -437,6 +510,8 @@ codeunit 10035565 "Copy Mapping Check ori"
             (Mapping.Blocked <> Previous.Blocked) or (Mapping."Source Table ID" <> Previous."Source Table ID") or
             (Mapping."Destination Table ID" <> Previous."Destination Table ID") or
             (Mapping."Source Table View" <> Previous."Source Table View") or
+            (Mapping."Source Kind" <> Previous."Source Kind") or (Mapping."Data Exch. Def Code" <> Previous."Data Exch. Def Code") or
+            (Mapping."Data Exch. Line Def Code" <> Previous."Data Exch. Line Def Code") or
             (FilterText(Mapping) <> FilterText(Previous)) or
             (Mapping."Parent Source Table ID" <> Previous."Parent Source Table ID") or
             (Mapping."Data Template Code" <> Previous."Data Template Code") or (Mapping."Manual Copy" <> Previous."Manual Copy") or
@@ -477,6 +552,7 @@ codeunit 10035565 "Copy Mapping Check ori"
     var
         Source: RecordRef;
         Target: RecordRef;
+        Buffer: RecordRef;
         SourceField: FieldRef;
         TargetField: FieldRef;
     begin
@@ -485,15 +561,24 @@ codeunit 10035565 "Copy Mapping Check ori"
         if not Target.FieldExist(Rule."Destination Field ID") then
             Error(RuleErr, Target.Number, Rule."Destination Field ID", Rule.Transform.AsInteger());
         TargetField := Target.Field(Rule."Destination Field ID");
-        if Rule."Source Field ID" <> 0 then begin
-            if not Source.FieldExist(Rule."Source Field ID") then
-                Error(RuleErr, Source.Number, Rule."Source Field ID", Rule.Transform.AsInteger());
-            SourceField := Source.Field(Rule."Source Field ID");
-            if not (Rule.Transform in [Rule.Transform::Copy, Rule.Transform::Substring, Rule.Transform::Trim]) then
-                if IsSensitiveField(Source.Number, Rule."Source Field ID") then
-                    Error(PolicyErr, Source.Number, Rule."Source Field ID", 'Z5');
-        end;
+        if Rule."Source Field ID" <> 0 then
+            if IsDataExch(Mapping) then begin
+                if Rule.Transform = Rule.Transform::ParentKey then
+                    Error(DataExchParentErr);
+                SourceField := DataExchSourceField(Mapping, Rule, TargetField, Buffer);
+            end else begin
+                if not Source.FieldExist(Rule."Source Field ID") then
+                    Error(RuleErr, Source.Number, Rule."Source Field ID", Rule.Transform.AsInteger());
+                SourceField := Source.Field(Rule."Source Field ID");
+                if not (Rule.Transform in [Rule.Transform::Copy, Rule.Transform::Substring, Rule.Transform::Trim]) then
+                    if IsSensitiveField(Source.Number, Rule."Source Field ID") then
+                        Error(PolicyErr, Source.Number, Rule."Source Field ID", 'Z5');
+            end;
+        DataExchSource := IsDataExch(Mapping);
         ValidateRule(Rule, SourceField, TargetField);
+        DataExchSource := false;
+        if Buffer.Number <> 0 then
+            Buffer.Close();
         Source.Close();
         Target.Close();
     end;
@@ -521,7 +606,7 @@ codeunit 10035565 "Copy Mapping Check ori"
                 begin
                     if not CompatibleTypes(SourceField, TargetField) then
                         Error(RuleErr, Target.Number, TargetField.Number, Rule.Transform.AsInteger());
-                    if IsText(SourceField) and (SourceField.Length > TargetField.Length) then
+                    if IsText(SourceField) and not DataExchSource and (SourceField.Length > TargetField.Length) then
                         Error(RuleErr, Target.Number, TargetField.Number, Rule.Transform.AsInteger());
                     if (Rule.Transform = Rule.Transform::Trim) and not IsText(SourceField) then
                         Error(RuleErr, Target.Number, TargetField.Number, Rule.Transform.AsInteger());
@@ -532,7 +617,7 @@ codeunit 10035565 "Copy Mapping Check ori"
                         not Evaluate(Start, Rule."Argument 1", 9) or not Evaluate(Length, Rule."Argument 2", 9)
                     then
                         Error(RuleErr, Target.Number, TargetField.Number, Rule.Transform.AsInteger());
-                    if (Start < 1) or (Length < 1) or (Length > TargetField.Length) or (Start > SourceField.Length) then
+                    if (Start < 1) or (Length < 1) or (Length > TargetField.Length) or (not DataExchSource and (Start > SourceField.Length)) then
                         Error(RuleErr, Target.Number, TargetField.Number, Rule.Transform.AsInteger());
                 end;
             Rule.Transform::Constant:
@@ -642,6 +727,7 @@ codeunit 10035565 "Copy Mapping Check ori"
         Mapping: Record "Copy Table Mapping ori";
         Source: RecordRef;
         Target: RecordRef;
+        Buffer: RecordRef;
         SourceField: FieldRef;
         TargetField: FieldRef;
     begin
@@ -653,12 +739,19 @@ codeunit 10035565 "Copy Mapping Check ori"
         if not Target.FieldExist(Rule."Destination Field ID") then
             Error(RuleErr, Target.Number, Rule."Destination Field ID", Rule.Transform.AsInteger());
         TargetField := Target.Field(Rule."Destination Field ID");
-        if Rule."Source Field ID" <> 0 then begin
-            if not Source.FieldExist(Rule."Source Field ID") then
-                Error(RuleErr, Source.Number, Rule."Source Field ID", Rule.Transform.AsInteger());
-            SourceField := Source.Field(Rule."Source Field ID");
-        end;
+        if Rule."Source Field ID" <> 0 then
+            if IsDataExch(Mapping) then begin
+                if Rule.Transform = Rule.Transform::ParentKey then
+                    Error(DataExchParentErr);
+                SourceField := DataExchSourceField(Mapping, Rule, TargetField, Buffer);
+            end else begin
+                if not Source.FieldExist(Rule."Source Field ID") then
+                    Error(RuleErr, Source.Number, Rule."Source Field ID", Rule.Transform.AsInteger());
+                SourceField := Source.Field(Rule."Source Field ID");
+            end;
         ValidateRulePolicy(Rule, SourceField, TargetField);
+        if Buffer.Number <> 0 then
+            Buffer.Close();
         Source.Close();
         Target.Close();
     end;
@@ -666,6 +759,8 @@ codeunit 10035565 "Copy Mapping Check ori"
     local procedure ValidateParentKey(Rule: Record "Copy Field Rule ori"; TargetField: FieldRef)
     var
         Parent: Record "Copy Table Mapping ori";
+        Child: Record "Copy Table Mapping ori";
+        DataExchDef: Record "Data Exch. Def";
         ParentTable: RecordRef;
         ParentField: FieldRef;
     begin
@@ -677,6 +772,14 @@ codeunit 10035565 "Copy Mapping Check ori"
             Error(NotFoundErr);
         if Parent.ID = Rule."Mapping ID" then
             Error(CycleErr);
+        if Child.Get(Rule."Mapping ID") then
+            if IsDataExch(Child) or IsDataExch(Parent) then
+                if not (IsDataExch(Child) and IsDataExch(Parent)) or (Rule."Source Field ID" <> 0) or
+                   (Child."Data Exch. Def Code" <> Parent."Data Exch. Def Code") or
+                   (Child."Data Exch. Line Def Code" = Parent."Data Exch. Line Def Code") or
+                   not DataExchDef.Get(Child."Data Exch. Def Code") or (DataExchDef."File Type" <> DataExchDef."File Type"::Xml)
+                then
+                    Error(DataExchParentErr);
         CheckTable(Parent."Source Table ID", false);
         CheckTable(Parent."Destination Table ID", true);
         ParentTable.Open(Parent."Destination Table ID");
@@ -765,10 +868,13 @@ codeunit 10035565 "Copy Mapping Check ori"
     /// <summary>Applies one validated rule to an in-memory target field. False means the value map requests SkipRow.</summary>
     procedure ApplyRule(Rule: Record "Copy Field Rule ori"; SourceField: FieldRef; var TargetField: FieldRef): Boolean
     var
+        Mapping: Record "Copy Table Mapping ori";
         Target: RecordRef;
         Applied: Boolean;
     begin
         ValidateRuleRecord(Rule);
+        // #353: a Data Exchange column is validated against the buffer; its length is checked per value when it is applied.
+        DataExchSource := Mapping.Get(Rule."Mapping ID") and IsDataExch(Mapping);
         Target := TargetField.Record();
         if not TryApplyRule(Rule, SourceField, TargetField, Applied) then begin
             ClearLastError();

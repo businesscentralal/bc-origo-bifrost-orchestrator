@@ -23,9 +23,11 @@ codeunit 10035624 "Internal Copy Table ori" implements "Copy Table Data Transfer
 
     var
         WorkMapping: Record "Copy Table Mapping ori";
+        TempColumn: Record "Copy Column Buffer ori" temporary;
         CopyTableEvents: Codeunit "Copy Table Events ori";
         MappingCheck: Codeunit "Copy Mapping Check ori";
         CopyMsgCommon: Codeunit "Copy Msg Common ori";
+        ColumnRef: RecordRef;
         WorkRows: List of [Guid];
         WorkRunId: Guid;
         WorkVersion: Integer;
@@ -37,6 +39,7 @@ codeunit 10035624 "Internal Copy Table ori" implements "Copy Table Data Transfer
         OnErrorOverride: Enum "Copy On Error ori";
         BatchSizeOverride: Integer;
         SkipCurrentRow: Boolean;
+        DataExchEntryNo: Integer;
         WorkInserted: Integer;
         WorkModified: Integer;
         WorkSkipped: Integer;
@@ -104,6 +107,7 @@ codeunit 10035624 "Internal Copy Table ori" implements "Copy Table Data Transfer
             Mapping."On Error" := OnErrorOverride;
         if BatchSizeOverride > 0 then
             Mapping."Batch Size" := BatchSizeOverride;
+        PurgeStaleKeyMapRows(Mapping);
         CopyRun.LockTable();
         CopyRun.SetRange("Mapping ID", MappingId);
         CopyRun.SetRange(Status, CopyRun.Status::Running);
@@ -409,6 +413,12 @@ codeunit 10035624 "Internal Copy Table ori" implements "Copy Table Data Transfer
         BatchSizeOverride := BatchSize;
     end;
 
+    /// <summary>#353: the Data Exch. entry that a Data Exchange Line mapping reads. Without it (or for a foreign entry) the answer is NotFound.</summary>
+    internal procedure SetDataExchEntry(EntryNo: Integer)
+    begin
+        DataExchEntryNo := EntryNo;
+    end;
+
     /// <summary>#285: runs the full start checks (owner, Blocked, permissions, protection, rules) and writes nothing.</summary>
     internal procedure CheckSchema(MappingId: Guid)
     var
@@ -521,6 +531,8 @@ codeunit 10035624 "Internal Copy Table ori" implements "Copy Table Data Transfer
         FoundKey: Boolean;
     begin
         Clear(Rows);
+        if MappingCheck.IsDataExch(Mapping) then
+            exit(LoadDataExchBatch(Mapping, LastSource, Rows));
         Mapping.GetRecRefWithFilters(Source);
         for Index := 1 to Source.KeyCount() do begin
             SystemIdKey := Source.KeyIndex(Index);
@@ -621,6 +633,11 @@ codeunit 10035624 "Internal Copy Table ori" implements "Copy Table Data Transfer
         MappingCheck.CheckCopyContext(WorkMapping, IsBackgroundSession());
         FailureCode := FailureCode::Policy;
         ValidateStart(WorkMapping);
+        if MappingCheck.IsDataExch(WorkMapping) then begin
+            FailureCode := FailureCode::NotFound;
+            CheckDataExchEntry(WorkMapping);
+            FailureCode := FailureCode::Policy;
+        end;
         if WorkMode = 'check' then
             exit;
         if WorkMode = 'load' then begin
@@ -649,6 +666,8 @@ codeunit 10035624 "Internal Copy Table ori" implements "Copy Table Data Transfer
             FailureTarget := 0;
             if not Source.GetBySystemId(SourceId) then
                 RaiseCode(FailureCode::NotFound);
+            if MappingCheck.IsDataExch(WorkMapping) then
+                CheckLineBelongsToEntry(WorkMapping, Source);
             CopyEntry(WorkMapping, Source);
         end;
         Source.Close();
@@ -680,6 +699,8 @@ codeunit 10035624 "Internal Copy Table ori" implements "Copy Table Data Transfer
             exit;
         SkipCurrentRow := false;
         SourceId := SourceRecRef.Field(2000000000).Value;
+        if MappingCheck.IsDataExch(TableMapping) then
+            LoadColumns(TableMapping, SourceRecRef);
         Destination.Open(TableMapping."Destination Table ID", WorkMode <> 'run');
         Destination.Init();
         CopyFields(TableMapping.ID, SourceRecRef, Destination, true, false, FieldNos);
@@ -705,6 +726,9 @@ codeunit 10035624 "Internal Copy Table ori" implements "Copy Table Data Transfer
         if (Exists and (TableMapping."Conflict Mode" = TableMapping."Conflict Mode"::SkipExisting)) or
             (not Exists and (TableMapping."Conflict Mode" = TableMapping."Conflict Mode"::ModifyOnly))
         then begin
+            // #353 ruling 7781981424 2(c): an unchanged target keeps its line identity, so child ParentKey rules resolve.
+            if Exists and (WorkMode = 'run') and MappingCheck.IsDataExch(TableMapping) then
+                StoreSnapshot(TableMapping.ID, SourceId, Existing);
             WorkSkipped += 1;
             exit;
         end;
@@ -747,7 +771,7 @@ codeunit 10035624 "Internal Copy Table ori" implements "Copy Table Data Transfer
                 end else
                     WorkSkipped += 1;
         end;
-        if (TableMapping."Match Strategy" = TableMapping."Match Strategy"::KeyMap) and not IsHandled then
+        if ((TableMapping."Match Strategy" = TableMapping."Match Strategy"::KeyMap) or MappingCheck.IsDataExch(TableMapping)) and not IsHandled then
             StoreSnapshot(TableMapping.ID, SourceId, Destination);
         OnAfterCopyEntry(not Exists, Destination, TableMapping, SourceRecRef);
         Destination.Close();
@@ -916,7 +940,13 @@ codeunit 10035624 "Internal Copy Table ori" implements "Copy Table Data Transfer
         FailureSource := FieldMapping."Source Field ID";
         FailureCode := FailureCode::Conversion;
         if FieldMapping."Source Field ID" <> 0 then
-            Source := SourceRecRef.Field(FieldMapping."Source Field ID");
+            if MappingCheck.IsDataExch(WorkMapping) then begin
+                // #353: column values come through the adapter, never through SourceRecRef.Field(n).
+                Source := ReadColumn(FieldMapping."Source Field ID", DestFldRef.Type = FieldType::Blob);
+                if (DestFldRef.Type <> FieldType::Blob) and TempColumn.Overflow then
+                    RaiseCode(FailureCode::Conversion);
+            end else
+                Source := SourceRecRef.Field(FieldMapping."Source Field ID");
         if DestFldRef.Type in [FieldType::Media, FieldType::MediaSet] then begin
             FailureCode := FailureCode::UnsupportedFieldType;
             RaiseCode(FailureCode);
@@ -1000,6 +1030,10 @@ codeunit 10035624 "Internal Copy Table ori" implements "Copy Table Data Transfer
         Parent.SetRange(SystemModifiedBy, MappingCheck.GetCallerUserSecurityId());
         if not Parent.FindFirst() then
             RaiseCode(FailureCode::NotFound);
+        if MappingCheck.IsDataExch(WorkMapping) then begin
+            ResolveDataExchParent(Parent, Rule, Source, Target);
+            exit;
+        end;
         if Rule."Source Field ID" = 0 then
             RaiseCode(FailureCode);
         ParentSource.Open(Parent."Source Table ID");
@@ -1016,6 +1050,166 @@ codeunit 10035624 "Internal Copy Table ori" implements "Copy Table Data Transfer
         Target.Value := ParentTarget.Field(ResolveFieldNo(ParentTarget, Rule."Argument 2")).Value;
         ParentTarget.Close();
         ParentSource.Close();
+    end;
+
+    /// <summary>#353: owner check on the Data Exch. header only; no Data Exch. Field row is read before it passes.</summary>
+    local procedure CheckDataExchEntry(Mapping: Record "Copy Table Mapping ori")
+    var
+        DataExch: Record "Data Exch.";
+        Owner: Guid;
+    begin
+        if (DataExchEntryNo = 0) or not DataExch.Get(DataExchEntryNo) then
+            RaiseCode(FailureCode::NotFound);
+        Owner := DataExch.SystemCreatedBy;
+        OnAfterGetDataExchOwner(DataExchEntryNo, Owner);
+        if (Owner <> MappingCheck.GetCallerUserSecurityId()) or (DataExch."Data Exch. Def Code" <> Mapping."Data Exch. Def Code") then
+            RaiseCode(FailureCode::NotFound);
+    end;
+
+    /// <summary>#353: lets two-user isolation tests present a foreign entry owner without changing sign-in state.</summary>
+    [IntegrationEvent(false, false)]
+    local procedure OnAfterGetDataExchOwner(EntryNo: Integer; var Owner: Guid)
+    begin
+    end;
+
+    local procedure CheckLineBelongsToEntry(Mapping: Record "Copy Table Mapping ori"; Source: RecordRef)
+    var
+        DataExchField: Record "Data Exch. Field";
+    begin
+        Source.SetTable(DataExchField);
+        if (DataExchField."Data Exch. No." <> DataExchEntryNo) or (DataExchField."Data Exch. Line Def Code" <> Mapping."Data Exch. Line Def Code") then
+            RaiseCode(FailureCode::NotFound);
+    end;
+
+    /// <summary>#353: pages by Line No. in whole lines; the row identity is the line's first Data Exch. Field row in key order.</summary>
+    local procedure LoadDataExchBatch(Mapping: Record "Copy Table Mapping ori"; LastSource: Guid; var Rows: List of [Guid]): Boolean
+    var
+        DataExchField: Record "Data Exch. Field";
+        LastLine: Integer;
+        HasLast: Boolean;
+    begin
+        if not IsNullGuid(LastSource) then begin
+            if not DataExchField.GetBySystemId(LastSource) then
+                RaiseCode(FailureCode::NotFound);
+            if (DataExchField."Data Exch. No." <> DataExchEntryNo) or (DataExchField."Data Exch. Line Def Code" <> Mapping."Data Exch. Line Def Code") then
+                RaiseCode(FailureCode::NotFound);
+            LastLine := DataExchField."Line No.";
+            HasLast := true;
+        end;
+        Clear(DataExchField);
+        DataExchField.SetRange("Data Exch. No.", DataExchEntryNo);
+        DataExchField.SetRange("Data Exch. Line Def Code", Mapping."Data Exch. Line Def Code");
+        repeat
+            if HasLast then
+                DataExchField.SetFilter("Line No.", '>%1', LastLine);
+            if not DataExchField.FindFirst() then
+                break;
+            Rows.Add(DataExchField.SystemId);
+            LastLine := DataExchField."Line No.";
+            HasLast := true;
+        until Rows.Count() >= Mapping."Batch Size";
+        exit(Rows.Count() <> 0);
+    end;
+
+    /// <summary>#353: fills the temporary buffer with the columns (Column No. above 0) of the current line, BLOB aware. It holds one line at a time.</summary>
+    local procedure LoadColumns(Mapping: Record "Copy Table Mapping ori"; SourceRecRef: RecordRef)
+    var
+        Representative: Record "Data Exch. Field";
+        DataExchField: Record "Data Exch. Field";
+        OutStr: OutStream;
+        FullText: Text;
+    begin
+        TempColumn.Reset();
+        TempColumn.DeleteAll();
+        SourceRecRef.SetTable(Representative);
+        DataExchField.SetRange("Data Exch. No.", DataExchEntryNo);
+        DataExchField.SetRange("Data Exch. Line Def Code", Mapping."Data Exch. Line Def Code");
+        DataExchField.SetRange("Line No.", Representative."Line No.");
+        DataExchField.SetFilter("Column No.", '>0');
+        if DataExchField.FindSet() then
+            repeat
+                if not TempColumn.Get(DataExchField."Column No.") then begin
+                    FullText := DataExchField.GetValue();
+                    TempColumn.Init();
+                    TempColumn."Column No." := DataExchField."Column No.";
+                    TempColumn.Overflow := StrLen(FullText) > MaxStrLen(TempColumn.Value);
+                    TempColumn.Value := CopyStr(FullText, 1, MaxStrLen(TempColumn.Value));
+                    TempColumn."Value Blob".CreateOutStream(OutStr, TextEncoding::UTF8);
+                    OutStr.WriteText(FullText);
+                    TempColumn.Insert();
+                end;
+            until DataExchField.Next() = 0;
+    end;
+
+    /// <summary>#353: positions the buffer on the column (a missing column reads as empty text) and returns its Value or Value Blob field.</summary>
+    local procedure ReadColumn(ColumnNo: Integer; AsBlob: Boolean): FieldRef
+    begin
+        if not TempColumn.Get(ColumnNo) then begin
+            TempColumn.Init();
+            TempColumn."Column No." := ColumnNo;
+            TempColumn.Insert();
+        end;
+        if ColumnRef.Number <> 0 then
+            ColumnRef.Close();
+        ColumnRef.GetTable(TempColumn);
+        if AsBlob then
+            exit(ColumnRef.Field(TempColumn.FieldNo("Value Blob")));
+        exit(ColumnRef.Field(TempColumn.FieldNo(Value)));
+    end;
+
+    /// <summary>#353: links a child line to its header by Node ID / Parent Node ID, then reads the parent's key map row.</summary>
+    local procedure ResolveDataExchParent(Parent: Record "Copy Table Mapping ori"; Rule: Record "Copy Field Rule ori"; Source: RecordRef; var Target: FieldRef)
+    var
+        ChildLine: Record "Data Exch. Field";
+        ParentLine: Record "Data Exch. Field";
+        Representative: Record "Data Exch. Field";
+        Map: Record "Copy Key Map ori";
+        ParentTarget: RecordRef;
+        ParentNodeId: Text[250];
+    begin
+        Source.SetTable(Representative);
+        ChildLine.SetRange("Data Exch. No.", DataExchEntryNo);
+        ChildLine.SetRange("Data Exch. Line Def Code", WorkMapping."Data Exch. Line Def Code");
+        ChildLine.SetRange("Line No.", Representative."Line No.");
+        ChildLine.SetRange("Column No.", -1);
+        if not ChildLine.FindFirst() then
+            RaiseCode(FailureCode);
+        ParentNodeId := ChildLine."Parent Node ID";
+        if ParentNodeId = '' then
+            RaiseCode(FailureCode);
+        ParentLine.SetRange("Data Exch. No.", DataExchEntryNo);
+        ParentLine.SetRange("Data Exch. Line Def Code", Parent."Data Exch. Line Def Code");
+        ParentLine.SetRange("Column No.", -1);
+        ParentLine.SetRange("Node ID", ParentNodeId);
+        if not ParentLine.FindFirst() then
+            RaiseCode(FailureCode);
+        Clear(Representative);
+        Representative.SetRange("Data Exch. No.", DataExchEntryNo);
+        Representative.SetRange("Data Exch. Line Def Code", Parent."Data Exch. Line Def Code");
+        Representative.SetRange("Line No.", ParentLine."Line No.");
+        Representative.FindFirst();
+        if not Map.Get(Parent.ID, Representative.SystemId) then
+            RaiseCode(FailureCode);
+        OpenMappedTarget(Map, Parent."Destination Table ID", ParentTarget);
+        Target.Value := ParentTarget.Field(ResolveFieldNo(ParentTarget, Rule."Argument 2")).Value;
+        ParentTarget.Close();
+    end;
+
+    /// <summary>#353: backstop for retention deletes: a mapping's rows of entries that no longer exist are removed on its next run.</summary>
+    local procedure PurgeStaleKeyMapRows(Mapping: Record "Copy Table Mapping ori")
+    var
+        Map: Record "Copy Key Map ori";
+        DataExch: Record "Data Exch.";
+    begin
+        if not MappingCheck.IsDataExch(Mapping) then
+            exit;
+        Map.SetRange("Mapping ID", Mapping.ID);
+        Map.SetFilter("Data Exch. Entry No.", '<>0');
+        if Map.FindSet(true) then
+            repeat
+                if not DataExch.Get(Map."Data Exch. Entry No.") then
+                    Map.Delete();
+            until Map.Next() = 0;
     end;
 
     local procedure ResolveFieldNo(TableRef: RecordRef; Name: Text): Integer
@@ -1072,6 +1266,8 @@ codeunit 10035624 "Internal Copy Table ori" implements "Copy Table Data Transfer
             Map."Source SystemId" := SourceId;
             Map.Insert();
         end;
+        if MappingCheck.IsDataExch(WorkMapping) then
+            Map."Data Exch. Entry No." := DataExchEntryNo;
         TargetId := Target.Field(2000000000).Value;
         if not IsNullGuid(TargetId) then
             Map."Target SystemId" := TargetId;

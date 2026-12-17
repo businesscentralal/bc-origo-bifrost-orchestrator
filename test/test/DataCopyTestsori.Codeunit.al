@@ -28,6 +28,7 @@ codeunit 96476 "Data Copy Tests ori"
         ForegroundOnlyIcelandicTok: Label 'Kveikt er á uppsetningarham. Slökktu á honum til að setja afritun í biðröð eða keyrðu hana í forgrunni með Orchestrator.CopyMapping.Run.', Locked = true;
         SliceExpectedLbl: Label 'Too many source rows for one foreground run. Narrow the mapping''s source filter to at most 5000 rows, run Orchestrator.CopyMapping.Preview again, then run Orchestrator.CopyMapping.Run in setup mode with that preview''s version and expectedCount. Repeat for each part.', Locked = true;
         SliceIcelandicTok: Label 'Of margar upprunafærslur fyrir eina keyrslu í forgrunni. Þrengdu upprunasíu vörpunarinnar í mest 5000 færslur, keyrðu Orchestrator.CopyMapping.Preview aftur og keyrðu svo Orchestrator.CopyMapping.Run í uppsetningarham með version og expectedCount úr þeirri forskoðun. Endurtaktu fyrir hvern hluta.', Locked = true;
+        ForeignEntryNo: Integer;
         PlaybookTok: Label 'BIFT-285-PB', Locked = true;
         EnqueueTemplateTok: Label '{"code":"%1","expectedCount":2,"version":%2}', Locked = true;
         RunAboveCapTemplateTok: Label '{"code":"%1","expectedCount":%2,"version":%3,"batchSize":5000}', Locked = true;
@@ -1185,6 +1186,546 @@ codeunit 96476 "Data Copy Tests ori"
         CopyRun.SetRange("Mapping ID", Mapping.ID);
         Assert.IsTrue(CopyRun.IsEmpty(), 'No run created');
         NativeCleanup();
+    end;
+
+
+    // ---- #353: Data Exchange Line as a copy source ----
+
+    /// <summary>#353 AC1: nested XML; Line No. repeats across the two line definitions, each line pairs with its own header by Node ID.</summary>
+    [Test]
+    procedure AC353_AC1_NestedXmlParentKey()
+    var
+        Header: Record "Copy Table Mapping ori";
+        Line: Record "Copy Table Mapping ori";
+        Target: Record "Copy Exch Target ori";
+        CopyRun: Record Origo.Bifrost.Orchestrator."Copy Table Run ori";
+        KeyMap: Record Origo.Bifrost.Orchestrator."Copy Key Map ori";
+        DataExch: Record "Data Exch.";
+        Engine: Codeunit "Internal Copy Table ori";
+        EmptyId: Guid;
+        EntryNo: Integer;
+        Owners: List of [Integer];
+        LineCount: Integer;
+        HeaderNo: Integer;
+    begin
+        ExchCleanup();
+        ExchCreateDef('T353X', true, 'HDR', 2);
+        ExchCreateLineDef('T353X', 'LIN', 2);
+        EntryNo := ExchNewEntry('T353X', false);
+        // Three headers (Line No. 1..3) and 2, 3 and 1 lines (Line No. 1..6 of the other line definition).
+        for HeaderNo := 1 to 3 do begin
+            ExchField(EntryNo, 'HDR', HeaderNo, -1, 'H' + Format(HeaderNo), '', '');
+            ExchField(EntryNo, 'HDR', HeaderNo, 1, 'H' + Format(HeaderNo), '', 'HK' + Format(HeaderNo));
+            ExchField(EntryNo, 'HDR', HeaderNo, 2, 'H' + Format(HeaderNo), '', 'Header ' + Format(HeaderNo));
+        end;
+        Owners.Add(1);
+        Owners.Add(1);
+        Owners.Add(2);
+        Owners.Add(2);
+        Owners.Add(2);
+        Owners.Add(3);
+        for LineCount := 1 to Owners.Count() do begin
+            ExchField(EntryNo, 'LIN', LineCount, -1, 'L' + Format(LineCount), 'H' + Format(Owners.Get(LineCount)), '');
+            ExchField(EntryNo, 'LIN', LineCount, 1, 'L' + Format(LineCount), 'H' + Format(Owners.Get(LineCount)), 'LK' + Format(LineCount));
+            ExchField(EntryNo, 'LIN', LineCount, 2, 'L' + Format(LineCount), 'H' + Format(Owners.Get(LineCount)), 'Line ' + Format(LineCount));
+        end;
+        ExchMapping(Header, 'T353H', 'T353X', 'HDR');
+        ExchRule(Header, 1, 1, 0, '', '');
+        ExchRule(Header, 2, 3, 0, '', '');
+        ExchMapping(Line, 'T353L', 'T353X', 'LIN');
+        ExchRule(Line, 1, 1, 0, '', '');
+        ExchRule(Line, 2, 3, 0, '', '');
+        ExchRule(Line, 0, 2, 1, 'T353H', 'Code');
+        Commit();
+        Engine.SetDataExchEntry(EntryNo);
+        Engine.Execute(Header.ID, EmptyId, false, CopyRun);
+        Assert.AreEqual(CopyRun.Status::Completed, CopyRun.Status, 'Header run completes ' + Format(CopyRun."Issue Code"));
+        Assert.AreEqual(3, CopyRun.Inserted, 'Three headers');
+        Engine.Execute(Line.ID, EmptyId, false, CopyRun);
+        Assert.AreEqual(CopyRun.Status::Completed, CopyRun.Status, 'Line run completes');
+        Assert.AreEqual(6, CopyRun.Inserted, 'Six lines, each once');
+        for LineCount := 1 to Owners.Count() do begin
+            Target.Get('LK' + Format(LineCount));
+            Assert.AreEqual('HK' + Format(Owners.Get(LineCount)), Target."Parent Code", 'Line pairs with its own header');
+            Assert.AreEqual('Line ' + Format(LineCount), Target."Text 1", 'Columns are pivoted');
+        end;
+        KeyMap.SetRange("Data Exch. Entry No.", EntryNo);
+        Assert.AreEqual(9, KeyMap.Count(), 'Identity key map rows for all nine lines');
+        DataExch.Get(EntryNo);
+        DataExch.Delete(true);
+        Assert.AreEqual(0, KeyMap.Count(), 'Key map rows leave with the entry');
+        ExchCleanup();
+    end;
+
+    /// <summary>#353 ruling 7781981424 2(c): a parent already in the target and skipped by SkipExisting keeps its line identity, so the child's ParentKey resolves.</summary>
+    [Test]
+    procedure AC353_AC1_SkipExistingParentKey()
+    var
+        Header: Record "Copy Table Mapping ori";
+        Line: Record "Copy Table Mapping ori";
+        Target: Record "Copy Exch Target ori";
+        CopyRun: Record Origo.Bifrost.Orchestrator."Copy Table Run ori";
+        KeyMap: Record Origo.Bifrost.Orchestrator."Copy Key Map ori";
+        Engine: Codeunit "Internal Copy Table ori";
+        EmptyId: Guid;
+        EntryNo: Integer;
+    begin
+        ExchCleanup();
+        ExchCreateDef('T353X', true, 'HDR', 2);
+        ExchCreateLineDef('T353X', 'LIN', 2);
+        EntryNo := ExchNewEntry('T353X', false);
+        ExchField(EntryNo, 'HDR', 1, -1, 'H1', '', '');
+        ExchField(EntryNo, 'HDR', 1, 1, 'H1', '', 'HK1');
+        ExchField(EntryNo, 'HDR', 1, 2, 'H1', '', 'Header 1');
+        ExchField(EntryNo, 'LIN', 1, -1, 'L1', 'H1', '');
+        ExchField(EntryNo, 'LIN', 1, 1, 'L1', 'H1', 'LK1');
+        ExchField(EntryNo, 'LIN', 1, 2, 'L1', 'H1', 'Line 1');
+        // The parent is already present in the target before the entry is copied.
+        Target.Init();
+        Target.Code := 'HK1';
+        Target."Text 1" := 'Existing header';
+        Target.Insert();
+        ExchMapping(Header, 'T353H', 'T353X', 'HDR');
+        Header."Conflict Mode" := Header."Conflict Mode"::SkipExisting;
+        Header.Modify();
+        ExchRule(Header, 1, 1, 0, '', '');
+        ExchRule(Header, 2, 3, 0, '', '');
+        ExchMapping(Line, 'T353L', 'T353X', 'LIN');
+        ExchRule(Line, 1, 1, 0, '', '');
+        ExchRule(Line, 2, 3, 0, '', '');
+        ExchRule(Line, 0, 2, 1, 'T353H', 'Code');
+        Commit();
+        Engine.SetDataExchEntry(EntryNo);
+        Engine.Execute(Header.ID, EmptyId, false, CopyRun);
+        Assert.AreEqual(CopyRun.Status::Completed, CopyRun.Status, 'Header run completes ' + Format(CopyRun."Issue Code"));
+        Assert.AreEqual(0, CopyRun.Inserted, 'Existing header is not inserted');
+        Assert.AreEqual(1, CopyRun.Skipped, 'Existing header is skipped');
+        Target.Get('HK1');
+        Assert.AreEqual('Existing header', Target."Text 1", 'SkipExisting leaves the parent unchanged');
+        KeyMap.SetRange("Mapping ID", Header.ID);
+        KeyMap.SetRange("Data Exch. Entry No.", EntryNo);
+        Assert.AreEqual(1, KeyMap.Count(), 'Skipped parent keeps its identity key map row');
+        KeyMap.FindFirst();
+        Assert.AreEqual(Target.SystemId, KeyMap."Target SystemId", 'Identity points at the existing parent');
+        Engine.Execute(Line.ID, EmptyId, false, CopyRun);
+        Assert.AreEqual(CopyRun.Status::Completed, CopyRun.Status, 'Line run resolves ParentKey ' + Format(CopyRun."Issue Code"));
+        Assert.AreEqual(1, CopyRun.Inserted, 'One line');
+        Target.Get('LK1');
+        Assert.AreEqual('HK1', Target."Parent Code", 'Line pairs with the existing header');
+        ExchCleanup();
+    end;
+
+    /// <summary>#353 AC2: flat CSV, 1,000 lines; Preview counts and no line lost or repeated for batch sizes 1, 7 and 500.</summary>
+    [Test]
+    procedure AC353_AC2_FlatCsvPaging()
+    var
+        Mapping: Record "Copy Table Mapping ori";
+        CopyRun: Record Origo.Bifrost.Orchestrator."Copy Table Run ori";
+        Target: Record "Copy Exch Target ori";
+        TempIssues: Record Origo.Bifrost.Orchestrator."Copy Table Run Issue ori" temporary;
+        Engine: Codeunit "Internal Copy Table ori";
+        EmptyId: Guid;
+        EntryNo: Integer;
+        Index: Integer;
+        Sizes: List of [Integer];
+        Size: Integer;
+        WouldInsert: Integer;
+        WouldModify: Integer;
+        WouldSkip: Integer;
+    begin
+        ExchCleanup();
+        ExchCreateDef('T353C', false, 'LINE', 5);
+        EntryNo := ExchNewEntry('T353C', false);
+        for Index := 1 to 1000 do begin
+            ExchField(EntryNo, 'LINE', Index, 1, '', '', 'K' + Format(Index, 4, '<Integer,4><Filler Character,0>'));
+            ExchField(EntryNo, 'LINE', Index, 2, '', '', 'new ' + Format(Index));
+            ExchField(EntryNo, 'LINE', Index, 3, '', '', 'two ' + Format(Index));
+        end;
+        ExchMapping(Mapping, 'T353F', 'T353C', 'LINE');
+        ExchRule(Mapping, 1, 1, 0, '', '');
+        ExchRule(Mapping, 2, 3, 0, '', '');
+        ExchRule(Mapping, 3, 4, 0, '', '');
+        Sizes.Add(1);
+        Sizes.Add(7);
+        Sizes.Add(500);
+        Engine.SetDataExchEntry(EntryNo);
+        foreach Size in Sizes do begin
+            Target.DeleteAll();
+            for Index := 1 to 400 do begin
+                Target.Init();
+                Target.Code := 'K' + Format(Index, 4, '<Integer,4><Filler Character,0>');
+                Target."Text 1" := 'old';
+                Target.Insert();
+            end;
+            Commit();
+            if Size = 1 then begin
+                Engine.Preview(Mapping.ID, false, false, WouldInsert, WouldModify, WouldSkip, TempIssues);
+                Assert.AreEqual(600, WouldInsert, 'Preview inserts');
+                Assert.AreEqual(400, WouldModify, 'Preview modifies');
+            end;
+            Engine.SetRunOverrides(false, Mapping."On Error", Size);
+            Engine.Execute(Mapping.ID, EmptyId, false, CopyRun);
+            Engine.SetRunOverrides(false, Mapping."On Error", 0);
+            Assert.AreEqual(CopyRun.Status::Completed, CopyRun.Status, 'Run completes');
+            Assert.AreEqual(600, CopyRun.Inserted, 'Inserted for batch size ' + Format(Size));
+            Assert.AreEqual(400, CopyRun.Modified, 'Modified for batch size ' + Format(Size));
+            Assert.AreEqual(0, CopyRun.Skipped, 'No line repeated for batch size ' + Format(Size));
+        end;
+        Target.Get('K0777');
+        Assert.AreEqual('new 777', Target."Text 1", 'Final target value');
+        Assert.AreEqual('two 777', Target."Text 2", 'Final target value, third column');
+        ExchCleanup();
+    end;
+
+    /// <summary>#353 added AC (comment 7692720485, ruling 7781981424 point 7): a flat CSV entry produced from a query result, whose definition carries the query column names, pivots, previews and runs like an uploaded CSV.</summary>
+    [Test]
+    procedure AC353_QueryCsvPivot()
+    var
+        Mapping: Record "Copy Table Mapping ori";
+        CopyRun: Record Origo.Bifrost.Orchestrator."Copy Table Run ori";
+        Target: Record "Copy Exch Target ori";
+        ColumnDef: Record "Data Exch. Column Def";
+        TempIssues: Record Origo.Bifrost.Orchestrator."Copy Table Run Issue ori" temporary;
+        Engine: Codeunit "Internal Copy Table ori";
+        EmptyId: Guid;
+        EntryNo: Integer;
+        WouldInsert: Integer;
+        WouldModify: Integer;
+        WouldSkip: Integer;
+    begin
+        // [GIVEN] A flat definition whose columns are named after the columns of a query result (No, Name, City),
+        // and an entry with three lines in the order the query returned them, one value missing.
+        ExchCleanup();
+        Target.DeleteAll();
+        ExchCreateDef('T353Q', false, 'QUERY', 3);
+        ExchNameColumn('T353Q', 'QUERY', 1, 'No');
+        ExchNameColumn('T353Q', 'QUERY', 2, 'Name');
+        ExchNameColumn('T353Q', 'QUERY', 3, 'City');
+        EntryNo := ExchNewEntry('T353Q', false);
+        ExchField(EntryNo, 'QUERY', 1, 1, '', '', 'Q10000');
+        ExchField(EntryNo, 'QUERY', 1, 2, '', '', 'Adatum Corporation');
+        ExchField(EntryNo, 'QUERY', 1, 3, '', '', 'Reykjavik');
+        ExchField(EntryNo, 'QUERY', 2, 1, '', '', 'Q20000');
+        ExchField(EntryNo, 'QUERY', 2, 2, '', '', 'Trey Research');
+        ExchField(EntryNo, 'QUERY', 2, 3, '', '', 'Akureyri');
+        ExchField(EntryNo, 'QUERY', 3, 1, '', '', 'Q30000');
+        ExchField(EntryNo, 'QUERY', 3, 2, '', '', 'School of Fine Art');
+        ExchMapping(Mapping, 'T353QM', 'T353Q', 'QUERY');
+        ExchRule(Mapping, 1, 1, 0, '', '');
+        ExchRule(Mapping, 2, 3, 0, '', '');
+        ExchRule(Mapping, 3, 4, 0, '', '');
+        Commit();
+        ColumnDef.SetRange("Data Exch. Def Code", 'T353Q');
+        ColumnDef.SetRange("Data Exch. Line Def Code", 'QUERY');
+        ColumnDef.SetRange(Name, 'City');
+        Assert.IsTrue(ColumnDef.FindFirst(), 'The definition carries the query column names');
+        Assert.AreEqual(3, ColumnDef."Column No.", 'Query column City is column 3');
+        // [WHEN] Preview and Run read the entry through the column buffer.
+        Engine.SetDataExchEntry(EntryNo);
+        Engine.Preview(Mapping.ID, false, false, WouldInsert, WouldModify, WouldSkip, TempIssues);
+        Assert.AreEqual(3, WouldInsert, 'Preview inserts every query line');
+        Assert.AreEqual(0, WouldModify, 'Preview modifies nothing');
+        Assert.AreEqual(0, WouldSkip, 'Preview skips nothing');
+        Engine.Execute(Mapping.ID, EmptyId, false, CopyRun);
+        // [THEN] Every query line arrives once with its column values; the missing City reads as empty text.
+        Assert.AreEqual(CopyRun.Status::Completed, CopyRun.Status, 'Run completes');
+        Assert.AreEqual(3, CopyRun.Inserted, 'Inserted query lines');
+        Assert.AreEqual(0, CopyRun.Skipped, 'No query line repeated');
+        Assert.AreEqual(3, Target.Count(), 'Three targets');
+        Target.Get('Q20000');
+        Assert.AreEqual('Trey Research', Target."Text 1", 'Name column');
+        Assert.AreEqual('Akureyri', Target."Text 2", 'City column');
+        Target.Get('Q30000');
+        Assert.AreEqual('School of Fine Art', Target."Text 1", 'Name column, last line');
+        Assert.AreEqual('', Target."Text 2", 'Missing City reads as empty text');
+        ExchCleanup();
+    end;
+
+    /// <summary>#353 AC3 and AC5: a value over 250 and 2,048 characters arrives complete in a Blob; an absent column reads as empty text.</summary>
+    [Test]
+    procedure AC353_AC3_AC5_LongValueAndAbsentColumn()
+    var
+        Mapping: Record "Copy Table Mapping ori";
+        CopyRun: Record Origo.Bifrost.Orchestrator."Copy Table Run ori";
+        Issue: Record Origo.Bifrost.Orchestrator."Copy Table Run Issue ori";
+        Target: Record "Copy Exch Target ori";
+        Engine: Codeunit "Internal Copy Table ori";
+        InStr: InStream;
+        EmptyId: Guid;
+        EntryNo: Integer;
+        Medium: Text;
+        Huge: Text;
+        Back: Text;
+    begin
+        ExchCleanup();
+        ExchCreateDef('T353L3', false, 'LINE', 5);
+        EntryNo := ExchNewEntry('T353L3', false);
+        Medium := PadStr('', 600, 'm');
+        Huge := PadStr('', 3000, 'h');
+        ExchField(EntryNo, 'LINE', 1, 1, '', '', 'LONG1');
+        ExchField(EntryNo, 'LINE', 1, 2, '', '', Medium);
+        ExchField(EntryNo, 'LINE', 1, 3, '', '', Huge);
+        ExchMapping(Mapping, 'T353V', 'T353L3', 'LINE');
+        ExchRule(Mapping, 1, 1, 0, '', '');
+        ExchRule(Mapping, 2, 5, 0, '', '');
+        ExchRule(Mapping, 2, 6, 0, '', '');
+        ExchRule(Mapping, 3, 3, 0, '', '');
+        // Column 5 is in the definition but absent in the line.
+        ExchRule(Mapping, 5, 4, 0, '', '');
+        Commit();
+        Engine.SetDataExchEntry(EntryNo);
+        // A 3,000 character value into a Text field is a Conversion row issue, never a silent truncation.
+        Engine.Execute(Mapping.ID, EmptyId, false, CopyRun);
+        Assert.AreEqual(CopyRun.Status::Failed, CopyRun.Status, 'Over-long value for a Text target fails the row');
+        Issue.SetRange("Run ID", CopyRun.ID);
+        Issue.FindFirst();
+        Assert.AreEqual(Issue.Code::Conversion, Issue.Code, 'Conversion issue');
+        Assert.IsTrue(Target.IsEmpty(), 'Nothing written');
+        // Without the Text rule for column 3 the line copies; Payload and Long Text hold column 2 complete.
+        ExchDeleteRule(Mapping, 3);
+        Mapping.Get(Mapping.ID);
+        Commit();
+        Engine.Execute(Mapping.ID, EmptyId, false, CopyRun);
+        Assert.AreEqual(CopyRun.Status::Completed, CopyRun.Status, 'Second run completes');
+        Target.Get('LONG1');
+        Assert.AreEqual(600, StrLen(Target."Long Text"), 'Text value arrives complete');
+        Assert.AreEqual('', Target."Text 2", 'Absent column reads as empty text');
+        Target.CalcFields(Payload);
+        Target.Payload.CreateInStream(InStr, TextEncoding::UTF8);
+        InStr.ReadText(Back);
+        Assert.AreEqual(Medium, Back, 'Blob value arrives complete');
+        ExchCleanup();
+    end;
+
+    /// <summary>#353 AC4: a foreign entry, a missing entry and a definition mismatch all answer NotFound.</summary>
+    [Test]
+    procedure AC353_AC4_ForeignMissingMismatchedEntry()
+    var
+        Mapping: Record "Copy Table Mapping ori";
+        TempIssues: Record Origo.Bifrost.Orchestrator."Copy Table Run Issue ori" temporary;
+        Engine: Codeunit "Internal Copy Table ori";
+        Bound: Codeunit "Data Copy Tests ori";
+        Own: Integer;
+        Foreign: Integer;
+        Other: Integer;
+        WouldInsert: Integer;
+        WouldModify: Integer;
+        WouldSkip: Integer;
+    begin
+        ExchCleanup();
+        ExchCreateDef('T353A', false, 'LINE', 2);
+        ExchCreateDef('T353B', false, 'LINE', 2);
+        Own := ExchNewEntry('T353A', false);
+        Foreign := ExchNewEntry('T353A', false);
+        Bound.ExchSetForeignEntry(Foreign);
+        BindSubscription(Bound);
+        Other := ExchNewEntry('T353B', false);
+        ExchField(Own, 'LINE', 1, 1, '', '', 'A1');
+        ExchMapping(Mapping, 'T353O', 'T353A', 'LINE');
+        ExchRule(Mapping, 1, 1, 0, '', '');
+        Commit();
+        Engine.SetDataExchEntry(Own);
+        Engine.Preview(Mapping.ID, false, false, WouldInsert, WouldModify, WouldSkip, TempIssues);
+        Assert.AreEqual(1, WouldInsert, 'Own entry previews ' + ExchIssues(TempIssues));
+        Engine.SetDataExchEntry(Foreign);
+        asserterror Engine.Preview(Mapping.ID, false, false, WouldInsert, WouldModify, WouldSkip, TempIssues);
+        Assert.ExpectedError('ORI-COPY-NotFound');
+        Engine.SetDataExchEntry(Other);
+        asserterror Engine.Preview(Mapping.ID, false, false, WouldInsert, WouldModify, WouldSkip, TempIssues);
+        Assert.ExpectedError('ORI-COPY-NotFound');
+        Engine.SetDataExchEntry(2000000000);
+        asserterror Engine.Preview(Mapping.ID, false, false, WouldInsert, WouldModify, WouldSkip, TempIssues);
+        Assert.ExpectedError('ORI-COPY-NotFound');
+        Engine.SetDataExchEntry(0);
+        UnbindSubscription(Bound);
+        ExchCleanup();
+    end;
+
+    // Fixtures for the Data Exchange Line tests; also used by the authoring tests (96474).
+
+    local procedure ExchIssues(var Issues: Record Origo.Bifrost.Orchestrator."Copy Table Run Issue ori" temporary) Result: Text
+    begin
+        if Issues.FindSet() then
+            repeat
+                Result += Format(Issues.Code) + '/' + Format(Issues."Target Field No.") + '/' + Format(Issues."Source Field No.") + ' ';
+            until Issues.Next() = 0;
+    end;
+
+    internal procedure ExchSetForeignEntry(EntryNo: Integer)
+    begin
+        ForeignEntryNo := EntryNo;
+    end;
+
+    [EventSubscriber(ObjectType::Codeunit, Codeunit::"Internal Copy Table ori", 'OnAfterGetDataExchOwner', '', false, false)]
+    local procedure ExchOwnerSeam(EntryNo: Integer; var Owner: Guid)
+    begin
+        if (ForeignEntryNo <> 0) and (EntryNo = ForeignEntryNo) then
+            Owner := CreateGuid();
+    end;
+
+    internal procedure ExchCreateDef(DefCode: Code[20]; Xml: Boolean; LineDefCode: Code[20]; Columns: Integer)
+    var
+        DataExchDef: Record "Data Exch. Def";
+    begin
+        DataExchDef.Init();
+        DataExchDef.Code := DefCode;
+        DataExchDef.Name := DefCode;
+        if Xml then
+            DataExchDef."File Type" := DataExchDef."File Type"::Xml
+        else
+            DataExchDef."File Type" := DataExchDef."File Type"::"Variable Text";
+        DataExchDef.Insert();
+        ExchCreateLineDef(DefCode, LineDefCode, Columns);
+    end;
+
+    internal procedure ExchCreateLineDef(DefCode: Code[20]; LineDefCode: Code[20]; Columns: Integer)
+    var
+        LineDef: Record "Data Exch. Line Def";
+        ColumnDef: Record "Data Exch. Column Def";
+        Index: Integer;
+    begin
+        LineDef.Init();
+        LineDef."Data Exch. Def Code" := DefCode;
+        LineDef.Code := LineDefCode;
+        LineDef.Name := LineDefCode;
+        LineDef.Insert();
+        for Index := 1 to Columns do begin
+            ColumnDef.Init();
+            ColumnDef."Data Exch. Def Code" := DefCode;
+            ColumnDef."Data Exch. Line Def Code" := LineDefCode;
+            ColumnDef."Column No." := Index;
+            ColumnDef.Name := 'Column ' + Format(Index);
+            ColumnDef.Insert();
+        end;
+    end;
+
+    /// <summary>#353 fixture: names a column of a line definition, for example after a query column.</summary>
+    internal procedure ExchNameColumn(DefCode: Code[20]; LineDefCode: Code[20]; ColumnNo: Integer; ColumnName: Text[250])
+    var
+        ColumnDef: Record "Data Exch. Column Def";
+    begin
+        ColumnDef.Get(DefCode, LineDefCode, ColumnNo);
+        ColumnDef.Name := ColumnName;
+        ColumnDef.Modify();
+    end;
+
+    internal procedure ExchNewEntry(DefCode: Code[20]; Unused: Boolean): Integer
+    var
+        DataExch: Record "Data Exch.";
+    begin
+        DataExch.Init();
+        DataExch."Data Exch. Def Code" := DefCode;
+        DataExch.Insert(true);
+        exit(DataExch."Entry No.");
+    end;
+
+    internal procedure ExchField(EntryNo: Integer; LineDefCode: Code[20]; LineNo: Integer; ColumnNo: Integer; NodeId: Text[250]; ParentNodeId: Text[250]; Value: Text)
+    var
+        DataExchField: Record "Data Exch. Field";
+    begin
+        DataExchField.Init();
+        DataExchField."Data Exch. No." := EntryNo;
+        DataExchField."Line No." := LineNo;
+        DataExchField."Column No." := ColumnNo;
+        DataExchField."Node ID" := NodeId;
+        DataExchField."Parent Node ID" := ParentNodeId;
+        DataExchField."Data Exch. Line Def Code" := LineDefCode;
+        DataExchField.Insert();
+        if Value <> '' then
+            DataExchField.SetValue(Value);
+    end;
+
+    internal procedure ExchMapping(var Mapping: Record "Copy Table Mapping ori"; MappingCode: Code[20]; DefCode: Code[20]; LineDefCode: Code[20])
+    begin
+        Clear(Mapping);
+        Mapping.Init();
+        Mapping.ID := CreateGuid();
+        Mapping.Code := MappingCode;
+        Mapping.Validate("Source Kind", Mapping."Source Kind"::"Data Exchange Line");
+        Mapping."Data Exch. Def Code" := DefCode;
+        Mapping."Data Exch. Line Def Code" := LineDefCode;
+        Mapping.Validate("Destination Table ID", Database::"Copy Exch Target ori");
+        Mapping."Match Strategy" := Mapping."Match Strategy"::Fields;
+        Mapping."Match Fields" := 'Code';
+        Mapping."Conflict Mode" := Mapping."Conflict Mode"::InsertOrModify;
+        Mapping."Batch Size" := 500;
+        Mapping.Insert(true);
+    end;
+
+    internal procedure ExchRule(Mapping: Record "Copy Table Mapping ori"; Column: Integer; DestinationFieldNo: Integer; ParentKey: Integer; ParentCode: Text; ParentField: Text)
+    var
+        Rule: Record "Copy Field Rule ori";
+    begin
+        Rule.Init();
+        Rule."Mapping ID" := Mapping.ID;
+        Rule."Destination Field ID" := DestinationFieldNo;
+        Rule."Source Field ID" := Column;
+        if ParentKey = 1 then begin
+            Rule.Transform := Rule.Transform::ParentKey;
+            Rule."Argument 1" := CopyStr(ParentCode, 1, MaxStrLen(Rule."Argument 1"));
+            Rule."Argument 2" := CopyStr(ParentField, 1, MaxStrLen(Rule."Argument 2"));
+        end else
+            Rule.Transform := Rule.Transform::Copy;
+        Rule."Sequence No." := 1;
+        Rule.Insert(true);
+    end;
+
+    internal procedure ExchDeleteRule(Mapping: Record "Copy Table Mapping ori"; Column: Integer)
+    var
+        Rule: Record "Copy Field Rule ori";
+    begin
+        Rule.SetRange("Mapping ID", Mapping.ID);
+        Rule.SetRange("Source Field ID", Column);
+        Rule.DeleteAll(true);
+    end;
+
+    internal procedure ExchCleanup()
+    var
+        Mapping: Record "Copy Table Mapping ori";
+        CopyRun: Record Origo.Bifrost.Orchestrator."Copy Table Run ori";
+        Issue: Record Origo.Bifrost.Orchestrator."Copy Table Run Issue ori";
+        KeyMap: Record Origo.Bifrost.Orchestrator."Copy Key Map ori";
+        DataExch: Record "Data Exch.";
+        DataExchField: Record "Data Exch. Field";
+        DataExchDef: Record "Data Exch. Def";
+        LineDef: Record "Data Exch. Line Def";
+        ColumnDef: Record "Data Exch. Column Def";
+        Target: Record "Copy Exch Target ori";
+    begin
+        Mapping.SetRange("Source Table ID", Database::"Data Exch. Field");
+        if Mapping.FindSet() then
+            repeat
+                CopyRun.SetRange("Mapping ID", Mapping.ID);
+                if CopyRun.FindSet() then
+                    repeat
+                        Issue.SetRange("Run ID", CopyRun.ID);
+                        Issue.DeleteAll();
+                    until CopyRun.Next() = 0;
+                CopyRun.DeleteAll();
+                KeyMap.SetRange("Mapping ID", Mapping.ID);
+                KeyMap.DeleteAll();
+            until Mapping.Next() = 0;
+        Mapping.SetCurrentKey("Parent Source Table ID");
+        while Mapping.FindLast() do
+            Mapping.Delete(true);
+        Mapping.Reset();
+        DataExchDef.SetFilter(Code, 'T353*');
+        DataExchDef.SetRange(Code);
+        DataExch.SetFilter("Data Exch. Def Code", 'T353*');
+        if DataExch.FindSet() then
+            repeat
+                DataExchField.SetRange("Data Exch. No.", DataExch."Entry No.");
+                DataExchField.DeleteAll();
+            until DataExch.Next() = 0;
+        DataExch.DeleteAll(true);
+        ColumnDef.SetFilter("Data Exch. Def Code", 'T353*');
+        ColumnDef.DeleteAll();
+        LineDef.SetFilter("Data Exch. Def Code", 'T353*');
+        LineDef.DeleteAll();
+        DataExchDef.SetFilter(Code, 'T353*');
+        DataExchDef.DeleteAll();
+        Target.DeleteAll();
+        Commit();
     end;
 
     local procedure DeleteFixtureMappings(var Mapping: Record "Copy Table Mapping ori")

@@ -70,6 +70,23 @@ codeunit 10035488 "Copy Msg Common ori"
         exit(true);
     end;
 
+    /// <summary>#353: a Data Exchange Line mapping needs an entry; the entry parameter arrives with #354, Enqueue with #356. Returns true when it answered.</summary>
+    internal procedure RefuseDataExchange(var Argument: Record "Message Argument ori"; Mapping: Record "Copy Table Mapping ori"): Boolean
+    var
+        MappingCheck: Codeunit "Copy Mapping Check ori";
+    begin
+        if not MappingCheck.IsDataExch(Mapping) then
+            exit(false);
+        Argument.RespondWithError("Bifrost Error Code ori"::InvalidParameter, DataExchangeErr, 'code', Mapping.Code, CodeExpectedTok, DataExchangeNextTok);
+        exit(true);
+    end;
+
+    /// <summary>#353 (ruling 7781981424 point 1): help note shared by Preview, Run and Enqueue on how Data Exchange Line column values reach the rules.</summary>
+    internal procedure DataExchangeNotes(): Text
+    begin
+        exit(' ' + DataExchangeHelpTok);
+    end;
+
     internal procedure RespondNotFound(var Argument: Record "Message Argument ori")
     begin
         Argument.RespondWithError("Bifrost Error Code ori"::RecordNotFound, NotFoundErr, 'code', '', CodeExpectedTok, NotFoundNextTok);
@@ -443,6 +460,9 @@ codeunit 10035488 "Copy Msg Common ori"
         WorkTrial: Boolean;
         WorkOmitCommit: Boolean;
         NotFoundErr: Label 'The copy mapping or run was not found.', Comment = 'is-IS=Afritunarvörpun eða keyrsla fannst ekki.';
+        DataExchangeErr: Label 'A mapping with the source kind Data Exchange Line cannot be previewed, run or enqueued yet.', Comment = 'is-IS=Ekki er enn hægt að forskoða, keyra eða setja í biðröð vörpun með upprunategundina gagnaskiptalína.';
+        DataExchangeNextTok: Label 'The entry parameter for Data Exchange Line mappings arrives with story #354 (Enqueue with #356). Use a mapping with the source kind Table until then.', Comment = 'is-IS=Færslubreytan fyrir gagnaskiptalínuvarpanir kemur með sögu #354 (biðröð með #356). Notaðu vörpun með upprunategundina Tafla þangað til.';
+        DataExchangeHelpTok: Label 'Data Exchange Line mappings (#353): the source is one imported Data Exchange entry, read line by line. A rule''s Source Field ID is a Column No. of the line definition, never a field number of a table. Column values reach the rules through the engine''s internal column buffer (Text up to 2048 characters plus a Blob for longer values), not through SourceRecRef.Field(n). A missing column reads as empty text; a value over 2048 characters for a target that is not a Blob is a Conversion issue and is never truncated. Copy events keep their signatures: for these mappings SourceRecRef is the line''s first Data Exch. Field row (table 1221), and its SystemId is the line identity. Preview, Run and Enqueue refuse these mappings with InvalidParameter until the entry parameter arrives with #354 (Enqueue with #356).', Comment = 'is-IS=Gagnaskiptalínuvarpanir (#353): uppruninn er ein innflutt gagnaskiptafærsla sem er lesin línu fyrir línu. Source Field ID reglu er dálkanúmer (Column No.) í línuskilgreiningunni, aldrei reitarnúmer í töflu. Dálkagildi berast til reglnanna um innri dálkabiðminni vélarinnar (Text allt að 2048 stafir auk Blob fyrir lengri gildi), ekki um SourceRecRef.Field(n). Dálkur sem vantar er lesinn sem tómur texti; gildi lengra en 2048 stafir fyrir áfangareit sem er ekki Blob er Conversion villa og er aldrei stytt. Afritunaratburðir halda undirskriftum sínum: fyrir þessar varpanir er SourceRecRef fyrsta Data Exch. Field lína línunnar (tafla 1221) og SystemId hennar er auðkenni línunnar. Preview, Run og Enqueue hafna þessum vörpunum með InvalidParameter þar til færibreytan fyrir færsluna kemur með #354 (Enqueue með #356).';
         NotFoundNextTok: Label 'Send the code of a mapping that you saved yourself, or the runId of one of your own runs.', Comment = 'is-IS=Sendu kóða vörpunar sem þú vistaðir sjálf/ur, eða keyrslukenni þinnar eigin keyrslu.';
         CodeExpectedTok: Label 'the code of one of your own copy mappings', Comment = 'is-IS=kóði einnar af þínum eigin afritunarvörpunum';
         MissingCodeErr: Label 'Parameter "code" is required.', Comment = 'is-IS=Færibreytan "code" er nauðsynleg.';
