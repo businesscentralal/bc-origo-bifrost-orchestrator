@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased — main CI fix (Deploy to Bifrost, run 49944294320)
+
+- Fixed: the #350 upgrade step `App Upgrade ori.ClearClientCredentials` read Foundation's `App Secret ori` (10078304) directly, which the upgrade user on the UAT tenant may not read, so the 28.0.9.199 → 28.0.9.200 upgrade failed with HTTP 422. The CREDENTIAL-* codes are now derived from the app's own Client Credentials rows and field 280 (the removed naming rule) and unregistered through the Foundation secret store; the registry is only scanned for orphan codes when `ReadPermission()` allows it. No new object IDs. Test: `UpgradeClearsCredentialsWithoutRegisteredSecrets` in 96403.
+
 ## Unreleased — #369 (Copy Table sensitive fields)
 - Copy Table classifies a source field as sensitive when Foundation reports it read-restricted (`IsFieldReadRestricted`) or when it is a Blob, Media or MediaSet field (new internal `IsSensitiveField`; the Orchestrator keeps no field list of its own).
 - Z4: a `Source Table View` filter on such a field is refused with `InvalidFilter` at authoring, Preview, Run and Enqueue, before any count.
