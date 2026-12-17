@@ -16,7 +16,7 @@ codeunit 10035624 "Internal Copy Table ori" implements "Copy Table Data Transfer
     trigger OnRun()
     begin
         if not Armed then
-            Error(CopyErr, 'NotFound');
+            CopyMsgCommon.RaiseCode('NotFound', '');
         Armed := false;
         ExecuteWork();
     end;
@@ -46,7 +46,7 @@ codeunit 10035624 "Internal Copy Table ori" implements "Copy Table Data Transfer
         FailureTarget: Integer;
         FailureSource: Integer;
         VersionTok: Label 'ORI-VERSION=', Locked = true;
-        CopyErr: Label 'ORI-COPY-%1', Comment = '%1 = aggregate issue code, is-IS=ORI-COPY-%1';
+        CopyMsgCommon: Codeunit "Copy Msg Common ori";
 
     /// <summary>Raises the released pre-transfer event.</summary>
     procedure StartDataTransfer(var Progress: Codeunit "Copy Table Progress Dialog ori")
@@ -1135,7 +1135,7 @@ codeunit 10035624 "Internal Copy Table ori" implements "Copy Table Data Transfer
 
     local procedure RaiseCode(Code: Enum "Copy Issue Code ori")
     begin
-        Error(CopyErr, Code.Names().Get(Code.Ordinals().IndexOf(Code.AsInteger())));
+        CopyMsgCommon.RaiseCode(Code.Names().Get(Code.Ordinals().IndexOf(Code.AsInteger())), '');
     end;
 
     [IntegrationEvent(false, false)]

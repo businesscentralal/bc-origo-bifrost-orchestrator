@@ -2611,6 +2611,55 @@ codeunit 96476 "Data Copy Tests ori"
         MsgCleanup();
     end;
 
+    /// <summary>#282 §4.4 / §4.5: Preview, Run and Run.Get state the effective options; Preview also answers the checks object.</summary>
+    [Test]
+    procedure Scenario_282_OptionsAndChecksInResponses()
+    var
+        Mapping: Record "Copy Table Mapping ori";
+        Response: JsonObject;
+        Runs: JsonArray;
+        Token: JsonToken;
+        RunToken: JsonToken;
+        Checks: JsonObject;
+    begin
+        MsgSetup(Mapping, 2);
+        Mapping.Get(Mapping.ID);
+        Response := MsgDispatch("Message Type ori"::"Orchestrator.CopyMapping.Preview", MsgRequest(Mapping.Code, 'simulate'));
+        MsgAssertSuccess(Response);
+        MsgAssertOptions(Response, Mapping);
+        Assert.IsTrue(Response.Get('checks', Token), 'Preview answers checks');
+        Checks := Token.AsObject();
+        Assert.IsTrue(Checks.Get('schema', Token) and Checks.Get('permissions', Token) and Checks.Get('protection', Token) and Checks.Get('ownership', Token) and Checks.Get('classification', Token), 'Gate results present');
+        Assert.IsTrue(Checks.Get('blocked', Token), 'blocked present');
+        Assert.IsFalse(Token.AsValue().AsBoolean(), 'Mapping is not blocked');
+        Assert.IsTrue(Checks.Get('setupModeActive', Token), 'setupModeActive present');
+        Response := MsgRunDirect(MsgConfirm(Mapping, 2));
+        MsgAssertSuccess(Response);
+        MsgAssertOptions(Response, Mapping);
+        Response := MsgDispatch("Message Type ori"::"Orchestrator.CopyRun.Get", MsgRunIdRequest(MsgGetText(Response, 'runId')));
+        MsgAssertSuccess(Response);
+        Assert.IsTrue(Response.Get('runs', Token), 'runs');
+        Runs := Token.AsArray();
+        Runs.Get(0, RunToken);
+        MsgAssertOptions(RunToken.AsObject(), Mapping);
+        MsgCleanup();
+    end;
+
+    local procedure MsgAssertOptions(Response: JsonObject; Mapping: Record "Copy Table Mapping ori")
+    var
+        Token: JsonToken;
+        Options: JsonObject;
+    begin
+        Assert.IsTrue(Response.Get('options', Token), 'Response states the effective options');
+        Options := Token.AsObject();
+        Assert.IsTrue(Options.Get('validation', Token), 'validation');
+        Assert.AreEqual(Mapping."Validate Fields", Token.AsValue().AsBoolean(), 'validation value');
+        Assert.IsTrue(Options.Get('insertTrigger', Token), 'insertTrigger');
+        Assert.AreEqual(Mapping."Run Insert Trigger", Token.AsValue().AsBoolean(), 'insertTrigger value');
+        Assert.IsTrue(Options.Get('modifyTrigger', Token), 'modifyTrigger');
+        Assert.AreEqual(Mapping."Run Modify Trigger", Token.AsValue().AsBoolean(), 'modifyTrigger value');
+    end;
+
     /// <summary>#360 AC2 and AC3: a playbook step above 5000 rows on an open table runs. MCP uses the same Dispatcher source, so an MCP call above 5000 rows runs too. The run still commits per batch.</summary>
     [Test]
     procedure Scenario_AC360_PlaybookAbove5000_Runs()
