@@ -6316,6 +6316,14 @@ codeunit 96476 "Data Copy Tests ori"
                 end;
             Commit();
         end;
+        Mapping.SetRange(Code, 'X355W7-DE-CUST-' + Format(RunNumber, 0, 9));
+        Mapping.SetRange("Data Exch. Def Code", 'T355W7');
+        if Mapping.FindFirst() then begin
+            CopyRun.SetRange("Mapping ID", Mapping.ID);
+            Assert.IsTrue(CopyRun.IsEmpty(), 'Retry removes only an unstarted measurement mapping');
+            Mapping.Delete(true);
+        end;
+        Mapping.Reset();
         Mapping.Init();
         Mapping.ID := CreateGuid();
         Mapping.Code := 'X355W7-DE-CUST-' + Format(RunNumber, 0, 9);
@@ -6373,6 +6381,7 @@ codeunit 96476 "Data Copy Tests ori"
         Setup."Atomic Max Rows" := 50000;
         Setup.Modify();
         Commit();
+        Mapping.Get(Mapping.ID);
         Engine.SetDataExchEntry(EntryNo);
         JobId := Engine.EnqueueConfirmed(Mapping.ID, Mapping.Version);
         Engine.SetDataExchEntry(0);
