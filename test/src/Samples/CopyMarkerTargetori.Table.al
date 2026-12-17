@@ -28,6 +28,9 @@ table 96401 "Copy Marker Target ori"
             TableRelation = "Copy Marker Target ori"."No.";
         }
 
+        field(13; Picture; Media)
+        {
+        }
         field(10; Validated; Boolean)
         {
         }
