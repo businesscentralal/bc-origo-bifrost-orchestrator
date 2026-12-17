@@ -1629,6 +1629,22 @@ codeunit 96474 "Copy Mapping Author Tests ori"
         Z5Accepted('Trim', 2, '', '');
     end;
 
+    /// <summary>#352 Q1: Parse is not in the Copy/Substring/Trim allowlist, so Parse on a restricted source is refused with Z5, stores no rule and the error carries no row value.</summary>
+    [Test]
+    procedure Scenario_352_Z5Parse()
+    var
+        Rule: Record "Copy Field Rule ori";
+        Response: JsonObject;
+        MappingId: Guid;
+    begin
+        Z5Refusal('Parse', '', Response, MappingId);
+        Assert.IsFalse(Format(Response).Contains('ZX-LEAK-24'), '#352: no source row sentinel in the Parse refusal');
+        Rule.SetRange("Mapping ID", MappingId);
+        Assert.IsTrue(Rule.IsEmpty(), '#352: the refused Parse rule is not stored');
+        Cleanup(MappingId);
+        ClearMarkerRows();
+    end;
+
     local procedure Z5Refusal(Transform: Text; Argument: Text; var Response: JsonObject; var MappingId: Guid)
     var
         Source: Record "Copy Marker Source ori";
