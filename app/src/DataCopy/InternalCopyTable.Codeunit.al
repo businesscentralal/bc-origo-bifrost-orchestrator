@@ -287,7 +287,7 @@ codeunit 10035624 "Internal Copy Table ori" implements "Copy Table Data Transfer
 
     local procedure ExecuteAtomic(Mapping: Record "Copy Table Mapping ori"; var CopyRun: Record "Copy Table Run ori")
     var
-        Issues: Record "Copy Table Run Issue ori" temporary;
+        TempIssues: Record "Copy Table Run Issue ori" temporary;
         SavedIssue: Record "Copy Table Run Issue ori";
         Runner: Codeunit "Internal Copy Table ori";
         Rows: List of [Guid];
@@ -303,19 +303,19 @@ codeunit 10035624 "Internal Copy Table ori" implements "Copy Table Data Transfer
     begin
         SetPreviewSample(0);
         StartedAt := CurrentDateTime();
-        Preview(Mapping.ID, true, false, Inserted, Modified, Skipped, Issues);
+        Preview(Mapping.ID, true, false, Inserted, Modified, Skipped, TempIssues);
         TrialDuration := CurrentDateTime() - StartedAt;
         CopyRun.Get(CopyRun.ID);
         CopyRun."Trial Duration" := TrialDuration;
-        if Issues.FindSet() then begin
+        if TempIssues.FindSet() then begin
             repeat
-                SavedIssue := Issues;
+                SavedIssue := TempIssues;
                 SavedIssue."Run ID" := CopyRun.ID;
                 SavedIssue.Insert();
-                CopyRun.Failed += Issues."Count";
-            until Issues.Next() = 0;
+                CopyRun.Failed += TempIssues."Count";
+            until TempIssues.Next() = 0;
             CopyRun.Status := CopyRun.Status::Failed;
-            CopyRun."Issue Code" := Issues.Code;
+            CopyRun."Issue Code" := TempIssues.Code;
             CopyRun."Finished At" := CurrentDateTime();
             CopyRun.Modify();
             Commit();

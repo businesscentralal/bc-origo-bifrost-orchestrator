@@ -2112,9 +2112,9 @@ codeunit 96476 "Data Copy Tests ori"
     var
         Mapping: Record "Copy Table Mapping ori";
         Entry: Record "Job Queue Entry";
+        CopyRun: Record Origo.Bifrost.Orchestrator."Copy Table Run ori";
         Engine: Codeunit "Internal Copy Table ori";
         JobId: Guid;
-        CopyRun: Record Origo.Bifrost.Orchestrator."Copy Table Run ori";
         TaskId: Guid;
         Started: DateTime;
         TaskPublished: Boolean;
@@ -5638,8 +5638,8 @@ codeunit 96476 "Data Copy Tests ori"
         Mapping."Batch Size" := 300;
         Mapping.Modify(true);
         Source.SetCurrentKey(SystemId);
-        Source.FindFirst();
-        Source.Next(799);
+        Source.FindSet();
+        Assert.AreEqual(799, Source.Next(799), 'Fixture contains the row-800 write failure');
         if Validation then
             Source.Value := 'ZX-LEAK-VALIDATE-800'
         else
@@ -6003,8 +6003,8 @@ codeunit 96476 "Data Copy Tests ori"
         Mapping."Batch Size" := 300;
         Mapping.Modify(true);
         Source.SetCurrentKey(SystemId);
-        Source.FindFirst();
-        Source.Next(799);
+        Source.FindSet();
+        Assert.AreEqual(799, Source.Next(799), 'Fixture contains the row-800 write failure');
         Source.Value := 'ZX-KILL355';
         Source.Modify();
         Commit();
@@ -6048,7 +6048,6 @@ codeunit 96476 "Data Copy Tests ori"
         Mapping: Record "Copy Table Mapping ori";
         CopyRun: Record Origo.Bifrost.Orchestrator."Copy Table Run ori";
         Target: Record "Copy Exch Target ori";
-        Rule: Record "Copy Field Rule ori";
         Engine: Codeunit "Internal Copy Table ori";
         EmptyId: Guid;
         EntryNo: Integer;
@@ -6063,8 +6062,6 @@ codeunit 96476 "Data Copy Tests ori"
         ExchMapping(Mapping, 'T353A', 'T353A', 'LINE');
         ExchRule(Mapping, 1, 1, 0, '', '');
         ExchRule(Mapping, 2, 3, 0, '', '');
-        Rule.Get(Mapping.ID, 3);
-        Rule.Modify(true);
         Mapping.Atomic := false;
         Mapping."Batch Size" := 1;
         Mapping.Modify(true);
@@ -6080,6 +6077,33 @@ codeunit 96476 "Data Copy Tests ori"
         ExchCleanup();
     end;
 
+    /// <summary>#355 AC7: install and company initialization prevent future upgrades from changing new atomic mappings.</summary>
+    [Test]
+    procedure AC355_AC7_InstallAndNewCompany()
+    var
+        Mapping: Record "Copy Table Mapping ori";
+        Upgrade: Codeunit "App Upgrade ori";
+        UpgradeTag: Codeunit "Upgrade Tag";
+        PerCompanyUpgradeTags: List of [Code[250]];
+    begin
+        // The app install trigger must stamp the tag before the first mapping is created.
+        Assert.IsTrue(UpgradeTag.HasUpgradeTag(Upgrade.GetCopyAtomicUpgradeTag()), 'Install records the migration tag');
+        UpgradeTag.GetPerCompanyUpgradeTags(PerCompanyUpgradeTags);
+        Assert.IsTrue(PerCompanyUpgradeTags.Contains(Upgrade.GetCopyAtomicUpgradeTag()), 'New companies register the migration tag');
+        NativeSetup(Mapping, 0);
+        Mapping.Atomic := true;
+        Mapping.Modify(true);
+
+        Upgrade.PreserveExistingCopyAtomicity();
+
+        Mapping.Get(Mapping.ID);
+        Assert.IsTrue(Mapping.Atomic, 'First later upgrade preserves a new atomic mapping');
+        Upgrade.PreserveExistingCopyAtomicity();
+        Mapping.Get(Mapping.ID);
+        Assert.IsTrue(Mapping.Atomic, 'Repeated upgrades preserve the atomic choice');
+        NativeCleanup();
+    end;
+
     /// <summary>#355 AC7: migration runs once, preserves Data Exchange and keeps later choices.</summary>
     [Test]
     procedure AC355_AC7_UpgradeOnce()
@@ -6087,9 +6111,9 @@ codeunit 96476 "Data Copy Tests ori"
         Mapping: Record "Copy Table Mapping ori";
         Exchange: Record "Copy Table Mapping ori";
         NewMapping: Record "Copy Table Mapping ori";
-        SavedMappings: Record "Copy Table Mapping ori" temporary;
-        Upgrade: Codeunit "App Upgrade ori";
+        TempSavedMappings: Record "Copy Table Mapping ori" temporary;
         Metadata: Record AllObjWithCaption;
+        Upgrade: Codeunit "App Upgrade ori";
         Tag: RecordRef;
         SavedTag: RecordRef;
         FieldIndex: Integer;
@@ -6103,8 +6127,8 @@ codeunit 96476 "Data Copy Tests ori"
         Mapping.Reset();
         if Mapping.FindSet() then
             repeat
-                SavedMappings := Mapping;
-                SavedMappings.Insert();
+                TempSavedMappings := Mapping;
+                TempSavedMappings.Insert();
             until Mapping.Next() = 0;
         Metadata.SetRange("Object Type", Metadata."Object Type"::Table);
         Metadata.SetRange("Object Name", 'Upgrade Tags');
@@ -6134,12 +6158,12 @@ codeunit 96476 "Data Copy Tests ori"
         Assert.IsTrue(Mapping.Atomic, 'Later choice survives repeated upgrades');
         NewMapping.Init();
         Assert.IsTrue(NewMapping.Atomic, 'Post-upgrade mapping defaults true');
-        if SavedMappings.FindSet() then
+        if TempSavedMappings.FindSet() then
             repeat
-                Mapping.Get(SavedMappings.ID);
-                Mapping.Atomic := SavedMappings.Atomic;
+                Mapping.Get(TempSavedMappings.ID);
+                Mapping.Atomic := TempSavedMappings.Atomic;
                 Mapping.Modify(false);
-            until SavedMappings.Next() = 0;
+            until TempSavedMappings.Next() = 0;
         if Tag.FindFirst() then
             Tag.Delete(false);
         if SavedTag.FindFirst() then begin
@@ -6277,8 +6301,8 @@ codeunit 96476 "Data Copy Tests ori"
         Mapping: Record "Copy Table Mapping ori";
         CopyRun: Record Origo.Bifrost.Orchestrator."Copy Table Run ori";
         Entry: Record "Job Queue Entry";
-        Engine: Codeunit "Internal Copy Table ori";
         Target: Record "Copy Exch Target ori";
+        Engine: Codeunit "Internal Copy Table ori";
         EntryNo: Integer;
         JobId: Guid;
     begin

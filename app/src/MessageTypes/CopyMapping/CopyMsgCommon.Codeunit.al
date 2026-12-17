@@ -201,12 +201,12 @@ codeunit 10035488 "Copy Msg Common ori"
         MappingCheck: Codeunit "Copy Mapping Check ori";
         NextStep: Text;
         LimitErr: Label 'The filtered source exceeds Atomic Max Rows.', Comment = 'is-IS=Síaðar upprunafærslur fara yfir hámark heildarkeyrslu.';
-        TableNext: Label 'Narrow the source filter or send atomic:false to commit per batch.', Comment = 'is-IS=Þrengdu upprunasíuna eða sendu atomic:false til að staðfesta hverja lotu.';
-        ExchangeNext: Label 'Split the import or contact the administrator. Data Exchange runs cannot opt out of atomicity.', Comment = 'is-IS=Skiptu innflutningnum eða hafðu samband við kerfisstjóra. Gagnaskiptakeyrslur verða að vera allt eða ekkert.';
+        TableNextLbl: Label 'Narrow the source filter or send atomic:false to commit per batch.', Comment = 'is-IS=Þrengdu upprunasíuna eða sendu atomic:false til að staðfesta hverja lotu.';
+        ExchangeNextLbl: Label 'Split the import or contact the administrator. Data Exchange runs cannot opt out of atomicity.', Comment = 'is-IS=Skiptu innflutningnum eða hafðu samband við kerfisstjóra. Gagnaskiptakeyrslur verða að vera allt eða ekkert.';
     begin
-        NextStep := TableNext;
+        NextStep := TableNextLbl;
         if MappingCheck.IsDataExch(Mapping) then
-            NextStep := ExchangeNext;
+            NextStep := ExchangeNextLbl;
         Argument.RespondWithError("Bifrost Error Code ori"::PreconditionFailed, LimitErr, 'atomic', 'AtomicLimit', '', NextStep);
     end;
 

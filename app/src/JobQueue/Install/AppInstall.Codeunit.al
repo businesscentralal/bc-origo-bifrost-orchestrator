@@ -1,6 +1,7 @@
 namespace Origo.Bifrost.Orchestrator;
 
 using System.DataAdministration;
+using System.Upgrade;
 
 /// <summary>
 /// Handles fresh installation of the Bifrost Orchestrator extension: initialises the setup record,
@@ -16,11 +17,16 @@ codeunit 10035537 "App Install ori"
         SchedulerSetup: Record "Scheduler Setup ori";
         JobQueueManagement: Codeunit "Scheduler Mgt ori";
         Secrets: Codeunit "Secrets ori";
+        AppUpgrade: Codeunit "App Upgrade ori";
+        UpgradeTag: Codeunit "Upgrade Tag";
     begin
         SchedulerSetup.OnOpenEmptyRec();
         JobQueueManagement.RegisterJobQueues();
         RegisterRetentionPolicies();
         Secrets.RegisterAll();
+        // Fresh installs have no legacy mappings. Do not migrate their future atomic mappings.
+        if not UpgradeTag.HasUpgradeTag(AppUpgrade.GetCopyAtomicUpgradeTag()) then
+            UpgradeTag.SetUpgradeTag(AppUpgrade.GetCopyAtomicUpgradeTag());
     end;
 
     local procedure RegisterRetentionPolicies()

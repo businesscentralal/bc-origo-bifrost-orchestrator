@@ -360,8 +360,8 @@ codeunit 10035489 "Copy Msg Handler ori"
 
     procedure ExecuteEnqueue(var Argument: Record "Message Argument ori")
     var
-        Engine: Codeunit "Internal Copy Table ori";
         Mapping: Record "Copy Table Mapping ori";
+        Engine: Codeunit "Internal Copy Table ori";
         Common: Codeunit "Copy Msg Common ori";
         RequestJson: JsonObject;
         ResponseJson: JsonObject;
@@ -496,13 +496,13 @@ codeunit 10035489 "Copy Msg Handler ori"
         Written: Text;
         Effective: Boolean;
         AtomicErr: Label 'atomic must be a boolean; atomic runs cannot use onError:SkipRow.', Comment = 'is-IS=atomic verður að vera rökbreyta; heildarkeyrslur geta ekki notað onError:SkipRow.';
-        AtomicNext: Label 'Send true or false for atomic, or omit it to use the mapping. Leave onError out for an atomic run.', Comment = 'is-IS=Sendu true eða false fyrir atomic eða slepptu því til að nota vörpunina. Slepptu onError fyrir heildarkeyrslu.';
+        AtomicNextLbl: Label 'Send true or false for atomic, or omit it to use the mapping. Leave onError out for an atomic run.', Comment = 'is-IS=Sendu true eða false fyrir atomic eða slepptu því til að nota vörpunina. Slepptu onError fyrir heildarkeyrslu.';
     begin
         Effective := Mapping.Atomic;
         if Request.Get('atomic', Token) then begin
             Token.WriteTo(Written);
             if not (Written in ['true', 'false']) then begin
-                Argument.RespondWithError("Bifrost Error Code ori"::InvalidParameter, AtomicErr, 'atomic', '', 'boolean', AtomicNext);
+                Argument.RespondWithError("Bifrost Error Code ori"::InvalidParameter, AtomicErr, 'atomic', '', 'boolean', AtomicNextLbl);
                 exit(false);
             end;
             Effective := Written = 'true';
@@ -513,7 +513,7 @@ codeunit 10035489 "Copy Msg Handler ori"
         if Effective and Request.Get('onError', Token) then begin
             Token.WriteTo(Written);
             if Written.ToLower() = '"skiprow"' then begin
-                Argument.RespondWithError("Bifrost Error Code ori"::InvalidParameter, AtomicErr, 'onError', 'SkipRow', '', AtomicNext);
+                Argument.RespondWithError("Bifrost Error Code ori"::InvalidParameter, AtomicErr, 'onError', 'SkipRow', '', AtomicNextLbl);
                 exit(false);
             end;
         end;

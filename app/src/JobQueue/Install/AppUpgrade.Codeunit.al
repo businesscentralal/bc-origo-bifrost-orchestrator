@@ -44,15 +44,22 @@ codeunit 10035538 "App Upgrade ori"
         PreserveExistingCopyAtomicity();
     end;
 
+    /// <summary>Identifies the one-time legacy copy migration for upgrades, installs and new companies.</summary>
+    internal procedure GetCopyAtomicUpgradeTag(): Code[250]
+    var
+        AtomicTagTok: Label 'ORI-Orchestrator-CopyAtomic-355-20261217', Locked = true;
+    begin
+        exit(AtomicTagTok);
+    end;
+
     /// <summary>Preserves existing table-source copy behaviour once; Data Exchange always remains atomic.</summary>
     internal procedure PreserveExistingCopyAtomicity()
     var
         Mapping: Record "Copy Table Mapping ori";
         Setup: Record "Scheduler Setup ori";
         UpgradeTag: Codeunit "Upgrade Tag";
-        AtomicTag: Label 'ORI-Orchestrator-CopyAtomic-355-20261217', Locked = true;
     begin
-        if UpgradeTag.HasUpgradeTag(AtomicTag) then
+        if UpgradeTag.HasUpgradeTag(GetCopyAtomicUpgradeTag()) then
             exit;
         if Setup.Get() then
             if Setup."Atomic Max Rows" = 0 then begin
@@ -61,7 +68,7 @@ codeunit 10035538 "App Upgrade ori"
             end;
         Mapping.SetRange("Source Kind", Mapping."Source Kind"::Table);
         Mapping.ModifyAll(Atomic, false, false);
-        UpgradeTag.SetUpgradeTag(AtomicTag);
+        UpgradeTag.SetUpgradeTag(GetCopyAtomicUpgradeTag());
     end;
 
     /// <summary>

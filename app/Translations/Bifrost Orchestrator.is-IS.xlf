@@ -3021,17 +3021,17 @@
           <note from="Developer" annotates="general" priority="2">is-IS=Síaðar upprunafærslur fara yfir hámark heildarkeyrslu.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit Copy Msg Common ori - Method RespondAtomicLimit - NamedType LimitErr</note>
         </trans-unit>
-        <trans-unit id="Codeunit 790225063 - Method 3194258531 - NamedType 4289214691" size-unit="char" translate="yes" xml:space="preserve">
+        <trans-unit id="Codeunit 790225063 - Method 3194258531 - NamedType 1639319781" size-unit="char" translate="yes" xml:space="preserve">
           <source>Narrow the source filter or send atomic:false to commit per batch.</source>
           <target>Þrengdu upprunasíuna eða sendu atomic:false til að staðfesta hverja lotu.</target>
           <note from="Developer" annotates="general" priority="2">is-IS=Þrengdu upprunasíuna eða sendu atomic:false til að staðfesta hverja lotu.</note>
-          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Copy Msg Common ori - Method RespondAtomicLimit - NamedType TableNext</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Copy Msg Common ori - Method RespondAtomicLimit - NamedType TableNextLbl</note>
         </trans-unit>
-        <trans-unit id="Codeunit 790225063 - Method 3194258531 - NamedType 3505930328" size-unit="char" translate="yes" xml:space="preserve">
+        <trans-unit id="Codeunit 790225063 - Method 3194258531 - NamedType 1143704818" size-unit="char" translate="yes" xml:space="preserve">
           <source>Split the import or contact the administrator. Data Exchange runs cannot opt out of atomicity.</source>
           <target>Skiptu innflutningnum eða hafðu samband við kerfisstjóra. Gagnaskiptakeyrslur verða að vera allt eða ekkert.</target>
           <note from="Developer" annotates="general" priority="2">is-IS=Skiptu innflutningnum eða hafðu samband við kerfisstjóra. Gagnaskiptakeyrslur verða að vera allt eða ekkert.</note>
-          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Copy Msg Common ori - Method RespondAtomicLimit - NamedType ExchangeNext</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Copy Msg Common ori - Method RespondAtomicLimit - NamedType ExchangeNextLbl</note>
         </trans-unit>
         <trans-unit id="Codeunit 3866586980 - NamedType 1698601683" size-unit="char" translate="yes" xml:space="preserve">
           <source>Parameter "batchSize" must be between 1 and 5000.</source>
@@ -3171,11 +3171,11 @@
           <note from="Developer" annotates="general" priority="2">is-IS=atomic verður að vera rökbreyta; heildarkeyrslur geta ekki notað onError:SkipRow.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit Copy Msg Handler ori - Method ReadAtomic - NamedType AtomicErr</note>
         </trans-unit>
-        <trans-unit id="Codeunit 3866586980 - Method 2073818545 - NamedType 2337451366" size-unit="char" translate="yes" xml:space="preserve">
+        <trans-unit id="Codeunit 3866586980 - Method 2073818545 - NamedType 2839196492" size-unit="char" translate="yes" xml:space="preserve">
           <source>Send true or false for atomic, or omit it to use the mapping. Leave onError out for an atomic run.</source>
           <target>Sendu true eða false fyrir atomic eða slepptu því til að nota vörpunina. Slepptu onError fyrir heildarkeyrslu.</target>
           <note from="Developer" annotates="general" priority="2">is-IS=Sendu true eða false fyrir atomic eða slepptu því til að nota vörpunina. Slepptu onError fyrir heildarkeyrslu.</note>
-          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Copy Msg Handler ori - Method ReadAtomic - NamedType AtomicNext</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Copy Msg Handler ori - Method ReadAtomic - NamedType AtomicNextLbl</note>
         </trans-unit>
         <trans-unit id="Codeunit 1805853992 - NamedType 1481551522" size-unit="char" translate="yes" xml:space="preserve">
           <source>Date Pattern must be exactly yyyy-MM-dd, d.M.yyyy or dd/MM/yyyy for a Date destination.</source>
