@@ -13,6 +13,8 @@ codeunit 10035538 "App Upgrade ori"
 {
     Access = Internal;
     Subtype = Upgrade;
+    // The upgrade runs without a user: ClearClientCredentials reads the Foundation secret registry (CI deploy failure on main).
+    Permissions = tabledata "App Secret ori" = r;
 
     trigger OnCheckPreconditionsPerCompany()
     var
