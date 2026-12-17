@@ -3,7 +3,6 @@ namespace Origo.Bifrost.Orchestrator;
 /// <summary>Defines what the Parse transform does with a zero-length value (#352).</summary>
 enum 10035627 "Copy Empty Handling ori"
 {
-    Extensible = false;
     /// <summary>Nothing is assigned; the field keeps its default.</summary>
     value(0; Blank)
     {
