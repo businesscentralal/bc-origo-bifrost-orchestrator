@@ -1,7 +1,7 @@
 namespace Origo.Bifrost.Orchestrator.Test;
 
 /// <summary>Synthetic text source fixture for the Parse transform tests (#352).</summary>
-table 96479 "Test Copy Parse Source ori"
+table 96495 "Test Copy Parse Source ori"
 {
     DataClassification = SystemMetadata;
     fields

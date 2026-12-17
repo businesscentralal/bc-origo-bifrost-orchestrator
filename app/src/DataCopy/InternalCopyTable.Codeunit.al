@@ -939,6 +939,11 @@ codeunit 10035624 "Internal Copy Table ori" implements "Copy Table Data Transfer
                         exit(false);
                     end;
                     FailureCode := FailureCode::Conversion;
+                    if FieldMapping."Require Related" then begin
+                        FailureCode := FailureCode::RelatedRecord;
+                        MappingCheck.CheckRelated(DestFldRef);
+                        FailureCode := FailureCode::Conversion;
+                    end;
                 end;
             else begin
                 if FieldMapping."Require Related" then

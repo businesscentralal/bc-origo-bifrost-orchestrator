@@ -437,6 +437,103 @@ codeunit 96465 "Copy Parse Tests ori"
         EngineCleanup();
     end;
 
+    /// <summary>Require Related still applies after a successful nonblank Parse: a missing related record is a RelatedRecord issue; a blank assigns nothing; an existing parent copies.</summary>
+    [Test]
+    procedure AC5_ParseHonoursRequireRelated()
+    var
+        Mapping: Record "Copy Table Mapping ori";
+        Rule: Record "Copy Field Rule ori";
+        Source: Record "Test Copy Parse Source ori";
+        Target: Record "Copy Marker Target ori";
+        CopyRun: Record Origo.Bifrost.Orchestrator."Copy Table Run ori";
+        Issue: Record Origo.Bifrost.Orchestrator."Copy Table Run Issue ori";
+        Engine: Codeunit "Internal Copy Table ori";
+        EmptyId: Guid;
+    begin
+        Initialize();
+        Target.DeleteAll();
+        Target.Init();
+        Target."No." := 5;
+        Target.Insert();
+        Mapping.Init();
+        Mapping.ID := CreateGuid();
+        Mapping.Code := CopyStr('XPARSE-REL-' + DelChr(Format(Mapping.ID, 0, 4), '=', '-'), 1, MaxStrLen(Mapping.Code));
+        Mapping."Source Table ID" := Database::"Test Copy Parse Source ori";
+        Mapping."Destination Table ID" := Database::"Copy Marker Target ori";
+        Mapping."Conflict Mode" := Mapping."Conflict Mode"::InsertOnly;
+        Mapping."On Error" := Mapping."On Error"::SkipRow;
+        Mapping."Validate Fields" := false;
+        Mapping.Insert(true);
+        Rule."Mapping ID" := Mapping.ID;
+        Rule."Source Field ID" := 0;
+        Rule."Destination Field ID" := 1;
+        Rule.Transform := Rule.Transform::AutoIncrement;
+        Rule.Insert(true);
+        Clear(Rule);
+        Rule."Mapping ID" := Mapping.ID;
+        Rule."Source Field ID" := 2;
+        Rule."Destination Field ID" := 4;
+        Rule.Transform := Rule.Transform::Parse;
+        Rule."Require Related" := true;
+        Rule."Validate Field" := Rule."Validate Field"::No;
+        Rule.Insert(true);
+        AddSource(Source, 'P1', '5', '');
+        AddSource(Source, 'P2', '999999999', '');
+        AddSource(Source, 'P3', '', '');
+        Commit();
+        Engine.Execute(Mapping.ID, EmptyId, false, CopyRun);
+        Issue.SetRange("Run ID", CopyRun.ID);
+        Issue.SetRange(Code, Issue.Code::RelatedRecord);
+        Assert.AreEqual(1, Issue.Count(), 'The missing parent is one RelatedRecord issue');
+        Target.SetRange("Parent No.", 999999999);
+        Assert.AreEqual(0, Target.Count(), 'No orphan reference is persisted');
+        Target.SetRange("Parent No.", 5);
+        Assert.AreEqual(1, Target.Count(), 'The existing parent is copied');
+        Target.Reset();
+        Target.SetRange("Parent No.", 0);
+        Assert.AreEqual(2, Target.Count(), 'The seed row and the blank row assign no parent');
+        AssertNoLeak(CopyRun.ID);
+        Target.Reset();
+        Target.DeleteAll();
+        EngineCleanup();
+    end;
+
+    /// <summary>AC1 (ruling 7782111037 section 2): one accepted and one rejected literal per type, including the Pattern forms.</summary>
+    [Test]
+    procedure AC1_RuledExampleMatrix()
+    var
+        Rule: Record "Copy Field Rule ori";
+        MappingId: Guid;
+    begin
+        Initialize();
+        MappingId := CreateHeader();
+        // Boolean: default tokens, whole token, case-insensitive.
+        Rule."Parse Format" := Rule."Parse Format"::Pattern;
+        Assert.AreEqual('true', Parsed(MappingId, Rule, FieldBoolean, 'JÁ'), 'Boolean accepted');
+        AssertFails(MappingId, Rule, FieldBoolean, 'maybe');
+        // Integer and BigInteger: thousand dot, strict groups of three, no fraction.
+        Clear(Rule);
+        Rule."Parse Format" := Rule."Parse Format"::Pattern;
+        Rule."Decimal Separator" := ',';
+        Rule."Thousand Separator" := '.';
+        Assert.AreEqual('1234567', Parsed(MappingId, Rule, FieldInteger, '1.234.567'), 'Integer accepted');
+        AssertFails(MappingId, Rule, FieldInteger, '1.23.4');
+        Assert.AreEqual('9000000000', Parsed(MappingId, Rule, FieldBigInteger, '9.000.000.000'), 'BigInteger accepted');
+        AssertFails(MappingId, Rule, FieldBigInteger, '9.223.372.036.854.775.808');
+        // Time, Guid, Duration, DateTime: invariant syntax under Pattern.
+        Clear(Rule);
+        Rule."Parse Format" := Rule."Parse Format"::Pattern;
+        Assert.AreEqual(Format(134510T, 0, 9), Parsed(MappingId, Rule, FieldTime, '13:45:10'), 'Time accepted');
+        AssertFails(MappingId, Rule, FieldTime, '25:00:00');
+        Assert.AreEqual('0f8fad5b-d9cb-469f-a165-70867728950e', LowerCase(DelChr(Parsed(MappingId, Rule, FieldGuid, '0F8FAD5B-D9CB-469F-A165-70867728950E'), '=', '{}')), 'Guid accepted');
+        AssertFails(MappingId, Rule, FieldGuid, '0F8FAD5B-D9CB');
+        Assert.AreEqual('P0DT1H2M3.0S', Parsed(MappingId, Rule, FieldDuration, 'P0DT1H2M3.0S'), 'Duration accepted');
+        AssertFails(MappingId, Rule, FieldDuration, 'one hour');
+        Assert.AreEqual(Format(CreateDateTime(DMY2Date(31, 12, 2026), 134510T), 0, 9), Parsed(MappingId, Rule, FieldDateTime, '2026-12-31T13:45:10'), 'DateTime accepted');
+        AssertFails(MappingId, Rule, FieldDateTime, '2026-13-31T13:45:10');
+        Cleanup(MappingId);
+    end;
+
     local procedure Initialize()
     begin
         FieldInteger := 2;

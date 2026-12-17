@@ -775,7 +775,8 @@ codeunit 10035565 "Copy Mapping Check ori"
         exit(Applied);
     end;
 
-    local procedure CheckRelated(TargetField: FieldRef)
+    /// <summary>Fails when the target's relation names no existing record (Require Related).</summary>
+    procedure CheckRelated(TargetField: FieldRef)
     var
         Related: RecordRef;
         RelatedField: FieldRef;
