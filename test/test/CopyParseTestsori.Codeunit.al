@@ -1,6 +1,9 @@
 namespace Origo.Bifrost.Orchestrator.Test;
 
+using Origo.Bifrost;
 using Origo.Bifrost.Orchestrator;
+using System.Reflection;
+using System.Utilities;
 using System.IO;
 using System.TestLibraries.Utilities;
 
@@ -532,6 +535,136 @@ codeunit 96465 "Copy Parse Tests ori"
         Assert.AreEqual(Format(CreateDateTime(DMY2Date(31, 12, 2026), 134510T), 0, 9), Parsed(MappingId, Rule, FieldDateTime, '2026-12-31T13:45:10'), 'DateTime accepted');
         AssertFails(MappingId, Rule, FieldDateTime, '2026-13-31T13:45:10');
         Cleanup(MappingId);
+    end;
+
+    /// <summary>AC3 / clarification Q5: a failing Parse value never reaches a persisted dispatcher message (request, response, any blob) of Preview, Run or CopyRun.Get.</summary>
+    [Test]
+    procedure AC3_PersistedMessagesNeverHoldTheValue()
+    var
+        Mapping: Record "Copy Table Mapping ori";
+        Response: JsonObject;
+        Content: Text;
+        RunId: Text;
+        Since: DateTime;
+        Level: Text;
+    begin
+        Initialize();
+        EngineSetup(Mapping, Mapping."On Error"::SkipRow);
+        Mapping.Get(Mapping.ID);
+        Since := CurrentDateTime() - 1000;
+        foreach Level in LevelList() do begin
+            Response := Dispatch("Message Type ori"::"Orchestrator.CopyMapping.Preview", PreviewBody(Mapping.Code, Level));
+            Response.WriteTo(Content);
+            Assert.IsFalse(Content.Contains(SentinelTok), 'No sentinel in the Preview ' + Level + ' response');
+        end;
+        Response := Dispatch("Message Type ori"::"Orchestrator.CopyMapping.Run", RunBody(Mapping));
+        Response.WriteTo(Content);
+        Assert.IsTrue(Content.Contains('"status":"Success"'), 'Run succeeds: ' + Content);
+        Assert.IsFalse(Content.Contains(SentinelTok), 'No sentinel in the Run response');
+        RunId := ResponseText(Response, 'runId');
+        Response := Dispatch("Message Type ori"::"Orchestrator.CopyRun.Get", RunIdBody(RunId));
+        Response.WriteTo(Content);
+        Assert.IsFalse(Content.Contains(SentinelTok), 'No sentinel in the CopyRun.Get response');
+        AssertPersistedMessagesSafe(Since);
+        EngineCleanup();
+    end;
+
+    local procedure LevelList() Levels: List of [Text]
+    begin
+        Levels.Add('schema');
+        Levels.Add('simulate');
+        Levels.Add('trial');
+    end;
+
+    local procedure PreviewBody(MappingCode: Text; Level: Text) Body: JsonObject
+    begin
+        Body.Add('code', MappingCode);
+        Body.Add('level', Level);
+    end;
+
+    local procedure RunBody(Mapping: Record "Copy Table Mapping ori") Body: JsonObject
+    begin
+        Body.Add('code', Mapping.Code);
+        Body.Add('expectedCount', 3);
+        Body.Add('version', Mapping.Version);
+    end;
+
+    local procedure RunIdBody(RunId: Text) Body: JsonObject
+    begin
+        Body.Add('runId', RunId);
+    end;
+
+    local procedure ResponseText(Response: JsonObject; KeyName: Text): Text
+    var
+        Token: JsonToken;
+    begin
+        Assert.IsTrue(Response.Get(KeyName, Token), 'Missing ' + KeyName);
+        exit(Token.AsValue().AsText());
+    end;
+
+    local procedure Dispatch(MessageType: Enum "Message Type ori"; Body: JsonObject) Response: JsonObject
+    var
+        Dispatcher: Codeunit "Dispatcher ori";
+        ResponseTempBlob: Codeunit "Temp Blob";
+        RequestBody: BigText;
+        RequestText: Text;
+        ResponseInStream: InStream;
+        ContentType: Text[100];
+        TaskId: Guid;
+        MessageId: Guid;
+        ResponseTime: Duration;
+    begin
+        Body.WriteTo(RequestText);
+        RequestBody.AddText(RequestText);
+        Dispatcher.EnqueueAndProcess(MessageType, "Message Version ori"::"1.0", '', '', 'application/json', RequestBody,
+            TaskId, GlobalLanguage(), MessageId, ResponseTempBlob, ContentType, ResponseTime, false);
+        ResponseTempBlob.CreateInStream(ResponseInStream, TextEncoding::UTF8);
+        Assert.IsTrue(Response.ReadFrom(ResponseInStream), 'JSON response');
+    end;
+
+    /// <summary>Foundation keeps Message ori internal: read every persisted field and blob through a RecordRef (the #285 pattern) and prove the blobs are readable so the check is not vacuous.</summary>
+    local procedure AssertPersistedMessagesSafe(Since: DateTime)
+    var
+        Metadata: Record AllObjWithCaption;
+        TempBlob: Codeunit "Temp Blob";
+        Messages: RecordRef;
+        Field: FieldRef;
+        InStream: InStream;
+        Content: Text;
+        Chunk: Text;
+        Index: Integer;
+        Readable: Integer;
+    begin
+        Metadata.SetRange("Object Type", Metadata."Object Type"::Table);
+        Metadata.SetRange("Object Name", 'Message ori');
+        Metadata.FindFirst();
+        Messages.Open(Metadata."Object ID");
+        Messages.Field(Messages.SystemCreatedAtNo()).SetFilter('>=%1', Since);
+        Assert.IsTrue(Messages.FindSet(), 'The message types persisted their messages');
+        repeat
+            for Index := 1 to Messages.FieldCount() do begin
+                Field := Messages.FieldIndex(Index);
+                Content := '';
+                if Field.Type = FieldType::Blob then begin
+                    Field.CalcField();
+                    Clear(TempBlob);
+                    TempBlob.FromFieldRef(Field);
+                    if TempBlob.HasValue() then begin
+                        TempBlob.CreateInStream(InStream, TextEncoding::UTF8);
+                        while not InStream.EOS() do begin
+                            InStream.ReadText(Chunk);
+                            Content += Chunk;
+                        end;
+                    end;
+                    if Content.Contains('"status"') then
+                        Readable += 1;
+                end else
+                    Content := Format(Field.Value, 0, 9);
+                Assert.IsFalse(Content.Contains(SentinelTok), 'No sentinel in persisted message field ' + Field.Name);
+            end;
+        until Messages.Next() = 0;
+        Messages.Close();
+        Assert.IsTrue(Readable > 0, 'The persisted message bodies are readable text');
     end;
 
     local procedure Initialize()
