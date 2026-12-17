@@ -8,6 +8,7 @@ using System.DataAdministration;
 using System.Environment.Configuration;
 using System.Upgrade;
 using System.Reflection;
+using System.Security.Encryption;
 
 codeunit 10035538 "App Upgrade ori"
 {
@@ -56,10 +57,15 @@ codeunit 10035538 "App Upgrade ori"
         UpgradeTag.SetUpgradeTag(RemoveClientCredentialsTagTok);
     end;
 
-    /// <summary>The untagged body of <c>RemoveClientCredentials</c>; idempotent, so tests can run it on a company whose tag is already set.</summary>
+    /// <summary>
+    /// The untagged body of <c>RemoveClientCredentials</c>; idempotent, so tests can run it on a company whose tag is already set.
+    /// The secret codes are derived from this app's own tables (every Client Credentials row and every code still set in
+    /// field 280), using the naming rule of the removed feature. The Foundation registry table is only scanned for orphan
+    /// CREDENTIAL-* codes when the running user may read it: the upgrade user on a SaaS tenant has no direct Read on
+    /// "App Secret ori", and a denied read would fail the whole app upgrade (main CI, Deploy to Bifrost, run 49944294320).
+    /// </summary>
     internal procedure ClearClientCredentials()
     var
-        AppSecret: Record "App Secret ori";
         ScheduledEntry: Record "Scheduled Entry ori";
         ClientCredentials: Record "Client Credentials ori";
         SecretStore: Codeunit "Secret Store ori";
@@ -68,23 +74,29 @@ codeunit 10035538 "App Upgrade ori"
         SecretCode: Code[50];
         CustomDimensions: Dictionary of [Text, Text];
         RemovedCount: Integer;
-        CredentialSecretFilterTok: Label 'CREDENTIAL-*', Locked = true;
         RemovedTelemetryTok: Label 'Client credentials removal unregistered secret registrations.', Locked = true;
     begin
-        AppSecret.SetLoadFields("Secret Code");
-        AppSecret.SetRange("App Id", Secrets.GetAppId());
-        AppSecret.SetFilter("Secret Code", CredentialSecretFilterTok);
-        AppSecret.ReadIsolation := IsolationLevel::ReadCommitted;
-        if AppSecret.FindSet() then
+        ClientCredentials.SetLoadFields(Code);
+        if ClientCredentials.FindSet() then
             repeat
-                SecretCodes.Add(AppSecret."Secret Code");
-            until AppSecret.Next() = 0;
+                AddCredentialSecretCodes(ClientCredentials.Code, SecretCodes);
+            until ClientCredentials.Next() = 0;
+
+        ScheduledEntry.SetLoadFields("Client Credentials Code");
+        ScheduledEntry.SetFilter("Client Credentials Code", '<>%1', '');
+        if ScheduledEntry.FindSet() then
+            repeat
+                AddCredentialSecretCodes(ScheduledEntry."Client Credentials Code", SecretCodes);
+            until ScheduledEntry.Next() = 0;
+
+        AddRegisteredCredentialSecretCodes(Secrets.GetAppId(), SecretCodes);
+
         foreach SecretCode in SecretCodes do begin
             SecretStore.Unregister(Secrets.GetAppId(), SecretCode);
             RemovedCount += 1;
         end;
 
-        ScheduledEntry.SetFilter("Client Credentials Code", '<>%1', '');
+        ScheduledEntry.SetLoadFields();
         ScheduledEntry.ModifyAll("Client Credentials Code", '', false);
         ClientCredentials.DeleteAll(false);
 
@@ -92,6 +104,51 @@ codeunit 10035538 "App Upgrade ori"
             CustomDimensions.Add('RemovedRegistrations', Format(RemovedCount));
             Session.LogMessage('O4NJQS-0350', RemovedTelemetryTok, Verbosity::Normal, DataClassification::SystemMetadata, TelemetryScope::All, CustomDimensions);
         end;
+    end;
+
+    /// <summary>Adds the client id and client secret codes of one removed credential to the list, without duplicates.</summary>
+    local procedure AddCredentialSecretCodes(CredentialCode: Code[50]; var SecretCodes: List of [Code[50]])
+    begin
+        if CredentialCode = '' then
+            exit;
+        AddSecretCode(CopyStr(CredentialPrefixTok + NormalizeCredentialCode(CredentialCode) + ClientIdSuffixTok, 1, 50), SecretCodes);
+        AddSecretCode(CopyStr(CredentialPrefixTok + NormalizeCredentialCode(CredentialCode) + ClientSecretSuffixTok, 1, 50), SecretCodes);
+    end;
+
+    /// <summary>Adds every registered CREDENTIAL-* code of this app, but only when the running user may read the registry.</summary>
+    local procedure AddRegisteredCredentialSecretCodes(AppId: Guid; var SecretCodes: List of [Code[50]])
+    var
+        AppSecret: Record "App Secret ori";
+    begin
+        if not AppSecret.ReadPermission() then
+            exit;
+        AppSecret.SetLoadFields("Secret Code");
+        AppSecret.SetRange("App Id", AppId);
+        AppSecret.SetFilter("Secret Code", CredentialPrefixTok + '*');
+        AppSecret.ReadIsolation := IsolationLevel::ReadCommitted;
+        if AppSecret.FindSet() then
+            repeat
+                AddSecretCode(AppSecret."Secret Code", SecretCodes);
+            until AppSecret.Next() = 0;
+    end;
+
+    local procedure AddSecretCode(SecretCode: Code[50]; var SecretCodes: List of [Code[50]])
+    begin
+        if not SecretCodes.Contains(SecretCode) then
+            SecretCodes.Add(SecretCode);
+    end;
+
+    /// <summary>The naming rule of the removed Client Credentials feature: long codes keep 16 characters plus an 8-character SHA256 prefix.</summary>
+    local procedure NormalizeCredentialCode(CredentialCode: Code[50]): Text
+    var
+        CryptographyManagement: Codeunit "Cryptography Management";
+        HashAlgorithmType: Option MD5,SHA1,SHA256,SHA384,SHA512;
+        UpperCode: Text;
+    begin
+        UpperCode := UpperCase(CredentialCode);
+        if StrLen(UpperCode) <= 50 - StrLen(CredentialPrefixTok) - StrLen(ClientSecretSuffixTok) then
+            exit(UpperCode);
+        exit(CopyStr(UpperCode, 1, 16) + '-' + CopyStr(UpperCase(CryptographyManagement.GenerateHash(UpperCode, HashAlgorithmType::SHA256)), 1, 8));
     end;
 
     /// <summary>Removes legacy conditions and field transforms without a step once per company, with grouped telemetry.</summary>
@@ -271,4 +328,7 @@ codeunit 10035538 "App Upgrade ori"
         FieldRulesUpgradeTagTok: Label 'ORI-301-FIELD-RULES-20261207', Locked = true;
         DuplicateLinesTok: Label 'Copy field rule upgrade dropped %1 duplicate destination lines.', Locked = true;
         CommitAfterStepUpgradeTagTok: Label 'ORI-288-COMMIT-AFTER-STEP-20261204', Locked = true;
+        CredentialPrefixTok: Label 'CREDENTIAL-', Locked = true;
+        ClientIdSuffixTok: Label '-CLIENT-ID', Locked = true;
+        ClientSecretSuffixTok: Label '-CLIENT-SECRET', Locked = true;
 }
