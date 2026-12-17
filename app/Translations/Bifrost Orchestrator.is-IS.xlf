@@ -207,6 +207,30 @@
           <note from="Developer" annotates="general" priority="2">is-IS=BC umbreytingarregla</note>
           <note from="Xliff Generator" annotates="general" priority="3">Table Copy Field Rule ori - Field BC Transformation Rule - Property Caption</note>
         </trans-unit>
+        <trans-unit id="Table 2545924607 - Field 1554912672 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Specifies the date pattern: yyyy-MM-dd, d.M.yyyy or dd/MM/yyyy.</source>
+          <target>Tilgreinir dagsetningarmynstur: yyyy-MM-dd, d.M.yyyy eða dd/MM/yyyy.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Tilgreinir dagsetningarmynstur: yyyy-MM-dd, d.M.yyyy eða dd/MM/yyyy.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table Copy Field Rule ori - Field Date Pattern - Property ToolTip</note>
+        </trans-unit>
+        <trans-unit id="Table 2545924607 - Field 1554912672 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Date Pattern</source>
+          <target>Dagsetningarmynstur</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Dagsetningarmynstur</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table Copy Field Rule ori - Field Date Pattern - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Table 2545924607 - Field 1975138498 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Specifies the decimal separator of the text. Empty means a dot.</source>
+          <target>Tilgreinir tugabrotsskil textans. Autt þýðir punktur.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Tilgreinir tugabrotsskil textans. Autt þýðir punktur.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table Copy Field Rule ori - Field Decimal Separator - Property ToolTip</note>
+        </trans-unit>
+        <trans-unit id="Table 2545924607 - Field 1975138498 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Decimal Separator</source>
+          <target>Tugabrotsskil</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Tugabrotsskil</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table Copy Field Rule ori - Field Decimal Separator - Property Caption</note>
+        </trans-unit>
         <trans-unit id="Table 2545924607 - Field 2951992125 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
           <source>Specifies destination field id for this mapping.</source>
           <target>Tilgreinir kenni viðtökureits fyrir þessa vörpun.</target>
@@ -219,6 +243,30 @@
           <note from="Developer" annotates="general" priority="2">is-IS=Kenni viðtökureits</note>
           <note from="Xliff Generator" annotates="general" priority="3">Table Copy Field Rule ori - Field Destination Field ID - Property Caption</note>
         </trans-unit>
+        <trans-unit id="Table 2545924607 - Field 1522910830 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Specifies whether an empty value leaves the field untouched (Blank) or is a ParseFailed issue (Error).</source>
+          <target>Tilgreinir hvort autt gildi lætur reitinn óbreyttan (Blank) eða er ParseFailed vandamál (Error).</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Tilgreinir hvort autt gildi lætur reitinn óbreyttan (Blank) eða er ParseFailed vandamál (Error).</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table Copy Field Rule ori - Field Empty Handling - Property ToolTip</note>
+        </trans-unit>
+        <trans-unit id="Table 2545924607 - Field 1522910830 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Empty Handling</source>
+          <target>Meðhöndlun auðs gildis</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Meðhöndlun auðs gildis</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table Copy Field Rule ori - Field Empty Handling - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Table 2545924607 - Field 14987367 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Specifies a comma list of tokens that mean false. Empty uses 0,false,no,nei.</source>
+          <target>Tilgreinir kommulista af táknum sem þýða ósatt. Autt notar 0,false,no,nei.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Tilgreinir kommulista af táknum sem þýða ósatt. Autt notar 0,false,no,nei.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table Copy Field Rule ori - Field False Values - Property ToolTip</note>
+        </trans-unit>
+        <trans-unit id="Table 2545924607 - Field 14987367 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>False Values</source>
+          <target>Gildi fyrir ósatt</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Gildi fyrir ósatt</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table Copy Field Rule ori - Field False Values - Property Caption</note>
+        </trans-unit>
         <trans-unit id="Table 2545924607 - Field 1622827531 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
           <source>Specifies mapping id for this mapping.</source>
           <target>Tilgreinir vörpunarkenni fyrir þessa vörpun.</target>
@@ -230,6 +278,18 @@
           <target>Vörpunarkenni</target>
           <note from="Developer" annotates="general" priority="2">is-IS=Vörpunarkenni</note>
           <note from="Xliff Generator" annotates="general" priority="3">Table Copy Field Rule ori - Field Mapping ID - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Table 2545924607 - Field 903149378 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Specifies whether the Parse transform reads the text in the invariant wire syntax or with an explicit pattern.</source>
+          <target>Tilgreinir hvort Þátta-umbreytingin les textann á óháðu sniði eða með tilteknu mynstri.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Tilgreinir hvort Þátta-umbreytingin les textann á óháðu sniði eða með tilteknu mynstri.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table Copy Field Rule ori - Field Parse Format - Property ToolTip</note>
+        </trans-unit>
+        <trans-unit id="Table 2545924607 - Field 903149378 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Parse Format</source>
+          <target>Þáttunarsnið</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Þáttunarsnið</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table Copy Field Rule ori - Field Parse Format - Property Caption</note>
         </trans-unit>
         <trans-unit id="Table 2545924607 - Field 2981783414 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
           <source>Specifies require related for this mapping.</source>
@@ -267,6 +327,18 @@
           <note from="Developer" annotates="general" priority="2">is-IS=Kenni upprunareits</note>
           <note from="Xliff Generator" annotates="general" priority="3">Table Copy Field Rule ori - Field Source Field ID - Property Caption</note>
         </trans-unit>
+        <trans-unit id="Table 2545924607 - Field 3215955885 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Specifies the optional thousand separator of the text. It must differ from the decimal separator.</source>
+          <target>Tilgreinir valfrjáls þúsundaskil textans. Þau verða að vera önnur en tugabrotsskilin.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Tilgreinir valfrjáls þúsundaskil textans. Þau verða að vera önnur en tugabrotsskilin.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table Copy Field Rule ori - Field Thousand Separator - Property ToolTip</note>
+        </trans-unit>
+        <trans-unit id="Table 2545924607 - Field 3215955885 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Thousand Separator</source>
+          <target>Þúsundaskil</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Þúsundaskil</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table Copy Field Rule ori - Field Thousand Separator - Property Caption</note>
+        </trans-unit>
         <trans-unit id="Table 2545924607 - Field 3612416368 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
           <source>Specifies transform for this mapping.</source>
           <target>Tilgreinir umbreyting fyrir þessa vörpun.</target>
@@ -278,6 +350,18 @@
           <target>Umbreyting</target>
           <note from="Developer" annotates="general" priority="2">is-IS=Umbreyting</note>
           <note from="Xliff Generator" annotates="general" priority="3">Table Copy Field Rule ori - Field Transform - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Table 2545924607 - Field 2449038274 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Specifies a comma list of tokens that mean true. Empty uses 1,true,yes,já.</source>
+          <target>Tilgreinir kommulista af táknum sem þýða satt. Autt notar 1,true,yes,já.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Tilgreinir kommulista af táknum sem þýða satt. Autt notar 1,true,yes,já.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table Copy Field Rule ori - Field True Values - Property ToolTip</note>
+        </trans-unit>
+        <trans-unit id="Table 2545924607 - Field 2449038274 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>True Values</source>
+          <target>Gildi fyrir satt</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Gildi fyrir satt</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table Copy Field Rule ori - Field True Values - Property Caption</note>
         </trans-unit>
         <trans-unit id="Table 2545924607 - Field 3272773416 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
           <source>Specifies validate field for this mapping.</source>
@@ -2679,6 +2763,42 @@
           <note from="Developer" annotates="general" priority="2">is-IS=NotFound: afritunarvörpun fannst ekki.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit Copy Mapping Check ori - NamedType NotFoundErr</note>
         </trans-unit>
+        <trans-unit id="Codeunit 4162871117 - NamedType 493484749" size-unit="char" translate="yes" xml:space="preserve">
+          <source>ParseFailed: table %1, field %2 has a value that does not parse.</source>
+          <target>ParseFailed: tafla %1, reitur %2 hefur gildi sem er ekki hægt að þátta.</target>
+          <note from="Developer" annotates="general" priority="2">%1 = target table ID, %2 = target field ID, is-IS=ParseFailed: tafla %1, reitur %2 hefur gildi sem er ekki hægt að þátta.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Copy Mapping Check ori - NamedType ParseFailedErr</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 4162871117 - NamedType 1021433458" size-unit="char" translate="yes" xml:space="preserve">
+          <source>InvalidRule: table %1, field %2, rule %3 cannot Parse. %4 Next step: %5</source>
+          <target>InvalidRule: tafla %1, reitur %2, regla %3 getur ekki þáttað. %4 Næsta skref: %5</target>
+          <note from="Developer" annotates="general" priority="2">%1 = target table ID, %2 = target field ID, %3 = transform ordinal, %4 = reason, %5 = next step, is-IS=InvalidRule: tafla %1, reitur %2, regla %3 getur ekki þáttað. %4 Næsta skref: %5</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Copy Mapping Check ori - NamedType ParseRuleErr</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 4162871117 - NamedType 681086870" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Parse reads a text source field (Text or Code).</source>
+          <target>Þátta les textareit (Text eða Code) sem uppruna.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Þátta les textareit (Text eða Code) sem uppruna.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Copy Mapping Check ori - NamedType ParseSourceLbl</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 4162871117 - NamedType 3432154175" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Use another transform for a non-text source, such as Copy or BCRule.</source>
+          <target>Notaðu aðra umbreytingu fyrir upprunareit sem er ekki texti, til dæmis Copy eða BCRule.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Notaðu aðra umbreytingu fyrir upprunareit sem er ekki texti, til dæmis Copy eða BCRule.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Copy Mapping Check ori - NamedType ParseSourceNextLbl</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 4162871117 - NamedType 3208028430" size-unit="char" translate="yes" xml:space="preserve">
+          <source>A text destination does not need Parse.</source>
+          <target>Textaviðtökureitur þarf ekki Þátta.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Textaviðtökureitur þarf ekki Þátta.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Copy Mapping Check ori - NamedType ParseTextLbl</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 4162871117 - NamedType 2450166551" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Use the Copy transform for text to text.</source>
+          <target>Notaðu Copy umbreytinguna fyrir texta í texta.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Notaðu Copy umbreytinguna fyrir texta í texta.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Copy Mapping Check ori - NamedType ParseTextNextLbl</note>
+        </trans-unit>
         <trans-unit id="Codeunit 4162871117 - NamedType 529108071" size-unit="char" translate="yes" xml:space="preserve">
           <source>CopyPolicy: table %1, field %2, rule %3 is not permitted.</source>
           <target>CopyPolicy: tafla %1, reitur %2, regla %3 er ekki leyfð.</target>
@@ -2972,6 +3092,78 @@
           <target>version úr Orchestrator.CopyMapping.Preview</target>
           <note from="Developer" annotates="general" priority="2">is-IS=version úr Orchestrator.CopyMapping.Preview</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit Copy Msg Handler ori - NamedType VersionExpectedTok</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 1805853992 - NamedType 1481551522" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Date Pattern must be exactly yyyy-MM-dd, d.M.yyyy or dd/MM/yyyy for a Date destination.</source>
+          <target>Date Pattern verður að vera nákvæmlega yyyy-MM-dd, d.M.yyyy eða dd/MM/yyyy fyrir Date viðtökureit.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Date Pattern verður að vera nákvæmlega yyyy-MM-dd, d.M.yyyy eða dd/MM/yyyy fyrir Date viðtökureit.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Copy Parse ori - NamedType DatePatternLbl</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 1805853992 - NamedType 3908570963" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Set Date Pattern to one of the three supported patterns.</source>
+          <target>Stilltu Date Pattern á eitt af mynstrunum þremur.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Stilltu Date Pattern á eitt af mynstrunum þremur.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Copy Parse ori - NamedType DatePatternNextLbl</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 1805853992 - NamedType 1380791221" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Date Pattern, Decimal Separator, Thousand Separator, True Values and False Values apply only when Parse Format = Pattern.</source>
+          <target>Dagsetningarmynstur, tugabrotsskil, þúsundaskil og gildalistar eiga aðeins við þegar Parse Format = Pattern.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Dagsetningarmynstur, tugabrotsskil, þúsundaskil og gildalistar eiga aðeins við þegar Parse Format = Pattern.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Copy Parse ori - NamedType NeedsPatternLbl</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 1805853992 - NamedType 3151546720" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Clear those settings or set Parse Format = Pattern.</source>
+          <target>Hreinsaðu þessar stillingar eða stilltu Parse Format = Pattern.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Hreinsaðu þessar stillingar eða stilltu Parse Format = Pattern.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Copy Parse ori - NamedType NeedsPatternNextLbl</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 1805853992 - NamedType 985601854" size-unit="char" translate="yes" xml:space="preserve">
+          <source>A setting does not apply to this destination type: Date Pattern is for Date, the separators for Decimal, Integer and BigInteger, the token lists for Boolean. Time, DateTime, Guid and Duration use the invariant syntax.</source>
+          <target>Stilling á ekki við um þessa reitagerð: Date Pattern á við um Date, skilin um Decimal, Integer og BigInteger, táknalistar um Boolean. Time, DateTime, Guid og Duration nota óháða sniðið.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Stilling á ekki við um þessa reitagerð: Date Pattern á við um Date, skilin um Decimal, Integer og BigInteger, táknalistar um Boolean. Time, DateTime, Guid og Duration nota óháða sniðið.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Copy Parse ori - NamedType NotApplicableLbl</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 1805853992 - NamedType 3279566855" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Clear the setting that does not apply.</source>
+          <target>Hreinsaðu stillinguna sem á ekki við.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Hreinsaðu stillinguna sem á ekki við.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Copy Parse ori - NamedType NotApplicableNextLbl</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 1805853992 - NamedType 413194889" size-unit="char" translate="yes" xml:space="preserve">
+          <source>A separator must be one character that is not a digit, sign or space, and the Thousand Separator must differ from the Decimal Separator.</source>
+          <target>Skil verða að vera einn stafur sem er ekki tölustafur, formerki eða bil og þúsundaskil verða að vera önnur en tugabrotsskil.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Skil verða að vera einn stafur sem er ekki tölustafur, formerki eða bil og þúsundaskil verða að vera önnur en tugabrotsskil.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Copy Parse ori - NamedType SeparatorLbl</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 1805853992 - NamedType 3181900796" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Correct Decimal Separator and Thousand Separator.</source>
+          <target>Leiðréttu tugabrotsskil og þúsundaskil.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Leiðréttu tugabrotsskil og þúsundaskil.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Copy Parse ori - NamedType SeparatorNextLbl</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 1805853992 - NamedType 3142077022" size-unit="char" translate="yes" xml:space="preserve">
+          <source>True Values and False Values must be comma lists without empty tokens, and no token may appear in both lists.</source>
+          <target>Gildi fyrir satt og ósatt verða að vera kommulistar án auðra tákna og ekkert tákn má vera á báðum listum.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Gildi fyrir satt og ósatt verða að vera kommulistar án auðra tákna og ekkert tákn má vera á báðum listum.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Copy Parse ori - NamedType TokensLbl</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 1805853992 - NamedType 4162492903" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Correct the token lists, or clear them to use the defaults.</source>
+          <target>Leiðréttu táknalistana eða hreinsaðu þá til að nota sjálfgefin gildi.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Leiðréttu táknalistana eða hreinsaðu þá til að nota sjálfgefin gildi.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Copy Parse ori - NamedType TokensNextLbl</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 1805853992 - NamedType 3006906394" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Parse writes Integer, BigInteger, Decimal, Date, Time, DateTime, Boolean, Guid and Duration fields only.</source>
+          <target>Þátta skrifar aðeins í Integer, BigInteger, Decimal, Date, Time, DateTime, Boolean, Guid og Duration reiti.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Þátta skrifar aðeins í Integer, BigInteger, Decimal, Date, Time, DateTime, Boolean, Guid og Duration reiti.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Copy Parse ori - NamedType UnsupportedTargetLbl</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 1805853992 - NamedType 238051371" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Choose a destination field of one of those types, or use Copy for text.</source>
+          <target>Veldu viðtökureit af einni af þessum gerðum eða notaðu Copy fyrir texta.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Veldu viðtökureit af einni af þessum gerðum eða notaðu Copy fyrir texta.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Copy Parse ori - NamedType UnsupportedTargetNextLbl</note>
         </trans-unit>
         <trans-unit id="Codeunit 1567124894 - Method 4077369804 - NamedType 3569966352" size-unit="char" translate="yes" xml:space="preserve">
           <source>Preview a copy mapping: counts, issues and version, no row values.</source>
@@ -4148,6 +4340,12 @@
           <target>Leynireitir fylgja lestrartakmörkunum Foundation í öllum hamum: reitur sem Data.Records.Get hafnar má ekki vera uppruna-, viðtöku- eða afmörkunarreitur. Engin viðbótarskoðun á MaskType lýsigögnum er tiltæk í Cloud. Kóðar sem eru ekki auðir verða að vera einkvæmir; eldri varpanir með auðan kóða eru aðeins valdar eftir ID. Nýr haus byrjar á Version 1 og helst þar þegar upphafsreitir hans eru fylltir út. Regla með aðeins lykil hækkar ekki útgáfuna; fullgerð regla hækkar hana einu sinni og óbreytt skrif hækka hana ekki.</target>
           <note from="Developer" annotates="general" priority="2">is-IS=Leynireitir fylgja lestrartakmörkunum Foundation í öllum hamum: reitur sem Data.Records.Get hafnar má ekki vera uppruna-, viðtöku- eða afmörkunarreitur. Engin viðbótarskoðun á MaskType lýsigögnum er tiltæk í Cloud. Kóðar sem eru ekki auðir verða að vera einkvæmir; eldri varpanir með auðan kóða eru aðeins valdar eftir ID. Nýr haus byrjar á Version 1 og helst þar þegar upphafsreitir hans eru fylltir út. Regla með aðeins lykil hækkar ekki útgáfuna; fullgerð regla hækkar hana einu sinni og óbreytt skrif hækka hana ekki.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit Help ori - Method BuildCopyAuthoring - NamedType PolicyLbl</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 293043543 - Method 2427444210 - NamedType 2795804593" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Parse transform (text file value to a typed field): the source is a Text or Code field and the destination is Integer, BigInteger, Decimal, Date, Time, DateTime, Boolean, Guid or Duration; text to text uses Copy. Parse Format = Invariant (default) reads the invariant wire syntax. Parse Format = Pattern uses Date Pattern (exactly yyyy-MM-dd, d.M.yyyy or dd/MM/yyyy) for Date; Decimal Separator (default dot) and an optional Thousand Separator (strict groups of three, never equal to the decimal separator) for Decimal, Integer and BigInteger, with an optional leading sign and no exponent; True Values and False Values (comma lists, defaults 1,true,yes,já and 0,false,no,nei, whole tokens, case-insensitive) for Boolean. Time, DateTime, Guid and Duration have no pattern settings. Empty Handling = Blank (default) assigns nothing for a zero-length value and the row continues; Error makes it a ParseFailed issue. A value that does not parse (whitespace-only text included) is a ParseFailed row issue with the destination field and a count, never the value. Examples: Date Pattern d.M.yyyy accepts 31.12.2026 and rejects 31.02.2026; decimal comma with thousand dot accepts 1.234,56 and rejects 12.34,56; Invariant DateTime accepts 2026-12-31T13:45:10Z and 2026-12-31T15:45:10+02:00 and rejects 2026-13-31T15:45:10+02:00; Boolean (default tokens) accepts Já and rejects maybe; Integer with thousand dot accepts 1.234.567 and rejects 1.23.4; BigInteger accepts 9.000.000.000 and rejects 9.223.372.036.854.775.808; Time accepts 13:45:10 and rejects 25:00:00; Guid accepts 0F8FAD5B-D9CB-469F-A165-70867728950E and rejects 0F8FAD5B-D9CB; Duration accepts P0DT1H2M3.0S and rejects one hour. An unusable configuration is refused by the write and by the schema Preview with a next step. Check it with Orchestrator.CopyMapping.Preview at level schema.</source>
+          <target>Þátta-umbreyting (textagildi úr skrá í tegundaðan reit): uppruninn er Text eða Code reitur og viðtökureitur er Integer, BigInteger, Decimal, Date, Time, DateTime, Boolean, Guid eða Duration; texti í texta notar Copy. Parse Format = Invariant (sjálfgefið) les óháða sniðið. Parse Format = Pattern notar Date Pattern (nákvæmlega yyyy-MM-dd, d.M.yyyy eða dd/MM/yyyy) fyrir Date; Decimal Separator (sjálfgefið punktur) og valfrjáls Thousand Separator (ströng þriggja stafa hópun, aldrei sama og tugabrotsskil) fyrir Decimal, Integer og BigInteger, með valfrjálsu formerki og án veldisvísis; True Values og False Values (kommulistar, sjálfgefin gildi 1,true,yes,já og 0,false,no,nei, heil tákn, óháð há- og lágstöfum) fyrir Boolean. Time, DateTime, Guid og Duration hafa engar mynsturstillingar. Empty Handling = Blank (sjálfgefið) úthlutar engu fyrir tómt gildi og línan heldur áfram; Error gerir það að ParseFailed vandamáli. Gildi sem ekki er hægt að þátta (einnig texti með aðeins bilum) er ParseFailed línuvandamál með viðtökureit og fjölda, aldrei gildið sjálft. Dæmi: Date Pattern d.M.yyyy tekur við 31.12.2026 og hafnar 31.02.2026; tugabrotskomma með þúsundapunkti tekur við 1.234,56 og hafnar 12.34,56; óháð DateTime tekur við 2026-12-31T13:45:10Z og 2026-12-31T15:45:10+02:00 og hafnar 2026-13-31T15:45:10+02:00; Boolean (sjálfgefin tákn) tekur við Já og hafnar maybe; Integer með þúsundapunkti tekur við 1.234.567 og hafnar 1.23.4; BigInteger tekur við 9.000.000.000 og hafnar 9.223.372.036.854.775.808; Time tekur við 13:45:10 og hafnar 25:00:00; Guid tekur við 0F8FAD5B-D9CB-469F-A165-70867728950E og hafnar 0F8FAD5B-D9CB; Duration tekur við P0DT1H2M3.0S og hafnar one hour. Ónothæf stilling er stöðvuð við skrif og í Preview á skemastigi með næsta skrefi. Athugaðu hana með Orchestrator.CopyMapping.Preview á skemastigi.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Þátta-umbreyting (textagildi úr skrá í tegundaðan reit): uppruninn er Text eða Code reitur og viðtökureitur er Integer, BigInteger, Decimal, Date, Time, DateTime, Boolean, Guid eða Duration; texti í texta notar Copy. Parse Format = Invariant (sjálfgefið) les óháða sniðið. Parse Format = Pattern notar Date Pattern (nákvæmlega yyyy-MM-dd, d.M.yyyy eða dd/MM/yyyy) fyrir Date; Decimal Separator (sjálfgefið punktur) og valfrjáls Thousand Separator (ströng þriggja stafa hópun, aldrei sama og tugabrotsskil) fyrir Decimal, Integer og BigInteger, með valfrjálsu formerki og án veldisvísis; True Values og False Values (kommulistar, sjálfgefin gildi 1,true,yes,já og 0,false,no,nei, heil tákn, óháð há- og lágstöfum) fyrir Boolean. Time, DateTime, Guid og Duration hafa engar mynsturstillingar. Empty Handling = Blank (sjálfgefið) úthlutar engu fyrir tómt gildi og línan heldur áfram; Error gerir það að ParseFailed vandamáli. Gildi sem ekki er hægt að þátta (einnig texti með aðeins bilum) er ParseFailed línuvandamál með viðtökureit og fjölda, aldrei gildið sjálft. Dæmi: Date Pattern d.M.yyyy tekur við 31.12.2026 og hafnar 31.02.2026; tugabrotskomma með þúsundapunkti tekur við 1.234,56 og hafnar 12.34,56; óháð DateTime tekur við 2026-12-31T13:45:10Z og 2026-12-31T15:45:10+02:00 og hafnar 2026-13-31T15:45:10+02:00; Boolean (sjálfgefin tákn) tekur við Já og hafnar maybe; Integer með þúsundapunkti tekur við 1.234.567 og hafnar 1.23.4; BigInteger tekur við 9.000.000.000 og hafnar 9.223.372.036.854.775.808; Time tekur við 13:45:10 og hafnar 25:00:00; Guid tekur við 0F8FAD5B-D9CB-469F-A165-70867728950E og hafnar 0F8FAD5B-D9CB; Duration tekur við P0DT1H2M3.0S og hafnar one hour. Ónothæf stilling er stöðvuð við skrif og í Preview á skemastigi með næsta skrefi. Athugaðu hana með Orchestrator.CopyMapping.Preview á skemastigi.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Help ori - Method BuildCopyAuthoring - NamedType ParseLbl</note>
         </trans-unit>
         <trans-unit id="Codeunit 293043543 - Method 2427444210 - NamedType 36270934" size-unit="char" translate="yes" xml:space="preserve">
           <source>Card-token example (use metadata field IDs, never card values): VP-CARDS maps a legacy card table to Treasury Card Token ori, Match Strategy = KeyMap, Conflict Mode = SkipExisting. VP-STATUS maps true → Blocked and false → Active. The eight target rules are ID ← GenerateGuid; Provider ← Constant ValitorPay; Customer No. ← Copy the customer reference with Require Related; Token ← Copy VirtualCardNo; Expiry Month ← Copy pre-split Integer month; Expiry Year ← Copy pre-split Integer year; Status ← ValueMap VP-STATUS; Registration Source ← Constant TAKEOVER-VP. The mapping can only be saved while the target is write-open under Foundation policy and the caller has BC permission.</source>
@@ -13713,6 +13911,18 @@
           <note from="Developer" annotates="general" priority="2">is-IS=Sleppa fyrirliggjandi</note>
           <note from="Xliff Generator" annotates="general" priority="3">Enum Copy Conflict Mode ori - EnumValue SkipExisting - Property Caption</note>
         </trans-unit>
+        <trans-unit id="Enum 751121773 - EnumValue 3098773014 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Blank</source>
+          <target>Autt</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Autt</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Enum Copy Empty Handling ori - EnumValue Blank - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Enum 751121773 - EnumValue 2248886284 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Error</source>
+          <target>Villa</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Villa</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Enum Copy Empty Handling ori - EnumValue Error - Property Caption</note>
+        </trans-unit>
         <trans-unit id="Enum 3282259055 - EnumValue 3543129988 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
           <source>Blocked</source>
           <target>Lokað</target>
@@ -13785,6 +13995,12 @@
           <note from="Developer" annotates="general" priority="2">is-IS=Opin færsla</note>
           <note from="Xliff Generator" annotates="general" priority="3">Enum Copy Issue Code ori - EnumValue OpenTransaction - Property Caption</note>
         </trans-unit>
+        <trans-unit id="Enum 3282259055 - EnumValue 1409868426 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>ParseFailed</source>
+          <target>Þáttun mistókst</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Þáttun mistókst</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Enum Copy Issue Code ori - EnumValue ParseFailed - Property Caption</note>
+        </trans-unit>
         <trans-unit id="Enum 3282259055 - EnumValue 371151164 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
           <source>Policy</source>
           <target>Stefna</target>
@@ -13856,6 +14072,18 @@
           <target>Stöðva</target>
           <note from="Developer" annotates="general" priority="2">is-IS=Stöðva</note>
           <note from="Xliff Generator" annotates="general" priority="3">Enum Copy On Error ori - EnumValue Stop - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Enum 2494204337 - EnumValue 579406636 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Invariant</source>
+          <target>Óháð málsvæði</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Óháð málsvæði</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Enum Copy Parse Format ori - EnumValue Invariant - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Enum 2494204337 - EnumValue 3482496012 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Pattern</source>
+          <target>Mynstur</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Mynstur</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Enum Copy Parse Format ori - EnumValue Pattern - Property Caption</note>
         </trans-unit>
         <trans-unit id="Enum 1705038328 - EnumValue 3665605423 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
           <source>Completed</source>
@@ -13976,6 +14204,12 @@
           <target>Lykill foreldris</target>
           <note from="Developer" annotates="general" priority="2">is-IS=Lykill foreldris</note>
           <note from="Xliff Generator" annotates="general" priority="3">Enum Copy Transform ori - EnumValue ParentKey - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Enum 2336522759 - EnumValue 521489295 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Parse</source>
+          <target>Þátta</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Þátta</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Enum Copy Transform ori - EnumValue Parse - Property Caption</note>
         </trans-unit>
         <trans-unit id="Enum 2336522759 - EnumValue 1532252035 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
           <source>RegexReplace</source>

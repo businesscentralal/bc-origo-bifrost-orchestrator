@@ -80,4 +80,8 @@ enum 10035545 "Copy Issue Code ori"
     {
         Caption = 'ClassificationFailed', Comment = 'is-IS=Verndarskoðun mistókst';
     }
+    value(19; ParseFailed)
+    {
+        Caption = 'ParseFailed', Comment = 'is-IS=Þáttun mistókst';
+    }
 }

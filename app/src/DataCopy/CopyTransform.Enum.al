@@ -94,4 +94,9 @@ enum 10035537 "Copy Transform ori"
     {
         Caption = 'CompanyName', Comment = 'is-IS=Heiti fyrirtækis';
     }
+    /// <summary>Parse.</summary>
+    value(18; Parse)
+    {
+        Caption = 'Parse', Comment = 'is-IS=Þátta';
+    }
 }

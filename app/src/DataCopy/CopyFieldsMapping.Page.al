@@ -74,6 +74,27 @@ page 10035614 "Copy Fields Mapping ori"
                 field("Sequence No."; Rec."Sequence No.")
                 {
                 }
+                field("Parse Format"; Rec."Parse Format")
+                {
+                }
+                field("Date Pattern"; Rec."Date Pattern")
+                {
+                }
+                field("Decimal Separator"; Rec."Decimal Separator")
+                {
+                }
+                field("Thousand Separator"; Rec."Thousand Separator")
+                {
+                }
+                field("Empty Handling"; Rec."Empty Handling")
+                {
+                }
+                field("True Values"; Rec."True Values")
+                {
+                }
+                field("False Values"; Rec."False Values")
+                {
+                }
                 field("Is Part Of Primary Key"; IsPrimaryKey)
                 {
                     Caption = 'Is Part Of Primary Key', Comment = 'is-IS=Er hluti af frumlykli';

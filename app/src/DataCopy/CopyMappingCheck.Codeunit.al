@@ -29,6 +29,12 @@ codeunit 10035565 "Copy Mapping Check ori"
         NotFoundErr: Label 'NotFound: copy mapping not found.', Comment = 'is-IS=NotFound: afritunarvörpun fannst ekki.';
         PolicyErr: Label 'CopyPolicy: table %1, field %2, rule %3 is not permitted.', Comment = '%1 = table ID, %2 = field ID, %3 = policy rule, is-IS=CopyPolicy: tafla %1, reitur %2, regla %3 er ekki leyfð.';
         RuleErr: Label 'InvalidRule: table %1, field %2, rule %3 has incompatible metadata or arguments.', Comment = '%1 = target table ID, %2 = target field ID, %3 = transform ordinal, is-IS=InvalidRule: tafla %1, reitur %2, regla %3 hefur ósamhæf lýsigögn eða viðföng.';
+        ParseRuleErr: Label 'InvalidRule: table %1, field %2, rule %3 cannot Parse. %4 Next step: %5', Comment = '%1 = target table ID, %2 = target field ID, %3 = transform ordinal, %4 = reason, %5 = next step, is-IS=InvalidRule: tafla %1, reitur %2, regla %3 getur ekki þáttað. %4 Næsta skref: %5';
+        ParseFailedErr: Label 'ParseFailed: table %1, field %2 has a value that does not parse.', Comment = '%1 = target table ID, %2 = target field ID, is-IS=ParseFailed: tafla %1, reitur %2 hefur gildi sem er ekki hægt að þátta.';
+        ParseSourceLbl: Label 'Parse reads a text source field (Text or Code).', Comment = 'is-IS=Þátta les textareit (Text eða Code) sem uppruna.';
+        ParseSourceNextLbl: Label 'Use another transform for a non-text source, such as Copy or BCRule.', Comment = 'is-IS=Notaðu aðra umbreytingu fyrir upprunareit sem er ekki texti, til dæmis Copy eða BCRule.';
+        ParseTextLbl: Label 'A text destination does not need Parse.', Comment = 'is-IS=Textaviðtökureitur þarf ekki Þátta.';
+        ParseTextNextLbl: Label 'Use the Copy transform for text to text.', Comment = 'is-IS=Notaðu Copy umbreytinguna fyrir texta í texta.';
         DuplicateCodeErr: Label 'DuplicateCode: the mapping code is already in use.', Comment = 'is-IS=DuplicateCode: vörpunarkóðinn er þegar í notkun.';
         FilterErr: Label 'InvalidFilter: table %1 has an invalid or restricted source view.', Comment = '%1 = source table ID, is-IS=InvalidFilter: tafla %1 hefur ógilda eða takmarkaða upprunasýn.';
         CycleErr: Label 'InvalidTree: the mapping hierarchy contains a cycle or an ambiguous parent.', Comment = 'is-IS=InvalidTree: vörpunartréð inniheldur hring eða óljóst foreldri.';
@@ -668,6 +674,8 @@ codeunit 10035565 "Copy Mapping Check ori"
             Rule.Transform::CompanyName:
                 if not IsText(TargetField) or (TargetField.Length < StrLen(CompanyName())) then
                     Error(RuleErr, Target.Number, TargetField.Number, Rule.Transform.AsInteger());
+            Rule.Transform::Parse:
+                ValidateParse(Rule, SourceField, TargetField);
             else
                 Error(RuleErr, Target.Number, TargetField.Number, Rule.Transform.AsInteger());
         end;
@@ -877,7 +885,8 @@ codeunit 10035565 "Copy Mapping Check ori"
         exit(Applied);
     end;
 
-    local procedure CheckRelated(TargetField: FieldRef)
+    /// <summary>Fails when the target's relation names no existing record (Require Related).</summary>
+    procedure CheckRelated(TargetField: FieldRef)
     var
         Related: RecordRef;
         RelatedField: FieldRef;
@@ -1009,6 +1018,8 @@ codeunit 10035565 "Copy Mapping Check ori"
                 end;
             Rule.Transform::CompanyName:
                 Value := CompanyName();
+            Rule.Transform::Parse:
+                exit(ParseValue(Rule, SourceField, TargetField));
             Rule.Transform::AutoIncrement, Rule.Transform::ParentKey:
                 begin
                     OnResolveKey(Rule, SourceField, TargetField, ResolvedValue, Handled);
@@ -1020,6 +1031,46 @@ codeunit 10035565 "Copy Mapping Check ori"
         end;
         AssignLiteral(Value, TargetField);
         exit(true);
+    end;
+
+    /// <summary>Applies a Parse rule. False means an empty value under Empty Handling = Blank: nothing was assigned and the row continues.</summary>
+    procedure ApplyParse(Rule: Record "Copy Field Rule ori"; SourceField: FieldRef; var TargetField: FieldRef): Boolean
+    begin
+        ValidateRuleRecord(Rule);
+        exit(ParseValue(Rule, SourceField, TargetField));
+    end;
+
+    local procedure ParseValue(Rule: Record "Copy Field Rule ori"; SourceField: FieldRef; var TargetField: FieldRef): Boolean
+    var
+        Parser: Codeunit "Copy Parse ori";
+        Target: RecordRef;
+        Value: Text;
+    begin
+        Value := SourceField.Value;
+        if Value = '' then begin
+            if Rule."Empty Handling" = Rule."Empty Handling"::Blank then
+                exit(false);
+        end else
+            if Parser.TryParse(Rule, Value, TargetField) then
+                exit(true);
+        Target := TargetField.Record();
+        Error(ParseFailedErr, Target.Number, TargetField.Number);
+    end;
+
+    local procedure ValidateParse(Rule: Record "Copy Field Rule ori"; SourceField: FieldRef; TargetField: FieldRef)
+    var
+        Parser: Codeunit "Copy Parse ori";
+        Target: RecordRef;
+        Reason: Text;
+        NextStep: Text;
+    begin
+        Target := TargetField.Record();
+        if not IsText(SourceField) then
+            Error(ParseRuleErr, Target.Number, TargetField.Number, Rule.Transform.AsInteger(), ParseSourceLbl, ParseSourceNextLbl);
+        if IsText(TargetField) then
+            Error(ParseRuleErr, Target.Number, TargetField.Number, Rule.Transform.AsInteger(), ParseTextLbl, ParseTextNextLbl);
+        if not Parser.CheckConfiguration(Rule, TargetField.Type, Reason, NextStep) then
+            Error(ParseRuleErr, Target.Number, TargetField.Number, Rule.Transform.AsInteger(), Reason, NextStep);
     end;
 
     local procedure IsScalar(Field: FieldRef): Boolean
