@@ -5900,6 +5900,7 @@ codeunit 96476 "Data Copy Tests ori"
                 CopyRun.DeleteAll();
                 KeyMap.SetRange("Mapping ID", Mapping.ID);
                 KeyMap.DeleteAll();
+                DeleteMeasureJobs355(Mapping);
                 Mapping.Delete(true);
             until Mapping.Next() = 0;
         Mapping.Reset();
@@ -5915,6 +5916,7 @@ codeunit 96476 "Data Copy Tests ori"
                 CopyRun.DeleteAll();
                 KeyMap.SetRange("Mapping ID", Mapping.ID);
                 KeyMap.DeleteAll();
+                DeleteMeasureJobs355(Mapping);
                 Mapping.Delete(true);
             until Mapping.Next() = 0;
         DataExch.SetRange("Data Exch. Def Code", 'T355W7');
@@ -6445,6 +6447,19 @@ codeunit 96476 "Data Copy Tests ori"
                     until Entry.Next() = 0;
             until Mapping.Next() = 0;
         NativeCleanup();
+    end;
+
+    local procedure DeleteMeasureJobs355(Mapping: Record "Copy Table Mapping ori")
+    var
+        Entry: Record "Job Queue Entry";
+    begin
+        Entry.SetRange("Object ID to Run", Codeunit::"Copy Table Job Queue ori");
+        Entry.SetRange("Record ID to Process", Mapping.RecordId());
+        if Entry.FindSet(true) then
+            repeat
+                Entry.SetStatus(Entry.Status::"On Hold");
+                Entry.Delete(true);
+            until Entry.Next() = 0;
     end;
 
 }
