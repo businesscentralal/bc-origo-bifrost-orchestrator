@@ -79,6 +79,41 @@ table 10035541 "Copy Field Rule ori"
             Caption = 'Sequence No.', Comment = 'is-IS=Raðnúmer';
             ToolTip = 'Specifies sequence no. for this mapping.', Comment = 'is-IS=Tilgreinir raðnúmer fyrir þessa vörpun.';
         }
+        field(13; "Parse Format"; Enum "Copy Parse Format ori")
+        {
+            Caption = 'Parse Format', Comment = 'is-IS=Þáttunarsnið';
+            ToolTip = 'Specifies whether the Parse transform reads the text in the invariant wire syntax or with an explicit pattern.', Comment = 'is-IS=Tilgreinir hvort Þátta-umbreytingin les textann á óháðu sniði eða með tilteknu mynstri.';
+        }
+        field(14; "Date Pattern"; Text[20])
+        {
+            Caption = 'Date Pattern', Comment = 'is-IS=Dagsetningarmynstur';
+            ToolTip = 'Specifies the date pattern: yyyy-MM-dd, d.M.yyyy or dd/MM/yyyy.', Comment = 'is-IS=Tilgreinir dagsetningarmynstur: yyyy-MM-dd, d.M.yyyy eða dd/MM/yyyy.';
+        }
+        field(15; "Decimal Separator"; Text[1])
+        {
+            Caption = 'Decimal Separator', Comment = 'is-IS=Tugabrotsskil';
+            ToolTip = 'Specifies the decimal separator of the text. Empty means a dot.', Comment = 'is-IS=Tilgreinir tugabrotsskil textans. Autt þýðir punktur.';
+        }
+        field(16; "Thousand Separator"; Text[1])
+        {
+            Caption = 'Thousand Separator', Comment = 'is-IS=Þúsundaskil';
+            ToolTip = 'Specifies the optional thousand separator of the text. It must differ from the decimal separator.', Comment = 'is-IS=Tilgreinir valfrjáls þúsundaskil textans. Þau verða að vera önnur en tugabrotsskilin.';
+        }
+        field(17; "Empty Handling"; Enum "Copy Empty Handling ori")
+        {
+            Caption = 'Empty Handling', Comment = 'is-IS=Meðhöndlun auðs gildis';
+            ToolTip = 'Specifies whether an empty value leaves the field untouched (Blank) or is a ParseFailed issue (Error).', Comment = 'is-IS=Tilgreinir hvort autt gildi lætur reitinn óbreyttan (Blank) eða er ParseFailed vandamál (Error).';
+        }
+        field(18; "True Values"; Text[250])
+        {
+            Caption = 'True Values', Comment = 'is-IS=Gildi fyrir satt';
+            ToolTip = 'Specifies a comma list of tokens that mean true. Empty uses 1,true,yes,já.', Comment = 'is-IS=Tilgreinir kommulista af táknum sem þýða satt. Autt notar 1,true,yes,já.';
+        }
+        field(19; "False Values"; Text[250])
+        {
+            Caption = 'False Values', Comment = 'is-IS=Gildi fyrir ósatt';
+            ToolTip = 'Specifies a comma list of tokens that mean false. Empty uses 0,false,no,nei.', Comment = 'is-IS=Tilgreinir kommulista af táknum sem þýða ósatt. Autt notar 0,false,no,nei.';
+        }
     }
     keys
     {
@@ -129,7 +164,10 @@ table 10035541 "Copy Field Rule ori"
             ("Argument 3" <> Previous."Argument 3") or ("Value Map Code" <> Previous."Value Map Code") or
             ("BC Transformation Rule" <> Previous."BC Transformation Rule") or
             ("Require Related" <> Previous."Require Related") or ("Validate Field" <> Previous."Validate Field") or
-            ("Sequence No." <> Previous."Sequence No."));
+            ("Sequence No." <> Previous."Sequence No.") or ("Parse Format" <> Previous."Parse Format") or
+            ("Date Pattern" <> Previous."Date Pattern") or ("Decimal Separator" <> Previous."Decimal Separator") or
+            ("Thousand Separator" <> Previous."Thousand Separator") or ("Empty Handling" <> Previous."Empty Handling") or
+            ("True Values" <> Previous."True Values") or ("False Values" <> Previous."False Values"));
     end;
 
     trigger OnRename()
