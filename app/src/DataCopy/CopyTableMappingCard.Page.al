@@ -79,6 +79,18 @@ page 10035613 "Copy Table Mapping Card ori"
                 field("Parent Source Table ID"; Rec."Parent Source Table ID")
                 {
                 }
+                field("Source Kind"; Rec."Source Kind")
+                {
+                    ApplicationArea = All;
+                }
+                field("Data Exch. Def Code"; Rec."Data Exch. Def Code")
+                {
+                    ApplicationArea = All;
+                }
+                field("Data Exch. Line Def Code"; Rec."Data Exch. Line Def Code")
+                {
+                    ApplicationArea = All;
+                }
                 field("Source Table ID"; Rec."Source Table ID")
                 {
                     ShowMandatory = true;

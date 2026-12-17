@@ -70,8 +70,8 @@ $AllowedDeclarations = @(
     @{ File = 'src/DataCopy/CopyFieldMapping.Table.al'; Line = 16; Text = 'ObsoleteState = Pending;' }
     @{ File = 'src/DataCopy/CopyFieldMapping.Table.al'; Line = 17; Text = "ObsoleteReason = 'Use Copy Field Rule ori; legacy lines are converted by the upgrade for issue #301.';" }
     @{ File = 'src/DataCopy/CopyFieldMapping.Table.al'; Line = 18; Text = "ObsoleteTag = '28.0.8.0';" }
-    @{ File = 'src/DataCopy/CopyTableMapping.Table.al'; Line = 819; Text = "[Obsolete('Use the Copy Field Rule ori replacement event (#301).', '28.0.8.0')]" }
-    @{ File = 'src/DataCopy/CopyTableMapping.Table.al'; Line = 825; Text = "[Obsolete('Use the Copy Field Rule ori replacement event (#301).', '28.0.8.0')]" }
+    @{ File = 'src/DataCopy/CopyTableMapping.Table.al'; Line = 848; Text = "[Obsolete('Use the Copy Field Rule ori replacement event (#301).', '28.0.8.0')]" }
+    @{ File = 'src/DataCopy/CopyTableMapping.Table.al'; Line = 854; Text = "[Obsolete('Use the Copy Field Rule ori replacement event (#301).', '28.0.8.0')]" }
     # Exactly the fifteen #331 declarations (five API pages x lines 23-25), bounded by the Architect CI confirmation for
     # PR #333 / issue #331: https://github.com/businesscentralal/bc-origo-bifrost-orchestrator/pull/333#issuecomment-7630311053
     # If main's version changes before merge, align the five tags and these five tag texts with #331 AC1; nothing broader.

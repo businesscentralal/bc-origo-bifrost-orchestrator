@@ -40,6 +40,8 @@ table 10035632 "Copy Table Mapping ori"
                     MappingCheck.CheckOwner(ID);
                 if HasChildren() then
                     Error(DeleteWithChildrenErr);
+                if ("Source Kind" = "Source Kind"::"Data Exchange Line") and ("Source Table ID" <> Database::"Data Exch. Field") then
+                    Error(DataExchTableErr);
                 MappingCheck.CheckTable("Source Table ID", false);
                 CalcFields("Source Table Caption");
             end;
@@ -209,6 +211,31 @@ table 10035632 "Copy Table Mapping ori"
             ToolTip = 'Specifies run insert trigger for this mapping.', Comment = 'is-IS=Tilgreinir keyra stofnunarkveikju fyrir þessa vörpun.';
             InitValue = true;
         }
+        field(40; "Source Kind"; Enum "Copy Source Kind ori")
+        {
+            Caption = 'Source Kind', Comment = 'is-IS=Tegund upprunagagna';
+            ToolTip = 'Specifies whether the source is a table or one line definition of a Data Exchange entry. Data Exchange Line reads Data Exch. Field rows and the source rule field is a column number.', Comment = 'is-IS=Tilgreinir hvort upprunagögn eru tafla eða ein línuskilgreining gagnaskiptafærslu. Gagnaskiptalína les Data Exch. Field raðir og upprunareitur reglunnar er dálkanúmer.';
+
+            trigger OnValidate()
+            begin
+                if not IsNullGuid(SystemId) then
+                    MappingCheck.CheckOwner(ID);
+                if "Source Kind" = "Source Kind"::"Data Exchange Line" then
+                    "Source Table ID" := Database::"Data Exch. Field";
+            end;
+        }
+        field(41; "Data Exch. Def Code"; Code[20])
+        {
+            Caption = 'Data Exch. Def Code', Comment = 'is-IS=Kóði gagnaskiptaskilgreiningar';
+            ToolTip = 'Specifies the data exchange definition that the source entry must use. Used only when the source kind is Data Exchange Line.', Comment = 'is-IS=Tilgreinir gagnaskiptaskilgreininguna sem upprunafærslan verður að nota. Aðeins notað þegar upprunategund er gagnaskiptalína.';
+            TableRelation = "Data Exch. Def";
+        }
+        field(42; "Data Exch. Line Def Code"; Code[20])
+        {
+            Caption = 'Data Exch. Line Def Code', Comment = 'is-IS=Kóði línuskilgreiningar gagnaskipta';
+            ToolTip = 'Specifies the line definition whose lines are the source rows. Used only when the source kind is Data Exchange Line.', Comment = 'is-IS=Tilgreinir línuskilgreininguna sem línurnar koma úr. Aðeins notað þegar upprunategund er gagnaskiptalína.';
+            TableRelation = "Data Exch. Line Def".Code where("Data Exch. Def Code" = field("Data Exch. Def Code"));
+        }
         field(32; "Run Modify Trigger"; Boolean)
         {
             Caption = 'Run Modify Trigger', Comment = 'is-IS=Keyra breytingarkveikju';
@@ -266,6 +293,7 @@ table 10035632 "Copy Table Mapping ori"
     begin
         MappingCheck.CheckOwner(ID);
         Previous.Get(ID);
+        MappingCheck.CheckSourceChange(Rec, Previous);
         if "Source Table View" <> Previous."Source Table View" then
             SetViewAsFilter("Source Table View");
         MappingCheck.ValidateHeader(Rec);
@@ -308,6 +336,7 @@ table 10035632 "Copy Table Mapping ori"
 
     var
         MappingCheck: Codeunit "Copy Mapping Check ori";
+        DataExchTableErr: Label 'InvalidRule: the source table of a Data Exchange Line mapping is always Data Exch. Field. Next step: leave the source table as it is, or set the source kind to Table.', Comment = 'is-IS=InvalidRule: upprunataflan í gagnaskiptalínuvörpun er alltaf Data Exch. Field. Næsta skref: láttu upprunatöfluna vera eða stilltu upprunategund á Tafla.';
         RenameMappingErr: Label 'The mapping ID cannot be renamed.', Comment = 'is-IS=Ekki er hægt að endurnefna vörpunarkennið.';
         DefineFiltersTxt: Label 'Specify criteria for when the template will be applied.', Comment = 'is-IS=Tilgreina skilyrði um hvenær nota á sniðmátið.';
         DeleteWithChildrenErr: Label 'You cannot delete this table mapping because it has child table mappings.', Comment = 'is-IS=Þú getur ekki eytt þessari töfluvörpun þar sem það eru til undirtöfluvarpanir sem tengjast þessari vörpun.';

@@ -50,6 +50,8 @@ codeunit 10035489 "Copy Msg Handler ori"
         RequestJson := Argument.GetRequestJson();
         if not Common.ResolveMapping(Argument, RequestJson, Mapping) then
             exit;
+        if Common.RefuseDataExchange(Argument, Mapping) then
+            exit;
         if not Common.CheckClassification(Argument, Mapping) then
             exit;
         Level := Common.ReadText(RequestJson, 'level').ToLower();
@@ -263,6 +265,8 @@ codeunit 10035489 "Copy Msg Handler ori"
         RequestJson := Argument.GetRequestJson();
         if not Common.ResolveMapping(Argument, RequestJson, Mapping) then
             exit;
+        if Common.RefuseDataExchange(Argument, Mapping) then
+            exit;
         if not Common.CheckClassification(Argument, Mapping) then
             exit;
         if not ReadConfirmation(Argument, RequestJson, Common, ExpectedCount, ConfirmedVersion) then
@@ -354,6 +358,8 @@ codeunit 10035489 "Copy Msg Handler ori"
     begin
         RequestJson := Argument.GetRequestJson();
         if not Common.ResolveMapping(Argument, RequestJson, Mapping) then
+            exit;
+        if Common.RefuseDataExchange(Argument, Mapping) then
             exit;
         if not Common.CheckClassification(Argument, Mapping) then
             exit;
