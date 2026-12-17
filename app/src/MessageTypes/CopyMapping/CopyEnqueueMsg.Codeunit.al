@@ -58,6 +58,7 @@ codeunit 10035486 "Copy Enqueue Msg ori" implements "Msg Interface ori", "Msg Di
         ContractMgt: Codeunit "Msg Contract Mgt ori";
     begin
         Parameters.Add(ContractMgt.Parameter('code', 'string', false, 'Code of your own copy mapping (Code[20]). Send code or id.'));
+        Parameters.Add(ContractMgt.Parameter('atomic', 'boolean', false, 'Override the mapping atomicity for this operation; Data Exchange always remains atomic.'));
         Parameters.Add(ContractMgt.Parameter('id', 'string', false, 'Mapping ID as a GUID, instead of code.'));
         Parameters.Add(ContractMgt.Parameter('expectedCount', 'integer', true, 'Source rows in scope, as returned by Orchestrator.CopyMapping.Preview.'));
         Parameters.Add(ContractMgt.Parameter('version', 'integer', true, 'Mapping version, as returned by Orchestrator.CopyMapping.Preview.'));
@@ -69,6 +70,7 @@ codeunit 10035486 "Copy Enqueue Msg ori" implements "Msg Interface ori", "Msg Di
         Parts: Codeunit "Orch B1 Contract Parts ori";
         Fields: JsonArray;
     begin
+        Parts.AddResponseField(Fields, 'atomic', 'boolean', 'Effective atomicity for this operation.');
         Parts.AddResponseField(Fields, 'status', 'string', 'Success.');
         Parts.AddResponseField(Fields, 'code', 'string', 'Mapping code.');
         Parts.AddResponseField(Fields, 'jobQueueEntryId', 'string', 'ID of the Job Queue Entry that runs the copy as the caller.');

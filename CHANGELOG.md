@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased — #355 (atomic copy)
+- Copy mappings default to all-or-nothing; Run and Enqueue accept an `atomic` override. Data Exchange always remains atomic. Existing table mappings retain batch behaviour through a one-time upgrade tag.
+- Atomic runs trial every row without triggers/validation, then write all batches and completion in one transaction. Write errors roll back every target row; atomic runs have no resume checkpoint.
+- Scheduler Setup has `Atomic Max Rows`; Preview reports effective atomicity, the bound and ignored stored SkipRow. Explicit atomic SkipRow is refused.
+- No new product objects. Test fixture tables 96404/96405 hold the twenty-field sizing data. New fields: Copy Table Mapping ori (10035632), 43 Atomic; Copy Table Run ori (10035547), 21 Atomic and 22–23 phase durations; Scheduler Setup ori (10035536), 70 Atomic Max Rows. Copy Issue Code ori (10035545) adds 19 AtomicLimit.
+ — after 28.0.9
+
 ## Unreleased — #282 verify-close gaps (Copy Table)
 - G2/Z2: the copy engine no longer reads `GetLastErrorText` to learn why an isolated run failed. The raising code stores its coded name in `Copy Msg Common ori` (new `RaiseCode`) before `Error()`, and `RunOp` returns only that stored name or `Failed`.
 - §4.4/D4: `Orchestrator.CopyMapping.Run`, `.Enqueue` and every `Orchestrator.CopyRun.Get` run entry now state the effective `options {validation, insertTrigger, modifyTrigger}`, like Preview. `CopyRun.Get` reads them from the run's own snapshot (new fields 18-20 on `Copy Table Run ori`, set at run start), so a later mapping edit or deletion does not change run history (receipt F1).
@@ -49,7 +56,9 @@
 - Existing objects changed: codeunits 10035565, 10035624, 10035591, 10035578; enum 10035545; table 10035547 fields 16/17; tests 96474/96476. No new object IDs.
 - Source views retain Foundation validation and refuse filters on protected fields. Restricted page selections fail before writing; use `Orchestrator.CopyMapping.Run` in an approved setup-mode session for restricted mappings.
 
-## [Unreleased] — after 28.0.9
+## [Unreleased]
+
+
 
 ### Added
 - Release note: a playbook run now knows about the previous run of the same playbook and about its last successful run (status, start and end times), so its steps can work only on what changed since the last successful run. The first run has no previous run to compare with.

@@ -35,6 +35,8 @@ codeunit 10035624 "Internal Copy Table ori" implements "Copy Table Data Transfer
         Armed: Boolean;
         PreviewAllowsBlocked: Boolean;
         PreviewSample: Integer;
+        HasAtomicOverride: Boolean;
+        AtomicOverride: Boolean;
         HasOnErrorOverride: Boolean;
         OnErrorOverride: Enum "Copy On Error ori";
         BatchSizeOverride: Integer;
@@ -107,6 +109,10 @@ codeunit 10035624 "Internal Copy Table ori" implements "Copy Table Data Transfer
             Mapping."On Error" := OnErrorOverride;
         if BatchSizeOverride > 0 then
             Mapping."Batch Size" := BatchSizeOverride;
+        Mapping.Atomic := EffectiveAtomic(Mapping);
+        CheckAtomicLimit(Mapping);
+        if Mapping.Atomic and HasOnErrorOverride and (OnErrorOverride = OnErrorOverride::SkipRow) then
+            CopyMsgCommon.RaiseCode('InvalidParameter', '');
         PurgeStaleKeyMapRows(Mapping);
         CopyRun.LockTable();
         CopyRun.SetRange("Mapping ID", MappingId);
@@ -128,6 +134,7 @@ codeunit 10035624 "Internal Copy Table ori" implements "Copy Table Data Transfer
             CopyRun.ID := CreateGuid();
             CopyRun."Mapping ID" := MappingId;
             CopyRun.Version := Mapping.Version;
+            CopyRun.Atomic := Mapping.Atomic;
             // #282 D4: keep the switches this run uses, so run history does not report later mapping edits.
             CopyRun."Validate Fields" := Mapping."Validate Fields";
             CopyRun."Run Insert Trigger" := Mapping."Run Insert Trigger";
@@ -138,12 +145,15 @@ codeunit 10035624 "Internal Copy Table ori" implements "Copy Table Data Transfer
             CopyRun.Status := CopyRun.Status::Running;
             SetRunSession(CopyRun);
             CopyRun.Insert();
-            InitCheckpoint(MappingId, CopyRun.ID);
+            if not Mapping.Atomic then
+                InitCheckpoint(MappingId, CopyRun.ID);
         end else begin
             if not CopyRun.Get(ResumeId) then
                 RaiseCode(Code::NotFound);
             if (CopyRun."Mapping ID" <> MappingId) or (CopyRun.SystemModifiedBy <> MappingCheck.GetCallerUserSecurityId()) then
                 RaiseCode(Code::NotFound);
+            if CopyRun.Atomic or Mapping.Atomic then
+                RaiseCode(Code::Blocked);
             if not (CopyRun.Status in [CopyRun.Status::Failed, CopyRun.Status::Stopped]) then
                 RaiseCode(Code::Blocked);
             if CopyRun.Version <> Mapping.Version then
@@ -159,6 +169,10 @@ codeunit 10035624 "Internal Copy Table ori" implements "Copy Table Data Transfer
             CopyRun.Modify();
         end;
         Commit();
+        if Mapping.Atomic then begin
+            ExecuteAtomic(Mapping, CopyRun);
+            exit;
+        end;
         while LoadRunBatch(Mapping, CopyRun, LastSource, Rows) do begin
             Runner.Prepare(Mapping, CopyRun.ID, CopyRun.Version, Rows, 'run');
             ClearLastError();
@@ -210,6 +224,169 @@ codeunit 10035624 "Internal Copy Table ori" implements "Copy Table Data Transfer
             Commit();
         end;
         CopyRun.Get(CopyRun.ID);
+    end;
+
+    /// <summary>Overrides atomicity for the next operation; callers reset this after execution.</summary>
+    internal procedure SetAtomicOverride(Present: Boolean; Value: Boolean)
+    begin
+        HasAtomicOverride := Present;
+        AtomicOverride := Value;
+    end;
+
+    /// <summary>Data Exchange is always atomic, otherwise the request overrides the mapping.</summary>
+    internal procedure EffectiveAtomic(Mapping: Record "Copy Table Mapping ori"): Boolean
+    begin
+        if MappingCheck.IsDataExch(Mapping) then
+            exit(true);
+        if HasAtomicOverride then
+            exit(AtomicOverride);
+        exit(Mapping.Atomic);
+    end;
+
+    /// <summary>Reads the configured atomic bound without creating setup or writing data.</summary>
+    internal procedure AtomicMaxRows(): Integer
+    var
+        Setup: Record "Scheduler Setup ori";
+    begin
+        Setup.SetLoadFields("Atomic Max Rows");
+        if Setup.Get() then
+            if Setup."Atomic Max Rows" > 0 then
+                exit(Setup."Atomic Max Rows");
+        exit(50000);
+    end;
+
+    /// <summary>Counts filtered logical source rows, including one row per Data Exchange line.</summary>
+    internal procedure AtomicSourceCount(Mapping: Record "Copy Table Mapping ori"): Integer
+    var
+        Source: RecordRef;
+        Rows: List of [Guid];
+        LastSource: Guid;
+        Count: Integer;
+    begin
+        if not MappingCheck.IsDataExch(Mapping) then begin
+            Mapping.GetRecRefWithFilters(Source);
+            Count := Source.Count();
+            Source.Close();
+            exit(Count);
+        end;
+        CheckDataExchEntry(Mapping);
+        while LoadBatch(Mapping, LastSource, Rows) do begin
+            Count += Rows.Count();
+            LastSource := Rows.Get(Rows.Count());
+        end;
+        exit(Count);
+    end;
+
+    /// <summary>Rechecks the bound before a foreground or queued run writes anything.</summary>
+    internal procedure CheckAtomicLimit(Mapping: Record "Copy Table Mapping ori")
+    begin
+        if EffectiveAtomic(Mapping) then
+            if AtomicSourceCount(Mapping) > AtomicMaxRows() then
+                RaiseCode(FailureCode::AtomicLimit);
+    end;
+
+    local procedure ExecuteAtomic(Mapping: Record "Copy Table Mapping ori"; var CopyRun: Record "Copy Table Run ori")
+    var
+        Issues: Record "Copy Table Run Issue ori" temporary;
+        SavedIssue: Record "Copy Table Run Issue ori";
+        Runner: Codeunit "Internal Copy Table ori";
+        Rows: List of [Guid];
+        Inserted: Integer;
+        Modified: Integer;
+        Skipped: Integer;
+        TargetNo: Integer;
+        SourceNo: Integer;
+        Code: Enum "Copy Issue Code ori";
+        StartedAt: DateTime;
+        TrialDuration: Duration;
+        RuntimeCode: Text;
+    begin
+        SetPreviewSample(0);
+        StartedAt := CurrentDateTime();
+        Preview(Mapping.ID, true, false, Inserted, Modified, Skipped, Issues);
+        TrialDuration := CurrentDateTime() - StartedAt;
+        CopyRun.Get(CopyRun.ID);
+        CopyRun."Trial Duration" := TrialDuration;
+        if Issues.FindSet() then begin
+            repeat
+                SavedIssue := Issues;
+                SavedIssue."Run ID" := CopyRun.ID;
+                SavedIssue.Insert();
+                CopyRun.Failed += Issues."Count";
+            until Issues.Next() = 0;
+            CopyRun.Status := CopyRun.Status::Failed;
+            CopyRun."Issue Code" := Issues.Code;
+            CopyRun."Finished At" := CurrentDateTime();
+            CopyRun.Modify();
+            Commit();
+            exit;
+        end;
+        // No write transaction may surround boolean Codeunit.Run. The timing above stays in memory.
+        Runner.Prepare(Mapping, CopyRun.ID, CopyRun.Version, Rows, 'atomic');
+        StartedAt := CurrentDateTime();
+        ClearLastError();
+        if not Runner.Run() then begin
+            RuntimeCode := GetLastErrorCode();
+            Runner.GetWorkResult(Inserted, Modified, Skipped, Code, TargetNo, SourceNo);
+            Code := Classify(RuntimeCode, Code);
+            ClearLastError();
+            CopyRun.Get(CopyRun.ID);
+            CopyRun.Status := CopyRun.Status::Failed;
+            CopyRun.Inserted := 0;
+            CopyRun.Modified := 0;
+            CopyRun.Skipped := 0;
+            CopyRun.Failed := 1;
+            CopyRun."Issue Code" := Code;
+            CopyRun."Finished At" := CurrentDateTime();
+            AddIssue(CopyRun.ID, Code, TargetNo, SourceNo);
+        end else
+            CopyRun.Get(CopyRun.ID);
+        CopyRun."Trial Duration" := TrialDuration;
+        CopyRun."Write Duration" := CurrentDateTime() - StartedAt;
+        CopyRun.Modify();
+        Commit();
+    end;
+
+    [CommitBehavior(CommitBehavior::Error)]
+    local procedure WriteAtomic()
+    var
+        CopyRun: Record "Copy Table Run ori";
+        SetupMode: Codeunit "Bifrost Setup Mode ori";
+        Source: RecordRef;
+        LastSource: Guid;
+        SourceId: Guid;
+        Batches: Integer;
+    begin
+        CheckAtomicLimit(WorkMapping);
+        WorkMode := 'run';
+        SetupMode.LogWrite(WorkMapping."Destination Table ID");
+        Source.Open(WorkMapping."Source Table ID");
+        while LoadBatch(WorkMapping, LastSource, WorkRows) do begin
+            foreach SourceId in WorkRows do begin
+                FailureCode := FailureCode::Failed;
+                FailureTarget := 0;
+                FailureSource := 0;
+                if not Source.GetBySystemId(SourceId) then
+                    RaiseCode(FailureCode::NotFound);
+                if MappingCheck.IsDataExch(WorkMapping) then
+                    CheckLineBelongsToEntry(WorkMapping, Source);
+                CopyEntry(WorkMapping, Source);
+            end;
+            LastSource := WorkRows.Get(WorkRows.Count());
+            Batches += 1;
+            OnAfterCopyBatch(WorkMapping.ID, WorkRunId, Batches);
+        end;
+        Source.Close();
+        CopyRun.Get(WorkRunId);
+        CopyRun.Inserted := WorkInserted;
+        CopyRun.Modified := WorkModified;
+        CopyRun.Skipped := WorkSkipped;
+        CopyRun.Batches := Batches;
+        CopyRun.Status := CopyRun.Status::Completed;
+        CopyRun."Finished At" := CurrentDateTime();
+        CopyRun.Modify();
+        WorkMapping."Last Copy Time" := CurrentDateTime();
+        WorkMapping.Modify(false);
     end;
 
     local procedure SetRunSession(var CopyRun: Record "Copy Table Run ori")
@@ -364,6 +541,22 @@ codeunit 10035624 "Internal Copy Table ori" implements "Copy Table Data Transfer
         while not SampleReached(Evaluated) do begin
             if not LoadBatch(Mapping, LastSource, Rows) then
                 break;
+            // Reuse the same trial scope for a whole good batch. If it fails, fall back to the
+            // existing per-row scopes so every issue is still aggregated without durable writes.
+            if Trial and (PreviewSample = 0) then begin
+                Runner.Prepare(Mapping, EmptyId, Mapping.Version, Rows, Mode);
+                ClearLastError();
+                if Runner.Run() then begin
+                    Runner.GetWorkResult(Inserted, Modified, Skipped, Code, TargetNo, SourceNo);
+                    WouldInsert += Inserted;
+                    WouldModify += Modified;
+                    WouldSkip += Skipped;
+                    Evaluated += Rows.Count();
+                    LastSource := Rows.Get(Rows.Count());
+                    continue;
+                end;
+                ClearLastError();
+            end;
             foreach SourceId in Rows do begin
                 if SampleReached(Evaluated) then
                     break;
@@ -436,6 +629,7 @@ codeunit 10035624 "Internal Copy Table ori" implements "Copy Table Data Transfer
         Mapping.Get(MappingId);
         MappingCheck.CheckCopyContext(Mapping, true);
         CheckStart(MappingId, Mapping);
+        CheckAtomicLimit(Mapping);
         exit(EnqueueVersion(Mapping, 0));
     end;
 
@@ -451,6 +645,7 @@ codeunit 10035624 "Internal Copy Table ori" implements "Copy Table Data Transfer
         CheckStart(MappingId, Mapping);
         if Mapping.Version <> ConfirmedVersion then
             RaiseCode(FailureCode::VersionChanged);
+        CheckAtomicLimit(Mapping);
         exit(EnqueueVersion(Mapping, ConfirmedVersion));
     end;
 
@@ -468,6 +663,8 @@ codeunit 10035624 "Internal Copy Table ori" implements "Copy Table Data Transfer
         Entry."User ID" := CopyStr(UserId(), 1, MaxStrLen(Entry."User ID"));
         if ConfirmedVersion <> 0 then
             Entry."Parameter String" := CopyStr(VersionTok + Format(ConfirmedVersion, 0, 9), 1, MaxStrLen(Entry."Parameter String"));
+        if HasAtomicOverride then
+            Entry."Parameter String" += '|atomic=' + Format(AtomicOverride, 0, 9);
         Entry."Earliest Start Date/Time" := CurrentDateTime();
         Entry.Insert(true);
         Entry.SetStatus(Entry.Status::Ready);
@@ -646,6 +843,10 @@ codeunit 10035624 "Internal Copy Table ori" implements "Copy Table Data Transfer
             SourceId := WorkRows.Get(1);
             LoadBatch(WorkMapping, SourceId, WorkRows);
             FailureCode := FailureCode::None;
+            exit;
+        end;
+        if WorkMode = 'atomic' then begin
+            WriteAtomic();
             exit;
         end;
         if WorkMode = 'finish' then begin

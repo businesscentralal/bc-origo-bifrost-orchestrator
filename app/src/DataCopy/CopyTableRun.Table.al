@@ -91,6 +91,18 @@ table 10035547 "Copy Table Run ori"
         {
             Caption = 'Run Modify Trigger', Comment = 'is-IS=Keyra breytingarkveikju';
         }
+        field(21; Atomic; Boolean)
+        {
+            Caption = 'Atomic', Comment = 'is-IS=Allt eða ekkert';
+        }
+        field(22; "Trial Duration"; Duration)
+        {
+            Caption = 'Trial Duration', Comment = 'is-IS=Prófunartími';
+        }
+        field(23; "Write Duration"; Duration)
+        {
+            Caption = 'Write Duration', Comment = 'is-IS=Skriftartími';
+        }
     }
     keys
     {

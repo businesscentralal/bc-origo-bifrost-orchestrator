@@ -59,6 +59,7 @@ codeunit 10035569 "Copy Preview Msg ori" implements "Msg Interface ori", "Msg Di
         CountParts: Codeunit "Orch B1 Contract Parts ori";
     begin
         Parameters.Add(ContractMgt.Parameter('code', 'string', false, 'Code of your own copy mapping (Code[20]). Send code or id.'));
+        Parameters.Add(ContractMgt.Parameter('atomic', 'boolean', false, 'Override the mapping atomicity for this operation; Data Exchange always remains atomic.'));
         Parameters.Add(ContractMgt.Parameter('id', 'string', false, 'Mapping ID as a GUID, instead of code.'));
         Parameters.Add(ContractMgt.Parameter('level', 'string', false, 'schema (permission, protection and rule checks only), simulate (default: plus rows in scope and destination existence) or trial (simulate plus a field plan; needs its own transaction).'));
         Parameters.Add(ContractMgt.Parameter('sampleSize', 'integer', false, 'Rows evaluated per mapping by simulate and trial, 1 to 1000, default 200. sourceMatched and expectedCount always cover every row in scope.'));
@@ -73,6 +74,9 @@ codeunit 10035569 "Copy Preview Msg ori" implements "Msg Interface ori", "Msg Di
         Children: JsonArray;
         IssueFields: JsonArray;
     begin
+        Parts.AddResponseField(Fields, 'atomicMaxRows', 'integer', 'Maximum filtered source rows for an atomic run.');
+        Parts.AddResponseField(Fields, 'onErrorIgnored', 'boolean', 'Stored SkipRow is ignored when atomic.');
+        Parts.AddResponseField(Fields, 'atomic', 'boolean', 'Effective atomicity for this operation.');
         Parts.AddResponseField(Fields, 'status', 'string', 'Success.');
         Parts.AddResponseField(Fields, 'code', 'string', 'Mapping code.');
         Parts.AddResponseField(Fields, 'level', 'string', 'schema, simulate or trial.');

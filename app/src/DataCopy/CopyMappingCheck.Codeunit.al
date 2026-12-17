@@ -514,6 +514,7 @@ codeunit 10035565 "Copy Mapping Check ori"
             (Mapping."On Error" <> Previous."On Error") or (Mapping."Batch Size" <> Previous."Batch Size") or
             (Mapping."Validate Fields" <> Previous."Validate Fields") or
             (Mapping."Run Insert Trigger" <> Previous."Run Insert Trigger") or
+            (Mapping.Atomic <> Previous.Atomic) or
             (Mapping."Run Modify Trigger" <> Previous."Run Modify Trigger"));
     end;
 

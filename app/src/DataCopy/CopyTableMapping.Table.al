@@ -236,6 +236,12 @@ table 10035632 "Copy Table Mapping ori"
             ToolTip = 'Specifies the line definition whose lines are the source rows. Used only when the source kind is Data Exchange Line.', Comment = 'is-IS=Tilgreinir línuskilgreininguna sem línurnar koma úr. Aðeins notað þegar upprunategund er gagnaskiptalína.';
             TableRelation = "Data Exch. Line Def".Code where("Data Exch. Def Code" = field("Data Exch. Def Code"));
         }
+        field(43; Atomic; Boolean)
+        {
+            Caption = 'Atomic', Comment = 'is-IS=Allt eða ekkert';
+            ToolTip = 'Specifies that all rows are written together or none are written. Data Exchange runs are always atomic.', Comment = 'is-IS=Tilgreinir að allar færslur séu skrifaðar saman eða engin. Gagnaskiptakeyrslur eru alltaf allt eða ekkert.';
+            InitValue = true;
+        }
         field(32; "Run Modify Trigger"; Boolean)
         {
             Caption = 'Run Modify Trigger', Comment = 'is-IS=Keyra breytingarkveikju';

@@ -51,6 +51,8 @@ table 96401 "Copy Marker Target ori"
 
     trigger OnInsert()
     begin
+        if Value = 'ZX-KILL355' then
+            Sleep(60000);
         if Value.StartsWith('ZX-LEAK-TRIGGER') then
             Error('Insert rejected %1', Value);
         "Insert Marker" += 1;

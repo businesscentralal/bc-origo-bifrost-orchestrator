@@ -17,6 +17,9 @@ codeunit 10035591 "Copy Table Job Queue ori"
         Progress: Codeunit "Copy Table Progress Dialog ori";
         CopyTask: Codeunit "Copy Table Task ori";
         MappingCheck: Codeunit "Copy Mapping Check ori";
+        Engine: Codeunit "Internal Copy Table ori";
+        Parameters: List of [Text];
+        Parameter: Text;
     begin
         TableMappingEvents.BeforeUsingTableMapping(Progress);
         TableMappingEvents.BeforeDataCopy();
@@ -27,13 +30,19 @@ codeunit 10035591 "Copy Table Job Queue ori"
             if MappingCheck.IsRestrictedMapping(CopyTableMapping) then
                 MappingCheck.CheckRestrictedRunContext(true);
             // #285: Enqueue records the confirmed version; a changed or blocked header stops the job before any copy.
+            Parameters := Rec."Parameter String".Split('|');
             if Rec."Parameter String".StartsWith(VersionTok) then begin
-                if Format(CopyTableMapping.Version, 0, 9) <> CopyStr(Rec."Parameter String", StrLen(VersionTok) + 1) then
+                if Format(CopyTableMapping.Version, 0, 9) <> CopyStr(Parameters.Get(1), StrLen(VersionTok) + 1) then
                     Error('ORI-COPY-VersionChanged');
                 if CopyTableMapping.Blocked then
                     Error('ORI-COPY-Blocked');
             end;
+            Engine.SetAtomicOverride(false, false);
+            foreach Parameter in Parameters do
+                if Parameter.StartsWith('atomic=') then
+                    Engine.SetAtomicOverride(true, CopyStr(Parameter, 8) = 'true');
             CopyTableMapping.CopyTableData(true);
+            Engine.SetAtomicOverride(false, false);
         end else begin
             CopyTableMapping.SetRange(SystemModifiedBy, MappingCheck.GetCallerUserSecurityId());
             CopyTableMapping.SetRange("Manual Copy", false);

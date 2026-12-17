@@ -60,6 +60,10 @@ page 10035613 "Copy Table Mapping Card ori"
                 {
                     ApplicationArea = All;
                 }
+                field(Atomic; Rec.Atomic)
+                {
+                    ApplicationArea = All;
+                }
                 field("Batch Size"; Rec."Batch Size")
                 {
                     ApplicationArea = All;

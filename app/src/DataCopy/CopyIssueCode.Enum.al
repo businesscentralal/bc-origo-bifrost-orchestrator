@@ -76,6 +76,10 @@ enum 10035545 "Copy Issue Code ori"
     {
         Caption = 'ForegroundOnly', Comment = 'is-IS=Aðeins forgrunnur';
     }
+    value(19; AtomicLimit)
+    {
+        Caption = 'AtomicLimit', Comment = 'is-IS=Hámark heildarkeyrslu';
+    }
     value(18; ClassificationFailed)
     {
         Caption = 'ClassificationFailed', Comment = 'is-IS=Verndarskoðun mistókst';

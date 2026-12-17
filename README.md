@@ -718,9 +718,16 @@ presentation order (**Recalculate** rebuilds the tree).
   before copying and at every batch boundary. **Blocked** and configuration Version changes stop a running copy after
   its last committed batch. **Last Copy Time** does not change Version. The execution role **BIFROST CopyExec ori**
   grants private history access and execution; users must obtain source/target data permissions separately.
-- Batches use source SystemId ordering internally. Stop rolls back the failed batch; resume starts after the last
-  committed checkpoint. SkipRow isolates failures and keeps valid rows. Public history contains only aggregate counts,
-  stable issue codes and field numbers. Row values and source/target SystemIds are never public results.
+- New mappings are **Atomic** by default: a full trial checks every row, then one transaction writes every batch and
+  completion. A failed trial writes nothing; a trigger or Validate failure in the write pass rolls back every target row.
+  Trial itself does not execute triggers or validation. Atomic runs have no resume checkpoint. Data Exchange is always atomic.
+- **Atomic Max Rows** on Orchestrator Setup bounds the filtered source count before any write, including queued runs.
+  Preview returns `atomic`, `atomicMaxRows` and `onErrorIgnored`. Run and Enqueue accept a per-run `atomic` boolean;
+  stored SkipRow is ignored for atomic runs and an explicit `onError:SkipRow` is refused.
+- For a table source, `atomic:false` retains per-batch commits, SkipRow and resume after the last committed checkpoint.
+  Existing table mappings retain that behaviour after upgrade. Batches use source SystemId ordering internally.
+  Public history contains only aggregate counts, stable issue codes and field numbers; row values and source/target
+  SystemIds are never public results.
 - Simulation counts candidate outcomes. Trial also assigns converted values into temporary records. Both modes avoid
   durable writes, validation and insert/modify triggers. KeyMap supports generated keys and ParentKey child rules.
 - **Copy Method** remains an extensible enum and interface (`Copy Table Data Transfer ori`); **Internal** is the native

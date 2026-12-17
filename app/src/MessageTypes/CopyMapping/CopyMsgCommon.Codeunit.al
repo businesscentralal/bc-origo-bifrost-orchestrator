@@ -84,7 +84,7 @@ codeunit 10035488 "Copy Msg Common ori"
     /// <summary>#353 (ruling 7781981424 point 1): help note shared by Preview, Run and Enqueue on how Data Exchange Line column values reach the rules.</summary>
     internal procedure DataExchangeNotes(): Text
     begin
-        exit(' ' + DataExchangeHelpTok);
+        exit(' ' + DataExchangeHelpTok + ' ' + AtomicHelpTok);
     end;
 
     internal procedure RespondNotFound(var Argument: Record "Message Argument ori")
@@ -195,6 +195,21 @@ codeunit 10035488 "Copy Msg Common ori"
     end;
 
     /// <summary>Answers a refused request with the aggregate engine code; the text never carries a value.</summary>
+    /// <summary>Returns a bound refusal with a next action suitable for the source kind.</summary>
+    internal procedure RespondAtomicLimit(var Argument: Record "Message Argument ori"; Mapping: Record "Copy Table Mapping ori")
+    var
+        MappingCheck: Codeunit "Copy Mapping Check ori";
+        NextStep: Text;
+        LimitErr: Label 'The filtered source exceeds Atomic Max Rows.', Comment = 'is-IS=Síaðar upprunafærslur fara yfir hámark heildarkeyrslu.';
+        TableNext: Label 'Narrow the source filter or send atomic:false to commit per batch.', Comment = 'is-IS=Þrengdu upprunasíuna eða sendu atomic:false til að staðfesta hverja lotu.';
+        ExchangeNext: Label 'Split the import or contact the administrator. Data Exchange runs cannot opt out of atomicity.', Comment = 'is-IS=Skiptu innflutningnum eða hafðu samband við kerfisstjóra. Gagnaskiptakeyrslur verða að vera allt eða ekkert.';
+    begin
+        NextStep := TableNext;
+        if MappingCheck.IsDataExch(Mapping) then
+            NextStep := ExchangeNext;
+        Argument.RespondWithError("Bifrost Error Code ori"::PreconditionFailed, LimitErr, 'atomic', 'AtomicLimit', '', NextStep);
+    end;
+
     internal procedure RespondCode(var Argument: Record "Message Argument ori"; IssueCodeName: Text)
     begin
         if IssueCodeName = 'NotFound' then begin
@@ -211,6 +226,8 @@ codeunit 10035488 "Copy Msg Common ori"
     local procedure NextStepFor(IssueCodeName: Text): Text
     begin
         case IssueCodeName of
+            'AtomicLimit':
+                exit(AtomicLimitNextTok);
             'ClassificationFailed':
                 exit(ClassificationFailedNextTok);
             'ForegroundOnly':
@@ -450,6 +467,8 @@ codeunit 10035488 "Copy Msg Common ori"
         WorkResumeId: Guid;
         WorkJobId: Guid;
         WorkVersion: Integer;
+        AtomicHelpTok: Label 'New mappings are atomic by default. atomic overrides the mapping for this run only; Data Exchange always stays atomic. An atomic run first trials every row without triggers or validation, then writes all batches in one transaction. Trial cannot find trigger or Validate errors; a failure in the write pass still rolls back every target row and reports one aggregate issue. Stored SkipRow is ignored; explicit onError:SkipRow is refused. Atomic Max Rows bounds the filtered source count; atomic:false keeps per-batch commits and resume for table sources. Atomic runs cannot resume. Omit Commit remains refused.', Comment = 'is-IS=Nýjar varpanir eru sjálfgefið allt eða ekkert. atomic yfirskrifar vörpunina aðeins fyrir þessa keyrslu; gagnaskipti eru alltaf allt eða ekkert. Heildarkeyrsla prófar fyrst allar færslur án kveikja eða sannprófunar og skrifar síðan allar lotur í einni færslu. Prófun finnur ekki kveikju- eða Validate-villur; villa í skriftarskrefi afturkallar samt allar viðtökufærslur og skilar einni safnvillu. Vistað SkipRow er hunsað; onError:SkipRow er hafnað ef það er sent. Atomic Max Rows takmarkar fjölda síaðra upprunafærslna; atomic:false heldur lotustaðfestingum og áframhaldi fyrir töfluuppruna. Ekki er hægt að halda heildarkeyrslum áfram. Omit Commit er áfram hafnað.';
+        AtomicLimitNextTok: Label 'Narrow the source filter or send atomic:false for a table source. For Data Exchange, split the import or contact the administrator.', Comment = 'is-IS=Þrengdu upprunasíuna eða sendu atomic:false fyrir töfluuppruna. Fyrir gagnaskipti skaltu skipta innflutningnum eða hafa samband við kerfisstjóra.';
         WorkOp: Integer;
         WorkFailure: Text;
         CopyCodeErr: Label 'ORI-COPY-%1', Locked = true;
