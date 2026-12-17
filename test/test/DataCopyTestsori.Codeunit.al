@@ -5888,6 +5888,13 @@ codeunit 96476 "Data Copy Tests ori"
         LineDef: Record "Data Exch. Line Def";
         ColumnDef: Record "Data Exch. Column Def";
     begin
+        // Stop tracked background work before taking update locks on its mapping.
+        Mapping.SetRange("Data Exch. Def Code", 'T355W7');
+        if Mapping.FindSet() then
+            repeat
+                StopMeasureRuns355(Mapping);
+            until Mapping.Next() = 0;
+        Mapping.Reset();
         Mapping.SetRange("Source Table ID", Database::"Atomic Measure Source ori");
         if Mapping.FindSet(true) then
             repeat
