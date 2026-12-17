@@ -25,7 +25,6 @@ codeunit 10035489 "Copy Msg Handler ori"
         RequestJson: JsonObject;
         ResponseJson: JsonObject;
         CountsJson: JsonObject;
-        OptionsJson: JsonObject;
         PlanJson: JsonObject;
         FieldsJson: JsonArray;
         Level: Text;
@@ -123,10 +122,8 @@ codeunit 10035489 "Copy Msg Handler ori"
         ResponseJson.Add('counts', CountsJson);
         ResponseJson.Add('issues', IssuesJson);
         ResponseJson.Add('fields', FieldsJson);
-        OptionsJson.Add('validation', Mapping."Validate Fields");
-        OptionsJson.Add('insertTrigger', Mapping."Run Insert Trigger");
-        OptionsJson.Add('modifyTrigger', Mapping."Run Modify Trigger");
-        ResponseJson.Add('options', OptionsJson);
+        ResponseJson.Add('options', OptionsFor(Mapping));
+        ResponseJson.Add('checks', ChecksFor(Mapping));
         if Level = 'trial' then begin
             PlanJson := PlanFor(Inserted, Modified, FieldsJson);
             if Children.Count() > 0 then
@@ -336,6 +333,7 @@ codeunit 10035489 "Copy Msg Handler ori"
         ResponseJson.Add('status', 'Success');
         ResponseJson.Add('runId', Format(CopyRun.ID, 0, 4));
         ResponseJson.Add('runStatus', Common.StatusName(CopyRun.Status));
+        ResponseJson.Add('options', OptionsFor(Mapping));
         CountsJson.Add('inserted', CopyRun.Inserted);
         CountsJson.Add('modified', CopyRun.Modified);
         CountsJson.Add('skipped', CopyRun.Skipped);
@@ -390,6 +388,7 @@ codeunit 10035489 "Copy Msg Handler ori"
         ResponseJson.Add('code', Mapping.Code);
         ResponseJson.Add('jobQueueEntryId', Format(JobId, 0, 4));
         ResponseJson.Add('version', ConfirmedVersion);
+        ResponseJson.Add('options', OptionsFor(Mapping));
         ResponseJson.Add('nextStep', 'Orchestrator.CopyRun.Get');
         Argument.SetResponseJson(ResponseJson);
     end;
@@ -465,6 +464,36 @@ codeunit 10035489 "Copy Msg Handler ori"
         Argument.SetResponseJson(ResponseJson);
     end;
 
+    /// <summary>§4.4 / D4: the effective validation and table-trigger options, stated in every Preview, Run, Enqueue and run-history response.</summary>
+    local procedure OptionsFor(Mapping: Record "Copy Table Mapping ori") Options: JsonObject
+    begin
+        Options.Add('validation', Mapping."Validate Fields");
+        Options.Add('insertTrigger', Mapping."Run Insert Trigger");
+        Options.Add('modifyTrigger', Mapping."Run Modify Trigger");
+    end;
+
+    /// <summary>§4.4 / D4: the switches a run used, from its own snapshot; later mapping edits or deletion do not change them.</summary>
+    local procedure RunOptions(CopyRun: Record "Copy Table Run ori") Options: JsonObject
+    begin
+        Options.Add('validation', CopyRun."Validate Fields");
+        Options.Add('insertTrigger', CopyRun."Run Insert Trigger");
+        Options.Add('modifyTrigger', CopyRun."Run Modify Trigger");
+    end;
+
+    /// <summary>§4.5: the gate results of a Preview that reached its answer. A failed gate answers with its code instead, so a passed gate is true.</summary>
+    local procedure ChecksFor(Mapping: Record "Copy Table Mapping ori") Checks: JsonObject
+    var
+        SetupMode: Codeunit "Bifrost Setup Mode ori";
+    begin
+        Checks.Add('schema', true);
+        Checks.Add('permissions', true);
+        Checks.Add('protection', true);
+        Checks.Add('ownership', true);
+        Checks.Add('blocked', Mapping.Blocked);
+        Checks.Add('setupModeActive', SetupMode.IsActive());
+        Checks.Add('classification', true);
+    end;
+
     local procedure RunJson(CopyRun: Record "Copy Table Run ori"; Mapping: Record "Copy Table Mapping ori") Result: JsonObject
     var
         Issues: Record "Copy Table Run Issue ori";
@@ -476,6 +505,7 @@ codeunit 10035489 "Copy Msg Handler ori"
         Result.Add('runId', Format(CopyRun.ID, 0, 4));
         Result.Add('runStatus', Common.StatusName(CopyRun.Status));
         Result.Add('version', CopyRun.Version);
+        Result.Add('options', RunOptions(CopyRun));
         Result.Add('sourceTableId', CopyRun."Source Table ID");
         Result.Add('destinationTableId', CopyRun."Destination Table ID");
         Result.Add('startedAt', Format(CopyRun."Started At", 0, 9));

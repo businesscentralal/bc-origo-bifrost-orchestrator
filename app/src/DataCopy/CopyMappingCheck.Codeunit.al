@@ -13,6 +13,7 @@ codeunit 10035565 "Copy Mapping Check ori"
     Access = Public;
 
     var
+        CopyMsgCommon: Codeunit "Copy Msg Common ori";
         ClassificationRaised: Boolean;
         ClassificationFailed: Boolean;
         ClassificationTableNo: Integer;
@@ -53,9 +54,9 @@ codeunit 10035565 "Copy Mapping Check ori"
         Mapping: Record "Copy Table Mapping ori";
     begin
         if not Mapping.Get(MappingId) then
-            Error('ORI-COPY-NotFound');
+            CopyMsgCommon.RaiseCode('NotFound', '');
         if Mapping.SystemModifiedBy <> GetCallerUserSecurityId() then
-            Error('ORI-COPY-NotFound');
+            CopyMsgCommon.RaiseCode('NotFound', '');
     end;
 
     local procedure GetOwnedHeader(MappingId: Guid; var Mapping: Record "Copy Table Mapping ori")
@@ -267,16 +268,16 @@ codeunit 10035565 "Copy Mapping Check ori"
         SetupMode: Codeunit "Bifrost Setup Mode ori";
     begin
         if Background and SetupMode.IsActive() then
-            Error('ORI-COPY-ForegroundOnly');
+            CopyMsgCommon.RaiseCode('ForegroundOnly', '');
         if not SetupMode.IsActive() then
-            Error('ORI-COPY-SetupModeRequired: %1', SetupModeRequiredErr);
+            CopyMsgCommon.RaiseCode('SetupModeRequired', SetupModeRequiredErr);
     end;
 
     /// <summary>Checks the required context before any source rows are read or written.</summary>
     procedure CheckCopyContext(Mapping: Record "Copy Table Mapping ori"; Background: Boolean)
     begin
         if IsDeniedTarget(Mapping."Destination Table ID") or IsOrchestratorTable(Mapping."Source Table ID") then
-            Error('ORI-COPY-Policy');
+            CopyMsgCommon.RaiseCode('Policy', '');
         if not IsRestrictedMapping(Mapping) then
             exit;
         CheckRestrictedRunContext(Background);
