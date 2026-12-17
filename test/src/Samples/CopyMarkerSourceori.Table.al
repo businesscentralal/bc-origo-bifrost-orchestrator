@@ -18,6 +18,15 @@ table 96400 "Copy Marker Source ori"
         field(4; "Parent No."; Integer)
         {
         }
+        field(5; Note; Blob)
+        {
+        }
+        field(6; Picture; Media)
+        {
+        }
+        field(7; Pictures; MediaSet)
+        {
+        }
     }
     keys
     {

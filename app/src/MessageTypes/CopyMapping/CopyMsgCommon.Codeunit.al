@@ -418,7 +418,8 @@ codeunit 10035488 "Copy Msg Common ori"
                     Item.Add('sourceFieldNo', Rule."Source Field ID");
                     Item.Add('sourceField', FieldName(Mapping."Source Table ID", Rule."Source Field ID"));
                 end;
-                Item.Add('sensitive', MappingCheck.IsSensitive(Mapping."Source Table ID", Rule."Source Field ID") or MappingCheck.IsSensitive(Mapping."Destination Table ID", Rule."Destination Field ID"));
+                Item.Add('sensitive', MappingCheck.IsSensitive(Mapping."Source Table ID", Rule."Source Field ID") or MappingCheck.IsSensitive(Mapping."Destination Table ID", Rule."Destination Field ID") or
+                    MappingCheck.IsSensitiveField(Mapping."Source Table ID", Rule."Source Field ID") or MappingCheck.IsSensitiveField(Mapping."Destination Table ID", Rule."Destination Field ID"));
                 Result.Add(Item);
             until Rule.Next() = 0;
         exit(Result);
