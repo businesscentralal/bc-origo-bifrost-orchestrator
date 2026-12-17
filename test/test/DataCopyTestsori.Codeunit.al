@@ -5891,6 +5891,7 @@ codeunit 96476 "Data Copy Tests ori"
         Mapping.SetRange("Source Table ID", Database::"Atomic Measure Source ori");
         if Mapping.FindSet(true) then
             repeat
+                StopMeasureRuns355(Mapping);
                 CopyRun.SetRange("Mapping ID", Mapping.ID);
                 if CopyRun.FindSet() then
                     repeat
@@ -5907,6 +5908,7 @@ codeunit 96476 "Data Copy Tests ori"
         Mapping.SetRange("Data Exch. Def Code", 'T355W7');
         if Mapping.FindSet(true) then
             repeat
+                StopMeasureRuns355(Mapping);
                 CopyRun.SetRange("Mapping ID", Mapping.ID);
                 if CopyRun.FindSet() then
                     repeat
@@ -6460,6 +6462,32 @@ codeunit 96476 "Data Copy Tests ori"
                 Entry.SetStatus(Entry.Status::"On Hold");
                 Entry.Delete(true);
             until Entry.Next() = 0;
+    end;
+
+    local procedure StopMeasureRuns355(Mapping: Record "Copy Table Mapping ori")
+    var
+        CopyRun: Record Origo.Bifrost.Orchestrator."Copy Table Run ori";
+        Active: Record "Active Session";
+        Customer: Record Customer;
+    begin
+        CopyRun.SetRange("Mapping ID", Mapping.ID);
+        CopyRun.SetRange(Status, CopyRun.Status::Running);
+        if CopyRun.FindSet() then
+            repeat
+                if Active.Get(CopyRun."Server Instance ID", CopyRun."Session ID") then
+                    if Active."Session Unique ID" = CopyRun."Session Unique ID" then begin
+                        Assert.AreNotEqual(SessionId(), CopyRun."Session ID", 'Never stop the cleanup session');
+                        Assert.IsTrue(Session.StopSession(CopyRun."Session ID"), 'Stop only the tracked owned benchmark session');
+                    end;
+                if Mapping."Destination Table ID" = Database::Customer then begin
+                    Customer.SetFilter("No.", 'X355W7*');
+                    Assert.IsTrue(Customer.IsEmpty(), 'Cancelled atomic Customer transaction leaves zero rows');
+                end;
+                CopyRun.Status := CopyRun.Status::Stopped;
+                CopyRun."Finished At" := CurrentDateTime();
+                CopyRun.Modify();
+                Commit();
+            until CopyRun.Next() = 0;
     end;
 
 }
