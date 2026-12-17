@@ -28,6 +28,7 @@ codeunit 96474 "Copy Mapping Author Tests ori"
         RestrictTarget: Boolean;
         RestrictSourceField: Boolean;
         RestrictParentField: Boolean;
+        RestrictMarkerValue: Boolean;
         DenyFixture: Boolean;
         WriteCoverageActive: Boolean;
         HadChangeLogSetup: Boolean;
@@ -1548,6 +1549,169 @@ codeunit 96474 "Copy Mapping Author Tests ori"
         Assert.IsTrue(Check.IsRestrictedMapping(Mapping), 'Policy classifies this mapping as restricted');
     end;
 
+    /// <summary>#369 AC16: a Constant rule with a Media source is refused with Z5 although Foundation reports nothing.</summary>
+    [Test]
+    procedure Scenario_AC16_Z5MediaConstant()
+    var
+        Response: JsonObject;
+        MappingId: Guid;
+    begin
+        Initialize();
+        MappingId := CreateMarkerHeader();
+        Response := SetRow(Database::"Copy Field Rule ori", MarkerRule(MappingId, 2, 6, 'Constant', 'X', ''), false);
+        AssertFailure(Response, 'Z5');
+        Cleanup(MappingId);
+        ClearMarkerRows();
+    end;
+
+    /// <summary>#369 AC17 and AC24: ValueMap on a restricted source is refused with Z5 and the error carries no row value.</summary>
+    [Test]
+    procedure Scenario_AC17_Z5ValueMap()
+    var
+        Response: JsonObject;
+        MappingId: Guid;
+    begin
+        Z5Refusal('ValueMap', 'VP-STATUS', Response, MappingId);
+        Assert.IsFalse(Format(Response).Contains('ZX-LEAK-24'), 'AC24: no source row sentinel in the refusal');
+        Cleanup(MappingId);
+        ClearMarkerRows();
+    end;
+
+    /// <summary>#369 AC18: Template on a restricted source is refused with Z5.</summary>
+    [Test]
+    procedure Scenario_AC18_Z5Template()
+    var
+        Response: JsonObject;
+        MappingId: Guid;
+    begin
+        Z5Refusal('Template', '{0}-X', Response, MappingId);
+        Cleanup(MappingId);
+        ClearMarkerRows();
+    end;
+
+    /// <summary>#369 AC19: RegexReplace on a restricted source is refused with Z5.</summary>
+    [Test]
+    procedure Scenario_AC19_Z5Regex()
+    var
+        Response: JsonObject;
+        MappingId: Guid;
+    begin
+        Z5Refusal('RegexReplace', 'A', Response, MappingId);
+        Cleanup(MappingId);
+        ClearMarkerRows();
+    end;
+
+    /// <summary>#369 AC20: a Constant rule without a source field is accepted.</summary>
+    [Test]
+    procedure Scenario_AC20_SourceFreeConstant()
+    begin
+        Z5Accepted('Constant', 0, 'X', '');
+    end;
+
+    /// <summary>#369 AC21: Copy of a restricted source is accepted.</summary>
+    [Test]
+    procedure Scenario_AC21_Z5Copy()
+    begin
+        Z5Accepted('Copy', 2, '', '');
+    end;
+
+    /// <summary>#369 AC22: Substring of a restricted source is accepted.</summary>
+    [Test]
+    procedure Scenario_AC22_Z5Substring()
+    begin
+        Z5Accepted('Substring', 2, '1', '5');
+    end;
+
+    /// <summary>#369 AC23: Trim of a restricted source is accepted.</summary>
+    [Test]
+    procedure Scenario_AC23_Z5Trim()
+    begin
+        Z5Accepted('Trim', 2, '', '');
+    end;
+
+    local procedure Z5Refusal(Transform: Text; Argument: Text; var Response: JsonObject; var MappingId: Guid)
+    var
+        Source: Record "Copy Marker Source ori";
+        Hooks: Codeunit "Copy Mapping Author Tests ori";
+    begin
+        Initialize();
+        ClearMarkerRows();
+        Source.Init();
+        Source."No." := 1;
+        Source.Value := 'ZX-LEAK-24';
+        Source.Insert();
+        MappingId := CreateMarkerHeader();
+        Hooks.SetMarkerValueRestricted(true);
+        BindSubscription(Hooks);
+        Response := SetRow(Database::"Copy Field Rule ori", MarkerRule(MappingId, 2, 2, Transform, Argument, ''), false);
+        UnbindSubscription(Hooks);
+        AssertFailure(Response, 'Z5');
+    end;
+
+    local procedure Z5Accepted(Transform: Text; SourceField: Integer; Argument1: Text; Argument2: Text)
+    var
+        Hooks: Codeunit "Copy Mapping Author Tests ori";
+        Response: JsonObject;
+        MappingId: Guid;
+    begin
+        Initialize();
+        MappingId := CreateMarkerHeader();
+        Hooks.SetMarkerValueRestricted(true);
+        BindSubscription(Hooks);
+        Response := SetRow(Database::"Copy Field Rule ori", MarkerRule(MappingId, 2, SourceField, Transform, Argument1, Argument2), true);
+        UnbindSubscription(Hooks);
+        Cleanup(MappingId);
+    end;
+
+    procedure SetMarkerValueRestricted(Restricted: Boolean)
+    begin
+        RestrictMarkerValue := Restricted;
+    end;
+
+    [EventSubscriber(ObjectType::Table, Database::"Message Argument ori", OnAfterIsFieldReadRestrictedForDataRecords, '', false, false)]
+    local procedure MarkerValuePolicy(TableNo: Integer; FieldNo: Integer; var IsRestricted: Boolean)
+    begin
+        if RestrictMarkerValue and (TableNo = Database::"Copy Marker Source ori") and (FieldNo = 2) then
+            IsRestricted := true;
+    end;
+
+    local procedure ClearMarkerRows()
+    var
+        Source: Record "Copy Marker Source ori";
+    begin
+        Source.DeleteAll();
+        Commit();
+    end;
+
+    local procedure CreateMarkerHeader(): Guid
+    var
+        Mapping: Record "Copy Table Mapping ori";
+    begin
+        Mapping.Init();
+        Mapping.ID := CreateGuid();
+        Mapping.Code := CopyStr('XBIFT-' + DelChr(Format(Mapping.ID, 0, 4), '=', '-'), 1, MaxStrLen(Mapping.Code));
+        Mapping."Source Table ID" := Database::"Copy Marker Source ori";
+        Mapping."Destination Table ID" := Database::"Copy Marker Target ori";
+        Mapping."Match Strategy" := Mapping."Match Strategy"::PrimaryKey;
+        Mapping."Conflict Mode" := Mapping."Conflict Mode"::SkipExisting;
+        Mapping.Insert(true);
+        TrackMapping(Mapping.ID);
+        Commit();
+        exit(Mapping.ID);
+    end;
+
+    local procedure MarkerRule(MappingId: Guid; TargetField: Integer; SourceField: Integer; Transform: Text; Argument1: Text; Argument2: Text) Row: JsonObject
+    begin
+        Row := RuleRow(MappingId, TargetField);
+        if SourceField <> 0 then
+            Row.Add('Source Field ID', SourceField);
+        Row.Add('Transform', Transform);
+        if Argument1 <> '' then
+            Row.Add('Argument 1', Argument1);
+        if Argument2 <> '' then
+            Row.Add('Argument 2', Argument2);
+    end;
+
     local procedure CreateHeader(): Guid
     var
         Mapping: Record "Copy Table Mapping ori";
@@ -1825,6 +1989,7 @@ codeunit 96474 "Copy Mapping Author Tests ori"
         RestrictTarget := false;
         RestrictSourceField := false;
         RestrictParentField := false;
+        RestrictMarkerValue := false;
         Commit();
     end;
 

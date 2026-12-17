@@ -490,7 +490,7 @@ codeunit 10035565 "Copy Mapping Check ori"
         for Index := 1 to Source.FieldCount do begin
             SourceField := Source.FieldIndex(Index);
             if SourceField.GetFilter() <> '' then
-                if IsSensitive(Source.Number, SourceField.Number) then
+                if IsSensitive(Source.Number, SourceField.Number) or IsSensitiveField(Source.Number, SourceField.Number) then
                     Error(FilterErr, Source.Number);
         end;
         Source.Close();
@@ -563,6 +563,9 @@ codeunit 10035565 "Copy Mapping Check ori"
                 if not Source.FieldExist(Rule."Source Field ID") then
                     Error(RuleErr, Source.Number, Rule."Source Field ID", Rule.Transform.AsInteger());
                 SourceField := Source.Field(Rule."Source Field ID");
+                if not (Rule.Transform in [Rule.Transform::Copy, Rule.Transform::Substring, Rule.Transform::Trim]) then
+                    if IsSensitiveField(Source.Number, Rule."Source Field ID") then
+                        Error(PolicyErr, Source.Number, Rule."Source Field ID", 'Z5');
             end;
         DataExchSource := IsDataExch(Mapping);
         ValidateRule(Rule, SourceField, TargetField);
@@ -1106,6 +1109,38 @@ codeunit 10035565 "Copy Mapping Check ori"
             exit(ReadProtected);
         ClearLastError();
         RaiseClassificationFailed('');
+    end;
+
+    /// <summary>Field-level classification: Foundation field read restriction or Blob/Media/MediaSet by type. Fails closed with a sanitised error.</summary>
+    internal procedure IsSensitiveField(TableNo: Integer; FieldNo: Integer) ReadProtected: Boolean
+    begin
+        if FieldNo = 0 then
+            exit(false);
+        ClassificationTableNo := TableNo;
+        ClassificationFieldNo := FieldNo;
+        ClearLastError();
+        if TrySensitiveField(TableNo, FieldNo, ReadProtected) then
+            exit(ReadProtected);
+        ClearLastError();
+        RaiseClassificationFailed('');
+    end;
+
+    [TryFunction]
+    local procedure TrySensitiveField(TableNo: Integer; FieldNo: Integer; var ReadProtected: Boolean)
+    var
+        TempArgument: Record "Message Argument ori" temporary;
+        Source: RecordRef;
+        SourceField: FieldRef;
+    begin
+        ReadProtected := TempArgument.IsFieldReadRestricted(TableNo, FieldNo);
+        if ReadProtected then
+            exit;
+        Source.Open(TableNo);
+        if Source.FieldExist(FieldNo) then begin
+            SourceField := Source.Field(FieldNo);
+            ReadProtected := SourceField.Type in [FieldType::Blob, FieldType::Media, FieldType::MediaSet];
+        end;
+        Source.Close();
     end;
 
     [TryFunction]
