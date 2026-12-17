@@ -48,11 +48,17 @@ codeunit 10035538 "App Upgrade ori"
     internal procedure PreserveExistingCopyAtomicity()
     var
         Mapping: Record "Copy Table Mapping ori";
+        Setup: Record "Scheduler Setup ori";
         UpgradeTag: Codeunit "Upgrade Tag";
         AtomicTag: Label 'ORI-Orchestrator-CopyAtomic-355-20261217', Locked = true;
     begin
         if UpgradeTag.HasUpgradeTag(AtomicTag) then
             exit;
+        if Setup.Get() then
+            if Setup."Atomic Max Rows" = 0 then begin
+                Setup."Atomic Max Rows" := 100000;
+                Setup.Modify(false);
+            end;
         Mapping.SetRange("Source Kind", Mapping."Source Kind"::Table);
         Mapping.ModifyAll(Atomic, false, false);
         UpgradeTag.SetUpgradeTag(AtomicTag);

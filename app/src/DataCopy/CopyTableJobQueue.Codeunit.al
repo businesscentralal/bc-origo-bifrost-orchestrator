@@ -20,6 +20,7 @@ codeunit 10035591 "Copy Table Job Queue ori"
         Engine: Codeunit "Internal Copy Table ori";
         Parameters: List of [Text];
         Parameter: Text;
+        EntryNo: Integer;
     begin
         TableMappingEvents.BeforeUsingTableMapping(Progress);
         TableMappingEvents.BeforeDataCopy();
@@ -38,11 +39,19 @@ codeunit 10035591 "Copy Table Job Queue ori"
                     Error('ORI-COPY-Blocked');
             end;
             Engine.SetAtomicOverride(false, false);
-            foreach Parameter in Parameters do
+            Engine.SetDataExchEntry(0);
+            foreach Parameter in Parameters do begin
                 if Parameter.StartsWith('atomic=') then
                     Engine.SetAtomicOverride(true, CopyStr(Parameter, 8) = 'true');
+                if Parameter.StartsWith('entry=') then begin
+                    if not Evaluate(EntryNo, CopyStr(Parameter, 7), 9) then
+                        Error('ORI-COPY-NotFound');
+                    Engine.SetDataExchEntry(EntryNo);
+                end;
+            end;
             CopyTableMapping.CopyTableData(true);
             Engine.SetAtomicOverride(false, false);
+            Engine.SetDataExchEntry(0);
         end else begin
             CopyTableMapping.SetRange(SystemModifiedBy, MappingCheck.GetCallerUserSecurityId());
             CopyTableMapping.SetRange("Manual Copy", false);

@@ -21,6 +21,7 @@ using System.Utilities;
 codeunit 96476 "Data Copy Tests ori"
 {
     Subtype = Test;
+    RequiredTestIsolation = Disabled;
     TestPermissions = Disabled;
     EventSubscriberInstance = Manual;
     var
@@ -5702,10 +5703,13 @@ codeunit 96476 "Data Copy Tests ori"
     var
         Mapping: Record "Copy Table Mapping ori";
         NewMapping: Record "Copy Table Mapping ori";
+        NewSetup: Record "Scheduler Setup ori";
         Request: JsonObject;
         Response: JsonObject;
         Token: JsonToken;
     begin
+        NewSetup.Init();
+        Assert.AreEqual(100000, NewSetup."Atomic Max Rows", 'Default is the largest qualifying measured size');
         NewMapping.Init();
         Assert.IsTrue(NewMapping.Atomic, 'New mapping defaults true');
         MsgSetup(Mapping, 2);
@@ -5878,6 +5882,11 @@ codeunit 96476 "Data Copy Tests ori"
         CopyRun: Record Origo.Bifrost.Orchestrator."Copy Table Run ori";
         Issue: Record Origo.Bifrost.Orchestrator."Copy Table Run Issue ori";
         KeyMap: Record Origo.Bifrost.Orchestrator."Copy Key Map ori";
+        DataExch: Record "Data Exch.";
+        DataExchField: Record "Data Exch. Field";
+        Definition: Record "Data Exch. Def";
+        LineDef: Record "Data Exch. Line Def";
+        ColumnDef: Record "Data Exch. Column Def";
     begin
         Mapping.SetRange("Source Table ID", Database::"Atomic Measure Source ori");
         if Mapping.FindSet(true) then
@@ -5893,6 +5902,34 @@ codeunit 96476 "Data Copy Tests ori"
                 KeyMap.DeleteAll();
                 Mapping.Delete(true);
             until Mapping.Next() = 0;
+        Mapping.Reset();
+        Mapping.SetRange("Data Exch. Def Code", 'T355W7');
+        if Mapping.FindSet(true) then
+            repeat
+                CopyRun.SetRange("Mapping ID", Mapping.ID);
+                if CopyRun.FindSet() then
+                    repeat
+                        Issue.SetRange("Run ID", CopyRun.ID);
+                        Issue.DeleteAll();
+                    until CopyRun.Next() = 0;
+                CopyRun.DeleteAll();
+                KeyMap.SetRange("Mapping ID", Mapping.ID);
+                KeyMap.DeleteAll();
+                Mapping.Delete(true);
+            until Mapping.Next() = 0;
+        DataExch.SetRange("Data Exch. Def Code", 'T355W7');
+        if DataExch.FindSet() then
+            repeat
+                DataExchField.SetRange("Data Exch. No.", DataExch."Entry No.");
+                DataExchField.DeleteAll();
+            until DataExch.Next() = 0;
+        DataExch.DeleteAll(true);
+        ColumnDef.SetRange("Data Exch. Def Code", 'T355W7');
+        ColumnDef.DeleteAll();
+        LineDef.SetRange("Data Exch. Def Code", 'T355W7');
+        LineDef.DeleteAll();
+        Definition.SetRange(Code, 'T355W7');
+        Definition.DeleteAll();
         Source.DeleteAll();
         Target.DeleteAll();
         Customer.SetFilter("No.", 'X355W7*');
@@ -6187,6 +6224,218 @@ codeunit 96476 "Data Copy Tests ori"
     begin
         MeasureRunNumber := 3;
         MeasureAtomic355(50000, true);
+    end;
+
+    /// <summary>#355: a queued Data Exchange copy carries its private entry context and stays atomic.</summary>
+    [Test]
+    procedure AC355_AC7_DataExchangeEnqueue()
+    var
+        Mapping: Record "Copy Table Mapping ori";
+        CopyRun: Record Origo.Bifrost.Orchestrator."Copy Table Run ori";
+        Entry: Record "Job Queue Entry";
+        Engine: Codeunit "Internal Copy Table ori";
+        Target: Record "Copy Exch Target ori";
+        EntryNo: Integer;
+        JobId: Guid;
+    begin
+        ExchCleanup();
+        ExchCreateDef('T353Q', false, 'LINE', 1);
+        EntryNo := ExchNewEntry('T353Q', false);
+        ExchField(EntryNo, 'LINE', 1, 1, '', '', 'X355-QUEUE');
+        ExchMapping(Mapping, 'T353Q', 'T353Q', 'LINE');
+        ExchRule(Mapping, 1, 1, 0, '', '');
+        Mapping.Atomic := false;
+        Mapping.Modify(true);
+        Engine.SetDataExchEntry(EntryNo);
+        Engine.SetAtomicOverride(true, false);
+        Commit();
+        JobId := Engine.EnqueueConfirmed(Mapping.ID, Mapping.Version);
+        Engine.SetDataExchEntry(0);
+        Engine.SetAtomicOverride(false, false);
+        Entry.Get(JobId);
+        Entry.SetStatus(Entry.Status::"On Hold");
+        Commit();
+        Codeunit.Run(Codeunit::"Copy Table Job Queue ori", Entry);
+        CopyRun.SetRange("Mapping ID", Mapping.ID);
+        CopyRun.FindFirst();
+        Assert.IsTrue(CopyRun.Atomic, 'Data Exchange worker remains atomic');
+        Assert.AreEqual(CopyRun.Status::Completed, CopyRun.Status, 'Private entry was restored in worker');
+        Assert.AreEqual(1, Target.Count(), 'Queued Data Exchange line written');
+        Entry.Get(JobId);
+        Entry.Delete(true);
+        Commit();
+        ExchCleanup();
+    end;
+
+    local procedure MeasureExchangeCustomer355(RunNumber: Integer)
+    var
+        Mapping: Record "Copy Table Mapping ori";
+        Rule: Record "Copy Field Rule ori";
+        DataExch: Record "Data Exch.";
+        Customer: Record Customer;
+        Setup: Record "Scheduler Setup ori";
+        CopyRun: Record Origo.Bifrost.Orchestrator."Copy Table Run ori";
+        Entry: Record "Job Queue Entry";
+        Engine: Codeunit "Internal Copy Table ori";
+        EntryNo: Integer;
+        RowNo: Integer;
+        ColumnNo: Integer;
+        TargetNo: Integer;
+        PreviousLimit: Integer;
+        TargetFields: List of [Integer];
+        JobId: Guid;
+        Started: DateTime;
+        Finished: Boolean;
+        Value: Text;
+    begin
+        DataExch.SetRange("Data Exch. Def Code", 'T355W7');
+        if DataExch.FindFirst() then
+            EntryNo := DataExch."Entry No."
+        else begin
+            ExchCreateDef('T355W7', false, 'LINE', 20);
+            EntryNo := ExchNewEntry('T355W7', false);
+            for RowNo := 1 to 50000 do
+                // Empty declared CSV columns are absent cells; the adapter supplies their empty values.
+                for ColumnNo := 1 to 2 do begin
+                    Value := '';
+                    case ColumnNo of
+                        1:
+                            Value := 'X355W7' + Format(RowNo, 6, '<Integer,6><Filler Character,0>');
+                        2:
+                            Value := 'Synthetic atomic Customer';
+                        3:
+                            Value := 'SYNTHETIC';
+                        4:
+                            Value := 'Fixture';
+                        5:
+                            Value := 'Synthetic test address';
+                        7:
+                            Value := 'Test city';
+                    end;
+                    ExchField(EntryNo, 'LINE', RowNo, ColumnNo, '', '', Value);
+                end;
+            Commit();
+        end;
+        Mapping.Init();
+        Mapping.ID := CreateGuid();
+        Mapping.Code := 'X355W7-DE-CUST-' + Format(RunNumber, 0, 9);
+        Mapping.Validate("Source Kind", Mapping."Source Kind"::"Data Exchange Line");
+        Mapping."Data Exch. Def Code" := 'T355W7';
+        Mapping."Data Exch. Line Def Code" := 'LINE';
+        Mapping.Validate("Destination Table ID", Database::Customer);
+        Mapping."Conflict Mode" := Mapping."Conflict Mode"::InsertOnly;
+        Mapping."Batch Size" := 5000;
+        Mapping.Atomic := false;
+        Mapping."Validate Fields" := false;
+        Mapping."Run Insert Trigger" := false;
+        Mapping."Run Modify Trigger" := false;
+        Mapping.Insert(true);
+        TargetFields.Add(1);
+        TargetFields.Add(2);
+        TargetFields.Add(3);
+        TargetFields.Add(4);
+        TargetFields.Add(5);
+        TargetFields.Add(6);
+        TargetFields.Add(7);
+        TargetFields.Add(8);
+        TargetFields.Add(9);
+        TargetFields.Add(10);
+        TargetFields.Add(16);
+        TargetFields.Add(19);
+        TargetFields.Add(20);
+        TargetFields.Add(21);
+        TargetFields.Add(22);
+        TargetFields.Add(23);
+        TargetFields.Add(24);
+        TargetFields.Add(26);
+        TargetFields.Add(27);
+        TargetFields.Add(28);
+        for ColumnNo := 1 to TargetFields.Count() do begin
+            TargetNo := TargetFields.Get(ColumnNo);
+            Rule.Init();
+            Rule."Mapping ID" := Mapping.ID;
+            Rule."Destination Field ID" := TargetNo;
+            Rule."Sequence No." := 1;
+            if TargetNo in [19, 20, 26] then begin
+                // Numeric parsing belongs to #352. Source-free typed constants keep twenty mixed target fields here.
+                Rule.Transform := Rule.Transform::Constant;
+                Rule."Argument 1" := '0';
+            end else begin
+                Rule."Source Field ID" := ColumnNo;
+                Rule.Transform := Rule.Transform::Copy;
+            end;
+            Rule.Insert(true);
+        end;
+        Customer.SetFilter("No.", 'X355W7*');
+        Customer.DeleteAll(false);
+        Setup.Get();
+        PreviousLimit := Setup."Atomic Max Rows";
+        Setup."Atomic Max Rows" := 50000;
+        Setup.Modify();
+        Commit();
+        Engine.SetDataExchEntry(EntryNo);
+        JobId := Engine.EnqueueConfirmed(Mapping.ID, Mapping.Version);
+        Engine.SetDataExchEntry(0);
+        Commit();
+        Started := CurrentDateTime();
+        repeat
+            Sleep(1000);
+            CopyRun.SetRange("Mapping ID", Mapping.ID);
+            if CopyRun.FindFirst() then
+                Finished := CopyRun.Status <> CopyRun.Status::Running;
+        until Finished or (CurrentDateTime() - Started > 900000);
+        Assert.IsTrue(Finished, 'Data Exchange Customer benchmark finished');
+        Assert.AreEqual(CopyRun.Status::Completed, CopyRun.Status, 'Data Exchange Customer copy completed');
+        Assert.IsTrue(CopyRun.Atomic, 'Data Exchange forces true despite stored false');
+        Assert.AreEqual(50000, Customer.Count(), 'Real Customer holds all synthetic rows');
+        if Entry.Get(JobId) then begin
+            Entry.SetStatus(Entry.Status::"On Hold");
+            Entry.Delete(true);
+        end;
+        Setup.Get();
+        Setup."Atomic Max Rows" := PreviousLimit;
+        Setup.Modify();
+        Commit();
+    end;
+
+    /// <summary>#355 AC8: real Customer, fifty thousand Data Exchange lines, measurement 1.</summary>
+    procedure AC355_MeasureDataExchangeCustomerRun1()
+    begin
+        MeasureExchangeCustomer355(1);
+    end;
+
+    /// <summary>#355 AC8: real Customer, fifty thousand Data Exchange lines, measurement 2.</summary>
+    procedure AC355_MeasureDataExchangeCustomerRun2()
+    begin
+        MeasureExchangeCustomer355(2);
+    end;
+
+    /// <summary>#355 AC8: real Customer, fifty thousand Data Exchange lines, measurement 3.</summary>
+    procedure AC355_MeasureDataExchangeCustomerRun3()
+    begin
+        MeasureExchangeCustomer355(3);
+    end;
+
+    /// <summary>#355 MCP evidence cleanup holds/deletes only our queued fixtures, then removes their rows.</summary>
+    [Test]
+    procedure AC355_AC9_McpCleanup()
+    var
+        Mapping: Record "Copy Table Mapping ori";
+        Entry: Record "Job Queue Entry";
+    begin
+        Mapping.SetFilter(Code, 'X355W7-MCP*');
+        Mapping.SetRange("Source Table ID", Database::"Copy Marker Source ori");
+        if Mapping.FindSet() then
+            repeat
+                Entry.SetRange("Object ID to Run", Codeunit::"Copy Table Job Queue ori");
+                Entry.SetRange("Record ID to Process", Mapping.RecordId());
+                if Entry.FindSet(true) then
+                    repeat
+                        Entry.SetStatus(Entry.Status::"On Hold");
+                        Entry.Delete(true);
+                    until Entry.Next() = 0;
+            until Mapping.Next() = 0;
+        NativeCleanup();
     end;
 
 }

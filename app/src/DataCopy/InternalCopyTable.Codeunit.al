@@ -7,7 +7,7 @@ using System.Reflection;
 using System.Threading;
 using System.Utilities;
 
-/// <summary>Copies typed AL values in isolated batches; public results contain aggregates only.</summary>
+/// <summary>Copies typed AL values atomically or in isolated batches; public results contain aggregates only.</summary>
 codeunit 10035624 "Internal Copy Table ori" implements "Copy Table Data Transfer ori"
 {
     Access = Internal;
@@ -252,7 +252,7 @@ codeunit 10035624 "Internal Copy Table ori" implements "Copy Table Data Transfer
         if Setup.Get() then
             if Setup."Atomic Max Rows" > 0 then
                 exit(Setup."Atomic Max Rows");
-        exit(50000);
+        exit(100000);
     end;
 
     /// <summary>Counts filtered logical source rows, including one row per Data Exchange line.</summary>
@@ -665,6 +665,8 @@ codeunit 10035624 "Internal Copy Table ori" implements "Copy Table Data Transfer
             Entry."Parameter String" := CopyStr(VersionTok + Format(ConfirmedVersion, 0, 9), 1, MaxStrLen(Entry."Parameter String"));
         if HasAtomicOverride then
             Entry."Parameter String" += '|atomic=' + Format(AtomicOverride, 0, 9);
+        if MappingCheck.IsDataExch(Mapping) then
+            Entry."Parameter String" += '|entry=' + Format(DataExchEntryNo, 0, 9);
         Entry."Earliest Start Date/Time" := CurrentDateTime();
         Entry.Insert(true);
         Entry.SetStatus(Entry.Status::Ready);

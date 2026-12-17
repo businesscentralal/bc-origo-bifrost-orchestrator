@@ -3,7 +3,7 @@
 ## Unreleased — #355 (atomic copy)
 - Copy mappings default to all-or-nothing; Run and Enqueue accept an `atomic` override. Data Exchange always remains atomic. Existing table mappings retain batch behaviour through a one-time upgrade tag.
 - Atomic runs trial every row without triggers/validation, then write all batches and completion in one transaction. Write errors roll back every target row; atomic runs have no resume checkpoint.
-- Scheduler Setup has `Atomic Max Rows`; Preview reports effective atomicity, the bound and ignored stored SkipRow. Explicit atomic SkipRow is refused.
+- Scheduler Setup has `Atomic Max Rows` (default 100,000; three BC 29 Enqueue measurements per size qualify at at most ten minutes); Preview reports effective atomicity, the bound and ignored stored SkipRow. Explicit atomic SkipRow is refused.
 - No new product objects. Test fixture tables 96404/96405 hold the twenty-field sizing data. New fields: Copy Table Mapping ori (10035632), 43 Atomic; Copy Table Run ori (10035547), 21 Atomic and 22–23 phase durations; Scheduler Setup ori (10035536), 70 Atomic Max Rows. Copy Issue Code ori (10035545) adds 19 AtomicLimit.
  — after 28.0.9
 

@@ -50,7 +50,7 @@ table 10035536 "Scheduler Setup ori"
         {
             Caption = 'Atomic Max Rows', Comment = 'is-IS=Hámarksfjöldi færslna í heildarkeyrslu';
             ToolTip = 'Specifies the maximum filtered source rows in one atomic copy transaction.', Comment = 'is-IS=Tilgreinir hámarksfjölda síaðra upprunafærslna í einni heildarafritunarfærslu.';
-            InitValue = 50000;
+            InitValue = 100000;
             MinValue = 1;
         }
         field(50; "Emit Telemetry"; Boolean)
