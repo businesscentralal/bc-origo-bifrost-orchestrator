@@ -2114,6 +2114,11 @@ codeunit 96476 "Data Copy Tests ori"
         Entry: Record "Job Queue Entry";
         Engine: Codeunit "Internal Copy Table ori";
         JobId: Guid;
+        CopyRun: Record Origo.Bifrost.Orchestrator."Copy Table Run ori";
+        TaskId: Guid;
+        Started: DateTime;
+        TaskPublished: Boolean;
+        RunCompleted: Boolean;
     begin
         NativeSetup(Mapping, 0);
         JobId := Engine.Enqueue(Mapping.ID);
@@ -2122,9 +2127,23 @@ codeunit 96476 "Data Copy Tests ori"
         Assert.AreEqual(Mapping.RecordId(), Entry."Record ID to Process", 'Job bound to owned mapping');
         Assert.AreEqual(Entry.Status::Ready, Entry.Status, 'Empty-source job is ready');
         Assert.IsFalse(IsNullGuid(Entry."System Task ID"), 'Enqueue creates a scheduled task');
-        Assert.IsTrue(TaskScheduler.TaskExists(Entry."System Task ID"), 'The platform task exists');
-        Entry.SetStatus(Entry.Status::"On Hold");
-        Entry.Delete(true);
+        TaskId := Entry."System Task ID";
+        // The platform sees the task after commit; an empty job may finish before the next probe.
+        Commit();
+        Started := CurrentDateTime();
+        CopyRun.SetRange("Mapping ID", Mapping.ID);
+        CopyRun.SetRange(Status, CopyRun.Status::Completed);
+        repeat
+            TaskPublished := TaskScheduler.TaskExists(TaskId);
+            RunCompleted := not CopyRun.IsEmpty();
+            if not (TaskPublished or RunCompleted) then
+                Sleep(50);
+        until TaskPublished or RunCompleted or (CurrentDateTime() - Started > 10000);
+        Assert.IsTrue(TaskPublished or RunCompleted, 'The committed platform task exists or has completed the owned copy');
+        if Entry.Get(JobId) then begin
+            Entry.SetStatus(Entry.Status::"On Hold");
+            Entry.Delete(true);
+        end;
         Commit();
         NativeCleanup();
     end;
@@ -2869,7 +2888,7 @@ codeunit 96476 "Data Copy Tests ori"
         BindSubscription(Bound);
         Response := MsgDispatch("Message Type ori"::"Orchestrator.CopyMapping.Preview", MsgRequest(Mapping.Code, 'simulate'));
         Response.WriteTo(Actual);
-        Assert.IsTrue(Actual.Contains('was not found'), 'Foreign preview is NotFound');
+        Assert.AreEqual('RecordNotFound', MsgGetText(Response, 'code'), 'Foreign preview is NotFound');
         MsgAssertSameNotFound(Actual, Expected);
         MsgAssertSameNotFound(MsgDispatchText("Message Type ori"::"Orchestrator.CopyMapping.Run", MsgConfirm(Mapping, 1)), Expected);
         MsgAssertSameNotFound(MsgDispatchText("Message Type ori"::"Orchestrator.CopyMapping.Enqueue", MsgConfirm(Mapping, 1)), Expected);
@@ -2878,7 +2897,8 @@ codeunit 96476 "Data Copy Tests ori"
         Response.Remove('level');
         Response.Add('runId', RunId);
         Actual := MsgDispatchText("Message Type ori"::"Orchestrator.CopyRun.Get", Response);
-        Assert.IsTrue(Actual.Contains('was not found'), 'Foreign run is NotFound');
+        Assert.IsTrue(Response.ReadFrom(Actual), 'Foreign run response is JSON');
+        Assert.AreEqual('RecordNotFound', MsgGetText(Response, 'code'), 'Foreign run is NotFound');
         UnbindSubscription(Bound);
         Assert.IsTrue(Target.IsEmpty(), 'Foreign user wrote nothing');
         MsgCleanup();
@@ -3342,7 +3362,10 @@ codeunit 96476 "Data Copy Tests ori"
     begin
         MsgSetup(Mapping, 5001);
         Mapping.Get(Mapping.ID);
+        SavedLanguage := GlobalLanguage();
+        GlobalLanguage(1033);
         Response := MsgRunDirect(MsgConfirm(Mapping, 5001));
+        GlobalLanguage(SavedLanguage);
         Assert.AreEqual('UseEnqueue', MsgText(Response, 'received'), 'received');
         Assert.AreEqual('Too many source rows for a foreground run. Use Orchestrator.CopyMapping.Enqueue.', MsgText(Response, 'nextStep'), 'English nextStep');
         SavedLanguage := GlobalLanguage();
@@ -3809,7 +3832,8 @@ codeunit 96476 "Data Copy Tests ori"
         Assert.AreEqual(MsgDispatchText("Message Type ori"::"Orchestrator.CopyRun.Get", MsgRunIdRequest(Format(CreateGuid(), 0, 4))), MsgDispatchText("Message Type ori"::"Orchestrator.CopyRun.Get", MsgRunIdRequest(RunId)), 'CopyRun.Get: same answer as a missing run');
         Assert.AreEqual(MsgDispatchText("Message Type ori"::"Orchestrator.CopyRun.Get", MsgLastRequest('BIFT-NOPE')), MsgDispatchText("Message Type ori"::"Orchestrator.CopyRun.Get", MsgLastRequest(Mapping.Code)), 'CopyRun.Get by code: same answer as a missing mapping');
         UnbindSubscription(Bound);
-        Assert.IsTrue(MsgDispatchText("Message Type ori"::"Orchestrator.CopyMapping.Preview", Missing).Contains('was not found'), 'The shared answer is NotFound');
+        Response := MsgDispatch("Message Type ori"::"Orchestrator.CopyMapping.Preview", Missing);
+        Assert.AreEqual('RecordNotFound', MsgGetText(Response, 'code'), 'The shared answer is NotFound');
         Assert.IsTrue(Target.IsEmpty(), 'SUPER user B wrote nothing');
         Assert.AreEqual(JobsBefore, Job.Count(), 'SUPER user B enqueued nothing');
         AccessControl.SetRange("User Security ID", UserB);
@@ -4620,9 +4644,18 @@ codeunit 96476 "Data Copy Tests ori"
     end;
 
     local procedure MsgAssertSameNotFound(Actual: Text; Expected: Text)
+    var
+        ActualResponse: JsonObject;
+        ExpectedResponse: JsonObject;
     begin
-        Assert.IsTrue(Actual.Contains('was not found'), 'NotFound: ' + Actual);
-        Assert.IsTrue(Expected.Contains('was not found'), 'Missing mapping is NotFound: ' + Expected);
+        Assert.IsTrue(ActualResponse.ReadFrom(Actual), 'Foreign response is JSON');
+        Assert.IsTrue(ExpectedResponse.ReadFrom(Expected), 'Missing response is JSON');
+        Assert.AreEqual('RecordNotFound', MsgGetText(ActualResponse, 'code'), 'Foreign response code');
+        Assert.AreEqual('RecordNotFound', MsgGetText(ExpectedResponse, 'code'), 'Missing response code');
+        Assert.AreEqual(MsgGetText(ExpectedResponse, 'error'), MsgGetText(ActualResponse, 'error'), 'Identical error');
+        Assert.AreEqual(MsgGetText(ExpectedResponse, 'parameter'), MsgGetText(ActualResponse, 'parameter'), 'Identical parameter');
+        Assert.AreEqual(MsgGetText(ExpectedResponse, 'expected'), MsgGetText(ActualResponse, 'expected'), 'Identical expected');
+        Assert.AreEqual(MsgGetText(ExpectedResponse, 'nextStep'), MsgGetText(ActualResponse, 'nextStep'), 'Identical nextStep');
     end;
 
     local procedure MsgLastRequest(MappingCode: Text) Result: JsonObject

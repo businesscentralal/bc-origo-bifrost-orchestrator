@@ -705,6 +705,18 @@
           <note from="Developer" annotates="general" priority="2">%1 = Parent Source Table ID, %2 = Source Table ID, is-IS=%1 og %2 geta ekki verið sama töflukennið!</note>
           <note from="Xliff Generator" annotates="general" priority="3">Table Copy Table Mapping ori - NamedType SameTableIdErr</note>
         </trans-unit>
+        <trans-unit id="Table 4188658997 - Field 2963268983 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Specifies that all rows are written together or none are written. Data Exchange runs are always atomic.</source>
+          <target>Tilgreinir að allar færslur séu skrifaðar saman eða engin. Gagnaskiptakeyrslur eru alltaf allt eða ekkert.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Tilgreinir að allar færslur séu skrifaðar saman eða engin. Gagnaskiptakeyrslur eru alltaf allt eða ekkert.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table Copy Table Mapping ori - Field Atomic - Property ToolTip</note>
+        </trans-unit>
+        <trans-unit id="Table 4188658997 - Field 2963268983 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Atomic</source>
+          <target>Allt eða ekkert</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Allt eða ekkert</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table Copy Table Mapping ori - Field Atomic - Property Caption</note>
+        </trans-unit>
         <trans-unit id="Table 4188658997 - Field 596754667 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
           <source>Specifies batch size for this mapping.</source>
           <target>Tilgreinir lotustærð fyrir þessa vörpun.</target>
@@ -1083,6 +1095,12 @@
           <note from="Developer" annotates="general" priority="2">is-IS=Afritunarvinnsla</note>
           <note from="Xliff Generator" annotates="general" priority="3">Table Copy Table Run ori - Property Caption</note>
         </trans-unit>
+        <trans-unit id="Table 3832973594 - Field 2963268983 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Atomic</source>
+          <target>Allt eða ekkert</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Allt eða ekkert</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table Copy Table Run ori - Field Atomic - Property Caption</note>
+        </trans-unit>
         <trans-unit id="Table 3832973594 - Field 2243748878 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
           <source>Batches</source>
           <target>Lotur</target>
@@ -1191,6 +1209,12 @@
           <note from="Developer" annotates="general" priority="2">is-IS=Staða</note>
           <note from="Xliff Generator" annotates="general" priority="3">Table Copy Table Run ori - Field Status - Property Caption</note>
         </trans-unit>
+        <trans-unit id="Table 3832973594 - Field 305642024 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Trial Duration</source>
+          <target>Prófunartími</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Prófunartími</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table Copy Table Run ori - Field Trial Duration - Property Caption</note>
+        </trans-unit>
         <trans-unit id="Table 3832973594 - Field 1436659689 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
           <source>Validate Fields</source>
           <target>Sannprófa reiti</target>
@@ -1202,6 +1226,12 @@
           <target>Útgáfa</target>
           <note from="Developer" annotates="general" priority="2">is-IS=Útgáfa</note>
           <note from="Xliff Generator" annotates="general" priority="3">Table Copy Table Run ori - Field Version - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Table 3832973594 - Field 2678131117 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Write Duration</source>
+          <target>Skriftartími</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Skriftartími</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table Copy Table Run ori - Field Write Duration - Property Caption</note>
         </trans-unit>
         <trans-unit id="Table 3627890518 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
           <source>Copy Value Map Entry</source>
@@ -2421,6 +2451,18 @@
           <note from="Developer" annotates="general" priority="2">is-IS=Vinnsluraðari</note>
           <note from="Xliff Generator" annotates="general" priority="3">Table Scheduler Setup ori - NamedType JobQueueOrchestratorDescTok</note>
         </trans-unit>
+        <trans-unit id="Table 778417224 - Field 2470776364 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Specifies the maximum filtered source rows in one atomic copy transaction.</source>
+          <target>Tilgreinir hámarksfjölda síaðra upprunafærslna í einni heildarafritunarfærslu.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Tilgreinir hámarksfjölda síaðra upprunafærslna í einni heildarafritunarfærslu.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table Scheduler Setup ori - Field Atomic Max Rows - Property ToolTip</note>
+        </trans-unit>
+        <trans-unit id="Table 778417224 - Field 2470776364 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Atomic Max Rows</source>
+          <target>Hámarksfjöldi færslna í heildarkeyrslu</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Hámarksfjöldi færslna í heildarkeyrslu</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table Scheduler Setup ori - Field Atomic Max Rows - Property Caption</note>
+        </trans-unit>
         <trans-unit id="Table 778417224 - Field 2311017926 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
           <source>Emit Telemetry</source>
           <target>Senda fjarmælingar</target>
@@ -2823,6 +2865,18 @@
           <note from="Developer" annotates="general" priority="2">is-IS=InvalidRule: ekki er hægt að breyta upprunategund og gagnaskiptakóðum meðan vörpunin hefur reglur. Næsta skref: eyddu reglunum fyrst.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit Copy Mapping Check ori - NamedType SourceChangeErr</note>
         </trans-unit>
+        <trans-unit id="Codeunit 790225063 - NamedType 2279959488" size-unit="char" translate="yes" xml:space="preserve">
+          <source>New mappings are atomic by default. atomic overrides the mapping for this run only; Data Exchange always stays atomic. An atomic run first trials every row without triggers or validation, then writes all batches in one transaction. Trial cannot find trigger or Validate errors; a failure in the write pass still rolls back every target row and reports one aggregate issue. Stored SkipRow is ignored; explicit onError:SkipRow is refused. Atomic Max Rows bounds the filtered source count; atomic:false keeps per-batch commits and resume for table sources. Atomic runs cannot resume. Omit Commit remains refused.</source>
+          <target>Nýjar varpanir eru sjálfgefið allt eða ekkert. atomic yfirskrifar vörpunina aðeins fyrir þessa keyrslu; gagnaskipti eru alltaf allt eða ekkert. Heildarkeyrsla prófar fyrst allar færslur án kveikja eða sannprófunar og skrifar síðan allar lotur í einni færslu. Prófun finnur ekki kveikju- eða Validate-villur; villa í skriftarskrefi afturkallar samt allar viðtökufærslur og skilar einni safnvillu. Vistað SkipRow er hunsað; onError:SkipRow er hafnað ef það er sent. Atomic Max Rows takmarkar fjölda síaðra upprunafærslna; atomic:false heldur lotustaðfestingum og áframhaldi fyrir töfluuppruna. Ekki er hægt að halda heildarkeyrslum áfram. Omit Commit er áfram hafnað.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Nýjar varpanir eru sjálfgefið allt eða ekkert. atomic yfirskrifar vörpunina aðeins fyrir þessa keyrslu; gagnaskipti eru alltaf allt eða ekkert. Heildarkeyrsla prófar fyrst allar færslur án kveikja eða sannprófunar og skrifar síðan allar lotur í einni færslu. Prófun finnur ekki kveikju- eða Validate-villur; villa í skriftarskrefi afturkallar samt allar viðtökufærslur og skilar einni safnvillu. Vistað SkipRow er hunsað; onError:SkipRow er hafnað ef það er sent. Atomic Max Rows takmarkar fjölda síaðra upprunafærslna; atomic:false heldur lotustaðfestingum og áframhaldi fyrir töfluuppruna. Ekki er hægt að halda heildarkeyrslum áfram. Omit Commit er áfram hafnað.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Copy Msg Common ori - NamedType AtomicHelpTok</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 790225063 - NamedType 2465940769" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Narrow the source filter or send atomic:false for a table source. For Data Exchange, split the import or contact the administrator.</source>
+          <target>Þrengdu upprunasíuna eða sendu atomic:false fyrir töfluuppruna. Fyrir gagnaskipti skaltu skipta innflutningnum eða hafa samband við kerfisstjóra.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Þrengdu upprunasíuna eða sendu atomic:false fyrir töfluuppruna. Fyrir gagnaskipti skaltu skipta innflutningnum eða hafa samband við kerfisstjóra.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Copy Msg Common ori - NamedType AtomicLimitNextTok</note>
+        </trans-unit>
         <trans-unit id="Codeunit 790225063 - NamedType 1782793921" size-unit="char" translate="yes" xml:space="preserve">
           <source>The mapping is Blocked. Clear Blocked with Data.Records.Set when the copy may run, then Preview again.</source>
           <target>Vörpunin er lokuð. Hreinsaðu Blocked með Data.Records.Set þegar afritun má keyra og forskoðaðu aftur.</target>
@@ -2961,6 +3015,24 @@
           <note from="Developer" annotates="general" priority="2">is-IS=heil tala</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit Copy Msg Common ori - NamedType WholeNumberTok</note>
         </trans-unit>
+        <trans-unit id="Codeunit 790225063 - Method 3194258531 - NamedType 2836870124" size-unit="char" translate="yes" xml:space="preserve">
+          <source>The filtered source exceeds Atomic Max Rows.</source>
+          <target>Síaðar upprunafærslur fara yfir hámark heildarkeyrslu.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Síaðar upprunafærslur fara yfir hámark heildarkeyrslu.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Copy Msg Common ori - Method RespondAtomicLimit - NamedType LimitErr</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 790225063 - Method 3194258531 - NamedType 4289214691" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Narrow the source filter or send atomic:false to commit per batch.</source>
+          <target>Þrengdu upprunasíuna eða sendu atomic:false til að staðfesta hverja lotu.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Þrengdu upprunasíuna eða sendu atomic:false til að staðfesta hverja lotu.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Copy Msg Common ori - Method RespondAtomicLimit - NamedType TableNext</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 790225063 - Method 3194258531 - NamedType 3505930328" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Split the import or contact the administrator. Data Exchange runs cannot opt out of atomicity.</source>
+          <target>Skiptu innflutningnum eða hafðu samband við kerfisstjóra. Gagnaskiptakeyrslur verða að vera allt eða ekkert.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Skiptu innflutningnum eða hafðu samband við kerfisstjóra. Gagnaskiptakeyrslur verða að vera allt eða ekkert.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Copy Msg Common ori - Method RespondAtomicLimit - NamedType ExchangeNext</note>
+        </trans-unit>
         <trans-unit id="Codeunit 3866586980 - NamedType 1698601683" size-unit="char" translate="yes" xml:space="preserve">
           <source>Parameter "batchSize" must be between 1 and 5000.</source>
           <target>Færibreytan "batchSize" verður að vera á milli 1 og 5000.</target>
@@ -3092,6 +3164,18 @@
           <target>version úr Orchestrator.CopyMapping.Preview</target>
           <note from="Developer" annotates="general" priority="2">is-IS=version úr Orchestrator.CopyMapping.Preview</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit Copy Msg Handler ori - NamedType VersionExpectedTok</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 3866586980 - Method 2073818545 - NamedType 1115442564" size-unit="char" translate="yes" xml:space="preserve">
+          <source>atomic must be a boolean; atomic runs cannot use onError:SkipRow.</source>
+          <target>atomic verður að vera rökbreyta; heildarkeyrslur geta ekki notað onError:SkipRow.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=atomic verður að vera rökbreyta; heildarkeyrslur geta ekki notað onError:SkipRow.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Copy Msg Handler ori - Method ReadAtomic - NamedType AtomicErr</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 3866586980 - Method 2073818545 - NamedType 2337451366" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Send true or false for atomic, or omit it to use the mapping. Leave onError out for an atomic run.</source>
+          <target>Sendu true eða false fyrir atomic eða slepptu því til að nota vörpunina. Slepptu onError fyrir heildarkeyrslu.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Sendu true eða false fyrir atomic eða slepptu því til að nota vörpunina. Slepptu onError fyrir heildarkeyrslu.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Copy Msg Handler ori - Method ReadAtomic - NamedType AtomicNext</note>
         </trans-unit>
         <trans-unit id="Codeunit 1805853992 - NamedType 1481551522" size-unit="char" translate="yes" xml:space="preserve">
           <source>Date Pattern must be exactly yyyy-MM-dd, d.M.yyyy or dd/MM/yyyy for a Date destination.</source>
@@ -13923,6 +14007,12 @@
           <note from="Developer" annotates="general" priority="2">is-IS=Villa</note>
           <note from="Xliff Generator" annotates="general" priority="3">Enum Copy Empty Handling ori - EnumValue Error - Property Caption</note>
         </trans-unit>
+        <trans-unit id="Enum 3282259055 - EnumValue 2926354468 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>AtomicLimit</source>
+          <target>Hámark heildarkeyrslu</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Hámark heildarkeyrslu</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Enum Copy Issue Code ori - EnumValue AtomicLimit - Property Caption</note>
+        </trans-unit>
         <trans-unit id="Enum 3282259055 - EnumValue 3543129988 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
           <source>Blocked</source>
           <target>Lokað</target>
@@ -14522,96 +14612,6 @@
           <target>Bifröst töflugögn lestur</target>
           <note from="Developer" annotates="general" priority="2">is-IS=Bifröst töflugögn lestur</note>
           <note from="Xliff Generator" annotates="general" priority="3">PermissionSet BIFROST TblRead ori - Property Caption</note>
-        </trans-unit>
-        <trans-unit id="Table 4188658997 - Field 2963268983 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
-          <source>Specifies that all rows are written together or none are written. Data Exchange runs are always atomic.</source>
-          <target>Tilgreinir að allar færslur séu skrifaðar saman eða engin. Gagnaskiptakeyrslur eru alltaf allt eða ekkert.</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=Tilgreinir að allar færslur séu skrifaðar saman eða engin. Gagnaskiptakeyrslur eru alltaf allt eða ekkert.</note>
-          <note from="Xliff Generator" annotates="general" priority="3">Table Copy Table Mapping ori - Field Atomic - Property ToolTip</note>
-        </trans-unit>
-        <trans-unit id="Table 4188658997 - Field 2963268983 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
-          <source>Atomic</source>
-          <target>Allt eða ekkert</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=Allt eða ekkert</note>
-          <note from="Xliff Generator" annotates="general" priority="3">Table Copy Table Mapping ori - Field Atomic - Property Caption</note>
-        </trans-unit>
-        <trans-unit id="Table 3832973594 - Field 2963268983 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
-          <source>Atomic</source>
-          <target>Allt eða ekkert</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=Allt eða ekkert</note>
-          <note from="Xliff Generator" annotates="general" priority="3">Table Copy Table Run ori - Field Atomic - Property Caption</note>
-        </trans-unit>
-        <trans-unit id="Table 3832973594 - Field 305642024 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
-          <source>Trial Duration</source>
-          <target>Prófunartími</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=Prófunartími</note>
-          <note from="Xliff Generator" annotates="general" priority="3">Table Copy Table Run ori - Field Trial Duration - Property Caption</note>
-        </trans-unit>
-        <trans-unit id="Table 3832973594 - Field 2678131117 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
-          <source>Write Duration</source>
-          <target>Skriftartími</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=Skriftartími</note>
-          <note from="Xliff Generator" annotates="general" priority="3">Table Copy Table Run ori - Field Write Duration - Property Caption</note>
-        </trans-unit>
-        <trans-unit id="Table 778417224 - Field 2470776364 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
-          <source>Specifies the maximum filtered source rows in one atomic copy transaction.</source>
-          <target>Tilgreinir hámarksfjölda síaðra upprunafærslna í einni heildarafritunarfærslu.</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=Tilgreinir hámarksfjölda síaðra upprunafærslna í einni heildarafritunarfærslu.</note>
-          <note from="Xliff Generator" annotates="general" priority="3">Table Scheduler Setup ori - Field Atomic Max Rows - Property ToolTip</note>
-        </trans-unit>
-        <trans-unit id="Table 778417224 - Field 2470776364 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
-          <source>Atomic Max Rows</source>
-          <target>Hámarksfjöldi færslna í heildarkeyrslu</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=Hámarksfjöldi færslna í heildarkeyrslu</note>
-          <note from="Xliff Generator" annotates="general" priority="3">Table Scheduler Setup ori - Field Atomic Max Rows - Property Caption</note>
-        </trans-unit>
-        <trans-unit id="Codeunit 790225063 - NamedType 2279959488" size-unit="char" translate="yes" xml:space="preserve">
-          <source>New mappings are atomic by default. atomic overrides the mapping for this run only; Data Exchange always stays atomic. An atomic run first trials every row without triggers or validation, then writes all batches in one transaction. Trial cannot find trigger or Validate errors; a failure in the write pass still rolls back every target row and reports one aggregate issue. Stored SkipRow is ignored; explicit onError:SkipRow is refused. Atomic Max Rows bounds the filtered source count; atomic:false keeps per-batch commits and resume for table sources. Atomic runs cannot resume. Omit Commit remains refused.</source>
-          <target>Nýjar varpanir eru sjálfgefið allt eða ekkert. atomic yfirskrifar vörpunina aðeins fyrir þessa keyrslu; gagnaskipti eru alltaf allt eða ekkert. Heildarkeyrsla prófar fyrst allar færslur án kveikja eða sannprófunar og skrifar síðan allar lotur í einni færslu. Prófun finnur ekki kveikju- eða Validate-villur; villa í skriftarskrefi afturkallar samt allar viðtökufærslur og skilar einni safnvillu. Vistað SkipRow er hunsað; onError:SkipRow er hafnað ef það er sent. Atomic Max Rows takmarkar fjölda síaðra upprunafærslna; atomic:false heldur lotustaðfestingum og áframhaldi fyrir töfluuppruna. Ekki er hægt að halda heildarkeyrslum áfram. Omit Commit er áfram hafnað.</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=Nýjar varpanir eru sjálfgefið allt eða ekkert. atomic yfirskrifar vörpunina aðeins fyrir þessa keyrslu; gagnaskipti eru alltaf allt eða ekkert. Heildarkeyrsla prófar fyrst allar færslur án kveikja eða sannprófunar og skrifar síðan allar lotur í einni færslu. Prófun finnur ekki kveikju- eða Validate-villur; villa í skriftarskrefi afturkallar samt allar viðtökufærslur og skilar einni safnvillu. Vistað SkipRow er hunsað; onError:SkipRow er hafnað ef það er sent. Atomic Max Rows takmarkar fjölda síaðra upprunafærslna; atomic:false heldur lotustaðfestingum og áframhaldi fyrir töfluuppruna. Ekki er hægt að halda heildarkeyrslum áfram. Omit Commit er áfram hafnað.</note>
-          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Copy Msg Common ori - NamedType AtomicHelpTok</note>
-        </trans-unit>
-        <trans-unit id="Codeunit 790225063 - NamedType 2465940769" size-unit="char" translate="yes" xml:space="preserve">
-          <source>Narrow the source filter or send atomic:false for a table source. For Data Exchange, split the import or contact the administrator.</source>
-          <target>Þrengdu upprunasíuna eða sendu atomic:false fyrir töfluuppruna. Fyrir gagnaskipti skaltu skipta innflutningnum eða hafa samband við kerfisstjóra.</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=Þrengdu upprunasíuna eða sendu atomic:false fyrir töfluuppruna. Fyrir gagnaskipti skaltu skipta innflutningnum eða hafa samband við kerfisstjóra.</note>
-          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Copy Msg Common ori - NamedType AtomicLimitNextTok</note>
-        </trans-unit>
-        <trans-unit id="Codeunit 790225063 - Method 3194258531 - NamedType 2836870124" size-unit="char" translate="yes" xml:space="preserve">
-          <source>The filtered source exceeds Atomic Max Rows.</source>
-          <target>Síaðar upprunafærslur fara yfir hámark heildarkeyrslu.</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=Síaðar upprunafærslur fara yfir hámark heildarkeyrslu.</note>
-          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Copy Msg Common ori - Method RespondAtomicLimit - NamedType LimitErr</note>
-        </trans-unit>
-        <trans-unit id="Codeunit 790225063 - Method 3194258531 - NamedType 4289214691" size-unit="char" translate="yes" xml:space="preserve">
-          <source>Narrow the source filter or send atomic:false to commit per batch.</source>
-          <target>Þrengdu upprunasíuna eða sendu atomic:false til að staðfesta hverja lotu.</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=Þrengdu upprunasíuna eða sendu atomic:false til að staðfesta hverja lotu.</note>
-          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Copy Msg Common ori - Method RespondAtomicLimit - NamedType TableNext</note>
-        </trans-unit>
-        <trans-unit id="Codeunit 790225063 - Method 3194258531 - NamedType 3505930328" size-unit="char" translate="yes" xml:space="preserve">
-          <source>Split the import or contact the administrator. Data Exchange runs cannot opt out of atomicity.</source>
-          <target>Skiptu innflutningnum eða hafðu samband við kerfisstjóra. Gagnaskiptakeyrslur verða að vera allt eða ekkert.</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=Skiptu innflutningnum eða hafðu samband við kerfisstjóra. Gagnaskiptakeyrslur verða að vera allt eða ekkert.</note>
-          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Copy Msg Common ori - Method RespondAtomicLimit - NamedType ExchangeNext</note>
-        </trans-unit>
-        <trans-unit id="Codeunit 3866586980 - Method 2073818545 - NamedType 1115442564" size-unit="char" translate="yes" xml:space="preserve">
-          <source>atomic must be a boolean; atomic runs cannot use onError:SkipRow.</source>
-          <target>atomic verður að vera rökbreyta; heildarkeyrslur geta ekki notað onError:SkipRow.</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=atomic verður að vera rökbreyta; heildarkeyrslur geta ekki notað onError:SkipRow.</note>
-          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Copy Msg Handler ori - Method ReadAtomic - NamedType AtomicErr</note>
-        </trans-unit>
-        <trans-unit id="Codeunit 3866586980 - Method 2073818545 - NamedType 2337451366" size-unit="char" translate="yes" xml:space="preserve">
-          <source>Send true or false for atomic, or omit it to use the mapping. Leave onError out for an atomic run.</source>
-          <target>Sendu true eða false fyrir atomic eða slepptu því til að nota vörpunina. Slepptu onError fyrir heildarkeyrslu.</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=Sendu true eða false fyrir atomic eða slepptu því til að nota vörpunina. Slepptu onError fyrir heildarkeyrslu.</note>
-          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Copy Msg Handler ori - Method ReadAtomic - NamedType AtomicNext</note>
-        </trans-unit>
-        <trans-unit id="Enum 3282259055 - EnumValue 2926354468 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
-          <source>AtomicLimit</source>
-          <target>Hámark heildarkeyrslu</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=Hámark heildarkeyrslu</note>
-          <note from="Xliff Generator" annotates="general" priority="3">Enum Copy Issue Code ori - EnumValue AtomicLimit - Property Caption</note>
         </trans-unit>
       </group>
     </body>
