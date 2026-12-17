@@ -220,10 +220,7 @@ codeunit 10035488 "Copy Msg Common ori"
     var
         Mapping: Record "Copy Table Mapping ori";
         MappingCheck: Codeunit "Copy Mapping Check ori";
-        ErrText: Text;
         Prefix: Text;
-        Index: Integer;
-        Ch: Char;
     begin
         // Keep classifier errors outside the aggregate native-write error boundary.
         MappingCheck.CheckExecutionOwner(WorkMappingId);
@@ -233,22 +230,26 @@ codeunit 10035488 "Copy Msg Common ori"
             exit('ClassificationFailed');
         end;
         WorkOp := Op;
+        WorkFailure := '';
         ClearLastError();
         if Codeunit.Run(Codeunit::"Copy Msg Common ori") then
             exit('');
-        ErrText := GetLastErrorText();
+        // Z2/G2: the failure text is never read. The raising code stored its coded name before Error(); nothing else is trusted.
+        Prefix := WorkFailure;
+        WorkFailure := '';
         ClearLastError();
-        Prefix := 'ORI-COPY-';
-        if not ErrText.StartsWith(Prefix) then
+        if Prefix = '' then
             exit('Failed');
-        ErrText := ErrText.Substring(StrLen(Prefix) + 1);
-        for Index := 1 to StrLen(ErrText) do begin
-            Ch := ErrText[Index];
-            // Ordinal char codes: a text comparison is culture sensitive and stops at the first lower-case 'a'.
-            if not (((Ch >= 65) and (Ch <= 90)) or ((Ch >= 97) and (Ch <= 122))) then
-                exit(ErrText.Substring(1, Index - 1));
-        end;
-        exit(ErrText);
+        exit(Prefix);
+    end;
+
+    /// <summary>Stores the aggregate code name and raises the coded failure. The raw error text is never read back.</summary>
+    internal procedure RaiseCode(IssueName: Text; Detail: Text)
+    begin
+        WorkFailure := IssueName;
+        if Detail = '' then
+            Error(CopyCodeErr, IssueName);
+        Error(CopyCodeDetailErr, IssueName, Detail);
     end;
 
     internal procedure Check(MappingId: Guid; AllowBlocked: Boolean): Text
@@ -433,6 +434,9 @@ codeunit 10035488 "Copy Msg Common ori"
         WorkJobId: Guid;
         WorkVersion: Integer;
         WorkOp: Integer;
+        WorkFailure: Text;
+        CopyCodeErr: Label 'ORI-COPY-%1', Locked = true;
+        CopyCodeDetailErr: Label 'ORI-COPY-%1: %2', Locked = true;
         WorkInserted: Integer;
         WorkModified: Integer;
         WorkSkipped: Integer;

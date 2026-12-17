@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased — #282 verify-close gaps (Copy Table)
+- G2/Z2: the copy engine no longer reads `GetLastErrorText` to learn why an isolated run failed. The raising code stores its coded name in `Copy Msg Common ori` (new `RaiseCode`) before `Error()`, and `RunOp` returns only that stored name or `Failed`.
+- §4.4/D4: `Orchestrator.CopyMapping.Run`, `.Enqueue` and every `Orchestrator.CopyRun.Get` run entry now state the effective `options {validation, insertTrigger, modifyTrigger}`, like Preview. `CopyRun.Get` reads them from the run's own snapshot (new fields 18-20 on `Copy Table Run ori`, set at run start), so a later mapping edit or deletion does not change run history (receipt F1).
+- §4.5: `Orchestrator.CopyMapping.Preview` answers `checks {schema, permissions, protection, ownership, blocked, setupModeActive, classification}`; contracts declare the new fields.
+- Existing objects changed: codeunits 10035565, 10035624 (engine), Copy Msg Common, Copy Msg Handler and the Preview/Run/Enqueue/Run.Get contracts; test 96476. No new object IDs.
+
 ## Unreleased — main CI fix (Deploy to Bifrost, run 49944294320)
 
 - Fixed: the #350 upgrade step `App Upgrade ori.ClearClientCredentials` read Foundation's `App Secret ori` (10078304) directly, which the upgrade user on the UAT tenant may not read, so the 28.0.9.199 → 28.0.9.200 upgrade failed with HTTP 422. The CREDENTIAL-* codes are now derived from the app's own Client Credentials rows and field 280 (the removed naming rule) and unregistered through the Foundation secret store; the registry is only scanned for orphan codes when `ReadPermission()` allows it. No new object IDs. Test: `UpgradeClearsCredentialsWithoutRegisteredSecrets` in 96403.
