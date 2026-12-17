@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased — main CI fix (Deploy to Bifrost, run 49944294320)
+
+- Fixed: the #350 upgrade step `App Upgrade ori.ClearClientCredentials` read Foundation's `App Secret ori` (10078304) directly, which the upgrade user on the UAT tenant may not read, so the 28.0.9.199 → 28.0.9.200 upgrade failed with HTTP 422. The CREDENTIAL-* codes are now derived from the app's own Client Credentials rows and field 280 (the removed naming rule) and unregistered through the Foundation secret store; the registry is only scanned for orphan codes when `ReadPermission()` allows it. No new object IDs. Test: `UpgradeClearsCredentialsWithoutRegisteredSecrets` in 96403.
+
 ## Unreleased — #360 (dispatcher foreground cap)
 - `Orchestrator.CopyMapping.Run` skips the 5000-row foreground cap when `GetInvocationSource()` is `Dispatcher` (a playbook step or an MCP call). Queue, Task and Direct calls above 5000 rows still answer `UseEnqueue`. The exemption does not commit and does not enqueue. `batchSize` 1–5000, the caller timeout and the Omit Commit refusal are unchanged.
 - A restricted mapping run as a playbook step above 5000 rows still answers `SetupModeRequired`. Preview nextStep stays classification-based.
