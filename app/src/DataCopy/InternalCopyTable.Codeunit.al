@@ -26,8 +26,8 @@ codeunit 10035624 "Internal Copy Table ori" implements "Copy Table Data Transfer
         TempColumn: Record "Copy Column Buffer ori" temporary;
         CopyTableEvents: Codeunit "Copy Table Events ori";
         MappingCheck: Codeunit "Copy Mapping Check ori";
-        ColumnRef: RecordRef;
         CopyMsgCommon: Codeunit "Copy Msg Common ori";
+        ColumnRef: RecordRef;
         WorkRows: List of [Guid];
         WorkRunId: Guid;
         WorkVersion: Integer;
@@ -726,6 +726,9 @@ codeunit 10035624 "Internal Copy Table ori" implements "Copy Table Data Transfer
         if (Exists and (TableMapping."Conflict Mode" = TableMapping."Conflict Mode"::SkipExisting)) or
             (not Exists and (TableMapping."Conflict Mode" = TableMapping."Conflict Mode"::ModifyOnly))
         then begin
+            // #353 ruling 7781981424 2(c): an unchanged target keeps its line identity, so child ParentKey rules resolve.
+            if Exists and (WorkMode = 'run') and MappingCheck.IsDataExch(TableMapping) then
+                StoreSnapshot(TableMapping.ID, SourceId, Existing);
             WorkSkipped += 1;
             exit;
         end;

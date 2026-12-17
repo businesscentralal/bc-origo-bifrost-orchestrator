@@ -1257,6 +1257,64 @@ codeunit 96476 "Data Copy Tests ori"
         ExchCleanup();
     end;
 
+    /// <summary>#353 ruling 7781981424 2(c): a parent already in the target and skipped by SkipExisting keeps its line identity, so the child's ParentKey resolves.</summary>
+    [Test]
+    procedure AC353_AC1_SkipExistingParentKey()
+    var
+        Header: Record "Copy Table Mapping ori";
+        Line: Record "Copy Table Mapping ori";
+        Target: Record "Copy Exch Target ori";
+        CopyRun: Record Origo.Bifrost.Orchestrator."Copy Table Run ori";
+        KeyMap: Record Origo.Bifrost.Orchestrator."Copy Key Map ori";
+        Engine: Codeunit "Internal Copy Table ori";
+        EmptyId: Guid;
+        EntryNo: Integer;
+    begin
+        ExchCleanup();
+        ExchCreateDef('T353X', true, 'HDR', 2);
+        ExchCreateLineDef('T353X', 'LIN', 2);
+        EntryNo := ExchNewEntry('T353X', false);
+        ExchField(EntryNo, 'HDR', 1, -1, 'H1', '', '');
+        ExchField(EntryNo, 'HDR', 1, 1, 'H1', '', 'HK1');
+        ExchField(EntryNo, 'HDR', 1, 2, 'H1', '', 'Header 1');
+        ExchField(EntryNo, 'LIN', 1, -1, 'L1', 'H1', '');
+        ExchField(EntryNo, 'LIN', 1, 1, 'L1', 'H1', 'LK1');
+        ExchField(EntryNo, 'LIN', 1, 2, 'L1', 'H1', 'Line 1');
+        // The parent is already present in the target before the entry is copied.
+        Target.Init();
+        Target.Code := 'HK1';
+        Target."Text 1" := 'Existing header';
+        Target.Insert();
+        ExchMapping(Header, 'T353H', 'T353X', 'HDR');
+        Header."Conflict Mode" := Header."Conflict Mode"::SkipExisting;
+        Header.Modify();
+        ExchRule(Header, 1, 1, 0, '', '');
+        ExchRule(Header, 2, 3, 0, '', '');
+        ExchMapping(Line, 'T353L', 'T353X', 'LIN');
+        ExchRule(Line, 1, 1, 0, '', '');
+        ExchRule(Line, 2, 3, 0, '', '');
+        ExchRule(Line, 0, 2, 1, 'T353H', 'Code');
+        Commit();
+        Engine.SetDataExchEntry(EntryNo);
+        Engine.Execute(Header.ID, EmptyId, false, CopyRun);
+        Assert.AreEqual(CopyRun.Status::Completed, CopyRun.Status, 'Header run completes ' + Format(CopyRun."Issue Code"));
+        Assert.AreEqual(0, CopyRun.Inserted, 'Existing header is not inserted');
+        Assert.AreEqual(1, CopyRun.Skipped, 'Existing header is skipped');
+        Target.Get('HK1');
+        Assert.AreEqual('Existing header', Target."Text 1", 'SkipExisting leaves the parent unchanged');
+        KeyMap.SetRange("Mapping ID", Header.ID);
+        KeyMap.SetRange("Data Exch. Entry No.", EntryNo);
+        Assert.AreEqual(1, KeyMap.Count(), 'Skipped parent keeps its identity key map row');
+        KeyMap.FindFirst();
+        Assert.AreEqual(Target.SystemId, KeyMap."Target SystemId", 'Identity points at the existing parent');
+        Engine.Execute(Line.ID, EmptyId, false, CopyRun);
+        Assert.AreEqual(CopyRun.Status::Completed, CopyRun.Status, 'Line run resolves ParentKey ' + Format(CopyRun."Issue Code"));
+        Assert.AreEqual(1, CopyRun.Inserted, 'One line');
+        Target.Get('LK1');
+        Assert.AreEqual('HK1', Target."Parent Code", 'Line pairs with the existing header');
+        ExchCleanup();
+    end;
+
     /// <summary>#353 AC2: flat CSV, 1,000 lines; Preview counts and no line lost or repeated for batch sizes 1, 7 and 500.</summary>
     [Test]
     procedure AC353_AC2_FlatCsvPaging()
