@@ -4101,12 +4101,6 @@
           <note from="Developer" annotates="general" priority="2">is-IS=Án viðbótarinnar virkar XML Mapping Pane í Word einnig. Tengt: Set up reusable themes and header/footer layouts, https://learn.microsoft.com/en-us/dynamics365/business-central/ui-design-word-layouts-business-central-add-in</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit Help ori - Method BuildWordLayoutGuide - NamedType WordFallbackLbl</note>
         </trans-unit>
-        <trans-unit id="Codeunit 2566759388 - NamedType 2282681868" size-unit="char" translate="yes" xml:space="preserve">
-          <source>ORI-COPY-%1</source>
-          <target>ORI-COPY-%1</target>
-          <note from="Developer" annotates="general" priority="2">%1 = aggregate issue code, is-IS=ORI-COPY-%1</note>
-          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Internal Copy Table ori - NamedType CopyErr</note>
-        </trans-unit>
         <trans-unit id="Codeunit 1910912853 - Method 4183778207 - NamedType 1852605995" size-unit="char" translate="yes" xml:space="preserve">
           <source>%3 is not supported for %1 %2</source>
           <target>%3 er ekki stutt fyrir %1 %2</target>

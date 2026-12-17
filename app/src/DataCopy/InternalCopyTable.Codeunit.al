@@ -25,6 +25,7 @@ codeunit 10035624 "Internal Copy Table ori" implements "Copy Table Data Transfer
         WorkMapping: Record "Copy Table Mapping ori";
         CopyTableEvents: Codeunit "Copy Table Events ori";
         MappingCheck: Codeunit "Copy Mapping Check ori";
+        CopyMsgCommon: Codeunit "Copy Msg Common ori";
         WorkRows: List of [Guid];
         WorkRunId: Guid;
         WorkVersion: Integer;
@@ -46,7 +47,6 @@ codeunit 10035624 "Internal Copy Table ori" implements "Copy Table Data Transfer
         FailureTarget: Integer;
         FailureSource: Integer;
         VersionTok: Label 'ORI-VERSION=', Locked = true;
-        CopyMsgCommon: Codeunit "Copy Msg Common ori";
 
     /// <summary>Raises the released pre-transfer event.</summary>
     procedure StartDataTransfer(var Progress: Codeunit "Copy Table Progress Dialog ori")

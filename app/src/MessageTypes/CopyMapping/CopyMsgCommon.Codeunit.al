@@ -244,12 +244,12 @@ codeunit 10035488 "Copy Msg Common ori"
     end;
 
     /// <summary>Stores the aggregate code name and raises the coded failure. The raw error text is never read back.</summary>
-    internal procedure RaiseCode(CodeName: Text; Detail: Text)
+    internal procedure RaiseCode(IssueName: Text; Detail: Text)
     begin
-        WorkFailure := CodeName;
+        WorkFailure := IssueName;
         if Detail = '' then
-            Error(CopyCodeErr, CodeName);
-        Error(CopyCodeDetailErr, CodeName, Detail);
+            Error(CopyCodeErr, IssueName);
+        Error(CopyCodeDetailErr, IssueName, Detail);
     end;
 
     internal procedure Check(MappingId: Guid; AllowBlocked: Boolean): Text
