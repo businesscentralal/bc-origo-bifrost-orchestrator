@@ -1,10 +1,8 @@
 namespace Origo.Bifrost.Orchestrator;
-
 using System.Automation;
 using System.IO;
 using System.Reflection;
 using System.Utilities;
-
 /// <summary>
 /// Stores the source-to-destination table mapping used by Copy Table Data (port of Tools for Power Users
 /// "Copy Table Mapping"). Each record defines one table pair, an optional source filter, a data template and its
@@ -18,7 +16,6 @@ table 10035632 "Copy Table Mapping ori"
     Access = Public;
     LookupPageId = "Copy Tables Mapping ori";
     DrillDownPageId = "Copy Tables Mapping ori";
-
     fields
     {
         field(1; ID; Guid)
@@ -33,7 +30,6 @@ table 10035632 "Copy Table Mapping ori"
             ToolTip = 'Specifies the value of the Source Table ID field.', Comment = 'is-IS=Tilgreinir gildi reitsins töflukenni upprunastaðar.';
             NotBlank = true;
             TableRelation = AllObjWithCaption."Object ID" where("Object Type" = const(Table));
-
             trigger OnValidate()
             begin
                 if not IsNullGuid(SystemId) then
@@ -52,7 +48,6 @@ table 10035632 "Copy Table Mapping ori"
             Caption = 'Destination Table ID', Comment = 'is-IS=Töflukenni viðtökustaðs';
             ToolTip = 'Specifies the value of the Destination Table ID field.', Comment = 'is-IS=Tilgreinir gildi reitsins töflukenni viðtökustaðar.';
             TableRelation = AllObjWithCaption."Object ID" where("Object Type" = const(Table));
-
             trigger OnValidate()
             begin
                 if not IsNullGuid(SystemId) then
@@ -91,7 +86,6 @@ table 10035632 "Copy Table Mapping ori"
             Caption = 'Data Template Code', Comment = 'is-IS=Gagnasnið mátskóti';
             ToolTip = 'Specifies the value of the Data Template Code field.', Comment = 'is-IS=Tilgreinir gildi reitsins kóti gagnasniðmáts.';
             TableRelation = "Config. Template Header" where("Table ID" = field("Destination Table ID"), Enabled = const(true));
-
             trigger OnLookup()
             var
                 ConfigTemplateHeader: Record "Config. Template Header";
