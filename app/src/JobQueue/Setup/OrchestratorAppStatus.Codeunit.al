@@ -50,5 +50,5 @@ codeunit 10035573 "Orchestrator App Status ori"
         OpenSetupTxt: Label 'Open Orchestrator Setup to create the setup record.', Comment = 'is-IS=Opnaðu uppsetningu vinnsluraðara til að stofna uppsetningarfærsluna.';
         ChooseUserTxt: Label 'Select the user who will run the Job Queue in Orchestrator Setup.', Comment = 'is-IS=Veldu notandann sem keyrir vinnsluraðir í uppsetningu vinnsluraðara.';
         CheckStatusTxt: Label 'Check Orchestrator health and scheduled entries with Orchestrator.Status.Get.', Comment = 'is-IS=Athugaðu stöðu vinnsluraðara og áætlaðar færslur með Orchestrator.Status.Get.';
-        SetupScopeTxt: Label 'Setup readiness checks the setup record and configured Job Queue user. Use Orchestrator.Status.Get for running status. Notifications and client credentials are optional.', Comment = 'is-IS=Staða uppsetningar byggist á uppsetningarfærslu og völdum notanda vinnsluraða. Notaðu Orchestrator.Status.Get fyrir keyrslustöðu. Tilkynningar og biðlaraauðkenni eru valfrjáls.';
+        SetupScopeTxt: Label 'Setup readiness checks the setup record and configured Job Queue user. Use Orchestrator.Status.Get for running status. Notifications are optional.', Comment = 'is-IS=Staða uppsetningar byggist á uppsetningarfærslu og völdum notanda vinnsluraða. Notaðu Orchestrator.Status.Get fyrir keyrslustöðu. Tilkynningar eru valfrjálsar.';
 }

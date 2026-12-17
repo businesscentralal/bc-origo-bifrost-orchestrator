@@ -108,23 +108,43 @@ $AllowedDeclarations = @(
     @{ File = 'src/CopyPlan/CopyPlanFields.Page.al'; Line = 8; Text = 'ObsoleteState = Pending;' }
     @{ File = 'src/CopyPlan/CopyPlanFields.Page.al'; Line = 9; Text = "ObsoleteReason = 'Use Orchestrator.CopyMapping.Preview/Run/Enqueue and Orchestrator.CopyRun.Get instead.';" }
     @{ File = 'src/CopyPlan/CopyPlanFields.Page.al'; Line = 10; Text = "ObsoleteTag = '28.0.9.0';" }
+    # Exactly the twelve #350 declarations (table 10035538, pages 10035545/10035546, field 280 on Scheduled Entry ori),
+    # Architect CI confirmation: https://github.com/businesscentralal/bc-origo-bifrost-orchestrator/issues/350#issuecomment-7682427249
+    @{ File = 'src/JobQueue/Setup/ClientCredentials.Table.al'; Line = 12; Text = 'ObsoleteState = Pending;' }
+    @{ File = 'src/JobQueue/Setup/ClientCredentials.Table.al'; Line = 13; Text = "ObsoleteReason = 'The Client Credentials feature is removed with the Orchestrator API pages (#331); scheduling runs in-process.';" }
+    @{ File = 'src/JobQueue/Setup/ClientCredentials.Table.al'; Line = 14; Text = "ObsoleteTag = '28.0.9.0';" }
+    @{ File = 'src/JobQueue/Setup/CredentialsCard.Page.al'; Line = 15; Text = 'ObsoleteState = Pending;' }
+    @{ File = 'src/JobQueue/Setup/CredentialsCard.Page.al'; Line = 16; Text = "ObsoleteReason = 'The Client Credentials feature is removed with the Orchestrator API pages (#331); scheduling runs in-process.';" }
+    @{ File = 'src/JobQueue/Setup/CredentialsCard.Page.al'; Line = 17; Text = "ObsoleteTag = '28.0.9.0';" }
+    @{ File = 'src/JobQueue/Setup/CredentialsList.Page.al'; Line = 19; Text = 'ObsoleteState = Pending;' }
+    @{ File = 'src/JobQueue/Setup/CredentialsList.Page.al'; Line = 20; Text = "ObsoleteReason = 'The Client Credentials feature is removed with the Orchestrator API pages (#331); scheduling runs in-process.';" }
+    @{ File = 'src/JobQueue/Setup/CredentialsList.Page.al'; Line = 21; Text = "ObsoleteTag = '28.0.9.0';" }
+    @{ File = 'src/JobQueue/Entries/ScheduledEntry.Table.al'; Line = 436; Text = 'ObsoleteState = Pending;' }
+    @{ File = 'src/JobQueue/Entries/ScheduledEntry.Table.al'; Line = 437; Text = "ObsoleteReason = 'The Client Credentials feature is removed with the Orchestrator API pages (#331); scheduling runs in-process.';" }
+    @{ File = 'src/JobQueue/Entries/ScheduledEntry.Table.al'; Line = 438; Text = "ObsoleteTag = '28.0.9.0';" }
 )
 # Exactly the eleven #331 single-grant AL0432 triples (disable / one existing obsolete API page grant / restore), same
 # Architect CI confirmation: https://github.com/businesscentralal/bc-origo-bifrost-orchestrator/pull/333#issuecomment-7630311053
+# (lines repinned by #350 after its grant removals), plus the #350 triples for tabledata "Client Credentials ori" in
+# BIFROSTOrchestr and for the table read and the two retired Credentials pages in BIFROSTOrchSet (permission coverage check) (AS0103 requires a grant; Architect CI confirmation https://github.com/businesscentralal/bc-origo-bifrost-orchestrator/issues/350#issuecomment-7682427249)
 # File is app-relative, Line is the line of the closing restore, Text is the complete trimmed text of the three lines.
 # No file-wide pragma is allowed: a wider, narrower, duplicate, unlisted, changed or missing triple fails.
 $AllowedGrantPragmas = @(
-    @{ File = 'src/JobQueue/BIFROSTOrchMgt.PermissionSet.al'; Line = 53; Text = @('#pragma warning disable AL0432', 'page "Scheduler Status ori" = X,', '#pragma warning restore AL0432') }
-    @{ File = 'src/JobQueue/BIFROSTOrchMgt.PermissionSet.al'; Line = 59; Text = @('#pragma warning disable AL0432', 'page "Log Entry ori" = X,', '#pragma warning restore AL0432') }
-    @{ File = 'src/JobQueue/BIFROSTOrchMgt.PermissionSet.al'; Line = 63; Text = @('#pragma warning disable AL0432', 'page "Categories ori" = X,', '#pragma warning restore AL0432') }
-    @{ File = 'src/JobQueue/BIFROSTOrchMgt.PermissionSet.al'; Line = 67; Text = @('#pragma warning disable AL0432', 'page "Entries API ori" = X,', '#pragma warning restore AL0432') }
-    @{ File = 'src/JobQueue/BIFROSTOrchMgt.PermissionSet.al'; Line = 71; Text = @('#pragma warning disable AL0432', 'page "Scheduled Entry API ori" = X,', '#pragma warning restore AL0432') }
-    @{ File = 'src/JobQueue/BIFROSTOrchSet.PermissionSet.al'; Line = 27; Text = @('#pragma warning disable AL0432', 'page "Scheduler Status ori" = X,', '#pragma warning restore AL0432') }
-    @{ File = 'src/JobQueue/BIFROSTOrchestr.PermissionSet.al'; Line = 48; Text = @('#pragma warning disable AL0432', 'page "Categories ori" = X,', '#pragma warning restore AL0432') }
-    @{ File = 'src/JobQueue/BIFROSTOrchestr.PermissionSet.al'; Line = 54; Text = @('#pragma warning disable AL0432', 'page "Entries API ori" = X,', '#pragma warning restore AL0432') }
-    @{ File = 'src/JobQueue/BIFROSTOrchestr.PermissionSet.al'; Line = 58; Text = @('#pragma warning disable AL0432', 'page "Log Entry ori" = X,', '#pragma warning restore AL0432') }
-    @{ File = 'src/JobQueue/BIFROSTOrchestr.PermissionSet.al'; Line = 78; Text = @('#pragma warning disable AL0432', 'page "Scheduled Entry API ori" = X,', '#pragma warning restore AL0432') }
-    @{ File = 'src/JobQueue/BIFROSTOrchestr.PermissionSet.al'; Line = 85; Text = @('#pragma warning disable AL0432', 'page "Scheduler Status ori" = X,', '#pragma warning restore AL0432') }
+    @{ File = 'src/JobQueue/BIFROSTOrchMgt.PermissionSet.al'; Line = 52; Text = @('#pragma warning disable AL0432', 'page "Scheduler Status ori" = X,', '#pragma warning restore AL0432') }
+    @{ File = 'src/JobQueue/BIFROSTOrchMgt.PermissionSet.al'; Line = 58; Text = @('#pragma warning disable AL0432', 'page "Log Entry ori" = X,', '#pragma warning restore AL0432') }
+    @{ File = 'src/JobQueue/BIFROSTOrchMgt.PermissionSet.al'; Line = 62; Text = @('#pragma warning disable AL0432', 'page "Categories ori" = X,', '#pragma warning restore AL0432') }
+    @{ File = 'src/JobQueue/BIFROSTOrchMgt.PermissionSet.al'; Line = 66; Text = @('#pragma warning disable AL0432', 'page "Entries API ori" = X,', '#pragma warning restore AL0432') }
+    @{ File = 'src/JobQueue/BIFROSTOrchMgt.PermissionSet.al'; Line = 70; Text = @('#pragma warning disable AL0432', 'page "Scheduled Entry API ori" = X,', '#pragma warning restore AL0432') }
+    @{ File = 'src/JobQueue/BIFROSTOrchSet.PermissionSet.al'; Line = 26; Text = @('#pragma warning disable AL0432', 'page "Scheduler Status ori" = X,', '#pragma warning restore AL0432') }
+    @{ File = 'src/JobQueue/BIFROSTOrchestr.PermissionSet.al'; Line = 51; Text = @('#pragma warning disable AL0432', 'page "Categories ori" = X,', '#pragma warning restore AL0432') }
+    @{ File = 'src/JobQueue/BIFROSTOrchestr.PermissionSet.al'; Line = 55; Text = @('#pragma warning disable AL0432', 'page "Entries API ori" = X,', '#pragma warning restore AL0432') }
+    @{ File = 'src/JobQueue/BIFROSTOrchestr.PermissionSet.al'; Line = 59; Text = @('#pragma warning disable AL0432', 'page "Log Entry ori" = X,', '#pragma warning restore AL0432') }
+    @{ File = 'src/JobQueue/BIFROSTOrchestr.PermissionSet.al'; Line = 79; Text = @('#pragma warning disable AL0432', 'page "Scheduled Entry API ori" = X,', '#pragma warning restore AL0432') }
+    @{ File = 'src/JobQueue/BIFROSTOrchestr.PermissionSet.al'; Line = 86; Text = @('#pragma warning disable AL0432', 'page "Scheduler Status ori" = X,', '#pragma warning restore AL0432') }
+    @{ File = 'src/JobQueue/BIFROSTOrchSet.PermissionSet.al'; Line = 30; Text = @('#pragma warning disable AL0432', 'tabledata "Client Credentials ori" = R,', '#pragma warning restore AL0432') }
+    @{ File = 'src/JobQueue/BIFROSTOrchSet.PermissionSet.al'; Line = 34; Text = @('#pragma warning disable AL0432', 'page "Credentials Card ori" = X,', '#pragma warning restore AL0432') }
+    @{ File = 'src/JobQueue/BIFROSTOrchSet.PermissionSet.al'; Line = 38; Text = @('#pragma warning disable AL0432', 'page "Credentials List ori" = X,', '#pragma warning restore AL0432') }
+    @{ File = 'src/JobQueue/BIFROSTOrchestr.PermissionSet.al'; Line = 38; Text = @('#pragma warning disable AL0432', 'tabledata "Client Credentials ori" = RIMD,', '#pragma warning restore AL0432') }
 )
 
 # A property declaration starts the statement: "ObsoleteState = Pending;". A runtime filter never does.
@@ -378,13 +398,13 @@ codeunit 5 "Vat Unlisted ori"
             @{ Name = 'changed-path'; Expect = "src/JobQueue/API/Other.Page.al:23: [declaration]"; Mutate = { param($c) $c['src/JobQueue/API/Other.Page.al'] = $c[$page]; $c.Remove($page) } }
             @{ Name = 'changed-line'; Expect = "${page}:24: [declaration]"; Mutate = { param($c) $c[$page].Insert(0, '    // moved') } }
             @{ Name = 'missing-file'; Expect = "${page}:23: [stale-allow-list]"; Mutate = { param($c) $c.Remove($page) } }
-            @{ Name = 'missing-triple'; Expect = "${perm}:27: [stale-allow-list]"; Mutate = { param($c) for ($n = 24; $n -le 26; $n++) { $c[$perm][$n] = '    // filler' } } }
-            @{ Name = 'changed-grant'; Expect = "${perm}:25: [pragma]"; Mutate = { param($c) $c[$perm][25] = '    page "Scheduler Status ori" = RX,' } }
-            @{ Name = 'extra-grant'; Expect = "${perm}:25: [pragma]"; Mutate = { param($c) $c[$perm].Insert(25, '    page "Credentials Card ori" = X,') } }
-            @{ Name = 'duplicate-triple'; Expect = "${perm}:29: [pragma]"; Mutate = { param($c) $c[$perm].AddRange([string[]]@('    #pragma warning disable AL0432', '    page "Scheduler Status ori" = X,', '    #pragma warning restore AL0432')) } }
+            @{ Name = 'missing-triple'; Expect = "${perm}:26: [stale-allow-list]"; Mutate = { param($c) for ($n = 23; $n -le 25; $n++) { $c[$perm][$n] = '    // filler' } } }
+            @{ Name = 'changed-grant'; Expect = "${perm}:24: [pragma]"; Mutate = { param($c) $c[$perm][24] = '    page "Scheduler Status ori" = RX,' } }
+            @{ Name = 'extra-grant'; Expect = "${perm}:24: [pragma]"; Mutate = { param($c) $c[$perm].Insert(24, '    page "Scheduled Entry Card ori" = X,') } }
+            @{ Name = 'duplicate-triple'; Expect = "${perm}:40: [pragma]"; Mutate = { param($c) $c[$perm].AddRange([string[]]@('    #pragma warning disable AL0432', '    page "Scheduler Status ori" = X,', '    #pragma warning restore AL0432')) } }
             @{ Name = 'unlisted-triple'; Expect = "src/JobQueue/Unlisted.PermissionSet.al:1: [pragma]"; Mutate = { param($c) $c['src/JobQueue/Unlisted.PermissionSet.al'] = [System.Collections.Generic.List[string]]@('#pragma warning disable AL0432', 'page "Scheduler Status ori" = X,', '#pragma warning restore AL0432') } }
-            @{ Name = 'al0667'; Expect = "${perm}:25: [pragma]"; Mutate = { param($c) $c[$perm][24] = '    #pragma warning disable AL0667' } }
-            @{ Name = 'combined'; Expect = "${perm}:25: [pragma]"; Mutate = { param($c) $c[$perm][24] = '    #pragma warning disable AL0432, AL0667' } }
+            @{ Name = 'al0667'; Expect = "${perm}:24: [pragma]"; Mutate = { param($c) $c[$perm][23] = '    #pragma warning disable AL0667' } }
+            @{ Name = 'combined'; Expect = "${perm}:24: [pragma]"; Mutate = { param($c) $c[$perm][23] = '    #pragma warning disable AL0432, AL0667' } }
             @{ Name = 'file-wide'; Expect = "${perm}:1: [pragma]"; Mutate = { param($c) $c[$perm].Insert(0, '#pragma warning disable AL0432') } }
         )
         foreach ($case in $negatives) {

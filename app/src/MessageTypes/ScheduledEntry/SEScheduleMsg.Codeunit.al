@@ -85,18 +85,23 @@ codeunit 10035581 "SE Schedule Msg ori" implements "Msg Interface ori", "Msg Dis
     procedure GetErrors(var Errors: JsonArray): Boolean
     var
         Parts: Codeunit "Orch B1 Contract Parts ori";
+        BlockedLbl: Label 'The entry is blocked (Business Central''s TestField error on Blocked).', Comment = 'is-IS=Færslan er læst (TestField-villa Business Central á Blocked).';
+        BlockedFixLbl: Label 'Unblock the entry first.', Comment = 'is-IS=Opnaðu færsluna fyrst.';
+        FailsLbl: Label 'The local scheduling fails.', Comment = 'is-IS=Staðbundin tímasetning mistekst.';
+        FailsFixLbl: Label 'Check the entry''s object to run and the scheduler setup.', Comment = 'is-IS=Athugaðu hlutinn sem færslan keyrir og uppsetningu tímasetningar.';
     begin
         Parts.AddScheduledEntryErrors(Errors);
-        Parts.AddRuntimeError(Errors, 'The entry is blocked (Business Central''s TestField error on Blocked).', 'Unblock the entry first.');
-        Parts.AddRuntimeError(Errors, 'The scheduling API call or the local scheduling fails.', 'Check the entry''s client credentials and the scheduler setup.');
+        Parts.AddRuntimeError(Errors, BlockedLbl, BlockedFixLbl);
+        Parts.AddRuntimeError(Errors, FailsLbl, FailsFixLbl);
         exit(true);
     end;
 
     procedure GetEffect(var Effect: JsonObject): Boolean
     var
         Parts: Codeunit "Orch B1 Contract Parts ori";
+        EffectLbl: Label 'Rebuilds the Job Queue schedule of the orchestrator entry. The Job Queue Entry is deleted and created again in the session of the caller.', Comment = 'is-IS=Endurbyggir vinnsluraðartímasetningu áætlunarfærslunnar. Vinnsluraðarfærslunni er eytt og hún stofnuð aftur í lotu þess sem kallar.';
     begin
-        Effect := Parts.CommittingEffect('Rebuilds the Job Queue schedule of the orchestrator entry. With client credentials the scheduling API commits the change in its own session; otherwise the Job Queue Entry is deleted and created again.', false);
+        Effect := Parts.CommittingEffect(EffectLbl, false);
         exit(true);
     end;
 
@@ -120,7 +125,7 @@ codeunit 10035581 "SE Schedule Msg ori" implements "Msg Interface ori", "Msg Dis
     begin
         Steps.Add(ContractMgt.WorkflowStep('Orchestrator.Entry.Register', 'Bring a Job Queue Entry under orchestrator control, or skip this when the orchestrator entry already exists.'));
         Steps.Add(ContractMgt.WorkflowStep('Data.Records.Set', 'To resume a blocked entry, ask an administrator to set Blocked = false on the Scheduled Entry Card in Business Central. Data.Records.Set remains subject to the change log write guard.'));
-        Steps.Add(ContractMgt.WorkflowStep('Orchestrator.Entry.Schedule', 'Rebuild its Job Queue schedule with data.id = the Scheduled Entry row''s SystemId, not its ID primary key. A future earliest start can defer queue creation.'));
+        Steps.Add(ContractMgt.WorkflowStep('Orchestrator.Entry.Schedule', 'Rebuild its Job Queue schedule with data.id = the Scheduled Entry row''s SystemId, not its ID primary key. The Job Queue Entry is created immediately, also for a future earliest start; it then runs at that start, not before.'));
         Steps.Add(ContractMgt.WorkflowStep('Orchestrator.Status.Get', 'Check that the orchestrator itself is running.'));
         Workflow.Add('steps', Steps);
         exit(true);
@@ -141,8 +146,13 @@ codeunit 10035581 "SE Schedule Msg ori" implements "Msg Interface ori", "Msg Dis
     end;
 
     procedure GetNotes(var Notes: Text): Boolean
+    var
+        PauseLbl: Label 'To pause, ask an administrator to set Blocked = true on the Scheduled Entry Card in Business Central. Generic writes to ID and Blocked remain under the change log write guard. This deletes the linked Job Queue Entry, not the schedule row. Never write or delete the Job Queue Entry directly. Confirm Blocked = true, Scheduled = false and zero matching Job Queue Entry rows with Data.Records.Get.', Comment = 'is-IS=Til að gera hlé skaltu biðja stjórnanda um að stilla Blocked = true á Scheduled Entry Card í Business Central. Almennar skrifaðgerðir á ID og Blocked eru áfram undir skrifvörn breytingaskrár. Þetta eyðir tengdri vinnsluraðarfærslu, ekki tímasetningarlínunni. Skrifaðu aldrei í vinnsluraðarfærsluna eða eyddu henni beint. Staðfestu Blocked = true, Scheduled = false og engar samsvarandi vinnsluraðarfærslur með Data.Records.Get.';
+        ResumeLbl: Label 'To resume, ask an administrator to clear Blocked = false on the Scheduled Entry Card in Business Central, then call Orchestrator.Entry.Schedule with data.id = the schedule row''s SystemId, not its ID. Blocked entries are refused.', Comment = 'is-IS=Til að halda áfram skaltu biðja stjórnanda um að hreinsa Blocked = false á Scheduled Entry Card í Business Central og kalla síðan á Orchestrator.Entry.Schedule með data.id = SystemId tímasetningarlínunnar, ekki ID hennar. Læstum færslum er hafnað.';
+        BuildLbl: Label 'The Job Queue Entry is deleted and created again at once from the entry''s recurrence, also when its earliest start lies in the future: the new Job Queue Entry exists immediately and runs at that earliest start, not before.', Comment = 'is-IS=Vinnsluraðarfærslunni er eytt og hún stofnuð strax aftur út frá endurtekningu færslunnar, einnig þegar fyrsti upphafstími hennar er í framtíðinni: nýja vinnsluraðarfærslan er til strax og keyrir á þeim upphafstíma, ekki fyrr.';
+        OwnerLbl: Label 'The Job Queue Entry is created in the session of the caller; it is then owned by the entry''s configured Job Queue User ID when one is set, otherwise by the user who scheduled it, and that user''s rights apply to the background run.', Comment = 'is-IS=Vinnsluraðarfærslan er stofnuð í lotu þess sem kallar; hún er þá í eigu vinnsluraðarnotanda færslunnar (Job Queue User ID) ef hann er stilltur, annars þess notanda sem tímasetti hana, og réttindi þess notanda gilda fyrir bakgrunnskeyrsluna.';
     begin
-        Notes := 'To pause, ask an administrator to set Blocked = true on the Scheduled Entry Card in Business Central. Generic writes to ID and Blocked remain under the change log write guard. This deletes the linked Job Queue Entry, not the schedule row. Never write or delete the Job Queue Entry directly. Confirm Blocked = true, Scheduled = false and zero matching Job Queue Entry rows with Data.Records.Get. To resume, ask an administrator to clear Blocked = false on the Scheduled Entry Card in Business Central, then call Orchestrator.Entry.Schedule with data.id = the schedule row''s SystemId, not its ID. Blocked entries are refused. With client credentials the update goes through the scheduling API. Without them the Job Queue Entry is deleted and created again from the entry''s recurrence when its earliest start has passed; when it lies in the future the Job Queue Entry is only deleted and the orchestrator management job creates it later.';
+        Notes := PauseLbl + ' ' + ResumeLbl + ' ' + BuildLbl + ' ' + OwnerLbl;
         exit(true);
     end;
 

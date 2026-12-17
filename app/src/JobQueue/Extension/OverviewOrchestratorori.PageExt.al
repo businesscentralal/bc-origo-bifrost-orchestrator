@@ -15,7 +15,7 @@ pageextension 10035538 "Overview Orchestrator ori" extends "Bifrost ori"
                 Caption = 'Bifrost Orchestrator Setup', Comment = 'is-IS=Uppsetning Bifröst stjórnanda';
                 Image = Setup;
                 RunObject = page "Scheduler Setup ori";
-                ToolTip = 'Configure Bifrost Orchestrator: job queue scheduling, playbooks, client credentials and secrets.', Comment = 'is-IS=Stilla Bifröst stjórnandann: tímasetningu vinnsluraða, keðjur, auðkenni biðlara og leyndarmál.';
+                ToolTip = 'Configure Bifrost Orchestrator: job queue scheduling, playbooks and secrets.', Comment = 'is-IS=Stilla Bifröst stjórnandann: tímasetningu vinnsluraða, keðjur og leyndarmál.';
             }
             action(Playbooks)
             {

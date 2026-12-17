@@ -1,8 +1,7 @@
 namespace Origo.Bifrost.Orchestrator;
 
 /// <summary>
-/// List page for managing Client Credentials records. The Secrets column reports whether both the
-/// client id and the client secret of the row have been entered in the Bifröst secret store.
+/// Retired list of Client Credentials records (code and description only). The feature is removed (#350).
 /// </summary>
 page 10035546 "Credentials List ori"
 {
@@ -17,6 +16,9 @@ page 10035546 "Credentials List ori"
     ShowFilter = false;
     Editable = false;
     LinksAllowed = false;
+    ObsoleteState = Pending;
+    ObsoleteReason = 'The Client Credentials feature is removed with the Orchestrator API pages (#331); scheduling runs in-process.';
+    ObsoleteTag = '28.0.9.0';
 
     layout
     {
@@ -34,34 +36,7 @@ page 10035546 "Credentials List ori"
                     ApplicationArea = All;
                     ToolTip = 'Specifies a description for this client credential pair.', Comment = 'is-IS=Tilgreinir lýsingu á þessu auðkennispari.';
                 }
-                field(SecretsStatusField; SecretsStatus)
-                {
-                    ApplicationArea = All;
-                    Caption = 'Secrets', Comment = 'is-IS=Leyndarmál';
-                    Editable = false;
-                    StyleExpr = SecretsStyleExpr;
-                    ToolTip = 'Specifies whether both the client id and the client secret have been entered. Open the card to enter them.', Comment = 'is-IS=Tilgreinir hvort bæði biðlaraauðkenni og leyniorð biðlara hafi verið skráð. Opnaðu spjaldið til að skrá þau.';
-                }
             }
         }
     }
-
-    var
-        SecretsStatus: Text;
-        SecretsStyleExpr: Text;
-        AttentionStyleTok: Label 'Unfavorable', Locked = true;
-        FavorableStyleTok: Label 'Favorable', Locked = true;
-        NotSetLbl: Label 'Not set', Comment = 'is-IS=Ekki skráð';
-        SetLbl: Label 'Set', Comment = 'is-IS=Skráð';
-
-    trigger OnAfterGetRecord()
-    begin
-        if Rec.IsComplete() then begin
-            SecretsStatus := SetLbl;
-            SecretsStyleExpr := FavorableStyleTok;
-            exit;
-        end;
-        SecretsStatus := NotSetLbl;
-        SecretsStyleExpr := AttentionStyleTok;
-    end;
 }
