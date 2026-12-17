@@ -4221,6 +4221,12 @@
           <note from="Developer" annotates="general" priority="2">is-IS=Opnaðu **Töfluafritun - vörpun**, veldu uppruna- og viðtökutöflur og opnaðu síðan **Reitavörpun afritunar** til að skilgreina reglurnar. Síðan og Data.Records.Set nota sömu reglur. Fylgdu leiðbeiningunum um töfluvörpun og ákvörðunartrénu fyrir yfirtöku: Orchestrator.CopyMapping.Preview, leiðréttu villur og keyrðu síðan Orchestrator.CopyMapping.Run með útgáfu og væntum fjölda úr forskoðuninni (mest 5000 upprunafærslur í hverri keyrslu nema kallið komi í gegnum miðlarann, keðjuskref eða MCP; ytra tímamark gildir áfram; Orchestrator.CopyMapping.Enqueue aðeins fyrir opna vörpun þegar slökkt er á uppsetningarham). Fylgstu með framvindu með Orchestrator.CopyRun.Get. Afritunin skilar fjölda og villum án þess að birta reitagildi á vinnusvæði keðju eða í skrefaskrá.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit Help ori - Method BuildCopyMappingAndTransformGuide - NamedType CopyRulesGuideLbl</note>
         </trans-unit>
+        <trans-unit id="Codeunit 293043543 - Method 4282556015 - NamedType 4076611731" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Who owns a restarted or scheduled entry → the call runs in the caller's session; the Job Queue Entry is then owned by the entry's configured Job Queue User ID when set, otherwise by the user who scheduled or restarted it, and that user's rights apply to the background run.</source>
+          <target>Hver á endurræsta eða tímasetta færslu → kallið keyrir í lotu þess sem kallar; vinnsluraðarfærslan er þá í eigu vinnsluraðarnotanda færslunnar (Job Queue User ID) ef hann er stilltur, annars þess notanda sem tímasetti hana eða endurræsti, og réttindi þess notanda gilda fyrir bakgrunnskeyrsluna.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Hver á endurræsta eða tímasetta færslu → kallið keyrir í lotu þess sem kallar; vinnsluraðarfærslan er þá í eigu vinnsluraðarnotanda færslunnar (Job Queue User ID) ef hann er stilltur, annars þess notanda sem tímasetti hana eða endurræsti, og réttindi þess notanda gilda fyrir bakgrunnskeyrsluna.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Help ori - Method BuildOverview - NamedType OwnerGuideLbl</note>
+        </trans-unit>
         <trans-unit id="Codeunit 293043543 - Method 4282556015 - NamedType 2270736487" size-unit="char" translate="yes" xml:space="preserve">
           <source>Preview seeded workspace (_sys dates, _who user context; with `playbookCode`, _sys.lastRun and _sys.lastSuccessfulRun of that playbook)</source>
           <target>Forskoða upphafsstillt vinnusvæði (_sys dagsetningar, _who notandasamhengi; með `playbookCode` einnig _sys.lastRun og _sys.lastSuccessfulRun þeirrar verkáætlunar)</target>
@@ -4330,9 +4336,9 @@
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit Orchestrator App Status ori - NamedType OpenSetupTxt</note>
         </trans-unit>
         <trans-unit id="Codeunit 1444206753 - NamedType 2699712375" size-unit="char" translate="yes" xml:space="preserve">
-          <source>Setup readiness checks the setup record and configured Job Queue user. Use Orchestrator.Status.Get for running status. Notifications and client credentials are optional.</source>
-          <target>Staða uppsetningar byggist á uppsetningarfærslu og völdum notanda vinnsluraða. Notaðu Orchestrator.Status.Get fyrir keyrslustöðu. Tilkynningar og biðlaraauðkenni eru valfrjáls.</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=Staða uppsetningar byggist á uppsetningarfærslu og völdum notanda vinnsluraða. Notaðu Orchestrator.Status.Get fyrir keyrslustöðu. Tilkynningar og biðlaraauðkenni eru valfrjáls.</note>
+          <source>Setup readiness checks the setup record and configured Job Queue user. Use Orchestrator.Status.Get for running status. Notifications are optional.</source>
+          <target>Staða uppsetningar byggist á uppsetningarfærslu og völdum notanda vinnsluraða. Notaðu Orchestrator.Status.Get fyrir keyrslustöðu. Tilkynningar eru valfrjálsar.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Staða uppsetningar byggist á uppsetningarfærslu og völdum notanda vinnsluraða. Notaðu Orchestrator.Status.Get fyrir keyrslustöðu. Tilkynningar eru valfrjálsar.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit Orchestrator App Status ori - NamedType SetupScopeTxt</note>
         </trans-unit>
         <trans-unit id="Codeunit 1444206753 - NamedType 3290405335" size-unit="char" translate="yes" xml:space="preserve">
@@ -6525,18 +6531,6 @@
           <note from="Developer" annotates="general" priority="2">%1 = Last Run DateTime, %2 = New Run DateTime, %3 = Skip Boolean, is-IS=Síðasta keyrsla: %1, Næsta keyrsla: %2, Sleppa: %3</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit Schedule Calc ori - Method JobQueueDispatcher_OnBeforeRun - NamedType ActivityDescriptionTok</note>
         </trans-unit>
-        <trans-unit id="Codeunit 2690727118 - NamedType 909536863" size-unit="char" translate="yes" xml:space="preserve">
-          <source>No response received from API call for orchestrator entry %1.</source>
-          <target>Ekkert svar barst frá API-kalli fyrir vinnsluraðarafærslu %1.</target>
-          <note from="Developer" annotates="general" priority="2">%1 = Orchestrator Entry ID||is-IS=Ekkert svar barst frá API-kalli fyrir vinnsluraðarafærslu %1.</note>
-          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Scheduler API Client ori - NamedType ApiCallNoResponseErr</note>
-        </trans-unit>
-        <trans-unit id="Codeunit 2690727118 - NamedType 4288808506" size-unit="char" translate="yes" xml:space="preserve">
-          <source>Failed to acquire OAuth2 token for client credentials code %1.</source>
-          <target>Ekki tókst að sækja OAuth2-tóka fyrir auðkenniskóða %1.</target>
-          <note from="Developer" annotates="general" priority="2">%1 = Client Credentials Code||is-IS=Ekki tókst að sækja OAuth2-tóka fyrir auðkenniskóða %1.</note>
-          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Scheduler API Client ori - NamedType FailedToAcquireTokenErr</note>
-        </trans-unit>
         <trans-unit id="Codeunit 644407197 - NamedType 269697657" maxwidth="30" size-unit="char" translate="yes" xml:space="preserve">
           <source>Job Queue Orchestrator</source>
           <target>Vinnsluraðari</target>
@@ -6741,11 +6735,47 @@
           <note from="Developer" annotates="general" priority="2">is-IS=Endurræsa áætlunarfærslu sem mistókst eða er í bið.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit SE Restart Msg ori - Method GetDescription - NamedType DescriptionLbl</note>
         </trans-unit>
+        <trans-unit id="Codeunit 1382261728 - Method 1479631707 - NamedType 1113862135" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Requeues the orchestrator entry and applies its retry and notification rules. An e-mail restart notification commits before it is sent, and a Telegram notification is sent outside this transaction.</source>
+          <target>Setur áætlunarfærsluna aftur í bið og beitir endurtekningar- og tilkynningarreglum hennar. Tilkynning í tölvupósti er vistuð áður en hún er send og Telegram-tilkynning er send utan þessarar færslu.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Setur áætlunarfærsluna aftur í bið og beitir endurtekningar- og tilkynningarreglum hennar. Tilkynning í tölvupósti er vistuð áður en hún er send og Telegram-tilkynning er send utan þessarar færslu.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit SE Restart Msg ori - Method GetEffect - NamedType EffectLbl</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 1382261728 - Method 1158096087 - NamedType 1099816504" size-unit="char" translate="yes" xml:space="preserve">
+          <source>The Job Queue Entry cannot be restarted or created.</source>
+          <target>Ekki er hægt að endurræsa eða stofna vinnsluraðarfærsluna.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Ekki er hægt að endurræsa eða stofna vinnsluraðarfærsluna.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit SE Restart Msg ori - Method GetErrors - NamedType CannotRestartLbl</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 1382261728 - Method 1158096087 - NamedType 2253160877" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Check the entry's object to run and the scheduler setup.</source>
+          <target>Athugaðu hlutinn sem færslan keyrir og uppsetningu tímasetningar.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Athugaðu hlutinn sem færslan keyrir og uppsetningu tímasetningar.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit SE Restart Msg ori - Method GetErrors - NamedType CannotRestartFixLbl</note>
+        </trans-unit>
         <trans-unit id="Codeunit 1382261728 - Method 1027590672 - NamedType 1290244428" size-unit="char" translate="yes" xml:space="preserve">
           <source>restart orchestrator entry, retry entry, requeue entry, restart failed schedule</source>
           <target>endurræsa áætlunarfærslu, reyna færslu aftur, setja færslu aftur í bið, endurræsa bilaða áætlun</target>
           <note from="Developer" annotates="general" priority="2">is-IS=endurræsa áætlunarfærslu, reyna færslu aftur, setja færslu aftur í bið, endurræsa bilaða áætlun</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit SE Restart Msg ori - Method GetKeywords - NamedType KeywordsLbl</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 1382261728 - Method 3650283039 - NamedType 2344026547" size-unit="char" translate="yes" xml:space="preserve">
+          <source>What happens depends on the entry's Job Queue Entry: **Error**: restarted unless the retry policy forbids it (Never, or ThreeTimes after three errors since the last success); the error counter goes up and the restart notification is sent. **On Hold**: set to Ready. **Ready or In Process**: left alone; the error counter is reset. **None**: one is created when the entry's earliest start has passed.</source>
+          <target>Hvað gerist fer eftir vinnsluraðarfærslu áætlunarfærslunnar: **Error**: endurræst nema endurtekningarstefnan banni það (Never, eða ThreeTimes eftir þrjár villur frá síðasta árangri); villuteljarinn hækkar og endurræsingartilkynning er send. **On Hold**: sett í Ready. **Ready eða In Process**: látin vera; villuteljarinn er núllstilltur. **None**: ný er stofnuð þegar fyrsti upphafstími færslunnar er liðinn.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Hvað gerist fer eftir vinnsluraðarfærslu áætlunarfærslunnar: **Error**: endurræst nema endurtekningarstefnan banni það (Never, eða ThreeTimes eftir þrjár villur frá síðasta árangri); villuteljarinn hækkar og endurræsingartilkynning er send. **On Hold**: sett í Ready. **Ready eða In Process**: látin vera; villuteljarinn er núllstilltur. **None**: ný er stofnuð þegar fyrsti upphafstími færslunnar er liðinn.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit SE Restart Msg ori - Method GetNotes - NamedType NotesLbl</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 1382261728 - Method 3650283039 - NamedType 3230719157" size-unit="char" translate="yes" xml:space="preserve">
+          <source>The restart runs in the session of the caller; the entry is then owned by its configured Job Queue User ID when one is set, otherwise by the user who restarted it, and that user's rights apply to the background run.</source>
+          <target>Endurræsingin keyrir í lotu þess sem kallar; færslan er þá í eigu vinnsluraðarnotanda sínum (Job Queue User ID) ef hann er stilltur, annars þess notanda sem endurræsti hana, og réttindi þess notanda gilda fyrir bakgrunnskeyrsluna.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Endurræsingin keyrir í lotu þess sem kallar; færslan er þá í eigu vinnsluraðarnotanda sínum (Job Queue User ID) ef hann er stilltur, annars þess notanda sem endurræsti hana, og réttindi þess notanda gilda fyrir bakgrunnskeyrsluna.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit SE Restart Msg ori - Method GetNotes - NamedType OwnerLbl</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 1382261728 - Method 3650283039 - NamedType 2001232080" size-unit="char" translate="yes" xml:space="preserve">
+          <source>The answer is the same in every case. Use Orchestrator.Entry.Run to run once without touching the schedule.</source>
+          <target>Svarið er það sama í öllum tilvikum. Notaðu Orchestrator.Entry.Run til að keyra einu sinni án þess að breyta tímasetningunni.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Svarið er það sama í öllum tilvikum. Notaðu Orchestrator.Entry.Run til að keyra einu sinni án þess að breyta tímasetningunni.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit SE Restart Msg ori - Method GetNotes - NamedType SameAnswerLbl</note>
         </trans-unit>
         <trans-unit id="Codeunit 1382261728 - Method 79446908 - NamedType 895773054" size-unit="char" translate="yes" xml:space="preserve">
           <source>Restart a failed or held orchestrator entry according to its retry policy. Writes. Use Orchestrator.Entry.Run for a one-time foreground run.</source>
@@ -6777,11 +6807,65 @@
           <note from="Developer" annotates="general" priority="2">is-IS=Endurbyggja vinnsluraðaráætlun áætlunarfærslu.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit SE Schedule Msg ori - Method GetDescription - NamedType DescriptionLbl</note>
         </trans-unit>
+        <trans-unit id="Codeunit 3024542026 - Method 1479631707 - NamedType 1113862135" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Rebuilds the Job Queue schedule of the orchestrator entry. The Job Queue Entry is deleted and created again in the session of the caller.</source>
+          <target>Endurbyggir vinnsluraðartímasetningu áætlunarfærslunnar. Vinnsluraðarfærslunni er eytt og hún stofnuð aftur í lotu þess sem kallar.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Endurbyggir vinnsluraðartímasetningu áætlunarfærslunnar. Vinnsluraðarfærslunni er eytt og hún stofnuð aftur í lotu þess sem kallar.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit SE Schedule Msg ori - Method GetEffect - NamedType EffectLbl</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 3024542026 - Method 1158096087 - NamedType 4221581950" size-unit="char" translate="yes" xml:space="preserve">
+          <source>The entry is blocked (Business Central's TestField error on Blocked).</source>
+          <target>Færslan er læst (TestField-villa Business Central á Blocked).</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Færslan er læst (TestField-villa Business Central á Blocked).</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit SE Schedule Msg ori - Method GetErrors - NamedType BlockedLbl</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 3024542026 - Method 1158096087 - NamedType 950245239" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Unblock the entry first.</source>
+          <target>Opnaðu færsluna fyrst.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Opnaðu færsluna fyrst.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit SE Schedule Msg ori - Method GetErrors - NamedType BlockedFixLbl</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 3024542026 - Method 1158096087 - NamedType 4087767357" size-unit="char" translate="yes" xml:space="preserve">
+          <source>The local scheduling fails.</source>
+          <target>Staðbundin tímasetning mistekst.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Staðbundin tímasetning mistekst.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit SE Schedule Msg ori - Method GetErrors - NamedType FailsLbl</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 3024542026 - Method 1158096087 - NamedType 2892384416" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Check the entry's object to run and the scheduler setup.</source>
+          <target>Athugaðu hlutinn sem færslan keyrir og uppsetningu tímasetningar.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Athugaðu hlutinn sem færslan keyrir og uppsetningu tímasetningar.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit SE Schedule Msg ori - Method GetErrors - NamedType FailsFixLbl</note>
+        </trans-unit>
         <trans-unit id="Codeunit 3024542026 - Method 1027590672 - NamedType 1290244428" size-unit="char" translate="yes" xml:space="preserve">
           <source>schedule entry, reschedule entry, rebuild job queue schedule, run entry now</source>
           <target>áætlun færslu, enduráætlun færslu, endurbyggja vinnsluraðaráætlun, keyra færslu núna</target>
           <note from="Developer" annotates="general" priority="2">is-IS=áætlun færslu, enduráætlun færslu, endurbyggja vinnsluraðaráætlun, keyra færslu núna</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit SE Schedule Msg ori - Method GetKeywords - NamedType KeywordsLbl</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 3024542026 - Method 3650283039 - NamedType 3411495380" size-unit="char" translate="yes" xml:space="preserve">
+          <source>To pause, ask an administrator to set Blocked = true on the Scheduled Entry Card in Business Central. Generic writes to ID and Blocked remain under the change log write guard. This deletes the linked Job Queue Entry, not the schedule row. Never write or delete the Job Queue Entry directly. Confirm Blocked = true, Scheduled = false and zero matching Job Queue Entry rows with Data.Records.Get.</source>
+          <target>Til að gera hlé skaltu biðja stjórnanda um að stilla Blocked = true á Scheduled Entry Card í Business Central. Almennar skrifaðgerðir á ID og Blocked eru áfram undir skrifvörn breytingaskrár. Þetta eyðir tengdri vinnsluraðarfærslu, ekki tímasetningarlínunni. Skrifaðu aldrei í vinnsluraðarfærsluna eða eyddu henni beint. Staðfestu Blocked = true, Scheduled = false og engar samsvarandi vinnsluraðarfærslur með Data.Records.Get.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Til að gera hlé skaltu biðja stjórnanda um að stilla Blocked = true á Scheduled Entry Card í Business Central. Almennar skrifaðgerðir á ID og Blocked eru áfram undir skrifvörn breytingaskrár. Þetta eyðir tengdri vinnsluraðarfærslu, ekki tímasetningarlínunni. Skrifaðu aldrei í vinnsluraðarfærsluna eða eyddu henni beint. Staðfestu Blocked = true, Scheduled = false og engar samsvarandi vinnsluraðarfærslur með Data.Records.Get.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit SE Schedule Msg ori - Method GetNotes - NamedType PauseLbl</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 3024542026 - Method 3650283039 - NamedType 1639001813" size-unit="char" translate="yes" xml:space="preserve">
+          <source>To resume, ask an administrator to clear Blocked = false on the Scheduled Entry Card in Business Central, then call Orchestrator.Entry.Schedule with data.id = the schedule row's SystemId, not its ID. Blocked entries are refused.</source>
+          <target>Til að halda áfram skaltu biðja stjórnanda um að hreinsa Blocked = false á Scheduled Entry Card í Business Central og kalla síðan á Orchestrator.Entry.Schedule með data.id = SystemId tímasetningarlínunnar, ekki ID hennar. Læstum færslum er hafnað.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Til að halda áfram skaltu biðja stjórnanda um að hreinsa Blocked = false á Scheduled Entry Card í Business Central og kalla síðan á Orchestrator.Entry.Schedule með data.id = SystemId tímasetningarlínunnar, ekki ID hennar. Læstum færslum er hafnað.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit SE Schedule Msg ori - Method GetNotes - NamedType ResumeLbl</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 3024542026 - Method 3650283039 - NamedType 3067011864" size-unit="char" translate="yes" xml:space="preserve">
+          <source>The Job Queue Entry is deleted and created again at once from the entry's recurrence, also when its earliest start lies in the future: the new Job Queue Entry exists immediately and runs at that earliest start, not before.</source>
+          <target>Vinnsluraðarfærslunni er eytt og hún stofnuð strax aftur út frá endurtekningu færslunnar, einnig þegar fyrsti upphafstími hennar er í framtíðinni: nýja vinnsluraðarfærslan er til strax og keyrir á þeim upphafstíma, ekki fyrr.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Vinnsluraðarfærslunni er eytt og hún stofnuð strax aftur út frá endurtekningu færslunnar, einnig þegar fyrsti upphafstími hennar er í framtíðinni: nýja vinnsluraðarfærslan er til strax og keyrir á þeim upphafstíma, ekki fyrr.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit SE Schedule Msg ori - Method GetNotes - NamedType BuildLbl</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 3024542026 - Method 3650283039 - NamedType 3230719157" size-unit="char" translate="yes" xml:space="preserve">
+          <source>The Job Queue Entry is created in the session of the caller; it is then owned by the entry's configured Job Queue User ID when one is set, otherwise by the user who scheduled it, and that user's rights apply to the background run.</source>
+          <target>Vinnsluraðarfærslan er stofnuð í lotu þess sem kallar; hún er þá í eigu vinnsluraðarnotanda færslunnar (Job Queue User ID) ef hann er stilltur, annars þess notanda sem tímasetti hana, og réttindi þess notanda gilda fyrir bakgrunnskeyrsluna.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Vinnsluraðarfærslan er stofnuð í lotu þess sem kallar; hún er þá í eigu vinnsluraðarnotanda færslunnar (Job Queue User ID) ef hann er stilltur, annars þess notanda sem tímasetti hana, og réttindi þess notanda gilda fyrir bakgrunnskeyrsluna.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit SE Schedule Msg ori - Method GetNotes - NamedType OwnerLbl</note>
         </trans-unit>
         <trans-unit id="Codeunit 3024542026 - Method 79446908 - NamedType 895773054" size-unit="char" translate="yes" xml:space="preserve">
           <source>Rebuild the Job Queue schedule of an orchestrator entry from its recurrence settings. Writes. A blocked entry is refused. Use Orchestrator.Entry.Run for a foreground run that leaves the schedule intact.</source>
@@ -6794,18 +6878,6 @@
           <target>Telegram-vélmennislykill hefur ekki verið skráður. Opnaðu uppsetningu Bifröst stjórnandans og skráðu hann.</target>
           <note from="Developer" annotates="general" priority="2">is-IS=Telegram-vélmennislykill hefur ekki verið skráður. Opnaðu uppsetningu Bifröst stjórnandans og skráðu hann.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit Secrets ori - NamedType BotTokenNotSetErr</note>
-        </trans-unit>
-        <trans-unit id="Codeunit 4100043099 - NamedType 3987857436" size-unit="char" translate="yes" xml:space="preserve">
-          <source>OAuth 2.0 client id of client credentials %1.</source>
-          <target>OAuth 2.0 biðlaraauðkenni fyrir auðkenni biðlara %1.</target>
-          <note from="Developer" annotates="general" priority="2">%1 = client credentials code, is-IS=OAuth 2.0 biðlaraauðkenni fyrir auðkenni biðlara %1.</note>
-          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Secrets ori - NamedType ClientIdDescriptionLbl</note>
-        </trans-unit>
-        <trans-unit id="Codeunit 4100043099 - NamedType 1435138637" size-unit="char" translate="yes" xml:space="preserve">
-          <source>OAuth 2.0 client secret of client credentials %1.</source>
-          <target>OAuth 2.0 leyniorð biðlara fyrir auðkenni biðlara %1.</target>
-          <note from="Developer" annotates="general" priority="2">%1 = client credentials code, is-IS=OAuth 2.0 leyniorð biðlara fyrir auðkenni biðlara %1.</note>
-          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Secrets ori - NamedType ClientSecretDescriptionLbl</note>
         </trans-unit>
         <trans-unit id="Codeunit 4100043099 - NamedType 3684101241" size-unit="char" translate="yes" xml:space="preserve">
           <source>Telegram bot token used to send Bifrost Orchestrator notifications.</source>
@@ -7659,24 +7731,6 @@
           <note from="Developer" annotates="general" priority="2">is-IS=Spjald auðkenni biðlara</note>
           <note from="Xliff Generator" annotates="general" priority="3">Page Credentials Card ori - Property Caption</note>
         </trans-unit>
-        <trans-unit id="Page 3564186828 - NamedType 444195844" size-unit="char" translate="yes" xml:space="preserve">
-          <source>Remove the stored client id and client secret of client credentials %1?</source>
-          <target>Fjarlægja geymt biðlaraauðkenni og leyniorð biðlara fyrir auðkenni biðlara %1?</target>
-          <note from="Developer" annotates="general" priority="2">%1 = client credentials code, is-IS=Fjarlægja geymt biðlaraauðkenni og leyniorð biðlara fyrir auðkenni biðlara %1?</note>
-          <note from="Xliff Generator" annotates="general" priority="3">Page Credentials Card ori - NamedType ConfirmClearSecretsQst</note>
-        </trans-unit>
-        <trans-unit id="Page 3564186828 - NamedType 1999041823" size-unit="char" translate="yes" xml:space="preserve">
-          <source>Not set</source>
-          <target>Ekki skráð</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=Ekki skráð</note>
-          <note from="Xliff Generator" annotates="general" priority="3">Page Credentials Card ori - NamedType NotSetLbl</note>
-        </trans-unit>
-        <trans-unit id="Page 3564186828 - NamedType 1653650412" size-unit="char" translate="yes" xml:space="preserve">
-          <source>Set</source>
-          <target>Skráð</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=Skráð</note>
-          <note from="Xliff Generator" annotates="general" priority="3">Page Credentials Card ori - NamedType SetLbl</note>
-        </trans-unit>
         <trans-unit id="Page 3564186828 - Control 2445482498 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
           <source>General</source>
           <target>Almennt</target>
@@ -7695,101 +7749,11 @@
           <note from="Developer" annotates="general" priority="2">is-IS=Tilgreinir lýsingu á þessu auðkennispari.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Page Credentials Card ori - Control Description - Property ToolTip</note>
         </trans-unit>
-        <trans-unit id="Page 3564186828 - Control 1446995958 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
-          <source>Secrets</source>
-          <target>Leyndarmál</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=Leyndarmál</note>
-          <note from="Xliff Generator" annotates="general" priority="3">Page Credentials Card ori - Control SecretsGroup - Property Caption</note>
-        </trans-unit>
-        <trans-unit id="Page 3564186828 - Control 2047962726 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
-          <source>Specifies whether the OAuth 2.0 client id has been entered. Use Set Client ID to enter it.</source>
-          <target>Tilgreinir hvort OAuth 2.0 biðlaraauðkenni hafi verið skráð. Notaðu Skrá auðkenni biðlara til að skrá það.</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=Tilgreinir hvort OAuth 2.0 biðlaraauðkenni hafi verið skráð. Notaðu Skrá auðkenni biðlara til að skrá það.</note>
-          <note from="Xliff Generator" annotates="general" priority="3">Page Credentials Card ori - Control ClientIdStatusField - Property ToolTip</note>
-        </trans-unit>
-        <trans-unit id="Page 3564186828 - Control 2047962726 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
-          <source>Client ID</source>
-          <target>Auðkenni biðlara</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=Auðkenni biðlara</note>
-          <note from="Xliff Generator" annotates="general" priority="3">Page Credentials Card ori - Control ClientIdStatusField - Property Caption</note>
-        </trans-unit>
-        <trans-unit id="Page 3564186828 - Control 1029388635 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
-          <source>Specifies whether the OAuth 2.0 client secret has been entered. Use Set Client Secret to enter it.</source>
-          <target>Tilgreinir hvort OAuth 2.0 leyniorð biðlara hafi verið skráð. Notaðu Skrá leyniorð biðlara til að skrá það.</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=Tilgreinir hvort OAuth 2.0 leyniorð biðlara hafi verið skráð. Notaðu Skrá leyniorð biðlara til að skrá það.</note>
-          <note from="Xliff Generator" annotates="general" priority="3">Page Credentials Card ori - Control ClientSecretStatusField - Property ToolTip</note>
-        </trans-unit>
-        <trans-unit id="Page 3564186828 - Control 1029388635 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
-          <source>Client Secret</source>
-          <target>Leyniorð biðlara</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=Leyniorð biðlara</note>
-          <note from="Xliff Generator" annotates="general" priority="3">Page Credentials Card ori - Control ClientSecretStatusField - Property Caption</note>
-        </trans-unit>
-        <trans-unit id="Page 3564186828 - Action 1040269973 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
-          <source>Secrets</source>
-          <target>Leyndarmál</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=Leyndarmál</note>
-          <note from="Xliff Generator" annotates="general" priority="3">Page Credentials Card ori - Action SecretActions - Property Caption</note>
-        </trans-unit>
-        <trans-unit id="Page 3564186828 - Action 3929932560 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
-          <source>Remove the stored client id and client secret of this credential pair.</source>
-          <target>Fjarlægja geymt biðlaraauðkenni og leyniorð biðlara fyrir þetta auðkennispar.</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=Fjarlægja geymt biðlaraauðkenni og leyniorð biðlara fyrir þetta auðkennispar.</note>
-          <note from="Xliff Generator" annotates="general" priority="3">Page Credentials Card ori - Action ClearSecrets - Property ToolTip</note>
-        </trans-unit>
-        <trans-unit id="Page 3564186828 - Action 3929932560 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
-          <source>Clear Secrets</source>
-          <target>Hreinsa leyndarmál</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=Hreinsa leyndarmál</note>
-          <note from="Xliff Generator" annotates="general" priority="3">Page Credentials Card ori - Action ClearSecrets - Property Caption</note>
-        </trans-unit>
-        <trans-unit id="Page 3564186828 - Action 2849609834 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
-          <source>Enter the OAuth 2.0 client id. The value is stored in the Bifrost secret store and is never shown again.</source>
-          <target>Skrá OAuth 2.0 biðlaraauðkenni. Gildið er geymt í leyndarmálageymslu Bifröst og er aldrei sýnt aftur.</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=Skrá OAuth 2.0 biðlaraauðkenni. Gildið er geymt í leyndarmálageymslu Bifröst og er aldrei sýnt aftur.</note>
-          <note from="Xliff Generator" annotates="general" priority="3">Page Credentials Card ori - Action SetClientId - Property ToolTip</note>
-        </trans-unit>
-        <trans-unit id="Page 3564186828 - Action 2849609834 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
-          <source>Set Client ID</source>
-          <target>Skrá auðkenni biðlara</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=Skrá auðkenni biðlara</note>
-          <note from="Xliff Generator" annotates="general" priority="3">Page Credentials Card ori - Action SetClientId - Property Caption</note>
-        </trans-unit>
-        <trans-unit id="Page 3564186828 - Action 2167919815 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
-          <source>Enter the OAuth 2.0 client secret. The value is stored in the Bifrost secret store and is never shown again.</source>
-          <target>Skrá OAuth 2.0 leyniorð biðlara. Gildið er geymt í leyndarmálageymslu Bifröst og er aldrei sýnt aftur.</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=Skrá OAuth 2.0 leyniorð biðlara. Gildið er geymt í leyndarmálageymslu Bifröst og er aldrei sýnt aftur.</note>
-          <note from="Xliff Generator" annotates="general" priority="3">Page Credentials Card ori - Action SetClientSecret - Property ToolTip</note>
-        </trans-unit>
-        <trans-unit id="Page 3564186828 - Action 2167919815 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
-          <source>Set Client Secret</source>
-          <target>Skrá leyniorð biðlara</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=Skrá leyniorð biðlara</note>
-          <note from="Xliff Generator" annotates="general" priority="3">Page Credentials Card ori - Action SetClientSecret - Property Caption</note>
-        </trans-unit>
-        <trans-unit id="Page 3564186828 - Action 3383493608 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
-          <source>Process</source>
-          <target>Vinna</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=Vinna</note>
-          <note from="Xliff Generator" annotates="general" priority="3">Page Credentials Card ori - Action Category_Process - Property Caption</note>
-        </trans-unit>
         <trans-unit id="Page 1550786570 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
           <source>Client Credentials</source>
           <target>Auðkenni biðlara</target>
           <note from="Developer" annotates="general" priority="2">is-IS=Auðkenni biðlara</note>
           <note from="Xliff Generator" annotates="general" priority="3">Page Credentials List ori - Property Caption</note>
-        </trans-unit>
-        <trans-unit id="Page 1550786570 - NamedType 1999041823" size-unit="char" translate="yes" xml:space="preserve">
-          <source>Not set</source>
-          <target>Ekki skráð</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=Ekki skráð</note>
-          <note from="Xliff Generator" annotates="general" priority="3">Page Credentials List ori - NamedType NotSetLbl</note>
-        </trans-unit>
-        <trans-unit id="Page 1550786570 - NamedType 1653650412" size-unit="char" translate="yes" xml:space="preserve">
-          <source>Set</source>
-          <target>Skráð</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=Skráð</note>
-          <note from="Xliff Generator" annotates="general" priority="3">Page Credentials List ori - NamedType SetLbl</note>
         </trans-unit>
         <trans-unit id="Page 1550786570 - Control 3004954119 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
           <source>Specifies the unique code for this client credential pair.</source>
@@ -7802,18 +7766,6 @@
           <target>Tilgreinir lýsingu á þessu auðkennispari.</target>
           <note from="Developer" annotates="general" priority="2">is-IS=Tilgreinir lýsingu á þessu auðkennispari.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Page Credentials List ori - Control Description - Property ToolTip</note>
-        </trans-unit>
-        <trans-unit id="Page 1550786570 - Control 228036781 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
-          <source>Specifies whether both the client id and the client secret have been entered. Open the card to enter them.</source>
-          <target>Tilgreinir hvort bæði biðlaraauðkenni og leyniorð biðlara hafi verið skráð. Opnaðu spjaldið til að skrá þau.</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=Tilgreinir hvort bæði biðlaraauðkenni og leyniorð biðlara hafi verið skráð. Opnaðu spjaldið til að skrá þau.</note>
-          <note from="Xliff Generator" annotates="general" priority="3">Page Credentials List ori - Control SecretsStatusField - Property ToolTip</note>
-        </trans-unit>
-        <trans-unit id="Page 1550786570 - Control 228036781 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
-          <source>Secrets</source>
-          <target>Leyndarmál</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=Leyndarmál</note>
-          <note from="Xliff Generator" annotates="general" priority="3">Page Credentials List ori - Control SecretsStatusField - Property Caption</note>
         </trans-unit>
         <trans-unit id="Page 104719386 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
           <source>Job Queue Entries API</source>
@@ -9423,12 +9375,6 @@
           <note from="Developer" annotates="general" priority="2">is-IS=Tilgreinir hvort færslan sé lokuð.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Page Sched. Entry Subform ori - Control Blocked - Property ToolTip</note>
         </trans-unit>
-        <trans-unit id="Page 3300858647 - Control 1873319704 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
-          <source>Specifies the Client Credentials Code to use for this orchestrator entry.</source>
-          <target>Tilgreinir kóða auðkenningar.</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=Tilgreinir kóða auðkenningar.</note>
-          <note from="Xliff Generator" annotates="general" priority="3">Page Sched. Entry Subform ori - Control Client Credentials Code - Property ToolTip</note>
-        </trans-unit>
         <trans-unit id="Page 3300858647 - Control 3461834954 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
           <source>Specifies the value of the Description field.</source>
           <target>Tilgreinir lýsingu.</target>
@@ -9879,12 +9825,6 @@
           <note from="Developer" annotates="general" priority="2">is-IS=Tilgreinir hvort vinnsluraðarfærslan sé lokuð.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Page Scheduled Entry Card ori - Control Blocked - Property ToolTip</note>
         </trans-unit>
-        <trans-unit id="Page 2105910135 - Control 1873319704 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
-          <source>Specifies the Client Credentials Code to use for this orchestrator entry.</source>
-          <target>Tilgreinir kóða biðlaraauðkenninga.</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=Tilgreinir kóða biðlaraauðkenninga.</note>
-          <note from="Xliff Generator" annotates="general" priority="3">Page Scheduled Entry Card ori - Control Client Credentials Code - Property ToolTip</note>
-        </trans-unit>
         <trans-unit id="Page 2105910135 - Control 3461834954 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
           <source>Specifies a description of the job queue orchestrator entry.</source>
           <target>Tilgreinir lýsingu vinnsluraðarfærslu.</target>
@@ -10244,18 +10184,6 @@
           <target>Vinnsluraðafærslur</target>
           <note from="Developer" annotates="general" priority="2">is-IS=Vinnsluraðafærslur</note>
           <note from="Xliff Generator" annotates="general" priority="3">Page Scheduler Setup ori - Action JobQueueEntries - Property Caption</note>
-        </trans-unit>
-        <trans-unit id="Page 778417224 - Action 4131186053 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
-          <source>Manage client credentials for external service authentication.</source>
-          <target>Stjórna auðkennum biðlara fyrir ytri þjónustuvottun.</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=Stjórna auðkennum biðlara fyrir ytri þjónustuvottun.</note>
-          <note from="Xliff Generator" annotates="general" priority="3">Page Scheduler Setup ori - Action JQCredentials - Property ToolTip</note>
-        </trans-unit>
-        <trans-unit id="Page 778417224 - Action 4131186053 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
-          <source>Client Credentials</source>
-          <target>Auðkenni biðlara</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=Auðkenni biðlara</note>
-          <note from="Xliff Generator" annotates="general" priority="3">Page Scheduler Setup ori - Action JQCredentials - Property Caption</note>
         </trans-unit>
         <trans-unit id="Page 778417224 - Action 3732935745 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
           <source>View the execution log for playbook runs.</source>
@@ -13612,9 +13540,9 @@
           <note from="Xliff Generator" annotates="general" priority="3">PageExtension JobQueueEntryCard.PageExt ori - Control Scheduler Enabled ori - Property ToolTip</note>
         </trans-unit>
         <trans-unit id="PageExtension 1348529347 - Action 1837510643 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve" al-object-target="Page 859178725">
-          <source>Configure Bifrost Orchestrator: job queue scheduling, playbooks, client credentials and secrets.</source>
-          <target>Stilla Bifröst stjórnandann: tímasetningu vinnsluraða, keðjur, auðkenni biðlara og leyndarmál.</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=Stilla Bifröst stjórnandann: tímasetningu vinnsluraða, keðjur, auðkenni biðlara og leyndarmál.</note>
+          <source>Configure Bifrost Orchestrator: job queue scheduling, playbooks and secrets.</source>
+          <target>Stilla Bifröst stjórnandann: tímasetningu vinnsluraða, keðjur og leyndarmál.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Stilla Bifröst stjórnandann: tímasetningu vinnsluraða, keðjur og leyndarmál.</note>
           <note from="Xliff Generator" annotates="general" priority="3">PageExtension Overview Orchestrator ori - Action OrchestratorSetup - Property ToolTip</note>
         </trans-unit>
         <trans-unit id="PageExtension 1348529347 - Action 1837510643 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve" al-object-target="Page 859178725">
@@ -13792,9 +13720,9 @@
           <note from="Xliff Generator" annotates="general" priority="3">PageExtension Setup JQ ori - Action TableDataWorksheet - Property Caption</note>
         </trans-unit>
         <trans-unit id="PageExtension 2327273444 - Action 1837510643 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve" al-object-target="Page 1243421685">
-          <source>Configure Bifrost Orchestrator: job queue scheduling, playbooks, client credentials and secrets.</source>
-          <target>Stilla Bifröst stjórnandann: tímasetningu vinnsluraða, keðjur, auðkenni biðlara og leyndarmál.</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=Stilla Bifröst stjórnandann: tímasetningu vinnsluraða, keðjur, auðkenni biðlara og leyndarmál.</note>
+          <source>Configure Bifrost Orchestrator: job queue scheduling, playbooks and secrets.</source>
+          <target>Stilla Bifröst stjórnandann: tímasetningu vinnsluraða, keðjur og leyndarmál.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Stilla Bifröst stjórnandann: tímasetningu vinnsluraða, keðjur og leyndarmál.</note>
           <note from="Xliff Generator" annotates="general" priority="3">PageExtension Setup JQ ori - Action OrchestratorSetup - Property ToolTip</note>
         </trans-unit>
         <trans-unit id="PageExtension 2327273444 - Action 1837510643 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve" al-object-target="Page 1243421685">

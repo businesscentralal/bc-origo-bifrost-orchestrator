@@ -2,7 +2,7 @@ namespace Origo.Bifrost.Orchestrator;
 
 /// <summary>
 /// Operations role for Bifrost Orchestrator: monitor, run and restart scheduled entries
-/// and read the scheduler setup, without being able to change the setup, the credentials
+/// and read the scheduler setup, without being able to change the setup
 /// or the recurring templates. Assign it together with a Bifröst Foundation permission
 /// set; playbook execution is granted separately by <c>BIFROST PlaybVw ori</c>.
 /// </summary>
@@ -43,29 +43,28 @@ permissionset 10035537 "BIFROST OrchMgt ori"
         tabledata "Scheduled Entry ori" = RIMD,
         tabledata "Scheduler Setup ori" = R,
         tabledata "Recurring Template ori" = R,
-        tabledata "Client Credentials ori" = R,
         tabledata "JQ Parameter ori" = RIMD,
         page "Scheduled Entry Card ori" = X,
         page "Sched. Entry Subform ori" = X,
-        // AL0432: Obsolete Pending API page (#331, removal #332); the grant stays because the client-credentials restart path still calls scheduledEntries.
+        // AL0432: Obsolete Pending API page (#331, removal #332); the grant stays only for external callers of scheduledEntries until #332 removes the page (no in-app path calls it since #350).
 #pragma warning disable AL0432
         page "Scheduler Status ori" = X,
 #pragma warning restore AL0432
         page "Recurring Templates ori" = X,
         page "Recurring Template ori" = X,
-        // AL0432: Obsolete Pending API page (#331, removal #332); the grant stays because the client-credentials restart path still calls scheduledEntries.
+        // AL0432: Obsolete Pending API page (#331, removal #332); the grant stays only for external callers of scheduledEntries until #332 removes the page (no in-app path calls it since #350).
 #pragma warning disable AL0432
         page "Log Entry ori" = X,
 #pragma warning restore AL0432
-        // AL0432: Obsolete Pending API page (#331, removal #332); the grant stays because the client-credentials restart path still calls scheduledEntries.
+        // AL0432: Obsolete Pending API page (#331, removal #332); the grant stays only for external callers of scheduledEntries until #332 removes the page (no in-app path calls it since #350).
 #pragma warning disable AL0432
         page "Categories ori" = X,
 #pragma warning restore AL0432
-        // AL0432: Obsolete Pending API page (#331, removal #332); the grant stays because the client-credentials restart path still calls scheduledEntries.
+        // AL0432: Obsolete Pending API page (#331, removal #332); the grant stays only for external callers of scheduledEntries until #332 removes the page (no in-app path calls it since #350).
 #pragma warning disable AL0432
         page "Entries API ori" = X,
 #pragma warning restore AL0432
-        // AL0432: Obsolete Pending API page (#331, removal #332); the grant stays because the client-credentials restart path still calls scheduledEntries.
+        // AL0432: Obsolete Pending API page (#331, removal #332); the grant stays only for external callers of scheduledEntries until #332 removes the page (no in-app path calls it since #350).
 #pragma warning disable AL0432
         page "Scheduled Entry API ori" = X,
 #pragma warning restore AL0432

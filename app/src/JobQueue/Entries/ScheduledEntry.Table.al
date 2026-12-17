@@ -433,7 +433,9 @@ table 10035535 "Scheduled Entry ori"
         {
             Caption = 'Client Credentials Code', Comment = 'is-IS=Kóði biðlaraauðkenningar';
             DataClassification = SystemMetadata;
-            TableRelation = "Client Credentials ori";
+            ObsoleteState = Pending;
+            ObsoleteReason = 'The Client Credentials feature is removed with the Orchestrator API pages (#331); scheduling runs in-process.';
+            ObsoleteTag = '28.0.9.0';
         }
         field(290; "Retry Policy"; Enum "Retry Policy ori")
         {

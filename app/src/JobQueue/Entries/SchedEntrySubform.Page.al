@@ -104,11 +104,6 @@ page 10035535 "Sched. Entry Subform ori"
                     ApplicationArea = All;
                     ToolTip = 'Specifies if Telemetry is emitted for every execution.', Comment = 'is-IS=Tilgreinir hvort fjarmælingar eru sendar á hverri keyrslu.';
                 }
-                field("Client Credentials Code"; Rec."Client Credentials Code")
-                {
-                    ApplicationArea = All;
-                    ToolTip = 'Specifies the Client Credentials Code to use for this orchestrator entry.', Comment = 'is-IS=Tilgreinir kóða auðkenningar.';
-                }
                 field(Scheduled; Rec.Scheduled)
                 {
                     ApplicationArea = All;
@@ -213,14 +208,8 @@ page 10035535 "Sched. Entry Subform ori"
                 trigger OnAction()
                 var
                     JobQueueHandler: Codeunit "Scheduler Handler ori";
-                    ApiClient: Codeunit "Scheduler API Client ori";
                 begin
                     Rec.TestField(Blocked, false);
-                    if ApiClient.Initialize(Rec) then begin
-                        ApiClient.CallUpdateJobQueueEntry(Rec);
-                        CurrPage.Update();
-                        exit;
-                    end;
                     Rec.DeleteJobQueueEntry();
                     JobQueueHandler.ScheduleTask(Rec);
                     CurrPage.Update();
