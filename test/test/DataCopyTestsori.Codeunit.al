@@ -6487,6 +6487,7 @@ codeunit 96476 "Data Copy Tests ori"
                         Assert.IsTrue(Session.StopSession(CopyRun."Session ID"), 'Stop only the tracked owned benchmark session');
                     end;
                 if Mapping."Destination Table ID" = Database::Customer then begin
+                    Customer.ReadIsolation := IsolationLevel::ReadCommitted;
                     Customer.SetFilter("No.", 'X355W7*');
                     Assert.IsTrue(Customer.IsEmpty(), 'Cancelled atomic Customer transaction leaves zero rows');
                 end;
