@@ -7082,18 +7082,18 @@ codeunit 96476 "Data Copy Tests ori"
     [Test]
     procedure AC357_AC2_SortedDistinctBoundary()
     var
-        Issue: Record Origo.Bifrost.Orchestrator."Copy Table Run Issue ori" temporary;
+        TempIssue: Record Origo.Bifrost.Orchestrator."Copy Table Run Issue ori" temporary;
         Index: Integer;
     begin
-        Issue.AddSample(0);
-        Issue.AddSample(-1);
-        Assert.AreEqual('', Issue."Sample Lines", 'Unknown lines omitted');
-        Issue.AddSample(2147483647);
+        TempIssue.AddSample(0);
+        TempIssue.AddSample(-1);
+        Assert.AreEqual('', TempIssue."Sample Lines", 'Unknown lines omitted');
+        TempIssue.AddSample(2147483647);
         for Index := 25 downto 1 do
-            Issue.AddSample(Index);
-        Issue.AddSample(1);
-        Assert.AreEqual(20, Issue."Sample Count", 'Twenty distinct samples');
-        Assert.AreEqual('1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20', Issue."Sample Lines", 'First twenty numerically');
+            TempIssue.AddSample(Index);
+        TempIssue.AddSample(1);
+        Assert.AreEqual(20, TempIssue."Sample Count", 'Twenty distinct samples');
+        Assert.AreEqual('1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20', TempIssue."Sample Lines", 'First twenty numerically');
     end;
 
     /// <summary>#357 AC3: a table issue retains exactly its old six properties and no samples, even with populated sample storage.</summary>
@@ -7101,7 +7101,7 @@ codeunit 96476 "Data Copy Tests ori"
     procedure AC357_AC3_TableShapeUnchanged()
     var
         Mapping: Record "Copy Table Mapping ori";
-        Issue: Record Origo.Bifrost.Orchestrator."Copy Table Run Issue ori" temporary;
+        TempIssue: Record Origo.Bifrost.Orchestrator."Copy Table Run Issue ori" temporary;
         Common: Codeunit "Copy Msg Common ori";
         Issues: JsonArray;
         Item: JsonObject;
@@ -7109,13 +7109,13 @@ codeunit 96476 "Data Copy Tests ori"
     begin
         Mapping."Source Table ID" := Database::"Copy Marker Source ori";
         Mapping."Destination Table ID" := Database::"Copy Marker Target ori";
-        Issue.Code := Issue.Code::Failed;
-        Issue."Source Field No." := 2;
-        Issue."Target Field No." := 2;
-        Issue.Count := 3;
-        Issue.AddSample(4);
-        Issue.Insert();
-        Issues := Common.IssuesJson(Issue, Mapping);
+        TempIssue.Code := TempIssue.Code::Failed;
+        TempIssue."Source Field No." := 2;
+        TempIssue."Target Field No." := 2;
+        TempIssue.Count := 3;
+        TempIssue.AddSample(4);
+        TempIssue.Insert();
+        Issues := Common.IssuesJson(TempIssue, Mapping);
         Issues.Get(0, Token);
         Item := Token.AsObject();
         Assert.AreEqual(6, Item.Keys().Count(), 'Original aggregate properties only');
