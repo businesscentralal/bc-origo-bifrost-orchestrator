@@ -313,10 +313,10 @@ codeunit 96466 "Playbook Import Chain ori"
     /// <summary>Import stand-in (30, inserts a Data Exch. entry and returns entryNo), atomic Copy Run bound to it with no version or expectedCount (40), last member (50).</summary>
     local procedure BuildExchChain361(CompleteGroup: Boolean)
     var
-        DataCopy: Codeunit "Data Copy Tests ori";
         Mapping: Record "Copy Table Mapping ori";
-        GroupFixture: Codeunit "Effect Contract Fixture ori";
         Step: Record "Playbook Step ori";
+        DataCopy: Codeunit "Data Copy Tests ori";
+        GroupFixture: Codeunit "Effect Contract Fixture ori";
         FailOn: Text;
     begin
         ExchCleanup361();
