@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased — #364 (Bifröst page: Setup and Tools)
+- `Overview Orchestrator ori` (10035538): **Bifrost Orchestrator Setup** keeps its place after **Bifrost Setup**, which Foundation now holds in its Setup group, and gets an actionref in `Category_Setup` (menu bar **Setup**). **Bifrost Playbooks** and the app's `Tools` group move to Foundation's `NavTools` group and get actionrefs in `Category_Tools` (menu bar **Tools**). No action or group is renamed or removed; captions, visibility and permissions are unchanged; `CopyPlans` and its actionref stay hidden and disabled.
+- Foundation dependency floor 28.0.26.0 in both manifests (core#1878; built from core `main` 49c00a0 per the Architect ruling of 18.12.2026). CI probes the core-main build `1.0.23.952` (`latestBuild`) until core release 28.0.26 is published, per the Architect CI confirmation on #364.
+- `Help.Orchestrator.Get` and the README describe the new paths (**Setup > Bifrost Orchestrator Setup**, **Tools > Bifrost Playbooks**). Tests 96467 (`AC364_PromotedSetupAndTools`, metadata parent groups) and 96422. No new object IDs.
+
 ## Unreleased — #354 (sourceFilter: one Data Exch. entry per run)
 - The sourceFilter and scoped version help descriptions are translated in Icelandic, including the Preview response confirmation.
 - `Orchestrator.CopyMapping.Preview`, `.Run` and `.Enqueue` take `sourceFilter` `{"dataExchEntryNo": n}`. It is required for a Data Exchange Line mapping and refused for a table mapping; every other shape (`null`, `{}`, arrays, scalars, other keys, strings, booleans, fractions, 0, negatives, overflow) is `InvalidParameter` with a nextStep (ruling 7806172738 point 4, dedicated reader). The #353 refusal of Data Exchange mappings is gone.

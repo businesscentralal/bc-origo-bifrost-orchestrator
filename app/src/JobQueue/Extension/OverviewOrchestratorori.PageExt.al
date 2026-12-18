@@ -2,7 +2,7 @@ namespace Origo.Bifrost.Orchestrator;
 
 using Origo.Bifrost;
 
-/// <summary>Opens Orchestrator setup, playbooks and tools from the Bifröst overview.</summary>
+/// <summary>Opens Orchestrator setup (Setup) and playbooks and tools (Tools) from the Bifröst page, in the menu bar and under Related.</summary>
 pageextension 10035538 "Overview Orchestrator ori" extends "Bifrost ori"
 {
     actions
@@ -17,6 +17,9 @@ pageextension 10035538 "Overview Orchestrator ori" extends "Bifrost ori"
                 RunObject = page "Scheduler Setup ori";
                 ToolTip = 'Configure Bifrost Orchestrator: job queue scheduling, playbooks and secrets.', Comment = 'is-IS=Stilla Bifröst stjórnandann: tímasetningu vinnsluraða, keðjur og leyndarmál.';
             }
+        }
+        addlast(NavTools)
+        {
             action(Playbooks)
             {
                 ApplicationArea = All;
@@ -83,6 +86,33 @@ pageextension 10035538 "Overview Orchestrator ori" extends "Bifrost ori"
                         exit;
                     end;
                 }
+            }
+        }
+        addlast(Category_Setup)
+        {
+            actionref(OrchestratorSetup_Promoted; OrchestratorSetup)
+            {
+            }
+        }
+        addlast(Category_Tools)
+        {
+            actionref(Playbooks_Promoted; Playbooks)
+            {
+            }
+            actionref(PlaybookInstances_Promoted; PlaybookInstances)
+            {
+            }
+            actionref(TableData_Promoted; TableData)
+            {
+            }
+            actionref(TableDataWorksheet_Promoted; TableDataWorksheet)
+            {
+            }
+            actionref(CopyTablesMapping_Promoted; CopyTablesMapping)
+            {
+            }
+            actionref(CopyPlans_Promoted; CopyPlans)
+            {
             }
         }
     }
