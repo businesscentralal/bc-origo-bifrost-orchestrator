@@ -1,6 +1,7 @@
 # Changelog
 
 ## Unreleased — #354 (sourceFilter: one Data Exch. entry per run)
+- The sourceFilter and scoped version help descriptions are translated in Icelandic, including the Preview response confirmation.
 - `Orchestrator.CopyMapping.Preview`, `.Run` and `.Enqueue` take `sourceFilter` `{"dataExchEntryNo": n}`. It is required for a Data Exchange Line mapping and refused for a table mapping; every other shape (`null`, `{}`, arrays, scalars, other keys, strings, booleans, fractions, 0, negatives, overflow) is `InvalidParameter` with a nextStep (ruling 7806172738 point 4, dedicated reader). The #353 refusal of Data Exchange mappings is gone.
 - Order: shape, then the header-only owner and Def Code check, then any `Data Exch. Field` read. A missing, foreign, deleted or other-definition entry answers the same `RecordNotFound`; a foreground refusal writes no run row.
 - Preview binds the entry: for a Data Exchange mapping `version` is `((Mapping.Version - 1) * 1000000007 + entry) mod 2147483647 + 1`, and `expectedCount` counts the entry's distinct lines. Run and Enqueue recompute both, so a Preview of another entry is `VersionChanged` and a changed line count is `PreconditionFailed`. Table mappings keep the plain mapping Version.

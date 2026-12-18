@@ -56,13 +56,15 @@ codeunit 10035485 "Copy Run Msg ori" implements "Msg Interface ori", "Msg Discov
     procedure GetParameters(var Parameters: JsonArray): Boolean
     var
         ContractMgt: Codeunit "Msg Contract Mgt ori";
+        SourceFilterLbl: Label 'Required for a mapping with the source kind Data Exchange Line, refused for a table source: exactly {"dataExchEntryNo": n}, n a JSON integer 1 to 2147483647, the entry number of your own imported Data Exch. entry of the mapping''s definition. Only that entry''s lines are read; no other key is supported.', Comment = 'is-IS=Nauðsynlegt þegar upprunategund vörpunar er Data Exchange Line; óheimilt fyrir töfluuppruna: nákvæmlega {"dataExchEntryNo": n}, þar sem n er JSON-heiltala frá 1 til 2147483647 og númer eigin innflutningsfærslu í Data Exch. með skilgreiningu vörpunarinnar. Aðeins línur þeirrar færslu eru lesnar; aðrir lyklar eru ekki studdir.';
+        ScopedVersionLbl: Label 'Mapping version, as returned by Orchestrator.CopyMapping.Preview. For a Data Exchange Line mapping the value also covers the entry: send it unchanged from the Preview with the same sourceFilter.', Comment = 'is-IS=Útgáfa vörpunar sem Orchestrator.CopyMapping.Preview skilar. Fyrir Data Exchange Line nær gildið einnig yfir færsluna: sendu það óbreytt úr Preview með sama sourceFilter.';
     begin
         Parameters.Add(ContractMgt.Parameter('code', 'string', false, 'Code of your own copy mapping (Code[20]). Send code or id.'));
         Parameters.Add(ContractMgt.Parameter('atomic', 'boolean', false, 'Override the mapping atomicity for this operation; Data Exchange always remains atomic.'));
-        Parameters.Add(ContractMgt.Parameter('sourceFilter', 'object', false, 'Required for a mapping with the source kind Data Exchange Line, refused for a table source: exactly {"dataExchEntryNo": n}, n a JSON integer 1 to 2147483647, the entry number of your own imported Data Exch. entry of the mapping''s definition. Only that entry''s lines are read; no other key is supported.'));
+        Parameters.Add(ContractMgt.Parameter('sourceFilter', 'object', false, SourceFilterLbl));
         Parameters.Add(ContractMgt.Parameter('id', 'string', false, 'Mapping ID as a GUID, instead of code.'));
         Parameters.Add(ContractMgt.Parameter('expectedCount', 'integer', true, 'Source rows in scope, as returned by Orchestrator.CopyMapping.Preview.'));
-        Parameters.Add(ContractMgt.Parameter('version', 'integer', true, 'Mapping version, as returned by Orchestrator.CopyMapping.Preview. For a Data Exchange Line mapping the value also covers the entry: send it unchanged from the Preview with the same sourceFilter.'));
+        Parameters.Add(ContractMgt.Parameter('version', 'integer', true, ScopedVersionLbl));
         Parameters.Add(ContractMgt.Parameter('onError', 'string', false, 'Stop or SkipRow for this run only; the mapping is not changed.'));
         Parameters.Add(ContractMgt.Parameter('batchSize', 'integer', false, 'Rows per committed batch for this run only, 1 to 5000.'));
         Parameters.Add(ContractMgt.Parameter('resume', 'string', false, 'runId of a stopped or failed run of this mapping to resume from its checkpoint.'));

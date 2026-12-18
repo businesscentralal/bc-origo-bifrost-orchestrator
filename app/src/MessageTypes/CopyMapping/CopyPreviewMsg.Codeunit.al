@@ -57,10 +57,11 @@ codeunit 10035569 "Copy Preview Msg ori" implements "Msg Interface ori", "Msg Di
     var
         ContractMgt: Codeunit "Msg Contract Mgt ori";
         CountParts: Codeunit "Orch B1 Contract Parts ori";
+        SourceFilterLbl: Label 'Required for a mapping with the source kind Data Exchange Line, refused for a table source: exactly {"dataExchEntryNo": n}, n a JSON integer 1 to 2147483647, the entry number of your own imported Data Exch. entry of the mapping''s definition. Only that entry''s lines are read; no other key is supported.', Comment = 'is-IS=Nauðsynlegt þegar upprunategund vörpunar er Data Exchange Line; óheimilt fyrir töfluuppruna: nákvæmlega {"dataExchEntryNo": n}, þar sem n er JSON-heiltala frá 1 til 2147483647 og númer eigin innflutningsfærslu í Data Exch. með skilgreiningu vörpunarinnar. Aðeins línur þeirrar færslu eru lesnar; aðrir lyklar eru ekki studdir.';
     begin
         Parameters.Add(ContractMgt.Parameter('code', 'string', false, 'Code of your own copy mapping (Code[20]). Send code or id.'));
         Parameters.Add(ContractMgt.Parameter('atomic', 'boolean', false, 'Override the mapping atomicity for this operation; Data Exchange always remains atomic.'));
-        Parameters.Add(ContractMgt.Parameter('sourceFilter', 'object', false, 'Required for a mapping with the source kind Data Exchange Line, refused for a table source: exactly {"dataExchEntryNo": n}, n a JSON integer 1 to 2147483647, the entry number of your own imported Data Exch. entry of the mapping''s definition. Only that entry''s lines are read; no other key is supported.'));
+        Parameters.Add(ContractMgt.Parameter('sourceFilter', 'object', false, SourceFilterLbl));
         Parameters.Add(ContractMgt.Parameter('id', 'string', false, 'Mapping ID as a GUID, instead of code.'));
         Parameters.Add(ContractMgt.Parameter('level', 'string', false, 'schema (permission, protection and rule checks only), simulate (default: plus rows in scope and destination existence) or trial (simulate plus a field plan; needs its own transaction).'));
         Parameters.Add(ContractMgt.Parameter('sampleSize', 'integer', false, 'Rows evaluated per mapping by simulate and trial, 1 to 1000, default 200. sourceMatched and expectedCount always cover every row in scope.'));
@@ -74,6 +75,7 @@ codeunit 10035569 "Copy Preview Msg ori" implements "Msg Interface ori", "Msg Di
         Fields: JsonArray;
         Children: JsonArray;
         IssueFields: JsonArray;
+        ScopedVersionLbl: Label 'Mapping version, as returned by Orchestrator.CopyMapping.Preview. For a Data Exchange Line mapping the value also covers the entry: send it unchanged from the Preview with the same sourceFilter.', Comment = 'is-IS=Útgáfa vörpunar sem Orchestrator.CopyMapping.Preview skilar. Fyrir Data Exchange Line nær gildið einnig yfir færsluna: sendu það óbreytt úr Preview með sama sourceFilter.';
     begin
         Parts.AddResponseField(Fields, 'atomicMaxRows', 'integer', 'Maximum filtered source rows for an atomic run.');
         Parts.AddResponseField(Fields, 'onErrorIgnored', 'boolean', 'Stored SkipRow is ignored when atomic.');
@@ -82,7 +84,7 @@ codeunit 10035569 "Copy Preview Msg ori" implements "Msg Interface ori", "Msg Di
         Parts.AddResponseField(Fields, 'code', 'string', 'Mapping code.');
         Parts.AddResponseField(Fields, 'level', 'string', 'schema, simulate or trial.');
         Parts.AddResponseField(Fields, 'blocked', 'boolean', 'True when the mapping is Blocked: Run and Enqueue refuse it.');
-        Parts.AddResponseField(Fields, 'version', 'integer', 'Mapping version; send it unchanged to Run or Enqueue. For a Data Exchange Line mapping it also covers the sourceFilter entry.');
+        Parts.AddResponseField(Fields, 'version', 'integer', ScopedVersionLbl);
         Parts.AddResponseField(Fields, 'expectedCount', 'integer', 'Source rows in scope; send it unchanged to Run or Enqueue.');
         Parts.AddResponseField(Children, 'sourceMatched', 'integer', 'Source rows in scope.');
         Parts.AddResponseField(Children, 'evaluated', 'integer', 'Rows evaluated (simulate and trial).');
