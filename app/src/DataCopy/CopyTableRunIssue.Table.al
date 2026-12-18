@@ -1,6 +1,6 @@
 namespace Origo.Bifrost.Orchestrator;
 
-/// <summary>Aggregate copy history; contains no source or target row identifiers or values.</summary>
+/// <summary>Aggregate copy history; contains only codes, counts and bounded Data Exchange line numbers, never values.</summary>
 table 10035548 "Copy Table Run Issue ori"
 {
     Access = Internal;
@@ -28,6 +28,14 @@ table 10035548 "Copy Table Run Issue ori"
         {
             Caption = 'Count', Comment = 'is-IS=Fjöldi';
         }
+        field(6; "Sample Lines"; Text[250])
+        {
+            Caption = 'Sample Lines', Comment = 'is-IS=Dæmi um línunúmer';
+        }
+        field(7; "Sample Count"; Integer)
+        {
+            Caption = 'Sample Count', Comment = 'is-IS=Fjöldi línudæma';
+        }
     }
     keys
     {
@@ -36,4 +44,45 @@ table 10035548 "Copy Table Run Issue ori"
             Clustered = true;
         }
     }
+
+    /// <summary>Keeps the first twenty distinct known line numbers, sorted numerically; never stores cell values.</summary>
+    internal procedure AddSample(LineNo: Integer)
+    var
+        Samples: List of [Text];
+        Sample: Text;
+        Sorted: Text;
+        ExistingLine: Integer;
+        PendingLine: Integer;
+        Stored: Integer;
+    begin
+        if LineNo <= 0 then
+            exit;
+        PendingLine := LineNo;
+        if "Sample Lines" <> '' then
+            Samples := "Sample Lines".Split(',');
+        foreach Sample in Samples do begin
+            Evaluate(ExistingLine, Sample, 9);
+            if ExistingLine = LineNo then
+                exit;
+            if (PendingLine > 0) and (PendingLine < ExistingLine) then begin
+                AppendSample(Sorted, Stored, PendingLine);
+                PendingLine := 0;
+            end;
+            AppendSample(Sorted, Stored, ExistingLine);
+        end;
+        if PendingLine > 0 then
+            AppendSample(Sorted, Stored, PendingLine);
+        "Sample Lines" := CopyStr(Sorted, 1, MaxStrLen("Sample Lines"));
+        "Sample Count" := Stored;
+    end;
+
+    local procedure AppendSample(var Sorted: Text; var Stored: Integer; LineNo: Integer)
+    begin
+        if Stored >= 20 then
+            exit;
+        if Sorted <> '' then
+            Sorted += ',';
+        Sorted += Format(LineNo, 0, 9);
+        Stored += 1;
+    end;
 }

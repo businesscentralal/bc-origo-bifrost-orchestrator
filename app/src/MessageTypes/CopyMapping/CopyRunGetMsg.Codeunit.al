@@ -69,6 +69,7 @@ codeunit 10035487 "Copy Run Get Msg ori" implements "Msg Interface ori", "Msg Di
         Parts: Codeunit "Orch B1 Contract Parts ori";
         Fields: JsonArray;
         Children: JsonArray;
+        IssuesDescriptionLbl: Label 'Issue codes, field names and count; Data Exchange sources also include sourceColumn when known and up to 20 sampleLines.', Comment = 'is-IS=Villukóðar, reitarheiti og fjöldi; gagnaskipti innihalda einnig sourceColumn þegar dálkur er þekktur og allt að 20 sampleLines.';
     begin
         Parts.AddResponseField(Fields, 'status', 'string', 'Success.');
         Parts.AddResponseField(Children, 'runId', 'string', 'Run ID.');
@@ -91,7 +92,7 @@ codeunit 10035487 "Copy Run Get Msg ori" implements "Msg Interface ori", "Msg Di
         Parts.AddResponseField(Children, 'failed', 'integer', 'Rows failed.');
         Parts.AddResponseField(Children, 'issueCode', 'string', 'Run level aggregate code; None when clean.');
         Parts.AddResponseField(Children, 'checkpoint', 'boolean', 'Whether a checkpoint exists to resume from.');
-        Parts.AddResponseField(Children, 'issues', 'array', 'Aggregate issues: code, field names, count.');
+        Parts.AddResponseField(Children, 'issues', 'array', IssuesDescriptionLbl);
         Parts.AddResponseField(Fields, 'runs', 'array', 'The runs.', Children);
         Response := Parts.Response(Fields, 'text/json');
         exit(true);
@@ -158,7 +159,7 @@ codeunit 10035487 "Copy Run Get Msg ori" implements "Msg Interface ori", "Msg Di
 
     procedure GetNotes(var Notes: Text): Boolean
     var
-        NotesLbl: Label 'Ownership is the user who last saved the run (SystemModifiedBy); no admin exception. issues hold codes, field names and counts only. CopyRun.Get is the only copy type that also works under Omit Commit; Preview, Run and Enqueue answer OpenTransaction there.', Comment = 'is-IS=Eigandi er notandinn sem síðast vistaði keyrsluna (SystemModifiedBy); engin undanþága fyrir stjórnendur. issues innihalda aðeins kóða, reitarheiti og fjölda. CopyRun.Get er eina afritunartegundin sem virkar líka með Omit Commit; Preview, Run og Enqueue svara þar OpenTransaction.';
+        NotesLbl: Label 'Ownership is the user who last saved the run (SystemModifiedBy); no admin exception. issues hold codes, field names and counts; Data Exchange issues also hold bounded line samples and column names. CopyRun.Get is the only copy type that also works under Omit Commit; Preview, Run and Enqueue answer OpenTransaction there.', Comment = 'is-IS=Eigandi er notandinn sem síðast vistaði keyrsluna (SystemModifiedBy); engin undanþága fyrir stjórnendur. issues innihalda kóða, reitarheiti og fjölda; villur í gagnaskiptum innihalda einnig takmörkuð línudæmi og dálkaheiti. CopyRun.Get er eina afritunartegundin sem virkar líka með Omit Commit; Preview, Run og Enqueue svara þar OpenTransaction.';
     begin
         Notes := NotesLbl + CommonNotes();
         exit(true);

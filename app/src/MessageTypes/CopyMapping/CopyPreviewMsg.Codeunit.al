@@ -75,6 +75,9 @@ codeunit 10035569 "Copy Preview Msg ori" implements "Msg Interface ori", "Msg Di
         Fields: JsonArray;
         Children: JsonArray;
         IssueFields: JsonArray;
+        ColumnDescriptionLbl: Label 'Data Exchange only: columnNo and definition name, when known.', Comment = 'is-IS=Aðeins gagnaskipti: columnNo og heiti úr skilgreiningu, þegar dálkur er þekktur.';
+        SampleDescriptionLbl: Label 'Data Exchange only: first 20 distinct stored line numbers, ascending; count stays exact.', Comment = 'is-IS=Aðeins gagnaskipti: fyrstu 20 ólíku vistuðu línunúmerin í hækkandi röð; fjöldinn er áfram nákvæmur.';
+        IssuesDescriptionLbl: Label 'Issue codes, field names and counts, plus bounded line samples for Data Exchange sources.', Comment = 'is-IS=Villukóðar, reitarheiti og fjöldi ásamt takmörkuðum línudæmum úr gagnaskiptum.';
         ScopedVersionLbl: Label 'Mapping version, as returned by Orchestrator.CopyMapping.Preview. For a Data Exchange Line mapping the value also covers the entry: send it unchanged from the Preview with the same sourceFilter.', Comment = 'is-IS=Útgáfa vörpunar sem Orchestrator.CopyMapping.Preview skilar. Fyrir Data Exchange Line nær gildið einnig yfir færsluna: sendu það óbreytt úr Preview með sama sourceFilter.';
     begin
         Parts.AddResponseField(Fields, 'atomicMaxRows', 'integer', 'Maximum filtered source rows for an atomic run.');
@@ -97,8 +100,10 @@ codeunit 10035569 "Copy Preview Msg ori" implements "Msg Interface ori", "Msg Di
         Parts.AddResponseField(IssueFields, 'code', 'string', 'Aggregate issue code, for example Validation, DuplicateKey, RelatedRecord or Failed.');
         Parts.AddResponseField(IssueFields, 'targetField', 'string', 'Name of the target field the issue is about; absent when not field specific.');
         Parts.AddResponseField(IssueFields, 'sourceField', 'string', 'Name of the source field the issue is about; absent when not field specific.');
+        Parts.AddResponseField(IssueFields, 'sourceColumn', 'object', ColumnDescriptionLbl);
+        Parts.AddResponseField(IssueFields, 'sampleLines', 'array', SampleDescriptionLbl);
         Parts.AddResponseField(IssueFields, 'count', 'integer', 'Number of rows with this issue.');
-        Parts.AddResponseField(Fields, 'issues', 'array', 'Aggregate issues: codes, field names and counts.', IssueFields);
+        Parts.AddResponseField(Fields, 'issues', 'array', IssuesDescriptionLbl, IssueFields);
         Parts.AddResponseField(Fields, 'fields', 'array', 'One entry per field rule: targetField, sourceField and sensitive (read-restricted).');
         Parts.AddResponseField(Fields, 'options', 'object', 'Effective atomic, validation, insertTrigger and modifyTrigger switches.');
         Parts.AddResponseField(Fields, 'checks', 'object', 'Gate results: schema, permissions, protection, ownership, blocked, setupModeActive and classification.');
