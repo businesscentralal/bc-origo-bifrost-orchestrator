@@ -289,13 +289,15 @@ codeunit 96467 "Overview Navigation Tests ori"
         GlobalLanguage(1033);
         Overview := Help.GetOverview();
         Assert.IsTrue(Overview.Contains('On **Bifröst**'), 'English overview entry');
-        Assert.IsTrue(Overview.Contains('**Related > Bifrost Orchestrator Setup**'), 'English setup entry');
-        Assert.IsFalse(Overview.Contains('On **Bifrost Setup**, open **Related > Bifrost Playbooks**'), 'No obsolete English path');
+        Assert.IsTrue(Overview.Contains('**Setup > Bifrost Orchestrator Setup**'), 'English setup entry');
+        Assert.IsFalse(Overview.Contains('**Related > Bifrost Orchestrator Setup**') or Overview.Contains('On **Bifrost Setup**, open **Related > Bifrost Playbooks**') or Overview.Contains('**Related** has the same groups'), 'No pre-#364, obsolete or Related-repeats-Tools English path');
+        Assert.IsTrue(Overview.Contains('**Related** lists only the setup pages, under **Related > Setup**'), 'English Related holds only setup');
         GlobalLanguage(1039);
         Overview := Help.GetOverview();
         Assert.IsTrue(Overview.Contains('Á síðunni **Bifröst**'), 'Icelandic overview entry');
-        Assert.IsTrue(Overview.Contains('**Tengt > Uppsetning Bifröst stjórnanda**'), 'Icelandic setup entry');
-        Assert.IsFalse(Overview.Contains('Á síðunni **Uppsetning Bifröst** skaltu opna **Tengt > Bifröst keðjur**'), 'No obsolete Icelandic path');
+        Assert.IsTrue(Overview.Contains('**Uppsetning > Uppsetning Bifröst stjórnanda**'), 'Icelandic setup entry');
+        Assert.IsFalse(Overview.Contains('**Tengt > Uppsetning Bifröst stjórnanda**') or Overview.Contains('Á síðunni **Uppsetning Bifröst** skaltu opna **Tengt > Bifröst keðjur**') or Overview.Contains('**Tengt** hefur sömu hópa'), 'No pre-#364, obsolete or Related-repeats-Tools Icelandic path');
+        Assert.IsTrue(Overview.Contains('**Tengt** sýnir aðeins uppsetningarsíðurnar, undir **Tengt > Uppsetning**'), 'Icelandic Related holds only setup');
         GlobalLanguage(PreviousLanguage);
     end;
 
@@ -413,6 +415,31 @@ codeunit 96467 "Overview Navigation Tests ori"
         GlobalLanguage(PreviousLanguage);
     end;
 
+    /// <summary>#364 AC1/AC5: Foundation's Setup and Tools menu-bar groups exist; the setup action, Playbooks and every tool are promoted (the Web Client captures show which group). The retired Copy Plans action stays hidden and disabled.</summary>
+    [Test]
+    procedure AC364_PromotedSetupAndTools()
+    var
+        Category: Record "Page Action";
+    begin
+        GetAction(Category, 'Category_Setup');
+        GetAction(Category, 'Category_Tools');
+        VerifyPromoted('OrchestratorSetup');
+        VerifyPromoted('Playbooks');
+        VerifyPromoted('PlaybookInstances');
+        VerifyPromoted('TableData');
+        VerifyPromoted('TableDataWorksheet');
+        VerifyPromoted('CopyTablesMapping');
+        VerifyPromoted('CopyPlans');
+    end;
+
+    local procedure VerifyPromoted(ActionName: Text)
+    var
+        PageAction: Record "Page Action";
+    begin
+        GetAction(PageAction, ActionName);
+        Assert.IsTrue(PageAction.Promoted, ActionName + ' is promoted to the menu bar');
+    end;
+
     local procedure VerifyNavigation(LanguageId: Integer)
     var
         Overview: TestPage "Bifrost ori";
@@ -464,6 +491,9 @@ codeunit 96467 "Overview Navigation Tests ori"
         SetupAction: Record "Page Action";
         PlaybooksAction: Record "Page Action";
         ToolsAction: Record "Page Action";
+        InstancesAction: Record "Page Action";
+        NavSetupGroup: Record "Page Action";
+        NavToolsGroup: Record "Page Action";
         PreviousLanguage: Integer;
     begin
         PreviousLanguage := GlobalLanguage();
@@ -472,12 +502,17 @@ codeunit 96467 "Overview Navigation Tests ori"
         GetAction(SetupAction, 'OrchestratorSetup');
         GetAction(PlaybooksAction, 'Playbooks');
         GetAction(ToolsAction, 'Tools');
+        GetAction(InstancesAction, 'PlaybookInstances');
+        GetAction(NavSetupGroup, 'NavSetup');
+        GetAction(NavToolsGroup, 'NavTools');
+        // #364: setup sits with Bifrost Setup in Foundation's Setup group; Playbooks and the app's Tools group sit in Foundation's Tools group.
         Assert.IsTrue(FoundationSetupAction."Action Index" < SetupAction."Action Index", 'Orchestrator setup follows Foundation setup');
-        Assert.IsTrue(SetupAction."Action Index" < PlaybooksAction."Action Index", 'Playbooks follows Orchestrator setup');
+        Assert.AreEqual(NavSetupGroup."Action ID", FoundationSetupAction."Parent Action ID", 'Bifrost Setup is in the Setup group');
+        Assert.AreEqual(NavSetupGroup."Action ID", SetupAction."Parent Action ID", 'Orchestrator setup is in the Setup group');
+        Assert.AreEqual(NavToolsGroup."Action ID", PlaybooksAction."Parent Action ID", 'Playbooks is in the Tools group');
+        Assert.AreEqual(NavToolsGroup."Action ID", ToolsAction."Parent Action ID", 'The app Tools group is in the Tools group');
+        Assert.AreEqual(ToolsAction."Action ID", InstancesAction."Parent Action ID", 'The app Tools group keeps its actions');
         Assert.IsTrue(PlaybooksAction."Action Index" < ToolsAction."Action Index", 'Tools follows Playbooks');
-        Assert.AreEqual(FoundationSetupAction."Parent Action ID", SetupAction."Parent Action ID", 'Both setup entries are in Related');
-        Assert.AreEqual(SetupAction."Parent Action ID", PlaybooksAction."Parent Action ID", 'Playbooks is in the same menu');
-        Assert.AreEqual(SetupAction."Parent Action ID", ToolsAction."Parent Action ID", 'Tools is in the same menu');
         Assert.AreEqual(Page::"Scheduler Setup ori", SetupAction.RunObjectID, 'Setup RunObject');
         if LanguageId = 1033 then begin
             Assert.AreEqual('Bifrost Orchestrator Setup', SetupAction.Caption, 'English setup action');

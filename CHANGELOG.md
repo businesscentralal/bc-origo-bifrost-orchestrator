@@ -7,6 +7,12 @@
 - Playbook: a step the runner enters again (Check step whose failure path returns to itself) no longer fails on the `Playbook Step Log ori` key; the latest execution replaces the step's log row (`Playbook Log Mgt ori`).
 - Help: CopyRun.Get and CopyMapping.Enqueue describe the open-table import path, Commit After Step on the Enqueue step, and that execution mode is not prescribed (inline Run stays bounded by the caller timeout).
 - Existing objects changed: codeunits 10035591, 10035624, 10035489, 10035487, 10035486, 10035549; table 10035547; tests `AC356_*` in 96476.
+
+## Unreleased — #364 (Bifröst page: Setup and Tools)
+- `Overview Orchestrator ori` (10035538): **Bifrost Orchestrator Setup** keeps its place after **Bifrost Setup**, which Foundation now holds in its Setup group, and gets an actionref in `Category_Setup` (menu bar **Setup**). **Bifrost Playbooks** and the app's `Tools` group move to Foundation's `NavTools` group and get actionrefs in `Category_Tools` (menu bar **Tools**). No action or group is renamed or removed; captions, visibility and permissions are unchanged; `CopyPlans` and its actionref stay hidden and disabled.
+- Foundation dependency floor 28.0.26.0 in both manifests (core#1878; built from core `main` 49c00a0 per the Architect ruling of 18.12.2026). CI probes the core-main build `1.0.23.952` (`latestBuild`) until core release 28.0.26 is published, per the Architect CI confirmation on #364.
+- `Help.Orchestrator.Get` and the README describe the new paths (**Setup > Bifrost Orchestrator Setup**, **Tools > Bifrost Playbooks**). Tests 96467 (`AC364_PromotedSetupAndTools`, metadata parent groups) and 96422. No new object IDs.
+
 ## Unreleased — #357 and #379 (Data Exchange line samples and copy speed)
 - Preview, Run and CopyRun.Get report exact failing-line counts, the first 20 distinct stored line numbers in ascending order, and the source column number and definition name when known. Table-source issue JSON is unchanged. Only the first failing rule per line is reported; no cell values are returned.
 - Atomic trial failures preserve all issue samples; a write-pass failure records its known line while all target writes roll back. Flat-file line numbers exclude the definition's header lines; query results use stored 1-based row positions.
