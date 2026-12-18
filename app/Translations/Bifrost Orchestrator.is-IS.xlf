@@ -4659,6 +4659,18 @@
           <note from="Developer" annotates="general" priority="2">is-IS=Án viðbótarinnar virkar XML Mapping Pane í Word einnig. Tengt: Set up reusable themes and header/footer layouts, https://learn.microsoft.com/en-us/dynamics365/business-central/ui-design-word-layouts-business-central-add-in</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit Help ori - Method BuildWordLayoutGuide - NamedType WordFallbackLbl</note>
         </trans-unit>
+        <trans-unit id="Codeunit 2566759388 - NamedType 750855365" size-unit="char" translate="yes" xml:space="preserve">
+          <source>The atomic copy failed its trial pass and wrote nothing: %1.</source>
+          <target>Heildarafritunin féll á prófun og engu var skrifað: %1.</target>
+          <note from="Developer" annotates="general" priority="2">%1 = aggregate issues, is-IS=Heildarafritunin féll á prófun og engu var skrifað: %1.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Internal Copy Table ori - NamedType GroupTrialFailedErr</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 2566759388 - NamedType 3698519609" size-unit="char" translate="yes" xml:space="preserve">
+          <source>%1 (target field %2, source field %3): %4 row(s)</source>
+          <target>%1 (markreitur %2, upprunareitur %3): %4 færslur</target>
+          <note from="Developer" annotates="general" priority="2">%1 = issue code, %2 = target field no., %3 = source field no., %4 = count, is-IS=%1 (markreitur %2, upprunareitur %3): %4 færslur</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Internal Copy Table ori - NamedType IssueLineTxt</note>
+        </trans-unit>
         <trans-unit id="Codeunit 1910912853 - Method 4183778207 - NamedType 1852605995" size-unit="char" translate="yes" xml:space="preserve">
           <source>%3 is not supported for %1 %2</source>
           <target>%3 er ekki stutt fyrir %1 %2</target>
@@ -4749,6 +4761,24 @@
           <note from="Developer" annotates="general" priority="2">is-IS=Sendu staðfestingu sölupöntunarinnar.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit Order Conf Send Msg ori - NamedType SendThatSalesOrderConfirmationLbl</note>
         </trans-unit>
+        <trans-unit id="Codeunit 1127509453 - NamedType 3712973358" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Step %1: set atomic true on the request or on the mapping, or use a Data Exchange source.</source>
+          <target>Skref %1: stilltu atomic true á beiðninni eða vörpuninni, eða notaðu Data Exchange upprunann.</target>
+          <note from="Developer" annotates="general" priority="2">%1 = step no, is-IS=Skref %1: stilltu atomic true á beiðninni eða vörpuninni, eða notaðu Data Exchange upprunann.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Playbook Effect Guard ori - NamedType CopyNextTxt</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 1127509453 - NamedType 2689960176" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Step %1 runs Copy Run that is not atomic, inside a commit group. Only an atomic run can be rolled back with the group.</source>
+          <target>Skref %1 keyrir Copy Run sem er ekki atomic í bókunarhópi. Aðeins atomic keyrsla er afturkölluð með hópnum.</target>
+          <note from="Developer" annotates="general" priority="2">%1 = step no, is-IS=Skref %1 keyrir Copy Run sem er ekki atomic í bókunarhópi. Aðeins atomic keyrsla er afturkölluð með hópnum.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Playbook Effect Guard ori - NamedType CopyNotAtomicMsg</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 1127509453 - NamedType 462672809" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Step %1: Copy Run is built at run time, so Verify cannot tell if it is atomic. The run refuses a non-atomic run before it writes.</source>
+          <target>Skref %1: Copy Run er byggt upp við keyrslu, svo Verify getur ekki sagt hvort það er atomic. Keyrslan hafnar ekki-atomic keyrslu áður en hún skrifar.</target>
+          <note from="Developer" annotates="general" priority="2">%1 = step no, is-IS=Skref %1: Copy Run er byggt upp við keyrslu, svo Verify getur ekki sagt hvort það er atomic. Keyrslan hafnar ekki-atomic keyrslu áður en hún skrifar.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Playbook Effect Guard ori - NamedType CopyUnresolvedMsg</note>
+        </trans-unit>
         <trans-unit id="Codeunit 1127509453 - NamedType 224322510" size-unit="char" translate="yes" xml:space="preserve">
           <source>Step %1 has Commit After Step off and also Next Step No. (Success) or (Failure). A step with Commit After Step off always continues with the next enabled step by step number.</source>
           <target>Skref %1 er með slökkt á Bóka eftir skref og líka Næsta skref (árangur) eða (mistök). Skref með slökkt á Bóka eftir skref heldur alltaf áfram með næsta virka skrefi eftir skrefnúmeri.</target>
@@ -4760,6 +4790,24 @@
           <target>Stilltu Næsta skref (árangur) og Næsta skref (mistök) í skrefi %1 á 0. Settu mistakaleiðina á síðasta skref hópsins.</target>
           <note from="Developer" annotates="general" priority="2">%1 = step no, is-IS=Stilltu Næsta skref (árangur) og Næsta skref (mistök) í skrefi %1 á 0. Settu mistakaleiðina á síðasta skref hópsins.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit Playbook Effect Guard ori - NamedType ExplicitNextStepNextTxt</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 1127509453 - NamedType 1374022110" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Move the external step %1 to the end of the group, keep only one such step, or take it out of the group.</source>
+          <target>Færðu ytra skrefið %1 aftast í hópinn, hafðu aðeins eitt slíkt skref eða taktu það úr hópnum.</target>
+          <note from="Developer" annotates="general" priority="2">%1 = step no, is-IS=Færðu ytra skrefið %1 aftast í hópinn, hafðu aðeins eitt slíkt skref eða taktu það úr hópnum.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Playbook Effect Guard ori - NamedType ExternalNextTxt</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 1127509453 - NamedType 58554821" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Step %1 runs %2, which acts outside Business Central, but it is not the last member of the commit group. A later failure would roll Business Central back and leave the external change in place.</source>
+          <target>Skref %1 keyrir %2, sem hefur áhrif utan Business Central, en er ekki síðasti liður bókunarhópsins. Síðari villa myndi afturkalla Business Central en skilja ytri breytinguna eftir.</target>
+          <note from="Developer" annotates="general" priority="2">%1 = step no, %2 = message type, is-IS=Skref %1 keyrir %2, sem hefur áhrif utan Business Central, en er ekki síðasti liður bókunarhópsins. Síðari villa myndi afturkalla Business Central en skilja ytri breytinguna eftir.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Playbook Effect Guard ori - NamedType ExternalNotLastMsg</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 1127509453 - NamedType 1762527812" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Step %1 runs %2, which acts outside Business Central, but the commit group already has an external-effect member. Only one is allowed, and it must be last.</source>
+          <target>Skref %1 keyrir %2, sem hefur áhrif utan Business Central, en bókunarhópurinn er þegar með ytri lið. Aðeins einn er leyfður og hann verður að vera síðastur.</target>
+          <note from="Developer" annotates="general" priority="2">%1 = step no, %2 = message type, is-IS=Skref %1 keyrir %2, sem hefur áhrif utan Business Central, en bókunarhópurinn er þegar með ytri lið. Aðeins einn er leyfður og hann verður að vera síðastur.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Playbook Effect Guard ori - NamedType ExternalTwiceMsg</note>
         </trans-unit>
         <trans-unit id="Codeunit 1127509453 - NamedType 587238951" size-unit="char" translate="yes" xml:space="preserve">
           <source>Step %1 runs %2, whose effect is irreversible, inside a commit group. It cannot be rolled back with the group.</source>
@@ -4838,6 +4886,24 @@
           <target>Kveiktu aftur á Bóka eftir skref í skrefi %1, eða færðu skrefin út úr síðuðu blokkinni.</target>
           <note from="Developer" annotates="general" priority="2">%1 = step no, is-IS=Kveiktu aftur á Bóka eftir skref í skrefi %1, eða færðu skrefin út úr síðuðu blokkinni.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit Playbook Effect Guard ori - NamedType PagedNextTxt</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 1127509453 - NamedType 3860332784" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Step %1: send process false, or leave it out.</source>
+          <target>Skref %1: sendu process false eða slepptu því.</target>
+          <note from="Developer" annotates="general" priority="2">%1 = step no, is-IS=Skref %1: sendu process false eða slepptu því.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Playbook Effect Guard ori - NamedType ProcessNextTxt</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 1127509453 - NamedType 1567061704" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Step %1: %2 with process true commits inside the import and cannot run in a commit group. Send process false or leave it out.</source>
+          <target>Skref %1: %2 með process true bókar í innlestrinum og getur ekki keyrt í bókunarhópi. Sendu process false eða slepptu því.</target>
+          <note from="Developer" annotates="general" priority="2">%1 = step no, %2 = message type, is-IS=Skref %1: %2 með process true bókar í innlestrinum og getur ekki keyrt í bókunarhópi. Sendu process false eða slepptu því.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Playbook Effect Guard ori - NamedType ProcessTrueMsg</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 1127509453 - NamedType 3894583267" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Step %1: process of the import is built at run time, so Verify cannot tell if it is true. The runner refuses process true before the import runs.</source>
+          <target>Skref %1: process innlestrarins er byggt upp við keyrslu, svo Verify getur ekki sagt hvort það er true. Keyrslan hafnar process true áður en innlestur hefst.</target>
+          <note from="Developer" annotates="general" priority="2">%1 = step no, is-IS=Skref %1: process innlestrarins er byggt upp við keyrslu, svo Verify getur ekki sagt hvort það er true. Keyrslan hafnar process true áður en innlestur hefst.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Playbook Effect Guard ori - NamedType ProcessUnresolvedMsg</note>
         </trans-unit>
         <trans-unit id="Codeunit 1127509453 - NamedType 4003270908" size-unit="char" translate="yes" xml:space="preserve">
           <source>Step %1 runs %2, which commits on its own, inside a commit group. It cannot be rolled back with the group.</source>
@@ -14744,72 +14810,6 @@
           <target>Bifröst töflugögn lestur</target>
           <note from="Developer" annotates="general" priority="2">is-IS=Bifröst töflugögn lestur</note>
           <note from="Xliff Generator" annotates="general" priority="3">PermissionSet BIFROST TblRead ori - Property Caption</note>
-        </trans-unit>
-        <trans-unit id="Codeunit 2566759388 - NamedType 750855365" size-unit="char" translate="yes" xml:space="preserve">
-          <source>The atomic copy failed its trial pass and wrote nothing: %1.</source>
-          <target>Heildarafritunin féll á prófun og engu var skrifað: %1.</target>
-          <note from="Developer" annotates="general" priority="2">%1 = aggregate issues, is-IS=Heildarafritunin féll á prófun og engu var skrifað: %1.</note>
-          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Internal Copy Table ori - NamedType GroupTrialFailedErr</note>
-        </trans-unit>
-        <trans-unit id="Codeunit 2566759388 - NamedType 3698519609" size-unit="char" translate="yes" xml:space="preserve">
-          <source>%1 (target field %2, source field %3): %4 row(s)</source>
-          <target>%1 (markreitur %2, upprunareitur %3): %4 færslur</target>
-          <note from="Developer" annotates="general" priority="2">%1 = issue code, %2 = target field no., %3 = source field no., %4 = count, is-IS=%1 (markreitur %2, upprunareitur %3): %4 færslur</note>
-          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Internal Copy Table ori - NamedType IssueLineTxt</note>
-        </trans-unit>
-        <trans-unit id="Codeunit 1127509453 - NamedType 3712973358" size-unit="char" translate="yes" xml:space="preserve">
-          <source>Step %1: set atomic true on the request or on the mapping, or use a Data Exchange source.</source>
-          <target>Skref %1: stilltu atomic true á beiðninni eða vörpuninni, eða notaðu Data Exchange upprunann.</target>
-          <note from="Developer" annotates="general" priority="2">%1 = step no, is-IS=Skref %1: stilltu atomic true á beiðninni eða vörpuninni, eða notaðu Data Exchange upprunann.</note>
-          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Playbook Effect Guard ori - NamedType CopyNextTxt</note>
-        </trans-unit>
-        <trans-unit id="Codeunit 1127509453 - NamedType 2689960176" size-unit="char" translate="yes" xml:space="preserve">
-          <source>Step %1 runs Copy Run that is not atomic, inside a commit group. Only an atomic run can be rolled back with the group.</source>
-          <target>Skref %1 keyrir Copy Run sem er ekki atomic í bókunarhópi. Aðeins atomic keyrsla er afturkölluð með hópnum.</target>
-          <note from="Developer" annotates="general" priority="2">%1 = step no, is-IS=Skref %1 keyrir Copy Run sem er ekki atomic í bókunarhópi. Aðeins atomic keyrsla er afturkölluð með hópnum.</note>
-          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Playbook Effect Guard ori - NamedType CopyNotAtomicMsg</note>
-        </trans-unit>
-        <trans-unit id="Codeunit 1127509453 - NamedType 462672809" size-unit="char" translate="yes" xml:space="preserve">
-          <source>Step %1: Copy Run is built at run time, so Verify cannot tell if it is atomic. The run refuses a non-atomic run before it writes.</source>
-          <target>Skref %1: Copy Run er byggt upp við keyrslu, svo Verify getur ekki sagt hvort það er atomic. Keyrslan hafnar ekki-atomic keyrslu áður en hún skrifar.</target>
-          <note from="Developer" annotates="general" priority="2">%1 = step no, is-IS=Skref %1: Copy Run er byggt upp við keyrslu, svo Verify getur ekki sagt hvort það er atomic. Keyrslan hafnar ekki-atomic keyrslu áður en hún skrifar.</note>
-          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Playbook Effect Guard ori - NamedType CopyUnresolvedMsg</note>
-        </trans-unit>
-        <trans-unit id="Codeunit 1127509453 - NamedType 1374022110" size-unit="char" translate="yes" xml:space="preserve">
-          <source>Move the external step %1 to the end of the group, keep only one such step, or take it out of the group.</source>
-          <target>Færðu ytra skrefið %1 aftast í hópinn, hafðu aðeins eitt slíkt skref eða taktu það úr hópnum.</target>
-          <note from="Developer" annotates="general" priority="2">%1 = step no, is-IS=Færðu ytra skrefið %1 aftast í hópinn, hafðu aðeins eitt slíkt skref eða taktu það úr hópnum.</note>
-          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Playbook Effect Guard ori - NamedType ExternalNextTxt</note>
-        </trans-unit>
-        <trans-unit id="Codeunit 1127509453 - NamedType 58554821" size-unit="char" translate="yes" xml:space="preserve">
-          <source>Step %1 runs %2, which acts outside Business Central, but it is not the last member of the commit group. A later failure would roll Business Central back and leave the external change in place.</source>
-          <target>Skref %1 keyrir %2, sem hefur áhrif utan Business Central, en er ekki síðasti liður bókunarhópsins. Síðari villa myndi afturkalla Business Central en skilja ytri breytinguna eftir.</target>
-          <note from="Developer" annotates="general" priority="2">%1 = step no, %2 = message type, is-IS=Skref %1 keyrir %2, sem hefur áhrif utan Business Central, en er ekki síðasti liður bókunarhópsins. Síðari villa myndi afturkalla Business Central en skilja ytri breytinguna eftir.</note>
-          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Playbook Effect Guard ori - NamedType ExternalNotLastMsg</note>
-        </trans-unit>
-        <trans-unit id="Codeunit 1127509453 - NamedType 1762527812" size-unit="char" translate="yes" xml:space="preserve">
-          <source>Step %1 runs %2, which acts outside Business Central, but the commit group already has an external-effect member. Only one is allowed, and it must be last.</source>
-          <target>Skref %1 keyrir %2, sem hefur áhrif utan Business Central, en bókunarhópurinn er þegar með ytri lið. Aðeins einn er leyfður og hann verður að vera síðastur.</target>
-          <note from="Developer" annotates="general" priority="2">%1 = step no, %2 = message type, is-IS=Skref %1 keyrir %2, sem hefur áhrif utan Business Central, en bókunarhópurinn er þegar með ytri lið. Aðeins einn er leyfður og hann verður að vera síðastur.</note>
-          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Playbook Effect Guard ori - NamedType ExternalTwiceMsg</note>
-        </trans-unit>
-        <trans-unit id="Codeunit 1127509453 - NamedType 3860332784" size-unit="char" translate="yes" xml:space="preserve">
-          <source>Step %1: send process false, or leave it out.</source>
-          <target>Skref %1: sendu process false eða slepptu því.</target>
-          <note from="Developer" annotates="general" priority="2">%1 = step no, is-IS=Skref %1: sendu process false eða slepptu því.</note>
-          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Playbook Effect Guard ori - NamedType ProcessNextTxt</note>
-        </trans-unit>
-        <trans-unit id="Codeunit 1127509453 - NamedType 1567061704" size-unit="char" translate="yes" xml:space="preserve">
-          <source>Step %1: %2 with process true commits inside the import and cannot run in a commit group. Send process false or leave it out.</source>
-          <target>Skref %1: %2 með process true bókar í innlestrinum og getur ekki keyrt í bókunarhópi. Sendu process false eða slepptu því.</target>
-          <note from="Developer" annotates="general" priority="2">%1 = step no, %2 = message type, is-IS=Skref %1: %2 með process true bókar í innlestrinum og getur ekki keyrt í bókunarhópi. Sendu process false eða slepptu því.</note>
-          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Playbook Effect Guard ori - NamedType ProcessTrueMsg</note>
-        </trans-unit>
-        <trans-unit id="Codeunit 1127509453 - NamedType 3894583267" size-unit="char" translate="yes" xml:space="preserve">
-          <source>Step %1: process of the import is built at run time, so Verify cannot tell if it is true. The runner refuses process true before the import runs.</source>
-          <target>Skref %1: process innlestrarins er byggt upp við keyrslu, svo Verify getur ekki sagt hvort það er true. Keyrslan hafnar process true áður en innlestur hefst.</target>
-          <note from="Developer" annotates="general" priority="2">%1 = step no, is-IS=Skref %1: process innlestrarins er byggt upp við keyrslu, svo Verify getur ekki sagt hvort það er true. Keyrslan hafnar process true áður en innlestur hefst.</note>
-          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Playbook Effect Guard ori - NamedType ProcessUnresolvedMsg</note>
         </trans-unit>
       </group>
     </body>
