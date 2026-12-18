@@ -21,6 +21,7 @@ codeunit 10035591 "Copy Table Job Queue ori"
         Parameters: List of [Text];
         Parameter: Text;
         EntryNo: Integer;
+        Version: Integer;
     begin
         TableMappingEvents.BeforeUsingTableMapping(Progress);
         TableMappingEvents.BeforeDataCopy();
@@ -32,23 +33,30 @@ codeunit 10035591 "Copy Table Job Queue ori"
                 MappingCheck.CheckRestrictedRunContext(true);
             // #285: Enqueue records the confirmed version; a changed or blocked header stops the job before any copy.
             Parameters := Rec."Parameter String".Split('|');
-            if Rec."Parameter String".StartsWith(VersionTok) then begin
-                if Format(CopyTableMapping.Version, 0, 9) <> CopyStr(Parameters.Get(1), StrLen(VersionTok) + 1) then
+            // #354 (ruling 7806172738 point 1): a Data Exchange job carries ORI-VERSION=<mapping Version>;ORI-ENTRY=<entry no>.
+            // Version first, then the entry (exists, owned by the queuing user, same Def Code); a gone entry records a Failed run row.
+            if MappingCheck.IsDataExch(CopyTableMapping) then begin
+                ReadDataExchParameter(Parameters.Get(1), Version, EntryNo);
+                if CopyTableMapping.Version <> Version then
                     Error('ORI-COPY-VersionChanged');
                 if CopyTableMapping.Blocked then
                     Error('ORI-COPY-Blocked');
-            end;
+                Engine.SetDataExchEntry(EntryNo);
+                if not Engine.DataExchEntryAccessible(CopyTableMapping) then
+                    Engine.FailQueuedDataExchEntry(CopyTableMapping);
+            end else
+                if Rec."Parameter String".StartsWith(VersionTok) then begin
+                    if Format(CopyTableMapping.Version, 0, 9) <> CopyStr(Parameters.Get(1), StrLen(VersionTok) + 1) then
+                        Error('ORI-COPY-VersionChanged');
+                    if CopyTableMapping.Blocked then
+                        Error('ORI-COPY-Blocked');
+                end;
+            if not MappingCheck.IsDataExch(CopyTableMapping) then
+                Engine.SetDataExchEntry(0);
             Engine.SetAtomicOverride(false, false);
-            Engine.SetDataExchEntry(0);
-            foreach Parameter in Parameters do begin
+            foreach Parameter in Parameters do
                 if Parameter.StartsWith('atomic=') then
                     Engine.SetAtomicOverride(true, CopyStr(Parameter, 8) = 'true');
-                if Parameter.StartsWith('entry=') then begin
-                    if not Evaluate(EntryNo, CopyStr(Parameter, 7), 9) then
-                        Error('ORI-COPY-NotFound');
-                    Engine.SetDataExchEntry(EntryNo);
-                end;
-            end;
             CopyTableMapping.CopyTableData(true);
             Engine.SetAtomicOverride(false, false);
             Engine.SetDataExchEntry(0);
@@ -62,7 +70,26 @@ codeunit 10035591 "Copy Table Job Queue ori"
         TableMappingEvents.AfterDataCopy();
     end;
 
+    /// <summary>#354: reads exactly ORI-VERSION=n;ORI-ENTRY=n (positive integers); anything else is ORI-COPY-NotFound.</summary>
+    local procedure ReadDataExchParameter(Parameter: Text; var Version: Integer; var EntryNo: Integer)
+    var
+        Parts: List of [Text];
+    begin
+        Parts := Parameter.Split(';');
+        if Parts.Count() <> 2 then
+            Error('ORI-COPY-NotFound');
+        if not Parts.Get(1).StartsWith(VersionTok) or not Parts.Get(2).StartsWith(EntryTok) then
+            Error('ORI-COPY-NotFound');
+        if not Evaluate(Version, CopyStr(Parts.Get(1), StrLen(VersionTok) + 1), 9) then
+            Error('ORI-COPY-NotFound');
+        if not Evaluate(EntryNo, CopyStr(Parts.Get(2), StrLen(EntryTok) + 1), 9) then
+            Error('ORI-COPY-NotFound');
+        if (Version < 1) or (EntryNo < 1) then
+            Error('ORI-COPY-NotFound');
+    end;
+
     var
         TableMappingEvents: Codeunit "Copy Table Events ori";
         VersionTok: Label 'ORI-VERSION=', Locked = true;
+        EntryTok: Label 'ORI-ENTRY=', Locked = true;
 }

@@ -103,6 +103,10 @@ table 10035547 "Copy Table Run ori"
         {
             Caption = 'Write Duration', Comment = 'is-IS=Skriftartími';
         }
+        field(24; "Data Exch. Entry No."; Integer)
+        {
+            Caption = 'Data Exch. Entry No.', Comment = 'is-IS=Færslunúmer gagnaskipta';
+        }
     }
     keys
     {

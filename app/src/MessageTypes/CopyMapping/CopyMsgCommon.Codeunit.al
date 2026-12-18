@@ -70,15 +70,94 @@ codeunit 10035488 "Copy Msg Common ori"
         exit(true);
     end;
 
-    /// <summary>#353: a Data Exchange Line mapping needs an entry; the entry parameter arrives with #354, Enqueue with #356. Returns true when it answered.</summary>
-    internal procedure RefuseDataExchange(var Argument: Record "Message Argument ori"; Mapping: Record "Copy Table Mapping ori"): Boolean
+    /// <summary>
+    /// #354 (ruling 7806172738 point 4): reads sourceFilter with a dedicated reader and sets the engine's entry, then runs the header-only
+    /// owner and Def Code check before any Data Exch. Field read. A Data Exchange Line mapping needs exactly {"dataExchEntryNo": 1..2147483647};
+    /// a table mapping takes no sourceFilter at all. Returns false after answering (InvalidParameter or RecordNotFound).
+    /// </summary>
+    internal procedure ReadSourceFilter(var Argument: Record "Message Argument ori"; RequestJson: JsonObject; Mapping: Record "Copy Table Mapping ori"; var EntryNo: Integer): Boolean
     var
         MappingCheck: Codeunit "Copy Mapping Check ori";
+        Engine: Codeunit "Internal Copy Table ori";
+        Token: JsonToken;
+        Present: Boolean;
+    begin
+        EntryNo := 0;
+        Engine.SetDataExchEntry(0);
+        Present := RequestJson.Get('sourceFilter', Token);
+        if not MappingCheck.IsDataExch(Mapping) then begin
+            if Present then begin
+                Argument.RespondWithError("Bifrost Error Code ori"::InvalidParameter, SourceFilterTableErr, SourceFilterTok, '', SourceFilterTableExpectedTok, SourceFilterTableNextTok);
+                exit(false);
+            end;
+            exit(true);
+        end;
+        if not Present then begin
+            Argument.RespondWithError("Bifrost Error Code ori"::InvalidParameter, SourceFilterMissingErr, SourceFilterTok, '', SourceFilterExpectedTok, SourceFilterNextTok);
+            exit(false);
+        end;
+        if not TryReadEntryNo(Token, EntryNo) then begin
+            EntryNo := 0;
+            Argument.RespondWithError("Bifrost Error Code ori"::InvalidParameter, SourceFilterShapeErr, SourceFilterTok, '', SourceFilterExpectedTok, SourceFilterNextTok);
+            exit(false);
+        end;
+        Engine.SetDataExchEntry(EntryNo);
+        if not Engine.DataExchEntryAccessible(Mapping) then begin
+            Engine.SetDataExchEntry(0);
+            RespondNotFound(Argument);
+            exit(false);
+        end;
+        exit(true);
+    end;
+
+    /// <summary>#354: true only for an object with exactly one key dataExchEntryNo holding an unquoted JSON integer from 1 to 2147483647.</summary>
+    local procedure TryReadEntryNo(Token: JsonToken; var EntryNo: Integer): Boolean
+    var
+        Filter: JsonObject;
+        Value: JsonToken;
+        Written: Text;
+        Digit: Integer;
+        Big: BigInteger;
+    begin
+        if not Token.IsObject() then
+            exit(false);
+        Filter := Token.AsObject();
+        if (Filter.Keys().Count() <> 1) or not Filter.Get(EntryNoKeyTok, Value) then
+            exit(false);
+        if not Value.IsValue() then
+            exit(false);
+        if Value.AsValue().IsNull() then
+            exit(false);
+        Value.WriteTo(Written);
+        if (StrLen(Written) < 1) or (StrLen(Written) > 10) then
+            exit(false);
+        for Digit := 1 to StrLen(Written) do
+            if not (Written[Digit] in ['0' .. '9']) then
+                exit(false);
+        if Written[1] = '0' then
+            exit(false);
+        if not Evaluate(Big, Written, 9) then
+            exit(false);
+        if (Big < 1) or (Big > 2147483647) then
+            exit(false);
+        EntryNo := Big;
+        exit(true);
+    end;
+
+    /// <summary>
+    /// #354 (ruling 7806172738 point 3): the confirmed version. A table mapping uses its Version; a Data Exchange Line mapping binds the
+    /// entry too: ((Version - 1) * 1000000007 + EntryNo) mod 2147483647 + 1, so a Preview of one entry never confirms a Run of another.
+    /// </summary>
+    internal procedure ScopedVersion(Mapping: Record "Copy Table Mapping ori"; EntryNo: Integer): Integer
+    var
+        MappingCheck: Codeunit "Copy Mapping Check ori";
+        Value: BigInteger;
     begin
         if not MappingCheck.IsDataExch(Mapping) then
-            exit(false);
-        Argument.RespondWithError("Bifrost Error Code ori"::InvalidParameter, DataExchangeErr, 'code', Mapping.Code, CodeExpectedTok, DataExchangeNextTok);
-        exit(true);
+            exit(Mapping.Version);
+        Value := Mapping.Version;
+        Value := ((Value - 1) * 1000000007 + EntryNo) mod 2147483647 + 1;
+        exit(Value);
     end;
 
     /// <summary>#353 (ruling 7781981424 point 1): help note shared by Preview, Run and Enqueue on how Data Exchange Line column values reach the rules.</summary>
@@ -350,11 +429,15 @@ codeunit 10035488 "Copy Msg Common ori"
         exit(Result);
     end;
 
-    /// <summary>Counts the source rows in scope; used as expectedCount for Run and Enqueue.</summary>
+    /// <summary>Counts the source rows in scope; used as expectedCount for Run and Enqueue. #354: a Data Exchange Line mapping counts the distinct lines of the entry set by ReadSourceFilter.</summary>
     internal procedure SourceCount(Mapping: Record "Copy Table Mapping ori"): Integer
     var
+        MappingCheck: Codeunit "Copy Mapping Check ori";
+        Engine: Codeunit "Internal Copy Table ori";
         Source: RecordRef;
     begin
+        if MappingCheck.IsDataExch(Mapping) then
+            exit(Engine.AtomicSourceCount(Mapping));
         if not Mapping.GetRecRefWithFilters(Source) then
             exit(0);
         exit(Source.Count());
@@ -479,9 +562,16 @@ codeunit 10035488 "Copy Msg Common ori"
         WorkTrial: Boolean;
         WorkOmitCommit: Boolean;
         NotFoundErr: Label 'The copy mapping or run was not found.', Comment = 'is-IS=Afritunarvörpun eða keyrsla fannst ekki.';
-        DataExchangeErr: Label 'A mapping with the source kind Data Exchange Line cannot be previewed, run or enqueued yet.', Comment = 'is-IS=Ekki er enn hægt að forskoða, keyra eða setja í biðröð vörpun með upprunategundina gagnaskiptalína.';
-        DataExchangeNextTok: Label 'The entry parameter for Data Exchange Line mappings arrives with story #354 (Enqueue with #356). Use a mapping with the source kind Table until then.', Comment = 'is-IS=Færslubreytan fyrir gagnaskiptalínuvarpanir kemur með sögu #354 (biðröð með #356). Notaðu vörpun með upprunategundina Tafla þangað til.';
-        DataExchangeHelpTok: Label 'Data Exchange Line mappings (#353): the source is one imported Data Exchange entry, read line by line. A rule''s Source Field ID is a Column No. of the line definition, never a field number of a table. Column values reach the rules through the engine''s internal column buffer (Text up to 2048 characters plus a Blob for longer values), not through SourceRecRef.Field(n). A missing column reads as empty text; a value over 2048 characters for a target that is not a Blob is a Conversion issue and is never truncated. Copy events keep their signatures: for these mappings SourceRecRef is the line''s first Data Exch. Field row (table 1221), and its SystemId is the line identity. Preview, Run and Enqueue refuse these mappings with InvalidParameter until the entry parameter arrives with #354 (Enqueue with #356).', Comment = 'is-IS=Gagnaskiptalínuvarpanir (#353): uppruninn er ein innflutt gagnaskiptafærsla sem er lesin línu fyrir línu. Source Field ID reglu er dálkanúmer (Column No.) í línuskilgreiningunni, aldrei reitarnúmer í töflu. Dálkagildi berast til reglnanna um innri dálkabiðminni vélarinnar (Text allt að 2048 stafir auk Blob fyrir lengri gildi), ekki um SourceRecRef.Field(n). Dálkur sem vantar er lesinn sem tómur texti; gildi lengra en 2048 stafir fyrir áfangareit sem er ekki Blob er Conversion villa og er aldrei stytt. Afritunaratburðir halda undirskriftum sínum: fyrir þessar varpanir er SourceRecRef fyrsta Data Exch. Field lína línunnar (tafla 1221) og SystemId hennar er auðkenni línunnar. Preview, Run og Enqueue hafna þessum vörpunum með InvalidParameter þar til færibreytan fyrir færsluna kemur með #354 (Enqueue með #356).';
+SourceFilterTok: Label 'sourceFilter', Locked = true;
+        EntryNoKeyTok: Label 'dataExchEntryNo', Locked = true;
+        SourceFilterMissingErr: Label 'Parameter "sourceFilter" is required for a mapping with the source kind Data Exchange Line.', Comment = 'is-IS=Færibreytan "sourceFilter" er nauðsynleg fyrir vörpun með upprunategundina gagnaskiptalína.';
+        SourceFilterShapeErr: Label 'Parameter "sourceFilter" must be an object with exactly one key, dataExchEntryNo, holding a whole number from 1 to 2147483647.', Comment = 'is-IS=Færibreytan "sourceFilter" verður að vera hlutur með nákvæmlega einum lykli, dataExchEntryNo, sem geymir heila tölu frá 1 til 2147483647.';
+        SourceFilterExpectedTok: Label '{"dataExchEntryNo": <your Data Exch. entry number>}', Comment = 'is-IS={"dataExchEntryNo": <færslunúmer þinnar gagnaskiptafærslu>}';
+        SourceFilterNextTok: Label 'Send sourceFilter {"dataExchEntryNo": n} with the entry number of your own imported Data Exch. entry of the mapping''s definition. No other key is supported.', Comment = 'is-IS=Sendu sourceFilter {"dataExchEntryNo": n} með færslunúmeri þinnar eigin innfluttu gagnaskiptafærslu fyrir skilgreiningu vörpunarinnar. Enginn annar lykill er studdur.';
+        SourceFilterTableErr: Label 'Parameter "sourceFilter" applies only to a mapping with the source kind Data Exchange Line.', Comment = 'is-IS=Færibreytan "sourceFilter" á aðeins við vörpun með upprunategundina gagnaskiptalína.';
+        SourceFilterTableExpectedTok: Label 'no sourceFilter for a table source', Comment = 'is-IS=engin sourceFilter fyrir töfluuppruna';
+        SourceFilterTableNextTok: Label 'Leave sourceFilter out for a mapping with the source kind Table; its Source Table View sets the rows.', Comment = 'is-IS=Slepptu sourceFilter fyrir vörpun með upprunategundina tafla; Source Table View hennar ákvarðar færslurnar.';
+        DataExchangeHelpTok: Label 'Data Exchange Line mappings (#353): the source is one imported Data Exchange entry, read line by line. A rule''s Source Field ID is a Column No. of the line definition, never a field number of a table. Column values reach the rules through the engine''s internal column buffer (Text up to 2048 characters plus a Blob for longer values), not through SourceRecRef.Field(n). A missing column reads as empty text; a value over 2048 characters for a target that is not a Blob is a Conversion issue and is never truncated. Copy events keep their signatures: for these mappings SourceRecRef is the line''s first Data Exch. Field row (table 1221), and its SystemId is the line identity. Preview, Run and Enqueue need sourceFilter {"dataExchEntryNo": n} (#354): one of your own entries of the mapping''s definition, and only that entry''s lines are read. A missing, foreign or deleted entry, or one of another definition, answers RecordNotFound. For these mappings version also covers the entry, so send it unchanged from Preview with the same sourceFilter.', Comment = 'is-IS=Gagnaskiptalínuvarpanir (#353): uppruninn er ein innflutt gagnaskiptafærsla sem er lesin línu fyrir línu. Source Field ID reglu er dálkanúmer (Column No.) í línuskilgreiningunni, aldrei reitarnúmer í töflu. Dálkagildi berast til reglnanna um innri dálkabiðminni vélarinnar (Text allt að 2048 stafir auk Blob fyrir lengri gildi), ekki um SourceRecRef.Field(n). Dálkur sem vantar er lesinn sem tómur texti; gildi lengra en 2048 stafir fyrir áfangareit sem er ekki Blob er Conversion villa og er aldrei stytt. Afritunaratburðir halda undirskriftum sínum: fyrir þessar varpanir er SourceRecRef fyrsta Data Exch. Field lína línunnar (tafla 1221) og SystemId hennar er auðkenni línunnar. Preview, Run og Enqueue þurfa sourceFilter {"dataExchEntryNo": n} (#354): ein af þínum eigin færslum fyrir skilgreiningu vörpunarinnar, og aðeins línur þeirrar færslu eru lesnar. Færsla sem vantar, er í eigu annars, hefur verið eytt eða tilheyrir annarri skilgreiningu svarar RecordNotFound. Fyrir þessar varpanir nær version einnig yfir færsluna, svo sendu hana óbreytta úr Preview með sömu sourceFilter.';
         NotFoundNextTok: Label 'Send the code of a mapping that you saved yourself, or the runId of one of your own runs.', Comment = 'is-IS=Sendu kóða vörpunar sem þú vistaðir sjálf/ur, eða keyrslukenni þinnar eigin keyrslu.';
         CodeExpectedTok: Label 'the code of one of your own copy mappings', Comment = 'is-IS=kóði einnar af þínum eigin afritunarvörpunum';
         MissingCodeErr: Label 'Parameter "code" is required.', Comment = 'is-IS=Færibreytan "code" er nauðsynleg.';
