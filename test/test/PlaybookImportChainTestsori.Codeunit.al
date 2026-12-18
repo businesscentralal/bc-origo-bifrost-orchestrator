@@ -2,6 +2,7 @@ namespace Origo.Bifrost.Orchestrator.Test;
 
 using Origo.Bifrost;
 using Origo.Bifrost.Orchestrator;
+using System.IO;
 using System.TestLibraries.Utilities;
 
 /// <summary>
@@ -235,6 +236,117 @@ codeunit 96466 "Playbook Import Chain ori"
         CopyCleanup361();
     end;
 
+    /// <summary>#361 ruling 7853199723, AC1: a Data Exchange import stand-in, an atomic Copy Run without version and expectedCount, and a last member in one group: one commit, rows copied, entry kept.</summary>
+    [Test]
+    procedure Import361_AC1_DataExchangeCopyRunWithoutConfirmation()
+    var
+        Target: Record "Copy Exch Target ori";
+        CopyRun: Record Origo.Bifrost.Orchestrator."Copy Table Run ori";
+        DataExch: Record "Data Exch.";
+        InstanceId: Guid;
+    begin
+        BuildExchChain361(true);
+        Lib.RunPlaybook(CommitGroupCodeTok, InstanceId);
+        AssertInstanceStatus(InstanceId, "Playbook Inst. Status ori"::Completed);
+        Assert.AreEqual(3, Target.Count(), 'Target rows written from the entry');
+        Assert.AreEqual(1, DataExch.Count(), 'The import entry is committed with the group');
+        CopyRun.SetRange("Mapping ID", MappingId361);
+        Assert.AreEqual(1, CopyRun.Count(), 'One run row');
+        CopyRun.FindFirst();
+        Assert.AreEqual(CopyRun.Status::Completed, CopyRun.Status, 'Run Completed');
+        Assert.AreEqual(3, CopyRun.Inserted, 'Inserted');
+        AssertMarkers('CGI0|CGB0');
+        ExchCleanup361();
+    end;
+
+    /// <summary>#361 AC3 with a Data Exchange source: the last member fails; entry, target rows and run row are all gone.</summary>
+    [Test]
+    procedure Import361_AC3_DataExchangeLastMemberFailureRollsBack()
+    var
+        Target: Record "Copy Exch Target ori";
+        CopyRun: Record Origo.Bifrost.Orchestrator."Copy Table Run ori";
+        DataExch: Record "Data Exch.";
+        DataExchField: Record "Data Exch. Field";
+        InstanceId: Guid;
+    begin
+        BuildExchChain361(false);
+        Lib.RunPlaybook(CommitGroupCodeTok, InstanceId);
+        AssertInstanceStatus(InstanceId, "Playbook Inst. Status ori"::Failed);
+        Assert.IsTrue(Target.IsEmpty(), 'No target rows');
+        Assert.IsTrue(DataExch.IsEmpty(), 'The import entry is gone');
+        Assert.IsTrue(DataExchField.IsEmpty(), 'The import fields are gone');
+        CopyRun.SetRange("Mapping ID", MappingId361);
+        Assert.IsTrue(CopyRun.IsEmpty(), 'No run row');
+        AssertMarkers('');
+        ExchCleanup361();
+    end;
+
+    /// <summary>#361 AC5: outside Omit Commit a foreground Run without version and expectedCount still answers MissingParameter.</summary>
+    [Test]
+    procedure Import361_ForegroundRunWithoutConfirmationIsMissingParameter()
+    var
+        TempArgument: Record "Message Argument ori";
+        Handler: Codeunit "Copy Msg Handler ori";
+        Request: JsonObject;
+        Response: Text;
+    begin
+        BuildCopyChain361(3, '', true);
+        Request.Add('code', 'T361');
+        TempArgument.ID := CreateGuid();
+        TempArgument.Insert();
+        TempArgument.SetRequestJson(Request);
+        Handler.ExecuteRun(TempArgument);
+        TempArgument.GetResponseJson().WriteTo(Response);
+        Assert.IsTrue(Response.Contains('MissingParameter'), 'Foreground Run needs the confirmation: ' + Response);
+        Assert.IsFalse(Response.Contains('"status":"Success"'), 'Nothing ran: ' + Response);
+        Assert.IsTrue(Target361IsEmpty(), 'Nothing written');
+        CopyCleanup361();
+    end;
+
+    local procedure Target361IsEmpty(): Boolean
+    var
+        Target: Record "Copy Marker Target ori";
+    begin
+        exit(Target.IsEmpty());
+    end;
+
+    /// <summary>Import stand-in (30, inserts a Data Exch. entry and returns entryNo), atomic Copy Run bound to it with no version or expectedCount (40), last member (50).</summary>
+    local procedure BuildExchChain361(CompleteGroup: Boolean)
+    var
+        DataCopy: Codeunit "Data Copy Tests ori";
+        Mapping: Record "Copy Table Mapping ori";
+        GroupFixture: Codeunit "Effect Contract Fixture ori";
+        Step: Record "Playbook Step ori";
+        FailOn: Text;
+    begin
+        ExchCleanup361();
+        DataCopy.ExchCreateDef('T353X361', false, 'LINE', 2);
+        DataCopy.ExchMapping(Mapping, 'T361M', 'T353X361', 'LINE');
+        DataCopy.ExchRule(Mapping, 1, 1, 0, '', '');
+        MappingId361 := Mapping.ID;
+        GroupFixture.SetCommitGroupWrite(false);
+        Lib.CreatePlaybook(CommitGroupCodeTok);
+        Lib.AddStep(CommitGroupCodeTok, 30, "Playbook Step Type ori"::Action, "Message Type ori"::"Test.Orchestrator.CommitGroupWrite", '{"mode":"write","source":"CGI","item":"0","exchDef":"T353X361"}', 0, '', 0);
+        Lib.AddStep(CommitGroupCodeTok, 40, "Playbook Step Type ori"::Action, "Message Type ori"::"Orchestrator.CopyMapping.Run", '{"code":"T361M","sourceFilter":{"dataExchEntryNo":"@30.entryNo"}}', 0, '', 0);
+        if not CompleteGroup then
+            FailOn := '0';
+        Lib.AddStep(CommitGroupCodeTok, 50, "Playbook Step Type ori"::Action, "Message Type ori"::"Test.Orchestrator.CommitGroupWrite", StrSubstNo(SingleTemplateTok, 'CGB', FailOn), 0, '', 0);
+        SetFlag(30);
+        SetFlag(40);
+        Step.Get(CommitGroupCodeTok, 30);
+        Step."Result Log Paths" := 'entryNo';
+        Step.Modify();
+        Commit();
+    end;
+
+    local procedure ExchCleanup361()
+    var
+        DataCopy: Codeunit "Data Copy Tests ori";
+    begin
+        DataCopy.ExchCleanup();
+        Cleanup();
+    end;
+
     [CommitBehavior(CommitBehavior::Error)]
     local procedure RunCopyMemberWithoutCommit(RequestJson: Text)
     var
@@ -405,9 +517,19 @@ codeunit 96466 "Playbook Import Chain ori"
     local procedure AssertInstanceStatus(InstanceId: Guid; Expected: Enum "Playbook Inst. Status ori")
     var
         Instance: Record "Playbook Instance ori";
+        StepLog: Record "Playbook Step Log ori";
+        ErrorText: Text;
     begin
         Instance.Get(InstanceId);
-        Assert.AreEqual(Expected, Instance.Status, 'Run status');
+        if Instance.Status <> Expected then begin
+            StepLog.SetRange("Instance ID", InstanceId);
+            StepLog.SetFilter("Error Text", '<>%1', '');
+            if StepLog.FindSet() then
+                repeat
+                    ErrorText += StepLog."Error Text" + ' | ';
+                until StepLog.Next() = 0;
+        end;
+        Assert.AreEqual(Expected, Instance.Status, 'Run status. ' + ErrorText);
     end;
 
     local procedure Cleanup()

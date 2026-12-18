@@ -267,6 +267,7 @@ codeunit 10035489 "Copy Msg Handler ori"
         OnError: Enum "Copy On Error ori";
         HasOnError: Boolean;
         BatchPresent: Boolean;
+        Confirmed: Boolean;
         EntryNo: Integer;
     begin
         RequestJson := Argument.GetRequestJson();
@@ -278,17 +279,20 @@ codeunit 10035489 "Copy Msg Handler ori"
             exit;
         if not ReadAtomic(Argument, RequestJson, Mapping) then
             exit;
-        if not ReadConfirmation(Argument, RequestJson, Common, ExpectedCount, ConfirmedVersion) then
-            exit;
         if Argument."Omit Commit" then begin
-            // #361: only an atomic run may join a rollback chain; it is re-resolved here before any write.
+            // #361: only an atomic run may join a rollback chain; it is re-resolved here before any write or any read of the confirmation.
             if not Mapping.Atomic then begin
                 Common.RespondCode(Argument, 'OpenTransaction');
                 exit;
             end;
-            ExecuteRunInGroup(Argument, Common, Mapping, RequestJson, EntryNo, ExpectedCount, ConfirmedVersion);
+            // #361 ruling 7853199723: in a group version and expectedCount are optional; the atomic trial pass is the check.
+            if not ReadConfirmation(Argument, RequestJson, Common, ExpectedCount, ConfirmedVersion, true, Confirmed) then
+                exit;
+            ExecuteRunInGroup(Argument, Common, Mapping, RequestJson, EntryNo, ExpectedCount, ConfirmedVersion, Confirmed);
             exit;
         end;
+        if not ReadConfirmation(Argument, RequestJson, Common, ExpectedCount, ConfirmedVersion, false, Confirmed) then
+            exit;
         OnErrorText := Common.ReadText(RequestJson, 'onError').ToLower();
         case OnErrorText of
             '':
@@ -366,7 +370,7 @@ codeunit 10035489 "Copy Msg Handler ori"
     end;
 
     /// <summary>#361: the atomic run inside a Commit After Step group. No commit, no boolean Codeunit.Run; a failure raises and the group rolls back.</summary>
-    local procedure ExecuteRunInGroup(var Argument: Record "Message Argument ori"; var Common: Codeunit "Copy Msg Common ori"; var Mapping: Record "Copy Table Mapping ori"; RequestJson: JsonObject; EntryNo: Integer; ExpectedCount: Integer; ConfirmedVersion: Integer)
+    local procedure ExecuteRunInGroup(var Argument: Record "Message Argument ori"; var Common: Codeunit "Copy Msg Common ori"; var Mapping: Record "Copy Table Mapping ori"; RequestJson: JsonObject; EntryNo: Integer; ExpectedCount: Integer; ConfirmedVersion: Integer; Confirmed: Boolean)
     var
         CopyRun: Record "Copy Table Run ori";
         Issues: Record "Copy Table Run Issue ori";
@@ -379,8 +383,13 @@ codeunit 10035489 "Copy Msg Handler ori"
             Common.RespondCode(Argument, 'Blocked');
             exit;
         end;
-        if not ConfirmedCheck(Argument, Common, Mapping, EntryNo, ExpectedCount, ConfirmedVersion, Matched) then
-            exit;
+        if Confirmed then begin
+            if not ConfirmedCheck(Argument, Common, Mapping, EntryNo, ExpectedCount, ConfirmedVersion, Matched) then
+                exit;
+        end else begin
+            Mapping.Get(Mapping.ID);
+            Matched := Common.SourceCount(Mapping);
+        end;
         if not ReadAtomic(Argument, RequestJson, Mapping) then
             exit;
         if not CheckAtomicRows(Argument, Common, Mapping, Matched) then
@@ -412,6 +421,7 @@ codeunit 10035489 "Copy Msg Handler ori"
         ResponseJson: JsonObject;
         ExpectedCount: Integer;
         ConfirmedVersion: Integer;
+        Confirmed: Boolean;
         Matched: Integer;
         JobId: Guid;
         ResultCode: Text;
@@ -426,7 +436,7 @@ codeunit 10035489 "Copy Msg Handler ori"
             exit;
         if not ReadAtomic(Argument, RequestJson, Mapping) then
             exit;
-        if not ReadConfirmation(Argument, RequestJson, Common, ExpectedCount, ConfirmedVersion) then
+        if not ReadConfirmation(Argument, RequestJson, Common, ExpectedCount, ConfirmedVersion, false, Confirmed) then
             exit;
         // #285 AC10 (ruling 7580774898): Check and Enqueue run through an isolated Codeunit.Run, which an open write transaction refuses.
         if Argument."Omit Commit" or Database.IsInWriteTransaction() then begin
@@ -656,22 +666,27 @@ codeunit 10035489 "Copy Msg Handler ori"
         Result.Add('issues', Common.IssuesJson(Issues, Mapping));
     end;
 
-    local procedure ReadConfirmation(var Argument: Record "Message Argument ori"; RequestJson: JsonObject; var Common: Codeunit "Copy Msg Common ori"; var ExpectedCount: Integer; var ConfirmedVersion: Integer): Boolean
+    local procedure ReadConfirmation(var Argument: Record "Message Argument ori"; RequestJson: JsonObject; var Common: Codeunit "Copy Msg Common ori"; var ExpectedCount: Integer; var ConfirmedVersion: Integer; Optional: Boolean; var Given: Boolean): Boolean
     var
-        Present: Boolean;
+        CountPresent: Boolean;
+        VersionPresent: Boolean;
     begin
-        if not Common.ReadInteger(Argument, RequestJson, 'expectedCount', ExpectedCount, Present) then
+        Given := false;
+        if not Common.ReadInteger(Argument, RequestJson, 'expectedCount', ExpectedCount, CountPresent) then
             exit(false);
-        if not Present then begin
+        if not Common.ReadInteger(Argument, RequestJson, 'version', ConfirmedVersion, VersionPresent) then
+            exit(false);
+        if Optional and not CountPresent and not VersionPresent then
+            exit(true);
+        if not CountPresent then begin
             Argument.RespondWithError("Bifrost Error Code ori"::MissingParameter, StrSubstNo(MissingErr, 'expectedCount'), 'expectedCount', '', CountExpectedTok, PreviewNextTok);
             exit(false);
         end;
-        if not Common.ReadInteger(Argument, RequestJson, 'version', ConfirmedVersion, Present) then
-            exit(false);
-        if not Present then begin
+        if not VersionPresent then begin
             Argument.RespondWithError("Bifrost Error Code ori"::MissingParameter, StrSubstNo(MissingErr, 'version'), 'version', '', VersionExpectedTok, PreviewNextTok);
             exit(false);
         end;
+        Given := true;
         exit(true);
     end;
 
