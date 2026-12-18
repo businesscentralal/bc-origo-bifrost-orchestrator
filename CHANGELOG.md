@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased — #357 (Data Exchange issue line samples)
+- Preview, Run and CopyRun.Get report exact failing-line counts, the first 20 distinct stored line numbers in ascending order, and the source column number and definition name when known. Table-source issue JSON is unchanged. Only the first failing rule per line is reported; no cell values are returned.
+- Atomic trial failures preserve all issue samples; a write-pass failure records its known line while all target writes roll back. Flat-file line numbers exclude the definition's header lines; query results use stored 1-based row positions.
+- Existing table 10035548 adds fields 6 `Sample Lines` (Text[250]) and 7 `Sample Count` (Integer); no key change or new object IDs. Existing codeunits 10035624/10035488, three response contracts, is-IS translations and tests 96476/fixture table 96479 are updated.
+
 ## Unreleased — #354 (sourceFilter: one Data Exch. entry per run)
 - The sourceFilter and scoped version help descriptions are translated in Icelandic, including the Preview response confirmation.
 - `Orchestrator.CopyMapping.Preview`, `.Run` and `.Enqueue` take `sourceFilter` `{"dataExchEntryNo": n}`. It is required for a Data Exchange Line mapping and refused for a table mapping; every other shape (`null`, `{}`, arrays, scalars, other keys, strings, booleans, fractions, 0, negatives, overflow) is `InvalidParameter` with a nextStep (ruling 7806172738 point 4, dedicated reader). The #353 refusal of Data Exchange mappings is gone.

@@ -3364,11 +3364,12 @@
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit Copy Run Get Msg ori - Method GetKeywords - NamedType KeywordsLbl</note>
         </trans-unit>
         <trans-unit id="Codeunit 3515307993 - Method 3650283039 - NamedType 2344026547" size-unit="char" translate="yes" xml:space="preserve">
-          <source>Ownership is the user who last saved the run (SystemModifiedBy); no admin exception. issues hold codes, field names and counts only. CopyRun.Get is the only copy type that also works under Omit Commit; Preview, Run and Enqueue answer OpenTransaction there.</source>
-          <target>Eigandi er notandinn sem síðast vistaði keyrsluna (SystemModifiedBy); engin undanþága fyrir stjórnendur. issues innihalda aðeins kóða, reitarheiti og fjölda. CopyRun.Get er eina afritunartegundin sem virkar líka með Omit Commit; Preview, Run og Enqueue svara þar OpenTransaction.</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=Eigandi er notandinn sem síðast vistaði keyrsluna (SystemModifiedBy); engin undanþága fyrir stjórnendur. issues innihalda aðeins kóða, reitarheiti og fjölda. CopyRun.Get er eina afritunartegundin sem virkar líka með Omit Commit; Preview, Run og Enqueue svara þar OpenTransaction.</note>
+          <source>Ownership is the user who last saved the run (SystemModifiedBy); no admin exception. issues hold codes, field names and counts; Data Exchange issues also hold bounded line samples and column names. CopyRun.Get is the only copy type that also works under Omit Commit; Preview, Run and Enqueue answer OpenTransaction there.</source>
+          <target>Eigandi er notandinn sem síðast vistaði keyrsluna (SystemModifiedBy); engin undanþága fyrir stjórnendur. issues innihalda kóða, reitarheiti og fjölda; villur í gagnaskiptum innihalda einnig takmörkuð línudæmi og dálkaheiti. CopyRun.Get er eina afritunartegundin sem virkar líka með Omit Commit; Preview, Run og Enqueue svara þar OpenTransaction.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Eigandi er notandinn sem síðast vistaði keyrsluna (SystemModifiedBy); engin undanþága fyrir stjórnendur. issues innihalda kóða, reitarheiti og fjölda; villur í gagnaskiptum innihalda einnig takmörkuð línudæmi og dálkaheiti. CopyRun.Get er eina afritunartegundin sem virkar líka með Omit Commit; Preview, Run og Enqueue svara þar OpenTransaction.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit Copy Run Get Msg ori - Method GetNotes - NamedType NotesLbl</note>
         </trans-unit>
+
         <trans-unit id="Codeunit 3515307993 - Method 79446908 - NamedType 895773054" size-unit="char" translate="yes" xml:space="preserve">
           <source>Read a copy run you own by runId, or the last N runs of a mapping you own: status, counts, issues, progress and duration. Read-only.</source>
           <target>Lestu afritunarkeyrslu sem þú átt eftir runId, eða síðustu N keyrslur vörpunar sem þú átt: stöðu, fjölda, villur, framvindu og tímalengd. Lesaðgerð.</target>
@@ -14684,6 +14685,69 @@
           <target>Bifröst töflugögn lestur</target>
           <note from="Developer" annotates="general" priority="2">is-IS=Bifröst töflugögn lestur</note>
           <note from="Xliff Generator" annotates="general" priority="3">PermissionSet BIFROST TblRead ori - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Table 3240237785 - Field 1972630527 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Sample Count</source>
+          <target>Fjöldi línudæma</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Fjöldi línudæma</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table Copy Table Run Issue ori - Field Sample Count - Property Caption</note>
+        </trans-unit>
+
+        <trans-unit id="Table 3240237785 - Field 3129305301 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Sample Lines</source>
+          <target>Dæmi um línunúmer</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Dæmi um línunúmer</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table Copy Table Run Issue ori - Field Sample Lines - Property Caption</note>
+        </trans-unit>
+
+        <trans-unit id="Codeunit 790225063 - NamedType 624336955" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Data Exchange issues report the exact count of failing lines and sampleLines: the first 20 distinct stored Line No. values in ascending order. sourceColumn contains columnNo and the definition name when the column is known. Only the first failing rule of a line is reported. For flat files, Line No. = file line minus the definition's header lines; for query results it is the stored 1-based row position. No cell values are returned. Table-source issues remain aggregate only.</source>
+          <target>Villur í gagnaskiptum sýna nákvæman fjölda lína sem brugðust og sampleLines: fyrstu 20 ólíku vistuðu línunúmerin í hækkandi röð. sourceColumn inniheldur columnNo og heiti dálks úr skilgreiningu þegar dálkurinn er þekktur. Aðeins fyrsta regla sem bregst í hverri línu er sýnd. Í flötum skrám er línunúmer jafnt skráarlínu að frádregnum hauslínum skilgreiningar; í fyrirspurnaniðurstöðum er það vistuð raðstaða frá einum. Engin reitagildi eru birt. Villur úr töfluuppruna eru áfram aðeins samantekt.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Villur í gagnaskiptum sýna nákvæman fjölda lína sem brugðust og sampleLines: fyrstu 20 ólíku vistuðu línunúmerin í hækkandi röð. sourceColumn inniheldur columnNo og heiti dálks úr skilgreiningu þegar dálkurinn er þekktur. Aðeins fyrsta regla sem bregst í hverri línu er sýnd. Í flötum skrám er línunúmer jafnt skráarlínu að frádregnum hauslínum skilgreiningar; í fyrirspurnaniðurstöðum er það vistuð raðstaða frá einum. Engin reitagildi eru birt. Villur úr töfluuppruna eru áfram aðeins samantekt.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Copy Msg Common ori - NamedType LineSamplesLbl</note>
+        </trans-unit>
+
+        <trans-unit id="Codeunit 1567124894 - Method 4268477247 - NamedType 2491405926" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Data Exchange only: columnNo and definition name, when known.</source>
+          <target>Aðeins gagnaskipti: columnNo og heiti úr skilgreiningu, þegar dálkur er þekktur.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Aðeins gagnaskipti: columnNo og heiti úr skilgreiningu, þegar dálkur er þekktur.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Copy Preview Msg ori - Method GetResponse - NamedType ColumnDescriptionLbl</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 1567124894 - Method 4268477247 - NamedType 2039396390" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Data Exchange only: first 20 distinct stored line numbers, ascending; count stays exact.</source>
+          <target>Aðeins gagnaskipti: fyrstu 20 ólíku vistuðu línunúmerin í hækkandi röð; fjöldinn er áfram nákvæmur.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Aðeins gagnaskipti: fyrstu 20 ólíku vistuðu línunúmerin í hækkandi röð; fjöldinn er áfram nákvæmur.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Copy Preview Msg ori - Method GetResponse - NamedType SampleDescriptionLbl</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 1567124894 - Method 4268477247 - NamedType 4202604146" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Issue codes, field names and counts, plus bounded line samples for Data Exchange sources.</source>
+          <target>Villukóðar, reitarheiti og fjöldi ásamt takmörkuðum línudæmum úr gagnaskiptum.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Villukóðar, reitarheiti og fjöldi ásamt takmörkuðum línudæmum úr gagnaskiptum.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Copy Preview Msg ori - Method GetResponse - NamedType IssuesDescriptionLbl</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 3515307993 - Method 4268477247 - NamedType 4202604146" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Issue codes, field names and count; Data Exchange sources also include sourceColumn when known and up to 20 sampleLines.</source>
+          <target>Villukóðar, reitarheiti og fjöldi; gagnaskipti innihalda einnig sourceColumn þegar dálkur er þekktur og allt að 20 sampleLines.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Villukóðar, reitarheiti og fjöldi; gagnaskipti innihalda einnig sourceColumn þegar dálkur er þekktur og allt að 20 sampleLines.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Copy Run Get Msg ori - Method GetResponse - NamedType IssuesDescriptionLbl</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 1602110963 - Method 4268477247 - NamedType 2491405926" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Data Exchange only: columnNo and definition name, when known.</source>
+          <target>Aðeins gagnaskipti: columnNo og heiti úr skilgreiningu, þegar dálkur er þekktur.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Aðeins gagnaskipti: columnNo og heiti úr skilgreiningu, þegar dálkur er þekktur.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Copy Run Msg ori - Method GetResponse - NamedType ColumnDescriptionLbl</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 1602110963 - Method 4268477247 - NamedType 2039396390" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Data Exchange only: first 20 distinct stored line numbers, ascending; count stays exact.</source>
+          <target>Aðeins gagnaskipti: fyrstu 20 ólíku vistuðu línunúmerin í hækkandi röð; fjöldinn er áfram nákvæmur.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Aðeins gagnaskipti: fyrstu 20 ólíku vistuðu línunúmerin í hækkandi röð; fjöldinn er áfram nákvæmur.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Copy Run Msg ori - Method GetResponse - NamedType SampleDescriptionLbl</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 1602110963 - Method 4268477247 - NamedType 4202604146" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Issue codes, field names and counts, plus bounded line samples for Data Exchange sources.</source>
+          <target>Villukóðar, reitarheiti og fjöldi ásamt takmörkuðum línudæmum úr gagnaskiptum.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Villukóðar, reitarheiti og fjöldi ásamt takmörkuðum línudæmum úr gagnaskiptum.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Copy Run Msg ori - Method GetResponse - NamedType IssuesDescriptionLbl</note>
         </trans-unit>
       </group>
     </body>

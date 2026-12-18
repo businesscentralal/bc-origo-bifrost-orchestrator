@@ -77,6 +77,9 @@ codeunit 10035485 "Copy Run Msg ori" implements "Msg Interface ori", "Msg Discov
         Fields: JsonArray;
         Children: JsonArray;
         IssueFields: JsonArray;
+        ColumnDescriptionLbl: Label 'Data Exchange only: columnNo and definition name, when known.', Comment = 'is-IS=Aðeins gagnaskipti: columnNo og heiti úr skilgreiningu, þegar dálkur er þekktur.';
+        SampleDescriptionLbl: Label 'Data Exchange only: first 20 distinct stored line numbers, ascending; count stays exact.', Comment = 'is-IS=Aðeins gagnaskipti: fyrstu 20 ólíku vistuðu línunúmerin í hækkandi röð; fjöldinn er áfram nákvæmur.';
+        IssuesDescriptionLbl: Label 'Issue codes, field names and counts, plus bounded line samples for Data Exchange sources.', Comment = 'is-IS=Villukóðar, reitarheiti og fjöldi ásamt takmörkuðum línudæmum úr gagnaskiptum.';
     begin
         Parts.AddResponseField(Fields, 'atomic', 'boolean', 'Effective atomicity for this operation.');
         Parts.AddResponseField(Fields, 'status', 'string', 'Success.');
@@ -91,8 +94,10 @@ codeunit 10035485 "Copy Run Msg ori" implements "Msg Interface ori", "Msg Discov
         Parts.AddResponseField(IssueFields, 'code', 'string', 'Aggregate issue code, for example Validation, DuplicateKey, RelatedRecord or Failed.');
         Parts.AddResponseField(IssueFields, 'targetField', 'string', 'Name of the target field the issue is about; absent when not field specific.');
         Parts.AddResponseField(IssueFields, 'sourceField', 'string', 'Name of the source field the issue is about; absent when not field specific.');
+        Parts.AddResponseField(IssueFields, 'sourceColumn', 'object', ColumnDescriptionLbl);
+        Parts.AddResponseField(IssueFields, 'sampleLines', 'array', SampleDescriptionLbl);
         Parts.AddResponseField(IssueFields, 'count', 'integer', 'Number of rows with this issue.');
-        Parts.AddResponseField(Fields, 'issues', 'array', 'Aggregate issues: codes, field names and counts.', IssueFields);
+        Parts.AddResponseField(Fields, 'issues', 'array', IssuesDescriptionLbl, IssueFields);
         Response := Parts.Response(Fields, 'text/json');
         exit(true);
     end;

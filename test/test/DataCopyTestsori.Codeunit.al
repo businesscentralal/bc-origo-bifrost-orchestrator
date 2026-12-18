@@ -6927,4 +6927,287 @@ codeunit 96476 "Data Copy Tests ori"
         Assert.IsTrue(Written.Contains(OptionsText), 'Enqueue options name atomic');
     end;
 
+
+    /// <summary>#357 AC1/AC4: every response, history and persisted message reports lines 4/9/250, never cell values.</summary>
+    [Test]
+    procedure AC357_AC1_AC4_LineSamplesAndPrivacy()
+    begin
+        Samples357Scenario(250, 3, '4,9,250');
+    end;
+
+    /// <summary>#357 AC2: 25 failing lines retain an exact count and only the first twenty samples.</summary>
+    [Test]
+    procedure AC357_AC2_CapTwenty()
+    begin
+        Samples357Scenario(25, 25, '1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20');
+    end;
+
+    local procedure Samples357Scenario(Lines: Integer; BadLines: Integer; Expected: Text)
+    var
+        Mapping: Record "Copy Table Mapping ori";
+        CopyRun: Record Origo.Bifrost.Orchestrator."Copy Table Run ori";
+        Issue: Record Origo.Bifrost.Orchestrator."Copy Table Run Issue ori";
+        Target: Record "Copy Exch Target ori";
+        Request: JsonObject;
+        Response: JsonObject;
+        PreviewIssues: JsonArray;
+        RunIssues: JsonArray;
+        HistoryIssues: JsonArray;
+        Token: JsonToken;
+        Sentinels: List of [Text];
+        Levels: List of [Text];
+        Level: Text;
+        EntryNo: Integer;
+        Version: Integer;
+        Since: DateTime;
+    begin
+        // Story #357 AC1/AC2/AC4 | Time: none | Risk: failing cell contents leak across the dispatcher or history.
+        Samples357Setup(Mapping, EntryNo, Lines, BadLines);
+        Sentinels.Add(LowerCase('X357_SOURCE_SENTINEL'));
+        Sentinels.Add(LowerCase('X357_TARGET_SENTINEL'));
+        Since := CurrentDateTime();
+        Levels.Add('simulate');
+        Levels.Add('trial');
+        foreach Level in Levels do begin
+            Request := Exch354Request(Mapping, EntryNo, -1, 0);
+            Request.Add('level', Level);
+            Request.Add('sampleSize', 1000);
+            Response := MsgDispatch("Message Type ori"::"Orchestrator.CopyMapping.Preview", Request);
+            MsgAssertSuccess(Response);
+            Response.Get('issues', Token);
+            PreviewIssues := Token.AsArray();
+            if Level = 'trial' then
+                Samples357Assert(PreviewIssues, BadLines, Expected, true)
+            else
+                Assert.AreEqual(0, PreviewIssues.Count(), 'Simulate checks matching fields only; trial checks the amount');
+            MsgAssertNoLeak(MsgJsonText(Response), Sentinels, 'Preview');
+            Version := Exch354Int(Response, 'version');
+        end;
+        Request := Exch354Request(Mapping, EntryNo, Lines, Version);
+        Response := MsgDispatch("Message Type ori"::"Orchestrator.CopyMapping.Run", Request);
+        MsgAssertSuccess(Response);
+        MsgAssertNoLeak(MsgJsonText(Response), Sentinels, 'Run');
+        Response.Get('issues', Token);
+        RunIssues := Token.AsArray();
+        Samples357Assert(RunIssues, BadLines, Expected, true);
+        Assert.IsTrue(Target.IsEmpty(), 'Failed atomic trial writes no targets');
+        Assert.IsTrue(Evaluate(CopyRun.ID, MsgGetText(Response, 'runId')), 'Run ID');
+        CopyRun.Get(CopyRun.ID);
+        Assert.AreEqual(BadLines, CopyRun.Failed, 'Exact failing lines');
+        Issue.SetRange("Run ID", CopyRun.ID);
+        Assert.IsTrue(Issue.FindFirst(), 'Persisted issue');
+        Assert.AreEqual(Expected, Issue."Sample Lines", 'Persisted sorted samples');
+        Assert.AreEqual(Expected.Split(',').Count(), Issue."Sample Count", 'Persisted sample count');
+        Response := MsgDispatch("Message Type ori"::"Orchestrator.CopyRun.Get", MsgRunIdRequest(Format(CopyRun.ID, 0, 4)));
+        MsgAssertSuccess(Response);
+        MsgAssertNoLeak(MsgJsonText(Response), Sentinels, 'CopyRun.Get');
+        Response.Get('runs', Token);
+        Token.AsArray().Get(0, Token);
+        Token.AsObject().Get('issues', Token);
+        HistoryIssues := Token.AsArray();
+        Samples357Assert(HistoryIssues, BadLines, Expected, true);
+        MsgAssertNoLeak(GetLastErrorText(), Sentinels, 'Last error');
+        MsgAssertRunRowsSafe(CopyRun.ID, Sentinels);
+        MsgAssertMessagesSafe(Since, Sentinels);
+        ExchCleanup();
+    end;
+
+    local procedure Samples357Setup(var Mapping: Record "Copy Table Mapping ori"; var EntryNo: Integer; Lines: Integer; BadLines: Integer)
+    var
+        Rule: Record "Copy Field Rule ori";
+        Index: Integer;
+        Value: Text;
+    begin
+        ExchCleanup();
+        ExchCreateDef('T353X357', false, 'LINE', 3);
+        ExchNameColumn('T353X357', 'LINE', 2, 'Amount from query');
+        EntryNo := ExchNewEntry('T353X357', false);
+        for Index := 1 to Lines do begin
+            Value := '123';
+            if (BadLines = Lines) or (Index in [4, 9, 250]) then
+                Value := 'X357_SOURCE_SENTINEL';
+            ExchField(EntryNo, 'LINE', Index, 1, '', '', 'X357-' + Format(Index, 0, 9));
+            ExchField(EntryNo, 'LINE', Index, 2, '', '', Value);
+            ExchField(EntryNo, 'LINE', Index, 3, '', '', 'X357_TARGET_SENTINEL');
+        end;
+        ExchMapping(Mapping, 'X357', 'T353X357', 'LINE');
+        ExchRule(Mapping, 1, 1, 0, '', '');
+        Rule.Init();
+        Rule."Mapping ID" := Mapping.ID;
+        Rule."Source Field ID" := 2;
+        Rule."Destination Field ID" := 7;
+        Rule.Transform := Rule.Transform::Parse;
+        Rule.Insert(true);
+        ExchRule(Mapping, 3, 3, 0, '', '');
+        Mapping.Get(Mapping.ID);
+        Commit();
+    end;
+
+    local procedure Samples357Assert(Issues: JsonArray; Count: Integer; Expected: Text; HasColumn: Boolean)
+    var
+        Issue: JsonObject;
+        Column: JsonObject;
+        Token: JsonToken;
+        Samples: JsonArray;
+        Values: List of [Text];
+        Index: Integer;
+        LineNo: Integer;
+    begin
+        Assert.AreEqual(1, Issues.Count(), 'One group');
+        Issues.Get(0, Token);
+        Issue := Token.AsObject();
+        Assert.AreEqual(Count, Exch354Int(Issue, 'count'), 'Exact count');
+        Assert.AreEqual(HasColumn, Issue.Get('sourceColumn', Token), 'Column attribution');
+        if HasColumn then begin
+            Column := Token.AsObject();
+            Assert.AreEqual('ParseFailed', MsgGetText(Issue, 'code'), 'Parse issue code');
+            Assert.AreEqual(2, Exch354Int(Column, 'columnNo'), 'Definition column, not Data Exch. Field field');
+            Assert.AreEqual('Amount from query', MsgGetText(Column, 'name'), 'Definition name');
+            Assert.AreEqual(7, Exch354Int(Issue, 'targetFieldNo'), 'Target field');
+        end;
+        Assert.IsFalse(Issue.Contains('sourceFieldNo'), 'No table source field number');
+        Assert.IsFalse(Issue.Contains('sourceField'), 'No table source field name');
+        Issue.Get('sampleLines', Token);
+        Samples := Token.AsArray();
+        Values := Expected.Split(',');
+        Assert.AreEqual(Values.Count(), Samples.Count(), 'Sample cap');
+        for Index := 1 to Values.Count() do begin
+            Evaluate(LineNo, Values.Get(Index), 9);
+            Samples.Get(Index - 1, Token);
+            Assert.AreEqual(LineNo, Token.AsValue().AsInteger(), 'Numeric ascending sample');
+        end;
+    end;
+
+    /// <summary>#357 AC2: insertion order, duplicates and maximum Integer cannot disturb the first twenty distinct samples.</summary>
+    [Test]
+    procedure AC357_AC2_SortedDistinctBoundary()
+    var
+        Issue: Record Origo.Bifrost.Orchestrator."Copy Table Run Issue ori" temporary;
+        Index: Integer;
+    begin
+        Issue.AddSample(0);
+        Issue.AddSample(-1);
+        Assert.AreEqual('', Issue."Sample Lines", 'Unknown lines omitted');
+        Issue.AddSample(2147483647);
+        for Index := 25 downto 1 do
+            Issue.AddSample(Index);
+        Issue.AddSample(1);
+        Assert.AreEqual(20, Issue."Sample Count", 'Twenty distinct samples');
+        Assert.AreEqual('1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20', Issue."Sample Lines", 'First twenty numerically');
+    end;
+
+    /// <summary>#357 AC3: a table issue retains exactly its old six properties and no samples, even with populated sample storage.</summary>
+    [Test]
+    procedure AC357_AC3_TableShapeUnchanged()
+    var
+        Mapping: Record "Copy Table Mapping ori";
+        Issue: Record Origo.Bifrost.Orchestrator."Copy Table Run Issue ori" temporary;
+        Common: Codeunit "Copy Msg Common ori";
+        Issues: JsonArray;
+        Item: JsonObject;
+        Token: JsonToken;
+    begin
+        Mapping."Source Table ID" := Database::"Copy Marker Source ori";
+        Mapping."Destination Table ID" := Database::"Copy Marker Target ori";
+        Issue.Code := Issue.Code::Failed;
+        Issue."Source Field No." := 2;
+        Issue."Target Field No." := 2;
+        Issue.Count := 3;
+        Issue.AddSample(4);
+        Issue.Insert();
+        Issues := Common.IssuesJson(Issue, Mapping);
+        Issues.Get(0, Token);
+        Item := Token.AsObject();
+        Assert.AreEqual(6, Item.Keys().Count(), 'Original aggregate properties only');
+        Assert.AreEqual(2, Exch354Int(Item, 'sourceFieldNo'), 'Original source field number');
+        Assert.AreEqual('Value', MsgGetText(Item, 'sourceField'), 'Original source field name');
+        Assert.IsFalse(Item.Contains('sampleLines'), 'No table line numbers');
+        Assert.IsFalse(Item.Contains('sourceColumn'), 'No table column attribution');
+    end;
+
+    /// <summary>#357 AC1/AC4: a write trigger may fail after a clean trial; retain just its line and roll all writes back.</summary>
+    [Test]
+    procedure AC357_AC4_WriteFailureLineAndPrivacy()
+    var
+        Mapping: Record "Copy Table Mapping ori";
+        Target: Record "Copy Exch Target ori";
+        CopyRun: Record Origo.Bifrost.Orchestrator."Copy Table Run ori";
+        Response: JsonObject;
+        Token: JsonToken;
+        Sentinels: List of [Text];
+        EntryNo: Integer;
+        Version: Integer;
+        Since: DateTime;
+    begin
+        // Story #357 AC4 | Time: none | Risk: an AL trigger leaks target-side text after the atomic trial succeeds.
+        Samples357Setup(Mapping, EntryNo, 2, 0);
+        // Only line 2 fails on insertion; line 1 is rolled back with it.
+        ExchFieldReplace357(EntryNo, 1, 3, 'X357_GOOD');
+        Mapping."Run Insert Trigger" := true;
+        Mapping.Modify(true);
+        Commit();
+        Since := CurrentDateTime();
+        Sentinels.Add(LowerCase('X357_SOURCE_SENTINEL'));
+        Sentinels.Add(LowerCase('X357_TARGET_SENTINEL'));
+        Response := MsgDispatch("Message Type ori"::"Orchestrator.CopyMapping.Preview", Exch354Request(Mapping, EntryNo, -1, 0));
+        Version := Exch354Int(Response, 'version');
+        Response := MsgDispatch("Message Type ori"::"Orchestrator.CopyMapping.Run", Exch354Request(Mapping, EntryNo, 2, Version));
+        MsgAssertSuccess(Response);
+        Response.Get('issues', Token);
+        Samples357Assert(Token.AsArray(), 1, '2', false);
+        Assert.IsTrue(Target.IsEmpty(), 'Earlier target row rolled back');
+        MsgAssertNoLeak(MsgJsonText(Response) + GetLastErrorText(), Sentinels, 'Atomic write failure');
+        Evaluate(CopyRun.ID, MsgGetText(Response, 'runId'));
+        MsgAssertRunRowsSafe(CopyRun.ID, Sentinels);
+        Response := MsgDispatch("Message Type ori"::"Orchestrator.CopyRun.Get", MsgRunIdRequest(Format(CopyRun.ID, 0, 4)));
+        MsgAssertNoLeak(MsgJsonText(Response), Sentinels, 'Write failure history');
+        MsgAssertMessagesSafe(Since, Sentinels);
+        ExchCleanup();
+    end;
+
+    local procedure ExchFieldReplace357(EntryNo: Integer; LineNo: Integer; ColumnNo: Integer; Value: Text)
+    var
+        Field: Record "Data Exch. Field";
+    begin
+        Field.SetRange("Data Exch. No.", EntryNo);
+        Field.SetRange("Line No.", LineNo);
+        Field.SetRange("Column No.", ColumnNo);
+        Field.FindFirst();
+        Field.Value := CopyStr(Value, 1, MaxStrLen(Field.Value));
+        Field.Modify();
+    end;
+
+    /// <summary>#357 AC1/AC2/AC4: the same dispatcher paths and privacy checks run under Icelandic.</summary>
+    [Test]
+    procedure AC357_AC1_AC2_AC4_Icelandic()
+    var
+        SavedLanguage: Integer;
+    begin
+        SavedLanguage := GlobalLanguage();
+        GlobalLanguage(1039);
+        Samples357Scenario(250, 3, '4,9,250');
+        Samples357Scenario(25, 25, '1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20');
+        GlobalLanguage(SavedLanguage);
+    end;
+
+    /// <summary>#357 owned-tenant MCP fixture: leaves exactly 250 synthetic lines until explicit cleanup.</summary>
+    [Test]
+    procedure AC357_McpSeed()
+    var
+        Mapping: Record "Copy Table Mapping ori";
+        Engine: Codeunit "Internal Copy Table ori";
+        EntryNo: Integer;
+    begin
+        Samples357Setup(Mapping, EntryNo, 250, 3);
+        Engine.SetDataExchEntry(EntryNo);
+        Assert.AreEqual(250, Engine.AtomicSourceCount(Mapping), 'Seeded 250 distinct lines');
+        Engine.SetDataExchEntry(0);
+    end;
+
+    /// <summary>#357 owned-tenant cleanup: removes only synthetic Data Exchange fixtures.</summary>
+    [Test]
+    procedure AC357_McpCleanup()
+    begin
+        ExchCleanup();
+    end;
 }
