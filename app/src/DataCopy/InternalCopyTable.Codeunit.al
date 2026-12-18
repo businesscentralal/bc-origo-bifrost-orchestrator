@@ -1484,15 +1484,22 @@ codeunit 10035624 "Internal Copy Table ori" implements "Copy Table Data Transfer
         Map: Record "Copy Key Map ori";
         TargetId: Guid;
     begin
-        if not Map.Get(MappingId, SourceId) then begin
-            Map.Init();
-            Map."Mapping ID" := MappingId;
-            Map."Source SystemId" := SourceId;
-            Map.Insert();
-        end;
+        TargetId := Target.Field(2000000000).Value;
+        // #379: insert first. A Get that misses inside the open atomic write transaction slowed every
+        // later row (8,000 lines: 69 s write with Get first, 21 s with insert first). Only an existing row
+        // (resume or a repeated run) is read and updated.
+        Map.Init();
+        Map."Mapping ID" := MappingId;
+        Map."Source SystemId" := SourceId;
         if MappingCheck.IsDataExch(WorkMapping) then
             Map."Data Exch. Entry No." := DataExchEntryNo;
-        TargetId := Target.Field(2000000000).Value;
+        if not IsNullGuid(TargetId) then
+            Map."Target SystemId" := TargetId;
+        if Map.Insert() then
+            exit;
+        Map.Get(MappingId, SourceId);
+        if MappingCheck.IsDataExch(WorkMapping) then
+            Map."Data Exch. Entry No." := DataExchEntryNo;
         if not IsNullGuid(TargetId) then
             Map."Target SystemId" := TargetId;
         // Checkpoints contain identity only. Read existing values natively under BC permissions.

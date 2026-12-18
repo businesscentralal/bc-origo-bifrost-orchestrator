@@ -3,6 +3,7 @@
 ## Unreleased — #379 (Data Exchange copy speed)
 - The Data Exchange source counts its lines (`AtomicSourceCount`, run before every atomic Enqueue, Execute and write) in one ordered pass that reads only `Line No.`. It used one query per line: 2,006 statements for 2,000 lines at 3482aa4.
 - A batch of Data Exchange lines is loaded in one ordered pass per batch, not with a `FindFirst` per line. The first row of each line in key order stays its identity, so key maps, checkpoints and issues are unchanged.
+- The atomic write stores each line's key map row with one insert first and reads it only when it already exists (resume or a repeated run). The `Get` that missed before every new row slowed each later row of the one atomic transaction: on own local BC 29, 8,000 lines took 69 s to write with Get first and 21 s with insert first.
 - No change to the atomic rules, the limit, the trial, error rows or message contracts. Tests in 96476: AC379 read-growth guard (200 and 2,000 lines, 20 columns) and valid/error-file equivalence against the 3482aa4 results. No new object IDs.
 
 ## Unreleased — #355 (atomic copy)
