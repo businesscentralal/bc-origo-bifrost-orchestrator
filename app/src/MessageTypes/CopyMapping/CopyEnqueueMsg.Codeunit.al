@@ -145,7 +145,7 @@ codeunit 10035486 "Copy Enqueue Msg ori" implements "Msg Interface ori", "Msg Di
 
     procedure GetOverview(var Overview: Text): Boolean
     begin
-        Overview := 'Only for an open mapping while setup mode is off: creates a Job Queue Entry that copies one Copy Table Mapping you own, running as you (not as the scheduler user). While setup mode is on it answers ForegroundOnly; a restricted mapping answers SetupModeRequired. expectedCount and version from Preview must still match. The job rechecks Blocked, version, permissions and ownership at start and before every batch.';
+        Overview := 'Only for an open mapping while setup mode is off: creates a Job Queue Entry that copies one Copy Table Mapping you own, running as you (not as the scheduler user). While setup mode is on it answers ForegroundOnly; a restricted mapping answers SetupModeRequired. expectedCount and version from Preview must still match. The job rechecks Blocked, version, permissions and ownership at start and before every batch. Open-table import (#356): a Data Exchange mapping carries sourceFilter.dataExchEntryNo and atomic into the job, which reads only that entry, runs atomically under the atomic row limit (AtomicLimit fails before any write) and never deletes the entry. Follow the job with Orchestrator.CopyRun.Get by jobQueueEntryId (with waitSeconds); a job refused at start answers Failed with its issue code. In a playbook, turn Commit After Step on for this step so the Job Queue sees the entry.';
         exit(true);
     end;
 

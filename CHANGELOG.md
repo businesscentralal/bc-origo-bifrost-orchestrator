@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased — #356 (open-table import as a background job, poll from a playbook)
+- New field: `Copy Table Run ori` (10035547) 25 `Job Queue Entry ID` (Guid) with key `JobQueueEntry`. `Copy Table Job Queue ori` (10035591) stamps it on the run row it creates (also on the Failed row of a gone Data Exch. entry); `Orchestrator.CopyRun.Get` reports it as `jobQueueEntryId`. No new object IDs.
+- `Orchestrator.CopyRun.Get` takes `jobQueueEntryId` (the Enqueue answer), exclusive with `runId` and `code`/`id`/`last` (InvalidParameter). Without a run row the status is derived from the Job Queue Entry: Ready/On Hold/In Process/Waiting = `Queued`; Error = `Failed` with the issue code from the `ORI-COPY-<Code>` prefix of its error (unknown text = `Failed`; the text is never returned). No row and no entry, or another user's entry, = RecordNotFound.
+- `waitSeconds` (0-60, default 0) re-reads every 2 s until Completed/Failed/Stopped; `maxWaitMinutes` (1-1440, default 60, from the entry's creation time) bounds a playbook poll. The response adds `runStatus`, `terminal`, `timedOut`, `stopPolling` and `waitDeadline`. Read-only; no sleep inside an open write transaction.
+- Playbook: a step the runner enters again (Check step whose failure path returns to itself) no longer fails on the `Playbook Step Log ori` key; the latest execution replaces the step's log row (`Playbook Log Mgt ori`).
+- Help: CopyRun.Get and CopyMapping.Enqueue describe the open-table import path, Commit After Step on the Enqueue step, and that execution mode is not prescribed (inline Run stays bounded by the caller timeout).
+- Existing objects changed: codeunits 10035591, 10035624, 10035489, 10035487, 10035486, 10035549; table 10035547; tests `AC356_*` in 96476.
+
 ## Unreleased — #354 (sourceFilter: one Data Exch. entry per run)
 - The sourceFilter and scoped version help descriptions are translated in Icelandic, including the Preview response confirmation.
 - `Orchestrator.CopyMapping.Preview`, `.Run` and `.Enqueue` take `sourceFilter` `{"dataExchEntryNo": n}`. It is required for a Data Exchange Line mapping and refused for a table mapping; every other shape (`null`, `{}`, arrays, scalars, other keys, strings, booleans, fractions, 0, negatives, overflow) is `InvalidParameter` with a nextStep (ruling 7806172738 point 4, dedicated reader). The #353 refusal of Data Exchange mappings is gone.

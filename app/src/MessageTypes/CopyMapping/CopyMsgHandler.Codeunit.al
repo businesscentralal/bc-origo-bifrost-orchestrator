@@ -5,6 +5,7 @@
 namespace Origo.Bifrost.Orchestrator;
 
 using Origo.Bifrost;
+using System.Threading;
 
 codeunit 10035489 "Copy Msg Handler ori"
 {
@@ -432,15 +433,55 @@ codeunit 10035489 "Copy Msg Handler ori"
         RunsJson: JsonArray;
         Included: List of [Guid];
         RunIdText: Text;
+        JobIdText: Text;
         RunId: Guid;
+        JobId: Guid;
         Last: Integer;
         Index: Integer;
+        WaitSeconds: Integer;
+        MaxWaitMinutes: Integer;
         LastPresent: Boolean;
+        WaitPresent: Boolean;
+        MaxWaitPresent: Boolean;
         BestId: Guid;
         BestTime: DateTime;
     begin
         RequestJson := Argument.GetRequestJson();
         RunIdText := Common.ReadText(RequestJson, 'runId');
+        JobIdText := Common.ReadText(RequestJson, 'jobQueueEntryId');
+        // #356 (ruling 7832189086 point 1): jobQueueEntryId is exclusive with runId and with code/id/last.
+        if (JobIdText <> '') and ((RunIdText <> '') or RequestJson.Contains('code') or RequestJson.Contains('id') or RequestJson.Contains('last')) then begin
+            Argument.RespondWithError("Bifrost Error Code ori"::InvalidParameter, JobExclusiveErr, 'jobQueueEntryId', JobIdText, JobExpectedTok, JobNextTok);
+            exit;
+        end;
+        if not Common.ReadInteger(Argument, RequestJson, 'waitSeconds', WaitSeconds, WaitPresent) then
+            exit;
+        if not Common.ReadInteger(Argument, RequestJson, 'maxWaitMinutes', MaxWaitMinutes, MaxWaitPresent) then
+            exit;
+        if (WaitPresent or MaxWaitPresent) and (JobIdText = '') and (RunIdText = '') then begin
+            Argument.RespondWithError("Bifrost Error Code ori"::InvalidParameter, WaitScopeErr, 'waitSeconds', '', JobExpectedTok, WaitScopeNextTok);
+            exit;
+        end;
+        if not WaitPresent then
+            WaitSeconds := 0;
+        if (WaitSeconds < 0) or (WaitSeconds > 60) then begin
+            Argument.RespondWithError("Bifrost Error Code ori"::InvalidParameter, WaitErr, 'waitSeconds', Format(WaitSeconds, 0, 9), WaitExpectedTok, WaitNextTok);
+            exit;
+        end;
+        if not MaxWaitPresent then
+            MaxWaitMinutes := 60;
+        if (MaxWaitMinutes < 1) or (MaxWaitMinutes > 1440) then begin
+            Argument.RespondWithError("Bifrost Error Code ori"::InvalidParameter, MaxWaitErr, 'maxWaitMinutes', Format(MaxWaitMinutes, 0, 9), MaxWaitExpectedTok, MaxWaitNextTok);
+            exit;
+        end;
+        if JobIdText <> '' then begin
+            if not Evaluate(JobId, JobIdText) then begin
+                Common.RespondNotFound(Argument);
+                exit;
+            end;
+            PollJobRun(Argument, JobId, RunId, WaitSeconds, MaxWaitMinutes); // RunId is still null here
+            exit;
+        end;
         if RunIdText <> '' then begin
             if not Evaluate(RunId, RunIdText) or not CopyRun.Get(RunId) then begin
                 Common.RespondNotFound(Argument);
@@ -448,6 +489,10 @@ codeunit 10035489 "Copy Msg Handler ori"
             end;
             if CopyRun.SystemModifiedBy <> MappingCheck.GetCallerUserSecurityId() then begin
                 Common.RespondNotFound(Argument);
+                exit;
+            end;
+            if WaitPresent or MaxWaitPresent then begin
+                PollJobRun(Argument, CopyRun."Job Queue Entry ID", RunId, WaitSeconds, MaxWaitMinutes);
                 exit;
             end;
             Mapping.SetLoadFields("Source Table ID", "Destination Table ID");
@@ -490,6 +535,144 @@ codeunit 10035489 "Copy Msg Handler ori"
         ResponseJson.Add('status', 'Success');
         ResponseJson.Add('runs', RunsJson);
         Argument.SetResponseJson(ResponseJson);
+    end;
+
+    /// <summary>
+    /// #356 (ruling 7832189086 points 1-2): answers one queued run by its Job Queue Entry (or by runId with a wait), re-reading every 2 s
+    /// until the status is terminal or waitSeconds is used up. Read-only: it never writes, and it does not sleep inside a write transaction.
+    /// </summary>
+    local procedure PollJobRun(var Argument: Record "Message Argument ori"; JobId: Guid; RunId: Guid; WaitSeconds: Integer; MaxWaitMinutes: Integer)
+    var
+        Common: Codeunit "Copy Msg Common ori";
+        ResponseJson: JsonObject;
+        RunsJson: JsonArray;
+        RunItem: JsonObject;
+        StatusName: Text;
+        Deadline: DateTime;
+        WaitUntil: DateTime;
+        Terminal: Boolean;
+        TimedOut: Boolean;
+    begin
+        // An open write transaction would keep its locks while this sleeps: answer once instead.
+        if Database.IsInWriteTransaction() then
+            WaitSeconds := 0;
+        WaitUntil := CurrentDateTime() + WaitSeconds * 1000;
+        repeat
+            Clear(RunItem);
+            if not ReadJobRun(JobId, RunId, MaxWaitMinutes, RunItem, StatusName, Deadline) then begin
+                Common.RespondNotFound(Argument);
+                exit;
+            end;
+            Terminal := StatusName in ['Completed', 'Failed', 'Stopped'];
+            if Terminal or (CurrentDateTime() >= WaitUntil) then
+                break;
+            Sleep(2000);
+            SelectLatestVersion();
+        until false;
+        TimedOut := (not Terminal) and (Deadline <> 0DT) and (CurrentDateTime() > Deadline);
+        RunsJson.Add(RunItem);
+        ResponseJson.Add('status', 'Success');
+        ResponseJson.Add('runs', RunsJson);
+        ResponseJson.Add('runStatus', StatusName);
+        ResponseJson.Add('terminal', Terminal);
+        ResponseJson.Add('timedOut', TimedOut);
+        ResponseJson.Add('stopPolling', Terminal or TimedOut);
+        if Deadline <> 0DT then
+            ResponseJson.Add('waitDeadline', Format(Deadline, 0, 9));
+        Argument.SetResponseJson(ResponseJson);
+    end;
+
+    /// <summary>#356: the caller's run row of the job, or the derived Queued/Failed state of a job that has no run row yet. False = NotFound.</summary>
+    local procedure ReadJobRun(JobId: Guid; RunId: Guid; MaxWaitMinutes: Integer; var RunItem: JsonObject; var StatusName: Text; var Deadline: DateTime): Boolean
+    var
+        Mapping: Record "Copy Table Mapping ori";
+        CopyRun: Record "Copy Table Run ori";
+        JobEntry: Record "Job Queue Entry";
+        MappingCheck: Codeunit "Copy Mapping Check ori";
+        Common: Codeunit "Copy Msg Common ori";
+        Issues: JsonArray;
+        Issue: JsonObject;
+        IssueName: Text;
+        HasEntry: Boolean;
+        HasRun: Boolean;
+    begin
+        Deadline := 0DT;
+        if not IsNullGuid(JobId) then begin
+            JobEntry.SetLoadFields("User ID", "Object Type to Run", "Object ID to Run", Status, "Error Message", SystemCreatedAt);
+            HasEntry := JobEntry.Get(JobId);
+            if HasEntry then
+                HasEntry := (JobEntry."Object Type to Run" = JobEntry."Object Type to Run"::Codeunit) and (JobEntry."Object ID to Run" = Codeunit::"Copy Table Job Queue ori");
+        end;
+        if not IsNullGuid(RunId) then
+            HasRun := CopyRun.Get(RunId)
+        else
+            if not IsNullGuid(JobId) then begin
+                CopyRun.SetCurrentKey("Job Queue Entry ID");
+                CopyRun.SetRange("Job Queue Entry ID", JobId);
+                CopyRun.SetRange(SystemModifiedBy, MappingCheck.GetCallerUserSecurityId());
+                // A one-off Job Queue Entry runs once, so it has one run row.
+                HasRun := CopyRun.FindLast();
+            end;
+        if HasEntry then
+            Deadline := JobEntry.SystemCreatedAt + MaxWaitMinutes * 60000
+        else
+            if HasRun and (CopyRun."Started At" <> 0DT) then
+                Deadline := CopyRun."Started At" + MaxWaitMinutes * 60000;
+        if HasRun then begin
+            if CopyRun.SystemModifiedBy <> MappingCheck.GetCallerUserSecurityId() then
+                exit(false);
+            Mapping.SetLoadFields("Source Table ID", "Destination Table ID");
+            if not Mapping.Get(CopyRun."Mapping ID") then
+                Clear(Mapping);
+            RunItem := RunJson(CopyRun, Mapping);
+            StatusName := Common.StatusName(CopyRun.Status);
+            exit(true);
+        end;
+        if not HasEntry then
+            exit(false);
+        if JobEntry."User ID" <> UserId() then
+            exit(false);
+        RunItem.Add('jobQueueEntryId', Format(JobId, 0, 4));
+        case JobEntry.Status of
+            JobEntry.Status::Ready, JobEntry.Status::"On Hold", JobEntry.Status::"In Process", JobEntry.Status::Waiting:
+                begin
+                    StatusName := 'Queued';
+                    IssueName := 'None';
+                end;
+            else begin
+                // Error, or Finished without a run row: the job refused before the copy began.
+                StatusName := 'Failed';
+                IssueName := JobIssueName(JobEntry."Error Message");
+            end;
+        end;
+        RunItem.Add('runStatus', StatusName);
+        RunItem.Add('issueCode', IssueName);
+        if IssueName <> 'None' then begin
+            Issue.Add('code', IssueName);
+            Issue.Add('count', 1);
+            Issues.Add(Issue);
+        end;
+        RunItem.Add('issues', Issues);
+        exit(true);
+    end;
+
+    /// <summary>#356 ruling 7832189086 point 1a: maps the ORI-COPY-&lt;Code&gt; prefix of a job error to a Copy Issue Code name; anything else is Failed. The error text itself is never returned.</summary>
+    local procedure JobIssueName(ErrorText: Text): Text
+    var
+        IssueCode: Enum "Copy Issue Code ori";
+        Token: Text;
+        Separator: Integer;
+    begin
+        if not ErrorText.StartsWith(CopyPrefixTok) then
+            exit('Failed');
+        Token := CopyStr(ErrorText, StrLen(CopyPrefixTok) + 1);
+        Separator := StrPos(Token, ':');
+        if Separator > 0 then
+            Token := CopyStr(Token, 1, Separator - 1);
+        Token := Token.Trim();
+        if (Token = '') or (Token = 'None') or not IssueCode.Names().Contains(Token) then
+            exit('Failed');
+        exit(Token);
     end;
 
     /// <summary>§4.4 / D4: the effective validation and table-trigger options, stated in every Preview, Run, Enqueue and run-history response.</summary>
@@ -585,6 +768,8 @@ codeunit 10035489 "Copy Msg Handler ori"
     begin
         Result.Add('runId', Format(CopyRun.ID, 0, 4));
         Result.Add('runStatus', Common.StatusName(CopyRun.Status));
+        if not IsNullGuid(CopyRun."Job Queue Entry ID") then
+            Result.Add('jobQueueEntryId', Format(CopyRun."Job Queue Entry ID", 0, 4));
         Result.Add('version', CopyRun.Version);
         if CopyRun."Data Exch. Entry No." <> 0 then
             Result.Add('dataExchEntryNo', CopyRun."Data Exch. Entry No.");
@@ -665,6 +850,18 @@ codeunit 10035489 "Copy Msg Handler ori"
         LastErr: Label 'Parameter "last" must be between 1 and 50.', Comment = 'is-IS=Færibreytan "last" verður að vera á milli 1 og 50.';
         LastExpectedTok: Label '1 to 50', Comment = 'is-IS=1 til 50';
         LastNextTok: Label 'Send last from 1 to 50, or leave it out.', Comment = 'is-IS=Sendu last frá 1 til 50, eða slepptu því.';
+        JobExclusiveErr: Label 'Send jobQueueEntryId alone: not together with runId, code, id or last.', Comment = 'is-IS=Sendu jobQueueEntryId eitt og sér: ekki með runId, code, id eða last.';
+        JobExpectedTok: Label 'jobQueueEntryId from Orchestrator.CopyMapping.Enqueue, or runId', Comment = 'is-IS=jobQueueEntryId úr Orchestrator.CopyMapping.Enqueue, eða runId';
+        JobNextTok: Label 'Send jobQueueEntryId alone, or runId, or code with last.', Comment = 'is-IS=Sendu jobQueueEntryId eitt og sér, eða runId, eða code með last.';
+        WaitScopeErr: Label 'waitSeconds and maxWaitMinutes work only with jobQueueEntryId or runId.', Comment = 'is-IS=waitSeconds og maxWaitMinutes virka aðeins með jobQueueEntryId eða runId.';
+        WaitScopeNextTok: Label 'Send jobQueueEntryId or runId with waitSeconds, or leave waitSeconds and maxWaitMinutes out.', Comment = 'is-IS=Sendu jobQueueEntryId eða runId með waitSeconds, eða slepptu waitSeconds og maxWaitMinutes.';
+        WaitErr: Label 'Parameter "waitSeconds" must be between 0 and 60.', Comment = 'is-IS=Færibreytan "waitSeconds" verður að vera á milli 0 og 60.';
+        WaitExpectedTok: Label '0 to 60', Comment = 'is-IS=0 til 60';
+        WaitNextTok: Label 'Send waitSeconds from 0 to 60, or leave it out.', Comment = 'is-IS=Sendu waitSeconds frá 0 til 60, eða slepptu því.';
+        MaxWaitErr: Label 'Parameter "maxWaitMinutes" must be between 1 and 1440.', Comment = 'is-IS=Færibreytan "maxWaitMinutes" verður að vera á milli 1 og 1440.';
+        MaxWaitExpectedTok: Label '1 to 1440', Comment = 'is-IS=1 til 1440';
+        MaxWaitNextTok: Label 'Send maxWaitMinutes from 1 to 1440, or leave it out for 60.', Comment = 'is-IS=Sendu maxWaitMinutes frá 1 til 1440, eða slepptu því fyrir 60.';
+        CopyPrefixTok: Label 'ORI-COPY-', Locked = true;
         MissingErr: Label 'Parameter "%1" is required.', Comment = '%1 = parameter name, is-IS=Færibreytan "%1" er nauðsynleg.';
         CountExpectedTok: Label 'expectedCount from Orchestrator.CopyMapping.Preview', Comment = 'is-IS=expectedCount úr Orchestrator.CopyMapping.Preview';
         VersionExpectedTok: Label 'version from Orchestrator.CopyMapping.Preview', Comment = 'is-IS=version úr Orchestrator.CopyMapping.Preview';
