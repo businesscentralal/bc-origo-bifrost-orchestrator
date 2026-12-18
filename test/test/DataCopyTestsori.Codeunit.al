@@ -7151,6 +7151,46 @@ codeunit 96476 "Data Copy Tests ori"
         Cleanup356(JobId);
     end;
 
+    /// <summary>#356 MCP check cleanup on the own tenant: removes the M356 Data Exchange fixture (definition, two entries), its mapping, runs, jobs and target rows.</summary>
+    [Test]
+    procedure AC356_McpCleanup()
+    var
+        Mapping: Record "Copy Table Mapping ori";
+        Entry: Record "Job Queue Entry";
+        DataExch: Record "Data Exch.";
+        DataExchField: Record "Data Exch. Field";
+        DataExchDef: Record "Data Exch. Def";
+        LineDef: Record "Data Exch. Line Def";
+        ColumnDef: Record "Data Exch. Column Def";
+    begin
+        Mapping.SetRange(Code, 'M356');
+        if Mapping.FindFirst() then begin
+            Entry.SetRange("Object ID to Run", Codeunit::"Copy Table Job Queue ori");
+            Entry.SetRange("Record ID to Process", Mapping.RecordId());
+            if Entry.FindSet(true) then
+                repeat
+                    Entry.SetStatus(Entry.Status::"On Hold");
+                    Entry.Delete(true);
+                until Entry.Next() = 0;
+        end;
+        ExchCleanup();
+        DataExch.SetRange("Data Exch. Def Code", 'M356');
+        if DataExch.FindSet() then
+            repeat
+                DataExchField.SetRange("Data Exch. No.", DataExch."Entry No.");
+                DataExchField.DeleteAll();
+            until DataExch.Next() = 0;
+        DataExch.DeleteAll(true);
+        ColumnDef.SetRange("Data Exch. Def Code", 'M356');
+        ColumnDef.DeleteAll();
+        LineDef.SetRange("Data Exch. Def Code", 'M356');
+        LineDef.DeleteAll();
+        DataExchDef.SetRange(Code, 'M356');
+        DataExchDef.DeleteAll();
+        Commit();
+        Assert.IsTrue(DataExchDef.IsEmpty(), 'M356 fixture removed');
+    end;
+
     /// <summary>Playbook: 10 Check CopyRun.Get(jobQueueEntryId, waitSeconds 30, maxWaitMinutes) until stopPolling = true (failure path to itself); 20 Check runStatus = Expected.</summary>
     local procedure PollPlaybook356(JobId: Guid; MaxWaitMinutes: Integer; Expected: Text[250]; var InstanceId: Guid)
     var
