@@ -22,6 +22,7 @@ codeunit 96485 "Playbook Runner Defects ori"
         RequestFormat1Tok: Label '{"reportId":%1,"expectedCount":1}', Locked = true;
         ConditionNotMetEnTxt: Label 'condition not met: path "isReady" Equals "true", actual (missing)', Locked = true;
         ConditionNotMetIsTxt: Label 'skilyrði ekki uppfyllt: slóð "isReady" Equals "true", raunverulegt gildi (missing)', Locked = true;
+        MappingId361: Guid;
         CommitGroupCodeTok: Label 'CG-288', Locked = true;
         ListTemplateTok: Label '{"mode":"list"}', Locked = true;
         WriteTemplateTok: Label '{"mode":"write","source":"%1","item":"@_current.n","failOn":"%2"}', Locked = true;
@@ -189,6 +190,7 @@ codeunit 96485 "Playbook Runner Defects ori"
         Step."Step Kind" := Step."Step Kind"::Transform;
         Step.Insert(true);
         Step.SetRequestTemplate('{"value":"A"}');
+        Step.Disabled := false;
         Step.Modify(true);
         Mapping.Init();
         Mapping."Playbook Code" := PlaybookCodeTok;
@@ -503,7 +505,8 @@ codeunit 96485 "Playbook Runner Defects ori"
     begin
         OverviewText := Help.GetOverview();
         Expected.AddRange('CommitGroupNotMessage', 'CommitGroupLastStep', 'CommitGroupExplicitNextStep', 'CommitGroupIterationMismatch',
-            'CommitGroupIrreversible', 'CommitGroupSelfCommitting', 'CommitGroupNoEffectContract', 'CommitGroupPaged');
+            'CommitGroupIrreversible', 'CommitGroupSelfCommitting', 'CommitGroupNoEffectContract', 'CommitGroupPaged',
+            'CommitGroupExternalNotLast', 'CommitGroupExternalTwice', 'CommitGroupProcessTrue', 'CommitGroupCopyNotAtomic', 'CommitGroupModeUnresolved');
         foreach FindingCode in Expected do
             Assert.IsTrue(OverviewText.Contains('| `' + FindingCode + '` |'), 'Help lists ' + FindingCode);
         Assert.IsTrue(OverviewText.Contains('| Commit After Step | CommitAfterStep | Boolean |'), 'Field table row');
@@ -584,12 +587,345 @@ codeunit 96485 "Playbook Runner Defects ori"
         Cleanup();
     end;
 
+    // ---- Issue #361: import chains in one rollback scope. Stand-in types: Storage.Test.External (unknown Storage.* name,
+    // external by the fail-closed rule) and DataExchange.Import.Test; the real Copy Run runs atomic on the Copy Marker tables. ----
+
+    /// <summary>AC4: an external-effect step that is not last is a Verify finding and a run-time refusal; nothing runs.</summary>
+    [Test]
+    procedure Import361_AC4_ExternalNotLast()
+    begin
+        BuildChain361("Message Type ori"::"Test.Orchestrator.CommitGroupWrite", "Message Type ori"::"Storage.Test.External", "Message Type ori"::"Test.Orchestrator.CommitGroupWrite", '{"mode":"write","source":"CGX","item":"0"}');
+        SetFlag(30);
+        SetFlag(40);
+        AssertFindingAndRefusal('CommitGroupExternalNotLast', 40);
+    end;
+
+    /// <summary>AC4: two external-effect steps in one group are refused.</summary>
+    [Test]
+    procedure Import361_AC4_TwoExternals()
+    begin
+        BuildChain361("Message Type ori"::"Test.Orchestrator.CommitGroupWrite", "Message Type ori"::"Storage.Test.External", "Message Type ori"::"Storage.Test.External", '{"mode":"write","source":"CGX","item":"0"}');
+        SetFlag(30);
+        SetFlag(40);
+        AssertFindingAndRefusal('CommitGroupExternalTwice', 50, '', 40);
+    end;
+
+    /// <summary>AC1/AC3: an external-effect step as the last member is allowed; when it fails the earlier write is rolled back.</summary>
+    [Test]
+    procedure Import361_ExternalLast_RunsAndRollsBack()
+    var
+        InstanceId: Guid;
+    begin
+        BuildChain361("Message Type ori"::"Test.Orchestrator.CommitGroupWrite", "Message Type ori"::"Test.Orchestrator.CommitGroupWrite", "Message Type ori"::"Storage.Test.External", '{"mode":"write","source":"CGX","item":"0"}');
+        SetFlag(30);
+        SetFlag(40);
+        Lib.RunPlaybook(CommitGroupCodeTok, InstanceId);
+        AssertMarkers('CGA0|CGB0|CGX0');
+        Cleanup();
+
+        BuildChain361("Message Type ori"::"Test.Orchestrator.CommitGroupWrite", "Message Type ori"::"Test.Orchestrator.CommitGroupWrite", "Message Type ori"::"Storage.Test.External", '{"mode":"write","source":"CGX","item":"0","failOn":"0"}');
+        SetFlag(30);
+        SetFlag(40);
+        Lib.RunPlaybook(CommitGroupCodeTok, InstanceId);
+        AssertMarkers('');
+        AssertInstanceStatus(InstanceId, "Playbook Inst. Status ori"::Failed);
+        Cleanup();
+    end;
+
+    /// <summary>AC6: process true on a Data Exchange import member is a Verify finding and refused before anything runs.</summary>
+    [Test]
+    procedure Import361_AC6_ProcessTrueRefused()
+    var
+        Guard: Codeunit "Playbook Effect Guard ori";
+        Request: JsonObject;
+    begin
+        BuildChain361("Message Type ori"::"DataExchange.Import.Test", "Message Type ori"::"Test.Orchestrator.CommitGroupWrite", "Message Type ori"::"Test.Orchestrator.CommitGroupWrite", '{"mode":"write","source":"CGX","item":"0"}');
+        SetImportTemplate361('{"mode":"write","source":"CGI","item":"0","process":true}');
+        SetFlag(30);
+        SetFlag(40);
+        AssertFindingAndRefusal('CommitGroupProcessTrue', 30);
+
+        // The resolved request is checked before the handler runs, also when the value was built at run time.
+        Request.ReadFrom('{"process":true}');
+        asserterror Guard.CheckResolvedImportRequest(30, "Message Type ori"::"DataExchange.Import.Test", Request);
+        Assert.ExpectedError('process true');
+        Request.ReadFrom('{"process":false}');
+        Guard.CheckResolvedImportRequest(30, "Message Type ori"::"DataExchange.Import.Test", Request);
+    end;
+
+    /// <summary>AC6: a process value that cannot be resolved at Verify time is an informational note, never an error.</summary>
+    [Test]
+    procedure Import361_ProcessUnresolved_IsInformational()
+    var
+        Verify: Codeunit "Playbook Verify ori";
+        Findings: JsonArray;
+        Finding: JsonToken;
+        Token: JsonToken;
+        Found: Boolean;
+    begin
+        BuildChain361("Message Type ori"::"DataExchange.Import.Test", "Message Type ori"::"Test.Orchestrator.CommitGroupWrite", "Message Type ori"::"Test.Orchestrator.CommitGroupWrite", '{"mode":"write","source":"CGX","item":"0"}');
+        SetImportTemplate361('{"mode":"write","source":"CGI","item":"0","process":"@10.flag"}');
+        SetFlag(30);
+        SetFlag(40);
+        Verify.GetFindings(CommitGroupCodeTok, Findings);
+        foreach Finding in Findings do
+            if Finding.AsObject().Get('code', Token) then
+                if Token.AsValue().AsText() = 'CommitGroupModeUnresolved' then begin
+                    Found := true;
+                    Finding.AsObject().Get('severity', Token);
+                    Assert.AreEqual('info', Token.AsValue().AsText(), 'Informational severity');
+                end;
+        Assert.IsTrue(Found, 'Unresolved process is noted');
+        Cleanup();
+    end;
+
+    /// <summary>AC1: import stand-in, atomic Copy Run and a last write member in one group: one commit, target rows written, run Completed.</summary>
+    [Test]
+    procedure Import361_AC1_AtomicCopyRunInGroup()
+    var
+        Target: Record "Copy Marker Target ori";
+        CopyRun: Record Origo.Bifrost.Orchestrator."Copy Table Run ori";
+        InstanceId: Guid;
+    begin
+        BuildCopyChain361(5, '', true);
+        Lib.RunPlaybook(CommitGroupCodeTok, InstanceId);
+        AssertInstanceStatus(InstanceId, "Playbook Inst. Status ori"::Completed);
+        Assert.AreEqual(5, Target.Count(), 'Target rows written');
+        CopyRun.SetRange("Mapping ID", MappingId361);
+        Assert.AreEqual(1, CopyRun.Count(), 'One run row');
+        CopyRun.FindFirst();
+        Assert.AreEqual(CopyRun.Status::Completed, CopyRun.Status, 'Run Completed');
+        Assert.AreEqual(5, CopyRun.Inserted, 'Inserted');
+        AssertMarkers('CGI0|CGB0');
+        CopyCleanup361();
+    end;
+
+    /// <summary>AC2: a failure in the Copy Run write pass (row 3) leaves no target rows, no run row and no import marker; the log carries the first write error.</summary>
+    [Test]
+    procedure Import361_AC2_WritePassFailureRollsBack()
+    var
+        Target: Record "Copy Marker Target ori";
+        CopyRun: Record Origo.Bifrost.Orchestrator."Copy Table Run ori";
+        StepLog: Record "Playbook Step Log ori";
+        InstanceId: Guid;
+    begin
+        BuildCopyChain361(5, 'ZX-LEAK-TRIGGER-800', true);
+        Lib.RunPlaybook(CommitGroupCodeTok, InstanceId);
+        AssertInstanceStatus(InstanceId, "Playbook Inst. Status ori"::Failed);
+        Assert.IsTrue(Target.IsEmpty(), 'No target rows');
+        CopyRun.SetRange("Mapping ID", MappingId361);
+        Assert.IsTrue(CopyRun.IsEmpty(), 'No run row');
+        AssertMarkers('');
+        StepLog.SetRange("Instance ID", InstanceId);
+        StepLog.SetRange("Step No.", 40);
+        StepLog.FindFirst();
+        Assert.AreEqual(StepLog.Status::Failed, StepLog.Status, 'Copy Run failed');
+        Assert.IsTrue(StepLog."Error Text".Contains('Insert rejected'), 'The first write error propagates: ' + StepLog."Error Text");
+        StepLog.SetRange("Step No.", 30);
+        StepLog.FindFirst();
+        Assert.AreEqual(StepLog.Status::Cancelled, StepLog.Status, 'Import member shown as rolled back');
+        CopyCleanup361();
+    end;
+
+    /// <summary>AC3: the last member fails after a good Copy Run: target rows, run row and earlier markers are all rolled back.</summary>
+    [Test]
+    procedure Import361_AC3_LastMemberFailureRollsBack()
+    var
+        Target: Record "Copy Marker Target ori";
+        CopyRun: Record Origo.Bifrost.Orchestrator."Copy Table Run ori";
+        InstanceId: Guid;
+    begin
+        BuildCopyChain361(5, '', false);
+        Lib.RunPlaybook(CommitGroupCodeTok, InstanceId);
+        AssertInstanceStatus(InstanceId, "Playbook Inst. Status ori"::Failed);
+        Assert.IsTrue(Target.IsEmpty(), 'No target rows');
+        CopyRun.SetRange("Mapping ID", MappingId361);
+        Assert.IsTrue(CopyRun.IsEmpty(), 'No run row');
+        AssertMarkers('');
+        CopyCleanup361();
+    end;
+
+    /// <summary>The trial pass aggregates every issue (code, field, count; no values) into the raised error before any target write.</summary>
+    [Test]
+    procedure Import361_TrialAggregatesBeforeWrite()
+    var
+        Target: Record "Copy Marker Target ori";
+        Mapping: Record "Copy Table Mapping ori";
+        StepLog: Record "Playbook Step Log ori";
+        InstanceId: Guid;
+    begin
+        BuildCopyChain361(5, '', true);
+        Mapping.Get(MappingId361);
+        Mapping."Conflict Mode" := Mapping."Conflict Mode"::InsertOnly;
+        Mapping.Modify(true);
+        InsertTarget361(2);
+        InsertTarget361(4);
+        SyncCopyVersion361();
+        Lib.RunPlaybook(CommitGroupCodeTok, InstanceId);
+        StepLog.SetRange("Instance ID", InstanceId);
+        StepLog.SetRange("Step No.", 40);
+        StepLog.FindFirst();
+        Assert.IsTrue(StepLog."Error Text".Contains('DuplicateKey'), 'Code in the log: ' + StepLog."Error Text");
+        Assert.IsTrue(StepLog."Error Text".Contains('2 row(s)'), 'Count in the log: ' + StepLog."Error Text");
+        Assert.AreEqual(2, Target.Count(), 'Only the pre-existing rows remain');
+        CopyCleanup361();
+    end;
+
+    /// <summary>AC5: a Copy Run that is not atomic in a group is a Verify finding and refused at run time; nothing executed.</summary>
+    [Test]
+    procedure Import361_AC5_NonAtomicCopyRunRefused()
+    var
+        Target: Record "Copy Marker Target ori";
+    begin
+        BuildCopyChain361(3, '', true);
+        SetCopyTemplate361(3, false);
+        AssertFindingAndRefusal('CommitGroupCopyNotAtomic', 40);
+        Assert.IsTrue(Target.IsEmpty(), 'Nothing written');
+        CopyCleanup361();
+    end;
+
+    local procedure BuildChain361(First: Enum "Message Type ori"; Second: Enum "Message Type ori"; Third: Enum "Message Type ori"; ThirdTemplate: Text)
+    var
+        GroupFixture: Codeunit "Effect Contract Fixture ori";
+    begin
+        Cleanup();
+        GroupFixture.SetCommitGroupWrite(false);
+        Lib.CreatePlaybook(CommitGroupCodeTok);
+        Lib.AddStep(CommitGroupCodeTok, 30, "Playbook Step Type ori"::Action, First, StrSubstNo(SingleTemplateTok, 'CGA', ''), 0, '', 0);
+        Lib.AddStep(CommitGroupCodeTok, 40, "Playbook Step Type ori"::Action, Second, StrSubstNo(SingleTemplateTok, 'CGB', ''), 0, '', 0);
+        Lib.AddStep(CommitGroupCodeTok, 50, "Playbook Step Type ori"::Action, Third, ThirdTemplate, 0, '', 0);
+    end;
+
+    local procedure SetImportTemplate361(Template: Text)
+    var
+        Step: Record "Playbook Step ori";
+    begin
+        Step.Get(CommitGroupCodeTok, 30);
+        Step.SetRequestTemplate(Template);
+        Step.Disabled := false;
+        Step.Modify(true);
+    end;
+
+    /// <summary>Import stand-in (30, writes marker CGI0), atomic Copy Run on the Copy Marker tables (40), last member (50, marker CGB0, fails when asked).</summary>
+    local procedure BuildCopyChain361(Rows: Integer; RowThreeValue: Text; CompleteGroup: Boolean)
+    var
+        Source: Record "Copy Marker Source ori";
+        Mapping: Record "Copy Table Mapping ori";
+        GroupFixture: Codeunit "Effect Contract Fixture ori";
+        Index: Integer;
+        FailOn: Text;
+    begin
+        CopyCleanup361();
+        Cleanup();
+        for Index := 1 to Rows do begin
+            Source.Init();
+            Source."No." := Index;
+            Source.Value := 'ZX-LEAK-' + Format(Index, 0, 9);
+            if (Index = 3) and (RowThreeValue <> '') then
+                Source.Value := CopyStr(RowThreeValue, 1, MaxStrLen(Source.Value));
+            Source.Amount := Index;
+            Source.Insert();
+        end;
+        Mapping.Init();
+        Mapping.ID := CreateGuid();
+        Mapping.Validate("Source Table ID", Database::"Copy Marker Source ori");
+        Mapping.Validate("Destination Table ID", Database::"Copy Marker Target ori");
+        Mapping."Conflict Mode" := Mapping."Conflict Mode"::InsertOrModify;
+        Mapping.Atomic := true;
+        Mapping.Insert(true);
+        Mapping.SelectAllFields();
+        Mapping.Code := 'T361';
+        Mapping.Modify(true);
+        MappingId361 := Mapping.ID;
+        GroupFixture.SetCommitGroupWrite(false);
+        Lib.CreatePlaybook(CommitGroupCodeTok);
+        Lib.AddStep(CommitGroupCodeTok, 30, "Playbook Step Type ori"::Action, "Message Type ori"::"Test.Orchestrator.CommitGroupWrite", StrSubstNo(SingleTemplateTok, 'CGI', ''), 0, '', 0);
+        Lib.AddStep(CommitGroupCodeTok, 40, "Playbook Step Type ori"::Action, "Message Type ori"::"Orchestrator.CopyMapping.Run", '{}', 0, '', 0);
+        if CompleteGroup then
+            FailOn := ''
+        else
+            FailOn := '0';
+        Lib.AddStep(CommitGroupCodeTok, 50, "Playbook Step Type ori"::Action, "Message Type ori"::"Test.Orchestrator.CommitGroupWrite", StrSubstNo(SingleTemplateTok, 'CGB', FailOn), 0, '', 0);
+        SetCopyTemplate361(Rows, true);
+        SetFlag(30);
+        SetFlag(40);
+        Commit();
+    end;
+
+    local procedure SetCopyTemplate361(Rows: Integer; Atomic: Boolean)
+    var
+        Step: Record "Playbook Step ori";
+        Mapping: Record "Copy Table Mapping ori";
+        Template: JsonObject;
+    begin
+        Mapping.Get(MappingId361);
+        Template.Add('code', 'T361');
+        Template.Add('atomic', Atomic);
+        Template.Add('expectedCount', Rows);
+        Template.Add('version', Mapping.Version);
+        Step.Get(CommitGroupCodeTok, 40);
+        Step.SetRequestTemplate(Format(Template));
+        Step.Disabled := false;
+        Step.Modify(true);
+    end;
+
+    local procedure SyncCopyVersion361()
+    var
+        Source: Record "Copy Marker Source ori";
+    begin
+        SetCopyTemplate361(Source.Count(), true);
+        Commit();
+    end;
+
+    local procedure InsertTarget361(No: Integer)
+    var
+        Target: Record "Copy Marker Target ori";
+    begin
+        Target.Init();
+        Target."No." := No;
+        Target.Insert();
+        Commit();
+    end;
+
+    local procedure CopyCleanup361()
+    var
+        Mapping: Record "Copy Table Mapping ori";
+        CopyRun: Record Origo.Bifrost.Orchestrator."Copy Table Run ori";
+        Issue: Record Origo.Bifrost.Orchestrator."Copy Table Run Issue ori";
+        KeyMap: Record Origo.Bifrost.Orchestrator."Copy Key Map ori";
+        Source: Record "Copy Marker Source ori";
+        Target: Record "Copy Marker Target ori";
+    begin
+        Mapping.SetRange("Source Table ID", Database::"Copy Marker Source ori");
+        if Mapping.FindSet() then
+            repeat
+                CopyRun.SetRange("Mapping ID", Mapping.ID);
+                if CopyRun.FindSet() then
+                    repeat
+                        Issue.SetRange("Run ID", CopyRun.ID);
+                        Issue.DeleteAll();
+                    until CopyRun.Next() = 0;
+                CopyRun.DeleteAll();
+                KeyMap.SetRange("Mapping ID", Mapping.ID);
+                KeyMap.DeleteAll();
+            until Mapping.Next() = 0;
+        Mapping.DeleteAll(true);
+        Source.DeleteAll();
+        Target.DeleteAll();
+        Cleanup();
+    end;
+
     local procedure AssertFindingAndRefusal(FindingCode: Text; StepNo: Integer)
     begin
         AssertFindingAndRefusal(FindingCode, StepNo, '');
     end;
 
     local procedure AssertFindingAndRefusal(FindingCode: Text; StepNo: Integer; ExpectedMarkers: Text)
+    begin
+        AssertFindingAndRefusal(FindingCode, StepNo, ExpectedMarkers, StepNo);
+    end;
+
+    local procedure AssertFindingAndRefusal(FindingCode: Text; StepNo: Integer; ExpectedMarkers: Text; RefusalStepNo: Integer)
     var
         Verify: Codeunit "Playbook Verify ori";
         Findings: JsonArray;
@@ -609,7 +945,7 @@ codeunit 96485 "Playbook Runner Defects ori"
         Assert.IsTrue(Found, 'Verify finding ' + FindingCode + ' on step ' + Format(StepNo));
 
         asserterror Lib.RunPlaybook(CommitGroupCodeTok, InstanceId);
-        Assert.IsTrue(GetLastErrorText().Contains(Format(StepNo)), 'Run-time refusal names the step: ' + GetLastErrorText());
+        Assert.IsTrue(GetLastErrorText().Contains(Format(RefusalStepNo)), 'Run-time refusal names the step: ' + GetLastErrorText());
         AssertMarkers(ExpectedMarkers);
         Cleanup();
     end;

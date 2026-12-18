@@ -281,7 +281,12 @@ codeunit 10035489 "Copy Msg Handler ori"
         if not ReadConfirmation(Argument, RequestJson, Common, ExpectedCount, ConfirmedVersion) then
             exit;
         if Argument."Omit Commit" then begin
-            Common.RespondCode(Argument, 'OpenTransaction');
+            // #361: only an atomic run may join a rollback chain; it is re-resolved here before any write.
+            if not Mapping.Atomic then begin
+                Common.RespondCode(Argument, 'OpenTransaction');
+                exit;
+            end;
+            ExecuteRunInGroup(Argument, Common, Mapping, RequestJson, EntryNo, ExpectedCount, ConfirmedVersion);
             exit;
         end;
         OnErrorText := Common.ReadText(RequestJson, 'onError').ToLower();
@@ -348,6 +353,44 @@ codeunit 10035489 "Copy Msg Handler ori"
         ResponseJson.Add('status', 'Success');
         ResponseJson.Add('runId', Format(CopyRun.ID, 0, 4));
         ResponseJson.Add('atomic', CopyRun.Atomic);
+        ResponseJson.Add('runStatus', Common.StatusName(CopyRun.Status));
+        ResponseJson.Add('options', OptionsFor(Mapping));
+        CountsJson.Add('inserted', CopyRun.Inserted);
+        CountsJson.Add('modified', CopyRun.Modified);
+        CountsJson.Add('skipped', CopyRun.Skipped);
+        CountsJson.Add('failed', CopyRun.Failed);
+        ResponseJson.Add('counts', CountsJson);
+        Issues.SetRange("Run ID", CopyRun.ID);
+        ResponseJson.Add('issues', Common.IssuesJson(Issues, Mapping));
+        Argument.SetResponseJson(ResponseJson);
+    end;
+
+    /// <summary>#361: the atomic run inside a Commit After Step group. No commit, no boolean Codeunit.Run; a failure raises and the group rolls back.</summary>
+    local procedure ExecuteRunInGroup(var Argument: Record "Message Argument ori"; var Common: Codeunit "Copy Msg Common ori"; var Mapping: Record "Copy Table Mapping ori"; RequestJson: JsonObject; EntryNo: Integer; ExpectedCount: Integer; ConfirmedVersion: Integer)
+    var
+        CopyRun: Record "Copy Table Run ori";
+        Issues: Record "Copy Table Run Issue ori";
+        Engine: Codeunit "Internal Copy Table ori";
+        ResponseJson: JsonObject;
+        CountsJson: JsonObject;
+        Matched: Integer;
+    begin
+        if Common.ReadText(RequestJson, 'resume') <> '' then begin
+            Common.RespondCode(Argument, 'Blocked');
+            exit;
+        end;
+        if not ConfirmedCheck(Argument, Common, Mapping, EntryNo, ExpectedCount, ConfirmedVersion, Matched) then
+            exit;
+        if not ReadAtomic(Argument, RequestJson, Mapping) then
+            exit;
+        if not CheckAtomicRows(Argument, Common, Mapping, Matched) then
+            exit;
+        Engine.SetAtomicOverride(true, true);
+        Engine.ExecuteInGroup(Mapping.ID, CopyRun);
+        Engine.SetAtomicOverride(false, false);
+        ResponseJson.Add('status', 'Success');
+        ResponseJson.Add('runId', Format(CopyRun.ID, 0, 4));
+        ResponseJson.Add('atomic', true);
         ResponseJson.Add('runStatus', Common.StatusName(CopyRun.Status));
         ResponseJson.Add('options', OptionsFor(Mapping));
         CountsJson.Add('inserted', CopyRun.Inserted);

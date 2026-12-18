@@ -77,8 +77,7 @@ codeunit 10035554 "Playbook Effect Guard ori"
             "Message Type ori"::"Orchestrator.Entry.Run",
             "Message Type ori"::"Orchestrator.Status.Restart",
             "Message Type ori"::"Orchestrator.Status.RestartIfNeeded",
-            "Message Type ori"::"Orchestrator.Report.Run",
-            "Message Type ori"::"Orchestrator.CopyMapping.Run"]);
+            "Message Type ori"::"Orchestrator.Report.Run"]);
     end;
 
     /// <summary>
@@ -198,6 +197,7 @@ codeunit 10035554 "Playbook Effect Guard ori"
         Problem: JsonToken;
         Members: List of [Integer];
         StepNo: Integer;
+        Index: Integer;
         MessageToken: JsonToken;
     begin
         GetMembers(FirstStep, Members);
@@ -205,6 +205,13 @@ codeunit 10035554 "Playbook Effect Guard ori"
             if Step.Get(FirstStep."Playbook Code", StepNo) then
                 if not Step."Commit After Step" then
                     CheckFlaggedStep(Step, Problems);
+        CheckGroupRules(FirstStep, Problems);
+        // Informational notes never refuse a run.
+        for Index := Problems.Count() - 1 downto 0 do begin
+            Problems.Get(Index, Problem);
+            if GetText(Problem, 'severity') <> 'error' then
+                Problems.RemoveAt(Index);
+        end;
         if Problems.Count() = 0 then
             exit('');
         Problems.Get(0, Problem);
@@ -248,8 +255,10 @@ codeunit 10035554 "Playbook Effect Guard ori"
             repeat
                 Clear(Problems);
                 CheckFlaggedStep(Step, Problems);
+                if IsGroupStart(Step) then
+                    CheckGroupRules(Step, Problems);
                 foreach Problem in Problems do
-                    Verify.AddFinding(Findings, Verify.ErrorSeverity(), GetInt(Problem, 'stepNo'), GetText(Problem, 'code'),
+                    Verify.AddFinding(Findings, GetText(Problem, 'severity'), GetInt(Problem, 'stepNo'), GetText(Problem, 'code'),
                         GetText(Problem, 'message'), GetText(Problem, 'nextStep'), Step.Disabled);
             until Step.Next() = 0;
     end;
@@ -268,6 +277,11 @@ codeunit 10035554 "Playbook Effect Guard ori"
         Codes.Add(SelfCommittingCodeTok);
         Codes.Add(NoContractCodeTok);
         Codes.Add(PagedCodeTok);
+        Codes.Add(ExternalNotLastCodeTok);
+        Codes.Add(ExternalTwiceCodeTok);
+        Codes.Add(ProcessTrueCodeTok);
+        Codes.Add(CopyNotAtomicCodeTok);
+        Codes.Add(ModeUnresolvedCodeTok);
         exit(Codes);
     end;
 
@@ -302,6 +316,219 @@ codeunit 10035554 "Playbook Effect Guard ori"
                 AddProblem(Problems, NextStep."Step No.", PagedCodeTok, StrSubstNo(PagedMsg, NextStep."Step No."), StrSubstNo(PagedNextTxt, Step."Step No."));
             CheckType(NextStep, Problems);
         end;
+    end;
+
+    // ---- Import chains (issue #361): atomic Copy Run, one external-effect member (last), no process:true ----
+
+    /// <summary>True when the type is a Data Exchange import (DataExchange.Import.*, provided by the Attachments app, matched by name).</summary>
+    /// <param name="MessageType">The type a step dispatches.</param>
+    /// <returns>True for a Data Exchange import type.</returns>
+    procedure IsDataExchangeImport(MessageType: Enum "Message Type ori"): Boolean
+    begin
+        exit(TypeNameOf(MessageType).StartsWith('DataExchange.Import.'));
+    end;
+
+    /// <summary>
+    /// True when the step's type can act outside the Business Central transaction (storage write). Matched by name against
+    /// fixed lists: the read-only Storage names are not external; any other Storage.* name fails closed as external.
+    /// Storage.Upload.Commit is external when storageCode is a non-empty literal or unresolved.
+    /// </summary>
+    /// <param name="MessageType">The type.</param>
+    /// <param name="Request">The request template, as far as it is a literal.</param>
+    /// <param name="RequestKnown">False when the request is not a readable JSON object.</param>
+    /// <returns>True for an external-effect type.</returns>
+    procedure IsExternalEffect(MessageType: Enum "Message Type ori"; Request: JsonObject; RequestKnown: Boolean): Boolean
+    var
+        TypeName: Text;
+        Token: JsonToken;
+        Value: Text;
+    begin
+        TypeName := TypeNameOf(MessageType);
+        if not TypeName.StartsWith('Storage.') then
+            exit(false);
+        if TypeName in ['Storage.Account.List', 'Storage.File.List', 'Storage.File.Get', 'Storage.File.Exists', 'Storage.Directory.List',
+                        'Storage.Directory.Exists', 'Storage.Upload.Status', 'Storage.Attachment.ListForRecord'] then
+            exit(false);
+        if TypeName = 'Storage.Upload.Commit' then begin
+            if not RequestKnown then
+                exit(true);
+            if not Request.Get('storageCode', Token) then
+                exit(false);
+            if not Token.IsValue() then
+                exit(true);
+            if Token.AsValue().IsNull() or Token.AsValue().IsUndefined() then
+                exit(false);
+            Value := Token.AsValue().AsText();
+            exit(Value <> '');
+        end;
+        exit(true);
+    end;
+
+    /// <summary>Run-time check of a resolved request before the import handler runs: process true is refused (issue #361 AC6).</summary>
+    /// <param name="StepNo">The step about to be dispatched.</param>
+    /// <param name="MessageType">The type about to be dispatched.</param>
+    /// <param name="Request">The resolved request.</param>
+    procedure CheckResolvedImportRequest(StepNo: Integer; MessageType: Enum "Message Type ori"; Request: JsonObject)
+    var
+        Token: JsonToken;
+    begin
+        if not IsDataExchangeImport(MessageType) then
+            exit;
+        if Request.Get('process', Token) then
+            if Token.IsValue() then
+                if not Token.AsValue().IsNull() then
+                    if ResolvedBool(Token.AsValue().AsText()) = 1 then
+                        Error(ProcessTrueMsg, StepNo, TypeNameOf(MessageType));
+    end;
+
+    local procedure TypeNameOf(MessageType: Enum "Message Type ori"): Text
+    var
+        TypeIndex: Integer;
+    begin
+        TypeIndex := MessageType.Ordinals().IndexOf(MessageType.AsInteger());
+        if TypeIndex > 0 then
+            exit(MessageType.Names().Get(TypeIndex));
+        exit('');
+    end;
+
+    /// <summary>1 = true, 2 = false, 0 = not a literal boolean (omitted, a reference or unreadable).</summary>
+    local procedure ResolvedBool(Value: Text): Integer
+    var
+        Flag: Boolean;
+    begin
+        if Value.Contains('@') then
+            exit(0);
+        if not Evaluate(Flag, Value) then
+            exit(0);
+        if Flag then
+            exit(1);
+        exit(2);
+    end;
+
+    local procedure ReadRequest(Step: Record "Playbook Step ori"; var Request: JsonObject): Boolean
+    var
+        Text: Text;
+    begin
+        Text := Step.GetRequestTemplate();
+        if Text = '' then
+            exit(false);
+        exit(Request.ReadFrom(Text));
+    end;
+
+    /// <summary>Effective mode of a Copy Run member: 1 atomic, 2 not atomic, 0 not decidable from literals.</summary>
+    local procedure CopyRunMode(Step: Record "Playbook Step ori"): Integer
+    var
+        Mapping: Record "Copy Table Mapping ori";
+        MappingCheck: Codeunit "Copy Mapping Check ori";
+        Request: JsonObject;
+        Token: JsonToken;
+        Mode: Integer;
+        CodeText: Text;
+    begin
+        if not ReadRequest(Step, Request) then
+            exit(0);
+        // The request atomic overrides the mapping field (#355).
+        if Request.Get('atomic', Token) then
+            if Token.IsValue() then
+                if not Token.AsValue().IsNull() then begin
+                    Mode := ResolvedBool(Token.AsValue().AsText());
+                    if Mode = 0 then
+                        exit(0);
+                    exit(Mode);
+                end;
+        if not Request.Get('code', Token) then
+            exit(0);
+        if not Token.IsValue() then
+            exit(0);
+        CodeText := Token.AsValue().AsText();
+        if (CodeText = '') or CodeText.Contains('@') then
+            exit(0);
+        Mapping.SetRange(Code, CopyStr(CodeText, 1, MaxStrLen(Mapping.Code)));
+        if not Mapping.FindFirst() then
+            exit(0);
+        // A Data Exchange source is always atomic (#353/#355).
+        if Mapping.Atomic or MappingCheck.IsDataExch(Mapping) then
+            exit(1);
+        exit(2);
+    end;
+
+    local procedure IsGroupStart(Step: Record "Playbook Step ori"): Boolean
+    var
+        Previous: Record "Playbook Step ori";
+    begin
+        Previous.SetRange("Playbook Code", Step."Playbook Code");
+        Previous.SetFilter("Step No.", '<%1', Step."Step No.");
+        Previous.SetRange(Disabled, false);
+        if not Previous.FindLast() then
+            exit(true);
+        exit(not CommitsWithNext(Previous));
+    end;
+
+    /// <summary>The rules that look at the whole group: one external-effect member and it is last, no process true, Copy Run atomic.</summary>
+    local procedure CheckGroupRules(FirstStep: Record "Playbook Step ori"; var Problems: JsonArray)
+    var
+        Step: Record "Playbook Step ori";
+        Members: List of [Integer];
+        Request: JsonObject;
+        Token: JsonToken;
+        StepNo: Integer;
+        Position: Integer;
+        ExternalCount: Integer;
+        Mode: Integer;
+        RequestKnown: Boolean;
+        TypeName: Text;
+    begin
+        GetMembers(FirstStep, Members);
+        foreach StepNo in Members do begin
+            Position += 1;
+            if Step.Get(FirstStep."Playbook Code", StepNo) then
+                if Step."Step Kind" = Step."Step Kind"::Message then begin
+                    Clear(Request);
+                    RequestKnown := ReadRequest(Step, Request);
+                    TypeName := TypeNameOf(Step."Message Type");
+                    if IsExternalEffect(Step."Message Type", Request, RequestKnown) then begin
+                        ExternalCount += 1;
+                        if ExternalCount > 1 then
+                            AddProblem(Problems, StepNo, ExternalTwiceCodeTok, StrSubstNo(ExternalTwiceMsg, StepNo, TypeName), StrSubstNo(ExternalNextTxt, StepNo))
+                        else
+                            if Position < Members.Count() then
+                                AddProblem(Problems, StepNo, ExternalNotLastCodeTok, StrSubstNo(ExternalNotLastMsg, StepNo, TypeName), StrSubstNo(ExternalNextTxt, StepNo));
+                    end;
+                    if IsDataExchangeImport(Step."Message Type") then
+                        if RequestKnown and Request.Get('process', Token) and Token.IsValue() then begin
+                            if not Token.AsValue().IsNull() then
+                                case ResolvedBool(Token.AsValue().AsText()) of
+                                    1:
+                                        AddProblem(Problems, StepNo, ProcessTrueCodeTok, StrSubstNo(ProcessTrueMsg, StepNo, TypeName), StrSubstNo(ProcessNextTxt, StepNo));
+                                    0:
+                                        AddInfo(Problems, StepNo, ModeUnresolvedCodeTok, StrSubstNo(ProcessUnresolvedMsg, StepNo), StrSubstNo(ProcessNextTxt, StepNo));
+                                end;
+                        end else
+                            if RequestKnown and Request.Get('process', Token) then
+                                AddInfo(Problems, StepNo, ModeUnresolvedCodeTok, StrSubstNo(ProcessUnresolvedMsg, StepNo), StrSubstNo(ProcessNextTxt, StepNo));
+                    if Step."Message Type" = "Message Type ori"::"Orchestrator.CopyMapping.Run" then begin
+                        Mode := CopyRunMode(Step);
+                        case Mode of
+                            2:
+                                AddProblem(Problems, StepNo, CopyNotAtomicCodeTok, StrSubstNo(CopyNotAtomicMsg, StepNo), StrSubstNo(CopyNextTxt, StepNo));
+                            0:
+                                AddInfo(Problems, StepNo, ModeUnresolvedCodeTok, StrSubstNo(CopyUnresolvedMsg, StepNo), StrSubstNo(CopyNextTxt, StepNo));
+                        end;
+                    end;
+                end;
+        end;
+    end;
+
+    local procedure AddInfo(var Problems: JsonArray; StepNo: Integer; FindingCode: Text; MessageText: Text; NextStepText: Text)
+    var
+        Problem: JsonObject;
+    begin
+        Problem.Add('severity', 'info');
+        Problem.Add('stepNo', StepNo);
+        Problem.Add('code', FindingCode);
+        Problem.Add('message', MessageText);
+        Problem.Add('nextStep', NextStepText);
+        Problems.Add(Problem);
     end;
 
     local procedure CheckType(Step: Record "Playbook Step ori"; var Problems: JsonArray)
@@ -347,6 +574,7 @@ codeunit 10035554 "Playbook Effect Guard ori"
     var
         Problem: JsonObject;
     begin
+        Problem.Add('severity', 'error');
         Problem.Add('stepNo', StepNo);
         Problem.Add('code', FindingCode);
         Problem.Add('message', MessageText);
@@ -374,6 +602,20 @@ codeunit 10035554 "Playbook Effect Guard ori"
         OmitCommitIrreversibleErr: Label 'Playbook %1 step %2 cannot run %3 under Omit Commit: its contract declares effect irreversible, so it cannot be rolled back with the chain.', Comment = '%1 = playbook code, %2 = step no, %3 = message type, is-IS=Skref %2 í keðjunni %1 getur ekki keyrt %3 með Omit Commit: samningur þess lýsir áhrifum sem ekki er hægt að afturkalla og því er ekki hægt að bakka því með keðjunni.';
         OmitCommitCommitsErr: Label 'Playbook %1 step %2 cannot run %3 under Omit Commit: the type commits on its own execute path, so it cannot be rolled back with the chain.', Comment = '%1 = playbook code, %2 = step no, %3 = message type, is-IS=Skref %2 í keðjunni %1 getur ekki keyrt %3 með Omit Commit: tegundin staðfestir sjálf breytingar sínar og því er ekki hægt að bakka henni með keðjunni.';
         OmitCommitNoContractErr: Label 'Playbook %1 step %2 cannot run %3 under Omit Commit: the type declares no effect contract, so it is treated as not safe to roll back.', Comment = '%1 = playbook code, %2 = step no, %3 = message type, is-IS=Skref %2 í keðjunni %1 getur ekki keyrt %3 með Omit Commit: tegundin lýsir ekki yfir neinum áhrifasamningi og því er ekki talið öruggt að bakka henni.';
+        ExternalNotLastCodeTok: Label 'CommitGroupExternalNotLast', Locked = true;
+        ExternalTwiceCodeTok: Label 'CommitGroupExternalTwice', Locked = true;
+        ProcessTrueCodeTok: Label 'CommitGroupProcessTrue', Locked = true;
+        CopyNotAtomicCodeTok: Label 'CommitGroupCopyNotAtomic', Locked = true;
+        ModeUnresolvedCodeTok: Label 'CommitGroupModeUnresolved', Locked = true;
+        ExternalNotLastMsg: Label 'Step %1 runs %2, which acts outside Business Central, but it is not the last member of the commit group. A later failure would roll Business Central back and leave the external change in place.', Comment = '%1 = step no, %2 = message type, is-IS=Skref %1 keyrir %2, sem hefur áhrif utan Business Central, en er ekki síðasti liður bókunarhópsins. Síðari villa myndi afturkalla Business Central en skilja ytri breytinguna eftir.';
+        ExternalTwiceMsg: Label 'Step %1 runs %2, which acts outside Business Central, but the commit group already has an external-effect member. Only one is allowed, and it must be last.', Comment = '%1 = step no, %2 = message type, is-IS=Skref %1 keyrir %2, sem hefur áhrif utan Business Central, en bókunarhópurinn er þegar með ytri lið. Aðeins einn er leyfður og hann verður að vera síðastur.';
+        ExternalNextTxt: Label 'Move the external step %1 to the end of the group, keep only one such step, or take it out of the group.', Comment = '%1 = step no, is-IS=Færðu ytra skrefið %1 aftast í hópinn, hafðu aðeins eitt slíkt skref eða taktu það úr hópnum.';
+        ProcessTrueMsg: Label 'Step %1: %2 with process true commits inside the import and cannot run in a commit group. Send process false or leave it out.', Comment = '%1 = step no, %2 = message type, is-IS=Skref %1: %2 með process true bókar í innlestrinum og getur ekki keyrt í bókunarhópi. Sendu process false eða slepptu því.';
+        ProcessUnresolvedMsg: Label 'Step %1: process of the import is built at run time, so Verify cannot tell if it is true. The runner refuses process true before the import runs.', Comment = '%1 = step no, is-IS=Skref %1: process innlestrarins er byggt upp við keyrslu, svo Verify getur ekki sagt hvort það er true. Keyrslan hafnar process true áður en innlestur hefst.';
+        ProcessNextTxt: Label 'Step %1: send process false, or leave it out.', Comment = '%1 = step no, is-IS=Skref %1: sendu process false eða slepptu því.';
+        CopyNotAtomicMsg: Label 'Step %1 runs Copy Run that is not atomic, inside a commit group. Only an atomic run can be rolled back with the group.', Comment = '%1 = step no, is-IS=Skref %1 keyrir Copy Run sem er ekki atomic í bókunarhópi. Aðeins atomic keyrsla er afturkölluð með hópnum.';
+        CopyUnresolvedMsg: Label 'Step %1: Copy Run is built at run time, so Verify cannot tell if it is atomic. The run refuses a non-atomic run before it writes.', Comment = '%1 = step no, is-IS=Skref %1: Copy Run er byggt upp við keyrslu, svo Verify getur ekki sagt hvort það er atomic. Keyrslan hafnar ekki-atomic keyrslu áður en hún skrifar.';
+        CopyNextTxt: Label 'Step %1: set atomic true on the request or on the mapping, or use a Data Exchange source.', Comment = '%1 = step no, is-IS=Skref %1: stilltu atomic true á beiðninni eða vörpuninni, eða notaðu Data Exchange upprunann.';
         NotMessageCodeTok: Label 'CommitGroupNotMessage', Locked = true;
         LastStepCodeTok: Label 'CommitGroupLastStep', Locked = true;
         ExplicitNextStepCodeTok: Label 'CommitGroupExplicitNextStep', Locked = true;

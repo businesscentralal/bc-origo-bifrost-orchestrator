@@ -60,6 +60,7 @@ codeunit 10035547 "Playbook Runner ori"
     var
         Step: Record "Playbook Step ori";
         MsgExecutor: Codeunit "Msg Executor ori";
+        EffectGuard: Codeunit "Playbook Effect Guard ori";
         ResponseScrub: Codeunit "Playbook Response Scrub ori";
         RequestJson: JsonObject;
         ResponseJson: JsonObject;
@@ -82,6 +83,8 @@ codeunit 10035547 "Playbook Runner ori"
             ErrorText := '';
             if not JsonHelper.TryResolveWorkspaceRefs(RequestJson, ErrorText) then
                 Error(ErrorText);
+            // #361: process true is refused on the resolved request, before the import handler runs.
+            EffectGuard.CheckResolvedImportRequest(Step."Step No.", Step."Message Type", RequestJson);
             RequestJson.WriteTo(RequestText);
             GroupRequestTexts.Set(Index, RequestText);
 
