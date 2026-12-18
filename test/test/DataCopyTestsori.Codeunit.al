@@ -1,4 +1,4 @@
-namespace Origo.Bifrost.Orchestrator.Test;
+﻿namespace Origo.Bifrost.Orchestrator.Test;
 
 using Microsoft.Sales.Customer;
 using Origo.Bifrost;
@@ -26,6 +26,8 @@ codeunit 96476 "Data Copy Tests ori"
     EventSubscriberInstance = Manual;
     var
         Assert: Codeunit "Library Assert";
+        BaselineErrorSummary379Lbl: Label 'Conversion/1/1/3 ', Comment = 'Issue code/target field/source field/count at the 3482aa4 reader', Locked = true;
+        ReadCounts379Lbl: Label 'count pass %1/%2, statements %3/%4, rows read %5/%6 (200/2,000 lines)', Locked = true;
         ForegroundOnlyExpectedLbl: Label 'Setup mode is on. Turn it off to queue the copy, or run the copy in the foreground with Orchestrator.CopyMapping.Run.', Locked = true;
         ForegroundOnlyIcelandicTok: Label 'Kveikt er á uppsetningarham. Slökktu á honum til að setja afritun í biðröð eða keyrðu hana í forgrunni með Orchestrator.CopyMapping.Run.', Locked = true;
         SliceExpectedLbl: Label 'Too many source rows for one foreground run. Narrow the mapping''s source filter to at most 5000 rows, run Orchestrator.CopyMapping.Preview again, then run Orchestrator.CopyMapping.Run in setup mode with that preview''s version and expectedCount. Repeat for each part.', Locked = true;
@@ -6927,7 +6929,6 @@ codeunit 96476 "Data Copy Tests ori"
         Assert.IsTrue(Written.Contains(OptionsText), 'Enqueue options name atomic');
     end;
 
-
     /// <summary>#357 AC1/AC4: every response, history and persisted message reports lines 4/9/250, never cell values.</summary>
     [Test]
     procedure AC357_AC1_AC4_LineSamplesAndPrivacy()
@@ -7209,5 +7210,413 @@ codeunit 96476 "Data Copy Tests ori"
     procedure AC357_McpCleanup()
     begin
         ExchCleanup();
+    end;
+    /// <summary>#379 AC4: the Data Exchange source read (count pass, batch load and column load in a trial) costs no more statements or rows per line at 2,000 lines than at 200 lines.</summary>
+    [Test]
+    procedure AC379_AC4_ReadPerLineDoesNotGrow()
+    var
+        Mapping: Record "Copy Table Mapping ori";
+        SmallEntry: Integer;
+        LargeEntry: Integer;
+        SmallCountStatements: BigInteger;
+        LargeCountStatements: BigInteger;
+        SmallStatements: BigInteger;
+        LargeStatements: BigInteger;
+        SmallRows: BigInteger;
+        LargeRows: BigInteger;
+        Raw: Text;
+    begin
+        ExchCleanup();
+        ExchCreateDef('T353R', false, 'LINE', 20);
+        SmallEntry := ExchReadFixture379('T353R', 200);
+        LargeEntry := ExchReadFixture379('T353R', 2000);
+        ExchMapping(Mapping, 'T353R', 'T353R', 'LINE');
+        ExchRule(Mapping, 1, 1, 0, '', '');
+        ExchRule(Mapping, 2, 3, 0, '', '');
+        ExchRule(Mapping, 3, 4, 0, '', '');
+        Commit();
+        MeasureRead379(Mapping, SmallEntry, 200, SmallCountStatements, SmallStatements, SmallRows);
+        MeasureRead379(Mapping, LargeEntry, 2000, LargeCountStatements, LargeStatements, LargeRows);
+        Raw := StrSubstNo(ReadCounts379Lbl, SmallCountStatements, LargeCountStatements, SmallStatements, LargeStatements, SmallRows, LargeRows);
+        // The count pass is one ordered read: its statements do not follow the number of lines.
+        Assert.IsTrue(LargeCountStatements <= SmallCountStatements + 10, 'Count pass statements stay flat: ' + Raw);
+        // Per line, the larger file may cost at most the smaller file's value plus a fixed tolerance of one statement / twenty rows.
+        Assert.IsTrue(LargeStatements * 200 <= (SmallStatements + 200) * 2000, 'Statements per line do not grow: ' + Raw);
+        Assert.IsTrue(LargeRows * 200 <= (SmallRows + 4000) * 2000, 'Rows read per line do not grow: ' + Raw);
+        ExchCleanup();
+    end;
+
+    local procedure ExchReadFixture379(DefCode: Code[20]; Lines: Integer) EntryNo: Integer
+    var
+        LineNo: Integer;
+        ColumnNo: Integer;
+    begin
+        EntryNo := ExchNewEntry(DefCode, false);
+        for LineNo := 1 to Lines do
+            for ColumnNo := 1 to 20 do
+                ExchField(EntryNo, 'LINE', LineNo, ColumnNo, '', '', 'R' + Format(EntryNo) + '-' + Format(LineNo) + '-' + Format(ColumnNo));
+    end;
+
+    local procedure MeasureRead379(Mapping: Record "Copy Table Mapping ori"; EntryNo: Integer; Lines: Integer; var CountStatements: BigInteger; var Statements: BigInteger; var RowsRead: BigInteger)
+    var
+        TempIssues: Record Origo.Bifrost.Orchestrator."Copy Table Run Issue ori" temporary;
+        Engine: Codeunit "Internal Copy Table ori";
+        StartStatements: BigInteger;
+        StartRows: BigInteger;
+        WouldInsert: Integer;
+        WouldModify: Integer;
+        WouldSkip: Integer;
+    begin
+        Mapping.Get(Mapping.ID);
+        Engine.SetDataExchEntry(EntryNo);
+        StartStatements := SessionInformation.SqlStatementsExecuted();
+        StartRows := SessionInformation.SqlRowsRead();
+        Assert.AreEqual(Lines, Engine.AtomicSourceCount(Mapping), 'One logical row per line');
+        CountStatements := SessionInformation.SqlStatementsExecuted() - StartStatements;
+        Engine.Preview(Mapping.ID, true, false, WouldInsert, WouldModify, WouldSkip, TempIssues);
+        Statements := SessionInformation.SqlStatementsExecuted() - StartStatements;
+        RowsRead := SessionInformation.SqlRowsRead() - StartRows;
+        Assert.AreEqual(Lines, WouldInsert, 'Trial reads every line ' + ExchIssues(TempIssues));
+        Engine.SetDataExchEntry(0);
+    end;
+
+    /// <summary>#379 AC3: a valid file gives the same Customer-style values and row count as the baseline reader at 3482aa4.</summary>
+    [Test]
+    procedure AC379_AC3_ValidFileSameResult()
+    var
+        Mapping: Record "Copy Table Mapping ori";
+        CopyRun: Record Origo.Bifrost.Orchestrator."Copy Table Run ori";
+        Target: Record "Copy Exch Target ori";
+        Engine: Codeunit "Internal Copy Table ori";
+        EmptyId: Guid;
+        EntryNo: Integer;
+        LineNo: Integer;
+    begin
+        ExchCleanup();
+        EntryNo := ExchEquivalenceFixture379(false);
+        ExchMapping(Mapping, 'T353V', 'T353V', 'LINE');
+        ExchRule(Mapping, 1, 1, 0, '', '');
+        ExchRule(Mapping, 2, 3, 0, '', '');
+        ExchRule(Mapping, 3, 4, 0, '', '');
+        Commit();
+        Engine.SetDataExchEntry(EntryNo);
+        Engine.Execute(Mapping.ID, EmptyId, false, CopyRun);
+        Assert.AreEqual(CopyRun.Status::Completed, CopyRun.Status, 'Valid file completes ' + Format(CopyRun."Issue Code"));
+        Assert.AreEqual(9, CopyRun.Inserted, 'Baseline: nine rows inserted');
+        Assert.AreEqual(0, CopyRun.Failed, 'Baseline: no failed rows');
+        Assert.AreEqual(9, Target.Count(), 'Baseline: nine target rows');
+        for LineNo := 1 to 9 do begin
+            Target.Get('V379-' + Format(LineNo));
+            Assert.AreEqual('Name ' + Format(LineNo) + ' Þóra Ægisdóttir', Target."Text 1", 'Column 2 value');
+            if LineNo in [4, 8] then
+                Assert.AreEqual('', Target."Text 2", 'Absent cell reads empty')
+            else
+                Assert.AreEqual('City ' + Format(LineNo), Target."Text 2", 'Column 3 value');
+        end;
+        ExchCleanup();
+    end;
+
+    /// <summary>#379 AC3: errors in the first, middle and last row give the same aggregated issue, codes, fields and counts as the baseline reader at 3482aa4; the run fails and writes nothing.</summary>
+    [Test]
+    procedure AC379_AC3_ErrorRowsSameResult()
+    var
+        Mapping: Record "Copy Table Mapping ori";
+        CopyRun: Record Origo.Bifrost.Orchestrator."Copy Table Run ori";
+        Issue: Record Origo.Bifrost.Orchestrator."Copy Table Run Issue ori";
+        Target: Record "Copy Exch Target ori";
+        Engine: Codeunit "Internal Copy Table ori";
+        EmptyId: Guid;
+        EntryNo: Integer;
+        Summary: Text;
+    begin
+        ExchCleanup();
+        EntryNo := ExchEquivalenceFixture379(true);
+        ExchMapping(Mapping, 'T353V', 'T353V', 'LINE');
+        ExchRule(Mapping, 1, 1, 0, '', '');
+        ExchRule(Mapping, 2, 3, 0, '', '');
+        ExchRule(Mapping, 3, 4, 0, '', '');
+        Commit();
+        Engine.SetDataExchEntry(EntryNo);
+        Engine.Execute(Mapping.ID, EmptyId, false, CopyRun);
+        Assert.AreEqual(CopyRun.Status::Failed, CopyRun.Status, 'Error file fails');
+        Assert.AreEqual(0, CopyRun.Inserted, 'Atomic: nothing inserted');
+        Assert.AreEqual(0, Target.Count(), 'Atomic: zero target writes');
+        Issue.SetRange("Run ID", CopyRun.ID);
+        if Issue.FindSet() then
+            repeat
+                // Invariant enum name, so the comparison holds in 1033 and 1039.
+                Summary += Issue.Code.Names().Get(Issue.Code.Ordinals().IndexOf(Issue.Code.AsInteger())) + '/' + Format(Issue."Target Field No.") + '/' + Format(Issue."Source Field No.") + '/' + Format(Issue."Count") + ' ';
+            until Issue.Next() = 0;
+        Assert.AreEqual(BaselineErrorSummary379Lbl, Summary, 'Same aggregated issues as the baseline reader');
+        Assert.AreEqual(3, CopyRun.Failed, 'Baseline: three failed rows');
+        ExchCleanup();
+    end;
+
+    local procedure ExchEquivalenceFixture379(WithErrors: Boolean) EntryNo: Integer
+    var
+        LineNo: Integer;
+        Code: Text;
+    begin
+        ExchCreateDef('T353V', false, 'LINE', 20);
+        EntryNo := ExchNewEntry('T353V', false);
+        for LineNo := 1 to 9 do begin
+            Code := 'V379-' + Format(LineNo);
+            if WithErrors and (LineNo in [1, 5, 9]) then
+                Code := 'V379-TOO-LONG-FOR-A-CODE-' + Format(LineNo);
+            ExchField(EntryNo, 'LINE', LineNo, 1, '', '', Code);
+            ExchField(EntryNo, 'LINE', LineNo, 2, '', '', 'Name ' + Format(LineNo) + ' Þóra Ægisdóttir');
+            if not (LineNo in [4, 8]) then
+                ExchField(EntryNo, 'LINE', LineNo, 3, '', '', 'City ' + Format(LineNo));
+        end;
+    end;
+
+    /// <summary>#379 AC3 (clarification 4): the valid file copied into the real Customer table gives the baseline Customer values and count of the 3482aa4 reader.</summary>
+    [Test]
+    procedure AC379_AC3_CustomerValidFileSameResult()
+    var
+        Mapping: Record "Copy Table Mapping ori";
+        CopyRun: Record Origo.Bifrost.Orchestrator."Copy Table Run ori";
+        Customer: Record Customer;
+        Engine: Codeunit "Internal Copy Table ori";
+        EmptyId: Guid;
+        EntryNo: Integer;
+        LineNo: Integer;
+    begin
+        // [GIVEN] The nine-line valid fixture and a Customer mapping (No., Name, City)
+        ExchCleanup();
+        CustomerCleanup379();
+        EntryNo := ExchEquivalenceFixture379(false);
+        CustomerMapping379(Mapping);
+        // [WHEN] The copy runs
+        Engine.SetDataExchEntry(EntryNo);
+        Engine.Execute(Mapping.ID, EmptyId, false, CopyRun);
+        Engine.SetDataExchEntry(0);
+        // [THEN] Baseline (3482aa4): completed, nine Customers with the same values
+        Assert.AreEqual(CopyRun.Status::Completed, CopyRun.Status, 'Valid file completes into Customer');
+        Assert.AreEqual(9, CopyRun.Inserted, 'Baseline: nine Customers inserted');
+        Assert.AreEqual(0, CopyRun.Failed, 'Baseline: no failed rows');
+        Customer.SetFilter("No.", 'V379-*');
+        Assert.AreEqual(9, Customer.Count(), 'Baseline: nine Customer rows');
+        for LineNo := 1 to 9 do begin
+            Customer.SetLoadFields(Name, City);
+            Customer.Get('V379-' + Format(LineNo));
+            Assert.AreEqual('Name ' + Format(LineNo) + ' Þóra Ægisdóttir', Customer.Name, 'Column 2 into Customer Name');
+            if LineNo in [4, 8] then
+                Assert.AreEqual('', Customer.City, 'Absent cell reads empty')
+            else
+                Assert.AreEqual('City ' + Format(LineNo), Customer.City, 'Column 3 into Customer City');
+        end;
+        CustomerCleanup379();
+        ExchCleanup();
+    end;
+
+    /// <summary>#379 AC3 (clarification 4): errors in the first, middle and last row give the baseline aggregated issues; the Customer run fails and writes no Customer.</summary>
+    [Test]
+    procedure AC379_AC3_CustomerErrorRowsSameResult()
+    var
+        Mapping: Record "Copy Table Mapping ori";
+        CopyRun: Record Origo.Bifrost.Orchestrator."Copy Table Run ori";
+        Issue: Record Origo.Bifrost.Orchestrator."Copy Table Run Issue ori";
+        Customer: Record Customer;
+        Engine: Codeunit "Internal Copy Table ori";
+        EmptyId: Guid;
+        EntryNo: Integer;
+        CustomersBefore: Integer;
+        Summary: Text;
+    begin
+        // [GIVEN] The error fixture (rows 1, 5 and 9 carry a code too long for Customer No.) and a Customer mapping
+        ExchCleanup();
+        CustomerCleanup379();
+        EntryNo := ExchEquivalenceFixture379(true);
+        CustomerMapping379(Mapping);
+        CustomersBefore := Customer.Count();
+        // [WHEN] The copy runs
+        Engine.SetDataExchEntry(EntryNo);
+        Engine.Execute(Mapping.ID, EmptyId, false, CopyRun);
+        Engine.SetDataExchEntry(0);
+        // [THEN] Baseline (3482aa4): failed, the same aggregated issue, zero Customer writes
+        Assert.AreEqual(CopyRun.Status::Failed, CopyRun.Status, 'Error file fails');
+        Assert.AreEqual(0, CopyRun.Inserted, 'Atomic: no Customer inserted');
+        Assert.AreEqual(CustomersBefore, Customer.Count(), 'Atomic: zero Customer writes');
+        Customer.SetFilter("No.", 'V379-*');
+        Assert.IsTrue(Customer.IsEmpty(), 'Atomic: no fixture Customer exists');
+        Issue.SetRange("Run ID", CopyRun.ID);
+        if Issue.FindSet() then
+            repeat
+                // Invariant enum name, so the comparison holds in 1033 and 1039.
+                Summary += Issue.Code.Names().Get(Issue.Code.Ordinals().IndexOf(Issue.Code.AsInteger())) + '/' + Format(Issue."Target Field No.") + '/' + Format(Issue."Source Field No.") + '/' + Format(Issue."Count") + ' ';
+            until Issue.Next() = 0;
+        Assert.AreEqual(BaselineErrorSummary379Lbl, Summary, 'Same aggregated issues as the baseline reader');
+        Assert.AreEqual(3, CopyRun.Failed, 'Baseline: three failed rows');
+        CustomerCleanup379();
+        ExchCleanup();
+    end;
+
+    local procedure CustomerMapping379(var Mapping: Record "Copy Table Mapping ori")
+    begin
+        Clear(Mapping);
+        Mapping.Init();
+        Mapping.ID := CreateGuid();
+        Mapping.Code := 'T353V-CUST';
+        Mapping.Validate("Source Kind", Mapping."Source Kind"::"Data Exchange Line");
+        Mapping."Data Exch. Def Code" := 'T353V';
+        Mapping."Data Exch. Line Def Code" := 'LINE';
+        Mapping.Validate("Destination Table ID", Database::Customer);
+        Mapping."Conflict Mode" := Mapping."Conflict Mode"::InsertOnly;
+        Mapping."Batch Size" := 500;
+        Mapping."Validate Fields" := false;
+        Mapping."Run Insert Trigger" := false;
+        Mapping."Run Modify Trigger" := false;
+        Mapping.Insert(true);
+        ExchRule(Mapping, 1, 1, 0, '', '');
+        ExchRule(Mapping, 2, 2, 0, '', '');
+        ExchRule(Mapping, 3, 7, 0, '', '');
+        Commit();
+        Mapping.Get(Mapping.ID);
+    end;
+
+    local procedure CustomerCleanup379()
+    var
+        Customer: Record Customer;
+    begin
+        Customer.SetFilter("No.", 'V379-*');
+        Customer.DeleteAll(false);
+        Commit();
+    end;
+
+    /// <summary>#379 benchmark fixture generator (clarification 5, not a test): the #378 shape (20 declared CSV columns, 2 populated cells per line) for Lines lines under Data Exch. Def T379B&lt;Lines&gt;. Rerunning reuses the identical entry.</summary>
+    procedure Benchmark379Fixture(Lines: Integer) EntryNo: Integer
+    var
+        DataExch: Record "Data Exch.";
+        DefCode: Code[20];
+        RowNo: Integer;
+    begin
+        DefCode := CopyStr('T379B' + Format(Lines, 0, 9), 1, MaxStrLen(DefCode));
+        DataExch.SetRange("Data Exch. Def Code", DefCode);
+        if DataExch.FindFirst() then
+            exit(DataExch."Entry No.");
+        ExchCreateDef(DefCode, false, 'LINE', 20);
+        EntryNo := ExchNewEntry(DefCode, false);
+        for RowNo := 1 to Lines do begin
+            ExchField(EntryNo, 'LINE', RowNo, 1, '', '', 'X379B' + Format(RowNo, 6, '<Integer,6><Filler Character,0>'));
+            ExchField(EntryNo, 'LINE', RowNo, 2, '', '', 'Synthetic atomic Customer');
+        end;
+        Commit();
+    end;
+
+    /// <summary>#379 benchmark mapping (not a test): Customer, twenty rules as in #378 (three typed constants), validation and triggers off, Insert Only.</summary>
+    procedure Benchmark379Mapping(Lines: Integer; MappingCode: Code[20]; var Mapping: Record "Copy Table Mapping ori")
+    var
+        Rule: Record "Copy Field Rule ori";
+        TargetFields: List of [Integer];
+        TargetNo: Integer;
+        ColumnNo: Integer;
+    begin
+        Mapping.SetRange(Code, MappingCode);
+        if Mapping.FindFirst() then
+            Mapping.Delete(true);
+        Clear(Mapping);
+        Mapping.Init();
+        Mapping.ID := CreateGuid();
+        Mapping.Code := MappingCode;
+        Mapping.Validate("Source Kind", Mapping."Source Kind"::"Data Exchange Line");
+        Mapping."Data Exch. Def Code" := CopyStr('T379B' + Format(Lines, 0, 9), 1, MaxStrLen(Mapping."Data Exch. Def Code"));
+        Mapping."Data Exch. Line Def Code" := 'LINE';
+        Mapping.Validate("Destination Table ID", Database::Customer);
+        Mapping."Conflict Mode" := Mapping."Conflict Mode"::InsertOnly;
+        Mapping."Batch Size" := 5000;
+        Mapping."Validate Fields" := false;
+        Mapping."Run Insert Trigger" := false;
+        Mapping."Run Modify Trigger" := false;
+        Mapping.Insert(true);
+        TargetFields.AddRange(1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 16, 19, 20, 21, 22, 23, 24, 26, 27, 28);
+        foreach TargetNo in TargetFields do begin
+            ColumnNo += 1;
+            Rule.Init();
+            Rule."Mapping ID" := Mapping.ID;
+            Rule."Destination Field ID" := TargetNo;
+            Rule."Sequence No." := 1;
+            if TargetNo in [19, 20, 26] then begin
+                Rule.Transform := Rule.Transform::Constant;
+                Rule."Argument 1" := '0';
+            end else begin
+                Rule."Source Field ID" := ColumnNo;
+                Rule.Transform := Rule.Transform::Copy;
+            end;
+            Rule.Insert(true);
+        end;
+        Commit();
+        Mapping.Get(Mapping.ID);
+    end;
+
+    /// <summary>#379 AC1 load phases (not a test): count pass (AtomicSourceCount), LoadBatch over the whole entry (engine 'load' mode) and the trial (LoadBatch + LoadColumns + rule transform, no write), each timed separately, with SQL statement counts.</summary>
+    procedure Benchmark379Load(Lines: Integer) Result: Text
+    var
+        Mapping: Record "Copy Table Mapping ori";
+        TempIssues: Record Origo.Bifrost.Orchestrator."Copy Table Run Issue ori" temporary;
+        Engine: Codeunit "Internal Copy Table ori";
+        Runner: Codeunit "Internal Copy Table ori";
+        Rows: List of [Guid];
+        LastSource: Guid;
+        EntryNo: Integer;
+        Loaded: Integer;
+        Batches: Integer;
+        WouldInsert: Integer;
+        WouldModify: Integer;
+        WouldSkip: Integer;
+        Started: DateTime;
+        CountMs: Duration;
+        LoadMs: Duration;
+        TrialMs: Duration;
+        Statements: BigInteger;
+        CountStatements: BigInteger;
+        LoadStatements: BigInteger;
+        TrialStatements: BigInteger;
+        Benchmark379LoadLbl: Label 'LOAD lines=%1 countPassMs=%2 countStmts=%3 loadBatchMs=%4 loadBatchStmts=%5 batches=%6', Comment = '%1 = lines, %2 = count pass ms, %3 = count pass SQL statements, %4 = LoadBatch ms, %5 = LoadBatch SQL statements, %6 = batches', Locked = true;
+        Benchmark379TrialLbl: Label ' trialMs=%1 trialStmts=%2 wouldInsert=%3 issues=%4', Comment = '%1 = trial ms, %2 = trial SQL statements, %3 = would insert, %4 = issues', Locked = true;
+    begin
+        EntryNo := Benchmark379Fixture(Lines);
+        Benchmark379Mapping(Lines, CopyStr('X379L-' + Format(Lines, 0, 9), 1, 20), Mapping);
+        Engine.SetDataExchEntry(EntryNo);
+        Statements := SessionInformation.SqlStatementsExecuted();
+        Started := CurrentDateTime();
+        Assert.AreEqual(Lines, Engine.AtomicSourceCount(Mapping), 'Count pass sees every line');
+        CountMs := CurrentDateTime() - Started;
+        CountStatements := SessionInformation.SqlStatementsExecuted() - Statements;
+        Statements := SessionInformation.SqlStatementsExecuted();
+        Started := CurrentDateTime();
+        repeat
+            Clear(Rows);
+            Rows.Add(LastSource);
+            Clear(Runner);
+            Runner.SetDataExchEntry(EntryNo);
+            Runner.Prepare(Mapping, CreateGuid(), Mapping.Version, Rows, 'load');
+            Runner.Run();
+            Runner.GetLoadedRows(Rows);
+            if Rows.Count() > 0 then begin
+                Batches += 1;
+                Loaded += Rows.Count();
+                LastSource := Rows.Get(Rows.Count());
+            end;
+        until Rows.Count() = 0;
+        LoadMs := CurrentDateTime() - Started;
+        LoadStatements := SessionInformation.SqlStatementsExecuted() - Statements;
+        Assert.AreEqual(Lines, Loaded, 'LoadBatch reads every line once');
+        Commit();
+        Statements := SessionInformation.SqlStatementsExecuted();
+        Started := CurrentDateTime();
+        Engine.Preview(Mapping.ID, true, false, WouldInsert, WouldModify, WouldSkip, TempIssues);
+        TrialMs := CurrentDateTime() - Started;
+        TrialStatements := SessionInformation.SqlStatementsExecuted() - Statements;
+        Engine.SetDataExchEntry(0);
+        Mapping.Delete(true);
+        Commit();
+        Result := StrSubstNo(Benchmark379LoadLbl, Lines, DurationMs379(CountMs), CountStatements, DurationMs379(LoadMs), LoadStatements, Batches) +
+            StrSubstNo(Benchmark379TrialLbl, DurationMs379(TrialMs), TrialStatements, WouldInsert, TempIssues.Count());
+    end;
+
+    local procedure DurationMs379(Elapsed: Duration): BigInteger
+    begin
+        exit(Elapsed);
     end;
 }
