@@ -352,7 +352,7 @@ codeunit 10035576 "Help ori"
     begin
         O.AppendLine('## View and edit Table Data');
         O.AppendLine('');
-        O.AppendLine('1. Open **Table Data** from the **Tools** button on the **Bifröst** menu bar. Choose **Table No.** with the table lookup; **Table Name** shows the selected table.');
+        O.AppendLine('1. Open **Bifrost Playbooks** (**Setup > Bifrost Playbooks** on **Bifröst**), then choose **Related > Tools > Table Data Worksheet**. Choose **Table No.** with the table lookup; **Table Name** shows the selected table.');
         O.AppendLine('2. Set **Table View** to a Business Central table view to filter the records. An empty view includes all readable rows. Invalid views are refused.');
         O.AppendLine('3. Set **Page Size** (default 50, maximum 500). Use **Next Page** and **Previous Page** to move through the filtered rows. Each row shows its primary key and a summary of its first eight eligible fields.');
         O.AppendLine('4. Select a row and choose **Open Record**. Change **Value** for an editable field. The record is read again before saving, and field validation and the table modify trigger run. An invalid value is refused.');
