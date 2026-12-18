@@ -805,6 +805,10 @@ codeunit 96476 "Data Copy Tests ori"
 
     var
         NativeCaller: Guid;
+        Job356Id: Guid;
+        Job356Active: Boolean;
+        Job356RunJob: Boolean;
+        Job356SessionId: Integer;
         BoundaryMapping: Guid;
         BoundaryAction: Integer;
         NativeRestrictTarget: Boolean;
@@ -7106,12 +7110,12 @@ codeunit 96476 "Data Copy Tests ori"
         Assert.AreEqual('RecordNotFound', MsgGetText(Response, 'code'), 'Unknown entry is NotFound');
     end;
 
-    /// <summary>#356 AC5: a playbook polls with a Check step on CopyRun.Get (stopPolling = true, failure path to itself) and then branches on runStatus; the job ended Completed.</summary>
+    /// <summary>#356 AC5 / ruling 7832189086 point 2: the whole playbook chain. Step 10 Enqueue (Commit After Step on) feeds its jobQueueEntryId to step 20, a Check step on CopyRun.Get(waitSeconds) whose failure path returns to itself until stopPolling, then step 30 branches on runStatus. The tenant scheduler never sees the entry (ruling point 6); the copy job runs in its own background session, so the poll waits for another session to finish it.</summary>
     [Test]
     procedure AC356_AC5_PlaybookPollsUntilCompleted()
     var
         Mapping: Record "Copy Table Mapping ori";
-        Job: Record "Job Queue Entry";
+        Bound: Codeunit "Data Copy Tests ori";
         Response: JsonObject;
         JobId: Guid;
         InstanceId: Guid;
@@ -7121,20 +7125,24 @@ codeunit 96476 "Data Copy Tests ori"
         Exch354Setup(Mapping, EntryA, EntryB, 'X356-H', 'X356-I');
         Commit();
         Response := MsgDispatch("Message Type ori"::"Orchestrator.CopyMapping.Preview", Exch354Request(Mapping, EntryA, -1, 0));
-        JobId := Enqueue356(Mapping, EntryA, 2, MsgGetInt(Response, 'version'), true);
-        Job.Get(JobId);
-        Assert.IsTrue(Codeunit.Run(Codeunit::"Copy Table Job Queue ori", Job), 'Job runs: ' + GetLastErrorText());
-        PollPlaybook356(JobId, 1, 'Completed', InstanceId);
+        Bound.Job356Set(true);
+        BindSubscription(Bound);
+        ChainPlaybook356(Mapping, EntryA, MsgGetInt(Response, 'version'), 1, 'Completed', InstanceId);
+        UnbindSubscription(Bound);
+        JobId := Bound.Job356Get();
+        Bound.Job356WaitForSession();
+        AssertChain356(InstanceId, JobId);
         AssertBranch356(InstanceId, 'Completed', false);
         PlaybookLib.Cleanup(Poll356Tok);
         Cleanup356(JobId);
     end;
 
-    /// <summary>#356 AC5 / ruling 7832189086 point 2: the poll loop is bounded in the product. A job the scheduler never picks up loops on the Check step until maxWaitMinutes has passed, then stopPolling with timedOut and a truthful Queued.</summary>
+    /// <summary>#356 AC5 / ruling 7832189086 point 2: the poll loop is bounded in the product. The same playbook chain on a job the scheduler never picks up loops on the Check step until maxWaitMinutes has passed, then stopPolling with timedOut and a truthful Queued.</summary>
     [Test]
     procedure AC356_AC5_PlaybookPollTimesOut()
     var
         Mapping: Record "Copy Table Mapping ori";
+        Bound: Codeunit "Data Copy Tests ori";
         Response: JsonObject;
         JobId: Guid;
         InstanceId: Guid;
@@ -7144,8 +7152,12 @@ codeunit 96476 "Data Copy Tests ori"
         Exch354Setup(Mapping, EntryA, EntryB, 'X356-J', 'X356-K');
         Commit();
         Response := MsgDispatch("Message Type ori"::"Orchestrator.CopyMapping.Preview", Exch354Request(Mapping, EntryA, -1, 0));
-        JobId := Enqueue356(Mapping, EntryA, 2, MsgGetInt(Response, 'version'), true);
-        PollPlaybook356(JobId, 1, 'Queued', InstanceId);
+        Bound.Job356Set(false);
+        BindSubscription(Bound);
+        ChainPlaybook356(Mapping, EntryA, MsgGetInt(Response, 'version'), 1, 'Queued', InstanceId);
+        UnbindSubscription(Bound);
+        JobId := Bound.Job356Get();
+        AssertChain356(InstanceId, JobId);
         AssertBranch356(InstanceId, 'Queued', true);
         PlaybookLib.Cleanup(Poll356Tok);
         Cleanup356(JobId);
@@ -7191,21 +7203,89 @@ codeunit 96476 "Data Copy Tests ori"
         Assert.IsTrue(DataExchDef.IsEmpty(), 'M356 fixture removed');
     end;
 
-    /// <summary>Playbook: 10 Check CopyRun.Get(jobQueueEntryId, waitSeconds 30, maxWaitMinutes) until stopPolling = true (failure path to itself); 20 Check runStatus = Expected.</summary>
-    local procedure PollPlaybook356(JobId: Guid; MaxWaitMinutes: Integer; Expected: Text[250]; var InstanceId: Guid)
+    /// <summary>Playbook: 10 Enqueue (atomic, Commit After Step on, result path jobQueueEntryId); 20 Check CopyRun.Get(@10.jobQueueEntryId, waitSeconds 30, maxWaitMinutes) until stopPolling = true (failure path to itself); 30 Check runStatus = Expected.</summary>
+    local procedure ChainPlaybook356(Mapping: Record "Copy Table Mapping ori"; EntryNo: Integer; Version: Integer; MaxWaitMinutes: Integer; Expected: Text[250]; var InstanceId: Guid)
     var
+        Step: Record "Playbook Step ori";
+        Request: JsonObject;
         Template: Text;
     begin
         PlaybookLib.Cleanup(Poll356Tok);
         PlaybookLib.CreatePlaybook(Poll356Tok);
-        Template := '{"jobQueueEntryId":"' + Format(JobId, 0, 4) + '","waitSeconds":30,"maxWaitMinutes":' + Format(MaxWaitMinutes, 0, 9) + '}';
-        PlaybookLib.AddStep(Poll356Tok, 10, "Playbook Step Type ori"::Check, "Message Type ori"::"Orchestrator.CopyRun.Get", Template, 0, '', 0);
-        PlaybookLib.AddSuccessCondition(Poll356Tok, 10, 'stopPolling', 'true');
-        PlaybookLib.AddStep(Poll356Tok, 20, "Playbook Step Type ori"::Check, "Message Type ori"::"Orchestrator.CopyRun.Get", '{"jobQueueEntryId":"' + Format(JobId, 0, 4) + '"}', 0, '', 0);
-        PlaybookLib.AddSuccessCondition(Poll356Tok, 20, 'runStatus', Expected);
-        PlaybookLib.SetNextSteps(Poll356Tok, 10, 20, 10);
-        PlaybookLib.SetNextSteps(Poll356Tok, 20, 0, 0);
+        Request := Exch354Request(Mapping, EntryNo, 2, Version);
+        Request.Add('atomic', true);
+        Request.WriteTo(Template);
+        PlaybookLib.AddStep(Poll356Tok, 10, "Playbook Step Type ori"::Action, "Message Type ori"::"Orchestrator.CopyMapping.Enqueue", Template, 0, '', 0);
+        PlaybookLib.AddStatusSuccessCondition(Poll356Tok, 10);
+        PlaybookLib.SetResultLogPaths(Poll356Tok, 10, 'jobQueueEntryId');
+        Step.Get(Poll356Tok, 10);
+        Step.Validate("Commit After Step", true);
+        Step.Modify(true);
+        Template := '{"jobQueueEntryId":"@10.jobQueueEntryId","waitSeconds":30,"maxWaitMinutes":' + Format(MaxWaitMinutes, 0, 9) + '}';
+        PlaybookLib.AddStep(Poll356Tok, 20, "Playbook Step Type ori"::Check, "Message Type ori"::"Orchestrator.CopyRun.Get", Template, 0, '', 0);
+        PlaybookLib.AddSuccessCondition(Poll356Tok, 20, 'stopPolling', 'true');
+        PlaybookLib.AddStep(Poll356Tok, 30, "Playbook Step Type ori"::Check, "Message Type ori"::"Orchestrator.CopyRun.Get", '{"jobQueueEntryId":"@10.jobQueueEntryId"}', 0, '', 0);
+        PlaybookLib.AddSuccessCondition(Poll356Tok, 30, 'runStatus', Expected);
+        PlaybookLib.SetNextSteps(Poll356Tok, 10, 20, 0);
+        PlaybookLib.SetNextSteps(Poll356Tok, 20, 30, 20);
+        PlaybookLib.SetNextSteps(Poll356Tok, 30, 0, 0);
         PlaybookLib.RunPlaybook(Poll356Tok, InstanceId);
+    end;
+
+    /// <summary>The Enqueue step ran inside the playbook and created the job; the poll step sent that job's id (resolved from @10.jobQueueEntryId).</summary>
+    local procedure AssertChain356(InstanceId: Guid; JobId: Guid)
+    var
+        StepLog: Record "Playbook Step Log ori";
+    begin
+        Assert.IsFalse(IsNullGuid(JobId), 'The Enqueue step created the Job Queue Entry');
+        StepLog.SetRange("Instance ID", InstanceId);
+        StepLog.SetRange("Step No.", 10);
+        Assert.IsTrue(StepLog.FindFirst(), 'The Enqueue step ran');
+        Assert.AreEqual(StepLog.Status::Completed, StepLog.Status, 'Enqueue step succeeded: ' + StepLog."Error Text");
+        StepLog.SetRange("Step No.", 20);
+        Assert.IsTrue(StepLog.FindLast(), 'The poll step ran');
+        Assert.IsTrue(StepLog.GetRequestSent().Contains(Format(JobId, 0, 4)), 'The poll step reads the job the Enqueue step created: ' + CopyStr(StepLog.GetRequestSent(), 1, 300));
+    end;
+
+    /// <summary>Arms the Job Queue seam on this bound instance: the entry is never handed to the tenant scheduler; RunJob starts the copy job in a background session.</summary>
+    procedure Job356Set(RunJob: Boolean)
+    begin
+        Job356Active := true;
+        Job356RunJob := RunJob;
+    end;
+
+    /// <summary>The Job Queue Entry the Enqueue step created while this instance was bound.</summary>
+    procedure Job356Get(): Guid
+    begin
+        exit(Job356Id);
+    end;
+
+    /// <summary>Waits (at most 60 s) until the background copy session has ended, so cleanup does not race it.</summary>
+    procedure Job356WaitForSession()
+    var
+        Tries: Integer;
+    begin
+        if Job356SessionId = 0 then
+            exit;
+        Tries := 0;
+        while Session.IsSessionActive(Job356SessionId) and (Tries < 120) do begin
+            Sleep(500);
+            Tries += 1;
+        end;
+    end;
+
+    [EventSubscriber(ObjectType::Table, Database::"Job Queue Entry", 'OnBeforeScheduleTask', '', false, false)]
+    local procedure Job356BeforeScheduleTask(var JobQueueEntry: Record "Job Queue Entry"; var TaskGUID: Guid; var IsHandled: Boolean)
+    begin
+        if not Job356Active then
+            exit;
+        if JobQueueEntry."Object ID to Run" <> Codeunit::"Copy Table Job Queue ori" then
+            exit;
+        // Ruling 7832189086 point 6: the tenant's scheduler never gets this entry; the test decides whether the job runs.
+        IsHandled := true;
+        Job356Id := JobQueueEntry.ID;
+        if Job356RunJob then
+            StartSession(Job356SessionId, Codeunit::"Copy Table Job Queue ori", CompanyName(), JobQueueEntry);
     end;
 
     local procedure AssertBranch356(InstanceId: Guid; Expected: Text; TimedOut: Boolean)
@@ -7216,10 +7296,10 @@ codeunit 96476 "Data Copy Tests ori"
         ResponseText: Text;
     begin
         StepLog.SetRange("Instance ID", InstanceId);
-        StepLog.SetRange("Step No.", 20);
+        StepLog.SetRange("Step No.", 30);
         Assert.IsTrue(StepLog.FindLast(), 'The branch step ran after the poll stopped');
         Assert.AreEqual(StepLog.Status::Completed, StepLog.Status, 'Branch condition runStatus = ' + Expected + ' held: ' + StepLog."Error Text");
-        StepLog.SetRange("Step No.", 10);
+        StepLog.SetRange("Step No.", 20);
         Assert.IsTrue(StepLog.FindLast(), 'The poll step ran');
         StepLog.CalcFields("Response Received");
         StepLog."Response Received".CreateInStream(InStr, TextEncoding::UTF8);
