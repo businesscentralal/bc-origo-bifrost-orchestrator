@@ -304,10 +304,10 @@ codeunit 96403 "Orchestr Secret Tests"
         // [THEN] Navigate opens the playbook pages, and Apps still opens the application setup page
         Overview.OpenView();
         Assert.IsTrue(Overview.Playbooks.Enabled(), 'Bifrost Playbooks must be available on Bifröst');
-        Assert.IsTrue(Overview.PlaybookInstances.Enabled(), 'The playbook execution log must be available on Bifröst');
+        Assert.IsTrue(Overview.PlaybookExecutionLog.Enabled(), 'The playbook execution log must be available on Bifröst');
         Assert.IsTrue(BifrostSetup.OrchestratorSetup.Enabled(), 'The Bifrost Orchestrator Setup action must be available on Bifrost Setup');
         Overview.Playbooks.Invoke();
-        Overview.PlaybookInstances.Invoke();
+        Overview.PlaybookExecutionLog.Invoke();
         Overview.Close();
         BifrostSetup.OrchestratorSetup.Invoke();
         BifrostSetup.Close();

@@ -67,9 +67,7 @@ Tests: 96400-96499 (moved 2026-09-05 from the originally proposed 96300-96399: t
 ## Setup Page and Secrets (Bifröst platform rules)
 - `Setup JQ ori` (10035537) retains only `OrchestratorSetup` in `Apps` and its promoted actionref.
 - `Overview Orchestrator ori` (10035538) extends `Bifrost ori` (Foundation >= 28.0.26, core#1878): Orchestrator
-  setup `addafter(BifrostSetup)` in `NavSetup` with an actionref in `Category_Setup`; Playbooks and the app's
-  `group(Tools)` (execution log, Table Data Management, Table Data Worksheet, Copy Tables Mapping and the hidden
-  Copy Plans) `addlast(NavTools)` with actionrefs in `Category_Tools` (#364). The actions retain the destination pages and permissions.
+  setup and Playbooks `addafter(BifrostSetup)` in `NavSetup` with actionrefs in `Category_Setup`; `PlaybookExecutionLog` `addafter(RequestLog)` with an actionref in `Category_Messages`; `TableDataTool`, hidden `TableDataWorksheetTool` and `CopyTablesMappingTool` `addlast(NavTools)` with actionrefs in `Category_Tools`. The released `group(Tools)` and its actions stay under Setup, hidden (#364, #368). The actions retain the destination pages and permissions.
 - `Scheduler Setup ori` (10035536) remains the application setup page, with client credentials,
   secrets and the setup wizard. It has no setup notification of its own.
 - **Setup notifications live on Bifröst Setup only** (Foundation's `Setup ori`). This app raises no

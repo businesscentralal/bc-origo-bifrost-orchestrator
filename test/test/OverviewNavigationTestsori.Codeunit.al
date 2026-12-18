@@ -291,13 +291,14 @@ codeunit 96467 "Overview Navigation Tests ori"
         Assert.IsTrue(Overview.Contains('On **Bifröst**'), 'English overview entry');
         Assert.IsTrue(Overview.Contains('**Setup > Bifrost Orchestrator Setup**'), 'English setup entry');
         Assert.IsFalse(Overview.Contains('**Related > Bifrost Orchestrator Setup**') or Overview.Contains('On **Bifrost Setup**, open **Related > Bifrost Playbooks**') or Overview.Contains('**Related** has the same groups'), 'No pre-#364, obsolete or Related-repeats-Tools English path');
-        Assert.IsTrue(Overview.Contains('**Related** lists only the setup pages, under **Related > Setup**'), 'English Related holds only setup');
+        Assert.IsTrue(Overview.Contains('**Playbook Execution Log** sits next to **Request Log**'), 'English execution log placement');
+        Assert.IsFalse(Overview.Contains('**Table Data Worksheet**, **Copy Tables Mapping**. The menu bar'), 'English help does not list the worksheet on Bifröst');
         GlobalLanguage(1039);
         Overview := Help.GetOverview();
         Assert.IsTrue(Overview.Contains('Á síðunni **Bifröst**'), 'Icelandic overview entry');
         Assert.IsTrue(Overview.Contains('**Uppsetning > Uppsetning Bifröst stjórnanda**'), 'Icelandic setup entry');
         Assert.IsFalse(Overview.Contains('**Tengt > Uppsetning Bifröst stjórnanda**') or Overview.Contains('Á síðunni **Uppsetning Bifröst** skaltu opna **Tengt > Bifröst keðjur**') or Overview.Contains('**Tengt** hefur sömu hópa'), 'No pre-#364, obsolete or Related-repeats-Tools Icelandic path');
-        Assert.IsTrue(Overview.Contains('**Tengt** sýnir aðeins uppsetningarsíðurnar, undir **Tengt > Uppsetning**'), 'Icelandic Related holds only setup');
+        Assert.IsTrue(Overview.Contains('**Keyrsluskrá keðju** er við hlið beiðnaskrárinnar'), 'Icelandic execution log placement');
         GlobalLanguage(PreviousLanguage);
     end;
 
@@ -332,7 +333,7 @@ codeunit 96467 "Overview Navigation Tests ori"
             end else
                 Assert.IsTrue(GetLastErrorText().Contains(Format(PageAction."Action ID", 0, 9)), 'Only the hidden action may be absent from the TestPage');
             ClearLastError();
-            Assert.IsTrue(Overview.CopyTablesMapping.Visible(), 'Replacement Copy Tables Mapping stays visible');
+            Assert.IsTrue(Overview.CopyTablesMappingTool.Visible(), 'Replacement Copy Tables Mapping stays visible');
             Overview.Close();
             Setup.OpenView();
             PageAction.SetRange("Page ID", Page::"Setup ori");
@@ -363,6 +364,43 @@ codeunit 96467 "Overview Navigation Tests ori"
             Assert.IsTrue(PageAction.IsEmpty(), 'Unreleased Playbooks action is removed');
         end;
         GlobalLanguage(PreviousLanguage);
+    end;
+
+    /// <summary>#368: the hidden worksheet action is absent from the TestPage or reports Visible = false.</summary>
+    [Test]
+    procedure AC368_WorksheetHiddenToolsVisible()
+    var
+        Overview: TestPage "Bifrost ori";
+        WorksheetVisible: Boolean;
+        LanguageId: Integer;
+        PreviousLanguage: Integer;
+    begin
+        PreviousLanguage := GlobalLanguage();
+        foreach LanguageId in GetLanguages() do begin
+            GlobalLanguage(LanguageId);
+            Overview.OpenView();
+            Assert.IsTrue(Overview.TableDataTool.Visible(), 'Table Data is visible on Bifröst');
+            Assert.IsTrue(Overview.CopyTablesMappingTool.Visible(), 'Copy Tables Mapping is visible on Bifröst');
+            Assert.IsTrue(Overview.PlaybookExecutionLog.Visible(), 'The execution log is visible on Bifröst');
+            if TryReadWorksheet(Overview, WorksheetVisible) then
+                Assert.IsFalse(WorksheetVisible, 'The worksheet is hidden on Bifröst')
+            else
+                ClearLastError();
+            Overview.Close();
+        end;
+        GlobalLanguage(PreviousLanguage);
+    end;
+
+    local procedure GetLanguages() Languages: List of [Integer]
+    begin
+        Languages.Add(1033);
+        Languages.Add(1039);
+    end;
+
+    [TryFunction]
+    local procedure TryReadWorksheet(var Overview: TestPage "Bifrost ori"; var WorksheetVisible: Boolean)
+    begin
+        WorksheetVisible := Overview.TableDataWorksheetTool.Visible();
     end;
 
     [TryFunction]
@@ -423,13 +461,13 @@ codeunit 96467 "Overview Navigation Tests ori"
     begin
         GetAction(Category, 'Category_Setup');
         GetAction(Category, 'Category_Tools');
+        GetAction(Category, 'Category_Messages');
         VerifyPromoted('OrchestratorSetup');
         VerifyPromoted('Playbooks');
-        VerifyPromoted('PlaybookInstances');
-        VerifyPromoted('TableData');
-        VerifyPromoted('TableDataWorksheet');
-        VerifyPromoted('CopyTablesMapping');
-        VerifyPromoted('CopyPlans');
+        VerifyPromoted('PlaybookExecutionLog');
+        VerifyPromoted('TableDataTool');
+        VerifyPromoted('TableDataWorksheetTool');
+        VerifyPromoted('CopyTablesMappingTool');
     end;
 
     local procedure VerifyPromoted(ActionName: Text)
@@ -447,7 +485,6 @@ codeunit 96467 "Overview Navigation Tests ori"
         Playbooks: TestPage "Playbooks ori";
         Instances: TestPage "Playbook Instances ori";
         Management: TestPage "Table Data Management ori";
-        Worksheet: TestPage "Table Data ori";
         Mapping: TestPage "Copy Tables Mapping ori";
         PreviousLanguage: Integer;
     begin
@@ -468,18 +505,14 @@ codeunit 96467 "Overview Navigation Tests ori"
         Assert.IsFalse(Playbooks.First(), 'Empty-list navigation does not require a playbook');
         Playbooks.Close();
         Instances.Trap();
-        Overview.PlaybookInstances.Invoke();
+        Overview.PlaybookExecutionLog.Invoke();
         Instances.Close();
         Management.Trap();
-        Overview.TableData.Invoke();
+        Overview.TableDataTool.Invoke();
         Assert.IsTrue(Management.ShowAuditFieldsField.Visible(), 'Table Data opens the management page');
         Management.Close();
-        Worksheet.Trap();
-        Overview.TableDataWorksheet.Invoke();
-        Worksheet.PageSizeField.AssertEquals(50);
-        Worksheet.Close();
         Mapping.Trap();
-        Overview.CopyTablesMapping.Invoke();
+        Overview.CopyTablesMappingTool.Invoke();
         Mapping.Close();
         Overview.Close();
         GlobalLanguage(PreviousLanguage);
@@ -494,6 +527,10 @@ codeunit 96467 "Overview Navigation Tests ori"
         InstancesAction: Record "Page Action";
         NavSetupGroup: Record "Page Action";
         NavToolsGroup: Record "Page Action";
+        RequestLogAction: Record "Page Action";
+        TableDataAction: Record "Page Action";
+        WorksheetAction: Record "Page Action";
+        MappingAction: Record "Page Action";
         PreviousLanguage: Integer;
     begin
         PreviousLanguage := GlobalLanguage();
@@ -502,27 +539,42 @@ codeunit 96467 "Overview Navigation Tests ori"
         GetAction(SetupAction, 'OrchestratorSetup');
         GetAction(PlaybooksAction, 'Playbooks');
         GetAction(ToolsAction, 'Tools');
-        GetAction(InstancesAction, 'PlaybookInstances');
+        GetAction(InstancesAction, 'PlaybookExecutionLog');
+        GetAction(RequestLogAction, 'RequestLog');
         GetAction(NavSetupGroup, 'NavSetup');
         GetAction(NavToolsGroup, 'NavTools');
-        // #364: setup sits with Bifrost Setup in Foundation's Setup group; Playbooks and the app's Tools group sit in Foundation's Tools group.
+        GetAction(TableDataAction, 'TableDataTool');
+        GetAction(WorksheetAction, 'TableDataWorksheetTool');
+        GetAction(MappingAction, 'CopyTablesMappingTool');
+        // #368: setup and playbooks stay in Setup; the execution log follows Request Log; the table tools sit in Foundation's Tools group.
         Assert.IsTrue(FoundationSetupAction."Action Index" < SetupAction."Action Index", 'Orchestrator setup follows Foundation setup');
-        Assert.AreEqual(NavSetupGroup."Action ID", FoundationSetupAction."Parent Action ID", 'Bifrost Setup is in the Setup group');
         Assert.AreEqual(NavSetupGroup."Action ID", SetupAction."Parent Action ID", 'Orchestrator setup is in the Setup group');
-        Assert.AreEqual(NavToolsGroup."Action ID", PlaybooksAction."Parent Action ID", 'Playbooks is in the Tools group');
-        Assert.AreEqual(NavToolsGroup."Action ID", ToolsAction."Parent Action ID", 'The app Tools group is in the Tools group');
-        Assert.AreEqual(ToolsAction."Action ID", InstancesAction."Parent Action ID", 'The app Tools group keeps its actions');
-        Assert.IsTrue(PlaybooksAction."Action Index" < ToolsAction."Action Index", 'Tools follows Playbooks');
+        Assert.AreEqual(NavSetupGroup."Action ID", PlaybooksAction."Parent Action ID", 'Playbooks stays in the Setup group');
+        Assert.AreEqual(RequestLogAction."Parent Action ID", InstancesAction."Parent Action ID", 'The execution log sits with Request Log');
+        Assert.IsTrue(RequestLogAction."Action Index" < InstancesAction."Action Index", 'The execution log follows Request Log');
+        Assert.AreEqual(NavToolsGroup."Action ID", TableDataAction."Parent Action ID", 'Table Data is in the Tools group');
+        Assert.AreEqual(NavToolsGroup."Action ID", WorksheetAction."Parent Action ID", 'The worksheet is in the Tools group');
+        Assert.AreEqual(NavToolsGroup."Action ID", MappingAction."Parent Action ID", 'Copy Tables Mapping is in the Tools group');
+        Assert.AreNotEqual(NavToolsGroup."Action ID", ToolsAction."Parent Action ID", 'The retired app Tools group is not in the Tools group');
+        Assert.AreEqual(NavSetupGroup."Action ID", ToolsAction."Parent Action ID", 'The retired app Tools group keeps its released parent');
         Assert.AreEqual(Page::"Scheduler Setup ori", SetupAction.RunObjectID, 'Setup RunObject');
         if LanguageId = 1033 then begin
             Assert.AreEqual('Bifrost Orchestrator Setup', SetupAction.Caption, 'English setup action');
             Assert.AreEqual('Bifrost Playbooks', PlaybooksAction.Caption, 'English playbooks action');
             Assert.AreEqual('Tools', ToolsAction.Caption, 'English tools group');
+            Assert.AreEqual('Playbook Execution Log', InstancesAction.Caption, 'English execution log');
+            Assert.AreEqual('Table Data', TableDataAction.Caption, 'English Table Data');
+            Assert.AreEqual('Table Data Worksheet', WorksheetAction.Caption, 'English worksheet');
+            Assert.AreEqual('Copy Tables Mapping', MappingAction.Caption, 'English mapping');
             Assert.IsTrue(SetupAction.ToolTip1.StartsWith('Configure Bifrost Orchestrator:'), 'English setup tooltip');
         end else begin
             Assert.AreEqual('Uppsetning Bifröst stjórnanda', SetupAction.Caption, 'Icelandic setup action');
             Assert.AreEqual('Bifröst keðjur', PlaybooksAction.Caption, 'Icelandic playbooks action');
             Assert.AreEqual('Verkfæri', ToolsAction.Caption, 'Icelandic tools group');
+            Assert.AreEqual('Keyrsluskrá keðju', InstancesAction.Caption, 'Icelandic execution log');
+            Assert.AreEqual('Töflugögn', TableDataAction.Caption, 'Icelandic Table Data');
+            Assert.AreEqual('Vinnublað töflugagna', WorksheetAction.Caption, 'Icelandic worksheet');
+            Assert.AreEqual('Töfluafritun - vörpun', MappingAction.Caption, 'Icelandic mapping');
             Assert.IsTrue(SetupAction.ToolTip1.StartsWith('Stilla Bifröst stjórnandann:'), 'Icelandic setup tooltip');
         end;
         GlobalLanguage(PreviousLanguage);

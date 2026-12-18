@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased — #368 (Bifröst page: execution log with Request Log, table tools in Tools)
+- `Overview Orchestrator ori` (10035538): **Bifrost Orchestrator Setup** and **Bifrost Playbooks** stay under Setup (Playbooks returns to its released place after Orchestrator Setup; actionrefs in `Category_Setup`). New actions `PlaybookExecutionLog` (`addafter(RequestLog)`, actionref in `Category_Messages`), `TableDataTool`, `CopyTablesMappingTool` and the hidden `TableDataWorksheetTool` (`addlast(NavTools)`, actionrefs in `Category_Tools`). AccessByPermission, captions, tooltips and is-IS text are unchanged.
+- The released `Tools` group and its actions (`PlaybookInstances`, `TableData`, `TableDataWorksheet`, `CopyTablesMapping`, the inert `CopyPlans`) stay under Setup, all hidden (`Visible = false`), for AppSource compatibility. No new object IDs.
+- Table Data Worksheet is hidden on Bifröst; Table Data replaces it and the worksheet still opens from Bifrost Playbooks > Related > Tools (page and permissions unchanged). `Help.Orchestrator.Get` and the Table Data guide name the new locations; is-IS and XLF updated. Tests extend 96467/96463/96449-area navigation tests and the secret-test navigation check.
+
 ## Unreleased — #364 (Bifröst page: Setup and Tools)
 - `Overview Orchestrator ori` (10035538): **Bifrost Orchestrator Setup** keeps its place after **Bifrost Setup**, which Foundation now holds in its Setup group, and gets an actionref in `Category_Setup` (menu bar **Setup**). **Bifrost Playbooks** and the app's `Tools` group move to Foundation's `NavTools` group and get actionrefs in `Category_Tools` (menu bar **Tools**). No action or group is renamed or removed; captions, visibility and permissions are unchanged; `CopyPlans` and its actionref stay hidden and disabled.
 - Foundation dependency floor 28.0.26.0 in both manifests (core#1878; built from core `main` 49c00a0 per the Architect ruling of 18.12.2026). CI probes the core-main build `1.0.23.952` (`latestBuild`) until core release 28.0.26 is published, per the Architect CI confirmation on #364.

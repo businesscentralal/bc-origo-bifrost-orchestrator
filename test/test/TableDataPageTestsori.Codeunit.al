@@ -112,15 +112,16 @@ codeunit 96448 "Table Data Page Tests ori"
         // [WHEN] Each action is invoked through the real page surface.
         if FromOverview then begin
             Overview.OpenView();
-            TableData.Trap();
-            Overview.TableDataWorksheet.Invoke();
-            TableData.PageSizeField.AssertEquals(50);
-            TableData.Close();
+            // #368: the worksheet is hidden on Bifröst; it opens from Bifrost Playbooks > Related > Tools.
             Playbooks.Trap();
             Overview.Playbooks.Invoke();
+            TableData.Trap();
+            Playbooks.TableDataWorksheet.Invoke();
+            TableData.PageSizeField.AssertEquals(50);
+            TableData.Close();
             Playbooks.Close();
             Instances.Trap();
-            Overview.PlaybookInstances.Invoke();
+            Overview.PlaybookExecutionLog.Invoke();
             Instances.Close();
             Overview.Close();
         end else begin
