@@ -7062,7 +7062,8 @@ codeunit 96476 "Data Copy Tests ori"
         Issue.SetRange("Run ID", CopyRun.ID);
         if Issue.FindSet() then
             repeat
-                Summary += Format(Issue.Code) + '/' + Format(Issue."Target Field No.") + '/' + Format(Issue."Source Field No.") + '/' + Format(Issue."Count") + ' ';
+                // Invariant enum name, so the comparison holds in 1033 and 1039.
+                Summary += Issue.Code.Names().Get(Issue.Code.Ordinals().IndexOf(Issue.Code.AsInteger())) + '/' + Format(Issue."Target Field No.") + '/' + Format(Issue."Source Field No.") + '/' + Format(Issue."Count") + ' ';
             until Issue.Next() = 0;
         Assert.AreEqual(BaselineErrorSummary379Lbl, Summary, 'Same aggregated issues as the baseline reader');
         Assert.AreEqual(3, CopyRun.Failed, 'Baseline: three failed rows');
