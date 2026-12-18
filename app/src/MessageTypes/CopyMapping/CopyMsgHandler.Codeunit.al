@@ -46,11 +46,12 @@ codeunit 10035489 "Copy Msg Handler ori"
         ChildSkipped: Integer;
         ChildFailed: Integer;
         TotalIssues: Integer;
+        EntryNo: Integer;
     begin
         RequestJson := Argument.GetRequestJson();
         if not Common.ResolveMapping(Argument, RequestJson, Mapping) then
             exit;
-        if Common.RefuseDataExchange(Argument, Mapping) then
+        if not Common.ReadSourceFilter(Argument, RequestJson, Mapping, EntryNo) then
             exit;
         if not Common.CheckClassification(Argument, Mapping) then
             exit;
@@ -119,7 +120,7 @@ codeunit 10035489 "Copy Msg Handler ori"
         ResponseJson.Add('level', Level);
         AddAtomicOptions(ResponseJson, Mapping);
         ResponseJson.Add('blocked', Mapping.Blocked);
-        ResponseJson.Add('version', Mapping.Version);
+        ResponseJson.Add('version', Common.ScopedVersion(Mapping, EntryNo));
         ResponseJson.Add('expectedCount', Matched);
         CountsJson := CountsFor(Level, Matched, Inserted, Modified, Skipped, Failed);
         if Children.Count() > 0 then
@@ -266,11 +267,12 @@ codeunit 10035489 "Copy Msg Handler ori"
         OnError: Enum "Copy On Error ori";
         HasOnError: Boolean;
         BatchPresent: Boolean;
+        EntryNo: Integer;
     begin
         RequestJson := Argument.GetRequestJson();
         if not Common.ResolveMapping(Argument, RequestJson, Mapping) then
             exit;
-        if Common.RefuseDataExchange(Argument, Mapping) then
+        if not Common.ReadSourceFilter(Argument, RequestJson, Mapping, EntryNo) then
             exit;
         if not Common.CheckClassification(Argument, Mapping) then
             exit;
@@ -321,7 +323,7 @@ codeunit 10035489 "Copy Msg Handler ori"
             Common.RespondCode(Argument, ResultCode);
             exit;
         end;
-        if not ConfirmedCheck(Argument, Common, Mapping, ExpectedCount, ConfirmedVersion, Matched) then
+        if not ConfirmedCheck(Argument, Common, Mapping, EntryNo, ExpectedCount, ConfirmedVersion, Matched) then
             exit;
         if not ReadAtomic(Argument, RequestJson, Mapping) then
             exit;
@@ -370,11 +372,12 @@ codeunit 10035489 "Copy Msg Handler ori"
         Matched: Integer;
         JobId: Guid;
         ResultCode: Text;
+        EntryNo: Integer;
     begin
         RequestJson := Argument.GetRequestJson();
         if not Common.ResolveMapping(Argument, RequestJson, Mapping) then
             exit;
-        if Common.RefuseDataExchange(Argument, Mapping) then
+        if not Common.ReadSourceFilter(Argument, RequestJson, Mapping, EntryNo) then
             exit;
         if not Common.CheckClassification(Argument, Mapping) then
             exit;
@@ -394,14 +397,15 @@ codeunit 10035489 "Copy Msg Handler ori"
             Common.RespondCode(Argument, ResultCode);
             exit;
         end;
-        if not ConfirmedCheck(Argument, Common, Mapping, ExpectedCount, ConfirmedVersion, Matched) then
+        if not ConfirmedCheck(Argument, Common, Mapping, EntryNo, ExpectedCount, ConfirmedVersion, Matched) then
             exit;
         if not ReadAtomic(Argument, RequestJson, Mapping) then
             exit;
         if not CheckAtomicRows(Argument, Common, Mapping, Matched) then
             exit;
         Engine.SetAtomicOverride(true, Mapping.Atomic);
-        ResultCode := Common.Enqueue(Mapping.ID, ConfirmedVersion, JobId);
+        // #354: the handler confirmed the scoped version; the job stores the plain mapping Version and the entry separately.
+        ResultCode := Common.Enqueue(Mapping.ID, Mapping.Version, JobId);
         Engine.SetAtomicOverride(false, false);
         if ResultCode <> '' then begin
             Common.RespondCode(Argument, ResultCode);
@@ -582,6 +586,8 @@ codeunit 10035489 "Copy Msg Handler ori"
         Result.Add('runId', Format(CopyRun.ID, 0, 4));
         Result.Add('runStatus', Common.StatusName(CopyRun.Status));
         Result.Add('version', CopyRun.Version);
+        if CopyRun."Data Exch. Entry No." <> 0 then
+            Result.Add('dataExchEntryNo', CopyRun."Data Exch. Entry No.");
         Result.Add('options', RunOptions(CopyRun));
         Result.Add('sourceTableId', CopyRun."Source Table ID");
         Result.Add('destinationTableId', CopyRun."Destination Table ID");
@@ -627,10 +633,11 @@ codeunit 10035489 "Copy Msg Handler ori"
     end;
 
     /// <summary>Header version first (VersionChanged), then the recomputed count (PreconditionFailed).</summary>
-    local procedure ConfirmedCheck(var Argument: Record "Message Argument ori"; var Common: Codeunit "Copy Msg Common ori"; var Mapping: Record "Copy Table Mapping ori"; ExpectedCount: Integer; ConfirmedVersion: Integer; var Matched: Integer): Boolean
+    /// <summary>#354: for a Data Exchange Line mapping the version is scoped to the entry and the count is the entry's distinct lines.</summary>
+    local procedure ConfirmedCheck(var Argument: Record "Message Argument ori"; var Common: Codeunit "Copy Msg Common ori"; var Mapping: Record "Copy Table Mapping ori"; EntryNo: Integer; ExpectedCount: Integer; ConfirmedVersion: Integer; var Matched: Integer): Boolean
     begin
         Mapping.Get(Mapping.ID);
-        if Mapping.Version <> ConfirmedVersion then begin
+        if Common.ScopedVersion(Mapping, EntryNo) <> ConfirmedVersion then begin
             Common.RespondCode(Argument, 'VersionChanged');
             exit(false);
         end;

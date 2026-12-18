@@ -52,6 +52,7 @@ codeunit 10035624 "Internal Copy Table ori" implements "Copy Table Data Transfer
         FailureTarget: Integer;
         FailureSource: Integer;
         VersionTok: Label 'ORI-VERSION=', Locked = true;
+        EntryTok: Label 'ORI-ENTRY=', Locked = true;
 
     /// <summary>Raises the released pre-transfer event.</summary>
     procedure StartDataTransfer(var Progress: Codeunit "Copy Table Progress Dialog ori")
@@ -141,6 +142,9 @@ codeunit 10035624 "Internal Copy Table ori" implements "Copy Table Data Transfer
             CopyRun."Run Modify Trigger" := Mapping."Run Modify Trigger";
             CopyRun."Source Table ID" := Mapping."Source Table ID";
             CopyRun."Destination Table ID" := Mapping."Destination Table ID";
+            // #354 scope 6: run history records which Data Exch. entry the run read (an integer, not data).
+            if MappingCheck.IsDataExch(Mapping) then
+                CopyRun."Data Exch. Entry No." := DataExchEntryNo;
             CopyRun."Started At" := CurrentDateTime();
             CopyRun.Status := CopyRun.Status::Running;
             SetRunSession(CopyRun);
@@ -377,6 +381,9 @@ codeunit 10035624 "Internal Copy Table ori" implements "Copy Table Data Transfer
         WorkMode := 'run';
         SetupMode.LogWrite(WorkMapping."Destination Table ID");
         Source.Open(WorkMapping."Source Table ID");
+        // #354 ruling 7806172738 point 2b: the entry is rechecked before every batch; a gone entry fails the whole atomic write with NotFound.
+        if MappingCheck.IsDataExch(WorkMapping) then
+            CheckDataExchEntry(WorkMapping);
         while LoadBatch(WorkMapping, LastSource, WorkRows) do begin
             foreach SourceId in WorkRows do begin
                 FailureCode := FailureCode::Failed;
@@ -391,6 +398,8 @@ codeunit 10035624 "Internal Copy Table ori" implements "Copy Table Data Transfer
             LastSource := WorkRows.Get(WorkRows.Count());
             Batches += 1;
             OnAfterCopyBatch(WorkMapping.ID, WorkRunId, Batches);
+            if MappingCheck.IsDataExch(WorkMapping) then
+                CheckDataExchEntry(WorkMapping);
         end;
         Source.Close();
         CopyRun.Get(WorkRunId);
@@ -677,12 +686,14 @@ codeunit 10035624 "Internal Copy Table ori" implements "Copy Table Data Transfer
         Entry."Object ID to Run" := Codeunit::"Copy Table Job Queue ori";
         Entry."Record ID to Process" := Mapping.RecordId();
         Entry."User ID" := CopyStr(UserId(), 1, MaxStrLen(Entry."User ID"));
-        if ConfirmedVersion <> 0 then
-            Entry."Parameter String" := CopyStr(VersionTok + Format(ConfirmedVersion, 0, 9), 1, MaxStrLen(Entry."Parameter String"));
+        // #354 ruling 7806172738 point 1: a Data Exchange job stores ORI-VERSION=<mapping Version>;ORI-ENTRY=<entry no>.
+        if MappingCheck.IsDataExch(Mapping) then
+            Entry."Parameter String" := CopyStr(VersionTok + Format(Mapping.Version, 0, 9) + ';' + EntryTok + Format(DataExchEntryNo, 0, 9), 1, MaxStrLen(Entry."Parameter String"))
+        else
+            if ConfirmedVersion <> 0 then
+                Entry."Parameter String" := CopyStr(VersionTok + Format(ConfirmedVersion, 0, 9), 1, MaxStrLen(Entry."Parameter String"));
         if HasAtomicOverride then
             Entry."Parameter String" += '|atomic=' + Format(AtomicOverride, 0, 9);
-        if MappingCheck.IsDataExch(Mapping) then
-            Entry."Parameter String" += '|entry=' + Format(DataExchEntryNo, 0, 9);
         Entry."Earliest Start Date/Time" := CurrentDateTime();
         Entry.Insert(true);
         Entry.SetStatus(Entry.Status::Ready);
@@ -1273,16 +1284,48 @@ codeunit 10035624 "Internal Copy Table ori" implements "Copy Table Data Transfer
 
     /// <summary>#353: owner check on the Data Exch. header only; no Data Exch. Field row is read before it passes.</summary>
     local procedure CheckDataExchEntry(Mapping: Record "Copy Table Mapping ori")
+    begin
+        if not DataExchEntryAccessible(Mapping) then begin
+            // #354: the work result reports NotFound, not the code of the last row step.
+            FailureCode := FailureCode::NotFound;
+            RaiseCode(FailureCode::NotFound);
+        end;
+    end;
+
+    /// <summary>#354: the header-only check without raising: the entry exists, the caller owns it and its Def Code is the mapping's.</summary>
+    internal procedure DataExchEntryAccessible(Mapping: Record "Copy Table Mapping ori"): Boolean
     var
         DataExch: Record "Data Exch.";
         Owner: Guid;
     begin
+        DataExch.SetLoadFields("Data Exch. Def Code");
         if (DataExchEntryNo = 0) or not DataExch.Get(DataExchEntryNo) then
-            RaiseCode(FailureCode::NotFound);
+            exit(false);
         Owner := DataExch.SystemCreatedBy;
         OnAfterGetDataExchOwner(DataExchEntryNo, Owner);
-        if (Owner <> MappingCheck.GetCallerUserSecurityId()) or (DataExch."Data Exch. Def Code" <> Mapping."Data Exch. Def Code") then
-            RaiseCode(FailureCode::NotFound);
+        exit((Owner = MappingCheck.GetCallerUserSecurityId()) and (DataExch."Data Exch. Def Code" = Mapping."Data Exch. Def Code"));
+    end;
+
+    /// <summary>#354 AC5 (ruling 7806172738 point 2a): a queued Data Exchange job whose entry is gone records one Failed run row with NotFound and the entry number, commits it, then raises ORI-COPY-NotFound. Nothing is read or written.</summary>
+    internal procedure FailQueuedDataExchEntry(Mapping: Record "Copy Table Mapping ori")
+    var
+        CopyRun: Record "Copy Table Run ori";
+    begin
+        CopyRun.Init();
+        CopyRun.ID := CreateGuid();
+        CopyRun."Mapping ID" := Mapping.ID;
+        CopyRun.Version := Mapping.Version;
+        CopyRun.Atomic := true;
+        CopyRun."Source Table ID" := Mapping."Source Table ID";
+        CopyRun."Destination Table ID" := Mapping."Destination Table ID";
+        CopyRun."Data Exch. Entry No." := DataExchEntryNo;
+        CopyRun."Started At" := CurrentDateTime();
+        CopyRun."Finished At" := CopyRun."Started At";
+        CopyRun.Status := CopyRun.Status::Failed;
+        CopyRun."Issue Code" := FailureCode::NotFound;
+        CopyRun.Insert();
+        Commit();
+        RaiseCode(FailureCode::NotFound);
     end;
 
     /// <summary>#353: lets two-user isolation tests present a foreign entry owner without changing sign-in state.</summary>
