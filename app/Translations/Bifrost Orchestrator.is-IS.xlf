@@ -13917,6 +13917,54 @@
           <note from="Developer" annotates="general" priority="2">is-IS=Bifröst keðjur</note>
           <note from="Xliff Generator" annotates="general" priority="3">PageExtension Overview Orchestrator ori - Action Playbooks - Property Caption</note>
         </trans-unit>
+        <trans-unit id="PageExtension 1348529347 - Action 2340489469 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve" al-object-target="Page 859178725">
+          <source>View the execution log for playbook runs.</source>
+          <target>Skoða keyrsluskrá keðjukeyrslna.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Skoða keyrsluskrá keðjukeyrslna.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">PageExtension Overview Orchestrator ori - Action PlaybookExecutionLog - Property ToolTip</note>
+        </trans-unit>
+        <trans-unit id="PageExtension 1348529347 - Action 2340489469 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve" al-object-target="Page 859178725">
+          <source>Playbook Execution Log</source>
+          <target>Keyrsluskrá keðju</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Keyrsluskrá keðju</note>
+          <note from="Xliff Generator" annotates="general" priority="3">PageExtension Overview Orchestrator ori - Action PlaybookExecutionLog - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="PageExtension 1348529347 - Action 1851554752 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve" al-object-target="Page 859178725">
+          <source>Map source tables to destination tables and copy their data through the Bifrost write guards.</source>
+          <target>Varpa upprunatöflum á viðtökutöflur og afrita gögn þeirra í gegnum skrifvarnir Bifrastar.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Varpa upprunatöflum á viðtökutöflur og afrita gögn þeirra í gegnum skrifvarnir Bifrastar.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">PageExtension Overview Orchestrator ori - Action CopyTablesMappingTool - Property ToolTip</note>
+        </trans-unit>
+        <trans-unit id="PageExtension 1348529347 - Action 1851554752 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve" al-object-target="Page 859178725">
+          <source>Copy Tables Mapping</source>
+          <target>Töfluafritun - vörpun</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Töfluafritun - vörpun</note>
+          <note from="Xliff Generator" annotates="general" priority="3">PageExtension Overview Orchestrator ori - Action CopyTablesMappingTool - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="PageExtension 1348529347 - Action 1377251546 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve" al-object-target="Page 859178725">
+          <source>Open Table Data Management to view, filter and export tables, or edit and import with write access.</source>
+          <target>Opna Vinna með töflugögn til að skoða, afmarka og flytja út töflur eða breyta og flytja inn með skrifheimildum.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Opna Vinna með töflugögn til að skoða, afmarka og flytja út töflur eða breyta og flytja inn með skrifheimildum.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">PageExtension Overview Orchestrator ori - Action TableDataTool - Property ToolTip</note>
+        </trans-unit>
+        <trans-unit id="PageExtension 1348529347 - Action 1377251546 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve" al-object-target="Page 859178725">
+          <source>Table Data</source>
+          <target>Töflugögn</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Töflugögn</note>
+          <note from="Xliff Generator" annotates="general" priority="3">PageExtension Overview Orchestrator ori - Action TableDataTool - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="PageExtension 1348529347 - Action 2234219556 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve" al-object-target="Page 859178725">
+          <source>Open the single-table worksheet to browse and edit records within your permissions.</source>
+          <target>Opna vinnublað fyrir eina töflu til að skoða og breyta færslum innan heimilda þinna.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Opna vinnublað fyrir eina töflu til að skoða og breyta færslum innan heimilda þinna.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">PageExtension Overview Orchestrator ori - Action TableDataWorksheetTool - Property ToolTip</note>
+        </trans-unit>
+        <trans-unit id="PageExtension 1348529347 - Action 2234219556 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve" al-object-target="Page 859178725">
+          <source>Table Data Worksheet</source>
+          <target>Vinnublað töflugagna</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Vinnublað töflugagna</note>
+          <note from="Xliff Generator" annotates="general" priority="3">PageExtension Overview Orchestrator ori - Action TableDataWorksheetTool - Property Caption</note>
+        </trans-unit>
         <trans-unit id="PageExtension 1348529347 - Action 3587537701 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve" al-object-target="Page 859178725">
           <source>Open playbook and table data tools.</source>
           <target>Opna verkfæri fyrir keðjur og töflugögn.</target>

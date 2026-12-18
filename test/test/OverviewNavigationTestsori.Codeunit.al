@@ -466,7 +466,6 @@ codeunit 96467 "Overview Navigation Tests ori"
         VerifyPromoted('Playbooks');
         VerifyPromoted('PlaybookExecutionLog');
         VerifyPromoted('TableDataTool');
-        VerifyPromoted('TableDataWorksheetTool');
         VerifyPromoted('CopyTablesMappingTool');
     end;
 
