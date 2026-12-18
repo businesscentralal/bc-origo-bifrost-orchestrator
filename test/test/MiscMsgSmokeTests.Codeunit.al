@@ -34,12 +34,12 @@ codeunit 96422 "Misc Msg Smoke Tests"
         GlobalLanguage(1033);
         Overview := Help.GetOverview();
         Assert.IsTrue(Overview.Contains('**Related > Tools**'), 'English navigation');
-        Assert.IsTrue(Overview.Contains('**Tools > Bifrost Playbooks**'), 'English playbooks under Tools (#364)');
+        Assert.IsTrue(Overview.Contains('**Setup > Bifrost Playbooks**'), 'English playbooks under Setup (#368)');
         Assert.IsTrue(Overview.Contains('**Bifrost Playbook View**'), 'English role boundary');
         GlobalLanguage(1039);
         Overview := Help.GetOverview();
         Assert.IsTrue(Overview.Contains('**Tengt > Verkfæri**'), 'Icelandic navigation');
-        Assert.IsTrue(Overview.Contains('**Verkfæri > Bifröst keðjur**'), 'Icelandic playbooks under Tools (#364)');
+        Assert.IsTrue(Overview.Contains('**Uppsetning > Bifröst keðjur**'), 'Icelandic playbooks under Setup (#368)');
         Assert.IsTrue(Overview.Contains('**Bifröst keðjuskoðun**'), 'Icelandic role boundary');
         GlobalLanguage(PreviousLanguage);
     end;
