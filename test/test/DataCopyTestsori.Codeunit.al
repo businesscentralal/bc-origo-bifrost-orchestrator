@@ -1,5 +1,6 @@
 namespace Origo.Bifrost.Orchestrator.Test;
 
+using Microsoft.Sales.Customer;
 using Origo.Bifrost;
 using Origo.Bifrost.Orchestrator;
 using System.Diagnostics;
@@ -20,6 +21,7 @@ using System.Utilities;
 codeunit 96476 "Data Copy Tests ori"
 {
     Subtype = Test;
+    RequiredTestIsolation = Disabled;
     TestPermissions = Disabled;
     EventSubscriberInstance = Manual;
     var
@@ -29,6 +31,7 @@ codeunit 96476 "Data Copy Tests ori"
         SliceExpectedLbl: Label 'Too many source rows for one foreground run. Narrow the mapping''s source filter to at most 5000 rows, run Orchestrator.CopyMapping.Preview again, then run Orchestrator.CopyMapping.Run in setup mode with that preview''s version and expectedCount. Repeat for each part.', Locked = true;
         SliceIcelandicTok: Label 'Of margar upprunafærslur fyrir eina keyrslu í forgrunni. Þrengdu upprunasíu vörpunarinnar í mest 5000 færslur, keyrðu Orchestrator.CopyMapping.Preview aftur og keyrðu svo Orchestrator.CopyMapping.Run í uppsetningarham með version og expectedCount úr þeirri forskoðun. Endurtaktu fyrir hvern hluta.', Locked = true;
         ForeignEntryNo: Integer;
+        MeasureRunNumber: Integer;
         PlaybookTok: Label 'BIFT-285-PB', Locked = true;
         EnqueueTemplateTok: Label '{"code":"%1","expectedCount":2,"version":%2}', Locked = true;
         RunAboveCapTemplateTok: Label '{"code":"%1","expectedCount":%2,"version":%3,"batchSize":5000}', Locked = true;
@@ -647,6 +650,7 @@ codeunit 96476 "Data Copy Tests ori"
         Mapping."Parent Source Table ID" := ParentSourceTableId;
         Mapping."Manual Copy" := ManualCopy;
         Mapping."Conflict Mode" := Mapping."Conflict Mode"::InsertOrModify;
+        Mapping.Atomic := false;
         Mapping.Insert(true);
         Mapping.SelectAllFields();
     end;
@@ -2108,8 +2112,13 @@ codeunit 96476 "Data Copy Tests ori"
     var
         Mapping: Record "Copy Table Mapping ori";
         Entry: Record "Job Queue Entry";
+        CopyRun: Record Origo.Bifrost.Orchestrator."Copy Table Run ori";
         Engine: Codeunit "Internal Copy Table ori";
         JobId: Guid;
+        TaskId: Guid;
+        Started: DateTime;
+        TaskPublished: Boolean;
+        RunCompleted: Boolean;
     begin
         NativeSetup(Mapping, 0);
         JobId := Engine.Enqueue(Mapping.ID);
@@ -2118,9 +2127,23 @@ codeunit 96476 "Data Copy Tests ori"
         Assert.AreEqual(Mapping.RecordId(), Entry."Record ID to Process", 'Job bound to owned mapping');
         Assert.AreEqual(Entry.Status::Ready, Entry.Status, 'Empty-source job is ready');
         Assert.IsFalse(IsNullGuid(Entry."System Task ID"), 'Enqueue creates a scheduled task');
-        Assert.IsTrue(TaskScheduler.TaskExists(Entry."System Task ID"), 'The platform task exists');
-        Entry.SetStatus(Entry.Status::"On Hold");
-        Entry.Delete(true);
+        TaskId := Entry."System Task ID";
+        // The platform sees the task after commit; an empty job may finish before the next probe.
+        Commit();
+        Started := CurrentDateTime();
+        CopyRun.SetRange("Mapping ID", Mapping.ID);
+        CopyRun.SetRange(Status, CopyRun.Status::Completed);
+        repeat
+            TaskPublished := TaskScheduler.TaskExists(TaskId);
+            RunCompleted := not CopyRun.IsEmpty();
+            if not (TaskPublished or RunCompleted) then
+                Sleep(50);
+        until TaskPublished or RunCompleted or (CurrentDateTime() - Started > 10000);
+        Assert.IsTrue(TaskPublished or RunCompleted, 'The committed platform task exists or has completed the owned copy');
+        if Entry.Get(JobId) then begin
+            Entry.SetStatus(Entry.Status::"On Hold");
+            Entry.Delete(true);
+        end;
         Commit();
         NativeCleanup();
     end;
@@ -2865,7 +2888,7 @@ codeunit 96476 "Data Copy Tests ori"
         BindSubscription(Bound);
         Response := MsgDispatch("Message Type ori"::"Orchestrator.CopyMapping.Preview", MsgRequest(Mapping.Code, 'simulate'));
         Response.WriteTo(Actual);
-        Assert.IsTrue(Actual.Contains('was not found'), 'Foreign preview is NotFound');
+        Assert.AreEqual('RecordNotFound', MsgGetText(Response, 'code'), 'Foreign preview is NotFound');
         MsgAssertSameNotFound(Actual, Expected);
         MsgAssertSameNotFound(MsgDispatchText("Message Type ori"::"Orchestrator.CopyMapping.Run", MsgConfirm(Mapping, 1)), Expected);
         MsgAssertSameNotFound(MsgDispatchText("Message Type ori"::"Orchestrator.CopyMapping.Enqueue", MsgConfirm(Mapping, 1)), Expected);
@@ -2874,7 +2897,8 @@ codeunit 96476 "Data Copy Tests ori"
         Response.Remove('level');
         Response.Add('runId', RunId);
         Actual := MsgDispatchText("Message Type ori"::"Orchestrator.CopyRun.Get", Response);
-        Assert.IsTrue(Actual.Contains('was not found'), 'Foreign run is NotFound');
+        Assert.IsTrue(Response.ReadFrom(Actual), 'Foreign run response is JSON');
+        Assert.AreEqual('RecordNotFound', MsgGetText(Response, 'code'), 'Foreign run is NotFound');
         UnbindSubscription(Bound);
         Assert.IsTrue(Target.IsEmpty(), 'Foreign user wrote nothing');
         MsgCleanup();
@@ -3183,6 +3207,12 @@ codeunit 96476 "Data Copy Tests ori"
         Runs := Token.AsArray();
         Runs.Get(0, RunToken);
         MsgAssertOptions(RunToken.AsObject(), Mapping);
+        Assert.IsTrue(RunToken.AsObject().Get('atomic', Token), 'run atomic');
+        Assert.AreEqual(Mapping.Atomic, Token.AsValue().AsBoolean(), 'run atomic value');
+        Assert.IsTrue(RunToken.AsObject().Get('trialMilliseconds', Token), 'trialMilliseconds');
+        Assert.AreEqual(0, Token.AsValue().AsInteger(), 'non-atomic trial time');
+        Assert.IsTrue(RunToken.AsObject().Get('writeMilliseconds', Token), 'writeMilliseconds');
+        Assert.AreEqual(0, Token.AsValue().AsInteger(), 'non-atomic write time');
         MsgCleanup();
     end;
 
@@ -3236,6 +3266,8 @@ codeunit 96476 "Data Copy Tests ori"
         Assert.AreEqual(Mapping."Run Insert Trigger", Token.AsValue().AsBoolean(), 'insertTrigger value');
         Assert.IsTrue(Options.Get('modifyTrigger', Token), 'modifyTrigger');
         Assert.AreEqual(Mapping."Run Modify Trigger", Token.AsValue().AsBoolean(), 'modifyTrigger value');
+        Assert.IsTrue(Options.Get('atomic', Token), 'atomic');
+        Assert.AreEqual(Mapping.Atomic, Token.AsValue().AsBoolean(), 'atomic value');
     end;
 
     /// <summary>#360 AC2 and AC3: a playbook step above 5000 rows on an open table runs. MCP uses the same Dispatcher source, so an MCP call above 5000 rows runs too. The run still commits per batch.</summary>
@@ -3338,7 +3370,10 @@ codeunit 96476 "Data Copy Tests ori"
     begin
         MsgSetup(Mapping, 5001);
         Mapping.Get(Mapping.ID);
+        SavedLanguage := GlobalLanguage();
+        GlobalLanguage(1033);
         Response := MsgRunDirect(MsgConfirm(Mapping, 5001));
+        GlobalLanguage(SavedLanguage);
         Assert.AreEqual('UseEnqueue', MsgText(Response, 'received'), 'received');
         Assert.AreEqual('Too many source rows for a foreground run. Use Orchestrator.CopyMapping.Enqueue.', MsgText(Response, 'nextStep'), 'English nextStep');
         SavedLanguage := GlobalLanguage();
@@ -3805,7 +3840,8 @@ codeunit 96476 "Data Copy Tests ori"
         Assert.AreEqual(MsgDispatchText("Message Type ori"::"Orchestrator.CopyRun.Get", MsgRunIdRequest(Format(CreateGuid(), 0, 4))), MsgDispatchText("Message Type ori"::"Orchestrator.CopyRun.Get", MsgRunIdRequest(RunId)), 'CopyRun.Get: same answer as a missing run');
         Assert.AreEqual(MsgDispatchText("Message Type ori"::"Orchestrator.CopyRun.Get", MsgLastRequest('BIFT-NOPE')), MsgDispatchText("Message Type ori"::"Orchestrator.CopyRun.Get", MsgLastRequest(Mapping.Code)), 'CopyRun.Get by code: same answer as a missing mapping');
         UnbindSubscription(Bound);
-        Assert.IsTrue(MsgDispatchText("Message Type ori"::"Orchestrator.CopyMapping.Preview", Missing).Contains('was not found'), 'The shared answer is NotFound');
+        Response := MsgDispatch("Message Type ori"::"Orchestrator.CopyMapping.Preview", Missing);
+        Assert.AreEqual('RecordNotFound', MsgGetText(Response, 'code'), 'The shared answer is NotFound');
         Assert.IsTrue(Target.IsEmpty(), 'SUPER user B wrote nothing');
         Assert.AreEqual(JobsBefore, Job.Count(), 'SUPER user B enqueued nothing');
         AccessControl.SetRange("User Security ID", UserB);
@@ -4477,6 +4513,7 @@ codeunit 96476 "Data Copy Tests ori"
         Mapping.Validate("Source Table ID", Database::"Copy Marker Source ori");
         Mapping.Validate("Destination Table ID", Database::"Copy Marker Target ori");
         Mapping."Conflict Mode" := Mapping."Conflict Mode"::InsertOrModify;
+        Mapping.Atomic := false;
         Mapping.Insert(true);
         Mapping.SelectAllFields();
         Mapping.Code := 'BIFT-285';
@@ -4615,9 +4652,18 @@ codeunit 96476 "Data Copy Tests ori"
     end;
 
     local procedure MsgAssertSameNotFound(Actual: Text; Expected: Text)
+    var
+        ActualResponse: JsonObject;
+        ExpectedResponse: JsonObject;
     begin
-        Assert.IsTrue(Actual.Contains('was not found'), 'NotFound: ' + Actual);
-        Assert.IsTrue(Expected.Contains('was not found'), 'Missing mapping is NotFound: ' + Expected);
+        Assert.IsTrue(ActualResponse.ReadFrom(Actual), 'Foreign response is JSON');
+        Assert.IsTrue(ExpectedResponse.ReadFrom(Expected), 'Missing response is JSON');
+        Assert.AreEqual('RecordNotFound', MsgGetText(ActualResponse, 'code'), 'Foreign response code');
+        Assert.AreEqual('RecordNotFound', MsgGetText(ExpectedResponse, 'code'), 'Missing response code');
+        Assert.AreEqual(MsgGetText(ExpectedResponse, 'error'), MsgGetText(ActualResponse, 'error'), 'Identical error');
+        Assert.AreEqual(MsgGetText(ExpectedResponse, 'parameter'), MsgGetText(ActualResponse, 'parameter'), 'Identical parameter');
+        Assert.AreEqual(MsgGetText(ExpectedResponse, 'expected'), MsgGetText(ActualResponse, 'expected'), 'Identical expected');
+        Assert.AreEqual(MsgGetText(ExpectedResponse, 'nextStep'), MsgGetText(ActualResponse, 'nextStep'), 'Identical nextStep');
     end;
 
     local procedure MsgLastRequest(MappingCode: Text) Result: JsonObject
@@ -5544,4 +5590,1010 @@ codeunit 96476 "Data Copy Tests ori"
         LowerPermissions.SetOutsideO365Scope();
         CopyRun.Get(CopyRun.ID);
     end;
+    /// <summary>#355 AC2: all target rows and completion are written together across batch boundaries.</summary>
+    [Test]
+    procedure AC355_AC2_AtomicHappyPath()
+    var
+        Mapping: Record "Copy Table Mapping ori";
+        CopyRun: Record Origo.Bifrost.Orchestrator."Copy Table Run ori";
+        Target: Record "Copy Marker Target ori";
+        Checkpoint: Record Origo.Bifrost.Orchestrator."Copy Key Map ori";
+        Engine: Codeunit "Internal Copy Table ori";
+        EmptyId: Guid;
+    begin
+        // Assumption: the fixture's synthetic source/target are open tables on our own tenant.
+        NativeSetup(Mapping, 1000);
+        Mapping.Atomic := true;
+        Mapping."Batch Size" := 300;
+        Mapping.Modify(true);
+        Commit();
+        Engine.Execute(Mapping.ID, EmptyId, false, CopyRun);
+        Assert.AreEqual(CopyRun.Status::Completed, CopyRun.Status, 'Completed atomically');
+        Assert.IsTrue(CopyRun.Atomic, 'Run snapshots atomicity');
+        Assert.AreEqual(1000, Target.Count(), 'All rows persisted');
+        Assert.AreEqual(1000, CopyRun.Inserted, 'All inserts reported');
+        Assert.AreEqual(4, CopyRun.Batches, 'Four batches share one transaction');
+        Assert.IsFalse(Checkpoint.Get(Mapping.ID, EmptyId), 'Atomic run has no checkpoint');
+        NativeCleanup();
+    end;
+
+    /// <summary>#355 AC3: a write-only trigger error on row 800 rolls back earlier batches.</summary>
+    [Test]
+    procedure AC355_AC3_TriggerRollback()
+    begin
+        AtomicFailure355(false);
+    end;
+
+    /// <summary>#355 AC3: validation is deferred to the write pass and rolls back all rows.</summary>
+    [Test]
+    procedure AC355_AC3_ValidateRollback()
+    begin
+        AtomicFailure355(true);
+    end;
+
+    local procedure AtomicFailure355(Validation: Boolean)
+    var
+        Mapping: Record "Copy Table Mapping ori";
+        Source: Record "Copy Marker Source ori";
+        Target: Record "Copy Marker Target ori";
+        CopyRun: Record Origo.Bifrost.Orchestrator."Copy Table Run ori";
+        Issue: Record Origo.Bifrost.Orchestrator."Copy Table Run Issue ori";
+        Engine: Codeunit "Internal Copy Table ori";
+        EmptyId: Guid;
+    begin
+        NativeSetup(Mapping, 1000);
+        Mapping.Atomic := true;
+        Mapping."Batch Size" := 300;
+        Mapping.Modify(true);
+        Source.SetCurrentKey(SystemId);
+        Source.FindSet();
+        Assert.AreEqual(799, Source.Next(799), 'Fixture contains the row-800 write failure');
+        if Validation then
+            Source.Value := 'ZX-LEAK-VALIDATE-800'
+        else
+            Source.Value := 'ZX-LEAK-TRIGGER-800';
+        Source.Modify();
+        Commit();
+        Engine.Execute(Mapping.ID, EmptyId, false, CopyRun);
+        Assert.AreEqual(CopyRun.Status::Failed, CopyRun.Status, 'Write failed');
+        Assert.IsTrue(Target.IsEmpty(), 'All prior batches rolled back');
+        Assert.AreEqual(0, CopyRun.Inserted + CopyRun.Modified, 'No durable writes');
+        Issue.SetRange("Run ID", CopyRun.ID);
+        Assert.AreEqual(1, Issue.Count(), 'One aggregate write issue');
+        Issue.FindFirst();
+        Assert.AreEqual(1, Issue."Count", 'One failed row observed in write pass');
+        NativeAssertSafe(CopyRun.ID);
+        asserterror Engine.Execute(Mapping.ID, CopyRun.ID, false, CopyRun);
+        Assert.ExpectedError('ORI-COPY-Blocked');
+        NativeCleanup();
+    end;
+
+    /// <summary>#355 AC1: trial aggregates conversion errors over the full source and writes nothing.</summary>
+    [Test]
+    procedure AC355_AC1_FullTrialAggregates()
+    var
+        Mapping: Record "Copy Table Mapping ori";
+        Rule: Record "Copy Field Rule ori";
+        Target: Record "Copy Marker Target ori";
+        CopyRun: Record Origo.Bifrost.Orchestrator."Copy Table Run ori";
+        Issue: Record Origo.Bifrost.Orchestrator."Copy Table Run Issue ori";
+        Engine: Codeunit "Internal Copy Table ori";
+        EmptyId: Guid;
+        TransformCode: Code[20];
+    begin
+        NativeSetup(Mapping, 1000);
+        Mapping.Atomic := true;
+        Mapping.Modify(true);
+        TransformCode := CreateSwapRule();
+        Rule.Get(Mapping.ID, 3);
+        Rule."Source Field ID" := 2;
+        Rule.Transform := Rule.Transform::BCRule;
+        Rule."BC Transformation Rule" := TransformCode;
+        Rule.Modify(true);
+        Commit();
+        Engine.Execute(Mapping.ID, EmptyId, false, CopyRun);
+        Assert.AreEqual(CopyRun.Status::Failed, CopyRun.Status, 'Trial failed');
+        Assert.IsTrue(Target.IsEmpty(), 'No writes after failed trial');
+        Assert.AreEqual(1000, CopyRun.Failed, 'Every source row evaluated');
+        Issue.SetRange("Run ID", CopyRun.ID);
+        Issue.FindFirst();
+        Assert.AreEqual(Issue.Code::Conversion, Issue.Code, 'Coded conversion issue');
+        Assert.AreEqual(1000, Issue."Count", 'Aggregate includes every row');
+        NativeAssertSafe(CopyRun.ID);
+        NativeCleanup();
+        DeleteRule(TransformCode);
+        Commit();
+    end;
+
+    /// <summary>#355 AC6: the filtered threshold is inclusive and checked before any write.</summary>
+    [Test]
+    procedure AC355_AC6_ExactBoundAndOver()
+    var
+        Mapping: Record "Copy Table Mapping ori";
+        Setup: Record "Scheduler Setup ori";
+        CopyRun: Record Origo.Bifrost.Orchestrator."Copy Table Run ori";
+        Target: Record "Copy Marker Target ori";
+        Engine: Codeunit "Internal Copy Table ori";
+        EmptyId: Guid;
+        PreviousLimit: Integer;
+    begin
+        NativeSetup(Mapping, 3);
+        Mapping.Atomic := true;
+        Mapping.Modify(true);
+        Setup.Get();
+        PreviousLimit := Setup."Atomic Max Rows";
+        Setup."Atomic Max Rows" := 2;
+        Setup.Modify();
+        Commit();
+        asserterror Engine.Execute(Mapping.ID, EmptyId, false, CopyRun);
+        Assert.ExpectedError('ORI-COPY-AtomicLimit');
+        Assert.IsTrue(Target.IsEmpty(), 'Above bound writes nothing');
+        Setup."Atomic Max Rows" := 3;
+        Setup.Modify();
+        Commit();
+        Engine.Execute(Mapping.ID, EmptyId, false, CopyRun);
+        Assert.AreEqual(3, Target.Count(), 'Exactly bound is accepted');
+        Setup."Atomic Max Rows" := PreviousLimit;
+        Setup.Modify();
+        NativeCleanup();
+    end;
+
+    /// <summary>#355 AC7: new records default true and request overrides never change the stored mapping.</summary>
+    [Test]
+    procedure AC355_AC7_RequestOverrides()
+    var
+        Mapping: Record "Copy Table Mapping ori";
+        NewMapping: Record "Copy Table Mapping ori";
+        NewSetup: Record "Scheduler Setup ori";
+        Request: JsonObject;
+        Response: JsonObject;
+        Token: JsonToken;
+    begin
+        NewSetup.Init();
+        Assert.AreEqual(100000, NewSetup."Atomic Max Rows", 'Default is the largest qualifying measured size');
+        NewMapping.Init();
+        Assert.IsTrue(NewMapping.Atomic, 'New mapping defaults true');
+        MsgSetup(Mapping, 2);
+        Request := MsgConfirm(Mapping, 2);
+        Request.Add('atomic', true);
+        Response := MsgDispatch("Message Type ori"::"Orchestrator.CopyMapping.Run", Request);
+        MsgAssertSuccess(Response);
+        Response.Get('atomic', Token);
+        Assert.IsTrue(Token.AsValue().AsBoolean(), 'Explicit true overrides legacy mapping');
+        Mapping.Get(Mapping.ID);
+        Assert.IsFalse(Mapping.Atomic, 'Override is not stored');
+        Request := MsgConfirm(Mapping, 2);
+        Request.Add('atomic', true);
+        Request.Add('onError', 'SkipRow');
+        MsgAssertRefused(MsgDispatch("Message Type ori"::"Orchestrator.CopyMapping.Run", Request), 'InvalidParameter');
+        MsgCleanup();
+    end;
+
+    /// <summary>#355 edge: an empty atomic mapping completes successfully without a checkpoint.</summary>
+    [Test]
+    procedure AC355_AC2_EmptySource()
+    var
+        Mapping: Record "Copy Table Mapping ori";
+        CopyRun: Record Origo.Bifrost.Orchestrator."Copy Table Run ori";
+        Engine: Codeunit "Internal Copy Table ori";
+        EmptyId: Guid;
+    begin
+        NativeSetup(Mapping, 0);
+        Mapping.Atomic := true;
+        Mapping.Modify(true);
+        Commit();
+        Engine.Execute(Mapping.ID, EmptyId, false, CopyRun);
+        Assert.AreEqual(CopyRun.Status::Completed, CopyRun.Status, 'Empty atomic run completes');
+        Assert.AreEqual(0, CopyRun.Inserted, 'No inserted rows');
+        NativeCleanup();
+    end;
+
+    /// <summary>#355 AC8: three actual Enqueue runs with 10000 rows and twenty fields.</summary>
+    procedure AC355_Measure10000()
+    begin
+        MeasureAtomic355(10000, false);
+    end;
+
+    /// <summary>#355 AC8: three actual Enqueue runs with 50000 rows and twenty fields.</summary>
+    procedure AC355_Measure50000()
+    begin
+        MeasureAtomic355(50000, false);
+    end;
+
+    /// <summary>#355 AC8: three actual Enqueue runs with 100000 rows and twenty fields.</summary>
+    procedure AC355_Measure100000()
+    begin
+        MeasureAtomic355(100000, false);
+    end;
+
+    /// <summary>#355 AC8: the real Customer table receives fifty thousand synthetic rows through Enqueue.</summary>
+    procedure AC355_MeasureCustomer50000()
+    begin
+        MeasureAtomic355(50000, true);
+    end;
+
+    local procedure MeasureAtomic355(Size: Integer; RealCustomer: Boolean)
+    var
+        Source: Record "Atomic Measure Source ori";
+        Target: Record "Atomic Measure Target ori";
+        Customer: Record Customer;
+        Mapping: Record "Copy Table Mapping ori";
+        Entry: Record "Job Queue Entry";
+        CopyRun: Record Origo.Bifrost.Orchestrator."Copy Table Run ori";
+        Setup: Record "Scheduler Setup ori";
+        Engine: Codeunit "Internal Copy Table ori";
+        JobId: Guid;
+        TargetId: Integer;
+        Index: Integer;
+        RunIndex: Integer;
+        RunCount: Integer;
+        PreviousLimit: Integer;
+        Completed: Boolean;
+        WaitStarted: DateTime;
+    begin
+        // Assumption: this benchmark runs with test isolation Disabled on worker-7's own tenant.
+        Source.DeleteAll();
+        Target.DeleteAll();
+        TargetId := Database::"Atomic Measure Target ori";
+        if RealCustomer then
+            TargetId := Database::Customer;
+        for Index := 1 to Size do begin
+            Source.Init();
+            Source."No." := 'X355W7' + Format(Index, 6, '<Integer,6><Filler Character,0>');
+            Source.Name := 'Synthetic atomic sizing';
+            Source."Search Name" := 'SYNTHETIC';
+            Source."Name 2" := 'Fixture';
+            Source.Address := 'Test address';
+            Source."Address 2" := 'Test address 2';
+            Source.City := 'Test city';
+            Source.Contact := 'Synthetic contact';
+            Source."Statistics Group" := 1;
+            Source."Budgeted Amount" := 10;
+            Source."Credit Limit (LCY)" := 100;
+            Source.Insert();
+        end;
+        CreateMapping(Mapping, Database::"Atomic Measure Source ori", TargetId, 0, true);
+        Mapping.Code := 'X355W7-' + Format(Size, 0, 9);
+        if RealCustomer then
+            Mapping.Code := 'X355W7-CUSTOMER';
+        if MeasureRunNumber > 0 then
+            Mapping.Code += '-' + Format(MeasureRunNumber, 0, 9);
+        Mapping.Atomic := true;
+        Mapping."Batch Size" := 5000;
+        Mapping."Validate Fields" := false;
+        Mapping."Run Insert Trigger" := false;
+        Mapping."Run Modify Trigger" := false;
+        Mapping.Modify(true);
+        Setup.Get();
+        PreviousLimit := Setup."Atomic Max Rows";
+        Setup."Atomic Max Rows" := Size;
+        Setup.Modify();
+        Commit();
+        RunCount := 3;
+        if MeasureRunNumber > 0 then
+            RunCount := 1;
+        for RunIndex := 1 to RunCount do begin
+            Target.DeleteAll();
+            if RealCustomer then begin
+                Customer.SetFilter("No.", 'X355W7*');
+                Customer.DeleteAll(false);
+            end;
+            Commit();
+            JobId := Engine.EnqueueConfirmed(Mapping.ID, Mapping.Version);
+            Commit();
+            WaitStarted := CurrentDateTime();
+            Completed := false;
+            repeat
+                Sleep(1000);
+                CopyRun.Reset();
+                CopyRun.SetRange("Mapping ID", Mapping.ID);
+                CopyRun.SetRange(Status, CopyRun.Status::Completed);
+                Completed := CopyRun.Count() >= RunIndex;
+                if not Completed then begin
+                    CopyRun.SetRange(Status, CopyRun.Status::Failed);
+                    Assert.IsTrue(CopyRun.IsEmpty(), 'Benchmark must not fail');
+                end;
+            until Completed or (CurrentDateTime() - WaitStarted > 900000);
+            Assert.IsTrue(Completed, 'Enqueue benchmark timed out');
+            if RealCustomer then
+                Assert.AreEqual(Size, Customer.Count(), 'All synthetic Customer rows persisted')
+            else
+                Assert.AreEqual(Size, Target.Count(), 'All benchmark rows persisted');
+            if Entry.Get(JobId) then begin
+                Entry.SetStatus(Entry.Status::"On Hold");
+                Entry.Delete(true);
+                Commit();
+            end;
+        end;
+        Setup.Get();
+        Setup."Atomic Max Rows" := PreviousLimit;
+        Setup.Modify();
+        Commit();
+        // Keep this mapping and aggregate history temporarily for CopyRun.Get evidence; cleanup is explicit below.
+    end;
+
+    /// <summary>#355 evidence cleanup removes only this worker's synthetic benchmark records and mappings.</summary>
+    [Test]
+    procedure AC355_MeasureCleanup()
+    var
+        Source: Record "Atomic Measure Source ori";
+        Target: Record "Atomic Measure Target ori";
+        Customer: Record Customer;
+        Mapping: Record "Copy Table Mapping ori";
+        CopyRun: Record Origo.Bifrost.Orchestrator."Copy Table Run ori";
+        Issue: Record Origo.Bifrost.Orchestrator."Copy Table Run Issue ori";
+        KeyMap: Record Origo.Bifrost.Orchestrator."Copy Key Map ori";
+        DataExch: Record "Data Exch.";
+        DataExchField: Record "Data Exch. Field";
+        Definition: Record "Data Exch. Def";
+        LineDef: Record "Data Exch. Line Def";
+        ColumnDef: Record "Data Exch. Column Def";
+    begin
+        // Stop tracked background work before taking update locks on its mapping.
+        Mapping.SetRange("Data Exch. Def Code", 'T355W7');
+        if Mapping.FindSet() then
+            repeat
+                StopMeasureRuns355(Mapping);
+            until Mapping.Next() = 0;
+        Mapping.Reset();
+        Mapping.SetRange("Source Table ID", Database::"Atomic Measure Source ori");
+        if Mapping.FindSet(true) then
+            repeat
+                StopMeasureRuns355(Mapping);
+                CopyRun.SetRange("Mapping ID", Mapping.ID);
+                if CopyRun.FindSet() then
+                    repeat
+                        Issue.SetRange("Run ID", CopyRun.ID);
+                        Issue.DeleteAll();
+                    until CopyRun.Next() = 0;
+                CopyRun.DeleteAll();
+                KeyMap.SetRange("Mapping ID", Mapping.ID);
+                KeyMap.DeleteAll();
+                DeleteMeasureJobs355(Mapping);
+                Mapping.Delete(true);
+            until Mapping.Next() = 0;
+        Mapping.Reset();
+        Mapping.SetRange("Data Exch. Def Code", 'T355W7');
+        if Mapping.FindSet(true) then
+            repeat
+                StopMeasureRuns355(Mapping);
+                CopyRun.SetRange("Mapping ID", Mapping.ID);
+                if CopyRun.FindSet() then
+                    repeat
+                        Issue.SetRange("Run ID", CopyRun.ID);
+                        Issue.DeleteAll();
+                    until CopyRun.Next() = 0;
+                CopyRun.DeleteAll();
+                KeyMap.SetRange("Mapping ID", Mapping.ID);
+                KeyMap.DeleteAll();
+                DeleteMeasureJobs355(Mapping);
+                Mapping.Delete(true);
+            until Mapping.Next() = 0;
+        DataExch.SetRange("Data Exch. Def Code", 'T355W7');
+        if DataExch.FindSet() then
+            repeat
+                DataExchField.SetRange("Data Exch. No.", DataExch."Entry No.");
+                DataExchField.DeleteAll();
+            until DataExch.Next() = 0;
+        DataExch.DeleteAll(true);
+        ColumnDef.SetRange("Data Exch. Def Code", 'T355W7');
+        ColumnDef.DeleteAll();
+        LineDef.SetRange("Data Exch. Def Code", 'T355W7');
+        LineDef.DeleteAll();
+        Definition.SetRange(Code, 'T355W7');
+        Definition.DeleteAll();
+        Source.DeleteAll();
+        Target.DeleteAll();
+        Customer.SetFilter("No.", 'X355W7*');
+        Customer.DeleteAll(false);
+        Commit();
+    end;
+
+    /// <summary>#355 AC4: stop an actual Enqueue session during the target trigger; all writes roll back.</summary>
+    [Test]
+    procedure AC355_AC4_KillSession()
+    var
+        Mapping: Record "Copy Table Mapping ori";
+        Source: Record "Copy Marker Source ori";
+        Target: Record "Copy Marker Target ori";
+        CopyRun: Record Origo.Bifrost.Orchestrator."Copy Table Run ori";
+        OriginalRun: Record Origo.Bifrost.Orchestrator."Copy Table Run ori";
+        Entry: Record "Job Queue Entry";
+        Engine: Codeunit "Internal Copy Table ori";
+        EmptyId: Guid;
+        JobId: Guid;
+        RunSession: Integer;
+        Started: DateTime;
+    begin
+        // Assumption: isolation Disabled permits the owned background session and its cancellation.
+        NativeSetup(Mapping, 1000);
+        Mapping.Atomic := true;
+        Mapping."Batch Size" := 300;
+        Mapping.Modify(true);
+        Source.SetCurrentKey(SystemId);
+        Source.FindSet();
+        Assert.AreEqual(799, Source.Next(799), 'Fixture contains the row-800 write failure');
+        Source.Value := 'ZX-KILL355';
+        Source.Modify();
+        Commit();
+        JobId := Engine.EnqueueConfirmed(Mapping.ID, Mapping.Version);
+        Commit();
+        CopyRun.SetRange("Mapping ID", Mapping.ID);
+        Started := CurrentDateTime();
+        repeat
+            Sleep(1000);
+        until CopyRun.FindFirst() or (CurrentDateTime() - Started > 60000);
+        Assert.IsTrue(CopyRun.FindFirst(), 'Queued run started');
+        Assert.AreEqual(CopyRun.Status::Running, CopyRun.Status, 'Copy session is running');
+        RunSession := CopyRun."Session ID";
+        Assert.AreNotEqual(SessionId(), RunSession, 'Cancel only the owned background session');
+        OriginalRun := CopyRun;
+        // Trial and the first 799 writes take under five seconds in the measured fixture;
+        // the row-800 OnInsert then sleeps for sixty seconds without committing.
+        Sleep(10000);
+        Assert.IsTrue(Session.StopSession(RunSession), 'Owned copy session stopped');
+        Sleep(1000);
+        Assert.IsTrue(Target.IsEmpty(), 'A killed write transaction leaves zero target rows');
+        OriginalRun.Get(OriginalRun.ID);
+        Assert.AreEqual(0, OriginalRun.Inserted + OriginalRun.Modified, 'No committed progress');
+        Source.Value := 'Fixed';
+        Source.Modify();
+        if Entry.Get(JobId) then begin
+            Entry.SetStatus(Entry.Status::"On Hold");
+            Entry.Delete(true);
+        end;
+        Commit();
+        Engine.Execute(Mapping.ID, EmptyId, false, CopyRun);
+        OriginalRun.Get(OriginalRun.ID);
+        Assert.AreEqual(OriginalRun.Status::Stopped, OriginalRun.Status, 'Existing recovery closes the killed run');
+        NativeCleanup();
+    end;
+
+    /// <summary>#355 Data Exchange addition: a stored false and an explicit false cannot permit partial writes.</summary>
+    [Test]
+    procedure AC355_DataExchangeAlwaysAtomic()
+    var
+        Mapping: Record "Copy Table Mapping ori";
+        CopyRun: Record Origo.Bifrost.Orchestrator."Copy Table Run ori";
+        Target: Record "Copy Exch Target ori";
+        Engine: Codeunit "Internal Copy Table ori";
+        EmptyId: Guid;
+        EntryNo: Integer;
+    begin
+        ExchCleanup();
+        ExchCreateDef('T353A', false, 'LINE', 2);
+        EntryNo := ExchNewEntry('T353A', false);
+        ExchField(EntryNo, 'LINE', 1, 1, '', '', 'X355-GOOD');
+        ExchField(EntryNo, 'LINE', 1, 2, '', '', 'good');
+        ExchField(EntryNo, 'LINE', 2, 1, '', '', 'X355-BAD');
+        ExchField(EntryNo, 'LINE', 2, 2, '', '', PadStr('bad', 101, 'X'));
+        ExchMapping(Mapping, 'T353A', 'T353A', 'LINE');
+        ExchRule(Mapping, 1, 1, 0, '', '');
+        ExchRule(Mapping, 2, 3, 0, '', '');
+        Mapping.Atomic := false;
+        Mapping."Batch Size" := 1;
+        Mapping.Modify(true);
+        Engine.SetDataExchEntry(EntryNo);
+        Engine.SetAtomicOverride(true, false);
+        Commit();
+        Engine.Execute(Mapping.ID, EmptyId, false, CopyRun);
+        Engine.SetAtomicOverride(false, false);
+        Engine.SetDataExchEntry(0);
+        Assert.IsTrue(CopyRun.Atomic, 'Data Exchange ignores both false settings');
+        Assert.AreEqual(CopyRun.Status::Failed, CopyRun.Status, 'Bad column fails trial');
+        Assert.IsTrue(Target.IsEmpty(), 'Valid earlier line is not written');
+        ExchCleanup();
+    end;
+
+    /// <summary>#355 AC7: install and company initialization prevent future upgrades from changing new atomic mappings.</summary>
+    [Test]
+    procedure AC355_AC7_InstallAndNewCompany()
+    var
+        Mapping: Record "Copy Table Mapping ori";
+        Upgrade: Codeunit "App Upgrade ori";
+        UpgradeTag: Codeunit "Upgrade Tag";
+        PerCompanyUpgradeTags: List of [Code[250]];
+    begin
+        // The app install trigger must stamp the tag before the first mapping is created.
+        Assert.IsTrue(UpgradeTag.HasUpgradeTag(Upgrade.GetCopyAtomicUpgradeTag()), 'Install records the migration tag');
+        UpgradeTag.GetPerCompanyUpgradeTags(PerCompanyUpgradeTags);
+        Assert.IsTrue(PerCompanyUpgradeTags.Contains(Upgrade.GetCopyAtomicUpgradeTag()), 'New companies register the migration tag');
+        NativeSetup(Mapping, 0);
+        Mapping.Atomic := true;
+        Mapping.Modify(true);
+
+        Upgrade.PreserveExistingCopyAtomicity();
+
+        Mapping.Get(Mapping.ID);
+        Assert.IsTrue(Mapping.Atomic, 'First later upgrade preserves a new atomic mapping');
+        Upgrade.PreserveExistingCopyAtomicity();
+        Mapping.Get(Mapping.ID);
+        Assert.IsTrue(Mapping.Atomic, 'Repeated upgrades preserve the atomic choice');
+        NativeCleanup();
+    end;
+
+    /// <summary>#355 AC7: migration runs once, preserves Data Exchange and keeps later choices.</summary>
+    [Test]
+    procedure AC355_AC7_UpgradeOnce()
+    var
+        Mapping: Record "Copy Table Mapping ori";
+        Exchange: Record "Copy Table Mapping ori";
+        NewMapping: Record "Copy Table Mapping ori";
+        TempSavedMappings: Record "Copy Table Mapping ori" temporary;
+        Metadata: Record AllObjWithCaption;
+        Upgrade: Codeunit "App Upgrade ori";
+        Tag: RecordRef;
+        SavedTag: RecordRef;
+        FieldIndex: Integer;
+    begin
+        NativeSetup(Mapping, 0);
+        Mapping.Atomic := true;
+        Mapping.Modify(true);
+        ExchCleanup();
+        ExchCreateDef('T353A', false, 'LINE', 1);
+        ExchMapping(Exchange, 'T353A', 'T353A', 'LINE');
+        Mapping.Reset();
+        if Mapping.FindSet() then
+            repeat
+                TempSavedMappings := Mapping;
+                TempSavedMappings.Insert();
+            until Mapping.Next() = 0;
+        Metadata.SetRange("Object Type", Metadata."Object Type"::Table);
+        Metadata.SetRange("Object Name", 'Upgrade Tags');
+        Metadata.FindFirst();
+        Tag.Open(Metadata."Object ID");
+        Tag.Field(1).SetRange('ORI-Orchestrator-CopyAtomic-355-20261217');
+        Tag.Field(3).SetRange(CompanyName());
+        SavedTag.Open(Tag.Number, true);
+        if Tag.FindFirst() then begin
+            for FieldIndex := 1 to Tag.FieldCount() do
+                if (Tag.FieldIndex(FieldIndex).Class = FieldClass::Normal) and (Tag.FieldIndex(FieldIndex).Number < 2000000000) then
+                    SavedTag.FieldIndex(FieldIndex).Value := Tag.FieldIndex(FieldIndex).Value;
+            SavedTag.Insert(false);
+            Tag.Delete(false);
+        end;
+        Upgrade.PreserveExistingCopyAtomicity();
+        Mapping.Reset();
+        Mapping.SetRange("Source Table ID", Database::"Copy Marker Source ori");
+        Mapping.FindFirst();
+        Assert.IsFalse(Mapping.Atomic, 'Existing table mapping migrated to legacy semantics');
+        Exchange.Get(Exchange.ID);
+        Assert.IsTrue(Exchange.Atomic, 'Data Exchange is untouched by migration');
+        Mapping.Atomic := true;
+        Mapping.Modify(true);
+        Upgrade.PreserveExistingCopyAtomicity();
+        Mapping.Get(Mapping.ID);
+        Assert.IsTrue(Mapping.Atomic, 'Later choice survives repeated upgrades');
+        NewMapping.Init();
+        Assert.IsTrue(NewMapping.Atomic, 'Post-upgrade mapping defaults true');
+        if TempSavedMappings.FindSet() then
+            repeat
+                Mapping.Get(TempSavedMappings.ID);
+                Mapping.Atomic := TempSavedMappings.Atomic;
+                Mapping.Modify(false);
+            until TempSavedMappings.Next() = 0;
+        if Tag.FindFirst() then
+            Tag.Delete(false);
+        if SavedTag.FindFirst() then begin
+            Tag.Init();
+            for FieldIndex := 1 to SavedTag.FieldCount() do
+                if (SavedTag.FieldIndex(FieldIndex).Class = FieldClass::Normal) and (SavedTag.FieldIndex(FieldIndex).Number < 2000000000) then
+                    Tag.FieldIndex(FieldIndex).Value := SavedTag.FieldIndex(FieldIndex).Value;
+            Tag.Insert(false);
+        end;
+        Tag.Close();
+        SavedTag.Close();
+        ExchCleanup();
+        NativeCleanup();
+    end;
+
+    /// <summary>#355 AC7: omitted/false requests and Preview consistently use the effective value.</summary>
+    [Test]
+    procedure AC355_AC7_FalseAndOmitted()
+    var
+        Mapping: Record "Copy Table Mapping ori";
+        Request: JsonObject;
+        Response: JsonObject;
+        Token: JsonToken;
+    begin
+        MsgSetup(Mapping, 2);
+        Mapping.Atomic := true;
+        Mapping."On Error" := Mapping."On Error"::SkipRow;
+        Mapping.Modify(true);
+        Commit();
+        Response := MsgDispatch("Message Type ori"::"Orchestrator.CopyMapping.Preview", MsgRequest(Mapping.Code, 'simulate'));
+        MsgAssertSuccess(Response);
+        Response.Get('onErrorIgnored', Token);
+        Assert.IsTrue(Token.AsValue().AsBoolean(), 'Preview explains ignored stored SkipRow');
+        Request := MsgConfirm(Mapping, 2);
+        Request.Add('atomic', false);
+        Response := MsgDispatch("Message Type ori"::"Orchestrator.CopyMapping.Run", Request);
+        MsgAssertSuccess(Response);
+        Response.Get('atomic', Token);
+        Assert.IsFalse(Token.AsValue().AsBoolean(), 'Explicit false overrides true mapping');
+        Mapping.Get(Mapping.ID);
+        Assert.IsTrue(Mapping.Atomic, 'False override stays local to run');
+        Response := MsgDispatch("Message Type ori"::"Orchestrator.CopyMapping.Run", MsgConfirm(Mapping, 2));
+        MsgAssertSuccess(Response);
+        Response.Get('atomic', Token);
+        Assert.IsTrue(Token.AsValue().AsBoolean(), 'Omitted uses the true mapping');
+        Request := MsgConfirm(Mapping, 2);
+        Request.Add('atomic', 'true');
+        MsgAssertRefused(MsgDispatch("Message Type ori"::"Orchestrator.CopyMapping.Run", Request), 'InvalidParameter');
+        MsgCleanup();
+    end;
+
+    /// <summary>#355 AC7: Enqueue persists its override with the job; the worker does not edit the mapping.</summary>
+    [Test]
+    procedure AC355_AC7_EnqueueOverride()
+    var
+        Mapping: Record "Copy Table Mapping ori";
+        Entry: Record "Job Queue Entry";
+        CopyRun: Record Origo.Bifrost.Orchestrator."Copy Table Run ori";
+        Request: JsonObject;
+        Response: JsonObject;
+        JobId: Guid;
+        JobText: Text;
+    begin
+        MsgSetup(Mapping, 2);
+        Mapping.Atomic := true;
+        Mapping.Modify(true);
+        Commit();
+        Request := MsgConfirm(Mapping, 2);
+        Request.Add('atomic', false);
+        Response := MsgDispatch("Message Type ori"::"Orchestrator.CopyMapping.Enqueue", Request);
+        MsgAssertSuccess(Response);
+        JobText := MsgGetText(Response, 'jobQueueEntryId');
+        Evaluate(JobId, JobText);
+        Entry.Get(JobId);
+        Entry.SetStatus(Entry.Status::"On Hold");
+        Commit();
+        Codeunit.Run(Codeunit::"Copy Table Job Queue ori", Entry);
+        CopyRun.SetRange("Mapping ID", Mapping.ID);
+        CopyRun.FindFirst();
+        Assert.IsFalse(CopyRun.Atomic, 'Worker used queued false override');
+        Mapping.Get(Mapping.ID);
+        Assert.IsTrue(Mapping.Atomic, 'Worker did not save the override');
+        Entry.Get(JobId);
+        Entry.Delete(true);
+        Commit();
+        MsgCleanup();
+    end;
+
+    /// <summary>#355 AC8: one bounded background measurement, run 1 of three.</summary>
+    procedure AC355_Measure100000Run1()
+    begin
+        MeasureRunNumber := 1;
+        MeasureAtomic355(100000, false);
+    end;
+
+    /// <summary>#355 AC8: one bounded background measurement, run 2 of three.</summary>
+    procedure AC355_Measure100000Run2()
+    begin
+        MeasureRunNumber := 2;
+        MeasureAtomic355(100000, false);
+    end;
+
+    /// <summary>#355 AC8: one bounded background measurement, run 3 of three.</summary>
+    procedure AC355_Measure100000Run3()
+    begin
+        MeasureRunNumber := 3;
+        MeasureAtomic355(100000, false);
+    end;
+
+    /// <summary>#355 AC8: one bounded background measurement, run 1 of three.</summary>
+    procedure AC355_MeasureCustomer50000Run1()
+    begin
+        MeasureRunNumber := 1;
+        MeasureAtomic355(50000, true);
+    end;
+
+    /// <summary>#355 AC8: one bounded background measurement, run 2 of three.</summary>
+    procedure AC355_MeasureCustomer50000Run2()
+    begin
+        MeasureRunNumber := 2;
+        MeasureAtomic355(50000, true);
+    end;
+
+    /// <summary>#355 AC8: one bounded background measurement, run 3 of three.</summary>
+    procedure AC355_MeasureCustomer50000Run3()
+    begin
+        MeasureRunNumber := 3;
+        MeasureAtomic355(50000, true);
+    end;
+
+    /// <summary>#355: a queued Data Exchange copy carries its private entry context and stays atomic.</summary>
+    [Test]
+    procedure AC355_AC7_DataExchangeEnqueue()
+    var
+        Mapping: Record "Copy Table Mapping ori";
+        CopyRun: Record Origo.Bifrost.Orchestrator."Copy Table Run ori";
+        Entry: Record "Job Queue Entry";
+        Target: Record "Copy Exch Target ori";
+        Engine: Codeunit "Internal Copy Table ori";
+        EntryNo: Integer;
+        JobId: Guid;
+    begin
+        ExchCleanup();
+        ExchCreateDef('T353Q', false, 'LINE', 1);
+        EntryNo := ExchNewEntry('T353Q', false);
+        ExchField(EntryNo, 'LINE', 1, 1, '', '', 'X355-QUEUE');
+        ExchMapping(Mapping, 'T353Q', 'T353Q', 'LINE');
+        ExchRule(Mapping, 1, 1, 0, '', '');
+        Mapping.Atomic := false;
+        Mapping.Modify(true);
+        Engine.SetDataExchEntry(EntryNo);
+        Engine.SetAtomicOverride(true, false);
+        Commit();
+        JobId := Engine.EnqueueConfirmed(Mapping.ID, Mapping.Version);
+        Engine.SetDataExchEntry(0);
+        Engine.SetAtomicOverride(false, false);
+        Entry.Get(JobId);
+        Entry.SetStatus(Entry.Status::"On Hold");
+        Commit();
+        Codeunit.Run(Codeunit::"Copy Table Job Queue ori", Entry);
+        CopyRun.SetRange("Mapping ID", Mapping.ID);
+        CopyRun.FindFirst();
+        Assert.IsTrue(CopyRun.Atomic, 'Data Exchange worker remains atomic');
+        Assert.AreEqual(CopyRun.Status::Completed, CopyRun.Status, 'Private entry was restored in worker');
+        Assert.AreEqual(1, Target.Count(), 'Queued Data Exchange line written');
+        Entry.Get(JobId);
+        Entry.Delete(true);
+        Commit();
+        ExchCleanup();
+    end;
+
+    local procedure MeasureExchangeCustomer355(RunNumber: Integer)
+    var
+        Mapping: Record "Copy Table Mapping ori";
+        Rule: Record "Copy Field Rule ori";
+        DataExch: Record "Data Exch.";
+        Customer: Record Customer;
+        Setup: Record "Scheduler Setup ori";
+        CopyRun: Record Origo.Bifrost.Orchestrator."Copy Table Run ori";
+        Entry: Record "Job Queue Entry";
+        Engine: Codeunit "Internal Copy Table ori";
+        EntryNo: Integer;
+        RowNo: Integer;
+        ColumnNo: Integer;
+        TargetNo: Integer;
+        PreviousLimit: Integer;
+        TargetFields: List of [Integer];
+        JobId: Guid;
+        Started: DateTime;
+        Finished: Boolean;
+        Value: Text;
+    begin
+        DataExch.SetRange("Data Exch. Def Code", 'T355W7');
+        if DataExch.FindFirst() then
+            EntryNo := DataExch."Entry No."
+        else begin
+            ExchCreateDef('T355W7', false, 'LINE', 20);
+            EntryNo := ExchNewEntry('T355W7', false);
+            for RowNo := 1 to 50000 do
+                // Empty declared CSV columns are absent cells; the adapter supplies their empty values.
+                for ColumnNo := 1 to 2 do begin
+                    Value := '';
+                    case ColumnNo of
+                        1:
+                            Value := 'X355W7' + Format(RowNo, 6, '<Integer,6><Filler Character,0>');
+                        2:
+                            Value := 'Synthetic atomic Customer';
+                        3:
+                            Value := 'SYNTHETIC';
+                        4:
+                            Value := 'Fixture';
+                        5:
+                            Value := 'Synthetic test address';
+                        7:
+                            Value := 'Test city';
+                    end;
+                    ExchField(EntryNo, 'LINE', RowNo, ColumnNo, '', '', Value);
+                end;
+            Commit();
+        end;
+        Mapping.SetRange(Code, 'X355W7-DE-CUST-' + Format(RunNumber, 0, 9));
+        Mapping.SetRange("Data Exch. Def Code", 'T355W7');
+        if Mapping.FindFirst() then begin
+            CopyRun.SetRange("Mapping ID", Mapping.ID);
+            Assert.IsTrue(CopyRun.IsEmpty(), 'Retry removes only an unstarted measurement mapping');
+            Mapping.Delete(true);
+        end;
+        Mapping.Reset();
+        Mapping.Init();
+        Mapping.ID := CreateGuid();
+        Mapping.Code := 'X355W7-DE-CUST-' + Format(RunNumber, 0, 9);
+        Mapping.Validate("Source Kind", Mapping."Source Kind"::"Data Exchange Line");
+        Mapping."Data Exch. Def Code" := 'T355W7';
+        Mapping."Data Exch. Line Def Code" := 'LINE';
+        Mapping.Validate("Destination Table ID", Database::Customer);
+        Mapping."Conflict Mode" := Mapping."Conflict Mode"::InsertOnly;
+        Mapping."Batch Size" := 5000;
+        Mapping.Atomic := false;
+        Mapping."Validate Fields" := false;
+        Mapping."Run Insert Trigger" := false;
+        Mapping."Run Modify Trigger" := false;
+        Mapping.Insert(true);
+        TargetFields.Add(1);
+        TargetFields.Add(2);
+        TargetFields.Add(3);
+        TargetFields.Add(4);
+        TargetFields.Add(5);
+        TargetFields.Add(6);
+        TargetFields.Add(7);
+        TargetFields.Add(8);
+        TargetFields.Add(9);
+        TargetFields.Add(10);
+        TargetFields.Add(16);
+        TargetFields.Add(19);
+        TargetFields.Add(20);
+        TargetFields.Add(21);
+        TargetFields.Add(22);
+        TargetFields.Add(23);
+        TargetFields.Add(24);
+        TargetFields.Add(26);
+        TargetFields.Add(27);
+        TargetFields.Add(28);
+        for ColumnNo := 1 to TargetFields.Count() do begin
+            TargetNo := TargetFields.Get(ColumnNo);
+            Rule.Init();
+            Rule."Mapping ID" := Mapping.ID;
+            Rule."Destination Field ID" := TargetNo;
+            Rule."Sequence No." := 1;
+            if TargetNo in [19, 20, 26] then begin
+                // Numeric parsing belongs to #352. Source-free typed constants keep twenty mixed target fields here.
+                Rule.Transform := Rule.Transform::Constant;
+                Rule."Argument 1" := '0';
+            end else begin
+                Rule."Source Field ID" := ColumnNo;
+                Rule.Transform := Rule.Transform::Copy;
+            end;
+            Rule.Insert(true);
+        end;
+        Customer.SetFilter("No.", 'X355W7*');
+        Customer.DeleteAll(false);
+        Setup.Get();
+        PreviousLimit := Setup."Atomic Max Rows";
+        Setup."Atomic Max Rows" := 50000;
+        Setup.Modify();
+        Commit();
+        Mapping.Get(Mapping.ID);
+        Engine.SetDataExchEntry(EntryNo);
+        JobId := Engine.EnqueueConfirmed(Mapping.ID, Mapping.Version);
+        Engine.SetDataExchEntry(0);
+        Commit();
+        Started := CurrentDateTime();
+        repeat
+            Sleep(1000);
+            CopyRun.SetRange("Mapping ID", Mapping.ID);
+            if CopyRun.FindFirst() then
+                Finished := CopyRun.Status <> CopyRun.Status::Running;
+        until Finished or (CurrentDateTime() - Started > 900000);
+        Assert.IsTrue(Finished, 'Data Exchange Customer benchmark finished');
+        Assert.AreEqual(CopyRun.Status::Completed, CopyRun.Status, 'Data Exchange Customer copy completed');
+        Assert.IsTrue(CopyRun.Atomic, 'Data Exchange forces true despite stored false');
+        Assert.AreEqual(50000, Customer.Count(), 'Real Customer holds all synthetic rows');
+        if Entry.Get(JobId) then begin
+            Entry.SetStatus(Entry.Status::"On Hold");
+            Entry.Delete(true);
+        end;
+        Setup.Get();
+        Setup."Atomic Max Rows" := PreviousLimit;
+        Setup.Modify();
+        Commit();
+    end;
+
+    /// <summary>#355 AC8: real Customer, fifty thousand Data Exchange lines, measurement 1.</summary>
+    procedure AC355_MeasureDataExchangeCustomerRun1()
+    begin
+        MeasureExchangeCustomer355(1);
+    end;
+
+    /// <summary>#355 AC8: real Customer, fifty thousand Data Exchange lines, measurement 2.</summary>
+    procedure AC355_MeasureDataExchangeCustomerRun2()
+    begin
+        MeasureExchangeCustomer355(2);
+    end;
+
+    /// <summary>#355 AC8: real Customer, fifty thousand Data Exchange lines, measurement 3.</summary>
+    procedure AC355_MeasureDataExchangeCustomerRun3()
+    begin
+        MeasureExchangeCustomer355(3);
+    end;
+
+    /// <summary>#355 MCP evidence cleanup holds/deletes only our queued fixtures, then removes their rows.</summary>
+    [Test]
+    procedure AC355_AC9_McpCleanup()
+    var
+        Mapping: Record "Copy Table Mapping ori";
+        Entry: Record "Job Queue Entry";
+    begin
+        Mapping.SetFilter(Code, 'X355W7-MCP*');
+        Mapping.SetRange("Source Table ID", Database::"Copy Marker Source ori");
+        if Mapping.FindSet() then
+            repeat
+                Entry.SetRange("Object ID to Run", Codeunit::"Copy Table Job Queue ori");
+                Entry.SetRange("Record ID to Process", Mapping.RecordId());
+                if Entry.FindSet(true) then
+                    repeat
+                        Entry.SetStatus(Entry.Status::"On Hold");
+                        Entry.Delete(true);
+                    until Entry.Next() = 0;
+            until Mapping.Next() = 0;
+        NativeCleanup();
+    end;
+
+    local procedure DeleteMeasureJobs355(Mapping: Record "Copy Table Mapping ori")
+    var
+        Entry: Record "Job Queue Entry";
+    begin
+        Entry.SetRange("Object ID to Run", Codeunit::"Copy Table Job Queue ori");
+        Entry.SetRange("Record ID to Process", Mapping.RecordId());
+        if Entry.FindSet(true) then
+            repeat
+                Entry.SetStatus(Entry.Status::"On Hold");
+                Entry.Delete(true);
+            until Entry.Next() = 0;
+    end;
+
+    local procedure StopMeasureRuns355(Mapping: Record "Copy Table Mapping ori")
+    var
+        CopyRun: Record Origo.Bifrost.Orchestrator."Copy Table Run ori";
+        Active: Record "Active Session";
+        Customer: Record Customer;
+    begin
+        CopyRun.SetRange("Mapping ID", Mapping.ID);
+        CopyRun.SetRange(Status, CopyRun.Status::Running);
+        if CopyRun.FindSet() then
+            repeat
+                if Active.Get(CopyRun."Server Instance ID", CopyRun."Session ID") then
+                    if Active."Session Unique ID" = CopyRun."Session Unique ID" then begin
+                        Assert.AreNotEqual(SessionId(), CopyRun."Session ID", 'Never stop the cleanup session');
+                        Assert.IsTrue(Session.StopSession(CopyRun."Session ID"), 'Stop only the tracked owned benchmark session');
+                    end;
+                if Mapping."Destination Table ID" = Database::Customer then begin
+                    Customer.ReadIsolation := IsolationLevel::ReadCommitted;
+                    Customer.SetFilter("No.", 'X355W7*');
+                    Assert.IsTrue(Customer.IsEmpty(), 'Cancelled atomic Customer transaction leaves zero rows');
+                end;
+                CopyRun.Status := CopyRun.Status::Stopped;
+                CopyRun."Finished At" := CurrentDateTime();
+                CopyRun.Modify();
+                Commit();
+            until CopyRun.Next() = 0;
+    end;
+
+    /// <summary>#355 receipt: CopyRun.Get declares atomic and the phase times, and every copy options description names atomic.</summary>
+    [Test]
+    procedure AC355_CopyRunGetDeclaresAtomicTimings()
+    var
+        RunGet: Codeunit "Copy Run Get Msg ori";
+        Preview: Codeunit "Copy Preview Msg ori";
+        RunMsg: Codeunit "Copy Run Msg ori";
+        Enqueue: Codeunit "Copy Enqueue Msg ori";
+        Response: JsonObject;
+        Written: Text;
+        OptionsText: Text;
+    begin
+        OptionsText := 'Effective atomic, validation, insertTrigger and modifyTrigger switches.';
+        RunGet.GetResponse(Response);
+        Response.WriteTo(Written);
+        Assert.IsTrue(Written.Contains('"name":"atomic"'), 'CopyRun.Get declares atomic');
+        Assert.IsTrue(Written.Contains('"name":"trialMilliseconds"'), 'CopyRun.Get declares trialMilliseconds');
+        Assert.IsTrue(Written.Contains('"name":"writeMilliseconds"'), 'CopyRun.Get declares writeMilliseconds');
+        Assert.IsTrue(Written.Contains(OptionsText), 'CopyRun.Get options name atomic');
+        Clear(Response);
+        Preview.GetResponse(Response);
+        Response.WriteTo(Written);
+        Assert.IsTrue(Written.Contains(OptionsText), 'Preview options name atomic');
+        Clear(Response);
+        RunMsg.GetResponse(Response);
+        Response.WriteTo(Written);
+        Assert.IsTrue(Written.Contains(OptionsText), 'Run options name atomic');
+        Clear(Response);
+        Enqueue.GetResponse(Response);
+        Response.WriteTo(Written);
+        Assert.IsTrue(Written.Contains(OptionsText), 'Enqueue options name atomic');
+    end;
+
 }

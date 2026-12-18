@@ -64,6 +64,10 @@ page 10035536 "Scheduler Setup ori"
                         JobQueueManagement.GetJobQueueStatus(JobQueueStatus, JobQueueStyleExpr);
                     end;
                 }
+                field("Atomic Max Rows"; Rec."Atomic Max Rows")
+                {
+                    ApplicationArea = All;
+                }
                 field("Emit Telemetry"; Rec."Emit Telemetry")
                 {
                     ApplicationArea = All;

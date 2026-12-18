@@ -58,6 +58,7 @@ codeunit 10035485 "Copy Run Msg ori" implements "Msg Interface ori", "Msg Discov
         ContractMgt: Codeunit "Msg Contract Mgt ori";
     begin
         Parameters.Add(ContractMgt.Parameter('code', 'string', false, 'Code of your own copy mapping (Code[20]). Send code or id.'));
+        Parameters.Add(ContractMgt.Parameter('atomic', 'boolean', false, 'Override the mapping atomicity for this operation; Data Exchange always remains atomic.'));
         Parameters.Add(ContractMgt.Parameter('id', 'string', false, 'Mapping ID as a GUID, instead of code.'));
         Parameters.Add(ContractMgt.Parameter('expectedCount', 'integer', true, 'Source rows in scope, as returned by Orchestrator.CopyMapping.Preview.'));
         Parameters.Add(ContractMgt.Parameter('version', 'integer', true, 'Mapping version, as returned by Orchestrator.CopyMapping.Preview.'));
@@ -74,10 +75,11 @@ codeunit 10035485 "Copy Run Msg ori" implements "Msg Interface ori", "Msg Discov
         Children: JsonArray;
         IssueFields: JsonArray;
     begin
+        Parts.AddResponseField(Fields, 'atomic', 'boolean', 'Effective atomicity for this operation.');
         Parts.AddResponseField(Fields, 'status', 'string', 'Success.');
         Parts.AddResponseField(Fields, 'runId', 'string', 'Run ID; read it with Orchestrator.CopyRun.Get.');
         Parts.AddResponseField(Fields, 'runStatus', 'string', 'Running, Completed, Stopped or Failed.');
-        Parts.AddResponseField(Fields, 'options', 'object', 'Effective validation, insertTrigger and modifyTrigger switches.');
+        Parts.AddResponseField(Fields, 'options', 'object', 'Effective atomic, validation, insertTrigger and modifyTrigger switches.');
         Parts.AddResponseField(Children, 'inserted', 'integer', 'Rows inserted.');
         Parts.AddResponseField(Children, 'modified', 'integer', 'Rows modified.');
         Parts.AddResponseField(Children, 'skipped', 'integer', 'Rows skipped.');
@@ -159,7 +161,7 @@ codeunit 10035485 "Copy Run Msg ori" implements "Msg Interface ori", "Msg Discov
         CopyCommon: Codeunit "Copy Msg Common ori";
         SetupModeLbl: Label 'Restricted mappings run through Orchestrator.CopyMapping.Run in an approved setup-mode session. Copy Table Data refuses a selection containing a restricted mapping before writing. While setup mode is on, Enqueue refuses every mapping with ForegroundOnly. Turn setup mode off to queue an open mapping. Restricted mappings are then refused with SetupModeRequired; jobs check restrictions again at start. ClassificationFailed means a protection check failed; no owning app error text is returned.', Comment = 'is-IS=Takmarkaðar varpanir eru keyrðar með Orchestrator.CopyMapping.Run í samþykktri lotu í uppsetningarham. Afrita töflugögn hafnar vali sem inniheldur takmarkaða vörpun áður en nokkuð er skrifað. Í uppsetningarham hafnar Enqueue öllum vörpunum með ForegroundOnly. Slökktu á uppsetningarham til að setja opna vörpun í biðröð. Takmörkuðum vörpunum er þá hafnað með SetupModeRequired; verk skoða takmarkanir aftur við ræsingu. ClassificationFailed merkir að verndarskoðun mistókst; villutexti appsins sem á töfluna er ekki birtur.';
     begin
-        Notes := 'The header is re-read under lock: a different version answers VersionChanged, then the source rows are counted again and a different expectedCount answers PreconditionFailed. onError and batchSize apply to this run only. Run commits per batch and answers OpenTransaction under Omit Commit, so it is refused in a rollback chain and is not playbook-safe. ' + SetupModeLbl + CommonNotes() + CopyCommon.DataExchangeNotes();
+        Notes := 'The header is re-read under lock: a different version answers VersionChanged, then the source rows are counted again and a different expectedCount answers PreconditionFailed. onError and batchSize apply to this run only. Atomic runs commit all target rows together; atomic:false commits per batch. Run answers OpenTransaction under Omit Commit, so it is refused in a rollback chain and is not playbook-safe. ' + SetupModeLbl + CommonNotes() + CopyCommon.DataExchangeNotes();
         exit(true);
     end;
 

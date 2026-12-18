@@ -22,5 +22,6 @@ permissionset 10035542 "BIFROST CopyExec ori"
         tabledata "Copy Table Run ori" = RIM,
         tabledata "Copy Table Run Issue ori" = RIM,
         tabledata "Copy Key Map ori" = RIM,
+        tabledata "Scheduler Setup ori" = R,
         tabledata "Active Session" = R;
 }

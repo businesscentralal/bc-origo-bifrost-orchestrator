@@ -46,6 +46,13 @@ table 10035536 "Scheduler Setup ori"
                 UserSelection.ValidateUserName("Job Queue User ID");
             end;
         }
+        field(70; "Atomic Max Rows"; Integer)
+        {
+            Caption = 'Atomic Max Rows', Comment = 'is-IS=Hámarksfjöldi færslna í heildarkeyrslu';
+            ToolTip = 'Specifies the maximum filtered source rows in one atomic copy transaction.', Comment = 'is-IS=Tilgreinir hámarksfjölda síaðra upprunafærslna í einni heildarafritunarfærslu.';
+            InitValue = 100000;
+            MinValue = 1;
+        }
         field(50; "Emit Telemetry"; Boolean)
         {
             Caption = 'Emit Telemetry', Comment = 'is-IS=Senda fjarmælingar';

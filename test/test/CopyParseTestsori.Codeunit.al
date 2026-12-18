@@ -465,6 +465,7 @@ codeunit 96465 "Copy Parse Tests ori"
         Mapping."Destination Table ID" := Database::"Copy Marker Target ori";
         Mapping."Conflict Mode" := Mapping."Conflict Mode"::InsertOnly;
         Mapping."On Error" := Mapping."On Error"::SkipRow;
+        Mapping.Atomic := false;
         Mapping."Validate Fields" := false;
         Mapping.Insert(true);
         Rule."Mapping ID" := Mapping.ID;
@@ -768,6 +769,8 @@ codeunit 96465 "Copy Parse Tests ori"
         Mapping."Destination Table ID" := Database::"Test Copy Parse Target ori";
         Mapping."Conflict Mode" := Mapping."Conflict Mode"::InsertOrModify;
         Mapping."On Error" := OnError;
+        // These Parse fixtures verify the legacy SkipRow/Stop batch contract.
+        Mapping.Atomic := false;
         Mapping.Insert(true);
         Rule."Mapping ID" := Mapping.ID;
         Rule."Source Field ID" := 1;

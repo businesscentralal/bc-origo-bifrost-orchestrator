@@ -73,13 +73,16 @@ codeunit 10035487 "Copy Run Get Msg ori" implements "Msg Interface ori", "Msg Di
         Parts.AddResponseField(Fields, 'status', 'string', 'Success.');
         Parts.AddResponseField(Children, 'runId', 'string', 'Run ID.');
         Parts.AddResponseField(Children, 'runStatus', 'string', 'Running, Completed, Stopped or Failed.');
-        Parts.AddResponseField(Children, 'options', 'object', 'Effective validation, insertTrigger and modifyTrigger switches.');
+        Parts.AddResponseField(Children, 'options', 'object', 'Effective atomic, validation, insertTrigger and modifyTrigger switches.');
         Parts.AddResponseField(Children, 'sourceTableId', 'integer', 'Source table captured when the run began; 0 for older runs without a captured table.');
         Parts.AddResponseField(Children, 'destinationTableId', 'integer', 'Destination table captured when the run began; 0 for older runs without a captured table.');
         Parts.AddResponseField(Children, 'version', 'integer', 'Mapping version the run started with.');
         Parts.AddResponseField(Children, 'startedAt', 'string', 'Start time (UTC, ISO 8601).');
         Parts.AddResponseField(Children, 'finishedAt', 'string', 'Finish time; absent while running.');
         Parts.AddResponseField(Children, 'durationSeconds', 'integer', 'Duration so far or total.');
+        Parts.AddResponseField(Children, 'atomic', 'boolean', 'Effective atomicity of this run. Data Exchange runs are always atomic.');
+        Parts.AddResponseField(Children, 'trialMilliseconds', 'integer', 'Milliseconds spent on the trial pass. Zero when the run did not trial.');
+        Parts.AddResponseField(Children, 'writeMilliseconds', 'integer', 'Milliseconds spent on the write pass. Zero until the write finishes.');
         Parts.AddResponseField(Children, 'batches', 'integer', 'Committed batches (progress).');
         Parts.AddResponseField(Children, 'inserted', 'integer', 'Rows inserted.');
         Parts.AddResponseField(Children, 'modified', 'integer', 'Rows modified.');
@@ -142,13 +145,13 @@ codeunit 10035487 "Copy Run Get Msg ori" implements "Msg Interface ori", "Msg Di
     var
         Parts: Codeunit "Orch B1 Contract Parts ori";
     begin
-        Parts.Example(Examples, 'Last runs', '{"type":"Orchestrator.CopyRun.Get","data":{"code":"LEGACY1","last":1}}', '{"status":"Success","runs":[{"runId":"<guid>","runStatus":"Completed","batches":40,"inserted":20000,"modified":0,"skipped":0,"failed":0,"issueCode":"None","checkpoint":true,"issues":[]}]}');
+        Parts.Example(Examples, 'Last runs', '{"type":"Orchestrator.CopyRun.Get","data":{"code":"LEGACY1","last":1}}', '{"status":"Success","runs":[{"runId":"<guid>","runStatus":"Completed","atomic":false,"trialMilliseconds":0,"writeMilliseconds":0,"batches":40,"inserted":20000,"modified":0,"skipped":0,"failed":0,"issueCode":"None","checkpoint":true,"issues":[]}]}');
         exit(true);
     end;
 
     procedure GetOverview(var Overview: Text): Boolean
     begin
-        Overview := 'Reads copy runs you own: by runId, or the last N runs of a mapping by code. Returns status, counts, aggregate issues, batches as progress, duration and whether a checkpoint exists. A run that is not yours is answered as not found.';
+        Overview := 'Reads copy runs you own: by runId, or the last N runs of a mapping by code. Returns status, counts, aggregate issues, batches as progress, duration, whether the run was atomic, the trial and write times in milliseconds, and whether a checkpoint exists. A run that is not yours is answered as not found.';
         exit(true);
     end;
 

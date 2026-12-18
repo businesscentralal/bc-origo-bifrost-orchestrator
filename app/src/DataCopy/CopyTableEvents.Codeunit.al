@@ -1,6 +1,7 @@
 namespace Origo.Bifrost.Orchestrator;
 
 using System.IO;
+using System.Upgrade;
 
 /// <summary>
 /// Raises the events around the use of table mappings and around a data copy
@@ -10,6 +11,15 @@ codeunit 10035623 "Copy Table Events ori"
 {
     Access = Public;
     Permissions = tabledata "Copy Key Map ori" = rd;
+
+    /// <summary>New companies start after the legacy migration and retain atomic defaults.</summary>
+    [EventSubscriber(ObjectType::Codeunit, Codeunit::"Upgrade Tag", 'OnGetPerCompanyUpgradeTags', '', false, false)]
+    local procedure RegisterCopyAtomicUpgradeTag(var PerCompanyUpgradeTags: List of [Code[250]])
+    var
+        AppUpgrade: Codeunit "App Upgrade ori";
+    begin
+        PerCompanyUpgradeTags.Add(AppUpgrade.GetCopyAtomicUpgradeTag());
+    end;
 
     /// <summary>#353: key map rows of a Data Exchange entry never outlive the entry.</summary>
     [EventSubscriber(ObjectType::Table, Database::"Data Exch.", OnAfterDeleteEvent, '', false, false)]

@@ -54,6 +54,8 @@ codeunit 10035489 "Copy Msg Handler ori"
             exit;
         if not Common.CheckClassification(Argument, Mapping) then
             exit;
+        if not ReadAtomic(Argument, RequestJson, Mapping) then
+            exit;
         Level := Common.ReadText(RequestJson, 'level').ToLower();
         if Level = '' then
             Level := 'simulate';
@@ -81,6 +83,8 @@ codeunit 10035489 "Copy Msg Handler ori"
             exit;
         end;
         Mapping.Get(Mapping.ID);
+        if not ReadAtomic(Argument, RequestJson, Mapping) then
+            exit;
         Matched := Common.SourceCount(Mapping);
         Failed := IssueTotal(TempIssues);
         IssuesJson := Common.IssuesJson(TempIssues, Mapping);
@@ -113,6 +117,7 @@ codeunit 10035489 "Copy Msg Handler ori"
         ResponseJson.Add('status', 'Success');
         ResponseJson.Add('code', Mapping.Code);
         ResponseJson.Add('level', Level);
+        AddAtomicOptions(ResponseJson, Mapping);
         ResponseJson.Add('blocked', Mapping.Blocked);
         ResponseJson.Add('version', Mapping.Version);
         ResponseJson.Add('expectedCount', Matched);
@@ -269,6 +274,8 @@ codeunit 10035489 "Copy Msg Handler ori"
             exit;
         if not Common.CheckClassification(Argument, Mapping) then
             exit;
+        if not ReadAtomic(Argument, RequestJson, Mapping) then
+            exit;
         if not ReadConfirmation(Argument, RequestJson, Common, ExpectedCount, ConfirmedVersion) then
             exit;
         if Argument."Omit Commit" then begin
@@ -316,15 +323,21 @@ codeunit 10035489 "Copy Msg Handler ori"
         end;
         if not ConfirmedCheck(Argument, Common, Mapping, ExpectedCount, ConfirmedVersion, Matched) then
             exit;
+        if not ReadAtomic(Argument, RequestJson, Mapping) then
+            exit;
+        if not CheckAtomicRows(Argument, Common, Mapping, Matched) then
+            exit;
         // Dispatcher (a playbook step or MCP) skips the cap. This branch does not commit and does not enqueue.
         if (Matched > 5000) and (Argument.GetInvocationSource() <> "Invocation Source ori"::Dispatcher) then begin
             Common.RespondTooManyRows(Argument, Mapping);
             exit;
         end;
 
+        Engine.SetAtomicOverride(true, Mapping.Atomic);
         Engine.SetRunOverrides(HasOnError, OnError, BatchSize);
         ResultCode := Common.Execute(Mapping.ID, ResumeId, false, CopyRun);
         Engine.SetRunOverrides(false, OnError, 0);
+        Engine.SetAtomicOverride(false, false);
         if ResultCode <> '' then begin
             Common.RespondCode(Argument, ResultCode);
             exit;
@@ -332,6 +345,7 @@ codeunit 10035489 "Copy Msg Handler ori"
 
         ResponseJson.Add('status', 'Success');
         ResponseJson.Add('runId', Format(CopyRun.ID, 0, 4));
+        ResponseJson.Add('atomic', CopyRun.Atomic);
         ResponseJson.Add('runStatus', Common.StatusName(CopyRun.Status));
         ResponseJson.Add('options', OptionsFor(Mapping));
         CountsJson.Add('inserted', CopyRun.Inserted);
@@ -347,6 +361,7 @@ codeunit 10035489 "Copy Msg Handler ori"
     procedure ExecuteEnqueue(var Argument: Record "Message Argument ori")
     var
         Mapping: Record "Copy Table Mapping ori";
+        Engine: Codeunit "Internal Copy Table ori";
         Common: Codeunit "Copy Msg Common ori";
         RequestJson: JsonObject;
         ResponseJson: JsonObject;
@@ -362,6 +377,8 @@ codeunit 10035489 "Copy Msg Handler ori"
         if Common.RefuseDataExchange(Argument, Mapping) then
             exit;
         if not Common.CheckClassification(Argument, Mapping) then
+            exit;
+        if not ReadAtomic(Argument, RequestJson, Mapping) then
             exit;
         if not ReadConfirmation(Argument, RequestJson, Common, ExpectedCount, ConfirmedVersion) then
             exit;
@@ -379,7 +396,13 @@ codeunit 10035489 "Copy Msg Handler ori"
         end;
         if not ConfirmedCheck(Argument, Common, Mapping, ExpectedCount, ConfirmedVersion, Matched) then
             exit;
+        if not ReadAtomic(Argument, RequestJson, Mapping) then
+            exit;
+        if not CheckAtomicRows(Argument, Common, Mapping, Matched) then
+            exit;
+        Engine.SetAtomicOverride(true, Mapping.Atomic);
         ResultCode := Common.Enqueue(Mapping.ID, ConfirmedVersion, JobId);
+        Engine.SetAtomicOverride(false, false);
         if ResultCode <> '' then begin
             Common.RespondCode(Argument, ResultCode);
             exit;
@@ -387,6 +410,7 @@ codeunit 10035489 "Copy Msg Handler ori"
         ResponseJson.Add('status', 'Success');
         ResponseJson.Add('code', Mapping.Code);
         ResponseJson.Add('jobQueueEntryId', Format(JobId, 0, 4));
+        ResponseJson.Add('atomic', Mapping.Atomic);
         ResponseJson.Add('version', ConfirmedVersion);
         ResponseJson.Add('options', OptionsFor(Mapping));
         ResponseJson.Add('nextStep', 'Orchestrator.CopyRun.Get');
@@ -465,8 +489,60 @@ codeunit 10035489 "Copy Msg Handler ori"
     end;
 
     /// <summary>§4.4 / D4: the effective validation and table-trigger options, stated in every Preview, Run, Enqueue and run-history response.</summary>
+    local procedure ReadAtomic(var Argument: Record "Message Argument ori"; Request: JsonObject; var Mapping: Record "Copy Table Mapping ori"): Boolean
+    var
+        MappingCheck: Codeunit "Copy Mapping Check ori";
+        Token: JsonToken;
+        Written: Text;
+        Effective: Boolean;
+        AtomicErr: Label 'atomic must be a boolean; atomic runs cannot use onError:SkipRow.', Comment = 'is-IS=atomic verður að vera rökbreyta; heildarkeyrslur geta ekki notað onError:SkipRow.';
+        AtomicNextLbl: Label 'Send true or false for atomic, or omit it to use the mapping. Leave onError out for an atomic run.', Comment = 'is-IS=Sendu true eða false fyrir atomic eða slepptu því til að nota vörpunina. Slepptu onError fyrir heildarkeyrslu.';
+    begin
+        Effective := Mapping.Atomic;
+        if Request.Get('atomic', Token) then begin
+            Token.WriteTo(Written);
+            if not (Written in ['true', 'false']) then begin
+                Argument.RespondWithError("Bifrost Error Code ori"::InvalidParameter, AtomicErr, 'atomic', '', 'boolean', AtomicNextLbl);
+                exit(false);
+            end;
+            Effective := Written = 'true';
+        end;
+        if MappingCheck.IsDataExch(Mapping) then
+            Effective := true;
+        Mapping.Atomic := Effective;
+        if Effective and Request.Get('onError', Token) then begin
+            Token.WriteTo(Written);
+            if Written.ToLower() = '"skiprow"' then begin
+                Argument.RespondWithError("Bifrost Error Code ori"::InvalidParameter, AtomicErr, 'onError', 'SkipRow', '', AtomicNextLbl);
+                exit(false);
+            end;
+        end;
+        exit(true);
+    end;
+
+    local procedure CheckAtomicRows(var Argument: Record "Message Argument ori"; var Common: Codeunit "Copy Msg Common ori"; Mapping: Record "Copy Table Mapping ori"; Matched: Integer): Boolean
+    var
+        Engine: Codeunit "Internal Copy Table ori";
+    begin
+        if Mapping.Atomic and (Matched > Engine.AtomicMaxRows()) then begin
+            Common.RespondAtomicLimit(Argument, Mapping);
+            exit(false);
+        end;
+        exit(true);
+    end;
+
+    local procedure AddAtomicOptions(var Response: JsonObject; Mapping: Record "Copy Table Mapping ori")
+    var
+        Engine: Codeunit "Internal Copy Table ori";
+    begin
+        Response.Add('atomic', Mapping.Atomic);
+        Response.Add('atomicMaxRows', Engine.AtomicMaxRows());
+        Response.Add('onErrorIgnored', Mapping.Atomic and (Mapping."On Error" = Mapping."On Error"::SkipRow));
+    end;
+
     local procedure OptionsFor(Mapping: Record "Copy Table Mapping ori") Options: JsonObject
     begin
+        Options.Add('atomic', Mapping.Atomic);
         Options.Add('validation', Mapping."Validate Fields");
         Options.Add('insertTrigger', Mapping."Run Insert Trigger");
         Options.Add('modifyTrigger', Mapping."Run Modify Trigger");
@@ -475,6 +551,7 @@ codeunit 10035489 "Copy Msg Handler ori"
     /// <summary>§4.4 / D4: the switches a run used, from its own snapshot; later mapping edits or deletion do not change them.</summary>
     local procedure RunOptions(CopyRun: Record "Copy Table Run ori") Options: JsonObject
     begin
+        Options.Add('atomic', CopyRun.Atomic);
         Options.Add('validation', CopyRun."Validate Fields");
         Options.Add('insertTrigger', CopyRun."Run Insert Trigger");
         Options.Add('modifyTrigger', CopyRun."Run Modify Trigger");
@@ -516,6 +593,9 @@ codeunit 10035489 "Copy Msg Handler ori"
             EndTime := CurrentDateTime();
         if CopyRun."Started At" <> 0DT then
             Result.Add('durationSeconds', Round((EndTime - CopyRun."Started At") / 1000, 1, '='));
+        Result.Add('atomic', CopyRun.Atomic);
+        Result.Add('trialMilliseconds', CopyRun."Trial Duration");
+        Result.Add('writeMilliseconds', CopyRun."Write Duration");
         Result.Add('batches', CopyRun.Batches);
         Result.Add('inserted', CopyRun.Inserted);
         Result.Add('modified', CopyRun.Modified);
