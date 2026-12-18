@@ -60,6 +60,7 @@ codeunit 10035569 "Copy Preview Msg ori" implements "Msg Interface ori", "Msg Di
     begin
         Parameters.Add(ContractMgt.Parameter('code', 'string', false, 'Code of your own copy mapping (Code[20]). Send code or id.'));
         Parameters.Add(ContractMgt.Parameter('atomic', 'boolean', false, 'Override the mapping atomicity for this operation; Data Exchange always remains atomic.'));
+        Parameters.Add(ContractMgt.Parameter('sourceFilter', 'object', false, 'Required for a mapping with the source kind Data Exchange Line, refused for a table source: exactly {"dataExchEntryNo": n}, n a JSON integer 1 to 2147483647, the entry number of your own imported Data Exch. entry of the mapping''s definition. Only that entry''s lines are read; no other key is supported.'));
         Parameters.Add(ContractMgt.Parameter('id', 'string', false, 'Mapping ID as a GUID, instead of code.'));
         Parameters.Add(ContractMgt.Parameter('level', 'string', false, 'schema (permission, protection and rule checks only), simulate (default: plus rows in scope and destination existence) or trial (simulate plus a field plan; needs its own transaction).'));
         Parameters.Add(ContractMgt.Parameter('sampleSize', 'integer', false, 'Rows evaluated per mapping by simulate and trial, 1 to 1000, default 200. sourceMatched and expectedCount always cover every row in scope.'));
@@ -81,7 +82,7 @@ codeunit 10035569 "Copy Preview Msg ori" implements "Msg Interface ori", "Msg Di
         Parts.AddResponseField(Fields, 'code', 'string', 'Mapping code.');
         Parts.AddResponseField(Fields, 'level', 'string', 'schema, simulate or trial.');
         Parts.AddResponseField(Fields, 'blocked', 'boolean', 'True when the mapping is Blocked: Run and Enqueue refuse it.');
-        Parts.AddResponseField(Fields, 'version', 'integer', 'Mapping version; send it unchanged to Run or Enqueue.');
+        Parts.AddResponseField(Fields, 'version', 'integer', 'Mapping version; send it unchanged to Run or Enqueue. For a Data Exchange Line mapping it also covers the sourceFilter entry.');
         Parts.AddResponseField(Fields, 'expectedCount', 'integer', 'Source rows in scope; send it unchanged to Run or Enqueue.');
         Parts.AddResponseField(Children, 'sourceMatched', 'integer', 'Source rows in scope.');
         Parts.AddResponseField(Children, 'evaluated', 'integer', 'Rows evaluated (simulate and trial).');

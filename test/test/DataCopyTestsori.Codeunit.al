@@ -31,6 +31,7 @@ codeunit 96476 "Data Copy Tests ori"
         SliceExpectedLbl: Label 'Too many source rows for one foreground run. Narrow the mapping''s source filter to at most 5000 rows, run Orchestrator.CopyMapping.Preview again, then run Orchestrator.CopyMapping.Run in setup mode with that preview''s version and expectedCount. Repeat for each part.', Locked = true;
         SliceIcelandicTok: Label 'Of margar upprunafærslur fyrir eina keyrslu í forgrunni. Þrengdu upprunasíu vörpunarinnar í mest 5000 færslur, keyrðu Orchestrator.CopyMapping.Preview aftur og keyrðu svo Orchestrator.CopyMapping.Run í uppsetningarham með version og expectedCount úr þeirri forskoðun. Endurtaktu fyrir hvern hluta.', Locked = true;
         ForeignEntryNo: Integer;
+        BoundaryEntryNo: Integer;
         MeasureRunNumber: Integer;
         PlaybookTok: Label 'BIFT-285-PB', Locked = true;
         EnqueueTemplateTok: Label '{"code":"%1","expectedCount":2,"version":%2}', Locked = true;
@@ -1545,6 +1546,331 @@ codeunit 96476 "Data Copy Tests ori"
         ExchCleanup();
     end;
 
+    // ---- #354: sourceFilter scopes a Data Exchange mapping to one entry ----
+
+    /// <summary>#354 AC1: Preview, Run and Enqueue read only the sourceFilter entry; the second entry of the same definition is never touched.</summary>
+    [Test]
+    procedure AC354_AC1_TwoEntriesScoped()
+    var
+        Mapping: Record "Copy Table Mapping ori";
+        CopyRun: Record Origo.Bifrost.Orchestrator."Copy Table Run ori";
+        Target: Record "Copy Exch Target ori";
+        Job: Record "Job Queue Entry";
+        Response: JsonObject;
+        EntryA: Integer;
+        EntryB: Integer;
+        Version: Integer;
+    begin
+        Exch354Setup(Mapping, EntryA, EntryB, 'X354-A', 'X354-B');
+        ExchField(EntryB, 'LINE', 3, 1, '', '', 'X354-B3');
+        Commit();
+        Response := MsgDispatch("Message Type ori"::"Orchestrator.CopyMapping.Preview", Exch354Request(Mapping, EntryA, -1, 0));
+        MsgAssertSuccess(Response);
+        Assert.AreEqual(2, Exch354Int(Response, 'expectedCount'), 'Preview counts only entry A lines');
+        Version := Exch354Int(Response, 'version');
+        Assert.AreEqual(Exch354Scoped(Mapping.Version, EntryA), Version, 'Preview returns the entry-scoped version');
+        Assert.AreNotEqual(Mapping.Version, Version, 'Scoped version differs from the header version');
+        Response := MsgDispatch("Message Type ori"::"Orchestrator.CopyMapping.Run", Exch354Request(Mapping, EntryA, 2, Version));
+        MsgAssertSuccess(Response);
+        Assert.AreEqual(2, Target.Count(), 'Run wrote entry A lines only');
+        Assert.IsTrue(Target.Get('X354-A1') and Target.Get('X354-A2'), 'Entry A lines written');
+        Target.SetFilter(Code, 'X354-B*');
+        Assert.IsTrue(Target.IsEmpty(), 'Entry B untouched by Run');
+        Target.Reset();
+        CopyRun.SetRange("Mapping ID", Mapping.ID);
+        CopyRun.FindFirst();
+        Assert.AreEqual(EntryA, CopyRun."Data Exch. Entry No.", 'Run history records the entry number');
+
+        Response := MsgDispatch("Message Type ori"::"Orchestrator.CopyMapping.Preview", Exch354Request(Mapping, EntryB, -1, 0));
+        MsgAssertSuccess(Response);
+        Assert.AreEqual(3, Exch354Int(Response, 'expectedCount'), 'Preview counts only entry B lines');
+        Version := Exch354Int(Response, 'version');
+        Response := MsgDispatch("Message Type ori"::"Orchestrator.CopyMapping.Enqueue", Exch354Request(Mapping, EntryB, 3, Version));
+        MsgAssertSuccess(Response);
+        Job.SetRange("Object ID to Run", Codeunit::"Copy Table Job Queue ori");
+        Job.SetRange("Record ID to Process", Mapping.RecordId());
+        Job.FindFirst();
+        Job.SetStatus(Job.Status::"On Hold");
+        Mapping.Get(Mapping.ID);
+        Assert.AreEqual('ORI-VERSION=' + Format(Mapping.Version, 0, 9) + ';ORI-ENTRY=' + Format(EntryB, 0, 9), Job."Parameter String".Split('|').Get(1), 'Job stores mapping version and entry separately');
+        Commit();
+        Codeunit.Run(Codeunit::"Copy Table Job Queue ori", Job);
+        Assert.AreEqual(5, Target.Count(), 'Job wrote entry B lines');
+        Target.SetFilter(Code, 'X354-A*');
+        Assert.AreEqual(2, Target.Count(), 'Entry A rows unchanged by the job');
+        CopyRun.SetRange("Data Exch. Entry No.", EntryB);
+        CopyRun.FindFirst();
+        Assert.AreEqual(CopyRun.Status::Completed, CopyRun.Status, 'Job run completed');
+        Job.Delete(true);
+        Commit();
+        ExchCleanup();
+    end;
+
+    /// <summary>#354 AC2 (ruling 7806172738 point 4): every malformed or misplaced sourceFilter is refused with InvalidParameter and a nextStep.</summary>
+    [Test]
+    procedure AC354_AC2_SourceFilterShapes()
+    var
+        Mapping: Record "Copy Table Mapping ori";
+        Table: Record "Copy Table Mapping ori";
+        Target: Record "Copy Exch Target ori";
+        Shapes: List of [Text];
+        Shape: Text;
+        EntryA: Integer;
+        EntryB: Integer;
+    begin
+        Exch354Setup(Mapping, EntryA, EntryB, 'X354-A', 'X354-B');
+        Commit();
+        Shapes.Add('');
+        Shapes.Add(',"sourceFilter":null');
+        Shapes.Add(',"sourceFilter":{}');
+        Shapes.Add(',"sourceFilter":[]');
+        Shapes.Add(',"sourceFilter":' + Format(EntryA, 0, 9));
+        Shapes.Add(',"sourceFilter":{"entryNo":' + Format(EntryA, 0, 9) + '}');
+        Shapes.Add(',"sourceFilter":{"dataExchEntryNo":' + Format(EntryA, 0, 9) + ',"extra":1}');
+        Shapes.Add(',"sourceFilter":{"dataExchEntryNo":"' + Format(EntryA, 0, 9) + '"}');
+        Shapes.Add(',"sourceFilter":{"dataExchEntryNo":true}');
+        Shapes.Add(',"sourceFilter":{"dataExchEntryNo":null}');
+        Shapes.Add(',"sourceFilter":{"dataExchEntryNo":1.5}');
+        Shapes.Add(',"sourceFilter":{"dataExchEntryNo":0}');
+        Shapes.Add(',"sourceFilter":{"dataExchEntryNo":-1}');
+        Shapes.Add(',"sourceFilter":{"dataExchEntryNo":2147483648}');
+        foreach Shape in Shapes do
+            Exch354AssertInvalid(Mapping.Code, Shape);
+        // A table mapping refuses any sourceFilter, including null and {}.
+        MsgSetup(Table, 1);
+        Commit();
+        Exch354AssertInvalid(Table.Code, ',"sourceFilter":null');
+        Exch354AssertInvalid(Table.Code, ',"sourceFilter":{}');
+        Exch354AssertInvalid(Table.Code, ',"sourceFilter":{"dataExchEntryNo":' + Format(EntryA, 0, 9) + '}');
+        Assert.IsTrue(Target.IsEmpty(), 'Nothing written');
+        MsgCleanup();
+        ExchCleanup();
+    end;
+
+    /// <summary>#354 AC3: a foreign, deleted or other-definition entry answers the same RecordNotFound as an unknown entry; nothing is read or written.</summary>
+    [Test]
+    procedure AC354_AC3_ForeignDeletedMismatch()
+    var
+        Mapping: Record "Copy Table Mapping ori";
+        CopyRun: Record Origo.Bifrost.Orchestrator."Copy Table Run ori";
+        Target: Record "Copy Exch Target ori";
+        Bound: Codeunit "Data Copy Tests ori";
+        Types: List of [Enum "Message Type ori"];
+        MessageType: Enum "Message Type ori";
+        EntryA: Integer;
+        Foreign: Integer;
+        Other: Integer;
+        Unknown: Text;
+    begin
+        Exch354Setup(Mapping, EntryA, Foreign, 'X354-A', 'X354-F');
+        ExchCreateDef('T353Z', false, 'LINE', 2);
+        Other := ExchNewEntry('T353Z', false);
+        ExchField(Other, 'LINE', 1, 1, '', '', 'X354-Z1');
+        Bound.ExchSetForeignEntry(Foreign);
+        BindSubscription(Bound);
+        Commit();
+        Types.Add("Message Type ori"::"Orchestrator.CopyMapping.Preview");
+        Types.Add("Message Type ori"::"Orchestrator.CopyMapping.Run");
+        Types.Add("Message Type ori"::"Orchestrator.CopyMapping.Enqueue");
+        foreach MessageType in Types do begin
+            Unknown := MsgDispatchText(MessageType, Exch354Request(Mapping, 2000000000, 1, 1));
+            MsgAssertSameNotFound(MsgDispatchText(MessageType, Exch354Request(Mapping, Foreign, 2, Mapping.Version)), Unknown);
+            MsgAssertSameNotFound(MsgDispatchText(MessageType, Exch354Request(Mapping, Other, 1, Mapping.Version)), Unknown);
+        end;
+        UnbindSubscription(Bound);
+        Assert.IsFalse(Unknown.Contains('X354'), 'No entry contents in the answer');
+        CopyRun.SetRange("Mapping ID", Mapping.ID);
+        Assert.IsTrue(CopyRun.IsEmpty(), 'No run row for a foreground refusal');
+        Assert.IsTrue(Target.IsEmpty(), 'Nothing written');
+        ExchCleanup();
+    end;
+
+    /// <summary>#354 AC4 (ruling 7806172738 point 3): the Preview version binds the entry; a changed count is PreconditionFailed; an unchanged Run proceeds.</summary>
+    [Test]
+    procedure AC354_AC4_PreviewBindsEntry()
+    var
+        Mapping: Record "Copy Table Mapping ori";
+        Target: Record "Copy Exch Target ori";
+        Response: JsonObject;
+        EntryA: Integer;
+        EntryB: Integer;
+        Version: Integer;
+    begin
+        // Entry B has identical rows and an equal count.
+        Exch354Setup(Mapping, EntryA, EntryB, 'X354-S', 'X354-S');
+        Commit();
+        Response := MsgDispatch("Message Type ori"::"Orchestrator.CopyMapping.Preview", Exch354Request(Mapping, EntryA, -1, 0));
+        MsgAssertSuccess(Response);
+        Version := Exch354Int(Response, 'version');
+        MsgAssertRefused(MsgDispatch("Message Type ori"::"Orchestrator.CopyMapping.Run", Exch354Request(Mapping, EntryB, 2, Version)), 'VersionChanged');
+        MsgAssertRefused(MsgDispatch("Message Type ori"::"Orchestrator.CopyMapping.Enqueue", Exch354Request(Mapping, EntryB, 2, Version)), 'VersionChanged');
+        Assert.IsTrue(Target.IsEmpty(), 'Nothing written after a mismatched entry');
+        ExchField(EntryA, 'LINE', 3, 1, '', '', 'X354-S3');
+        Commit();
+        MsgAssertRefused(MsgDispatch("Message Type ori"::"Orchestrator.CopyMapping.Run", Exch354Request(Mapping, EntryA, 2, Version)), 'PreconditionFailed');
+        Assert.IsTrue(Target.IsEmpty(), 'Nothing written after a changed count');
+        MsgAssertSuccess(MsgDispatch("Message Type ori"::"Orchestrator.CopyMapping.Run", Exch354Request(Mapping, EntryA, 3, Version)));
+        Assert.AreEqual(3, Target.Count(), 'Unchanged Preview confirmation runs');
+        ExchCleanup();
+    end;
+
+    /// <summary>#354 AC5 (ruling 7806172738 point 2a): a job whose entry is gone before it starts writes one Failed/NotFound run row with the entry number and nothing else.</summary>
+    [Test]
+    procedure AC354_AC5_JobEntryDeleted()
+    var
+        Mapping: Record "Copy Table Mapping ori";
+        CopyRun: Record Origo.Bifrost.Orchestrator."Copy Table Run ori";
+        Target: Record "Copy Exch Target ori";
+        DataExch: Record "Data Exch.";
+        Job: Record "Job Queue Entry";
+        Response: JsonObject;
+        EntryA: Integer;
+        EntryB: Integer;
+        Version: Integer;
+    begin
+        Exch354Setup(Mapping, EntryA, EntryB, 'X354-A', 'X354-B');
+        Commit();
+        Response := MsgDispatch("Message Type ori"::"Orchestrator.CopyMapping.Preview", Exch354Request(Mapping, EntryA, -1, 0));
+        Version := Exch354Int(Response, 'version');
+        MsgAssertSuccess(MsgDispatch("Message Type ori"::"Orchestrator.CopyMapping.Enqueue", Exch354Request(Mapping, EntryA, 2, Version)));
+        Job.SetRange("Object ID to Run", Codeunit::"Copy Table Job Queue ori");
+        Job.SetRange("Record ID to Process", Mapping.RecordId());
+        Job.FindFirst();
+        Job.SetStatus(Job.Status::"On Hold");
+        DataExch.Get(EntryA);
+        DataExch.Delete(true);
+        Commit();
+        ClearLastError();
+        Assert.IsFalse(Codeunit.Run(Codeunit::"Copy Table Job Queue ori", Job), 'Job fails');
+        Assert.IsTrue(GetLastErrorText().Contains('ORI-COPY-NotFound'), 'Job log shows NotFound: ' + GetLastErrorText());
+        CopyRun.SetRange("Mapping ID", Mapping.ID);
+        Assert.AreEqual(1, CopyRun.Count(), 'One run row');
+        CopyRun.FindFirst();
+        Assert.AreEqual(CopyRun.Status::Failed, CopyRun.Status, 'Run row is Failed');
+        Assert.AreEqual(CopyRun."Issue Code"::NotFound, CopyRun."Issue Code", 'Run row says NotFound');
+        Assert.AreEqual(EntryA, CopyRun."Data Exch. Entry No.", 'Run row names the entry');
+        Assert.IsTrue(Target.IsEmpty(), 'No write');
+        // A malformed parameter string is refused with NotFound before any read.
+        Job."Parameter String" := 'ORI-VERSION=' + Format(Mapping.Version, 0, 9) + ';ORI-ENTRY=x';
+        Job.Modify();
+        Commit();
+        Assert.IsFalse(Codeunit.Run(Codeunit::"Copy Table Job Queue ori", Job), 'Malformed job fails');
+        Assert.IsTrue(GetLastErrorText().Contains('ORI-COPY-NotFound'), 'Malformed parameter is NotFound');
+        Job.Delete(true);
+        Commit();
+        ExchCleanup();
+    end;
+
+    /// <summary>#354 ruling 7806172738 point 2b/2c with #355 on main: an entry deleted between batches fails the atomic run with NotFound and leaves the target unchanged.</summary>
+    [Test]
+    procedure AC354_AC5_EntryDeletedBetweenBatches()
+    var
+        Mapping: Record "Copy Table Mapping ori";
+        CopyRun: Record Origo.Bifrost.Orchestrator."Copy Table Run ori";
+        Target: Record "Copy Exch Target ori";
+        Engine: Codeunit "Internal Copy Table ori";
+        Bound: Codeunit "Data Copy Tests ori";
+        EmptyId: Guid;
+        EntryA: Integer;
+        EntryB: Integer;
+    begin
+        Exch354Setup(Mapping, EntryA, EntryB, 'X354-A', 'X354-B');
+        Mapping."Batch Size" := 1;
+        Mapping.Modify(true);
+        Bound.NativeSetBoundary(Mapping.ID, 9);
+        Bound.Exch354SetBoundaryEntry(EntryA);
+        BindSubscription(Bound);
+        Commit();
+        Engine.SetDataExchEntry(EntryA);
+        Engine.Execute(Mapping.ID, EmptyId, false, CopyRun);
+        Engine.SetDataExchEntry(0);
+        UnbindSubscription(Bound);
+        Assert.IsTrue(CopyRun.Atomic, 'Data Exchange run is atomic');
+        Assert.AreEqual(CopyRun.Status::Failed, CopyRun.Status, 'Run is Failed, not Stopped');
+        Assert.AreEqual(CopyRun."Issue Code"::NotFound, CopyRun."Issue Code", 'Run says NotFound');
+        Assert.IsTrue(Target.IsEmpty(), 'First batch rolled back');
+        ExchCleanup();
+    end;
+
+    local procedure Exch354Setup(var Mapping: Record "Copy Table Mapping ori"; var EntryA: Integer; var EntryB: Integer; PrefixA: Text; PrefixB: Text)
+    begin
+        ExchCleanup();
+        ExchCreateDef('T353S', false, 'LINE', 2);
+        EntryA := ExchNewEntry('T353S', false);
+        EntryB := ExchNewEntry('T353S', false);
+        ExchField(EntryA, 'LINE', 1, 1, '', '', PrefixA + '1');
+        ExchField(EntryA, 'LINE', 2, 1, '', '', PrefixA + '2');
+        ExchField(EntryB, 'LINE', 1, 1, '', '', PrefixB + '1');
+        ExchField(EntryB, 'LINE', 2, 1, '', '', PrefixB + '2');
+        ExchMapping(Mapping, 'T354S', 'T353S', 'LINE');
+        ExchRule(Mapping, 1, 1, 0, '', '');
+        Mapping.Get(Mapping.ID);
+    end;
+
+    /// <summary>Preview when ExpectedCount is -1; otherwise a Run/Enqueue confirmation.</summary>
+    local procedure Exch354Request(Mapping: Record "Copy Table Mapping ori"; EntryNo: Integer; ExpectedCount: Integer; Version: Integer) Result: JsonObject
+    var
+        Filter: JsonObject;
+    begin
+        Result.Add('code', Mapping.Code);
+        if ExpectedCount >= 0 then begin
+            Result.Add('expectedCount', ExpectedCount);
+            Result.Add('version', Version);
+        end;
+        Filter.Add('dataExchEntryNo', EntryNo);
+        Result.Add('sourceFilter', Filter);
+    end;
+
+    local procedure Exch354AssertInvalid(MappingCode: Text; Shape: Text)
+    var
+        Types: List of [Enum "Message Type ori"];
+        MessageType: Enum "Message Type ori";
+        Request: JsonObject;
+        Response: JsonObject;
+        Written: Text;
+    begin
+        Types.Add("Message Type ori"::"Orchestrator.CopyMapping.Preview");
+        Types.Add("Message Type ori"::"Orchestrator.CopyMapping.Run");
+        Types.Add("Message Type ori"::"Orchestrator.CopyMapping.Enqueue");
+        foreach MessageType in Types do begin
+            Assert.IsTrue(Request.ReadFrom('{"code":"' + MappingCode + '","expectedCount":1,"version":1' + Shape + '}'), 'Request JSON ' + Shape);
+            Response := MsgDispatch(MessageType, Request);
+            Response.WriteTo(Written);
+            Assert.AreEqual('InvalidParameter', MsgGetText(Response, 'code'), Format(MessageType) + ' ' + Shape + ': ' + Written);
+            Assert.AreNotEqual('', MsgGetText(Response, 'nextStep'), 'nextStep for ' + Shape);
+        end;
+    end;
+
+    local procedure Exch354Int(Response: JsonObject; KeyName: Text): Integer
+    var
+        Token: JsonToken;
+    begin
+        Assert.IsTrue(Response.Get(KeyName, Token), 'Response has ' + KeyName);
+        exit(Token.AsValue().AsInteger());
+    end;
+
+    local procedure Exch354Scoped(Version: Integer; EntryNo: Integer): Integer
+    var
+        Value: BigInteger;
+    begin
+        Value := Version;
+        Value := ((Value - 1) * 1000000007 + EntryNo) mod 2147483647 + 1;
+        exit(Value);
+    end;
+
+    internal procedure Exch354SetBoundaryEntry(EntryNo: Integer)
+    begin
+        BoundaryEntryNo := EntryNo;
+    end;
+
+    local procedure DeleteBoundaryEntry()
+    var
+        DataExch: Record "Data Exch.";
+    begin
+        if DataExch.Get(BoundaryEntryNo) then
+            DataExch.Delete(false);
+    end;
+
     // Fixtures for the Data Exchange Line tests; also used by the authoring tests (96474).
 
     local procedure ExchIssues(var Issues: Record Origo.Bifrost.Orchestrator."Copy Table Run Issue ori" temporary) Result: Text
@@ -1947,6 +2273,11 @@ codeunit 96476 "Data Copy Tests ori"
     begin
         if (MappingId <> BoundaryMapping) or (BatchNo <> 1) then
             exit;
+        // #354: delete the Data Exch. header inside the atomic write, without a commit, so the next batch check sees it gone.
+        if BoundaryAction = 9 then begin
+            DeleteBoundaryEntry();
+            exit;
+        end;
         Mapping.Get(MappingId);
         case BoundaryAction of
             1:

@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased — #354 (sourceFilter: one Data Exch. entry per run)
+- `Orchestrator.CopyMapping.Preview`, `.Run` and `.Enqueue` take `sourceFilter` `{"dataExchEntryNo": n}`. It is required for a Data Exchange Line mapping and refused for a table mapping; every other shape (`null`, `{}`, arrays, scalars, other keys, strings, booleans, fractions, 0, negatives, overflow) is `InvalidParameter` with a nextStep (ruling 7806172738 point 4, dedicated reader). The #353 refusal of Data Exchange mappings is gone.
+- Order: shape, then the header-only owner and Def Code check, then any `Data Exch. Field` read. A missing, foreign, deleted or other-definition entry answers the same `RecordNotFound`; a foreground refusal writes no run row.
+- Preview binds the entry: for a Data Exchange mapping `version` is `((Mapping.Version - 1) * 1000000007 + entry) mod 2147483647 + 1`, and `expectedCount` counts the entry's distinct lines. Run and Enqueue recompute both, so a Preview of another entry is `VersionChanged` and a changed line count is `PreconditionFailed`. Table mappings keep the plain mapping Version.
+- Enqueue of a Data Exchange mapping stores `ORI-VERSION=<mapping Version>;ORI-ENTRY=<entry>` (replaces the unreleased `|entry=` part from #355). The job refuses a malformed string with `ORI-COPY-NotFound`, checks version, then entry; an entry gone before the job starts inserts one Failed run row with Issue Code NotFound and the entry number, commits it and raises `ORI-COPY-NotFound`. The atomic write rechecks the entry before every batch, so a deletion mid-run fails the whole run with NotFound and writes nothing.
+- New field: `Copy Table Run ori` (10035547) 24 `Data Exch. Entry No.`; `Orchestrator.CopyRun.Get` reports it as `dataExchEntryNo`. No new object IDs. Existing objects changed: codeunits Internal Copy Table (10035624), Copy Table Job Queue (10035591), Copy Msg Common (10035488), Copy Msg Handler and the Preview/Run/Enqueue/Run.Get contracts; test 96476.
+
 ## Unreleased — #355 (atomic copy)
 - Copy mappings default to all-or-nothing; Run and Enqueue accept an `atomic` override. Data Exchange always remains atomic. Existing table mappings retain batch behaviour through a one-time upgrade tag.
 - Atomic runs trial every row without triggers/validation, then write all batches and completion in one transaction. Write errors roll back every target row; atomic runs have no resume checkpoint.
