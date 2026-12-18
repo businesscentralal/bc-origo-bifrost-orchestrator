@@ -20,6 +20,7 @@ codeunit 10035591 "Copy Table Job Queue ori"
         Engine: Codeunit "Internal Copy Table ori";
         Parameters: List of [Text];
         Parameter: Text;
+        EmptyId: Guid;
         EntryNo: Integer;
         Version: Integer;
     begin
@@ -42,8 +43,10 @@ codeunit 10035591 "Copy Table Job Queue ori"
                 if CopyTableMapping.Blocked then
                     Error('ORI-COPY-Blocked');
                 Engine.SetDataExchEntry(EntryNo);
+                Engine.SetJobQueueEntryId(Rec.ID);
                 if not Engine.DataExchEntryAccessible(CopyTableMapping) then
                     Engine.FailQueuedDataExchEntry(CopyTableMapping);
+                Engine.SetJobQueueEntryId(EmptyId);
             end else
                 if Rec."Parameter String".StartsWith(VersionTok) then begin
                     if Format(CopyTableMapping.Version, 0, 9) <> CopyStr(Parameters.Get(1), StrLen(VersionTok) + 1) then
@@ -57,7 +60,10 @@ codeunit 10035591 "Copy Table Job Queue ori"
             foreach Parameter in Parameters do
                 if Parameter.StartsWith('atomic=') then
                     Engine.SetAtomicOverride(true, CopyStr(Parameter, 8) = 'true');
+            // #356: the run row records this entry, so CopyRun.Get(jobQueueEntryId) finds it.
+            Engine.SetJobQueueEntryId(Rec.ID);
             CopyTableMapping.CopyTableData(true);
+            Engine.SetJobQueueEntryId(EmptyId);
             Engine.SetAtomicOverride(false, false);
             Engine.SetDataExchEntry(0);
         end else begin

@@ -1161,6 +1161,12 @@
           <note from="Developer" annotates="general" priority="2">is-IS=Villukóði</note>
           <note from="Xliff Generator" annotates="general" priority="3">Table Copy Table Run ori - Field Issue Code - Property Caption</note>
         </trans-unit>
+        <trans-unit id="Table 3832973594 - Field 3983787601 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Job Queue Entry ID</source>
+          <target>Kenni verkraðarfærslu</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Kenni verkraðarfærslu</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table Copy Table Run ori - Field Job Queue Entry ID - Property Caption</note>
+        </trans-unit>
         <trans-unit id="Table 3832973594 - Field 1622827531 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
           <source>Mapping ID</source>
           <target>Vörpunarkenni</target>
@@ -3141,6 +3147,24 @@
           <note from="Developer" annotates="general" priority="2">is-IS=Lagaðu villurnar (reitareglur, upprunasíu, viðtökutöflu) og kallaðu aftur á Preview.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit Copy Msg Handler ori - NamedType FixNextTok</note>
         </trans-unit>
+        <trans-unit id="Codeunit 3866586980 - NamedType 2622546304" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Send jobQueueEntryId alone: not together with runId, code, id or last.</source>
+          <target>Sendu jobQueueEntryId eitt og sér: ekki með runId, code, id eða last.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Sendu jobQueueEntryId eitt og sér: ekki með runId, code, id eða last.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Copy Msg Handler ori - NamedType JobExclusiveErr</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 3866586980 - NamedType 4166609075" size-unit="char" translate="yes" xml:space="preserve">
+          <source>jobQueueEntryId from Orchestrator.CopyMapping.Enqueue, or runId</source>
+          <target>jobQueueEntryId úr Orchestrator.CopyMapping.Enqueue, eða runId</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=jobQueueEntryId úr Orchestrator.CopyMapping.Enqueue, eða runId</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Copy Msg Handler ori - NamedType JobExpectedTok</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 3866586980 - NamedType 513342452" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Send jobQueueEntryId alone, or runId, or code with last.</source>
+          <target>Sendu jobQueueEntryId eitt og sér, eða runId, eða code með last.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Sendu jobQueueEntryId eitt og sér, eða runId, eða code með last.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Copy Msg Handler ori - NamedType JobNextTok</note>
+        </trans-unit>
         <trans-unit id="Codeunit 3866586980 - NamedType 3158519713" size-unit="char" translate="yes" xml:space="preserve">
           <source>Parameter "last" must be between 1 and 50.</source>
           <target>Færibreytan "last" verður að vera á milli 1 og 50.</target>
@@ -3176,6 +3200,24 @@
           <target>Sendu level schema, simulate eða trial, eða slepptu því fyrir simulate.</target>
           <note from="Developer" annotates="general" priority="2">is-IS=Sendu level schema, simulate eða trial, eða slepptu því fyrir simulate.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit Copy Msg Handler ori - NamedType LevelNextTok</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 3866586980 - NamedType 1445895406" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Parameter "maxWaitMinutes" must be between 1 and 1440.</source>
+          <target>Færibreytan "maxWaitMinutes" verður að vera á milli 1 og 1440.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Færibreytan "maxWaitMinutes" verður að vera á milli 1 og 1440.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Copy Msg Handler ori - NamedType MaxWaitErr</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 3866586980 - NamedType 2297654107" size-unit="char" translate="yes" xml:space="preserve">
+          <source>1 to 1440</source>
+          <target>1 til 1440</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=1 til 1440</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Copy Msg Handler ori - NamedType MaxWaitExpectedTok</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 3866586980 - NamedType 2784607276" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Send maxWaitMinutes from 1 to 1440, or leave it out for 60.</source>
+          <target>Sendu maxWaitMinutes frá 1 til 1440, eða slepptu því fyrir 60.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Sendu maxWaitMinutes frá 1 til 1440, eða slepptu því fyrir 60.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Copy Msg Handler ori - NamedType MaxWaitNextTok</note>
         </trans-unit>
         <trans-unit id="Codeunit 3866586980 - NamedType 1830439019" size-unit="char" translate="yes" xml:space="preserve">
           <source>Parameter "%1" is required.</source>
@@ -3230,6 +3272,36 @@
           <target>version úr Orchestrator.CopyMapping.Preview</target>
           <note from="Developer" annotates="general" priority="2">is-IS=version úr Orchestrator.CopyMapping.Preview</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit Copy Msg Handler ori - NamedType VersionExpectedTok</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 3866586980 - NamedType 66306490" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Parameter "waitSeconds" must be between 0 and 60.</source>
+          <target>Færibreytan "waitSeconds" verður að vera á milli 0 og 60.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Færibreytan "waitSeconds" verður að vera á milli 0 og 60.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Copy Msg Handler ori - NamedType WaitErr</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 3866586980 - NamedType 2417376743" size-unit="char" translate="yes" xml:space="preserve">
+          <source>0 to 60</source>
+          <target>0 til 60</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=0 til 60</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Copy Msg Handler ori - NamedType WaitExpectedTok</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 3866586980 - NamedType 243941784" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Send waitSeconds from 0 to 60, or leave it out.</source>
+          <target>Sendu waitSeconds frá 0 til 60, eða slepptu því.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Sendu waitSeconds frá 0 til 60, eða slepptu því.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Copy Msg Handler ori - NamedType WaitNextTok</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 3866586980 - NamedType 20163848" size-unit="char" translate="yes" xml:space="preserve">
+          <source>waitSeconds and maxWaitMinutes work only with jobQueueEntryId or runId.</source>
+          <target>waitSeconds og maxWaitMinutes virka aðeins með jobQueueEntryId eða runId.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=waitSeconds og maxWaitMinutes virka aðeins með jobQueueEntryId eða runId.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Copy Msg Handler ori - NamedType WaitScopeErr</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 3866586980 - NamedType 1001302730" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Send jobQueueEntryId or runId with waitSeconds, or leave waitSeconds and maxWaitMinutes out.</source>
+          <target>Sendu jobQueueEntryId eða runId með waitSeconds, eða slepptu waitSeconds og maxWaitMinutes.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Sendu jobQueueEntryId eða runId með waitSeconds, eða slepptu waitSeconds og maxWaitMinutes.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Copy Msg Handler ori - NamedType WaitScopeNextTok</note>
         </trans-unit>
         <trans-unit id="Codeunit 3866586980 - Method 2073818545 - NamedType 1115442564" size-unit="char" translate="yes" xml:space="preserve">
           <source>atomic must be a boolean; atomic runs cannot use onError:SkipRow.</source>
@@ -3400,9 +3472,9 @@
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit Copy Run Get Msg ori - Method GetKeywords - NamedType KeywordsLbl</note>
         </trans-unit>
         <trans-unit id="Codeunit 3515307993 - Method 3650283039 - NamedType 2344026547" size-unit="char" translate="yes" xml:space="preserve">
-          <source>Ownership is the user who last saved the run (SystemModifiedBy); no admin exception. issues hold codes, field names and counts; Data Exchange issues also hold bounded line samples and column names. CopyRun.Get is the only copy type that also works under Omit Commit; Preview, Run and Enqueue answer OpenTransaction there.</source>
-          <target>Eigandi er notandinn sem síðast vistaði keyrsluna (SystemModifiedBy); engin undanþága fyrir stjórnendur. issues innihalda kóða, reitarheiti og fjölda; villur í gagnaskiptum innihalda einnig takmörkuð línudæmi og dálkaheiti. CopyRun.Get er eina afritunartegundin sem virkar líka með Omit Commit; Preview, Run og Enqueue svara þar OpenTransaction.</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=Eigandi er notandinn sem síðast vistaði keyrsluna (SystemModifiedBy); engin undanþága fyrir stjórnendur. issues innihalda kóða, reitarheiti og fjölda; villur í gagnaskiptum innihalda einnig takmörkuð línudæmi og dálkaheiti. CopyRun.Get er eina afritunartegundin sem virkar líka með Omit Commit; Preview, Run og Enqueue svara þar OpenTransaction.</note>
+          <source>Ownership is the user who last saved the run (SystemModifiedBy); no admin exception. issues hold codes, field names and counts; Data Exchange issues also hold bounded line samples and column names. CopyRun.Get is the only copy type that also works under Omit Commit; Preview, Run and Enqueue answer OpenTransaction there. Playbook wait: Enqueue step with Commit After Step on (otherwise the job is not visible to the Job Queue), then a Check step CopyRun.Get with jobQueueEntryId and waitSeconds whose condition is stopPolling = true and whose failure path returns to the same step, then branch on runStatus. maxWaitMinutes (default 60) bounds the loop. Execution mode is not prescribed: an inline Run of the playbook is still bounded by the caller timeout, so long imports enqueue or schedule the playbook.</source>
+          <target>Eigandi er notandinn sem síðast vistaði keyrsluna (SystemModifiedBy); engin undanþága fyrir stjórnendur. issues innihalda kóða, reitarheiti og fjölda; villur í gagnaskiptum innihalda einnig takmörkuð línudæmi og dálkaheiti. CopyRun.Get er eina afritunartegundin sem virkar líka með Omit Commit; Preview, Run og Enqueue svara þar OpenTransaction. Bið í verkferli: Enqueue-skref með Commit After Step á (annars sér verkröðin ekki verkið), síðan Check-skref CopyRun.Get með jobQueueEntryId og waitSeconds þar sem skilyrðið er stopPolling = true og villuleiðin vísar á sama skref, síðan grein eftir runStatus. maxWaitMinutes (sjálfgefið 60) takmarkar lykkjuna. Keyrsluháttur er ekki fyrirskipaður: bein keyrsla verkferils takmarkast áfram af tímamörkum kallanda, svo stórir innflutningar setja verkferilinn í verkröð eða á áætlun.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Eigandi er notandinn sem síðast vistaði keyrsluna (SystemModifiedBy); engin undanþága fyrir stjórnendur. issues innihalda kóða, reitarheiti og fjölda; villur í gagnaskiptum innihalda einnig takmörkuð línudæmi og dálkaheiti. CopyRun.Get er eina afritunartegundin sem virkar líka með Omit Commit; Preview, Run og Enqueue svara þar OpenTransaction. Bið í verkferli: Enqueue-skref með Commit After Step á (annars sér verkröðin ekki verkið), síðan Check-skref CopyRun.Get með jobQueueEntryId og waitSeconds þar sem skilyrðið er stopPolling = true og villuleiðin vísar á sama skref, síðan grein eftir runStatus. maxWaitMinutes (sjálfgefið 60) takmarkar lykkjuna. Keyrsluháttur er ekki fyrirskipaður: bein keyrsla verkferils takmarkast áfram af tímamörkum kallanda, svo stórir innflutningar setja verkferilinn í verkröð eða á áætlun.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit Copy Run Get Msg ori - Method GetNotes - NamedType NotesLbl</note>
         </trans-unit>
         <trans-unit id="Codeunit 3515307993 - Method 4268477247 - NamedType 4202604146" size-unit="char" translate="yes" xml:space="preserve">
