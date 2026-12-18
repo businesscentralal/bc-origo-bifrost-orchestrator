@@ -292,12 +292,16 @@ codeunit 96467 "Overview Navigation Tests ori"
         Assert.IsTrue(Overview.Contains('**Setup > Bifrost Orchestrator Setup**'), 'English setup entry');
         Assert.IsFalse(Overview.Contains('**Related > Bifrost Orchestrator Setup**'), 'No pre-#364 English path');
         Assert.IsFalse(Overview.Contains('On **Bifrost Setup**, open **Related > Bifrost Playbooks**'), 'No obsolete English path');
+        Assert.IsTrue(Overview.Contains('**Related** lists only the setup pages, under **Related > Setup**'), 'English Related holds only setup');
+        Assert.IsFalse(Overview.Contains('**Related** has the same groups'), 'No claim that Related repeats the Tools group');
         GlobalLanguage(1039);
         Overview := Help.GetOverview();
         Assert.IsTrue(Overview.Contains('Á síðunni **Bifröst**'), 'Icelandic overview entry');
         Assert.IsTrue(Overview.Contains('**Uppsetning > Uppsetning Bifröst stjórnanda**'), 'Icelandic setup entry');
         Assert.IsFalse(Overview.Contains('**Tengt > Uppsetning Bifröst stjórnanda**'), 'No pre-#364 Icelandic path');
         Assert.IsFalse(Overview.Contains('Á síðunni **Uppsetning Bifröst** skaltu opna **Tengt > Bifröst keðjur**'), 'No obsolete Icelandic path');
+        Assert.IsTrue(Overview.Contains('**Tengt** sýnir aðeins uppsetningarsíðurnar, undir **Tengt > Uppsetning**'), 'Icelandic Related holds only setup');
+        Assert.IsFalse(Overview.Contains('**Tengt** hefur sömu hópa'), 'No Icelandic claim that Related repeats the Tools group');
         GlobalLanguage(PreviousLanguage);
     end;
 
