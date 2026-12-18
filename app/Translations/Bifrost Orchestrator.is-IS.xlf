@@ -1077,6 +1077,18 @@
           <note from="Developer" annotates="general" priority="2">is-IS=Keyrslukenni</note>
           <note from="Xliff Generator" annotates="general" priority="3">Table Copy Table Run Issue ori - Field Run ID - Property Caption</note>
         </trans-unit>
+        <trans-unit id="Table 3240237785 - Field 1972630527 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Sample Count</source>
+          <target>Fjöldi línudæma</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Fjöldi línudæma</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table Copy Table Run Issue ori - Field Sample Count - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Table 3240237785 - Field 3129305301 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Sample Lines</source>
+          <target>Dæmi um línunúmer</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Dæmi um línunúmer</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table Copy Table Run Issue ori - Field Sample Lines - Property Caption</note>
+        </trans-unit>
         <trans-unit id="Table 3240237785 - Field 3160832348 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
           <source>Source Field No.</source>
           <target>Númer upprunareits</target>
@@ -2943,6 +2955,12 @@
           <note from="Developer" annotates="general" priority="2">is-IS=Keyrðu Orchestrator.CopyMapping.Preview með level schema til að sjá samantektarvillur.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit Copy Msg Common ori - NamedType GenericNextTok</note>
         </trans-unit>
+        <trans-unit id="Codeunit 790225063 - NamedType 624336955" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Data Exchange issues report the exact count of failing lines and sampleLines: the first 20 distinct stored Line No. values in ascending order. sourceColumn contains columnNo and the definition name when the column is known. Only the first failing rule of a line is reported. For flat files, Line No. = file line minus the definition's header lines; for query results it is the stored 1-based row position. No cell values are returned. Table-source issues remain aggregate only.</source>
+          <target>Villur í gagnaskiptum sýna nákvæman fjölda lína sem brugðust og sampleLines: fyrstu 20 ólíku vistuðu línunúmerin í hækkandi röð. sourceColumn inniheldur columnNo og heiti dálks úr skilgreiningu þegar dálkurinn er þekktur. Aðeins fyrsta regla sem bregst í hverri línu er sýnd. Í flötum skrám er línunúmer jafnt skráarlínu að frádregnum hauslínum skilgreiningar; í fyrirspurnaniðurstöðum er það vistuð raðstaða frá einum. Engin reitagildi eru birt. Villur úr töfluuppruna eru áfram aðeins samantekt.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Villur í gagnaskiptum sýna nákvæman fjölda lína sem brugðust og sampleLines: fyrstu 20 ólíku vistuðu línunúmerin í hækkandi röð. sourceColumn inniheldur columnNo og heiti dálks úr skilgreiningu þegar dálkurinn er þekktur. Aðeins fyrsta regla sem bregst í hverri línu er sýnd. Í flötum skrám er línunúmer jafnt skráarlínu að frádregnum hauslínum skilgreiningar; í fyrirspurnaniðurstöðum er það vistuð raðstaða frá einum. Engin reitagildi eru birt. Villur úr töfluuppruna eru áfram aðeins samantekt.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Copy Msg Common ori - NamedType LineSamplesLbl</note>
+        </trans-unit>
         <trans-unit id="Codeunit 790225063 - NamedType 3897527576" size-unit="char" translate="yes" xml:space="preserve">
           <source>Parameter "code" is required.</source>
           <target>Færibreytan "code" er nauðsynleg.</target>
@@ -3411,6 +3429,24 @@
           <note from="Developer" annotates="general" priority="2">is-IS=Nauðsynlegt þegar upprunategund vörpunar er Data Exchange Line; óheimilt fyrir töfluuppruna: nákvæmlega {"dataExchEntryNo": n}, þar sem n er JSON-heiltala frá 1 til 2147483647 og númer eigin innflutningsfærslu í Data Exch. með skilgreiningu vörpunarinnar. Aðeins línur þeirrar færslu eru lesnar; aðrir lyklar eru ekki studdir.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit Copy Preview Msg ori - Method GetParameters - NamedType SourceFilterLbl</note>
         </trans-unit>
+        <trans-unit id="Codeunit 1567124894 - Method 4268477247 - NamedType 2491405926" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Data Exchange only: columnNo and definition name, when known.</source>
+          <target>Aðeins gagnaskipti: columnNo og heiti úr skilgreiningu, þegar dálkur er þekktur.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Aðeins gagnaskipti: columnNo og heiti úr skilgreiningu, þegar dálkur er þekktur.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Copy Preview Msg ori - Method GetResponse - NamedType ColumnDescriptionLbl</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 1567124894 - Method 4268477247 - NamedType 2039396390" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Data Exchange only: first 20 distinct stored line numbers, ascending; count stays exact.</source>
+          <target>Aðeins gagnaskipti: fyrstu 20 ólíku vistuðu línunúmerin í hækkandi röð; fjöldinn er áfram nákvæmur.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Aðeins gagnaskipti: fyrstu 20 ólíku vistuðu línunúmerin í hækkandi röð; fjöldinn er áfram nákvæmur.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Copy Preview Msg ori - Method GetResponse - NamedType SampleDescriptionLbl</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 1567124894 - Method 4268477247 - NamedType 4202604146" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Issue codes, field names and counts, plus bounded line samples for Data Exchange sources.</source>
+          <target>Villukóðar, reitarheiti og fjöldi ásamt takmörkuðum línudæmum úr gagnaskiptum.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Villukóðar, reitarheiti og fjöldi ásamt takmörkuðum línudæmum úr gagnaskiptum.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Copy Preview Msg ori - Method GetResponse - NamedType IssuesDescriptionLbl</note>
+        </trans-unit>
         <trans-unit id="Codeunit 1567124894 - Method 4268477247 - NamedType 1791984578" size-unit="char" translate="yes" xml:space="preserve">
           <source>Mapping version, as returned by Orchestrator.CopyMapping.Preview. For a Data Exchange Line mapping the value also covers the entry: send it unchanged from the Preview with the same sourceFilter.</source>
           <target>Útgáfa vörpunar sem Orchestrator.CopyMapping.Preview skilar. Fyrir Data Exchange Line nær gildið einnig yfir færsluna: sendu það óbreytt úr Preview með sama sourceFilter.</target>
@@ -3436,10 +3472,16 @@
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit Copy Run Get Msg ori - Method GetKeywords - NamedType KeywordsLbl</note>
         </trans-unit>
         <trans-unit id="Codeunit 3515307993 - Method 3650283039 - NamedType 2344026547" size-unit="char" translate="yes" xml:space="preserve">
-          <source>Ownership is the user who last saved the run (SystemModifiedBy); no admin exception. issues hold codes, field names and counts only. CopyRun.Get is the only copy type that also works under Omit Commit; Preview, Run and Enqueue answer OpenTransaction there. Playbook wait: Enqueue step with Commit After Step on (otherwise the job is not visible to the Job Queue), then a Check step CopyRun.Get with jobQueueEntryId and waitSeconds whose condition is stopPolling = true and whose failure path returns to the same step, then branch on runStatus. maxWaitMinutes (default 60) bounds the loop. Execution mode is not prescribed: an inline Run of the playbook is still bounded by the caller timeout, so long imports enqueue or schedule the playbook.</source>
-          <target>Eigandi er notandinn sem síðast vistaði keyrsluna (SystemModifiedBy); engin undanþága fyrir stjórnendur. issues innihalda aðeins kóða, reitarheiti og fjölda. CopyRun.Get er eina afritunartegundin sem virkar líka með Omit Commit; Preview, Run og Enqueue svara þar OpenTransaction. Bið í verkferli: Enqueue-skref með Commit After Step á (annars sér verkröðin ekki verkið), síðan Check-skref CopyRun.Get með jobQueueEntryId og waitSeconds þar sem skilyrðið er stopPolling = true og villuleiðin vísar á sama skref, síðan grein eftir runStatus. maxWaitMinutes (sjálfgefið 60) takmarkar lykkjuna. Keyrsluháttur er ekki fyrirskipaður: bein keyrsla verkferils takmarkast áfram af tímamörkum kallanda, svo stórir innflutningar setja verkferilinn í verkröð eða á áætlun.</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=Eigandi er notandinn sem síðast vistaði keyrsluna (SystemModifiedBy); engin undanþága fyrir stjórnendur. issues innihalda aðeins kóða, reitarheiti og fjölda. CopyRun.Get er eina afritunartegundin sem virkar líka með Omit Commit; Preview, Run og Enqueue svara þar OpenTransaction. Bið í verkferli: Enqueue-skref með Commit After Step á (annars sér verkröðin ekki verkið), síðan Check-skref CopyRun.Get með jobQueueEntryId og waitSeconds þar sem skilyrðið er stopPolling = true og villuleiðin vísar á sama skref, síðan grein eftir runStatus. maxWaitMinutes (sjálfgefið 60) takmarkar lykkjuna. Keyrsluháttur er ekki fyrirskipaður: bein keyrsla verkferils takmarkast áfram af tímamörkum kallanda, svo stórir innflutningar setja verkferilinn í verkröð eða á áætlun.</note>
+          <source>Ownership is the user who last saved the run (SystemModifiedBy); no admin exception. issues hold codes, field names and counts; Data Exchange issues also hold bounded line samples and column names. CopyRun.Get is the only copy type that also works under Omit Commit; Preview, Run and Enqueue answer OpenTransaction there. Playbook wait: Enqueue step with Commit After Step on (otherwise the job is not visible to the Job Queue), then a Check step CopyRun.Get with jobQueueEntryId and waitSeconds whose condition is stopPolling = true and whose failure path returns to the same step, then branch on runStatus. maxWaitMinutes (default 60) bounds the loop. Execution mode is not prescribed: an inline Run of the playbook is still bounded by the caller timeout, so long imports enqueue or schedule the playbook.</source>
+          <target>Eigandi er notandinn sem síðast vistaði keyrsluna (SystemModifiedBy); engin undanþága fyrir stjórnendur. issues innihalda kóða, reitarheiti og fjölda; villur í gagnaskiptum innihalda einnig takmörkuð línudæmi og dálkaheiti. CopyRun.Get er eina afritunartegundin sem virkar líka með Omit Commit; Preview, Run og Enqueue svara þar OpenTransaction. Bið í verkferli: Enqueue-skref með Commit After Step á (annars sér verkröðin ekki verkið), síðan Check-skref CopyRun.Get með jobQueueEntryId og waitSeconds þar sem skilyrðið er stopPolling = true og villuleiðin vísar á sama skref, síðan grein eftir runStatus. maxWaitMinutes (sjálfgefið 60) takmarkar lykkjuna. Keyrsluháttur er ekki fyrirskipaður: bein keyrsla verkferils takmarkast áfram af tímamörkum kallanda, svo stórir innflutningar setja verkferilinn í verkröð eða á áætlun.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Eigandi er notandinn sem síðast vistaði keyrsluna (SystemModifiedBy); engin undanþága fyrir stjórnendur. issues innihalda kóða, reitarheiti og fjölda; villur í gagnaskiptum innihalda einnig takmörkuð línudæmi og dálkaheiti. CopyRun.Get er eina afritunartegundin sem virkar líka með Omit Commit; Preview, Run og Enqueue svara þar OpenTransaction. Bið í verkferli: Enqueue-skref með Commit After Step á (annars sér verkröðin ekki verkið), síðan Check-skref CopyRun.Get með jobQueueEntryId og waitSeconds þar sem skilyrðið er stopPolling = true og villuleiðin vísar á sama skref, síðan grein eftir runStatus. maxWaitMinutes (sjálfgefið 60) takmarkar lykkjuna. Keyrsluháttur er ekki fyrirskipaður: bein keyrsla verkferils takmarkast áfram af tímamörkum kallanda, svo stórir innflutningar setja verkferilinn í verkröð eða á áætlun.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit Copy Run Get Msg ori - Method GetNotes - NamedType NotesLbl</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 3515307993 - Method 4268477247 - NamedType 4202604146" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Issue codes, field names and count; Data Exchange sources also include sourceColumn when known and up to 20 sampleLines.</source>
+          <target>Villukóðar, reitarheiti og fjöldi; gagnaskipti innihalda einnig sourceColumn þegar dálkur er þekktur og allt að 20 sampleLines.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Villukóðar, reitarheiti og fjöldi; gagnaskipti innihalda einnig sourceColumn þegar dálkur er þekktur og allt að 20 sampleLines.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Copy Run Get Msg ori - Method GetResponse - NamedType IssuesDescriptionLbl</note>
         </trans-unit>
         <trans-unit id="Codeunit 3515307993 - Method 79446908 - NamedType 895773054" size-unit="char" translate="yes" xml:space="preserve">
           <source>Read a copy run you own by runId, or the last N runs of a mapping you own: status, counts, issues, progress and duration. Read-only.</source>
@@ -3476,6 +3518,24 @@
           <target>Útgáfa vörpunar sem Orchestrator.CopyMapping.Preview skilar. Fyrir Data Exchange Line nær gildið einnig yfir færsluna: sendu það óbreytt úr Preview með sama sourceFilter.</target>
           <note from="Developer" annotates="general" priority="2">is-IS=Útgáfa vörpunar sem Orchestrator.CopyMapping.Preview skilar. Fyrir Data Exchange Line nær gildið einnig yfir færsluna: sendu það óbreytt úr Preview með sama sourceFilter.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit Copy Run Msg ori - Method GetParameters - NamedType ScopedVersionLbl</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 1602110963 - Method 4268477247 - NamedType 2491405926" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Data Exchange only: columnNo and definition name, when known.</source>
+          <target>Aðeins gagnaskipti: columnNo og heiti úr skilgreiningu, þegar dálkur er þekktur.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Aðeins gagnaskipti: columnNo og heiti úr skilgreiningu, þegar dálkur er þekktur.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Copy Run Msg ori - Method GetResponse - NamedType ColumnDescriptionLbl</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 1602110963 - Method 4268477247 - NamedType 2039396390" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Data Exchange only: first 20 distinct stored line numbers, ascending; count stays exact.</source>
+          <target>Aðeins gagnaskipti: fyrstu 20 ólíku vistuðu línunúmerin í hækkandi röð; fjöldinn er áfram nákvæmur.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Aðeins gagnaskipti: fyrstu 20 ólíku vistuðu línunúmerin í hækkandi röð; fjöldinn er áfram nákvæmur.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Copy Run Msg ori - Method GetResponse - NamedType SampleDescriptionLbl</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 1602110963 - Method 4268477247 - NamedType 4202604146" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Issue codes, field names and counts, plus bounded line samples for Data Exchange sources.</source>
+          <target>Villukóðar, reitarheiti og fjöldi ásamt takmörkuðum línudæmum úr gagnaskiptum.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Villukóðar, reitarheiti og fjöldi ásamt takmörkuðum línudæmum úr gagnaskiptum.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Copy Run Msg ori - Method GetResponse - NamedType IssuesDescriptionLbl</note>
         </trans-unit>
         <trans-unit id="Codeunit 1602110963 - Method 79446908 - NamedType 895773054" size-unit="char" translate="yes" xml:space="preserve">
           <source>Run a Copy Table Mapping you own in the foreground after Preview. Requires expectedCount and version from Preview. Refuses a Blocked mapping. Writes the destination table.</source>

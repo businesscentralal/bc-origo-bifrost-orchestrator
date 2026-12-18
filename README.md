@@ -695,6 +695,14 @@ is available; revisit only when Microsoft exposes one.
 
 ## Data copy (Copy Tables Mapping)
 
+Data Exchange failures in `Orchestrator.CopyMapping.Preview` (trial), `.Run` and
+`Orchestrator.CopyRun.Get` include `sourceColumn: {columnNo, name}`, an exact `count`,
+and up to 20 distinct ascending `sampleLines`. For example, three bad lines return
+`sampleLines: [4, 9, 250]` and `count: 3`, without cell values. Only the first failing
+rule of each line is reported. Stored line numbers exclude a flat-file definition's
+header lines; query entries use their stored 1-based row positions. Table-source
+issues retain their existing aggregate shape.
+
 A port of the Tools for Power Users data copy (#262). In the Web Client, **Bifröst > Related > Tools**
 (or **Bifrost Playbooks > Related > Tools**) opens **Copy Tables Mapping**. Each row maps a source table to a
 destination table; the list is an indented parent/child tree with root and parent rows in bold, sorted by

@@ -12,6 +12,13 @@ table 96479 "Copy Exch Target ori"
         field(4; "Text 2"; Text[100]) { }
         field(5; "Long Text"; Text[1024]) { }
         field(6; Payload; Blob) { }
+        field(7; Amount; Decimal) { }
     }
     keys { key(PK; "Code") { Clustered = true; } }
+
+    trigger OnInsert()
+    begin
+        if "Text 1" = 'X357_TARGET_SENTINEL' then
+            Error("Text 1");
+    end;
 }

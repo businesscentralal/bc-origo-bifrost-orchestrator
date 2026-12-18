@@ -52,6 +52,7 @@ codeunit 10035624 "Internal Copy Table ori" implements "Copy Table Data Transfer
         FailureCode: Enum "Copy Issue Code ori";
         FailureTarget: Integer;
         FailureSource: Integer;
+        FailureLine: Integer;
         VersionTok: Label 'ORI-VERSION=', Locked = true;
         EntryTok: Label 'ORI-ENTRY=', Locked = true;
 
@@ -392,6 +393,7 @@ codeunit 10035624 "Internal Copy Table ori" implements "Copy Table Data Transfer
                 FailureCode := FailureCode::Failed;
                 FailureTarget := 0;
                 FailureSource := 0;
+                FailureLine := 0;
                 if not Source.GetBySystemId(SourceId) then
                     RaiseCode(FailureCode::NotFound);
                 if MappingCheck.IsDataExch(WorkMapping) then
@@ -401,6 +403,7 @@ codeunit 10035624 "Internal Copy Table ori" implements "Copy Table Data Transfer
             LastSource := WorkRows.Get(WorkRows.Count());
             Batches += 1;
             OnAfterCopyBatch(WorkMapping.ID, WorkRunId, Batches);
+            FailureLine := 0;
             if MappingCheck.IsDataExch(WorkMapping) then
                 CheckDataExchEntry(WorkMapping);
         end;
@@ -806,6 +809,7 @@ codeunit 10035624 "Internal Copy Table ori" implements "Copy Table Data Transfer
         MappingCheck.ResetClassificationDowngrade();
         FailureTarget := 0;
         FailureSource := 0;
+        FailureLine := 0;
         Armed := true;
     end;
 
@@ -903,6 +907,7 @@ codeunit 10035624 "Internal Copy Table ori" implements "Copy Table Data Transfer
             FailureCode := FailureCode::Failed;
             FailureSource := 0;
             FailureTarget := 0;
+            FailureLine := 0;
             if not Source.GetBySystemId(SourceId) then
                 RaiseCode(FailureCode::NotFound);
             if MappingCheck.IsDataExch(WorkMapping) then
@@ -1351,6 +1356,7 @@ codeunit 10035624 "Internal Copy Table ori" implements "Copy Table Data Transfer
         Source.SetTable(DataExchField);
         if (DataExchField."Data Exch. No." <> DataExchEntryNo) or (DataExchField."Data Exch. Line Def Code" <> Mapping."Data Exch. Line Def Code") then
             RaiseCode(FailureCode::NotFound);
+        FailureLine := DataExchField."Line No.";
     end;
 
     /// <summary>#353: pages by Line No. in whole lines; the row identity is the line's first Data Exch. Field row in key order.</summary>
@@ -1620,6 +1626,8 @@ codeunit 10035624 "Internal Copy Table ori" implements "Copy Table Data Transfer
             Issue.Insert();
         end;
         Issue.Count += 1;
+        if MappingCheck.IsDataExch(WorkMapping) then
+            Issue.AddSample(FailureLine);
         Issue.Modify();
     end;
 

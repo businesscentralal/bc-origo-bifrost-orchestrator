@@ -7,7 +7,10 @@
 - Playbook: a step the runner enters again (Check step whose failure path returns to itself) no longer fails on the `Playbook Step Log ori` key; the latest execution replaces the step's log row (`Playbook Log Mgt ori`).
 - Help: CopyRun.Get and CopyMapping.Enqueue describe the open-table import path, Commit After Step on the Enqueue step, and that execution mode is not prescribed (inline Run stays bounded by the caller timeout).
 - Existing objects changed: codeunits 10035591, 10035624, 10035489, 10035487, 10035486, 10035549; table 10035547; tests `AC356_*` in 96476.
-## Unreleased — #379 (Data Exchange copy speed)
+## Unreleased — #357 and #379 (Data Exchange line samples and copy speed)
+- Preview, Run and CopyRun.Get report exact failing-line counts, the first 20 distinct stored line numbers in ascending order, and the source column number and definition name when known. Table-source issue JSON is unchanged. Only the first failing rule per line is reported; no cell values are returned.
+- Atomic trial failures preserve all issue samples; a write-pass failure records its known line while all target writes roll back. Flat-file line numbers exclude the definition's header lines; query results use stored 1-based row positions.
+- Existing table 10035548 adds fields 6 `Sample Lines` (Text[250]) and 7 `Sample Count` (Integer); no key change or new object IDs. Existing codeunits 10035624/10035488, three response contracts, is-IS translations and tests 96476/fixture table 96479 are updated.
 - The Data Exchange source counts its lines (`AtomicSourceCount`, run before every atomic Enqueue, Execute and write) in one ordered pass that reads only `Line No.`. It used one query per line: 2,006 statements for 2,000 lines at 3482aa4.
 - A batch of Data Exchange lines is loaded in one ordered pass per batch, not with a `FindFirst` per line. The first row of each line in key order stays its identity, so key maps, checkpoints and issues are unchanged.
 - The atomic write stores each line's key map row with one insert first and reads it only when it already exists (resume or a repeated run). The `Get` that missed before every new row slowed each later row of the one atomic transaction: on own local BC 29, 8,000 lines took 69 s to write with Get first and 21 s with insert first.

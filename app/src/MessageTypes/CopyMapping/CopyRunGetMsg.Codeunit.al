@@ -72,6 +72,7 @@ codeunit 10035487 "Copy Run Get Msg ori" implements "Msg Interface ori", "Msg Di
         Parts: Codeunit "Orch B1 Contract Parts ori";
         Fields: JsonArray;
         Children: JsonArray;
+        IssuesDescriptionLbl: Label 'Issue codes, field names and count; Data Exchange sources also include sourceColumn when known and up to 20 sampleLines.', Comment = 'is-IS=Villukóðar, reitarheiti og fjöldi; gagnaskipti innihalda einnig sourceColumn þegar dálkur er þekktur og allt að 20 sampleLines.';
     begin
         Parts.AddResponseField(Fields, 'status', 'string', 'Success.');
         Parts.AddResponseField(Children, 'runId', 'string', 'Run ID.');
@@ -94,7 +95,7 @@ codeunit 10035487 "Copy Run Get Msg ori" implements "Msg Interface ori", "Msg Di
         Parts.AddResponseField(Children, 'failed', 'integer', 'Rows failed.');
         Parts.AddResponseField(Children, 'issueCode', 'string', 'Run level aggregate code; None when clean.');
         Parts.AddResponseField(Children, 'checkpoint', 'boolean', 'Whether a checkpoint exists to resume from.');
-        Parts.AddResponseField(Children, 'issues', 'array', 'Aggregate issues: code, field names, count.');
+        Parts.AddResponseField(Children, 'issues', 'array', IssuesDescriptionLbl);
         Parts.AddResponseField(Children, 'jobQueueEntryId', 'string', 'Job Queue Entry that ran the copy; absent for a foreground run.');
         Parts.AddResponseField(Fields, 'runs', 'array', 'The runs.', Children);
         Parts.AddResponseField(Fields, 'runStatus', 'string', 'With jobQueueEntryId or waitSeconds: Queued, Running, Completed, Stopped or Failed of the one run.');
@@ -170,7 +171,7 @@ codeunit 10035487 "Copy Run Get Msg ori" implements "Msg Interface ori", "Msg Di
 
     procedure GetNotes(var Notes: Text): Boolean
     var
-        NotesLbl: Label 'Ownership is the user who last saved the run (SystemModifiedBy); no admin exception. issues hold codes, field names and counts only. CopyRun.Get is the only copy type that also works under Omit Commit; Preview, Run and Enqueue answer OpenTransaction there. Playbook wait: Enqueue step with Commit After Step on (otherwise the job is not visible to the Job Queue), then a Check step CopyRun.Get with jobQueueEntryId and waitSeconds whose condition is stopPolling = true and whose failure path returns to the same step, then branch on runStatus. maxWaitMinutes (default 60) bounds the loop. Execution mode is not prescribed: an inline Run of the playbook is still bounded by the caller timeout, so long imports enqueue or schedule the playbook.', Comment = 'is-IS=Eigandi er notandinn sem síðast vistaði keyrsluna (SystemModifiedBy); engin undanþága fyrir stjórnendur. issues innihalda aðeins kóða, reitarheiti og fjölda. CopyRun.Get er eina afritunartegundin sem virkar líka með Omit Commit; Preview, Run og Enqueue svara þar OpenTransaction. Bið í verkferli: Enqueue-skref með Commit After Step á (annars sér verkröðin ekki verkið), síðan Check-skref CopyRun.Get með jobQueueEntryId og waitSeconds þar sem skilyrðið er stopPolling = true og villuleiðin vísar á sama skref, síðan grein eftir runStatus. maxWaitMinutes (sjálfgefið 60) takmarkar lykkjuna. Keyrsluháttur er ekki fyrirskipaður: bein keyrsla verkferils takmarkast áfram af tímamörkum kallanda, svo stórir innflutningar setja verkferilinn í verkröð eða á áætlun.';
+        NotesLbl: Label 'Ownership is the user who last saved the run (SystemModifiedBy); no admin exception. issues hold codes, field names and counts; Data Exchange issues also hold bounded line samples and column names. CopyRun.Get is the only copy type that also works under Omit Commit; Preview, Run and Enqueue answer OpenTransaction there. Playbook wait: Enqueue step with Commit After Step on (otherwise the job is not visible to the Job Queue), then a Check step CopyRun.Get with jobQueueEntryId and waitSeconds whose condition is stopPolling = true and whose failure path returns to the same step, then branch on runStatus. maxWaitMinutes (default 60) bounds the loop. Execution mode is not prescribed: an inline Run of the playbook is still bounded by the caller timeout, so long imports enqueue or schedule the playbook.', Comment = 'is-IS=Eigandi er notandinn sem síðast vistaði keyrsluna (SystemModifiedBy); engin undanþága fyrir stjórnendur. issues innihalda kóða, reitarheiti og fjölda; villur í gagnaskiptum innihalda einnig takmörkuð línudæmi og dálkaheiti. CopyRun.Get er eina afritunartegundin sem virkar líka með Omit Commit; Preview, Run og Enqueue svara þar OpenTransaction. Bið í verkferli: Enqueue-skref með Commit After Step á (annars sér verkröðin ekki verkið), síðan Check-skref CopyRun.Get með jobQueueEntryId og waitSeconds þar sem skilyrðið er stopPolling = true og villuleiðin vísar á sama skref, síðan grein eftir runStatus. maxWaitMinutes (sjálfgefið 60) takmarkar lykkjuna. Keyrsluháttur er ekki fyrirskipaður: bein keyrsla verkferils takmarkast áfram af tímamörkum kallanda, svo stórir innflutningar setja verkferilinn í verkröð eða á áætlun.';
     begin
         Notes := NotesLbl + CommonNotes();
         exit(true);

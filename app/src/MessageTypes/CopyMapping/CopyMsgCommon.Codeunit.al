@@ -6,6 +6,7 @@
 namespace Origo.Bifrost.Orchestrator;
 
 using Origo.Bifrost;
+using System.IO;
 using System.Reflection;
 
 codeunit 10035488 "Copy Msg Common ori"
@@ -163,7 +164,7 @@ codeunit 10035488 "Copy Msg Common ori"
     /// <summary>#353 (ruling 7781981424 point 1): help note shared by Preview, Run and Enqueue on how Data Exchange Line column values reach the rules.</summary>
     internal procedure DataExchangeNotes(): Text
     begin
-        exit(' ' + DataExchangeHelpTok + ' ' + AtomicHelpTok);
+        exit(' ' + DataExchangeHelpTok + ' ' + AtomicHelpTok + ' ' + LineSamplesLbl);
     end;
 
     internal procedure RespondNotFound(var Argument: Record "Message Argument ori")
@@ -474,11 +475,16 @@ codeunit 10035488 "Copy Msg Common ori"
         exit('');
     end;
 
-    /// <summary>Aggregate issues as {code, targetField, sourceField, count}: codes, field numbers and names only.</summary>
+    /// <summary>Aggregate issues with bounded Data Exchange line samples and column names; table sources retain their aggregate shape.</summary>
     internal procedure IssuesJson(var Issues: Record "Copy Table Run Issue ori"; Mapping: Record "Copy Table Mapping ori"): JsonArray
     var
+        ColumnDef: Record "Data Exch. Column Def";
         Result: JsonArray;
+        Samples: JsonArray;
         Item: JsonObject;
+        Column: JsonObject;
+        Sample: Text;
+        LineNo: Integer;
     begin
         if Issues.FindSet() then
             repeat
@@ -488,10 +494,29 @@ codeunit 10035488 "Copy Msg Common ori"
                     Item.Add('targetFieldNo', Issues."Target Field No.");
                     Item.Add('targetField', FieldName(Mapping."Destination Table ID", Issues."Target Field No."));
                 end;
-                if Issues."Source Field No." <> 0 then begin
-                    Item.Add('sourceFieldNo', Issues."Source Field No.");
-                    Item.Add('sourceField', FieldName(Mapping."Source Table ID", Issues."Source Field No."));
-                end;
+                if Mapping."Source Kind" = Mapping."Source Kind"::"Data Exchange Line" then begin
+                    if Issues."Source Field No." <> 0 then begin
+                        Clear(Column);
+                        Column.Add('columnNo', Issues."Source Field No.");
+                        ColumnDef.SetLoadFields(Name);
+                        if ColumnDef.Get(Mapping."Data Exch. Def Code", Mapping."Data Exch. Line Def Code", Issues."Source Field No.") then
+                            Column.Add('name', ColumnDef.Name)
+                        else
+                            Column.Add('name', '');
+                        Item.Add('sourceColumn', Column);
+                    end;
+                    Clear(Samples);
+                    if Issues."Sample Lines" <> '' then
+                        foreach Sample in Issues."Sample Lines".Split(',') do begin
+                            Evaluate(LineNo, Sample, 9);
+                            Samples.Add(LineNo);
+                        end;
+                    Item.Add('sampleLines', Samples);
+                end else
+                    if Issues."Source Field No." <> 0 then begin
+                        Item.Add('sourceFieldNo', Issues."Source Field No.");
+                        Item.Add('sourceField', FieldName(Mapping."Source Table ID", Issues."Source Field No."));
+                    end;
                 Item.Add('count', Issues."Count");
                 Result.Add(Item);
             until Issues.Next() = 0;
@@ -571,6 +596,7 @@ SourceFilterTok: Label 'sourceFilter', Locked = true;
         SourceFilterTableErr: Label 'Parameter "sourceFilter" applies only to a mapping with the source kind Data Exchange Line.', Comment = 'is-IS=Færibreytan "sourceFilter" á aðeins við vörpun með upprunategundina gagnaskiptalína.';
         SourceFilterTableExpectedTok: Label 'no sourceFilter for a table source', Comment = 'is-IS=engin sourceFilter fyrir töfluuppruna';
         SourceFilterTableNextTok: Label 'Leave sourceFilter out for a mapping with the source kind Table; its Source Table View sets the rows.', Comment = 'is-IS=Slepptu sourceFilter fyrir vörpun með upprunategundina tafla; Source Table View hennar ákvarðar færslurnar.';
+        LineSamplesLbl: Label 'Data Exchange issues report the exact count of failing lines and sampleLines: the first 20 distinct stored Line No. values in ascending order. sourceColumn contains columnNo and the definition name when the column is known. Only the first failing rule of a line is reported. For flat files, Line No. = file line minus the definition''s header lines; for query results it is the stored 1-based row position. No cell values are returned. Table-source issues remain aggregate only.', Comment = 'is-IS=Villur í gagnaskiptum sýna nákvæman fjölda lína sem brugðust og sampleLines: fyrstu 20 ólíku vistuðu línunúmerin í hækkandi röð. sourceColumn inniheldur columnNo og heiti dálks úr skilgreiningu þegar dálkurinn er þekktur. Aðeins fyrsta regla sem bregst í hverri línu er sýnd. Í flötum skrám er línunúmer jafnt skráarlínu að frádregnum hauslínum skilgreiningar; í fyrirspurnaniðurstöðum er það vistuð raðstaða frá einum. Engin reitagildi eru birt. Villur úr töfluuppruna eru áfram aðeins samantekt.';
         DataExchangeHelpTok: Label 'Data Exchange Line mappings (#353): the source is one imported Data Exchange entry, read line by line. A rule''s Source Field ID is a Column No. of the line definition, never a field number of a table. Column values reach the rules through the engine''s internal column buffer (Text up to 2048 characters plus a Blob for longer values), not through SourceRecRef.Field(n). A missing column reads as empty text; a value over 2048 characters for a target that is not a Blob is a Conversion issue and is never truncated. Copy events keep their signatures: for these mappings SourceRecRef is the line''s first Data Exch. Field row (table 1221), and its SystemId is the line identity. Preview, Run and Enqueue need sourceFilter {"dataExchEntryNo": n} (#354): one of your own entries of the mapping''s definition, and only that entry''s lines are read. A missing, foreign or deleted entry, or one of another definition, answers RecordNotFound. For these mappings version also covers the entry, so send it unchanged from Preview with the same sourceFilter.', Comment = 'is-IS=Gagnaskiptalínuvarpanir (#353): uppruninn er ein innflutt gagnaskiptafærsla sem er lesin línu fyrir línu. Source Field ID reglu er dálkanúmer (Column No.) í línuskilgreiningunni, aldrei reitarnúmer í töflu. Dálkagildi berast til reglnanna um innri dálkabiðminni vélarinnar (Text allt að 2048 stafir auk Blob fyrir lengri gildi), ekki um SourceRecRef.Field(n). Dálkur sem vantar er lesinn sem tómur texti; gildi lengra en 2048 stafir fyrir áfangareit sem er ekki Blob er Conversion villa og er aldrei stytt. Afritunaratburðir halda undirskriftum sínum: fyrir þessar varpanir er SourceRecRef fyrsta Data Exch. Field lína línunnar (tafla 1221) og SystemId hennar er auðkenni línunnar. Preview, Run og Enqueue þurfa sourceFilter {"dataExchEntryNo": n} (#354): ein af þínum eigin færslum fyrir skilgreiningu vörpunarinnar, og aðeins línur þeirrar færslu eru lesnar. Færsla sem vantar, er í eigu annars, hefur verið eytt eða tilheyrir annarri skilgreiningu svarar RecordNotFound. Fyrir þessar varpanir nær version einnig yfir færsluna, svo sendu hana óbreytta úr Preview með sömu sourceFilter.';
         NotFoundNextTok: Label 'Send the code of a mapping that you saved yourself, or the runId of one of your own runs.', Comment = 'is-IS=Sendu kóða vörpunar sem þú vistaðir sjálf/ur, eða keyrslukenni þinnar eigin keyrslu.';
         CodeExpectedTok: Label 'the code of one of your own copy mappings', Comment = 'is-IS=kóði einnar af þínum eigin afritunarvörpunum';
