@@ -79,7 +79,7 @@ codeunit 10035485 "Copy Run Msg ori" implements "Msg Interface ori", "Msg Discov
         Parts.AddResponseField(Fields, 'status', 'string', 'Success.');
         Parts.AddResponseField(Fields, 'runId', 'string', 'Run ID; read it with Orchestrator.CopyRun.Get.');
         Parts.AddResponseField(Fields, 'runStatus', 'string', 'Running, Completed, Stopped or Failed.');
-        Parts.AddResponseField(Fields, 'options', 'object', 'Effective validation, insertTrigger and modifyTrigger switches.');
+        Parts.AddResponseField(Fields, 'options', 'object', 'Effective atomic, validation, insertTrigger and modifyTrigger switches.');
         Parts.AddResponseField(Children, 'inserted', 'integer', 'Rows inserted.');
         Parts.AddResponseField(Children, 'modified', 'integer', 'Rows modified.');
         Parts.AddResponseField(Children, 'skipped', 'integer', 'Rows skipped.');

@@ -3207,6 +3207,12 @@ codeunit 96476 "Data Copy Tests ori"
         Runs := Token.AsArray();
         Runs.Get(0, RunToken);
         MsgAssertOptions(RunToken.AsObject(), Mapping);
+        Assert.IsTrue(RunToken.AsObject().Get('atomic', Token), 'run atomic');
+        Assert.AreEqual(Mapping.Atomic, Token.AsValue().AsBoolean(), 'run atomic value');
+        Assert.IsTrue(RunToken.AsObject().Get('trialMilliseconds', Token), 'trialMilliseconds');
+        Assert.AreEqual(0, Token.AsValue().AsInteger(), 'non-atomic trial time');
+        Assert.IsTrue(RunToken.AsObject().Get('writeMilliseconds', Token), 'writeMilliseconds');
+        Assert.AreEqual(0, Token.AsValue().AsInteger(), 'non-atomic write time');
         MsgCleanup();
     end;
 
@@ -3260,6 +3266,8 @@ codeunit 96476 "Data Copy Tests ori"
         Assert.AreEqual(Mapping."Run Insert Trigger", Token.AsValue().AsBoolean(), 'insertTrigger value');
         Assert.IsTrue(Options.Get('modifyTrigger', Token), 'modifyTrigger');
         Assert.AreEqual(Mapping."Run Modify Trigger", Token.AsValue().AsBoolean(), 'modifyTrigger value');
+        Assert.IsTrue(Options.Get('atomic', Token), 'atomic');
+        Assert.AreEqual(Mapping.Atomic, Token.AsValue().AsBoolean(), 'atomic value');
     end;
 
     /// <summary>#360 AC2 and AC3: a playbook step above 5000 rows on an open table runs. MCP uses the same Dispatcher source, so an MCP call above 5000 rows runs too. The run still commits per batch.</summary>
@@ -6553,6 +6561,39 @@ codeunit 96476 "Data Copy Tests ori"
                 CopyRun.Modify();
                 Commit();
             until CopyRun.Next() = 0;
+    end;
+
+    /// <summary>#355 receipt: CopyRun.Get declares atomic and the phase times, and every copy options description names atomic.</summary>
+    [Test]
+    procedure AC355_CopyRunGetDeclaresAtomicTimings()
+    var
+        RunGet: Codeunit "Copy Run Get Msg ori";
+        Preview: Codeunit "Copy Preview Msg ori";
+        RunMsg: Codeunit "Copy Run Msg ori";
+        Enqueue: Codeunit "Copy Enqueue Msg ori";
+        Response: JsonObject;
+        Written: Text;
+        OptionsText: Text;
+    begin
+        OptionsText := 'Effective atomic, validation, insertTrigger and modifyTrigger switches.';
+        RunGet.GetResponse(Response);
+        Response.WriteTo(Written);
+        Assert.IsTrue(Written.Contains('"name":"atomic"'), 'CopyRun.Get declares atomic');
+        Assert.IsTrue(Written.Contains('"name":"trialMilliseconds"'), 'CopyRun.Get declares trialMilliseconds');
+        Assert.IsTrue(Written.Contains('"name":"writeMilliseconds"'), 'CopyRun.Get declares writeMilliseconds');
+        Assert.IsTrue(Written.Contains(OptionsText), 'CopyRun.Get options name atomic');
+        Clear(Response);
+        Preview.GetResponse(Response);
+        Response.WriteTo(Written);
+        Assert.IsTrue(Written.Contains(OptionsText), 'Preview options name atomic');
+        Clear(Response);
+        RunMsg.GetResponse(Response);
+        Response.WriteTo(Written);
+        Assert.IsTrue(Written.Contains(OptionsText), 'Run options name atomic');
+        Clear(Response);
+        Enqueue.GetResponse(Response);
+        Response.WriteTo(Written);
+        Assert.IsTrue(Written.Contains(OptionsText), 'Enqueue options name atomic');
     end;
 
 }
