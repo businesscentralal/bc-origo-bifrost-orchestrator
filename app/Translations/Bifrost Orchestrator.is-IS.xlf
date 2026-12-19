@@ -4737,6 +4737,12 @@
           <note from="Developer" annotates="general" priority="2">%1 = aggregate issues, is-IS=Heildarafritunin féll á prófun og engu var skrifað: %1.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit Internal Copy Table ori - NamedType GroupTrialFailedErr</note>
         </trans-unit>
+        <trans-unit id="Codeunit 2566759388 - NamedType 878129624" size-unit="char" translate="yes" xml:space="preserve">
+          <source>, lines %1</source>
+          <target>, línur %1</target>
+          <note from="Developer" annotates="general" priority="2">%1 = up to 20 line numbers, is-IS=, línur %1</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Internal Copy Table ori - NamedType IssueLinesTxt</note>
+        </trans-unit>
         <trans-unit id="Codeunit 2566759388 - NamedType 3698519609" size-unit="char" translate="yes" xml:space="preserve">
           <source>%1 (target field %2, source field %3): %4 row(s)</source>
           <target>%1 (markreitur %2, upprunareitur %3): %4 færslur</target>

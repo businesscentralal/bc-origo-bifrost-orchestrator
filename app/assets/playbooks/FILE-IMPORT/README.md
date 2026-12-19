@@ -3,14 +3,14 @@
 1. Upload the file first, outside the playbook, in chunks: `Storage.Upload.Begin`, `Storage.Upload.Append`, then `Storage.Upload.CommitToStaging`. Keep the `stagingId` it returns.
 2. Create a playbook with the three steps below. Paste each JSON file into that step's Request Template.
 3. Set its Initial Request Template to [parameters.json](parameters.json): your `stagingId`, a Data Exchange definition and an **OPEN** Copy mapping on a Data Exchange source. Set every step's Success condition to `status` **Equals** `Success`.
-4. Switch **Commit After Step** off on steps 10 and 20 and leave it on for step 30. Leave both Next Step fields at 0 on all three. Set step 10's Result Log Paths to `entryNo,lineCount,fieldCount`.
+4. Switch **Commit After Step** off on steps 10 and 20 and leave it on for step 30. Leave both Next Step fields at 0 on all three. Set the Result Log Paths as in the table: Attachments answers inside `data`, so the import step maps `data.entryNo>entryNo`.
 5. Start it with `Orchestrator.Playbook.Run`, or `Orchestrator.Playbook.Enqueue` / `.Schedule` for a long import (up to Atomic Max Rows, default 100,000).
 
 | Step | Description (en-US / is-IS) | Message type | Template | Commit After Step | Result Log Paths | Next success / failure |
 |---|---|---|---|---|---|---|
-| 10 | Import the staged file / Flytja inn skrá úr biðgeymslu | `DataExchange.Import.Run` | [step10.json](step10.json) | No | `entryNo,lineCount,fieldCount` | 20 / 0 |
-| 20 | Copy the entry atomically / Afrita færsluna í einu lagi | `Orchestrator.CopyMapping.Run` | [step20.json](step20.json) | No | `counts.inserted,counts.modified,counts.skipped,counts.failed` | 30 / 0 |
-| 30 | Remove the parsed entry / Eyða innlesinni færslu | `DataExchange.Entry.Delete` | [step30.json](step30.json) | Yes (group end, the only commit) | `entryNo` | 0 / 0 |
+| 10 | Import the staged file / Flytja inn skrá úr biðgeymslu | `DataExchange.Import.Run` | [step10.json](step10.json) | No | `data.entryNo>entryNo,data.lineCount>lineCount,data.fieldCount>fieldCount` | 20 / 0 |
+| 20 | Copy the entry atomically / Afrita færsluna í einu lagi | `Orchestrator.CopyMapping.Run` | [step20.json](step20.json) | No | `counts.inserted>inserted,counts.modified>modified,counts.skipped>skipped,counts.failed>failed` | 30 / 0 |
+| 30 | Remove the parsed entry / Eyða innlesinni færslu | `DataExchange.Entry.Delete` | [step30.json](step30.json) | Yes (group end, the only commit) | none | 0 / 0 |
 
 The three steps are one commit group. Nothing commits before step 30 ends, so any failure rolls back the target rows and the parsed entry, and the uploaded file stays staged: fix the file or the mapping and run again. A failed run ends **Failed**; the step log, written after the rollback, carries the error code, target field, source column and up to 20 line numbers, never cell values.
 

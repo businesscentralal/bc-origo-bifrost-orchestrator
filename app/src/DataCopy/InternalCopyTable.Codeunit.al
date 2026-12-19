@@ -56,6 +56,7 @@ codeunit 10035624 "Internal Copy Table ori" implements "Copy Table Data Transfer
         InGroupWrite: Boolean;
         WriteLeakArmed: Boolean;
         IssueLineTxt: Label '%1 (target field %2, source field %3): %4 row(s)', Comment = '%1 = issue code, %2 = target field no., %3 = source field no., %4 = count, is-IS=%1 (markreitur %2, upprunareitur %3): %4 færslur';
+        IssueLinesTxt: Label ', lines %1', Comment = '%1 = up to 20 line numbers, is-IS=, línur %1';
         GroupTrialFailedErr: Label 'The atomic copy failed its trial pass and wrote nothing: %1.', Comment = '%1 = aggregate issues, is-IS=Heildarafritunin féll á prófun og engu var skrifað: %1.';
         WriteLeakErr: Label 'The atomic copy write failed and was rolled back: %1 (target field %2, source field %3).', Comment = '%1 = issue code, %2 = target field no., %3 = source field no., is-IS=Heildarskriftin mistókst og var afturkölluð: %1 (markreitur %2, upprunareitur %3).';
         VersionTok: Label 'ORI-VERSION=', Locked = true;
@@ -383,6 +384,8 @@ codeunit 10035624 "Internal Copy Table ori" implements "Copy Table Data Transfer
                 if IssueText <> '' then
                     IssueText += '; ';
                 IssueText += StrSubstNo(IssueLineTxt, Format(TempIssues.Code), TempIssues."Target Field No.", TempIssues."Source Field No.", TempIssues."Count");
+                if TempIssues."Sample Lines" <> '' then
+                    IssueText += StrSubstNo(IssueLinesTxt, TempIssues."Sample Lines");
             until TempIssues.Next() = 0;
             Error(GroupTrialFailedErr, IssueText);
         end;
