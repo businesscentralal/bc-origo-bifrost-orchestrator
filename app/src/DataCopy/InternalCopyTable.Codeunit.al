@@ -589,6 +589,16 @@ codeunit 10035624 "Internal Copy Table ori" implements "Copy Table Data Transfer
         CopyRun."Finished At" := CurrentDateTime();
         CopyRun.Modify();
         WorkMapping."Last Copy Time" := CurrentDateTime();
+        SaveWorkMapping();
+    end;
+
+    local procedure SaveWorkMapping()
+    var
+        Stored: Record "Copy Table Mapping ori";
+    begin
+        // The atomic override is for this run only (#355 AC7): the mapping keeps its stored Atomic.
+        Stored.Get(WorkMapping.ID);
+        WorkMapping.Atomic := Stored.Atomic;
         WorkMapping.Modify(false);
     end;
 
@@ -1118,7 +1128,7 @@ codeunit 10035624 "Internal Copy Table ori" implements "Copy Table Data Transfer
         end;
         if WorkMode = 'finish' then begin
             WorkMapping."Last Copy Time" := CurrentDateTime();
-            WorkMapping.Modify(false);
+            SaveWorkMapping();
             CopyRun.Get(WorkRunId);
             CopyRun.Status := CopyRun.Status::Completed;
             CopyRun."Finished At" := CurrentDateTime();

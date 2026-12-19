@@ -27,11 +27,47 @@
           <note from="Developer" annotates="general" priority="2">is-IS=Dálkabuffer afritunar</note>
           <note from="Xliff Generator" annotates="general" priority="3">Table Copy Column Buffer ori - Property Caption</note>
         </trans-unit>
+        <trans-unit id="Table 3071851449 - Field 2387074681 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Specifies a temporary boolean parameter.</source>
+          <target>Tilgreinir rökgildi tímabundins viðfangs.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Tilgreinir rökgildi tímabundins viðfangs.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table Copy Column Buffer ori - Field Boolean Value - Property ToolTip</note>
+        </trans-unit>
+        <trans-unit id="Table 3071851449 - Field 2387074681 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Boolean Value</source>
+          <target>Rökgildi</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Rökgildi</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table Copy Column Buffer ori - Field Boolean Value - Property Caption</note>
+        </trans-unit>
         <trans-unit id="Table 3071851449 - Field 1389794395 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
           <source>Column No.</source>
           <target>Dálkanúmer</target>
           <note from="Developer" annotates="general" priority="2">is-IS=Dálkanúmer</note>
           <note from="Xliff Generator" annotates="general" priority="3">Table Copy Column Buffer ori - Field Column No. - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Table 3071851449 - Field 3301323505 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Specifies a temporary ISO date parameter.</source>
+          <target>Tilgreinir ISO dagsetningu tímabundins viðfangs.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Tilgreinir ISO dagsetningu tímabundins viðfangs.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table Copy Column Buffer ori - Field Date Value - Property ToolTip</note>
+        </trans-unit>
+        <trans-unit id="Table 3071851449 - Field 3301323505 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Date Value</source>
+          <target>Dagsetning</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Dagsetning</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table Copy Column Buffer ori - Field Date Value - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Table 3071851449 - Field 2272340397 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Specifies a temporary numeric parameter.</source>
+          <target>Tilgreinir tölugildi tímabundins viðfangs.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Tilgreinir tölugildi tímabundins viðfangs.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table Copy Column Buffer ori - Field Number - Property ToolTip</note>
+        </trans-unit>
+        <trans-unit id="Table 3071851449 - Field 2272340397 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Number</source>
+          <target>Tala</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Tala</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table Copy Column Buffer ori - Field Number - Property Caption</note>
         </trans-unit>
         <trans-unit id="Table 3071851449 - Field 2115749376 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
           <source>Overflow</source>
@@ -50,6 +86,18 @@
           <target>Gildi (blob)</target>
           <note from="Developer" annotates="general" priority="2">is-IS=Gildi (blob)</note>
           <note from="Xliff Generator" annotates="general" priority="3">Table Copy Column Buffer ori - Field Value Blob - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Table 3071851449 - Field 2083747942 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Specifies a temporary integer parameter.</source>
+          <target>Tilgreinir heiltölu tímabundins viðfangs.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Tilgreinir heiltölu tímabundins viðfangs.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table Copy Column Buffer ori - Field Whole Number - Property ToolTip</note>
+        </trans-unit>
+        <trans-unit id="Table 3071851449 - Field 2083747942 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Whole Number</source>
+          <target>Heiltala</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Heiltala</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table Copy Column Buffer ori - Field Whole Number - Property Caption</note>
         </trans-unit>
         <trans-unit id="Table 3946899753 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
           <source>Copy Field Mapping</source>
@@ -105,6 +153,18 @@
           <note from="Developer" annotates="general" priority="2">is-IS=Er hluti af frumlykli</note>
           <note from="Xliff Generator" annotates="general" priority="3">Table Copy Field Mapping ori - Field Is Part Of Primary Key - Property Caption</note>
         </trans-unit>
+        <trans-unit id="Table 3946899753 - Field 3960474666 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Specifies the case-insensitive parameter name supplied by the caller or playbook. Parameter values are never included in refusals.</source>
+          <target>Tilgreinir heiti viðfangs frá kallanda eða leikbók án tillits til hástafa. Gildi viðfanga birtast aldrei í höfnunum.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Tilgreinir heiti viðfangs frá kallanda eða leikbók án tillits til hástafa. Gildi viðfanga birtast aldrei í höfnunum.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table Copy Field Mapping ori - Field Parameter Name - Property ToolTip</note>
+        </trans-unit>
+        <trans-unit id="Table 3946899753 - Field 3960474666 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Parameter Name</source>
+          <target>Heiti viðfangs</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Heiti viðfangs</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table Copy Field Mapping ori - Field Parameter Name - Property Caption</note>
+        </trans-unit>
         <trans-unit id="Table 3946899753 - Field 4163973499 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
           <source>Specifies the value of the Source Field Caption field.</source>
           <target>Tilgreinir gildi reitsins reitatexti upprunastaðar.</target>
@@ -146,6 +206,18 @@
           <target>Umbreytingarregla</target>
           <note from="Developer" annotates="general" priority="2">is-IS=Umbreytingarregla</note>
           <note from="Xliff Generator" annotates="general" priority="3">Table Copy Field Mapping ori - Field Transformation Rule - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Table 3946899753 - Field 2029927714 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Specifies whether the value comes from a source field or a run parameter.</source>
+          <target>Tilgreinir hvort gildið kemur úr upprunareit eða keyrsluviðfangi.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Tilgreinir hvort gildið kemur úr upprunareit eða keyrsluviðfangi.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table Copy Field Mapping ori - Field Value Source - Property ToolTip</note>
+        </trans-unit>
+        <trans-unit id="Table 3946899753 - Field 2029927714 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Value Source</source>
+          <target>Uppruni gildis</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Uppruni gildis</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table Copy Field Mapping ori - Field Value Source - Property Caption</note>
         </trans-unit>
         <trans-unit id="Table 2545924607 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
           <source>Copy Field Rule</source>
@@ -279,6 +351,18 @@
           <note from="Developer" annotates="general" priority="2">is-IS=Vörpunarkenni</note>
           <note from="Xliff Generator" annotates="general" priority="3">Table Copy Field Rule ori - Field Mapping ID - Property Caption</note>
         </trans-unit>
+        <trans-unit id="Table 2545924607 - Field 3960474666 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Specifies the case-insensitive parameter name supplied by the caller or playbook. Parameter values are never included in refusals.</source>
+          <target>Tilgreinir heiti viðfangs frá kallanda eða leikbók án tillits til hástafa. Gildi viðfanga birtast aldrei í höfnunum.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Tilgreinir heiti viðfangs frá kallanda eða leikbók án tillits til hástafa. Gildi viðfanga birtast aldrei í höfnunum.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table Copy Field Rule ori - Field Parameter Name - Property ToolTip</note>
+        </trans-unit>
+        <trans-unit id="Table 2545924607 - Field 3960474666 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Parameter Name</source>
+          <target>Heiti viðfangs</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Heiti viðfangs</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table Copy Field Rule ori - Field Parameter Name - Property Caption</note>
+        </trans-unit>
         <trans-unit id="Table 2545924607 - Field 903149378 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
           <source>Specifies whether the Parse transform reads the text in the invariant wire syntax or with an explicit pattern.</source>
           <target>Tilgreinir hvort Þátta-umbreytingin les textann á óháðu sniði eða með tilteknu mynstri.</target>
@@ -386,6 +470,18 @@
           <target>Kóði gildavörpunar</target>
           <note from="Developer" annotates="general" priority="2">is-IS=Kóði gildavörpunar</note>
           <note from="Xliff Generator" annotates="general" priority="3">Table Copy Field Rule ori - Field Value Map Code - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Table 2545924607 - Field 2029927714 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Specifies whether the value comes from a source field or a run parameter.</source>
+          <target>Tilgreinir hvort gildið kemur úr upprunareit eða keyrsluviðfangi.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Tilgreinir hvort gildið kemur úr upprunareit eða keyrsluviðfangi.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table Copy Field Rule ori - Field Value Source - Property ToolTip</note>
+        </trans-unit>
+        <trans-unit id="Table 2545924607 - Field 2029927714 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Value Source</source>
+          <target>Uppruni gildis</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Uppruni gildis</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table Copy Field Rule ori - Field Value Source - Property Caption</note>
         </trans-unit>
         <trans-unit id="Table 1665633078 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
           <source>Copy Key Map</source>
@@ -813,6 +909,18 @@
           <note from="Developer" annotates="general" priority="2">is-IS=Gagnasnið mátskóti</note>
           <note from="Xliff Generator" annotates="general" priority="3">Table Copy Table Mapping ori - Field Data Template Code - Property Caption</note>
         </trans-unit>
+        <trans-unit id="Table 4188658997 - Field 1328003063 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Specifies that copied source rows are deleted with triggers after all copies succeed. Requires atomic Table source and UpdLock.</source>
+          <target>Tilgreinir að afrituðum upprunafærslum sé eytt með kveikjum eftir að öll afritun tekst. Krefst heildarkeyrslu úr töflu og UpdLock.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Tilgreinir að afrituðum upprunafærslum sé eytt með kveikjum eftir að öll afritun tekst. Krefst heildarkeyrslu úr töflu og UpdLock.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table Copy Table Mapping ori - Field Delete Source After Copy - Property ToolTip</note>
+        </trans-unit>
+        <trans-unit id="Table 4188658997 - Field 1328003063 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Delete Source After Copy</source>
+          <target>Eyða uppruna eftir afritun</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Eyða uppruna eftir afritun</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table Copy Table Mapping ori - Field Delete Source After Copy - Property Caption</note>
+        </trans-unit>
         <trans-unit id="Table 4188658997 - Field 3461834954 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
           <source>Specifies description for this mapping.</source>
           <target>Tilgreinir lýsing fyrir þessa vörpun.</target>
@@ -986,6 +1094,18 @@
           <target>Tegund upprunagagna</target>
           <note from="Developer" annotates="general" priority="2">is-IS=Tegund upprunagagna</note>
           <note from="Xliff Generator" annotates="general" priority="3">Table Copy Table Mapping ori - Field Source Kind - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Table 4188658997 - Field 760946597 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Specifies source read isolation. Default uses UpdLock when deleting source rows. Weaker isolation is refused for deletion.</source>
+          <target>Tilgreinir einangrun upprunalestrar. Sjálfgefið notar UpdLock þegar upprunafærslum er eytt. Veikari einangrun er hafnað við eyðingu.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Tilgreinir einangrun upprunalestrar. Sjálfgefið notar UpdLock þegar upprunafærslum er eytt. Veikari einangrun er hafnað við eyðingu.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table Copy Table Mapping ori - Field Source Read Isolation - Property ToolTip</note>
+        </trans-unit>
+        <trans-unit id="Table 4188658997 - Field 760946597 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Source Read Isolation</source>
+          <target>Einangrun upprunalestrar</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Einangrun upprunalestrar</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table Copy Table Mapping ori - Field Source Read Isolation - Property Caption</note>
         </trans-unit>
         <trans-unit id="Table 4188658997 - Field 3793209967 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
           <source>Specifies the value of the Source Table Caption field.</source>
@@ -2733,6 +2853,18 @@
           <note from="Developer" annotates="general" priority="2">is-IS=Samantekt</note>
           <note from="Xliff Generator" annotates="general" priority="3">Table Table Data Row ori - Field Summary - Property Caption</note>
         </trans-unit>
+        <trans-unit id="Codeunit 930437311 - NamedType 4087415185" size-unit="char" translate="yes" xml:space="preserve">
+          <source>SourceChanged: 1 row(s); the transaction was rolled back.</source>
+          <target>SourceChanged: 1 færsla; færslunni var bakkað.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=SourceChanged: 1 færsla; færslunni var bakkað.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Copy Delete Registry ori - NamedType ChangedErr</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 930437311 - NamedType 3809572143" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Trigger: 1 row(s); the transaction was rolled back.</source>
+          <target>Trigger: 1 færsla; færslunni var bakkað.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Trigger: 1 færsla; færslunni var bakkað.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Copy Delete Registry ori - NamedType TriggerErr</note>
+        </trans-unit>
         <trans-unit id="Codeunit 2714072262 - Method 4077369804 - NamedType 3569966352" size-unit="char" translate="yes" xml:space="preserve">
           <source>Enqueue a copy mapping as a job queue job that runs as you.</source>
           <target>Setja afritunarvörpun í vinnsluröð sem keyrir sem þú.</target>
@@ -3087,6 +3219,24 @@
           <note from="Developer" annotates="general" priority="2">is-IS=heil tala</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit Copy Msg Common ori - NamedType WholeNumberTok</note>
         </trans-unit>
+        <trans-unit id="Codeunit 790225063 - Method 220060749 - NamedType 1788906502" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Posting uses Delete Source After Copy on an atomic Table mapping. Source Read Isolation Default means UpdLock; weaker isolation is refused at save and run time. The caller needs delete permission and protected tables stay refused. Preview returns wouldDelete and never deletes or holds update locks; Enqueue and Data Exchange sources cannot delete. Run accepts parameters, an object of named text, number, boolean or ISO yyyy-MM-dd date strings. Names are case-insensitive identifiers; duplicates differing only by case and unused names are ParameterUnknown, missing names ParameterMissing, and assignment or transformation failures ParameterType. Refusals name the parameter, never its value. Playbook references and inputs resolve when each member request is built; validation finishes before that member writes, and a failure rolls earlier members back. Put parent mappings before child mappings in one Commit After Step group. Copies finish first, then copied source rows are deleted in reverse member order with Delete(true) before the one group commit. A missing row or changed SystemRowVersion fails with SourceChanged. Direct atomic Run may delete before its own commit. Omit Commit requires the group runner to own the pending-delete registry. Posting requires Validate Fields and both write triggers, with no field rule disabling validation. Fields validate in mapping order. A Commit in another app subscriber is outside the transaction guarantee: rows written before that commit remain if a later operation fails.</source>
+          <target>Bókun notar Eyða uppruna eftir afritun í heildarkeyrslu úr töflu. Sjálfgefin einangrun er UpdLock; veikari einangrun er hafnað við vistun og keyrslu. Kallandi þarf eyðingarheimild og vernduðum töflum er áfram hafnað. Forskoðun skilar wouldDelete og eyðir aldrei eða heldur uppfærslulásum; biðraðakeyrsla og gagnaskiptauppruni geta ekki eytt. Keyrsla tekur parameters, hlut með nefndum texta-, tölu-, rökgildis- eða ISO yyyy-MM-dd dagsetningargildum. Heiti eru auðkenni án tillits til hástafa; tvítekin eða ónotuð heiti gefa ParameterUnknown, vantar heiti gefur ParameterMissing og röng umbreyting eða úthlutun gefur ParameterType. Höfnun nefnir viðfangið en aldrei gildið. Tilvísanir leikbókar og inntök leysast þegar beiðni hvers hluta er búin til; sannprófun lýkur áður en sá hluti skrifar og villa bakfærir fyrri hluta. Settu foreldravarpanir á undan barnavörpunum í einum hópi með Bóka eftir skref. Allri afritun lýkur fyrst, síðan er afrituðum upprunafærslum eytt í öfugri röð hluta með Delete(true) fyrir eina staðfestingu hópsins. Vöntun eða breytt SystemRowVersion gefur SourceChanged. Bein heildarkeyrsla má eyða fyrir sína staðfestingu. Omit Commit krefst þess að hópkeyrir eigi eyðingarskrána. Bókun krefst Sannprófa reiti og beggja skrifkveikja og reitaregla má ekki slökkva á sannprófun. Reitir eru sannprófaðir í röð vörpunar. Commit í áskrifanda annars apps er utan færslutryggingarinnar: áður skrifaðar færslur verða eftir ef síðari aðgerð bregst.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Bókun notar Eyða uppruna eftir afritun í heildarkeyrslu úr töflu. Sjálfgefin einangrun er UpdLock; veikari einangrun er hafnað við vistun og keyrslu. Kallandi þarf eyðingarheimild og vernduðum töflum er áfram hafnað. Forskoðun skilar wouldDelete og eyðir aldrei eða heldur uppfærslulásum; biðraðakeyrsla og gagnaskiptauppruni geta ekki eytt. Keyrsla tekur parameters, hlut með nefndum texta-, tölu-, rökgildis- eða ISO yyyy-MM-dd dagsetningargildum. Heiti eru auðkenni án tillits til hástafa; tvítekin eða ónotuð heiti gefa ParameterUnknown, vantar heiti gefur ParameterMissing og röng umbreyting eða úthlutun gefur ParameterType. Höfnun nefnir viðfangið en aldrei gildið. Tilvísanir leikbókar og inntök leysast þegar beiðni hvers hluta er búin til; sannprófun lýkur áður en sá hluti skrifar og villa bakfærir fyrri hluta. Settu foreldravarpanir á undan barnavörpunum í einum hópi með Bóka eftir skref. Allri afritun lýkur fyrst, síðan er afrituðum upprunafærslum eytt í öfugri röð hluta með Delete(true) fyrir eina staðfestingu hópsins. Vöntun eða breytt SystemRowVersion gefur SourceChanged. Bein heildarkeyrsla má eyða fyrir sína staðfestingu. Omit Commit krefst þess að hópkeyrir eigi eyðingarskrána. Bókun krefst Sannprófa reiti og beggja skrifkveikja og reitaregla má ekki slökkva á sannprófun. Reitir eru sannprófaðir í röð vörpunar. Commit í áskrifanda annars apps er utan færslutryggingarinnar: áður skrifaðar færslur verða eftir ef síðari aðgerð bregst.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Copy Msg Common ori - Method PostingNotes - NamedType PostingLbl</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 790225063 - Method 2928083116 - NamedType 2191129744" size-unit="char" translate="yes" xml:space="preserve">
+          <source>%1: parameter %2 was refused; nothing was written.</source>
+          <target>%1: viðfangi %2 var hafnað; engu var skrifað.</target>
+          <note from="Developer" annotates="general" priority="2">%1 = code, %2 = parameter name, is-IS=%1: viðfangi %2 var hafnað; engu var skrifað.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Copy Msg Common ori - Method ReadParameters - NamedType ParameterErr</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 790225063 - Method 2928083116 - NamedType 3280936728" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Supply exactly the named scalar parameters with the types required by their transformations and target fields.</source>
+          <target>Sendu nákvæmlega skráð einföld viðföng með þeim tegundum sem umbreytingar og markreitir krefjast.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Sendu nákvæmlega skráð einföld viðföng með þeim tegundum sem umbreytingar og markreitir krefjast.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Copy Msg Common ori - Method ReadParameters - NamedType ParameterNextLbl</note>
+        </trans-unit>
         <trans-unit id="Codeunit 790225063 - Method 3194258531 - NamedType 2836870124" size-unit="char" translate="yes" xml:space="preserve">
           <source>The filtered source exceeds Atomic Max Rows.</source>
           <target>Síaðar upprunafærslur fara yfir hámark heildarkeyrslu.</target>
@@ -3387,6 +3537,54 @@
           <note from="Developer" annotates="general" priority="2">is-IS=Veldu viðtökureit af einni af þessum gerðum eða notaðu Copy fyrir texta.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit Copy Parse ori - NamedType UnsupportedTargetNextLbl</note>
         </trans-unit>
+        <trans-unit id="Codeunit 1567124894 - NamedType 461884314" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Case-insensitive named scalar parameters; dates use ISO yyyy-MM-dd. Each member validates its parameters through the normal transforms before writing.</source>
+          <target>Nefnd einföld viðföng án tillits til hástafa; dagsetningar nota ISO yyyy-MM-dd. Hver hluti sannprófar viðföng sín með venjulegum umbreytingum áður en skrifað er.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Nefnd einföld viðföng án tillits til hástafa; dagsetningar nota ISO yyyy-MM-dd. Hver hluti sannprófar viðföng sín með venjulegum umbreytingum áður en skrifað er.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Copy Preview Msg ori - NamedType PostingText1Lbl</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 1567124894 - NamedType 4240383351" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Source rows in expectedCount scope when Delete Source After Copy is on, otherwise zero. Preview deletes nothing.</source>
+          <target>Upprunafærslur innan expectedCount þegar kveikt er á Eyða uppruna eftir afritun, annars núll. Forskoðun eyðir engu.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Upprunafærslur innan expectedCount þegar kveikt er á Eyða uppruna eftir afritun, annars núll. Forskoðun eyðir engu.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Copy Preview Msg ori - NamedType PostingText2Lbl</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 1567124894 - NamedType 3045443032" size-unit="char" translate="yes" xml:space="preserve">
+          <source>ParameterMissing / ParameterUnknown / ParameterType: parameter name only; nothing was written.</source>
+          <target>ParameterMissing / ParameterUnknown / ParameterType: aðeins heiti viðfangs; engu var skrifað.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=ParameterMissing / ParameterUnknown / ParameterType: aðeins heiti viðfangs; engu var skrifað.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Copy Preview Msg ori - NamedType PostingText3Lbl</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 1567124894 - NamedType 2789821821" size-unit="char" translate="yes" xml:space="preserve">
+          <source>A used scalar parameter is missing, unused or duplicated by case, or cannot pass its normal transform and assignment.</source>
+          <target>Einfalt viðfang vantar, er ónotað eða tvítekið með mismunandi hástöfum, eða stenst ekki venjulega umbreytingu og úthlutun.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Einfalt viðfang vantar, er ónotað eða tvítekið með mismunandi hástöfum, eða stenst ekki venjulega umbreytingu og úthlutun.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Copy Preview Msg ori - NamedType PostingText4Lbl</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 1567124894 - NamedType 1553304798" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Supply exactly the mapping parameters, using JSON scalars and ISO yyyy-MM-dd for dates.</source>
+          <target>Sendu nákvæmlega viðföng vörpunarinnar sem einföld JSON-gildi og ISO yyyy-MM-dd fyrir dagsetningar.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Sendu nákvæmlega viðföng vörpunarinnar sem einföld JSON-gildi og ISO yyyy-MM-dd fyrir dagsetningar.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Copy Preview Msg ori - NamedType PostingText5Lbl</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 1567124894 - NamedType 357255995" size-unit="char" translate="yes" xml:space="preserve">
+          <source>DeleteSourceNotAllowed / SourceChanged: transaction refused or rolled back.</source>
+          <target>DeleteSourceNotAllowed / SourceChanged: færslu hafnað eða bakkað.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=DeleteSourceNotAllowed / SourceChanged: færslu hafnað eða bakkað.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Copy Preview Msg ori - NamedType PostingText6Lbl</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 1567124894 - NamedType 4136863516" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Deletion requires an atomic Table source, UpdLock, delete permission and a group owner under Omit Commit; copied rows must still have their captured SystemRowVersion.</source>
+          <target>Eyðing krefst heildarkeyrslu úr töflu, UpdLock, eyðingarheimildar og eiganda hóps þegar Omit Commit er notað; afritaðar færslur verða enn að hafa skráð SystemRowVersion.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Eyðing krefst heildarkeyrslu úr töflu, UpdLock, eyðingarheimildar og eiganda hóps þegar Omit Commit er notað; afritaðar færslur verða enn að hafa skráð SystemRowVersion.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Copy Preview Msg ori - NamedType PostingText7Lbl</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 1567124894 - NamedType 153564209" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Keep deletion atomic, put parent copies before child copies in the group, and investigate source subscribers before retrying.</source>
+          <target>Hafðu eyðingu í heildarkeyrslu, settu foreldraafritun á undan barnaafritun í hópnum og skoðaðu áskrifendur upprunans áður en reynt er aftur.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Hafðu eyðingu í heildarkeyrslu, settu foreldraafritun á undan barnaafritun í hópnum og skoðaðu áskrifendur upprunans áður en reynt er aftur.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Copy Preview Msg ori - NamedType PostingText8Lbl</note>
+        </trans-unit>
         <trans-unit id="Codeunit 1567124894 - Method 4077369804 - NamedType 3569966352" size-unit="char" translate="yes" xml:space="preserve">
           <source>Preview a copy mapping: counts, issues and version, no row values.</source>
           <target>Forskoða afritunarvörpun: fjölda, villur og útgáfu, engin gildi.</target>
@@ -3488,6 +3686,48 @@
           <target>Lestu afritunarkeyrslu sem þú átt eftir runId, eða síðustu N keyrslur vörpunar sem þú átt: stöðu, fjölda, villur, framvindu og tímalengd. Lesaðgerð.</target>
           <note from="Developer" annotates="general" priority="2">is-IS=Lestu afritunarkeyrslu sem þú átt eftir runId, eða síðustu N keyrslur vörpunar sem þú átt: stöðu, fjölda, villur, framvindu og tímalengd. Lesaðgerð.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit Copy Run Get Msg ori - Method GetSelectionDescription - NamedType SelectionLbl</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 1602110963 - NamedType 461884314" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Case-insensitive named scalar parameters; dates use ISO yyyy-MM-dd. Each member validates its parameters through the normal transforms before writing.</source>
+          <target>Nefnd einföld viðföng án tillits til hástafa; dagsetningar nota ISO yyyy-MM-dd. Hver hluti sannprófar viðföng sín með venjulegum umbreytingum áður en skrifað er.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Nefnd einföld viðföng án tillits til hástafa; dagsetningar nota ISO yyyy-MM-dd. Hver hluti sannprófar viðföng sín með venjulegum umbreytingum áður en skrifað er.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Copy Run Msg ori - NamedType PostingText1Lbl</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 1602110963 - NamedType 3045443032" size-unit="char" translate="yes" xml:space="preserve">
+          <source>ParameterMissing / ParameterUnknown / ParameterType: parameter name only; nothing was written.</source>
+          <target>ParameterMissing / ParameterUnknown / ParameterType: aðeins heiti viðfangs; engu var skrifað.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=ParameterMissing / ParameterUnknown / ParameterType: aðeins heiti viðfangs; engu var skrifað.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Copy Run Msg ori - NamedType PostingText3Lbl</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 1602110963 - NamedType 2789821821" size-unit="char" translate="yes" xml:space="preserve">
+          <source>A used scalar parameter is missing, unused or duplicated by case, or cannot pass its normal transform and assignment.</source>
+          <target>Einfalt viðfang vantar, er ónotað eða tvítekið með mismunandi hástöfum, eða stenst ekki venjulega umbreytingu og úthlutun.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Einfalt viðfang vantar, er ónotað eða tvítekið með mismunandi hástöfum, eða stenst ekki venjulega umbreytingu og úthlutun.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Copy Run Msg ori - NamedType PostingText4Lbl</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 1602110963 - NamedType 1553304798" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Supply exactly the mapping parameters, using JSON scalars and ISO yyyy-MM-dd for dates.</source>
+          <target>Sendu nákvæmlega viðföng vörpunarinnar sem einföld JSON-gildi og ISO yyyy-MM-dd fyrir dagsetningar.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Sendu nákvæmlega viðföng vörpunarinnar sem einföld JSON-gildi og ISO yyyy-MM-dd fyrir dagsetningar.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Copy Run Msg ori - NamedType PostingText5Lbl</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 1602110963 - NamedType 357255995" size-unit="char" translate="yes" xml:space="preserve">
+          <source>DeleteSourceNotAllowed / SourceChanged: transaction refused or rolled back.</source>
+          <target>DeleteSourceNotAllowed / SourceChanged: færslu hafnað eða bakkað.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=DeleteSourceNotAllowed / SourceChanged: færslu hafnað eða bakkað.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Copy Run Msg ori - NamedType PostingText6Lbl</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 1602110963 - NamedType 4136863516" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Deletion requires an atomic Table source, UpdLock, delete permission and a group owner under Omit Commit; copied rows must still have their captured SystemRowVersion.</source>
+          <target>Eyðing krefst heildarkeyrslu úr töflu, UpdLock, eyðingarheimildar og eiganda hóps þegar Omit Commit er notað; afritaðar færslur verða enn að hafa skráð SystemRowVersion.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Eyðing krefst heildarkeyrslu úr töflu, UpdLock, eyðingarheimildar og eiganda hóps þegar Omit Commit er notað; afritaðar færslur verða enn að hafa skráð SystemRowVersion.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Copy Run Msg ori - NamedType PostingText7Lbl</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 1602110963 - NamedType 153564209" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Keep deletion atomic, put parent copies before child copies in the group, and investigate source subscribers before retrying.</source>
+          <target>Hafðu eyðingu í heildarkeyrslu, settu foreldraafritun á undan barnaafritun í hópnum og skoðaðu áskrifendur upprunans áður en reynt er aftur.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Hafðu eyðingu í heildarkeyrslu, settu foreldraafritun á undan barnaafritun í hópnum og skoðaðu áskrifendur upprunans áður en reynt er aftur.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Copy Run Msg ori - NamedType PostingText8Lbl</note>
         </trans-unit>
         <trans-unit id="Codeunit 1602110963 - Method 4077369804 - NamedType 3569966352" size-unit="char" translate="yes" xml:space="preserve">
           <source>Run a copy mapping in the foreground (up to 5000 source rows unless the call comes through the dispatcher, a playbook step or MCP). An outer timeout still applies.</source>
@@ -5642,6 +5882,18 @@
           <target>Veldu studda tegund keðjuskrefs.</target>
           <note from="Developer" annotates="general" priority="2">is-IS=Veldu studda tegund keðjuskrefs.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit Playbook Verify Step ori - NamedType UnsupportedKindErr</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 3345492096 - Method 3352091485 - NamedType 2845165943" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Step %1 deletes copied source rows and must be an atomic member of a Commit After Step group.</source>
+          <target>Skref %1 eyðir afrituðum upprunafærslum og verður að vera heildarkeyrsluhluti í hópi með Bóka eftir skref.</target>
+          <note from="Developer" annotates="general" priority="2">%1 = step no, is-IS=Skref %1 eyðir afrituðum upprunafærslum og verður að vera heildarkeyrsluhluti í hópi með Bóka eftir skref.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Playbook Verify Step ori - Method CheckPostingCopy - NamedType PostingErr</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 3345492096 - Method 3352091485 - NamedType 3261212015" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Put parent copies before child copies in one group. Turn Commit After Step off except on its last member and keep every deleting copy atomic.</source>
+          <target>Settu foreldraafritun á undan barnaafritun í einum hópi. Slökktu á Bóka eftir skref nema á síðasta hluta og hafðu alla afritun með eyðingu sem heildarkeyrslu.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Settu foreldraafritun á undan barnaafritun í einum hópi. Slökktu á Bóka eftir skref nema á síðasta hluta og hafðu alla afritun með eyðingu sem heildarkeyrslu.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Playbook Verify Step ori - Method CheckPostingCopy - NamedType PostingNextLbl</note>
         </trans-unit>
         <trans-unit id="Codeunit 2653460954 - NamedType 986805997" size-unit="char" translate="yes" xml:space="preserve">
           <source>Ask step %1 has a Success or Error condition on data but no responseSchema. A structured verdict requires a response schema.</source>
@@ -14361,6 +14613,12 @@
           <note from="Developer" annotates="general" priority="2">is-IS=Gildabreyting</note>
           <note from="Xliff Generator" annotates="general" priority="3">Enum Copy Issue Code ori - EnumValue Conversion - Property Caption</note>
         </trans-unit>
+        <trans-unit id="Enum 3282259055 - EnumValue 1703915595 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>DeleteSourceNotAllowed</source>
+          <target>Eyðing uppruna ekki leyfð</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Eyðing uppruna ekki leyfð</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Enum Copy Issue Code ori - EnumValue DeleteSourceNotAllowed - Property Caption</note>
+        </trans-unit>
         <trans-unit id="Enum 3282259055 - EnumValue 360332196 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
           <source>DuplicateKey</source>
           <target>Tvítekinn lykill</target>
@@ -14409,6 +14667,24 @@
           <note from="Developer" annotates="general" priority="2">is-IS=Opin færsla</note>
           <note from="Xliff Generator" annotates="general" priority="3">Enum Copy Issue Code ori - EnumValue OpenTransaction - Property Caption</note>
         </trans-unit>
+        <trans-unit id="Enum 3282259055 - EnumValue 510033287 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>ParameterMissing</source>
+          <target>Viðfang vantar</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Viðfang vantar</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Enum Copy Issue Code ori - EnumValue ParameterMissing - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Enum 3282259055 - EnumValue 1151238403 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>ParameterType</source>
+          <target>Tegund viðfangs</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Tegund viðfangs</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Enum Copy Issue Code ori - EnumValue ParameterType - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Enum 3282259055 - EnumValue 832522763 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>ParameterUnknown</source>
+          <target>Óþekkt viðfang</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Óþekkt viðfang</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Enum Copy Issue Code ori - EnumValue ParameterUnknown - Property Caption</note>
+        </trans-unit>
         <trans-unit id="Enum 3282259055 - EnumValue 1409868426 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
           <source>ParseFailed</source>
           <target>Þáttun mistókst</target>
@@ -14432,6 +14708,12 @@
           <target>Uppsetningarhamur nauðsynlegur</target>
           <note from="Developer" annotates="general" priority="2">is-IS=Uppsetningarhamur nauðsynlegur</note>
           <note from="Xliff Generator" annotates="general" priority="3">Enum Copy Issue Code ori - EnumValue SetupModeRequired - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Enum 3282259055 - EnumValue 1900231825 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>SourceChanged</source>
+          <target>Uppruni breyttur</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Uppruni breyttur</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Enum Copy Issue Code ori - EnumValue SourceChanged - Property Caption</note>
         </trans-unit>
         <trans-unit id="Enum 3282259055 - EnumValue 3570832196 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
           <source>Trigger</source>
@@ -14498,6 +14780,30 @@
           <target>Mynstur</target>
           <note from="Developer" annotates="general" priority="2">is-IS=Mynstur</note>
           <note from="Xliff Generator" annotates="general" priority="3">Enum Copy Parse Format ori - EnumValue Pattern - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Enum 2463279177 - EnumValue 1383905037 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Default</source>
+          <target>Sjálfgefið</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Sjálfgefið</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Enum Copy Read Isolation ori - EnumValue Default - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Enum 2463279177 - EnumValue 953531242 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>ReadCommitted</source>
+          <target>Lesa staðfest</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Lesa staðfest</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Enum Copy Read Isolation ori - EnumValue ReadCommitted - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Enum 2463279177 - EnumValue 1295933801 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>RepeatableRead</source>
+          <target>Endurtekinn lestur</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Endurtekinn lestur</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Enum Copy Read Isolation ori - EnumValue RepeatableRead - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Enum 2463279177 - EnumValue 778984718 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>UpdLock</source>
+          <target>Uppfærslulás</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Uppfærslulás</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Enum Copy Read Isolation ori - EnumValue UpdLock - Property Caption</note>
         </trans-unit>
         <trans-unit id="Enum 1705038328 - EnumValue 3665605423 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
           <source>Completed</source>
@@ -14678,6 +14984,18 @@
           <target>Já</target>
           <note from="Developer" annotates="general" priority="2">is-IS=Já</note>
           <note from="Xliff Generator" annotates="general" priority="3">Enum Copy Validate Override ori - EnumValue Yes - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Enum 2034637665 - EnumValue 1884737638 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Field</source>
+          <target>Reitur</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Reitur</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Enum Copy Value Source ori - EnumValue Field - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Enum 2034637665 - EnumValue 75106347 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Parameter</source>
+          <target>Viðfang</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Viðfang</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Enum Copy Value Source ori - EnumValue Parameter - Property Caption</note>
         </trans-unit>
         <trans-unit id="Enum 1845063620 - EnumValue 1472620112 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
           <source>EMail</source>
@@ -14936,336 +15254,6 @@
           <target>Bifröst töflugögn lestur</target>
           <note from="Developer" annotates="general" priority="2">is-IS=Bifröst töflugögn lestur</note>
           <note from="Xliff Generator" annotates="general" priority="3">PermissionSet BIFROST TblRead ori - Property Caption</note>
-        </trans-unit>
-        <trans-unit id="Table 3071851449 - Field 2387074681 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
-          <source>Specifies a temporary boolean parameter.</source>
-          <target>Tilgreinir rökgildi tímabundins viðfangs.</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=Tilgreinir rökgildi tímabundins viðfangs.</note>
-          <note from="Xliff Generator" annotates="general" priority="3">Table Copy Column Buffer ori - Field Boolean Value - Property ToolTip</note>
-        </trans-unit>
-        <trans-unit id="Table 3071851449 - Field 2387074681 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
-          <source>Boolean Value</source>
-          <target>Rökgildi</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=Rökgildi</note>
-          <note from="Xliff Generator" annotates="general" priority="3">Table Copy Column Buffer ori - Field Boolean Value - Property Caption</note>
-        </trans-unit>
-        <trans-unit id="Table 3071851449 - Field 3301323505 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
-          <source>Specifies a temporary ISO date parameter.</source>
-          <target>Tilgreinir ISO dagsetningu tímabundins viðfangs.</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=Tilgreinir ISO dagsetningu tímabundins viðfangs.</note>
-          <note from="Xliff Generator" annotates="general" priority="3">Table Copy Column Buffer ori - Field Date Value - Property ToolTip</note>
-        </trans-unit>
-        <trans-unit id="Table 3071851449 - Field 3301323505 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
-          <source>Date Value</source>
-          <target>Dagsetning</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=Dagsetning</note>
-          <note from="Xliff Generator" annotates="general" priority="3">Table Copy Column Buffer ori - Field Date Value - Property Caption</note>
-        </trans-unit>
-        <trans-unit id="Table 3071851449 - Field 2272340397 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
-          <source>Specifies a temporary numeric parameter.</source>
-          <target>Tilgreinir tölugildi tímabundins viðfangs.</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=Tilgreinir tölugildi tímabundins viðfangs.</note>
-          <note from="Xliff Generator" annotates="general" priority="3">Table Copy Column Buffer ori - Field Number - Property ToolTip</note>
-        </trans-unit>
-        <trans-unit id="Table 3071851449 - Field 2272340397 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
-          <source>Number</source>
-          <target>Tala</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=Tala</note>
-          <note from="Xliff Generator" annotates="general" priority="3">Table Copy Column Buffer ori - Field Number - Property Caption</note>
-        </trans-unit>
-        <trans-unit id="Table 3071851449 - Field 2083747942 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
-          <source>Specifies a temporary integer parameter.</source>
-          <target>Tilgreinir heiltölu tímabundins viðfangs.</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=Tilgreinir heiltölu tímabundins viðfangs.</note>
-          <note from="Xliff Generator" annotates="general" priority="3">Table Copy Column Buffer ori - Field Whole Number - Property ToolTip</note>
-        </trans-unit>
-        <trans-unit id="Table 3071851449 - Field 2083747942 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
-          <source>Whole Number</source>
-          <target>Heiltala</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=Heiltala</note>
-          <note from="Xliff Generator" annotates="general" priority="3">Table Copy Column Buffer ori - Field Whole Number - Property Caption</note>
-        </trans-unit>
-        <trans-unit id="Table 3946899753 - Field 3960474666 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
-          <source>Specifies the case-insensitive parameter name supplied by the caller or playbook. Parameter values are never included in refusals.</source>
-          <target>Tilgreinir heiti viðfangs frá kallanda eða leikbók án tillits til hástafa. Gildi viðfanga birtast aldrei í höfnunum.</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=Tilgreinir heiti viðfangs frá kallanda eða leikbók án tillits til hástafa. Gildi viðfanga birtast aldrei í höfnunum.</note>
-          <note from="Xliff Generator" annotates="general" priority="3">Table Copy Field Mapping ori - Field Parameter Name - Property ToolTip</note>
-        </trans-unit>
-        <trans-unit id="Table 3946899753 - Field 3960474666 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
-          <source>Parameter Name</source>
-          <target>Heiti viðfangs</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=Heiti viðfangs</note>
-          <note from="Xliff Generator" annotates="general" priority="3">Table Copy Field Mapping ori - Field Parameter Name - Property Caption</note>
-        </trans-unit>
-        <trans-unit id="Table 3946899753 - Field 2029927714 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
-          <source>Specifies whether the value comes from a source field or a run parameter.</source>
-          <target>Tilgreinir hvort gildið kemur úr upprunareit eða keyrsluviðfangi.</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=Tilgreinir hvort gildið kemur úr upprunareit eða keyrsluviðfangi.</note>
-          <note from="Xliff Generator" annotates="general" priority="3">Table Copy Field Mapping ori - Field Value Source - Property ToolTip</note>
-        </trans-unit>
-        <trans-unit id="Table 3946899753 - Field 2029927714 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
-          <source>Value Source</source>
-          <target>Uppruni gildis</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=Uppruni gildis</note>
-          <note from="Xliff Generator" annotates="general" priority="3">Table Copy Field Mapping ori - Field Value Source - Property Caption</note>
-        </trans-unit>
-        <trans-unit id="Table 2545924607 - Field 3960474666 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
-          <source>Specifies the case-insensitive parameter name supplied by the caller or playbook. Parameter values are never included in refusals.</source>
-          <target>Tilgreinir heiti viðfangs frá kallanda eða leikbók án tillits til hástafa. Gildi viðfanga birtast aldrei í höfnunum.</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=Tilgreinir heiti viðfangs frá kallanda eða leikbók án tillits til hástafa. Gildi viðfanga birtast aldrei í höfnunum.</note>
-          <note from="Xliff Generator" annotates="general" priority="3">Table Copy Field Rule ori - Field Parameter Name - Property ToolTip</note>
-        </trans-unit>
-        <trans-unit id="Table 2545924607 - Field 3960474666 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
-          <source>Parameter Name</source>
-          <target>Heiti viðfangs</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=Heiti viðfangs</note>
-          <note from="Xliff Generator" annotates="general" priority="3">Table Copy Field Rule ori - Field Parameter Name - Property Caption</note>
-        </trans-unit>
-        <trans-unit id="Table 2545924607 - Field 2029927714 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
-          <source>Specifies whether the value comes from a source field or a run parameter.</source>
-          <target>Tilgreinir hvort gildið kemur úr upprunareit eða keyrsluviðfangi.</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=Tilgreinir hvort gildið kemur úr upprunareit eða keyrsluviðfangi.</note>
-          <note from="Xliff Generator" annotates="general" priority="3">Table Copy Field Rule ori - Field Value Source - Property ToolTip</note>
-        </trans-unit>
-        <trans-unit id="Table 2545924607 - Field 2029927714 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
-          <source>Value Source</source>
-          <target>Uppruni gildis</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=Uppruni gildis</note>
-          <note from="Xliff Generator" annotates="general" priority="3">Table Copy Field Rule ori - Field Value Source - Property Caption</note>
-        </trans-unit>
-        <trans-unit id="Table 4188658997 - Field 1328003063 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
-          <source>Specifies that copied source rows are deleted with triggers after all copies succeed. Requires atomic Table source and UpdLock.</source>
-          <target>Tilgreinir að afrituðum upprunafærslum sé eytt með kveikjum eftir að öll afritun tekst. Krefst heildarkeyrslu úr töflu og UpdLock.</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=Tilgreinir að afrituðum upprunafærslum sé eytt með kveikjum eftir að öll afritun tekst. Krefst heildarkeyrslu úr töflu og UpdLock.</note>
-          <note from="Xliff Generator" annotates="general" priority="3">Table Copy Table Mapping ori - Field Delete Source After Copy - Property ToolTip</note>
-        </trans-unit>
-        <trans-unit id="Table 4188658997 - Field 1328003063 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
-          <source>Delete Source After Copy</source>
-          <target>Eyða uppruna eftir afritun</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=Eyða uppruna eftir afritun</note>
-          <note from="Xliff Generator" annotates="general" priority="3">Table Copy Table Mapping ori - Field Delete Source After Copy - Property Caption</note>
-        </trans-unit>
-        <trans-unit id="Table 4188658997 - Field 760946597 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
-          <source>Specifies source read isolation. Default uses UpdLock when deleting source rows. Weaker isolation is refused for deletion.</source>
-          <target>Tilgreinir einangrun upprunalestrar. Sjálfgefið notar UpdLock þegar upprunafærslum er eytt. Veikari einangrun er hafnað við eyðingu.</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=Tilgreinir einangrun upprunalestrar. Sjálfgefið notar UpdLock þegar upprunafærslum er eytt. Veikari einangrun er hafnað við eyðingu.</note>
-          <note from="Xliff Generator" annotates="general" priority="3">Table Copy Table Mapping ori - Field Source Read Isolation - Property ToolTip</note>
-        </trans-unit>
-        <trans-unit id="Table 4188658997 - Field 760946597 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
-          <source>Source Read Isolation</source>
-          <target>Einangrun upprunalestrar</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=Einangrun upprunalestrar</note>
-          <note from="Xliff Generator" annotates="general" priority="3">Table Copy Table Mapping ori - Field Source Read Isolation - Property Caption</note>
-        </trans-unit>
-        <trans-unit id="Codeunit 930437311 - NamedType 4087415185" size-unit="char" translate="yes" xml:space="preserve">
-          <source>SourceChanged: 1 row(s); the transaction was rolled back.</source>
-          <target>SourceChanged: 1 færsla; færslunni var bakkað.</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=SourceChanged: 1 færsla; færslunni var bakkað.</note>
-          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Copy Delete Registry ori - NamedType ChangedErr</note>
-        </trans-unit>
-        <trans-unit id="Codeunit 930437311 - NamedType 3809572143" size-unit="char" translate="yes" xml:space="preserve">
-          <source>Trigger: 1 row(s); the transaction was rolled back.</source>
-          <target>Trigger: 1 færsla; færslunni var bakkað.</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=Trigger: 1 færsla; færslunni var bakkað.</note>
-          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Copy Delete Registry ori - NamedType TriggerErr</note>
-        </trans-unit>
-        <trans-unit id="Codeunit 790225063 - Method 220060749 - NamedType 1788906502" size-unit="char" translate="yes" xml:space="preserve">
-  <source>Posting uses Delete Source After Copy on an atomic Table mapping. Source Read Isolation Default means UpdLock; weaker isolation is refused at save and run time. The caller needs delete permission and protected tables stay refused. Preview returns wouldDelete and never deletes or holds update locks; Enqueue and Data Exchange sources cannot delete. Run accepts parameters, an object of named text, number, boolean or ISO yyyy-MM-dd date strings. Names are case-insensitive identifiers; duplicates differing only by case and unused names are ParameterUnknown, missing names ParameterMissing, and assignment or transformation failures ParameterType. Refusals name the parameter, never its value. Playbook references and inputs resolve when each member request is built; validation finishes before that member writes, and a failure rolls earlier members back. Put parent mappings before child mappings in one Commit After Step group. Copies finish first, then copied source rows are deleted in reverse member order with Delete(true) before the one group commit. A missing row or changed SystemRowVersion fails with SourceChanged. Direct atomic Run may delete before its own commit. Omit Commit requires the group runner to own the pending-delete registry. Posting requires Validate Fields and both write triggers, with no field rule disabling validation. Fields validate in mapping order. A Commit in another app subscriber is outside the transaction guarantee: rows written before that commit remain if a later operation fails.</source>
-  <target>Bókun notar Eyða uppruna eftir afritun í heildarkeyrslu úr töflu. Sjálfgefin einangrun er UpdLock; veikari einangrun er hafnað við vistun og keyrslu. Kallandi þarf eyðingarheimild og vernduðum töflum er áfram hafnað. Forskoðun skilar wouldDelete og eyðir aldrei eða heldur uppfærslulásum; biðraðakeyrsla og gagnaskiptauppruni geta ekki eytt. Keyrsla tekur parameters, hlut með nefndum texta-, tölu-, rökgildis- eða ISO yyyy-MM-dd dagsetningargildum. Heiti eru auðkenni án tillits til hástafa; tvítekin eða ónotuð heiti gefa ParameterUnknown, vantar heiti gefur ParameterMissing og röng umbreyting eða úthlutun gefur ParameterType. Höfnun nefnir viðfangið en aldrei gildið. Tilvísanir leikbókar og inntök leysast þegar beiðni hvers hluta er búin til; sannprófun lýkur áður en sá hluti skrifar og villa bakfærir fyrri hluta. Settu foreldravarpanir á undan barnavörpunum í einum hópi með Bóka eftir skref. Allri afritun lýkur fyrst, síðan er afrituðum upprunafærslum eytt í öfugri röð hluta með Delete(true) fyrir eina staðfestingu hópsins. Vöntun eða breytt SystemRowVersion gefur SourceChanged. Bein heildarkeyrsla má eyða fyrir sína staðfestingu. Omit Commit krefst þess að hópkeyrir eigi eyðingarskrána. Bókun krefst Sannprófa reiti og beggja skrifkveikja og reitaregla má ekki slökkva á sannprófun. Reitir eru sannprófaðir í röð vörpunar. Commit í áskrifanda annars apps er utan færslutryggingarinnar: áður skrifaðar færslur verða eftir ef síðari aðgerð bregst.</target>
-  <note from="Developer" annotates="general" priority="2">is-IS=Bókun notar Eyða uppruna eftir afritun í heildarkeyrslu úr töflu. Sjálfgefin einangrun er UpdLock; veikari einangrun er hafnað við vistun og keyrslu. Kallandi þarf eyðingarheimild og vernduðum töflum er áfram hafnað. Forskoðun skilar wouldDelete og eyðir aldrei eða heldur uppfærslulásum; biðraðakeyrsla og gagnaskiptauppruni geta ekki eytt. Keyrsla tekur parameters, hlut með nefndum texta-, tölu-, rökgildis- eða ISO yyyy-MM-dd dagsetningargildum. Heiti eru auðkenni án tillits til hástafa; tvítekin eða ónotuð heiti gefa ParameterUnknown, vantar heiti gefur ParameterMissing og röng umbreyting eða úthlutun gefur ParameterType. Höfnun nefnir viðfangið en aldrei gildið. Tilvísanir leikbókar og inntök leysast þegar beiðni hvers hluta er búin til; sannprófun lýkur áður en sá hluti skrifar og villa bakfærir fyrri hluta. Settu foreldravarpanir á undan barnavörpunum í einum hópi með Bóka eftir skref. Allri afritun lýkur fyrst, síðan er afrituðum upprunafærslum eytt í öfugri röð hluta með Delete(true) fyrir eina staðfestingu hópsins. Vöntun eða breytt SystemRowVersion gefur SourceChanged. Bein heildarkeyrsla má eyða fyrir sína staðfestingu. Omit Commit krefst þess að hópkeyrir eigi eyðingarskrána. Bókun krefst Sannprófa reiti og beggja skrifkveikja og reitaregla má ekki slökkva á sannprófun. Reitir eru sannprófaðir í röð vörpunar. Commit í áskrifanda annars apps er utan færslutryggingarinnar: áður skrifaðar færslur verða eftir ef síðari aðgerð bregst.</note>
-  <note from="Xliff Generator" annotates="general" priority="3">Codeunit Copy Msg Common ori - Method PostingNotes - NamedType PostingLbl</note>
-</trans-unit>
-        <trans-unit id="Codeunit 790225063 - Method 2928083116 - NamedType 2191129744" size-unit="char" translate="yes" xml:space="preserve">
-          <source>%1: parameter %2 was refused; nothing was written.</source>
-          <target>%1: viðfangi %2 var hafnað; engu var skrifað.</target>
-          <note from="Developer" annotates="general" priority="2">%1 = code, %2 = parameter name, is-IS=%1: viðfangi %2 var hafnað; engu var skrifað.</note>
-          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Copy Msg Common ori - Method ReadParameters - NamedType ParameterErr</note>
-        </trans-unit>
-        <trans-unit id="Codeunit 790225063 - Method 2928083116 - NamedType 733818450" size-unit="char" translate="yes" xml:space="preserve">
-          <source>Supply exactly the named scalar parameters with the types required by their transformations and target fields.</source>
-          <target>Sendu nákvæmlega skráð einföld viðföng með þeim tegundum sem umbreytingar og markreitir krefjast.</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=Sendu nákvæmlega skráð einföld viðföng með þeim tegundum sem umbreytingar og markreitir krefjast.</note>
-          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Copy Msg Common ori - Method ReadParameters - NamedType ParameterNext</note>
-        </trans-unit>
-        <trans-unit id="Codeunit 1567124894 - NamedType 461884314" size-unit="char" translate="yes" xml:space="preserve">
-          <source>Case-insensitive named scalar parameters; dates use ISO yyyy-MM-dd. Each member validates its parameters through the normal transforms before writing.</source>
-          <target>Nefnd einföld viðföng án tillits til hástafa; dagsetningar nota ISO yyyy-MM-dd. Hver hluti sannprófar viðföng sín með venjulegum umbreytingum áður en skrifað er.</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=Nefnd einföld viðföng án tillits til hástafa; dagsetningar nota ISO yyyy-MM-dd. Hver hluti sannprófar viðföng sín með venjulegum umbreytingum áður en skrifað er.</note>
-          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Copy Preview Msg ori - NamedType PostingText1Lbl</note>
-        </trans-unit>
-        <trans-unit id="Codeunit 1567124894 - NamedType 4240383351" size-unit="char" translate="yes" xml:space="preserve">
-          <source>Source rows in expectedCount scope when Delete Source After Copy is on, otherwise zero. Preview deletes nothing.</source>
-          <target>Upprunafærslur innan expectedCount þegar kveikt er á Eyða uppruna eftir afritun, annars núll. Forskoðun eyðir engu.</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=Upprunafærslur innan expectedCount þegar kveikt er á Eyða uppruna eftir afritun, annars núll. Forskoðun eyðir engu.</note>
-          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Copy Preview Msg ori - NamedType PostingText2Lbl</note>
-        </trans-unit>
-        <trans-unit id="Codeunit 1567124894 - NamedType 3045443032" size-unit="char" translate="yes" xml:space="preserve">
-          <source>ParameterMissing / ParameterUnknown / ParameterType: parameter name only; nothing was written.</source>
-          <target>ParameterMissing / ParameterUnknown / ParameterType: aðeins heiti viðfangs; engu var skrifað.</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=ParameterMissing / ParameterUnknown / ParameterType: aðeins heiti viðfangs; engu var skrifað.</note>
-          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Copy Preview Msg ori - NamedType PostingText3Lbl</note>
-        </trans-unit>
-        <trans-unit id="Codeunit 1567124894 - NamedType 2789821821" size-unit="char" translate="yes" xml:space="preserve">
-          <source>A used scalar parameter is missing, unused or duplicated by case, or cannot pass its normal transform and assignment.</source>
-          <target>Einfalt viðfang vantar, er ónotað eða tvítekið með mismunandi hástöfum, eða stenst ekki venjulega umbreytingu og úthlutun.</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=Einfalt viðfang vantar, er ónotað eða tvítekið með mismunandi hástöfum, eða stenst ekki venjulega umbreytingu og úthlutun.</note>
-          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Copy Preview Msg ori - NamedType PostingText4Lbl</note>
-        </trans-unit>
-        <trans-unit id="Codeunit 1567124894 - NamedType 1553304798" size-unit="char" translate="yes" xml:space="preserve">
-          <source>Supply exactly the mapping parameters, using JSON scalars and ISO yyyy-MM-dd for dates.</source>
-          <target>Sendu nákvæmlega viðföng vörpunarinnar sem einföld JSON-gildi og ISO yyyy-MM-dd fyrir dagsetningar.</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=Sendu nákvæmlega viðföng vörpunarinnar sem einföld JSON-gildi og ISO yyyy-MM-dd fyrir dagsetningar.</note>
-          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Copy Preview Msg ori - NamedType PostingText5Lbl</note>
-        </trans-unit>
-        <trans-unit id="Codeunit 1567124894 - NamedType 357255995" size-unit="char" translate="yes" xml:space="preserve">
-          <source>DeleteSourceNotAllowed / SourceChanged: transaction refused or rolled back.</source>
-          <target>DeleteSourceNotAllowed / SourceChanged: færslu hafnað eða bakkað.</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=DeleteSourceNotAllowed / SourceChanged: færslu hafnað eða bakkað.</note>
-          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Copy Preview Msg ori - NamedType PostingText6Lbl</note>
-        </trans-unit>
-        <trans-unit id="Codeunit 1567124894 - NamedType 4136863516" size-unit="char" translate="yes" xml:space="preserve">
-          <source>Deletion requires an atomic Table source, UpdLock, delete permission and a group owner under Omit Commit; copied rows must still have their captured SystemRowVersion.</source>
-          <target>Eyðing krefst heildarkeyrslu úr töflu, UpdLock, eyðingarheimildar og eiganda hóps þegar Omit Commit er notað; afritaðar færslur verða enn að hafa skráð SystemRowVersion.</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=Eyðing krefst heildarkeyrslu úr töflu, UpdLock, eyðingarheimildar og eiganda hóps þegar Omit Commit er notað; afritaðar færslur verða enn að hafa skráð SystemRowVersion.</note>
-          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Copy Preview Msg ori - NamedType PostingText7Lbl</note>
-        </trans-unit>
-        <trans-unit id="Codeunit 1567124894 - NamedType 153564209" size-unit="char" translate="yes" xml:space="preserve">
-          <source>Keep deletion atomic, put parent copies before child copies in the group, and investigate source subscribers before retrying.</source>
-          <target>Hafðu eyðingu í heildarkeyrslu, settu foreldraafritun á undan barnaafritun í hópnum og skoðaðu áskrifendur upprunans áður en reynt er aftur.</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=Hafðu eyðingu í heildarkeyrslu, settu foreldraafritun á undan barnaafritun í hópnum og skoðaðu áskrifendur upprunans áður en reynt er aftur.</note>
-          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Copy Preview Msg ori - NamedType PostingText8Lbl</note>
-        </trans-unit>
-        <trans-unit id="Codeunit 1602110963 - NamedType 461884314" size-unit="char" translate="yes" xml:space="preserve">
-          <source>Case-insensitive named scalar parameters; dates use ISO yyyy-MM-dd. Each member validates its parameters through the normal transforms before writing.</source>
-          <target>Nefnd einföld viðföng án tillits til hástafa; dagsetningar nota ISO yyyy-MM-dd. Hver hluti sannprófar viðföng sín með venjulegum umbreytingum áður en skrifað er.</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=Nefnd einföld viðföng án tillits til hástafa; dagsetningar nota ISO yyyy-MM-dd. Hver hluti sannprófar viðföng sín með venjulegum umbreytingum áður en skrifað er.</note>
-          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Copy Run Msg ori - NamedType PostingText1Lbl</note>
-        </trans-unit>
-        <trans-unit id="Codeunit 1602110963 - NamedType 3045443032" size-unit="char" translate="yes" xml:space="preserve">
-          <source>ParameterMissing / ParameterUnknown / ParameterType: parameter name only; nothing was written.</source>
-          <target>ParameterMissing / ParameterUnknown / ParameterType: aðeins heiti viðfangs; engu var skrifað.</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=ParameterMissing / ParameterUnknown / ParameterType: aðeins heiti viðfangs; engu var skrifað.</note>
-          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Copy Run Msg ori - NamedType PostingText3Lbl</note>
-        </trans-unit>
-        <trans-unit id="Codeunit 1602110963 - NamedType 2789821821" size-unit="char" translate="yes" xml:space="preserve">
-          <source>A used scalar parameter is missing, unused or duplicated by case, or cannot pass its normal transform and assignment.</source>
-          <target>Einfalt viðfang vantar, er ónotað eða tvítekið með mismunandi hástöfum, eða stenst ekki venjulega umbreytingu og úthlutun.</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=Einfalt viðfang vantar, er ónotað eða tvítekið með mismunandi hástöfum, eða stenst ekki venjulega umbreytingu og úthlutun.</note>
-          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Copy Run Msg ori - NamedType PostingText4Lbl</note>
-        </trans-unit>
-        <trans-unit id="Codeunit 1602110963 - NamedType 1553304798" size-unit="char" translate="yes" xml:space="preserve">
-          <source>Supply exactly the mapping parameters, using JSON scalars and ISO yyyy-MM-dd for dates.</source>
-          <target>Sendu nákvæmlega viðföng vörpunarinnar sem einföld JSON-gildi og ISO yyyy-MM-dd fyrir dagsetningar.</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=Sendu nákvæmlega viðföng vörpunarinnar sem einföld JSON-gildi og ISO yyyy-MM-dd fyrir dagsetningar.</note>
-          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Copy Run Msg ori - NamedType PostingText5Lbl</note>
-        </trans-unit>
-        <trans-unit id="Codeunit 1602110963 - NamedType 357255995" size-unit="char" translate="yes" xml:space="preserve">
-          <source>DeleteSourceNotAllowed / SourceChanged: transaction refused or rolled back.</source>
-          <target>DeleteSourceNotAllowed / SourceChanged: færslu hafnað eða bakkað.</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=DeleteSourceNotAllowed / SourceChanged: færslu hafnað eða bakkað.</note>
-          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Copy Run Msg ori - NamedType PostingText6Lbl</note>
-        </trans-unit>
-        <trans-unit id="Codeunit 1602110963 - NamedType 4136863516" size-unit="char" translate="yes" xml:space="preserve">
-          <source>Deletion requires an atomic Table source, UpdLock, delete permission and a group owner under Omit Commit; copied rows must still have their captured SystemRowVersion.</source>
-          <target>Eyðing krefst heildarkeyrslu úr töflu, UpdLock, eyðingarheimildar og eiganda hóps þegar Omit Commit er notað; afritaðar færslur verða enn að hafa skráð SystemRowVersion.</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=Eyðing krefst heildarkeyrslu úr töflu, UpdLock, eyðingarheimildar og eiganda hóps þegar Omit Commit er notað; afritaðar færslur verða enn að hafa skráð SystemRowVersion.</note>
-          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Copy Run Msg ori - NamedType PostingText7Lbl</note>
-        </trans-unit>
-        <trans-unit id="Codeunit 1602110963 - NamedType 153564209" size-unit="char" translate="yes" xml:space="preserve">
-          <source>Keep deletion atomic, put parent copies before child copies in the group, and investigate source subscribers before retrying.</source>
-          <target>Hafðu eyðingu í heildarkeyrslu, settu foreldraafritun á undan barnaafritun í hópnum og skoðaðu áskrifendur upprunans áður en reynt er aftur.</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=Hafðu eyðingu í heildarkeyrslu, settu foreldraafritun á undan barnaafritun í hópnum og skoðaðu áskrifendur upprunans áður en reynt er aftur.</note>
-          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Copy Run Msg ori - NamedType PostingText8Lbl</note>
-        </trans-unit>
-        <trans-unit id="Codeunit 3345492096 - Method 3352091485 - NamedType 2845165943" size-unit="char" translate="yes" xml:space="preserve">
-          <source>Step %1 deletes copied source rows and must be an atomic member of a Commit After Step group.</source>
-          <target>Skref %1 eyðir afrituðum upprunafærslum og verður að vera heildarkeyrsluhluti í hópi með Bóka eftir skref.</target>
-          <note from="Developer" annotates="general" priority="2">%1 = step no, is-IS=Skref %1 eyðir afrituðum upprunafærslum og verður að vera heildarkeyrsluhluti í hópi með Bóka eftir skref.</note>
-          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Playbook Verify Step ori - Method CheckPostingCopy - NamedType PostingErr</note>
-        </trans-unit>
-        <trans-unit id="Codeunit 3345492096 - Method 3352091485 - NamedType 2302038241" size-unit="char" translate="yes" xml:space="preserve">
-          <source>Put parent copies before child copies in one group. Turn Commit After Step off except on its last member and keep every deleting copy atomic.</source>
-          <target>Settu foreldraafritun á undan barnaafritun í einum hópi. Slökktu á Bóka eftir skref nema á síðasta hluta og hafðu alla afritun með eyðingu sem heildarkeyrslu.</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=Settu foreldraafritun á undan barnaafritun í einum hópi. Slökktu á Bóka eftir skref nema á síðasta hluta og hafðu alla afritun með eyðingu sem heildarkeyrslu.</note>
-          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Playbook Verify Step ori - Method CheckPostingCopy - NamedType PostingNext</note>
-        </trans-unit>
-        <trans-unit id="Enum 3282259055 - EnumValue 1703915595 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
-          <source>DeleteSourceNotAllowed</source>
-          <target>Eyðing uppruna ekki leyfð</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=Eyðing uppruna ekki leyfð</note>
-          <note from="Xliff Generator" annotates="general" priority="3">Enum Copy Issue Code ori - EnumValue DeleteSourceNotAllowed - Property Caption</note>
-        </trans-unit>
-        <trans-unit id="Enum 3282259055 - EnumValue 510033287 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
-          <source>ParameterMissing</source>
-          <target>Viðfang vantar</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=Viðfang vantar</note>
-          <note from="Xliff Generator" annotates="general" priority="3">Enum Copy Issue Code ori - EnumValue ParameterMissing - Property Caption</note>
-        </trans-unit>
-        <trans-unit id="Enum 3282259055 - EnumValue 1151238403 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
-          <source>ParameterType</source>
-          <target>Tegund viðfangs</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=Tegund viðfangs</note>
-          <note from="Xliff Generator" annotates="general" priority="3">Enum Copy Issue Code ori - EnumValue ParameterType - Property Caption</note>
-        </trans-unit>
-        <trans-unit id="Enum 3282259055 - EnumValue 832522763 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
-          <source>ParameterUnknown</source>
-          <target>Óþekkt viðfang</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=Óþekkt viðfang</note>
-          <note from="Xliff Generator" annotates="general" priority="3">Enum Copy Issue Code ori - EnumValue ParameterUnknown - Property Caption</note>
-        </trans-unit>
-        <trans-unit id="Enum 3282259055 - EnumValue 1900231825 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
-          <source>SourceChanged</source>
-          <target>Uppruni breyttur</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=Uppruni breyttur</note>
-          <note from="Xliff Generator" annotates="general" priority="3">Enum Copy Issue Code ori - EnumValue SourceChanged - Property Caption</note>
-        </trans-unit>
-        <trans-unit id="Enum 2463279177 - EnumValue 1383905037 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
-          <source>Default</source>
-          <target>Sjálfgefið</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=Sjálfgefið</note>
-          <note from="Xliff Generator" annotates="general" priority="3">Enum Copy Read Isolation ori - EnumValue Default - Property Caption</note>
-        </trans-unit>
-        <trans-unit id="Enum 2463279177 - EnumValue 953531242 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
-          <source>ReadCommitted</source>
-          <target>Lesa staðfest</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=Lesa staðfest</note>
-          <note from="Xliff Generator" annotates="general" priority="3">Enum Copy Read Isolation ori - EnumValue ReadCommitted - Property Caption</note>
-        </trans-unit>
-        <trans-unit id="Enum 2463279177 - EnumValue 1295933801 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
-          <source>RepeatableRead</source>
-          <target>Endurtekinn lestur</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=Endurtekinn lestur</note>
-          <note from="Xliff Generator" annotates="general" priority="3">Enum Copy Read Isolation ori - EnumValue RepeatableRead - Property Caption</note>
-        </trans-unit>
-        <trans-unit id="Enum 2463279177 - EnumValue 778984718 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
-          <source>UpdLock</source>
-          <target>Uppfærslulás</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=Uppfærslulás</note>
-          <note from="Xliff Generator" annotates="general" priority="3">Enum Copy Read Isolation ori - EnumValue UpdLock - Property Caption</note>
-        </trans-unit>
-        <trans-unit id="Enum 2034637665 - EnumValue 1884737638 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
-          <source>Field</source>
-          <target>Reitur</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=Reitur</note>
-          <note from="Xliff Generator" annotates="general" priority="3">Enum Copy Value Source ori - EnumValue Field - Property Caption</note>
-        </trans-unit>
-        <trans-unit id="Enum 2034637665 - EnumValue 75106347 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
-          <source>Parameter</source>
-          <target>Viðfang</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=Viðfang</note>
-          <note from="Xliff Generator" annotates="general" priority="3">Enum Copy Value Source ori - EnumValue Parameter - Property Caption</note>
-        </trans-unit>
-        <trans-unit id="Codeunit 790225063 - Method 2928083116 - NamedType 3280936728" size-unit="char" translate="yes" xml:space="preserve">
-          <source>Supply exactly the named scalar parameters with the types required by their transformations and target fields.</source>
-          <target>Sendu nákvæmlega skráð einföld viðföng með þeim tegundum sem umbreytingar og markreitir krefjast.</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=Sendu nákvæmlega skráð einföld viðföng með þeim tegundum sem umbreytingar og markreitir krefjast.</note>
-          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Copy Msg Common ori - Method ReadParameters - NamedType ParameterNextLbl</note>
-        </trans-unit>
-        <trans-unit id="Codeunit 3345492096 - Method 3352091485 - NamedType 3261212015" size-unit="char" translate="yes" xml:space="preserve">
-          <source>Put parent copies before child copies in one group. Turn Commit After Step off except on its last member and keep every deleting copy atomic.</source>
-          <target>Settu foreldraafritun á undan barnaafritun í einum hópi. Slökktu á Bóka eftir skref nema á síðasta hluta og hafðu alla afritun með eyðingu sem heildarkeyrslu.</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=Settu foreldraafritun á undan barnaafritun í einum hópi. Slökktu á Bóka eftir skref nema á síðasta hluta og hafðu alla afritun með eyðingu sem heildarkeyrslu.</note>
-          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Playbook Verify Step ori - Method CheckPostingCopy - NamedType PostingNextLbl</note>
         </trans-unit>
       </group>
     </body>
