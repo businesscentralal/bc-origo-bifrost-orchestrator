@@ -8310,6 +8310,53 @@ codeunit 96476 "Data Copy Tests ori"
         PostingCleanup384();
     end;
 
+    /// <summary>AC6 (ruling 7849599866): Preview of a deleting mapping refuses AtomicLimit at every level, like Run.</summary>
+    [Test]
+    procedure AC384_AC6_PreviewAtomicLimit()
+    var
+        Mapping: Record "Copy Table Mapping ori";
+        Other: Record "Copy Table Mapping ori";
+        Setup: Record "Scheduler Setup ori";
+        Source: Record "Copy Marker Source ori";
+        Target: Record "Copy Marker Target ori";
+        SourceRef: RecordRef;
+        Request: JsonObject;
+        Response: JsonObject;
+        Levels: List of [Text];
+        Level: Text;
+        PreviousLimit: Integer;
+    begin
+        PostingSetup384(Mapping, Other, false);
+        Levels.Add('schema');
+        Levels.Add('simulate');
+        Levels.Add('trial');
+        CreateMapping(Mapping, Database::"Copy Marker Source ori", Database::"Copy Marker Target ori", 0, false);
+        Mapping.Code := 'BIFT-384-U';
+        Mapping.Atomic := true;
+        Mapping."Delete Source After Copy" := true;
+        Mapping.Modify(true);
+        PostingParameterRule384(Mapping);
+        Mapping.GetRecRefWithFilters(SourceRef);
+        Assert.AreEqual(2, SourceRef.Count(), 'Unfiltered source is two rows');
+        Setup.Get();
+        PreviousLimit := Setup."Atomic Max Rows";
+        Setup."Atomic Max Rows" := 1;
+        Setup.Modify();
+        Commit();
+        foreach Level in Levels do begin
+            Request := PostingRequest384(Mapping, 'postingNo', 'POST384');
+            Request.Add('level', Level);
+            Response := MsgDispatch("Message Type ori"::"Orchestrator.CopyMapping.Preview", Request);
+            MsgAssertRefused(Response, 'AtomicLimit');
+        end;
+        Setup."Atomic Max Rows" := PreviousLimit;
+        Setup.Modify();
+        Commit();
+        Assert.IsTrue(Source.Get(1), 'Preview preserves source');
+        Assert.IsTrue(Target.IsEmpty(), 'Preview does not write');
+        PostingCleanup384();
+    end;
+
     /// <summary>AC7: the same contract and rollback checks run with Icelandic captions/errors.</summary>
     [Test]
     procedure AC384_AC7_Icelandic()
@@ -8606,9 +8653,9 @@ codeunit 96476 "Data Copy Tests ori"
         Mapping: Record "Copy Table Mapping ori";
         Other: Record "Copy Table Mapping ori";
         Target: Record "Copy Marker Target ori";
+        Check: Codeunit "Copy Mapping Check ori";
         Request: JsonObject;
         Response: JsonObject;
-        Check: Codeunit "Copy Mapping Check ori";
     begin
         PostingSetup384(Mapping, Other, false);
         Request := PostingRequest384(Mapping, 'postingNo', 'POST384');

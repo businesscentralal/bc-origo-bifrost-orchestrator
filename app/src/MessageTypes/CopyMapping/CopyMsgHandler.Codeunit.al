@@ -93,6 +93,10 @@ codeunit 10035489 "Copy Msg Handler ori"
         if not ReadAtomic(Argument, RequestJson, Mapping) then
             exit;
         Matched := Common.SourceCount(Mapping);
+        // #384 ruling 7849599866: a deleting mapping gets the same Atomic Max Rows precheck as Run, before any success answer.
+        if Mapping."Delete Source After Copy" then
+            if not CheckAtomicRows(Argument, Common, Mapping, Matched) then
+                exit;
         Failed := IssueTotal(TempIssues);
         IssuesJson := Common.IssuesJson(TempIssues, Mapping);
         FieldsJson := Common.FieldsJson(Argument, Mapping);
