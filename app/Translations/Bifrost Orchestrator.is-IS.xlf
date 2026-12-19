@@ -4743,6 +4743,12 @@
           <note from="Developer" annotates="general" priority="2">%1 = issue code, %2 = target field no., %3 = source field no., %4 = count, is-IS=%1 (markreitur %2, upprunareitur %3): %4 færslur</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit Internal Copy Table ori - NamedType IssueLineTxt</note>
         </trans-unit>
+        <trans-unit id="Codeunit 2566759388 - NamedType 2914842061" size-unit="char" translate="yes" xml:space="preserve">
+          <source>The atomic copy write failed and was rolled back: %1 (target field %2, source field %3).</source>
+          <target>Heildarskriftin mistókst og var afturkölluð: %1 (markreitur %2, upprunareitur %3).</target>
+          <note from="Developer" annotates="general" priority="2">%1 = issue code, %2 = target field no., %3 = source field no., is-IS=Heildarskriftin mistókst og var afturkölluð: %1 (markreitur %2, upprunareitur %3).</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Internal Copy Table ori - NamedType WriteLeakErr</note>
+        </trans-unit>
         <trans-unit id="Codeunit 1910912853 - Method 4183778207 - NamedType 1852605995" size-unit="char" translate="yes" xml:space="preserve">
           <source>%3 is not supported for %1 %2</source>
           <target>%3 er ekki stutt fyrir %1 %2</target>

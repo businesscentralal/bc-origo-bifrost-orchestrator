@@ -424,10 +424,23 @@ codeunit 10035554 "Playbook Effect Guard ori"
         Token: JsonToken;
         Mode: Integer;
         CodeText: Text;
+        MappingFound: Boolean;
     begin
         if not ReadRequest(Step, Request) then
             exit(0);
-        // The request atomic overrides the mapping field (#355).
+        // Resolve the source before a literal atomic:false. Data Exchange is always atomic (#353/#355),
+        // including when the request says false. A table source still lets the request override the mapping.
+        if Request.Get('code', Token) then
+            if Token.IsValue() then begin
+                CodeText := Token.AsValue().AsText();
+                if (CodeText <> '') and not CodeText.Contains('@') then begin
+                    Mapping.SetLoadFields(Atomic, "Source Kind");
+                    Mapping.SetRange(Code, CopyStr(CodeText, 1, MaxStrLen(Mapping.Code)));
+                    MappingFound := Mapping.FindFirst();
+                end;
+            end;
+        if MappingFound and MappingCheck.IsDataExch(Mapping) then
+            exit(1);
         if Request.Get('atomic', Token) then
             if Token.IsValue() then
                 if not Token.AsValue().IsNull() then begin
@@ -436,18 +449,9 @@ codeunit 10035554 "Playbook Effect Guard ori"
                         exit(0);
                     exit(Mode);
                 end;
-        if not Request.Get('code', Token) then
+        if not MappingFound then
             exit(0);
-        if not Token.IsValue() then
-            exit(0);
-        CodeText := Token.AsValue().AsText();
-        if (CodeText = '') or CodeText.Contains('@') then
-            exit(0);
-        Mapping.SetRange(Code, CopyStr(CodeText, 1, MaxStrLen(Mapping.Code)));
-        if not Mapping.FindFirst() then
-            exit(0);
-        // A Data Exchange source is always atomic (#353/#355).
-        if Mapping.Atomic or MappingCheck.IsDataExch(Mapping) then
+        if Mapping.Atomic then
             exit(1);
         exit(2);
     end;

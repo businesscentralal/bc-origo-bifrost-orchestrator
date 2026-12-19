@@ -489,6 +489,8 @@ codeunit 10035547 "Playbook Runner ori"
         FailedIndex: Integer;
         Index: Integer;
         Ok: Boolean;
+        LeakText: Text;
+        Engine: Codeunit "Internal Copy Table ori";
     begin
         // The runner's own state is committed before the scope; no Commit runs inside it.
         Commit();
@@ -498,6 +500,10 @@ codeunit 10035547 "Playbook Runner ori"
             Commit() // the one commit for this item
         else begin
             ErrorText := GetLastErrorText();
+            // A trigger or Validate error from the group write carries the copied value. Store the classified code and field numbers instead.
+            LeakText := Engine.TakeWriteLeakText();
+            if LeakText <> '' then
+                ErrorText := LeakText;
             FailedIndex := GroupExec.GetGroupFailedIndex();
             if FailedIndex = 0 then
                 FailedIndex := 1;

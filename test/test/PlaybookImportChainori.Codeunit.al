@@ -152,7 +152,7 @@ codeunit 96466 "Playbook Import Chain ori"
         CopyCleanup361();
     end;
 
-    /// <summary>AC2: a failure in the Copy Run write pass (row 3) leaves no target rows, no run row and no import marker; the log carries the first write error.</summary>
+    /// <summary>AC2: a failure in the Copy Run write pass (row 3) leaves no target rows, no run row and no import marker; the log carries the classified code and field numbers, not the copied value.</summary>
     [Test]
     procedure Import361_AC2_WritePassFailureRollsBack()
     var
@@ -172,7 +172,10 @@ codeunit 96466 "Playbook Import Chain ori"
         StepLog.SetRange("Step No.", 40);
         StepLog.FindFirst();
         Assert.AreEqual(StepLog.Status::Failed, StepLog.Status, 'Copy Run failed');
-        Assert.IsTrue(StepLog."Error Text".Contains('Insert rejected'), 'The first write error propagates: ' + StepLog."Error Text");
+        Assert.IsFalse(StepLog."Error Text".Contains('ZX-LEAK'), 'No copied value in the log: ' + StepLog."Error Text");
+        Assert.IsFalse(StepLog."Error Text".Contains('Insert rejected'), 'Raw trigger text is not stored: ' + StepLog."Error Text");
+        Assert.IsTrue(StepLog."Error Text".Contains('Trigger'), 'Classified code in the log: ' + StepLog."Error Text");
+        Assert.IsTrue(StepLog."Error Text".Contains('target field 0') or StepLog."Error Text".Contains('markreitur 0'), 'Field metadata in the log: ' + StepLog."Error Text");
         StepLog.SetRange("Step No.", 30);
         StepLog.FindFirst();
         Assert.AreEqual(StepLog.Status::Cancelled, StepLog.Status, 'Import member shown as rolled back');
@@ -255,6 +258,47 @@ codeunit 96466 "Playbook Import Chain ori"
         CopyRun.FindFirst();
         Assert.AreEqual(CopyRun.Status::Completed, CopyRun.Status, 'Run Completed');
         Assert.AreEqual(3, CopyRun.Inserted, 'Inserted');
+        AssertMarkers('CGI0|CGB0');
+        ExchCleanup361();
+    end;
+
+    /// <summary>A Data Exchange Copy Run stays atomic when the request says atomic:false: Verify has no CommitGroupCopyNotAtomic finding, the run is not refused, and the group commits.</summary>
+    [Test]
+    procedure Import361_DataExchangeAtomicFalseStillRuns()
+    var
+        Target: Record "Copy Exch Target ori";
+        CopyRun: Record Origo.Bifrost.Orchestrator."Copy Table Run ori";
+        DataExch: Record "Data Exch.";
+        Step: Record "Playbook Step ori";
+        Guard: Codeunit "Playbook Effect Guard ori";
+        Verify: Codeunit "Playbook Verify ori";
+        Findings: JsonArray;
+        Finding: JsonToken;
+        Token: JsonToken;
+        InstanceId: Guid;
+    begin
+        BuildExchChain361(true);
+        Step.Get(CommitGroupCodeTok, 40);
+        Step.SetRequestTemplate('{"code":"T361M","atomic":false,"sourceFilter":{"dataExchEntryNo":"@30.entryNo"}}');
+        Step.Modify(true);
+        Commit();
+
+        Verify.GetFindings(CommitGroupCodeTok, Findings);
+        foreach Finding in Findings do
+            if Finding.AsObject().Get('code', Token) then
+                Assert.AreNotEqual('CommitGroupCopyNotAtomic', Token.AsValue().AsText(), 'Verify keeps a Data Exchange run atomic');
+        Step.Get(CommitGroupCodeTok, 30);
+        Assert.AreEqual('', Guard.GetRunRefusal(Step), 'Runtime does not refuse the Data Exchange group');
+
+        Lib.RunPlaybook(CommitGroupCodeTok, InstanceId);
+        AssertInstanceStatus(InstanceId, "Playbook Inst. Status ori"::Completed);
+        Assert.AreEqual(3, Target.Count(), 'Target rows written from the entry');
+        Assert.AreEqual(1, DataExch.Count(), 'The import entry is committed with the group');
+        CopyRun.SetRange("Mapping ID", MappingId361);
+        Assert.AreEqual(1, CopyRun.Count(), 'One run row');
+        CopyRun.FindFirst();
+        Assert.IsTrue(CopyRun.Atomic, 'The run is atomic');
+        Assert.AreEqual(CopyRun.Status::Completed, CopyRun.Status, 'Run Completed');
         AssertMarkers('CGI0|CGB0');
         ExchCleanup361();
     end;

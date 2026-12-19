@@ -53,8 +53,11 @@ codeunit 10035624 "Internal Copy Table ori" implements "Copy Table Data Transfer
         FailureTarget: Integer;
         FailureSource: Integer;
         FailureLine: Integer;
+        InGroupWrite: Boolean;
+        WriteLeakArmed: Boolean;
         IssueLineTxt: Label '%1 (target field %2, source field %3): %4 row(s)', Comment = '%1 = issue code, %2 = target field no., %3 = source field no., %4 = count, is-IS=%1 (markreitur %2, upprunareitur %3): %4 færslur';
         GroupTrialFailedErr: Label 'The atomic copy failed its trial pass and wrote nothing: %1.', Comment = '%1 = aggregate issues, is-IS=Heildarafritunin féll á prófun og engu var skrifað: %1.';
+        WriteLeakErr: Label 'The atomic copy write failed and was rolled back: %1 (target field %2, source field %3).', Comment = '%1 = issue code, %2 = target field no., %3 = source field no., is-IS=Heildarskriftin mistókst og var afturkölluð: %1 (markreitur %2, upprunareitur %3).';
         VersionTok: Label 'ORI-VERSION=', Locked = true;
         EntryTok: Label 'ORI-ENTRY=', Locked = true;
 
@@ -316,7 +319,8 @@ codeunit 10035624 "Internal Copy Table ori" implements "Copy Table Data Transfer
     /// It never commits and never calls a boolean Codeunit.Run, because that is a runtime error after an earlier group
     /// member has written. The trial pass runs in-process, row by row in a TryFunction that writes nothing, and every
     /// issue is aggregated (code, field numbers, count; no values) into one raised error before any target row is written.
-    /// The write pass calls the work directly (a TryFunction cannot write); its first error propagates and the group rolls back.
+    /// The write pass calls the work directly (a TryFunction cannot write inside the open group transaction). A trigger
+    /// or Validate error is classified (code and field numbers, no values) for the runner to log; the group rolls back.
     /// The run row belongs to the caller's transaction and is rolled back with the group on any failure.
     /// </summary>
     /// <param name="MappingId">The mapping to run.</param>
@@ -336,6 +340,8 @@ codeunit 10035624 "Internal Copy Table ori" implements "Copy Table Data Transfer
         RuntimeCode: Text;
         IssueText: Text;
     begin
+        WriteLeakArmed := false;
+        InGroupWrite := false;
         MappingCheck.CheckExecutionOwner(MappingId);
         Mapping.Get(MappingId);
         MappingCheck.CheckCopyContext(Mapping, IsBackgroundSession());
@@ -402,13 +408,37 @@ codeunit 10035624 "Internal Copy Table ori" implements "Copy Table Data Transfer
         Prepare(Mapping, CopyRun.ID, CopyRun.Version, Rows, 'atomic');
         Armed := false;
         StartedAt := CurrentDateTime();
-        // A TryFunction cannot write, so the write pass runs directly: its first error propagates and the group rolls back.
+        // A TryFunction cannot write inside the open group transaction, so the write pass runs directly.
+        // Trigger and Validate errors keep their code and field numbers on this instance; the runner logs that, not the raw text.
         ClearLastError();
+        InGroupWrite := true;
         WriteAtomic();
+        InGroupWrite := false;
+        WriteLeakArmed := false;
         CopyRun.Get(CopyRun.ID);
         CopyRun."Trial Duration" := TrialDuration;
         CopyRun."Write Duration" := CurrentDateTime() - StartedAt;
         CopyRun.Modify();
+    end;
+
+    /// <summary>The classified write-pass failure (code and field numbers, no values), or empty when the last group failure was not a raw trigger or Validate error.</summary>
+    /// <returns>The text the runner stores, or an empty text.</returns>
+    internal procedure TakeWriteLeakText(): Text
+    var
+        TargetNo: Integer;
+        SourceNo: Integer;
+        Code: Enum "Copy Issue Code ori";
+    begin
+        if not WriteLeakArmed then begin
+            InGroupWrite := false;
+            exit('');
+        end;
+        Code := FailureCode;
+        TargetNo := FailureTarget;
+        SourceNo := FailureSource;
+        WriteLeakArmed := false;
+        InGroupWrite := false;
+        exit(StrSubstNo(WriteLeakErr, IssueName(Code), TargetNo, SourceNo));
     end;
 
     [TryFunction]
@@ -1119,14 +1149,18 @@ codeunit 10035624 "Internal Copy Table ori" implements "Copy Table Data Transfer
         if not Exists then begin
             OnBeforeInsertNewEntry(TableMapping, SourceRecRef, Destination, IsHandled);
             if not IsHandled then begin
+                ArmWriteLeak();
                 Destination.Insert(TableMapping."Run Insert Trigger");
+                DisarmWriteLeak();
                 WorkInserted += 1;
             end;
         end else begin
             OnBeforeUpdateExistingEntry(TableMapping, SourceRecRef, Destination, IsHandled);
             if not IsHandled then
                 if Changed then begin
+                    ArmWriteLeak();
                     Destination.Modify(TableMapping."Run Modify Trigger");
+                    DisarmWriteLeak();
                     WorkModified += 1;
                 end else
                     WorkSkipped += 1;
@@ -1215,7 +1249,9 @@ codeunit 10035624 "Internal Copy Table ori" implements "Copy Table Data Transfer
                 FailureSource := 0;
                 FailureCode := FailureCode::Conversion;
                 TargetField := LocalRecRef.Field(Line."Field ID");
+                ArmWriteLeak();
                 Convert.ValidateFieldValue(LocalRecRef, TargetField, Line."Default Value", false, Line."Language ID");
+                DisarmWriteLeak();
                 WriteFieldNos.Add(Line."Field ID");
             until Line.Next() = 0;
         if WorkMode = 'run' then
@@ -1359,7 +1395,9 @@ codeunit 10035624 "Internal Copy Table ori" implements "Copy Table Data Transfer
         if Validate and (WorkMode = 'run') and (FieldMapping.Transform <> FieldMapping.Transform::AutoIncrement) then begin
             FailureCode := FailureCode::Validation;
             DestFldRef.Value := OldValue;
+            ArmWriteLeak();
             DestFldRef.Validate(NewValue);
+            DisarmWriteLeak();
         end;
         if WorkMode = 'run' then
             OnAfterCopyValue(FieldMapping, SourceRecRef, DestFldRef);
@@ -1754,6 +1792,26 @@ codeunit 10035624 "Internal Copy Table ori" implements "Copy Table Data Transfer
         if Code = Code::None then
             exit(Code::Failed);
         exit(Code);
+    end;
+
+    local procedure ArmWriteLeak()
+    begin
+        WriteLeakArmed := InGroupWrite and (WorkMode = 'run');
+    end;
+
+    local procedure DisarmWriteLeak()
+    begin
+        WriteLeakArmed := false;
+    end;
+
+    local procedure IssueName(Code: Enum "Copy Issue Code ori"): Text
+    var
+        Index: Integer;
+    begin
+        Index := Code.Ordinals().IndexOf(Code.AsInteger());
+        if Index = 0 then
+            exit('Failed');
+        exit(Code.Names().Get(Index));
     end;
 
     local procedure RaiseCode(Code: Enum "Copy Issue Code ori")
