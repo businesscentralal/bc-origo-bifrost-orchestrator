@@ -2,8 +2,10 @@ namespace Origo.Bifrost.Orchestrator.Test;
 
 using Origo.Bifrost;
 using Origo.Bifrost.Orchestrator;
+// folder-import-fragment: import-chain-1.fragment
 using System.IO;
 using System.TestLibraries.Utilities;
+// folder-import-fragment: import-chain-2.fragment
 
 /// <summary>
 /// Issue #361: import chains in one rollback scope. Runs with test isolation disabled (real commits), so a stray Commit between
@@ -19,8 +21,35 @@ codeunit 96466 "Playbook Import Chain ori"
         Assert: Codeunit "Library Assert";
         Lib: Codeunit "Playbook Test Library ori";
         MappingId361: Guid;
+// folder-import-fragment: import-chain-3.fragment
         CommitGroupCodeTok: Label 'CG-288', Locked = true;
         SingleTemplateTok: Label '{"mode":"write","source":"%1","item":"0","failOn":"%2"}', Locked = true;
+
+    /// <summary>AC362 path binding preserves a listed folder and JSON-escaped filename in both member requests.</summary>
+    [Test]
+    procedure Folder362_AC_PathBinding()
+    var
+        Workspace: Codeunit "Playbook Workspace ori";
+        Helper: Codeunit "Playbook JSON Helper ori";
+        Item: JsonObject;
+        Request: JsonObject;
+        Token: JsonToken;
+        Path: Text;
+        ErrorText: Text;
+    begin
+        // [GIVEN] A listed path containing a folder and a JSON quote.
+        Path := 'inbox/a"quoted.csv';
+        Item.Add('path', Path);
+        Workspace.Reset();
+        Workspace.SetToken('_current', Item.AsToken());
+        // [WHEN] Both storage-consuming member templates resolve the current item.
+        Request.ReadFrom('{"path":"@_current.path"}');
+        Assert.IsTrue(Helper.TryResolveWorkspaceRefs(Request, ErrorText), ErrorText);
+        // [THEN] The path is a literal JSON value, not the index or an escaped replacement string.
+        Request.Get('path', Token);
+        Assert.AreEqual(Path, Token.AsValue().AsText(), 'Exact listed path');
+        Workspace.Reset();
+    end;
 
     // ---- Issue #361: import chains in one rollback scope. Stand-in types: Storage.Test.External (unknown Storage.* name,
     // external by the fail-closed rule) and DataExchange.Import.Test; the real Copy Run runs atomic on the Copy Marker tables. ----
@@ -623,4 +652,6 @@ codeunit 96466 "Playbook Import Chain ori"
         AssertMarkers(ExpectedMarkers);
         Cleanup();
     end;
+// folder-import-fragment: import-chain-4.fragment
+
 }
