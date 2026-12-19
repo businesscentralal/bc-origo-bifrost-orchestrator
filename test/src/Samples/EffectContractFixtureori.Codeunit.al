@@ -97,11 +97,29 @@ codeunit 96462 "Effect Contract Fixture ori" implements "Msg Interface ori", "Ms
                 Error(ForcedFailureErr, Marker.Source);
             Response.ReadFrom('{"status":"Success"}');
             Response.Add('written', Marker.Source);
+            // #361 ruling 7853199723: the write member can also stand in for DataExchange.Import.Run (process false): one Data Exch. entry with
+            // three LINE rows, its number returned as entryNo for the Copy Run that follows.
+            if GetText(Request, 'exchDef') <> '' then
+                Response.Add('entryNo', InsertExchEntry(CopyStr(GetText(Request, 'exchDef'), 1, 20)));
             Argument.SetResponseJson(Response);
             exit;
         end;
         Clear(Argument);
         Error('The effect-contract fixture must never dispatch.');
+    end;
+
+    local procedure InsertExchEntry(DefCode: Code[20]): Integer
+    var
+        DataCopy: Codeunit "Data Copy Tests ori";
+        EntryNo: Integer;
+        LineNo: Integer;
+    begin
+        EntryNo := DataCopy.ExchNewEntry(DefCode, false);
+        for LineNo := 1 to 3 do begin
+            DataCopy.ExchField(EntryNo, 'LINE', LineNo, 1, '', '', 'X361-' + Format(LineNo));
+            DataCopy.ExchField(EntryNo, 'LINE', LineNo, 2, '', '', 'V' + Format(LineNo));
+        end;
+        exit(EntryNo);
     end;
 
     procedure GetEnvelope(var Envelope: JsonObject): Boolean
@@ -130,7 +148,7 @@ codeunit 96462 "Effect Contract Fixture ori" implements "Msg Interface ori", "Ms
     begin
         Clear(Parameters);
         if CommitGroupMode then begin
-            Parameters.ReadFrom('[{"name":"mode","type":"string"},{"name":"source","type":"string"},{"name":"item","type":"string"},{"name":"failOn","type":"string"}]');
+            Parameters.ReadFrom('[{"name":"mode","type":"string"},{"name":"source","type":"string"},{"name":"item","type":"string"},{"name":"failOn","type":"string"},{"name":"exchDef","type":"string"}]');
             exit(true);
         end;
         exit(false);

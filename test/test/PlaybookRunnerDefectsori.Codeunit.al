@@ -189,6 +189,7 @@ codeunit 96485 "Playbook Runner Defects ori"
         Step."Step Kind" := Step."Step Kind"::Transform;
         Step.Insert(true);
         Step.SetRequestTemplate('{"value":"A"}');
+        Step.Disabled := false;
         Step.Modify(true);
         Mapping.Init();
         Mapping."Playbook Code" := PlaybookCodeTok;
@@ -503,7 +504,8 @@ codeunit 96485 "Playbook Runner Defects ori"
     begin
         OverviewText := Help.GetOverview();
         Expected.AddRange('CommitGroupNotMessage', 'CommitGroupLastStep', 'CommitGroupExplicitNextStep', 'CommitGroupIterationMismatch',
-            'CommitGroupIrreversible', 'CommitGroupSelfCommitting', 'CommitGroupNoEffectContract', 'CommitGroupPaged');
+            'CommitGroupIrreversible', 'CommitGroupSelfCommitting', 'CommitGroupNoEffectContract', 'CommitGroupPaged',
+            'CommitGroupExternalNotLast', 'CommitGroupExternalTwice', 'CommitGroupProcessTrue', 'CommitGroupCopyNotAtomic', 'CommitGroupModeUnresolved');
         foreach FindingCode in Expected do
             Assert.IsTrue(OverviewText.Contains('| `' + FindingCode + '` |'), 'Help lists ' + FindingCode);
         Assert.IsTrue(OverviewText.Contains('| Commit After Step | CommitAfterStep | Boolean |'), 'Field table row');
@@ -590,6 +592,11 @@ codeunit 96485 "Playbook Runner Defects ori"
     end;
 
     local procedure AssertFindingAndRefusal(FindingCode: Text; StepNo: Integer; ExpectedMarkers: Text)
+    begin
+        AssertFindingAndRefusal(FindingCode, StepNo, ExpectedMarkers, StepNo);
+    end;
+
+    local procedure AssertFindingAndRefusal(FindingCode: Text; StepNo: Integer; ExpectedMarkers: Text; RefusalStepNo: Integer)
     var
         Verify: Codeunit "Playbook Verify ori";
         Findings: JsonArray;
@@ -609,7 +616,7 @@ codeunit 96485 "Playbook Runner Defects ori"
         Assert.IsTrue(Found, 'Verify finding ' + FindingCode + ' on step ' + Format(StepNo));
 
         asserterror Lib.RunPlaybook(CommitGroupCodeTok, InstanceId);
-        Assert.IsTrue(GetLastErrorText().Contains(Format(StepNo)), 'Run-time refusal names the step: ' + GetLastErrorText());
+        Assert.IsTrue(GetLastErrorText().Contains(Format(RefusalStepNo)), 'Run-time refusal names the step: ' + GetLastErrorText());
         AssertMarkers(ExpectedMarkers);
         Cleanup();
     end;

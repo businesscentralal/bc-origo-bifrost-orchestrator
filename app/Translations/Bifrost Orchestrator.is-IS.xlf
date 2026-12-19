@@ -2902,9 +2902,9 @@
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit Copy Mapping Check ori - NamedType SourceChangeErr</note>
         </trans-unit>
         <trans-unit id="Codeunit 790225063 - NamedType 2279959488" size-unit="char" translate="yes" xml:space="preserve">
-          <source>New mappings are atomic by default. atomic overrides the mapping for this run only; Data Exchange always stays atomic. An atomic run first trials every row without triggers or validation, then writes all batches in one transaction. Trial cannot find trigger or Validate errors; a failure in the write pass still rolls back every target row and reports one aggregate issue. Stored SkipRow is ignored; explicit onError:SkipRow is refused. Atomic Max Rows bounds the filtered source count; atomic:false keeps per-batch commits and resume for table sources. Atomic runs cannot resume. Omit Commit remains refused.</source>
-          <target>Nýjar varpanir eru sjálfgefið allt eða ekkert. atomic yfirskrifar vörpunina aðeins fyrir þessa keyrslu; gagnaskipti eru alltaf allt eða ekkert. Heildarkeyrsla prófar fyrst allar færslur án kveikja eða sannprófunar og skrifar síðan allar lotur í einni færslu. Prófun finnur ekki kveikju- eða Validate-villur; villa í skriftarskrefi afturkallar samt allar viðtökufærslur og skilar einni safnvillu. Vistað SkipRow er hunsað; onError:SkipRow er hafnað ef það er sent. Atomic Max Rows takmarkar fjölda síaðra upprunafærslna; atomic:false heldur lotustaðfestingum og áframhaldi fyrir töfluuppruna. Ekki er hægt að halda heildarkeyrslum áfram. Omit Commit er áfram hafnað.</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=Nýjar varpanir eru sjálfgefið allt eða ekkert. atomic yfirskrifar vörpunina aðeins fyrir þessa keyrslu; gagnaskipti eru alltaf allt eða ekkert. Heildarkeyrsla prófar fyrst allar færslur án kveikja eða sannprófunar og skrifar síðan allar lotur í einni færslu. Prófun finnur ekki kveikju- eða Validate-villur; villa í skriftarskrefi afturkallar samt allar viðtökufærslur og skilar einni safnvillu. Vistað SkipRow er hunsað; onError:SkipRow er hafnað ef það er sent. Atomic Max Rows takmarkar fjölda síaðra upprunafærslna; atomic:false heldur lotustaðfestingum og áframhaldi fyrir töfluuppruna. Ekki er hægt að halda heildarkeyrslum áfram. Omit Commit er áfram hafnað.</note>
+          <source>New mappings are atomic by default. atomic overrides the mapping for this run only; Data Exchange always stays atomic. An atomic run first trials every row without triggers or validation, then writes all batches in one transaction. Trial cannot find trigger or Validate errors; a failure in the write pass still rolls back every target row and reports one aggregate issue. Stored SkipRow is ignored; explicit onError:SkipRow is refused. Atomic Max Rows bounds the filtered source count; atomic:false keeps per-batch commits and resume for table sources. Atomic runs cannot resume. Under Omit Commit only an atomic run that is a Commit After Step group member is allowed; a non-atomic run is refused.</source>
+          <target>Nýjar varpanir eru sjálfgefið allt eða ekkert. atomic yfirskrifar vörpunina aðeins fyrir þessa keyrslu; gagnaskipti eru alltaf allt eða ekkert. Heildarkeyrsla prófar fyrst allar færslur án kveikja eða sannprófunar og skrifar síðan allar lotur í einni færslu. Prófun finnur ekki kveikju- eða Validate-villur; villa í skriftarskrefi afturkallar samt allar viðtökufærslur og skilar einni safnvillu. Vistað SkipRow er hunsað; onError:SkipRow er hafnað ef það er sent. Atomic Max Rows takmarkar fjölda síaðra upprunafærslna; atomic:false heldur lotustaðfestingum og áframhaldi fyrir töfluuppruna. Ekki er hægt að halda heildarkeyrslum áfram. Með Omit Commit er aðeins heildarkeyrsla sem er hluti af Commit After Step hóp leyfð; keyrsla með atomic:false er hafnað.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Nýjar varpanir eru sjálfgefið allt eða ekkert. atomic yfirskrifar vörpunina aðeins fyrir þessa keyrslu; gagnaskipti eru alltaf allt eða ekkert. Heildarkeyrsla prófar fyrst allar færslur án kveikja eða sannprófunar og skrifar síðan allar lotur í einni færslu. Prófun finnur ekki kveikju- eða Validate-villur; villa í skriftarskrefi afturkallar samt allar viðtökufærslur og skilar einni safnvillu. Vistað SkipRow er hunsað; onError:SkipRow er hafnað ef það er sent. Atomic Max Rows takmarkar fjölda síaðra upprunafærslna; atomic:false heldur lotustaðfestingum og áframhaldi fyrir töfluuppruna. Ekki er hægt að halda heildarkeyrslum áfram. Með Omit Commit er aðeins heildarkeyrsla sem er hluti af Commit After Step hóp leyfð; keyrsla með atomic:false er hafnað.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit Copy Msg Common ori - NamedType AtomicHelpTok</note>
         </trans-unit>
         <trans-unit id="Codeunit 790225063 - NamedType 2465940769" size-unit="char" translate="yes" xml:space="preserve">
@@ -3472,9 +3472,9 @@
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit Copy Run Get Msg ori - Method GetKeywords - NamedType KeywordsLbl</note>
         </trans-unit>
         <trans-unit id="Codeunit 3515307993 - Method 3650283039 - NamedType 2344026547" size-unit="char" translate="yes" xml:space="preserve">
-          <source>Ownership is the user who last saved the run (SystemModifiedBy); no admin exception. issues hold codes, field names and counts; Data Exchange issues also hold bounded line samples and column names. CopyRun.Get is the only copy type that also works under Omit Commit; Preview, Run and Enqueue answer OpenTransaction there. Playbook wait: Enqueue step with Commit After Step on (otherwise the job is not visible to the Job Queue), then a Check step CopyRun.Get with jobQueueEntryId and waitSeconds whose condition is stopPolling = true and whose failure path returns to the same step, then branch on runStatus. maxWaitMinutes (default 60) bounds the loop. Execution mode is not prescribed: an inline Run of the playbook is still bounded by the caller timeout, so long imports enqueue or schedule the playbook.</source>
-          <target>Eigandi er notandinn sem síðast vistaði keyrsluna (SystemModifiedBy); engin undanþága fyrir stjórnendur. issues innihalda kóða, reitarheiti og fjölda; villur í gagnaskiptum innihalda einnig takmörkuð línudæmi og dálkaheiti. CopyRun.Get er eina afritunartegundin sem virkar líka með Omit Commit; Preview, Run og Enqueue svara þar OpenTransaction. Bið í verkferli: Enqueue-skref með Commit After Step á (annars sér verkröðin ekki verkið), síðan Check-skref CopyRun.Get með jobQueueEntryId og waitSeconds þar sem skilyrðið er stopPolling = true og villuleiðin vísar á sama skref, síðan grein eftir runStatus. maxWaitMinutes (sjálfgefið 60) takmarkar lykkjuna. Keyrsluháttur er ekki fyrirskipaður: bein keyrsla verkferils takmarkast áfram af tímamörkum kallanda, svo stórir innflutningar setja verkferilinn í verkröð eða á áætlun.</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=Eigandi er notandinn sem síðast vistaði keyrsluna (SystemModifiedBy); engin undanþága fyrir stjórnendur. issues innihalda kóða, reitarheiti og fjölda; villur í gagnaskiptum innihalda einnig takmörkuð línudæmi og dálkaheiti. CopyRun.Get er eina afritunartegundin sem virkar líka með Omit Commit; Preview, Run og Enqueue svara þar OpenTransaction. Bið í verkferli: Enqueue-skref með Commit After Step á (annars sér verkröðin ekki verkið), síðan Check-skref CopyRun.Get með jobQueueEntryId og waitSeconds þar sem skilyrðið er stopPolling = true og villuleiðin vísar á sama skref, síðan grein eftir runStatus. maxWaitMinutes (sjálfgefið 60) takmarkar lykkjuna. Keyrsluháttur er ekki fyrirskipaður: bein keyrsla verkferils takmarkast áfram af tímamörkum kallanda, svo stórir innflutningar setja verkferilinn í verkröð eða á áætlun.</note>
+          <source>Ownership is the user who last saved the run (SystemModifiedBy); no admin exception. issues hold codes, field names and counts; Data Exchange issues also hold bounded line samples and column names. CopyRun.Get also works under Omit Commit, and so does an atomic Run as a Commit After Step group member; Preview, Enqueue and a non-atomic Run answer OpenTransaction there. Playbook wait: Enqueue step with Commit After Step on (otherwise the job is not visible to the Job Queue), then a Check step CopyRun.Get with jobQueueEntryId and waitSeconds whose condition is stopPolling = true and whose failure path returns to the same step, then branch on runStatus. maxWaitMinutes (default 60) bounds the loop. Execution mode is not prescribed: an inline Run of the playbook is still bounded by the caller timeout, so long imports enqueue or schedule the playbook.</source>
+          <target>Eigandi er notandinn sem síðast vistaði keyrsluna (SystemModifiedBy); engin undanþága fyrir stjórnendur. issues innihalda kóða, reitarheiti og fjölda; villur í gagnaskiptum innihalda einnig takmörkuð línudæmi og dálkaheiti. CopyRun.Get virkar líka með Omit Commit, og heildarkeyrsla með Run sem hluti af Commit After Step hóp; Preview, Enqueue og Run með atomic:false svara þar OpenTransaction. Bið í verkferli: Enqueue-skref með Commit After Step á (annars sér verkröðin ekki verkið), síðan Check-skref CopyRun.Get með jobQueueEntryId og waitSeconds þar sem skilyrðið er stopPolling = true og villuleiðin vísar á sama skref, síðan grein eftir runStatus. maxWaitMinutes (sjálfgefið 60) takmarkar lykkjuna. Keyrsluháttur er ekki fyrirskipaður: bein keyrsla verkferils takmarkast áfram af tímamörkum kallanda, svo stórir innflutningar setja verkferilinn í verkröð eða á áætlun.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Eigandi er notandinn sem síðast vistaði keyrsluna (SystemModifiedBy); engin undanþága fyrir stjórnendur. issues innihalda kóða, reitarheiti og fjölda; villur í gagnaskiptum innihalda einnig takmörkuð línudæmi og dálkaheiti. CopyRun.Get virkar líka með Omit Commit, og heildarkeyrsla með Run sem hluti af Commit After Step hóp; Preview, Enqueue og Run með atomic:false svara þar OpenTransaction. Bið í verkferli: Enqueue-skref með Commit After Step á (annars sér verkröðin ekki verkið), síðan Check-skref CopyRun.Get með jobQueueEntryId og waitSeconds þar sem skilyrðið er stopPolling = true og villuleiðin vísar á sama skref, síðan grein eftir runStatus. maxWaitMinutes (sjálfgefið 60) takmarkar lykkjuna. Keyrsluháttur er ekki fyrirskipaður: bein keyrsla verkferils takmarkast áfram af tímamörkum kallanda, svo stórir innflutningar setja verkferilinn í verkröð eða á áætlun.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit Copy Run Get Msg ori - Method GetNotes - NamedType NotesLbl</note>
         </trans-unit>
         <trans-unit id="Codeunit 3515307993 - Method 4268477247 - NamedType 4202604146" size-unit="char" translate="yes" xml:space="preserve">
@@ -4731,6 +4731,24 @@
           <note from="Developer" annotates="general" priority="2">is-IS=Án viðbótarinnar virkar XML Mapping Pane í Word einnig. Tengt: Set up reusable themes and header/footer layouts, https://learn.microsoft.com/en-us/dynamics365/business-central/ui-design-word-layouts-business-central-add-in</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit Help ori - Method BuildWordLayoutGuide - NamedType WordFallbackLbl</note>
         </trans-unit>
+        <trans-unit id="Codeunit 2566759388 - NamedType 750855365" size-unit="char" translate="yes" xml:space="preserve">
+          <source>The atomic copy failed its trial pass and wrote nothing: %1.</source>
+          <target>Heildarafritunin féll á prófun og engu var skrifað: %1.</target>
+          <note from="Developer" annotates="general" priority="2">%1 = aggregate issues, is-IS=Heildarafritunin féll á prófun og engu var skrifað: %1.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Internal Copy Table ori - NamedType GroupTrialFailedErr</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 2566759388 - NamedType 3698519609" size-unit="char" translate="yes" xml:space="preserve">
+          <source>%1 (target field %2, source field %3): %4 row(s)</source>
+          <target>%1 (markreitur %2, upprunareitur %3): %4 færslur</target>
+          <note from="Developer" annotates="general" priority="2">%1 = issue code, %2 = target field no., %3 = source field no., %4 = count, is-IS=%1 (markreitur %2, upprunareitur %3): %4 færslur</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Internal Copy Table ori - NamedType IssueLineTxt</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 2566759388 - NamedType 2914842061" size-unit="char" translate="yes" xml:space="preserve">
+          <source>The atomic copy write failed and was rolled back: %1 (target field %2, source field %3).</source>
+          <target>Heildarskriftin mistókst og var afturkölluð: %1 (markreitur %2, upprunareitur %3).</target>
+          <note from="Developer" annotates="general" priority="2">%1 = issue code, %2 = target field no., %3 = source field no., is-IS=Heildarskriftin mistókst og var afturkölluð: %1 (markreitur %2, upprunareitur %3).</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Internal Copy Table ori - NamedType WriteLeakErr</note>
+        </trans-unit>
         <trans-unit id="Codeunit 1910912853 - Method 4183778207 - NamedType 1852605995" size-unit="char" translate="yes" xml:space="preserve">
           <source>%3 is not supported for %1 %2</source>
           <target>%3 er ekki stutt fyrir %1 %2</target>
@@ -4821,6 +4839,24 @@
           <note from="Developer" annotates="general" priority="2">is-IS=Sendu staðfestingu sölupöntunarinnar.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit Order Conf Send Msg ori - NamedType SendThatSalesOrderConfirmationLbl</note>
         </trans-unit>
+        <trans-unit id="Codeunit 1127509453 - NamedType 3712973358" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Step %1: set atomic true on the request or on the mapping, or use a Data Exchange source.</source>
+          <target>Skref %1: stilltu atomic true á beiðninni eða vörpuninni, eða notaðu Data Exchange upprunann.</target>
+          <note from="Developer" annotates="general" priority="2">%1 = step no, is-IS=Skref %1: stilltu atomic true á beiðninni eða vörpuninni, eða notaðu Data Exchange upprunann.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Playbook Effect Guard ori - NamedType CopyNextTxt</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 1127509453 - NamedType 2689960176" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Step %1 runs Copy Run that is not atomic, inside a commit group. Only an atomic run can be rolled back with the group.</source>
+          <target>Skref %1 keyrir Copy Run sem er ekki atomic í bókunarhópi. Aðeins atomic keyrsla er afturkölluð með hópnum.</target>
+          <note from="Developer" annotates="general" priority="2">%1 = step no, is-IS=Skref %1 keyrir Copy Run sem er ekki atomic í bókunarhópi. Aðeins atomic keyrsla er afturkölluð með hópnum.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Playbook Effect Guard ori - NamedType CopyNotAtomicMsg</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 1127509453 - NamedType 462672809" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Step %1: Copy Run is built at run time, so Verify cannot tell if it is atomic. The run refuses a non-atomic run before it writes.</source>
+          <target>Skref %1: Copy Run er byggt upp við keyrslu, svo Verify getur ekki sagt hvort það er atomic. Keyrslan hafnar ekki-atomic keyrslu áður en hún skrifar.</target>
+          <note from="Developer" annotates="general" priority="2">%1 = step no, is-IS=Skref %1: Copy Run er byggt upp við keyrslu, svo Verify getur ekki sagt hvort það er atomic. Keyrslan hafnar ekki-atomic keyrslu áður en hún skrifar.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Playbook Effect Guard ori - NamedType CopyUnresolvedMsg</note>
+        </trans-unit>
         <trans-unit id="Codeunit 1127509453 - NamedType 224322510" size-unit="char" translate="yes" xml:space="preserve">
           <source>Step %1 has Commit After Step off and also Next Step No. (Success) or (Failure). A step with Commit After Step off always continues with the next enabled step by step number.</source>
           <target>Skref %1 er með slökkt á Bóka eftir skref og líka Næsta skref (árangur) eða (mistök). Skref með slökkt á Bóka eftir skref heldur alltaf áfram með næsta virka skrefi eftir skrefnúmeri.</target>
@@ -4832,6 +4868,24 @@
           <target>Stilltu Næsta skref (árangur) og Næsta skref (mistök) í skrefi %1 á 0. Settu mistakaleiðina á síðasta skref hópsins.</target>
           <note from="Developer" annotates="general" priority="2">%1 = step no, is-IS=Stilltu Næsta skref (árangur) og Næsta skref (mistök) í skrefi %1 á 0. Settu mistakaleiðina á síðasta skref hópsins.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit Playbook Effect Guard ori - NamedType ExplicitNextStepNextTxt</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 1127509453 - NamedType 1374022110" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Move the external step %1 to the end of the group, keep only one such step, or take it out of the group.</source>
+          <target>Færðu ytra skrefið %1 aftast í hópinn, hafðu aðeins eitt slíkt skref eða taktu það úr hópnum.</target>
+          <note from="Developer" annotates="general" priority="2">%1 = step no, is-IS=Færðu ytra skrefið %1 aftast í hópinn, hafðu aðeins eitt slíkt skref eða taktu það úr hópnum.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Playbook Effect Guard ori - NamedType ExternalNextTxt</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 1127509453 - NamedType 58554821" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Step %1 runs %2, which acts outside Business Central, but it is not the last member of the commit group. A later failure would roll Business Central back and leave the external change in place.</source>
+          <target>Skref %1 keyrir %2, sem hefur áhrif utan Business Central, en er ekki síðasti liður bókunarhópsins. Síðari villa myndi afturkalla Business Central en skilja ytri breytinguna eftir.</target>
+          <note from="Developer" annotates="general" priority="2">%1 = step no, %2 = message type, is-IS=Skref %1 keyrir %2, sem hefur áhrif utan Business Central, en er ekki síðasti liður bókunarhópsins. Síðari villa myndi afturkalla Business Central en skilja ytri breytinguna eftir.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Playbook Effect Guard ori - NamedType ExternalNotLastMsg</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 1127509453 - NamedType 1762527812" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Step %1 runs %2, which acts outside Business Central, but the commit group already has an external-effect member. Only one is allowed, and it must be last.</source>
+          <target>Skref %1 keyrir %2, sem hefur áhrif utan Business Central, en bókunarhópurinn er þegar með ytri lið. Aðeins einn er leyfður og hann verður að vera síðastur.</target>
+          <note from="Developer" annotates="general" priority="2">%1 = step no, %2 = message type, is-IS=Skref %1 keyrir %2, sem hefur áhrif utan Business Central, en bókunarhópurinn er þegar með ytri lið. Aðeins einn er leyfður og hann verður að vera síðastur.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Playbook Effect Guard ori - NamedType ExternalTwiceMsg</note>
         </trans-unit>
         <trans-unit id="Codeunit 1127509453 - NamedType 587238951" size-unit="char" translate="yes" xml:space="preserve">
           <source>Step %1 runs %2, whose effect is irreversible, inside a commit group. It cannot be rolled back with the group.</source>
@@ -4910,6 +4964,24 @@
           <target>Kveiktu aftur á Bóka eftir skref í skrefi %1, eða færðu skrefin út úr síðuðu blokkinni.</target>
           <note from="Developer" annotates="general" priority="2">%1 = step no, is-IS=Kveiktu aftur á Bóka eftir skref í skrefi %1, eða færðu skrefin út úr síðuðu blokkinni.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit Playbook Effect Guard ori - NamedType PagedNextTxt</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 1127509453 - NamedType 3860332784" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Step %1: send process false, or leave it out.</source>
+          <target>Skref %1: sendu process false eða slepptu því.</target>
+          <note from="Developer" annotates="general" priority="2">%1 = step no, is-IS=Skref %1: sendu process false eða slepptu því.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Playbook Effect Guard ori - NamedType ProcessNextTxt</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 1127509453 - NamedType 1567061704" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Step %1: %2 with process true commits inside the import and cannot run in a commit group. Send process false or leave it out.</source>
+          <target>Skref %1: %2 með process true bókar í innlestrinum og getur ekki keyrt í bókunarhópi. Sendu process false eða slepptu því.</target>
+          <note from="Developer" annotates="general" priority="2">%1 = step no, %2 = message type, is-IS=Skref %1: %2 með process true bókar í innlestrinum og getur ekki keyrt í bókunarhópi. Sendu process false eða slepptu því.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Playbook Effect Guard ori - NamedType ProcessTrueMsg</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 1127509453 - NamedType 3894583267" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Step %1: process of the import is built at run time, so Verify cannot tell if it is true. The runner refuses process true before the import runs.</source>
+          <target>Skref %1: process innlestrarins er byggt upp við keyrslu, svo Verify getur ekki sagt hvort það er true. Keyrslan hafnar process true áður en innlestur hefst.</target>
+          <note from="Developer" annotates="general" priority="2">%1 = step no, is-IS=Skref %1: process innlestrarins er byggt upp við keyrslu, svo Verify getur ekki sagt hvort það er true. Keyrslan hafnar process true áður en innlestur hefst.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Playbook Effect Guard ori - NamedType ProcessUnresolvedMsg</note>
         </trans-unit>
         <trans-unit id="Codeunit 1127509453 - NamedType 4003270908" size-unit="char" translate="yes" xml:space="preserve">
           <source>Step %1 runs %2, which commits on its own, inside a commit group. It cannot be rolled back with the group.</source>

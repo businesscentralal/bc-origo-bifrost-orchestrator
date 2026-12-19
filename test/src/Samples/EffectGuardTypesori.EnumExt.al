@@ -20,4 +20,14 @@ enumextension 96461 "Effect Guard Types ori" extends "Message Type ori"
         Caption = 'Test.Orchestrator.CommitGroupWrite', Locked = true;
         Implementation = "Msg Interface ori" = "Effect Contract Fixture ori", "Msg Contract ori" = "Effect Contract Fixture ori";
     }
+    value(96467; "Storage.Test.External")
+    {
+        Caption = 'Storage.Test.External', Locked = true;
+        Implementation = "Msg Interface ori" = "Effect Contract Fixture ori", "Msg Contract ori" = "Effect Contract Fixture ori";
+    }
+    value(96468; "DataExchange.Import.Test")
+    {
+        Caption = 'DataExchange.Import.Test', Locked = true;
+        Implementation = "Msg Interface ori" = "Effect Contract Fixture ori", "Msg Contract ori" = "Effect Contract Fixture ori";
+    }
 }

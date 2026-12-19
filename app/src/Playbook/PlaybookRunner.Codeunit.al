@@ -60,6 +60,7 @@ codeunit 10035547 "Playbook Runner ori"
     var
         Step: Record "Playbook Step ori";
         MsgExecutor: Codeunit "Msg Executor ori";
+        EffectGuard: Codeunit "Playbook Effect Guard ori";
         ResponseScrub: Codeunit "Playbook Response Scrub ori";
         RequestJson: JsonObject;
         ResponseJson: JsonObject;
@@ -82,6 +83,8 @@ codeunit 10035547 "Playbook Runner ori"
             ErrorText := '';
             if not JsonHelper.TryResolveWorkspaceRefs(RequestJson, ErrorText) then
                 Error(ErrorText);
+            // #361: process true is refused on the resolved request, before the import handler runs.
+            EffectGuard.CheckResolvedImportRequest(Step."Step No.", Step."Message Type", RequestJson);
             RequestJson.WriteTo(RequestText);
             GroupRequestTexts.Set(Index, RequestText);
 
@@ -475,6 +478,7 @@ codeunit 10035547 "Playbook Runner ori"
     var
         MemberStep: Record "Playbook Step ori";
         GroupExec: Codeunit "Playbook Runner ori";
+        Engine: Codeunit "Internal Copy Table ori";
         ResponseJson: JsonObject;
         StepStatus: Enum "Playbook Inst. Status ori";
         ErrorText: Text;
@@ -482,6 +486,7 @@ codeunit 10035547 "Playbook Runner ori"
         OutcomeNote: Text;
         ItemOutcome: Text;
         ResponseText: Text;
+        LeakText: Text;
         FailedStepNo: Integer;
         FailedIndex: Integer;
         Index: Integer;
@@ -495,6 +500,10 @@ codeunit 10035547 "Playbook Runner ori"
             Commit() // the one commit for this item
         else begin
             ErrorText := GetLastErrorText();
+            // A trigger or Validate error from the group write carries the copied value. Store the classified code and field numbers instead.
+            LeakText := Engine.TakeWriteLeakText();
+            if LeakText <> '' then
+                ErrorText := LeakText;
             FailedIndex := GroupExec.GetGroupFailedIndex();
             if FailedIndex = 0 then
                 FailedIndex := 1;

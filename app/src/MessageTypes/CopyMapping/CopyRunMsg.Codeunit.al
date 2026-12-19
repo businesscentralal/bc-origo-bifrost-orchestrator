@@ -63,8 +63,8 @@ codeunit 10035485 "Copy Run Msg ori" implements "Msg Interface ori", "Msg Discov
         Parameters.Add(ContractMgt.Parameter('atomic', 'boolean', false, 'Override the mapping atomicity for this operation; Data Exchange always remains atomic.'));
         Parameters.Add(ContractMgt.Parameter('sourceFilter', 'object', false, SourceFilterLbl));
         Parameters.Add(ContractMgt.Parameter('id', 'string', false, 'Mapping ID as a GUID, instead of code.'));
-        Parameters.Add(ContractMgt.Parameter('expectedCount', 'integer', true, 'Source rows in scope, as returned by Orchestrator.CopyMapping.Preview.'));
-        Parameters.Add(ContractMgt.Parameter('version', 'integer', true, ScopedVersionLbl));
+        Parameters.Add(ContractMgt.Parameter('expectedCount', 'integer', true, 'Source rows in scope, as returned by Orchestrator.CopyMapping.Preview. Required unless the call is a Commit After Step group member, where the atomic trial pass is the check.'));
+        Parameters.Add(ContractMgt.Parameter('version', 'integer', true, ScopedVersionLbl + ' Required unless the call is a Commit After Step group member, where the atomic trial pass is the check.'));
         Parameters.Add(ContractMgt.Parameter('onError', 'string', false, 'Stop or SkipRow for this run only; the mapping is not changed.'));
         Parameters.Add(ContractMgt.Parameter('batchSize', 'integer', false, 'Rows per committed batch for this run only, 1 to 5000.'));
         Parameters.Add(ContractMgt.Parameter('resume', 'string', false, 'runId of a stopped or failed run of this mapping to resume from its checkpoint.'));
@@ -116,8 +116,9 @@ codeunit 10035485 "Copy Run Msg ori" implements "Msg Interface ori", "Msg Discov
     procedure GetEffect(var Effect: JsonObject): Boolean
     var
         Parts: Codeunit "Orch B1 Contract Parts ori";
+        Preconditions: JsonArray;
     begin
-        Effect := Parts.CommittingEffect('Copies source rows into the destination table in committed batches and writes a run and its aggregate issues.', false);
+        Effect := Parts.Effect('write', 'Copies source rows into the destination table in committed batches and writes a run and its aggregate issues. A non-atomic run commits and cannot be rolled back with the caller, so Orchestrator''s Omit Commit guard refuses it in a rollback chain. An atomic run is allowed in a Commit After Step group: it joins the caller''s transaction and the trial pass checks every row before any target row is written.', false, '', Preconditions);
         exit(true);
     end;
 
@@ -170,7 +171,7 @@ codeunit 10035485 "Copy Run Msg ori" implements "Msg Interface ori", "Msg Discov
         CopyCommon: Codeunit "Copy Msg Common ori";
         SetupModeLbl: Label 'Restricted mappings run through Orchestrator.CopyMapping.Run in an approved setup-mode session. Copy Table Data refuses a selection containing a restricted mapping before writing. While setup mode is on, Enqueue refuses every mapping with ForegroundOnly. Turn setup mode off to queue an open mapping. Restricted mappings are then refused with SetupModeRequired; jobs check restrictions again at start. ClassificationFailed means a protection check failed; no owning app error text is returned.', Comment = 'is-IS=Takmarkaðar varpanir eru keyrðar með Orchestrator.CopyMapping.Run í samþykktri lotu í uppsetningarham. Afrita töflugögn hafnar vali sem inniheldur takmarkaða vörpun áður en nokkuð er skrifað. Í uppsetningarham hafnar Enqueue öllum vörpunum með ForegroundOnly. Slökktu á uppsetningarham til að setja opna vörpun í biðröð. Takmörkuðum vörpunum er þá hafnað með SetupModeRequired; verk skoða takmarkanir aftur við ræsingu. ClassificationFailed merkir að verndarskoðun mistókst; villutexti appsins sem á töfluna er ekki birtur.';
     begin
-        Notes := 'The header is re-read under lock: a different version answers VersionChanged, then the source rows are counted again and a different expectedCount answers PreconditionFailed. onError and batchSize apply to this run only. Atomic runs commit all target rows together; atomic:false commits per batch. Run answers OpenTransaction under Omit Commit, so it is refused in a rollback chain and is not playbook-safe. ' + SetupModeLbl + CommonNotes() + CopyCommon.DataExchangeNotes();
+        Notes := 'The header is re-read under lock: a different version answers VersionChanged, then the source rows are counted again and a different expectedCount answers PreconditionFailed. onError and batchSize apply to this run only. Atomic runs commit all target rows together; atomic:false commits per batch. Under Omit Commit a non-atomic Run answers OpenTransaction and is refused in a rollback chain; an atomic Run is allowed there only as a Commit After Step group member, where the trial pass is the check. ' + SetupModeLbl + CommonNotes() + CopyCommon.DataExchangeNotes();
         exit(true);
     end;
 

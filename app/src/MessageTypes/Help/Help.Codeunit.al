@@ -802,6 +802,11 @@ codeunit 10035576 "Help ori"
         O.AppendLine('| `' + CommitGroup.FindingCodes().Get(6) + '` | A member''s type commits on its own | Take the step out of the group |');
         O.AppendLine('| `' + CommitGroup.FindingCodes().Get(7) + '` | A member''s type declares no effect contract | Take the step out of the group |');
         O.AppendLine('| `' + CommitGroup.FindingCodes().Get(8) + '` | A member is inside a paged block | Set `CommitAfterStep` true, or move the steps out of the block |');
+        O.AppendLine('| `' + CommitGroup.FindingCodes().Get(9) + '` | An external-effect step (a `Storage.*` write type) is not the last member | Move it to the end of the group |');
+        O.AppendLine('| `' + CommitGroup.FindingCodes().Get(10) + '` | The group has more than one external-effect step | Keep one, and make it the last member |');
+        O.AppendLine('| `' + CommitGroup.FindingCodes().Get(11) + '` | A `DataExchange.Import.*` member sends `process` true | Send `process` false or leave it out |');
+        O.AppendLine('| `' + CommitGroup.FindingCodes().Get(12) + '` | `Orchestrator.CopyMapping.Run` in the group is not atomic | Set `atomic` true on the request or the mapping, or use a Data Exchange source |');
+        O.AppendLine('| `' + CommitGroup.FindingCodes().Get(13) + '` | Informational (severity info, never blocking): `process` or the Copy Run mode is built at run time and Verify cannot tell | The run refuses `process` true and a non-atomic Copy Run before it writes |');
         O.AppendLine('');
         O.AppendLine('### How to read the result');
         O.AppendLine('');
@@ -809,6 +814,10 @@ codeunit 10035576 "Help ori"
         O.AppendLine('- Rolled-back item: the failing member''s row is Failed with its error; the earlier members'' rows are Cancelled with "Rolled back: step N failed for this item"; later members'' rows are Cancelled with "Not run: step N failed for this item". In `_steps` every member counts the item as failed (a later, not-run member as skipped).');
         O.AppendLine('- Each member is dispatched, logged and metered as its own message.');
         O.AppendLine('- When some items failed the run status is Failed (as for any failed foreach item), and `_run.itemsFailed` counts the failed member rows; the committed items stay committed.');
+        O.AppendLine('');
+        O.AppendLine('### Import chains in one rollback scope');
+        O.AppendLine('');
+        O.AppendLine('A group can hold `DataExchange.Import.Run` (process false), an atomic `Orchestrator.CopyMapping.Run`, entry cleanup and one external delete as the last member. Nothing commits between the first write and the group commit; a failure anywhere before or in the external member leaves Business Central unchanged and the file in place. Under Omit Commit Copy Run runs in the caller''s transaction: the trial pass checks every row first and a failure raises one error with the aggregate issues (code, field numbers, count, no values) before any target row is written; an error in the write pass is logged as its issue code and field numbers, with no values, and the group rolls back. In a group `version` and `expectedCount` are optional: the file does not exist before the import member runs, so a template written beforehand cannot know the scoped version or the row count; set Result Log Paths `entryNo` on the import member and bind `sourceFilter.dataExchEntryNo` (`@30.entryNo`) to its `entryNo` and send neither, and the trial pass over all rows is the check (the Atomic Max Rows bound still applies). If you do send them they are checked exactly as in a foreground run. Outside a group both stay required. A non-atomic Copy Run, Preview and Enqueue are still refused under Omit Commit. External-effect types are matched by name: the read-only Storage names are not external, any other `Storage.*` name is, and `Storage.Upload.Commit` is external when `storageCode` is not empty. The guarantee covers failures before the external call and failures where the member confirms that no external effect happened. A timeout or a lost response during the external call, and a failed item commit or session after a successful delete, leave Business Central rolled back with the file gone; recover by re-importing from the producer. No compensation is built.');
         O.AppendLine('');
         O.AppendLine('### Known limit');
         O.AppendLine('');
