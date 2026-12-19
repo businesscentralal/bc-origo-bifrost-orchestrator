@@ -49,6 +49,7 @@ codeunit 10035489 "Copy Msg Handler ori"
         TotalIssues: Integer;
         EntryNo: Integer;
     begin
+        Parameters.Reset();
         RequestJson := Argument.GetRequestJson();
         if not Common.ResolveMapping(Argument, RequestJson, Mapping) then
             exit;
@@ -57,6 +58,10 @@ codeunit 10035489 "Copy Msg Handler ori"
         if not Common.CheckClassification(Argument, Mapping) then
             exit;
         if not ReadAtomic(Argument, RequestJson, Mapping) then
+            exit;
+        if not Common.CheckPosting(Argument, Mapping) then
+            exit;
+        if not Common.ReadParameters(Argument, RequestJson, Mapping.ID) then
             exit;
         Level := Common.ReadText(RequestJson, 'level').ToLower();
         if Level = '' then
@@ -88,6 +93,10 @@ codeunit 10035489 "Copy Msg Handler ori"
         if not ReadAtomic(Argument, RequestJson, Mapping) then
             exit;
         Matched := Common.SourceCount(Mapping);
+        // #384 ruling 7849599866: a deleting mapping gets the same Atomic Max Rows precheck as Run, before any success answer.
+        if Mapping."Delete Source After Copy" then
+            if not CheckAtomicRows(Argument, Common, Mapping, Matched) then
+                exit;
         Failed := IssueTotal(TempIssues);
         IssuesJson := Common.IssuesJson(TempIssues, Mapping);
         FieldsJson := Common.FieldsJson(Argument, Mapping);
@@ -123,6 +132,10 @@ codeunit 10035489 "Copy Msg Handler ori"
         ResponseJson.Add('blocked', Mapping.Blocked);
         ResponseJson.Add('version', Common.ScopedVersion(Mapping, EntryNo));
         ResponseJson.Add('expectedCount', Matched);
+        if Mapping."Delete Source After Copy" then
+            ResponseJson.Add('wouldDelete', Matched)
+        else
+            ResponseJson.Add('wouldDelete', 0);
         CountsJson := CountsFor(Level, Matched, Inserted, Modified, Skipped, Failed);
         if Children.Count() > 0 then
             CountsJson.Add('mappings', MappingsJson);
@@ -145,6 +158,7 @@ codeunit 10035489 "Copy Msg Handler ori"
             else
                 ResponseJson.Add('nextStep', FixNextTok);
         Argument.SetResponseJson(ResponseJson);
+        Parameters.Reset();
     end;
 
     local procedure PreviewMapping(var Common: Codeunit "Copy Msg Common ori"; MappingId: Guid; Level: Text; OmitCommit: Boolean; Sample: Integer; var Issues: Record "Copy Table Run Issue ori" temporary; var Inserted: Integer; var Modified: Integer; var Skipped: Integer): Text
@@ -271,6 +285,7 @@ codeunit 10035489 "Copy Msg Handler ori"
         Confirmed: Boolean;
         EntryNo: Integer;
     begin
+        Parameters.Reset();
         RequestJson := Argument.GetRequestJson();
         if not Common.ResolveMapping(Argument, RequestJson, Mapping) then
             exit;
@@ -280,7 +295,15 @@ codeunit 10035489 "Copy Msg Handler ori"
             exit;
         if not ReadAtomic(Argument, RequestJson, Mapping) then
             exit;
+        if not Common.CheckPosting(Argument, Mapping) then
+            exit;
+        if not Common.ReadParameters(Argument, RequestJson, Mapping.ID) then
+            exit;
         if Argument."Omit Commit" then begin
+            if Mapping."Delete Source After Copy" and not CopyDeletes.IsActive() then begin
+                Common.RespondCode(Argument, 'DeleteSourceNotAllowed');
+                exit;
+            end;
             // #361: only an atomic run may join a rollback chain; it is re-resolved here before any write or any read of the confirmation.
             if not Mapping.Atomic then begin
                 Common.RespondCode(Argument, 'OpenTransaction');
@@ -368,6 +391,7 @@ codeunit 10035489 "Copy Msg Handler ori"
         Issues.SetRange("Run ID", CopyRun.ID);
         ResponseJson.Add('issues', Common.IssuesJson(Issues, Mapping));
         Argument.SetResponseJson(ResponseJson);
+        Parameters.Reset();
     end;
 
     /// <summary>#361: the atomic run inside a Commit After Step group. No commit, no boolean Codeunit.Run; a failure raises and the group rolls back.</summary>
@@ -411,6 +435,7 @@ codeunit 10035489 "Copy Msg Handler ori"
         Issues.SetRange("Run ID", CopyRun.ID);
         ResponseJson.Add('issues', Common.IssuesJson(Issues, Mapping));
         Argument.SetResponseJson(ResponseJson);
+        Parameters.Reset();
     end;
 
     procedure ExecuteEnqueue(var Argument: Record "Message Argument ori")
@@ -428,9 +453,14 @@ codeunit 10035489 "Copy Msg Handler ori"
         ResultCode: Text;
         EntryNo: Integer;
     begin
+        Parameters.Reset();
         RequestJson := Argument.GetRequestJson();
         if not Common.ResolveMapping(Argument, RequestJson, Mapping) then
             exit;
+        if Mapping."Delete Source After Copy" then begin
+            Common.RespondCode(Argument, 'DeleteSourceNotAllowed');
+            exit;
+        end;
         if not Common.ReadSourceFilter(Argument, RequestJson, Mapping, EntryNo) then
             exit;
         if not Common.CheckClassification(Argument, Mapping) then
@@ -473,6 +503,7 @@ codeunit 10035489 "Copy Msg Handler ori"
         ResponseJson.Add('options', OptionsFor(Mapping));
         ResponseJson.Add('nextStep', 'Orchestrator.CopyRun.Get');
         Argument.SetResponseJson(ResponseJson);
+        Parameters.Reset();
     end;
 
     procedure ExecuteRunGet(var Argument: Record "Message Argument ori")
@@ -499,6 +530,7 @@ codeunit 10035489 "Copy Msg Handler ori"
         BestId: Guid;
         BestTime: DateTime;
     begin
+        Parameters.Reset();
         RequestJson := Argument.GetRequestJson();
         RunIdText := Common.ReadText(RequestJson, 'runId');
         JobIdText := Common.ReadText(RequestJson, 'jobQueueEntryId');
@@ -588,6 +620,7 @@ codeunit 10035489 "Copy Msg Handler ori"
         ResponseJson.Add('status', 'Success');
         ResponseJson.Add('runs', RunsJson);
         Argument.SetResponseJson(ResponseJson);
+        Parameters.Reset();
     end;
 
     /// <summary>
@@ -633,6 +666,7 @@ codeunit 10035489 "Copy Msg Handler ori"
         if Deadline <> 0DT then
             ResponseJson.Add('waitDeadline', Format(Deadline, 0, 9));
         Argument.SetResponseJson(ResponseJson);
+        Parameters.Reset();
     end;
 
     /// <summary>#356: the caller's run row of the job, or the derived Queued/Failed state of a job that has no run row yet. False = NotFound.</summary>
@@ -893,6 +927,8 @@ codeunit 10035489 "Copy Msg Handler ori"
     end;
 
     var
+        CopyDeletes: Codeunit "Copy Delete Registry ori";
+        Parameters: Codeunit "Copy Parameters ori";
         LevelErr: Label 'Parameter "level" has value "%1", which is not supported.', Comment = '%1 = received value, is-IS=Færibreytan "level" hefur gildið "%1", sem er ekki stutt.';
         LevelExpectedTok: Label 'schema, simulate or trial', Comment = 'is-IS=schema, simulate eða trial';
         LevelNextTok: Label 'Send level schema, simulate or trial, or leave it out for simulate.', Comment = 'is-IS=Sendu level schema, simulate eða trial, eða slepptu því fyrir simulate.';

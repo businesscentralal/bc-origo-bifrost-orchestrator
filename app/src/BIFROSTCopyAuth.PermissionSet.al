@@ -15,6 +15,7 @@ permissionset 10035541 "BIFROST CopyAuth ori"
         tabledata "Copy Value Map Entry ori" = RIMD,
         codeunit "Copy Mapping Check ori" = X,
         codeunit "Copy Parse ori" = X,
+        codeunit "Copy Parameters ori" = X,
         page "Copy Tables Mapping ori" = X,
         page "Copy Table Mapping Card ori" = X,
         page "Copy Fields Mapping ori" = X,

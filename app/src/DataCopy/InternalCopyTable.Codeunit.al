@@ -1,4 +1,4 @@
-﻿namespace Origo.Bifrost.Orchestrator;
+namespace Origo.Bifrost.Orchestrator;
 
 using Origo.Bifrost;
 using System.Environment;
@@ -27,7 +27,10 @@ codeunit 10035624 "Internal Copy Table ori" implements "Copy Table Data Transfer
         CopyTableEvents: Codeunit "Copy Table Events ori";
         MappingCheck: Codeunit "Copy Mapping Check ori";
         CopyMsgCommon: Codeunit "Copy Msg Common ori";
+        Parameters: Codeunit "Copy Parameters ori";
+        Deletes: Codeunit "Copy Delete Registry ori";
         ColumnRef: RecordRef;
+        PostingRead: Boolean;
         WorkRows: List of [Guid];
         WorkRunId: Guid;
         WorkVersion: Integer;
@@ -111,6 +114,7 @@ codeunit 10035624 "Internal Copy Table ori" implements "Copy Table Data Transfer
             RaiseCode(Code::OpenTransaction);
         // CheckStart locks and rechecks the header in its isolated scope.
         // No boolean Codeunit.Run may be nested under a caller-held write lock.
+        PostingRead := true;
         PreviewAllowsBlocked := false;
         CheckStart(MappingId, Mapping);
         if HasOnErrorOverride then
@@ -118,6 +122,7 @@ codeunit 10035624 "Internal Copy Table ori" implements "Copy Table Data Transfer
         if BatchSizeOverride > 0 then
             Mapping."Batch Size" := BatchSizeOverride;
         Mapping.Atomic := EffectiveAtomic(Mapping);
+        MappingCheck.CheckPostingConfiguration(Mapping);
         CheckAtomicLimit(Mapping);
         if Mapping.Atomic and HasOnErrorOverride and (OnErrorOverride = OnErrorOverride::SkipRow) then
             CopyMsgCommon.RaiseCode('InvalidParameter', '');
@@ -276,6 +281,7 @@ codeunit 10035624 "Internal Copy Table ori" implements "Copy Table Data Transfer
     begin
         if not MappingCheck.IsDataExch(Mapping) then begin
             Mapping.GetRecRefWithFilters(Source);
+        MappingCheck.SetSourceIsolation(Mapping, Source, not PostingRead);
             Count := Source.Count();
             Source.Close();
             exit(Count);
@@ -342,6 +348,7 @@ codeunit 10035624 "Internal Copy Table ori" implements "Copy Table Data Transfer
     begin
         WriteLeakArmed := false;
         InGroupWrite := false;
+        PostingRead := true;
         MappingCheck.CheckExecutionOwner(MappingId);
         Mapping.Get(MappingId);
         MappingCheck.CheckCopyContext(Mapping, IsBackgroundSession());
@@ -350,6 +357,9 @@ codeunit 10035624 "Internal Copy Table ori" implements "Copy Table Data Transfer
         if BatchSizeOverride > 0 then
             Mapping."Batch Size" := BatchSizeOverride;
         Mapping.Atomic := EffectiveAtomic(Mapping);
+        if Mapping."Delete Source After Copy" and not Deletes.IsActive() then
+            RaiseCode(Code::DeleteSourceNotAllowed);
+        MappingCheck.CheckPostingConfiguration(Mapping);
         if not Mapping.Atomic then
             RaiseCode(Code::OpenTransaction);
         if HasOnErrorOverride and (OnErrorOverride = OnErrorOverride::SkipRow) then
@@ -364,6 +374,7 @@ codeunit 10035624 "Internal Copy Table ori" implements "Copy Table Data Transfer
         Prepare(Mapping, EmptyId, Mapping.Version, Rows, 'trial');
         Armed := false;
         Source.Open(Mapping."Source Table ID");
+        MappingCheck.SetSourceIsolation(Mapping, Source, false);
         while LoadBatch(Mapping, LastSource, Rows) do begin
             foreach SourceId in Rows do begin
                 ClearLastError();
@@ -526,14 +537,22 @@ codeunit 10035624 "Internal Copy Table ori" implements "Copy Table Data Transfer
         LastSource: Guid;
         SourceId: Guid;
         Batches: Integer;
+        CopiedRows: List of [Guid];
+        Versions: Dictionary of [Guid, BigInteger];
     begin
+        PostingRead := true;
+        MappingCheck.CheckPostingConfiguration(WorkMapping);
         CheckAtomicLimit(WorkMapping);
         WorkMode := 'run';
         SetupMode.LogWrite(WorkMapping."Destination Table ID");
         Source.Open(WorkMapping."Source Table ID");
+        MappingCheck.SetSourceIsolation(WorkMapping, Source, false);
         // #354 ruling 7806172738 point 2b: the entry is rechecked before every batch; a gone entry fails the whole atomic write with NotFound.
         if MappingCheck.IsDataExch(WorkMapping) then
             CheckDataExchEntry(WorkMapping);
+        if WorkMapping."Delete Source After Copy" then
+            WritePostingRows(Source, Batches, CopiedRows, Versions)
+        else
         while LoadBatch(WorkMapping, LastSource, WorkRows) do begin
             foreach SourceId in WorkRows do begin
                 FailureCode := FailureCode::Failed;
@@ -553,7 +572,14 @@ codeunit 10035624 "Internal Copy Table ori" implements "Copy Table Data Transfer
             if MappingCheck.IsDataExch(WorkMapping) then
                 CheckDataExchEntry(WorkMapping);
         end;
+        if WorkMapping."Delete Source After Copy" then
+            if InGroupWrite then
+                Deletes.RegisterRows(WorkMapping."Source Table ID", CopiedRows, Versions)
+            else
+                foreach SourceId in CopiedRows do
+                    Deletes.DeleteRow(Source, SourceId, Versions.Get(SourceId), FailureCode);
         Source.Close();
+        PostingRead := false;
         CopyRun.Get(WorkRunId);
         CopyRun.Inserted := WorkInserted;
         CopyRun.Modified := WorkModified;
@@ -563,7 +589,63 @@ codeunit 10035624 "Internal Copy Table ori" implements "Copy Table Data Transfer
         CopyRun."Finished At" := CurrentDateTime();
         CopyRun.Modify();
         WorkMapping."Last Copy Time" := CurrentDateTime();
+        SaveWorkMapping();
+    end;
+
+    local procedure SaveWorkMapping()
+    var
+        Stored: Record "Copy Table Mapping ori";
+    begin
+        // The atomic override is for this run only (#355 AC7): the mapping keeps its stored Atomic.
+        Stored.Get(WorkMapping.ID);
+        WorkMapping.Atomic := Stored.Atomic;
         WorkMapping.Modify(false);
+    end;
+
+    local procedure WritePostingRows(var Source: RecordRef; var Batches: Integer; var CopiedRows: List of [Guid]; var Versions: Dictionary of [Guid, BigInteger])
+    var
+        ScopeRows: List of [Guid];
+        Batch: List of [Guid];
+        RowId: Guid;
+        LastId: Guid;
+        RowVersion: BigInteger;
+        Index: Integer;
+    begin
+        // Freeze the bounded scope and capture versions under UpdLock before the first target trigger.
+        // A source row inserted by a subscriber after this read can never enter the copy/delete set.
+        while LoadBatch(WorkMapping, LastId, Batch) do begin
+            foreach RowId in Batch do begin
+                if not Source.GetBySystemId(RowId) then begin
+                    FailureCode := FailureCode::SourceChanged;
+                    RaiseCode(FailureCode);
+                end;
+                RowVersion := Source.Field(0).Value;
+                ScopeRows.Add(RowId);
+                Versions.Add(RowId, RowVersion);
+                if ScopeRows.Count() > AtomicMaxRows() then begin
+                    FailureCode := FailureCode::AtomicLimit;
+                    RaiseCode(FailureCode);
+                end;
+            end;
+            LastId := Batch.Get(Batch.Count());
+        end;
+        foreach RowId in ScopeRows do begin
+            FailureCode := FailureCode::SourceChanged;
+            FailureTarget := 0;
+            FailureSource := 0;
+            if not Source.GetBySystemId(RowId) then
+                RaiseCode(FailureCode);
+            RowVersion := Source.Field(0).Value;
+            if RowVersion <> Versions.Get(RowId) then
+                RaiseCode(FailureCode);
+            if CopyEntry(WorkMapping, Source) then
+                CopiedRows.Add(RowId);
+            Index += 1;
+            if (Index mod WorkMapping."Batch Size" = 0) or (Index = ScopeRows.Count()) then begin
+                Batches += 1;
+                OnAfterCopyBatch(WorkMapping.ID, WorkRunId, Batches);
+            end;
+        end;
     end;
 
     local procedure SetRunSession(var CopyRun: Record "Copy Table Run ori")
@@ -704,6 +786,7 @@ codeunit 10035624 "Internal Copy Table ori" implements "Copy Table Data Transfer
         Mode: Text[10];
         Evaluated: Integer;
     begin
+        PostingRead := false;
         if OmitCommit and Trial then
             RaiseCode(Code::OpenTransaction);
         CheckStart(MappingId, Mapping);
@@ -836,6 +919,8 @@ codeunit 10035624 "Internal Copy Table ori" implements "Copy Table Data Transfer
     var
         Entry: Record "Job Queue Entry";
     begin
+        if Mapping."Delete Source After Copy" then
+            RaiseCode(FailureCode::DeleteSourceNotAllowed);
         MappingCheck.CheckCopyContext(Mapping, true);
         Entry.Init();
         Entry.ID := CreateGuid();
@@ -882,10 +967,13 @@ codeunit 10035624 "Internal Copy Table ori" implements "Copy Table Data Transfer
         MappingCheck.CheckExecutionOwner(MappingId);
         Mapping.Get(MappingId);
         MappingCheck.CheckCopyContext(Mapping, IsBackgroundSession());
+        CopyMsgCommon.ClearRaisedCode();
         Runner.Prepare(Mapping, EmptyId, Mapping.Version, Rows, 'check');
         if not Runner.Run() then begin
             ClearLastError();
             Runner.GetWorkResult(Inserted, Modified, Skipped, Code, TargetNo, SourceNo);
+            if CopyMsgCommon.RaisedCode() <> '' then
+                CopyMsgCommon.RaiseCode(CopyMsgCommon.RaisedCode(), '');
             RaiseCode(Code);
         end;
     end;
@@ -1006,6 +1094,7 @@ codeunit 10035624 "Internal Copy Table ori" implements "Copy Table Data Transfer
             WorkMapping."On Error" := OnErrorOverride;
         if BatchSizeOverride > 0 then
             WorkMapping."Batch Size" := BatchSizeOverride;
+        WorkMapping.Atomic := EffectiveAtomic(WorkMapping);
         if WorkMapping.Version <> WorkVersion then begin
             FailureCode := FailureCode::VersionChanged;
             RaiseCode(FailureCode);
@@ -1039,7 +1128,7 @@ codeunit 10035624 "Internal Copy Table ori" implements "Copy Table Data Transfer
         end;
         if WorkMode = 'finish' then begin
             WorkMapping."Last Copy Time" := CurrentDateTime();
-            WorkMapping.Modify(false);
+            SaveWorkMapping();
             CopyRun.Get(WorkRunId);
             CopyRun.Status := CopyRun.Status::Completed;
             CopyRun."Finished At" := CurrentDateTime();
@@ -1049,6 +1138,7 @@ codeunit 10035624 "Internal Copy Table ori" implements "Copy Table Data Transfer
         if WorkMode = 'run' then
             SetupMode.LogWrite(WorkMapping."Destination Table ID");
         Source.Open(WorkMapping."Source Table ID");
+        MappingCheck.SetSourceIsolation(WorkMapping, Source, WorkMode <> 'run');
         foreach SourceId in WorkRows do begin
             FailureCode := FailureCode::Failed;
             FailureSource := 0;
@@ -1072,7 +1162,7 @@ codeunit 10035624 "Internal Copy Table ori" implements "Copy Table Data Transfer
         end;
     end;
 
-    local procedure CopyEntry(var TableMapping: Record "Copy Table Mapping ori"; SourceRecRef: RecordRef)
+    local procedure CopyEntry(var TableMapping: Record "Copy Table Mapping ori"; SourceRecRef: RecordRef): Boolean
     var
         KeyMap: Record "Copy Key Map ori";
         Destination: RecordRef;
@@ -1157,7 +1247,7 @@ codeunit 10035624 "Internal Copy Table ori" implements "Copy Table Data Transfer
         end else begin
             OnBeforeUpdateExistingEntry(TableMapping, SourceRecRef, Destination, IsHandled);
             if not IsHandled then
-                if Changed then begin
+                if Changed or TableMapping."Delete Source After Copy" then begin
                     ArmWriteLeak();
                     Destination.Modify(TableMapping."Run Modify Trigger");
                     DisarmWriteLeak();
@@ -1169,6 +1259,7 @@ codeunit 10035624 "Internal Copy Table ori" implements "Copy Table Data Transfer
             StoreSnapshot(TableMapping.ID, SourceId, Destination);
         OnAfterCopyEntry(not Exists, Destination, TableMapping, SourceRecRef);
         Destination.Close();
+        exit(not IsHandled);
     end;
 
     local procedure FindExisting(DestRecRef: RecordRef; var ExistingRecRef: RecordRef): Boolean
@@ -1335,6 +1426,9 @@ codeunit 10035624 "Internal Copy Table ori" implements "Copy Table Data Transfer
         FailureTarget := FieldMapping."Destination Field ID";
         FailureSource := FieldMapping."Source Field ID";
         FailureCode := FailureCode::Conversion;
+        if FieldMapping."Value Source" = FieldMapping."Value Source"::Parameter then
+            Source := Parameters.SourceField(FieldMapping, DestFldRef)
+        else
         if FieldMapping."Source Field ID" <> 0 then
             if MappingCheck.IsDataExch(WorkMapping) then begin
                 // #353: column values come through the adapter, never through SourceRecRef.Field(n).
@@ -1401,6 +1495,8 @@ codeunit 10035624 "Internal Copy Table ori" implements "Copy Table Data Transfer
         end;
         if WorkMode = 'run' then
             OnAfterCopyValue(FieldMapping, SourceRecRef, DestFldRef);
+        if FieldMapping."Value Source" = FieldMapping."Value Source"::Parameter then
+            Parameters.Disarm();
     end;
 
     local procedure ScalarText(Field: FieldRef): Text

@@ -88,4 +88,24 @@ enum 10035545 "Copy Issue Code ori"
     {
         Caption = 'ParseFailed', Comment = 'is-IS=Þáttun mistókst';
     }
+    value(21; SourceChanged)
+    {
+        Caption = 'SourceChanged', Comment = 'is-IS=Uppruni breyttur';
+    }
+    value(22; DeleteSourceNotAllowed)
+    {
+        Caption = 'DeleteSourceNotAllowed', Comment = 'is-IS=Eyðing uppruna ekki leyfð';
+    }
+    value(23; ParameterMissing)
+    {
+        Caption = 'ParameterMissing', Comment = 'is-IS=Viðfang vantar';
+    }
+    value(24; ParameterUnknown)
+    {
+        Caption = 'ParameterUnknown', Comment = 'is-IS=Óþekkt viðfang';
+    }
+    value(25; ParameterType)
+    {
+        Caption = 'ParameterType', Comment = 'is-IS=Tegund viðfangs';
+    }
 }
