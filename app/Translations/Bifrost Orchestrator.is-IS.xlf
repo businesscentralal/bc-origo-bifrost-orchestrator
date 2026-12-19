@@ -4684,9 +4684,9 @@
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit Help ori - Method BuildToolsNavigationGuide - NamedType HeadingTxt</note>
         </trans-unit>
         <trans-unit id="Codeunit 293043543 - Method 1754934487 - NamedType 60656952" size-unit="char" translate="yes" xml:space="preserve">
-          <source>On **Bifröst**, open **Setup &gt; Bifrost Orchestrator Setup**, after **Bifrost Setup**. **Tools &gt; Bifrost Playbooks** opens the playbooks, and the Orchestrator **Tools** group inside **Tools** has **Playbook Execution Log**, **Table Data**, **Table Data Worksheet**, **Copy Tables Mapping**. The menu bar shows them under **Setup** and **Tools**. **Related** lists only the setup pages, under **Related &gt; Setup**. **Bifrost Setup &gt; Apps** also opens **Bifrost Orchestrator Setup**; playbooks and tools are on **Bifröst**.</source>
-          <target>Á síðunni **Bifröst** skaltu opna **Uppsetning &gt; Uppsetning Bifröst stjórnanda**, á eftir **Uppsetning Bifröst**. **Verkfæri &gt; Bifröst keðjur** opnar keðjurnar, og hópurinn **Verkfæri** frá stjórnandanum, innan **Verkfæri**, geymir **Keyrsluskrá keðju**, **Töflugögn**, **Vinnublað töflugagna**, **Töfluafritun - vörpun**. Valmyndastikan sýnir þær undir **Uppsetning** og **Verkfæri**. **Tengt** sýnir aðeins uppsetningarsíðurnar, undir **Tengt &gt; Uppsetning**. **Uppsetning Bifröst &gt; Forrit** opnar einnig **Uppsetning Bifröst stjórnanda**; keðjur og verkfæri eru á síðunni **Bifröst**.</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=Á síðunni **Bifröst** skaltu opna **Uppsetning &gt; Uppsetning Bifröst stjórnanda**, á eftir **Uppsetning Bifröst**. **Verkfæri &gt; Bifröst keðjur** opnar keðjurnar, og hópurinn **Verkfæri** frá stjórnandanum, innan **Verkfæri**, geymir **Keyrsluskrá keðju**, **Töflugögn**, **Vinnublað töflugagna**, **Töfluafritun - vörpun**. Valmyndastikan sýnir þær undir **Uppsetning** og **Verkfæri**. **Tengt** sýnir aðeins uppsetningarsíðurnar, undir **Tengt &gt; Uppsetning**. **Uppsetning Bifröst &gt; Forrit** opnar einnig **Uppsetning Bifröst stjórnanda**; keðjur og verkfæri eru á síðunni **Bifröst**.</note>
+          <source>On **Bifröst**, open **Setup &gt; Bifrost Orchestrator Setup**, after **Bifrost Setup**, and **Setup &gt; Bifrost Playbooks**. **Playbook Execution Log** sits next to **Request Log**, and on the **Messages** button of the menu bar. **Table Data** and **Copy Tables Mapping** are in **Tools**, with Company Memory, User Memory, Translations and Integrations; the menu bar shows them on the **Tools** button. **Table Data Worksheet** is hidden on Bifröst because **Table Data** replaces it. **Bifrost Setup &gt; Apps** also opens **Bifrost Orchestrator Setup**.</source>
+          <target>Á síðunni **Bifröst** skaltu opna **Uppsetning &gt; Uppsetning Bifröst stjórnanda**, á eftir **Uppsetning Bifröst**, og **Uppsetning &gt; Bifröst keðjur**. **Keyrsluskrá keðju** er við hlið beiðnaskrárinnar (**Request Log**) og á hnappnum fyrir skilaboð í valmyndastikunni. **Töflugögn** og **Töfluafritun - vörpun** eru í **Verkfæri**, með minni fyrirtækis, minni notanda, þýðingum og samþættingum; valmyndastikan sýnir þau á hnappnum **Verkfæri**. **Vinnublað töflugagna** er falið á síðunni Bifröst því **Töflugögn** koma í þess stað. **Uppsetning Bifröst &gt; Forrit** opnar einnig **Uppsetning Bifröst stjórnanda**.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Á síðunni **Bifröst** skaltu opna **Uppsetning &gt; Uppsetning Bifröst stjórnanda**, á eftir **Uppsetning Bifröst**, og **Uppsetning &gt; Bifröst keðjur**. **Keyrsluskrá keðju** er við hlið beiðnaskrárinnar (**Request Log**) og á hnappnum fyrir skilaboð í valmyndastikunni. **Töflugögn** og **Töfluafritun - vörpun** eru í **Verkfæri**, með minni fyrirtækis, minni notanda, þýðingum og samþættingum; valmyndastikan sýnir þau á hnappnum **Verkfæri**. **Vinnublað töflugagna** er falið á síðunni Bifröst því **Töflugögn** koma í þess stað. **Uppsetning Bifröst &gt; Forrit** opnar einnig **Uppsetning Bifröst stjórnanda**.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit Help ori - Method BuildToolsNavigationGuide - NamedType SetupToolsTxt</note>
         </trans-unit>
         <trans-unit id="Codeunit 293043543 - Method 1754934487 - NamedType 2977294634" size-unit="char" translate="yes" xml:space="preserve">
@@ -14060,6 +14060,54 @@
           <target>Vinnublað töflugagna</target>
           <note from="Developer" annotates="general" priority="2">is-IS=Vinnublað töflugagna</note>
           <note from="Xliff Generator" annotates="general" priority="3">PageExtension Overview Orchestrator ori - Action TableDataWorksheet - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="PageExtension 1348529347 - Action 2340489469 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve" al-object-target="Page 859178725">
+          <source>View the execution log for playbook runs.</source>
+          <target>Skoða keyrsluskrá keðjukeyrslna.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Skoða keyrsluskrá keðjukeyrslna.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">PageExtension Overview Orchestrator ori - Action PlaybookExecutionLog - Property ToolTip</note>
+        </trans-unit>
+        <trans-unit id="PageExtension 1348529347 - Action 2340489469 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve" al-object-target="Page 859178725">
+          <source>Playbook Execution Log</source>
+          <target>Keyrsluskrá keðju</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Keyrsluskrá keðju</note>
+          <note from="Xliff Generator" annotates="general" priority="3">PageExtension Overview Orchestrator ori - Action PlaybookExecutionLog - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="PageExtension 1348529347 - Action 1851554752 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve" al-object-target="Page 859178725">
+          <source>Map source tables to destination tables and copy their data through the Bifrost write guards.</source>
+          <target>Varpa upprunatöflum á viðtökutöflur og afrita gögn þeirra í gegnum skrifvarnir Bifrastar.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Varpa upprunatöflum á viðtökutöflur og afrita gögn þeirra í gegnum skrifvarnir Bifrastar.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">PageExtension Overview Orchestrator ori - Action CopyTablesMappingTool - Property ToolTip</note>
+        </trans-unit>
+        <trans-unit id="PageExtension 1348529347 - Action 1851554752 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve" al-object-target="Page 859178725">
+          <source>Copy Tables Mapping</source>
+          <target>Töfluafritun - vörpun</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Töfluafritun - vörpun</note>
+          <note from="Xliff Generator" annotates="general" priority="3">PageExtension Overview Orchestrator ori - Action CopyTablesMappingTool - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="PageExtension 1348529347 - Action 1377251546 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve" al-object-target="Page 859178725">
+          <source>Open Table Data Management to view, filter and export tables, or edit and import with write access.</source>
+          <target>Opna Vinna með töflugögn til að skoða, afmarka og flytja út töflur eða breyta og flytja inn með skrifheimildum.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Opna Vinna með töflugögn til að skoða, afmarka og flytja út töflur eða breyta og flytja inn með skrifheimildum.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">PageExtension Overview Orchestrator ori - Action TableDataTool - Property ToolTip</note>
+        </trans-unit>
+        <trans-unit id="PageExtension 1348529347 - Action 1377251546 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve" al-object-target="Page 859178725">
+          <source>Table Data</source>
+          <target>Töflugögn</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Töflugögn</note>
+          <note from="Xliff Generator" annotates="general" priority="3">PageExtension Overview Orchestrator ori - Action TableDataTool - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="PageExtension 1348529347 - Action 2234219556 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve" al-object-target="Page 859178725">
+          <source>Open the single-table worksheet to browse and edit records within your permissions.</source>
+          <target>Opna vinnublað fyrir eina töflu til að skoða og breyta færslum innan heimilda þinna.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Opna vinnublað fyrir eina töflu til að skoða og breyta færslum innan heimilda þinna.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">PageExtension Overview Orchestrator ori - Action TableDataWorksheetTool - Property ToolTip</note>
+        </trans-unit>
+        <trans-unit id="PageExtension 1348529347 - Action 2234219556 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve" al-object-target="Page 859178725">
+          <source>Table Data Worksheet</source>
+          <target>Vinnublað töflugagna</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Vinnublað töflugagna</note>
+          <note from="Xliff Generator" annotates="general" priority="3">PageExtension Overview Orchestrator ori - Action TableDataWorksheetTool - Property Caption</note>
         </trans-unit>
         <trans-unit id="PageExtension 2327273444 - Action 1770106874 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve" al-object-target="Page 1243421685">
           <source>View and configure Bifrost message playbooks.</source>

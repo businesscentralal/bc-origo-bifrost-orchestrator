@@ -166,7 +166,7 @@ codeunit 96463 "Table Data Nav Tests ori"
         end;
         Management.Trap();
         if FromOverview then
-            Overview.TableData.Invoke()
+            Overview.TableDataTool.Invoke()
         else
             Playbooks.TableData.Invoke();
         if LanguageId = 1033 then
@@ -180,16 +180,15 @@ codeunit 96463 "Table Data Nav Tests ori"
         Assert.IsTrue(Management.TempFilterModifiedUpToField.Visible(), 'Modified up to');
         Management.Close();
         Worksheet.Trap();
-        if FromOverview then
-            Overview.TableDataWorksheet.Invoke()
-        else
-            Playbooks.TableDataWorksheet.Invoke();
+        if FromOverview then begin
+            // #368: the worksheet is hidden on Bifröst; it opens from Bifrost Playbooks > Related > Tools.
+            Overview.Close();
+            Playbooks.OpenView();
+        end;
+        Playbooks.TableDataWorksheet.Invoke();
         Worksheet.PageSizeField.AssertEquals(50);
         Worksheet.Close();
-        if FromOverview then
-            Overview.Close()
-        else
-            Playbooks.Close();
+        Playbooks.Close();
         GlobalLanguage(PreviousLanguage);
     end;
 }

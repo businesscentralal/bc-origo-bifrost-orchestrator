@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased — #368 (Bifröst page: execution log with Request Log, table tools in Tools)
+- `Overview Orchestrator ori` (10035538): **Bifrost Orchestrator Setup** and **Bifrost Playbooks** stay under Setup (Playbooks returns to its released place after Orchestrator Setup; actionrefs in `Category_Setup`). New actions `PlaybookExecutionLog` (`addafter(RequestLog)`, actionref in `Category_Messages`), `TableDataTool`, `CopyTablesMappingTool` and the hidden `TableDataWorksheetTool` (`addlast(NavTools)`, actionrefs in `Category_Tools`). AccessByPermission, captions, tooltips and is-IS text are unchanged.
+- The released `Tools` group and its actions (`PlaybookInstances`, `TableData`, `TableDataWorksheet`, `CopyTablesMapping`, the inert `CopyPlans`) stay under Setup, all hidden (`Visible = false`), for AppSource compatibility. No new object IDs.
+- Table Data Worksheet is hidden on Bifröst; Table Data replaces it and the worksheet still opens from Bifrost Playbooks > Related > Tools (page and permissions unchanged). `Help.Orchestrator.Get` and the Table Data guide name the new locations; is-IS and XLF updated. Tests extend 96467/96463/96449-area navigation tests and the secret-test navigation check.
+
 ## Unreleased — #356 (open-table import as a background job, poll from a playbook)
 - New field: `Copy Table Run ori` (10035547) 25 `Job Queue Entry ID` (Guid) with key `JobQueueEntry`. `Copy Table Job Queue ori` (10035591) stamps it on the run row it creates (also on the Failed row of a gone Data Exch. entry); `Orchestrator.CopyRun.Get` reports it as `jobQueueEntryId`. No new object IDs.
 - `Orchestrator.CopyRun.Get` takes `jobQueueEntryId` (the Enqueue answer), exclusive with `runId` and `code`/`id`/`last` (InvalidParameter). Without a run row the status is derived from the Job Queue Entry: Ready/On Hold/In Process/Waiting = `Queued`; Error = `Failed` with the issue code from the `ORI-COPY-<Code>` prefix of its error (unknown text = `Failed`; the text is never returned). No row and no entry, or another user's entry, = RecordNotFound.
