@@ -23,6 +23,7 @@ codeunit 10035547 "Playbook Runner ori"
         Workspace: Codeunit "Playbook Workspace ori";
         PreviewCountMgt: Codeunit "Playbook Preview Count ori";
         CommitGroup: Codeunit "Playbook Effect Guard ori";
+        CopyDeletes: Codeunit "Copy Delete Registry ori";
         PlaybookNotFoundErr: Label 'Playbook %1 not found.', Comment = '%1 = playbook code, is-IS=Keðja %1 fannst ekki.';
         StepNotFoundErr: Label 'Step %1 not found in playbook %2.', Comment = '%1 = step no, %2 = playbook code, is-IS=Skref %1 fannst ekki í keðju %2.';
         MaxIterationsErr: Label 'Step %1 exceeded max iterations (%2).', Comment = '%1 = step no, %2 = max, is-IS=Skref %1 fór yfir hámarksfjölda ítrana (%2).';
@@ -72,6 +73,7 @@ codeunit 10035547 "Playbook Runner ori"
     begin
         for Index := 1 to GroupMembers.Count() do begin
             GroupCurrentIndex := Index;
+            CopyDeletes.SetMember(Index);
             Step.Get(GroupPlaybookCode, GroupMembers.Get(Index));
 
             Clear(RequestJson);
@@ -111,6 +113,10 @@ codeunit 10035547 "Playbook Runner ori"
 
             // The next member may refer to this member's result for the same item.
             Workspace.WriteFromResponse(Step."Step No.", GroupIterationNo, GroupIsIterated, ResponseText, Step."Result Log Paths");
+        end;
+        for Index := GroupMembers.Count() downto 1 do begin
+            GroupCurrentIndex := Index;
+            CopyDeletes.DeleteMember(Index);
         end;
         GroupCurrentIndex := 0;
     end;
@@ -417,6 +423,7 @@ codeunit 10035547 "Playbook Runner ori"
         AggregateStatus: Text;
     begin
         CommitGroup.GetMembers(PlaybookStep, Members);
+        CopyDeletes.Reset();
         for Index := 1 to Members.Count() do begin
             MemberItems.Add(Index, 0);
             MemberItemsFailed.Add(Index, 0);
@@ -479,6 +486,7 @@ codeunit 10035547 "Playbook Runner ori"
         MemberStep: Record "Playbook Step ori";
         GroupExec: Codeunit "Playbook Runner ori";
         Engine: Codeunit "Internal Copy Table ori";
+        CopyParameters: Codeunit "Copy Parameters ori";
         ResponseJson: JsonObject;
         StepStatus: Enum "Playbook Inst. Status ori";
         ErrorText: Text;
@@ -495,13 +503,19 @@ codeunit 10035547 "Playbook Runner ori"
         // The runner's own state is committed before the scope; no Commit runs inside it.
         Commit();
         GroupExec.SetupGroupItem(PlaybookCode, Members, IterationNo, IsIterated, InitialRequestText);
+        CopyDeletes.BeginGroup();
         Ok := GroupExec.Run();
+        // Single-instance invocation overrides must not survive a failed member's rollback.
+        Engine.SetAtomicOverride(false, false);
+        Engine.SetRunOverrides(false, "Copy On Error ori"::Stop, 0);
         if Ok then
             Commit() // the one commit for this item
         else begin
             ErrorText := GetLastErrorText();
             // A trigger or Validate error from the group write carries the copied value. Store the classified code and field numbers instead.
-            LeakText := Engine.TakeWriteLeakText();
+            LeakText := CopyDeletes.GetFailureText();
+            if LeakText = '' then
+                LeakText := Engine.TakeWriteLeakText();
             if LeakText <> '' then
                 ErrorText := LeakText;
             FailedIndex := GroupExec.GetGroupFailedIndex();
@@ -510,6 +524,8 @@ codeunit 10035547 "Playbook Runner ori"
             FailedStepNo := Members.Get(FailedIndex);
         end;
 
+        CopyDeletes.Reset();
+        CopyParameters.Reset();
         for Index := 1 to Members.Count() do begin
             MemberStep.Get(PlaybookCode, Members.Get(Index));
             ResponseText := GroupExec.GetGroupResponseText(Index);

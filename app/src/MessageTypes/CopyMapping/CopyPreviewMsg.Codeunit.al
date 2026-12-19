@@ -59,6 +59,7 @@ codeunit 10035569 "Copy Preview Msg ori" implements "Msg Interface ori", "Msg Di
         CountParts: Codeunit "Orch B1 Contract Parts ori";
         SourceFilterLbl: Label 'Required for a mapping with the source kind Data Exchange Line, refused for a table source: exactly {"dataExchEntryNo": n}, n a JSON integer 1 to 2147483647, the entry number of your own imported Data Exch. entry of the mapping''s definition. Only that entry''s lines are read; no other key is supported.', Comment = 'is-IS=Nauðsynlegt þegar upprunategund vörpunar er Data Exchange Line; óheimilt fyrir töfluuppruna: nákvæmlega {"dataExchEntryNo": n}, þar sem n er JSON-heiltala frá 1 til 2147483647 og númer eigin innflutningsfærslu í Data Exch. með skilgreiningu vörpunarinnar. Aðeins línur þeirrar færslu eru lesnar; aðrir lyklar eru ekki studdir.';
     begin
+        Parameters.Add(ContractMgt.Parameter('parameters', 'object', false, PostingText1Lbl));
         Parameters.Add(ContractMgt.Parameter('code', 'string', false, 'Code of your own copy mapping (Code[20]). Send code or id.'));
         Parameters.Add(ContractMgt.Parameter('atomic', 'boolean', false, 'Override the mapping atomicity for this operation; Data Exchange always remains atomic.'));
         Parameters.Add(ContractMgt.Parameter('sourceFilter', 'object', false, SourceFilterLbl));
@@ -80,6 +81,7 @@ codeunit 10035569 "Copy Preview Msg ori" implements "Msg Interface ori", "Msg Di
         IssuesDescriptionLbl: Label 'Issue codes, field names and counts, plus bounded line samples for Data Exchange sources.', Comment = 'is-IS=Villukóðar, reitarheiti og fjöldi ásamt takmörkuðum línudæmum úr gagnaskiptum.';
         ScopedVersionLbl: Label 'Mapping version, as returned by Orchestrator.CopyMapping.Preview. For a Data Exchange Line mapping the value also covers the entry: send it unchanged from the Preview with the same sourceFilter.', Comment = 'is-IS=Útgáfa vörpunar sem Orchestrator.CopyMapping.Preview skilar. Fyrir Data Exchange Line nær gildið einnig yfir færsluna: sendu það óbreytt úr Preview með sama sourceFilter.';
     begin
+        Parts.AddResponseField(Fields, 'wouldDelete', 'integer', PostingText2Lbl);
         Parts.AddResponseField(Fields, 'atomicMaxRows', 'integer', 'Maximum filtered source rows for an atomic run.');
         Parts.AddResponseField(Fields, 'onErrorIgnored', 'boolean', 'Stored SkipRow is ignored when atomic.');
         Parts.AddResponseField(Fields, 'atomic', 'boolean', 'Effective atomicity for this operation.');
@@ -120,6 +122,8 @@ codeunit 10035569 "Copy Preview Msg ori" implements "Msg Interface ori", "Msg Di
         PreconditionFailedCauseLbl: Label 'The mapping has no field rules, a protected or permission-denied table, a rule that copies a sensitive field into an open field (ClassificationDowngrade), or the call is inside an open transaction (Omit Commit), at any level.', Comment = 'is-IS=Vörpunin hefur engar reitareglur, varða töflu eða töflu sem heimildir hafna, reglu sem afritar viðkvæman reit í opinn reit (ClassificationDowngrade), eða kallið er innan opinnar færslu (Omit Commit), á hvaða stigi sem er.';
         PreconditionFailedFixLbl: Label 'Fix the mapping or call again without Omit Commit.', Comment = 'is-IS=Lagaðu vörpunina eða kallaðu aftur án Omit Commit.';
     begin
+        Parts.AddContractError(Errors, "Bifrost Error Code ori"::InvalidParameter, PostingText3Lbl, PostingText4Lbl, PostingText5Lbl);
+        Parts.AddContractError(Errors, "Bifrost Error Code ori"::PreconditionFailed, PostingText6Lbl, PostingText7Lbl, PostingText8Lbl);
         Parts.AddContractError(Errors, "Bifrost Error Code ori"::RecordNotFound, 'The copy mapping or run was not found.', 'The mapping does not exist or belongs to another user; the answer is the same.', 'Send the code of a mapping you saved yourself.');
         Parts.AddContractError(Errors, "Bifrost Error Code ori"::PreconditionFailed, PreconditionFailedLbl, PreconditionFailedCauseLbl, PreconditionFailedFixLbl);
         exit(true);
@@ -181,7 +185,7 @@ codeunit 10035569 "Copy Preview Msg ori" implements "Msg Interface ori", "Msg Di
         CopyCommon: Codeunit "Copy Msg Common ori";
         NotesLbl: Label 'level schema runs the checks only; simulate adds the rows in scope and whether each destination exists; trial also assigns every rule into a temporary record without Validate, Insert or Modify, and reports conversion and length failures as issue codes with field names. Every level runs its checks in an isolated scope that needs its own transaction, so under Omit Commit (or any open write transaction) schema, simulate and trial answer OpenTransaction and write nothing. Without Omit Commit Preview is playbook-safe: it writes nothing and echoes no value. Child mappings are separate mappings: preview each by its own code. includeSystemIds is not supported and is refused.', Comment = 'is-IS=level schema keyrir aðeins athuganirnar; simulate bætir við línunum í umfangi og hvort hver áfangastaður sé til; trial úthlutar auk þess hverri reglu í tímabundna línu án Validate, Insert eða Modify og skilar umbreytingar- og lengdarvillum sem villukóðum með reitarheitum. Hvert stig keyrir athuganir sínar í einangruðu umfangi sem þarf eigin færslu, svo með Omit Commit (eða í hvaða opinni skrifafærslu sem er) svara schema, simulate og trial OpenTransaction og skrifa ekkert. Án Omit Commit er Preview öruggt í keðju: það skrifar ekkert og skilar engu gildi. Undirvarpanir eru sérstakar varpanir: forskoðaðu hverja með eigin kóða. includeSystemIds er ekki stutt og er hafnað.';
     begin
-        Notes := NotesLbl + CommonNotes() + CopyCommon.DataExchangeNotes();
+        Notes := NotesLbl + CommonNotes() + CopyCommon.DataExchangeNotes() + ' ' + CopyCommon.PostingNotes();
         exit(true);
     end;
 
@@ -204,4 +208,13 @@ codeunit 10035569 "Copy Preview Msg ori" implements "Msg Interface ori", "Msg Di
 
     var
         Handler: Codeunit "Copy Msg Handler ori";
+    var
+        PostingText1Lbl: Label 'Case-insensitive named scalar parameters; dates use ISO yyyy-MM-dd. Each member validates its parameters through the normal transforms before writing.', Comment = 'is-IS=Nefnd einföld viðföng án tillits til hástafa; dagsetningar nota ISO yyyy-MM-dd. Hver hluti sannprófar viðföng sín með venjulegum umbreytingum áður en skrifað er.';
+        PostingText2Lbl: Label 'Source rows in expectedCount scope when Delete Source After Copy is on, otherwise zero. Preview deletes nothing.', Comment = 'is-IS=Upprunafærslur innan expectedCount þegar kveikt er á Eyða uppruna eftir afritun, annars núll. Forskoðun eyðir engu.';
+        PostingText3Lbl: Label 'ParameterMissing / ParameterUnknown / ParameterType: parameter name only; nothing was written.', Comment = 'is-IS=ParameterMissing / ParameterUnknown / ParameterType: aðeins heiti viðfangs; engu var skrifað.';
+        PostingText4Lbl: Label 'A used scalar parameter is missing, unused or duplicated by case, or cannot pass its normal transform and assignment.', Comment = 'is-IS=Einfalt viðfang vantar, er ónotað eða tvítekið með mismunandi hástöfum, eða stenst ekki venjulega umbreytingu og úthlutun.';
+        PostingText5Lbl: Label 'Supply exactly the mapping parameters, using JSON scalars and ISO yyyy-MM-dd for dates.', Comment = 'is-IS=Sendu nákvæmlega viðföng vörpunarinnar sem einföld JSON-gildi og ISO yyyy-MM-dd fyrir dagsetningar.';
+        PostingText6Lbl: Label 'DeleteSourceNotAllowed / SourceChanged: transaction refused or rolled back.', Comment = 'is-IS=DeleteSourceNotAllowed / SourceChanged: færslu hafnað eða bakkað.';
+        PostingText7Lbl: Label 'Deletion requires an atomic Table source, UpdLock, delete permission and a group owner under Omit Commit; copied rows must still have their captured SystemRowVersion.', Comment = 'is-IS=Eyðing krefst heildarkeyrslu úr töflu, UpdLock, eyðingarheimildar og eiganda hóps þegar Omit Commit er notað; afritaðar færslur verða enn að hafa skráð SystemRowVersion.';
+        PostingText8Lbl: Label 'Keep deletion atomic, put parent copies before child copies in the group, and investigate source subscribers before retrying.', Comment = 'is-IS=Hafðu eyðingu í heildarkeyrslu, settu foreldraafritun á undan barnaafritun í hópnum og skoðaðu áskrifendur upprunans áður en reynt er aftur.';
 }

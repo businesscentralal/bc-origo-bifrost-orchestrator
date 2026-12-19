@@ -36,6 +36,7 @@ page 10035614 "Copy Fields Mapping ori"
                 }
                 field("Source Field ID"; Rec."Source Field ID")
                 {
+                    Editable = Rec."Value Source" = Rec."Value Source"::Field;
                     trigger OnLookup(var Text: Text): Boolean
                     begin
                         exit(LookupField(true));
@@ -46,6 +47,13 @@ page 10035614 "Copy Fields Mapping ori"
                     Caption = 'Source Field Caption', Comment = 'is-IS=Texti upprunareits';
                     ToolTip = 'Shows the source field name, or blank for a source-less rule.', Comment = 'is-IS=Sýnir heiti upprunareits eða autt fyrir reglu án upprunareits.';
                     Editable = false;
+                }
+                field("Value Source"; Rec."Value Source")
+                {
+                }
+                field("Parameter Name"; Rec."Parameter Name")
+                {
+                    Editable = Rec."Value Source" = Rec."Value Source"::Parameter;
                 }
                 field("Transform"; Rec."Transform")
                 {

@@ -110,6 +110,16 @@ table 10035633 "Copy Field Mapping ori"
             Editable = false;
             FieldClass = FlowField;
         }
+        field(29; "Value Source"; Enum "Copy Value Source ori")
+        {
+            Caption = 'Value Source', Comment = 'is-IS=Uppruni gildis';
+            ToolTip = 'Specifies whether the value comes from a source field or a run parameter.', Comment = 'is-IS=Tilgreinir hvort gildið kemur úr upprunareit eða keyrsluviðfangi.';
+        }
+        field(30; "Parameter Name"; Text[100])
+        {
+            Caption = 'Parameter Name', Comment = 'is-IS=Heiti viðfangs';
+            ToolTip = 'Specifies the case-insensitive parameter name supplied by the caller or playbook. Parameter values are never included in refusals.', Comment = 'is-IS=Tilgreinir heiti viðfangs frá kallanda eða leikbók án tillits til hástafa. Gildi viðfanga birtast aldrei í höfnunum.';
+        }
     }
     keys
     {

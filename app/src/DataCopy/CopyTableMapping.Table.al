@@ -236,6 +236,16 @@ table 10035632 "Copy Table Mapping ori"
             ToolTip = 'Specifies that all rows are written together or none are written. Data Exchange runs are always atomic.', Comment = 'is-IS=Tilgreinir að allar færslur séu skrifaðar saman eða engin. Gagnaskiptakeyrslur eru alltaf allt eða ekkert.';
             InitValue = true;
         }
+        field(44; "Delete Source After Copy"; Boolean)
+        {
+            Caption = 'Delete Source After Copy', Comment = 'is-IS=Eyða uppruna eftir afritun';
+            ToolTip = 'Specifies that copied source rows are deleted with triggers after all copies succeed. Requires atomic Table source and UpdLock.', Comment = 'is-IS=Tilgreinir að afrituðum upprunafærslum sé eytt með kveikjum eftir að öll afritun tekst. Krefst heildarkeyrslu úr töflu og UpdLock.';
+        }
+        field(45; "Source Read Isolation"; Enum "Copy Read Isolation ori")
+        {
+            Caption = 'Source Read Isolation', Comment = 'is-IS=Einangrun upprunalestrar';
+            ToolTip = 'Specifies source read isolation. Default uses UpdLock when deleting source rows. Weaker isolation is refused for deletion.', Comment = 'is-IS=Tilgreinir einangrun upprunalestrar. Sjálfgefið notar UpdLock þegar upprunafærslum er eytt. Veikari einangrun er hafnað við eyðingu.';
+        }
         field(32; "Run Modify Trigger"; Boolean)
         {
             Caption = 'Run Modify Trigger', Comment = 'is-IS=Keyra breytingarkveikju';
@@ -359,7 +369,7 @@ table 10035632 "Copy Table Mapping ori"
             exit;
 
         RecRef.Open("Source Table ID", false);
-        RecRef.ReadIsolation := IsolationLevel::ReadCommitted;
+        MappingCheck.SetSourceIsolation(Rec, RecRef, true);
         CalcFields("Source Table Filter");
         if "Source Table Filter".HasValue() then begin
             TempBlob.FromRecord(Rec, FieldNo("Source Table Filter"));

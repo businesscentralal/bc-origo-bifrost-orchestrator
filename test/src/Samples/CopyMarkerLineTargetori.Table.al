@@ -12,6 +12,11 @@ table 96403 "Copy Marker Line Target ori"
         }
         field(2; Value; Text[100])
         {
+            trigger OnValidate()
+            begin
+                if Value.StartsWith('ZX-LEAK-VALIDATE384') then
+                    Error('Validation rejected %1', Value);
+            end;
         }
         field(3; Amount; Decimal)
         {

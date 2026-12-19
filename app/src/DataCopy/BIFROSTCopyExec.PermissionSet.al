@@ -11,6 +11,8 @@ permissionset 10035542 "BIFROST CopyExec ori"
         codeunit "Internal Copy Table ori" = X,
         codeunit "Copy Mapping Check ori" = X,
         codeunit "Copy Parse ori" = X,
+        codeunit "Copy Parameters ori" = X,
+        codeunit "Copy Delete Registry ori" = X,
         codeunit "Copy Table Task ori" = X,
         codeunit "Copy Table Job Queue ori" = X,
         codeunit "Copy Msg Common ori" = X,
