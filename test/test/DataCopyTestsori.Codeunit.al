@@ -8331,6 +8331,7 @@ codeunit 96476 "Data Copy Tests ori"
         AC384_AC5_NumericParameterValueMap();
         AC384_AC7_ParameterRulePage();
         AC384_AC3_PostingRequiresTriggersAndValidate();
+        AC384_AC3_UnchangedTargetRunsModifyTrigger();
         GlobalLanguage(SavedLanguage);
     end;
 
@@ -8897,6 +8898,27 @@ codeunit 96476 "Data Copy Tests ori"
         Mapping."Validate Fields" := true;
         Mapping.Modify(false);
         Commit();
+        PostingCleanup384();
+    end;
+    /// <summary>AC3: a posting upsert still validates and runs Modify when its mapped values already match the target.</summary>
+    [Test]
+    procedure AC384_AC3_UnchangedTargetRunsModifyTrigger()
+    var
+        Mapping: Record "Copy Table Mapping ori";
+        Other: Record "Copy Table Mapping ori";
+        Target: Record "Copy Marker Target ori";
+        Response: JsonObject;
+    begin
+        PostingSetup384(Mapping, Other, false);
+        Target."No." := 1;
+        Target.Value := 'POST384';
+        Target.Insert(false);
+        Commit();
+        Response := MsgDispatch("Message Type ori"::"Orchestrator.CopyMapping.Run", PostingRequest384(Mapping, 'postingNo', 'POST384'));
+        MsgAssertSuccess(Response);
+        Target.Get(1);
+        Assert.IsTrue(Target.Validated, 'Validate side effect is persisted even when the mapped value matched');
+        Assert.AreEqual(1, Target."Modify Marker", 'Posting always runs the existing target modify trigger');
         PostingCleanup384();
     end;
 }

@@ -1237,7 +1237,7 @@ codeunit 10035624 "Internal Copy Table ori" implements "Copy Table Data Transfer
         end else begin
             OnBeforeUpdateExistingEntry(TableMapping, SourceRecRef, Destination, IsHandled);
             if not IsHandled then
-                if Changed then begin
+                if Changed or TableMapping."Delete Source After Copy" then begin
                     ArmWriteLeak();
                     Destination.Modify(TableMapping."Run Modify Trigger");
                     DisarmWriteLeak();
