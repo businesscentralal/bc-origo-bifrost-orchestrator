@@ -148,7 +148,7 @@ codeunit 96462 "Effect Contract Fixture ori" implements "Msg Interface ori", "Ms
     begin
         Clear(Parameters);
         if CommitGroupMode then begin
-            Parameters.ReadFrom('[{"name":"mode","type":"string"},{"name":"source","type":"string"},{"name":"item","type":"string"},{"name":"failOn","type":"string"},{"name":"exchDef","type":"string"}]');
+            Parameters.ReadFrom('[{"name":"mode","type":"string"},{"name":"source","type":"string"},{"name":"item","type":"string"},{"name":"failOn","type":"string"},{"name":"exchDef","type":"string"},{"name":"entryNo","type":"string"}]');
             exit(true);
         end;
         exit(false);

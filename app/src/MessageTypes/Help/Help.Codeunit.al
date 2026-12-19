@@ -807,6 +807,11 @@ codeunit 10035576 "Help ori"
         O.AppendLine('| `' + CommitGroup.FindingCodes().Get(11) + '` | A `DataExchange.Import.*` member sends `process` true | Send `process` false or leave it out |');
         O.AppendLine('| `' + CommitGroup.FindingCodes().Get(12) + '` | `Orchestrator.CopyMapping.Run` in the group is not atomic | Set `atomic` true on the request or the mapping, or use a Data Exchange source |');
         O.AppendLine('| `' + CommitGroup.FindingCodes().Get(13) + '` | Informational (severity info, never blocking): `process` or the Copy Run mode is built at run time and Verify cannot tell | The run refuses `process` true and a non-atomic Copy Run before it writes |');
+        O.AppendLine('| `' + CommitGroup.FindingCodes().Get(14) + '` | A Copy Run on a Data Exchange mapping has a literal `sourceFilter.dataExchEntryNo` | Bind it to the import step: `@N.entryNo` |');
+        O.AppendLine('| `' + CommitGroup.FindingCodes().Get(15) + '` | The Copy Run reads the entry of a step that is not an earlier member of its group | Put the import and the copy in one group |');
+        O.AppendLine('| `' + CommitGroup.FindingCodes().Get(16) + '` | No later member runs `DataExchange.Entry.Delete` for the entry of the import member | Add the delete after the Copy Run, inside the group |');
+        O.AppendLine('| `' + CommitGroup.FindingCodes().Get(17) + '` | `Orchestrator.CopyMapping.Preview` or `.Enqueue` in a group with a Data Exchange Copy Run | Take the step out of the group |');
+        O.AppendLine('| `' + CommitGroup.FindingCodes().Get(18) + '` | In a playbook with a Data Exchange Copy Run a step reads row values: `DataExchange.Entry.Get`, or `Data.Records.Get` of `Data Exch. Field` | Remove the step; read counts from the responses |');
         O.AppendLine('');
         O.AppendLine('### How to read the result');
         O.AppendLine('');
