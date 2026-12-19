@@ -763,6 +763,31 @@ codeunit 96485 "Playbook Runner Defects ori"
         ImportCleanup358();
     end;
 
+    /// <summary>(f) The tableNo alias of the Data Exch. Field read is refused like the name form.</summary>
+    [Test]
+    procedure Import358_RecordsGetByTableNo_Refused()
+    begin
+        BuildImportTemplate358('"@30.entryNo"', true, true);
+        Lib.AddStep(CommitGroupCodeTok, 60, "Playbook Step Type ori"::Action, "Message Type ori"::"Data.Records.Get", '{"tableNo":1221}', 0, '', 0);
+        AssertFindingAndRefusal('CommitGroupRowValueRead', 60);
+        ImportCleanup358();
+    end;
+
+    /// <summary>(b) A Copy Run bound to the entryNo of a member that is not a Data Exchange import is not a valid binding.</summary>
+    [Test]
+    procedure Import358_BindingToNonImportMember_Refused()
+    var
+        Step: Record "Playbook Step ori";
+    begin
+        BuildImportTemplate358('"@30.entryNo"', true, false);
+        Step.Get(CommitGroupCodeTok, 30);
+        Step."Message Type" := "Message Type ori"::"Test.Orchestrator.CommitGroupWrite";
+        Step.Modify();
+        Commit();
+        AssertFindingAndRefusal('CommitGroupEntryNotBound', 40);
+        ImportCleanup358();
+    end;
+
     /// <summary>(a) Commit After Step on every member forms no group: the Copy Run is reported as not in one group with the import.</summary>
     [Test]
     procedure Import358_CommitOnEveryMember_Refused()

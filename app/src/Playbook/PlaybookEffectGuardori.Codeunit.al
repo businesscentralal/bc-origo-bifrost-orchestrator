@@ -716,9 +716,12 @@ codeunit 10035554 "Playbook Effect Guard ori"
         end;
         if not ImportStep.Get(CopyStep."Playbook Code", BoundNo) then
             exit;
-        if (ImportStep."Step Kind" = ImportStep."Step Kind"::Message) and IsDataExchangeImport(ImportStep."Message Type") then
-            if not HasLaterEntryDelete(CopyStep."Playbook Code", Members, CopyPosition, BoundNo) then
-                AddProblem(Problems, CopyStep."Step No.", EntryNotDeletedCodeTok, StrSubstNo(EntryNotDeletedMsg, CopyStep."Step No.", BoundNo), StrSubstNo(EntryNotDeletedNextTxt, BoundNo));
+        if not ((ImportStep."Step Kind" = ImportStep."Step Kind"::Message) and IsDataExchangeImport(ImportStep."Message Type")) then begin
+            AddProblem(Problems, CopyStep."Step No.", EntryNotBoundCodeTok, StrSubstNo(EntryNotBoundMsg, CopyStep."Step No."), StrSubstNo(EntryNextTxt, CopyStep."Step No."));
+            exit;
+        end;
+        if not HasLaterEntryDelete(CopyStep."Playbook Code", Members, CopyPosition, BoundNo) then
+            AddProblem(Problems, CopyStep."Step No.", EntryNotDeletedCodeTok, StrSubstNo(EntryNotDeletedMsg, CopyStep."Step No.", BoundNo), StrSubstNo(EntryNotDeletedNextTxt, BoundNo));
     end;
 
     local procedure HasLaterEntryDelete(PlaybookCode: Code[20]; Members: List of [Integer]; CopyPosition: Integer; ImportStepNo: Integer): Boolean
@@ -786,6 +789,8 @@ codeunit 10035554 "Playbook Effect Guard ori"
         if GetRequestValue(Request, 'tableNumber', Value) then
             exit(true);
         if GetRequestValue(Request, 'tableId', Value) then
+            exit(true);
+        if GetRequestValue(Request, 'tableNo', Value) then
             exit(true);
         exit(GetRequestValue(Request, 'table', Value));
     end;
