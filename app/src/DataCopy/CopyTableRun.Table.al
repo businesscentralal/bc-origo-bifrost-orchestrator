@@ -107,6 +107,11 @@ table 10035547 "Copy Table Run ori"
         {
             Caption = 'Data Exch. Entry No.', Comment = 'is-IS=Færslunúmer gagnaskipta';
         }
+        /// <summary>#356: the Job Queue Entry that ran this copy; null for a foreground run. CopyRun.Get finds a queued job's run by it.</summary>
+        field(25; "Job Queue Entry ID"; Guid)
+        {
+            Caption = 'Job Queue Entry ID', Comment = 'is-IS=Kenni verkraðarfærslu';
+        }
     }
     keys
     {
@@ -115,6 +120,9 @@ table 10035547 "Copy Table Run ori"
             Clustered = true;
         }
         key(Mapping; "Mapping ID", "Status")
+        {
+        }
+        key(JobQueueEntry; "Job Queue Entry ID")
         {
         }
     }

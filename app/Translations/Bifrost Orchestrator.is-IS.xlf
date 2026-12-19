@@ -1161,6 +1161,12 @@
           <note from="Developer" annotates="general" priority="2">is-IS=Villukóði</note>
           <note from="Xliff Generator" annotates="general" priority="3">Table Copy Table Run ori - Field Issue Code - Property Caption</note>
         </trans-unit>
+        <trans-unit id="Table 3832973594 - Field 3983787601 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Job Queue Entry ID</source>
+          <target>Kenni verkraðarfærslu</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Kenni verkraðarfærslu</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table Copy Table Run ori - Field Job Queue Entry ID - Property Caption</note>
+        </trans-unit>
         <trans-unit id="Table 3832973594 - Field 1622827531 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
           <source>Mapping ID</source>
           <target>Vörpunarkenni</target>
@@ -2896,9 +2902,9 @@
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit Copy Mapping Check ori - NamedType SourceChangeErr</note>
         </trans-unit>
         <trans-unit id="Codeunit 790225063 - NamedType 2279959488" size-unit="char" translate="yes" xml:space="preserve">
-          <source>New mappings are atomic by default. atomic overrides the mapping for this run only; Data Exchange always stays atomic. An atomic run first trials every row without triggers or validation, then writes all batches in one transaction. Trial cannot find trigger or Validate errors; a failure in the write pass still rolls back every target row and reports one aggregate issue. Stored SkipRow is ignored; explicit onError:SkipRow is refused. Atomic Max Rows bounds the filtered source count; atomic:false keeps per-batch commits and resume for table sources. Atomic runs cannot resume. Under Omit Commit only an atomic run that is a Commit After Step group member is allowed; a non-atomic run is refused.</source>
-          <target>Nýjar varpanir eru sjálfgefið allt eða ekkert. atomic yfirskrifar vörpunina aðeins fyrir þessa keyrslu; gagnaskipti eru alltaf allt eða ekkert. Heildarkeyrsla prófar fyrst allar færslur án kveikja eða sannprófunar og skrifar síðan allar lotur í einni færslu. Prófun finnur ekki kveikju- eða Validate-villur; villa í skriftarskrefi afturkallar samt allar viðtökufærslur og skilar einni safnvillu. Vistað SkipRow er hunsað; onError:SkipRow er hafnað ef það er sent. Atomic Max Rows takmarkar fjölda síaðra upprunafærslna; atomic:false heldur lotustaðfestingum og áframhaldi fyrir töfluuppruna. Ekki er hægt að halda heildarkeyrslum áfram. Með Omit Commit er aðeins heildarkeyrsla sem er hluti af Commit After Step hóp leyfð; keyrsla með atomic:false er hafnað.</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=Nýjar varpanir eru sjálfgefið allt eða ekkert. atomic yfirskrifar vörpunina aðeins fyrir þessa keyrslu; gagnaskipti eru alltaf allt eða ekkert. Heildarkeyrsla prófar fyrst allar færslur án kveikja eða sannprófunar og skrifar síðan allar lotur í einni færslu. Prófun finnur ekki kveikju- eða Validate-villur; villa í skriftarskrefi afturkallar samt allar viðtökufærslur og skilar einni safnvillu. Vistað SkipRow er hunsað; onError:SkipRow er hafnað ef það er sent. Atomic Max Rows takmarkar fjölda síaðra upprunafærslna; atomic:false heldur lotustaðfestingum og áframhaldi fyrir töfluuppruna. Ekki er hægt að halda heildarkeyrslum áfram. Með Omit Commit er aðeins heildarkeyrsla sem er hluti af Commit After Step hóp leyfð; keyrsla með atomic:false er hafnað.</note>
+          <source>New mappings are atomic by default. atomic overrides the mapping for this run only; Data Exchange always stays atomic. An atomic run first trials every row without triggers or validation, then writes all batches in one transaction. Trial cannot find trigger or Validate errors; a failure in the write pass still rolls back every target row and reports one aggregate issue. Stored SkipRow is ignored; explicit onError:SkipRow is refused. Atomic Max Rows bounds the filtered source count; atomic:false keeps per-batch commits and resume for table sources. Atomic runs cannot resume. Omit Commit remains refused.</source>
+          <target>Nýjar varpanir eru sjálfgefið allt eða ekkert. atomic yfirskrifar vörpunina aðeins fyrir þessa keyrslu; gagnaskipti eru alltaf allt eða ekkert. Heildarkeyrsla prófar fyrst allar færslur án kveikja eða sannprófunar og skrifar síðan allar lotur í einni færslu. Prófun finnur ekki kveikju- eða Validate-villur; villa í skriftarskrefi afturkallar samt allar viðtökufærslur og skilar einni safnvillu. Vistað SkipRow er hunsað; onError:SkipRow er hafnað ef það er sent. Atomic Max Rows takmarkar fjölda síaðra upprunafærslna; atomic:false heldur lotustaðfestingum og áframhaldi fyrir töfluuppruna. Ekki er hægt að halda heildarkeyrslum áfram. Omit Commit er áfram hafnað.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Nýjar varpanir eru sjálfgefið allt eða ekkert. atomic yfirskrifar vörpunina aðeins fyrir þessa keyrslu; gagnaskipti eru alltaf allt eða ekkert. Heildarkeyrsla prófar fyrst allar færslur án kveikja eða sannprófunar og skrifar síðan allar lotur í einni færslu. Prófun finnur ekki kveikju- eða Validate-villur; villa í skriftarskrefi afturkallar samt allar viðtökufærslur og skilar einni safnvillu. Vistað SkipRow er hunsað; onError:SkipRow er hafnað ef það er sent. Atomic Max Rows takmarkar fjölda síaðra upprunafærslna; atomic:false heldur lotustaðfestingum og áframhaldi fyrir töfluuppruna. Ekki er hægt að halda heildarkeyrslum áfram. Omit Commit er áfram hafnað.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit Copy Msg Common ori - NamedType AtomicHelpTok</note>
         </trans-unit>
         <trans-unit id="Codeunit 790225063 - NamedType 2465940769" size-unit="char" translate="yes" xml:space="preserve">
@@ -3141,6 +3147,24 @@
           <note from="Developer" annotates="general" priority="2">is-IS=Lagaðu villurnar (reitareglur, upprunasíu, viðtökutöflu) og kallaðu aftur á Preview.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit Copy Msg Handler ori - NamedType FixNextTok</note>
         </trans-unit>
+        <trans-unit id="Codeunit 3866586980 - NamedType 2622546304" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Send jobQueueEntryId alone: not together with runId, code, id or last.</source>
+          <target>Sendu jobQueueEntryId eitt og sér: ekki með runId, code, id eða last.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Sendu jobQueueEntryId eitt og sér: ekki með runId, code, id eða last.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Copy Msg Handler ori - NamedType JobExclusiveErr</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 3866586980 - NamedType 4166609075" size-unit="char" translate="yes" xml:space="preserve">
+          <source>jobQueueEntryId from Orchestrator.CopyMapping.Enqueue, or runId</source>
+          <target>jobQueueEntryId úr Orchestrator.CopyMapping.Enqueue, eða runId</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=jobQueueEntryId úr Orchestrator.CopyMapping.Enqueue, eða runId</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Copy Msg Handler ori - NamedType JobExpectedTok</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 3866586980 - NamedType 513342452" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Send jobQueueEntryId alone, or runId, or code with last.</source>
+          <target>Sendu jobQueueEntryId eitt og sér, eða runId, eða code með last.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Sendu jobQueueEntryId eitt og sér, eða runId, eða code með last.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Copy Msg Handler ori - NamedType JobNextTok</note>
+        </trans-unit>
         <trans-unit id="Codeunit 3866586980 - NamedType 3158519713" size-unit="char" translate="yes" xml:space="preserve">
           <source>Parameter "last" must be between 1 and 50.</source>
           <target>Færibreytan "last" verður að vera á milli 1 og 50.</target>
@@ -3176,6 +3200,24 @@
           <target>Sendu level schema, simulate eða trial, eða slepptu því fyrir simulate.</target>
           <note from="Developer" annotates="general" priority="2">is-IS=Sendu level schema, simulate eða trial, eða slepptu því fyrir simulate.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit Copy Msg Handler ori - NamedType LevelNextTok</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 3866586980 - NamedType 1445895406" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Parameter "maxWaitMinutes" must be between 1 and 1440.</source>
+          <target>Færibreytan "maxWaitMinutes" verður að vera á milli 1 og 1440.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Færibreytan "maxWaitMinutes" verður að vera á milli 1 og 1440.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Copy Msg Handler ori - NamedType MaxWaitErr</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 3866586980 - NamedType 2297654107" size-unit="char" translate="yes" xml:space="preserve">
+          <source>1 to 1440</source>
+          <target>1 til 1440</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=1 til 1440</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Copy Msg Handler ori - NamedType MaxWaitExpectedTok</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 3866586980 - NamedType 2784607276" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Send maxWaitMinutes from 1 to 1440, or leave it out for 60.</source>
+          <target>Sendu maxWaitMinutes frá 1 til 1440, eða slepptu því fyrir 60.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Sendu maxWaitMinutes frá 1 til 1440, eða slepptu því fyrir 60.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Copy Msg Handler ori - NamedType MaxWaitNextTok</note>
         </trans-unit>
         <trans-unit id="Codeunit 3866586980 - NamedType 1830439019" size-unit="char" translate="yes" xml:space="preserve">
           <source>Parameter "%1" is required.</source>
@@ -3230,6 +3272,36 @@
           <target>version úr Orchestrator.CopyMapping.Preview</target>
           <note from="Developer" annotates="general" priority="2">is-IS=version úr Orchestrator.CopyMapping.Preview</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit Copy Msg Handler ori - NamedType VersionExpectedTok</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 3866586980 - NamedType 66306490" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Parameter "waitSeconds" must be between 0 and 60.</source>
+          <target>Færibreytan "waitSeconds" verður að vera á milli 0 og 60.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Færibreytan "waitSeconds" verður að vera á milli 0 og 60.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Copy Msg Handler ori - NamedType WaitErr</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 3866586980 - NamedType 2417376743" size-unit="char" translate="yes" xml:space="preserve">
+          <source>0 to 60</source>
+          <target>0 til 60</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=0 til 60</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Copy Msg Handler ori - NamedType WaitExpectedTok</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 3866586980 - NamedType 243941784" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Send waitSeconds from 0 to 60, or leave it out.</source>
+          <target>Sendu waitSeconds frá 0 til 60, eða slepptu því.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Sendu waitSeconds frá 0 til 60, eða slepptu því.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Copy Msg Handler ori - NamedType WaitNextTok</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 3866586980 - NamedType 20163848" size-unit="char" translate="yes" xml:space="preserve">
+          <source>waitSeconds and maxWaitMinutes work only with jobQueueEntryId or runId.</source>
+          <target>waitSeconds og maxWaitMinutes virka aðeins með jobQueueEntryId eða runId.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=waitSeconds og maxWaitMinutes virka aðeins með jobQueueEntryId eða runId.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Copy Msg Handler ori - NamedType WaitScopeErr</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 3866586980 - NamedType 1001302730" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Send jobQueueEntryId or runId with waitSeconds, or leave waitSeconds and maxWaitMinutes out.</source>
+          <target>Sendu jobQueueEntryId eða runId með waitSeconds, eða slepptu waitSeconds og maxWaitMinutes.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Sendu jobQueueEntryId eða runId með waitSeconds, eða slepptu waitSeconds og maxWaitMinutes.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Copy Msg Handler ori - NamedType WaitScopeNextTok</note>
         </trans-unit>
         <trans-unit id="Codeunit 3866586980 - Method 2073818545 - NamedType 1115442564" size-unit="char" translate="yes" xml:space="preserve">
           <source>atomic must be a boolean; atomic runs cannot use onError:SkipRow.</source>
@@ -3400,9 +3472,9 @@
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit Copy Run Get Msg ori - Method GetKeywords - NamedType KeywordsLbl</note>
         </trans-unit>
         <trans-unit id="Codeunit 3515307993 - Method 3650283039 - NamedType 2344026547" size-unit="char" translate="yes" xml:space="preserve">
-          <source>Ownership is the user who last saved the run (SystemModifiedBy); no admin exception. issues hold codes, field names and counts; Data Exchange issues also hold bounded line samples and column names. CopyRun.Get also works under Omit Commit, and so does an atomic Run as a Commit After Step group member; Preview, Enqueue and a non-atomic Run answer OpenTransaction there.</source>
-          <target>Eigandi er notandinn sem síðast vistaði keyrsluna (SystemModifiedBy); engin undanþága fyrir stjórnendur. issues innihalda kóða, reitarheiti og fjölda; villur í gagnaskiptum innihalda einnig takmörkuð línudæmi og dálkaheiti. CopyRun.Get virkar líka með Omit Commit, og heildarkeyrsla með Run sem hluti af Commit After Step hóp; Preview, Enqueue og Run með atomic:false svara þar OpenTransaction.</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=Eigandi er notandinn sem síðast vistaði keyrsluna (SystemModifiedBy); engin undanþága fyrir stjórnendur. issues innihalda kóða, reitarheiti og fjölda; villur í gagnaskiptum innihalda einnig takmörkuð línudæmi og dálkaheiti. CopyRun.Get virkar líka með Omit Commit, og heildarkeyrsla með Run sem hluti af Commit After Step hóp; Preview, Enqueue og Run með atomic:false svara þar OpenTransaction.</note>
+          <source>Ownership is the user who last saved the run (SystemModifiedBy); no admin exception. issues hold codes, field names and counts; Data Exchange issues also hold bounded line samples and column names. CopyRun.Get also works under Omit Commit, and so does an atomic Run as a Commit After Step group member; Preview, Enqueue and a non-atomic Run answer OpenTransaction there. Playbook wait: Enqueue step with Commit After Step on (otherwise the job is not visible to the Job Queue), then a Check step CopyRun.Get with jobQueueEntryId and waitSeconds whose condition is stopPolling = true and whose failure path returns to the same step, then branch on runStatus. maxWaitMinutes (default 60) bounds the loop. Execution mode is not prescribed: an inline Run of the playbook is still bounded by the caller timeout, so long imports enqueue or schedule the playbook.</source>
+          <target>Eigandi er notandinn sem síðast vistaði keyrsluna (SystemModifiedBy); engin undanþága fyrir stjórnendur. issues innihalda kóða, reitarheiti og fjölda; villur í gagnaskiptum innihalda einnig takmörkuð línudæmi og dálkaheiti. CopyRun.Get virkar líka með Omit Commit, og heildarkeyrsla með Run sem hluti af Commit After Step hóp; Preview, Enqueue og Run með atomic:false svara þar OpenTransaction. Bið í verkferli: Enqueue-skref með Commit After Step á (annars sér verkröðin ekki verkið), síðan Check-skref CopyRun.Get með jobQueueEntryId og waitSeconds þar sem skilyrðið er stopPolling = true og villuleiðin vísar á sama skref, síðan grein eftir runStatus. maxWaitMinutes (sjálfgefið 60) takmarkar lykkjuna. Keyrsluháttur er ekki fyrirskipaður: bein keyrsla verkferils takmarkast áfram af tímamörkum kallanda, svo stórir innflutningar setja verkferilinn í verkröð eða á áætlun.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Eigandi er notandinn sem síðast vistaði keyrsluna (SystemModifiedBy); engin undanþága fyrir stjórnendur. issues innihalda kóða, reitarheiti og fjölda; villur í gagnaskiptum innihalda einnig takmörkuð línudæmi og dálkaheiti. CopyRun.Get virkar líka með Omit Commit, og heildarkeyrsla með Run sem hluti af Commit After Step hóp; Preview, Enqueue og Run með atomic:false svara þar OpenTransaction. Bið í verkferli: Enqueue-skref með Commit After Step á (annars sér verkröðin ekki verkið), síðan Check-skref CopyRun.Get með jobQueueEntryId og waitSeconds þar sem skilyrðið er stopPolling = true og villuleiðin vísar á sama skref, síðan grein eftir runStatus. maxWaitMinutes (sjálfgefið 60) takmarkar lykkjuna. Keyrsluháttur er ekki fyrirskipaður: bein keyrsla verkferils takmarkast áfram af tímamörkum kallanda, svo stórir innflutningar setja verkferilinn í verkröð eða á áætlun.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit Copy Run Get Msg ori - Method GetNotes - NamedType NotesLbl</note>
         </trans-unit>
         <trans-unit id="Codeunit 3515307993 - Method 4268477247 - NamedType 4202604146" size-unit="char" translate="yes" xml:space="preserve">
@@ -4612,9 +4684,9 @@
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit Help ori - Method BuildToolsNavigationGuide - NamedType HeadingTxt</note>
         </trans-unit>
         <trans-unit id="Codeunit 293043543 - Method 1754934487 - NamedType 60656952" size-unit="char" translate="yes" xml:space="preserve">
-          <source>On **Bifröst**, open **Setup &gt; Bifrost Orchestrator Setup**, after **Bifrost Setup**. **Tools &gt; Bifrost Playbooks** opens the playbooks, and the Orchestrator **Tools** group inside **Tools** has **Playbook Execution Log**, **Table Data**, **Table Data Worksheet**, **Copy Tables Mapping**. The menu bar shows them under **Setup** and **Tools**. **Related** lists only the setup pages, under **Related &gt; Setup**. **Bifrost Setup &gt; Apps** also opens **Bifrost Orchestrator Setup**; playbooks and tools are on **Bifröst**.</source>
-          <target>Á síðunni **Bifröst** skaltu opna **Uppsetning &gt; Uppsetning Bifröst stjórnanda**, á eftir **Uppsetning Bifröst**. **Verkfæri &gt; Bifröst keðjur** opnar keðjurnar, og hópurinn **Verkfæri** frá stjórnandanum, innan **Verkfæri**, geymir **Keyrsluskrá keðju**, **Töflugögn**, **Vinnublað töflugagna**, **Töfluafritun - vörpun**. Valmyndastikan sýnir þær undir **Uppsetning** og **Verkfæri**. **Tengt** sýnir aðeins uppsetningarsíðurnar, undir **Tengt &gt; Uppsetning**. **Uppsetning Bifröst &gt; Forrit** opnar einnig **Uppsetning Bifröst stjórnanda**; keðjur og verkfæri eru á síðunni **Bifröst**.</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=Á síðunni **Bifröst** skaltu opna **Uppsetning &gt; Uppsetning Bifröst stjórnanda**, á eftir **Uppsetning Bifröst**. **Verkfæri &gt; Bifröst keðjur** opnar keðjurnar, og hópurinn **Verkfæri** frá stjórnandanum, innan **Verkfæri**, geymir **Keyrsluskrá keðju**, **Töflugögn**, **Vinnublað töflugagna**, **Töfluafritun - vörpun**. Valmyndastikan sýnir þær undir **Uppsetning** og **Verkfæri**. **Tengt** sýnir aðeins uppsetningarsíðurnar, undir **Tengt &gt; Uppsetning**. **Uppsetning Bifröst &gt; Forrit** opnar einnig **Uppsetning Bifröst stjórnanda**; keðjur og verkfæri eru á síðunni **Bifröst**.</note>
+          <source>On **Bifröst**, open **Setup &gt; Bifrost Orchestrator Setup**, after **Bifrost Setup**, and **Setup &gt; Bifrost Playbooks**. **Playbook Execution Log** sits next to **Request Log**, and on the **Messages** button of the menu bar. **Table Data** and **Copy Tables Mapping** are in **Tools**, with Company Memory, User Memory, Translations and Integrations; the menu bar shows them on the **Tools** button. **Table Data Worksheet** is hidden on Bifröst because **Table Data** replaces it. **Bifrost Setup &gt; Apps** also opens **Bifrost Orchestrator Setup**.</source>
+          <target>Á síðunni **Bifröst** skaltu opna **Uppsetning &gt; Uppsetning Bifröst stjórnanda**, á eftir **Uppsetning Bifröst**, og **Uppsetning &gt; Bifröst keðjur**. **Keyrsluskrá keðju** er við hlið beiðnaskrárinnar (**Request Log**) og á hnappnum fyrir skilaboð í valmyndastikunni. **Töflugögn** og **Töfluafritun - vörpun** eru í **Verkfæri**, með minni fyrirtækis, minni notanda, þýðingum og samþættingum; valmyndastikan sýnir þau á hnappnum **Verkfæri**. **Vinnublað töflugagna** er falið á síðunni Bifröst því **Töflugögn** koma í þess stað. **Uppsetning Bifröst &gt; Forrit** opnar einnig **Uppsetning Bifröst stjórnanda**.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Á síðunni **Bifröst** skaltu opna **Uppsetning &gt; Uppsetning Bifröst stjórnanda**, á eftir **Uppsetning Bifröst**, og **Uppsetning &gt; Bifröst keðjur**. **Keyrsluskrá keðju** er við hlið beiðnaskrárinnar (**Request Log**) og á hnappnum fyrir skilaboð í valmyndastikunni. **Töflugögn** og **Töfluafritun - vörpun** eru í **Verkfæri**, með minni fyrirtækis, minni notanda, þýðingum og samþættingum; valmyndastikan sýnir þau á hnappnum **Verkfæri**. **Vinnublað töflugagna** er falið á síðunni Bifröst því **Töflugögn** koma í þess stað. **Uppsetning Bifröst &gt; Forrit** opnar einnig **Uppsetning Bifröst stjórnanda**.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit Help ori - Method BuildToolsNavigationGuide - NamedType SetupToolsTxt</note>
         </trans-unit>
         <trans-unit id="Codeunit 293043543 - Method 1754934487 - NamedType 2977294634" size-unit="char" translate="yes" xml:space="preserve">
@@ -4658,18 +4730,6 @@
           <target>Án viðbótarinnar virkar XML Mapping Pane í Word einnig. Tengt: Set up reusable themes and header/footer layouts, https://learn.microsoft.com/en-us/dynamics365/business-central/ui-design-word-layouts-business-central-add-in</target>
           <note from="Developer" annotates="general" priority="2">is-IS=Án viðbótarinnar virkar XML Mapping Pane í Word einnig. Tengt: Set up reusable themes and header/footer layouts, https://learn.microsoft.com/en-us/dynamics365/business-central/ui-design-word-layouts-business-central-add-in</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit Help ori - Method BuildWordLayoutGuide - NamedType WordFallbackLbl</note>
-        </trans-unit>
-        <trans-unit id="Codeunit 2566759388 - NamedType 750855365" size-unit="char" translate="yes" xml:space="preserve">
-          <source>The atomic copy failed its trial pass and wrote nothing: %1.</source>
-          <target>Heildarafritunin féll á prófun og engu var skrifað: %1.</target>
-          <note from="Developer" annotates="general" priority="2">%1 = aggregate issues, is-IS=Heildarafritunin féll á prófun og engu var skrifað: %1.</note>
-          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Internal Copy Table ori - NamedType GroupTrialFailedErr</note>
-        </trans-unit>
-        <trans-unit id="Codeunit 2566759388 - NamedType 3698519609" size-unit="char" translate="yes" xml:space="preserve">
-          <source>%1 (target field %2, source field %3): %4 row(s)</source>
-          <target>%1 (markreitur %2, upprunareitur %3): %4 færslur</target>
-          <note from="Developer" annotates="general" priority="2">%1 = issue code, %2 = target field no., %3 = source field no., %4 = count, is-IS=%1 (markreitur %2, upprunareitur %3): %4 færslur</note>
-          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Internal Copy Table ori - NamedType IssueLineTxt</note>
         </trans-unit>
         <trans-unit id="Codeunit 1910912853 - Method 4183778207 - NamedType 1852605995" size-unit="char" translate="yes" xml:space="preserve">
           <source>%3 is not supported for %1 %2</source>
@@ -4761,24 +4821,6 @@
           <note from="Developer" annotates="general" priority="2">is-IS=Sendu staðfestingu sölupöntunarinnar.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit Order Conf Send Msg ori - NamedType SendThatSalesOrderConfirmationLbl</note>
         </trans-unit>
-        <trans-unit id="Codeunit 1127509453 - NamedType 3712973358" size-unit="char" translate="yes" xml:space="preserve">
-          <source>Step %1: set atomic true on the request or on the mapping, or use a Data Exchange source.</source>
-          <target>Skref %1: stilltu atomic true á beiðninni eða vörpuninni, eða notaðu Data Exchange upprunann.</target>
-          <note from="Developer" annotates="general" priority="2">%1 = step no, is-IS=Skref %1: stilltu atomic true á beiðninni eða vörpuninni, eða notaðu Data Exchange upprunann.</note>
-          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Playbook Effect Guard ori - NamedType CopyNextTxt</note>
-        </trans-unit>
-        <trans-unit id="Codeunit 1127509453 - NamedType 2689960176" size-unit="char" translate="yes" xml:space="preserve">
-          <source>Step %1 runs Copy Run that is not atomic, inside a commit group. Only an atomic run can be rolled back with the group.</source>
-          <target>Skref %1 keyrir Copy Run sem er ekki atomic í bókunarhópi. Aðeins atomic keyrsla er afturkölluð með hópnum.</target>
-          <note from="Developer" annotates="general" priority="2">%1 = step no, is-IS=Skref %1 keyrir Copy Run sem er ekki atomic í bókunarhópi. Aðeins atomic keyrsla er afturkölluð með hópnum.</note>
-          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Playbook Effect Guard ori - NamedType CopyNotAtomicMsg</note>
-        </trans-unit>
-        <trans-unit id="Codeunit 1127509453 - NamedType 462672809" size-unit="char" translate="yes" xml:space="preserve">
-          <source>Step %1: Copy Run is built at run time, so Verify cannot tell if it is atomic. The run refuses a non-atomic run before it writes.</source>
-          <target>Skref %1: Copy Run er byggt upp við keyrslu, svo Verify getur ekki sagt hvort það er atomic. Keyrslan hafnar ekki-atomic keyrslu áður en hún skrifar.</target>
-          <note from="Developer" annotates="general" priority="2">%1 = step no, is-IS=Skref %1: Copy Run er byggt upp við keyrslu, svo Verify getur ekki sagt hvort það er atomic. Keyrslan hafnar ekki-atomic keyrslu áður en hún skrifar.</note>
-          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Playbook Effect Guard ori - NamedType CopyUnresolvedMsg</note>
-        </trans-unit>
         <trans-unit id="Codeunit 1127509453 - NamedType 224322510" size-unit="char" translate="yes" xml:space="preserve">
           <source>Step %1 has Commit After Step off and also Next Step No. (Success) or (Failure). A step with Commit After Step off always continues with the next enabled step by step number.</source>
           <target>Skref %1 er með slökkt á Bóka eftir skref og líka Næsta skref (árangur) eða (mistök). Skref með slökkt á Bóka eftir skref heldur alltaf áfram með næsta virka skrefi eftir skrefnúmeri.</target>
@@ -4790,24 +4832,6 @@
           <target>Stilltu Næsta skref (árangur) og Næsta skref (mistök) í skrefi %1 á 0. Settu mistakaleiðina á síðasta skref hópsins.</target>
           <note from="Developer" annotates="general" priority="2">%1 = step no, is-IS=Stilltu Næsta skref (árangur) og Næsta skref (mistök) í skrefi %1 á 0. Settu mistakaleiðina á síðasta skref hópsins.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit Playbook Effect Guard ori - NamedType ExplicitNextStepNextTxt</note>
-        </trans-unit>
-        <trans-unit id="Codeunit 1127509453 - NamedType 1374022110" size-unit="char" translate="yes" xml:space="preserve">
-          <source>Move the external step %1 to the end of the group, keep only one such step, or take it out of the group.</source>
-          <target>Færðu ytra skrefið %1 aftast í hópinn, hafðu aðeins eitt slíkt skref eða taktu það úr hópnum.</target>
-          <note from="Developer" annotates="general" priority="2">%1 = step no, is-IS=Færðu ytra skrefið %1 aftast í hópinn, hafðu aðeins eitt slíkt skref eða taktu það úr hópnum.</note>
-          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Playbook Effect Guard ori - NamedType ExternalNextTxt</note>
-        </trans-unit>
-        <trans-unit id="Codeunit 1127509453 - NamedType 58554821" size-unit="char" translate="yes" xml:space="preserve">
-          <source>Step %1 runs %2, which acts outside Business Central, but it is not the last member of the commit group. A later failure would roll Business Central back and leave the external change in place.</source>
-          <target>Skref %1 keyrir %2, sem hefur áhrif utan Business Central, en er ekki síðasti liður bókunarhópsins. Síðari villa myndi afturkalla Business Central en skilja ytri breytinguna eftir.</target>
-          <note from="Developer" annotates="general" priority="2">%1 = step no, %2 = message type, is-IS=Skref %1 keyrir %2, sem hefur áhrif utan Business Central, en er ekki síðasti liður bókunarhópsins. Síðari villa myndi afturkalla Business Central en skilja ytri breytinguna eftir.</note>
-          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Playbook Effect Guard ori - NamedType ExternalNotLastMsg</note>
-        </trans-unit>
-        <trans-unit id="Codeunit 1127509453 - NamedType 1762527812" size-unit="char" translate="yes" xml:space="preserve">
-          <source>Step %1 runs %2, which acts outside Business Central, but the commit group already has an external-effect member. Only one is allowed, and it must be last.</source>
-          <target>Skref %1 keyrir %2, sem hefur áhrif utan Business Central, en bókunarhópurinn er þegar með ytri lið. Aðeins einn er leyfður og hann verður að vera síðastur.</target>
-          <note from="Developer" annotates="general" priority="2">%1 = step no, %2 = message type, is-IS=Skref %1 keyrir %2, sem hefur áhrif utan Business Central, en bókunarhópurinn er þegar með ytri lið. Aðeins einn er leyfður og hann verður að vera síðastur.</note>
-          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Playbook Effect Guard ori - NamedType ExternalTwiceMsg</note>
         </trans-unit>
         <trans-unit id="Codeunit 1127509453 - NamedType 587238951" size-unit="char" translate="yes" xml:space="preserve">
           <source>Step %1 runs %2, whose effect is irreversible, inside a commit group. It cannot be rolled back with the group.</source>
@@ -4886,24 +4910,6 @@
           <target>Kveiktu aftur á Bóka eftir skref í skrefi %1, eða færðu skrefin út úr síðuðu blokkinni.</target>
           <note from="Developer" annotates="general" priority="2">%1 = step no, is-IS=Kveiktu aftur á Bóka eftir skref í skrefi %1, eða færðu skrefin út úr síðuðu blokkinni.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit Playbook Effect Guard ori - NamedType PagedNextTxt</note>
-        </trans-unit>
-        <trans-unit id="Codeunit 1127509453 - NamedType 3860332784" size-unit="char" translate="yes" xml:space="preserve">
-          <source>Step %1: send process false, or leave it out.</source>
-          <target>Skref %1: sendu process false eða slepptu því.</target>
-          <note from="Developer" annotates="general" priority="2">%1 = step no, is-IS=Skref %1: sendu process false eða slepptu því.</note>
-          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Playbook Effect Guard ori - NamedType ProcessNextTxt</note>
-        </trans-unit>
-        <trans-unit id="Codeunit 1127509453 - NamedType 1567061704" size-unit="char" translate="yes" xml:space="preserve">
-          <source>Step %1: %2 with process true commits inside the import and cannot run in a commit group. Send process false or leave it out.</source>
-          <target>Skref %1: %2 með process true bókar í innlestrinum og getur ekki keyrt í bókunarhópi. Sendu process false eða slepptu því.</target>
-          <note from="Developer" annotates="general" priority="2">%1 = step no, %2 = message type, is-IS=Skref %1: %2 með process true bókar í innlestrinum og getur ekki keyrt í bókunarhópi. Sendu process false eða slepptu því.</note>
-          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Playbook Effect Guard ori - NamedType ProcessTrueMsg</note>
-        </trans-unit>
-        <trans-unit id="Codeunit 1127509453 - NamedType 3894583267" size-unit="char" translate="yes" xml:space="preserve">
-          <source>Step %1: process of the import is built at run time, so Verify cannot tell if it is true. The runner refuses process true before the import runs.</source>
-          <target>Skref %1: process innlestrarins er byggt upp við keyrslu, svo Verify getur ekki sagt hvort það er true. Keyrslan hafnar process true áður en innlestur hefst.</target>
-          <note from="Developer" annotates="general" priority="2">%1 = step no, is-IS=Skref %1: process innlestrarins er byggt upp við keyrslu, svo Verify getur ekki sagt hvort það er true. Keyrslan hafnar process true áður en innlestur hefst.</note>
-          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Playbook Effect Guard ori - NamedType ProcessUnresolvedMsg</note>
         </trans-unit>
         <trans-unit id="Codeunit 1127509453 - NamedType 4003270908" size-unit="char" translate="yes" xml:space="preserve">
           <source>Step %1 runs %2, which commits on its own, inside a commit group. It cannot be rolled back with the group.</source>
@@ -14054,6 +14060,54 @@
           <target>Vinnublað töflugagna</target>
           <note from="Developer" annotates="general" priority="2">is-IS=Vinnublað töflugagna</note>
           <note from="Xliff Generator" annotates="general" priority="3">PageExtension Overview Orchestrator ori - Action TableDataWorksheet - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="PageExtension 1348529347 - Action 2340489469 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve" al-object-target="Page 859178725">
+          <source>View the execution log for playbook runs.</source>
+          <target>Skoða keyrsluskrá keðjukeyrslna.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Skoða keyrsluskrá keðjukeyrslna.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">PageExtension Overview Orchestrator ori - Action PlaybookExecutionLog - Property ToolTip</note>
+        </trans-unit>
+        <trans-unit id="PageExtension 1348529347 - Action 2340489469 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve" al-object-target="Page 859178725">
+          <source>Playbook Execution Log</source>
+          <target>Keyrsluskrá keðju</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Keyrsluskrá keðju</note>
+          <note from="Xliff Generator" annotates="general" priority="3">PageExtension Overview Orchestrator ori - Action PlaybookExecutionLog - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="PageExtension 1348529347 - Action 1851554752 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve" al-object-target="Page 859178725">
+          <source>Map source tables to destination tables and copy their data through the Bifrost write guards.</source>
+          <target>Varpa upprunatöflum á viðtökutöflur og afrita gögn þeirra í gegnum skrifvarnir Bifrastar.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Varpa upprunatöflum á viðtökutöflur og afrita gögn þeirra í gegnum skrifvarnir Bifrastar.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">PageExtension Overview Orchestrator ori - Action CopyTablesMappingTool - Property ToolTip</note>
+        </trans-unit>
+        <trans-unit id="PageExtension 1348529347 - Action 1851554752 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve" al-object-target="Page 859178725">
+          <source>Copy Tables Mapping</source>
+          <target>Töfluafritun - vörpun</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Töfluafritun - vörpun</note>
+          <note from="Xliff Generator" annotates="general" priority="3">PageExtension Overview Orchestrator ori - Action CopyTablesMappingTool - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="PageExtension 1348529347 - Action 1377251546 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve" al-object-target="Page 859178725">
+          <source>Open Table Data Management to view, filter and export tables, or edit and import with write access.</source>
+          <target>Opna Vinna með töflugögn til að skoða, afmarka og flytja út töflur eða breyta og flytja inn með skrifheimildum.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Opna Vinna með töflugögn til að skoða, afmarka og flytja út töflur eða breyta og flytja inn með skrifheimildum.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">PageExtension Overview Orchestrator ori - Action TableDataTool - Property ToolTip</note>
+        </trans-unit>
+        <trans-unit id="PageExtension 1348529347 - Action 1377251546 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve" al-object-target="Page 859178725">
+          <source>Table Data</source>
+          <target>Töflugögn</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Töflugögn</note>
+          <note from="Xliff Generator" annotates="general" priority="3">PageExtension Overview Orchestrator ori - Action TableDataTool - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="PageExtension 1348529347 - Action 2234219556 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve" al-object-target="Page 859178725">
+          <source>Open the single-table worksheet to browse and edit records within your permissions.</source>
+          <target>Opna vinnublað fyrir eina töflu til að skoða og breyta færslum innan heimilda þinna.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Opna vinnublað fyrir eina töflu til að skoða og breyta færslum innan heimilda þinna.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">PageExtension Overview Orchestrator ori - Action TableDataWorksheetTool - Property ToolTip</note>
+        </trans-unit>
+        <trans-unit id="PageExtension 1348529347 - Action 2234219556 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve" al-object-target="Page 859178725">
+          <source>Table Data Worksheet</source>
+          <target>Vinnublað töflugagna</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Vinnublað töflugagna</note>
+          <note from="Xliff Generator" annotates="general" priority="3">PageExtension Overview Orchestrator ori - Action TableDataWorksheetTool - Property Caption</note>
         </trans-unit>
         <trans-unit id="PageExtension 2327273444 - Action 1770106874 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve" al-object-target="Page 1243421685">
           <source>View and configure Bifrost message playbooks.</source>

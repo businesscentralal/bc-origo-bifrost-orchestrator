@@ -179,6 +179,7 @@ codeunit 10035549 "Playbook Log Mgt ori"
     procedure LogStep(InstanceId: Guid; StepNo: Integer; IterationNo: Integer; MessageType: Enum "Message Type ori"; RequestText: Text; ResponseText: Text; StepDuration: Duration; StepStatus: Enum "Playbook Inst. Status ori"; ErrorText: Text; ElementText: Text; WorkspaceText: Text; ConfirmationNote: Text; OutcomeNote: Text)
     var
         StepLog: Record "Playbook Step Log ori";
+        PreviousLog: Record "Playbook Step Log ori";
         Instance: Record "Playbook Instance ori";
         Step: Record "Playbook Step ori";
     begin
@@ -207,6 +208,11 @@ codeunit 10035549 "Playbook Log Mgt ori"
         if (WorkspaceText <> '') and (StepStatus = StepStatus::Failed) then
             StepLog.SetWorkspaceSnapshot(RedactWorkspaceSnapshot(WorkspaceText));
 
+        // #356: a step that the runner enters again (a Check step whose failure path returns to itself, as in a CopyRun.Get poll)
+        // keeps one log row per step and iteration: the latest execution replaces the earlier one instead of failing on the key.
+        PreviousLog.SetLoadFields("Instance ID");
+        if PreviousLog.Get(InstanceId, StepNo, IterationNo) then
+            PreviousLog.Delete(true);
         StepLog.Insert(true);
     end;
 

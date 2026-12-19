@@ -26,6 +26,7 @@ codeunit 96476 "Data Copy Tests ori"
     EventSubscriberInstance = Manual;
     var
         Assert: Codeunit "Library Assert";
+        PlaybookLib: Codeunit "Playbook Test Library ori";
         BaselineErrorSummary379Lbl: Label 'Conversion/1/1/3 ', Comment = 'Issue code/target field/source field/count at the 3482aa4 reader', Locked = true;
         ReadCounts379Lbl: Label 'count pass %1/%2, statements %3/%4, rows read %5/%6 (200/2,000 lines)', Locked = true;
         ForegroundOnlyExpectedLbl: Label 'Setup mode is on. Turn it off to queue the copy, or run the copy in the foreground with Orchestrator.CopyMapping.Run.', Locked = true;
@@ -36,6 +37,7 @@ codeunit 96476 "Data Copy Tests ori"
         BoundaryEntryNo: Integer;
         MeasureRunNumber: Integer;
         PlaybookTok: Label 'BIFT-285-PB', Locked = true;
+        Poll356Tok: Label 'BIFT-356-PB', Locked = true;
         EnqueueTemplateTok: Label '{"code":"%1","expectedCount":2,"version":%2}', Locked = true;
         RunAboveCapTemplateTok: Label '{"code":"%1","expectedCount":%2,"version":%3,"batchSize":5000}', Locked = true;
         RestrictedRunTemplateTok: Label '{"code":"%1","expectedCount":%2,"version":%3}', Locked = true;
@@ -805,6 +807,10 @@ codeunit 96476 "Data Copy Tests ori"
 
     var
         NativeCaller: Guid;
+        Job356Id: Guid;
+        Job356Active: Boolean;
+        Job356RunJob: Boolean;
+        Job356SessionId: Integer;
         BoundaryMapping: Guid;
         BoundaryAction: Integer;
         NativeRestrictTarget: Boolean;
@@ -6927,6 +6933,442 @@ codeunit 96476 "Data Copy Tests ori"
         Enqueue.GetResponse(Response);
         Response.WriteTo(Written);
         Assert.IsTrue(Written.Contains(OptionsText), 'Enqueue options name atomic');
+    end;
+
+
+    // ---- #356: open-table import as a background job, CopyRun.Get by jobQueueEntryId, and the playbook poll (ruling 7832189086). ----
+
+    /// <summary>#356 AC1/AC4: a 12,000-row Data Exchange entry is queued with atomic:true, runs as the job without setup mode, ends Completed with Inserted = Preview sourceMatched, and never reads the second entry.</summary>
+    [Test]
+    procedure AC356_AC1_AC4_Job12000Completed()
+    var
+        Mapping: Record "Copy Table Mapping ori";
+        CopyRun: Record Origo.Bifrost.Orchestrator."Copy Table Run ori";
+        Target: Record "Copy Exch Target ori";
+        Job: Record "Job Queue Entry";
+        Response: JsonObject;
+        RunItem: JsonObject;
+        JobId: Guid;
+        EntryA: Integer;
+        EntryB: Integer;
+        LineNo: Integer;
+        Matched: Integer;
+    begin
+        // [GIVEN] entry A with 12,000 lines and entry B with two lines of the same definition, an empty target
+        Exch354Setup(Mapping, EntryA, EntryB, 'X356-B', 'X356-C');
+        for LineNo := 3 to 12000 do
+            ExchField(EntryA, 'LINE', LineNo, 1, '', '', 'X356-A' + Format(LineNo, 0, 9));
+        Commit();
+        Response := MsgDispatch("Message Type ori"::"Orchestrator.CopyMapping.Preview", Exch354Request(Mapping, EntryA, -1, 0));
+        Matched := SourceMatched356(Response);
+        Assert.AreEqual(12000, Matched, 'Preview sourceMatched is the full entry');
+        // [WHEN] Enqueue with atomic:true, then the job runs with its Job Queue Entry
+        JobId := Enqueue356(Mapping, EntryA, Matched, MsgGetInt(Response, 'version'), true);
+        Job.Get(JobId);
+        Response := MsgDispatch("Message Type ori"::"Orchestrator.CopyRun.Get", JobRequest356(JobId, -1));
+        MsgAssertSuccess(Response);
+        Assert.AreEqual('Queued', MsgGetText(Response, 'runStatus'), 'No run row yet: Queued');
+        Assert.IsFalse(MsgGetBool(Response, 'stopPolling'), 'Queued does not stop polling');
+        Assert.IsTrue(Codeunit.Run(Codeunit::"Copy Table Job Queue ori", Job), 'Job runs: ' + GetLastErrorText());
+        // [THEN] CopyRun.Get by jobQueueEntryId answers Completed, terminal, with the run counts
+        Response := MsgDispatch("Message Type ori"::"Orchestrator.CopyRun.Get", JobRequest356(JobId, 2));
+        MsgAssertSuccess(Response);
+        Assert.AreEqual('Completed', MsgGetText(Response, 'runStatus'), 'Completed');
+        Assert.IsTrue(MsgGetBool(Response, 'terminal'), 'terminal');
+        Assert.IsFalse(MsgGetBool(Response, 'timedOut'), 'not timed out');
+        Assert.IsTrue(MsgGetBool(Response, 'stopPolling'), 'stopPolling');
+        RunItem := FirstRun356(Response);
+        Assert.IsTrue(MsgGetBool(RunItem, 'atomic'), 'atomic');
+        Assert.AreEqual(Matched, MsgGetInt(RunItem, 'inserted') + MsgGetInt(RunItem, 'modified') + MsgGetInt(RunItem, 'skipped'), 'Counts equal Preview sourceMatched');
+        Assert.AreEqual(Format(JobId, 0, 4), MsgGetText(RunItem, 'jobQueueEntryId'), 'Run names its job');
+        CopyRun.SetRange("Job Queue Entry ID", JobId);
+        Assert.AreEqual(1, CopyRun.Count(), 'The job stamped one run row');
+        // AC4: only entry A was read
+        Assert.AreEqual(12000, Target.Count(), 'Exactly entry A was written');
+        Target.SetFilter(Code, 'X356-C*');
+        Assert.IsTrue(Target.IsEmpty(), 'Entry B never read');
+        Cleanup356(JobId);
+    end;
+
+    /// <summary>#356 AC2: the same job with one bad row ends Failed with nothing written; CopyRun.Get by jobQueueEntryId shows Failed and the aggregate issue.</summary>
+    [Test]
+    procedure AC356_AC2_BadRowFailedNothingWritten()
+    var
+        Mapping: Record "Copy Table Mapping ori";
+        Target: Record "Copy Exch Target ori";
+        Job: Record "Job Queue Entry";
+        Response: JsonObject;
+        RunItem: JsonObject;
+        Issues: JsonToken;
+        JobId: Guid;
+        EntryA: Integer;
+        EntryB: Integer;
+        Matched: Integer;
+    begin
+        // [GIVEN] entry A whose third line does not fit the Code[20] key of the target
+        Exch354Setup(Mapping, EntryA, EntryB, 'X356-D', 'X356-E');
+        ExchField(EntryA, 'LINE', 3, 1, '', '', 'X356-BAD-' + PadStr('', 40, 'Z'));
+        Commit();
+        Response := MsgDispatch("Message Type ori"::"Orchestrator.CopyMapping.Preview", Exch354Request(Mapping, EntryA, -1, 0));
+        Matched := SourceMatched356(Response);
+        JobId := Enqueue356(Mapping, EntryA, Matched, MsgGetInt(Response, 'version'), true);
+        Job.Get(JobId);
+        // [WHEN] the job runs
+        if Codeunit.Run(Codeunit::"Copy Table Job Queue ori", Job) then;
+        ClearLastError();
+        // [THEN] Failed, nothing written, and the aggregate issue is reported
+        Response := MsgDispatch("Message Type ori"::"Orchestrator.CopyRun.Get", JobRequest356(JobId, 0));
+        MsgAssertSuccess(Response);
+        Assert.AreEqual('Failed', MsgGetText(Response, 'runStatus'), 'Failed');
+        Assert.IsTrue(MsgGetBool(Response, 'stopPolling'), 'Failed stops polling');
+        RunItem := FirstRun356(Response);
+        Assert.AreNotEqual('None', MsgGetText(RunItem, 'issueCode'), 'Aggregate issue code');
+        Assert.IsTrue(RunItem.Get('issues', Issues), 'issues present');
+        Assert.IsTrue(Issues.AsArray().Count() > 0, 'At least one aggregate issue');
+        Assert.AreEqual(0, MsgGetInt(RunItem, 'inserted'), 'Nothing counted as inserted');
+        Assert.IsTrue(Target.IsEmpty(), 'Nothing written');
+        Cleanup356(JobId);
+    end;
+
+    /// <summary>#356 ruling 7832189086 point 1a/3: a job refused at start (no run row) answers Failed with the code from its ORI-COPY prefix; unknown text answers Failed; the error text is never returned.</summary>
+    [Test]
+    procedure AC356_StartRefusalFromJobError()
+    var
+        Mapping: Record "Copy Table Mapping ori";
+        Setup: Record "Scheduler Setup ori";
+        Target: Record "Copy Exch Target ori";
+        Job: Record "Job Queue Entry";
+        Response: JsonObject;
+        RunItem: JsonObject;
+        Written: Text;
+        JobId: Guid;
+        EntryA: Integer;
+        EntryB: Integer;
+        PreviousLimit: Integer;
+    begin
+        // [GIVEN] a queued two-row job and an Atomic Max Rows lowered to 1 after Enqueue (own tenant only, restored below)
+        Exch354Setup(Mapping, EntryA, EntryB, 'X356-F', 'X356-G');
+        Commit();
+        Response := MsgDispatch("Message Type ori"::"Orchestrator.CopyMapping.Preview", Exch354Request(Mapping, EntryA, -1, 0));
+        JobId := Enqueue356(Mapping, EntryA, 2, MsgGetInt(Response, 'version'), true);
+        Setup.Get();
+        PreviousLimit := Setup."Atomic Max Rows";
+        Setup."Atomic Max Rows" := 1;
+        Setup.Modify();
+        Commit();
+        // [WHEN] the job is refused at start and the Job Queue records the error
+        Job.Get(JobId);
+        Assert.IsFalse(Codeunit.Run(Codeunit::"Copy Table Job Queue ori", Job), 'Job refused');
+        Assert.IsTrue(GetLastErrorText().StartsWith('ORI-COPY-AtomicLimit'), 'AtomicLimit: ' + GetLastErrorText());
+        Job.Get(JobId);
+        Job.Status := Job.Status::Error;
+        Job."Error Message" := CopyStr(GetLastErrorText(), 1, MaxStrLen(Job."Error Message"));
+        Job.Modify();
+        ClearLastError();
+        Setup.Get();
+        Setup."Atomic Max Rows" := PreviousLimit;
+        Setup.Modify();
+        Commit();
+        // [THEN] Failed / AtomicLimit, terminal, nothing written
+        Response := MsgDispatch("Message Type ori"::"Orchestrator.CopyRun.Get", JobRequest356(JobId, -1));
+        MsgAssertSuccess(Response);
+        Assert.AreEqual('Failed', MsgGetText(Response, 'runStatus'), 'Failed');
+        Assert.IsTrue(MsgGetBool(Response, 'terminal'), 'terminal');
+        RunItem := FirstRun356(Response);
+        Assert.AreEqual('AtomicLimit', MsgGetText(RunItem, 'issueCode'), 'Issue from the ORI-COPY prefix');
+        Assert.IsTrue(Target.IsEmpty(), 'Nothing written');
+        // Unknown error text maps to Failed and is not echoed
+        Job.Get(JobId);
+        Job."Error Message" := 'X356 secret value text';
+        Job.Modify();
+        Commit();
+        Response := MsgDispatch("Message Type ori"::"Orchestrator.CopyRun.Get", JobRequest356(JobId, -1));
+        RunItem := FirstRun356(Response);
+        Assert.AreEqual('Failed', MsgGetText(RunItem, 'issueCode'), 'Unknown text is Failed');
+        Response.WriteTo(Written);
+        Assert.IsFalse(Written.Contains('X356 secret'), 'Error text never returned');
+        Cleanup356(JobId);
+    end;
+
+    /// <summary>#356 ruling 7832189086 points 1-2: jobQueueEntryId is exclusive; wait parameters need jobQueueEntryId or runId and stay in range; an unknown or foreign entry is NotFound.</summary>
+    [Test]
+    procedure AC356_InvalidAndNotFound()
+    var
+        Request: JsonObject;
+        Response: JsonObject;
+    begin
+        Assert.IsTrue(Request.ReadFrom('{"jobQueueEntryId":"' + Format(CreateGuid(), 0, 4) + '","runId":"' + Format(CreateGuid(), 0, 4) + '"}'), 'json');
+        Assert.AreEqual('InvalidParameter', MsgGetText(MsgDispatch("Message Type ori"::"Orchestrator.CopyRun.Get", Request), 'code'), 'jobQueueEntryId + runId');
+        Assert.IsTrue(Request.ReadFrom('{"jobQueueEntryId":"' + Format(CreateGuid(), 0, 4) + '","code":"X356","last":1}'), 'json');
+        Assert.AreEqual('InvalidParameter', MsgGetText(MsgDispatch("Message Type ori"::"Orchestrator.CopyRun.Get", Request), 'code'), 'jobQueueEntryId + code/last');
+        Assert.IsTrue(Request.ReadFrom('{"code":"X356","waitSeconds":5}'), 'json');
+        Assert.AreEqual('InvalidParameter', MsgGetText(MsgDispatch("Message Type ori"::"Orchestrator.CopyRun.Get", Request), 'code'), 'waitSeconds with code');
+        Assert.IsTrue(Request.ReadFrom('{"jobQueueEntryId":"' + Format(CreateGuid(), 0, 4) + '","waitSeconds":61}'), 'json');
+        Assert.AreEqual('InvalidParameter', MsgGetText(MsgDispatch("Message Type ori"::"Orchestrator.CopyRun.Get", Request), 'code'), 'waitSeconds 61');
+        Assert.IsTrue(Request.ReadFrom('{"jobQueueEntryId":"' + Format(CreateGuid(), 0, 4) + '","maxWaitMinutes":0}'), 'json');
+        Assert.AreEqual('InvalidParameter', MsgGetText(MsgDispatch("Message Type ori"::"Orchestrator.CopyRun.Get", Request), 'code'), 'maxWaitMinutes 0');
+        Assert.IsTrue(Request.ReadFrom('{"jobQueueEntryId":"' + Format(CreateGuid(), 0, 4) + '"}'), 'json');
+        Response := MsgDispatch("Message Type ori"::"Orchestrator.CopyRun.Get", Request);
+        Assert.AreEqual('RecordNotFound', MsgGetText(Response, 'code'), 'Unknown entry is NotFound');
+    end;
+
+    /// <summary>#356 AC5 / ruling 7832189086 point 2: the whole playbook chain. Step 10 Enqueue (Commit After Step on) feeds its jobQueueEntryId to step 20, a Check step on CopyRun.Get(waitSeconds) whose failure path returns to itself until stopPolling, then step 30 branches on runStatus. The tenant scheduler never sees the entry (ruling point 6); the copy job runs in its own background session, so the poll waits for another session to finish it.</summary>
+    [Test]
+    procedure AC356_AC5_PlaybookPollsUntilCompleted()
+    var
+        Mapping: Record "Copy Table Mapping ori";
+        Bound: Codeunit "Data Copy Tests ori";
+        Response: JsonObject;
+        JobId: Guid;
+        InstanceId: Guid;
+        EntryA: Integer;
+        EntryB: Integer;
+    begin
+        Exch354Setup(Mapping, EntryA, EntryB, 'X356-H', 'X356-I');
+        Commit();
+        Response := MsgDispatch("Message Type ori"::"Orchestrator.CopyMapping.Preview", Exch354Request(Mapping, EntryA, -1, 0));
+        Bound.Job356Set(true);
+        BindSubscription(Bound);
+        ChainPlaybook356(Mapping, EntryA, MsgGetInt(Response, 'version'), 1, 'Completed', InstanceId);
+        UnbindSubscription(Bound);
+        JobId := Bound.Job356Get();
+        Bound.Job356WaitForSession();
+        AssertChain356(InstanceId, JobId);
+        AssertBranch356(InstanceId, 'Completed', false);
+        PlaybookLib.Cleanup(Poll356Tok);
+        Cleanup356(JobId);
+    end;
+
+    /// <summary>#356 AC5 / ruling 7832189086 point 2: the poll loop is bounded in the product. The same playbook chain on a job the scheduler never picks up loops on the Check step until maxWaitMinutes has passed, then stopPolling with timedOut and a truthful Queued.</summary>
+    [Test]
+    procedure AC356_AC5_PlaybookPollTimesOut()
+    var
+        Mapping: Record "Copy Table Mapping ori";
+        Bound: Codeunit "Data Copy Tests ori";
+        Response: JsonObject;
+        JobId: Guid;
+        InstanceId: Guid;
+        EntryA: Integer;
+        EntryB: Integer;
+    begin
+        Exch354Setup(Mapping, EntryA, EntryB, 'X356-J', 'X356-K');
+        Commit();
+        Response := MsgDispatch("Message Type ori"::"Orchestrator.CopyMapping.Preview", Exch354Request(Mapping, EntryA, -1, 0));
+        Bound.Job356Set(false);
+        BindSubscription(Bound);
+        ChainPlaybook356(Mapping, EntryA, MsgGetInt(Response, 'version'), 1, 'Queued', InstanceId);
+        UnbindSubscription(Bound);
+        JobId := Bound.Job356Get();
+        AssertChain356(InstanceId, JobId);
+        AssertBranch356(InstanceId, 'Queued', true);
+        PlaybookLib.Cleanup(Poll356Tok);
+        Cleanup356(JobId);
+    end;
+
+    /// <summary>#356 MCP check cleanup on the own tenant: removes the M356 Data Exchange fixture (definition, two entries), its mapping, runs, jobs and target rows.</summary>
+    [Test]
+    procedure AC356_McpCleanup()
+    var
+        Mapping: Record "Copy Table Mapping ori";
+        Entry: Record "Job Queue Entry";
+        DataExch: Record "Data Exch.";
+        DataExchField: Record "Data Exch. Field";
+        DataExchDef: Record "Data Exch. Def";
+        LineDef: Record "Data Exch. Line Def";
+        ColumnDef: Record "Data Exch. Column Def";
+    begin
+        Mapping.SetRange(Code, 'M356');
+        if Mapping.FindFirst() then begin
+            Entry.SetRange("Object ID to Run", Codeunit::"Copy Table Job Queue ori");
+            Entry.SetRange("Record ID to Process", Mapping.RecordId());
+            if Entry.FindSet(true) then
+                repeat
+                    Entry.SetStatus(Entry.Status::"On Hold");
+                    Entry.Delete(true);
+                until Entry.Next() = 0;
+        end;
+        ExchCleanup();
+        DataExch.SetRange("Data Exch. Def Code", 'M356');
+        if DataExch.FindSet() then
+            repeat
+                DataExchField.SetRange("Data Exch. No.", DataExch."Entry No.");
+                DataExchField.DeleteAll();
+            until DataExch.Next() = 0;
+        DataExch.DeleteAll(true);
+        ColumnDef.SetRange("Data Exch. Def Code", 'M356');
+        ColumnDef.DeleteAll();
+        LineDef.SetRange("Data Exch. Def Code", 'M356');
+        LineDef.DeleteAll();
+        DataExchDef.SetRange(Code, 'M356');
+        DataExchDef.DeleteAll();
+        Commit();
+        Assert.IsTrue(DataExchDef.IsEmpty(), 'M356 fixture removed');
+    end;
+
+    /// <summary>Playbook: 10 Enqueue (atomic, Commit After Step on, result path jobQueueEntryId); 20 Check CopyRun.Get(@10.jobQueueEntryId, waitSeconds 30, maxWaitMinutes) until stopPolling = true (failure path to itself); 30 Check runStatus = Expected.</summary>
+    local procedure ChainPlaybook356(Mapping: Record "Copy Table Mapping ori"; EntryNo: Integer; Version: Integer; MaxWaitMinutes: Integer; Expected: Text[250]; var InstanceId: Guid)
+    var
+        Step: Record "Playbook Step ori";
+        Request: JsonObject;
+        Template: Text;
+    begin
+        PlaybookLib.Cleanup(Poll356Tok);
+        PlaybookLib.CreatePlaybook(Poll356Tok);
+        Request := Exch354Request(Mapping, EntryNo, 2, Version);
+        Request.Add('atomic', true);
+        Request.WriteTo(Template);
+        PlaybookLib.AddStep(Poll356Tok, 10, "Playbook Step Type ori"::Action, "Message Type ori"::"Orchestrator.CopyMapping.Enqueue", Template, 0, '', 0);
+        PlaybookLib.AddStatusSuccessCondition(Poll356Tok, 10);
+        PlaybookLib.SetResultLogPaths(Poll356Tok, 10, 'jobQueueEntryId');
+        Step.Get(Poll356Tok, 10);
+        Step.Validate("Commit After Step", true);
+        Step.Modify(true);
+        Template := '{"jobQueueEntryId":"@10.jobQueueEntryId","waitSeconds":30,"maxWaitMinutes":' + Format(MaxWaitMinutes, 0, 9) + '}';
+        PlaybookLib.AddStep(Poll356Tok, 20, "Playbook Step Type ori"::Check, "Message Type ori"::"Orchestrator.CopyRun.Get", Template, 0, '', 0);
+        PlaybookLib.AddSuccessCondition(Poll356Tok, 20, 'stopPolling', 'true');
+        PlaybookLib.AddStep(Poll356Tok, 30, "Playbook Step Type ori"::Check, "Message Type ori"::"Orchestrator.CopyRun.Get", '{"jobQueueEntryId":"@10.jobQueueEntryId"}', 0, '', 0);
+        PlaybookLib.AddSuccessCondition(Poll356Tok, 30, 'runStatus', Expected);
+        PlaybookLib.SetNextSteps(Poll356Tok, 10, 20, 0);
+        PlaybookLib.SetNextSteps(Poll356Tok, 20, 30, 20);
+        PlaybookLib.SetNextSteps(Poll356Tok, 30, 0, 0);
+        PlaybookLib.RunPlaybook(Poll356Tok, InstanceId);
+    end;
+
+    /// <summary>The Enqueue step ran inside the playbook and created the job; the poll step sent that job's id (resolved from @10.jobQueueEntryId).</summary>
+    local procedure AssertChain356(InstanceId: Guid; JobId: Guid)
+    var
+        StepLog: Record "Playbook Step Log ori";
+    begin
+        Assert.IsFalse(IsNullGuid(JobId), 'The Enqueue step created the Job Queue Entry');
+        StepLog.SetRange("Instance ID", InstanceId);
+        StepLog.SetRange("Step No.", 10);
+        Assert.IsTrue(StepLog.FindFirst(), 'The Enqueue step ran');
+        Assert.AreEqual(StepLog.Status::Completed, StepLog.Status, 'Enqueue step succeeded: ' + StepLog."Error Text");
+        StepLog.SetRange("Step No.", 20);
+        Assert.IsTrue(StepLog.FindLast(), 'The poll step ran');
+        Assert.IsTrue(StepLog.GetRequestSent().Contains(Format(JobId, 0, 4)), 'The poll step reads the job the Enqueue step created: ' + CopyStr(StepLog.GetRequestSent(), 1, 300));
+    end;
+
+    /// <summary>Arms the Job Queue seam on this bound instance: the entry is never handed to the tenant scheduler; RunJob starts the copy job in a background session.</summary>
+    procedure Job356Set(RunJob: Boolean)
+    begin
+        Job356Active := true;
+        Job356RunJob := RunJob;
+    end;
+
+    /// <summary>The Job Queue Entry the Enqueue step created while this instance was bound.</summary>
+    procedure Job356Get(): Guid
+    begin
+        exit(Job356Id);
+    end;
+
+    /// <summary>Waits (at most 60 s) until the background copy session has ended, so cleanup does not race it.</summary>
+    procedure Job356WaitForSession()
+    var
+        Tries: Integer;
+    begin
+        if Job356SessionId = 0 then
+            exit;
+        Tries := 0;
+        while Session.IsSessionActive(Job356SessionId) and (Tries < 120) do begin
+            Sleep(500);
+            Tries += 1;
+        end;
+    end;
+
+    [EventSubscriber(ObjectType::Table, Database::"Job Queue Entry", 'OnBeforeScheduleTask', '', false, false)]
+    local procedure Job356BeforeScheduleTask(var JobQueueEntry: Record "Job Queue Entry"; var TaskGUID: Guid; var IsHandled: Boolean)
+    begin
+        if not Job356Active then
+            exit;
+        if JobQueueEntry."Object ID to Run" <> Codeunit::"Copy Table Job Queue ori" then
+            exit;
+        // Ruling 7832189086 point 6: the tenant's scheduler never gets this entry; the test decides whether the job runs.
+        IsHandled := true;
+        Job356Id := JobQueueEntry.ID;
+        if Job356RunJob then
+            StartSession(Job356SessionId, Codeunit::"Copy Table Job Queue ori", CompanyName(), JobQueueEntry);
+    end;
+
+    local procedure AssertBranch356(InstanceId: Guid; Expected: Text; TimedOut: Boolean)
+    var
+        StepLog: Record "Playbook Step Log ori";
+        InStr: InStream;
+        Line: Text;
+        ResponseText: Text;
+    begin
+        StepLog.SetRange("Instance ID", InstanceId);
+        StepLog.SetRange("Step No.", 30);
+        Assert.IsTrue(StepLog.FindLast(), 'The branch step ran after the poll stopped');
+        Assert.AreEqual(StepLog.Status::Completed, StepLog.Status, 'Branch condition runStatus = ' + Expected + ' held: ' + StepLog."Error Text");
+        StepLog.SetRange("Step No.", 20);
+        Assert.IsTrue(StepLog.FindLast(), 'The poll step ran');
+        StepLog.CalcFields("Response Received");
+        StepLog."Response Received".CreateInStream(InStr, TextEncoding::UTF8);
+        while not InStr.EOS() do begin
+            InStr.ReadText(Line);
+            ResponseText += Line;
+        end;
+        Assert.IsTrue(ResponseText.Contains('"stopPolling":true'), 'Last poll stopped polling: ' + CopyStr(ResponseText, 1, 500));
+        if TimedOut then
+            Assert.IsTrue(ResponseText.Contains('"timedOut":true'), 'Last poll timed out: ' + CopyStr(ResponseText, 1, 500));
+    end;
+
+    local procedure Enqueue356(Mapping: Record "Copy Table Mapping ori"; EntryNo: Integer; ExpectedCount: Integer; Version: Integer; Atomic: Boolean) JobId: Guid
+    var
+        Job: Record "Job Queue Entry";
+        Request: JsonObject;
+        Response: JsonObject;
+    begin
+        Request := Exch354Request(Mapping, EntryNo, ExpectedCount, Version);
+        Request.Add('atomic', Atomic);
+        Response := MsgDispatch("Message Type ori"::"Orchestrator.CopyMapping.Enqueue", Request);
+        MsgAssertSuccess(Response);
+        Evaluate(JobId, MsgGetText(Response, 'jobQueueEntryId'));
+        // Keep the tenant's scheduler away: the test runs the job itself (ruling 7832189086 point 6).
+        Job.Get(JobId);
+        Job.SetStatus(Job.Status::"On Hold");
+        Commit();
+    end;
+
+    local procedure JobRequest356(JobId: Guid; WaitSeconds: Integer) Request: JsonObject
+    begin
+        Request.Add('jobQueueEntryId', Format(JobId, 0, 4));
+        if WaitSeconds >= 0 then
+            Request.Add('waitSeconds', WaitSeconds);
+    end;
+
+    /// <summary>Preview counts.sourceMatched (the full count, ruling 7832189086 point 4); expectedCount carries the same value.</summary>
+    local procedure SourceMatched356(Response: JsonObject): Integer
+    var
+        Counts: JsonToken;
+        Matched: Integer;
+    begin
+        MsgAssertSuccess(Response);
+        Assert.IsTrue(Response.Get('counts', Counts), 'Preview counts');
+        Matched := MsgGetInt(Counts.AsObject(), 'sourceMatched');
+        Assert.AreEqual(Matched, MsgGetInt(Response, 'expectedCount'), 'expectedCount = sourceMatched');
+        exit(Matched);
+    end;
+
+    local procedure FirstRun356(Response: JsonObject): JsonObject
+    var
+        Runs: JsonToken;
+        RunItem: JsonToken;
+    begin
+        Assert.IsTrue(Response.Get('runs', Runs), 'runs');
+        Assert.IsTrue(Runs.AsArray().Get(0, RunItem), 'one run');
+        exit(RunItem.AsObject());
+    end;
+
+    local procedure Cleanup356(JobId: Guid)
+    var
+        Job: Record "Job Queue Entry";
+    begin
+        if Job.Get(JobId) then
+            Job.Delete(true);
+        Commit();
+        ExchCleanup();
     end;
 
     /// <summary>#357 AC1/AC4: every response, history and persisted message reports lines 4/9/250, never cell values.</summary>
