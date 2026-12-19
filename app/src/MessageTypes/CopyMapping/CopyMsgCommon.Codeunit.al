@@ -268,6 +268,30 @@ codeunit 10035488 "Copy Msg Common ori"
                     Restricted := MappingCheck.IsRestrictedMapping(Child);
     end;
 
+    /// <summary>Checks effective posting options and delete permission before Preview or Run can enter any write path.</summary>
+    internal procedure CheckPosting(var Argument: Record "Message Argument ori"; Mapping: Record "Copy Table Mapping ori"): Boolean
+    var
+        Code: Text;
+    begin
+        ClearRaisedCode();
+        if TryCheckPosting(Mapping) then
+            exit(true);
+        Code := RaisedCode();
+        ClearLastError();
+        if Code = '' then
+            Code := 'Policy';
+        RespondCode(Argument, Code);
+        exit(false);
+    end;
+
+    [TryFunction]
+    local procedure TryCheckPosting(Mapping: Record "Copy Table Mapping ori")
+    var
+        PostingCheck: Codeunit "Copy Mapping Check ori";
+    begin
+        PostingCheck.CheckPostingConfiguration(Mapping);
+    end;
+
     /// <summary>Validates request parameters without writes and reports only the offending name.</summary>
     internal procedure ReadParameters(var Argument: Record "Message Argument ori"; Request: JsonObject; MappingId: Guid): Boolean
     var
@@ -300,7 +324,7 @@ codeunit 10035488 "Copy Msg Common ori"
     /// <summary>Posting contract shared by Preview and Run, including the member-local parameter boundary.</summary>
     internal procedure PostingNotes(): Text
     var
-        PostingLbl: Label 'Posting uses Delete Source After Copy on an atomic Table mapping. Source Read Isolation Default means UpdLock; weaker isolation is refused at save and run time. The caller needs delete permission and protected tables stay refused. Preview returns wouldDelete and never deletes or holds update locks; Enqueue and Data Exchange sources cannot delete. Run accepts parameters, an object of named text, number, boolean or ISO yyyy-MM-dd date strings. Names are case-insensitive identifiers; duplicates differing only by case and unused names are ParameterUnknown, missing names ParameterMissing, and assignment or transformation failures ParameterType. Refusals name the parameter, never its value. Playbook references and inputs resolve when each member request is built; validation finishes before that member writes, and a failure rolls earlier members back. Put parent mappings before child mappings in one Commit After Step group. Copies finish first, then copied source rows are deleted in reverse member order with Delete(true) before the one group commit. A missing row or changed SystemRowVersion fails with SourceChanged. Direct atomic Run may delete before its own commit. Omit Commit requires the group runner to own the pending-delete registry. Validate and table triggers run as configured, in mapping order. A Commit in another app subscriber is outside the transaction guarantee: rows written before that commit remain if a later operation fails.', Comment = 'is-IS=Bókun notar Eyða uppruna eftir afritun í heildarkeyrslu úr töflu. Sjálfgefin einangrun er UpdLock; veikari einangrun er hafnað við vistun og keyrslu. Kallandi þarf eyðingarheimild og vernduðum töflum er áfram hafnað. Forskoðun skilar wouldDelete og eyðir aldrei eða heldur uppfærslulásum; biðraðakeyrsla og gagnaskiptauppruni geta ekki eytt. Keyrsla tekur parameters, hlut með nefndum texta-, tölu-, rökgildis- eða ISO yyyy-MM-dd dagsetningargildum. Heiti eru auðkenni án tillits til hástafa; tvítekin eða ónotuð heiti gefa ParameterUnknown, vantar heiti gefur ParameterMissing og röng umbreyting eða úthlutun gefur ParameterType. Höfnun nefnir viðfangið en aldrei gildið. Tilvísanir leikbókar og inntök leysast þegar beiðni hvers hluta er búin til; sannprófun lýkur áður en sá hluti skrifar og villa bakfærir fyrri hluta. Settu foreldravarpanir á undan barnavörpunum í einum hópi með Bóka eftir skref. Allri afritun lýkur fyrst, síðan er afrituðum upprunafærslum eytt í öfugri röð hluta með Delete(true) fyrir eina staðfestingu hópsins. Vöntun eða breytt SystemRowVersion gefur SourceChanged. Bein heildarkeyrsla má eyða fyrir sína staðfestingu. Omit Commit krefst þess að hópkeyrir eigi eyðingarskrána. Validate og töflukveikjur keyra eftir stillingum í röð vörpunar. Commit í áskrifanda annars apps er utan færslutryggingarinnar: áður skrifaðar færslur verða eftir ef síðari aðgerð bregst.';
+        PostingLbl: Label 'Posting uses Delete Source After Copy on an atomic Table mapping. Source Read Isolation Default means UpdLock; weaker isolation is refused at save and run time. The caller needs delete permission and protected tables stay refused. Preview returns wouldDelete and never deletes or holds update locks; Enqueue and Data Exchange sources cannot delete. Run accepts parameters, an object of named text, number, boolean or ISO yyyy-MM-dd date strings. Names are case-insensitive identifiers; duplicates differing only by case and unused names are ParameterUnknown, missing names ParameterMissing, and assignment or transformation failures ParameterType. Refusals name the parameter, never its value. Playbook references and inputs resolve when each member request is built; validation finishes before that member writes, and a failure rolls earlier members back. Put parent mappings before child mappings in one Commit After Step group. Copies finish first, then copied source rows are deleted in reverse member order with Delete(true) before the one group commit. A missing row or changed SystemRowVersion fails with SourceChanged. Direct atomic Run may delete before its own commit. Omit Commit requires the group runner to own the pending-delete registry. Posting requires Validate Fields and both write triggers, with no field rule disabling validation. Fields validate in mapping order. A Commit in another app subscriber is outside the transaction guarantee: rows written before that commit remain if a later operation fails.', Comment = 'is-IS=Bókun notar Eyða uppruna eftir afritun í heildarkeyrslu úr töflu. Sjálfgefin einangrun er UpdLock; veikari einangrun er hafnað við vistun og keyrslu. Kallandi þarf eyðingarheimild og vernduðum töflum er áfram hafnað. Forskoðun skilar wouldDelete og eyðir aldrei eða heldur uppfærslulásum; biðraðakeyrsla og gagnaskiptauppruni geta ekki eytt. Keyrsla tekur parameters, hlut með nefndum texta-, tölu-, rökgildis- eða ISO yyyy-MM-dd dagsetningargildum. Heiti eru auðkenni án tillits til hástafa; tvítekin eða ónotuð heiti gefa ParameterUnknown, vantar heiti gefur ParameterMissing og röng umbreyting eða úthlutun gefur ParameterType. Höfnun nefnir viðfangið en aldrei gildið. Tilvísanir leikbókar og inntök leysast þegar beiðni hvers hluta er búin til; sannprófun lýkur áður en sá hluti skrifar og villa bakfærir fyrri hluta. Settu foreldravarpanir á undan barnavörpunum í einum hópi með Bóka eftir skref. Allri afritun lýkur fyrst, síðan er afrituðum upprunafærslum eytt í öfugri röð hluta með Delete(true) fyrir eina staðfestingu hópsins. Vöntun eða breytt SystemRowVersion gefur SourceChanged. Bein heildarkeyrsla má eyða fyrir sína staðfestingu. Omit Commit krefst þess að hópkeyrir eigi eyðingarskrána. Bókun krefst Sannprófa reiti og beggja skrifkveikja og reitaregla má ekki slökkva á sannprófun. Reitir eru sannprófaðir í röð vörpunar. Commit í áskrifanda annars apps er utan færslutryggingarinnar: áður skrifaðar færslur verða eftir ef síðari aðgerð bregst.';
     begin
         exit(PostingLbl);
     end;

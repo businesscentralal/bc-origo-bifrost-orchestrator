@@ -8330,6 +8330,7 @@ codeunit 96476 "Data Copy Tests ori"
         AC384_AC5_BindsEarlierMemberParameter();
         AC384_AC5_NumericParameterValueMap();
         AC384_AC7_ParameterRulePage();
+        AC384_AC3_PostingRequiresTriggersAndValidate();
         GlobalLanguage(SavedLanguage);
     end;
 
@@ -8613,6 +8614,8 @@ codeunit 96476 "Data Copy Tests ori"
         Request.Add('atomic', false);
         Response := MsgDispatch("Message Type ori"::"Orchestrator.CopyMapping.Run", Request);
         MsgAssertRefused(Response, 'DeleteSourceNotAllowed');
+        Response := MsgDispatch("Message Type ori"::"Orchestrator.CopyMapping.Preview", Request);
+        MsgAssertRefused(Response, 'DeleteSourceNotAllowed');
         Mapping."Source Kind" := Mapping."Source Kind"::"Data Exchange Line";
         asserterror Check.CheckPostingConfiguration(Mapping);
         Assert.ExpectedError('DeleteSourceNotAllowed');
@@ -8855,6 +8858,45 @@ codeunit 96476 "Data Copy Tests ori"
         Rule.Get(Mapping.ID, 2);
         Assert.AreEqual(0, Rule."Source Field ID", 'Selecting Parameter clears the source field');
         Assert.AreEqual('postingNo', Rule."Parameter Name", 'Parameter name saved through the page');
+        PostingCleanup384();
+    end;
+    /// <summary>AC3: posting cannot bypass Validate, insert/modify triggers, or a field rule validation override.</summary>
+    [Test]
+    procedure AC384_AC3_PostingRequiresTriggersAndValidate()
+    var
+        Mapping: Record "Copy Table Mapping ori";
+        Other: Record "Copy Table Mapping ori";
+        Rule: Record "Copy Field Rule ori";
+        Target: Record "Copy Marker Target ori";
+        Response: JsonObject;
+    begin
+        PostingSetup384(Mapping, Other, false);
+        Mapping."Validate Fields" := false;
+        asserterror Mapping.Modify(true);
+        Assert.ExpectedError('DeleteSourceNotAllowed');
+        Mapping.Get(Mapping.ID);
+        Mapping."Run Insert Trigger" := false;
+        asserterror Mapping.Modify(true);
+        Assert.ExpectedError('DeleteSourceNotAllowed');
+        Mapping.Get(Mapping.ID);
+        Mapping."Run Modify Trigger" := false;
+        asserterror Mapping.Modify(true);
+        Assert.ExpectedError('DeleteSourceNotAllowed');
+        Mapping.Get(Mapping.ID);
+        Rule.Get(Mapping.ID, 2);
+        Rule."Validate Field" := Rule."Validate Field"::No;
+        asserterror Rule.Modify(true);
+        Assert.ExpectedError('DeleteSourceNotAllowed');
+        Mapping."Validate Fields" := false;
+        Mapping.Modify(false);
+        Commit();
+        Response := MsgDispatch("Message Type ori"::"Orchestrator.CopyMapping.Run", PostingRequest384(Mapping, 'postingNo', 'POST384'));
+        MsgAssertRefused(Response, 'DeleteSourceNotAllowed');
+        Assert.IsTrue(Target.IsEmpty(), 'Raw stored bypass refused before target writes');
+        Mapping.Get(Mapping.ID);
+        Mapping."Validate Fields" := true;
+        Mapping.Modify(false);
+        Commit();
         PostingCleanup384();
     end;
 }

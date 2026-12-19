@@ -59,6 +59,8 @@ codeunit 10035489 "Copy Msg Handler ori"
             exit;
         if not ReadAtomic(Argument, RequestJson, Mapping) then
             exit;
+        if not Common.CheckPosting(Argument, Mapping) then
+            exit;
         if not Common.ReadParameters(Argument, RequestJson, Mapping.ID) then
             exit;
         Level := Common.ReadText(RequestJson, 'level').ToLower();
@@ -288,6 +290,8 @@ codeunit 10035489 "Copy Msg Handler ori"
         if not Common.CheckClassification(Argument, Mapping) then
             exit;
         if not ReadAtomic(Argument, RequestJson, Mapping) then
+            exit;
+        if not Common.CheckPosting(Argument, Mapping) then
             exit;
         if not Common.ReadParameters(Argument, RequestJson, Mapping.ID) then
             exit;

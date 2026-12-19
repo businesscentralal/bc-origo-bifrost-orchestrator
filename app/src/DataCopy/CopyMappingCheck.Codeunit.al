@@ -339,6 +339,7 @@ codeunit 10035565 "Copy Mapping Check ori"
     /// <summary>Rechecks posting constraints at save and run time; neither defaults nor an atomic override may weaken them.</summary>
     internal procedure CheckPostingConfiguration(Mapping: Record "Copy Table Mapping ori")
     var
+        Rule: Record "Copy Field Rule ori";
         TempPermission: Record "Expanded Permission" temporary;
         UserPermissions: Codeunit "User Permissions";
         PermissionType: Option "Table Data","Table",,"Report",,"Codeunit","XMLport",MenuSuite,"Page","Query","System";
@@ -346,8 +347,13 @@ codeunit 10035565 "Copy Mapping Check ori"
         if not Mapping."Delete Source After Copy" then
             exit;
         if IsDataExch(Mapping) or not Mapping.Atomic or (Mapping."Source Table ID" = Mapping."Destination Table ID") or
+            not Mapping."Validate Fields" or not Mapping."Run Insert Trigger" or not Mapping."Run Modify Trigger" or
             not (Mapping."Source Read Isolation" in [Mapping."Source Read Isolation"::Default, Mapping."Source Read Isolation"::UpdLock])
         then
+            CopyMsgCommon.RaiseCode('DeleteSourceNotAllowed', '');
+        Rule.SetRange("Mapping ID", Mapping.ID);
+        Rule.SetRange("Validate Field", Rule."Validate Field"::No);
+        if not Rule.IsEmpty() then
             CopyMsgCommon.RaiseCode('DeleteSourceNotAllowed', '');
         // Deleting a source is a write: apply the same protected-table deny list as target writes.
         CheckTable(Mapping."Source Table ID", true);
@@ -603,6 +609,8 @@ codeunit 10035565 "Copy Mapping Check ori"
         SourceField: FieldRef;
         TargetField: FieldRef;
     begin
+        if Mapping."Delete Source After Copy" and (Rule."Validate Field" = Rule."Validate Field"::No) then
+            CopyMsgCommon.RaiseCode('DeleteSourceNotAllowed', '');
         Source.Open(Mapping."Source Table ID");
         Target.Open(Mapping."Destination Table ID");
         if not Target.FieldExist(Rule."Destination Field ID") then

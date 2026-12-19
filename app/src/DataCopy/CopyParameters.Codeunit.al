@@ -153,6 +153,8 @@ codeunit 10035494 "Copy Parameters ori"
                     begin
                         if not StringValue then
                             Refuse('ParameterType', Rule."Parameter Name");
+                        if StrLen(Value.AsValue().AsText()) <> 10 then
+                            Refuse('ParameterType', Rule."Parameter Name");
                         if not Evaluate(DateValue, Value.AsValue().AsText(), 9) then
                             Refuse('ParameterType', Rule."Parameter Name");
                         if Format(DateValue, 0, 9) <> Value.AsValue().AsText() then
