@@ -478,6 +478,7 @@ codeunit 10035547 "Playbook Runner ori"
     var
         MemberStep: Record "Playbook Step ori";
         GroupExec: Codeunit "Playbook Runner ori";
+        Engine: Codeunit "Internal Copy Table ori";
         ResponseJson: JsonObject;
         StepStatus: Enum "Playbook Inst. Status ori";
         ErrorText: Text;
@@ -485,12 +486,11 @@ codeunit 10035547 "Playbook Runner ori"
         OutcomeNote: Text;
         ItemOutcome: Text;
         ResponseText: Text;
+        LeakText: Text;
         FailedStepNo: Integer;
         FailedIndex: Integer;
         Index: Integer;
         Ok: Boolean;
-        LeakText: Text;
-        Engine: Codeunit "Internal Copy Table ori";
     begin
         // The runner's own state is committed before the scope; no Commit runs inside it.
         Commit();

@@ -280,6 +280,7 @@ codeunit 96466 "Playbook Import Chain ori"
         BuildExchChain361(true);
         Step.Get(CommitGroupCodeTok, 40);
         Step.SetRequestTemplate('{"code":"T361M","atomic":false,"sourceFilter":{"dataExchEntryNo":"@30.entryNo"}}');
+        Step.Disabled := false;
         Step.Modify(true);
         Commit();
 
