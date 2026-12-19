@@ -1,0 +1,3 @@
+#if FOLDER_IMPORT_INTEGRATION
+        FolderDeleteFailure362: Boolean;
+#endif

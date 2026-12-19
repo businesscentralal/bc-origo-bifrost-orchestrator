@@ -1,6 +1,7 @@
 namespace Origo.Bifrost.Orchestrator.Test;
 
 using Origo.Bifrost;
+// folder-import-fragment: effect-fixture-1.fragment
 
 /// <summary>Own contract fixture; dispatch always fails so guard tests cannot perform work, except in the commit-group mode (issue #288).</summary>
 codeunit 96462 "Effect Contract Fixture ori" implements "Msg Interface ori", "Msg Contract ori"
@@ -12,6 +13,9 @@ codeunit 96462 "Effect Contract Fixture ori" implements "Msg Interface ori", "Ms
         HasEffect: Boolean;
         CommitGroupMode: Boolean;
         IrreversibleEffect: Boolean;
+// folder-import-fragment: effect-fixture-2.fragment
+
+// folder-import-fragment: effect-fixture-3.fragment
 
     /// <summary>Sets the complete effect chapter for the next guard call and leaves the commit-group mode.</summary>
     procedure Configure(NewEffectJson: Text; NewHasEffect: Boolean)
