@@ -654,6 +654,52 @@ codeunit 96485 "Playbook Runner Defects ori"
         ImportCleanup358();
     end;
 
+    /// <summary>AC2: the atomic group trial failure names the line number of the failing source row (line 2 of the entry), never a value.</summary>
+    [Test]
+    procedure Import358_AC2_TrialFailureNamesLine()
+    var
+        Mapping: Record "Copy Table Mapping ori";
+        Existing: Record "Copy Exch Target ori";
+        StepLog: Record "Playbook Step Log ori";
+        Target: Record "Copy Exch Target ori";
+        InstanceId: Guid;
+    begin
+        BuildImportTemplate358('"@30.entryNo"', true, true);
+        Mapping.SetRange(Code, 'T358M');
+        Mapping.FindFirst();
+        Mapping."Conflict Mode" := Mapping."Conflict Mode"::InsertOnly;
+        Mapping.Modify(true);
+        Existing.Init();
+        Existing.Code := 'X361-2';
+        Existing.Insert();
+        Commit();
+        Lib.RunPlaybook(CommitGroupCodeTok, InstanceId);
+        StepLog.SetRange("Instance ID", InstanceId);
+        StepLog.SetRange("Step No.", 40);
+        StepLog.FindFirst();
+        Assert.IsTrue(StepLog."Error Text".Contains('DuplicateKey'), 'Code in the log: ' + StepLog."Error Text");
+        Assert.IsTrue(StepLog."Error Text".Contains(', lines 2'), 'Line number in the log: ' + StepLog."Error Text");
+        Assert.IsFalse(StepLog."Error Text".Contains('X361'), 'No source value in the log: ' + StepLog."Error Text");
+        Assert.AreEqual(1, Target.Count(), 'Only the pre-existing row remains');
+        Existing.Delete();
+        Commit();
+        ImportCleanup358();
+    end;
+
+    /// <summary>(b) A Copy Run on a Data Exchange mapping without sourceFilter, with a non-object sourceFilter or without dataExchEntryNo is not bound: error, not an approval.</summary>
+    [Test]
+    procedure Import358_MissingBinding_Refused()
+    var
+        Variant: Integer;
+    begin
+        for Variant := 1 to 3 do begin
+            BuildImportTemplate358('"@30.entryNo"', true, true);
+            ReplaceCopyRequest358(Variant);
+            AssertFindingAndRefusal('CommitGroupEntryNotBound', 40);
+            ImportCleanup358();
+        end;
+    end;
+
     /// <summary>(c) A missing delete is an error.</summary>
     [Test]
     procedure Import358_MissingDelete_Refused()
@@ -888,6 +934,26 @@ codeunit 96485 "Playbook Runner Defects ori"
         Step.Get(CommitGroupCodeTok, 30);
         Step."Result Log Paths" := 'entryNo';
         Step.Modify();
+        Commit();
+    end;
+
+    local procedure ReplaceCopyRequest358(Variant: Integer)
+    var
+        Step: Record "Playbook Step ori";
+        Request: Text;
+    begin
+        case Variant of
+            1:
+                Request := '{"code":"T358M"}';
+            2:
+                Request := '{"code":"T358M","sourceFilter":"x"}';
+            else
+                Request := '{"code":"T358M","sourceFilter":{"other":1}}';
+        end;
+        Step.Get(CommitGroupCodeTok, 40);
+        Step.SetRequestTemplate(Request);
+        Step.Description := Step.Description;
+        Step.Modify(true);
         Commit();
     end;
 

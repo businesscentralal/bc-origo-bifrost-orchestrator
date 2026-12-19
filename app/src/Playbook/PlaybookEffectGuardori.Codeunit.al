@@ -690,13 +690,15 @@ codeunit 10035554 "Playbook Effect Guard ori"
     begin
         if not ReadRequest(CopyStep, Request) then
             exit;
-        if not Request.Get('sourceFilter', Token) then
+        if not Request.Get('sourceFilter', Token) or not Token.IsObject() then begin
+            AddProblem(Problems, CopyStep."Step No.", EntryNotBoundCodeTok, StrSubstNo(EntryNotBoundMsg, CopyStep."Step No."), StrSubstNo(EntryNextTxt, CopyStep."Step No."));
             exit;
-        if not Token.IsObject() then
-            exit;
+        end;
         Filter := Token.AsObject();
-        if not GetRequestValue(Filter, 'dataExchEntryNo', Value) then
+        if not GetRequestValue(Filter, 'dataExchEntryNo', Value) then begin
+            AddProblem(Problems, CopyStep."Step No.", EntryNotBoundCodeTok, StrSubstNo(EntryNotBoundMsg, CopyStep."Step No."), StrSubstNo(EntryNextTxt, CopyStep."Step No."));
             exit;
+        end;
         BoundNo := ReferencedStepNo(Value);
         if (BoundNo <> 0) and not NamesEntryNo(Value) then begin
             AddProblem(Problems, CopyStep."Step No.", EntryNotBoundCodeTok, StrSubstNo(EntryNotBoundMsg, CopyStep."Step No."), StrSubstNo(EntryNextTxt, CopyStep."Step No."));
