@@ -2,10 +2,10 @@ namespace Origo.Bifrost.Orchestrator.Test;
 
 using Origo.Bifrost;
 using Origo.Bifrost.Orchestrator;
-// folder-import-fragment: import-chain-1.fragment.txt
+// folder-import-fragment: import-chain-1.fragment
 using System.IO;
 using System.TestLibraries.Utilities;
-// folder-import-fragment: import-chain-2.fragment.txt
+// folder-import-fragment: import-chain-2.fragment
 
 /// <summary>
 /// Issue #361: import chains in one rollback scope. Runs with test isolation disabled (real commits), so a stray Commit between
@@ -21,7 +21,7 @@ codeunit 96466 "Playbook Import Chain ori"
         Assert: Codeunit "Library Assert";
         Lib: Codeunit "Playbook Test Library ori";
         MappingId361: Guid;
-// folder-import-fragment: import-chain-3.fragment.txt
+// folder-import-fragment: import-chain-3.fragment
         CommitGroupCodeTok: Label 'CG-288', Locked = true;
         SingleTemplateTok: Label '{"mode":"write","source":"%1","item":"0","failOn":"%2"}', Locked = true;
 
@@ -652,6 +652,6 @@ codeunit 96466 "Playbook Import Chain ori"
         AssertMarkers(ExpectedMarkers);
         Cleanup();
     end;
-// folder-import-fragment: import-chain-4.fragment.txt
+// folder-import-fragment: import-chain-4.fragment
 
 }
