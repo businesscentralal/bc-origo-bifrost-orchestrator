@@ -42,6 +42,7 @@ codeunit 10035624 "Internal Copy Table ori" implements "Copy Table Data Transfer
         BatchSizeOverride: Integer;
         SkipCurrentRow: Boolean;
         DataExchEntryNo: Integer;
+        JobQueueEntryId: Guid;
         WorkInserted: Integer;
         WorkModified: Integer;
         WorkSkipped: Integer;
@@ -146,6 +147,8 @@ codeunit 10035624 "Internal Copy Table ori" implements "Copy Table Data Transfer
             // #354 scope 6: run history records which Data Exch. entry the run read (an integer, not data).
             if MappingCheck.IsDataExch(Mapping) then
                 CopyRun."Data Exch. Entry No." := DataExchEntryNo;
+            // #356 (ruling 7832189086 point 1): a queued job stamps its Job Queue Entry ID so CopyRun.Get can find the run.
+            CopyRun."Job Queue Entry ID" := JobQueueEntryId;
             CopyRun."Started At" := CurrentDateTime();
             CopyRun.Status := CopyRun.Status::Running;
             SetRunSession(CopyRun);
@@ -638,6 +641,12 @@ codeunit 10035624 "Internal Copy Table ori" implements "Copy Table Data Transfer
     internal procedure SetDataExchEntry(EntryNo: Integer)
     begin
         DataExchEntryNo := EntryNo;
+    end;
+
+    /// <summary>#356: the Job Queue Entry that runs the next copy; the run row records it. Null outside a job; the job clears it after the copy.</summary>
+    internal procedure SetJobQueueEntryId(EntryId: Guid)
+    begin
+        JobQueueEntryId := EntryId;
     end;
 
     /// <summary>#285: runs the full start checks (owner, Blocked, permissions, protection, rules) and writes nothing.</summary>
@@ -1324,6 +1333,7 @@ codeunit 10035624 "Internal Copy Table ori" implements "Copy Table Data Transfer
         CopyRun."Source Table ID" := Mapping."Source Table ID";
         CopyRun."Destination Table ID" := Mapping."Destination Table ID";
         CopyRun."Data Exch. Entry No." := DataExchEntryNo;
+        CopyRun."Job Queue Entry ID" := JobQueueEntryId;
         CopyRun."Started At" := CurrentDateTime();
         CopyRun."Finished At" := CopyRun."Started At";
         CopyRun.Status := CopyRun.Status::Failed;
