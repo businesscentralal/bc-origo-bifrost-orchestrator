@@ -168,10 +168,10 @@ codeunit 10035494 "Copy Parameters ori"
                 if (StrLen(TextValue) > 2048) or ((Rule.Transform = Rule.Transform::Copy) and (StrLen(TextValue) > Target.Length)) then
                     Refuse('ParameterType', Rule."Parameter Name");
             end else begin
-                if Rule.Transform = Rule.Transform::Copy then
+                if Rule.Transform in [Rule.Transform::Copy, Rule.Transform::Parse] then
                     Refuse('ParameterType', Rule."Parameter Name");
-                // Keep scalar types for ValueMap/BCRule; normal transform validation
-                // still rejects numeric or Boolean input to text-only Parse/Trim rules.
+                // ValueMap/BCRule retain scalar types. Parse requires text; other
+                // text-only transforms also validate the typed source normally.
                 if Written in ['true', 'false'] then
                     FieldNo := 7
                 else begin
