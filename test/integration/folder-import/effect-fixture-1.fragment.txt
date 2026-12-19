@@ -1,0 +1,3 @@
+#if FOLDER_IMPORT_INTEGRATION
+using Origo.Bifrost.Attachments.Test;
+#endif

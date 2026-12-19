@@ -1,0 +1,5 @@
+#if FOLDER_IMPORT_INTEGRATION
+        FolderBeforeStage362: Guid;
+        FolderDef362: Code[20];
+        FolderBeforeEntry362: Integer;
+#endif
