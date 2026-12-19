@@ -257,6 +257,7 @@ codeunit 10035554 "Playbook Effect Guard ori"
             Verify.AddFinding(Findings, GetText(Problem, 'severity'), GetInt(Problem, 'stepNo'), GetText(Problem, 'code'),
                 GetText(Problem, 'message'), GetText(Problem, 'nextStep'), ProblemStep.Disabled);
         end;
+        AddCommittedCopyRunProblems(PlaybookCode, Findings);
         Step.SetRange("Playbook Code", PlaybookCode);
         Step.SetRange("Commit After Step", false);
         if Step.FindSet() then
@@ -268,6 +269,32 @@ codeunit 10035554 "Playbook Effect Guard ori"
                 foreach Problem in Problems do
                     Verify.AddFinding(Findings, GetText(Problem, 'severity'), GetInt(Problem, 'stepNo'), GetText(Problem, 'code'),
                         GetText(Problem, 'message'), GetText(Problem, 'nextStep'), Step.Disabled);
+            until Step.Next() = 0;
+    end;
+
+    /// <summary>A Data Exchange Copy Run with Commit After Step on belongs to no group, so it is not in one transaction with the import: check its binding with no group members.</summary>
+    local procedure AddCommittedCopyRunProblems(PlaybookCode: Code[20]; var Findings: JsonArray)
+    var
+        Step: Record "Playbook Step ori";
+        Verify: Codeunit "Playbook Verify ori";
+        NoMembers: List of [Integer];
+        Problems: JsonArray;
+        Problem: JsonToken;
+    begin
+        Step.SetRange("Playbook Code", PlaybookCode);
+        Step.SetRange("Commit After Step", true);
+        Step.SetRange(Disabled, false);
+        Step.SetRange("Step Kind", Step."Step Kind"::Message);
+        Step.SetRange("Message Type", "Message Type ori"::"Orchestrator.CopyMapping.Run");
+        if Step.FindSet() then
+            repeat
+                if IsDataExchCopyRun(Step) then begin
+                    Clear(Problems);
+                    CheckCopyBinding(Step, 0, NoMembers, Problems);
+                    foreach Problem in Problems do
+                        Verify.AddFinding(Findings, GetText(Problem, 'severity'), GetInt(Problem, 'stepNo'), GetText(Problem, 'code'),
+                            GetText(Problem, 'message'), GetText(Problem, 'nextStep'), Step.Disabled);
+                end;
             until Step.Next() = 0;
     end;
 
@@ -557,13 +584,34 @@ codeunit 10035554 "Playbook Effect Guard ori"
         if not Token.IsValue() then
             exit(false);
         CodeText := Token.AsValue().AsText();
-        if (CodeText = '') or CodeText.Contains('@') then
+        if CodeText.Contains('@') then
+            exit(HasEntryNoFilter(Request));
+        if CodeText = '' then
             exit(false);
         Mapping.SetLoadFields(Atomic, "Source Kind");
         Mapping.SetRange(Code, CopyStr(CodeText, 1, MaxStrLen(Mapping.Code)));
         if not Mapping.FindFirst() then
             exit(false);
         exit(MappingCheck.IsDataExch(Mapping));
+    end;
+
+    /// <summary>True when the request's sourceFilter names dataExchEntryNo: a mapping code built at run time is then treated as a Data Exchange mapping.</summary>
+    local procedure HasEntryNoFilter(Request: JsonObject): Boolean
+    var
+        Token: JsonToken;
+        FilterToken: JsonToken;
+    begin
+        if not Request.Get('sourceFilter', Token) then
+            exit(false);
+        if not Token.IsObject() then
+            exit(false);
+        exit(Token.AsObject().Get('dataExchEntryNo', FilterToken));
+    end;
+
+    /// <summary>True when the reference names the entryNo of the step: @N.entryNo or @N.@_iter.entryNo.</summary>
+    local procedure NamesEntryNo(Value: Text): Boolean
+    begin
+        exit(Value.EndsWith('.entryNo'));
     end;
 
     /// <summary>The step number a reference such as @20.entryNo or @20.@_iter.entryNo points at; 0 when the value is not a step reference.</summary>
@@ -650,6 +698,10 @@ codeunit 10035554 "Playbook Effect Guard ori"
         if not GetRequestValue(Filter, 'dataExchEntryNo', Value) then
             exit;
         BoundNo := ReferencedStepNo(Value);
+        if (BoundNo <> 0) and not NamesEntryNo(Value) then begin
+            AddProblem(Problems, CopyStep."Step No.", EntryNotBoundCodeTok, StrSubstNo(EntryNotBoundMsg, CopyStep."Step No."), StrSubstNo(EntryNextTxt, CopyStep."Step No."));
+            exit;
+        end;
         if BoundNo = 0 then begin
             if Value.StartsWith('@') then
                 AddInfo(Problems, CopyStep."Step No.", ModeUnresolvedCodeTok, StrSubstNo(EntryUnresolvedMsg, CopyStep."Step No."), StrSubstNo(EntryNextTxt, CopyStep."Step No."))
@@ -681,7 +733,7 @@ codeunit 10035554 "Playbook Effect Guard ori"
                 if (Step."Step Kind" = Step."Step Kind"::Message) and TypeNameOf(Step."Message Type").StartsWith('DataExchange.Entry.Delete') then
                     if ReadRequest(Step, Request) then
                         if GetRequestValue(Request, 'entryNo', Value) then
-                            if ReferencedStepNo(Value) = ImportStepNo then
+                            if (ReferencedStepNo(Value) = ImportStepNo) and NamesEntryNo(Value) then
                                 exit(true);
         exit(false);
     end;
@@ -716,13 +768,26 @@ codeunit 10035554 "Playbook Effect Guard ori"
             else
                 if TypeName = 'Data.Records.Get' then
                     if ReadRequest(Step, Request) then
-                        if GetRequestValue(Request, 'tableName', Value) then
+                        if ReadTableKey(Request, Value) then
                             if (Value = '') or Value.StartsWith('@') then
                                 AddInfo(Problems, Step."Step No.", ModeUnresolvedCodeTok, StrSubstNo(RowValueUnresolvedMsg, Step."Step No."), StrSubstNo(RowValueReadNextTxt, Step."Step No."))
                             else
                                 if (Value.ToLower() = 'data exch. field') or (Value = '1221') then
                                     AddProblem(Problems, Step."Step No.", RowValueReadCodeTok, StrSubstNo(RowValueReadMsg, Step."Step No.", TypeName), StrSubstNo(RowValueReadNextTxt, Step."Step No."));
         until Step.Next() = 0;
+    end;
+
+    /// <summary>Reads the table of a Data.Records.Get request from whichever supported key is present: tableName, tableNumber, tableId or table.</summary>
+    local procedure ReadTableKey(Request: JsonObject; var Value: Text): Boolean
+    begin
+        // AL evaluates every operand of "or", so each key is tried on its own: the first one present wins.
+        if GetRequestValue(Request, 'tableName', Value) then
+            exit(true);
+        if GetRequestValue(Request, 'tableNumber', Value) then
+            exit(true);
+        if GetRequestValue(Request, 'tableId', Value) then
+            exit(true);
+        exit(GetRequestValue(Request, 'table', Value));
     end;
 
     local procedure AddInfo(var Problems: JsonArray; StepNo: Integer; FindingCode: Text; MessageText: Text; NextStepText: Text)

@@ -15015,6 +15015,66 @@
           <note from="Developer" annotates="general" priority="2">is-IS=Bifröst töflugögn lestur</note>
           <note from="Xliff Generator" annotates="general" priority="3">PermissionSet BIFROST TblRead ori - Property Caption</note>
         </trans-unit>
+        <trans-unit id="Codeunit 293043543 - Method 3398832998 - NamedType 1597144599" size-unit="char" translate="yes" xml:space="preserve">
+          <source>A Copy Run on a Data Exchange mapping has a literal `sourceFilter.dataExchEntryNo`, or one that is not the `entryNo` of an import step</source>
+          <target>Copy Run á Data Exchange vörpun er með fast `sourceFilter.dataExchEntryNo`, eða gildi sem er ekki `entryNo` innlestrarskrefs</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Copy Run á Data Exchange vörpun er með fast `sourceFilter.dataExchEntryNo`, eða gildi sem er ekki `entryNo` innlestrarskrefs</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Help ori - Method BuildCommitGroupGuide - NamedType FindingMeaning14Lbl</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 293043543 - Method 3398832998 - NamedType 410957319" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Bind it to the import step: `@N.entryNo`</source>
+          <target>Bindðu það við innlestrarskrefið: `@N.entryNo`</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Bindðu það við innlestrarskrefið: `@N.entryNo`</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Help ori - Method BuildCommitGroupGuide - NamedType FindingFix14Lbl</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 293043543 - Method 3398832998 - NamedType 1824115448" size-unit="char" translate="yes" xml:space="preserve">
+          <source>The Copy Run reads the entry of a step that is not an earlier member of its group, or the Copy Run commits on its own</source>
+          <target>Copy Run les færslu úr skrefi sem er ekki fyrra skref í sama hópi, eða Copy Run bókar sjálft</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Copy Run les færslu úr skrefi sem er ekki fyrra skref í sama hópi, eða Copy Run bókar sjálft</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Help ori - Method BuildCommitGroupGuide - NamedType FindingMeaning15Lbl</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 293043543 - Method 3398832998 - NamedType 4211738216" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Put the import and the copy in one group</source>
+          <target>Settu innlestur og afritun í einn hóp</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Settu innlestur og afritun í einn hóp</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Help ori - Method BuildCommitGroupGuide - NamedType FindingFix15Lbl</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 293043543 - Method 3398832998 - NamedType 4029710425" size-unit="char" translate="yes" xml:space="preserve">
+          <source>No later member runs `DataExchange.Entry.Delete` for the `entryNo` of the import member</source>
+          <target>Ekkert síðara skref keyrir `DataExchange.Entry.Delete` fyrir `entryNo` innlestrarskrefsins</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Ekkert síðara skref keyrir `DataExchange.Entry.Delete` fyrir `entryNo` innlestrarskrefsins</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Help ori - Method BuildCommitGroupGuide - NamedType FindingMeaning16Lbl</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 293043543 - Method 3398832998 - NamedType 4280243721" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Add the delete after the Copy Run, inside the group</source>
+          <target>Bættu eyðingunni við á eftir Copy Run, innan hópsins</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Bættu eyðingunni við á eftir Copy Run, innan hópsins</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Help ori - Method BuildCommitGroupGuide - NamedType FindingFix16Lbl</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 293043543 - Method 3398832998 - NamedType 2793193402" size-unit="char" translate="yes" xml:space="preserve">
+          <source>`Orchestrator.CopyMapping.Preview` or `.Enqueue` in a group with a Data Exchange Copy Run</source>
+          <target>`Orchestrator.CopyMapping.Preview` eða `.Enqueue` í hóp með Data Exchange Copy Run</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=`Orchestrator.CopyMapping.Preview` eða `.Enqueue` í hóp með Data Exchange Copy Run</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Help ori - Method BuildCommitGroupGuide - NamedType FindingMeaning17Lbl</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 293043543 - Method 3398832998 - NamedType 3043726698" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Take the step out of the group</source>
+          <target>Taktu skrefið úr hópnum</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Taktu skrefið úr hópnum</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Help ori - Method BuildCommitGroupGuide - NamedType FindingFix17Lbl</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 293043543 - Method 3398832998 - NamedType 1185304659" size-unit="char" translate="yes" xml:space="preserve">
+          <source>In a playbook with a Data Exchange Copy Run a step reads row values: `DataExchange.Entry.Get`, or `Data.Records.Get` of `Data Exch. Field` (by name or table number)</source>
+          <target>Í verkáætlun með Data Exchange Copy Run les skref línugildi: `DataExchange.Entry.Get`, eða `Data.Records.Get` á `Data Exch. Field` (með nafni eða töflunúmeri)</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Í verkáætlun með Data Exchange Copy Run les skref línugildi: `DataExchange.Entry.Get`, eða `Data.Records.Get` á `Data Exch. Field` (með nafni eða töflunúmeri)</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Help ori - Method BuildCommitGroupGuide - NamedType FindingMeaning18Lbl</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 293043543 - Method 3398832998 - NamedType 3572927427" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Remove the step; read counts from the responses</source>
+          <target>Fjarlægðu skrefið; lestu fjölda úr svörunum</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Fjarlægðu skrefið; lestu fjölda úr svörunum</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Help ori - Method BuildCommitGroupGuide - NamedType FindingFix18Lbl</note>
+        </trans-unit>
       </group>
     </body>
   </file>

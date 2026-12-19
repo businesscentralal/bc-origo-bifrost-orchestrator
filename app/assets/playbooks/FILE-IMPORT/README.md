@@ -8,8 +8,8 @@
 
 | Step | Description (en-US / is-IS) | Message type | Template | Commit After Step | Result Log Paths | Next success / failure |
 |---|---|---|---|---|---|---|
-| 10 | Import the staged file / Flytja inn skrá úr biðgeymslu | `DataExchange.Import.Run` | [step10.json](step10.json) | No | `data.entryNo>entryNo,data.lineCount>lineCount,data.fieldCount>fieldCount` | 20 / 0 |
-| 20 | Copy the entry atomically / Afrita færsluna í einu lagi | `Orchestrator.CopyMapping.Run` | [step20.json](step20.json) | No | `counts.inserted>inserted,counts.modified>modified,counts.skipped>skipped,counts.failed>failed` | 30 / 0 |
+| 10 | Import the staged file / Flytja inn skrá úr biðgeymslu | `DataExchange.Import.Run` | [step10.json](step10.json) | No | `data.entryNo>entryNo,data.lineCount>lineCount,data.fieldCount>fieldCount` | 0 / 0 |
+| 20 | Copy the entry atomically / Afrita færsluna í einu lagi | `Orchestrator.CopyMapping.Run` | [step20.json](step20.json) | No | `counts.inserted>inserted,counts.modified>modified,counts.skipped>skipped,counts.failed>failed` | 0 / 0 |
 | 30 | Remove the parsed entry / Eyða innlesinni færslu | `DataExchange.Entry.Delete` | [step30.json](step30.json) | Yes (group end, the only commit) | none | 0 / 0 |
 
 The three steps are one commit group. Nothing commits before step 30 ends, so any failure rolls back the target rows and the parsed entry, and the uploaded file stays staged: fix the file or the mapping and run again. A failed run ends **Failed**; the step log, written after the rollback, carries the error code, target field, source column and up to 20 line numbers, never cell values.

@@ -701,6 +701,16 @@ codeunit 10035576 "Help ori"
     local procedure BuildCommitGroupGuide(var O: TextBuilder)
     var
         CommitGroup: Codeunit "Playbook Effect Guard ori";
+        FindingMeaning14Lbl: Label 'A Copy Run on a Data Exchange mapping has a literal `sourceFilter.dataExchEntryNo`, or one that is not the `entryNo` of an import step', Comment = 'is-IS=Copy Run á Data Exchange vörpun er með fast `sourceFilter.dataExchEntryNo`, eða gildi sem er ekki `entryNo` innlestrarskrefs';
+        FindingFix14Lbl: Label 'Bind it to the import step: `@N.entryNo`', Comment = 'is-IS=Bindðu það við innlestrarskrefið: `@N.entryNo`';
+        FindingMeaning15Lbl: Label 'The Copy Run reads the entry of a step that is not an earlier member of its group, or the Copy Run commits on its own', Comment = 'is-IS=Copy Run les færslu úr skrefi sem er ekki fyrra skref í sama hópi, eða Copy Run bókar sjálft';
+        FindingFix15Lbl: Label 'Put the import and the copy in one group', Comment = 'is-IS=Settu innlestur og afritun í einn hóp';
+        FindingMeaning16Lbl: Label 'No later member runs `DataExchange.Entry.Delete` for the `entryNo` of the import member', Comment = 'is-IS=Ekkert síðara skref keyrir `DataExchange.Entry.Delete` fyrir `entryNo` innlestrarskrefsins';
+        FindingFix16Lbl: Label 'Add the delete after the Copy Run, inside the group', Comment = 'is-IS=Bættu eyðingunni við á eftir Copy Run, innan hópsins';
+        FindingMeaning17Lbl: Label '`Orchestrator.CopyMapping.Preview` or `.Enqueue` in a group with a Data Exchange Copy Run', Comment = 'is-IS=`Orchestrator.CopyMapping.Preview` eða `.Enqueue` í hóp með Data Exchange Copy Run';
+        FindingFix17Lbl: Label 'Take the step out of the group', Comment = 'is-IS=Taktu skrefið úr hópnum';
+        FindingMeaning18Lbl: Label 'In a playbook with a Data Exchange Copy Run a step reads row values: `DataExchange.Entry.Get`, or `Data.Records.Get` of `Data Exch. Field` (by name or table number)', Comment = 'is-IS=Í verkáætlun með Data Exchange Copy Run les skref línugildi: `DataExchange.Entry.Get`, eða `Data.Records.Get` á `Data Exch. Field` (með nafni eða töflunúmeri)';
+        FindingFix18Lbl: Label 'Remove the step; read counts from the responses', Comment = 'is-IS=Fjarlægðu skrefið; lestu fjölda úr svörunum';
     begin
         O.AppendLine('## Commit After Step');
         O.AppendLine('');
@@ -807,11 +817,11 @@ codeunit 10035576 "Help ori"
         O.AppendLine('| `' + CommitGroup.FindingCodes().Get(11) + '` | A `DataExchange.Import.*` member sends `process` true | Send `process` false or leave it out |');
         O.AppendLine('| `' + CommitGroup.FindingCodes().Get(12) + '` | `Orchestrator.CopyMapping.Run` in the group is not atomic | Set `atomic` true on the request or the mapping, or use a Data Exchange source |');
         O.AppendLine('| `' + CommitGroup.FindingCodes().Get(13) + '` | Informational (severity info, never blocking): `process` or the Copy Run mode is built at run time and Verify cannot tell | The run refuses `process` true and a non-atomic Copy Run before it writes |');
-        O.AppendLine('| `' + CommitGroup.FindingCodes().Get(14) + '` | A Copy Run on a Data Exchange mapping has a literal `sourceFilter.dataExchEntryNo` | Bind it to the import step: `@N.entryNo` |');
-        O.AppendLine('| `' + CommitGroup.FindingCodes().Get(15) + '` | The Copy Run reads the entry of a step that is not an earlier member of its group | Put the import and the copy in one group |');
-        O.AppendLine('| `' + CommitGroup.FindingCodes().Get(16) + '` | No later member runs `DataExchange.Entry.Delete` for the entry of the import member | Add the delete after the Copy Run, inside the group |');
-        O.AppendLine('| `' + CommitGroup.FindingCodes().Get(17) + '` | `Orchestrator.CopyMapping.Preview` or `.Enqueue` in a group with a Data Exchange Copy Run | Take the step out of the group |');
-        O.AppendLine('| `' + CommitGroup.FindingCodes().Get(18) + '` | In a playbook with a Data Exchange Copy Run a step reads row values: `DataExchange.Entry.Get`, or `Data.Records.Get` of `Data Exch. Field` | Remove the step; read counts from the responses |');
+        O.AppendLine('| `' + CommitGroup.FindingCodes().Get(14) + '` | ' + FindingMeaning14Lbl + ' | ' + FindingFix14Lbl + ' |');
+        O.AppendLine('| `' + CommitGroup.FindingCodes().Get(15) + '` | ' + FindingMeaning15Lbl + ' | ' + FindingFix15Lbl + ' |');
+        O.AppendLine('| `' + CommitGroup.FindingCodes().Get(16) + '` | ' + FindingMeaning16Lbl + ' | ' + FindingFix16Lbl + ' |');
+        O.AppendLine('| `' + CommitGroup.FindingCodes().Get(17) + '` | ' + FindingMeaning17Lbl + ' | ' + FindingFix17Lbl + ' |');
+        O.AppendLine('| `' + CommitGroup.FindingCodes().Get(18) + '` | ' + FindingMeaning18Lbl + ' | ' + FindingFix18Lbl + ' |');
         O.AppendLine('');
         O.AppendLine('### How to read the result');
         O.AppendLine('');
