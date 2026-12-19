@@ -1,0 +1,20 @@
+{
+  "ok": false,
+  "mode": "local",
+  "exitCode": 3,
+  "durationMs": 671930,
+  "failed": 1,
+  "failures": [
+    {
+      "name": "Specifying extensionId is not supported when using the C/AL test runner",
+      "message": "Specifying extensionId is not supported when using the C/AL test runner"
+    }
+  ],
+  "cosmoExecTestEndpoint": "none",
+  "local": {
+    "clientServicesUrl": "http://host.docker.internal:8080/BC290/",
+    "serviceUrl": "http://host.docker.internal:8080/BC290/cs?tenant=w129-13&company=CRONUS%20International%20Ltd.",
+    "testAssembliesPath": "/opt/origo-mcp/bc29-test-assemblies"
+  },
+  "hint": "Local Client Services run did not pass. Exit 2 = tests failed; 3 = every test page failed (check the web client URL, tenant/company and that the Test Runner app is published); 4 = setup (credentials, Test Assemblies, assembly load)."
+}

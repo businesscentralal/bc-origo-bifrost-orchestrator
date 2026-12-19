@@ -1,0 +1,10 @@
+{
+  "Foundation": {
+    "sha": "fde801659fa044a5bcffc120076f3adfd4003f6a",
+    "version": "28.0.26.1303"
+  },
+  "Orchestrator": {
+    "sha": "d230fca1d6962a895e77057b62967aef0fddb079",
+    "version": "28.0.9.1303"
+  }
+}

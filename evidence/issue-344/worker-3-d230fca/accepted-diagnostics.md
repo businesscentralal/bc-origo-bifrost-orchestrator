@@ -1,0 +1,39 @@
+**Architect accepted diagnostics** for businesscentralal/bc-origo-bifrost-orchestrator PR #345 (re-binding of https://github.com/businesscentralal/bc-origo-bifrost-orchestrator/pull/337#issuecomment-7642065931, https://github.com/businesscentralal/bc-origo-bifrost-orchestrator/pull/304#issuecomment-7481305483, https://github.com/businesscentralal/bc-origo-bifrost-orchestrator/pull/325#issuecomment-7592661852, https://github.com/businesscentralal/bc-origo-bifrost-orchestrator/pull/312#issuecomment-7559501209, https://github.com/businesscentralal/bc-origo-bifrost-orchestrator/pull/318#issuecomment-7581005871, https://github.com/businesscentralal/bc-origo-bifrost-orchestrator/pull/337#issuecomment-7645124820; line drift BIFROSTPlaybAdm.PermissionSet.al:38->39 (drift 1), BIFROSTPlaybAdm.PermissionSet.al:40->41 (drift 1), BIFROSTPlaybAdm.PermissionSet.al:42->43 (drift 1); AL0432 on public members published in 28.0.7, Gunnar 09.12.2026; ruling https://github.com/businesscentralal/bc-origo-bifrost-orchestrator/pull/345#issuecomment-7652328776)
+- AL0432 app/src/BIFROSTPlaybVw.PermissionSet.al:42
+- AL0432 app/src/BIFROSTPlaybVw.PermissionSet.al:43
+- AL0432 app/src/BIFROSTPlaybVw.PermissionSet.al:44
+- AL0432 app/src/BIFROSTPlaybVw.PermissionSet.al:45
+- AL0432 app/src/BIFROSTPlaybVw.PermissionSet.al:46
+- AL0432 app/src/BIFROSTPlaybVw.PermissionSet.al:47
+- AL0432 app/src/BIFROSTPlaybAdm.PermissionSet.al:34
+- AL0432 app/src/BIFROSTPlaybAdm.PermissionSet.al:35
+- AL0432 app/src/BIFROSTPlaybAdm.PermissionSet.al:36
+- AL0432 app/src/BIFROSTPlaybAdm.PermissionSet.al:37
+- AL0432 app/src/BIFROSTPlaybAdm.PermissionSet.al:38
+- AL0432 app/src/BIFROSTPlaybAdm.PermissionSet.al:39
+- AL0432 app/src/BIFROSTPlaybAdm.PermissionSet.al:41
+- AL0432 app/src/BIFROSTPlaybAdm.PermissionSet.al:43
+- AL0432 app/src/DataCopy/CopyTableMapping.Table.al:284
+- AL0432 app/src/DataCopy/CopyTableMapping.Table.al:821
+- AL0432 app/src/DataCopy/CopyTableMapping.Table.al:827
+- AL0432 app/src/JobQueue/BIFROSTOrchestr.PermissionSet.al:24
+- AL0432 app/src/JobQueue/BIFROSTOrchestr.PermissionSet.al:25
+- AL0432 app/src/JobQueue/BIFROSTOrchestr.PermissionSet.al:26
+- AL0432 app/src/JobQueue/BIFROSTOrchestr.PermissionSet.al:27
+- AL0432 app/src/JobQueue/BIFROSTOrchestr.PermissionSet.al:28
+- AL0432 app/src/JobQueue/BIFROSTOrchMgt.PermissionSet.al:22
+- AL0432 app/src/JobQueue/BIFROSTOrchMgt.PermissionSet.al:23
+- AL0432 app/src/JobQueue/BIFROSTOrchMgt.PermissionSet.al:24
+- AL0432 app/src/JobQueue/BIFROSTOrchMgt.PermissionSet.al:25
+- AL0432 app/src/JobQueue/BIFROSTOrchMgt.PermissionSet.al:26
+- AL0432 app/src/JobQueue/BIFROSTOrchMgt.PermissionSet.al:28
+- AL0432 app/src/JobQueue/BIFROSTOrchMgt.PermissionSet.al:30
+- AL0432 test/test/CopyMappingAuthorTestsori.Codeunit.al:271
+- AL0432 test/test/OverviewNavigationTestsori.Codeunit.al:297
+- AL0432 test/test/OverviewNavigationTestsori.Codeunit.al:369
+- AL0432 test/test/DataCopyTestsori.Codeunit.al:276
+- AL0432 test/test/DataCopyTestsori.Codeunit.al:433
+- AL0432 test/test/DataCopyTestsori.Codeunit.al:499
+- AL0432 test/test/DataCopyTestsori.Codeunit.al:528
+
+<sub>Re-bound by the host accepted-diagnostics binder (architect-confirmations.cjs planRebind): every site has the same code and file as the earlier accepted block, line drift 0-2, and its obsolete target is public and in an AppSource release.</sub>

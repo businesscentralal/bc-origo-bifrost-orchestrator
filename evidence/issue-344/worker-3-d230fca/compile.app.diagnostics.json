@@ -1,0 +1,292 @@
+[
+  {
+    "file": "src/BIFROSTPlaybAdm.PermissionSet.al",
+    "line": 34,
+    "column": 15,
+    "severity": "warning",
+    "code": "AL0432",
+    "message": "Table 'Copy Plan ori' is marked for removal. Reason: Use Orchestrator.CopyMapping.Preview/Run/Enqueue and Orchestrator.CopyRun.Get instead.. Tag: 28.0.9.0.",
+    "object": "BIFROST PlaybAdm ori",
+    "source": "table \"Copy Plan ori\" = X,"
+  },
+  {
+    "file": "src/BIFROSTPlaybAdm.PermissionSet.al",
+    "line": 35,
+    "column": 14,
+    "severity": "warning",
+    "code": "AL0432",
+    "message": "Page 'Copy Plans ori' is marked for removal. Reason: Use Orchestrator.CopyMapping.Preview/Run/Enqueue and Orchestrator.CopyRun.Get instead.. Tag: 28.0.9.0.",
+    "object": "BIFROST PlaybAdm ori",
+    "source": "page \"Copy Plans ori\" = X,"
+  },
+  {
+    "file": "src/BIFROSTPlaybAdm.PermissionSet.al",
+    "line": 36,
+    "column": 14,
+    "severity": "warning",
+    "code": "AL0432",
+    "message": "Page 'Copy Plan Card ori' is marked for removal. Reason: Use Orchestrator.CopyMapping.Preview/Run/Enqueue and Orchestrator.CopyRun.Get instead.. Tag: 28.0.9.0.",
+    "object": "BIFROST PlaybAdm ori",
+    "source": "page \"Copy Plan Card ori\" = X,"
+  },
+  {
+    "file": "src/BIFROSTPlaybAdm.PermissionSet.al",
+    "line": 37,
+    "column": 14,
+    "severity": "warning",
+    "code": "AL0432",
+    "message": "Page 'Copy Plan Fields ori' is marked for removal. Reason: Use Orchestrator.CopyMapping.Preview/Run/Enqueue and Orchestrator.CopyRun.Get instead.. Tag: 28.0.9.0.",
+    "object": "BIFROST PlaybAdm ori",
+    "source": "page \"Copy Plan Fields ori\" = X,"
+  },
+  {
+    "file": "src/BIFROSTPlaybAdm.PermissionSet.al",
+    "line": 38,
+    "column": 19,
+    "severity": "warning",
+    "code": "AL0432",
+    "message": "Table 'Copy Plan ori' is marked for removal. Reason: Use Orchestrator.CopyMapping.Preview/Run/Enqueue and Orchestrator.CopyRun.Get instead.. Tag: 28.0.9.0.",
+    "object": "BIFROST PlaybAdm ori",
+    "source": "tabledata \"Copy Plan ori\" = RIMD,"
+  },
+  {
+    "file": "src/BIFROSTPlaybAdm.PermissionSet.al",
+    "line": 39,
+    "column": 19,
+    "severity": "warning",
+    "code": "AL0432",
+    "message": "Table 'Copy Plan Field ori' is marked for removal. Reason: Use Orchestrator.CopyMapping.Preview/Run/Enqueue and Orchestrator.CopyRun.Get instead.. Tag: 28.0.9.0.",
+    "object": "BIFROST PlaybAdm ori",
+    "source": "tabledata \"Copy Plan Field ori\" = RIMD,"
+  },
+  {
+    "file": "src/BIFROSTPlaybAdm.PermissionSet.al",
+    "line": 41,
+    "column": 15,
+    "severity": "warning",
+    "code": "AL0432",
+    "message": "Table 'Copy Field Mapping ori' is marked for removal. Reason: Use Copy Field Rule ori; legacy lines are converted by the upgrade for issue #301.. Tag: 28.0.8.0.",
+    "object": "BIFROST PlaybAdm ori",
+    "source": "table \"Copy Field Mapping ori\" = X,"
+  },
+  {
+    "file": "src/BIFROSTPlaybAdm.PermissionSet.al",
+    "line": 43,
+    "column": 19,
+    "severity": "warning",
+    "code": "AL0432",
+    "message": "Table 'Copy Field Mapping ori' is marked for removal. Reason: Use Copy Field Rule ori; legacy lines are converted by the upgrade for issue #301.. Tag: 28.0.8.0.",
+    "object": "BIFROST PlaybAdm ori",
+    "source": "tabledata \"Copy Field Mapping ori\" = RIMD,"
+  },
+  {
+    "file": "src/BIFROSTPlaybVw.PermissionSet.al",
+    "line": 42,
+    "column": 15,
+    "severity": "warning",
+    "code": "AL0432",
+    "message": "Table 'Copy Plan ori' is marked for removal. Reason: Use Orchestrator.CopyMapping.Preview/Run/Enqueue and Orchestrator.CopyRun.Get instead.. Tag: 28.0.9.0.",
+    "object": "BIFROST PlaybVw ori",
+    "source": "table \"Copy Plan ori\" = X,"
+  },
+  {
+    "file": "src/BIFROSTPlaybVw.PermissionSet.al",
+    "line": 43,
+    "column": 14,
+    "severity": "warning",
+    "code": "AL0432",
+    "message": "Page 'Copy Plans ori' is marked for removal. Reason: Use Orchestrator.CopyMapping.Preview/Run/Enqueue and Orchestrator.CopyRun.Get instead.. Tag: 28.0.9.0.",
+    "object": "BIFROST PlaybVw ori",
+    "source": "page \"Copy Plans ori\" = X,"
+  },
+  {
+    "file": "src/BIFROSTPlaybVw.PermissionSet.al",
+    "line": 44,
+    "column": 14,
+    "severity": "warning",
+    "code": "AL0432",
+    "message": "Page 'Copy Plan Card ori' is marked for removal. Reason: Use Orchestrator.CopyMapping.Preview/Run/Enqueue and Orchestrator.CopyRun.Get instead.. Tag: 28.0.9.0.",
+    "object": "BIFROST PlaybVw ori",
+    "source": "page \"Copy Plan Card ori\" = X,"
+  },
+  {
+    "file": "src/BIFROSTPlaybVw.PermissionSet.al",
+    "line": 45,
+    "column": 14,
+    "severity": "warning",
+    "code": "AL0432",
+    "message": "Page 'Copy Plan Fields ori' is marked for removal. Reason: Use Orchestrator.CopyMapping.Preview/Run/Enqueue and Orchestrator.CopyRun.Get instead.. Tag: 28.0.9.0.",
+    "object": "BIFROST PlaybVw ori",
+    "source": "page \"Copy Plan Fields ori\" = X,"
+  },
+  {
+    "file": "src/BIFROSTPlaybVw.PermissionSet.al",
+    "line": 46,
+    "column": 19,
+    "severity": "warning",
+    "code": "AL0432",
+    "message": "Table 'Copy Plan ori' is marked for removal. Reason: Use Orchestrator.CopyMapping.Preview/Run/Enqueue and Orchestrator.CopyRun.Get instead.. Tag: 28.0.9.0.",
+    "object": "BIFROST PlaybVw ori",
+    "source": "tabledata \"Copy Plan ori\" = R,"
+  },
+  {
+    "file": "src/BIFROSTPlaybVw.PermissionSet.al",
+    "line": 47,
+    "column": 19,
+    "severity": "warning",
+    "code": "AL0432",
+    "message": "Table 'Copy Plan Field ori' is marked for removal. Reason: Use Orchestrator.CopyMapping.Preview/Run/Enqueue and Orchestrator.CopyRun.Get instead.. Tag: 28.0.9.0.",
+    "object": "BIFROST PlaybVw ori",
+    "source": "tabledata \"Copy Plan Field ori\" = R,"
+  },
+  {
+    "file": "src/DataCopy/CopyTableMapping.Table.al",
+    "line": 850,
+    "column": 160,
+    "severity": "warning",
+    "code": "AL0432",
+    "message": "Table 'Copy Field Mapping ori' is marked for removal. Reason: Use Copy Field Rule ori; legacy lines are converted by the upgrade for issue #301.. Tag: 28.0.8.0.",
+    "object": "Copy Table Mapping ori",
+    "source": "local procedure OnAfterPopulatingCopyFieldMappingBeforeInsert(Rec: Record \"Copy Table Mapping ori\"; TableField: Record Field; var CopyFieldMapping: Record \"Copy Field Mapping ori\"; var IsHandled: Boolean)"
+  },
+  {
+    "file": "src/DataCopy/CopyTableMapping.Table.al",
+    "line": 856,
+    "column": 139,
+    "severity": "warning",
+    "code": "AL0432",
+    "message": "Table 'Copy Field Mapping ori' is marked for removal. Reason: Use Copy Field Rule ori; legacy lines are converted by the upgrade for issue #301.. Tag: 28.0.8.0.",
+    "object": "Copy Table Mapping ori",
+    "source": "local procedure OnAfterSelectAllFields(var Rec: Record \"Copy Table Mapping ori\"; TableField: Record \"Field\"; CopyFieldMapping: Record \"Copy Field Mapping ori\")"
+  },
+  {
+    "file": "src/DataCopy/CopyTableMapping.Table.al",
+    "line": 312,
+    "column": 30,
+    "severity": "warning",
+    "code": "AL0432",
+    "message": "Table 'Copy Field Mapping ori' is marked for removal. Reason: Use Copy Field Rule ori; legacy lines are converted by the upgrade for issue #301.. Tag: 28.0.8.0.",
+    "object": "Copy Table Mapping ori",
+    "source": "FieldMapping: Record \"Copy Field Mapping ori\";"
+  },
+  {
+    "file": "src/JobQueue/BIFROSTOrchMgt.PermissionSet.al",
+    "line": 22,
+    "column": 14,
+    "severity": "warning",
+    "code": "AL0432",
+    "message": "Page 'Copy Plans ori' is marked for removal. Reason: Use Orchestrator.CopyMapping.Preview/Run/Enqueue and Orchestrator.CopyRun.Get instead.. Tag: 28.0.9.0.",
+    "object": "BIFROST OrchMgt ori",
+    "source": "page \"Copy Plans ori\" = X,"
+  },
+  {
+    "file": "src/JobQueue/BIFROSTOrchMgt.PermissionSet.al",
+    "line": 23,
+    "column": 14,
+    "severity": "warning",
+    "code": "AL0432",
+    "message": "Page 'Copy Plan Card ori' is marked for removal. Reason: Use Orchestrator.CopyMapping.Preview/Run/Enqueue and Orchestrator.CopyRun.Get instead.. Tag: 28.0.9.0.",
+    "object": "BIFROST OrchMgt ori",
+    "source": "page \"Copy Plan Card ori\" = X,"
+  },
+  {
+    "file": "src/JobQueue/BIFROSTOrchMgt.PermissionSet.al",
+    "line": 24,
+    "column": 14,
+    "severity": "warning",
+    "code": "AL0432",
+    "message": "Page 'Copy Plan Fields ori' is marked for removal. Reason: Use Orchestrator.CopyMapping.Preview/Run/Enqueue and Orchestrator.CopyRun.Get instead.. Tag: 28.0.9.0.",
+    "object": "BIFROST OrchMgt ori",
+    "source": "page \"Copy Plan Fields ori\" = X,"
+  },
+  {
+    "file": "src/JobQueue/BIFROSTOrchMgt.PermissionSet.al",
+    "line": 25,
+    "column": 19,
+    "severity": "warning",
+    "code": "AL0432",
+    "message": "Table 'Copy Plan ori' is marked for removal. Reason: Use Orchestrator.CopyMapping.Preview/Run/Enqueue and Orchestrator.CopyRun.Get instead.. Tag: 28.0.9.0.",
+    "object": "BIFROST OrchMgt ori",
+    "source": "tabledata \"Copy Plan ori\" = RIMD,"
+  },
+  {
+    "file": "src/JobQueue/BIFROSTOrchMgt.PermissionSet.al",
+    "line": 26,
+    "column": 19,
+    "severity": "warning",
+    "code": "AL0432",
+    "message": "Table 'Copy Plan Field ori' is marked for removal. Reason: Use Orchestrator.CopyMapping.Preview/Run/Enqueue and Orchestrator.CopyRun.Get instead.. Tag: 28.0.9.0.",
+    "object": "BIFROST OrchMgt ori",
+    "source": "tabledata \"Copy Plan Field ori\" = RIMD,"
+  },
+  {
+    "file": "src/JobQueue/BIFROSTOrchMgt.PermissionSet.al",
+    "line": 28,
+    "column": 15,
+    "severity": "warning",
+    "code": "AL0432",
+    "message": "Table 'Copy Field Mapping ori' is marked for removal. Reason: Use Copy Field Rule ori; legacy lines are converted by the upgrade for issue #301.. Tag: 28.0.8.0.",
+    "object": "BIFROST OrchMgt ori",
+    "source": "table \"Copy Field Mapping ori\" = X,"
+  },
+  {
+    "file": "src/JobQueue/BIFROSTOrchMgt.PermissionSet.al",
+    "line": 30,
+    "column": 19,
+    "severity": "warning",
+    "code": "AL0432",
+    "message": "Table 'Copy Field Mapping ori' is marked for removal. Reason: Use Copy Field Rule ori; legacy lines are converted by the upgrade for issue #301.. Tag: 28.0.8.0.",
+    "object": "BIFROST OrchMgt ori",
+    "source": "tabledata \"Copy Field Mapping ori\" = RIMD,"
+  },
+  {
+    "file": "src/JobQueue/BIFROSTOrchestr.PermissionSet.al",
+    "line": 24,
+    "column": 14,
+    "severity": "warning",
+    "code": "AL0432",
+    "message": "Page 'Copy Plans ori' is marked for removal. Reason: Use Orchestrator.CopyMapping.Preview/Run/Enqueue and Orchestrator.CopyRun.Get instead.. Tag: 28.0.9.0.",
+    "object": "BIFROST Orchestr ori",
+    "source": "page \"Copy Plans ori\" = X,"
+  },
+  {
+    "file": "src/JobQueue/BIFROSTOrchestr.PermissionSet.al",
+    "line": 25,
+    "column": 14,
+    "severity": "warning",
+    "code": "AL0432",
+    "message": "Page 'Copy Plan Card ori' is marked for removal. Reason: Use Orchestrator.CopyMapping.Preview/Run/Enqueue and Orchestrator.CopyRun.Get instead.. Tag: 28.0.9.0.",
+    "object": "BIFROST Orchestr ori",
+    "source": "page \"Copy Plan Card ori\" = X,"
+  },
+  {
+    "file": "src/JobQueue/BIFROSTOrchestr.PermissionSet.al",
+    "line": 26,
+    "column": 14,
+    "severity": "warning",
+    "code": "AL0432",
+    "message": "Page 'Copy Plan Fields ori' is marked for removal. Reason: Use Orchestrator.CopyMapping.Preview/Run/Enqueue and Orchestrator.CopyRun.Get instead.. Tag: 28.0.9.0.",
+    "object": "BIFROST Orchestr ori",
+    "source": "page \"Copy Plan Fields ori\" = X,"
+  },
+  {
+    "file": "src/JobQueue/BIFROSTOrchestr.PermissionSet.al",
+    "line": 27,
+    "column": 19,
+    "severity": "warning",
+    "code": "AL0432",
+    "message": "Table 'Copy Plan ori' is marked for removal. Reason: Use Orchestrator.CopyMapping.Preview/Run/Enqueue and Orchestrator.CopyRun.Get instead.. Tag: 28.0.9.0.",
+    "object": "BIFROST Orchestr ori",
+    "source": "tabledata \"Copy Plan ori\" = RIMD,"
+  },
+  {
+    "file": "src/JobQueue/BIFROSTOrchestr.PermissionSet.al",
+    "line": 28,
+    "column": 19,
+    "severity": "warning",
+    "code": "AL0432",
+    "message": "Table 'Copy Plan Field ori' is marked for removal. Reason: Use Orchestrator.CopyMapping.Preview/Run/Enqueue and Orchestrator.CopyRun.Get instead.. Tag: 28.0.9.0.",
+    "object": "BIFROST Orchestr ori",
+    "source": "tabledata \"Copy Plan Field ori\" = RIMD,"
+  }
+]

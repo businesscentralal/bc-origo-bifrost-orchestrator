@@ -1,0 +1,41 @@
+/workspace/orchestrator344-worker3/app/src/TableData/TableDataEditMgt.Codeunit.al:27:        exit(Restriction.CanWriteTable(TableId));
+/workspace/orchestrator344-worker3/app/src/TableData/TableDataEditMgt.Codeunit.al:113:                RecordColumnReadOnly[i] := Field.IsPartOfPrimaryKey or not Restriction.CanWriteTable(TableId) or not Restriction.CanWriteField(TableId, Field."No.");
+/workspace/orchestrator344-worker3/app/src/TableData/TableDataEditMgt.Codeunit.al:132:                ReadOnly[Index] := not Restriction.CanWriteValue(RecRef, Field."No.", false);
+/workspace/orchestrator344-worker3/app/src/TableData/TableDataEditMgt.Codeunit.al:187:        Restriction.AssertReadable(TableId);
+/workspace/orchestrator344-worker3/app/src/TableData/TableDataEditMgt.Codeunit.al:196:                Field.Mark(Restriction.CanReadField(TableId, Field."No."));
+/workspace/orchestrator344-worker3/app/src/TableData/TableDataExcelExport.Codeunit.al:44:            Restriction.AssertReadable(SelectedObjects.ID);
+/workspace/orchestrator344-worker3/app/src/TableData/TableDataExcelExport.Codeunit.al:50:        Restriction.ShowNotExported(NotExported);
+/workspace/orchestrator344-worker3/app/src/TableData/TableDataExcelExport.Codeunit.al:72:                if Restriction.IncludeExport(SelectedObjects.ID, true, NotExported) then
+/workspace/orchestrator344-worker3/app/src/TableData/TableDataFilterMgt.Codeunit.al:91:        Restriction.AssertReadable(TableID);
+/workspace/orchestrator344-worker3/app/src/TableData/TableDataJSONMgt.Codeunit.al:41:        Restriction.ShowNotExported(NotExported);
+/workspace/orchestrator344-worker3/app/src/TableData/TableDataJSONMgt.Codeunit.al:57:                if Restriction.IncludeExport(SelectedObjects.ID, MultipleTables, NotExported) then
+/workspace/orchestrator344-worker3/app/src/TableData/TableDataJSONMgt.Codeunit.al:240:        if Restriction.CanReadField(RecRef.Number(), RecRef.SystemCreatedAtNo) then
+/workspace/orchestrator344-worker3/app/src/TableData/TableDataJSONMgt.Codeunit.al:242:        if Restriction.CanReadField(RecRef.Number(), RecRef.SystemCreatedByNo) then
+/workspace/orchestrator344-worker3/app/src/TableData/TableDataJSONMgt.Codeunit.al:244:        if Restriction.CanReadField(RecRef.Number(), RecRef.SystemModifiedAtNo) then
+/workspace/orchestrator344-worker3/app/src/TableData/TableDataJSONMgt.Codeunit.al:246:        if Restriction.CanReadField(RecRef.Number(), RecRef.SystemModifiedByNo) then
+/workspace/orchestrator344-worker3/app/src/TableData/TableDataManagement.Page.al:44:                        Restriction.FilterReadable(Rec, HideRestricted);
+/workspace/orchestrator344-worker3/app/src/TableData/TableDataManagement.Page.al:307:        Restriction.LoadTables(Rec);
+/workspace/orchestrator344-worker3/app/src/TableData/TableDataManagement.Page.al:373:        isReadRecordsEnabled := Restriction.CanReadTable(Rec.ID);
+/workspace/orchestrator344-worker3/app/src/TableData/TableDataManagement.Page.al:374:        isEditRecordsEnabled := Restriction.CanWriteTable(Rec.ID);
+/workspace/orchestrator344-worker3/app/src/TableData/TableDataMgt.Codeunit.al:12:/// with Force = false.
+/workspace/orchestrator344-worker3/app/src/TableData/TableDataMgt.Codeunit.al:111:        Restriction.AssertFieldWritable(RecRef, FieldNo, true);
+/workspace/orchestrator344-worker3/app/src/TableData/TableDataMgt.Codeunit.al:143:        if not Restriction.CanWriteTable(TableNo) then
+/workspace/orchestrator344-worker3/app/src/TableData/TableDataMgt.Codeunit.al:145:        if not Restriction.CanWriteField(TableNo, FieldNo) then
+/workspace/orchestrator344-worker3/app/src/TableData/TableDataMgt.Codeunit.al:149:            Allowed := Restriction.CanWriteValue(StoredRecord, FieldNo, false);
+/workspace/orchestrator344-worker3/app/src/TableData/TableDataPermissions.Page.al:33:                field(ReadRestricted; Restriction.IsReadRestricted(Rec.ID))
+/workspace/orchestrator344-worker3/app/src/TableData/TableDataPermissions.Page.al:38:                field(WriteRestricted; Restriction.IsWriteRestricted(Rec.ID))
+/workspace/orchestrator344-worker3/app/src/TableData/TableDataPermissions.Page.al:43:                field("Has Read Permission"; Restriction.HasPermission(Rec.ID, false))
+/workspace/orchestrator344-worker3/app/src/TableData/TableDataPermissions.Page.al:48:                field("Has Write Permission"; Restriction.HasPermission(Rec.ID, true))
+/workspace/orchestrator344-worker3/app/src/TableData/TableDataRestriction.Codeunit.al:24:        exit(TempArgument.IsTableReadRestrictedForDataRecords(TableNo));
+/workspace/orchestrator344-worker3/app/src/TableData/TableDataRestriction.Codeunit.al:27:    /// <summary>Whether Foundation restricts writing this table. Force is always false.</summary>
+/workspace/orchestrator344-worker3/app/src/TableData/TableDataRestriction.Codeunit.al:32:        exit(TempArgument.IsTableWriteRestrictedForDataRecords(TableNo, false));
+/workspace/orchestrator344-worker3/app/src/TableData/TableDataRestriction.Codeunit.al:67:    /// <summary>Whether a new row may be inserted with neither Force nor identity insert.</summary>
+/workspace/orchestrator344-worker3/app/src/TableData/TableDataRestriction.Codeunit.al:82:        exit(not TempArgument.IsFieldReadRestricted(TableNo, FieldNo));
+/workspace/orchestrator344-worker3/app/src/TableData/TableDataRestriction.Codeunit.al:89:        WritePolicy: Codeunit "Write Policy ori";
+/workspace/orchestrator344-worker3/app/src/TableData/TableJSONExport.Codeunit.al:199:        Restriction.AssertReadable(TableNo);
+/workspace/orchestrator344-worker3/app/src/TableData/TableJSONImport.Codeunit.al:17:/// The Foundation table write guard is called first, with Force = false; a restricted table is refused and nothing
+/workspace/orchestrator344-worker3/app/src/TableData/TableJSONImport.Codeunit.al:98:    /// Raises an error when the table does not exist or Foundation restricts it for writing (Force = false).
+/workspace/orchestrator344-worker3/app/src/TableData/TableJSONImport.Codeunit.al:105:        Restriction.AssertWritable(TableNo);
+/workspace/orchestrator344-worker3/app/src/TableData/TableJSONImport.Codeunit.al:170:            Restriction.AssertInsertable(RecRef);
+/workspace/orchestrator344-worker3/app/src/TableData/TableJSONImport.Codeunit.al:175:                    Restriction.AssertFieldsWritable(RecRef, FieldsJson);
+/workspace/orchestrator344-worker3/app/src/TableData/TableJSONImport.Codeunit.al:398:            Restriction.AssertFieldsWritable(RecRef, Fields);

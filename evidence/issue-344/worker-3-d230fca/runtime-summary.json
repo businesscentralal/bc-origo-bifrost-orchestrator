@@ -1,0 +1,69 @@
+{
+  "source": {
+    "Foundation": {
+      "sha": "fde801659fa044a5bcffc120076f3adfd4003f6a",
+      "version": "28.0.26.1303"
+    },
+    "Orchestrator": {
+      "sha": "d230fca1d6962a895e77057b62967aef0fddb079",
+      "version": "28.0.9.1303"
+    }
+  },
+  "tenant": "w129-13",
+  "runs": [
+    {
+      "segment": "tests-full-codeunit",
+      "ok": true,
+      "passed": 946,
+      "failed": 0,
+      "skipped": 0,
+      "errors": 0,
+      "durationMs": 287740,
+      "exitCode": 0,
+      "failures": null
+    },
+    {
+      "segment": "tests-full-disabled",
+      "ok": false,
+      "passed": null,
+      "failed": 1,
+      "skipped": null,
+      "errors": null,
+      "durationMs": 671930,
+      "exitCode": 3,
+      "failures": [
+        {
+          "name": "Specifying extensionId is not supported when using the C/AL test runner",
+          "message": "Specifying extensionId is not supported when using the C/AL test runner"
+        }
+      ]
+    }
+  ],
+  "complete": false,
+  "verifiedNormalIsolation": {
+    "passed": 946,
+    "failed": 0,
+    "skipped": 0,
+    "errors": 0
+  },
+  "disabledIsolation": "INCOMPLETE: ClientSession TimedOut followed by unsupported extensionId in C/AL fallback; no trusted aggregate",
+  "cleanup": {
+    "remainingOrigoApps": [
+      {
+        "name": "Data Shipping",
+        "installed": true
+      },
+      {
+        "name": "Data Shipping - Tests",
+        "installed": true
+      }
+    ],
+    "removedVerifierApps": 4,
+    "method": "uninstallAndDeleteExtensionData then unpublish"
+  },
+  "findings": {
+    "AC2": 392,
+    "AC9": 393,
+    "fullSuiteRunner": 394
+  }
+}

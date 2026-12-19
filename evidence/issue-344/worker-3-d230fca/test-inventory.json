@@ -1,0 +1,579 @@
+[
+  {
+    "id": 96430,
+    "name": "Check Step Error Tests",
+    "testCount": 21,
+    "disabledIsolation": false,
+    "story344Methods": []
+  },
+  {
+    "id": 96441,
+    "name": "Contract Complete Tests ori",
+    "testCount": 20,
+    "disabledIsolation": false,
+    "story344Methods": []
+  },
+  {
+    "id": 96474,
+    "name": "Copy Mapping Author Tests ori",
+    "testCount": 50,
+    "disabledIsolation": true,
+    "story344Methods": []
+  },
+  {
+    "id": 96459,
+    "name": "Copy Mapping Indent Tests ori",
+    "testCount": 2,
+    "disabledIsolation": false,
+    "story344Methods": []
+  },
+  {
+    "id": 96465,
+    "name": "Copy Parse Tests ori",
+    "testCount": 16,
+    "disabledIsolation": true,
+    "story344Methods": []
+  },
+  {
+    "id": 96476,
+    "name": "Data Copy Tests ori",
+    "testCount": 190,
+    "disabledIsolation": true,
+    "story344Methods": []
+  },
+  {
+    "id": 96428,
+    "name": "Data Records Hint Tests",
+    "testCount": 8,
+    "disabledIsolation": false,
+    "story344Methods": []
+  },
+  {
+    "id": 96483,
+    "name": "Delete Disabled Tests ori",
+    "testCount": 20,
+    "disabledIsolation": false,
+    "story344Methods": []
+  },
+  {
+    "id": 96472,
+    "name": "Doc Send Tests ori",
+    "testCount": 13,
+    "disabledIsolation": false,
+    "story344Methods": []
+  },
+  {
+    "id": 96492,
+    "name": "Effect Audit Tests ori",
+    "testCount": 6,
+    "disabledIsolation": false,
+    "story344Methods": []
+  },
+  {
+    "id": 96414,
+    "name": "Enqueue Playbook Tests",
+    "testCount": 13,
+    "disabledIsolation": false,
+    "story344Methods": []
+  },
+  {
+    "id": 96420,
+    "name": "Entry Msg Tests",
+    "testCount": 8,
+    "disabledIsolation": false,
+    "story344Methods": []
+  },
+  {
+    "id": 96407,
+    "name": "Entry Registration Tests ori",
+    "testCount": 3,
+    "disabledIsolation": false,
+    "story344Methods": []
+  },
+  {
+    "id": 96443,
+    "name": "First Schedule Tests ori",
+    "testCount": 13,
+    "disabledIsolation": false,
+    "story344Methods": []
+  },
+  {
+    "id": 96422,
+    "name": "Misc Msg Smoke Tests",
+    "testCount": 8,
+    "disabledIsolation": false,
+    "story344Methods": []
+  },
+  {
+    "id": 96455,
+    "name": "Msg Direction Tests ori",
+    "testCount": 2,
+    "disabledIsolation": false,
+    "story344Methods": []
+  },
+  {
+    "id": 96493,
+    "name": "Orch App Status Tests ori",
+    "testCount": 8,
+    "disabledIsolation": true,
+    "story344Methods": []
+  },
+  {
+    "id": 96452,
+    "name": "Orch B1 Contract Tests",
+    "testCount": 20,
+    "disabledIsolation": false,
+    "story344Methods": []
+  },
+  {
+    "id": 96453,
+    "name": "Orch B2 Contract Tests",
+    "testCount": 12,
+    "disabledIsolation": false,
+    "story344Methods": []
+  },
+  {
+    "id": 96411,
+    "name": "Orchestrator Unit Tests",
+    "testCount": 51,
+    "disabledIsolation": false,
+    "story344Methods": []
+  },
+  {
+    "id": 96423,
+    "name": "Orchestr Registration Tests",
+    "testCount": 3,
+    "disabledIsolation": false,
+    "story344Methods": []
+  },
+  {
+    "id": 96403,
+    "name": "Orchestr Secret Tests",
+    "testCount": 19,
+    "disabledIsolation": false,
+    "story344Methods": []
+  },
+  {
+    "id": 96447,
+    "name": "Orch Param Error Tests",
+    "testCount": 12,
+    "disabledIsolation": false,
+    "story344Methods": []
+  },
+  {
+    "id": 96467,
+    "name": "Overview Navigation Tests ori",
+    "testCount": 14,
+    "disabledIsolation": false,
+    "story344Methods": []
+  },
+  {
+    "id": 96456,
+    "name": "Playbook Ask Scrub Tests ori",
+    "testCount": 13,
+    "disabledIsolation": true,
+    "story344Methods": []
+  },
+  {
+    "id": 96475,
+    "name": "Playbook Chat Host Tests ori",
+    "testCount": 2,
+    "disabledIsolation": false,
+    "story344Methods": []
+  },
+  {
+    "id": 96490,
+    "name": "Playbook Condition Path Tests",
+    "testCount": 12,
+    "disabledIsolation": false,
+    "story344Methods": []
+  },
+  {
+    "id": 96418,
+    "name": "Playbook Cond Tests",
+    "testCount": 23,
+    "disabledIsolation": false,
+    "story344Methods": []
+  },
+  {
+    "id": 96450,
+    "name": "Playbook Delete Tests ori",
+    "testCount": 6,
+    "disabledIsolation": false,
+    "story344Methods": []
+  },
+  {
+    "id": 96461,
+    "name": "Playbook Effect Tests ori",
+    "testCount": 27,
+    "disabledIsolation": false,
+    "story344Methods": []
+  },
+  {
+    "id": 96436,
+    "name": "Playbook Example Tests",
+    "testCount": 15,
+    "disabledIsolation": false,
+    "story344Methods": []
+  },
+  {
+    "id": 96498,
+    "name": "Playbook Export Tests ori",
+    "testCount": 10,
+    "disabledIsolation": false,
+    "story344Methods": []
+  },
+  {
+    "id": 96437,
+    "name": "Playbook Gate Tests",
+    "testCount": 18,
+    "disabledIsolation": false,
+    "story344Methods": []
+  },
+  {
+    "id": 96466,
+    "name": "Playbook Import Chain ori",
+    "testCount": 16,
+    "disabledIsolation": true,
+    "story344Methods": []
+  },
+  {
+    "id": 96432,
+    "name": "Playbook Last Run Tests",
+    "testCount": 11,
+    "disabledIsolation": false,
+    "story344Methods": []
+  },
+  {
+    "id": 96484,
+    "name": "Playbook LLM File Tests ori",
+    "testCount": 4,
+    "disabledIsolation": false,
+    "story344Methods": []
+  },
+  {
+    "id": 96495,
+    "name": "Playbook Log Error Tests ori",
+    "testCount": 8,
+    "disabledIsolation": false,
+    "story344Methods": []
+  },
+  {
+    "id": 96496,
+    "name": "Playbook Missing Step Tests",
+    "testCount": 6,
+    "disabledIsolation": false,
+    "story344Methods": []
+  },
+  {
+    "id": 96489,
+    "name": "Playbook Preview Count Tests",
+    "testCount": 12,
+    "disabledIsolation": false,
+    "story344Methods": []
+  },
+  {
+    "id": 96444,
+    "name": "Playbook Ref 118 Tests ori",
+    "testCount": 9,
+    "disabledIsolation": false,
+    "story344Methods": []
+  },
+  {
+    "id": 96487,
+    "name": "Playbook Release Items Tests",
+    "testCount": 8,
+    "disabledIsolation": false,
+    "story344Methods": []
+  },
+  {
+    "id": 96421,
+    "name": "Playbook Run Msg Tests",
+    "testCount": 3,
+    "disabledIsolation": false,
+    "story344Methods": []
+  },
+  {
+    "id": 96485,
+    "name": "Playbook Runner Defects ori",
+    "testCount": 28,
+    "disabledIsolation": false,
+    "story344Methods": []
+  },
+  {
+    "id": 96486,
+    "name": "Playbook Runtime Refusal Tests",
+    "testCount": 8,
+    "disabledIsolation": false,
+    "story344Methods": []
+  },
+  {
+    "id": 96497,
+    "name": "Playbook Verify Gaps Tests ori",
+    "testCount": 10,
+    "disabledIsolation": false,
+    "story344Methods": []
+  },
+  {
+    "id": 96435,
+    "name": "Playbook Verify Step Tests",
+    "testCount": 33,
+    "disabledIsolation": false,
+    "story344Methods": []
+  },
+  {
+    "id": 96439,
+    "name": "Playbook Verify Template Tests",
+    "testCount": 40,
+    "disabledIsolation": false,
+    "story344Methods": []
+  },
+  {
+    "id": 96433,
+    "name": "Playbook Verify Tests",
+    "testCount": 8,
+    "disabledIsolation": false,
+    "story344Methods": []
+  },
+  {
+    "id": 96480,
+    "name": "Purch Order Pdf Tests ori",
+    "testCount": 11,
+    "disabledIsolation": false,
+    "story344Methods": []
+  },
+  {
+    "id": 96454,
+    "name": "Report Boundary Tests ori",
+    "testCount": 14,
+    "disabledIsolation": false,
+    "story344Methods": []
+  },
+  {
+    "id": 96499,
+    "name": "Report Contract 235 Tests ori",
+    "testCount": 11,
+    "disabledIsolation": false,
+    "story344Methods": []
+  },
+  {
+    "id": 96494,
+    "name": "Report Layout Dflt Tests ori",
+    "testCount": 11,
+    "disabledIsolation": false,
+    "story344Methods": []
+  },
+  {
+    "id": 96424,
+    "name": "Report Layout Msg Tests",
+    "testCount": 6,
+    "disabledIsolation": false,
+    "story344Methods": []
+  },
+  {
+    "id": 96409,
+    "name": "Report Layout Read Tests ori",
+    "testCount": 16,
+    "disabledIsolation": false,
+    "story344Methods": []
+  },
+  {
+    "id": 96458,
+    "name": "Report Layout Stage Tests ori",
+    "testCount": 6,
+    "disabledIsolation": false,
+    "story344Methods": []
+  },
+  {
+    "id": 96416,
+    "name": "Report Msg Tests",
+    "testCount": 23,
+    "disabledIsolation": false,
+    "story344Methods": []
+  },
+  {
+    "id": 96464,
+    "name": "Report Output 239 Tests ori",
+    "testCount": 18,
+    "disabledIsolation": false,
+    "story344Methods": []
+  },
+  {
+    "id": 96431,
+    "name": "Report Parameter Tests ori",
+    "testCount": 18,
+    "disabledIsolation": false,
+    "story344Methods": []
+  },
+  {
+    "id": 96417,
+    "name": "Report Run Tests",
+    "testCount": 7,
+    "disabledIsolation": false,
+    "story344Methods": []
+  },
+  {
+    "id": 96402,
+    "name": "Resolver Test",
+    "testCount": 11,
+    "disabledIsolation": false,
+    "story344Methods": []
+  },
+  {
+    "id": 96481,
+    "name": "Sales Order Conf Pdf Tests ori",
+    "testCount": 9,
+    "disabledIsolation": false,
+    "story344Methods": []
+  },
+  {
+    "id": 96471,
+    "name": "Sales Quote Pdf Tests ori",
+    "testCount": 15,
+    "disabledIsolation": false,
+    "story344Methods": []
+  },
+  {
+    "id": 96405,
+    "name": "Sched Field Restrict Tests ori",
+    "testCount": 7,
+    "disabledIsolation": false,
+    "story344Methods": []
+  },
+  {
+    "id": 96415,
+    "name": "Schedule Playbook Tests",
+    "testCount": 16,
+    "disabledIsolation": false,
+    "story344Methods": []
+  },
+  {
+    "id": 96446,
+    "name": "Scheduler Wizard Reg Tests ori",
+    "testCount": 2,
+    "disabledIsolation": false,
+    "story344Methods": []
+  },
+  {
+    "id": 96427,
+    "name": "SE Run Msg Tests",
+    "testCount": 5,
+    "disabledIsolation": false,
+    "story344Methods": []
+  },
+  {
+    "id": 96451,
+    "name": "Status Get Perm Tests ori",
+    "testCount": 5,
+    "disabledIsolation": false,
+    "story344Methods": []
+  },
+  {
+    "id": 96419,
+    "name": "Status Msg Tests",
+    "testCount": 41,
+    "disabledIsolation": false,
+    "story344Methods": []
+  },
+  {
+    "id": 96470,
+    "name": "Step Kind Upgrade Tests ori",
+    "testCount": 1,
+    "disabledIsolation": false,
+    "story344Methods": []
+  },
+  {
+    "id": 96449,
+    "name": "Table Data Mgmt Tests ori",
+    "testCount": 24,
+    "disabledIsolation": false,
+    "story344Methods": [
+      "AC344_Listing_1033",
+      "AC344_Listing_1039",
+      "AC344_ReadEntryPoints_1033",
+      "AC344_ReadEntryPoints_1039",
+      "AC344_HiddenFields_1033",
+      "AC344_HiddenFields_1039",
+      "AC344_WriteField_1033",
+      "AC344_WriteField_1039",
+      "AC344_ImportRestrictions_1033",
+      "AC344_ImportRestrictions_1039",
+      "AC344_WriteTableActions_1033",
+      "AC344_WriteTableActions_1039",
+      "AC344_OpenRegression_1033",
+      "AC344_OpenRegression_1039",
+      "AC344_MultiTableFiles_1033",
+      "AC344_MultiTableFiles_1039"
+    ]
+  },
+  {
+    "id": 96426,
+    "name": "Table Data Mgt Tests ori",
+    "testCount": 10,
+    "disabledIsolation": false,
+    "story344Methods": []
+  },
+  {
+    "id": 96463,
+    "name": "Table Data Nav Tests ori",
+    "testCount": 5,
+    "disabledIsolation": false,
+    "story344Methods": []
+  },
+  {
+    "id": 96448,
+    "name": "Table Data Page Tests ori",
+    "testCount": 12,
+    "disabledIsolation": false,
+    "story344Methods": []
+  },
+  {
+    "id": 96406,
+    "name": "Table JSON Export Tests ori",
+    "testCount": 5,
+    "disabledIsolation": false,
+    "story344Methods": []
+  },
+  {
+    "id": 96425,
+    "name": "Table JSON Import Tests ori",
+    "testCount": 7,
+    "disabledIsolation": false,
+    "story344Methods": []
+  },
+  {
+    "id": 96468,
+    "name": "Transform Exec Tests ori",
+    "testCount": 18,
+    "disabledIsolation": false,
+    "story344Methods": []
+  },
+  {
+    "id": 96469,
+    "name": "Transform Verify Tests ori",
+    "testCount": 6,
+    "disabledIsolation": false,
+    "story344Methods": []
+  },
+  {
+    "id": 96442,
+    "name": "Verify Summary Tests ori",
+    "testCount": 8,
+    "disabledIsolation": false,
+    "story344Methods": []
+  },
+  {
+    "id": 96408,
+    "name": "WhoAmI Contract Tests ori",
+    "testCount": 2,
+    "disabledIsolation": false,
+    "story344Methods": []
+  },
+  {
+    "id": 96401,
+    "name": "Workspace Test",
+    "testCount": 27,
+    "disabledIsolation": false,
+    "story344Methods": []
+  }
+]

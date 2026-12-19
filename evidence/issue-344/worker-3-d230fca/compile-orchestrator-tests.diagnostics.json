@@ -1,0 +1,72 @@
+{
+  "project": "orchestrator-tests",
+  "exitCode": 0,
+  "durationSeconds": 23.71,
+  "diagnostics": [
+    {
+      "file": "test/CopyMappingAuthorTestsori.Codeunit.al",
+      "line": 271,
+      "column": 30,
+      "severity": "warning",
+      "code": "AL0432",
+      "message": "Table 'Copy Field Mapping ori' is marked for removal. Reason: Use Copy Field Rule ori; legacy lines are converted by the upgrade for issue #301.. Tag: 28.0.8.0.",
+      "object": "Copy Mapping Author Tests ori"
+    },
+    {
+      "file": "test/DataCopyTestsori.Codeunit.al",
+      "line": 291,
+      "column": 24,
+      "severity": "warning",
+      "code": "AL0432",
+      "message": "Table 'Copy Field Mapping ori' is marked for removal. Reason: Use Copy Field Rule ori; legacy lines are converted by the upgrade for issue #301.. Tag: 28.0.8.0.",
+      "object": "Data Copy Tests ori"
+    },
+    {
+      "file": "test/DataCopyTestsori.Codeunit.al",
+      "line": 448,
+      "column": 24,
+      "severity": "warning",
+      "code": "AL0432",
+      "message": "Table 'Copy Field Mapping ori' is marked for removal. Reason: Use Copy Field Rule ori; legacy lines are converted by the upgrade for issue #301.. Tag: 28.0.8.0.",
+      "object": "Data Copy Tests ori"
+    },
+    {
+      "file": "test/DataCopyTestsori.Codeunit.al",
+      "line": 514,
+      "column": 24,
+      "severity": "warning",
+      "code": "AL0432",
+      "message": "Table 'Copy Field Mapping ori' is marked for removal. Reason: Use Copy Field Rule ori; legacy lines are converted by the upgrade for issue #301.. Tag: 28.0.8.0.",
+      "object": "Data Copy Tests ori"
+    },
+    {
+      "file": "test/DataCopyTestsori.Codeunit.al",
+      "line": 543,
+      "column": 24,
+      "severity": "warning",
+      "code": "AL0432",
+      "message": "Table 'Copy Field Mapping ori' is marked for removal. Reason: Use Copy Field Rule ori; legacy lines are converted by the upgrade for issue #301.. Tag: 28.0.8.0.",
+      "object": "Data Copy Tests ori"
+    },
+    {
+      "file": "test/OverviewNavigationTestsori.Codeunit.al",
+      "line": 312,
+      "column": 32,
+      "severity": "warning",
+      "code": "AL0432",
+      "message": "Page 'Copy Plan Card ori' is marked for removal. Reason: Use Orchestrator.CopyMapping.Preview/Run/Enqueue and Orchestrator.CopyRun.Get instead.. Tag: 28.0.9.0.",
+      "object": "Overview Navigation Tests ori"
+    },
+    {
+      "file": "test/OverviewNavigationTestsori.Codeunit.al",
+      "line": 421,
+      "column": 78,
+      "severity": "warning",
+      "code": "AL0432",
+      "message": "Page 'Copy Plan Card ori' is marked for removal. Reason: Use Orchestrator.CopyMapping.Preview/Run/Enqueue and Orchestrator.CopyRun.Get instead.. Tag: 28.0.9.0.",
+      "object": "Overview Navigation Tests ori"
+    }
+  ],
+  "errors": 0,
+  "warnings": 7
+}

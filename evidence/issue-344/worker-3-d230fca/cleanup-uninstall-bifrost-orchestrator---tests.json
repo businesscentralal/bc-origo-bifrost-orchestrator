@@ -1,0 +1,8 @@
+{
+  "content": [
+    {
+      "type": "text",
+      "text": "{\n  \"action\": \"uninstallAndDeleteExtensionData\",\n  \"packageId\": \"0deeac8e-eaa1-46c2-9f59-da38d9aa586f\",\n  \"statusCode\": 204,\n  \"durationMs\": 681,\n  \"ok\": true,\n  \"body\": null\n}"
+    }
+  ]
+}

@@ -1,0 +1,30 @@
+[
+  {
+    "id": "tests-full-codeunit",
+    "tool": "bc_dev_run_tests",
+    "args": {
+      "mode": "local",
+      "extensionId": "194ecd04-5688-4af6-94bc-732c714251fc",
+      "tenant": "w129-13",
+      "companyName": "CRONUS International Ltd.",
+      "timeoutMs": 1200000,
+      "testCodeunitRange": "96401|96402|96403|96405|96406|96407|96408|96409|96411|96414|96415|96416|96417|96418|96419|96420|96421|96422|96423|96424|96425|96426|96427|96428|96430|96431|96432|96433|96435|96436|96437|96439|96441|96442|96443|96444|96446|96447|96448|96449|96450|96451|96452|96453|96454|96455|96458|96459|96461|96463|96464|96467|96468|96469|96470|96471|96472|96475|96480|96481|96483|96484|96485|96486|96487|96489|96490|96492|96494|96495|96496|96497|96498|96499",
+      "testIsolation": "Codeunit"
+    },
+    "maxOutput": 2500
+  },
+  {
+    "id": "tests-full-disabled",
+    "tool": "bc_dev_run_tests",
+    "args": {
+      "mode": "local",
+      "extensionId": "194ecd04-5688-4af6-94bc-732c714251fc",
+      "tenant": "w129-13",
+      "companyName": "CRONUS International Ltd.",
+      "timeoutMs": 1200000,
+      "testCodeunitRange": "96456|96465|96466|96474|96476|96493",
+      "testIsolation": "Disabled"
+    },
+    "maxOutput": 2500
+  }
+]
