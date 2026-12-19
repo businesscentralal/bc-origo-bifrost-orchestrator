@@ -1,0 +1,6 @@
+{
+  "dataExchDefCode": "@_initial.dataExchDefCode",
+  "storageCode": "@_initial.storageCode",
+  "path": "@_current.path",
+  "process": false
+}

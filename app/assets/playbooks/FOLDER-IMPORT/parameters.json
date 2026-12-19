@@ -1,0 +1,7 @@
+{
+  "storageCode": "YOUR-STORAGE",
+  "path": "",
+  "nameFilter": "*.csv",
+  "dataExchDefCode": "YOUR-CSV-DEF",
+  "copyMappingCode": "YOUR-OPEN-MAPPING"
+}

@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased — #362 (folder import sample / innflutningur möppu)
+- FOLDER-IMPORT lists one connection folder, then imports, atomically copies, removes the parsed entry and deletes each successful file last, with one commit per file. Failed files remain, later files continue, and any failed item makes the run Failed without logging cell values. Use an OPEN mapping for scheduled imports.
+- Listing is capped at 10,000 with `truncated` in its summary. Retained failures are retried first and can fill the cap, delaying later files until an operator fixes or removes them. External deletion is irreversible: a subsequent commit/session failure requires re-import from the producer; there is no compensation.
+- Bilingual sample README and JSON; docs pointer: businesscentralal/bifrost#495. No new object IDs. Regression scenarios extend existing import-chain test codeunit 96466 and fixture 96462 (the test codeunit range is full).
+- is-IS: FOLDER-IMPORT sækir skráalista einnar geymslumöppu og flytur inn, afritar, hreinsar gagnaskiptafærslu og eyðir hverri heppnaðri skrá síðast. Ein staðfesting er gerð á hverja skrá. Bilaðar skrár haldast og næstu skrár eru samt reyndar; ein bilun gerir keyrsluna Failed. Annálar geyma ekki reitagildi. Notið OPEN-vörpun í áætluðum innflutningi.
+- is-IS: Hámarkið er 10.000 skrár og `truncated` sést í samantekt. Bilaðar skrár geta fyllt hámarkið og tafið síðari skrár þar til stjórnandi lagar þær eða fjarlægir. Ytri eyðing er óafturkræf; bregðist staðfesting eða lota eftir hana þarf að sækja skrána aftur frá sendanda. Engin sjálfvirk mótfærsla. Engin ný hlutanúmer; prófanir í 96466/96462.
+
 ## Unreleased — #368 (Bifröst page: execution log with Request Log, table tools in Tools)
 - `Overview Orchestrator ori` (10035538): **Bifrost Orchestrator Setup** and **Bifrost Playbooks** stay under Setup (Playbooks returns to its released place after Orchestrator Setup; actionrefs in `Category_Setup`). New actions `PlaybookExecutionLog` (`addafter(RequestLog)`, actionref in `Category_Messages`), `TableDataTool`, `CopyTablesMappingTool` and the hidden `TableDataWorksheetTool` (`addlast(NavTools)`, actionrefs in `Category_Tools`). AccessByPermission, captions, tooltips and is-IS text are unchanged.
 - The released `Tools` group and its actions (`PlaybookInstances`, `TableData`, `TableDataWorksheet`, `CopyTablesMapping`, the inert `CopyPlans`) stay under Setup, all hidden (`Visible = false`), for AppSource compatibility. No new object IDs.

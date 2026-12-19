@@ -1,6 +1,9 @@
 namespace Origo.Bifrost.Orchestrator.Test;
 
 using Origo.Bifrost;
+#if FOLDER_IMPORT_INTEGRATION
+using Origo.Bifrost.Attachments.Test;
+#endif
 
 /// <summary>Own contract fixture; dispatch always fails so guard tests cannot perform work, except in the commit-group mode (issue #288).</summary>
 codeunit 96462 "Effect Contract Fixture ori" implements "Msg Interface ori", "Msg Contract ori"
@@ -12,6 +15,28 @@ codeunit 96462 "Effect Contract Fixture ori" implements "Msg Interface ori", "Ms
         HasEffect: Boolean;
         CommitGroupMode: Boolean;
         IrreversibleEffect: Boolean;
+#if FOLDER_IMPORT_INTEGRATION
+        FolderDeleteFailure362: Boolean;
+#endif
+
+#if FOLDER_IMPORT_INTEGRATION
+    /// <summary>Enables the #362 middle-file delete refusal in the non-transactional connector.</summary>
+    procedure ConfigureFolderDelete362(Enabled: Boolean)
+    begin
+        FolderDeleteFailure362 := Enabled;
+    end;
+
+    [EventSubscriber(ObjectType::Table, Database::"Copy Exch Target ori", OnAfterInsertEvent, '', false, false)]
+    local procedure FolderTargetInserted362(var Rec: Record "Copy Exch Target ori"; RunTrigger: Boolean)
+    var
+        External: Codeunit "Storage External 282 ori";
+    begin
+        if not FolderDeleteFailure362 or Rec.IsTemporary() then
+            exit;
+        if Rec.Code in ['X362-A', 'X362-B', 'X362-C'] then
+            External.Configure(Rec.Code = 'X362-B', false);
+    end;
+#endif
 
     /// <summary>Sets the complete effect chapter for the next guard call and leaves the commit-group mode.</summary>
     procedure Configure(NewEffectJson: Text; NewHasEffect: Boolean)

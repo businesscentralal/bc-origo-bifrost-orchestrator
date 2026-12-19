@@ -1,0 +1,6 @@
+{
+  "storageCode": "@_initial.storageCode",
+  "path": "@_initial.path",
+  "nameFilter": "@_initial.nameFilter",
+  "maxEntries": 10000
+}
