@@ -206,6 +206,7 @@ codeunit 10035554 "Playbook Effect Guard ori"
                 if not Step."Commit After Step" then
                     CheckFlaggedStep(Step, Problems);
         CheckGroupRules(FirstStep, Problems);
+        CheckRowValueReads(FirstStep."Playbook Code", Problems);
         // Informational notes never refuse a run.
         for Index := Problems.Count() - 1 downto 0 do begin
             Problems.Get(Index, Problem);
@@ -245,10 +246,18 @@ codeunit 10035554 "Playbook Effect Guard ori"
     procedure AddFindings(PlaybookCode: Code[20]; var Findings: JsonArray)
     var
         Step: Record "Playbook Step ori";
+        ProblemStep: Record "Playbook Step ori";
         Verify: Codeunit "Playbook Verify ori";
         Problems: JsonArray;
         Problem: JsonToken;
     begin
+        CheckRowValueReads(PlaybookCode, Problems);
+        foreach Problem in Problems do begin
+            ProblemStep.Get(PlaybookCode, GetInt(Problem, 'stepNo'));
+            Verify.AddFinding(Findings, GetText(Problem, 'severity'), GetInt(Problem, 'stepNo'), GetText(Problem, 'code'),
+                GetText(Problem, 'message'), GetText(Problem, 'nextStep'), ProblemStep.Disabled);
+        end;
+        AddCommittedCopyRunProblems(PlaybookCode, Findings);
         Step.SetRange("Playbook Code", PlaybookCode);
         Step.SetRange("Commit After Step", false);
         if Step.FindSet() then
@@ -260,6 +269,32 @@ codeunit 10035554 "Playbook Effect Guard ori"
                 foreach Problem in Problems do
                     Verify.AddFinding(Findings, GetText(Problem, 'severity'), GetInt(Problem, 'stepNo'), GetText(Problem, 'code'),
                         GetText(Problem, 'message'), GetText(Problem, 'nextStep'), Step.Disabled);
+            until Step.Next() = 0;
+    end;
+
+    /// <summary>A Data Exchange Copy Run with Commit After Step on belongs to no group, so it is not in one transaction with the import: check its binding with no group members.</summary>
+    local procedure AddCommittedCopyRunProblems(PlaybookCode: Code[20]; var Findings: JsonArray)
+    var
+        Step: Record "Playbook Step ori";
+        Verify: Codeunit "Playbook Verify ori";
+        NoMembers: List of [Integer];
+        Problems: JsonArray;
+        Problem: JsonToken;
+    begin
+        Step.SetRange("Playbook Code", PlaybookCode);
+        Step.SetRange("Commit After Step", true);
+        Step.SetRange(Disabled, false);
+        Step.SetRange("Step Kind", Step."Step Kind"::Message);
+        Step.SetRange("Message Type", "Message Type ori"::"Orchestrator.CopyMapping.Run");
+        if Step.FindSet() then
+            repeat
+                if IsDataExchCopyRun(Step) then begin
+                    Clear(Problems);
+                    CheckCopyBinding(Step, 0, NoMembers, Problems);
+                    foreach Problem in Problems do
+                        Verify.AddFinding(Findings, GetText(Problem, 'severity'), GetInt(Problem, 'stepNo'), GetText(Problem, 'code'),
+                            GetText(Problem, 'message'), GetText(Problem, 'nextStep'), Step.Disabled);
+                end;
             until Step.Next() = 0;
     end;
 
@@ -282,6 +317,11 @@ codeunit 10035554 "Playbook Effect Guard ori"
         Codes.Add(ProcessTrueCodeTok);
         Codes.Add(CopyNotAtomicCodeTok);
         Codes.Add(ModeUnresolvedCodeTok);
+        Codes.Add(EntryNotBoundCodeTok);
+        Codes.Add(ImportNotInGroupCodeTok);
+        Codes.Add(EntryNotDeletedCodeTok);
+        Codes.Add(PreviewEnqueueCodeTok);
+        Codes.Add(RowValueReadCodeTok);
         exit(Codes);
     end;
 
@@ -521,6 +561,240 @@ codeunit 10035554 "Playbook Effect Guard ori"
                     end;
                 end;
         end;
+        CheckImportCopyRules(FirstStep, Members, Problems);
+    end;
+
+    // ---- Single-file import (issue #358): the import, the atomic Copy Run on its entry and the entry delete are one group ----
+
+    /// <summary>True when the step is a Copy Run on a Data Exchange mapping (the mapping code is a literal that resolves).</summary>
+    local procedure IsDataExchCopyRun(Step: Record "Playbook Step ori"): Boolean
+    var
+        Mapping: Record "Copy Table Mapping ori";
+        MappingCheck: Codeunit "Copy Mapping Check ori";
+        Request: JsonObject;
+        Token: JsonToken;
+        CodeText: Text;
+    begin
+        if (Step."Step Kind" <> Step."Step Kind"::Message) or (Step."Message Type" <> "Message Type ori"::"Orchestrator.CopyMapping.Run") then
+            exit(false);
+        if not ReadRequest(Step, Request) then
+            exit(false);
+        if not Request.Get('code', Token) then
+            exit(false);
+        if not Token.IsValue() then
+            exit(false);
+        CodeText := Token.AsValue().AsText();
+        if CodeText.Contains('@') then
+            exit(HasEntryNoFilter(Request));
+        if CodeText = '' then
+            exit(false);
+        Mapping.SetLoadFields(Atomic, "Source Kind");
+        Mapping.SetRange(Code, CopyStr(CodeText, 1, MaxStrLen(Mapping.Code)));
+        if not Mapping.FindFirst() then
+            exit(false);
+        exit(MappingCheck.IsDataExch(Mapping));
+    end;
+
+    /// <summary>True when the request's sourceFilter names dataExchEntryNo: a mapping code built at run time is then treated as a Data Exchange mapping.</summary>
+    local procedure HasEntryNoFilter(Request: JsonObject): Boolean
+    var
+        Token: JsonToken;
+        FilterToken: JsonToken;
+    begin
+        if not Request.Get('sourceFilter', Token) then
+            exit(false);
+        if not Token.IsObject() then
+            exit(false);
+        exit(Token.AsObject().Get('dataExchEntryNo', FilterToken));
+    end;
+
+    /// <summary>True when the reference names the entryNo of the step: @N.entryNo or @N.@_iter.entryNo.</summary>
+    local procedure NamesEntryNo(Value: Text): Boolean
+    begin
+        exit(Value.EndsWith('.entryNo'));
+    end;
+
+    /// <summary>The step number a reference such as @20.entryNo or @20.@_iter.entryNo points at; 0 when the value is not a step reference.</summary>
+    local procedure ReferencedStepNo(Value: Text): Integer
+    var
+        StepNo: Integer;
+        Digits: Text;
+    begin
+        if not Value.StartsWith('@') then
+            exit(0);
+        Digits := CopyStr(Value, 2);
+        if Digits.IndexOf('.') <= 1 then
+            exit(0);
+        Digits := CopyStr(Digits, 1, Digits.IndexOf('.') - 1);
+        if not Evaluate(StepNo, Digits) then
+            exit(0);
+        if Format(StepNo) <> Digits then
+            exit(0);
+        exit(StepNo);
+    end;
+
+    local procedure GetRequestValue(Request: JsonObject; Name: Text; var Value: Text): Boolean
+    var
+        Token: JsonToken;
+    begin
+        Value := '';
+        if not Request.Get(Name, Token) then
+            exit(false);
+        if not Token.IsValue() then begin
+            Value := '@';
+            exit(true);
+        end;
+        if not Token.AsValue().IsNull() then
+            Value := Token.AsValue().AsText();
+        exit(true);
+    end;
+
+    /// <summary>Scope 2 (a)-(e) of issue #358: only for a group that holds a Copy Run on a Data Exchange mapping.</summary>
+    local procedure CheckImportCopyRules(FirstStep: Record "Playbook Step ori"; Members: List of [Integer]; var Problems: JsonArray)
+    var
+        Step: Record "Playbook Step ori";
+        StepNo: Integer;
+        Position: Integer;
+        HasExchCopy: Boolean;
+        TypeName: Text;
+    begin
+        foreach StepNo in Members do
+            if Step.Get(FirstStep."Playbook Code", StepNo) then
+                if IsDataExchCopyRun(Step) then
+                    HasExchCopy := true;
+        if not HasExchCopy then
+            exit;
+        foreach StepNo in Members do begin
+            Position += 1;
+            if Step.Get(FirstStep."Playbook Code", StepNo) then
+                if Step."Step Kind" = Step."Step Kind"::Message then begin
+                    TypeName := TypeNameOf(Step."Message Type");
+                    if TypeName in ['Orchestrator.CopyMapping.Preview', 'Orchestrator.CopyMapping.Enqueue'] then
+                        AddProblem(Problems, StepNo, PreviewEnqueueCodeTok, StrSubstNo(PreviewEnqueueMsg, StepNo, TypeName), StrSubstNo(PreviewEnqueueNextTxt, StepNo));
+                    if IsDataExchCopyRun(Step) then
+                        CheckCopyBinding(Step, Position, Members, Problems);
+                end;
+        end;
+    end;
+
+    /// <summary>(a) the Copy Run and the import are one group, (b) the entry is bound to the import member, (c) the entry is deleted later in the group.</summary>
+    local procedure CheckCopyBinding(CopyStep: Record "Playbook Step ori"; CopyPosition: Integer; Members: List of [Integer]; var Problems: JsonArray)
+    var
+        ImportStep: Record "Playbook Step ori";
+        Request: JsonObject;
+        Filter: JsonObject;
+        Token: JsonToken;
+        Value: Text;
+        BoundNo: Integer;
+        ImportPosition: Integer;
+    begin
+        if not ReadRequest(CopyStep, Request) then
+            exit;
+        if not Request.Get('sourceFilter', Token) or not Token.IsObject() then begin
+            AddProblem(Problems, CopyStep."Step No.", EntryNotBoundCodeTok, StrSubstNo(EntryNotBoundMsg, CopyStep."Step No."), StrSubstNo(EntryNextTxt, CopyStep."Step No."));
+            exit;
+        end;
+        Filter := Token.AsObject();
+        if not GetRequestValue(Filter, 'dataExchEntryNo', Value) then begin
+            AddProblem(Problems, CopyStep."Step No.", EntryNotBoundCodeTok, StrSubstNo(EntryNotBoundMsg, CopyStep."Step No."), StrSubstNo(EntryNextTxt, CopyStep."Step No."));
+            exit;
+        end;
+        BoundNo := ReferencedStepNo(Value);
+        if (BoundNo <> 0) and not NamesEntryNo(Value) then begin
+            AddProblem(Problems, CopyStep."Step No.", EntryNotBoundCodeTok, StrSubstNo(EntryNotBoundMsg, CopyStep."Step No."), StrSubstNo(EntryNextTxt, CopyStep."Step No."));
+            exit;
+        end;
+        if BoundNo = 0 then begin
+            if Value.StartsWith('@') then
+                AddInfo(Problems, CopyStep."Step No.", ModeUnresolvedCodeTok, StrSubstNo(EntryUnresolvedMsg, CopyStep."Step No."), StrSubstNo(EntryNextTxt, CopyStep."Step No."))
+            else
+                AddProblem(Problems, CopyStep."Step No.", EntryNotBoundCodeTok, StrSubstNo(EntryNotBoundMsg, CopyStep."Step No."), StrSubstNo(EntryNextTxt, CopyStep."Step No."));
+            exit;
+        end;
+        ImportPosition := Members.IndexOf(BoundNo);
+        if (ImportPosition = 0) or (ImportPosition >= CopyPosition) then begin
+            AddProblem(Problems, CopyStep."Step No.", ImportNotInGroupCodeTok, StrSubstNo(ImportNotInGroupMsg, CopyStep."Step No.", BoundNo), StrSubstNo(ImportNotInGroupNextTxt, CopyStep."Step No.", BoundNo));
+            exit;
+        end;
+        if not ImportStep.Get(CopyStep."Playbook Code", BoundNo) then
+            exit;
+        if not ((ImportStep."Step Kind" = ImportStep."Step Kind"::Message) and IsDataExchangeImport(ImportStep."Message Type")) then begin
+            AddProblem(Problems, CopyStep."Step No.", EntryNotBoundCodeTok, StrSubstNo(EntryNotBoundMsg, CopyStep."Step No."), StrSubstNo(EntryNextTxt, CopyStep."Step No."));
+            exit;
+        end;
+        if not HasLaterEntryDelete(CopyStep."Playbook Code", Members, CopyPosition, BoundNo) then
+            AddProblem(Problems, CopyStep."Step No.", EntryNotDeletedCodeTok, StrSubstNo(EntryNotDeletedMsg, CopyStep."Step No.", BoundNo), StrSubstNo(EntryNotDeletedNextTxt, BoundNo));
+    end;
+
+    local procedure HasLaterEntryDelete(PlaybookCode: Code[20]; Members: List of [Integer]; CopyPosition: Integer; ImportStepNo: Integer): Boolean
+    var
+        Step: Record "Playbook Step ori";
+        Request: JsonObject;
+        Value: Text;
+        Index: Integer;
+    begin
+        for Index := CopyPosition + 1 to Members.Count() do
+            if Step.Get(PlaybookCode, Members.Get(Index)) then
+                if (Step."Step Kind" = Step."Step Kind"::Message) and TypeNameOf(Step."Message Type").StartsWith('DataExchange.Entry.Delete') then
+                    if ReadRequest(Step, Request) then
+                        if GetRequestValue(Request, 'entryNo', Value) then
+                            if (ReferencedStepNo(Value) = ImportStepNo) and NamesEntryNo(Value) then
+                                exit(true);
+        exit(false);
+    end;
+
+    /// <summary>
+    /// (f) in a playbook with a Copy Run on a Data Exchange mapping no step reads row values back: error for DataExchange.Entry.Get and for
+    /// Data.Records.Get of Data Exch. Field (name or 1221); info when the table is a run-time reference.
+    /// </summary>
+    local procedure CheckRowValueReads(PlaybookCode: Code[20]; var Problems: JsonArray)
+    var
+        Step: Record "Playbook Step ori";
+        Request: JsonObject;
+        Value: Text;
+        TypeName: Text;
+        HasExchCopy: Boolean;
+    begin
+        Step.SetRange("Playbook Code", PlaybookCode);
+        Step.SetRange(Disabled, false);
+        Step.SetRange("Step Kind", Step."Step Kind"::Message);
+        if Step.FindSet() then
+            repeat
+                if IsDataExchCopyRun(Step) then
+                    HasExchCopy := true;
+            until (Step.Next() = 0) or HasExchCopy;
+        if not HasExchCopy then
+            exit;
+        Step.FindSet();
+        repeat
+            TypeName := TypeNameOf(Step."Message Type");
+            if TypeName.StartsWith('DataExchange.Entry.Get') then
+                AddProblem(Problems, Step."Step No.", RowValueReadCodeTok, StrSubstNo(RowValueReadMsg, Step."Step No.", TypeName), StrSubstNo(RowValueReadNextTxt, Step."Step No."))
+            else
+                if TypeName = 'Data.Records.Get' then
+                    if ReadRequest(Step, Request) then
+                        if ReadTableKey(Request, Value) then
+                            if (Value = '') or Value.StartsWith('@') then
+                                AddInfo(Problems, Step."Step No.", ModeUnresolvedCodeTok, StrSubstNo(RowValueUnresolvedMsg, Step."Step No."), StrSubstNo(RowValueReadNextTxt, Step."Step No."))
+                            else
+                                if (Value.ToLower() = 'data exch. field') or (Value = '1221') then
+                                    AddProblem(Problems, Step."Step No.", RowValueReadCodeTok, StrSubstNo(RowValueReadMsg, Step."Step No.", TypeName), StrSubstNo(RowValueReadNextTxt, Step."Step No."));
+        until Step.Next() = 0;
+    end;
+
+    /// <summary>Reads the table of a Data.Records.Get request from whichever supported key is present: tableName, tableNumber, tableId or table.</summary>
+    local procedure ReadTableKey(Request: JsonObject; var Value: Text): Boolean
+    begin
+        // AL evaluates every operand of "or", so each key is tried on its own: the first one present wins.
+        if GetRequestValue(Request, 'tableName', Value) then
+            exit(true);
+        if GetRequestValue(Request, 'tableNumber', Value) then
+            exit(true);
+        if GetRequestValue(Request, 'tableId', Value) then
+            exit(true);
+        if GetRequestValue(Request, 'tableNo', Value) then
+            exit(true);
+        exit(GetRequestValue(Request, 'table', Value));
     end;
 
     local procedure AddInfo(var Problems: JsonArray; StepNo: Integer; FindingCode: Text; MessageText: Text; NextStepText: Text)
@@ -620,6 +894,23 @@ codeunit 10035554 "Playbook Effect Guard ori"
         CopyNotAtomicMsg: Label 'Step %1 runs Copy Run that is not atomic, inside a commit group. Only an atomic run can be rolled back with the group.', Comment = '%1 = step no, is-IS=Skref %1 keyrir Copy Run sem er ekki atomic í bókunarhópi. Aðeins atomic keyrsla er afturkölluð með hópnum.';
         CopyUnresolvedMsg: Label 'Step %1: Copy Run is built at run time, so Verify cannot tell if it is atomic. The run refuses a non-atomic run before it writes.', Comment = '%1 = step no, is-IS=Skref %1: Copy Run er byggt upp við keyrslu, svo Verify getur ekki sagt hvort það er atomic. Keyrslan hafnar ekki-atomic keyrslu áður en hún skrifar.';
         CopyNextTxt: Label 'Step %1: set atomic true on the request or on the mapping, or use a Data Exchange source.', Comment = '%1 = step no, is-IS=Skref %1: stilltu atomic true á beiðninni eða vörpuninni, eða notaðu Data Exchange upprunann.';
+        EntryNotBoundCodeTok: Label 'CommitGroupEntryNotBound', Locked = true;
+        ImportNotInGroupCodeTok: Label 'CommitGroupImportNotInGroup', Locked = true;
+        EntryNotDeletedCodeTok: Label 'CommitGroupEntryNotDeleted', Locked = true;
+        PreviewEnqueueCodeTok: Label 'CommitGroupPreviewEnqueue', Locked = true;
+        RowValueReadCodeTok: Label 'CommitGroupRowValueRead', Locked = true;
+        EntryNotBoundMsg: Label 'Step %1: Copy Run on a Data Exchange mapping has a fixed dataExchEntryNo. It must be bound to the entryNo of the import step in the same commit group.', Comment = '%1 = step no, is-IS=Skref %1: Copy Run á gagnaskiptavörpun er með fast dataExchEntryNo. Það þarf að vera tengt við entryNo innlestrarskrefsins í sama bókunarhópi.';
+        EntryUnresolvedMsg: Label 'Step %1: dataExchEntryNo of the Copy Run is built at run time, so Verify cannot tell if it is bound to the import step of this group.', Comment = '%1 = step no, is-IS=Skref %1: dataExchEntryNo í Copy Run er byggt upp við keyrslu, svo Verify getur ekki sagt hvort það er tengt við innlestrarskref þessa hóps.';
+        EntryNextTxt: Label 'Step %1: set sourceFilter.dataExchEntryNo to @N.entryNo, where N is the import step, and list entryNo in the Result Log Paths of that step.', Comment = '%1 = step no, is-IS=Skref %1: stilltu sourceFilter.dataExchEntryNo á @N.entryNo, þar sem N er innlestrarskrefið, og settu entryNo í Result Log Paths þess skrefs.';
+        ImportNotInGroupMsg: Label 'Step %1: Copy Run reads the entry of step %2, but step %2 is not an earlier member of the same commit group. Only the last member of a group has Commit After Step on, so the import, the copy and the entry delete commit together or not at all.', Comment = '%1 = step no, %2 = import step no, is-IS=Skref %1: Copy Run les færslu skrefs %2, en skref %2 er ekki fyrri liður í sama bókunarhópi. Aðeins síðasti liður hóps er með Bóka eftir skref, svo innlestur, afritun og eyðing færslunnar bókast saman eða alls ekki.';
+        ImportNotInGroupNextTxt: Label 'Step %1: put step %2 and the copy in one group: Commit After Step off on every member except the last.', Comment = '%1 = copy step no, %2 = import step no, is-IS=Skref %1: settu skref %2 og afritunina í einn hóp: slökkt á Bóka eftir skref í öllum liðum nema þeim síðasta.';
+        EntryNotDeletedMsg: Label 'Step %1: no later member of the group runs DataExchange.Entry.Delete with entryNo bound to the entry of step %2. The entry would stay after a successful copy.', Comment = '%1 = step no, %2 = import step no, is-IS=Skref %1: enginn síðari liður hópsins keyrir DataExchange.Entry.Delete með entryNo tengt við færslu skrefs %2. Færslan yrði eftir eftir árangursríka afritun.';
+        EntryNotDeletedNextTxt: Label 'Add DataExchange.Entry.Delete with entryNo @%1.entryNo as a member after the Copy Run, inside the same group.', Comment = '%1 = import step no, is-IS=Bættu við DataExchange.Entry.Delete með entryNo @%1.entryNo sem lið á eftir Copy Run, í sama hópi.';
+        PreviewEnqueueMsg: Label 'Step %1 runs %2 in a commit group with a Copy Run on a Data Exchange mapping. It needs its own transaction and cannot run in the group.', Comment = '%1 = step no, %2 = message type, is-IS=Skref %1 keyrir %2 í bókunarhópi með Copy Run á gagnaskiptavörpun. Það þarf eigin færslu og getur ekki keyrt í hópnum.';
+        PreviewEnqueueNextTxt: Label 'Take step %1 out of the group. The atomic Copy Run checks every row before it writes.', Comment = '%1 = step no, is-IS=Taktu skref %1 úr hópnum. Atomic Copy Run athugar allar línur áður en það skrifar.';
+        RowValueReadMsg: Label 'Step %1 runs %2, which returns imported row values. Playbook workspace and step log store responses, so the values would be persisted.', Comment = '%1 = step no, %2 = message type, is-IS=Skref %1 keyrir %2, sem skilar innfluttum línugildum. Vinnusvæði og skrefaskrá geyma svör, svo gildin yrðu varðveitt.';
+        RowValueUnresolvedMsg: Label 'Step %1: the table of Data.Records.Get is built at run time, so Verify cannot tell if it reads Data Exch. Field row values.', Comment = '%1 = step no, is-IS=Skref %1: tafla Data.Records.Get er byggð upp við keyrslu, svo Verify getur ekki sagt hvort það les línugildi úr Data Exch. Field.';
+        RowValueReadNextTxt: Label 'Step %1: remove the step. Read counts from the import and the Copy Run response instead.', Comment = '%1 = step no, is-IS=Skref %1: fjarlægðu skrefið. Lestu fjölda úr svari innlestrar og Copy Run í staðinn.';
         NotMessageCodeTok: Label 'CommitGroupNotMessage', Locked = true;
         LastStepCodeTok: Label 'CommitGroupLastStep', Locked = true;
         ExplicitNextStepCodeTok: Label 'CommitGroupExplicitNextStep', Locked = true;

@@ -287,7 +287,7 @@ codeunit 96466 "Playbook Import Chain ori"
         CopyRun.FindFirst();
         Assert.AreEqual(CopyRun.Status::Completed, CopyRun.Status, 'Run Completed');
         Assert.AreEqual(3, CopyRun.Inserted, 'Inserted');
-        AssertMarkers('CGI0|CGB0');
+        AssertMarkers('CGI0|CGD0|CGB0');
         ExchCleanup361();
     end;
 
@@ -329,7 +329,7 @@ codeunit 96466 "Playbook Import Chain ori"
         CopyRun.FindFirst();
         Assert.IsTrue(CopyRun.Atomic, 'The run is atomic');
         Assert.AreEqual(CopyRun.Status::Completed, CopyRun.Status, 'Run Completed');
-        AssertMarkers('CGI0|CGB0');
+        AssertMarkers('CGI0|CGD0|CGB0');
         ExchCleanup361();
     end;
 
@@ -400,13 +400,15 @@ codeunit 96466 "Playbook Import Chain ori"
         MappingId361 := Mapping.ID;
         GroupFixture.SetCommitGroupWrite(false);
         Lib.CreatePlaybook(CommitGroupCodeTok);
-        Lib.AddStep(CommitGroupCodeTok, 30, "Playbook Step Type ori"::Action, "Message Type ori"::"Test.Orchestrator.CommitGroupWrite", '{"mode":"write","source":"CGI","item":"0","exchDef":"T353X361"}', 0, '', 0);
+        Lib.AddStep(CommitGroupCodeTok, 30, "Playbook Step Type ori"::Action, "Message Type ori"::"DataExchange.Import.Test", '{"mode":"write","source":"CGI","item":"0","exchDef":"T353X361"}', 0, '', 0);
         Lib.AddStep(CommitGroupCodeTok, 40, "Playbook Step Type ori"::Action, "Message Type ori"::"Orchestrator.CopyMapping.Run", '{"code":"T361M","sourceFilter":{"dataExchEntryNo":"@30.entryNo"}}', 0, '', 0);
+        Lib.AddStep(CommitGroupCodeTok, 45, "Playbook Step Type ori"::Action, "Message Type ori"::"DataExchange.Entry.Delete.Test", '{"mode":"write","source":"CGD","item":"0","entryNo":"@30.entryNo"}', 0, '', 0);
         if not CompleteGroup then
             FailOn := '0';
         Lib.AddStep(CommitGroupCodeTok, 50, "Playbook Step Type ori"::Action, "Message Type ori"::"Test.Orchestrator.CommitGroupWrite", StrSubstNo(SingleTemplateTok, 'CGB', FailOn), 0, '', 0);
         SetFlag(30);
         SetFlag(40);
+        SetFlag(45);
         Step.Get(CommitGroupCodeTok, 30);
         Step."Result Log Paths" := 'entryNo';
         Step.Modify();
