@@ -4,6 +4,8 @@ using Origo.Bifrost;
 using System.Automation;
 using System.IO;
 using System.Reflection;
+using System.Security.AccessControl;
+using System.Security.User;
 using System.Text;
 using System.Utilities;
 
@@ -14,6 +16,7 @@ codeunit 10035565 "Copy Mapping Check ori"
 
     var
         CopyMsgCommon: Codeunit "Copy Msg Common ori";
+        Parameters: Codeunit "Copy Parameters ori";
         ClassificationRaised: Boolean;
         ClassificationFailed: Boolean;
         ClassificationTableNo: Integer;
@@ -321,6 +324,7 @@ codeunit 10035565 "Copy Mapping Check ori"
 
     local procedure ValidateHeaderConfiguration(var Mapping: Record "Copy Table Mapping ori")
     begin
+        CheckPostingConfiguration(Mapping);
         ValidateDataExchHeader(Mapping);
         CheckTable(Mapping."Source Table ID", false);
         CheckTable(Mapping."Destination Table ID", true);
@@ -330,6 +334,46 @@ codeunit 10035565 "Copy Mapping Check ori"
         ValidateMatchFields(Mapping);
         ValidateTree(Mapping);
         ValidateView(Mapping);
+    end;
+
+    /// <summary>Rechecks posting constraints at save and run time; neither defaults nor an atomic override may weaken them.</summary>
+    internal procedure CheckPostingConfiguration(Mapping: Record "Copy Table Mapping ori")
+    var
+        TempPermission: Record "Expanded Permission" temporary;
+        UserPermissions: Codeunit "User Permissions";
+        PermissionType: Option "Table Data","Table",,"Report",,"Codeunit","XMLport",MenuSuite,"Page","Query","System";
+    begin
+        if not Mapping."Delete Source After Copy" then
+            exit;
+        if IsDataExch(Mapping) or not Mapping.Atomic or (Mapping."Source Table ID" = Mapping."Destination Table ID") or
+            not (Mapping."Source Read Isolation" in [Mapping."Source Read Isolation"::Default, Mapping."Source Read Isolation"::UpdLock])
+        then
+            CopyMsgCommon.RaiseCode('DeleteSourceNotAllowed', '');
+        // Deleting a source is a write: apply the same protected-table deny list as target writes.
+        CheckTable(Mapping."Source Table ID", true);
+        PermissionType := PermissionType::"Table Data";
+        TempPermission := UserPermissions.GetEffectivePermission(PermissionType, Mapping."Source Table ID");
+        if TempPermission."Delete Permission" <> TempPermission."Delete Permission"::Yes then
+            CopyMsgCommon.RaiseCode('Policy', '');
+    end;
+
+    /// <summary>Applies the chosen isolation to source reads; Preview always uses a non-locking committed read.</summary>
+    internal procedure SetSourceIsolation(Mapping: Record "Copy Table Mapping ori"; var Source: RecordRef; Preview: Boolean)
+    begin
+        Source.ReadIsolation := IsolationLevel::ReadCommitted;
+        if Preview then
+            exit;
+        case Mapping."Source Read Isolation" of
+            Mapping."Source Read Isolation"::Default:
+                if Mapping."Delete Source After Copy" then
+                    Source.ReadIsolation := IsolationLevel::UpdLock;
+            Mapping."Source Read Isolation"::ReadCommitted:
+                Source.ReadIsolation := IsolationLevel::ReadCommitted;
+            Mapping."Source Read Isolation"::RepeatableRead:
+                Source.ReadIsolation := IsolationLevel::RepeatableRead;
+            Mapping."Source Read Isolation"::UpdLock:
+                Source.ReadIsolation := IsolationLevel::UpdLock;
+        end;
     end;
 
     internal procedure IsDataExch(Mapping: Record "Copy Table Mapping ori"): Boolean
@@ -521,6 +565,8 @@ codeunit 10035565 "Copy Mapping Check ori"
             (Mapping."Validate Fields" <> Previous."Validate Fields") or
             (Mapping."Run Insert Trigger" <> Previous."Run Insert Trigger") or
             (Mapping.Atomic <> Previous.Atomic) or
+            (Mapping."Delete Source After Copy" <> Previous."Delete Source After Copy") or
+            (Mapping."Source Read Isolation" <> Previous."Source Read Isolation") or
             (Mapping."Run Modify Trigger" <> Previous."Run Modify Trigger"));
     end;
 
@@ -562,6 +608,11 @@ codeunit 10035565 "Copy Mapping Check ori"
         if not Target.FieldExist(Rule."Destination Field ID") then
             Error(RuleErr, Target.Number, Rule."Destination Field ID", Rule.Transform.AsInteger());
         TargetField := Target.Field(Rule."Destination Field ID");
+        if Rule."Value Source" = Rule."Value Source"::Parameter then begin
+            if not Parameters.IsIdentifier(Rule."Parameter Name") or (Rule."Source Field ID" <> 0) then
+                CopyMsgCommon.RaiseCode('ParameterUnknown', Rule."Parameter Name");
+            SourceField := Parameters.MetadataField(Rule, TargetField, Buffer);
+        end else
         if Rule."Source Field ID" <> 0 then
             if IsDataExch(Mapping) then begin
                 if Rule.Transform = Rule.Transform::ParentKey then
@@ -595,7 +646,7 @@ codeunit 10035565 "Copy Mapping Check ori"
     begin
         Target := TargetField.Record();
         ValidateRulePolicy(Rule, SourceField, TargetField);
-        if (Rule."Source Field ID" = 0) and
+        if (Rule."Source Field ID" = 0) and (Rule."Value Source" <> Rule."Value Source"::Parameter) and
             not (Rule.Transform in [Rule.Transform::Constant, Rule.Transform::GenerateGuid, Rule.Transform::AutoIncrement,
                 Rule.Transform::ParentKey, Rule.Transform::CurrentDateTime, Rule.Transform::CompanyName])
         then
@@ -607,7 +658,7 @@ codeunit 10035565 "Copy Mapping Check ori"
                 begin
                     if not CompatibleTypes(SourceField, TargetField) then
                         Error(RuleErr, Target.Number, TargetField.Number, Rule.Transform.AsInteger());
-                    if IsText(SourceField) and not DataExchSource and (SourceField.Length > TargetField.Length) then
+                    if IsText(SourceField) and not DataExchSource and (Rule."Value Source" <> Rule."Value Source"::Parameter) and (SourceField.Length > TargetField.Length) then
                         Error(RuleErr, Target.Number, TargetField.Number, Rule.Transform.AsInteger());
                     if (Rule.Transform = Rule.Transform::Trim) and not IsText(SourceField) then
                         Error(RuleErr, Target.Number, TargetField.Number, Rule.Transform.AsInteger());
@@ -740,6 +791,11 @@ codeunit 10035565 "Copy Mapping Check ori"
         if not Target.FieldExist(Rule."Destination Field ID") then
             Error(RuleErr, Target.Number, Rule."Destination Field ID", Rule.Transform.AsInteger());
         TargetField := Target.Field(Rule."Destination Field ID");
+        if Rule."Value Source" = Rule."Value Source"::Parameter then begin
+            if not Parameters.IsIdentifier(Rule."Parameter Name") or (Rule."Source Field ID" <> 0) then
+                CopyMsgCommon.RaiseCode('ParameterUnknown', Rule."Parameter Name");
+            SourceField := Parameters.MetadataField(Rule, TargetField, Buffer);
+        end else
         if Rule."Source Field ID" <> 0 then
             if IsDataExch(Mapping) then begin
                 if Rule.Transform = Rule.Transform::ParentKey then

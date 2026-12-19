@@ -4,6 +4,8 @@
 /// </summary>
 namespace Origo.Bifrost.Orchestrator;
 
+using Origo.Bifrost;
+
 codeunit 10035617 "Playbook Verify Step ori"
 {
     Access = Internal;
@@ -31,6 +33,7 @@ codeunit 10035617 "Playbook Verify Step ori"
                 UnsupportedKindErr, UnsupportedKindErr, Step.Disabled);
             exit;
         end;
+        CheckPostingCopy(Step, Findings);
         CheckMessageType(Step, Findings);
         CheckSuccessCondition(Step, Findings);
         CheckNextSteps(Step, Findings);
@@ -39,6 +42,62 @@ codeunit 10035617 "Playbook Verify Step ori"
         CheckSourceGuard(Step, Findings);
         CheckUnsafeWrite(Step, Findings);
         CheckAskForEach(Step, Verify.GetAskCheckTypeName(Step."Message Type"), Findings);
+    end;
+
+    local procedure CheckPostingCopy(Step: Record "Playbook Step ori"; var Findings: JsonArray)
+    var
+        Mapping: Record "Copy Table Mapping ori";
+        Previous: Record "Playbook Step ori";
+        Verify: Codeunit "Playbook Verify ori";
+        MappingCheck: Codeunit "Copy Mapping Check ori";
+        Request: JsonObject;
+        Token: JsonToken;
+        MappingId: Guid;
+        InGroup: Boolean;
+        Atomic: Boolean;
+        PostingErr: Label 'Step %1 deletes copied source rows and must be an atomic member of a Commit After Step group.', Comment = '%1 = step no, is-IS=Skref %1 eyðir afrituðum upprunafærslum og verður að vera heildarkeyrsluhluti í hópi með Bóka eftir skref.';
+        PostingNextLbl: Label 'Put parent copies before child copies in one group. Turn Commit After Step off except on its last member and keep every deleting copy atomic.', Comment = 'is-IS=Settu foreldraafritun á undan barnaafritun í einum hópi. Slökktu á Bóka eftir skref nema á síðasta hluta og hafðu alla afritun með eyðingu sem heildarkeyrslu.';
+    begin
+        if Step."Message Type" <> "Message Type ori"::"Orchestrator.CopyMapping.Run" then
+            exit;
+        if not Request.ReadFrom(Step.GetRequestTemplate()) then
+            exit;
+        Mapping.SetLoadFields("Delete Source After Copy", Atomic, SystemModifiedBy);
+        Mapping.SetRange(SystemModifiedBy, MappingCheck.GetCallerUserSecurityId());
+        if Request.Get('code', Token) then begin
+            if not Token.IsValue() then
+                exit;
+            Mapping.SetRange(Code, CopyStr(Token.AsValue().AsText(), 1, MaxStrLen(Mapping.Code)));
+            if not Mapping.FindFirst() then
+                exit;
+        end else begin
+            if not Request.Get('id', Token) then
+                exit;
+            if not Token.IsValue() then
+                exit;
+            if not Evaluate(MappingId, Token.AsValue().AsText()) then
+                exit;
+            if not Mapping.Get(MappingId) then
+                exit;
+            if Mapping.SystemModifiedBy <> MappingCheck.GetCallerUserSecurityId() then
+                exit;
+        end;
+        if not Mapping."Delete Source After Copy" then
+            exit;
+        Atomic := Mapping.Atomic;
+        if Request.Get('atomic', Token) then
+            if Token.IsValue() then
+                Atomic := Token.AsValue().AsText() = 'true';
+        InGroup := not Step."Commit After Step";
+        Previous.SetRange("Playbook Code", Step."Playbook Code");
+        Previous.SetRange(Disabled, false);
+        Previous.SetFilter("Step No.", '<%1', Step."Step No.");
+        Previous.SetLoadFields("Commit After Step");
+        if Previous.FindLast() then
+            InGroup := InGroup or not Previous."Commit After Step";
+        if not InGroup or not Atomic then
+            Verify.AddFinding(Findings, Verify.ErrorSeverity(), Step."Step No.", 'CopyDeleteRequiresGroup',
+                StrSubstNo(PostingErr, Step."Step No."), PostingNextLbl, Step.Disabled);
     end;
 
     local procedure CheckTransform(Step: Record "Playbook Step ori"; var Findings: JsonArray)

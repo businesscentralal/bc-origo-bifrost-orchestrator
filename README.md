@@ -834,3 +834,9 @@ Enable the repository pre-commit hook once per clone with
 `git config core.hooksPath .githooks` (requires Node.js). The hook checks the entire
 staged AL source, including partially staged files, and rejects corrupt text before
 commit. Run its regression tests with `node --test tools/check-al-encoding.test.cjs`.
+
+### Posting with Copy Table
+
+An atomic Table mapping can copy and then delete its source rows. Set **Delete Source After Copy** and leave **Source Read Isolation** at Default (UpdLock for posting), or choose UpdLock explicitly. Run and Preview accept named scalar parameters through field rules whose Value Source is Parameter. Dates use ISO `yyyy-MM-dd`; missing, unused or wrongly typed parameters refuse before that mapping writes, naming the parameter without its value.
+
+For multiple tables, put parent mappings before child mappings in one Commit After Step group. Every copy finishes before source deletion runs in reverse member order and the group commits once. A failure rolls the group back. A Commit in another app subscriber is outside that guarantee: rows written before that commit remain if a later operation fails. Preview reports `wouldDelete` without deleting or holding update locks. Enqueue and Data Exchange sources cannot delete. Native delete permissions and the existing protected-table checks still apply.

@@ -44,6 +44,12 @@ page 10035613 "Copy Table Mapping Card ori"
                 {
                     ApplicationArea = All;
                 }
+                field("Delete Source After Copy"; Rec."Delete Source After Copy")
+                {
+                }
+                field("Source Read Isolation"; Rec."Source Read Isolation")
+                {
+                }
                 field("Match Strategy"; Rec."Match Strategy")
                 {
                     ApplicationArea = All;

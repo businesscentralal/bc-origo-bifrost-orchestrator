@@ -114,6 +114,23 @@ table 10035541 "Copy Field Rule ori"
             Caption = 'False Values', Comment = 'is-IS=Gildi fyrir ósatt';
             ToolTip = 'Specifies a comma list of tokens that mean false. Empty uses 0,false,no,nei.', Comment = 'is-IS=Tilgreinir kommulista af táknum sem þýða ósatt. Autt notar 0,false,no,nei.';
         }
+        field(20; "Value Source"; Enum "Copy Value Source ori")
+        {
+            Caption = 'Value Source', Comment = 'is-IS=Uppruni gildis';
+            ToolTip = 'Specifies whether the value comes from a source field or a run parameter.', Comment = 'is-IS=Tilgreinir hvort gildið kemur úr upprunareit eða keyrsluviðfangi.';
+            trigger OnValidate()
+            begin
+                if "Value Source" = "Value Source"::Parameter then
+                    "Source Field ID" := 0
+                else
+                    "Parameter Name" := '';
+            end;
+        }
+        field(21; "Parameter Name"; Text[100])
+        {
+            Caption = 'Parameter Name', Comment = 'is-IS=Heiti viðfangs';
+            ToolTip = 'Specifies the case-insensitive parameter name supplied by the caller or playbook. Parameter values are never included in refusals.', Comment = 'is-IS=Tilgreinir heiti viðfangs frá kallanda eða leikbók án tillits til hástafa. Gildi viðfanga birtast aldrei í höfnunum.';
+        }
     }
     keys
     {
@@ -153,13 +170,15 @@ table 10035541 "Copy Field Rule ori"
     local procedure IsComplete(): Boolean
     begin
         exit(("Destination Field ID" <> 0) and (("Source Field ID" <> 0) or
+            ("Value Source" = "Value Source"::Parameter) or
             (Transform in [Transform::Constant, Transform::GenerateGuid, Transform::AutoIncrement,
                 Transform::ParentKey, Transform::CurrentDateTime, Transform::CompanyName])));
     end;
 
     local procedure ConfigurationChanged(Previous: Record "Copy Field Rule ori"): Boolean
     begin
-        exit(("Source Field ID" <> Previous."Source Field ID") or (Transform <> Previous.Transform) or
+        exit(("Value Source" <> Previous."Value Source") or ("Parameter Name" <> Previous."Parameter Name") or
+            ("Source Field ID" <> Previous."Source Field ID") or (Transform <> Previous.Transform) or
             ("Argument 1" <> Previous."Argument 1") or ("Argument 2" <> Previous."Argument 2") or
             ("Argument 3" <> Previous."Argument 3") or ("Value Map Code" <> Previous."Value Map Code") or
             ("BC Transformation Rule" <> Previous."BC Transformation Rule") or
