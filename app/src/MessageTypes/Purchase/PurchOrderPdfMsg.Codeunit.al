@@ -82,6 +82,7 @@ codeunit 10035625 "Purch Order Pdf Msg ori" implements "Msg Interface ori", "Msg
         Parameters.Add(ContractMgt.Parameter('orderId', 'string', false, 'The SystemId or the No. of the purchase order.'));
         Parameters.Add(ContractMgt.Parameter('documentNo', 'string', false, 'Same as orderNo, for callers that use the generic document keys.'));
         Parameters.Add(ContractMgt.Parameter('documentId', 'string', false, 'Same as orderId, for callers that use the generic document keys.'));
+        Parameters.Add(ContractMgt.Parameter('output', 'string', false, 'Optional. inline (default) returns the PDF in the response; staged saves it to Blob Staging and answers stagingId, contentType, fileName and byteSize without the file. Case-insensitive. Chain it with @N.stagingId through Result Log Paths.'));
         exit(true);
     end;
 
@@ -92,6 +93,11 @@ codeunit 10035625 "Purch Order Pdf Msg ori" implements "Msg Interface ori", "Msg
     begin
         Parts.AddResponseField(Fields, 'binary', 'binary', 'The PDF file of the purchase order itself, not JSON. A client such as MCP hands it on as base64.');
         Parts.AddResponseField(Fields, 'datacontenttype', 'string', 'application/pdf with a quoted name parameter containing PurchaseOrder-<SystemId>.pdf. The SystemId is lowercase without braces; this stable filename contains no unsafe document-number characters. Playbooks expose the same MIME value as contentType.');
+        Parts.AddResponseField(Fields, 'staged', 'boolean', 'Only with output staged: true. The answer is JSON and carries no PDF content.');
+        Parts.AddResponseField(Fields, 'stagingId', 'string', 'Only with output staged: the Blob Staging ID, a lowercase GUID without braces. Use @N.stagingId in a later playbook step.');
+        Parts.AddResponseField(Fields, 'contentType', 'string', 'Only with output staged: application/pdf.');
+        Parts.AddResponseField(Fields, 'fileName', 'string', 'Only with output staged: PurchaseOrder-<SystemId>.pdf, the SystemId lowercase without braces.');
+        Parts.AddResponseField(Fields, 'byteSize', 'integer', 'Only with output staged: the size of the saved PDF in bytes.');
         Response := Parts.Response(Fields, 'application/pdf');
         exit(true);
     end;
@@ -111,6 +117,12 @@ codeunit 10035625 "Purch Order Pdf Msg ori" implements "Msg Interface ori", "Msg
             'Two of subject, orderNo, orderId, documentNo and documentId point at different orders.', 'Send one identifier, or identifiers of the same order.'));
         Errors.Add(ContractMgt.ErrorEntry("Bifrost Error Code ori"::PreconditionFailed, 'No report is set up for Report Selections usage P.Order.',
             'Neither Report Selections nor the vendor''s document layouts name a report for the purchase order.', 'Set up a purchase order report in Report Selection - Purchase, usage Order.'));
+        Errors.Add(ContractMgt.ErrorEntry("Bifrost Error Code ori"::InvalidParameter, 'Unsupported output "<value>". Use inline or staged.',
+            'output is not inline or staged (any case), or is not text. Nothing is rendered or printed.', 'Send output inline or staged, or leave output out.'));
+        Errors.Add(ContractMgt.ErrorEntry("Bifrost Error Code ori"::PreconditionFailed, 'The rendered file is <n> bytes, more than the <limit> bytes that can be saved. Nothing was saved.',
+            'output staged and the PDF is above 25 MB. The report already ran when this is refused.', 'Leave output out or send output inline to get the PDF in the response.'));
+        Errors.Add(ContractMgt.ErrorEntry("Bifrost Error Code ori"::BusinessCentralError, 'The PDF is empty and was not saved.',
+            'output staged and the report produced no bytes. No staging row is written.', 'Check the report selection of the document and the report layout.'));
         Parts.AddRuntimeError(Errors, 'The report fails while rendering, for example a layout error.', 'Read the text and correct the report layout or the order.');
         exit(true);
     end;
@@ -118,7 +130,7 @@ codeunit 10035625 "Purch Order Pdf Msg ori" implements "Msg Interface ori", "Msg
     procedure GetEffect(var Effect: JsonObject): Boolean
     begin
         Effect.Add('effect', 'write');
-        Effect.Add('changes', 'Increases No. Printed on the purchase order and, when an interaction template is set up for purchase orders, writes an interaction log entry for the vendor''s contact: the standard report does both. The standard report stores a Purchase Header Archive version only when its Archive Document option is on. This call does not open the request page, so that option stays off and the standard report does not archive the order. A Purchase Header Archive version cannot be removed over MCP. A replacement report may still archive. Saving the PDF commits the work done so far, so the call cannot run inside a larger transaction that is rolled back.');
+        Effect.Add('changes', 'With output staged it also writes one Blob Staging row, owned by the calling user and company, that Foundation expires. Increases No. Printed on the purchase order and, when an interaction template is set up for purchase orders, writes an interaction log entry for the vendor''s contact: the standard report does both. The standard report stores a Purchase Header Archive version only when its Archive Document option is on. This call does not open the request page, so that option stays off and the standard report does not archive the order. A Purchase Header Archive version cannot be removed over MCP. A replacement report may still archive. Saving the PDF commits the work done so far, so the call cannot run inside a larger transaction that is rolled back.');
         Effect.Add('idempotent', false);
         exit(true);
     end;
@@ -155,6 +167,7 @@ codeunit 10035625 "Purch Order Pdf Msg ori" implements "Msg Interface ori", "Msg
         Parts: Codeunit "Orch B2 Contract Parts ori";
     begin
         Parts.Example(Examples, 'Print a purchase order', '{"type":"Purchase.Order.Pdf","data":{"orderNo":"106001"}}', '{"contentType":"application/pdf; name=\"PurchaseOrder-00000000-0000-0000-0000-000000000001.pdf\"","size":45120,"base64":"<base64>"}');
+        Parts.Example(Examples, 'Stage a purchase order', '{"type":"Purchase.Order.Pdf","data":{"orderNo":"106001","output":"staged"}}', '{"staged":true,"stagingId":"<guid>","contentType":"application/pdf","byteSize":4096,"fileName":"PurchaseOrder-<systemId>.pdf"}');
         Parts.Example(Examples, 'Unknown order', '{"type":"Purchase.Order.Pdf","data":{"orderNo":"NOSUCHORDER"}}', '{"status":"Error","code":"RecordNotFound","parameter":"orderNo","received":"NOSUCHORDER"}');
         exit(true);
     end;
@@ -169,7 +182,8 @@ codeunit 10035625 "Purch Order Pdf Msg ori" implements "Msg Interface ori", "Msg
 
     procedure GetNotes(var Notes: Text): Boolean
     begin
-        Notes := 'subject and the keys under data (orderNo, orderId, documentNo, documentId) are all tried: a value that looks like a GUID is read as the SystemId, anything else as the No. ' +
+        Notes := 'output (inline by default, or staged): staged saves the PDF to Blob Staging and answers staged, stagingId, contentType, fileName and byteSize without the file; in a playbook, list stagingId in Result Log Paths and use @N.stagingId in Email.Draft.Set attachments or Data.Content.Convert. An invalid output is refused before the report runs. A PDF above 25 MB or an empty PDF is refused and nothing is saved. ' +
+            'subject and the keys under data (orderNo, orderId, documentNo, documentId) are all tried: a value that looks like a GUID is read as the SystemId, anything else as the No. ' +
             'Only purchase documents of type Order are found. Two identifiers that name different orders are refused with ConflictingIdentifiers. ' +
             'The success MIME type carries name="PurchaseOrder-<SystemId>.pdf"; callers may use that filename when saving the unchanged binary PDF. Only the Success answer is a PDF; an error answer is JSON (text/json). The same read permission on Purchase Header is required as for reading the order. ' +
             'Saving the PDF commits the work done so far, so the call cannot run inside a larger transaction that is rolled back. ' +
@@ -188,7 +202,9 @@ codeunit 10035625 "Purch Order Pdf Msg ori" implements "Msg Interface ori", "Msg
         PurchaseHeader: Record "Purchase Header";
         ReportSelections: Record "Report Selections";
         TempBlob: Codeunit "Temp Blob";
+        ReportMsgHandler: Codeunit "Report Msg Handler ori";
         RecRef: RecordRef;
+        Staged: Boolean;
     begin
         Argument.AssertVersion1();
         Argument.AssertIsLicensed();
@@ -207,9 +223,21 @@ codeunit 10035625 "Purch Order Pdf Msg ori" implements "Msg Interface ori", "Msg
             exit;
         end;
 
+        // Refuse a bad output value before the report runs: printing raises No. Printed.
+        Staged := ReportMsgHandler.ParseOutputMode(Argument, Argument.GetRequestJson());
+
         // The purchase order report prints every record in its filter; print exactly this order.
         PurchaseHeader.SetRecFilter();
         ReportSelections.GetPdfReportForVend(TempBlob, Enum::"Report Selection Usage"::"P.Order", PurchaseHeader, PurchaseHeader."Buy-from Vendor No.");
+        ReportMsgHandler.OnAfterDocumentPdfRendered(StagingSourceTok, TempBlob);
+        if Staged then begin
+            if TempBlob.Length() = 0 then begin
+                Argument.RespondWithError("Bifrost Error Code ori"::BusinessCentralError, EmptyPdfErr, 'output', PurchaseHeader."No.", PdfExpectedTxt, EmptyPdfNextStepTxt);
+                exit;
+            end;
+            ReportMsgHandler.StageDocumentPdf(Argument, TempBlob, 'PurchaseOrder-' + Format(PurchaseHeader.SystemId, 0, 4).ToLower() + '.pdf', StagingSourceTok);
+            exit;
+        end;
         Argument.SetResponsePdf(TempBlob);
         // Keep the PDF bytes and expose its filename through the response MIME metadata.
         Argument."Content Type" := CopyStr('application/pdf; name="PurchaseOrder-' + Format(PurchaseHeader.SystemId, 0, 4).ToLower() + '.pdf"', 1, MaxStrLen(Argument."Content Type"));
@@ -308,6 +336,10 @@ codeunit 10035625 "Purch Order Pdf Msg ori" implements "Msg Interface ori", "Msg
     end;
 
     var
+        StagingSourceTok: Label 'Purchase.Order.Pdf', Locked = true;
+        EmptyPdfErr: Label 'The purchase order PDF is empty and was not saved.', Comment = 'is-IS=PDF-skjal innkaupapöntunarinnar er tómt og var ekki vistað.';
+        PdfExpectedTxt: Label 'A report for Report Selections usage P.Order that produces a PDF', Comment = 'is-IS=Skýrsla fyrir notkunina P.Order í skýrsluvali sem skilar PDF-skjali';
+        EmptyPdfNextStepTxt: Label 'Check the purchase order report in Report Selection - Purchase and its layout, or send output inline.', Comment = 'is-IS=Athugaðu innkaupapöntunarskýrsluna í Skýrsluvali - Innkaup og útlit hennar, eða sendu output inline.';
         PermissionDeniedErr: Label 'Read permission denied for purchase orders.', Comment = 'is-IS=Lesheimild vantar fyrir innkaupapantanir.';
         PermissionNextStepTxt: Label 'Ask an administrator to grant read access to Purchase Header.', Comment = 'is-IS=Biddu kerfisstjóra um lesheimild fyrir Purchase Header.';
         MissingOrderErr: Label 'No purchase order was named. Send the order No. or SystemId.', Comment = 'is-IS=Engin innkaupapöntun var tilgreind. Sendu númer eða SystemId pöntunarinnar.';

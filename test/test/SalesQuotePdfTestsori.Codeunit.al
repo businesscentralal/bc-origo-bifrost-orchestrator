@@ -4,6 +4,7 @@ using Microsoft.Inventory.Item;
 using Microsoft.Sales.Customer;
 using Microsoft.Sales.Document;
 using Origo.Bifrost;
+using Origo.Bifrost.Orchestrator;
 using System.TestLibraries.Utilities;
 using System.Text;
 using System.Utilities;
@@ -16,6 +17,7 @@ codeunit 96471 "Sales Quote Pdf Tests ori"
 {
     Subtype = Test;
     TestPermissions = Disabled;
+    EventSubscriberInstance = Manual;
 
     var
         Assert: Codeunit "Library Assert";
@@ -452,5 +454,316 @@ codeunit 96471 "Sales Quote Pdf Tests ori"
                 SalesLine.DeleteAll(true);
                 SalesHeader.Delete(true);
             end;
+    end;
+
+    var
+        Seam: Codeunit "Sales Quote Pdf Tests ori";
+        Handler: Codeunit "Report Msg Handler ori";
+        RenderedBase64: Text;
+        RenderCount: Integer;
+        EmptyRender: Boolean;
+        MaxStagedOverride: Integer;
+
+    /// <summary>AC02: output staged answers staged, stagingId, contentType, fileName and byteSize and no inline content.</summary>
+    [Test]
+    procedure Scenario_AC02_QuoteStaged()
+    var
+        TempArgument: Record "Message Argument ori" temporary;
+        DocId: Guid;
+        DocNo: Code[20];
+    begin
+        CreateDoc(DocId, DocNo);
+        StartSeam();
+        RunRequest(TempArgument, '{"quoteNo":"' + DocNo + '","output":"staged"}');
+        StopSeam();
+        AssertStagedAnswer(TempArgument, DocId);
+        DeleteStaged(TempArgument);
+        DeleteDoc(DocNo);
+    end;
+
+    /// <summary>AC05: the staged bytes read back through Blob Staging equal the render; Source is the message type name.</summary>
+    [Test]
+    procedure Scenario_AC05_QuoteReadback()
+    var
+        TempArgument: Record "Message Argument ori" temporary;
+        BlobStaging: Codeunit "Blob Staging ori";
+        BlobStagingRef: RecordRef;
+        TempBlob: Codeunit "Temp Blob";
+        Base64Convert: Codeunit "Base64 Convert";
+        StagedIn: InStream;
+        StagingId: Guid;
+        ContentType: Text;
+        FileName: Text;
+        DocId: Guid;
+        DocNo: Code[20];
+    begin
+        CreateDoc(DocId, DocNo);
+        StartSeam();
+        RunRequest(TempArgument, '{"quoteNo":"' + DocNo + '","output":"staged"}');
+        StopSeam();
+        Evaluate(StagingId, ResponseValue(TempArgument, 'stagingId'));
+        Assert.IsTrue(BlobStaging.Exists(StagingId), 'The staging row exists for the caller');
+        Assert.IsTrue(RenderedBase64 <> '', 'The render was observed');
+        Assert.IsTrue(BlobStaging.Read(StagingId, TempBlob, ContentType, FileName), 'The staged bytes can be read');
+        TempBlob.CreateInStream(StagedIn);
+        Assert.AreEqual(RenderedBase64, Base64Convert.ToBase64(StagedIn), 'Every staged byte equals the render');
+        Assert.AreEqual('application/pdf', ContentType, 'Row content type');
+        Assert.AreEqual(ResponseValue(TempArgument, 'fileName'), FileName, 'Row file name');
+        BlobStagingRef.Open(10078382);
+        Assert.IsTrue(BlobStagingRef.GetBySystemId(StagingId), 'The staging row is found by its id');
+        Assert.AreEqual('Sales.Quote.Pdf', Format(BlobStagingRef.Field(6).Value), 'Source is the message type name');
+        DeleteStaged(TempArgument);
+        DeleteDoc(DocNo);
+    end;
+
+    /// <summary>AC08: output left out answers the PDF inline.</summary>
+    [Test]
+    procedure Scenario_AC08_QuoteInline()
+    var
+        TempArgument: Record "Message Argument ori" temporary;
+        DocId: Guid;
+        DocNo: Code[20];
+    begin
+        CreateDoc(DocId, DocNo);
+        RunRequest(TempArgument, '{"quoteNo":"' + DocNo + '"}');
+        AssertInlinePdf(TempArgument);
+        TempArgument.Reset();
+        TempArgument.DeleteAll();
+        RunRequest(TempArgument, '{"quoteNo":"' + DocNo + '","output":"INLINE"}');
+        AssertInlinePdf(TempArgument);
+        DeleteDoc(DocNo);
+    end;
+
+    /// <summary>AC11: an unsupported output is InvalidParameter on output and nothing is printed.</summary>
+    [Test]
+    procedure Scenario_AC11_QuoteBadOutput()
+    var
+        TempArgument: Record "Message Argument ori" temporary;
+        DocId: Guid;
+        DocNo: Code[20];
+        PrintedBefore: Integer;
+    begin
+        CreateDoc(DocId, DocNo);
+        PrintedBefore := PrintedOf(DocNo);
+        asserterror RunRequest(TempArgument, '{"quoteNo":"' + DocNo + '","output":"zip"}');
+        Assert.ExpectedError('Unsupported output');
+        ClearLastError();
+        Assert.AreEqual(PrintedBefore, PrintedOf(DocNo), 'No. Printed is unchanged');
+        TempArgument.Reset();
+        TempArgument.DeleteAll();
+        asserterror RunRequest(TempArgument, '{"quoteNo":"' + DocNo + '","output":null}');
+        Assert.ExpectedError('Unsupported output');
+        ClearLastError();
+        DeleteDoc(DocNo);
+    end;
+
+    /// <summary>AC19: staged and empty: the report produced no bytes, refusal, no staging row.</summary>
+    [Test]
+    procedure Scenario_AC19_QuoteEmptyStaged()
+    var
+        TempArgument: Record "Message Argument ori" temporary;
+        DocId: Guid;
+        DocNo: Code[20];
+        RowsBefore: Integer;
+    begin
+        CreateDoc(DocId, DocNo);
+        RowsBefore := StagedRows();
+        EmptyRender := true;
+        StartSeam();
+        RunRequest(TempArgument, '{"quoteNo":"' + DocNo + '","output":"staged"}');
+        StopSeam();
+        Assert.AreEqual('BusinessCentralError', ResponseValue(TempArgument, 'code'), 'Error code: ' + TempArgument.GetResponseText());
+        Assert.IsFalse(TempArgument.GetResponseJson().Contains('stagingId'), 'No stagingId');
+        Assert.AreEqual(RowsBefore, StagedRows(), 'No staging row');
+        DeleteDoc(DocNo);
+    end;
+
+    /// <summary>Contract: the contract parts document output staged, the staged fields, the new errors, the example and @N.stagingId.</summary>
+    [Test]
+    procedure Scenario_AC21_QuoteContractStaged()
+    var
+        Contract: Interface "Msg Contract ori";
+        Parameters: JsonArray;
+        Response: JsonObject;
+        Errors: JsonArray;
+        Examples: JsonArray;
+        Notes: Text;
+        Effect: JsonObject;
+        Text1: Text;
+        Language: Integer;
+    begin
+        Contract := "Message Type ori"::"Sales.Quote.Pdf";
+        Assert.IsTrue(Contract.GetParameters(Parameters), 'parameters');
+        Parameters.WriteTo(Text1);
+        Assert.IsTrue(Text1.Contains('"output"'), 'output parameter');
+        Assert.IsTrue(Text1.Contains('staged'), 'output parameter names staged');
+        Assert.IsTrue(Contract.GetResponse(Response), 'response');
+        Response.WriteTo(Text1);
+        Assert.IsTrue(Text1.Contains('stagingId') and Text1.Contains('byteSize') and Text1.Contains('fileName') and Text1.Contains('contentType'), 'staged response fields');
+        Assert.IsTrue(Contract.GetErrors(Errors), 'errors');
+        Errors.WriteTo(Text1);
+        Assert.IsTrue(Text1.Contains('InvalidParameter') and Text1.Contains('PreconditionFailed'), 'new errors');
+        Assert.IsTrue(Contract.GetExamples(Examples), 'examples');
+        Examples.WriteTo(Text1);
+        Assert.IsTrue(Text1.Contains('"staged":true') or Text1.Contains('\"staged\":true'), 'staged example');
+        Assert.IsTrue(Contract.GetNotes(Notes), 'notes');
+        Assert.IsTrue(Notes.Contains('@N.stagingId'), 'notes name @N.stagingId');
+        Assert.IsTrue(Contract.GetEffect(Effect), 'effect');
+        Effect.WriteTo(Text1);
+        Assert.IsTrue(Text1.Contains('Blob Staging'), 'effect names the staging row');
+        Language := GlobalLanguage();
+        GlobalLanguage(1039);
+        Contract.GetNotes(Notes);
+        GlobalLanguage(Language);
+        Assert.IsTrue(Notes.Contains('@N.stagingId'), 'is-IS notes still name @N.stagingId');
+    end;
+
+    local procedure CreateDoc(var DocId: Guid; var DocNo: Code[20])
+    var
+        SalesHeader: Record "Sales Header";
+    begin
+        DeleteMarkedDocuments();
+        CreateQuote(SalesHeader);
+        DocId := SalesHeader.SystemId;
+        DocNo := SalesHeader."No.";
+    end;
+
+    local procedure DeleteDoc(DocNo: Code[20])
+    begin
+        DeleteMarkedDocuments();
+    end;
+
+    local procedure PrintedOf(DocNo: Code[20]): Integer
+    var
+        SalesHeader: Record "Sales Header";
+    begin
+        SalesHeader.Get(SalesHeader."Document Type"::Quote, DocNo);
+        exit(SalesHeader."No. Printed");
+    end;
+
+    local procedure RunRequest(var TempArgument: Record "Message Argument ori" temporary; RequestText: Text)
+    begin
+        DispatchJson(RequestText, TempArgument);
+    end;
+
+    procedure StartSeam()
+    begin
+        Clear(Seam);
+        Seam.SetModes(EmptyRender, MaxStagedOverride);
+        BindSubscription(Seam);
+    end;
+
+    local procedure StopSeam()
+    begin
+        RenderedBase64 := Seam.GetRenderedBase64();
+        RenderCount := Seam.GetRenderCount();
+        UnbindSubscription(Seam);
+        EmptyRender := false;
+        MaxStagedOverride := 0;
+    end;
+
+    procedure SetModes(EmptyOn: Boolean; MaxStaged: Integer)
+    begin
+        EmptyRender := EmptyOn;
+        MaxStagedOverride := MaxStaged;
+    end;
+
+    procedure GetRenderedBase64(): Text
+    begin
+        exit(RenderedBase64);
+    end;
+
+    procedure GetRenderCount(): Integer
+    begin
+        exit(RenderCount);
+    end;
+
+    [EventSubscriber(ObjectType::Codeunit, Codeunit::"Report Msg Handler ori", 'OnAfterDocumentPdfRendered', '', false, false)]
+    local procedure OnPdfRendered(MessageTypeName: Text; var RenderedBlob: Codeunit "Temp Blob")
+    var
+        Base64Convert: Codeunit "Base64 Convert";
+        RenderedIn: InStream;
+        RenderedOut: OutStream;
+    begin
+        RenderCount += 1;
+        if EmptyRender then begin
+            Clear(RenderedBlob);
+            RenderedBlob.CreateOutStream(RenderedOut);
+            exit;
+        end;
+        RenderedBlob.CreateInStream(RenderedIn);
+        RenderedBase64 := Base64Convert.ToBase64(RenderedIn);
+    end;
+
+    [EventSubscriber(ObjectType::Codeunit, Codeunit::"Report Msg Handler ori", 'OnGetMaxStagedBytes', '', false, false)]
+    local procedure OverrideMaxStaged(var Bytes: Integer)
+    begin
+        if MaxStagedOverride <> 0 then
+            Bytes := MaxStagedOverride;
+    end;
+
+    local procedure StagedRows(): Integer
+    var
+        BlobStagingRef: RecordRef;
+    begin
+        // Blob Staging ori (10078382) is internal to Foundation: count its rows by Source through a RecordRef.
+        BlobStagingRef.Open(10078382);
+        BlobStagingRef.Field(6).SetRange('Sales.Quote.Pdf');
+        exit(BlobStagingRef.Count());
+    end;
+
+    local procedure ResponseValue(var TempArgument: Record "Message Argument ori" temporary; PropertyName: Text): Text
+    var
+        Response: JsonObject;
+        Token: JsonToken;
+    begin
+        Response := TempArgument.GetResponseJson();
+        if not Response.Get(PropertyName, Token) then
+            exit('');
+        exit(Format(Token.AsValue().AsText()));
+    end;
+
+    local procedure AssertStagedAnswer(var TempArgument: Record "Message Argument ori" temporary; DocId: Guid)
+    var
+        Response: JsonObject;
+        Token: JsonToken;
+        IdText: Text;
+    begin
+        Response := TempArgument.GetResponseJson();
+        Assert.IsTrue(Response.Get('staged', Token), 'staged is present: ' + TempArgument.GetResponseText());
+        Assert.IsTrue(Token.AsValue().AsBoolean(), 'staged is true');
+        IdText := ResponseValue(TempArgument, 'stagingId');
+        Assert.AreEqual(36, StrLen(IdText), 'stagingId is a GUID without braces');
+        Assert.AreEqual(LowerCase(IdText), IdText, 'stagingId is lowercase');
+        Assert.AreEqual('application/pdf', ResponseValue(TempArgument, 'contentType'), 'contentType');
+        Assert.AreEqual('SalesQuote-' + Format(DocId, 0, 4).ToLower() + '.pdf', ResponseValue(TempArgument, 'fileName'), 'fileName');
+        Assert.IsTrue(Response.Get('byteSize', Token), 'byteSize');
+        Assert.IsTrue(Token.AsValue().AsInteger() > 100, 'byteSize is the PDF size');
+        Assert.IsFalse(Response.Contains('base64') or Response.Contains('contentBase64') or Response.Contains('content') or Response.Contains('size'), 'No inline content');
+        Assert.AreNotEqual('application/pdf', TempArgument."Content Type", 'The staged answer is JSON, not the PDF');
+    end;
+
+    local procedure AssertInlinePdf(var TempArgument: Record "Message Argument ori" temporary)
+    var
+        InStr: InStream;
+        Header: Text;
+    begin
+        Assert.IsTrue(TempArgument."Content Type".StartsWith('application/pdf'), 'Inline answers a PDF, got ' + TempArgument."Content Type");
+        Assert.IsTrue(TempArgument."Content Type".Contains('name="SalesQuote-'), 'The stable filename stays in the content type');
+        TempArgument.CalcFields("Response Content");
+        Assert.IsTrue(TempArgument."Response Content".HasValue(), 'The PDF has content');
+        TempArgument."Response Content".CreateInStream(InStr);
+        InStr.ReadText(Header, 4);
+        Assert.AreEqual('%PDF', Header, 'The answer is a PDF file');
+    end;
+
+    local procedure DeleteStaged(var TempArgument: Record "Message Argument ori" temporary)
+    var
+        BlobStaging: Codeunit "Blob Staging ori";
+        TempBlob: Codeunit "Temp Blob";
+        StagingId: Guid;
+    begin
+        if Evaluate(StagingId, ResponseValue(TempArgument, 'stagingId')) then
+            BlobStaging.Take(StagingId, TempBlob);
     end;
 }
