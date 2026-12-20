@@ -1,5 +1,8 @@
 # Changelog
 
+## Unreleased — #394 (hermetic Data Exchange import tests)
+- Test-only: Import361 Data Exchange tests in codeunit 96466 filter to definition T353X361 and the run's own entry numbers, so leftover Data Exch. rows no longer fail them; new Scenario_AC04_ForeignDataExchRowDoesNotAffectImportChain proves a foreign entry is neither counted nor removed. No new objects, no product change.
+
 ## Unreleased — #384 (posting with Copy Table)
 - Added mapping fields 44–45: Delete Source After Copy (off by default) and Source Read Isolation. Atomic Table-source posting reads with UpdLock, freezes the bounded source scope, captures SystemRowVersion, and deletes only copied rows with Delete(true). Missing/changed rows fail with SourceChanged. Weak isolation, non-atomic deletion, Data Exchange, Enqueue, protected tables and missing delete permission refuse before writes.
 - Added active Copy Field Rule fields 20–21 (Value Source and Parameter Name), with legacy table fields 29–30 retained. Run and Preview accept case-insensitive scalar parameters, checked through normal transformation and temporary assignment before each mapping writes, including empty source scopes. Refusals name the parameter without its value. ISO dates use yyyy-MM-dd.

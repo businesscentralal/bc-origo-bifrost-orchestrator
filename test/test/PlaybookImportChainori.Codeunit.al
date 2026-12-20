@@ -23,6 +23,7 @@ codeunit 96466 "Playbook Import Chain ori"
         MappingId361: Guid;
 // folder-import-fragment: import-chain-3.fragment
         CommitGroupCodeTok: Label 'CG-288', Locked = true;
+        ForeignDefCodeTok: Label 'F394FOREIGN', Locked = true;
         SingleTemplateTok: Label '{"mode":"write","source":"%1","item":"0","failOn":"%2"}', Locked = true;
 
     /// <summary>AC362 path binding preserves a listed folder and JSON-escaped filename in both member requests.</summary>
@@ -281,6 +282,7 @@ codeunit 96466 "Playbook Import Chain ori"
         Lib.RunPlaybook(CommitGroupCodeTok, InstanceId);
         AssertInstanceStatus(InstanceId, "Playbook Inst. Status ori"::Completed);
         Assert.AreEqual(3, Target.Count(), 'Target rows written from the entry');
+        DataExch.SetRange("Data Exch. Def Code", 'T353X361');
         Assert.AreEqual(1, DataExch.Count(), 'The import entry is committed with the group');
         CopyRun.SetRange("Mapping ID", MappingId361);
         Assert.AreEqual(1, CopyRun.Count(), 'One run row');
@@ -323,6 +325,7 @@ codeunit 96466 "Playbook Import Chain ori"
         Lib.RunPlaybook(CommitGroupCodeTok, InstanceId);
         AssertInstanceStatus(InstanceId, "Playbook Inst. Status ori"::Completed);
         Assert.AreEqual(3, Target.Count(), 'Target rows written from the entry');
+        DataExch.SetRange("Data Exch. Def Code", 'T353X361');
         Assert.AreEqual(1, DataExch.Count(), 'The import entry is committed with the group');
         CopyRun.SetRange("Mapping ID", MappingId361);
         Assert.AreEqual(1, CopyRun.Count(), 'One run row');
@@ -342,17 +345,68 @@ codeunit 96466 "Playbook Import Chain ori"
         DataExch: Record "Data Exch.";
         DataExchField: Record "Data Exch. Field";
         InstanceId: Guid;
+        MaxEntryNo: Integer;
     begin
         BuildExchChain361(false);
+        MaxEntryNo := 0;
+        if DataExch.FindLast() then
+            MaxEntryNo := DataExch."Entry No.";
+        Clear(DataExch);
         Lib.RunPlaybook(CommitGroupCodeTok, InstanceId);
         AssertInstanceStatus(InstanceId, "Playbook Inst. Status ori"::Failed);
         Assert.IsTrue(Target.IsEmpty(), 'No target rows');
+        DataExch.SetRange("Data Exch. Def Code", 'T353X361');
         Assert.IsTrue(DataExch.IsEmpty(), 'The import entry is gone');
+        DataExchField.SetFilter("Data Exch. No.", '>%1', MaxEntryNo);
         Assert.IsTrue(DataExchField.IsEmpty(), 'The import fields are gone');
         CopyRun.SetRange("Mapping ID", MappingId361);
         Assert.IsTrue(CopyRun.IsEmpty(), 'No run row');
         AssertMarkers('');
         ExchCleanup361();
+    end;
+
+    /// <summary>#394 AC04: a Data Exchange entry that belongs to another definition is neither counted by nor removed by the import chain; the test deletes only the rows it created.</summary>
+    [Test]
+    procedure Scenario_AC04_ForeignDataExchRowDoesNotAffectImportChain()
+    var
+        Target: Record "Copy Exch Target ori";
+        DataExch: Record "Data Exch.";
+        DataCopy: Codeunit "Data Copy Tests ori";
+        InstanceId: Guid;
+        ForeignEntryNo: Integer;
+    begin
+        ForeignExchCleanup394();
+        ForeignEntryNo := DataCopy.ExchNewEntry(ForeignDefCodeTok, false);
+        DataCopy.ExchField(ForeignEntryNo, 'LINE', 1, 1, '', '', 'F394');
+        Commit();
+
+        BuildExchChain361(true);
+        Lib.RunPlaybook(CommitGroupCodeTok, InstanceId);
+        AssertInstanceStatus(InstanceId, "Playbook Inst. Status ori"::Completed);
+        Assert.AreEqual(3, Target.Count(), 'Target rows written from the entry');
+        DataExch.SetRange("Data Exch. Def Code", 'T353X361');
+        Assert.AreEqual(1, DataExch.Count(), 'Exactly one import entry of the chain');
+        DataExch.Reset();
+        Assert.IsTrue(DataExch.Get(ForeignEntryNo), 'The foreign entry is still there');
+        ExchCleanup361();
+        Assert.IsTrue(DataExch.Get(ForeignEntryNo), 'The foreign entry survives the chain cleanup');
+        ForeignExchCleanup394();
+    end;
+
+    /// <summary>Deletes only the foreign rows of this test (marker definition code), never tenant-wide.</summary>
+    local procedure ForeignExchCleanup394()
+    var
+        DataExch: Record "Data Exch.";
+        DataExchField: Record "Data Exch. Field";
+    begin
+        DataExch.SetRange("Data Exch. Def Code", ForeignDefCodeTok);
+        if DataExch.FindSet() then
+            repeat
+                DataExchField.SetRange("Data Exch. No.", DataExch."Entry No.");
+                DataExchField.DeleteAll();
+            until DataExch.Next() = 0;
+        DataExch.DeleteAll();
+        Commit();
     end;
 
     /// <summary>#361 AC5: outside Omit Commit a foreground Run without version and expectedCount still answers MissingParameter.</summary>
