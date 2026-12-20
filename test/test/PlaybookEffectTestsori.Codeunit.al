@@ -16,6 +16,8 @@ codeunit 96461 "Playbook Effect Tests ori"
         Guard: Codeunit "Playbook Effect Guard ori";
         LicenceEnTxt: Label 'This operation requires a valid license.', Locked = true;
         LicenceIsTxt: Label 'Þessi aðgerð krefst gilds leyfis.', Locked = true;
+        FixtureNeverDispatchTxt: Label 'The effect-contract fixture must never dispatch.', Locked = true;
+        StrictValidationTxt: Label 'Strict request validation could not be completed', Locked = true;
 
     /// <summary>Real read and write contracts are accepted without dispatch.</summary>
     [Test]
@@ -509,6 +511,53 @@ codeunit 96461 "Playbook Effect Tests ori"
         asserterror Fixture.ExecuteBifrostTask(TempArgument);
         Assert.ExpectedError(LicenceIsTxt);
         GlobalLanguage(Language);
+        Assert.AreEqual(MarkerCount, Marker.Count(), 'No Test Run Marker is written');
+        Assert.AreEqual(ExchCount, DataExch.Count(), 'No Data Exch. entry is written');
+        Fixture.Configure('', false);
+    end;
+
+    /// <summary>#396: a licensed dispatcher call reaches the condition-response fixture and returns its nested success response.</summary>
+    [Test]
+    procedure ConditionResponseFixtureDispatchSucceeds()
+    var
+        TempArgument: Record "Message Argument ori" temporary;
+        DispatchHelper: Codeunit "Orch Dispatch Helper ori";
+        ResponseJson: JsonObject;
+        Token: JsonToken;
+    begin
+        CreateUnlicensedArgument(TempArgument, '{}');
+        DispatchHelper.ExecuteOnce("Message Type ori"::"Test.Orchestrator.ConditionResponse", TempArgument);
+        ResponseJson := TempArgument.GetResponseJson();
+        Assert.IsTrue(ResponseJson.Get('status', Token), 'The response has a status');
+        Assert.AreEqual('Success', Token.AsValue().AsText(), 'The licensed dispatch returns the fixture response');
+        Assert.IsTrue(ResponseJson.Get('result', Token), 'The nested result is returned');
+    end;
+
+    /// <summary>#396: a licensed, commit-mode-off dispatch of each effect-contract fixture type reaches the fixture's designed never-dispatch failure (Test.Effect.Missing, Test.Effect.Contract) or, for DataExchange.Import.Test, is refused by the dispatcher's strict request validation before the fixture runs, and writes nothing.</summary>
+    [Test]
+    procedure EffectContractFixtureLicensedDispatchRefusedWithoutWrite()
+    begin
+        AssertLicensedDispatchRefused("Message Type ori"::"Test.Effect.Missing", FixtureNeverDispatchTxt);
+        AssertLicensedDispatchRefused("Message Type ori"::"Test.Effect.Contract", FixtureNeverDispatchTxt);
+        AssertLicensedDispatchRefused("Message Type ori"::"DataExchange.Import.Test", StrictValidationTxt);
+    end;
+
+    local procedure AssertLicensedDispatchRefused(MessageType: Enum "Message Type ori"; ExpectedErrorText: Text)
+    var
+        TempArgument: Record "Message Argument ori" temporary;
+        Marker: Record "Test Run Marker";
+        DataExch: Record "Data Exch.";
+        DispatchHelper: Codeunit "Orch Dispatch Helper ori";
+        Fixture: Codeunit "Effect Contract Fixture ori";
+        MarkerCount: Integer;
+        ExchCount: Integer;
+    begin
+        Fixture.Configure('', false);
+        MarkerCount := Marker.Count();
+        ExchCount := DataExch.Count();
+        CreateUnlicensedArgument(TempArgument, '{}');
+        asserterror DispatchHelper.ExecuteExpectingError(MessageType, TempArgument);
+        Assert.ExpectedError(ExpectedErrorText);
         Assert.AreEqual(MarkerCount, Marker.Count(), 'No Test Run Marker is written');
         Assert.AreEqual(ExchCount, DataExch.Count(), 'No Data Exch. entry is written');
         Fixture.Configure('', false);
