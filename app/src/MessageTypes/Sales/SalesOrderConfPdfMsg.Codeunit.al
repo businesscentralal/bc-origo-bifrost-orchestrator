@@ -107,6 +107,7 @@ codeunit 10035626 "Sales Order Conf Pdf Msg ori" implements "Msg Interface ori",
         Parameters.Add(ContractMgt.Parameter('orderId', 'string', false, 'The SystemId or the No. of the sales order.'));
         Parameters.Add(ContractMgt.Parameter('documentNo', 'string', false, 'Same as orderNo, for callers that use the generic document keys.'));
         Parameters.Add(ContractMgt.Parameter('documentId', 'string', false, 'Same as orderId, for callers that use the generic document keys.'));
+        Parameters.Add(ContractMgt.Parameter('output', 'string', false, 'Optional. inline (default) returns the PDF in the response; staged saves it to Blob Staging and answers stagingId, contentType, fileName and byteSize without the file. Case-insensitive. Chain it with @N.stagingId through Result Log Paths.'));
         exit(true);
     end;
 
@@ -119,6 +120,11 @@ codeunit 10035626 "Sales Order Conf Pdf Msg ori" implements "Msg Interface ori",
         Fields: JsonArray;
     begin
         Parts.AddResponseField(Fields, 'binary', 'binary', 'The PDF file of the order confirmation itself, not JSON. A client such as MCP hands it on as base64.');
+        Parts.AddResponseField(Fields, 'staged', 'boolean', 'Only with output staged: true. The answer is JSON and carries no PDF content.');
+        Parts.AddResponseField(Fields, 'stagingId', 'string', 'Only with output staged: the Blob Staging ID, a lowercase GUID without braces. Use @N.stagingId in a later playbook step.');
+        Parts.AddResponseField(Fields, 'contentType', 'string', 'Only with output staged: application/pdf.');
+        Parts.AddResponseField(Fields, 'fileName', 'string', 'Only with output staged: SalesOrderConfirmation-<SystemId>.pdf, the SystemId lowercase without braces.');
+        Parts.AddResponseField(Fields, 'byteSize', 'integer', 'Only with output staged: the size of the saved PDF in bytes.');
         Response := Parts.Response(Fields, 'application/pdf');
         exit(true);
     end;
@@ -141,6 +147,12 @@ codeunit 10035626 "Sales Order Conf Pdf Msg ori" implements "Msg Interface ori",
             'Two of subject, orderNo, orderId, documentNo and documentId point at different orders.', 'Send one identifier, or identifiers of the same order.'));
         Errors.Add(ContractMgt.ErrorEntry("Bifrost Error Code ori"::PreconditionFailed, 'No report is set up for Report Selections usage S.Order.',
             'Neither Report Selections nor the customer''s document layouts name a report for the order confirmation.', 'Set up an order confirmation report in Report Selection - Sales, usage Order.'));
+        Errors.Add(ContractMgt.ErrorEntry("Bifrost Error Code ori"::InvalidParameter, 'Unsupported output "<value>". Use inline or staged.',
+            'output is not inline or staged (any case), or is not text. Nothing is rendered or printed.', 'Send output inline or staged, or leave output out.'));
+        Errors.Add(ContractMgt.ErrorEntry("Bifrost Error Code ori"::PreconditionFailed, 'The rendered file is <n> bytes, more than the <limit> bytes that can be saved. Nothing was saved.',
+            'output staged and the PDF is above 25 MB. The report already ran when this is refused.', 'Leave output out or send output inline to get the PDF in the response.'));
+        Errors.Add(ContractMgt.ErrorEntry("Bifrost Error Code ori"::BusinessCentralError, 'The PDF is empty and was not saved.',
+            'output staged and the report produced no bytes. No staging row is written.', 'Check the report selection of the document and the report layout.'));
         Parts.AddRuntimeError(Errors, 'The report fails while rendering, for example a layout error.', 'Read the text and correct the report layout or the order.');
         exit(true);
     end;
@@ -151,7 +163,7 @@ codeunit 10035626 "Sales Order Conf Pdf Msg ori" implements "Msg Interface ori",
     procedure GetEffect(var Effect: JsonObject): Boolean
     begin
         Effect.Add('effect', 'write');
-        Effect.Add('changes', 'Increases No. Printed on the sales order and, when an interaction template is set up for sales order confirmations, logs an interaction for the customer''s contact: the standard report does both. When Archive Orders is on, the standard report stores a Sales Header Archive version that cannot be removed over MCP. A replacement report in Report Selections may not archive. Saving the PDF commits the work done so far, so the call cannot run inside a larger transaction that is rolled back.');
+        Effect.Add('changes', 'With output staged it also writes one Blob Staging row, owned by the calling user and company, that Foundation expires. Increases No. Printed on the sales order and, when an interaction template is set up for sales order confirmations, logs an interaction for the customer''s contact: the standard report does both. When Archive Orders is on, the standard report stores a Sales Header Archive version that cannot be removed over MCP. A replacement report in Report Selections may not archive. Saving the PDF commits the work done so far, so the call cannot run inside a larger transaction that is rolled back.');
         Effect.Add('idempotent', false);
         exit(true);
     end;
@@ -201,6 +213,7 @@ codeunit 10035626 "Sales Order Conf Pdf Msg ori" implements "Msg Interface ori",
     begin
         Parts.Example(Examples, 'Print an order confirmation', '{"type":"Sales.OrderConfirmation.Pdf","data":{"orderNo":"101005"}}', '{"contentType":"application/pdf","size":48211,"base64":"<base64>"}');
         Parts.Example(Examples, 'Unknown order', '{"type":"Sales.OrderConfirmation.Pdf","data":{"orderNo":"NOSUCHORDER"}}', '{"status":"Error","code":"RecordNotFound","parameter":"orderNo","received":"NOSUCHORDER"}');
+        Parts.Example(Examples, 'Stage an order confirmation', '{"type":"Sales.OrderConfirmation.Pdf","data":{"orderNo":"101005","output":"staged"}}', '{"staged":true,"stagingId":"<guid>","contentType":"application/pdf","byteSize":48211,"fileName":"SalesOrderConfirmation-<systemId>.pdf"}');
         exit(true);
     end;
 
@@ -220,7 +233,8 @@ codeunit 10035626 "Sales Order Conf Pdf Msg ori" implements "Msg Interface ori",
     /// </summary>
     procedure GetNotes(var Notes: Text): Boolean
     begin
-        Notes := 'subject and the keys under data (orderNo, orderId, documentNo, documentId) are all tried: a value that looks like a GUID is read as the SystemId, anything else as the No. ' +
+        Notes := 'output (inline by default, or staged): staged saves the PDF to Blob Staging and answers staged, stagingId, contentType, fileName and byteSize without the file; in a playbook, list stagingId in Result Log Paths and use @N.stagingId in Email.Draft.Set attachments or Data.Content.Convert. An invalid output is refused before the report runs. A PDF above 25 MB or an empty PDF is refused and nothing is saved. ' +
+            'subject and the keys under data (orderNo, orderId, documentNo, documentId) are all tried: a value that looks like a GUID is read as the SystemId, anything else as the No. ' +
             'Only documents of type Order are found. Two identifiers that name different orders are refused with ConflictingIdentifiers. ' +
             'Only the Success answer is a PDF; an error answer is JSON (text/json). The same read permission on Sales Header is required as for reading the order. ' +
             'Saving the PDF commits the work done so far, so the call cannot run inside a larger transaction that is rolled back. ' +
@@ -244,7 +258,9 @@ codeunit 10035626 "Sales Order Conf Pdf Msg ori" implements "Msg Interface ori",
         SalesHeader: Record "Sales Header";
         ReportSelections: Record "Report Selections";
         TempBlob: Codeunit "Temp Blob";
+        ReportMsgHandler: Codeunit "Report Msg Handler ori";
         RecRef: RecordRef;
+        Staged: Boolean;
     begin
         Argument.AssertVersion1();
         Argument.AssertIsLicensed();
@@ -264,9 +280,21 @@ codeunit 10035626 "Sales Order Conf Pdf Msg ori" implements "Msg Interface ori",
             exit;
         end;
 
+        // Refuse a bad output value before the report runs: printing raises No. Printed.
+        Staged := ReportMsgHandler.ParseOutputMode(Argument, Argument.GetRequestJson());
+
         // The order confirmation report refuses no filter; print exactly this order.
         SalesHeader.SetRecFilter();
         ReportSelections.GetPdfReportForCust(TempBlob, Enum::"Report Selection Usage"::"S.Order", SalesHeader, SalesHeader."Sell-to Customer No.");
+        ReportMsgHandler.OnAfterDocumentPdfRendered(StagingSourceTok, TempBlob);
+        if Staged then begin
+            if TempBlob.Length() = 0 then begin
+                Argument.RespondWithError("Bifrost Error Code ori"::BusinessCentralError, EmptyPdfErr, 'output', SalesHeader."No.", PdfExpectedTxt, EmptyPdfNextStepTxt);
+                exit;
+            end;
+            ReportMsgHandler.StageDocumentPdf(Argument, TempBlob, 'SalesOrderConfirmation-' + Format(SalesHeader.SystemId, 0, 4).ToLower() + '.pdf', StagingSourceTok);
+            exit;
+        end;
         Argument.SetResponsePdf(TempBlob);
     end;
 
@@ -366,6 +394,10 @@ codeunit 10035626 "Sales Order Conf Pdf Msg ori" implements "Msg Interface ori",
     end;
 
     var
+        StagingSourceTok: Label 'Sales.OrderConfirmation.Pdf', Locked = true;
+        EmptyPdfErr: Label 'The order confirmation PDF is empty and was not saved.', Comment = 'is-IS=PDF-skjal pöntunarstaðfestingarinnar er tómt og var ekki vistað.';
+        PdfExpectedTxt: Label 'A report for Report Selections usage S.Order that produces a PDF', Comment = 'is-IS=Skýrsla fyrir notkunina S.Order í skýrsluvali sem skilar PDF-skjali';
+        EmptyPdfNextStepTxt: Label 'Check the order confirmation report in Report Selection - Sales and its layout, or send output inline.', Comment = 'is-IS=Athugaðu pöntunarstaðfestingarskýrsluna í Skýrsluvali - Sala og útlit hennar, eða sendu output inline.';
         PermissionDeniedErr: Label 'Read permission denied for sales orders.', Comment = 'is-IS=Lesheimild vantar fyrir sölupantanir.';
         PermissionNextStepTxt: Label 'Ask an administrator to grant read access to Sales Header.', Comment = 'is-IS=Biddu kerfisstjóra um lesheimild fyrir Sales Header.';
         MissingOrderErr: Label 'No sales order was named. Send the order No. or SystemId.', Comment = 'is-IS=Engin sölupöntun var tilgreind. Sendu númer eða SystemId pöntunarinnar.';

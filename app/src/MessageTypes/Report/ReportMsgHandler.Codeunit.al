@@ -204,7 +204,7 @@ codeunit 10035592 "Report Msg Handler ori"
     /// Reads the optional <c>output</c> request property of Orchestrator.Report.SaveAs. Returns true when the caller
     /// asked for <c>staged</c>, false for <c>inline</c> or when the property is left out. Anything else is refused.
     /// </summary>
-    local procedure ParseOutputMode(var Argument: Record "Message Argument ori"; RequestJson: JsonObject): Boolean
+    internal procedure ParseOutputMode(var Argument: Record "Message Argument ori"; RequestJson: JsonObject): Boolean
     var
         OutputToken: JsonToken;
         OutputText: Text;
@@ -299,27 +299,59 @@ codeunit 10035592 "Report Msg Handler ori"
     /// </summary>
     local procedure StageRendered(var Argument: Record "Message Argument ori"; var TempBlob: Codeunit "Temp Blob"; OutputFormat: ReportFormat; ContentType: Text; ReportName: Text; ReportId: Integer)
     var
-        BlobStaging: Codeunit "Blob Staging ori";
         ResponseJson: JsonObject;
+    begin
+        StageFile(Argument, TempBlob, BuildFileName(ReportName, ReportId, OutputFormat), ContentType, StagingSourceTok, StagedTooLargeExpectedTok, StagedTooLargeNextStepTok, ResponseJson);
+        ResponseJson.Add('format', GetFormatName(OutputFormat));
+        Argument.SetResponseJson(ResponseJson);
+    end;
+
+    /// <summary>
+    /// Stages the PDF of Sales.OrderConfirmation.Pdf, Sales.Quote.Pdf or Purchase.Order.Pdf and answers with the
+    /// staging reference (staged, stagingId, contentType, byteSize, fileName) instead of the bytes.
+    /// </summary>
+    internal procedure StageDocumentPdf(var Argument: Record "Message Argument ori"; var TempBlob: Codeunit "Temp Blob"; FileName: Text; Source: Text)
+    var
+        ResponseJson: JsonObject;
+    begin
+        StageFile(Argument, TempBlob, FileName, 'application/pdf', Source, StagedTooLargeExpectedTok, DocumentTooLargeNextStepTok, ResponseJson);
+        Argument.SetResponseJson(ResponseJson);
+    end;
+
+    /// <summary>
+    /// Writes a rendered file to Blob Staging and builds the staged answer (staged, stagingId, contentType, byteSize,
+    /// fileName). Refuses a file above the staging cap with PreconditionFailed before anything is stored.
+    /// </summary>
+    internal procedure StageFile(var Argument: Record "Message Argument ori"; var TempBlob: Codeunit "Temp Blob"; FileName: Text; ContentType: Text; Source: Text; Expected: Text; NextStep: Text; var ResponseJson: JsonObject)
+    var
+        BlobStaging: Codeunit "Blob Staging ori";
         InStr: InStream;
         StagingId: Guid;
         ByteSize: Integer;
-        FileName: Text;
     begin
         ByteSize := TempBlob.Length();
         if ByteSize > GetMaxStagedBytes() then
-            RaiseParameterError(Argument, "Bifrost Error Code ori"::PreconditionFailed, StrSubstNo(StagedTooLargeErr, ByteSize, GetMaxStagedBytes()), 'output', Format(ByteSize), StagedTooLargeExpectedTok, StagedTooLargeNextStepTok);
-        FileName := BuildFileName(ReportName, ReportId, OutputFormat);
+            RaiseParameterError(Argument, "Bifrost Error Code ori"::PreconditionFailed, StrSubstNo(StagedTooLargeErr, ByteSize, GetMaxStagedBytes()), 'output', Format(ByteSize), Expected, NextStep);
         OnBeforeStageRendered(TempBlob);
         TempBlob.CreateInStream(InStr);
-        StagingId := BlobStaging.Create(InStr, FileName, ContentType, StagingSourceTok);
+        StagingId := BlobStaging.Create(InStr, FileName, ContentType, Source);
+        Clear(ResponseJson);
         ResponseJson.Add('staged', true);
         ResponseJson.Add('stagingId', Format(StagingId, 0, 4).ToLower());
         ResponseJson.Add('contentType', ContentType);
         ResponseJson.Add('byteSize', ByteSize);
         ResponseJson.Add('fileName', FileName);
-        ResponseJson.Add('format', GetFormatName(OutputFormat));
-        Argument.SetResponseJson(ResponseJson);
+    end;
+
+    /// <summary>
+    /// Test seam: raised by the three document PDF message types right after the PDF is rendered, before any
+    /// empty check or staging. Internal, not part of the public surface; the app has no subscriber.
+    /// </summary>
+    /// <param name="MessageTypeName">Name of the message type that rendered the PDF.</param>
+    /// <param name="RenderedBlob">The rendered PDF; a test may replace it.</param>
+    [InternalEvent(false)]
+    internal procedure OnAfterDocumentPdfRendered(MessageTypeName: Text; var RenderedBlob: Codeunit "Temp Blob")
+    begin
     end;
 
     /// <summary>Observes the completed render before staging so tests compare the stored bytes with that same render.</summary>
@@ -583,6 +615,7 @@ codeunit 10035592 "Report Msg Handler ori"
         StagedTooLargeErr: Label 'The rendered file is %1 bytes, more than the %2 bytes that can be saved. Nothing was saved.', Comment = '%1 = file size, %2 = limit; is-IS=Myndaða skráin er %1 bæti, meira en þau %2 bæti sem hægt er að vista. Engu var vistað.';
         StagedTooLargeExpectedTok: Label 'a file of at most 25 MB', Comment = 'is-IS=skrá sem er í mesta lagi 25 MB';
         StagedTooLargeNextStepTok: Label 'Narrow the report with tableView or the request page options so the file is smaller, or split it into several calls.', Comment = 'is-IS=Þrengdu skýrsluna með tableView eða valkostum beiðnisíðu svo skráin verði minni, eða skiptu henni í nokkur köll.';
+        DocumentTooLargeNextStepTok: Label 'Leave output out or send output inline to get the PDF in the response.', Comment = 'is-IS=Slepptu output eða sendu output inline til að fá PDF-skjalið í svarinu.';
         LayoutNotFoundErr: Label 'Layout %1 not found on report %2.', Comment = 'is-IS=Útlit %1 fannst ekki fyrir skýrslu %2.';
         InvalidLayoutAppIdErr: Label 'appId must be a valid GUID.', Comment = 'is-IS=appId verður að vera gilt GUID.';
         ReportNotFoundErr: Label 'Report %1 not found.', Comment = 'is-IS=Skýrsla %1 finnst ekki.';
