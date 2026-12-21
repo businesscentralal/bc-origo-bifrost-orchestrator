@@ -322,6 +322,8 @@ codeunit 10035554 "Playbook Effect Guard ori"
         Codes.Add(EntryNotDeletedCodeTok);
         Codes.Add(PreviewEnqueueCodeTok);
         Codes.Add(RowValueReadCodeTok);
+        Codes.Add(RouteTargetInvalidCodeTok);
+        Codes.Add(RouteOverlapCodeTok);
         exit(Codes);
     end;
 
@@ -558,6 +560,7 @@ codeunit 10035554 "Playbook Effect Guard ori"
                             0:
                                 AddInfo(Problems, StepNo, ModeUnresolvedCodeTok, StrSubstNo(CopyUnresolvedMsg, StepNo), StrSubstNo(CopyNextTxt, StepNo));
                         end;
+                        CheckRouterStep(Step, StepNo, Problems);
                     end;
                 end;
         end;
@@ -565,6 +568,39 @@ codeunit 10035554 "Playbook Effect Guard ori"
     end;
 
     // ---- Single-file import (issue #358): the import, the atomic Copy Run on its entry and the entry delete are one group ----
+
+    /// <summary>#410: a Copy Run on a router mapping is verified with its routes: every target is eligible, and routes do not overlap where that can be told statically.</summary>
+    local procedure CheckRouterStep(Step: Record "Playbook Step ori"; StepNo: Integer; var Problems: JsonArray)
+    var
+        Mapping: Record "Copy Table Mapping ori";
+        RouteMgt: Codeunit "Copy Route Mgt ori";
+        Request: JsonObject;
+        Token: JsonToken;
+        Findings: List of [Text];
+        Finding: Text;
+        CodeText: Text;
+        Separator: Integer;
+    begin
+        if not ReadRequest(Step, Request) then
+            exit;
+        if not Request.Get('code', Token) then
+            exit;
+        if not Token.IsValue() then
+            exit;
+        CodeText := Token.AsValue().AsText();
+        if (CodeText = '') or CodeText.Contains('@') then
+            exit;
+        Mapping.SetRange(Code, CopyStr(CodeText, 1, MaxStrLen(Mapping.Code)));
+        if not Mapping.FindFirst() then
+            exit;
+        if not RouteMgt.HasRoutes(Mapping.ID) then
+            exit;
+        RouteMgt.VerifyRouter(Mapping, Findings);
+        foreach Finding in Findings do begin
+            Separator := StrPos(Finding, '|');
+            AddProblem(Problems, StepNo, CopyStr(Finding, 1, Separator - 1), CopyStr(Finding, Separator + 1), StrSubstNo(RouteNextTxt, StepNo));
+        end;
+    end;
 
     /// <summary>True when the step is a Copy Run on a Data Exchange mapping (the mapping code is a literal that resolves).</summary>
     local procedure IsDataExchCopyRun(Step: Record "Playbook Step ori"): Boolean
@@ -898,6 +934,9 @@ codeunit 10035554 "Playbook Effect Guard ori"
         ImportNotInGroupCodeTok: Label 'CommitGroupImportNotInGroup', Locked = true;
         EntryNotDeletedCodeTok: Label 'CommitGroupEntryNotDeleted', Locked = true;
         PreviewEnqueueCodeTok: Label 'CommitGroupPreviewEnqueue', Locked = true;
+        RouteTargetInvalidCodeTok: Label 'CopyRouteTargetInvalid', Locked = true;
+        RouteOverlapCodeTok: Label 'CopyRouteOverlap', Locked = true;
+        RouteNextTxt: Label 'Step %1: fix the routes of the router mapping (targets, conditions), then Verify again.', Comment = '%1 = step no, is-IS=Skref %1: lagaðu leiðir leiðarvörpunarinnar (skotmörk, skilyrði) og keyrðu Verify aftur.';
         RowValueReadCodeTok: Label 'CommitGroupRowValueRead', Locked = true;
         EntryNotBoundMsg: Label 'Step %1: Copy Run on a Data Exchange mapping has a fixed dataExchEntryNo. It must be bound to the entryNo of the import step in the same commit group.', Comment = '%1 = step no, is-IS=Skref %1: Copy Run á gagnaskiptavörpun er með fast dataExchEntryNo. Það þarf að vera tengt við entryNo innlestrarskrefsins í sama bókunarhópi.';
         EntryUnresolvedMsg: Label 'Step %1: dataExchEntryNo of the Copy Run is built at run time, so Verify cannot tell if it is bound to the import step of this group.', Comment = '%1 = step no, is-IS=Skref %1: dataExchEntryNo í Copy Run er byggt upp við keyrslu, svo Verify getur ekki sagt hvort það er tengt við innlestrarskref þessa hóps.';

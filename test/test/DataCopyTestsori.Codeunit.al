@@ -2029,7 +2029,13 @@ codeunit 96476 "Data Copy Tests ori"
         LineDef: Record "Data Exch. Line Def";
         ColumnDef: Record "Data Exch. Column Def";
         Target: Record "Copy Exch Target ori";
+        RouteCondition: Record "Copy Mapping Route Cond ori";
+        RouteTarget: Record "Copy Mapping Route Target ori";
+        Route: Record "Copy Mapping Route ori";
     begin
+        RouteCondition.DeleteAll(true);
+        RouteTarget.DeleteAll(true);
+        Route.DeleteAll(true);
         Mapping.SetRange("Source Table ID", Database::"Data Exch. Field");
         if Mapping.FindSet() then
             repeat
@@ -8967,5 +8973,274 @@ codeunit 96476 "Data Copy Tests ori"
         Assert.IsTrue(Target.Validated, 'Validate side effect is persisted even when the mapped value matched');
         Assert.AreEqual(1, Target."Modify Marker", 'Posting always runs the existing target modify trigger');
         PostingCleanup384();
+    end;
+
+    // ---- #410: atomic imported-row routing between validated target mappings ----
+
+    local procedure Route410Setup(var Router: Record "Copy Table Mapping ori"; var Known: Record "Copy Table Mapping ori"; var Unknown: Record "Copy Table Mapping ori"; var EntryNo: Integer)
+    begin
+        ExchCleanup();
+        ExchCreateDef('T353R', false, 'LINE', 4);
+        EntryNo := ExchNewEntry('T353R', false);
+        // Line 1 is a known item (EX1 exists in the target table), line 2 an unknown one (NEW1). Column 4 is the flag.
+        ExchField(EntryNo, 'LINE', 1, 1, '', '', 'EX1');
+        ExchField(EntryNo, 'LINE', 1, 2, '', '', 'price1');
+        ExchField(EntryNo, 'LINE', 1, 4, '', '', 'K');
+        ExchField(EntryNo, 'LINE', 2, 1, '', '', 'NEW1');
+        ExchField(EntryNo, 'LINE', 2, 2, '', '', 'cat2');
+        ExchField(EntryNo, 'LINE', 2, 4, '', '', 'U');
+        ExchMapping(Known, 'T410K', 'T353R', 'LINE');
+        ExchRule(Known, 1, 1, 0, '', '');
+        ExchRule(Known, 2, 3, 0, '', '');
+        ExchMapping(Unknown, 'T410U', 'T353R', 'LINE');
+        ExchRule(Unknown, 1, 1, 0, '', '');
+        ExchRule(Unknown, 2, 4, 0, '', '');
+        ExchMapping(Router, 'T410R', 'T353R', 'LINE');
+        SeedTarget410('EX1', 'old1', 'old2');
+        Commit();
+    end;
+
+    local procedure SeedTarget410(CodeValue: Code[20]; Text1: Text; Text2: Text)
+    var
+        Target: Record "Copy Exch Target ori";
+    begin
+        Target.Init();
+        Target.Code := CodeValue;
+        Target."Text 1" := CopyStr(Text1, 1, MaxStrLen(Target."Text 1"));
+        Target."Text 2" := CopyStr(Text2, 1, MaxStrLen(Target."Text 2"));
+        Target.Insert();
+    end;
+
+    local procedure AddRoute410(Router: Record "Copy Table Mapping ori"; RouteNo: Integer; TargetId: Guid; TargetId2: Guid)
+    var
+        Route: Record "Copy Mapping Route ori";
+        RouteTarget: Record "Copy Mapping Route Target ori";
+    begin
+        Route.Init();
+        Route."Router Mapping ID" := Router.ID;
+        Route."Route No." := RouteNo;
+        Route.Insert(true);
+        RouteTarget.Init();
+        RouteTarget."Router Mapping ID" := Router.ID;
+        RouteTarget."Route No." := RouteNo;
+        RouteTarget.Sequence := 1;
+        RouteTarget."Target Mapping ID" := TargetId;
+        RouteTarget.Insert(true);
+        if not IsNullGuid(TargetId2) then begin
+            RouteTarget.Sequence := 2;
+            RouteTarget."Target Mapping ID" := TargetId2;
+            RouteTarget.Insert(true);
+        end;
+    end;
+
+    local procedure AddCondition410(Router: Record "Copy Table Mapping ori"; RouteNo: Integer; LineNo: Integer; RuleType: Enum "Copy Route Rule Type ori"; ColumnNo: Integer; Operator: Enum "Copy Route Operator ori"; CompareValue: Text; LookupTableId: Integer; LookupFieldId: Integer)
+    var
+        Condition: Record "Copy Mapping Route Cond ori";
+    begin
+        Condition.Init();
+        Condition."Router Mapping ID" := Router.ID;
+        Condition."Route No." := RouteNo;
+        Condition."Line No." := LineNo;
+        Condition."Rule Type" := RuleType;
+        Condition."Column No." := ColumnNo;
+        Condition.Operator := Operator;
+        Condition."Compare Value" := CopyStr(CompareValue, 1, MaxStrLen(Condition."Compare Value"));
+        Condition."Lookup Table ID" := LookupTableId;
+        Condition."Lookup Field ID" := LookupFieldId;
+        Condition.Insert(true);
+    end;
+
+    local procedure TargetSnapshot410() Result: Text
+    var
+        Target: Record "Copy Exch Target ori";
+    begin
+        if Target.FindSet() then
+            repeat
+                Result += Target.Code + '|' + Target."Text 1" + '|' + Target."Text 2" + ';';
+            until Target.Next() = 0;
+    end;
+
+    local procedure RunRouter410(Router: Record "Copy Table Mapping ori"; EntryNo: Integer; var CopyRun: Record Origo.Bifrost.Orchestrator."Copy Table Run ori")
+    var
+        Engine: Codeunit "Internal Copy Table ori";
+        EmptyId: Guid;
+    begin
+        Commit();
+        Engine.SetDataExchEntry(EntryNo);
+        Engine.Execute(Router.ID, EmptyId, false, CopyRun);
+    end;
+
+    local procedure LookupRoutes410(Router: Record "Copy Table Mapping ori"; Known: Record "Copy Table Mapping ori"; Unknown: Record "Copy Table Mapping ori")
+    var
+        EmptyId: Guid;
+    begin
+        AddRoute410(Router, 1, Known.ID, EmptyId);
+        AddCondition410(Router, 1, 1, "Copy Route Rule Type ori"::LookupExists, 1, "Copy Route Operator ori"::Equals, '', Database::"Copy Exch Target ori", 1);
+        AddRoute410(Router, 2, Unknown.ID, EmptyId);
+        AddCondition410(Router, 2, 1, "Copy Route Rule Type ori"::LookupNotExists, 1, "Copy Route Operator ori"::Equals, '', Database::"Copy Exch Target ori", 1);
+    end;
+
+    /// <summary>#410 AC2/AC7: a known row (lookup exists) and an unknown row (lookup does not exist) are routed to different targets in one atomic run, in 1033 and 1039.</summary>
+    [Test]
+    procedure AC410_AC2_MixedRowsRouted()
+    var
+        Router: Record "Copy Table Mapping ori";
+        Known: Record "Copy Table Mapping ori";
+        Unknown: Record "Copy Table Mapping ori";
+        CopyRun: Record Origo.Bifrost.Orchestrator."Copy Table Run ori";
+        Target: Record "Copy Exch Target ori";
+        EntryNo: Integer;
+        SavedLanguage: Integer;
+        Pass: Integer;
+    begin
+        SavedLanguage := GlobalLanguage();
+        for Pass := 1 to 2 do begin
+            if Pass = 1 then
+                GlobalLanguage(1033)
+            else
+                GlobalLanguage(1039);
+            Route410Setup(Router, Known, Unknown, EntryNo);
+            LookupRoutes410(Router, Known, Unknown);
+            RunRouter410(Router, EntryNo, CopyRun);
+            Assert.AreEqual(CopyRun.Status::Completed, CopyRun.Status, 'Routed run completes');
+            Assert.AreEqual(1, CopyRun.Inserted, 'One unknown row inserted');
+            Assert.AreEqual(1, CopyRun.Modified, 'One known row modified');
+            Target.Get('EX1');
+            Assert.AreEqual('price1', Target."Text 1", 'Known row written by the known target');
+            Assert.AreEqual('old2', Target."Text 2", 'Known row not written by the unknown target');
+            Target.Get('NEW1');
+            Assert.AreEqual('', Target."Text 1", 'Unknown row not written by the known target');
+            Assert.AreEqual('cat2', Target."Text 2", 'Unknown row written by the unknown target');
+            ExchCleanup();
+        end;
+        GlobalLanguage(SavedLanguage);
+    end;
+
+    /// <summary>#410 AC1/AC2: one route runs several targets for the row in Sequence order.</summary>
+    [Test]
+    procedure AC410_AC1_RouteWithTwoTargets()
+    var
+        Router: Record "Copy Table Mapping ori";
+        Known: Record "Copy Table Mapping ori";
+        Unknown: Record "Copy Table Mapping ori";
+        CopyRun: Record Origo.Bifrost.Orchestrator."Copy Table Run ori";
+        Target: Record "Copy Exch Target ori";
+        EntryNo: Integer;
+    begin
+        Route410Setup(Router, Known, Unknown, EntryNo);
+        AddRoute410(Router, 1, Known.ID, Unknown.ID);
+        RunRouter410(Router, EntryNo, CopyRun);
+        Assert.AreEqual(CopyRun.Status::Completed, CopyRun.Status, 'A route without conditions matches every row');
+        Target.Get('EX1');
+        Assert.AreEqual('price1', Target."Text 1", 'First target ran');
+        Assert.AreEqual('price1', Target."Text 2", 'Second target ran after the first, for the same row');
+        ExchCleanup();
+    end;
+
+    /// <summary>#410 AC3: a row that no route matches fails the whole run; nothing persists, record contents are compared.</summary>
+    [Test]
+    procedure AC410_AC3_UnmatchedRowRollsBackEverything()
+    var
+        Router: Record "Copy Table Mapping ori";
+        Known: Record "Copy Table Mapping ori";
+        Unknown: Record "Copy Table Mapping ori";
+        CopyRun: Record Origo.Bifrost.Orchestrator."Copy Table Run ori";
+        Issue: Record Origo.Bifrost.Orchestrator."Copy Table Run Issue ori";
+        EmptyId: Guid;
+        EntryNo: Integer;
+        Before: Text;
+    begin
+        Route410Setup(Router, Known, Unknown, EntryNo);
+        AddRoute410(Router, 1, Known.ID, EmptyId);
+        AddCondition410(Router, 1, 1, "Copy Route Rule Type ori"::FieldValue, 4, "Copy Route Operator ori"::Equals, 'K', 0, 0);
+        Before := TargetSnapshot410();
+        RunRouter410(Router, EntryNo, CopyRun);
+        Assert.AreEqual(CopyRun.Status::Failed, CopyRun.Status, 'Unmatched row fails the run');
+        Assert.IsTrue(CopyRun."Issue Code" = CopyRun."Issue Code"::RouteUnmatched, 'RouteUnmatched');
+        Issue.SetRange("Run ID", CopyRun.ID);
+        Issue.FindFirst();
+        Assert.AreEqual('2', Issue."Sample Lines", 'The issue names the line, not the value');
+        Assert.AreEqual(Before, TargetSnapshot410(), 'Record contents are unchanged, including the valid first row');
+        ExchCleanup();
+    end;
+
+    /// <summary>#410 AC4: a row that matches two routes fails the whole run.</summary>
+    [Test]
+    procedure AC410_AC4_AmbiguousRowRollsBackEverything()
+    var
+        Router: Record "Copy Table Mapping ori";
+        Known: Record "Copy Table Mapping ori";
+        Unknown: Record "Copy Table Mapping ori";
+        CopyRun: Record Origo.Bifrost.Orchestrator."Copy Table Run ori";
+        EmptyId: Guid;
+        EntryNo: Integer;
+        Before: Text;
+    begin
+        Route410Setup(Router, Known, Unknown, EntryNo);
+        AddRoute410(Router, 1, Known.ID, EmptyId);
+        AddCondition410(Router, 1, 1, "Copy Route Rule Type ori"::FieldValue, 4, "Copy Route Operator ori"::Equals, 'U', 0, 0);
+        AddRoute410(Router, 2, Unknown.ID, EmptyId);
+        AddCondition410(Router, 2, 1, "Copy Route Rule Type ori"::FieldValue, 4, "Copy Route Operator ori"::NotEquals, 'Z', 0, 0);
+        Before := TargetSnapshot410();
+        RunRouter410(Router, EntryNo, CopyRun);
+        Assert.AreEqual(CopyRun.Status::Failed, CopyRun.Status, 'Ambiguous row fails the run');
+        Assert.IsTrue(CopyRun."Issue Code" = CopyRun."Issue Code"::RouteAmbiguous, 'RouteAmbiguous');
+        Assert.AreEqual(Before, TargetSnapshot410(), 'Nothing persists');
+        ExchCleanup();
+    end;
+
+    /// <summary>#410 AC6: Verify findings for an ineligible target and for overlapping routes.</summary>
+    [Test]
+    procedure AC410_AC6_VerifyTargetsAndOverlap()
+    var
+        Router: Record "Copy Table Mapping ori";
+        Known: Record "Copy Table Mapping ori";
+        Unknown: Record "Copy Table Mapping ori";
+        RouteMgt: Codeunit "Copy Route Mgt ori";
+        EmptyId: Guid;
+        EntryNo: Integer;
+        Findings: List of [Text];
+        Joined: Text;
+        Finding: Text;
+    begin
+        Route410Setup(Router, Known, Unknown, EntryNo);
+        AddRoute410(Router, 1, Known.ID, EmptyId);
+        AddCondition410(Router, 1, 1, "Copy Route Rule Type ori"::FieldValue, 4, "Copy Route Operator ori"::Equals, 'K', 0, 0);
+        AddRoute410(Router, 2, Unknown.ID, EmptyId);
+        AddCondition410(Router, 2, 1, "Copy Route Rule Type ori"::FieldValue, 4, "Copy Route Operator ori"::Equals, 'U', 0, 0);
+        RouteMgt.VerifyRouter(Router, Findings);
+        Assert.AreEqual(0, Findings.Count(), 'Disjoint Equals routes with eligible targets have no finding');
+        AddRoute410(Router, 3, Known.ID, EmptyId);
+        AddCondition410(Router, 3, 1, "Copy Route Rule Type ori"::FieldValue, 4, "Copy Route Operator ori"::Equals, 'K', 0, 0);
+        Unknown.Get(Unknown.ID);
+        Unknown.Blocked := true;
+        Unknown.Modify();
+        RouteMgt.VerifyRouter(Router, Findings);
+        foreach Finding in Findings do
+            Joined += Finding + ';';
+        Assert.IsTrue(Joined.Contains('CopyRouteOverlap|Routes 1 and 3'), 'Identical conditions are an overlap');
+        Assert.IsTrue(Joined.Contains('CopyRouteTargetInvalid|Route 2'), 'A blocked target is invalid');
+        ExchCleanup();
+    end;
+
+    /// <summary>#410 AC8: a mapping without routes behaves as before.</summary>
+    [Test]
+    procedure AC410_AC8_NoRoutesRunsAsToday()
+    var
+        Router: Record "Copy Table Mapping ori";
+        Known: Record "Copy Table Mapping ori";
+        Unknown: Record "Copy Table Mapping ori";
+        CopyRun: Record Origo.Bifrost.Orchestrator."Copy Table Run ori";
+        Target: Record "Copy Exch Target ori";
+        RouteMgt: Codeunit "Copy Route Mgt ori";
+        EntryNo: Integer;
+    begin
+        Route410Setup(Router, Known, Unknown, EntryNo);
+        Assert.IsFalse(RouteMgt.HasRoutes(Known.ID), 'No routes');
+        RunRouter410(Known, EntryNo, CopyRun);
+        Assert.AreEqual(CopyRun.Status::Completed, CopyRun.Status, 'Plain mapping completes');
+        Target.Get('NEW1');
+        Assert.AreEqual('cat2', Target."Text 1", 'Plain mapping writes every row');
+        ExchCleanup();
     end;
 }

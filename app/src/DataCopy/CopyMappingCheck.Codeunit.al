@@ -204,13 +204,18 @@ codeunit 10035565 "Copy Mapping Check ori"
         Parent: Record "Copy Table Mapping ori";
         TempArgument: Record "Message Argument ori" temporary;
         DataExchField: Record "Data Exch. Field";
+        RouteTarget: Record "Copy Mapping Route Target ori";
+        RouteTargetMapping: Record "Copy Table Mapping ori";
         WritePolicy: Codeunit "Write Policy ori";
         SetupMode: Codeunit "Bifrost Setup Mode ori";
+        RouteMgt: Codeunit "Copy Route Mgt ori";
         Target: RecordRef;
         MatchField: FieldRef;
         ParentTarget: RecordRef;
         ParentField: FieldRef;
         Name: Text;
+        LookupTableNos: List of [Integer];
+        LookupTableNo: Integer;
     begin
         ClassificationTableNo := Mapping."Source Table ID";
         ClassificationFieldNo := 0;
@@ -268,6 +273,21 @@ codeunit 10035565 "Copy Mapping Check ori"
                     Restricted := true;
             end;
             Target.Close();
+        end;
+        // #410: a router takes the most restrictive class of its targets; lookup tables count, because a reported route reveals a lookup result.
+        RouteTarget.SetRange("Router Mapping ID", Mapping.ID);
+        if RouteTarget.FindSet() then
+            repeat
+                if RouteTargetMapping.Get(RouteTarget."Target Mapping ID") then
+                    if IsRestrictedMapping(RouteTargetMapping) then
+                        Restricted := true;
+            until RouteTarget.Next() = 0;
+        RouteMgt.LookupTables(Mapping.ID, LookupTableNos);
+        foreach LookupTableNo in LookupTableNos do begin
+            ClassificationTableNo := LookupTableNo;
+            ClassificationFieldNo := 0;
+            if TempArgument.IsTableReadRestrictedForDataRecords(LookupTableNo) then
+                Restricted := true;
         end;
     end;
 

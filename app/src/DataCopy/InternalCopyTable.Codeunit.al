@@ -29,6 +29,7 @@ codeunit 10035624 "Internal Copy Table ori" implements "Copy Table Data Transfer
         CopyMsgCommon: Codeunit "Copy Msg Common ori";
         Parameters: Codeunit "Copy Parameters ori";
         Deletes: Codeunit "Copy Delete Registry ori";
+        RouteMgt: Codeunit "Copy Route Mgt ori";
         ColumnRef: RecordRef;
         PostingRead: Boolean;
         WorkRows: List of [Guid];
@@ -62,6 +63,7 @@ codeunit 10035624 "Internal Copy Table ori" implements "Copy Table Data Transfer
         IssueLinesTxt: Label ', lines %1', Comment = '%1 = up to 20 line numbers, is-IS=, línur %1';
         GroupTrialFailedErr: Label 'The atomic copy failed its trial pass and wrote nothing: %1.', Comment = '%1 = aggregate issues, is-IS=Heildarafritunin féll á prófun og engu var skrifað: %1.';
         WriteLeakErr: Label 'The atomic copy write failed and was rolled back: %1 (target field %2, source field %3).', Comment = '%1 = issue code, %2 = target field no., %3 = source field no., is-IS=Heildarskriftin mistókst og var afturkölluð: %1 (markreitur %2, upprunareitur %3).';
+        RouteRowTxt: Label 'entry %1 line %2 routes %3', Locked = true;
         VersionTok: Label 'ORI-VERSION=', Locked = true;
         EntryTok: Label 'ORI-ENTRY=', Locked = true;
 
@@ -990,7 +992,8 @@ codeunit 10035624 "Internal Copy Table ori" implements "Copy Table Data Transfer
         FailureCode := FailureCode::Policy;
         MappingCheck.ValidateHeader(Mapping);
         Rule.SetRange("Mapping ID", Mapping.ID);
-        if Rule.IsEmpty() then begin
+        // #410: a router only routes; its targets carry the field rules.
+        if Rule.IsEmpty() and not RouteMgt.HasRoutes(Mapping.ID) then begin
             FailureCode := FailureCode::NoFieldRules;
             RaiseCode(FailureCode);
         end;
@@ -1181,6 +1184,11 @@ codeunit 10035624 "Internal Copy Table ori" implements "Copy Table Data Transfer
         if IsHandled then
             exit;
         SkipCurrentRow := false;
+        if MappingCheck.IsDataExch(TableMapping) then
+            if RouteMgt.HasRoutes(TableMapping.ID) then begin
+                RouteEntry(TableMapping, SourceRecRef);
+                exit(true);
+            end;
         SourceId := SourceRecRef.Field(2000000000).Value;
         if MappingCheck.IsDataExch(TableMapping) then
             LoadColumns(TableMapping, SourceRecRef);
@@ -1263,6 +1271,45 @@ codeunit 10035624 "Internal Copy Table ori" implements "Copy Table Data Transfer
         OnAfterCopyEntry(not Exists, Destination, TableMapping, SourceRecRef);
         Destination.Close();
         exit(not IsHandled);
+    end;
+
+    /// <summary>#410: exactly one route must match the line; its targets then write the line in Sequence order. Errors name line and route numbers, never a value.</summary>
+    local procedure RouteEntry(var Router: Record "Copy Table Mapping ori"; SourceRecRef: RecordRef)
+    var
+        Target: Record "Copy Table Mapping ori";
+        Matched: List of [Integer];
+        Targets: List of [Guid];
+        TargetId: Guid;
+        RouteNo: Integer;
+        RouteList: Text;
+    begin
+        LoadColumns(Router, SourceRecRef);
+        RouteMgt.MatchRoutes(Router.ID, TempColumn, Matched);
+        if Matched.Count() <> 1 then begin
+            if Matched.Count() = 0 then
+                FailureCode := FailureCode::RouteUnmatched
+            else begin
+                FailureCode := FailureCode::RouteAmbiguous;
+                foreach RouteNo in Matched do begin
+                    if RouteList <> '' then
+                        RouteList += ',';
+                    RouteList += Format(RouteNo);
+                end;
+            end;
+            CopyMsgCommon.RaiseCode(IssueName(FailureCode), StrSubstNo(RouteRowTxt, DataExchEntryNo, FailureLine, RouteList));
+        end;
+        RouteMgt.TargetsOf(Router.ID, Matched.Get(1), Targets);
+        foreach TargetId in Targets do begin
+            FailureCode := FailureCode::Policy;
+            MappingCheck.CheckOwner(TargetId);
+            if RouteMgt.TargetProblem(Router, TargetId) <> '' then
+                RaiseCode(FailureCode::Policy);
+            Target.Get(TargetId);
+            FailureCode := FailureCode::Failed;
+            FailureTarget := 0;
+            FailureSource := 0;
+            CopyEntry(Target, SourceRecRef);
+        end;
     end;
 
     local procedure FindExisting(DestRecRef: RecordRef; var ExistingRecRef: RecordRef): Boolean

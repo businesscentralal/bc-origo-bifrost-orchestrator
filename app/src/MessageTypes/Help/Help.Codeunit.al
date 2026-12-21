@@ -822,6 +822,8 @@ codeunit 10035576 "Help ori"
         O.AppendLine('| `' + CommitGroup.FindingCodes().Get(16) + '` | ' + FindingMeaning16Lbl + ' | ' + FindingFix16Lbl + ' |');
         O.AppendLine('| `' + CommitGroup.FindingCodes().Get(17) + '` | ' + FindingMeaning17Lbl + ' | ' + FindingFix17Lbl + ' |');
         O.AppendLine('| `' + CommitGroup.FindingCodes().Get(18) + '` | ' + FindingMeaning18Lbl + ' | ' + FindingFix18Lbl + ' |');
+        O.AppendLine('| `' + CommitGroup.FindingCodes().Get(19) + '` | A Copy Run router mapping has a route target that is missing, not atomic, blocked, nested, a parent or child, deletes its source, or has another Data Exch. Def or Line Def; or the router has field rules or a table source | Fix the route targets in the mapping setup |');
+        O.AppendLine('| `' + CommitGroup.FindingCodes().Get(20) + '` | Two routes of a router have identical conditions, or a route without conditions exists next to other routes | Give the routes disjoint conditions |');
         O.AppendLine('');
         O.AppendLine('### How to read the result');
         O.AppendLine('');

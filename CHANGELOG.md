@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased — #410 (atomic imported-row routing between validated target mappings)
+- New setup tables 10035551 `Copy Mapping Route ori`, 10035552 `Copy Mapping Route Target ori` (ordered, non-empty targets per route) and 10035553 `Copy Mapping Route Cond ori` (AND conditions: LookupExists, LookupNotExists, FieldValue Equals/NotEquals/IsBlank on the raw column value); enums 10035549 `Copy Route Rule Type ori`, 10035550 `Copy Route Operator ori`; codeunit 10035496 `Copy Route Mgt ori`; Copy Issue Codes 26 `RouteUnmatched` and 27 `RouteAmbiguous`.
+- A mapping with routes is a pure router (Data Exchange Line only). The engine evaluates the routes per imported line; exactly one must match, then its targets run in Sequence order inside the same atomic run. No match or several matches fail the whole run (rolled back); the error names entry and line number and the route numbers, never a value. A mapping without routes behaves as before.
+- The router's restriction class is the most restrictive among its targets and its lookup tables. Playbook.Verify adds `CopyRouteTargetInvalid` and `CopyRouteOverlap` (help table rows 19 and 20). Route tables join the authoring permission set and the system-field restriction.
+- Tests `AC410_*` in codeunit 96476 (no free test codeunit ID). Other repository: bifrost-support Catalogue fixture needs an unknown CatalogueLine and a router mapping.
+
 ## Unreleased — #394 (hermetic Data Exchange import tests)
 - Test-only: Import361 Data Exchange tests in codeunit 96466 filter to definition T353X361 and the run's own entry numbers, so leftover Data Exch. rows no longer fail them; new Scenario_AC04_ForeignDataExchRowDoesNotAffectImportChain proves a foreign entry is neither counted nor removed. No new objects, no product change.
 - Test-only (amend): the foreign Data Exch. header and field (value F394) are now seeded for both the success and the rollback chain and asserted intact after the run and after the chain cleanup.
