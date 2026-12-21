@@ -79,6 +79,7 @@ codeunit 10035629 "Sales Quote Pdf Msg ori" implements "Msg Interface ori", "Msg
         Parameters.Add(ContractMgt.Parameter('systemId', 'string', false, 'SystemId of the sales quote. A value that is not a GUID is refused.'));
         Parameters.Add(ContractMgt.Parameter('recordSystemId', 'string', false, 'SystemId of the sales quote. Same rule as systemId.'));
         Parameters.Add(ContractMgt.Parameter('id', 'string', false, 'SystemId of the sales quote. Same rule as systemId.'));
+        Parameters.Add(ContractMgt.Parameter('output', 'string', false, 'Optional. inline (default) returns the PDF in the response; staged saves it to Blob Staging and answers stagingId, contentType, fileName and byteSize without the file. Case-insensitive. Chain it with @N.stagingId through Result Log Paths.'));
         exit(true);
     end;
 
@@ -89,6 +90,11 @@ codeunit 10035629 "Sales Quote Pdf Msg ori" implements "Msg Interface ori", "Msg
     begin
         Parts.AddResponseField(Fields, 'binary', 'binary', 'The sales quote PDF. The success body is the file itself, with content type application/pdf, not JSON.');
         Parts.AddResponseField(Fields, 'datacontenttype', 'string', 'application/pdf with a quoted name parameter containing SalesQuote-<SystemId>.pdf. The SystemId is lowercase without braces; this stable filename contains no unsafe document-number characters. Playbooks expose the same MIME value as contentType.');
+        Parts.AddResponseField(Fields, 'staged', 'boolean', 'Only with output staged: true. The answer is JSON and carries no PDF content.');
+        Parts.AddResponseField(Fields, 'stagingId', 'string', 'Only with output staged: the Blob Staging ID, a lowercase GUID without braces. Use @N.stagingId in a later playbook step.');
+        Parts.AddResponseField(Fields, 'contentType', 'string', 'Only with output staged: application/pdf.');
+        Parts.AddResponseField(Fields, 'fileName', 'string', 'Only with output staged: SalesQuote-<SystemId>.pdf, the SystemId lowercase without braces.');
+        Parts.AddResponseField(Fields, 'byteSize', 'integer', 'Only with output staged: the size of the saved PDF in bytes.');
         Response := Parts.Response(Fields, 'application/pdf');
         exit(true);
     end;
@@ -102,6 +108,10 @@ codeunit 10035629 "Sales Quote Pdf Msg ori" implements "Msg Interface ori", "Msg
         Errors.Add(ContractMgt.ErrorEntry("Bifrost Error Code ori"::RecordNotFound, 'Sales quote "<value>" was not found (from <key>).', 'The number or SystemId is not a sales quote. An order or another document is not a quote.', 'Check the quote number, or send the SystemId of a sales quote.'));
         Errors.Add(ContractMgt.ErrorEntry("Bifrost Error Code ori"::ConflictingIdentifiers, 'The quote identifiers name different sales quotes.', 'Two keys resolve to different quotes.', 'Send one quote number or one SystemId, or make every identifier name the same quote.'));
         Errors.Add(ContractMgt.ErrorEntry("Bifrost Error Code ori"::InvalidParameterFormat, 'Parameter "<key>" must be text.', 'The key is a number, boolean, object, array or null, or a SystemId key is not a GUID, or a number is longer than 20 characters.', 'Send the quote number as text of at most 20 characters, or a GUID SystemId.'));
+        Errors.Add(ContractMgt.ErrorEntry("Bifrost Error Code ori"::InvalidParameter, 'Unsupported output "<value>". Use inline or staged.',
+            'output is not inline or staged (any case), or is not text. Nothing is rendered or printed.', 'Send output inline or staged, or leave output out.'));
+        Errors.Add(ContractMgt.ErrorEntry("Bifrost Error Code ori"::PreconditionFailed, 'The rendered file is <n> bytes, more than the <limit> bytes that can be saved. Nothing was saved.',
+            'output staged and the PDF is above 25 MB. The report already ran when this is refused.', 'Leave output out or send output inline to get the PDF in the response.'));
         Errors.Add(ContractMgt.ErrorEntry("Bifrost Error Code ori"::BusinessCentralError, 'The sales quote PDF is empty.', 'Report Selection usage S.Quote produced no bytes.', 'Check Report Selection usage S.Quote for the sell-to customer.'));
         Errors.Add(ContractMgt.ErrorEntry("Bifrost Error Code ori"::BusinessCentralError, 'Business Central''s own error text', 'No report is set up for usage S.Quote, or the report fails while rendering.', 'Check Report Selection usage S.Quote for the sell-to customer and the report layout.'));
         exit(true);
@@ -112,7 +122,7 @@ codeunit 10035629 "Sales Quote Pdf Msg ori" implements "Msg Interface ori", "Msg
         Parts: Codeunit "Orch B2 Contract Parts ori";
         Preconditions: JsonArray;
     begin
-        Effect := Parts.Effect('write', 'Renders the sales quote with Report Selection usage S.Quote. The standard report may increase No. Printed and writes an interaction log entry when an interaction template is set up. When Archive Quotes is Always, the standard report stores a Sales Header Archive version that cannot be removed over MCP. Question and Never do not archive on this call. A replacement report may not archive. Saving the PDF commits the work done so far.', false, '', Preconditions);
+        Effect := Parts.Effect('write', 'Renders the sales quote with Report Selection usage S.Quote. With output staged it also writes one Blob Staging row, owned by the calling user and company, that Foundation expires. The standard report may increase No. Printed and writes an interaction log entry when an interaction template is set up. When Archive Quotes is Always, the standard report stores a Sales Header Archive version that cannot be removed over MCP. Question and Never do not archive on this call. A replacement report may not archive. Saving the PDF commits the work done so far.', false, '', Preconditions);
         exit(true);
     end;
 
@@ -141,9 +151,11 @@ codeunit 10035629 "Sales Quote Pdf Msg ori" implements "Msg Interface ori", "Msg
     end;
 
     procedure GetExamples(var Examples: JsonArray): Boolean
+    var
+        Parts: Codeunit "Orch B2 Contract Parts ori";
     begin
-        // The success body is the PDF file, not JSON, so there is no response document to show.
-        exit(false);
+        Parts.Example(Examples, 'Stage a sales quote', '{"type":"Sales.Quote.Pdf","data":{"quoteNo":"1001","output":"staged"}}', '{"staged":true,"stagingId":"<guid>","contentType":"application/pdf","byteSize":48211,"fileName":"SalesQuote-<systemId>.pdf"}');
+        exit(true);
     end;
 
     procedure GetOverview(var Overview: Text): Boolean
@@ -157,7 +169,8 @@ codeunit 10035629 "Sales Quote Pdf Msg ori" implements "Msg Interface ori", "Msg
 
     procedure GetNotes(var Notes: Text): Boolean
     begin
-        Notes := 'subject and the keys quoteNo, quoteId, documentNo, documentId, systemId, recordSystemId and id are all tried. ' +
+        Notes := 'output (inline by default, or staged): staged saves the PDF to Blob Staging and answers staged, stagingId, contentType, fileName and byteSize without the file; in a playbook, list stagingId in Result Log Paths and use @N.stagingId in Email.Draft.Set attachments or Data.Content.Convert. An invalid output is refused before the report runs. A PDF above 25 MB or an empty PDF is refused and nothing is saved. ' +
+            'subject and the keys quoteNo, quoteId, documentNo, documentId, systemId, recordSystemId and id are all tried. ' +
             'A value that is a GUID is the SystemId. Anything else is the quote number, and only Document Type Quote matches. ' +
             'Two keys that name different quotes are ConflictingIdentifiers. One that matches nothing is RecordNotFound. ' +
             'Only the success answer is a PDF; an error answer is JSON. ' +
@@ -179,6 +192,8 @@ codeunit 10035629 "Sales Quote Pdf Msg ori" implements "Msg Interface ori", "Msg
         SalesHeader: Record "Sales Header";
         ReportSelections: Record "Report Selections";
         TempBlob: Codeunit "Temp Blob";
+        ReportMsgHandler: Codeunit "Report Msg Handler ori";
+        Staged: Boolean;
     begin
         Argument.AssertVersion1();
         Argument.AssertIsLicensed();
@@ -187,10 +202,18 @@ codeunit 10035629 "Sales Quote Pdf Msg ori" implements "Msg Interface ori", "Msg
         if not FindQuote(Argument, SalesHeader) then
             exit;
 
+        // Refuse a bad output value before the report runs: printing can raise No. Printed.
+        Staged := ReportMsgHandler.ParseOutputMode(Argument, Argument.GetRequestJson());
+
         SalesHeader.SetRecFilter();
         ReportSelections.GetPdfReportForCust(TempBlob, Enum::"Report Selection Usage"::"S.Quote", SalesHeader, SalesHeader."Sell-to Customer No.");
+        ReportMsgHandler.OnAfterDocumentPdfRendered(StagingSourceTok, TempBlob);
         if TempBlob.Length() = 0 then begin
             Argument.RespondWithError("Bifrost Error Code ori"::BusinessCentralError, EmptyPdfErr, 'quoteNo', SalesHeader."No.", PdfExpectedTxt, EmptyPdfNextStepTxt);
+            exit;
+        end;
+        if Staged then begin
+            ReportMsgHandler.StageDocumentPdf(Argument, TempBlob, 'SalesQuote-' + Format(SalesHeader.SystemId, 0, 4).ToLower() + '.pdf', StagingSourceTok);
             exit;
         end;
         Argument.SetResponsePdf(TempBlob);
@@ -390,6 +413,7 @@ codeunit 10035629 "Sales Quote Pdf Msg ori" implements "Msg Interface ori", "Msg
         TooLongErr: Label 'Parameter "%1" is longer than 20 characters and is not a SystemId.', Comment = '%1 = key, is-IS=Færibreytan "%1" er lengri en 20 stafir og er ekki SystemId.';
         QuoteNoExpectedTxt: Label 'a quote number of at most 20 characters', Comment = 'is-IS=númer tilboðs sem er í mesta lagi 20 stafir';
         TooLongNextStepTxt: Label 'Send the quote number (at most 20 characters) or the SystemId.', Comment = 'is-IS=Sendu númer tilboðs (í mesta lagi 20 stafir) eða SystemId.';
+        StagingSourceTok: Label 'Sales.Quote.Pdf', Locked = true;
         EmptyPdfErr: Label 'The sales quote PDF is empty.', Comment = 'is-IS=PDF-skjal sölutilboðsins er tómt.';
         PdfExpectedTxt: Label 'a PDF file', Comment = 'is-IS=PDF-skrá';
         EmptyPdfNextStepTxt: Label 'Check Report Selection usage S.Quote for the sell-to customer.', Comment = 'is-IS=Athugaðu skýrsluval notkunar S.Quote fyrir viðskiptamanninn.';
