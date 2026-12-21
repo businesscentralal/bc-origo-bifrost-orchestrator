@@ -531,6 +531,234 @@
           <note from="Developer" annotates="general" priority="2">is-IS=Kerfiskenni viðtakanda</note>
           <note from="Xliff Generator" annotates="general" priority="3">Table Copy Key Map ori - Field Target SystemId - Property Caption</note>
         </trans-unit>
+        <trans-unit id="Table 703234382 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Copy Mapping Route Condition</source>
+          <target>Skilyrði leiðar</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Skilyrði leiðar</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table Copy Mapping Route Cond ori - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Table 703234382 - NamedType 430254759" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Rename is not supported for mapping configuration. Block the mapping instead.</source>
+          <target>Ekki er hægt að endurnefna vörpunarstillingar. Lokaðu vörpuninni í staðinn.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Ekki er hægt að endurnefna vörpunarstillingar. Lokaðu vörpuninni í staðinn.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table Copy Mapping Route Cond ori - NamedType RenameErr</note>
+        </trans-unit>
+        <trans-unit id="Table 703234382 - Field 1389794395 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Specifies the column of the imported line whose raw value the condition reads.</source>
+          <target>Tilgreinir dálk innfluttu línunnar sem skilyrðið les hráa gildið úr.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Tilgreinir dálk innfluttu línunnar sem skilyrðið les hráa gildið úr.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table Copy Mapping Route Cond ori - Field Column No. - Property ToolTip</note>
+        </trans-unit>
+        <trans-unit id="Table 703234382 - Field 1389794395 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Column No.</source>
+          <target>Dálkanúmer</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Dálkanúmer</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table Copy Mapping Route Cond ori - Field Column No. - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Table 703234382 - Field 1501468232 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Specifies the constant that a field value condition compares the column with.</source>
+          <target>Tilgreinir fastann sem reitagildisskilyrði ber dálkinn saman við.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Tilgreinir fastann sem reitagildisskilyrði ber dálkinn saman við.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table Copy Mapping Route Cond ori - Field Compare Value - Property ToolTip</note>
+        </trans-unit>
+        <trans-unit id="Table 703234382 - Field 1501468232 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Compare Value</source>
+          <target>Samanburðargildi</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Samanburðargildi</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table Copy Mapping Route Cond ori - Field Compare Value - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Table 703234382 - Field 3320823955 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Specifies the condition line number.</source>
+          <target>Tilgreinir línunúmer skilyrðisins.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Tilgreinir línunúmer skilyrðisins.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table Copy Mapping Route Cond ori - Field Line No. - Property ToolTip</note>
+        </trans-unit>
+        <trans-unit id="Table 703234382 - Field 3320823955 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Line No.</source>
+          <target>Línunúmer</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Línunúmer</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table Copy Mapping Route Cond ori - Field Line No. - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Table 703234382 - Field 3368375095 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Specifies the field that is filtered with the column value.</source>
+          <target>Tilgreinir reitinn sem er síaður með gildi dálksins.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Tilgreinir reitinn sem er síaður með gildi dálksins.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table Copy Mapping Route Cond ori - Field Lookup Field ID - Property ToolTip</note>
+        </trans-unit>
+        <trans-unit id="Table 703234382 - Field 3368375095 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Lookup Field ID</source>
+          <target>Kenni uppflettireits</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Kenni uppflettireits</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table Copy Mapping Route Cond ori - Field Lookup Field ID - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Table 703234382 - Field 2134395555 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Specifies the table that a lookup condition searches.</source>
+          <target>Tilgreinir töfluna sem uppflettiskilyrði leitar í.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Tilgreinir töfluna sem uppflettiskilyrði leitar í.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table Copy Mapping Route Cond ori - Field Lookup Table ID - Property ToolTip</note>
+        </trans-unit>
+        <trans-unit id="Table 703234382 - Field 2134395555 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Lookup Table ID</source>
+          <target>Kenni uppflettitöflu</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Kenni uppflettitöflu</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table Copy Mapping Route Cond ori - Field Lookup Table ID - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Table 703234382 - Field 358941092 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Specifies how a field value condition compares the column.</source>
+          <target>Tilgreinir hvernig reitagildisskilyrði ber saman dálkinn.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Tilgreinir hvernig reitagildisskilyrði ber saman dálkinn.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table Copy Mapping Route Cond ori - Field Operator - Property ToolTip</note>
+        </trans-unit>
+        <trans-unit id="Table 703234382 - Field 358941092 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Operator</source>
+          <target>Aðgerð</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Aðgerð</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table Copy Mapping Route Cond ori - Field Operator - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Table 703234382 - Field 172927802 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Specifies the route this condition belongs to.</source>
+          <target>Tilgreinir leiðina sem skilyrðið tilheyrir.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Tilgreinir leiðina sem skilyrðið tilheyrir.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table Copy Mapping Route Cond ori - Field Route No. - Property ToolTip</note>
+        </trans-unit>
+        <trans-unit id="Table 703234382 - Field 172927802 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Route No.</source>
+          <target>Leiðarnúmer</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Leiðarnúmer</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table Copy Mapping Route Cond ori - Field Route No. - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Table 703234382 - Field 1774997694 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Specifies the router mapping.</source>
+          <target>Tilgreinir leiðarvörpunina.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Tilgreinir leiðarvörpunina.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table Copy Mapping Route Cond ori - Field Router Mapping ID - Property ToolTip</note>
+        </trans-unit>
+        <trans-unit id="Table 703234382 - Field 1774997694 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Router Mapping ID</source>
+          <target>Kenni leiðarvörpunar</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Kenni leiðarvörpunar</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table Copy Mapping Route Cond ori - Field Router Mapping ID - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Table 703234382 - Field 1684593370 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Specifies whether the condition looks a value up in a table or compares the value of a column.</source>
+          <target>Tilgreinir hvort skilyrðið flettir gildi upp í töflu eða ber saman gildi dálks.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Tilgreinir hvort skilyrðið flettir gildi upp í töflu eða ber saman gildi dálks.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table Copy Mapping Route Cond ori - Field Rule Type - Property ToolTip</note>
+        </trans-unit>
+        <trans-unit id="Table 703234382 - Field 1684593370 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Rule Type</source>
+          <target>Tegund reglu</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Tegund reglu</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table Copy Mapping Route Cond ori - Field Rule Type - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Table 2587365096 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Copy Mapping Route</source>
+          <target>Leið vörpunar</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Leið vörpunar</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table Copy Mapping Route ori - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Table 2587365096 - NamedType 430254759" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Rename is not supported for mapping configuration. Block the mapping instead.</source>
+          <target>Ekki er hægt að endurnefna vörpunarstillingar. Lokaðu vörpuninni í staðinn.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Ekki er hægt að endurnefna vörpunarstillingar. Lokaðu vörpuninni í staðinn.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table Copy Mapping Route ori - NamedType RenameErr</note>
+        </trans-unit>
+        <trans-unit id="Table 2587365096 - Field 3461834954 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Specifies what the route is for.</source>
+          <target>Tilgreinir til hvers leiðin er.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Tilgreinir til hvers leiðin er.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table Copy Mapping Route ori - Field Description - Property ToolTip</note>
+        </trans-unit>
+        <trans-unit id="Table 2587365096 - Field 3461834954 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Description</source>
+          <target>Lýsing</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Lýsing</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table Copy Mapping Route ori - Field Description - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Table 2587365096 - Field 172927802 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Specifies the route number. Routes are evaluated in this order.</source>
+          <target>Tilgreinir leiðarnúmerið. Leiðir eru metnar í þessari röð.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Tilgreinir leiðarnúmerið. Leiðir eru metnar í þessari röð.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table Copy Mapping Route ori - Field Route No. - Property ToolTip</note>
+        </trans-unit>
+        <trans-unit id="Table 2587365096 - Field 172927802 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Route No.</source>
+          <target>Leiðarnúmer</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Leiðarnúmer</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table Copy Mapping Route ori - Field Route No. - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Table 2587365096 - Field 1774997694 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Specifies the mapping that routes imported rows.</source>
+          <target>Tilgreinir vörpunina sem beinir innfluttum línum.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Tilgreinir vörpunina sem beinir innfluttum línum.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table Copy Mapping Route ori - Field Router Mapping ID - Property ToolTip</note>
+        </trans-unit>
+        <trans-unit id="Table 2587365096 - Field 1774997694 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Router Mapping ID</source>
+          <target>Kenni leiðarvörpunar</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Kenni leiðarvörpunar</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table Copy Mapping Route ori - Field Router Mapping ID - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Table 2060441247 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Copy Mapping Route Target</source>
+          <target>Skotmark leiðar</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Skotmark leiðar</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table Copy Mapping Route Target ori - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Table 2060441247 - NamedType 430254759" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Rename is not supported for mapping configuration. Block the mapping instead.</source>
+          <target>Ekki er hægt að endurnefna vörpunarstillingar. Lokaðu vörpuninni í staðinn.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Ekki er hægt að endurnefna vörpunarstillingar. Lokaðu vörpuninni í staðinn.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table Copy Mapping Route Target ori - NamedType RenameErr</note>
+        </trans-unit>
+        <trans-unit id="Table 2060441247 - Field 172927802 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Specifies the route this target belongs to.</source>
+          <target>Tilgreinir leiðina sem skotmarkið tilheyrir.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Tilgreinir leiðina sem skotmarkið tilheyrir.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table Copy Mapping Route Target ori - Field Route No. - Property ToolTip</note>
+        </trans-unit>
+        <trans-unit id="Table 2060441247 - Field 172927802 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Route No.</source>
+          <target>Leiðarnúmer</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Leiðarnúmer</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table Copy Mapping Route Target ori - Field Route No. - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Table 2060441247 - Field 1774997694 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Specifies the router mapping.</source>
+          <target>Tilgreinir leiðarvörpunina.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Tilgreinir leiðarvörpunina.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table Copy Mapping Route Target ori - Field Router Mapping ID - Property ToolTip</note>
+        </trans-unit>
+        <trans-unit id="Table 2060441247 - Field 1774997694 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Router Mapping ID</source>
+          <target>Kenni leiðarvörpunar</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Kenni leiðarvörpunar</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table Copy Mapping Route Target ori - Field Router Mapping ID - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Table 2060441247 - Field 4154341761 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Specifies the order in which the targets of the route run for a row.</source>
+          <target>Tilgreinir í hvaða röð skotmörk leiðarinnar keyra fyrir línu.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Tilgreinir í hvaða röð skotmörk leiðarinnar keyra fyrir línu.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table Copy Mapping Route Target ori - Field Sequence - Property ToolTip</note>
+        </trans-unit>
+        <trans-unit id="Table 2060441247 - Field 4154341761 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Sequence</source>
+          <target>Röð</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Röð</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table Copy Mapping Route Target ori - Field Sequence - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Table 2060441247 - Field 274263276 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Specifies the mapping that writes the row when the route matches.</source>
+          <target>Tilgreinir vörpunina sem skrifar línuna þegar leiðin passar.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Tilgreinir vörpunina sem skrifar línuna þegar leiðin passar.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table Copy Mapping Route Target ori - Field Target Mapping ID - Property ToolTip</note>
+        </trans-unit>
+        <trans-unit id="Table 2060441247 - Field 274263276 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Target Mapping ID</source>
+          <target>Kenni skotmarksvörpunar</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Kenni skotmarksvörpunar</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table Copy Mapping Route Target ori - Field Target Mapping ID - Property Caption</note>
+        </trans-unit>
         <trans-unit id="Table 3499757020 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
           <source>Copy Plan Field</source>
           <target>Reitur afritunaráætlunar</target>
@@ -3657,6 +3885,90 @@
           <note from="Developer" annotates="general" priority="2">is-IS=Forskoðaðu afritunarvörpun sem þú átt: athuganir, fjölda færslna sem yrðu stofnaðar, breyttar eða sleppt, villur og útgáfuna sem staðfesta þarf í Run eða Enqueue. Lesaðgerð; skilar aldrei gildum.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit Copy Preview Msg ori - Method GetSelectionDescription - NamedType SelectionLbl</note>
         </trans-unit>
+        <trans-unit id="Codeunit 1368474490 - NamedType 3762403392" size-unit="char" translate="yes" xml:space="preserve">
+          <source>%1|Route %2 has no conditions and other routes exist, so it matches every row.</source>
+          <target>%1|Leið %2 hefur engin skilyrði og aðrar leiðir eru til, svo hún passar við allar línur.</target>
+          <note from="Developer" annotates="general" priority="2">%1 = finding code, %2 = route no., is-IS=%1|Leið %2 hefur engin skilyrði og aðrar leiðir eru til, svo hún passar við allar línur.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Copy Route Mgt ori - NamedType CatchAllTxt</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 1368474490 - NamedType 539754320" size-unit="char" translate="yes" xml:space="preserve">
+          <source>The mapping is a target of a route. Remove it from the route first.</source>
+          <target>Vörpunin er skotmark leiðar. Fjarlægðu hana af leiðinni fyrst.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Vörpunin er skotmark leiðar. Fjarlægðu hana af leiðinni fyrst.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Copy Route Mgt ori - NamedType DeleteRouteTargetErr</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 1368474490 - NamedType 4137750204" size-unit="char" translate="yes" xml:space="preserve">
+          <source>%1|Route %2 has no target mapping.</source>
+          <target>%1|Leið %2 hefur enga skotmarksvörpun.</target>
+          <note from="Developer" annotates="general" priority="2">%1 = finding code, %2 = route no., is-IS=%1|Leið %2 hefur enga skotmarksvörpun.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Copy Route Mgt ori - NamedType NoTargetTxt</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 1368474490 - NamedType 3193490334" size-unit="char" translate="yes" xml:space="preserve">
+          <source>%1|Route %2: %3</source>
+          <target>%1|Leið %2: %3</target>
+          <note from="Developer" annotates="general" priority="2">%1 = finding code, %2 = route no., %3 = reason, is-IS=%1|Leið %2: %3</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Copy Route Mgt ori - NamedType RouteProblemTxt</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 1368474490 - NamedType 4140923378" size-unit="char" translate="yes" xml:space="preserve">
+          <source>A router has field rules; a router only routes and its own field rules never run. Move them to a target.</source>
+          <target>Leiðarvörpun hefur reitareglur; hún beinir aðeins línum og eigin reitareglur keyra aldrei. Færðu þær á skotmark.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Leiðarvörpun hefur reitareglur; hún beinir aðeins línum og eigin reitareglur keyra aldrei. Færðu þær á skotmark.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Copy Route Mgt ori - NamedType RouterRulesTxt</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 1368474490 - NamedType 1884094490" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Routes need Source Kind Data Exchange Line.</source>
+          <target>Leiðir krefjast uppruna af gerðinni Data Exchange Line.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Leiðir krefjast uppruna af gerðinni Data Exchange Line.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Copy Route Mgt ori - NamedType RouterSourceTxt</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 1368474490 - NamedType 1505893174" size-unit="char" translate="yes" xml:space="preserve">
+          <source>%1|Routes %2 and %3 have identical conditions.</source>
+          <target>%1|Leiðir %2 og %3 hafa sömu skilyrði.</target>
+          <note from="Developer" annotates="general" priority="2">%1 = finding code, %2 and %3 = route nos., is-IS=%1|Leiðir %2 og %3 hafa sömu skilyrði.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Copy Route Mgt ori - NamedType SameConditionsTxt</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 1368474490 - NamedType 2724877976" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Target mapping %1 is not atomic.</source>
+          <target>Skotmarksvörpun %1 er ekki heildræn.</target>
+          <note from="Developer" annotates="general" priority="2">%1 = mapping code, is-IS=Skotmarksvörpun %1 er ekki heildræn.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Copy Route Mgt ori - NamedType TargetAtomicTxt</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 1368474490 - NamedType 338554387" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Target mapping %1 is blocked.</source>
+          <target>Skotmarksvörpun %1 er lokuð.</target>
+          <note from="Developer" annotates="general" priority="2">%1 = mapping code, is-IS=Skotmarksvörpun %1 er lokuð.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Copy Route Mgt ori - NamedType TargetBlockedTxt</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 1368474490 - NamedType 3420955714" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Target mapping %1 is not a Data Exchange Line mapping of the same Data Exch. Def and Line Def as the router.</source>
+          <target>Skotmarksvörpun %1 er ekki Data Exchange Line vörpun með sömu Data Exch. Def og Line Def og leiðarvörpunin.</target>
+          <note from="Developer" annotates="general" priority="2">%1 = mapping code, is-IS=Skotmarksvörpun %1 er ekki Data Exchange Line vörpun með sömu Data Exch. Def og Line Def og leiðarvörpunin.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Copy Route Mgt ori - NamedType TargetDefTxt</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 1368474490 - NamedType 181337588" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Target mapping %1 deletes its source after copy.</source>
+          <target>Skotmarksvörpun %1 eyðir upprunanum eftir afritun.</target>
+          <note from="Developer" annotates="general" priority="2">%1 = mapping code, is-IS=Skotmarksvörpun %1 eyðir upprunanum eftir afritun.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Copy Route Mgt ori - NamedType TargetDeleteTxt</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 1368474490 - NamedType 1069659591" size-unit="char" translate="yes" xml:space="preserve">
+          <source>A route target mapping does not exist.</source>
+          <target>Skotmarksvörpun leiðar er ekki til.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Skotmarksvörpun leiðar er ekki til.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Copy Route Mgt ori - NamedType TargetMissingTxt</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 1368474490 - NamedType 3684399824" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Target mapping %1 has routes of its own; routes do not nest.</source>
+          <target>Skotmarksvörpun %1 hefur eigin leiðir; leiðir fléttast ekki.</target>
+          <note from="Developer" annotates="general" priority="2">%1 = mapping code, is-IS=Skotmarksvörpun %1 hefur eigin leiðir; leiðir fléttast ekki.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Copy Route Mgt ori - NamedType TargetNestedTxt</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 1368474490 - NamedType 3916341855" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Target mapping %1 is a parent or child mapping.</source>
+          <target>Skotmarksvörpun %1 er foreldra- eða barnavörpun.</target>
+          <note from="Developer" annotates="general" priority="2">%1 = mapping code, is-IS=Skotmarksvörpun %1 er foreldra- eða barnavörpun.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Copy Route Mgt ori - NamedType TargetParentTxt</note>
+        </trans-unit>
         <trans-unit id="Codeunit 3515307993 - Method 4077369804 - NamedType 3569966352" size-unit="char" translate="yes" xml:space="preserve">
           <source>Read a copy run by runId or the last runs of a mapping: status, counts, issues.</source>
           <target>Lesa afritunarkeyrslu eftir runId eða síðustu keyrslur vörpunar: stöðu, fjölda, villur.</target>
@@ -5342,6 +5654,12 @@
           <target>Skref %1: process innlestrarins er byggt upp við keyrslu, svo Verify getur ekki sagt hvort það er true. Keyrslan hafnar process true áður en innlestur hefst.</target>
           <note from="Developer" annotates="general" priority="2">%1 = step no, is-IS=Skref %1: process innlestrarins er byggt upp við keyrslu, svo Verify getur ekki sagt hvort það er true. Keyrslan hafnar process true áður en innlestur hefst.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit Playbook Effect Guard ori - NamedType ProcessUnresolvedMsg</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 1127509453 - NamedType 1194792250" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Step %1: fix the routes of the router mapping (targets, conditions), then Verify again.</source>
+          <target>Skref %1: lagaðu leiðir leiðarvörpunarinnar (skotmörk, skilyrði) og keyrðu Verify aftur.</target>
+          <note from="Developer" annotates="general" priority="2">%1 = step no, is-IS=Skref %1: lagaðu leiðir leiðarvörpunarinnar (skotmörk, skilyrði) og keyrðu Verify aftur.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Playbook Effect Guard ori - NamedType RouteNextTxt</note>
         </trans-unit>
         <trans-unit id="Codeunit 1127509453 - NamedType 303254070" size-unit="char" translate="yes" xml:space="preserve">
           <source>Step %1 runs %2, which returns imported row values. Playbook workspace and step log store responses, so the values would be persisted.</source>
@@ -8409,6 +8727,48 @@
           <note from="Developer" annotates="general" priority="2">is-IS=Hreinsa vörpun viðtökustaðar.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Page Copy Fields Mapping ori - Action ClearDestinationMapping - Property Caption</note>
         </trans-unit>
+        <trans-unit id="Page 514777787 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Copy Mapping Route Conditions</source>
+          <target>Skilyrði leiðar</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Skilyrði leiðar</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Page Copy Mapping Route Conds ori - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Page 3308009834 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Copy Mapping Route Targets</source>
+          <target>Skotmörk leiðar</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Skotmörk leiðar</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Page Copy Mapping Route Targets ori - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Page 3676010025 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Copy Mapping Routes</source>
+          <target>Leiðir vörpunar</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Leiðir vörpunar</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Page Copy Mapping Routes ori - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Page 3676010025 - Action 2689876268 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
+          <source>View or edit the conditions that must all hold for this route to match a row.</source>
+          <target>Skoða eða breyta skilyrðunum sem öll þurfa að gilda til að þessi leið passi við línu.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Skoða eða breyta skilyrðunum sem öll þurfa að gilda til að þessi leið passi við línu.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Page Copy Mapping Routes ori - Action Conditions - Property ToolTip</note>
+        </trans-unit>
+        <trans-unit id="Page 3676010025 - Action 2689876268 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Conditions</source>
+          <target>Skilyrði</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Skilyrði</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Page Copy Mapping Routes ori - Action Conditions - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Page 3676010025 - Action 2651689342 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
+          <source>View or edit the target mappings that run for a row when this route matches.</source>
+          <target>Skoða eða breyta skotmarksvörpunum sem keyra fyrir línu þegar þessi leið passar.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Skoða eða breyta skotmarksvörpunum sem keyra fyrir línu þegar þessi leið passar.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Page Copy Mapping Routes ori - Action Targets - Property ToolTip</note>
+        </trans-unit>
+        <trans-unit id="Page 3676010025 - Action 2651689342 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Targets</source>
+          <target>Skotmörk</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Skotmörk</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Page Copy Mapping Routes ori - Action Targets - Property Caption</note>
+        </trans-unit>
         <trans-unit id="Page 3082714482 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
           <source>Copy Plan</source>
           <target>Afritunaráætlun</target>
@@ -8492,6 +8852,18 @@
           <target>Vörpun reita</target>
           <note from="Developer" annotates="general" priority="2">is-IS=Vörpun reita</note>
           <note from="Xliff Generator" annotates="general" priority="3">Page Copy Table Mapping Card ori - Action FieldMapping - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Page 2003977017 - Action 430914142 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
+          <source>View or edit the routes that send each imported row to its target mappings. A mapping with routes only routes rows; its targets write them.</source>
+          <target>Skoða eða breyta leiðunum sem senda hverja innflutta línu á skotmarksvörpun hennar. Vörpun með leiðum beinir aðeins línum; skotmörkin skrifa þær.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Skoða eða breyta leiðunum sem senda hverja innflutta línu á skotmarksvörpun hennar. Vörpun með leiðum beinir aðeins línum; skotmörkin skrifa þær.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Page Copy Table Mapping Card ori - Action Routes - Property ToolTip</note>
+        </trans-unit>
+        <trans-unit id="Page 2003977017 - Action 430914142 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Routes</source>
+          <target>Leiðir</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Leiðir</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Page Copy Table Mapping Card ori - Action Routes - Property Caption</note>
         </trans-unit>
         <trans-unit id="Page 2003977017 - Action 3421721381 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
           <source>Copy data from the source table to the destination table.</source>
@@ -14883,6 +15255,18 @@
           <note from="Developer" annotates="general" priority="2">is-IS=Tengd færsla</note>
           <note from="Xliff Generator" annotates="general" priority="3">Enum Copy Issue Code ori - EnumValue RelatedRecord - Property Caption</note>
         </trans-unit>
+        <trans-unit id="Enum 3282259055 - EnumValue 997451607 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>RouteAmbiguous</source>
+          <target>Fleiri en ein leið passar</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Fleiri en ein leið passar</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Enum Copy Issue Code ori - EnumValue RouteAmbiguous - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Enum 3282259055 - EnumValue 1939520988 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>RouteUnmatched</source>
+          <target>Engin leið passar</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Engin leið passar</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Enum Copy Issue Code ori - EnumValue RouteUnmatched - Property Caption</note>
+        </trans-unit>
         <trans-unit id="Enum 3282259055 - EnumValue 1647179943 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
           <source>SetupModeRequired</source>
           <target>Uppsetningarhamur nauðsynlegur</target>
@@ -14984,6 +15368,54 @@
           <target>Uppfærslulás</target>
           <note from="Developer" annotates="general" priority="2">is-IS=Uppfærslulás</note>
           <note from="Xliff Generator" annotates="general" priority="3">Enum Copy Read Isolation ori - EnumValue UpdLock - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Enum 2226403476 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Copy Route Operator</source>
+          <target>Samanburðaraðgerð leiðar</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Samanburðaraðgerð leiðar</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Enum Copy Route Operator ori - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Enum 2226403476 - EnumValue 2970837825 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Equals</source>
+          <target>Jafnt og</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Jafnt og</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Enum Copy Route Operator ori - EnumValue Equals - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Enum 2226403476 - EnumValue 1979998100 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Is blank</source>
+          <target>Er autt</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Er autt</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Enum Copy Route Operator ori - EnumValue IsBlank - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Enum 2226403476 - EnumValue 1037409710 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Not equals</source>
+          <target>Ekki jafnt og</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Ekki jafnt og</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Enum Copy Route Operator ori - EnumValue NotEquals - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Enum 229048650 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Copy Route Rule Type</source>
+          <target>Tegund leiðarreglu</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Tegund leiðarreglu</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Enum Copy Route Rule Type ori - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Enum 229048650 - EnumValue 2626906091 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Field value</source>
+          <target>Reitagildi</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Reitagildi</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Enum Copy Route Rule Type ori - EnumValue FieldValue - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Enum 229048650 - EnumValue 3317022838 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Lookup exists</source>
+          <target>Uppfletting finnst</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Uppfletting finnst</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Enum Copy Route Rule Type ori - EnumValue LookupExists - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Enum 229048650 - EnumValue 1944416633 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Lookup does not exist</source>
+          <target>Uppfletting finnst ekki</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Uppfletting finnst ekki</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Enum Copy Route Rule Type ori - EnumValue LookupNotExists - Property Caption</note>
         </trans-unit>
         <trans-unit id="Enum 1705038328 - EnumValue 3665605423 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
           <source>Completed</source>
@@ -15434,372 +15866,6 @@
           <target>Bifröst töflugögn lestur</target>
           <note from="Developer" annotates="general" priority="2">is-IS=Bifröst töflugögn lestur</note>
           <note from="Xliff Generator" annotates="general" priority="3">PermissionSet BIFROST TblRead ori - Property Caption</note>
-        </trans-unit>
-        <trans-unit id="Table 703234382 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
-          <source>Copy Mapping Route Condition</source>
-          <target>Skilyrði leiðar</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=Skilyrði leiðar</note>
-          <note from="Xliff Generator" annotates="general" priority="3">Table Copy Mapping Route Cond ori - Property Caption</note>
-        </trans-unit>
-        <trans-unit id="Table 703234382 - NamedType 430254759" size-unit="char" translate="yes" xml:space="preserve">
-          <source>Rename is not supported for mapping configuration. Block the mapping instead.</source>
-          <target>Ekki er hægt að endurnefna vörpunarstillingar. Lokaðu vörpuninni í staðinn.</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=Ekki er hægt að endurnefna vörpunarstillingar. Lokaðu vörpuninni í staðinn.</note>
-          <note from="Xliff Generator" annotates="general" priority="3">Table Copy Mapping Route Cond ori - NamedType RenameErr</note>
-        </trans-unit>
-        <trans-unit id="Table 703234382 - Field 1389794395 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
-          <source>Specifies the column of the imported line whose raw value the condition reads.</source>
-          <target>Tilgreinir dálk innfluttu línunnar sem skilyrðið les hráa gildið úr.</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=Tilgreinir dálk innfluttu línunnar sem skilyrðið les hráa gildið úr.</note>
-          <note from="Xliff Generator" annotates="general" priority="3">Table Copy Mapping Route Cond ori - Field Column No. - Property ToolTip</note>
-        </trans-unit>
-        <trans-unit id="Table 703234382 - Field 1389794395 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
-          <source>Column No.</source>
-          <target>Dálkanúmer</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=Dálkanúmer</note>
-          <note from="Xliff Generator" annotates="general" priority="3">Table Copy Mapping Route Cond ori - Field Column No. - Property Caption</note>
-        </trans-unit>
-        <trans-unit id="Table 703234382 - Field 1501468232 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
-          <source>Specifies the constant that a field value condition compares the column with.</source>
-          <target>Tilgreinir fastann sem reitagildisskilyrði ber dálkinn saman við.</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=Tilgreinir fastann sem reitagildisskilyrði ber dálkinn saman við.</note>
-          <note from="Xliff Generator" annotates="general" priority="3">Table Copy Mapping Route Cond ori - Field Compare Value - Property ToolTip</note>
-        </trans-unit>
-        <trans-unit id="Table 703234382 - Field 1501468232 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
-          <source>Compare Value</source>
-          <target>Samanburðargildi</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=Samanburðargildi</note>
-          <note from="Xliff Generator" annotates="general" priority="3">Table Copy Mapping Route Cond ori - Field Compare Value - Property Caption</note>
-        </trans-unit>
-        <trans-unit id="Table 703234382 - Field 3320823955 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
-          <source>Specifies the condition line number.</source>
-          <target>Tilgreinir línunúmer skilyrðisins.</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=Tilgreinir línunúmer skilyrðisins.</note>
-          <note from="Xliff Generator" annotates="general" priority="3">Table Copy Mapping Route Cond ori - Field Line No. - Property ToolTip</note>
-        </trans-unit>
-        <trans-unit id="Table 703234382 - Field 3320823955 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
-          <source>Line No.</source>
-          <target>Línunúmer</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=Línunúmer</note>
-          <note from="Xliff Generator" annotates="general" priority="3">Table Copy Mapping Route Cond ori - Field Line No. - Property Caption</note>
-        </trans-unit>
-        <trans-unit id="Table 703234382 - Field 3368375095 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
-          <source>Specifies the field that is filtered with the column value.</source>
-          <target>Tilgreinir reitinn sem er síaður með gildi dálksins.</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=Tilgreinir reitinn sem er síaður með gildi dálksins.</note>
-          <note from="Xliff Generator" annotates="general" priority="3">Table Copy Mapping Route Cond ori - Field Lookup Field ID - Property ToolTip</note>
-        </trans-unit>
-        <trans-unit id="Table 703234382 - Field 3368375095 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
-          <source>Lookup Field ID</source>
-          <target>Kenni uppflettireits</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=Kenni uppflettireits</note>
-          <note from="Xliff Generator" annotates="general" priority="3">Table Copy Mapping Route Cond ori - Field Lookup Field ID - Property Caption</note>
-        </trans-unit>
-        <trans-unit id="Table 703234382 - Field 2134395555 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
-          <source>Specifies the table that a lookup condition searches.</source>
-          <target>Tilgreinir töfluna sem uppflettiskilyrði leitar í.</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=Tilgreinir töfluna sem uppflettiskilyrði leitar í.</note>
-          <note from="Xliff Generator" annotates="general" priority="3">Table Copy Mapping Route Cond ori - Field Lookup Table ID - Property ToolTip</note>
-        </trans-unit>
-        <trans-unit id="Table 703234382 - Field 2134395555 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
-          <source>Lookup Table ID</source>
-          <target>Kenni uppflettitöflu</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=Kenni uppflettitöflu</note>
-          <note from="Xliff Generator" annotates="general" priority="3">Table Copy Mapping Route Cond ori - Field Lookup Table ID - Property Caption</note>
-        </trans-unit>
-        <trans-unit id="Table 703234382 - Field 358941092 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
-          <source>Specifies how a field value condition compares the column.</source>
-          <target>Tilgreinir hvernig reitagildisskilyrði ber saman dálkinn.</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=Tilgreinir hvernig reitagildisskilyrði ber saman dálkinn.</note>
-          <note from="Xliff Generator" annotates="general" priority="3">Table Copy Mapping Route Cond ori - Field Operator - Property ToolTip</note>
-        </trans-unit>
-        <trans-unit id="Table 703234382 - Field 358941092 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
-          <source>Operator</source>
-          <target>Aðgerð</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=Aðgerð</note>
-          <note from="Xliff Generator" annotates="general" priority="3">Table Copy Mapping Route Cond ori - Field Operator - Property Caption</note>
-        </trans-unit>
-        <trans-unit id="Table 703234382 - Field 172927802 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
-          <source>Specifies the route this condition belongs to.</source>
-          <target>Tilgreinir leiðina sem skilyrðið tilheyrir.</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=Tilgreinir leiðina sem skilyrðið tilheyrir.</note>
-          <note from="Xliff Generator" annotates="general" priority="3">Table Copy Mapping Route Cond ori - Field Route No. - Property ToolTip</note>
-        </trans-unit>
-        <trans-unit id="Table 703234382 - Field 172927802 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
-          <source>Route No.</source>
-          <target>Leiðarnúmer</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=Leiðarnúmer</note>
-          <note from="Xliff Generator" annotates="general" priority="3">Table Copy Mapping Route Cond ori - Field Route No. - Property Caption</note>
-        </trans-unit>
-        <trans-unit id="Table 703234382 - Field 1774997694 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
-          <source>Specifies the router mapping.</source>
-          <target>Tilgreinir leiðarvörpunina.</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=Tilgreinir leiðarvörpunina.</note>
-          <note from="Xliff Generator" annotates="general" priority="3">Table Copy Mapping Route Cond ori - Field Router Mapping ID - Property ToolTip</note>
-        </trans-unit>
-        <trans-unit id="Table 703234382 - Field 1774997694 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
-          <source>Router Mapping ID</source>
-          <target>Kenni leiðarvörpunar</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=Kenni leiðarvörpunar</note>
-          <note from="Xliff Generator" annotates="general" priority="3">Table Copy Mapping Route Cond ori - Field Router Mapping ID - Property Caption</note>
-        </trans-unit>
-        <trans-unit id="Table 703234382 - Field 1684593370 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
-          <source>Specifies whether the condition looks a value up in a table or compares the value of a column.</source>
-          <target>Tilgreinir hvort skilyrðið flettir gildi upp í töflu eða ber saman gildi dálks.</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=Tilgreinir hvort skilyrðið flettir gildi upp í töflu eða ber saman gildi dálks.</note>
-          <note from="Xliff Generator" annotates="general" priority="3">Table Copy Mapping Route Cond ori - Field Rule Type - Property ToolTip</note>
-        </trans-unit>
-        <trans-unit id="Table 703234382 - Field 1684593370 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
-          <source>Rule Type</source>
-          <target>Tegund reglu</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=Tegund reglu</note>
-          <note from="Xliff Generator" annotates="general" priority="3">Table Copy Mapping Route Cond ori - Field Rule Type - Property Caption</note>
-        </trans-unit>
-        <trans-unit id="Table 2587365096 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
-          <source>Copy Mapping Route</source>
-          <target>Leið vörpunar</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=Leið vörpunar</note>
-          <note from="Xliff Generator" annotates="general" priority="3">Table Copy Mapping Route ori - Property Caption</note>
-        </trans-unit>
-        <trans-unit id="Table 2587365096 - NamedType 430254759" size-unit="char" translate="yes" xml:space="preserve">
-          <source>Rename is not supported for mapping configuration. Block the mapping instead.</source>
-          <target>Ekki er hægt að endurnefna vörpunarstillingar. Lokaðu vörpuninni í staðinn.</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=Ekki er hægt að endurnefna vörpunarstillingar. Lokaðu vörpuninni í staðinn.</note>
-          <note from="Xliff Generator" annotates="general" priority="3">Table Copy Mapping Route ori - NamedType RenameErr</note>
-        </trans-unit>
-        <trans-unit id="Table 2587365096 - Field 3461834954 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
-          <source>Specifies what the route is for.</source>
-          <target>Tilgreinir til hvers leiðin er.</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=Tilgreinir til hvers leiðin er.</note>
-          <note from="Xliff Generator" annotates="general" priority="3">Table Copy Mapping Route ori - Field Description - Property ToolTip</note>
-        </trans-unit>
-        <trans-unit id="Table 2587365096 - Field 3461834954 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
-          <source>Description</source>
-          <target>Lýsing</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=Lýsing</note>
-          <note from="Xliff Generator" annotates="general" priority="3">Table Copy Mapping Route ori - Field Description - Property Caption</note>
-        </trans-unit>
-        <trans-unit id="Table 2587365096 - Field 172927802 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
-          <source>Specifies the route number. Routes are evaluated in this order.</source>
-          <target>Tilgreinir leiðarnúmerið. Leiðir eru metnar í þessari röð.</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=Tilgreinir leiðarnúmerið. Leiðir eru metnar í þessari röð.</note>
-          <note from="Xliff Generator" annotates="general" priority="3">Table Copy Mapping Route ori - Field Route No. - Property ToolTip</note>
-        </trans-unit>
-        <trans-unit id="Table 2587365096 - Field 172927802 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
-          <source>Route No.</source>
-          <target>Leiðarnúmer</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=Leiðarnúmer</note>
-          <note from="Xliff Generator" annotates="general" priority="3">Table Copy Mapping Route ori - Field Route No. - Property Caption</note>
-        </trans-unit>
-        <trans-unit id="Table 2587365096 - Field 1774997694 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
-          <source>Specifies the mapping that routes imported rows.</source>
-          <target>Tilgreinir vörpunina sem beinir innfluttum línum.</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=Tilgreinir vörpunina sem beinir innfluttum línum.</note>
-          <note from="Xliff Generator" annotates="general" priority="3">Table Copy Mapping Route ori - Field Router Mapping ID - Property ToolTip</note>
-        </trans-unit>
-        <trans-unit id="Table 2587365096 - Field 1774997694 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
-          <source>Router Mapping ID</source>
-          <target>Kenni leiðarvörpunar</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=Kenni leiðarvörpunar</note>
-          <note from="Xliff Generator" annotates="general" priority="3">Table Copy Mapping Route ori - Field Router Mapping ID - Property Caption</note>
-        </trans-unit>
-        <trans-unit id="Table 2060441247 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
-          <source>Copy Mapping Route Target</source>
-          <target>Skotmark leiðar</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=Skotmark leiðar</note>
-          <note from="Xliff Generator" annotates="general" priority="3">Table Copy Mapping Route Target ori - Property Caption</note>
-        </trans-unit>
-        <trans-unit id="Table 2060441247 - NamedType 430254759" size-unit="char" translate="yes" xml:space="preserve">
-          <source>Rename is not supported for mapping configuration. Block the mapping instead.</source>
-          <target>Ekki er hægt að endurnefna vörpunarstillingar. Lokaðu vörpuninni í staðinn.</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=Ekki er hægt að endurnefna vörpunarstillingar. Lokaðu vörpuninni í staðinn.</note>
-          <note from="Xliff Generator" annotates="general" priority="3">Table Copy Mapping Route Target ori - NamedType RenameErr</note>
-        </trans-unit>
-        <trans-unit id="Table 2060441247 - Field 172927802 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
-          <source>Specifies the route this target belongs to.</source>
-          <target>Tilgreinir leiðina sem skotmarkið tilheyrir.</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=Tilgreinir leiðina sem skotmarkið tilheyrir.</note>
-          <note from="Xliff Generator" annotates="general" priority="3">Table Copy Mapping Route Target ori - Field Route No. - Property ToolTip</note>
-        </trans-unit>
-        <trans-unit id="Table 2060441247 - Field 172927802 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
-          <source>Route No.</source>
-          <target>Leiðarnúmer</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=Leiðarnúmer</note>
-          <note from="Xliff Generator" annotates="general" priority="3">Table Copy Mapping Route Target ori - Field Route No. - Property Caption</note>
-        </trans-unit>
-        <trans-unit id="Table 2060441247 - Field 1774997694 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
-          <source>Specifies the router mapping.</source>
-          <target>Tilgreinir leiðarvörpunina.</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=Tilgreinir leiðarvörpunina.</note>
-          <note from="Xliff Generator" annotates="general" priority="3">Table Copy Mapping Route Target ori - Field Router Mapping ID - Property ToolTip</note>
-        </trans-unit>
-        <trans-unit id="Table 2060441247 - Field 1774997694 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
-          <source>Router Mapping ID</source>
-          <target>Kenni leiðarvörpunar</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=Kenni leiðarvörpunar</note>
-          <note from="Xliff Generator" annotates="general" priority="3">Table Copy Mapping Route Target ori - Field Router Mapping ID - Property Caption</note>
-        </trans-unit>
-        <trans-unit id="Table 2060441247 - Field 4154341761 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
-          <source>Specifies the order in which the targets of the route run for a row.</source>
-          <target>Tilgreinir í hvaða röð skotmörk leiðarinnar keyra fyrir línu.</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=Tilgreinir í hvaða röð skotmörk leiðarinnar keyra fyrir línu.</note>
-          <note from="Xliff Generator" annotates="general" priority="3">Table Copy Mapping Route Target ori - Field Sequence - Property ToolTip</note>
-        </trans-unit>
-        <trans-unit id="Table 2060441247 - Field 4154341761 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
-          <source>Sequence</source>
-          <target>Röð</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=Röð</note>
-          <note from="Xliff Generator" annotates="general" priority="3">Table Copy Mapping Route Target ori - Field Sequence - Property Caption</note>
-        </trans-unit>
-        <trans-unit id="Table 2060441247 - Field 274263276 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
-          <source>Specifies the mapping that writes the row when the route matches.</source>
-          <target>Tilgreinir vörpunina sem skrifar línuna þegar leiðin passar.</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=Tilgreinir vörpunina sem skrifar línuna þegar leiðin passar.</note>
-          <note from="Xliff Generator" annotates="general" priority="3">Table Copy Mapping Route Target ori - Field Target Mapping ID - Property ToolTip</note>
-        </trans-unit>
-        <trans-unit id="Table 2060441247 - Field 274263276 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
-          <source>Target Mapping ID</source>
-          <target>Kenni skotmarksvörpunar</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=Kenni skotmarksvörpunar</note>
-          <note from="Xliff Generator" annotates="general" priority="3">Table Copy Mapping Route Target ori - Field Target Mapping ID - Property Caption</note>
-        </trans-unit>
-        <trans-unit id="Table 4188658997 - NamedType 539754320" size-unit="char" translate="yes" xml:space="preserve">
-          <source>The mapping is a target of a route. Remove it from the route first.</source>
-          <target>Vörpunin er skotmark leiðar. Fjarlægðu hana af leiðinni fyrst.</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=Vörpunin er skotmark leiðar. Fjarlægðu hana af leiðinni fyrst.</note>
-          <note from="Xliff Generator" annotates="general" priority="3">Table Copy Table Mapping ori - NamedType DeleteRouteTargetErr</note>
-        </trans-unit>
-        <trans-unit id="Codeunit 1368474490 - NamedType 4140923378" size-unit="char" translate="yes" xml:space="preserve">
-          <source>A router has field rules; a router only routes and its own field rules never run. Move them to a target.</source>
-          <target>Leiðarvörpun hefur reitareglur; hún beinir aðeins línum og eigin reitareglur keyra aldrei. Færðu þær á skotmark.</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=Leiðarvörpun hefur reitareglur; hún beinir aðeins línum og eigin reitareglur keyra aldrei. Færðu þær á skotmark.</note>
-          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Copy Route Mgt ori - NamedType RouterRulesTxt</note>
-        </trans-unit>
-        <trans-unit id="Codeunit 1368474490 - NamedType 1884094490" size-unit="char" translate="yes" xml:space="preserve">
-          <source>Routes need Source Kind Data Exchange Line.</source>
-          <target>Leiðir krefjast uppruna af gerðinni Data Exchange Line.</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=Leiðir krefjast uppruna af gerðinni Data Exchange Line.</note>
-          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Copy Route Mgt ori - NamedType RouterSourceTxt</note>
-        </trans-unit>
-        <trans-unit id="Codeunit 1368474490 - NamedType 1069659591" size-unit="char" translate="yes" xml:space="preserve">
-          <source>A route target mapping does not exist.</source>
-          <target>Skotmarksvörpun leiðar er ekki til.</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=Skotmarksvörpun leiðar er ekki til.</note>
-          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Copy Route Mgt ori - NamedType TargetMissingTxt</note>
-        </trans-unit>
-        <trans-unit id="Page 514777787 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
-          <source>Copy Mapping Route Conditions</source>
-          <target>Skilyrði leiðar</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=Skilyrði leiðar</note>
-          <note from="Xliff Generator" annotates="general" priority="3">Page Copy Mapping Route Conds ori - Property Caption</note>
-        </trans-unit>
-        <trans-unit id="Page 3308009834 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
-          <source>Copy Mapping Route Targets</source>
-          <target>Skotmörk leiðar</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=Skotmörk leiðar</note>
-          <note from="Xliff Generator" annotates="general" priority="3">Page Copy Mapping Route Targets ori - Property Caption</note>
-        </trans-unit>
-        <trans-unit id="Page 3676010025 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
-          <source>Copy Mapping Routes</source>
-          <target>Leiðir vörpunar</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=Leiðir vörpunar</note>
-          <note from="Xliff Generator" annotates="general" priority="3">Page Copy Mapping Routes ori - Property Caption</note>
-        </trans-unit>
-        <trans-unit id="Page 3676010025 - Action 2689876268 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
-          <source>View or edit the conditions that must all hold for this route to match a row.</source>
-          <target>Skoða eða breyta skilyrðunum sem öll þurfa að gilda til að þessi leið passi við línu.</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=Skoða eða breyta skilyrðunum sem öll þurfa að gilda til að þessi leið passi við línu.</note>
-          <note from="Xliff Generator" annotates="general" priority="3">Page Copy Mapping Routes ori - Action Conditions - Property ToolTip</note>
-        </trans-unit>
-        <trans-unit id="Page 3676010025 - Action 2689876268 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
-          <source>Conditions</source>
-          <target>Skilyrði</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=Skilyrði</note>
-          <note from="Xliff Generator" annotates="general" priority="3">Page Copy Mapping Routes ori - Action Conditions - Property Caption</note>
-        </trans-unit>
-        <trans-unit id="Page 3676010025 - Action 2651689342 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
-          <source>View or edit the target mappings that run for a row when this route matches.</source>
-          <target>Skoða eða breyta skotmarksvörpunum sem keyra fyrir línu þegar þessi leið passar.</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=Skoða eða breyta skotmarksvörpunum sem keyra fyrir línu þegar þessi leið passar.</note>
-          <note from="Xliff Generator" annotates="general" priority="3">Page Copy Mapping Routes ori - Action Targets - Property ToolTip</note>
-        </trans-unit>
-        <trans-unit id="Page 3676010025 - Action 2651689342 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
-          <source>Targets</source>
-          <target>Skotmörk</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=Skotmörk</note>
-          <note from="Xliff Generator" annotates="general" priority="3">Page Copy Mapping Routes ori - Action Targets - Property Caption</note>
-        </trans-unit>
-        <trans-unit id="Page 2003977017 - Action 430914142 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
-          <source>View or edit the routes that send each imported row to its target mappings. A mapping with routes only routes rows; its targets write them.</source>
-          <target>Skoða eða breyta leiðunum sem senda hverja innflutta línu á skotmarksvörpun hennar. Vörpun með leiðum beinir aðeins línum; skotmörkin skrifa þær.</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=Skoða eða breyta leiðunum sem senda hverja innflutta línu á skotmarksvörpun hennar. Vörpun með leiðum beinir aðeins línum; skotmörkin skrifa þær.</note>
-          <note from="Xliff Generator" annotates="general" priority="3">Page Copy Table Mapping Card ori - Action Routes - Property ToolTip</note>
-        </trans-unit>
-        <trans-unit id="Page 2003977017 - Action 430914142 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
-          <source>Routes</source>
-          <target>Leiðir</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=Leiðir</note>
-          <note from="Xliff Generator" annotates="general" priority="3">Page Copy Table Mapping Card ori - Action Routes - Property Caption</note>
-        </trans-unit>
-        <trans-unit id="Enum 3282259055 - EnumValue 997451607 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
-          <source>RouteAmbiguous</source>
-          <target>Fleiri en ein leið passar</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=Fleiri en ein leið passar</note>
-          <note from="Xliff Generator" annotates="general" priority="3">Enum Copy Issue Code ori - EnumValue RouteAmbiguous - Property Caption</note>
-        </trans-unit>
-        <trans-unit id="Enum 3282259055 - EnumValue 1939520988 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
-          <source>RouteUnmatched</source>
-          <target>Engin leið passar</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=Engin leið passar</note>
-          <note from="Xliff Generator" annotates="general" priority="3">Enum Copy Issue Code ori - EnumValue RouteUnmatched - Property Caption</note>
-        </trans-unit>
-        <trans-unit id="Enum 2226403476 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
-          <source>Copy Route Operator</source>
-          <target>Samanburðaraðgerð leiðar</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=Samanburðaraðgerð leiðar</note>
-          <note from="Xliff Generator" annotates="general" priority="3">Enum Copy Route Operator ori - Property Caption</note>
-        </trans-unit>
-        <trans-unit id="Enum 2226403476 - EnumValue 2970837825 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
-          <source>Equals</source>
-          <target>Jafnt og</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=Jafnt og</note>
-          <note from="Xliff Generator" annotates="general" priority="3">Enum Copy Route Operator ori - EnumValue Equals - Property Caption</note>
-        </trans-unit>
-        <trans-unit id="Enum 2226403476 - EnumValue 1979998100 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
-          <source>Is blank</source>
-          <target>Er autt</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=Er autt</note>
-          <note from="Xliff Generator" annotates="general" priority="3">Enum Copy Route Operator ori - EnumValue IsBlank - Property Caption</note>
-        </trans-unit>
-        <trans-unit id="Enum 2226403476 - EnumValue 1037409710 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
-          <source>Not equals</source>
-          <target>Ekki jafnt og</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=Ekki jafnt og</note>
-          <note from="Xliff Generator" annotates="general" priority="3">Enum Copy Route Operator ori - EnumValue NotEquals - Property Caption</note>
-        </trans-unit>
-        <trans-unit id="Enum 229048650 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
-          <source>Copy Route Rule Type</source>
-          <target>Tegund leiðarreglu</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=Tegund leiðarreglu</note>
-          <note from="Xliff Generator" annotates="general" priority="3">Enum Copy Route Rule Type ori - Property Caption</note>
-        </trans-unit>
-        <trans-unit id="Enum 229048650 - EnumValue 2626906091 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
-          <source>Field value</source>
-          <target>Reitagildi</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=Reitagildi</note>
-          <note from="Xliff Generator" annotates="general" priority="3">Enum Copy Route Rule Type ori - EnumValue FieldValue - Property Caption</note>
-        </trans-unit>
-        <trans-unit id="Enum 229048650 - EnumValue 3317022838 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
-          <source>Lookup exists</source>
-          <target>Uppfletting finnst</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=Uppfletting finnst</note>
-          <note from="Xliff Generator" annotates="general" priority="3">Enum Copy Route Rule Type ori - EnumValue LookupExists - Property Caption</note>
-        </trans-unit>
-        <trans-unit id="Enum 229048650 - EnumValue 1944416633 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
-          <source>Lookup does not exist</source>
-          <target>Uppfletting finnst ekki</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=Uppfletting finnst ekki</note>
-          <note from="Xliff Generator" annotates="general" priority="3">Enum Copy Route Rule Type ori - EnumValue LookupNotExists - Property Caption</note>
         </trans-unit>
       </group>
     </body>

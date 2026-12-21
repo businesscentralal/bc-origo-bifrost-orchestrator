@@ -25,5 +25,8 @@ permissionset 10035541 "BIFROST CopyAuth ori"
         page "Copy Tables Mapping ori" = X,
         page "Copy Table Mapping Card ori" = X,
         page "Copy Fields Mapping ori" = X,
+        page "Copy Mapping Routes ori" = X,
+        page "Copy Mapping Route Targets ori" = X,
+        page "Copy Mapping Route Conds ori" = X,
         page "Copy Tbl. Fields Selection ori" = X;
 }

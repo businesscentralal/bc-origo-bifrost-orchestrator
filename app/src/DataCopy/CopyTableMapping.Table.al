@@ -322,27 +322,19 @@ table 10035632 "Copy Table Mapping ori"
         FieldMapping: Record "Copy Field Mapping ori";
         FieldRule: Record "Copy Field Rule ori";
         ValueMap: Record "Copy Value Map ori";
-        Route: Record "Copy Mapping Route ori";
-        RouteTarget: Record "Copy Mapping Route Target ori";
+        RouteMgt: Codeunit "Copy Route Mgt ori";
     begin
         MappingCheck.CheckOwner(ID);
         if HasChildren() then
             Error(DeleteWithChildrenErr);
-
         FieldMapping.SetRange("Copy Table Mapping ID", ID);
         FieldMapping.DeleteAll(true);
         FieldRule.SetRange("Mapping ID", ID);
         FieldRule.DeleteAll(true);
         ValueMap.SetRange("Mapping ID", ID);
         ValueMap.DeleteAll(true);
-        // #410: a router's routes go with it; a mapping that some route still targets cannot be deleted.
-        Route.SetRange("Router Mapping ID", ID);
-        Route.DeleteAll(true);
-        RouteTarget.SetRange("Target Mapping ID", ID);
-        if not RouteTarget.IsEmpty() then
-            Error(DeleteRouteTargetErr);
-        // #292: the child delete triggers touch this header (Version), so re-read it; otherwise the platform refuses
-        // the delete because the record is not up to date.
+        RouteMgt.DeleteRoutesOf(ID);
+        // #292: the child delete triggers touch this header (Version), so re-read it, or the platform refuses the delete.
         Find();
     end;
 
@@ -358,7 +350,6 @@ table 10035632 "Copy Table Mapping ori"
         RenameMappingErr: Label 'The mapping ID cannot be renamed.', Comment = 'is-IS=Ekki er hægt að endurnefna vörpunarkennið.';
         DefineFiltersTxt: Label 'Specify criteria for when the template will be applied.', Comment = 'is-IS=Tilgreina skilyrði um hvenær nota á sniðmátið.';
         DeleteWithChildrenErr: Label 'You cannot delete this table mapping because it has child table mappings.', Comment = 'is-IS=Þú getur ekki eytt þessari töfluvörpun þar sem það eru til undirtöfluvarpanir sem tengjast þessari vörpun.';
-        DeleteRouteTargetErr: Label 'The mapping is a target of a route. Remove it from the route first.', Comment = 'is-IS=Vörpunin er skotmark leiðar. Fjarlægðu hana af leiðinni fyrst.';
         SameTableIdErr: Label '%1 and %2 can not be the same table Id!', Comment = '%1 = Parent Source Table ID, %2 = Source Table ID, is-IS=%1 og %2 geta ekki verið sama töflukennið!';
         CopyDataQst: Label 'Copy data from %1 to %2?', Comment = '%1 = Source Table Caption, %2 = Destination Table Caption, is-IS=Afrita gögn frá %1 til %2?';
 

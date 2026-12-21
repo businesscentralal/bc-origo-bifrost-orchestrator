@@ -18,6 +18,20 @@ codeunit 10035496 "Copy Route Mgt ori"
         exit(not Route.IsEmpty());
     end;
 
+    /// <summary>Deletes the routes of a router mapping that is being deleted; refuses when a route still targets the mapping.</summary>
+    /// <param name="MappingId">The mapping being deleted.</param>
+    procedure DeleteRoutesOf(MappingId: Guid)
+    var
+        Route: Record "Copy Mapping Route ori";
+        RouteTarget: Record "Copy Mapping Route Target ori";
+    begin
+        Route.SetRange("Router Mapping ID", MappingId);
+        Route.DeleteAll(true);
+        RouteTarget.SetRange("Target Mapping ID", MappingId);
+        if not RouteTarget.IsEmpty() then
+            Error(DeleteRouteTargetErr);
+    end;
+
     /// <summary>Returns the numbers of every route whose conditions all hold for the row's raw column values.</summary>
     /// <param name="RouterId">The router mapping.</param>
     /// <param name="Columns">The pivoted columns of the current line.</param>
@@ -316,6 +330,7 @@ codeunit 10035496 "Copy Route Mgt ori"
     var
         TargetInvalidCodeTok: Label 'CopyRouteTargetInvalid', Locked = true;
         OverlapCodeTok: Label 'CopyRouteOverlap', Locked = true;
+        DeleteRouteTargetErr: Label 'The mapping is a target of a route. Remove it from the route first.', Comment = 'is-IS=Vörpunin er skotmark leiðar. Fjarlægðu hana af leiðinni fyrst.';
         TargetMissingTxt: Label 'A route target mapping does not exist.', Comment = 'is-IS=Skotmarksvörpun leiðar er ekki til.';
         TargetDefTxt: Label 'Target mapping %1 is not a Data Exchange Line mapping of the same Data Exch. Def and Line Def as the router.', Comment = '%1 = mapping code, is-IS=Skotmarksvörpun %1 er ekki Data Exchange Line vörpun með sömu Data Exch. Def og Line Def og leiðarvörpunin.';
         TargetAtomicTxt: Label 'Target mapping %1 is not atomic.', Comment = '%1 = mapping code, is-IS=Skotmarksvörpun %1 er ekki heildræn.';
