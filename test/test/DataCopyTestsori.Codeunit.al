@@ -3,6 +3,7 @@ namespace Origo.Bifrost.Orchestrator.Test;
 using Microsoft.Foundation.NoSeries;
 using Microsoft.Purchases.Document;
 using Microsoft.Purchases.Setup;
+using Microsoft.Purchases.Vendor;
 using Microsoft.Sales.Customer;
 using Origo.Bifrost;
 using Origo.Bifrost.Orchestrator;
@@ -8976,6 +8977,7 @@ codeunit 96476 "Data Copy Tests ori"
         SavedInvoiceNos405: Code[20];
         Series405Tok: Label 'BIFT405-PINV', Locked = true;
         Reference405Tok: Label 'B405-REF', Locked = true;
+        Group405Tok: Label 'BIFT-405G', Locked = true;
 
     /// <summary>
     /// #405 AC1: the aggregate Validation label on target field 3 is Purchase Header "No." validated against a blank record:
@@ -9076,6 +9078,155 @@ codeunit 96476 "Data Copy Tests ori"
         Cleanup405();
     end;
 
+    /// <summary>
+    /// #405 AC3 (reviews 7922925943, 7924062618): a per-file commit group of the import stand-in (30), Purchase.Document.Create (35) and the
+    /// ModifyOnly Copy Run (40) bound to @30.entryNo and the created invoice number, with the entry cleanup member (45), commits as one unit: the playbook completes and the
+    /// created invoice carries the vendor from 35 and the value copied by 40.
+    /// </summary>
+    [Test]
+    procedure AC405_AC3_GroupCommitsPurchaseCreateAndCopy()
+    var
+        PurchaseHeader: Record "Purchase Header";
+        Instance: Record "Playbook Instance ori";
+        CopyRun: Record Origo.Bifrost.Orchestrator."Copy Table Run ori";
+        DataExch: Record "Data Exch.";
+        Mapping: Record "Copy Table Mapping ori";
+        InstanceId: Guid;
+        VendorNo: Code[20];
+    begin
+        VendorNo := Group405(Mapping, '');
+        PurchaseHeader.SetRange("Document Type", PurchaseHeader."Document Type"::Invoice);
+        PurchaseHeader.SetFilter("No.", 'B405-*');
+        Assert.IsTrue(PurchaseHeader.IsEmpty(), 'No invoice from the series before the run');
+
+        PlaybookLib.RunPlaybook(Group405Tok, InstanceId);
+        Instance.Get(InstanceId);
+        Assert.AreEqual(Instance.Status::Completed, Instance.Status, 'The group commits. ' + StepErrors405(InstanceId));
+        Assert.AreEqual(1, PurchaseHeader.Count(), 'Purchase.Document.Create committed one invoice');
+        PurchaseHeader.FindFirst();
+        Assert.AreEqual('B405-S-0001', PurchaseHeader."No.", 'Number from the non-manual series');
+        Assert.AreEqual(Series405Tok, PurchaseHeader."No. Series", 'Series kept: the stored key is not re-entered as a manual number');
+        Assert.AreEqual(VendorNo, PurchaseHeader."Buy-from Vendor No.", 'Vendor from Purchase.Document.Create');
+        Assert.AreEqual('V3', PurchaseHeader."Your Reference", 'Copy Run modified the created invoice from the import entry');
+        CopyRun.SetRange("Mapping ID", Mapping.ID);
+        Assert.AreEqual(1, CopyRun.Count(), 'One run row');
+        CopyRun.FindFirst();
+        Assert.AreEqual(CopyRun.Status::Completed, CopyRun.Status, 'Run Completed');
+        DataExch.SetRange("Data Exch. Def Code", 'T353X405G');
+        Assert.AreEqual(1, DataExch.Count(), 'The import entry is committed with the group');
+        AssertMarkers405('CG405I0|CG405D0|CG405B0');
+        Cleanup405();
+    end;
+
+    /// <summary>
+    /// #405 AC3 (reviews 7922925943, 7924062618): the same group with a write failure in its last member rolls back the invoice created by
+    /// Purchase.Document.Create, the Copy Run write, its run row and the import entry; the playbook fails and a committed invoice outside the group is unchanged.
+    /// </summary>
+    [Test]
+    procedure AC405_AC3_GroupWriteFailureRollsBackPurchaseCreate()
+    var
+        PurchaseHeader: Record "Purchase Header";
+        Outside: Record "Purchase Header";
+        Instance: Record "Playbook Instance ori";
+        CopyRun: Record Origo.Bifrost.Orchestrator."Copy Table Run ori";
+        DataExch: Record "Data Exch.";
+        Mapping: Record "Copy Table Mapping ori";
+        InstanceId: Guid;
+        OutsideNo: Code[20];
+        OutsideModified: DateTime;
+    begin
+        Group405(Mapping, '0');
+        OutsideNo := CreateInvoice405();
+        Outside.Get(Outside."Document Type"::Invoice, OutsideNo);
+        OutsideModified := Outside.SystemModifiedAt;
+
+        PlaybookLib.RunPlaybook(Group405Tok, InstanceId);
+        Instance.Get(InstanceId);
+        Assert.AreEqual(Instance.Status::Failed, Instance.Status, 'The playbook fails');
+        PurchaseHeader.SetRange("Document Type", PurchaseHeader."Document Type"::Invoice);
+        PurchaseHeader.SetFilter("No.", 'B405-*');
+        Assert.AreEqual(1, PurchaseHeader.Count(), 'Only the outside invoice remains: the group invoice is rolled back');
+        Outside.Get(Outside."Document Type"::Invoice, OutsideNo);
+        Assert.AreEqual('', Outside."Your Reference", 'Outside invoice not modified');
+        Assert.AreEqual(OutsideModified, Outside.SystemModifiedAt, 'Outside invoice unchanged');
+        CopyRun.SetRange("Mapping ID", Mapping.ID);
+        Assert.IsTrue(CopyRun.IsEmpty(), 'No run row');
+        DataExch.SetRange("Data Exch. Def Code", 'T353X405G');
+        Assert.IsTrue(DataExch.IsEmpty(), 'The import entry is gone');
+        AssertMarkers405('');
+        Cleanup405();
+    end;
+
+    /// <summary>Group BIFT-405G on series BIFT405-PINV (no manual numbers). Returns the vendor used by step 35.</summary>
+    local procedure Group405(var Mapping: Record "Copy Table Mapping ori"; FailOn: Text) VendorNo: Code[20]
+    var
+        Vendor: Record Vendor;
+        Step: Record "Playbook Step ori";
+        GroupFixture: Codeunit "Effect Contract Fixture ori";
+        StepNos: List of [Integer];
+        EntryNo: Integer;
+        StepNo: Integer;
+    begin
+        Setup405(Mapping, EntryNo, false, Mapping."Conflict Mode"::ModifyOnly);
+        ExchCreateDef('T353X405G', false, 'LINE', 2);
+        Mapping405(Mapping, 'T405G', 'T353X405G', 'LINE', 2, Mapping."Conflict Mode"::ModifyOnly);
+        Vendor.SetRange(Blocked, Vendor.Blocked::" ");
+        Vendor.FindFirst();
+        VendorNo := Vendor."No.";
+        GroupFixture.SetCommitGroupWrite(false);
+        PlaybookLib.CreatePlaybook(Group405Tok);
+        PlaybookLib.AddStep(Group405Tok, 30, "Playbook Step Type ori"::Action, "Message Type ori"::"DataExchange.Import.Test", '{"mode":"write","source":"CG405I","item":"0","exchDef":"T353X405G"}', 0, '', 0);
+        PlaybookLib.AddStep(Group405Tok, 35, "Playbook Step Type ori"::Action, "Message Type ori"::"Purchase.Document.Create", '{"documentType":"Invoice","no":"' + VendorNo + '"}', 0, '', 0);
+        PlaybookLib.AddStep(Group405Tok, 40, "Playbook Step Type ori"::Action, "Message Type ori"::"Orchestrator.CopyMapping.Run", '{"code":"T405G","sourceFilter":{"dataExchEntryNo":"@30.entryNo"},"parameters":{"documentNo":"@35.result[0].primaryKey.No_"}}', 0, '', 0);
+        PlaybookLib.AddStep(Group405Tok, 45, "Playbook Step Type ori"::Action, "Message Type ori"::"DataExchange.Entry.Delete.Test", '{"mode":"write","source":"CG405D","item":"0","entryNo":"@30.entryNo"}', 0, '', 0);
+        PlaybookLib.AddStep(Group405Tok, 50, "Playbook Step Type ori"::Action, "Message Type ori"::"Test.Orchestrator.CommitGroupWrite", '{"mode":"write","source":"CG405B","item":"0","failOn":"' + FailOn + '"}', 0, '', 0);
+        StepNos.Add(30);
+        StepNos.Add(35);
+        StepNos.Add(40);
+        StepNos.Add(45);
+        foreach StepNo in StepNos do begin
+            Step.Get(Group405Tok, StepNo);
+            Step."Commit After Step" := false;
+            Step."Next Step No. (Success)" := 0;
+            Step."Next Step No. (Failure)" := 0;
+            case StepNo of
+                30:
+                    Step."Result Log Paths" := 'entryNo';
+                35:
+                    Step."Result Log Paths" := 'result';
+            end;
+            Step.Modify();
+        end;
+        Commit();
+    end;
+
+    local procedure StepErrors405(InstanceId: Guid) ErrorText: Text
+    var
+        StepLog: Record "Playbook Step Log ori";
+    begin
+        StepLog.SetRange("Instance ID", InstanceId);
+        StepLog.SetFilter("Error Text", '<>%1', '');
+        if StepLog.FindSet() then
+            repeat
+                ErrorText += Format(StepLog."Step No.") + ': ' + StepLog."Error Text" + ' | ';
+            until StepLog.Next() = 0;
+    end;
+
+    local procedure AssertMarkers405(Expected: Text)
+    var
+        Marker: Record "Test Run Marker";
+        Actual: Text;
+    begin
+        Marker.SetFilter(Source, 'CG405*');
+        if Marker.FindSet() then
+            repeat
+                if Actual <> '' then
+                    Actual += '|';
+                Actual += Marker.Source;
+            until Marker.Next() = 0;
+        Assert.AreEqual(Expected, Actual, 'Committed group markers');
+    end;
+
     local procedure Setup405(var Mapping: Record "Copy Table Mapping ori"; var EntryNo: Integer; ManualNos: Boolean; ConflictMode: Enum "Copy Conflict Mode ori")
     var
         Series: Record "No. Series";
@@ -9102,16 +9253,16 @@ codeunit 96476 "Data Copy Tests ori"
         ExchCreateDef('T353X405', false, 'HDR', 1);
         EntryNo := ExchNewEntry('T353X405', false);
         ExchField(EntryNo, 'HDR', 1, 1, '', '', Reference405Tok);
-        Mapping405(Mapping, 'T405', ConflictMode);
+        Mapping405(Mapping, 'T405', 'T353X405', 'HDR', 1, ConflictMode);
         Mapping.Get(Mapping.ID);
         Commit();
     end;
 
-    local procedure Mapping405(var Mapping: Record "Copy Table Mapping ori"; MappingCode: Code[20]; ConflictMode: Enum "Copy Conflict Mode ori")
+    local procedure Mapping405(var Mapping: Record "Copy Table Mapping ori"; MappingCode: Code[20]; DefCode: Code[20]; LineDefCode: Code[20]; Column: Integer; ConflictMode: Enum "Copy Conflict Mode ori")
     var
         Rule: Record "Copy Field Rule ori";
     begin
-        ExchMapping(Mapping, MappingCode, 'T353X405', 'HDR');
+        ExchMapping(Mapping, MappingCode, DefCode, LineDefCode);
         Mapping.Validate("Destination Table ID", Database::"Purchase Header");
         Mapping."Match Strategy" := Mapping."Match Strategy"::PrimaryKey;
         Mapping."Match Fields" := '';
@@ -9136,7 +9287,7 @@ codeunit 96476 "Data Copy Tests ori"
         Rule."Parameter Name" := 'documentNo';
         Rule."Sequence No." := 1;
         Rule.Insert(true);
-        ExchRule(Mapping, 1, 11, 0, '', '');
+        ExchRule(Mapping, Column, 11, 0, '', '');
         Mapping.Get(Mapping.ID);
     end;
 
@@ -9180,11 +9331,17 @@ codeunit 96476 "Data Copy Tests ori"
 
     local procedure Cleanup405()
     var
+        Marker: Record "Test Run Marker";
         PurchaseHeader: Record "Purchase Header";
         PurchSetup: Record "Purchases & Payables Setup";
         Series: Record "No. Series";
         SeriesLine: Record "No. Series Line";
+        GroupFixture: Codeunit "Effect Contract Fixture ori";
     begin
+        PlaybookLib.Cleanup(Group405Tok);
+        GroupFixture.Configure('', false);
+        Marker.SetFilter(Source, 'CG405*');
+        Marker.DeleteAll();
         ExchCleanup();
         PurchaseHeader.SetRange("Document Type", PurchaseHeader."Document Type"::Invoice);
         PurchaseHeader.SetFilter("No.", 'B405-*');
