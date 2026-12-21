@@ -374,7 +374,6 @@ codeunit 96401 "Workspace Test"
     var
         TempArgument: Record "Message Argument ori" temporary;
         PreviewMsg: Codeunit "Workspace Preview Msg ori";
-        HelpImpl: Codeunit "Help Get Impl ori";
         Parameters: JsonArray;
         Errors: JsonArray;
         Examples: JsonArray;
@@ -404,9 +403,9 @@ codeunit 96401 "Workspace Test"
         Examples.WriteTo(ContractText);
         Assert.IsTrue(ContractText.Contains(ExpectedExample), StrSubstNo(ExampleInLanguageMsg, LanguageId));
 
-        // [WHEN] Help.Orchestrator.Get runs
+        // [WHEN] Help.Orchestrator.Get runs through the dispatcher with the message language set to that language (#395)
         CreateArgument(TempArgument, '{}');
-        HelpImpl.ExecuteBifrostTask(TempArgument);
+        DispatchHelper.ExecuteInLanguage("Message Type ori"::"Help.Orchestrator.Get", TempArgument, LanguageId);
         ResponseJson := TempArgument.GetResponseJson();
         ResponseJson.SelectToken('result.markdown', Token);
         Markdown := Token.AsValue().AsText();
