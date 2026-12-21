@@ -6285,6 +6285,18 @@
           <note from="Developer" annotates="general" priority="2">is-IS=Sendu eitt auðkenni, eða auðkenni sömu pöntunar.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit Purch Order Pdf Msg ori - NamedType ConflictNextStepTxt</note>
         </trans-unit>
+        <trans-unit id="Codeunit 3878585223 - NamedType 3485554166" size-unit="char" translate="yes" xml:space="preserve">
+          <source>The purchase order PDF is empty and was not saved.</source>
+          <target>PDF-skjal innkaupapöntunarinnar er tómt og var ekki vistað.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=PDF-skjal innkaupapöntunarinnar er tómt og var ekki vistað.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Purch Order Pdf Msg ori - NamedType EmptyPdfErr</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 3878585223 - NamedType 1439794518" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Check the purchase order report in Report Selection - Purchase and its layout, or send output inline.</source>
+          <target>Athugaðu innkaupapöntunarskýrsluna í Skýrsluvali - Innkaup og útlit hennar, eða sendu output inline.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Athugaðu innkaupapöntunarskýrsluna í Skýrsluvali - Innkaup og útlit hennar, eða sendu output inline.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Purch Order Pdf Msg ori - NamedType EmptyPdfNextStepTxt</note>
+        </trans-unit>
         <trans-unit id="Codeunit 3878585223 - NamedType 2720402316" size-unit="char" translate="yes" xml:space="preserve">
           <source>The No. or SystemId of a purchase order</source>
           <target>Númer eða SystemId innkaupapöntunar</target>
@@ -6326,6 +6338,12 @@
           <target>Skilgreindu skýrslu fyrir innkaupapöntun í Skýrsluval - Innkaup, notkun Pöntun.</target>
           <note from="Developer" annotates="general" priority="2">is-IS=Skilgreindu skýrslu fyrir innkaupapöntun í Skýrsluval - Innkaup, notkun Pöntun.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit Purch Order Pdf Msg ori - NamedType NoReportNextStepTxt</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 3878585223 - NamedType 1213084520" size-unit="char" translate="yes" xml:space="preserve">
+          <source>A report for Report Selections usage P.Order that produces a PDF</source>
+          <target>Skýrsla fyrir notkunina P.Order í skýrsluvali sem skilar PDF-skjali</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Skýrsla fyrir notkunina P.Order í skýrsluvali sem skilar PDF-skjali</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Purch Order Pdf Msg ori - NamedType PdfExpectedTxt</note>
         </trans-unit>
         <trans-unit id="Codeunit 3878585223 - NamedType 1902290539" size-unit="char" translate="yes" xml:space="preserve">
           <source>Read permission denied for purchase orders.</source>
@@ -6789,6 +6807,12 @@
           <note from="Developer" annotates="general" priority="2">%1 = report object ID; is-IS=Skýrsla %1</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit Report Msg Handler ori - NamedType DefaultFileNameLbl</note>
         </trans-unit>
+        <trans-unit id="Codeunit 3520747181 - NamedType 90279997" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Leave output out or send output inline to get the PDF in the response.</source>
+          <target>Slepptu output eða sendu output inline til að fá PDF-skjalið í svarinu.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Slepptu output eða sendu output inline til að fá PDF-skjalið í svarinu.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Report Msg Handler ori - NamedType DocumentTooLargeNextStepTok</note>
+        </trans-unit>
         <trans-unit id="Codeunit 3520747181 - NamedType 3567093383" size-unit="char" translate="yes" xml:space="preserve">
           <source>PDF, Excel, Word or XML</source>
           <target>PDF, Excel, Word eða XML</target>
@@ -7083,6 +7107,18 @@
           <note from="Developer" annotates="general" priority="2">is-IS=Sendu eitt auðkenni, eða auðkenni sömu pöntunar.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit Sales Order Conf Pdf Msg ori - NamedType ConflictNextStepTxt</note>
         </trans-unit>
+        <trans-unit id="Codeunit 208451927 - NamedType 3485554166" size-unit="char" translate="yes" xml:space="preserve">
+          <source>The order confirmation PDF is empty and was not saved.</source>
+          <target>PDF-skjal pöntunarstaðfestingarinnar er tómt og var ekki vistað.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=PDF-skjal pöntunarstaðfestingarinnar er tómt og var ekki vistað.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Sales Order Conf Pdf Msg ori - NamedType EmptyPdfErr</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 208451927 - NamedType 1439794518" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Check the order confirmation report in Report Selection - Sales and its layout, or send output inline.</source>
+          <target>Athugaðu pöntunarstaðfestingarskýrsluna í Skýrsluvali - Sala og útlit hennar, eða sendu output inline.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Athugaðu pöntunarstaðfestingarskýrsluna í Skýrsluvali - Sala og útlit hennar, eða sendu output inline.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Sales Order Conf Pdf Msg ori - NamedType EmptyPdfNextStepTxt</note>
+        </trans-unit>
         <trans-unit id="Codeunit 208451927 - NamedType 2720402316" size-unit="char" translate="yes" xml:space="preserve">
           <source>The No. or SystemId of a sales order</source>
           <target>Númer eða SystemId sölupöntunar</target>
@@ -7124,6 +7160,12 @@
           <target>Skilgreindu skýrslu fyrir pöntunarstaðfestingu í Skýrsluval - Sala, notkun Pöntun.</target>
           <note from="Developer" annotates="general" priority="2">is-IS=Skilgreindu skýrslu fyrir pöntunarstaðfestingu í Skýrsluval - Sala, notkun Pöntun.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit Sales Order Conf Pdf Msg ori - NamedType NoReportNextStepTxt</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 208451927 - NamedType 1213084520" size-unit="char" translate="yes" xml:space="preserve">
+          <source>A report for Report Selections usage S.Order that produces a PDF</source>
+          <target>Skýrsla fyrir notkunina S.Order í skýrsluvali sem skilar PDF-skjali</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Skýrsla fyrir notkunina S.Order í skýrsluvali sem skilar PDF-skjali</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Sales Order Conf Pdf Msg ori - NamedType PdfExpectedTxt</note>
         </trans-unit>
         <trans-unit id="Codeunit 208451927 - NamedType 1902290539" size-unit="char" translate="yes" xml:space="preserve">
           <source>Read permission denied for sales orders.</source>
