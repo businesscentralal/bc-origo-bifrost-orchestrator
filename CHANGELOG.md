@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased — #402 (Copy Table: default-closed target fields are restricted)
+- `Copy Mapping Check ori`: target and match fields are classified with the public probe `Message Argument ori`.IsFieldWriteRestricted (Foundation 28.0.26.0), which covers default closure; the primary-key fields of an inserting mapping (Conflict Mode not ModifyOnly) are classified too. No new object IDs, no Foundation change.
+- Tests: `Scenario_402_AC1_DefaultClosedTargetFieldRestricted`, `Scenario_402_AC2_DefaultClosedPrimaryKeyRestrictedOnInsert` (96474).
+
 ## Unreleased — #394 (hermetic Data Exchange import tests)
 - Test-only: Import361 Data Exchange tests in codeunit 96466 filter to definition T353X361 and the run's own entry numbers, so leftover Data Exch. rows no longer fail them; new Scenario_AC04_ForeignDataExchRowDoesNotAffectImportChain proves a foreign entry is neither counted nor removed. No new objects, no product change.
 - Test-only (amend): the foreign Data Exch. header and field (value F394) are now seeded for both the success and the rollback chain and asserted intact after the run and after the chain cleanup.
