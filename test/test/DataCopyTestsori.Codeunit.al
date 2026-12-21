@@ -9007,6 +9007,66 @@ codeunit 96476 "Data Copy Tests ori"
         Cleanup407();
     end;
 
+    /// <summary>#407 review: adding FlowFilters keeps the ordinary row filter, so a one-row mapping is counted as one row against a bound of 1.</summary>
+    [Test]
+    procedure AC407_FilteredAtomicBoundKeepsRowFilter()
+    var
+        Mapping: Record "Copy Table Mapping ori";
+        Vle: Record "Vendor Ledger Entry";
+        Setup: Record "Scheduler Setup ori";
+        Engine: Codeunit "Internal Copy Table ori";
+        HadSetup: Boolean;
+        OldMax: Integer;
+    begin
+        Setup407Vendor(Mapping, 3);
+        Vle.SetRange("Vendor No.", 'ZX407V');
+        Vle.SetRange("Document No.", 'ZX407-1');
+        Mapping.Get(Mapping.ID);
+        Mapping.SetViewAsFilter(Vle.GetView(false));
+        Mapping.Modify(true);
+        HadSetup := Setup.Get();
+        OldMax := Setup."Atomic Max Rows";
+        Setup."Atomic Max Rows" := 1;
+        if HadSetup then
+            Setup.Modify(false)
+        else
+            Setup.Insert(false);
+        Mapping.Get(Mapping.ID);
+        Assert.AreEqual(1, Engine.AtomicSourceCount(Mapping), 'Only the filtered row is counted');
+        Setup."Atomic Max Rows" := OldMax;
+        if HadSetup then
+            Setup.Modify(false)
+        else
+            Setup.Delete(false);
+        Cleanup407();
+    end;
+
+    /// <summary>#407 review: replacing only the saved FlowFilter changes the configuration, so Version increases and an earlier preview is stale.</summary>
+    [Test]
+    procedure AC407_FlowFilterReplacementBumpsVersion()
+    var
+        Mapping: Record "Copy Table Mapping ori";
+        Customer: Record Customer;
+        OldVersion: Integer;
+    begin
+        Cleanup407();
+        NewMapping407(Mapping, 'BIFT-407-C', Database::Customer);
+        Add407Rule(Mapping, 1, 1);
+        Customer.SetRange("No.", 'ZX407C');
+        Customer.SetFilter("Date Filter", '..%1', 20261130D);
+        Mapping.SetViewAsFilter(Customer.GetView(false));
+        Mapping.Modify(true);
+        Commit();
+        Mapping.Get(Mapping.ID);
+        OldVersion := Mapping.Version;
+        Customer.SetRange("Date Filter");
+        Mapping.SetViewAsFilter(Customer.GetView(false));
+        Mapping.Modify(true);
+        Mapping.Get(Mapping.ID);
+        Assert.IsTrue(Mapping.Version > OldVersion, 'Version increases when only the FlowFilter is replaced');
+        Cleanup407();
+    end;
+
     /// <summary>#407 AC3: a FlowField is still refused as a destination.</summary>
     [Test]
     procedure AC407_AC3_FlowFieldDestinationRefused()

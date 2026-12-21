@@ -417,12 +417,11 @@ codeunit 10035565 "Copy Mapping Check ori"
         Saved.Open(Source.Number);
         TempBlob.FromRecord(Mapping, Mapping.FieldNo("Source Table Filter"));
         if FilterHelper.ConvertParametersToFilters(Saved, TempBlob) then begin
-            // Only the FlowFilters travel; the view is language-neutral, so a date filter survives another session language.
+            // Only the FlowFilters travel, one field at a time: the source keeps its own row filters (the atomic count and the run depend on them).
             for Index := 1 to Saved.FieldCount() do
-                if Saved.FieldIndex(Index).Class <> FieldClass::FlowFilter then
-                    Saved.FieldIndex(Index).SetRange();
-            // tableView validated by the caller: the view comes from the mapping's own saved filter (validated when it was saved), not from a request.
-            Source.SetView(Saved.GetView(false));
+                if Saved.FieldIndex(Index).Class = FieldClass::FlowFilter then
+                    if Saved.FieldIndex(Index).GetFilter() <> '' then
+                        Source.Field(Saved.FieldIndex(Index).Number).SetFilter(Saved.FieldIndex(Index).GetFilter());
         end;
         Saved.Close();
     end;
@@ -675,7 +674,9 @@ codeunit 10035565 "Copy Mapping Check ori"
     var
         FilterStream: InStream;
     begin
-        Mapping.CalcFields("Source Table Filter");
+        // A pending in-memory replacement is compared as is; only an unloaded blob is read from the table.
+        if not Mapping."Source Table Filter".HasValue() then
+            Mapping.CalcFields("Source Table Filter");
         if Mapping."Source Table Filter".HasValue() then begin
             Mapping."Source Table Filter".CreateInStream(FilterStream);
             FilterStream.ReadText(Result);

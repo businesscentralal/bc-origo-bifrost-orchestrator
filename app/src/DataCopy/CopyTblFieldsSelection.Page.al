@@ -58,6 +58,14 @@ page 10035615 "Copy Tbl. Fields Selection ori"
         CurrPage.SetSelectionFilter(TableField);
     end;
 
+    /// <summary>Lets a source lookup also offer calculated FlowFields (#407); destination lookups stay Normal-only.</summary>
+    procedure SetIncludeFlowFields()
+    begin
+        Rec.FilterGroup(2);
+        Rec.SetFilter(Class, '%1|%2', Rec.Class::Normal, Rec.Class::FlowField);
+        Rec.FilterGroup(0);
+    end;
+
     /// <summary>Hides primary key fields so that they cannot be selected.</summary>
     procedure SetExcludePrimaryKeyFields()
     begin

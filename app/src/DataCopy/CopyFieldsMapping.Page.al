@@ -184,9 +184,10 @@ page 10035614 "Copy Fields Mapping ori"
         Selection: Page "Copy Tbl. Fields Selection ori";
     begin
         Header.Get(Rec."Mapping ID");
-        if Source then
-            Selection.SetTableId(Header."Source Table ID")
-        else
+        if Source then begin
+            Selection.SetTableId(Header."Source Table ID");
+            Selection.SetIncludeFlowFields();
+        end else
             Selection.SetTableId(Header."Destination Table ID");
         Selection.LookupMode(true);
         if Selection.RunModal() <> Action::LookupOK then
