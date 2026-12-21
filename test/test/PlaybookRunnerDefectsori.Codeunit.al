@@ -2,6 +2,7 @@ namespace Origo.Bifrost.Orchestrator.Test;
 
 using Origo.Bifrost;
 using Origo.Bifrost.Orchestrator;
+using System.IO;
 using System.TestLibraries.Utilities;
 
 /// <summary>
@@ -26,6 +27,7 @@ codeunit 96485 "Playbook Runner Defects ori"
         ListTemplateTok: Label '{"mode":"list"}', Locked = true;
         WriteTemplateTok: Label '{"mode":"write","source":"%1","item":"@_current.n","failOn":"%2"}', Locked = true;
         SingleTemplateTok: Label '{"mode":"write","source":"%1","item":"0","failOn":"%2"}', Locked = true;
+        DeleteTemplate358Tok: Label '{"mode":"write","source":"CGD","item":"0","failOn":"%1","entryNo":"@30.entryNo"}', Locked = true;
 
     // ---- AC01: Exists ----------------------------------------------------------------------
 
@@ -584,6 +586,439 @@ codeunit 96485 "Playbook Runner Defects ori"
         // Step 40 fails, but step 30 committed after itself, so its write stays.
         AssertMarkers('CGA0');
         Cleanup();
+    end;
+
+    // ---- Issue #358: single-file import template. Stand-ins: DataExchange.Import.Test (writes one Data Exch. entry, returns entryNo),
+    // DataExchange.Entry.Delete.Test and DataExchange.Entry.Get.Test; the Copy Run is the real atomic run on a Data Exchange mapping. ----
+
+    /// <summary>AC1/AC6: the template shape (import, atomic copy, entry delete) passes Verify without errors, runs in one group and commits once.</summary>
+    [Test]
+    procedure Import358_TemplateShape_PassesVerifyAndCompletes()
+    var
+        Target: Record "Copy Exch Target ori";
+        InstanceId: Guid;
+    begin
+        BuildImportTemplate358('"@30.entryNo"', true, true);
+        AssertNoImportFindings358();
+        Lib.RunPlaybook(CommitGroupCodeTok, InstanceId);
+        AssertImportStatus358(InstanceId, "Playbook Inst. Status ori"::Completed);
+        Assert.AreEqual(3, Target.Count(), 'Target rows written');
+        AssertMarkers('CGI0|CGD0');
+        ImportCleanup358();
+    end;
+
+    /// <summary>The entry delete is not required to be last: a later commit-free member is accepted.</summary>
+    [Test]
+    procedure Import358_MemberAfterDelete_IsAccepted()
+    var
+        InstanceId: Guid;
+    begin
+        BuildImportTemplate358('"@30.entryNo"', true, true);
+        Lib.AddStep(CommitGroupCodeTok, 60, "Playbook Step Type ori"::Action, "Message Type ori"::"Test.Orchestrator.CommitGroupWrite", StrSubstNo(SingleTemplateTok, 'CGE', ''), 0, '', 0);
+        SetFlag(40);
+        SetFlag(50);
+        AssertNoImportFindings358();
+        Lib.RunPlaybook(CommitGroupCodeTok, InstanceId);
+        AssertImportStatus358(InstanceId, "Playbook Inst. Status ori"::Completed);
+        AssertMarkers('CGI0|CGD0|CGE0');
+        ImportCleanup358();
+    end;
+
+    /// <summary>AC4: a failure in the delete member rolls the entry and the target rows back; the run ends Failed.</summary>
+    [Test]
+    procedure Import358_AC4_DeleteFailureRollsBack()
+    var
+        Target: Record "Copy Exch Target ori";
+        DataExch: Record "Data Exch.";
+        InstanceId: Guid;
+        EntriesBefore: Integer;
+    begin
+        EntriesBefore := DataExch.Count();
+        BuildImportTemplate358('"@30.entryNo"', true, false);
+        Lib.AddStep(CommitGroupCodeTok, 50, "Playbook Step Type ori"::Action, "Message Type ori"::"DataExchange.Entry.Delete.Test", StrSubstNo(DeleteTemplate358Tok, '0'), 0, '', 0);
+        SetFlag(40);
+        Lib.RunPlaybook(CommitGroupCodeTok, InstanceId);
+        AssertImportStatus358(InstanceId, "Playbook Inst. Status ori"::Failed);
+        Assert.AreEqual(0, Target.Count(), 'No target rows after the rollback');
+        Assert.AreEqual(EntriesBefore, DataExch.Count(), 'No entry of this test is left after the rollback; other entries are untouched');
+        AssertMarkers('');
+        ImportCleanup358();
+    end;
+
+    /// <summary>(b) A literal entry number is an error and refuses the run before anything runs.</summary>
+    [Test]
+    procedure Import358_LiteralEntryNo_Refused()
+    begin
+        BuildImportTemplate358('12345', true, true);
+        AssertFindingAndRefusal('CommitGroupEntryNotBound', 40);
+        ImportCleanup358();
+    end;
+
+    /// <summary>AC2: the atomic group trial failure names the line number of the failing source row (line 2 of the entry), never a value.</summary>
+    [Test]
+    procedure Import358_AC2_TrialFailureNamesLine()
+    var
+        Mapping: Record "Copy Table Mapping ori";
+        Existing: Record "Copy Exch Target ori";
+        StepLog: Record "Playbook Step Log ori";
+        Target: Record "Copy Exch Target ori";
+        InstanceId: Guid;
+    begin
+        BuildImportTemplate358('"@30.entryNo"', true, true);
+        Mapping.SetRange(Code, 'T358M');
+        Mapping.FindFirst();
+        Mapping."Conflict Mode" := Mapping."Conflict Mode"::InsertOnly;
+        Mapping.Modify(true);
+        Existing.Init();
+        Existing.Code := 'X361-2';
+        Existing.Insert();
+        Commit();
+        Lib.RunPlaybook(CommitGroupCodeTok, InstanceId);
+        StepLog.SetRange("Instance ID", InstanceId);
+        StepLog.SetRange("Step No.", 40);
+        StepLog.FindFirst();
+        Assert.IsTrue(StepLog."Error Text".Contains('DuplicateKey'), 'Code in the log: ' + StepLog."Error Text");
+        Assert.IsTrue(StepLog."Error Text".Contains(', lines 2'), 'Line number in the log: ' + StepLog."Error Text");
+        Assert.IsFalse(StepLog."Error Text".Contains('X361'), 'No source value in the log: ' + StepLog."Error Text");
+        Assert.AreEqual(1, Target.Count(), 'Only the pre-existing row remains');
+        Existing.Delete();
+        Commit();
+        ImportCleanup358();
+    end;
+
+    /// <summary>(b) A Copy Run on a Data Exchange mapping without sourceFilter, with a non-object sourceFilter or without dataExchEntryNo is not bound: error, not an approval.</summary>
+    [Test]
+    procedure Import358_MissingBinding_Refused()
+    var
+        Variant: Integer;
+    begin
+        for Variant := 1 to 3 do begin
+            BuildImportTemplate358('"@30.entryNo"', true, true);
+            ReplaceCopyRequest358(Variant);
+            AssertFindingAndRefusal('CommitGroupEntryNotBound', 40);
+            ImportCleanup358();
+        end;
+    end;
+
+    /// <summary>(c) A missing delete is an error.</summary>
+    [Test]
+    procedure Import358_MissingDelete_Refused()
+    begin
+        BuildImportTemplate358('"@30.entryNo"', true, false);
+        AssertFindingAndRefusal('CommitGroupEntryNotDeleted', 40);
+        ImportCleanup358();
+    end;
+
+    /// <summary>(c) A delete of a different entry (bound to another step) is an error.</summary>
+    [Test]
+    procedure Import358_DeleteOfOtherEntry_Refused()
+    begin
+        BuildImportTemplate358('"@30.entryNo"', true, false);
+        Lib.AddStep(CommitGroupCodeTok, 50, "Playbook Step Type ori"::Action, "Message Type ori"::"DataExchange.Entry.Delete.Test", '{"mode":"write","source":"CGD","item":"0","entryNo":"@40.entryNo"}', 0, '', 0);
+        SetFlag(40);
+        AssertFindingAndRefusal('CommitGroupEntryNotDeleted', 40);
+        ImportCleanup358();
+    end;
+
+    /// <summary>(c) A delete that comes before the Copy Run is an error.</summary>
+    [Test]
+    procedure Import358_DeleteBeforeCopy_Refused()
+    begin
+        BuildImportTemplate358('"@30.entryNo"', true, false);
+        Lib.AddStep(CommitGroupCodeTok, 35, "Playbook Step Type ori"::Action, "Message Type ori"::"DataExchange.Entry.Delete.Test", StrSubstNo(DeleteTemplate358Tok, ''), 0, '', 0);
+        SetFlag(30);
+        SetFlag(35);
+        AssertFindingAndRefusal('CommitGroupEntryNotDeleted', 40);
+        ImportCleanup358();
+    end;
+
+    /// <summary>(a)/(d) The import commits on its own (Commit After Step on), so the Copy Run is in another group: error.</summary>
+    [Test]
+    procedure Import358_ImportInOtherGroup_Refused()
+    var
+        Step: Record "Playbook Step ori";
+    begin
+        BuildImportTemplate358('"@30.entryNo"', true, true);
+        Step.Get(CommitGroupCodeTok, 30);
+        Step."Commit After Step" := true;
+        Step."Next Step No. (Success)" := 40;
+        Step.Modify();
+        AssertFindingAndRefusal('CommitGroupImportNotInGroup', 40, 'CGI0', 40);
+        ImportCleanup358();
+    end;
+
+    /// <summary>(e) Preview in the group is an error.</summary>
+    [Test]
+    procedure Import358_PreviewInGroup_Refused()
+    begin
+        BuildImportTemplate358('"@30.entryNo"', true, true);
+        Lib.AddStep(CommitGroupCodeTok, 35, "Playbook Step Type ori"::Action, "Message Type ori"::"Orchestrator.CopyMapping.Preview", '{"code":"T358M"}', 0, '', 0);
+        SetFlag(30);
+        SetFlag(35);
+        AssertFindingAndRefusal('CommitGroupPreviewEnqueue', 35);
+        ImportCleanup358();
+    end;
+
+    /// <summary>(f) DataExchange.Entry.Get anywhere in the playbook is an error.</summary>
+    [Test]
+    procedure Import358_EntryGet_Refused()
+    begin
+        BuildImportTemplate358('"@30.entryNo"', true, true);
+        Lib.AddStep(CommitGroupCodeTok, 60, "Playbook Step Type ori"::Action, "Message Type ori"::"DataExchange.Entry.Get.Test", '{"mode":"write","source":"CGG","item":"0","entryNo":"@30.entryNo"}', 0, '', 0);
+        AssertFindingAndRefusal('CommitGroupRowValueRead', 60);
+        ImportCleanup358();
+    end;
+
+    /// <summary>(f) Data.Records.Get of Data Exch. Field is an error; a run-time table is only informational and does not refuse.</summary>
+    [Test]
+    procedure Import358_RecordsGetOfDataExchField_Refused_Unresolved_Info()
+    var
+        Step: Record "Playbook Step ori";
+        CommitGroup: Codeunit "Playbook Effect Guard ori";
+    begin
+        BuildImportTemplate358('"@30.entryNo"', true, true);
+        Lib.AddStep(CommitGroupCodeTok, 60, "Playbook Step Type ori"::Action, "Message Type ori"::"Data.Records.Get", '{"tableName":"Data Exch. Field"}', 0, '', 0);
+        AssertFindingAndRefusal('CommitGroupRowValueRead', 60);
+        ImportCleanup358();
+
+        BuildImportTemplate358('"@30.entryNo"', true, true);
+        Lib.AddStep(CommitGroupCodeTok, 60, "Playbook Step Type ori"::Action, "Message Type ori"::"Data.Records.Get", '{"tableName":"@_initial.table"}', 0, '', 0);
+        Step.Get(CommitGroupCodeTok, 60);
+        AssertInfoFinding358('CommitGroupModeUnresolved', 60);
+        Step.Get(CommitGroupCodeTok, 30);
+        Assert.AreEqual('', CommitGroup.GetRunRefusal(Step), 'An unresolved table never refuses the run');
+        ImportCleanup358();
+    end;
+
+    /// <summary>(b) A step reference that names another property than entryNo is not a binding to the entry.</summary>
+    [Test]
+    procedure Import358_LineCountBinding_Refused()
+    begin
+        BuildImportTemplate358('"@30.lineCount"', true, true);
+        AssertFindingAndRefusal('CommitGroupEntryNotBound', 40);
+        ImportCleanup358();
+    end;
+
+    /// <summary>(f) The table-number form of the Data Exch. Field read is refused like the name form.</summary>
+    [Test]
+    procedure Import358_RecordsGetByTableNumber_Refused()
+    begin
+        BuildImportTemplate358('"@30.entryNo"', true, true);
+        Lib.AddStep(CommitGroupCodeTok, 60, "Playbook Step Type ori"::Action, "Message Type ori"::"Data.Records.Get", '{"tableNumber":1221}', 0, '', 0);
+        AssertFindingAndRefusal('CommitGroupRowValueRead', 60);
+        ImportCleanup358();
+    end;
+
+    /// <summary>(f) The tableNo alias of the Data Exch. Field read is refused like the name form.</summary>
+    [Test]
+    procedure Import358_RecordsGetByTableNo_Refused()
+    begin
+        BuildImportTemplate358('"@30.entryNo"', true, true);
+        Lib.AddStep(CommitGroupCodeTok, 60, "Playbook Step Type ori"::Action, "Message Type ori"::"Data.Records.Get", '{"tableNo":1221}', 0, '', 0);
+        AssertFindingAndRefusal('CommitGroupRowValueRead', 60);
+        ImportCleanup358();
+    end;
+
+    /// <summary>(b) A Copy Run bound to the entryNo of a member that is not a Data Exchange import is not a valid binding.</summary>
+    [Test]
+    procedure Import358_BindingToNonImportMember_Refused()
+    var
+        Step: Record "Playbook Step ori";
+    begin
+        BuildImportTemplate358('"@30.entryNo"', true, false);
+        Step.Get(CommitGroupCodeTok, 30);
+        Step."Message Type" := "Message Type ori"::"Test.Orchestrator.CommitGroupWrite";
+        Step.Modify();
+        Commit();
+        AssertFindingAndRefusal('CommitGroupEntryNotBound', 40);
+        ImportCleanup358();
+    end;
+
+    /// <summary>(a) Commit After Step on every member forms no group: the Copy Run is reported as not in one group with the import.</summary>
+    [Test]
+    procedure Import358_CommitOnEveryMember_Refused()
+    var
+        Verify: Codeunit "Playbook Verify ori";
+        Findings: JsonArray;
+        Finding: JsonToken;
+        Token: JsonToken;
+        Found: Boolean;
+    begin
+        BuildImportTemplate358('"@30.entryNo"', false, true);
+        Verify.GetFindings(CommitGroupCodeTok, Findings);
+        foreach Finding in Findings do
+            if Finding.AsObject().Get('code', Token) then
+                if Token.AsValue().AsText() = 'CommitGroupImportNotInGroup' then
+                    Found := true;
+        Assert.IsTrue(Found, 'Verify reports a Copy Run that commits on its own');
+        ImportCleanup358();
+        Cleanup();
+    end;
+
+    /// <summary>(b) A mapping code built at run time is still checked: a literal entry number is refused.</summary>
+    [Test]
+    procedure Import358_ParameterizedMapping_LiteralEntryNo_Refused()
+    var
+        Step: Record "Playbook Step ori";
+    begin
+        BuildImportTemplate358('12345', true, true);
+        Step.Get(CommitGroupCodeTok, 40);
+        Step.Delete();
+        Lib.AddStep(CommitGroupCodeTok, 40, "Playbook Step Type ori"::Action, "Message Type ori"::"Orchestrator.CopyMapping.Run", '{"code":"@_initial.copyMappingCode","sourceFilter":{"dataExchEntryNo":12345}}', 0, '', 0);
+        SetFlag(30);
+        SetFlag(40);
+        Commit();
+        AssertFindingAndRefusal('CommitGroupEntryNotBound', 40);
+        ImportCleanup358();
+    end;
+
+    /// <summary>AC6: the refusal text is Icelandic under 1039 and English under 1033.</summary>
+    [Test]
+    procedure Import358_RefusalText_1033_1039()
+    var
+        Step: Record "Playbook Step ori";
+        Guard: Codeunit "Playbook Effect Guard ori";
+        Saved: Integer;
+        English: Text;
+        Icelandic: Text;
+    begin
+        BuildImportTemplate358('12345', true, true);
+        Step.Get(CommitGroupCodeTok, 30);
+        Saved := GlobalLanguage();
+        GlobalLanguage(1033);
+        English := Guard.GetRunRefusal(Step);
+        GlobalLanguage(1039);
+        Icelandic := Guard.GetRunRefusal(Step);
+        GlobalLanguage(Saved);
+        Assert.IsTrue(English.StartsWith('Step 40'), 'en-US: ' + English);
+        Assert.IsTrue(Icelandic.StartsWith('Skref 40'), 'is-IS: ' + Icelandic);
+        ImportCleanup358();
+    end;
+
+    /// <summary>The five new finding codes are in the help table.</summary>
+    [Test]
+    procedure Import358_HelpListsNewCodes()
+    var
+        Help: Codeunit "Help ori";
+        OverviewText: Text;
+        FindingCode: Text;
+        Expected: List of [Text];
+    begin
+        OverviewText := Help.GetOverview();
+        Expected.AddRange('CommitGroupEntryNotBound', 'CommitGroupImportNotInGroup', 'CommitGroupEntryNotDeleted', 'CommitGroupPreviewEnqueue', 'CommitGroupRowValueRead');
+        foreach FindingCode in Expected do
+            Assert.IsTrue(OverviewText.Contains('| `' + FindingCode + '` |'), 'Help lists ' + FindingCode);
+    end;
+
+    local procedure BuildImportTemplate358(EntryNoJson: Text; Flags: Boolean; WithDelete: Boolean)
+    var
+        Mapping: Record "Copy Table Mapping ori";
+        Step: Record "Playbook Step ori";
+        DataCopy: Codeunit "Data Copy Tests ori";
+        GroupFixture: Codeunit "Effect Contract Fixture ori";
+    begin
+        ImportCleanup358();
+        DataCopy.ExchCreateDef('T353X361', false, 'LINE', 2);
+        DataCopy.ExchMapping(Mapping, 'T358M', 'T353X361', 'LINE');
+        DataCopy.ExchRule(Mapping, 1, 1, 0, '', '');
+        GroupFixture.SetCommitGroupWrite(false);
+        Lib.CreatePlaybook(CommitGroupCodeTok);
+        Lib.AddStep(CommitGroupCodeTok, 30, "Playbook Step Type ori"::Action, "Message Type ori"::"DataExchange.Import.Test", '{"mode":"write","source":"CGI","item":"0","exchDef":"T353X361"}', 0, '', 0);
+        Lib.AddStep(CommitGroupCodeTok, 40, "Playbook Step Type ori"::Action, "Message Type ori"::"Orchestrator.CopyMapping.Run", '{"code":"T358M","sourceFilter":{"dataExchEntryNo":' + EntryNoJson + '}}', 0, '', 0);
+        if WithDelete then
+            Lib.AddStep(CommitGroupCodeTok, 50, "Playbook Step Type ori"::Action, "Message Type ori"::"DataExchange.Entry.Delete.Test", StrSubstNo(DeleteTemplate358Tok, ''), 0, '', 0);
+        if Flags then begin
+            SetFlag(30);
+            SetFlag(40);
+        end;
+        Step.Get(CommitGroupCodeTok, 30);
+        Step."Result Log Paths" := 'entryNo';
+        Step.Modify();
+        Commit();
+    end;
+
+    local procedure ReplaceCopyRequest358(Variant: Integer)
+    var
+        Step: Record "Playbook Step ori";
+        Request: Text;
+    begin
+        case Variant of
+            1:
+                Request := '{"code":"T358M"}';
+            2:
+                Request := '{"code":"T358M","sourceFilter":"x"}';
+            else
+                Request := '{"code":"T358M","sourceFilter":{"other":1}}';
+        end;
+        Step.Get(CommitGroupCodeTok, 40);
+        Step.SetRequestTemplate(Request);
+        Step.Description := Step.Description;
+        Step.Modify(true);
+        Commit();
+    end;
+
+    local procedure AssertImportStatus358(InstanceId: Guid; Expected: Enum "Playbook Inst. Status ori")
+    var
+        Instance: Record "Playbook Instance ori";
+        StepLog: Record "Playbook Step Log ori";
+        Errors: Text;
+    begin
+        Instance.Get(InstanceId);
+        if Instance.Status <> Expected then begin
+            StepLog.SetRange("Instance ID", InstanceId);
+            if StepLog.FindSet() then
+                repeat
+                    Errors += ' [' + Format(StepLog."Step No.") + ' ' + Format(StepLog.Status) + ': ' + StepLog."Error Text" + ']';
+                until StepLog.Next() = 0;
+        end;
+        Assert.AreEqual(Expected, Instance.Status, 'Run status' + Errors);
+    end;
+
+    local procedure ImportCleanup358()
+    var
+        DataCopy: Codeunit "Data Copy Tests ori";
+    begin
+        DataCopy.ExchCleanup();
+        Cleanup();
+    end;
+
+    local procedure AssertNoImportFindings358()
+    var
+        Verify: Codeunit "Playbook Verify ori";
+        Findings: JsonArray;
+        Finding: JsonToken;
+        Token: JsonToken;
+        Severity: Text;
+    begin
+        Verify.GetFindings(CommitGroupCodeTok, Findings);
+        foreach Finding in Findings do
+            if Finding.AsObject().Get('code', Token) then
+                if Token.AsValue().AsText().StartsWith('CommitGroup') then begin
+                    Finding.AsObject().Get('severity', Token);
+                    Severity := Token.AsValue().AsText();
+                    Assert.AreNotEqual('error', Severity, 'No commit group error on the template shape');
+                end;
+    end;
+
+    local procedure AssertInfoFinding358(FindingCode: Text; StepNo: Integer)
+    var
+        Verify: Codeunit "Playbook Verify ori";
+        Findings: JsonArray;
+        Finding: JsonToken;
+        Token: JsonToken;
+        Found: Boolean;
+    begin
+        Verify.GetFindings(CommitGroupCodeTok, Findings);
+        foreach Finding in Findings do
+            if Finding.AsObject().Get('code', Token) then
+                if Token.AsValue().AsText() = FindingCode then begin
+                    Finding.AsObject().Get('stepNo', Token);
+                    if Token.AsValue().AsInteger() = StepNo then begin
+                        Finding.AsObject().Get('severity', Token);
+                        Found := Token.AsValue().AsText() = 'info';
+                    end;
+                end;
+        Assert.IsTrue(Found, 'Info finding ' + FindingCode + ' on step ' + Format(StepNo));
     end;
 
     local procedure AssertFindingAndRefusal(FindingCode: Text; StepNo: Integer)

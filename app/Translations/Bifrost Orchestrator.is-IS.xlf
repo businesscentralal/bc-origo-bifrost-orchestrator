@@ -4815,6 +4815,66 @@
           <note from="Developer" annotates="general" priority="2">is-IS=Til að sjá gildin sem næsta keyrsla verkáætlunar fær skaltu kalla á Orchestrator.Workspace.Preview með playbookCode.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit Help ori - Method BuildChangedSinceGuide - NamedType PreviewLbl</note>
         </trans-unit>
+        <trans-unit id="Codeunit 293043543 - Method 3398832998 - NamedType 1597144599" size-unit="char" translate="yes" xml:space="preserve">
+          <source>A Copy Run on a Data Exchange mapping has a literal `sourceFilter.dataExchEntryNo`, or one that is not the `entryNo` of an import step</source>
+          <target>Copy Run á Data Exchange vörpun er með fast `sourceFilter.dataExchEntryNo`, eða gildi sem er ekki `entryNo` innlestrarskrefs</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Copy Run á Data Exchange vörpun er með fast `sourceFilter.dataExchEntryNo`, eða gildi sem er ekki `entryNo` innlestrarskrefs</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Help ori - Method BuildCommitGroupGuide - NamedType FindingMeaning14Lbl</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 293043543 - Method 3398832998 - NamedType 410957319" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Bind it to the import step: `@N.entryNo`</source>
+          <target>Bindðu það við innlestrarskrefið: `@N.entryNo`</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Bindðu það við innlestrarskrefið: `@N.entryNo`</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Help ori - Method BuildCommitGroupGuide - NamedType FindingFix14Lbl</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 293043543 - Method 3398832998 - NamedType 1824115448" size-unit="char" translate="yes" xml:space="preserve">
+          <source>The Copy Run reads the entry of a step that is not an earlier member of its group, or the Copy Run commits on its own</source>
+          <target>Copy Run les færslu úr skrefi sem er ekki fyrra skref í sama hópi, eða Copy Run bókar sjálft</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Copy Run les færslu úr skrefi sem er ekki fyrra skref í sama hópi, eða Copy Run bókar sjálft</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Help ori - Method BuildCommitGroupGuide - NamedType FindingMeaning15Lbl</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 293043543 - Method 3398832998 - NamedType 4211738216" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Put the import and the copy in one group</source>
+          <target>Settu innlestur og afritun í einn hóp</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Settu innlestur og afritun í einn hóp</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Help ori - Method BuildCommitGroupGuide - NamedType FindingFix15Lbl</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 293043543 - Method 3398832998 - NamedType 4029710425" size-unit="char" translate="yes" xml:space="preserve">
+          <source>No later member runs `DataExchange.Entry.Delete` for the `entryNo` of the import member</source>
+          <target>Ekkert síðara skref keyrir `DataExchange.Entry.Delete` fyrir `entryNo` innlestrarskrefsins</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Ekkert síðara skref keyrir `DataExchange.Entry.Delete` fyrir `entryNo` innlestrarskrefsins</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Help ori - Method BuildCommitGroupGuide - NamedType FindingMeaning16Lbl</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 293043543 - Method 3398832998 - NamedType 4280243721" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Add the delete after the Copy Run, inside the group</source>
+          <target>Bættu eyðingunni við á eftir Copy Run, innan hópsins</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Bættu eyðingunni við á eftir Copy Run, innan hópsins</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Help ori - Method BuildCommitGroupGuide - NamedType FindingFix16Lbl</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 293043543 - Method 3398832998 - NamedType 2793193402" size-unit="char" translate="yes" xml:space="preserve">
+          <source>`Orchestrator.CopyMapping.Preview` or `.Enqueue` in a group with a Data Exchange Copy Run</source>
+          <target>`Orchestrator.CopyMapping.Preview` eða `.Enqueue` í hóp með Data Exchange Copy Run</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=`Orchestrator.CopyMapping.Preview` eða `.Enqueue` í hóp með Data Exchange Copy Run</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Help ori - Method BuildCommitGroupGuide - NamedType FindingMeaning17Lbl</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 293043543 - Method 3398832998 - NamedType 3043726698" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Take the step out of the group</source>
+          <target>Taktu skrefið úr hópnum</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Taktu skrefið úr hópnum</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Help ori - Method BuildCommitGroupGuide - NamedType FindingFix17Lbl</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 293043543 - Method 3398832998 - NamedType 1185304659" size-unit="char" translate="yes" xml:space="preserve">
+          <source>In a playbook with a Data Exchange Copy Run a step reads row values: `DataExchange.Entry.Get`, or `Data.Records.Get` of `Data Exch. Field` (by name or table number)</source>
+          <target>Í verkáætlun með Data Exchange Copy Run les skref línugildi: `DataExchange.Entry.Get`, eða `Data.Records.Get` á `Data Exch. Field` (með nafni eða töflunúmeri)</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Í verkáætlun með Data Exchange Copy Run les skref línugildi: `DataExchange.Entry.Get`, eða `Data.Records.Get` á `Data Exch. Field` (með nafni eða töflunúmeri)</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Help ori - Method BuildCommitGroupGuide - NamedType FindingMeaning18Lbl</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 293043543 - Method 3398832998 - NamedType 3572927427" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Remove the step; read counts from the responses</source>
+          <target>Fjarlægðu skrefið; lestu fjölda úr svörunum</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Fjarlægðu skrefið; lestu fjölda úr svörunum</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Help ori - Method BuildCommitGroupGuide - NamedType FindingFix18Lbl</note>
+        </trans-unit>
         <trans-unit id="Codeunit 293043543 - Method 2427444210 - NamedType 1582893390" size-unit="char" translate="yes" xml:space="preserve">
           <source>## Authoring Copy Table Mappings</source>
           <target>## Skilgreina afritunarvarpanir</target>
@@ -4977,6 +5037,12 @@
           <note from="Developer" annotates="general" priority="2">%1 = aggregate issues, is-IS=Heildarafritunin féll á prófun og engu var skrifað: %1.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit Internal Copy Table ori - NamedType GroupTrialFailedErr</note>
         </trans-unit>
+        <trans-unit id="Codeunit 2566759388 - NamedType 878129624" size-unit="char" translate="yes" xml:space="preserve">
+          <source>, lines %1</source>
+          <target>, línur %1</target>
+          <note from="Developer" annotates="general" priority="2">%1 = up to 20 line numbers, is-IS=, línur %1</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Internal Copy Table ori - NamedType IssueLinesTxt</note>
+        </trans-unit>
         <trans-unit id="Codeunit 2566759388 - NamedType 3698519609" size-unit="char" translate="yes" xml:space="preserve">
           <source>%1 (target field %2, source field %3): %4 row(s)</source>
           <target>%1 (markreitur %2, upprunareitur %3): %4 færslur</target>
@@ -5097,6 +5163,36 @@
           <note from="Developer" annotates="general" priority="2">%1 = step no, is-IS=Skref %1: Copy Run er byggt upp við keyrslu, svo Verify getur ekki sagt hvort það er atomic. Keyrslan hafnar ekki-atomic keyrslu áður en hún skrifar.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit Playbook Effect Guard ori - NamedType CopyUnresolvedMsg</note>
         </trans-unit>
+        <trans-unit id="Codeunit 1127509453 - NamedType 444636189" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Step %1: set sourceFilter.dataExchEntryNo to @N.entryNo, where N is the import step, and list entryNo in the Result Log Paths of that step.</source>
+          <target>Skref %1: stilltu sourceFilter.dataExchEntryNo á @N.entryNo, þar sem N er innlestrarskrefið, og settu entryNo í Result Log Paths þess skrefs.</target>
+          <note from="Developer" annotates="general" priority="2">%1 = step no, is-IS=Skref %1: stilltu sourceFilter.dataExchEntryNo á @N.entryNo, þar sem N er innlestrarskrefið, og settu entryNo í Result Log Paths þess skrefs.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Playbook Effect Guard ori - NamedType EntryNextTxt</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 1127509453 - NamedType 84022534" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Step %1: Copy Run on a Data Exchange mapping has a fixed dataExchEntryNo. It must be bound to the entryNo of the import step in the same commit group.</source>
+          <target>Skref %1: Copy Run á gagnaskiptavörpun er með fast dataExchEntryNo. Það þarf að vera tengt við entryNo innlestrarskrefsins í sama bókunarhópi.</target>
+          <note from="Developer" annotates="general" priority="2">%1 = step no, is-IS=Skref %1: Copy Run á gagnaskiptavörpun er með fast dataExchEntryNo. Það þarf að vera tengt við entryNo innlestrarskrefsins í sama bókunarhópi.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Playbook Effect Guard ori - NamedType EntryNotBoundMsg</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 1127509453 - NamedType 2810934871" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Step %1: no later member of the group runs DataExchange.Entry.Delete with entryNo bound to the entry of step %2. The entry would stay after a successful copy.</source>
+          <target>Skref %1: enginn síðari liður hópsins keyrir DataExchange.Entry.Delete með entryNo tengt við færslu skrefs %2. Færslan yrði eftir eftir árangursríka afritun.</target>
+          <note from="Developer" annotates="general" priority="2">%1 = step no, %2 = import step no, is-IS=Skref %1: enginn síðari liður hópsins keyrir DataExchange.Entry.Delete með entryNo tengt við færslu skrefs %2. Færslan yrði eftir eftir árangursríka afritun.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Playbook Effect Guard ori - NamedType EntryNotDeletedMsg</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 1127509453 - NamedType 207832381" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Add DataExchange.Entry.Delete with entryNo @%1.entryNo as a member after the Copy Run, inside the same group.</source>
+          <target>Bættu við DataExchange.Entry.Delete með entryNo @%1.entryNo sem lið á eftir Copy Run, í sama hópi.</target>
+          <note from="Developer" annotates="general" priority="2">%1 = import step no, is-IS=Bættu við DataExchange.Entry.Delete með entryNo @%1.entryNo sem lið á eftir Copy Run, í sama hópi.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Playbook Effect Guard ori - NamedType EntryNotDeletedNextTxt</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 1127509453 - NamedType 820483674" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Step %1: dataExchEntryNo of the Copy Run is built at run time, so Verify cannot tell if it is bound to the import step of this group.</source>
+          <target>Skref %1: dataExchEntryNo í Copy Run er byggt upp við keyrslu, svo Verify getur ekki sagt hvort það er tengt við innlestrarskref þessa hóps.</target>
+          <note from="Developer" annotates="general" priority="2">%1 = step no, is-IS=Skref %1: dataExchEntryNo í Copy Run er byggt upp við keyrslu, svo Verify getur ekki sagt hvort það er tengt við innlestrarskref þessa hóps.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Playbook Effect Guard ori - NamedType EntryUnresolvedMsg</note>
+        </trans-unit>
         <trans-unit id="Codeunit 1127509453 - NamedType 224322510" size-unit="char" translate="yes" xml:space="preserve">
           <source>Step %1 has Commit After Step off and also Next Step No. (Success) or (Failure). A step with Commit After Step off always continues with the next enabled step by step number.</source>
           <target>Skref %1 er með slökkt á Bóka eftir skref og líka Næsta skref (árangur) eða (mistök). Skref með slökkt á Bóka eftir skref heldur alltaf áfram með næsta virka skrefi eftir skrefnúmeri.</target>
@@ -5126,6 +5222,18 @@
           <target>Skref %1 keyrir %2, sem hefur áhrif utan Business Central, en bókunarhópurinn er þegar með ytri lið. Aðeins einn er leyfður og hann verður að vera síðastur.</target>
           <note from="Developer" annotates="general" priority="2">%1 = step no, %2 = message type, is-IS=Skref %1 keyrir %2, sem hefur áhrif utan Business Central, en bókunarhópurinn er þegar með ytri lið. Aðeins einn er leyfður og hann verður að vera síðastur.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit Playbook Effect Guard ori - NamedType ExternalTwiceMsg</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 1127509453 - NamedType 1884018275" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Step %1: Copy Run reads the entry of step %2, but step %2 is not an earlier member of the same commit group. Only the last member of a group has Commit After Step on, so the import, the copy and the entry delete commit together or not at all.</source>
+          <target>Skref %1: Copy Run les færslu skrefs %2, en skref %2 er ekki fyrri liður í sama bókunarhópi. Aðeins síðasti liður hóps er með Bóka eftir skref, svo innlestur, afritun og eyðing færslunnar bókast saman eða alls ekki.</target>
+          <note from="Developer" annotates="general" priority="2">%1 = step no, %2 = import step no, is-IS=Skref %1: Copy Run les færslu skrefs %2, en skref %2 er ekki fyrri liður í sama bókunarhópi. Aðeins síðasti liður hóps er með Bóka eftir skref, svo innlestur, afritun og eyðing færslunnar bókast saman eða alls ekki.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Playbook Effect Guard ori - NamedType ImportNotInGroupMsg</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 1127509453 - NamedType 3234521505" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Step %1: put step %2 and the copy in one group: Commit After Step off on every member except the last.</source>
+          <target>Skref %1: settu skref %2 og afritunina í einn hóp: slökkt á Bóka eftir skref í öllum liðum nema þeim síðasta.</target>
+          <note from="Developer" annotates="general" priority="2">%1 = copy step no, %2 = import step no, is-IS=Skref %1: settu skref %2 og afritunina í einn hóp: slökkt á Bóka eftir skref í öllum liðum nema þeim síðasta.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Playbook Effect Guard ori - NamedType ImportNotInGroupNextTxt</note>
         </trans-unit>
         <trans-unit id="Codeunit 1127509453 - NamedType 587238951" size-unit="char" translate="yes" xml:space="preserve">
           <source>Step %1 runs %2, whose effect is irreversible, inside a commit group. It cannot be rolled back with the group.</source>
@@ -5205,6 +5313,18 @@
           <note from="Developer" annotates="general" priority="2">%1 = step no, is-IS=Kveiktu aftur á Bóka eftir skref í skrefi %1, eða færðu skrefin út úr síðuðu blokkinni.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit Playbook Effect Guard ori - NamedType PagedNextTxt</note>
         </trans-unit>
+        <trans-unit id="Codeunit 1127509453 - NamedType 3638187307" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Step %1 runs %2 in a commit group with a Copy Run on a Data Exchange mapping. It needs its own transaction and cannot run in the group.</source>
+          <target>Skref %1 keyrir %2 í bókunarhópi með Copy Run á gagnaskiptavörpun. Það þarf eigin færslu og getur ekki keyrt í hópnum.</target>
+          <note from="Developer" annotates="general" priority="2">%1 = step no, %2 = message type, is-IS=Skref %1 keyrir %2 í bókunarhópi með Copy Run á gagnaskiptavörpun. Það þarf eigin færslu og getur ekki keyrt í hópnum.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Playbook Effect Guard ori - NamedType PreviewEnqueueMsg</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 1127509453 - NamedType 3330853897" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Take step %1 out of the group. The atomic Copy Run checks every row before it writes.</source>
+          <target>Taktu skref %1 úr hópnum. Atomic Copy Run athugar allar línur áður en það skrifar.</target>
+          <note from="Developer" annotates="general" priority="2">%1 = step no, is-IS=Taktu skref %1 úr hópnum. Atomic Copy Run athugar allar línur áður en það skrifar.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Playbook Effect Guard ori - NamedType PreviewEnqueueNextTxt</note>
+        </trans-unit>
         <trans-unit id="Codeunit 1127509453 - NamedType 3860332784" size-unit="char" translate="yes" xml:space="preserve">
           <source>Step %1: send process false, or leave it out.</source>
           <target>Skref %1: sendu process false eða slepptu því.</target>
@@ -5222,6 +5342,24 @@
           <target>Skref %1: process innlestrarins er byggt upp við keyrslu, svo Verify getur ekki sagt hvort það er true. Keyrslan hafnar process true áður en innlestur hefst.</target>
           <note from="Developer" annotates="general" priority="2">%1 = step no, is-IS=Skref %1: process innlestrarins er byggt upp við keyrslu, svo Verify getur ekki sagt hvort það er true. Keyrslan hafnar process true áður en innlestur hefst.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit Playbook Effect Guard ori - NamedType ProcessUnresolvedMsg</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 1127509453 - NamedType 303254070" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Step %1 runs %2, which returns imported row values. Playbook workspace and step log store responses, so the values would be persisted.</source>
+          <target>Skref %1 keyrir %2, sem skilar innfluttum línugildum. Vinnusvæði og skrefaskrá geyma svör, svo gildin yrðu varðveitt.</target>
+          <note from="Developer" annotates="general" priority="2">%1 = step no, %2 = message type, is-IS=Skref %1 keyrir %2, sem skilar innfluttum línugildum. Vinnusvæði og skrefaskrá geyma svör, svo gildin yrðu varðveitt.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Playbook Effect Guard ori - NamedType RowValueReadMsg</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 1127509453 - NamedType 612366368" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Step %1: remove the step. Read counts from the import and the Copy Run response instead.</source>
+          <target>Skref %1: fjarlægðu skrefið. Lestu fjölda úr svari innlestrar og Copy Run í staðinn.</target>
+          <note from="Developer" annotates="general" priority="2">%1 = step no, is-IS=Skref %1: fjarlægðu skrefið. Lestu fjölda úr svari innlestrar og Copy Run í staðinn.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Playbook Effect Guard ori - NamedType RowValueReadNextTxt</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 1127509453 - NamedType 4019078637" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Step %1: the table of Data.Records.Get is built at run time, so Verify cannot tell if it reads Data Exch. Field row values.</source>
+          <target>Skref %1: tafla Data.Records.Get er byggð upp við keyrslu, svo Verify getur ekki sagt hvort það les línugildi úr Data Exch. Field.</target>
+          <note from="Developer" annotates="general" priority="2">%1 = step no, is-IS=Skref %1: tafla Data.Records.Get er byggð upp við keyrslu, svo Verify getur ekki sagt hvort það les línugildi úr Data Exch. Field.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Playbook Effect Guard ori - NamedType RowValueUnresolvedMsg</note>
         </trans-unit>
         <trans-unit id="Codeunit 1127509453 - NamedType 4003270908" size-unit="char" translate="yes" xml:space="preserve">
           <source>Step %1 runs %2, which commits on its own, inside a commit group. It cannot be rolled back with the group.</source>
@@ -6147,6 +6285,18 @@
           <note from="Developer" annotates="general" priority="2">is-IS=Sendu eitt auðkenni, eða auðkenni sömu pöntunar.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit Purch Order Pdf Msg ori - NamedType ConflictNextStepTxt</note>
         </trans-unit>
+        <trans-unit id="Codeunit 3878585223 - NamedType 3485554166" size-unit="char" translate="yes" xml:space="preserve">
+          <source>The purchase order PDF is empty and was not saved.</source>
+          <target>PDF-skjal innkaupapöntunarinnar er tómt og var ekki vistað.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=PDF-skjal innkaupapöntunarinnar er tómt og var ekki vistað.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Purch Order Pdf Msg ori - NamedType EmptyPdfErr</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 3878585223 - NamedType 1439794518" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Check the purchase order report in Report Selection - Purchase and its layout, or send output inline.</source>
+          <target>Athugaðu innkaupapöntunarskýrsluna í Skýrsluvali - Innkaup og útlit hennar, eða sendu output inline.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Athugaðu innkaupapöntunarskýrsluna í Skýrsluvali - Innkaup og útlit hennar, eða sendu output inline.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Purch Order Pdf Msg ori - NamedType EmptyPdfNextStepTxt</note>
+        </trans-unit>
         <trans-unit id="Codeunit 3878585223 - NamedType 2720402316" size-unit="char" translate="yes" xml:space="preserve">
           <source>The No. or SystemId of a purchase order</source>
           <target>Númer eða SystemId innkaupapöntunar</target>
@@ -6188,6 +6338,12 @@
           <target>Skilgreindu skýrslu fyrir innkaupapöntun í Skýrsluval - Innkaup, notkun Pöntun.</target>
           <note from="Developer" annotates="general" priority="2">is-IS=Skilgreindu skýrslu fyrir innkaupapöntun í Skýrsluval - Innkaup, notkun Pöntun.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit Purch Order Pdf Msg ori - NamedType NoReportNextStepTxt</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 3878585223 - NamedType 1213084520" size-unit="char" translate="yes" xml:space="preserve">
+          <source>A report for Report Selections usage P.Order that produces a PDF</source>
+          <target>Skýrsla fyrir notkunina P.Order í skýrsluvali sem skilar PDF-skjali</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Skýrsla fyrir notkunina P.Order í skýrsluvali sem skilar PDF-skjali</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Purch Order Pdf Msg ori - NamedType PdfExpectedTxt</note>
         </trans-unit>
         <trans-unit id="Codeunit 3878585223 - NamedType 1902290539" size-unit="char" translate="yes" xml:space="preserve">
           <source>Read permission denied for purchase orders.</source>
@@ -6651,6 +6807,12 @@
           <note from="Developer" annotates="general" priority="2">%1 = report object ID; is-IS=Skýrsla %1</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit Report Msg Handler ori - NamedType DefaultFileNameLbl</note>
         </trans-unit>
+        <trans-unit id="Codeunit 3520747181 - NamedType 90279997" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Leave output out or send output inline to get the PDF in the response.</source>
+          <target>Slepptu output eða sendu output inline til að fá PDF-skjalið í svarinu.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Slepptu output eða sendu output inline til að fá PDF-skjalið í svarinu.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Report Msg Handler ori - NamedType DocumentTooLargeNextStepTok</note>
+        </trans-unit>
         <trans-unit id="Codeunit 3520747181 - NamedType 3567093383" size-unit="char" translate="yes" xml:space="preserve">
           <source>PDF, Excel, Word or XML</source>
           <target>PDF, Excel, Word eða XML</target>
@@ -6945,6 +7107,18 @@
           <note from="Developer" annotates="general" priority="2">is-IS=Sendu eitt auðkenni, eða auðkenni sömu pöntunar.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit Sales Order Conf Pdf Msg ori - NamedType ConflictNextStepTxt</note>
         </trans-unit>
+        <trans-unit id="Codeunit 208451927 - NamedType 3485554166" size-unit="char" translate="yes" xml:space="preserve">
+          <source>The order confirmation PDF is empty and was not saved.</source>
+          <target>PDF-skjal pöntunarstaðfestingarinnar er tómt og var ekki vistað.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=PDF-skjal pöntunarstaðfestingarinnar er tómt og var ekki vistað.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Sales Order Conf Pdf Msg ori - NamedType EmptyPdfErr</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 208451927 - NamedType 1439794518" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Check the order confirmation report in Report Selection - Sales and its layout, or send output inline.</source>
+          <target>Athugaðu pöntunarstaðfestingarskýrsluna í Skýrsluvali - Sala og útlit hennar, eða sendu output inline.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Athugaðu pöntunarstaðfestingarskýrsluna í Skýrsluvali - Sala og útlit hennar, eða sendu output inline.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Sales Order Conf Pdf Msg ori - NamedType EmptyPdfNextStepTxt</note>
+        </trans-unit>
         <trans-unit id="Codeunit 208451927 - NamedType 2720402316" size-unit="char" translate="yes" xml:space="preserve">
           <source>The No. or SystemId of a sales order</source>
           <target>Númer eða SystemId sölupöntunar</target>
@@ -6986,6 +7160,12 @@
           <target>Skilgreindu skýrslu fyrir pöntunarstaðfestingu í Skýrsluval - Sala, notkun Pöntun.</target>
           <note from="Developer" annotates="general" priority="2">is-IS=Skilgreindu skýrslu fyrir pöntunarstaðfestingu í Skýrsluval - Sala, notkun Pöntun.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit Sales Order Conf Pdf Msg ori - NamedType NoReportNextStepTxt</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 208451927 - NamedType 1213084520" size-unit="char" translate="yes" xml:space="preserve">
+          <source>A report for Report Selections usage S.Order that produces a PDF</source>
+          <target>Skýrsla fyrir notkunina S.Order í skýrsluvali sem skilar PDF-skjali</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Skýrsla fyrir notkunina S.Order í skýrsluvali sem skilar PDF-skjali</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Sales Order Conf Pdf Msg ori - NamedType PdfExpectedTxt</note>
         </trans-unit>
         <trans-unit id="Codeunit 208451927 - NamedType 1902290539" size-unit="char" translate="yes" xml:space="preserve">
           <source>Read permission denied for sales orders.</source>

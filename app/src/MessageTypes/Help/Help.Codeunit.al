@@ -142,11 +142,11 @@ codeunit 10035576 "Help ori"
         AppendRosterRow(O, EnabledTypes, 'Sales.Quote.Send', '| `Sales.Quote.Send` | `documentNo` or `documentId` | Send a sales quote through the Document Sending Profile |');
         AppendRosterRow(O, EnabledTypes, 'Sales.OrderConfirmation.Send', '| `Sales.OrderConfirmation.Send` | `documentNo` or `documentId` | Send a sales order confirmation through the Document Sending Profile |');
         AppendRosterRow(O, EnabledTypes, 'Orchestrator.Report.Run', '| `Orchestrator.Report.Run` | `reportId` | Run a processing-only report (batch job) |');
-        AppendRosterRow(O, EnabledTypes, 'Sales.OrderConfirmation.Pdf', '| `Sales.OrderConfirmation.Pdf` | `orderNo` or `orderId` | Print a sales order confirmation (Report Selections usage S.Order) as PDF; when Archive Orders is on, stores a Sales Header Archive version that cannot be removed over MCP |');
-        AppendRosterRow(O, EnabledTypes, 'Purchase.Order.Pdf', '| `Purchase.Order.Pdf` | `orderNo` or `orderId` | Print a purchase order (Report Selections usage P.Order) as PDF; writes an interaction log entry when an interaction template is set up. The standard report does not archive the order on this call |');
+        AppendRosterRow(O, EnabledTypes, 'Sales.OrderConfirmation.Pdf', '| `Sales.OrderConfirmation.Pdf` | `orderNo` or `orderId` (`output` inline or staged, staged returns `stagingId`, chain it as `@N.stagingId`) | Print a sales order confirmation (Report Selections usage S.Order) as PDF; when Archive Orders is on, stores a Sales Header Archive version that cannot be removed over MCP |');
+        AppendRosterRow(O, EnabledTypes, 'Purchase.Order.Pdf', '| `Purchase.Order.Pdf` | `orderNo` or `orderId` (`output` inline or staged, staged returns `stagingId`, chain it as `@N.stagingId`) | Print a purchase order (Report Selections usage P.Order) as PDF; writes an interaction log entry when an interaction template is set up. The standard report does not archive the order on this call |');
         AppendRosterRow(O, EnabledTypes, 'Orchestrator.Workspace.Preview', '| `Orchestrator.Workspace.Preview` | none (`playbookCode` optional) | ' + PreviewRosterLbl + ' |');
         AppendRosterRow(O, EnabledTypes, 'Orchestrator.ReportLayout.Set', '| `Orchestrator.ReportLayout.Set` | `reportId` + one of: import `name`, `layoutFormat` and `layoutBase64` or `stagingId`; select default `name` and `setAsDefault: true` (no `layoutFormat`); clear default `clearDefault: true` (no `name`, `layoutFormat` or layout source) | Import a user-defined report layout, select an existing layout as the report default, or clear the report default |');
-        AppendRosterRow(O, EnabledTypes, 'Sales.Quote.Pdf', '| `Sales.Quote.Pdf` | `quoteNo` or `quoteId` | Print a sales quote as PDF |');
+        AppendRosterRow(O, EnabledTypes, 'Sales.Quote.Pdf', '| `Sales.Quote.Pdf` | `quoteNo` or `quoteId` (`output` inline or staged, staged returns `stagingId`, chain it as `@N.stagingId`) | Print a sales quote as PDF |');
         AppendRosterRow(O, EnabledTypes, 'Orchestrator.CopyMapping.Preview', '| `Orchestrator.CopyMapping.Preview` | `code` (`level` optional: schema, simulate, trial) | Preview a copy mapping: counts, issues and version, no row values |');
         AppendRosterRow(O, EnabledTypes, 'Orchestrator.CopyMapping.Run', '| `Orchestrator.CopyMapping.Run` | `code`, `expectedCount`, `version` | Run a copy mapping in the foreground (up to 5 000 source rows unless the call comes through the dispatcher, a playbook step or MCP; an outer timeout still applies); refuses a Blocked mapping |');
         AppendRosterRow(O, EnabledTypes, 'Orchestrator.CopyMapping.Enqueue', '| `Orchestrator.CopyMapping.Enqueue` | `code`, `expectedCount`, `version` | Queue an open copy mapping as a job that runs as you, only while setup mode is off; refused with ForegroundOnly while setup mode is on and with SetupModeRequired for a restricted mapping; refuses a Blocked mapping |');
@@ -701,6 +701,16 @@ codeunit 10035576 "Help ori"
     local procedure BuildCommitGroupGuide(var O: TextBuilder)
     var
         CommitGroup: Codeunit "Playbook Effect Guard ori";
+        FindingMeaning14Lbl: Label 'A Copy Run on a Data Exchange mapping has a literal `sourceFilter.dataExchEntryNo`, or one that is not the `entryNo` of an import step', Comment = 'is-IS=Copy Run á Data Exchange vörpun er með fast `sourceFilter.dataExchEntryNo`, eða gildi sem er ekki `entryNo` innlestrarskrefs';
+        FindingFix14Lbl: Label 'Bind it to the import step: `@N.entryNo`', Comment = 'is-IS=Bindðu það við innlestrarskrefið: `@N.entryNo`';
+        FindingMeaning15Lbl: Label 'The Copy Run reads the entry of a step that is not an earlier member of its group, or the Copy Run commits on its own', Comment = 'is-IS=Copy Run les færslu úr skrefi sem er ekki fyrra skref í sama hópi, eða Copy Run bókar sjálft';
+        FindingFix15Lbl: Label 'Put the import and the copy in one group', Comment = 'is-IS=Settu innlestur og afritun í einn hóp';
+        FindingMeaning16Lbl: Label 'No later member runs `DataExchange.Entry.Delete` for the `entryNo` of the import member', Comment = 'is-IS=Ekkert síðara skref keyrir `DataExchange.Entry.Delete` fyrir `entryNo` innlestrarskrefsins';
+        FindingFix16Lbl: Label 'Add the delete after the Copy Run, inside the group', Comment = 'is-IS=Bættu eyðingunni við á eftir Copy Run, innan hópsins';
+        FindingMeaning17Lbl: Label '`Orchestrator.CopyMapping.Preview` or `.Enqueue` in a group with a Data Exchange Copy Run', Comment = 'is-IS=`Orchestrator.CopyMapping.Preview` eða `.Enqueue` í hóp með Data Exchange Copy Run';
+        FindingFix17Lbl: Label 'Take the step out of the group', Comment = 'is-IS=Taktu skrefið úr hópnum';
+        FindingMeaning18Lbl: Label 'In a playbook with a Data Exchange Copy Run a step reads row values: `DataExchange.Entry.Get`, or `Data.Records.Get` of `Data Exch. Field` (by name or table number)', Comment = 'is-IS=Í verkáætlun með Data Exchange Copy Run les skref línugildi: `DataExchange.Entry.Get`, eða `Data.Records.Get` á `Data Exch. Field` (með nafni eða töflunúmeri)';
+        FindingFix18Lbl: Label 'Remove the step; read counts from the responses', Comment = 'is-IS=Fjarlægðu skrefið; lestu fjölda úr svörunum';
     begin
         O.AppendLine('## Commit After Step');
         O.AppendLine('');
@@ -807,6 +817,11 @@ codeunit 10035576 "Help ori"
         O.AppendLine('| `' + CommitGroup.FindingCodes().Get(11) + '` | A `DataExchange.Import.*` member sends `process` true | Send `process` false or leave it out |');
         O.AppendLine('| `' + CommitGroup.FindingCodes().Get(12) + '` | `Orchestrator.CopyMapping.Run` in the group is not atomic | Set `atomic` true on the request or the mapping, or use a Data Exchange source |');
         O.AppendLine('| `' + CommitGroup.FindingCodes().Get(13) + '` | Informational (severity info, never blocking): `process` or the Copy Run mode is built at run time and Verify cannot tell | The run refuses `process` true and a non-atomic Copy Run before it writes |');
+        O.AppendLine('| `' + CommitGroup.FindingCodes().Get(14) + '` | ' + FindingMeaning14Lbl + ' | ' + FindingFix14Lbl + ' |');
+        O.AppendLine('| `' + CommitGroup.FindingCodes().Get(15) + '` | ' + FindingMeaning15Lbl + ' | ' + FindingFix15Lbl + ' |');
+        O.AppendLine('| `' + CommitGroup.FindingCodes().Get(16) + '` | ' + FindingMeaning16Lbl + ' | ' + FindingFix16Lbl + ' |');
+        O.AppendLine('| `' + CommitGroup.FindingCodes().Get(17) + '` | ' + FindingMeaning17Lbl + ' | ' + FindingFix17Lbl + ' |');
+        O.AppendLine('| `' + CommitGroup.FindingCodes().Get(18) + '` | ' + FindingMeaning18Lbl + ' | ' + FindingFix18Lbl + ' |');
         O.AppendLine('');
         O.AppendLine('### How to read the result');
         O.AppendLine('');
