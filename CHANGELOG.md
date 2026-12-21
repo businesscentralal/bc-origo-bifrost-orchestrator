@@ -5,6 +5,7 @@
 - `Copy Mapping Check ori`: new `PrepareSourceCalc` (called from `SetSourceIsolation`, so every source RecordRef that supplies values gets it before its first read) registers each distinct mapped non-blob FlowField with `SetAutoCalcFields` and applies the saved FlowFilters (language-neutral view). The ID-batch design is unchanged; the Blob `CalcField` is unchanged.
 - FlowFilters (for example Date Filter) are stored in the existing Source Table Filter; Preview `checks` lists `calculatedSourceFields` and `sourceFlowFilters`.
 - `ValidateView` no longer overwrites a filter just replaced in memory with the stored one (a saved filter could not be replaced by `SetViewAsFilter` + `Modify`).
+- The source field lookup of the rule page offers FlowFields (`Copy Tbl. Fields Selection ori`, `SetIncludeFlowFields`); the destination lookup offers Normal fields only. The field chosen in either lookup is now kept; before, the old value was written back (test `AC407_SourceLookupOffersFlowFields`).
 - Tests (in 96476, no new IDs): `AC407_AC1`, `AC407_AC2`, `AC407_AC3`, `AC407_AC4` (1 000 rows); test table 96480 gets fields 12-14. Help is English only (Locked); no new translatable text.
 
 ## Unreleased — #394 (hermetic Data Exchange import tests)

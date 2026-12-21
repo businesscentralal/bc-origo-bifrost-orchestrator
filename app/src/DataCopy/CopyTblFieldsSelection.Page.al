@@ -44,7 +44,10 @@ page 10035615 "Copy Tbl. Fields Selection ori"
     trigger OnOpenPage()
     begin
         Rec.FilterGroup(2);
-        Rec.SetRange(Class, Rec.Class::Normal);
+        if IncludeFlowFields then
+            Rec.SetFilter(Class, '%1|%2', Rec.Class::Normal, Rec.Class::FlowField)
+        else
+            Rec.SetRange(Class, Rec.Class::Normal);
         Rec.SetRange("No.", 0, 1999999999);
         Rec.SetRange(Enabled, true);
         Rec.SetRange(ObsoleteState, Rec.ObsoleteState::No, Rec.ObsoleteState::Pending);
@@ -61,9 +64,7 @@ page 10035615 "Copy Tbl. Fields Selection ori"
     /// <summary>Lets a source lookup also offer calculated FlowFields (#407); destination lookups stay Normal-only.</summary>
     procedure SetIncludeFlowFields()
     begin
-        Rec.FilterGroup(2);
-        Rec.SetFilter(Class, '%1|%2', Rec.Class::Normal, Rec.Class::FlowField);
-        Rec.FilterGroup(0);
+        IncludeFlowFields := true;
     end;
 
     /// <summary>Hides primary key fields so that they cannot be selected.</summary>
@@ -82,4 +83,7 @@ page 10035615 "Copy Tbl. Fields Selection ori"
         Rec.SetRange(TableNo, TableID);
         Rec.FilterGroup(0);
     end;
+
+    var
+        IncludeFlowFields: Boolean;
 }

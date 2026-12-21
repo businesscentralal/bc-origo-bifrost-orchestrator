@@ -416,13 +416,12 @@ codeunit 10035565 "Copy Mapping Check ori"
             exit;
         Saved.Open(Source.Number);
         TempBlob.FromRecord(Mapping, Mapping.FieldNo("Source Table Filter"));
-        if FilterHelper.ConvertParametersToFilters(Saved, TempBlob) then begin
+        if FilterHelper.ConvertParametersToFilters(Saved, TempBlob) then
             // Only the FlowFilters travel, one field at a time: the source keeps its own row filters (the atomic count and the run depend on them).
             for Index := 1 to Saved.FieldCount() do
                 if Saved.FieldIndex(Index).Class = FieldClass::FlowFilter then
                     if Saved.FieldIndex(Index).GetFilter() <> '' then
                         Source.Field(Saved.FieldIndex(Index).Number).SetFilter(Saved.FieldIndex(Index).GetFilter());
-        end;
         Saved.Close();
     end;
 

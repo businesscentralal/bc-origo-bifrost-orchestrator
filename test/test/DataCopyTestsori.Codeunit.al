@@ -43,6 +43,9 @@ codeunit 96476 "Data Copy Tests ori"
         EnqueueTemplateTok: Label '{"code":"%1","expectedCount":2,"version":%2}', Locked = true;
         RunAboveCapTemplateTok: Label '{"code":"%1","expectedCount":%2,"version":%3,"batchSize":5000}', Locked = true;
         RestrictedRunTemplateTok: Label '{"code":"%1","expectedCount":%2,"version":%3}', Locked = true;
+        Lookup407TableNo: Integer;
+        Lookup407FieldNo: Integer;
+        Lookup407Found: Boolean;
 
     /// <summary>AC05: setting the tables creates one line per normal field and matches the destination by number and type.</summary>
     [Test]
@@ -9065,6 +9068,53 @@ codeunit 96476 "Data Copy Tests ori"
         Mapping.Get(Mapping.ID);
         Assert.IsTrue(Mapping.Version > OldVersion, 'Version increases when only the FlowFilter is replaced');
         Cleanup407();
+    end;
+
+    /// <summary>#407 review: the source lookup of the rule page offers a FlowField and saves it; the destination lookup offers Normal fields only.</summary>
+    [Test]
+    [HandlerFunctions('FieldLookup407Handler')]
+    procedure AC407_SourceLookupOffersFlowFields()
+    var
+        Mapping: Record "Copy Table Mapping ori";
+        Rule: Record "Copy Field Rule ori";
+        RulePage: TestPage "Copy Fields Mapping ori";
+        RemainingAmountNo: Integer;
+    begin
+        Cleanup407();
+        NewMapping407(Mapping, 'BIFT-407-L', Database::"Vendor Ledger Entry");
+        Add407Rule(Mapping, FieldNo407(Database::"Vendor Ledger Entry", 'Inv. Discount (LCY)'), 12);
+        Commit();
+        RemainingAmountNo := FieldNo407(Database::"Vendor Ledger Entry", 'Remaining Amount');
+        Rule.Get(Mapping.ID, 12);
+        RulePage.OpenEdit();
+        RulePage.GoToRecord(Rule);
+
+        Lookup407TableNo := Database::"Vendor Ledger Entry";
+        Lookup407FieldNo := RemainingAmountNo;
+        RulePage."Source Field ID".Lookup();
+        Assert.IsTrue(Lookup407Found, 'The source lookup offers the FlowField Remaining Amount');
+        RulePage."Source Field ID".AssertEquals(RemainingAmountNo);
+
+        Lookup407TableNo := Database::"Test Copy Parse Target ori";
+        Lookup407FieldNo := 14;
+        RulePage."Destination Field ID".Lookup();
+        Assert.IsFalse(Lookup407Found, 'The destination lookup does not offer a FlowField');
+        RulePage.Close();
+
+        Rule.Get(Mapping.ID, 12);
+        Assert.AreEqual(RemainingAmountNo, Rule."Source Field ID", 'The FlowField chosen in the lookup is saved as the source field');
+        Cleanup407();
+    end;
+
+    /// <summary>Selects the field under test in the field lookup when it is offered, and cancels when it is not.</summary>
+    [ModalPageHandler]
+    procedure FieldLookup407Handler(var FieldSelection: TestPage "Copy Tbl. Fields Selection ori")
+    begin
+        Lookup407Found := FieldSelection.GoToKey(Lookup407TableNo, Lookup407FieldNo);
+        if Lookup407Found then
+            FieldSelection.OK().Invoke()
+        else
+            FieldSelection.Cancel().Invoke();
     end;
 
     /// <summary>#407 AC3: a FlowField is still refused as a destination.</summary>
