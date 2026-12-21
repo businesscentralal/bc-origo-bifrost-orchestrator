@@ -130,16 +130,15 @@ codeunit 96422 "Misc Msg Smoke Tests"
     procedure HelpGetReturnsNonEmptyMarkdown()
     var
         TempArgument: Record "Message Argument ori" temporary;
-        HelpImpl: Codeunit "Help Get Impl ori";
         ResponseJson: JsonObject;
         Token: JsonToken;
         ResultObj: JsonObject;
     begin
-        // [SCENARIO] Help.Orchestrator.Get returns a non-empty markdown document
+        // [SCENARIO] #395 AC3: Help.Orchestrator.Get through Foundation's dispatcher (licensed path) returns a non-empty markdown document
         Initialize();
         CreateArgument(TempArgument, '{}');
 
-        HelpImpl.ExecuteBifrostTask(TempArgument);
+        DispatchHelper.Execute("Message Type ori"::"Help.Orchestrator.Get", TempArgument);
 
         ResponseJson := TempArgument.GetResponseJson();
         ResponseJson.Get('status', Token);
@@ -149,6 +148,30 @@ codeunit 96422 "Misc Msg Smoke Tests"
         ResultObj := Token.AsObject();
         ResultObj.Get('markdown', Token);
         Assert.AreNotEqual('', Token.AsValue().AsText(), 'Markdown should not be empty');
+    end;
+
+    [Test]
+    procedure HelpGetRefusesUnlicensedDirectCall()
+    var
+        TempArgument: Record "Message Argument ori" temporary;
+        HelpImpl: Codeunit "Help Get Impl ori";
+        ResponseJson: JsonObject;
+        LicenceErr: Label 'This operation requires a valid license.', Locked = true;
+    begin
+        // [SCENARIO] #395 AC2: a direct call of the Help.Orchestrator.Get implementation is refused before any work
+        // [GIVEN] A temporary argument that did not come through Foundation's dispatcher (never marked as licensed)
+        Initialize();
+        CreateArgument(TempArgument, '{}');
+
+        // [WHEN] The implementation is called directly
+        asserterror HelpImpl.ExecuteBifrostTask(TempArgument);
+
+        // [THEN] The licence error is raised and the argument carries no response
+        Assert.ExpectedError(LicenceErr);
+        ResponseJson := TempArgument.GetResponseJson();
+        Assert.IsFalse(ResponseJson.Contains('status'), 'A refused direct call must not write a status');
+        Assert.IsFalse(ResponseJson.Contains('result'), 'A refused direct call must not write a result');
+        Assert.AreEqual('', TempArgument."Content Type", 'A refused direct call must not set a content type');
     end;
 
     [Test]
@@ -220,6 +243,7 @@ codeunit 96422 "Misc Msg Smoke Tests"
         AssertDirectCallRefused("Message Type ori"::"Purchase.Order.Send");
         AssertDirectCallRefused("Message Type ori"::"Sales.Quote.Send");
         AssertDirectCallRefused("Message Type ori"::"Sales.OrderConfirmation.Send");
+        AssertDirectCallRefused("Message Type ori"::"Help.Orchestrator.Get");
     end;
 
     local procedure AssertDirectCallRefused(MessageType: Enum "Message Type ori")

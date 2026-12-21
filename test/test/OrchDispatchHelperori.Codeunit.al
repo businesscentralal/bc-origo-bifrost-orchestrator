@@ -19,7 +19,7 @@ codeunit 96457 "Orch Dispatch Helper ori"
         ExpectedCount: Integer;
     begin
         RequestJson := TempArgument.GetRequestJson();
-        Dispatch(MessageType, RequestJson, TempArgument);
+        Dispatch(MessageType, RequestJson, TempArgument, 1033);
         // Foundation refuses an irreversible call until the caller repeats it with the announced expectedCount.
         // Callers do exactly that, so the helper repeats the request once with the count the refusal names.
         if not GetExpectedCountFromConfirmation(TempArgument, ExpectedCount) then
@@ -28,7 +28,7 @@ codeunit 96457 "Orch Dispatch Helper ori"
             RequestJson.Replace('expectedCount', ExpectedCount)
         else
             RequestJson.Add('expectedCount', ExpectedCount);
-        Dispatch(MessageType, RequestJson, TempArgument);
+        Dispatch(MessageType, RequestJson, TempArgument, 1033);
     end;
 
     local procedure GetExpectedCountFromConfirmation(var TempArgument: Record "Message Argument ori" temporary; var ExpectedCount: Integer): Boolean
@@ -49,7 +49,7 @@ codeunit 96457 "Orch Dispatch Helper ori"
         exit(Evaluate(ExpectedCount, Token.AsValue().AsText()));
     end;
 
-    local procedure Dispatch(MessageType: Enum "Message Type ori"; RequestJson: JsonObject; var TempArgument: Record "Message Argument ori" temporary)
+    local procedure Dispatch(MessageType: Enum "Message Type ori"; RequestJson: JsonObject; var TempArgument: Record "Message Argument ori" temporary; LanguageId: Integer)
     var
         Dispatcher: Codeunit "Dispatcher ori";
         ResponseTempBlob: Codeunit "Temp Blob";
@@ -68,7 +68,7 @@ codeunit 96457 "Orch Dispatch Helper ori"
         RequestJson.WriteTo(RequestText);
         RequestContent.AddText(RequestText);
 
-        Dispatcher.EnqueueAndProcess(MessageType, "Message Version ori"::"1.0", TempArgument.Subject, '', 'text/json', RequestContent, EmptyTaskId, 1033, MessageId, ResponseTempBlob, ResponseContentType, ResponseTime);
+        Dispatcher.EnqueueAndProcess(MessageType, "Message Version ori"::"1.0", TempArgument.Subject, '', 'text/json', RequestContent, EmptyTaskId, LanguageId, MessageId, ResponseTempBlob, ResponseContentType, ResponseTime);
 
         TempArgument."Content Type" := ResponseContentType;
         if IsTextContent(ResponseContentType) then begin
@@ -94,7 +94,16 @@ codeunit 96457 "Orch Dispatch Helper ori"
     /// <param name="TempArgument">Temporary argument carrying the request JSON; receives the response and content type.</param>
     procedure ExecuteOnce(MessageType: Enum "Message Type ori"; var TempArgument: Record "Message Argument ori" temporary)
     begin
-        Dispatch(MessageType, TempArgument.GetRequestJson(), TempArgument);
+        Dispatch(MessageType, TempArgument.GetRequestJson(), TempArgument, 1033);
+    end;
+
+    /// <summary>Dispatches the request once with the given Windows language id, so the message runs in that language (issue #395).</summary>
+    /// <param name="MessageType">The registered message type to run.</param>
+    /// <param name="TempArgument">Temporary argument carrying the request JSON; receives the response and content type.</param>
+    /// <param name="LanguageId">Windows language id of the message, for example 1033 or 1039.</param>
+    procedure ExecuteInLanguage(MessageType: Enum "Message Type ori"; var TempArgument: Record "Message Argument ori" temporary; LanguageId: Integer)
+    begin
+        Dispatch(MessageType, TempArgument.GetRequestJson(), TempArgument, LanguageId);
     end;
 
     /// <summary>Dispatches like Execute and raises the response error text when the dispatcher returns a failure.</summary>
