@@ -9148,7 +9148,7 @@ codeunit 96476 "Data Copy Tests ori"
         Parameters: JsonObject;
     begin
         Mapping.Get(Mapping.ID);
-        Request := Exch354Request(Mapping, EntryNo, 1, Mapping.Version);
+        Request := Exch354Request(Mapping, EntryNo, 1, Exch354Scoped(Mapping.Version, EntryNo));
         Parameters.Add('documentNo', DocumentNo);
         Request.Add('parameters', Parameters);
     end;
