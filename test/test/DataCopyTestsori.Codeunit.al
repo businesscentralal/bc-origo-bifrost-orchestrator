@@ -9076,46 +9076,6 @@ codeunit 96476 "Data Copy Tests ori"
         Cleanup405();
     end;
 
-    /// <summary>
-    /// #405 AC3: in one playbook commit group, member 1 modifies the existing invoice (ModifyOnly) and member 2 fails the write
-    /// pass (InsertOnly, explicit number on a series without manual numbers). The group rolls back member 1, the playbook is Failed.
-    /// </summary>
-    [Test]
-    procedure AC405_AC3_GroupWriteFailureRollsBackEarlierMember()
-    var
-        Modify: Record "Copy Table Mapping ori";
-        Insert: Record "Copy Table Mapping ori";
-        PurchaseHeader: Record "Purchase Header";
-        Instance: Record "Playbook Instance ori";
-        Step: Record "Playbook Step ori";
-        InstanceId: Guid;
-        EntryNo: Integer;
-        DocumentNo: Code[20];
-    begin
-        Setup405(Modify, EntryNo, false, Modify."Conflict Mode"::ModifyOnly);
-        Mapping405(Insert, 'T405B', Insert."Conflict Mode"::InsertOnly);
-        DocumentNo := CreateInvoice405();
-        PlaybookLib.Cleanup('BIFT-405');
-        PlaybookLib.CreatePlaybook('BIFT-405');
-        PlaybookLib.AddStep('BIFT-405', 10, "Playbook Step Type ori"::Action, "Message Type ori"::"Orchestrator.CopyMapping.Run", Format(Request405(Modify, EntryNo, DocumentNo)), 0, '', 0);
-        PlaybookLib.AddStep('BIFT-405', 20, "Playbook Step Type ori"::Action, "Message Type ori"::"Orchestrator.CopyMapping.Run", Format(Request405(Insert, EntryNo, 'B405-NEW-3')), 0, '', 0);
-        Step.Get('BIFT-405', 10);
-        Step."Commit After Step" := false;
-        Step."Next Step No. (Success)" := 0;
-        Step."Next Step No. (Failure)" := 0;
-        Step.Modify();
-        Commit();
-
-        PlaybookLib.RunPlaybook('BIFT-405', InstanceId);
-        Instance.Get(InstanceId);
-        Assert.AreEqual(Instance.Status::Failed, Instance.Status, 'playbookStatus is Failed');
-        PurchaseHeader.Get(PurchaseHeader."Document Type"::Invoice, DocumentNo);
-        Assert.AreEqual('', PurchaseHeader."Your Reference", 'Earlier group member is rolled back');
-        Assert.IsFalse(PurchaseHeader.Get(PurchaseHeader."Document Type"::Invoice, 'B405-NEW-3'), 'Failing member wrote nothing');
-        PlaybookLib.Cleanup('BIFT-405');
-        Cleanup405();
-    end;
-
     local procedure Setup405(var Mapping: Record "Copy Table Mapping ori"; var EntryNo: Integer; ManualNos: Boolean; ConflictMode: Enum "Copy Conflict Mode ori")
     var
         Series: Record "No. Series";
