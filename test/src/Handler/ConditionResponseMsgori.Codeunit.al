@@ -35,6 +35,7 @@ codeunit 96491 "Condition Response Msg ori" implements "Msg Interface ori", "Msg
     var
         Response: JsonObject;
     begin
+        Argument.AssertIsLicensed();
         Response.ReadFrom('{"status":"Success","result":{"valid":true,"temporary":false},"totals":[{"group":{},"Amount":1}],"primaryKey":{"LineNo_":10000}}');
         Argument.SetResponseJson(Response);
     end;

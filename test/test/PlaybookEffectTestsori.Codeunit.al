@@ -2,6 +2,7 @@ namespace Origo.Bifrost.Orchestrator.Test;
 
 using Origo.Bifrost;
 using Origo.Bifrost.Orchestrator;
+using System.IO;
 using System.TestLibraries.Utilities;
 
 /// <summary>Validates only explicit safe effects and isolates chain fixtures by generated code.</summary>
@@ -13,6 +14,10 @@ codeunit 96461 "Playbook Effect Tests ori"
     var
         Assert: Codeunit "Library Assert";
         Guard: Codeunit "Playbook Effect Guard ori";
+        LicenceEnTxt: Label 'This operation requires a valid license.', Locked = true;
+        LicenceIsTxt: Label 'Þessi aðgerð krefst gilds leyfis.', Locked = true;
+        FixtureNeverDispatchTxt: Label 'The effect-contract fixture must never dispatch.', Locked = true;
+        StrictValidationTxt: Label 'Strict request validation could not be completed', Locked = true;
 
     /// <summary>Real read and write contracts are accepted without dispatch.</summary>
     [Test]
@@ -407,6 +412,165 @@ codeunit 96461 "Playbook Effect Tests ori"
         // Direct assignment keeps a cleared or leftover type. Validate would clear it again.
         Step."Message Type" := MessageType;
         Step.Insert(true);
+    end;
+
+    /// <summary>#396: the Ask fixture refuses a call that did not come through the dispatcher and registers no test type.</summary>
+    [Test]
+    procedure AskFixtureRefusesUnlicensedCall()
+    var
+        TempArgument: Record "Message Argument ori" temporary;
+        Fixture: Codeunit "Ask Fixture Msg ori";
+        Language: Integer;
+    begin
+        Language := GlobalLanguage();
+        CreateUnlicensedArgument(TempArgument, '{}');
+        GlobalLanguage(1033);
+        asserterror Fixture.ExecuteBifrostTask(TempArgument);
+        Assert.ExpectedError(LicenceEnTxt);
+        GlobalLanguage(1039);
+        asserterror Fixture.ExecuteBifrostTask(TempArgument);
+        Assert.ExpectedError(LicenceIsTxt);
+        GlobalLanguage(Language);
+        Assert.AreEqual('', TempArgument.GetResponseText(), 'No response is written');
+    end;
+
+    /// <summary>#396: the condition-response fixture refuses an unlicensed direct call and writes no response.</summary>
+    [Test]
+    procedure ConditionResponseFixtureRefusesUnlicensedCall()
+    var
+        TempArgument: Record "Message Argument ori" temporary;
+        Fixture: Codeunit "Condition Response Msg ori";
+        Language: Integer;
+    begin
+        Language := GlobalLanguage();
+        CreateUnlicensedArgument(TempArgument, '{}');
+        GlobalLanguage(1033);
+        asserterror Fixture.ExecuteBifrostTask(TempArgument);
+        Assert.ExpectedError(LicenceEnTxt);
+        GlobalLanguage(1039);
+        asserterror Fixture.ExecuteBifrostTask(TempArgument);
+        Assert.ExpectedError(LicenceIsTxt);
+        GlobalLanguage(Language);
+        Assert.AreEqual('', TempArgument.GetResponseText(), 'No response is written');
+    end;
+
+    /// <summary>#396: the posting-audit fixture refuses an unlicensed direct call, writes no response and leaves AllPass unchanged.</summary>
+    [Test]
+    procedure PostingAuditFixtureRefusesUnlicensedCall()
+    var
+        TempArgument: Record "Message Argument ori" temporary;
+        Fixture: Codeunit "Posting Audit Ask Msg ori";
+        Language: Integer;
+    begin
+        Language := GlobalLanguage();
+        Fixture.SetAllPass(false);
+        CreateUnlicensedArgument(TempArgument, '{}');
+        GlobalLanguage(1033);
+        asserterror Fixture.ExecuteBifrostTask(TempArgument);
+        Assert.ExpectedError(LicenceEnTxt);
+        GlobalLanguage(1039);
+        asserterror Fixture.ExecuteBifrostTask(TempArgument);
+        Assert.ExpectedError(LicenceIsTxt);
+        GlobalLanguage(Language);
+        Assert.AreEqual('', TempArgument.GetResponseText(), 'No response is written');
+        Fixture.Reset();
+    end;
+
+    /// <summary>#396: the effect-contract fixture refuses an unlicensed call before it clears the argument (commit mode off) and before it writes (commit group write).</summary>
+    [Test]
+    procedure EffectContractFixtureRefusesUnlicensedCall()
+    var
+        TempArgument: Record "Message Argument ori" temporary;
+        Marker: Record "Test Run Marker";
+        DataExch: Record "Data Exch.";
+        Fixture: Codeunit "Effect Contract Fixture ori";
+        Language: Integer;
+        MarkerCount: Integer;
+        ExchCount: Integer;
+    begin
+        Language := GlobalLanguage();
+        CreateUnlicensedArgument(TempArgument, '{"mode":"write","item":"X396","source":"X396-","exchDef":"X396"}');
+        // Commit mode off: the licence error comes first, the argument is not cleared.
+        Fixture.Configure('', false);
+        GlobalLanguage(1033);
+        asserterror Fixture.ExecuteBifrostTask(TempArgument);
+        Assert.ExpectedError(LicenceEnTxt);
+        GlobalLanguage(1039);
+        asserterror Fixture.ExecuteBifrostTask(TempArgument);
+        Assert.ExpectedError(LicenceIsTxt);
+        GlobalLanguage(Language);
+        Assert.IsTrue(TempArgument.GetRequestJson().Contains('item'), 'The argument is not cleared');
+        // Commit group write: nothing is written.
+        MarkerCount := Marker.Count();
+        ExchCount := DataExch.Count();
+        Fixture.SetCommitGroupWrite(true);
+        GlobalLanguage(1033);
+        asserterror Fixture.ExecuteBifrostTask(TempArgument);
+        Assert.ExpectedError(LicenceEnTxt);
+        GlobalLanguage(1039);
+        asserterror Fixture.ExecuteBifrostTask(TempArgument);
+        Assert.ExpectedError(LicenceIsTxt);
+        GlobalLanguage(Language);
+        Assert.AreEqual(MarkerCount, Marker.Count(), 'No Test Run Marker is written');
+        Assert.AreEqual(ExchCount, DataExch.Count(), 'No Data Exch. entry is written');
+        Fixture.Configure('', false);
+    end;
+
+    /// <summary>#396: a licensed dispatcher call reaches the condition-response fixture and returns its nested success response.</summary>
+    [Test]
+    procedure ConditionResponseFixtureDispatchSucceeds()
+    var
+        TempArgument: Record "Message Argument ori" temporary;
+        DispatchHelper: Codeunit "Orch Dispatch Helper ori";
+        ResponseJson: JsonObject;
+        Token: JsonToken;
+    begin
+        CreateUnlicensedArgument(TempArgument, '{}');
+        DispatchHelper.ExecuteOnce("Message Type ori"::"Test.Orchestrator.ConditionResponse", TempArgument);
+        ResponseJson := TempArgument.GetResponseJson();
+        Assert.IsTrue(ResponseJson.Get('status', Token), 'The response has a status');
+        Assert.AreEqual('Success', Token.AsValue().AsText(), 'The licensed dispatch returns the fixture response');
+        Assert.IsTrue(ResponseJson.Get('result', Token), 'The nested result is returned');
+    end;
+
+    /// <summary>#396: a licensed, commit-mode-off dispatch of each effect-contract fixture type reaches the fixture's designed never-dispatch failure (Test.Effect.Missing, Test.Effect.Contract) or, for DataExchange.Import.Test, is refused by the dispatcher's strict request validation before the fixture runs, and writes nothing.</summary>
+    [Test]
+    procedure EffectContractFixtureLicensedDispatchRefusedWithoutWrite()
+    begin
+        AssertLicensedDispatchRefused("Message Type ori"::"Test.Effect.Missing", FixtureNeverDispatchTxt);
+        AssertLicensedDispatchRefused("Message Type ori"::"Test.Effect.Contract", FixtureNeverDispatchTxt);
+        AssertLicensedDispatchRefused("Message Type ori"::"DataExchange.Import.Test", StrictValidationTxt);
+    end;
+
+    local procedure AssertLicensedDispatchRefused(MessageType: Enum "Message Type ori"; ExpectedErrorText: Text)
+    var
+        TempArgument: Record "Message Argument ori" temporary;
+        Marker: Record "Test Run Marker";
+        DataExch: Record "Data Exch.";
+        DispatchHelper: Codeunit "Orch Dispatch Helper ori";
+        Fixture: Codeunit "Effect Contract Fixture ori";
+        MarkerCount: Integer;
+        ExchCount: Integer;
+    begin
+        Fixture.Configure('', false);
+        MarkerCount := Marker.Count();
+        ExchCount := DataExch.Count();
+        CreateUnlicensedArgument(TempArgument, '{}');
+        asserterror DispatchHelper.ExecuteExpectingError(MessageType, TempArgument);
+        Assert.ExpectedError(ExpectedErrorText);
+        Assert.AreEqual(MarkerCount, Marker.Count(), 'No Test Run Marker is written');
+        Assert.AreEqual(ExchCount, DataExch.Count(), 'No Data Exch. entry is written');
+        Fixture.Configure('', false);
+    end;
+
+    local procedure CreateUnlicensedArgument(var TempArgument: Record "Message Argument ori" temporary; RequestJsonText: Text)
+    var
+        RequestJson: JsonObject;
+    begin
+        TempArgument.Init();
+        TempArgument.Insert();
+        RequestJson.ReadFrom(RequestJsonText);
+        TempArgument.SetRequestJson(RequestJson);
     end;
 
     local procedure Cleanup(var Playbook: Record "Playbook ori")

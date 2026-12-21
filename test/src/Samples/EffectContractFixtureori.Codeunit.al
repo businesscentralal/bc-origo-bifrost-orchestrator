@@ -86,6 +86,7 @@ codeunit 96462 "Effect Contract Fixture ori" implements "Msg Interface ori", "Ms
         Response: JsonObject;
         Item: Text;
     begin
+        Argument.AssertIsLicensed();
         if CommitGroupMode then begin
             Request := Argument.GetRequestJson();
             if GetText(Request, 'mode') = 'list' then begin
