@@ -421,6 +421,7 @@ codeunit 10035565 "Copy Mapping Check ori"
             for Index := 1 to Saved.FieldCount() do
                 if Saved.FieldIndex(Index).Class <> FieldClass::FlowFilter then
                     Saved.FieldIndex(Index).SetRange();
+            // tableView validated by the caller: the view comes from the mapping's own saved filter (validated when it was saved), not from a request.
             Source.SetView(Saved.GetView(false));
         end;
         Saved.Close();
