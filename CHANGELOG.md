@@ -1,5 +1,8 @@
 # Changelog
 
+## Unreleased — #405 (Purchase Header key validated against the stored record)
+- `Internal Copy Table ori` (10035624, `CopyEntry`): the key pass now only assigns key-field values; their `Validate` runs after the existence check. A new record validates each mapped key value from its initial value in rule order, as before (so InsertOnly with an explicit Purchase Header "No." still needs a number series with Manual Nos.). An existing record validates its stored key value against the stored record, so ModifyOnly/InsertOrModify on an existing Purchase Header no longer fails the number series manual check against a blank record (`Validation (target field 3, source field 0)`). Field validation, insert/modify triggers, atomic rollback and the aggregate-only public result are unchanged.
+- Tests: four `AC405_*` tests extend Data Copy Tests ori (96476), because every test codeunit ID is allocated. No new object IDs. No docs impact.
 ## Unreleased — #394 (hermetic Data Exchange import tests)
 - Test-only: Import361 Data Exchange tests in codeunit 96466 filter to definition T353X361 and the run's own entry numbers, so leftover Data Exch. rows no longer fail them; new Scenario_AC04_ForeignDataExchRowDoesNotAffectImportChain proves a foreign entry is neither counted nor removed. No new objects, no product change.
 - Test-only (amend): the foreign Data Exch. header and field (value F394) are now seeded for both the success and the rollback chain and asserted intact after the run and after the chain cleanup.

@@ -58,6 +58,9 @@ codeunit 10035624 "Internal Copy Table ori" implements "Copy Table Data Transfer
         FailureLine: Integer;
         InGroupWrite: Boolean;
         WriteLeakArmed: Boolean;
+        DeferKeyValidation: Boolean;
+        DeferredKeyTargets: List of [Integer];
+        DeferredKeySources: List of [Integer];
         IssueLineTxt: Label '%1 (target field %2, source field %3): %4 row(s)', Comment = '%1 = issue code, %2 = target field no., %3 = source field no., %4 = count, is-IS=%1 (markreitur %2, upprunareitur %3): %4 færslur';
         IssueLinesTxt: Label ', lines %1', Comment = '%1 = up to 20 line numbers, is-IS=, línur %1';
         GroupTrialFailedErr: Label 'The atomic copy failed its trial pass and wrote nothing: %1.', Comment = '%1 = aggregate issues, is-IS=Heildarafritunin féll á prófun og engu var skrifað: %1.';
@@ -1186,7 +1189,12 @@ codeunit 10035624 "Internal Copy Table ori" implements "Copy Table Data Transfer
             LoadColumns(TableMapping, SourceRecRef);
         Destination.Open(TableMapping."Destination Table ID", WorkMode <> 'run');
         Destination.Init();
+        // #405: key values are only assigned here; their Validate runs after the lookup, against the stored record when it exists.
+        Clear(DeferredKeyTargets);
+        Clear(DeferredKeySources);
+        DeferKeyValidation := true;
         CopyFields(TableMapping.ID, SourceRecRef, Destination, true, false, FieldNos);
+        DeferKeyValidation := false;
         if SkipCurrentRow then begin
             WorkSkipped += 1;
             exit;
@@ -1222,6 +1230,7 @@ codeunit 10035624 "Internal Copy Table ori" implements "Copy Table Data Transfer
                 WorkInserted += 1;
             exit;
         end;
+        ValidateDeferredKeys(Destination, Exists);
         if not Exists then
             ApplyConfigurationPackage(Destination, TableMapping."Data Template Code", FieldNos);
         Changed := CopyFields(TableMapping.ID, SourceRecRef, Destination, false, Exists, FieldNos);
@@ -1263,6 +1272,46 @@ codeunit 10035624 "Internal Copy Table ori" implements "Copy Table Data Transfer
         OnAfterCopyEntry(not Exists, Destination, TableMapping, SourceRecRef);
         Destination.Close();
         exit(not IsHandled);
+    end;
+
+    /// <summary>
+    /// #405: runs the key-field Validate deferred by the key pass. A new record validates each mapped key value from its
+    /// initial value in rule order, as before. An existing record validates its stored key value against the stored record,
+    /// so a key such as Purchase Header "No." is not checked as a manual number against a blank record.
+    /// </summary>
+    local procedure ValidateDeferredKeys(var Destination: RecordRef; Exists: Boolean)
+    var
+        Mapped: RecordRef;
+        Initial: RecordRef;
+        Target: FieldRef;
+        NewValue: Variant;
+        Index: Integer;
+    begin
+        if DeferredKeyTargets.Count() = 0 then
+            exit;
+        if not Exists then begin
+            Mapped := Destination.Duplicate();
+            Initial.Open(Destination.Number(), true);
+            Initial.Init();
+            foreach Index in DeferredKeyTargets do
+                Destination.Field(Index).Value := Initial.Field(Index).Value;
+            Initial.Close();
+        end;
+        for Index := 1 to DeferredKeyTargets.Count() do begin
+            FailureTarget := DeferredKeyTargets.Get(Index);
+            FailureSource := DeferredKeySources.Get(Index);
+            FailureCode := FailureCode::Validation;
+            Target := Destination.Field(FailureTarget);
+            if Exists then
+                NewValue := Target.Value
+            else
+                NewValue := Mapped.Field(FailureTarget).Value;
+            ArmWriteLeak();
+            Target.Validate(NewValue);
+            DisarmWriteLeak();
+        end;
+        Clear(DeferredKeyTargets);
+        Clear(DeferredKeySources);
     end;
 
     local procedure FindExisting(DestRecRef: RecordRef; var ExistingRecRef: RecordRef): Boolean
@@ -1488,6 +1537,11 @@ codeunit 10035624 "Internal Copy Table ori" implements "Copy Table Data Transfer
                 Validate := true;
             FieldMapping."Validate Field"::No:
                 Validate := false;
+        end;
+        if Validate and (WorkMode = 'run') and (FieldMapping.Transform <> FieldMapping.Transform::AutoIncrement) and DeferKeyValidation then begin
+            DeferredKeyTargets.Add(FieldMapping."Destination Field ID");
+            DeferredKeySources.Add(FieldMapping."Source Field ID");
+            Validate := false;
         end;
         if Validate and (WorkMode = 'run') and (FieldMapping.Transform <> FieldMapping.Transform::AutoIncrement) then begin
             FailureCode := FailureCode::Validation;
