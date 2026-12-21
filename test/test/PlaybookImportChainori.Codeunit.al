@@ -344,9 +344,15 @@ codeunit 96466 "Playbook Import Chain ori"
         CopyRun: Record Origo.Bifrost.Orchestrator."Copy Table Run ori";
         DataExch: Record "Data Exch.";
         DataExchField: Record "Data Exch. Field";
+        DataCopy: Codeunit "Data Copy Tests ori";
         InstanceId: Guid;
         MaxEntryNo: Integer;
+        ForeignEntryNo: Integer;
     begin
+        ForeignExchCleanup394();
+        ForeignEntryNo := DataCopy.ExchNewEntry(ForeignDefCodeTok, false);
+        DataCopy.ExchField(ForeignEntryNo, 'LINE', 1, 1, '', '', 'F394');
+        Commit();
         BuildExchChain361(false);
         MaxEntryNo := 0;
         if DataExch.FindLast() then
@@ -362,7 +368,10 @@ codeunit 96466 "Playbook Import Chain ori"
         CopyRun.SetRange("Mapping ID", MappingId361);
         Assert.IsTrue(CopyRun.IsEmpty(), 'No run row');
         AssertMarkers('');
+        AssertForeignExchIntact394(ForeignEntryNo);
         ExchCleanup361();
+        AssertForeignExchIntact394(ForeignEntryNo);
+        ForeignExchCleanup394();
     end;
 
     /// <summary>#394 AC04: a Data Exchange entry that belongs to another definition is neither counted by nor removed by the import chain; the test deletes only the rows it created.</summary>
@@ -387,10 +396,24 @@ codeunit 96466 "Playbook Import Chain ori"
         DataExch.SetRange("Data Exch. Def Code", 'T353X361');
         Assert.AreEqual(1, DataExch.Count(), 'Exactly one import entry of the chain');
         DataExch.Reset();
-        Assert.IsTrue(DataExch.Get(ForeignEntryNo), 'The foreign entry is still there');
+        AssertForeignExchIntact394(ForeignEntryNo);
         ExchCleanup361();
-        Assert.IsTrue(DataExch.Get(ForeignEntryNo), 'The foreign entry survives the chain cleanup');
+        AssertForeignExchIntact394(ForeignEntryNo);
         ForeignExchCleanup394();
+    end;
+
+    /// <summary>The foreign header and its field, with the field value, are still there.</summary>
+    local procedure AssertForeignExchIntact394(ForeignEntryNo: Integer)
+    var
+        DataExch: Record "Data Exch.";
+        DataExchField: Record "Data Exch. Field";
+    begin
+        Assert.IsTrue(DataExch.Get(ForeignEntryNo), 'The foreign entry is still there');
+        Assert.AreEqual(ForeignDefCodeTok, DataExch."Data Exch. Def Code", 'The foreign entry keeps its definition');
+        DataExchField.SetRange("Data Exch. No.", ForeignEntryNo);
+        Assert.AreEqual(1, DataExchField.Count(), 'The foreign field is still there');
+        DataExchField.FindFirst();
+        Assert.AreEqual('F394', DataExchField.GetValue(), 'The foreign field keeps its value');
     end;
 
     /// <summary>Deletes only the foreign rows of this test (marker definition code), never tenant-wide.</summary>

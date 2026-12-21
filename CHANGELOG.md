@@ -2,6 +2,7 @@
 
 ## Unreleased — #394 (hermetic Data Exchange import tests)
 - Test-only: Import361 Data Exchange tests in codeunit 96466 filter to definition T353X361 and the run's own entry numbers, so leftover Data Exch. rows no longer fail them; new Scenario_AC04_ForeignDataExchRowDoesNotAffectImportChain proves a foreign entry is neither counted nor removed. No new objects, no product change.
+- Test-only (amend): the foreign Data Exch. header and field (value F394) are now seeded for both the success and the rollback chain and asserted intact after the run and after the chain cleanup.
 
 ## Unreleased — #391 (output "staged" for Sales.OrderConfirmation.Pdf, Sales.Quote.Pdf and Purchase.Order.Pdf)
 - The three PDF message types accept `output`: `inline` (default, answer unchanged, byte for byte) or `staged` (case-insensitive). Staged saves the PDF through Foundation `Blob Staging ori` (Source = the message type name, owned by the caller and company) and answers `staged`, `stagingId`, `contentType`, `fileName` (`SalesOrderConfirmation-`, `SalesQuote-` or `PurchaseOrder-<systemId>.pdf`) and `byteSize`, with no inline content. Playbooks chain it with `@N.stagingId` through Result Log Paths.
