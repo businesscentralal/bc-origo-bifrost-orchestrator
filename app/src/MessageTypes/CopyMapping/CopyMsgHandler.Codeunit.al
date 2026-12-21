@@ -143,7 +143,7 @@ codeunit 10035489 "Copy Msg Handler ori"
         ResponseJson.Add('issues', IssuesJson);
         ResponseJson.Add('fields', FieldsJson);
         ResponseJson.Add('options', OptionsFor(Mapping));
-        ResponseJson.Add('checks', ChecksFor(Mapping));
+        ResponseJson.Add('checks', ChecksFor(Mapping, Children));
         if Level = 'trial' then begin
             PlanJson := PlanFor(Inserted, Modified, FieldsJson);
             if Children.Count() > 0 then
@@ -832,7 +832,7 @@ codeunit 10035489 "Copy Msg Handler ori"
     end;
 
     /// <summary>§4.5: the gate results of a Preview that reached its answer. A failed gate answers with its code instead, so a passed gate is true.</summary>
-    local procedure ChecksFor(Mapping: Record "Copy Table Mapping ori") Checks: JsonObject
+    local procedure ChecksFor(Mapping: Record "Copy Table Mapping ori"; Children: List of [Guid]) Checks: JsonObject
     var
         SetupMode: Codeunit "Bifrost Setup Mode ori";
     begin
@@ -843,6 +843,20 @@ codeunit 10035489 "Copy Msg Handler ori"
         Checks.Add('blocked', Mapping.Blocked);
         Checks.Add('setupModeActive', SetupMode.IsActive());
         Checks.Add('classification', true);
+        Checks.Add('warnings', SequenceWarnings(Mapping, Children));
+    end;
+
+    /// <summary>#409: Sequence No. warnings of the root and every descendant Preview checked; a warning never changes status, issues or counts.</summary>
+    local procedure SequenceWarnings(Mapping: Record "Copy Table Mapping ori"; Children: List of [Guid]) Warnings: JsonArray
+    var
+        Child: Record "Copy Table Mapping ori";
+        MappingCheck: Codeunit "Copy Mapping Check ori";
+        ChildId: Guid;
+    begin
+        MappingCheck.GetSequenceWarnings(Mapping, Warnings);
+        foreach ChildId in Children do
+            if Child.Get(ChildId) then
+                MappingCheck.GetSequenceWarnings(Child, Warnings);
     end;
 
     local procedure RunJson(CopyRun: Record "Copy Table Run ori"; Mapping: Record "Copy Table Mapping ori") Result: JsonObject

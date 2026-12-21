@@ -3021,6 +3021,12 @@
           <note from="Developer" annotates="general" priority="2">%1 = target table ID, %2 = target field ID, %3 = transform ordinal, is-IS=InvalidRule: tafla %1, reitur %2, regla %3 hefur ósamhæf lýsigögn eða viðföng.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit Copy Mapping Check ori - NamedType RuleErr</note>
         </trans-unit>
+        <trans-unit id="Codeunit 4162871117 - NamedType 3450823169" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Mapping %1: the rules for fields %3 share Sequence No. %2, so their validation order is not guaranteed. Next step: give each field its own Sequence No.</source>
+          <target>Vörpun %1: reglurnar fyrir reiti %3 deila Sequence No. %2, svo röð sannprófunar er ekki tryggð. Næsta skref: gefðu hverjum reit sitt eigið Sequence No.</target>
+          <note from="Developer" annotates="general" priority="2">%1 = mapping code, %2 = Sequence No., %3 = list of field numbers and captions, is-IS=Vörpun %1: reglurnar fyrir reiti %3 deila Sequence No. %2, svo röð sannprófunar er ekki tryggð. Næsta skref: gefðu hverjum reit sitt eigið Sequence No.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Copy Mapping Check ori - NamedType SequenceWarningLbl</note>
+        </trans-unit>
         <trans-unit id="Codeunit 4162871117 - NamedType 74613940" size-unit="char" translate="yes" xml:space="preserve">
           <source>Copy Table runs only in setup mode. Turn on setup mode to import data.</source>
           <target>Copy Table keyrist aðeins í uppsetningarham. Kveiktu á uppsetningarham til að flytja inn gögn.</target>
