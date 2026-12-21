@@ -9094,7 +9094,8 @@ codeunit 96476 "Data Copy Tests ori"
         SeriesLine."Starting No." := 'B405-S-0001';
         SeriesLine.Insert();
         PurchSetup.Get();
-        SavedInvoiceNos405 := PurchSetup."Invoice Nos.";
+        if PurchSetup."Invoice Nos." <> Series405Tok then
+            SavedInvoiceNos405 := PurchSetup."Invoice Nos.";
         PurchSetup."Invoice Nos." := Series405Tok;
         PurchSetup.Modify();
 
