@@ -43,6 +43,7 @@ codeunit 96460 "Posting Audit Ask Msg ori" implements "Msg Interface ori", "Msg 
     var
         Question: Text;
     begin
+        Argument.AssertIsLicensed();
         Question := QuestionOf(Argument.GetRequestJson());
         if AllPass or Question.Contains(PassNoTok) then begin
             Argument.SetResponseText(PassResponseTok);

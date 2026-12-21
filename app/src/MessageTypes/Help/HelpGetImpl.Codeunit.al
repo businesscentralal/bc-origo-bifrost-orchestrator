@@ -160,6 +160,7 @@ codeunit 10035570 "Help Get Impl ori" implements "Msg Interface ori", "Msg Disco
         ResponseJson: JsonObject;
         ResultJson: JsonObject;
     begin
+        Argument.AssertIsLicensed();
         Argument.AssertVersion1();
 
         ResultJson.Add('messageType', 'Help.Orchestrator.Get');
