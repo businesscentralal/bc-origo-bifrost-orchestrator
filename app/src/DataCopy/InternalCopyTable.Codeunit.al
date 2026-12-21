@@ -1301,7 +1301,7 @@ codeunit 10035624 "Internal Copy Table ori" implements "Copy Table Data Transfer
         RouteMgt.TargetsOf(Router.ID, Matched.Get(1), Targets);
         foreach TargetId in Targets do begin
             FailureCode := FailureCode::Policy;
-            MappingCheck.CheckOwner(TargetId);
+            MappingCheck.CheckExecutionOwner(TargetId);
             if RouteMgt.TargetProblem(Router, TargetId) <> '' then
                 RaiseCode(FailureCode::Policy);
             Target.Get(TargetId);

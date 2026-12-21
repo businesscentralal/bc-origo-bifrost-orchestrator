@@ -1,5 +1,7 @@
 namespace Origo.Bifrost.Orchestrator;
 
+using System.IO;
+
 /// <summary>#410: evaluates and verifies the routes of a router mapping. Values are compared in memory and never echoed.</summary>
 codeunit 10035496 "Copy Route Mgt ori"
 {
@@ -145,6 +147,84 @@ codeunit 10035496 "Copy Route Mgt ori"
                 if not Tables.Contains(Condition."Lookup Table ID") then
                     Tables.Add(Condition."Lookup Table ID");
             until Condition.Next() = 0;
+    end;
+
+    /// <summary>#410 AC5: the route chosen per line, as {line, outcome, route, targets} or {line, outcome, routes}. The row id is the line number; imported values are never echoed. Writes nothing.</summary>
+    /// <param name="Router">The router mapping.</param>
+    /// <param name="EntryNo">The Data Exch. entry the preview reads.</param>
+    /// <param name="MaxLines">The most lines reported.</param>
+    /// <param name="Truncated">True when more lines exist than were reported.</param>
+    /// <returns>The routing array.</returns>
+    procedure PreviewRouting(Router: Record "Copy Table Mapping ori"; EntryNo: Integer; MaxLines: Integer; var Truncated: Boolean) Result: JsonArray
+    var
+        DataExchField: Record "Data Exch. Field";
+        TempColumns: Record "Copy Column Buffer ori" temporary;
+        LineNo: Integer;
+        HasLine: Boolean;
+        Reported: Integer;
+    begin
+        LineNo := 0;
+        Reported := 0;
+        DataExchField.SetRange("Data Exch. No.", EntryNo);
+        DataExchField.SetRange("Data Exch. Line Def Code", Router."Data Exch. Line Def Code");
+        DataExchField.SetFilter("Column No.", '>0');
+        DataExchField.SetCurrentKey("Data Exch. No.", "Line No.", "Column No.");
+        if DataExchField.FindSet() then
+            repeat
+                if HasLine and (DataExchField."Line No." <> LineNo) then begin
+                    if Reported >= MaxLines then begin
+                        Truncated := true;
+                        exit;
+                    end;
+                    Result.Add(RoutingItem(Router.ID, LineNo, TempColumns));
+                    Reported += 1;
+                    TempColumns.Reset();
+                    TempColumns.DeleteAll();
+                end;
+                LineNo := DataExchField."Line No.";
+                HasLine := true;
+                TempColumns.Init();
+                TempColumns."Column No." := DataExchField."Column No.";
+                TempColumns.Value := CopyStr(DataExchField.GetValue(), 1, MaxStrLen(TempColumns.Value));
+                if not TempColumns.Insert() then
+                    TempColumns.Modify();
+            until DataExchField.Next() = 0;
+        if HasLine then
+            if Reported >= MaxLines then
+                Truncated := true
+            else
+                Result.Add(RoutingItem(Router.ID, LineNo, TempColumns));
+    end;
+
+    local procedure RoutingItem(RouterId: Guid; LineNo: Integer; var Columns: Record "Copy Column Buffer ori" temporary) Item: JsonObject
+    var
+        Target: Record "Copy Table Mapping ori";
+        Matched: List of [Integer];
+        Targets: List of [Guid];
+        TargetCodes: JsonArray;
+        RouteNos: JsonArray;
+        TargetId: Guid;
+        RouteNo: Integer;
+    begin
+        MatchRoutes(RouterId, Columns, Matched);
+        Item.Add('line', LineNo);
+        if Matched.Count() = 1 then begin
+            Item.Add('outcome', 'matched');
+            Item.Add('route', Matched.Get(1));
+            TargetsOf(RouterId, Matched.Get(1), Targets);
+            foreach TargetId in Targets do
+                if Target.Get(TargetId) then
+                    TargetCodes.Add(Target.Code);
+            Item.Add('targets', TargetCodes);
+            exit;
+        end;
+        if Matched.Count() = 0 then
+            Item.Add('outcome', 'unmatched')
+        else
+            Item.Add('outcome', 'ambiguous');
+        foreach RouteNo in Matched do
+            RouteNos.Add(RouteNo);
+        Item.Add('routes', RouteNos);
     end;
 
     local procedure Signature(RouterId: Guid; RouteNo: Integer): Text

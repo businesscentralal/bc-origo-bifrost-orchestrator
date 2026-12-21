@@ -23,6 +23,7 @@ codeunit 10035489 "Copy Msg Handler ori"
         TempIssues: Record "Copy Table Run Issue ori" temporary;
         TempChildIssues: Record "Copy Table Run Issue ori" temporary;
         Common: Codeunit "Copy Msg Common ori";
+        RouteMgt: Codeunit "Copy Route Mgt ori";
         RequestJson: JsonObject;
         ResponseJson: JsonObject;
         CountsJson: JsonObject;
@@ -48,6 +49,7 @@ codeunit 10035489 "Copy Msg Handler ori"
         ChildFailed: Integer;
         TotalIssues: Integer;
         EntryNo: Integer;
+        RoutingTruncated: Boolean;
     begin
         Parameters.Reset();
         RequestJson := Argument.GetRequestJson();
@@ -144,6 +146,11 @@ codeunit 10035489 "Copy Msg Handler ori"
         ResponseJson.Add('fields', FieldsJson);
         ResponseJson.Add('options', OptionsFor(Mapping));
         ResponseJson.Add('checks', ChecksFor(Mapping));
+        // #410 AC5: a router reports the route chosen per line (line number only, never an imported value).
+        if (Level <> 'schema') and (EntryNo <> 0) and RouteMgt.HasRoutes(Mapping.ID) then begin
+            ResponseJson.Add('routing', RouteMgt.PreviewRouting(Mapping, EntryNo, 200, RoutingTruncated));
+            ResponseJson.Add('routingTruncated', RoutingTruncated);
+        end;
         if Level = 'trial' then begin
             PlanJson := PlanFor(Inserted, Modified, FieldsJson);
             if Children.Count() > 0 then

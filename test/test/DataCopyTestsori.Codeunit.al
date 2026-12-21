@@ -9243,4 +9243,45 @@ codeunit 96476 "Data Copy Tests ori"
         Assert.AreEqual('cat2', Target."Text 1", 'Plain mapping writes every row');
         ExchCleanup();
     end;
+
+    /// <summary>#410 AC5: Preview reports the route per line (line number, never a value) and writes nothing.</summary>
+    [Test]
+    procedure AC410_AC5_PreviewShowsRoutePerLine()
+    var
+        Router: Record "Copy Table Mapping ori";
+        Known: Record "Copy Table Mapping ori";
+        Unknown: Record "Copy Table Mapping ori";
+        RouteMgt: Codeunit "Copy Route Mgt ori";
+        EmptyId: Guid;
+        EntryNo: Integer;
+        Routing: JsonArray;
+        Item: JsonObject;
+        Token: JsonToken;
+        Truncated: Boolean;
+        Before: Text;
+    begin
+        Route410Setup(Router, Known, Unknown, EntryNo);
+        AddRoute410(Router, 1, Known.ID, EmptyId);
+        AddCondition410(Router, 1, 1, "Copy Route Rule Type ori"::FieldValue, 4, "Copy Route Operator ori"::Equals, 'K', 0, 0);
+        Before := TargetSnapshot410();
+        Routing := RouteMgt.PreviewRouting(Router, EntryNo, 200, Truncated);
+        Assert.AreEqual(2, Routing.Count(), 'One item per line');
+        Routing.Get(0, Token);
+        Item := Token.AsObject();
+        Item.Get('outcome', Token);
+        Assert.AreEqual('matched', Token.AsValue().AsText(), 'Line 1 matched');
+        Item.Get('route', Token);
+        Assert.AreEqual(1, Token.AsValue().AsInteger(), 'Route 1');
+        Routing.Get(1, Token);
+        Item := Token.AsObject();
+        Item.Get('line', Token);
+        Assert.AreEqual(2, Token.AsValue().AsInteger(), 'Line number identifies the row');
+        Item.Get('outcome', Token);
+        Assert.AreEqual('unmatched', Token.AsValue().AsText(), 'Line 2 matches no route');
+        Assert.IsFalse(Truncated, 'Not truncated');
+        Routing.Get(1, Token);
+        Assert.IsFalse(Format(Token).Contains('NEW1'), 'No imported value is echoed');
+        Assert.AreEqual(Before, TargetSnapshot410(), 'Preview writes nothing');
+        ExchCleanup();
+    end;
 }

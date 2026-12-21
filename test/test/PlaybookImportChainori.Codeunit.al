@@ -733,4 +733,64 @@ codeunit 96466 "Playbook Import Chain ori"
     end;
 // folder-import-fragment: import-chain-4.fragment
 
+    /// <summary>#410 AC7: the import, a router Copy Run and the entry delete are one commit group; Verify has no finding and the lines are routed to their targets.</summary>
+    [Test]
+    procedure AC410_AC7_RouterInOneCommitGroup()
+    var
+        Router: Record "Copy Table Mapping ori";
+        Known: Record "Copy Table Mapping ori";
+        Other: Record "Copy Table Mapping ori";
+        Route: Record "Copy Mapping Route ori";
+        RouteTarget: Record "Copy Mapping Route Target ori";
+        Condition: Record "Copy Mapping Route Cond ori";
+        Target: Record "Copy Exch Target ori";
+        DataCopy: Codeunit "Data Copy Tests ori";
+        InstanceId: Guid;
+    begin
+        BuildExchChain361(true);
+        Router.Get(MappingId361);
+        DataCopy.ExchDeleteRule(Router, 1);
+        DataCopy.ExchMapping(Known, 'T410K', 'T353X361', 'LINE');
+        DataCopy.ExchRule(Known, 1, 1, 0, '', '');
+        DataCopy.ExchRule(Known, 2, 3, 0, '', '');
+        DataCopy.ExchMapping(Other, 'T410O', 'T353X361', 'LINE');
+        DataCopy.ExchRule(Other, 1, 1, 0, '', '');
+        DataCopy.ExchRule(Other, 2, 4, 0, '', '');
+        Route.Init();
+        Route."Router Mapping ID" := Router.ID;
+        Route."Route No." := 1;
+        Route.Insert(true);
+        RouteTarget.Init();
+        RouteTarget."Router Mapping ID" := Router.ID;
+        RouteTarget."Route No." := 1;
+        RouteTarget.Sequence := 1;
+        RouteTarget."Target Mapping ID" := Known.ID;
+        RouteTarget.Insert(true);
+        Condition.Init();
+        Condition."Router Mapping ID" := Router.ID;
+        Condition."Route No." := 1;
+        Condition."Line No." := 1;
+        Condition."Rule Type" := "Copy Route Rule Type ori"::FieldValue;
+        Condition."Column No." := 2;
+        Condition.Operator := "Copy Route Operator ori"::Equals;
+        Condition."Compare Value" := 'V1';
+        Condition.Insert(true);
+        Route."Route No." := 2;
+        Route.Insert(true);
+        RouteTarget."Route No." := 2;
+        RouteTarget."Target Mapping ID" := Other.ID;
+        RouteTarget.Insert(true);
+        Condition."Route No." := 2;
+        Condition.Operator := "Copy Route Operator ori"::NotEquals;
+        Condition.Insert(true);
+        Commit();
+        Lib.RunPlaybook(CommitGroupCodeTok, InstanceId);
+        AssertInstanceStatus(InstanceId, "Playbook Inst. Status ori"::Completed);
+        Assert.AreEqual(3, Target.Count(), 'Every line is written by exactly one route');
+        Target.Get('X361-1');
+        Assert.AreEqual('V1', Target."Text 1", 'Route 1 target wrote line 1');
+        Target.Get('X361-2');
+        Assert.AreEqual('V2', Target."Text 2", 'Route 2 target wrote line 2');
+        ExchCleanup361();
+    end;
 }

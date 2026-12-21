@@ -167,6 +167,14 @@ page 10035613 "Copy Table Mapping Card ori"
                 RunPageLink = "Mapping ID" = field(ID);
                 ToolTip = 'View or edit the field mapping for the selected table mapping.', Comment = 'is-IS=Skoða eða breyta reitavörpun fyrir valda töfluvörpun.';
             }
+            action(Routes)
+            {
+                Caption = 'Routes', Comment = 'is-IS=Leiðir';
+                Image = Route;
+                RunObject = page "Copy Mapping Routes ori";
+                RunPageLink = "Router Mapping ID" = field(ID);
+                ToolTip = 'View or edit the routes that send each imported row to its target mappings. A mapping with routes only routes rows; its targets write them.', Comment = 'is-IS=Skoða eða breyta leiðunum sem senda hverja innflutta línu á skotmarksvörpun hennar. Vörpun með leiðum beinir aðeins línum; skotmörkin skrifa þær.';
+            }
         }
         area(Processing)
         {
@@ -208,6 +216,9 @@ page 10035613 "Copy Table Mapping Card ori"
             group(Category_Process)
             {
                 actionref(FieldMapping_Promoted; FieldMapping)
+                {
+                }
+                actionref(Routes_Promoted; Routes)
                 {
                 }
                 actionref(CopyTableData_Promoted; CopyTableData)
