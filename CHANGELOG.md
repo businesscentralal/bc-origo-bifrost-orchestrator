@@ -1,5 +1,8 @@
 # Changelog
 
+## Unreleased — #394 (hermetic Data Exchange import tests)
+- Test-only: Import361 Data Exchange tests in codeunit 96466 filter to definition T353X361 and the run's own entry numbers, so leftover Data Exch. rows no longer fail them; new Scenario_AC04_ForeignDataExchRowDoesNotAffectImportChain proves a foreign entry is neither counted nor removed. No new objects, no product change.
+- Test-only (amend): the foreign Data Exch. header and field (value F394) are now seeded for both the success and the rollback chain and asserted intact after the run and after the chain cleanup.
 ## Unreleased — #395 (Help.Orchestrator.Get caller guard)
 - `Help Get Impl ori` (10035570): `ExecuteBifrostTask` now starts with `Argument.AssertIsLicensed()` (then `AssertVersion1`), so a direct call that did not come through Foundation's dispatcher is refused with the licence error. Licensed callers see no change; the type stays free of charge (audit bifrost-support#86).
 - Tests: `HelpGetRefusesUnlicensedDirectCall` (new, 96422) and Help.Orchestrator.Get in `EveryOrchestratorMessageTypeRefusesAnUnlicensedDirectCall`; `HelpGetReturnsNonEmptyMarkdown` (96422) and the 1033/1039 help check in 96401 now dispatch through `Dispatcher ori`. Test helper 96457 gains `ExecuteInLanguage` (message language passed to `EnqueueAndProcess`). No new object IDs; no docs impact.
