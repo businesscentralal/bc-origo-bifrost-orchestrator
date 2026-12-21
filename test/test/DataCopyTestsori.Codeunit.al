@@ -9284,4 +9284,131 @@ codeunit 96476 "Data Copy Tests ori"
         Assert.AreEqual(Before, TargetSnapshot410(), 'Preview writes nothing');
         ExchCleanup();
     end;
+
+    local procedure AssertRouterRefused410(Router: Record "Copy Table Mapping ori"; EntryNo: Integer; ExpectedCode: Text; Reason: Text)
+    var
+        CopyRun: Record Origo.Bifrost.Orchestrator."Copy Table Run ori";
+        Before: Text;
+    begin
+        Before := TargetSnapshot410();
+        asserterror RunRouter410(Router, EntryNo, CopyRun);
+        Assert.ExpectedError(ExpectedCode);
+        Assert.AreEqual(Before, TargetSnapshot410(), Reason);
+    end;
+
+    /// <summary>#410 AC1: a route without a target is refused before any row is read; a matched line is never dropped silently.</summary>
+    [Test]
+    procedure AC410_AC1_RouteWithoutTargetRefused()
+    var
+        Router: Record "Copy Table Mapping ori";
+        Known: Record "Copy Table Mapping ori";
+        Unknown: Record "Copy Table Mapping ori";
+        RouteTarget: Record "Copy Mapping Route Target ori";
+        EmptyId: Guid;
+        EntryNo: Integer;
+    begin
+        Route410Setup(Router, Known, Unknown, EntryNo);
+        AddRoute410(Router, 1, Known.ID, EmptyId);
+        RouteTarget.SetRange("Router Mapping ID", Router.ID);
+        RouteTarget.DeleteAll(true);
+        AssertRouterRefused410(Router, EntryNo, 'ORI-COPY-Policy', 'A route without a target writes nothing');
+        ExchCleanup();
+    end;
+
+    /// <summary>#410 AC6: a target passes the same start checks as a mapping that runs on its own: it is not blocked and has field rules.</summary>
+    [Test]
+    procedure AC410_AC6_InvalidTargetRefusedAtStart()
+    var
+        Router: Record "Copy Table Mapping ori";
+        Known: Record "Copy Table Mapping ori";
+        Unknown: Record "Copy Table Mapping ori";
+        Rule: Record "Copy Field Rule ori";
+        EntryNo: Integer;
+    begin
+        Route410Setup(Router, Known, Unknown, EntryNo);
+        LookupRoutes410(Router, Known, Unknown);
+        Unknown.Get(Unknown.ID);
+        Unknown.Blocked := true;
+        Unknown.Modify(true);
+        AssertRouterRefused410(Router, EntryNo, 'ORI-COPY-Policy', 'A blocked target refuses the whole run');
+        Unknown.Get(Unknown.ID);
+        Unknown.Blocked := false;
+        Unknown.Modify(true);
+        Rule.SetRange("Mapping ID", Unknown.ID);
+        Rule.DeleteAll(true);
+        AssertRouterRefused410(Router, EntryNo, 'ORI-COPY-NoFieldRules', 'A target without field rules refuses the whole run');
+        ExchCleanup();
+    end;
+
+    /// <summary>#410 AC6: circular routes are refused with an error; the restriction check does not follow them.</summary>
+    [Test]
+    procedure AC410_AC6_CircularRoutesRefused()
+    var
+        Router: Record "Copy Table Mapping ori";
+        Known: Record "Copy Table Mapping ori";
+        Unknown: Record "Copy Table Mapping ori";
+        EmptyId: Guid;
+        EntryNo: Integer;
+    begin
+        Route410Setup(Router, Known, Unknown, EntryNo);
+        AddRoute410(Router, 1, Known.ID, EmptyId);
+        AddRoute410(Known, 1, Router.ID, EmptyId);
+        AssertRouterRefused410(Router, EntryNo, 'ORI-COPY-Policy', 'Two mappings that route to each other write nothing');
+        ExchCleanup();
+        Route410Setup(Router, Known, Unknown, EntryNo);
+        AddRoute410(Router, 1, Router.ID, EmptyId);
+        AssertRouterRefused410(Router, EntryNo, 'ORI-COPY-Policy', 'A mapping that routes to itself writes nothing');
+        ExchCleanup();
+    end;
+
+    /// <summary>#410 AC2: the router runs with the execution permission set only; a lookup table the caller cannot read fails the run and is never "not exists".</summary>
+    [Test]
+    procedure AC410_AC2_RestrictedPermissions()
+    begin
+        RestrictedRouter410(true);
+        RestrictedRouter410(false);
+    end;
+
+    local procedure RestrictedRouter410(LookupReadable: Boolean)
+    var
+        Router: Record "Copy Table Mapping ori";
+        Known: Record "Copy Table Mapping ori";
+        Unknown: Record "Copy Table Mapping ori";
+        Marker: Record "Copy Marker Source ori";
+        CopyRun: Record Origo.Bifrost.Orchestrator."Copy Table Run ori";
+        LowerPermissions: Codeunit "Library - Lower Permissions";
+        EmptyId: Guid;
+        EntryNo: Integer;
+        CanReadLookup: Boolean;
+        Before: Text;
+    begin
+        Route410Setup(Router, Known, Unknown, EntryNo);
+        AddRoute410(Router, 1, Known.ID, EmptyId);
+        AddCondition410(Router, 1, 1, "Copy Route Rule Type ori"::LookupNotExists, 1, "Copy Route Operator ori"::Equals, '', Database::"Copy Marker Source ori", Marker.FieldNo(Value));
+        Before := TargetSnapshot410();
+        Commit();
+        LowerPermissions.StartLoggingNAVPermissions();
+        LowerPermissions.SetExactPermissionSet('BIFROST Full ori');
+        LowerPermissions.AddPermissionSet('BIFROST API ori');
+        LowerPermissions.AddPermissionSet('BIFROST Orchestr ori');
+        LowerPermissions.AddPermissionSet('BIFROST CopyExec ori');
+        LowerPermissions.AddPermissionSet('Copy Route Run ori');
+        if LookupReadable then
+            LowerPermissions.AddPermissionSet('Copy Marker Read ori');
+        CanReadLookup := Marker.ReadPermission();
+        if LookupReadable then
+            RunRouter410(Router, EntryNo, CopyRun)
+        else begin
+            asserterror RunRouter410(Router, EntryNo, CopyRun);
+            Assert.ExpectedError('ORI-COPY-Policy');
+        end;
+        LowerPermissions.StopLoggingNAVPermissions();
+        LowerPermissions.SetOutsideO365Scope();
+        Assert.AreEqual(LookupReadable, CanReadLookup, 'Exact lookup-read fixture');
+        if LookupReadable then
+            Assert.AreEqual(CopyRun.Status::Completed, CopyRun.Status, 'The execution permission set runs a router')
+        else
+            Assert.AreEqual(Before, TargetSnapshot410(), 'An unreadable lookup writes nothing');
+        ExchCleanup();
+    end;
 }

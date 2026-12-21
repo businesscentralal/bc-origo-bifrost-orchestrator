@@ -993,10 +993,13 @@ codeunit 10035624 "Internal Copy Table ori" implements "Copy Table Data Transfer
         MappingCheck.ValidateHeader(Mapping);
         Rule.SetRange("Mapping ID", Mapping.ID);
         // #410: a router only routes; its targets carry the field rules.
-        if Rule.IsEmpty() and not RouteMgt.HasRoutes(Mapping.ID) then begin
-            FailureCode := FailureCode::NoFieldRules;
-            RaiseCode(FailureCode);
-        end;
+        if RouteMgt.HasRoutes(Mapping.ID) then
+            ValidateRouteTargets(Mapping)
+        else
+            if Rule.IsEmpty() then begin
+                FailureCode := FailureCode::NoFieldRules;
+                RaiseCode(FailureCode);
+            end;
         FailureCode := FailureCode::None;
     end;
 
@@ -1310,6 +1313,45 @@ codeunit 10035624 "Internal Copy Table ori" implements "Copy Table Data Transfer
             FailureSource := 0;
             CopyEntry(Target, SourceRecRef);
         end;
+    end;
+
+    /// <summary>#410: a target writes under the router's run, so it passes the same start checks as a mapping that runs on its own. Every route needs a target.</summary>
+    local procedure ValidateRouteTargets(Router: Record "Copy Table Mapping ori")
+    var
+        Route: Record "Copy Mapping Route ori";
+        Rule: Record "Copy Field Rule ori";
+        Target: Record "Copy Table Mapping ori";
+        LookupTables: List of [Integer];
+        Targets: List of [Guid];
+        TargetId: Guid;
+        LookupTableNo: Integer;
+    begin
+        if not MappingCheck.IsDataExch(Router) then
+            RaiseCode(FailureCode::Policy);
+        // IsEmpty answers true without read permission, so an unreadable lookup would look like "not exists".
+        RouteMgt.LookupTables(Router.ID, LookupTables);
+        foreach LookupTableNo in LookupTables do
+            MappingCheck.CheckTable(LookupTableNo, false);
+        Route.SetRange("Router Mapping ID", Router.ID);
+        if Route.FindSet() then
+            repeat
+                RouteMgt.TargetsOf(Router.ID, Route."Route No.", Targets);
+                if Targets.Count() = 0 then
+                    RaiseCode(FailureCode::Policy);
+                foreach TargetId in Targets do begin
+                    if RouteMgt.TargetProblem(Router, TargetId) <> '' then
+                        RaiseCode(FailureCode::Policy);
+                    MappingCheck.CheckExecutionOwner(TargetId);
+                    Target.Get(TargetId);
+                    MappingCheck.CheckCopyContext(Target, IsBackgroundSession());
+                    MappingCheck.ValidateHeader(Target);
+                    Rule.SetRange("Mapping ID", TargetId);
+                    if Rule.IsEmpty() then begin
+                        FailureCode := FailureCode::NoFieldRules;
+                        RaiseCode(FailureCode);
+                    end;
+                end;
+            until Route.Next() = 0;
     end;
 
     local procedure FindExisting(DestRecRef: RecordRef; var ExistingRecRef: RecordRef): Boolean

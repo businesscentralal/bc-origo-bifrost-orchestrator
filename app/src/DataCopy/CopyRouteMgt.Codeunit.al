@@ -310,7 +310,7 @@ codeunit 10035496 "Copy Route Mgt ori"
         exit(false);
     end;
 
-    /// <summary>A blank value never exists. A read or permission error is not caught: it fails the run.</summary>
+    /// <summary>A blank value never exists. The run and Preview check the read permission first; any other read error is not caught and fails the run.</summary>
     local procedure LookupFinds(Condition: Record "Copy Mapping Route Cond ori"; Value: Text): Boolean
     var
         Lookup: RecordRef;

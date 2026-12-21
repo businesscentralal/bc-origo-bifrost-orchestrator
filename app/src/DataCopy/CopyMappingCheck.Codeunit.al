@@ -278,9 +278,11 @@ codeunit 10035565 "Copy Mapping Check ori"
         RouteTarget.SetRange("Router Mapping ID", Mapping.ID);
         if RouteTarget.FindSet() then
             repeat
-                if RouteTargetMapping.Get(RouteTarget."Target Mapping ID") then
-                    if IsRestrictedMapping(RouteTargetMapping) then
-                        Restricted := true;
+                // A target with routes of its own never runs, so it is not followed: circular routes must not recurse.
+                if not RouteMgt.HasRoutes(RouteTarget."Target Mapping ID") then
+                    if RouteTargetMapping.Get(RouteTarget."Target Mapping ID") then
+                        if IsRestrictedMapping(RouteTargetMapping) then
+                            Restricted := true;
             until RouteTarget.Next() = 0;
         RouteMgt.LookupTables(Mapping.ID, LookupTableNos);
         foreach LookupTableNo in LookupTableNos do begin
