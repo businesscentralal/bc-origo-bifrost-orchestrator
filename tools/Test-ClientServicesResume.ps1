@@ -351,7 +351,9 @@ try {
         Copy-Item $HelperSourcePath (Join-Path $moduleDir 'AppHandling/PsTestFunctions.ps1')
         Set-Content (Join-Path $moduleDir 'BcContainerHelper.psm1') 'function Run-TestsInBcContainer {}'
         New-ModuleManifest -Path (Join-Path $moduleDir 'BcContainerHelper.psd1') -RootModule 'BcContainerHelper.psm1' -ModuleVersion '6.1.21' -FunctionsToExport 'Run-TestsInBcContainer'
+        Remove-Item Function:Run-TestsInBcContainer
         Import-Module (Join-Path $moduleDir 'BcContainerHelper.psd1') -Force
+        Assert ((Get-Command Run-TestsInBcContainer).Module.Version -eq [version]'6.1.21') 'The genuine-helper fixture must resolve Run-TestsInBcContainer from BcContainerHelper 6.1.21, without a shadowing mock.'
         $xunitPath = Join-Path $temp 'real-xunit.xml'; $junitPath = Join-Path $temp 'real-junit.xml'
         Set-Content $xunitPath '<assemblies><assembly name="50 Prior app" total="1" passed="1" failed="0" skipped="0"><collection name="Prior app"><test method="Prior" result="Pass"/></collection></assembly></assemblies>'
         Set-Content $junitPath '<testsuites><testsuite name="50 Prior app" tests="1" failures="0" errors="0" skipped="0"><testcase name="Prior"/></testsuite></testsuites>'
