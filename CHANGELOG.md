@@ -1,5 +1,8 @@
 # Changelog
 
+## Research — #433 (event framework prototype)
+- Record the seven design answers, bilingual restrictive-permission results, timing observations, source snapshots and explicit licence/runtime limits in `docs/research/events-433/`. No product AL change and no new product object IDs. The two throwaway tenant apps and their data were removed.
+
 ## Unreleased — #419 (repeatable Orchestrator unit-test fixtures)
 - Test-only: codeunit 96411 uses generated template and scheduler keys, exact owned-row cleanup, and restored setup state. Foreign legacy templates and unrelated jobs survive reruns.
 - A linked sample job left by an earlier run without its scheduled entry is observed and kept; the test removes only the entry it registers.
