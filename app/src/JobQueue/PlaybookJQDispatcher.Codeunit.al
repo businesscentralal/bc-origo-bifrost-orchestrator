@@ -23,9 +23,7 @@ codeunit 10035548 "Playbook JQ Dispatcher ori"
     var
         Playbook: Record "Playbook ori";
         JQParameter: Record "JQ Parameter ori";
-        InitialRequest: BigText;
-        FinalResponse: BigText;
-        InstanceId: Guid;
+        Runner: Codeunit "Playbook Runner ori";
         InitialRequestText: Text;
         PreviousLanguageId: Integer;
         RunErrorText: Text;
@@ -41,22 +39,14 @@ codeunit 10035548 "Playbook JQ Dispatcher ori"
         end;
         if InitialRequestText = '' then
             InitialRequestText := Playbook.GetInitialRequestTemplate();
-        if InitialRequestText <> '' then
-            InitialRequest.AddText(InitialRequestText);
-
-        RunSucceeded := TryRunPlaybook(Playbook.Code, InitialRequest, FinalResponse, InstanceId);
-        RunErrorText := GetLastErrorText();
+        Runner.SetupQueuedRun(Playbook.Code, InitialRequestText);
+        Commit();
+        RunSucceeded := Runner.Run();
+        if not RunSucceeded then
+            RunErrorText := GetLastErrorText();
         GlobalLanguage(PreviousLanguageId);
         if not RunSucceeded then
             Error(RunErrorText);
-    end;
-
-    [TryFunction]
-    local procedure TryRunPlaybook(PlaybookCode: Code[20]; var InitialRequest: BigText; var FinalResponse: BigText; var InstanceId: Guid)
-    var
-        Runner: Codeunit "Playbook Runner ori";
-    begin
-        Runner.Run(PlaybookCode, InitialRequest, FinalResponse, InstanceId);
     end;
 
     local procedure GetPlaybookCodeFromJobQueueEntry(JobQueueEntry: Record "Job Queue Entry"): Code[20]

@@ -87,11 +87,17 @@ codeunit 96407 "Playbook Language Tests ori"
     var
         TempArgument: Record "Message Argument ori" temporary;
         Instance: Record "Playbook Instance ori";
+        Playbook: Record "Playbook ori";
+        Condition: Record "Playbook Condition ori";
         Request: JsonObject;
         EnglishResponse: Text;
         IcelandicResponse: Text;
     begin
-        Request.Add('playbookCode', CopyStr('X' + DelChr(Format(CreateGuid(), 0, 4), '=', '-'), 1, 20));
+        CreatePlaybook(Playbook, false);
+        Condition.SetRange("Playbook Code", Playbook.Code);
+        Condition.DeleteAll(true);
+        Commit();
+        Request.Add('playbookCode', Playbook.Code);
         TempArgument.Insert();
         TempArgument.SetRequestJson(Request);
         Dispatch.ExecuteInLanguage("Message Type ori"::"Orchestrator.Playbook.Run", TempArgument, 1033);
@@ -99,11 +105,12 @@ codeunit 96407 "Playbook Language Tests ori"
         Dispatch.ExecuteInLanguage("Message Type ori"::"Orchestrator.Playbook.Run", TempArgument, 1039);
         IcelandicResponse := TempArgument.GetResponseText();
         Assert.AreNotEqual(EnglishResponse, IcelandicResponse, 'Refusal text follows each caller');
-        Assert.IsTrue(EnglishResponse.Contains('RecordNotFound'), 'English refusal code');
-        Assert.IsTrue(IcelandicResponse.Contains('RecordNotFound'), 'Icelandic refusal code');
+        Assert.IsTrue(EnglishResponse.Contains('PreconditionFailed'), 'English refusal code');
+        Assert.IsTrue(IcelandicResponse.Contains('PreconditionFailed'), 'Icelandic refusal code');
         Instance.SetRange("Playbook Code", CopyStr(Request.GetText('playbookCode'), 1, 20));
         Assert.RecordIsEmpty(Instance);
         TempArgument.Delete();
+        Library.Cleanup(Playbook.Code);
     end;
 
     [Test]
@@ -167,10 +174,14 @@ codeunit 96407 "Playbook Language Tests ori"
         Playbook.Modify();
         Library.AddStep(Playbook.Code, 10, "Playbook Step Type ori"::Action,
             "Message Type ori"::"Help.Implementation.Get", SummaryRequest(), 0, '', 0);
+        Library.AddSuccessCondition(Playbook.Code, 10, 'status', 'Success');
         if Grouped then begin
             Library.AddStep(Playbook.Code, 20, "Playbook Step Type ori"::Action,
                 "Message Type ori"::"Help.Implementation.Get", SummaryRequest(), 0, '', 0);
+            Library.AddSuccessCondition(Playbook.Code, 20, 'status', 'Success');
             Step.Get(Playbook.Code, 10);
+            Step."Next Step No. (Success)" := 0;
+            Step."Next Step No. (Failure)" := 0;
             Step."Commit After Step" := false;
             Step.Modify();
         end;
