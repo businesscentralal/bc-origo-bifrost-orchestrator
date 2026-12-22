@@ -607,12 +607,12 @@ table 10035539 "Playbook ori"
         JQEntry."Earliest Start Date/Time" := CurrentDateTime() + (DelaySeconds * 1000);
         JQEntry.Insert(true);
 
-        if RequestData <> '' then begin
-            JQParameter.Init();
-            JQParameter.ID := JQEntry.ID;
+        JQParameter.Init();
+        JQParameter.ID := JQEntry.ID;
+        JQParameter."Language ID" := GlobalLanguage();
+        if RequestData <> '' then
             JQParameter.SetRequestData(RequestData);
-            JQParameter.Insert(true);
-        end;
+        JQParameter.Insert(true);
 
         Codeunit.Run(Codeunit::"Job Queue - Enqueue", JQEntry);
         exit(JQEntry.ID);

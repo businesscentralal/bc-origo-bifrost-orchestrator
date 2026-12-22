@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased — #426 (playbook caller language)
+- Run dispatches every step with the caller language. Enqueue stores that language even without an initial request and restores it for background execution. Recurring and legacy queued jobs use their Job Queue session language, documented in English help.
+- New field 20 Language ID on JQ Parameter ori (10035544); new regression codeunit 96407 Playbook Language Tests ori. No new message types or permission changes.
+
 ## Unreleased — #419 (repeatable Orchestrator unit-test fixtures)
 - Test-only: codeunit 96411 uses generated template and scheduler keys, exact owned-row cleanup, and restored setup state. Foreign legacy templates and unrelated jobs survive reruns.
 - A linked sample job left by an earlier run without its scheduled entry is observed and kept; the test removes only the entry it registers.

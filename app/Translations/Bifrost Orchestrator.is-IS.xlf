@@ -15435,6 +15435,18 @@
           <note from="Developer" annotates="general" priority="2">is-IS=Bifröst töflugögn lestur</note>
           <note from="Xliff Generator" annotates="general" priority="3">PermissionSet BIFROST TblRead ori - Property Caption</note>
         </trans-unit>
+        <trans-unit id="Table 3364439874 - Field 450009889 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Specifies the caller language for the queued playbook. Zero uses the Job Queue session language.</source>
+          <target>Tilgreinir tungumál þess sem setti keðjuna í biðröð. Núll notar tungumál vinnsluraðarlotunnar.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Tilgreinir tungumál þess sem setti keðjuna í biðröð. Núll notar tungumál vinnsluraðarlotunnar.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table JQ Parameter ori - Field Language ID - Property ToolTip</note>
+        </trans-unit>
+        <trans-unit id="Table 3364439874 - Field 450009889 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Language ID</source>
+          <target>Tungumálsauðkenni</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Tungumálsauðkenni</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table JQ Parameter ori - Field Language ID - Property Caption</note>
+        </trans-unit>
       </group>
     </body>
   </file>
