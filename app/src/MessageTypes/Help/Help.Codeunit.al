@@ -481,7 +481,7 @@ codeunit 10035576 "Help ori"
         O.AppendLine('');
         O.AppendLine('- **Calculate**: copy a value Business Central has already calculated (for example Line Amount on the line), or get sums with `Data.Totals.Get`.');
         O.AppendLine('- **Look up**: read the related record in a forEach message step (one call per line, as step 15 does), then copy it with `@<step>.@_iter.<name>`.');
-        O.AppendLine('- **Fill in a value that the data lacks**: map a fixed text with the Constant operation. Constant cannot apply only when the source is empty.');
+        O.AppendLine('- **Fill in a value that the data lacks**: map a fixed text with the Constant operation. Constant always writes its text; no current operation applies it only when the source is empty.');
         O.AppendLine('- **Join two lists** of objects, `@20.result` and `@22.result`, with two more Transform steps without an Iterate Array Path, numbered after both lists and before the step that uses the result. Step 24: request template `{"text":"@20.result@22.result"}`, mapping `joined` from `text` with Replace Text, Argument 1 `][`, Argument 2 `,`, and Result Log Paths `joined`. Step 26: mapping `lines` from `@24.joined` with Parse JSON, and Result Log Paths `lines`. A later step then reads `"@26.lines"`. It only works when both lists have at least one row and no text value contains `][`.');
         O.AppendLine('');
     end;
