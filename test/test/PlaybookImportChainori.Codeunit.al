@@ -1,5 +1,6 @@
 namespace Origo.Bifrost.Orchestrator.Test;
 
+using Microsoft.Purchases.Vendor;
 using Origo.Bifrost;
 using Origo.Bifrost.Orchestrator;
 // folder-import-fragment: import-chain-1.fragment
@@ -792,5 +793,105 @@ codeunit 96466 "Playbook Import Chain ori"
         Target.Get('X361-2');
         Assert.AreEqual('V2', Target."Text 2", 'Route 2 target wrote line 2');
         ExchCleanup361();
+    end;
+
+    /// <summary>#410 AC3/AC4 (ruling point 7): when the router refuses a line, the group rolls back the header record that an earlier member modified, the import and every target row. The last pass proves that the header is written when all lines are routed.</summary>
+    [Test]
+    procedure AC410_AC3_AC4_GroupRollsBackModifiedHeader()
+    begin
+        // Route 2 matches: only value Z (line 2 has no route), every line (line 1 has two routes), every line except V1 (valid).
+        RunHeaderAndRouter410("Copy Route Operator ori"::Equals, 'Z', false);
+        RunHeaderAndRouter410("Copy Route Operator ori"::NotEquals, 'Z', false);
+        RunHeaderAndRouter410("Copy Route Operator ori"::NotEquals, 'V1', true);
+    end;
+
+    local procedure RunHeaderAndRouter410(SecondOperator: Enum "Copy Route Operator ori"; SecondValue: Text[250]; Succeeds: Boolean)
+    var
+        Router: Record "Copy Table Mapping ori";
+        Header: Record "Copy Table Mapping ori";
+        Known: Record "Copy Table Mapping ori";
+        Vendor: Record Vendor;
+        Target: Record "Copy Exch Target ori";
+        DataExch: Record "Data Exch.";
+        Step: Record "Playbook Step ori";
+        DataCopy: Codeunit "Data Copy Tests ori";
+        InstanceId: Guid;
+        BeforeVersion: BigInteger;
+    begin
+        BuildExchChain361(true);
+        if Vendor.Get('X361-1') then
+            Vendor.Delete();
+        Vendor.Init();
+        Vendor."No." := 'X361-1';
+        Vendor.Name := 'Before';
+        Vendor."Name 2" := 'Untouched';
+        Vendor.Insert();
+        DataCopy.ExchMapping(Header, 'T410H', 'T353X361', 'LINE');
+        Header.Validate("Destination Table ID", Database::Vendor);
+        Header."Match Fields" := 'No.';
+        Header."Conflict Mode" := Header."Conflict Mode"::ModifyOnly;
+        Header.Modify(true);
+        DataCopy.ExchRule(Header, 1, Vendor.FieldNo("No."), 0, '', '');
+        DataCopy.ExchRule(Header, 2, Vendor.FieldNo(Name), 0, '', '');
+        Router.Get(MappingId361);
+        DataCopy.ExchDeleteRule(Router, 1);
+        DataCopy.ExchMapping(Known, 'T410K', 'T353X361', 'LINE');
+        DataCopy.ExchRule(Known, 1, 1, 0, '', '');
+        DataCopy.ExchRule(Known, 2, 3, 0, '', '');
+        AddValueRoute410(Router.ID, 1, Known.ID, "Copy Route Operator ori"::Equals, 'V1');
+        AddValueRoute410(Router.ID, 2, Known.ID, SecondOperator, SecondValue);
+        Lib.AddStep(CommitGroupCodeTok, 35, "Playbook Step Type ori"::Action, "Message Type ori"::"Orchestrator.CopyMapping.Run", '{"code":"T410H","sourceFilter":{"dataExchEntryNo":"@30.entryNo"}}', 0, '', 0);
+        SetFlag(35);
+        // AddStep links every new step to the last one; a group runs by step number and refuses explicit links.
+        Step.SetRange("Playbook Code", CommitGroupCodeTok);
+        Step.ModifyAll("Next Step No. (Success)", 0);
+        Step.ModifyAll("Next Step No. (Failure)", 0);
+        Commit();
+        Vendor.Get('X361-1');
+        BeforeVersion := Vendor.SystemRowVersion;
+
+        Lib.RunPlaybook(CommitGroupCodeTok, InstanceId);
+
+        Vendor.Get('X361-1');
+        Assert.AreEqual('Untouched', Vendor."Name 2", 'A field without a rule is never written');
+        if Succeeds then begin
+            AssertInstanceStatus(InstanceId, "Playbook Inst. Status ori"::Completed);
+            Assert.AreEqual('V1', Vendor.Name, 'The header step writes the vendor');
+            Assert.AreEqual(3, Target.Count(), 'Every line is routed');
+        end else begin
+            AssertInstanceStatus(InstanceId, "Playbook Inst. Status ori"::Failed);
+            Assert.AreEqual('Before', Vendor.Name, 'The modified header is rolled back');
+            Assert.AreEqual(BeforeVersion, Vendor.SystemRowVersion, 'The header row is not written at all');
+            Assert.IsTrue(Target.IsEmpty(), 'No target row persists, not even for a valid line');
+            DataExch.SetRange("Data Exch. Def Code", 'T353X361');
+            Assert.IsTrue(DataExch.IsEmpty(), 'The import is rolled back');
+        end;
+        Vendor.Delete();
+        ExchCleanup361();
+        Commit();
+    end;
+
+    local procedure AddValueRoute410(RouterId: Guid; RouteNo: Integer; TargetId: Guid; Operator: Enum "Copy Route Operator ori"; CompareValue: Text[250])
+    var
+        Route: Record "Copy Mapping Route ori";
+        RouteTarget: Record "Copy Mapping Route Target ori";
+        Condition: Record "Copy Mapping Route Cond ori";
+    begin
+        Route."Router Mapping ID" := RouterId;
+        Route."Route No." := RouteNo;
+        Route.Insert(true);
+        RouteTarget."Router Mapping ID" := RouterId;
+        RouteTarget."Route No." := RouteNo;
+        RouteTarget.Sequence := 1;
+        RouteTarget."Target Mapping ID" := TargetId;
+        RouteTarget.Insert(true);
+        Condition."Router Mapping ID" := RouterId;
+        Condition."Route No." := RouteNo;
+        Condition."Line No." := 1;
+        Condition."Rule Type" := "Copy Route Rule Type ori"::FieldValue;
+        Condition."Column No." := 2;
+        Condition.Operator := Operator;
+        Condition."Compare Value" := CompareValue;
+        Condition.Insert(true);
     end;
 }
