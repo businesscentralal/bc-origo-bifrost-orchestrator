@@ -375,8 +375,7 @@ table 10035632 "Copy Table Mapping ori"
             TempBlob.FromRecord(Rec, FieldNo("Source Table Filter"));
             RequestPageParametersHelper.ConvertParametersToFilters(RecRef, TempBlob);
         end;
-        // #414: callers never iterate from here; FindSet would leave its read open.
-        exit(RecRef.FindFirst());
+        exit(RecRef.FindFirst()); // #414: callers never iterate from here; FindSet would leave its read open.
     end;
 
     /// <summary>
