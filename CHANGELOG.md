@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased — #447 (AL0432 warnings at the known references to obsolete objects)
+- The 29 app and 7 test references to the Obsolete Pending Copy Plan objects (#286) and `Copy Field Mapping ori` (#301) are each wrapped in a one-line `#pragma warning disable/restore AL0432`, with the reason and the removal issue #332. App and tests compile with 0 AL0432; a new use anywhere else still warns.
+- `tools/Test-NoObsolete.ps1` lists the 29 app sites and the moved lines; its logic and self-test are unchanged. No change in behaviour, permissions, captions or public objects. No new object IDs; no docs impact.
+
 ## Research — #433 (event framework prototype)
 - Record the seven design answers, bilingual restrictive-permission results, timing observations, source snapshots and explicit licence/runtime limits in `docs/research/events-433/`. No product AL change and no new product object IDs. The two throwaway tenant apps and their data were removed.
 
