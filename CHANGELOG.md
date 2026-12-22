@@ -2,7 +2,8 @@
 
 ## Unreleased — #419 (repeatable Orchestrator unit-test fixtures)
 - Test-only: codeunit 96411 uses generated template and scheduler keys, exact owned-row cleanup, and restored setup state. Foreign legacy templates and unrelated jobs survive reruns.
-- Six ownership/collision/cleanup regressions retain the original scenario assertions; locale-specific expectations follow the actual test session. No new object IDs; no product or documentation impact.
+- A linked sample job left by an earlier run without its scheduled entry is observed and kept; the test removes only the entry it registers.
+- Seven ownership/collision/cleanup regressions retain the original scenario assertions; locale-specific expectations follow the actual test session. No new object IDs; no product or documentation impact.
 
 ## Unreleased — #414 (Copy Table left a database read open per batch)
 - A Copy Table run from a Data Exchange entry reads each batch as a window of line numbers to its end, so that no read stays open and large imports with a small batch size no longer use up SQL Server worker threads. Batches, order and row identity are unchanged.

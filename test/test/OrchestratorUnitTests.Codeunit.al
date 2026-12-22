@@ -30,6 +30,7 @@ codeunit 96411 "Orchestrator Unit Tests"
         OwnedTemplateCodes: List of [Code[20]];
         OwnedEntryIds: List of [Guid];
         OwnedCategoryCodes: List of [Code[10]];
+        PreservedJobIds: List of [Guid];
         LastTemplateCodes: List of [Code[20]];
         LastEntryIds: List of [Guid];
         SampleEntryId: Guid;
@@ -702,8 +703,9 @@ codeunit 96411 "Orchestrator Unit Tests"
         EntryId: Guid;
     begin
         foreach EntryId in OwnedEntryIds do
-            if JobQueueEntry.Get(EntryId) then
-                JobQueueEntry.Delete();
+            if not PreservedJobIds.Contains(EntryId) then
+                if JobQueueEntry.Get(EntryId) then
+                    JobQueueEntry.Delete();
     end;
 
     local procedure DeleteAllJobQueueSchedulerEntries()
@@ -2137,6 +2139,7 @@ codeunit 96411 "Orchestrator Unit Tests"
         Clear(OwnedTemplateCodes);
         Clear(OwnedEntryIds);
         Clear(OwnedCategoryCodes);
+        Clear(PreservedJobIds);
         Clear(SampleEntryId);
         Clear(SavedSetup);
         Clear(SavedManagementEntry);
@@ -2231,10 +2234,13 @@ codeunit 96411 "Orchestrator Unit Tests"
         JobQueueLogEntry: Record "Job Queue Log Entry";
     begin
         Assert.IsTrue(OwnedEntryIds.Contains(EntryId), 'Cleanup requires an explicitly owned entry ID');
-        if JobQueueEntry.Get(EntryId) then
-            JobQueueEntry.Delete();
-        JobQueueLogEntry.SetRange(ID, EntryId);
-        JobQueueLogEntry.DeleteAll();
+        // A job that existed before the test claimed the entry, and its log, stay as they were.
+        if not PreservedJobIds.Contains(EntryId) then begin
+            if JobQueueEntry.Get(EntryId) then
+                JobQueueEntry.Delete();
+            JobQueueLogEntry.SetRange(ID, EntryId);
+            JobQueueLogEntry.DeleteAll();
+        end;
         if ScheduledEntry.Get(EntryId) then
             ScheduledEntry.Delete(true);
     end;
@@ -2258,7 +2264,9 @@ codeunit 96411 "Orchestrator Unit Tests"
     begin
         // A pre-existing registration is observed, never claimed by its stable GUID alone.
         if not ScheduledEntry.Get(OkSample.GetJobQueueID()) then begin
-            Assert.IsFalse(JobQueueEntry.Get(OkSample.GetJobQueueID()), 'Unregistered sample must not have a foreign linked job');
+            // An earlier run can leave the linked job behind without its scheduled entry.
+            if JobQueueEntry.Get(OkSample.GetJobQueueID()) then
+                PreservedJobIds.Add(OkSample.GetJobQueueID());
             OwnedEntryIds.Add(OkSample.GetJobQueueID());
         end;
     end;
@@ -2458,6 +2466,45 @@ codeunit 96411 "Orchestrator Unit Tests"
         RemoveCreatedSentinels(CreatedCodes);
     end;
 
+    /// <summary>#419 AC02: sample registration keeps a linked job left without its scheduled entry.</summary>
+    [Test]
+    procedure Scenario_AC02_ExistingSampleJob()
+    var
+        ScheduledEntry: Record "Scheduled Entry ori";
+        SampleJob: Record "Job Queue Entry";
+        BeforeJob: Record "Job Queue Entry";
+        OkSample: Codeunit "Ok Sample";
+        BeforeRef: RecordRef;
+        AfterRef: RecordRef;
+        EntryExisted: Boolean;
+        JobSeeded: Boolean;
+    begin
+        // Story #419, AC02 | Time: independent | Risk: rerun over an orphaned fixed-ID job.
+        EntryExisted := ScheduledEntry.Get(OkSample.GetJobQueueID());
+        if not SampleJob.Get(OkSample.GetJobQueueID()) then begin
+            SampleJob.ID := OkSample.GetJobQueueID();
+            SampleJob.Description := 'Orphaned sample job 419';
+            SampleJob."Object Type to Run" := SampleJob."Object Type to Run"::Codeunit;
+            SampleJob."Object ID to Run" := Codeunit::"Ok Sample";
+            SampleJob.Status := SampleJob.Status::"On Hold";
+            SampleJob.Insert();
+            JobSeeded := true;
+        end;
+        SampleJob.Get(OkSample.GetJobQueueID());
+        BeforeJob := SampleJob;
+        Commit();
+
+        CodeunitsSubscribeAndAppearInSetupOnOpenGeneralSetupPage();
+
+        Assert.AreEqual(EntryExisted, ScheduledEntry.Get(OkSample.GetJobQueueID()), 'Only the entry registered by the test is removed');
+        SampleJob.Get(OkSample.GetJobQueueID());
+        BeforeRef.GetTable(BeforeJob);
+        AfterRef.GetTable(SampleJob);
+        AssertRecordFieldsUnchanged(BeforeRef, AfterRef);
+        if JobSeeded then
+            SampleJob.Delete();
+    end;
+
     /// <summary>#419 AC04: setup, scenario execution and cleanup preserve foreign templates, scheduled entries and jobs.</summary>
     [Test]
     [HandlerFunctions('ConfirmHandlerYes,JobQueueEntriesModalPageHandler,MessageHandler')]
@@ -2482,6 +2529,7 @@ codeunit 96411 "Orchestrator Unit Tests"
         ForeignEntry."Object Type to Run" := ForeignEntry."Object Type to Run"::Codeunit;
         ForeignEntry."Object ID to Run" := Codeunit::"Ok Sample";
         ForeignEntry."Run on Thursdays" := true;
+        ForeignEntry.Blocked := false;
         ForeignEntry.Insert();
         ForeignJob.ID := ForeignEntry.ID;
         ForeignJob.Description := 'Foreign job sentinel 419';
