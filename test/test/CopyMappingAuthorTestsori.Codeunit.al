@@ -29,6 +29,7 @@ codeunit 96474 "Copy Mapping Author Tests ori"
         RestrictSourceField: Boolean;
         RestrictParentField: Boolean;
         RestrictMarkerValue: Boolean;
+        DefaultClosedField: Integer;
         DenyFixture: Boolean;
         WriteCoverageActive: Boolean;
         HadChangeLogSetup: Boolean;
@@ -2006,6 +2007,7 @@ codeunit 96474 "Copy Mapping Author Tests ori"
         RestrictSourceField := false;
         RestrictParentField := false;
         RestrictMarkerValue := false;
+        DefaultClosedField := 0;
         Commit();
     end;
 
@@ -2149,5 +2151,62 @@ codeunit 96474 "Copy Mapping Author Tests ori"
         AC348_PageProtectedFieldCanBeAuthored();
         AC301_CardSuggestsRulesOneVersion();
         GlobalLanguage(SavedLanguage);
+    end;
+
+    /// <summary>#402 AC1: a default-closed target field classifies the mapping as restricted; values are never read.</summary>
+    [Test]
+    procedure Scenario_402_AC1_DefaultClosedTargetFieldRestricted()
+    var
+        Mapping: Record "Copy Table Mapping ori";
+        Rule: Record "Copy Field Rule ori";
+        Check: Codeunit "Copy Mapping Check ori";
+        MappingId: Guid;
+    begin
+        Initialize();
+        MappingId := CreateMarkerHeader();
+        Mapping.Get(MappingId);
+        Mapping."Conflict Mode" := Mapping."Conflict Mode"::ModifyOnly;
+        Mapping.Modify();
+        Rule.Init();
+        Rule."Mapping ID" := MappingId;
+        Rule."Destination Field ID" := 2;
+        Rule.Transform := Rule.Transform::Constant;
+        Rule."Argument 1" := 'X402';
+        Rule.Insert();
+        Assert.IsFalse(Check.IsRestrictedMapping(Mapping), 'Open target field stays open (AC3)');
+        DefaultClosedField := 2;
+        BindSubscription(this);
+        Assert.IsTrue(Check.IsRestrictedMapping(Mapping), 'Default-closed target field is restricted');
+        UnbindSubscription(this);
+        Cleanup(MappingId);
+    end;
+
+    /// <summary>#402 AC2: an inserting mapping with a default-closed primary key field is restricted; modify-only is not.</summary>
+    [Test]
+    procedure Scenario_402_AC2_DefaultClosedPrimaryKeyRestrictedOnInsert()
+    var
+        Mapping: Record "Copy Table Mapping ori";
+        Check: Codeunit "Copy Mapping Check ori";
+        MappingId: Guid;
+    begin
+        Initialize();
+        MappingId := CreateMarkerHeader();
+        Mapping.Get(MappingId);
+        Assert.IsFalse(Check.IsRestrictedMapping(Mapping), 'Open mapping stays open (AC3)');
+        DefaultClosedField := 1;
+        BindSubscription(this);
+        Assert.IsTrue(Check.IsRestrictedMapping(Mapping), 'Inserting mapping with a default-closed key is restricted');
+        Mapping."Conflict Mode" := Mapping."Conflict Mode"::ModifyOnly;
+        Mapping.Modify();
+        Assert.IsFalse(Check.IsRestrictedMapping(Mapping), 'A modify-only mapping never writes the key');
+        UnbindSubscription(this);
+        Cleanup(MappingId);
+    end;
+
+    [EventSubscriber(ObjectType::Table, Database::"Message Argument ori", OnAfterIsFieldDefaultWriteRestrictedForDataRecords, '', false, false)]
+    local procedure DefaultCloseMarkerField(TableNo: Integer; FieldNo: Integer; var IsRestricted: Boolean)
+    begin
+        if (DefaultClosedField <> 0) and (TableNo = Database::"Copy Marker Target ori") and (FieldNo = DefaultClosedField) then
+            IsRestricted := true;
     end;
 }

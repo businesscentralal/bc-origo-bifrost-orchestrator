@@ -8,6 +8,9 @@
 ## Unreleased — #422 (test codeunit 96476 split, so that CI keeps its connection)
 - Tests only: the 220 tests of `Data Copy Tests ori` (96476) are split by subject into 96476, 96408, 96424, 96455, 96459, 96470 and 96475; 96476 keeps the shared fixtures and event subscribers. No test is removed, renamed or weakened.
 - To free the IDs, the tests of 96407/96408/96455 moved into 96420, 96470/96475 into 96496, 96459 into 96463 and 96424 into 96458. No product object changed.
+## Unreleased — #402 (Copy Table: default-closed target fields are restricted)
+- `Copy Mapping Check ori`: target and match fields are classified with the public probe `Message Argument ori`.IsFieldWriteRestricted (Foundation 28.0.26.0), which covers default closure; the primary-key fields of an inserting mapping (Conflict Mode not ModifyOnly) are classified too. No new object IDs, no Foundation change.
+- Tests: `Scenario_402_AC1_DefaultClosedTargetFieldRestricted`, `Scenario_402_AC2_DefaultClosedPrimaryKeyRestrictedOnInsert` (96474).
 
 ## Unreleased — #414 (Copy Table left a database read open per batch)
 - A Copy Table run from a Data Exchange entry reads each batch as a window of line numbers to its end, so that no read stays open and large imports with a small batch size no longer use up SQL Server worker threads. Batches, order and row identity are unchanged.
