@@ -1,6 +1,6 @@
 # Unchanged main: local compiler diagnostics
 
-The research apps compile with 0 errors and 0 warnings. An additional compile of the unchanged repository app/test projects used the exact mandated compiler, downloaded BC 29 symbols, CodeCop/UICop (plus AppSourceCop for the product only). The product has the pre-existing diagnostics below. No suppression, AL source, permission set or manifest change was made. These are not presented as a clean product build. Formal 0-warning clearance needs an Architect accepted diagnostics comment or a scope ruling before handoff.
+The research apps compile with 0 errors and 0 warnings. An additional compile of the unchanged repository app/test projects used the exact mandated compiler, downloaded BC 29 symbols, CodeCop/UICop (plus AppSourceCop for the product only). The product has the pre-existing diagnostics below. No suppression, AL source, permission set or manifest change was made. These are not presented as a clean product build. The Architect [accepted these 36 enumerated AL0432 warnings for PR #444](https://github.com/businesscentralal/bc-origo-bifrost-orchestrator/pull/444#issuecomment-7954903991) and [directed handover with the same evidence](https://github.com/businesscentralal/bc-origo-bifrost-orchestrator/pull/444#issuecomment-7954905115). That PR subsequently merged; the acceptance is scoped to PR #444 and does not extend to later product changes.
 
 ```json
 {
