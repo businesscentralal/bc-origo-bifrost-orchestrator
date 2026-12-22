@@ -89,6 +89,40 @@ codeunit 96423 "Orchestr Registration Tests"
         Assert.AreEqual(Page::"Scheduler Setup ori", RegisteredSetupPageId, 'The restricted registry must retain the Orchestrator setup page.');
     end;
 
+    /// <summary>Registers the Telegram HTTP requirement in English.</summary>
+    [Test]
+    procedure OrchestratorRegistersHttpRequired_1033()
+    begin
+        AssertOrchestratorHttpRequired(1033);
+    end;
+
+    /// <summary>Registers the Telegram HTTP requirement in Icelandic.</summary>
+    [Test]
+    procedure OrchestratorRegistersHttpRequired_1039()
+    begin
+        AssertOrchestratorHttpRequired(1039);
+    end;
+
+    local procedure AssertOrchestratorHttpRequired(LanguageId: Integer)
+    var
+        TempRegisteredApp: Record "Registered App ori" temporary;
+        AppRegistry: Codeunit "App Registry ori";
+        PreviousLanguage: Integer;
+    begin
+        // [GIVEN] The installed application in the requested language.
+        Initialize();
+        PreviousLanguage := GlobalLanguage();
+        GlobalLanguage(LanguageId);
+
+        // [WHEN] Foundation collects the registered applications through the public entry point.
+        AppRegistry.GetApps(TempRegisteredApp);
+        GlobalLanguage(PreviousLanguage);
+
+        // [THEN] Telegram requires outbound HTTP, independently of the session language.
+        Assert.IsTrue(TempRegisteredApp.Get(Secrets.GetAppId()), 'Orchestrator must register its own application.');
+        Assert.IsTrue(TempRegisteredApp."Http Required", 'Orchestrator must require HTTP for the Telegram Bot API.');
+    end;
+
     [Test]
     procedure OrchestratorIsRegisteredInTheAppRegistry()
     var
