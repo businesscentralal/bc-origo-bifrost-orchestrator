@@ -17,7 +17,7 @@ using System.Utilities;
 
 /// <summary>
 /// #355 atomic copy and #348 restricted-table enqueue.
-/// Shared fixtures and event subscribers: codeunit 96407 "Data Copy Test Library ori".
+/// Shared fixtures and event subscribers: codeunit 96476 "Data Copy Tests ori".
 /// </summary>
 codeunit 96475 "Data Copy Atomic Tests ori"
 {
@@ -26,7 +26,7 @@ codeunit 96475 "Data Copy Atomic Tests ori"
     TestPermissions = Disabled;
 
     var
-        CopyLib: Codeunit "Data Copy Test Library ori";
+        CopyLib: Codeunit "Data Copy Tests ori";
         Assert: Codeunit "Library Assert";
         ForegroundOnlyExpectedLbl: Label 'Setup mode is on. Turn it off to queue the copy, or run the copy in the foreground with Orchestrator.CopyMapping.Run.', Locked = true;
         ForegroundOnlyIcelandicTok: Label 'Kveikt er á uppsetningarham. Slökktu á honum til að setja afritun í biðröð eða keyrðu hana í forgrunni með Orchestrator.CopyMapping.Run.', Locked = true;
@@ -36,7 +36,7 @@ codeunit 96475 "Data Copy Atomic Tests ori"
     procedure AC348_RestrictedEnqueueContract()
     var
         Mapping: Record "Copy Table Mapping ori";
-        Bound: Codeunit "Data Copy Test Library ori";
+        Bound: Codeunit "Data Copy Tests ori";
         Response: JsonObject;
         LanguageId: Integer;
         SavedLanguage: Integer;
@@ -77,7 +77,7 @@ codeunit 96475 "Data Copy Atomic Tests ori"
         CopyRun: Record "Copy Table Run ori";
         Entry: Record "Job Queue Entry";
         Target: Record "Copy Marker Target ori";
-        Bound: Codeunit "Data Copy Test Library ori";
+        Bound: Codeunit "Data Copy Tests ori";
         Wizard: TestPage "Setup Mode Wizard ori";
         ApprovalRequest: JsonObject;
         ApprovalResponse: JsonObject;
@@ -201,7 +201,7 @@ codeunit 96475 "Data Copy Atomic Tests ori"
         Mapping: Record "Copy Table Mapping ori";
         Target: Record "Copy Marker Target ori";
         Entry: Record "Job Queue Entry";
-        Bound: Codeunit "Data Copy Test Library ori";
+        Bound: Codeunit "Data Copy Tests ori";
         Languages: List of [Integer];
         LanguageId: Integer;
         SavedLanguage: Integer;
@@ -237,7 +237,7 @@ codeunit 96475 "Data Copy Atomic Tests ori"
         Source: Record "Test Copy Parent ori";
         Target: Record "Test Copy Child ori";
         CopyRun: Record Origo.Bifrost.Orchestrator."Copy Table Run ori";
-        Bound: Codeunit "Data Copy Test Library ori";
+        Bound: Codeunit "Data Copy Tests ori";
         Check: Codeunit "Copy Mapping Check ori";
         Engine: Codeunit "Internal Copy Table ori";
         EmptyId: Guid;
@@ -293,7 +293,7 @@ codeunit 96475 "Data Copy Atomic Tests ori"
         Entry: Record "Job Queue Entry";
         CopyRun: Record Origo.Bifrost.Orchestrator."Copy Table Run ori";
         Issue: Record Origo.Bifrost.Orchestrator."Copy Table Run Issue ori";
-        Bound: Codeunit "Data Copy Test Library ori";
+        Bound: Codeunit "Data Copy Tests ori";
         Engine: Codeunit "Internal Copy Table ori";
         ListPage: TestPage "Copy Tables Mapping ori";
         EmptyId: Guid;
@@ -355,7 +355,7 @@ codeunit 96475 "Data Copy Atomic Tests ori"
         Mapping: Record "Copy Table Mapping ori";
         Target: Record "Copy Marker Target ori";
         CopyRun: Record Origo.Bifrost.Orchestrator."Copy Table Run ori";
-        Bound: Codeunit "Data Copy Test Library ori";
+        Bound: Codeunit "Data Copy Tests ori";
         Engine: Codeunit "Internal Copy Table ori";
         EmptyId: Guid;
     begin
@@ -392,7 +392,7 @@ codeunit 96475 "Data Copy Atomic Tests ori"
         CopyRun: Record Origo.Bifrost.Orchestrator."Copy Table Run ori";
         Issue: Record Origo.Bifrost.Orchestrator."Copy Table Run Issue ori";
         Entry: Record "Job Queue Entry";
-        Bound: Codeunit "Data Copy Test Library ori";
+        Bound: Codeunit "Data Copy Tests ori";
     begin
         CopyLib.NativeSetup(Mapping, 1);
         CopyLib.CreateMapping(Second, Database::"Copy Marker Line Source ori", Database::"Copy Marker Line Target ori", 0, false);
@@ -428,7 +428,7 @@ codeunit 96475 "Data Copy Atomic Tests ori"
         Rule: Record "Copy Field Rule ori";
         Target: Record "Copy Marker Target ori";
         CopyRun: Record Origo.Bifrost.Orchestrator."Copy Table Run ori";
-        Bound: Codeunit "Data Copy Test Library ori";
+        Bound: Codeunit "Data Copy Tests ori";
         Check: Codeunit "Copy Mapping Check ori";
         Engine: Codeunit "Internal Copy Table ori";
         EmptyId: Guid;
@@ -465,7 +465,7 @@ codeunit 96475 "Data Copy Atomic Tests ori"
         Mapping: Record "Copy Table Mapping ori";
         Target: Record "Copy Marker Target ori";
         CopyRun: Record Origo.Bifrost.Orchestrator."Copy Table Run ori";
-        Bound: Codeunit "Data Copy Test Library ori";
+        Bound: Codeunit "Data Copy Tests ori";
         ListPage: TestPage "Copy Tables Mapping ori";
         SetupModeRequiredLbl: Label 'Copy Table runs only in setup mode. Turn on setup mode to import data.', Locked = true;
         SetupModeRequiredIcelandicTok: Label 'Copy Table keyrist aðeins í uppsetningarham. Kveiktu á uppsetningarham til að flytja inn gögn.', Locked = true;
@@ -495,7 +495,7 @@ codeunit 96475 "Data Copy Atomic Tests ori"
         Mapping: Record "Copy Table Mapping ori";
         Target: Record "Copy Marker Target ori";
         Entry: Record "Job Queue Entry";
-        Bound: Codeunit "Data Copy Test Library ori";
+        Bound: Codeunit "Data Copy Tests ori";
     begin
         CopyLib.NativeSetup(Mapping, 1);
         Bound.NativeSetPolicyCase(1);

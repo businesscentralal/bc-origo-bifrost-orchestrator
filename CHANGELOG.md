@@ -1,7 +1,7 @@
 # Changelog
 
 ## Unreleased — #422 (test codeunit 96476 split, so that CI keeps its connection)
-- Tests only: the 220 tests of `Data Copy Tests ori` (96476) are split by subject into 96476, 96408, 96424, 96455, 96459, 96470 and 96475; shared fixtures and event subscribers moved to `Data Copy Test Library ori` (96407). No test is removed, renamed or weakened.
+- Tests only: the 220 tests of `Data Copy Tests ori` (96476) are split by subject into 96476, 96408, 96424, 96455, 96459, 96470 and 96475; 96476 keeps the shared fixtures and event subscribers. No test is removed, renamed or weakened.
 - To free the IDs, the tests of 96407/96408/96455 moved into 96420, 96470/96475 into 96496, 96459 into 96463 and 96424 into 96458. No product object changed.
 
 ## Unreleased — #414 (Copy Table left a database read open per batch)

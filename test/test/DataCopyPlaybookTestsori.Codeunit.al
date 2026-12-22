@@ -17,7 +17,7 @@ using System.Utilities;
 
 /// <summary>
 /// #356 Copy Table playbook polling and #384 posting-group copy.
-/// Shared fixtures and event subscribers: codeunit 96407 "Data Copy Test Library ori".
+/// Shared fixtures and event subscribers: codeunit 96476 "Data Copy Tests ori".
 /// </summary>
 codeunit 96455 "Data Copy Playbook Tests ori"
 {
@@ -26,7 +26,7 @@ codeunit 96455 "Data Copy Playbook Tests ori"
     TestPermissions = Disabled;
 
     var
-        CopyLib: Codeunit "Data Copy Test Library ori";
+        CopyLib: Codeunit "Data Copy Tests ori";
         Assert: Codeunit "Library Assert";
         PlaybookLib: Codeunit "Playbook Test Library ori";
         Poll356Tok: Label 'BIFT-356-PB', Locked = true;
@@ -158,7 +158,7 @@ codeunit 96455 "Data Copy Playbook Tests ori"
     procedure AC356_AC5_PlaybookPollsUntilCompleted()
     var
         Mapping: Record "Copy Table Mapping ori";
-        Bound: Codeunit "Data Copy Test Library ori";
+        Bound: Codeunit "Data Copy Tests ori";
         Response: JsonObject;
         JobId: Guid;
         InstanceId: Guid;
@@ -185,7 +185,7 @@ codeunit 96455 "Data Copy Playbook Tests ori"
     procedure AC356_AC5_PlaybookPollTimesOut()
     var
         Mapping: Record "Copy Table Mapping ori";
-        Bound: Codeunit "Data Copy Test Library ori";
+        Bound: Codeunit "Data Copy Tests ori";
         Response: JsonObject;
         JobId: Guid;
         InstanceId: Guid;
@@ -259,7 +259,7 @@ codeunit 96455 "Data Copy Playbook Tests ori"
         Target: Record "Copy Marker Target ori";
         TargetLine: Record "Copy Marker Line Target ori";
         Instance: Record "Playbook Instance ori";
-        Bound: Codeunit "Data Copy Test Library ori";
+        Bound: Codeunit "Data Copy Tests ori";
         Deletes: Codeunit "Copy Delete Registry ori";
         InstanceId: Guid;
     begin
@@ -714,7 +714,7 @@ codeunit 96455 "Data Copy Playbook Tests ori"
         Other: Record "Copy Table Mapping ori";
         Source: Record "Copy Marker Source ori";
         Target: Record "Copy Marker Target ori";
-        Bound: Codeunit "Data Copy Test Library ori";
+        Bound: Codeunit "Data Copy Tests ori";
         Request: JsonObject;
         Response: JsonObject;
     begin

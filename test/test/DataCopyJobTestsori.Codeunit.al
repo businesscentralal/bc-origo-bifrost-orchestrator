@@ -17,7 +17,7 @@ using System.Utilities;
 
 /// <summary>
 /// #356 the 12,000-line job copy and the #262 job-queue copy of one or all mappings.
-/// Shared fixtures and event subscribers: codeunit 96407 "Data Copy Test Library ori".
+/// Shared fixtures and event subscribers: codeunit 96476 "Data Copy Tests ori".
 /// </summary>
 codeunit 96408 "Data Copy Job Tests ori"
 {
@@ -26,7 +26,7 @@ codeunit 96408 "Data Copy Job Tests ori"
     TestPermissions = Disabled;
 
     var
-        CopyLib: Codeunit "Data Copy Test Library ori";
+        CopyLib: Codeunit "Data Copy Tests ori";
         Assert: Codeunit "Library Assert";
 
     /// <summary>AC06: the job queue copies the mapping in Record ID to Process, or every non-manual mapping.</summary>

@@ -17,7 +17,7 @@ using System.Utilities;
 
 /// <summary>
 /// #283 native engine, #285 message types and #357 line samples.
-/// Shared fixtures and event subscribers: codeunit 96407 "Data Copy Test Library ori".
+/// Shared fixtures and event subscribers: codeunit 96476 "Data Copy Tests ori".
 /// </summary>
 codeunit 96459 "Data Copy Native Tests ori"
 {
@@ -26,7 +26,7 @@ codeunit 96459 "Data Copy Native Tests ori"
     TestPermissions = Disabled;
 
     var
-        CopyLib: Codeunit "Data Copy Test Library ori";
+        CopyLib: Codeunit "Data Copy Tests ori";
         Assert: Codeunit "Library Assert";
         PlaybookTok: Label 'BIFT-285-PB', Locked = true;
         EnqueueTemplateTok: Label '{"code":"%1","expectedCount":2,"version":%2}', Locked = true;
@@ -288,7 +288,7 @@ codeunit 96459 "Data Copy Native Tests ori"
         Mapping: Record "Copy Table Mapping ori";
         CopyRun: Record Origo.Bifrost.Orchestrator."Copy Table Run ori";
         Engine: Codeunit "Internal Copy Table ori";
-        Bound: Codeunit "Data Copy Test Library ori";
+        Bound: Codeunit "Data Copy Tests ori";
         EmptyId: Guid;
         JobId: Guid;
     begin
@@ -495,7 +495,7 @@ codeunit 96459 "Data Copy Native Tests ori"
     var
         Mapping: Record "Copy Table Mapping ori";
         Target: Record "Copy Marker Target ori";
-        Bound: Codeunit "Data Copy Test Library ori";
+        Bound: Codeunit "Data Copy Tests ori";
         Task: Codeunit "Copy Table Task ori";
     begin
         CopyLib.NativeSetup(Mapping, 1);
@@ -514,7 +514,7 @@ codeunit 96459 "Data Copy Native Tests ori"
         Mapping: Record "Copy Table Mapping ori";
         Target: Record "Copy Marker Target ori";
         Entry: Record "Job Queue Entry";
-        Bound: Codeunit "Data Copy Test Library ori";
+        Bound: Codeunit "Data Copy Tests ori";
     begin
         CopyLib.NativeSetup(Mapping, 1);
         Entry."Record ID to Process" := Mapping.RecordId();
@@ -610,7 +610,7 @@ codeunit 96459 "Data Copy Native Tests ori"
         Mapping: Record "Copy Table Mapping ori";
         CopyRun: Record Origo.Bifrost.Orchestrator."Copy Table Run ori";
         Target: Record "Copy Marker Target ori";
-        Subscriber: Codeunit "Data Copy Test Library ori";
+        Subscriber: Codeunit "Data Copy Tests ori";
         Engine: Codeunit "Internal Copy Table ori";
         EmptyId: Guid;
     begin
@@ -1066,7 +1066,7 @@ codeunit 96459 "Data Copy Native Tests ori"
     var
         Mapping: Record "Copy Table Mapping ori";
         Target: Record "Copy Marker Target ori";
-        Bound: Codeunit "Data Copy Test Library ori";
+        Bound: Codeunit "Data Copy Tests ori";
         Response: JsonObject;
         Missing: JsonObject;
         RunId: Text;
@@ -1183,7 +1183,7 @@ codeunit 96459 "Data Copy Native Tests ori"
         Mapping: Record "Copy Table Mapping ori";
         Target: Record "Copy Marker Target ori";
         Job: Record "Job Queue Entry";
-        Bound: Codeunit "Data Copy Test Library ori";
+        Bound: Codeunit "Data Copy Tests ori";
         JobsBefore: Integer;
     begin
         CopyLib.MsgSetup(Mapping, 2);
@@ -1433,7 +1433,7 @@ codeunit 96459 "Data Copy Native Tests ori"
         Target: Record "Copy Marker Target ori";
         Job: Record "Job Queue Entry";
         AccessControl: Record "Access Control";
-        Bound: Codeunit "Data Copy Test Library ori";
+        Bound: Codeunit "Data Copy Tests ori";
         Response: JsonObject;
         Missing: JsonObject;
         UserB: Guid;

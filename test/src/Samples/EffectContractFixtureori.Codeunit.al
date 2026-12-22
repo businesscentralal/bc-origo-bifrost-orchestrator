@@ -115,7 +115,7 @@ codeunit 96462 "Effect Contract Fixture ori" implements "Msg Interface ori", "Ms
 
     local procedure InsertExchEntry(DefCode: Code[20]): Integer
     var
-        DataCopy: Codeunit "Data Copy Test Library ori";
+        DataCopy: Codeunit "Data Copy Tests ori";
         EntryNo: Integer;
         LineNo: Integer;
     begin

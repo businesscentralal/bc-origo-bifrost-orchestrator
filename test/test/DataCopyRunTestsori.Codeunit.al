@@ -17,7 +17,7 @@ using System.Utilities;
 
 /// <summary>
 /// Copy Table scenarios (preview, run and setup mode) and #407 FlowField sources.
-/// Shared fixtures and event subscribers: codeunit 96407 "Data Copy Test Library ori".
+/// Shared fixtures and event subscribers: codeunit 96476 "Data Copy Tests ori".
 /// </summary>
 codeunit 96424 "Data Copy Run Tests ori"
 {
@@ -26,7 +26,7 @@ codeunit 96424 "Data Copy Run Tests ori"
     TestPermissions = Disabled;
 
     var
-        CopyLib: Codeunit "Data Copy Test Library ori";
+        CopyLib: Codeunit "Data Copy Tests ori";
         Assert: Codeunit "Library Assert";
         SliceExpectedLbl: Label 'Too many source rows for one foreground run. Narrow the mapping''s source filter to at most 5000 rows, run Orchestrator.CopyMapping.Preview again, then run Orchestrator.CopyMapping.Run in setup mode with that preview''s version and expectedCount. Repeat for each part.', Locked = true;
         SliceIcelandicTok: Label 'Of margar upprunafærslur fyrir eina keyrslu í forgrunni. Þrengdu upprunasíu vörpunarinnar í mest 5000 færslur, keyrðu Orchestrator.CopyMapping.Preview aftur og keyrðu svo Orchestrator.CopyMapping.Run í uppsetningarham með version og expectedCount úr þeirri forskoðun. Endurtaktu fyrir hvern hluta.', Locked = true;
@@ -168,7 +168,7 @@ codeunit 96424 "Data Copy Run Tests ori"
         Mapping: Record "Copy Table Mapping ori";
         Target: Record "Copy Marker Target ori";
         StepLog: Record "Playbook Step Log ori";
-        Bound: Codeunit "Data Copy Test Library ori";
+        Bound: Codeunit "Data Copy Tests ori";
         Lib: Codeunit "Playbook Test Library ori";
         InstanceId: Guid;
         Answer: Text;
@@ -443,7 +443,7 @@ codeunit 96424 "Data Copy Run Tests ori"
         Entry: Record "Job Queue Entry";
         EmptyEntry: Record "Job Queue Entry";
         Engine: Codeunit "Internal Copy Table ori";
-        Bound: Codeunit "Data Copy Test Library ori";
+        Bound: Codeunit "Data Copy Tests ori";
         Languages: List of [Integer];
         LanguageId: Integer;
         SavedLanguage: Integer;
@@ -493,7 +493,7 @@ codeunit 96424 "Data Copy Run Tests ori"
     var
         Mapping: Record "Copy Table Mapping ori";
         TempIssues: Record Origo.Bifrost.Orchestrator."Copy Table Run Issue ori" temporary;
-        Bound: Codeunit "Data Copy Test Library ori";
+        Bound: Codeunit "Data Copy Tests ori";
         Engine: Codeunit "Internal Copy Table ori";
         WouldInsert: Integer;
         WouldModify: Integer;
@@ -512,7 +512,7 @@ codeunit 96424 "Data Copy Run Tests ori"
     var
         Mapping: Record "Copy Table Mapping ori";
         TempIssues: Record Origo.Bifrost.Orchestrator."Copy Table Run Issue ori" temporary;
-        Bound: Codeunit "Data Copy Test Library ori";
+        Bound: Codeunit "Data Copy Tests ori";
         Engine: Codeunit "Internal Copy Table ori";
         WouldInsert: Integer;
         WouldModify: Integer;
@@ -532,7 +532,7 @@ codeunit 96424 "Data Copy Run Tests ori"
         Mapping: Record "Copy Table Mapping ori";
         Target: Record "Copy Marker Target ori";
         CopyRun: Record Origo.Bifrost.Orchestrator."Copy Table Run ori";
-        Bound: Codeunit "Data Copy Test Library ori";
+        Bound: Codeunit "Data Copy Tests ori";
         Engine: Codeunit "Internal Copy Table ori";
         EmptyId: Guid;
     begin
@@ -549,7 +549,7 @@ codeunit 96424 "Data Copy Run Tests ori"
     var
         Mapping: Record "Copy Table Mapping ori";
         CopyRun: Record Origo.Bifrost.Orchestrator."Copy Table Run ori";
-        Bound: Codeunit "Data Copy Test Library ori";
+        Bound: Codeunit "Data Copy Tests ori";
         Engine: Codeunit "Internal Copy Table ori";
         EmptyId: Guid;
     begin
@@ -567,7 +567,7 @@ codeunit 96424 "Data Copy Run Tests ori"
         Mapping: Record "Copy Table Mapping ori";
         CopyRun: Record Origo.Bifrost.Orchestrator."Copy Table Run ori";
         TempIssues: Record Origo.Bifrost.Orchestrator."Copy Table Run Issue ori" temporary;
-        Bound: Codeunit "Data Copy Test Library ori";
+        Bound: Codeunit "Data Copy Tests ori";
         Engine: Codeunit "Internal Copy Table ori";
         EmptyId: Guid;
         WouldInsert: Integer;
@@ -591,7 +591,7 @@ codeunit 96424 "Data Copy Run Tests ori"
         Mapping: Record "Copy Table Mapping ori";
         CopyRun: Record Origo.Bifrost.Orchestrator."Copy Table Run ori";
         TempIssues: Record Origo.Bifrost.Orchestrator."Copy Table Run Issue ori" temporary;
-        Bound: Codeunit "Data Copy Test Library ori";
+        Bound: Codeunit "Data Copy Tests ori";
         Engine: Codeunit "Internal Copy Table ori";
         EmptyId: Guid;
         WouldInsert: Integer;
@@ -614,7 +614,7 @@ codeunit 96424 "Data Copy Run Tests ori"
     var
         Mapping: Record "Copy Table Mapping ori";
         CopyRun: Record Origo.Bifrost.Orchestrator."Copy Table Run ori";
-        Bound: Codeunit "Data Copy Test Library ori";
+        Bound: Codeunit "Data Copy Tests ori";
         Engine: Codeunit "Internal Copy Table ori";
         EmptyId: Guid;
     begin
@@ -634,7 +634,7 @@ codeunit 96424 "Data Copy Run Tests ori"
     var
         Mapping: Record "Copy Table Mapping ori";
         CopyRun: Record Origo.Bifrost.Orchestrator."Copy Table Run ori";
-        Bound: Codeunit "Data Copy Test Library ori";
+        Bound: Codeunit "Data Copy Tests ori";
         Engine: Codeunit "Internal Copy Table ori";
         EmptyId: Guid;
     begin
@@ -653,7 +653,7 @@ codeunit 96424 "Data Copy Run Tests ori"
     procedure Scenario_AC09_RestrictedPreviewResponseNoValues()
     var
         Mapping: Record "Copy Table Mapping ori";
-        Bound: Codeunit "Data Copy Test Library ori";
+        Bound: Codeunit "Data Copy Tests ori";
         Response: JsonObject;
         Text: Text;
     begin
@@ -674,7 +674,7 @@ codeunit 96424 "Data Copy Run Tests ori"
     procedure Scenario_AC10_RestrictedRunResponseNoValues()
     var
         Mapping: Record "Copy Table Mapping ori";
-        Bound: Codeunit "Data Copy Test Library ori";
+        Bound: Codeunit "Data Copy Tests ori";
         Response: JsonObject;
         Text: Text;
     begin
@@ -801,7 +801,7 @@ codeunit 96424 "Data Copy Run Tests ori"
     [Test]
     procedure Scenario_AC05_ClassifierFoundation()
     var
-        Bound: Codeunit "Data Copy Test Library ori";
+        Bound: Codeunit "Data Copy Tests ori";
         Check: Codeunit "Copy Mapping Check ori";
     begin
         Bound.NativeSetPolicyCase(3);
@@ -814,7 +814,7 @@ codeunit 96424 "Data Copy Run Tests ori"
     [Test]
     procedure Scenario_AC06_ProbeFailureFailsClosed()
     var
-        Bound: Codeunit "Data Copy Test Library ori";
+        Bound: Codeunit "Data Copy Tests ori";
         Check: Codeunit "Copy Mapping Check ori";
     begin
         Bound.NativeSetPolicyCase(4);
@@ -828,7 +828,7 @@ codeunit 96424 "Data Copy Run Tests ori"
     [Test]
     procedure Scenario_AC07_ProbeFailureSanitised()
     var
-        Bound: Codeunit "Data Copy Test Library ori";
+        Bound: Codeunit "Data Copy Tests ori";
         Check: Codeunit "Copy Mapping Check ori";
     begin
         Bound.NativeSetPolicyCase(4);
@@ -935,7 +935,7 @@ codeunit 96424 "Data Copy Run Tests ori"
     procedure Scenario_AC15_OpenFilterPreserved()
     var
         Mapping: Record "Copy Table Mapping ori";
-        Bound: Codeunit "Data Copy Test Library ori";
+        Bound: Codeunit "Data Copy Tests ori";
         Response: JsonObject;
     begin
         CopyLib.Z4StoredFilter(Mapping, 'No.');
@@ -1003,7 +1003,7 @@ codeunit 96424 "Data Copy Run Tests ori"
     procedure Scenario_AC29_TrialInsertNoRow()
     var
         Target: Record "Copy Marker Target ori";
-        Bound: Codeunit "Data Copy Test Library ori";
+        Bound: Codeunit "Data Copy Tests ori";
     begin
         CopyLib.TrialPreview(false, Bound);
         Assert.AreEqual(0, Target.Count(), 'Trial inserts no row');
@@ -1014,7 +1014,7 @@ codeunit 96424 "Data Copy Run Tests ori"
     [Test]
     procedure Scenario_AC30_TrialNoInsertTrigger()
     var
-        Bound: Codeunit "Data Copy Test Library ori";
+        Bound: Codeunit "Data Copy Tests ori";
     begin
         CopyLib.TrialPreview(false, Bound);
         Assert.AreEqual(0, Bound.TrialInserts(), 'Trial fires no OnBeforeInsert');
@@ -1025,7 +1025,7 @@ codeunit 96424 "Data Copy Run Tests ori"
     [Test]
     procedure Scenario_AC31_TrialNoModifyTrigger()
     var
-        Bound: Codeunit "Data Copy Test Library ori";
+        Bound: Codeunit "Data Copy Tests ori";
     begin
         CopyLib.TrialPreview(true, Bound);
         Assert.AreEqual(0, Bound.TrialModifies(), 'Trial fires no OnBeforeModify');
@@ -1037,7 +1037,7 @@ codeunit 96424 "Data Copy Run Tests ori"
     procedure Scenario_AC32_TrialModifyNoChange()
     var
         Target: Record "Copy Marker Target ori";
-        Bound: Codeunit "Data Copy Test Library ori";
+        Bound: Codeunit "Data Copy Tests ori";
     begin
         CopyLib.TrialPreview(true, Bound);
         Target.Get(1);
@@ -1050,7 +1050,7 @@ codeunit 96424 "Data Copy Run Tests ori"
     [Test]
     procedure Scenario_AC33_TrialNoValidation()
     var
-        Bound: Codeunit "Data Copy Test Library ori";
+        Bound: Codeunit "Data Copy Tests ori";
     begin
         CopyLib.TrialPreview(false, Bound);
         Assert.AreEqual(0, Bound.TrialValidates(), 'Trial fires no OnBeforeValidate');

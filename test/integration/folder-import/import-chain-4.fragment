@@ -225,7 +225,7 @@
         Playbook: Record "Playbook ori";
         Step: Record "Playbook Step ori";
         Target: Record "Copy Exch Target ori";
-        DataCopy: Codeunit "Data Copy Test Library ori";
+        DataCopy: Codeunit "Data Copy Tests ori";
         State: Codeunit "Storage Mock State";
         External: Codeunit "Storage External 282 ori";
         Staging: Codeunit "Blob Staging ori";

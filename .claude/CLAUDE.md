@@ -46,8 +46,8 @@ Tests: 96400-96499 (moved 2026-09-05 from the originally proposed 96300-96399: t
 - #273: pageextension 10035538 `Overview Orchestrator ori`; test codeunit 96467 `Overview Navigation Tests ori`.
 - #268: test codeunit 96463 `Table Data Nav Tests ori`.
 - #266: its tests (`AC01`/`AC02` Copy Mapping indentation) are in 96463 since #422.
-- #422 (split of 96476): test library 96407 `Data Copy Test Library ori` (manual subscribers, no tests); test codeunits 96476 `Data Copy Tests ori` (Data Exchange source), 96408 `Data Copy Job Tests ori`, 96424 `Data Copy Run Tests ori`, 96455 `Data Copy Playbook Tests ori`, 96459 `Data Copy Native Tests ori`, 96470 `Data Copy Read Tests ori`, 96475 `Data Copy Atomic Tests ori`. Keep each under 120 s in CI. Older notes saying "tests in 96476" now mean one of these.
-- Codeunit ids in 96400-96499 are all in use. The list of free numbers below covers other object types only if the sources confirm it; the sources are authoritative.
+- #422 (split of 96476): test codeunits 96476 `Data Copy Tests ori` (Data Exchange source, plus the shared fixtures and manual subscribers), 96408 `Data Copy Job Tests ori`, 96424 `Data Copy Run Tests ori`, 96455 `Data Copy Playbook Tests ori`, 96459 `Data Copy Native Tests ori`, 96470 `Data Copy Read Tests ori`, 96475 `Data Copy Atomic Tests ori`. Keep each under 120 s in CI. Older notes saying "tests in 96476" now mean one of these.
+- Codeunit 96407 is free; the other ids in 96400-96499 are in use. The list of free numbers below covers other object types only if the sources confirm it; the sources are authoritative.
   (96403 = codeunit `Orchestr Secret Tests`, added 2026-09-06; 96404 = codeunit `Test Upgrade`;
   96423 = codeunit `Orchestr Registration Tests`, added 2026-09-07; `Report Layout Msg Tests` moved into 96458;
   96425 = `App Takeover Tests`; 96426 = `App Takeover Probe Tests` (#21); 96428 = `Data Records Hint Tests` (#19);

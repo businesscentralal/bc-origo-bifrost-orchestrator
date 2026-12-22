@@ -17,7 +17,7 @@ using System.Utilities;
 
 /// <summary>
 /// #262 mapping and copy basics, #301, #379 read growth and #414 batch boundaries.
-/// Shared fixtures and event subscribers: codeunit 96407 "Data Copy Test Library ori".
+/// Shared fixtures and event subscribers: codeunit 96476 "Data Copy Tests ori".
 /// </summary>
 codeunit 96470 "Data Copy Read Tests ori"
 {
@@ -26,7 +26,7 @@ codeunit 96470 "Data Copy Read Tests ori"
     TestPermissions = Disabled;
 
     var
-        CopyLib: Codeunit "Data Copy Test Library ori";
+        CopyLib: Codeunit "Data Copy Tests ori";
         Assert: Codeunit "Library Assert";
         BaselineErrorSummary379Lbl: Label 'Conversion/1/1/3 ', Comment = 'Issue code/target field/source field/count at the 3482aa4 reader', Locked = true;
         ReadCounts379Lbl: Label 'count pass %1/%2, statements %3/%4, rows read %5/%6 (200/2,000 lines)', Locked = true;

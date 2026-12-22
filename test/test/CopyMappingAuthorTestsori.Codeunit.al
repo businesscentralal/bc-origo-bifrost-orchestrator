@@ -1344,7 +1344,7 @@ codeunit 96474 "Copy Mapping Author Tests ori"
         Second: Record "Copy Table Mapping ori";
         Bad: Record "Copy Table Mapping ori";
         Rule: Record "Copy Field Rule ori";
-        Fixture: Codeunit "Data Copy Test Library ori";
+        Fixture: Codeunit "Data Copy Tests ori";
         MappingCheck: Codeunit "Copy Mapping Check ori";
     begin
         Fixture.ExchCleanup();
