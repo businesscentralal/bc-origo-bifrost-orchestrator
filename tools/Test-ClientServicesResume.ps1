@@ -388,7 +388,8 @@ try {
                 function GetDT {
                     param($val)
                     if ($script:failAfterResult) { throw 'ClientSession State is InError (Wait time 0 seconds)' }
-                    [datetime]::Parse($val)
+                    if ($val -is [datetime]) { $val }
+                    else { [datetime]::Parse($val) }
                 }
                 $script:upstreamAttempt = 1; $script:upstreamIndex = 0; $script:upstreamJson = ''
                 $script:upstreamRan = @()
