@@ -1,0 +1,905 @@
+namespace Origo.Bifrost.Orchestrator.Test;
+
+using Microsoft.Purchases.Payables;
+using Microsoft.Sales.Customer;
+using Microsoft.Sales.Receivables;
+using Origo.Bifrost;
+using Origo.Bifrost.Orchestrator;
+using System.Diagnostics;
+using System.Environment;
+using System.IO;
+using System.TestLibraries.Utilities;
+using System.Threading;
+using System.Upgrade;
+using System.Reflection;
+using System.Security.AccessControl;
+using System.Utilities;
+
+/// <summary>
+/// #356 Copy Table playbook polling and #384 posting-group copy.
+/// Shared fixtures and event subscribers: codeunit 96407 "Data Copy Test Library ori".
+/// </summary>
+codeunit 96455 "Data Copy Playbook Tests ori"
+{
+    Subtype = Test;
+    RequiredTestIsolation = Disabled;
+    TestPermissions = Disabled;
+
+    var
+        CopyLib: Codeunit "Data Copy Test Library ori";
+        Assert: Codeunit "Library Assert";
+        PlaybookLib: Codeunit "Playbook Test Library ori";
+        Poll356Tok: Label 'BIFT-356-PB', Locked = true;
+
+    /// <summary>#356 AC2: the same job with one bad row ends Failed with nothing written; CopyRun.Get by jobQueueEntryId shows Failed and the aggregate issue.</summary>
+    [Test]
+    procedure AC356_AC2_BadRowFailedNothingWritten()
+    var
+        Mapping: Record "Copy Table Mapping ori";
+        Target: Record "Copy Exch Target ori";
+        Job: Record "Job Queue Entry";
+        Response: JsonObject;
+        RunItem: JsonObject;
+        Issues: JsonToken;
+        JobId: Guid;
+        EntryA: Integer;
+        EntryB: Integer;
+        Matched: Integer;
+    begin
+        // [GIVEN] entry A whose third line does not fit the Code[20] key of the target
+        CopyLib.Exch354Setup(Mapping, EntryA, EntryB, 'X356-D', 'X356-E');
+        CopyLib.ExchField(EntryA, 'LINE', 3, 1, '', '', 'X356-BAD-' + PadStr('', 40, 'Z'));
+        Commit();
+        Response := CopyLib.MsgDispatch("Message Type ori"::"Orchestrator.CopyMapping.Preview", CopyLib.Exch354Request(Mapping, EntryA, -1, 0));
+        Matched := CopyLib.SourceMatched356(Response);
+        JobId := CopyLib.Enqueue356(Mapping, EntryA, Matched, CopyLib.MsgGetInt(Response, 'version'), true);
+        Job.Get(JobId);
+        // [WHEN] the job runs
+        if Codeunit.Run(Codeunit::"Copy Table Job Queue ori", Job) then;
+        ClearLastError();
+        // [THEN] Failed, nothing written, and the aggregate issue is reported
+        Response := CopyLib.MsgDispatch("Message Type ori"::"Orchestrator.CopyRun.Get", CopyLib.JobRequest356(JobId, 0));
+        CopyLib.MsgAssertSuccess(Response);
+        Assert.AreEqual('Failed', CopyLib.MsgGetText(Response, 'runStatus'), 'Failed');
+        Assert.IsTrue(CopyLib.MsgGetBool(Response, 'stopPolling'), 'Failed stops polling');
+        RunItem := CopyLib.FirstRun356(Response);
+        Assert.AreNotEqual('None', CopyLib.MsgGetText(RunItem, 'issueCode'), 'Aggregate issue code');
+        Assert.IsTrue(RunItem.Get('issues', Issues), 'issues present');
+        Assert.IsTrue(Issues.AsArray().Count() > 0, 'At least one aggregate issue');
+        Assert.AreEqual(0, CopyLib.MsgGetInt(RunItem, 'inserted'), 'Nothing counted as inserted');
+        Assert.IsTrue(Target.IsEmpty(), 'Nothing written');
+        CopyLib.Cleanup356(JobId);
+    end;
+
+    /// <summary>#356 ruling 7832189086 point 1a/3: a job refused at start (no run row) answers Failed with the code from its ORI-COPY prefix; unknown text answers Failed; the error text is never returned.</summary>
+    [Test]
+    procedure AC356_StartRefusalFromJobError()
+    var
+        Mapping: Record "Copy Table Mapping ori";
+        Setup: Record "Scheduler Setup ori";
+        Target: Record "Copy Exch Target ori";
+        Job: Record "Job Queue Entry";
+        Response: JsonObject;
+        RunItem: JsonObject;
+        Written: Text;
+        JobId: Guid;
+        EntryA: Integer;
+        EntryB: Integer;
+        PreviousLimit: Integer;
+    begin
+        // [GIVEN] a queued two-row job and an Atomic Max Rows lowered to 1 after Enqueue (own tenant only, restored below)
+        CopyLib.Exch354Setup(Mapping, EntryA, EntryB, 'X356-F', 'X356-G');
+        Commit();
+        Response := CopyLib.MsgDispatch("Message Type ori"::"Orchestrator.CopyMapping.Preview", CopyLib.Exch354Request(Mapping, EntryA, -1, 0));
+        JobId := CopyLib.Enqueue356(Mapping, EntryA, 2, CopyLib.MsgGetInt(Response, 'version'), true);
+        Setup.Get();
+        PreviousLimit := Setup."Atomic Max Rows";
+        Setup."Atomic Max Rows" := 1;
+        Setup.Modify();
+        Commit();
+        // [WHEN] the job is refused at start and the Job Queue records the error
+        Job.Get(JobId);
+        Assert.IsFalse(Codeunit.Run(Codeunit::"Copy Table Job Queue ori", Job), 'Job refused');
+        Assert.IsTrue(GetLastErrorText().StartsWith('ORI-COPY-AtomicLimit'), 'AtomicLimit: ' + GetLastErrorText());
+        Job.Get(JobId);
+        Job.Status := Job.Status::Error;
+        Job."Error Message" := CopyStr(GetLastErrorText(), 1, MaxStrLen(Job."Error Message"));
+        Job.Modify();
+        ClearLastError();
+        Setup.Get();
+        Setup."Atomic Max Rows" := PreviousLimit;
+        Setup.Modify();
+        Commit();
+        // [THEN] Failed / AtomicLimit, terminal, nothing written
+        Response := CopyLib.MsgDispatch("Message Type ori"::"Orchestrator.CopyRun.Get", CopyLib.JobRequest356(JobId, -1));
+        CopyLib.MsgAssertSuccess(Response);
+        Assert.AreEqual('Failed', CopyLib.MsgGetText(Response, 'runStatus'), 'Failed');
+        Assert.IsTrue(CopyLib.MsgGetBool(Response, 'terminal'), 'terminal');
+        RunItem := CopyLib.FirstRun356(Response);
+        Assert.AreEqual('AtomicLimit', CopyLib.MsgGetText(RunItem, 'issueCode'), 'Issue from the ORI-COPY prefix');
+        Assert.IsTrue(Target.IsEmpty(), 'Nothing written');
+        // Unknown error text maps to Failed and is not echoed
+        Job.Get(JobId);
+        Job."Error Message" := 'X356 secret value text';
+        Job.Modify();
+        Commit();
+        Response := CopyLib.MsgDispatch("Message Type ori"::"Orchestrator.CopyRun.Get", CopyLib.JobRequest356(JobId, -1));
+        RunItem := CopyLib.FirstRun356(Response);
+        Assert.AreEqual('Failed', CopyLib.MsgGetText(RunItem, 'issueCode'), 'Unknown text is Failed');
+        Response.WriteTo(Written);
+        Assert.IsFalse(Written.Contains('X356 secret'), 'Error text never returned');
+        CopyLib.Cleanup356(JobId);
+    end;
+
+    /// <summary>#356 ruling 7832189086 points 1-2: jobQueueEntryId is exclusive; wait parameters need jobQueueEntryId or runId and stay in range; an unknown or foreign entry is NotFound.</summary>
+    [Test]
+    procedure AC356_InvalidAndNotFound()
+    var
+        Request: JsonObject;
+        Response: JsonObject;
+    begin
+        Assert.IsTrue(Request.ReadFrom('{"jobQueueEntryId":"' + Format(CreateGuid(), 0, 4) + '","runId":"' + Format(CreateGuid(), 0, 4) + '"}'), 'json');
+        Assert.AreEqual('InvalidParameter', CopyLib.MsgGetText(CopyLib.MsgDispatch("Message Type ori"::"Orchestrator.CopyRun.Get", Request), 'code'), 'jobQueueEntryId + runId');
+        Assert.IsTrue(Request.ReadFrom('{"jobQueueEntryId":"' + Format(CreateGuid(), 0, 4) + '","code":"X356","last":1}'), 'json');
+        Assert.AreEqual('InvalidParameter', CopyLib.MsgGetText(CopyLib.MsgDispatch("Message Type ori"::"Orchestrator.CopyRun.Get", Request), 'code'), 'jobQueueEntryId + code/last');
+        Assert.IsTrue(Request.ReadFrom('{"code":"X356","waitSeconds":5}'), 'json');
+        Assert.AreEqual('InvalidParameter', CopyLib.MsgGetText(CopyLib.MsgDispatch("Message Type ori"::"Orchestrator.CopyRun.Get", Request), 'code'), 'waitSeconds with code');
+        Assert.IsTrue(Request.ReadFrom('{"jobQueueEntryId":"' + Format(CreateGuid(), 0, 4) + '","waitSeconds":61}'), 'json');
+        Assert.AreEqual('InvalidParameter', CopyLib.MsgGetText(CopyLib.MsgDispatch("Message Type ori"::"Orchestrator.CopyRun.Get", Request), 'code'), 'waitSeconds 61');
+        Assert.IsTrue(Request.ReadFrom('{"jobQueueEntryId":"' + Format(CreateGuid(), 0, 4) + '","maxWaitMinutes":0}'), 'json');
+        Assert.AreEqual('InvalidParameter', CopyLib.MsgGetText(CopyLib.MsgDispatch("Message Type ori"::"Orchestrator.CopyRun.Get", Request), 'code'), 'maxWaitMinutes 0');
+        Assert.IsTrue(Request.ReadFrom('{"jobQueueEntryId":"' + Format(CreateGuid(), 0, 4) + '"}'), 'json');
+        Response := CopyLib.MsgDispatch("Message Type ori"::"Orchestrator.CopyRun.Get", Request);
+        Assert.AreEqual('RecordNotFound', CopyLib.MsgGetText(Response, 'code'), 'Unknown entry is NotFound');
+    end;
+
+    /// <summary>#356 AC5 / ruling 7832189086 point 2: the whole playbook chain. Step 10 Enqueue (Commit After Step on) feeds its jobQueueEntryId to step 20, a Check step on CopyRun.Get(waitSeconds) whose failure path returns to itself until stopPolling, then step 30 branches on runStatus. The tenant scheduler never sees the entry (ruling point 6); the copy job runs in its own background session, so the poll waits for another session to finish it.</summary>
+    [Test]
+    procedure AC356_AC5_PlaybookPollsUntilCompleted()
+    var
+        Mapping: Record "Copy Table Mapping ori";
+        Bound: Codeunit "Data Copy Test Library ori";
+        Response: JsonObject;
+        JobId: Guid;
+        InstanceId: Guid;
+        EntryA: Integer;
+        EntryB: Integer;
+    begin
+        CopyLib.Exch354Setup(Mapping, EntryA, EntryB, 'X356-H', 'X356-I');
+        Commit();
+        Response := CopyLib.MsgDispatch("Message Type ori"::"Orchestrator.CopyMapping.Preview", CopyLib.Exch354Request(Mapping, EntryA, -1, 0));
+        Bound.Job356Set(true);
+        BindSubscription(Bound);
+        CopyLib.ChainPlaybook356(Mapping, EntryA, CopyLib.MsgGetInt(Response, 'version'), 1, 'Completed', InstanceId);
+        UnbindSubscription(Bound);
+        JobId := Bound.Job356Get();
+        Bound.Job356WaitForSession();
+        CopyLib.AssertChain356(InstanceId, JobId);
+        CopyLib.AssertBranch356(InstanceId, 'Completed', false);
+        PlaybookLib.Cleanup(Poll356Tok);
+        CopyLib.Cleanup356(JobId);
+    end;
+
+    /// <summary>#356 AC5 / ruling 7832189086 point 2: the poll loop is bounded in the product. The same playbook chain on a job the scheduler never picks up loops on the Check step until maxWaitMinutes has passed, then stopPolling with timedOut and a truthful Queued.</summary>
+    [Test]
+    procedure AC356_AC5_PlaybookPollTimesOut()
+    var
+        Mapping: Record "Copy Table Mapping ori";
+        Bound: Codeunit "Data Copy Test Library ori";
+        Response: JsonObject;
+        JobId: Guid;
+        InstanceId: Guid;
+        EntryA: Integer;
+        EntryB: Integer;
+    begin
+        CopyLib.Exch354Setup(Mapping, EntryA, EntryB, 'X356-J', 'X356-K');
+        Commit();
+        Response := CopyLib.MsgDispatch("Message Type ori"::"Orchestrator.CopyMapping.Preview", CopyLib.Exch354Request(Mapping, EntryA, -1, 0));
+        Bound.Job356Set(false);
+        BindSubscription(Bound);
+        CopyLib.ChainPlaybook356(Mapping, EntryA, CopyLib.MsgGetInt(Response, 'version'), 1, 'Queued', InstanceId);
+        UnbindSubscription(Bound);
+        JobId := Bound.Job356Get();
+        CopyLib.AssertChain356(InstanceId, JobId);
+        CopyLib.AssertBranch356(InstanceId, 'Queued', true);
+        PlaybookLib.Cleanup(Poll356Tok);
+        CopyLib.Cleanup356(JobId);
+    end;
+
+    /// <summary>#356 MCP check cleanup on the own tenant: removes the M356 Data Exchange fixture (definition, two entries), its mapping, runs, jobs and target rows.</summary>
+    [Test]
+    procedure AC356_McpCleanup()
+    var
+        Mapping: Record "Copy Table Mapping ori";
+        Entry: Record "Job Queue Entry";
+        DataExch: Record "Data Exch.";
+        DataExchField: Record "Data Exch. Field";
+        DataExchDef: Record "Data Exch. Def";
+        LineDef: Record "Data Exch. Line Def";
+        ColumnDef: Record "Data Exch. Column Def";
+    begin
+        Mapping.SetRange(Code, 'M356');
+        if Mapping.FindFirst() then begin
+            Entry.SetRange("Object ID to Run", Codeunit::"Copy Table Job Queue ori");
+            Entry.SetRange("Record ID to Process", Mapping.RecordId());
+            if Entry.FindSet(true) then
+                repeat
+                    Entry.SetStatus(Entry.Status::"On Hold");
+                    Entry.Delete(true);
+                until Entry.Next() = 0;
+        end;
+        CopyLib.ExchCleanup();
+        DataExch.SetRange("Data Exch. Def Code", 'M356');
+        if DataExch.FindSet() then
+            repeat
+                DataExchField.SetRange("Data Exch. No.", DataExch."Entry No.");
+                DataExchField.DeleteAll();
+            until DataExch.Next() = 0;
+        DataExch.DeleteAll(true);
+        ColumnDef.SetRange("Data Exch. Def Code", 'M356');
+        ColumnDef.DeleteAll();
+        LineDef.SetRange("Data Exch. Def Code", 'M356');
+        LineDef.DeleteAll();
+        DataExchDef.SetRange(Code, 'M356');
+        DataExchDef.DeleteAll();
+        Commit();
+        Assert.IsTrue(DataExchDef.IsEmpty(), 'M356 fixture removed');
+    end;
+
+    // #384 posting regressions extend this codeunit because every test codeunit ID is allocated.
+
+    /// <summary>AC1/AC3: header and child copies finish before reverse-order deletes, with the posting parameter and real triggers.</summary>
+    [Test]
+    procedure AC384_AC1_GroupCopiesThenDeletesChildrenFirst()
+    var
+        Header: Record "Copy Table Mapping ori";
+        Lines: Record "Copy Table Mapping ori";
+        Source: Record "Copy Marker Source ori";
+        SourceLine: Record "Copy Marker Line Source ori";
+        Target: Record "Copy Marker Target ori";
+        TargetLine: Record "Copy Marker Line Target ori";
+        Instance: Record "Playbook Instance ori";
+        Bound: Codeunit "Data Copy Test Library ori";
+        Deletes: Codeunit "Copy Delete Registry ori";
+        InstanceId: Guid;
+    begin
+        CopyLib.PostingSetup384(Header, Lines, true);
+        CopyLib.PostingGroup384(Header, Lines, 'POST384');
+        Bound.PostingConfigure384(Header.ID, 0);
+        BindSubscription(Bound);
+        PlaybookLib.RunPlaybook('BIFT-384', InstanceId);
+        UnbindSubscription(Bound);
+        Assert.IsFalse(Deletes.IsActive(), 'Registry cleared after group commit');
+        Instance.Get(InstanceId);
+        Assert.AreEqual(Instance.Status::Completed, Instance.Status, 'Posting group completes');
+        Target.Get(1);
+        TargetLine.Get(1);
+        Assert.AreEqual('POST384', Target.Value, 'Header parameter');
+        Assert.AreEqual('POST384', TargetLine.Value, 'Line parameter');
+        Assert.IsTrue(Target.Validated, 'Header field Validate ran');
+        Assert.AreEqual(1, Target."Insert Marker", 'Insert trigger ran');
+        Assert.IsFalse(Source.Get(1), 'Copied header deleted');
+        Assert.IsFalse(SourceLine.Get(1), 'Copied child deleted');
+        Assert.IsTrue(Source.Get(99), 'Filtered-out header remains');
+        Assert.IsTrue(SourceLine.Get(99), 'Filtered-out child remains');
+        Assert.AreEqual(2, Bound.PostingGetDeleted384(), 'Both delete triggers ran; parent cascade saw no copied child');
+        Assert.IsTrue(Bound.PostingGetObserved384(), 'Line copy observed its source parent before group deletions');
+        CopyLib.PostingCleanup384();
+    end;
+
+    /// <summary>AC2: a real Validate error in the second member rolls back every target and every deferred deletion.</summary>
+    [Test]
+    procedure AC384_AC2_SecondMemberValidationRollsBack()
+    var
+        Header: Record "Copy Table Mapping ori";
+        Lines: Record "Copy Table Mapping ori";
+        Source: Record "Copy Marker Source ori";
+        SourceLine: Record "Copy Marker Line Source ori";
+        Target: Record "Copy Marker Target ori";
+        TargetLine: Record "Copy Marker Line Target ori";
+        Instance: Record "Playbook Instance ori";
+        StepLog: Record "Playbook Step Log ori";
+        InstanceId: Guid;
+        Text: Text;
+    begin
+        CopyLib.PostingSetup384(Header, Lines, true);
+        CopyLib.PostingGroup384(Header, Lines, 'ZX-LEAK-VALIDATE384');
+        PlaybookLib.RunPlaybook('BIFT-384', InstanceId);
+        Instance.Get(InstanceId);
+        Assert.AreEqual(Instance.Status::Failed, Instance.Status, 'Second Validate fails group');
+        Assert.IsTrue(Target.IsEmpty(), 'Header target rolled back');
+        Assert.IsTrue(TargetLine.IsEmpty(), 'Line target rolled back');
+        Assert.IsTrue(Source.Get(1), 'Source header remains');
+        Assert.IsTrue(SourceLine.Get(1), 'Source line remains');
+        StepLog.SetRange("Instance ID", InstanceId);
+        StepLog.SetRange("Step No.", 20);
+        Assert.IsTrue(StepLog.FindFirst(), 'Failing member logged after rollback');
+        Text := StepLog."Error Text";
+        Assert.IsTrue(Text.Contains('Validation'), 'Coded Validate issue');
+        Assert.IsFalse(Text.Contains('ZX-LEAK'), 'No subscriber text or parameter value');
+        CopyLib.PostingCleanup384();
+    end;
+
+    /// <summary>AC3: existing primary key modifies with Validate and modify trigger, then the source is deleted.</summary>
+    [Test]
+    procedure AC384_AC3_DirectRunModifiesAndDeletes()
+    var
+        Mapping: Record "Copy Table Mapping ori";
+        Other: Record "Copy Table Mapping ori";
+        Source: Record "Copy Marker Source ori";
+        Target: Record "Copy Marker Target ori";
+        Request: JsonObject;
+        Response: JsonObject;
+    begin
+        CopyLib.PostingSetup384(Mapping, Other, false);
+        Target."No." := 1;
+        Target.Value := 'old';
+        Target.Insert(false);
+        Commit();
+        Request := CopyLib.PostingRequest384(Mapping, 'postingNo', 'POST384');
+        Response := CopyLib.MsgDispatch("Message Type ori"::"Orchestrator.CopyMapping.Run", Request);
+        CopyLib.MsgAssertSuccess(Response);
+        Target.Get(1);
+        Assert.AreEqual('POST384', Target.Value, 'Existing target receives parameter');
+        Assert.IsTrue(Target.Validated, 'Validate ran');
+        Assert.AreEqual(1, Target."Modify Marker", 'Modify trigger ran');
+        Assert.IsFalse(Source.Get(1), 'Direct atomic run deletes copied source');
+        CopyLib.PostingCleanup384();
+    end;
+
+    /// <summary>AC4: same-transaction mutation and deletion are detected by SystemRowVersion/existence and roll back.</summary>
+    [Test]
+    procedure AC384_AC4_SourceChangedRollsBack()
+    var
+        Mode: Integer;
+    begin
+        for Mode := 1 to 2 do
+            CopyLib.PostingSourceChanged384(Mode);
+    end;
+
+    /// <summary>AC4/AC6: weak isolation and non-atomic deletion are refused at save and raw run boundaries.</summary>
+    [Test]
+    procedure AC384_AC4_WeakerIsolationRefused()
+    var
+        Mapping: Record "Copy Table Mapping ori";
+        Other: Record "Copy Table Mapping ori";
+        Response: JsonObject;
+        Request: JsonObject;
+    begin
+        CopyLib.PostingSetup384(Mapping, Other, false);
+        Mapping."Source Read Isolation" := Mapping."Source Read Isolation"::ReadCommitted;
+        asserterror Mapping.Modify(true);
+        Assert.ExpectedError('DeleteSourceNotAllowed');
+        Mapping.Get(Mapping.ID);
+        Mapping.Atomic := false;
+        asserterror Mapping.Modify(true);
+        Assert.ExpectedError('DeleteSourceNotAllowed');
+        Mapping.Get(Mapping.ID);
+        Mapping."Source Read Isolation" := Mapping."Source Read Isolation"::RepeatableRead;
+        Mapping.Modify(false);
+        Commit();
+        Request := CopyLib.PostingRequest384(Mapping, 'postingNo', 'POST384');
+        Response := CopyLib.MsgDispatch("Message Type ori"::"Orchestrator.CopyMapping.Run", Request);
+        CopyLib.MsgAssertRefused(Response, 'DeleteSourceNotAllowed');
+        Mapping.Get(Mapping.ID);
+        Mapping."Source Read Isolation" := Mapping."Source Read Isolation"::Default;
+        Mapping.Modify(false);
+        Commit();
+        CopyLib.PostingCleanup384();
+    end;
+
+    /// <summary>AC5: missing, unknown, nested, duplicate-case and wrong types refuse by name before any target write.</summary>
+    [Test]
+    procedure AC384_AC5_ParameterContract()
+    var
+        Mapping: Record "Copy Table Mapping ori";
+        Other: Record "Copy Table Mapping ori";
+        Target: Record "Copy Marker Target ori";
+        Request: JsonObject;
+        Parameters: JsonObject;
+        Response: JsonObject;
+        Nested: JsonObject;
+    begin
+        CopyLib.PostingSetup384(Mapping, Other, false);
+        Request := CopyLib.MsgConfirm(Mapping, 1);
+        Response := CopyLib.MsgDispatch("Message Type ori"::"Orchestrator.CopyMapping.Run", Request);
+        CopyLib.MsgAssertRefused(Response, 'ParameterMissing');
+        CopyLib.MsgAssertRefused(Response, 'postingNo');
+        Request := CopyLib.PostingRequest384(Mapping, 'unused', 'ZX-SECRET384');
+        Response := CopyLib.MsgDispatch("Message Type ori"::"Orchestrator.CopyMapping.Run", Request);
+        CopyLib.MsgAssertRefused(Response, 'ParameterUnknown');
+        Parameters.Add('postingNo', 42);
+        Request.Replace('parameters', Parameters);
+        Response := CopyLib.MsgDispatch("Message Type ori"::"Orchestrator.CopyMapping.Run", Request);
+        CopyLib.MsgAssertRefused(Response, 'ParameterType');
+        Clear(Parameters);
+        Parameters.Add('postingNo', 'ZX-SECRET384');
+        Parameters.Add('POSTINGNO', 'ZX-SECRET384');
+        Request.Replace('parameters', Parameters);
+        Response := CopyLib.MsgDispatch("Message Type ori"::"Orchestrator.CopyMapping.Run", Request);
+        CopyLib.MsgAssertRefused(Response, 'ParameterUnknown');
+        Clear(Parameters);
+        Nested.Add('value', 'ZX-SECRET384');
+        Parameters.Add('postingNo', Nested);
+        Request.Replace('parameters', Parameters);
+        Response := CopyLib.MsgDispatch("Message Type ori"::"Orchestrator.CopyMapping.Run", Request);
+        CopyLib.MsgAssertRefused(Response, 'ParameterType');
+        Assert.IsTrue(Target.IsEmpty(), 'No target writes from any invalid parameter');
+        Request := CopyLib.PostingRequest384(Mapping, 'POSTINGNO', 'POST384');
+        Response := CopyLib.MsgDispatch("Message Type ori"::"Orchestrator.CopyMapping.Run", Request);
+        CopyLib.MsgAssertSuccess(Response);
+        Target.Get(1);
+        Assert.AreEqual('POST384', Target.Value, 'Case-insensitive parameter');
+        CopyLib.PostingCleanup384();
+    end;
+
+    /// <summary>AC6: Preview reports deletion scope without deleting, and Enqueue/Omit Commit without an owner refuse.</summary>
+    [Test]
+    procedure AC384_AC6_PreviewAndQueueRefusals()
+    var
+        Mapping: Record "Copy Table Mapping ori";
+        Other: Record "Copy Table Mapping ori";
+        Source: Record "Copy Marker Source ori";
+        Target: Record "Copy Marker Target ori";
+        Request: JsonObject;
+        Response: JsonObject;
+        Value: JsonToken;
+    begin
+        CopyLib.PostingSetup384(Mapping, Other, false);
+        Request := CopyLib.PostingRequest384(Mapping, 'postingNo', 'POST384');
+        Request.Add('level', 'trial');
+        Response := CopyLib.MsgDispatch("Message Type ori"::"Orchestrator.CopyMapping.Preview", Request);
+        CopyLib.MsgAssertSuccess(Response);
+        Assert.IsTrue(Response.Get('wouldDelete', Value), 'wouldDelete exists');
+        Assert.AreEqual(1, Value.AsValue().AsInteger(), 'Deletion count uses expectedCount scope');
+        Assert.IsTrue(Source.Get(1), 'Preview preserves source');
+        Assert.IsTrue(Target.IsEmpty(), 'Preview does not write');
+        Request := CopyLib.MsgConfirm(Mapping, 1);
+        Response := CopyLib.MsgDispatch("Message Type ori"::"Orchestrator.CopyMapping.Enqueue", Request);
+        CopyLib.MsgAssertRefused(Response, 'DeleteSourceNotAllowed');
+        Request := CopyLib.PostingRequest384(Mapping, 'postingNo', 'POST384');
+        Response := CopyLib.MsgDispatchOmit("Message Type ori"::"Orchestrator.CopyMapping.Run", Request);
+        CopyLib.MsgAssertRefused(Response, 'DeleteSourceNotAllowed');
+        CopyLib.PostingCleanup384();
+    end;
+
+    /// <summary>AC6 (ruling 7849599866): Preview of a deleting mapping refuses AtomicLimit at every level, like Run.</summary>
+    [Test]
+    procedure AC384_AC6_PreviewAtomicLimit()
+    var
+        Mapping: Record "Copy Table Mapping ori";
+        Other: Record "Copy Table Mapping ori";
+        Setup: Record "Scheduler Setup ori";
+        Source: Record "Copy Marker Source ori";
+        Target: Record "Copy Marker Target ori";
+        SourceRef: RecordRef;
+        Request: JsonObject;
+        Response: JsonObject;
+        Levels: List of [Text];
+        Level: Text;
+        PreviousLimit: Integer;
+    begin
+        CopyLib.PostingSetup384(Mapping, Other, false);
+        Levels.Add('schema');
+        Levels.Add('simulate');
+        Levels.Add('trial');
+        CopyLib.CreateMapping(Mapping, Database::"Copy Marker Source ori", Database::"Copy Marker Target ori", 0, false);
+        Mapping.Code := 'BIFT-384-U';
+        Mapping.Atomic := true;
+        Mapping."Delete Source After Copy" := true;
+        Mapping.Modify(true);
+        CopyLib.PostingParameterRule384(Mapping);
+        Mapping.GetRecRefWithFilters(SourceRef);
+        Assert.AreEqual(2, SourceRef.Count(), 'Unfiltered source is two rows');
+        Setup.Get();
+        PreviousLimit := Setup."Atomic Max Rows";
+        Setup."Atomic Max Rows" := 1;
+        Setup.Modify();
+        Commit();
+        foreach Level in Levels do begin
+            Request := CopyLib.PostingRequest384(Mapping, 'postingNo', 'POST384');
+            Request.Add('level', Level);
+            Response := CopyLib.MsgDispatch("Message Type ori"::"Orchestrator.CopyMapping.Preview", Request);
+            CopyLib.MsgAssertRefused(Response, 'AtomicLimit');
+        end;
+        Setup."Atomic Max Rows" := PreviousLimit;
+        Setup.Modify();
+        Commit();
+        Assert.IsTrue(Source.Get(1), 'Preview preserves source');
+        Assert.IsTrue(Target.IsEmpty(), 'Preview does not write');
+        CopyLib.PostingCleanup384();
+    end;
+
+    /// <summary>AC7: the same contract and rollback checks run with Icelandic captions/errors.</summary>
+    [Test]
+    procedure AC384_AC7_Icelandic()
+    var
+        SavedLanguage: Integer;
+    begin
+        SavedLanguage := GlobalLanguage();
+        GlobalLanguage(1039);
+        AC384_AC1_GroupCopiesThenDeletesChildrenFirst();
+        AC384_AC2_SecondMemberValidationRollsBack();
+        AC384_AC4_SourceChangedRollsBack();
+        AC384_AC5_ParameterContract();
+        AC384_AC6_PreviewAndQueueRefusals();
+        AC384_AC5_TypedParametersAndParse();
+        AC384_AC6_RuntimeShapesAndProtectedSource();
+        AC384_AC6_VerifyRequiresGroup();
+        AC384_AC2_DeferredDeletionFailureRollsBack();
+        AC384_AC5_BindsEarlierMemberParameter();
+        AC384_AC5_NumericParameterValueMap();
+        AC384_AC7_ParameterRulePage();
+        AC384_AC3_PostingRequiresTriggersAndValidate();
+        AC384_AC3_UnchangedTargetRunsModifyTrigger();
+        GlobalLanguage(SavedLanguage);
+    end;
+
+    /// <summary>AC5: numeric, Boolean, ISO date and Parse parameter values use the existing assignment path, including an empty source.</summary>
+    [Test]
+    procedure AC384_AC5_TypedParametersAndParse()
+    var
+        Mapping: Record "Copy Table Mapping ori";
+        Rule: Record "Copy Field Rule ori";
+        Source: Record "Test Copy Parse Source ori";
+        Target: Record "Test Copy Parse Target ori";
+        Parameters: Codeunit "Copy Parameters ori";
+        Values: JsonObject;
+        Request: JsonObject;
+    begin
+        Source.DeleteAll();
+        Target.DeleteAll();
+        Mapping.SetRange(Code, 'BIFT-384-T');
+        Mapping.DeleteAll(true);
+        Mapping.Reset();
+        Mapping.Init();
+        Mapping.ID := CreateGuid();
+        Mapping.Code := 'BIFT-384-T';
+        Mapping."Source Table ID" := Database::"Test Copy Parse Source ori";
+        Mapping."Destination Table ID" := Database::"Test Copy Parse Target ori";
+        Mapping.Insert(true);
+        CopyLib.PostingTypedRule384(Mapping, 2, 'quantity', false);
+        CopyLib.PostingTypedRule384(Mapping, 4, 'amount', false);
+        CopyLib.PostingTypedRule384(Mapping, 5, 'date', false);
+        CopyLib.PostingTypedRule384(Mapping, 8, 'enabled', false);
+        CopyLib.PostingTypedRule384(Mapping, 11, 'description', false);
+        Values.Add('quantity', 2147483647);
+        Values.Add('amount', 1.25);
+        Values.Add('date', '2026-12-19');
+        Values.Add('enabled', true);
+        Values.Add('description', PadStr('', 50, 'a'));
+        Request.Add('parameters', Values);
+        Commit();
+        Parameters.Load(Request, Mapping.ID);
+        Parameters.ValidateAssignments(Mapping.ID);
+        Values.Replace('quantity', 1.5);
+        Request.Replace('parameters', Values);
+        Parameters.Load(Request, Mapping.ID);
+        asserterror Parameters.ValidateAssignments(Mapping.ID);
+        Assert.ExpectedError('ParameterType');
+        Values.Replace('quantity', 1);
+        Values.Replace('enabled', 'true');
+        Request.Replace('parameters', Values);
+        Parameters.Load(Request, Mapping.ID);
+        asserterror Parameters.ValidateAssignments(Mapping.ID);
+        Assert.ExpectedError('ParameterType');
+        Values.Replace('enabled', false);
+        Values.Replace('date', '19.12.2026');
+        Request.Replace('parameters', Values);
+        Parameters.Load(Request, Mapping.ID);
+        asserterror Parameters.ValidateAssignments(Mapping.ID);
+        Assert.ExpectedError('ParameterType');
+        Values.Replace('date', '2026-12-19');
+        Values.Replace('description', PadStr('', 51, 'a'));
+        Request.Replace('parameters', Values);
+        Parameters.Load(Request, Mapping.ID);
+        asserterror Parameters.ValidateAssignments(Mapping.ID);
+        Assert.ExpectedError('ParameterType');
+        Values.Replace('description', 'ok');
+        Values.Replace('quantity', '42');
+        Rule.Get(Mapping.ID, 2);
+        Rule.Transform := Rule.Transform::Parse;
+        Rule.Modify(true);
+        Commit();
+        Request.Replace('parameters', Values);
+        Parameters.Load(Request, Mapping.ID);
+        Parameters.ValidateAssignments(Mapping.ID);
+        Values.Replace('quantity', 42);
+        Request.Replace('parameters', Values);
+        Parameters.Load(Request, Mapping.ID);
+        asserterror Parameters.ValidateAssignments(Mapping.ID);
+        Assert.ExpectedError('ParameterType');
+        Assert.IsTrue(Target.IsEmpty(), 'All type checks used temporary assignment, even with no source rows');
+        Parameters.Reset();
+        Mapping.Delete(true);
+        Commit();
+    end;
+
+    /// <summary>AC6: non-atomic override and Data Exchange source deletion refuse before any writes.</summary>
+    [Test]
+    procedure AC384_AC6_RuntimeShapesAndProtectedSource()
+    var
+        Mapping: Record "Copy Table Mapping ori";
+        Other: Record "Copy Table Mapping ori";
+        Target: Record "Copy Marker Target ori";
+        Check: Codeunit "Copy Mapping Check ori";
+        Request: JsonObject;
+        Response: JsonObject;
+    begin
+        CopyLib.PostingSetup384(Mapping, Other, false);
+        Request := CopyLib.PostingRequest384(Mapping, 'postingNo', 'POST384');
+        Request.Add('atomic', false);
+        Response := CopyLib.MsgDispatch("Message Type ori"::"Orchestrator.CopyMapping.Run", Request);
+        CopyLib.MsgAssertRefused(Response, 'DeleteSourceNotAllowed');
+        Response := CopyLib.MsgDispatch("Message Type ori"::"Orchestrator.CopyMapping.Preview", Request);
+        CopyLib.MsgAssertRefused(Response, 'DeleteSourceNotAllowed');
+        Mapping."Source Kind" := Mapping."Source Kind"::"Data Exchange Line";
+        asserterror Check.CheckPostingConfiguration(Mapping);
+        Assert.ExpectedError('DeleteSourceNotAllowed');
+        Mapping."Source Kind" := Mapping."Source Kind"::Table;
+        Mapping."Source Table ID" := Database::"Copy Table Mapping ori";
+        asserterror Check.CheckPostingConfiguration(Mapping);
+        Assert.ExpectedError('CopyPolicy');
+        Mapping."Source Table ID" := Mapping."Destination Table ID";
+        asserterror Check.CheckPostingConfiguration(Mapping);
+        Assert.ExpectedError('DeleteSourceNotAllowed');
+        Assert.IsTrue(Target.IsEmpty(), 'No target writes');
+        CopyLib.PostingCleanup384();
+    end;
+
+    /// <summary>AC6: direct source insert/modify rights do not imply delete permission.</summary>
+    [Test]
+    procedure AC384_AC6_MissingDeletePermission()
+    var
+        Mapping: Record "Copy Table Mapping ori";
+        Other: Record "Copy Table Mapping ori";
+        CopyRun: Record Origo.Bifrost.Orchestrator."Copy Table Run ori";
+        Lower: Codeunit "Library - Lower Permissions";
+        Engine: Codeunit "Internal Copy Table ori";
+        EmptyId: Guid;
+    begin
+        CopyLib.PostingSetup384(Mapping, Other, false);
+        Lower.StartLoggingNAVPermissions();
+        Lower.SetExactPermissionSet('BIFROST Full ori');
+        Lower.AddPermissionSet('BIFROST API ori');
+        Lower.AddPermissionSet('BIFROST Orchestr ori');
+        Lower.AddPermissionSet('BIFROST CopyExec ori');
+        Lower.AddPermissionSet('Copy Source Edit ori');
+        Lower.AddPermissionSet('Copy Marker Wr ori');
+        Commit();
+        asserterror Engine.Execute(Mapping.ID, EmptyId, false, CopyRun);
+        Assert.ExpectedError('Policy');
+        Lower.StopLoggingNAVPermissions();
+        Lower.SetOutsideO365Scope();
+        CopyLib.PostingCleanup384();
+    end;
+
+    /// <summary>Scope 9: Verify rejects a standalone posting copy and accepts the same mapping in a proper group.</summary>
+    [Test]
+    procedure AC384_AC6_VerifyRequiresGroup()
+    var
+        Mapping: Record "Copy Table Mapping ori";
+        Lines: Record "Copy Table Mapping ori";
+        Step: Record "Playbook Step ori";
+        Verify: Codeunit "Playbook Verify Step ori";
+        Findings: JsonArray;
+        Text: Text;
+    begin
+        CopyLib.PostingSetup384(Mapping, Lines, true);
+        CopyLib.PostingGroup384(Mapping, Lines, 'POST384');
+        Step.Get('BIFT-384', 10);
+        Verify.CheckStep(Step, Findings);
+        Findings.WriteTo(Text);
+        Assert.IsFalse(Text.Contains('CopyDeleteRequiresGroup'), 'First member may defer commit');
+        Clear(Findings);
+        Step.Get('BIFT-384', 20);
+        Verify.CheckStep(Step, Findings);
+        Findings.WriteTo(Text);
+        Assert.IsFalse(Text.Contains('CopyDeleteRequiresGroup'), 'Last member may commit');
+        Step.Get('BIFT-384', 10);
+        Step."Commit After Step" := true;
+        Step.Modify();
+        Clear(Findings);
+        Verify.CheckStep(Step, Findings);
+        Findings.WriteTo(Text);
+        Assert.IsTrue(Text.Contains('CopyDeleteRequiresGroup'), 'Standalone deleting copy refused');
+        CopyLib.PostingCleanup384();
+    end;
+
+    /// <summary>AC1: a subscriber inserts a new source after the bounded read; it is never copied or deleted.</summary>
+    [Test]
+    procedure AC384_AC1_NewSourceAfterReadIsPreserved()
+    var
+        Mapping: Record "Copy Table Mapping ori";
+        Other: Record "Copy Table Mapping ori";
+        Source: Record "Copy Marker Source ori";
+        Target: Record "Copy Marker Target ori";
+        Bound: Codeunit "Data Copy Test Library ori";
+        Request: JsonObject;
+        Response: JsonObject;
+    begin
+        CopyLib.PostingSetup384(Mapping, Other, false);
+        Mapping."Source Table View" := '';
+        Clear(Mapping."Source Table Filter");
+        Mapping.Modify(true);
+        // Only row 1 is in the initial source; the subscriber later adds row 100.
+        Source.Get(99);
+        Source.Delete(false);
+        Commit();
+        Request := CopyLib.PostingRequest384(Mapping, 'postingNo', 'POST384');
+        Bound.PostingConfigure384(Mapping.ID, 3);
+        BindSubscription(Bound);
+        Response := CopyLib.MsgDispatch("Message Type ori"::"Orchestrator.CopyMapping.Run", Request);
+        UnbindSubscription(Bound);
+        CopyLib.MsgAssertSuccess(Response);
+        Assert.IsTrue(Source.Get(100), 'Late row remains');
+        Assert.IsFalse(Target.Get(100), 'Late row was not copied');
+        Assert.IsFalse(Source.Get(1), 'Copied row was deleted');
+        CopyLib.PostingCleanup384();
+    end;
+
+    /// <summary>AC2/AC4: deferred delete trigger failure or an earlier source changed by a later member rolls the group back and logs the owning member.</summary>
+    [Test]
+    procedure AC384_AC2_DeferredDeletionFailureRollsBack()
+    var
+        Mode: Integer;
+    begin
+        for Mode := 4 to 5 do
+            CopyLib.PostingDeferredFailure384(Mode);
+    end;
+
+    /// <summary>AC5: the next member resolves a parameter from the earlier response before its own preflight.</summary>
+    [Test]
+    procedure AC384_AC5_BindsEarlierMemberParameter()
+    var
+        Header: Record "Copy Table Mapping ori";
+        Lines: Record "Copy Table Mapping ori";
+        Target: Record "Copy Marker Line Target ori";
+        CopyRun: Record Origo.Bifrost.Orchestrator."Copy Table Run ori";
+        Step: Record "Playbook Step ori";
+        Instance: Record "Playbook Instance ori";
+        InstanceId: Guid;
+    begin
+        CopyLib.PostingSetup384(Header, Lines, true);
+        CopyLib.PostingGroup384(Header, Lines, '@10.runId');
+        Step.Get('BIFT-384', 10);
+        Step."Result Log Paths" := 'runId';
+        Step.Modify();
+        Commit();
+        PlaybookLib.RunPlaybook('BIFT-384', InstanceId);
+        Instance.Get(InstanceId);
+        Assert.AreEqual(Instance.Status::Completed, Instance.Status, 'Resolved member parameter succeeds');
+        Target.Get(1);
+        CopyRun.SetRange("Mapping ID", Header.ID);
+        CopyRun.FindFirst();
+        Assert.AreEqual(Format(CopyRun.ID, 0, 4), Target.Value, 'Earlier response bound through nested parameters');
+        CopyLib.PostingCleanup384();
+    end;
+
+    /// <summary>AC5: a numeric parameter follows ValueMap scalar conversion; it is not incorrectly forced to text.</summary>
+    [Test]
+    procedure AC384_AC5_NumericParameterValueMap()
+    var
+        Mapping: Record "Copy Table Mapping ori";
+        Other: Record "Copy Table Mapping ori";
+        Rule: Record "Copy Field Rule ori";
+        ValueMap: Record "Copy Value Map ori";
+        Entry: Record "Copy Value Map Entry ori";
+        Target: Record "Copy Marker Target ori";
+        Values: JsonObject;
+        Request: JsonObject;
+        Response: JsonObject;
+    begin
+        CopyLib.PostingSetup384(Mapping, Other, false);
+        ValueMap."Mapping ID" := Mapping.ID;
+        ValueMap.Code := 'NUM384';
+        ValueMap.Insert(true);
+        Entry."Mapping ID" := Mapping.ID;
+        Entry.Code := ValueMap.Code;
+        Entry."From" := '1.25';
+        Entry."To" := 'mapped';
+        Entry.Insert(true);
+        Rule.Get(Mapping.ID, 2);
+        Rule.Transform := Rule.Transform::ValueMap;
+        Rule."Value Map Code" := ValueMap.Code;
+        Rule.Modify(true);
+        Mapping.Get(Mapping.ID);
+        Commit();
+        Values.Add('postingNo', 1.25);
+        Request := CopyLib.MsgConfirm(Mapping, 1);
+        Request.Add('parameters', Values);
+        Response := CopyLib.MsgDispatch("Message Type ori"::"Orchestrator.CopyMapping.Run", Request);
+        CopyLib.MsgAssertSuccess(Response);
+        Target.Get(1);
+        Assert.AreEqual('mapped', Target.Value, 'Numeric scalar follows the normal ValueMap path');
+        CopyLib.PostingCleanup384();
+    end;
+
+    /// <summary>AC7: changing Value Source on the real rule page clears the source field before a parameter is entered.</summary>
+    [Test]
+    procedure AC384_AC7_ParameterRulePage()
+    var
+        Mapping: Record "Copy Table Mapping ori";
+        Other: Record "Copy Table Mapping ori";
+        Rule: Record "Copy Field Rule ori";
+        RulePage: TestPage "Copy Fields Mapping ori";
+    begin
+        CopyLib.PostingSetup384(Mapping, Other, false);
+        Rule.Get(Mapping.ID, 2);
+        Rule."Value Source" := Rule."Value Source"::Field;
+        Rule."Parameter Name" := '';
+        Rule."Source Field ID" := 2;
+        Rule.Modify(true);
+        RulePage.OpenEdit();
+        RulePage.GoToRecord(Rule);
+        RulePage."Value Source".SetValue(Rule."Value Source"::Parameter);
+        RulePage."Parameter Name".SetValue('postingNo');
+        RulePage.Close();
+        Rule.Get(Mapping.ID, 2);
+        Assert.AreEqual(0, Rule."Source Field ID", 'Selecting Parameter clears the source field');
+        Assert.AreEqual('postingNo', Rule."Parameter Name", 'Parameter name saved through the page');
+        CopyLib.PostingCleanup384();
+    end;
+
+    /// <summary>AC3: posting cannot bypass Validate, insert/modify triggers, or a field rule validation override.</summary>
+    [Test]
+    procedure AC384_AC3_PostingRequiresTriggersAndValidate()
+    var
+        Mapping: Record "Copy Table Mapping ori";
+        Other: Record "Copy Table Mapping ori";
+        Rule: Record "Copy Field Rule ori";
+        Target: Record "Copy Marker Target ori";
+        Response: JsonObject;
+    begin
+        CopyLib.PostingSetup384(Mapping, Other, false);
+        Mapping."Validate Fields" := false;
+        asserterror Mapping.Modify(true);
+        Assert.ExpectedError('DeleteSourceNotAllowed');
+        Mapping.Get(Mapping.ID);
+        Mapping."Run Insert Trigger" := false;
+        asserterror Mapping.Modify(true);
+        Assert.ExpectedError('DeleteSourceNotAllowed');
+        Mapping.Get(Mapping.ID);
+        Mapping."Run Modify Trigger" := false;
+        asserterror Mapping.Modify(true);
+        Assert.ExpectedError('DeleteSourceNotAllowed');
+        Mapping.Get(Mapping.ID);
+        Rule.Get(Mapping.ID, 2);
+        Rule."Validate Field" := Rule."Validate Field"::No;
+        asserterror Rule.Modify(true);
+        Assert.ExpectedError('DeleteSourceNotAllowed');
+        Mapping."Validate Fields" := false;
+        Mapping.Modify(false);
+        Commit();
+        Response := CopyLib.MsgDispatch("Message Type ori"::"Orchestrator.CopyMapping.Run", CopyLib.PostingRequest384(Mapping, 'postingNo', 'POST384'));
+        CopyLib.MsgAssertRefused(Response, 'DeleteSourceNotAllowed');
+        Assert.IsTrue(Target.IsEmpty(), 'Raw stored bypass refused before target writes');
+        Mapping.Get(Mapping.ID);
+        Mapping."Validate Fields" := true;
+        Mapping.Modify(false);
+        Commit();
+        CopyLib.PostingCleanup384();
+    end;
+
+    /// <summary>AC3: a posting upsert still validates and runs Modify when its mapped values already match the target.</summary>
+    [Test]
+    procedure AC384_AC3_UnchangedTargetRunsModifyTrigger()
+    var
+        Mapping: Record "Copy Table Mapping ori";
+        Other: Record "Copy Table Mapping ori";
+        Target: Record "Copy Marker Target ori";
+        Response: JsonObject;
+    begin
+        CopyLib.PostingSetup384(Mapping, Other, false);
+        Target."No." := 1;
+        Target.Value := 'POST384';
+        Target.Insert(false);
+        Commit();
+        Response := CopyLib.MsgDispatch("Message Type ori"::"Orchestrator.CopyMapping.Run", CopyLib.PostingRequest384(Mapping, 'postingNo', 'POST384'));
+        CopyLib.MsgAssertSuccess(Response);
+        Target.Get(1);
+        Assert.IsTrue(Target.Validated, 'Validate side effect is persisted even when the mapped value matched');
+        Assert.AreEqual(1, Target."Modify Marker", 'Posting always runs the existing target modify trigger');
+        CopyLib.PostingCleanup384();
+    end;
+}

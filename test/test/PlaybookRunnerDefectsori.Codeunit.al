@@ -914,7 +914,7 @@ codeunit 96485 "Playbook Runner Defects ori"
     var
         Mapping: Record "Copy Table Mapping ori";
         Step: Record "Playbook Step ori";
-        DataCopy: Codeunit "Data Copy Tests ori";
+        DataCopy: Codeunit "Data Copy Test Library ori";
         GroupFixture: Codeunit "Effect Contract Fixture ori";
     begin
         ImportCleanup358();
@@ -976,7 +976,7 @@ codeunit 96485 "Playbook Runner Defects ori"
 
     local procedure ImportCleanup358()
     var
-        DataCopy: Codeunit "Data Copy Tests ori";
+        DataCopy: Codeunit "Data Copy Test Library ori";
     begin
         DataCopy.ExchCleanup();
         Cleanup();

@@ -344,7 +344,7 @@ codeunit 96466 "Playbook Import Chain ori"
         CopyRun: Record Origo.Bifrost.Orchestrator."Copy Table Run ori";
         DataExch: Record "Data Exch.";
         DataExchField: Record "Data Exch. Field";
-        DataCopy: Codeunit "Data Copy Tests ori";
+        DataCopy: Codeunit "Data Copy Test Library ori";
         InstanceId: Guid;
         MaxEntryNo: Integer;
         ForeignEntryNo: Integer;
@@ -380,7 +380,7 @@ codeunit 96466 "Playbook Import Chain ori"
     var
         Target: Record "Copy Exch Target ori";
         DataExch: Record "Data Exch.";
-        DataCopy: Codeunit "Data Copy Tests ori";
+        DataCopy: Codeunit "Data Copy Test Library ori";
         InstanceId: Guid;
         ForeignEntryNo: Integer;
     begin
@@ -466,7 +466,7 @@ codeunit 96466 "Playbook Import Chain ori"
     var
         Mapping: Record "Copy Table Mapping ori";
         Step: Record "Playbook Step ori";
-        DataCopy: Codeunit "Data Copy Tests ori";
+        DataCopy: Codeunit "Data Copy Test Library ori";
         GroupFixture: Codeunit "Effect Contract Fixture ori";
         FailOn: Text;
     begin
@@ -494,7 +494,7 @@ codeunit 96466 "Playbook Import Chain ori"
 
     local procedure ExchCleanup361()
     var
-        DataCopy: Codeunit "Data Copy Tests ori";
+        DataCopy: Codeunit "Data Copy Test Library ori";
     begin
         DataCopy.ExchCleanup();
         Cleanup();
