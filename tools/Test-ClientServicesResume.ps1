@@ -202,6 +202,9 @@ try {
     Assert ((Get-BifrostRecoveryPosition $positionProgress) -match 'in-flight codeunit=300') 'An observed in-flight codeunit must be named.'
     $positionProgress.InFlight = $null; $positionProgress.Completed = @('100','300','200')
     Assert ((Get-BifrostRecoveryPosition $positionProgress) -match 'post-suite failure') 'A post-suite drop must not invent an interrupted codeunit.'
+    $positionProgress.Completed = @('100'); $positionProgress | Add-Member NoteProperty Unsuccessful @('300')
+    $position = Get-BifrostRecoveryPosition $positionProgress
+    Assert ($position -match 'failed or skipped tests=300' -and $position -match 'next pending codeunit=200') 'A failed codeunit that ran must be named as failed, not as next pending.'
     $unreadableList = Join-Path $temp 'unreadable-list.xml'; Set-Content $unreadableList '<broken'
     $badListDecision = Get-BifrostClientServicesOpenRetryDecision -ErrorRecord ([Management.Automation.ErrorRecord]::new([Exception]::new('BifrostTestListLoad: ClientSession State is InError'), 'Transport', 'NotSpecified', $null)) -Parameters @{ JUnitResultFileName = $unreadableList }
     Assert ($badListDecision.Decision -eq 'Fail' -and $badListDecision.Reason -eq 'UnknownResult') 'A recognized list wrapper cannot override unreadable prior results.'
@@ -385,6 +388,7 @@ try {
                     if ($script:upstreamAttempt -eq 0) { throw 'ClientSession State is InError (Wait time 34 seconds)' }
                 }
                 $script:failAfterResult = $false
+                $script:midOutcome = 2
                 function GetDT {
                     param($val)
                     if ($script:failAfterResult) { throw 'ClientSession State is InError (Wait time 0 seconds)' }
@@ -406,12 +410,16 @@ try {
                     if ($script:upstreamIndex -ge $ids.Count) { $script:upstreamJson = 'All tests executed.'; return }
                     $id = $ids[$script:upstreamIndex++]; $script:upstreamRan += $id
                     if ($script:upstreamAttempt -eq 1 -and $id -eq '300') { throw 'ClientSession State is InError' }
-                    $result = New-Result $id $(if ($script:failAfterResult) { 1 } else { 2 })
+                    $result = New-Result $id $(if ($script:failAfterResult -or ($id -eq '300' -and $script:midOutcome -eq 1)) { 1 } elseif ($id -eq '300' -and $script:midOutcome -eq 3) { 3 } else { 2 })
                     $result | Add-Member NoteProperty startTime '2026-10-29T09:00:00Z'
                     $result | Add-Member NoteProperty finishTime '2026-10-29T09:00:01Z'
                     foreach ($test in $result.testResults) {
                         $test | Add-Member NoteProperty startTime '2026-10-29T09:00:00Z'
                         $test | Add-Member NoteProperty finishTime '2026-10-29T09:00:01Z'
+                        if ($test.result -eq 1) {
+                            $test | Add-Member NoteProperty message 'Assert failed.'
+                            $test | Add-Member NoteProperty stackTrace 'Fixture line 1'
+                        }
                     }
                     $script:upstreamJson = $result | ConvertTo-Json -Depth 10 -Compress
                 }
@@ -480,6 +488,28 @@ try {
                 Assert ($lateDecision.Decision -eq 'Fail' -and $lateDecision.Reason -eq 'RecordedFailure') 'Received AL failure must defeat recovery even when transport dies before XML records it.'
                 $script:failAfterResult = $false
 
+                # #420 review: a failed or skipped test without a drop. The genuine loop runs
+                # every codeunit; the suite is finished and not passed, never incomplete.
+                foreach ($outcome in @(1, 3)) {
+                    $script:midOutcome = $outcome
+                    Set-Content $xunitPath '<assemblies />'; Set-Content $junitPath '<testsuites />'
+                    New-Progress $adapter.ProgressPath
+                    $script:upstreamRange = ''; $script:upstreamRan = @()
+                    $returned = Run-Tests @parameters
+                    Assert (($script:upstreamRan -join ',') -eq '100,300,200') "Genuine helper must run every codeunit after outcome $outcome."
+                    Assert ([bool]$returned -eq ($outcome -eq 3)) 'The genuine helper returns false for a failure and true for a skip alone.'
+                    $finished = Get-Content $adapter.ProgressPath -Raw | ConvertFrom-Json
+                    Assert ($finished.RecordedFailure -and -not $finished.UnknownResult -and (@($finished.Unsuccessful) -join ',') -eq '300' -and (@($finished.Completed) -join ',') -eq '100,200') "The journal must name the finished unsuccessful codeunit for outcome $outcome."
+                    Assert (Test-BifrostTestSuiteFinishedUnsuccessfully -ProgressPath $adapter.ProgressPath -Parameters $parameters) "Outcome $outcome must be a finished, unsuccessful suite."
+                    Assert ($null -eq (Get-BifrostRemainingTestRange $adapter.ProgressPath)) 'A finished unsuccessful suite must never be resumable.'
+                    $rejected = $false
+                    try { Assert-BifrostTestProgressComplete -ProgressPath $adapter.ProgressPath -Parameters $parameters } catch { $rejected = $true }
+                    Assert $rejected 'A finished unsuccessful suite must never be a full-suite pass.'
+                    [xml]$short = Get-Content $junitPath -Raw
+                    $case = $short.SelectSingleNode('//testcase'); [void]$case.ParentNode.RemoveChild($case); $short.Save($junitPath)
+                    Assert (-not (Test-BifrostTestSuiteFinishedUnsuccessfully -ProgressPath $adapter.ProgressPath -Parameters $parameters)) 'A missing saved result must not count as a finished suite.'
+                }
+                $script:midOutcome = 2
             }
         }
         finally { [IO.File]::WriteAllBytes($adapter.Path, $adapter.OriginalBytes) }

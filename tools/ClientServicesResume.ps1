@@ -216,6 +216,12 @@ function Save-BifrostObservedTestFailure {
     }
 }
 
+function Get-BifrostUnsuccessfulCodeunits {
+    param($Progress)
+    if ($null -eq $Progress.PSObject.Properties['Unsuccessful']) { return }
+    $Progress.Unsuccessful | Where-Object { $_ } | ForEach-Object { [string]$_ }
+}
+
 function Complete-BifrostTestCodeunit {
     param($Progress, $Result, $XUnitDoc, [string] $XUnitPath, $JUnitDoc, [string] $JUnitPath)
     if ($null -eq $Progress) { return }
@@ -228,12 +234,21 @@ function Complete-BifrostTestCodeunit {
     # Only an exact, complete successful codeunit is resumable. A received failure
     # or an unfamiliar/partial result can never become a successful retry.
     $failure = [int]$Result.result -eq 1 -or @($tests | Where-Object { [int]$_.result -eq 1 }).Count -gt 0
-    $complete = $units.Count -eq 1 -and $expected.Count -gt 0 -and
+    $unsuccessful = @(Get-BifrostUnsuccessfulCodeunits -Progress $Progress)
+    $exact = $units.Count -eq 1 -and $expected.Count -gt 0 -and
         $methods.Count -eq $expected.Count -and @($methods | Select-Object -Unique).Count -eq $methods.Count -and
-        @(Compare-Object $expected $methods).Count -eq 0 -and [int]$Result.result -eq 2 -and
-        @($tests | Where-Object { [int]$_.result -ne 2 }).Count -eq 0 -and $id -notin @($Progress.Completed)
-    if ($failure) { $Progress.RecordedFailure = $true }
-    if (-not $complete) { $Progress.UnknownResult = $true }
+        @(Compare-Object $expected $methods).Count -eq 0 -and $id -notin @($Progress.Completed) -and $id -notin $unsuccessful
+    $complete = $exact -and [int]$Result.result -eq 2 -and @($tests | Where-Object { [int]$_.result -ne 2 }).Count -eq 0
+    # #420: a codeunit that ran to its end with failed (1) or skipped (3) tests is a known,
+    # unsuccessful result. It bars recovery, but it is not an incomplete run. A codeunit
+    # failure without a failed method, or any other outcome, stays unknown.
+    $failedTests = @($tests | Where-Object { [int]$_.result -eq 1 }).Count
+    $skippedTests = @($tests | Where-Object { [int]$_.result -eq 3 }).Count
+    $finished = $exact -and -not $complete -and ($failedTests + $skippedTests) -gt 0 -and
+        @($tests | Where-Object { [int]$_.result -notin @(1, 2, 3) }).Count -eq 0 -and
+        [int]$Result.result -in @(1, 2, 3) -and ([int]$Result.result -ne 1 -or $failedTests -gt 0)
+    if ($failure -or $finished) { $Progress.RecordedFailure = $true }
+    if (-not $complete -and -not $finished) { $Progress.UnknownResult = $true }
 
     # Save the runner's actual XML before advancing the journal. If persistence
     # fails, no new cursor is committed and the original I/O failure is terminal.
@@ -243,6 +258,10 @@ function Complete-BifrostTestCodeunit {
         $Progress | Add-Member -NotePropertyName InFlight -NotePropertyValue $null -Force
         $Progress.Completed = @($Progress.Completed) + $id
         $Progress.Passed = [int]$Progress.Passed + $tests.Count
+    }
+    elseif ($finished) {
+        $Progress | Add-Member -NotePropertyName InFlight -NotePropertyValue $null -Force
+        $Progress | Add-Member -NotePropertyName Unsuccessful -NotePropertyValue @($unsuccessful + $id) -Force
     }
     Save-BifrostTestProgress -Progress $Progress -Path $env:BIFROST_TEST_PROGRESS
 }
@@ -262,6 +281,29 @@ function Get-BifrostRemainingTestRange {
         RemainingCodeunits = $remaining.Count
         RemainingTests = (@($remaining | ForEach-Object { @($_.Tests).Count }) | Measure-Object -Sum).Sum
     }
+}
+
+function Test-BifrostTestSuiteFinishedUnsuccessfully {
+    param([string] $ProgressPath, [Hashtable] $Parameters)
+    # #420: true only when every selected codeunit ran to its end and the saved results hold
+    # each selected test, with failed or skipped tests among them. The suite did not pass, but
+    # nothing is missing, so the next isolation group must still run. Everything else is false
+    # and is left to Assert-BifrostTestProgressComplete, which fails closed.
+    $progress = Get-Content -LiteralPath $ProgressPath -Raw | ConvertFrom-Json
+    $unsuccessful = @(Get-BifrostUnsuccessfulCodeunits -Progress $progress)
+    if (-not $progress.Initialized -or $progress.UnknownResult -or -not $unsuccessful.Count) { return $false }
+    $executed = @(@($progress.Completed) + $unsuccessful)
+    if ($executed.Count -ne @($progress.Inventory).Count -or
+        @($progress.Inventory | Where-Object { [string]$_.Id -notin $executed }).Count) { return $false }
+    $selectedTests = (@($progress.Inventory | ForEach-Object { @($_.Tests).Count }) | Measure-Object -Sum).Sum
+    foreach ($name in @('XUnitResultFileName', 'JUnitResultFileName')) {
+        if (-not $Parameters[$name]) { continue }
+        [xml]$xml = Get-Content -LiteralPath $Parameters[$name] -Raw
+        if (@($xml.SelectNodes('//*[local-name()="testcase" or local-name()="test"]')).Count -ne ($selectedTests + [int]$progress.PriorTestCounts.$name)) { return $false }
+        if (-not @($xml.SelectNodes('//*[local-name()="test" and @result!="Pass"] | //*[local-name()="failure" or local-name()="error" or local-name()="skipped"]')).Count) { return $false }
+    }
+    Write-Host "Bifrost: all $($executed.Count) selected codeunits ran to their end; failed or skipped tests in codeunit(s) $($unsuccessful -join ', '). Not a pass; no recovery."
+    return $true
 }
 
 function Assert-BifrostTestProgressComplete {
@@ -524,7 +566,9 @@ function Get-BifrostRecoveryPosition {
     if ($null -ne $Progress.PSObject.Properties['InFlight'] -and $Progress.InFlight) { return "phase=$phase; in-flight codeunit=$($Progress.InFlight) (result observed, not committed)" }
     if ($null -ne $Progress.PSObject.Properties['ListFailedBlock'] -and $Progress.ListFailedBlock) { $phase = 'LoadingTestList; block=' + $Progress.ListFailedBlock }
     $completed = @($Progress.Completed)
-    $pending = @($Progress.Inventory | Where-Object { [string]$_.Id -notin $completed })
+    $unsuccessful = @(Get-BifrostUnsuccessfulCodeunits -Progress $Progress)
+    if ($unsuccessful.Count) { $phase += '; codeunit(s) with failed or skipped tests=' + ($unsuccessful -join ',') }
+    $pending = @($Progress.Inventory | Where-Object { [string]$_.Id -notin $completed -and [string]$_.Id -notin $unsuccessful })
     $last = if ($completed.Count) { $completed[-1] } else { 'none' }
     if ($Progress.Initialized -and -not $pending.Count) { return "phase=$phase; post-suite failure; last completed codeunit=$last" }
     $next = if ($pending.Count) { [string]$pending[0].Id } else { 'unknown (inventory not loaded)' }

@@ -239,7 +239,14 @@ function Invoke-BifrostClientServicesOpenRetry {
         $env:BIFROST_TEST_PROGRESS = $(if ($null -ne $adapter) { $adapter.ProgressPath })
         for ($attempt = 1; $attempt -le $attempts; $attempt++) {
             try {
-                Run-TestsInBcContainer @Parameters
+                $runnerOutput = Run-TestsInBcContainer @Parameters
+                # Ordinary AL failures or skips in a suite that ran to its end are a result, not a
+                # runner fault: report "not passed" so the caller still runs the next group (#420).
+                if ($null -ne $adapter -and -not $blocks.Count -and
+                    (Test-BifrostTestSuiteFinishedUnsuccessfully -ProgressPath $adapter.ProgressPath -Parameters $Parameters)) {
+                    return $false
+                }
+                $runnerOutput
                 if ($blocks.Count) {
                     $progress = Get-Content -LiteralPath $adapter.ProgressPath -Raw | ConvertFrom-Json
                     $bounds = $blocks[$blockIndex] -split '\.\.'
