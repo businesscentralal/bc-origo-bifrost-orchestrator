@@ -15,6 +15,7 @@ codeunit 10035628 "Playbook Transform Verify ori"
         Executor: Codeunit "Playbook Transform Exec ori";
         Verify: Codeunit "Playbook Verify ori";
         Targets: List of [Text];
+        Producers: List of [Enum "Transform Operation ori"];
         Target: Text;
     begin
         if Step."Message Type".AsInteger() <> 0 then
@@ -36,14 +37,167 @@ codeunit 10035628 "Playbook Transform Verify ori"
             foreach Target in Targets do
                 if (Target = Mapping."Target Path") or Target.StartsWith(Mapping."Target Path" + '.') or Mapping."Target Path".StartsWith(Target + '.') then
                     AddError(Step, Findings, 'TransformTargetOverlap', StrSubstNo(TargetErr, Mapping."Target Path"));
+            CheckOperands(Step, Mapping, Targets, Producers, Findings);
             Targets.Add(Mapping."Target Path");
-            if Mapping.Operation <> Mapping.Operation::Constant then
-                CheckSource(Step, Mapping."Source Path", Findings);
+            Producers.Add(Mapping.Operation);
             if (Mapping.Operation = Mapping.Operation::"Replace Text") and (Mapping."Argument 1" = '') then
                 AddError(Step, Findings, 'TransformSearchEmpty', SearchErr);
-            if not (Mapping.Operation in [Mapping.Operation::Copy, Mapping.Operation::Constant, Mapping.Operation::Negate, Mapping.Operation::"Replace Text", Mapping.Operation::"Parse JSON"]) then
+            if not (Mapping.Operation in [Mapping.Operation::Copy, Mapping.Operation::Constant, Mapping.Operation::Negate, Mapping.Operation::"Replace Text", Mapping.Operation::"Parse JSON"]) and not Executor.IsCalculation(Mapping.Operation) then
                 AddError(Step, Findings, 'TransformOperationUnknown', OperationErr);
         until Mapping.Next() = 0;
+    end;
+
+    local procedure CheckOperands(Step: Record "Playbook Step ori"; Mapping: Record "Playbook Transform ori"; Targets: List of [Text]; Producers: List of [Enum "Transform Operation ori"]; var Findings: JsonArray)
+    var
+        Executor: Codeunit "Playbook Transform Exec ori";
+        Number: Decimal;
+    begin
+        case Mapping.Operation of
+            Mapping.Operation::Constant:
+                exit;
+            Mapping.Operation::Default:
+                begin
+                    // A genuinely missing source is what Default is for: only the form and the references are judged.
+                    if Mapping."Source Path" = '' then
+                        AddError(Step, Findings, 'TransformSourceUnknown', SourceErr)
+                    else
+                        if Mapping."Source Path".StartsWith('@') then
+                            CheckPath(Step, Mapping."Source Path", Targets, Producers, Findings);
+                    if CopyStr(Mapping."Argument 1", 1, 1) = '@' then
+                        CheckPath(Step, Mapping."Argument 1", Targets, Producers, Findings);
+                end;
+            Mapping.Operation::Add, Mapping.Operation::Subtract, Mapping.Operation::Multiply:
+                begin
+                    CheckPath(Step, Mapping."Source Path", Targets, Producers, Findings);
+                    if Mapping."Argument 1" = '' then
+                        AddError(Step, Findings, 'TransformArgumentMissing', StrSubstNo(SecondValueErr, Mapping."Target Path"))
+                    else
+                        if not Executor.IsNumberLiteral(Mapping."Argument 1") then
+                            CheckPath(Step, Mapping."Argument 1", Targets, Producers, Findings)
+                        else
+                            if not Executor.TryParseNumber(Mapping."Argument 1", Number) then
+                                AddError(Step, Findings, 'TransformArgumentInvalid', StrSubstNo(NumberErr, Mapping."Target Path"));
+                end;
+            Mapping.Operation::Round:
+                begin
+                    CheckPath(Step, Mapping."Source Path", Targets, Producers, Findings);
+                    if not Executor.TryParseNumber(Mapping."Argument 1", Number) then
+                        AddError(Step, Findings, 'TransformPrecisionInvalid', StrSubstNo(PrecisionErr, Mapping."Target Path"))
+                    else
+                        if Number <= 0 then
+                            AddError(Step, Findings, 'TransformPrecisionInvalid', StrSubstNo(PrecisionErr, Mapping."Target Path"));
+                    if not (Mapping."Argument 2" in ['', '=', '>', '<']) then
+                        AddError(Step, Findings, 'TransformDirectionInvalid', StrSubstNo(DirectionErr, Mapping."Target Path"));
+                end;
+            Mapping.Operation::Sum:
+                begin
+                    CheckList(Step, Mapping."Source Path", Targets, Producers, Findings);
+                    if Mapping."Argument 1" = '' then
+                        AddError(Step, Findings, 'TransformArgumentMissing', StrSubstNo(PropertyErr, Mapping."Target Path"));
+                end;
+            Mapping.Operation::Count:
+                CheckList(Step, Mapping."Source Path", Targets, Producers, Findings);
+            Mapping.Operation::"Join Lists":
+                begin
+                    CheckList(Step, Mapping."Source Path", Targets, Producers, Findings);
+                    CheckList(Step, Mapping."Argument 1", Targets, Producers, Findings);
+                    if Mapping."Argument 2" <> '' then
+                        CheckList(Step, Mapping."Argument 2", Targets, Producers, Findings);
+                end;
+            else
+                CheckPath(Step, Mapping."Source Path", Targets, Producers, Findings);
+        end;
+    end;
+
+    local procedure CheckPath(Step: Record "Playbook Step ori"; Path: Text; Targets: List of [Text]; Producers: List of [Enum "Transform Operation ori"]; var Findings: JsonArray)
+    begin
+        if not Path.StartsWith('@_row') then begin
+            CheckSource(Step, Path, Findings);
+            exit;
+        end;
+        if not HasProducer(Path, Targets, Producers) then
+            AddError(Step, Findings, 'TransformSourceUnknown', StrSubstNo(RowReferenceErr, Path));
+    end;
+
+    // An earlier mapping produces the path: the same target, a parent object of targets, or a child of an object or array.
+    local procedure HasProducer(Path: Text; Targets: List of [Text]; Producers: List of [Enum "Transform Operation ori"]): Boolean
+    var
+        Referenced: Text;
+        Base: Text;
+        Target: Text;
+        Index: Integer;
+    begin
+        if not Path.StartsWith('@_row.') then
+            exit(false);
+        Referenced := CopyStr(Path, 7);
+        Base := Referenced;
+        if Base.Contains('[') then
+            Base := CopyStr(Base, 1, Base.IndexOf('[') - 1);
+        if Base = '' then
+            exit(false);
+        for Index := 1 to Targets.Count() do begin
+            Target := Targets.Get(Index);
+            if (Target = Referenced) or Target.StartsWith(Referenced + '.') then
+                exit(true);
+            if (Target = Base) or Referenced.StartsWith(Target + '.') then
+                exit(MayHoldChildren(Producers.Get(Index)));
+        end;
+        exit(false);
+    end;
+
+    local procedure MayHoldChildren(Operation: Enum "Transform Operation ori"): Boolean
+    begin
+        exit(Operation in [Operation::Copy, Operation::"Parse JSON", Operation::Default, Operation::"Join Lists"]);
+    end;
+
+    local procedure CheckList(Step: Record "Playbook Step ori"; Path: Text; Targets: List of [Text]; Producers: List of [Enum "Transform Operation ori"]; var Findings: JsonArray)
+    begin
+        if Path = '' then begin
+            AddError(Step, Findings, 'TransformArgumentMissing', ListPathErr);
+            exit;
+        end;
+        if IsKnownNonList(Step, Path, Targets, Producers) then begin
+            AddError(Step, Findings, 'TransformNotAList', StrSubstNo(NotListErr, Path));
+            exit;
+        end;
+        CheckPath(Step, Path, Targets, Producers, Findings);
+    end;
+
+    // Only what is certain before the run: constants, system values, scalar producers and literal template values.
+    local procedure IsKnownNonList(Step: Record "Playbook Step ori"; Path: Text; Targets: List of [Text]; Producers: List of [Enum "Transform Operation ori"]): Boolean
+    var
+        Executor: Codeunit "Playbook Transform Exec ori";
+        JsonHelper: Codeunit "Playbook JSON Helper ori";
+        Input: JsonObject;
+        Token: JsonToken;
+        Index: Integer;
+    begin
+        if Executor.IsNumberLiteral(Path) or (CopyStr(Path, 1, 1) in ['[', '{', '"']) then
+            exit(true);
+        if (Path = '@_sys') or Path.StartsWith('@_sys.') or (Path = '@_who') or Path.StartsWith('@_who.') or (Path = '@_iter') then
+            exit(true);
+        if Path.StartsWith('@_row.') then begin
+            for Index := 1 to Targets.Count() do begin
+                if Targets.Get(Index) = CopyStr(Path, 7) then
+                    exit(not MayHoldChildren(Producers.Get(Index)));
+                if Targets.Get(Index).StartsWith(CopyStr(Path, 7) + '.') then
+                    exit(true);
+            end;
+            exit(false);
+        end;
+        if Path.StartsWith('@') or Step.IsForEach() then
+            exit(false);
+        if not Input.ReadFrom(Step.GetRequestTemplate()) then
+            exit(false);
+        if not JsonHelper.ResolveJsonPath(Input, Path, Token) then
+            exit(false);
+        if Token.IsArray() then
+            exit(false);
+        if not Token.IsValue() then
+            exit(true);
+        if Token.AsValue().IsNull() then
+            exit(true);
+        exit(not Token.AsValue().AsText().Contains('@'));
     end;
 
     local procedure CheckSource(Step: Record "Playbook Step ori"; Path: Text; var Findings: JsonArray)
@@ -103,6 +257,14 @@ codeunit 10035628 "Playbook Transform Verify ori"
         SourcePathErr: Label 'Transform source path %1 is unknown in this input.', Comment = '%1 = source path, is-IS=Upprunaslóð umbreytingar %1 er óþekkt í þessu inntaki.';
         SearchErr: Label 'Replace Text requires a nonempty search string in Argument 1.', Comment = 'is-IS=Textaskipti krefjast leitartexta í viðfangi 1.';
         OperationErr: Label 'The transform operation is not supported.', Comment = 'is-IS=Umbreytingaraðgerðin er ekki studd.';
+        SecondValueErr: Label 'Transform target %1 needs a second value in Argument 1.', Comment = '%1 = target path, is-IS=Markslóð umbreytingar %1 þarf seinna gildi í viðfangi 1.';
+        NumberErr: Label 'Transform target %1: Argument 1 is not a number in invariant format, for example 0.5.', Comment = '%1 = target path, is-IS=Markslóð umbreytingar %1: viðfang 1 er ekki tala á óháðu sniði, til dæmis 0.5.';
+        PrecisionErr: Label 'Transform target %1: Round needs a precision greater than zero in Argument 1, for example 0.01.', Comment = '%1 = target path, is-IS=Markslóð umbreytingar %1: námundun þarf nákvæmni stærri en núll í viðfangi 1, til dæmis 0.01.';
+        DirectionErr: Label 'Transform target %1: the Round direction in Argument 2 must be empty, =, > or <.', Comment = '%1 = target path, is-IS=Markslóð umbreytingar %1: stefna námundunar í viðfangi 2 verður að vera auð, =, > eða <.';
+        PropertyErr: Label 'Transform target %1: Sum needs the property to add up in Argument 1.', Comment = '%1 = target path, is-IS=Markslóð umbreytingar %1: summa þarf eigindið sem leggja á saman í viðfangi 1.';
+        ListPathErr: Label 'A list operation needs a path to a list.', Comment = 'is-IS=Listaaðgerð þarf slóð á lista.';
+        NotListErr: Label 'Transform source %1 cannot be a list.', Comment = '%1 = source path, is-IS=Uppruni umbreytingar %1 getur ekki verið listi.';
+        RowReferenceErr: Label 'Transform reference %1 has no earlier mapping that produces it.', Comment = '%1 = reference, is-IS=Engin fyrri vörpun býr til tilvísun umbreytingar %1.';
         ClearMessageTypeTxt: Label 'Clear the Message Type on step %1: set Step Kind to Transform again, which clears it (on the page choose Message and then Transform; in Data.Records.Set send StepKind Transform), then verify the playbook again.', Comment = '%1 = step number, is-IS=Hreinsaðu skilaboðagerðina á skrefi %1: veldu tegund skrefs Umbreyting aftur, það hreinsar hana (á síðunni velurðu Skilaboð og svo Umbreyting; í Data.Records.Set sendirðu StepKind Transform), og sannreyndu keðjuna aftur.';
         NextStepTxt: Label 'Correct the Transform field mappings and verify the playbook again.', Comment = 'is-IS=Leiðréttu reitavarpanir umbreytingarinnar og sannreyndu keðjuna aftur.';
 }

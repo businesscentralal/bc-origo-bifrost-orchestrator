@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased — #428 (Playbook Transform: calculate on JSON, default value and join lists)
+- `Transform Operation ori`: new values 5 Add, 6 Subtract, 7 Multiply, 8 Round, 9 Sum, 10 Count, 11 Default, 12 Join Lists. No new object IDs and no new fields; existing playbooks, exports and imports are unchanged.
+- A later mapping reads an earlier target with `@_row.<path>`; plain paths still read the input. Verify checks the new operations (`TransformArgumentMissing`, `TransformArgumentInvalid`, `TransformPrecisionInvalid`, `TransformDirectionInvalid`, `TransformNotAList`, `TransformSourceUnknown`).
+- Fix: a `null` property on a forEach element no longer stops the whole run with a conversion error; it is listed as null in the iteration summary.
+- A calculated whole number is written by Business Central as, for example, `20.0`.
+- Copy Plan refuses the new operations. No division and no formulas.
+- Older versions: tag 28.0.7 knows only values 0-4. By code inspection (not a runtime test) its playbook file import fails with `The value for field Operation is not valid.` and rolls back that page action.
+
 ## Unreleased — #422 (test codeunit 96476 split, so that CI keeps its connection)
 - Tests only: the 220 tests of `Data Copy Tests ori` (96476) are split by subject into 96476, 96408, 96424, 96455, 96459, 96470 and 96475; 96476 keeps the shared fixtures and event subscribers. No test is removed, renamed or weakened.
 - To free the IDs, the tests of 96407/96408/96455 moved into 96420, 96470/96475 into 96496, 96459 into 96463 and 96424 into 96458. No product object changed.

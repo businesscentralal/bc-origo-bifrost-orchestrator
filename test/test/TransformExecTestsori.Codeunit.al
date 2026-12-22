@@ -501,4 +501,428 @@ codeunit 96468 "Transform Exec Tests ori"
         Mapping.Operation := Operation;
         Mapping.Insert(true);
     end;
+
+    [Test]
+    procedure Scenario_428_AC1_AddSubtractMultiply()
+    var
+        Step: Record "Playbook Step ori";
+    begin
+        CreateTransform(Step);
+        AssertValue(Step, "Transform Operation ori"::Add, '{"a":0.1,"b":0.2}', 'b', '', '{"r":0.3}');
+        AssertValue(Step, "Transform Operation ori"::Add, '{"a":"0.1"}', '0.2', '', '{"r":0.3}');
+        AssertDecimal(Step, "Transform Operation ori"::Add, '{"a":0}', '0', '', 0);
+        AssertValue(Step, "Transform Operation ori"::Subtract, '{"a":2,"b":"5.5"}', 'b', '', '{"r":-3.5}');
+        AssertValue(Step, "Transform Operation ori"::Multiply, '{"a":-2.5}', '4', '', '{"r":-10.0}');
+        // Beyond 15 significant digits, as text and as a JSON number.
+        AssertNumberText(Step, "Transform Operation ori"::Add, '"12345678901234.56"', '0.01', '12345678901234.57');
+        AssertNumberText(Step, "Transform Operation ori"::Add, '12345678901234.56', '0.01', '12345678901234.57');
+        AssertRefused(Step, "Transform Operation ori"::Add, '{"a":"123456789012345.67"}', '0.01', '', 'a');
+        // More than a Decimal reads from text, or more than a JSON result can carry: refused, never rounded.
+        AssertRefused(Step, "Transform Operation ori"::Add, '{"a":"1234567890123456.78"}', '1', '', 'a');
+        AssertRefused(Step, "Transform Operation ori"::Add, '{"a":"0.1234567890123456789"}', '1', '', 'a');
+        AssertRefused(Step, "Transform Operation ori"::Multiply, '{"a":"123456789.123456789"}', '1.000000001', '', 'a');
+        AssertRefused(Step, "Transform Operation ori"::Add, '{}', '1', '', 'a');
+        AssertRefused(Step, "Transform Operation ori"::Add, '{"a":null}', '1', '', 'a');
+        AssertRefused(Step, "Transform Operation ori"::Add, '{"a":""}', '1', '', 'a');
+        AssertRefused(Step, "Transform Operation ori"::Subtract, '{"a":"0,1"}', '1', '', 'a');
+        AssertRefused(Step, "Transform Operation ori"::Subtract, '{"a":true}', '1', '', 'a');
+        AssertRefused(Step, "Transform Operation ori"::Multiply, '{"a":[1]}', '1', '', 'a');
+        AssertRefused(Step, "Transform Operation ori"::Multiply, '{"a":1,"b":"x"}', 'b', '', 'b');
+        AssertRefused(Step, "Transform Operation ori"::Add, '{"a":1}', 'missing', '', 'missing');
+        AssertRefused(Step, "Transform Operation ori"::Add, '{"a":1}', '0,5', '', '0,5');
+        AssertRefused(Step, "Transform Operation ori"::Add, '{"a":1}', '', '', 'a');
+        AssertRefused(Step, "Transform Operation ori"::Add, '{"a":"10000000000000000000000000000000000000000"}', '1', '', 'a');
+        AssertRefused(Step, "Transform Operation ori"::Multiply, '{"a":"999999999999999"}', '999999999999999', '', 'a');
+        Lib.Cleanup(Step."Playbook Code");
+    end;
+
+    [Test]
+    procedure Scenario_428_AC1_Round()
+    var
+        Step: Record "Playbook Step ori";
+        Direction: Text;
+        Number: Decimal;
+    begin
+        CreateTransform(Step);
+        foreach Number in NumberSamples() do
+            foreach Direction in DirectionSamples() do
+                if Direction = '' then
+                    AssertDecimal(Step, "Transform Operation ori"::Round, '{"a":' + Format(Number, 0, 9) + '}', '0.01', '', Round(Number, 0.01))
+                else
+                    AssertDecimal(Step, "Transform Operation ori"::Round, '{"a":"' + Format(Number, 0, 9) + '"}', '0.01', CopyStr(Direction, 1, 250), Round(Number, 0.01, Direction));
+        AssertRefused(Step, "Transform Operation ori"::Round, '{}', '0.01', '', 'a');
+        AssertRefused(Step, "Transform Operation ori"::Round, '{"a":null}', '0.01', '', 'a');
+        AssertRefused(Step, "Transform Operation ori"::Round, '{"a":"x"}', '0.01', '', 'a');
+        AssertRefused(Step, "Transform Operation ori"::Round, '{"a":1}', '', '', 'a');
+        AssertRefused(Step, "Transform Operation ori"::Round, '{"a":1}', '0', '', 'a');
+        AssertRefused(Step, "Transform Operation ori"::Round, '{"a":1}', '-1', '', 'a');
+        AssertRefused(Step, "Transform Operation ori"::Round, '{"a":1}', '1', 'up', 'a');
+        Lib.Cleanup(Step."Playbook Code");
+    end;
+
+    [Test]
+    procedure Scenario_428_AC1_SumCountJoin()
+    var
+        Step: Record "Playbook Step ori";
+    begin
+        CreateTransform(Step);
+        AssertValue(Step, "Transform Operation ori"::Sum, '{"a":[]}', 'v', '', '{"r":0.0}');
+        AssertValue(Step, "Transform Operation ori"::Sum, '{"a":[{"v":0.1},{"v":"0.2"},{"v":-1},{"v":0}]}', 'v', '', '{"r":-0.7}');
+        AssertValue(Step, "Transform Operation ori"::Sum, '{"a":[{"w":{"v":2}}]}', 'w.v', '', '{"r":2.0}');
+        AssertValue(Step, "Transform Operation ori"::Count, '{"a":[]}', '', '', '{"r":0}');
+        AssertValue(Step, "Transform Operation ori"::Count, '{"a":[null,"x",{},[1]]}', '', '', '{"r":4}');
+        AssertValue(Step, "Transform Operation ori"::"Join Lists", '{"a":[1,"1",[2]],"b":[],"c":[null,1]}', 'b', 'c', '{"r":[1,"1",[2],null,1]}');
+        AssertValue(Step, "Transform Operation ori"::"Join Lists", '{"a":[2],"b":[1]}', 'b', '', '{"r":[2,1]}');
+        AssertRefused(Step, "Transform Operation ori"::Sum, '{}', 'v', '', 'a');
+        AssertRefused(Step, "Transform Operation ori"::Sum, '{"a":null}', 'v', '', 'a');
+        AssertRefused(Step, "Transform Operation ori"::Sum, '{"a":{}}', 'v', '', 'a');
+        AssertRefused(Step, "Transform Operation ori"::Sum, '{"a":[{"v":1},2]}', 'v', '', 'a[1].v');
+        AssertRefused(Step, "Transform Operation ori"::Sum, '{"a":[{"v":1},{}]}', 'v', '', 'a[1].v');
+        AssertRefused(Step, "Transform Operation ori"::Sum, '{"a":[{"v":null}]}', 'v', '', 'a[0].v');
+        AssertRefused(Step, "Transform Operation ori"::Sum, '{"a":[{"v":"x"}]}', 'v', '', 'a[0].v');
+        AssertRefused(Step, "Transform Operation ori"::Sum, '{"a":[]}', '', '', 'a');
+        AssertRefused(Step, "Transform Operation ori"::Count, '{}', '', '', 'a');
+        AssertRefused(Step, "Transform Operation ori"::Count, '{"a":"[1]"}', '', '', 'a');
+        AssertRefused(Step, "Transform Operation ori"::"Join Lists", '{"a":[1]}', 'b', '', 'b');
+        AssertRefused(Step, "Transform Operation ori"::"Join Lists", '{"a":[1],"b":[2],"c":null}', 'b', 'c', 'c');
+        Lib.Cleanup(Step."Playbook Code");
+    end;
+
+    [Test]
+    procedure Scenario_428_AC1_Default()
+    var
+        Step: Record "Playbook Step ori";
+    begin
+        CreateTransform(Step);
+        AssertValue(Step, "Transform Operation ori"::Default, '{}', 'x', '', '{"r":"x"}');
+        AssertValue(Step, "Transform Operation ori"::Default, '{"a":null}', '', '', '{"r":""}');
+        AssertValue(Step, "Transform Operation ori"::Default, '{"a":""}', '5', '', '{"r":"5"}');
+        AssertValue(Step, "Transform Operation ori"::Default, '{"a":0}', 'x', '', '{"r":0}');
+        AssertValue(Step, "Transform Operation ori"::Default, '{"a":-1}', 'x', '', '{"r":-1}');
+        AssertValue(Step, "Transform Operation ori"::Default, '{"a":false}', 'x', '', '{"r":false}');
+        AssertValue(Step, "Transform Operation ori"::Default, '{"a":" "}', 'x', '', '{"r":" "}');
+        AssertValue(Step, "Transform Operation ori"::Default, '{"a":[]}', 'x', '', '{"r":[]}');
+        AssertValue(Step, "Transform Operation ori"::Default, '{"a":{}}', 'x', '', '{"r":{}}');
+        AssertRefused(Step, "Transform Operation ori"::Default, '{}', '@_row.nothing', '', '@_row.nothing');
+        Lib.Cleanup(Step."Playbook Code");
+    end;
+
+    [Test]
+    procedure Scenario_428_Rule5_RowReferencesFollowLineNo()
+    var
+        Step: Record "Playbook Step ori";
+    begin
+        // Inserted in reverse: Line No. decides. "amount" is both an input property and a target.
+        CreateTransform(Step);
+        AddArgMapping(Step, 30000, 'fallback', 'none', "Transform Operation ori"::Default, '@_row.amount', '');
+        AddArgMapping(Step, 20000, 'total', '@_row.amount', "Transform Operation ori"::Add, 'amount', '');
+        AddArgMapping(Step, 10000, 'amount', 'amount', "Transform Operation ori"::Multiply, '10', '');
+        AssertOutput(Step, '{"amount":2}', '{"amount":20.0,"total":22.0,"fallback":20.0}');
+        AssertOutput(Step, '{"amount":3}', '{"amount":30.0,"total":33.0,"fallback":30.0}');
+        Lib.Cleanup(Step."Playbook Code");
+    end;
+
+    [Test]
+    procedure Scenario_428_AC2_AC3_WeightExampleThroughRunner()
+    var
+        Step: Record "Playbook Step ori";
+        Total: Decimal;
+    begin
+        BuildWeightPlaybook(Step, '{"quantity":3,"unitWeight":0.333333},{"quantity":"2","unitWeight":"1.1"},{"quantity":0,"unitWeight":5}', true);
+        Total := Round(3 * 0.333333, 0.00001) + Round(2 * 1.1, 0.00001);
+        AssertRun(Step."Playbook Code", true, Total, 3);
+        Lib.Cleanup(Step."Playbook Code");
+        Commit();
+    end;
+
+    [Test]
+    procedure Scenario_428_ItemErrors_StopOnAndOff()
+    var
+        Step: Record "Playbook Step ori";
+        StepLog: Record "Playbook Step Log ori";
+        Instance: Record "Playbook Instance ori";
+    begin
+        BuildWeightPlaybook(Step, '{"quantity":1,"unitWeight":2},{"quantity":null,"unitWeight":2},{"quantity":3,"unitWeight":2}', true);
+        AssertRun(Step."Playbook Code", false, 0, 0);
+        Lib.Cleanup(Step."Playbook Code");
+        BuildWeightPlaybook(Step, '{"quantity":1,"unitWeight":2},{"quantity":null,"unitWeight":2},{"quantity":3,"unitWeight":2}', false);
+        AssertRun(Step."Playbook Code", false, 8, 2);
+        Instance.SetRange("Playbook Code", Step."Playbook Code");
+        Instance.FindLast();
+        StepLog.SetRange("Instance ID", Instance.ID);
+        StepLog.SetRange("Step No.", 20);
+        StepLog.SetRange(Status, StepLog.Status::Failed);
+        Assert.AreEqual(1, StepLog.Count(), 'The failed row keeps its own log entry');
+        Lib.Cleanup(Step."Playbook Code");
+        Commit();
+    end;
+
+    [Test]
+    procedure Scenario_428_AC3_SumAndJoinThousandRows()
+    var
+        Step: Record "Playbook Step ori";
+        Rows: TextBuilder;
+        Output: JsonObject;
+        Token: JsonToken;
+        Response: Text;
+        ErrorText: Text;
+        Index: Integer;
+        Input: JsonObject;
+    begin
+        for Index := 1 to 1000 do begin
+            if Index > 1 then
+                Rows.Append(',');
+            Rows.Append('{"v":0.1,"n":' + Format(Index, 0, 9) + '}');
+        end;
+        CreateTransform(Step);
+        AddArgMapping(Step, 10000, 'total', 'a', "Transform Operation ori"::Sum, 'v', '');
+        AddArgMapping(Step, 20000, 'joined', 'a', "Transform Operation ori"::"Join Lists", 'a', '');
+        Input.ReadFrom('{"a":[' + Rows.ToText() + ']}');
+        Assert.IsTrue(Executor.Execute(Step, Input, Response, ErrorText), ErrorText);
+        Output.ReadFrom(Response);
+        Output.Get('total', Token);
+        Assert.AreEqual(100, Token.AsValue().AsDecimal(), '1000 x 0.1');
+        Output.Get('joined', Token);
+        Assert.AreEqual(2000, Token.AsArray().Count(), 'Joined length');
+        Token.AsArray().Get(1000, Token);
+        Token.AsObject().Get('n', Token);
+        Assert.AreEqual(1, Token.AsValue().AsInteger(), 'Second list follows the first');
+        Lib.Cleanup(Step."Playbook Code");
+    end;
+
+    [Test]
+    procedure Scenario_428_AC7_RefusalIsLocalized()
+    var
+        Step: Record "Playbook Step ori";
+        Input: JsonObject;
+        Response: Text;
+        ErrorText: Text;
+    begin
+        CreateTransform(Step);
+        AddArgMapping(Step, 10000, 'weight', 'quantity', "Transform Operation ori"::Multiply, '2', '');
+        Assert.IsFalse(Executor.Execute(Step, Input, Response, ErrorText), 'Missing value is refused');
+        if GlobalLanguage() = 1039 then
+            Assert.AreEqual('Umbreytingarskref 10, markslóð weight, röð 0, uppruni quantity: gildið vantar.', ErrorText, 'is-IS refusal')
+        else
+            Assert.AreEqual('Transform step 10, target weight, row 0, source quantity: the value is missing.', ErrorText, 'en-US refusal');
+        Lib.Cleanup(Step."Playbook Code");
+    end;
+
+    [Test]
+    procedure Scenario_428_ExecutesWithViewerPermissionSet()
+    var
+        Step: Record "Playbook Step ori";
+        Playbook: Record "Playbook ori";
+        LowerPermissions: Codeunit "Library - Lower Permissions";
+    begin
+        CreateTransform(Step);
+        AddArgMapping(Step, 10000, 'r', 'a', "Transform Operation ori"::Add, '1', '');
+        LowerPermissions.SetExactPermissionSet('BIFROST PlaybVw ori');
+        AssertOutput(Step, '{"a":1}', '{"r":2.0}');
+        // The set reads definitions only: a write proves that the lowered permissions are in force.
+        Playbook.Code := 'T428DENIED';
+        asserterror Playbook.Insert();
+        Assert.ExpectedErrorCode('DB:ClientInsertDenied');
+        LowerPermissions.SetOutsideO365Scope();
+        Lib.Cleanup(Step."Playbook Code");
+    end;
+
+    [Test]
+    procedure Scenario_428_AC5_ExportImportKeepsNewOperations()
+    var
+        Step: Record "Playbook Step ori";
+        Mapping: Record "Playbook Transform ori";
+        Export: Codeunit "Table JSON Export ori";
+        Import: Codeunit "Table JSON Import ori";
+        Envelope: JsonObject;
+        PlaybookCode: Code[20];
+        Operation: Integer;
+    begin
+        CreateTransform(Step);
+        PlaybookCode := Step."Playbook Code";
+        for Operation := 5 to 12 do
+            AddArgMapping(Step, Operation * 1000, CopyStr('t' + Format(Operation), 1, 250), 'a', Enum::"Transform Operation ori".FromInteger(Operation), 'b', '=');
+        Envelope := Export.ExportPlaybook(PlaybookCode);
+        Lib.Cleanup(PlaybookCode);
+        Import.ImportPlaybookFromUI(Envelope);
+        for Operation := 5 to 12 do begin
+            Mapping.Get(PlaybookCode, 10, Operation * 1000);
+            Assert.AreEqual(Operation, Mapping.Operation.AsInteger(), 'Operation survives the round trip');
+            Assert.AreEqual('b', Mapping."Argument 1", 'Argument 1');
+            Assert.AreEqual('=', Mapping."Argument 2", 'Argument 2');
+        end;
+        Lib.Cleanup(PlaybookCode);
+    end;
+
+    [Test]
+    procedure Scenario_428_CopyPlanRefusesPlaybookOperations()
+    var
+        RecRef: RecordRef;
+        OperationField: FieldRef;
+        Operation: Integer;
+    begin
+        // The retired Copy Plan Field table is opened by number: field 6 is its Operation.
+        RecRef.Open(10035578);
+        OperationField := RecRef.Field(6);
+        for Operation := 0 to 4 do
+            OperationField.Validate(Enum::"Transform Operation ori".FromInteger(Operation));
+        for Operation := 5 to 12 do begin
+            asserterror OperationField.Validate(Enum::"Transform Operation ori".FromInteger(Operation));
+            Assert.ExpectedErrorCode('Dialog');
+        end;
+    end;
+
+    local procedure NumberSamples() Samples: List of [Decimal]
+    begin
+        Samples.Add(0);
+        Samples.Add(2.345);
+        Samples.Add(-2.345);
+        Samples.Add(1234567890123.4567);
+    end;
+
+    local procedure DirectionSamples() Samples: List of [Text]
+    begin
+        Samples.Add('');
+        Samples.Add('=');
+        Samples.Add('>');
+        Samples.Add('<');
+    end;
+
+    local procedure AddArgMapping(Step: Record "Playbook Step ori"; LineNo: Integer; Target: Text[250]; Source: Text[250]; Operation: Enum "Transform Operation ori"; Argument1: Text[250]; Argument2: Text[250])
+    var
+        Mapping: Record "Playbook Transform ori";
+    begin
+        AddMapping(Step, LineNo, Target, Source, Operation);
+        Mapping.Get(Step."Playbook Code", Step."Step No.", LineNo);
+        Mapping."Argument 1" := Argument1;
+        Mapping."Argument 2" := Argument2;
+        Mapping.Modify(true);
+    end;
+
+    local procedure SetSingleMapping(Step: Record "Playbook Step ori"; Operation: Enum "Transform Operation ori"; Argument1: Text; Argument2: Text)
+    var
+        Mapping: Record "Playbook Transform ori";
+    begin
+        Mapping.SetRange("Playbook Code", Step."Playbook Code");
+        Mapping.DeleteAll(true);
+        AddArgMapping(Step, 10000, 'r', 'a', Operation, CopyStr(Argument1, 1, 250), CopyStr(Argument2, 1, 250));
+    end;
+
+    local procedure AssertOutput(Step: Record "Playbook Step ori"; InputText: Text; Expected: Text)
+    var
+        Input: JsonObject;
+        Response: Text;
+        ErrorText: Text;
+    begin
+        Input.ReadFrom(InputText);
+        Assert.IsTrue(Executor.Execute(Step, Input, Response, ErrorText), InputText + ': ' + ErrorText);
+        Assert.AreEqual(Expected, Response, InputText);
+    end;
+
+    local procedure AssertValue(Step: Record "Playbook Step ori"; Operation: Enum "Transform Operation ori"; InputText: Text; Argument1: Text; Argument2: Text; Expected: Text)
+    begin
+        SetSingleMapping(Step, Operation, Argument1, Argument2);
+        AssertOutput(Step, InputText, Expected);
+    end;
+
+    local procedure AssertDecimal(Step: Record "Playbook Step ori"; Operation: Enum "Transform Operation ori"; InputText: Text; Argument1: Text; Argument2: Text; Expected: Decimal)
+    var
+        Input: JsonObject;
+        Output: JsonObject;
+        Token: JsonToken;
+        Response: Text;
+        ErrorText: Text;
+    begin
+        SetSingleMapping(Step, Operation, Argument1, Argument2);
+        Input.ReadFrom(InputText);
+        Assert.IsTrue(Executor.Execute(Step, Input, Response, ErrorText), InputText + ': ' + ErrorText);
+        Output.ReadFrom(Response);
+        Output.Get('r', Token);
+        Assert.AreEqual(Expected, Token.AsValue().AsDecimal(), InputText + ' ' + Argument2);
+    end;
+
+    // Digits beyond 15 are compared on the serialized text, so that a floating point step cannot pass.
+    local procedure AssertNumberText(Step: Record "Playbook Step ori"; Operation: Enum "Transform Operation ori"; Source: Text; Argument1: Text; Expected: Text)
+    begin
+        AssertValue(Step, Operation, '{"a":' + Source + '}', Argument1, '', '{"r":' + Expected + '}');
+    end;
+
+    local procedure AssertRefused(Step: Record "Playbook Step ori"; Operation: Enum "Transform Operation ori"; InputText: Text; Argument1: Text; Argument2: Text; SourcePath: Text)
+    var
+        Input: JsonObject;
+        Response: Text;
+        ErrorText: Text;
+    begin
+        SetSingleMapping(Step, Operation, Argument1, Argument2);
+        Input.ReadFrom(InputText);
+        Assert.IsFalse(Executor.Execute(Step, Input, Response, ErrorText), 'Must refuse ' + InputText + ' ' + Argument1 + ': ' + Response);
+        Assert.AreEqual('', Response, 'No partial output');
+        Assert.IsTrue(ErrorText.Contains(' 10'), 'Step named: ' + ErrorText);
+        Assert.IsTrue(ErrorText.Contains(' r,'), 'Target named: ' + ErrorText);
+        if SourcePath <> '' then
+            Assert.IsTrue(ErrorText.Contains(SourcePath + ':'), 'Source named: ' + ErrorText);
+    end;
+
+    local procedure BuildWeightPlaybook(var Step: Record "Playbook Step ori"; Lines: Text; StopOnItemError: Boolean)
+    var
+        First: Record "Playbook Step ori";
+        Total: Record "Playbook Step ori";
+    begin
+        // Step 10 stands in for the reader of the lines; steps 20 and 30 are the two Transform steps.
+        CreateTransform(First);
+        First.SetRequestTemplate('{"rows":[' + Lines + ']}');
+        First."Next Step No. (Success)" := 20;
+        First.Modify(true);
+        AddMapping(First, 10000, 'result', 'rows', "Transform Operation ori"::Copy);
+        Step.Init();
+        Step."Playbook Code" := First."Playbook Code";
+        Step."Step No." := 20;
+        Step."Step Kind" := Step."Step Kind"::Transform;
+        Step."Iterate Source Step No." := 10;
+        Step."Iterate Array Path" := 'result';
+        Step."Stop On Item Error" := StopOnItemError;
+        Step."Next Step No. (Success)" := 30;
+        if not StopOnItemError then
+            Step."Next Step No. (Failure)" := 30;
+        Step.Insert(true);
+        AddArgMapping(Step, 10000, 'lineWeight', 'quantity', "Transform Operation ori"::Multiply, 'unitWeight', '');
+        AddArgMapping(Step, 20000, 'rounded', '@_row.lineWeight', "Transform Operation ori"::Round, '0.00001', '');
+        Total.Init();
+        Total."Playbook Code" := First."Playbook Code";
+        Total."Step No." := 30;
+        Total."Step Kind" := Total."Step Kind"::Transform;
+        Total.SetRequestTemplate('{"lines":"@20.result"}');
+        Total.Insert(true);
+        AddArgMapping(Total, 10000, 'totalWeight', 'lines', "Transform Operation ori"::Sum, 'rounded', '');
+    end;
+
+    local procedure AssertRun(PlaybookCode: Code[20]; ExpectCompleted: Boolean; ExpectedTotal: Decimal; ExpectedRows: Integer)
+    var
+        Instance: Record "Playbook Instance ori";
+        Runner: Codeunit "Playbook Runner ori";
+        Workspace: Codeunit "Playbook Workspace ori";
+        InitialRequest: BigText;
+        Response: BigText;
+        InstanceId: Guid;
+        Token: JsonToken;
+        StepLog: Record "Playbook Step Log ori";
+        Sum: JsonObject;
+    begin
+        Commit();
+        Runner.Run(PlaybookCode, InitialRequest, Response, InstanceId);
+        Instance.Get(InstanceId);
+        Assert.AreEqual(ExpectCompleted, Instance.Status = Instance.Status::Completed, 'Run status');
+        if ExpectedRows = 0 then begin
+            Assert.IsFalse(Workspace.GetToken('30', Token), 'The sum step is not reached');
+            exit;
+        end;
+        Assert.IsTrue(Workspace.GetToken('20.result', Token), 'Rows');
+        Assert.AreEqual(ExpectedRows, Token.AsArray().Count(), 'Successful rows only');
+        StepLog.SetRange("Instance ID", InstanceId);
+        StepLog.SetRange("Step No.", 30);
+        Assert.IsTrue(StepLog.FindFirst(), 'Sum step ran');
+        Sum.ReadFrom(StepLog.GetResponseReceived());
+        Assert.IsTrue(Sum.Get('totalWeight', Token), 'Sum step answer: ' + StepLog.GetResponseReceived());
+        Assert.AreEqual(ExpectedTotal, Token.AsValue().AsDecimal(), 'Total equals the AL calculation');
+    end;
 }
