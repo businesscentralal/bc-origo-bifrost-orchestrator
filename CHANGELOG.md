@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased — #427 (playbook help: build a list of lines for a later step)
+- Help.Orchestrator.Get: new section "Build a list for a later step" (runnable example `LINE-LIST`, `@40.@_iter.unit`, what a Transform cannot do with the current operations and the ways around it), pointers from the decision tree and the Transform guide; Step Kind and Iterate Array Path descriptions and tooltips; catalogue keywords list, array, lines, document. Help, contract texts and tests only; no new object IDs, no behaviour change.
+
+## Research — #433 (event framework prototype)
+- Record the seven design answers, bilingual restrictive-permission results, timing observations, source snapshots and explicit licence/runtime limits in `docs/research/events-433/`. No product AL change and no new product object IDs. The two throwaway tenant apps and their data were removed.
+
 ## Unreleased — #419 (repeatable Orchestrator unit-test fixtures)
 - Test-only: codeunit 96411 uses generated template and scheduler keys, exact owned-row cleanup, and restored setup state. Foreign legacy templates and unrelated jobs survive reruns.
 - A linked sample job left by an earlier run without its scheduled entry is observed and kept; the test removes only the entry it registers.
@@ -15,6 +21,8 @@
 ## Unreleased — #414 (Copy Table left a database read open per batch)
 - A Copy Table run from a Data Exchange entry reads each batch as a window of line numbers to its end, so that no read stays open and large imports with a small batch size no longer use up SQL Server worker threads. Batches, order and row identity are unchanged.
 - The table-source batch loader and the field rule loop, which stop early, read in bounded pages (`Find('-')`); `GetRecRefWithFilters` positions with `FindFirst`. No message type contract change, no new object IDs.
+## Unreleased — #417 (field restriction tests dispatch Help.Fields.Get)
+- Test-only: `Sched Field Restrict Tests ori` (96405) runs `Help.Fields.Get` through Foundation's dispatcher (`Orch Dispatch Helper ori`) instead of calling the implementation directly, which the Foundation licence guard refuses. Assertions unchanged; no product change, no new object IDs.
 ## Unreleased — #404 (Foundation HTTP requirement)
 - Orchestrator registration (codeunit 10035607) uses Foundation's explicit `HttpRequired = true` overload because TelegramSend calls the Telegram Bot API.
 - Registry regressions in existing test codeunit 96423 verify `Http Required` in 1033 and 1039. No new object IDs; no docs impact. Foundation dependency already is 28.0.26.0; install and HTTP wizard behavior are unchanged.
