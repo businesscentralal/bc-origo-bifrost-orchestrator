@@ -458,7 +458,6 @@ codeunit 96471 "Sales Quote Pdf Tests ori"
 
     var
         Seam: Codeunit "Sales Quote Pdf Tests ori";
-        Handler: Codeunit "Report Msg Handler ori";
         RenderedBase64: Text;
         RenderCount: Integer;
         EmptyRender: Boolean;
@@ -478,7 +477,7 @@ codeunit 96471 "Sales Quote Pdf Tests ori"
         StopSeam();
         AssertStagedAnswer(TempArgument, DocId);
         DeleteStaged(TempArgument);
-        DeleteDoc(DocNo);
+        DeleteDoc();
     end;
 
     /// <summary>AC05: the staged bytes read back through Blob Staging equal the render; Source is the message type name.</summary>
@@ -487,9 +486,9 @@ codeunit 96471 "Sales Quote Pdf Tests ori"
     var
         TempArgument: Record "Message Argument ori" temporary;
         BlobStaging: Codeunit "Blob Staging ori";
-        BlobStagingRef: RecordRef;
         TempBlob: Codeunit "Temp Blob";
         Base64Convert: Codeunit "Base64 Convert";
+        BlobStagingRef: RecordRef;
         StagedIn: InStream;
         StagingId: Guid;
         ContentType: Text;
@@ -513,7 +512,7 @@ codeunit 96471 "Sales Quote Pdf Tests ori"
         Assert.IsTrue(BlobStagingRef.GetBySystemId(StagingId), 'The staging row is found by its id');
         Assert.AreEqual('Sales.Quote.Pdf', Format(BlobStagingRef.Field(6).Value), 'Source is the message type name');
         DeleteStaged(TempArgument);
-        DeleteDoc(DocNo);
+        DeleteDoc();
     end;
 
     /// <summary>AC08: output left out answers the PDF inline.</summary>
@@ -531,7 +530,7 @@ codeunit 96471 "Sales Quote Pdf Tests ori"
         TempArgument.DeleteAll();
         RunRequest(TempArgument, '{"quoteNo":"' + DocNo + '","output":"INLINE"}');
         AssertInlinePdf(TempArgument);
-        DeleteDoc(DocNo);
+        DeleteDoc();
     end;
 
     /// <summary>AC11: an unsupported output is InvalidParameter on output and nothing is printed.</summary>
@@ -554,7 +553,7 @@ codeunit 96471 "Sales Quote Pdf Tests ori"
         asserterror RunRequest(TempArgument, '{"quoteNo":"' + DocNo + '","output":null}');
         Assert.ExpectedError('Unsupported output');
         ClearLastError();
-        DeleteDoc(DocNo);
+        DeleteDoc();
     end;
 
     /// <summary>AC19: staged and empty: the report produced no bytes, refusal, no staging row.</summary>
@@ -575,7 +574,7 @@ codeunit 96471 "Sales Quote Pdf Tests ori"
         Assert.AreEqual('BusinessCentralError', ResponseValue(TempArgument, 'code'), 'Error code: ' + TempArgument.GetResponseText());
         Assert.IsFalse(TempArgument.GetResponseJson().Contains('stagingId'), 'No stagingId');
         Assert.AreEqual(RowsBefore, StagedRows(), 'No staging row');
-        DeleteDoc(DocNo);
+        DeleteDoc();
     end;
 
     /// <summary>Contract: the contract parts document output staged, the staged fields, the new errors, the example and @N.stagingId.</summary>
@@ -628,7 +627,7 @@ codeunit 96471 "Sales Quote Pdf Tests ori"
         DocNo := SalesHeader."No.";
     end;
 
-    local procedure DeleteDoc(DocNo: Code[20])
+    local procedure DeleteDoc()
     begin
         DeleteMarkedDocuments();
     end;
