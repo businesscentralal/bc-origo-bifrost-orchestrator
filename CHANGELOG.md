@@ -1,5 +1,13 @@
 # Changelog
 
+## Research — #433 (event framework prototype)
+- Record the seven design answers, bilingual restrictive-permission results, timing observations, source snapshots and explicit licence/runtime limits in `docs/research/events-433/`. No product AL change and no new product object IDs. The two throwaway tenant apps and their data were removed.
+
+## Unreleased — #419 (repeatable Orchestrator unit-test fixtures)
+- Test-only: codeunit 96411 uses generated template and scheduler keys, exact owned-row cleanup, and restored setup state. Foreign legacy templates and unrelated jobs survive reruns.
+- A linked sample job left by an earlier run without its scheduled entry is observed and kept; the test removes only the entry it registers.
+- Seven ownership/collision/cleanup regressions retain the original scenario assertions; locale-specific expectations follow the actual test session. No new object IDs; no product or documentation impact.
+
 ## Unreleased — #422 (test codeunit 96476 split, so that CI keeps its connection)
 - Tests only: the 220 tests of `Data Copy Tests ori` (96476) are split by subject into 96476, 96408, 96424, 96455, 96459, 96470 and 96475; 96476 keeps the shared fixtures and event subscribers. No test is removed, renamed or weakened.
 - To free the IDs, the tests of 96407/96408/96455 moved into 96420, 96470/96475 into 96496, 96459 into 96463 and 96424 into 96458. No product object changed.
