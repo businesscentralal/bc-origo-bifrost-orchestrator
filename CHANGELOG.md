@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased — #414 (Copy Table left a database read open per batch)
+- A Copy Table run from a Data Exchange entry reads each batch as a window of line numbers to its end, so that no read stays open and large imports with a small batch size no longer use up SQL Server worker threads. Batches, order and row identity are unchanged.
+- The table-source batch loader and the field rule loop, which stop early, read in bounded pages (`Find('-')`); `GetRecRefWithFilters` positions with `FindFirst`. No message type contract change, no new object IDs.
+
 ## Unreleased — #394 (hermetic Data Exchange import tests)
 - Test-only: Import361 Data Exchange tests in codeunit 96466 filter to definition T353X361 and the run's own entry numbers, so leftover Data Exch. rows no longer fail them; new Scenario_AC04_ForeignDataExchRowDoesNotAffectImportChain proves a foreign entry is neither counted nor removed. No new objects, no product change.
 - Test-only (amend): the foreign Data Exch. header and field (value F394) are now seeded for both the success and the rollback chain and asserted intact after the run and after the chain cleanup.

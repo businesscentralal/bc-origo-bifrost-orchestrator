@@ -8968,4 +8968,119 @@ codeunit 96476 "Data Copy Tests ori"
         Assert.AreEqual(1, Target."Modify Marker", 'Posting always runs the existing target modify trigger');
         PostingCleanup384();
     end;
+
+    /// <summary>#414 AC1/AC5: the bounded loader gives every line once, in the same batches, across gaps in the line numbers. Ten lines, so it cannot load a shared server.</summary>
+    [Test]
+    procedure AC414_AC1_GappedLineNumbersSameBatches()
+    var
+        Mapping: Record "Copy Table Mapping ori";
+        CopyRun: Record Origo.Bifrost.Orchestrator."Copy Table Run ori";
+        Target: Record "Copy Exch Target ori";
+        Engine: Codeunit "Internal Copy Table ori";
+        LineNumbers: List of [Integer];
+        BatchSizes: List of [Integer];
+        EmptyId: Guid;
+        EntryNo: Integer;
+        LineNo: Integer;
+        BatchSize: Integer;
+        Batches: Integer;
+    begin
+        ExchCleanup();
+        ExchCreateDef('T353G414', false, 'LINE', 4);
+        ExchCreateLineDef('T353G414', 'OTHER', 4);
+        EntryNo := ExchNewEntry('T353G414', false);
+        LineNumbers.AddRange(1, 2, 3, 7, 8, 500, 501, 10000, 20000, 2147483647);
+        foreach LineNo in LineNumbers do begin
+            ExchField(EntryNo, 'LINE', LineNo, 1, '', '', 'G414-' + Format(LineNo, 0, 9));
+            ExchField(EntryNo, 'LINE', LineNo, 3, '', '', 'Name ' + Format(LineNo, 0, 9));
+            ExchField(EntryNo, 'LINE', LineNo, 4, '', '', 'City ' + Format(LineNo, 0, 9));
+        end;
+        ExchField(EntryNo, 'OTHER', 4, 1, '', '', 'OTHER-4');
+        ExchField(EntryNo, 'OTHER', 9000, 1, '', '', 'OTHER-9000');
+        ExchMapping(Mapping, 'T353G414', 'T353G414', 'LINE');
+        ExchRule(Mapping, 1, 1, 0, '', '');
+        ExchRule(Mapping, 2, 3, 0, '', '');
+        ExchRule(Mapping, 3, 4, 0, '', '');
+        BatchSizes.AddRange(1, 3, 5, 10, 500);
+        foreach BatchSize in BatchSizes do begin
+            Target.DeleteAll();
+            Mapping.Get(Mapping.ID);
+            Mapping."Batch Size" := BatchSize;
+            Mapping.Modify(true);
+            Commit();
+            Clear(CopyRun);
+            Engine.SetDataExchEntry(EntryNo);
+            Engine.Execute(Mapping.ID, EmptyId, false, CopyRun);
+            Batches := (LineNumbers.Count() + BatchSize - 1) div BatchSize;
+            Assert.AreEqual(CopyRun.Status::Completed, CopyRun.Status, 'Completes at batch size ' + Format(BatchSize) + ' ' + Format(CopyRun."Issue Code"));
+            Assert.AreEqual(LineNumbers.Count(), CopyRun.Inserted, 'Every line once at batch size ' + Format(BatchSize));
+            Assert.AreEqual(Batches, CopyRun.Batches, 'Same batches at batch size ' + Format(BatchSize));
+            foreach LineNo in LineNumbers do begin
+                Target.Get('G414-' + Format(LineNo, 0, 9));
+                Assert.AreEqual('Name ' + Format(LineNo, 0, 9), Target."Text 1", 'Values of the same line');
+            end;
+        end;
+        ExchCleanup();
+    end;
+
+    /// <summary>#414 AC1: an entry without lines of the line definition runs no batch, and a batch size that divides the lines runs no empty batch.</summary>
+    [Test]
+    procedure AC414_AC1_EmptyAndExactBatches()
+    var
+        Mapping: Record "Copy Table Mapping ori";
+        CopyRun: Record Origo.Bifrost.Orchestrator."Copy Table Run ori";
+        Engine: Codeunit "Internal Copy Table ori";
+        EmptyId: Guid;
+        EmptyEntry: Integer;
+        ExactEntry: Integer;
+        LineNo: Integer;
+    begin
+        ExchCleanup();
+        ExchCreateDef('T353E414', false, 'LINE', 4);
+        ExchCreateLineDef('T353E414', 'OTHER', 4);
+        EmptyEntry := ExchNewEntry('T353E414', false);
+        ExchField(EmptyEntry, 'OTHER', 1, 1, '', '', 'OTHER-1');
+        ExactEntry := ExchNewEntry('T353E414', false);
+        for LineNo := 1 to 6 do
+            ExchField(ExactEntry, 'LINE', LineNo, 1, '', '', 'E414-' + Format(LineNo));
+        ExchMapping(Mapping, 'T353E414', 'T353E414', 'LINE');
+        ExchRule(Mapping, 1, 1, 0, '', '');
+        Mapping."Batch Size" := 3;
+        Mapping.Modify(true);
+        Commit();
+        Engine.SetDataExchEntry(EmptyEntry);
+        Engine.Execute(Mapping.ID, EmptyId, false, CopyRun);
+        Assert.AreEqual(CopyRun.Status::Completed, CopyRun.Status, 'Empty entry completes');
+        Assert.AreEqual(0, CopyRun.Inserted, 'Nothing to insert');
+        Assert.AreEqual(0, CopyRun.Batches, 'No batch for an empty entry');
+        Clear(CopyRun);
+        Engine.SetDataExchEntry(ExactEntry);
+        Engine.Execute(Mapping.ID, EmptyId, false, CopyRun);
+        Assert.AreEqual(6, CopyRun.Inserted, 'All six lines');
+        Assert.AreEqual(2, CopyRun.Batches, 'Exactly two batches');
+        ExchCleanup();
+    end;
+
+    /// <summary>#414 AC3: the table reader still answers whether the saved filter has a record, and leaves the reference on it.</summary>
+    [Test]
+    procedure AC414_AC3_RecRefWithFiltersFoundAndEmpty()
+    var
+        Mapping: Record "Copy Table Mapping ori";
+        Source: Record "Copy Marker Source ori";
+        SourceRef: RecordRef;
+    begin
+        Source.DeleteAll();
+        CreateMapping(Mapping, Database::"Copy Marker Source ori", Database::"Copy Marker Target ori", 0, false);
+        Assert.IsFalse(Mapping.GetRecRefWithFilters(SourceRef), 'Empty source has no record');
+        SourceRef.Close();
+        Source."No." := 41401;
+        Source.Insert();
+        Source."No." := 41402;
+        Source.Insert();
+        Assert.IsTrue(Mapping.GetRecRefWithFilters(SourceRef), 'Records are found');
+        Assert.AreEqual(41401, SourceRef.Field(Source.FieldNo("No.")).Value, 'Positioned on the first record');
+        SourceRef.Close();
+        Source.DeleteAll();
+        Mapping.Delete(true);
+    end;
 }

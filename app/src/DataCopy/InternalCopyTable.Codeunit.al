@@ -1023,7 +1023,8 @@ codeunit 10035624 "Internal Copy Table ori" implements "Copy Table Data Transfer
         if not IsNullGuid(LastSource) then
             SourceId.SetFilter('>%1', LastSource);
         Source.FilterGroup(0);
-        if Source.FindSet() then
+        // #414: the batch ends before the source does. FindSet would leave its read open (one SQL worker thread per batch); Find('-') reads in bounded pages.
+        if Source.Find('-') then
             repeat
                 Rows.Add(Source.Field(2000000000).Value);
             until (Source.Next() = 0) or (Rows.Count() >= Mapping."Batch Size");
@@ -1375,7 +1376,8 @@ codeunit 10035624 "Internal Copy Table ori" implements "Copy Table Data Transfer
         if TempSequences.FindSet() then
             repeat
                 Rule.SetRange("Sequence No.", TempSequences.Number);
-                if Rule.FindSet() then
+                // #414: a skipped row leaves this loop early, so the rules are read in bounded pages.
+                if Rule.Find('-') then
                     repeat
                         if IsMatchField(DestRecRef, Rule."Destination Field ID") = PrimaryKeyFields then begin
                             Target := DestRecRef.Field(Rule."Destination Field ID");
@@ -1617,8 +1619,12 @@ codeunit 10035624 "Internal Copy Table ori" implements "Copy Table Data Transfer
     var
         DataExchField: Record "Data Exch. Field";
         LastLine: Integer;
+        ToLine: Integer;
+        NextLine: Integer;
+        Factor: BigInteger;
         HasLast: Boolean;
     begin
+        Clear(Rows);
         if not IsNullGuid(LastSource) then begin
             if not DataExchField.GetBySystemId(LastSource) then
                 RaiseCode(FailureCode::NotFound);
@@ -1632,19 +1638,47 @@ codeunit 10035624 "Internal Copy Table ori" implements "Copy Table Data Transfer
         DataExchField.SetLoadFields("Line No.");
         DataExchField.SetRange("Data Exch. No.", DataExchEntryNo);
         DataExchField.SetRange("Data Exch. Line Def Code", Mapping."Data Exch. Line Def Code");
+        // #414: a batch ends before the entry does, and a result set left before its end holds a SQL worker thread.
+        // Each pass therefore reads a window of line numbers to its end. A gap in the numbers moves and widens the window.
+        ToLine := WindowEnd(LastLine, Mapping."Batch Size");
         if HasLast then
-            DataExchField.SetFilter("Line No.", '>%1', LastLine);
-        if DataExchField.FindSet() then
-            repeat
-                if not HasLast or (DataExchField."Line No." <> LastLine) then begin
-                    if Rows.Count() >= Mapping."Batch Size" then
-                        break;
-                    Rows.Add(DataExchField.SystemId);
-                    LastLine := DataExchField."Line No.";
-                    HasLast := true;
-                end;
-            until DataExchField.Next() = 0;
-        exit(Rows.Count() <> 0);
+            DataExchField.SetFilter("Line No.", '>%1&<=%2', LastLine, ToLine)
+        else
+            DataExchField.SetFilter("Line No.", '..%1', ToLine);
+        Factor := 1;
+        repeat
+            if DataExchField.FindSet() then
+                repeat
+                    if not HasLast or (DataExchField."Line No." <> LastLine) then
+                        if Rows.Count() < Mapping."Batch Size" then begin
+                            Rows.Add(DataExchField.SystemId);
+                            LastLine := DataExchField."Line No.";
+                            HasLast := true;
+                        end;
+                until DataExchField.Next() = 0;
+            if Rows.Count() >= Mapping."Batch Size" then
+                exit(true);
+            DataExchField.SetFilter("Line No.", '>%1', ToLine);
+            if not DataExchField.FindFirst() then
+                exit(Rows.Count() <> 0);
+            NextLine := DataExchField."Line No.";
+            Factor := Factor * 2;
+            if Factor < NextLine - ToLine then
+                Factor := NextLine - ToLine;
+            ToLine := WindowEnd(NextLine - 1, (Mapping."Batch Size" - Rows.Count()) * Factor);
+            DataExchField.SetRange("Line No.", NextLine, ToLine);
+        until false;
+    end;
+
+    /// <summary>#414: the last line number of a window of the given width after a line, within the Integer range.</summary>
+    local procedure WindowEnd(AfterLine: Integer; Width: BigInteger): Integer
+    var
+        LastPossible: BigInteger;
+    begin
+        LastPossible := 2147483647;
+        if Width >= LastPossible - AfterLine then
+            exit(2147483647);
+        exit(AfterLine + Width);
     end;
 
     /// <summary>#353: fills the temporary buffer with the columns (Column No. above 0) of the current line, BLOB aware. It holds one line at a time.</summary>
