@@ -2025,6 +2025,7 @@ codeunit 96474 "Copy Mapping Author Tests ori"
     var
         Warnings: JsonArray;
         MappingId: Guid;
+        SavedLanguage: Integer;
     begin
         Initialize();
         MappingId := CreateHeader();
@@ -2032,7 +2033,11 @@ codeunit 96474 "Copy Mapping Author Tests ori"
         AddSequenceRule(MappingId, 2, 20, Enum::"Copy Transform ori"::Copy, Enum::"Copy Validate Override ori"::Default);
         AddSequenceRule(MappingId, 4, 20, Enum::"Copy Transform ori"::Copy, Enum::"Copy Validate Override ori"::Default);
         AddSequenceRule(MappingId, 3, 20, Enum::"Copy Transform ori"::Copy, Enum::"Copy Validate Override ori"::Default);
+        // The expected message text is English; AC409_DuplicateSequenceWarnsInPreview covers Icelandic.
+        SavedLanguage := GlobalLanguage();
+        GlobalLanguage(1033);
         Warnings := WarningsOf(PreviewOf(MappingId, 'schema'));
+        GlobalLanguage(SavedLanguage);
         Assert.AreEqual(1, Warnings.Count(), 'Three fields, one warning');
         AssertWarning(Warnings, 20, 3, 'Mapping ', 'validation order');
         AddSequenceRule(MappingId, 8, 5, Enum::"Copy Transform ori"::Copy, Enum::"Copy Validate Override ori"::Default);
