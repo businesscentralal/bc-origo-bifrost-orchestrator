@@ -210,6 +210,8 @@ codeunit 10035565 "Copy Mapping Check ori"
         MatchField: FieldRef;
         ParentTarget: RecordRef;
         ParentField: FieldRef;
+        PrimaryKey: KeyRef;
+        Index: Integer;
         Name: Text;
     begin
         ClassificationTableNo := Mapping."Source Table ID";
@@ -244,7 +246,7 @@ codeunit 10035565 "Copy Mapping Check ori"
                             Restricted := true;
                 ClassificationTableNo := Mapping."Destination Table ID";
                 ClassificationFieldNo := Rule."Destination Field ID";
-                if WritePolicy.IsFieldWriteRestrictedForDataRecords(Mapping."Destination Table ID", Rule."Destination Field ID") then
+                if TempArgument.IsFieldWriteRestricted(Mapping."Destination Table ID", Rule."Destination Field ID") then
                     Restricted := true;
                 if Rule.Transform = Rule.Transform::ParentKey then begin
                     Parent.SetRange(Code, Rule."Argument 1");
@@ -264,7 +266,19 @@ codeunit 10035565 "Copy Mapping Check ori"
                 MatchField := ResolveField(Target, Name.Trim());
                 ClassificationTableNo := Target.Number;
                 ClassificationFieldNo := MatchField.Number;
-                if WritePolicy.IsFieldWriteRestrictedForDataRecords(Target.Number, MatchField.Number) then
+                if TempArgument.IsFieldWriteRestricted(Target.Number, MatchField.Number) then
+                    Restricted := true;
+            end;
+            Target.Close();
+        end;
+        // #402: an inserting mapping writes the target primary key, so a default-closed key field is restricted too.
+        if Mapping."Conflict Mode" <> Mapping."Conflict Mode"::ModifyOnly then begin
+            Target.Open(Mapping."Destination Table ID");
+            PrimaryKey := Target.KeyIndex(1);
+            for Index := 1 to PrimaryKey.FieldCount() do begin
+                ClassificationTableNo := Target.Number;
+                ClassificationFieldNo := PrimaryKey.FieldIndex(Index).Number();
+                if TempArgument.IsFieldWriteRestricted(Target.Number, ClassificationFieldNo) then
                     Restricted := true;
             end;
             Target.Close();
