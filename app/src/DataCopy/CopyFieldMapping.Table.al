@@ -42,14 +42,16 @@ table 10035633 "Copy Field Mapping ori"
             Caption = 'Source Field ID', Comment = 'is-IS=Kenni upprunareits';
             ToolTip = 'Specifies the value of the Source Field ID field.', Comment = 'is-IS=Tilgreinir gildi reitsins reitakenni upprunastaðar.';
             NotBlank = true;
-            TableRelation = Field."No." where(TableNo = field("Source Table ID"), ObsoleteState = filter(No | Pending), Class = const(Normal), "No." = filter(< 2000000000));
+            TableRelation = Field."No." where(TableNo = field("Source Table ID"), ObsoleteState = filter(No | Pending), Class = filter(Normal | FlowField), "No." = filter(< 2000000000));
 
             trigger OnValidate()
             var
                 TableField: Record "Field";
             begin
                 TableField.Get("Source Table ID", "Source Field ID");
-                TableField.TestField(Class, TableField.Class::Normal);
+                // #407: a FlowField may be a source (calculated by SetAutoCalcFields); FlowFilter and other classes stay refused.
+                if TableField.Class <> TableField.Class::FlowField then
+                    TableField.TestField(Class, TableField.Class::Normal);
                 TableField.TestField(Enabled, true);
                 if TableField.ObsoleteState = TableField.ObsoleteState::Removed then
                     TableField.TestField(ObsoleteState, TableField.ObsoleteState::No);

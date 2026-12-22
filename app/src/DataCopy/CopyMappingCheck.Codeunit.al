@@ -363,9 +363,100 @@ codeunit 10035565 "Copy Mapping Check ori"
             CopyMsgCommon.RaiseCode('Policy', '');
     end;
 
+    /// <summary>
+    /// #407: registers every distinct mapped source FlowField with SetAutoCalcFields and applies the saved FlowFilters on a source RecordRef,
+    /// once before its first read and outside the row loop. Every path that opens its own source RecordRef goes through SetSourceIsolation.
+    /// </summary>
+    internal procedure PrepareSourceCalc(Mapping: Record "Copy Table Mapping ori"; var Source: RecordRef)
+    var
+        FieldNumber: Integer;
+    begin
+        if (Source.Number = 0) or (Source.Number <> Mapping."Source Table ID") or IsDataExch(Mapping) then
+            exit;
+        foreach FieldNumber in CalculatedSourceFields(Mapping, Source.Number) do
+            Source.SetAutoCalcFields(FieldNumber);
+        ApplyFlowFilters(Mapping, Source);
+    end;
+
+    /// <summary>Distinct non-blob FlowFields used as a source by the rules of the mapping, in field number order.</summary>
+    internal procedure CalculatedSourceFields(Mapping: Record "Copy Table Mapping ori"; SourceTableNo: Integer) Numbers: List of [Integer]
+    var
+        Rule: Record "Copy Field Rule ori";
+        Probe: RecordRef;
+        SourceField: FieldRef;
+    begin
+        if IsDataExch(Mapping) or (SourceTableNo = 0) then
+            exit;
+        Rule.SetRange("Mapping ID", Mapping.ID);
+        Rule.SetFilter("Source Field ID", '>0');
+        Rule.SetCurrentKey("Mapping ID", "Destination Field ID");
+        if Rule.IsEmpty() then
+            exit;
+        Probe.Open(SourceTableNo);
+        if Rule.FindSet() then
+            repeat
+                if Probe.FieldExist(Rule."Source Field ID") then begin
+                    SourceField := Probe.Field(Rule."Source Field ID");
+                    if (SourceField.Class = FieldClass::FlowField) and (SourceField.Type <> FieldType::Blob) and not Numbers.Contains(Rule."Source Field ID") then
+                        Numbers.Add(Rule."Source Field ID");
+                end;
+            until Rule.Next() = 0;
+        Probe.Close();
+    end;
+
+    local procedure ApplyFlowFilters(Mapping: Record "Copy Table Mapping ori"; var Source: RecordRef)
+    var
+        FilterHelper: Codeunit "Request Page Parameters Helper";
+        TempBlob: Codeunit "Temp Blob";
+        Saved: RecordRef;
+        Index: Integer;
+    begin
+        Mapping.CalcFields("Source Table Filter");
+        if not Mapping."Source Table Filter".HasValue() then
+            exit;
+        Saved.Open(Source.Number);
+        TempBlob.FromRecord(Mapping, Mapping.FieldNo("Source Table Filter"));
+        if FilterHelper.ConvertParametersToFilters(Saved, TempBlob) then
+            // Only the FlowFilters travel, one field at a time: the source keeps its own row filters (the atomic count and the run depend on them).
+            for Index := 1 to Saved.FieldCount() do
+                if Saved.FieldIndex(Index).Class = FieldClass::FlowFilter then
+                    if Saved.FieldIndex(Index).GetFilter() <> '' then
+                        Source.Field(Saved.FieldIndex(Index).Number).SetFilter(Saved.FieldIndex(Index).GetFilter());
+        Saved.Close();
+    end;
+
+    /// <summary>Saved FlowFilters of the mapping as readable text (empty when none), for the mapping check.</summary>
+    internal procedure FlowFilterText(Mapping: Record "Copy Table Mapping ori") Result: Text
+    var
+        FilterHelper: Codeunit "Request Page Parameters Helper";
+        TempBlob: Codeunit "Temp Blob";
+        Saved: RecordRef;
+        Field: FieldRef;
+        Index: Integer;
+    begin
+        if IsDataExch(Mapping) or (Mapping."Source Table ID" = 0) then
+            exit;
+        Mapping.CalcFields("Source Table Filter");
+        if not Mapping."Source Table Filter".HasValue() then
+            exit;
+        Saved.Open(Mapping."Source Table ID");
+        TempBlob.FromRecord(Mapping, Mapping.FieldNo("Source Table Filter"));
+        if FilterHelper.ConvertParametersToFilters(Saved, TempBlob) then
+            for Index := 1 to Saved.FieldCount() do begin
+                Field := Saved.FieldIndex(Index);
+                if (Field.Class = FieldClass::FlowFilter) and (Field.GetFilter() <> '') then begin
+                    if Result <> '' then
+                        Result += ', ';
+                    Result += Field.Name() + ': ' + Field.GetFilter();
+                end;
+            end;
+        Saved.Close();
+    end;
+
     /// <summary>Applies the chosen isolation to source reads; Preview always uses a non-locking committed read.</summary>
     internal procedure SetSourceIsolation(Mapping: Record "Copy Table Mapping ori"; var Source: RecordRef; Preview: Boolean)
     begin
+        PrepareSourceCalc(Mapping, Source);
         Source.ReadIsolation := IsolationLevel::ReadCommitted;
         if Preview then
             exit;
@@ -537,7 +628,9 @@ codeunit 10035565 "Copy Mapping Check ori"
                 Error(FilterErr, Source.Number);
             Mapping.SetViewAsFilter(Mapping."Source Table View");
         end else begin
-            Mapping.CalcFields("Source Table Filter");
+            // #407: a filter just replaced in memory (SetViewAsFilter) is validated and saved as is; only an unloaded blob is read from the table.
+            if not Mapping."Source Table Filter".HasValue() then
+                Mapping.CalcFields("Source Table Filter");
             if Mapping."Source Table Filter".HasValue() then begin
                 TempBlob.FromRecord(Mapping, Mapping.FieldNo("Source Table Filter"));
                 if not FilterHelper.ConvertParametersToFilters(Source, TempBlob) then
@@ -580,7 +673,9 @@ codeunit 10035565 "Copy Mapping Check ori"
     var
         FilterStream: InStream;
     begin
-        Mapping.CalcFields("Source Table Filter");
+        // A pending in-memory replacement is compared as is; only an unloaded blob is read from the table.
+        if not Mapping."Source Table Filter".HasValue() then
+            Mapping.CalcFields("Source Table Filter");
         if Mapping."Source Table Filter".HasValue() then begin
             Mapping."Source Table Filter".CreateInStream(FilterStream);
             FilterStream.ReadText(Result);
@@ -776,7 +871,8 @@ codeunit 10035565 "Copy Mapping Check ori"
             Error(PolicyErr, Target.Number, TargetField.Number, 'R1-field');
         if Rule."Source Field ID" <> 0 then begin
             Source := SourceField.Record();
-            if not SourceField.Active() or (SourceField.Class <> FieldClass::Normal) then
+            // #407: a FlowField is a valid source (calculated through SetAutoCalcFields); the destination stays normal only.
+            if not SourceField.Active() or not (SourceField.Class in [FieldClass::Normal, FieldClass::FlowField]) then
                 Error(PolicyErr, Source.Number, SourceField.Number, 'R1-field');
         end;
     end;
