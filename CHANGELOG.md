@@ -6,7 +6,12 @@
 - Fix: a `null` property on a forEach element no longer stops the whole run with a conversion error; it is listed as null in the iteration summary.
 - A calculated whole number is written by Business Central as, for example, `20.0`.
 - Copy Plan refuses the new operations. No division and no formulas.
+- Amendment: precise results use a validated invariant-text carrier when JSON numbers lose digits; BC 29 arithmetic that can exceed 18 significant digits is refused. Small numeric JSON values remain supported. Verify rejects malformed selectors without changing workspace `@_iter` behavior. Regression tests extend 96468/96469; no new object IDs.
 - Older versions: tag 28.0.7 knows only values 0-4. By code inspection (not a runtime test) its playbook file import fails with `The value for field Operation is not valid.` and rolls back that page action.
+
+## Research — #433 (event framework prototype)
+- Record the seven design answers, bilingual restrictive-permission results, timing observations, source snapshots and explicit licence/runtime limits in `docs/research/events-433/`. No product AL change and no new product object IDs. The two throwaway tenant apps and their data were removed.
+
 ## Unreleased — #419 (repeatable Orchestrator unit-test fixtures)
 - Test-only: codeunit 96411 uses generated template and scheduler keys, exact owned-row cleanup, and restored setup state. Foreign legacy templates and unrelated jobs survive reruns.
 - A linked sample job left by an earlier run without its scheduled entry is observed and kept; the test removes only the entry it registers.

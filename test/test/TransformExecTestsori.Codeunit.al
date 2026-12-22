@@ -502,6 +502,82 @@ codeunit 96468 "Transform Exec Tests ori"
         Mapping.Insert(true);
     end;
 
+    /// <summary>Verifies ArithmeticPrecisionProbe for the approved numeric contract.</summary>
+    [Test]
+    procedure Scenario_428_AC1_ArithmeticPrecisionProbe()
+    var
+        Left: Decimal;
+        Right: Decimal;
+        Product: Decimal;
+    begin
+        Evaluate(Left, '123456789.123456789', 9);
+        Evaluate(Right, '1.000000001', 9);
+        Product := Left * Right;
+        Assert.AreEqual(123456789.246913578, Product, 'Measured BC 29 arithmetic limit: multiplication truncates to 18 significant digits.');
+    end;
+
+    /// <summary>Verifies PreciseTextAndSmallNumbers for the approved numeric contract.</summary>
+    [Test]
+    procedure Scenario_428_AC1_PreciseTextAndSmallNumbers()
+    var
+        Step: Record "Playbook Step ori";
+    begin
+        Assert.IsTrue(GlobalLanguage() in [1033, 1039], 'Real en-US or is-IS session');
+        CreateTransform(Step);
+        AssertValue(Step, "Transform Operation ori"::Add, '{"a":"0.100000000000000001"}', '0', '', '{"r":"0.100000000000000001"}');
+        AssertDecimal(Step, "Transform Operation ori"::Add, '{"a":123456789012345}', '0', '', 123456789012345.0);
+        AssertDecimal(Step, "Transform Operation ori"::Add, '{"a":0.1}', '0.2', '', 0.3);
+        AssertDecimal(Step, "Transform Operation ori"::Add, '{"a":0.0000001}', '0', '', 0.0000001);
+        AssertDecimal(Step, "Transform Operation ori"::Multiply, '{"a":0.0000001}', '0.1', '', 0.00000001);
+        AssertDecimal(Step, "Transform Operation ori"::Subtract, '{"a":-0.0000001}', '0.0000001', '', -0.0000002);
+        AssertRefused(Step, "Transform Operation ori"::Add, '{"a":"1E-07"}', '0', '', 'a');
+        AssertValue(Step, "Transform Operation ori"::Multiply, '{"a":"123456789.123456789"}', '1', '', '{"r":"123456789.123456789"}');
+        AssertRefused(Step, "Transform Operation ori"::Add, '{"a":"123456789.123456789"}', '0.000000000000000001', '', 'a');
+        AssertRefused(Step, "Transform Operation ori"::Subtract, '{"a":"123456789.123456789"}', '0.000000000000000001', '', 'a');
+        AssertRefused(Step, "Transform Operation ori"::Sum, '{"a":[{"v":"123456789.123456789"},{"v":"0.000000000000000001"}]}', 'v', '', '');
+        Lib.Cleanup(Step."Playbook Code");
+    end;
+
+    /// <summary>Verifies PreciseResultsThroughRunner for the approved numeric contract.</summary>
+    [Test]
+    procedure Scenario_428_AC1_PreciseResultsThroughRunner()
+    var
+        Step: Record "Playbook Step ori";
+        NextStep: Record "Playbook Step ori";
+        Instance: Record "Playbook Instance ori";
+        Runner: Codeunit "Playbook Runner ori";
+        Workspace: Codeunit "Playbook Workspace ori";
+        Request: BigText;
+        Response: BigText;
+        InstanceId: Guid;
+        Token: JsonToken;
+    begin
+        CreateTransform(Step);
+        Step.SetRequestTemplate('{"a":"0.100000000000000001","small":0.0000001}');
+        Step."Result Log Paths" := 'r,small';
+        Step."Next Step No. (Success)" := 20;
+        Step.Modify(true);
+        AddArgMapping(Step, 10000, 'r', 'a', "Transform Operation ori"::Add, '0', '');
+        AddArgMapping(Step, 20000, 'small', 'small', "Transform Operation ori"::Multiply, '0.1', '');
+        NextStep := Step;
+        NextStep."Step No." := 20;
+        NextStep."Next Step No. (Success)" := 0;
+        NextStep.SetRequestTemplate('{}');
+        NextStep.Insert(true);
+        AddArgMapping(NextStep, 10000, 'r', '@10.r', "Transform Operation ori"::Add, '0', '');
+        AddArgMapping(NextStep, 20000, 'small', '@10.small', "Transform Operation ori"::Add, '0', '');
+        Commit();
+        Runner.Run(Step."Playbook Code", Request, Response, InstanceId);
+        Instance.Get(InstanceId);
+        Assert.AreEqual(Instance.Status::Completed, Instance.Status, 'Both steps complete: ' + Instance."Error Text");
+        Assert.IsTrue(Workspace.GetToken('20.r', Token), 'Next-step precise result');
+        Assert.AreEqual('0.100000000000000001', Token.AsValue().AsText(), 'All digits survive runner and next calculation');
+        Assert.IsTrue(Workspace.GetToken('20.small', Token), 'Next-step small number');
+        Assert.AreEqual(0.00000001, Token.AsValue().AsDecimal(), 'Small numeric result survives runner');
+        Lib.Cleanup(Step."Playbook Code");
+        Commit();
+    end;
+
     [Test]
     procedure Scenario_428_AC1_AddSubtractMultiply()
     var
@@ -516,8 +592,8 @@ codeunit 96468 "Transform Exec Tests ori"
         // Beyond 15 significant digits, as text and as a JSON number.
         AssertNumberText(Step, "Transform Operation ori"::Add, '"12345678901234.56"', '0.01', '12345678901234.57');
         AssertNumberText(Step, "Transform Operation ori"::Add, '12345678901234.56', '0.01', '12345678901234.57');
-        AssertRefused(Step, "Transform Operation ori"::Add, '{"a":"123456789012345.67"}', '0.01', '', 'a');
-        // More than a Decimal reads from text, or more than a JSON result can carry: refused, never rounded.
+        AssertValue(Step, "Transform Operation ori"::Add, '{"a":"123456789012345.67"}', '0.01', '', '{"r":"123456789012345.68"}');
+        // Unreadable inputs and results beyond arithmetic precision are refused, never rounded.
         AssertRefused(Step, "Transform Operation ori"::Add, '{"a":"1234567890123456.78"}', '1', '', 'a');
         AssertRefused(Step, "Transform Operation ori"::Add, '{"a":"0.1234567890123456789"}', '1', '', 'a');
         AssertRefused(Step, "Transform Operation ori"::Multiply, '{"a":"123456789.123456789"}', '1.000000001', '', 'a');

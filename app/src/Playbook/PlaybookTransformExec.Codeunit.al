@@ -166,6 +166,7 @@ codeunit 10035627 "Playbook Transform Exec ori"
                         Right := ReadOperand(Step, Mapping, Input, Output, Mapping."Argument 1");
                     if not TryCalculate(Mapping.Operation, Left, Right, '', Result) then
                         Fail(Step, Mapping, Mapping."Source Path", OverflowTxt);
+                    CheckArithmeticPrecision(Step, Mapping, Mapping.Operation, Left, Right, Result, Mapping."Source Path");
                     SetNumber(Step, Mapping, Result, Value);
                 end;
             Mapping.Operation::Round:
@@ -199,8 +200,10 @@ codeunit 10035627 "Playbook Transform Exec ori"
                         if not JsonHelper.ResolveJsonPath(Element.AsObject(), Mapping."Argument 1", Property) then
                             Fail(Step, Mapping, Path, MissingTxt);
                         Right := ReadNumber(Step, Mapping, Property, Path);
-                        if not TryCalculate(Mapping.Operation::Add, Result, Right, '', Result) then
+                        Left := Result;
+                        if not TryCalculate(Mapping.Operation::Add, Left, Right, '', Result) then
                             Fail(Step, Mapping, Path, OverflowTxt);
+                        CheckArithmeticPrecision(Step, Mapping, Mapping.Operation::Add, Left, Right, Result, Path);
                         Position += 1;
                     end;
                     SetNumber(Step, Mapping, Result, Value);
@@ -222,8 +225,42 @@ codeunit 10035627 "Playbook Transform Exec ori"
         exit(Value.AsToken());
     end;
 
-    // The runner reads each output row back from JSON text, and that reader keeps only floating point precision for long
-    // fractions. A result that would change on the way is refused instead of passed on.
+    // BC arithmetic can shorten a result to 18 significant digits before serialization sees it.
+    // Refuse when the operands can require more digits, rather than passing that shortened result.
+    local procedure CheckArithmeticPrecision(Step: Record "Playbook Step ori"; Mapping: Record "Playbook Transform ori"; Operation: Enum "Transform Operation ori"; Left: Decimal; Right: Decimal; Result: Decimal; Path: Text)
+    var
+        IntegerText: Text;
+        Point: Integer;
+        Places: Integer;
+    begin
+        Places := DecimalPlaces(Left);
+        if Operation = Operation::Multiply then
+            Places += DecimalPlaces(Right)
+        else
+            if DecimalPlaces(Right) > Places then
+                Places := DecimalPlaces(Right);
+        IntegerText := Format(Abs(Result), 0, 9);
+        Point := IntegerText.IndexOf('.');
+        if Point > 0 then
+            IntegerText := CopyStr(IntegerText, 1, Point - 1);
+        IntegerText := DelChr(IntegerText, '<', '0');
+        if StrLen(IntegerText) + Places > 18 then
+            Fail(Step, Mapping, Path, PrecisionLostTxt);
+    end;
+
+    local procedure DecimalPlaces(Number: Decimal): Integer
+    var
+        NumberText: Text;
+        Point: Integer;
+    begin
+        NumberText := Format(Abs(Number), 0, 9);
+        Point := NumberText.IndexOf('.');
+        if Point = 0 then
+            exit(0);
+        exit(StrLen(DelChr(CopyStr(NumberText, Point + 1), '>', '0')));
+    end;
+
+    // Prefer a JSON number; otherwise carry exact invariant text through the runner's JSON reader.
     local procedure SetNumber(Step: Record "Playbook Step ori"; Mapping: Record "Playbook Transform ori"; Number: Decimal; var Value: JsonValue)
     var
         ReadBack: JsonToken;
@@ -232,20 +269,30 @@ codeunit 10035627 "Playbook Transform Exec ori"
     begin
         Value.SetValue(Number);
         Value.WriteTo(Serialized);
-        if not ReadBack.ReadFrom(Serialized) then
-            Fail(Step, Mapping, Mapping."Source Path", PrecisionLostTxt);
-        ReadBack.WriteTo(Serialized);
-        if not TryParseNumber(TrimZeroFraction(Serialized), Carried) then
-            Fail(Step, Mapping, Mapping."Source Path", PrecisionLostTxt);
-        if Carried <> Number then
-            Fail(Step, Mapping, Mapping."Source Path", PrecisionLostTxt);
+        if ReadBack.ReadFrom(Serialized) then
+            if TryReadNumericToken(ReadBack, Carried) then
+                if Carried = Number then
+                    exit;
+        Serialized := Format(Number, 0, 9);
+        if TryParseNumber(Serialized, Carried) then
+            if Carried = Number then begin
+                Value.SetValue(Serialized);
+                exit;
+            end;
+        Fail(Step, Mapping, Mapping."Source Path", PrecisionLostTxt);
     end;
 
-    local procedure TrimZeroFraction(NumberText: Text): Text
+    // JSON numbers may serialize with an exponent. Numeric text keeps the existing strict parser.
+    local procedure TryReadNumericToken(Token: JsonToken; var Number: Decimal): Boolean
+    var
+        Serialized: Text;
     begin
-        if NumberText.EndsWith('.0') then
-            exit(CopyStr(NumberText, 1, StrLen(NumberText) - 2));
-        exit(NumberText);
+        Token.WriteTo(Serialized);
+        if Serialized.StartsWith('"') then
+            exit(TryParseNumber(Token.AsValue().AsText(), Number));
+        if not (Serialized.Contains('E') or Serialized.Contains('e')) then
+            exit(TryParseNumber(Serialized, Number));
+        exit(Evaluate(Number, Serialized, 9));
     end;
 
     local procedure ReadOperand(Step: Record "Playbook Step ori"; Mapping: Record "Playbook Transform ori"; Input: JsonObject; Output: JsonObject; Path: Text): Decimal
@@ -260,16 +307,12 @@ codeunit 10035627 "Playbook Transform Exec ori"
     local procedure ReadNumber(Step: Record "Playbook Step ori"; Mapping: Record "Playbook Transform ori"; Token: JsonToken; Path: Text): Decimal
     var
         Number: Decimal;
-        Serialized: Text;
     begin
         if not Token.IsValue() then
             Fail(Step, Mapping, Path, NotNumberTxt);
         if Token.AsValue().IsNull() then
             Fail(Step, Mapping, Path, NullTxt);
-        Token.WriteTo(Serialized);
-        if Serialized.StartsWith('"') then
-            Serialized := Token.AsValue().AsText();
-        if not TryParseNumber(Serialized, Number) then
+        if not TryReadNumericToken(Token, Number) then
             Fail(Step, Mapping, Path, NotNumberTxt);
         exit(Number);
     end;

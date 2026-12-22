@@ -239,6 +239,43 @@ codeunit 96469 "Transform Verify Tests ori"
         AssertTwoMappings("Transform Operation ori"::Constant, '@_row.first.child', 'TransformSourceUnknown');
     end;
 
+    /// <summary>Rejects malformed selectors while preserving workspace iteration references.</summary>
+    [Test]
+    procedure Scenario_428_AC6_MalformedSelectorsRefused()
+    var
+        Step: Record "Playbook Step ori";
+        Selector: Text;
+        Selectors: List of [Text];
+    begin
+        Selectors.Add('[x]');
+        Selectors.Add('[-1]');
+        Selectors.Add('[]');
+        Selectors.Add('[0');
+        Selectors.Add('[0][1]');
+        Selectors.Add('[@_iter]');
+        foreach Selector in Selectors do begin
+            NewStep(Step);
+            AddOperands(Step, 10000, 'first', 'list', "Transform Operation ori"::Copy, '', '');
+            AddOperands(Step, 20000, 'r', CopyStr('@_row.first' + Selector, 1, 250), "Transform Operation ori"::Default, 'FALLBACK', '');
+            AssertStepFindings(Step, 'TransformSourceUnknown');
+            AssertOperands("Transform Operation ori"::Default, CopyStr('gone' + Selector, 1, 250), 'FALLBACK', '', 'TransformSourceUnknown');
+            AssertOperands("Transform Operation ori"::Add, 'a', CopyStr('@_initial.values' + Selector, 1, 250), '',
+                InvalidWorkspaceSelectorFinding(Selector));
+            AssertTwoMappings("Transform Operation ori"::Copy, CopyStr('@_row.first' + Selector, 1, 250), 'TransformSourceUnknown');
+            NewStep(Step);
+            AddOperands(Step, 10000, 'first', 'list', "Transform Operation ori"::Copy, '', '');
+            AddOperands(Step, 20000, 'r', 'gone', "Transform Operation ori"::Default, CopyStr('@_row.first' + Selector, 1, 250), '');
+            AssertStepFindings(Step, 'TransformSourceUnknown');
+        end;
+    end;
+
+    local procedure InvalidWorkspaceSelectorFinding(Selector: Text): Text
+    begin
+        if Selector = '[@_iter]' then
+            exit('');
+        exit('TransformSourceUnknown');
+    end;
+
     [Test]
     procedure Scenario_428_AC5_PageRefusesInvalidRoundArguments()
     var

@@ -52,6 +52,11 @@ codeunit 10035628 "Playbook Transform Verify ori"
         Executor: Codeunit "Playbook Transform Exec ori";
         Number: Decimal;
     begin
+        if Executor.IsCalculation(Mapping.Operation) and (Mapping."Source Path" <> '') then
+            if not IsReferenceSyntaxValid(Mapping."Source Path") then begin
+                AddError(Step, Findings, 'TransformSourceUnknown', StrSubstNo(SourcePathErr, Mapping."Source Path"));
+                exit;
+            end;
         case Mapping.Operation of
             Mapping.Operation::Constant:
                 exit;
@@ -64,7 +69,7 @@ codeunit 10035628 "Playbook Transform Verify ori"
                         if Mapping."Source Path".StartsWith('@') then
                             CheckPath(Step, Mapping."Source Path", Targets, Producers, Findings);
                     if CopyStr(Mapping."Argument 1", 1, 1) = '@' then
-                        CheckPath(Step, Mapping."Argument 1", Targets, Producers, Findings);
+                        CheckCalculationPath(Step, Mapping."Argument 1", Targets, Producers, Findings);
                 end;
             Mapping.Operation::Add, Mapping.Operation::Subtract, Mapping.Operation::Multiply:
                 begin
@@ -73,7 +78,7 @@ codeunit 10035628 "Playbook Transform Verify ori"
                         AddError(Step, Findings, 'TransformArgumentMissing', StrSubstNo(SecondValueErr, Mapping."Target Path"))
                     else
                         if not Executor.IsNumberLiteral(Mapping."Argument 1") then
-                            CheckPath(Step, Mapping."Argument 1", Targets, Producers, Findings)
+                            CheckCalculationPath(Step, Mapping."Argument 1", Targets, Producers, Findings)
                         else
                             if not Executor.TryParseNumber(Mapping."Argument 1", Number) then
                                 AddError(Step, Findings, 'TransformArgumentInvalid', StrSubstNo(NumberErr, Mapping."Target Path"));
@@ -111,12 +116,55 @@ codeunit 10035628 "Playbook Transform Verify ori"
 
     local procedure CheckPath(Step: Record "Playbook Step ori"; Path: Text; Targets: List of [Text]; Producers: List of [Enum "Transform Operation ori"]; var Findings: JsonArray)
     begin
+        if Path.StartsWith('@_row') then
+            if not IsReferenceSyntaxValid(Path) then begin
+                AddError(Step, Findings, 'TransformSourceUnknown', StrSubstNo(RowReferenceErr, Path));
+                exit;
+            end;
         if not Path.StartsWith('@_row') then begin
             CheckSource(Step, Path, Findings);
             exit;
         end;
         if not HasProducer(Path, Targets, Producers) then
             AddError(Step, Findings, 'TransformSourceUnknown', StrSubstNo(RowReferenceErr, Path));
+    end;
+
+    local procedure CheckCalculationPath(Step: Record "Playbook Step ori"; Path: Text; Targets: List of [Text]; Producers: List of [Enum "Transform Operation ori"]; var Findings: JsonArray)
+    begin
+        if not IsReferenceSyntaxValid(Path) then begin
+            AddError(Step, Findings, 'TransformSourceUnknown', StrSubstNo(SourcePathErr, Path));
+            exit;
+        end;
+        CheckPath(Step, Path, Targets, Producers, Findings);
+    end;
+
+    // Mirror ResolveReference: embedded @_iter is expanded only in workspace references.
+    local procedure IsReferenceSyntaxValid(Path: Text): Boolean
+    var
+        Segment: Text;
+        IndexText: Text;
+        Bracket: Integer;
+    begin
+        if Path.StartsWith('@') and not Path.StartsWith('@_row') then
+            Path := CopyStr(Path, 2).Replace('@_iter', '0');
+        if Path.Contains('@_iter') then
+            exit(false);
+        foreach Segment in Path.Split('.') do begin
+            if Segment = '' then
+                exit(false);
+            Bracket := Segment.IndexOf('[');
+            if Bracket = 0 then begin
+                if Segment.Contains(']') then
+                    exit(false);
+            end else begin
+                if (Bracket = 1) or not Segment.EndsWith(']') then
+                    exit(false);
+                IndexText := CopyStr(Segment, Bracket + 1, StrLen(Segment) - Bracket - 1);
+                if (IndexText = '') or (DelChr(IndexText, '=', '0123456789') <> '') then
+                    exit(false);
+            end;
+        end;
+        exit(true);
     end;
 
     // An earlier mapping produces the path: the same target, a parent object of targets, or a child of an object or array.
@@ -160,7 +208,7 @@ codeunit 10035628 "Playbook Transform Verify ori"
             AddError(Step, Findings, 'TransformNotAList', StrSubstNo(NotListErr, Path));
             exit;
         end;
-        CheckPath(Step, Path, Targets, Producers, Findings);
+        CheckCalculationPath(Step, Path, Targets, Producers, Findings);
     end;
 
     // Only what is certain before the run: constants, system values, scalar producers and literal template values.
