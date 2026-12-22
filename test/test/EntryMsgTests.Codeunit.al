@@ -2,6 +2,7 @@ namespace Origo.Bifrost.Orchestrator.Test;
 
 using Origo.Bifrost;
 using Origo.Bifrost.Orchestrator;
+using System.TestLibraries.Utilities;
 using System.Threading;
 
 codeunit 96420 "Entry Msg Tests"
@@ -11,6 +12,7 @@ codeunit 96420 "Entry Msg Tests"
 
     var
         Assert: Codeunit Assert;
+        ExpectedEntryId: Guid;
 
     [Test]
     procedure RestartSetsEntryToReady()
@@ -258,5 +260,177 @@ codeunit 96420 "Entry Msg Tests"
             JQEntry.Modify(false);
             JQEntry.Delete(false);
         end;
+    end;
+
+    /// <summary>Fresh headless registration never calls a confirmation or page handler.</summary>
+    [Test]
+    procedure NewEntryHidesDialogs()
+    var
+        TempJobQueueEntry: Record "Job Queue Entry" temporary;
+        ScheduledEntry: Record "Scheduled Entry ori";
+    begin
+        CreateSource(TempJobQueueEntry);
+        ScheduledEntry.InsertFromJobQueueEntry(TempJobQueueEntry, true);
+        Assert.IsTrue(ScheduledEntry.Get(TempJobQueueEntry.ID), 'Headless registration creates the fresh entry');
+        Assert.AreEqual(TempJobQueueEntry.Description, ScheduledEntry.Description, 'Description copied');
+        ScheduledEntry.Delete(true);
+    end;
+
+    /// <summary>Headless repeat registration preserves the existing overwrite behavior.</summary>
+    [Test]
+    procedure ExistingEntryHidesDialogs()
+    var
+        TempJobQueueEntry: Record "Job Queue Entry" temporary;
+        ScheduledEntry: Record "Scheduled Entry ori";
+    begin
+        CreateSource(TempJobQueueEntry);
+        ScheduledEntry.InsertFromJobQueueEntry(TempJobQueueEntry, true);
+        TempJobQueueEntry.Description := 'XUPDATED';
+        ScheduledEntry.InsertFromJobQueueEntry(TempJobQueueEntry, true);
+        ScheduledEntry.Get(TempJobQueueEntry.ID);
+        Assert.AreEqual('XUPDATED', ScheduledEntry.Description, 'Existing entry is refreshed');
+        ScheduledEntry.Delete(true);
+    end;
+
+    /// <summary>Interactive registration still confirms and opens the created entry.</summary>
+    [Test]
+    [HandlerFunctions('AcceptOpenCard,VerifyEntryCard')]
+    procedure InteractiveEntryOpensCard()
+    var
+        TempJobQueueEntry: Record "Job Queue Entry" temporary;
+        ScheduledEntry: Record "Scheduled Entry ori";
+    begin
+        CreateSource(TempJobQueueEntry);
+        ExpectedEntryId := TempJobQueueEntry.ID;
+        ScheduledEntry.InsertFromJobQueueEntry(TempJobQueueEntry, false);
+        ScheduledEntry.Get(TempJobQueueEntry.ID);
+        ScheduledEntry.Delete(true);
+    end;
+
+    /// <summary>Confirms the new-entry question, proving the interactive branch was reached.</summary>
+    [ConfirmHandler]
+    procedure AcceptOpenCard(Question: Text[1024]; var Reply: Boolean)
+    begin
+        Assert.IsTrue(Question.Contains('created'), 'New entry confirmation');
+        Reply := true;
+    end;
+
+    /// <summary>Checks that the interactive flow opens the exact disposable entry.</summary>
+    [PageHandler]
+    procedure VerifyEntryCard(var EntryCard: TestPage "Scheduled Entry Card ori")
+    var
+        ScheduledEntry: Record "Scheduled Entry ori";
+    begin
+        ScheduledEntry.Get(ExpectedEntryId);
+        Assert.AreEqual(ScheduledEntry.Description, EntryCard.Description.Value(), 'Created entry card');
+        EntryCard.Close();
+    end;
+
+    local procedure CreateSource(var TempJobQueueEntry: Record "Job Queue Entry" temporary)
+    begin
+        TempJobQueueEntry.Init();
+        TempJobQueueEntry.ID := CreateGuid();
+        TempJobQueueEntry."Object Type to Run" := TempJobQueueEntry."Object Type to Run"::Codeunit;
+        TempJobQueueEntry."Object ID to Run" := Codeunit::"Ok Sample";
+        TempJobQueueEntry.Description := 'XHEADLESS';
+        TempJobQueueEntry."Run on Mondays" := true;
+        TempJobQueueEntry.Insert();
+    end;
+
+    /// <summary>Building the real contract invokes the automatic subscriber exactly once.</summary>
+    [Test]
+    procedure TelegramFieldDescribesCallerSetup()
+    var
+        ContractMgt: Codeunit "Msg Contract Mgt ori";
+        Contract: JsonObject;
+        Response: JsonToken;
+        Fields: JsonToken;
+        Field: JsonToken;
+        Value: JsonToken;
+        Description: Text;
+        Found: Integer;
+    begin
+        Assert.IsTrue(ContractMgt.GetContract("Message Type ori"::"Help.WhoAmI.Get", Contract), 'WhoAmI has a contract');
+        Assert.IsTrue(Contract.Get('response', Response), 'Response chapter');
+        Assert.IsTrue(Response.AsObject().Get('fields', Fields), 'Response fields');
+        foreach Field in Fields.AsArray() do
+            if Field.AsObject().Get('name', Value) then
+                if Value.AsValue().AsText() = 'telegramChatId' then begin
+                    Found += 1;
+                    Assert.IsTrue(Field.AsObject().Get('type', Value), 'Field type');
+                    Assert.AreEqual('string', Value.AsValue().AsText(), 'Telegram chat ID type');
+                    Assert.IsTrue(Field.AsObject().Get('description', Value), 'Field description');
+                    Description := Value.AsValue().AsText();
+                    Assert.IsTrue(Description.Contains('calling user'), 'Caller-specific source');
+                    Assert.IsTrue(Description.Contains('Bifrost user setup'), 'Setup source');
+                    Assert.IsTrue(Description.Contains('empty string'), 'Missing value behavior');
+                end;
+        Assert.AreEqual(1, Found, 'One field from the automatic installed subscriber');
+        Assert.IsTrue(Contract.Contains('errors'), 'Foundation error chapter retained');
+        Assert.IsTrue(Contract.Contains('metering'), 'Foundation metering chapter retained');
+    end;
+
+    /// <summary>Shared WhoAmI chapters remain app-neutral when this subscriber is installed.</summary>
+    [Test]
+    procedure Scenario_AC03_WhoAmIContract_HasNoAppName()
+    var
+        ContractMgt: Codeunit "Msg Contract Mgt ori";
+        Contract: JsonObject;
+        ContractText: Text;
+    begin
+        // [SCENARIO #159] The installed subscriber contributes no app branding to shared help.
+        // [GIVEN] The real Foundation contract with installed event subscribers.
+        Assert.IsTrue(ContractMgt.GetContract("Message Type ori"::"Help.WhoAmI.Get", Contract), 'WhoAmI has a contract');
+        // [WHEN] All shared chapters are serialized, including nested response-field descriptions.
+        Contract.WriteTo(ContractText);
+        // [THEN] The app name is absent; the separate field test pins its caller/setup semantics.
+        Assert.IsFalse(ContractText.ToLower().Contains('orchestrator'), 'Shared WhoAmI contract must remain app-neutral');
+    end;
+
+    [Test]
+    procedure ExecutingTypesAreInbound()
+    begin
+        // [SCENARIO #90] Run, Enqueue, Schedule and the other executing types are not read-only
+        AssertDirection("Message Type ori"::"Orchestrator.Entry.Run", "Msg Direction ori"::Inbound, 'Orchestrator.Entry.Run');
+        AssertDirection("Message Type ori"::"Orchestrator.Entry.Restart", "Msg Direction ori"::Inbound, 'Orchestrator.Entry.Restart');
+        AssertDirection("Message Type ori"::"Orchestrator.Entry.Register", "Msg Direction ori"::Inbound, 'Orchestrator.Entry.Register');
+        AssertDirection("Message Type ori"::"Orchestrator.Entry.Schedule", "Msg Direction ori"::Inbound, 'Orchestrator.Entry.Schedule');
+        AssertDirection("Message Type ori"::"Orchestrator.Status.Restart", "Msg Direction ori"::Inbound, 'Orchestrator.Status.Restart');
+        AssertDirection("Message Type ori"::"Orchestrator.Status.RestartIfNeeded", "Msg Direction ori"::Inbound, 'Orchestrator.Status.RestartIfNeeded');
+        AssertDirection("Message Type ori"::"Orchestrator.Playbook.Run", "Msg Direction ori"::Inbound, 'Orchestrator.Playbook.Run');
+        AssertDirection("Message Type ori"::"Orchestrator.Playbook.Schedule", "Msg Direction ori"::Inbound, 'Orchestrator.Playbook.Schedule');
+        AssertDirection("Message Type ori"::"Orchestrator.Playbook.Enqueue", "Msg Direction ori"::Inbound, 'Orchestrator.Playbook.Enqueue');
+        AssertDirection("Message Type ori"::"Orchestrator.JobQueueEntry.Restart", "Msg Direction ori"::Inbound, 'Orchestrator.JobQueueEntry.Restart');
+        AssertDirection("Message Type ori"::"Orchestrator.JobQueueEntry.RestartIfNeeded", "Msg Direction ori"::Inbound, 'Orchestrator.JobQueueEntry.RestartIfNeeded');
+        AssertDirection("Message Type ori"::"Orchestrator.Report.Run", "Msg Direction ori"::Inbound, 'Orchestrator.Report.Run');
+        AssertDirection("Message Type ori"::"Orchestrator.Email.Send", "Msg Direction ori"::Inbound, 'Orchestrator.Email.Send');
+        AssertDirection("Message Type ori"::"Orchestrator.Telegram.Message", "Msg Direction ori"::Inbound, 'Orchestrator.Telegram.Message');
+        AssertDirection("Message Type ori"::"Orchestrator.ReportLayout.Set", "Msg Direction ori"::Inbound, 'Orchestrator.ReportLayout.Set');
+        AssertDirection("Message Type ori"::"Purchase.Order.Send", "Msg Direction ori"::Inbound, 'Purchase.Order.Send');
+        AssertDirection("Message Type ori"::"Sales.Quote.Send", "Msg Direction ori"::Inbound, 'Sales.Quote.Send');
+        AssertDirection("Message Type ori"::"Sales.OrderConfirmation.Send", "Msg Direction ori"::Inbound, 'Sales.OrderConfirmation.Send');
+    end;
+
+    [Test]
+    procedure ReadTypesStayOutboundOrBoth()
+    begin
+        // [SCENARIO #117] Reads stay Outbound. Preview and Report.Get declare Both; SaveAs remains a read.
+        AssertDirection("Message Type ori"::"Orchestrator.Status.Get", "Msg Direction ori"::Outbound, 'Orchestrator.Status.Get');
+        AssertDirection("Message Type ori"::"Help.Orchestrator.Get", "Msg Direction ori"::Outbound, 'Help.Orchestrator.Get');
+        AssertDirection("Message Type ori"::"Orchestrator.Report.List", "Msg Direction ori"::Outbound, 'Orchestrator.Report.List');
+        AssertDirection("Message Type ori"::"Orchestrator.Workspace.Preview", "Msg Direction ori"::Both, 'Orchestrator.Workspace.Preview');
+        AssertDirection("Message Type ori"::"Orchestrator.Playbook.Verify", "Msg Direction ori"::Outbound, 'Orchestrator.Playbook.Verify');
+        AssertDirection("Message Type ori"::"Orchestrator.Report.SaveAs", "Msg Direction ori"::Outbound, 'Orchestrator.Report.SaveAs');
+        AssertDirection("Message Type ori"::"Orchestrator.Report.Get", "Msg Direction ori"::Both, 'Orchestrator.Report.Get');
+        AssertDirection("Message Type ori"::"Orchestrator.ReportLayout.List", "Msg Direction ori"::Outbound, 'Orchestrator.ReportLayout.List');
+        AssertDirection("Message Type ori"::"Orchestrator.ReportLayout.Get", "Msg Direction ori"::Outbound, 'Orchestrator.ReportLayout.Get');
+    end;
+
+    local procedure AssertDirection(MessageType: Enum "Message Type ori"; Expected: Enum "Msg Direction ori"; Name: Text)
+    var
+        MessageTypeInterface: Interface "Msg Interface ori";
+    begin
+        MessageTypeInterface := MessageType;
+        Assert.AreEqual(Expected, MessageTypeInterface.GetMessageDirection(), Name);
     end;
 }
