@@ -23,7 +23,20 @@ codeunit 96411 "Orchestrator Unit Tests"
     end;
 
     var
+        SavedSetup: Record "Scheduler Setup ori";
+        SavedManagementEntry: Record "Job Queue Entry";
+        TempBlockedEntries: Record "Scheduled Entry ori" temporary;
         Assert: Codeunit "library Assert";
+        OwnedTemplateCodes: List of [Code[20]];
+        OwnedEntryIds: List of [Guid];
+        OwnedCategoryCodes: List of [Code[10]];
+        PreservedJobIds: List of [Guid];
+        LastTemplateCodes: List of [Code[20]];
+        LastEntryIds: List of [Guid];
+        SampleEntryId: Guid;
+        SetupExisted: Boolean;
+        ManagementEntryExisted: Boolean;
+        DefaultCategoryExisted: Boolean;
         WrongCategoryCodeErr: Label 'Category Code is wrnog. Expected: %1, Actual: %2', Locked = true, Comment = '%1: expected category code; %2: actual category code';
         EntryRemovedErr: Label '%1 removed.', Locked = true, Comment = '%1 - Table Name';
         EntryNotRemovedErr: Label '%1 not removed.', Locked = true, Comment = '%1 - Table Name';
@@ -34,25 +47,31 @@ codeunit 96411 "Orchestrator Unit Tests"
     [Test]
     procedure Scenario_294_AC02_RestartEmojiEnglish()
     begin
+        BeginFixture();
         // Story #294, AC01/AC02 | Time: independent | Risk: no provider calls
         AssertRestartEmoji(1033, true);
+        EndFixture();
     end;
 
     /// <summary>Restart notifications preserve emoji and Icelandic field values in Icelandic.</summary>
     [Test]
     procedure Scenario_294_AC02_RestartEmojiIcelandic()
     begin
+        BeginFixture();
         // Story #294, AC01/AC02 | Time: independent | Risk: no provider calls
         AssertRestartEmoji(1039, true);
+        EndFixture();
     end;
 
     /// <summary>Missing optional description and error still produce a valid restart notification.</summary>
     [Test]
     procedure Scenario_294_AC02_RestartEmptyFields()
     begin
+        BeginFixture();
         // Story #294, AC02 | Time: independent | Risk: no provider calls
         AssertRestartEmoji(1033, false);
         AssertRestartEmoji(1039, false);
+        EndFixture();
     end;
 
     local procedure AssertRestartEmoji(LanguageId: Integer; IncludeDetails: Boolean)
@@ -111,14 +130,18 @@ codeunit 96411 "Orchestrator Unit Tests"
     [Test]
     procedure BinaryEnvelopePreservesOfficeContentType()
     begin
+        BeginFixture();
         AssertBinaryEnvelope('application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+        EndFixture();
     end;
 
     /// <summary>Preserves a MIME type at the full Foundation content-type boundary.</summary>
     [Test]
     procedure BinaryEnvelopePreservesMaximumContentType()
     begin
+        BeginFixture();
         AssertBinaryEnvelope(PadStr('application/x-', 100, 'a'));
+        EndFixture();
     end;
 
     local procedure AssertBinaryEnvelope(ContentType: Text[100])
@@ -146,10 +169,13 @@ codeunit 96411 "Orchestrator Unit Tests"
         JobQueueOkSample: Codeunit "Ok Sample";
         OrchestratorSetupPg: TestPage "Scheduler Setup ori";
     begin
+        BeginFixture();
         // [FEATURE] [JOB QUEUE SCHEDULER]  
 
         // [GIVEN] empty Job Queue Scheduler Entries Setup
         DeleteAllJobQueueSchedulerEntries();
+
+        RememberSampleRegistration();
 
         // [WHEN] setup is opened and subscriber exists
         BindSubscription(JobQueueOkSample);
@@ -159,6 +185,7 @@ codeunit 96411 "Orchestrator Unit Tests"
 
         // [THEN] Subscriber is registered in the job queue helper setup
         OrchestratorEntry.Get(JobQueueOkSample.GetJobQueueID());
+        EndFixture();
     end;
 
     [Test]
@@ -168,6 +195,7 @@ codeunit 96411 "Orchestrator Unit Tests"
         JobQueueManagement: Codeunit "Scheduler Mgt ori";
         OrchestratorSetupPg: TestPage "Scheduler Setup ori";
     begin
+        BeginFixture();
         // [FEATURE] [JOB QUEUE SCHEDULER]  
 
         // [GIVEN] clear general setup
@@ -181,6 +209,7 @@ codeunit 96411 "Orchestrator Unit Tests"
         JobQueueCategory.Get(JobQueueManagement.GetJobQueueOrchestratorTok());
         Assert.AreEqual(JobQueueManagement.GetJobQueueOrchestratorTok(), OrchestratorSetupPg."Job Queue Category Code".Value(), StrSubstNo(WrongCategoryCodeErr, JobQueueManagement.GetJobQueueOrchestratorTok(), OrchestratorSetupPg."Job Queue Category Code".Value()));
         OrchestratorSetupPg.Close();
+        EndFixture();
     end;
 
     [Test]
@@ -188,10 +217,10 @@ codeunit 96411 "Orchestrator Unit Tests"
     procedure JobQueueIsCreatedAndEnqueuedForCodeunitsInJobQueueSchedulerEntriesWhenJobQueueHendlerCUIsRun()
     var
         TempJobQueueEntry: Record "Job Queue Entry" temporary;
-        JobQueueOkSample: Codeunit "Ok Sample";
         LibraryJobQueue: Codeunit "Library Orchestrator";
         OrchestratorSetupPg: TestPage "Scheduler Setup ori";
     begin
+        BeginFixture();
         // [FEATURE] [JOB QUEUE SCHEDULER]  
 
         CleanArtifacts();
@@ -200,9 +229,8 @@ codeunit 96411 "Orchestrator Unit Tests"
 
         // [GIVEN] Job Queue Scheduler General Setup is opened
         // [GIVEN] JobQueueOkSample is registered in setup
-        BindSubscription(JobQueueOkSample);
+        CreateOwnedSample();
         OrchestratorSetupPg.OpenView();
-        UnBindSubscription(JobQueueOkSample);
 
         // [GIVEN] block all existing records except JobQueueOkSample 
         BlockAllJobQueueSetupEntriesExceptSampleIsOKRecord(OrchestratorSetupPg);
@@ -225,6 +253,7 @@ codeunit 96411 "Orchestrator Unit Tests"
         Assert.IsTrue(TempJobQueueEntry.Count in [1, 2], 'JobQueueOkSample CU has been enqueued to run');
 
         OrchestratorSetupPg.Close();
+        EndFixture();
     end;
 
     [Test]
@@ -233,10 +262,10 @@ codeunit 96411 "Orchestrator Unit Tests"
     var
         JobQueueEntry: Record "Job Queue Entry";
         LibraryJobQueue: Codeunit "Library Orchestrator";
-        JobQueueOkSample: Codeunit "Ok Sample";
         OrchestratorSetupPg: TestPage "Scheduler Setup ori";
         CategoryCode: Code[10];
     begin
+        BeginFixture();
         // [FEATURE] [JOB QUEUE SCHEDULER]  
 
         // [GIVEN] Clean Job Queue Scheduler General Setup 
@@ -247,13 +276,12 @@ codeunit 96411 "Orchestrator Unit Tests"
 
         // [GIVEN] Job Queue Scheduler General Setup is opened
         // [GIVEN] JobQueueOkSample is registered in setup
-        BindSubscription(JobQueueOkSample);
+        CreateOwnedSample();
         OrchestratorSetupPg.OpenEdit();
-        UnBindSubscription(JobQueueOkSample);
 
         // [GIVEN] New Category Code "X" for the JobQueueOkSample CU in Job Queue Scheduler Entries 
         CategoryCode := CreateNewCategoryCode();
-        OrchestratorSetupPg."Job Queues".GoToKey(JobQueueOkSample.GetJobQueueID());
+        OrchestratorSetupPg."Job Queues".GoToKey(SampleEntryId);
         OrchestratorSetupPg."Job Queues"."Job Queue Category Code".Value(CategoryCode);
 
 
@@ -267,10 +295,11 @@ codeunit 96411 "Orchestrator Unit Tests"
         // [THEN] JobQueueOkSample CUs has been enqueued and CategoryCode == "X"        
         JobQueueEntry.SetRange("Object Type to Run", JobQueueEntry."Object Type to Run"::Codeunit);
         JobQueueEntry.SetRange("Object ID to Run", Codeunit::"Ok Sample");
-        JobQueueEntry.FindFirst();
+        JobQueueEntry.Get(SampleEntryId);
         Assert.AreEqual(CategoryCode, JobQueueEntry."Job Queue Category Code", StrSubstNo(WrongCategoryCodeErr, CategoryCode, JobQueueEntry."Job Queue Category Code"));
 
         OrchestratorSetupPg.Close();
+        EndFixture();
     end;
 
     [Test]
@@ -279,9 +308,9 @@ codeunit 96411 "Orchestrator Unit Tests"
     var
         TempJobQueueEntry: Record "Job Queue Entry" temporary;
         LibraryJobQueue: Codeunit "Library Orchestrator";
-        JobQueueOkSample: Codeunit "Ok Sample";
         OrchestratorSetupPg: TestPage "Scheduler Setup ori";
     begin
+        BeginFixture();
         // [FEATURE] [JOB QUEUE SCHEDULER]  
 
         // [GIVEN] Clean Job Queue Scheduler General Setup 
@@ -290,12 +319,11 @@ codeunit 96411 "Orchestrator Unit Tests"
 
         // [GIVEN] Job Queue Scheduler General Setup is opened
         // [GIVEN] JobQueueOkSample is registered in setup
-        BindSubscription(JobQueueOkSample);
+        CreateOwnedSample();
         OrchestratorSetupPg.OpenView();
-        UnBindSubscription(JobQueueOkSample);
 
         // [GIVEN] Entry to run JobQueueOkSample CU is Blocked
-        OrchestratorSetupPg."Job Queues".GoToKey(JobQueueOkSample.GetJobQueueID());
+        OrchestratorSetupPg."Job Queues".GoToKey(SampleEntryId);
         OrchestratorSetupPg."Job Queues".Blocked.SetValue(true);
 
         // [WHEN] Job Queue Handler CU is run
@@ -312,6 +340,7 @@ codeunit 96411 "Orchestrator Unit Tests"
         Assert.RecordIsEmpty(TempJobQueueEntry);
 
         OrchestratorSetupPg.Close();
+        EndFixture();
     end;
 
     [Test]
@@ -320,9 +349,9 @@ codeunit 96411 "Orchestrator Unit Tests"
     var
         TempJobQueueEntry: Record "Job Queue Entry" temporary;
         LibraryJobQueue: Codeunit "Library Orchestrator";
-        JobQueueOkSample: Codeunit "Ok Sample";
         OrchestratorSetupPg: TestPage "Scheduler Setup ori";
     begin
+        BeginFixture();
         // [FEATURE] [JOB QUEUE SCHEDULER]  
 
         // [GIVEN] Clean Job Queue Scheduler General Setup 
@@ -331,12 +360,11 @@ codeunit 96411 "Orchestrator Unit Tests"
 
         // [GIVEN] Job Queue Scheduler General Setup is opened
         // [GIVEN] JobQueueOkSample is registered in setup
-        BindSubscription(JobQueueOkSample);
+        CreateOwnedSample();
         OrchestratorSetupPg.OpenView();
-        UnBindSubscription(JobQueueOkSample);
 
         // [GIVEN] Setup "Earliest Start Date/Time" on Entry to run JobQueueOkSample CU 
-        OrchestratorSetupPg."Job Queues".GoToKey(JobQueueOkSample.GetJobQueueID());
+        OrchestratorSetupPg."Job Queues".GoToKey(SampleEntryId);
         OrchestratorSetupPg."Job Queues"."Earliest Start Date/Time".SetValue(CurrentDateTime + 1440000); // one day
 
         // [WHEN] Job Queue Handler CU is run
@@ -353,6 +381,7 @@ codeunit 96411 "Orchestrator Unit Tests"
         Assert.RecordIsEmpty(TempJobQueueEntry);
 
         OrchestratorSetupPg.Close();
+        EndFixture();
     end;
 
     [Test]
@@ -362,13 +391,13 @@ codeunit 96411 "Orchestrator Unit Tests"
         OrchestratorEntry: Record "Scheduled Entry ori";
         JobQueueEntry: Record "Job Queue Entry";
         LibraryJobQueue: Codeunit "Library Orchestrator";
-        JobQueueOkSample: Codeunit "Ok Sample";
         OrchestratorMgt: Codeunit "Scheduler Mgt ori";
         OrchestratorSetupPg: TestPage "Scheduler Setup ori";
         NotEarlierThen: DateTime;
         Momment: DateTime;
         EarliestStartDateTimeErr: Label '%1 is not correctly recalculated', Comment = '%1: "Earliest Start Date/Time"';
     begin
+        BeginFixture();
         // [FEATURE] [JOB QUEUE SCHEDULER]  
 
         // [GIVEN] Clean Job Queue Scheduler General Setup 
@@ -376,13 +405,12 @@ codeunit 96411 "Orchestrator Unit Tests"
         CleanArtifacts();
 
         // [GIVEN] Job Queue Scheduler General Setup is opened
-        BindSubscription(JobQueueOkSample);
+        CreateOwnedSample();
         OrchestratorSetupPg.OpenView();
-        UnBindSubscription(JobQueueOkSample);
 
         // [GIVEN] Setup "Earliest Start Date/Time" and "No. of Minutes between Runs" on Entry to run JobQueueOkSample CU 
         Momment := CurrentDateTime();
-        OrchestratorSetupPg."Job Queues".GoToKey(JobQueueOkSample.GetJobQueueID());
+        OrchestratorSetupPg."Job Queues".GoToKey(SampleEntryId);
         OrchestratorSetupPg."Job Queues"."Earliest Start Date/Time".SetValue(Momment);
         OrchestratorSetupPg."Job Queues"."No. of Minutes between Runs".SetValue(1440);
 
@@ -397,11 +425,12 @@ codeunit 96411 "Orchestrator Unit Tests"
 
 
         // [THEN] time for Entry to run JobQueueOkSample CU is correctly recalculated
-        OrchestratorEntry.Get(JobQueueOkSample.GetJobQueueID());
+        OrchestratorEntry.Get(SampleEntryId);
         JobQueueEntry.Get(OrchestratorMgt.GetManagementJobQueueId());
         Assert.IsFalse(JobQueueEntry."Earliest Start Date/Time" > NotEarlierThen, StrSubstNo(EarliestStartDateTimeErr, JobQueueEntry.FieldName("Earliest Start Date/Time")));
 
         OrchestratorSetupPg.Close();
+        EndFixture();
     end;
 
     [Test]
@@ -410,14 +439,17 @@ codeunit 96411 "Orchestrator Unit Tests"
         OrchestratorEntry: Record "Scheduled Entry ori";
         LibraryRandom: Codeunit Any;
         NoNotificationErr: Label '%3 is not supported for %1 %2', Locked = true;
+        NoNotificationISErr: Label '%3 er ekki stutt fyrir %1 %2', Locked = true;
     begin
+        BeginFixture();
         // [GIVEN] None Notification Type
         OrchestratorEntry.Init();
         OrchestratorEntry.Validate("Notification Type", OrchestratorEntry."Notification Type"::None);
         // [WHEN] Enter Notification Receipient 
         asserterror OrchestratorEntry.Validate("Notification Recipient", CopyStr(LibraryRandom.AlphanumericText(10), 1, MaxStrLen(OrchestratorEntry."Notification Recipient")));
         // [THEN] Verify Error Should Be Blank
-        Assert.ExpectedError(StrSubstNo(NoNotificationErr, OrchestratorEntry.FieldCaption("Notification Type"), OrchestratorEntry."Notification Type", OrchestratorEntry.FieldCaption("Notification Recipient")));
+        Assert.ExpectedError(StrSubstNo(SessionText(NoNotificationErr, NoNotificationISErr), OrchestratorEntry.FieldCaption("Notification Type"), OrchestratorEntry."Notification Type", OrchestratorEntry.FieldCaption("Notification Recipient")));
+        EndFixture();
     end;
 
     [Test]
@@ -428,6 +460,7 @@ codeunit 96411 "Orchestrator Unit Tests"
         NotValidErr: Label 'The email address "%1" is not valid.', Locked = true;
         TestEMailAddress: Text[2048];
     begin
+        BeginFixture();
         // [GIVEN] EMail Notification Type 
         OrchestratorEntry.Init();
         OrchestratorEntry.Validate("Notification Type", OrchestratorEntry."Notification Type"::EMail);
@@ -436,6 +469,7 @@ codeunit 96411 "Orchestrator Unit Tests"
         asserterror OrchestratorEntry.Validate("Notification Recipient", TestEMailAddress);
         // [THEN] Verify Error Should Be Email Address 
         Assert.ExpectedError(StrSubstNo(NotValidErr, TestEMailAddress));
+        EndFixture();
     end;
 
     [Test]
@@ -444,37 +478,43 @@ codeunit 96411 "Orchestrator Unit Tests"
         OrchestratorEntry: Record "Scheduled Entry ori";
         JobQueueEntry: Record "Job Queue Entry";
         EmailItem: Record "Email Item";
-        JobQueueOkSample: Codeunit "Ok Sample";
         EMailHandler: Codeunit "Email Handler";
         LibraryRandom: Codeunit Any;
         OrchestratorSetupPg: TestPage "Scheduler Setup ori";
         NotificationInterface: Interface "Notification ori";
         JobLastErrMsg: Label 'The job last execution error was:', Locked = true;
+        JobLastErrISMsg: Label 'Síðasta keyrsluvilla verksins var:', Locked = true;
         JobRestartedMsg: Label 'The following job has been restarted:', Locked = true;
+        JobRestartedISMsg: Label 'Eftirfarandi verk hefur verið endurræst:', Locked = true;
         JobRestartedSubjectMsg: Label 'Job ''%1'' has been restarted', Comment = '%1 = Job Description', Locked = true;
+        JobRestartedSubjectISMsg: Label 'Verk ''%1'' hefur verið endurræst', Locked = true;
         EnvironmentMsg: Label 'Environment information:', Locked = true;
+        EnvironmentISMsg: Label 'Upplýsingar um umhverfi:', Locked = true;
         SchedulerSetupMsg: Label 'Open Orchestrator Setup', Locked = true;
+        SchedulerSetupISMsg: Label 'Opna uppsetningu vinnsluraðara', Locked = true;
         JobQueueEntryMsg: Label 'Open Job Queue Entry', Locked = true;
+        JobQueueEntryISMsg: Label 'Opna vinnsluraðafærslu', Locked = true;
         FieldValidationErr: Label 'Incorrect field value: %1', Locked = true;
         ReturnedEMailBody: Text;
     begin
+        BeginFixture();
         // [GIVEN] Clean Job Queue Scheduler General Setup 
         DeleteAllJobQueueSchedulerEntries();
         CleanArtifacts();
         // [GIVEN] EMailNotificationType
         // [GIVEN] Job Queue Scheduler General Setup is opened
         // [GIVEN] JobQueueOkSample is registered in setup
-        BindSubscription(JobQueueOkSample);
+        CreateOwnedSample();
         OrchestratorSetupPg.OpenEdit();
+        OrchestratorSetupPg."Job Queues".GoToKey(SampleEntryId);
         OrchestratorSetupPg."Job Queues".Description.SetValue(LibraryRandom.AlphanumericText(100));
         OrchestratorSetupPg."Job Queues"."Notification Type".SetValue(OrchestratorEntry."Notification Type"::EMail);
-        OrchestratorSetupPg."Job Queues"."Notification Recipient".SetValue('gunnar@navision.guru');
+        OrchestratorSetupPg."Job Queues"."Notification Recipient".SetValue('fixture419@example.com');
         OrchestratorSetupPg."Job Queues".ScheduleNow.Invoke();
         OrchestratorSetupPg.Close();
-        UnBindSubscription(JobQueueOkSample);
 
         // [WHEN] Restart Notification Type
-        OrchestratorEntry.FindFirst();
+        OrchestratorEntry.Get(SampleEntryId);
         JobQueueEntry.Get(OrchestratorEntry.ID);
         JobQueueEntry."Error Message" := CopyStr(LibraryRandom.AlphanumericText(250), 1, 2048);
         // [THEN] Verify EMail Content
@@ -483,18 +523,19 @@ codeunit 96411 "Orchestrator Unit Tests"
         NotificationInterface.SendRestartNotification(OrchestratorEntry, JobQueueEntry);
         UnBindSubscription(EMailHandler);
         EmailItem := EMailHandler.GetEMailItem();
-        Assert.AreEqual('gunnar@navision.guru', EmailItem."Send to", StrSubstNo(FieldValidationErr, EmailItem.FieldName("Send to")));
-        Assert.AreEqual(StrSubstNo(JobRestartedSubjectMsg, OrchestratorEntry.Description), EmailItem.Subject, StrSubstNo(FieldValidationErr, EmailItem.FieldName("Subject")));
+        Assert.AreEqual('fixture419@example.com', EmailItem."Send to", StrSubstNo(FieldValidationErr, EmailItem.FieldName("Send to")));
+        Assert.AreEqual(StrSubstNo(SessionText(JobRestartedSubjectMsg, JobRestartedSubjectISMsg), OrchestratorEntry.Description), EmailItem.Subject, StrSubstNo(FieldValidationErr, EmailItem.FieldName("Subject")));
         Assert.IsFalse(EmailItem."Plaintext Formatted", StrSubstNo(FieldValidationErr, EmailItem.FieldName("Plaintext Formatted")));
 
         ReturnedEMailBody := EMailHandler.GetEMailBodyText();
-        Assert.ExpectedMessage(JobLastErrMsg, ReturnedEMailBody);
-        Assert.ExpectedMessage(JobRestartedMsg, ReturnedEMailBody);
-        Assert.ExpectedMessage(EnvironmentMsg, ReturnedEMailBody);
-        Assert.ExpectedMessage(SchedulerSetupMsg, ReturnedEMailBody);
-        Assert.ExpectedMessage(JobQueueEntryMsg, ReturnedEMailBody);
+        Assert.ExpectedMessage(SessionText(JobLastErrMsg, JobLastErrISMsg), ReturnedEMailBody);
+        Assert.ExpectedMessage(SessionText(JobRestartedMsg, JobRestartedISMsg), ReturnedEMailBody);
+        Assert.ExpectedMessage(SessionText(EnvironmentMsg, EnvironmentISMsg), ReturnedEMailBody);
+        Assert.ExpectedMessage(SessionText(SchedulerSetupMsg, SchedulerSetupISMsg), ReturnedEMailBody);
+        Assert.ExpectedMessage(SessionText(JobQueueEntryMsg, JobQueueEntryISMsg), ReturnedEMailBody);
         Assert.ExpectedMessage(JobQueueEntry."Error Message", ReturnedEMailBody);
 
+        EndFixture();
     end;
 
     [Test]
@@ -503,12 +544,12 @@ codeunit 96411 "Orchestrator Unit Tests"
     var
         JobQueueEntry: Record "Job Queue Entry";
         OrchestratorEntry: Record "Scheduled Entry ori";
-        JobQueueOkSample: Codeunit "Ok Sample";
         OrchestratorSetupPg: TestPage "Scheduler Setup ori";
         OrchestratorEntryCard: TestPage "Scheduled Entry Card ori";
         JobQueueEntryCard: TestPage "Job Queue Entry Card";
         JobQueueID: Guid;
     begin
+        BeginFixture();
         // [FEATURE] [JOB QUEUE SCHEDULER]  
         // Verify that blocking the Job Queue Scheduler is not removing it & Job Queue Entry is removed after confirmation
 
@@ -518,13 +559,12 @@ codeunit 96411 "Orchestrator Unit Tests"
 
         // [GIVEN] Job Queue Scheduler General Setup is opened
         // [GIVEN] JobQueueOkSample is registered in setup
-        BindSubscription(JobQueueOkSample);
+        CreateOwnedSample();
         OrchestratorSetupPg.OpenView();
-        OrchestratorSetupPg."Job Queues".GoToKey(JobQueueOkSample.GetJobQueueID());
+        OrchestratorSetupPg."Job Queues".GoToKey(SampleEntryId);
         OrchestratorSetupPg."Job Queues".ScheduleNow.Invoke();
         OrchestratorSetupPg.Close();
-        JobQueueID := JobQueueOkSample.GetJobQueueID();
-        UnBindSubscription(JobQueueOkSample);
+        JobQueueID := SampleEntryId;
 
         // [GIVEN] Job Queue Entry Card is opened
         JobQueueEntry.Get(JobQueueID);
@@ -555,6 +595,7 @@ codeunit 96411 "Orchestrator Unit Tests"
 
         // [THEN] Job Queue Scheduler Entry is not removed
         Assert.IsTrue(OrchestratorEntry.Get(JobQueueID), StrSubstNo(EntryRemovedErr, OrchestratorEntry.TableCaption()));
+        EndFixture();
     end;
 
     [ConfirmHandler]
@@ -567,7 +608,7 @@ codeunit 96411 "Orchestrator Unit Tests"
     procedure ConfirmHandlerRefuseOverwriteOpenCard(Question: Text[1024]; var Reply: Boolean)
     begin
         // Refuse to overwrite, but agree to open the card
-        if StrPos(Question, 'overwrite') > 0 then
+        if (StrPos(Question, 'overwrite') > 0) or (StrPos(Question, 'skrifa yfir') > 0) then
             Reply := false
         else
             Reply := true;
@@ -579,12 +620,12 @@ codeunit 96411 "Orchestrator Unit Tests"
     var
         JobQueueEntry: Record "Job Queue Entry";
         OrchestratorEntry: Record "Scheduled Entry ori";
-        JobQueueOkSample: Codeunit "Ok Sample";
         OrchestratorSetupPg: TestPage "Scheduler Setup ori";
         OrchestratorCardPg: TestPage "Scheduled Entry Card ori";
         JobQueueEntryCard: TestPage "Job Queue Entry Card";
         JobQueueID: Guid;
     begin
+        BeginFixture();
         // [FEATURE] [JOB QUEUE SCHEDULER]  
         // Verify that Job Queue Scheduler Entry card opens when entry exists and user refuses overwrite
 
@@ -593,13 +634,12 @@ codeunit 96411 "Orchestrator Unit Tests"
         CleanArtifacts();
 
         // [GIVEN] Job Queue Scheduler entry already exists
-        BindSubscription(JobQueueOkSample);
+        CreateOwnedSample();
         OrchestratorSetupPg.OpenView();
-        OrchestratorSetupPg."Job Queues".GoToKey(JobQueueOkSample.GetJobQueueID());
+        OrchestratorSetupPg."Job Queues".GoToKey(SampleEntryId);
         OrchestratorSetupPg."Job Queues".ScheduleNow.Invoke();
         OrchestratorSetupPg.Close();
-        JobQueueID := JobQueueOkSample.GetJobQueueID();
-        UnBindSubscription(JobQueueOkSample);
+        JobQueueID := SampleEntryId;
 
         // [GIVEN] Job Queue Entry Card is opened
         JobQueueEntry.Get(JobQueueID);
@@ -620,6 +660,7 @@ codeunit 96411 "Orchestrator Unit Tests"
 
         // [THEN] Job Queue Scheduler Entry is not removed
         Assert.IsTrue(OrchestratorEntry.Get(JobQueueID), StrSubstNo(EntryRemovedErr, OrchestratorEntry.TableCaption()));
+        EndFixture();
     end;
 
     [MessageHandler]
@@ -636,19 +677,9 @@ codeunit 96411 "Orchestrator Unit Tests"
 
 
     local procedure BlockAllJobQueueSetupEntriesExceptSampleIsOKRecord(var OrchestratorSetupPg: TestPage "Scheduler Setup ori")
-    var
-        JobQueueOkSample: Codeunit "Ok Sample";
     begin
-        OrchestratorSetupPg."Job Queues".Filter.SetFilter(ID, StrSubstNo('<>%1', JobQueueOkSample.GetJobQueueID()));
-        OrchestratorSetupPg."Job Queues".Filter.SetFilter(Blocked, StrSubstNo('%1', false));
-
-        if OrchestratorSetupPg."Job Queues".First() then
-            repeat
-                OrchestratorSetupPg."Job Queues".Blocked.SetValue(true);
-            until not OrchestratorSetupPg."Job Queues".Next();
-
-        OrchestratorSetupPg."Job Queues".Filter.SetFilter(ID, '');
-        OrchestratorSetupPg."Job Queues".Filter.SetFilter(Blocked, '');
+        OrchestratorSetupPg."Job Queues".GoToKey(SampleEntryId);
+        // Foreign entries were blocked without validation; teardown restores their prior flags.
     end;
 
     local procedure CleanJobQueueSchedulerSetup()
@@ -662,42 +693,39 @@ codeunit 96411 "Orchestrator Unit Tests"
     end;
 
     local procedure CleanArtifacts()
-    var
-        JobQueueEntry: Record "Job Queue Entry";
-        TempOrchestratorEntry: Record "Scheduled Entry ori" temporary;
-        JobQueueOkSample: Codeunit "Ok Sample";
     begin
-        TempOrchestratorEntry.ID := JobQueueOkSample.GetJobQueueID();
-
-        JobQueueEntry.SetRange("Object Type to Run", JobQueueEntry."Object Type to Run"::Codeunit);
-        JobQueueEntry.SetRange("Object ID to Run", Codeunit::"Ok Sample");
-        JobQueueEntry.SetRange("Record ID to Process", TempOrchestratorEntry.RecordId());
-        if not JobQueueEntry.IsEmpty() then
-            JobQueueEntry.DeleteAll();
+        DeleteAllOkSampleJobQueueEntries();
     end;
 
     local procedure DeleteAllOkSampleJobQueueEntries()
     var
         JobQueueEntry: Record "Job Queue Entry";
+        EntryId: Guid;
     begin
-        JobQueueEntry.SetRange("Object Type to Run", JobQueueEntry."Object Type to Run"::Codeunit);
-        JobQueueEntry.SetRange("Object ID to Run", Codeunit::"Ok Sample");
-        JobQueueEntry.DeleteAll();
+        foreach EntryId in OwnedEntryIds do
+            if not PreservedJobIds.Contains(EntryId) then
+                if JobQueueEntry.Get(EntryId) then
+                    JobQueueEntry.Delete();
     end;
 
     local procedure DeleteAllJobQueueSchedulerEntries()
     var
-        OrchestratorEntry: Record "Scheduled Entry ori";
+        EntryId: Guid;
     begin
-        OrchestratorEntry.DeleteAll(true);
+        foreach EntryId in OwnedEntryIds do
+            DeleteOwnedEntry(EntryId);
     end;
 
     local procedure CreateNewCategoryCode() CategoryCode: Code[10]
     var
         JobQueueGeneralSetup: Record "Scheduler Setup ori";
+        JobQueueCategory: Record "Job Queue Category";
         LibraryRandom: Codeunit "Any";
     begin
-        CategoryCode := Format(LibraryRandom.AlphanumericText(MaxStrLen(CategoryCode)));
+        repeat
+            CategoryCode := CopyStr(LibraryRandom.AlphanumericText(MaxStrLen(CategoryCode)), 1, MaxStrLen(CategoryCode));
+        until not JobQueueCategory.Get(CategoryCode);
+        OwnedCategoryCodes.Add(CategoryCode);
         JobQueueGeneralSetup.VerifyJobQueueCategoryCode(CategoryCode, CategoryCode);
     end;
 
@@ -705,14 +733,18 @@ codeunit 96411 "Orchestrator Unit Tests"
     [Test]
     procedure Scenario_322_AC01_NewTemplateCardClosesSilently1033()
     begin
+        BeginFixture();
         VerifyNewTemplateCardClosesSilently(1033);
+        EndFixture();
     end;
 
     /// <summary>#322 AC01: a new Recurring Template card on which nothing was entered closes silently (is-IS).</summary>
     [Test]
     procedure Scenario_322_AC01_NewTemplateCardClosesSilently1039()
     begin
+        BeginFixture();
         VerifyNewTemplateCardClosesSilently(1039);
+        EndFixture();
     end;
 
     /// <summary>#322 AC02: closing a saved template without a schedule asks to close anyway (en-US); the template stays saved.</summary>
@@ -720,7 +752,9 @@ codeunit 96411 "Orchestrator Unit Tests"
     [HandlerFunctions('ConfirmHandlerCaptureYes')]
     procedure Scenario_322_AC02_SavedTemplateWithoutScheduleConfirms1033()
     begin
+        BeginFixture();
         VerifySavedTemplateWithoutScheduleConfirms(1033, 'This template has no schedule. Close anyway?');
+        EndFixture();
     end;
 
     /// <summary>#322 AC02: closing a saved template without a schedule asks to close anyway (is-IS); the template stays saved.</summary>
@@ -728,7 +762,9 @@ codeunit 96411 "Orchestrator Unit Tests"
     [HandlerFunctions('ConfirmHandlerCaptureYes')]
     procedure Scenario_322_AC02_SavedTemplateWithoutScheduleConfirms1039()
     begin
+        BeginFixture();
         VerifySavedTemplateWithoutScheduleConfirms(1039, 'Þetta sniðmát hefur enga tímaáætlun. Loka samt?');
+        EndFixture();
     end;
 
     /// <summary>#322 AC02: a template that is used without a schedule is refused with a title, the template code and the next step.</summary>
@@ -737,32 +773,39 @@ codeunit 96411 "Orchestrator Unit Tests"
     var
         OrchestratorEntry: Record "Scheduled Entry ori";
         PreviousLanguage: Integer;
+        TemplateCode: Code[20];
+        MissingScheduleErr: Label 'Recurring template %1 has no schedule', Locked = true, Comment = '%1 = generated template code';
     begin
+        BeginFixture();
         // The expected text is en-US: run in 1033 whatever the runner session language is
         PreviousLanguage := GlobalLanguage();
         GlobalLanguage(1033);
 
         // [GIVEN] A saved template without weekdays or a date formula, and a scheduled entry
-        CreateTemplateWithoutSchedule('T322-USE');
+        TemplateCode := CreateTemplateWithoutSchedule();
         CreateEntryWithoutSchedule(OrchestratorEntry);
 
         // [WHEN] The template is chosen on the entry
-        asserterror OrchestratorEntry.Validate("Recurring Template Code", 'T322-USE');
+        asserterror OrchestratorEntry.Validate("Recurring Template Code", TemplateCode);
+
+        GlobalLanguage(PreviousLanguage);
 
         // [THEN] The error names the template and the next step; nothing was copied
-        Assert.ExpectedError('Recurring template T322-USE has no schedule');
+        Assert.ExpectedError(StrSubstNo(MissingScheduleErr, TemplateCode));
         Assert.IsTrue(GetLastErrorText().Contains('select at least one weekday or enter a next run date formula'), 'Next step expected: ' + GetLastErrorText());
 
         CleanupScenario322(OrchestratorEntry);
-        GlobalLanguage(PreviousLanguage);
+        EndFixture();
     end;
 
     /// <summary>#322 AC03: the template card fields can be edited in any order without an error part-way through (en-US and is-IS).</summary>
     [Test]
     procedure Scenario_322_AC03_TemplateFieldsInAnyOrder()
     begin
+        BeginFixture();
         VerifyTemplateFieldsInAnyOrder(1033);
         VerifyTemplateFieldsInAnyOrder(1039);
+        EndFixture();
     end;
 
     /// <summary>#322 AC03: the last weekday can be turned off before a date formula is entered; the time-range check stays.</summary>
@@ -773,14 +816,16 @@ codeunit 96411 "Orchestrator Unit Tests"
         RecurringTemplate: Record "Recurring Template ori";
         RecurringTemplateCard: TestPage "Recurring Template ori";
         PreviousLanguage: Integer;
+        TemplateCode: Code[20];
     begin
+        BeginFixture();
         // The expected texts are en-US: run in 1033 whatever the runner session language is
         PreviousLanguage := GlobalLanguage();
         GlobalLanguage(1033);
 
         // [GIVEN] A saved template with a date formula
-        CreateTemplateWithoutSchedule('T322-ORDER');
-        RecurringTemplate.Get('T322-ORDER');
+        TemplateCode := CreateTemplateWithoutSchedule();
+        RecurringTemplate.Get(TemplateCode);
         RecurringTemplateCard.OpenEdit();
         RecurringTemplateCard.GoToRecord(RecurringTemplate);
         RecurringTemplateCard."Next Run Date Formula".SetValue('<1W>');
@@ -795,7 +840,7 @@ codeunit 96411 "Orchestrator Unit Tests"
         LastConfirmQuestion := '';
         RecurringTemplateCard.Close();
         Assert.AreEqual('This template has no schedule. Close anyway?', LastConfirmQuestion, 'Close asks to close anyway');
-        RecurringTemplate.Get('T322-ORDER');
+        RecurringTemplate.Get(TemplateCode);
         Assert.AreEqual('No schedule yet', RecurringTemplate.Description, 'The description was saved');
         Assert.IsFalse(RecurringTemplate.HasRecurringSchedule(), 'The template is saved without a schedule');
 
@@ -803,17 +848,20 @@ codeunit 96411 "Orchestrator Unit Tests"
         asserterror RecurringTemplate.Validate("Ending Time", 090000T);
         Assert.ExpectedError('Ending Time must be greater than Starting Time.');
 
-        if RecurringTemplate.Get('T322-ORDER') then
+        if RecurringTemplate.Get(TemplateCode) then
             RecurringTemplate.Delete(true);
         GlobalLanguage(PreviousLanguage);
+        EndFixture();
     end;
 
     /// <summary>#322 AC04: a new Scheduled Entry card on which nothing was entered closes silently (en-US and is-IS).</summary>
     [Test]
     procedure Scenario_322_AC04_NewEntryCardClosesSilently()
     begin
+        BeginFixture();
         VerifyNewEntryCardClosesSilently(1033);
         VerifyNewEntryCardClosesSilently(1039);
+        EndFixture();
     end;
 
     /// <summary>#322 AC04: a saved entry without a schedule: weekdays edit freely, close asks (en-US), unblocking is refused.</summary>
@@ -821,7 +869,9 @@ codeunit 96411 "Orchestrator Unit Tests"
     [HandlerFunctions('ConfirmHandlerCaptureYes')]
     procedure Scenario_322_AC04_SavedEntryWithoutSchedule1033()
     begin
+        BeginFixture();
         VerifySavedEntryWithoutSchedule(1033, 'This entry has no schedule. Close anyway?', 'has no schedule, so it cannot be started');
+        EndFixture();
     end;
 
     /// <summary>#322 AC04: a saved entry without a schedule: weekdays edit freely, close asks (is-IS), unblocking is refused.</summary>
@@ -829,7 +879,9 @@ codeunit 96411 "Orchestrator Unit Tests"
     [HandlerFunctions('ConfirmHandlerCaptureYes')]
     procedure Scenario_322_AC04_SavedEntryWithoutSchedule1039()
     begin
+        BeginFixture();
         VerifySavedEntryWithoutSchedule(1039, 'Þessi færsla hefur enga tímaáætlun. Loka samt?', 'hefur enga tímaáætlun og því er ekki hægt að ræsa hana');
+        EndFixture();
     end;
 
     local procedure VerifyNewTemplateCardClosesSilently(LanguageId: Integer)
@@ -859,10 +911,11 @@ codeunit 96411 "Orchestrator Unit Tests"
         RecurringTemplate: Record "Recurring Template ori";
         RecurringTemplateCard: TestPage "Recurring Template ori";
         PreviousLanguage: Integer;
+        TemplateCode: Code[20];
     begin
         // [GIVEN] A saved template without weekdays or a date formula
-        CreateTemplateWithoutSchedule('T322-SAVED');
-        RecurringTemplate.Get('T322-SAVED');
+        TemplateCode := CreateTemplateWithoutSchedule();
+        RecurringTemplate.Get(TemplateCode);
         PreviousLanguage := GlobalLanguage();
         GlobalLanguage(LanguageId);
 
@@ -875,7 +928,7 @@ codeunit 96411 "Orchestrator Unit Tests"
 
         // [THEN] A confirm (not an error) asked to close anyway, and the template stays saved without a schedule
         Assert.AreEqual(ExpectedQuestion, LastConfirmQuestion, 'Close asks to close anyway');
-        Assert.IsTrue(RecurringTemplate.Get('T322-SAVED'), 'The template stays saved');
+        Assert.IsTrue(RecurringTemplate.Get(TemplateCode), 'The template stays saved');
         Assert.IsFalse(RecurringTemplate.HasRecurringSchedule(), 'The template has no schedule');
 
         RecurringTemplate.Delete(true);
@@ -886,10 +939,11 @@ codeunit 96411 "Orchestrator Unit Tests"
         RecurringTemplate: Record "Recurring Template ori";
         RecurringTemplateCard: TestPage "Recurring Template ori";
         PreviousLanguage: Integer;
+        TemplateCode: Code[20];
     begin
         // [GIVEN] A saved template without a schedule
-        CreateTemplateWithoutSchedule('T322-ANY');
-        RecurringTemplate.Get('T322-ANY');
+        TemplateCode := CreateTemplateWithoutSchedule();
+        RecurringTemplate.Get(TemplateCode);
         PreviousLanguage := GlobalLanguage();
         GlobalLanguage(LanguageId);
         RecurringTemplateCard.OpenEdit();
@@ -907,7 +961,7 @@ codeunit 96411 "Orchestrator Unit Tests"
         // [THEN] Nothing errored and the card closes without a question (no confirm handler)
         RecurringTemplateCard.Close();
         GlobalLanguage(PreviousLanguage);
-        RecurringTemplate.Get('T322-ANY');
+        RecurringTemplate.Get(TemplateCode);
         Assert.AreEqual('Edited after the schedule', RecurringTemplate.Description, 'The description was saved');
         Assert.IsTrue(RecurringTemplate.IsNextRunDateFormulaSet(), 'The date formula was saved');
         Assert.IsFalse(RecurringTemplate."Run on Tuesdays" or RecurringTemplate."Run on Fridays", 'The date formula cleared the weekdays');
@@ -972,12 +1026,11 @@ codeunit 96411 "Orchestrator Unit Tests"
         CleanupScenario322(OrchestratorEntry);
     end;
 
-    local procedure CreateTemplateWithoutSchedule(TemplateCode: Code[20])
+    local procedure CreateTemplateWithoutSchedule() TemplateCode: Code[20]
     var
         RecurringTemplate: Record "Recurring Template ori";
     begin
-        if RecurringTemplate.Get(TemplateCode) then
-            RecurringTemplate.Delete(true);
+        TemplateCode := NewTemplateCode();
         RecurringTemplate.Init();
         RecurringTemplate.Code := TemplateCode;
         RecurringTemplate.Description := 'T322 template without schedule';
@@ -987,7 +1040,7 @@ codeunit 96411 "Orchestrator Unit Tests"
     local procedure CreateEntryWithoutSchedule(var OrchestratorEntry: Record "Scheduled Entry ori")
     begin
         OrchestratorEntry.Init();
-        OrchestratorEntry.ID := CreateGuid();
+        OrchestratorEntry.ID := NewEntryId();
         OrchestratorEntry."Object Type to Run" := OrchestratorEntry."Object Type to Run"::Codeunit;
         OrchestratorEntry."Object ID to Run" := Codeunit::"Library Assert";
         OrchestratorEntry.Description := 'T322 entry';
@@ -996,13 +1049,10 @@ codeunit 96411 "Orchestrator Unit Tests"
     end;
 
     local procedure CleanupScenario322(var OrchestratorEntry: Record "Scheduled Entry ori")
-    var
-        RecurringTemplate: Record "Recurring Template ori";
     begin
-        if OrchestratorEntry.Get(OrchestratorEntry.ID) then
-            OrchestratorEntry.Delete(true);
-        RecurringTemplate.SetFilter(Code, 'T322-*');
-        RecurringTemplate.DeleteAll(true);
+        if OwnedEntryIds.Contains(OrchestratorEntry.ID) then
+            DeleteOwnedEntry(OrchestratorEntry.ID);
+        CleanupOwnedFixtures();
     end;
 
     [ConfirmHandler]
@@ -1016,7 +1066,10 @@ codeunit 96411 "Orchestrator Unit Tests"
     procedure RecurringTemplateTimeRangeValidation()
     var
         RecurringTemplate: Record "Recurring Template ori";
+        InvalidRangeErr: Label 'Ending Time must be greater than Starting Time.', Locked = true;
+        InvalidRangeISErr: Label 'Lokatími verður að vera síðar en upphafstími.', Locked = true;
     begin
+        BeginFixture();
         // [FEATURE] [JOB QUEUE SCHEDULER] [RECURRING TEMPLATE]
         // [SCENARIO] Ending Time must be greater than Starting Time
 
@@ -1031,6 +1084,8 @@ codeunit 96411 "Orchestrator Unit Tests"
         asserterror RecurringTemplate.Validate("Ending Time", 100000T); // 10:00:00
 
         // [THEN] Error should be raised for invalid time range
+        Assert.ExpectedError(SessionText(InvalidRangeErr, InvalidRangeISErr));
+        EndFixture();
     end;
 
     [Test]
@@ -1038,12 +1093,13 @@ codeunit 96411 "Orchestrator Unit Tests"
     var
         RecurringTemplate: Record "Recurring Template ori";
     begin
+        BeginFixture();
         // [FEATURE] [JOB QUEUE SCHEDULER] [RECURRING TEMPLATE]
         // [SCENARIO] Recurring Template can be inserted with valid weekday and time data
 
         // [GIVEN] A new Recurring Template with valid data
         RecurringTemplate.Init();
-        RecurringTemplate.Code := 'TEST003';
+        RecurringTemplate.Code := NewTemplateCode();
         RecurringTemplate.Description := 'Valid Test Template';
         RecurringTemplate."Run on Mondays" := true;
         RecurringTemplate."Run on Fridays" := true;
@@ -1055,7 +1111,8 @@ codeunit 96411 "Orchestrator Unit Tests"
         RecurringTemplate.Insert(true);
 
         // [THEN] Record is successfully created
-        Assert.IsTrue(RecurringTemplate.Get('TEST003'), 'Recurring Template should be inserted successfully.');
+        Assert.IsTrue(RecurringTemplate.Get(RecurringTemplate.Code), 'Recurring Template should be inserted successfully.');
+        EndFixture();
     end;
 
     [Test]
@@ -1064,6 +1121,7 @@ codeunit 96411 "Orchestrator Unit Tests"
         OrchestratorSetupPg: TestPage "Scheduler Setup ori";
         RecurringTemplatesPage: TestPage "Recurring Templates ori";
     begin
+        BeginFixture();
         // [FEATURE] [JOB QUEUE SCHEDULER] [RECURRING TEMPLATE]
         // [SCENARIO] Recurring Templates can be accessed from Job Queue Scheduler Setup page
 
@@ -1079,6 +1137,7 @@ codeunit 96411 "Orchestrator Unit Tests"
 
         RecurringTemplatesPage.Close();
         OrchestratorSetupPg.Close();
+        EndFixture();
     end;
 
     [Test]
@@ -1089,12 +1148,13 @@ codeunit 96411 "Orchestrator Unit Tests"
         RecurringTemplatesPage: TestPage "Recurring Templates ori";
         RecurringTemplateCard: TestPage "Recurring Template ori";
     begin
+        BeginFixture();
         // [FEATURE] [JOB QUEUE SCHEDULER] [RECURRING TEMPLATE]
         // [SCENARIO] Recurring Template card page can be opened from list page by clicking Edit
 
         // [GIVEN] A Recurring Template record exists
         RecurringTemplate.Init();
-        RecurringTemplate.Code := 'TEST004';
+        RecurringTemplate.Code := NewTemplateCode();
         RecurringTemplate.Description := 'Test Card Page';
         RecurringTemplate."Run on Mondays" := true;
         RecurringTemplate.Insert();
@@ -1117,6 +1177,7 @@ codeunit 96411 "Orchestrator Unit Tests"
         RecurringTemplateCard.Close();
         RecurringTemplatesPage.Close();
         OrchestratorSetupPg.Close();
+        EndFixture();
     end;
 
     [Test]
@@ -1124,12 +1185,13 @@ codeunit 96411 "Orchestrator Unit Tests"
     var
         RecurringTemplate: Record "Recurring Template ori";
     begin
+        BeginFixture();
         // [FEATURE] [JOB QUEUE SCHEDULER] [RECURRING TEMPLATE]
         // [SCENARIO] No. of Minutes between Runs validation and default value
 
         // [GIVEN] A new Recurring Template with valid weekday
         RecurringTemplate.Init();
-        RecurringTemplate.Code := 'TEST005';
+        RecurringTemplate.Code := NewTemplateCode();
         RecurringTemplate.Description := 'Test Minutes Between Runs';
         RecurringTemplate."Run on Mondays" := true;
         RecurringTemplate.Insert();
@@ -1146,6 +1208,7 @@ codeunit 96411 "Orchestrator Unit Tests"
 
         // [THEN] Next Run Date Formula should be cleared
         Assert.AreEqual('', Format(RecurringTemplate."Next Run Date Formula"), 'Next Run Date Formula should be cleared when No. of Minutes between Runs is set.');
+        EndFixture();
     end;
 
     [Test]
@@ -1153,12 +1216,13 @@ codeunit 96411 "Orchestrator Unit Tests"
     var
         RecurringTemplate: Record "Recurring Template ori";
     begin
+        BeginFixture();
         // [FEATURE] [JOB QUEUE SCHEDULER] [RECURRING TEMPLATE]
         // [SCENARIO] Next Run Date Formula validation clears related fields
 
         // [GIVEN] A Recurring Template with minutes and weekdays configured
         RecurringTemplate.Init();
-        RecurringTemplate.Code := 'TEST006';
+        RecurringTemplate.Code := NewTemplateCode();
         RecurringTemplate.Description := 'Test Date Formula';
         RecurringTemplate."Run on Mondays" := true;
         RecurringTemplate."Run on Fridays" := true;
@@ -1180,6 +1244,7 @@ codeunit 96411 "Orchestrator Unit Tests"
         Assert.IsFalse(RecurringTemplate."Run on Thursdays", 'Run on Thursdays should be cleared.');
         Assert.IsFalse(RecurringTemplate."Run on Saturdays", 'Run on Saturdays should be cleared.');
         Assert.IsFalse(RecurringTemplate."Run on Sundays", 'Run on Sundays should be cleared.');
+        EndFixture();
     end;
 
     [Test]
@@ -1190,12 +1255,13 @@ codeunit 96411 "Orchestrator Unit Tests"
         OriginalDescription: Text[1024];
         FieldMismatchErr: Label 'Field %1 not correctly copied from template. Expected: %2, Actual: %3', Comment = '%1 = Field name, %2 = Expected value, %3 = Actual value';
     begin
+        BeginFixture();
         // [FEATURE] [JOB QUEUE SCHEDULER] [RECURRING TEMPLATE]
         // [SCENARIO] Select a template on scheduler entry - verify all fields copy (except Description)
 
         // [GIVEN] A Recurring Template with all fields populated
         RecurringTemplate.Init();
-        RecurringTemplate.Code := 'TEMPLATETEST';
+        RecurringTemplate.Code := NewTemplateCode();
         RecurringTemplate.Description := 'Template Description';
         RecurringTemplate."Time Zone Nr." := 23;
         RecurringTemplate."Run on Mondays" := true;
@@ -1213,7 +1279,7 @@ codeunit 96411 "Orchestrator Unit Tests"
 
         // [GIVEN] A new Job Queue Scheduler Entry with a different Description
         OrchestratorEntry.Init();
-        OrchestratorEntry.ID := CreateGuid();
+        OrchestratorEntry.ID := NewEntryId();
         OrchestratorEntry."Object Type to Run" := OrchestratorEntry."Object Type to Run"::Report;
         OrchestratorEntry."Object ID to Run" := 1;
         OriginalDescription := 'Entry Description';
@@ -1221,7 +1287,7 @@ codeunit 96411 "Orchestrator Unit Tests"
         OrchestratorEntry.Insert();
 
         // [WHEN] Template is selected on the Scheduler Entry
-        OrchestratorEntry.Validate("Recurring Template Code", 'TEMPLATETEST');
+        OrchestratorEntry.Validate("Recurring Template Code", RecurringTemplate.Code);
         OrchestratorEntry.Modify();
 
         // [THEN] Verify all fields are copied from template (except Description)
@@ -1240,6 +1306,7 @@ codeunit 96411 "Orchestrator Unit Tests"
 
         // [THEN] Verify Description is NOT changed (should remain as original)
         Assert.AreEqual(OriginalDescription, OrchestratorEntry.Description, StrSubstNo(FieldMismatchErr, 'Description', OriginalDescription, OrchestratorEntry.Description));
+        EndFixture();
     end;
 
     [Test]
@@ -1249,12 +1316,13 @@ codeunit 96411 "Orchestrator Unit Tests"
         JobQueueEntry: Record "Job Queue Entry";
         FieldNotSyncedErr: Label 'Field %1 not synced to Job Queue Entry. Expected: %2, Actual: %3', Comment = '%1 = Field name, %2 = Expected value, %3 = Actual value';
     begin
+        BeginFixture();
         // [FEATURE] [JOB QUEUE SCHEDULER] [SYNC TO JOB QUEUE ENTRY]
         // [SCENARIO] Manually modify weekday fields on scheduler entry - verify sync to Job Queue Entry
 
         // [GIVEN] A Job Queue Scheduler Entry with created Job Queue Entry (scheduled)
         OrchestratorEntry.Init();
-        OrchestratorEntry.ID := CreateGuid();
+        OrchestratorEntry.ID := NewEntryId();
         OrchestratorEntry."Object Type to Run" := OrchestratorEntry."Object Type to Run"::Codeunit;
         OrchestratorEntry."Object ID to Run" := Codeunit::"Scheduler Handler ori";
         OrchestratorEntry."Run on Mondays" := false;
@@ -1298,6 +1366,7 @@ codeunit 96411 "Orchestrator Unit Tests"
         Assert.IsFalse(JobQueueEntry."Run on Thursdays", StrSubstNo(FieldNotSyncedErr, 'Run on Thursdays', 'false', Format(JobQueueEntry."Run on Thursdays")));
         Assert.IsFalse(JobQueueEntry."Run on Saturdays", StrSubstNo(FieldNotSyncedErr, 'Run on Saturdays', 'false', Format(JobQueueEntry."Run on Saturdays")));
         Assert.IsFalse(JobQueueEntry."Run on Sundays", StrSubstNo(FieldNotSyncedErr, 'Run on Sundays', 'false', Format(JobQueueEntry."Run on Sundays")));
+        EndFixture();
     end;
 
     [Test]
@@ -1305,15 +1374,17 @@ codeunit 96411 "Orchestrator Unit Tests"
     var
         OrchestratorEntry: Record "Scheduled Entry ori";
         JobQueueEntry: Record "Job Queue Entry";
-        InvalidTimeRangeErr: Label 'Ending Time must be greater than Starting Time.';
+        InvalidTimeRangeErr: Label 'Ending Time must be greater than Starting Time.', Locked = true;
+        InvalidTimeRangeISErr: Label 'Lokatími verður að vera síðar en upphafstími.', Locked = true;
         FieldNotSyncedErr: Label 'Field %1 not synced to Job Queue Entry. Expected: %2, Actual: %3', Comment = '%1 = Field name, %2 = Expected value, %3 = Actual value';
     begin
+        BeginFixture();
         // [FEATURE] [JOB QUEUE SCHEDULER] [TIME RANGE VALIDATION]
         // [SCENARIO] Modify Starting/Ending Time - verify validation and sync to Job Queue Entry
 
         // [GIVEN] A Job Queue Scheduler Entry with created Job Queue Entry
         OrchestratorEntry.Init();
-        OrchestratorEntry.ID := CreateGuid();
+        OrchestratorEntry.ID := NewEntryId();
         OrchestratorEntry."Object Type to Run" := OrchestratorEntry."Object Type to Run"::Codeunit;
         OrchestratorEntry."Object ID to Run" := Codeunit::"Scheduler Handler ori";
         OrchestratorEntry."Run on Mondays" := true;
@@ -1337,7 +1408,7 @@ codeunit 96411 "Orchestrator Unit Tests"
         asserterror OrchestratorEntry.Validate("Ending Time", 070000T); // 07:00:00 (earlier than starting time)
 
         // [THEN] Validation error should be raised
-        Assert.ExpectedError(InvalidTimeRangeErr);
+        Assert.ExpectedError(SessionText(InvalidTimeRangeErr, InvalidTimeRangeISErr));
 
         // [WHEN] Update Starting Time to 06:00:00
         OrchestratorEntry.Validate("Starting Time", 060000T);
@@ -1367,6 +1438,7 @@ codeunit 96411 "Orchestrator Unit Tests"
         Assert.AreEqual(CreateDateTime(20000101D, 090000T), JobQueueEntry."Reference Starting Time", 'Starting time validation must update the reference anchor');
         Assert.AreEqual(090000T, JobQueueEntry."Starting Time", StrSubstNo(FieldNotSyncedErr, 'Starting Time', '09:00:00', Format(JobQueueEntry."Starting Time")));
         Assert.AreEqual(170000T, JobQueueEntry."Ending Time", StrSubstNo(FieldNotSyncedErr, 'Ending Time', '17:00:00', Format(JobQueueEntry."Ending Time")));
+        EndFixture();
     end;
 
     [Test]
@@ -1379,12 +1451,13 @@ codeunit 96411 "Orchestrator Unit Tests"
         ExpectedTimeZoneNo: Integer;
         FieldMismatchErr: Label 'Field %1 not correctly copied from Job Queue Entry. Expected: %2, Actual: %3', Comment = '%1 = Field name, %2 = Expected value, %3 = Actual value';
     begin
+        BeginFixture();
         // [FEATURE] [JOB QUEUE SCHEDULER] [JOB QUEUE ENTRY COPY]
         // [SCENARIO] Create scheduler entry from existing Job Queue Entry - verify recurring fields copy and Time Zone Nr. from User Personalization
 
         // [GIVEN] A Job Queue Entry with all recurring fields populated
         JobQueueEntry.Init();
-        JobQueueEntry.ID := CreateGuid();
+        JobQueueEntry.ID := NewEntryId();
         JobQueueEntry."Object Type to Run" := JobQueueEntry."Object Type to Run"::Report;
         JobQueueEntry."Object ID to Run" := 1;
         JobQueueEntry.Description := 'Test Job Queue Entry';
@@ -1440,6 +1513,7 @@ codeunit 96411 "Orchestrator Unit Tests"
                 ExpectedTimeZoneNo := TimeZone."No.";
         end;
         Assert.AreEqual(ExpectedTimeZoneNo, OrchestratorEntry."Time Zone Nr.", StrSubstNo(FieldMismatchErr, 'Time Zone Nr.', Format(ExpectedTimeZoneNo), Format(OrchestratorEntry."Time Zone Nr.")));
+        EndFixture();
     end;
 
     [Test]
@@ -1450,12 +1524,13 @@ codeunit 96411 "Orchestrator Unit Tests"
         OrchestratorEntry: Record "Scheduled Entry ori";
         FieldValueErr: Label 'Field %1 not correctly updated when template changed. Expected: %2, Actual: %3', Comment = '%1 = Field name, %2 = Expected value, %3 = Actual value';
     begin
+        BeginFixture();
         // [FEATURE] [JOB QUEUE SCHEDULER] [RECURRING TEMPLATE]
         // [SCENARIO] Verify that changing template overwrites existing values
 
         // [GIVEN] Two Recurring Templates with different configurations
         RecurringTemplate1.Init();
-        RecurringTemplate1.Code := 'TEMPLATE_A';
+        RecurringTemplate1.Code := NewTemplateCode();
         RecurringTemplate1.Description := 'Template A';
         RecurringTemplate1."Time Zone Nr." := 23;
         RecurringTemplate1."Run on Mondays" := true;
@@ -1471,7 +1546,7 @@ codeunit 96411 "Orchestrator Unit Tests"
         RecurringTemplate1.Insert();
 
         RecurringTemplate2.Init();
-        RecurringTemplate2.Code := 'TEMPLATE_B';
+        RecurringTemplate2.Code := NewTemplateCode();
         RecurringTemplate2.Description := 'Template B';
         RecurringTemplate2."Time Zone Nr." := 24;
         RecurringTemplate2."Run on Mondays" := false;
@@ -1488,16 +1563,16 @@ codeunit 96411 "Orchestrator Unit Tests"
 
         // [GIVEN] A Job Queue Scheduler Entry with Template A selected
         OrchestratorEntry.Init();
-        OrchestratorEntry.ID := CreateGuid();
+        OrchestratorEntry.ID := NewEntryId();
         OrchestratorEntry."Object Type to Run" := OrchestratorEntry."Object Type to Run"::Report;
         OrchestratorEntry."Object ID to Run" := 1;
         OrchestratorEntry.Insert();
 
-        OrchestratorEntry.Validate("Recurring Template Code", 'TEMPLATE_A');
+        OrchestratorEntry.Validate("Recurring Template Code", RecurringTemplate1.Code);
         OrchestratorEntry.Modify();
 
         // [WHEN] Change to Template B
-        OrchestratorEntry.Validate("Recurring Template Code", 'TEMPLATE_B');
+        OrchestratorEntry.Validate("Recurring Template Code", RecurringTemplate2.Code);
         OrchestratorEntry.Modify();
 
         // [THEN] Verify all fields are overwritten with Template B values
@@ -1512,6 +1587,7 @@ codeunit 96411 "Orchestrator Unit Tests"
         Assert.AreEqual(060000T, OrchestratorEntry."Starting Time", StrSubstNo(FieldValueErr, 'Starting Time', '06:00:00', Format(OrchestratorEntry."Starting Time")));
         Assert.AreEqual(180000T, OrchestratorEntry."Ending Time", StrSubstNo(FieldValueErr, 'Ending Time', '18:00:00', Format(OrchestratorEntry."Ending Time")));
         Assert.AreEqual(240, OrchestratorEntry."No. of Minutes between Runs", StrSubstNo(FieldValueErr, 'No. of Minutes between Runs', '240', Format(OrchestratorEntry."No. of Minutes between Runs")));
+        EndFixture();
     end;
 
     [Test]
@@ -1520,12 +1596,13 @@ codeunit 96411 "Orchestrator Unit Tests"
         OrchestratorEntry: Record "Scheduled Entry ori";
         TimeZoneNotStoredErr: Label 'Time Zone Nr. not stored on Scheduler Entry. Expected: %1, Actual: %2.', Comment = '%1 = Expected value, %2 = Actual value';
     begin
+        BeginFixture();
         // [FEATURE] [JOB QUEUE SCHEDULER] [TIME ZONE NR.]
         // [SCENARIO] Verify Time Zone Nr. is stored on Scheduler Entry but NOT synced to Job Queue Entry
 
         // [GIVEN] A Job Queue Scheduler Entry with a Time Zone Nr.
         OrchestratorEntry.Init();
-        OrchestratorEntry.ID := CreateGuid();
+        OrchestratorEntry.ID := NewEntryId();
         OrchestratorEntry."Object Type to Run" := OrchestratorEntry."Object Type to Run"::Codeunit;
         OrchestratorEntry."Object ID to Run" := Codeunit::"Scheduler Handler ori";
         OrchestratorEntry."Time Zone Nr." := 23;
@@ -1543,6 +1620,7 @@ codeunit 96411 "Orchestrator Unit Tests"
         // [THEN] Verify new Time Zone Nr. is stored on Scheduler Entry
         OrchestratorEntry.Get(OrchestratorEntry.ID);
         Assert.AreEqual(24, OrchestratorEntry."Time Zone Nr.", StrSubstNo(TimeZoneNotStoredErr, '24', OrchestratorEntry."Time Zone Nr."));
+        EndFixture();
     end;
 
     // ═══════════════════════════════════════════════════════════════════
@@ -1560,12 +1638,13 @@ codeunit 96411 "Orchestrator Unit Tests"
         ExpectedDate: Date;
         WrongDateErr: Label 'Expected date %1 but got %2', Locked = true;
     begin
+        BeginFixture();
         // [FEATURE] [JOB QUEUE SCHEDULER] [SCHEDULE CALC]
         // [SCENARIO] CalcNextRunTime with Next Run Date Formula set calculates the correct next date
 
         // [GIVEN] A scheduler entry with Next Run Date Formula = <+1W> (weekly) and Starting Time 08:00
         OrchestratorEntry.Init();
-        OrchestratorEntry.ID := CreateGuid();
+        OrchestratorEntry.ID := NewEntryId();
         OrchestratorEntry."Starting Time" := 080000T;
         Evaluate(OrchestratorEntry."Next Run Date Formula", '<+1W>');
 
@@ -1599,6 +1678,7 @@ codeunit 96411 "Orchestrator Unit Tests"
             CreateDateTime(ExpectedDate, 080000T),
             ResultDateTime,
             StrSubstNo(WrongDateErr, CreateDateTime(ExpectedDate, 080000T), ResultDateTime));
+        EndFixture();
     end;
 
     [Test]
@@ -1607,13 +1687,16 @@ codeunit 96411 "Orchestrator Unit Tests"
         OrchestratorEntry: Record "Scheduled Entry ori";
         ScheduleCalc: Codeunit "Schedule Calc ori";
         StartingDateTime: DateTime;
+        InvalidFormulaErr: Label 'is invalid', Locked = true;
+        InvalidFormulaISErr: Label 'er ógilt', Locked = true;
     begin
+        BeginFixture();
         // [FEATURE] [JOB QUEUE SCHEDULER] [SCHEDULE CALC]
         // [SCENARIO] CalcNextRunTime with a backward date formula raises an error
 
         // [GIVEN] A scheduler entry with Next Run Date Formula = <-1W> (goes backward)
         OrchestratorEntry.Init();
-        OrchestratorEntry.ID := CreateGuid();
+        OrchestratorEntry.ID := NewEntryId();
         Evaluate(OrchestratorEntry."Next Run Date Formula", '<-1W>');
 
         StartingDateTime := CurrentDateTime + (2 * 24 * 60 * 60 * 1000);
@@ -1622,7 +1705,8 @@ codeunit 96411 "Orchestrator Unit Tests"
         asserterror ScheduleCalc.CalcNextRunTimeForRecurringSchedule(OrchestratorEntry, 0DT, StartingDateTime);
 
         // [THEN] An error is raised about invalid formula
-        Assert.ExpectedError('is invalid');
+        Assert.ExpectedError(SessionText(InvalidFormulaErr, InvalidFormulaISErr));
+        EndFixture();
     end;
 
     [Test]
@@ -1635,12 +1719,13 @@ codeunit 96411 "Orchestrator Unit Tests"
         ResultWeekDay: Integer;
         WrongWeekdayErr: Label 'Expected weekday Mon(1), Wed(3), or Fri(5) but got %1', Locked = true;
     begin
+        BeginFixture();
         // [FEATURE] [JOB QUEUE SCHEDULER] [SCHEDULE CALC]
         // [SCENARIO] CalcNextRunTime with weekdays selected schedules on the correct day
 
         // [GIVEN] A scheduler entry that runs Mon/Wed/Fri with 60 min intervals, 08:00-17:00
         OrchestratorEntry.Init();
-        OrchestratorEntry.ID := CreateGuid();
+        OrchestratorEntry.ID := NewEntryId();
         OrchestratorEntry."Run on Mondays" := true;
         OrchestratorEntry."Run on Tuesdays" := false;
         OrchestratorEntry."Run on Wednesdays" := true;
@@ -1663,6 +1748,7 @@ codeunit 96411 "Orchestrator Unit Tests"
         Assert.IsTrue(
             ResultWeekDay in [1, 3, 5],
             StrSubstNo(WrongWeekdayErr, ResultWeekDay));
+        EndFixture();
     end;
 
     [Test]
@@ -1675,12 +1761,13 @@ codeunit 96411 "Orchestrator Unit Tests"
         ResultDateTime: DateTime;
         TooEarlyErr: Label 'Result time %1 is before Starting Time %2', Locked = true;
     begin
+        BeginFixture();
         // [FEATURE] [JOB QUEUE SCHEDULER] [SCHEDULE CALC]
         // [SCENARIO] Run due now but outside time window should schedule for next valid time
 
         // [GIVEN] A scheduler entry that runs daily 09:00-17:00 every 60 min
         OrchestratorEntry.Init();
-        OrchestratorEntry.ID := CreateGuid();
+        OrchestratorEntry.ID := NewEntryId();
         OrchestratorEntry."Run on Mondays" := true;
         OrchestratorEntry."Run on Tuesdays" := true;
         OrchestratorEntry."Run on Wednesdays" := true;
@@ -1703,6 +1790,7 @@ codeunit 96411 "Orchestrator Unit Tests"
         Assert.IsTrue(
             DT2Time(ResultDateTime) >= 090000T,
             StrSubstNo(TooEarlyErr, DT2Time(ResultDateTime), 090000T));
+        EndFixture();
     end;
 
     [Test]
@@ -1716,12 +1804,13 @@ codeunit 96411 "Orchestrator Unit Tests"
         ResultDateTime: DateTime;
         NotMondayErr: Label 'Expected Monday (weekday 1) but got weekday %1, date %2', Locked = true;
     begin
+        BeginFixture();
         // [FEATURE] [JOB QUEUE SCHEDULER] [SCHEDULE CALC]
         // [SCENARIO] Run on Friday with time window, next run should be Monday if weekend excluded
 
         // [GIVEN] A scheduler entry for weekdays only (Mon-Fri), 08:00-17:00
         OrchestratorEntry.Init();
-        OrchestratorEntry.ID := CreateGuid();
+        OrchestratorEntry.ID := NewEntryId();
         OrchestratorEntry."Run on Mondays" := true;
         OrchestratorEntry."Run on Tuesdays" := true;
         OrchestratorEntry."Run on Wednesdays" := true;
@@ -1749,6 +1838,7 @@ codeunit 96411 "Orchestrator Unit Tests"
         if DT2Date(ResultDateTime) > FridayDate then
             Assert.AreEqual(1, Date2DWY(DT2Date(ResultDateTime), 1),
                 StrSubstNo(NotMondayErr, Date2DWY(DT2Date(ResultDateTime), 1), DT2Date(ResultDateTime)));
+        EndFixture();
     end;
 
     [Test]
@@ -1763,12 +1853,13 @@ codeunit 96411 "Orchestrator Unit Tests"
         ResultInPastErr: Label 'Result %1 should not be before current time %2', Locked = true;
         ResultBeforeLastExecErr: Label 'Result %1 should be after last execution %2', Locked = true;
     begin
+        BeginFixture();
         // [FEATURE] [JOB QUEUE SCHEDULER] [SCHEDULE CALC]
         // [SCENARIO] Last execution was yesterday, should calculate correct next run
 
         // [GIVEN] A scheduler entry running every day, every 60 min, 08:00-17:00
         OrchestratorEntry.Init();
-        OrchestratorEntry.ID := CreateGuid();
+        OrchestratorEntry.ID := NewEntryId();
         OrchestratorEntry."Run on Mondays" := true;
         OrchestratorEntry."Run on Tuesdays" := true;
         OrchestratorEntry."Run on Wednesdays" := true;
@@ -1797,6 +1888,7 @@ codeunit 96411 "Orchestrator Unit Tests"
         Assert.IsTrue(
             DT2Date(ResultDateTime) >= DT2Date(CurrentDateTime),
             StrSubstNo(ResultInPastErr, ResultDateTime, CurrentDateTime));
+        EndFixture();
     end;
 
     [Test]
@@ -1809,12 +1901,13 @@ codeunit 96411 "Orchestrator Unit Tests"
         LastExecutionDateTime: DateTime;
         ResultDateTime: DateTime;
     begin
+        BeginFixture();
         // [FEATURE] [JOB QUEUE SCHEDULER] [SCHEDULE CALC]
         // [SCENARIO] Next Run Date Formula with a past last execution advances past CurrentDateTime
 
         // [GIVEN] A scheduler entry with monthly formula and Starting Time 06:00
         OrchestratorEntry.Init();
-        OrchestratorEntry.ID := CreateGuid();
+        OrchestratorEntry.ID := NewEntryId();
         OrchestratorEntry."Starting Time" := 060000T;
         Evaluate(OrchestratorEntry."Next Run Date Formula", '<+1M>');
 
@@ -1828,6 +1921,7 @@ codeunit 96411 "Orchestrator Unit Tests"
 
         // [THEN] Result time should be at Starting Time
         Assert.AreEqual(060000T, DT2Time(ResultDateTime), 'Result time should be at Starting Time 06:00');
+        EndFixture();
     end;
 
     // ═══════════════════════════════════════════════════════════════════
@@ -1843,6 +1937,7 @@ codeunit 96411 "Orchestrator Unit Tests"
         LibraryJobQueue: Codeunit "Library Orchestrator";
         i: Integer;
     begin
+        BeginFixture();
         // [FEATURE] [JOB QUEUE SCHEDULER] [RETRY POLICY]
         // [SCENARIO] Retry Policy = Always restarts the entry on every error regardless of error count
 
@@ -1858,6 +1953,7 @@ codeunit 96411 "Orchestrator Unit Tests"
 
         // [THEN] Error counter should be 5 (incremented every time, never suppressed)
         Assert.AreEqual(5, OrchestratorEntry."Errors Since Last Success", 'Always policy should restart every time; counter should equal number of errors.');
+        EndFixture();
     end;
 
     [Test]
@@ -1869,6 +1965,7 @@ codeunit 96411 "Orchestrator Unit Tests"
         LibraryJobQueue: Codeunit "Library Orchestrator";
         i: Integer;
     begin
+        BeginFixture();
         // [FEATURE] [JOB QUEUE SCHEDULER] [RETRY POLICY]
         // [SCENARIO] Retry Policy = Three Times allows 3 restarts then suppresses the 4th
 
@@ -1892,6 +1989,7 @@ codeunit 96411 "Orchestrator Unit Tests"
 
         // [THEN] Counter should still be 3 (restart was suppressed, counter not incremented)
         Assert.AreEqual(3, OrchestratorEntry."Errors Since Last Success", '4th restart should be suppressed; counter should remain 3.');
+        EndFixture();
     end;
 
     [Test]
@@ -1902,6 +2000,7 @@ codeunit 96411 "Orchestrator Unit Tests"
         JobQueueSchedulerHandler: Codeunit "Scheduler Handler ori";
         LibraryJobQueue: Codeunit "Library Orchestrator";
     begin
+        BeginFixture();
         // [FEATURE] [JOB QUEUE SCHEDULER] [RETRY POLICY]
         // [SCENARIO] Retry Policy = Never suppresses restart immediately on first error
 
@@ -1917,6 +2016,7 @@ codeunit 96411 "Orchestrator Unit Tests"
         // [THEN] Counter should remain 0 (restart was suppressed, counter never incremented)
         OrchestratorEntry.Get(OrchestratorEntry.ID);
         Assert.AreEqual(0, OrchestratorEntry."Errors Since Last Success", 'Never policy should suppress immediately; counter should remain 0.');
+        EndFixture();
     end;
 
     [Test]
@@ -1928,6 +2028,7 @@ codeunit 96411 "Orchestrator Unit Tests"
         JobQueueSchedulerHandler: Codeunit "Scheduler Handler ori";
         LibraryJobQueue: Codeunit "Library Orchestrator";
     begin
+        BeginFixture();
         // [FEATURE] [JOB QUEUE SCHEDULER] [RETRY POLICY]
         // [SCENARIO] Error counter resets to 0 when the job succeeds after previous failures
 
@@ -1957,6 +2058,7 @@ codeunit 96411 "Orchestrator Unit Tests"
         // [THEN] Error counter should be reset to 0
         OrchestratorEntry.Get(OrchestratorEntry.ID);
         Assert.AreEqual(0, OrchestratorEntry."Errors Since Last Success", 'Counter should reset to 0 after a successful execution.');
+        EndFixture();
     end;
 
     [Test]
@@ -1967,6 +2069,7 @@ codeunit 96411 "Orchestrator Unit Tests"
         JobQueueSchedulerHandler: Codeunit "Scheduler Handler ori";
         LibraryJobQueue: Codeunit "Library Orchestrator";
     begin
+        BeginFixture();
         // [FEATURE] [JOB QUEUE SCHEDULER] [NOTIFICATION]
         // [SCENARIO] A failure while sending the restart notification must not abort the scheduler; the job is still restarted.
 
@@ -1988,12 +2091,13 @@ codeunit 96411 "Orchestrator Unit Tests"
         // [THEN] ScheduleTask completes without aborting and the job was restarted (counter incremented to 1)
         OrchestratorEntry.Get(OrchestratorEntry.ID);
         Assert.AreEqual(1, OrchestratorEntry."Errors Since Last Success", 'A failing restart notification must not prevent the job from being restarted.');
+        EndFixture();
     end;
 
     local procedure CreateRetryPolicyTestEntry(var OrchestratorEntry: Record "Scheduled Entry ori"; RetryPolicy: Enum "Retry Policy ori"; ErrorsSinceLastSuccess: Integer)
     begin
         OrchestratorEntry.Init();
-        OrchestratorEntry.ID := CreateGuid();
+        OrchestratorEntry.ID := NewEntryId();
         OrchestratorEntry."Object Type to Run" := OrchestratorEntry."Object Type to Run"::Codeunit;
         OrchestratorEntry."Object ID to Run" := Codeunit::"Ok Sample";
         OrchestratorEntry."Retry Policy" := RetryPolicy;
@@ -2026,5 +2130,458 @@ codeunit 96411 "Orchestrator Unit Tests"
         JobQueueEntry.Modify();
         JobQueueSchedulerHandler.ScheduleTask(OrchestratorEntry);
         OrchestratorEntry.Get(OrchestratorEntry.ID);
+    end;
+    local procedure BeginFixture()
+    var
+        JobQueueCategory: Record "Job Queue Category";
+        SchedulerMgt: Codeunit "Scheduler Mgt ori";
+    begin
+        Clear(OwnedTemplateCodes);
+        Clear(OwnedEntryIds);
+        Clear(OwnedCategoryCodes);
+        Clear(PreservedJobIds);
+        Clear(SampleEntryId);
+        Clear(SavedSetup);
+        Clear(SavedManagementEntry);
+        SetupExisted := SavedSetup.Get();
+        ManagementEntryExisted := SavedManagementEntry.Get(SchedulerMgt.GetManagementJobQueueId());
+        DefaultCategoryExisted := JobQueueCategory.Get(SchedulerMgt.GetJobQueueOrchestratorTok());
+        TempBlockedEntries.Reset();
+        TempBlockedEntries.DeleteAll();
+    end;
+
+    local procedure EndFixture()
+    var
+        SchedulerSetup: Record "Scheduler Setup ori";
+        JobQueueEntry: Record "Job Queue Entry";
+        JobQueueCategory: Record "Job Queue Category";
+        SchedulerMgt: Codeunit "Scheduler Mgt ori";
+        TemplateCode: Code[20];
+        CategoryCode: Code[10];
+        EntryId: Guid;
+    begin
+        RestoreBlockedEntries();
+        Clear(LastTemplateCodes);
+        Clear(LastEntryIds);
+        foreach TemplateCode in OwnedTemplateCodes do
+            LastTemplateCodes.Add(TemplateCode);
+        foreach EntryId in OwnedEntryIds do
+            LastEntryIds.Add(EntryId);
+        CleanupOwnedFixtures();
+
+        // The missing-setup tests deliberately remove this singleton; restore its identity and fields.
+        if SetupExisted then begin
+            if SchedulerSetup.Get() then
+                if SchedulerSetup.SystemId <> SavedSetup.SystemId then
+                    SchedulerSetup.Delete();
+            if SchedulerSetup.Get() then begin
+                SchedulerSetup.TransferFields(SavedSetup, false);
+                SchedulerSetup.Modify();
+            end else begin
+                SchedulerSetup := SavedSetup;
+                SchedulerSetup.Insert(false, true);
+            end;
+        end else
+            if SchedulerSetup.Get() then
+                SchedulerSetup.Delete();
+
+        if ManagementEntryExisted then begin
+            if JobQueueEntry.Get(SavedManagementEntry.ID) then begin
+                JobQueueEntry.TransferFields(SavedManagementEntry, false);
+                JobQueueEntry.Modify();
+            end else begin
+                JobQueueEntry := SavedManagementEntry;
+                JobQueueEntry.Insert(false, true);
+            end;
+        end else
+            if JobQueueEntry.Get(SchedulerMgt.GetManagementJobQueueId()) then
+                JobQueueEntry.Delete();
+
+        foreach CategoryCode in OwnedCategoryCodes do
+            if JobQueueCategory.Get(CategoryCode) then
+                JobQueueCategory.Delete();
+        if not DefaultCategoryExisted then
+            if JobQueueCategory.Get(SchedulerMgt.GetJobQueueOrchestratorTok()) then
+                JobQueueCategory.Delete();
+        Commit();
+    end;
+
+    local procedure NewTemplateCode() TemplateCode: Code[20]
+    var
+        RecurringTemplate: Record "Recurring Template ori";
+    begin
+        repeat
+            TemplateCode := CopyStr('F419' + DelChr(Format(CreateGuid(), 0, 4), '=', '-'), 1, MaxStrLen(TemplateCode));
+        until not RecurringTemplate.Get(TemplateCode);
+        OwnedTemplateCodes.Add(TemplateCode);
+    end;
+
+    local procedure NewEntryId() EntryId: Guid
+    var
+        ScheduledEntry: Record "Scheduled Entry ori";
+        JobQueueEntry: Record "Job Queue Entry";
+    begin
+        repeat
+            EntryId := CreateGuid();
+        until not ScheduledEntry.Get(EntryId) and not JobQueueEntry.Get(EntryId);
+        OwnedEntryIds.Add(EntryId);
+    end;
+
+    local procedure DeleteOwnedEntry(EntryId: Guid)
+    var
+        ScheduledEntry: Record "Scheduled Entry ori";
+        JobQueueEntry: Record "Job Queue Entry";
+        JobQueueLogEntry: Record "Job Queue Log Entry";
+    begin
+        Assert.IsTrue(OwnedEntryIds.Contains(EntryId), 'Cleanup requires an explicitly owned entry ID');
+        // A job that existed before the test claimed the entry, and its log, stay as they were.
+        if not PreservedJobIds.Contains(EntryId) then begin
+            if JobQueueEntry.Get(EntryId) then
+                JobQueueEntry.Delete();
+            JobQueueLogEntry.SetRange(ID, EntryId);
+            JobQueueLogEntry.DeleteAll();
+        end;
+        if ScheduledEntry.Get(EntryId) then
+            ScheduledEntry.Delete(true);
+    end;
+
+    local procedure CleanupOwnedFixtures()
+    var
+        RecurringTemplate: Record "Recurring Template ori";
+        TemplateCode: Code[20];
+    begin
+        DeleteAllJobQueueSchedulerEntries();
+        foreach TemplateCode in OwnedTemplateCodes do
+            if RecurringTemplate.Get(TemplateCode) then
+                RecurringTemplate.Delete(true);
+    end;
+
+    local procedure RememberSampleRegistration()
+    var
+        ScheduledEntry: Record "Scheduled Entry ori";
+        JobQueueEntry: Record "Job Queue Entry";
+        OkSample: Codeunit "Ok Sample";
+    begin
+        // A pre-existing registration is observed, never claimed by its stable GUID alone.
+        if not ScheduledEntry.Get(OkSample.GetJobQueueID()) then begin
+            // An earlier run can leave the linked job behind without its scheduled entry.
+            if JobQueueEntry.Get(OkSample.GetJobQueueID()) then
+                PreservedJobIds.Add(OkSample.GetJobQueueID());
+            OwnedEntryIds.Add(OkSample.GetJobQueueID());
+        end;
+    end;
+
+    local procedure CreateOwnedSample()
+    var
+        ScheduledEntry: Record "Scheduled Entry ori";
+    begin
+        SampleEntryId := NewEntryId();
+        ScheduledEntry.ID := SampleEntryId;
+        ScheduledEntry.Blocked := false;
+        ScheduledEntry."Object Type to Run" := ScheduledEntry."Object Type to Run"::Codeunit;
+        ScheduledEntry."Object ID to Run" := Codeunit::"Ok Sample";
+        ScheduledEntry."Earliest Start Date/Time" := CurrentDateTime();
+        ScheduledEntry."No. of Minutes between Runs" := 1440;
+        ScheduledEntry."Run on Mondays" := true;
+        ScheduledEntry.Insert();
+        BlockForeignEntries();
+    end;
+
+    local procedure BlockForeignEntries()
+    var
+        ScheduledEntry: Record "Scheduled Entry ori";
+    begin
+        ScheduledEntry.ReadIsolation := IsolationLevel::UpdLock;
+        ScheduledEntry.SetFilter(ID, '<>%1', SampleEntryId);
+        ScheduledEntry.SetRange(Blocked, false);
+        if ScheduledEntry.FindSet() then
+            repeat
+                TempBlockedEntries := ScheduledEntry;
+                TempBlockedEntries.Insert();
+                // Do not Validate: its trigger would remove the foreign linked job.
+                ScheduledEntry.Blocked := true;
+                ScheduledEntry.Modify();
+            until ScheduledEntry.Next() = 0;
+    end;
+
+    local procedure RestoreBlockedEntries()
+    var
+        ScheduledEntry: Record "Scheduled Entry ori";
+    begin
+        TempBlockedEntries.Reset();
+        if TempBlockedEntries.FindSet() then
+            repeat
+                ScheduledEntry.Get(TempBlockedEntries.ID);
+                ScheduledEntry.Blocked := TempBlockedEntries.Blocked;
+                ScheduledEntry.Modify();
+            until TempBlockedEntries.Next() = 0;
+    end;
+
+    local procedure SessionText(EnglishText: Text; IcelandicText: Text): Text
+    begin
+        if GlobalLanguage() = 1039 then
+            exit(IcelandicText);
+        exit(EnglishText);
+    end;
+
+    local procedure AssertLastFixturesRemoved()
+    var
+        RecurringTemplate: Record "Recurring Template ori";
+        ScheduledEntry: Record "Scheduled Entry ori";
+        JobQueueEntry: Record "Job Queue Entry";
+        TemplateCode: Code[20];
+        EntryId: Guid;
+    begin
+        foreach TemplateCode in LastTemplateCodes do
+            Assert.IsFalse(RecurringTemplate.Get(TemplateCode), 'Completed scenario removed its template');
+        foreach EntryId in LastEntryIds do begin
+            Assert.IsFalse(ScheduledEntry.Get(EntryId), 'Completed scenario removed its scheduled entry');
+            Assert.IsFalse(JobQueueEntry.Get(EntryId), 'Completed scenario removed its linked job');
+        end;
+    end;
+
+    local procedure RunRecurringScenarios()
+    begin
+        RecurringTemplateCanBeInsertedWithValidData();
+        AssertLastFixturesRemoved();
+        RecurringTemplateCardPageCanBeOpened();
+        AssertLastFixturesRemoved();
+        RecurringTemplateNoOfMinutesBetweenRunsValidation();
+        AssertLastFixturesRemoved();
+        RecurringTemplateNextRunDateFormulaValidation();
+        AssertLastFixturesRemoved();
+        SelectTemplateOnSchedulerEntry_VerifyAllFieldsCopy();
+        AssertLastFixturesRemoved();
+        ChangingTemplate_VerifyExistingValuesOverwritten();
+        AssertLastFixturesRemoved();
+    end;
+
+    local procedure SeedLegacyTemplates(var TempBefore: Record "Recurring Template ori" temporary; var CreatedCodes: List of [Code[20]]; ScheduleCodes: Boolean)
+    var
+        RecurringTemplate: Record "Recurring Template ori";
+        LegacyCodes: List of [Text];
+        LegacyCode: Text;
+    begin
+        if ScheduleCodes then
+            LegacyCodes := 'T322-USE,T322-ORDER,T322-SAVED,T322-ANY,T322-FOREIGN'.Split(',')
+        else
+            LegacyCodes := 'TEST003,TEST004,TEST005,TEST006,TEMPLATETEST,TEMPLATE_A,TEMPLATE_B,FOREIGN419'.Split(',');
+        foreach LegacyCode in LegacyCodes do begin
+            if not RecurringTemplate.Get(LegacyCode) then begin
+                RecurringTemplate.Init();
+                RecurringTemplate.Code := CopyStr(LegacyCode, 1, MaxStrLen(RecurringTemplate.Code));
+                RecurringTemplate.Description := 'Foreign fixture sentinel 419';
+                RecurringTemplate."Run on Thursdays" := true;
+                RecurringTemplate."No. of Minutes between Runs" := 419;
+                RecurringTemplate.Insert(true);
+                CreatedCodes.Add(RecurringTemplate.Code);
+            end;
+            TempBefore := RecurringTemplate;
+            TempBefore.Insert();
+        end;
+    end;
+
+    local procedure AssertLegacyTemplatesUnchanged(var TempBefore: Record "Recurring Template ori" temporary)
+    var
+        RecurringTemplate: Record "Recurring Template ori";
+        BeforeRef: RecordRef;
+        AfterRef: RecordRef;
+    begin
+        TempBefore.Reset();
+        if TempBefore.FindSet() then
+            repeat
+                Assert.IsTrue(RecurringTemplate.Get(TempBefore.Code), 'Foreign template survives');
+                BeforeRef.GetTable(TempBefore);
+                AfterRef.GetTable(RecurringTemplate);
+                AssertRecordFieldsUnchanged(BeforeRef, AfterRef);
+            until TempBefore.Next() = 0;
+    end;
+
+    local procedure AssertRecordFieldsUnchanged(BeforeRef: RecordRef; AfterRef: RecordRef)
+    var
+        BeforeField: FieldRef;
+        AfterField: FieldRef;
+        FieldIndex: Integer;
+    begin
+        for FieldIndex := 1 to BeforeRef.FieldCount() do begin
+            BeforeField := BeforeRef.FieldIndex(FieldIndex);
+            // Compare stored business fields and SystemId, not runtime-maintained audit timestamps.
+            if (BeforeField.Class = FieldClass::Normal) and (BeforeField.Number <= 2000000000) and not (BeforeField.Type in [FieldType::Blob, FieldType::Media, FieldType::MediaSet]) then begin
+                AfterField := AfterRef.Field(BeforeField.Number);
+                Assert.AreEqual(BeforeField.Value, AfterField.Value, 'Foreign field unchanged: ' + BeforeField.Name);
+            end;
+        end;
+    end;
+
+    local procedure RemoveCreatedSentinels(CreatedCodes: List of [Code[20]])
+    var
+        RecurringTemplate: Record "Recurring Template ori";
+        TemplateCode: Code[20];
+    begin
+        foreach TemplateCode in CreatedCodes do
+            if RecurringTemplate.Get(TemplateCode) then
+                RecurringTemplate.Delete(true);
+    end;
+
+    /// <summary>#419 AC01: all original recurring-template assertions pass with unused scenario-owned keys.</summary>
+    [Test]
+    procedure Scenario_AC01_FreshRecurringFixtures()
+    begin
+        // Story #419, AC01 | Time: independent | Risk: no providers; each generated key is checked unused.
+        RunRecurringScenarios();
+    end;
+
+    /// <summary>#419 AC02: legacy recurring codes neither collide nor become owned by these scenarios.</summary>
+    [Test]
+    procedure Scenario_AC02_ExistingRecurringCodes()
+    var
+        TempBefore: Record "Recurring Template ori" temporary;
+        CreatedCodes: List of [Code[20]];
+    begin
+        // Story #419, AC02 | Time: independent | Risk: existing exact-key rows are observed only.
+        SeedLegacyTemplates(TempBefore, CreatedCodes, false);
+        Commit();
+        RunRecurringScenarios();
+        AssertLegacyTemplatesUnchanged(TempBefore);
+        RemoveCreatedSentinels(CreatedCodes);
+    end;
+
+    /// <summary>#419 AC03: legacy T322 keys survive the original schedule-validation scenarios.</summary>
+    [Test]
+    [HandlerFunctions('ConfirmHandlerCaptureYes')]
+    procedure Scenario_AC03_ExistingScheduleCodes()
+    var
+        TempBefore: Record "Recurring Template ori" temporary;
+        CreatedCodes: List of [Code[20]];
+    begin
+        // Story #419, AC03 | Time: independent | Risk: original specific refusals and locale checks remain.
+        SeedLegacyTemplates(TempBefore, CreatedCodes, true);
+        Commit();
+        Scenario_322_AC02_UsingTemplateWithoutScheduleIsRefused();
+        Scenario_322_AC03_LastWeekdayOffThenCloseConfirms();
+        Scenario_322_AC02_SavedTemplateWithoutScheduleConfirms1033();
+        Scenario_322_AC02_SavedTemplateWithoutScheduleConfirms1039();
+        Scenario_322_AC03_TemplateFieldsInAnyOrder();
+        AssertLegacyTemplatesUnchanged(TempBefore);
+        RemoveCreatedSentinels(CreatedCodes);
+    end;
+
+    /// <summary>#419 AC02: sample registration keeps a linked job left without its scheduled entry.</summary>
+    [Test]
+    procedure Scenario_AC02_ExistingSampleJob()
+    var
+        ScheduledEntry: Record "Scheduled Entry ori";
+        SampleJob: Record "Job Queue Entry";
+        BeforeJob: Record "Job Queue Entry";
+        OkSample: Codeunit "Ok Sample";
+        BeforeRef: RecordRef;
+        AfterRef: RecordRef;
+        EntryExisted: Boolean;
+        JobSeeded: Boolean;
+    begin
+        // Story #419, AC02 | Time: independent | Risk: rerun over an orphaned fixed-ID job.
+        EntryExisted := ScheduledEntry.Get(OkSample.GetJobQueueID());
+        if not SampleJob.Get(OkSample.GetJobQueueID()) then begin
+            SampleJob.ID := OkSample.GetJobQueueID();
+            SampleJob.Description := 'Orphaned sample job 419';
+            SampleJob."Object Type to Run" := SampleJob."Object Type to Run"::Codeunit;
+            SampleJob."Object ID to Run" := Codeunit::"Ok Sample";
+            SampleJob.Status := SampleJob.Status::"On Hold";
+            SampleJob.Insert();
+            JobSeeded := true;
+        end;
+        SampleJob.Get(OkSample.GetJobQueueID());
+        BeforeJob := SampleJob;
+        Commit();
+
+        CodeunitsSubscribeAndAppearInSetupOnOpenGeneralSetupPage();
+
+        Assert.AreEqual(EntryExisted, ScheduledEntry.Get(OkSample.GetJobQueueID()), 'Only the entry registered by the test is removed');
+        SampleJob.Get(OkSample.GetJobQueueID());
+        BeforeRef.GetTable(BeforeJob);
+        AfterRef.GetTable(SampleJob);
+        AssertRecordFieldsUnchanged(BeforeRef, AfterRef);
+        if JobSeeded then
+            SampleJob.Delete();
+    end;
+
+    /// <summary>#419 AC04: setup, scenario execution and cleanup preserve foreign templates, scheduled entries and jobs.</summary>
+    [Test]
+    [HandlerFunctions('ConfirmHandlerYes,JobQueueEntriesModalPageHandler,MessageHandler')]
+    procedure Scenario_AC04_PreserveForeignFixtures()
+    var
+        TempBefore: Record "Recurring Template ori" temporary;
+        ForeignEntry: Record "Scheduled Entry ori";
+        ForeignJob: Record "Job Queue Entry";
+        BeforeEntry: Record "Scheduled Entry ori";
+        BeforeJob: Record "Job Queue Entry";
+        BeforeRef: RecordRef;
+        AfterRef: RecordRef;
+        CreatedCodes: List of [Code[20]];
+    begin
+        // Story #419, AC04 | Time: independent | Risk: foreign runnable entries must not be executed.
+        SeedLegacyTemplates(TempBefore, CreatedCodes, false);
+        SeedLegacyTemplates(TempBefore, CreatedCodes, true);
+        repeat
+            ForeignEntry.ID := CreateGuid();
+        until not BeforeEntry.Get(ForeignEntry.ID) and not BeforeJob.Get(ForeignEntry.ID);
+        ForeignEntry.Description := 'Foreign scheduled sentinel 419';
+        ForeignEntry."Object Type to Run" := ForeignEntry."Object Type to Run"::Codeunit;
+        ForeignEntry."Object ID to Run" := Codeunit::"Ok Sample";
+        ForeignEntry."Run on Thursdays" := true;
+        ForeignEntry.Blocked := false;
+        ForeignEntry.Insert();
+        ForeignJob.ID := ForeignEntry.ID;
+        ForeignJob.Description := 'Foreign job sentinel 419';
+        ForeignJob."Object Type to Run" := ForeignJob."Object Type to Run"::Codeunit;
+        ForeignJob."Object ID to Run" := Codeunit::"Ok Sample";
+        ForeignJob.Status := ForeignJob.Status::"On Hold";
+        ForeignJob.Insert();
+        BeforeEntry := ForeignEntry;
+        BeforeJob := ForeignJob;
+        Commit();
+
+        RunRecurringScenarios();
+        CategoryCodeIsGotFromJobQueueSchedulerEntryIfSpecified();
+        AssertLegacyTemplatesUnchanged(TempBefore);
+        ForeignEntry.Get(BeforeEntry.ID);
+        BeforeRef.GetTable(BeforeEntry);
+        AfterRef.GetTable(ForeignEntry);
+        AssertRecordFieldsUnchanged(BeforeRef, AfterRef);
+        ForeignJob.Get(BeforeJob.ID);
+        BeforeRef.GetTable(BeforeJob);
+        AfterRef.GetTable(ForeignJob);
+        AssertRecordFieldsUnchanged(BeforeRef, AfterRef);
+
+        ForeignJob.Delete();
+        ForeignEntry.Delete(true);
+        RemoveCreatedSentinels(CreatedCodes);
+    end;
+
+    /// <summary>#419 AC05: each completed original scenario removes its own templates and linked records.</summary>
+    [Test]
+    procedure Scenario_AC05_RemoveOwnedFixtures()
+    begin
+        // Story #419, AC05 | Time: independent | Risk: explicit database absence, not runner rollback.
+        RunRecurringScenarios();
+    end;
+
+    /// <summary>#419 AC06: exact-key cleanup succeeds again after all of its rows are absent.</summary>
+    [Test]
+    procedure Scenario_AC06_CleanupAlreadyAbsent()
+    var
+        ScheduledEntry: Record "Scheduled Entry ori";
+        TemplateCode: Code[20];
+    begin
+        // Story #419, AC06 | Time: independent | Risk: cleanup is idempotent for completed scenarios.
+        BeginFixture();
+        TemplateCode := CreateTemplateWithoutSchedule();
+        CreateEntryWithoutSchedule(ScheduledEntry);
+        ScheduledEntry."Recurring Template Code" := TemplateCode;
+        ScheduledEntry.Modify();
+        CleanupOwnedFixtures();
+        CleanupOwnedFixtures();
+        EndFixture();
+        AssertLastFixturesRemoved();
     end;
 }
