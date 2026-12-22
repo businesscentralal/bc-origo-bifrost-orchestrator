@@ -12,9 +12,9 @@ codeunit 10035498 "Playbook Run Scope ori"
 
     var
         Runner: Codeunit "Playbook Runner ori";
-        PlaybookCode: Code[20];
         InitialRequest: BigText;
         FinalResponse: BigText;
+        PlaybookCode: Code[20];
         InstanceId: Guid;
         CloseErrorText: Text;
         CloseMode: Boolean;
