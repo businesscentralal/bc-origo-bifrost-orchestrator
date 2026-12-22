@@ -239,6 +239,22 @@ codeunit 96469 "Transform Verify Tests ori"
         AssertTwoMappings("Transform Operation ori"::Constant, '@_row.first.child', 'TransformSourceUnknown');
     end;
 
+    [Test]
+    procedure Scenario_428_AC5_PageRefusesInvalidRoundArguments()
+    var
+        Transforms: TestPage "Playbook Transforms ori";
+    begin
+        Transforms.OpenNew();
+        Transforms.Operation.SetValue("Transform Operation ori"::Round);
+        asserterror Transforms."Argument 1".SetValue('0');
+        Assert.ExpectedErrorCode('TestValidation');
+        asserterror Transforms."Argument 2".SetValue('up');
+        Assert.ExpectedErrorCode('TestValidation');
+        Transforms."Argument 1".SetValue('0.01');
+        Transforms."Argument 2".SetValue('>');
+        Assert.AreEqual('>', Transforms."Argument 2".Value(), 'A valid direction is kept');
+    end;
+
     local procedure AssertTwoMappings(FirstOperation: Enum "Transform Operation ori"; Reference: Text[250]; Expected: Text)
     var
         Step: Record "Playbook Step ori";
