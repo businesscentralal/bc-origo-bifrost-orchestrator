@@ -7,7 +7,6 @@
 ## Unreleased — #414 (Copy Table left a database read open per batch)
 - A Copy Table run from a Data Exchange entry reads each batch as a window of line numbers to its end, so that no read stays open and large imports with a small batch size no longer use up SQL Server worker threads. Batches, order and row identity are unchanged.
 - The table-source batch loader and the field rule loop, which stop early, read in bounded pages (`Find('-')`); `GetRecRefWithFilters` positions with `FindFirst`. No message type contract change, no new object IDs.
-
 ## Unreleased — #407 (Copy Table: FlowFields as source fields)
 - A FlowField may be a source field of a Copy Table rule (Copy Field Mapping lookup and validation, rule policy `R1-field`); a FlowField as destination is still refused. No new object IDs.
 - `Copy Mapping Check ori`: new `PrepareSourceCalc` (called from `SetSourceIsolation`, so every source RecordRef that supplies values gets it before its first read) registers each distinct mapped non-blob FlowField with `SetAutoCalcFields` and applies the saved FlowFilters (language-neutral view). The ID-batch design is unchanged; the Blob `CalcField` is unchanged.
@@ -131,6 +130,7 @@
 - `Orchestrator.CopyMapping.Preview`, `.Run` and `.Enqueue` refuse a Data Exchange Line mapping with `InvalidParameter` and a next step (entry parameter: #354, Enqueue: #356). Table mappings are unchanged. Their published help (`GetNotes`, en-US and is-IS) now explains the column-buffer adapter: a rule's source is a Column No., values come through the internal column buffer and not `SourceRecRef.Field(n)`, a missing column is empty text, an over-long scalar value is a Conversion issue, and event `SourceRecRef` is the line's first `Data Exch. Field` row (ruling 7781981424 point 1).
 - New objects: enum 10035546, table 10035550, test table 96479 `Copy Exch Target ori`. Tests `AC353_*` in 96476 and 96474 (including `AC353_QueryCsvPivot`, a flat entry whose definition carries query column names, and the authoring scenario in 1033 and 1039). AC7 (MCP end-to-end with the playbook template): NOT_RUN, template #358 not built.
 
+
 ## Unreleased — #349 (slice 1, guidance)
 - Receipt amendment: the clean 120-row Preview help example points to foreground Run. Run help separates oversized-copy recovery from other preconditions: Enqueue only for open mappings with setup mode off; otherwise use filtered foreground slices of at most 5000 rows. Regression coverage checks the example against runtime Preview and limits queue advice to the oversized refusal. No new object IDs.
 - `Orchestrator.CopyMapping.Preview`: a clean preview now points to `Orchestrator.CopyMapping.Run` up to 5000 source rows. Above that it points to `Orchestrator.CopyMapping.Enqueue` for an open mapping, and for a restricted mapping (or while setup mode is on) to a new slice instruction: narrow the source filter to at most 5000 rows, Preview again, then Run in setup mode; repeat per part (ruling 7692003213 point 3).
@@ -149,6 +149,8 @@
 - Source views retain Foundation validation and refuse filters on protected fields. Restricted page selections fail before writing; use `Orchestrator.CopyMapping.Run` in an approved setup-mode session for restricted mappings.
 
 ## [Unreleased] — after 28.0.9
+
+
 
 ### Added
 - Issue #352: new Copy transform **Parse** (value 18) turns a text value into an Integer, BigInteger, Decimal, Date, Time, DateTime, Boolean, Guid or Duration field. `Copy Field Rule ori` (10035541) gains additive fields 13-19 `Parse Format`, `Date Pattern`, `Decimal Separator`, `Thousand Separator`, `Empty Handling`, `True Values`, `False Values`; new enums 10035626 `Copy Parse Format ori` (Invariant, Pattern) and 10035627 `Copy Empty Handling ori` (Blank, Error); new internal codeunit 10035493 `Copy Parse ori`; new issue code `ParseFailed` (19) in `Copy Issue Code ori`, carrying the destination field and a count, never the value. Date Pattern accepts exactly yyyy-MM-dd, d.M.yyyy and dd/MM/yyyy; Decimal, Integer and BigInteger use explicit separators with strict groups of three; Boolean uses token lists (defaults 1,true,yes,já / 0,false,no,nei). Empty Handling = Blank assigns nothing and the row continues. An unusable configuration, text to text and a non-text source are refused with a next step, by the write and by `Orchestrator.CopyMapping.Preview` at level schema. Parse stays out of the Copy/Substring/Trim allowlist for sensitive fields (Z5). Atomic ParseFailed behaviour belongs to #355. Existing rules and mappings are unchanged (additive fields, no upgrade code). Help recipe text and is-IS translation added.
@@ -540,6 +542,7 @@ Business Central release versioning (`major.minor.build.revision`).
 ### Fixed — #202
 - #202 AC01 / AC02 / AC03 / `Bifrost Orchestrator.is-IS.xlf` and the matching `is-IS=` comments in the document-sending objects (`Doc Send Contract ori`, `Doc Send Process ori`, `Doc Send Resolver ori`, `Purch Order Pdf Msg ori`, `Sales Order Conf Pdf Msg ori`, `Sales Quote Pdf Msg ori`): review of the 200 is-IS units for the document-sending, PDF and Report Layout message types added since 28.0.3. 28 targets corrected (e-mail address term aligned with Foundation, one read-permission term, `JSON-strengur`, 'vísa á' for identifiers that name a document, meaningless or garbled sentences). Placeholders, keys and Locked labels unchanged; no en-US file; no new objects.
 
+
 ### Fixed — #209
 - Test isolation only, no product change and no new object IDs. Codeunit 96411 `CategoryCodeIsGotFromJobQueueSchedulerEntryIfSpecified` deletes old Ok Sample (96410) Job Queue Entries before it enqueues, so `FindFirst` reads its own entry. Codeunits 96480 and 96481 seed the P.Order / S.Order Report Selections row when the tenant has none and remove it again; the `NoOrderReportIsPreconditionFailed` tests park and restore the tenant rows instead of deleting them.
 
@@ -642,6 +645,7 @@ Business Central release versioning (`major.minor.build.revision`).
 - #155 / PR157: Table Data pages (10035569/10035573) are administration-only; removed their PlaybVw grants rather than exposing edit/import actions to viewers. PlaybAdm grants remain, and ordinary table permissions/Foundation guards still apply. This is the reviewed least-privilege option, not a new read-only Table Data role.
 - Table Data Fields now marks filled write-once fields read-only and management (10035575) refuses saving them. Added hidden-field, restricted-table/write-once and page import/export dry-run regression tests (96426/96448); test-only restrictive subscribers remain manually bound to owned fixtures.
 
+
 ### Added (2026-11-09) - Table data viewer/editor and JSON export/import (#155, Phases 1 and 2)
 
 - New codeunit 10035558 `Table JSON Export ori` writes the rows of one table as a Bifrost table data file: `{ "format": "bifrost-table-data", "version": 1, "tableNo", "tableName", "rows": [...] }`. Each row is exactly the output of Foundation's public `Serializer ori.SerializeToJson` (primaryKey, id, fields). An optional table view is validated through `ApplyTableView` before it is applied; an empty field list writes every eligible field. A table that Foundation restricts for reading is refused with its restricted-table text and nothing is read.
@@ -669,6 +673,7 @@ Business Central release versioning (`major.minor.build.revision`).
 - Generation validates field metadata, destination keys, duplicate mappings and source views before replacing only the recorded generated playbook. It does not copy source SystemIds, grant base-table permissions, bypass Foundation guards or add message types.
 - Playbook admin/management roles can maintain plans; the view role receives read access. New captions and tooltips include Icelandic translations.
 - Test fixtures 96449/96464 and test codeunits 96467–96466 cover generation, repeated copies, ordering, replacement isolation, validation, restricted-source failures and the card action.
+
 
 ### Added (2026-11-03) - ReportLayout.Set accepts a staging row (#129)
 
