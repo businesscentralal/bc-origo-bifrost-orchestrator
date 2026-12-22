@@ -2269,6 +2269,7 @@ codeunit 96411 "Orchestrator Unit Tests"
     begin
         SampleEntryId := NewEntryId();
         ScheduledEntry.ID := SampleEntryId;
+        ScheduledEntry.Blocked := false;
         ScheduledEntry."Object Type to Run" := ScheduledEntry."Object Type to Run"::Codeunit;
         ScheduledEntry."Object ID to Run" := Codeunit::"Ok Sample";
         ScheduledEntry."Earliest Start Date/Time" := CurrentDateTime();
@@ -2282,6 +2283,7 @@ codeunit 96411 "Orchestrator Unit Tests"
     var
         ScheduledEntry: Record "Scheduled Entry ori";
     begin
+        ScheduledEntry.ReadIsolation := IsolationLevel::UpdLock;
         ScheduledEntry.SetFilter(ID, '<>%1', SampleEntryId);
         ScheduledEntry.SetRange(Blocked, false);
         if ScheduledEntry.FindSet() then
