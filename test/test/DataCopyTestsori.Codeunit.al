@@ -1,6 +1,8 @@
 namespace Origo.Bifrost.Orchestrator.Test;
 
+using Microsoft.Purchases.Payables;
 using Microsoft.Sales.Customer;
+using Microsoft.Sales.Receivables;
 using Origo.Bifrost;
 using Origo.Bifrost.Orchestrator;
 using System.Diagnostics;
@@ -41,6 +43,9 @@ codeunit 96476 "Data Copy Tests ori"
         EnqueueTemplateTok: Label '{"code":"%1","expectedCount":2,"version":%2}', Locked = true;
         RunAboveCapTemplateTok: Label '{"code":"%1","expectedCount":%2,"version":%3,"batchSize":5000}', Locked = true;
         RestrictedRunTemplateTok: Label '{"code":"%1","expectedCount":%2,"version":%3}', Locked = true;
+        Lookup407TableNo: Integer;
+        Lookup407FieldNo: Integer;
+        Lookup407Found: Boolean;
 
     /// <summary>AC05: setting the tables creates one line per normal field and matches the destination by number and type.</summary>
     [Test]
@@ -8967,5 +8972,415 @@ codeunit 96476 "Data Copy Tests ori"
         Assert.IsTrue(Target.Validated, 'Validate side effect is persisted even when the mapped value matched');
         Assert.AreEqual(1, Target."Modify Marker", 'Posting always runs the existing target modify trigger');
         PostingCleanup384();
+    end;
+
+    /// <summary>#407 AC1/AC4: Remaining Amount and Remaining Amt. (LCY) of open, partly paid and closed entries arrive; one FlowField feeds two targets; atomic and non-atomic.</summary>
+    [Test]
+    procedure AC407_AC1_RemainingAmountOpenPartlyClosed()
+    var
+        Mapping: Record "Copy Table Mapping ori";
+    begin
+        Setup407Vendor(Mapping, 3);
+        Run407Vendor(Mapping, true, 3);
+        Setup407Vendor(Mapping, 3);
+        Run407Vendor(Mapping, false, 3);
+        Cleanup407();
+    end;
+
+    /// <summary>#407 AC4: 1 000 rows with FlowFields in several ID batches, exact values and counts.</summary>
+    [Test]
+    procedure AC407_AC4_ThousandRowsFlowFields()
+    var
+        Mapping: Record "Copy Table Mapping ori";
+    begin
+        Setup407Vendor(Mapping, 1000);
+        Mapping."Batch Size" := 300;
+        Mapping.Modify(true);
+        Commit();
+        Run407Vendor(Mapping, true, 1000);
+        Cleanup407();
+    end;
+
+    /// <summary>#407 AC2: the Date Filter FlowFilter reaches the RecordRef that reads the values (100 at the cutoff, 140 unfiltered), atomic and non-atomic; the check shows it.</summary>
+    [Test]
+    procedure AC407_AC2_CustomerNetChangeDateFilter()
+    begin
+        Run407Customer(true);
+        Run407Customer(false);
+        Cleanup407();
+    end;
+
+    /// <summary>#407 review: adding FlowFilters keeps the ordinary row filter, so a one-row mapping is counted as one row against a bound of 1.</summary>
+    [Test]
+    procedure AC407_FilteredAtomicBoundKeepsRowFilter()
+    var
+        Mapping: Record "Copy Table Mapping ori";
+        Vle: Record "Vendor Ledger Entry";
+        Setup: Record "Scheduler Setup ori";
+        Engine: Codeunit "Internal Copy Table ori";
+        HadSetup: Boolean;
+        OldMax: Integer;
+    begin
+        Setup407Vendor(Mapping, 3);
+        Vle.SetRange("Vendor No.", 'ZX407V');
+        Vle.SetRange("Document No.", 'ZX407-1');
+        Mapping.Get(Mapping.ID);
+        Mapping.SetViewAsFilter(Vle.GetView(false));
+        Mapping.Modify(true);
+        HadSetup := Setup.Get();
+        OldMax := Setup."Atomic Max Rows";
+        Setup."Atomic Max Rows" := 1;
+        if HadSetup then
+            Setup.Modify(false)
+        else
+            Setup.Insert(false);
+        Mapping.Get(Mapping.ID);
+        Assert.AreEqual(1, Engine.AtomicSourceCount(Mapping), 'Only the filtered row is counted');
+        Setup."Atomic Max Rows" := OldMax;
+        if HadSetup then
+            Setup.Modify(false)
+        else
+            Setup.Delete(false);
+        Cleanup407();
+    end;
+
+    /// <summary>#407 review: replacing only the saved FlowFilter changes the configuration, so Version increases and an earlier preview is stale.</summary>
+    [Test]
+    procedure AC407_FlowFilterReplacementBumpsVersion()
+    var
+        Mapping: Record "Copy Table Mapping ori";
+        Customer: Record Customer;
+        OldVersion: Integer;
+    begin
+        Cleanup407();
+        NewMapping407(Mapping, 'BIFT-407-C', Database::Customer);
+        Add407Rule(Mapping, 1, 1);
+        Customer.SetRange("No.", 'ZX407C');
+        Customer.SetFilter("Date Filter", '..%1', 20261130D);
+        Mapping.SetViewAsFilter(Customer.GetView(false));
+        Mapping.Modify(true);
+        Commit();
+        Mapping.Get(Mapping.ID);
+        OldVersion := Mapping.Version;
+        Customer.SetRange("Date Filter");
+        Mapping.SetViewAsFilter(Customer.GetView(false));
+        Mapping.Modify(true);
+        Mapping.Get(Mapping.ID);
+        Assert.IsTrue(Mapping.Version > OldVersion, 'Version increases when only the FlowFilter is replaced');
+        Cleanup407();
+    end;
+
+    /// <summary>#407 review: the source lookup of the rule page offers a FlowField and saves it; the destination lookup offers Normal fields only.</summary>
+    [Test]
+    [HandlerFunctions('FieldLookup407Handler')]
+    procedure AC407_SourceLookupOffersFlowFields()
+    var
+        Mapping: Record "Copy Table Mapping ori";
+        Rule: Record "Copy Field Rule ori";
+        RulePage: TestPage "Copy Fields Mapping ori";
+        RemainingAmountNo: Integer;
+    begin
+        Cleanup407();
+        NewMapping407(Mapping, 'BIFT-407-L', Database::"Vendor Ledger Entry");
+        Add407Rule(Mapping, FieldNo407(Database::"Vendor Ledger Entry", 'Inv. Discount (LCY)'), 12);
+        Commit();
+        RemainingAmountNo := FieldNo407(Database::"Vendor Ledger Entry", 'Remaining Amount');
+        Rule.Get(Mapping.ID, 12);
+        RulePage.OpenEdit();
+        RulePage.GoToRecord(Rule);
+
+        Lookup407TableNo := Database::"Vendor Ledger Entry";
+        Lookup407FieldNo := RemainingAmountNo;
+        RulePage."Source Field ID".Lookup();
+        Assert.IsTrue(Lookup407Found, 'The source lookup offers the FlowField Remaining Amount');
+        RulePage."Source Field ID".AssertEquals(RemainingAmountNo);
+
+        Lookup407TableNo := Database::"Test Copy Parse Target ori";
+        Lookup407FieldNo := 14;
+        RulePage."Destination Field ID".Lookup();
+        Assert.IsFalse(Lookup407Found, 'The destination lookup does not offer a FlowField');
+        RulePage.Close();
+
+        Rule.Get(Mapping.ID, 12);
+        Assert.AreEqual(RemainingAmountNo, Rule."Source Field ID", 'The FlowField chosen in the lookup is saved as the source field');
+        Cleanup407();
+    end;
+
+    /// <summary>Selects the field under test in the field lookup when it is offered, and cancels when it is not.</summary>
+    [ModalPageHandler]
+    procedure FieldLookup407Handler(var FieldSelection: TestPage "Copy Tbl. Fields Selection ori")
+    begin
+        Lookup407Found := FieldSelection.GoToKey(Lookup407TableNo, Lookup407FieldNo);
+        if Lookup407Found then
+            FieldSelection.OK().Invoke()
+        else
+            FieldSelection.Cancel().Invoke();
+    end;
+
+    /// <summary>#407 AC3: a FlowField is still refused as a destination.</summary>
+    [Test]
+    procedure AC407_AC3_FlowFieldDestinationRefused()
+    var
+        Mapping: Record "Copy Table Mapping ori";
+        Rule: Record "Copy Field Rule ori";
+    begin
+        Cleanup407();
+        Clear(Mapping);
+        Mapping.Init();
+        Mapping.ID := CreateGuid();
+        Mapping.Code := 'BIFT-407-D';
+        Mapping."Source Table ID" := Database::"Vendor Ledger Entry";
+        Mapping."Destination Table ID" := Database::"Test Copy Parse Target ori";
+        Mapping.Insert(true);
+        Rule.Init();
+        Rule."Mapping ID" := Mapping.ID;
+        Rule."Destination Field ID" := 14;
+        Rule."Source Field ID" := FieldNo407(Database::"Vendor Ledger Entry", 'Document No.');
+        asserterror Rule.Insert(true);
+        Assert.ExpectedError('R1-field');
+    end;
+
+    local procedure FieldNo407(TableNo: Integer; FieldName: Text): Integer
+    var
+        TableField: Record Field;
+    begin
+        TableField.SetRange(TableNo, TableNo);
+        TableField.SetRange(FieldName, FieldName);
+        TableField.FindFirst();
+        exit(TableField."No.");
+    end;
+
+    local procedure Add407Rule(Mapping: Record "Copy Table Mapping ori"; SourceFieldNo: Integer; DestinationFieldNo: Integer)
+    var
+        Rule: Record "Copy Field Rule ori";
+    begin
+        Rule.Init();
+        Rule."Mapping ID" := Mapping.ID;
+        Rule."Destination Field ID" := DestinationFieldNo;
+        Rule."Source Field ID" := SourceFieldNo;
+        Rule.Insert(true);
+    end;
+
+    local procedure NewMapping407(var Mapping: Record "Copy Table Mapping ori"; MappingCode: Code[20]; SourceTableNo: Integer)
+    begin
+        Clear(Mapping);
+        Mapping.Init();
+        Mapping.ID := CreateGuid();
+        Mapping.Code := MappingCode;
+        Mapping."Source Table ID" := SourceTableNo;
+        Mapping."Destination Table ID" := Database::"Test Copy Parse Target ori";
+        Mapping."Conflict Mode" := Mapping."Conflict Mode"::InsertOrModify;
+        Mapping.Insert(true);
+    end;
+
+    local procedure Add407Dvle(var DvleNo: Integer; VleNo: Integer; Amount: Decimal)
+    var
+        Dvle: Record "Detailed Vendor Ledg. Entry";
+    begin
+        DvleNo += 1;
+        Dvle.Init();
+        Dvle."Entry No." := DvleNo;
+        Dvle."Vendor Ledger Entry No." := VleNo;
+        Dvle."Vendor No." := 'ZX407V';
+        Dvle."Posting Date" := 20261201D;
+        Dvle.Amount := Amount;
+        Dvle."Amount (LCY)" := Amount;
+        Dvle.Insert(false);
+    end;
+
+    local procedure Setup407Vendor(var Mapping: Record "Copy Table Mapping ori"; Rows: Integer)
+    var
+        Vle: Record "Vendor Ledger Entry";
+        Dvle: Record "Detailed Vendor Ledg. Entry";
+        Index: Integer;
+        VleNo: Integer;
+        DvleNo: Integer;
+    begin
+        Cleanup407();
+        if Vle.FindLast() then
+            VleNo := Vle."Entry No.";
+        if Dvle.FindLast() then
+            DvleNo := Dvle."Entry No.";
+        for Index := 1 to Rows do begin
+            VleNo += 1;
+            Vle.Init();
+            Vle."Entry No." := VleNo;
+            Vle."Vendor No." := 'ZX407V';
+            Vle."Document No." := CopyStr('ZX407-' + Format(Index), 1, MaxStrLen(Vle."Document No."));
+            Vle.Open := Index mod 3 <> 0;
+            Vle.Insert(false);
+            Add407Dvle(DvleNo, VleNo, -100);
+            if Index mod 3 = 2 then
+                Add407Dvle(DvleNo, VleNo, 40);
+            if Index mod 3 = 0 then
+                Add407Dvle(DvleNo, VleNo, 100);
+        end;
+        NewMapping407(Mapping, 'BIFT-407-V', Database::"Vendor Ledger Entry");
+        Add407Rule(Mapping, FieldNo407(Database::"Vendor Ledger Entry", 'Document No.'), 1);
+        Add407Rule(Mapping, FieldNo407(Database::"Vendor Ledger Entry", 'Remaining Amount'), 4);
+        Add407Rule(Mapping, FieldNo407(Database::"Vendor Ledger Entry", 'Remaining Amt. (LCY)'), 12);
+        Add407Rule(Mapping, FieldNo407(Database::"Vendor Ledger Entry", 'Remaining Amount'), 13);
+        Vle.Reset();
+        Vle.SetRange("Vendor No.", 'ZX407V');
+        Mapping.SetViewAsFilter(Vle.GetView(false));
+        Mapping.Modify(true);
+        Commit();
+    end;
+
+    local procedure Run407Vendor(var Mapping: Record "Copy Table Mapping ori"; Atomic: Boolean; Rows: Integer)
+    var
+        CopyRun: Record Origo.Bifrost.Orchestrator."Copy Table Run ori";
+        Target: Record "Test Copy Parse Target ori";
+        Engine: Codeunit "Internal Copy Table ori";
+        EmptyId: Guid;
+        Index: Integer;
+        Expected: Decimal;
+        Checked: Integer;
+    begin
+        Target.DeleteAll();
+        Mapping.Get(Mapping.ID);
+        Mapping.Atomic := Atomic;
+        Mapping.Modify(true);
+        Commit();
+        Engine.Execute(Mapping.ID, EmptyId, false, CopyRun);
+        Assert.AreEqual(CopyRun.Status::Completed, CopyRun.Status, 'Copy completes');
+        Assert.AreEqual(Rows, CopyRun.Inserted, 'Every row is inserted');
+        Assert.AreEqual(Rows, Target.Count(), 'Every row arrives');
+        for Index := 1 to Rows do begin
+            Target.Get(CopyStr('ZX407-' + Format(Index), 1, MaxStrLen(Target.Code)));
+            case Index mod 3 of
+                1:
+                    Expected := -100;
+                2:
+                    Expected := -60;
+                0:
+                    Expected := 0;
+            end;
+            Assert.AreEqual(Expected, Target."Decimal Value", 'Remaining Amount of row ' + Format(Index));
+            Assert.AreEqual(Expected, Target."Decimal Value 2", 'Remaining Amt. (LCY) of row ' + Format(Index));
+            Assert.AreEqual(Expected, Target."Decimal Value 3", 'Same FlowField mapped twice, row ' + Format(Index));
+            Checked += 1;
+        end;
+        Assert.AreEqual(Rows, Checked, 'Every value was checked');
+    end;
+
+    local procedure Run407Customer(Atomic: Boolean)
+    var
+        Mapping: Record "Copy Table Mapping ori";
+        CopyRun: Record Origo.Bifrost.Orchestrator."Copy Table Run ori";
+        Customer: Record Customer;
+        Dcle: Record "Detailed Cust. Ledg. Entry";
+        Target: Record "Test Copy Parse Target ori";
+        Engine: Codeunit "Internal Copy Table ori";
+        EmptyId: Guid;
+        Response: JsonObject;
+        Request: JsonObject;
+        Token: JsonToken;
+        Checks: JsonObject;
+        Text: Text;
+        DcleNo: Integer;
+    begin
+        Cleanup407();
+        Customer.Init();
+        Customer."No." := 'ZX407C';
+        Customer.Insert(false);
+        if Dcle.FindLast() then
+            DcleNo := Dcle."Entry No.";
+        Add407Dcle(DcleNo, 20261101D, 100);
+        Add407Dcle(DcleNo, 20261215D, 40);
+        NewMapping407(Mapping, 'BIFT-407-C', Database::Customer);
+        Add407Rule(Mapping, 1, 1);
+        Add407Rule(Mapping, FieldNo407(Database::Customer, 'Net Change'), 4);
+        Customer.Reset();
+        Customer.SetRange("No.", 'ZX407C');
+        Customer.SetFilter("Date Filter", '..%1', 20261130D);
+        Mapping.SetViewAsFilter(Customer.GetView(false));
+        Mapping.Atomic := Atomic;
+        Mapping.Modify(true);
+        Commit();
+        Mapping.Get(Mapping.ID);
+        Assert.IsTrue(Mapping.GetFiltersAsTextDisplay().Contains('Date'), 'The saved mapping shows the FlowFilter');
+        Request := MsgConfirm(Mapping, 1);
+        Request.Add('level', 'schema');
+        Response := MsgDispatch("Message Type ori"::"Orchestrator.CopyMapping.Preview", Request);
+        Response.WriteTo(Text);
+        Assert.IsTrue(Response.Get('checks', Token), Text);
+        Checks := Token.AsObject();
+        Checks.WriteTo(Text);
+        Assert.IsTrue(Text.Contains('Net Change'), 'The check names the calculated source field');
+        Assert.IsTrue(Text.Contains('Date Filter'), 'The check shows the FlowFilter');
+        Engine.Execute(Mapping.ID, EmptyId, false, CopyRun);
+        Assert.AreEqual(CopyRun.Status::Completed, CopyRun.Status, 'Filtered copy completes');
+        Target.Get('ZX407C');
+        Assert.AreEqual(100, Target."Decimal Value", 'Balance at the cutoff');
+        Target.DeleteAll();
+        Customer.Reset();
+        Customer.SetRange("Date Filter");
+        Customer.SetRange("No.", 'ZX407C');
+        Assert.AreEqual('', Customer.GetFilter("Date Filter"), 'The Date Filter is cleared before it is saved');
+        Mapping.Get(Mapping.ID);
+        Mapping.SetViewAsFilter(Customer.GetView(false));
+        Mapping.Modify(true);
+        Commit();
+        Mapping.Get(Mapping.ID);
+        Assert.IsFalse(Mapping.GetFiltersAsTextDisplay().Contains('Date'), 'The reloaded mapping has no Date Filter: ' + Mapping.GetFiltersAsTextDisplay());
+        Engine.Execute(Mapping.ID, EmptyId, false, CopyRun);
+        Assert.AreEqual(CopyRun.Status::Completed, CopyRun.Status, 'Unfiltered copy completes');
+        Target.Get('ZX407C');
+        Assert.AreEqual(140, Target."Decimal Value", 'Unfiltered net change');
+        Cleanup407();
+    end;
+
+    local procedure Add407Dcle(var DcleNo: Integer; PostingDate: Date; Amount: Decimal)
+    var
+        Dcle: Record "Detailed Cust. Ledg. Entry";
+    begin
+        DcleNo += 1;
+        Dcle.Init();
+        Dcle."Entry No." := DcleNo;
+        Dcle."Customer No." := 'ZX407C';
+        Dcle."Posting Date" := PostingDate;
+        Dcle."Entry Type" := Dcle."Entry Type"::"Initial Entry";
+        Dcle.Amount := Amount;
+        Dcle."Amount (LCY)" := Amount;
+        Dcle.Insert(false);
+    end;
+
+    local procedure Cleanup407()
+    var
+        Mapping: Record "Copy Table Mapping ori";
+        Vle: Record "Vendor Ledger Entry";
+        Dvle: Record "Detailed Vendor Ledg. Entry";
+        Dcle: Record "Detailed Cust. Ledg. Entry";
+        Customer: Record Customer;
+        Target: Record "Test Copy Parse Target ori";
+        CopyRun: Record Origo.Bifrost.Orchestrator."Copy Table Run ori";
+        Issue: Record Origo.Bifrost.Orchestrator."Copy Table Run Issue ori";
+        KeyMap: Record Origo.Bifrost.Orchestrator."Copy Key Map ori";
+    begin
+        Mapping.SetFilter(Code, 'BIFT-407-*');
+        if Mapping.FindSet() then
+            repeat
+                CopyRun.SetRange("Mapping ID", Mapping.ID);
+                if CopyRun.FindSet() then
+                    repeat
+                        Issue.SetRange("Run ID", CopyRun.ID);
+                        Issue.DeleteAll();
+                    until CopyRun.Next() = 0;
+                CopyRun.DeleteAll();
+                KeyMap.SetRange("Mapping ID", Mapping.ID);
+                KeyMap.DeleteAll();
+            until Mapping.Next() = 0;
+        Mapping.DeleteAll(true);
+        Target.DeleteAll();
+        Vle.SetRange("Vendor No.", 'ZX407V');
+        Vle.DeleteAll(false);
+        Dvle.SetRange("Vendor No.", 'ZX407V');
+        Dvle.DeleteAll(false);
+        Dcle.SetRange("Customer No.", 'ZX407C');
+        Dcle.DeleteAll(false);
+        if Customer.Get('ZX407C') then
+            Customer.Delete(false);
+        Commit();
     end;
 }

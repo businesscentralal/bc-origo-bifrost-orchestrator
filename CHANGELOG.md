@@ -4,6 +4,14 @@
 - `Copy Mapping Check ori`: target and match fields are classified with the public probe `Message Argument ori`.IsFieldWriteRestricted (Foundation 28.0.26.0), which covers default closure; the primary-key fields of an inserting mapping (Conflict Mode not ModifyOnly) are classified too. No new object IDs, no Foundation change.
 - Tests: `Scenario_402_AC1_DefaultClosedTargetFieldRestricted`, `Scenario_402_AC2_DefaultClosedPrimaryKeyRestrictedOnInsert` (96474).
 
+## Unreleased — #407 (Copy Table: FlowFields as source fields)
+- A FlowField may be a source field of a Copy Table rule (Copy Field Mapping lookup and validation, rule policy `R1-field`); a FlowField as destination is still refused. No new object IDs.
+- `Copy Mapping Check ori`: new `PrepareSourceCalc` (called from `SetSourceIsolation`, so every source RecordRef that supplies values gets it before its first read) registers each distinct mapped non-blob FlowField with `SetAutoCalcFields` and applies the saved FlowFilters (language-neutral view). The ID-batch design is unchanged; the Blob `CalcField` is unchanged.
+- FlowFilters (for example Date Filter) are stored in the existing Source Table Filter; Preview `checks` lists `calculatedSourceFields` and `sourceFlowFilters`.
+- `ValidateView` no longer overwrites a filter just replaced in memory with the stored one (a saved filter could not be replaced by `SetViewAsFilter` + `Modify`).
+- The source field lookup of the rule page offers FlowFields (`Copy Tbl. Fields Selection ori`, `SetIncludeFlowFields`); the destination lookup offers Normal fields only. The field chosen in either lookup is now kept; before, the old value was written back (test `AC407_SourceLookupOffersFlowFields`).
+- Tests (in 96476, no new IDs): `AC407_AC1`, `AC407_AC2`, `AC407_AC3`, `AC407_AC4` (1 000 rows); test table 96480 gets fields 12-14. Help is English only (Locked); no new translatable text.
+
 ## Unreleased — #394 (hermetic Data Exchange import tests)
 - Test-only: Import361 Data Exchange tests in codeunit 96466 filter to definition T353X361 and the run's own entry numbers, so leftover Data Exch. rows no longer fail them; new Scenario_AC04_ForeignDataExchRowDoesNotAffectImportChain proves a foreign entry is neither counted nor removed. No new objects, no product change.
 - Test-only (amend): the foreign Data Exch. header and field (value F394) are now seeded for both the success and the rollback chain and asserted intact after the run and after the chain cleanup.
