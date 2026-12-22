@@ -1,5 +1,8 @@
 # Changelog
 
+## Unreleased — #414 (Copy Table left a database read open per batch)
+- A Copy Table run from a Data Exchange entry reads each batch as a window of line numbers to its end, so that no read stays open and large imports with a small batch size no longer use up SQL Server worker threads. Batches, order and row identity are unchanged.
+- The table-source batch loader and the field rule loop, which stop early, read in bounded pages (`Find('-')`); `GetRecRefWithFilters` positions with `FindFirst`. No message type contract change, no new object IDs.
 ## Unreleased — #417 (field restriction tests dispatch Help.Fields.Get)
 - Test-only: `Sched Field Restrict Tests ori` (96405) runs `Help.Fields.Get` through Foundation's dispatcher (`Orch Dispatch Helper ori`) instead of calling the implementation directly, which the Foundation licence guard refuses. Assertions unchanged; no product change, no new object IDs.
 
