@@ -1,5 +1,8 @@
 # Changelog
 
+## Unreleased — #414 (Copy Table left a database read open per batch)
+- A Copy Table run from a Data Exchange entry reads each batch as a window of line numbers to its end, so that no read stays open and large imports with a small batch size no longer use up SQL Server worker threads. Batches, order and row identity are unchanged.
+- The table-source batch loader and the field rule loop, which stop early, read in bounded pages (`Find('-')`); `GetRecRefWithFilters` positions with `FindFirst`. No message type contract change, no new object IDs.
 ## Unreleased — #420 Part 1 (test session recovery)
 - Recover transport drops with durable completed-codeunit checkpoints and one two-retry budget across both isolation groups and all recovery phases. Preserve genuine partial results and fail on AL failures, unknown progress, exhausted retries or missing/duplicate source tests.
 - Guard the adapter against the verified BcContainerHelper 6.1.21 source; preserve caller/helper timeout settings. Port offline recovery tests. No AL object IDs or product behavior changed; the 96476 split remains Part 2.
