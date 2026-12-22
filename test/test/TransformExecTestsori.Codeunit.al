@@ -899,13 +899,13 @@ codeunit 96468 "Transform Exec Tests ori"
     local procedure AssertRun(PlaybookCode: Code[20]; ExpectCompleted: Boolean; ExpectedTotal: Decimal; ExpectedRows: Integer)
     var
         Instance: Record "Playbook Instance ori";
+        StepLog: Record "Playbook Step Log ori";
         Runner: Codeunit "Playbook Runner ori";
         Workspace: Codeunit "Playbook Workspace ori";
         InitialRequest: BigText;
         Response: BigText;
         InstanceId: Guid;
         Token: JsonToken;
-        StepLog: Record "Playbook Step Log ori";
         Sum: JsonObject;
     begin
         Commit();
