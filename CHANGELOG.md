@@ -2,7 +2,7 @@
 
 ## Unreleased — #426 (playbook caller language)
 - Run dispatches every step with the caller language. Enqueue stores that language even without an initial request and restores it for background execution. Recurring and legacy queued jobs use their Job Queue session language, documented in English help.
-- Existing runner/commit-guard assertions now follow the actual step language instead of assuming English.
+- Existing runner/commit-guard assertions now follow the actual step language instead of assuming English, including Import361_TrialAggregatesBeforeWrite in codeunit 96466.
 - New field 20 Language ID on JQ Parameter ori (10035544); new regression codeunit 96407 Playbook Language Tests ori. No new message types or permission changes.
 
 ## Unreleased — #419 (repeatable Orchestrator unit-test fixtures)
