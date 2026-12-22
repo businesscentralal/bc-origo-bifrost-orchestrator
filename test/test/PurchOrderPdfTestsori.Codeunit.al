@@ -387,7 +387,6 @@ codeunit 96480 "Purch Order Pdf Tests ori"
 
     var
         Seam: Codeunit "Purch Order Pdf Tests ori";
-        Handler: Codeunit "Report Msg Handler ori";
         RenderedBase64: Text;
         RenderCount: Integer;
         EmptyRender: Boolean;
@@ -416,9 +415,9 @@ codeunit 96480 "Purch Order Pdf Tests ori"
     var
         TempArgument: Record "Message Argument ori" temporary;
         BlobStaging: Codeunit "Blob Staging ori";
-        BlobStagingRef: RecordRef;
         TempBlob: Codeunit "Temp Blob";
         Base64Convert: Codeunit "Base64 Convert";
+        BlobStagingRef: RecordRef;
         StagedIn: InStream;
         StagingId: Guid;
         ContentType: Text;
@@ -557,7 +556,6 @@ codeunit 96480 "Purch Order Pdf Tests ori"
         RecRef: RecordRef;
         DocId: Guid;
         DocNo: Code[20];
-        RowsBefore: Integer;
     begin
         CreateDoc(DocId, DocNo);
         // Seeded before the permissions are lowered; the lowered caller cannot read the header.

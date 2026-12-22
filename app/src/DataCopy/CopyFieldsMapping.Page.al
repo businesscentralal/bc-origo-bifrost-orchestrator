@@ -25,7 +25,7 @@ page 10035614 "Copy Fields Mapping ori"
                     ShowMandatory = true;
                     trigger OnLookup(var Text: Text): Boolean
                     begin
-                        exit(LookupField(false));
+                        exit(LookupField(false, Text));
                     end;
                 }
                 field("Destination Field Caption"; DestinationCaption)
@@ -39,7 +39,7 @@ page 10035614 "Copy Fields Mapping ori"
                     Editable = Rec."Value Source" = Rec."Value Source"::Field;
                     trigger OnLookup(var Text: Text): Boolean
                     begin
-                        exit(LookupField(true));
+                        exit(LookupField(true, Text));
                     end;
                 }
                 field("Source Field Caption"; SourceCaption)
@@ -177,16 +177,17 @@ page 10035614 "Copy Fields Mapping ori"
         end;
     end;
 
-    local procedure LookupField(Source: Boolean): Boolean
+    local procedure LookupField(Source: Boolean; var Text: Text): Boolean
     var
         Header: Record "Copy Table Mapping ori";
         TableField: Record Field;
         Selection: Page "Copy Tbl. Fields Selection ori";
     begin
         Header.Get(Rec."Mapping ID");
-        if Source then
-            Selection.SetTableId(Header."Source Table ID")
-        else
+        if Source then begin
+            Selection.SetTableId(Header."Source Table ID");
+            Selection.SetIncludeFlowFields();
+        end else
             Selection.SetTableId(Header."Destination Table ID");
         Selection.LookupMode(true);
         if Selection.RunModal() <> Action::LookupOK then
@@ -196,6 +197,8 @@ page 10035614 "Copy Fields Mapping ori"
             Rec.Validate("Source Field ID", TableField."No.")
         else
             Rec.Validate("Destination Field ID", TableField."No.");
+        // The client writes Text back to the control when the lookup returns true; without this the old value replaces the choice.
+        Text := Format(TableField."No.");
         UpdateMetadata();
         exit(true);
     end;
