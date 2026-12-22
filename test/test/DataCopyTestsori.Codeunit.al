@@ -8992,8 +8992,8 @@ codeunit 96476 "Data Copy Tests ori"
         LineNumbers.AddRange(1, 2, 3, 7, 8, 500, 501, 10000, 20000, 2147483647);
         foreach LineNo in LineNumbers do begin
             ExchField(EntryNo, 'LINE', LineNo, 1, '', '', 'G414-' + Format(LineNo, 0, 9));
-            ExchField(EntryNo, 'LINE', LineNo, 3, '', '', 'Name ' + Format(LineNo, 0, 9));
-            ExchField(EntryNo, 'LINE', LineNo, 4, '', '', 'City ' + Format(LineNo, 0, 9));
+            ExchField(EntryNo, 'LINE', LineNo, 2, '', '', 'Name ' + Format(LineNo, 0, 9));
+            ExchField(EntryNo, 'LINE', LineNo, 3, '', '', 'City ' + Format(LineNo, 0, 9));
         end;
         ExchField(EntryNo, 'OTHER', 4, 1, '', '', 'OTHER-4');
         ExchField(EntryNo, 'OTHER', 9000, 1, '', '', 'OTHER-9000');
