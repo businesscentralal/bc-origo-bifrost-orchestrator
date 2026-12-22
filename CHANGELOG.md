@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased — #420 Part 1 (test session recovery)
+- Recover transport drops with durable completed-codeunit checkpoints and one two-retry budget across both isolation groups and all recovery phases. Preserve genuine partial results and fail on AL failures, unknown progress, exhausted retries or missing/duplicate source tests.
+- Guard the adapter against the verified BcContainerHelper 6.1.21 source; preserve caller/helper timeout settings. Port offline recovery tests. No AL object IDs or product behavior changed; the 96476 split remains Part 2.
+
 ## Unreleased — #407 (Copy Table: FlowFields as source fields)
 - A FlowField may be a source field of a Copy Table rule (Copy Field Mapping lookup and validation, rule policy `R1-field`); a FlowField as destination is still refused. No new object IDs.
 - `Copy Mapping Check ori`: new `PrepareSourceCalc` (called from `SetSourceIsolation`, so every source RecordRef that supplies values gets it before its first read) registers each distinct mapped non-blob FlowField with `SetAutoCalcFields` and applies the saved FlowFilters (language-neutral view). The ID-batch design is unchanged; the Blob `CalcField` is unchanged.
