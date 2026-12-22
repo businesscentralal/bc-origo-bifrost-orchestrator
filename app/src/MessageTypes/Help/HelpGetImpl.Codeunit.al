@@ -41,7 +41,7 @@ codeunit 10035570 "Help Get Impl ori" implements "Msg Interface ori", "Msg Disco
 
     procedure GetKeywords(): Text
     var
-        KeywordsLbl: Label 'orchestrator help, message type help, playbook help, setup guide, API overview', Comment = 'is-IS=áætlara hjálp, hjálp skilaboðategundar, keðjuhjálp, uppsetningarleiðbeiningar, API-yfirlit';
+        KeywordsLbl: Label 'orchestrator help, message type help, playbook help, setup guide, API overview, list, array, lines, document', Comment = 'is-IS=áætlara hjálp, hjálp skilaboðategundar, keðjuhjálp, uppsetningarleiðbeiningar, API-yfirlit, listi, fylki, línur, skjal';
     begin
         exit(KeywordsLbl);
     end;
