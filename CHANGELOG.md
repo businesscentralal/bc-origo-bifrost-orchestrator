@@ -5,6 +5,9 @@
 - Tests: four `AC405_*` tests (InsertOnly blank-key precondition with nothing written, ModifyOnly existing number, InsertOnly manual series, unknown/duplicate edges) run in Data Copy Native Tests ori (96459); shared fixtures remain in Data Copy Tests ori (96476). No new object IDs. No docs impact.
 - Tests (amend, AC3; Data Copy Playbook Tests ori, 96455): `AC405_AC3_GroupCommitsPurchaseCreateAndCopy` and `AC405_AC3_GroupWriteFailureRollsBackPurchaseCreate` run a per-file commit group (import stand-in, `Purchase.Document.Create`, ModifyOnly `Orchestrator.CopyMapping.Run` bound to `@30.entryNo` and the created invoice number, entry cleanup, last write member). The complete group commits the invoice with the vendor and copied value; a failing last member leaves the playbook Failed and rolls back the invoice, the entry and the run row, while an invoice committed outside the group is unchanged.
 
+## Research — #433 (event framework prototype)
+- Record the seven design answers, bilingual restrictive-permission results, timing observations, source snapshots and explicit licence/runtime limits in `docs/research/events-433/`. No product AL change and no new product object IDs. The two throwaway tenant apps and their data were removed.
+
 ## Unreleased — #419 (repeatable Orchestrator unit-test fixtures)
 - Test-only: codeunit 96411 uses generated template and scheduler keys, exact owned-row cleanup, and restored setup state. Foreign legacy templates and unrelated jobs survive reruns.
 - A linked sample job left by an earlier run without its scheduled entry is observed and kept; the test removes only the entry it registers.
