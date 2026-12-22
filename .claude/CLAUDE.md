@@ -45,11 +45,11 @@ Tests: 96400-96499 (moved 2026-09-05 from the originally proposed 96300-96399: t
   sources of main on 2026-11-22; the free lists above are older than the sources, which are authoritative).
 - #273: pageextension 10035538 `Overview Orchestrator ori`; test codeunit 96467 `Overview Navigation Tests ori`.
 - #268: test codeunit 96463 `Table Data Nav Tests ori`.
-- #266: test codeunit 96459 `Copy Mapping Indent Tests ori`.
-- Used test ids: 96400-96404, 96410-96426, 96428, 96450-96454, 96490-96492.
-  **Free: 96405-96409, 96429-96449, 96455-96489, 96493-96499.**
+- #266: its tests (`AC01`/`AC02` Copy Mapping indentation) are in 96463 since #422.
+- #422 (split of 96476): test codeunits 96476 `Data Copy Tests ori` (Data Exchange source, plus the shared fixtures and manual subscribers), 96408 `Data Copy Job Tests ori`, 96424 `Data Copy Run Tests ori`, 96455 `Data Copy Playbook Tests ori`, 96459 `Data Copy Native Tests ori`, 96470 `Data Copy Read Tests ori`, 96475 `Data Copy Atomic Tests ori`. Keep each under 120 s in CI. Older notes saying "tests in 96476" now mean one of these.
+- Codeunit 96407 is free; the other ids in 96400-96499 are in use. The list of free numbers below covers other object types only if the sources confirm it; the sources are authoritative.
   (96403 = codeunit `Orchestr Secret Tests`, added 2026-09-06; 96404 = codeunit `Test Upgrade`;
-  96423 = codeunit `Orchestr Registration Tests`, added 2026-09-07; 96424 = `Report Layout Msg Tests`;
+  96423 = codeunit `Orchestr Registration Tests`, added 2026-09-07; `Report Layout Msg Tests` moved into 96458;
   96425 = `App Takeover Tests`; 96426 = `App Takeover Probe Tests` (#21); 96428 = `Data Records Hint Tests` (#19);
   96450 = table `Test Run Marker` and report `Test Process Report`; 96451 = report `Test Failing Report`;
   96452 = `Orch B1 Contract Tests` and 96453 = `Orch B2 Contract Tests` (#56).
@@ -57,7 +57,7 @@ Tests: 96400-96499 (moved 2026-09-05 from the originally proposed 96300-96399: t
   96427 `Test No Source Read` permission set removed; codeunit 96427 `SE Run Msg Tests` remains allocated.)
 - #262 Data Copy (port of Tools for Power Users): tables 10035632-10035633, pages 10035612-10035616,
   codeunits 10035577, 10035578, 10035580, 10035591, 10035623, 10035624, enum 10035625, enumextension 10035606;
-  test codeunit 96476 `Data Copy Tests ori`. Checked against main and open PR #264 (#261 Table Data) on 2026-11-22.
+  test codeunit 96476 `Data Copy Tests ori` (split by #422). Checked against main and open PR #264 (#261 Table Data) on 2026-11-22.
 - #194: codeunit 96490 `Playbook Condition Path Tests` and fixture codeunit/enumextension 96491
   `Condition Response Msg ori` / `Condition Response Type ori`; #191: codeunit 96492 `Effect Audit Tests ori`
   (moved from 96490 after merging #194; checked against main and all open PR heads on 2026-11-17).
