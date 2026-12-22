@@ -62,7 +62,7 @@ page 10035553 "Playbook Steps Subpage ori"
                 field("Iterate Array Path"; Rec."Iterate Array Path")
                 {
                     ApplicationArea = All;
-                    ToolTip = 'Specifies the JSON path to the array to iterate over. Leave empty for a single call.', Comment = 'is-IS=Tilgreinir JSON slóð fylkis til ítrunar. Skilja eftir autt fyrir eitt kall.';
+                    ToolTip = 'Specifies the path to the array to loop over. A Transform step maps every element without a message call and returns all rows as one list in result. Leave empty for a single call.', Comment = 'is-IS=Tilgreinir slóð fylkisins sem á að ítra. Umbreytingarskref varpar hverju staki án skilaboðakalls og skilar öllum línunum sem einum lista í result. Skilja eftir autt fyrir eitt kall.';
                 }
                 field("Iterate Source Step No."; Rec."Iterate Source Step No.")
                 {
