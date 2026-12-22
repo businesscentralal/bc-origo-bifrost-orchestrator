@@ -1,5 +1,7 @@
 # Changelog
 
+## Unreleased — #427 (playbook help: build a list of lines for a later step)
+- Help.Orchestrator.Get: new section "Build a list for a later step" (runnable example `LINE-LIST`, `@40.@_iter.unit`, what a Transform cannot do with the current operations and the ways around it), pointers from the decision tree and the Transform guide; Step Kind and Iterate Array Path descriptions and tooltips; catalogue keywords list, array, lines, document. Help, contract texts and tests only; no new object IDs, no behaviour change.
 ## Unreleased — #409 (Copy Table warns about a shared Sequence No.)
 - New `Copy Mapping Check ori`.`GetSequenceWarnings`: raises no error and returns one warning per (mapping, Sequence No.) group when at least two rules share the number and Copy Table validates at least one of them during Run (the mapping's Validate Fields, overridden by the rule's Validate Field, never for AutoIncrement). Every field of the group is listed once, sorted by destination field number; groups are sorted by number and never merged across mappings.
 - `Orchestrator.CopyMapping.Preview` (schema, simulate, trial) answers `checks.warnings` for the root and every descendant: `mapping`, `sequenceNo`, `fields` (`fieldNo`, `caption`) and a localized `message` (empty array when none), sorted by mapping code and Sequence No. across the whole tree. Status, issues, counts and Run/Enqueue are unchanged. Help (English, Locked) explains that Sequence No. is the validation order and that the order within a shared number is not a contract.
