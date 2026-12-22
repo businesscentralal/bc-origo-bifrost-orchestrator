@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased — #425 (two simultaneous runs of one playbook deadlocked)
+- The playbook header is no longer written in the run's own transaction: new codeunit 10035497 `Playbook Header Stamp ori` locks the header and writes Last Run Instance ID, Status and At from the newest started instance (highest ID on a tie; Last Run At is its Completed At, or Started At while it runs). Run Now and closing abandoned runs follow the same rule.
+- `Orchestrator.Playbook.Run`: a deadlock, lock timeout or record-changed error outside a step is answered with status `Error`, `error`, `instanceId`, `playbookCode`, `playbookStatus` and `anyStepExecuted`, and the instance is closed as Failed. New codeunit 10035498 `Playbook Run Scope ori`. No step is run again.
+
 ## Unreleased — #419 (repeatable Orchestrator unit-test fixtures)
 - Test-only: codeunit 96411 uses generated template and scheduler keys, exact owned-row cleanup, and restored setup state. Foreign legacy templates and unrelated jobs survive reruns.
 - A linked sample job left by an earlier run without its scheduled entry is observed and kept; the test removes only the entry it registers.

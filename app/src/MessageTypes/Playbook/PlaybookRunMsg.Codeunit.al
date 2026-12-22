@@ -88,10 +88,12 @@ codeunit 10035562 "Playbook Run Msg ori" implements "Msg Interface ori", "Msg Di
         Parts: Codeunit "Orch B1 Contract Parts ori";
         Fields: JsonArray;
     begin
-        Parts.AddResponseField(Fields, 'status', 'string', 'Success, also when a step failed.');
-        Parts.AddResponseField(Fields, 'instanceId', 'string', 'ID of the playbook instance of this run (table Bifrost Playbook Instance); filter the Bifrost Playbook Step Log on it.');
+        Parts.AddResponseField(Fields, 'status', 'string', 'Success, also when a step failed. Error when a deadlock, a lock timeout or a change by another user stopped the run outside a step.');
+        Parts.AddResponseField(Fields, 'error', 'string', 'Only when status is Error: the text of the lock error.');
+        Parts.AddResponseField(Fields, 'instanceId', 'string', 'ID of the playbook instance of this run (table Bifrost Playbook Instance); filter the Bifrost Playbook Step Log on it. With status Error it is null only when the instance itself could not be saved.');
         Parts.AddResponseField(Fields, 'playbookCode', 'string', 'Executed playbook code.');
-        Parts.AddResponseField(Fields, 'playbookStatus', 'string', 'Final status of the instance as the enum name: Completed or Failed.');
+        Parts.AddResponseField(Fields, 'playbookStatus', 'string', 'Final status of the instance as the enum name: Completed or Failed. With status Error it is the stored status (Failed, or Running when the instance could not be closed) and is left out when no instance was saved.');
+        Parts.AddResponseField(Fields, 'anyStepExecuted', 'boolean', 'Only when status is Error: true when a step was dispatched, also when it failed or was rolled back. It does not promise saved changes. stepsExecuted, stepsFailed and itemsProcessed are not in this answer.');
         Parts.AddResponseField(Fields, 'stepsExecuted', 'integer', 'Number of executed steps.');
         Parts.AddResponseField(Fields, 'stepsFailed', 'integer', 'Number of failed steps.');
         Parts.AddResponseField(Fields, 'itemsProcessed', 'integer', 'forEach iterations summed over every step, not distinct items.');
@@ -106,6 +108,7 @@ codeunit 10035562 "Playbook Run Msg ori" implements "Msg Interface ori", "Msg Di
     begin
         Parts.AddPlaybookErrors(Errors);
         Parts.AddContractError(Errors, 'Step <stepNo> not found in playbook <playbookCode>.', 'A Next Step No. of a step that ran points to a step that does not exist.', 'Fix the step chain of the playbook.');
+        Parts.AddContractError(Errors, '<lock error text>, answered with status Error, instanceId, playbookCode, playbookStatus and anyStepExecuted.', 'A deadlock, a lock timeout or a change by another user stopped the run outside a step. No step is run again automatically. A lock error inside a step is a failed step instead.', 'Read the Bifrost Playbook Step Log for instanceId to see what was saved, then decide whether running the playbook again is safe.');
         Errors.Add(ContractMgt.ErrorEntry("Bifrost Error Code ori"::PreconditionFailed, 'Playbook <playbookCode> was not started: errors on enabled steps: <n>, warnings: <m>. <findings>', 'The playbook does not verify: an enabled step has an error, or a warning while ignoreWarnings is not true. The answer names the findings in findings[] and the summary lists them.', 'Call Orchestrator.Playbook.Verify with the same playbookCode, fix the findings, then call again. A warning can be accepted on purpose with ignoreWarnings true; an error cannot.'));
         exit(true);
     end;
@@ -164,6 +167,7 @@ codeunit 10035562 "Playbook Run Msg ori" implements "Msg Interface ori", "Msg Di
             ' Each step runs in-process through the dispatcher and has no request timeout of its own. A timeout belongs to an external caller of Orchestrator.Playbook.Run: the answer is written only when the whole playbook finishes. External callers must use Orchestrator.Playbook.Enqueue for long playbooks and read the step log to follow progress. Enqueue, a schedule and Run Now in the BC client have no client timeout; a Job Queue Entry''s Job Timeout is the only outer bound for a background run.' +
             ' A failing step does not fail the call: the answer is Success with playbookStatus Failed and stepsFailed above 0. Read the Bifrost Playbook Step Log filtered on instanceId for the step errors.' +
             ' itemsProcessed counts forEach iterations summed over every step, not distinct items. Do not present it to a user as a record count.' +
+            ' A deadlock, a lock timeout or a change by another user outside a step is answered with status Error and the instance; check anyStepExecuted and the step log before running again.' +
             ' A playbook without steps completes at once with every counter 0.' +
             ' The internal executor refuses Omit Commit for irreversible, missing or unknown effect contracts and for the Orchestrator types that commit on their own execute path; only posting types declare irreversible, and committing or external-write types declare write. Only explicit read and write types that do not commit are allowed. This runner still commits each step independently and does not expose a roll-back-together signal.';
         exit(true);
