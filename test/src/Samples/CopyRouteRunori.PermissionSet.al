@@ -11,5 +11,6 @@ permissionset 96408 "Copy Route Run ori"
         tabledata "Data Exch." = R,
         tabledata "Data Exch. Def" = R,
         tabledata "Data Exch. Line Def" = R,
+        tabledata "Data Exch. Column Def" = R,
         tabledata "Data Exch. Field" = R;
 }
