@@ -2047,8 +2047,8 @@ codeunit 96474 "Copy Mapping Author Tests ori"
     [Test]
     procedure AC409_OnlyValidatedGroupsWarn()
     var
-        Check: Codeunit "Copy Mapping Check ori";
         Mapping: Record "Copy Table Mapping ori";
+        Check: Codeunit "Copy Mapping Check ori";
         Warnings: JsonArray;
         MappingId: Guid;
     begin
@@ -2075,8 +2075,8 @@ codeunit 96474 "Copy Mapping Author Tests ori"
     [Test]
     procedure AC409_ParentAndChildWarnSeparately()
     var
-        Check: Codeunit "Copy Mapping Check ori";
         Mapping: Record "Copy Table Mapping ori";
+        Check: Codeunit "Copy Mapping Check ori";
         Warnings: JsonArray;
         ParentId: Guid;
         ChildId: Guid;
@@ -2102,6 +2102,94 @@ codeunit 96474 "Copy Mapping Author Tests ori"
         Assert.AreEqual(2, Warnings.Count(), 'One warning per mapping');
         Cleanup(ParentId);
         Cleanup(ChildId);
+    end;
+
+    /// <summary>#409 ruling 3: Preview of a real mapping tree sorts the warnings by mapping code and Sequence No., wherever the root and the descendants sort, at every level.</summary>
+    [Test]
+    procedure AC409_TreeWarningsSortedByMapping()
+    var
+        Response: JsonObject;
+        Warnings: JsonArray;
+        Level: Text;
+        FirstChildId: Guid;
+        GrandchildId: Guid;
+        RootId: Guid;
+    begin
+        Initialize();
+        // [GIVEN] Root X409-M, its child X409-Z and its grandchild X409-A; the root has two shared numbers.
+        RootId := CreateTreeMapping('X409-M', Database::"Test Copy Author Source ori", 0);
+        FirstChildId := CreateTreeMapping('X409-Z', Database::"Test Copy Child ori", Database::"Test Copy Author Source ori");
+        GrandchildId := CreateTreeMapping('X409-A', Database::"Test Copy Parent ori", Database::"Test Copy Child ori");
+        AddSequencePair(GrandchildId, 2, 8, 10);
+        AddSequencePair(FirstChildId, 2, 8, 10);
+        AddSequencePair(RootId, 2, 8, 20);
+        AddSequencePair(RootId, 3, 4, 10);
+        foreach Level in Levels() do begin
+            // [WHEN] The root is previewed.
+            Response := PreviewOf(RootId, Level);
+            // [THEN] Grandchild, root 10, root 20, child: never the root first, and equal numbers are not merged.
+            AssertSuccess(Response);
+            Warnings := WarningsOf(Response);
+            Assert.AreEqual(4, Warnings.Count(), 'One warning per mapping and number at ' + Level);
+            AssertWarningKey(Warnings, 0, 'X409-A', 10, Level);
+            AssertWarningKey(Warnings, 1, 'X409-M', 10, Level);
+            AssertWarningKey(Warnings, 2, 'X409-M', 20, Level);
+            AssertWarningKey(Warnings, 3, 'X409-Z', 10, Level);
+        end;
+        Cleanup(GrandchildId);
+        Cleanup(FirstChildId);
+        Cleanup(RootId);
+    end;
+
+    /// <summary>#409 ruling 2: the Preview response contract declares checks.warnings, its members and its order.</summary>
+    [Test]
+    procedure AC409_PreviewContractDeclaresWarnings()
+    var
+        Preview: Codeunit "Copy Preview Msg ori";
+        Response: JsonObject;
+        Written: Text;
+    begin
+        Preview.GetResponse(Response);
+        Response.WriteTo(Written);
+        Assert.IsTrue(Written.Contains('"name":"checks"'), 'Preview declares checks');
+        Assert.IsTrue(Written.Contains('and warnings: an array, empty when none'), 'checks declares warnings');
+        Assert.IsTrue(Written.Contains('(mapping, sequenceNo, fields with fieldNo and caption, localized message), sorted by mapping and sequenceNo'), 'checks.warnings declares its members and order');
+    end;
+
+    local procedure CreateTreeMapping(MappingCode: Code[20]; SourceTableId: Integer; ParentSourceTableId: Integer): Guid
+    var
+        Mapping: Record "Copy Table Mapping ori";
+    begin
+        Mapping.Init();
+        Mapping.ID := CreateGuid();
+        Mapping.Code := MappingCode;
+        Mapping."Source Table ID" := SourceTableId;
+        Mapping."Destination Table ID" := Database::"Test Copy Author Target ori";
+        Mapping."Parent Source Table ID" := ParentSourceTableId;
+        Mapping."Match Strategy" := Mapping."Match Strategy"::KeyMap;
+        Mapping."Conflict Mode" := Mapping."Conflict Mode"::SkipExisting;
+        Mapping."Validate Fields" := true;
+        Mapping.Insert(true);
+        // First in the list: a mapping with children cannot be deleted, so Initialize must remove descendants first.
+        CreatedMappings.Insert(1, Mapping.ID);
+        Commit();
+        exit(Mapping.ID);
+    end;
+
+    local procedure AddSequencePair(MappingId: Guid; FirstField: Integer; SecondField: Integer; SequenceNo: Integer)
+    begin
+        AddSequenceRule(MappingId, FirstField, SequenceNo, Enum::"Copy Transform ori"::Copy, Enum::"Copy Validate Override ori"::Default);
+        AddSequenceRule(MappingId, SecondField, SequenceNo, Enum::"Copy Transform ori"::Copy, Enum::"Copy Validate Override ori"::Default);
+    end;
+
+    local procedure AssertWarningKey(Warnings: JsonArray; Index: Integer; MappingCode: Text; SequenceNo: Integer; Level: Text)
+    var
+        Token: JsonToken;
+    begin
+        Warnings.Get(Index, Token);
+        Token.AsObject().Get('mapping', Token);
+        Assert.AreEqual(MappingCode, Token.AsValue().AsText(), 'Mapping of warning ' + Format(Index) + ' at ' + Level);
+        Assert.AreEqual(SequenceNo, SequenceOf(Warnings, Index), 'Sequence No. of warning ' + Format(Index) + ' at ' + Level);
     end;
 
     local procedure SetValidateFields(MappingId: Guid; Validate: Boolean)

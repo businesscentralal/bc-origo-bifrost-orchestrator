@@ -322,7 +322,7 @@ codeunit 10035565 "Copy Mapping Check ori"
         Entry: JsonObject;
         FieldList: JsonArray;
         FieldEntry: JsonObject;
-        FieldText: Text;
+        FieldNames: Text;
         Validated: Boolean;
         Members: Integer;
     begin
@@ -337,7 +337,7 @@ codeunit 10035565 "Copy Mapping Check ori"
         if TempSequence.FindSet() then
             repeat
                 Clear(FieldList);
-                Clear(FieldText);
+                Clear(FieldNames);
                 Members := 0;
                 Validated := false;
                 Rule.SetRange("Sequence No.", TempSequence.Number);
@@ -350,16 +350,16 @@ codeunit 10035565 "Copy Mapping Check ori"
                         FieldEntry.Add('fieldNo', Rule."Destination Field ID");
                         FieldEntry.Add('caption', DestinationFieldCaption(Mapping."Destination Table ID", Rule."Destination Field ID"));
                         FieldList.Add(FieldEntry);
-                        if FieldText <> '' then
-                            FieldText += ', ';
-                        FieldText += Format(Rule."Destination Field ID") + ' ' + DestinationFieldCaption(Mapping."Destination Table ID", Rule."Destination Field ID");
+                        if FieldNames <> '' then
+                            FieldNames += ', ';
+                        FieldNames += Format(Rule."Destination Field ID") + ' ' + DestinationFieldCaption(Mapping."Destination Table ID", Rule."Destination Field ID");
                     until Rule.Next() = 0;
                 if (Members > 1) and Validated then begin
                     Clear(Entry);
                     Entry.Add('mapping', Mapping.Code);
                     Entry.Add('sequenceNo', TempSequence.Number);
                     Entry.Add('fields', FieldList);
-                    Entry.Add('message', StrSubstNo(SequenceWarningLbl, Mapping.Code, TempSequence.Number, FieldText));
+                    Entry.Add('message', StrSubstNo(SequenceWarningLbl, Mapping.Code, TempSequence.Number, FieldNames));
                     Warnings.Add(Entry);
                 end;
             until TempSequence.Next() = 0;

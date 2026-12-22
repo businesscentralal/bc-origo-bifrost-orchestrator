@@ -846,17 +846,26 @@ codeunit 10035489 "Copy Msg Handler ori"
         Checks.Add('warnings', SequenceWarnings(Mapping, Children));
     end;
 
-    /// <summary>#409: Sequence No. warnings of the root and every descendant Preview checked; a warning never changes status, issues or counts.</summary>
+    /// <summary>#409: Sequence No. warnings of the root and every descendant Preview checked, sorted by mapping code and then Sequence No.; a warning never changes status, issues or counts.</summary>
     local procedure SequenceWarnings(Mapping: Record "Copy Table Mapping ori"; Children: List of [Guid]) Warnings: JsonArray
     var
         Child: Record "Copy Table Mapping ori";
+        TempSorted: Record "Copy Table Mapping ori" temporary;
         MappingCheck: Codeunit "Copy Mapping Check ori";
         ChildId: Guid;
     begin
-        MappingCheck.GetSequenceWarnings(Mapping, Warnings);
+        TempSorted := Mapping;
+        TempSorted.Insert(false);
         foreach ChildId in Children do
-            if Child.Get(ChildId) then
-                MappingCheck.GetSequenceWarnings(Child, Warnings);
+            if Child.Get(ChildId) then begin
+                TempSorted := Child;
+                TempSorted.Insert(false);
+            end;
+        TempSorted.SetCurrentKey(Code);
+        if TempSorted.FindSet() then
+            repeat
+                MappingCheck.GetSequenceWarnings(TempSorted, Warnings);
+            until TempSorted.Next() = 0;
     end;
 
     local procedure RunJson(CopyRun: Record "Copy Table Run ori"; Mapping: Record "Copy Table Mapping ori") Result: JsonObject
