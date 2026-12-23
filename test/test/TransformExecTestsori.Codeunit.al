@@ -168,7 +168,10 @@ codeunit 96468 "Transform Exec Tests ori"
         TextValue.SetValue('42');
         Source := TextValue.AsToken();
         asserterror Result := Executor.ApplyOperation("Transform Operation ori"::"Parse JSON", Source, '', '');
-        Assert.ExpectedError('JSON object or array');
+        if GlobalLanguage() = 1039 then
+            Assert.ExpectedError('JSON hlut eða fylki')
+        else
+            Assert.ExpectedError('JSON object or array');
     end;
 
     /// <summary>TransformStepDeliversParsedObjectToTarget (#193).</summary>
