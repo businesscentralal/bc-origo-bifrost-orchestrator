@@ -249,8 +249,8 @@ codeunit 10035547 "Playbook Runner ori"
         StepsExecuted := 0;
         StepsFailed := 0;
         ItemsProcessed := 0;
-        SaveInstance(PlaybookCode, InstanceId);
         MarkEventRun(InstanceId);
+        SaveInstance(PlaybookCode, InstanceId);
         OnAfterInstanceSaved(PlaybookCode, InstanceId);
         Workspace.BeginRun(PlaybookCode, Playbook.Description, InstanceId);
 
@@ -356,8 +356,8 @@ codeunit 10035547 "Playbook Runner ori"
         StepsExecuted := 0;
         StepsFailed := 0;
         ItemsProcessed := 0;
-        SaveInstance(PlaybookCode, InstanceId);
         MarkEventRun(InstanceId);
+        SaveInstance(PlaybookCode, InstanceId);
         OnAfterInstanceSaved(PlaybookCode, InstanceId);
         Workspace.BeginRun(PlaybookCode, Playbook.Description, InstanceId);
 
@@ -417,12 +417,8 @@ codeunit 10035547 "Playbook Runner ori"
         TextToBigText(LastResponseText, FinalResponse);
     end;
 
-    /// <summary>
-    /// Closes the instance as Failed when the step graph points at a step that does not exist, then
-    /// raises the error. The instance, the playbook header and the log rows are committed first: the
-    /// error would otherwise roll back the failure while the Commit() before an earlier step's message
-    /// call had already persisted the instance as Running, which left it Running forever.
-    /// </summary>
+    // Before SaveInstance commits: a write after that commit would make the reads of other runs take update locks,
+    // and runs side by side would deadlock.
     local procedure MarkEventRun(InstanceId: Guid)
     var
         Instance: Record "Playbook Instance ori";
@@ -434,6 +430,12 @@ codeunit 10035547 "Playbook Runner ori"
         Instance.Modify(false);
     end;
 
+    /// <summary>
+    /// Closes the instance as Failed when the step graph points at a step that does not exist, then
+    /// raises the error. The instance, the playbook header and the log rows are committed first: the
+    /// error would otherwise roll back the failure while the Commit() before an earlier step's message
+    /// call had already persisted the instance as Running, which left it Running forever.
+    /// </summary>
     local procedure FailRunAtMissingStep(PlaybookCode: Code[20]; InstanceId: Guid; MissingStepNo: Integer; StepsExecuted: Integer; StepsFailed: Integer; ItemsProcessed: Integer)
     var
         ErrorText: Text;

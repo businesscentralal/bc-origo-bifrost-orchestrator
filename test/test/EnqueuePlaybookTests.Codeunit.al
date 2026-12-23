@@ -528,6 +528,53 @@ codeunit 96414 "Enqueue Playbook Tests" implements "Bifrost Event ori", "Bifrost
     end;
 
     [Test]
+    procedure EventAC5_RestartByAnotherUserKeepsTheCauser()
+    var
+        JobQueueEntry: Record "Job Queue Entry";
+        JQParameter: Record "JQ Parameter ori";
+        Instance: Record "Playbook Instance ori";
+        Request: Text;
+    begin
+        // [SCENARIO] Another user caused the event. The person who restarts the entry runs it, and the request keeps the name of the causer.
+        // A test has one session user, so the stored request is made to name somebody else.
+        ResetEvents();
+        NewPlaybook('EVTAS', false);
+        NewLine('ASUSER', AsyncEvent(), 'EVTAS');
+        RaiseCustomer(AsyncEvent(), 0);
+        FindEntry(JobQueueEntry, 'ASUSER');
+        JQParameter.Get(JobQueueEntry.ID);
+        Request := JQParameter.GetRequestData().Replace('"user":"' + JsonText(UserId()) + '"', '"user":"OTHERUSER"');
+        Assert.IsTrue(Request.Contains('"user":"OTHERUSER"'), 'The request names the other user');
+        StoreRequest(JQParameter, Request);
+        Commit();
+
+        Assert.IsTrue(Codeunit.Run(Codeunit::"Playbook Event Job ori", JobQueueEntry), 'The restart runs');
+
+        Instance.SetRange("Event Setup Code", 'ASUSER');
+        Instance.FindFirst();
+        Assert.AreEqual(UserSecurityId(), Instance."Initiated By", 'The run is made as the user who restarts it');
+        JQParameter.Get(JobQueueEntry.ID);
+        Assert.AreEqual(Request, JQParameter.GetRequestData(), 'The request still names the user who caused the event');
+        ResetEvents();
+    end;
+
+    local procedure StoreRequest(var JQParameter: Record "JQ Parameter ori"; RequestText: Text)
+    begin
+        JQParameter.SetRequestData(RequestText);
+        JQParameter.Modify();
+    end;
+
+    local procedure JsonText(Value: Text): Text
+    var
+        JsonValue: JsonValue;
+        Result: Text;
+    begin
+        JsonValue.SetValue(Value);
+        JsonValue.WriteTo(Result);
+        exit(Result.Substring(2, StrLen(Result) - 2));
+    end;
+
+    [Test]
     procedure EventAC5_LineOffDeletedPlaybookAndMissingApp()
     var
         JobQueueEntry: Record "Job Queue Entry";
