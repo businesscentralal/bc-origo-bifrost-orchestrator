@@ -2,6 +2,7 @@ namespace Origo.Bifrost.Orchestrator.Test;
 
 using Origo.Bifrost;
 using Origo.Bifrost.Orchestrator;
+using System.Globalization;
 using System.TestLibraries.Utilities;
 
 /// <summary>Transform operation, failure isolation and runner acceptance for issue 155.</summary>
@@ -816,12 +817,12 @@ codeunit 96468 "Transform Exec Tests ori"
     begin
         CreateTransform(Step);
         PlaybookCode := Step."Playbook Code";
-        for Operation := 5 to 12 do
+        for Operation := 5 to 14 do
             AddArgMapping(Step, Operation * 1000, CopyStr('t' + Format(Operation), 1, 250), 'a', Enum::"Transform Operation ori".FromInteger(Operation), 'b', '=');
         Envelope := Export.ExportPlaybook(PlaybookCode);
         Lib.Cleanup(PlaybookCode);
         Import.ImportPlaybookFromUI(Envelope);
-        for Operation := 5 to 12 do begin
+        for Operation := 5 to 14 do begin
             Mapping.Get(PlaybookCode, 10, Operation * 1000);
             Assert.AreEqual(Operation, Mapping.Operation.AsInteger(), 'Operation survives the round trip');
             Assert.AreEqual('b', Mapping."Argument 1", 'Argument 1');
@@ -842,10 +843,421 @@ codeunit 96468 "Transform Exec Tests ori"
         OperationField := RecRef.Field(6);
         for Operation := 0 to 4 do
             OperationField.Validate(Enum::"Transform Operation ori".FromInteger(Operation));
-        for Operation := 5 to 12 do begin
+        for Operation := 5 to 14 do begin
             asserterror OperationField.Validate(Enum::"Transform Operation ori".FromInteger(Operation));
             Assert.ExpectedErrorCode('Dialog');
         end;
+    end;
+
+    [Test]
+    procedure Scenario_445_AC1_HelpRecipesGiveTheirText()
+    var
+        Step: Record "Playbook Step ori";
+        Help: Codeunit "Help ori";
+        Overview: Text;
+        Section: Text;
+        RecipeCount: Integer;
+    begin
+        // The expected texts stand here; the help must show the same ones, and no recipe without a test.
+        CreateTransform(Step);
+        Overview := Help.GetOverview();
+        Section := CopyStr(Overview, Overview.IndexOf('Ready recipes.'));
+        Section := CopyStr(Section, 1, Section.IndexOf('**Number formats.**'));
+        AssertRecipe(Step, Section, RecipeCount, "Transform Operation ori"::"Format Number", '125000', '0.00', '', '125000.00');
+        AssertRecipe(Step, Section, RecipeCount, "Transform Operation ori"::"Format Number", '2.345', '0.00', '', '2.35');
+        AssertRecipe(Step, Section, RecipeCount, "Transform Operation ori"::"Format Number", '"999999999999999.99"', '0.00', '', '999999999999999.99');
+        AssertRecipe(Step, Section, RecipeCount, "Transform Operation ori"::"Format Number", '1234567.5', '#,##0.00', 'is-IS', '1.234.567,50');
+        AssertRecipe(Step, Section, RecipeCount, "Transform Operation ori"::"Format Number", '1234567.5', '#,##0.00', 'en-US', '1,234,567.50');
+        AssertRecipe(Step, Section, RecipeCount, "Transform Operation ori"::"Format Number", '1234567.5', '#,##0.00', '', '1,234,567.50');
+        AssertRecipe(Step, Section, RecipeCount, "Transform Operation ori"::"Format Number", '0', '#,##0.00', 'is-IS', '0,00');
+        AssertRecipe(Step, Section, RecipeCount, "Transform Operation ori"::"Format Number", '-1234.5', '#,##0.00', 'is-IS', '-1.234,50');
+        AssertRecipe(Step, Section, RecipeCount, "Transform Operation ori"::"Format Number", '42', '00000000', '', '00000042');
+        AssertRecipe(Step, Section, RecipeCount, "Transform Operation ori"::"Format Date", '"2026-02-28"', 'dd.MM.yyyy', '', '28.02.2026');
+        AssertRecipe(Step, Section, RecipeCount, "Transform Operation ori"::"Format Date", '"2028-02-29"', 'dd.MM.yyyy', '', '29.02.2028');
+        AssertRecipe(Step, Section, RecipeCount, "Transform Operation ori"::"Format Date", '"2026-02-28"', 'yyyyMMdd', '', '20260228');
+        AssertRecipe(Step, Section, RecipeCount, "Transform Operation ori"::"Format Date", '"2026-02-28"', 'MMMM', 'is-IS', 'febrúar');
+        AssertRecipe(Step, Section, RecipeCount, "Transform Operation ori"::"Format Date", '"2026-02-28"', 'MMMM', 'da-DK', 'februar');
+        AssertRecipe(Step, Section, RecipeCount, "Transform Operation ori"::"Format Date", '"2026-02-28T13:05:09Z"', 'dd.MM.yyyy HH:mm', '', '28.02.2026 13:05');
+        AssertRecipe(Step, Section, RecipeCount, "Transform Operation ori"::"Format Date", '"2026-02-28T13:05:09Z"', 'd. MMMM yyyy HH":"mm', 'da-DK', '28. februar 2026 13:05');
+        Assert.AreEqual(RecipeCount, Section.Split('| Format ').Count() - 1, 'Every recipe in the help has a test');
+        Lib.Cleanup(Step."Playbook Code");
+    end;
+
+    [Test]
+    procedure Scenario_445_AC2_NumberEdges()
+    var
+        Step: Record "Playbook Step ori";
+        Operation: Enum "Transform Operation ori";
+    begin
+        CreateTransform(Step);
+        Operation := Operation::"Format Number";
+        AssertText(Step, Operation, '0', '0.00', '', '0.00');
+        AssertText(Step, Operation, '-2.345', '0.00', '', '-2.35');
+        AssertText(Step, Operation, '"-12.5"', '0.0', 'is-IS', '-12,5');
+        AssertText(Step, Operation, '"999999999999999.99"', '#,##0.00', 'is-IS', '999.999.999.999.999,99');
+        AssertText(Step, Operation, '1234567.5', 'N2', '', '1,234,567.50');
+        AssertText(Step, Operation, '1234567.5', 'n0', 'en-US', '1,234,568');
+        AssertText(Step, Operation, '1234.5', 'F2', 'is-IS', '1234,50');
+        AssertText(Step, Operation, '1234.5', 'f0', '', '1235');
+        AssertText(Step, Operation, '12.5', '0.00 "kr."', '', '12.50 kr.');
+        AssertText(Step, Operation, '12.5', '\k0', '', 'k13');
+        // The traps that the help names.
+        AssertText(Step, Operation, '0.25', '0%', '', '25%');
+        AssertText(Step, Operation, '1234567', '0,', '', '1235');
+        AssertText(Step, Operation, '0', '#', '', '');
+        AssertRefused(Step, Operation, '{}', '0.00', '', 'a');
+        AssertRefused(Step, Operation, '{"a":null}', '0.00', '', 'a');
+        AssertRefused(Step, Operation, '{"a":""}', '0.00', '', 'a');
+        AssertRefused(Step, Operation, '{"a":"1,5"}', '0.00', '', 'a');
+        AssertRefused(Step, Operation, '{"a":true}', '0.00', '', 'a');
+        AssertRefused(Step, Operation, '{"a":[1]}', '0.00', '', 'a');
+        Lib.Cleanup(Step."Playbook Code");
+    end;
+
+    [Test]
+    procedure Scenario_445_AC2_DateEdges()
+    var
+        Step: Record "Playbook Step ori";
+        Operation: Enum "Transform Operation ori";
+        Value: Text;
+    begin
+        CreateTransform(Step);
+        Operation := Operation::"Format Date";
+        AssertText(Step, Operation, '"2028-02-29"', 'd. MMMM yyyy', 'is-IS', '29. febrúar 2028');
+        AssertText(Step, Operation, '"2028-02-29T00:00:00Z"', 'dd.MM.yyyy', '', '29.02.2028');
+        // UTC: Z, both offsets across midnight, and no offset.
+        AssertText(Step, Operation, '"2026-02-28T23:30:00Z"', 'yyyy-MM-dd HH:mm', '', '2026-02-28 23:30');
+        AssertText(Step, Operation, '"2026-02-28T23:30:00-02:00"', 'dd.MM.yyyy HH:mm', '', '01.03.2026 01:30');
+        AssertText(Step, Operation, '"2026-03-01T01:30:00+02:00"', 'dd.MM.yyyy HH:mm', '', '28.02.2026 23:30');
+        AssertText(Step, Operation, '"2026-02-28T23:30:00"', 'dd.MM.yyyy HH:mm', '', '28.02.2026 23:30');
+        AssertText(Step, Operation, '"2026-07-01T23:30:00.123Z"', 'HH:mm:ss.fff', '', '23:30:00.123');
+        AssertText(Step, Operation, '"2026-07-01T13:30:00Z"', 'hh:mm tt', 'en-US', '01:30 PM');
+        AssertText(Step, Operation, '"2026-02-28"', 'dd"/"MM', 'is-IS', '28/02');
+        AssertText(Step, Operation, '"2026-02-28"', 'dd/MM', 'is-IS', '28.02');
+        AssertText(Step, Operation, '"2026-02-28"', 'd \d', '', '28 d');
+        AssertRefused(Step, Operation, '{}', 'dd.MM.yyyy', '', 'a');
+        AssertRefused(Step, Operation, '{"a":null}', 'dd.MM.yyyy', '', 'a');
+        AssertRefused(Step, Operation, '{"a":20260228}', 'dd.MM.yyyy', '', 'a');
+        AssertRefused(Step, Operation, '{"a":{}}', 'dd.MM.yyyy', '', 'a');
+        // A time format needs a value with a time.
+        AssertRefused(Step, Operation, '{"a":"2026-02-28"}', 'dd.MM.yyyy HH:mm', '', 'a');
+        foreach Value in '|0001-01-01|0001-01-01T00:00:00Z|2026-02-30|28.02.2026|2026-2-8|2026-02-28T13:05|2026-02-28 13:05:09|2026-02-28T25:00:00Z|2026-02-28T13:05:09z|2026-02-28T13:05:09.Z|2026-02-28T13:05:09+0200'.Split('|') do
+            AssertRefused(Step, Operation, '{"a":"' + Value + '"}', 'dd.MM.yyyy', '', 'a');
+        Lib.Cleanup(Step."Playbook Code");
+    end;
+
+    [Test]
+    procedure Scenario_445_AC2_LocaleRefusals()
+    var
+        Step: Record "Playbook Step ori";
+        Locale: Text;
+    begin
+        CreateTransform(Step);
+        foreach Locale in 'xx-YY|qqq|ISL|is|en-IS|zz_bad!|a.path|is-IS-and-much-longer-than-a-code'.Split('|') do begin
+            AssertRefused(Step, "Transform Operation ori"::"Format Number", '{"a":1}', '0.00', Locale, Locale);
+            AssertRefused(Step, "Transform Operation ori"::"Format Date", '{"a":"2026-02-28"}', 'dd.MM', Locale, Locale);
+        end;
+        AssertText(Step, "Transform Operation ori"::"Format Number", '1.5', '0.0', 'IS-is', '1,5');
+        Lib.Cleanup(Step."Playbook Code");
+    end;
+
+    [Test]
+    procedure Scenario_445_AC2_InvalidFormatsAreRefused()
+    var
+        Step: Record "Playbook Step ori";
+        FormatText: Text;
+    begin
+        CreateTransform(Step);
+        foreach FormatText in InvalidNumberFormats() do
+            AssertRefused(Step, "Transform Operation ori"::"Format Number", '{"a":1}', FormatText, '', 'a');
+        foreach FormatText in InvalidDateFormats() do
+            AssertRefused(Step, "Transform Operation ori"::"Format Date", '{"a":"2026-02-28T13:05:09Z"}', FormatText, '', 'a');
+        AssertRefusedWith(Step, "Transform Operation ori"::"Format Date", '{"a":"2026-02-28"}', '<Day,2>.<Month,2>.<Year4>', 'dd.MM.yyyy');
+        AssertRefusedWith(Step, "Transform Operation ori"::"Format Number", '{"a":1}', '<Precision,2:2><Standard Format,0>', '0.00');
+        Lib.Cleanup(Step."Playbook Code");
+    end;
+
+    [Test]
+    procedure Scenario_445_AC3_TextOfALaterStep()
+    var
+        Step: Record "Playbook Step ori";
+        NextStep: Record "Playbook Step ori";
+        Instance: Record "Playbook Instance ori";
+        Runner: Codeunit "Playbook Runner ori";
+        Workspace: Codeunit "Playbook Workspace ori";
+        Request: BigText;
+        Response: BigText;
+        InstanceId: Guid;
+        Token: JsonToken;
+    begin
+        CreateTransform(Step);
+        Step.SetRequestTemplate('{"total":125000,"freight":8500}');
+        Step."Result Log Paths" := 'total,freight';
+        Step."Next Step No. (Success)" := 20;
+        Step.Modify(true);
+        AddArgMapping(Step, 10000, 'total', 'total', "Transform Operation ori"::"Format Number", '0.00', '');
+        AddArgMapping(Step, 20000, 'freight', 'freight', "Transform Operation ori"::"Format Number", '0.00', '');
+        NextStep := Step;
+        NextStep."Step No." := 20;
+        NextStep."Next Step No. (Success)" := 0;
+        NextStep."Result Log Paths" := 'note';
+        NextStep.SetRequestTemplate('{"note":"Samtals=@10.total;Akstur=@10.freight"}');
+        NextStep.Insert(true);
+        AddMapping(NextStep, 10000, 'note', 'note', "Transform Operation ori"::Copy);
+        Commit();
+        Runner.Run(Step."Playbook Code", Request, Response, InstanceId);
+        Instance.Get(InstanceId);
+        Assert.AreEqual(Instance.Status::Completed, Instance.Status, 'Run: ' + Instance."Error Text");
+        Assert.IsTrue(Workspace.GetToken('20.note', Token), 'Note of the later step');
+        Assert.AreEqual('Samtals=125000.00;Akstur=8500.00', Token.AsValue().AsText(), 'Texts in a sentence');
+        Lib.Cleanup(Step."Playbook Code");
+        Commit();
+    end;
+
+    [Test]
+    procedure Scenario_445_AC4_LocalePerRow()
+    var
+        Response: Text;
+    begin
+        // A culture name and a language code behind the reference give the same text, row by row.
+        Response := RunLocaleRows('{"v":1234.5,"day":"2026-02-28","loc":"is-IS"},{"v":1234.5,"day":"2026-02-28","loc":"en-US"},{"v":1234.5,"day":"2026-02-28","loc":"da-DK"},{"v":1234.5,"day":"2026-02-28","loc":"ISL"},{"v":1234.5,"day":"2026-02-28","loc":"DAN"}');
+        Assert.AreEqual('[{"loc":"is-IS","n":"1.234,50","d":"febrúar"},{"loc":"en-US","n":"1,234.50","d":"February"},{"loc":"da-DK","n":"1.234,50","d":"februar"},{"loc":"ISL","n":"1.234,50","d":"febrúar"},{"loc":"DAN","n":"1.234,50","d":"februar"}]', Response, 'Each row uses its own locale');
+    end;
+
+    [Test]
+    procedure Scenario_445_AC4b_UnknownAndEmptyReferencesAreRefused()
+    var
+        Step: Record "Playbook Step ori";
+        Locale: Text;
+    begin
+        CreateTransform(Step);
+        AddArgMapping(Step, 10000, 'loc', 'loc', "Transform Operation ori"::Copy, '', '');
+        AddArgMapping(Step, 20000, 'r', 'a', "Transform Operation ori"::"Format Number", '0.00', '@_row.loc');
+        AssertOutput(Step, '{"a":1.5,"loc":"ISL"}', '{"loc":"ISL","r":"1,50"}');
+        AssertOutput(Step, '{"a":1.5,"loc":"DAN"}', '{"loc":"DAN","r":"1,50"}');
+        AssertOutput(Step, '{"a":1.5,"loc":"en-US"}', '{"loc":"en-US","r":"1.50"}');
+        foreach Locale in '""|" "|"QQQ"|"xx-YY"|"a-culture-name-longer-than-ten"|null|5|true|{}|[]'.Split('|') do
+            AssertExecuteRefused(Step, '{"a":1.5,"loc":' + Locale + '}', '@_row.loc:');
+        Lib.Cleanup(Step."Playbook Code");
+        // Default fills in what is missing.
+        CreateTransform(Step);
+        AddArgMapping(Step, 10000, 'loc', 'loc', "Transform Operation ori"::Default, 'is-IS', '');
+        AddArgMapping(Step, 20000, 'r', 'a', "Transform Operation ori"::"Format Number", '0.00', '@_row.loc');
+        AssertOutput(Step, '{"a":1.5}', '{"loc":"is-IS","r":"1,50"}');
+        AssertOutput(Step, '{"a":1.5,"loc":""}', '{"loc":"is-IS","r":"1,50"}');
+        Lib.Cleanup(Step."Playbook Code");
+    end;
+
+    [Test]
+    procedure Scenario_445_AC4b_LanguageCodeWithoutWindowsLanguage()
+    var
+        Step: Record "Playbook Step ori";
+        Language: Record Language;
+    begin
+        Language.Init();
+        Language.Code := 'T445ZERO';
+        Language."Windows Language ID" := 0;
+        Language.Insert();
+        CreateTransform(Step);
+        AddArgMapping(Step, 10000, 'loc', 'loc', "Transform Operation ori"::Copy, '', '');
+        AddArgMapping(Step, 20000, 'r', 'a', "Transform Operation ori"::"Format Number", '0.00', '@_row.loc');
+        AssertExecuteRefused(Step, '{"a":1.5,"loc":"T445ZERO"}', '@_row.loc:');
+        Lib.Cleanup(Step."Playbook Code");
+        Language.Delete();
+    end;
+
+    [Test]
+    procedure Scenario_445_AC4c_SessionLanguageAndRegionDoNotMatter()
+    var
+        Step: Record "Playbook Step ori";
+        CurrentLanguage: Integer;
+        LanguageId: Integer;
+    begin
+        CreateTransform(Step);
+        AddArgMapping(Step, 10000, 'n', 'n', "Transform Operation ori"::"Format Number", '#,##0.00', '');
+        AddArgMapping(Step, 20000, 'd', 'd', "Transform Operation ori"::"Format Date", 'd. MMMM yyyy', '');
+        AddArgMapping(Step, 30000, 't', 't', "Transform Operation ori"::"Format Date", 'd. MMMM yyyy HH:mm', '');
+        CurrentLanguage := GlobalLanguage();
+        foreach LanguageId in LanguageSamples() do begin
+            GlobalLanguage(LanguageId);
+            AssertOutput(Step, '{"n":1234567.5,"d":"2026-02-28","t":"2026-02-28T13:05:09Z"}', '{"n":"1,234,567.50","d":"28. February 2026","t":"28. February 2026 13:05"}');
+        end;
+        GlobalLanguage(CurrentLanguage);
+        Lib.Cleanup(Step."Playbook Code");
+    end;
+
+    [Test]
+    procedure Scenario_445_RefusalIsLocalized()
+    var
+        Step: Record "Playbook Step ori";
+        Input: JsonObject;
+        Response: Text;
+        ErrorText: Text;
+    begin
+        CreateTransform(Step);
+        AddArgMapping(Step, 10000, 'note', 'a', "Transform Operation ori"::"Format Number", '0.00', 'ISL');
+        Input.Add('a', 1);
+        Assert.IsFalse(Executor.Execute(Step, Input, Response, ErrorText), 'A language code as constant is refused');
+        if GlobalLanguage() = 1039 then
+            Assert.AreEqual('Umbreytingarskref 10, markslóð note, röð 0, uppruni ISL: ISL er tungumálakóði í Business Central. Skrifaðu .NET-menningarheitið is-IS í staðinn.', ErrorText, 'is-IS refusal')
+        else
+            Assert.AreEqual('Transform step 10, target note, row 0, source ISL: the locale ISL is a Business Central language code. Write the .NET culture name is-IS instead.', ErrorText, 'en-US refusal');
+        Lib.Cleanup(Step."Playbook Code");
+    end;
+
+    [Test]
+    procedure Scenario_445_FormatsWithViewerPermissionSet()
+    var
+        Step: Record "Playbook Step ori";
+        Playbook: Record "Playbook ori";
+        LowerPermissions: Codeunit "Library - Lower Permissions";
+    begin
+        CreateTransform(Step);
+        AddArgMapping(Step, 10000, 'loc', 'loc', "Transform Operation ori"::Copy, '', '');
+        AddArgMapping(Step, 20000, 'n', 'n', "Transform Operation ori"::"Format Number", '#,##0.00', '@_row.loc');
+        AddArgMapping(Step, 30000, 'd', 'd', "Transform Operation ori"::"Format Date", 'd. MMMM', 'is-IS');
+        LowerPermissions.SetExactPermissionSet('BIFROST PlaybVw ori');
+        AssertOutput(Step, '{"n":1234.5,"d":"2026-02-28","loc":"ISL"}', '{"loc":"ISL","n":"1.234,50","d":"28. febrúar"}');
+        Playbook.Code := 'T445DENIED';
+        asserterror Playbook.Insert();
+        Assert.ExpectedErrorCode('DB:ClientInsertDenied');
+        LowerPermissions.SetOutsideO365Scope();
+        Lib.Cleanup(Step."Playbook Code");
+    end;
+
+    [Test]
+    procedure Scenario_445_RenumberFollowsTheCultureReference()
+    var
+        Step: Record "Playbook Step ori";
+        Mapping: Record "Playbook Transform ori";
+        NextStep: Record "Playbook Step ori";
+    begin
+        CreateTransform(Step);
+        AddMapping(Step, 10000, 'loc', 'loc', "Transform Operation ori"::Copy);
+        NextStep := Step;
+        NextStep."Step No." := 20;
+        NextStep.Insert(true);
+        AddArgMapping(NextStep, 10000, 'n', 'n', "Transform Operation ori"::"Format Number", '0.00', '@10.loc');
+        AddArgMapping(NextStep, 20000, 'd', 'd', "Transform Operation ori"::"Format Date", 'dd.MM', '@10.loc');
+        AddArgMapping(NextStep, 30000, 'literal', 'n', "Transform Operation ori"::"Replace Text", 'x', '@10.loc');
+        Step.Get(Step."Playbook Code", 10);
+        Step.Rename(Step."Playbook Code", 15);
+        Mapping.Get(Step."Playbook Code", 20, 10000);
+        Assert.AreEqual('@15.loc', Mapping."Argument 2", 'Format Number follows the step');
+        Mapping.Get(Step."Playbook Code", 20, 20000);
+        Assert.AreEqual('@15.loc', Mapping."Argument 2", 'Format Date follows the step');
+        Mapping.Get(Step."Playbook Code", 20, 30000);
+        Assert.AreEqual('@10.loc', Mapping."Argument 2", 'Literal replacement text is kept');
+        Lib.Cleanup(Step."Playbook Code");
+    end;
+
+    local procedure InvalidNumberFormats(): List of [Text]
+    begin
+        exit('|@_row.f|N|F|f|N123|C2|E2|P0|G|abc|0.00}|{0}|"{"0|0"x|0\|..|"0"|0 kr|0x|"<"0'.Split('|'));
+    end;
+
+    local procedure InvalidDateFormats(): List of [Text]
+    begin
+        exit('|@_row.f|d|D|M|y|R|foo|dd.MM.åååå|dd"x|dd\|{dd}|"}"dd|...|"dd"|yyyy-MM-dd K|HH:mm zzz|dd%MM|"<"dd|fffffffff'.Split('|'));
+    end;
+
+    local procedure LanguageSamples() Samples: List of [Integer]
+    begin
+        Samples.Add(1033);
+        Samples.Add(1039);
+        Samples.Add(1030);
+    end;
+
+    local procedure AssertRecipe(Step: Record "Playbook Step ori"; Section: Text; var RecipeCount: Integer; Operation: Enum "Transform Operation ori"; Source: Text; FormatText: Text; Locale: Text; Expected: Text)
+    var
+        LocaleCell: Text;
+    begin
+        LocaleCell := 'empty';
+        if Locale <> '' then
+            LocaleCell := '`' + Locale + '`';
+        AssertText(Step, Operation, Source, FormatText, Locale, Expected);
+        Assert.IsTrue(Section.Contains(StrSubstNo('| `%1` | `%2` | %3 | `%4` |', Source, FormatText, LocaleCell, Expected)), 'Help shows ' + FormatText + ' ' + Expected);
+        RecipeCount += 1;
+    end;
+
+    local procedure AssertText(Step: Record "Playbook Step ori"; Operation: Enum "Transform Operation ori"; Source: Text; FormatText: Text; Locale: Text; Expected: Text)
+    var
+        Input: JsonObject;
+        Output: JsonObject;
+        Token: JsonToken;
+        Response: Text;
+        ErrorText: Text;
+    begin
+        SetSingleMapping(Step, Operation, FormatText, Locale);
+        Input.ReadFrom('{"a":' + Source + '}');
+        Assert.IsTrue(Executor.Execute(Step, Input, Response, ErrorText), Source + ' ' + FormatText + ': ' + ErrorText);
+        Output.ReadFrom(Response);
+        Output.Get('r', Token);
+        Token.WriteTo(Response);
+        Assert.IsTrue(Response.StartsWith('"'), 'The result is always text: ' + Response);
+        Assert.AreEqual(Expected, Token.AsValue().AsText(), Source + ' ' + FormatText + ' ' + Locale);
+    end;
+
+    local procedure AssertRefusedWith(Step: Record "Playbook Step ori"; Operation: Enum "Transform Operation ori"; InputText: Text; FormatText: Text; DotNetForm: Text)
+    var
+        Input: JsonObject;
+        Response: Text;
+        ErrorText: Text;
+    begin
+        AssertRefused(Step, Operation, InputText, FormatText, '', 'a');
+        Input.ReadFrom(InputText);
+        Assert.IsFalse(Executor.Execute(Step, Input, Response, ErrorText), 'Refused: ' + FormatText);
+        Assert.IsTrue(ErrorText.Contains('.NET') and ErrorText.Contains(' ' + DotNetForm + '.'), 'Names the .NET form: ' + ErrorText);
+    end;
+
+    local procedure AssertExecuteRefused(Step: Record "Playbook Step ori"; InputText: Text; Path: Text)
+    var
+        Input: JsonObject;
+        Response: Text;
+        ErrorText: Text;
+    begin
+        Input.ReadFrom(InputText);
+        Assert.IsFalse(Executor.Execute(Step, Input, Response, ErrorText), 'Must refuse ' + InputText + ': ' + Response);
+        Assert.AreEqual('', Response, 'No partial output');
+        Assert.IsTrue(ErrorText.Contains(' 10,') and ErrorText.Contains(' r,') and ErrorText.Contains(' 0,') and ErrorText.Contains(Path), 'Step, target, row and path named: ' + ErrorText);
+    end;
+
+    local procedure RunLocaleRows(Rows: Text) Result: Text
+    var
+        Reader: Record "Playbook Step ori";
+        Step: Record "Playbook Step ori";
+        Instance: Record "Playbook Instance ori";
+        Runner: Codeunit "Playbook Runner ori";
+        Workspace: Codeunit "Playbook Workspace ori";
+        Request: BigText;
+        Response: BigText;
+        InstanceId: Guid;
+        Token: JsonToken;
+    begin
+        CreateTransform(Reader);
+        Reader.SetRequestTemplate('{"rows":[' + Rows + ']}');
+        Reader."Next Step No. (Success)" := 20;
+        Reader.Modify(true);
+        AddMapping(Reader, 10000, 'result', 'rows', "Transform Operation ori"::Copy);
+        Step.Init();
+        Step."Playbook Code" := Reader."Playbook Code";
+        Step."Step No." := 20;
+        Step."Step Kind" := Step."Step Kind"::Transform;
+        Step."Iterate Source Step No." := 10;
+        Step."Iterate Array Path" := 'result';
+        Step."Stop On Item Error" := true;
+        Step.Insert(true);
+        AddMapping(Step, 10000, 'loc', 'loc', "Transform Operation ori"::Copy);
+        AddArgMapping(Step, 20000, 'n', 'v', "Transform Operation ori"::"Format Number", '#,##0.00', '@_current.loc');
+        AddArgMapping(Step, 30000, 'd', 'day', "Transform Operation ori"::"Format Date", 'MMMM', '@_row.loc');
+        Commit();
+        Runner.Run(Step."Playbook Code", Request, Response, InstanceId);
+        Instance.Get(InstanceId);
+        Assert.AreEqual(Instance.Status::Completed, Instance.Status, 'Run: ' + Instance."Error Text");
+        Assert.IsTrue(Workspace.GetToken('20.result', Token), 'Rows');
+        Token.WriteTo(Result);
+        Lib.Cleanup(Step."Playbook Code");
+        Commit();
     end;
 
     local procedure NumberSamples() Samples: List of [Decimal]

@@ -58,12 +58,12 @@ codeunit 10035627 "Playbook Transform Exec ori"
         until Mapping.Next() = 0;
     end;
 
-    /// <summary>True for the operations that calculate, fall back or join; they report step, target, row and source.</summary>
+    /// <summary>True for the operations that calculate, fall back, join or format; they report step, target, row and source.</summary>
     /// <param name="Operation">Operation to classify.</param>
-    /// <returns>True for Add through Join Lists.</returns>
+    /// <returns>True for Add through Format Date.</returns>
     internal procedure IsCalculation(Operation: Enum "Transform Operation ori"): Boolean
     begin
-        exit(Operation in [Operation::Add, Operation::Subtract, Operation::Multiply, Operation::Round, Operation::Sum, Operation::Count, Operation::Default, Operation::"Join Lists"]);
+        exit(Operation in [Operation::Add, Operation::Subtract, Operation::Multiply, Operation::Round, Operation::Sum, Operation::Count, Operation::Default, Operation::"Join Lists", Operation::"Format Number", Operation::"Format Date"]);
     end;
 
     /// <summary>Tells whether the second value of Add, Subtract or Multiply is written as a number.</summary>
@@ -221,8 +221,36 @@ codeunit 10035627 "Playbook Transform Exec ori"
                     end;
                     exit(Joined.AsToken());
                 end;
+            Mapping.Operation::"Format Number", Mapping.Operation::"Format Date":
+                Value.SetValue(FormatText(Step, Mapping, Input, Output));
         end;
         exit(Value.AsToken());
+    end;
+
+    local procedure FormatText(Step: Record "Playbook Step ori"; Mapping: Record "Playbook Transform ori"; Input: JsonObject; Output: JsonObject): Text
+    var
+        TransformFormat: Codeunit "Transform Format ori";
+        Culture: Text;
+        Result: Text;
+        Reason: Text;
+        Formatted: Boolean;
+    begin
+        if not TransformFormat.IsFormatValid(Mapping.Operation, Mapping."Argument 1", Reason) then
+            Fail(Step, Mapping, Mapping."Source Path", Reason);
+        if Mapping."Argument 2".StartsWith('@') then begin
+            if not TransformFormat.FindReferencedCulture(ReadText(Step, Mapping, Input, Output, Mapping."Argument 2"), Culture, Reason) then
+                Fail(Step, Mapping, Mapping."Argument 2", Reason);
+        end else
+            if Mapping."Argument 2" <> '' then
+                if not TransformFormat.FindCulture(Mapping."Argument 2", Culture, Reason) then
+                    Fail(Step, Mapping, Mapping."Argument 2", Reason);
+        if Mapping.Operation = Mapping.Operation::"Format Number" then
+            Formatted := TransformFormat.FormatNumber(ReadOperand(Step, Mapping, Input, Output, Mapping."Source Path"), Mapping."Argument 1", Culture, Result, Reason)
+        else
+            Formatted := TransformFormat.FormatDate(ReadText(Step, Mapping, Input, Output, Mapping."Source Path"), Mapping."Argument 1", Culture, Result, Reason);
+        if not Formatted then
+            Fail(Step, Mapping, Mapping."Source Path", Reason);
+        exit(Result);
     end;
 
     // BC arithmetic can shorten a result to 18 significant digits before serialization sees it.
@@ -302,6 +330,23 @@ codeunit 10035627 "Playbook Transform Exec ori"
         if not ResolveReference(Input, Output, Path, Token) then
             Fail(Step, Mapping, Path, MissingTxt);
         exit(ReadNumber(Step, Mapping, Token, Path));
+    end;
+
+    local procedure ReadText(Step: Record "Playbook Step ori"; Mapping: Record "Playbook Transform ori"; Input: JsonObject; Output: JsonObject; Path: Text): Text
+    var
+        Token: JsonToken;
+        Serialized: Text;
+    begin
+        if not ResolveReference(Input, Output, Path, Token) then
+            Fail(Step, Mapping, Path, MissingTxt);
+        if not Token.IsValue() then
+            Fail(Step, Mapping, Path, NotTextTxt);
+        if Token.AsValue().IsNull() then
+            Fail(Step, Mapping, Path, NullTxt);
+        Token.WriteTo(Serialized);
+        if not Serialized.StartsWith('"') then
+            Fail(Step, Mapping, Path, NotTextTxt);
+        exit(Token.AsValue().AsText());
     end;
 
     local procedure ReadNumber(Step: Record "Playbook Step ori"; Mapping: Record "Playbook Transform ori"; Token: JsonToken; Path: Text): Decimal
@@ -508,6 +553,7 @@ codeunit 10035627 "Playbook Transform Exec ori"
         MissingTxt: Label 'the value is missing.', Comment = 'is-IS=gildið vantar.';
         NullTxt: Label 'the value is null.', Comment = 'is-IS=gildið er null.';
         NotNumberTxt: Label 'the value is not a number in invariant format that a Decimal holds exactly.', Comment = 'is-IS=gildið er ekki tala á óháðu sniði sem Decimal geymir nákvæmlega.';
+        NotTextTxt: Label 'the value is not text.', Comment = 'is-IS=gildið er ekki texti.';
         NotListTxt: Label 'the value is not a list.', Comment = 'is-IS=gildið er ekki listi.';
         NotObjectTxt: Label 'the list element is not an object.', Comment = 'is-IS=stak listans er ekki hlutur.';
         OverflowTxt: Label 'the result is too large for a Decimal (overflow).', Comment = 'is-IS=niðurstaðan er of stór fyrir Decimal (yfirflæði).';
