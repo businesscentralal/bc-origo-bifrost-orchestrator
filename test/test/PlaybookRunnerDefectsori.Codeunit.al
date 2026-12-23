@@ -476,7 +476,10 @@ codeunit 96485 "Playbook Runner Defects ori"
         Step.Get(CommitGroupCodeTok, 30);
         Step."Step Kind" := Step."Step Kind"::Transform;
         asserterror Step.Validate("Commit After Step", false);
-        Assert.ExpectedError('is not a Message step');
+        if GlobalLanguage() = 1039 then
+            Assert.ExpectedError('er ekki skilaboðaskref')
+        else
+            Assert.ExpectedError('is not a Message step');
         Cleanup();
     end;
 
@@ -547,7 +550,10 @@ codeunit 96485 "Playbook Runner Defects ori"
         GroupFixture.SetCommitGroupWrite(true);
         Step.Get(CommitGroupCodeTok, 30);
         asserterror Step.Validate("Commit After Step", false);
-        Assert.ExpectedError('irreversible');
+        if GlobalLanguage() = 1039 then
+            Assert.ExpectedError('ekki er hægt að afturkalla')
+        else
+            Assert.ExpectedError('irreversible');
         Assert.IsTrue(GetLastErrorText().Contains('Test.Orchestrator.CommitGroupWrite'), 'The error names the message type: ' + GetLastErrorText());
         Step.Validate("Commit After Step", true);
         Cleanup();
@@ -677,8 +683,13 @@ codeunit 96485 "Playbook Runner Defects ori"
         StepLog.SetRange("Instance ID", InstanceId);
         StepLog.SetRange("Step No.", 40);
         StepLog.FindFirst();
-        Assert.IsTrue(StepLog."Error Text".Contains('DuplicateKey'), 'Code in the log: ' + StepLog."Error Text");
-        Assert.IsTrue(StepLog."Error Text".Contains(', lines 2'), 'Line number in the log: ' + StepLog."Error Text");
+        if GlobalLanguage() = 1039 then begin
+            Assert.IsTrue(StepLog."Error Text".Contains('Tvítekinn lykill'), 'Duplicate-key failure in the log: ' + StepLog."Error Text");
+            Assert.IsTrue(StepLog."Error Text".Contains(', línur 2'), 'Line number in the log: ' + StepLog."Error Text");
+        end else begin
+            Assert.IsTrue(StepLog."Error Text".Contains('DuplicateKey'), 'Code in the log: ' + StepLog."Error Text");
+            Assert.IsTrue(StepLog."Error Text".Contains(', lines 2'), 'Line number in the log: ' + StepLog."Error Text");
+        end;
         Assert.IsFalse(StepLog."Error Text".Contains('X361'), 'No source value in the log: ' + StepLog."Error Text");
         Assert.AreEqual(1, Target.Count(), 'Only the pre-existing row remains');
         Existing.Delete();

@@ -140,6 +140,7 @@ codeunit 10035584 "Playbook Enqueue Msg ori" implements "Msg Interface ori", "Ms
     procedure GetNotes(var Notes: Text): Boolean
     begin
         Notes := 'The effective delay is at least 60 seconds. The call answers before the playbook runs: the one-off, non-recurring Job Queue Entry is handed to the Job Queue and runs at its earliest start in a background session, where it writes a playbook instance like Orchestrator.Playbook.Run. Follow it in the Bifrost Playbook Instance and Bifrost Playbook Step Log tables. The playbook is not verified when it is enqueued, and a run started by the Job Queue is not verified either: call Orchestrator.Playbook.Verify first.';
+        Notes += LanguageNotesTok;
         exit(true);
     end;
 
@@ -157,4 +158,6 @@ codeunit 10035584 "Playbook Enqueue Msg ori" implements "Msg Interface ori", "Ms
 
     var
         Handler: Codeunit "Playbook Msg Handler ori";
+    var
+        LanguageNotesTok: Label ' The caller language (lcid) is stored with the queued job and used by every step, even when initialRequest is omitted.', Locked = true;
 }

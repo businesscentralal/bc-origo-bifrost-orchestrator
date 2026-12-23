@@ -93,14 +93,14 @@ codeunit 96414 "Enqueue Playbook Tests"
     end;
 
     [Test]
-    procedure EnqueuePlaybookNoParameterWhenRequestEmpty()
+    procedure EnqueuePlaybookStoresLanguageWhenRequestEmpty()
     var
         Playbook: Record "Playbook ori";
         JQParameter: Record "JQ Parameter ori";
         LibraryOrchestrator: Codeunit "Library Orchestrator";
         JQEntryId: Guid;
     begin
-        // [SCENARIO] EnqueuePlaybook with empty request data does not create a parameter record
+        // [SCENARIO] Empty requests still preserve the caller language for background execution
         CreateEnabledPlaybook(Playbook, 'ENQ-TEST-3');
 
         LibraryOrchestrator.SetDoNotHandleCodeunitJobQueueEnqueueEvent(true);
@@ -108,7 +108,9 @@ codeunit 96414 "Enqueue Playbook Tests"
         JQEntryId := Playbook.EnqueuePlaybook('');
         UnbindSubscription(LibraryOrchestrator);
 
-        Assert.IsFalse(JQParameter.Get(JQEntryId), 'Parameter record should not exist for empty request');
+        Assert.IsTrue(JQParameter.Get(JQEntryId), 'Caller language is stored for an empty request');
+        Assert.AreEqual(GlobalLanguage(), JQParameter."Language ID", 'Caller language');
+        Assert.AreEqual('', JQParameter.GetRequestData(), 'No request payload');
 
         CleanupPlaybook(Playbook.Code);
     end;
