@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased — #434 (events that start playbooks)
+- New page **Bifrost Playbook Events**: lines that start a playbook when a Foundation event is raised, with table filter, parameters, Sync (where the event allows it) or a background run, preview, job queue entries and log, and Turn All Events Off. No product events yet (#436, #437).
+- An event never stops a posting. The one exception is a database error while the job queue entry or its stored request is being written, because those writes are in the caller's transaction.
+- A failed event run leaves its job queue entry in status Error with the same request; Enqueue and scheduled runs are unchanged. Lines are off after a company or environment copy. A playbook used by an enabled line cannot be deleted.
+- Loop protection: a playbook is not started again from its own chain, the chain is at most 5 long, and a line is turned off at 1000 events in an hour (approximate).
+- New objects: tables 10035499 `Playbook Event ori`, 10035500 `Playbook Event Param ori`; enums 10035499 `Playbook Event Run ori`, 10035500 `Playbook Event Param ori`; codeunits 10035499-10035505; pages 10035499-10035500; permission sets 10035499 `BIFROST EventAdm ori`, 10035500 `BIFROST EventUse ori` (optional, lets a user's events queue a job). New fields: JQ Parameter 30-32, Playbook Instance 80. Details in `docs/playbook-events.md`.
+
 ## Unreleased — #428 (Playbook Transform: calculate on JSON, default value and join lists)
 - `Transform Operation ori`: new values 5 Add, 6 Subtract, 7 Multiply, 8 Round, 9 Sum, 10 Count, 11 Default, 12 Join Lists. No new object IDs and no new fields; existing playbooks, exports and imports are unchanged.
 - A later mapping reads an earlier target with `@_row.<path>`; plain paths still read the input. Verify checks the new operations (`TransformArgumentMissing`, `TransformArgumentInvalid`, `TransformPrecisionInvalid`, `TransformDirectionInvalid`, `TransformNotAList`, `TransformSourceUnknown`).

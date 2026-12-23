@@ -967,6 +967,7 @@ codeunit 96414 "Enqueue Playbook Tests" implements "Bifrost Event ori", "Bifrost
         JobQueueEntry: Record "Job Queue Entry";
         Playbook: Record "Playbook ori";
         PlaybookStep: Record "Playbook Step ori";
+        Condition: Record "Playbook Condition ori";
     begin
         if not MockBound then begin
             JobMock.SetDoNotHandleCodeunitJobQueueEnqueueEvent(true);
@@ -987,6 +988,8 @@ codeunit 96414 "Enqueue Playbook Tests" implements "Bifrost Event ori", "Bifrost
         Instance.DeleteAll(true);
         PlaybookStep.SetFilter("Playbook Code", 'EVT*');
         PlaybookStep.DeleteAll(false);
+        Condition.SetFilter("Playbook Code", 'EVT*');
+        Condition.DeleteAll(false);
         Playbook.SetFilter(Code, 'EVT*');
         Playbook.DeleteAll(false);
         Commit();
@@ -998,8 +1001,10 @@ codeunit 96414 "Enqueue Playbook Tests" implements "Bifrost Event ori", "Bifrost
         TestLibrary: Codeunit "Playbook Test Library ori";
     begin
         CreateEnabledPlaybook(Playbook, PlaybookCode);
-        if Fails then
-            TestLibrary.AddStep(PlaybookCode, 10, "Playbook Step Type ori"::Action, "Message Type ori"::"Data.Records.Get", '{"tableName":"No Such Table ori"}', 0, '', 0);
+        if Fails then begin
+            TestLibrary.AddStep(PlaybookCode, 10, "Playbook Step Type ori"::Action, "Message Type ori"::"Data.Records.Get", '{"tableName":"Customer","take":1}', 0, '', 0);
+            TestLibrary.AddSuccessCondition(PlaybookCode, 10, 'noSuchPath', 'expected');
+        end;
     end;
 
     local procedure NewLine(LineCode: Code[20]; EventType: Enum "Bifrost Event Type ori"; PlaybookCode: Code[20])
