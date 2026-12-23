@@ -496,12 +496,12 @@ codeunit 10035576 "Help ori"
         O.AppendLine('');
         O.AppendLine('### What a Transform cannot do with the current operations');
         O.AppendLine('');
-        O.AppendLine('The operations are Copy, Constant, Negate, Replace Text and Parse JSON. None of them calculates, looks up another record or joins two lists. Ways around it:');
+        O.AppendLine('The operations are Copy, Constant, Negate, Replace Text, Parse JSON, Add, Subtract, Multiply, Round, Sum, Count, Default and Join Lists. They map values already in the input or workspace; they cannot look up another record, divide or evaluate a formula in text. Use the operations as follows:');
         O.AppendLine('');
-        O.AppendLine('- **Calculate**: copy a value Business Central has already calculated (for example Line Amount on the line), or get sums with `Data.Totals.Get`.');
+        O.AppendLine('- **Calculate**: use Add, Subtract, Multiply or Round for a value, Sum for a property of a list, and Count for its length. Use one operation per mapping and `@_row.<path>` for an earlier result. Copy a value Business Central has already calculated (for example Line Amount), or use `Data.Totals.Get` for record aggregates.');
         O.AppendLine('- **Look up**: read the related record in a forEach message step (one call per line, as step 15 does), then copy it with `@<step>.@_iter.<name>`.');
-        O.AppendLine('- **Fill in a value that the data lacks**: map a fixed text with the Constant operation. Constant always writes its text; no current operation applies it only when the source is empty.');
-        O.AppendLine('- **Join two lists** of objects, `@20.result` and `@22.result`, with two more Transform steps without an Iterate Array Path, numbered after both lists and before the step that uses the result. Step 24: request template `{"text":"@20.result@22.result"}`, mapping `joined` from `text` with Replace Text, Argument 1 `][`, Argument 2 `,`, and Result Log Paths `joined`. Step 26: mapping `lines` from `@24.joined` with Parse JSON, and Result Log Paths `lines`. A later step then reads `"@26.lines"`. It only works when both lists have at least one row and no text value contains `][`.');
+        O.AppendLine('- **Fill in a value that the data lacks**: use Default for a missing, null or empty text source. Its Argument 1 is fallback text or an @ reference that keeps its type. Constant always writes its literal text; Default keeps zero, false, whitespace, empty lists and empty objects.');
+        O.AppendLine('- **Join two lists** of objects, `@20.result` and `@22.result`, with a Transform step after both lists: map `lines` with Join Lists, Source Path `@20.result` and Argument 1 `@22.result`. Argument 2 may name a third list. Empty lists are accepted; missing, null or non-list values fail. Order, duplicates and nested lists are kept. A later step reads `"@<join-step>.lines"`; use `@_row` in another mapping to join more than three lists.');
         O.AppendLine('');
     end;
 
