@@ -38,13 +38,25 @@ permissionset 10035539 "BIFROST PlaybVw ori"
         tabledata "Playbook Transform ori" = R,
         page "Playbook Transforms ori" = X,
         // The RunObject navigation check also requires Execute on the source table.
-        // #286: retain grants for the released Copy Plan tables and pages while Pending.
+        // #286: retain grants for the released Copy Plan tables and pages while Pending (AL0432; removal #332).
+#pragma warning disable AL0432
         table "Copy Plan ori" = X,
+#pragma warning restore AL0432
+#pragma warning disable AL0432
         page "Copy Plans ori" = X,
+#pragma warning restore AL0432
+#pragma warning disable AL0432
         page "Copy Plan Card ori" = X,
+#pragma warning restore AL0432
+#pragma warning disable AL0432
         page "Copy Plan Fields ori" = X,
+#pragma warning restore AL0432
+#pragma warning disable AL0432
         tabledata "Copy Plan ori" = R,
+#pragma warning restore AL0432
+#pragma warning disable AL0432
         tabledata "Copy Plan Field ori" = R,
+#pragma warning restore AL0432
 
         // Table Data pages edit/import arbitrary allowed tables; administration only (#155 AC2.7).
 
