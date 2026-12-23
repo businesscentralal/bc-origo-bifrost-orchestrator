@@ -20,14 +20,17 @@ table 10035544 "JQ Parameter ori"
         field(30; "Event Chain"; Text[250])
         {
             Caption = 'Event Chain', Comment = 'is-IS=Atburðakeðja';
+            AllowInCustomizations = Never;
         }
         field(31; "Event Company"; Text[30])
         {
             Caption = 'Event Company', Comment = 'is-IS=Fyrirtæki atburðar';
+            AllowInCustomizations = Never;
         }
         field(32; "Event Environment"; Text[250])
         {
             Caption = 'Event Environment', Comment = 'is-IS=Umhverfi atburðar';
+            AllowInCustomizations = Never;
         }
         field(10; "Request Data"; Blob)
         {

@@ -6,6 +6,7 @@ table 10035500 "Playbook Event Param ori"
     Extensible = false;
     Caption = 'Bifrost Playbook Event Parameter', Comment = 'is-IS=Færibreyta keðjuatburðar Bifrastar';
     DataClassification = CustomerContent;
+    AllowInCustomizations = AsReadOnly;
     InherentPermissions = R;
     InherentEntitlements = R;
 

@@ -8,6 +8,7 @@ table 10035499 "Playbook Event ori"
     Extensible = false;
     Caption = 'Bifrost Playbook Event', Comment = 'is-IS=Keðjuatburður Bifrastar';
     DataClassification = SystemMetadata;
+    AllowInCustomizations = AsReadOnly;
     // Every user who causes an event must be able to read the lines. Writing needs "BIFROST EventAdm ori".
     InherentPermissions = R;
     InherentEntitlements = R;

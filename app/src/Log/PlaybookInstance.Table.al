@@ -62,6 +62,7 @@ table 10035542 "Playbook Instance ori"
         {
             Caption = 'Event Line', Comment = 'is-IS=Atburðarlína';
             ToolTip = 'Specifies the event line that started the run.', Comment = 'is-IS=Tilgreinir atburðarlínuna sem ræsti keyrsluna.';
+            AllowInCustomizations = AsReadOnly;
         }
         field(70; Context; Blob)
         {
