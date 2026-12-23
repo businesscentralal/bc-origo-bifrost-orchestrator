@@ -402,6 +402,46 @@ codeunit 96414 "Enqueue Playbook Tests" implements "Bifrost Event ori", "Bifrost
     end;
 
     [Test]
+    procedure EventAC2_FilterSavedInOneLanguageMatchesInTheOther()
+    var
+        PreviousLanguageId: Integer;
+    begin
+        // [SCENARIO] A filter on an option field, saved in one language, matches in the other (clarification 11)
+        ResetEvents();
+        NewPlaybook('EVTLG', false);
+        NewLine('LANGIS', AsyncEvent(), 'EVTLG');
+        NewLine('LANGEN', AsyncEvent(), 'EVTLG');
+        PreviousLanguageId := GlobalLanguage();
+        GlobalLanguage(1039);
+        SetView('LANGIS', 'WHERE(Blocked=FILTER(Invoice))');
+        GlobalLanguage(1033);
+        SetView('LANGEN', 'WHERE(Blocked=FILTER(Invoice))');
+
+        RaiseBlockedCustomer("Customer Blocked"::Invoice);
+        GlobalLanguage(1039);
+        RaiseBlockedCustomer("Customer Blocked"::Invoice);
+        RaiseBlockedCustomer("Customer Blocked"::All);
+        GlobalLanguage(PreviousLanguageId);
+
+        Assert.AreEqual(2, CountEntries('LANGIS'), 'Saved in is-IS: matches in en-US and is-IS only the filtered value');
+        Assert.AreEqual(2, CountEntries('LANGEN'), 'Saved in en-US: matches in en-US and is-IS only the filtered value');
+        ResetEvents();
+    end;
+
+    local procedure RaiseBlockedCustomer(Blocked: Enum "Customer Blocked")
+    var
+        Customer: Record Customer;
+        Events: Codeunit "Bifrost Events ori";
+        MainRecord: RecordRef;
+        Values: JsonObject;
+    begin
+        Customer."No." := 'EVTCUST';
+        Customer.Blocked := Blocked;
+        MainRecord.GetTable(Customer);
+        Events.Raise(AsyncEvent(), MainRecord, Values);
+    end;
+
+    [Test]
     procedure EventAC2_InvalidAndCalculatedFiltersAreRefused()
     var
         Line: Record "Playbook Event ori";
