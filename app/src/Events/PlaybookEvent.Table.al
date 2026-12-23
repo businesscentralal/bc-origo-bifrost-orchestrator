@@ -1,0 +1,147 @@
+namespace Origo.Bifrost.Orchestrator;
+
+using Origo.Bifrost;
+
+/// <summary>One setup line: which playbook an event starts, and when.</summary>
+table 10035499 "Playbook Event ori"
+{
+    Extensible = false;
+    Caption = 'Bifrost Playbook Event', Comment = 'is-IS=Keðjuatburður Bifrastar';
+    DataClassification = SystemMetadata;
+    // Every user who causes an event must be able to read the lines. Writing needs "BIFROST EventAdm ori".
+    InherentPermissions = R;
+    InherentEntitlements = R;
+    LookupPageId = "Playbook Events ori";
+    DrillDownPageId = "Playbook Events ori";
+
+    fields
+    {
+        field(1; "Code"; Code[20])
+        {
+            Caption = 'Code', Comment = 'is-IS=Kóti';
+            ToolTip = 'Specifies the code of the line.', Comment = 'is-IS=Tilgreinir kóta línunnar.';
+            NotBlank = true;
+        }
+        field(2; Description; Text[100])
+        {
+            Caption = 'Description', Comment = 'is-IS=Lýsing';
+            ToolTip = 'Specifies what the line is for.', Comment = 'is-IS=Tilgreinir til hvers línan er.';
+        }
+        field(3; Enabled; Boolean)
+        {
+            Caption = 'Enabled', Comment = 'is-IS=Virk';
+            ToolTip = 'Specifies whether the event starts the playbook. The line is checked when it is turned on, and turned off when it is changed.', Comment = 'is-IS=Tilgreinir hvort atburðurinn ræsir keðjuna. Línan er prófuð þegar kveikt er á henni og slökkt er á henni þegar henni er breytt.';
+
+            trigger OnValidate()
+            var
+                EventMgt: Codeunit "Playbook Event Mgt ori";
+            begin
+                if Enabled then begin
+                    EventMgt.CheckLine(Rec);
+                    "Enabled Company" := CopyStr(CompanyName(), 1, MaxStrLen("Enabled Company"));
+                    "Enabled Environment" := CopyStr(EventMgt.EnvironmentKey(), 1, MaxStrLen("Enabled Environment"));
+                end;
+            end;
+        }
+        field(4; "Event Type"; Enum "Bifrost Event Type ori")
+        {
+            Caption = 'Event', Comment = 'is-IS=Atburður';
+            ToolTip = 'Specifies the event that starts the playbook.', Comment = 'is-IS=Tilgreinir atburðinn sem ræsir keðjuna.';
+
+            trigger OnValidate()
+            begin
+                if "Event Type" <> xRec."Event Type" then begin
+                    "Table View" := '';
+                    "Run Mode" := "Run Mode"::Async;
+                end;
+            end;
+        }
+        field(5; "Playbook Code"; Code[20])
+        {
+            Caption = 'Playbook', Comment = 'is-IS=Keðja';
+            ToolTip = 'Specifies the playbook that the event starts.', Comment = 'is-IS=Tilgreinir keðjuna sem atburðurinn ræsir.';
+            TableRelation = "Playbook ori".Code;
+        }
+        field(6; "Run Mode"; Enum "Playbook Event Run ori")
+        {
+            Caption = 'Run', Comment = 'is-IS=Keyrsla';
+            ToolTip = 'Specifies whether the playbook runs in the background or at once. At once is only possible for events that allow it, and the playbook runs in the background when the user has a change that is not saved yet.', Comment = 'is-IS=Tilgreinir hvort keðjan keyrir í bakgrunni eða strax. Strax er aðeins hægt fyrir atburði sem leyfa það og keðjan keyrir í bakgrunni ef notandinn á óvistaða breytingu.';
+        }
+        field(7; "Table View"; Text[2048])
+        {
+            Caption = 'Table Filter', Comment = 'is-IS=Töflusía';
+            ToolTip = 'Specifies which records start the playbook. The filter is checked with the values at the moment of the event.', Comment = 'is-IS=Tilgreinir hvaða færslur ræsa keðjuna. Sían er prófuð með gildunum eins og þau eru þegar atburðurinn verður.';
+
+            trigger OnValidate()
+            var
+                EventMgt: Codeunit "Playbook Event Mgt ori";
+            begin
+                "Table View" := CopyStr(EventMgt.NormalizeView(Rec, "Table View"), 1, MaxStrLen("Table View"));
+            end;
+        }
+        field(8; "Send Parameters Only"; Boolean)
+        {
+            Caption = 'Send Only the Parameters', Comment = 'is-IS=Senda aðeins færibreyturnar';
+            ToolTip = 'Specifies that the request is the parameters alone, for a playbook with its own request format.', Comment = 'is-IS=Tilgreinir að beiðnin sé eingöngu færibreyturnar, fyrir keðju með eigið snið beiðni.';
+        }
+        field(9; "Delay Seconds"; Integer)
+        {
+            Caption = 'Delay in Seconds', Comment = 'is-IS=Seinkun í sekúndum';
+            ToolTip = 'Specifies how long a background run waits before it starts.', Comment = 'is-IS=Tilgreinir hve lengi bakgrunnskeyrsla bíður áður en hún hefst.';
+            MinValue = 0;
+            MaxValue = 86400;
+        }
+        field(10; "Enabled Company"; Text[30])
+        {
+            Caption = 'Enabled in Company', Comment = 'is-IS=Virkjuð í fyrirtæki';
+            ToolTip = 'Specifies the company where the line was turned on. A copy does not run.', Comment = 'is-IS=Tilgreinir fyrirtækið þar sem kveikt var á línunni. Afrit keyrir ekki.';
+            Editable = false;
+        }
+        field(11; "Enabled Environment"; Text[250])
+        {
+            Caption = 'Enabled in Environment', Comment = 'is-IS=Virkjuð í umhverfi';
+            ToolTip = 'Specifies the environment where the line was turned on. A copy does not run.', Comment = 'is-IS=Tilgreinir umhverfið þar sem kveikt var á línunni. Afrit keyrir ekki.';
+            Editable = false;
+        }
+    }
+
+    keys
+    {
+        key(PK; "Code")
+        {
+            Clustered = true;
+        }
+        key(EventType; "Event Type", Enabled) { }
+        key(Playbook; "Playbook Code") { }
+    }
+
+    trigger OnModify()
+    var
+        Stored: Record "Playbook Event ori";
+    begin
+        // A changed line is turned off until it is checked and turned on again.
+        if not Stored.Get(Code) then
+            exit;
+        if Stored.Enabled and Enabled then
+            if (Stored."Event Type" <> "Event Type") or (Stored."Playbook Code" <> "Playbook Code") or (Stored."Run Mode" <> "Run Mode") or
+               (Stored."Table View" <> "Table View") or (Stored."Send Parameters Only" <> "Send Parameters Only") or
+               (Stored."Delay Seconds" <> "Delay Seconds") or (Stored.Description <> Description)
+            then
+                Enabled := false;
+    end;
+
+    trigger OnDelete()
+    var
+        Param: Record "Playbook Event Param ori";
+        EventMgt: Codeunit "Playbook Event Mgt ori";
+        Setup: Interface "Bifrost Event Setup ori";
+    begin
+        Param.SetRange("Event Code", Code);
+        Param.DeleteAll(false);
+        if EventMgt.IsEventAvailable("Event Type") then begin
+            Setup := "Event Type";
+            if Setup.HasSetupPage(Code) then
+                Setup.DeleteSettings(Code);
+        end;
+    end;
+}

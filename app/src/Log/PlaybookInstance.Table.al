@@ -58,6 +58,11 @@ table 10035542 "Playbook Instance ori"
         {
             Caption = 'Error Text', Comment = 'is-IS=Villuboð';
         }
+        field(80; "Event Setup Code"; Code[20])
+        {
+            Caption = 'Event Line', Comment = 'is-IS=Atburðarlína';
+            ToolTip = 'Specifies the event line that started the run.', Comment = 'is-IS=Tilgreinir atburðarlínuna sem ræsti keyrsluna.';
+        }
         field(70; Context; Blob)
         {
             Caption = 'Context', Comment = 'is-IS=Samhengi';
@@ -75,5 +80,6 @@ table 10035542 "Playbook Instance ori"
         key(PlaybookDate; "Playbook Code", "Started At")
         {
         }
+        key(EventSetup; "Event Setup Code", "Started At") { }
     }
 }

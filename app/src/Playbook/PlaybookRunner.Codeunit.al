@@ -54,6 +54,7 @@ codeunit 10035547 "Playbook Runner ori"
         InstanceSaved: Boolean;
         AnyStepDispatched: Boolean;
         QueuedRun: Boolean;
+        EventSetupCode: Code[20];
         QueuedPlaybookCode: Code[20];
         QueuedInitialRequest: Text;
 
@@ -136,6 +137,13 @@ codeunit 10035547 "Playbook Runner ori"
         GroupCurrentIndex := 0;
     end;
 
+    /// <summary>Marks the run as started by an event line; call before Run.</summary>
+    /// <param name="NewSetupCode">The event line.</param>
+    internal procedure SetEventSetupCode(NewSetupCode: Code[20])
+    begin
+        EventSetupCode := NewSetupCode;
+    end;
+
     /// <summary>Prepares a queued run in a Codeunit.Run scope so its caller can restore language after an error.</summary>
     /// <param name="PlaybookCode">The queued playbook.</param>
     /// <param name="InitialRequestText">The queued initial JSON request or template.</param>
@@ -211,6 +219,7 @@ codeunit 10035547 "Playbook Runner ori"
         Playbook: Record "Playbook ori";
         PlaybookStep: Record "Playbook Step ori";
         ChainEndStep: Record "Playbook Step ori";
+        EventChain: Codeunit "Playbook Event Chain ori";
         ResponseStore: Dictionary of [Integer, JsonObject];
         InitialRequestText: Text;
         LastResponseText: Text;
@@ -222,6 +231,8 @@ codeunit 10035547 "Playbook Runner ori"
         PlaybookFailed: Boolean;
         RefusalText: Text;
     begin
+        EventChain.Add(PlaybookCode);
+        BindSubscription(EventChain);
         if not Playbook.Get(PlaybookCode) then
             Error(PlaybookNotFoundErr, PlaybookCode);
 
@@ -239,6 +250,7 @@ codeunit 10035547 "Playbook Runner ori"
         StepsFailed := 0;
         ItemsProcessed := 0;
         SaveInstance(PlaybookCode, InstanceId);
+        MarkEventRun(InstanceId);
         OnAfterInstanceSaved(PlaybookCode, InstanceId);
         Workspace.BeginRun(PlaybookCode, Playbook.Description, InstanceId);
 
@@ -314,6 +326,7 @@ codeunit 10035547 "Playbook Runner ori"
         Playbook: Record "Playbook ori";
         PlaybookStep: Record "Playbook Step ori";
         ChainEndStep: Record "Playbook Step ori";
+        EventChain: Codeunit "Playbook Event Chain ori";
         ResponseStore: Dictionary of [Integer, JsonObject];
         InitialRequestText: Text;
         LastResponseText: Text;
@@ -325,6 +338,8 @@ codeunit 10035547 "Playbook Runner ori"
         PlaybookFailed: Boolean;
         RefusalText: Text;
     begin
+        EventChain.Add(PlaybookCode);
+        BindSubscription(EventChain);
         if not Playbook.Get(PlaybookCode) then
             Error(PlaybookNotFoundErr, PlaybookCode);
 
@@ -342,6 +357,7 @@ codeunit 10035547 "Playbook Runner ori"
         StepsFailed := 0;
         ItemsProcessed := 0;
         SaveInstance(PlaybookCode, InstanceId);
+        MarkEventRun(InstanceId);
         OnAfterInstanceSaved(PlaybookCode, InstanceId);
         Workspace.BeginRun(PlaybookCode, Playbook.Description, InstanceId);
 
@@ -407,6 +423,17 @@ codeunit 10035547 "Playbook Runner ori"
     /// error would otherwise roll back the failure while the Commit() before an earlier step's message
     /// call had already persisted the instance as Running, which left it Running forever.
     /// </summary>
+    local procedure MarkEventRun(InstanceId: Guid)
+    var
+        Instance: Record "Playbook Instance ori";
+    begin
+        if EventSetupCode = '' then
+            exit;
+        Instance.Get(InstanceId);
+        Instance."Event Setup Code" := EventSetupCode;
+        Instance.Modify(false);
+    end;
+
     local procedure FailRunAtMissingStep(PlaybookCode: Code[20]; InstanceId: Guid; MissingStepNo: Integer; StepsExecuted: Integer; StepsFailed: Integer; ItemsProcessed: Integer)
     var
         ErrorText: Text;

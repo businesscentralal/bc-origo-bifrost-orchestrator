@@ -1,0 +1,262 @@
+namespace Origo.Bifrost.Orchestrator;
+
+using Origo.Bifrost;
+using System.Threading;
+
+page 10035500 "Playbook Events ori"
+{
+    PageType = List;
+    ApplicationArea = All;
+    UsageCategory = Administration;
+    SourceTable = "Playbook Event ori";
+    Caption = 'Bifrost Playbook Events', Comment = 'is-IS=Keðjuatburðir Bifrastar';
+    DelayedInsert = true;
+    AboutTitle = 'About playbook events', Comment = 'is-IS=Um keðjuatburði';
+    AboutText = 'Each line starts a playbook when an event happens. An event never stops a posting; the only exception is a database error while the background job or its stored request is being written. A user without the rights to start background jobs (permission set BIFROST EventUse) starts nothing. The first run is made as the user who caused the event; a restarted job runs as the user who restarts it, and the request keeps the name of the user who caused the event. The limit of 1000 events in an hour for a line is approximate.', Comment = 'is-IS=Hver lína ræsir keðju þegar atburður verður. Atburður stöðvar aldrei bókun; eina undantekningin er gagnagrunnsvilla á meðan verkið eða vistaða beiðnin er skrifuð. Notandi sem hefur ekki réttindi til að ræsa bakgrunnsverk (heimildasafnið BIFROST EventUse) ræsir ekkert. Fyrsta keyrslan er gerð sem notandinn sem olli atburðinum; endurræst verk keyrir sem notandinn sem endurræsir það og beiðnin geymir nafn notandans sem olli atburðinum. Hámarkið 1000 atburðir á klukkustund fyrir línu er nálgun.';
+
+    layout
+    {
+        area(Content)
+        {
+            repeater(Lines)
+            {
+                field(Enabled; Rec.Enabled) { }
+                field("Code"; Rec."Code") { }
+                field(Description; Rec.Description) { }
+                field("Event Type"; Rec."Event Type") { }
+                field(TableFilter; FilterText)
+                {
+                    Caption = 'Table Filter', Comment = 'is-IS=Töflusía';
+                    ToolTip = 'Specifies which records start the playbook. Choose the button to set the filter.', Comment = 'is-IS=Tilgreinir hvaða færslur ræsa keðjuna. Veldu hnappinn til að setja síuna.';
+
+                    trigger OnValidate()
+                    begin
+                        Rec.Validate("Table View", CopyStr(FilterText, 1, MaxStrLen(Rec."Table View")));
+                        UpdateComputed();
+                    end;
+
+                    trigger OnAssistEdit()
+                    begin
+                        EditFilter();
+                    end;
+                }
+                field("Playbook Code"; Rec."Playbook Code") { }
+                field("Run Mode"; Rec."Run Mode") { }
+                field("Delay Seconds"; Rec."Delay Seconds") { }
+                field("Send Parameters Only"; Rec."Send Parameters Only") { }
+                field(Settings; SettingsText)
+                {
+                    Caption = 'Settings', Comment = 'is-IS=Stillingar';
+                    ToolTip = 'Specifies what the settings of the event do, or why the line cannot run.', Comment = 'is-IS=Tilgreinir hvað stillingar atburðarins gera eða hvers vegna línan getur ekki keyrt.';
+                    Editable = false;
+                }
+                field(LastRun; LastRunAt)
+                {
+                    Caption = 'Last Run', Comment = 'is-IS=Síðasta keyrsla';
+                    ToolTip = 'Specifies when the line last started a playbook.', Comment = 'is-IS=Tilgreinir hvenær línan ræsti síðast keðju.';
+                    Editable = false;
+                }
+                field(LastResult; LastResultText)
+                {
+                    Caption = 'Last Result', Comment = 'is-IS=Síðasta niðurstaða';
+                    ToolTip = 'Specifies how the last run ended.', Comment = 'is-IS=Tilgreinir hvernig síðustu keyrslu lauk.';
+                    Editable = false;
+                }
+            }
+        }
+    }
+
+    actions
+    {
+        area(Processing)
+        {
+            action(Setup)
+            {
+                Caption = 'Setup', Comment = 'is-IS=Uppsetning';
+                ToolTip = 'Opens the settings of the event.', Comment = 'is-IS=Opnar stillingar atburðarins.';
+                Image = Setup;
+                Enabled = HasSetup;
+
+                trigger OnAction()
+                var
+                    EventSetup: Interface "Bifrost Event Setup ori";
+                begin
+                    CurrPage.SaveRecord();
+                    EventSetup := Rec."Event Type";
+                    EventSetup.OpenSetup(Rec.Code);
+                    CurrPage.Update(false);
+                end;
+            }
+            action(Parameters)
+            {
+                Caption = 'Parameters', Comment = 'is-IS=Færibreytur';
+                ToolTip = 'Edits the parameters of the line.', Comment = 'is-IS=Breytir færibreytum línunnar.';
+                Image = List;
+                RunObject = page "Playbook Event Params ori";
+                RunPageLink = "Event Code" = field("Code");
+            }
+            action(Preview)
+            {
+                Caption = 'Preview', Comment = 'is-IS=Forskoða';
+                ToolTip = 'Shows the request the line would send for a real example. Nothing is run.', Comment = 'is-IS=Sýnir beiðnina sem línan myndi senda fyrir raunverulegt dæmi. Ekkert er keyrt.';
+                Image = View;
+
+                trigger OnAction()
+                var
+                    EventMgt: Codeunit "Playbook Event Mgt ori";
+                    MainRecord: RecordRef;
+                    BifrostEvent: Interface "Bifrost Event ori";
+                    Values: JsonObject;
+                begin
+                    if not EventMgt.IsEventAvailable(Rec."Event Type") then
+                        Error(AppMissingLbl);
+                    BifrostEvent := Rec."Event Type";
+                    if not BifrostEvent.GetSample(Rec.Code, MainRecord, Values) then
+                        Error(NoSampleErr);
+                    Message(EventMgt.BuildRequest(Rec, MainRecord, Values));
+                end;
+            }
+            action(JobQueueEntries)
+            {
+                Caption = 'Job Queue', Comment = 'is-IS=Vinnsluröð';
+                ToolTip = 'Opens the job queue entries of the line.', Comment = 'is-IS=Opnar vinnsluraðarfærslur línunnar.';
+                Image = JobListSetup;
+
+                trigger OnAction()
+                var
+                    JobQueueEntry: Record "Job Queue Entry";
+                begin
+                    JobQueueEntry.SetRange("Object ID to Run", Codeunit::"Playbook Event Job ori");
+                    JobQueueEntry.SetRange("Parameter String", Rec.Code);
+                    Page.Run(Page::"Job Queue Entries", JobQueueEntry);
+                end;
+            }
+            action(JobQueueLog)
+            {
+                Caption = 'Job Queue Log', Comment = 'is-IS=Atburðaskrá vinnsluraðar';
+                ToolTip = 'Opens the job queue log of the line.', Comment = 'is-IS=Opnar atburðaskrá vinnsluraðar fyrir línuna.';
+                Image = Log;
+
+                trigger OnAction()
+                var
+                    JobQueueLogEntry: Record "Job Queue Log Entry";
+                begin
+                    JobQueueLogEntry.SetRange("Object ID to Run", Codeunit::"Playbook Event Job ori");
+                    JobQueueLogEntry.SetRange("Parameter String", Rec.Code);
+                    Page.Run(Page::"Job Queue Log Entries", JobQueueLogEntry);
+                end;
+            }
+            action(TurnAllOff)
+            {
+                Caption = 'Turn All Events Off', Comment = 'is-IS=Slökkva á öllum atburðum';
+                ToolTip = 'Turns every line off and puts waiting event runs on hold.', Comment = 'is-IS=Slekkur á öllum línum og setur atburðarkeyrslur sem bíða í bið.';
+                Image = Stop;
+
+                trigger OnAction()
+                var
+                    Guard: Codeunit "Playbook Event Guard ori";
+                begin
+                    if not Confirm(TurnOffQst, false) then
+                        exit;
+                    Guard.TurnAllOff(CopyStr(CompanyName(), 1, 30));
+                    CurrPage.Update(false);
+                end;
+            }
+        }
+        area(Promoted)
+        {
+            actionref(Setup_Promoted; Setup) { }
+            actionref(Parameters_Promoted; Parameters) { }
+            actionref(Preview_Promoted; Preview) { }
+            actionref(JobQueueEntries_Promoted; JobQueueEntries) { }
+            actionref(JobQueueLog_Promoted; JobQueueLog) { }
+            actionref(TurnAllOff_Promoted; TurnAllOff) { }
+        }
+    }
+
+    var
+        FilterText: Text;
+        SettingsText: Text;
+        LastResultText: Text;
+        LastRunAt: DateTime;
+        HasSetup: Boolean;
+        AppMissingLbl: Label 'The app is missing', Comment = 'is-IS=Appið vantar';
+        NoPlaybookLbl: Label 'The playbook does not exist', Comment = 'is-IS=Keðjan er ekki til';
+        NoSampleErr: Label 'The event has no example to show yet.', Comment = 'is-IS=Atburðurinn hefur ekkert dæmi að sýna enn.';
+        TurnOffQst: Label 'Do you want to turn all events off?', Comment = 'is-IS=Viltu slökkva á öllum atburðum?';
+
+    trigger OnAfterGetRecord()
+    begin
+        UpdateComputed();
+    end;
+
+    trigger OnAfterGetCurrRecord()
+    begin
+        UpdateComputed();
+    end;
+
+    local procedure UpdateComputed()
+    var
+        Instance: Record "Playbook Instance ori";
+        Playbook: Record "Playbook ori";
+        EventMgt: Codeunit "Playbook Event Mgt ori";
+        RecRef: RecordRef;
+        BifrostEvent: Interface "Bifrost Event ori";
+        EventSetup: Interface "Bifrost Event Setup ori";
+    begin
+        FilterText := Rec."Table View";
+        SettingsText := '';
+        LastResultText := '';
+        LastRunAt := 0DT;
+        HasSetup := false;
+        if EventMgt.IsEventAvailable(Rec."Event Type") then begin
+            EventSetup := Rec."Event Type";
+            HasSetup := EventSetup.HasSetupPage(Rec.Code);
+            if HasSetup then
+                SettingsText := EventSetup.GetSummary(Rec.Code);
+            BifrostEvent := Rec."Event Type";
+            if (Rec."Table View" <> '') and (BifrostEvent.GetMainTableId(Rec.Code) <> 0) then begin
+                RecRef.Open(BifrostEvent.GetMainTableId(Rec.Code));
+                RecRef.SetView(Rec."Table View");
+                FilterText := RecRef.GetFilters();
+            end;
+        end else
+            if Rec."Event Type".AsInteger() <> 0 then
+                SettingsText := AppMissingLbl;
+        if (Rec."Playbook Code" <> '') and not Playbook.Get(Rec."Playbook Code") then
+            SettingsText := NoPlaybookLbl;
+        if Rec.Code = '' then
+            exit;
+        Instance.SetCurrentKey("Event Setup Code", "Started At");
+        Instance.SetRange("Event Setup Code", Rec.Code);
+        if Instance.FindLast() then begin
+            LastRunAt := Instance."Started At";
+            LastResultText := Format(Instance.Status);
+        end;
+    end;
+
+    local procedure EditFilter()
+    var
+        EventMgt: Codeunit "Playbook Event Mgt ori";
+        RecRef: RecordRef;
+        FilterBuilder: FilterPageBuilder;
+        BifrostEvent: Interface "Bifrost Event ori";
+        Name: Text;
+    begin
+        if not EventMgt.IsEventAvailable(Rec."Event Type") then
+            Error(AppMissingLbl);
+        BifrostEvent := Rec."Event Type";
+        if BifrostEvent.GetMainTableId(Rec.Code) = 0 then
+            exit;
+        RecRef.Open(BifrostEvent.GetMainTableId(Rec.Code));
+        Name := RecRef.Caption();
+        FilterBuilder.AddTable(Name, RecRef.Number());
+        if Rec."Table View" <> '' then
+            FilterBuilder.SetView(Name, Rec."Table View");
+        if not FilterBuilder.RunModal() then
+            exit;
+        Rec.Validate("Table View", CopyStr(FilterBuilder.GetView(Name, false), 1, MaxStrLen(Rec."Table View")));
+        CurrPage.SaveRecord();
+        UpdateComputed();
+    end;
+}

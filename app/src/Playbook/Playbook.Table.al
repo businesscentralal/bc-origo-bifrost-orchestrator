@@ -592,6 +592,7 @@ table 10035539 "Playbook ori"
     var
         JQEntry: Record "Job Queue Entry";
         JQParameter: Record "JQ Parameter ori";
+        EventChain: Codeunit "Playbook Event Chain ori";
     begin
         if DelaySeconds < 60 then
             DelaySeconds := 60;
@@ -609,6 +610,7 @@ table 10035539 "Playbook ori"
 
         JQParameter.Init();
         JQParameter.ID := JQEntry.ID;
+        JQParameter."Event Chain" := CopyStr(EventChain.CurrentAsText(), 1, MaxStrLen(JQParameter."Event Chain"));
         JQParameter."Language ID" := GlobalLanguage();
         if RequestData <> '' then
             JQParameter.SetRequestData(RequestData);
