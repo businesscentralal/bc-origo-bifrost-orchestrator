@@ -68,4 +68,14 @@ enum 10035624 "Transform Operation ori"
     {
         Caption = 'Join Lists', Comment = 'is-IS=Sameina lista';
     }
+    /// <summary>Writes a number as text with a .NET format string and a .NET culture name.</summary>
+    value(13; "Format Number")
+    {
+        Caption = 'Format Number', Comment = 'is-IS=Sníða tölu';
+    }
+    /// <summary>Writes a date, or a date with time in UTC, as text with a .NET format string and a .NET culture name.</summary>
+    value(14; "Format Date")
+    {
+        Caption = 'Format Date', Comment = 'is-IS=Sníða dagsetningu';
+    }
 }

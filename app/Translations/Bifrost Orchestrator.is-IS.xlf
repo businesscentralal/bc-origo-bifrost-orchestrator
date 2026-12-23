@@ -2044,9 +2044,9 @@
           <note from="Xliff Generator" annotates="general" priority="3">Table Playbook Transform ori - Property Caption</note>
         </trans-unit>
         <trans-unit id="Table 580399095 - Field 3716523614 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
-          <source>Specifies the constant, the text to replace, the second value, the precision, the property to add up, the fallback or the second list, depending on the operation.</source>
-          <target>Tilgreinir fastann, textann sem skipta á út, seinna gildið, nákvæmnina, eigindið sem leggja á saman, varagildið eða seinni listann, eftir aðgerð.</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=Tilgreinir fastann, textann sem skipta á út, seinna gildið, nákvæmnina, eigindið sem leggja á saman, varagildið eða seinni listann, eftir aðgerð.</note>
+          <source>Specifies the constant, the text to replace, the second value, the precision, the property to add up, the fallback, the second list or the format, depending on the operation. The format is a .NET format string, such as 0.00 or dd.MM.yyyy. It is not a Business Central format such as &lt;Day,2&gt;.&lt;Month,2&gt;.&lt;Year4&gt;.</source>
+          <target>Tilgreinir fastann, textann sem skipta á út, seinna gildið, nákvæmnina, eigindið sem leggja á saman, varagildið, seinni listann eða sniðið, eftir aðgerð. Sniðið er .NET-sniðstrengur, til dæmis 0.00 eða dd.MM.yyyy. Það er ekki Business Central-snið á borð við &lt;Day,2&gt;.&lt;Month,2&gt;.&lt;Year4&gt;.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Tilgreinir fastann, textann sem skipta á út, seinna gildið, nákvæmnina, eigindið sem leggja á saman, varagildið, seinni listann eða sniðið, eftir aðgerð. Sniðið er .NET-sniðstrengur, til dæmis 0.00 eða dd.MM.yyyy. Það er ekki Business Central-snið á borð við &lt;Day,2&gt;.&lt;Month,2&gt;.&lt;Year4&gt;.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Table Playbook Transform ori - Field Argument 1 - Property ToolTip</note>
         </trans-unit>
         <trans-unit id="Table 580399095 - Field 3716523614 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
@@ -2056,9 +2056,9 @@
           <note from="Xliff Generator" annotates="general" priority="3">Table Playbook Transform ori - Field Argument 1 - Property Caption</note>
         </trans-unit>
         <trans-unit id="Table 580399095 - Field 1803433763 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
-          <source>Specifies the replacement text, the rounding direction (=, &gt; or &lt;) or a third list, depending on the operation.</source>
-          <target>Tilgreinir nýja textann, stefnu námundunar (=, &gt; eða &lt;) eða þriðja listann, eftir aðgerð.</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=Tilgreinir nýja textann, stefnu námundunar (=, &gt; eða &lt;) eða þriðja listann, eftir aðgerð.</note>
+          <source>Specifies the replacement text, the rounding direction (=, &gt; or &lt;), a third list or the culture, depending on the operation. The culture is a .NET culture name, such as is-IS, or an @ reference to a culture name or a language code. Empty means neutral text.</source>
+          <target>Tilgreinir nýja textann, stefnu námundunar (=, &gt; eða &lt;), þriðja listann eða menningarheitið, eftir aðgerð. Menningarheitið er .NET-menningarheiti, til dæmis is-IS, eða @-tilvísun í menningarheiti eða tungumálakóða. Autt gefur hlutlausan texta.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Tilgreinir nýja textann, stefnu námundunar (=, &gt; eða &lt;), þriðja listann eða menningarheitið, eftir aðgerð. Menningarheitið er .NET-menningarheiti, til dæmis is-IS, eða @-tilvísun í menningarheiti eða tungumálakóða. Autt gefur hlutlausan texta.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Table Playbook Transform ori - Field Argument 2 - Property ToolTip</note>
         </trans-unit>
         <trans-unit id="Table 580399095 - Field 1803433763 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
@@ -2080,9 +2080,9 @@
           <note from="Xliff Generator" annotates="general" priority="3">Table Playbook Transform ori - Field Line No. - Property Caption</note>
         </trans-unit>
         <trans-unit id="Table 580399095 - Field 3108107879 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
-          <source>Specifies the operation applied to the source value.</source>
-          <target>Tilgreinir aðgerðina sem beitt er á upprunagildið.</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=Tilgreinir aðgerðina sem beitt er á upprunagildið.</note>
+          <source>Specifies the operation applied to the source value. Format Number and Format Date write text with a .NET format string in Argument 1 and a .NET culture name in Argument 2.</source>
+          <target>Tilgreinir aðgerðina sem beitt er á upprunagildið. Sníða tölu og Sníða dagsetningu skrifa texta með .NET-sniðstreng í viðfangi 1 og .NET-menningarheiti í viðfangi 2.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Tilgreinir aðgerðina sem beitt er á upprunagildið. Sníða tölu og Sníða dagsetningu skrifa texta með .NET-sniðstreng í viðfangi 1 og .NET-menningarheiti í viðfangi 2.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Table Playbook Transform ori - Field Operation - Property ToolTip</note>
         </trans-unit>
         <trans-unit id="Table 580399095 - Field 3108107879 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
@@ -5307,6 +5307,48 @@
           <note from="Developer" annotates="general" priority="2">%1 = step no, is-IS=Kveiktu aftur á Bóka eftir skref í skrefi %1, eða gerðu tengdu skrefin að skilaboðaskrefum.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit Playbook Effect Guard ori - NamedType NotMessageNextTxt</note>
         </trans-unit>
+        <trans-unit id="Codeunit 1127509453 - NamedType 2996009410" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Step %1: the import reads the result of ODBC.Query.Run, but nothing stops a truncated result. A partial import would look complete.</source>
+          <target>Skref %1: innlesturinn les niðurstöðu ODBC.Query.Run en ekkert stöðvar stytta niðurstöðu. Innlestur að hluta liti út eins og hann væri heill.</target>
+          <note from="Developer" annotates="general" priority="2">%1 = step no, is-IS=Skref %1: innlesturinn les niðurstöðu ODBC.Query.Run en ekkert stöðvar stytta niðurstöðu. Innlestur að hluta liti út eins og hann væri heill.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Playbook Effect Guard ori - NamedType OdbcNoTruncationGateMsg</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 1127509453 - NamedType 1037577012" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Step %1: set failOnTruncate to true, or add the Success condition truncated Equals false to every condition group.</source>
+          <target>Skref %1: stilltu failOnTruncate á true eða bættu árangursskilyrðinu truncated Equals false við hvern skilyrðahóp.</target>
+          <note from="Developer" annotates="general" priority="2">%1 = step no, is-IS=Skref %1: stilltu failOnTruncate á true eða bættu árangursskilyrðinu truncated Equals false við hvern skilyrðahóp.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Playbook Effect Guard ori - NamedType OdbcNoTruncationGateNextTxt</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 1127509453 - NamedType 3063299866" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Step %1 runs ODBC.Query.Run without output staged, so the response returns the rows. Playbook workspace and step log store responses, so the values would be persisted.</source>
+          <target>Skref %1 keyrir ODBC.Query.Run án output staged, svo svarið skilar línunum. Vinnusvæði og skrefaskrá geyma svör, svo gildin yrðu varðveitt.</target>
+          <note from="Developer" annotates="general" priority="2">%1 = step no, is-IS=Skref %1 keyrir ODBC.Query.Run án output staged, svo svarið skilar línunum. Vinnusvæði og skrefaskrá geyma svör, svo gildin yrðu varðveitt.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Playbook Effect Guard ori - NamedType OdbcNotStagedMsg</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 1127509453 - NamedType 837266924" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Step %1: set output to staged and pass the stagingId to the import step.</source>
+          <target>Skref %1: stilltu output á staged og sendu stagingId í innlestrarskrefið.</target>
+          <note from="Developer" annotates="general" priority="2">%1 = step no, is-IS=Skref %1: stilltu output á staged og sendu stagingId í innlestrarskrefið.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Playbook Effect Guard ori - NamedType OdbcNotStagedNextTxt</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 1127509453 - NamedType 3688531864" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Step %1 runs ODBC.Query.Run inside a paged block. The query cannot page, so every page would read the same rows.</source>
+          <target>Skref %1 keyrir ODBC.Query.Run innan síðaðrar blokkar. Fyrirspurnin styður ekki síðuskiptingu, svo hver síða læsi sömu línurnar.</target>
+          <note from="Developer" annotates="general" priority="2">%1 = step no, is-IS=Skref %1 keyrir ODBC.Query.Run innan síðaðrar blokkar. Fyrirspurnin styður ekki síðuskiptingu, svo hver síða læsi sömu línurnar.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Playbook Effect Guard ori - NamedType OdbcPagedMsg</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 1127509453 - NamedType 2065454734" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Move step %1 out of the paged block. Narrow the SELECT when the result is too large for one call.</source>
+          <target>Færðu skref %1 út úr síðuðu blokkinni. Þrengdu SELECT-setninguna ef niðurstaðan er of stór fyrir eitt kall.</target>
+          <note from="Developer" annotates="general" priority="2">%1 = step no, is-IS=Færðu skref %1 út úr síðuðu blokkinni. Þrengdu SELECT-setninguna ef niðurstaðan er of stór fyrir eitt kall.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Playbook Effect Guard ori - NamedType OdbcPagedNextTxt</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 1127509453 - NamedType 1323823508" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Step %1: %2 of ODBC.Query.Run is built at run time, so Verify cannot tell its value.</source>
+          <target>Skref %1: %2 í ODBC.Query.Run er byggt upp við keyrslu, svo Verify getur ekki sagt til um gildið.</target>
+          <note from="Developer" annotates="general" priority="2">%1 = step no, %2 = request parameter, is-IS=Skref %1: %2 í ODBC.Query.Run er byggt upp við keyrslu, svo Verify getur ekki sagt til um gildið.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Playbook Effect Guard ori - NamedType OdbcUnresolvedMsg</note>
+        </trans-unit>
         <trans-unit id="Codeunit 1127509453 - NamedType 1577587659" size-unit="char" translate="yes" xml:space="preserve">
           <source>Playbook %1 step %2 cannot run %3 under Omit Commit: the type commits on its own execute path, so it cannot be rolled back with the chain.</source>
           <target>Skref %2 í keðjunni %1 getur ekki keyrt %3 með Omit Commit: tegundin staðfestir sjálf breytingar sínar og því er ekki hægt að bakka henni með keðjunni.</target>
@@ -5781,6 +5823,12 @@
           <note from="Developer" annotates="general" priority="2">is-IS=stak listans er ekki hlutur.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit Playbook Transform Exec ori - NamedType NotObjectTxt</note>
         </trans-unit>
+        <trans-unit id="Codeunit 4053576474 - NamedType 2645298748" size-unit="char" translate="yes" xml:space="preserve">
+          <source>the value is not text.</source>
+          <target>gildið er ekki texti.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=gildið er ekki texti.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Playbook Transform Exec ori - NamedType NotTextTxt</note>
+        </trans-unit>
         <trans-unit id="Codeunit 4053576474 - NamedType 4257755693" size-unit="char" translate="yes" xml:space="preserve">
           <source>the value is null.</source>
           <target>gildið er null.</target>
@@ -5870,6 +5918,12 @@
           <target>Markslóð umbreytingar %1: stefna námundunar í viðfangi 2 verður að vera auð, =, &gt; eða &lt;.</target>
           <note from="Developer" annotates="general" priority="2">%1 = target path, is-IS=Markslóð umbreytingar %1: stefna námundunar í viðfangi 2 verður að vera auð, =, &gt; eða &lt;.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit Playbook Transform Verify ori - NamedType DirectionErr</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 3549054438 - NamedType 2440238100" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Transform target %1: %2</source>
+          <target>Markslóð umbreytingar %1: %2</target>
+          <note from="Developer" annotates="general" priority="2">%1 = target path, %2 = reason, is-IS=Markslóð umbreytingar %1: %2</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Playbook Transform Verify ori - NamedType FormatLineErr</note>
         </trans-unit>
         <trans-unit id="Codeunit 3549054438 - NamedType 2813568214" size-unit="char" translate="yes" xml:space="preserve">
           <source>A list operation needs a path to a list.</source>
@@ -8343,6 +8397,90 @@
           <note from="Developer" annotates="general" priority="2">%1 = Job Description, is-IS=✅ Prófunartilkynning fyrir: %1</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit Telegram Notif. ori - NamedType TestMessageLbl</note>
         </trans-unit>
+        <trans-unit id="Codeunit 395952045 - NamedType 4174649186" size-unit="char" translate="yes" xml:space="preserve">
+          <source>%1 is a Business Central format. Write a .NET format string instead, for example %2.</source>
+          <target>%1 er Business Central-snið. Skrifaðu .NET-sniðstreng í staðinn, til dæmis %2.</target>
+          <note from="Developer" annotates="general" priority="2">%1 = the format, %2 = a .NET format, is-IS=%1 er Business Central-snið. Skrifaðu .NET-sniðstreng í staðinn, til dæmis %2.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Transform Format ori - NamedType BusinessCentralFormatTxt</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 395952045 - NamedType 2812979497" size-unit="char" translate="yes" xml:space="preserve">
+          <source>%1 is not a supported .NET date format, for example dd.MM.yyyy or yyyy-MM-dd HH:mm. Put other text in quotes.</source>
+          <target>%1 er ekki stutt .NET-dagsetningarsnið, til dæmis dd.MM.yyyy eða yyyy-MM-dd HH:mm. Settu annan texta í gæsalappir.</target>
+          <note from="Developer" annotates="general" priority="2">%1 = the format, is-IS=%1 er ekki stutt .NET-dagsetningarsnið, til dæmis dd.MM.yyyy eða yyyy-MM-dd HH:mm. Settu annan texta í gæsalappir.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Transform Format ori - NamedType DateFormatTxt</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 395952045 - NamedType 3258464436" size-unit="char" translate="yes" xml:space="preserve">
+          <source>a .NET date format needs at least two characters, for example dd or MM.</source>
+          <target>.NET-dagsetningarsnið þarf að minnsta kosti tvo stafi, til dæmis dd eða MM.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=.NET-dagsetningarsnið þarf að minnsta kosti tvo stafi, til dæmis dd eða MM.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Transform Format ori - NamedType DateSingleLetterTxt</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 395952045 - NamedType 44962819" size-unit="char" translate="yes" xml:space="preserve">
+          <source>the value is an empty date.</source>
+          <target>gildið er auð dagsetning.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=gildið er auð dagsetning.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Transform Format ori - NamedType EmptyDateTxt</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 395952045 - NamedType 3714006762" size-unit="char" translate="yes" xml:space="preserve">
+          <source>the value is empty.</source>
+          <target>gildið er autt.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=gildið er autt.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Transform Format ori - NamedType EmptyValueTxt</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 395952045 - NamedType 1176457376" size-unit="char" translate="yes" xml:space="preserve">
+          <source>the format must not hold { or }.</source>
+          <target>sniðið má ekki innihalda { eða }.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=sniðið má ekki innihalda { eða }.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Transform Format ori - NamedType FormatBraceTxt</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 395952045 - NamedType 3380375266" size-unit="char" translate="yes" xml:space="preserve">
+          <source>the .NET format in Argument 1 is missing.</source>
+          <target>.NET-sniðið í viðfangi 1 vantar.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=.NET-sniðið í viðfangi 1 vantar.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Transform Format ori - NamedType FormatEmptyTxt</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 395952045 - NamedType 813704372" size-unit="char" translate="yes" xml:space="preserve">
+          <source>the format in Argument 1 must be a constant .NET format string, not an @ reference.</source>
+          <target>sniðið í viðfangi 1 verður að vera fastur .NET-sniðstrengur, ekki @-tilvísun.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=sniðið í viðfangi 1 verður að vera fastur .NET-sniðstrengur, ekki @-tilvísun.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Transform Format ori - NamedType FormatReferenceTxt</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 395952045 - NamedType 1117969809" size-unit="char" translate="yes" xml:space="preserve">
+          <source>the locale %1 is a Business Central language code. Write the .NET culture name %2 instead.</source>
+          <target>%1 er tungumálakóði í Business Central. Skrifaðu .NET-menningarheitið %2 í staðinn.</target>
+          <note from="Developer" annotates="general" priority="2">%1 = language code, %2 = culture name, is-IS=%1 er tungumálakóði í Business Central. Skrifaðu .NET-menningarheitið %2 í staðinn.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Transform Format ori - NamedType LocaleIsCodeTxt</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 395952045 - NamedType 1136491564" size-unit="char" translate="yes" xml:space="preserve">
+          <source>the locale %1 is not a .NET culture name that Business Central knows, for example is-IS.</source>
+          <target>%1 er ekki .NET-menningarheiti sem Business Central þekkir, til dæmis is-IS.</target>
+          <note from="Developer" annotates="general" priority="2">%1 = locale, is-IS=%1 er ekki .NET-menningarheiti sem Business Central þekkir, til dæmis is-IS.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Transform Format ori - NamedType LocaleUnknownTxt</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 395952045 - NamedType 3495953123" size-unit="char" translate="yes" xml:space="preserve">
+          <source>the value is not a date such as 2026-02-28 or a date with time such as 2026-02-28T13:05:09Z.</source>
+          <target>gildið er ekki dagsetning á borð við 2026-02-28 eða dagsetning með tíma á borð við 2026-02-28T13:05:09Z.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=gildið er ekki dagsetning á borð við 2026-02-28 eða dagsetning með tíma á borð við 2026-02-28T13:05:09Z.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Transform Format ori - NamedType NotDateTxt</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 395952045 - NamedType 2822327948" size-unit="char" translate="yes" xml:space="preserve">
+          <source>%1 is not a supported .NET number format, for example 0.00 or %2. Put other text in quotes.</source>
+          <target>%1 er ekki stutt .NET-talnasnið, til dæmis 0.00 eða %2. Settu annan texta í gæsalappir.</target>
+          <note from="Developer" annotates="general" priority="2">%1 = the format, %2 = a .NET format, is-IS=%1 er ekki stutt .NET-talnasnið, til dæmis 0.00 eða %2. Settu annan texta í gæsalappir.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Transform Format ori - NamedType NumberFormatTxt</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 395952045 - NamedType 2652880204" size-unit="char" translate="yes" xml:space="preserve">
+          <source>%1 is not a supported .NET number format. Write N or F with the number of decimals, for example N2 or F0.</source>
+          <target>%1 er ekki stutt .NET-talnasnið. Skrifaðu N eða F með fjölda aukastafa, til dæmis N2 eða F0.</target>
+          <note from="Developer" annotates="general" priority="2">%1 = the format, is-IS=%1 er ekki stutt .NET-talnasnið. Skrifaðu N eða F með fjölda aukastafa, til dæmis N2 eða F0.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Transform Format ori - NamedType StandardNumberTxt</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 395952045 - NamedType 2871191936" size-unit="char" translate="yes" xml:space="preserve">
+          <source>the format writes the time, but the value is a date without time.</source>
+          <target>sniðið skrifar tíma, en gildið er dagsetning án tíma.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=sniðið skrifar tíma, en gildið er dagsetning án tíma.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Transform Format ori - NamedType TimeWithoutSourceTxt</note>
+        </trans-unit>
         <trans-unit id="Codeunit 4247402998 - NamedType 1601752995" size-unit="char" translate="yes" xml:space="preserve">
           <source>Preview the previous runs of a playbook</source>
           <target>Forskoða fyrri keyrslur verkáætlunar</target>
@@ -10016,6 +10154,12 @@
           <target>Reitaumbreytingar</target>
           <note from="Developer" annotates="general" priority="2">is-IS=Reitaumbreytingar</note>
           <note from="Xliff Generator" annotates="general" priority="3">Page Playbook Transforms ori - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Page 2155707330 - NamedType 2938167258" size-unit="char" translate="yes" xml:space="preserve">
+          <source>%1: %2</source>
+          <target>%1: %2</target>
+          <note from="Developer" annotates="general" priority="2">%1 = field caption, %2 = reason, is-IS=%1: %2</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Page Playbook Transforms ori - NamedType ArgumentErr</note>
         </trans-unit>
         <trans-unit id="Page 2155707330 - NamedType 3847712132" size-unit="char" translate="yes" xml:space="preserve">
           <source>The Round direction in Argument 2 must be empty, =, &gt; or &lt;.</source>
@@ -14571,6 +14715,36 @@
           <note from="Developer" annotates="general" priority="2">is-IS=Skrif takmörkuð af Bifröst</note>
           <note from="Xliff Generator" annotates="general" priority="3">Page Table Data Permissions ori - Control WriteRestricted - Property Caption</note>
         </trans-unit>
+        <trans-unit id="Page 454000961 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Cultures</source>
+          <target>Menningarheiti</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Menningarheiti</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Page Transform Cultures ori - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Page 454000961 - Control 1895089100 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Specifies the .NET culture name, for example is-IS, that is stored on the mapping line.</source>
+          <target>Tilgreinir .NET-menningarheitið, til dæmis is-IS, sem er vistað á vörpunarlínunni.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Tilgreinir .NET-menningarheitið, til dæmis is-IS, sem er vistað á vörpunarlínunni.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Page Transform Cultures ori - Control Language Tag - Property ToolTip</note>
+        </trans-unit>
+        <trans-unit id="Page 454000961 - Control 1895089100 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Culture</source>
+          <target>Menningarheiti</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Menningarheiti</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Page Transform Cultures ori - Control Language Tag - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Page 454000961 - Control 2961552353 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Specifies the name of the language and region.</source>
+          <target>Tilgreinir heiti tungumálsins og svæðisins.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Tilgreinir heiti tungumálsins og svæðisins.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Page Transform Cultures ori - Control Name - Property ToolTip</note>
+        </trans-unit>
+        <trans-unit id="Page 454000961 - Control 2961552353 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Name</source>
+          <target>Heiti</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Heiti</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Page Transform Cultures ori - Control Name - Property Caption</note>
+        </trans-unit>
         <trans-unit id="Page 2896477137 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
           <source>Validated Fields</source>
           <target>Sannvottaðir reitir</target>
@@ -15524,6 +15698,18 @@
           <target>Sjálfgefið gildi</target>
           <note from="Developer" annotates="general" priority="2">is-IS=Sjálfgefið gildi</note>
           <note from="Xliff Generator" annotates="general" priority="3">Enum Transform Operation ori - EnumValue Default - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Enum 2268432847 - EnumValue 695190193 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Format Date</source>
+          <target>Sníða dagsetningu</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Sníða dagsetningu</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Enum Transform Operation ori - EnumValue Format Date - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Enum 2268432847 - EnumValue 2559262492 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Format Number</source>
+          <target>Sníða tölu</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Sníða tölu</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Enum Transform Operation ori - EnumValue Format Number - Property Caption</note>
         </trans-unit>
         <trans-unit id="Enum 2268432847 - EnumValue 3410006141 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
           <source>Join Lists</source>
