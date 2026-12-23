@@ -6533,8 +6533,8 @@
         </trans-unit>
         <trans-unit id="Codeunit 3840539772 - NamedType 3103867724" size-unit="char" translate="yes" xml:space="preserve">
           <source>a property name is not a valid XML name.</source>
-          <target>heiti á eigind er ekki gilt XML heiti.</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=heiti á eigind er ekki gilt XML heiti.</note>
+          <target>heiti á eigindi er ekki gilt XML heiti.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=heiti á eigindi er ekki gilt XML heiti.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit Playbook XML ori - NamedType PropertyNameTxt</note>
         </trans-unit>
         <trans-unit id="Codeunit 3840539772 - NamedType 99881241" size-unit="char" translate="yes" xml:space="preserve">
@@ -6569,8 +6569,8 @@
         </trans-unit>
         <trans-unit id="Codeunit 3840539772 - NamedType 4293320268" size-unit="char" translate="yes" xml:space="preserve">
           <source>the content has more than %1 nested levels.</source>
-          <target>innihaldið hefur fleiri en %1 stig hvert innan í öðru.</target>
-          <note from="Developer" annotates="general" priority="2">%1 = largest number of levels, is-IS=innihaldið hefur fleiri en %1 stig hvert innan í öðru.</note>
+          <target>innihaldið er hreiðrað dýpra en %1 stig.</target>
+          <note from="Developer" annotates="general" priority="2">%1 = largest number of levels, is-IS=innihaldið er hreiðrað dýpra en %1 stig.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit Playbook XML ori - NamedType TooDeepTxt</note>
         </trans-unit>
         <trans-unit id="Codeunit 3840539772 - NamedType 3224669418" size-unit="char" translate="yes" xml:space="preserve">

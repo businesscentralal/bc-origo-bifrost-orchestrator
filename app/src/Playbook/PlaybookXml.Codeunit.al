@@ -726,7 +726,7 @@ codeunit 10035499 "Playbook XML ori"
         NullTxt: Label 'the value is null.', Comment = 'is-IS=gildið er null.';
         EmptyTxt: Label 'the text is empty.', Comment = 'is-IS=textinn er auður.';
         TooLongTxt: Label 'the XML text is longer than %1 characters.', Comment = '%1 = largest number of characters, is-IS=XML textinn er lengri en %1 stafir.';
-        TooDeepTxt: Label 'the content has more than %1 nested levels.', Comment = '%1 = largest number of levels, is-IS=innihaldið hefur fleiri en %1 stig hvert innan í öðru.';
+        TooDeepTxt: Label 'the content has more than %1 nested levels.', Comment = '%1 = largest number of levels, is-IS=innihaldið er hreiðrað dýpra en %1 stig.';
         DocumentTypeTxt: Label 'the XML has a document type definition (DTD), which is not allowed.', Comment = 'is-IS=XML textinn hefur skjalgerðarlýsingu (DTD), sem er ekki leyfð.';
         InvalidXmlTxt: Label 'the text is not valid XML.', Comment = 'is-IS=textinn er ekki gilt XML.';
         ConversionTxt: Label 'the content cannot be converted.', Comment = 'is-IS=ekki er hægt að umbreyta innihaldinu.';
@@ -739,7 +739,7 @@ codeunit 10035499 "Playbook XML ori"
         ReservedArgumentTxt: Label 'Argument 2 must be empty.', Comment = 'is-IS=viðfang 2 verður að vera autt.';
         ListSourceTxt: Label 'the value is a list. Write XML needs the content of the outer element.', Comment = 'is-IS=gildið er listi. Ritun XML þarf innihald ystu einingarinnar.';
         NestedListTxt: Label 'a list holds another list.', Comment = 'is-IS=listi inniheldur annan lista.';
-        PropertyNameTxt: Label 'a property name is not a valid XML name.', Comment = 'is-IS=heiti á eigind er ekki gilt XML heiti.';
+        PropertyNameTxt: Label 'a property name is not a valid XML name.', Comment = 'is-IS=heiti á eigindi er ekki gilt XML heiti.';
         PrefixTxt: Label 'a namespace prefix is not declared.', Comment = 'is-IS=forskeyti nafnrýmis er ekki skilgreint.';
         SameAttributeTxt: Label 'an element has the same attribute twice, with different prefixes.', Comment = 'is-IS=eining hefur sama eigindið tvisvar, með ólíkum forskeytum.';
         AttributesTxt: Label '_attr must be an object with plain values.', Comment = 'is-IS=_attr verður að vera hlutur með stökum gildum.';
