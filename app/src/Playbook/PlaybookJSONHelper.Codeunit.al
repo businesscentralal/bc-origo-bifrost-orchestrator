@@ -579,6 +579,36 @@ codeunit 10035546 "Playbook JSON Helper ori"
         exit(StrSubstNo(NoReasonErr, StepNo));
     end;
 
+    /// <summary>
+    /// The Done paths that no answer has had so far (issue #430): the paths missing in this answer, and for a later
+    /// answer only those that were already missing. An answer that is not JSON has none of the paths.
+    /// </summary>
+    /// <param name="ResponseJson">The answer; empty when it is not JSON.</param>
+    /// <param name="Step">The step that tries again.</param>
+    /// <param name="FirstAnswer">True for the first answer of the step.</param>
+    /// <param name="MissingSoFar">The paths missing in every earlier answer.</param>
+    procedure KeepMissingPaths(ResponseJson: JsonObject; Step: Record "Playbook Step ori"; FirstAnswer: Boolean; MissingSoFar: JsonArray) Missing: JsonArray
+    var
+        Condition: Record "Playbook Condition ori";
+        PathToken: JsonToken;
+        Earlier: List of [Text];
+        Paths: List of [Text];
+    begin
+        foreach PathToken in MissingSoFar do
+            Earlier.Add(PathToken.AsValue().AsText());
+        Condition.SetLoadFields(Path);
+        Condition.FilterForStep(Step."Playbook Code", Step."Step No.", "Playbook Cond. Type ori"::Done);
+        if Condition.FindSet() then
+            repeat
+                if FirstAnswer or Earlier.Contains(Condition.Path) then
+                    if not Paths.Contains(Condition.Path) then
+                        if not ResolveJsonPath(ResponseJson, Condition.Path, PathToken) then begin
+                            Paths.Add(Condition.Path);
+                            Missing.Add(Condition.Path);
+                        end;
+            until Condition.Next() = 0;
+    end;
+
     local procedure OperatorToText(Operator: Enum "Playbook Cond. Operator ori"): Text
     begin
         exit(Operator.Names().Get(Operator.Ordinals().IndexOf(Operator.AsInteger())));

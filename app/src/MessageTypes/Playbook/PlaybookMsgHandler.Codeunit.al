@@ -29,12 +29,15 @@ codeunit 10035552 "Playbook Msg Handler ori"
         RunScope: Codeunit "Playbook Run Scope ori";
         Workspace: Codeunit "Playbook Workspace ori";
         Verify: Codeunit "Playbook Verify ori";
+        WaitMgt: Codeunit "Playbook Wait Mgt ori";
         InitialRequest: BigText;
         FinalResponse: BigText;
         RequestJson: JsonObject;
         ResponseJson: JsonObject;
         InitialRequestToken: JsonToken;
         InstanceId: Guid;
+        RefusalText: Text;
+        NextStepText: Text;
     begin
         RequestJson := Argument.GetRequestJson();
         GetPlaybook(Argument, RequestJson, Playbook);
@@ -42,6 +45,13 @@ codeunit 10035552 "Playbook Msg Handler ori"
         // A playbook that does not verify is not started: errors always refuse, warnings unless ignoreWarnings is true.
         if Verify.RefuseIfUnsafe(Argument, Playbook.Code, GetJsonBool(RequestJson, 'ignoreWarnings')) then
             exit;
+
+        // #430: a run that cannot wait is refused before step 1.
+        RefusalText := WaitMgt.GetStartRefusal(Playbook.Code, Workspace.IsInsideStep(), NextStepText);
+        if RefusalText <> '' then begin
+            Argument.RespondWithError("Bifrost Error Code ori"::PreconditionFailed, RefusalText, 'playbookCode', Playbook.Code, '', NextStepText);
+            exit;
+        end;
 
         if RequestJson.Get('initialRequest', InitialRequestToken) then
             InitialRequest.AddText(Format(InitialRequestToken));
@@ -59,7 +69,7 @@ codeunit 10035552 "Playbook Msg Handler ori"
             InstanceId := RunScope.GetInstanceId();
         end;
 
-        Instance.SetLoadFields(Status, "Steps Executed", "Steps Failed", "Items Processed");
+        Instance.SetLoadFields(Status, "Steps Executed", "Steps Failed", "Items Processed", "Attempt No.", "Next Attempt At");
         Instance.Get(InstanceId);
 
         ResponseJson.Add('status', 'Success');
@@ -71,6 +81,10 @@ codeunit 10035552 "Playbook Msg Handler ori"
         ResponseJson.Add('stepsExecuted', Instance."Steps Executed");
         ResponseJson.Add('stepsFailed', Instance."Steps Failed");
         ResponseJson.Add('itemsProcessed', Instance."Items Processed");
+        if Instance.Status = Instance.Status::Waiting then begin
+            ResponseJson.Add('attempt', Instance."Attempt No.");
+            ResponseJson.Add('nextAttemptAt', Instance."Next Attempt At");
+        end;
         Argument.SetResponseJson(ResponseJson);
     end;
 
@@ -82,14 +96,19 @@ codeunit 10035552 "Playbook Msg Handler ori"
     var
         Instance: Record "Playbook Instance ori";
         Workspace: Codeunit "Playbook Workspace ori";
+        WaitMgt: Codeunit "Playbook Wait Mgt ori";
         ResponseJson: JsonObject;
         InstanceIdValue: JsonValue;
         InstanceId: Guid;
         ErrorText: Text;
     begin
         ErrorText := GetLastErrorText();
-        if not RunScope.IsLockErrorCode(GetLastErrorCode()) then
+        if not RunScope.IsLockErrorCode(GetLastErrorCode()) then begin
+            // #430: a run that has saved itself is closed, so that nothing continues it after this error.
+            if WaitMgt.IsSaved(RunScope.GetInstanceId()) then
+                RunScope.CloseFailedRun(ErrorText);
             Error(ErrorText);
+        end;
 
         RunScope.CloseFailedRun(ErrorText);
         InstanceId := RunScope.GetInstanceId();

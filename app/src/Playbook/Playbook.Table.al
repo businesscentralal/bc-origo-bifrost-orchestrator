@@ -75,7 +75,9 @@ table 10035539 "Playbook ori"
         PlaybookStep: Record "Playbook Step ori";
         PlaybookCondition: Record "Playbook Condition ori";
         PlaybookTransform: Record "Playbook Transform ori";
+        WaitMgt: Codeunit "Playbook Wait Mgt ori";
     begin
+        WaitMgt.CancelForDeletedPlaybook(Code);
         PlaybookStep.SetRange("Playbook Code", Code);
         PlaybookStep.DeleteAll(true);
         PlaybookCondition.SetRange("Playbook Code", Code);

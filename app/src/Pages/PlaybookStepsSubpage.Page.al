@@ -108,6 +108,20 @@ page 10035553 "Playbook Steps Subpage ori"
                 {
                     ApplicationArea = All;
                 }
+                field("Retry Until Done"; Rec."Retry Until Done")
+                {
+                    ApplicationArea = All;
+                }
+                field("Retry Every (Minutes)"; Rec."Retry Every (Minutes)")
+                {
+                    ApplicationArea = All;
+                    Editable = Rec."Retry Until Done";
+                }
+                field("Max Attempts"; Rec."Max Attempts")
+                {
+                    ApplicationArea = All;
+                    Editable = Rec."Retry Until Done";
+                }
                 field(Disabled; Rec.Disabled)
                 {
                     ApplicationArea = All;

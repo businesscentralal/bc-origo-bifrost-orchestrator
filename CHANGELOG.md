@@ -1,5 +1,14 @@
 # Changelog
 
+## Unreleased — #430 (Playbook step: try again until a condition is met)
+- A step can be tried again every X minutes, at most Y times, until its new `Done` conditions are true. Between attempts the run is saved with status `Waiting`; the job queue continues it as the same user, in the same language and with the same results. Only the waiting step runs again.
+- A dispatch failure, an unresolved reference or an error answer takes the error path at once. Used-up attempts (or 7 days) fail the step with that reason and the last answer; a Done path that no answer had is named.
+- Every attempt is claimed and committed before the call. If the session dies during the call, the job already booked by the user of the run repeats only the waiting step, once the claiming session no longer exists. A run that dies after the step had finished becomes Failed. The orchestrator job looks after runs whose job is gone.
+- Limits: 1 to 1440 minutes, 2 to 1000 attempts, at most 7 days. Only a single Message step that is safe to repeat (effect read, or idempotent write). Verify reports nine new finding codes (`Retry...`, `DoneConditionWithoutRetry`); the runner refuses the same problems, and a caller who cannot create job queue entries, before step 1.
+- Playbook Execution Log and detail: attempts, next attempt and **Stop Waiting Run**. `Orchestrator.Playbook.Run` answers `playbookStatus` `Waiting` with `attempt` and `nextAttemptAt`. No new message type.
+- New objects: table 10035510 `Playbook Wait ori` (CustomerContent, shown on no page, deleted when the run ends), enum 10035510 `Playbook Wait Phase ori`, codeunits 10035510 `Playbook Wait Mgt ori`, 10035511 `Playbook Wait Job ori`, 10035512 `Playbook Retry Verify ori`. New fields: `Playbook Step ori` 150-152, `Playbook Instance ori` 80-82. New enum values: `Playbook Cond. Type ori` 3 Done, `Playbook Inst. Status ori` 5 Waiting. Existing playbooks are unchanged.
+- Runner: the two `Run` overloads share one step loop. Tests are in codeunit 96414; fixture 96491 can be scripted.
+
 ## Unreleased — #428 (Playbook Transform: calculate on JSON, default value and join lists)
 - `Transform Operation ori`: new values 5 Add, 6 Subtract, 7 Multiply, 8 Round, 9 Sum, 10 Count, 11 Default, 12 Join Lists. No new object IDs and no new fields; existing playbooks, exports and imports are unchanged.
 - A later mapping reads an earlier target with `@_row.<path>`; plain paths still read the input. Verify checks the new operations (`TransformArgumentMissing`, `TransformArgumentInvalid`, `TransformPrecisionInvalid`, `TransformDirectionInvalid`, `TransformNotAList`, `TransformSourceUnknown`).

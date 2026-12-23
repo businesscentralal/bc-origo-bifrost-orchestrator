@@ -5,6 +5,51 @@ using Origo.Bifrost;
 /// <summary>A read-only nested response contract for issue #194; no provider is called.</summary>
 codeunit 96491 "Condition Response Msg ori" implements "Msg Interface ori", "Msg Contract ori"
 {
+    // #430: one instance per session, so a test can script the answers of one step. Unscripted it answers as before.
+    SingleInstance = true;
+
+    var
+        ScriptedAnswers: List of [Text];
+        CallsByStep: Dictionary of [Text, Integer];
+        ScriptedStep: Text;
+        ScriptedEffect: Text;
+        LastLanguageId: Integer;
+        ScriptedErrorErr: Label 'Scripted failure', Locked = true;
+        RaiseTok: Label 'RAISE', Locked = true;
+
+    /// <summary>Scripts the answers of the step whose request has this value in "step"; RAISE raises an error. The last answer repeats.</summary>
+    procedure Script(StepKey: Text; Answers: List of [Text])
+    begin
+        ScriptedStep := StepKey;
+        ScriptedAnswers := Answers;
+        Clear(CallsByStep);
+    end;
+
+    /// <summary>Overrides the effect contract as JSON; an empty text restores the default, and NONE declares no effect.</summary>
+    procedure ScriptEffect(NewEffect: Text)
+    begin
+        ScriptedEffect := NewEffect;
+    end;
+
+    /// <summary>Returns the fixture to its constant answer.</summary>
+    procedure ResetScript()
+    begin
+        ClearAll();
+    end;
+
+    /// <summary>How often the step with this key was called since Script.</summary>
+    procedure Calls(StepKey: Text): Integer
+    begin
+        if CallsByStep.ContainsKey(StepKey) then
+            exit(CallsByStep.Get(StepKey));
+    end;
+
+    /// <summary>The language of the last call.</summary>
+    procedure LastLanguage(): Integer
+    begin
+        exit(LastLanguageId);
+    end;
+
     /// <summary>The fixture is always available in the test app.</summary>
     procedure IsEnabled(): Boolean
     begin
@@ -34,8 +79,28 @@ codeunit 96491 "Condition Response Msg ori" implements "Msg Interface ori", "Msg
     procedure ExecuteBifrostTask(var Argument: Record "Message Argument ori")
     var
         Response: JsonObject;
+        Request: JsonObject;
+        StepKey: Text;
+        Answer: Text;
     begin
         Argument.AssertIsLicensed();
+        LastLanguageId := GlobalLanguage();
+        if ScriptedStep <> '' then begin
+            Request := Argument.GetRequestJson();
+            if Request.Contains('step') then
+                StepKey := Request.GetText('step');
+            CallsByStep.Set(StepKey, Calls(StepKey) + 1);
+            if StepKey = ScriptedStep then begin
+                Answer := ScriptedAnswers.Get(1);
+                if ScriptedAnswers.Count() > 1 then
+                    ScriptedAnswers.RemoveAt(1);
+                if Answer = RaiseTok then
+                    Error(ScriptedErrorErr);
+                Response.ReadFrom(Answer);
+                Argument.SetResponseJson(Response);
+                exit;
+            end;
+        end;
         Response.ReadFrom('{"status":"Success","result":{"valid":true,"temporary":false},"totals":[{"group":{},"Amount":1}],"primaryKey":{"LineNo_":10000}}');
         Argument.SetResponseJson(Response);
     end;
@@ -69,6 +134,10 @@ codeunit 96491 "Condition Response Msg ori" implements "Msg Interface ori", "Msg
     /// <returns>True; the fixture is read-only.</returns>
     procedure GetEffect(var Effect: JsonObject): Boolean
     begin
+        if ScriptedEffect = 'NONE' then
+            exit(false);
+        if ScriptedEffect <> '' then
+            exit(Effect.ReadFrom(ScriptedEffect));
         Effect.Add('effect', 'read');
         Effect.Add('changes', 'Returns deterministic test data; no business records change.');
         Effect.Add('idempotent', true);

@@ -51,6 +51,24 @@ page 10035549 "Playbook Instance Card ori"
                     ToolTip = 'Specifies the total execution time.', Comment = 'is-IS=Tilgreinir heildartíma keyrslu.';
                 }
             }
+            group(Waiting)
+            {
+                Caption = 'Attempts', Comment = 'is-IS=Tilraunir';
+                Visible = Rec."Attempt No." > 0;
+
+                field("Waiting Step No."; Rec."Waiting Step No.")
+                {
+                    ApplicationArea = All;
+                }
+                field("Attempt No."; Rec."Attempt No.")
+                {
+                    ApplicationArea = All;
+                }
+                field("Next Attempt At"; Rec."Next Attempt At")
+                {
+                    ApplicationArea = All;
+                }
+            }
             group(Counters)
             {
                 Caption = 'Counters', Comment = 'is-IS=Teljarar';
@@ -101,4 +119,42 @@ page 10035549 "Playbook Instance Card ori"
         }
     }
 
+    actions
+    {
+        area(Processing)
+        {
+            action(StopRun)
+            {
+                ApplicationArea = All;
+                Caption = 'Stop Waiting Run', Comment = 'is-IS=Stöðva keyrslu sem bíður';
+                ToolTip = 'Stops a run that waits for its next attempt. Its job is removed, no more steps are run and the status becomes Cancelled. An attempt that is being made finishes its call.', Comment = 'is-IS=Stöðvar keyrslu sem bíður eftir næstu tilraun. Verk hennar er fjarlægt, engin fleiri skref eru keyrð og staðan verður Hætt við. Tilraun sem stendur yfir klárar kall sitt.';
+                Image = Stop;
+                AccessByPermission = tabledata "Playbook Instance ori" = M;
+                Enabled = CanStopRun;
+
+                trigger OnAction()
+                var
+                    WaitMgt: Codeunit "Playbook Wait Mgt ori";
+                begin
+                    if not Confirm(StopQst) then
+                        exit;
+                    WaitMgt.Stop(Rec.ID);
+                    CurrPage.Update(false);
+                end;
+            }
+        }
+        area(Promoted)
+        {
+            actionref(StopRun_Promoted; StopRun) { }
+        }
+    }
+
+    var
+        CanStopRun: Boolean;
+        StopQst: Label 'Stop this waiting run? No more steps are run, and the run cannot be continued.', Comment = 'is-IS=Stöðva þessa keyrslu sem bíður? Engin fleiri skref eru keyrð og ekki er hægt að halda henni áfram.';
+
+    trigger OnAfterGetCurrRecord()
+    begin
+        CanStopRun := (Rec."Attempt No." > 0) and (Rec.Status in [Rec.Status::Waiting, Rec.Status::Running]);
+    end;
 }
