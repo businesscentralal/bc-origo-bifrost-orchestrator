@@ -37,6 +37,7 @@ codeunit 10035547 "Playbook Runner ori"
         GroupRolledBackTok: Label 'Rolled back: step %1 failed for this item, so the writes of this step for the item were undone.', Comment = '%1 = failed step no, is-IS=Bakkað: skref %1 mistókst fyrir þennan hlut, svo breytingar þessa skrefs fyrir hlutinn voru afturkallaðar.';
         GroupNotRunTok: Label 'Not run: step %1 failed for this item.', Comment = '%1 = failed step no, is-IS=Ekki keyrt: skref %1 mistókst fyrir þennan hlut.';
         GroupInPagedBlockErr: Label 'Step %1 has Commit After Step off inside a paged block. Groups inside paged blocks are not supported; turn Commit After Step back on or move the steps out of the block.', Comment = '%1 = step no, is-IS=Skref %1 er með slökkt á Bóka eftir skref innan síðaðrar blokkar. Hópar innan síðaðra blokka eru ekki studdir; kveiktu aftur á Bóka eftir skref eða færðu skrefin út úr blokkinni.';
+        PagedWithoutTotalErr: Label 'Step %1 cannot read %2 in pages: the answer has no whole number in noOfRecords, so the playbook cannot know that it has read everything.', Comment = '%1 = step no, %2 = message type, is-IS=Skref %1 getur ekki lesið %2 í síðum: svarið er ekki með heila tölu í noOfRecords, svo keðjan getur ekki vitað hvort hún hefur lesið allt.';
         PerItemResults: Dictionary of [Text, Boolean];
         PageItemOffset: Integer;
         CurrentPageNo: Integer;
@@ -772,6 +773,12 @@ codeunit 10035547 "Playbook Runner ori"
                 if ResponseJson.ReadFrom(PageResponseText) then
                     PageSuccess := JsonHelper.EvaluateConditionSet(ResponseJson, PagedStep."Playbook Code",
                         PagedStep."Step No.", "Playbook Cond. Type ori"::Success);
+            // One check for the normal and the @preview dispatch, before the page is logged and any downstream step runs.
+            if PageSuccess then
+                if not TryGetRecordTotal(PageResponseText, TotalRecords) then begin
+                    PageSuccess := false;
+                    PageErrorText := StrSubstNo(PagedWithoutTotalErr, PagedStep."Step No.", PagedStep."Message Type");
+                end;
             if (PageErrorText = '') and not PageSuccess then
                 JsonHelper.IsErrorResponse(PageResponseText, PageErrorText);
             LastResponseText := PageResponseText;
@@ -806,13 +813,6 @@ codeunit 10035547 "Playbook Runner ori"
             if not PageSuccess then begin
                 StepSuccess := false;
                 exit;
-            end;
-
-            // Get total record count from response
-            TotalRecords := 0;
-            if ResponseStore.ContainsKey(PagedStep."Step No.") then begin
-                ResponseJson := ResponseStore.Get(PagedStep."Step No.");
-                TotalRecords := GetIntFromJson(ResponseJson, 'noOfRecords');
             end;
 
             // Execute downstream chain
@@ -867,14 +867,38 @@ codeunit 10035547 "Playbook Runner ori"
         exit(StrSubstNo(RunFailedAtStepErr, StepNo, StepErrorText));
     end;
 
-    local procedure GetIntFromJson(JObj: JsonObject; FieldName: Text): Integer
+    /// <summary>
+    /// Reads the total a paged answer returns in noOfRecords. Without it the run cannot know that it has read everything.
+    /// </summary>
+    /// <param name="ResponseText">The answer for the current page.</param>
+    /// <param name="TotalRecords">Receives the total, or 0 when the answer has none.</param>
+    /// <returns>True when noOfRecords is a whole number, as a number or as text, from 0 to the largest Integer.</returns>
+    local procedure TryGetRecordTotal(ResponseText: Text; var TotalRecords: Integer): Boolean
     var
-        Token: JsonToken;
+        ResponseJson: JsonObject;
+        TotalToken: JsonToken;
+        TotalText: Text;
+        TotalValue: Decimal;
     begin
-        if JObj.Get(FieldName, Token) then
-            if Token.IsValue() then
-                exit(Token.AsValue().AsInteger());
-        exit(0);
+        TotalRecords := 0;
+        if not ResponseJson.ReadFrom(ResponseText) then
+            exit(false);
+        if not ResponseJson.Get('noOfRecords', TotalToken) then
+            exit(false);
+        if not TotalToken.IsValue() then
+            exit(false);
+        if TotalToken.AsValue().IsNull() then
+            exit(false);
+        TotalText := TotalToken.AsValue().AsText().Trim();
+        if TotalText = '' then
+            exit(false);
+        // Business Central can write a whole number as 20.0, so the value decides and not the notation.
+        if not Evaluate(TotalValue, TotalText, 9) then
+            exit(false);
+        if (TotalValue < 0) or (TotalValue > 2147483647) or (TotalValue <> Round(TotalValue, 1)) then
+            exit(false);
+        TotalRecords := TotalValue;
+        exit(true);
     end;
 
     local procedure ExecuteStep(PlaybookStep: Record "Playbook Step ori"; InstanceId: Guid; InitialRequestText: Text; var ResponseStore: Dictionary of [Integer, JsonObject]; var StepSuccess: Boolean; var StepsExecuted: Integer; var StepsFailed: Integer; var ItemsProcessed: Integer; var LastResponseText: Text)
