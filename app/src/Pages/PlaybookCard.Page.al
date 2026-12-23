@@ -160,12 +160,10 @@ page 10035548 "Playbook Card ori"
                     Runner.Run(Rec.Code, InitialRequest, FinalResponse, InstanceId);
 
                     Rec.Get(Rec.Code);
-                    Rec."Last Run Instance ID" := InstanceId;
-                    Rec."Last Run At" := CurrentDateTime();
-                    Rec."Last Run Status" := GetInstanceStatus(InstanceId);
-                    Rec.Modify();
+                    CurrPage.Update(false);
 
-                    Message(RunCompletedMsg, Rec.Code, Rec."Last Run Status");
+                    // The header follows the newest started run, which may not be this one: report this run.
+                    Message(RunCompletedMsg, Rec.Code, GetInstanceStatus(InstanceId));
                 end;
             }
             action(ScheduleAction)

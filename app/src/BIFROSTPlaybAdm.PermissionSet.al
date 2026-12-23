@@ -94,6 +94,8 @@ permissionset 10035538 "BIFROST PlaybAdm ori"
         tabledata "Playbook Step Log ori" = RIMD,
         tabledata "Report Request Preset ori" = RIMD,
         codeunit "Playbook Runner ori" = X,
+        codeunit "Playbook Header Stamp ori" = X,
+        codeunit "Playbook Run Scope ori" = X,
         codeunit "Playbook Step Executor ori" = X,
         codeunit "Playbook Response Scrub ori" = X,
         codeunit "Msg Executor ori" = X,
