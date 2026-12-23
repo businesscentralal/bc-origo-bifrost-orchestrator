@@ -850,6 +850,27 @@ codeunit 10035489 "Copy Msg Handler ori"
         Checks.Add('blocked', Mapping.Blocked);
         Checks.Add('setupModeActive', SetupMode.IsActive());
         Checks.Add('classification', true);
+        AddCalculatedChecks(Checks, Mapping);
+    end;
+
+    /// <summary>#407: names the calculated (FlowField) source fields and the saved FlowFilters of the mapping.</summary>
+    local procedure AddCalculatedChecks(var Checks: JsonObject; Mapping: Record "Copy Table Mapping ori")
+    var
+        MappingCheck: Codeunit "Copy Mapping Check ori";
+        Probe: RecordRef;
+        Names: JsonArray;
+        FieldNumber: Integer;
+        FilterText: Text;
+    begin
+        if (Mapping."Source Table ID" <> 0) and not MappingCheck.IsDataExch(Mapping) then begin
+            Probe.Open(Mapping."Source Table ID");
+            foreach FieldNumber in MappingCheck.CalculatedSourceFields(Mapping, Mapping."Source Table ID") do
+                Names.Add(Probe.Field(FieldNumber).Name());
+            Probe.Close();
+        end;
+        Checks.Add('calculatedSourceFields', Names);
+        FilterText := MappingCheck.FlowFilterText(Mapping);
+        Checks.Add('sourceFlowFilters', FilterText);
     end;
 
     local procedure RunJson(CopyRun: Record "Copy Table Run ori"; Mapping: Record "Copy Table Mapping ori") Result: JsonObject

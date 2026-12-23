@@ -163,8 +163,7 @@ codeunit 96405 "Sched Field Restrict Tests ori"
     local procedure IsFieldRestricted(TableNo: Integer; FieldNo: Integer; ForRead: Boolean): Boolean
     var
         TempArgument: Record "Message Argument ori" temporary;
-        MessageType: Enum "Message Type ori";
-        MessageImpl: Interface "Msg Interface ori";
+        DispatchHelper: Codeunit "Orch Dispatch Helper ori";
         RequestJson: JsonObject;
         ResponseJson: JsonObject;
         FieldNumbers: JsonArray;
@@ -172,15 +171,13 @@ codeunit 96405 "Sched Field Restrict Tests ori"
         FieldJson: JsonObject;
     begin
         // Help.Fields.Get calls Foundation's same internal restriction decision as Data.Records.
-        // The public enum/interface avoids access to internal Foundation methods or friend apps.
+        // Foundation's dispatcher is the only path that marks a call as licensed, so the type is dispatched, not called directly (#417).
         TempArgument.Insert();
         TempArgument.Subject := Format(TableNo, 0, 9);
         FieldNumbers.Add(FieldNo);
         RequestJson.Add('fieldNumbers', FieldNumbers);
         TempArgument.SetRequestJson(RequestJson);
-        MessageType := MessageType::"Help.Fields.Get";
-        MessageImpl := MessageType;
-        MessageImpl.ExecuteBifrostTask(TempArgument);
+        DispatchHelper.ExecuteOnce("Message Type ori"::"Help.Fields.Get", TempArgument);
         ResponseJson := TempArgument.GetResponseJson();
         ResponseJson.Get('status', Token);
         Assert.AreEqual('Success', Token.AsValue().AsText(), 'Field discovery must succeed');

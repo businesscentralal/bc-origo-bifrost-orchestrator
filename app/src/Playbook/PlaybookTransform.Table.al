@@ -36,22 +36,22 @@ table 10035625 "Playbook Transform ori"
         field(20; "Source Path"; Text[250])
         {
             Caption = 'Source Path', Comment = 'is-IS=Upprunaslóð';
-            ToolTip = 'Specifies the path in the input row, or an @workspace reference.', Comment = 'is-IS=Tilgreinir slóðina í inntaksfærslunni eða @workspace-tilvísun.';
+            ToolTip = 'Specifies the path in the input row, an @workspace reference, or @_row.path for the target of an earlier mapping.', Comment = 'is-IS=Tilgreinir slóðina í inntaksfærslunni, @workspace-tilvísun eða @_row.slóð fyrir markslóð fyrri vörpunar.';
         }
         field(30; "Operation"; Enum "Transform Operation ori")
         {
             Caption = 'Operation', Comment = 'is-IS=Aðgerð';
-            ToolTip = 'Specifies the operation applied to the source value.', Comment = 'is-IS=Tilgreinir aðgerðina sem beitt er á upprunagildið.';
+            ToolTip = 'Specifies the operation applied to the source value. Format Number and Format Date write text with a .NET format string in Argument 1 and a .NET culture name in Argument 2.', Comment = 'is-IS=Tilgreinir aðgerðina sem beitt er á upprunagildið. Sníða tölu og Sníða dagsetningu skrifa texta með .NET-sniðstreng í viðfangi 1 og .NET-menningarheiti í viðfangi 2.';
         }
         field(40; "Argument 1"; Text[250])
         {
             Caption = 'Argument 1', Comment = 'is-IS=Viðfang 1';
-            ToolTip = 'Specifies the constant value or text to replace.', Comment = 'is-IS=Tilgreinir fastagildið eða textann sem á að skipta út.';
+            ToolTip = 'Specifies the constant, the text to replace, the second value, the precision, the property to add up, the fallback, the second list or the format, depending on the operation. The format is a .NET format string, such as 0.00 or dd.MM.yyyy. It is not a Business Central format such as <Day,2>.<Month,2>.<Year4>.', Comment = 'is-IS=Tilgreinir fastann, textann sem skipta á út, seinna gildið, nákvæmnina, eigindið sem leggja á saman, varagildið, seinni listann eða sniðið, eftir aðgerð. Sniðið er .NET-sniðstrengur, til dæmis 0.00 eða dd.MM.yyyy. Það er ekki Business Central-snið á borð við <Day,2>.<Month,2>.<Year4>.';
         }
         field(50; "Argument 2"; Text[250])
         {
             Caption = 'Argument 2', Comment = 'is-IS=Viðfang 2';
-            ToolTip = 'Specifies the replacement text.', Comment = 'is-IS=Tilgreinir nýja textann.';
+            ToolTip = 'Specifies the replacement text, the rounding direction (=, > or <), a third list or the culture, depending on the operation. The culture is a .NET culture name, such as is-IS, or an @ reference to a culture name or a language code. Empty means neutral text.', Comment = 'is-IS=Tilgreinir nýja textann, stefnu námundunar (=, > eða <), þriðja listann eða menningarheitið, eftir aðgerð. Menningarheitið er .NET-menningarheiti, til dæmis is-IS, eða @-tilvísun í menningarheiti eða tungumálakóða. Autt gefur hlutlausan texta.';
         }
         field(321; "Step Exists"; Boolean)
         {

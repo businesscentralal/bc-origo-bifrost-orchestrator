@@ -251,8 +251,14 @@ codeunit 96466 "Playbook Import Chain ori"
         StepLog.SetRange("Instance ID", InstanceId);
         StepLog.SetRange("Step No.", 40);
         StepLog.FindFirst();
-        Assert.IsTrue(StepLog."Error Text".Contains('DuplicateKey'), 'Code in the log: ' + StepLog."Error Text");
-        Assert.IsTrue(StepLog."Error Text".Contains('2 row(s)'), 'Count in the log: ' + StepLog."Error Text");
+        // The copy issue text follows the step language (caller session). Same split as 96485 Import358_AC2_TrialFailureNamesLine.
+        if GlobalLanguage() = 1039 then begin
+            Assert.IsTrue(StepLog."Error Text".Contains('Tvítekinn lykill'), 'Duplicate-key failure in the log: ' + StepLog."Error Text");
+            Assert.IsTrue(StepLog."Error Text".Contains('2 færslur'), 'Count in the log: ' + StepLog."Error Text");
+        end else begin
+            Assert.IsTrue(StepLog."Error Text".Contains('DuplicateKey'), 'Code in the log: ' + StepLog."Error Text");
+            Assert.IsTrue(StepLog."Error Text".Contains('2 row(s)'), 'Count in the log: ' + StepLog."Error Text");
+        end;
         Assert.AreEqual(2, Target.Count(), 'Only the pre-existing rows remain');
         CopyCleanup361();
     end;

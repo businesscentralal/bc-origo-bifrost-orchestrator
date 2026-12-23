@@ -319,7 +319,10 @@ table 10035632 "Copy Table Mapping ori"
 
     trigger OnDelete()
     var
+        // #301: OnDelete still deletes the legacy Copy Field Mapping rows while the table is Pending (AL0432; removal #332).
+#pragma warning disable AL0432
         FieldMapping: Record "Copy Field Mapping ori";
+#pragma warning restore AL0432
         FieldRule: Record "Copy Field Rule ori";
         ValueMap: Record "Copy Value Map ori";
         RouteMgt: Codeunit "Copy Route Mgt ori";
@@ -375,7 +378,7 @@ table 10035632 "Copy Table Mapping ori"
             TempBlob.FromRecord(Rec, FieldNo("Source Table Filter"));
             RequestPageParametersHelper.ConvertParametersToFilters(RecRef, TempBlob);
         end;
-        exit(RecRef.FindSet());
+        exit(RecRef.FindFirst()); // #414: callers never iterate from here; FindSet would leave its read open.
     end;
 
     /// <summary>
@@ -857,13 +860,19 @@ table 10035632 "Copy Table Mapping ori"
 
     [Obsolete('Use the Copy Field Rule ori replacement event (#301).', '28.0.8.0')]
     [IntegrationEvent(false, false)]
+    // #301: released event with the Pending Copy Field Mapping table in its signature (AL0432; removal #332).
+#pragma warning disable AL0432
     local procedure OnAfterPopulatingCopyFieldMappingBeforeInsert(Rec: Record "Copy Table Mapping ori"; TableField: Record Field; var CopyFieldMapping: Record "Copy Field Mapping ori"; var IsHandled: Boolean)
+#pragma warning restore AL0432
     begin
     end;
 
     [Obsolete('Use the Copy Field Rule ori replacement event (#301).', '28.0.8.0')]
     [IntegrationEvent(false, false)]
+    // #301: released event with the Pending Copy Field Mapping table in its signature (AL0432; removal #332).
+#pragma warning disable AL0432
     local procedure OnAfterSelectAllFields(var Rec: Record "Copy Table Mapping ori"; TableField: Record "Field"; CopyFieldMapping: Record "Copy Field Mapping ori")
+#pragma warning restore AL0432
     begin
     end;
 

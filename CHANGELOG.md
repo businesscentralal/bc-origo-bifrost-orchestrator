@@ -7,6 +7,75 @@
 - Every route target passes the same start checks as a mapping that runs on its own (owner, denied tables, permissions, header and field rules) before any row is read. An unreadable lookup table, a route without a target, a blocked or circular target, or routes on a table-source mapping refuse the run. `BIFROST CopyAuth ori` can execute codeunit 10035496. Test permission set 96408 `Copy Route Run ori`.
 - Tests `AC410_*` in codeunits 96466 and 96476 (no free test codeunit ID). Other repository: bifrost-support Catalogue fixture needs an unknown CatalogueLine and a router mapping.
 
+## Unreleased — #456 (Copy Table never writes to the ODBC write tables)
+- The built-in Copy Table deny list has six new entries by table ID: 73741260 (ODBC write gate), 73741261 (Write Mapping), 73741262 (Write Mapping Field), 73741263 (Write Run), 73741264 (Write Batch) and 73741265 (Write Batch Record). They cannot be a copy target or a source with Delete Source After Copy, with setup mode off or on, and also when Bifrost ODBC is not installed. All other ODBC tables are unchanged.
+- No dependency on Bifrost ODBC. Tests extend 96474 and 96475; no new object IDs, message types, permissions or help text.
+## Unreleased — #445 (Playbook Transform: write a number or a date as text)
+- `Transform Operation ori`: new values 13 Format Number and 14 Format Date, through codeunit Type Helper. Argument 1 is a .NET format string, Argument 2 a .NET culture name or an `@` reference to a culture name or a language code. No new fields; existing playbooks, exports and imports are unchanged.
+- The culture never comes from the user or the session; empty is neutral. A date with time is written in UTC. Formats that .NET would misread without an error are refused in the run, by Verify (`TransformFormatInvalid`, `TransformLocaleInvalid`) and on the page.
+- `Orchestrator.Playbook.Verify` returns the new array `formatSamples`, from fixed test values. Renumbering a step and Delete Disabled Steps follow a culture reference in Argument 2 of these operations.
+- New objects: codeunit 10035501 `Transform Format ori`, page 10035500 `Transform Cultures ori` (culture lookup). Tests in 96468 and 96469.
+
+## Unreleased — #428 (Playbook Transform: calculate on JSON, default value and join lists)
+- `Transform Operation ori`: new values 5 Add, 6 Subtract, 7 Multiply, 8 Round, 9 Sum, 10 Count, 11 Default, 12 Join Lists. No new object IDs and no new fields; existing playbooks, exports and imports are unchanged.
+- A later mapping reads an earlier target with `@_row.<path>`; plain paths still read the input. Verify checks the new operations (`TransformArgumentMissing`, `TransformArgumentInvalid`, `TransformPrecisionInvalid`, `TransformDirectionInvalid`, `TransformNotAList`, `TransformSourceUnknown`).
+- Fix: a `null` property on a forEach element no longer stops the whole run with a conversion error; it is listed as null in the iteration summary.
+- A calculated whole number is written by Business Central as, for example, `20.0`.
+- Copy Plan refuses the new operations. No division and no formulas.
+- Amendment: precise results use a validated invariant-text carrier when JSON numbers lose digits; BC 29 arithmetic that can exceed 18 significant digits is refused. Small numeric JSON values remain supported. Verify rejects malformed selectors without changing workspace `@_iter` behavior. Regression tests extend 96468/96469; no new object IDs.
+- Older versions: tag 28.0.7 knows only values 0-4. By code inspection (not a runtime test) its playbook file import fails with `The value for field Operation is not valid.` and rolls back that page action.
+## Unreleased — #447 (AL0432 warnings at the known references to obsolete objects)
+- The 29 app and 7 test references to the Obsolete Pending Copy Plan objects (#286) and `Copy Field Mapping ori` (#301) are each wrapped in a one-line `#pragma warning disable/restore AL0432`, with the reason and the removal issue #332. App and tests compile with 0 AL0432; a new use anywhere else still warns.
+- `tools/Test-NoObsolete.ps1` lists the 29 app sites and the moved lines; its logic and self-test are unchanged. No change in behaviour, permissions, captions or public objects. No new object IDs; no docs impact.
+
+## Unreleased — #427 (playbook help: build a list of lines for a later step)
+- Help.Orchestrator.Get: new section "Build a list for a later step" (runnable example `LINE-LIST`, `@40.@_iter.unit`, what a Transform cannot do with the current operations and the ways around it), pointers from the decision tree and the Transform guide; Step Kind and Iterate Array Path descriptions and tooltips; catalogue keywords list, array, lines, document. Help, contract texts and tests only; no new object IDs, no behaviour change.
+## Unreleased — #426 (playbook caller language)
+- Run dispatches every step with the caller language. Enqueue stores that language even without an initial request and restores it for background execution. Recurring and legacy queued jobs use their Job Queue session language, documented in English help.
+- Existing runner/commit-guard assertions now follow the actual step language instead of assuming English, including Import361_TrialAggregatesBeforeWrite in codeunit 96466.
+- New field 20 Language ID on JQ Parameter ori (10035544); new regression codeunit 96407 Playbook Language Tests ori. No new message types or permission changes.
+
+## Research — #433 (event framework prototype)
+- Record the seven design answers, bilingual restrictive-permission results, timing observations, source snapshots and explicit licence/runtime limits in `docs/research/events-433/`. No product AL change and no new product object IDs. The two throwaway tenant apps and their data were removed.
+## Unreleased — #425 (two simultaneous runs of one playbook deadlocked)
+- The playbook header is no longer written in the run's own transaction: new codeunit 10035497 `Playbook Header Stamp ori` locks the header and writes Last Run Instance ID, Status and At from the newest started instance (highest ID on a tie; Last Run At is its Completed At, or Started At while it runs). Run Now and closing abandoned runs follow the same rule.
+- `Orchestrator.Playbook.Run`: a deadlock, lock timeout or record-changed error outside a step is answered with status `Error`, `error`, `instanceId`, `playbookCode`, `playbookStatus` and `anyStepExecuted`, and the instance is closed as Failed. New codeunit 10035498 `Playbook Run Scope ori`. No step is run again.
+
+## Unreleased — #419 (repeatable Orchestrator unit-test fixtures)
+- Test-only: codeunit 96411 uses generated template and scheduler keys, exact owned-row cleanup, and restored setup state. Foreign legacy templates and unrelated jobs survive reruns.
+- A linked sample job left by an earlier run without its scheduled entry is observed and kept; the test removes only the entry it registers.
+- Seven ownership/collision/cleanup regressions retain the original scenario assertions; locale-specific expectations follow the actual test session. No new object IDs; no product or documentation impact.
+
+## Unreleased — #422 (test codeunit 96476 split, so that CI keeps its connection)
+- Tests only: the 220 tests of `Data Copy Tests ori` (96476) are split by subject into 96476, 96408, 96424, 96455, 96459, 96470 and 96475; 96476 keeps the shared fixtures and event subscribers. No test is removed, renamed or weakened.
+- To free the IDs, the tests of 96407/96408/96455 moved into 96420, 96470/96475 into 96496, 96459 into 96463 and 96424 into 96458. No product object changed.
+## Unreleased — #402 (Copy Table: default-closed target fields are restricted)
+- `Copy Mapping Check ori`: target and match fields are classified with the public probe `Message Argument ori`.IsFieldWriteRestricted (Foundation 28.0.26.0), which covers default closure; the primary-key fields of an inserting mapping (Conflict Mode not ModifyOnly) are classified too. No new object IDs, no Foundation change.
+- Tests: `Scenario_402_AC1_DefaultClosedTargetFieldRestricted`, `Scenario_402_AC2_DefaultClosedPrimaryKeyRestrictedOnInsert` (96474).
+
+## Unreleased — #414 (Copy Table left a database read open per batch)
+- A Copy Table run from a Data Exchange entry reads each batch as a window of line numbers to its end, so that no read stays open and large imports with a small batch size no longer use up SQL Server worker threads. Batches, order and row identity are unchanged.
+- The table-source batch loader and the field rule loop, which stop early, read in bounded pages (`Find('-')`); `GetRecRefWithFilters` positions with `FindFirst`. No message type contract change, no new object IDs.
+## Unreleased — #417 (field restriction tests dispatch Help.Fields.Get)
+- Test-only: `Sched Field Restrict Tests ori` (96405) runs `Help.Fields.Get` through Foundation's dispatcher (`Orch Dispatch Helper ori`) instead of calling the implementation directly, which the Foundation licence guard refuses. Assertions unchanged; no product change, no new object IDs.
+## Unreleased — #404 (Foundation HTTP requirement)
+- Orchestrator registration (codeunit 10035607) uses Foundation's explicit `HttpRequired = true` overload because TelegramSend calls the Telegram Bot API.
+- Registry regressions in existing test codeunit 96423 verify `Http Required` in 1033 and 1039. No new object IDs; no docs impact. Foundation dependency already is 28.0.26.0; install and HTTP wizard behavior are unchanged.
+- CI now probes core-main build `1.0.23.993`, which contains the `HttpRequired` overload; it replaces `1.0.23.952` from #364.
+## Unreleased — #420 Part 1 (test session recovery)
+- Recover transport drops with durable completed-codeunit checkpoints and one two-retry budget across both isolation groups and all recovery phases. Preserve genuine partial results and fail on AL failures, unknown progress, exhausted retries or missing/duplicate source tests.
+- Guard the adapter against the verified BcContainerHelper 6.1.21 source; preserve caller/helper timeout settings. Port offline recovery tests. No AL object IDs or product behavior changed; the 96476 split remains Part 2.
+- A failed or skipped test in the first isolation group no longer stops the second group: a group that ran to its end is reported as not passed, its results are kept, and the remaining recovery budget is withdrawn. A connection drop after a failure, and an unknown or incomplete result, still stop the job.
+- Preserve typed timestamps in the genuine-helper test fixture so the recovery assertions also run under Icelandic culture.
+
+## Unreleased — #407 (Copy Table: FlowFields as source fields)
+- A FlowField may be a source field of a Copy Table rule (Copy Field Mapping lookup and validation, rule policy `R1-field`); a FlowField as destination is still refused. No new object IDs.
+- `Copy Mapping Check ori`: new `PrepareSourceCalc` (called from `SetSourceIsolation`, so every source RecordRef that supplies values gets it before its first read) registers each distinct mapped non-blob FlowField with `SetAutoCalcFields` and applies the saved FlowFilters (language-neutral view). The ID-batch design is unchanged; the Blob `CalcField` is unchanged.
+- FlowFilters (for example Date Filter) are stored in the existing Source Table Filter; Preview `checks` lists `calculatedSourceFields` and `sourceFlowFilters`.
+- `ValidateView` no longer overwrites a filter just replaced in memory with the stored one (a saved filter could not be replaced by `SetViewAsFilter` + `Modify`).
+- The source field lookup of the rule page offers FlowFields (`Copy Tbl. Fields Selection ori`, `SetIncludeFlowFields`); the destination lookup offers Normal fields only. The field chosen in either lookup is now kept; before, the old value was written back (test `AC407_SourceLookupOffersFlowFields`).
+- Tests (in 96476, no new IDs): `AC407_AC1`, `AC407_AC2`, `AC407_AC3`, `AC407_AC4` (1 000 rows); test table 96480 gets fields 12-14. Help is English only (Locked); no new translatable text.
+
 ## Unreleased — #394 (hermetic Data Exchange import tests)
 - Test-only: Import361 Data Exchange tests in codeunit 96466 filter to definition T353X361 and the run's own entry numbers, so leftover Data Exch. rows no longer fail them; new Scenario_AC04_ForeignDataExchRowDoesNotAffectImportChain proves a foreign entry is neither counted nor removed. No new objects, no product change.
 - Test-only (amend): the foreign Data Exch. header and field (value F394) are now seeded for both the success and the rollback chain and asserted intact after the run and after the chain cleanup.

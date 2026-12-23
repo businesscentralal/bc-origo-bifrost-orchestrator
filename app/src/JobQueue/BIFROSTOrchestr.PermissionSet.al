@@ -20,12 +20,22 @@ permissionset 10035535 "BIFROST Orchestr ori"
         page "Playbook Transforms ori" = X,
         codeunit "Playbook Transform Exec ori" = X,
         codeunit "Playbook Transform Verify ori" = X,
-        // #286: retain grants for the released Copy Plan tables and pages while Pending.
+        // #286: retain grants for the released Copy Plan tables and pages while Pending (AL0432; removal #332).
+#pragma warning disable AL0432
         page "Copy Plans ori" = X,
+#pragma warning restore AL0432
+#pragma warning disable AL0432
         page "Copy Plan Card ori" = X,
+#pragma warning restore AL0432
+#pragma warning disable AL0432
         page "Copy Plan Fields ori" = X,
+#pragma warning restore AL0432
+#pragma warning disable AL0432
         tabledata "Copy Plan ori" = RIMD,
+#pragma warning restore AL0432
+#pragma warning disable AL0432
         tabledata "Copy Plan Field ori" = RIMD,
+#pragma warning restore AL0432
 
         codeunit "Report Parameters ori" = X,
         codeunit "Report Layout Read Handler ori" = X,
@@ -108,6 +118,8 @@ permissionset 10035535 "BIFROST Orchestr ori"
         codeunit "Playbook Msg Handler ori" = X,
         codeunit "Playbook Run Msg ori" = X,
         codeunit "Playbook Runner ori" = X,
+        codeunit "Playbook Header Stamp ori" = X,
+        codeunit "Playbook Run Scope ori" = X,
         codeunit "Playbook Schedule Msg ori" = X,
         codeunit "Playbook Verify Lookup ori" = X,
         codeunit "Playbook Verify Msg ori" = X,
@@ -159,5 +171,7 @@ permissionset 10035535 "BIFROST Orchestr ori"
         codeunit "Order Conf Send Msg ori" = X,
         codeunit "Purch Order Send Msg ori" = X,
         codeunit "Sales Quote Send Msg ori" = X,
+        page "Transform Cultures ori" = X,
+        codeunit "Transform Format ori" = X,
         codeunit "Workspace Preview Msg ori" = X;
 }

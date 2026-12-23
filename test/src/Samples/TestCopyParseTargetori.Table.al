@@ -17,6 +17,15 @@ table 96480 "Test Copy Parse Target ori"
         field(9; "Guid Value"; Guid) { }
         field(10; "Duration Value"; Duration) { }
         field(11; "Text Value"; Text[50]) { }
+        field(12; "Decimal Value 2"; Decimal) { }
+        field(13; "Decimal Value 3"; Decimal) { }
+        // #407: a FlowField on the destination side; a mapping must refuse it as a destination.
+        field(14; "Calculated Count"; Integer)
+        {
+            FieldClass = FlowField;
+            CalcFormula = count("Test Copy Parse Source ori");
+            Editable = false;
+        }
     }
     keys { key(PK; Code) { Clustered = true; } }
 }

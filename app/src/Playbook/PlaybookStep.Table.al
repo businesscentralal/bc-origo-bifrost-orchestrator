@@ -121,7 +121,7 @@ table 10035540 "Playbook Step ori"
         {
             Caption = 'Step Kind', Comment = 'is-IS=Tegund skrefs';
             AllowInCustomizations = Never;
-            ToolTip = 'Specifies whether the step dispatches a message or transforms JSON locally. Choosing Transform clears the Message Type.', Comment = 'is-IS=Tilgreinir hvort skrefið sendir skilaboð eða umbreytir JSON á staðnum. Val á umbreytingu hreinsar skilaboðagerðina.';
+            ToolTip = 'Specifies whether the step sends a message or transforms JSON locally. A Transform with an iterate path builds a list without a message call. Choosing Transform clears the Message Type.', Comment = 'is-IS=Tilgreinir hvort skrefið sendir skilaboð eða umbreytir JSON á staðnum. Umbreyting með ítrunarslóð býr til lista án þess að senda skilaboð. Val á umbreytingu hreinsar skilaboðagerðina.';
 
             trigger OnValidate()
             begin

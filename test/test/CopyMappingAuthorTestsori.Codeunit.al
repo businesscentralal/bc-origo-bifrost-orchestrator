@@ -29,6 +29,7 @@ codeunit 96474 "Copy Mapping Author Tests ori"
         RestrictSourceField: Boolean;
         RestrictParentField: Boolean;
         RestrictMarkerValue: Boolean;
+        DefaultClosedField: Integer;
         DenyFixture: Boolean;
         WriteCoverageActive: Boolean;
         HadChangeLogSetup: Boolean;
@@ -268,7 +269,10 @@ codeunit 96474 "Copy Mapping Author Tests ori"
     [Test]
     procedure AC03_LegacyFieldOwnerCheck()
     var
+        // #301: the test exercises the Pending Copy Field Mapping table (AL0432; removal #332).
+#pragma warning disable AL0432
         FieldMapping: Record "Copy Field Mapping ori";
+#pragma warning restore AL0432
         Hooks: Codeunit "Copy Mapping Author Tests ori";
         MappingId: Guid;
     begin
@@ -1494,6 +1498,8 @@ codeunit 96474 "Copy Mapping Author Tests ori"
             10077976, 10077977, 10078383, 10077887);
         Denied.AddRange(10077135, 10077137, 10077138, 10077144, 10077145, 10077360, 10077427, 10077428, 10077429, 10077430);
         Denied.AddRange(10035689, 10035751, 10036200, 10036201, 10036370, 10036371, 10036372, 10036373, 10036374, 10036375, 10036376, 10036377, 10036378, 10036379, 10036380, 10036381, 10036383, 10036384);
+        // #456: ODBC write gate, write mapping and run tables.
+        Denied.AddRange(73741260, 73741261, 73741262, 73741263, 73741264, 73741265);
         foreach TableNo in Denied do begin
             Assert.IsTrue(Check.IsDeniedTarget(TableNo), 'Deny-list table ' + Format(TableNo, 0, 9));
             asserterror Check.CheckTable(TableNo, true);
@@ -1502,6 +1508,9 @@ codeunit 96474 "Copy Mapping Author Tests ori"
         // Check the exact app-ID inventory, including IDs whose apps are absent from the tenant.
         for TableNo := 10035000 to 10078999 do
             Assert.AreEqual(Denied.Contains(TableNo), Check.IsDeniedTarget(TableNo), 'Exact app deny-list ' + Format(TableNo, 0, 9));
+        // #456: other tables in the ODBC app range stay writable.
+        for TableNo := 73741200 to 73741299 do
+            Assert.AreEqual(Denied.Contains(TableNo), Check.IsDeniedTarget(TableNo), 'Exact ODBC deny-list ' + Format(TableNo, 0, 9));
         Assert.IsFalse(Check.IsDeniedTarget(10036333), 'Treasury Card Token remains writable');
         Assert.IsFalse(Check.IsDeniedTarget(10035690), 'Card Token Import remains writable');
         Assert.IsFalse(Check.IsDeniedTarget(10036590), 'DocEx non-secret credential identifiers remain allowed');
@@ -2006,6 +2015,7 @@ codeunit 96474 "Copy Mapping Author Tests ori"
         RestrictSourceField := false;
         RestrictParentField := false;
         RestrictMarkerValue := false;
+        DefaultClosedField := 0;
         Commit();
     end;
 
@@ -2149,5 +2159,62 @@ codeunit 96474 "Copy Mapping Author Tests ori"
         AC348_PageProtectedFieldCanBeAuthored();
         AC301_CardSuggestsRulesOneVersion();
         GlobalLanguage(SavedLanguage);
+    end;
+
+    /// <summary>#402 AC1: a default-closed target field classifies the mapping as restricted; values are never read.</summary>
+    [Test]
+    procedure Scenario_402_AC1_DefaultClosedTargetFieldRestricted()
+    var
+        Mapping: Record "Copy Table Mapping ori";
+        Rule: Record "Copy Field Rule ori";
+        Check: Codeunit "Copy Mapping Check ori";
+        MappingId: Guid;
+    begin
+        Initialize();
+        MappingId := CreateMarkerHeader();
+        Mapping.Get(MappingId);
+        Mapping."Conflict Mode" := Mapping."Conflict Mode"::ModifyOnly;
+        Mapping.Modify();
+        Rule.Init();
+        Rule."Mapping ID" := MappingId;
+        Rule."Destination Field ID" := 2;
+        Rule.Transform := Rule.Transform::Constant;
+        Rule."Argument 1" := 'X402';
+        Rule.Insert();
+        Assert.IsFalse(Check.IsRestrictedMapping(Mapping), 'Open target field stays open (AC3)');
+        DefaultClosedField := 2;
+        BindSubscription(this);
+        Assert.IsTrue(Check.IsRestrictedMapping(Mapping), 'Default-closed target field is restricted');
+        UnbindSubscription(this);
+        Cleanup(MappingId);
+    end;
+
+    /// <summary>#402 AC2: an inserting mapping with a default-closed primary key field is restricted; modify-only is not.</summary>
+    [Test]
+    procedure Scenario_402_AC2_DefaultClosedPrimaryKeyRestrictedOnInsert()
+    var
+        Mapping: Record "Copy Table Mapping ori";
+        Check: Codeunit "Copy Mapping Check ori";
+        MappingId: Guid;
+    begin
+        Initialize();
+        MappingId := CreateMarkerHeader();
+        Mapping.Get(MappingId);
+        Assert.IsFalse(Check.IsRestrictedMapping(Mapping), 'Open mapping stays open (AC3)');
+        DefaultClosedField := 1;
+        BindSubscription(this);
+        Assert.IsTrue(Check.IsRestrictedMapping(Mapping), 'Inserting mapping with a default-closed key is restricted');
+        Mapping."Conflict Mode" := Mapping."Conflict Mode"::ModifyOnly;
+        Mapping.Modify();
+        Assert.IsFalse(Check.IsRestrictedMapping(Mapping), 'A modify-only mapping never writes the key');
+        UnbindSubscription(this);
+        Cleanup(MappingId);
+    end;
+
+    [EventSubscriber(ObjectType::Table, Database::"Message Argument ori", OnAfterIsFieldDefaultWriteRestrictedForDataRecords, '', false, false)]
+    local procedure DefaultCloseMarkerField(TableNo: Integer; FieldNo: Integer; var IsRestricted: Boolean)
+    begin
+        if (DefaultClosedField <> 0) and (TableNo = Database::"Copy Marker Target ori") and (FieldNo = DefaultClosedField) then
+            IsRestricted := true;
     end;
 }

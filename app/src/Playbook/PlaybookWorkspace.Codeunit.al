@@ -636,7 +636,10 @@ codeunit 10035583 "Playbook Workspace ori"
                 exit;
             if SourceObj.Get(KeyName, Token) then
                 if Token.IsValue() then begin
-                    Projection.Add(KeyName, CopyStr(Token.AsValue().AsText(), 1, MaxSummaryLen()));
+                    if Token.AsValue().IsNull() then
+                        Projection.Add(KeyName, Token.AsValue())
+                    else
+                        Projection.Add(KeyName, CopyStr(Token.AsValue().AsText(), 1, MaxSummaryLen()));
                     Taken += 1;
                 end;
         end;

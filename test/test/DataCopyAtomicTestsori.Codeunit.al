@@ -1,0 +1,1253 @@
+namespace Origo.Bifrost.Orchestrator.Test;
+
+using Microsoft.Purchases.Payables;
+using Microsoft.Sales.Customer;
+using Microsoft.Sales.Receivables;
+using Origo.Bifrost;
+using Origo.Bifrost.Orchestrator;
+using System.Diagnostics;
+using System.Environment;
+using System.IO;
+using System.TestLibraries.Utilities;
+using System.Threading;
+using System.Upgrade;
+using System.Reflection;
+using System.Security.AccessControl;
+using System.Utilities;
+
+/// <summary>
+/// #355 atomic copy and #348 restricted-table enqueue.
+/// Shared fixtures and event subscribers: codeunit 96476 "Data Copy Tests ori".
+/// </summary>
+codeunit 96475 "Data Copy Atomic Tests ori"
+{
+    Subtype = Test;
+    RequiredTestIsolation = Disabled;
+    TestPermissions = Disabled;
+
+    var
+        CopyLib: Codeunit "Data Copy Tests ori";
+        Assert: Codeunit "Library Assert";
+        ForegroundOnlyExpectedLbl: Label 'Setup mode is on. Turn it off to queue the copy, or run the copy in the foreground with Orchestrator.CopyMapping.Run.', Locked = true;
+        ForegroundOnlyIcelandicTok: Label 'Kveikt er á uppsetningarham. Slökktu á honum til að setja afritun í biðröð eða keyrðu hana í forgrunni með Orchestrator.CopyMapping.Run.', Locked = true;
+
+    /// <summary>#348: protected-source and restricted-target Enqueue share the exact setup-required response in both languages.</summary>
+    [Test]
+    procedure AC348_RestrictedEnqueueContract()
+    var
+        Mapping: Record "Copy Table Mapping ori";
+        Bound: Codeunit "Data Copy Tests ori";
+        Response: JsonObject;
+        LanguageId: Integer;
+        SavedLanguage: Integer;
+        PolicyCase: Integer;
+        Languages: List of [Integer];
+        Written: Text;
+    begin
+        CopyLib.MsgSetup(Mapping, 2);
+        Mapping.Get(Mapping.ID);
+        SavedLanguage := GlobalLanguage();
+        Languages.Add(1033);
+        Languages.Add(1039);
+        foreach LanguageId in Languages do begin
+            GlobalLanguage(LanguageId);
+            for PolicyCase := 1 to 3 do
+                if PolicyCase <> 2 then begin
+                    Bound.NativeSetPolicyCase(PolicyCase);
+                    BindSubscription(Bound);
+                    Response := CopyLib.MsgDispatch("Message Type ori"::"Orchestrator.CopyMapping.Enqueue", CopyLib.MsgConfirm(Mapping, 2));
+                    UnbindSubscription(Bound);
+                    CopyLib.MsgAssertRefused(Response, 'SetupModeRequired');
+                    Response.WriteTo(Written);
+                    Assert.IsTrue(Written.Contains('PreconditionFailed'), 'Stable error code');
+                    Assert.IsTrue(Written.Contains('setup') or Written.Contains('uppsetningar'), 'Foreground recovery action');
+                    Assert.IsFalse(Written.Contains('jobQueueEntryId'), 'Nothing queued');
+                    CopyLib.MsgAssertNoLeak(Written, CopyLib.MsgSourceIds(), 'Restricted Enqueue');
+                end;
+        end;
+        GlobalLanguage(SavedLanguage);
+        CopyLib.MsgCleanup();
+    end;
+
+    /// <summary>#348: an approved setup session refuses both open and protected mappings with the bilingual foreground-only contract.</summary>
+    [Test]
+    procedure AC348_SetupOnEnqueueForegroundOnly()
+    var
+        Mapping: Record "Copy Table Mapping ori";
+        CopyRun: Record "Copy Table Run ori";
+        Entry: Record "Job Queue Entry";
+        Target: Record "Copy Marker Target ori";
+        Bound: Codeunit "Data Copy Tests ori";
+        Wizard: TestPage "Setup Mode Wizard ori";
+        ApprovalRequest: JsonObject;
+        ApprovalResponse: JsonObject;
+        Response: JsonObject;
+        Responses: List of [JsonObject];
+        Languages: List of [Integer];
+        LanguageId: Integer;
+        SavedLanguage: Integer;
+        RunsBefore: Integer;
+        JobsBefore: Integer;
+        ResponseIndex: Integer;
+        Written: Text;
+    begin
+        // [GIVEN] Real setup mode started by its public wizard, and a source approved through the public dispatcher.
+        CopyLib.MsgSetup(Mapping, 2);
+        Mapping.Get(Mapping.ID);
+        RunsBefore := CopyRun.Count();
+        JobsBefore := Entry.Count();
+        SavedLanguage := GlobalLanguage();
+        Wizard.OpenEdit();
+        Wizard.Next.Invoke();
+        Wizard.Finish.Invoke();
+        Commit();
+        ApprovalRequest.Add('action', 'Approve');
+        ApprovalResponse := CopyLib.MsgDispatchFrom("Message Type ori"::"Session.Source.Approve", ApprovalRequest, false, 'X-COPY348');
+        Languages.Add(1033);
+        Languages.Add(1039);
+        foreach LanguageId in Languages do begin
+            GlobalLanguage(LanguageId);
+            // [WHEN] An otherwise open mapping is queued, then the same mapping with a protected source.
+            Responses.Add(CopyLib.MsgDispatchFrom("Message Type ori"::"Orchestrator.CopyMapping.Enqueue", CopyLib.MsgConfirm(Mapping, 2), false, 'X-COPY348'));
+            Bound.NativeSetPolicyCase(1);
+            BindSubscription(Bound);
+            Responses.Add(CopyLib.MsgDispatchFrom("Message Type ori"::"Orchestrator.CopyMapping.Enqueue", CopyLib.MsgConfirm(Mapping, 2), false, 'X-COPY348'));
+            UnbindSubscription(Bound);
+        end;
+        // End the window before assertions, including when the response is wrong.
+        GlobalLanguage(SavedLanguage);
+        Wizard.OpenEdit();
+        Wizard.EndSetupMode.Invoke();
+        Commit();
+        // [THEN] Every refusal is value-free, uses the exact recovery text and creates no copy job, run or business row.
+        CopyLib.MsgAssertSuccess(ApprovalResponse);
+        foreach Response in Responses do begin
+            ResponseIndex += 1;
+            CopyLib.MsgAssertRefused(Response, 'ForegroundOnly');
+            Response.WriteTo(Written);
+            Assert.IsTrue(Written.Contains('PreconditionFailed'), 'Stable error code');
+            if ResponseIndex <= 2 then
+                Assert.IsTrue(Written.Contains(ForegroundOnlyExpectedLbl), 'English recovery text')
+            else
+                Assert.IsTrue(Written.Contains(ForegroundOnlyIcelandicTok), 'Icelandic recovery text');
+            Assert.IsFalse(Written.Contains('jobQueueEntryId'), 'Nothing queued');
+            CopyLib.MsgAssertNoLeak(Written, CopyLib.MsgSourceIds(), 'Setup-on Enqueue');
+        end;
+        Assert.AreEqual(JobsBefore, Entry.Count(), 'Setup-on Enqueue creates no job');
+        Assert.AreEqual(RunsBefore, CopyRun.Count(), 'Setup-on Enqueue creates no run');
+        Assert.IsTrue(Target.IsEmpty(), 'Setup-on Enqueue writes no target row');
+        CopyLib.MsgCleanup();
+    end;
+
+    /// <summary>#456: a stored mapping to an ODBC write table is refused by Preview, Run and Enqueue with setup mode off.</summary>
+    [Test]
+    procedure AC456_OdbcWriteTablesRefusedSetupOff()
+    begin
+        OdbcWriteTablesRefused(false);
+    end;
+
+    /// <summary>#456: a stored mapping to an ODBC write table is refused by Preview, Run and Enqueue with setup mode on.</summary>
+    [Test]
+    procedure AC456_OdbcWriteTablesRefusedSetupOn()
+    begin
+        OdbcWriteTablesRefused(true);
+    end;
+
+    local procedure OdbcWriteTablesRefused(SetupOn: Boolean)
+    var
+        Mapping: Record "Copy Table Mapping ori";
+        CopyRun: Record "Copy Table Run ori";
+        Entry: Record "Job Queue Entry";
+        Source: Record "Copy Marker Source ori";
+        Target: Record "Copy Marker Target ori";
+        MappingCheck: Codeunit "Copy Mapping Check ori";
+        Wizard: TestPage "Setup Mode Wizard ori";
+        ApprovalRequest: JsonObject;
+        ApprovalResponse: JsonObject;
+        Response: JsonObject;
+        CopyResponses: List of [JsonObject];
+        ControlResponses: List of [JsonObject];
+        EnqueueResponses: List of [JsonObject];
+        ContextErrors: List of [Text];
+        Tables: List of [Integer];
+        Languages: List of [Integer];
+        LanguageId: Integer;
+        SavedLanguage: Integer;
+        TableNo: Integer;
+        RunsBefore: Integer;
+        JobsBefore: Integer;
+        EnqueueCode: Text;
+        ContextError: Text;
+        SourceTok: Label 'X-COPY456', Locked = true;
+    begin
+        // [GIVEN] A mapping without field rules that only modifies, so the classifier never opens the target table.
+        CopyLib.MsgSetup(Mapping, 2);
+        Mapping.Get(Mapping.ID);
+        RunsBefore := CopyRun.Count();
+        JobsBefore := Entry.Count();
+        SavedLanguage := GlobalLanguage();
+        if SetupOn then begin
+            Wizard.OpenEdit();
+            Wizard.Next.Invoke();
+            Wizard.Finish.Invoke();
+            Commit();
+            ApprovalRequest.Add('action', 'Approve');
+            ApprovalResponse := CopyLib.MsgDispatchFrom("Message Type ori"::"Session.Source.Approve", ApprovalRequest, false, SourceTok);
+        end;
+        Languages.Add(1033);
+        Languages.Add(1039);
+        Tables.AddRange(73741260, 73741261, 73741262, 73741263, 73741264, 73741265);
+        // Control: a denied table that is always installed takes the same route up to the deny check of the engine.
+        Tables.Add(Database::"App Secret ori");
+        foreach TableNo in Tables do begin
+            // [GIVEN] The denied target is stored without triggers, because the normal save refuses it.
+            Mapping."Conflict Mode" := Mapping."Conflict Mode"::ModifyOnly;
+            Mapping."Destination Table ID" := TableNo;
+            Mapping.Modify(false);
+            Commit();
+            asserterror MappingCheck.CheckCopyContext(Mapping, false);
+            ContextErrors.Add(GetLastErrorText());
+            // [WHEN] The mapping is previewed, run and queued.
+            foreach LanguageId in Languages do begin
+                GlobalLanguage(LanguageId);
+                Response := CopyLib.MsgDispatchFrom("Message Type ori"::"Orchestrator.CopyMapping.Preview", CopyLib.MsgRequest(Mapping.Code, ''), false, SourceTok);
+                if IsInstalledTable(TableNo) then
+                    ControlResponses.Add(Response)
+                else
+                    CopyResponses.Add(Response);
+                Response := CopyLib.MsgDispatchFrom("Message Type ori"::"Orchestrator.CopyMapping.Run", CopyLib.MsgConfirm(Mapping, 2), false, SourceTok);
+                if IsInstalledTable(TableNo) then
+                    ControlResponses.Add(Response)
+                else
+                    CopyResponses.Add(Response);
+                EnqueueResponses.Add(CopyLib.MsgDispatchFrom("Message Type ori"::"Orchestrator.CopyMapping.Enqueue", CopyLib.MsgConfirm(Mapping, 2), false, SourceTok));
+            end;
+        end;
+        // End the window and restore an allowed target before assertions, so that a wrong response leaves nothing behind.
+        GlobalLanguage(SavedLanguage);
+        Mapping."Destination Table ID" := Database::"Copy Marker Target ori";
+        Mapping.Modify(false);
+        Commit();
+        if SetupOn then begin
+            Wizard.OpenEdit();
+            Wizard.EndSetupMode.Invoke();
+            Commit();
+            CopyLib.MsgAssertSuccess(ApprovalResponse);
+        end;
+        // [THEN] Each request has a stable refusal, and nothing is written or queued.
+        Assert.AreEqual(Tables.Count(), ContextErrors.Count(), 'The engine check refuses each table');
+        foreach ContextError in ContextErrors do
+            Assert.IsTrue(ContextError.Contains('Policy'), 'Engine deny check: ' + ContextError);
+        Assert.AreNotEqual(0, ControlResponses.Count(), 'The installed control table was sent');
+        foreach Response in ControlResponses do
+            AssertStableRefusal(Response, '"Policy"', 'PreconditionFailed');
+        // An absent target stops one step earlier, at the parameter check that opens the target table.
+        foreach Response in CopyResponses do
+            AssertStableRefusal(Response, 'ParameterType', 'InvalidParameter');
+        // Foundation classifies these tables as write-restricted. The two Enqueue codes also prove the setup mode of the requests.
+        EnqueueCode := 'SetupModeRequired';
+        if SetupOn then
+            EnqueueCode := 'ForegroundOnly';
+        foreach Response in EnqueueResponses do
+            AssertStableRefusal(Response, '"' + EnqueueCode + '"', 'PreconditionFailed');
+        Assert.AreEqual(RunsBefore, CopyRun.Count(), 'No run is created');
+        Assert.AreEqual(JobsBefore, Entry.Count(), 'No job is created');
+        Assert.AreEqual(2, Source.Count(), 'The source rows are unchanged');
+        Assert.IsTrue(Target.IsEmpty(), 'No target row is written');
+        CopyLib.MsgCleanup();
+    end;
+
+    local procedure IsInstalledTable(TableNo: Integer): Boolean
+    var
+        AllObj: Record AllObj;
+    begin
+        exit(AllObj.Get(AllObj."Object Type"::Table, TableNo));
+    end;
+
+    local procedure AssertStableRefusal(Response: JsonObject; IssueCode: Text; ErrorCode: Text)
+    var
+        Written: Text;
+    begin
+        CopyLib.MsgAssertRefused(Response, IssueCode);
+        Response.WriteTo(Written);
+        Assert.IsTrue(Written.Contains(ErrorCode), 'Stable error code: ' + Written);
+        Assert.IsFalse(Written.Contains('7374126'), 'No platform error about a missing table: ' + Written);
+        Assert.IsFalse(Written.Contains('jobQueueEntryId'), 'Nothing queued');
+    end;
+
+    /// <summary>#348: audit identity, tables and counts survive later mapping changes without storing row values.</summary>
+    [Test]
+    procedure AC348_RunAuditSnapshot()
+    var
+        Mapping: Record "Copy Table Mapping ori";
+        CopyRun: Record Origo.Bifrost.Orchestrator."Copy Table Run ori";
+        Engine: Codeunit "Internal Copy Table ori";
+        EmptyId: Guid;
+        Response: JsonObject;
+        RunsToken: JsonToken;
+        RunToken: JsonToken;
+    begin
+        CopyLib.NativeSetup(Mapping, 1);
+        Engine.Execute(Mapping.ID, EmptyId, false, CopyRun);
+        Assert.AreEqual(CopyRun.Status::Completed, CopyRun.Status, 'Run completed');
+        Assert.AreEqual(UserSecurityId(), CopyRun.SystemCreatedBy, 'Audit keeps the executing user');
+        Mapping.Get(Mapping.ID);
+        Mapping."Source Table ID" := Database::"Copy Marker Target ori";
+        Mapping."Destination Table ID" := Database::"Copy Marker Source ori";
+        Mapping.Modify(false);
+        Commit();
+        Response := CopyLib.MsgDispatch("Message Type ori"::"Orchestrator.CopyRun.Get", CopyLib.MsgRunIdRequest(Format(CopyRun.ID, 0, 4)));
+        CopyLib.MsgAssertSuccess(Response);
+        Response.Get('runs', RunsToken);
+        RunsToken.AsArray().Get(0, RunToken);
+        Assert.AreEqual(Database::"Copy Marker Source ori", CopyLib.MsgTokenInt(RunToken, 'sourceTableId'), 'Historical source remains fixed');
+        Assert.AreEqual(Database::"Copy Marker Target ori", CopyLib.MsgTokenInt(RunToken, 'destinationTableId'), 'Historical destination remains fixed');
+        Assert.AreEqual(1, CopyLib.MsgTokenInt(RunToken, 'inserted'), 'Committed count is audited');
+        CopyLib.NativeAssertSafe(CopyRun.ID);
+        Mapping."Source Table ID" := Database::"Copy Marker Source ori";
+        Mapping."Destination Table ID" := Database::"Copy Marker Target ori";
+        Mapping.Modify(false);
+        CopyLib.NativeCleanup();
+    end;
+
+    /// <summary>#348: one restricted table makes a selected set restricted before any open table is copied.</summary>
+    [Test]
+    procedure AC348_MixedSelectionPreflight()
+    var
+        Mapping: Record "Copy Table Mapping ori";
+        Restricted: Record "Copy Table Mapping ori";
+        Selection: Record "Copy Table Mapping ori";
+        Target: Record "Copy Marker Target ori";
+        Task: Codeunit "Copy Table Task ori";
+    begin
+        CopyLib.NativeSetup(Mapping, 2);
+        CopyLib.CreateMapping(Restricted, Database::"Copy Marker Line Source ori", Database::"Job Queue Entry", 0, false);
+        Selection.SetFilter(ID, '%1|%2', Mapping.ID, Restricted.ID);
+        Commit();
+        asserterror Task.CheckMappingsContext(Selection);
+        Assert.ExpectedError('ORI-COPY-SetupModeRequired');
+        Assert.IsTrue(Target.IsEmpty(), 'No earlier open table was copied');
+        CopyLib.NativeCleanup();
+    end;
+
+    /// <summary>#348: a job that became restricted is refused before any source row or target write.</summary>
+    [Test]
+    procedure AC348_QueuedMappingBecomesRestricted()
+    var
+        Mapping: Record "Copy Table Mapping ori";
+        Target: Record "Copy Marker Target ori";
+        Entry: Record "Job Queue Entry";
+        Bound: Codeunit "Data Copy Tests ori";
+        Languages: List of [Integer];
+        LanguageId: Integer;
+        SavedLanguage: Integer;
+    begin
+        CopyLib.NativeSetup(Mapping, 1);
+        Entry.Init();
+        Entry."Record ID to Process" := Mapping.RecordId();
+        Entry."Object ID to Run" := Codeunit::"Copy Table Job Queue ori";
+        Bound.NativeSetPolicyCase(1);
+        BindSubscription(Bound);
+        SavedLanguage := GlobalLanguage();
+        Languages.Add(1033);
+        Languages.Add(1039);
+        foreach LanguageId in Languages do begin
+            GlobalLanguage(LanguageId);
+            asserterror Codeunit.Run(Codeunit::"Copy Table Job Queue ori", Entry);
+            if LanguageId = 1033 then
+                Assert.ExpectedError('ORI-COPY-SetupModeRequired')
+            else
+                Assert.ExpectedError('ORI-COPY-SetupModeRequired');
+        end;
+        GlobalLanguage(SavedLanguage);
+        UnbindSubscription(Bound);
+        Assert.IsTrue(Target.IsEmpty(), 'Reclassification prevents writes');
+        CopyLib.NativeCleanup();
+    end;
+
+    /// <summary>#348: protected match keys, mapped values and native error text never reach copy responses or run logs.</summary>
+    [Test]
+    procedure AC348_ProtectedKeyAndNativeError()
+    var
+        Mapping: Record "Copy Table Mapping ori";
+        Source: Record "Test Copy Parent ori";
+        Target: Record "Test Copy Child ori";
+        CopyRun: Record Origo.Bifrost.Orchestrator."Copy Table Run ori";
+        Bound: Codeunit "Data Copy Tests ori";
+        Check: Codeunit "Copy Mapping Check ori";
+        Engine: Codeunit "Internal Copy Table ori";
+        EmptyId: Guid;
+        Response: Text;
+    begin
+        CopyLib.ResetFixtures();
+        Source.Init();
+        Source.Code := 'X348-SECRET-KEY';
+        Source.Description := 'ZX-LEAK-348-VALUE';
+        Source.Insert();
+        CopyLib.CreateMapping(Mapping, Database::"Test Copy Parent ori", Database::"Test Copy Child ori", 0, false);
+        Mapping.Code := 'X348-PROTECTED';
+        Mapping."Match Strategy" := Mapping."Match Strategy"::Fields;
+        Mapping."Match Fields" := 'Code';
+        Mapping."Run Modify Trigger" := true;
+        Mapping.Modify(true);
+        Commit();
+        Bound.NativeSetPolicyCase(5);
+        BindSubscription(Bound);
+        Assert.IsTrue(Check.IsSensitive(Database::"Test Copy Child ori", 1), 'Target match key is protected');
+        Assert.IsTrue(Check.IsSensitive(Database::"Test Copy Child ori", 2), 'Target value is protected');
+        Response := CopyLib.MsgDispatchText("Message Type ori"::"Orchestrator.CopyMapping.Preview", CopyLib.MsgRequest(Mapping.Code, 'simulate'));
+        Assert.IsFalse(Response.Contains(Source.Code), 'Preview hides protected key');
+        Assert.IsFalse(Response.Contains(Source.Description), 'Preview hides protected value');
+        Engine.Execute(Mapping.ID, EmptyId, false, CopyRun);
+        Assert.AreEqual(CopyRun.Status::Completed, CopyRun.Status, 'Read-protected target remains writable');
+        CopyLib.NativeAssertSafe(CopyRun.ID);
+        Source.Description := 'ZX-LEAK-348-FAIL';
+        Source.Modify();
+        Commit();
+        Engine.Execute(Mapping.ID, EmptyId, false, CopyRun);
+        Assert.AreEqual(CopyRun.Status::Failed, CopyRun.Status, 'Native trigger failure is recorded');
+        CopyLib.NativeAssertSafe(CopyRun.ID);
+        Response := CopyLib.MsgDispatchText("Message Type ori"::"Orchestrator.CopyRun.Get", CopyLib.MsgRunIdRequest(Format(CopyRun.ID, 0, 4)));
+        Assert.IsFalse(Response.Contains(Source.Code), 'Run response hides protected key');
+        Assert.IsFalse(Response.Contains(Source.Description), 'Run response hides native error value');
+        Assert.IsFalse(Response.Contains('Synthetic validation'), 'Native error text is discarded');
+        UnbindSubscription(Bound);
+        Target.Get(Source.Code);
+        Assert.AreEqual('ZX-LEAK-348-VALUE', Target.Description, 'Failed native write was rolled back');
+        Target.Delete();
+        Source.Delete();
+        CopyLib.DeleteMapping(Mapping);
+        Commit();
+    end;
+
+    /// <summary>#348: classifier failures are redacted from Run and Enqueue, with no business or job writes.</summary>
+    [Test]
+    procedure AC348_ClassifierFailureIsNotForegroundOnly()
+    var
+        Mapping: Record "Copy Table Mapping ori";
+        Target: Record "Copy Marker Target ori";
+        Entry: Record "Job Queue Entry";
+        CopyRun: Record Origo.Bifrost.Orchestrator."Copy Table Run ori";
+        Issue: Record Origo.Bifrost.Orchestrator."Copy Table Run Issue ori";
+        Bound: Codeunit "Data Copy Tests ori";
+        Engine: Codeunit "Internal Copy Table ori";
+        ListPage: TestPage "Copy Tables Mapping ori";
+        EmptyId: Guid;
+        IssuesBefore: Integer;
+        JobsBefore: Integer;
+        Response: Text;
+    begin
+        CopyLib.MsgSetup(Mapping, 1);
+        Mapping.Get(Mapping.ID);
+        JobsBefore := Entry.Count();
+        IssuesBefore := Issue.Count();
+        Bound.NativeSetPolicyCase(4);
+        BindSubscription(Bound);
+        asserterror Engine.Execute(Mapping.ID, EmptyId, false, CopyRun);
+        Assert.ExpectedError('ORI-COPY-ClassificationFailed');
+        Assert.IsFalse(GetLastErrorText().Contains('ZX-CLASSIFIER-348'), 'Engine discards marker');
+        Assert.IsFalse(GetLastErrorText().Contains('CLASSIFIER_348'), 'Engine discards subscriber text');
+        asserterror Engine.Enqueue(Mapping.ID);
+        Assert.ExpectedError('ORI-COPY-ClassificationFailed');
+        Assert.IsFalse(GetLastErrorText().Contains('ZX-CLASSIFIER-348'), 'Engine discards marker');
+        Assert.IsFalse(GetLastErrorText().Contains('CLASSIFIER_348'), 'Engine discards subscriber text');
+        Response := CopyLib.MsgDispatchText("Message Type ori"::"Orchestrator.CopyMapping.Run", CopyLib.MsgConfirm(Mapping, 1));
+        Assert.IsTrue(Response.Contains('ClassificationFailed'), 'Run returns stable failure');
+        Assert.IsFalse(Response.Contains('CLASSIFIER_348') or Response.Contains('ZX-CLASSIFIER-348'), 'Run discards subscriber text');
+        Assert.IsFalse(Response.Contains('SetupModeRequired'), 'Failure is not a restriction');
+        Assert.IsFalse(Response.Contains('ForegroundOnly'), 'An error is not a restricted classification');
+        Response := CopyLib.MsgDispatchText("Message Type ori"::"Orchestrator.CopyMapping.Enqueue", CopyLib.MsgConfirm(Mapping, 1));
+        Assert.IsTrue(Response.Contains('ClassificationFailed'), 'Enqueue returns stable failure');
+        Assert.IsFalse(Response.Contains('CLASSIFIER_348') or Response.Contains('ZX-CLASSIFIER-348'), 'Enqueue discards subscriber text');
+        Assert.IsFalse(Response.Contains('SetupModeRequired'), 'Failure is not a restriction');
+        Assert.IsFalse(Response.Contains('ForegroundOnly'), 'An error is not a restricted classification');
+        Response := CopyLib.MsgDispatchText("Message Type ori"::"Orchestrator.CopyMapping.Preview", CopyLib.MsgRequest(Mapping.Code, 'schema'));
+        Assert.IsTrue(Response.Contains('ClassificationFailed'), 'Preview returns stable failure');
+        Assert.IsFalse(Response.Contains('CLASSIFIER_348') or Response.Contains('ZX-CLASSIFIER-348'), 'Preview discards subscriber text');
+        ListPage.OpenView();
+        ListPage.GoToRecord(Mapping);
+        asserterror ListPage.CopyTableData.Invoke();
+        Assert.ExpectedError('ORI-COPY-ClassificationFailed');
+        Assert.IsFalse(GetLastErrorText().Contains('ZX-CLASSIFIER-348'), 'Page discards marker');
+        ListPage.Close();
+        Entry.Init();
+        Entry."Record ID to Process" := Mapping.RecordId();
+        asserterror Codeunit.Run(Codeunit::"Copy Table Job Queue ori", Entry);
+        Assert.ExpectedError('ORI-COPY-ClassificationFailed');
+        Assert.IsFalse(GetLastErrorText().Contains('ZX-CLASSIFIER-348'), 'Job discards marker');
+        UnbindSubscription(Bound);
+        Assert.AreEqual(IssuesBefore, Issue.Count(), 'No issue created');
+        Assert.IsTrue(Target.IsEmpty(), 'No target write');
+        Assert.AreEqual(JobsBefore, Entry.Count(), 'No job entry');
+        CopyRun.SetRange("Mapping ID", Mapping.ID);
+        Assert.IsTrue(CopyRun.IsEmpty(), 'No run created');
+        CopyLib.MsgCleanup();
+    end;
+
+    /// <summary>#348: a classifier error after one committed batch fails the run even when row errors would be skipped.</summary>
+    [Test]
+    procedure AC348_ClassifierFailsAfterBatch()
+    var
+        Mapping: Record "Copy Table Mapping ori";
+        Target: Record "Copy Marker Target ori";
+        CopyRun: Record Origo.Bifrost.Orchestrator."Copy Table Run ori";
+        Bound: Codeunit "Data Copy Tests ori";
+        Engine: Codeunit "Internal Copy Table ori";
+        EmptyId: Guid;
+    begin
+        CopyLib.NativeSetup(Mapping, 2);
+        Mapping.Code := 'X348-BATCH';
+        Mapping."Batch Size" := 1;
+        Mapping."On Error" := Mapping."On Error"::SkipRow;
+        Mapping.Modify(true);
+        Commit();
+        Bound.NativeSetBoundary(Mapping.ID, 8);
+        BindSubscription(Bound);
+        asserterror Engine.Execute(Mapping.ID, EmptyId, false, CopyRun);
+        Assert.ExpectedError('ORI-COPY-ClassificationFailed');
+        Assert.IsFalse(GetLastErrorText().Contains('CLASSIFIER_348') or GetLastErrorText().Contains('ZX-CLASSIFIER-348'), 'Batch failure discards subscriber text');
+        UnbindSubscription(Bound);
+        Assert.AreEqual(1, Target.Count(), 'Only the first committed batch remains');
+        CopyRun.SetRange("Mapping ID", Mapping.ID);
+        Assert.IsTrue(CopyRun.FindFirst(), 'Run audit remains');
+        Assert.AreEqual(CopyRun.Status::Failed, CopyRun.Status, 'Protection errors cannot return a successful or stopped run');
+        Assert.AreEqual(CopyRun."Issue Code"::ClassificationFailed, CopyRun."Issue Code", 'Stable run failure code');
+        CopyLib.NativeAssertSafe(CopyRun.ID);
+        CopyLib.NativeCleanup();
+    end;
+
+    /// <summary>#348: a second mapping boundary failure preserves the first committed copy and its completed run.</summary>
+    [Test]
+    procedure AC348_BoundaryClassifierFailure()
+    var
+        Mapping: Record "Copy Table Mapping ori";
+        Second: Record "Copy Table Mapping ori";
+        SourceLine: Record "Copy Marker Line Source ori";
+        Target: Record "Copy Marker Target ori";
+        TargetLine: Record "Copy Marker Line Target ori";
+        CopyRun: Record Origo.Bifrost.Orchestrator."Copy Table Run ori";
+        Issue: Record Origo.Bifrost.Orchestrator."Copy Table Run Issue ori";
+        Entry: Record "Job Queue Entry";
+        Bound: Codeunit "Data Copy Tests ori";
+    begin
+        CopyLib.NativeSetup(Mapping, 1);
+        CopyLib.CreateMapping(Second, Database::"Copy Marker Line Source ori", Database::"Copy Marker Line Target ori", 0, false);
+        SourceLine.Init();
+        SourceLine."No." := 1;
+        SourceLine.Value := 'ZX-SECOND-348';
+        SourceLine.Insert();
+        Commit();
+        Bound.NativeArmBoundaryFailure();
+        BindSubscription(Bound);
+        asserterror Codeunit.Run(Codeunit::"Copy Table Job Queue ori", Entry);
+        Assert.ExpectedError('ORI-COPY-ClassificationFailed');
+        Assert.IsFalse(GetLastErrorText().Contains('CLASSIFIER_348') or GetLastErrorText().Contains('ZX-CLASSIFIER-348'), 'Boundary error is value-free');
+        UnbindSubscription(Bound);
+        Assert.AreEqual(1, Target.Count(), 'First committed business row remains');
+        Assert.IsTrue(TargetLine.IsEmpty(), 'Second mapping writes nothing');
+        CopyRun.SetRange("Mapping ID", Mapping.ID);
+        Assert.IsTrue(CopyRun.FindFirst(), 'First run remains');
+        Assert.AreEqual(CopyRun.Status::Completed, CopyRun.Status, 'First run stays completed');
+        CopyLib.NativeAssertSafe(CopyRun.ID);
+        CopyRun.SetRange("Mapping ID", Second.ID);
+        Assert.IsTrue(CopyRun.IsEmpty(), 'Second mapping starts no run');
+        Issue.SetRange(Code, Issue.Code::Failed);
+        Assert.IsTrue(Issue.IsEmpty(), 'No native error issue created by classifier');
+        CopyLib.NativeCleanup();
+    end;
+
+    /// <summary>#348: a protected filter is refused; removing only the filter permits the same open-field mapping.</summary>
+    [Test]
+    procedure AC348_ProtectedFilterRefusedWithoutOracle()
+    var
+        Mapping: Record "Copy Table Mapping ori";
+        Rule: Record "Copy Field Rule ori";
+        Target: Record "Copy Marker Target ori";
+        CopyRun: Record Origo.Bifrost.Orchestrator."Copy Table Run ori";
+        Bound: Codeunit "Data Copy Tests ori";
+        Check: Codeunit "Copy Mapping Check ori";
+        Engine: Codeunit "Internal Copy Table ori";
+        EmptyId: Guid;
+    begin
+        CopyLib.NativeSetup(Mapping, 2);
+        // The protected Value field is only a filter, not a copied field or match key.
+        Rule.Get(Mapping.ID, 2);
+        Rule.Delete(true);
+        // The expected validation error rolls back its transaction; retain the unmapped-field fixture.
+        Commit();
+        Mapping.Get(Mapping.ID);
+        Mapping."Source Table View" := 'WHERE(Value=CONST(ZX-LEAK-1))';
+        Bound.NativeSetPolicyCase(3);
+        BindSubscription(Bound);
+        asserterror Check.ValidateHeader(Mapping);
+        Assert.ExpectedError('InvalidFilter');
+        Assert.IsTrue(Target.IsEmpty(), 'Protected filter writes nothing');
+        Mapping."Source Table View" := '';
+        Clear(Mapping."Source Table Filter");
+        Mapping.Modify(true);
+        Commit();
+        Check.ValidateHeader(Mapping);
+        Engine.Execute(Mapping.ID, EmptyId, false, CopyRun);
+        Assert.AreEqual(CopyRun.Status::Completed, CopyRun.Status, 'No-filter mapping completes');
+        Assert.AreEqual(2, Target.Count(), 'No-filter mapping copies both source rows');
+        UnbindSubscription(Bound);
+        CopyLib.NativeCleanup();
+    end;
+
+    /// <summary>#348: the page action refuses a restricted selection before any copy or run write.</summary>
+    [Test]
+    procedure AC348_RestrictedPageSelectionWritesNothing()
+    var
+        Mapping: Record "Copy Table Mapping ori";
+        Target: Record "Copy Marker Target ori";
+        CopyRun: Record Origo.Bifrost.Orchestrator."Copy Table Run ori";
+        Bound: Codeunit "Data Copy Tests ori";
+        ListPage: TestPage "Copy Tables Mapping ori";
+        SetupModeRequiredLbl: Label 'Copy Table runs only in setup mode. Turn on setup mode to import data.', Locked = true;
+        SetupModeRequiredIcelandicTok: Label 'Copy Table keyrist aðeins í uppsetningarham. Kveiktu á uppsetningarham til að flytja inn gögn.', Locked = true;
+    begin
+        CopyLib.NativeSetup(Mapping, 1);
+        Bound.NativeSetPolicyCase(1);
+        BindSubscription(Bound);
+        ListPage.OpenView();
+        ListPage.GoToRecord(Mapping);
+        asserterror ListPage.CopyTableData.Invoke();
+        if GlobalLanguage() = 1039 then
+            Assert.ExpectedError(SetupModeRequiredIcelandicTok)
+        else
+            Assert.ExpectedError(SetupModeRequiredLbl);
+        ListPage.Close();
+        UnbindSubscription(Bound);
+        Assert.IsTrue(Target.IsEmpty(), 'Page preflight writes no target rows');
+        CopyRun.SetRange("Mapping ID", Mapping.ID);
+        Assert.IsTrue(CopyRun.IsEmpty(), 'Page preflight creates no run');
+        CopyLib.NativeCleanup();
+    end;
+
+    /// <summary>#348: catch-all jobs refuse a restricted included mapping before copying an open one.</summary>
+    [Test]
+    procedure AC348_CatchAllJobPreflight()
+    var
+        Mapping: Record "Copy Table Mapping ori";
+        Target: Record "Copy Marker Target ori";
+        Entry: Record "Job Queue Entry";
+        Bound: Codeunit "Data Copy Tests ori";
+    begin
+        CopyLib.NativeSetup(Mapping, 1);
+        Bound.NativeSetPolicyCase(1);
+        BindSubscription(Bound);
+        asserterror Codeunit.Run(Codeunit::"Copy Table Job Queue ori", Entry);
+        if GlobalLanguage() = 1039 then
+            Assert.ExpectedError('ORI-COPY-SetupModeRequired')
+        else
+            Assert.ExpectedError('ORI-COPY-SetupModeRequired');
+        UnbindSubscription(Bound);
+        Assert.IsTrue(Target.IsEmpty(), 'Catch-all preflight writes no rows');
+        CopyLib.NativeCleanup();
+    end;
+
+    /// <summary>#355 AC2: all target rows and completion are written together across batch boundaries.</summary>
+    [Test]
+    procedure AC355_AC2_AtomicHappyPath()
+    var
+        Mapping: Record "Copy Table Mapping ori";
+        CopyRun: Record Origo.Bifrost.Orchestrator."Copy Table Run ori";
+        Target: Record "Copy Marker Target ori";
+        Checkpoint: Record Origo.Bifrost.Orchestrator."Copy Key Map ori";
+        Engine: Codeunit "Internal Copy Table ori";
+        EmptyId: Guid;
+    begin
+        // Assumption: the fixture's synthetic source/target are open tables on our own tenant.
+        CopyLib.NativeSetup(Mapping, 1000);
+        Mapping.Atomic := true;
+        Mapping."Batch Size" := 300;
+        Mapping.Modify(true);
+        Commit();
+        Engine.Execute(Mapping.ID, EmptyId, false, CopyRun);
+        Assert.AreEqual(CopyRun.Status::Completed, CopyRun.Status, 'Completed atomically');
+        Assert.IsTrue(CopyRun.Atomic, 'Run snapshots atomicity');
+        Assert.AreEqual(1000, Target.Count(), 'All rows persisted');
+        Assert.AreEqual(1000, CopyRun.Inserted, 'All inserts reported');
+        Assert.AreEqual(4, CopyRun.Batches, 'Four batches share one transaction');
+        Assert.IsFalse(Checkpoint.Get(Mapping.ID, EmptyId), 'Atomic run has no checkpoint');
+        CopyLib.NativeCleanup();
+    end;
+
+    /// <summary>#355 AC3: a write-only trigger error on row 800 rolls back earlier batches.</summary>
+    [Test]
+    procedure AC355_AC3_TriggerRollback()
+    begin
+        CopyLib.AtomicFailure355(false);
+    end;
+
+    /// <summary>#355 AC3: validation is deferred to the write pass and rolls back all rows.</summary>
+    [Test]
+    procedure AC355_AC3_ValidateRollback()
+    begin
+        CopyLib.AtomicFailure355(true);
+    end;
+
+    /// <summary>#355 AC1: trial aggregates conversion errors over the full source and writes nothing.</summary>
+    [Test]
+    procedure AC355_AC1_FullTrialAggregates()
+    var
+        Mapping: Record "Copy Table Mapping ori";
+        Rule: Record "Copy Field Rule ori";
+        Target: Record "Copy Marker Target ori";
+        CopyRun: Record Origo.Bifrost.Orchestrator."Copy Table Run ori";
+        Issue: Record Origo.Bifrost.Orchestrator."Copy Table Run Issue ori";
+        Engine: Codeunit "Internal Copy Table ori";
+        EmptyId: Guid;
+        TransformCode: Code[20];
+    begin
+        CopyLib.NativeSetup(Mapping, 1000);
+        Mapping.Atomic := true;
+        Mapping.Modify(true);
+        TransformCode := CopyLib.CreateSwapRule();
+        Rule.Get(Mapping.ID, 3);
+        Rule."Source Field ID" := 2;
+        Rule.Transform := Rule.Transform::BCRule;
+        Rule."BC Transformation Rule" := TransformCode;
+        Rule.Modify(true);
+        Commit();
+        Engine.Execute(Mapping.ID, EmptyId, false, CopyRun);
+        Assert.AreEqual(CopyRun.Status::Failed, CopyRun.Status, 'Trial failed');
+        Assert.IsTrue(Target.IsEmpty(), 'No writes after failed trial');
+        Assert.AreEqual(1000, CopyRun.Failed, 'Every source row evaluated');
+        Issue.SetRange("Run ID", CopyRun.ID);
+        Issue.FindFirst();
+        Assert.AreEqual(Issue.Code::Conversion, Issue.Code, 'Coded conversion issue');
+        Assert.AreEqual(1000, Issue."Count", 'Aggregate includes every row');
+        CopyLib.NativeAssertSafe(CopyRun.ID);
+        CopyLib.NativeCleanup();
+        CopyLib.DeleteRule(TransformCode);
+        Commit();
+    end;
+
+    /// <summary>#355 AC6: the filtered threshold is inclusive and checked before any write.</summary>
+    [Test]
+    procedure AC355_AC6_ExactBoundAndOver()
+    var
+        Mapping: Record "Copy Table Mapping ori";
+        Setup: Record "Scheduler Setup ori";
+        CopyRun: Record Origo.Bifrost.Orchestrator."Copy Table Run ori";
+        Target: Record "Copy Marker Target ori";
+        Engine: Codeunit "Internal Copy Table ori";
+        EmptyId: Guid;
+        PreviousLimit: Integer;
+    begin
+        CopyLib.NativeSetup(Mapping, 3);
+        Mapping.Atomic := true;
+        Mapping.Modify(true);
+        Setup.Get();
+        PreviousLimit := Setup."Atomic Max Rows";
+        Setup."Atomic Max Rows" := 2;
+        Setup.Modify();
+        Commit();
+        asserterror Engine.Execute(Mapping.ID, EmptyId, false, CopyRun);
+        Assert.ExpectedError('ORI-COPY-AtomicLimit');
+        Assert.IsTrue(Target.IsEmpty(), 'Above bound writes nothing');
+        Setup."Atomic Max Rows" := 3;
+        Setup.Modify();
+        Commit();
+        Engine.Execute(Mapping.ID, EmptyId, false, CopyRun);
+        Assert.AreEqual(3, Target.Count(), 'Exactly bound is accepted');
+        Setup."Atomic Max Rows" := PreviousLimit;
+        Setup.Modify();
+        CopyLib.NativeCleanup();
+    end;
+
+    /// <summary>#355 AC7: new records default true and request overrides never change the stored mapping.</summary>
+    [Test]
+    procedure AC355_AC7_RequestOverrides()
+    var
+        Mapping: Record "Copy Table Mapping ori";
+        NewMapping: Record "Copy Table Mapping ori";
+        NewSetup: Record "Scheduler Setup ori";
+        Request: JsonObject;
+        Response: JsonObject;
+        Token: JsonToken;
+    begin
+        NewSetup.Init();
+        Assert.AreEqual(100000, NewSetup."Atomic Max Rows", 'Default is the largest qualifying measured size');
+        NewMapping.Init();
+        Assert.IsTrue(NewMapping.Atomic, 'New mapping defaults true');
+        CopyLib.MsgSetup(Mapping, 2);
+        Request := CopyLib.MsgConfirm(Mapping, 2);
+        Request.Add('atomic', true);
+        Response := CopyLib.MsgDispatch("Message Type ori"::"Orchestrator.CopyMapping.Run", Request);
+        CopyLib.MsgAssertSuccess(Response);
+        Response.Get('atomic', Token);
+        Assert.IsTrue(Token.AsValue().AsBoolean(), 'Explicit true overrides legacy mapping');
+        Mapping.Get(Mapping.ID);
+        Assert.IsFalse(Mapping.Atomic, 'Override is not stored');
+        Request := CopyLib.MsgConfirm(Mapping, 2);
+        Request.Add('atomic', true);
+        Request.Add('onError', 'SkipRow');
+        CopyLib.MsgAssertRefused(CopyLib.MsgDispatch("Message Type ori"::"Orchestrator.CopyMapping.Run", Request), 'InvalidParameter');
+        CopyLib.MsgCleanup();
+    end;
+
+    /// <summary>#355 edge: an empty atomic mapping completes successfully without a checkpoint.</summary>
+    [Test]
+    procedure AC355_AC2_EmptySource()
+    var
+        Mapping: Record "Copy Table Mapping ori";
+        CopyRun: Record Origo.Bifrost.Orchestrator."Copy Table Run ori";
+        Engine: Codeunit "Internal Copy Table ori";
+        EmptyId: Guid;
+    begin
+        CopyLib.NativeSetup(Mapping, 0);
+        Mapping.Atomic := true;
+        Mapping.Modify(true);
+        Commit();
+        Engine.Execute(Mapping.ID, EmptyId, false, CopyRun);
+        Assert.AreEqual(CopyRun.Status::Completed, CopyRun.Status, 'Empty atomic run completes');
+        Assert.AreEqual(0, CopyRun.Inserted, 'No inserted rows');
+        CopyLib.NativeCleanup();
+    end;
+
+    /// <summary>#355 evidence cleanup removes only this worker's synthetic benchmark records and mappings.</summary>
+    [Test]
+    procedure AC355_MeasureCleanup()
+    var
+        Source: Record "Atomic Measure Source ori";
+        Target: Record "Atomic Measure Target ori";
+        Customer: Record Customer;
+        Mapping: Record "Copy Table Mapping ori";
+        CopyRun: Record Origo.Bifrost.Orchestrator."Copy Table Run ori";
+        Issue: Record Origo.Bifrost.Orchestrator."Copy Table Run Issue ori";
+        KeyMap: Record Origo.Bifrost.Orchestrator."Copy Key Map ori";
+        DataExch: Record "Data Exch.";
+        DataExchField: Record "Data Exch. Field";
+        Definition: Record "Data Exch. Def";
+        LineDef: Record "Data Exch. Line Def";
+        ColumnDef: Record "Data Exch. Column Def";
+    begin
+        // Stop tracked background work before taking update locks on its mapping.
+        Mapping.SetRange("Data Exch. Def Code", 'T355W7');
+        if Mapping.FindSet() then
+            repeat
+                CopyLib.StopMeasureRuns355(Mapping);
+            until Mapping.Next() = 0;
+        Mapping.Reset();
+        Mapping.SetRange("Source Table ID", Database::"Atomic Measure Source ori");
+        if Mapping.FindSet(true) then
+            repeat
+                CopyLib.StopMeasureRuns355(Mapping);
+                CopyRun.SetRange("Mapping ID", Mapping.ID);
+                if CopyRun.FindSet() then
+                    repeat
+                        Issue.SetRange("Run ID", CopyRun.ID);
+                        Issue.DeleteAll();
+                    until CopyRun.Next() = 0;
+                CopyRun.DeleteAll();
+                KeyMap.SetRange("Mapping ID", Mapping.ID);
+                KeyMap.DeleteAll();
+                CopyLib.DeleteMeasureJobs355(Mapping);
+                Mapping.Delete(true);
+            until Mapping.Next() = 0;
+        Mapping.Reset();
+        Mapping.SetRange("Data Exch. Def Code", 'T355W7');
+        if Mapping.FindSet(true) then
+            repeat
+                CopyLib.StopMeasureRuns355(Mapping);
+                CopyRun.SetRange("Mapping ID", Mapping.ID);
+                if CopyRun.FindSet() then
+                    repeat
+                        Issue.SetRange("Run ID", CopyRun.ID);
+                        Issue.DeleteAll();
+                    until CopyRun.Next() = 0;
+                CopyRun.DeleteAll();
+                KeyMap.SetRange("Mapping ID", Mapping.ID);
+                KeyMap.DeleteAll();
+                CopyLib.DeleteMeasureJobs355(Mapping);
+                Mapping.Delete(true);
+            until Mapping.Next() = 0;
+        DataExch.SetRange("Data Exch. Def Code", 'T355W7');
+        if DataExch.FindSet() then
+            repeat
+                DataExchField.SetRange("Data Exch. No.", DataExch."Entry No.");
+                DataExchField.DeleteAll();
+            until DataExch.Next() = 0;
+        DataExch.DeleteAll(true);
+        ColumnDef.SetRange("Data Exch. Def Code", 'T355W7');
+        ColumnDef.DeleteAll();
+        LineDef.SetRange("Data Exch. Def Code", 'T355W7');
+        LineDef.DeleteAll();
+        Definition.SetRange(Code, 'T355W7');
+        Definition.DeleteAll();
+        Source.DeleteAll();
+        Target.DeleteAll();
+        Customer.SetFilter("No.", 'X355W7*');
+        Customer.DeleteAll(false);
+        Commit();
+    end;
+
+    /// <summary>#355 AC4: stop an actual Enqueue session during the target trigger; all writes roll back.</summary>
+    [Test]
+    procedure AC355_AC4_KillSession()
+    var
+        Mapping: Record "Copy Table Mapping ori";
+        Source: Record "Copy Marker Source ori";
+        Target: Record "Copy Marker Target ori";
+        CopyRun: Record Origo.Bifrost.Orchestrator."Copy Table Run ori";
+        OriginalRun: Record Origo.Bifrost.Orchestrator."Copy Table Run ori";
+        Entry: Record "Job Queue Entry";
+        Engine: Codeunit "Internal Copy Table ori";
+        EmptyId: Guid;
+        JobId: Guid;
+        RunSession: Integer;
+        Started: DateTime;
+    begin
+        // Assumption: isolation Disabled permits the owned background session and its cancellation.
+        CopyLib.NativeSetup(Mapping, 1000);
+        Mapping.Atomic := true;
+        Mapping."Batch Size" := 300;
+        Mapping.Modify(true);
+        Source.SetCurrentKey(SystemId);
+        Source.FindSet();
+        Assert.AreEqual(799, Source.Next(799), 'Fixture contains the row-800 write failure');
+        Source.Value := 'ZX-KILL355';
+        Source.Modify();
+        Commit();
+        JobId := Engine.EnqueueConfirmed(Mapping.ID, Mapping.Version);
+        Commit();
+        CopyRun.SetRange("Mapping ID", Mapping.ID);
+        Started := CurrentDateTime();
+        repeat
+            Sleep(1000);
+        until CopyRun.FindFirst() or (CurrentDateTime() - Started > 60000);
+        Assert.IsTrue(CopyRun.FindFirst(), 'Queued run started');
+        Assert.AreEqual(CopyRun.Status::Running, CopyRun.Status, 'Copy session is running');
+        RunSession := CopyRun."Session ID";
+        Assert.AreNotEqual(SessionId(), RunSession, 'Cancel only the owned background session');
+        OriginalRun := CopyRun;
+        // Trial and the first 799 writes take under five seconds in the measured fixture;
+        // the row-800 OnInsert then sleeps for sixty seconds without committing.
+        Sleep(10000);
+        Assert.IsTrue(Session.StopSession(RunSession), 'Owned copy session stopped');
+        Sleep(1000);
+        Assert.IsTrue(Target.IsEmpty(), 'A killed write transaction leaves zero target rows');
+        OriginalRun.Get(OriginalRun.ID);
+        Assert.AreEqual(0, OriginalRun.Inserted + OriginalRun.Modified, 'No committed progress');
+        Source.Value := 'Fixed';
+        Source.Modify();
+        if Entry.Get(JobId) then begin
+            Entry.SetStatus(Entry.Status::"On Hold");
+            Entry.Delete(true);
+        end;
+        Commit();
+        Engine.Execute(Mapping.ID, EmptyId, false, CopyRun);
+        OriginalRun.Get(OriginalRun.ID);
+        Assert.AreEqual(OriginalRun.Status::Stopped, OriginalRun.Status, 'Existing recovery closes the killed run');
+        CopyLib.NativeCleanup();
+    end;
+
+    /// <summary>#355 Data Exchange addition: a stored false and an explicit false cannot permit partial writes.</summary>
+    [Test]
+    procedure AC355_DataExchangeAlwaysAtomic()
+    var
+        Mapping: Record "Copy Table Mapping ori";
+        CopyRun: Record Origo.Bifrost.Orchestrator."Copy Table Run ori";
+        Target: Record "Copy Exch Target ori";
+        Engine: Codeunit "Internal Copy Table ori";
+        EmptyId: Guid;
+        EntryNo: Integer;
+    begin
+        CopyLib.ExchCleanup();
+        CopyLib.ExchCreateDef('T353A', false, 'LINE', 2);
+        EntryNo := CopyLib.ExchNewEntry('T353A', false);
+        CopyLib.ExchField(EntryNo, 'LINE', 1, 1, '', '', 'X355-GOOD');
+        CopyLib.ExchField(EntryNo, 'LINE', 1, 2, '', '', 'good');
+        CopyLib.ExchField(EntryNo, 'LINE', 2, 1, '', '', 'X355-BAD');
+        CopyLib.ExchField(EntryNo, 'LINE', 2, 2, '', '', PadStr('bad', 101, 'X'));
+        CopyLib.ExchMapping(Mapping, 'T353A', 'T353A', 'LINE');
+        CopyLib.ExchRule(Mapping, 1, 1, 0, '', '');
+        CopyLib.ExchRule(Mapping, 2, 3, 0, '', '');
+        Mapping.Atomic := false;
+        Mapping."Batch Size" := 1;
+        Mapping.Modify(true);
+        Engine.SetDataExchEntry(EntryNo);
+        Engine.SetAtomicOverride(true, false);
+        Commit();
+        Engine.Execute(Mapping.ID, EmptyId, false, CopyRun);
+        Engine.SetAtomicOverride(false, false);
+        Engine.SetDataExchEntry(0);
+        Assert.IsTrue(CopyRun.Atomic, 'Data Exchange ignores both false settings');
+        Assert.AreEqual(CopyRun.Status::Failed, CopyRun.Status, 'Bad column fails trial');
+        Assert.IsTrue(Target.IsEmpty(), 'Valid earlier line is not written');
+        CopyLib.ExchCleanup();
+    end;
+
+    /// <summary>#355 AC7: install and company initialization prevent future upgrades from changing new atomic mappings.</summary>
+    [Test]
+    procedure AC355_AC7_InstallAndNewCompany()
+    var
+        Mapping: Record "Copy Table Mapping ori";
+        Upgrade: Codeunit "App Upgrade ori";
+        UpgradeTag: Codeunit "Upgrade Tag";
+        PerCompanyUpgradeTags: List of [Code[250]];
+    begin
+        // The app install trigger must stamp the tag before the first mapping is created.
+        Assert.IsTrue(UpgradeTag.HasUpgradeTag(Upgrade.GetCopyAtomicUpgradeTag()), 'Install records the migration tag');
+        UpgradeTag.GetPerCompanyUpgradeTags(PerCompanyUpgradeTags);
+        Assert.IsTrue(PerCompanyUpgradeTags.Contains(Upgrade.GetCopyAtomicUpgradeTag()), 'New companies register the migration tag');
+        CopyLib.NativeSetup(Mapping, 0);
+        Mapping.Atomic := true;
+        Mapping.Modify(true);
+
+        Upgrade.PreserveExistingCopyAtomicity();
+
+        Mapping.Get(Mapping.ID);
+        Assert.IsTrue(Mapping.Atomic, 'First later upgrade preserves a new atomic mapping');
+        Upgrade.PreserveExistingCopyAtomicity();
+        Mapping.Get(Mapping.ID);
+        Assert.IsTrue(Mapping.Atomic, 'Repeated upgrades preserve the atomic choice');
+        CopyLib.NativeCleanup();
+    end;
+
+    /// <summary>#355 AC7: migration runs once, preserves Data Exchange and keeps later choices.</summary>
+    [Test]
+    procedure AC355_AC7_UpgradeOnce()
+    var
+        Mapping: Record "Copy Table Mapping ori";
+        Exchange: Record "Copy Table Mapping ori";
+        NewMapping: Record "Copy Table Mapping ori";
+        TempSavedMappings: Record "Copy Table Mapping ori" temporary;
+        Metadata: Record AllObjWithCaption;
+        Upgrade: Codeunit "App Upgrade ori";
+        Tag: RecordRef;
+        SavedTag: RecordRef;
+        FieldIndex: Integer;
+    begin
+        CopyLib.NativeSetup(Mapping, 0);
+        Mapping.Atomic := true;
+        Mapping.Modify(true);
+        CopyLib.ExchCleanup();
+        CopyLib.ExchCreateDef('T353A', false, 'LINE', 1);
+        CopyLib.ExchMapping(Exchange, 'T353A', 'T353A', 'LINE');
+        Mapping.Reset();
+        if Mapping.FindSet() then
+            repeat
+                TempSavedMappings := Mapping;
+                TempSavedMappings.Insert();
+            until Mapping.Next() = 0;
+        Metadata.SetRange("Object Type", Metadata."Object Type"::Table);
+        Metadata.SetRange("Object Name", 'Upgrade Tags');
+        Metadata.FindFirst();
+        Tag.Open(Metadata."Object ID");
+        Tag.Field(1).SetRange('ORI-Orchestrator-CopyAtomic-355-20261217');
+        Tag.Field(3).SetRange(CompanyName());
+        SavedTag.Open(Tag.Number, true);
+        if Tag.FindFirst() then begin
+            for FieldIndex := 1 to Tag.FieldCount() do
+                if (Tag.FieldIndex(FieldIndex).Class = FieldClass::Normal) and (Tag.FieldIndex(FieldIndex).Number < 2000000000) then
+                    SavedTag.FieldIndex(FieldIndex).Value := Tag.FieldIndex(FieldIndex).Value;
+            SavedTag.Insert(false);
+            Tag.Delete(false);
+        end;
+        Upgrade.PreserveExistingCopyAtomicity();
+        Mapping.Reset();
+        Mapping.SetRange("Source Table ID", Database::"Copy Marker Source ori");
+        Mapping.FindFirst();
+        Assert.IsFalse(Mapping.Atomic, 'Existing table mapping migrated to legacy semantics');
+        Exchange.Get(Exchange.ID);
+        Assert.IsTrue(Exchange.Atomic, 'Data Exchange is untouched by migration');
+        Mapping.Atomic := true;
+        Mapping.Modify(true);
+        Upgrade.PreserveExistingCopyAtomicity();
+        Mapping.Get(Mapping.ID);
+        Assert.IsTrue(Mapping.Atomic, 'Later choice survives repeated upgrades');
+        NewMapping.Init();
+        Assert.IsTrue(NewMapping.Atomic, 'Post-upgrade mapping defaults true');
+        if TempSavedMappings.FindSet() then
+            repeat
+                Mapping.Get(TempSavedMappings.ID);
+                Mapping.Atomic := TempSavedMappings.Atomic;
+                Mapping.Modify(false);
+            until TempSavedMappings.Next() = 0;
+        if Tag.FindFirst() then
+            Tag.Delete(false);
+        if SavedTag.FindFirst() then begin
+            Tag.Init();
+            for FieldIndex := 1 to SavedTag.FieldCount() do
+                if (SavedTag.FieldIndex(FieldIndex).Class = FieldClass::Normal) and (SavedTag.FieldIndex(FieldIndex).Number < 2000000000) then
+                    Tag.FieldIndex(FieldIndex).Value := SavedTag.FieldIndex(FieldIndex).Value;
+            Tag.Insert(false);
+        end;
+        Tag.Close();
+        SavedTag.Close();
+        CopyLib.ExchCleanup();
+        CopyLib.NativeCleanup();
+    end;
+
+    /// <summary>#355 AC7: omitted/false requests and Preview consistently use the effective value.</summary>
+    [Test]
+    procedure AC355_AC7_FalseAndOmitted()
+    var
+        Mapping: Record "Copy Table Mapping ori";
+        Request: JsonObject;
+        Response: JsonObject;
+        Token: JsonToken;
+    begin
+        CopyLib.MsgSetup(Mapping, 2);
+        Mapping.Atomic := true;
+        Mapping."On Error" := Mapping."On Error"::SkipRow;
+        Mapping.Modify(true);
+        Commit();
+        Response := CopyLib.MsgDispatch("Message Type ori"::"Orchestrator.CopyMapping.Preview", CopyLib.MsgRequest(Mapping.Code, 'simulate'));
+        CopyLib.MsgAssertSuccess(Response);
+        Response.Get('onErrorIgnored', Token);
+        Assert.IsTrue(Token.AsValue().AsBoolean(), 'Preview explains ignored stored SkipRow');
+        Request := CopyLib.MsgConfirm(Mapping, 2);
+        Request.Add('atomic', false);
+        Response := CopyLib.MsgDispatch("Message Type ori"::"Orchestrator.CopyMapping.Run", Request);
+        CopyLib.MsgAssertSuccess(Response);
+        Response.Get('atomic', Token);
+        Assert.IsFalse(Token.AsValue().AsBoolean(), 'Explicit false overrides true mapping');
+        Mapping.Get(Mapping.ID);
+        Assert.IsTrue(Mapping.Atomic, 'False override stays local to run');
+        Response := CopyLib.MsgDispatch("Message Type ori"::"Orchestrator.CopyMapping.Run", CopyLib.MsgConfirm(Mapping, 2));
+        CopyLib.MsgAssertSuccess(Response);
+        Response.Get('atomic', Token);
+        Assert.IsTrue(Token.AsValue().AsBoolean(), 'Omitted uses the true mapping');
+        Request := CopyLib.MsgConfirm(Mapping, 2);
+        Request.Add('atomic', 'true');
+        CopyLib.MsgAssertRefused(CopyLib.MsgDispatch("Message Type ori"::"Orchestrator.CopyMapping.Run", Request), 'InvalidParameter');
+        CopyLib.MsgCleanup();
+    end;
+
+    /// <summary>#355 AC7: Enqueue persists its override with the job; the worker does not edit the mapping.</summary>
+    [Test]
+    procedure AC355_AC7_EnqueueOverride()
+    var
+        Mapping: Record "Copy Table Mapping ori";
+        Entry: Record "Job Queue Entry";
+        CopyRun: Record Origo.Bifrost.Orchestrator."Copy Table Run ori";
+        Request: JsonObject;
+        Response: JsonObject;
+        JobId: Guid;
+        JobText: Text;
+    begin
+        CopyLib.MsgSetup(Mapping, 2);
+        Mapping.Atomic := true;
+        Mapping.Modify(true);
+        Commit();
+        Request := CopyLib.MsgConfirm(Mapping, 2);
+        Request.Add('atomic', false);
+        Response := CopyLib.MsgDispatch("Message Type ori"::"Orchestrator.CopyMapping.Enqueue", Request);
+        CopyLib.MsgAssertSuccess(Response);
+        JobText := CopyLib.MsgGetText(Response, 'jobQueueEntryId');
+        Evaluate(JobId, JobText);
+        Entry.Get(JobId);
+        Entry.SetStatus(Entry.Status::"On Hold");
+        Commit();
+        Codeunit.Run(Codeunit::"Copy Table Job Queue ori", Entry);
+        CopyRun.SetRange("Mapping ID", Mapping.ID);
+        CopyRun.FindFirst();
+        Assert.IsFalse(CopyRun.Atomic, 'Worker used queued false override');
+        Mapping.Get(Mapping.ID);
+        Assert.IsTrue(Mapping.Atomic, 'Worker did not save the override');
+        Entry.Get(JobId);
+        Entry.Delete(true);
+        Commit();
+        CopyLib.MsgCleanup();
+    end;
+
+    /// <summary>#355: a queued Data Exchange copy carries its private entry context and stays atomic.</summary>
+    [Test]
+    procedure AC355_AC7_DataExchangeEnqueue()
+    var
+        Mapping: Record "Copy Table Mapping ori";
+        CopyRun: Record Origo.Bifrost.Orchestrator."Copy Table Run ori";
+        Entry: Record "Job Queue Entry";
+        Target: Record "Copy Exch Target ori";
+        Engine: Codeunit "Internal Copy Table ori";
+        EntryNo: Integer;
+        JobId: Guid;
+    begin
+        CopyLib.ExchCleanup();
+        CopyLib.ExchCreateDef('T353Q', false, 'LINE', 1);
+        EntryNo := CopyLib.ExchNewEntry('T353Q', false);
+        CopyLib.ExchField(EntryNo, 'LINE', 1, 1, '', '', 'X355-QUEUE');
+        CopyLib.ExchMapping(Mapping, 'T353Q', 'T353Q', 'LINE');
+        CopyLib.ExchRule(Mapping, 1, 1, 0, '', '');
+        Mapping.Atomic := false;
+        Mapping.Modify(true);
+        Engine.SetDataExchEntry(EntryNo);
+        Engine.SetAtomicOverride(true, false);
+        Commit();
+        JobId := Engine.EnqueueConfirmed(Mapping.ID, Mapping.Version);
+        Engine.SetDataExchEntry(0);
+        Engine.SetAtomicOverride(false, false);
+        Entry.Get(JobId);
+        Entry.SetStatus(Entry.Status::"On Hold");
+        Commit();
+        Codeunit.Run(Codeunit::"Copy Table Job Queue ori", Entry);
+        CopyRun.SetRange("Mapping ID", Mapping.ID);
+        CopyRun.FindFirst();
+        Assert.IsTrue(CopyRun.Atomic, 'Data Exchange worker remains atomic');
+        Assert.AreEqual(CopyRun.Status::Completed, CopyRun.Status, 'Private entry was restored in worker');
+        Assert.AreEqual(1, Target.Count(), 'Queued Data Exchange line written');
+        Entry.Get(JobId);
+        Entry.Delete(true);
+        Commit();
+        CopyLib.ExchCleanup();
+    end;
+
+    /// <summary>#355 MCP evidence cleanup holds/deletes only our queued fixtures, then removes their rows.</summary>
+    [Test]
+    procedure AC355_AC9_McpCleanup()
+    var
+        Mapping: Record "Copy Table Mapping ori";
+        Entry: Record "Job Queue Entry";
+    begin
+        Mapping.SetFilter(Code, 'X355W7-MCP*');
+        Mapping.SetRange("Source Table ID", Database::"Copy Marker Source ori");
+        if Mapping.FindSet() then
+            repeat
+                Entry.SetRange("Object ID to Run", Codeunit::"Copy Table Job Queue ori");
+                Entry.SetRange("Record ID to Process", Mapping.RecordId());
+                if Entry.FindSet(true) then
+                    repeat
+                        Entry.SetStatus(Entry.Status::"On Hold");
+                        Entry.Delete(true);
+                    until Entry.Next() = 0;
+            until Mapping.Next() = 0;
+        CopyLib.NativeCleanup();
+    end;
+
+    /// <summary>#355 receipt: CopyRun.Get declares atomic and the phase times, and every copy options description names atomic.</summary>
+    [Test]
+    procedure AC355_CopyRunGetDeclaresAtomicTimings()
+    var
+        RunGet: Codeunit "Copy Run Get Msg ori";
+        Preview: Codeunit "Copy Preview Msg ori";
+        RunMsg: Codeunit "Copy Run Msg ori";
+        Enqueue: Codeunit "Copy Enqueue Msg ori";
+        Response: JsonObject;
+        Written: Text;
+        OptionsText: Text;
+    begin
+        OptionsText := 'Effective atomic, validation, insertTrigger and modifyTrigger switches.';
+        RunGet.GetResponse(Response);
+        Response.WriteTo(Written);
+        Assert.IsTrue(Written.Contains('"name":"atomic"'), 'CopyRun.Get declares atomic');
+        Assert.IsTrue(Written.Contains('"name":"trialMilliseconds"'), 'CopyRun.Get declares trialMilliseconds');
+        Assert.IsTrue(Written.Contains('"name":"writeMilliseconds"'), 'CopyRun.Get declares writeMilliseconds');
+        Assert.IsTrue(Written.Contains(OptionsText), 'CopyRun.Get options name atomic');
+        Clear(Response);
+        Preview.GetResponse(Response);
+        Response.WriteTo(Written);
+        Assert.IsTrue(Written.Contains(OptionsText), 'Preview options name atomic');
+        Clear(Response);
+        RunMsg.GetResponse(Response);
+        Response.WriteTo(Written);
+        Assert.IsTrue(Written.Contains(OptionsText), 'Run options name atomic');
+        Clear(Response);
+        Enqueue.GetResponse(Response);
+        Response.WriteTo(Written);
+        Assert.IsTrue(Written.Contains(OptionsText), 'Enqueue options name atomic');
+    end;
+}
