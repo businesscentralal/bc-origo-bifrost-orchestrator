@@ -309,7 +309,10 @@ codeunit 96467 "Overview Navigation Tests ori"
         PageAction: Record "Page Action";
         Overview: TestPage "Bifrost ori";
         Setup: TestPage "Setup ori";
+        // #286: the test exercises the Pending Copy Plan Card page (AL0432; removal #332).
+#pragma warning disable AL0432
         CopyPlanCard: TestPage "Copy Plan Card ori";
+#pragma warning restore AL0432
         LanguageIds: List of [Integer];
         LanguageId: Integer;
         PreviousLanguage: Integer;
@@ -418,7 +421,10 @@ codeunit 96467 "Overview Navigation Tests ori"
     end;
 
     [TryFunction]
+    // #286: the test exercises the Pending Copy Plan Card page (AL0432; removal #332).
+#pragma warning disable AL0432
     local procedure TryReadGeneratePlaybookAction(var CopyPlanCard: TestPage "Copy Plan Card ori"; var ActionVisible: Boolean; var ActionEnabled: Boolean)
+#pragma warning restore AL0432
     begin
         ActionVisible := CopyPlanCard.GeneratePlaybook.Visible();
         ActionEnabled := CopyPlanCard.GeneratePlaybook.Enabled();
