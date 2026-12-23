@@ -22,6 +22,7 @@ codeunit 96414 "Enqueue Playbook Tests" implements "Bifrost Event ori", "Bifrost
         RaiseInPlaybook: Code[20];
         RaiseType: Enum "Bifrost Event Type ori";
         LastSkipReason: Text;
+        DenyTasks: Boolean;
 
     [Test]
     procedure JQParameterStoresAndRetrievesRequestData()
@@ -575,6 +576,22 @@ codeunit 96414 "Enqueue Playbook Tests" implements "Bifrost Event ori", "Bifrost
     end;
 
     [Test]
+    procedure EventAC5_SessionThatCannotCreateTasksStartsNothing()
+    begin
+        ResetEvents();
+        NewPlaybook('EVTNT', false);
+        NewLine('NOTASK', AsyncEvent(), 'EVTNT');
+        Watcher.SetDenyTasks(true);
+
+        RaiseCustomer(AsyncEvent(), 0);
+
+        Assert.AreEqual('tasks cannot be created in this session', Watcher.SkipReason(), 'Telemetry says why');
+        Assert.AreEqual(0, CountEntries('NOTASK'), 'Nothing is queued');
+        Watcher.SetDenyTasks(false);
+        ResetEvents();
+    end;
+
+    [Test]
     procedure EventAC5_LineOffDeletedPlaybookAndMissingApp()
     var
         JobQueueEntry: Record "Job Queue Entry";
@@ -873,6 +890,11 @@ codeunit 96414 "Enqueue Playbook Tests" implements "Bifrost Event ori", "Bifrost
         LastSkipReason := '';
     end;
 
+    procedure SetDenyTasks(NewDenyTasks: Boolean)
+    begin
+        DenyTasks := NewDenyTasks;
+    end;
+
     procedure SkipReason(): Text
     begin
         exit(LastSkipReason);
@@ -898,7 +920,7 @@ codeunit 96414 "Enqueue Playbook Tests" implements "Bifrost Event ori", "Bifrost
     [EventSubscriber(ObjectType::Codeunit, Codeunit::"Playbook Event Listener ori", OnAfterCanCreateTask, '', false, false)]
     local procedure AllowTasks(var CanCreate: Boolean)
     begin
-        CanCreate := true;
+        CanCreate := not DenyTasks;
     end;
 
     procedure GetMainTableId(SetupCode: Code[20]): Integer
