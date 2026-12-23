@@ -12,23 +12,24 @@
       - declares ObsoleteState, ObsoleteReason or ObsoleteTag (property syntax, "ObsoleteState = Pending;"),
       - carries an [Obsolete( ... )] attribute, or
       - disables the warning AL0432 (obsolete pending) or AL0667 (obsolete removed) with #pragma warning disable,
-        except for the one allowed pragma below.
+        except for the allowed pragmas below.
 
-    The one allowed pragma (the allow-list $AllowedPragmas, below): a "#pragma warning disable AL0432" that wraps ONLY the
+    The allowed VAT pragma (the allow-list $AllowedPragmas, below): a "#pragma warning disable AL0432" that wraps ONLY the
     declaration of a variable of type Record "VAT Amount Line" temporary, in a file listed in the allow-list, closed on
     the next line by "#pragma warning restore AL0432". Gunnar, 01.10.2026: "the Obsolete on VAT Amount Line is because
     Microsoft is changing the table to temporary. We still use it." The pragma is kept as a defensive guard: table 290 is
     already TableType = Temporary in BC 28.5 and has no ObsoleteState, so the pragma suppresses nothing today. Any other
-    AL0432/AL0667 pragma fails, and so does a second VAT
+    AL0432/AL0667 pragma that is not in $AllowedGrantPragmas fails, and so does a second VAT
     pragma in a listed file, a pragma that wraps more than that one declaration, and a pragma with another warning number
     in the same list.
 
     Two exact allow-lists cover declarations that Gunnar and the Architect approved (see the source links at each list):
     $AllowedDeclarations pins each approved ObsoleteState/ObsoleteReason/ObsoleteTag or [Obsolete] line by app-relative
-    path, line and complete trimmed text (#301 and the five #331 API pages), and $AllowedGrantPragmas pins each #331
-    single-grant triple "#pragma warning disable AL0432" / one existing page grant / "#pragma warning restore AL0432" by
-    path, closing line and complete text. A changed, moved, duplicate or unlisted line fails, and so does a triple that
-    encloses more than its one grant or names another warning (AL0667, or a combined list).
+    path, line and complete trimmed text (#301, #286, the five #331 API pages and #350), and $AllowedGrantPragmas pins each
+    approved single-line triple "#pragma warning disable AL0432" / one existing line / "#pragma warning restore AL0432" by
+    path, closing line and complete text (#331, #350 and #447: permission grants, one variable and two event signatures).
+    A changed, moved, duplicate or unlisted line fails, and so does a triple that encloses more than its one line or names
+    another warning (AL0667, or a combined list).
 
     The allow-list must stay honest: an entry whose file is missing, or whose file no longer holds the allowed pragma,
     is stale and fails. Remove the entry together with the pragma, at the next application version bump in app/app.json, or
@@ -70,8 +71,8 @@ $AllowedDeclarations = @(
     @{ File = 'src/DataCopy/CopyFieldMapping.Table.al'; Line = 16; Text = 'ObsoleteState = Pending;' }
     @{ File = 'src/DataCopy/CopyFieldMapping.Table.al'; Line = 17; Text = "ObsoleteReason = 'Use Copy Field Rule ori; legacy lines are converted by the upgrade for issue #301.';" }
     @{ File = 'src/DataCopy/CopyFieldMapping.Table.al'; Line = 18; Text = "ObsoleteTag = '28.0.8.0';" }
-    @{ File = 'src/DataCopy/CopyTableMapping.Table.al'; Line = 858; Text = "[Obsolete('Use the Copy Field Rule ori replacement event (#301).', '28.0.8.0')]" }
-    @{ File = 'src/DataCopy/CopyTableMapping.Table.al'; Line = 864; Text = "[Obsolete('Use the Copy Field Rule ori replacement event (#301).', '28.0.8.0')]" }
+    @{ File = 'src/DataCopy/CopyTableMapping.Table.al'; Line = 861; Text = "[Obsolete('Use the Copy Field Rule ori replacement event (#301).', '28.0.8.0')]" }
+    @{ File = 'src/DataCopy/CopyTableMapping.Table.al'; Line = 870; Text = "[Obsolete('Use the Copy Field Rule ori replacement event (#301).', '28.0.8.0')]" }
     # Exactly the fifteen #331 declarations (five API pages x lines 23-25), bounded by the Architect CI confirmation for
     # PR #333 / issue #331: https://github.com/businesscentralal/bc-origo-bifrost-orchestrator/pull/333#issuecomment-7630311053
     # If main's version changes before merge, align the five tags and these five tag texts with #331 AC1; nothing broader.
@@ -125,26 +126,59 @@ $AllowedDeclarations = @(
 )
 # Exactly the eleven #331 single-grant AL0432 triples (disable / one existing obsolete API page grant / restore), same
 # Architect CI confirmation: https://github.com/businesscentralal/bc-origo-bifrost-orchestrator/pull/333#issuecomment-7630311053
-# (lines repinned by #350 after its grant removals), plus the #350 triples for tabledata "Client Credentials ori" in
+# (lines repinned by #350 after its grant removals and by #447 after its insertions), plus the #350 triples for tabledata "Client Credentials ori" in
 # BIFROSTOrchestr and for the table read and the two retired Credentials pages in BIFROSTOrchSet (permission coverage check) (AS0103 requires a grant; Architect CI confirmation https://github.com/businesscentralal/bc-origo-bifrost-orchestrator/issues/350#issuecomment-7682427249)
+# The #447 triples stand in their own block at the end of the list.
 # File is app-relative, Line is the line of the closing restore, Text is the complete trimmed text of the three lines.
 # No file-wide pragma is allowed: a wider, narrower, duplicate, unlisted, changed or missing triple fails.
 $AllowedGrantPragmas = @(
-    @{ File = 'src/JobQueue/BIFROSTOrchMgt.PermissionSet.al'; Line = 52; Text = @('#pragma warning disable AL0432', 'page "Scheduler Status ori" = X,', '#pragma warning restore AL0432') }
-    @{ File = 'src/JobQueue/BIFROSTOrchMgt.PermissionSet.al'; Line = 58; Text = @('#pragma warning disable AL0432', 'page "Log Entry ori" = X,', '#pragma warning restore AL0432') }
-    @{ File = 'src/JobQueue/BIFROSTOrchMgt.PermissionSet.al'; Line = 62; Text = @('#pragma warning disable AL0432', 'page "Categories ori" = X,', '#pragma warning restore AL0432') }
-    @{ File = 'src/JobQueue/BIFROSTOrchMgt.PermissionSet.al'; Line = 66; Text = @('#pragma warning disable AL0432', 'page "Entries API ori" = X,', '#pragma warning restore AL0432') }
-    @{ File = 'src/JobQueue/BIFROSTOrchMgt.PermissionSet.al'; Line = 70; Text = @('#pragma warning disable AL0432', 'page "Scheduled Entry API ori" = X,', '#pragma warning restore AL0432') }
+    @{ File = 'src/JobQueue/BIFROSTOrchMgt.PermissionSet.al'; Line = 68; Text = @('#pragma warning disable AL0432', 'page "Scheduler Status ori" = X,', '#pragma warning restore AL0432') }
+    @{ File = 'src/JobQueue/BIFROSTOrchMgt.PermissionSet.al'; Line = 74; Text = @('#pragma warning disable AL0432', 'page "Log Entry ori" = X,', '#pragma warning restore AL0432') }
+    @{ File = 'src/JobQueue/BIFROSTOrchMgt.PermissionSet.al'; Line = 78; Text = @('#pragma warning disable AL0432', 'page "Categories ori" = X,', '#pragma warning restore AL0432') }
+    @{ File = 'src/JobQueue/BIFROSTOrchMgt.PermissionSet.al'; Line = 82; Text = @('#pragma warning disable AL0432', 'page "Entries API ori" = X,', '#pragma warning restore AL0432') }
+    @{ File = 'src/JobQueue/BIFROSTOrchMgt.PermissionSet.al'; Line = 86; Text = @('#pragma warning disable AL0432', 'page "Scheduled Entry API ori" = X,', '#pragma warning restore AL0432') }
     @{ File = 'src/JobQueue/BIFROSTOrchSet.PermissionSet.al'; Line = 26; Text = @('#pragma warning disable AL0432', 'page "Scheduler Status ori" = X,', '#pragma warning restore AL0432') }
-    @{ File = 'src/JobQueue/BIFROSTOrchestr.PermissionSet.al'; Line = 51; Text = @('#pragma warning disable AL0432', 'page "Categories ori" = X,', '#pragma warning restore AL0432') }
-    @{ File = 'src/JobQueue/BIFROSTOrchestr.PermissionSet.al'; Line = 55; Text = @('#pragma warning disable AL0432', 'page "Entries API ori" = X,', '#pragma warning restore AL0432') }
-    @{ File = 'src/JobQueue/BIFROSTOrchestr.PermissionSet.al'; Line = 59; Text = @('#pragma warning disable AL0432', 'page "Log Entry ori" = X,', '#pragma warning restore AL0432') }
-    @{ File = 'src/JobQueue/BIFROSTOrchestr.PermissionSet.al'; Line = 79; Text = @('#pragma warning disable AL0432', 'page "Scheduled Entry API ori" = X,', '#pragma warning restore AL0432') }
-    @{ File = 'src/JobQueue/BIFROSTOrchestr.PermissionSet.al'; Line = 86; Text = @('#pragma warning disable AL0432', 'page "Scheduler Status ori" = X,', '#pragma warning restore AL0432') }
+    @{ File = 'src/JobQueue/BIFROSTOrchestr.PermissionSet.al'; Line = 61; Text = @('#pragma warning disable AL0432', 'page "Categories ori" = X,', '#pragma warning restore AL0432') }
+    @{ File = 'src/JobQueue/BIFROSTOrchestr.PermissionSet.al'; Line = 65; Text = @('#pragma warning disable AL0432', 'page "Entries API ori" = X,', '#pragma warning restore AL0432') }
+    @{ File = 'src/JobQueue/BIFROSTOrchestr.PermissionSet.al'; Line = 69; Text = @('#pragma warning disable AL0432', 'page "Log Entry ori" = X,', '#pragma warning restore AL0432') }
+    @{ File = 'src/JobQueue/BIFROSTOrchestr.PermissionSet.al'; Line = 89; Text = @('#pragma warning disable AL0432', 'page "Scheduled Entry API ori" = X,', '#pragma warning restore AL0432') }
+    @{ File = 'src/JobQueue/BIFROSTOrchestr.PermissionSet.al'; Line = 96; Text = @('#pragma warning disable AL0432', 'page "Scheduler Status ori" = X,', '#pragma warning restore AL0432') }
     @{ File = 'src/JobQueue/BIFROSTOrchSet.PermissionSet.al'; Line = 30; Text = @('#pragma warning disable AL0432', 'tabledata "Client Credentials ori" = R,', '#pragma warning restore AL0432') }
     @{ File = 'src/JobQueue/BIFROSTOrchSet.PermissionSet.al'; Line = 34; Text = @('#pragma warning disable AL0432', 'page "Credentials Card ori" = X,', '#pragma warning restore AL0432') }
     @{ File = 'src/JobQueue/BIFROSTOrchSet.PermissionSet.al'; Line = 38; Text = @('#pragma warning disable AL0432', 'page "Credentials List ori" = X,', '#pragma warning restore AL0432') }
-    @{ File = 'src/JobQueue/BIFROSTOrchestr.PermissionSet.al'; Line = 38; Text = @('#pragma warning disable AL0432', 'tabledata "Client Credentials ori" = RIMD,', '#pragma warning restore AL0432') }
+    @{ File = 'src/JobQueue/BIFROSTOrchestr.PermissionSet.al'; Line = 48; Text = @('#pragma warning disable AL0432', 'tabledata "Client Credentials ori" = RIMD,', '#pragma warning restore AL0432') }
+    # Exactly the twenty-nine #447 triples: 26 grants of the Pending Copy Plan tables and pages (#286) and Copy Field Mapping
+    # table (#301), the legacy-row variable in Copy Table Mapping OnDelete, and the signatures of its two obsolete events.
+    # Architect CI confirmation: https://github.com/businesscentralal/bc-origo-bifrost-orchestrator/issues/447#issuecomment-7960815485
+    @{ File = 'src/BIFROSTPlaybAdm.PermissionSet.al'; Line = 36; Text = @('#pragma warning disable AL0432', 'table "Copy Plan ori" = X,', '#pragma warning restore AL0432') }
+    @{ File = 'src/BIFROSTPlaybAdm.PermissionSet.al'; Line = 39; Text = @('#pragma warning disable AL0432', 'page "Copy Plans ori" = X,', '#pragma warning restore AL0432') }
+    @{ File = 'src/BIFROSTPlaybAdm.PermissionSet.al'; Line = 42; Text = @('#pragma warning disable AL0432', 'page "Copy Plan Card ori" = X,', '#pragma warning restore AL0432') }
+    @{ File = 'src/BIFROSTPlaybAdm.PermissionSet.al'; Line = 45; Text = @('#pragma warning disable AL0432', 'page "Copy Plan Fields ori" = X,', '#pragma warning restore AL0432') }
+    @{ File = 'src/BIFROSTPlaybAdm.PermissionSet.al'; Line = 48; Text = @('#pragma warning disable AL0432', 'tabledata "Copy Plan ori" = RIMD,', '#pragma warning restore AL0432') }
+    @{ File = 'src/BIFROSTPlaybAdm.PermissionSet.al'; Line = 51; Text = @('#pragma warning disable AL0432', 'tabledata "Copy Plan Field ori" = RIMD,', '#pragma warning restore AL0432') }
+    @{ File = 'src/BIFROSTPlaybAdm.PermissionSet.al'; Line = 56; Text = @('#pragma warning disable AL0432', 'table "Copy Field Mapping ori" = X,', '#pragma warning restore AL0432') }
+    @{ File = 'src/BIFROSTPlaybAdm.PermissionSet.al'; Line = 61; Text = @('#pragma warning disable AL0432', 'tabledata "Copy Field Mapping ori" = RIMD,', '#pragma warning restore AL0432') }
+    @{ File = 'src/BIFROSTPlaybVw.PermissionSet.al'; Line = 44; Text = @('#pragma warning disable AL0432', 'table "Copy Plan ori" = X,', '#pragma warning restore AL0432') }
+    @{ File = 'src/BIFROSTPlaybVw.PermissionSet.al'; Line = 47; Text = @('#pragma warning disable AL0432', 'page "Copy Plans ori" = X,', '#pragma warning restore AL0432') }
+    @{ File = 'src/BIFROSTPlaybVw.PermissionSet.al'; Line = 50; Text = @('#pragma warning disable AL0432', 'page "Copy Plan Card ori" = X,', '#pragma warning restore AL0432') }
+    @{ File = 'src/BIFROSTPlaybVw.PermissionSet.al'; Line = 53; Text = @('#pragma warning disable AL0432', 'page "Copy Plan Fields ori" = X,', '#pragma warning restore AL0432') }
+    @{ File = 'src/BIFROSTPlaybVw.PermissionSet.al'; Line = 56; Text = @('#pragma warning disable AL0432', 'tabledata "Copy Plan ori" = R,', '#pragma warning restore AL0432') }
+    @{ File = 'src/BIFROSTPlaybVw.PermissionSet.al'; Line = 59; Text = @('#pragma warning disable AL0432', 'tabledata "Copy Plan Field ori" = R,', '#pragma warning restore AL0432') }
+    @{ File = 'src/DataCopy/CopyTableMapping.Table.al'; Line = 325; Text = @('#pragma warning disable AL0432', 'FieldMapping: Record "Copy Field Mapping ori";', '#pragma warning restore AL0432') }
+    @{ File = 'src/DataCopy/CopyTableMapping.Table.al'; Line = 866; Text = @('#pragma warning disable AL0432', 'local procedure OnAfterPopulatingCopyFieldMappingBeforeInsert(Rec: Record "Copy Table Mapping ori"; TableField: Record Field; var CopyFieldMapping: Record "Copy Field Mapping ori"; var IsHandled: Boolean)', '#pragma warning restore AL0432') }
+    @{ File = 'src/DataCopy/CopyTableMapping.Table.al'; Line = 875; Text = @('#pragma warning disable AL0432', 'local procedure OnAfterSelectAllFields(var Rec: Record "Copy Table Mapping ori"; TableField: Record "Field"; CopyFieldMapping: Record "Copy Field Mapping ori")', '#pragma warning restore AL0432') }
+    @{ File = 'src/JobQueue/BIFROSTOrchestr.PermissionSet.al'; Line = 26; Text = @('#pragma warning disable AL0432', 'page "Copy Plans ori" = X,', '#pragma warning restore AL0432') }
+    @{ File = 'src/JobQueue/BIFROSTOrchestr.PermissionSet.al'; Line = 29; Text = @('#pragma warning disable AL0432', 'page "Copy Plan Card ori" = X,', '#pragma warning restore AL0432') }
+    @{ File = 'src/JobQueue/BIFROSTOrchestr.PermissionSet.al'; Line = 32; Text = @('#pragma warning disable AL0432', 'page "Copy Plan Fields ori" = X,', '#pragma warning restore AL0432') }
+    @{ File = 'src/JobQueue/BIFROSTOrchestr.PermissionSet.al'; Line = 35; Text = @('#pragma warning disable AL0432', 'tabledata "Copy Plan ori" = RIMD,', '#pragma warning restore AL0432') }
+    @{ File = 'src/JobQueue/BIFROSTOrchestr.PermissionSet.al'; Line = 38; Text = @('#pragma warning disable AL0432', 'tabledata "Copy Plan Field ori" = RIMD,', '#pragma warning restore AL0432') }
+    @{ File = 'src/JobQueue/BIFROSTOrchMgt.PermissionSet.al'; Line = 24; Text = @('#pragma warning disable AL0432', 'page "Copy Plans ori" = X,', '#pragma warning restore AL0432') }
+    @{ File = 'src/JobQueue/BIFROSTOrchMgt.PermissionSet.al'; Line = 27; Text = @('#pragma warning disable AL0432', 'page "Copy Plan Card ori" = X,', '#pragma warning restore AL0432') }
+    @{ File = 'src/JobQueue/BIFROSTOrchMgt.PermissionSet.al'; Line = 30; Text = @('#pragma warning disable AL0432', 'page "Copy Plan Fields ori" = X,', '#pragma warning restore AL0432') }
+    @{ File = 'src/JobQueue/BIFROSTOrchMgt.PermissionSet.al'; Line = 33; Text = @('#pragma warning disable AL0432', 'tabledata "Copy Plan ori" = RIMD,', '#pragma warning restore AL0432') }
+    @{ File = 'src/JobQueue/BIFROSTOrchMgt.PermissionSet.al'; Line = 36; Text = @('#pragma warning disable AL0432', 'tabledata "Copy Plan Field ori" = RIMD,', '#pragma warning restore AL0432') }
+    @{ File = 'src/JobQueue/BIFROSTOrchMgt.PermissionSet.al'; Line = 41; Text = @('#pragma warning disable AL0432', 'table "Copy Field Mapping ori" = X,', '#pragma warning restore AL0432') }
+    @{ File = 'src/JobQueue/BIFROSTOrchMgt.PermissionSet.al'; Line = 46; Text = @('#pragma warning disable AL0432', 'tabledata "Copy Field Mapping ori" = RIMD,', '#pragma warning restore AL0432') }
 )
 
 # A property declaration starts the statement: "ObsoleteState = Pending;". A runtime filter never does.
@@ -215,7 +249,7 @@ function Find-Obsolete([string]$Folder, [object[]]$Allowed, [object[]]$Declarati
     }
     foreach ($entry in $GrantPragmas) {
         if (-not $usedGrantPragmas.ContainsKey("$($entry.File):$($entry.Line)")) {
-            $violations.Add("$($entry.File):$($entry.Line): [stale-allow-list] approved single-grant AL0432 triple is missing or changed; review the exact `$AllowedGrantPragmas entry")
+            $violations.Add("$($entry.File):$($entry.Line): [stale-allow-list] approved single-line AL0432 triple is missing or changed; review the exact `$AllowedGrantPragmas entry")
         }
     }
     return ,$violations
@@ -428,8 +462,8 @@ if ($SelfTest) {
 
 $violations = Find-Obsolete $AppFolder $AllowedPragmas $AllowedDeclarations $AllowedGrantPragmas
 if ($violations.Count -gt 0) {
-    Write-Host "::error::The app must not declare anything obsolete or suppress AL0432/AL0667 before the AppSource publish, except the allow-listed VAT Amount Line pragmas, the exact approved #301/#286/#331 declarations and the exact #331 single-grant AL0432 triples ($($violations.Count) line(s)). Delete the code, or move the call to the supported replacement."
+    Write-Host "::error::The app must not declare anything obsolete or suppress AL0432/AL0667 before the AppSource publish, except the allow-listed VAT Amount Line pragmas, the exact approved #301/#286/#331/#350 declarations and the exact #331/#350/#447 single-line AL0432 triples ($($violations.Count) line(s)). Delete the code, or move the call to the supported replacement."
     $violations | ForEach-Object { Write-Host $_ }
     exit 1
 }
-Write-Host 'No obsolete declaration and no AL0432/AL0667 pragma in the app, apart from the exact allow-listed VAT Amount Line pragmas, the approved #301/#286/#331 declarations and the #331 single-grant AL0432 triples.'
+Write-Host 'No obsolete declaration and no AL0432/AL0667 pragma in the app, apart from the exact allow-listed VAT Amount Line pragmas, the approved #301/#286/#331/#350 declarations and the #331/#350/#447 single-line AL0432 triples.'

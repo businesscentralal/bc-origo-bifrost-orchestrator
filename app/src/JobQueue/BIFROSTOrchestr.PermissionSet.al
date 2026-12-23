@@ -20,12 +20,22 @@ permissionset 10035535 "BIFROST Orchestr ori"
         page "Playbook Transforms ori" = X,
         codeunit "Playbook Transform Exec ori" = X,
         codeunit "Playbook Transform Verify ori" = X,
-        // #286: retain grants for the released Copy Plan tables and pages while Pending.
+        // #286: retain grants for the released Copy Plan tables and pages while Pending (AL0432; removal #332).
+#pragma warning disable AL0432
         page "Copy Plans ori" = X,
+#pragma warning restore AL0432
+#pragma warning disable AL0432
         page "Copy Plan Card ori" = X,
+#pragma warning restore AL0432
+#pragma warning disable AL0432
         page "Copy Plan Fields ori" = X,
+#pragma warning restore AL0432
+#pragma warning disable AL0432
         tabledata "Copy Plan ori" = RIMD,
+#pragma warning restore AL0432
+#pragma warning disable AL0432
         tabledata "Copy Plan Field ori" = RIMD,
+#pragma warning restore AL0432
 
         codeunit "Report Parameters ori" = X,
         codeunit "Report Layout Read Handler ori" = X,
