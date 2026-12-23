@@ -27,8 +27,6 @@ permissionset 10035538 "BIFROST PlaybAdm ori"
         codeunit "Playbook Integrity Events ori" = X,
         tabledata "Playbook Transform ori" = RIMD,
         page "Playbook Transforms ori" = X,
-        page "Transform Cultures ori" = X,
-        codeunit "Transform Format ori" = X,
         codeunit "Playbook Transform Exec ori" = X,
         codeunit "Playbook Transform Verify ori" = X,
         // The RunObject navigation check also requires Execute on the source table.
@@ -61,6 +59,8 @@ permissionset 10035538 "BIFROST PlaybAdm ori"
 #pragma warning disable AL0432
         tabledata "Copy Field Mapping ori" = RIMD,
 #pragma warning restore AL0432
+        page "Transform Cultures ori" = X,
+        codeunit "Transform Format ori" = X,
         page "Copy Tables Mapping ori" = X,
         page "Copy Table Mapping Card ori" = X,
         page "Copy Fields Mapping ori" = X,
