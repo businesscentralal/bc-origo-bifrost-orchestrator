@@ -117,6 +117,7 @@ permissionset 10035535 "BIFROST Orchestr ori"
         codeunit "Playbook Step Executor ori" = X,
         codeunit "Playbook Response Scrub ori" = X,
         codeunit "Playbook Workspace ori" = X,
+        codeunit "Playbook XML ori" = X,
         codeunit "Report Data Restriction ori" = X,
         codeunit "Purch Order Pdf Msg ori" = X,
         codeunit "Report Get Msg ori" = X,

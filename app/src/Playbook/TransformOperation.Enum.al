@@ -68,4 +68,14 @@ enum 10035624 "Transform Operation ori"
     {
         Caption = 'Join Lists', Comment = 'is-IS=Sameina lista';
     }
+    /// <summary>Reads XML text into a JSON object that keeps the outer element.</summary>
+    value(13; "Parse XML")
+    {
+        Caption = 'Parse XML', Comment = 'is-IS=Þátta XML';
+    }
+    /// <summary>Writes a JSON object as XML text with the given outer element.</summary>
+    value(14; "Write XML")
+    {
+        Caption = 'Write XML', Comment = 'is-IS=Rita XML';
+    }
 }

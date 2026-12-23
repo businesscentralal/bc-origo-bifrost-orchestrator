@@ -20,6 +20,7 @@ Tests: 96400-96499 (moved 2026-09-05 from the originally proposed 96300-96399: t
   96300-96399 on bc28-is/bc28-w1. Legacy Orchestrator test range was 93000-93099.)
 
 ### Object IDs in use / free
+- #431: codeunit 10035499 `Playbook XML ori`; `Transform Operation ori` values 13-14. Tests extend 96468/96469 (no free test codeunit ID).
 - #384: codeunits 10035494 `Copy Parameters ori`, 10035495 `Copy Delete Registry ori`; enums 10035547 `Copy Read Isolation ori`, 10035548 `Copy Value Source ori`. Mapping fields 44–45; active field-rule fields 20–21; legacy field-mapping fields 29–30; temporary buffer fields 5–8; issue ordinals 21–25. AC384 tests extend 96476 because the test codeunit range is full; test permission set 96406 `Copy Source Edit ori` provides source RIM without delete.
 - #355: no new product objects; test fixture tables 96404/96405 `Atomic Measure Source ori` / `Atomic Measure Target ori`; regression and manual sizing procedures extend test codeunit 96476. Mapping field 43, run fields 21–23, Scheduler Setup field 70, issue enum value 20.
 - #356: no new object IDs; `Copy Table Run ori` field 25 `Job Queue Entry ID` + key `JobQueueEntry`; tests `AC356_*` in 96476.

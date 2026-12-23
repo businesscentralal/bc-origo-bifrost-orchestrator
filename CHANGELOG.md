@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased — #431 (Playbook Transform: read and write XML)
+- `Transform Operation ori`: new values 13 Parse XML and 14 Write XML. New codeunit 10035499 `Playbook XML ori` (internal), which guards Microsoft's `JSON Management`; no new fields. Existing playbooks, exports and imports are unchanged.
+- Parse XML: Argument 1 names the paths that are always lists, Argument 2 is empty or `RemovePrefixes`. Write XML: Argument 1 is the outer element. Attributes are in `_attr`, text beside attributes in `_text`, and every value stays text.
+- Refused with step, target, row and source: a DTD, invalid or empty text, more than 10,000,000 characters, more than 60 nested levels, mixed content, names that clash or that XML does not allow, and undeclared prefixes. Nothing is fetched.
+- Verify checks both operations (`TransformListPathInvalid`, `TransformArgumentMissing`, `TransformArgumentInvalid`, `TransformSourceUnknown`). Copy Plan refuses them.
+- Tests extend 96468/96469; the test app has a resource folder with the synthetic UBL invoice FULL-380-BIS30.xml.
+
 ## Unreleased — #428 (Playbook Transform: calculate on JSON, default value and join lists)
 - `Transform Operation ori`: new values 5 Add, 6 Subtract, 7 Multiply, 8 Round, 9 Sum, 10 Count, 11 Default, 12 Join Lists. No new object IDs and no new fields; existing playbooks, exports and imports are unchanged.
 - A later mapping reads an earlier target with `@_row.<path>`; plain paths still read the input. Verify checks the new operations (`TransformArgumentMissing`, `TransformArgumentInvalid`, `TransformPrecisionInvalid`, `TransformDirectionInvalid`, `TransformNotAList`, `TransformSourceUnknown`).

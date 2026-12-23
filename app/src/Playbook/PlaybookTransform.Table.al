@@ -46,12 +46,12 @@ table 10035625 "Playbook Transform ori"
         field(40; "Argument 1"; Text[250])
         {
             Caption = 'Argument 1', Comment = 'is-IS=Viðfang 1';
-            ToolTip = 'Specifies the constant, the text to replace, the second value, the precision, the property to add up, the fallback or the second list, depending on the operation.', Comment = 'is-IS=Tilgreinir fastann, textann sem skipta á út, seinna gildið, nákvæmnina, eigindið sem leggja á saman, varagildið eða seinni listann, eftir aðgerð.';
+            ToolTip = 'Specifies the constant, the text to replace, the second value, the precision, the property to add up, the fallback, the second list, the paths that are always lists (Parse XML, separated by commas) or the outer element (Write XML), depending on the operation.', Comment = 'is-IS=Tilgreinir fastann, textann sem skipta á út, seinna gildið, nákvæmnina, eigindið sem leggja á saman, varagildið, seinni listann, slóðirnar sem eru alltaf listar (Þátta XML, aðskildar með kommum) eða ystu eininguna (Rita XML), eftir aðgerð.';
         }
         field(50; "Argument 2"; Text[250])
         {
             Caption = 'Argument 2', Comment = 'is-IS=Viðfang 2';
-            ToolTip = 'Specifies the replacement text, the rounding direction (=, > or <) or a third list, depending on the operation.', Comment = 'is-IS=Tilgreinir nýja textann, stefnu námundunar (=, > eða <) eða þriðja listann, eftir aðgerð.';
+            ToolTip = 'Specifies the replacement text, the rounding direction (=, > or <), a third list or RemovePrefixes (Parse XML), depending on the operation.', Comment = 'is-IS=Tilgreinir nýja textann, stefnu námundunar (=, > eða <), þriðja listann eða RemovePrefixes (Þátta XML), eftir aðgerð.';
         }
         field(321; "Step Exists"; Boolean)
         {

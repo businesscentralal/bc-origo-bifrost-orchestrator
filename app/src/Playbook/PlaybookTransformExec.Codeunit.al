@@ -48,12 +48,15 @@ codeunit 10035627 "Playbook Transform Exec ori"
             Clear(Token);
             if IsCalculation(Mapping.Operation) then
                 Token := Calculate(Step, Mapping, Input, Output)
-            else begin
-                if Mapping.Operation <> Mapping.Operation::Constant then
-                    if not ResolveReference(Input, Output, Mapping."Source Path", Token) then
-                        Error(ErrorInfo.Create(StrSubstNo(SourcePathErr, Mapping."Source Path")));
-                Token := ApplyOperation(Mapping.Operation, Token, Mapping."Argument 1", Mapping."Argument 2");
-            end;
+            else
+                if IsXmlOperation(Mapping.Operation) then
+                    Token := ConvertXml(Step, Mapping, Input, Output)
+                else begin
+                    if Mapping.Operation <> Mapping.Operation::Constant then
+                        if not ResolveReference(Input, Output, Mapping."Source Path", Token) then
+                            Error(ErrorInfo.Create(StrSubstNo(SourcePathErr, Mapping."Source Path")));
+                    Token := ApplyOperation(Mapping.Operation, Token, Mapping."Argument 1", Mapping."Argument 2");
+                end;
             SetOutputPath(Output, Mapping."Target Path", Token);
         until Mapping.Next() = 0;
     end;
@@ -64,6 +67,14 @@ codeunit 10035627 "Playbook Transform Exec ori"
     internal procedure IsCalculation(Operation: Enum "Transform Operation ori"): Boolean
     begin
         exit(Operation in [Operation::Add, Operation::Subtract, Operation::Multiply, Operation::Round, Operation::Sum, Operation::Count, Operation::Default, Operation::"Join Lists"]);
+    end;
+
+    /// <summary>True for the operations that read or write XML text.</summary>
+    /// <param name="Operation">Operation to classify.</param>
+    /// <returns>True for Parse XML and Write XML.</returns>
+    internal procedure IsXmlOperation(Operation: Enum "Transform Operation ori"): Boolean
+    begin
+        exit(Operation in [Operation::"Parse XML", Operation::"Write XML"]);
     end;
 
     /// <summary>Tells whether the second value of Add, Subtract or Multiply is written as a number.</summary>
@@ -122,6 +133,22 @@ codeunit 10035627 "Playbook Transform Exec ori"
         if WorkspacePath.Contains('@_iter') and Workspace.GetValue('_iter', IterValue) then
             WorkspacePath := WorkspacePath.Replace('@_iter', IterValue);
         exit(Workspace.GetToken(WorkspacePath, Token));
+    end;
+
+    local procedure ConvertXml(Step: Record "Playbook Step ori"; Mapping: Record "Playbook Transform ori"; Input: JsonObject; Output: JsonObject) Result: JsonToken
+    var
+        PlaybookXml: Codeunit "Playbook XML ori";
+        Source: JsonToken;
+        Converted: Boolean;
+    begin
+        if not ResolveReference(Input, Output, Mapping."Source Path", Source) then
+            Fail(Step, Mapping, Mapping."Source Path", MissingTxt);
+        if Mapping.Operation = Mapping.Operation::"Parse XML" then
+            Converted := PlaybookXml.TryParse(Source, Mapping."Argument 1", Mapping."Argument 2", Result)
+        else
+            Converted := PlaybookXml.TryWrite(Source, Mapping."Argument 1", Mapping."Argument 2", Result);
+        if not Converted then
+            Fail(Step, Mapping, Mapping."Source Path", GetLastErrorText());
     end;
 
     local procedure Calculate(Step: Record "Playbook Step ori"; Mapping: Record "Playbook Transform ori"; Input: JsonObject; Output: JsonObject): JsonToken

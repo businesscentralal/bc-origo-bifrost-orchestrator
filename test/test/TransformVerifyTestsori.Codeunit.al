@@ -292,6 +292,76 @@ codeunit 96469 "Transform Verify Tests ori"
         Assert.AreEqual('>', Transforms."Argument 2".Value(), 'A valid direction is kept');
     end;
 
+    [Test]
+    procedure Scenario_431_Rule6_VerifyChecksXmlOperations()
+    begin
+        AssertOperands("Transform Operation ori"::"Parse XML", 'a', '', '', '');
+        AssertOperands("Transform Operation ori"::"Parse XML", '@_initial.xml', 'Invoice.InvoiceLine, Invoice.TaxTotal', 'RemovePrefixes', '');
+        AssertOperands("Transform Operation ori"::"Parse XML", 'a', 'cac:Invoice.cbc:ID.x', '', '');
+        AssertOperands("Transform Operation ori"::"Parse XML", 'a', 'Invoice', '', 'TransformListPathInvalid');
+        AssertOperands("Transform Operation ori"::"Parse XML", 'a', 'Invoice..Line', '', 'TransformListPathInvalid');
+        AssertOperands("Transform Operation ori"::"Parse XML", 'a', 'Invoice.Line,', '', 'TransformListPathInvalid');
+        AssertOperands("Transform Operation ori"::"Parse XML", 'a', 'Invoice.Line[0]', '', 'TransformListPathInvalid');
+        AssertOperands("Transform Operation ori"::"Parse XML", 'a', '@10.Line', '', 'TransformListPathInvalid');
+        AssertOperands("Transform Operation ori"::"Parse XML", 'a', 'Invoice._attr', '', 'TransformListPathInvalid');
+        AssertOperands("Transform Operation ori"::"Parse XML", 'a', '', 'RemovePrefix', 'TransformArgumentInvalid');
+        AssertOperands("Transform Operation ori"::"Parse XML", 'gone', '', '', 'TransformSourceUnknown');
+        AssertOperands("Transform Operation ori"::"Parse XML", '', '', '', 'TransformSourceUnknown');
+        AssertOperands("Transform Operation ori"::"Write XML", 'list', 'Invoice', '', '');
+        AssertOperands("Transform Operation ori"::"Write XML", 'a', 'p:Invoice', '', '');
+        AssertOperands("Transform Operation ori"::"Write XML", 'a', '', '', 'TransformArgumentMissing');
+        AssertOperands("Transform Operation ori"::"Write XML", 'a', '1 a', '', 'TransformArgumentInvalid');
+        AssertOperands("Transform Operation ori"::"Write XML", 'a', '_text', '', 'TransformArgumentInvalid');
+        AssertOperands("Transform Operation ori"::"Write XML", 'a', 'Invoice', 'RemovePrefixes', 'TransformArgumentInvalid');
+        AssertOperands("Transform Operation ori"::"Write XML", 'a[x]', 'Invoice', '', 'TransformSourceUnknown');
+        // A parsed document has children, written XML is a text.
+        AssertChildReference("Transform Operation ori"::"Parse XML", '', '');
+        AssertChildReference("Transform Operation ori"::"Write XML", 'Invoice', 'TransformSourceUnknown');
+    end;
+
+    [Test]
+    procedure Scenario_431_AC4_VerifyFindingIsLocalized()
+    var
+        Step: Record "Playbook Step ori";
+        TransformVerify: Codeunit "Playbook Transform Verify ori";
+        Findings: JsonArray;
+        FindingsText: Text;
+    begin
+        NewStep(Step);
+        AddOperands(Step, 10000, 'r', 'a', "Transform Operation ori"::"Write XML", '', '');
+        TransformVerify.CheckStep(Step, Findings);
+        Findings.WriteTo(FindingsText);
+        if GlobalLanguage() = 1039 then
+            Assert.IsTrue(FindingsText.Contains('Markslóð umbreytingar r: ritun XML þarf heiti ystu einingarinnar í viðfangi 1, til dæmis Invoice.'), FindingsText)
+        else
+            Assert.IsTrue(FindingsText.Contains('Transform target r: Write XML needs the name of the outer element in Argument 1, for example Invoice.'), FindingsText);
+        Lib.Cleanup(Step."Playbook Code");
+    end;
+
+    [Test]
+    procedure Scenario_431_ArgumentLongerThanTheFieldIsRefused()
+    var
+        Transforms: TestPage "Playbook Transforms ori";
+    begin
+        Transforms.OpenNew();
+        Transforms.Operation.SetValue("Transform Operation ori"::"Parse XML");
+        asserterror Transforms."Argument 1".SetValue('Invoice.' + PadStr('', 250, 'x'));
+        Assert.ExpectedErrorCode('TestValidation');
+        Transforms."Argument 1".SetValue('Invoice.InvoiceLine');
+        Transforms."Argument 2".SetValue('RemovePrefixes');
+        Assert.AreEqual('RemovePrefixes', Transforms."Argument 2".Value(), 'The option is kept');
+    end;
+
+    local procedure AssertChildReference(Operation: Enum "Transform Operation ori"; Argument1: Text[250]; Expected: Text)
+    var
+        Step: Record "Playbook Step ori";
+    begin
+        NewStep(Step);
+        AddOperands(Step, 10000, 'first', 'a', Operation, Argument1, '');
+        AddOperands(Step, 20000, 'second', '@_row.first.Invoice', "Transform Operation ori"::Copy, '', '');
+        AssertStepFindings(Step, Expected);
+    end;
+
     local procedure AssertTwoMappings(FirstOperation: Enum "Transform Operation ori"; Reference: Text[250]; Expected: Text)
     var
         Step: Record "Playbook Step ori";
