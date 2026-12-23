@@ -3,7 +3,7 @@ namespace Origo.Bifrost.Orchestrator;
 using Origo.Bifrost;
 
 /// <summary>Reads for one line and one event. Writes nothing, so a failure here cannot harm the caller.</summary>
-codeunit 10035501 "Playbook Event Check ori"
+codeunit 10035507 "Playbook Event Check ori"
 {
     Access = Internal;
     InherentPermissions = X;

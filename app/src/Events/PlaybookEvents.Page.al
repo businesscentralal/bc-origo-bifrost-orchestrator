@@ -3,7 +3,7 @@ namespace Origo.Bifrost.Orchestrator;
 using Origo.Bifrost;
 using System.Threading;
 
-page 10035500 "Playbook Events ori"
+page 10035502 "Playbook Events ori"
 {
     PageType = List;
     ApplicationArea = All;

@@ -5,7 +5,7 @@ using System.Environment;
 using System.Reflection;
 
 /// <summary>Checks of a setup line, and building of the request it sends.</summary>
-codeunit 10035499 "Playbook Event Mgt ori"
+codeunit 10035506 "Playbook Event Mgt ori"
 {
     Access = Public;
     InherentPermissions = X;
