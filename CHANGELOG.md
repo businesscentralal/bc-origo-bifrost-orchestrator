@@ -1,5 +1,7 @@
 # Changelog
 
+## Unreleased — #427 (playbook help: build a list of lines for a later step)
+- Help.Orchestrator.Get: new section "Build a list for a later step" (runnable example `LINE-LIST`, `@40.@_iter.unit`, what a Transform cannot do with the current operations and the ways around it), pointers from the decision tree and the Transform guide; Step Kind and Iterate Array Path descriptions and tooltips; catalogue keywords list, array, lines, document. Help, contract texts and tests only; no new object IDs, no behaviour change.
 ## Unreleased — #426 (playbook caller language)
 - Run dispatches every step with the caller language. Enqueue stores that language even without an initial request and restores it for background execution. Recurring and legacy queued jobs use their Job Queue session language, documented in English help.
 - Existing runner/commit-guard assertions now follow the actual step language instead of assuming English, including Import361_TrialAggregatesBeforeWrite in codeunit 96466.
@@ -23,6 +25,9 @@
 ## Unreleased — #414 (Copy Table left a database read open per batch)
 - A Copy Table run from a Data Exchange entry reads each batch as a window of line numbers to its end, so that no read stays open and large imports with a small batch size no longer use up SQL Server worker threads. Batches, order and row identity are unchanged.
 - The table-source batch loader and the field rule loop, which stop early, read in bounded pages (`Find('-')`); `GetRecRefWithFilters` positions with `FindFirst`. No message type contract change, no new object IDs.
+## Unreleased — #417 (field restriction tests dispatch Help.Fields.Get)
+- Test-only: `Sched Field Restrict Tests ori` (96405) runs `Help.Fields.Get` through Foundation's dispatcher (`Orch Dispatch Helper ori`) instead of calling the implementation directly, which the Foundation licence guard refuses. Assertions unchanged; no product change, no new object IDs.
+
 ## Unreleased — #407 (Copy Table: FlowFields as source fields)
 - A FlowField may be a source field of a Copy Table rule (Copy Field Mapping lookup and validation, rule policy `R1-field`); a FlowField as destination is still refused. No new object IDs.
 - `Copy Mapping Check ori`: new `PrepareSourceCalc` (called from `SetSourceIsolation`, so every source RecordRef that supplies values gets it before its first read) registers each distinct mapped non-blob FlowField with `SetAutoCalcFields` and applies the saved FlowFilters (language-neutral view). The ID-batch design is unchanged; the Blob `CalcField` is unchanged.

@@ -1996,9 +1996,9 @@
           <note from="Xliff Generator" annotates="general" priority="3">Table Playbook Step ori - Field Skip If Step Failed - Property Caption</note>
         </trans-unit>
         <trans-unit id="Table 2378468741 - Field 3980180862 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
-          <source>Specifies whether the step dispatches a message or transforms JSON locally. Choosing Transform clears the Message Type.</source>
-          <target>Tilgreinir hvort skrefið sendir skilaboð eða umbreytir JSON á staðnum. Val á umbreytingu hreinsar skilaboðagerðina.</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=Tilgreinir hvort skrefið sendir skilaboð eða umbreytir JSON á staðnum. Val á umbreytingu hreinsar skilaboðagerðina.</note>
+          <source>Specifies whether the step sends a message or transforms JSON locally. A Transform with an iterate path builds a list without a message call. Choosing Transform clears the Message Type.</source>
+          <target>Tilgreinir hvort skrefið sendir skilaboð eða umbreytir JSON á staðnum. Umbreyting með ítrunarslóð býr til lista án þess að senda skilaboð. Val á umbreytingu hreinsar skilaboðagerðina.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Tilgreinir hvort skrefið sendir skilaboð eða umbreytir JSON á staðnum. Umbreyting með ítrunarslóð býr til lista án þess að senda skilaboð. Val á umbreytingu hreinsar skilaboðagerðina.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Table Playbook Step ori - Field Step Kind - Property ToolTip</note>
         </trans-unit>
         <trans-unit id="Table 2378468741 - Field 3980180862 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
@@ -4714,9 +4714,9 @@
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit Help Get Impl ori - Method GetDescription - NamedType DescriptionLbl</note>
         </trans-unit>
         <trans-unit id="Codeunit 1345234677 - Method 1027590672 - NamedType 1290244428" size-unit="char" translate="yes" xml:space="preserve">
-          <source>orchestrator help, message type help, playbook help, setup guide, API overview</source>
-          <target>áætlara hjálp, hjálp skilaboðategundar, keðjuhjálp, uppsetningarleiðbeiningar, API-yfirlit</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=áætlara hjálp, hjálp skilaboðategundar, keðjuhjálp, uppsetningarleiðbeiningar, API-yfirlit</note>
+          <source>orchestrator help, message type help, playbook help, setup guide, API overview, list, array, lines, document</source>
+          <target>áætlara hjálp, hjálp skilaboðategundar, keðjuhjálp, uppsetningarleiðbeiningar, API-yfirlit, listi, fylki, línur, skjal</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=áætlara hjálp, hjálp skilaboðategundar, keðjuhjálp, uppsetningarleiðbeiningar, API-yfirlit, listi, fylki, línur, skjal</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit Help Get Impl ori - Method GetKeywords - NamedType KeywordsLbl</note>
         </trans-unit>
         <trans-unit id="Codeunit 1345234677 - Method 79446908 - NamedType 895773054" size-unit="char" translate="yes" xml:space="preserve">
@@ -9778,9 +9778,9 @@
           <note from="Xliff Generator" annotates="general" priority="3">Page Playbook Steps Subpage ori - Control Exclude From Run Status - Property ToolTip</note>
         </trans-unit>
         <trans-unit id="Page 17830481 - Control 1972668042 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
-          <source>Specifies the JSON path to the array to iterate over. Leave empty for a single call.</source>
-          <target>Tilgreinir JSON slóð fylkis til ítrunar. Skilja eftir autt fyrir eitt kall.</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=Tilgreinir JSON slóð fylkis til ítrunar. Skilja eftir autt fyrir eitt kall.</note>
+          <source>Specifies the path to the array to loop over. A Transform step maps every element without a message call and returns all rows as one list in result. Leave empty for a single call.</source>
+          <target>Tilgreinir slóð fylkisins sem á að ítra. Umbreytingarskref varpar hverju staki án skilaboðakalls og skilar öllum línunum sem einum lista í result. Skilja eftir autt fyrir eitt kall.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Tilgreinir slóð fylkisins sem á að ítra. Umbreytingarskref varpar hverju staki án skilaboðakalls og skilar öllum línunum sem einum lista í result. Skilja eftir autt fyrir eitt kall.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Page Playbook Steps Subpage ori - Control Iterate Array Path - Property ToolTip</note>
         </trans-unit>
         <trans-unit id="Page 17830481 - Control 4207863518 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
