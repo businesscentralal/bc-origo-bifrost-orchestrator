@@ -118,6 +118,8 @@ permissionset 10035535 "BIFROST Orchestr ori"
         codeunit "Playbook Msg Handler ori" = X,
         codeunit "Playbook Run Msg ori" = X,
         codeunit "Playbook Runner ori" = X,
+        codeunit "Playbook Header Stamp ori" = X,
+        codeunit "Playbook Run Scope ori" = X,
         codeunit "Playbook Schedule Msg ori" = X,
         codeunit "Playbook Verify Lookup ori" = X,
         codeunit "Playbook Verify Msg ori" = X,
