@@ -397,6 +397,7 @@ codeunit 10035576 "Help ori"
     local procedure BuildCopyMappingAndTransformGuide(var O: TextBuilder)
     var
         TransformPreviewLbl: Label 'Orchestrator.Workspace.Preview remains a seeded-workspace preview: it returns _sys (with playbookCode also _sys.lastRun and _sys.lastSuccessfulRun), _who and optional _initial without executing saved Message or Transform steps. Run the playbook to inspect transformed output. No new message type or request parameter is required.', Comment = 'is-IS=Orchestrator.Workspace.Preview er áfram forskoðun á upphafsstilltu vinnusvæði: það skilar _sys (með playbookCode einnig _sys.lastRun og _sys.lastSuccessfulRun), _who og valfrjálsu _initial án þess að keyra vistuð Message- eða Transform-skref. Keyrðu verkáætlunina til að skoða umbreytta úttakið. Engin ný skeytategund eða ný færibreyta beiðnar er nauðsynleg.';
+        NumberContractLbl: Label 'JSON numbers are safe to about 15 significant digits; send longer values as numeric text, for example "a": "%1". Exact results that cannot survive JSON number serialization are returned as invariant numeric text; a result that neither carrier preserves exactly is refused.', Locked = true;
         CopyRulesGuideLbl: Label 'Open **Copy Tables Mapping**, choose the source and destination tables, then open **Copy Fields Mapping** to define the rules. The page and Data.Records.Set share the same rules. Follow the Copy Table Mapping authoring recipe and the take-over decision tree: Orchestrator.CopyMapping.Preview, correct any issues, then Orchestrator.CopyMapping.Run with the previewed version and expected count (up to 5000 source rows per run unless the call comes through the dispatcher (a playbook step or MCP); an outer timeout still applies; Orchestrator.CopyMapping.Enqueue only for an open mapping while setup mode is off). Read progress with Orchestrator.CopyRun.Get. The native copy returns counts and issues without exposing row values in the playbook workspace or step log.', Comment = 'is-IS=Opnaðu **Töfluafritun - vörpun**, veldu uppruna- og viðtökutöflur og opnaðu síðan **Reitavörpun afritunar** til að skilgreina reglurnar. Síðan og Data.Records.Set nota sömu reglur. Fylgdu leiðbeiningunum um töfluvörpun og ákvörðunartrénu fyrir yfirtöku: Orchestrator.CopyMapping.Preview, leiðréttu villur og keyrðu síðan Orchestrator.CopyMapping.Run með útgáfu og væntum fjölda úr forskoðuninni (mest 5000 upprunafærslur í hverri keyrslu nema kallið komi í gegnum miðlarann, keðjuskref eða MCP; ytra tímamark gildir áfram; Orchestrator.CopyMapping.Enqueue aðeins fyrir opna vörpun þegar slökkt er á uppsetningarham). Fylgstu með framvindu með Orchestrator.CopyRun.Get. Afritunin skilar fjölda og villum án þess að birta reitagildi á vinnusvæði keðju eða í skrefaskrá.';
     begin
         O.AppendLine('## Data copy (Copy Tables Mapping)');
@@ -406,6 +407,24 @@ codeunit 10035576 "Help ori"
         O.AppendLine('## Local Transform steps');
         O.AppendLine('');
         O.AppendLine('A Copy mapping keeps the JSON value. Constant uses Argument 1 as literal text; it does not expand @ references. Negate reverses a decimal sign using invariant decimal text and leaves non-numeric text unchanged. Replace Text replaces every case-sensitive literal Argument 1 with Argument 2; the search text must not be empty. Parse JSON turns a text value that holds JSON (for example a language model reply, also inside a Markdown code fence) into a JSON object or array, so a later step can pass it to an object or array parameter; text that is not a JSON object or array fails the step.');
+        O.AppendLine('');
+        O.AppendLine('### Calculate, default and join');
+        O.AppendLine('| Operation | Source Path | Argument 1 | Argument 2 | Result |');
+        O.AppendLine('|---|---|---|---|---|');
+        O.AppendLine('| Add, Subtract, Multiply | number | second value: @ reference, constant such as 0.5, or input path | | number |');
+        O.AppendLine('| Round | number | precision above zero, for example 0.01 | =, > or <, default = | number, as the AL Round function (also for negative values) |');
+        O.AppendLine('| Sum | list | property of each element to add up | | number; 0 for an empty list |');
+        O.AppendLine('| Count | list | | | whole number; 0 for an empty list |');
+        O.AppendLine('| Default | value | fallback: literal text (may be empty) or @ reference, which keeps its type | | the source, unless it is missing, null or empty text |');
+        O.AppendLine('| Join Lists | first list | second list | optional third list | one list in that order; duplicates and nested lists are kept |');
+        O.AppendLine('');
+        O.AppendLine('Numbers are Business Central Decimals in invariant format (0.5, never 0,5). Text holding such a number is accepted. A missing or null value, any other type, a number a Decimal cannot hold exactly and an overflow fail the row, naming the step, target path, row and source path; use Default first when a missing value is allowed. Missing, null and non-list values also fail Sum, Count and Join Lists. There is no division and there are no formulas in text: one operation per mapping.');
+        O.AppendLine(StrSubstNo(NumberContractLbl, Format(0.100000000000000001, 0, 9)));
+        O.AppendLine('Mappings run in Line No. order. `@_row.<path>` reads the target of an earlier mapping of the same row; a plain path always reads the input, even when a target has the same name. Verify rejects a reference without an earlier producer. To join more than three lists, join again through `@_row`.');
+        O.AppendLine('');
+        O.AppendLine('### Example: total weight of a shipment');
+        O.AppendLine('Lines hold `quantity` and `unitWeight`. Step 20 is a Transform that iterates over the lines, with Stop On Item Error on: `lineWeight` = Multiply `quantity` with `unitWeight`; `rounded` = Round `@_row.lineWeight` with precision 0.00001. Step 30 is a Transform with the request template `{"lines":"@20.result"}`: `totalWeight` = Sum `lines` with property `rounded`.');
+        O.AppendLine('Keep Stop On Item Error on and do not route an error of step 20 into step 30. With it off the run continues and the sum covers only the rows that succeeded; the failed rows are in the step log.');
         O.AppendLine('');
         O.AppendLine('### Authoring a Transform');
         O.AppendLine('A Transform step with an Iterate Array Path builds a list: it maps every element of an array without any message call and returns all rows together in `result` (see "Build a list for a later step" below).');
@@ -477,12 +496,12 @@ codeunit 10035576 "Help ori"
         O.AppendLine('');
         O.AppendLine('### What a Transform cannot do with the current operations');
         O.AppendLine('');
-        O.AppendLine('The operations are Copy, Constant, Negate, Replace Text and Parse JSON. None of them calculates, looks up another record or joins two lists. Ways around it:');
+        O.AppendLine('The operations are Copy, Constant, Negate, Replace Text, Parse JSON, Add, Subtract, Multiply, Round, Sum, Count, Default and Join Lists. They map values already in the input or workspace; they cannot look up another record, divide or evaluate a formula in text. Use the operations as follows:');
         O.AppendLine('');
-        O.AppendLine('- **Calculate**: copy a value Business Central has already calculated (for example Line Amount on the line), or get sums with `Data.Totals.Get`.');
+        O.AppendLine('- **Calculate**: use Add, Subtract, Multiply or Round for a value, Sum for a property of a list, and Count for its length. Use one operation per mapping and `@_row.<path>` for an earlier result. Copy a value Business Central has already calculated (for example Line Amount), or use `Data.Totals.Get` for record aggregates.');
         O.AppendLine('- **Look up**: read the related record in a forEach message step (one call per line, as step 15 does), then copy it with `@<step>.@_iter.<name>`.');
-        O.AppendLine('- **Fill in a value that the data lacks**: map a fixed text with the Constant operation. Constant always writes its text; no current operation applies it only when the source is empty.');
-        O.AppendLine('- **Join two lists** of objects, `@20.result` and `@22.result`, with two more Transform steps without an Iterate Array Path, numbered after both lists and before the step that uses the result. Step 24: request template `{"text":"@20.result@22.result"}`, mapping `joined` from `text` with Replace Text, Argument 1 `][`, Argument 2 `,`, and Result Log Paths `joined`. Step 26: mapping `lines` from `@24.joined` with Parse JSON, and Result Log Paths `lines`. A later step then reads `"@26.lines"`. It only works when both lists have at least one row and no text value contains `][`.');
+        O.AppendLine('- **Fill in a value that the data lacks**: use Default for a missing, null or empty text source. Its Argument 1 is fallback text or an @ reference that keeps its type. Constant always writes its literal text; Default keeps zero, false, whitespace, empty lists and empty objects.');
+        O.AppendLine('- **Join two lists** of objects, `@20.result` and `@22.result`, with a Transform step after both lists: map `lines` with Join Lists, Source Path `@20.result` and Argument 1 `@22.result`. Argument 2 may name a third list. Empty lists are accepted; missing, null or non-list values fail. Order, duplicates and nested lists are kept. A later step reads `"@<join-step>.lines"`; use `@_row` in another mapping to join more than three lists.');
         O.AppendLine('');
     end;
 

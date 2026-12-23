@@ -57,6 +57,11 @@ table 10035578 "Copy Plan Field ori"
         {
             Caption = 'Operation', Comment = 'is-IS=Aðgerð';
             ToolTip = 'Specifies the field transformation applied before writing the destination.', Comment = 'is-IS=Tilgreinir umbreytingu reitsins áður en skrifað er í marktöfluna.';
+            trigger OnValidate()
+            begin
+                if not (Operation in [Operation::Copy, Operation::Constant, Operation::Negate, Operation::"Replace Text", Operation::"Parse JSON"]) then
+                    Error(PlaybookOnlyOperationErr, Operation);
+            end;
         }
         field(7; "Argument 1"; Text[250])
         {
@@ -87,4 +92,7 @@ table 10035578 "Copy Plan Field ori"
         if FieldNo >= 2000000000 then
             Error(ErrorInfo.Create(SystemFieldErr));
     end;
+
+    var
+        PlaybookOnlyOperationErr: Label 'The operation %1 belongs to Playbook Transform and cannot be used in a copy plan.', Comment = '%1 = operation, is-IS=Aðgerðin %1 tilheyrir umbreytingu keðju og er ekki hægt að nota í afritunaráætlun.';
 }

@@ -30,12 +30,7 @@ codeunit 10035627 "Playbook Transform Exec ori"
     local procedure TryMap(Step: Record "Playbook Step ori"; Input: JsonObject; var Output: JsonObject)
     var
         Mapping: Record "Playbook Transform ori";
-        Workspace: Codeunit "Playbook Workspace ori";
-        JsonHelper: Codeunit "Playbook JSON Helper ori";
         Token: JsonToken;
-        Found: Boolean;
-        SourcePath: Text;
-        IterValue: Text;
     begin
         if Step."Message Type".AsInteger() <> 0 then
             Error(ErrorInfo.Create(MessageTypeErr));
@@ -51,22 +46,330 @@ codeunit 10035627 "Playbook Transform Exec ori"
             if not IsTargetPathValid(Mapping."Target Path") then
                 Error(ErrorInfo.Create(StrSubstNo(TargetPathErr, Mapping."Target Path")));
             Clear(Token);
-            if Mapping.Operation <> Mapping.Operation::Constant then begin
-                SourcePath := Mapping."Source Path";
-                if SourcePath.StartsWith('@') then begin
-                    SourcePath := CopyStr(SourcePath, 2);
-                    // Expand embedded iteration references while preserving the direct @_iter workspace key.
-                    if SourcePath.Contains('@_iter') and Workspace.GetValue('_iter', IterValue) then
-                        SourcePath := SourcePath.Replace('@_iter', IterValue);
-                    Found := Workspace.GetToken(SourcePath, Token);
-                end else
-                    Found := JsonHelper.ResolveJsonPath(Input, Mapping."Source Path", Token);
-                if not Found then
-                    Error(ErrorInfo.Create(StrSubstNo(SourcePathErr, Mapping."Source Path")));
+            if IsCalculation(Mapping.Operation) then
+                Token := Calculate(Step, Mapping, Input, Output)
+            else begin
+                if Mapping.Operation <> Mapping.Operation::Constant then
+                    if not ResolveReference(Input, Output, Mapping."Source Path", Token) then
+                        Error(ErrorInfo.Create(StrSubstNo(SourcePathErr, Mapping."Source Path")));
+                Token := ApplyOperation(Mapping.Operation, Token, Mapping."Argument 1", Mapping."Argument 2");
             end;
-            Token := ApplyOperation(Mapping.Operation, Token, Mapping."Argument 1", Mapping."Argument 2");
             SetOutputPath(Output, Mapping."Target Path", Token);
         until Mapping.Next() = 0;
+    end;
+
+    /// <summary>True for the operations that calculate, fall back or join; they report step, target, row and source.</summary>
+    /// <param name="Operation">Operation to classify.</param>
+    /// <returns>True for Add through Join Lists.</returns>
+    internal procedure IsCalculation(Operation: Enum "Transform Operation ori"): Boolean
+    begin
+        exit(Operation in [Operation::Add, Operation::Subtract, Operation::Multiply, Operation::Round, Operation::Sum, Operation::Count, Operation::Default, Operation::"Join Lists"]);
+    end;
+
+    /// <summary>Tells whether the second value of Add, Subtract or Multiply is written as a number.</summary>
+    /// <param name="Argument">Argument text.</param>
+    /// <returns>True when the text reads as a number, also a wrongly formatted one, rather than a path.</returns>
+    internal procedure IsNumberLiteral(Argument: Text): Boolean
+    begin
+        if Argument = '' then
+            exit(false);
+        if not (CopyStr(Argument, 1, 1) in ['0', '1', '2', '3', '4', '5', '6', '7', '8', '9', '-', '+', '.']) then
+            exit(false);
+        exit(DelChr(Argument, '=', '0123456789.,-+ ') = '');
+    end;
+
+    /// <summary>Reads invariant numeric text into a Decimal without losing digits.</summary>
+    /// <param name="NumberText">Invariant text, for example -12.5.</param>
+    /// <param name="Number">The value.</param>
+    /// <returns>False for blank, locale formatted, out-of-range text and text that a Decimal cannot hold exactly.</returns>
+    internal procedure TryParseNumber(NumberText: Text; var Number: Decimal): Boolean
+    var
+        Canonical: Text;
+        Negative: Boolean;
+    begin
+        Clear(Number);
+        if (NumberText = '') or (DelChr(NumberText, '=', '0123456789.-') <> '') then
+            exit(false);
+        if not Evaluate(Number, NumberText, 9) then
+            exit(false);
+        Canonical := NumberText;
+        Negative := Canonical.StartsWith('-');
+        if Negative then
+            Canonical := CopyStr(Canonical, 2);
+        if Canonical.Contains('.') then
+            Canonical := DelChr(DelChr(Canonical, '>', '0'), '>', '.');
+        Canonical := DelChr(Canonical, '<', '0');
+        if (Canonical = '') or Canonical.StartsWith('.') then
+            Canonical := '0' + Canonical;
+        if Negative and (Canonical <> '0') then
+            Canonical := '-' + Canonical;
+        exit(Canonical = Format(Number, 0, 9));
+    end;
+
+    local procedure ResolveReference(Input: JsonObject; Output: JsonObject; Path: Text; var Token: JsonToken): Boolean
+    var
+        Workspace: Codeunit "Playbook Workspace ori";
+        JsonHelper: Codeunit "Playbook JSON Helper ori";
+        WorkspacePath: Text;
+        IterValue: Text;
+    begin
+        if Path.StartsWith(RowPrefixTok) then
+            exit(JsonHelper.ResolveJsonPath(Output, CopyStr(Path, StrLen(RowPrefixTok) + 1), Token));
+        if not Path.StartsWith('@') then
+            exit(JsonHelper.ResolveJsonPath(Input, Path, Token));
+        WorkspacePath := CopyStr(Path, 2);
+        // Expand embedded iteration references while preserving the direct @_iter workspace key.
+        if WorkspacePath.Contains('@_iter') and Workspace.GetValue('_iter', IterValue) then
+            WorkspacePath := WorkspacePath.Replace('@_iter', IterValue);
+        exit(Workspace.GetToken(WorkspacePath, Token));
+    end;
+
+    local procedure Calculate(Step: Record "Playbook Step ori"; Mapping: Record "Playbook Transform ori"; Input: JsonObject; Output: JsonObject): JsonToken
+    var
+        JsonHelper: Codeunit "Playbook JSON Helper ori";
+        Value: JsonValue;
+        Token: JsonToken;
+        Element: JsonToken;
+        Property: JsonToken;
+        Joined: JsonArray;
+        List: JsonArray;
+        Path: Text;
+        Paths: List of [Text];
+        Left: Decimal;
+        Right: Decimal;
+        Result: Decimal;
+        Position: Integer;
+    begin
+        case Mapping.Operation of
+            Mapping.Operation::Default:
+                begin
+                    if ResolveReference(Input, Output, Mapping."Source Path", Token) then
+                        if not IsEmptyValue(Token) then
+                            exit(Token.Clone());
+                    if not CopyStr(Mapping."Argument 1", 1, 1).StartsWith('@') then begin
+                        Value.SetValue(Mapping."Argument 1");
+                        exit(Value.AsToken());
+                    end;
+                    if not ResolveReference(Input, Output, Mapping."Argument 1", Token) then
+                        Fail(Step, Mapping, Mapping."Argument 1", MissingTxt);
+                    exit(Token.Clone());
+                end;
+            Mapping.Operation::Add, Mapping.Operation::Subtract, Mapping.Operation::Multiply:
+                begin
+                    Left := ReadOperand(Step, Mapping, Input, Output, Mapping."Source Path");
+                    if Mapping."Argument 1" = '' then
+                        Fail(Step, Mapping, Mapping."Source Path", SecondValueTxt);
+                    if IsNumberLiteral(Mapping."Argument 1") then begin
+                        if not TryParseNumber(Mapping."Argument 1", Right) then
+                            Fail(Step, Mapping, Mapping."Argument 1", NotNumberTxt);
+                    end else
+                        Right := ReadOperand(Step, Mapping, Input, Output, Mapping."Argument 1");
+                    if not TryCalculate(Mapping.Operation, Left, Right, '', Result) then
+                        Fail(Step, Mapping, Mapping."Source Path", OverflowTxt);
+                    CheckArithmeticPrecision(Step, Mapping, Mapping.Operation, Left, Right, Result, Mapping."Source Path");
+                    SetNumber(Step, Mapping, Result, Value);
+                end;
+            Mapping.Operation::Round:
+                begin
+                    Left := ReadOperand(Step, Mapping, Input, Output, Mapping."Source Path");
+                    if not TryParseNumber(Mapping."Argument 1", Right) then
+                        Fail(Step, Mapping, Mapping."Source Path", PrecisionTxt);
+                    if Right <= 0 then
+                        Fail(Step, Mapping, Mapping."Source Path", PrecisionTxt);
+                    if not (Mapping."Argument 2" in ['', '=', '>', '<']) then
+                        Fail(Step, Mapping, Mapping."Source Path", DirectionTxt);
+                    if not TryCalculate(Mapping.Operation, Left, Right, Mapping."Argument 2", Result) then
+                        Fail(Step, Mapping, Mapping."Source Path", OverflowTxt);
+                    SetNumber(Step, Mapping, Result, Value);
+                end;
+            Mapping.Operation::Count:
+                begin
+                    List := ReadList(Step, Mapping, Input, Output, Mapping."Source Path");
+                    Value.SetValue(List.Count());
+                end;
+            Mapping.Operation::Sum:
+                begin
+                    List := ReadList(Step, Mapping, Input, Output, Mapping."Source Path");
+                    if Mapping."Argument 1" = '' then
+                        Fail(Step, Mapping, Mapping."Source Path", PropertyTxt);
+                    Position := 0;
+                    foreach Element in List do begin
+                        Path := StrSubstNo(ElementPathTok, Mapping."Source Path", Position, Mapping."Argument 1");
+                        if not Element.IsObject() then
+                            Fail(Step, Mapping, Path, NotObjectTxt);
+                        if not JsonHelper.ResolveJsonPath(Element.AsObject(), Mapping."Argument 1", Property) then
+                            Fail(Step, Mapping, Path, MissingTxt);
+                        Right := ReadNumber(Step, Mapping, Property, Path);
+                        Left := Result;
+                        if not TryCalculate(Mapping.Operation::Add, Left, Right, '', Result) then
+                            Fail(Step, Mapping, Path, OverflowTxt);
+                        CheckArithmeticPrecision(Step, Mapping, Mapping.Operation::Add, Left, Right, Result, Path);
+                        Position += 1;
+                    end;
+                    SetNumber(Step, Mapping, Result, Value);
+                end;
+            Mapping.Operation::"Join Lists":
+                begin
+                    Paths.Add(Mapping."Source Path");
+                    Paths.Add(Mapping."Argument 1");
+                    if Mapping."Argument 2" <> '' then
+                        Paths.Add(Mapping."Argument 2");
+                    foreach Path in Paths do begin
+                        List := ReadList(Step, Mapping, Input, Output, Path);
+                        foreach Element in List do
+                            Joined.Add(Element.Clone());
+                    end;
+                    exit(Joined.AsToken());
+                end;
+        end;
+        exit(Value.AsToken());
+    end;
+
+    // BC arithmetic can shorten a result to 18 significant digits before serialization sees it.
+    // Refuse when the operands can require more digits, rather than passing that shortened result.
+    local procedure CheckArithmeticPrecision(Step: Record "Playbook Step ori"; Mapping: Record "Playbook Transform ori"; Operation: Enum "Transform Operation ori"; Left: Decimal; Right: Decimal; Result: Decimal; Path: Text)
+    var
+        IntegerText: Text;
+        Point: Integer;
+        Places: Integer;
+    begin
+        Places := DecimalPlaces(Left);
+        if Operation = Operation::Multiply then
+            Places += DecimalPlaces(Right)
+        else
+            if DecimalPlaces(Right) > Places then
+                Places := DecimalPlaces(Right);
+        IntegerText := Format(Abs(Result), 0, 9);
+        Point := IntegerText.IndexOf('.');
+        if Point > 0 then
+            IntegerText := CopyStr(IntegerText, 1, Point - 1);
+        IntegerText := DelChr(IntegerText, '<', '0');
+        if StrLen(IntegerText) + Places > 18 then
+            Fail(Step, Mapping, Path, PrecisionLostTxt);
+    end;
+
+    local procedure DecimalPlaces(Number: Decimal): Integer
+    var
+        NumberText: Text;
+        Point: Integer;
+    begin
+        NumberText := Format(Abs(Number), 0, 9);
+        Point := NumberText.IndexOf('.');
+        if Point = 0 then
+            exit(0);
+        exit(StrLen(DelChr(CopyStr(NumberText, Point + 1), '>', '0')));
+    end;
+
+    // Prefer a JSON number; otherwise carry exact invariant text through the runner's JSON reader.
+    local procedure SetNumber(Step: Record "Playbook Step ori"; Mapping: Record "Playbook Transform ori"; Number: Decimal; var Value: JsonValue)
+    var
+        ReadBack: JsonToken;
+        Serialized: Text;
+        Carried: Decimal;
+    begin
+        Value.SetValue(Number);
+        Value.WriteTo(Serialized);
+        if ReadBack.ReadFrom(Serialized) then
+            if TryReadNumericToken(ReadBack, Carried) then
+                if Carried = Number then
+                    exit;
+        Serialized := Format(Number, 0, 9);
+        if TryParseNumber(Serialized, Carried) then
+            if Carried = Number then begin
+                Value.SetValue(Serialized);
+                exit;
+            end;
+        Fail(Step, Mapping, Mapping."Source Path", PrecisionLostTxt);
+    end;
+
+    // JSON numbers may serialize with an exponent. Numeric text keeps the existing strict parser.
+    local procedure TryReadNumericToken(Token: JsonToken; var Number: Decimal): Boolean
+    var
+        Serialized: Text;
+    begin
+        Token.WriteTo(Serialized);
+        if Serialized.StartsWith('"') then
+            exit(TryParseNumber(Token.AsValue().AsText(), Number));
+        if not (Serialized.Contains('E') or Serialized.Contains('e')) then
+            exit(TryParseNumber(Serialized, Number));
+        exit(Evaluate(Number, Serialized, 9));
+    end;
+
+    local procedure ReadOperand(Step: Record "Playbook Step ori"; Mapping: Record "Playbook Transform ori"; Input: JsonObject; Output: JsonObject; Path: Text): Decimal
+    var
+        Token: JsonToken;
+    begin
+        if not ResolveReference(Input, Output, Path, Token) then
+            Fail(Step, Mapping, Path, MissingTxt);
+        exit(ReadNumber(Step, Mapping, Token, Path));
+    end;
+
+    local procedure ReadNumber(Step: Record "Playbook Step ori"; Mapping: Record "Playbook Transform ori"; Token: JsonToken; Path: Text): Decimal
+    var
+        Number: Decimal;
+    begin
+        if not Token.IsValue() then
+            Fail(Step, Mapping, Path, NotNumberTxt);
+        if Token.AsValue().IsNull() then
+            Fail(Step, Mapping, Path, NullTxt);
+        if not TryReadNumericToken(Token, Number) then
+            Fail(Step, Mapping, Path, NotNumberTxt);
+        exit(Number);
+    end;
+
+    local procedure ReadList(Step: Record "Playbook Step ori"; Mapping: Record "Playbook Transform ori"; Input: JsonObject; Output: JsonObject; Path: Text): JsonArray
+    var
+        Token: JsonToken;
+    begin
+        if Path = '' then
+            Fail(Step, Mapping, Path, MissingTxt);
+        if not ResolveReference(Input, Output, Path, Token) then
+            Fail(Step, Mapping, Path, MissingTxt);
+        if not Token.IsArray() then
+            Fail(Step, Mapping, Path, NotListTxt);
+        exit(Token.AsArray());
+    end;
+
+    [TryFunction]
+    local procedure TryCalculate(Operation: Enum "Transform Operation ori"; Left: Decimal; Right: Decimal; Direction: Text; var Result: Decimal)
+    begin
+        case Operation of
+            Operation::Add:
+                Result := Left + Right;
+            Operation::Subtract:
+                Result := Left - Right;
+            Operation::Multiply:
+                Result := Left * Right;
+            Operation::Round:
+                if Direction = '' then
+                    Result := Round(Left, Right)
+                else
+                    Result := Round(Left, Right, Direction);
+        end;
+    end;
+
+    local procedure IsEmptyValue(Token: JsonToken): Boolean
+    var
+        Serialized: Text;
+    begin
+        if not Token.IsValue() then
+            exit(false);
+        if Token.AsValue().IsNull() then
+            exit(true);
+        Token.WriteTo(Serialized);
+        exit(Serialized = '""');
+    end;
+
+    local procedure Fail(Step: Record "Playbook Step ori"; Mapping: Record "Playbook Transform ori"; Path: Text; Reason: Text)
+    var
+        Workspace: Codeunit "Playbook Workspace ori";
+        Row: Text;
+    begin
+        Row := '0';
+        if Step.IsForEach() then
+            if not Workspace.GetValue('_iter', Row) then
+                Row := '0';
+        Error(ErrorInfo.Create(StrSubstNo(CalculationErr, Step."Step No.", Mapping."Target Path", Row, Path, Reason)));
     end;
 
     /// <summary>Applies a field operation without changing the supplied token.</summary>
@@ -199,6 +502,20 @@ codeunit 10035627 "Playbook Transform Exec ori"
     end;
 
     var
+        RowPrefixTok: Label '@_row.', Locked = true;
+        ElementPathTok: Label '%1[%2].%3', Locked = true;
+        CalculationErr: Label 'Transform step %1, target %2, row %3, source %4: %5', Comment = '%1 = step number, %2 = target path, %3 = row (iteration index from 0), %4 = source path, %5 = reason, is-IS=Umbreytingarskref %1, markslóð %2, röð %3, uppruni %4: %5';
+        MissingTxt: Label 'the value is missing.', Comment = 'is-IS=gildið vantar.';
+        NullTxt: Label 'the value is null.', Comment = 'is-IS=gildið er null.';
+        NotNumberTxt: Label 'the value is not a number in invariant format that a Decimal holds exactly.', Comment = 'is-IS=gildið er ekki tala á óháðu sniði sem Decimal geymir nákvæmlega.';
+        NotListTxt: Label 'the value is not a list.', Comment = 'is-IS=gildið er ekki listi.';
+        NotObjectTxt: Label 'the list element is not an object.', Comment = 'is-IS=stak listans er ekki hlutur.';
+        OverflowTxt: Label 'the result is too large for a Decimal (overflow).', Comment = 'is-IS=niðurstaðan er of stór fyrir Decimal (yfirflæði).';
+        PrecisionLostTxt: Label 'the result has more digits than a JSON number can carry. Round the operands first.', Comment = 'is-IS=niðurstaðan hefur fleiri tölustafi en JSON tala ber. Námundaðu fyrst gildin sem reiknað er með.';
+        SecondValueTxt: Label 'the second value in Argument 1 is missing.', Comment = 'is-IS=seinna gildið í viðfangi 1 vantar.';
+        PropertyTxt: Label 'the property to add up in Argument 1 is missing.', Comment = 'is-IS=eigindið sem leggja á saman vantar í viðfang 1.';
+        PrecisionTxt: Label 'Round requires a precision greater than zero in Argument 1.', Comment = 'is-IS=Námundun krefst nákvæmni stærri en núll í viðfangi 1.';
+        DirectionTxt: Label 'the Round direction in Argument 2 must be =, > or <.', Comment = 'is-IS=stefna námundunar í viðfangi 2 verður að vera =, > eða <.';
         PagedErr: Label 'Transform steps cannot fetch pages. Use a preceding paged reader.', Comment = 'is-IS=Umbreytingarskref geta ekki sótt síður. Notaðu fyrra síðuskipt lestrarskref.';
         MessageTypeErr: Label 'A Transform step must not have a message type.', Comment = 'is-IS=Umbreytingarskref má ekki hafa skilaboðagerð.';
         NoMappingsErr: Label 'Add at least one field mapping to the Transform step.', Comment = 'is-IS=Bættu að minnsta kosti einni reitavörpun við umbreytingarskrefið.';

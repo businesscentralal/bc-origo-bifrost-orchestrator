@@ -195,4 +195,161 @@ codeunit 96469 "Transform Verify Tests ori"
     begin
         exit(CopyStr('T' + DelChr(Format(CreateGuid(), 0, 4), '=', '{}-'), 1, 20));
     end;
+
+    [Test]
+    procedure Scenario_428_AC6_VerifyFindsEachError()
+    begin
+        AssertOperands("Transform Operation ori"::Add, 'a', '', '', 'TransformArgumentMissing');
+        AssertOperands("Transform Operation ori"::Multiply, 'a', '0,5', '', 'TransformArgumentInvalid');
+        AssertOperands("Transform Operation ori"::Subtract, 'a', 'nothing', '', 'TransformSourceUnknown');
+        AssertOperands("Transform Operation ori"::Round, 'a', '', '', 'TransformPrecisionInvalid');
+        AssertOperands("Transform Operation ori"::Round, 'a', '0', '', 'TransformPrecisionInvalid');
+        AssertOperands("Transform Operation ori"::Round, 'a', '1', 'x', 'TransformDirectionInvalid');
+        AssertOperands("Transform Operation ori"::Sum, 'list', '', '', 'TransformArgumentMissing');
+        AssertOperands("Transform Operation ori"::Sum, 'a', 'v', '', 'TransformNotAList');
+        AssertOperands("Transform Operation ori"::Count, '@_sys', '', '', 'TransformNotAList');
+        AssertOperands("Transform Operation ori"::Count, '5', '', '', 'TransformNotAList');
+        AssertOperands("Transform Operation ori"::Count, '', '', '', 'TransformArgumentMissing');
+        AssertOperands("Transform Operation ori"::"Join Lists", 'list', '', '', 'TransformArgumentMissing');
+        AssertOperands("Transform Operation ori"::"Join Lists", 'list', 'list', '[1]', 'TransformNotAList');
+        AssertOperands("Transform Operation ori"::Add, '@_row.r', '1', '', 'TransformSourceUnknown');
+        AssertOperands("Transform Operation ori"::Add, '@_row.later', '1', '', 'TransformSourceUnknown');
+        AssertOperands("Transform Operation ori"::Default, 'gone', '@_row.r', '', 'TransformSourceUnknown');
+        AssertOperands("Transform Operation ori"::Default, '@_bad.x', '', '', 'TransformSourceUnknown');
+    end;
+
+    [Test]
+    procedure Scenario_428_AC6_VerifyAcceptsValidMappings()
+    begin
+        AssertOperands("Transform Operation ori"::Add, 'a', '0.5', '', '');
+        AssertOperands("Transform Operation ori"::Round, 'a', '0.01', '>', '');
+        AssertOperands("Transform Operation ori"::Sum, 'list', 'v', '', '');
+        AssertOperands("Transform Operation ori"::Count, 'ref', '', '', '');
+        AssertOperands("Transform Operation ori"::"Join Lists", 'list', 'list', 'ref', '');
+        AssertOperands("Transform Operation ori"::Default, 'gone', '', '', '');
+    end;
+
+    [Test]
+    procedure Scenario_428_AC6_VerifyRowReferenceProducers()
+    begin
+        AssertTwoMappings("Transform Operation ori"::Copy, '@_row.first', '');
+        AssertTwoMappings("Transform Operation ori"::Copy, '@_row.first.child', '');
+        AssertTwoMappings("Transform Operation ori"::Copy, '@_row.first[0]', '');
+        AssertTwoMappings("Transform Operation ori"::Constant, '@_row.first', '');
+        AssertTwoMappings("Transform Operation ori"::Constant, '@_row.first.child', 'TransformSourceUnknown');
+    end;
+
+    /// <summary>Rejects malformed selectors while preserving workspace iteration references.</summary>
+    [Test]
+    procedure Scenario_428_AC6_MalformedSelectorsRefused()
+    var
+        Step: Record "Playbook Step ori";
+        Selector: Text;
+        Selectors: List of [Text];
+    begin
+        Selectors.Add('[x]');
+        Selectors.Add('[-1]');
+        Selectors.Add('[]');
+        Selectors.Add('[0');
+        Selectors.Add('[0][1]');
+        Selectors.Add('[@_iter]');
+        foreach Selector in Selectors do begin
+            NewStep(Step);
+            AddOperands(Step, 10000, 'first', 'list', "Transform Operation ori"::Copy, '', '');
+            AddOperands(Step, 20000, 'r', CopyStr('@_row.first' + Selector, 1, 250), "Transform Operation ori"::Default, 'FALLBACK', '');
+            AssertStepFindings(Step, 'TransformSourceUnknown');
+            AssertOperands("Transform Operation ori"::Default, CopyStr('gone' + Selector, 1, 250), 'FALLBACK', '', 'TransformSourceUnknown');
+            AssertOperands("Transform Operation ori"::Add, 'a', CopyStr('@_initial.values' + Selector, 1, 250), '',
+                InvalidWorkspaceSelectorFinding(Selector));
+            AssertTwoMappings("Transform Operation ori"::Copy, CopyStr('@_row.first' + Selector, 1, 250), 'TransformSourceUnknown');
+            NewStep(Step);
+            AddOperands(Step, 10000, 'first', 'list', "Transform Operation ori"::Copy, '', '');
+            AddOperands(Step, 20000, 'r', 'gone', "Transform Operation ori"::Default, CopyStr('@_row.first' + Selector, 1, 250), '');
+            AssertStepFindings(Step, 'TransformSourceUnknown');
+        end;
+    end;
+
+    local procedure InvalidWorkspaceSelectorFinding(Selector: Text): Text
+    begin
+        if Selector = '[@_iter]' then
+            exit('');
+        exit('TransformSourceUnknown');
+    end;
+
+    [Test]
+    procedure Scenario_428_AC5_PageRefusesInvalidRoundArguments()
+    var
+        Transforms: TestPage "Playbook Transforms ori";
+    begin
+        Transforms.OpenNew();
+        Transforms.Operation.SetValue("Transform Operation ori"::Round);
+        asserterror Transforms."Argument 1".SetValue('0');
+        Assert.ExpectedErrorCode('TestValidation');
+        asserterror Transforms."Argument 2".SetValue('up');
+        Assert.ExpectedErrorCode('TestValidation');
+        Transforms."Argument 1".SetValue('0.01');
+        Transforms."Argument 2".SetValue('>');
+        Assert.AreEqual('>', Transforms."Argument 2".Value(), 'A valid direction is kept');
+    end;
+
+    local procedure AssertTwoMappings(FirstOperation: Enum "Transform Operation ori"; Reference: Text[250]; Expected: Text)
+    var
+        Step: Record "Playbook Step ori";
+    begin
+        NewStep(Step);
+        AddOperands(Step, 10000, 'first', 'list', FirstOperation, '', '');
+        AddOperands(Step, 20000, 'second', Reference, "Transform Operation ori"::Copy, '', '');
+        AssertStepFindings(Step, Expected);
+    end;
+
+    local procedure AssertOperands(Operation: Enum "Transform Operation ori"; Source: Text[250]; Argument1: Text[250]; Argument2: Text[250]; Expected: Text)
+    var
+        Step: Record "Playbook Step ori";
+    begin
+        NewStep(Step);
+        AddOperands(Step, 10000, 'r', Source, Operation, Argument1, Argument2);
+        AddOperands(Step, 20000, 'later', 'a', "Transform Operation ori"::Copy, '', '');
+        AssertStepFindings(Step, Expected);
+    end;
+
+    local procedure NewStep(var Step: Record "Playbook Step ori")
+    begin
+        Step."Playbook Code" := NewCode();
+        Lib.CreatePlaybook(Step."Playbook Code");
+        Step."Step No." := 10;
+        Step."Step Kind" := Step."Step Kind"::Transform;
+        Step.SetRequestTemplate('{"a":1,"list":[{"v":1}],"ref":"@_initial.lines"}');
+        Step.Insert(true);
+    end;
+
+    local procedure AddOperands(Step: Record "Playbook Step ori"; LineNo: Integer; Target: Text[250]; Source: Text[250]; Operation: Enum "Transform Operation ori"; Argument1: Text[250]; Argument2: Text[250])
+    var
+        Mapping: Record "Playbook Transform ori";
+    begin
+        Mapping."Playbook Code" := Step."Playbook Code";
+        Mapping."Step No." := Step."Step No.";
+        Mapping."Line No." := LineNo;
+        Mapping."Target Path" := Target;
+        Mapping."Source Path" := Source;
+        Mapping.Operation := Operation;
+        Mapping."Argument 1" := Argument1;
+        Mapping."Argument 2" := Argument2;
+        Mapping.Insert(true);
+    end;
+
+    // Expected '' means no Transform finding at all.
+    local procedure AssertStepFindings(Step: Record "Playbook Step ori"; Expected: Text)
+    var
+        TransformVerify: Codeunit "Playbook Transform Verify ori";
+        Findings: JsonArray;
+        Text: Text;
+    begin
+        TransformVerify.CheckStep(Step, Findings);
+        Findings.WriteTo(Text);
+        if Expected = '' then
+            Assert.AreEqual('[]', Text, 'No findings expected')
+        else
+            Assert.IsTrue(Text.Contains('"' + Expected + '"'), Expected + ' in ' + Text);
+        Lib.Cleanup(Step."Playbook Code");
+    end;
 }
