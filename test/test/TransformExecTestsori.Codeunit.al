@@ -1042,7 +1042,7 @@ codeunit 96468 "Transform Exec Tests ori"
         AssertParsed(Step, '<o><a>&#xE000;1</a><b>&#xE000;</b></o>', '', '', '{"o":{"a":"' + Character(57344) + '1","b":"' + Character(57344) + '"}}');
         AssertParsed(Step, '<o i="&#xE000;1" j="&#xE000;" k=" "><l m="&#xE000;&#xE000;2">3</l></o>', '', '',
             '{"o":{"_attr":{"i":"' + Character(57344) + '1","j":"' + Character(57344) + '","k":" "},"l":{"_attr":{"m":"' + Character(57344) + Character(57344) + '2"},"_text":"3"}}}');
-        AssertWritten(Step, '{"_attr":{"i":"' + Character(57344) + '1"}}', 'o', '<o i="' + Character(57344) + '1" />');
+        AssertWritten(Step, '{"_attr":{"i":"' + Character(57344) + '1"}}', 'o', '<o i="' + Character(57344) + '1"></o>');
         Lib.Cleanup(Step."Playbook Code");
     end;
 
