@@ -423,6 +423,7 @@ codeunit 10035576 "Help ori"
         O.AppendLine(StrSubstNo(NumberContractLbl, Format(0.100000000000000001, 0, 9)));
         O.AppendLine('Mappings run in Line No. order. `@_row.<path>` reads the target of an earlier mapping of the same row; a plain path always reads the input, even when a target has the same name. Verify rejects a reference without an earlier producer. To join more than three lists, join again through `@_row`.');
         O.AppendLine('');
+        BuildFormatGuide(O);
         O.AppendLine('### Example: total weight of a shipment');
         O.AppendLine('Lines hold `quantity` and `unitWeight`. Step 20 is a Transform that iterates over the lines, with Stop On Item Error on: `lineWeight` = Multiply `quantity` with `unitWeight`; `rounded` = Round `@_row.lineWeight` with precision 0.00001. Step 30 is a Transform with the request template `{"lines":"@20.result"}`: `totalWeight` = Sum `lines` with property `rounded`.');
         O.AppendLine('Keep Stop On Item Error on and do not route an error of step 20 into step 30. With it off the run continues and the sum covers only the rows that succeeded; the failed rows are in the step log.');
@@ -432,10 +433,65 @@ codeunit 10035576 "Help ori"
         O.AppendLine('On a playbook step choose Step Kind = Transform and leave Message Type empty. In Transform Mappings, add Target Path, Source Path, Operation and arguments. Target paths are dotted object properties, not array selectors or workspace writes. Duplicate or overlapping targets are errors.');
         O.AppendLine('For a single step the request template is the input object. For a forEach step the current source row is the input. Source paths are relative to that input (for example fields.Amount), or explicitly reference the workspace (for example @_initial.amount). Constant needs no source path.');
         O.AppendLine('A Transform dispatches no message and writes no business record. Its output is available to subsequent steps. A forEach Transform publishes its output rows under result and <stepNo>.result. Choose the Transform as the Iterate Source Step and result as the Iterate Array Path of a later forEach step.');
-        O.AppendLine('Verify reports missing or overlapping targets, unknown source paths, unsupported operations, empty text searches, and an assigned Message Type. Transform itself cannot fetch pages; use a preceding paged reader. Step logs show Step Kind = Transform and the mapped response or failure.');
+        O.AppendLine('Verify reports missing or overlapping targets, unknown source paths, unsupported operations, invalid formats, unknown cultures, empty text searches, and an assigned Message Type. Transform itself cannot fetch pages; use a preceding paged reader. Step logs show Step Kind = Transform and the mapped response or failure.');
         O.AppendLine(TransformPreviewLbl);
         O.AppendLine('');
         BuildListGuide(O);
+    end;
+
+    local procedure BuildFormatGuide(var O: TextBuilder)
+    begin
+        O.AppendLine('### Write a number or a date as text');
+        O.AppendLine('The format is a .NET format string, such as `0.00` or `dd.MM.yyyy`. It is not a Business Central format such as `<Day,2>.<Month,2>.<Year4>`. The culture is a .NET culture name, such as `is-IS`.');
+        O.AppendLine('');
+        O.AppendLine('| Operation | Source Path | Argument 1 | Argument 2 | Result |');
+        O.AppendLine('|---|---|---|---|---|');
+        O.AppendLine('| Format Number | number, or text that is a number in invariant format | .NET number format string, a constant | .NET culture name, or @ reference; empty = neutral | text |');
+        O.AppendLine('| Format Date | text `yyyy-MM-dd`, or a date with time in XML format such as `2026-02-28T13:05:09Z` | .NET date format string, a constant | .NET culture name, or @ reference; empty = neutral | text |');
+        O.AppendLine('');
+        O.AppendLine('**Culture.** It always comes from the mapping line, never from the user or the session, so every user gets the same text. Empty means neutral: a dot for decimals, a comma for thousands and English month names. An @ reference may point to a .NET culture name (`is-IS`) or to a Business Central language code (`ISL`), as on a customer card; a constant must be a culture name. For a culture per row, use for example `@_current.fields.LanguageCode`. A missing, null, empty or unknown value behind the reference fails the row. When it may be missing, first map it with Default and refer to that with `@_row.<path>`.');
+        O.AppendLine('');
+        O.AppendLine('Ready recipes. Each one is an automated test. A value in double quotes is sent as text.');
+        O.AppendLine('');
+        O.AppendLine('| What | Operation | Source value | Argument 1 | Argument 2 | Result |');
+        O.AppendLine('|---|---|---|---|---|---|');
+        O.AppendLine('| Two decimals with a dot | Format Number | `125000` | `0.00` | empty | `125000.00` |');
+        O.AppendLine('| Rounded to two decimals | Format Number | `2.345` | `0.00` | empty | `2.35` |');
+        O.AppendLine('| A very large amount, sent as text | Format Number | `"999999999999999.99"` | `0.00` | empty | `999999999999999.99` |');
+        O.AppendLine('| Thousands separator, Icelandic | Format Number | `1234567.5` | `#,##0.00` | `is-IS` | `1.234.567,50` |');
+        O.AppendLine('| Thousands separator, English | Format Number | `1234567.5` | `#,##0.00` | `en-US` | `1,234,567.50` |');
+        O.AppendLine('| Thousands separator, neutral | Format Number | `1234567.5` | `#,##0.00` | empty | `1,234,567.50` |');
+        O.AppendLine('| Zero, Icelandic | Format Number | `0` | `#,##0.00` | `is-IS` | `0,00` |');
+        O.AppendLine('| Negative, Icelandic | Format Number | `-1234.5` | `#,##0.00` | `is-IS` | `-1.234,50` |');
+        O.AppendLine('| Fixed length with leading zeros | Format Number | `42` | `00000000` | empty | `00000042` |');
+        O.AppendLine('| Date, day first | Format Date | `"2026-02-28"` | `dd.MM.yyyy` | empty | `28.02.2026` |');
+        O.AppendLine('| Leap day | Format Date | `"2028-02-29"` | `dd.MM.yyyy` | empty | `29.02.2028` |');
+        O.AppendLine('| Date without separators | Format Date | `"2026-02-28"` | `yyyyMMdd` | empty | `20260228` |');
+        O.AppendLine('| Month name, Icelandic | Format Date | `"2026-02-28"` | `MMMM` | `is-IS` | `febrúar` |');
+        O.AppendLine('| Month name, Danish | Format Date | `"2026-02-28"` | `MMMM` | `da-DK` | `februar` |');
+        O.AppendLine('| Date with time (UTC) | Format Date | `"2026-02-28T13:05:09Z"` | `dd.MM.yyyy HH:mm` | empty | `28.02.2026 13:05` |');
+        O.AppendLine('| Date with time (UTC), Danish | Format Date | `"2026-02-28T13:05:09Z"` | `d. MMMM yyyy HH":"mm` | `da-DK` | `28. februar 2026 13:05` |');
+        O.AppendLine('');
+        O.AppendLine('**Number formats.** Use `0` (digit, or zero), `#` (digit, or nothing), `.`, `,`, `%`, `;`, `+`, `-`, spaces, and other text in quotes or after a backslash. The standard formats N and F are accepted with their number of decimals, such as `N2` and `F0`. Common traps:');
+        O.AppendLine('- `,` and `.` are placeholders; the culture decides which characters are written.');
+        O.AppendLine('- Extra decimals are rounded half away from zero: 2.345 gives 2.35, and -2.345 gives -2.35. Use Round first for another rule.');
+        O.AppendLine('- `%` multiplies the number by 100.');
+        O.AppendLine('- A comma after the last digit placeholder divides by 1000.');
+        O.AppendLine('- `#` alone writes nothing for zero; end with `0`.');
+        O.AppendLine('');
+        O.AppendLine('**Date formats.** Use runs of `y`, `M`, `d`, `H`, `h`, `m`, `s`, `f` and `t`, the separators `.`, `/`, `-`, `:`, `,` and space, and other text in quotes or after a backslash. A single letter alone is refused. Common traps:');
+        O.AppendLine('- `MM` is the month and `mm` is minutes.');
+        O.AppendLine('- `HH` is the 24-hour clock and `hh` is the 12-hour clock.');
+        O.AppendLine('- `/` and `:` are replaced by the separators of the culture; put them in quotes to keep them.');
+        O.AppendLine('- A date with time is written in UTC. A value with an offset is converted, so the date can change: `2026-02-28T23:30:00-02:00` with `dd.MM.yyyy` gives `01.03.2026`. A value without Z or an offset is read as UTC. A local time zone is not supported, and the zone letters `z` and `K` are refused.');
+        O.AppendLine('- A value `yyyy-MM-dd` is never shifted, and time letters are refused for it.');
+        O.AppendLine('');
+        O.AppendLine('The characters `<`, `{` and `}` are refused everywhere in a format, also in quotes. A missing, null or empty value, a value of the wrong kind, an invalid format and an unknown culture fail the row, naming the step, target path and row. Orchestrator.Playbook.Verify finds an invalid format and an unknown constant culture, and returns a sample of each valid line in `formatSamples`.');
+        O.AppendLine('');
+        O.AppendLine('To put the texts in a sentence, refer to them in the request template of a later step: when step 10 writes `total` and `freight` with `0.00` and stores them with Result Log Paths `total,freight`, `"note": "Samtals=@10.total;Akstur=@10.freight"` gives `Samtals=125000.00;Akstur=8500.00`.');
+        O.AppendLine('');
+        O.AppendLine('More formats: [custom numeric format strings](https://learn.microsoft.com/dotnet/standard/base-types/custom-numeric-format-strings) and [custom date and time format strings](https://learn.microsoft.com/dotnet/standard/base-types/custom-date-and-time-format-strings).');
+        O.AppendLine('');
     end;
 
     local procedure BuildListGuide(var O: TextBuilder)
@@ -497,11 +553,12 @@ codeunit 10035576 "Help ori"
         O.AppendLine('');
         O.AppendLine('### What a Transform cannot do with the current operations');
         O.AppendLine('');
-        O.AppendLine('The operations are Copy, Constant, Negate, Replace Text, Parse JSON, Add, Subtract, Multiply, Round, Sum, Count, Default and Join Lists. They map values already in the input or workspace; they cannot look up another record, divide or evaluate a formula in text. Use the operations as follows:');
+        O.AppendLine('The operations are Copy, Constant, Negate, Replace Text, Parse JSON, Add, Subtract, Multiply, Round, Sum, Count, Default, Join Lists, Format Number and Format Date. They map values already in the input or workspace; they cannot look up another record, divide or evaluate a formula in text. Use the operations as follows:');
         O.AppendLine('');
         O.AppendLine('- **Calculate**: use Add, Subtract, Multiply or Round for a value, Sum for a property of a list, and Count for its length. Use one operation per mapping and `@_row.<path>` for an earlier result. Copy a value Business Central has already calculated (for example Line Amount), or use `Data.Totals.Get` for record aggregates.');
         O.AppendLine('- **Look up**: read the related record in a forEach message step (one call per line, as step 15 does), then copy it with `@<step>.@_iter.<name>`.');
         O.AppendLine('- **Fill in a value that the data lacks**: use Default for a missing, null or empty text source. Its Argument 1 is fallback text or an @ reference that keeps its type. Constant always writes its literal text; Default keeps zero, false, whitespace, empty lists and empty objects.');
+        O.AppendLine('- **Write a number or a date as text**: use Format Number or Format Date with a .NET format string and a .NET culture name; see "Write a number or a date as text" above.');
         O.AppendLine('- **Join two lists** of objects, `@20.result` and `@22.result`, with a Transform step after both lists: map `lines` with Join Lists, Source Path `@20.result` and Argument 1 `@22.result`. Argument 2 may name a third list. Empty lists are accepted; missing, null or non-list values fail. Order, duplicates and nested lists are kept. A later step reads `"@<join-step>.lines"`; use `@_row` in another mapping to join more than three lists.');
         O.AppendLine('');
     end;
@@ -882,6 +939,12 @@ codeunit 10035576 "Help ori"
         FindingFix17Lbl: Label 'Take the step out of the group', Comment = 'is-IS=Taktu skrefið úr hópnum';
         FindingMeaning18Lbl: Label 'In a playbook with a Data Exchange Copy Run a step reads row values: `DataExchange.Entry.Get`, or `Data.Records.Get` of `Data Exch. Field` (by name or table number)', Comment = 'is-IS=Í verkáætlun með Data Exchange Copy Run les skref línugildi: `DataExchange.Entry.Get`, eða `Data.Records.Get` á `Data Exch. Field` (með nafni eða töflunúmeri)';
         FindingFix18Lbl: Label 'Remove the step; read counts from the responses', Comment = 'is-IS=Fjarlægðu skrefið; lestu fjölda úr svörunum';
+        FindingMeaning19Lbl: Label 'In a playbook with a Data Exchange Copy Run, `ODBC.Query.Run` has no literal `output` `staged`, so the response would return the rows', Locked = true;
+        FindingFix19Lbl: Label 'Set `output` to `staged` and pass `stagingId` to the import', Locked = true;
+        FindingMeaning20Lbl: Label 'An import reads the `stagingId` of `ODBC.Query.Run`, but nothing stops a truncated result', Locked = true;
+        FindingFix20Lbl: Label 'Set `failOnTruncate` true, or add the Success condition `truncated` Equals `false` to every condition group', Locked = true;
+        FindingMeaning21Lbl: Label 'In a playbook with a Data Exchange Copy Run, `ODBC.Query.Run` is inside a paged block; it cannot page', Locked = true;
+        FindingFix21Lbl: Label 'Move the step out of the block; narrow the SELECT', Locked = true;
     begin
         O.AppendLine('## Commit After Step');
         O.AppendLine('');
@@ -987,12 +1050,15 @@ codeunit 10035576 "Help ori"
         O.AppendLine('| `' + CommitGroup.FindingCodes().Get(10) + '` | The group has more than one external-effect step | Keep one, and make it the last member |');
         O.AppendLine('| `' + CommitGroup.FindingCodes().Get(11) + '` | A `DataExchange.Import.*` member sends `process` true | Send `process` false or leave it out |');
         O.AppendLine('| `' + CommitGroup.FindingCodes().Get(12) + '` | `Orchestrator.CopyMapping.Run` in the group is not atomic | Set `atomic` true on the request or the mapping, or use a Data Exchange source |');
-        O.AppendLine('| `' + CommitGroup.FindingCodes().Get(13) + '` | Informational (severity info, never blocking): `process` or the Copy Run mode is built at run time and Verify cannot tell | The run refuses `process` true and a non-atomic Copy Run before it writes |');
+        O.AppendLine('| `' + CommitGroup.FindingCodes().Get(13) + '` | Informational (severity info, never blocking): `process`, the Copy Run mode, or `output` or `failOnTruncate` of `ODBC.Query.Run` is built at run time and Verify cannot tell | The run refuses `process` true and a non-atomic Copy Run before it writes |');
         O.AppendLine('| `' + CommitGroup.FindingCodes().Get(14) + '` | ' + FindingMeaning14Lbl + ' | ' + FindingFix14Lbl + ' |');
         O.AppendLine('| `' + CommitGroup.FindingCodes().Get(15) + '` | ' + FindingMeaning15Lbl + ' | ' + FindingFix15Lbl + ' |');
         O.AppendLine('| `' + CommitGroup.FindingCodes().Get(16) + '` | ' + FindingMeaning16Lbl + ' | ' + FindingFix16Lbl + ' |');
         O.AppendLine('| `' + CommitGroup.FindingCodes().Get(17) + '` | ' + FindingMeaning17Lbl + ' | ' + FindingFix17Lbl + ' |');
         O.AppendLine('| `' + CommitGroup.FindingCodes().Get(18) + '` | ' + FindingMeaning18Lbl + ' | ' + FindingFix18Lbl + ' |');
+        O.AppendLine('| `' + CommitGroup.FindingCodes().Get(19) + '` | ' + FindingMeaning19Lbl + ' | ' + FindingFix19Lbl + ' |');
+        O.AppendLine('| `' + CommitGroup.FindingCodes().Get(20) + '` | ' + FindingMeaning20Lbl + ' | ' + FindingFix20Lbl + ' |');
+        O.AppendLine('| `' + CommitGroup.FindingCodes().Get(21) + '` | ' + FindingMeaning21Lbl + ' | ' + FindingFix21Lbl + ' |');
         O.AppendLine('');
         O.AppendLine('### How to read the result');
         O.AppendLine('');
@@ -1521,6 +1587,7 @@ codeunit 10035576 "Help ori"
         O.AppendLine('- **forEach condition false = Cancelled** (not Failed). Does not increment StepsFailed. `Skip If Step Failed` still skips these iterations in downstream steps.');
         O.AppendLine('- **Single-step condition false = branch** — follows NextStepNo_Failure path. If that path is 0, playbook ends as Completed (not Failed).');
         O.AppendLine('- **Paged steps use the step''s Request Template** — not the playbook''s initial request. The engine injects `skip`/`take` into the template.');
+        O.AppendLine('- **Paged steps need the total** — the message type must accept `skip` and `take` and return in `noOfRecords` the total of all matching records as a whole number, not the count of the page. `Data.Records.Get` does. When `noOfRecords` is missing or is not a whole number, the page and the step fail and no downstream step runs for that page; pages read before it keep their work. `noOfRecords` = 0 is an empty result and the step completes.');
         O.AppendLine('- **Paged step failure** — if a paged step fails, the engine follows the paged step''s failure path (not the chain end step''s).');
         O.AppendLine('- **Workspace snapshot** — on step failure, the workspace JSON is saved to the step log for debugging. Download via the Step Log subpage.');
         O.AppendLine('- **Start condition false = Cancelled, success path** — the step logs `Skipped: start conditions not met`, `stepsSkipped` increments, and the run is not failed. This is the mechanism the reporting tail is built on.');
@@ -1685,7 +1752,7 @@ codeunit 10035576 "Help ori"
         O.AppendLine('| Commit After Step | CommitAfterStep | Boolean | Default true: the step commits after itself. False (Message steps only, never an `irreversible` type): commit this step''s writes together with the next enabled step, once per item; a failure rolls the item back. Leave both Next Step No. fields at 0 on a step with false. See "Commit After Step" |');
         O.AppendLine('| Max Count | MaxCount | Integer | The most a step may confirm on its own when its request sends `"expectedCount": "@preview"`. Blank otherwise |');
         O.AppendLine('| Skip If Step Failed | SkipIfStepFailed | Integer | The per-item gate: skip this iteration if the named step''s same iteration did not succeed, an answer of no included. Next Step edges are per step, not per item |');
-        O.AppendLine('| Paged | Paged | Boolean | Enable auto-paging (skip/take) |');
+        O.AppendLine('| Paged | Paged | Boolean | Enable auto-paging (skip/take). The message type must return the total of all matching records in `noOfRecords`; otherwise the step fails |');
         O.AppendLine('| Page Size | PageSize | Integer | Records per page (default 500) |');
         O.AppendLine('| Page Through Step No. | PageThroughStepNo_ | Integer | Last step in paged chain |');
         O.AppendLine('| Retry Until Done | RetryUntilDone | Boolean | Try the step again until its Done conditions are true. See "Try again until done" |');

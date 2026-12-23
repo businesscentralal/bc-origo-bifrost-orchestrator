@@ -12,11 +12,9 @@ codeunit 10035628 "Playbook Transform Verify ori"
     internal procedure CheckStep(Step: Record "Playbook Step ori"; var Findings: JsonArray)
     var
         Mapping: Record "Playbook Transform ori";
-        Executor: Codeunit "Playbook Transform Exec ori";
         Verify: Codeunit "Playbook Verify ori";
         Targets: List of [Text];
         Producers: List of [Enum "Transform Operation ori"];
-        Target: Text;
     begin
         if Step."Message Type".AsInteger() <> 0 then
             Verify.AddFinding(Findings, Verify.ErrorSeverity(), Step."Step No.", 'TransformMessageType', MessageTypeErr,
@@ -32,19 +30,73 @@ codeunit 10035628 "Playbook Transform Verify ori"
             exit;
         end;
         repeat
-            if not Executor.IsTargetPathValid(Mapping."Target Path") then
-                AddError(Step, Findings, 'TransformTargetInvalid', StrSubstNo(TargetErr, Mapping."Target Path"));
-            foreach Target in Targets do
-                if (Target = Mapping."Target Path") or Target.StartsWith(Mapping."Target Path" + '.') or Mapping."Target Path".StartsWith(Target + '.') then
-                    AddError(Step, Findings, 'TransformTargetOverlap', StrSubstNo(TargetErr, Mapping."Target Path"));
-            CheckOperands(Step, Mapping, Targets, Producers, Findings);
-            Targets.Add(Mapping."Target Path");
-            Producers.Add(Mapping.Operation);
-            if (Mapping.Operation = Mapping.Operation::"Replace Text") and (Mapping."Argument 1" = '') then
-                AddError(Step, Findings, 'TransformSearchEmpty', SearchErr);
-            if not (Mapping.Operation in [Mapping.Operation::Copy, Mapping.Operation::Constant, Mapping.Operation::Negate, Mapping.Operation::"Replace Text", Mapping.Operation::"Parse JSON"]) and not Executor.IsCalculation(Mapping.Operation) then
-                AddError(Step, Findings, 'TransformOperationUnknown', OperationErr);
+            CheckMapping(Step, Mapping, Targets, Producers, Findings);
         until Mapping.Next() = 0;
+    end;
+
+    /// <summary>Adds one sample per valid Format Number and Format Date line, from fixed test values, in Line No. order.</summary>
+    /// <param name="Step">The Transform step.</param>
+    /// <param name="Samples">Receives the samples.</param>
+    internal procedure AddFormatSamples(Step: Record "Playbook Step ori"; var Samples: JsonArray)
+    var
+        Mapping: Record "Playbook Transform ori";
+        TransformFormat: Codeunit "Transform Format ori";
+        Targets: List of [Text];
+        Producers: List of [Enum "Transform Operation ori"];
+        LineFindings: JsonArray;
+        Sample: JsonObject;
+        Culture: Text;
+        Result: Text;
+        Reason: Text;
+        ByReference: Boolean;
+    begin
+        Mapping.SetRange("Playbook Code", Step."Playbook Code");
+        Mapping.SetRange("Step No.", Step."Step No.");
+        Mapping.SetLoadFields("Target Path", "Source Path", Operation, "Argument 1", "Argument 2");
+        Mapping.ReadIsolation := IsolationLevel::ReadCommitted;
+        if not Mapping.FindSet() then
+            exit;
+        repeat
+            Clear(LineFindings);
+            CheckMapping(Step, Mapping, Targets, Producers, LineFindings);
+            if TransformFormat.IsFormatOperation(Mapping.Operation) and (LineFindings.Count() = 0) then begin
+                Clear(Culture);
+                ByReference := Mapping."Argument 2".StartsWith('@');
+                if (Mapping."Argument 2" <> '') and not ByReference then
+                    TransformFormat.FindCulture(Mapping."Argument 2", Culture, Reason);
+                if TransformFormat.Sample(Mapping.Operation, Mapping."Argument 1", Culture, Result, Reason) then begin
+                    Clear(Sample);
+                    Sample.Add('stepNo', Step."Step No.");
+                    Sample.Add('lineNo', Mapping."Line No.");
+                    Sample.Add('targetPath', Mapping."Target Path");
+                    Sample.Add('operation', Mapping.Operation.Names().Get(Mapping.Operation.Ordinals().IndexOf(Mapping.Operation.AsInteger())));
+                    Sample.Add('format', Mapping."Argument 1");
+                    Sample.Add('locale', Mapping."Argument 2");
+                    Sample.Add('sample', Result);
+                    Sample.Add('neutralLocale', ByReference);
+                    Samples.Add(Sample);
+                end;
+            end;
+        until Mapping.Next() = 0;
+    end;
+
+    local procedure CheckMapping(Step: Record "Playbook Step ori"; Mapping: Record "Playbook Transform ori"; var Targets: List of [Text]; var Producers: List of [Enum "Transform Operation ori"]; var Findings: JsonArray)
+    var
+        Executor: Codeunit "Playbook Transform Exec ori";
+        Target: Text;
+    begin
+        if not Executor.IsTargetPathValid(Mapping."Target Path") then
+            AddError(Step, Findings, 'TransformTargetInvalid', StrSubstNo(TargetErr, Mapping."Target Path"));
+        foreach Target in Targets do
+            if (Target = Mapping."Target Path") or Target.StartsWith(Mapping."Target Path" + '.') or Mapping."Target Path".StartsWith(Target + '.') then
+                AddError(Step, Findings, 'TransformTargetOverlap', StrSubstNo(TargetErr, Mapping."Target Path"));
+        CheckOperands(Step, Mapping, Targets, Producers, Findings);
+        Targets.Add(Mapping."Target Path");
+        Producers.Add(Mapping.Operation);
+        if (Mapping.Operation = Mapping.Operation::"Replace Text") and (Mapping."Argument 1" = '') then
+            AddError(Step, Findings, 'TransformSearchEmpty', SearchErr);
+        if not (Mapping.Operation in [Mapping.Operation::Copy, Mapping.Operation::Constant, Mapping.Operation::Negate, Mapping.Operation::"Replace Text", Mapping.Operation::"Parse JSON"]) and not Executor.IsCalculation(Mapping.Operation) then
+            AddError(Step, Findings, 'TransformOperationUnknown', OperationErr);
     end;
 
     local procedure CheckOperands(Step: Record "Playbook Step ori"; Mapping: Record "Playbook Transform ori"; Targets: List of [Text]; Producers: List of [Enum "Transform Operation ori"]; var Findings: JsonArray)
@@ -109,9 +161,34 @@ codeunit 10035628 "Playbook Transform Verify ori"
                     if Mapping."Argument 2" <> '' then
                         CheckList(Step, Mapping."Argument 2", Targets, Producers, Findings);
                 end;
+            Mapping.Operation::"Format Number", Mapping.Operation::"Format Date":
+                begin
+                    CheckPath(Step, Mapping."Source Path", Targets, Producers, Findings);
+                    CheckFormat(Step, Mapping, Targets, Producers, Findings);
+                end;
             else
                 CheckPath(Step, Mapping."Source Path", Targets, Producers, Findings);
         end;
+    end;
+
+    // The culture behind a reference is known only in the run; Verify checks the reference itself.
+    local procedure CheckFormat(Step: Record "Playbook Step ori"; Mapping: Record "Playbook Transform ori"; Targets: List of [Text]; Producers: List of [Enum "Transform Operation ori"]; var Findings: JsonArray)
+    var
+        TransformFormat: Codeunit "Transform Format ori";
+        Culture: Text;
+        Result: Text;
+        Reason: Text;
+    begin
+        if Mapping."Argument 2".StartsWith('@') then
+            CheckCalculationPath(Step, Mapping."Argument 2", Targets, Producers, Findings)
+        else
+            if Mapping."Argument 2" <> '' then
+                if not TransformFormat.FindCulture(Mapping."Argument 2", Culture, Reason) then
+                    AddError(Step, Findings, 'TransformLocaleInvalid', StrSubstNo(FormatLineErr, Mapping."Target Path", Reason));
+        if TransformFormat.IsFormatValid(Mapping.Operation, Mapping."Argument 1", Reason) then
+            if TransformFormat.Sample(Mapping.Operation, Mapping."Argument 1", Culture, Result, Reason) then
+                exit;
+        AddError(Step, Findings, 'TransformFormatInvalid', StrSubstNo(FormatLineErr, Mapping."Target Path", Reason));
     end;
 
     local procedure CheckPath(Step: Record "Playbook Step ori"; Path: Text; Targets: List of [Text]; Producers: List of [Enum "Transform Operation ori"]; var Findings: JsonArray)
@@ -310,6 +387,7 @@ codeunit 10035628 "Playbook Transform Verify ori"
         PrecisionErr: Label 'Transform target %1: Round needs a precision greater than zero in Argument 1, for example 0.01.', Comment = '%1 = target path, is-IS=Markslóð umbreytingar %1: námundun þarf nákvæmni stærri en núll í viðfangi 1, til dæmis 0.01.';
         DirectionErr: Label 'Transform target %1: the Round direction in Argument 2 must be empty, =, > or <.', Comment = '%1 = target path, is-IS=Markslóð umbreytingar %1: stefna námundunar í viðfangi 2 verður að vera auð, =, > eða <.';
         PropertyErr: Label 'Transform target %1: Sum needs the property to add up in Argument 1.', Comment = '%1 = target path, is-IS=Markslóð umbreytingar %1: summa þarf eigindið sem leggja á saman í viðfangi 1.';
+        FormatLineErr: Label 'Transform target %1: %2', Comment = '%1 = target path, %2 = reason, is-IS=Markslóð umbreytingar %1: %2';
         ListPathErr: Label 'A list operation needs a path to a list.', Comment = 'is-IS=Listaaðgerð þarf slóð á lista.';
         NotListErr: Label 'Transform source %1 cannot be a list.', Comment = '%1 = source path, is-IS=Uppruni umbreytingar %1 getur ekki verið listi.';
         RowReferenceErr: Label 'Transform reference %1 has no earlier mapping that produces it.', Comment = '%1 = reference, is-IS=Engin fyrri vörpun býr til tilvísun umbreytingar %1.';

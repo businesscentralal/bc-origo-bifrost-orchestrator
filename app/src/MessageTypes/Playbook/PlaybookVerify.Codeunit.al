@@ -46,6 +46,7 @@ codeunit 10035616 "Playbook Verify ori"
         ResponseJson.Add('blockingErrorCount', CountBlockingFindings(Findings, ErrorTok));
         ResponseJson.Add('blockingWarningCount', CountBlockingFindings(Findings, WarningTok));
         ResponseJson.Add('findings', Findings);
+        ResponseJson.Add('formatSamples', GetFormatSamples(Playbook.Code));
         Argument.SetResponseJson(ResponseJson);
     end;
 
@@ -81,6 +82,23 @@ codeunit 10035616 "Playbook Verify ori"
 
         SortFindings(Findings);
         CheckScheduleWithErrors(PlaybookCode, Findings);
+    end;
+
+    /// <summary>Collects a sample text for every valid Format Number and Format Date line, on enabled and disabled steps.</summary>
+    /// <param name="PlaybookCode">The playbook to verify.</param>
+    /// <returns>The samples sorted by step number and line number; empty without such lines.</returns>
+    local procedure GetFormatSamples(PlaybookCode: Code[20]) Samples: JsonArray
+    var
+        Step: Record "Playbook Step ori";
+        TransformVerify: Codeunit "Playbook Transform Verify ori";
+    begin
+        Step.SetLoadFields("Step Kind", "Iterate Array Path", "Iterate Source Step No.", Disabled);
+        Step.SetRange("Playbook Code", PlaybookCode);
+        Step.SetRange("Step Kind", Step."Step Kind"::Transform);
+        if Step.FindSet() then
+            repeat
+                TransformVerify.AddFormatSamples(Step, Samples);
+            until Step.Next() = 0;
     end;
 
     /// <summary>

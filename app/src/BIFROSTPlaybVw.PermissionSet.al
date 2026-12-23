@@ -60,6 +60,7 @@ permissionset 10035539 "BIFROST PlaybVw ori"
 
         // Table Data pages edit/import arbitrary allowed tables; administration only (#155 AC2.7).
 
+        page "Transform Cultures ori" = X,
         page "Playbook Card ori" = X,
         page "Playbook Cond. Subpage ori" = X,
         page "Playbook Instance Card ori" = X,

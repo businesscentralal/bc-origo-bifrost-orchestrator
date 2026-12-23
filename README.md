@@ -539,7 +539,7 @@ the complete reasoning, including:
 | `app/src/Pages/` | Playbook, instance and template editor pages |
 | `app/src/MessageTypes/` | Message type enum extension, implementations and their contracts, shared handlers, contract parts and the overview codeunit `Help ori` |
 | `app/src/Install/` | `App Takeover ori` — data take-over from the published legacy app |
-| `app/assets/playbooks/` | Sample playbook step templates (`CUST-KT-SYNC`, `LEGACY-TAKEOVER`) |
+| `app/assets/playbooks/` | Sample playbook step templates (`CUST-KT-SYNC`, `FILE-IMPORT`, `FOLDER-IMPORT`, `LEGACY-TAKEOVER`, `ODBC-IMPORT`) |
 | `test/` | Test app (`Bifrost Orchestrator - Tests`, range 96400–96499) |
 | `test/reports/` | End-to-end message-type test reports (internal, not published) |
 | `.AL-Go/`, `.github/` | AL-Go for GitHub / COSMO Alpaca pipeline configuration |
@@ -813,6 +813,13 @@ Transform produces a `result` array for later forEach steps and stores it at `<s
 the workspace. Step logs identify the kind and retain each output row. Missing source paths,
 invalid targets, overlapping mappings and unsupported operations fail visibly. **Stop On Item
 Error** stops at the first failed item. Existing message steps retain kind Message (ordinal zero).
+
+**Format Number** and **Format Date** write a number or a date as text. Argument 1 is a .NET format
+string, such as `0.00` or `dd.MM.yyyy`; it is not a Business Central format such as
+`<Day,2>.<Month,2>.<Year4>`. Argument 2 is a .NET culture name, such as `is-IS`, with a lookup, or an
+`@` reference to a culture name or a language code (`ISL`). Empty gives neutral text. The user's
+language and region never matter, and a date with time is written in UTC. `Help.Orchestrator.Get`
+holds tested recipes, and Verify returns a sample of each line in `formatSamples`.
 
 **Verify** checks Transform definitions before Run or Schedule. `Orchestrator.Workspace.Preview`
 continues to preview the seeded workspace only: it does not execute either kind of step. Inspect
