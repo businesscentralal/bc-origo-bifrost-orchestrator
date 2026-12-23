@@ -59,6 +59,8 @@ permissionset 10035538 "BIFROST PlaybAdm ori"
 #pragma warning disable AL0432
         tabledata "Copy Field Mapping ori" = RIMD,
 #pragma warning restore AL0432
+        page "Transform Cultures ori" = X,
+        codeunit "Transform Format ori" = X,
         page "Copy Tables Mapping ori" = X,
         page "Copy Table Mapping Card ori" = X,
         page "Copy Fields Mapping ori" = X,
