@@ -325,9 +325,7 @@ codeunit 96461 "Playbook Effect Tests ori"
         Executor.SetParameters("Message Type ori"::"Orchestrator.Email.Send", '', '{}');
         Executor.SetOmitCommit(true, 'OLD', 10);
         Executor.SetParameters("Message Type ori"::"Orchestrator.Email.Send", '', '{}');
-        asserterror RunWithoutCommit();
-        Assert.IsTrue(LowerCase(GetLastErrorText()).Contains('commit'), 'The default dispatch must attempt its normal commit.');
-        Assert.IsFalse(GetLastErrorText().Contains('cannot run'), 'The previous Omit Commit guard must not survive SetParameters.');
+        AssertDefaultRunAttemptsCommit();
     end;
 
     /// <summary>AC05 a refused run consumes the SingleInstance signal even before new parameters arrive.</summary>
@@ -338,10 +336,24 @@ codeunit 96461 "Playbook Effect Tests ori"
     begin
         // Story #59 AC05 | Time: independent | Risk: commit-error scope stops before any handler.
         AssertExecutorRefused("Message Type ori"::"Orchestrator.Email.Send", 'Orchestrator.Email.Send', 'commits on its own execute path');
-        asserterror RunWithoutCommit();
-        Assert.IsTrue(LowerCase(GetLastErrorText()).Contains('commit'), 'A later default run must attempt its normal commit.');
-        Assert.IsFalse(GetLastErrorText().Contains('cannot run'), 'A refused run must consume the Omit Commit flag.');
+        AssertDefaultRunAttemptsCommit();
         Executor.SetParameters("Message Type ori"::"Test.Effect.Missing", '', '');
+    end;
+
+    local procedure AssertDefaultRunAttemptsCommit()
+    var
+        ExpectedCommitError: Text;
+    begin
+        asserterror CommitProbe();
+        ExpectedCommitError := GetLastErrorText();
+        asserterror RunWithoutCommit();
+        Assert.AreEqual(ExpectedCommitError, GetLastErrorText(), 'Default dispatch reaches the platform commit guard, not the Omit Commit refusal');
+    end;
+
+    [CommitBehavior(CommitBehavior::Error)]
+    local procedure CommitProbe()
+    begin
+        Commit();
     end;
 
     [CommitBehavior(CommitBehavior::Error)]

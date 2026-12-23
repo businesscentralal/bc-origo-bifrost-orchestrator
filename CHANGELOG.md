@@ -7,6 +7,11 @@
 - Tests: four `AC405_*` tests (InsertOnly blank-key precondition with nothing written, ModifyOnly existing number, InsertOnly manual series, unknown/duplicate edges) run in Data Copy Native Tests ori (96459); shared fixtures remain in Data Copy Tests ori (96476). No new object IDs. No docs impact.
 - Tests (amend, AC3; Data Copy Playbook Tests ori, 96455): `AC405_AC3_GroupCommitsPurchaseCreateAndCopy` and `AC405_AC3_GroupWriteFailureRollsBackPurchaseCreate` run a per-file commit group (import stand-in, `Purchase.Document.Create`, ModifyOnly `Orchestrator.CopyMapping.Run` bound to `@30.entryNo` and the created invoice number, entry cleanup, last write member). The complete group commits the invoice with the vendor and copied value; a failing last member leaves the playbook Failed and rolls back the invoice, the entry and the run row, while an invoice committed outside the group is unchanged.
 
+## Unreleased — #426 (playbook caller language)
+- Run dispatches every step with the caller language. Enqueue stores that language even without an initial request and restores it for background execution. Recurring and legacy queued jobs use their Job Queue session language, documented in English help.
+- Existing runner/commit-guard assertions now follow the actual step language instead of assuming English, including Import361_TrialAggregatesBeforeWrite in codeunit 96466.
+- New field 20 Language ID on JQ Parameter ori (10035544); new regression codeunit 96407 Playbook Language Tests ori. No new message types or permission changes.
+
 ## Research — #433 (event framework prototype)
 - Record the seven design answers, bilingual restrictive-permission results, timing observations, source snapshots and explicit licence/runtime limits in `docs/research/events-433/`. No product AL change and no new product object IDs. The two throwaway tenant apps and their data were removed.
 

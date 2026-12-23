@@ -47,7 +47,7 @@ codeunit 10035603 "Msg Executor ori"
             RequestContent.AddText(RequestText);
 
         Dispatcher.EnqueueAndProcess(MessageType, MessageVersion::"1.0", SubjectText, SourceText, 'application/json',
-            RequestContent, EmptyTaskId, 0, EmptyMessageId, ResponseTempBlob, ResponseContentType, ResponseTime, RequestedOmitCommit);
+            RequestContent, EmptyTaskId, GlobalLanguage(), EmptyMessageId, ResponseTempBlob, ResponseContentType, ResponseTime, RequestedOmitCommit);
 
         if IsPassThroughContentType(ResponseContentType) then begin
             ResponseTempBlob.CreateInStream(ResponseInStr, TextEncoding::UTF8);
