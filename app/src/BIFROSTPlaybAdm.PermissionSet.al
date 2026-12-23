@@ -30,17 +30,35 @@ permissionset 10035538 "BIFROST PlaybAdm ori"
         codeunit "Playbook Transform Exec ori" = X,
         codeunit "Playbook Transform Verify ori" = X,
         // The RunObject navigation check also requires Execute on the source table.
-        // #286: retain grants for the released Copy Plan tables and pages while Pending.
+        // #286: retain grants for the released Copy Plan tables and pages while Pending (AL0432; removal #332).
+#pragma warning disable AL0432
         table "Copy Plan ori" = X,
+#pragma warning restore AL0432
+#pragma warning disable AL0432
         page "Copy Plans ori" = X,
+#pragma warning restore AL0432
+#pragma warning disable AL0432
         page "Copy Plan Card ori" = X,
+#pragma warning restore AL0432
+#pragma warning disable AL0432
         page "Copy Plan Fields ori" = X,
+#pragma warning restore AL0432
+#pragma warning disable AL0432
         tabledata "Copy Plan ori" = RIMD,
+#pragma warning restore AL0432
+#pragma warning disable AL0432
         tabledata "Copy Plan Field ori" = RIMD,
+#pragma warning restore AL0432
         table "Copy Table Mapping ori" = X,
+        // #301: retain the grant for the released Copy Field Mapping table while Pending (AL0432; removal #332).
+#pragma warning disable AL0432
         table "Copy Field Mapping ori" = X,
+#pragma warning restore AL0432
         tabledata "Copy Table Mapping ori" = RIMD,
+        // #301: retain the grant for the released Copy Field Mapping table while Pending (AL0432; removal #332).
+#pragma warning disable AL0432
         tabledata "Copy Field Mapping ori" = RIMD,
+#pragma warning restore AL0432
         page "Copy Tables Mapping ori" = X,
         page "Copy Table Mapping Card ori" = X,
         page "Copy Fields Mapping ori" = X,

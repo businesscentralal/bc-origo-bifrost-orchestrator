@@ -269,7 +269,10 @@ codeunit 96474 "Copy Mapping Author Tests ori"
     [Test]
     procedure AC03_LegacyFieldOwnerCheck()
     var
+        // #301: the test exercises the Pending Copy Field Mapping table (AL0432; removal #332).
+#pragma warning disable AL0432
         FieldMapping: Record "Copy Field Mapping ori";
+#pragma warning restore AL0432
         Hooks: Codeunit "Copy Mapping Author Tests ori";
         MappingId: Guid;
     begin
