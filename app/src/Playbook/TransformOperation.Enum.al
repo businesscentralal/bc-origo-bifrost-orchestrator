@@ -28,4 +28,44 @@ enum 10035624 "Transform Operation ori"
     {
         Caption = 'Parse JSON', Comment = 'is-IS=Þátta JSON';
     }
+    /// <summary>Adds the second value to the source number.</summary>
+    value(5; Add)
+    {
+        Caption = 'Add', Comment = 'is-IS=Leggja við';
+    }
+    /// <summary>Subtracts the second value from the source number.</summary>
+    value(6; Subtract)
+    {
+        Caption = 'Subtract', Comment = 'is-IS=Draga frá';
+    }
+    /// <summary>Multiplies the source number by the second value.</summary>
+    value(7; Multiply)
+    {
+        Caption = 'Multiply', Comment = 'is-IS=Margfalda';
+    }
+    /// <summary>Rounds the source number as the Round function does.</summary>
+    value(8; Round)
+    {
+        Caption = 'Round', Comment = 'is-IS=Námunda';
+    }
+    /// <summary>Adds up one property of every element in a list.</summary>
+    value(9; Sum)
+    {
+        Caption = 'Sum', Comment = 'is-IS=Summa';
+    }
+    /// <summary>Counts the elements in a list.</summary>
+    value(10; Count)
+    {
+        Caption = 'Count', Comment = 'is-IS=Telja';
+    }
+    /// <summary>Uses a fallback when the source is missing, null or empty.</summary>
+    value(11; Default)
+    {
+        Caption = 'Default', Comment = 'is-IS=Sjálfgefið gildi';
+    }
+    /// <summary>Joins two or three lists in the order given.</summary>
+    value(12; "Join Lists")
+    {
+        Caption = 'Join Lists', Comment = 'is-IS=Sameina lista';
+    }
 }
