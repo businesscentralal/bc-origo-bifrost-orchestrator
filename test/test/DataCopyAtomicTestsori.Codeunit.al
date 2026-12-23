@@ -139,6 +139,142 @@ codeunit 96475 "Data Copy Atomic Tests ori"
         CopyLib.MsgCleanup();
     end;
 
+    /// <summary>#456: a stored mapping to an ODBC write table is refused by Preview, Run and Enqueue with setup mode off.</summary>
+    [Test]
+    procedure AC456_OdbcWriteTablesRefusedSetupOff()
+    begin
+        OdbcWriteTablesRefused(false);
+    end;
+
+    /// <summary>#456: a stored mapping to an ODBC write table is refused by Preview, Run and Enqueue with setup mode on.</summary>
+    [Test]
+    procedure AC456_OdbcWriteTablesRefusedSetupOn()
+    begin
+        OdbcWriteTablesRefused(true);
+    end;
+
+    local procedure OdbcWriteTablesRefused(SetupOn: Boolean)
+    var
+        Mapping: Record "Copy Table Mapping ori";
+        CopyRun: Record "Copy Table Run ori";
+        Entry: Record "Job Queue Entry";
+        Source: Record "Copy Marker Source ori";
+        Target: Record "Copy Marker Target ori";
+        MappingCheck: Codeunit "Copy Mapping Check ori";
+        Wizard: TestPage "Setup Mode Wizard ori";
+        ApprovalRequest: JsonObject;
+        ApprovalResponse: JsonObject;
+        Response: JsonObject;
+        CopyResponses: List of [JsonObject];
+        ControlResponses: List of [JsonObject];
+        EnqueueResponses: List of [JsonObject];
+        ContextErrors: List of [Text];
+        Tables: List of [Integer];
+        Languages: List of [Integer];
+        LanguageId: Integer;
+        SavedLanguage: Integer;
+        TableNo: Integer;
+        RunsBefore: Integer;
+        JobsBefore: Integer;
+        EnqueueCode: Text;
+        ContextError: Text;
+        SourceTok: Label 'X-COPY456', Locked = true;
+    begin
+        // [GIVEN] A mapping without field rules that only modifies, so the classifier never opens the target table.
+        CopyLib.MsgSetup(Mapping, 2);
+        Mapping.Get(Mapping.ID);
+        RunsBefore := CopyRun.Count();
+        JobsBefore := Entry.Count();
+        SavedLanguage := GlobalLanguage();
+        if SetupOn then begin
+            Wizard.OpenEdit();
+            Wizard.Next.Invoke();
+            Wizard.Finish.Invoke();
+            Commit();
+            ApprovalRequest.Add('action', 'Approve');
+            ApprovalResponse := CopyLib.MsgDispatchFrom("Message Type ori"::"Session.Source.Approve", ApprovalRequest, false, SourceTok);
+        end;
+        Languages.Add(1033);
+        Languages.Add(1039);
+        Tables.AddRange(73741260, 73741261, 73741262, 73741263, 73741264, 73741265);
+        // Control: a denied table that is always installed takes the same route up to the deny check of the engine.
+        Tables.Add(Database::"App Secret ori");
+        foreach TableNo in Tables do begin
+            // [GIVEN] The denied target is stored without triggers, because the normal save refuses it.
+            Mapping."Conflict Mode" := Mapping."Conflict Mode"::ModifyOnly;
+            Mapping."Destination Table ID" := TableNo;
+            Mapping.Modify(false);
+            Commit();
+            asserterror MappingCheck.CheckCopyContext(Mapping, false);
+            ContextErrors.Add(GetLastErrorText());
+            // [WHEN] The mapping is previewed, run and queued.
+            foreach LanguageId in Languages do begin
+                GlobalLanguage(LanguageId);
+                Response := CopyLib.MsgDispatchFrom("Message Type ori"::"Orchestrator.CopyMapping.Preview", CopyLib.MsgRequest(Mapping.Code, ''), false, SourceTok);
+                if IsInstalledTable(TableNo) then
+                    ControlResponses.Add(Response)
+                else
+                    CopyResponses.Add(Response);
+                Response := CopyLib.MsgDispatchFrom("Message Type ori"::"Orchestrator.CopyMapping.Run", CopyLib.MsgConfirm(Mapping, 2), false, SourceTok);
+                if IsInstalledTable(TableNo) then
+                    ControlResponses.Add(Response)
+                else
+                    CopyResponses.Add(Response);
+                EnqueueResponses.Add(CopyLib.MsgDispatchFrom("Message Type ori"::"Orchestrator.CopyMapping.Enqueue", CopyLib.MsgConfirm(Mapping, 2), false, SourceTok));
+            end;
+        end;
+        // End the window and restore an allowed target before assertions, so that a wrong response leaves nothing behind.
+        GlobalLanguage(SavedLanguage);
+        Mapping."Destination Table ID" := Database::"Copy Marker Target ori";
+        Mapping.Modify(false);
+        Commit();
+        if SetupOn then begin
+            Wizard.OpenEdit();
+            Wizard.EndSetupMode.Invoke();
+            Commit();
+            CopyLib.MsgAssertSuccess(ApprovalResponse);
+        end;
+        // [THEN] Each request has a stable refusal, and nothing is written or queued.
+        Assert.AreEqual(Tables.Count(), ContextErrors.Count(), 'The engine check refuses each table');
+        foreach ContextError in ContextErrors do
+            Assert.IsTrue(ContextError.Contains('Policy'), 'Engine deny check: ' + ContextError);
+        Assert.AreNotEqual(0, ControlResponses.Count(), 'The installed control table was sent');
+        foreach Response in ControlResponses do
+            AssertStableRefusal(Response, '"Policy"', 'PreconditionFailed');
+        // An absent target stops one step earlier, at the parameter check that opens the target table.
+        foreach Response in CopyResponses do
+            AssertStableRefusal(Response, 'ParameterType', 'InvalidParameter');
+        // Foundation classifies these tables as write-restricted. The two Enqueue codes also prove the setup mode of the requests.
+        EnqueueCode := 'SetupModeRequired';
+        if SetupOn then
+            EnqueueCode := 'ForegroundOnly';
+        foreach Response in EnqueueResponses do
+            AssertStableRefusal(Response, '"' + EnqueueCode + '"', 'PreconditionFailed');
+        Assert.AreEqual(RunsBefore, CopyRun.Count(), 'No run is created');
+        Assert.AreEqual(JobsBefore, Entry.Count(), 'No job is created');
+        Assert.AreEqual(2, Source.Count(), 'The source rows are unchanged');
+        Assert.IsTrue(Target.IsEmpty(), 'No target row is written');
+        CopyLib.MsgCleanup();
+    end;
+
+    local procedure IsInstalledTable(TableNo: Integer): Boolean
+    var
+        AllObj: Record AllObj;
+    begin
+        exit(AllObj.Get(AllObj."Object Type"::Table, TableNo));
+    end;
+
+    local procedure AssertStableRefusal(Response: JsonObject; IssueCode: Text; ErrorCode: Text)
+    var
+        Written: Text;
+    begin
+        CopyLib.MsgAssertRefused(Response, IssueCode);
+        Response.WriteTo(Written);
+        Assert.IsTrue(Written.Contains(ErrorCode), 'Stable error code: ' + Written);
+        Assert.IsFalse(Written.Contains('7374126'), 'No platform error about a missing table: ' + Written);
+        Assert.IsFalse(Written.Contains('jobQueueEntryId'), 'Nothing queued');
+    end;
+
     /// <summary>#348: audit identity, tables and counts survive later mapping changes without storing row values.</summary>
     [Test]
     procedure AC348_RunAuditSnapshot()

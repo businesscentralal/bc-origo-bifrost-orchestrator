@@ -1,5 +1,8 @@
 # Changelog
 
+## Unreleased — #456 (Copy Table never writes to the ODBC write tables)
+- The built-in Copy Table deny list has six new entries by table ID: 73741260 (ODBC write gate), 73741261 (Write Mapping), 73741262 (Write Mapping Field), 73741263 (Write Run), 73741264 (Write Batch) and 73741265 (Write Batch Record). They cannot be a copy target or a source with Delete Source After Copy, with setup mode off or on, and also when Bifrost ODBC is not installed. All other ODBC tables are unchanged.
+- No dependency on Bifrost ODBC. Tests extend 96474 and 96475; no new object IDs, message types, permissions or help text.
 ## Unreleased — #429 (Playbook Transform: Lookup and Filter Text)
 - `Transform Operation ori`: new values 13 Lookup and 14 Filter Text. Lookup finds a value of the row in a list from an earlier step and returns one property, without a message call. Filter Text turns one property of a list into one Business Central filter that selects exactly the distinct values; where the database ignores case, records that differ only in upper and lower case are selected too.
 - `Playbook Transform ori` (10035625): new field 60 `Argument 3` (Text[250]), also on page 10035626: the property that Lookup returns. Other operations ignore it; older playbook files import with it blank. No new object IDs.
