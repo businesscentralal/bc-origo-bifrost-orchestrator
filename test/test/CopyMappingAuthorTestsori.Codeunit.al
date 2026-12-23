@@ -2000,7 +2000,7 @@ codeunit 96474 "Copy Mapping Author Tests ori"
         // [THEN] The Icelandic text is used and the other fields of the response are unchanged.
         AssertSuccess(Response);
         Warnings := WarningsOf(Response);
-        AssertWarning(Warnings, 10, 2, 'Vörpun ', 'röð sannprófunar er ekki tryggð');
+        AssertWarning(Warnings, 10, 2, 'Vörpun ', 'deila raðnúmerinu 10, svo röð sannprófunar er ekki tryggð. Næsta skref: gefðu hverjum reit sitt eigið raðnúmer.');
         Cleanup(MappingId);
     end;
 
