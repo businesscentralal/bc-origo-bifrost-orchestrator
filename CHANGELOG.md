@@ -6,6 +6,9 @@
 - Refused with step, target, row and source: a DTD, invalid or empty text, more than 10,000,000 characters, more than 60 nested levels, mixed content, names that clash or that XML does not allow, and undeclared prefixes. Nothing is fetched.
 - Verify checks both operations (`TransformListPathInvalid`, `TransformArgumentMissing`, `TransformArgumentInvalid`, `TransformSourceUnknown`). Copy Plan refuses them.
 - Tests extend 96468/96469; the test app has a resource folder with the synthetic UBL invoice FULL-380-BIS30.xml.
+## Unreleased — #456 (Copy Table never writes to the ODBC write tables)
+- The built-in Copy Table deny list has six new entries by table ID: 73741260 (ODBC write gate), 73741261 (Write Mapping), 73741262 (Write Mapping Field), 73741263 (Write Run), 73741264 (Write Batch) and 73741265 (Write Batch Record). They cannot be a copy target or a source with Delete Source After Copy, with setup mode off or on, and also when Bifrost ODBC is not installed. All other ODBC tables are unchanged.
+- No dependency on Bifrost ODBC. Tests extend 96474 and 96475; no new object IDs, message types, permissions or help text.
 
 ## Unreleased — #428 (Playbook Transform: calculate on JSON, default value and join lists)
 - `Transform Operation ori`: new values 5 Add, 6 Subtract, 7 Multiply, 8 Round, 9 Sum, 10 Count, 11 Default, 12 Join Lists. No new object IDs and no new fields; existing playbooks, exports and imports are unchanged.
