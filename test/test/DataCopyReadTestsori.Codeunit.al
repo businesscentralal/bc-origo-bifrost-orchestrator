@@ -240,7 +240,10 @@ codeunit 96470 "Data Copy Read Tests ori"
     var
         Mapping: Record "Copy Table Mapping ori";
         Rule: Record "Copy Field Rule ori";
+        // #301: the test exercises the Pending Copy Field Mapping table (AL0432; removal #332).
+#pragma warning disable AL0432
         Legacy: Record "Copy Field Mapping ori";
+#pragma warning restore AL0432
         Child: Record "Test Copy Child ori";
         Upgrade: Codeunit "App Upgrade ori";
         SavedTag: RecordRef;
@@ -397,7 +400,10 @@ codeunit 96470 "Data Copy Read Tests ori"
         Mapping: Record "Copy Table Mapping ori";
         ExistingMapping: Record "Copy Table Mapping ori";
         Rule: Record "Copy Field Rule ori";
+        // #301: the test exercises the Pending Copy Field Mapping table (AL0432; removal #332).
+#pragma warning disable AL0432
         Legacy: Record "Copy Field Mapping ori";
+#pragma warning restore AL0432
         Upgrade: Codeunit "App Upgrade ori";
         Hooks: Codeunit "Copy Mapping Author Tests ori";
         Tag: RecordRef;
@@ -463,7 +469,10 @@ codeunit 96470 "Data Copy Read Tests ori"
     var
         Mapping: Record "Copy Table Mapping ori";
         Rule: Record "Copy Field Rule ori";
+        // #301: the test exercises the Pending Copy Field Mapping table (AL0432; removal #332).
+#pragma warning disable AL0432
         Legacy: Record "Copy Field Mapping ori";
+#pragma warning restore AL0432
         Upgrade: Codeunit "App Upgrade ori";
         SavedTag: RecordRef;
         OrphanId: Guid;
