@@ -20,6 +20,8 @@ codeunit 96489 "Playbook Preview Count Tests"
         Lib: Codeunit "Playbook Test Library ori";
         Fixture: Codeunit "Preview Count Fixture Msg ori";
         PlaybookCodeTok: Label 'XPRV-189', Locked = true;
+        PagedErrorEnTok: Label 'Step 10 cannot read %1 in pages: the answer has no whole number in noOfRecords, so the playbook cannot know that it has read everything.', Locked = true;
+        PagedErrorIsTok: Label 'Skref 10 getur ekki lesið %1 í síðum: svarið er ekki með heila tölu í noOfRecords, svo keðjan getur ekki vitað hvort hún hefur lesið allt.', Locked = true;
         PreviewTemplateTok: Label '{"expectedCount":"@preview"}', Locked = true;
         FixedTemplateTok: Label '{"expectedCount":3}', Locked = true;
 
@@ -269,6 +271,83 @@ codeunit 96489 "Playbook Preview Count Tests"
         Assert.IsTrue(StepLog."Confirmation Note".StartsWith(NoteStart), 'Localized run log note: ' + StepLog."Confirmation Note");
         Lib.Cleanup(PlaybookCodeTok);
         GlobalLanguage(PreviousLanguage);
+    end;
+
+    /// <summary>#442 AC4: a paged @preview step gets the same refusal, both after a confirmed call and when no confirmation was asked for.</summary>
+    [Test]
+    procedure PagedPreview_WithoutTotal_SameRefusal()
+    var
+        StepLog: Record "Playbook Step Log ori";
+        InstanceId: Guid;
+    begin
+        SetupPlaybook(PreviewTemplateTok, 5, '3');
+        SetPaged();
+        Lib.RunPlaybook(PlaybookCodeTok, InstanceId);
+        GetStepLog(InstanceId, 10, 0, StepLog);
+        Assert.AreEqual(1, Fixture.Executed(), 'The confirmed call ran once');
+        AssertPagedRefusal(StepLog, 'Test.Orchestrator.PreviewCount');
+
+        SetupPlaybook('{"expectedCount":"@preview","pageTotals":"-"}', 5, '3');
+        UseAskFixture();
+        SetPaged();
+        Lib.RunPlaybook(PlaybookCodeTok, InstanceId);
+        GetStepLog(InstanceId, 10, 0, StepLog);
+        AssertPagedRefusal(StepLog, 'Test.Orchestrator.Ask');
+        Lib.Cleanup(PlaybookCodeTok);
+    end;
+
+    /// <summary>#442 AC3, AC4: a paged @preview step whose answer has the total completes, and a refusal of the preview itself keeps its text.</summary>
+    [Test]
+    procedure PagedPreview_WithTotal_CompletesAndOwnRefusalStays()
+    var
+        StepLog: Record "Playbook Step Log ori";
+        InstanceId: Guid;
+    begin
+        SetupPlaybook('{"expectedCount":"@preview","pageTotals":"3|3"}', 5, '3');
+        UseAskFixture();
+        SetPaged();
+        Lib.RunPlaybook(PlaybookCodeTok, InstanceId);
+        GetStepLog(InstanceId, 10, 1, StepLog);
+        Assert.AreEqual(StepLog.Status::Completed, StepLog.Status, 'The second page completes: ' + StepLog."Error Text");
+
+        SetupPlaybook(PreviewTemplateTok, 5, '6');
+        SetPaged();
+        Lib.RunPlaybook(PlaybookCodeTok, InstanceId);
+        GetStepLog(InstanceId, 10, 0, StepLog);
+        Assert.AreEqual(StepLog.Status::Failed, StepLog.Status, 'Over cap fails');
+        Assert.IsTrue(StepLog."Error Text".StartsWith('ConfirmationRequired: '), 'The preview refusal keeps its text: ' + StepLog."Error Text");
+        Lib.Cleanup(PlaybookCodeTok);
+    end;
+
+    local procedure SetPaged()
+    var
+        Step: Record "Playbook Step ori";
+    begin
+        Step.Get(PlaybookCodeTok, 10);
+        Step.Paged := true;
+        Step."Page Size" := 2;
+        Step.Modify(true);
+    end;
+
+    local procedure UseAskFixture()
+    var
+        Step: Record "Playbook Step ori";
+    begin
+        Step.Get(PlaybookCodeTok, 10);
+        Step."Message Type" := "Message Type ori"::"Test.Orchestrator.Ask";
+        Step.Modify(true);
+    end;
+
+    local procedure AssertPagedRefusal(StepLog: Record "Playbook Step Log ori"; MessageTypeName: Text)
+    var
+        Expected: Text;
+    begin
+        if GlobalLanguage() = 1039 then
+            Expected := StrSubstNo(PagedErrorIsTok, MessageTypeName)
+        else
+            Expected := StrSubstNo(PagedErrorEnTok, MessageTypeName);
+        Assert.AreEqual(StepLog.Status::Failed, StepLog.Status, 'The page fails: ' + StepLog.GetResponseReceived());
+        Assert.AreEqual(Expected, StepLog."Error Text", 'The refusal is the same as in a normal run');
     end;
 
     local procedure SetupPlaybook(Template: Text; MaxCount: Integer; Preview: Text)

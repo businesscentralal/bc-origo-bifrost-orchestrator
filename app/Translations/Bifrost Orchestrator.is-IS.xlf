@@ -5655,6 +5655,12 @@
           <note from="Developer" annotates="general" priority="2">%1 = step no, %2 = max, is-IS=Skref %1 fór yfir hámarksfjölda ítrana (%2).</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit Playbook Runner ori - NamedType MaxIterationsErr</note>
         </trans-unit>
+        <trans-unit id="Codeunit 3386553435 - NamedType 2883104944" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Step %1 cannot read %2 in pages: the answer has no whole number in noOfRecords, so the playbook cannot know that it has read everything.</source>
+          <target>Skref %1 getur ekki lesið %2 í síðum: svarið er ekki með heila tölu í noOfRecords, svo keðjan getur ekki vitað hvort hún hefur lesið allt.</target>
+          <note from="Developer" annotates="general" priority="2">%1 = step no, %2 = message type, is-IS=Skref %1 getur ekki lesið %2 í síðum: svarið er ekki með heila tölu í noOfRecords, svo keðjan getur ekki vitað hvort hún hefur lesið allt.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Playbook Runner ori - NamedType PagedWithoutTotalErr</note>
+        </trans-unit>
         <trans-unit id="Codeunit 3386553435 - NamedType 631086101" size-unit="char" translate="yes" xml:space="preserve">
           <source>Playbook %1 not found.</source>
           <target>Keðja %1 fannst ekki.</target>

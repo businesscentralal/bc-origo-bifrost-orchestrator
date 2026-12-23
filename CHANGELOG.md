@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased — #442 (a paged step stopped after the first page when the answer has no total)
+- A paged playbook step fails when the answer for a page has no whole number in `noOfRecords`. Before, the run was shown as Completed after the first page although records could be missing. The error names the step and the message type, in en-US and is-IS; no downstream step runs for that page and earlier pages keep their work. The check is the same for `"expectedCount": "@preview"`.
+- `noOfRecords` = 0 is still an empty result. A total sent as text or as `20.0` is accepted. A playbook that pages a type without a total (for example `Help.Implementation.Get`) now fails: turn Paged off on that step.
+- Help.Orchestrator.Get says that a paged message type must return the total. Tests extend 96421 and 96489, fixture 96445; no new object IDs, message types, parameters or fields.
+
 ## Unreleased — #428 (Playbook Transform: calculate on JSON, default value and join lists)
 - `Transform Operation ori`: new values 5 Add, 6 Subtract, 7 Multiply, 8 Round, 9 Sum, 10 Count, 11 Default, 12 Join Lists. No new object IDs and no new fields; existing playbooks, exports and imports are unchanged.
 - A later mapping reads an earlier target with `@_row.<path>`; plain paths still read the input. Verify checks the new operations (`TransformArgumentMissing`, `TransformArgumentInvalid`, `TransformPrecisionInvalid`, `TransformDirectionInvalid`, `TransformNotAList`, `TransformSourceUnknown`).
