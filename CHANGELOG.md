@@ -1,5 +1,8 @@
 # Changelog
 
+## Unreleased — #456 (Copy Table never writes to the ODBC write tables)
+- The built-in Copy Table deny list has six new entries by table ID: 73741260 (ODBC write gate), 73741261 (Write Mapping), 73741262 (Write Mapping Field), 73741263 (Write Run), 73741264 (Write Batch) and 73741265 (Write Batch Record). They cannot be a copy target or a source with Delete Source After Copy, with setup mode off or on, and also when Bifrost ODBC is not installed. All other ODBC tables are unchanged.
+- No dependency on Bifrost ODBC. Tests extend 96474 and 96475; no new object IDs, message types, permissions or help text.
 ## Unreleased — #454 (playbook log: mask card tokens, Context and Request Sent)
 - The list of secret names gets `token_id`, `token_response` and `authentication_token`. The rule is unchanged: a name that contains a marker matches, and case is ignored. `tokenCount`, `tokenReference` and `continuationToken` stay readable.
 - `Context` (Playbook Instance ori) and `Request Sent` (Playbook Step Log ori) are masked with the same list before they are stored. The running playbook, a new run after a failure and a queued run still get the real values. Existing log rows are not changed.
