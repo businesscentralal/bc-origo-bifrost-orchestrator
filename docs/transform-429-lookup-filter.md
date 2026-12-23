@@ -19,7 +19,7 @@ Issue #429 adds two operations, so that a playbook reads values from another tab
 
 ## Filter Text
 
-A value is written as `'value'&?????`. Each part answers something measured through `Data.Records.Get` on Business Central 29, W1:
+A value is written as `'value'&?????`. Each part answers something measured through `Data.Records.Get` on Business Central 29. The equalities come from the collation of the database, so they are findings on the two databases measured (local W1 and IS tenants), not a guarantee for the platform. The table holds for both; upper and lower case differ, see below.
 
 | Finding | What the filter does |
 |---|---|
@@ -31,5 +31,7 @@ A value is written as `'value'&?????`. Each part answers something measured thro
 | 2,090 constants were accepted and 2,200 refused ("up to about 2000 filter values"); 42,027 characters were accepted | fixed limits of 2,000 constants and 40,000 characters |
 
 - A constant is a value, the second end of a range, a length or half of a balancing term. Most values take two, so the limit is about 1,000 different values.
+- **Case follows the database.** On the W1 tenant `ab` and `AB` are different; on the IS tenant they are equal. Measured there: `'ab'&??`, `'ab'`, `ab`, `'ab'..'ab'` and `CONST(ab)` all select `ab`, `AB` and `aB`, and `'ab'&<>'AB'` selects nothing. No filter can separate them, and refusing every value with a letter would leave nothing to filter, so the filter also selects the case twins. `þ` and `th`, and `á` and `a`, stay apart on both. Lookup compares ordinal text, so a Lookup in the result still finds the right record.
 - What remains: a record stored with a decomposed accent or in full width is equal to its ordinary twin for the database, and any filter on the twin selects it too.
-- `Scenario_429_AC3_*` in codeunit 96468 compares the exact records that `Data.Records.Get` returns with near misses of every value, also through an embedded `@10.codes`.
+- `Scenario_429_AC3_*` in codeunit 96468 compares the exact records that `Data.Records.Get` returns with near misses of every value, also through an embedded `@10.codes`. The tests ask the database whether it ignores case. If it does, they expect the case twins as well, and nothing else. `Scenario_429_AC3_LookupSeparatesCaseTwins` covers the read followed by a Lookup.
+- Slow case: `Scenario_429_AC1_ThousandRowsIndexTheListOnce` takes 11 to 14 seconds, because it runs 1,000 rows twice.

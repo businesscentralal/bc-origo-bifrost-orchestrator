@@ -1271,7 +1271,8 @@ codeunit 96468 "Transform Exec Tests ori"
         FilterValue: Text;
         Samples: List of [Text];
     begin
-        // The filter is applied by Data.Records.Get itself, against near misses of every value.
+        // The filter is applied by Data.Records.Get itself, against near misses of every value. Only a database that
+        // ignores case may add records, and only those that differ in nothing but case.
         Samples := FilterSamples();
         CreateReasonCodes(Samples);
         foreach FilterValue in Samples do
@@ -1314,10 +1315,37 @@ codeunit 96468 "Transform Exec Tests ori"
         StepLog.SetRange("Instance ID", InstanceId);
         StepLog.SetRange("Step No.", 30);
         Assert.IsTrue(StepLog.FindFirst(), 'The reader ran');
+        AddCaseTwins(Expected);
         AssertDescriptions(StepLog.GetResponseReceived(), Expected, 'Embedded filter');
         DeleteReasonCodes();
         Lib.Cleanup(Step."Playbook Code");
         Commit();
+    end;
+
+    [Test]
+    procedure Scenario_429_AC3_LookupSeparatesCaseTwins()
+    var
+        Step: Record "Playbook Step ori";
+        Samples: List of [Text];
+        FilterValue: Text;
+        FilterText: Text;
+        Response: Text;
+    begin
+        // With or without case in the database, a Lookup in the records that were read finds the exact text.
+        Samples.Add('AB');
+        Samples.Add('ab');
+        Samples.Add('ÞÆÖ');
+        Samples.Add('þæö');
+        CreateReasonCodes(Samples);
+        foreach FilterValue in Samples do begin
+            FilterText := BuildFilter(Step, FilterValue);
+            AssertSelected(FilterText, '|' + FilterValue + '|', FilterValue);
+            Response := ReadReasonCodes(FilterText);
+            SetLookup(Step, 'a', 'read.result', 'fields.Description', 'primaryKey.Code');
+            AssertOutput(Step, '{"a":"' + FilterValue + '","read":' + Response + '}', '{"r":"T429' + Format(Samples.IndexOf(FilterValue), 0, 9) + '"}');
+        end;
+        DeleteReasonCodes();
+        Lib.Cleanup(Step."Playbook Code");
     end;
 
     [Test]
@@ -1758,14 +1786,20 @@ codeunit 96468 "Transform Exec Tests ori"
     // Wanted is the value between bars, or empty when no record may be selected.
     local procedure AssertSelected(FilterText: Text; Wanted: Text; Context: Text)
     var
-        TempArgument: Record "Message Argument ori" temporary;
-        DispatchHelper: Codeunit "Orch Dispatch Helper ori";
-        Request: JsonObject;
         Expected: List of [Text];
-        Response: Text;
     begin
         if Wanted <> '' then
             Expected.Add(CopyStr(Wanted, 2, StrLen(Wanted) - 2));
+        AddCaseTwins(Expected);
+        AssertDescriptions(ReadReasonCodes(FilterText), Expected, Context);
+    end;
+
+    local procedure ReadReasonCodes(FilterText: Text) Response: Text
+    var
+        TempArgument: Record "Message Argument ori" temporary;
+        DispatchHelper: Codeunit "Orch Dispatch Helper ori";
+        Request: JsonObject;
+    begin
         Request.Add('tableName', 'Reason Code');
         Request.Add('tableView', 'WHERE(Code=FILTER(T429*),Description=FILTER(' + FilterText + '))');
         Request.Add('take', 500);
@@ -1773,7 +1807,42 @@ codeunit 96468 "Transform Exec Tests ori"
         TempArgument.SetRequestJson(Request);
         DispatchHelper.Execute("Message Type ori"::"Data.Records.Get", TempArgument);
         TempArgument.GetResponseJson().WriteTo(Response);
-        AssertDescriptions(Response, Expected, Context);
+    end;
+
+    // Where the database takes ab and AB as equal, no filter separates them: the case twins are expected as well.
+    local procedure AddCaseTwins(var Expected: List of [Text])
+    var
+        ReasonCode: Record "Reason Code";
+        Wanted: List of [Text];
+        FilterValue: Text;
+    begin
+        if not DatabaseIgnoresCase() then
+            exit;
+        foreach FilterValue in Expected do
+            Wanted.Add(UpperCase(FilterValue));
+        ReasonCode.SetFilter(Code, 'T429*');
+        if ReasonCode.FindSet() then
+            repeat
+                if Wanted.Contains(UpperCase(ReasonCode.Description)) and not Expected.Contains(ReasonCode.Description) then
+                    Expected.Add(ReasonCode.Description);
+            until ReasonCode.Next() = 0;
+    end;
+
+    // Asks the database with a plain SetRange, not with the filter under test.
+    local procedure DatabaseIgnoresCase(): Boolean
+    var
+        ReasonCode: Record "Reason Code";
+        IgnoresCase: Boolean;
+    begin
+        ReasonCode.Code := 'C429PROBE';
+        ReasonCode.Description := 'c429 probe';
+        ReasonCode.Insert(false);
+        ReasonCode.SetRange(Code, 'C429PROBE');
+        ReasonCode.SetRange(Description, 'C429 PROBE');
+        IgnoresCase := not ReasonCode.IsEmpty();
+        ReasonCode.SetRange(Description);
+        ReasonCode.DeleteAll(false);
+        exit(IgnoresCase);
     end;
 
     local procedure AssertDescriptions(ResponseText: Text; Expected: List of [Text]; Context: Text)

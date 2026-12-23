@@ -626,6 +626,7 @@ codeunit 10035627 "Playbook Transform Exec ori"
     // 'value'&????? for every value. The quotes, with embedded quotes doubled, make the characters literal, except *, ?
     // and @: Business Central takes those literally only as the ends of a range. The question marks fix the length,
     // because the database takes some texts of different length as equal, such as thorn and th, or ae and its ligature.
+    // Case follows the collation of the database: where ab equals AB, no filter can tell them apart.
     local procedure BuildFilterText(Step: Record "Playbook Step ori"; Mapping: Record "Playbook Transform ori"; Input: JsonObject; Output: JsonObject): Text
     var
         JsonHelper: Codeunit "Playbook JSON Helper ori";
