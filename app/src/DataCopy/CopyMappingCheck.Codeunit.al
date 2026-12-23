@@ -40,6 +40,7 @@ codeunit 10035565 "Copy Mapping Check ori"
         ParseTextNextLbl: Label 'Use the Copy transform for text to text.', Comment = 'is-IS=Notaðu Copy umbreytinguna fyrir texta í texta.';
         DuplicateCodeErr: Label 'DuplicateCode: the mapping code is already in use.', Comment = 'is-IS=DuplicateCode: vörpunarkóðinn er þegar í notkun.';
         FilterErr: Label 'InvalidFilter: table %1 has an invalid or restricted source view.', Comment = '%1 = source table ID, is-IS=InvalidFilter: tafla %1 hefur ógilda eða takmarkaða upprunasýn.';
+        SequenceWarningLbl: Label 'Mapping %1: the rules for fields %3 share Sequence No. %2, so their validation order is not guaranteed. Next step: give each field its own Sequence No.', Comment = '%1 = mapping code, %2 = Sequence No., %3 = list of field numbers and captions, is-IS=Vörpun %1: reglurnar fyrir reiti %3 deila raðnúmerinu %2, svo röð sannprófunar er ekki tryggð. Næsta skref: gefðu hverjum reit sitt eigið raðnúmer.';
         CycleErr: Label 'InvalidTree: the mapping hierarchy contains a cycle or an ambiguous parent.', Comment = 'is-IS=InvalidTree: vörpunartréð inniheldur hring eða óljóst foreldri.';
 
     /// <summary>Returns the caller identity. The event supports two-user isolation tests without changing sign-in state.</summary>
@@ -352,6 +353,82 @@ codeunit 10035565 "Copy Mapping Check ori"
         exit(Obj."Object Name" in ['Copy Table Run ori', 'Copy Table Run Issue ori', 'Copy Key Map ori']);
     end;
 
+    /// <summary>
+    /// #409: warns, without refusing, when rules of one mapping share a Sequence No. and at least one of them is validated by Copy Table during Run
+    /// (the mapping's Validate Fields, overridden by the rule's Validate Field, never for AutoIncrement). One entry per (mapping, Sequence No.) group,
+    /// sorted by Sequence No., fields by destination field number. Raises no error; an empty array means no warning.
+    /// </summary>
+    procedure GetSequenceWarnings(Mapping: Record "Copy Table Mapping ori"; var Warnings: JsonArray)
+    var
+        Rule: Record "Copy Field Rule ori";
+        TempSequence: Record Integer temporary;
+        Entry: JsonObject;
+        FieldList: JsonArray;
+        FieldEntry: JsonObject;
+        FieldNames: Text;
+        Validated: Boolean;
+        Members: Integer;
+    begin
+        Rule.SetRange("Mapping ID", Mapping.ID);
+        if Rule.FindSet() then
+            repeat
+                if not TempSequence.Get(Rule."Sequence No.") then begin
+                    TempSequence.Number := Rule."Sequence No.";
+                    TempSequence.Insert();
+                end;
+            until Rule.Next() = 0;
+        if TempSequence.FindSet() then
+            repeat
+                Clear(FieldList);
+                Clear(FieldNames);
+                Members := 0;
+                Validated := false;
+                Rule.SetRange("Sequence No.", TempSequence.Number);
+                if Rule.FindSet() then
+                    repeat
+                        Members += 1;
+                        if IsRuleValidated(Mapping, Rule) then
+                            Validated := true;
+                        Clear(FieldEntry);
+                        FieldEntry.Add('fieldNo', Rule."Destination Field ID");
+                        FieldEntry.Add('caption', DestinationFieldCaption(Mapping."Destination Table ID", Rule."Destination Field ID"));
+                        FieldList.Add(FieldEntry);
+                        if FieldNames <> '' then
+                            FieldNames += ', ';
+                        FieldNames += Format(Rule."Destination Field ID") + ' ' + DestinationFieldCaption(Mapping."Destination Table ID", Rule."Destination Field ID");
+                    until Rule.Next() = 0;
+                if (Members > 1) and Validated then begin
+                    Clear(Entry);
+                    Entry.Add('mapping', Mapping.Code);
+                    Entry.Add('sequenceNo', TempSequence.Number);
+                    Entry.Add('fields', FieldList);
+                    Entry.Add('message', StrSubstNo(SequenceWarningLbl, Mapping.Code, TempSequence.Number, FieldNames));
+                    Warnings.Add(Entry);
+                end;
+            until TempSequence.Next() = 0;
+    end;
+
+    local procedure IsRuleValidated(Mapping: Record "Copy Table Mapping ori"; Rule: Record "Copy Field Rule ori") Validate: Boolean
+    begin
+        Validate := Mapping."Validate Fields";
+        case Rule."Validate Field" of
+            Rule."Validate Field"::Yes:
+                Validate := true;
+            Rule."Validate Field"::No:
+                Validate := false;
+        end;
+        if Rule.Transform = Rule.Transform::AutoIncrement then
+            Validate := false;
+    end;
+
+    local procedure DestinationFieldCaption(TableNo: Integer; FieldNo: Integer): Text
+    var
+        TableField: Record Field;
+    begin
+        if TableField.Get(TableNo, FieldNo) then
+            exit(TableField."Field Caption");
+        exit('');
+    end;
     /// <summary>Validates the header, including filter fields and ownership of its tree.</summary>
     procedure ValidateHeader(var Mapping: Record "Copy Table Mapping ori")
     var

@@ -145,7 +145,7 @@ codeunit 10035489 "Copy Msg Handler ori"
         ResponseJson.Add('issues', IssuesJson);
         ResponseJson.Add('fields', FieldsJson);
         ResponseJson.Add('options', OptionsFor(Mapping));
-        ResponseJson.Add('checks', ChecksFor(Mapping));
+        ResponseJson.Add('checks', ChecksFor(Mapping, Children));
         // #410 AC5: a router reports the route chosen per line (line number only, never an imported value).
         if (Level <> 'schema') and (EntryNo <> 0) and RouteMgt.HasRoutes(Mapping.ID) then begin
             ResponseJson.Add('routing', RouteMgt.PreviewRouting(Mapping, EntryNo, 200, RoutingTruncated));
@@ -839,7 +839,7 @@ codeunit 10035489 "Copy Msg Handler ori"
     end;
 
     /// <summary>§4.5: the gate results of a Preview that reached its answer. A failed gate answers with its code instead, so a passed gate is true.</summary>
-    local procedure ChecksFor(Mapping: Record "Copy Table Mapping ori") Checks: JsonObject
+    local procedure ChecksFor(Mapping: Record "Copy Table Mapping ori"; Children: List of [Guid]) Checks: JsonObject
     var
         SetupMode: Codeunit "Bifrost Setup Mode ori";
     begin
@@ -850,7 +850,30 @@ codeunit 10035489 "Copy Msg Handler ori"
         Checks.Add('blocked', Mapping.Blocked);
         Checks.Add('setupModeActive', SetupMode.IsActive());
         Checks.Add('classification', true);
+        Checks.Add('warnings', SequenceWarnings(Mapping, Children));
         AddCalculatedChecks(Checks, Mapping);
+    end;
+
+    /// <summary>#409: Sequence No. warnings of the root and every descendant Preview checked, sorted by mapping code and then Sequence No.; a warning never changes status, issues or counts.</summary>
+    local procedure SequenceWarnings(Mapping: Record "Copy Table Mapping ori"; Children: List of [Guid]) Warnings: JsonArray
+    var
+        Child: Record "Copy Table Mapping ori";
+        TempSorted: Record "Copy Table Mapping ori" temporary;
+        MappingCheck: Codeunit "Copy Mapping Check ori";
+        ChildId: Guid;
+    begin
+        TempSorted := Mapping;
+        TempSorted.Insert(false);
+        foreach ChildId in Children do
+            if Child.Get(ChildId) then begin
+                TempSorted := Child;
+                TempSorted.Insert(false);
+            end;
+        TempSorted.SetCurrentKey(Code);
+        if TempSorted.FindSet() then
+            repeat
+                MappingCheck.GetSequenceWarnings(TempSorted, Warnings);
+            until TempSorted.Next() = 0;
     end;
 
     /// <summary>#407: names the calculated (FlowField) source fields and the saved FlowFilters of the mapping.</summary>

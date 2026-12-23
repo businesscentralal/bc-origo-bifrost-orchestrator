@@ -1973,6 +1973,322 @@ codeunit 96474 "Copy Mapping Author Tests ori"
             Assert.IsTrue(Text.Contains(Fragment), 'Expected refusal ' + Fragment + ': ' + Text);
     end;
 
+    /// <summary>#409 AC1/AC3: two rules sharing a validated Sequence No. give one Preview warning naming both fields, in 1033 and 1039, for schema, simulate and trial; status and issues are unchanged.</summary>
+    [Test]
+    procedure AC409_DuplicateSequenceWarnsInPreview()
+    var
+        Response: JsonObject;
+        Warnings: JsonArray;
+        Level: Text;
+        MappingId: Guid;
+        SavedLanguage: Integer;
+    begin
+        Initialize();
+        // [GIVEN] Two rules with Sequence No. 10 on a mapping that validates.
+        MappingId := CreateHeader();
+        SetValidateFields(MappingId, true);
+        AddSequenceRule(MappingId, 4, 10, Enum::"Copy Transform ori"::Copy, Enum::"Copy Validate Override ori"::Default);
+        AddSequenceRule(MappingId, 3, 10, Enum::"Copy Transform ori"::Copy, Enum::"Copy Validate Override ori"::Default);
+        SavedLanguage := GlobalLanguage();
+        // [WHEN] Preview runs at every level in English and Icelandic.
+        foreach Level in Levels() do begin
+            GlobalLanguage(1033);
+            Response := PreviewOf(MappingId, Level);
+            AssertSuccess(Response);
+            Warnings := WarningsOf(Response);
+            Assert.AreEqual(1, Warnings.Count(), 'One warning at ' + Level);
+            AssertWarning(Warnings, 10, 2, 'Mapping ', 'validation order is not guaranteed');
+        end;
+        GlobalLanguage(1039);
+        Response := PreviewOf(MappingId, 'simulate');
+        GlobalLanguage(SavedLanguage);
+        // [THEN] The Icelandic text is used and the other fields of the response are unchanged.
+        AssertSuccess(Response);
+        Warnings := WarningsOf(Response);
+        AssertWarning(Warnings, 10, 2, 'Vörpun ', 'deila raðnúmerinu 10, svo röð sannprófunar er ekki tryggð. Næsta skref: gefðu hverjum reit sitt eigið raðnúmer.');
+        Cleanup(MappingId);
+    end;
+
+    /// <summary>#409 AC2: unique Sequence Nos. and the default mapping with no rules give an empty warnings array.</summary>
+    [Test]
+    procedure AC409_UniqueSequenceGivesNoWarning()
+    var
+        Response: JsonObject;
+        MappingId: Guid;
+    begin
+        Initialize();
+        MappingId := CreateHeader();
+        SetValidateFields(MappingId, true);
+        AddSequenceRule(MappingId, 4, 10, Enum::"Copy Transform ori"::Copy, Enum::"Copy Validate Override ori"::Default);
+        AddSequenceRule(MappingId, 3, 20, Enum::"Copy Transform ori"::Copy, Enum::"Copy Validate Override ori"::Default);
+        Response := PreviewOf(MappingId, 'simulate');
+        AssertSuccess(Response);
+        Assert.AreEqual(0, WarningsOf(Response).Count(), 'Unique numbers, no warning');
+        Cleanup(MappingId);
+    end;
+
+    /// <summary>#409 ruling 3: three rules in one group give one warning listing each field once; two groups give two warnings sorted by number.</summary>
+    [Test]
+    procedure AC409_GroupsGiveOneWarningEach()
+    var
+        Warnings: JsonArray;
+        MappingId: Guid;
+        SavedLanguage: Integer;
+    begin
+        Initialize();
+        MappingId := CreateHeader();
+        SetValidateFields(MappingId, true);
+        AddSequenceRule(MappingId, 2, 20, Enum::"Copy Transform ori"::Copy, Enum::"Copy Validate Override ori"::Default);
+        AddSequenceRule(MappingId, 4, 20, Enum::"Copy Transform ori"::Copy, Enum::"Copy Validate Override ori"::Default);
+        AddSequenceRule(MappingId, 3, 20, Enum::"Copy Transform ori"::Copy, Enum::"Copy Validate Override ori"::Default);
+        // The expected message text is English; AC409_DuplicateSequenceWarnsInPreview covers Icelandic.
+        SavedLanguage := GlobalLanguage();
+        GlobalLanguage(1033);
+        Warnings := WarningsOf(PreviewOf(MappingId, 'schema'));
+        GlobalLanguage(SavedLanguage);
+        Assert.AreEqual(1, Warnings.Count(), 'Three fields, one warning');
+        AssertWarning(Warnings, 20, 3, 'Mapping ', 'validation order');
+        AddSequenceRule(MappingId, 8, 5, Enum::"Copy Transform ori"::Copy, Enum::"Copy Validate Override ori"::Default);
+        AddSequenceRule(MappingId, 9, 5, Enum::"Copy Transform ori"::Copy, Enum::"Copy Validate Override ori"::Default);
+        Warnings := WarningsOf(PreviewOf(MappingId, 'schema'));
+        Assert.AreEqual(2, Warnings.Count(), 'Two groups, two warnings');
+        Assert.AreEqual(5, SequenceOf(Warnings, 0), 'Sorted by Sequence No.');
+        Assert.AreEqual(20, SequenceOf(Warnings, 1), 'Sorted by Sequence No.');
+        Cleanup(MappingId);
+    end;
+
+    /// <summary>#409 ruling 1: a group where no rule is validated gives no warning; an AutoIncrement-only validated member gives none; a Yes override on a non-validating mapping does.</summary>
+    [Test]
+    procedure AC409_OnlyValidatedGroupsWarn()
+    var
+        Mapping: Record "Copy Table Mapping ori";
+        Check: Codeunit "Copy Mapping Check ori";
+        Warnings: JsonArray;
+        MappingId: Guid;
+    begin
+        Initialize();
+        MappingId := CreateHeader();
+        SetValidateFields(MappingId, false);
+        AddSequenceRule(MappingId, 4, 10, Enum::"Copy Transform ori"::Copy, Enum::"Copy Validate Override ori"::Default);
+        AddSequenceRule(MappingId, 3, 10, Enum::"Copy Transform ori"::Copy, Enum::"Copy Validate Override ori"::Default);
+        Mapping.Get(MappingId);
+        Check.GetSequenceWarnings(Mapping, Warnings);
+        Assert.AreEqual(0, Warnings.Count(), 'Nothing validated, no warning');
+        SetValidateFields(MappingId, true);
+        AddSequenceRule(MappingId, 8, 30, Enum::"Copy Transform ori"::AutoIncrement, Enum::"Copy Validate Override ori"::Yes);
+        AddSequenceRule(MappingId, 9, 30, Enum::"Copy Transform ori"::Copy, Enum::"Copy Validate Override ori"::No);
+        Clear(Warnings);
+        Mapping.Get(MappingId);
+        Check.GetSequenceWarnings(Mapping, Warnings);
+        Assert.AreEqual(1, Warnings.Count(), 'Only the group 10 warns');
+        Assert.AreEqual(10, SequenceOf(Warnings, 0), 'AutoIncrement and No members never validate');
+        Cleanup(MappingId);
+    end;
+
+    /// <summary>#409 ruling 3: the same number in a parent and a child mapping gives one warning each; groups are never merged across mappings.</summary>
+    [Test]
+    procedure AC409_ParentAndChildWarnSeparately()
+    var
+        Mapping: Record "Copy Table Mapping ori";
+        Check: Codeunit "Copy Mapping Check ori";
+        Warnings: JsonArray;
+        ParentId: Guid;
+        ChildId: Guid;
+    begin
+        Initialize();
+        ParentId := CreateHeader();
+        ChildId := CreateHeader();
+        SetValidateFields(ParentId, true);
+        SetValidateFields(ChildId, true);
+        AddSequenceRule(ParentId, 4, 10, Enum::"Copy Transform ori"::Copy, Enum::"Copy Validate Override ori"::Default);
+        AddSequenceRule(ChildId, 3, 10, Enum::"Copy Transform ori"::Copy, Enum::"Copy Validate Override ori"::Default);
+        Mapping.Get(ParentId);
+        Check.GetSequenceWarnings(Mapping, Warnings);
+        Mapping.Get(ChildId);
+        Check.GetSequenceWarnings(Mapping, Warnings);
+        Assert.AreEqual(0, Warnings.Count(), 'One rule per mapping is not a duplicate');
+        AddSequenceRule(ParentId, 2, 10, Enum::"Copy Transform ori"::Copy, Enum::"Copy Validate Override ori"::Default);
+        AddSequenceRule(ChildId, 2, 10, Enum::"Copy Transform ori"::Copy, Enum::"Copy Validate Override ori"::Default);
+        Mapping.Get(ParentId);
+        Check.GetSequenceWarnings(Mapping, Warnings);
+        Mapping.Get(ChildId);
+        Check.GetSequenceWarnings(Mapping, Warnings);
+        Assert.AreEqual(2, Warnings.Count(), 'One warning per mapping');
+        Cleanup(ParentId);
+        Cleanup(ChildId);
+    end;
+
+    /// <summary>#409 ruling 3: Preview of a real mapping tree sorts the warnings by mapping code and Sequence No., wherever the root and the descendants sort, at every level.</summary>
+    [Test]
+    procedure AC409_TreeWarningsSortedByMapping()
+    var
+        Response: JsonObject;
+        Warnings: JsonArray;
+        Level: Text;
+        FirstChildId: Guid;
+        GrandchildId: Guid;
+        RootId: Guid;
+    begin
+        Initialize();
+        // [GIVEN] Root X409-M, its child X409-Z and its grandchild X409-A; the root has two shared numbers.
+        RootId := CreateTreeMapping('X409-M', Database::"Test Copy Author Source ori", 0);
+        FirstChildId := CreateTreeMapping('X409-Z', Database::"Test Copy Child ori", Database::"Test Copy Author Source ori");
+        GrandchildId := CreateTreeMapping('X409-A', Database::"Test Copy Parent ori", Database::"Test Copy Child ori");
+        AddSequencePair(GrandchildId, 2, 8, 10);
+        AddSequencePair(FirstChildId, 2, 8, 10);
+        AddSequencePair(RootId, 2, 8, 20);
+        AddSequencePair(RootId, 3, 4, 10);
+        foreach Level in Levels() do begin
+            // [WHEN] The root is previewed.
+            Response := PreviewOf(RootId, Level);
+            // [THEN] Grandchild, root 10, root 20, child: never the root first, and equal numbers are not merged.
+            AssertSuccess(Response);
+            Warnings := WarningsOf(Response);
+            Assert.AreEqual(4, Warnings.Count(), 'One warning per mapping and number at ' + Level);
+            AssertWarningKey(Warnings, 0, 'X409-A', 10, Level);
+            AssertWarningKey(Warnings, 1, 'X409-M', 10, Level);
+            AssertWarningKey(Warnings, 2, 'X409-M', 20, Level);
+            AssertWarningKey(Warnings, 3, 'X409-Z', 10, Level);
+        end;
+        Cleanup(GrandchildId);
+        Cleanup(FirstChildId);
+        Cleanup(RootId);
+    end;
+
+    /// <summary>#409 ruling 2: the Preview response contract declares checks.warnings, its members and its order.</summary>
+    [Test]
+    procedure AC409_PreviewContractDeclaresWarnings()
+    var
+        Preview: Codeunit "Copy Preview Msg ori";
+        Response: JsonObject;
+        Written: Text;
+    begin
+        Preview.GetResponse(Response);
+        Response.WriteTo(Written);
+        Assert.IsTrue(Written.Contains('"name":"checks"'), 'Preview declares checks');
+        Assert.IsTrue(Written.Contains('and warnings: an array, empty when none'), 'checks declares warnings');
+        Assert.IsTrue(Written.Contains('(mapping, sequenceNo, fields with fieldNo and caption, localized message), sorted by mapping and sequenceNo'), 'checks.warnings declares its members and order');
+    end;
+
+    local procedure CreateTreeMapping(MappingCode: Code[20]; SourceTableId: Integer; ParentSourceTableId: Integer): Guid
+    var
+        Mapping: Record "Copy Table Mapping ori";
+    begin
+        Mapping.Init();
+        Mapping.ID := CreateGuid();
+        Mapping.Code := MappingCode;
+        Mapping."Source Table ID" := SourceTableId;
+        Mapping."Destination Table ID" := Database::"Test Copy Author Target ori";
+        Mapping."Parent Source Table ID" := ParentSourceTableId;
+        Mapping."Match Strategy" := Mapping."Match Strategy"::KeyMap;
+        Mapping."Conflict Mode" := Mapping."Conflict Mode"::SkipExisting;
+        Mapping."Validate Fields" := true;
+        Mapping.Insert(true);
+        // First in the list: a mapping with children cannot be deleted, so Initialize must remove descendants first.
+        CreatedMappings.Insert(1, Mapping.ID);
+        Commit();
+        exit(Mapping.ID);
+    end;
+
+    local procedure AddSequencePair(MappingId: Guid; FirstField: Integer; SecondField: Integer; SequenceNo: Integer)
+    begin
+        AddSequenceRule(MappingId, FirstField, SequenceNo, Enum::"Copy Transform ori"::Copy, Enum::"Copy Validate Override ori"::Default);
+        AddSequenceRule(MappingId, SecondField, SequenceNo, Enum::"Copy Transform ori"::Copy, Enum::"Copy Validate Override ori"::Default);
+    end;
+
+    local procedure AssertWarningKey(Warnings: JsonArray; Index: Integer; MappingCode: Text; SequenceNo: Integer; Level: Text)
+    var
+        Token: JsonToken;
+    begin
+        Warnings.Get(Index, Token);
+        Token.AsObject().Get('mapping', Token);
+        Assert.AreEqual(MappingCode, Token.AsValue().AsText(), 'Mapping of warning ' + Format(Index) + ' at ' + Level);
+        Assert.AreEqual(SequenceNo, SequenceOf(Warnings, Index), 'Sequence No. of warning ' + Format(Index) + ' at ' + Level);
+    end;
+
+    local procedure SetValidateFields(MappingId: Guid; Validate: Boolean)
+    var
+        Mapping: Record "Copy Table Mapping ori";
+    begin
+        Mapping.Get(MappingId);
+        Mapping."Validate Fields" := Validate;
+        Mapping.Modify(true);
+        Commit();
+    end;
+
+    local procedure AddSequenceRule(MappingId: Guid; DestinationField: Integer; SequenceNo: Integer; Transform: Enum "Copy Transform ori"; ValidateField: Enum "Copy Validate Override ori")
+    var
+        Rule: Record "Copy Field Rule ori";
+    begin
+        Rule.Init();
+        Rule."Mapping ID" := MappingId;
+        Rule."Destination Field ID" := DestinationField;
+        if Transform <> Transform::AutoIncrement then
+            case DestinationField of
+                4:
+                    Rule."Source Field ID" := 3;
+                9:
+                    Rule."Source Field ID" := 7;
+                else
+                    Rule."Source Field ID" := 1;
+            end;
+        Rule.Transform := Transform;
+        Rule."Sequence No." := SequenceNo;
+        Rule."Validate Field" := ValidateField;
+        // An integer destination is not in the fixtures, so AutoIncrement is stored without the insert check.
+        Rule.Insert(Transform <> Transform::AutoIncrement);
+        Commit();
+    end;
+
+    local procedure PreviewOf(MappingId: Guid; Level: Text) Response: JsonObject
+    var
+        Mapping: Record "Copy Table Mapping ori";
+        Request: JsonObject;
+    begin
+        Mapping.Get(MappingId);
+        Request.Add('code', Mapping.Code);
+        Request.Add('level', Level);
+        Response := Dispatch("Message Type ori"::"Orchestrator.CopyMapping.Preview", Request);
+    end;
+
+    local procedure WarningsOf(Response: JsonObject) Warnings: JsonArray
+    var
+        Token: JsonToken;
+        Text: Text;
+    begin
+        Response.WriteTo(Text);
+        Assert.IsTrue(Response.Get('checks', Token), 'checks: ' + Text);
+        Assert.IsTrue(Token.AsObject().Get('warnings', Token), 'checks.warnings: ' + Text);
+        Warnings := Token.AsArray();
+    end;
+
+    local procedure SequenceOf(Warnings: JsonArray; Index: Integer): Integer
+    var
+        Token: JsonToken;
+    begin
+        Warnings.Get(Index, Token);
+        Token.AsObject().Get('sequenceNo', Token);
+        exit(Token.AsValue().AsInteger());
+    end;
+
+    local procedure AssertWarning(Warnings: JsonArray; SequenceNo: Integer; FieldCount: Integer; Start: Text; Fragment: Text)
+    var
+        Token: JsonToken;
+        Entry: JsonObject;
+        Message: Text;
+    begin
+        Warnings.Get(0, Token);
+        Entry := Token.AsObject();
+        Entry.Get('sequenceNo', Token);
+        Assert.AreEqual(SequenceNo, Token.AsValue().AsInteger(), 'sequenceNo');
+        Entry.Get('fields', Token);
+        Assert.AreEqual(FieldCount, Token.AsArray().Count(), 'fields');
+        Entry.Get('message', Token);
+        Message := Token.AsValue().AsText();
+        Assert.IsTrue(Message.StartsWith(Start), 'Message start: ' + Message);
+        Assert.IsTrue(Message.Contains(Fragment), 'Message text: ' + Message);
+    end;
+
     local procedure Cleanup(MappingId: Guid)
     var
         Mapping: Record "Copy Table Mapping ori";

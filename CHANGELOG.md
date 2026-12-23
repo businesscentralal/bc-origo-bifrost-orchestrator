@@ -15,6 +15,11 @@
 - The culture never comes from the user or the session; empty is neutral. A date with time is written in UTC. Formats that .NET would misread without an error are refused in the run, by Verify (`TransformFormatInvalid`, `TransformLocaleInvalid`) and on the page.
 - `Orchestrator.Playbook.Verify` returns the new array `formatSamples`, from fixed test values. Renumbering a step and Delete Disabled Steps follow a culture reference in Argument 2 of these operations.
 - New objects: codeunit 10035501 `Transform Format ori`, page 10035500 `Transform Cultures ori` (culture lookup). Tests in 96468 and 96469.
+## Unreleased — #442 (a paged step stopped after the first page when the answer has no total)
+- A paged playbook step fails when the answer for a page has no whole number in `noOfRecords`. Before, the run was shown as Completed after the first page although records could be missing. The error names the step and the message type, in en-US and is-IS; no downstream step runs for that page and earlier pages keep their work. The check is the same for `"expectedCount": "@preview"`.
+- `noOfRecords` = 0 is still an empty result. A total sent as text or as `20.0` is accepted. A playbook that pages a type without a total (for example `Help.Implementation.Get`) now fails: turn Paged off on that step.
+- Help.Orchestrator.Get says that a paged message type must return the total. Tests extend 96421 and 96489, fixture 96445; no new object IDs, message types, parameters or fields.
+
 ## Unreleased — #359 (ODBC import template / innflutningur úr ODBC-fyrirspurn)
 - New sample playbook `app/assets/playbooks/ODBC-IMPORT` (README en-US/is-IS, parameters, four step templates): `ODBC.Query.Run` (output staged, format raw, contentType csv, failOnTruncate true) as its own step, then the FILE-IMPORT commit group on its `stagingId`: import, atomic Copy Run, `DataExchange.Entry.Delete`. A failure in the group rolls back target rows, entry and staging use; the staged result stays until retention. Needs Bifrost ODBC 28.0.0 and Bifrost Attachments 28.3.5 at run time; no new compile dependency.
 - Verify rules for a playbook with a Copy Run on a Data Exchange mapping and an `ODBC.Query.Run` (`Playbook Effect Guard ori`): new error codes `CommitGroupOdbcNotStaged`, `CommitGroupOdbcNoTruncationGate` and `CommitGroupOdbcPaged` (en-US and is-IS text with a next step; they also refuse the run before the import group starts), and info `CommitGroupModeUnresolved` for a run-time `output` or `failOnTruncate`. Playbooks without an ODBC step are unchanged. No new app object IDs.
@@ -35,6 +40,12 @@
 
 ## Unreleased — #427 (playbook help: build a list of lines for a later step)
 - Help.Orchestrator.Get: new section "Build a list for a later step" (runnable example `LINE-LIST`, `@40.@_iter.unit`, what a Transform cannot do with the current operations and the ways around it), pointers from the decision tree and the Transform guide; Step Kind and Iterate Array Path descriptions and tooltips; catalogue keywords list, array, lines, document. Help, contract texts and tests only; no new object IDs, no behaviour change.
+
+## Unreleased — #409 (Copy Table warns about a shared Sequence No.)
+- New `Copy Mapping Check ori`.`GetSequenceWarnings`: raises no error and returns one warning per (mapping, Sequence No.) group when at least two rules share the number and Copy Table validates at least one of them during Run (the mapping's Validate Fields, overridden by the rule's Validate Field, never for AutoIncrement). Every field of the group is listed once, sorted by destination field number; groups are sorted by number and never merged across mappings.
+- `Orchestrator.CopyMapping.Preview` (schema, simulate, trial) answers `checks.warnings` for the root and every descendant: `mapping`, `sequenceNo`, `fields` (`fieldNo`, `caption`) and a localized `message` (empty array when none), sorted by mapping code and Sequence No. across the whole tree. Status, issues, counts and Run/Enqueue are unchanged. Help (English, Locked) explains that Sequence No. is the validation order and that the order within a shared number is not a contract.
+- No new objects. Tests: `AC409_*` in codeunit 96474. is-IS: ný viðvörun í Preview þegar tvær reglur deila raðnúmeri og Copy Table sannprófar a.m.k. aðra þeirra.
+
 ## Unreleased — #426 (playbook caller language)
 - Run dispatches every step with the caller language. Enqueue stores that language even without an initial request and restores it for background execution. Recurring and legacy queued jobs use their Job Queue session language, documented in English help.
 - Existing runner/commit-guard assertions now follow the actual step language instead of assuming English, including Import361_TrialAggregatesBeforeWrite in codeunit 96466.
