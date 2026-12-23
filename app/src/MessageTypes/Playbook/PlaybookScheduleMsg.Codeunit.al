@@ -178,6 +178,7 @@ codeunit 10035574 "Playbook Schedule Msg ori" implements "Msg Interface ori", "M
         Notes := 'The playbook is verified first (Orchestrator.Playbook.Verify), exactly as Orchestrator.Playbook.Run does. An enabled step with an error always refuses the call, and so does a warning unless ignoreWarnings is true; the answer is PreconditionFailed with the blocking findings in findings[]. No orchestrator entry is created. A playbook that is already scheduled and then gets an error reports ScheduledWithErrors from Verify; its scheduled runs are not stopped by it.' +
             ' The call creates only the orchestrator entry: not blocked, earliest start now, running this playbook on the template''s schedule. The Job Queue Entry is created by the orchestrator management job on its next run, so the orchestrator must be running (Orchestrator.Status.Get, Orchestrator.Status.RestartIfNeeded).' +
             ' A playbook has at most one orchestrator entry; a second call is refused until the first entry is deleted. notificationRecipient is not checked: a notificationType other than None with no recipient is accepted.';
+        Notes += LanguageNotesTok;
         exit(true);
     end;
 
@@ -203,4 +204,6 @@ codeunit 10035574 "Playbook Schedule Msg ori" implements "Msg Interface ori", "M
 
     var
         Handler: Codeunit "Playbook Msg Handler ori";
+    var
+        LanguageNotesTok: Label ' Recurring runs have no caller language: every step uses the language of the Job Queue background session. This also applies to legacy queued jobs without a stored language; Bifrost Setup does not override that session language.', Locked = true;
 }

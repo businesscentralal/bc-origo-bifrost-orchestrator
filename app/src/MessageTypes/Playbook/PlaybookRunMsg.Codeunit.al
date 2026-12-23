@@ -166,6 +166,7 @@ codeunit 10035562 "Playbook Run Msg ori" implements "Msg Interface ori", "Msg Di
             ' itemsProcessed counts forEach iterations summed over every step, not distinct items. Do not present it to a user as a record count.' +
             ' A playbook without steps completes at once with every counter 0.' +
             ' The internal executor refuses Omit Commit for irreversible, missing or unknown effect contracts and for the Orchestrator types that commit on their own execute path; only posting types declare irreversible, and committing or external-write types declare write. Only explicit read and write types that do not commit are allowed. This runner still commits each step independently and does not expose a roll-back-together signal.';
+        Notes += LanguageNotesTok;
         exit(true);
     end;
 
@@ -191,4 +192,6 @@ codeunit 10035562 "Playbook Run Msg ori" implements "Msg Interface ori", "Msg Di
 
     var
         Handler: Codeunit "Playbook Msg Handler ori";
+    var
+        LanguageNotesTok: Label ' Each step uses the caller language (lcid), including grouped steps.', Locked = true;
 }
