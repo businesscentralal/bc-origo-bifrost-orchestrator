@@ -7,7 +7,7 @@ using System.Reflection;
 /// Checks and applies the .NET format and culture of the Transform operations Format Number and Format Date (#445).
 /// The run, Verify and the page use the same checks. The culture always comes from the caller, never from the user or the session.
 /// </summary>
-codeunit 10035499 "Transform Format ori"
+codeunit 10035501 "Transform Format ori"
 {
     Access = Internal;
 
