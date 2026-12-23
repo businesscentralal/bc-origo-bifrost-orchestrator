@@ -1201,6 +1201,7 @@ codeunit 96468 "Transform Exec Tests ori"
     var
         Step: Record "Playbook Step ori";
         PlaybookXml: Codeunit "Playbook XML ori";
+        Result: JsonToken;
         Name: Text;
         Markers: Text;
         Index: Integer;
@@ -1230,7 +1231,8 @@ codeunit 96468 "Transform Exec Tests ori"
         AssertWriteRefused(Step, '{"a":"\u0001"}', 'o', '');
         AssertWriteRefused(Step, '{"_attr":{"i":"\u000b"}}', 'o', '');
         AssertWriteRefused(Step, '{"a":"\uffff"}', 'o', '');
-        AssertWriteRefused(Step, '{"a":"\ud800"}', 'o', '');
+        // The JSON reader replaces half a surrogate pair, so that one is handed over directly.
+        Assert.IsFalse(PlaybookXml.TryWrite(AsTextToken('a' + Character(55296)), 'a', '', Result), 'Half a surrogate pair');
         for Index := 0 to 9 do
             Markers += Character(57344 + Index);
         AssertWriteRefused(Step, '{"a":"' + Markers + '"}', 'o', '');
