@@ -68,13 +68,23 @@ enum 10035624 "Transform Operation ori"
     {
         Caption = 'Join Lists', Comment = 'is-IS=Sameina lista';
     }
+    /// <summary>Writes a number as text with a .NET format string and a .NET culture name.</summary>
+    value(13; "Format Number")
+    {
+        Caption = 'Format Number', Comment = 'is-IS=Sníða tölu';
+    }
+    /// <summary>Writes a date, or a date with time in UTC, as text with a .NET format string and a .NET culture name.</summary>
+    value(14; "Format Date")
+    {
+        Caption = 'Format Date', Comment = 'is-IS=Sníða dagsetningu';
+    }
     /// <summary>Finds the entry of a list that matches a value and returns one of its properties.</summary>
-    value(13; Lookup)
+    value(15; Lookup)
     {
         Caption = 'Lookup', Comment = 'is-IS=Fletta upp';
     }
     /// <summary>Turns the distinct values of one list property into a Business Central filter.</summary>
-    value(14; "Filter Text")
+    value(16; "Filter Text")
     {
         Caption = 'Filter Text', Comment = 'is-IS=Afmörkunartexti';
     }

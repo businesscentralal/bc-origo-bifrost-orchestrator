@@ -819,6 +819,13 @@ the workspace. Step logs identify the kind and retain each output row. Missing s
 invalid targets, overlapping mappings and unsupported operations fail visibly. **Stop On Item
 Error** stops at the first failed item. Existing message steps retain kind Message (ordinal zero).
 
+**Format Number** and **Format Date** write a number or a date as text. Argument 1 is a .NET format
+string, such as `0.00` or `dd.MM.yyyy`; it is not a Business Central format such as
+`<Day,2>.<Month,2>.<Year4>`. Argument 2 is a .NET culture name, such as `is-IS`, with a lookup, or an
+`@` reference to a culture name or a language code (`ISL`). Empty gives neutral text. The user's
+language and region never matter, and a date with time is written in UTC. `Help.Orchestrator.Get`
+holds tested recipes, and Verify returns a sample of each line in `formatSamples`.
+
 **Verify** checks Transform definitions before Run or Schedule. `Orchestrator.Workspace.Preview`
 continues to preview the seeded workspace only: it does not execute either kind of step. Inspect
 Transform execution in the run response and the step log. No message type or public request

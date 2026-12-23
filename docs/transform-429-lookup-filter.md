@@ -2,6 +2,10 @@
 
 Issue #429 adds two operations, so that a playbook reads values from another table once instead of once per line. The public Help.Orchestrator.Get chapter "Look up values from another table" holds the rules for users and the runnable example `LINE-LOOKUP`. This note holds what a developer needs.
 
+The operation values are 15 Lookup and 16 Filter Text; Format Number (13) and Format Date (14) keep their values from main.
+
+Known limit: Renumber and Delete Disabled Steps do not follow the list reference in Lookup's Argument 1. Update that reference when changing or removing its source step. This integration leaves that existing reference-management limit in place.
+
 ## Lookup
 
 | Field | Meaning |

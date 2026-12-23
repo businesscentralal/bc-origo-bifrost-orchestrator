@@ -60,12 +60,12 @@ codeunit 10035627 "Playbook Transform Exec ori"
         until Mapping.Next() = 0;
     end;
 
-    /// <summary>True for the operations that calculate, fall back, join or look up; they report step, target, row and source.</summary>
+    /// <summary>True for the operations that calculate, fall back, join, format or look up; they report step, target, row and source.</summary>
     /// <param name="Operation">Operation to classify.</param>
     /// <returns>True for Add through Filter Text.</returns>
     internal procedure IsCalculation(Operation: Enum "Transform Operation ori"): Boolean
     begin
-        exit(Operation in [Operation::Add, Operation::Subtract, Operation::Multiply, Operation::Round, Operation::Sum, Operation::Count, Operation::Default, Operation::"Join Lists", Operation::Lookup, Operation::"Filter Text"]);
+        exit(Operation in [Operation::Add, Operation::Subtract, Operation::Multiply, Operation::Round, Operation::Sum, Operation::Count, Operation::Default, Operation::"Join Lists", Operation::"Format Number", Operation::"Format Date", Operation::Lookup, Operation::"Filter Text"]);
     end;
 
     /// <summary>Tells whether the second value of Add, Subtract or Multiply is written as a number.</summary>
@@ -227,6 +227,8 @@ codeunit 10035627 "Playbook Transform Exec ori"
                 exit(LookUpValue(Step, Mapping, Input, Output));
             Mapping.Operation::"Filter Text":
                 Value.SetValue(BuildFilterText(Step, Mapping, Input, Output));
+            Mapping.Operation::"Format Number", Mapping.Operation::"Format Date":
+                Value.SetValue(FormatText(Step, Mapping, Input, Output));
         end;
         exit(Value.AsToken());
     end;
@@ -661,7 +663,7 @@ codeunit 10035627 "Playbook Transform Exec ori"
                 Fail(Step, Mapping, Path, NullTxt);
             Property.WriteTo(Serialized);
             if not Serialized.StartsWith('"') then
-                Fail(Step, Mapping, Path, NotTextTxt);
+                Fail(Step, Mapping, Path, FilterNotTextTxt);
             FilterValue := Property.AsValue().AsText();
             if not Seen.ContainsKey(FilterValue) then begin
                 Seen.Add(FilterValue, true);
@@ -735,6 +737,32 @@ codeunit 10035627 "Playbook Transform Exec ori"
         for Index := 1 to Times do
             Builder.Append(Term);
         exit(Builder.ToText());
+    end;
+
+    local procedure FormatText(Step: Record "Playbook Step ori"; Mapping: Record "Playbook Transform ori"; Input: JsonObject; Output: JsonObject): Text
+    var
+        TransformFormat: Codeunit "Transform Format ori";
+        Culture: Text;
+        Result: Text;
+        Reason: Text;
+        Formatted: Boolean;
+    begin
+        if not TransformFormat.IsFormatValid(Mapping.Operation, Mapping."Argument 1", Reason) then
+            Fail(Step, Mapping, Mapping."Source Path", Reason);
+        if Mapping."Argument 2".StartsWith('@') then begin
+            if not TransformFormat.FindReferencedCulture(ReadText(Step, Mapping, Input, Output, Mapping."Argument 2"), Culture, Reason) then
+                Fail(Step, Mapping, Mapping."Argument 2", Reason);
+        end else
+            if Mapping."Argument 2" <> '' then
+                if not TransformFormat.FindCulture(Mapping."Argument 2", Culture, Reason) then
+                    Fail(Step, Mapping, Mapping."Argument 2", Reason);
+        if Mapping.Operation = Mapping.Operation::"Format Number" then
+            Formatted := TransformFormat.FormatNumber(ReadOperand(Step, Mapping, Input, Output, Mapping."Source Path"), Mapping."Argument 1", Culture, Result, Reason)
+        else
+            Formatted := TransformFormat.FormatDate(ReadText(Step, Mapping, Input, Output, Mapping."Source Path"), Mapping."Argument 1", Culture, Result, Reason);
+        if not Formatted then
+            Fail(Step, Mapping, Mapping."Source Path", Reason);
+        exit(Result);
     end;
 
     // BC arithmetic can shorten a result to 18 significant digits before serialization sees it.
@@ -814,6 +842,23 @@ codeunit 10035627 "Playbook Transform Exec ori"
         if not ResolveReference(Input, Output, Path, Token) then
             Fail(Step, Mapping, Path, MissingTxt);
         exit(ReadNumber(Step, Mapping, Token, Path));
+    end;
+
+    local procedure ReadText(Step: Record "Playbook Step ori"; Mapping: Record "Playbook Transform ori"; Input: JsonObject; Output: JsonObject; Path: Text): Text
+    var
+        Token: JsonToken;
+        Serialized: Text;
+    begin
+        if not ResolveReference(Input, Output, Path, Token) then
+            Fail(Step, Mapping, Path, MissingTxt);
+        if not Token.IsValue() then
+            Fail(Step, Mapping, Path, NotTextTxt);
+        if Token.AsValue().IsNull() then
+            Fail(Step, Mapping, Path, NullTxt);
+        Token.WriteTo(Serialized);
+        if not Serialized.StartsWith('"') then
+            Fail(Step, Mapping, Path, NotTextTxt);
+        exit(Token.AsValue().AsText());
     end;
 
     local procedure ReadNumber(Step: Record "Playbook Step ori"; Mapping: Record "Playbook Transform ori"; Token: JsonToken; Path: Text): Decimal
@@ -1040,7 +1085,8 @@ codeunit 10035627 "Playbook Transform Exec ori"
         ConflictTxt: Label 'several entries in %1 have %2 equal to "%3", with different values of %4.', Comment = '%1 = list path, %2 = match property, %3 = value, %4 = return property, is-IS=fleiri en eitt stak í %1 hefur %2 jafnt og "%3" en mismunandi gildi á %4.';
         NoReturnTxt: Label 'an entry in %1 with %2 equal to "%3" has no property %4.', Comment = '%1 = list path, %2 = match property, %3 = value, %4 = return property, is-IS=stak í %1 með %2 jafnt og "%3" hefur ekki eigindið %4.';
         EmptyListTxt: Label 'the list is empty, and an empty filter would select all records.', Comment = 'is-IS=listinn er tómur og tóm afmörkun myndi velja allar færslur.';
-        NotTextTxt: Label 'the value is not text. Filter Text accepts Code and Text values only.', Comment = 'is-IS=gildið er ekki texti. Afmörkunartexti tekur aðeins við kóða- og textagildum.';
+        NotTextTxt: Label 'the value is not text.', Comment = 'is-IS=gildið er ekki texti.';
+        FilterNotTextTxt: Label 'the value is not text. Filter Text accepts Code and Text values only.', Comment = 'is-IS=gildið er ekki texti. Afmörkunartexti tekur aðeins við kóða- og textagildum.';
         InseparableTxt: Label 'the value has a combining accent, an invisible character or a full-width character, which Business Central cannot tell from other text in a filter.', Comment = 'is-IS=gildið hefur samsett broddmerki, ósýnilegan staf eða staf í fullri breidd, sem Business Central getur ekki greint frá öðrum texta í afmörkun.';
         FilterTooLongTxt: Label 'the filter is longer than %1 characters or has more than %2 terms (two for most values). Split the list and read in parts.', Comment = '%1 = largest number of characters, %2 = largest number of terms, is-IS=afmörkunin er lengri en %1 stafir eða hefur fleiri en %2 liði (tvo fyrir flest gildi). Skiptu listanum og lestu í hlutum.';
         SecondValueTxt: Label 'the second value in Argument 1 is missing.', Comment = 'is-IS=seinna gildið í viðfangi 1 vantar.';

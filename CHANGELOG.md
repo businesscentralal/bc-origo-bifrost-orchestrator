@@ -4,12 +4,18 @@
 - The built-in Copy Table deny list has six new entries by table ID: 73741260 (ODBC write gate), 73741261 (Write Mapping), 73741262 (Write Mapping Field), 73741263 (Write Run), 73741264 (Write Batch) and 73741265 (Write Batch Record). They cannot be a copy target or a source with Delete Source After Copy, with setup mode off or on, and also when Bifrost ODBC is not installed. All other ODBC tables are unchanged.
 - No dependency on Bifrost ODBC. Tests extend 96474 and 96475; no new object IDs, message types, permissions or help text.
 ## Unreleased — #429 (Playbook Transform: Lookup and Filter Text)
-- `Transform Operation ori`: new values 13 Lookup and 14 Filter Text. Lookup finds a value of the row in a list from an earlier step and returns one property, without a message call. Filter Text turns one property of a list into one Business Central filter that selects exactly the distinct values; where the database ignores case, records that differ only in upper and lower case are selected too.
+- `Transform Operation ori`: new values 15 Lookup and 16 Filter Text. Lookup finds a value of the row in a list from an earlier step and returns one property, without a message call. Filter Text turns one property of a list into one Business Central filter that selects exactly the distinct values; where the database ignores case, records that differ only in upper and lower case are selected too.
 - `Playbook Transform ori` (10035625): new field 60 `Argument 3` (Text[250]), also on page 10035626: the property that Lookup returns. Other operations ignore it; older playbook files import with it blank. No new object IDs.
 - No match is refused with step, row and value, unless a later Default mapping reads exactly `@_row.<target>`. Several matches with different values, an invalid list, an empty list for Filter Text, and a filter above 40,000 characters or 2,000 terms (about 1,000 values) are refused.
 - The list of a Lookup is read once per mapping for all rows of a step.
 - Verify checks both operations (`TransformSourceUnknown`, `TransformArgumentMissing`, `TransformArgumentInvalid`, `TransformNotAList`). Copy Plan refuses them.
 - Help.Orchestrator.Get: new section "Look up values from another table" with the runnable example `LINE-LOOKUP`. Tests extend 96436, 96468 and 96469; two older tests there now also accept the Icelandic text.
+
+## Unreleased — #445 (Playbook Transform: write a number or a date as text)
+- `Transform Operation ori`: new values 13 Format Number and 14 Format Date, through codeunit Type Helper. Argument 1 is a .NET format string, Argument 2 a .NET culture name or an `@` reference to a culture name or a language code. No new fields; existing playbooks, exports and imports are unchanged.
+- The culture never comes from the user or the session; empty is neutral. A date with time is written in UTC. Formats that .NET would misread without an error are refused in the run, by Verify (`TransformFormatInvalid`, `TransformLocaleInvalid`) and on the page.
+- `Orchestrator.Playbook.Verify` returns the new array `formatSamples`, from fixed test values. Renumbering a step and Delete Disabled Steps follow a culture reference in Argument 2 of these operations.
+- New objects: codeunit 10035501 `Transform Format ori`, page 10035500 `Transform Cultures ori` (culture lookup). Tests in 96468 and 96469.
 
 ## Unreleased — #428 (Playbook Transform: calculate on JSON, default value and join lists)
 - `Transform Operation ori`: new values 5 Add, 6 Subtract, 7 Multiply, 8 Round, 9 Sum, 10 Count, 11 Default, 12 Join Lists. No new object IDs and no new fields; existing playbooks, exports and imports are unchanged.
