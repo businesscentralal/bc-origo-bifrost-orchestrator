@@ -1,5 +1,8 @@
 # Changelog
 
+## Unreleased — #456 (Copy Table never writes to the ODBC write tables)
+- The built-in Copy Table deny list has six new entries by table ID: 73741260 (ODBC write gate), 73741261 (Write Mapping), 73741262 (Write Mapping Field), 73741263 (Write Run), 73741264 (Write Batch) and 73741265 (Write Batch Record). They cannot be a copy target or a source with Delete Source After Copy, with setup mode off or on, and also when Bifrost ODBC is not installed. All other ODBC tables are unchanged.
+- No dependency on Bifrost ODBC. Tests extend 96474 and 96475; no new object IDs, message types, permissions or help text.
 ## Unreleased — #442 (a paged step stopped after the first page when the answer has no total)
 - A paged playbook step fails when the answer for a page has no whole number in `noOfRecords`. Before, the run was shown as Completed after the first page although records could be missing. The error names the step and the message type, in en-US and is-IS; no downstream step runs for that page and earlier pages keep their work. The check is the same for `"expectedCount": "@preview"`.
 - `noOfRecords` = 0 is still an empty result. A total sent as text or as `20.0` is accepted. A playbook that pages a type without a total (for example `Help.Implementation.Get`) now fails: turn Paged off on that step.
