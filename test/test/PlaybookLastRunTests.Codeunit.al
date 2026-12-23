@@ -142,13 +142,27 @@ codeunit 96432 "Playbook Last Run Tests"
         // [THEN] The step saw Running and its own instance, not the earlier Completed
         StepLog.Get(InstanceId, 10, 0);
         Response := StepLog.GetResponseReceived();
-        Assert.IsTrue(Response.Contains('Running'), 'The header reads Running in flight: ' + Response);
+        Assert.IsTrue(Response.Contains(RunningStatusCaption()), 'The header reads Running in flight: ' + Response);
         Assert.IsFalse(Response.ToLower().Contains(Format(PreviousInstanceId, 0, 4).ToLower()), 'The earlier instance is gone from the header');
         Assert.IsTrue(Response.ToLower().Contains(Format(InstanceId, 0, 4).ToLower()), 'The header points at the run in flight');
         // [THEN] After the run the header says Completed
         Playbook.Get(PlaybookCodeTok);
         Assert.AreEqual(Playbook."Last Run Status"::Completed, Playbook."Last Run Status", 'Completed after the run');
         Lib.Cleanup(PlaybookCodeTok);
+    end;
+
+    local procedure RunningStatusCaption(): Text
+    var
+        Playbook: Record "Playbook ori";
+        PlaybookRef: RecordRef;
+        StatusField: FieldRef;
+        Index: Integer;
+    begin
+        PlaybookRef.GetTable(Playbook);
+        StatusField := PlaybookRef.Field(Playbook.FieldNo("Last Run Status"));
+        for Index := 1 to StatusField.EnumValueCount() do
+            if StatusField.GetEnumValueOrdinal(Index) = "Playbook Inst. Status ori"::Running.AsInteger() then
+                exit(StatusField.GetEnumValueCaption(Index));
     end;
 
     local procedure VerifyRunStampsHeader(LanguageId: Integer; ExpectedCaption: Text)
