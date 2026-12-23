@@ -172,5 +172,7 @@ permissionset 10035535 "BIFROST Orchestr ori"
         codeunit "Order Conf Send Msg ori" = X,
         codeunit "Purch Order Send Msg ori" = X,
         codeunit "Sales Quote Send Msg ori" = X,
+        page "Transform Cultures ori" = X,
+        codeunit "Transform Format ori" = X,
         codeunit "Workspace Preview Msg ori" = X;
 }

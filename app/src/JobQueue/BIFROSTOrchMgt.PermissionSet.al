@@ -95,5 +95,7 @@ permissionset 10035537 "BIFROST OrchMgt ori"
         codeunit "Email Notification ori" = X,
         codeunit "None Notification ori" = X,
         codeunit "Telegram Send ori" = X,
+        page "Transform Cultures ori" = X,
+        codeunit "Transform Format ori" = X,
         codeunit "Telegram Notif. ori" = X;
 }

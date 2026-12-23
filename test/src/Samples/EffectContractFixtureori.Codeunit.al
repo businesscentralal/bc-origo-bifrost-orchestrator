@@ -100,6 +100,11 @@ codeunit 96462 "Effect Contract Fixture ori" implements "Msg Interface ori", "Ms
             Marker.Insert();
             if (Item <> '') and (Item = GetText(Request, 'failOn')) then
                 Error(ForcedFailureErr, Marker.Source);
+            // Issue #359: the write member can also stand in for ODBC.Query.Run; "rowsLeftOut" makes the result truncated.
+            if GetText(Request, 'output') <> '' then begin
+                Argument.SetResponseJson(OdbcAnswer(Request));
+                exit;
+            end;
             Response.ReadFrom('{"status":"Success"}');
             Response.Add('written', Marker.Source);
             // #361 ruling 7853199723: the write member can also stand in for DataExchange.Import.Run (process false): one Data Exch. entry with
@@ -111,6 +116,19 @@ codeunit 96462 "Effect Contract Fixture ori" implements "Msg Interface ori", "Ms
         end;
         Clear(Argument);
         Error('The effect-contract fixture must never dispatch.');
+    end;
+
+    local procedure OdbcAnswer(Request: JsonObject) Response: JsonObject
+    var
+        Truncated: Boolean;
+    begin
+        Truncated := GetText(Request, 'rowsLeftOut') = 'true';
+        if Truncated and (GetText(Request, 'failOnTruncate') = 'true') then begin
+            Response.ReadFrom('{"status":"Error","code":"LimitExceeded","error":"Rows were left out."}');
+            exit;
+        end;
+        Response.ReadFrom('{"status":"Success","staged":true,"stagingId":"0a1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d","rowCount":3}');
+        Response.Add('truncated', Truncated);
     end;
 
     local procedure InsertExchEntry(DefCode: Code[20]): Integer
@@ -153,7 +171,7 @@ codeunit 96462 "Effect Contract Fixture ori" implements "Msg Interface ori", "Ms
     begin
         Clear(Parameters);
         if CommitGroupMode then begin
-            Parameters.ReadFrom('[{"name":"mode","type":"string"},{"name":"source","type":"string"},{"name":"item","type":"string"},{"name":"failOn","type":"string"},{"name":"exchDef","type":"string"},{"name":"entryNo","type":"string"}]');
+            Parameters.ReadFrom('[{"name":"mode","type":"string"},{"name":"source","type":"string"},{"name":"item","type":"string"},{"name":"failOn","type":"string"},{"name":"exchDef","type":"string"},{"name":"entryNo","type":"string"},{"name":"stagingId","type":"string"},{"name":"output","type":"string"},{"name":"failOnTruncate","type":"boolean"},{"name":"rowsLeftOut","type":"boolean"}]');
             exit(true);
         end;
         exit(false);
