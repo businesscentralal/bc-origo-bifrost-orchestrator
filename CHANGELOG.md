@@ -9,6 +9,12 @@
 - The whole value under a matching name is masked, also an object or an array, and arrays in arrays are walked. An object under an existing name such as `credentials` is therefore masked whole; `null` stays `null`. When nothing matches, the original text is stored unchanged.
 - `Response Received`, `Iterator Element` and `Error Text` are not masked; Help.Orchestrator.Get says so. No new message type, parameter, field or object ID. Tests extend codeunit 96456; test fixture 96491 checks a `token_id` when it gets one.
 
+## Unreleased — #445 (Playbook Transform: write a number or a date as text)
+- `Transform Operation ori`: new values 13 Format Number and 14 Format Date, through codeunit Type Helper. Argument 1 is a .NET format string, Argument 2 a .NET culture name or an `@` reference to a culture name or a language code. No new fields; existing playbooks, exports and imports are unchanged.
+- The culture never comes from the user or the session; empty is neutral. A date with time is written in UTC. Formats that .NET would misread without an error are refused in the run, by Verify (`TransformFormatInvalid`, `TransformLocaleInvalid`) and on the page.
+- `Orchestrator.Playbook.Verify` returns the new array `formatSamples`, from fixed test values. Renumbering a step and Delete Disabled Steps follow a culture reference in Argument 2 of these operations.
+- New objects: codeunit 10035501 `Transform Format ori`, page 10035500 `Transform Cultures ori` (culture lookup). Tests in 96468 and 96469.
+
 ## Unreleased — #428 (Playbook Transform: calculate on JSON, default value and join lists)
 - `Transform Operation ori`: new values 5 Add, 6 Subtract, 7 Multiply, 8 Round, 9 Sum, 10 Count, 11 Default, 12 Join Lists. No new object IDs and no new fields; existing playbooks, exports and imports are unchanged.
 - A later mapping reads an earlier target with `@_row.<path>`; plain paths still read the input. Verify checks the new operations (`TransformArgumentMissing`, `TransformArgumentInvalid`, `TransformPrecisionInvalid`, `TransformDirectionInvalid`, `TransformNotAList`, `TransformSourceUnknown`).
