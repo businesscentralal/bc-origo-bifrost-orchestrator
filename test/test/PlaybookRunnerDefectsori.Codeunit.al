@@ -921,6 +921,406 @@ codeunit 96485 "Playbook Runner Defects ori"
             Assert.IsTrue(OverviewText.Contains('| `' + FindingCode + '` |'), 'Help lists ' + FindingCode);
     end;
 
+    // ---- Issue #359: ODBC import template. The stand-in ODBC.Query.Run.Test answers a stagingId (step 20, commits on its own) before the
+    // #358 group 30-50; the marker CGO0 shows that it ran. ----
+
+    /// <summary>AC1/AC4: the template shape (staged query with failOnTruncate, then the import group) passes Verify without errors and completes.</summary>
+    [Test]
+    procedure Odbc359_AC1_TemplateShape_PassesVerifyAndCompletes()
+    var
+        Target: Record "Copy Exch Target ori";
+        InstanceId: Guid;
+    begin
+        BuildOdbcTemplate359('"output":"staged","failOnTruncate":true');
+        AssertNoImportFindings358();
+        Lib.RunPlaybook(CommitGroupCodeTok, InstanceId);
+        AssertImportStatus358(InstanceId, "Playbook Inst. Status ori"::Completed);
+        Assert.AreEqual(3, Target.Count(), 'Target rows written');
+        AssertMarkers('CGO0|CGI0|CGD0');
+        ImportCleanup358();
+    end;
+
+    /// <summary>AC1: the gate can also be the Success condition truncated Equals false; a complete result passes it.</summary>
+    [Test]
+    procedure Odbc359_AC1_ConditionGate_Completes()
+    var
+        InstanceId: Guid;
+    begin
+        BuildOdbcTemplate359('"output":"staged"');
+        AddOdbcCondition359(1, 30000, 'truncated', 'false');
+        AssertNoImportFindings358();
+        Lib.RunPlaybook(CommitGroupCodeTok, InstanceId);
+        AssertImportStatus358(InstanceId, "Playbook Inst. Status ori"::Completed);
+        AssertMarkers('CGO0|CGI0|CGD0');
+        ImportCleanup358();
+    end;
+
+    /// <summary>AC2: a truncated result ends the run Failed before the import, for both gate forms; nothing is written.</summary>
+    [Test]
+    procedure Odbc359_AC2_TruncatedResult_FailsBeforeImport()
+    var
+        Target: Record "Copy Exch Target ori";
+        InstanceId: Guid;
+        ConditionGate: Boolean;
+    begin
+        for ConditionGate := false to true do begin
+            if ConditionGate then begin
+                BuildOdbcTemplate359('"output":"staged","rowsLeftOut":true');
+                AddOdbcCondition359(1, 30000, 'truncated', 'false');
+            end else
+                BuildOdbcTemplate359('"output":"staged","rowsLeftOut":true,"failOnTruncate":true');
+            Lib.RunPlaybook(CommitGroupCodeTok, InstanceId);
+            AssertImportStatus358(InstanceId, "Playbook Inst. Status ori"::Failed);
+            Assert.AreEqual(0, Target.Count(), 'No target rows, condition gate ' + Format(ConditionGate));
+            AssertMarkers('CGO0');
+            ImportCleanup358();
+        end;
+    end;
+
+    /// <summary>AC3: a failure in the import member rolls the group back; the committed ODBC step stays and the run ends Failed.</summary>
+    [Test]
+    procedure Odbc359_AC3_ImportFailure_RollsBackGroup()
+    var
+        Step: Record "Playbook Step ori";
+        Target: Record "Copy Exch Target ori";
+        DataExch: Record "Data Exch.";
+        InstanceId: Guid;
+        EntriesBefore: Integer;
+    begin
+        EntriesBefore := DataExch.Count();
+        BuildOdbcTemplate359('"output":"staged","failOnTruncate":true');
+        Step.Get(CommitGroupCodeTok, 30);
+        Step.SetRequestTemplate('{"mode":"write","source":"CGI","item":"0","failOn":"0","exchDef":"T353X361","stagingId":"@20.stagingId"}');
+        Step."Result Log Paths" := 'entryNo';
+        Step.Modify();
+        Commit();
+        Lib.RunPlaybook(CommitGroupCodeTok, InstanceId);
+        AssertImportStatus358(InstanceId, "Playbook Inst. Status ori"::Failed);
+        Assert.AreEqual(0, Target.Count(), 'No target rows after the rollback');
+        Assert.AreEqual(EntriesBefore, DataExch.Count(), 'No entry of this test is left');
+        AssertMarkers('CGO0');
+        ImportCleanup358();
+    end;
+
+    /// <summary>AC3: a row the atomic trial refuses rolls back the entry and the target rows; the run ends Failed.</summary>
+    [Test]
+    procedure Odbc359_AC3_TrialFailure_RollsBackGroup()
+    var
+        Mapping: Record "Copy Table Mapping ori";
+        Existing: Record "Copy Exch Target ori";
+        Target: Record "Copy Exch Target ori";
+        DataExch: Record "Data Exch.";
+        InstanceId: Guid;
+        EntriesBefore: Integer;
+    begin
+        EntriesBefore := DataExch.Count();
+        BuildOdbcTemplate359('"output":"staged","failOnTruncate":true');
+        Mapping.SetRange(Code, 'T358M');
+        Mapping.FindFirst();
+        Mapping."Conflict Mode" := Mapping."Conflict Mode"::InsertOnly;
+        Mapping.Modify(true);
+        Existing.Init();
+        Existing.Code := 'X361-2';
+        Existing.Insert();
+        Commit();
+        Lib.RunPlaybook(CommitGroupCodeTok, InstanceId);
+        AssertImportStatus358(InstanceId, "Playbook Inst. Status ori"::Failed);
+        Assert.AreEqual(1, Target.Count(), 'Only the pre-existing row remains');
+        Assert.AreEqual(EntriesBefore, DataExch.Count(), 'No entry of this test is left');
+        AssertMarkers('CGO0');
+        Existing.Delete();
+        Commit();
+        ImportCleanup358();
+    end;
+
+    /// <summary>AC4: output that is missing, inline or not a literal string is refused; the run stops before the import group.</summary>
+    [Test]
+    procedure Odbc359_AC4_OutputNotStaged_Refused()
+    begin
+        BuildOdbcTemplate359('"failOnTruncate":true');
+        AssertOdbcRefusal359('CommitGroupOdbcNotStaged');
+        ImportCleanup358();
+
+        BuildOdbcTemplate359('"output":true,"failOnTruncate":true');
+        AssertOdbcRefusal359('CommitGroupOdbcNotStaged');
+        ImportCleanup358();
+
+        BuildOdbcTemplate359('"output":"inline","failOnTruncate":true');
+        AssertOdbcRefusal359('CommitGroupOdbcNotStaged');
+        AssertFindingAndRefusal('CommitGroupOdbcNotStaged', 20, 'CGO0');
+        ImportCleanup358();
+    end;
+
+    /// <summary>AC4: without a gate on a truncated result the run is refused. A false flag, a text "true" and other conditions are not a gate.</summary>
+    [Test]
+    procedure Odbc359_AC4_NoTruncationGate_Refused()
+    begin
+        BuildOdbcTemplate359('"output":"staged","failOnTruncate":false');
+        AssertOdbcRefusal359('CommitGroupOdbcNoTruncationGate');
+        AssertFindingAndRefusal('CommitGroupOdbcNoTruncationGate', 20, 'CGO0');
+        ImportCleanup358();
+
+        BuildOdbcTemplate359('"output":"staged","failOnTruncate":"true"');
+        AssertOdbcRefusal359('CommitGroupOdbcNoTruncationGate');
+        ImportCleanup358();
+
+        BuildOdbcTemplate359('"output":"staged"');
+        AddOdbcCondition359(1, 30000, 'truncated', 'true');
+        AssertOdbcRefusal359('CommitGroupOdbcNoTruncationGate');
+        ImportCleanup358();
+    end;
+
+    /// <summary>AC4: the condition groups are ORed, so the gate must be in each of them, first and last alike.</summary>
+    [Test]
+    procedure Odbc359_AC4_GateInEveryOrGroup()
+    begin
+        BuildOdbcTemplate359('"output":"staged"');
+        AddOdbcCondition359(2, 10000, 'truncated', 'false');
+        AssertOdbcRefusal359('CommitGroupOdbcNoTruncationGate');
+        AddOdbcCondition359(1, 30000, 'truncated', 'false');
+        AssertNoImportFindings358();
+        AddOdbcCondition359(3, 10000, 'status', 'Success');
+        AssertOdbcRefusal359('CommitGroupOdbcNoTruncationGate');
+        ImportCleanup358();
+    end;
+
+    /// <summary>AC4: a playbook without any Success condition on the ODBC step has no gate.</summary>
+    [Test]
+    procedure Odbc359_AC4_NoConditions_Refused()
+    var
+        Condition: Record "Playbook Condition ori";
+    begin
+        BuildOdbcTemplate359('"output":"staged"');
+        Condition.FilterForStep(CommitGroupCodeTok, 20, "Playbook Cond. Type ori"::Success);
+        Condition.DeleteAll();
+        AssertOdbcRefusal359('CommitGroupOdbcNoTruncationGate');
+        ImportCleanup358();
+    end;
+
+    /// <summary>AC4: an ODBC step inside a paged block is refused, as the paging step itself and as a later step of the block.</summary>
+    [Test]
+    procedure Odbc359_AC4_PagedBlock_Refused()
+    var
+        Step: Record "Playbook Step ori";
+    begin
+        BuildOdbcTemplate359('"output":"staged","failOnTruncate":true');
+        Step.Get(CommitGroupCodeTok, 20);
+        Step.Paged := true;
+        Step.Modify();
+        AssertOdbcRefusal359('CommitGroupOdbcPaged');
+
+        Step.Paged := false;
+        Step.Modify();
+        Lib.AddStep(CommitGroupCodeTok, 10, "Playbook Step Type ori"::Action, "Message Type ori"::"Test.Orchestrator.CommitGroupWrite", ListTemplateTok, 0, '', 0);
+        Step.Get(CommitGroupCodeTok, 10);
+        Step.Paged := true;
+        Step."Page Through Step No." := 20;
+        Step.Modify();
+        AssertOdbcRefusal359('CommitGroupOdbcPaged');
+        ImportCleanup358();
+    end;
+
+    /// <summary>A value built at run time is informational: it never refuses the run. A condition gate makes a run-time failOnTruncate irrelevant.</summary>
+    [Test]
+    procedure Odbc359_RunTimeValues_AreInformational()
+    begin
+        BuildOdbcTemplate359('"output":"@_initial.output","failOnTruncate":true');
+        AssertInfoFinding358('CommitGroupModeUnresolved', 20);
+        AssertNoOdbcRefusal359();
+        ImportCleanup358();
+
+        BuildOdbcTemplate359('"output":"staged","failOnTruncate":"@_initial.failOnTruncate"');
+        AssertInfoFinding358('CommitGroupModeUnresolved', 20);
+        AssertNoOdbcRefusal359();
+        AddOdbcCondition359(1, 30000, 'truncated', 'false');
+        Assert.IsFalse(HasFinding359('CommitGroupModeUnresolved', 20), 'The condition is the gate');
+        ImportCleanup358();
+    end;
+
+    /// <summary>The rules are bounded: a disabled ODBC step, an ODBC step no import reads (gate only) and a playbook without a Data Exchange copy are not refused.</summary>
+    [Test]
+    procedure Odbc359_OutsideTheRules_NoFinding()
+    var
+        Step: Record "Playbook Step ori";
+    begin
+        BuildOdbcTemplate359('"output":"inline"');
+        Step.Get(CommitGroupCodeTok, 20);
+        Step.Disabled := true;
+        Step.Modify();
+        AssertNoOdbcRefusal359();
+
+        BuildOdbcTemplate359('"output":"staged"');
+        Step.Get(CommitGroupCodeTok, 30);
+        Step.SetRequestTemplate('{"mode":"write","source":"CGI","item":"0","exchDef":"T353X361","stagingId":"@_initial.stagingId"}');
+        Step.Modify();
+        AssertNoOdbcRefusal359();
+
+        BuildOdbcTemplate359('"output":"inline"');
+        Step.Get(CommitGroupCodeTok, 40);
+        Step.Delete();
+        AssertNoOdbcRefusal359();
+        ImportCleanup358();
+    end;
+
+    /// <summary>AC4: a step that returns row values, a missing delete and a copy outside the group are refused in an ODBC import too.</summary>
+    [Test]
+    procedure Odbc359_AC4_SharedImportRules_StillRefuse()
+    var
+        Step: Record "Playbook Step ori";
+    begin
+        BuildOdbcTemplate359('"output":"staged","failOnTruncate":true');
+        Lib.AddStep(CommitGroupCodeTok, 60, "Playbook Step Type ori"::Action, "Message Type ori"::"DataExchange.Entry.Get.Test", '{"mode":"write","source":"CGG","item":"0","entryNo":"@30.entryNo"}', 0, '', 0);
+        AssertFindingAndRefusal('CommitGroupRowValueRead', 60, 'CGO0');
+        ImportCleanup358();
+
+        BuildOdbcTemplate359('"output":"staged","failOnTruncate":true');
+        Step.Get(CommitGroupCodeTok, 50);
+        Step."Message Type" := "Message Type ori"::"Test.Orchestrator.CommitGroupWrite";
+        Step.Modify();
+        Commit();
+        AssertFindingAndRefusal('CommitGroupEntryNotDeleted', 40, 'CGO0');
+        ImportCleanup358();
+    end;
+
+    /// <summary>The three new finding codes are in the help table.</summary>
+    [Test]
+    procedure Odbc359_HelpListsNewCodes()
+    var
+        Help: Codeunit "Help ori";
+        OverviewText: Text;
+        FindingCode: Text;
+        Expected: List of [Text];
+    begin
+        OverviewText := Help.GetOverview();
+        Expected.AddRange('CommitGroupOdbcNotStaged', 'CommitGroupOdbcNoTruncationGate', 'CommitGroupOdbcPaged');
+        foreach FindingCode in Expected do
+            Assert.IsTrue(OverviewText.Contains('| `' + FindingCode + '` |'), 'Help lists ' + FindingCode);
+    end;
+
+    /// <summary>A user with only the API, Orchestrator and Copy execution roles gets the ODBC findings: the check needs no other permission.</summary>
+    [Test]
+    procedure Odbc359_OrchestratorRole_GetsFindings()
+    var
+        LowerPermissions: Codeunit "Library - Lower Permissions";
+        Found: Boolean;
+    begin
+        BuildOdbcTemplate359('"output":"staged"');
+        LowerPermissions.StartLoggingNAVPermissions();
+        LowerPermissions.SetExactPermissionSet('BIFROST API ori');
+        LowerPermissions.AddPermissionSet('BIFROST Orchestr ori');
+        LowerPermissions.AddPermissionSet('BIFROST CopyExec ori');
+        Found := HasFinding359('CommitGroupOdbcNoTruncationGate', 20);
+        LowerPermissions.StopLoggingNAVPermissions();
+        LowerPermissions.SetOutsideO365Scope();
+        Assert.IsTrue(Found, 'The Orchestrator role sees the finding');
+        ImportCleanup358();
+    end;
+
+    local procedure BuildOdbcTemplate359(RequestValues: Text)
+    var
+        Step: Record "Playbook Step ori";
+    begin
+        BuildImportTemplate358('"@30.entryNo"', true, true);
+        Lib.AddStep(CommitGroupCodeTok, 20, "Playbook Step Type ori"::Action, "Message Type ori"::"ODBC.Query.Run.Test", '{"mode":"write","source":"CGO","item":"0",' + RequestValues + '}', 0, '', 0);
+        Step.Get(CommitGroupCodeTok, 20);
+        Step."Commit After Step" := true;
+        Step."Next Step No. (Success)" := 30;
+        Step."Next Step No. (Failure)" := 0;
+        Step."Result Log Paths" := 'stagingId>stagingId,rowCount>rowCount,truncated>truncated';
+        Step.Modify();
+        Step.Get(CommitGroupCodeTok, 30);
+        Step.SetRequestTemplate('{"mode":"write","source":"CGI","item":"0","exchDef":"T353X361","stagingId":"@20.stagingId"}');
+        Step.Modify();
+        AddOdbcCondition359(1, 10000, 'status', 'Success');
+        Lib.AddCondition(CommitGroupCodeTok, 20, "Playbook Cond. Type ori"::Success, 20000, 'rowCount', "Playbook Cond. Operator ori"::GreaterThan, '0');
+        Commit();
+    end;
+
+    local procedure AddOdbcCondition359(GroupNo: Integer; LineNo: Integer; Path: Text[250]; ConditionValue: Text[250])
+    var
+        Condition: Record "Playbook Condition ori";
+    begin
+        Condition.Init();
+        Condition."Playbook Code" := CommitGroupCodeTok;
+        Condition."Step No." := 20;
+        Condition."Condition Type" := Condition."Condition Type"::Success;
+        Condition."Group No." := GroupNo;
+        Condition."Line No." := LineNo;
+        Condition.Path := Path;
+        Condition.Operator := Condition.Operator::Equals;
+        Condition."Value" := ConditionValue;
+        Condition.Insert(true);
+        Commit();
+    end;
+
+    local procedure HasFinding359(FindingCode: Text; StepNo: Integer): Boolean
+    var
+        Finding: JsonObject;
+    begin
+        exit(FindFinding359(FindingCode, StepNo, Finding));
+    end;
+
+    local procedure FindFinding359(FindingCode: Text; StepNo: Integer; var Found: JsonObject): Boolean
+    var
+        Verify: Codeunit "Playbook Verify ori";
+        Findings: JsonArray;
+        Finding: JsonToken;
+    begin
+        Verify.GetFindings(CommitGroupCodeTok, Findings);
+        foreach Finding in Findings do
+            if (Finding.AsObject().GetText('code') = FindingCode) and (Finding.AsObject().GetInteger('stepNo') = StepNo) then begin
+                Found := Finding.AsObject();
+                exit(true);
+            end;
+        exit(false);
+    end;
+
+    /// <summary>Verify reports the code as an error on step 20 with a next step, and the group refusal is the same text, in en-US and is-IS.</summary>
+    local procedure AssertOdbcRefusal359(FindingCode: Text)
+    var
+        Step: Record "Playbook Step ori";
+        Guard: Codeunit "Playbook Effect Guard ori";
+        Finding: JsonObject;
+        LanguageId: Integer;
+        Saved: Integer;
+        Prefix: Text;
+    begin
+        Step.Get(CommitGroupCodeTok, 30);
+        Saved := GlobalLanguage();
+        foreach LanguageId in LanguageIds359() do begin
+            GlobalLanguage(LanguageId);
+            Prefix := 'Step 20';
+            if LanguageId = 1039 then
+                Prefix := 'Skref 20';
+            Assert.IsTrue(FindFinding359(FindingCode, 20, Finding), 'Verify reports ' + FindingCode);
+            Assert.AreEqual('error', Finding.GetText('severity'), FindingCode + ' is an error');
+            Assert.IsTrue(Finding.GetText('message').StartsWith(Prefix), Format(LanguageId) + ': ' + Finding.GetText('message'));
+            Assert.IsTrue(Finding.GetText('nextStep').ToLower().Contains(Prefix.ToLower()), Format(LanguageId) + ': ' + Finding.GetText('nextStep'));
+            Assert.AreEqual(Finding.GetText('message'), Guard.GetRunRefusal(Step), 'The run refuses with the same text');
+        end;
+        GlobalLanguage(Saved);
+    end;
+
+    local procedure LanguageIds359() Ids: List of [Integer]
+    begin
+        Ids.Add(1033);
+        Ids.Add(1039);
+    end;
+
+    local procedure AssertNoOdbcRefusal359()
+    var
+        Step: Record "Playbook Step ori";
+        Guard: Codeunit "Playbook Effect Guard ori";
+        FindingCode: Text;
+        OdbcCodes: List of [Text];
+    begin
+        OdbcCodes.AddRange('CommitGroupOdbcNotStaged', 'CommitGroupOdbcNoTruncationGate', 'CommitGroupOdbcPaged');
+        foreach FindingCode in OdbcCodes do
+            Assert.IsFalse(HasFinding359(FindingCode, 20), 'No finding ' + FindingCode);
+        Step.Get(CommitGroupCodeTok, 30);
+        Assert.IsFalse(Guard.GetRunRefusal(Step).Contains('ODBC'), 'No ODBC refusal: ' + Guard.GetRunRefusal(Step));
+    end;
+
     local procedure BuildImportTemplate358(EntryNoJson: Text; Flags: Boolean; WithDelete: Boolean)
     var
         Mapping: Record "Copy Table Mapping ori";

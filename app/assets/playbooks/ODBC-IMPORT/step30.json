@@ -1,0 +1,7 @@
+{
+  "code": "@_initial.copyMappingCode",
+  "sourceFilter": {
+    "dataExchEntryNo": "@20.entryNo"
+  },
+  "atomic": true
+}
