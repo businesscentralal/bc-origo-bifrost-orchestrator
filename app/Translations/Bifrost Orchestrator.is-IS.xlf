@@ -5771,8 +5771,8 @@
         </trans-unit>
         <trans-unit id="Codeunit 4053576474 - NamedType 3630662796" size-unit="char" translate="yes" xml:space="preserve">
           <source>the value has a combining accent, an invisible character or a full-width character, which Business Central cannot tell from other text in a filter.</source>
-          <target>gildið hefur stakan broddstaf, ósýnilegan staf eða staf í fullri breidd sem Business Central getur ekki greint frá öðrum texta í afmörkun.</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=gildið hefur stakan broddstaf, ósýnilegan staf eða staf í fullri breidd sem Business Central getur ekki greint frá öðrum texta í afmörkun.</note>
+          <target>gildið hefur samsett broddmerki, ósýnilegan staf eða staf í fullri breidd, sem Business Central getur ekki greint frá öðrum texta í afmörkun.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=gildið hefur samsett broddmerki, ósýnilegan staf eða staf í fullri breidd, sem Business Central getur ekki greint frá öðrum texta í afmörkun.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit Playbook Transform Exec ori - NamedType InseparableTxt</note>
         </trans-unit>
         <trans-unit id="Codeunit 4053576474 - NamedType 199181899" size-unit="char" translate="yes" xml:space="preserve">
