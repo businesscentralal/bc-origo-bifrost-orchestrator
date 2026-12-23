@@ -290,7 +290,7 @@ codeunit 10035499 "Playbook XML ori"
                             Name := Attribute.NamespacePrefix() + ':' + Name;
                     Name := EncodeName(Name);
                 end;
-                CleanXml.Append(' ' + Name + '="' + EscapeXml(Attribute.Value()) + '"');
+                CleanXml.Append(' ' + Name + '="' + EscapeXml(ProtectBlank(Attribute.Value())) + '"');
             end;
     end;
 
@@ -312,7 +312,8 @@ codeunit 10035499 "Playbook XML ori"
         exit(Name.Replace('_x', '_x005F_x').Replace('_X', '_x005F_X').Replace(':', '_x003A_'));
     end;
 
-    // JSON Management drops text that is only white space. The marker keeps it; ReadContent removes exactly one marker.
+    // JSON Management drops text that is only white space. The marker keeps it; ReadValue removes exactly one marker, so element
+    // text and attribute values that already start with the marker get one more.
     local procedure ProtectBlank(Value: Text): Text
     begin
         if Value = '' then
