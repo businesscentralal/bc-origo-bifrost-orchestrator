@@ -447,6 +447,34 @@ codeunit 96469 "Transform Verify Tests ori"
         Assert.IsTrue(Overview.Contains('The format is a .NET format string, such as `0.00` or `dd.MM.yyyy`. It is not a Business Central format such as `<Day,2>.<Month,2>.<Year4>`. The culture is a .NET culture name, such as `is-IS`.'), 'Help says it first and plainly');
     end;
 
+    [Test]
+    procedure Scenario_445_DeleteDisabledKeepsAReferencedCultureStep()
+    var
+        Playbook: Record "Playbook ori";
+        Step: Record "Playbook Step ori";
+        LaterStep: Record "Playbook Step ori";
+        Mapping: Record "Playbook Transform ori";
+        ErrorText: Text;
+    begin
+        NewStep(Step);
+        AddOperands(Step, 10000, 'locale', 'a', "Transform Operation ori"::Copy, '', '');
+        LaterStep := Step;
+        LaterStep."Step No." := 20;
+        LaterStep.Insert(true);
+        AddOperands(LaterStep, 10000, 'text', 'a', "Transform Operation ori"::"Format Number", '0.00', '@10.locale');
+        Step.Disabled := true;
+        Step.Modify(true);
+        Playbook.Get(Step."Playbook Code");
+        // Persist the fixture: the expected error rolls the transaction back.
+        Commit();
+        asserterror Playbook.DeleteDisabledSteps();
+        ErrorText := GetLastErrorText();
+        Assert.IsTrue(ErrorText.Contains(Mapping.FieldCaption("Argument 2")), 'The culture reference is named: ' + ErrorText);
+        Assert.IsTrue(Step.Get(Step."Playbook Code", 10), 'The step is kept');
+        Lib.Cleanup(Step."Playbook Code");
+        Commit();
+    end;
+
     [ModalPageHandler]
     procedure ChooseCultureHandler(var Cultures: TestPage "Transform Cultures ori")
     begin
