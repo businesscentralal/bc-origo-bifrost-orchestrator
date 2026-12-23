@@ -207,6 +207,7 @@ codeunit 10035554 "Playbook Effect Guard ori"
                     CheckFlaggedStep(Step, Problems);
         CheckGroupRules(FirstStep, Problems);
         CheckRowValueReads(FirstStep."Playbook Code", Problems);
+        CheckOdbcImportRules(FirstStep."Playbook Code", Problems);
         // Informational notes never refuse a run.
         for Index := Problems.Count() - 1 downto 0 do begin
             Problems.Get(Index, Problem);
@@ -252,6 +253,7 @@ codeunit 10035554 "Playbook Effect Guard ori"
         Problem: JsonToken;
     begin
         CheckRowValueReads(PlaybookCode, Problems);
+        CheckOdbcImportRules(PlaybookCode, Problems);
         foreach Problem in Problems do begin
             ProblemStep.Get(PlaybookCode, GetInt(Problem, 'stepNo'));
             Verify.AddFinding(Findings, GetText(Problem, 'severity'), GetInt(Problem, 'stepNo'), GetText(Problem, 'code'),
@@ -322,6 +324,9 @@ codeunit 10035554 "Playbook Effect Guard ori"
         Codes.Add(EntryNotDeletedCodeTok);
         Codes.Add(PreviewEnqueueCodeTok);
         Codes.Add(RowValueReadCodeTok);
+        Codes.Add(OdbcNotStagedCodeTok);
+        Codes.Add(OdbcNoTruncationGateCodeTok);
+        Codes.Add(OdbcPagedCodeTok);
         Codes.Add(RouteTargetInvalidCodeTok);
         Codes.Add(RouteOverlapCodeTok);
         exit(Codes);
@@ -789,18 +794,12 @@ codeunit 10035554 "Playbook Effect Guard ori"
         Request: JsonObject;
         Value: Text;
         TypeName: Text;
-        HasExchCopy: Boolean;
     begin
+        if not HasDataExchCopyRun(PlaybookCode) then
+            exit;
         Step.SetRange("Playbook Code", PlaybookCode);
         Step.SetRange(Disabled, false);
         Step.SetRange("Step Kind", Step."Step Kind"::Message);
-        if Step.FindSet() then
-            repeat
-                if IsDataExchCopyRun(Step) then
-                    HasExchCopy := true;
-            until (Step.Next() = 0) or HasExchCopy;
-        if not HasExchCopy then
-            exit;
         Step.FindSet();
         repeat
             TypeName := TypeNameOf(Step."Message Type");
@@ -816,6 +815,141 @@ codeunit 10035554 "Playbook Effect Guard ori"
                                 if (Value.ToLower() = 'data exch. field') or (Value = '1221') then
                                     AddProblem(Problems, Step."Step No.", RowValueReadCodeTok, StrSubstNo(RowValueReadMsg, Step."Step No.", TypeName), StrSubstNo(RowValueReadNextTxt, Step."Step No."));
         until Step.Next() = 0;
+    end;
+
+    /// <summary>True when an enabled step of the playbook is a Copy Run on a Data Exchange mapping.</summary>
+    local procedure HasDataExchCopyRun(PlaybookCode: Code[20]): Boolean
+    var
+        Step: Record "Playbook Step ori";
+    begin
+        Step.SetRange("Playbook Code", PlaybookCode);
+        Step.SetRange(Disabled, false);
+        Step.SetRange("Step Kind", Step."Step Kind"::Message);
+        Step.SetRange("Message Type", "Message Type ori"::"Orchestrator.CopyMapping.Run");
+        if Step.FindSet() then
+            repeat
+                if IsDataExchCopyRun(Step) then
+                    exit(true);
+            until Step.Next() = 0;
+        exit(false);
+    end;
+
+    // ---- ODBC import (issue #359): the query result goes to Blob Staging, a truncated result never reaches the import, and the query is not paged ----
+
+    /// <summary>True when the type is ODBC.Query.Run (provided by the ODBC app, matched by name).</summary>
+    local procedure IsOdbcQueryRun(MessageType: Enum "Message Type ori"): Boolean
+    begin
+        exit(TypeNameOf(MessageType).StartsWith('ODBC.Query.Run'));
+    end;
+
+    /// <summary>
+    /// Only for a playbook with a Copy Run on a Data Exchange mapping: every enabled ODBC.Query.Run stages its output and is outside a paged block,
+    /// and the one whose stagingId an import reads has a gate on a truncated result. A value built at run time is informational.
+    /// </summary>
+    local procedure CheckOdbcImportRules(PlaybookCode: Code[20]; var Problems: JsonArray)
+    var
+        Step: Record "Playbook Step ori";
+        Producers: List of [Integer];
+        Raw: Text;
+    begin
+        if not HasDataExchCopyRun(PlaybookCode) then
+            exit;
+        GetImportStagingSteps(PlaybookCode, Producers);
+        Step.SetRange("Playbook Code", PlaybookCode);
+        Step.SetRange(Disabled, false);
+        Step.SetRange("Step Kind", Step."Step Kind"::Message);
+        if Step.FindSet() then
+            repeat
+                if IsOdbcQueryRun(Step."Message Type") then begin
+                    Raw := GetRawRequestValue(Step, 'output');
+                    if Raw <> '"staged"' then
+                        if Raw.Contains('@') then
+                            AddInfo(Problems, Step."Step No.", ModeUnresolvedCodeTok, StrSubstNo(OdbcUnresolvedMsg, Step."Step No.", 'output'), StrSubstNo(OdbcNotStagedNextTxt, Step."Step No."))
+                        else
+                            AddProblem(Problems, Step."Step No.", OdbcNotStagedCodeTok, StrSubstNo(OdbcNotStagedMsg, Step."Step No."), StrSubstNo(OdbcNotStagedNextTxt, Step."Step No."));
+                    if Producers.Contains(Step."Step No.") then
+                        CheckOdbcTruncationGate(Step, Problems);
+                    if IsInPagedBlock(Step) then
+                        AddProblem(Problems, Step."Step No.", OdbcPagedCodeTok, StrSubstNo(OdbcPagedMsg, Step."Step No."), StrSubstNo(OdbcPagedNextTxt, Step."Step No."));
+                end;
+            until Step.Next() = 0;
+    end;
+
+    /// <summary>The gate is failOnTruncate true in the request, or truncated Equals false in every OR group of the Success conditions.</summary>
+    local procedure CheckOdbcTruncationGate(Step: Record "Playbook Step ori"; var Problems: JsonArray)
+    var
+        Raw: Text;
+    begin
+        Raw := GetRawRequestValue(Step, 'failOnTruncate');
+        if (Raw = 'true') or HasNotTruncatedCondition(Step) then
+            exit;
+        if Raw.Contains('@') then
+            AddInfo(Problems, Step."Step No.", ModeUnresolvedCodeTok, StrSubstNo(OdbcUnresolvedMsg, Step."Step No.", 'failOnTruncate'), StrSubstNo(OdbcNoTruncationGateNextTxt, Step."Step No."))
+        else
+            AddProblem(Problems, Step."Step No.", OdbcNoTruncationGateCodeTok, StrSubstNo(OdbcNoTruncationGateMsg, Step."Step No."), StrSubstNo(OdbcNoTruncationGateNextTxt, Step."Step No."));
+    end;
+
+    /// <summary>True when every group of the step's Success conditions holds truncated Equals false: the groups are ORed, so one group without it lets a truncated result through.</summary>
+    local procedure HasNotTruncatedCondition(Step: Record "Playbook Step ori"): Boolean
+    var
+        Condition: Record "Playbook Condition ori";
+        CurrentGroup: Integer;
+        GroupHasGate: Boolean;
+    begin
+        Condition.FilterForStep(Step."Playbook Code", Step."Step No.", "Playbook Cond. Type ori"::Success);
+        if not Condition.FindSet() then
+            exit(false);
+        CurrentGroup := Condition."Group No.";
+        repeat
+            if Condition."Group No." <> CurrentGroup then begin
+                if not GroupHasGate then
+                    exit(false);
+                CurrentGroup := Condition."Group No.";
+                GroupHasGate := false;
+            end;
+            if (Condition.Path = 'truncated') and (Condition.Operator = Condition.Operator::Equals) and (Condition."Value" = 'false') then
+                GroupHasGate := true;
+        until Condition.Next() = 0;
+        exit(GroupHasGate);
+    end;
+
+    /// <summary>The steps whose response an enabled DataExchange.Import.* step reads its stagingId from.</summary>
+    local procedure GetImportStagingSteps(PlaybookCode: Code[20]; var Producers: List of [Integer])
+    var
+        Step: Record "Playbook Step ori";
+        Request: JsonObject;
+        Value: Text;
+        ProducerNo: Integer;
+    begin
+        Step.SetRange("Playbook Code", PlaybookCode);
+        Step.SetRange(Disabled, false);
+        Step.SetRange("Step Kind", Step."Step Kind"::Message);
+        if Step.FindSet() then
+            repeat
+                if IsDataExchangeImport(Step."Message Type") then begin
+                    Clear(Request);
+                    if ReadRequest(Step, Request) then
+                        if GetRequestValue(Request, 'stagingId', Value) then begin
+                            ProducerNo := ReferencedStepNo(Value);
+                            if (ProducerNo <> 0) and not Producers.Contains(ProducerNo) then
+                                Producers.Add(ProducerNo);
+                        end;
+                end;
+            until Step.Next() = 0;
+    end;
+
+    /// <summary>The JSON text of one request value, so a string and a boolean stay apart; empty when it is absent. A template that is not a JSON object as it stands is returned whole.</summary>
+    local procedure GetRawRequestValue(Step: Record "Playbook Step ori"; Name: Text): Text
+    var
+        Request: JsonObject;
+        Token: JsonToken;
+        Raw: Text;
+    begin
+        if not ReadRequest(Step, Request) then
+            exit(Step.GetRequestTemplate());
+        if Request.Get(Name, Token) then
+            Token.WriteTo(Raw);
+        exit(Raw);
     end;
 
     /// <summary>Reads the table of a Data.Records.Get request from whichever supported key is present: tableName, tableNumber, tableId or table.</summary>
@@ -950,6 +1084,16 @@ codeunit 10035554 "Playbook Effect Guard ori"
         RowValueReadMsg: Label 'Step %1 runs %2, which returns imported row values. Playbook workspace and step log store responses, so the values would be persisted.', Comment = '%1 = step no, %2 = message type, is-IS=Skref %1 keyrir %2, sem skilar innfluttum línugildum. Vinnusvæði og skrefaskrá geyma svör, svo gildin yrðu varðveitt.';
         RowValueUnresolvedMsg: Label 'Step %1: the table of Data.Records.Get is built at run time, so Verify cannot tell if it reads Data Exch. Field row values.', Comment = '%1 = step no, is-IS=Skref %1: tafla Data.Records.Get er byggð upp við keyrslu, svo Verify getur ekki sagt hvort það les línugildi úr Data Exch. Field.';
         RowValueReadNextTxt: Label 'Step %1: remove the step. Read counts from the import and the Copy Run response instead.', Comment = '%1 = step no, is-IS=Skref %1: fjarlægðu skrefið. Lestu fjölda úr svari innlestrar og Copy Run í staðinn.';
+        OdbcNotStagedCodeTok: Label 'CommitGroupOdbcNotStaged', Locked = true;
+        OdbcNoTruncationGateCodeTok: Label 'CommitGroupOdbcNoTruncationGate', Locked = true;
+        OdbcPagedCodeTok: Label 'CommitGroupOdbcPaged', Locked = true;
+        OdbcNotStagedMsg: Label 'Step %1 runs ODBC.Query.Run without output staged, so the response returns the rows. Playbook workspace and step log store responses, so the values would be persisted.', Comment = '%1 = step no, is-IS=Skref %1 keyrir ODBC.Query.Run án output staged, svo svarið skilar línunum. Vinnusvæði og skrefaskrá geyma svör, svo gildin yrðu varðveitt.';
+        OdbcNotStagedNextTxt: Label 'Step %1: set output to staged and pass the stagingId to the import step.', Comment = '%1 = step no, is-IS=Skref %1: stilltu output á staged og sendu stagingId í innlestrarskrefið.';
+        OdbcNoTruncationGateMsg: Label 'Step %1: the import reads the result of ODBC.Query.Run, but nothing stops a truncated result. A partial import would look complete.', Comment = '%1 = step no, is-IS=Skref %1: innlesturinn les niðurstöðu ODBC.Query.Run en ekkert stöðvar stytta niðurstöðu. Innlestur að hluta liti út eins og hann væri heill.';
+        OdbcNoTruncationGateNextTxt: Label 'Step %1: set failOnTruncate to true, or add the Success condition truncated Equals false to every condition group.', Comment = '%1 = step no, is-IS=Skref %1: stilltu failOnTruncate á true eða bættu árangursskilyrðinu truncated Equals false við hvern skilyrðahóp.';
+        OdbcPagedMsg: Label 'Step %1 runs ODBC.Query.Run inside a paged block. The query cannot page, so every page would read the same rows.', Comment = '%1 = step no, is-IS=Skref %1 keyrir ODBC.Query.Run innan síðaðrar blokkar. Fyrirspurnin styður ekki síðuskiptingu, svo hver síða læsi sömu línurnar.';
+        OdbcPagedNextTxt: Label 'Move step %1 out of the paged block. Narrow the SELECT when the result is too large for one call.', Comment = '%1 = step no, is-IS=Færðu skref %1 út úr síðuðu blokkinni. Þrengdu SELECT-setninguna ef niðurstaðan er of stór fyrir eitt kall.';
+        OdbcUnresolvedMsg: Label 'Step %1: %2 of ODBC.Query.Run is built at run time, so Verify cannot tell its value.', Comment = '%1 = step no, %2 = request parameter, is-IS=Skref %1: %2 í ODBC.Query.Run er byggt upp við keyrslu, svo Verify getur ekki sagt til um gildið.';
         NotMessageCodeTok: Label 'CommitGroupNotMessage', Locked = true;
         LastStepCodeTok: Label 'CommitGroupLastStep', Locked = true;
         ExplicitNextStepCodeTok: Label 'CommitGroupExplicitNextStep', Locked = true;

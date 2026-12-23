@@ -1,0 +1,6 @@
+{
+  "source": "YOUR-ODBC-SOURCE",
+  "sql": "SELECT YOUR_TEXT_COLUMN FROM YOUR_VIEW ORDER BY YOUR_KEY",
+  "dataExchDefCode": "YOUR-CSV-DEF",
+  "copyMappingCode": "YOUR-OPEN-MAPPING"
+}
