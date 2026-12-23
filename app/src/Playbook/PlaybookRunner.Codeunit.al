@@ -24,6 +24,7 @@ codeunit 10035547 "Playbook Runner ori"
         PreviewCountMgt: Codeunit "Playbook Preview Count ori";
         CommitGroup: Codeunit "Playbook Effect Guard ori";
         CopyDeletes: Codeunit "Copy Delete Registry ori";
+        HeaderStamp: Codeunit "Playbook Header Stamp ori";
         PlaybookNotFoundErr: Label 'Playbook %1 not found.', Comment = '%1 = playbook code, is-IS=Keðja %1 fannst ekki.';
         StepNotFoundErr: Label 'Step %1 not found in playbook %2.', Comment = '%1 = step no, %2 = playbook code, is-IS=Skref %1 fannst ekki í keðju %2.';
         MaxIterationsErr: Label 'Step %1 exceeded max iterations (%2).', Comment = '%1 = step no, %2 = max, is-IS=Skref %1 fór yfir hámarksfjölda ítrana (%2).';
@@ -49,6 +50,9 @@ codeunit 10035547 "Playbook Runner ori"
         GroupIterationNo: Integer;
         GroupCurrentIndex: Integer;
         GroupIsIterated: Boolean;
+        SavedInstanceId: Guid;
+        InstanceSaved: Boolean;
+        AnyStepDispatched: Boolean;
         QueuedRun: Boolean;
         QueuedPlaybookCode: Code[20];
         QueuedInitialRequest: Text;
@@ -227,12 +231,15 @@ codeunit 10035547 "Playbook Runner ori"
 
         Workspace.Reset();
         StoreInitialRequest(InitialRequestText);
+        InstanceSaved := false;
+        AnyStepDispatched := false;
         InstanceId := LogMgt.CreateInstance(PlaybookCode, InitialRequestText);
         RunStartTime := CurrentDateTime();
         StepsExecuted := 0;
         StepsFailed := 0;
         ItemsProcessed := 0;
-        UpdateLastRun(PlaybookCode, InstanceId, "Playbook Inst. Status ori"::Running);
+        SaveInstance(PlaybookCode, InstanceId);
+        OnAfterInstanceSaved(PlaybookCode, InstanceId);
         Workspace.BeginRun(PlaybookCode, Playbook.Description, InstanceId);
 
         // Find first step
@@ -240,7 +247,7 @@ codeunit 10035547 "Playbook Runner ori"
         PlaybookStep.SetCurrentKey("Playbook Code", "Step No.");
         if not PlaybookStep.FindFirst() then begin
             LogMgt.CompleteInstance(InstanceId, "Playbook Inst. Status ori"::Completed, 0, 0, 0, '');
-            UpdateLastRun(PlaybookCode, InstanceId, "Playbook Inst. Status ori"::Completed);
+            HeaderStamp.StampAndCommit(PlaybookCode);
             exit;
         end;
 
@@ -287,14 +294,15 @@ codeunit 10035547 "Playbook Runner ori"
                 end;
         end;
 
+        OnBeforeCompleteRun(PlaybookCode, InstanceId);
         Workspace.CompleteRun(CurrentDateTime() - RunStartTime);
         PlaybookFailed := Workspace.RunFailed();
         if PlaybookFailed then begin
             LogMgt.CompleteInstance(InstanceId, "Playbook Inst. Status ori"::Failed, StepsExecuted, StepsFailed, ItemsProcessed, BuildRunErrorText(InstanceId));
-            UpdateLastRun(PlaybookCode, InstanceId, "Playbook Inst. Status ori"::Failed);
+            HeaderStamp.StampAndCommit(PlaybookCode);
         end else begin
             LogMgt.CompleteInstance(InstanceId, "Playbook Inst. Status ori"::Completed, StepsExecuted, StepsFailed, ItemsProcessed, '');
-            UpdateLastRun(PlaybookCode, InstanceId, "Playbook Inst. Status ori"::Completed);
+            HeaderStamp.StampAndCommit(PlaybookCode);
         end;
 
         TextToBigText(LastResponseText, FinalResponse);
@@ -326,12 +334,15 @@ codeunit 10035547 "Playbook Runner ori"
 
         Workspace.Reset();
         StoreInitialRequest(InitialRequestText);
+        InstanceSaved := false;
+        AnyStepDispatched := false;
         InstanceId := LogMgt.CreateInstance(PlaybookCode, InitialRequestText);
         RunStartTime := CurrentDateTime();
         StepsExecuted := 0;
         StepsFailed := 0;
         ItemsProcessed := 0;
-        UpdateLastRun(PlaybookCode, InstanceId, "Playbook Inst. Status ori"::Running);
+        SaveInstance(PlaybookCode, InstanceId);
+        OnAfterInstanceSaved(PlaybookCode, InstanceId);
         Workspace.BeginRun(PlaybookCode, Playbook.Description, InstanceId);
 
         NextStepNo := StartStepNo;
@@ -376,14 +387,15 @@ codeunit 10035547 "Playbook Runner ori"
                 end;
         end;
 
+        OnBeforeCompleteRun(PlaybookCode, InstanceId);
         Workspace.CompleteRun(CurrentDateTime() - RunStartTime);
         PlaybookFailed := Workspace.RunFailed();
         if PlaybookFailed then begin
             LogMgt.CompleteInstance(InstanceId, "Playbook Inst. Status ori"::Failed, StepsExecuted, StepsFailed, ItemsProcessed, BuildRunErrorText(InstanceId));
-            UpdateLastRun(PlaybookCode, InstanceId, "Playbook Inst. Status ori"::Failed);
+            HeaderStamp.StampAndCommit(PlaybookCode);
         end else begin
             LogMgt.CompleteInstance(InstanceId, "Playbook Inst. Status ori"::Completed, StepsExecuted, StepsFailed, ItemsProcessed, '');
-            UpdateLastRun(PlaybookCode, InstanceId, "Playbook Inst. Status ori"::Completed);
+            HeaderStamp.StampAndCommit(PlaybookCode);
         end;
 
         TextToBigText(LastResponseText, FinalResponse);
@@ -402,8 +414,7 @@ codeunit 10035547 "Playbook Runner ori"
         ErrorText := StrSubstNo(StepNotFoundErr, MissingStepNo, PlaybookCode);
         Workspace.CompleteRun(CurrentDateTime() - RunStartTime);
         LogMgt.CompleteInstance(InstanceId, "Playbook Inst. Status ori"::Failed, StepsExecuted, StepsFailed, ItemsProcessed, ErrorText);
-        UpdateLastRun(PlaybookCode, InstanceId, "Playbook Inst. Status ori"::Failed);
-        Commit();
+        HeaderStamp.StampAndCommit(PlaybookCode);
         Error(ErrorText);
     end;
 
@@ -415,8 +426,7 @@ codeunit 10035547 "Playbook Runner ori"
     begin
         Workspace.CompleteRun(CurrentDateTime() - RunStartTime);
         LogMgt.CompleteInstance(InstanceId, "Playbook Inst. Status ori"::Failed, StepsExecuted, StepsFailed, ItemsProcessed, RefusalText);
-        UpdateLastRun(PlaybookCode, InstanceId, "Playbook Inst. Status ori"::Failed);
-        Commit();
+        HeaderStamp.StampAndCommit(PlaybookCode);
         Error(RefusalText);
     end;
 
@@ -525,6 +535,7 @@ codeunit 10035547 "Playbook Runner ori"
         Commit();
         GroupExec.SetupGroupItem(PlaybookCode, Members, IterationNo, IsIterated, InitialRequestText);
         CopyDeletes.BeginGroup();
+        AnyStepDispatched := true;
         Ok := GroupExec.Run();
         // Single-instance invocation overrides must not survive a failed member's rollback.
         Engine.SetAtomicOverride(false, false);
@@ -625,21 +636,45 @@ codeunit 10035547 "Playbook Runner ori"
     end;
 
     /// <summary>
-    /// Stamps the playbook header with the run it just started or finished, so the header shows
-    /// the outcome of every run type (Run Now, Playbook.Run, Playbook.Enqueue and scheduled runs
-    /// all end up here). The status is Running while the run is in flight; a run that is
-    /// abandoned mid-flight therefore never leaves the header at Completed.
+    /// Commits the new instance row, then stamps the header for the start of the run (Playbook Header Stamp ori).
+    /// The header is never written in a transaction that also holds the run's own rows.
     /// </summary>
-    local procedure UpdateLastRun(PlaybookCode: Code[20]; InstanceId: Guid; RunStatus: Enum "Playbook Inst. Status ori")
-    var
-        Playbook: Record "Playbook ori";
+    local procedure SaveInstance(PlaybookCode: Code[20]; InstanceId: Guid)
     begin
-        if not Playbook.Get(PlaybookCode) then
-            exit;
-        Playbook."Last Run Instance ID" := InstanceId;
-        Playbook."Last Run Status" := RunStatus;
-        Playbook."Last Run At" := CurrentDateTime();
-        Playbook.Modify();
+        Commit();
+        SavedInstanceId := InstanceId;
+        InstanceSaved := true;
+        HeaderStamp.StampAndCommit(PlaybookCode);
+    end;
+
+    /// <summary>True when the instance row of the last Run was saved.</summary>
+    procedure IsInstanceSaved(): Boolean
+    begin
+        exit(InstanceSaved);
+    end;
+
+    /// <summary>The instance of the last Run whose row was saved.</summary>
+    procedure GetSavedInstanceId(): Guid
+    begin
+        exit(SavedInstanceId);
+    end;
+
+    /// <summary>True from the moment the last Run dispatched its first step.</summary>
+    procedure IsAnyStepDispatched(): Boolean
+    begin
+        exit(AnyStepDispatched);
+    end;
+
+    /// <summary>Raised when the instance row is saved and the header stamped, before the first step.</summary>
+    [InternalEvent(false)]
+    local procedure OnAfterInstanceSaved(PlaybookCode: Code[20]; InstanceId: Guid)
+    begin
+    end;
+
+    /// <summary>Raised when the steps are done, before the instance is closed.</summary>
+    [InternalEvent(false)]
+    local procedure OnBeforeCompleteRun(PlaybookCode: Code[20]; InstanceId: Guid)
+    begin
     end;
 
     local procedure ExecutePagedBlock(PagedStep: Record "Playbook Step ori"; InstanceId: Guid; InitialRequestText: Text; var ResponseStore: Dictionary of [Integer, JsonObject]; var StepSuccess: Boolean; var StepsExecuted: Integer; var StepsFailed: Integer; var ItemsProcessed: Integer; var LastResponseText: Text)
@@ -692,6 +727,8 @@ codeunit 10035547 "Playbook Runner ori"
 
             // Execute the paged data step directly (not through ExecuteStep to control logging)
             StartTime := CurrentDateTime();
+            if PageSuccess then
+                AnyStepDispatched := true;
             if PageSuccess then
                 if PreviewMode then
                     PreviewCountMgt.Run(PagedStep, PagedRequestText, PageResponseText, PageSuccess, PageErrorText, ConfirmationNote)
@@ -1138,6 +1175,7 @@ codeunit 10035547 "Playbook Runner ori"
         PreviewCount: Codeunit "Playbook Preview Count ori";
     begin
         ConfirmationNote := '';
+        AnyStepDispatched := true;
         case Step."Step Kind" of
             Step."Step Kind"::Transform:
                 Success := Transform.Execute(Step, Input, ResponseText, ErrorText);
