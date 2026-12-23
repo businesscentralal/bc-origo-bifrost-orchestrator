@@ -1,5 +1,8 @@
 # Changelog
 
+## Unreleased — #456 (Copy Table never writes to the ODBC write tables)
+- The built-in Copy Table deny list has six new entries by table ID: 73741260 (ODBC write gate), 73741261 (Write Mapping), 73741262 (Write Mapping Field), 73741263 (Write Run), 73741264 (Write Batch) and 73741265 (Write Batch Record). They cannot be a copy target or a source with Delete Source After Copy, with setup mode off or on, and also when Bifrost ODBC is not installed. All other ODBC tables are unchanged.
+- No dependency on Bifrost ODBC. Tests extend 96474 and 96475; no new object IDs, message types, permissions or help text.
 ## Unreleased — #445 (Playbook Transform: write a number or a date as text)
 - `Transform Operation ori`: new values 13 Format Number and 14 Format Date, through codeunit Type Helper. Argument 1 is a .NET format string, Argument 2 a .NET culture name or an `@` reference to a culture name or a language code. No new fields; existing playbooks, exports and imports are unchanged.
 - The culture never comes from the user or the session; empty is neutral. A date with time is written in UTC. Formats that .NET would misread without an error are refused in the run, by Verify (`TransformFormatInvalid`, `TransformLocaleInvalid`) and on the page.
@@ -27,6 +30,9 @@
 
 ## Research — #433 (event framework prototype)
 - Record the seven design answers, bilingual restrictive-permission results, timing observations, source snapshots and explicit licence/runtime limits in `docs/research/events-433/`. No product AL change and no new product object IDs. The two throwaway tenant apps and their data were removed.
+## Unreleased — #425 (two simultaneous runs of one playbook deadlocked)
+- The playbook header is no longer written in the run's own transaction: new codeunit 10035497 `Playbook Header Stamp ori` locks the header and writes Last Run Instance ID, Status and At from the newest started instance (highest ID on a tie; Last Run At is its Completed At, or Started At while it runs). Run Now and closing abandoned runs follow the same rule.
+- `Orchestrator.Playbook.Run`: a deadlock, lock timeout or record-changed error outside a step is answered with status `Error`, `error`, `instanceId`, `playbookCode`, `playbookStatus` and `anyStepExecuted`, and the instance is closed as Failed. New codeunit 10035498 `Playbook Run Scope ori`. No step is run again.
 
 ## Unreleased — #419 (repeatable Orchestrator unit-test fixtures)
 - Test-only: codeunit 96411 uses generated template and scheduler keys, exact owned-row cleanup, and restored setup state. Foreign legacy templates and unrelated jobs survive reruns.
@@ -45,6 +51,15 @@
 - The table-source batch loader and the field rule loop, which stop early, read in bounded pages (`Find('-')`); `GetRecRefWithFilters` positions with `FindFirst`. No message type contract change, no new object IDs.
 ## Unreleased — #417 (field restriction tests dispatch Help.Fields.Get)
 - Test-only: `Sched Field Restrict Tests ori` (96405) runs `Help.Fields.Get` through Foundation's dispatcher (`Orch Dispatch Helper ori`) instead of calling the implementation directly, which the Foundation licence guard refuses. Assertions unchanged; no product change, no new object IDs.
+## Unreleased — #404 (Foundation HTTP requirement)
+- Orchestrator registration (codeunit 10035607) uses Foundation's explicit `HttpRequired = true` overload because TelegramSend calls the Telegram Bot API.
+- Registry regressions in existing test codeunit 96423 verify `Http Required` in 1033 and 1039. No new object IDs; no docs impact. Foundation dependency already is 28.0.26.0; install and HTTP wizard behavior are unchanged.
+- CI now probes core-main build `1.0.23.993`, which contains the `HttpRequired` overload; it replaces `1.0.23.952` from #364.
+## Unreleased — #420 Part 1 (test session recovery)
+- Recover transport drops with durable completed-codeunit checkpoints and one two-retry budget across both isolation groups and all recovery phases. Preserve genuine partial results and fail on AL failures, unknown progress, exhausted retries or missing/duplicate source tests.
+- Guard the adapter against the verified BcContainerHelper 6.1.21 source; preserve caller/helper timeout settings. Port offline recovery tests. No AL object IDs or product behavior changed; the 96476 split remains Part 2.
+- A failed or skipped test in the first isolation group no longer stops the second group: a group that ran to its end is reported as not passed, its results are kept, and the remaining recovery budget is withdrawn. A connection drop after a failure, and an unknown or incomplete result, still stop the job.
+- Preserve typed timestamps in the genuine-helper test fixture so the recovery assertions also run under Icelandic culture.
 
 ## Unreleased — #407 (Copy Table: FlowFields as source fields)
 - A FlowField may be a source field of a Copy Table rule (Copy Field Mapping lookup and validation, rule policy `R1-field`); a FlowField as destination is still refused. No new object IDs.

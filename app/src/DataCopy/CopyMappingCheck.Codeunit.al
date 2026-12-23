@@ -172,6 +172,13 @@ codeunit 10035565 "Copy Mapping Check ori"
         DeniedTables.Add(10036381); // Treasury Reverse Gate ori
         DeniedTables.Add(10036383); // Card Charge Gate ori
         DeniedTables.Add(10036384); // Card Token Gate ori
+        // ODBC write mapping: the write gate, the released mapping and its audit trail (ruling 7994613696).
+        DeniedTables.Add(73741260); // ODBC write gate
+        DeniedTables.Add(73741261); // ODBC Write Mapping
+        DeniedTables.Add(73741262); // ODBC Write Mapping Field
+        DeniedTables.Add(73741263); // ODBC Write Run
+        DeniedTables.Add(73741264); // ODBC Write Batch
+        DeniedTables.Add(73741265); // ODBC Write Batch Record
         // DocEx main stores secrets in Foundation; its setup and credential-ID tables remain writable.
         if DeniedTables.Contains(TableNo) then
             exit(true);
