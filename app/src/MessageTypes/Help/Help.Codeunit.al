@@ -942,6 +942,12 @@ codeunit 10035576 "Help ori"
         FindingFix17Lbl: Label 'Take the step out of the group', Comment = 'is-IS=Taktu skrefið úr hópnum';
         FindingMeaning18Lbl: Label 'In a playbook with a Data Exchange Copy Run a step reads row values: `DataExchange.Entry.Get`, or `Data.Records.Get` of `Data Exch. Field` (by name or table number)', Comment = 'is-IS=Í verkáætlun með Data Exchange Copy Run les skref línugildi: `DataExchange.Entry.Get`, eða `Data.Records.Get` á `Data Exch. Field` (með nafni eða töflunúmeri)';
         FindingFix18Lbl: Label 'Remove the step; read counts from the responses', Comment = 'is-IS=Fjarlægðu skrefið; lestu fjölda úr svörunum';
+        FindingMeaning19Lbl: Label 'In a playbook with a Data Exchange Copy Run, `ODBC.Query.Run` has no literal `output` `staged`, so the response would return the rows', Locked = true;
+        FindingFix19Lbl: Label 'Set `output` to `staged` and pass `stagingId` to the import', Locked = true;
+        FindingMeaning20Lbl: Label 'An import reads the `stagingId` of `ODBC.Query.Run`, but nothing stops a truncated result', Locked = true;
+        FindingFix20Lbl: Label 'Set `failOnTruncate` true, or add the Success condition `truncated` Equals `false` to every condition group', Locked = true;
+        FindingMeaning21Lbl: Label 'In a playbook with a Data Exchange Copy Run, `ODBC.Query.Run` is inside a paged block; it cannot page', Locked = true;
+        FindingFix21Lbl: Label 'Move the step out of the block; narrow the SELECT', Locked = true;
     begin
         O.AppendLine('## Commit After Step');
         O.AppendLine('');
@@ -1047,12 +1053,15 @@ codeunit 10035576 "Help ori"
         O.AppendLine('| `' + CommitGroup.FindingCodes().Get(10) + '` | The group has more than one external-effect step | Keep one, and make it the last member |');
         O.AppendLine('| `' + CommitGroup.FindingCodes().Get(11) + '` | A `DataExchange.Import.*` member sends `process` true | Send `process` false or leave it out |');
         O.AppendLine('| `' + CommitGroup.FindingCodes().Get(12) + '` | `Orchestrator.CopyMapping.Run` in the group is not atomic | Set `atomic` true on the request or the mapping, or use a Data Exchange source |');
-        O.AppendLine('| `' + CommitGroup.FindingCodes().Get(13) + '` | Informational (severity info, never blocking): `process` or the Copy Run mode is built at run time and Verify cannot tell | The run refuses `process` true and a non-atomic Copy Run before it writes |');
+        O.AppendLine('| `' + CommitGroup.FindingCodes().Get(13) + '` | Informational (severity info, never blocking): `process`, the Copy Run mode, or `output` or `failOnTruncate` of `ODBC.Query.Run` is built at run time and Verify cannot tell | The run refuses `process` true and a non-atomic Copy Run before it writes |');
         O.AppendLine('| `' + CommitGroup.FindingCodes().Get(14) + '` | ' + FindingMeaning14Lbl + ' | ' + FindingFix14Lbl + ' |');
         O.AppendLine('| `' + CommitGroup.FindingCodes().Get(15) + '` | ' + FindingMeaning15Lbl + ' | ' + FindingFix15Lbl + ' |');
         O.AppendLine('| `' + CommitGroup.FindingCodes().Get(16) + '` | ' + FindingMeaning16Lbl + ' | ' + FindingFix16Lbl + ' |');
         O.AppendLine('| `' + CommitGroup.FindingCodes().Get(17) + '` | ' + FindingMeaning17Lbl + ' | ' + FindingFix17Lbl + ' |');
         O.AppendLine('| `' + CommitGroup.FindingCodes().Get(18) + '` | ' + FindingMeaning18Lbl + ' | ' + FindingFix18Lbl + ' |');
+        O.AppendLine('| `' + CommitGroup.FindingCodes().Get(19) + '` | ' + FindingMeaning19Lbl + ' | ' + FindingFix19Lbl + ' |');
+        O.AppendLine('| `' + CommitGroup.FindingCodes().Get(20) + '` | ' + FindingMeaning20Lbl + ' | ' + FindingFix20Lbl + ' |');
+        O.AppendLine('| `' + CommitGroup.FindingCodes().Get(21) + '` | ' + FindingMeaning21Lbl + ' | ' + FindingFix21Lbl + ' |');
         O.AppendLine('');
         O.AppendLine('### How to read the result');
         O.AppendLine('');
@@ -1581,6 +1590,7 @@ codeunit 10035576 "Help ori"
         O.AppendLine('- **forEach condition false = Cancelled** (not Failed). Does not increment StepsFailed. `Skip If Step Failed` still skips these iterations in downstream steps.');
         O.AppendLine('- **Single-step condition false = branch** — follows NextStepNo_Failure path. If that path is 0, playbook ends as Completed (not Failed).');
         O.AppendLine('- **Paged steps use the step''s Request Template** — not the playbook''s initial request. The engine injects `skip`/`take` into the template.');
+        O.AppendLine('- **Paged steps need the total** — the message type must accept `skip` and `take` and return in `noOfRecords` the total of all matching records as a whole number, not the count of the page. `Data.Records.Get` does. When `noOfRecords` is missing or is not a whole number, the page and the step fail and no downstream step runs for that page; pages read before it keep their work. `noOfRecords` = 0 is an empty result and the step completes.');
         O.AppendLine('- **Paged step failure** — if a paged step fails, the engine follows the paged step''s failure path (not the chain end step''s).');
         O.AppendLine('- **Workspace snapshot** — on step failure, the workspace JSON is saved to the step log for debugging. Download via the Step Log subpage.');
         O.AppendLine('- **Start condition false = Cancelled, success path** — the step logs `Skipped: start conditions not met`, `stepsSkipped` increments, and the run is not failed. This is the mechanism the reporting tail is built on.');
@@ -1745,7 +1755,7 @@ codeunit 10035576 "Help ori"
         O.AppendLine('| Commit After Step | CommitAfterStep | Boolean | Default true: the step commits after itself. False (Message steps only, never an `irreversible` type): commit this step''s writes together with the next enabled step, once per item; a failure rolls the item back. Leave both Next Step No. fields at 0 on a step with false. See "Commit After Step" |');
         O.AppendLine('| Max Count | MaxCount | Integer | The most a step may confirm on its own when its request sends `"expectedCount": "@preview"`. Blank otherwise |');
         O.AppendLine('| Skip If Step Failed | SkipIfStepFailed | Integer | The per-item gate: skip this iteration if the named step''s same iteration did not succeed, an answer of no included. Next Step edges are per step, not per item |');
-        O.AppendLine('| Paged | Paged | Boolean | Enable auto-paging (skip/take) |');
+        O.AppendLine('| Paged | Paged | Boolean | Enable auto-paging (skip/take). The message type must return the total of all matching records in `noOfRecords`; otherwise the step fails |');
         O.AppendLine('| Page Size | PageSize | Integer | Records per page (default 500) |');
         O.AppendLine('| Page Through Step No. | PageThroughStepNo_ | Integer | Last step in paged chain |');
         O.AppendLine('| Disabled | Disabled | Boolean | Skip this step without executing |');

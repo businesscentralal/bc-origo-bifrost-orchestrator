@@ -1,0 +1,8 @@
+{
+  "source": "@_initial.source",
+  "sql": "@_initial.sql",
+  "output": "staged",
+  "format": "raw",
+  "contentType": "csv",
+  "failOnTruncate": true
+}
