@@ -27,6 +27,8 @@ permissionset 10035538 "BIFROST PlaybAdm ori"
         codeunit "Playbook Integrity Events ori" = X,
         tabledata "Playbook Transform ori" = RIMD,
         page "Playbook Transforms ori" = X,
+        page "Transform Cultures ori" = X,
+        codeunit "Transform Format ori" = X,
         codeunit "Playbook Transform Exec ori" = X,
         codeunit "Playbook Transform Verify ori" = X,
         // The RunObject navigation check also requires Execute on the source table.
