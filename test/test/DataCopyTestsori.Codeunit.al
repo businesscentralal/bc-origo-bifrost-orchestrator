@@ -67,7 +67,10 @@ codeunit 96476 "Data Copy Tests ori"
 
     internal procedure InsertLegacyLine(MappingId: Guid; SourceFieldNo: Integer; DestinationFieldNo: Integer; TransformCode: Code[20])
     var
+        // #301: the test exercises the Pending Copy Field Mapping table (AL0432; removal #332).
+#pragma warning disable AL0432
         Legacy: Record "Copy Field Mapping ori";
+#pragma warning restore AL0432
     begin
         Legacy.Init();
         Legacy."Copy Table Mapping ID" := MappingId;
