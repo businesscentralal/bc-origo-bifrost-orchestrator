@@ -13,7 +13,7 @@ Issue #429 adds two operations, so that a playbook reads values from another tab
 
 - `Playbook Transform Exec ori` reads the list once into a dictionary per mapping. `Playbook Runner ori` holds one executor for a whole forEach step execution and calls `KeepIndexesBetweenRows`; without that call every Execute starts with an empty index.
 - An index is kept only for a list in `@_initial` or in another step, named without `@_iter`. Lists in the input row, `@_row`, `@_current`, the run status and the step's own output are indexed again for each row.
-- Internal event `OnAfterIndexLookupList` is raised once per list scan. Tests count it.
+- Internal event `OnAfterIndexLookupList` is raised once per list scan. Tests count it: one scan for 1,000 rows against 1,000 entries. The whole run, with its 1,001 step log entries, took 6 to 7 seconds as one `Orchestrator.Playbook.Run` round trip on a local Business Central 29 tenant.
 - Keys are ordinal text in a dictionary. Numbers are normalized on their digits, never through Decimal or floating point. A number written with a fraction or an exponent and more than 15 significant digits is refused, because the platform reads such a number as floating point. A longer literal that the platform has already shortened to 15 digits or fewer cannot be recognized; send such values as text.
 - No match becomes null only when `HasFallback` finds a later Default mapping in the step whose Source Path is exactly `@_row.<target>` and whose target does not overlap.
 

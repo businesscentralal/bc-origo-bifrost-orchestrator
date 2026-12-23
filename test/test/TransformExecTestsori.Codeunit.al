@@ -161,7 +161,10 @@ codeunit 96468 "Transform Exec Tests ori"
         TextValue.SetValue('not json {');
         Source := TextValue.AsToken();
         asserterror Result := Executor.ApplyOperation("Transform Operation ori"::"Parse JSON", Source, '', '');
-        Assert.ExpectedError('not valid JSON');
+        if GlobalLanguage() = 1039 then
+            Assert.ExpectedError('ekki gilt JSON')
+        else
+            Assert.ExpectedError('not valid JSON');
         TextValue.SetValue('42');
         Source := TextValue.AsToken();
         asserterror Result := Executor.ApplyOperation("Transform Operation ori"::"Parse JSON", Source, '', '');

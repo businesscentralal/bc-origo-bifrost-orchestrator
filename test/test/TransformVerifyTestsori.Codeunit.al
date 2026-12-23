@@ -79,7 +79,7 @@ codeunit 96469 "Transform Verify Tests ori"
         Verify.GetFindings(PlaybookCode, Findings);
         Assert.IsTrue(FindFinding(Findings, 'TransformMessageType', Finding), 'Expected TransformMessageType');
         Finding.AsObject().Get('nextStep', NextStepToken);
-        Assert.IsTrue(NextStepToken.AsValue().AsText().Contains('step 10'), 'The next step must name the step to clear');
+        Assert.IsTrue(NextStepToken.AsValue().AsText().Contains('step 10') or NextStepToken.AsValue().AsText().Contains('skrefi 10'), 'The next step must name the step to clear');
 
         Step.Validate("Step Kind", Step."Step Kind"::Transform);
         Step.Modify(true);

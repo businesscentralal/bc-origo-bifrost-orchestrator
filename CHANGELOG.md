@@ -6,7 +6,7 @@
 - No match is refused with step, row and value, unless a later Default mapping reads exactly `@_row.<target>`. Several matches with different values, an invalid list, an empty list for Filter Text, and a filter above 40,000 characters or 2,000 terms (about 1,000 values) are refused.
 - The list of a Lookup is read once per mapping for all rows of a step.
 - Verify checks both operations (`TransformSourceUnknown`, `TransformArgumentMissing`, `TransformArgumentInvalid`, `TransformNotAList`). Copy Plan refuses them.
-- Help.Orchestrator.Get: new section "Look up values from another table" with the runnable example `LINE-LOOKUP`. Tests extend 96436, 96468 and 96469.
+- Help.Orchestrator.Get: new section "Look up values from another table" with the runnable example `LINE-LOOKUP`. Tests extend 96436, 96468 and 96469; two older tests there now also accept the Icelandic text.
 
 ## Unreleased — #428 (Playbook Transform: calculate on JSON, default value and join lists)
 - `Transform Operation ori`: new values 5 Add, 6 Subtract, 7 Multiply, 8 Round, 9 Sum, 10 Count, 11 Default, 12 Join Lists. No new object IDs and no new fields; existing playbooks, exports and imports are unchanged.
