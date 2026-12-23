@@ -31,7 +31,7 @@ codeunit 96491 "Condition Response Msg ori" implements "Msg Interface ori", "Msg
 
     /// <summary>
     /// Returns deterministic nested validation data without calling a provider. With token_id (issue #454),
-    /// result.valid tells whether the step received the real value.
+    /// result.valid tells whether the step received the real value. token_id is not declared: Verify tests rely on the empty list.
     /// </summary>
     /// <param name="Argument">Test request and response.</param>
     procedure ExecuteBifrostTask(var Argument: Record "Message Argument ori")
@@ -64,15 +64,12 @@ codeunit 96491 "Condition Response Msg ori" implements "Msg Interface ori", "Msg
         exit(true);
     end;
 
-    /// <summary>Declares the one optional parameter of the fixture.</summary>
+    /// <summary>Declares that the fixture takes no data parameters.</summary>
     /// <param name="Parameters">Receives the fixture parameters.</param>
     /// <returns>True; no other request parameters are accepted.</returns>
     procedure GetParameters(var Parameters: JsonArray): Boolean
-    var
-        ContractMgt: Codeunit "Msg Contract Mgt ori";
     begin
         Clear(Parameters);
-        Parameters.Add(ContractMgt.Parameter('token_id', 'string', false, 'Synthetic token; result.valid is true only for the expected value.'));
         exit(true);
     end;
 

@@ -4,7 +4,7 @@
 - The list of secret names gets `token_id`, `token_response` and `authentication_token`. The rule is unchanged: a name that contains a marker matches, and case is ignored. `tokenCount`, `tokenReference` and `continuationToken` stay readable.
 - `Context` (Playbook Instance ori) and `Request Sent` (Playbook Step Log ori) are masked with the same list before they are stored. The running playbook, a new run after a failure and a queued run still get the real values. Existing log rows are not changed.
 - The whole value under a matching name is masked, also an object or an array, and arrays in arrays are walked. An object under an existing name such as `credentials` is therefore masked whole; `null` stays `null`. When nothing matches, the original text is stored unchanged.
-- `Response Received`, `Iterator Element` and `Error Text` are not masked; Help.Orchestrator.Get says so. No new message type, parameter, field or object ID. Tests extend codeunit 96456; test fixture 96491 takes an optional `token_id`.
+- `Response Received`, `Iterator Element` and `Error Text` are not masked; Help.Orchestrator.Get says so. No new message type, parameter, field or object ID. Tests extend codeunit 96456; test fixture 96491 checks a `token_id` when it gets one.
 
 ## Unreleased — #428 (Playbook Transform: calculate on JSON, default value and join lists)
 - `Transform Operation ori`: new values 5 Add, 6 Subtract, 7 Multiply, 8 Round, 9 Sum, 10 Count, 11 Default, 12 Join Lists. No new object IDs and no new fields; existing playbooks, exports and imports are unchanged.
