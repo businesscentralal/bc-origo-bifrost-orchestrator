@@ -39,6 +39,10 @@
 - The table-source batch loader and the field rule loop, which stop early, read in bounded pages (`Find('-')`); `GetRecRefWithFilters` positions with `FindFirst`. No message type contract change, no new object IDs.
 ## Unreleased — #417 (field restriction tests dispatch Help.Fields.Get)
 - Test-only: `Sched Field Restrict Tests ori` (96405) runs `Help.Fields.Get` through Foundation's dispatcher (`Orch Dispatch Helper ori`) instead of calling the implementation directly, which the Foundation licence guard refuses. Assertions unchanged; no product change, no new object IDs.
+## Unreleased — #404 (Foundation HTTP requirement)
+- Orchestrator registration (codeunit 10035607) uses Foundation's explicit `HttpRequired = true` overload because TelegramSend calls the Telegram Bot API.
+- Registry regressions in existing test codeunit 96423 verify `Http Required` in 1033 and 1039. No new object IDs; no docs impact. Foundation dependency already is 28.0.26.0; install and HTTP wizard behavior are unchanged.
+- CI now probes core-main build `1.0.23.993`, which contains the `HttpRequired` overload; it replaces `1.0.23.952` from #364.
 ## Unreleased — #420 Part 1 (test session recovery)
 - Recover transport drops with durable completed-codeunit checkpoints and one two-retry budget across both isolation groups and all recovery phases. Preserve genuine partial results and fail on AL failures, unknown progress, exhausted retries or missing/duplicate source tests.
 - Guard the adapter against the verified BcContainerHelper 6.1.21 source; preserve caller/helper timeout settings. Port offline recovery tests. No AL object IDs or product behavior changed; the 96476 split remains Part 2.
