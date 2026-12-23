@@ -11,6 +11,7 @@ codeunit 10035552 "Playbook Msg Handler ori"
     Access = Internal;
     Permissions =
         tabledata "Playbook ori" = RM,
+        tabledata "Playbook Instance ori" = R,
         tabledata "Scheduled Entry ori" = RIMD,
         tabledata "Recurring Template ori" = R,
         tabledata "JQ Parameter ori" = RIM,
@@ -25,6 +26,7 @@ codeunit 10035552 "Playbook Msg Handler ori"
         Playbook: Record "Playbook ori";
         Instance: Record "Playbook Instance ori";
         Runner: Codeunit "Playbook Runner ori";
+        RunScope: Codeunit "Playbook Run Scope ori";
         Workspace: Codeunit "Playbook Workspace ori";
         Verify: Codeunit "Playbook Verify ori";
         InitialRequest: BigText;
@@ -44,7 +46,18 @@ codeunit 10035552 "Playbook Msg Handler ori"
         if RequestJson.Get('initialRequest', InitialRequestToken) then
             InitialRequest.AddText(Format(InitialRequestToken));
 
-        Runner.Run(Playbook.Code, InitialRequest, FinalResponse, InstanceId);
+        // A lock error that stops the run outside a step is answered with the instance, not raised (#425).
+        Commit();
+        if Database.IsInWriteTransaction() then
+            Runner.Run(Playbook.Code, InitialRequest, FinalResponse, InstanceId)
+        else begin
+            RunScope.SetRun(Playbook.Code, InitialRequest);
+            if not RunScope.Run() then begin
+                AnswerFailedRun(Argument, Playbook.Code, RunScope);
+                exit;
+            end;
+            InstanceId := RunScope.GetInstanceId();
+        end;
 
         Instance.SetLoadFields(Status, "Steps Executed", "Steps Failed", "Items Processed");
         Instance.Get(InstanceId);
@@ -58,6 +71,44 @@ codeunit 10035552 "Playbook Msg Handler ori"
         ResponseJson.Add('stepsExecuted', Instance."Steps Executed");
         ResponseJson.Add('stepsFailed', Instance."Steps Failed");
         ResponseJson.Add('itemsProcessed', Instance."Items Processed");
+        Argument.SetResponseJson(ResponseJson);
+    end;
+
+    /// <summary>
+    /// Answers a run that Codeunit.Run rolled back. A lock error gives a status Error answer with the instance;
+    /// any other error is raised again, as before.
+    /// </summary>
+    local procedure AnswerFailedRun(var Argument: Record "Message Argument ori"; PlaybookCode: Code[20]; var RunScope: Codeunit "Playbook Run Scope ori")
+    var
+        Instance: Record "Playbook Instance ori";
+        Workspace: Codeunit "Playbook Workspace ori";
+        ResponseJson: JsonObject;
+        InstanceIdValue: JsonValue;
+        InstanceId: Guid;
+        ErrorText: Text;
+    begin
+        ErrorText := GetLastErrorText();
+        if not RunScope.IsLockErrorCode(GetLastErrorCode()) then
+            Error(ErrorText);
+
+        RunScope.CloseFailedRun(ErrorText);
+        InstanceId := RunScope.GetInstanceId();
+
+        ResponseJson.Add('status', 'Error');
+        ResponseJson.Add('error', ErrorText);
+        if IsNullGuid(InstanceId) then
+            InstanceIdValue.SetValueToNull()
+        else
+            InstanceIdValue.SetValue(Format(InstanceId, 0, 4));
+        ResponseJson.Add('instanceId', InstanceIdValue);
+        ResponseJson.Add('playbookCode', PlaybookCode);
+        // Only a stored status is reported.
+        Instance.ReadIsolation := IsolationLevel::ReadCommitted;
+        Instance.SetLoadFields(Status);
+        if not IsNullGuid(InstanceId) then
+            if Instance.Get(InstanceId) then
+                ResponseJson.Add('playbookStatus', Workspace.StatusToText(Instance.Status));
+        ResponseJson.Add('anyStepExecuted', not IsNullGuid(InstanceId) and RunScope.IsAnyStepDispatched());
         Argument.SetResponseJson(ResponseJson);
     end;
 

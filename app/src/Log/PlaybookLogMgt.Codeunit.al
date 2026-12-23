@@ -61,9 +61,25 @@ codeunit 10035549 "Playbook Log Mgt ori"
     end;
 
     /// <summary>
+    /// Closes an instance whose run was stopped by an error, when it is still Running. The counters stay as stored.
+    /// </summary>
+    /// <param name="InstanceId">The playbook instance.</param>
+    /// <param name="ErrorText">The error that stopped the run.</param>
+    procedure FailRunningInstance(InstanceId: Guid; ErrorText: Text)
+    var
+        Instance: Record "Playbook Instance ori";
+    begin
+        Instance.ReadIsolation := IsolationLevel::UpdLock;
+        Instance.Get(InstanceId);
+        if Instance.Status <> Instance.Status::Running then
+            exit;
+        CompleteInstance(InstanceId, "Playbook Inst. Status ori"::Failed, Instance."Steps Executed", Instance."Steps Failed", Instance."Items Processed", ErrorText);
+    end;
+
+    /// <summary>
     /// Closes instances that are still Running long after they started as Failed, with an error text and
-    /// Completed At. Nothing is deleted; the step log rows stay. A playbook header that still points at a
-    /// closed instance is corrected to Failed. Only instances in the record's current filter are touched.
+    /// Completed At. Nothing is deleted; the step log rows stay. The header of each touched playbook is
+    /// stamped again from its newest started instance. Only instances in the record's current filter are touched.
     /// </summary>
     /// <param name="Instance">The instances to look at (filters are kept).</param>
     /// <param name="OlderThanHours">Only instances that started more than this many hours ago are closed.</param>
@@ -71,7 +87,7 @@ codeunit 10035549 "Playbook Log Mgt ori"
     procedure CloseAbandonedInstances(var Instance: Record "Playbook Instance ori"; OlderThanHours: Integer): Integer
     var
         Candidate: Record "Playbook Instance ori";
-        Playbook: Record "Playbook ori";
+        HeaderStamp: Codeunit "Playbook Header Stamp ori";
         Closed: Integer;
     begin
         Candidate.CopyFilters(Instance);
@@ -84,11 +100,7 @@ codeunit 10035549 "Playbook Log Mgt ori"
                 Candidate."Total Duration" := Candidate."Completed At" - Candidate."Started At";
                 Candidate."Error Text" := CopyStr(StrSubstNo(AbandonedErr, OlderThanHours), 1, MaxStrLen(Candidate."Error Text"));
                 Candidate.Modify(true);
-                if Playbook.Get(Candidate."Playbook Code") then
-                    if (Playbook."Last Run Instance ID" = Candidate.ID) and (Playbook."Last Run Status" = Playbook."Last Run Status"::Running) then begin
-                        Playbook."Last Run Status" := Playbook."Last Run Status"::Failed;
-                        Playbook.Modify();
-                    end;
+                HeaderStamp.Stamp(Candidate."Playbook Code");
                 Closed += 1;
             until Candidate.Next() = 0;
         exit(Closed);
