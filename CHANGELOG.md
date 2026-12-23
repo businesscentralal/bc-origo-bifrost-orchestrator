@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased — #428 (Playbook Transform: calculate on JSON, default value and join lists)
+- `Transform Operation ori`: new values 5 Add, 6 Subtract, 7 Multiply, 8 Round, 9 Sum, 10 Count, 11 Default, 12 Join Lists. No new object IDs and no new fields; existing playbooks, exports and imports are unchanged.
+- A later mapping reads an earlier target with `@_row.<path>`; plain paths still read the input. Verify checks the new operations (`TransformArgumentMissing`, `TransformArgumentInvalid`, `TransformPrecisionInvalid`, `TransformDirectionInvalid`, `TransformNotAList`, `TransformSourceUnknown`).
+- Fix: a `null` property on a forEach element no longer stops the whole run with a conversion error; it is listed as null in the iteration summary.
+- A calculated whole number is written by Business Central as, for example, `20.0`.
+- Copy Plan refuses the new operations. No division and no formulas.
+- Amendment: precise results use a validated invariant-text carrier when JSON numbers lose digits; BC 29 arithmetic that can exceed 18 significant digits is refused. Small numeric JSON values remain supported. Verify rejects malformed selectors without changing workspace `@_iter` behavior. Regression tests extend 96468/96469; no new object IDs.
+- Older versions: tag 28.0.7 knows only values 0-4. By code inspection (not a runtime test) its playbook file import fails with `The value for field Operation is not valid.` and rolls back that page action.
 ## Unreleased — #447 (AL0432 warnings at the known references to obsolete objects)
 - The 29 app and 7 test references to the Obsolete Pending Copy Plan objects (#286) and `Copy Field Mapping ori` (#301) are each wrapped in a one-line `#pragma warning disable/restore AL0432`, with the reason and the removal issue #332. App and tests compile with 0 AL0432; a new use anywhere else still warns.
 - `tools/Test-NoObsolete.ps1` lists the 29 app sites and the moved lines; its logic and self-test are unchanged. No change in behaviour, permissions, captions or public objects. No new object IDs; no docs impact.
