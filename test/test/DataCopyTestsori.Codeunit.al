@@ -4039,8 +4039,9 @@ codeunit 96476 "Data Copy Tests ori"
         EmptyId: Guid;
         EntryNo: Integer;
         Findings: List of [Text];
-        Joined: Text;
         Finding: Text;
+        InvalidFound: Boolean;
+        OverlapFound: Boolean;
     begin
         Route410Setup(Router, Known, Unknown, EntryNo);
         AddRoute410(Router, 1, Known.ID, EmptyId);
@@ -4055,10 +4056,16 @@ codeunit 96476 "Data Copy Tests ori"
         Unknown.Blocked := true;
         Unknown.Modify();
         RouteMgt.VerifyRouter(Router, Findings);
-        foreach Finding in Findings do
-            Joined += Finding + ';';
-        Assert.IsTrue(Joined.Contains('CopyRouteOverlap|Routes 1 and 3'), 'Identical conditions are an overlap');
-        Assert.IsTrue(Joined.Contains('CopyRouteTargetInvalid|Route 2'), 'A blocked target is invalid');
+        // The finding text is translated: assert the locked code and the route numbers only.
+        foreach Finding in Findings do begin
+            if Finding.StartsWith('CopyRouteOverlap|') and Finding.Contains(' 1 ') and Finding.Contains(' 3 ') then
+                OverlapFound := true;
+            if Finding.StartsWith('CopyRouteTargetInvalid|') and Finding.Contains(' 2: ') then
+                InvalidFound := true;
+        end;
+        Assert.AreEqual(2, Findings.Count(), 'One overlap and one invalid target');
+        Assert.IsTrue(OverlapFound, 'Identical conditions are an overlap');
+        Assert.IsTrue(InvalidFound, 'A blocked target is invalid');
         ExchCleanup();
     end;
 
