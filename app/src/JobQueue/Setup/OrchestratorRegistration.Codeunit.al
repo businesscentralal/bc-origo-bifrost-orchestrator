@@ -22,6 +22,7 @@ codeunit 10035607 "Orchestrator Registration ori"
         AppInfo: ModuleInfo;
     begin
         NavApp.GetCurrentModuleInfo(AppInfo);
-        AppRegistry.AddApp(Apps, AppInfo.Id(), CopyStr(AppInfo.Name(), 1, 250), Page::"Scheduler Setup ori");
+        // HttpClient in src/JobQueue/Notifications/TelegramSend.Codeunit.al (Telegram Bot API)
+        AppRegistry.AddApp(Apps, AppInfo.Id(), CopyStr(AppInfo.Name(), 1, 250), Page::"Scheduler Setup ori", true);
     end;
 }
