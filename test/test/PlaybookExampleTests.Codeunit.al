@@ -1,10 +1,15 @@
 namespace Origo.Bifrost.Orchestrator.Test;
 
+using Microsoft.CRM.Team;
 using Microsoft.Foundation.UOM;
 using Microsoft.Sales.Customer;
 using Microsoft.Sales.History;
 using Origo.Bifrost;
 using Origo.Bifrost.Orchestrator;
+using System.Email;
+using System.Security.AccessControl;
+using System.Security.User;
+using System.TestLibraries.Email;
 using System.TestLibraries.Utilities;
 using System.Text;
 
@@ -19,6 +24,8 @@ codeunit 96436 "Playbook Example Tests"
     TestPermissions = Disabled;
 
     var
+        TempDefaultEmailAccount: Record "Email Account" temporary;
+        TempMockEmailAccount: Record "Email Account" temporary;
         Assert: Codeunit "Library Assert";
         Examples: Codeunit "Playbook Example Library ori";
         Lib: Codeunit "Playbook Test Library ori";
@@ -30,6 +37,14 @@ codeunit 96436 "Playbook Example Tests"
         ListCodeTok: Label 'LINE-LIST', Locked = true;
         ShipmentNoTok: Label 'T427SHPT', Locked = true;
         OwnedChatIdTok: Label '135135135', Locked = true;
+        RecipientCodeTok: Label 'RECIPIENT-466', Locked = true;
+        RecipientSubjectTok: Label 'T466 recipient draft', Locked = true;
+        SetupNameTok: Label 'setup466', Locked = true;
+        ContactNameTok: Label 'contact466', Locked = true;
+        SalespersonNameTok: Label 'sales466', Locked = true;
+        SenderNameTok: Label 'sender466', Locked = true;
+        SalespersonCodeTok: Label 'T466', Locked = true;
+        HadDefaultEmailAccount: Boolean;
         HadOwnedChatSetup: Boolean;
         OriginalChatId: Text[50];
         UnsafeStartTxt: Label 'Step 40 (Data.Records.Set) writes for every item of an array that an earlier forEach Check step 30 decides on', Locked = true;
@@ -418,6 +433,343 @@ codeunit 96436 "Playbook Example Tests"
 
         TempArgument.GetResponseJson().WriteTo(ResponseText);
         AssertContains(ResponseText, '## Build a list for a later step');
+        AssertContains(ResponseText, '### E-mail recipients');
+    end;
+
+    [Test]
+    procedure Scenario_466_HelpNamesTheUserSetupAddressAsRecipient()
+    var
+        HelpMgt: Codeunit "Help ori";
+        LanguageId: Integer;
+        PreviousLanguage: Integer;
+        Overview: Text;
+        Recipients: Text;
+    begin
+        // [SCENARIO] #466 AC1 and AC3: the reference tables, the recipients text and no salesperson address as recipient
+        PreviousLanguage := GlobalLanguage();
+        foreach LanguageId in ListLanguages() do begin
+            GlobalLanguage(LanguageId);
+            Overview := HelpMgt.GetOverview();
+            AssertContains(Overview, '| `"@_who.userSetup.email"` →');
+            AssertContains(Overview, '| `_who.userSetup.email` |');
+            AssertContains(Overview, 'not Bifrost User Setup');
+            AssertContains(Overview, '| `_who.user.contactEmail` |');
+            AssertContains(Overview, 'Salesperson email. Can be empty');
+            AssertContains(Overview, '`userSetup` is null when the user has no row');
+            Assert.IsFalse(Overview.Contains('@_who.salesperson.email'), 'No example uses the salesperson address');
+
+            Recipients := CopyStr(Overview, StrPos(Overview, '### E-mail recipients'));
+            Recipients := CopyStr(Recipients, 1, StrPos(Recipients, '## Data Reference'));
+            AssertContains(Recipients, '"to": "@_who.userSetup.email"');
+            AssertContains(Recipients, 'the user the playbook runs as');
+            AssertContains(Recipients, 'shared mailbox');
+            AssertContains(Recipients, '`_who.userSetup.email` `Exists`');
+            AssertContains(Recipients, 'Unresolved workspace reference');
+            AssertContains(Recipients, '`MissingParameter` for `to`');
+        end;
+        GlobalLanguage(PreviousLanguage);
+    end;
+
+    [Test]
+    procedure Scenario_466_PreviewReturnsTheThreeAddressesByPath()
+    var
+        TempSavedUserSetup: Record "User Setup" temporary;
+        Salesperson: Record "Salesperson/Purchaser";
+        User: Record User;
+        SavedContactEmail: Text[250];
+        SavedSalespersonCode: Code[20];
+        SetupAddress: Text;
+        ContactAddress: Text;
+        SalespersonAddress: Text;
+        NullSection: Text;
+    begin
+        // [SCENARIO] #466 AC1: three different addresses prove that each path of the help reads its own field
+        // [GIVEN] A User Setup, a user card and a salesperson with an address each
+        SaveUserSetup(TempSavedUserSetup);
+        if Salesperson.Get(SalespersonCodeTok) then
+            Salesperson.Delete(false);
+        Salesperson.Init();
+        Salesperson.Code := SalespersonCodeTok;
+        Salesperson."E-Mail" := TestAddress(SalespersonNameTok);
+        Salesperson.Insert(false);
+        InsertUserSetup(TestAddress(SetupNameTok), SalespersonCodeTok);
+        User.Get(UserSecurityId());
+        SavedContactEmail := User."Contact Email";
+        User."Contact Email" := TestAddress(ContactNameTok);
+        User.Modify(false);
+        SavedSalespersonCode := ExchangeBifrostSalesperson('');
+
+        // [WHEN] The workspace is previewed with the row and without it
+        SetupAddress := PreviewValue('_who.userSetup.email');
+        ContactAddress := PreviewValue('_who.user.contactEmail');
+        SalespersonAddress := PreviewValue('_who.salesperson.email');
+        DeleteUserSetup();
+        NullSection := PreviewValue('_who.userSetup');
+
+        User.Get(UserSecurityId());
+        User."Contact Email" := SavedContactEmail;
+        User.Modify(false);
+        ExchangeBifrostSalesperson(SavedSalespersonCode);
+        Salesperson.Get(SalespersonCodeTok);
+        Salesperson.Delete(false);
+        RestoreUserSetup(TempSavedUserSetup);
+
+        // [THEN] Every path returns its own address, and userSetup is null without a row
+        Assert.AreEqual(TestAddress(SetupNameTok), SetupAddress, '_who.userSetup.email');
+        Assert.AreEqual(TestAddress(ContactNameTok), ContactAddress, '_who.user.contactEmail');
+        Assert.AreEqual(TestAddress(SalespersonNameTok), SalespersonAddress, '_who.salesperson.email');
+        Assert.AreEqual('null', NullSection, '_who.userSetup without a row');
+    end;
+
+    [Test]
+    procedure Scenario_466_DraftGoesToTheUserSetupAddress()
+    var
+        TempSavedUserSetup: Record "User Setup" temporary;
+        Recipients: List of [Text];
+        Drafts: Integer;
+        Status: Enum "Playbook Inst. Status ori";
+        StepStatus: Enum "Playbook Inst. Status ori";
+        StepResult: Text;
+    begin
+        // [SCENARIO] #466 AC2: one draft, to the address on User Setup; nothing is sent
+        SaveUserSetup(TempSavedUserSetup);
+        InsertUserSetup(TestAddress(SetupNameTok), '');
+
+        RunRecipientPlaybook(true, Status, StepStatus, StepResult, Drafts, Recipients);
+        RestoreUserSetup(TempSavedUserSetup);
+
+        Assert.AreEqual("Playbook Inst. Status ori"::Completed, Status, 'The run completes: ' + StepResult);
+        Assert.AreEqual(1, Drafts, 'One draft');
+        Assert.AreEqual(1, Recipients.Count(), 'One recipient');
+        Assert.AreEqual(TestAddress(SetupNameTok), Recipients.Get(1), 'The recipient is the User Setup address');
+    end;
+
+    [Test]
+    procedure Scenario_466_StartConditionSkipsTheStepWithoutAnAddress()
+    var
+        TempSavedUserSetup: Record "User Setup" temporary;
+        Recipients: List of [Text];
+        DraftsNoRow: Integer;
+        DraftsBlank: Integer;
+        StatusNoRow: Enum "Playbook Inst. Status ori";
+        StatusBlank: Enum "Playbook Inst. Status ori";
+        StepNoRow: Enum "Playbook Inst. Status ori";
+        StepBlank: Enum "Playbook Inst. Status ori";
+        StepResult: Text;
+    begin
+        // [SCENARIO] #466 AC2: no User Setup row, and a row with a blank E-Mail, both skip the guarded step
+        SaveUserSetup(TempSavedUserSetup);
+        DeleteUserSetup();
+        RunRecipientPlaybook(true, StatusNoRow, StepNoRow, StepResult, DraftsNoRow, Recipients);
+        InsertUserSetup('', '');
+        RunRecipientPlaybook(true, StatusBlank, StepBlank, StepResult, DraftsBlank, Recipients);
+        RestoreUserSetup(TempSavedUserSetup);
+
+        Assert.AreEqual("Playbook Inst. Status ori"::Completed, StatusNoRow, 'No row: the run does not fail');
+        Assert.AreEqual("Playbook Inst. Status ori"::Cancelled, StepNoRow, 'No row: the step is skipped');
+        Assert.AreEqual(0, DraftsNoRow, 'No row: no draft');
+        Assert.AreEqual("Playbook Inst. Status ori"::Completed, StatusBlank, 'Blank E-Mail: the run does not fail');
+        Assert.AreEqual("Playbook Inst. Status ori"::Cancelled, StepBlank, 'Blank E-Mail: the step is skipped');
+        Assert.AreEqual(0, DraftsBlank, 'Blank E-Mail: no draft');
+    end;
+
+    [Test]
+    procedure Scenario_466_WithoutTheConditionTheStepFailsAndLeavesNoDraft()
+    var
+        TempSavedUserSetup: Record "User Setup" temporary;
+        Recipients: List of [Text];
+        DraftsNoRow: Integer;
+        DraftsBlank: Integer;
+        StatusNoRow: Enum "Playbook Inst. Status ori";
+        StatusBlank: Enum "Playbook Inst. Status ori";
+        StepNoRow: Enum "Playbook Inst. Status ori";
+        StepBlank: Enum "Playbook Inst. Status ori";
+        ResultNoRow: Text;
+        ResultBlank: Text;
+    begin
+        // [SCENARIO] #466 AC2: what the help says happens without the Start condition
+        SaveUserSetup(TempSavedUserSetup);
+        DeleteUserSetup();
+        RunRecipientPlaybook(false, StatusNoRow, StepNoRow, ResultNoRow, DraftsNoRow, Recipients);
+        InsertUserSetup('', '');
+        RunRecipientPlaybook(false, StatusBlank, StepBlank, ResultBlank, DraftsBlank, Recipients);
+        RestoreUserSetup(TempSavedUserSetup);
+
+        Assert.AreEqual("Playbook Inst. Status ori"::Failed, StatusNoRow, 'No row: the run fails');
+        Assert.AreEqual("Playbook Inst. Status ori"::Failed, StepNoRow, 'No row: the step fails');
+        Assert.IsTrue(ResultNoRow.Contains('_who.userSetup.email'), 'No row: the error names the reference: ' + ResultNoRow);
+        Assert.IsFalse(ResultNoRow.Contains('MissingParameter'), 'No row: Email.Draft.Set was not called');
+        Assert.AreEqual(0, DraftsNoRow, 'No row: no draft');
+        Assert.AreEqual("Playbook Inst. Status ori"::Failed, StatusBlank, 'Blank E-Mail: the run fails');
+        Assert.AreEqual("Playbook Inst. Status ori"::Failed, StepBlank, 'Blank E-Mail: the step fails');
+        Assert.IsTrue(ResultBlank.Contains('MissingParameter'), 'Blank E-Mail: Email.Draft.Set refuses: ' + ResultBlank);
+        Assert.IsFalse(ResultBlank.Contains('_who.userSetup.email'), 'Blank E-Mail: the reference resolves');
+        Assert.AreEqual(0, DraftsBlank, 'Blank E-Mail: no draft');
+    end;
+
+    local procedure TestAddress(LocalPart: Text): Text[80]
+    begin
+        exit(CopyStr(LocalPart + '@example.com', 1, 80));
+    end;
+
+    // One Email.Draft.Set step and no send step. The draft is read and removed before the caller asserts.
+    local procedure RunRecipientPlaybook(WithStartCondition: Boolean; var Status: Enum "Playbook Inst. Status ori"; var StepStatus: Enum "Playbook Inst. Status ori"; var StepResult: Text; var Drafts: Integer; var Recipients: List of [Text])
+    var
+        Instance: Record "Playbook Instance ori";
+        StepLog: Record "Playbook Step Log ori";
+        EmailOutbox: Record "Email Outbox";
+        EmailMessage: Codeunit "Email Message";
+        InstanceId: Guid;
+        LastOutboxId: BigInteger;
+    begin
+        AddMockEmailAccount();
+        Clear(Recipients);
+        Drafts := 0;
+        if EmailOutbox.FindLast() then
+            LastOutboxId := EmailOutbox.Id;
+        Lib.Cleanup(RecipientCodeTok);
+        Lib.CreatePlaybook(RecipientCodeTok);
+        Lib.AddStep(RecipientCodeTok, 10, "Playbook Step Type ori"::Action, "Message Type ori"::"Email.Draft.Set",
+            '{"to":"@_who.userSetup.email","subject":"' + RecipientSubjectTok + '","body":"Draft of a test"}', 0, '', 0);
+        Lib.AddStatusSuccessCondition(RecipientCodeTok, 10);
+        if WithStartCondition then
+            Lib.AddCondition(RecipientCodeTok, 10, "Playbook Cond. Type ori"::Start, 10000, '_who.userSetup.email', "Playbook Cond. Operator ori"::Exists, '');
+
+        Lib.RunPlaybook(RecipientCodeTok, InstanceId);
+
+        Instance.Get(InstanceId);
+        Status := Instance.Status;
+        StepLog.SetRange("Instance ID", InstanceId);
+        StepLog.SetRange("Step No.", 10);
+        StepLog.FindLast();
+        StepStatus := StepLog.Status;
+        StepResult := StepLog."Error Text" + ' ' + StepLog.GetResponseReceived();
+        EmailOutbox.SetFilter(Id, '>%1', LastOutboxId);
+        if EmailOutbox.FindSet() then
+            repeat
+                if EmailMessage.Get(EmailOutbox.GetMessageId()) then
+                    if EmailMessage.GetSubject() = RecipientSubjectTok then begin
+                        Drafts += 1;
+                        EmailMessage.GetRecipients(Enum::"Email Recipient Type"::"To", Recipients);
+                        EmailOutbox.Delete(true);
+                    end;
+            until EmailOutbox.Next() = 0;
+        RemoveMockEmailAccount();
+        Lib.Cleanup(RecipientCodeTok);
+    end;
+
+    // A draft can only be saved for an existing account. The Microsoft mock connector sends nothing.
+    local procedure AddMockEmailAccount()
+    var
+        TestEmailAccount: Record "Test Email Account";
+        EmailScenario: Codeunit "Email Scenario";
+    begin
+        Clear(TempDefaultEmailAccount);
+        Clear(TempMockEmailAccount);
+        HadDefaultEmailAccount := EmailScenario.IsThereEmailAccountSetForScenario(Enum::"Email Scenario"::Default);
+        if HadDefaultEmailAccount then
+            EmailScenario.GetEmailAccount(Enum::"Email Scenario"::Default, TempDefaultEmailAccount);
+        TestEmailAccount.Id := CreateGuid();
+        TestEmailAccount.Name := RecipientSubjectTok;
+        TestEmailAccount.Email := TestAddress(SenderNameTok);
+        TestEmailAccount.Connector := Enum::"Email Connector"::"Test Email Connector";
+        TestEmailAccount.Insert(false);
+        TempMockEmailAccount."Account Id" := TestEmailAccount.Id;
+        TempMockEmailAccount.Name := TestEmailAccount.Name;
+        TempMockEmailAccount."Email Address" := TestEmailAccount.Email;
+        TempMockEmailAccount.Connector := TestEmailAccount.Connector;
+        EmailScenario.SetEmailAccount(Enum::"Email Scenario"::Default, TempMockEmailAccount);
+    end;
+
+    local procedure RemoveMockEmailAccount()
+    var
+        TestEmailAccount: Record "Test Email Account";
+        EmailScenario: Codeunit "Email Scenario";
+    begin
+        if HadDefaultEmailAccount then
+            EmailScenario.SetEmailAccount(Enum::"Email Scenario"::Default, TempDefaultEmailAccount)
+        else
+            EmailScenario.UnassignScenario(Enum::"Email Scenario"::Default);
+        TestEmailAccount.Get(TempMockEmailAccount."Account Id");
+        TestEmailAccount.Delete(false);
+    end;
+
+    local procedure PreviewValue(Path: Text): Text
+    var
+        TempArgument: Record "Message Argument ori" temporary;
+        DispatchHelper: Codeunit "Orch Dispatch Helper ori";
+        Token: JsonToken;
+        Result: Text;
+    begin
+        CreateRequest(TempArgument, '{}');
+        Commit();
+        DispatchHelper.Execute("Message Type ori"::"Orchestrator.Workspace.Preview", TempArgument);
+        Assert.IsTrue(TempArgument.GetResponseJson().SelectToken(Path, Token), 'The workspace has the path ' + Path);
+        if Token.IsValue() then
+            if not Token.AsValue().IsNull() then
+                exit(Token.AsValue().AsText());
+        Token.WriteTo(Result);
+        exit(Result);
+    end;
+
+    // A salesperson on Bifrost User Setup wins over User Setup. The field is internal to Foundation, so it is reached by number.
+    local procedure ExchangeBifrostSalesperson(NewCode: Code[20]) PreviousCode: Code[20]
+    var
+        BifrostUserSetup: Record "User Setup ori";
+        SetupRef: RecordRef;
+        SalespersonField: FieldRef;
+    begin
+        if not BifrostUserSetup.Get(UserSecurityId()) then
+            exit;
+        SetupRef.GetTable(BifrostUserSetup);
+        SalespersonField := SetupRef.Field(25);
+        PreviousCode := SalespersonField.Value();
+        if PreviousCode = NewCode then
+            exit;
+        SalespersonField.Value := NewCode;
+        SetupRef.Modify(false);
+    end;
+
+    local procedure SaveUserSetup(var TempSavedUserSetup: Record "User Setup" temporary)
+    var
+        UserSetup: Record "User Setup";
+    begin
+        if not UserSetup.Get(UserId()) then
+            exit;
+        TempSavedUserSetup := UserSetup;
+        TempSavedUserSetup.Insert(false);
+    end;
+
+    local procedure RestoreUserSetup(var TempSavedUserSetup: Record "User Setup" temporary)
+    var
+        UserSetup: Record "User Setup";
+    begin
+        DeleteUserSetup();
+        if TempSavedUserSetup.FindFirst() then begin
+            UserSetup := TempSavedUserSetup;
+            UserSetup.Insert(false);
+        end;
+        Commit();
+    end;
+
+    local procedure InsertUserSetup(Address: Text[100]; SalespersonCode: Code[20])
+    var
+        UserSetup: Record "User Setup";
+    begin
+        DeleteUserSetup();
+        UserSetup.Init();
+        UserSetup."User ID" := CopyStr(UserId(), 1, MaxStrLen(UserSetup."User ID"));
+        UserSetup."E-Mail" := Address;
+        UserSetup."Salespers./Purch. Code" := SalespersonCode;
+        UserSetup.Insert(false);
+    end;
+
+    local procedure DeleteUserSetup()
+    var
+        UserSetup: Record "User Setup";
+    begin
+        if UserSetup.Get(UserId()) then
+            UserSetup.Delete(false);
     end;
 
     local procedure VerifyListExample(LanguageId: Integer)
