@@ -46,12 +46,17 @@ table 10035625 "Playbook Transform ori"
         field(40; "Argument 1"; Text[250])
         {
             Caption = 'Argument 1', Comment = 'is-IS=Viðfang 1';
-            ToolTip = 'Specifies the constant, the text to replace, the second value, the precision, the property to add up, the fallback or the second list, depending on the operation.', Comment = 'is-IS=Tilgreinir fastann, textann sem skipta á út, seinna gildið, nákvæmnina, eigindið sem leggja á saman, varagildið eða seinni listann, eftir aðgerð.';
+            ToolTip = 'Specifies the constant, the text to replace, the second value, the precision, the property to add up or filter on, the fallback, the second list or the list to look in, depending on the operation.', Comment = 'is-IS=Tilgreinir fastann, textann sem skipta á út, seinna gildið, nákvæmnina, eigindið sem leggja á saman eða afmarka á, varagildið, seinni listann eða listann sem fletta á upp í, eftir aðgerð.';
         }
         field(50; "Argument 2"; Text[250])
         {
             Caption = 'Argument 2', Comment = 'is-IS=Viðfang 2';
-            ToolTip = 'Specifies the replacement text, the rounding direction (=, > or <) or a third list, depending on the operation.', Comment = 'is-IS=Tilgreinir nýja textann, stefnu námundunar (=, > eða <) eða þriðja listann, eftir aðgerð.';
+            ToolTip = 'Specifies the replacement text, the rounding direction (=, > or <), a third list or the property that Lookup matches, depending on the operation.', Comment = 'is-IS=Tilgreinir nýja textann, stefnu námundunar (=, > eða <), þriðja listann eða eigindið sem uppfletting ber saman, eftir aðgerð.';
+        }
+        field(60; "Argument 3"; Text[250])
+        {
+            Caption = 'Argument 3', Comment = 'is-IS=Viðfang 3';
+            ToolTip = 'Specifies the property that Lookup returns from the matching list entry. Other operations ignore it.', Comment = 'is-IS=Tilgreinir eigindið sem uppfletting skilar úr samsvarandi staki listans. Aðrar aðgerðir nota það ekki.';
         }
         field(321; "Step Exists"; Boolean)
         {

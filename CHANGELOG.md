@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased — #429 (Playbook Transform: Lookup and Filter Text)
+- `Transform Operation ori`: new values 13 Lookup and 14 Filter Text. Lookup finds a value of the row in a list from an earlier step and returns one property, without a message call. Filter Text turns one property of a list into one Business Central filter that selects exactly the distinct values.
+- `Playbook Transform ori` (10035625): new field 60 `Argument 3` (Text[250]), also on page 10035626: the property that Lookup returns. Other operations ignore it; older playbook files import with it blank. No new object IDs.
+- No match is refused with step, row and value, unless a later Default mapping reads exactly `@_row.<target>`. Several matches with different values, an invalid list, an empty list for Filter Text, and a filter above 40,000 characters or 2,000 terms (about 1,000 values) are refused.
+- The list of a Lookup is read once per mapping for all rows of a step.
+- Verify checks both operations (`TransformSourceUnknown`, `TransformArgumentMissing`, `TransformArgumentInvalid`, `TransformNotAList`). Copy Plan refuses them.
+- Help.Orchestrator.Get: new section "Look up values from another table" with the runnable example `LINE-LOOKUP`. Tests extend 96436, 96468 and 96469.
+
 ## Unreleased — #428 (Playbook Transform: calculate on JSON, default value and join lists)
 - `Transform Operation ori`: new values 5 Add, 6 Subtract, 7 Multiply, 8 Round, 9 Sum, 10 Count, 11 Default, 12 Join Lists. No new object IDs and no new fields; existing playbooks, exports and imports are unchanged.
 - A later mapping reads an earlier target with `@_row.<path>`; plain paths still read the input. Verify checks the new operations (`TransformArgumentMissing`, `TransformArgumentInvalid`, `TransformPrecisionInvalid`, `TransformDirectionInvalid`, `TransformNotAList`, `TransformSourceUnknown`).

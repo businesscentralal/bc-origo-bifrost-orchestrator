@@ -68,4 +68,14 @@ enum 10035624 "Transform Operation ori"
     {
         Caption = 'Join Lists', Comment = 'is-IS=Sameina lista';
     }
+    /// <summary>Finds the entry of a list that matches a value and returns one of its properties.</summary>
+    value(13; Lookup)
+    {
+        Caption = 'Lookup', Comment = 'is-IS=Fletta upp';
+    }
+    /// <summary>Turns the distinct values of one list property into a Business Central filter.</summary>
+    value(14; "Filter Text")
+    {
+        Caption = 'Filter Text', Comment = 'is-IS=Afmörkunartexti';
+    }
 }
