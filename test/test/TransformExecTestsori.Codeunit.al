@@ -1325,7 +1325,8 @@ codeunit 96468 "Transform Exec Tests ori"
     [Test]
     procedure Scenario_429_AC3_LookupSeparatesCaseTwins()
     var
-        Step: Record "Playbook Step ori";
+        FilterStep: Record "Playbook Step ori";
+        LookupStep: Record "Playbook Step ori";
         Samples: List of [Text];
         FilterValue: Text;
         FilterText: Text;
@@ -1338,14 +1339,15 @@ codeunit 96468 "Transform Exec Tests ori"
         Samples.Add('þæö');
         CreateReasonCodes(Samples);
         foreach FilterValue in Samples do begin
-            FilterText := BuildFilter(Step, FilterValue);
+            FilterText := BuildFilter(FilterStep, FilterValue);
             AssertSelected(FilterText, '|' + FilterValue + '|', FilterValue);
             Response := ReadReasonCodes(FilterText);
-            SetLookup(Step, 'a', 'read.result', 'fields.Description', 'primaryKey.Code');
-            AssertOutput(Step, '{"a":"' + FilterValue + '","read":' + Response + '}', '{"r":"T429' + Format(Samples.IndexOf(FilterValue), 0, 9) + '"}');
+            SetLookup(LookupStep, 'a', 'read.result', 'fields.Description', 'primaryKey.Code');
+            AssertOutput(LookupStep, '{"a":"' + FilterValue + '","read":' + Response + '}', '{"r":"T429' + Format(Samples.IndexOf(FilterValue), 0, 9) + '"}');
         end;
         DeleteReasonCodes();
-        Lib.Cleanup(Step."Playbook Code");
+        Lib.Cleanup(FilterStep."Playbook Code");
+        Lib.Cleanup(LookupStep."Playbook Code");
     end;
 
     [Test]
