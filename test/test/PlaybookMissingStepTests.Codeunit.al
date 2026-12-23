@@ -126,6 +126,23 @@ codeunit 96496 "Playbook Missing Step Tests"
         Instance.Get(DoneId);
         Assert.AreEqual(Instance.Status::Completed, Instance.Status, 'A completed run is left alone');
         Playbook.Get(PlaybookCodeTok);
+        // #425: the header follows the newest started run, here the recent one that is still Running.
+        Assert.AreEqual(RecentId, Playbook."Last Run Instance ID", 'Header on the newest started run');
+        Assert.AreEqual(Playbook."Last Run Status"::Running, Playbook."Last Run Status", 'Header shows that run');
+
+        // When the abandoned run is the newest one, the header turns Failed.
+        Instance.Get(RecentId);
+        Instance.Delete();
+        Instance.Get(DoneId);
+        Instance.Delete();
+        Instance.Reset();
+        Instance.SetRange("Playbook Code", PlaybookCodeTok);
+        Instance.FindFirst();
+        Instance.Status := Instance.Status::Running;
+        Instance.Modify();
+        Assert.AreEqual(1, LogMgt.CloseAbandonedInstances(Instance, 24), 'The newest run is closed');
+        Playbook.Get(PlaybookCodeTok);
+        Assert.AreEqual(OldId, Playbook."Last Run Instance ID", 'Header on the closed run');
         Assert.AreEqual(Playbook."Last Run Status"::Failed, Playbook."Last Run Status", 'Header corrected');
         Lib.Cleanup(PlaybookCodeTok);
     end;
