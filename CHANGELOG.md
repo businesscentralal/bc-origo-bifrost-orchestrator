@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased — #359 (ODBC import template / innflutningur úr ODBC-fyrirspurn)
+- New sample playbook `app/assets/playbooks/ODBC-IMPORT` (README en-US/is-IS, parameters, four step templates): `ODBC.Query.Run` (output staged, format raw, contentType csv, failOnTruncate true) as its own step, then the FILE-IMPORT commit group on its `stagingId`: import, atomic Copy Run, `DataExchange.Entry.Delete`. A failure in the group rolls back target rows, entry and staging use; the staged result stays until retention. Needs Bifrost ODBC 28.0.0 and Bifrost Attachments 28.3.5 at run time; no new compile dependency.
+- Verify rules for a playbook with a Copy Run on a Data Exchange mapping and an `ODBC.Query.Run` (`Playbook Effect Guard ori`): new error codes `CommitGroupOdbcNotStaged`, `CommitGroupOdbcNoTruncationGate` and `CommitGroupOdbcPaged` (en-US and is-IS text with a next step; they also refuse the run before the import group starts), and info `CommitGroupModeUnresolved` for a run-time `output` or `failOnTruncate`. Playbooks without an ODBC step are unchanged. No new app object IDs.
+- Tests: scenarios `Odbc359_*` in `Playbook Runner Defects ori` (96485) because the test codeunit range is full; stand-in enum value 96471 in 96463 and ODBC answers in fixture 96462. Docs pointer: businesscentralal/bifrost#495.
+- is-IS: ný sýnisverkáætlun ODBC-IMPORT les niðurstöðu ODBC-fyrirspurnar í biðgeymslu og flytur hana inn í einum bókunarhópi. Verify hafnar keðju þar sem ODBC-skref skilar línum í svari, þar sem ekkert stöðvar stytta niðurstöðu eða þar sem ODBC-skref er innan síðaðrar blokkar.
+
 ## Unreleased — #428 (Playbook Transform: calculate on JSON, default value and join lists)
 - `Transform Operation ori`: new values 5 Add, 6 Subtract, 7 Multiply, 8 Round, 9 Sum, 10 Count, 11 Default, 12 Join Lists. No new object IDs and no new fields; existing playbooks, exports and imports are unchanged.
 - A later mapping reads an earlier target with `@_row.<path>`; plain paths still read the input. Verify checks the new operations (`TransformArgumentMissing`, `TransformArgumentInvalid`, `TransformPrecisionInvalid`, `TransformDirectionInvalid`, `TransformNotAList`, `TransformSourceUnknown`).

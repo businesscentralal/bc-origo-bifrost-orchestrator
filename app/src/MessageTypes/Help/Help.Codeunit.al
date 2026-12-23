@@ -801,6 +801,12 @@ codeunit 10035576 "Help ori"
         FindingFix17Lbl: Label 'Take the step out of the group', Comment = 'is-IS=Taktu skrefið úr hópnum';
         FindingMeaning18Lbl: Label 'In a playbook with a Data Exchange Copy Run a step reads row values: `DataExchange.Entry.Get`, or `Data.Records.Get` of `Data Exch. Field` (by name or table number)', Comment = 'is-IS=Í verkáætlun með Data Exchange Copy Run les skref línugildi: `DataExchange.Entry.Get`, eða `Data.Records.Get` á `Data Exch. Field` (með nafni eða töflunúmeri)';
         FindingFix18Lbl: Label 'Remove the step; read counts from the responses', Comment = 'is-IS=Fjarlægðu skrefið; lestu fjölda úr svörunum';
+        FindingMeaning19Lbl: Label 'In a playbook with a Data Exchange Copy Run, `ODBC.Query.Run` has no literal `output` `staged`, so the response would return the rows', Locked = true;
+        FindingFix19Lbl: Label 'Set `output` to `staged` and pass `stagingId` to the import', Locked = true;
+        FindingMeaning20Lbl: Label 'An import reads the `stagingId` of `ODBC.Query.Run`, but nothing stops a truncated result', Locked = true;
+        FindingFix20Lbl: Label 'Set `failOnTruncate` true, or add the Success condition `truncated` Equals `false` to every condition group', Locked = true;
+        FindingMeaning21Lbl: Label 'In a playbook with a Data Exchange Copy Run, `ODBC.Query.Run` is inside a paged block; it cannot page', Locked = true;
+        FindingFix21Lbl: Label 'Move the step out of the block; narrow the SELECT', Locked = true;
     begin
         O.AppendLine('## Commit After Step');
         O.AppendLine('');
@@ -906,12 +912,15 @@ codeunit 10035576 "Help ori"
         O.AppendLine('| `' + CommitGroup.FindingCodes().Get(10) + '` | The group has more than one external-effect step | Keep one, and make it the last member |');
         O.AppendLine('| `' + CommitGroup.FindingCodes().Get(11) + '` | A `DataExchange.Import.*` member sends `process` true | Send `process` false or leave it out |');
         O.AppendLine('| `' + CommitGroup.FindingCodes().Get(12) + '` | `Orchestrator.CopyMapping.Run` in the group is not atomic | Set `atomic` true on the request or the mapping, or use a Data Exchange source |');
-        O.AppendLine('| `' + CommitGroup.FindingCodes().Get(13) + '` | Informational (severity info, never blocking): `process` or the Copy Run mode is built at run time and Verify cannot tell | The run refuses `process` true and a non-atomic Copy Run before it writes |');
+        O.AppendLine('| `' + CommitGroup.FindingCodes().Get(13) + '` | Informational (severity info, never blocking): `process`, the Copy Run mode, or `output` or `failOnTruncate` of `ODBC.Query.Run` is built at run time and Verify cannot tell | The run refuses `process` true and a non-atomic Copy Run before it writes |');
         O.AppendLine('| `' + CommitGroup.FindingCodes().Get(14) + '` | ' + FindingMeaning14Lbl + ' | ' + FindingFix14Lbl + ' |');
         O.AppendLine('| `' + CommitGroup.FindingCodes().Get(15) + '` | ' + FindingMeaning15Lbl + ' | ' + FindingFix15Lbl + ' |');
         O.AppendLine('| `' + CommitGroup.FindingCodes().Get(16) + '` | ' + FindingMeaning16Lbl + ' | ' + FindingFix16Lbl + ' |');
         O.AppendLine('| `' + CommitGroup.FindingCodes().Get(17) + '` | ' + FindingMeaning17Lbl + ' | ' + FindingFix17Lbl + ' |');
         O.AppendLine('| `' + CommitGroup.FindingCodes().Get(18) + '` | ' + FindingMeaning18Lbl + ' | ' + FindingFix18Lbl + ' |');
+        O.AppendLine('| `' + CommitGroup.FindingCodes().Get(19) + '` | ' + FindingMeaning19Lbl + ' | ' + FindingFix19Lbl + ' |');
+        O.AppendLine('| `' + CommitGroup.FindingCodes().Get(20) + '` | ' + FindingMeaning20Lbl + ' | ' + FindingFix20Lbl + ' |');
+        O.AppendLine('| `' + CommitGroup.FindingCodes().Get(21) + '` | ' + FindingMeaning21Lbl + ' | ' + FindingFix21Lbl + ' |');
         O.AppendLine('');
         O.AppendLine('### How to read the result');
         O.AppendLine('');

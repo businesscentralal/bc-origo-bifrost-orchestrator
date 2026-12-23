@@ -5301,6 +5301,48 @@
           <note from="Developer" annotates="general" priority="2">%1 = step no, is-IS=Kveiktu aftur á Bóka eftir skref í skrefi %1, eða gerðu tengdu skrefin að skilaboðaskrefum.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit Playbook Effect Guard ori - NamedType NotMessageNextTxt</note>
         </trans-unit>
+        <trans-unit id="Codeunit 1127509453 - NamedType 2996009410" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Step %1: the import reads the result of ODBC.Query.Run, but nothing stops a truncated result. A partial import would look complete.</source>
+          <target>Skref %1: innlesturinn les niðurstöðu ODBC.Query.Run en ekkert stöðvar stytta niðurstöðu. Innlestur að hluta liti út eins og hann væri heill.</target>
+          <note from="Developer" annotates="general" priority="2">%1 = step no, is-IS=Skref %1: innlesturinn les niðurstöðu ODBC.Query.Run en ekkert stöðvar stytta niðurstöðu. Innlestur að hluta liti út eins og hann væri heill.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Playbook Effect Guard ori - NamedType OdbcNoTruncationGateMsg</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 1127509453 - NamedType 1037577012" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Step %1: set failOnTruncate to true, or add the Success condition truncated Equals false to every condition group.</source>
+          <target>Skref %1: stilltu failOnTruncate á true eða bættu árangursskilyrðinu truncated Equals false við hvern skilyrðahóp.</target>
+          <note from="Developer" annotates="general" priority="2">%1 = step no, is-IS=Skref %1: stilltu failOnTruncate á true eða bættu árangursskilyrðinu truncated Equals false við hvern skilyrðahóp.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Playbook Effect Guard ori - NamedType OdbcNoTruncationGateNextTxt</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 1127509453 - NamedType 3063299866" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Step %1 runs ODBC.Query.Run without output staged, so the response returns the rows. Playbook workspace and step log store responses, so the values would be persisted.</source>
+          <target>Skref %1 keyrir ODBC.Query.Run án output staged, svo svarið skilar línunum. Vinnusvæði og skrefaskrá geyma svör, svo gildin yrðu varðveitt.</target>
+          <note from="Developer" annotates="general" priority="2">%1 = step no, is-IS=Skref %1 keyrir ODBC.Query.Run án output staged, svo svarið skilar línunum. Vinnusvæði og skrefaskrá geyma svör, svo gildin yrðu varðveitt.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Playbook Effect Guard ori - NamedType OdbcNotStagedMsg</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 1127509453 - NamedType 837266924" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Step %1: set output to staged and pass the stagingId to the import step.</source>
+          <target>Skref %1: stilltu output á staged og sendu stagingId í innlestrarskrefið.</target>
+          <note from="Developer" annotates="general" priority="2">%1 = step no, is-IS=Skref %1: stilltu output á staged og sendu stagingId í innlestrarskrefið.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Playbook Effect Guard ori - NamedType OdbcNotStagedNextTxt</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 1127509453 - NamedType 3688531864" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Step %1 runs ODBC.Query.Run inside a paged block. The query cannot page, so every page would read the same rows.</source>
+          <target>Skref %1 keyrir ODBC.Query.Run innan síðaðrar blokkar. Fyrirspurnin styður ekki síðuskiptingu, svo hver síða læsi sömu línurnar.</target>
+          <note from="Developer" annotates="general" priority="2">%1 = step no, is-IS=Skref %1 keyrir ODBC.Query.Run innan síðaðrar blokkar. Fyrirspurnin styður ekki síðuskiptingu, svo hver síða læsi sömu línurnar.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Playbook Effect Guard ori - NamedType OdbcPagedMsg</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 1127509453 - NamedType 2065454734" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Move step %1 out of the paged block. Narrow the SELECT when the result is too large for one call.</source>
+          <target>Færðu skref %1 út úr síðuðu blokkinni. Þrengdu SELECT-setninguna ef niðurstaðan er of stór fyrir eitt kall.</target>
+          <note from="Developer" annotates="general" priority="2">%1 = step no, is-IS=Færðu skref %1 út úr síðuðu blokkinni. Þrengdu SELECT-setninguna ef niðurstaðan er of stór fyrir eitt kall.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Playbook Effect Guard ori - NamedType OdbcPagedNextTxt</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 1127509453 - NamedType 1323823508" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Step %1: %2 of ODBC.Query.Run is built at run time, so Verify cannot tell its value.</source>
+          <target>Skref %1: %2 í ODBC.Query.Run er byggt upp við keyrslu, svo Verify getur ekki sagt til um gildið.</target>
+          <note from="Developer" annotates="general" priority="2">%1 = step no, %2 = request parameter, is-IS=Skref %1: %2 í ODBC.Query.Run er byggt upp við keyrslu, svo Verify getur ekki sagt til um gildið.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Playbook Effect Guard ori - NamedType OdbcUnresolvedMsg</note>
+        </trans-unit>
         <trans-unit id="Codeunit 1127509453 - NamedType 1577587659" size-unit="char" translate="yes" xml:space="preserve">
           <source>Playbook %1 step %2 cannot run %3 under Omit Commit: the type commits on its own execute path, so it cannot be rolled back with the chain.</source>
           <target>Skref %2 í keðjunni %1 getur ekki keyrt %3 með Omit Commit: tegundin staðfestir sjálf breytingar sínar og því er ekki hægt að bakka henni með keðjunni.</target>
