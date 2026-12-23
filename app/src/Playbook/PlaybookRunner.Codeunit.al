@@ -53,6 +53,9 @@ codeunit 10035547 "Playbook Runner ori"
         SavedInstanceId: Guid;
         InstanceSaved: Boolean;
         AnyStepDispatched: Boolean;
+        QueuedRun: Boolean;
+        QueuedPlaybookCode: Code[20];
+        QueuedInitialRequest: Text;
 
     /// <summary>
     /// Runs the members of one Commit After Step group for one item (issue #288). RunGroupItem calls this trigger on a
@@ -67,6 +70,8 @@ codeunit 10035547 "Playbook Runner ori"
         MsgExecutor: Codeunit "Msg Executor ori";
         EffectGuard: Codeunit "Playbook Effect Guard ori";
         ResponseScrub: Codeunit "Playbook Response Scrub ori";
+        InitialRequest: BigText;
+        FinalResponse: BigText;
         RequestJson: JsonObject;
         ResponseJson: JsonObject;
         RequestText: Text;
@@ -74,7 +79,13 @@ codeunit 10035547 "Playbook Runner ori"
         ErrorText: Text;
         StartTime: DateTime;
         Index: Integer;
+        InstanceId: Guid;
     begin
+        if QueuedRun then begin
+            InitialRequest.AddText(QueuedInitialRequest);
+            Run(QueuedPlaybookCode, InitialRequest, FinalResponse, InstanceId);
+            exit;
+        end;
         for Index := 1 to GroupMembers.Count() do begin
             GroupCurrentIndex := Index;
             CopyDeletes.SetMember(Index);
@@ -123,6 +134,16 @@ codeunit 10035547 "Playbook Runner ori"
             CopyDeletes.DeleteMember(Index);
         end;
         GroupCurrentIndex := 0;
+    end;
+
+    /// <summary>Prepares a queued run in a Codeunit.Run scope so its caller can restore language after an error.</summary>
+    /// <param name="PlaybookCode">The queued playbook.</param>
+    /// <param name="InitialRequestText">The queued initial JSON request or template.</param>
+    procedure SetupQueuedRun(PlaybookCode: Code[20]; InitialRequestText: Text)
+    begin
+        QueuedRun := true;
+        QueuedPlaybookCode := PlaybookCode;
+        QueuedInitialRequest := InitialRequestText;
     end;
 
     /// <summary>Prepares the scope for one item; call before Run.</summary>
