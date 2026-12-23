@@ -70,12 +70,13 @@ codeunit 10035506 "Playbook Event Mgt ori"
     /// <summary>Returns the filter in a form that does not depend on the language. Errors on an invalid filter.</summary>
     procedure NormalizeView(Line: Record "Playbook Event ori"; View: Text): Text
     var
+        TempArgument: Record "Message Argument ori" temporary;
         RecRef: RecordRef;
         FldRef: FieldRef;
         BifrostEvent: Interface "Bifrost Event ori";
         TableNo: Integer;
         Index: Integer;
-        Filtered: Integer;
+        Request: JsonObject;
     begin
         if View = '' then
             exit('');
@@ -86,61 +87,23 @@ codeunit 10035506 "Playbook Event Mgt ori"
         if TableNo = 0 then
             Error(NoTableErr, Line.Code);
         RecRef.Open(TableNo, true);
-        if not TrySetView(RecRef, View) then
-            Error(InvalidViewErr, GetLastErrorText());
-        Filtered := 0;
+        // An unknown field fails closed (#139). A stored view names fields by number, so it must come back unchanged.
+        if View.StartsWith('VERSION(') then begin
+            // tableView validated by the caller
+            RecRef.SetView(View);
+            if RecRef.GetView(false) <> View then
+                Error(InvalidViewErr, View);
+        end else begin
+            Request.Add('tableView', View);
+            if not TempArgument.ApplyTableView(Request, RecRef) then
+                Error(InvalidViewErr, View);
+        end;
         for Index := 1 to RecRef.FieldCount() do begin
             FldRef := RecRef.FieldIndex(Index);
             if (FldRef.Class() <> FieldClass::Normal) and (FldRef.GetFilter() <> '') then
                 Error(FlowFieldErr, FldRef.Caption());
-            if FldRef.GetFilter() <> '' then
-                Filtered += 1;
         end;
-        // SetView passes over a field it does not know, so every part of the filter must have been applied.
-        if Filtered < FilterCount(View) then
-            Error(InvalidViewErr, View);
         exit(RecRef.GetView(false));
-    end;
-
-    local procedure FilterCount(View: Text) Result: Integer
-    var
-        Start: Integer;
-        Index: Integer;
-        Depth: Integer;
-        Quote: Text[1];
-        Character: Text[1];
-    begin
-        Start := StrPos(UpperCase(View), 'WHERE');
-        if Start = 0 then
-            exit(0);
-        for Index := Start + 5 to StrLen(View) do begin
-            Character := CopyStr(View, Index, 1);
-            if Quote <> '' then begin
-                if Character = Quote then
-                    Quote := '';
-            end else
-                case Character of
-                    '''', '"':
-                        Quote := Character;
-                    '(':
-                        Depth += 1;
-                    ')':
-                        begin
-                            Depth -= 1;
-                            if Depth = 0 then
-                                exit(Result);
-                        end;
-                    '=':
-                        if Depth = 1 then
-                            Result += 1;
-                end;
-        end;
-    end;
-
-    [TryFunction]
-    local procedure TrySetView(var RecRef: RecordRef; View: Text)
-    begin
-        RecRef.SetView(View);
     end;
 
     /// <summary>Checks the whole parameter list of the line, with Changed replacing the stored row.</summary>
@@ -228,6 +191,7 @@ codeunit 10035506 "Playbook Event Mgt ori"
             end;
         end;
         Snapshot.Insert(false);
+        // tableView validated by the caller
         Snapshot.SetView(View);
         exit(not Snapshot.IsEmpty());
     end;

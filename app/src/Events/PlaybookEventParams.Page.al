@@ -4,6 +4,7 @@ page 10035499 "Playbook Event Params ori"
 {
     PageType = List;
     ApplicationArea = All;
+    ContextSensitiveHelpPage = 'playbooks';
     SourceTable = "Playbook Event Param ori";
     Caption = 'Playbook Event Parameters', Comment = 'is-IS=Færibreytur keðjuatburðar';
     AutoSplitKey = true;

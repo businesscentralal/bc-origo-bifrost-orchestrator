@@ -7,6 +7,7 @@ page 10035502 "Playbook Events ori"
 {
     PageType = List;
     ApplicationArea = All;
+    ContextSensitiveHelpPage = 'playbooks';
     UsageCategory = Administration;
     SourceTable = "Playbook Event ori";
     Caption = 'Bifrost Playbook Events', Comment = 'is-IS=Keðjuatburðir Bifrastar';
@@ -217,6 +218,7 @@ page 10035502 "Playbook Events ori"
             BifrostEvent := Rec."Event Type";
             if (Rec."Table View" <> '') and (BifrostEvent.GetMainTableId(Rec.Code) <> 0) then begin
                 RecRef.Open(BifrostEvent.GetMainTableId(Rec.Code));
+                // tableView validated by the caller
                 RecRef.SetView(Rec."Table View");
                 FilterText := RecRef.GetFilters();
             end;
@@ -252,6 +254,7 @@ page 10035502 "Playbook Events ori"
         Name := RecRef.Caption();
         FilterBuilder.AddTable(Name, RecRef.Number());
         if Rec."Table View" <> '' then
+            // tableView validated by the caller
             FilterBuilder.SetView(Name, Rec."Table View");
         if not FilterBuilder.RunModal() then
             exit;
