@@ -4,7 +4,7 @@ using Microsoft.Sales.History;
 using Origo.Bifrost;
 
 /// <summary>The playbook event Sales Shipment Posted.</summary>
-codeunit 10035515 "PB Evt Sales Shpt ori" implements "Bifrost Event ori"
+codeunit 10035532 "PB Evt Sales Shpt ori" implements "Bifrost Event ori"
 {
     Access = Internal;
     InherentPermissions = X;
