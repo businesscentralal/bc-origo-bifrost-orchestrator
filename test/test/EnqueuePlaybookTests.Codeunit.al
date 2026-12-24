@@ -23,6 +23,8 @@ codeunit 96414 "Enqueue Playbook Tests" implements "Bifrost Event ori", "Bifrost
         RaiseType: Enum "Bifrost Event Type ori";
         LastSkipReason: Text;
         DenyTasks: Boolean;
+        NoGui: Boolean;
+        LastSkipError: Text;
 
     [Test]
     procedure JQParameterStoresAndRetrievesRequestData()
@@ -536,7 +538,30 @@ codeunit 96414 "Enqueue Playbook Tests" implements "Bifrost Event ori", "Bifrost
         RaiseCustomer(SyncEvent(), 0);
 
         Assert.IsTrue(NotificationText.Contains('SYNC1'), 'The notification names the failed line');
+        Assert.AreEqual('', Watcher.SkipError(), 'With a user interface the error text stays out of telemetry');
         Assert.AreEqual(1, CountRuns('SYNC2'), 'The other line runs');
+        ResetEvents();
+    end;
+
+    [Test]
+    procedure EventAC5_SyncFailureWithoutUserInterfaceSendsTheErrorToTelemetry()
+    begin
+        // [GIVEN] A line that runs at once a playbook that fails, in a session without a user interface
+        ResetEvents();
+        NewPlaybook('EVTFAIL', true);
+        NewLine('SYNC1', SyncEvent(), 'EVTFAIL');
+        SetSync('SYNC1');
+        Commit();
+        NotificationText := '';
+        Watcher.SetNoGui(true);
+
+        // [WHEN] The event is raised
+        RaiseCustomer(SyncEvent(), 0);
+
+        // [THEN] No notification is sent and telemetry holds the error of the run
+        Assert.AreEqual('', NotificationText, 'No notification without a user interface');
+        Assert.IsTrue(Watcher.SkipError().Contains('EVTFAIL'), 'Telemetry holds the error of the failed run');
+        Watcher.SetNoGui(false);
         ResetEvents();
     end;
 
@@ -935,6 +960,17 @@ codeunit 96414 "Enqueue Playbook Tests" implements "Bifrost Event ori", "Bifrost
         DenyTasks := NewDenyTasks;
     end;
 
+    procedure SetNoGui(NewNoGui: Boolean)
+    begin
+        NoGui := NewNoGui;
+        LastSkipError := '';
+    end;
+
+    procedure SkipError(): Text
+    begin
+        exit(LastSkipError);
+    end;
+
     procedure SkipReason(): Text
     begin
         exit(LastSkipReason);
@@ -952,9 +988,19 @@ codeunit 96414 "Enqueue Playbook Tests" implements "Bifrost Event ori", "Bifrost
     end;
 
     [EventSubscriber(ObjectType::Codeunit, Codeunit::"Playbook Event Listener ori", OnAfterSkip, '', false, false)]
-    local procedure KeepSkipReason(Reason: Text)
+    local procedure KeepSkipReason(Reason: Text; Dimensions: Dictionary of [Text, Text])
     begin
         LastSkipReason := Reason;
+        LastSkipError := '';
+        if Dimensions.ContainsKey('error') then
+            LastSkipError := Dimensions.Get('error');
+    end;
+
+    [EventSubscriber(ObjectType::Codeunit, Codeunit::"Playbook Event Listener ori", OnAfterIsGuiAllowed, '', false, false)]
+    local procedure HideUserInterface(var Allowed: Boolean)
+    begin
+        if NoGui then
+            Allowed := false;
     end;
 
     [EventSubscriber(ObjectType::Codeunit, Codeunit::"Playbook Event Listener ori", OnAfterCanCreateTask, '', false, false)]

@@ -12,7 +12,7 @@ A line on the page **Bifrost Playbook Events** starts a playbook when an event h
 ## What happens
 - **An event never stops a posting.** A fault in filter, match, request, parameters, playbook or permissions is written to telemetry and the other lines go on. The one exception is a database error while the job queue entry or the stored request is being written: those writes are in the caller's transaction, and Business Central cannot roll back only a part of it.
 - A rollback leaves no job queue entry and no stored request.
-- At once is used only when the event allows it and no change is waiting to be saved; otherwise the run is queued. Failed runs at once are shown in a notification.
+- At once is used only when the event allows it and no change is waiting to be saved; otherwise the run is queued. Failed runs at once are shown in a notification; without a user interface the error text of the run goes to telemetry (dimension `error` of event ORI-ORC-EVT1).
 - A background run is made as the user who caused the event. A **restarted** job runs as the user who restarts it, with that user's permissions; the request is the same and keeps the name of the user who caused the event.
 - A failed run leaves the job queue entry in status Error. Deleting the entry deletes the request.
 - A playbook is not started again from its own chain, and a chain is at most 5 long.

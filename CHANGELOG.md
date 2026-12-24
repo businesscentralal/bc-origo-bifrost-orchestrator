@@ -2,6 +2,7 @@
 
 ## Unreleased — #434 (events that start playbooks)
 - New page **Bifrost Playbook Events**: lines that start a playbook when a Foundation event is raised, with table filter, parameters, Sync (where the event allows it) or a background run, preview, job queue entries and log, and Turn All Events Off. No product events yet (#436, #437).
+- A failed run at once is shown in a notification; without a user interface its error text goes to telemetry.
 - An event never stops a posting. The one exception is a database error while the job queue entry or its stored request is being written, because those writes are in the caller's transaction.
 - A failed event run leaves its job queue entry in status Error with the same request; Enqueue and scheduled runs are unchanged. Lines are off after a company or environment copy. A playbook used by an enabled line cannot be deleted.
 - Loop protection: a playbook is not started again from its own chain, the chain is at most 5 long, and a line is turned off at 1000 events in an hour (approximate).

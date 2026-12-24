@@ -115,13 +115,18 @@ codeunit 10035503 "Playbook Event Listener ori"
     local procedure RunSync(Line: Record "Playbook Event ori"; Request: Text; var SyncErrors: List of [Text])
     var
         SyncRun: Codeunit "Playbook Event Sync ori";
+        Failure: Text;
     begin
         // An earlier line can leave a write transaction open only if it failed to end it.
         SyncRun.SetRun(Line."Playbook Code", Line.Code, Request);
         ClearLastError();
         if not SyncRun.Run() then begin
-            SyncErrors.Add(StrSubstNo(DescriptionTok, Line.Code, GetLastErrorText()));
-            Skip(Line, 'run failed: ' + GetLastErrorCode());
+            Failure := GetLastErrorText();
+            SyncErrors.Add(StrSubstNo(DescriptionTok, Line.Code, Failure));
+            // With a user interface the notification shows the text; without one, telemetry is the only place for it.
+            if IsGuiAllowed() then
+                Failure := '';
+            LogSkip(Line, 'run failed: ' + GetLastErrorCode(), Failure);
         end;
     end;
 
@@ -212,7 +217,7 @@ codeunit 10035503 "Playbook Event Listener ori"
         Message: Text;
         ErrorText: Text;
     begin
-        if (SyncErrors.Count() = 0) or not GuiAllowed() then
+        if (SyncErrors.Count() = 0) or not IsGuiAllowed() then
             exit;
         foreach ErrorText in SyncErrors do
             Message += ErrorText + ' ';
@@ -221,6 +226,11 @@ codeunit 10035503 "Playbook Event Listener ori"
     end;
 
     local procedure Skip(Line: Record "Playbook Event ori"; Reason: Text)
+    begin
+        LogSkip(Line, Reason, '');
+    end;
+
+    local procedure LogSkip(Line: Record "Playbook Event ori"; Reason: Text; Failure: Text)
     var
         Chain: Codeunit "Playbook Event Chain ori";
         Dimensions: Dictionary of [Text, Text];
@@ -230,8 +240,10 @@ codeunit 10035503 "Playbook Event Listener ori"
         Dimensions.Add('playbookCode', Line."Playbook Code");
         Dimensions.Add('reason', Reason);
         Dimensions.Add('chain', Chain.CurrentAsText());
+        if Failure <> '' then
+            Dimensions.Add('error', Failure);
         Session.LogMessage('ORI-ORC-EVT1', StrSubstNo(SkippedTok, Reason), Verbosity::Warning, DataClassification::SystemMetadata, TelemetryScope::ExtensionPublisher, Dimensions);
-        OnAfterSkip(Line.Code, Reason);
+        OnAfterSkip(Line.Code, Reason, Dimensions);
     end;
 
     local procedure CanCreateTask() CanCreate: Boolean
@@ -243,6 +255,18 @@ codeunit 10035503 "Playbook Event Listener ori"
     /// <summary>Test sessions report that no task can be created; tests override the answer.</summary>
     [InternalEvent(false)]
     local procedure OnAfterCanCreateTask(var CanCreate: Boolean)
+    begin
+    end;
+
+    local procedure IsGuiAllowed() Allowed: Boolean
+    begin
+        Allowed := GuiAllowed();
+        OnAfterIsGuiAllowed(Allowed);
+    end;
+
+    /// <summary>Test sessions have a user interface; tests override the answer.</summary>
+    [InternalEvent(false)]
+    local procedure OnAfterIsGuiAllowed(var Allowed: Boolean)
     begin
     end;
 
@@ -258,7 +282,7 @@ codeunit 10035503 "Playbook Event Listener ori"
 
     /// <summary>Lets tests read why a line did not start.</summary>
     [InternalEvent(false)]
-    local procedure OnAfterSkip(SetupCode: Code[20]; Reason: Text)
+    local procedure OnAfterSkip(SetupCode: Code[20]; Reason: Text; Dimensions: Dictionary of [Text, Text])
     begin
     end;
 }
