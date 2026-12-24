@@ -1,5 +1,6 @@
 namespace Origo.Bifrost.Orchestrator.Test;
 
+using Microsoft.Finance.Currency;
 using Microsoft.Finance.GeneralLedger.Preview;
 using Microsoft.Foundation.Reporting;
 using Microsoft.Purchases.Document;
@@ -43,7 +44,9 @@ codeunit 96414 "Enqueue Playbook Tests" implements "Bifrost Event ori", "Bifrost
         InPreview: Boolean;
         RefuseEnqueue: Boolean;
         RefuseModify: Boolean;
-        LastSkipError: Text;
+        LastSkipInstance: Text;
+        CancelRuns: Boolean;
+        RaiseOtherTable: Boolean;
         Hook: Integer;
         ChainAtCall: Text;
         RetryCodeTok: Label 'X430-RETRY', Locked = true;
@@ -1664,6 +1667,7 @@ codeunit 96414 "Enqueue Playbook Tests" implements "Bifrost Event ori", "Bifrost
         NewPlaybook('EVTP1', false);
         NewLine('SYNC1', SyncEvent(), 'EVTP1');
         SetSync('SYNC1');
+        SetContinue('SYNC1');
         Commit();
 
         RaiseCustomer(SyncEvent(), 0);
@@ -1682,6 +1686,7 @@ codeunit 96414 "Enqueue Playbook Tests" implements "Bifrost Event ori", "Bifrost
     end;
 
     [Test]
+    [HandlerFunctions('ErrorNotificationHandler')]
     procedure EventAC1_SyncEligibilityErrorSkipsOnlyThatLine()
     var
         Line: Record "Playbook Event ori";
@@ -1692,6 +1697,7 @@ codeunit 96414 "Enqueue Playbook Tests" implements "Bifrost Event ori", "Bifrost
         NewLine('SYNC2', SyncEvent(), 'EVTP1');
         SetSync('SYNC1');
         SetSync('SYNC2');
+        SetContinue('SYNC1');
         Line.Get('SYNC1');
         Line.Description := 'ELIGFAIL';
         Line.Modify(false);
@@ -1715,24 +1721,26 @@ codeunit 96414 "Enqueue Playbook Tests" implements "Bifrost Event ori", "Bifrost
         NewLine('SYNC2', SyncEvent(), 'EVTP1');
         SetSync('SYNC1');
         SetSync('SYNC2');
+        SetContinue('SYNC1');
         Commit();
 
         RaiseCustomer(SyncEvent(), 0);
 
         Assert.IsTrue(NotificationText.Contains('SYNC1'), 'The notification names the failed line');
-        Assert.AreEqual('', Watcher.SkipError(), 'With a user interface the error text stays out of telemetry');
+        Assert.IsTrue(NotificationText.Contains('EVTFAIL'), 'The notification names the playbook');
         Assert.AreEqual(1, CountRuns('SYNC2'), 'The other line runs');
         ResetEvents();
     end;
 
     [Test]
-    procedure EventAC5_SyncFailureWithoutUserInterfaceSendsTheErrorToTelemetry()
+    procedure EventAC5_SyncFailureWithoutUserInterfaceSendsTheRunToTelemetry()
     begin
         // [GIVEN] A line that runs at once a playbook that fails, in a session without a user interface
         ResetEvents();
         NewPlaybook('EVTFAIL', true);
         NewLine('SYNC1', SyncEvent(), 'EVTFAIL');
         SetSync('SYNC1');
+        SetContinue('SYNC1');
         Commit();
         NotificationText := '';
         Watcher.SetNoGui(true);
@@ -1740,9 +1748,10 @@ codeunit 96414 "Enqueue Playbook Tests" implements "Bifrost Event ori", "Bifrost
         // [WHEN] The event is raised
         RaiseCustomer(SyncEvent(), 0);
 
-        // [THEN] No notification is sent and telemetry holds the error of the run
+        // [THEN] No notification is sent, and telemetry names the run whose log holds the error, not the error itself
         Assert.AreEqual('', NotificationText, 'No notification without a user interface');
-        Assert.IsTrue(Watcher.SkipError().Contains('EVTFAIL'), 'Telemetry holds the error of the failed run');
+        Assert.AreEqual('run failed', Watcher.SkipReason(), 'Telemetry holds the reason code');
+        Assert.AreEqual(LastRunId('SYNC1'), Watcher.SkipInstance(), 'Telemetry names the run');
         Watcher.SetNoGui(false);
         ResetEvents();
     end;
@@ -2275,6 +2284,688 @@ codeunit 96414 "Enqueue Playbook Tests" implements "Bifrost Event ori", "Bifrost
         ResetEvents();
     end;
 
+    // ----- A line that runs at once can stop the user (#462) -----
+
+    [Test]
+    procedure Event462_AC1_AuthoredStopIsTheExactErrorAndTheLogStays()
+    var
+        Instance: Record "Playbook Instance ori";
+        StepLog: Record "Playbook Step Log ori";
+        StopText: Text;
+        WithoutGui: Boolean;
+    begin
+        // [GIVEN] A line whose playbook stops with a text that looks like a placeholder and a line break
+        ResetEvents();
+        StopText := 'Credit 100%1 is \used\ up, "Könnun" %2';
+        NewStopPlaybook('EVTSTOP', StopText);
+        NewLine('SYNC1', SyncEvent(), 'EVTSTOP');
+        SetSync('SYNC1');
+        Commit();
+
+        // [WHEN] The event is raised with and without a user interface
+        foreach WithoutGui in BothValues() do begin
+            Watcher.SetNoGui(WithoutGui);
+            asserterror RaiseCustomer(SyncEvent(), 0);
+            // [THEN] The caller gets exactly the text of the author
+            Assert.AreEqual(StopText, GetLastErrorText(), 'The text of the author');
+            Assert.AreEqual('stopped by the playbook', Watcher.SkipReason(), 'Reason code');
+            Assert.AreEqual(LastRunId('SYNC1'), Watcher.SkipInstance(), 'Telemetry names the run');
+        end;
+        Watcher.SetNoGui(false);
+
+        // [THEN] An authored stop also stops a line that continues without an answer
+        SetContinue('SYNC1');
+        Commit();
+        asserterror RaiseCustomer(SyncEvent(), 0);
+        Assert.AreEqual(StopText, GetLastErrorText(), 'Continue does not change an authored stop');
+
+        // [THEN] AC5: every run and its step log can be read after the error
+        Instance.SetRange("Event Setup Code", 'SYNC1');
+        Assert.AreEqual(3, Instance.Count(), 'Three runs');
+        Instance.FindSet();
+        repeat
+            Assert.AreEqual(Instance.Status::Failed, Instance.Status, 'Status');
+            Assert.AreEqual(StopText, Instance."Error Text", 'The run keeps the text');
+            StepLog.SetRange("Instance ID", Instance.ID);
+            Assert.AreEqual(1, StepLog.Count(), 'The step log is kept');
+        until Instance.Next() = 0;
+        ResetEvents();
+    end;
+
+    [Test]
+    [HandlerFunctions('ErrorNotificationHandler')]
+    procedure Event462_AC2_FailedStep()
+    begin
+        PrepareNoAnswer('SYNC1', SyncEvent());
+        NewPlaybook('EVTFAIL', true);
+        SetPlaybookOnLine('SYNC1', 'EVTFAIL');
+        AssertNoAnswer('SYNC1', SyncEvent(), 'run failed', 'noSuchPath', 2);
+    end;
+
+    [Test]
+    [HandlerFunctions('ErrorNotificationHandler')]
+    procedure Event462_AC2_LanguageModelThatDoesNotAnswer()
+    var
+        Answers: List of [Text];
+    begin
+        // [GIVEN] A step whose model call raises an error; the fixture stands in for the model, nothing is called
+        PrepareNoAnswer('SYNC1', SyncEvent());
+        Lib.AddStep('EVTP1', 20, "Playbook Step Type ori"::Action, "Message Type ori"::"Test.Orchestrator.ConditionResponse", '{"step":"model"}', 0, '', 0);
+        Answers.Add(RaiseTok);
+        Fixture.Script('model', Answers);
+        AssertNoAnswer('SYNC1', SyncEvent(), 'run failed', 'Scripted failure', 2);
+        Fixture.ResetScript();
+    end;
+
+    [Test]
+    [HandlerFunctions('ErrorNotificationHandler')]
+    procedure Event462_AC2_MissingPlaybook()
+    begin
+        PrepareNoAnswer('SYNC1', SyncEvent());
+        SetPlaybookOnLine('SYNC1', 'NOSUCH');
+        AssertNoAnswer('SYNC1', SyncEvent(), 'playbook missing', 'NOSUCH', 0);
+    end;
+
+    [Test]
+    [HandlerFunctions('ErrorNotificationHandler')]
+    procedure Event462_AC2_PlaybookWithoutActiveStep()
+    begin
+        PrepareNoAnswer('SYNC1', SyncEvent());
+        Lib.SetStepDisabled('EVTP1', 10, true);
+        AssertNoAnswer('SYNC1', SyncEvent(), 'no active step', 'EVTP1', 0);
+    end;
+
+    [Test]
+    [HandlerFunctions('ErrorNotificationHandler')]
+    procedure Event462_AC2_FilterThatCannotBeChecked()
+    begin
+        // [GIVEN] A filter on Customer, and an event that passes another table
+        PrepareNoAnswer('SYNC1', SyncEvent());
+        SetView('SYNC1', 'WHERE(Blocked=FILTER(<>All))');
+        RaiseOtherTable := true;
+        AssertNoAnswer('SYNC1', SyncEvent(), 'check failed', Format(Database::Currency), 0);
+        RaiseOtherTable := false;
+    end;
+
+    [Test]
+    [HandlerFunctions('ErrorNotificationHandler')]
+    procedure Event462_AC2_EventCheckAndRequestThatFail()
+    begin
+        PrepareNoAnswer('SYNCMATCH', SetupEvent());
+        AssertNoAnswer('SYNCMATCH', SetupEvent(), 'check failed', 'match failed', 0);
+        PrepareNoAnswer('SYNCREQ', SyncEvent());
+        AssertNoAnswer('SYNCREQ', SyncEvent(), 'check failed', 'boom', 0);
+    end;
+
+    [Test]
+    [HandlerFunctions('ErrorNotificationHandler')]
+    procedure Event462_AC2_ChainAndDepth()
+    var
+        Chain: Codeunit "Playbook Event Chain ori";
+        DeepChain: Codeunit "Playbook Event Chain ori";
+    begin
+        PrepareNoAnswer('SYNC1', SyncEvent());
+        Chain.Add('EVTP1');
+        BindSubscription(Chain);
+        AssertNoAnswer('SYNC1', SyncEvent(), 'same playbook already in the chain', 'EVTP1', 0);
+        UnbindSubscription(Chain);
+
+        PrepareNoAnswer('SYNC1', SyncEvent());
+        DeepChain.AddChain('C1|C2|C3|C4|C5');
+        BindSubscription(DeepChain);
+        AssertNoAnswer('SYNC1', SyncEvent(), 'chain depth reached', '5', 0);
+        UnbindSubscription(DeepChain);
+    end;
+
+    [Test]
+    [HandlerFunctions('ErrorNotificationHandler')]
+    procedure Event462_AC2_StepThatTriesAgain()
+    var
+        Step: Record "Playbook Step ori";
+        Line: Record "Playbook Event ori";
+    begin
+        // [GIVEN] A step that tries again later, added after the line was turned on
+        PrepareNoAnswer('SYNC1', SyncEvent());
+        Step.Get('EVTP1', 10);
+        Step."Retry Until Done" := true;
+        Step.Modify(false);
+        AssertNoAnswer('SYNC1', SyncEvent(), 'run failed', 'EVTP1', 0);
+
+        // [THEN] The line cannot be turned on with it, and the refusal names the step
+        PrepareNoAnswer('SYNC1', SyncEvent());
+        Step.Get('EVTP1', 10);
+        Step."Retry Until Done" := true;
+        Step.Modify(false);
+        Line.Get('SYNC1');
+        Commit();
+        asserterror Line.Validate(Enabled, true);
+        Assert.IsTrue(GetLastErrorText().Contains('10'), GetLastErrorText());
+
+        // [THEN] A background line accepts it
+        Line.Validate("Run Mode", Line."Run Mode"::Async);
+        Line.Validate(Enabled, true);
+
+        // [THEN] A playbook without an active step cannot be turned on for a run at once
+        Lib.SetStepDisabled('EVTP1', 10, true);
+        Line.Validate("Run Mode", Line."Run Mode"::Sync);
+        Commit();
+        asserterror Line.Validate(Enabled, true);
+        Assert.IsTrue(GetLastErrorText().Contains('EVTP1'), GetLastErrorText());
+        ResetEvents();
+    end;
+
+    [Test]
+    [HandlerFunctions('ErrorNotificationHandler')]
+    procedure Event462_AC2_RunThatEndsWithAnotherStatus()
+    var
+        Raiser: Codeunit "Enqueue Playbook Tests";
+    begin
+        // [GIVEN] A run that ends as cancelled, not as completed or failed
+        PrepareNoAnswer('SYNC1', SyncEvent());
+        Raiser.SetCancelRuns(true);
+        BindSubscription(Raiser);
+        AssertNoAnswer('SYNC1', SyncEvent(), 'run not completed', 'EVTP1', 2);
+        UnbindSubscription(Raiser);
+    end;
+
+    [Test]
+    procedure Event462_AC2_EventThatDoesNotAllowItNow()
+    begin
+        PrepareNoAnswer('SYNC1', SyncEvent());
+        SetDescription('SYNC1', 'NOTNOW');
+        Commit();
+
+        asserterror RaiseCustomer(SyncEvent(), 0);
+        Assert.AreEqual('event does not allow a run at once', Watcher.SkipReason(), 'Reason code');
+        Assert.AreEqual(0, CountRuns('SYNC1') + CountEntries('SYNC1'), 'Stop is not moved to the background');
+
+        SetContinueDirect('SYNC1');
+        RaiseCustomer(SyncEvent(), 0);
+        Assert.AreEqual(1, CountEntries('SYNC1'), 'Continue is moved to the background');
+        ResetEvents();
+    end;
+
+    [Test]
+    [TestPermissions(TestPermissions::Restrictive)]
+    [HandlerFunctions('ErrorNotificationHandler')]
+    procedure Event462_AC2_UserWithoutRightsToThePlaybook()
+    var
+        Playbook: Record "Playbook ori";
+        LowerPermissions: Codeunit "Library - Lower Permissions";
+        Raiser: Codeunit "Enqueue Playbook Tests";
+        ErrorText: Text;
+        CouldRead: Boolean;
+    begin
+        // [GIVEN] A user with only read rights in Business Central and no right to Orchestrator
+        LowerPermissions.StartLoggingNAVPermissions();
+        LowerPermissions.SetOutsideO365Scope();
+        PrepareNoAnswer('SYNC1', SyncEvent());
+        PrepareNoAnswerLine('SYNC2');
+        SetContinueDirect('SYNC2');
+        Commit();
+        BindSubscription(Raiser);
+        LowerPermissions.SetExactPermissionSet('D365 READ');
+        CouldRead := Playbook.ReadPermission();
+
+        // [WHEN] The event is raised
+        asserterror RaiseCustomer(SyncEvent(), 0);
+        ErrorText := GetLastErrorText();
+
+        LowerPermissions.SetOutsideO365Scope();
+        LowerPermissions.StopLoggingNAVPermissions();
+        UnbindSubscription(Raiser);
+
+        // [THEN] The line that stops says so, and the line that continues does not add to the error
+        Assert.IsFalse(CouldRead, 'The rights are lowered while the event is raised');
+        Assert.IsTrue(ErrorText.Contains('SYNC1'), ErrorText);
+        Assert.IsFalse(ErrorText.Contains('SYNC2'), ErrorText);
+        Assert.IsTrue(Raiser.SkipReason().StartsWith('run failed'), Raiser.SkipReason());
+        Assert.AreEqual(0, CountRuns('SYNC1'), 'Nothing ran');
+
+        // [THEN] With only a line that continues the user goes on with a notification
+        DeleteLine('SYNC1');
+        Commit();
+        NotificationText := '';
+        LowerPermissions.StartLoggingNAVPermissions();
+        LowerPermissions.SetExactPermissionSet('D365 READ');
+        RaiseCustomer(SyncEvent(), 0);
+        LowerPermissions.SetOutsideO365Scope();
+        LowerPermissions.StopLoggingNAVPermissions();
+        Assert.IsTrue(NotificationText.Contains('SYNC2'), NotificationText);
+        ResetEvents();
+    end;
+
+    [Test]
+    [TestPermissions(TestPermissions::Restrictive)]
+    procedure Event462_EventAdminCanTurnOnALineThatRunsAtOnce()
+    var
+        Line: Record "Playbook Event ori";
+        LowerPermissions: Codeunit "Library - Lower Permissions";
+    begin
+        LowerPermissions.StartLoggingNAVPermissions();
+        LowerPermissions.SetOutsideO365Scope();
+        PrepareNoAnswer('SYNC1', SyncEvent());
+        LowerPermissions.SetExactPermissionSet('BIFROST EventAdm ori');
+        LowerPermissions.AddPermissionSet('D365 READ');
+        Line.Get('SYNC1');
+        Line.Validate(Enabled, false);
+        Line.Validate(Enabled, true);
+        Line.Modify(true);
+        LowerPermissions.SetOutsideO365Scope();
+        LowerPermissions.StopLoggingNAVPermissions();
+        Line.Get('SYNC1');
+        Assert.IsTrue(Line.Enabled, 'The line is on');
+        ResetEvents();
+    end;
+
+    [Test]
+    procedure Event462_LineThatDoesNotMatchStopsNothing()
+    var
+        Chain: Codeunit "Playbook Event Chain ori";
+    begin
+        // [GIVEN] A line with Stop, a missing playbook and a filter that leaves the record out
+        PrepareNoAnswer('SYNC1', SyncEvent());
+        SetView('SYNC1', 'WHERE(Blocked=FILTER(All))');
+        SetPlaybookOnLine('SYNC1', 'NOSUCH');
+        Commit();
+
+        // [THEN] Nothing stops, also at the end of a long chain
+        LastSkipReason := '';
+        RaiseCustomer(SyncEvent(), 0);
+        Chain.AddChain('C1|C2|C3|C4|C5|NOSUCH');
+        BindSubscription(Chain);
+        RaiseCustomer(SyncEvent(), 0);
+        UnbindSubscription(Chain);
+        Assert.AreEqual(0, CountRuns('SYNC1') + CountEntries('SYNC1'), 'Nothing ran');
+        ResetEvents();
+    end;
+
+    [Test]
+    procedure Event462_AC3_OneErrorWithAllTextsAndNothingQueued()
+    var
+        JQParameter: Record "JQ Parameter ori";
+        LineFeed: Text[1];
+        ParameterCount: Integer;
+    begin
+        // [GIVEN] Two lines that stop, one that succeeds, one that fails and continues, and a background line
+        ResetEvents();
+        NewStopPlaybook('EVTSTOPA', 'First stop');
+        NewStopPlaybook('EVTSTOPB', 'Second stop');
+        NewPlaybook('EVTP1', false);
+        NewPlaybook('EVTFAIL', true);
+        NewSyncLine('SYNC4', 'EVTSTOPA');
+        NewSyncLine('SYNC2', 'EVTSTOPB');
+        NewSyncLine('SYNC3', 'EVTP1');
+        NewSyncLine('SYNC1', 'EVTFAIL');
+        SetContinue('SYNC1');
+        NewLine('BACK', SyncEvent(), 'EVTP1');
+        Commit();
+        ParameterCount := JQParameter.Count();
+        NotificationText := '';
+
+        // [WHEN] The event is raised
+        asserterror RaiseCustomer(SyncEvent(), 0);
+
+        // [THEN] One error with both texts in the order of the codes, no notification, nothing queued, every run logged
+        LineFeed[1] := 10;
+        Assert.AreEqual('Second stop' + LineFeed + 'First stop', GetLastErrorText(), 'Both texts');
+        Assert.AreEqual('', NotificationText, 'No notification');
+        Assert.AreEqual(0, CountEntries('BACK'), 'Nothing is queued');
+        Assert.AreEqual(ParameterCount, JQParameter.Count(), 'No stored request');
+        Assert.AreEqual(1, CountRuns('SYNC1'), 'Run 1');
+        Assert.AreEqual(1, CountRuns('SYNC2'), 'Run 2');
+        Assert.AreEqual(1, CountRuns('SYNC3'), 'Run 3');
+        Assert.AreEqual(1, CountRuns('SYNC4'), 'Run 4');
+        ResetEvents();
+    end;
+
+    [Test]
+    procedure Event462_AC4_OpenTransactionLeavesNothingBehind()
+    var
+        Customer: Record Customer;
+        JQParameter: Record "JQ Parameter ori";
+        ParameterCount: Integer;
+    begin
+        // [GIVEN] A line that stops, one that continues and a background line
+        ResetEvents();
+        NewPlaybook('EVTP1', false);
+        NewSyncLine('SYNC1', 'EVTP1');
+        NewSyncLine('SYNC2', 'EVTP1');
+        SetContinue('SYNC2');
+        NewLine('BACK', SyncEvent(), 'EVTP1');
+        if Customer.Get('EVT462') then
+            Customer.Delete(false);
+        Commit();
+        ParameterCount := JQParameter.Count();
+
+        // [WHEN] The caller has written a record that is not saved yet
+        asserterror InsertCustomerAndRaise();
+
+        // [THEN] The user is stopped, the record of the caller is gone, and nothing ran or was queued
+        Assert.IsTrue(GetLastErrorText().Contains('SYNC1'), GetLastErrorText());
+        Assert.IsFalse(GetLastErrorText().Contains('SYNC2'), GetLastErrorText());
+        Assert.IsFalse(Customer.Get('EVT462'), 'The record of the caller is rolled back');
+        Assert.AreEqual(0, CountRuns('SYNC1') + CountRuns('SYNC2'), 'Nothing ran');
+        Assert.AreEqual(0, CountEntries('SYNC1') + CountEntries('SYNC2') + CountEntries('BACK'), 'Nothing is queued');
+        Assert.AreEqual(ParameterCount, JQParameter.Count(), 'No stored request');
+
+        // [THEN] With Continue it runs in the background
+        DeleteLine('SYNC1');
+        Commit();
+        InsertCustomerAndRaise();
+        Assert.AreEqual(1, CountEntries('SYNC2'), 'Continue is queued');
+        Assert.AreEqual(1, CountEntries('BACK'), 'The background line is queued');
+        Customer.Get('EVT462');
+        Customer.Delete(false);
+        ResetEvents();
+    end;
+
+    [Test]
+    procedure Event462_AC7_StoredAndChangedLinesStop()
+    var
+        Line: Record "Playbook Event ori";
+        EventsPage: TestPage "Playbook Events ori";
+    begin
+        // [THEN] A line stored without the setting has value 0, and that is Stop
+        Assert.AreEqual(0, Line."If Check Cannot Run".AsInteger(), 'Value of an existing line');
+        Assert.AreEqual(Line."If Check Cannot Run"::Stop, Line."If Check Cannot Run", 'Stop');
+
+        // [THEN] Changing the setting turns the line off
+        PrepareNoAnswer('SYNC1', SyncEvent());
+        Line.Get('SYNC1');
+        Line."If Check Cannot Run" := Line."If Check Cannot Run"::Continue;
+        Line.Modify(true);
+        Assert.IsFalse(Line.Enabled, 'The line is turned off');
+
+        // [THEN] Changing Run or Event sets it back
+        Line.Validate("Run Mode", Line."Run Mode"::Async);
+        Assert.AreEqual(Line."If Check Cannot Run"::Stop, Line."If Check Cannot Run", 'Run');
+        Line.Validate("Run Mode", Line."Run Mode"::Sync);
+        Line."If Check Cannot Run" := Line."If Check Cannot Run"::Continue;
+        Line.Modify(true);
+        Line.Validate("Event Type", AsyncEvent());
+        Assert.AreEqual(Line."If Check Cannot Run"::Stop, Line."If Check Cannot Run", 'Event');
+
+        // [THEN] The page lets the user change it only on a line that runs at once
+        EventsPage.OpenEdit();
+        EventsPage.GoToKey('SYNC1');
+        Assert.IsTrue(EventsPage."If Check Cannot Run".Editable(), 'Editable on a line that runs at once');
+        EventsPage."Run Mode".SetValue(Line."Run Mode"::Async);
+        Assert.IsFalse(EventsPage."If Check Cannot Run".Editable(), 'Not editable on a background line');
+        EventsPage.Close();
+        ResetEvents();
+    end;
+
+    [Test]
+    procedure Event462_LimitDoesNotTurnOffALineThatStops()
+    var
+        Instance: Record "Playbook Instance ori";
+        Line: Record "Playbook Event ori";
+        Index: Integer;
+    begin
+        // [GIVEN] A line that stops and a line that continues, both with 1000 runs in the last hour
+        ResetEvents();
+        NewPlaybook('EVTP1', false);
+        NewPlaybook('EVTFAIL', true);
+        NewSyncLine('SYNC1', 'EVTP1');
+        NewSyncLine('SYNC2', 'EVTP1');
+        SetContinue('SYNC2');
+        for Index := 1 to 1000 do begin
+            InsertRun(Instance, 'EVTP1', 'SYNC1');
+            InsertRun(Instance, 'EVTP1', 'SYNC2');
+        end;
+        Commit();
+
+        // [WHEN] Another line stops the user
+        NewSyncLine('SYNC3', 'EVTFAIL');
+        Commit();
+        asserterror RaiseCustomer(SyncEvent(), 0);
+
+        // [THEN] The line with Stop ran, and nothing was turned off
+        Assert.AreEqual(1001, CountRuns('SYNC1'), 'Stop has no limit');
+        Line.Get('SYNC2');
+        Assert.IsTrue(Line.Enabled, 'Not turned off when the user is stopped');
+
+        // [THEN] Without the error only the line that continues is turned off, and it is not started
+        DeleteLine('SYNC3');
+        Commit();
+        RaiseCustomer(SyncEvent(), 0);
+        Assert.AreEqual(1002, CountRuns('SYNC1'), 'The check still runs');
+        Assert.AreEqual(1000, CountRuns('SYNC2'), 'The line at the limit does not run');
+        Line.Get('SYNC1');
+        Assert.IsTrue(Line.Enabled, 'Stop stays on');
+        Line.Get('SYNC2');
+        Assert.IsFalse(Line.Enabled, 'Continue is turned off');
+        ResetEvents();
+    end;
+
+    [Test]
+    procedure Event462_TurnAllOffLetsTheUserGoOn()
+    var
+        Guard: Codeunit "Playbook Event Guard ori";
+    begin
+        ResetEvents();
+        NewStopPlaybook('EVTSTOP', 'Stopped');
+        NewSyncLine('SYNC1', 'EVTSTOP');
+        Commit();
+        asserterror RaiseCustomer(SyncEvent(), 0);
+
+        Guard.TurnAllOff(CopyStr(CompanyName(), 1, 30));
+        Commit();
+        RaiseCustomer(SyncEvent(), 0);
+        Assert.AreEqual(1, CountRuns('SYNC1'), 'Only the first event ran');
+        ResetEvents();
+    end;
+
+    [Test]
+    procedure Event462_OuterRunKeepsItsOwnValues()
+    var
+        Instance: Record "Playbook Instance ori";
+        Runner: Codeunit "Playbook Runner ori";
+        Workspace: Codeunit "Playbook Workspace ori";
+        InitialRequest: BigText;
+        FinalResponse: BigText;
+        Answers: List of [Text];
+        InstanceId: Guid;
+    begin
+        // [GIVEN] A playbook whose step causes the event, and whose failure path reads its own request
+        ResetEvents();
+        NewStopPlaybook('EVTSTOP', 'Stopped by the check');
+        NewSyncLine('SYNC1', 'EVTSTOP');
+        CreateEnabledPlaybook(Playbook430, 'EVTOUTER');
+        Lib.AddStep('EVTOUTER', 10, "Playbook Step Type ori"::Action, "Message Type ori"::"Test.Orchestrator.ConditionResponse", '{"step":"event"}', 0, '', 0);
+        AddStopStep('EVTOUTER', 20, 'Outer request @_initial.param');
+        Lib.SetNextSteps('EVTOUTER', 10, 0, 20);
+        Answers.Add('EVENT');
+        Fixture.Script('event', Answers);
+        InitialRequest.AddText('{"param":"P-1"}');
+        Commit();
+
+        // [WHEN] It runs and the check stops its step
+        Runner.Run('EVTOUTER', InitialRequest, FinalResponse, InstanceId);
+
+        // [THEN] The failure path has the values of the outer run
+        Assert.AreEqual(1, CountRuns('SYNC1'), 'The check ran');
+        Instance.Get(InstanceId);
+        Assert.AreEqual('Outer request P-1', Instance."Error Text", 'The outer request is back');
+        Assert.IsFalse(Workspace.IsInsideStep(), 'No step is left open');
+        Fixture.ResetScript();
+        ResetEvents();
+    end;
+
+    [Test]
+    procedure Event462_AC8_TextsInBothLanguages()
+    var
+        PreviousLanguageId: Integer;
+    begin
+        // [GIVEN] A line with a description and a missing playbook
+        PrepareNoAnswer('SYNC1', SyncEvent());
+        SetDescription('SYNC1', 'Credit check');
+        SetPlaybookOnLine('SYNC1', 'NOSUCH');
+        Commit();
+        PreviousLanguageId := GlobalLanguage();
+
+        GlobalLanguage(1033);
+        asserterror RaiseCustomer(SyncEvent(), 0);
+        Assert.AreEqual('The check SYNC1 (Credit check) could not be done, so the action was stopped. Reason: The playbook NOSUCH does not exist.', GetLastErrorText(), 'en-US');
+        GlobalLanguage(1039);
+        asserterror RaiseCustomer(SyncEvent(), 0);
+        Assert.AreEqual('Ekki tókst að framkvæma athugunina SYNC1 (Credit check) og því var aðgerðin stöðvuð. Ástæða: Keðjan NOSUCH er ekki til.', GetLastErrorText(), 'is-IS');
+
+        // [THEN] Without a description the brackets are left out
+        SetDescription('SYNC1', '');
+        Commit();
+        GlobalLanguage(1033);
+        asserterror RaiseCustomer(SyncEvent(), 0);
+        Assert.AreEqual('The check SYNC1 could not be done, so the action was stopped. Reason: The playbook NOSUCH does not exist.', GetLastErrorText(), 'No description');
+        GlobalLanguage(PreviousLanguageId);
+        ResetEvents();
+    end;
+
+    /// <summary>A line that runs at once with a playbook that succeeds; the test then breaks one thing.</summary>
+    local procedure PrepareNoAnswer(LineCode: Code[20]; EventType: Enum "Bifrost Event Type ori")
+    begin
+        ResetEvents();
+        NewPlaybook('EVTP1', false);
+        NewLine(LineCode, EventType, 'EVTP1');
+        SetSync(LineCode);
+        LastSkipReason := '';
+    end;
+
+    local procedure PrepareNoAnswerLine(LineCode: Code[20])
+    begin
+        NewPlaybook('EVTP2', false);
+        NewSyncLine(LineCode, 'EVTP2');
+    end;
+
+    /// <summary>Raises the event with Stop and then with Continue, and expects the same reason in the error and in the notification.</summary>
+    local procedure AssertNoAnswer(LineCode: Code[20]; EventType: Enum "Bifrost Event Type ori"; ReasonCode: Text; ReasonPart: Text; ExpectedRuns: Integer)
+    begin
+        Commit();
+        asserterror RaiseCustomer(EventType, 0);
+        Assert.IsTrue(GetLastErrorText().Contains(LineCode), 'The error names the line: ' + GetLastErrorText());
+        Assert.IsTrue(GetLastErrorText().Contains(ReasonPart), 'The error gives the reason: ' + GetLastErrorText());
+        Assert.IsTrue(Watcher.SkipReason().StartsWith(ReasonCode), 'Reason code: ' + Watcher.SkipReason());
+
+        SetContinueDirect(LineCode);
+        NotificationText := '';
+        RaiseCustomer(EventType, 0);
+        Assert.IsTrue(NotificationText.StartsWith(LineCode + ': '), 'The notification names the line: ' + NotificationText);
+        Assert.IsTrue(NotificationText.Contains(ReasonPart), 'The notification gives the reason: ' + NotificationText);
+        Assert.IsTrue(Watcher.SkipReason().StartsWith(ReasonCode), 'Reason code: ' + Watcher.SkipReason());
+        Assert.AreEqual(ExpectedRuns, CountRuns(LineCode), 'Runs in the log');
+        Assert.AreEqual(0, CountEntries(LineCode), 'Nothing is queued');
+        ResetEvents();
+    end;
+
+    local procedure NewSyncLine(LineCode: Code[20]; PlaybookCode: Code[20])
+    begin
+        NewLine(LineCode, SyncEvent(), PlaybookCode);
+        SetSync(LineCode);
+    end;
+
+    local procedure NewStopPlaybook(PlaybookCode: Code[20]; StopText: Text)
+    var
+        Playbook: Record "Playbook ori";
+    begin
+        CreateEnabledPlaybook(Playbook, PlaybookCode);
+        AddStopStep(PlaybookCode, 10, StopText);
+    end;
+
+    local procedure AddStopStep(PlaybookCode: Code[20]; StepNo: Integer; StopText: Text)
+    var
+        Step: Record "Playbook Step ori";
+    begin
+        Step.Init();
+        Step."Playbook Code" := PlaybookCode;
+        Step."Step No." := StepNo;
+        Step."Step Kind" := Step."Step Kind"::StopWithError;
+        Step."Error Text" := CopyStr(StopText, 1, MaxStrLen(Step."Error Text"));
+        Step.Insert(true);
+    end;
+
+    local procedure SetContinue(LineCode: Code[20])
+    var
+        Line: Record "Playbook Event ori";
+    begin
+        Line.Get(LineCode);
+        Line.Validate(Enabled, false);
+        Line.Validate("If Check Cannot Run", Line."If Check Cannot Run"::Continue);
+        Line.Modify(true);
+        Enable(LineCode);
+    end;
+
+    /// <summary>Changes a line that could not be turned on again, and leaves no open change.</summary>
+    local procedure SetContinueDirect(LineCode: Code[20])
+    var
+        Line: Record "Playbook Event ori";
+    begin
+        Line.Get(LineCode);
+        Line."If Check Cannot Run" := Line."If Check Cannot Run"::Continue;
+        Line.Modify(false);
+        Commit();
+    end;
+
+    local procedure SetDescription(LineCode: Code[20]; NewDescription: Text[100])
+    var
+        Line: Record "Playbook Event ori";
+    begin
+        Line.Get(LineCode);
+        Line.Description := NewDescription;
+        Line.Modify(false);
+    end;
+
+    local procedure DeleteLine(LineCode: Code[20])
+    var
+        Line: Record "Playbook Event ori";
+    begin
+        Line.Get(LineCode);
+        Line.Delete(false);
+    end;
+
+    local procedure InsertCustomerAndRaise()
+    var
+        Customer: Record Customer;
+    begin
+        Customer.Init();
+        Customer."No." := 'EVT462';
+        Customer.Insert(false);
+        RaiseCustomer(SyncEvent(), 0);
+    end;
+
+    local procedure LastRunId(LineCode: Code[20]): Text
+    var
+        Instance: Record "Playbook Instance ori";
+    begin
+        Instance.SetCurrentKey("Event Setup Code", "Started At");
+        Instance.SetRange("Event Setup Code", LineCode);
+        Instance.FindLast();
+        exit(Format(Instance.ID, 0, 4));
+    end;
+
+    local procedure BothValues() Values: List of [Boolean]
+    begin
+        Values.Add(false);
+        Values.Add(true);
+    end;
+
+    local procedure SetupEvent(): Enum "Bifrost Event Type ori"
+    begin
+        exit("Bifrost Event Type ori"::"OrchTestSetup ori");
+    end;
+
+    procedure SetCancelRuns(NewCancelRuns: Boolean)
+    begin
+        CancelRuns := NewCancelRuns;
+    end;
+
+    [EventSubscriber(ObjectType::Table, Database::"Playbook Instance ori", OnBeforeModifyEvent, '', false, false)]
+    local procedure EndRunAsCancelled(var Rec: Record "Playbook Instance ori")
+    begin
+        if CancelRuns and (Rec.Status = Rec.Status::Completed) then
+            Rec.Status := Rec.Status::Cancelled;
+    end;
+
     [SendNotificationHandler]
     procedure ErrorNotificationHandler(var ErrorNotification: Notification): Boolean
     begin
@@ -2329,12 +3020,12 @@ codeunit 96414 "Enqueue Playbook Tests" implements "Bifrost Event ori", "Bifrost
     procedure SetNoGui(NewNoGui: Boolean)
     begin
         NoGui := NewNoGui;
-        LastSkipError := '';
+        LastSkipInstance := '';
     end;
 
-    procedure SkipError(): Text
+    procedure SkipInstance(): Text
     begin
-        exit(LastSkipError);
+        exit(LastSkipInstance);
     end;
 
     procedure SkipReason(): Text
@@ -2577,11 +3268,12 @@ codeunit 96414 "Enqueue Playbook Tests" implements "Bifrost Event ori", "Bifrost
         Profile: Record "Document Sending Profile";
         CustomerNo: Code[20];
     begin
-        // [SCENARIO #435] A Sync playbook that fails after Post and Send leaves the invoice posted
+        // [SCENARIO #435] A Sync playbook that fails after Post and Send leaves the invoice posted; the line continues (#462)
         ResetDocuments();
         NewPlaybook('EVTFAIL', true);
         NewProfile(Profile, 'EVTSP1', true);
         NewDocumentLine('EVTDS1', 'EVTFAIL', 'SalesInvoice', Profile.Code, true);
+        SetContinue('EVTDS1');
         LibrarySales.CreateSalesInvoice(SalesHeader);
         CustomerNo := SalesHeader."Sell-to Customer No.";
         Commit();
@@ -2597,6 +3289,76 @@ codeunit 96414 "Enqueue Playbook Tests" implements "Bifrost Event ori", "Bifrost
         Invoice.SetRecFilter();
         Invoice.SendProfile(Profile);
         Assert.AreEqual(2, CountRuns('EVTDS1'), 'sending again gives a new event');
+    end;
+
+    [Test]
+    procedure DocumentSent_PostAndSend_LineThatStopsKeepsPosting()
+    var
+        SalesHeader: Record "Sales Header";
+        Invoice: Record "Sales Invoice Header";
+        Profile: Record "Document Sending Profile";
+        CustomerNo: Code[20];
+    begin
+        // [SCENARIO #462, ruling point 1] Document Sent has no exception: a line that stops gives an error, and the invoice stays posted
+        // [GIVEN] A line that runs at once and whose playbook fails, with the default Stop
+        ResetDocuments();
+        NewPlaybook('EVTFAIL', true);
+        NewProfile(Profile, 'EVTSP1', true);
+        NewDocumentLine('EVTDS1', 'EVTFAIL', 'SalesInvoice', Profile.Code, true);
+        LibrarySales.CreateSalesInvoice(SalesHeader);
+        CustomerNo := SalesHeader."Sell-to Customer No.";
+        Commit();
+        Watcher.SetPostAndSendProfile(Profile.Code);
+
+        // [WHEN] Post and Send
+        asserterror Codeunit.Run(Codeunit::"Sales-Post and Send", SalesHeader);
+
+        // [THEN] The error names the line, the invoice is posted and the run is kept
+        Watcher.SetPostAndSendProfile('');
+        Assert.IsTrue(GetLastErrorText().Contains('EVTDS1'), 'The error names the line: ' + GetLastErrorText());
+        Invoice.SetRange("Sell-to Customer No.", CustomerNo);
+        Assert.IsTrue(Invoice.FindFirst(), 'posted');
+        Assert.AreEqual(1, CountRuns('EVTDS1'), 'one failed run');
+    end;
+
+    [Test]
+    [HandlerFunctions('ErrorNotificationHandler')]
+    procedure DocumentSent_AuthoredStop_EndsTheSend()
+    var
+        Invoice: Record "Sales Invoice Header";
+        Profile: Record "Document Sending Profile";
+    begin
+        // [SCENARIO #462, ruling point 1] A Stop with error step ends a send of two documents, also on a line that continues
+        // [GIVEN] A line that stops, a background line and two documents
+        ResetDocuments();
+        NewStopPlaybook('EVTSTOP', 'The order is closed');
+        NewProfile(Profile, 'EVTSP1', true);
+        NewDocumentLine('EVTDS1', 'EVTSTOP', 'SalesInvoice', Profile.Code, true);
+        SetContinue('EVTDS1');
+        NewDocumentLine('EVTDS2', 'EVTP1', 'SalesInvoice', Profile.Code, false);
+        NewInvoice(Invoice, 'EVTINV1');
+        NewInvoice(Invoice, 'EVTINV2');
+        Invoice.SetFilter("No.", '%1|%2', 'EVTINV1', 'EVTINV2');
+        Invoice.FindFirst();
+
+        // [WHEN] The documents are sent
+        asserterror Invoice.SendProfile(Profile);
+
+        // [THEN] The user gets the author's text; nothing is queued, told or started for the second document
+        Assert.AreEqual('The order is closed', GetLastErrorText(), 'The text of the author');
+        Assert.AreEqual(1, CountRuns('EVTDS1'), 'only the first document');
+        Assert.AreEqual(0, CountJobsOfLine('EVTDS2'), 'nothing is queued');
+        Assert.AreEqual('', NotificationText, 'no notification');
+
+        // [WHEN] The playbook can answer and the documents are sent again
+        SetPlaybookOnLine('EVTDS1', 'EVTP1');
+        Commit();
+        Invoice.SendProfile(Profile);
+
+        // [THEN] Both documents give a run and a queue entry, and the notification holds nothing from the stopped send
+        Assert.AreEqual(3, CountRuns('EVTDS1'), 'two new runs');
+        Assert.AreEqual(2, CountJobsOfLine('EVTDS2'), 'two queue entries');
+        Assert.IsFalse(NotificationText.Contains('EVTSTOP'), NotificationText);
     end;
 
     [Test]
@@ -2640,6 +3402,7 @@ codeunit 96414 "Enqueue Playbook Tests" implements "Bifrost Event ori", "Bifrost
         ResetDocuments();
         NewProfile(Profile, 'EVTSP1', true);
         NewDocumentLine('EVTDS1', 'EVTP1', 'SalesInvoice', Profile.Code, true);
+        SetContinue('EVTDS1');
         NewInvoice(Invoice, 'EVTINV1');
         Invoice.SetRecFilter();
         LowerPermissions.SetExactPermissionSet('D365 BUS FULL ACCESS');
@@ -2733,9 +3496,11 @@ codeunit 96414 "Enqueue Playbook Tests" implements "Bifrost Event ori", "Bifrost
     local procedure KeepSkipReason(Reason: Text; Dimensions: Dictionary of [Text, Text])
     begin
         LastSkipReason := Reason;
-        LastSkipError := '';
-        if Dimensions.ContainsKey('error') then
-            LastSkipError := Dimensions.Get('error');
+        LastSkipInstance := '';
+        if Dimensions.ContainsKey('instanceId') then
+            LastSkipInstance := Dimensions.Get('instanceId');
+        // No dimension may hold an error text, because it can hold customer data (#462).
+        Assert.IsFalse(Dimensions.ContainsKey('error'), 'No error text in telemetry');
     end;
 
     [EventSubscriber(ObjectType::Codeunit, Codeunit::"Playbook Event Listener ori", OnAfterIsGuiAllowed, '', false, false)]
@@ -2764,8 +3529,12 @@ codeunit 96414 "Enqueue Playbook Tests" implements "Bifrost Event ori", "Bifrost
     begin
         // A new instance answers this call, so the fault is marked on the line.
         if Line.Get(SetupCode) then
-            if Line.Description = 'ELIGFAIL' then
-                Error('eligibility failed');
+            case Line.Description of
+                'ELIGFAIL':
+                    Error('eligibility failed');
+                'NOTNOW':
+                    exit(false);
+            end;
         exit(Format(SetupCode).StartsWith('SYNC'));
     end;
 
@@ -2783,7 +3552,7 @@ codeunit 96414 "Enqueue Playbook Tests" implements "Bifrost Event ori", "Bifrost
     var
         Order: JsonObject;
     begin
-        if Format(SetupCode).StartsWith('BOOM') then
+        if Format(SetupCode).StartsWith('BOOM') or Format(SetupCode).StartsWith('SYNCREQ') then
             Error('boom');
         Order.Add('documentType', 'Order');
         Data.Add('order', Order);
@@ -2810,6 +3579,8 @@ codeunit 96414 "Enqueue Playbook Tests" implements "Bifrost Event ori", "Bifrost
 
     procedure CheckMatch(SetupCode: Code[20]; MainRecord: RecordRef; Values: JsonObject; var IsMatch: Boolean)
     begin
+        if Format(SetupCode).StartsWith('SYNCMATCH') then
+            Error('match failed');
         if Values.Contains('skip') then
             IsMatch := false;
     end;
@@ -2844,6 +3615,7 @@ codeunit 96414 "Enqueue Playbook Tests" implements "Bifrost Event ori", "Bifrost
     local procedure RaiseCustomer(EventType: Enum "Bifrost Event Type ori"; CreditLimit: Decimal)
     var
         Customer: Record Customer;
+        Currency: Record Currency;
         Events: Codeunit "Bifrost Events ori";
         MainRecord: RecordRef;
         Values: JsonObject;
@@ -2851,6 +3623,8 @@ codeunit 96414 "Enqueue Playbook Tests" implements "Bifrost Event ori", "Bifrost
         Customer."No." := 'EVTCUST';
         Customer."Credit Limit (LCY)" := CreditLimit;
         MainRecord.GetTable(Customer);
+        if RaiseOtherTable then
+            MainRecord.GetTable(Currency);
         Events.Raise(EventType, MainRecord, Values);
     end;
 
@@ -3002,10 +3776,10 @@ codeunit 96414 "Enqueue Playbook Tests" implements "Bifrost Event ori", "Bifrost
         TestLibrary: Codeunit "Playbook Test Library ori";
     begin
         CreateEnabledPlaybook(Playbook, PlaybookCode);
-        if Fails then begin
-            TestLibrary.AddStep(PlaybookCode, 10, "Playbook Step Type ori"::Action, "Message Type ori"::"Data.Records.Get", '{"tableName":"Customer","take":1}', 0, '', 0);
+        // A line that runs at once needs a playbook with an active step (#462).
+        TestLibrary.AddStep(PlaybookCode, 10, "Playbook Step Type ori"::Action, "Message Type ori"::"Data.Records.Get", '{"tableName":"Customer","take":1}', 0, '', 0);
+        if Fails then
             TestLibrary.AddSuccessCondition(PlaybookCode, 10, 'noSuchPath', 'expected');
-        end;
     end;
 
     local procedure NewLine(LineCode: Code[20]; EventType: Enum "Bifrost Event Type ori"; PlaybookCode: Code[20])
@@ -3305,11 +4079,12 @@ codeunit 96414 "Enqueue Playbook Tests" implements "Bifrost Event ori", "Bifrost
     var
         Data: JsonObject;
     begin
-        // [SCENARIO #441 AC3, item 7] The answer stays Success; the error text, which can quote the webhook, is not logged
+        // [SCENARIO #441 AC3, item 7] With Continue the answer stays Success; the error text, which can quote the webhook, is not logged
         ResetEvents();
         NewTransformPlaybook('EVTXML', '@_initial.data.body', 'doc', "Transform Operation ori"::"Parse XML", 'doc.order.no', '1001');
         NewLine('XMLNOW', WebhookEvent(), 'EVTXML');
         SetSync('XMLNOW');
+        SetContinue('XMLNOW');
         Watcher.SetNoGui(true);
         Data.Add('body', '<order><SECRET-VALUE');
 
@@ -3317,7 +4092,8 @@ codeunit 96414 "Enqueue Playbook Tests" implements "Bifrost Event ori", "Bifrost
 
         Assert.AreEqual(1, CountRuns('XMLNOW'), 'The run was made');
         Assert.IsTrue(Watcher.SkipReason().StartsWith('run failed'), Watcher.SkipReason());
-        Assert.AreEqual('', Watcher.SkipError(), 'No error text in telemetry');
+        // KeepSkipReason also checks that telemetry has no error dimension.
+        Assert.IsFalse(Watcher.SkipReason().Contains('SECRET-VALUE'), 'No error text in telemetry');
         Watcher.SetNoGui(false);
         ResetEvents();
     end;
@@ -3328,11 +4104,12 @@ codeunit 96414 "Enqueue Playbook Tests" implements "Bifrost Event ori", "Bifrost
         Line: Record "Playbook Event ori";
         Data: JsonObject;
     begin
-        // [SCENARIO #441 item 6] A normal call runs at once; a call with an open write transaction is queued and handled
+        // [SCENARIO #441 item 6] A normal call runs at once; with Continue, a call with an open write transaction is queued and handled
         ResetEvents();
         NewPlaybook('EVTP1', false);
         NewLine('HOOK', WebhookEvent(), 'EVTP1');
         SetSync('HOOK');
+        SetContinue('HOOK');
 
         AssertAnswer(CallWebhook('erp', 'a', Data), true);
         Assert.AreEqual(1, CountRuns('HOOK'), 'Runs at once');
@@ -3344,6 +4121,40 @@ codeunit 96414 "Enqueue Playbook Tests" implements "Bifrost Event ori", "Bifrost
         Line.Modify(false);
         AssertAnswer(CallWebhookInTransaction('erp', 'a', Data), true);
         Assert.AreEqual(1, CountEntries('HOOK'), 'Queued instead');
+        ResetEvents();
+    end;
+
+    [Test]
+    procedure Event462_WebhookSenderGetsTheErrorOfALineThatStops()
+    var
+        Line: Record "Playbook Event ori";
+        Data: JsonObject;
+    begin
+        // [SCENARIO #462, ruling point 1] Webhook Received has no exception: a line that stops gives the sender an error
+        // [GIVEN] A line whose playbook ends in a Stop with error step
+        ResetEvents();
+        NewStopPlaybook('EVTSTOP', 'The order is closed');
+        NewLine('HOOK', WebhookEvent(), 'EVTSTOP');
+        SetSync('HOOK');
+        Commit();
+        // [WHEN] A webhook is received  [THEN] The sender gets the text of the author, and the run is kept
+        asserterror CallWebhook('erp', 'a', Data);
+        Assert.AreEqual('The order is closed', GetLastErrorText(), 'The text of the author');
+        Assert.AreEqual(1, CountRuns('HOOK'), 'The run is kept');
+
+        // [GIVEN] A playbook that can answer, and an open change
+        NewPlaybook('EVTP1', false);
+        SetPlaybookOnLine('HOOK', 'EVTP1');
+        Commit();
+        Line.Get('HOOK');
+        Line.Description := 'Open change';
+        Line.Modify(false);
+        // [WHEN] A webhook is received in that transaction  [THEN] The sender gets an error and nothing is queued
+        asserterror CallWebhookInTransaction('erp', 'a', Data);
+        Assert.IsTrue(GetLastErrorText().Contains('HOOK'), 'The error names the line: ' + GetLastErrorText());
+        Assert.AreEqual('open write transaction', Watcher.SkipReason(), 'Reason code');
+        Assert.AreEqual(1, CountRuns('HOOK'), 'No new run');
+        Assert.AreEqual(0, CountEntries('HOOK'), 'Nothing is queued');
         ResetEvents();
     end;
 

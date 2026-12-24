@@ -3,8 +3,22 @@
 ## Unreleased — #435 (event Document Sent)
 - New choice **Bifröst Playbook** in *Electronic Document* on the Document Sending Profile, and the event **Document Sent** on the Bifrost Playbook Events page with its own setup page (document and sending profile). Customers and vendors, Send and Post and Send, one event per document.
 - A profile with this choice and no line that could run is refused before anything is posted or sent, also by `Purchase.Order.Send`, `Sales.Quote.Send` and `Sales.OrderConfirmation.Send`. Other profiles work as before.
+- A line that runs at once follows the rule of #462: with Stop, or a **Stop with error** step, the send ends with an error; the document stays posted and can be sent again. With Continue the result is in the notification.
 - New objects: table 10035486 `Playbook Event Doc ori`, page 10035486 `Playbook Event Doc ori`, enum 10035486 `Playbook Sent Document ori`, enum extensions 10035486 and 10035487, codeunits 10035515 `Playbook Doc Sent ori` and 10035514 `Playbook Doc Sending ori`.
 - is-IS: Bifröst keðja, Skjal sent og uppsetningarsíða fyrir send skjöl.
+
+## Unreleased — #462 (a line that runs at once can stop the user)
+- A playbook that ends in a **Stop with error** step stops what the user is doing with exactly that text, when its event line runs at once (Sync). Lines that run in the background never stop anyone, as before.
+- New field **If the Check Cannot Run** on Bifrost Playbook Events: Stop (default) or Continue, for a playbook that cannot give an answer. Stop gives an error with the line and the reason; Continue gives the notification of #434. A line stored before this change has the value Stop, so a failed run at once changes from a notification to an error.
+- All matching lines that run at once run first. If some stop, the user gets one error with all the texts and nothing is queued. The run and its step log are kept.
+- With Stop, an open write transaction also stops the user; with Continue the run moves to the background as in #434.
+- A line that runs at once is refused when its playbook has no active step or a step that tries again later (#430). Such a step is also refused at run time.
+- The limit of 1000 events in an hour does not apply to a line with Stop.
+- Telemetry of event lines holds reason codes and the run, no longer error texts.
+- This also holds for **Webhook Received** (#441): with Stop, or a **Stop with error** step, the sender of the webhook gets an error instead of `handled` true. With Continue the answer is as before.
+- The values of an outer playbook run are kept when one of its steps causes an event whose line runs at once.
+- New enum 10035501 `Playbook Event No Answer ori`; new field 12 on `Playbook Event ori`. `BIFROST EventAdm ori` can read playbook steps and execute the checks of a line. Tests extend 96414; test page 96400. Details in `docs/playbook-events.md`.
+- is-IS: atburðarlína sem keyrir strax getur stöðvað notandann með villu. Nýr reitur: „Ef athugun er ekki möguleg“ (Stöðva eða Halda áfram).
 
 ## Unreleased — #441 (Webhook Received)
 - New playbook event **Webhook Received** (value 10035500 of `Bifrost Event Type ori`, enum extension 10035500 `Orch. Event Type ori`): an inbound webhook starts a playbook with `source`, `type`, `headers` and `body`. Headers that carry keys or cookies are left out.
