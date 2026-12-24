@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased — #441 (Webhook Received)
+- New playbook event **Webhook Received** (value 10035500 of `Bifrost Event Type ori`, enum extension 10035500 `Orch. Event Type ori`): an inbound webhook starts a playbook with `source`, `type`, `headers` and `body`. Headers that carry keys or cookies are left out.
+- Settings per line: filters on source and type. New table 10035501 and page 10035503 `Webhook Event Setup ori`, codeunit 10035513 `Webhook Event ori`; `BIFROST EventAdm ori` gets the table and page.
+- `Webhook.Inbound.Receive` answers `handled` true when a line was run or queued; without lines the answer is unchanged. Foundation is not changed.
+- A setup line that gets another event removes the old event's settings when it is saved. For this event the error text of a failed run is not written to telemetry.
+- is-IS: nýr keðjuatburður „Vefkrókur móttekinn“ með síum á uppruna og tegund.
+
 ## Unreleased — #472 (Icelandic captions)
 - is-IS: reiturinn Step Kind heitir nú „Gerð skrefs“ (Step Type heitir áfram „Tegund skrefs“), aðgerðin „Afrita töflugögn“ er leiðrétt og vikudagar eru ritaðir „mánudögum“ o.s.frv. English captions are unchanged; no new object IDs.
 ## Unreleased — #410 (atomic imported-row routing between validated target mappings)
@@ -25,6 +32,16 @@
 - Help.Orchestrator.Get shows `@_who.userSetup.email` (E-Mail on the Business Central User Setup page) as the address of the user, and lists `_who.user.contactEmail`. `_who.salesperson.email` stays, with a note that it can be empty.
 - New help section "E-mail recipients": whose address it is, how to write a fixed recipient, the Start condition `_who.userSetup.email` `Exists`, and what happens without it. The notes of Orchestrator.Workspace.Preview name the same path.
 - Text only, no change in behaviour. Tests extend 96436 and 96453; no new object IDs, message types, parameters or fields.
+## Unreleased — #434 (events that start playbooks)
+- New page **Bifrost Playbook Events**: lines that start a playbook when a Foundation event is raised, with table filter, parameters, Sync (where the event allows it) or a background run, preview, job queue entries and log, and Turn All Events Off. No product events yet (#436, #437).
+- A failed run at once is shown in a notification; without a user interface its error text goes to telemetry.
+- An event never stops a posting. The one exception is a database error while the job queue entry or its stored request is being written, because those writes are in the caller's transaction.
+- An event does not stop a user who may not execute the posting preview codeunit (Gen. Jnl.-Post Preview); that user is not in a preview.
+- An event does not stop a user who lacks a right that queueing needs, such as execute on `Job Queue - Enqueue`: the rights are checked on a temporary entry before anything is written. A user with only `BIFROST EventUse ori` and ordinary Business Central rights, and none to Orchestrator tables, can now cause events that start playbooks.
+- A failed event run leaves its job queue entry in status Error with the same request; Enqueue and scheduled runs are unchanged. Lines are off after a company or environment copy. A playbook used by an enabled line cannot be deleted.
+- Loop protection: a playbook is not started again from its own chain, the chain is at most 5 long, and a line is turned off at 1000 events in an hour (approximate).
+- New objects: tables 10035499 `Playbook Event ori`, 10035500 `Playbook Event Param ori`; enums 10035499 `Playbook Event Run ori`, 10035500 `Playbook Event Param ori`; codeunits 10035500, 10035502-10035507; pages 10035499 and 10035502; permission sets 10035499 `BIFROST EventAdm ori`, 10035500 `BIFROST EventUse ori` (optional, lets a user's events queue a job). New fields: JQ Parameter 30-32, Playbook Instance 80. Details in `docs/playbook-events.md`.
+
 ## Unreleased — #464 (Playbook Transform: divide, min, max, absolute value and dates)
 - `Transform Operation ori`: new values 19 Divide, 20 Min, 21 Max, 22 Absolute, 23 Calculate Date and 24 Days Between. New codeunit 10035508 `Transform Date ori` (internal); no new fields. Existing playbooks, exports and imports are unchanged, and Copy Plan refuses the new operations.
 - Divide: second value in Argument 1, required precision in Argument 2, direction (=, > or <) in Argument 3. The result equals AL `Round(a / b, precision, direction)`. A zero divisor is refused.

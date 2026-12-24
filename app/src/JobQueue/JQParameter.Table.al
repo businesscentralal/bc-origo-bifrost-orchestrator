@@ -5,6 +5,8 @@ table 10035544 "JQ Parameter ori"
     Extensible = false;
     Caption = 'Bifrost JQ Parameter', Comment = 'is-IS=Færibreyta vinnsluraðar Bifrastar';
     DataClassification = SystemMetadata;
+    InherentPermissions = X;
+    InherentEntitlements = X;
 
     fields
     {
@@ -16,6 +18,21 @@ table 10035544 "JQ Parameter ori"
         {
             Caption = 'Language ID', Comment = 'is-IS=Tungumálsauðkenni';
             ToolTip = 'Specifies the caller language for the queued playbook. Zero uses the Job Queue session language.', Comment = 'is-IS=Tilgreinir tungumál þess sem setti keðjuna í biðröð. Núll notar tungumál vinnsluraðarlotunnar.';
+        }
+        field(30; "Event Chain"; Text[250])
+        {
+            Caption = 'Event Chain', Comment = 'is-IS=Atburðakeðja';
+            AllowInCustomizations = Never;
+        }
+        field(31; "Event Company"; Text[30])
+        {
+            Caption = 'Event Company', Comment = 'is-IS=Fyrirtæki atburðar';
+            AllowInCustomizations = Never;
+        }
+        field(32; "Event Environment"; Text[250])
+        {
+            Caption = 'Event Environment', Comment = 'is-IS=Umhverfi atburðar';
+            AllowInCustomizations = Never;
         }
         field(10; "Request Data"; Blob)
         {
