@@ -108,7 +108,7 @@ codeunit 10035569 "Copy Preview Msg ori" implements "Msg Interface ori", "Msg Di
         Parts.AddResponseField(Fields, 'issues', 'array', IssuesDescriptionLbl, IssueFields);
         Parts.AddResponseField(Fields, 'fields', 'array', 'One entry per field rule: targetField, sourceField and sensitive (read-restricted).');
         Parts.AddResponseField(Fields, 'options', 'object', 'Effective atomic, validation, insertTrigger and modifyTrigger switches.');
-        Parts.AddResponseField(Fields, 'checks', 'object', 'Gate results: schema, permissions, protection, ownership, blocked, setupModeActive and classification.');
+        Parts.AddResponseField(Fields, 'checks', 'object', 'Gate results: schema, permissions, protection, ownership, blocked, setupModeActive and classification, and warnings: an array, empty when none, with one entry per mapping (the root and every descendant) and Sequence No. that more than one rule shares when Copy Table validates at least one of them (mapping, sequenceNo, fields with fieldNo and caption, localized message), sorted by mapping and sequenceNo. A warning never changes status, issues or counts.');
         Parts.AddResponseField(Fields, 'plan', 'object', 'trial only: action counts and destination field numbers and names. For a tree, plan.mappings gives each mapping its own action plan, keyed by mapping code.');
         Parts.AddResponseField(Fields, 'nextStep', 'string', 'What to call next.');
         Response := Parts.Response(Fields, 'text/json');
@@ -183,9 +183,10 @@ codeunit 10035569 "Copy Preview Msg ori" implements "Msg Interface ori", "Msg Di
     procedure GetNotes(var Notes: Text): Boolean
     var
         CopyCommon: Codeunit "Copy Msg Common ori";
+        SequenceNotesLbl: Label ' Sequence No. is the validation order: rules run in ascending Sequence No. (for example Account No. before Amount in a journal line). Rules that share a number currently run in destination field number order, which is not a contract; checks.warnings lists each such group when Copy Table validates at least one of its fields, and it never blocks a run.', Locked = true;
         NotesLbl: Label 'level schema runs the checks only; simulate adds the rows in scope and whether each destination exists; trial also assigns every rule into a temporary record without Validate, Insert or Modify, and reports conversion and length failures as issue codes with field names. Every level runs its checks in an isolated scope that needs its own transaction, so under Omit Commit (or any open write transaction) schema, simulate and trial answer OpenTransaction and write nothing. Without Omit Commit Preview is playbook-safe: it writes nothing and echoes no value. Child mappings are separate mappings: preview each by its own code. includeSystemIds is not supported and is refused.', Comment = 'is-IS=level schema keyrir aðeins athuganirnar; simulate bætir við línunum í umfangi og hvort hver áfangastaður sé til; trial úthlutar auk þess hverri reglu í tímabundna línu án Validate, Insert eða Modify og skilar umbreytingar- og lengdarvillum sem villukóðum með reitarheitum. Hvert stig keyrir athuganir sínar í einangruðu umfangi sem þarf eigin færslu, svo með Omit Commit (eða í hvaða opinni skrifafærslu sem er) svara schema, simulate og trial OpenTransaction og skrifa ekkert. Án Omit Commit er Preview öruggt í keðju: það skrifar ekkert og skilar engu gildi. Undirvarpanir eru sérstakar varpanir: forskoðaðu hverja með eigin kóða. includeSystemIds er ekki stutt og er hafnað.';
     begin
-        Notes := NotesLbl + CommonNotes() + CopyCommon.DataExchangeNotes() + ' ' + CopyCommon.PostingNotes();
+        Notes := NotesLbl + SequenceNotesLbl + CommonNotes() + CopyCommon.DataExchangeNotes() + ' ' + CopyCommon.PostingNotes();
         exit(true);
     end;
 

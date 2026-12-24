@@ -78,4 +78,14 @@ enum 10035624 "Transform Operation ori"
     {
         Caption = 'Format Date', Comment = 'is-IS=Sníða dagsetningu';
     }
+    /// <summary>Finds the entry of a list that matches a value and returns one of its properties.</summary>
+    value(15; Lookup)
+    {
+        Caption = 'Lookup', Comment = 'is-IS=Fletta upp';
+    }
+    /// <summary>Turns the distinct values of one list property into a Business Central filter.</summary>
+    value(16; "Filter Text")
+    {
+        Caption = 'Filter Text', Comment = 'is-IS=Afmörkunartexti';
+    }
 }
