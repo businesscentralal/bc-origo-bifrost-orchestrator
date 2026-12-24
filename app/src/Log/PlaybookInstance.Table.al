@@ -58,6 +58,26 @@ table 10035542 "Playbook Instance ori"
         {
             Caption = 'Error Text', Comment = 'is-IS=Villuboð';
         }
+        field(80; "Waiting Step No."; Integer)
+        {
+            Caption = 'Waiting Step No.', Comment = 'is-IS=Skref sem bíður';
+            AllowInCustomizations = AsReadOnly;
+            BlankZero = true;
+            ToolTip = 'Specifies the last step of this run that tries again until it is done.', Comment = 'is-IS=Tilgreinir síðasta skref keyrslunnar sem reynir aftur þar til því er lokið.';
+        }
+        field(81; "Attempt No."; Integer)
+        {
+            Caption = 'Attempts So Far', Comment = 'is-IS=Tilraunir hingað til';
+            AllowInCustomizations = AsReadOnly;
+            BlankZero = true;
+            ToolTip = 'Specifies how many attempts have been made of the step that tries again. The step log has one row for each.', Comment = 'is-IS=Tilgreinir hversu margar tilraunir hafa verið gerðar á skrefinu sem reynir aftur. Skrefaskráin er með eina línu fyrir hverja.';
+        }
+        field(82; "Next Attempt At"; DateTime)
+        {
+            Caption = 'Next Attempt At', Comment = 'is-IS=Næsta tilraun';
+            AllowInCustomizations = AsReadOnly;
+            ToolTip = 'Specifies the earliest time of the next attempt of a waiting run.', Comment = 'is-IS=Tilgreinir hvenær næsta tilraun keyrslu sem bíður getur fyrst orðið.';
+        }
         field(70; Context; Blob)
         {
             Caption = 'Context', Comment = 'is-IS=Samhengi';

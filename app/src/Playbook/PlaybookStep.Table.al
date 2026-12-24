@@ -162,6 +162,30 @@ table 10035540 "Playbook Step ori"
                     CommitGroup.CheckFlagAllowed(Rec);
             end;
         }
+        field(150; "Retry Until Done"; Boolean)
+        {
+            Caption = 'Retry Until Done', Comment = 'is-IS=Reyna þar til lokið';
+            AllowInCustomizations = AsReadWrite;
+            ToolTip = 'Specifies whether the step is tried again until its Done conditions are true. The run is saved between attempts and continued by the job queue. Only a single Message step that is safe to repeat can try again. An error answer is never tried again.', Comment = 'is-IS=Tilgreinir hvort skrefið er reynt aftur þar til skilyrði þess af gerðinni Lokið eru sönn. Keyrslan er vistuð milli tilrauna og verkröðin heldur henni áfram. Aðeins stakt skilaboðaskref sem öruggt er að endurtaka getur reynt aftur. Villusvar er aldrei reynt aftur.';
+        }
+        field(151; "Retry Every (Minutes)"; Integer)
+        {
+            Caption = 'Retry Every (Minutes)', Comment = 'is-IS=Reyna á (mínútna) fresti';
+            AllowInCustomizations = AsReadWrite;
+            BlankZero = true;
+            MinValue = 0;
+            MaxValue = 1440;
+            ToolTip = 'Specifies the minutes between two attempts, from 1 to 1,440.', Comment = 'is-IS=Tilgreinir mínútur milli tveggja tilrauna, frá 1 til 1.440.';
+        }
+        field(152; "Max Attempts"; Integer)
+        {
+            Caption = 'Max Attempts', Comment = 'is-IS=Hámarksfjöldi tilrauna';
+            AllowInCustomizations = AsReadWrite;
+            BlankZero = true;
+            MinValue = 0;
+            MaxValue = 1000;
+            ToolTip = 'Specifies the largest number of attempts, from 2 to 1,000. The first run is attempt 1. All attempts must fit within 7 days. When they are used up, the step fails and takes its failure path.', Comment = 'is-IS=Tilgreinir hámarksfjölda tilrauna, frá 2 til 1.000. Fyrsta keyrsla er tilraun 1. Allar tilraunir verða að rúmast innan 7 daga. Þegar þær eru uppurnar mistekst skrefið og fer mistakaleiðina.';
+        }
         field(120; "Step Kind"; Enum "Playbook Step Kind ori")
         {
             Caption = 'Step Kind', Comment = 'is-IS=Tegund skrefs';

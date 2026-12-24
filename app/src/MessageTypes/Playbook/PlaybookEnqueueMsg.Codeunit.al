@@ -119,7 +119,7 @@ codeunit 10035584 "Playbook Enqueue Msg ori" implements "Msg Interface ori", "Ms
         Steps.Add(ContractMgt.WorkflowStep('Orchestrator.Playbook.Verify', 'Check the playbook before it is queued; Enqueue does not verify it.'));
         Steps.Add(ContractMgt.WorkflowStep('Orchestrator.Playbook.Enqueue', 'Queue the one-time background run; keep jobQueueEntryId from the answer.'));
         Workflow.Add('steps', Steps);
-        Workflow.Add('text', 'The answer comes before the run. Follow the run in the Bifrost Playbook Instance and Bifrost Playbook Step Log tables.');
+        Workflow.Add('text', 'The answer comes before the run. Follow the run in the Bifrost Playbook Instance and Bifrost Playbook Step Log tables. The job ends successfully when a step with Retry Until Done waits: the instance then has status Waiting, which is not a final result, and is continued by a job of its own.');
         exit(true);
     end;
 

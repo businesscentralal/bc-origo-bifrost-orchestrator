@@ -77,6 +77,8 @@ permissionset 10035539 "BIFROST PlaybVw ori"
         tabledata "Playbook Condition ori" = R,
         tabledata "Playbook Step ori" = R,
         tabledata "Playbook Instance ori" = R,
+        tabledata "Playbook Wait ori" = R,
+        codeunit "Playbook Retry Verify ori" = X,
         tabledata "Playbook Step Log ori" = R,
         tabledata "Report Request Preset ori" = R;
 }
