@@ -819,6 +819,11 @@ the workspace. Step logs identify the kind and retain each output row. Missing s
 invalid targets, overlapping mappings and unsupported operations fail visibly. **Stop On Item
 Error** stops at the first failed item. Existing message steps retain kind Message (ordinal zero).
 
+**Divide** needs a second value (Argument 1) and a precision (Argument 2); Argument 3 is the rounding
+direction. **Min**, **Max** and **Absolute** compare numbers and drop the sign. **Calculate Date** moves a
+`YYYY-MM-DD` date by a language independent formula such as `-7D` or `CM+10D`, and **Days Between**
+counts calendar days. For a percentage, multiply by 100 first and divide last.
+
 **Format Number** and **Format Date** write a number or a date as text. Argument 1 is a .NET format
 string, such as `0.00` or `dd.MM.yyyy`; it is not a Business Central format such as
 `<Day,2>.<Month,2>.<Year4>`. Argument 2 is a .NET culture name, such as `is-IS`, with a lookup, or an

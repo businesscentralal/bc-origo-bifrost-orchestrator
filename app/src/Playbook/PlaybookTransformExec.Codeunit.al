@@ -65,10 +65,11 @@ codeunit 10035627 "Playbook Transform Exec ori"
 
     /// <summary>True for the operations that calculate, fall back, join, format or look up; they report step, target, row and source.</summary>
     /// <param name="Operation">Operation to classify.</param>
-    /// <returns>True for Add through Filter Text.</returns>
+    /// <returns>True for Add through Filter Text and for Divide through Days Between.</returns>
     internal procedure IsCalculation(Operation: Enum "Transform Operation ori"): Boolean
     begin
-        exit(Operation in [Operation::Add, Operation::Subtract, Operation::Multiply, Operation::Round, Operation::Sum, Operation::Count, Operation::Default, Operation::"Join Lists", Operation::"Format Number", Operation::"Format Date", Operation::Lookup, Operation::"Filter Text"]);
+        exit(Operation in [Operation::Add, Operation::Subtract, Operation::Multiply, Operation::Round, Operation::Sum, Operation::Count, Operation::Default, Operation::"Join Lists", Operation::"Format Number", Operation::"Format Date", Operation::Lookup, Operation::"Filter Text",
+            Operation::Divide, Operation::Min, Operation::Max, Operation::Absolute, Operation::"Calculate Date", Operation::"Days Between"]);
     end;
 
     /// <summary>True for the operations that read or write XML text.</summary>
@@ -79,7 +80,61 @@ codeunit 10035627 "Playbook Transform Exec ori"
         exit(Operation in [Operation::"Parse XML", Operation::"Write XML"]);
     end;
 
-    /// <summary>Tells whether the second value of Add, Subtract or Multiply is written as a number.</summary>
+    /// <summary>Tells whether an argument is a reference that must follow its step when steps are renumbered or deleted.</summary>
+    /// <param name="Operation">Operation of the mapping.</param>
+    /// <param name="ArgumentNo">1 or 2; Argument 3 never holds a reference.</param>
+    /// <param name="Argument">Argument text.</param>
+    /// <returns>False for literal text, also when it holds an @.</returns>
+    internal procedure IsReferenceArgument(Operation: Enum "Transform Operation ori"; ArgumentNo: Integer; Argument: Text): Boolean
+    begin
+        if not Argument.StartsWith('@') then
+            exit(false);
+        case ArgumentNo of
+            1:
+                exit(Operation in [Operation::Add, Operation::Subtract, Operation::Multiply, Operation::Default, Operation::"Join Lists", Operation::Lookup,
+                    Operation::Divide, Operation::Min, Operation::Max, Operation::"Calculate Date", Operation::"Days Between"]);
+            2:
+                exit(Operation in [Operation::"Join Lists", Operation::"Format Number", Operation::"Format Date"]);
+        end;
+    end;
+
+    /// <summary>Judges one filled-in argument of Divide, Min or Max without reading a row.</summary>
+    /// <param name="Operation">Operation of the mapping. Other operations are always valid here.</param>
+    /// <param name="ArgumentNo">1 = second value, 2 = precision, 3 = direction.</param>
+    /// <param name="Argument">Argument text. A second value that is a path or a reference is valid here.</param>
+    /// <param name="Reason">Why the argument is refused.</param>
+    /// <returns>True when the argument can be used.</returns>
+    internal procedure IsNumberArgumentValid(Operation: Enum "Transform Operation ori"; ArgumentNo: Integer; Argument: Text; var Reason: Text): Boolean
+    var
+        Number: Decimal;
+    begin
+        Clear(Reason);
+        if not (Operation in [Operation::Divide, Operation::Min, Operation::Max]) then
+            exit(true);
+        case ArgumentNo of
+            1:
+                if IsNumberLiteral(Argument) then
+                    if not TryParseNumber(Argument, Number) then
+                        Reason := NotNumberTxt
+                    else
+                        if (Operation = Operation::Divide) and (Number = 0) then
+                            Reason := ZeroDivisorTxt;
+            2:
+                if Operation = Operation::Divide then
+                    if not TryParseNumber(Argument, Number) then
+                        Reason := DividePrecisionTxt
+                    else
+                        if Number <= 0 then
+                            Reason := DividePrecisionTxt;
+            3:
+                if Operation = Operation::Divide then
+                    if not (Argument in ['', '=', '>', '<']) then
+                        Reason := DivideDirectionTxt;
+        end;
+        exit(Reason = '');
+    end;
+
+    /// <summary>Tells whether the second value of a calculation is written as a number.</summary>
     /// <param name="Argument">Argument text.</param>
     /// <returns>True when the text reads as a number, also a wrongly formatted one, rather than a path.</returns>
     internal procedure IsNumberLiteral(Argument: Text): Boolean
@@ -186,18 +241,28 @@ codeunit 10035627 "Playbook Transform Exec ori"
             Mapping.Operation::Add, Mapping.Operation::Subtract, Mapping.Operation::Multiply:
                 begin
                     Left := ReadOperand(Step, Mapping, Input, Output, Mapping."Source Path");
-                    if Mapping."Argument 1" = '' then
-                        Fail(Step, Mapping, Mapping."Source Path", SecondValueTxt);
-                    if IsNumberLiteral(Mapping."Argument 1") then begin
-                        if not TryParseNumber(Mapping."Argument 1", Right) then
-                            Fail(Step, Mapping, Mapping."Argument 1", NotNumberTxt);
-                    end else
-                        Right := ReadOperand(Step, Mapping, Input, Output, Mapping."Argument 1");
+                    Right := ReadSecondNumber(Step, Mapping, Input, Output);
                     if not TryCalculate(Mapping.Operation, Left, Right, '', Result) then
                         Fail(Step, Mapping, Mapping."Source Path", OverflowTxt);
                     CheckArithmeticPrecision(Step, Mapping, Mapping.Operation, Left, Right, Result, Mapping."Source Path");
                     SetNumber(Step, Mapping, Result, Value);
                 end;
+            Mapping.Operation::Divide:
+                SetNumber(Step, Mapping, Divide(Step, Mapping, Input, Output), Value);
+            Mapping.Operation::Min, Mapping.Operation::Max:
+                begin
+                    Left := ReadOperand(Step, Mapping, Input, Output, Mapping."Source Path");
+                    Right := ReadSecondNumber(Step, Mapping, Input, Output);
+                    if (Mapping.Operation = Mapping.Operation::Min) = (Right < Left) then
+                        Left := Right;
+                    SetNumber(Step, Mapping, Left, Value);
+                end;
+            Mapping.Operation::Absolute:
+                SetNumber(Step, Mapping, Abs(ReadOperand(Step, Mapping, Input, Output, Mapping."Source Path")), Value);
+            Mapping.Operation::"Calculate Date":
+                Value.SetValue(CalculateDate(Step, Mapping, Input, Output));
+            Mapping.Operation::"Days Between":
+                Value.SetValue(CountDays(Step, Mapping, Input, Output));
             Mapping.Operation::Round:
                 begin
                     Left := ReadOperand(Step, Mapping, Input, Output, Mapping."Source Path");
@@ -258,6 +323,102 @@ codeunit 10035627 "Playbook Transform Exec ori"
                 Value.SetValue(FormatText(Step, Mapping, Input, Output));
         end;
         exit(Value.AsToken());
+    end;
+
+    // Rounded once, on the quotient. The unrounded quotient may have any number of decimals, as 1 / 3 has.
+    local procedure Divide(Step: Record "Playbook Step ori"; Mapping: Record "Playbook Transform ori"; Input: JsonObject; Output: JsonObject) Result: Decimal
+    var
+        Left: Decimal;
+        Right: Decimal;
+        Precision: Decimal;
+        Reason: Text;
+    begin
+        Left := ReadOperand(Step, Mapping, Input, Output, Mapping."Source Path");
+        Right := ReadSecondNumber(Step, Mapping, Input, Output);
+        if Right = 0 then
+            Fail(Step, Mapping, Mapping."Argument 1", ZeroDivisorTxt);
+        if not IsNumberArgumentValid(Mapping.Operation, 2, Mapping."Argument 2", Reason) then
+            Fail(Step, Mapping, Mapping."Source Path", Reason);
+        if not IsNumberArgumentValid(Mapping.Operation, 3, Mapping."Argument 3", Reason) then
+            Fail(Step, Mapping, Mapping."Source Path", Reason);
+        TryParseNumber(Mapping."Argument 2", Precision);
+        if not TryDivide(Left, Right, Precision, Mapping."Argument 3", Result) then
+            Fail(Step, Mapping, Mapping."Source Path", OverflowTxt);
+        CheckDigits(Step, Mapping, Result, DecimalPlaces(Precision), Mapping."Source Path");
+    end;
+
+    [TryFunction]
+    local procedure TryDivide(Left: Decimal; Right: Decimal; Precision: Decimal; Direction: Text; var Result: Decimal)
+    begin
+        if Direction = '' then
+            Direction := '=';
+        Result := Round(Left / Right, Precision, Direction);
+        CheckRange(Result);
+    end;
+
+    // A variable can hold a larger Decimal than a parameter can. Called inside the try functions, which also catch the error
+    // of the platform when the value does not fit the parameter, so that the refusal names the step.
+    local procedure CheckRange(Result: Decimal)
+    begin
+        if (Result > 999999999999999.99) or (Result < -999999999999999.99) then
+            Error(ErrorInfo.Create(OverflowTxt));
+    end;
+
+    local procedure ReadSecondNumber(Step: Record "Playbook Step ori"; Mapping: Record "Playbook Transform ori"; Input: JsonObject; Output: JsonObject) Number: Decimal
+    begin
+        if Mapping."Argument 1" = '' then
+            Fail(Step, Mapping, Mapping."Source Path", SecondValueTxt);
+        if not IsNumberLiteral(Mapping."Argument 1") then
+            exit(ReadOperand(Step, Mapping, Input, Output, Mapping."Argument 1"));
+        if not TryParseNumber(Mapping."Argument 1", Number) then
+            Fail(Step, Mapping, Mapping."Argument 1", NotNumberTxt);
+    end;
+
+    local procedure CalculateDate(Step: Record "Playbook Step ori"; Mapping: Record "Playbook Transform ori"; Input: JsonObject; Output: JsonObject): Text
+    var
+        TransformDate: Codeunit "Transform Date ori";
+        FormulaText: Text;
+        Reason: Text;
+        SourceDate: Date;
+        Result: Date;
+    begin
+        SourceDate := ReadDate(Step, Mapping, Input, Output, Mapping."Source Path");
+        if Mapping."Argument 1" = '' then
+            Fail(Step, Mapping, Mapping."Source Path", TransformDate.MissingFormulaReason());
+        FormulaText := Mapping."Argument 1";
+        if FormulaText.StartsWith('@') then
+            FormulaText := ReadText(Step, Mapping, Input, Output, FormulaText);
+        if not TransformDate.IsFormulaValid(FormulaText, Reason) then
+            Fail(Step, Mapping, Mapping."Argument 1", Reason);
+        if not TransformDate.Calculate(SourceDate, FormulaText, Result, Reason) then
+            Fail(Step, Mapping, Mapping."Source Path", Reason);
+        exit(Format(Result, 0, 9));
+    end;
+
+    local procedure CountDays(Step: Record "Playbook Step ori"; Mapping: Record "Playbook Transform ori"; Input: JsonObject; Output: JsonObject): Integer
+    var
+        TransformDate: Codeunit "Transform Date ori";
+        Reason: Text;
+        FirstDate: Date;
+        SecondDate: Date;
+    begin
+        FirstDate := ReadDate(Step, Mapping, Input, Output, Mapping."Source Path");
+        if Mapping."Argument 1" = '' then
+            Fail(Step, Mapping, Mapping."Source Path", TransformDate.MissingSecondDateReason());
+        if not TransformDate.IsDateShape(Mapping."Argument 1") then
+            exit(ReadDate(Step, Mapping, Input, Output, Mapping."Argument 1") - FirstDate);
+        if not TransformDate.ReadDate(Mapping."Argument 1", SecondDate, Reason) then
+            Fail(Step, Mapping, Mapping."Argument 1", Reason);
+        exit(SecondDate - FirstDate);
+    end;
+
+    local procedure ReadDate(Step: Record "Playbook Step ori"; Mapping: Record "Playbook Transform ori"; Input: JsonObject; Output: JsonObject; Path: Text) Result: Date
+    var
+        TransformDate: Codeunit "Transform Date ori";
+        Reason: Text;
+    begin
+        if not TransformDate.ReadDate(ReadText(Step, Mapping, Input, Output, Path), Result, Reason) then
+            Fail(Step, Mapping, Path, Reason);
     end;
 
     /// <summary>Keeps Lookup indexes between Execute calls. For one step execution over many rows; the caller drops the instance afterwards.</summary>
@@ -796,8 +957,6 @@ codeunit 10035627 "Playbook Transform Exec ori"
     // Refuse when the operands can require more digits, rather than passing that shortened result.
     local procedure CheckArithmeticPrecision(Step: Record "Playbook Step ori"; Mapping: Record "Playbook Transform ori"; Operation: Enum "Transform Operation ori"; Left: Decimal; Right: Decimal; Result: Decimal; Path: Text)
     var
-        IntegerText: Text;
-        Point: Integer;
         Places: Integer;
     begin
         Places := DecimalPlaces(Left);
@@ -806,6 +965,14 @@ codeunit 10035627 "Playbook Transform Exec ori"
         else
             if DecimalPlaces(Right) > Places then
                 Places := DecimalPlaces(Right);
+        CheckDigits(Step, Mapping, Result, Places, Path);
+    end;
+
+    local procedure CheckDigits(Step: Record "Playbook Step ori"; Mapping: Record "Playbook Transform ori"; Result: Decimal; Places: Integer; Path: Text)
+    var
+        IntegerText: Text;
+        Point: Integer;
+    begin
         IntegerText := Format(Abs(Result), 0, 9);
         Point := IntegerText.IndexOf('.');
         if Point > 0 then
@@ -930,6 +1097,7 @@ codeunit 10035627 "Playbook Transform Exec ori"
                 else
                     Result := Round(Left, Right, Direction);
         end;
+        CheckRange(Result);
     end;
 
     local procedure IsEmptyValue(Token: JsonToken): Boolean
@@ -1120,6 +1288,9 @@ codeunit 10035627 "Playbook Transform Exec ori"
         PropertyTxt: Label 'the property to add up in Argument 1 is missing.', Comment = 'is-IS=eigindið sem leggja á saman vantar í viðfang 1.';
         PrecisionTxt: Label 'Round requires a precision greater than zero in Argument 1.', Comment = 'is-IS=Námundun krefst nákvæmni stærri en núll í viðfangi 1.';
         DirectionTxt: Label 'the Round direction in Argument 2 must be =, > or <.', Comment = 'is-IS=stefna námundunar í viðfangi 2 verður að vera =, > eða <.';
+        ZeroDivisorTxt: Label 'the divisor is zero.', Comment = 'is-IS=deilirinn er núll.';
+        DividePrecisionTxt: Label 'Divide requires a precision greater than zero in Argument 2, for example 0.00001.', Comment = 'is-IS=Deiling krefst nákvæmni stærri en núll í viðfangi 2, til dæmis 0.00001.';
+        DivideDirectionTxt: Label 'the Divide direction in Argument 3 must be empty, =, > or <.', Comment = 'is-IS=stefna námundunar við deilingu í viðfangi 3 verður að vera auð, =, > eða <.';
         PagedErr: Label 'Transform steps cannot fetch pages. Use a preceding paged reader.', Comment = 'is-IS=Umbreytingarskref geta ekki sótt síður. Notaðu fyrra síðuskipt lestrarskref.';
         MessageTypeErr: Label 'A Transform step must not have a message type.', Comment = 'is-IS=Umbreytingarskref má ekki hafa skilaboðagerð.';
         NoMappingsErr: Label 'Add at least one field mapping to the Transform step.', Comment = 'is-IS=Bættu að minnsta kosti einni reitavörpun við umbreytingarskrefið.';

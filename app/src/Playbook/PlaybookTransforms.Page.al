@@ -49,7 +49,14 @@ page 10035626 "Playbook Transforms ori"
                         CheckArguments();
                     end;
                 }
-                field("Argument 3"; Rec."Argument 3") { ApplicationArea = All; }
+                field("Argument 3"; Rec."Argument 3")
+                {
+                    ApplicationArea = All;
+                    trigger OnValidate()
+                    begin
+                        CheckArguments();
+                    end;
+                }
             }
         }
     }
@@ -58,6 +65,43 @@ page 10035626 "Playbook Transforms ori"
     begin
         CheckRoundArguments();
         CheckFormatArguments();
+        CheckNumberArguments();
+        CheckDateArguments();
+    end;
+
+    // Empty values are left to Verify, so that the fields can be filled in any order.
+    local procedure CheckNumberArguments()
+    var
+        Executor: Codeunit "Playbook Transform Exec ori";
+        Reason: Text;
+    begin
+        if not Executor.IsNumberArgumentValid(Rec.Operation, 1, Rec."Argument 1", Reason) then
+            Error(ArgumentErr, Rec.FieldCaption("Argument 1"), Reason);
+        if Rec."Argument 2" <> '' then
+            if not Executor.IsNumberArgumentValid(Rec.Operation, 2, Rec."Argument 2", Reason) then
+                Error(ArgumentErr, Rec.FieldCaption("Argument 2"), Reason);
+        if not Executor.IsNumberArgumentValid(Rec.Operation, 3, Rec."Argument 3", Reason) then
+            Error(ArgumentErr, Rec.FieldCaption("Argument 3"), Reason);
+    end;
+
+    // Empty values, @ references and input paths are left to Verify.
+    local procedure CheckDateArguments()
+    var
+        TransformDate: Codeunit "Transform Date ori";
+        Reason: Text;
+        SecondDate: Date;
+    begin
+        if (Rec."Argument 1" = '') or Rec."Argument 1".StartsWith('@') then
+            exit;
+        case Rec.Operation of
+            Rec.Operation::"Calculate Date":
+                if not TransformDate.IsFormulaValid(Rec."Argument 1", Reason) then
+                    Error(ArgumentErr, Rec.FieldCaption("Argument 1"), Reason);
+            Rec.Operation::"Days Between":
+                if TransformDate.IsDateShape(Rec."Argument 1") then
+                    if not TransformDate.ReadDate(Rec."Argument 1", SecondDate, Reason) then
+                        Error(ArgumentErr, Rec.FieldCaption("Argument 1"), Reason);
+        end;
     end;
 
     // The culture is written on the line only when a row is chosen. The list opens on the stored culture, else on the user's.
