@@ -24,6 +24,7 @@ codeunit 96414 "Enqueue Playbook Tests" implements "Bifrost Event ori", "Bifrost
         Playbook430: Record "Playbook ori";
         Assert: Codeunit Assert;
         Watcher: Codeunit "Enqueue Playbook Tests";
+        CopyLib: Codeunit "Data Copy Tests ori";
         JobMock: Codeunit "Library Orchestrator";
         Lib: Codeunit "Playbook Test Library ori";
         Fixture: Codeunit "Condition Response Msg ori";
@@ -44,6 +45,8 @@ codeunit 96414 "Enqueue Playbook Tests" implements "Bifrost Event ori", "Bifrost
         RestrictedFieldNo: Integer;
         IsTableRestricted: Boolean;
         ChainAtCall: Text;
+        SetAmountTok: Label '{"tableName":"Record Event Row ori","data":[{"primaryKey":{"Code":"%1"},"fields":{"Amount":%2}}]}', Comment = '%1 = record code, %2 = amount', Locked = true;
+        SetupSourceTok: Label 'X-EVENT437', Locked = true;
         RetryCodeTok: Label 'X430-RETRY', Locked = true;
         OuterCodeTok: Label 'X430-OUTER', Locked = true;
         PendingAnswerTok: Label '{"status":"Success","delivery":{"state":"sent"}}', Locked = true;
@@ -2847,6 +2850,63 @@ codeunit 96414 "Enqueue Playbook Tests" implements "Bifrost Event ori", "Bifrost
         asserterror Line.Validate(Enabled, true);
         UnbindSubscription(Policy);
         ResetEvents();
+    end;
+
+    [Test]
+    procedure RecordAC4_SetupModeSendsNoValues()
+    var
+        Row: Record "Record Event Row ori";
+        Wizard: TestPage "Setup Mode Wizard ori";
+        ApprovalRequest: JsonObject;
+        Approval: JsonObject;
+        Before: JsonObject;
+        During: JsonObject;
+        Data: JsonObject;
+    begin
+        // [SCENARIO 437] A change from a source with Setup Mode still starts the line, but its request has no old values
+        ResetEvents();
+        InsertRow('SETUP', false);
+        NewRecordLine('SETUP', ModifiedEvent(), '');
+        AddField('SETUP', Row.FieldNo(Amount));
+        Enable('SETUP');
+
+        CopyLib.AddCoverage(Database::"Record Event Row ori");
+        // [GIVEN] The same message without Setup Mode sends the old value
+        Before := SetAmount('SETUP', 11);
+        CopyLib.MsgAssertSuccess(Before);
+        GetData('SETUP', Data);
+        Assert.IsTrue(Data.GetObject('oldValues').Contains('Amount'), 'Without Setup Mode the old value is sent');
+        ClearJobs();
+
+        // [WHEN] Setup Mode is on and the source is approved
+        Wizard.OpenEdit();
+        Wizard.Next.Invoke();
+        Wizard.Finish.Invoke();
+        Commit();
+        ApprovalRequest.Add('action', 'Approve');
+        Approval := CopyLib.MsgDispatchFrom("Message Type ori"::"Session.Source.Approve", ApprovalRequest, false, SetupSourceTok);
+        During := SetAmount('SETUP', 12);
+        Wizard.OpenEdit();
+        Wizard.EndSetupMode.Invoke();
+        CopyLib.RemoveCoverage(Database::"Record Event Row ori");
+        Commit();
+
+        // [THEN] The line ran and names the field, without a value
+        CopyLib.MsgAssertSuccess(Approval);
+        CopyLib.MsgAssertSuccess(During);
+        Assert.AreEqual(1, CountEntries('SETUP'), 'The change starts the line');
+        GetData('SETUP', Data);
+        Assert.AreEqual(1, Data.GetArray('changedFields').Count(), 'The changed field is named');
+        Assert.AreEqual(0, Data.GetObject('oldValues').Keys().Count(), 'No value is sent in Setup Mode');
+        ResetEvents();
+    end;
+
+    local procedure SetAmount(RowCode: Code[20]; Amount: Integer): JsonObject
+    var
+        Body: JsonObject;
+    begin
+        Body.ReadFrom(StrSubstNo(SetAmountTok, RowCode, Amount));
+        exit(CopyLib.MsgDispatchFrom("Message Type ori"::"Data.Records.Set", Body, false, SetupSourceTok));
     end;
 
     [Test]
