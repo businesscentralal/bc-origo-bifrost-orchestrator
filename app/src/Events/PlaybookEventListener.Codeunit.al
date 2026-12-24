@@ -88,7 +88,6 @@ codeunit 10035503 "Playbook Event Listener ori"
         EventMgt: Codeunit "Playbook Event Mgt ori";
         Check: Codeunit "Playbook Event Check ori";
         Chain: Codeunit "Playbook Event Chain ori";
-        BifrostEvent: Interface "Bifrost Event ori";
         ChainCodes: List of [Text];
         Request: Text;
         Matches: Boolean;
@@ -120,9 +119,12 @@ codeunit 10035503 "Playbook Event Listener ori"
         if AtLimit(Line) then
             exit;
 
-        BifrostEvent := Line."Event Type";
         if Line."Run Mode" = Line."Run Mode"::Sync then begin
-            Sync := not Database.IsInWriteTransaction() and BifrostEvent.IsSyncAllowed(Line.Code);
+            if not Database.IsInWriteTransaction() then
+                if not TryGetSyncAllowed(Line, Sync) then begin
+                    Skip(Line, 'check failed: ' + GetLastErrorCode());
+                    exit;
+                end;
             if not Sync then
                 Skip(Line, 'cannot run at once, queued instead');
         end;
@@ -131,6 +133,16 @@ codeunit 10035503 "Playbook Event Listener ori"
             SyncLines.Add(Line.Code)
         else
             AsyncLines.Add(Line.Code);
+    end;
+
+    /// <summary>The event's app answers this, so an error in it skips the line and does not stop the caller.</summary>
+    [TryFunction]
+    local procedure TryGetSyncAllowed(Line: Record "Playbook Event ori"; var Allowed: Boolean)
+    var
+        BifrostEvent: Interface "Bifrost Event ori";
+    begin
+        BifrostEvent := Line."Event Type";
+        Allowed := BifrostEvent.IsSyncAllowed(Line.Code);
     end;
 
     local procedure RunSync(Line: Record "Playbook Event ori"; Request: Text; var SyncErrors: List of [Text])

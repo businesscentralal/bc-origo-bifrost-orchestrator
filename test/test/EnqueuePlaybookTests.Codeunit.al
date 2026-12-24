@@ -1674,6 +1674,29 @@ codeunit 96414 "Enqueue Playbook Tests" implements "Bifrost Event ori", "Bifrost
     end;
 
     [Test]
+    procedure EventAC1_SyncEligibilityErrorSkipsOnlyThatLine()
+    var
+        Line: Record "Playbook Event ori";
+    begin
+        ResetEvents();
+        NewPlaybook('EVTP1', false);
+        NewLine('SYNC1', SyncEvent(), 'EVTP1');
+        NewLine('SYNC2', SyncEvent(), 'EVTP1');
+        SetSync('SYNC1');
+        SetSync('SYNC2');
+        Line.Get('SYNC1');
+        Line.Description := 'ELIGFAIL';
+        Line.Modify(false);
+        Commit();
+
+        RaiseCustomer(SyncEvent(), 0);
+        Assert.AreEqual(0, CountRuns('SYNC1') + CountEntries('SYNC1'), 'The faulty line is skipped');
+        Assert.AreEqual(1, CountRuns('SYNC2'), 'The other line runs');
+        Assert.IsTrue(Watcher.SkipReason().StartsWith('check failed'), Watcher.SkipReason());
+        ResetEvents();
+    end;
+
+    [Test]
     [HandlerFunctions('ErrorNotificationHandler')]
     procedure EventAC5_SyncFailureIsShownAndOtherLinesRun()
     begin
@@ -2352,7 +2375,13 @@ codeunit 96414 "Enqueue Playbook Tests" implements "Bifrost Event ori", "Bifrost
     end;
 
     procedure IsSyncAllowed(SetupCode: Code[20]): Boolean
+    var
+        Line: Record "Playbook Event ori";
     begin
+        // A new instance answers this call, so the fault is marked on the line.
+        if Line.Get(SetupCode) then
+            if Line.Description = 'ELIGFAIL' then
+                Error('eligibility failed');
         exit(Format(SetupCode).StartsWith('SYNC'));
     end;
 
