@@ -9,9 +9,11 @@ permissionset 10035499 "BIFROST EventAdm ori"
     Permissions =
         tabledata "Playbook Event ori" = RIMD,
         tabledata "Playbook Event Param ori" = RIMD,
+        tabledata "Webhook Event Setup ori" = RIMD,
         tabledata "Playbook ori" = R,
         tabledata "Playbook Instance ori" = R,
         page "Playbook Events ori" = X,
         page "Playbook Event Params ori" = X,
+        page "Webhook Event Setup ori" = X,
         codeunit "Playbook Event Guard ori" = X;
 }

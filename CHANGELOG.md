@@ -3,8 +3,15 @@
 ## Unreleased — #436 (playbook events: posted documents, release and approvals)
 - 15 events for the page **Bifrost Playbook Events**: 8 posted sales and purchase documents, sales and purchase documents released and reopened, and approvals requested, approved and rejected. All run in the background. Values are listed in `docs/playbook-events.md`.
 - Posted documents are reported from `OnAfterFinalizePostingOnBeforeCommit`, inside the posting transaction. A release that posting makes itself gives no event, except for a linked drop shipment order whose posting date has to move.
-- New objects: enum extension 10035508 `Playbook BC Events ori` (values 10035500–10035514); codeunits 10035513–10035527 (one per event), 10035528 `Playbook Event Values ori`, 10035529 `Playbook Event Posting ori`, 10035530 `Playbook Event Release ori`, 10035531 `Playbook Event Approval ori`. Test permission sets 96449 and 96450.
+- New objects: enum extension 10035508 `Playbook BC Events ori` (values 10035501–10035515); codeunits 10035514–10035527 and 10035532 (one per event), 10035528 `Playbook Event Values ori`, 10035529 `Playbook Event Posting ori`, 10035530 `Playbook Event Release ori`, 10035531 `Playbook Event Approval ori`. Test permission sets 96449 and 96450.
 - is-IS: atburðirnir og lýsingar gildanna eru þýddir.
+
+## Unreleased — #441 (Webhook Received)
+- New playbook event **Webhook Received** (value 10035500 of `Bifrost Event Type ori`, enum extension 10035500 `Orch. Event Type ori`): an inbound webhook starts a playbook with `source`, `type`, `headers` and `body`. Headers that carry keys or cookies are left out.
+- Settings per line: filters on source and type. New table 10035501 and page 10035503 `Webhook Event Setup ori`, codeunit 10035513 `Webhook Event ori`; `BIFROST EventAdm ori` gets the table and page.
+- `Webhook.Inbound.Receive` answers `handled` true when a line was run or queued; without lines the answer is unchanged. Foundation is not changed.
+- A setup line that gets another event removes the old event's settings when it is saved. For this event the error text of a failed run is not written to telemetry.
+- is-IS: nýr keðjuatburður „Vefkrókur móttekinn“ með síum á uppruna og tegund.
 
 ## Unreleased — #472 (Icelandic captions)
 - is-IS: reiturinn Step Kind heitir nú „Gerð skrefs“ (Step Type heitir áfram „Tegund skrefs“), aðgerðin „Afrita töflugögn“ er leiðrétt og vikudagar eru ritaðir „mánudögum“ o.s.frv. English captions are unchanged; no new object IDs.
