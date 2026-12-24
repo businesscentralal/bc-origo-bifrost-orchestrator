@@ -67,6 +67,21 @@ page 10035626 "Playbook Transforms ori"
         CheckFormatArguments();
         CheckNumberArguments();
         CheckDateArguments();
+        CheckTextArguments();
+    end;
+
+    // Empty values are left to Verify, so that the fields can be filled in any order.
+    local procedure CheckTextArguments()
+    var
+        TransformText: Codeunit "Transform Text ori";
+        Reason: Text;
+    begin
+        if Rec."Argument 1" <> '' then
+            if not TransformText.IsFirstArgumentValid(Rec.Operation, Rec."Argument 1", Reason) then
+                Error(ArgumentErr, Rec.FieldCaption("Argument 1"), Reason);
+        if Rec."Argument 2" <> '' then
+            if not TransformText.IsSecondArgumentValid(Rec.Operation, Rec."Argument 1", Rec."Argument 2", Reason) then
+                Error(ArgumentErr, Rec.FieldCaption("Argument 2"), Reason);
     end;
 
     // Empty values are left to Verify, so that the fields can be filled in any order.

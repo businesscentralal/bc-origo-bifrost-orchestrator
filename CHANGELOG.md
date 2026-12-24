@@ -10,6 +10,15 @@
 - Tests `AC410_*` in codeunits 96466 and 96476 (no free test codeunit ID). Other repository: bifrost-support Catalogue fixture needs an unknown CatalogueLine and a router mapping.
 - A route target now writes with its own Match Strategy, Match Fields and Validate Fields; before, the router's settings were used.
 
+## Unreleased — #465 (Playbook Transform: trim, cut and match text)
+- `Transform Operation ori`: new values 25 Trim, 26 Upper Case, 27 Lower Case, 28 Substring, 29 Regex Replace, 30 Regex Extract and 31 Regex Is Match. New codeunit 10035509 `Transform Text ori` (internal); no new fields. Existing playbooks, exports and imports are unchanged, and Copy Plan refuses the new operations.
+- Substring: start in Argument 1, optional length in Argument 2. The Regex operations have a .NET pattern in Argument 1, and the replacement or an optional group in Argument 2. Regex Is Match returns true or false.
+- A pattern is always a constant: one that starts with `@` is refused. One matching operation is stopped after 1,000 milliseconds; later rows of the step are then refused at once for that mapping.
+- Regex Extract refuses a row without a match, unless a later Default mapping reads exactly `@_row.<target>`. No error repeats the text that was searched.
+- Verify checks the new operations (`TransformArgumentMissing`, `TransformArgumentInvalid`, new code `TransformPatternInvalid`), and the page refuses invalid values as they are typed.
+- Help.Orchestrator.Get: new section "Trim, cut and match text". Tests extend 96468 and 96469.
+- is-IS: nýjar aðgerðir í umbreytingarskrefi: Snyrta, Hástafir, Lágstafir, Hlutstrengur, Skipta út með reglulegri segð, Sækja með reglulegri segð og Samsvarar reglulegri segð.
+
 ## Unreleased — #466 (playbook help: the recipient of an e-mail step)
 - Help.Orchestrator.Get shows `@_who.userSetup.email` (E-Mail on the Business Central User Setup page) as the address of the user, and lists `_who.user.contactEmail`. `_who.salesperson.email` stays, with a note that it can be empty.
 - New help section "E-mail recipients": whose address it is, how to write a fixed recipient, the Start condition `_who.userSetup.email` `Exists`, and what happens without it. The notes of Orchestrator.Workspace.Preview name the same path.

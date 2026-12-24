@@ -98,5 +98,6 @@ permissionset 10035537 "BIFROST OrchMgt ori"
         page "Transform Cultures ori" = X,
         codeunit "Transform Format ori" = X,
         codeunit "Transform Date ori" = X,
+        codeunit "Transform Text ori" = X,
         codeunit "Telegram Notif. ori" = X;
 }

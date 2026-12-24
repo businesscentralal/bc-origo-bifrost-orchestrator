@@ -768,6 +768,122 @@ codeunit 96469 "Transform Verify Tests ori"
         Assert.IsFalse(Overview.Contains('There is no division'), 'The old limit is gone');
     end;
 
+    [Test]
+    procedure Scenario_465_AC7_VerifyFindsEachError()
+    var
+        Operation: Enum "Transform Operation ori";
+        Operations: List of [Enum "Transform Operation ori"];
+    begin
+        // Story #465, AC7 | Time: independent of Today/WorkDate
+        AssertOperands("Transform Operation ori"::Substring, 'a', '', '', 'TransformArgumentMissing');
+        AssertOperands("Transform Operation ori"::Substring, 'a', '0', '', 'TransformArgumentInvalid');
+        AssertOperands("Transform Operation ori"::Substring, 'a', '-1', '', 'TransformArgumentInvalid');
+        AssertOperands("Transform Operation ori"::Substring, 'a', '1.5', '', 'TransformArgumentInvalid');
+        AssertOperands("Transform Operation ori"::Substring, 'a', '@_row.a', '', 'TransformArgumentInvalid');
+        AssertOperands("Transform Operation ori"::Substring, 'a', '1', '0', 'TransformArgumentInvalid');
+        AssertOperands("Transform Operation ori"::Substring, 'a', '1', 'x', 'TransformArgumentInvalid');
+        Operations.Add("Transform Operation ori"::"Regex Replace");
+        Operations.Add("Transform Operation ori"::"Regex Extract");
+        Operations.Add("Transform Operation ori"::"Regex Is Match");
+        foreach Operation in Operations do begin
+            AssertOperands(Operation, 'a', '', '', 'TransformArgumentMissing');
+            AssertOperands(Operation, 'a', '(x', '', 'TransformPatternInvalid');
+            AssertOperands(Operation, 'a', '@_initial.pattern', '', 'TransformPatternInvalid');
+            AssertOperands(Operation, 'gone', 'x', '', 'TransformSourceUnknown');
+            AssertOperands(Operation, '', 'x', '', 'TransformSourceUnknown');
+        end;
+        AssertOperands("Transform Operation ori"::"Regex Extract", 'a', '(x)', '2', 'TransformArgumentInvalid');
+        AssertOperands("Transform Operation ori"::"Regex Extract", 'a', '(?<n>x)', 'm', 'TransformArgumentInvalid');
+        AssertOperands("Transform Operation ori"::"Regex Extract", 'a', '(x)', '@_initial.group', 'TransformArgumentInvalid');
+        AssertOperands("Transform Operation ori"::Trim, 'gone', '', '', 'TransformSourceUnknown');
+        AssertOperands("Transform Operation ori"::"Upper Case", 'a[x]', '', '', 'TransformSourceUnknown');
+        AssertOperands("Transform Operation ori"::"Lower Case", '@_row.later', '', '', 'TransformSourceUnknown');
+        // Text has no children.
+        AssertTwoMappings("Transform Operation ori"::Trim, '@_row.first.child', 'TransformSourceUnknown');
+    end;
+
+    [Test]
+    procedure Scenario_465_AC7_VerifyAcceptsValidMappings()
+    begin
+        AssertOperands("Transform Operation ori"::Trim, 'a', '', '', '');
+        AssertOperands("Transform Operation ori"::"Upper Case", 'a', '', '', '');
+        AssertOperands("Transform Operation ori"::"Lower Case", '@_initial.text', '', '', '');
+        AssertOperands("Transform Operation ori"::Substring, 'a', '1', '', '');
+        AssertOperands("Transform Operation ori"::Substring, 'a', '2', '10', '');
+        AssertOperands("Transform Operation ori"::"Regex Replace", 'a', '\w+@\w+', '@$1', '');
+        AssertOperands("Transform Operation ori"::"Regex Replace", 'a', '[@]x', '', '');
+        AssertOperands("Transform Operation ori"::"Regex Extract", 'a', '(x)', '1', '');
+        AssertOperands("Transform Operation ori"::"Regex Extract", 'a', '(?<n>x)', 'n', '');
+        AssertOperands("Transform Operation ori"::"Regex Extract", 'a', 'x', '', '');
+        AssertOperands("Transform Operation ori"::"Regex Is Match", 'a', '^$', '', '');
+    end;
+
+    [Test]
+    procedure Scenario_465_AC7_FindingsAreLocalized()
+    begin
+        if GlobalLanguage() = 1039 then begin
+            AssertOperands("Transform Operation ori"::"Regex Is Match", 'a', '(x', '', 'TransformPatternInvalid', 'Markslóð umbreytingar r: mynstrið í viðfangi 1 er ekki gild regluleg segð.');
+            AssertOperands("Transform Operation ori"::"Regex Extract", 'a', 'x', '1', 'TransformArgumentInvalid', 'mynstrið hefur engan hóp 1.');
+        end else begin
+            AssertOperands("Transform Operation ori"::"Regex Is Match", 'a', '(x', '', 'TransformPatternInvalid', 'Transform target r: the pattern in Argument 1 is not a valid regular expression.');
+            AssertOperands("Transform Operation ori"::"Regex Extract", 'a', 'x', '1', 'TransformArgumentInvalid', 'the pattern has no group 1.');
+        end;
+    end;
+
+    [Test]
+    procedure Scenario_465_AC8_PageValidatesTheArguments()
+    var
+        Transforms: TestPage "Playbook Transforms ori";
+    begin
+        Transforms.OpenNew();
+        Transforms.Operation.SetValue("Transform Operation ori"::Substring);
+        asserterror Transforms."Argument 1".SetValue('0');
+        Assert.ExpectedErrorCode('TestValidation');
+        asserterror Transforms."Argument 2".SetValue('1.5');
+        Assert.ExpectedErrorCode('TestValidation');
+        Transforms."Argument 1".SetValue('2');
+        Transforms."Argument 2".SetValue('3');
+        Assert.AreEqual('3', Transforms."Argument 2".Value(), 'A valid length is kept');
+        Transforms."Argument 1".SetValue('');
+        Transforms."Argument 2".SetValue('');
+        Transforms.Operation.SetValue("Transform Operation ori"::"Regex Extract");
+        asserterror Transforms."Argument 1".SetValue('(x');
+        Assert.ExpectedErrorCode('TestValidation');
+        asserterror Transforms."Argument 1".SetValue('@_initial.pattern');
+        Assert.ExpectedErrorCode('TestValidation');
+        asserterror Transforms."Argument 2".SetValue('@1');
+        Assert.ExpectedErrorCode('TestValidation');
+        Transforms."Argument 1".SetValue('(?<no>\d+)');
+        asserterror Transforms."Argument 2".SetValue('name');
+        Assert.ExpectedErrorCode('TestValidation');
+        Transforms."Argument 2".SetValue('no');
+        Assert.AreEqual('no', Transforms."Argument 2".Value(), 'A group of the pattern is kept');
+        Transforms."Argument 2".SetValue('');
+        Transforms.Operation.SetValue("Transform Operation ori"::"Regex Replace");
+        Transforms."Argument 2".SetValue('@$1');
+        Assert.AreEqual('@$1', Transforms."Argument 2".Value(), 'Any replacement is kept');
+        Transforms.Operation.SetValue("Transform Operation ori"::Trim);
+        Transforms.Operation.SetValue("Transform Operation ori"::"Upper Case");
+        Transforms.Operation.SetValue("Transform Operation ori"::"Lower Case");
+        Transforms.Operation.SetValue("Transform Operation ori"::"Regex Is Match");
+        Assert.AreEqual(Format("Transform Operation ori"::"Regex Is Match"), Transforms.Operation.Value(), 'Every operation can be chosen');
+    end;
+
+    [Test]
+    procedure Scenario_465_AC9_HelpHoldsTheExamplesAndLimits()
+    var
+        Help: Codeunit "Help ori";
+        Overview: Text;
+    begin
+        Overview := Help.GetOverview();
+        Assert.IsTrue(Overview.Contains('| text | description | Regex Replace | `\b(\d{2})/(\d{2})/(\d{2})\b` | `$2.$1.$3` |'), 'Date');
+        Assert.IsTrue(Overview.Contains('| found | description | Regex Extract | `(?i)invoice([^,]*)` | 1 |'), 'Invoice number');
+        Assert.IsTrue(Overview.Contains('| looksRight | invoiceNo | Regex Is Match | `^SR-\d{5}$` |'), 'Is match');
+        Assert.IsTrue(Overview.Contains('**Use the simple operations first.**'), 'Advice');
+        Assert.IsTrue(Overview.Contains('1,000 milliseconds'), 'Time limit');
+        Assert.IsTrue(Overview.Contains('Regex Extract, Regex Is Match, Format Number'), 'List of operations');
+    end;
+
     local procedure RunVerify(PlaybookCode: Code[20]) Answer: JsonObject
     var
         TempArgument: Record "Message Argument ori" temporary;
