@@ -28,7 +28,7 @@ codeunit 10035490 "Playbook Integrity ori"
         Condition: Record "Playbook Condition ori";
         Transform: Record "Playbook Transform ori";
         OtherStep: Record "Playbook Step ori";
-        TransformFormat: Codeunit "Transform Format ori";
+        Executor: Codeunit "Playbook Transform Exec ori";
     begin
         if Step.IsTemporary() then
             exit;
@@ -64,7 +64,9 @@ codeunit 10035490 "Playbook Integrity ori"
             repeat
                 Transform."Source Path" := CopyStr(RepointBounded(Transform."Source Path", OldStep."Step No.", Step."Step No.", false, MaxStrLen(Transform."Source Path")), 1, MaxStrLen(Transform."Source Path"));
                 Transform."Target Path" := CopyStr(RepointBounded(Transform."Target Path", OldStep."Step No.", Step."Step No.", false, MaxStrLen(Transform."Target Path")), 1, MaxStrLen(Transform."Target Path"));
-                if TransformFormat.IsFormatOperation(Transform.Operation) then
+                if Executor.IsReferenceArgument(Transform.Operation, 1, Transform."Argument 1") then
+                    Transform."Argument 1" := CopyStr(RepointBounded(Transform."Argument 1", OldStep."Step No.", Step."Step No.", false, MaxStrLen(Transform."Argument 1")), 1, MaxStrLen(Transform."Argument 1"));
+                if Executor.IsReferenceArgument(Transform.Operation, 2, Transform."Argument 2") then
                     Transform."Argument 2" := CopyStr(RepointBounded(Transform."Argument 2", OldStep."Step No.", Step."Step No.", false, MaxStrLen(Transform."Argument 2")), 1, MaxStrLen(Transform."Argument 2"));
                 Transform.Modify(true);
             until Transform.Next() = 0;
