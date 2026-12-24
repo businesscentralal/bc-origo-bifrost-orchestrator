@@ -32,6 +32,11 @@
 - The list of a Lookup is read once per mapping for all rows of a step.
 - Verify checks both operations (`TransformSourceUnknown`, `TransformArgumentMissing`, `TransformArgumentInvalid`, `TransformNotAList`). Copy Plan refuses them.
 - Help.Orchestrator.Get: new section "Look up values from another table" with the runnable example `LINE-LOOKUP`. Tests extend 96436, 96468 and 96469; two older tests there now also accept the Icelandic text.
+## Unreleased — #454 (playbook log: mask card tokens, Context and Request Sent)
+- The list of secret names gets `token_id`, `token_response` and `authentication_token`. The rule is unchanged: a name that contains a marker matches, and case is ignored. `tokenCount`, `tokenReference` and `continuationToken` stay readable.
+- `Context` (Playbook Instance ori) and `Request Sent` (Playbook Step Log ori) are masked with the same list before they are stored. The running playbook, a new run after a failure and a queued run still get the real values. Existing log rows are not changed.
+- The whole value under a matching name is masked, also an object or an array, and arrays in arrays are walked. An object under an existing name such as `credentials` is therefore masked whole; `null` stays `null`. When nothing matches, the original text is stored unchanged.
+- `Response Received`, `Iterator Element` and `Error Text` are not masked; Help.Orchestrator.Get says so. No new message type, parameter, field or object ID. Tests extend codeunit 96456; test fixture 96491 checks a `token_id` when it gets one.
 
 ## Unreleased — #445 (Playbook Transform: write a number or a date as text)
 - `Transform Operation ori`: new values 13 Format Number and 14 Format Date, through codeunit Type Helper. Argument 1 is a .NET format string, Argument 2 a .NET culture name or an `@` reference to a culture name or a language code. No new fields; existing playbooks, exports and imports are unchanged.
