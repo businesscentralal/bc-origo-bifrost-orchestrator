@@ -972,6 +972,7 @@ codeunit 10035547 "Playbook Runner ori"
 
     local procedure ExecuteForEachStep(PlaybookStep: Record "Playbook Step ori"; InstanceId: Guid; var ResponseStore: Dictionary of [Integer, JsonObject]; var StepSuccess: Boolean; var StepsExecuted: Integer; var StepsFailed: Integer; var ItemsProcessed: Integer; var LastResponseText: Text)
     var
+        Transform: Codeunit "Playbook Transform Exec ori";
         SourceResponseJson: JsonObject;
         ItemsArray: JsonArray;
         TransformedRows: JsonArray;
@@ -1002,6 +1003,8 @@ codeunit 10035547 "Playbook Runner ori"
     begin
         StepSuccess := true;
         RequestTemplate := PlaybookStep.GetRequestTemplate();
+        // One executor for all rows of this step execution, so that a Lookup list is indexed once.
+        Transform.KeepIndexesBetweenRows();
 
         // Get the source array
         if not ResponseStore.ContainsKey(PlaybookStep."Iterate Source Step No.") then begin
@@ -1061,7 +1064,7 @@ codeunit 10035547 "Playbook Runner ori"
                 StartTime := CurrentDateTime();
                 if ItemSuccess then
                     if PlaybookStep."Step Kind" = PlaybookStep."Step Kind"::Transform then
-                        ExecuteStepKind(PlaybookStep, ElementObj, ElementText, false, ResponseText, ItemSuccess, ErrorText, ConfirmationNote)
+                        ItemSuccess := Transform.Execute(PlaybookStep, ElementObj, ResponseText, ErrorText)
                     else
                         ExecuteStepKind(PlaybookStep, RequestJson, RequestText, PreviewMode, ResponseText, ItemSuccess, ErrorText, ConfirmationNote);
                 StepDuration := CurrentDateTime() - StartTime;

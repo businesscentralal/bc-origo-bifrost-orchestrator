@@ -49,6 +49,7 @@ page 10035626 "Playbook Transforms ori"
                         CheckArguments();
                     end;
                 }
+                field("Argument 3"; Rec."Argument 3") { ApplicationArea = All; }
             }
         }
     }
