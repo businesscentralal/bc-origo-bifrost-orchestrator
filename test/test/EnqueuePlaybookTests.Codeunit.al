@@ -2331,7 +2331,7 @@ codeunit 96414 "Enqueue Playbook Tests" implements "Bifrost Event ori", "Bifrost
         PrepareNoAnswer('SYNC1', SyncEvent());
         NewPlaybook('EVTFAIL', true);
         SetPlaybookOnLine('SYNC1', 'EVTFAIL');
-        AssertNoAnswer('SYNC1', SyncEvent(), 'run failed', 'EVTFAIL', 2);
+        AssertNoAnswer('SYNC1', SyncEvent(), 'run failed', 'noSuchPath', 2);
     end;
 
     [Test]
@@ -2429,6 +2429,7 @@ codeunit 96414 "Enqueue Playbook Tests" implements "Bifrost Event ori", "Bifrost
         Step."Retry Until Done" := true;
         Step.Modify(false);
         Line.Get('SYNC1');
+        Commit();
         asserterror Line.Validate(Enabled, true);
         Assert.IsTrue(GetLastErrorText().Contains('10'), GetLastErrorText());
 
@@ -2439,6 +2440,7 @@ codeunit 96414 "Enqueue Playbook Tests" implements "Bifrost Event ori", "Bifrost
         // [THEN] A playbook without an active step cannot be turned on for a run at once
         Lib.SetStepDisabled('EVTP1', 10, true);
         Line.Validate("Run Mode", Line."Run Mode"::Sync);
+        Commit();
         asserterror Line.Validate(Enabled, true);
         Assert.IsTrue(GetLastErrorText().Contains('EVTP1'), GetLastErrorText());
         ResetEvents();
