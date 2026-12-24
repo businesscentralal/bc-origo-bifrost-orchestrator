@@ -5,6 +5,13 @@
 - New help section "E-mail recipients": whose address it is, how to write a fixed recipient, the Start condition `_who.userSetup.email` `Exists`, and what happens without it. The notes of Orchestrator.Workspace.Preview name the same path.
 - Text only, no change in behaviour. Tests extend 96436 and 96453; no new object IDs, message types, parameters or fields.
 
+## Unreleased — #461 (Playbook: a Stop with error step)
+- New step kind `StopWithError` (**Stop with error** / **Stöðva með villu**), value 2 of `Playbook Step Kind ori`. The run ends at once as Failed with exactly the step's **Error Text** (new field 160 on `Playbook Step ori`), with its `@` references filled in; no later step runs and earlier steps are not undone. A reference that cannot be resolved stays as written and a sentence names it.
+- New field 90 **Authored Stop** on `Playbook Instance ori`. `Orchestrator.Playbook.Run` answers `error` and `authoredStop` true only for such a stop; `status` stays Success. Enqueue, schedules and Run Now do not raise. A playbook that runs a stopped playbook fails its step with the same text and follows its failure path; its own workspace is kept.
+- Verify: new error codes `StopWithoutErrorText`, `StopSettingNotApplicable` and `StopStepInCommitGroup`; references in Error Text are checked. The table refuses settings that do not apply, including Exclude From Run Status.
+- No new message type, object ID or permission. Tests `Stop461_*` in 96430.
+- is-IS: ný tegund keðjuskrefs, Stöðva með villu: keyrslan endar strax með villutexta höfundar, óbreyttum, með útfylltum tilvísunum.
+
 ## Unreleased — #456 (Copy Table never writes to the ODBC write tables)
 - The built-in Copy Table deny list has six new entries by table ID: 73741260 (ODBC write gate), 73741261 (Write Mapping), 73741262 (Write Mapping Field), 73741263 (Write Run), 73741264 (Write Batch) and 73741265 (Write Batch Record). They cannot be a copy target or a source with Delete Source After Copy, with setup mode off or on, and also when Bifrost ODBC is not installed. All other ODBC tables are unchanged.
 - No dependency on Bifrost ODBC. Tests extend 96474 and 96475; no new object IDs, message types, permissions or help text.
