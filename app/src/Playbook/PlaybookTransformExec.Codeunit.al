@@ -18,6 +18,8 @@ codeunit 10035627 "Playbook Transform Exec ori"
         Clear(ResponseText);
         Clear(ErrorText);
         ClearLastError();
+        if not KeepIndexes then
+            ClearIndexes();
         if not TryMap(Step, Input, Output) then begin
             ErrorText := GetLastErrorText();
             exit(false);
@@ -38,7 +40,7 @@ codeunit 10035627 "Playbook Transform Exec ori"
             Error(ErrorInfo.Create(PagedErr));
         Mapping.SetRange("Playbook Code", Step."Playbook Code");
         Mapping.SetRange("Step No.", Step."Step No.");
-        Mapping.SetLoadFields("Target Path", "Source Path", Operation, "Argument 1", "Argument 2");
+        Mapping.SetLoadFields("Target Path", "Source Path", Operation, "Argument 1", "Argument 2", "Argument 3");
         Mapping.ReadIsolation := IsolationLevel::ReadCommitted;
         if not Mapping.FindSet() then
             Error(ErrorInfo.Create(NoMappingsErr));
@@ -61,12 +63,12 @@ codeunit 10035627 "Playbook Transform Exec ori"
         until Mapping.Next() = 0;
     end;
 
-    /// <summary>True for the operations that calculate, fall back, join or format; they report step, target, row and source.</summary>
+    /// <summary>True for the operations that calculate, fall back, join, format or look up; they report step, target, row and source.</summary>
     /// <param name="Operation">Operation to classify.</param>
-    /// <returns>True for Add through Format Date.</returns>
+    /// <returns>True for Add through Filter Text.</returns>
     internal procedure IsCalculation(Operation: Enum "Transform Operation ori"): Boolean
     begin
-        exit(Operation in [Operation::Add, Operation::Subtract, Operation::Multiply, Operation::Round, Operation::Sum, Operation::Count, Operation::Default, Operation::"Join Lists", Operation::"Format Number", Operation::"Format Date"]);
+        exit(Operation in [Operation::Add, Operation::Subtract, Operation::Multiply, Operation::Round, Operation::Sum, Operation::Count, Operation::Default, Operation::"Join Lists", Operation::"Format Number", Operation::"Format Date", Operation::Lookup, Operation::"Filter Text"]);
     end;
 
     /// <summary>True for the operations that read or write XML text.</summary>
@@ -248,10 +250,520 @@ codeunit 10035627 "Playbook Transform Exec ori"
                     end;
                     exit(Joined.AsToken());
                 end;
+            Mapping.Operation::Lookup:
+                exit(LookUpValue(Step, Mapping, Input, Output));
+            Mapping.Operation::"Filter Text":
+                Value.SetValue(BuildFilterText(Step, Mapping, Input, Output));
             Mapping.Operation::"Format Number", Mapping.Operation::"Format Date":
                 Value.SetValue(FormatText(Step, Mapping, Input, Output));
         end;
         exit(Value.AsToken());
+    end;
+
+    /// <summary>Keeps Lookup indexes between Execute calls. For one step execution over many rows; the caller drops the instance afterwards.</summary>
+    internal procedure KeepIndexesBetweenRows()
+    begin
+        ClearIndexes();
+        KeepIndexes := true;
+    end;
+
+    /// <summary>Tells whether a later Default mapping of the step takes over when a Lookup finds nothing.</summary>
+    /// <param name="Mapping">The Lookup mapping.</param>
+    /// <returns>True when a later Default reads exactly this target and writes another, non-overlapping target.</returns>
+    internal procedure HasFallback(Mapping: Record "Playbook Transform ori"): Boolean
+    var
+        Fallback: Record "Playbook Transform ori";
+    begin
+        Fallback.SetRange("Playbook Code", Mapping."Playbook Code");
+        Fallback.SetRange("Step No.", Mapping."Step No.");
+        Fallback.SetFilter("Line No.", '>%1', Mapping."Line No.");
+        Fallback.SetRange(Operation, Fallback.Operation::Default);
+        Fallback.SetLoadFields("Target Path", "Source Path");
+        Fallback.ReadIsolation := IsolationLevel::ReadCommitted;
+        if Fallback.FindSet() then
+            repeat
+                if (Fallback."Source Path" = RowPrefixTok + Mapping."Target Path") and (Fallback."Target Path" <> Mapping."Target Path") and
+                   not Fallback."Target Path".StartsWith(Mapping."Target Path" + '.') and not Mapping."Target Path".StartsWith(Fallback."Target Path" + '.')
+                then
+                    exit(true);
+            until Fallback.Next() = 0;
+        exit(false);
+    end;
+
+    /// <summary>Judges the form of a reference. Embedded @_iter is expanded only in workspace references, as when it is resolved.</summary>
+    /// <param name="Path">Input path, @workspace reference or @_row reference.</param>
+    /// <returns>True when every segment has a name and at most one whole-number index.</returns>
+    internal procedure IsReferenceSyntaxValid(Path: Text): Boolean
+    var
+        Segment: Text;
+        IndexText: Text;
+        Bracket: Integer;
+    begin
+        if Path.StartsWith('@') and not Path.StartsWith('@_row') then
+            Path := CopyStr(Path, 2).Replace('@_iter', '0');
+        if Path.Contains('@_iter') then
+            exit(false);
+        foreach Segment in Path.Split('.') do begin
+            if Segment = '' then
+                exit(false);
+            Bracket := Segment.IndexOf('[');
+            if Bracket = 0 then begin
+                if Segment.Contains(']') then
+                    exit(false);
+            end else begin
+                if (Bracket = 1) or not Segment.EndsWith(']') then
+                    exit(false);
+                IndexText := CopyStr(Segment, Bracket + 1, StrLen(Segment) - Bracket - 1);
+                if (IndexText = '') or (DelChr(IndexText, '=', '0123456789') <> '') then
+                    exit(false);
+            end;
+        end;
+        exit(true);
+    end;
+
+    /// <summary>Largest filter that Filter Text returns, measured through the tableView of Data.Records.Get.</summary>
+    /// <returns>Number of characters, quotes and separators included.</returns>
+    internal procedure MaxFilterLength(): Integer
+    begin
+        exit(40000);
+    end;
+
+    /// <summary>Largest number of constants in one filter; Business Central refuses a view with more than about 2,000.</summary>
+    /// <returns>Number of constants: two for most values.</returns>
+    internal procedure MaxFilterConstants(): Integer
+    begin
+        exit(2000);
+    end;
+
+    /// <summary>Raised once for every list that a Lookup indexes, so that a test can count the scans.</summary>
+    /// <param name="PlaybookCode">Playbook of the step.</param>
+    /// <param name="StepNo">Transform step.</param>
+    /// <param name="LineNo">Lookup mapping.</param>
+    /// <param name="EntryCount">Entries read from the list.</param>
+    [InternalEvent(false)]
+    local procedure OnAfterIndexLookupList(PlaybookCode: Code[20]; StepNo: Integer; LineNo: Integer; EntryCount: Integer)
+    begin
+    end;
+
+    local procedure ClearIndexes()
+    begin
+        Clear(IndexedValues);
+        Clear(IndexedFailures);
+        Clear(ListErrorPaths);
+        Clear(ListErrorReasons);
+    end;
+
+    local procedure LookUpValue(Step: Record "Playbook Step ori"; Mapping: Record "Playbook Transform ori"; Input: JsonObject; Output: JsonObject): JsonToken
+    var
+        NullValue: JsonValue;
+        Token: JsonToken;
+        Values: Dictionary of [Text, JsonToken];
+        Failures: Dictionary of [Text, Text];
+        KeyText: Text;
+        Reason: Text;
+        HasKey: Boolean;
+    begin
+        CheckProperty(Step, Mapping, Mapping."Argument 2");
+        CheckProperty(Step, Mapping, Mapping."Argument 3");
+        IndexList(Step, Mapping, Input, Output, Values, Failures);
+
+        if ReadOptional(Step, Mapping, Input, Output, Mapping."Source Path", Token) then
+            HasKey := not IsNullValue(Token);
+        if HasKey then begin
+            if not TryGetKey(Token, KeyText, Reason) then
+                Fail(Step, Mapping, Mapping."Source Path", Reason);
+            if Failures.Get(KeyText, Reason) then
+                Fail(Step, Mapping, Mapping."Source Path", StrSubstNo(Reason, Mapping."Argument 1", Mapping."Argument 2", KeyText, Mapping."Argument 3"));
+            if Values.Get(KeyText, Token) then
+                exit(Token.Clone());
+        end;
+
+        if HasFallback(Mapping) then begin
+            NullValue.SetValueToNull();
+            exit(NullValue.AsToken());
+        end;
+        if not HasKey then
+            Fail(Step, Mapping, Mapping."Source Path", StrSubstNo(NoValueToMatchTxt, Mapping."Target Path"));
+        Fail(Step, Mapping, Mapping."Source Path", StrSubstNo(NoMatchTxt, Mapping."Argument 1", Mapping."Argument 2", KeyText, Mapping."Target Path"));
+    end;
+
+    // One pass over the list. The index is kept for later rows only while no row can change the list.
+    local procedure IndexList(Step: Record "Playbook Step ori"; Mapping: Record "Playbook Transform ori"; Input: JsonObject; Output: JsonObject; var Values: Dictionary of [Text, JsonToken]; var Failures: Dictionary of [Text, Text])
+    var
+        JsonHelper: Codeunit "Playbook JSON Helper ori";
+        List: JsonArray;
+        Element: JsonToken;
+        Property: JsonToken;
+        Existing: JsonToken;
+        KeyText: Text;
+        Reason: Text;
+        Position: Integer;
+    begin
+        if ListErrorPaths.ContainsKey(Mapping."Line No.") then
+            Fail(Step, Mapping, ListErrorPaths.Get(Mapping."Line No."), ListErrorReasons.Get(Mapping."Line No."));
+        if IndexedValues.ContainsKey(Mapping."Line No.") then begin
+            Values := IndexedValues.Get(Mapping."Line No.");
+            Failures := IndexedFailures.Get(Mapping."Line No.");
+            exit;
+        end;
+
+        if not IsReferenceValid(Output, Mapping."Argument 1") then
+            Fail(Step, Mapping, Mapping."Argument 1", ReferenceTxt);
+        List := ReadList(Step, Mapping, Input, Output, Mapping."Argument 1");
+        Position := 0;
+        foreach Element in List do begin
+            Reason := '';
+            if not Element.IsObject() then
+                Reason := NotObjectTxt
+            else
+                if not JsonHelper.ResolveJsonPath(Element.AsObject(), Mapping."Argument 2", Property) then
+                    Reason := MissingTxt
+                else
+                    if TryGetKey(Property, KeyText, Reason) then
+                        if not JsonHelper.ResolveJsonPath(Element.AsObject(), Mapping."Argument 3", Property) then
+                            Failures.Set(KeyText, NoReturnTxt)
+                        else
+                            if not Values.Get(KeyText, Existing) then
+                                Values.Add(KeyText, Property)
+                            else
+                                if not AreJsonEqual(Existing, Property) then
+                                    Failures.Set(KeyText, ConflictTxt);
+            if Reason <> '' then begin
+                if KeepIndexes and IsUnchangingList(Step, Mapping."Argument 1") then begin
+                    ListErrorPaths.Add(Mapping."Line No.", StrSubstNo(ElementPathTok, Mapping."Argument 1", Position, Mapping."Argument 2"));
+                    ListErrorReasons.Add(Mapping."Line No.", Reason);
+                end;
+                Fail(Step, Mapping, StrSubstNo(ElementPathTok, Mapping."Argument 1", Position, Mapping."Argument 2"), Reason);
+            end;
+            Position += 1;
+        end;
+        if KeepIndexes and IsUnchangingList(Step, Mapping."Argument 1") then begin
+            IndexedValues.Add(Mapping."Line No.", Values);
+            IndexedFailures.Add(Mapping."Line No.", Failures);
+        end;
+        OnAfterIndexLookupList(Step."Playbook Code", Step."Step No.", Mapping."Line No.", List.Count());
+    end;
+
+    // False for a list that can differ between rows of one step execution: the input row, @_row, @_current, a path
+    // with @_iter, the running status and what this step itself has written.
+    local procedure IsUnchangingList(Step: Record "Playbook Step ori"; Path: Text): Boolean
+    var
+        Root: Text;
+    begin
+        if not Path.StartsWith('@') or Path.Contains('@_iter') then
+            exit(false);
+        Root := CopyStr(Path, 2).Split('.').Get(1);
+        if Root = '_initial' then
+            exit(true);
+        exit((Root <> '') and (DelChr(Root, '=', '0123456789') = '') and (Root <> Format(Step."Step No.", 0, 9)));
+    end;
+
+    local procedure CheckProperty(Step: Record "Playbook Step ori"; Mapping: Record "Playbook Transform ori"; PropertyPath: Text)
+    begin
+        if not IsTargetPathValid(PropertyPath) then
+            Fail(Step, Mapping, Mapping."Source Path", StrSubstNo(PropertyPathTxt, PropertyPath));
+    end;
+
+    // False when the reference is sound but holds no value; an unsound reference fails the row.
+    local procedure ReadOptional(Step: Record "Playbook Step ori"; Mapping: Record "Playbook Transform ori"; Input: JsonObject; Output: JsonObject; Path: Text; var Token: JsonToken): Boolean
+    var
+        Found: Boolean;
+    begin
+        if not IsReferenceValid(Output, Path) then
+            Fail(Step, Mapping, Path, ReferenceTxt);
+        if not TryResolveReference(Input, Output, Path, Token, Found) then
+            Fail(Step, Mapping, Path, ReferenceTxt);
+        exit(Found);
+    end;
+
+    [TryFunction]
+    local procedure TryResolveReference(Input: JsonObject; Output: JsonObject; Path: Text; var Token: JsonToken; var Found: Boolean)
+    begin
+        Found := ResolveReference(Input, Output, Path, Token);
+    end;
+
+    // Every earlier mapping has written its target, so an @_row root that the output lacks has no producer.
+    local procedure IsReferenceValid(Output: JsonObject; Path: Text): Boolean
+    var
+        Root: Text;
+    begin
+        if (Path = '') or not IsReferenceSyntaxValid(Path) then
+            exit(false);
+        if not Path.StartsWith('@') then
+            exit(true);
+        if Path.StartsWith(RowPrefixTok) then begin
+            Root := CopyStr(Path, StrLen(RowPrefixTok) + 1).Split('.').Get(1);
+            exit(Output.Contains(Root.Split('[').Get(1)));
+        end;
+        Root := CopyStr(Path, 2).Split('.').Get(1);
+        if DelChr(Root, '=', '0123456789') = '' then
+            exit(true);
+        exit(Root in ['_current', '_initial', '_iter', '_sys', '_who', '_run', '_steps']);
+    end;
+
+    // Text stays as it is. Numbers and booleans become invariant text, so that 10, 10.0 and 1e1 all match the text 10.
+    local procedure TryGetKey(Token: JsonToken; var KeyText: Text; var Reason: Text): Boolean
+    var
+        Serialized: Text;
+    begin
+        Clear(KeyText);
+        Clear(Reason);
+        if not Token.IsValue() then begin
+            Reason := KeyTypeTxt;
+            exit(false);
+        end;
+        if Token.AsValue().IsNull() then begin
+            Reason := NullTxt;
+            exit(false);
+        end;
+        Token.WriteTo(Serialized);
+        if Serialized.StartsWith('"') then begin
+            KeyText := Token.AsValue().AsText();
+            exit(true);
+        end;
+        if Serialized in ['true', 'false'] then begin
+            KeyText := Serialized;
+            exit(true);
+        end;
+        if TryNumberText(Serialized, KeyText) then
+            exit(true);
+        Reason := KeyPrecisionTxt;
+        exit(false);
+    end;
+
+    // Works on the digits only: no Decimal or floating point conversion can merge two different numbers.
+    local procedure TryNumberText(Serialized: Text; var NumberText: Text): Boolean
+    var
+        Digits: Text;
+        Fraction: Text;
+        Exponent: Integer;
+        Point: Integer;
+        Position: Integer;
+        IsNegative: Boolean;
+        IsWhole: Boolean;
+    begin
+        NumberText := Serialized.ToUpper();
+        IsNegative := NumberText.StartsWith('-');
+        NumberText := DelChr(NumberText, '<', '-');
+        Position := NumberText.IndexOf('E');
+        IsWhole := (Position = 0) and not NumberText.Contains('.');
+        if Position > 0 then begin
+            if not Evaluate(Exponent, DelChr(CopyStr(NumberText, Position + 1), '<', '+'), 9) then
+                exit(false);
+            NumberText := CopyStr(NumberText, 1, Position - 1);
+        end;
+        Digits := NumberText;
+        Position := NumberText.IndexOf('.');
+        if Position > 0 then begin
+            Digits := CopyStr(NumberText, 1, Position - 1);
+            Fraction := CopyStr(NumberText, Position + 1);
+        end;
+        if (Digits + Fraction = '') or (DelChr(Digits + Fraction, '=', '0123456789') <> '') then
+            exit(false);
+        Point := StrLen(Digits) + Exponent;
+        Digits := Digits + Fraction;
+        NumberText := DelChr(Digits, '<', '0');
+        Point -= StrLen(Digits) - StrLen(NumberText);
+        Digits := DelChr(NumberText, '>', '0');
+        if Digits = '' then begin
+            NumberText := '0';
+            exit(true);
+        end;
+        // The platform reads a fraction or an exponent as a floating point number, exact to 15 digits only.
+        if not IsWhole and (StrLen(Digits) > 15) then
+            exit(false);
+        case true of
+            Point <= 0:
+                NumberText := '0.' + PadStr('', -Point, '0') + Digits;
+            Point >= StrLen(Digits):
+                NumberText := PadStr(Digits, Point, '0');
+            else
+                NumberText := CopyStr(Digits, 1, Point) + '.' + CopyStr(Digits, Point + 1);
+        end;
+        if IsNegative then
+            NumberText := '-' + NumberText;
+        exit(true);
+    end;
+
+    // Type, nested values and array order count; the order of object members does not.
+    local procedure AreJsonEqual(Left: JsonToken; Right: JsonToken): Boolean
+    var
+        LeftChild: JsonToken;
+        RightChild: JsonToken;
+        LeftText: Text;
+        RightText: Text;
+        LeftNumber: Text;
+        RightNumber: Text;
+        PropertyName: Text;
+        Index: Integer;
+    begin
+        case true of
+            Left.IsObject():
+                begin
+                    if not Right.IsObject() then
+                        exit(false);
+                    if Left.AsObject().Keys().Count() <> Right.AsObject().Keys().Count() then
+                        exit(false);
+                    foreach PropertyName in Left.AsObject().Keys() do begin
+                        Left.AsObject().Get(PropertyName, LeftChild);
+                        if not Right.AsObject().Get(PropertyName, RightChild) then
+                            exit(false);
+                        if not AreJsonEqual(LeftChild, RightChild) then
+                            exit(false);
+                    end;
+                    exit(true);
+                end;
+            Left.IsArray():
+                begin
+                    if not Right.IsArray() then
+                        exit(false);
+                    if Left.AsArray().Count() <> Right.AsArray().Count() then
+                        exit(false);
+                    for Index := 0 to Left.AsArray().Count() - 1 do begin
+                        Left.AsArray().Get(Index, LeftChild);
+                        Right.AsArray().Get(Index, RightChild);
+                        if not AreJsonEqual(LeftChild, RightChild) then
+                            exit(false);
+                    end;
+                    exit(true);
+                end;
+        end;
+        if not Right.IsValue() then
+            exit(false);
+        Left.WriteTo(LeftText);
+        Right.WriteTo(RightText);
+        if LeftText = RightText then
+            exit(true);
+        if IsNumberText(LeftText) and IsNumberText(RightText) then
+            if TryNumberText(LeftText, LeftNumber) and TryNumberText(RightText, RightNumber) then
+                exit(LeftNumber = RightNumber);
+        exit(false);
+    end;
+
+    local procedure IsNumberText(Serialized: Text): Boolean
+    begin
+        exit(CopyStr(Serialized, 1, 1) in ['-', '0', '1', '2', '3', '4', '5', '6', '7', '8', '9']);
+    end;
+
+    local procedure IsNullValue(Token: JsonToken): Boolean
+    begin
+        if not Token.IsValue() then
+            exit(false);
+        exit(Token.AsValue().IsNull());
+    end;
+
+    // 'value'&????? for every value. The quotes, with embedded quotes doubled, make the characters literal, except *, ?
+    // and @: Business Central takes those literally only as the ends of a range. The question marks fix the length,
+    // because the database takes some texts of different length as equal, such as thorn and th, or ae and its ligature.
+    // Case follows the collation of the database: where ab equals AB, no filter can tell them apart.
+    local procedure BuildFilterText(Step: Record "Playbook Step ori"; Mapping: Record "Playbook Transform ori"; Input: JsonObject; Output: JsonObject): Text
+    var
+        JsonHelper: Codeunit "Playbook JSON Helper ori";
+        List: JsonArray;
+        Element: JsonToken;
+        Property: JsonToken;
+        Seen: Dictionary of [Text, Boolean];
+        FilterBuilder: TextBuilder;
+        Path: Text;
+        FilterValue: Text;
+        Term: Text;
+        Serialized: Text;
+        ConstantCount: Integer;
+        Depth: Integer;
+        LowestDepth: Integer;
+        Position: Integer;
+    begin
+        CheckProperty(Step, Mapping, Mapping."Argument 1");
+        if not IsReferenceValid(Output, Mapping."Source Path") then
+            Fail(Step, Mapping, Mapping."Source Path", ReferenceTxt);
+        List := ReadList(Step, Mapping, Input, Output, Mapping."Source Path");
+        if List.Count() = 0 then
+            Fail(Step, Mapping, Mapping."Source Path", EmptyListTxt);
+        Position := 0;
+        foreach Element in List do begin
+            Path := StrSubstNo(ElementPathTok, Mapping."Source Path", Position, Mapping."Argument 1");
+            if not Element.IsObject() then
+                Fail(Step, Mapping, Path, NotObjectTxt);
+            if not JsonHelper.ResolveJsonPath(Element.AsObject(), Mapping."Argument 1", Property) then
+                Fail(Step, Mapping, Path, MissingTxt);
+            if IsNullValue(Property) then
+                Fail(Step, Mapping, Path, NullTxt);
+            Property.WriteTo(Serialized);
+            if not Serialized.StartsWith('"') then
+                Fail(Step, Mapping, Path, FilterNotTextTxt);
+            FilterValue := Property.AsValue().AsText();
+            if not Seen.ContainsKey(FilterValue) then begin
+                Seen.Add(FilterValue, true);
+                if Seen.Count() > 1 then
+                    FilterBuilder.Append('|');
+                if HasInseparableCharacter(FilterValue) then
+                    Fail(Step, Mapping, Path, InseparableTxt);
+                Term := '''' + FilterValue.Replace('''', '''''') + '''';
+                TrackParentheses(FilterValue, Depth, LowestDepth);
+                ConstantCount += 1;
+                if DelChr(FilterValue, '=', '*?@') <> FilterValue then begin
+                    Term += '..' + Term;
+                    TrackParentheses(FilterValue, Depth, LowestDepth);
+                    ConstantCount += 1;
+                end;
+                if FilterValue <> '' then begin
+                    Term += '&' + PadStr('', StrLen(FilterValue), '?');
+                    ConstantCount += 1;
+                end;
+                FilterBuilder.Append(Term);
+            end;
+            Position += 1;
+        end;
+        // Foundation counts parentheses in a tableView, also quoted ones. The added terms hold them in balance and
+        // select nothing, because no value is both blank and a parenthesis.
+        FilterValue := RepeatText(OpenTermTok, -LowestDepth) + FilterBuilder.ToText() + RepeatText(CloseTermTok, Depth - LowestDepth);
+        if (StrLen(FilterValue) > MaxFilterLength()) or (ConstantCount + 2 * (Depth - 2 * LowestDepth) > MaxFilterConstants()) then
+            Fail(Step, Mapping, Mapping."Source Path", StrSubstNo(FilterTooLongTxt, Format(MaxFilterLength(), 0, 9), Format(MaxFilterConstants(), 0, 9)));
+        exit(FilterValue);
+    end;
+
+    // Combining accents, invisible characters and full-width forms: the database finds them equal to other text, or does
+    // not count them, so that no filter selects exactly the records with such a value.
+    local procedure HasInseparableCharacter(FilterValue: Text): Boolean
+    var
+        Position: Integer;
+        CharacterCode: Integer;
+    begin
+        for Position := 1 to StrLen(FilterValue) do begin
+            CharacterCode := FilterValue[Position];
+            if CharacterCode in [173, 768 .. 879, 8203 .. 8207, 65279 .. 65519] then
+                exit(true);
+        end;
+        exit(false);
+    end;
+
+    local procedure TrackParentheses(FilterValue: Text; var Depth: Integer; var LowestDepth: Integer)
+    var
+        Position: Integer;
+    begin
+        if not (FilterValue.Contains('(') or FilterValue.Contains(')')) then
+            exit;
+        for Position := 1 to StrLen(FilterValue) do
+            case FilterValue[Position] of
+                '(':
+                    Depth += 1;
+                ')':
+                    begin
+                        Depth -= 1;
+                        if Depth < LowestDepth then
+                            LowestDepth := Depth;
+                    end;
+            end;
+    end;
+
+    local procedure RepeatText(Term: Text; Times: Integer): Text
+    var
+        Builder: TextBuilder;
+        Index: Integer;
+    begin
+        for Index := 1 to Times do
+            Builder.Append(Term);
+        exit(Builder.ToText());
     end;
 
     local procedure FormatText(Step: Record "Playbook Step ori"; Mapping: Record "Playbook Transform ori"; Input: JsonObject; Output: JsonObject): Text
@@ -574,17 +1086,36 @@ codeunit 10035627 "Playbook Transform Exec ori"
     end;
 
     var
+        IndexedValues: Dictionary of [Integer, Dictionary of [Text, JsonToken]];
+        IndexedFailures: Dictionary of [Integer, Dictionary of [Text, Text]];
+        ListErrorPaths: Dictionary of [Integer, Text];
+        ListErrorReasons: Dictionary of [Integer, Text];
+        KeepIndexes: Boolean;
         RowPrefixTok: Label '@_row.', Locked = true;
+        OpenTermTok: Label '''''&''(''|', Locked = true;
+        CloseTermTok: Label '|''''&'')''', Locked = true;
         ElementPathTok: Label '%1[%2].%3', Locked = true;
         CalculationErr: Label 'Transform step %1, target %2, row %3, source %4: %5', Comment = '%1 = step number, %2 = target path, %3 = row (iteration index from 0), %4 = source path, %5 = reason, is-IS=Umbreytingarskref %1, markslóð %2, röð %3, uppruni %4: %5';
         MissingTxt: Label 'the value is missing.', Comment = 'is-IS=gildið vantar.';
         NullTxt: Label 'the value is null.', Comment = 'is-IS=gildið er null.';
         NotNumberTxt: Label 'the value is not a number in invariant format that a Decimal holds exactly.', Comment = 'is-IS=gildið er ekki tala á óháðu sniði sem Decimal geymir nákvæmlega.';
-        NotTextTxt: Label 'the value is not text.', Comment = 'is-IS=gildið er ekki texti.';
         NotListTxt: Label 'the value is not a list.', Comment = 'is-IS=gildið er ekki listi.';
         NotObjectTxt: Label 'the list element is not an object.', Comment = 'is-IS=stak listans er ekki hlutur.';
         OverflowTxt: Label 'the result is too large for a Decimal (overflow).', Comment = 'is-IS=niðurstaðan er of stór fyrir Decimal (yfirflæði).';
         PrecisionLostTxt: Label 'the result has more digits than a JSON number can carry. Round the operands first.', Comment = 'is-IS=niðurstaðan hefur fleiri tölustafi en JSON tala ber. Námundaðu fyrst gildin sem reiknað er með.';
+        ReferenceTxt: Label 'the reference is not valid.', Comment = 'is-IS=tilvísunin er ekki gild.';
+        KeyTypeTxt: Label 'an object or a list cannot be matched.', Comment = 'is-IS=ekki er hægt að bera saman hlut eða lista.';
+        KeyPrecisionTxt: Label 'the number has more than 15 significant digits. Send it as text.', Comment = 'is-IS=talan hefur fleiri en 15 marktæka tölustafi. Sendu hana sem texta.';
+        PropertyPathTxt: Label '%1 is not a property path.', Comment = '%1 = property path, is-IS=%1 er ekki eigindaslóð.';
+        NoValueToMatchTxt: Label 'the value is missing or null, so it matches no list entry. Add a later Default mapping that reads @_row.%1 to allow this.', Comment = '%1 = target path, is-IS=gildið vantar eða er null og samsvarar því engu staki listans. Bættu við síðari vörpun með aðgerðinni Sjálfgefið gildi sem les @_row.%1 til að leyfa þetta.';
+        NoMatchTxt: Label 'no entry in %1 has %2 equal to "%3". Add a later Default mapping that reads @_row.%4 to allow this.', Comment = '%1 = list path, %2 = match property, %3 = value, %4 = target path, is-IS=ekkert stak í %1 hefur %2 jafnt og "%3". Bættu við síðari vörpun með aðgerðinni Sjálfgefið gildi sem les @_row.%4 til að leyfa þetta.';
+        ConflictTxt: Label 'several entries in %1 have %2 equal to "%3", with different values of %4.', Comment = '%1 = list path, %2 = match property, %3 = value, %4 = return property, is-IS=fleiri en eitt stak í %1 hefur %2 jafnt og "%3" en mismunandi gildi á %4.';
+        NoReturnTxt: Label 'an entry in %1 with %2 equal to "%3" has no property %4.', Comment = '%1 = list path, %2 = match property, %3 = value, %4 = return property, is-IS=stak í %1 með %2 jafnt og "%3" hefur ekki eigindið %4.';
+        EmptyListTxt: Label 'the list is empty, and an empty filter would select all records.', Comment = 'is-IS=listinn er tómur og tóm afmörkun myndi velja allar færslur.';
+        NotTextTxt: Label 'the value is not text.', Comment = 'is-IS=gildið er ekki texti.';
+        FilterNotTextTxt: Label 'the value is not text. Filter Text accepts Code and Text values only.', Comment = 'is-IS=gildið er ekki texti. Afmörkunartexti tekur aðeins við kóða- og textagildum.';
+        InseparableTxt: Label 'the value has a combining accent, an invisible character or a full-width character, which Business Central cannot tell from other text in a filter.', Comment = 'is-IS=gildið hefur samsett broddmerki, ósýnilegan staf eða staf í fullri breidd, sem Business Central getur ekki greint frá öðrum texta í afmörkun.';
+        FilterTooLongTxt: Label 'the filter is longer than %1 characters or has more than %2 terms (two for most values). Split the list and read in parts.', Comment = '%1 = largest number of characters, %2 = largest number of terms, is-IS=afmörkunin er lengri en %1 stafir eða hefur fleiri en %2 liði (tvo fyrir flest gildi). Skiptu listanum og lestu í hlutum.';
         SecondValueTxt: Label 'the second value in Argument 1 is missing.', Comment = 'is-IS=seinna gildið í viðfangi 1 vantar.';
         PropertyTxt: Label 'the property to add up in Argument 1 is missing.', Comment = 'is-IS=eigindið sem leggja á saman vantar í viðfang 1.';
         PrecisionTxt: Label 'Round requires a precision greater than zero in Argument 1.', Comment = 'is-IS=Námundun krefst nákvæmni stærri en núll í viðfangi 1.';

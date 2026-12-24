@@ -1,4 +1,4 @@
-namespace Origo.Bifrost.Orchestrator;
+﻿namespace Origo.Bifrost.Orchestrator;
 
 /// <summary>Operations supported by a local JSON field mapping.</summary>
 enum 10035624 "Transform Operation ori"
@@ -77,6 +77,16 @@ enum 10035624 "Transform Operation ori"
     value(14; "Format Date")
     {
         Caption = 'Format Date', Comment = 'is-IS=Sníða dagsetningu';
+    }
+    /// <summary>Finds the entry of a list that matches a value and returns one of its properties.</summary>
+    value(15; Lookup)
+    {
+        Caption = 'Lookup', Comment = 'is-IS=Fletta upp';
+    }
+    /// <summary>Turns the distinct values of one list property into a Business Central filter.</summary>
+    value(16; "Filter Text")
+    {
+        Caption = 'Filter Text', Comment = 'is-IS=Afmörkunartexti';
     }
     /// <summary>Reads XML text into a JSON object that keeps the outer element.</summary>
     value(17; "Parse XML")
