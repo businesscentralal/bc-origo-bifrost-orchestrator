@@ -1,5 +1,17 @@
 # Changelog
 
+## Unreleased — #462 (a line that runs at once can stop the user)
+- A playbook that ends in a **Stop with error** step stops what the user is doing with exactly that text, when its event line runs at once (Sync). Lines that run in the background never stop anyone, as before.
+- New field **If the Check Cannot Run** on Bifrost Playbook Events: Stop (default) or Continue, for a playbook that cannot give an answer. Stop gives an error with the line and the reason; Continue gives the notification of #434. A line stored before this change has the value Stop, so a failed run at once changes from a notification to an error.
+- All matching lines that run at once run first. If some stop, the user gets one error with all the texts and nothing is queued. The run and its step log are kept.
+- With Stop, an open write transaction also stops the user; with Continue the run moves to the background as in #434.
+- A line that runs at once is refused when its playbook has no active step or a step that tries again later (#430). Such a step is also refused at run time.
+- The limit of 1000 events in an hour does not apply to a line with Stop.
+- Telemetry of event lines holds reason codes and the run, no longer error texts.
+- The values of an outer playbook run are kept when one of its steps causes an event whose line runs at once.
+- New enum 10035501 `Playbook Event No Answer ori`; new field 12 on `Playbook Event ori`. `BIFROST EventAdm ori` can read playbook steps and execute the checks of a line. Tests extend 96414; test page 96400. Details in `docs/playbook-events.md`.
+- is-IS: atburðarlína sem keyrir strax getur stöðvað notandann með villu. Nýr reitur: „Ef athugun er ekki möguleg“ (Stöðva eða Halda áfram).
+
 ## Unreleased — #472 (Icelandic captions)
 - is-IS: reiturinn Step Kind heitir nú „Gerð skrefs“ (Step Type heitir áfram „Tegund skrefs“), aðgerðin „Afrita töflugögn“ er leiðrétt og vikudagar eru ritaðir „mánudögum“ o.s.frv. English captions are unchanged; no new object IDs.
 

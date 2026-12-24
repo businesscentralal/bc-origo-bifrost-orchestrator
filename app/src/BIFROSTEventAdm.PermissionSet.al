@@ -11,7 +11,10 @@ permissionset 10035499 "BIFROST EventAdm ori"
         tabledata "Playbook Event Param ori" = RIMD,
         tabledata "Playbook ori" = R,
         tabledata "Playbook Instance ori" = R,
+        tabledata "Playbook Step ori" = R,
         page "Playbook Events ori" = X,
         page "Playbook Event Params ori" = X,
-        codeunit "Playbook Event Guard ori" = X;
+        codeunit "Playbook Event Guard ori" = X,
+        codeunit "Playbook Retry Verify ori" = X,
+        codeunit "Playbook Wait Mgt ori" = X;
 }
