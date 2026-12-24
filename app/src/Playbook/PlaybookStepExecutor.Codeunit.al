@@ -32,11 +32,13 @@ codeunit 10035572 "Playbook Step Executor ori"
         StartTime := CurrentDateTime();
 
         MsgExecutor.SetParameters(MessageType, ResolveSubject(Subject, RequestText), RequestText);
+        Workspace.EnterStep();
         if not MsgExecutor.Run() then begin
             ResponseText := GetLastErrorText();
             IsError := true;
         end else
             ResponseText := MsgExecutor.GetResponseText();
+        Workspace.LeaveStep();
 
         if IsError then
             ErrorText := ResponseText
