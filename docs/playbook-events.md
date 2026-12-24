@@ -19,6 +19,38 @@ A line on the page **Bifrost Playbook Events** starts a playbook when an event h
 - At 1000 events in an hour a line is turned off. The count is read without locks, so the limit is approximate.
 - All lines are off after a company or environment copy, and a line or request from another company or environment does not run.
 
+## Standard Business Central events
+
+All run in the background. `data` holds the values below besides `tableName`, `systemId` and `primaryKey`; an empty number, or no ledger entry, is null. The filter works on the main record.
+
+| Event | Main record | Values |
+|---|---|---|
+| Sales Invoice / Sales Credit Memo Posted | the posted document | `orderNo` or `returnOrderNo`, `customerNo`, `customerLedgerEntryNo` |
+| Sales Shipment / Sales Return Receipt Posted | the posted document | `orderNo` or `returnOrderNo`, `customerNo` |
+| Purchase Invoice, Credit Memo, Receipt, Return Shipment Posted | the posted document | `orderNo` or `returnOrderNo`, `vendorNo` |
+| Sales Document Released / Reopened | Sales Header | `customerNo` |
+| Purchase Document Released / Reopened | Purchase Header | `vendorNo` |
+| Approval Requested / Approved / Rejected | Approval Entry | `document` (`tableId`, `documentType`, `no`, `systemId`), `approver`, `sender`, `amount`, `currencyCode`; Approved: `pendingApprovals`, `isFinal`; Rejected: `comment` |
+
+`customerNo` is the sell-to customer and `vendorNo` the buy-from vendor.
+
+**Posted documents**
+- One event per posted document, so a posting that ships and invoices gives two. A preview gives none, and a rollback leaves nothing.
+- Raised from `OnAfterFinalizePostingOnBeforeCommit` in Sales-Post and Purch.-Post, inside the posting transaction. The `OnAfterPost...` events are not used: they come after the commit.
+- With suppressed commit the events are in the caller's transaction. A batch gives events for the documents that were posted.
+- Prepayment invoices and credit memos, and the shipment or receipt made on the other side of a drop shipment, give no event.
+
+**Released and reopened**
+- A release that posting makes itself gives no event, including the linked drop shipment order. A release made before posting is a normal release: a document queued for background posting (Post via Job Queue, batch posting) gives Released, and stays released if the job fails.
+- Exception: when a drop shipment posting has to move the posting date of the linked order, Business Central reopens and releases that order, and both events are raised.
+- A release that ends in Pending Prepayment gives no event. The order gives one when it is released later.
+
+**Approvals**
+- Requested: once for each approval entry, when it becomes Open. Delegation keeps it Open and gives none.
+- Approved: once for each entry that changes to Approved. Entries the workflow closes by itself give none. The sender's own entry is reported after the other entries exist.
+- `isFinal` means that no entry was waiting at the moment of the event. A workflow can approve the remaining entries itself, and then no event has `isFinal` true: a playbook that needs the released document uses the Released event.
+- Rejected: once, for the entry the approver rejected. `comment` is that approver's newest comment, or null.
+
 ## Permissions
 - `BIFROST EventAdm ori` sets up events.
 - `BIFROST EventUse ori` is optional. It gives the rights Business Central needs to queue a background job. A user without them causes events that start nothing; the user is not stopped.
