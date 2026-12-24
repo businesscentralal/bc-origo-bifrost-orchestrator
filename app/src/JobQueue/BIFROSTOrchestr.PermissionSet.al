@@ -178,5 +178,6 @@ permissionset 10035535 "BIFROST Orchestr ori"
         codeunit "Sales Quote Send Msg ori" = X,
         page "Transform Cultures ori" = X,
         codeunit "Transform Format ori" = X,
+        codeunit "Transform Date ori" = X,
         codeunit "Workspace Preview Msg ori" = X;
 }

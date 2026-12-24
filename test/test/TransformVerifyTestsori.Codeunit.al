@@ -604,6 +604,170 @@ codeunit 96469 "Transform Verify Tests ori"
         Lib.Cleanup(Step."Playbook Code");
     end;
 
+    [Test]
+    procedure Scenario_464_AC6_VerifyFindsEachError()
+    var
+        Step: Record "Playbook Step ori";
+        Mapping: Record "Playbook Transform ori";
+    begin
+        // Story #464, AC6 | Time: independent of Today/WorkDate
+        AssertOperands("Transform Operation ori"::Divide, 'a', '', '0.01', 'TransformArgumentMissing');
+        AssertOperands("Transform Operation ori"::Divide, 'a', '0,5', '0.01', 'TransformArgumentInvalid');
+        AssertOperands("Transform Operation ori"::Divide, 'a', '0', '0.01', 'TransformArgumentInvalid');
+        AssertOperands("Transform Operation ori"::Divide, 'a', '0.0', '0.01', 'TransformArgumentInvalid');
+        AssertOperands("Transform Operation ori"::Divide, 'a', '-0', '0.01', 'TransformArgumentInvalid');
+        AssertOperands("Transform Operation ori"::Divide, 'a', '3', '', 'TransformPrecisionInvalid');
+        AssertOperands("Transform Operation ori"::Divide, 'a', '3', '0', 'TransformPrecisionInvalid');
+        AssertOperands("Transform Operation ori"::Divide, 'a', '3', 'x', 'TransformPrecisionInvalid');
+        AssertOperands("Transform Operation ori"::Divide, 'a', 'gone', '0.01', 'TransformSourceUnknown');
+        AssertOperands("Transform Operation ori"::Divide, 'a', '@_row.later', '0.01', 'TransformSourceUnknown');
+        AssertOperands("Transform Operation ori"::Divide, 'gone', '3', '0.01', 'TransformSourceUnknown');
+        AssertOperands("Transform Operation ori"::Min, 'a', '', '', 'TransformArgumentMissing');
+        AssertOperands("Transform Operation ori"::Max, 'a', '', '', 'TransformArgumentMissing');
+        AssertOperands("Transform Operation ori"::Min, 'a', '1.2.3', '', 'TransformArgumentInvalid');
+        AssertOperands("Transform Operation ori"::Max, 'a', 'gone', '', 'TransformSourceUnknown');
+        AssertOperands("Transform Operation ori"::Absolute, '', '', '', 'TransformSourceUnknown');
+        AssertOperands("Transform Operation ori"::Absolute, 'gone', '', '', 'TransformSourceUnknown');
+        AssertOperands("Transform Operation ori"::"Calculate Date", 'a', '', '', 'TransformArgumentMissing');
+        AssertOperands("Transform Operation ori"::"Calculate Date", 'a', '-7V', '', 'TransformDateFormulaInvalid');
+        AssertOperands("Transform Operation ori"::"Calculate Date", 'a', '-7d', '', 'TransformDateFormulaInvalid');
+        AssertOperands("Transform Operation ori"::"Calculate Date", 'a', 'a', '', 'TransformDateFormulaInvalid');
+        AssertOperands("Transform Operation ori"::"Calculate Date", 'a', '@_row.later', '', 'TransformSourceUnknown');
+        AssertOperands("Transform Operation ori"::"Calculate Date", 'gone', '-7D', '', 'TransformSourceUnknown');
+        AssertOperands("Transform Operation ori"::"Days Between", 'a', '', '', 'TransformArgumentMissing');
+        AssertOperands("Transform Operation ori"::"Days Between", 'a', '2026-02-30', '', 'TransformArgumentInvalid');
+        AssertOperands("Transform Operation ori"::"Days Between", 'a', 'gone', '', 'TransformSourceUnknown');
+        AssertOperands("Transform Operation ori"::"Days Between", 'a', '@_row.later', '', 'TransformSourceUnknown');
+        NewStep(Step);
+        AddOperands(Step, 10000, 'r', 'a', "Transform Operation ori"::Divide, '3', '0.01');
+        Mapping.Get(Step."Playbook Code", 10, 10000);
+        Mapping."Argument 3" := 'up';
+        Mapping.Modify(true);
+        AssertStepFindings(Step, 'TransformDirectionInvalid');
+        // A number and a date have no children.
+        AssertTwoMappings("Transform Operation ori"::Absolute, '@_row.first.child', 'TransformSourceUnknown');
+    end;
+
+    [Test]
+    procedure Scenario_464_AC6_VerifyAcceptsValidMappings()
+    begin
+        AssertOperands("Transform Operation ori"::Divide, 'a', '3', '0.00001', '');
+        AssertOperands("Transform Operation ori"::Divide, 'a', 'a', '1', '');
+        AssertOperands("Transform Operation ori"::Divide, 'a', '@_initial.base', '0.01', '');
+        AssertOperands("Transform Operation ori"::Min, 'a', '0', '', '');
+        AssertOperands("Transform Operation ori"::Max, 'a', '-1.5', '', '');
+        AssertOperands("Transform Operation ori"::Absolute, 'a', '', '', '');
+        AssertOperands("Transform Operation ori"::"Calculate Date", '@_sys.today', '-7D', '', '');
+        AssertOperands("Transform Operation ori"::"Calculate Date", 'a', '<CM+10D>', '', '');
+        AssertOperands("Transform Operation ori"::"Calculate Date", 'a', '@_initial.formula', '', '');
+        AssertOperands("Transform Operation ori"::"Days Between", 'a', '2026-12-23', '', '');
+        AssertOperands("Transform Operation ori"::"Days Between", 'a', '@_sys.workDate', '', '');
+        AssertOperands("Transform Operation ori"::"Days Between", 'a', 'a', '', '');
+    end;
+
+    [Test]
+    procedure Scenario_464_AC6_FindingsAreLocalized()
+    begin
+        if GlobalLanguage() = 1039 then begin
+            AssertOperands("Transform Operation ori"::Divide, 'a', '0', '0.01', 'TransformArgumentInvalid', 'Markslóð umbreytingar r: deilirinn er núll.');
+            AssertOperands("Transform Operation ori"::"Calculate Date", 'a', '', '', 'TransformArgumentMissing', 'dagsetningarregluna í viðfangi 1 vantar');
+        end else begin
+            AssertOperands("Transform Operation ori"::Divide, 'a', '0', '0.01', 'TransformArgumentInvalid', 'Transform target r: the divisor is zero.');
+            AssertOperands("Transform Operation ori"::"Calculate Date", 'a', '', '', 'TransformArgumentMissing', 'the date formula in Argument 1 is missing');
+        end;
+    end;
+
+    [Test]
+    procedure Scenario_464_AC7_PageValidatesTheArguments()
+    var
+        Transforms: TestPage "Playbook Transforms ori";
+    begin
+        Transforms.OpenNew();
+        Transforms.Operation.SetValue("Transform Operation ori"::Divide);
+        asserterror Transforms."Argument 1".SetValue('0');
+        Assert.ExpectedErrorCode('TestValidation');
+        asserterror Transforms."Argument 1".SetValue('0,5');
+        Assert.ExpectedErrorCode('TestValidation');
+        asserterror Transforms."Argument 2".SetValue('0');
+        Assert.ExpectedErrorCode('TestValidation');
+        asserterror Transforms."Argument 2".SetValue('b');
+        Assert.ExpectedErrorCode('TestValidation');
+        asserterror Transforms."Argument 3".SetValue('up');
+        Assert.ExpectedErrorCode('TestValidation');
+        Transforms."Argument 1".SetValue('3');
+        Transforms."Argument 2".SetValue('0.00001');
+        Transforms."Argument 3".SetValue('>');
+        Assert.AreEqual('>', Transforms."Argument 3".Value(), 'A valid direction is kept');
+        Transforms."Argument 1".SetValue('@10.base');
+        Assert.AreEqual('@10.base', Transforms."Argument 1".Value(), 'A reference is kept');
+        Transforms."Argument 1".SetValue('');
+        // Empty the line first: arguments of the old operation are judged by the new one.
+        Transforms."Argument 2".SetValue('');
+        Transforms."Argument 3".SetValue('');
+        Transforms.Operation.SetValue("Transform Operation ori"::Min);
+        asserterror Transforms."Argument 1".SetValue('0,5');
+        Assert.ExpectedErrorCode('TestValidation');
+        Transforms."Argument 1".SetValue('0');
+        Transforms."Argument 1".SetValue('');
+        Transforms.Operation.SetValue("Transform Operation ori"::"Calculate Date");
+        asserterror Transforms."Argument 1".SetValue('-7V');
+        Assert.ExpectedErrorCode('TestValidation');
+        Transforms."Argument 1".SetValue('-7D');
+        Assert.AreEqual('-7D', Transforms."Argument 1".Value(), 'A valid formula is kept');
+        Transforms."Argument 1".SetValue('');
+        Transforms.Operation.SetValue("Transform Operation ori"::"Days Between");
+        asserterror Transforms."Argument 1".SetValue('2026-02-30');
+        Assert.ExpectedErrorCode('TestValidation');
+        Transforms."Argument 1".SetValue('2026-02-28');
+        Assert.AreEqual('2026-02-28', Transforms."Argument 1".Value(), 'A valid date is kept');
+    end;
+
+    [Test]
+    procedure Scenario_464_DeleteDisabledKeepsAStepReferencedInArgument1()
+    var
+        Playbook: Record "Playbook ori";
+        Step: Record "Playbook Step ori";
+        LaterStep: Record "Playbook Step ori";
+        Mapping: Record "Playbook Transform ori";
+        ErrorText: Text;
+    begin
+        // Clarification 7
+        NewStep(Step);
+        AddOperands(Step, 10000, 'base', 'a', "Transform Operation ori"::Copy, '', '');
+        LaterStep := Step;
+        LaterStep."Step No." := 20;
+        LaterStep.Insert(true);
+        AddOperands(LaterStep, 10000, 'r', 'a', "Transform Operation ori"::Divide, '@10.base', '0.01');
+        AddOperands(LaterStep, 20000, 'text', 'a', "Transform Operation ori"::Default, 'see @10.base', '');
+        Step.Disabled := true;
+        Step.Modify(true);
+        Playbook.Get(Step."Playbook Code");
+        // Persist the fixture: the expected error rolls the transaction back.
+        Commit();
+        asserterror Playbook.DeleteDisabledSteps();
+        ErrorText := GetLastErrorText();
+        Assert.IsTrue(ErrorText.Contains('10000 ' + Mapping.FieldCaption("Argument 1")), 'The reference is named: ' + ErrorText);
+        Assert.IsFalse(ErrorText.Contains('20000 '), 'Literal text is not a reference: ' + ErrorText);
+        Assert.IsTrue(Step.Get(Step."Playbook Code", 10), 'The step is kept');
+        Lib.Cleanup(Step."Playbook Code");
+        Commit();
+    end;
+
+    [Test]
+    procedure Scenario_464_AC8_HelpHoldsTheExamplesAndLimits()
+    var
+        Help: Codeunit "Help ori";
+        Overview: Text;
+    begin
+        Overview := Help.GetOverview();
+        Assert.IsTrue(Overview.Contains('| percent | @_row.scaled | Divide | base | 0.00001 | 33.33333 |'), 'Percentage');
+        Assert.IsTrue(Overview.Contains('Multiply first, then divide.'), 'Order of the percentage');
+        Assert.IsTrue(Overview.Contains('| from | @_sys.today | Calculate Date | -7D | 2026-12-16 |'), 'Seven days back');
+        Assert.IsTrue(Overview.Contains('Iceland.Holidays.IsHoliday'), 'Holidays');
+        Assert.IsTrue(Overview.Contains('Power, root, logarithm, trigonometry and formulas in text are not included.'), 'Not included');
+        Assert.IsFalse(Overview.Contains('There is no division'), 'The old limit is gone');
+    end;
+
     local procedure RunVerify(PlaybookCode: Code[20]) Answer: JsonObject
     var
         TempArgument: Record "Message Argument ori" temporary;

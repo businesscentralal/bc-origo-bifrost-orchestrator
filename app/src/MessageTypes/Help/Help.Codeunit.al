@@ -415,6 +415,11 @@ codeunit 10035576 "Help ori"
         O.AppendLine('| Operation | Source Path | Argument 1 | Argument 2 | Argument 3 | Result |');
         O.AppendLine('|---|---|---|---|---|---|');
         O.AppendLine('| Add, Subtract, Multiply | number | second value: @ reference, constant such as 0.5, or input path | | | number |');
+        O.AppendLine('| Divide | number | second value, as for Add; not zero | precision above zero, required, for example 0.00001 | =, > or <, default = | number: the quotient, rounded once as the AL Round function does |');
+        O.AppendLine('| Min, Max | number | second value, as for Add | | | the smaller or the larger number |');
+        O.AppendLine('| Absolute | number | | | | the number without a sign |');
+        O.AppendLine('| Calculate Date | date | date formula such as `-7D` or `CM+10D`, or an @ reference to one | | | date |');
+        O.AppendLine('| Days Between | date | second date: @ reference, constant such as 2026-12-23, or input path | | | whole number: the second date minus the source date |');
         O.AppendLine('| Round | number | precision above zero, for example 0.01 | =, > or <, default = | | number, as the AL Round function (also for negative values) |');
         O.AppendLine('| Sum | list | property of each element to add up | | | number; 0 for an empty list |');
         O.AppendLine('| Count | list | | | | whole number; 0 for an empty list |');
@@ -423,10 +428,11 @@ codeunit 10035576 "Help ori"
         O.AppendLine('| Lookup | value to find | list to look in, for example `@30.units` | property to match | property to return | the returned property, with its JSON type |');
         O.AppendLine('| Filter Text | list of objects | property that holds the Code or Text values | | | one filter that selects the records with the distinct values |');
         O.AppendLine('');
-        O.AppendLine('Numbers are Business Central Decimals in invariant format (0.5, never 0,5). Text holding such a number is accepted. A missing or null value, any other type, a number a Decimal cannot hold exactly and an overflow fail the row, naming the step, target path, row and source path; use Default first when a missing value is allowed. Missing, null and non-list values also fail Sum, Count and Join Lists. There is no division and there are no formulas in text: one operation per mapping. Lookup and Filter Text are described in "Look up values from another table" below.');
+        O.AppendLine('Numbers are Business Central Decimals in invariant format (0.5, never 0,5). Text holding such a number is accepted. A missing or null value, any other type, a number a Decimal cannot hold exactly and an overflow fail the row, naming the step, target path, row and source path; use Default first when a missing value is allowed. Missing, null and non-list values also fail Sum, Count and Join Lists. Use one operation per mapping. Power, root, logarithm, trigonometry and formulas in text are not included. Lookup and Filter Text are described in "Look up values from another table" below.');
         O.AppendLine(StrSubstNo(NumberContractLbl, Format(0.100000000000000001, 0, 9)));
         O.AppendLine('Mappings run in Line No. order. `@_row.<path>` reads the target of an earlier mapping of the same row; a plain path always reads the input, even when a target has the same name. Verify rejects a reference without an earlier producer. To join more than three lists, join again through `@_row`.');
         O.AppendLine('');
+        BuildDateGuide(O);
         BuildFormatGuide(O);
         O.AppendLine('### Example: total weight of a shipment');
         O.AppendLine('Lines hold `quantity` and `unitWeight`. Step 20 is a Transform that iterates over the lines, with Stop On Item Error on: `lineWeight` = Multiply `quantity` with `unitWeight`; `rounded` = Round `@_row.lineWeight` with precision 0.00001. Step 30 is a Transform with the request template `{"lines":"@20.result"}`: `totalWeight` = Sum `lines` with property `rounded`.');
@@ -486,6 +492,32 @@ codeunit 10035576 "Help ori"
         O.AppendLine('');
         O.AppendLine('### Example: refuse a due date that is not a working day');
         O.AppendLine('Step 10 reads the sales document. Step 20 is a Check step that asks Bifröst Iceland whether the due date is a holiday or a weekend; its Success condition is the answer "working day", its success path goes on and its failure path goes to step 30. Step 30 is Stop with error with the Error Text `Due Date @10.result... on document @_initial.data.primaryKey.No_ is not a working day.` No language model is needed.');
+    end;
+
+    local procedure BuildDateGuide(var O: TextBuilder)
+    begin
+        O.AppendLine('### Percentages and dates');
+        O.AppendLine('**Divide** always needs a precision in Argument 2. Its result is the AL expression `Round(source / second value, precision, direction)`. A zero divisor is refused, never answered with zero.');
+        O.AppendLine('');
+        O.AppendLine('**Example, a percentage: (index / base) x 100 with five decimals.** Multiply first, then divide. This order is exact, because only the last operation rounds. Dividing first rounds the ratio before it is multiplied, and the percentage then loses two decimals.');
+        O.AppendLine('');
+        O.AppendLine('| Target Path | Source Path | Operation | Argument 1 | Argument 2 | Result for index 1 and base 3 |');
+        O.AppendLine('|---|---|---|---|---|---|');
+        O.AppendLine('| scaled | index | Multiply | 100 | | 100 |');
+        O.AppendLine('| percent | @_row.scaled | Divide | base | 0.00001 | 33.33333 |');
+        O.AppendLine('');
+        O.AppendLine('**Dates** are read and written as YYYY-MM-DD. A date with a time is refused, because its day depends on the time zone; this differs from Format Date, which reads it as UTC. Use `@_sys.today` or `@_sys.workDate`. A missing, null, empty or blank date (0001-01-01), any other form and a day that does not exist, such as 2026-02-30, fail the row.');
+        O.AppendLine('');
+        O.AppendLine('**Example, seven days back.** Step 20 is a Transform with one mapping and the Result Log Paths `from`, which stores the date for later steps. Step 30 reads the entries from that date on with the tableView `WHERE(Posting Date=FILTER(>=@20.from))`.');
+        O.AppendLine('');
+        O.AppendLine('| Target Path | Source Path | Operation | Argument 1 | Result on 2026-12-23 |');
+        O.AppendLine('|---|---|---|---|---|');
+        O.AppendLine('| from | @_sys.today | Calculate Date | -7D | 2026-12-16 |');
+        O.AppendLine('');
+        O.AppendLine('A date formula uses the capital letters D (day), WD (weekday), W (week), M (month), Q (quarter), Y (year) and C (current), digits, + and -, without spaces: `-7D`, `CM` (end of the month), `CM+10D`, `-1Y`, `D10` (the next 10th). The letters mean the same in every language. `<-7D>` is the same as `-7D`. Lower case letters and letters of another language, such as V for week in Icelandic, are refused. Argument 1 is a formula unless it starts with @; it is never an input path.');
+        O.AppendLine('');
+        O.AppendLine('**Days Between** counts calendar days: 0 for the same day, and a negative number when the second date is earlier. It does not skip weekends or holidays. For holidays use `Iceland.Holidays.Get` and `Iceland.Holidays.IsHoliday` in Bifröst Iceland.');
+        O.AppendLine('');
     end;
 
     local procedure BuildFormatGuide(var O: TextBuilder)
@@ -602,9 +634,10 @@ codeunit 10035576 "Help ori"
         O.AppendLine('');
         O.AppendLine('### What a Transform cannot do with the current operations');
         O.AppendLine('');
-        O.AppendLine('The operations are Copy, Constant, Negate, Replace Text, Parse JSON, Add, Subtract, Multiply, Round, Sum, Count, Default, Join Lists, Format Number, Format Date, Lookup, Filter Text, Parse XML and Write XML. They map values already in the input or workspace; they cannot read a record themselves, divide or evaluate a formula in text. Use the operations as follows:');
+        O.AppendLine('The operations are Copy, Constant, Negate, Replace Text, Parse JSON, Add, Subtract, Multiply, Divide, Round, Min, Max, Absolute, Sum, Count, Default, Join Lists, Calculate Date, Days Between, Format Number, Format Date, Lookup, Filter Text, Parse XML and Write XML. They map values already in the input or workspace; they cannot read a record themselves, and they have no power, root, logarithm, trigonometry or formula in text. Use the operations as follows:');
         O.AppendLine('');
-        O.AppendLine('- **Calculate**: use Add, Subtract, Multiply or Round for a value, Sum for a property of a list, and Count for its length. Use one operation per mapping and `@_row.<path>` for an earlier result. Copy a value Business Central has already calculated (for example Line Amount), or use `Data.Totals.Get` for record aggregates.');
+        O.AppendLine('- **Calculate**: use Add, Subtract, Multiply, Divide, Round, Min, Max or Absolute for a value, Sum for a property of a list, and Count for its length. Use one operation per mapping and `@_row.<path>` for an earlier result. Copy a value Business Central has already calculated (for example Line Amount), or use `Data.Totals.Get` for record aggregates.');
+        O.AppendLine('- **Calculate with dates**: use Calculate Date to move a date and Days Between to count calendar days; see "Percentages and dates" above.');
         O.AppendLine('- **Look up**: read the related records once, before the forEach Transform, and find the one for each line with Lookup (see "Look up values from another table" below). For a few lines a forEach message step also works (one call per line, as step 15 does); copy its value with `@<step>.@_iter.<name>`.');
         O.AppendLine('- **Fill in a value that the data lacks**: use Default for a missing, null or empty text source. Its Argument 1 is fallback text or an @ reference that keeps its type. Constant always writes its literal text; Default keeps zero, false, whitespace, empty lists and empty objects.');
         O.AppendLine('- **Write a number or a date as text**: use Format Number or Format Date with a .NET format string and a .NET culture name; see "Write a number or a date as text" above.');
