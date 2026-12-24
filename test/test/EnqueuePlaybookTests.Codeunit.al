@@ -1,8 +1,12 @@
 namespace Origo.Bifrost.Orchestrator.Test;
 
+using Microsoft.Finance.GeneralLedger.Journal;
+using Microsoft.Finance.GeneralLedger.Ledger;
 using Microsoft.Finance.Currency;
 using Microsoft.Finance.GeneralLedger.Preview;
 using Microsoft.Sales.Customer;
+using Microsoft.Sales.Document;
+using Microsoft.Sales.Receivables;
 using Origo.Bifrost;
 using Origo.Bifrost.Orchestrator;
 using System.TestLibraries.Utilities;
@@ -21,6 +25,7 @@ codeunit 96414 "Enqueue Playbook Tests" implements "Bifrost Event ori", "Bifrost
         Playbook430: Record "Playbook ori";
         Assert: Codeunit Assert;
         Watcher: Codeunit "Enqueue Playbook Tests";
+        CopyLib: Codeunit "Data Copy Tests ori";
         JobMock: Codeunit "Library Orchestrator";
         Lib: Codeunit "Playbook Test Library ori";
         Fixture: Codeunit "Condition Response Msg ori";
@@ -41,7 +46,11 @@ codeunit 96414 "Enqueue Playbook Tests" implements "Bifrost Event ori", "Bifrost
         CancelRuns: Boolean;
         RaiseOtherTable: Boolean;
         Hook: Integer;
+        RestrictedFieldNo: Integer;
+        IsTableRestricted: Boolean;
         ChainAtCall: Text;
+        SetAmountTok: Label '{"tableName":"Record Event Row ori","data":[{"primaryKey":{"Code":"%1"},"fields":{"Amount":%2}}]}', Comment = '%1 = record code, %2 = amount', Locked = true;
+        SetupSourceTok: Label 'X-EVENT437', Locked = true;
         RetryCodeTok: Label 'X430-RETRY', Locked = true;
         OuterCodeTok: Label 'X430-OUTER', Locked = true;
         PendingAnswerTok: Label '{"status":"Success","delivery":{"state":"sent"}}', Locked = true;
@@ -49,6 +58,8 @@ codeunit 96414 "Enqueue Playbook Tests" implements "Bifrost Event ori", "Bifrost
         OtherAnswerTok: Label '{"status":"Success"}', Locked = true;
         ErrorAnswerTok: Label '{"status":"Error","error":"Provider down","delivery":{"state":"delivered"}}', Locked = true;
         RaiseTok: Label 'RAISE', Locked = true;
+        BlockedViewTok: Label 'WHERE(Blocked=CONST(true))', Locked = true;
+        PaidViewTok: Label 'WHERE("Customer No."=CONST(%1),"Document Type"=CONST(Invoice),Open=CONST(false))', Locked = true;
         CrashErr: Label 'The session ends here', Locked = true;
 
     [Test]
@@ -2277,6 +2288,1261 @@ codeunit 96414 "Enqueue Playbook Tests" implements "Bifrost Event ori", "Bifrost
         ResetEvents();
     end;
 
+    [Test]
+    procedure RecordAC1_FourEventsWithAndWithoutFilter()
+    var
+        Row: Record "Record Event Row ori";
+        Data: JsonObject;
+    begin
+        // [SCENARIO 437] Each of the four events, with a filter (Blocked) and without one
+        ResetEvents();
+        NewRecordLine('INS', InsertedEvent(), '');
+        NewRecordLine('INSF', InsertedEvent(), BlockedViewTok);
+        NewRecordLine('MOD', ModifiedEvent(), '');
+        NewRecordLine('MODF', ModifiedEvent(), BlockedViewTok);
+        NewRecordLine('REN', RenamedEvent(), '');
+        NewRecordLine('RENF', RenamedEvent(), BlockedViewTok);
+        NewRecordLine('DEL', DeletedEvent(), '');
+        NewRecordLine('DELF', DeletedEvent(), BlockedViewTok);
+
+        InsertRow('OPEN', false);
+        AssertCounts('INS', 1, 'INSF', 0);
+        InsertRow('SHUT', true);
+        AssertCounts('INS', 2, 'INSF', 1);
+        AssertCounts('MOD', 0, 'MODF', 0);
+
+        Row.Get('OPEN');
+        Row.Modify(true);
+        AssertCounts('MOD', 0, 'MODF', 0);
+        Row.Description := 'New';
+        Row.Modify(false);
+        AssertCounts('MOD', 1, 'MODF', 0);
+        Row.Get('SHUT');
+        Row.Description := 'New';
+        Row.Modify(false);
+        AssertCounts('MOD', 2, 'MODF', 1);
+
+        Row.Get('OPEN');
+        Row.Rename('OPEN2');
+        AssertCounts('REN', 1, 'RENF', 0);
+        Row.Get('SHUT');
+        Row.Rename('SHUT2');
+        AssertCounts('REN', 2, 'RENF', 1);
+        AssertCounts('MOD', 2, 'MODF', 1);
+        GetData('RENF', Data);
+        Assert.AreEqual('SHUT', Data.GetObject('oldPrimaryKey').GetText('Code'), 'The old key is sent');
+        Assert.AreEqual('SHUT2', Data.GetObject('primaryKey').GetText('Code'), 'The new key is sent');
+
+        Row.Get('OPEN2');
+        Row.Delete(false);
+        AssertCounts('DEL', 1, 'DELF', 0);
+        Row.Get('SHUT2');
+        Row.Delete(true);
+        AssertCounts('DEL', 2, 'DELF', 1);
+        AssertCounts('INS', 2, 'INSF', 1);
+        ResetEvents();
+    end;
+
+    [Test]
+    procedure RecordAC1_InsertSendsTheFinalKeyAlsoWithAutoIncrement()
+    var
+        Marker: Record "Test Run Marker";
+        Row: Record "Record Event Row ori";
+        Data: JsonObject;
+    begin
+        ResetEvents();
+        NewRecordLine('INS', InsertedEvent(), '');
+        NewRecordLine('AUTO', InsertedEvent(), '');
+        SetTable('AUTO', Database::"Test Run Marker");
+        Enable('AUTO');
+
+        InsertRow('KEY', false);
+        Marker.Source := 'X437';
+        Marker.Insert();
+
+        Row.Get('KEY');
+        GetData('INS', Data);
+        Assert.AreEqual('KEY', Data.GetObject('primaryKey').GetText('Code'), 'The key');
+        Assert.AreEqual(IdText(Row.SystemId), Data.GetText('systemId'), 'The SystemId');
+        GetData('AUTO', Data);
+        Assert.AreEqual(IdText(Marker.SystemId), Data.GetText('systemId'), 'The SystemId of the numbered record');
+        Assert.AreNotEqual(0, Marker."Entry No.", 'The database gave a number');
+        Assert.IsFalse(Data.Contains('primaryKey'), 'The number is not known yet, so the key is left out');
+        Assert.IsFalse(Data.Contains('keyUnknown'), 'The mark is not sent');
+        Marker.Delete();
+        ResetEvents();
+    end;
+
+    [Test]
+    procedure RecordAC1_RequestHasNamesAndTypes()
+    var
+        Row: Record "Record Event Row ori";
+        JobQueueEntry: Record "Job Queue Entry";
+        JQParameter: Record "JQ Parameter ori";
+        Request: JsonObject;
+        Data: JsonObject;
+        Fields: JsonArray;
+    begin
+        // [SCENARIO 437] Modified sends the changed fields and the old values of the chosen ones; Deleted sends the chosen values
+        ResetEvents();
+        InsertRow('TYPES', false);
+        Row.Get('TYPES');
+        Row.Amount := 12.5;
+        Row.Kind := Row.Kind::Second;
+        Row.Modify();
+        NewRecordLine('MOD', ModifiedEvent(), '');
+        AddField('MOD', Row.FieldNo(Amount));
+        AddField('MOD', Row.FieldNo(Kind));
+        AddField('MOD', Row.FieldNo(Blocked));
+        Enable('MOD');
+        NewRecordLine('DEL', DeletedEvent(), '');
+        AddField('DEL', Row.FieldNo(Amount));
+        AddField('DEL', Row.FieldNo(Description));
+        Enable('DEL');
+
+        Row.Description := 'Not chosen';
+        Row.Modify();
+        Assert.AreEqual(0, CountEntries('MOD'), 'A field that is not chosen does not start the line');
+        Row.Amount := 20;
+        Row.Kind := Row.Kind::First;
+        Row.Description := 'Last';
+        Row.Modify();
+        FindEntry(JobQueueEntry, 'MOD');
+        JQParameter.Get(JobQueueEntry.ID);
+        Request.ReadFrom(JQParameter.GetRequestData());
+        Assert.AreEqual('RecordModified', Request.GetText('event'), 'The name has no affix');
+        GetData('MOD', Data);
+        Fields := Data.GetArray('changedFields');
+        Assert.AreEqual(2, Fields.Count(), 'Two chosen fields changed');
+        Assert.AreEqual(12.5, Data.GetObject('oldValues').GetDecimal('Amount'), 'The old number');
+        Assert.AreEqual(2, Data.GetObject('oldValues').GetInteger('Kind'), 'The old option as its number');
+        Assert.IsFalse(Data.GetObject('oldValues').Contains('Blocked'), 'An unchanged field has no old value');
+
+        Row.Delete();
+        GetData('DEL', Data);
+        Assert.AreEqual('Last', Data.GetObject('values').GetText('Description'), 'The last value of the deleted record');
+        Assert.AreEqual(20, Data.GetObject('values').GetDecimal('Amount'), 'The last number of the deleted record');
+        ResetEvents();
+    end;
+
+    [Test]
+    procedure RecordAC2_StartsStillAndStopsToMatch()
+    var
+        Row: Record "Record Event Row ori";
+        RecordEventSetup: Record "Record Event Setup ori";
+    begin
+        ResetEvents();
+        InsertRow('MATCH', false);
+        NewRecordLine('ANY', ModifiedEvent(), BlockedViewTok);
+        NewRecordLine('START', ModifiedEvent(), BlockedViewTok);
+        RecordEventSetup.Get('START');
+        RecordEventSetup.Validate("Starts to Match", true);
+        RecordEventSetup.Modify(true);
+        Enable('START');
+
+        Row.Get('MATCH');
+        Row.Blocked := true;
+        Row.Modify();
+        AssertCounts('ANY', 1, 'START', 1);
+        ClearJobs();
+        Row.Description := 'Still';
+        Row.Modify();
+        AssertCounts('ANY', 1, 'START', 0);
+        ClearJobs();
+        Row.Blocked := false;
+        Row.Modify();
+        AssertCounts('ANY', 0, 'START', 0);
+        ResetEvents();
+    end;
+
+    [Test]
+    procedure RecordAC2_ChosenFieldAndStartsToMatchMustBothHold()
+    var
+        Row: Record "Record Event Row ori";
+        RecordEventSetup: Record "Record Event Setup ori";
+    begin
+        ResetEvents();
+        InsertRow('BOTH', false);
+        NewRecordLine('BOTH', ModifiedEvent(), BlockedViewTok);
+        RecordEventSetup.Get('BOTH');
+        RecordEventSetup.Validate("Starts to Match", true);
+        RecordEventSetup.Modify(true);
+        AddField('BOTH', Row.FieldNo(Amount));
+        Enable('BOTH');
+
+        Row.Get('BOTH');
+        Row.Blocked := true;
+        Row.Modify();
+        Assert.AreEqual(0, CountEntries('BOTH'), 'It starts to match, but the chosen field did not change');
+        Row.Amount := 1;
+        Row.Modify();
+        Assert.AreEqual(0, CountEntries('BOTH'), 'The chosen field changed, but it matched before');
+        Row.Blocked := false;
+        Row.Modify();
+        Row.Blocked := true;
+        Row.Amount := 2;
+        Row.Modify();
+        Assert.AreEqual(1, CountEntries('BOTH'), 'Both hold');
+        ResetEvents();
+    end;
+
+    [Test]
+    procedure RecordAC2_StartsToMatchNeedsAFilter()
+    var
+        RecordEventSetup: Record "Record Event Setup ori";
+        Line: Record "Playbook Event ori";
+    begin
+        ResetEvents();
+        NewRecordLine('NOFILTER', ModifiedEvent(), '');
+        RecordEventSetup.Get('NOFILTER');
+        RecordEventSetup.Validate("Starts to Match", true);
+        RecordEventSetup.Modify(true);
+        Line.Get('NOFILTER');
+        Assert.IsFalse(Line.Enabled, 'A changed setting turns the line off');
+        asserterror Line.Validate(Enabled, true);
+        Assert.IsTrue(GetLastErrorText().Contains('NOFILTER'), 'The error names the line');
+        ResetEvents();
+    end;
+
+    [Test]
+    procedure RecordAC3_FiveHundredChangesToOneRecordGiveOneRun()
+    var
+        Row: Record "Record Event Row ori";
+        Data: JsonObject;
+        First: Text;
+        Index: Integer;
+    begin
+        ResetEvents();
+        InsertRow('ONE', false);
+        NewRecordLine('ONE', ModifiedEvent(), '');
+        AddField('ONE', Row.FieldNo(Amount));
+        AddField('ONE', Row.FieldNo(Description));
+        Enable('ONE');
+        Row.Get('ONE');
+        for Index := 1 to 500 do begin
+            if Index = 500 then
+                Row.Description := 'Late'
+            else
+                Row.Amount := Index;
+            Row.Modify();
+            if Index = 1 then begin
+                MakeWaiting('ONE');
+                First := WaitingRequest('ONE');
+            end;
+        end;
+
+        Assert.AreEqual(1, CountEntries('ONE'), 'One run');
+        GetData('ONE', Data);
+        Assert.AreEqual(2, Data.GetArray('changedFields').Count(), 'The fields of all changes');
+        Assert.AreEqual(0, Data.GetObject('oldValues').GetDecimal('Amount'), 'The value from before the first change');
+        Assert.AreEqual('', Data.GetObject('oldValues').GetText('Description'), 'The old value of the later field');
+        Assert.AreEqual(RequestValue(First, 'eventId'), RequestValue(WaitingRequest('ONE'), 'eventId'), 'The first eventId');
+        Assert.AreEqual(RequestValue(First, 'occurredAt'), RequestValue(WaitingRequest('ONE'), 'occurredAt'), 'The first time');
+        ResetEvents();
+    end;
+
+    [Test]
+    procedure RecordAC3_OneChangeToFiveHundredRecordsGivesFiveHundredRuns()
+    var
+        Row: Record "Record Event Row ori";
+        Index: Integer;
+    begin
+        // [SCENARIO 437] Also proves ModifyAll and DeleteAll, with and without the triggers of the table
+        ResetEvents();
+        for Index := 1 to 500 do
+            InsertRow(CopyStr('R' + Format(Index), 1, 20), false);
+        NewRecordLine('MANY', ModifiedEvent(), '');
+        Row.ModifyAll(Amount, 5, false);
+        Assert.AreEqual(500, CountEntries('MANY'), 'One run for each record');
+        ResetLine('MANY');
+
+        NewRecordLine('GONE', DeletedEvent(), '');
+        Row.SetFilter(Code, 'R1*');
+        Index := Row.Count();
+        Row.DeleteAll(true);
+        Assert.AreEqual(Index, CountEntries('GONE'), 'DeleteAll starts one run for each record');
+        ResetEvents();
+    end;
+
+    [Test]
+    procedure RecordAC3_MergedChangeKeepsParametersOnlyRequestUpToDate()
+    var
+        Row: Record "Record Event Row ori";
+        Line: Record "Playbook Event ori";
+        Request: JsonObject;
+    begin
+        ResetEvents();
+        InsertRow('PAR', false);
+        NewRecordLine('PAR', ModifiedEvent(), '');
+        Line.Get('PAR');
+        Line."Send Parameters Only" := true;
+        Line.Modify(true);
+        AddField('PAR', Row.FieldNo(Amount));
+        AddField('PAR', Row.FieldNo(Description));
+        AddParameter('PAR', 'oldAmount', "Playbook Event Param ori"::FromEvent, '@data.oldValues.Amount');
+        AddParameter('PAR', 'oldText', "Playbook Event Param ori"::FromEvent, '@data.oldValues.Description');
+        Enable('PAR');
+        Row.Get('PAR');
+        Row.Amount := 7;
+        Row.Modify();
+        MakeWaiting('PAR');
+        Row.Amount := 8;
+        Row.Description := 'Second';
+        Row.Modify();
+
+        Assert.AreEqual(1, CountEntries('PAR'), 'One run');
+        Request.ReadFrom(WaitingRequest('PAR'));
+        Assert.AreEqual(2, Request.Keys().Count(), 'Only the parameters');
+        Assert.AreEqual(0, Request.GetDecimal('oldAmount'), 'From the first change');
+        Assert.AreEqual('', Request.GetText('oldText'), 'From the second change, and no longer null');
+        ResetEvents();
+    end;
+
+    [Test]
+    procedure RecordAC3_OnlyAReadyUnclaimedJobIsMerged()
+    var
+        Row: Record "Record Event Row ori";
+        JobQueueEntry: Record "Job Queue Entry";
+        JQParameter: Record "JQ Parameter ori";
+    begin
+        // [SCENARIO 437] On hold, in error, restarted (another task) and claimed: the request stays frozen and a new run is made
+        ResetEvents();
+        InsertRow('ROW', false);
+        NewRecordLine('READY', ModifiedEvent(), '');
+        Row.Get('ROW');
+
+        ChangeWith(Row, JobQueueEntry.Status::"On Hold", false, 2, 'on hold');
+        ChangeWith(Row, JobQueueEntry.Status::Error, false, 2, 'in error');
+        ChangeWith(Row, JobQueueEntry.Status::Ready, true, 2, 'restarted');
+        ChangeWith(Row, JobQueueEntry.Status::Ready, false, 1, 'waiting');
+
+        MakeWaiting('READY');
+        FindEntry(JobQueueEntry, 'READY');
+        JQParameter.Get(JobQueueEntry.ID);
+        Assert.AreNotEqual('', JQParameter."Event Group", 'Waiting');
+        Commit();
+        Codeunit.Run(Codeunit::"Playbook Event Merge ori", JQParameter);
+        Row.Amount += 1;
+        Row.Modify();
+        Assert.AreEqual(2, CountEntries('READY'), 'A claimed job is not changed');
+        ResetEvents();
+    end;
+
+    local procedure ChangeWith(var Row: Record "Record Event Row ori"; NewStatus: Option; Restarted: Boolean; Expected: Integer; Situation: Text)
+    var
+        JobQueueEntry: Record "Job Queue Entry";
+        Before: Text;
+    begin
+        ClearJobs();
+        Row.Amount += 1;
+        Row.Modify();
+        MakeWaiting('READY');
+        FindEntry(JobQueueEntry, 'READY');
+        JobQueueEntry.Status := NewStatus;
+        if Restarted then
+            JobQueueEntry."System Task ID" := CreateGuid();
+        JobQueueEntry.Modify(false);
+        Before := RequestOf(JobQueueEntry.ID);
+        Row.Description := CopyStr(Row.Description + 'x', 1, 100);
+        Row.Modify();
+        Assert.AreEqual(Expected, CountEntries('READY'), 'Runs when the first job is ' + Situation);
+        if Expected = 2 then
+            Assert.AreEqual(Before, RequestOf(JobQueueEntry.ID), 'The request is frozen when the job is ' + Situation);
+    end;
+
+    [Test]
+    procedure RecordAC3_JobClaimsItsRequestAndRuns()
+    var
+        Row: Record "Record Event Row ori";
+        JobQueueEntry: Record "Job Queue Entry";
+        JQParameter: Record "JQ Parameter ori";
+    begin
+        ResetEvents();
+        InsertRow('RUN', false);
+        NewRecordLine('RUN', ModifiedEvent(), '');
+        Row.Get('RUN');
+        Row.Amount := 1;
+        Row.Modify();
+        MakeWaiting('RUN');
+        FindEntry(JobQueueEntry, 'RUN');
+        Commit();
+        Assert.IsTrue(Codeunit.Run(Codeunit::"Playbook Event Job ori", JobQueueEntry), 'The job runs');
+        JQParameter.Get(JobQueueEntry.ID);
+        Assert.AreEqual('', JQParameter."Event Group", 'The job took its request');
+        Assert.AreEqual(1, CountRuns('RUN'), 'One run');
+        Row.Amount := 2;
+        Row.Modify();
+        Assert.AreEqual(2, CountEntries('RUN'), 'A later change gives a new job');
+        ResetEvents();
+    end;
+
+    [Test]
+    procedure RecordAC3_AnotherChainGivesAnotherRunAndRollbackUndoesAMerge()
+    var
+        Row: Record "Record Event Row ori";
+        Chain: Codeunit "Playbook Event Chain ori";
+        Before: Text;
+    begin
+        ResetEvents();
+        InsertRow('CHAIN', false);
+        NewRecordLine('CHAIN', ModifiedEvent(), '');
+        Row.Get('CHAIN');
+        Row.Amount := 1;
+        Row.Modify();
+        MakeWaiting('CHAIN');
+        Commit();
+        Before := WaitingRequest('CHAIN');
+        asserterror ChangeAndFail();
+        Assert.AreEqual(Before, WaitingRequest('CHAIN'), 'A rollback also undoes the merge');
+
+        Chain.Add('ANOTHER');
+        BindSubscription(Chain);
+        Row.Get('CHAIN');
+        Row.Amount := 3;
+        Row.Modify();
+        UnbindSubscription(Chain);
+        Assert.AreEqual(2, CountEntries('CHAIN'), 'A change made by another playbook is its own run');
+        ResetEvents();
+    end;
+
+    local procedure ChangeAndFail()
+    var
+        Row: Record "Record Event Row ori";
+    begin
+        Row.Get('CHAIN');
+        Row.Description := 'Rolled back';
+        Row.Modify();
+        Assert.IsTrue(WaitingRequest('CHAIN').Contains('Description'), 'The change was merged before the rollback');
+        Error(CrashErr);
+    end;
+
+    [Test]
+    procedure RecordAC3_MergedChangesDoNotCountTowardsTheLimit()
+    var
+        Instance: Record "Playbook Instance ori";
+        Line: Record "Playbook Event ori";
+        Row: Record "Record Event Row ori";
+        Index: Integer;
+    begin
+        ResetEvents();
+        InsertRow('LIMIT', false);
+        InsertRow('OTHER', false);
+        NewRecordLine('LIMIT', ModifiedEvent(), '');
+        for Index := 1 to 999 do
+            InsertRun(Instance, 'EVTREC', 'LIMIT');
+        Row.Get('LIMIT');
+        Row.Amount := 1;
+        Row.Modify();
+        MakeWaiting('LIMIT');
+        Row.Amount := 2;
+        Row.Description := 'Merged';
+        Row.Modify();
+        Line.Get('LIMIT');
+        Assert.IsTrue(Line.Enabled, 'A merged change does not turn the line off');
+        Row.Get('OTHER');
+        Row.Amount := 1;
+        Row.Modify();
+        Line.Get('LIMIT');
+        Assert.IsFalse(Line.Enabled, 'A new run over the limit does');
+        ResetEvents();
+    end;
+
+    [Test]
+    procedure RecordScope5_ChangeByAPlaybookDoesNotStartItAgain()
+    var
+        Row: Record "Record Event Row ori";
+        Chain: Codeunit "Playbook Event Chain ori";
+    begin
+        ResetEvents();
+        InsertRow('LOOP', false);
+        NewRecordLine('LOOP', ModifiedEvent(), '');
+        Chain.Add('EVTREC');
+        BindSubscription(Chain);
+        Row.Get('LOOP');
+        Row.Amount := 1;
+        Row.Modify();
+        UnbindSubscription(Chain);
+        Assert.AreEqual(0, CountEntries('LOOP'), 'The playbook is already in the chain');
+        Row.Amount := 2;
+        Row.Modify();
+        Assert.AreEqual(1, CountEntries('LOOP'), 'The same change outside the playbook starts it');
+        ResetEvents();
+    end;
+
+    [Test]
+    procedure RecordAC4_BlockedTablesAreRefused()
+    var
+        RecordCheck: Codeunit "Record Events ori";
+        Blocked: List of [Integer];
+        TableNo: Integer;
+    begin
+        // System, user, permission, configuration package, change log, job queue, error message, Foundation and Orchestrator tables
+        Blocked.AddRange(2000000120, 2000000053, 2000000006, 91, 9802, 8623, 8614, 402, 405, 472, 474, 700, 701, 710);
+        Blocked.AddRange(Database::"Playbook Event ori", Database::"Record Event Setup ori", Database::"Playbook Instance ori", 10077901, 10077889);
+        foreach TableNo in Blocked do begin
+            asserterror RecordCheck.CheckTable(TableNo);
+            Assert.AreNotEqual('', GetLastErrorText(), 'Refused: ' + Format(TableNo));
+            Assert.IsTrue(RecordCheck.IsBlockedTable(TableNo), 'Blocked: ' + Format(TableNo));
+        end;
+        // Ordinary setup and ledger tables are allowed; only ledger entries give a warning.
+        RecordCheck.CheckTable(Database::"Customer Posting Group");
+        RecordCheck.CheckTable(Database::"Cust. Ledger Entry");
+        Assert.IsTrue(RecordCheck.IsLedgerTable(Database::"Cust. Ledger Entry"), 'Ledger entries give a warning');
+        Assert.IsTrue(RecordCheck.IsLedgerTable(Database::"Detailed Cust. Ledg. Entry"), 'Detailed ledger entries give a warning');
+        Assert.IsFalse(RecordCheck.IsLedgerTable(Database::Customer), 'A customer does not');
+        asserterror RecordCheck.CheckTable(96498);
+    end;
+
+    [Test]
+    procedure RecordAC4_CalculatedPictureAndSystemFieldsAreRefused()
+    var
+        Row: Record "Record Event Row ori";
+        Line: Record "Playbook Event ori";
+    begin
+        ResetEvents();
+        NewRecordLine('FIELDS', ModifiedEvent(), '');
+        Commit();
+        asserterror AddField('FIELDS', Row.FieldNo("No. of Rows"));
+        asserterror AddField('FIELDS', Row.FieldNo(Picture));
+        asserterror AddField('FIELDS', Row.FieldNo(SystemModifiedAt));
+        asserterror AddField('FIELDS', 4711);
+        Line.Get('FIELDS');
+        asserterror Line.Validate("Table View", 'WHERE("No. of Rows"=FILTER(>1))');
+        Assert.AreNotEqual('', GetLastErrorText(), 'A calculated field cannot be in the filter');
+        ResetEvents();
+    end;
+
+    [Test]
+    procedure RecordAC4_RestrictedFieldIsRefusedAndNeverSent()
+    var
+        Row: Record "Record Event Row ori";
+        Line: Record "Playbook Event ori";
+        Policy: Codeunit "Enqueue Playbook Tests";
+        Data: JsonObject;
+    begin
+        ResetEvents();
+        InsertRow('SECRET', false);
+        NewRecordLine('SECRET', ModifiedEvent(), '');
+        AddField('SECRET', Row.FieldNo(Amount));
+        AddField('SECRET', Row.FieldNo(Description));
+        Enable('SECRET');
+        NewRecordLine('FILTER', ModifiedEvent(), 'WHERE(Amount=FILTER(>0))');
+        Policy.SetRestriction(Row.FieldNo(Amount), false);
+        BindSubscription(Policy);
+        Commit();
+
+        // [WHEN] The field is restricted for the user who causes the event
+        Row.Get('SECRET');
+        Row.Amount := 5;
+        Row.Description := 'Open';
+        Row.Modify();
+        // [THEN] It is left out, and a line that filters on it does not start
+        GetData('SECRET', Data);
+        Assert.AreEqual(1, Data.GetArray('changedFields').Count(), 'The restricted field is not named');
+        Assert.IsFalse(Data.GetObject('oldValues').Contains('Amount'), 'The restricted value is not sent');
+        Assert.IsTrue(Data.GetObject('oldValues').Contains('Description'), 'The other value is');
+        Assert.AreEqual(0, CountEntries('FILTER'), 'A restricted filter field stops the line');
+        // [THEN] It is refused as a chosen field, in the filter, and when the line is turned on
+        Commit();
+        Line.Get('SECRET');
+        asserterror Line.Validate(Enabled, true);
+        asserterror Line.Validate("Table View", 'WHERE(Amount=FILTER(>0))');
+        asserterror AddField('FILTER', Row.FieldNo(Amount));
+
+        // [WHEN] The whole table is restricted
+        ClearJobs();
+        Policy.SetRestriction(0, true);
+        Row.Get('SECRET');
+        Row.Description := 'Closed';
+        Row.Modify();
+        Assert.AreEqual(0, CountEntries('SECRET'), 'A restricted table starts nothing');
+        Commit();
+        asserterror Line.Validate(Enabled, true);
+        UnbindSubscription(Policy);
+        ResetEvents();
+    end;
+
+    [Test]
+    procedure RecordAC4_SetupModeSendsNoValues()
+    var
+        Row: Record "Record Event Row ori";
+        Wizard: TestPage "Setup Mode Wizard ori";
+        ApprovalRequest: JsonObject;
+        Approval: JsonObject;
+        Before: JsonObject;
+        During: JsonObject;
+        Data: JsonObject;
+    begin
+        // [SCENARIO 437] A change from a source with Setup Mode still starts the line, but its request has no old values
+        ResetEvents();
+        InsertRow('SETUP', false);
+        NewRecordLine('SETUP', ModifiedEvent(), '');
+        AddField('SETUP', Row.FieldNo(Amount));
+        Enable('SETUP');
+
+        CopyLib.AddCoverage(Database::"Record Event Row ori");
+        // [GIVEN] The same message without Setup Mode sends the old value
+        Before := SetAmount('SETUP', 11);
+        CopyLib.MsgAssertSuccess(Before);
+        GetData('SETUP', Data);
+        Assert.IsTrue(Data.GetObject('oldValues').Contains('Amount'), 'Without Setup Mode the old value is sent');
+        ClearJobs();
+
+        // [WHEN] Setup Mode is on and the source is approved
+        Wizard.OpenEdit();
+        Wizard.Next.Invoke();
+        Wizard.Finish.Invoke();
+        Commit();
+        ApprovalRequest.Add('action', 'Approve');
+        Approval := CopyLib.MsgDispatchFrom("Message Type ori"::"Session.Source.Approve", ApprovalRequest, false, SetupSourceTok);
+        During := SetAmount('SETUP', 12);
+        Wizard.OpenEdit();
+        Wizard.EndSetupMode.Invoke();
+        CopyLib.RemoveCoverage(Database::"Record Event Row ori");
+        Commit();
+
+        // [THEN] The line ran and names the field, without a value
+        CopyLib.MsgAssertSuccess(Approval);
+        CopyLib.MsgAssertSuccess(During);
+        Assert.AreEqual(1, CountEntries('SETUP'), 'The change starts the line');
+        GetData('SETUP', Data);
+        Assert.AreEqual(1, Data.GetArray('changedFields').Count(), 'The changed field is named');
+        Assert.AreEqual(0, Data.GetObject('oldValues').Keys().Count(), 'No value is sent in Setup Mode');
+        ResetEvents();
+    end;
+
+    local procedure SetAmount(RowCode: Code[20]; Amount: Integer): JsonObject
+    var
+        Body: JsonObject;
+    begin
+        Body.ReadFrom(StrSubstNo(SetAmountTok, RowCode, Amount));
+        exit(CopyLib.MsgDispatchFrom("Message Type ori"::"Data.Records.Set", Body, false, SetupSourceTok));
+    end;
+
+    [Test]
+    procedure RecordAC5_InvoiceFullyPaid()
+    var
+        CustLedgerEntry: Record "Cust. Ledger Entry";
+        InvoiceEntry: Record "Cust. Ledger Entry";
+        RecordEventSetup: Record "Record Event Setup ori";
+        LibrarySales: Codeunit "Library - Sales";
+        LibraryERM: Codeunit "Library - ERM";
+        CustomerNo: Code[20];
+        InvoiceNo: Code[20];
+        Data: JsonObject;
+    begin
+        // [GIVEN] Cust. Ledger Entry, Document Type Invoice, Open = No, only when it starts to match
+        ResetEvents();
+        CustomerNo := LibrarySales.CreateCustomerNo();
+        NewRecordLine('PAID', ModifiedEvent(), '');
+        SetTable('PAID', Database::"Cust. Ledger Entry");
+        SetViewOff('PAID', StrSubstNo(PaidViewTok, CustomerNo));
+        RecordEventSetup.Get('PAID');
+        RecordEventSetup.Validate("Starts to Match", true);
+        RecordEventSetup.Modify(true);
+        Enable('PAID');
+
+        // [WHEN] The invoice is posted and partly paid, nothing starts
+        InvoiceNo := PostJournal(CustomerNo, "Gen. Journal Document Type"::Invoice, 1000, '');
+        Assert.AreEqual(0, CountEntries('PAID'), 'Posting the invoice');
+        PostJournal(CustomerNo, "Gen. Journal Document Type"::Payment, -400, InvoiceNo);
+        Assert.AreEqual(0, CountEntries('PAID'), 'A partial payment');
+        // [WHEN] The payment that closes the invoice is posted, one run starts
+        PostJournal(CustomerNo, "Gen. Journal Document Type"::Payment, -600, InvoiceNo);
+        Assert.AreEqual(1, CountEntries('PAID'), 'The invoice is fully paid');
+        LibraryERM.FindCustomerLedgerEntry(InvoiceEntry, "Gen. Journal Document Type"::Invoice, InvoiceNo);
+        Assert.IsFalse(InvoiceEntry.Open, 'The invoice is closed');
+        GetData('PAID', Data);
+        Assert.AreEqual(IdText(InvoiceEntry.SystemId), Data.GetText('systemId'), 'The run is about the invoice entry');
+
+        // [WHEN] After the first run has started, the payment is unapplied and the invoice is paid again
+        MakeWaiting('PAID');
+        ClaimAll('PAID');
+        CustLedgerEntry.SetRange("Customer No.", CustomerNo);
+        CustLedgerEntry.SetRange("Document Type", CustLedgerEntry."Document Type"::Payment);
+        CustLedgerEntry.FindLast();
+        LibraryERM.UnapplyCustomerLedgerEntry(CustLedgerEntry);
+        Assert.AreEqual(1, CountEntries('PAID'), 'Unapplying starts nothing');
+        PostJournal(CustomerNo, "Gen. Journal Document Type"::Payment, -600, InvoiceNo);
+        Assert.AreEqual(2, CountEntries('PAID'), 'Paid again, one more run');
+        ResetEvents();
+    end;
+
+    [Test]
+    procedure RecordNeverStopsAPosting()
+    var
+        JobQueueEntry: Record "Job Queue Entry";
+        Line: Record "Playbook Event ori";
+        Raiser: Codeunit "Enqueue Playbook Tests";
+        LibrarySales: Codeunit "Library - Sales";
+        CustomerNo: Code[20];
+        Baseline: Integer;
+    begin
+        // [GIVEN] The ledger entries of an invoice and its payment without any line
+        ResetEvents();
+        CustomerNo := LibrarySales.CreateCustomerNo();
+        Baseline := PostAndCount(CustomerNo);
+
+        // [WHEN] (a) the check of the line fails
+        NewRecordLine('BROKEN', InsertedEvent(), '');
+        SetTable('BROKEN', Database::"Cust. Ledger Entry");
+        Enable('BROKEN');
+        Line.Get('BROKEN');
+        Line."Table View" := 'VERSION(1) SORTING(Field1) WHERE(Field987654=1(1))';
+        Line.Modify(false);
+        Raiser.SetNoGui(false);
+        BindSubscription(Raiser);
+        Assert.AreEqual(Baseline, PostAndCount(CustomerNo), 'A line with a broken filter');
+        Assert.AreNotEqual('', Raiser.SkipReason(), 'Telemetry says why');
+
+        // [WHEN] (b) the playbook does not exist
+        Line.Get('BROKEN');
+        Line."Table View" := '';
+        Line."Playbook Code" := 'EVTGONE';
+        Line.Modify(false);
+        Assert.AreEqual(Baseline, PostAndCount(CustomerNo), 'A line without its playbook');
+
+        // [WHEN] (c) the user cannot start background jobs
+        SetPlaybookOnLine('BROKEN', 'EVTREC');
+        Raiser.SetFault(false);
+        Assert.AreEqual(Baseline, PostAndCount(CustomerNo), 'A user without job queue rights');
+        Assert.AreEqual('the user may not start background jobs', Raiser.SkipReason(), 'Telemetry says why');
+        UnbindSubscription(Raiser);
+        JobQueueEntry.SetRange("Parameter String", 'BROKEN');
+        Assert.IsTrue(JobQueueEntry.IsEmpty(), 'Nothing was queued');
+        ResetEvents();
+    end;
+
+    [Test]
+    [TestPermissions(TestPermissions::Restrictive)]
+    procedure RecordUserWithoutOurRightsIsNotStopped()
+    var
+        Row: Record "Record Event Row ori";
+        GLEntry: Record "G/L Entry";
+        LibrarySales: Codeunit "Library - Sales";
+        LowerPermissions: Codeunit "Library - Lower Permissions";
+        CustomerNo: Code[20];
+        DocumentNo: Code[20];
+    begin
+        // [GIVEN] (d) Lines on a sample table and on ledger entries, and a user with none of the Bifrost permission sets
+        LowerPermissions.StartLoggingNAVPermissions();
+        LowerPermissions.SetOutsideO365Scope();
+        ResetEvents();
+        CustomerNo := LibrarySales.CreateCustomerNo();
+        NewRecordLine('PINS', InsertedEvent(), '');
+        NewRecordLine('PMOD', ModifiedEvent(), '');
+        NewRecordLine('PREN', RenamedEvent(), '');
+        NewRecordLine('PDEL', DeletedEvent(), '');
+        NewRecordLine('PLED', InsertedEvent(), '');
+        SetTable('PLED', Database::"Cust. Ledger Entry");
+        Enable('PLED');
+        LowerPermissions.SetExactPermissionSet('D365 BUS FULL ACCESS');
+
+        InsertRow('FREE', false);
+        Row.Get('FREE');
+        Row.Amount := 1;
+        Row.Modify();
+        Row.Rename('FREE2');
+        Row.Delete();
+        DocumentNo := PostJournal(CustomerNo, "Gen. Journal Document Type"::Invoice, 100, '');
+
+        LowerPermissions.SetOutsideO365Scope();
+        LowerPermissions.StopLoggingNAVPermissions();
+        Assert.IsFalse(Row.Get('FREE2'), 'Every change went through');
+        GLEntry.SetRange("Document No.", DocumentNo);
+        Assert.IsFalse(GLEntry.IsEmpty(), 'The invoice is posted');
+        AssertCounts('PINS', 1, 'PMOD', 1);
+        AssertCounts('PREN', 1, 'PDEL', 1);
+        Assert.AreEqual(1, CountEntries('PLED'), 'The posting starts its run');
+        ResetEvents();
+    end;
+
+    [Test]
+    procedure RecordScope_TemporaryRecordsStartNothing()
+    var
+        TempRow: Record "Record Event Row ori" temporary;
+    begin
+        ResetEvents();
+        NewRecordLine('TEMP', InsertedEvent(), '');
+        TempRow.Code := 'TEMP';
+        TempRow.Insert();
+        Assert.AreEqual(0, CountEntries('TEMP'), 'A temporary record is not a change');
+        ResetEvents();
+    end;
+
+    [Test]
+    procedure RecordSettings_EventTableAndNameChanges()
+    var
+        Line: Record "Playbook Event ori";
+        Param: Record "Playbook Event Param ori";
+        RecordEventSetup: Record "Record Event Setup ori";
+        RecordEventField: Record "Record Event Field ori";
+        Row: Record "Record Event Row ori";
+    begin
+        ResetEvents();
+        NewRecordLine('SET', ModifiedEvent(), BlockedViewTok);
+        Line.Get('SET');
+        AddField('SET', Row.FieldNo(Amount));
+        AddParameter('SET', 'old', "Playbook Event Param ori"::FromEvent, '@data.oldValues.Amount');
+        AddParameter('SET', 'id', "Playbook Event Param ori"::FromEvent, '@data.systemId');
+        Enable('SET');
+
+        // [WHEN] The line is renamed, it keeps its settings
+        Line.Get('SET');
+        Line.Rename('SET2');
+        Assert.IsTrue(RecordEventSetup.Get('SET2'), 'The settings follow the name');
+        Assert.IsTrue(RecordEventField.Get('SET2', Row.FieldNo(Amount)), 'The fields follow the name');
+
+        // [WHEN] The table is changed, what belonged to the old table is cleared
+        SetTable('SET2', Database::Customer);
+        Line.Get('SET2');
+        Assert.IsFalse(Line.Enabled, 'The line is off');
+        Assert.AreEqual('', Line."Table View", 'The filter is cleared');
+        RecordEventField.SetRange("Event Code", 'SET2');
+        Assert.IsTrue(RecordEventField.IsEmpty(), 'The fields are cleared');
+        Param.SetRange("Event Code", 'SET2');
+        Assert.AreEqual(1, Param.Count(), 'Only the parameter that used a field is cleared');
+
+        // [WHEN] The event is changed, the settings go when the line is saved
+        Line.Validate("Event Type", InsertedEvent());
+        Assert.AreEqual(0, Line."Delay Seconds", 'No delay for an inserted record');
+        Assert.IsTrue(RecordEventSetup.Get('SET2'), 'Not before the line is saved');
+        Line.Modify(true);
+        Assert.IsFalse(RecordEventSetup.Get('SET2'), 'The old settings are deleted');
+        Commit();
+        asserterror Line.Validate(Enabled, true);
+        Line.Get('SET2');
+        Line.Validate("Event Type", ModifiedEvent());
+        Assert.AreEqual(60, Line."Delay Seconds", 'A modified record waits for more changes');
+        ResetEvents();
+    end;
+
+    [Test]
+    procedure RecordSettings_EnabledLineCanBeDeletedAndGetAnotherEvent()
+    var
+        Line: Record "Playbook Event ori";
+        Row: Record "Record Event Row ori";
+        RecordEventSetup: Record "Record Event Setup ori";
+        RecordEventField: Record "Record Event Field ori";
+        Setup: Interface "Bifrost Event Setup ori";
+    begin
+        // [GIVEN] Two saved lines that are on, with settings and a chosen field
+        ResetEvents();
+        NewRecordLine('DELETE', ModifiedEvent(), BlockedViewTok);
+        AddField('DELETE', Row.FieldNo(Amount));
+        Enable('DELETE');
+        NewRecordLine('CHANGE', ModifiedEvent(), BlockedViewTok);
+        AddField('CHANGE', Row.FieldNo(Amount));
+        Enable('CHANGE');
+        Commit();
+
+        // [THEN] Deleting settings does not write to the line: in a real session the line could then not be saved or deleted.
+        // The test runner lets such a line through, so the cause is tested here.
+        NewRecordLine('CAUSE', ModifiedEvent(), '');
+        Setup := ModifiedEvent();
+        Setup.DeleteSettings('CAUSE');
+        Line.Get('CAUSE');
+        Assert.IsTrue(Line.Enabled, 'The line is not written while its settings are deleted');
+        Line.Delete(true);
+
+        // [WHEN] One is deleted and the other gets another event
+        Line.SetRange(Code, 'DELETE');
+        Line.DeleteAll(true);
+        Line.Get('CHANGE');
+        Assert.IsTrue(Line.Enabled, 'The line is on');
+        Line.Validate("Event Type", DeletedEvent());
+        Line.Modify(true);
+
+        // [THEN] Both are saved, no settings are left, and the changed line is off
+        Assert.IsFalse(Line.Get('DELETE'), 'The line is deleted');
+        Line.Get('CHANGE');
+        Assert.IsFalse(Line.Enabled, 'The changed line is off');
+        Assert.IsTrue(RecordEventSetup.IsEmpty(), 'No settings are left');
+        Assert.IsTrue(RecordEventField.IsEmpty(), 'No fields are left');
+        ResetEvents();
+    end;
+
+    [Test]
+    procedure RecordSettings_GetAndSetThroughTheInterface()
+    var
+        Line: Record "Playbook Event ori";
+        Settings: JsonObject;
+        Again: JsonObject;
+        Wrong: JsonObject;
+        Setup: Interface "Bifrost Event Setup ori";
+        BifrostEvent: Interface "Bifrost Event ori";
+        Before: Text;
+        After: Text;
+    begin
+        ResetEvents();
+        NewRecordLine('API', ModifiedEvent(), BlockedViewTok);
+        Setup := ModifiedEvent();
+        BifrostEvent := ModifiedEvent();
+        Assert.IsFalse(BifrostEvent.IsSyncAllowed('API'), 'Never at once');
+        Settings.ReadFrom('{"tableName":"Record Event Row ori","fields":["Amount","Blocked"],"startsToMatch":true}');
+        Setup.SetSettings('API', Settings);
+        Line.Get('API');
+        Assert.IsFalse(Line.Enabled, 'Changed settings turn the line off');
+        Assert.AreNotEqual('', Line."Table View", 'The same table keeps the filter');
+        Setup.GetSettings('API', Again);
+        Again.WriteTo(Before);
+        Assert.AreEqual(2, Again.GetArray('fields').Count(), 'Both fields');
+        Assert.IsTrue(Again.GetBoolean('startsToMatch'), 'The option');
+        Setup.SetSettings('API', Again);
+        Commit();
+        Clear(Again);
+        Setup.GetSettings('API', Again);
+        Again.WriteTo(After);
+        Assert.AreEqual(Before, After, 'What is read can be written back');
+        Assert.AreNotEqual('', Setup.GetSummary('API'), 'The list shows the settings');
+
+        Wrong.ReadFrom('{"tableName":"No Such Table"}');
+        asserterror Setup.SetSettings('API', Wrong);
+        Wrong.ReadFrom('{"fields":["No Such Field"]}');
+        asserterror Setup.SetSettings('API', Wrong);
+        Wrong.ReadFrom('{"fields":"Amount"}');
+        asserterror Setup.SetSettings('API', Wrong);
+        Wrong.ReadFrom('{"unknown":1}');
+        asserterror Setup.SetSettings('API', Wrong);
+        Wrong.ReadFrom('{"tableNo":472}');
+        asserterror Setup.SetSettings('API', Wrong);
+        ResetEvents();
+    end;
+
+    [Test]
+    procedure RecordSettings_LineWithoutTableAndPreview()
+    var
+        Line: Record "Playbook Event ori";
+        Row: Record "Record Event Row ori";
+        EventMgt: Codeunit "Playbook Event Mgt ori";
+        MainRecord: RecordRef;
+        Values: JsonObject;
+        Request: JsonObject;
+        BifrostEvent: Interface "Bifrost Event ori";
+    begin
+        ResetEvents();
+        CreateRecordPlaybook();
+        Line.Code := 'NOTABLE';
+        Line.Validate("Event Type", ModifiedEvent());
+        Line."Playbook Code" := 'EVTREC';
+        Line.Insert(true);
+        Commit();
+        asserterror Line.Validate(Enabled, true);
+        asserterror Line.Validate("Table View", BlockedViewTok);
+        BifrostEvent := ModifiedEvent();
+        Assert.IsFalse(BifrostEvent.GetSample('NOTABLE', MainRecord, Values), 'No example without a table');
+
+        NewRecordLine('SHOW', ModifiedEvent(), BlockedViewTok);
+        AddField('SHOW', Row.FieldNo(Amount));
+        Assert.IsFalse(BifrostEvent.GetSample('SHOW', MainRecord, Values), 'No example without a matching record');
+        InsertRow('SHOW', true);
+        Clear(MainRecord);
+        Assert.IsTrue(BifrostEvent.GetSample('SHOW', MainRecord, Values), 'A record that matches');
+        Line.Get('SHOW');
+        Request.ReadFrom(EventMgt.BuildRequest(Line, MainRecord, Values));
+        Assert.IsTrue(Request.GetObject('data').GetObject('oldValues').Contains('Amount'), 'The example has the chosen field');
+        ResetEvents();
+    end;
+
+    [Test]
+    [HandlerFunctions('RecordSetupPageHandler')]
+    procedure RecordSettings_PageShowsWhatTheEventNeeds()
+    var
+        RecordEventSetup: Record "Record Event Setup ori";
+        Line: Record "Playbook Event ori";
+        Setup: Interface "Bifrost Event Setup ori";
+    begin
+        ResetEvents();
+        CreateRecordPlaybook();
+        Line.Code := 'PAGE';
+        Line.Validate("Event Type", ModifiedEvent());
+        Line."Playbook Code" := 'EVTREC';
+        Line.Insert(true);
+        Commit();
+        Setup := ModifiedEvent();
+        Setup.OpenSetup('PAGE');
+        RecordEventSetup.Get('PAGE');
+        Assert.AreEqual(Database::"Cust. Ledger Entry", RecordEventSetup."Table No.", 'The page saves the table');
+        Assert.IsTrue(RecordEventSetup."Starts to Match", 'The page saves the option');
+        ResetEvents();
+    end;
+
+    [ModalPageHandler]
+    procedure RecordSetupPageHandler(var SetupPage: TestPage "Record Event Setup ori")
+    begin
+        SetupPage."Table No.".SetValue(Database::"Cust. Ledger Entry");
+        Assert.IsTrue(SetupPage.LedgerWarning.Visible(), 'Ledger entries show the warning');
+        Assert.IsTrue(SetupPage."Starts to Match".Visible(), 'A modified record can start to match');
+        Assert.AreNotEqual('', SetupPage.EffectText.Value(), 'The page says when the line takes effect');
+        SetupPage."Starts to Match".SetValue(true);
+        SetupPage.OK().Invoke();
+    end;
+
+    [Test]
+    procedure RecordPreviousLinesAreWatchedOnlyWhenEnabled()
+    var
+        Line: Record "Playbook Event ori";
+        RecordCheck: Codeunit "Record Events ori";
+        Watched: List of [Integer];
+    begin
+        ResetEvents();
+        NewRecordLine('WATCH', RenamedEvent(), '');
+        Assert.IsTrue(RecordCheck.TryGetWatched(Database::"Record Event Row ori", Watched), 'Read');
+        Assert.AreEqual(1, Watched.Count(), 'One kind of change');
+        Assert.AreEqual(RenamedEvent().AsInteger(), Watched.Get(1), 'The kind of the line');
+        Clear(Watched);
+        Line.Get('WATCH');
+        Line.Validate(Enabled, false);
+        Line.Modify(true);
+        RecordCheck.TryGetWatched(Database::"Record Event Row ori", Watched);
+        Assert.AreEqual(0, Watched.Count(), 'A line that is off watches nothing');
+        InsertRow('OFF', false);
+        Assert.AreEqual(0, CountEntries('WATCH'), 'And starts nothing');
+        ResetEvents();
+    end;
+
+    procedure SetRestriction(FieldNo: Integer; WholeTable: Boolean)
+    begin
+        RestrictedFieldNo := FieldNo;
+        IsTableRestricted := WholeTable;
+    end;
+
+    [EventSubscriber(ObjectType::Table, Database::"Message Argument ori", OnAfterIsFieldReadRestrictedForDataRecords, '', false, false)]
+    local procedure RestrictField(TableNo: Integer; FieldNo: Integer; var IsRestricted: Boolean)
+    begin
+        if (TableNo = Database::"Record Event Row ori") and (FieldNo = RestrictedFieldNo) then
+            IsRestricted := true;
+    end;
+
+    [EventSubscriber(ObjectType::Table, Database::"Message Argument ori", OnAfterIsTableReadRestrictedForDataRecords, '', false, false)]
+    local procedure RestrictTable(TableNo: Integer; var IsRestricted: Boolean)
+    begin
+        if (TableNo = Database::"Record Event Row ori") and IsTableRestricted then
+            IsRestricted := true;
+    end;
+
+    local procedure InsertedEvent(): Enum "Bifrost Event Type ori"
+    begin
+        exit("Bifrost Event Type ori"::"RecordInserted ori");
+    end;
+
+    local procedure ModifiedEvent(): Enum "Bifrost Event Type ori"
+    begin
+        exit("Bifrost Event Type ori"::"RecordModified ori");
+    end;
+
+    local procedure DeletedEvent(): Enum "Bifrost Event Type ori"
+    begin
+        exit("Bifrost Event Type ori"::"RecordDeleted ori");
+    end;
+
+    local procedure RenamedEvent(): Enum "Bifrost Event Type ori"
+    begin
+        exit("Bifrost Event Type ori"::"RecordRenamed ori");
+    end;
+
+    local procedure CreateRecordPlaybook()
+    var
+        Playbook: Record "Playbook ori";
+    begin
+        if not Playbook.Get('EVTREC') then
+            NewPlaybook('EVTREC', false);
+    end;
+
+    /// <summary>A line on the sample table that is turned on.</summary>
+    local procedure NewRecordLine(LineCode: Code[20]; EventType: Enum "Bifrost Event Type ori"; View: Text)
+    var
+        Line: Record "Playbook Event ori";
+        RecordEventSetup: Record "Record Event Setup ori";
+    begin
+        CreateRecordPlaybook();
+        Line.Init();
+        Line.Code := LineCode;
+        Line.Validate("Event Type", EventType);
+        Line."Playbook Code" := 'EVTREC';
+        Line.Insert(true);
+        RecordEventSetup.Init();
+        RecordEventSetup."Event Code" := LineCode;
+        RecordEventSetup.Validate("Table No.", Database::"Record Event Row ori");
+        RecordEventSetup.Insert(true);
+        SetViewOff(LineCode, View);
+        Enable(LineCode);
+    end;
+
+    local procedure SetViewOff(LineCode: Code[20]; View: Text)
+    var
+        Line: Record "Playbook Event ori";
+    begin
+        Line.Get(LineCode);
+        Line.Validate("Table View", CopyStr(View, 1, MaxStrLen(Line."Table View")));
+        Line.Modify(true);
+    end;
+
+    local procedure SetTable(LineCode: Code[20]; TableNo: Integer)
+    var
+        RecordEventSetup: Record "Record Event Setup ori";
+    begin
+        RecordEventSetup.Get(LineCode);
+        RecordEventSetup.Validate("Table No.", TableNo);
+        RecordEventSetup.Modify(true);
+    end;
+
+    local procedure AddField(LineCode: Code[20]; FieldNo: Integer)
+    var
+        RecordEventField: Record "Record Event Field ori";
+    begin
+        RecordEventField."Event Code" := LineCode;
+        RecordEventField.Validate("Field No.", FieldNo);
+        RecordEventField.Insert(true);
+    end;
+
+    local procedure InsertRow(RowCode: Code[20]; Blocked: Boolean)
+    var
+        Row: Record "Record Event Row ori";
+    begin
+        Row.Code := RowCode;
+        Row.Blocked := Blocked;
+        Row.Insert(true);
+    end;
+
+    local procedure AssertCounts(FirstLine: Code[20]; FirstCount: Integer; SecondLine: Code[20]; SecondCount: Integer)
+    begin
+        Assert.AreEqual(FirstCount, CountEntries(FirstLine), 'Runs of line ' + FirstLine);
+        Assert.AreEqual(SecondCount, CountEntries(SecondLine), 'Runs of line ' + SecondLine);
+    end;
+
+    local procedure ClearJobs()
+    var
+        JobQueueEntry: Record "Job Queue Entry";
+    begin
+        JobQueueEntry.SetRange("Object ID to Run", Codeunit::"Playbook Event Job ori");
+        if JobQueueEntry.FindSet() then
+            repeat
+                JobQueueEntry.Status := JobQueueEntry.Status::"On Hold";
+                JobQueueEntry.Modify(false);
+                JobQueueEntry.Delete(true);
+            until JobQueueEntry.Next() = 0;
+    end;
+
+    local procedure ResetLine(LineCode: Code[20])
+    var
+        Line: Record "Playbook Event ori";
+    begin
+        ClearJobs();
+        Line.Get(LineCode);
+        Line.Delete(true);
+    end;
+
+    /// <summary>A test session makes no task, so the entry is given the state it has when it waits for its task.</summary>
+    local procedure MakeWaiting(LineCode: Code[20])
+    var
+        JobQueueEntry: Record "Job Queue Entry";
+        JQParameter: Record "JQ Parameter ori";
+    begin
+        FindEntry(JobQueueEntry, LineCode);
+        JobQueueEntry.Status := JobQueueEntry.Status::Ready;
+        JobQueueEntry."System Task ID" := CreateGuid();
+        JobQueueEntry.Modify(false);
+        JQParameter.Get(JobQueueEntry.ID);
+        JQParameter."Event Task ID" := JobQueueEntry."System Task ID";
+        JQParameter.Modify(false);
+    end;
+
+    local procedure ClaimAll(LineCode: Code[20])
+    var
+        JobQueueEntry: Record "Job Queue Entry";
+        JQParameter: Record "JQ Parameter ori";
+    begin
+        FindEntry(JobQueueEntry, LineCode);
+        JQParameter.Get(JobQueueEntry.ID);
+        Commit();
+        Codeunit.Run(Codeunit::"Playbook Event Merge ori", JQParameter);
+    end;
+
+    local procedure RequestOf(EntryId: Guid): Text
+    var
+        JQParameter: Record "JQ Parameter ori";
+    begin
+        JQParameter.Get(EntryId);
+        exit(JQParameter.GetRequestData());
+    end;
+
+    local procedure WaitingRequest(LineCode: Code[20]): Text
+    var
+        JobQueueEntry: Record "Job Queue Entry";
+    begin
+        FindEntry(JobQueueEntry, LineCode);
+        exit(RequestOf(JobQueueEntry.ID));
+    end;
+
+    local procedure RequestValue(RequestJson: Text; Name: Text): Text
+    var
+        Request: JsonObject;
+    begin
+        Request.ReadFrom(RequestJson);
+        exit(Request.GetText(Name));
+    end;
+
+    local procedure GetData(LineCode: Code[20]; var Data: JsonObject)
+    var
+        Request: JsonObject;
+    begin
+        Request.ReadFrom(WaitingRequest(LineCode));
+        Data := Request.GetObject('data');
+    end;
+
+    local procedure IdText(Id: Guid): Text
+    begin
+        exit(Format(Id, 0, 4).ToLower());
+    end;
+
+    local procedure PostJournal(CustomerNo: Code[20]; DocumentType: Enum "Gen. Journal Document Type"; Amount: Decimal; AppliesToInvoice: Code[20]): Code[20]
+    var
+        GenJournalBatch: Record "Gen. Journal Batch";
+        GenJournalLine: Record "Gen. Journal Line";
+        LibraryERM: Codeunit "Library - ERM";
+        LibraryJournals: Codeunit "Library - Journals";
+    begin
+        LibraryJournals.CreateGenJournalBatch(GenJournalBatch);
+        LibraryERM.CreateGeneralJnlLineWithBalAcc(
+            GenJournalLine, GenJournalBatch."Journal Template Name", GenJournalBatch.Name, DocumentType,
+            GenJournalLine."Account Type"::Customer, CustomerNo,
+            GenJournalLine."Bal. Account Type"::"G/L Account", LibraryERM.CreateGLAccountNo(), Amount);
+        if AppliesToInvoice <> '' then begin
+            GenJournalLine.Validate("Applies-to Doc. Type", GenJournalLine."Applies-to Doc. Type"::Invoice);
+            GenJournalLine.Validate("Applies-to Doc. No.", AppliesToInvoice);
+            GenJournalLine.Modify(true);
+        end;
+        LibraryERM.PostGeneralJnlLine(GenJournalLine);
+        exit(GenJournalLine."Document No.");
+    end;
+
+    local procedure PostAndCount(CustomerNo: Code[20]): Integer
+    var
+        CustLedgerEntry: Record "Cust. Ledger Entry";
+        GLEntry: Record "G/L Entry";
+        SalesHeader: Record "Sales Header";
+        SalesLine: Record "Sales Line";
+        LibrarySales: Codeunit "Library - Sales";
+        LibraryERM: Codeunit "Library - ERM";
+        InvoiceNo: Code[20];
+        PaymentNo: Code[20];
+    begin
+        LibrarySales.CreateSalesHeader(SalesHeader, SalesHeader."Document Type"::Invoice, CustomerNo);
+        LibrarySales.CreateSalesLine(SalesLine, SalesHeader, SalesLine.Type::"G/L Account", LibraryERM.CreateGLAccountWithSalesSetup(), 1);
+        SalesLine.Validate("Unit Price", 100);
+        SalesLine.Modify(true);
+        InvoiceNo := LibrarySales.PostSalesDocument(SalesHeader, true, true);
+        CustLedgerEntry.SetRange("Document No.", InvoiceNo);
+        CustLedgerEntry.FindFirst();
+        CustLedgerEntry.CalcFields(Amount);
+        PaymentNo := PostJournal(CustomerNo, "Gen. Journal Document Type"::Payment, -CustLedgerEntry.Amount, InvoiceNo);
+        CustLedgerEntry.Get(CustLedgerEntry."Entry No.");
+        Assert.IsFalse(CustLedgerEntry.Open, 'The invoice is paid');
+        GLEntry.SetFilter("Document No.", '%1|%2', InvoiceNo, PaymentNo);
+        exit(GLEntry.Count());
+    end;
+
     // ----- A line that runs at once can stop the user (#462) -----
 
     [Test]
@@ -3183,6 +4449,9 @@ codeunit 96414 "Enqueue Playbook Tests" implements "Bifrost Event ori", "Bifrost
 
     local procedure ResetEvents()
     var
+        RecordEventSetup: Record "Record Event Setup ori";
+        RecordEventField: Record "Record Event Field ori";
+        Row: Record "Record Event Row ori";
         Line: Record "Playbook Event ori";
         Param: Record "Playbook Event Param ori";
         Instance: Record "Playbook Instance ori";
@@ -3207,6 +4476,9 @@ codeunit 96414 "Enqueue Playbook Tests" implements "Bifrost Event ori", "Bifrost
                 JobQueueEntry.Delete(true);
             until JobQueueEntry.Next() = 0;
         Line.DeleteAll(false);
+        RecordEventField.DeleteAll(false);
+        RecordEventSetup.DeleteAll(false);
+        Row.DeleteAll(false);
         Param.DeleteAll(false);
         WebhookSetup.DeleteAll(false);
         Instance.SetFilter("Playbook Code", 'EVT*');

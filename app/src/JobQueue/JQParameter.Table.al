@@ -34,6 +34,23 @@ table 10035544 "JQ Parameter ori"
             Caption = 'Event Environment', Comment = 'is-IS=Umhverfi atburðar';
             AllowInCustomizations = Never;
         }
+        field(33; "Event Group"; Text[64])
+        {
+            Caption = 'Event Group', Comment = 'is-IS=Atburðahópur';
+            AllowInCustomizations = Never;
+        }
+        field(34; "Event Task ID"; Guid)
+        {
+            Caption = 'Event Task ID', Comment = 'is-IS=Auðkenni atburðarverks';
+            AllowInCustomizations = Never;
+        }
+        field(35; "Event Data"; Blob)
+        {
+            AllowInCustomizations = Never;
+            Caption = 'Event Data', Comment = 'is-IS=Atburðargögn';
+            // The complete request of a waiting run that sends only its parameters, so that a later change can be merged.
+            DataClassification = CustomerContent;
+        }
         field(10; "Request Data"; Blob)
         {
             Caption = 'Request Data', Comment = 'is-IS=Beiðnigögn';
@@ -48,6 +65,7 @@ table 10035544 "JQ Parameter ori"
         {
             Clustered = true;
         }
+        key(EventGroup; "Event Group") { }
     }
 
     /// <summary>
@@ -80,5 +98,28 @@ table 10035544 "JQ Parameter ori"
     begin
         "Request Data".CreateOutStream(OutStr, TextEncoding::UTF8);
         OutStr.Write(RequestText);
+    end;
+
+    /// <summary>Reads the complete request of a waiting run that sends only its parameters.</summary>
+    /// <returns>Text. Empty when Request Data already is the complete request.</returns>
+    internal procedure GetEventData() Result: Text
+    var
+        InStr: InStream;
+    begin
+        CalcFields("Event Data");
+        if not "Event Data".HasValue() then
+            exit('');
+        "Event Data".CreateInStream(InStr, TextEncoding::UTF8);
+        InStr.Read(Result);
+    end;
+
+    /// <summary>Fills the Event Data stream; the caller still has to insert or modify the record.</summary>
+    /// <param name="EventText">The complete request.</param>
+    internal procedure SetEventData(EventText: Text)
+    var
+        OutStr: OutStream;
+    begin
+        "Event Data".CreateOutStream(OutStr, TextEncoding::UTF8);
+        OutStr.Write(EventText);
     end;
 }
