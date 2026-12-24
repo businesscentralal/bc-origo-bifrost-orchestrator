@@ -3048,6 +3048,51 @@ codeunit 96414 "Enqueue Playbook Tests" implements "Bifrost Event ori", "Bifrost
     end;
 
     [Test]
+    procedure RecordSettings_EnabledLineCanBeDeletedAndGetAnotherEvent()
+    var
+        Line: Record "Playbook Event ori";
+        Row: Record "Record Event Row ori";
+        RecordEventSetup: Record "Record Event Setup ori";
+        RecordEventField: Record "Record Event Field ori";
+        Setup: Interface "Bifrost Event Setup ori";
+    begin
+        // [GIVEN] Two saved lines that are on, with settings and a chosen field
+        ResetEvents();
+        NewRecordLine('DELETE', ModifiedEvent(), BlockedViewTok);
+        AddField('DELETE', Row.FieldNo(Amount));
+        Enable('DELETE');
+        NewRecordLine('CHANGE', ModifiedEvent(), BlockedViewTok);
+        AddField('CHANGE', Row.FieldNo(Amount));
+        Enable('CHANGE');
+        Commit();
+
+        // [THEN] Deleting settings does not write to the line: in a real session the line could then not be saved or deleted.
+        // The test runner lets such a line through, so the cause is tested here.
+        NewRecordLine('CAUSE', ModifiedEvent(), '');
+        Setup := ModifiedEvent();
+        Setup.DeleteSettings('CAUSE');
+        Line.Get('CAUSE');
+        Assert.IsTrue(Line.Enabled, 'The line is not written while its settings are deleted');
+        Line.Delete(true);
+
+        // [WHEN] One is deleted and the other gets another event
+        Line.SetRange(Code, 'DELETE');
+        Line.DeleteAll(true);
+        Line.Get('CHANGE');
+        Assert.IsTrue(Line.Enabled, 'The line is on');
+        Line.Validate("Event Type", DeletedEvent());
+        Line.Modify(true);
+
+        // [THEN] Both are saved, no settings are left, and the changed line is off
+        Assert.IsFalse(Line.Get('DELETE'), 'The line is deleted');
+        Line.Get('CHANGE');
+        Assert.IsFalse(Line.Enabled, 'The changed line is off');
+        Assert.IsTrue(RecordEventSetup.IsEmpty(), 'No settings are left');
+        Assert.IsTrue(RecordEventField.IsEmpty(), 'No fields are left');
+        ResetEvents();
+    end;
+
+    [Test]
     procedure RecordSettings_GetAndSetThroughTheInterface()
     var
         Line: Record "Playbook Event ori";

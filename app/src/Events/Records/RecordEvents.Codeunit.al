@@ -284,11 +284,15 @@ codeunit 10035513 "Record Events ori" implements "Bifrost Event ori", "Bifrost E
         Result := Token.AsValue().AsText();
     end;
 
+    /// <summary>Called while the line itself is saved or deleted, so nothing here may write to the line.</summary>
     procedure DeleteSettings(SetupCode: Code[20])
     var
         RecordEventSetup: Record "Record Event Setup ori";
+        RecordEventField: Record "Record Event Field ori";
     begin
+        RecordEventField.SetRange("Event Code", SetupCode);
+        RecordEventField.DeleteAll(false);
         if RecordEventSetup.Get(SetupCode) then
-            RecordEventSetup.Delete(true);
+            RecordEventSetup.Delete(false);
     end;
 }
