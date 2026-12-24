@@ -2763,7 +2763,7 @@ codeunit 96414 "Enqueue Playbook Tests" implements "Bifrost Event ori", "Bifrost
     [Test]
     procedure RecordAC4_BlockedTablesAreRefused()
     var
-        RecordCheck: Codeunit "Record Event Check ori";
+        RecordCheck: Codeunit "Record Events ori";
         Blocked: List of [Integer];
         TableNo: Integer;
     begin
@@ -3273,7 +3273,7 @@ codeunit 96414 "Enqueue Playbook Tests" implements "Bifrost Event ori", "Bifrost
     procedure RecordPreviousLinesAreWatchedOnlyWhenEnabled()
     var
         Line: Record "Playbook Event ori";
-        RecordCheck: Codeunit "Record Event Check ori";
+        RecordCheck: Codeunit "Record Events ori";
         Watched: List of [Integer];
     begin
         ResetEvents();

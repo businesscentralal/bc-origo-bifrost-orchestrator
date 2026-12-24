@@ -85,7 +85,7 @@ table 10035512 "Record Event Field ori"
 
     local procedure CheckField()
     var
-        RecordCheck: Codeunit "Record Event Check ori";
+        RecordCheck: Codeunit "Record Events ori";
     begin
         RecordCheck.CheckField(GetTableNo(), "Field No.");
     end;

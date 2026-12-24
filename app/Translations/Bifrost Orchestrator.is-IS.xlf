@@ -7875,59 +7875,35 @@
           <note from="Developer" annotates="general" priority="2">is-IS=Lánardrottinn</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit Purch Order Send Msg ori - NamedType VendorLbl</note>
         </trans-unit>
-        <trans-unit id="Codeunit 1090409021 - NamedType 1414062253" size-unit="char" translate="yes" xml:space="preserve">
+        <trans-unit id="Codeunit 1069484138 - NamedType 1414062253" size-unit="char" translate="yes" xml:space="preserve">
           <source>Table %1 cannot start a playbook. System, permission, configuration package, log and job queue tables, and the tables of Bifrost, are blocked.</source>
           <target>Tafla %1 getur ekki ræst keðju. Lokað er á kerfistöflur, heimildatöflur, grunnstillingapakka, skráningar- og vinnsluraðartöflur og töflur Bifrastar.</target>
           <note from="Developer" annotates="general" priority="2">%1 = table caption|is-IS=Tafla %1 getur ekki ræst keðju. Lokað er á kerfistöflur, heimildatöflur, grunnstillingapakka, skráningar- og vinnsluraðartöflur og töflur Bifrastar.</note>
-          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Record Event Check ori - NamedType BlockedTableErr</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Record Events ori - NamedType BlockedTableErr</note>
         </trans-unit>
-        <trans-unit id="Codeunit 1090409021 - NamedType 2630132561" size-unit="char" translate="yes" xml:space="preserve">
+        <trans-unit id="Codeunit 1069484138 - NamedType 2630132561" size-unit="char" translate="yes" xml:space="preserve">
           <source>The field %1 cannot be used, because it is calculated, a system field, or holds a picture or a large value.</source>
           <target>Ekki er hægt að nota reitinn %1 þar sem hann er reiknaður, kerfisreitur eða geymir mynd eða stórt gildi.</target>
           <note from="Developer" annotates="general" priority="2">%1 = field caption|is-IS=Ekki er hægt að nota reitinn %1 þar sem hann er reiknaður, kerfisreitur eða geymir mynd eða stórt gildi.</note>
-          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Record Event Check ori - NamedType FieldKindErr</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Record Events ori - NamedType FieldKindErr</note>
         </trans-unit>
-        <trans-unit id="Codeunit 1090409021 - NamedType 272827917" size-unit="char" translate="yes" xml:space="preserve">
+        <trans-unit id="Codeunit 1069484138 - NamedType 272827917" size-unit="char" translate="yes" xml:space="preserve">
           <source>Field %1 does not exist in the table.</source>
           <target>Reitur %1 er ekki til í töflunni.</target>
           <note from="Developer" annotates="general" priority="2">%1 = field number|is-IS=Reitur %1 er ekki til í töflunni.</note>
-          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Record Event Check ori - NamedType FieldMissingErr</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Record Events ori - NamedType FieldMissingErr</note>
         </trans-unit>
-        <trans-unit id="Codeunit 1090409021 - NamedType 3886777640" size-unit="char" translate="yes" xml:space="preserve">
+        <trans-unit id="Codeunit 1069484138 - NamedType 3886777640" size-unit="char" translate="yes" xml:space="preserve">
           <source>Only When It Starts to Match needs a table filter on line %1.</source>
           <target>Aðeins þegar færslan byrjar að passa þarf töflusíu á línu %1.</target>
           <note from="Developer" annotates="general" priority="2">%1 = line code|is-IS=Aðeins þegar færslan byrjar að passa þarf töflusíu á línu %1.</note>
-          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Record Event Check ori - NamedType NoFilterErr</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Record Events ori - NamedType NoFilterErr</note>
         </trans-unit>
-        <trans-unit id="Codeunit 1090409021 - NamedType 3370973526" size-unit="char" translate="yes" xml:space="preserve">
+        <trans-unit id="Codeunit 1069484138 - NamedType 3370973526" size-unit="char" translate="yes" xml:space="preserve">
           <source>Select a table in the setup of line %1.</source>
           <target>Veldu töflu í uppsetningu línu %1.</target>
           <note from="Developer" annotates="general" priority="2">%1 = line code|is-IS=Veldu töflu í uppsetningu línu %1.</note>
-          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Record Event Check ori - NamedType NoTableErr</note>
-        </trans-unit>
-        <trans-unit id="Codeunit 1090409021 - NamedType 3421373422" size-unit="char" translate="yes" xml:space="preserve">
-          <source>The field %1 is restricted in Bifrost and cannot be used.</source>
-          <target>Reiturinn %1 er takmarkaður í Bifröst og ekki er hægt að nota hann.</target>
-          <note from="Developer" annotates="general" priority="2">%1 = field caption|is-IS=Reiturinn %1 er takmarkaður í Bifröst og ekki er hægt að nota hann.</note>
-          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Record Event Check ori - NamedType RestrictedFieldErr</note>
-        </trans-unit>
-        <trans-unit id="Codeunit 1090409021 - NamedType 3733494738" size-unit="char" translate="yes" xml:space="preserve">
-          <source>Table %1 is restricted in Bifrost and cannot start a playbook.</source>
-          <target>Tafla %1 er takmörkuð í Bifröst og getur ekki ræst keðju.</target>
-          <note from="Developer" annotates="general" priority="2">%1 = table caption|is-IS=Tafla %1 er takmörkuð í Bifröst og getur ekki ræst keðju.</note>
-          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Record Event Check ori - NamedType RestrictedTableErr</note>
-        </trans-unit>
-        <trans-unit id="Codeunit 1090409021 - NamedType 2482555171" size-unit="char" translate="yes" xml:space="preserve">
-          <source>A record event cannot be turned on while Setup Mode is active.</source>
-          <target>Ekki er hægt að kveikja á færsluatburði á meðan uppsetningarhamur er virkur.</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=Ekki er hægt að kveikja á færsluatburði á meðan uppsetningarhamur er virkur.</note>
-          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Record Event Check ori - NamedType SetupModeErr</note>
-        </trans-unit>
-        <trans-unit id="Codeunit 1090409021 - NamedType 2656812817" size-unit="char" translate="yes" xml:space="preserve">
-          <source>Table %1 does not exist.</source>
-          <target>Tafla %1 er ekki til.</target>
-          <note from="Developer" annotates="general" priority="2">%1 = table number|is-IS=Tafla %1 er ekki til.</note>
-          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Record Event Check ori - NamedType TableMissingErr</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Record Events ori - NamedType NoTableErr</note>
         </trans-unit>
         <trans-unit id="Codeunit 1069484138 - NamedType 3839195559" size-unit="char" translate="yes" xml:space="preserve">
           <source>No table selected</source>
@@ -7935,11 +7911,35 @@
           <note from="Developer" annotates="general" priority="2">is-IS=Engin tafla valin</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit Record Events ori - NamedType NoTableLbl</note>
         </trans-unit>
+        <trans-unit id="Codeunit 1069484138 - NamedType 3421373422" size-unit="char" translate="yes" xml:space="preserve">
+          <source>The field %1 is restricted in Bifrost and cannot be used.</source>
+          <target>Reiturinn %1 er takmarkaður í Bifröst og ekki er hægt að nota hann.</target>
+          <note from="Developer" annotates="general" priority="2">%1 = field caption|is-IS=Reiturinn %1 er takmarkaður í Bifröst og ekki er hægt að nota hann.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Record Events ori - NamedType RestrictedFieldErr</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 1069484138 - NamedType 3733494738" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Table %1 is restricted in Bifrost and cannot start a playbook.</source>
+          <target>Tafla %1 er takmörkuð í Bifröst og getur ekki ræst keðju.</target>
+          <note from="Developer" annotates="general" priority="2">%1 = table caption|is-IS=Tafla %1 er takmörkuð í Bifröst og getur ekki ræst keðju.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Record Events ori - NamedType RestrictedTableErr</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 1069484138 - NamedType 2482555171" size-unit="char" translate="yes" xml:space="preserve">
+          <source>A record event cannot be turned on while Setup Mode is active.</source>
+          <target>Ekki er hægt að kveikja á færsluatburði á meðan uppsetningarhamur er virkur.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Ekki er hægt að kveikja á færsluatburði á meðan uppsetningarhamur er virkur.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Record Events ori - NamedType SetupModeErr</note>
+        </trans-unit>
         <trans-unit id="Codeunit 1069484138 - NamedType 3977528059" size-unit="char" translate="yes" xml:space="preserve">
           <source>%1 (only when it starts to match)</source>
           <target>%1 (aðeins þegar færslan byrjar að passa)</target>
           <note from="Developer" annotates="general" priority="2">%1 = table and fields|is-IS=%1 (aðeins þegar færslan byrjar að passa)</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit Record Events ori - NamedType StartsLbl</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 1069484138 - NamedType 2656812817" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Table %1 does not exist.</source>
+          <target>Tafla %1 er ekki til.</target>
+          <note from="Developer" annotates="general" priority="2">%1 = table number|is-IS=Tafla %1 er ekki til.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Record Events ori - NamedType TableMissingErr</note>
         </trans-unit>
         <trans-unit id="Codeunit 1069484138 - NamedType 3326744153" size-unit="char" translate="yes" xml:space="preserve">
           <source>The field %1 does not exist in the table.</source>
@@ -17799,35 +17799,35 @@
           <note from="Developer" annotates="general" priority="2">is-IS=Bifröst stjórnandi</note>
           <note from="Xliff Generator" annotates="general" priority="3">EnumExtension EmailScenario.EnumExt ori - EnumValue Scheduler ori - Property Caption</note>
         </trans-unit>
-        <trans-unit id="EnumExtension 2883146919 - EnumValue 2161573744 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve" al-object-target="Enum 1777426337">
-          <source>Record Deleted</source>
-          <target>Færslu eytt</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=Færslu eytt</note>
-          <note from="Xliff Generator" annotates="general" priority="3">EnumExtension Record Event Type ori - EnumValue RecordDeleted ori - Property Caption</note>
-        </trans-unit>
-        <trans-unit id="EnumExtension 2883146919 - EnumValue 1272105841 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve" al-object-target="Enum 1777426337">
-          <source>Record Inserted</source>
-          <target>Færsla stofnuð</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=Færsla stofnuð</note>
-          <note from="Xliff Generator" annotates="general" priority="3">EnumExtension Record Event Type ori - EnumValue RecordInserted ori - Property Caption</note>
-        </trans-unit>
-        <trans-unit id="EnumExtension 2883146919 - EnumValue 310376612 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve" al-object-target="Enum 1777426337">
-          <source>Record Modified</source>
-          <target>Færslu breytt</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=Færslu breytt</note>
-          <note from="Xliff Generator" annotates="general" priority="3">EnumExtension Record Event Type ori - EnumValue RecordModified ori - Property Caption</note>
-        </trans-unit>
-        <trans-unit id="EnumExtension 2883146919 - EnumValue 36535023 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve" al-object-target="Enum 1777426337">
-          <source>Record Renamed</source>
-          <target>Færsla endurnefnd</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=Færsla endurnefnd</note>
-          <note from="Xliff Generator" annotates="general" priority="3">EnumExtension Record Event Type ori - EnumValue RecordRenamed ori - Property Caption</note>
-        </trans-unit>
         <trans-unit id="EnumExtension 1360920620 - EnumValue 3867854220 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve" al-object-target="Enum 1777426337">
           <source>Webhook Received</source>
           <target>Vefkrókur móttekinn</target>
           <note from="Developer" annotates="general" priority="2">is-IS=Vefkrókur móttekinn</note>
           <note from="Xliff Generator" annotates="general" priority="3">EnumExtension Orch. Event Type ori - EnumValue Webhook Received ori - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="EnumExtension 1360920620 - EnumValue 2161573744 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve" al-object-target="Enum 1777426337">
+          <source>Record Deleted</source>
+          <target>Færslu eytt</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Færslu eytt</note>
+          <note from="Xliff Generator" annotates="general" priority="3">EnumExtension Record Event Type ori - EnumValue RecordDeleted ori - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="EnumExtension 1360920620 - EnumValue 1272105841 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve" al-object-target="Enum 1777426337">
+          <source>Record Inserted</source>
+          <target>Færsla stofnuð</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Færsla stofnuð</note>
+          <note from="Xliff Generator" annotates="general" priority="3">EnumExtension Record Event Type ori - EnumValue RecordInserted ori - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="EnumExtension 1360920620 - EnumValue 310376612 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve" al-object-target="Enum 1777426337">
+          <source>Record Modified</source>
+          <target>Færslu breytt</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Færslu breytt</note>
+          <note from="Xliff Generator" annotates="general" priority="3">EnumExtension Record Event Type ori - EnumValue RecordModified ori - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="EnumExtension 1360920620 - EnumValue 36535023 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve" al-object-target="Enum 1777426337">
+          <source>Record Renamed</source>
+          <target>Færsla endurnefnd</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Færsla endurnefnd</note>
+          <note from="Xliff Generator" annotates="general" priority="3">EnumExtension Record Event Type ori - EnumValue RecordRenamed ori - Property Caption</note>
         </trans-unit>
         <trans-unit id="EnumExtension 3317012335 - EnumValue 719173853 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve" al-object-target="Enum 242122731">
           <source>Orchestrator Playbook</source>

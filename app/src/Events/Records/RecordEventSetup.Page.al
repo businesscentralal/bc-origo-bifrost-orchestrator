@@ -122,7 +122,7 @@ page 10035511 "Record Event Setup ori"
     local procedure UpdatePage()
     var
         Line: Record "Playbook Event ori";
-        RecordCheck: Codeunit "Record Event Check ori";
+        RecordCheck: Codeunit "Record Events ori";
     begin
         if Line.Get(Rec."Event Code") then;
         IsModified := Line."Event Type" = Line."Event Type"::"RecordModified ori";

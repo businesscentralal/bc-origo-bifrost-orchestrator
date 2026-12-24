@@ -14,7 +14,7 @@ codeunit 10035622 "Record Event Watch ori"
     [EventSubscriber(ObjectType::Codeunit, Codeunit::GlobalTriggerManagement, OnAfterGetDatabaseTableTriggerSetup, '', false, false)]
     local procedure WatchTables(TableId: Integer; var OnDatabaseInsert: Boolean; var OnDatabaseModify: Boolean; var OnDatabaseDelete: Boolean; var OnDatabaseRename: Boolean)
     var
-        RecordCheck: Codeunit "Record Event Check ori";
+        RecordCheck: Codeunit "Record Events ori";
         Watched: List of [Integer];
     begin
         if CompanyName() = '' then
@@ -58,7 +58,7 @@ codeunit 10035622 "Record Event Watch ori"
     /// <summary>All own reading is in try functions, so a fault here never stops the change.</summary>
     local procedure Report(EventType: Enum "Bifrost Event Type ori"; RecRef: RecordRef; xRecRef: RecordRef)
     var
-        RecordCheck: Codeunit "Record Event Check ori";
+        RecordCheck: Codeunit "Record Events ori";
         Events: Codeunit "Bifrost Events ori";
         LineCodes: List of [Code[20]];
         Values: JsonObject;

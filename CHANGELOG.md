@@ -6,7 +6,7 @@
 - System, permission, configuration package, log, job queue, Foundation and Orchestrator tables are blocked; ledger entries give a warning. Restricted fields are refused in the setup and never sent.
 - A line for a table that was not watched before takes effect in new sessions; the setup page says so. Turning a line off works at once.
 - For all events: the request sends the event name without the affix, the settings of an event are checked when the line is turned on and deleted when the event on the line changes, and the table filter copies only the fields it uses.
-- New objects: enum extension 10035511 `Record Event Type ori` (values 10035511-10035514), tables 10035511 `Record Event Setup ori` and 10035512 `Record Event Field ori`, pages 10035511 and 10035512, codeunits 10035534 `Record Events ori`, 10035622 `Record Event Watch ori`, 10035532 `Record Event Check ori`, 10035533 `Playbook Event Merge ori`, 10035545 `Playbook Event View ori`, interface `Playbook Event Settings ori`. New fields: JQ Parameter 33-35. Test table 96406; tests extend 96414. Details in `docs/playbook-events.md`.
+- New objects: enum extension 10035511 `Record Event Type ori` (values 10035511-10035514), tables 10035511 `Record Event Setup ori` and 10035512 `Record Event Field ori`, pages 10035511 and 10035512, codeunits 10035534 `Record Events ori`, 10035622 `Record Event Watch ori`, 10035533 `Playbook Event Merge ori`, 10035545 `Playbook Event View ori`, interface `Playbook Event Settings ori`. New fields: JQ Parameter 33-35. Test table 96406; tests extend 96414. Details in `docs/playbook-events.md`.
 - is-IS: fjórir nýir keðjuatburðir: Færsla stofnuð, Færslu breytt, Færslu eytt og Færsla endurnefnd, með uppsetningarsíðu.
 
 ## Unreleased — #441 (Webhook Received)

@@ -31,7 +31,7 @@ table 10035511 "Record Event Setup ori"
 
             trigger OnValidate()
             var
-                RecordCheck: Codeunit "Record Event Check ori";
+                RecordCheck: Codeunit "Record Events ori";
             begin
                 if "Table No." <> 0 then
                     RecordCheck.CheckTable("Table No.");

@@ -77,7 +77,6 @@ codeunit 10035506 "Playbook Event Mgt ori"
     var
         TempArgument: Record "Message Argument ori" temporary;
         RecordEvents: Codeunit "Record Events ori";
-        RecordCheck: Codeunit "Record Event Check ori";
         RecRef: RecordRef;
         FldRef: FieldRef;
         BifrostEvent: Interface "Bifrost Event ori";
@@ -113,7 +112,7 @@ codeunit 10035506 "Playbook Event Mgt ori"
             if (FldRef.Class() <> FieldClass::Normal) and (FldRef.GetFilter() <> '') then
                 Error(FlowFieldErr, FldRef.Caption());
             if RecordEvents.IsRecordEvent(Line."Event Type") and (FldRef.GetFilter() <> '') then
-                RecordCheck.CheckNotRestricted(TableNo, FldRef);
+                RecordEvents.CheckNotRestricted(TableNo, FldRef);
         end;
         exit(RecRef.GetView(false));
     end;
