@@ -3171,6 +3171,624 @@ codeunit 96468 "Transform Exec Tests ori"
         Lib.Cleanup(Step."Playbook Code");
     end;
 
+    [Test]
+    procedure Scenario_465_AC1_TrimAndCase()
+    var
+        Step: Record "Playbook Step ori";
+        Operation: Enum "Transform Operation ori";
+        Blank: Text;
+        Dotless: Text;
+        Dotted: Text;
+    begin
+        // Story #465, AC1, rules 5-7 | Time: independent of Today/WorkDate
+        CreateTransform(Step);
+        Blank := ' ' + Character(9) + Character(13) + Character(10) + Character(160);
+        AssertChanged(Step, "Transform Operation ori"::Trim, '', '', Blank + 'Þór á' + Blank + 'ferð' + Blank, 'Þór á' + Blank + 'ferð');
+        AssertChanged(Step, "Transform Operation ori"::Trim, '', '', Blank, '');
+        // A zero-width space is not white space.
+        AssertChanged(Step, "Transform Operation ori"::Trim, '', '', ' ' + Character(8203) + 'a ', Character(8203) + 'a');
+        AssertChanged(Step, "Transform Operation ori"::"Upper Case", '', '', 'þæöðái ß' + Character(10) + 'x', 'ÞÆÖÐÁI ß' + Character(10) + 'X');
+        AssertChanged(Step, "Transform Operation ori"::"Lower Case", '', '', 'ÞÆÖÐÁI ß' + Character(10) + 'X', 'þæöðái ß' + Character(10) + 'x');
+        // The Turkish letters stay as they are, so that i and I always belong together.
+        Dotless := Character(305);
+        Dotted := Character(304);
+        AssertChanged(Step, "Transform Operation ori"::"Upper Case", '', '', Dotless + 'i' + Dotless + Dotted, Dotless + 'I' + Dotless + Dotted);
+        AssertChanged(Step, "Transform Operation ori"::"Lower Case", '', '', Dotted + 'I' + Dotted + Dotless, Dotted + 'i' + Dotted + Dotless);
+        foreach Operation in TextOperations() do begin
+            SetText(Step, Operation);
+            AssertTextRefusals(Step);
+        end;
+        Lib.Cleanup(Step."Playbook Code");
+    end;
+
+    [Test]
+    procedure Scenario_465_Rule5_CaseInATurkishSession()
+    var
+        Step: Record "Playbook Step ori";
+        PreviousLanguage: Integer;
+    begin
+        // The language only. The region of the session cannot be changed from AL.
+        PreviousLanguage := GlobalLanguage();
+        CreateTransform(Step);
+        GlobalLanguage(1055);
+        Assert.AreEqual(1055, GlobalLanguage(), 'The session is Turkish');
+        AssertChanged(Step, "Transform Operation ori"::"Upper Case", '', '', 'inni', 'INNI');
+        AssertChanged(Step, "Transform Operation ori"::"Lower Case", '', '', 'INNI', 'inni');
+        AssertChanged(Step, "Transform Operation ori"::"Regex Replace", '(?i)INNI', 'x', 'inni', 'x');
+        GlobalLanguage(PreviousLanguage);
+        Lib.Cleanup(Step."Playbook Code");
+    end;
+
+    [Test]
+    procedure Scenario_465_AC1_Substring()
+    var
+        Step: Record "Playbook Step ori";
+        Invalid: Text;
+    begin
+        // Rule 4
+        CreateTransform(Step);
+        AssertChanged(Step, "Transform Operation ori"::Substring, '1', '', 'Þórður', 'Þórður');
+        AssertChanged(Step, "Transform Operation ori"::Substring, '2', '3', 'Þórður', 'órð');
+        AssertChanged(Step, "Transform Operation ori"::Substring, '6', '1', 'Þórður', 'r');
+        AssertChanged(Step, "Transform Operation ori"::Substring, '6', '', 'Þórður', 'r');
+        AssertChanged(Step, "Transform Operation ori"::Substring, '7', '', 'Þórður', '');
+        AssertChanged(Step, "Transform Operation ori"::Substring, '2147483647', '2147483647', 'Þórður', '');
+        AssertChanged(Step, "Transform Operation ori"::Substring, '3', '2147483647', 'Þórður', 'rður');
+        AssertChanged(Step, "Transform Operation ori"::Substring, '1', '5', '', '');
+        AssertChanged(Step, "Transform Operation ori"::Substring, '2', '2', 'a' + Character(10) + 'b', Character(10) + 'b');
+        foreach Invalid in InvalidPositions() do begin
+            AssertRefused(Step, "Transform Operation ori"::Substring, '{"a":"SECRET"}', Invalid, '', 'a');
+            if Invalid <> '' then
+                AssertRefused(Step, "Transform Operation ori"::Substring, '{"a":"SECRET"}', '1', Invalid, 'a');
+        end;
+        Lib.Cleanup(Step."Playbook Code");
+    end;
+
+    [Test]
+    procedure Scenario_465_AC1_NumbersAndBooleansAreInvariantText()
+    var
+        Step: Record "Playbook Step ori";
+    begin
+        // Rule 7
+        CreateTransform(Step);
+        SetSingleMapping(Step, "Transform Operation ori"::Trim, '', '');
+        AssertOutput(Step, '{"a":10.0}', '{"r":"10"}');
+        AssertOutput(Step, '{"a":-1234.5}', '{"r":"-1234.5"}');
+        AssertOutput(Step, '{"a":true}', '{"r":"true"}');
+        SetSingleMapping(Step, "Transform Operation ori"::"Upper Case", '', '');
+        AssertOutput(Step, '{"a":false}', '{"r":"FALSE"}');
+        SetSingleMapping(Step, "Transform Operation ori"::Substring, '2', '2');
+        AssertOutput(Step, '{"a":12345}', '{"r":"23"}');
+        SetSingleMapping(Step, "Transform Operation ori"::"Regex Is Match", '^\d+$', '');
+        AssertOutput(Step, '{"a":12345}', '{"r":true}');
+        Lib.Cleanup(Step."Playbook Code");
+    end;
+
+    [Test]
+    procedure Scenario_465_AC1_HundredThousandCharacters()
+    var
+        Step: Record "Playbook Step ori";
+        Body: Text;
+        Long: Text;
+    begin
+        // The duration of the test is recorded on the PR, it is not a limit.
+        Body := RepeatText('Þór 1234 ', 11111);
+        Long := ' ' + Body.TrimEnd() + '  ';
+        Assert.IsTrue(StrLen(Long) >= 100000, 'Length ' + Format(StrLen(Long)));
+        CreateTransform(Step);
+        AssertChanged(Step, "Transform Operation ori"::Trim, '', '', Long, Body.TrimEnd());
+        AssertChanged(Step, "Transform Operation ori"::"Upper Case", '', '', Long, Long.Replace('Þór', 'ÞÓR'));
+        AssertChanged(Step, "Transform Operation ori"::"Lower Case", '', '', Long, Long.Replace('Þór', 'þór'));
+        AssertChanged(Step, "Transform Operation ori"::Substring, '99999', '', Long, CopyStr(Long, 99999));
+        AssertChanged(Step, "Transform Operation ori"::"Regex Replace", '\d+', '#', Long, Long.Replace('1234', '#'));
+        AssertChanged(Step, "Transform Operation ori"::"Regex Extract", '\w', '', Long, 'Þ');
+        AssertChanged(Step, "Transform Operation ori"::"Regex Extract", '\d(\d)', '1', Long, '2');
+        AssertMatch(Step, '4\s+$', Long, true);
+        Lib.Cleanup(Step."Playbook Code");
+    end;
+
+    [Test]
+    procedure Scenario_465_AC2_TimeLimitStopsABadPattern()
+    var
+        Step: Record "Playbook Step ori";
+        TransformText: Codeunit "Transform Text ori";
+        Operation: Enum "Transform Operation ori";
+        ErrorText: Text;
+        Searched: Text;
+    begin
+        Searched := RepeatText('a', 60) + '!';
+        CreateTransform(Step);
+        foreach Operation in TextOperations() do
+            if TransformText.IsPatternOperation(Operation) then begin
+                SetSingleMapping(Step, Operation, '(a+)+$', '');
+                ErrorText := AssertExecuteRefused(Step, SourceJson(Searched), 'a');
+                Assert.IsTrue(ErrorText.Contains(TransformText.TimeLimitReason()), 'Own text: ' + ErrorText);
+                Assert.IsTrue(ErrorText.Contains('1000'), 'The limit is stated: ' + ErrorText);
+                Assert.IsFalse(ErrorText.Contains('aaaa'), 'The searched text is not repeated: ' + ErrorText);
+                // The session goes on.
+                AssertChanged(Step, Operation::Trim, '', '', ' ok ', 'ok');
+                AssertMatch(Step, '^a+$', 'aaa', true);
+            end;
+        Lib.Cleanup(Step."Playbook Code");
+    end;
+
+    [Test]
+    procedure Scenario_465_AC2_LaterRowsAreRefusedAtOnce()
+    var
+        Step: Record "Playbook Step ori";
+        TransformText: Codeunit "Transform Text ori";
+        RowExecutor: Codeunit "Playbook Transform Exec ori";
+        Input: JsonObject;
+        Response: Text;
+        ErrorText: Text;
+        Started: DateTime;
+        Index: Integer;
+    begin
+        // Clarification 2: 100 rows would take 100 seconds if every row was matched.
+        CreateTransform(Step);
+        SetSingleMapping(Step, "Transform Operation ori"::"Regex Is Match", '(a+)+$', '');
+        Input.ReadFrom(SourceJson(RepeatText('a', 60) + '!'));
+        RowExecutor.KeepIndexesBetweenRows();
+        Started := CurrentDateTime();
+        for Index := 1 to 100 do begin
+            Assert.IsFalse(RowExecutor.Execute(Step, Input, Response, ErrorText), 'Row ' + Format(Index));
+            Assert.IsTrue(ErrorText.Contains(TransformText.TimeLimitReason()), ErrorText);
+        end;
+        Assert.IsTrue(CurrentDateTime() - Started < 50000, 'Only the first row waits for the limit');
+        // A new execution of the step starts afresh.
+        RowExecutor.KeepIndexesBetweenRows();
+        Input.ReadFrom('{"a":"aaa"}');
+        Assert.IsTrue(RowExecutor.Execute(Step, Input, Response, ErrorText), ErrorText);
+        Assert.AreEqual('{"r":true}', Response, 'New execution');
+        Lib.Cleanup(Step."Playbook Code");
+    end;
+
+    [Test]
+    procedure Scenario_465_AC3_RegexExtract()
+    var
+        Step: Record "Playbook Step ori";
+        ErrorText: Text;
+    begin
+        CreateTransform(Step);
+        AssertChanged(Step, "Transform Operation ori"::"Regex Extract", '\d+', '', 'Þór 12 og 34', '12');
+        AssertChanged(Step, "Transform Operation ori"::"Regex Extract", '\d+', '0', 'Þór 12 og 34', '12');
+        AssertChanged(Step, "Transform Operation ori"::"Regex Extract", '(\w+) (\d+)', '2', 'Þór 12 og 34', '12');
+        AssertChanged(Step, "Transform Operation ori"::"Regex Extract", '(?<name>\w+) (?<no>\d+)', 'name', 'Þór 12 og 34', 'Þór');
+        AssertChanged(Step, "Transform Operation ori"::"Regex Extract", '(\d+) (?<word>\w+)', '1', 'Þór 12 og 34', '12');
+        AssertChanged(Step, "Transform Operation ori"::"Regex Extract", '(?s)a.b', '', 'xa' + Character(10) + 'b', 'a' + Character(10) + 'b');
+        // A match of an empty text is a match.
+        AssertChanged(Step, "Transform Operation ori"::"Regex Extract", 'x*', '', 'abc', '');
+        AssertChanged(Step, "Transform Operation ori"::"Regex Extract", 'a(x*)', '1', 'abc', '');
+        // The result stays text.
+        SetSingleMapping(Step, "Transform Operation ori"::"Regex Extract", '\d+', '');
+        AssertOutput(Step, '{"a":"no 007"}', '{"r":"007"}');
+        // No match, and a group that took no part.
+        ErrorText := AssertExecuteRefused(Step, '{"a":"SECRET"}', 'a');
+        Assert.IsTrue(ErrorText.Contains('@_row.r '), 'The Default is named: ' + ErrorText);
+        Assert.IsFalse(ErrorText.Contains('SECRET'), 'The searched text is not repeated: ' + ErrorText);
+        SetSingleMapping(Step, "Transform Operation ori"::"Regex Extract", 'a|(b)', '1');
+        AssertExecuteRefused(Step, '{"a":"a"}', 'a');
+        // Groups the pattern does not have, and patterns that cannot be used.
+        AssertRefused(Step, "Transform Operation ori"::"Regex Extract", '{"a":"x"}', '(x)', '2', 'a');
+        AssertRefused(Step, "Transform Operation ori"::"Regex Extract", '{"a":"x"}', '(?<n>x)', 'N', 'a');
+        AssertRefused(Step, "Transform Operation ori"::"Regex Extract", '{"a":"x"}', '(x)', '@1', 'a');
+        AssertPatternRefusals(Step, "Transform Operation ori"::"Regex Extract");
+        Lib.Cleanup(Step."Playbook Code");
+    end;
+
+    [Test]
+    procedure Scenario_465_AC3_DefaultAllowsNoMatch()
+    var
+        Step: Record "Playbook Step ori";
+    begin
+        // Clarification 1
+        CreateTransform(Step);
+        AddArgMapping(Step, 10000, 'found', 'a', "Transform Operation ori"::"Regex Extract", 'a|b(\d*)', '1');
+        AddArgMapping(Step, 20000, 'no', '@_row.found', "Transform Operation ori"::Default, 'none', '');
+        AssertOutput(Step, '{"a":"b12"}', '{"found":"12","no":"12"}');
+        AssertOutput(Step, '{"a":"x"}', '{"found":null,"no":"none"}');
+        AssertOutput(Step, '{"a":"a"}', '{"found":null,"no":"none"}');
+        AssertOutput(Step, '{"a":"b"}', '{"found":"","no":"none"}');
+        // The Default allows no match, and nothing else.
+        AssertTextRefusals(Step);
+        SetSingleMapping(Step, "Transform Operation ori"::"Regex Extract", '(', '');
+        AddArgMapping(Step, 20000, 'no', '@_row.r', "Transform Operation ori"::Default, 'none', '');
+        AssertExecuteRefused(Step, '{"a":"b"}', 'a');
+        SetSingleMapping(Step, "Transform Operation ori"::"Regex Extract", 'b', '1');
+        AddArgMapping(Step, 20000, 'no', '@_row.r', "Transform Operation ori"::Default, 'none', '');
+        AssertExecuteRefused(Step, '{"a":"b"}', 'a');
+        SetSingleMapping(Step, "Transform Operation ori"::"Regex Extract", '(a+)+$', '');
+        AddArgMapping(Step, 20000, 'no', '@_row.r', "Transform Operation ori"::Default, 'none', '');
+        AssertExecuteRefused(Step, SourceJson(RepeatText('a', 60) + '!'), 'a');
+        // A Default on another target, and one that comes first, do not count.
+        SetSingleMapping(Step, "Transform Operation ori"::"Regex Extract", 'b', '');
+        AddArgMapping(Step, 20000, 'no', 'a', "Transform Operation ori"::Default, 'none', '');
+        AssertExecuteRefused(Step, '{"a":"x"}', 'a');
+        Lib.Cleanup(Step."Playbook Code");
+    end;
+
+    [Test]
+    procedure Scenario_465_AC3_RegexIsMatch()
+    var
+        Step: Record "Playbook Step ori";
+    begin
+        CreateTransform(Step);
+        AssertMatch(Step, '^SR-\d{5}$', 'SR-10234', true);
+        AssertMatch(Step, '^SR-\d{5}$', 'sr-10234', false);
+        AssertMatch(Step, '(?i)^sr-\d{5}$', 'SR-10234', true);
+        AssertMatch(Step, '^$', '', true);
+        AssertMatch(Step, 'x', '', false);
+        AssertMatch(Step, '(?i)ÞÓR', 'þór', true);
+        AssertMatch(Step, 'a.b', 'a' + Character(10) + 'b', false);
+        AssertMatch(Step, '(?m)^b$', 'a' + Character(10) + 'b', true);
+        // An @ is ordinary, except at the start of a pattern.
+        AssertMatch(Step, '^\w+@\w+\.is$', 'jon@example.is', true);
+        AssertMatch(Step, '[@]example', 'jon@example.is', true);
+        AssertPatternRefusals(Step, "Transform Operation ori"::"Regex Is Match");
+        Lib.Cleanup(Step."Playbook Code");
+    end;
+
+    [Test]
+    procedure Scenario_465_AC3_CheckStepUsesTheAnswer()
+    begin
+        AssertCheckRun('SR-10234', 'yes');
+        AssertCheckRun('10234', 'no');
+        AssertCheckRun('', 'no');
+    end;
+
+    [Test]
+    procedure Scenario_465_AC3_StartConditionUsesTheAnswer()
+    var
+        Step: Record "Playbook Step ori";
+        LaterStep: Record "Playbook Step ori";
+        Workspace: Codeunit "Playbook Workspace ori";
+        Token: JsonToken;
+        Initial: JsonObject;
+        Number: Text;
+    begin
+        CreateTransform(Step);
+        Step.SetRequestTemplate('{"no":"@_initial.no"}');
+        Step."Result Log Paths" := 'looksRight';
+        Step."Next Step No. (Success)" := 20;
+        Step.Modify(true);
+        AddArgMapping(Step, 10000, 'looksRight', 'no', "Transform Operation ori"::"Regex Is Match", '^SR-\d{5}$', '');
+        AddBranch(LaterStep, Step, 20, 'yes');
+        AddCondition(LaterStep, "Playbook Cond. Type ori"::Start, '10.looksRight', 'true');
+        foreach Number in 'SR-10234,10234'.Split(',') do begin
+            Clear(Initial);
+            Initial.Add('no', Number);
+            RunWith(Step."Playbook Code", Initial);
+            Assert.AreEqual(Number = 'SR-10234', Workspace.GetToken('20.branch', Token), 'Later step for ' + Number);
+        end;
+        Lib.Cleanup(Step."Playbook Code");
+        Commit();
+    end;
+
+    [Test]
+    procedure Scenario_465_AC4_RegexReplace()
+    var
+        Step: Record "Playbook Step ori";
+        Pattern: Text;
+    begin
+        Pattern := '\b(\d{2})/(\d{2})/(\d{2})\b';
+        CreateTransform(Step);
+        AssertChanged(Step, "Transform Operation ori"::"Regex Replace", Pattern, '$2.$1.$3', 'Greitt 05/20/26 í banka', 'Greitt 20.05.26 í banka');
+        AssertChanged(Step, "Transform Operation ori"::"Regex Replace", Pattern, '$2.$1.$3', 'Frá 05/20/26 til 06/21/26.', 'Frá 20.05.26 til 21.06.26.');
+        AssertChanged(Step, "Transform Operation ori"::"Regex Replace", Pattern, '$2.$1.$3', 'engin dagsetning', 'engin dagsetning');
+        AssertChanged(Step, "Transform Operation ori"::"Regex Replace", Pattern, '$2.$1.$3', '', '');
+        AssertChanged(Step, "Transform Operation ori"::"Regex Replace", '(?<n>\d+) kr', '$$${n}', '15 kr', '$15');
+        AssertChanged(Step, "Transform Operation ori"::"Regex Replace", '\s+', '', 'a ' + Character(10) + 'b', 'ab');
+        AssertChanged(Step, "Transform Operation ori"::"Regex Replace", ' at ', '@', 'jon at example', 'jon@example');
+        AssertChanged(Step, "Transform Operation ori"::"Regex Replace", 'x', '@10.r', 'x', '@10.r');
+        AssertPatternRefusals(Step, "Transform Operation ori"::"Regex Replace");
+        Lib.Cleanup(Step."Playbook Code");
+    end;
+
+    [Test]
+    procedure Scenario_465_AC5_InvoiceNumberInACheck()
+    begin
+        AssertInvoiceRun('Payment of invoice  SR-10234 , thank you', 'yes');
+        AssertInvoiceRun('Payment of invoice  SR-10235 , thank you', 'no');
+        AssertInvoiceRun('Thank you', 'no');
+    end;
+
+    [Test]
+    procedure Scenario_465_AC6_ThousandRowsThroughRunner()
+    var
+        First: Record "Playbook Step ori";
+        Step: Record "Playbook Step ori";
+        Workspace: Codeunit "Playbook Workspace ori";
+        Initial: JsonObject;
+        Row: JsonObject;
+        Rows: JsonArray;
+        Token: JsonToken;
+        RowToken: JsonToken;
+        Number: Text;
+        Index: Integer;
+    begin
+        // The time is recorded on the PR, it is not a limit.
+        for Index := 1 to 1000 do begin
+            Clear(Row);
+            Row.Add('text', '  Reikningur SR-' + Format(10000 + Index, 0, 9) + ' 05/20/26' + Character(160));
+            Rows.Add(Row);
+        end;
+        CreateTransform(First);
+        First.SetRequestTemplate('{"rows":"@_initial.rows"}');
+        First."Next Step No. (Success)" := 20;
+        First.Modify(true);
+        AddMapping(First, 10000, 'result', 'rows', "Transform Operation ori"::Copy);
+        Step := First;
+        Step."Step No." := 20;
+        Step."Iterate Source Step No." := 10;
+        Step."Iterate Array Path" := 'result';
+        Step."Stop On Item Error" := true;
+        Step."Next Step No. (Success)" := 0;
+        Step.Insert(true);
+        AddArgMapping(Step, 10000, 'trimmed', 'text', "Transform Operation ori"::Trim, '', '');
+        AddArgMapping(Step, 20000, 'word', '@_row.trimmed', "Transform Operation ori"::Substring, '1', '10');
+        AddArgMapping(Step, 30000, 'dated', '@_row.trimmed', "Transform Operation ori"::"Regex Replace", '\b(\d{2})/(\d{2})/(\d{2})\b', '$2.$1.$3');
+        AddArgMapping(Step, 40000, 'no', '@_row.dated', "Transform Operation ori"::"Regex Extract", 'SR-(\d+)', '1');
+        AddArgMapping(Step, 50000, 'odd', '@_row.no', "Transform Operation ori"::"Regex Is Match", '[13579]$', '');
+        Initial.Add('rows', Rows);
+        Commit();
+        RunWith(Step."Playbook Code", Initial);
+        Assert.IsTrue(Workspace.GetToken('20.result', Token), 'Rows');
+        Assert.AreEqual(1000, Token.AsArray().Count(), 'Every row is transformed');
+        for Index := 1 to 1000 do begin
+            Token.AsArray().Get(Index - 1, RowToken);
+            Number := Format(10000 + Index, 0, 9);
+            Assert.AreEqual('Reikningur', Member(RowToken, 'word').AsText(), 'Substring in row ' + Format(Index));
+            Assert.AreEqual('Reikningur SR-' + Number + ' 20.05.26', Member(RowToken, 'dated').AsText(), 'Replace in row ' + Format(Index));
+            Assert.AreEqual(Number, Member(RowToken, 'no').AsText(), 'Extract in row ' + Format(Index));
+            Assert.AreEqual(Index mod 2 = 1, Member(RowToken, 'odd').AsBoolean(), 'Is Match in row ' + Format(Index));
+        end;
+        Lib.Cleanup(Step."Playbook Code");
+        Commit();
+    end;
+
+    [Test]
+    procedure Scenario_465_Rule9_RefusalsAreLocalized()
+    var
+        Step: Record "Playbook Step ori";
+        PreviousLanguage: Integer;
+    begin
+        PreviousLanguage := GlobalLanguage();
+        CreateTransform(Step);
+        SetSingleMapping(Step, "Transform Operation ori"::"Regex Extract", 'x', '');
+        GlobalLanguage(1033);
+        Assert.AreEqual('Transform step 10, target r, row 0, source a: the pattern has no match, or the group took no part in it. Add a later Default mapping that reads @_row.r to allow this.',
+            AssertExecuteRefused(Step, '{"a":"SECRET"}', 'a'), 'en-US');
+        GlobalLanguage(1039);
+        Assert.AreEqual('Umbreytingarskref 10, markslóð r, röð 0, uppruni a: mynstrið á enga samsvörun eða hópurinn tók ekki þátt í henni. Bættu við síðari vörpun með aðgerðinni Sjálfgefið gildi sem les @_row.r til að leyfa þetta.',
+            AssertExecuteRefused(Step, '{"a":"SECRET"}', 'a'), 'is-IS');
+        SetSingleMapping(Step, "Transform Operation ori"::"Regex Is Match", '(a+)+$', '');
+        Assert.IsTrue(AssertExecuteRefused(Step, SourceJson(RepeatText('a', 60) + '!'), 'a').Contains('stöðvaður við tímamörkin, 1000 millisekúndur'), 'is-IS time limit');
+        GlobalLanguage(PreviousLanguage);
+        Lib.Cleanup(Step."Playbook Code");
+    end;
+
+    [Test]
+    procedure Scenario_465_ExecutesWithViewerPermissionSet()
+    var
+        Step: Record "Playbook Step ori";
+        Playbook: Record "Playbook ori";
+        LowerPermissions: Codeunit "Library - Lower Permissions";
+    begin
+        CreateTransform(Step);
+        AddArgMapping(Step, 10000, 't', 'a', "Transform Operation ori"::Trim, '', '');
+        AddArgMapping(Step, 20000, 'x', '@_row.t', "Transform Operation ori"::"Regex Extract", '(\d)(\d)', '2');
+        AddArgMapping(Step, 30000, 'm', '@_row.t', "Transform Operation ori"::"Regex Is Match", '^\d+$', '');
+        LowerPermissions.SetExactPermissionSet('BIFROST PlaybVw ori');
+        AssertOutput(Step, '{"a":" 12 "}', '{"t":"12","x":"2","m":true}');
+        // The set reads definitions only: a write proves that the lowered permissions are in force.
+        Playbook.Code := 'T465DENIED';
+        asserterror Playbook.Insert();
+        Assert.ExpectedErrorCode('DB:ClientInsertDenied');
+        LowerPermissions.SetOutsideO365Scope();
+        Lib.Cleanup(Step."Playbook Code");
+    end;
+
+    [Test]
+    procedure Scenario_465_AC8_ExportImportKeepsPatterns()
+    var
+        Step: Record "Playbook Step ori";
+        Export: Codeunit "Table JSON Export ori";
+        Import: Codeunit "Table JSON Import ori";
+        Envelope: JsonObject;
+        Pattern: Text[250];
+    begin
+        // The operations themselves are covered by Scenario_428_AC5_ExportImportKeepsNewOperations, which reads the enum.
+        Pattern := '(?i)^"þ\\\d{2}"\s<&>|' + PadStr('', 220, 'x');
+        CreateTransform(Step);
+        SetSingleMapping(Step, "Transform Operation ori"::"Regex Replace", Pattern, '$1 ${n} @');
+        Envelope := Export.ExportPlaybook(Step."Playbook Code");
+        Lib.Cleanup(Step."Playbook Code");
+        Import.ImportPlaybookFromUI(Envelope);
+        AssertArguments(Step, 10000, Pattern, '$1 ${n} @');
+        Lib.Cleanup(Step."Playbook Code");
+    end;
+
+    [Test]
+    procedure Scenario_465_RenumberKeepsPatternsAndMovesTheSource()
+    var
+        Step: Record "Playbook Step ori";
+        NextStep: Record "Playbook Step ori";
+        Mapping: Record "Playbook Transform ori";
+    begin
+        // Clarification 3: arguments are constants, only Source Path is a reference.
+        CreateTransform(Step);
+        AddMapping(Step, 10000, 'x', 'x', "Transform Operation ori"::Copy);
+        NextStep := Step;
+        NextStep."Step No." := 20;
+        NextStep.Insert(true);
+        AddArgMapping(NextStep, 10000, 'r', '@10.x', "Transform Operation ori"::"Regex Replace", '@10.x', '@10.x');
+        Step.Get(Step."Playbook Code", 10);
+        Step.Rename(Step."Playbook Code", 15);
+        AssertArguments(NextStep, 10000, '@10.x', '@10.x');
+        Mapping.Get(NextStep."Playbook Code", 20, 10000);
+        Assert.AreEqual('@15.x', Mapping."Source Path", 'The source follows its step');
+        Lib.Cleanup(Step."Playbook Code");
+    end;
+
+    local procedure TextOperations() Operations: List of [Enum "Transform Operation ori"]
+    begin
+        Operations.Add("Transform Operation ori"::Trim);
+        Operations.Add("Transform Operation ori"::"Upper Case");
+        Operations.Add("Transform Operation ori"::"Lower Case");
+        Operations.Add("Transform Operation ori"::Substring);
+        Operations.Add("Transform Operation ori"::"Regex Replace");
+        Operations.Add("Transform Operation ori"::"Regex Extract");
+        Operations.Add("Transform Operation ori"::"Regex Is Match");
+    end;
+
+    // One valid mapping for the operation.
+    local procedure SetText(Step: Record "Playbook Step ori"; Operation: Enum "Transform Operation ori")
+    begin
+        SetSingleMapping(Step, Operation, '1', '');
+    end;
+
+    local procedure AssertTextRefusals(Step: Record "Playbook Step ori")
+    var
+        ErrorText: Text;
+    begin
+        AssertExecuteRefused(Step, '{}', 'a');
+        AssertExecuteRefused(Step, '{"a":null}', 'a');
+        AssertExecuteRefused(Step, '{"a":["x"]}', 'a');
+        AssertExecuteRefused(Step, '{"a":{"x":"y"}}', 'a');
+        ErrorText := AssertExecuteRefused(Step, '{"a":1234567890.123456789}', 'a');
+        Assert.IsFalse(ErrorText.Contains('1234567890'), 'The value is not repeated: ' + ErrorText);
+    end;
+
+    local procedure AssertPatternRefusals(Step: Record "Playbook Step ori"; Operation: Enum "Transform Operation ori")
+    begin
+        AssertRefused(Step, Operation, '{"a":"x"}', '', '', 'a');
+        AssertRefused(Step, Operation, '{"a":"x"}', '(x', '', 'a');
+        AssertRefused(Step, Operation, '{"a":"x"}', '[', '', 'a');
+        AssertRefused(Step, Operation, '{"a":"x"}', '*', '', 'a');
+        // A pattern from data
+        AssertRefused(Step, Operation, '{"a":"x","p":"x"}', '@_row.p', '', 'a');
+        AssertRefused(Step, Operation, '{"a":"x"}', '@', '', 'a');
+    end;
+
+    local procedure AssertChanged(Step: Record "Playbook Step ori"; Operation: Enum "Transform Operation ori"; Argument1: Text; Argument2: Text; Value: Text; Expected: Text)
+    var
+        Input: JsonObject;
+        Output: JsonObject;
+        Response: Text;
+        ErrorText: Text;
+    begin
+        SetSingleMapping(Step, Operation, Argument1, Argument2);
+        Input.ReadFrom(SourceJson(Value));
+        Assert.IsTrue(Executor.Execute(Step, Input, Response, ErrorText), Format(Operation) + ' ' + Argument1 + ': ' + ErrorText);
+        Output.ReadFrom(Response);
+        Assert.AreEqual(Expected, Member(Output.AsToken(), 'r').AsText(), Format(Operation) + ' ' + Argument1);
+    end;
+
+    local procedure AssertMatch(Step: Record "Playbook Step ori"; Pattern: Text; Value: Text; Expected: Boolean)
+    begin
+        SetSingleMapping(Step, "Transform Operation ori"::"Regex Is Match", Pattern, '');
+        // A JSON Boolean, not a text
+        AssertOutput(Step, SourceJson(Value), '{"r":' + Format(Expected, 0, 9) + '}');
+    end;
+
+    local procedure InvalidPositions() Positions: List of [Text]
+    begin
+        Positions.Add('');
+        Positions.Add('0');
+        Positions.Add('-1');
+        Positions.Add('+1');
+        Positions.Add('1.5');
+        Positions.Add('1.0');
+        Positions.Add('1,0');
+        Positions.Add(' 1');
+        Positions.Add('x');
+        Positions.Add('@10.x');
+        Positions.Add('99999999999');
+    end;
+
+    // Step 10 is a Check that asks whether the number looks right; step 20 follows a yes and step 30 a no.
+    local procedure AssertCheckRun(Number: Text; Expected: Text)
+    var
+        Step: Record "Playbook Step ori";
+        Initial: JsonObject;
+    begin
+        CreateCheck(Step, '{"no":"@_initial.no"}');
+        AddArgMapping(Step, 10000, 'looksRight', 'no', "Transform Operation ori"::"Regex Is Match", '^SR-\d{5}$', '');
+        AddCondition(Step, "Playbook Cond. Type ori"::Success, 'looksRight', 'true');
+        Initial.Add('no', Number);
+        AssertBranch(Step, Initial, Expected);
+    end;
+
+    // The mappings of the help example.
+    local procedure AssertInvoiceRun(Description: Text; Expected: Text)
+    var
+        Step: Record "Playbook Step ori";
+        Initial: JsonObject;
+    begin
+        CreateCheck(Step, '{"description":"@_initial.description"}');
+        AddArgMapping(Step, 10000, 'found', 'description', "Transform Operation ori"::"Regex Extract", '(?i)invoice([^,]*)', '1');
+        AddArgMapping(Step, 20000, 'text', '@_row.found', "Transform Operation ori"::Default, '', '');
+        AddArgMapping(Step, 30000, 'invoiceNo', '@_row.text', "Transform Operation ori"::Trim, '', '');
+        AddCondition(Step, "Playbook Cond. Type ori"::Success, 'invoiceNo', 'SR-10234');
+        Initial.Add('description', Description);
+        AssertBranch(Step, Initial, Expected);
+    end;
+
+    local procedure CreateCheck(var Step: Record "Playbook Step ori"; RequestTemplate: Text)
+    var
+        BranchStep: Record "Playbook Step ori";
+    begin
+        CreateTransform(Step);
+        Step.SetRequestTemplate(RequestTemplate);
+        Step."Step Type" := Step."Step Type"::Check;
+        Step."Next Step No. (Success)" := 20;
+        Step."Next Step No. (Failure)" := 30;
+        Step.Modify(true);
+        AddBranch(BranchStep, Step, 20, 'yes');
+        AddBranch(BranchStep, Step, 30, 'no');
+    end;
+
+    local procedure AddBranch(var BranchStep: Record "Playbook Step ori"; Step: Record "Playbook Step ori"; StepNo: Integer; Answer: Text[250])
+    begin
+        BranchStep.Init();
+        BranchStep."Playbook Code" := Step."Playbook Code";
+        BranchStep."Step No." := StepNo;
+        BranchStep."Step Kind" := BranchStep."Step Kind"::Transform;
+        BranchStep."Result Log Paths" := 'branch';
+        BranchStep.Insert(true);
+        AddArgMapping(BranchStep, 10000, 'branch', '', "Transform Operation ori"::Constant, Answer, '');
+    end;
+
+    local procedure AddCondition(Step: Record "Playbook Step ori"; ConditionType: Enum "Playbook Cond. Type ori"; Path: Text[250]; ConditionValue: Text[250])
+    var
+        Condition: Record "Playbook Condition ori";
+    begin
+        Condition.Init();
+        Condition."Playbook Code" := Step."Playbook Code";
+        Condition."Step No." := Step."Step No.";
+        Condition."Condition Type" := ConditionType;
+        Condition."Group No." := 1;
+        Condition."Line No." := 10000;
+        Condition.Path := Path;
+        Condition.Operator := "Playbook Cond. Operator ori"::Equals;
+        Condition.Value := ConditionValue;
+        Condition.Insert(true);
+    end;
+
+    local procedure AssertBranch(Step: Record "Playbook Step ori"; Initial: JsonObject; Expected: Text)
+    var
+        Workspace: Codeunit "Playbook Workspace ori";
+        Token: JsonToken;
+        InitialText: Text;
+    begin
+        Initial.WriteTo(InitialText);
+        RunWith(Step."Playbook Code", Initial);
+        Assert.AreEqual(Expected = 'yes', Workspace.GetToken('20.branch', Token), 'Yes branch for ' + InitialText);
+        Assert.AreEqual(Expected = 'no', Workspace.GetToken('30.branch', Token), 'No branch for ' + InitialText);
+        Lib.Cleanup(Step."Playbook Code");
+        Commit();
+    end;
+
     local procedure AssertArguments(Step: Record "Playbook Step ori"; LineNo: Integer; Argument1: Text; Argument2: Text)
     var
         Mapping: Record "Playbook Transform ori";
