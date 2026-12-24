@@ -172,7 +172,7 @@ page 10035613 "Copy Table Mapping Card ori"
         {
             action(CopyTableData)
             {
-                Caption = 'Copy Table Data', Comment = 'is-IS=Afrita töfluggögn';
+                Caption = 'Copy Table Data', Comment = 'is-IS=Afrita töflugögn';
                 Image = Import;
                 ToolTip = 'Copy data from the source table to the destination table.', Comment = 'is-IS=Afrita gögn frá upprunastað til viðtökustaðar.';
 

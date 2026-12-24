@@ -103,7 +103,7 @@ page 10035612 "Copy Tables Mapping ori"
         {
             action(CopyTableData)
             {
-                Caption = 'Copy Table Data', Comment = 'is-IS=Afrita töfluggögn';
+                Caption = 'Copy Table Data', Comment = 'is-IS=Afrita töflugögn';
                 Image = Import;
                 Scope = Repeater;
                 ToolTip = 'Copy data from the source table to the destination table.', Comment = 'is-IS=Afrita gögn frá upprunastað til viðtökustaðar.';

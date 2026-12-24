@@ -1,5 +1,8 @@
 # Changelog
 
+## Unreleased — #472 (Icelandic captions)
+- is-IS: reiturinn Step Kind heitir nú „Gerð skrefs“ (Step Type heitir áfram „Tegund skrefs“), aðgerðin „Afrita töflugögn“ er leiðrétt og vikudagar eru ritaðir „mánudögum“ o.s.frv. English captions are unchanged; no new object IDs.
+
 ## Unreleased — #465 (Playbook Transform: trim, cut and match text)
 - `Transform Operation ori`: new values 25 Trim, 26 Upper Case, 27 Lower Case, 28 Substring, 29 Regex Replace, 30 Regex Extract and 31 Regex Is Match. New codeunit 10035509 `Transform Text ori` (internal); no new fields. Existing playbooks, exports and imports are unchanged, and Copy Plan refuses the new operations.
 - Substring: start in Argument 1, optional length in Argument 2. The Regex operations have a .NET pattern in Argument 1, and the replacement or an optional group in Argument 2. Regex Is Match returns true or false.
