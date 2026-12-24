@@ -19,8 +19,8 @@ table 10035499 "Playbook Event ori"
     {
         field(1; "Code"; Code[20])
         {
-            Caption = 'Code', Comment = 'is-IS=Kóti';
-            ToolTip = 'Specifies the code of the line.', Comment = 'is-IS=Tilgreinir kóta línunnar.';
+            Caption = 'Code', Comment = 'is-IS=Kóði';
+            ToolTip = 'Specifies the code of the line.', Comment = 'is-IS=Tilgreinir kóða línunnar.';
             NotBlank = true;
         }
         field(2; Description; Text[100])

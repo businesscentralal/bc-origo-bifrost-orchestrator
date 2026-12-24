@@ -21,17 +21,13 @@ codeunit 10035503 "Playbook Event Listener ori"
     var
         Line: Record "Playbook Event ori";
         TempLine: Record "Playbook Event ori" temporary;
-        GenJnlPostPreview: Codeunit "Gen. Jnl.-Post Preview";
         SyncLines: List of [Code[20]];
         AsyncLines: List of [Code[20]];
         Requests: Dictionary of [Code[20], Text];
         SyncErrors: List of [Text];
         LineCode: Code[20];
     begin
-        if MainRecord.Number() <> 0 then
-            if MainRecord.IsTemporary() and GenJnlPostPreview.IsActive() then
-                exit;
-        if GenJnlPostPreview.IsActive() then
+        if IsPostingPreview() then
             exit;
         Line.SetCurrentKey("Event Type", Enabled);
         Line.SetRange("Event Type", EventType);
@@ -60,6 +56,24 @@ codeunit 10035503 "Playbook Event Listener ori"
                 Handled := true;
         end;
         NotifyErrors(SyncErrors);
+    end;
+
+    /// <summary>A preview runs codeunit 19 itself, so a user who may not execute it is not in one; the event must not stop that user.</summary>
+    local procedure IsPostingPreview(): Boolean
+    var
+        Active: Boolean;
+    begin
+        if not TryGetPostingPreview(Active) then
+            exit(false);
+        exit(Active);
+    end;
+
+    [TryFunction]
+    local procedure TryGetPostingPreview(var Active: Boolean)
+    var
+        GenJnlPostPreview: Codeunit "Gen. Jnl.-Post Preview";
+    begin
+        Active := GenJnlPostPreview.IsActive();
     end;
 
     local procedure Prepare(Line: Record "Playbook Event ori"; MainRecord: RecordRef; Values: JsonObject; var SyncLines: List of [Code[20]]; var AsyncLines: List of [Code[20]]; var Requests: Dictionary of [Code[20], Text])

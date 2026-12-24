@@ -1637,14 +1637,14 @@
         </trans-unit>
         <trans-unit id="Table 725330679 - Field 3004954119 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
           <source>Specifies the code of the line.</source>
-          <target>Tilgreinir kóta línunnar.</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=Tilgreinir kóta línunnar.</note>
+          <target>Tilgreinir kóða línunnar.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Tilgreinir kóða línunnar.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Table Playbook Event ori - Field Code - Property ToolTip</note>
         </trans-unit>
         <trans-unit id="Table 725330679 - Field 3004954119 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
           <source>Code</source>
-          <target>Kóti</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=Kóti</note>
+          <target>Kóði</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Kóði</note>
           <note from="Xliff Generator" annotates="general" priority="3">Table Playbook Event ori - Field Code - Property Caption</note>
         </trans-unit>
         <trans-unit id="Table 725330679 - Field 3809367978 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">

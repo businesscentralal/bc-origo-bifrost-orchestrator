@@ -1,5 +1,6 @@
 namespace Origo.Bifrost.Orchestrator.Test;
 
+using Microsoft.Finance.GeneralLedger.Preview;
 using Microsoft.Sales.Customer;
 using Origo.Bifrost;
 using Origo.Bifrost.Orchestrator;
@@ -24,6 +25,7 @@ codeunit 96414 "Enqueue Playbook Tests" implements "Bifrost Event ori", "Bifrost
         LastSkipReason: Text;
         DenyTasks: Boolean;
         NoGui: Boolean;
+        InPreview: Boolean;
         LastSkipError: Text;
 
     [Test]
@@ -717,18 +719,48 @@ codeunit 96414 "Enqueue Playbook Tests" implements "Bifrost Event ori", "Bifrost
     [TestPermissions(TestPermissions::Restrictive)]
     procedure EventAC5_UserWithoutJobRightsStartsNothingAndIsNotStopped()
     var
+        JobQueueEntry: Record "Job Queue Entry";
         LowerPermissions: Codeunit "Library - Lower Permissions";
+        Raiser: Codeunit "Enqueue Playbook Tests";
+        CouldQueue: Boolean;
     begin
+        // The library ignores every call until it is started, and not every test runner starts it.
+        LowerPermissions.StartLoggingNAVPermissions();
         LowerPermissions.SetOutsideO365Scope();
         ResetEvents();
         NewPlaybook('EVTP1', false);
         NewLine('RIGHTS', AsyncEvent(), 'EVTP1');
+        BindSubscription(Raiser);
         LowerPermissions.SetExactPermissionSet('BIFROST EventAdm ori');
+        CouldQueue := JobQueueEntry.HasRequiredPermissions();
 
         RaiseCustomer(AsyncEvent(), 0);
 
         LowerPermissions.SetOutsideO365Scope();
+        LowerPermissions.StopLoggingNAVPermissions();
+        UnbindSubscription(Raiser);
+        Assert.IsFalse(CouldQueue, 'The rights are lowered while the event is raised');
         Assert.AreEqual(0, CountEntries('RIGHTS'), 'Nothing starts without job queue rights');
+        Assert.AreEqual('the user may not start background jobs', Raiser.SkipReason(), 'Telemetry says why');
+        ResetEvents();
+    end;
+
+    [Test]
+    procedure EventAC5_PostingPreviewStartsNothing()
+    var
+        Raiser: Codeunit "Enqueue Playbook Tests";
+    begin
+        ResetEvents();
+        NewPlaybook('EVTP1', false);
+        NewLine('PREVIEW', AsyncEvent(), 'EVTP1');
+        Raiser.SetPreview(true);
+        BindSubscription(Raiser);
+        RaiseCustomer(AsyncEvent(), 0);
+        Assert.AreEqual(0, CountEntries('PREVIEW'), 'A posting preview starts nothing');
+        Raiser.SetPreview(false);
+        RaiseCustomer(AsyncEvent(), 0);
+        UnbindSubscription(Raiser);
+        Assert.AreEqual(1, CountEntries('PREVIEW'), 'The same event starts it outside a preview');
         ResetEvents();
     end;
 
@@ -958,6 +990,18 @@ codeunit 96414 "Enqueue Playbook Tests" implements "Bifrost Event ori", "Bifrost
     procedure SetDenyTasks(NewDenyTasks: Boolean)
     begin
         DenyTasks := NewDenyTasks;
+    end;
+
+    procedure SetPreview(NewPreview: Boolean)
+    begin
+        InPreview := NewPreview;
+    end;
+
+    [EventSubscriber(ObjectType::Codeunit, Codeunit::"Gen. Jnl.-Post Preview", OnAfterIsActive, '', false, false)]
+    local procedure SimulatePreview(var Result: Boolean)
+    begin
+        if InPreview then
+            Result := true;
     end;
 
     procedure SetNoGui(NewNoGui: Boolean)
