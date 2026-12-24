@@ -31,6 +31,7 @@ codeunit 96414 "Enqueue Playbook Tests" implements "Bifrost Event ori", "Bifrost
         RaiseType: Enum "Bifrost Event Type ori";
         LastSkipReason: Text;
         DenyTasks: Boolean;
+        OtherAppHandles: Boolean;
         NoGui: Boolean;
         InPreview: Boolean;
         RefuseEnqueue: Boolean;
@@ -2487,6 +2488,8 @@ codeunit 96414 "Enqueue Playbook Tests" implements "Bifrost Event ori", "Bifrost
         Playbook: Record "Playbook ori";
         PlaybookStep: Record "Playbook Step ori";
         Condition: Record "Playbook Condition ori";
+        WebhookSetup: Record "Webhook Event Setup ori";
+        Mapping: Record "Playbook Transform ori";
     begin
         if not MockBound then begin
             JobMock.SetDoNotHandleCodeunitJobQueueEnqueueEvent(true);
@@ -2503,12 +2506,15 @@ codeunit 96414 "Enqueue Playbook Tests" implements "Bifrost Event ori", "Bifrost
             until JobQueueEntry.Next() = 0;
         Line.DeleteAll(false);
         Param.DeleteAll(false);
+        WebhookSetup.DeleteAll(false);
         Instance.SetFilter("Playbook Code", 'EVT*');
         Instance.DeleteAll(true);
         PlaybookStep.SetFilter("Playbook Code", 'EVT*');
         PlaybookStep.DeleteAll(false);
         Condition.SetFilter("Playbook Code", 'EVT*');
         Condition.DeleteAll(false);
+        Mapping.SetFilter("Playbook Code", 'EVT*');
+        Mapping.DeleteAll(false);
         Playbook.SetFilter(Code, 'EVT*');
         Playbook.DeleteAll(false);
         Commit();
@@ -2628,5 +2634,650 @@ codeunit 96414 "Enqueue Playbook Tests" implements "Bifrost Event ori", "Bifrost
     begin
         Instance.SetRange("Event Setup Code", LineCode);
         exit(Instance.Count());
+    end;
+
+    [Test]
+    procedure WebhookAC1_EveryKindOfBodyReachesThePlaybook()
+    var
+        Data: JsonObject;
+        Object: JsonObject;
+        List: JsonArray;
+        XmlTok: Label '<?xml version="1.0"?>\<order> <no>1001</no> <name>Þórður Ægisson</name></order>', Locked = true;
+        BrokenXmlTok: Label '<order><no>1001</order', Locked = true;
+        PlainTok: Label '  Sending staðfest: ÁÉÍÓÚÝÞÆÖ  ', Locked = true;
+        JsonLikeTok: Label '{"no":"1001"}', Locked = true;
+        DateLikeTok: Label '2026-01-02T10:00:00+02:00', Locked = true;
+        Text: Text;
+        Token: JsonToken;
+    begin
+        // [SCENARIO #441 AC1] A JSON body arrives as JSON; every other body arrives as unchanged text
+        ResetEvents();
+        NewPlaybook('EVTP1', false);
+        NewLine('HOOK', WebhookEvent(), 'EVTP1');
+
+        Object.Add('no', 'Þ-1001');
+        Object.Add('when', DateLikeTok);
+        Data.Add('body', Object);
+        Token := ReceivedBody(Data);
+        Assert.IsTrue(Token.IsObject(), 'An object stays an object');
+        Assert.AreEqual('Þ-1001', PropertyText(Token.AsObject(), 'no'), 'Icelandic letters in an object');
+        Assert.AreEqual(DateLikeTok, PropertyText(Token.AsObject(), 'when'), 'A date text in an object is kept');
+
+        List.Add('a');
+        List.Add('ö');
+        Clear(Data);
+        Data.Add('body', List);
+        Token := ReceivedBody(Data);
+        Assert.IsTrue(Token.IsArray(), 'A list stays a list');
+        Assert.AreEqual(2, Token.AsArray().Count(), 'Both entries');
+
+        foreach Text in TextBodies(XmlTok.Replace('\', CrLf()), BrokenXmlTok, PlainTok, JsonLikeTok, DateLikeTok, '') do begin
+            Clear(Data);
+            Data.Add('body', Text);
+            Token := ReceivedBody(Data);
+            Assert.IsTrue(Token.IsValue(), 'A text stays a text: ' + Text);
+            Assert.AreEqual(Text, Token.AsValue().AsText(), 'The text is unchanged');
+        end;
+
+        Clear(Data);
+        Token := ReceivedBody(Data);
+        Assert.IsTrue(Token.AsValue().IsNull(), 'No body gives null');
+
+        Data.ReadFrom('{"body":null}');
+        Token := ReceivedBody(Data);
+        Assert.IsTrue(Token.AsValue().IsNull(), 'A null body gives null');
+
+        Data.ReadFrom('{"body":5}');
+        Token := ReceivedBody(Data);
+        Assert.AreEqual('5', Token.AsValue().AsText(), 'A number arrives as its JSON text');
+
+        Clear(Data);
+        Data.Add('body', true);
+        Token := ReceivedBody(Data);
+        Assert.AreEqual('true', Token.AsValue().AsText(), 'True arrives as its JSON text');
+        ResetEvents();
+    end;
+
+    [Test]
+    procedure WebhookAC1_HeadersThatCarryKeysAreLeftOut()
+    var
+        Request: JsonObject;
+        Data: JsonObject;
+        Headers: JsonObject;
+        Name: Text;
+        Token: JsonToken;
+        SecretTok: Label 'SECRET-VALUE', Locked = true;
+    begin
+        // [SCENARIO #441 item 7] Headers with keys or cookies are left out in any casing; the rest is passed on
+        ResetEvents();
+        NewPlaybook('EVTP1', false);
+        NewLine('HOOK', WebhookEvent(), 'EVTP1');
+        foreach Name in SecretHeaderNames() do
+            Headers.Add(Name, SecretTok);
+        Headers.Add('X-Delivery-Id', 'd-1');
+        Headers.Add('x-signature', 'sig');
+        Data.Add('headers', Headers);
+
+        Request := ReceivedRequest('erp/example', 'order.created', Data);
+        Request.SelectToken('data.headers', Token);
+        Assert.AreEqual(2, Token.AsObject().Keys().Count(), 'Only the other headers are left');
+        Assert.AreEqual('d-1', PropertyText(Token.AsObject(), 'X-Delivery-Id'), 'A delivery id reaches the playbook as it is');
+        Request.WriteTo(Name);
+        Assert.IsFalse(Name.Contains(SecretTok), 'No key anywhere in the request');
+        Assert.IsTrue(Request.SelectToken('data.source', Token), 'source');
+        Assert.AreEqual('erp/example', Token.AsValue().AsText(), 'source');
+        Assert.IsTrue(Request.SelectToken('data.type', Token), 'type');
+        Assert.AreEqual('order.created', Token.AsValue().AsText(), 'type');
+
+        // [THEN] Headers that are not an object cannot be checked and are passed on empty
+        Data.ReadFrom('{"headers":["authorization","SECRET-VALUE"]}');
+        Request := ReceivedRequest('', '', Data);
+        Request.SelectToken('data.headers', Token);
+        Assert.AreEqual(0, Token.AsObject().Keys().Count(), 'An empty object');
+        Request.SelectToken('data.source', Token);
+        Assert.AreEqual('webhook/inbound', Token.AsValue().AsText(), 'No source');
+        Request.SelectToken('data.type', Token);
+        Assert.AreEqual('', Token.AsValue().AsText(), 'No type');
+        ResetEvents();
+    end;
+
+    [Test]
+    procedure WebhookAC2_JsonAndXmlBodiesStartAPlaybookAtOnceAndInTheBackground()
+    var
+        Data: JsonObject;
+        Body: JsonObject;
+        Response: JsonObject;
+    begin
+        // [SCENARIO #441 AC2] JSON and XML start a playbook, Sync and Async; parameters point into the JSON body
+        ResetEvents();
+        NewTransformPlaybook('EVTJSON', '@_initial.parameters.orderNo', 'copied', "Transform Operation ori"::Copy, 'copied', 'A-1');
+        NewTransformPlaybook('EVTXML', '@_initial.data.body', 'doc', "Transform Operation ori"::"Parse XML", 'doc.order.no', '1001');
+        NewLine('JSONNOW', WebhookEvent(), 'EVTJSON');
+        NewLine('JSONLATER', WebhookEvent(), 'EVTJSON');
+        NewLine('XMLNOW', WebhookEvent(), 'EVTXML');
+        NewLine('XMLLATER', WebhookEvent(), 'EVTXML');
+        AddParameter('JSONNOW', 'orderNo', "Playbook Event Param ori"::FromEvent, '@data.body.order.no');
+        AddParameter('JSONLATER', 'orderNo', "Playbook Event Param ori"::FromEvent, '@data.body.order.no');
+        SetSync('JSONNOW');
+        SetSync('XMLNOW');
+        Enable('JSONLATER');
+        SetWebhookFilters('JSONNOW', 'json', '');
+        SetWebhookFilters('JSONLATER', 'json', '');
+        SetWebhookFilters('XMLNOW', 'xml', '');
+        SetWebhookFilters('XMLLATER', 'xml', '');
+
+        Body.ReadFrom('{"order":{"no":"A-1"}}');
+        Data.Add('body', Body);
+        Response := CallWebhook('json', 'order', Data);
+        AssertAnswer(Response, true);
+        Clear(Data);
+        Data.Add('body', '<order><no>1001</no></order>');
+        Response := CallWebhook('xml', 'order', Data);
+        AssertAnswer(Response, true);
+
+        AssertRunCompleted('JSONNOW');
+        AssertRunCompleted('XMLNOW');
+        RunQueued('JSONLATER');
+        AssertRunCompleted('JSONLATER');
+        RunQueued('XMLLATER');
+        AssertRunCompleted('XMLLATER');
+        ResetEvents();
+    end;
+
+    [Test]
+    procedure WebhookAC3_HandledIsSetByALineAndNeverCleared()
+    var
+        Data: JsonObject;
+    begin
+        // [SCENARIO #441 AC3] handled with another app's subscriber, with a line, with both and with none
+        ResetEvents();
+        AssertAnswer(CallWebhook('erp', 'a', Data), false);
+        Watcher.SetOtherAppHandles(true);
+        AssertAnswer(CallWebhook('erp', 'a', Data), true);
+        Watcher.SetOtherAppHandles(false);
+
+        NewPlaybook('EVTP1', false);
+        NewLine('BLANK', WebhookEvent(), 'EVTP1');
+        AssertAnswer(CallWebhook('erp', 'a', Data), true);
+        Assert.AreEqual(1, CountEntries('BLANK'), 'The line is queued');
+
+        // [THEN] The lines run also when another app has handled the webhook, and handled stays true
+        Watcher.SetOtherAppHandles(true);
+        AssertAnswer(CallWebhook('erp', 'a', Data), true);
+        Assert.AreEqual(2, CountEntries('BLANK'), 'The line also runs');
+        Watcher.SetOtherAppHandles(false);
+
+        // [THEN] Overlapping lines all run
+        NewLine('ERP', WebhookEvent(), 'EVTP1');
+        SetWebhookFilters('ERP', 'erp', '');
+        AssertAnswer(CallWebhook('erp', 'a', Data), true);
+        Assert.AreEqual(3, CountEntries('BLANK'), 'The blank line');
+        Assert.AreEqual(1, CountEntries('ERP'), 'The specific line');
+
+        // [THEN] A line that cannot start leaves handled alone
+        Watcher.SetDenyTasks(true);
+        AssertAnswer(CallWebhook('erp', 'a', Data), false);
+        Watcher.SetOtherAppHandles(true);
+        AssertAnswer(CallWebhook('erp', 'a', Data), true);
+        Watcher.SetOtherAppHandles(false);
+        Watcher.SetDenyTasks(false);
+        ResetEvents();
+    end;
+
+    [Test]
+    procedure WebhookAC3_AFailedRunAtOnceIsHandledAndKeptOutOfTelemetry()
+    var
+        Data: JsonObject;
+    begin
+        // [SCENARIO #441 AC3, item 7] The answer stays Success; the error text, which can quote the webhook, is not logged
+        ResetEvents();
+        NewTransformPlaybook('EVTXML', '@_initial.data.body', 'doc', "Transform Operation ori"::"Parse XML", 'doc.order.no', '1001');
+        NewLine('XMLNOW', WebhookEvent(), 'EVTXML');
+        SetSync('XMLNOW');
+        Watcher.SetNoGui(true);
+        Data.Add('body', '<order><SECRET-VALUE');
+
+        AssertAnswer(CallWebhook('xml', 'order', Data), true);
+
+        Assert.AreEqual(1, CountRuns('XMLNOW'), 'The run was made');
+        Assert.IsTrue(Watcher.SkipReason().StartsWith('run failed'), Watcher.SkipReason());
+        Assert.AreEqual('', Watcher.SkipError(), 'No error text in telemetry');
+        Watcher.SetNoGui(false);
+        ResetEvents();
+    end;
+
+    [Test]
+    procedure WebhookAC3_AnOpenChangeQueuesARunThatWouldRunAtOnce()
+    var
+        Line: Record "Playbook Event ori";
+        Data: JsonObject;
+    begin
+        // [SCENARIO #441 item 6] A normal call runs at once; a call with an open write transaction is queued and handled
+        ResetEvents();
+        NewPlaybook('EVTP1', false);
+        NewLine('HOOK', WebhookEvent(), 'EVTP1');
+        SetSync('HOOK');
+
+        AssertAnswer(CallWebhook('erp', 'a', Data), true);
+        Assert.AreEqual(1, CountRuns('HOOK'), 'Runs at once');
+        Assert.AreEqual(0, CountEntries('HOOK'), 'No job');
+
+        Commit();
+        Line.Get('HOOK');
+        Line.Description := 'Open change';
+        Line.Modify(false);
+        AssertAnswer(CallWebhookInTransaction('erp', 'a', Data), true);
+        Assert.AreEqual(1, CountEntries('HOOK'), 'Queued instead');
+        ResetEvents();
+    end;
+
+    [Test]
+    procedure WebhookAC4_SourceAndTypeFiltersChooseTheLine()
+    var
+        Data: JsonObject;
+    begin
+        // [SCENARIO #441 AC4] Only the matching line runs; blank source and type match all
+        ResetEvents();
+        NewPlaybook('EVTP1', false);
+        NewLine('ALL', WebhookEvent(), 'EVTP1');
+        NewLine('SCALE', WebhookEvent(), 'EVTP1');
+        NewLine('SHOP', WebhookEvent(), 'EVTP1');
+        NewLine('NOTYPE', WebhookEvent(), 'EVTP1');
+        SetWebhookFilters('SCALE', 'scale/*', 'shipment.*');
+        SetWebhookFilters('SHOP', '@SHOP', '');
+        SetWebhookFilters('NOTYPE', '', '''''');
+
+        AssertMatched('scale/v23', 'shipment.confirmed', 'ALL,SCALE');
+        AssertMatched('scale/v23', 'receipt.confirmed', 'ALL');
+        AssertMatched('Scale/v23', 'shipment.confirmed', 'ALL');
+        AssertMatched('Shop', 'order', 'ALL,SHOP');
+        AssertMatched('erp', '', 'ALL,NOTYPE');
+        // [THEN] Filter characters in a webhook are plain characters
+        AssertMatched('scale/*|shop', 'shipment.&()<>..', 'ALL,SCALE');
+        AssertMatched('*', '''''', 'ALL');
+        AssertAnswer(CallWebhook('erp', 'a', Data), true);
+        ResetEvents();
+    end;
+
+    [Test]
+    procedure WebhookAC4_WrongSettingsAreRefused()
+    var
+        Setup: Record "Webhook Event Setup ori";
+        Settings: JsonObject;
+        EventSetup: Interface "Bifrost Event Setup ori";
+    begin
+        // [SCENARIO #441 AC4] An invalid filter, an unknown setting, a value that is no text and a too long one
+        ResetEvents();
+        NewPlaybook('EVTP1', false);
+        NewLine('HOOK', WebhookEvent(), 'EVTP1');
+        EventSetup := WebhookEvent();
+
+        Setup.Code := 'HOOK';
+        asserterror Setup.Validate("Source Filter", '((');
+        Assert.ExpectedError('((');
+        asserterror Setup.Validate("Type Filter", '..&&');
+        Assert.ExpectedError('..&&');
+
+        Settings.ReadFrom('{"source":"(("}');
+        asserterror EventSetup.SetSettings('HOOK', Settings);
+        Assert.ExpectedError('((');
+        Settings.ReadFrom('{"body":"x"}');
+        asserterror EventSetup.SetSettings('HOOK', Settings);
+        Assert.ExpectedError('body');
+        Settings.ReadFrom('{"type":5}');
+        asserterror EventSetup.SetSettings('HOOK', Settings);
+        Assert.ExpectedError('type');
+        Settings.ReadFrom('{"source":null}');
+        asserterror EventSetup.SetSettings('HOOK', Settings);
+        Assert.ExpectedError('source');
+        Clear(Settings);
+        Settings.Add('source', PadStr('', 251, 'a'));
+        asserterror EventSetup.SetSettings('HOOK', Settings);
+        Assert.ExpectedError('source');
+        ResetEvents();
+    end;
+
+    [Test]
+    procedure WebhookAC5_WithoutAnEnabledLineTheAnswerIsAsBefore()
+    var
+        Line: Record "Playbook Event ori";
+        Response: JsonObject;
+        Data: JsonObject;
+        Answer: Text;
+    begin
+        // [SCENARIO #441 AC5]
+        ResetEvents();
+        Data.ReadFrom('{"headers":{"a":"b"},"body":{"c":1}}');
+        Response := CallWebhook('erp', 'a', Data);
+        Response.WriteTo(Answer);
+        Assert.AreEqual('{"status":"Success","acknowledged":true,"handled":false}', Answer, 'Without a line');
+
+        NewPlaybook('EVTP1', false);
+        NewLine('HOOK', WebhookEvent(), 'EVTP1');
+        Line.Get('HOOK');
+        Line.Validate(Enabled, false);
+        Line.Modify(true);
+        Response := CallWebhook('erp', 'a', Data);
+        Response.WriteTo(Answer);
+        Assert.AreEqual('{"status":"Success","acknowledged":true,"handled":false}', Answer, 'With a line turned off');
+        Assert.AreEqual(0, CountEntries('HOOK') + CountRuns('HOOK'), 'Nothing starts');
+        ResetEvents();
+    end;
+
+    [Test]
+    procedure WebhookAC6_TheSettingsFollowTheLine()
+    var
+        Line: Record "Playbook Event ori";
+        Setup: Record "Webhook Event Setup ori";
+        Settings: JsonObject;
+        EventSetup: Interface "Bifrost Event Setup ori";
+        NoneSummary: Text;
+    begin
+        // [SCENARIO #441 AC6, clarification 7] Rename moves them, a new event or deleting the line removes them
+        ResetEvents();
+        NewPlaybook('EVTP1', false);
+        NewLine('HOOK', WebhookEvent(), 'EVTP1');
+        EventSetup := WebhookEvent();
+        Assert.IsTrue(EventSetup.HasSetupPage('HOOK'), 'The event has a setup page');
+        NoneSummary := EventSetup.GetSummary('HOOK');
+        Assert.AreNotEqual('', NoneSummary, 'The summary says that the line takes every webhook');
+
+        SetWebhookFilters('HOOK', 'erp', 'order');
+        Assert.IsTrue(EventSetup.GetSummary('HOOK').Contains('erp'), 'The summary shows the source');
+        Assert.IsTrue(EventSetup.GetSummary('HOOK').Contains('order'), 'The summary shows the type');
+        EventSetup.GetSettings('HOOK', Settings);
+        Assert.AreEqual('erp', PropertyText(Settings, 'source'), 'source is read back');
+        Assert.AreEqual('order', PropertyText(Settings, 'type'), 'type is read back');
+
+        // [THEN] A change of the settings turns the line off; saving the same values does not
+        Enable('HOOK');
+        EventSetup.SetSettings('HOOK', Settings);
+        Line.Get('HOOK');
+        Assert.IsTrue(Line.Enabled, 'Unchanged settings keep the line on');
+        Clear(Settings);
+        Settings.Add('type', 'invoice');
+        EventSetup.SetSettings('HOOK', Settings);
+        Line.Get('HOOK');
+        Assert.IsFalse(Line.Enabled, 'Changed settings turn the line off');
+        Setup.Get('HOOK');
+        Assert.AreEqual('erp', Setup."Source Filter", 'A setting that is left out is kept');
+        Enable('HOOK');
+        Setup.Get('HOOK');
+        Setup.Validate("Source Filter", '');
+        Setup.Modify(true);
+        Line.Get('HOOK');
+        Assert.IsFalse(Line.Enabled, 'A change on the page turns the line off');
+
+        // [THEN] Rename
+        Line.Rename('HOOK2');
+        Assert.IsFalse(Setup.Get('HOOK'), 'Nothing is left under the old code');
+        Assert.IsTrue(Setup.Get('HOOK2'), 'The settings have the new code');
+        Assert.AreEqual('invoice', Setup."Type Filter", 'with their values');
+
+        // [THEN] A new event removes them when the line is saved, not before
+        Line.Get('HOOK2');
+        Line.Validate("Event Type", AsyncEvent());
+        Assert.IsTrue(Setup.Get('HOOK2'), 'An edit that is not saved loses nothing');
+        Line.Modify(true);
+        Assert.IsFalse(Setup.Get('HOOK2'), 'Saved with another event');
+
+        // [THEN] Deleting the line
+        Line.Validate("Event Type", WebhookEvent());
+        Line.Modify(true);
+        Assert.AreEqual(NoneSummary, EventSetup.GetSummary('HOOK2'), 'No settings record');
+        SetWebhookFilters('HOOK2', 'erp', '');
+        Line.Get('HOOK2');
+        Line.Delete(true);
+        Assert.IsFalse(Setup.Get('HOOK2'), 'Deleted with the line');
+        ResetEvents();
+    end;
+
+    [Test]
+    procedure WebhookAC7_TheEventDescribesItsValuesAndAnExample()
+    var
+        Line: Record "Playbook Event ori";
+        EventMgt: Codeunit "Playbook Event Mgt ori";
+        MainRecord: RecordRef;
+        BifrostEvent: Interface "Bifrost Event ori";
+        Definitions: JsonArray;
+        Values: JsonObject;
+        Request: JsonObject;
+        Token: JsonToken;
+    begin
+        // [SCENARIO #441 item 4] Values source, type, headers, body; no table; a fixed invented example
+        ResetEvents();
+        NewPlaybook('EVTP1', false);
+        NewLine('HOOK', WebhookEvent(), 'EVTP1');
+        BifrostEvent := WebhookEvent();
+        Assert.AreEqual(0, BifrostEvent.GetMainTableId('HOOK'), 'No table');
+        Assert.IsTrue(BifrostEvent.IsSyncAllowed('HOOK'), 'May run at once');
+        BifrostEvent.GetValueDefinitions('HOOK', Definitions);
+        Assert.AreEqual(4, Definitions.Count(), 'Four values');
+        Assert.IsTrue(BifrostEvent.GetSample('HOOK', MainRecord, Values), 'An example');
+        Assert.AreEqual(0, MainRecord.Number(), 'No record');
+        Line.Get('HOOK');
+        Request.ReadFrom(EventMgt.BuildRequest(Line, MainRecord, Values));
+        Request.SelectToken('data.body.example', Token);
+        Assert.AreEqual('value', Token.AsValue().AsText(), 'The example body');
+        ResetEvents();
+    end;
+
+    [Test]
+    [TestPermissions(TestPermissions::Restrictive)]
+    procedure WebhookAC7_TheForwardingRightsAreEnoughAndDoNotChangeSettings()
+    var
+        LowerPermissions: Codeunit "Library - Lower Permissions";
+        EventSetup: Interface "Bifrost Event Setup ori";
+        Settings: JsonObject;
+        Data: JsonObject;
+        Response: JsonObject;
+    begin
+        // [SCENARIO #441 AC7] BIFROST Webhook ori and EventUse start the line; only EventAdm writes its settings
+        LowerPermissions.StartLoggingNAVPermissions();
+        LowerPermissions.SetOutsideO365Scope();
+        ResetEvents();
+        NewPlaybook('EVTP1', false);
+        NewLine('HOOK', WebhookEvent(), 'EVTP1');
+        SetWebhookFilters('HOOK', 'erp', '');
+        Enable('HOOK');
+        EventSetup := WebhookEvent();
+
+        LowerPermissions.SetExactPermissionSet('BIFROST Webhook ori');
+        LowerPermissions.AddPermissionSet('BIFROST EventUse ori');
+        LowerPermissions.AddPermissionSet('D365 READ');
+        Response := CallWebhook('erp', 'a', Data);
+        Settings.Add('source', 'other');
+        asserterror EventSetup.SetSettings('HOOK', Settings);
+
+        LowerPermissions.SetOutsideO365Scope();
+        LowerPermissions.StopLoggingNAVPermissions();
+        AssertAnswer(Response, true);
+        ResetEvents();
+    end;
+
+    procedure SetOtherAppHandles(NewOtherAppHandles: Boolean)
+    begin
+        OtherAppHandles := NewOtherAppHandles;
+    end;
+
+    [EventSubscriber(ObjectType::Codeunit, Codeunit::"Webhook Inbound Events ori", OnWebhookReceived, '', false, false)]
+    local procedure OtherAppReceivesTheWebhook(var Handled: Boolean)
+    begin
+        if OtherAppHandles then
+            Handled := true;
+    end;
+
+    local procedure PropertyText(Object: JsonObject; Name: Text): Text
+    var
+        Token: JsonToken;
+    begin
+        Object.Get(Name, Token);
+        exit(Token.AsValue().AsText());
+    end;
+
+    local procedure WebhookEvent(): Enum "Bifrost Event Type ori"
+    begin
+        exit("Bifrost Event Type ori"::"Webhook Received ori");
+    end;
+
+    local procedure CallWebhook(Source: Text[250]; Subject: Text[250]; Data: JsonObject) Response: JsonObject
+    begin
+        Commit();
+        Response := Dispatch(Source, Subject, Data, false);
+    end;
+
+    local procedure CallWebhookInTransaction(Source: Text[250]; Subject: Text[250]; Data: JsonObject) Response: JsonObject
+    begin
+        Response := Dispatch(Source, Subject, Data, true);
+    end;
+
+    local procedure Dispatch(Source: Text[250]; Subject: Text[250]; Data: JsonObject; OmitCommit: Boolean) Response: JsonObject
+    var
+        Dispatcher: Codeunit "Dispatcher ori";
+        Request: BigText;
+        Reply: BigText;
+        ContentType: Text[100];
+        Content: Text;
+    begin
+        Data.WriteTo(Content);
+        Request.AddText(Content);
+        Dispatcher.Execute("Message Type ori"::"Webhook.Inbound.Receive", "Message Version ori"::"1.0", Subject, Source, 'text/json', Request, Reply, ContentType, OmitCommit);
+        Reply.GetSubText(Content, 1);
+        Response.ReadFrom(Content);
+    end;
+
+    local procedure AssertAnswer(Response: JsonObject; Handled: Boolean)
+    var
+        Token: JsonToken;
+        Answer: Text;
+    begin
+        Response.WriteTo(Answer);
+        Assert.AreEqual('Success', PropertyText(Response, 'status'), Answer);
+        Response.Get('handled', Token);
+        Assert.AreEqual(Handled, Token.AsValue().AsBoolean(), Answer);
+    end;
+
+    /// <summary>The request the queued run of the line HOOK got for this webhook.</summary>
+    local procedure ReceivedRequest(Source: Text[250]; Subject: Text[250]; Data: JsonObject) Request: JsonObject
+    var
+        JobQueueEntry: Record "Job Queue Entry";
+        JQParameter: Record "JQ Parameter ori";
+    begin
+        AssertAnswer(CallWebhook(Source, Subject, Data), true);
+        FindEntry(JobQueueEntry, 'HOOK');
+        JQParameter.Get(JobQueueEntry.ID);
+        Request.ReadFrom(JQParameter.GetRequestData());
+        JobQueueEntry.Delete(true);
+    end;
+
+    local procedure ReceivedBody(Data: JsonObject) Body: JsonToken
+    var
+        Request: JsonObject;
+    begin
+        Request := ReceivedRequest('erp/example', 'body', Data);
+        Assert.IsTrue(Request.SelectToken('data.body', Body), 'The request has a body');
+    end;
+
+    local procedure TextBodies(First: Text; Second: Text; Third: Text; Fourth: Text; Fifth: Text; Sixth: Text) Texts: List of [Text]
+    begin
+        Texts.Add(First);
+        Texts.Add(Second);
+        Texts.Add(Third);
+        Texts.Add(Fourth);
+        Texts.Add(Fifth);
+        Texts.Add(Sixth);
+    end;
+
+    local procedure CrLf() Result: Text[2]
+    begin
+        Result[1] := 13;
+        Result[2] := 10;
+    end;
+
+    local procedure SecretHeaderNames(): List of [Text]
+    var
+        NamesTok: Label 'Authorization,Proxy-Authorization,COOKIE,Set-Cookie,X-Webhook-Secret,x-functions-key,X-Api-Key,api-key', Locked = true;
+    begin
+        exit(NamesTok.Split(','));
+    end;
+
+    local procedure SetWebhookFilters(LineCode: Code[20]; SourceFilter: Text; TypeFilter: Text)
+    var
+        Line: Record "Playbook Event ori";
+        EventSetup: Interface "Bifrost Event Setup ori";
+        Settings: JsonObject;
+        WasEnabled: Boolean;
+    begin
+        Line.Get(LineCode);
+        WasEnabled := Line.Enabled;
+        EventSetup := WebhookEvent();
+        Settings.Add('source', SourceFilter);
+        Settings.Add('type', TypeFilter);
+        EventSetup.SetSettings(LineCode, Settings);
+        if WasEnabled then
+            Enable(LineCode);
+    end;
+
+    local procedure AssertMatched(Source: Text[250]; Subject: Text[250]; ExpectedLines: Text)
+    var
+        Line: Record "Playbook Event ori";
+        JobQueueEntry: Record "Job Queue Entry";
+        Data: JsonObject;
+        Matched: Text;
+    begin
+        AssertAnswer(CallWebhook(Source, Subject, Data), true);
+        if Line.FindSet() then
+            repeat
+                if CountEntries(Line.Code) > 0 then begin
+                    Matched += ',' + Line.Code;
+                    FindEntry(JobQueueEntry, Line.Code);
+                    JobQueueEntry.Delete(true);
+                end;
+            until Line.Next() = 0;
+        Assert.AreEqual(ExpectedLines, Matched.TrimStart(','), Source + ' ' + Subject);
+    end;
+
+    local procedure NewTransformPlaybook(PlaybookCode: Code[20]; SourcePath: Text[250]; TargetPath: Text[250]; Operation: Enum "Transform Operation ori"; ConditionPath: Text[250]; Expected: Text[250])
+    var
+        Playbook: Record "Playbook ori";
+        Step: Record "Playbook Step ori";
+        Mapping: Record "Playbook Transform ori";
+        TestLibrary: Codeunit "Playbook Test Library ori";
+    begin
+        CreateEnabledPlaybook(Playbook, PlaybookCode);
+        Step.Init();
+        Step."Playbook Code" := PlaybookCode;
+        Step."Step No." := 10;
+        Step."Step Kind" := Step."Step Kind"::Transform;
+        Step.Insert(true);
+        Mapping.Init();
+        Mapping."Playbook Code" := PlaybookCode;
+        Mapping."Step No." := 10;
+        Mapping."Line No." := 10000;
+        Mapping."Target Path" := TargetPath;
+        Mapping."Source Path" := SourcePath;
+        Mapping.Operation := Operation;
+        Mapping.Insert(true);
+        TestLibrary.AddSuccessCondition(PlaybookCode, 10, ConditionPath, Expected);
+    end;
+
+    local procedure RunQueued(LineCode: Code[20])
+    var
+        JobQueueEntry: Record "Job Queue Entry";
+    begin
+        Assert.AreEqual(1, CountEntries(LineCode), LineCode + ' is queued');
+        FindEntry(JobQueueEntry, LineCode);
+        Commit();
+        Assert.IsTrue(Codeunit.Run(Codeunit::"Playbook Event Job ori", JobQueueEntry), GetLastErrorText());
+    end;
+
+    local procedure AssertRunCompleted(LineCode: Code[20])
+    var
+        Instance: Record "Playbook Instance ori";
+    begin
+        Instance.SetRange("Event Setup Code", LineCode);
+        Assert.AreEqual(1, Instance.Count(), LineCode + ' ran once');
+        Instance.FindFirst();
+        Assert.AreEqual(Instance.Status::Completed, Instance.Status, LineCode + ': ' + Instance."Error Text");
     end;
 }
