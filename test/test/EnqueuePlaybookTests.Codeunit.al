@@ -3174,7 +3174,7 @@ codeunit 96414 "Enqueue Playbook Tests" implements "Bifrost Event ori", "Bifrost
         NewPlaybook('EVTP1', false);
         Codes := BCCodes().Split(',');
         for Index := 1 to Codes.Count() do begin
-            EventType := Enum::"Bifrost Event Type ori".FromInteger(10035499 + Index);
+            EventType := Enum::"Bifrost Event Type ori".FromInteger(10035539 + Index);
             NewLine(CopyStr(Codes.Get(Index), 1, 20), EventType, 'EVTP1');
         end;
     end;
