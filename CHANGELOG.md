@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased — #466 (playbook help: the recipient of an e-mail step)
+- Help.Orchestrator.Get shows `@_who.userSetup.email` (E-Mail on the Business Central User Setup page) as the address of the user, and lists `_who.user.contactEmail`. `_who.salesperson.email` stays, with a note that it can be empty.
+- New help section "E-mail recipients": whose address it is, how to write a fixed recipient, the Start condition `_who.userSetup.email` `Exists`, and what happens without it. The notes of Orchestrator.Workspace.Preview name the same path.
+- Text only, no change in behaviour. Tests extend 96436 and 96453; no new object IDs, message types, parameters or fields.
 ## Unreleased — #434 (events that start playbooks)
 - New page **Bifrost Playbook Events**: lines that start a playbook when a Foundation event is raised, with table filter, parameters, Sync (where the event allows it) or a background run, preview, job queue entries and log, and Turn All Events Off. No product events yet (#436, #437).
 - A failed run at once is shown in a notification; without a user interface its error text goes to telemetry.
