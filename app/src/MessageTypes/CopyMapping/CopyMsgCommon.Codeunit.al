@@ -164,7 +164,7 @@ codeunit 10035488 "Copy Msg Common ori"
     /// <summary>#353 (ruling 7781981424 point 1): help note shared by Preview, Run and Enqueue on how Data Exchange Line column values reach the rules.</summary>
     internal procedure DataExchangeNotes(): Text
     begin
-        exit(' ' + DataExchangeHelpTok + ' ' + AtomicHelpTok + ' ' + LineSamplesLbl + ' ' + CalculatedSourceHelpTok);
+        exit(' ' + DataExchangeHelpTok + ' ' + AtomicHelpTok + ' ' + LineSamplesLbl + ' ' + RouteIssueHelpTok + ' ' + CalculatedSourceHelpTok);
     end;
 
     internal procedure RespondNotFound(var Argument: Record "Message Argument ori")
@@ -558,6 +558,8 @@ codeunit 10035488 "Copy Msg Common ori"
         Column: JsonObject;
         Sample: Text;
         LineNo: Integer;
+        Routes: JsonArray;
+        RouteNo: Integer;
     begin
         if Issues.FindSet() then
             repeat
@@ -585,6 +587,17 @@ codeunit 10035488 "Copy Msg Common ori"
                             Samples.Add(LineNo);
                         end;
                     Item.Add('sampleLines', Samples);
+                    // #410: a refused route names the entry and, when several matched, the route numbers; never a value.
+                    if Issues."Data Exch. Entry No." <> 0 then
+                        Item.Add('dataExchEntryNo', Issues."Data Exch. Entry No.");
+                    if Issues."Route Nos." <> '' then begin
+                        Clear(Routes);
+                        foreach Sample in Issues."Route Nos.".Split(',') do begin
+                            Evaluate(RouteNo, Sample, 9);
+                            Routes.Add(RouteNo);
+                        end;
+                        Item.Add('routes', Routes);
+                    end;
                 end else
                     if Issues."Source Field No." <> 0 then begin
                         Item.Add('sourceFieldNo', Issues."Source Field No.");
@@ -669,6 +682,7 @@ SourceFilterTok: Label 'sourceFilter', Locked = true;
         SourceFilterTableErr: Label 'Parameter "sourceFilter" applies only to a mapping with the source kind Data Exchange Line.', Comment = 'is-IS=Færibreytan "sourceFilter" á aðeins við vörpun með upprunategundina gagnaskiptalína.';
         SourceFilterTableExpectedTok: Label 'no sourceFilter for a table source', Comment = 'is-IS=engin sourceFilter fyrir töfluuppruna';
         SourceFilterTableNextTok: Label 'Leave sourceFilter out for a mapping with the source kind Table; its Source Table View sets the rows.', Comment = 'is-IS=Slepptu sourceFilter fyrir vörpun með upprunategundina tafla; Source Table View hennar ákvarðar færslurnar.';
+        RouteIssueHelpTok: Label 'Router mappings: RouteUnmatched and RouteAmbiguous issues also carry dataExchEntryNo, and RouteAmbiguous carries routes, the numbers of the matching routes. A lookup condition compares the raw column value as a constant; its optional Lookup Table View narrows the records searched.', Locked = true;
         LineSamplesLbl: Label 'Data Exchange issues report the exact count of failing lines and sampleLines: the first 20 distinct stored Line No. values in ascending order. sourceColumn contains columnNo and the definition name when the column is known. Only the first failing rule of a line is reported. For flat files, Line No. = file line minus the definition''s header lines; for query results it is the stored 1-based row position. No cell values are returned. Table-source issues remain aggregate only.', Comment = 'is-IS=Villur í gagnaskiptum sýna nákvæman fjölda lína sem brugðust og sampleLines: fyrstu 20 ólíku vistuðu línunúmerin í hækkandi röð. sourceColumn inniheldur columnNo og heiti dálks úr skilgreiningu þegar dálkurinn er þekktur. Aðeins fyrsta regla sem bregst í hverri línu er sýnd. Í flötum skrám er línunúmer jafnt skráarlínu að frádregnum hauslínum skilgreiningar; í fyrirspurnaniðurstöðum er það vistuð raðstaða frá einum. Engin reitagildi eru birt. Villur úr töfluuppruna eru áfram aðeins samantekt.';
         CalculatedSourceHelpTok: Label 'Calculated source fields (#407): a rule''s Source Field ID may be a FlowField of the source table, for example Remaining Amount of a vendor ledger entry. Every distinct mapped FlowField is registered with SetAutoCalcFields on each source record reference before its first read, so the value arrives without a CalcFields call per row. One FlowField may feed several targets. A FlowField is never a destination. FlowFilters (for example Date Filter, with Net Change for a balance at a date) are saved in the mapping''s Source Table Filter, applied to the record reference that reads the values, and listed in the Preview checks as calculatedSourceFields and sourceFlowFilters. Without a FlowFilter the FlowField is calculated unfiltered. A Source Table Filter on a FlowField is applied by the database with the filter.', Locked = true;
         DataExchangeHelpTok: Label 'Data Exchange Line mappings (#353): the source is one imported Data Exchange entry, read line by line. A rule''s Source Field ID is a Column No. of the line definition, never a field number of a table. Column values reach the rules through the engine''s internal column buffer (Text up to 2048 characters plus a Blob for longer values), not through SourceRecRef.Field(n). A missing column reads as empty text; a value over 2048 characters for a target that is not a Blob is a Conversion issue and is never truncated. Copy events keep their signatures: for these mappings SourceRecRef is the line''s first Data Exch. Field row (table 1221), and its SystemId is the line identity. Preview, Run and Enqueue need sourceFilter {"dataExchEntryNo": n} (#354): one of your own entries of the mapping''s definition, and only that entry''s lines are read. A missing, foreign or deleted entry, or one of another definition, answers RecordNotFound. For these mappings version also covers the entry, so send it unchanged from Preview with the same sourceFilter.', Comment = 'is-IS=Gagnaskiptalínuvarpanir (#353): uppruninn er ein innflutt gagnaskiptafærsla sem er lesin línu fyrir línu. Source Field ID reglu er dálkanúmer (Column No.) í línuskilgreiningunni, aldrei reitarnúmer í töflu. Dálkagildi berast til reglnanna um innri dálkabiðminni vélarinnar (Text allt að 2048 stafir auk Blob fyrir lengri gildi), ekki um SourceRecRef.Field(n). Dálkur sem vantar er lesinn sem tómur texti; gildi lengra en 2048 stafir fyrir áfangareit sem er ekki Blob er Conversion villa og er aldrei stytt. Afritunaratburðir halda undirskriftum sínum: fyrir þessar varpanir er SourceRecRef fyrsta Data Exch. Field lína línunnar (tafla 1221) og SystemId hennar er auðkenni línunnar. Preview, Run og Enqueue þurfa sourceFilter {"dataExchEntryNo": n} (#354): ein af þínum eigin færslum fyrir skilgreiningu vörpunarinnar, og aðeins línur þeirrar færslu eru lesnar. Færsla sem vantar, er í eigu annars, hefur verið eytt eða tilheyrir annarri skilgreiningu svarar RecordNotFound. Fyrir þessar varpanir nær version einnig yfir færsluna, svo sendu hana óbreytta úr Preview með sömu sourceFilter.';

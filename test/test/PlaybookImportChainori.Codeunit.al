@@ -1,5 +1,8 @@
 namespace Origo.Bifrost.Orchestrator.Test;
 
+using Microsoft.Inventory.Item;
+using Microsoft.Inventory.Item.Catalog;
+using Microsoft.Pricing.PriceList;
 using Microsoft.Purchases.Vendor;
 using Origo.Bifrost;
 using Origo.Bifrost.Orchestrator;
@@ -740,9 +743,9 @@ codeunit 96466 "Playbook Import Chain ori"
     end;
 // folder-import-fragment: import-chain-4.fragment
 
-    /// <summary>#410 AC7: the import, a router Copy Run and the entry delete are one commit group; Verify has no finding and the lines are routed to their targets.</summary>
+    /// <summary>#410: the import, a router Copy Run and the entry delete are one commit group; Verify has no finding and the lines are routed to their targets.</summary>
     [Test]
-    procedure AC410_AC7_RouterInOneCommitGroup()
+    procedure AC410_RouterInOneCommitGroup()
     var
         Router: Record "Copy Table Mapping ori";
         Known: Record "Copy Table Mapping ori";
@@ -874,6 +877,235 @@ codeunit 96466 "Playbook Import Chain ori"
         end;
         Vendor.Delete();
         ExchCleanup361();
+        Commit();
+    end;
+
+    /// <summary>#410 AC7: the catalogue fixture. A known item is written to the price list line (7001) and then the item reference (5777), an unknown one to the catalogue item (5718), with the vendor header, the import and the entry delete in one commit group; Verify has no finding.</summary>
+    [Test]
+    procedure AC410_AC7_CatalogueFixtureInOneCommitGroup()
+    var
+        Verify: Codeunit "Playbook Verify ori";
+        Findings: JsonArray;
+        InstanceId: Guid;
+    begin
+        BuildCatalogue410(false);
+        Verify.GetFindings(CommitGroupCodeTok, Findings);
+        Assert.AreEqual(0, Findings.Count(), 'Verify has no finding: ' + Format(Findings));
+        Lib.RunPlaybook(CommitGroupCodeTok, InstanceId);
+        AssertInstanceStatus(InstanceId, "Playbook Inst. Status ori"::Completed);
+        AssertCatalogue410('V1', 'V2', true);
+        CleanupCatalogue410();
+    end;
+
+    /// <summary>#410 AC3/AC4/AC7: a refused line rolls back the vendor header, the import and all three catalogue tables; contents are compared.</summary>
+    [Test]
+    procedure AC410_AC7_CatalogueFixtureRollsBack()
+    var
+        DataExch: Record "Data Exch.";
+        InstanceId: Guid;
+        Before: Text;
+    begin
+        BuildCatalogue410(true);
+        Before := CatalogueSnapshot410();
+        Lib.RunPlaybook(CommitGroupCodeTok, InstanceId);
+        AssertInstanceStatus(InstanceId, "Playbook Inst. Status ori"::Failed);
+        Assert.AreEqual(Before, CatalogueSnapshot410(), 'The header and catalogue records are unchanged');
+        AssertCatalogue410('Before', 'Before', false);
+        DataExch.SetRange("Data Exch. Def Code", 'T353X361');
+        Assert.IsTrue(DataExch.IsEmpty(), 'The import is rolled back');
+        CleanupCatalogue410();
+    end;
+
+    local procedure BuildCatalogue410(LeaveLineUnrouted: Boolean)
+    var
+        Router: Record "Copy Table Mapping ori";
+        Header: Record "Copy Table Mapping ori";
+        Price: Record "Copy Table Mapping ori";
+        Reference: Record "Copy Table Mapping ori";
+        Catalogue: Record "Copy Table Mapping ori";
+        Vendor: Record Vendor;
+        Item: Record Item;
+        PriceLine: Record "Price List Line";
+        ItemReference: Record "Item Reference";
+        NonstockItem: Record "Nonstock Item";
+        Route: Record "Copy Mapping Route ori";
+        RouteTarget: Record "Copy Mapping Route Target ori";
+        Condition: Record "Copy Mapping Route Cond ori";
+        Step: Record "Playbook Step ori";
+        DataCopy: Codeunit "Data Copy Tests ori";
+    begin
+        CleanupCatalogue410();
+        BuildExchChain361(true);
+        Vendor.Init();
+        Vendor."No." := 'X361-1';
+        Vendor.Name := 'Before';
+        Vendor."Name 2" := 'Untouched';
+        Vendor.Insert();
+        // Only the first imported item is known.
+        Item.Init();
+        Item."No." := 'X361-1';
+        Item.Insert();
+        PriceLine."Price List Code" := 'X361-1';
+        PriceLine."Line No." := 10000;
+        PriceLine."Asset No." := 'X361-1';
+        PriceLine.Description := 'Before';
+        PriceLine.Insert();
+        ItemReference."Item No." := 'X361-1';
+        ItemReference."Reference No." := 'X361-1';
+        ItemReference.Description := 'Before';
+        ItemReference.Insert();
+        NonstockItem."Entry No." := 'X361-2';
+        NonstockItem.Description := 'Before';
+        NonstockItem.Insert();
+
+        CatalogueMapping410(Header, 'T410H', Database::Vendor, 'No.');
+        DataCopy.ExchRule(Header, 1, Vendor.FieldNo("No."), 0, '', '');
+        DataCopy.ExchRule(Header, 2, Vendor.FieldNo(Name), 0, '', '');
+        Header."Conflict Mode" := Header."Conflict Mode"::ModifyOnly;
+        Header.Modify(true);
+        CatalogueMapping410(Price, 'T410P', Database::"Price List Line", 'Price List Code,Asset No.');
+        DataCopy.ExchRule(Price, 1, PriceLine.FieldNo("Price List Code"), 0, '', '');
+        DataCopy.ExchRule(Price, 1, PriceLine.FieldNo("Asset No."), 0, '', '');
+        DataCopy.ExchRule(Price, 2, PriceLine.FieldNo(Description), 0, '', '');
+        CatalogueMapping410(Reference, 'T410F', Database::"Item Reference", 'Item No.,Reference No.');
+        DataCopy.ExchRule(Reference, 1, ItemReference.FieldNo("Item No."), 0, '', '');
+        DataCopy.ExchRule(Reference, 1, ItemReference.FieldNo("Reference No."), 0, '', '');
+        DataCopy.ExchRule(Reference, 2, ItemReference.FieldNo(Description), 0, '', '');
+        CatalogueMapping410(Catalogue, 'T410C', Database::"Nonstock Item", 'Entry No.');
+        DataCopy.ExchRule(Catalogue, 1, NonstockItem.FieldNo("Entry No."), 0, '', '');
+        DataCopy.ExchRule(Catalogue, 2, NonstockItem.FieldNo(Description), 0, '', '');
+
+        Router.Get(MappingId361);
+        DataCopy.ExchDeleteRule(Router, 1);
+        Route."Router Mapping ID" := Router.ID;
+        Route."Route No." := 1;
+        Route.Insert(true);
+        Route."Route No." := 2;
+        Route.Insert(true);
+        RouteTarget."Router Mapping ID" := Router.ID;
+        RouteTarget."Route No." := 1;
+        RouteTarget.Sequence := 1;
+        RouteTarget."Target Mapping ID" := Price.ID;
+        RouteTarget.Insert(true);
+        RouteTarget.Sequence := 2;
+        RouteTarget."Target Mapping ID" := Reference.ID;
+        RouteTarget.Insert(true);
+        RouteTarget."Route No." := 2;
+        RouteTarget.Sequence := 1;
+        RouteTarget."Target Mapping ID" := Catalogue.ID;
+        RouteTarget.Insert(true);
+        Condition."Router Mapping ID" := Router.ID;
+        Condition."Route No." := 1;
+        Condition."Line No." := 1;
+        Condition."Column No." := 1;
+        Condition."Rule Type" := "Copy Route Rule Type ori"::LookupExists;
+        Condition."Lookup Table ID" := Database::Item;
+        Condition."Lookup Field ID" := Item.FieldNo("No.");
+        Condition.Insert(true);
+        Condition."Route No." := 2;
+        Condition."Rule Type" := "Copy Route Rule Type ori"::LookupNotExists;
+        Condition.Insert(true);
+        if LeaveLineUnrouted then begin
+            // Line 3 (value V3) then matches no route, after lines 1 and 2 have been routed.
+            Condition."Line No." := 2;
+            Condition."Rule Type" := "Copy Route Rule Type ori"::FieldValue;
+            Condition."Column No." := 2;
+            Condition.Operator := "Copy Route Operator ori"::NotEquals;
+            Condition."Compare Value" := 'V3';
+            Condition."Lookup Table ID" := 0;
+            Condition."Lookup Field ID" := 0;
+            Condition.Insert(true);
+        end;
+
+        Lib.AddStep(CommitGroupCodeTok, 35, "Playbook Step Type ori"::Action, "Message Type ori"::"Orchestrator.CopyMapping.Run", '{"code":"T410H","sourceFilter":{"dataExchEntryNo":"@30.entryNo"}}', 0, '', 0);
+        SetFlag(35);
+        // AddStep links every new step to the last one; a group runs by step number and refuses explicit links.
+        Step.SetRange("Playbook Code", CommitGroupCodeTok);
+        Step.ModifyAll("Next Step No. (Success)", 0);
+        Step.ModifyAll("Next Step No. (Failure)", 0);
+        if Step.FindSet() then
+            repeat
+                Lib.AddStatusSuccessCondition(CommitGroupCodeTok, Step."Step No.");
+            until Step.Next() = 0;
+        Commit();
+    end;
+
+    local procedure CatalogueMapping410(var Mapping: Record "Copy Table Mapping ori"; MappingCode: Code[20]; TableNo: Integer; MatchFields: Text)
+    var
+        DataCopy: Codeunit "Data Copy Tests ori";
+    begin
+        DataCopy.ExchMapping(Mapping, MappingCode, 'T353X361', 'LINE');
+        Mapping.Validate("Destination Table ID", TableNo);
+        Mapping."Match Fields" := CopyStr(MatchFields, 1, MaxStrLen(Mapping."Match Fields"));
+        // The fixture writes catalogue rows without a price list header; field validation is not what it tests.
+        Mapping."Validate Fields" := false;
+        Mapping.Modify(true);
+    end;
+
+    local procedure CatalogueSnapshot410() Result: Text
+    var
+        Vendor: Record Vendor;
+        PriceLine: Record "Price List Line";
+        ItemReference: Record "Item Reference";
+        NonstockItem: Record "Nonstock Item";
+    begin
+        Vendor.Get('X361-1');
+        Result := Vendor.Name + '|' + Vendor."Name 2" + '|' + Format(Vendor.SystemRowVersion) + ';';
+        PriceLine.SetFilter("Price List Code", 'X361-*');
+        if PriceLine.FindSet() then
+            repeat
+                Result += PriceLine."Price List Code" + '|' + PriceLine."Asset No." + '|' + PriceLine.Description + '|' + Format(PriceLine.SystemRowVersion) + ';';
+            until PriceLine.Next() = 0;
+        ItemReference.SetFilter("Item No.", 'X361-*');
+        if ItemReference.FindSet() then
+            repeat
+                Result += ItemReference."Item No." + '|' + ItemReference."Reference No." + '|' + ItemReference.Description + '|' + Format(ItemReference.SystemRowVersion) + ';';
+            until ItemReference.Next() = 0;
+        NonstockItem.SetFilter("Entry No.", 'X361-*');
+        if NonstockItem.FindSet() then
+            repeat
+                Result += NonstockItem."Entry No." + '|' + NonstockItem.Description + '|' + Format(NonstockItem.SystemRowVersion) + ';';
+            until NonstockItem.Next() = 0;
+    end;
+
+    local procedure AssertCatalogue410(KnownText: Text; UnknownText: Text; Written: Boolean)
+    var
+        PriceLine: Record "Price List Line";
+        ItemReference: Record "Item Reference";
+        NonstockItem: Record "Nonstock Item";
+    begin
+        PriceLine.SetRange("Price List Code", 'X361-1');
+        Assert.AreEqual(1, PriceLine.Count(), 'One price line for the known item');
+        PriceLine.FindFirst();
+        Assert.AreEqual(KnownText, PriceLine.Description, 'Price line of the known item');
+        ItemReference.SetRange("Item No.", 'X361-1');
+        Assert.AreEqual(1, ItemReference.Count(), 'One reference for the known item');
+        ItemReference.FindFirst();
+        Assert.AreEqual(KnownText, ItemReference.Description, 'Reference of the known item');
+        NonstockItem.Get('X361-2');
+        Assert.AreEqual(UnknownText, NonstockItem.Description, 'Catalogue item of an unknown line');
+        Assert.AreEqual(Written, NonstockItem.Get('X361-3'), 'Catalogue item created for the other unknown line');
+    end;
+
+    local procedure CleanupCatalogue410()
+    var
+        Vendor: Record Vendor;
+        Item: Record Item;
+        PriceLine: Record "Price List Line";
+        ItemReference: Record "Item Reference";
+        NonstockItem: Record "Nonstock Item";
+    begin
+        ExchCleanup361();
+        if Vendor.Get('X361-1') then
+            Vendor.Delete();
+        if Item.Get('X361-1') then
+            Item.Delete();
+        PriceLine.SetFilter("Price List Code", 'X361-*');
+        PriceLine.DeleteAll();
+        ItemReference.SetFilter("Item No.", 'X361-*');
+        ItemReference.DeleteAll();
+        NonstockItem.SetFilter("Entry No.", 'X361-*');
+        NonstockItem.DeleteAll();
         Commit();
     end;
 

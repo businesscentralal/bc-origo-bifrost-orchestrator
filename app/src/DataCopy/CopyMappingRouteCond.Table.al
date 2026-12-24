@@ -61,6 +61,11 @@ table 10035553 "Copy Mapping Route Cond ori"
             Caption = 'Compare Value', Comment = 'is-IS=Samanburðargildi';
             ToolTip = 'Specifies the constant that a field value condition compares the column with.', Comment = 'is-IS=Tilgreinir fastann sem reitagildisskilyrði ber dálkinn saman við.';
         }
+        field(10; "Lookup Table View"; Text[250])
+        {
+            Caption = 'Lookup Table View', Comment = 'is-IS=Töfluyfirlit uppflettingar';
+            ToolTip = 'Specifies an optional static table view, for example WHERE(Blocked=CONST(No)), that narrows the records a lookup condition searches.', Comment = 'is-IS=Tilgreinir valfrjálst fast töfluyfirlit, til dæmis WHERE(Blocked=CONST(No)), sem þrengir færslurnar sem uppflettiskilyrði leitar í.';
+        }
     }
     keys
     {

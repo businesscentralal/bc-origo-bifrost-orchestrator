@@ -603,6 +603,18 @@
           <note from="Developer" annotates="general" priority="2">is-IS=Kenni uppflettitöflu</note>
           <note from="Xliff Generator" annotates="general" priority="3">Table Copy Mapping Route Cond ori - Field Lookup Table ID - Property Caption</note>
         </trans-unit>
+        <trans-unit id="Table 703234382 - Field 1791331699 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Specifies an optional static table view, for example WHERE(Blocked=CONST(No)), that narrows the records a lookup condition searches.</source>
+          <target>Tilgreinir valfrjálst fast töfluyfirlit, til dæmis WHERE(Blocked=CONST(No)), sem þrengir færslurnar sem uppflettiskilyrði leitar í.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Tilgreinir valfrjálst fast töfluyfirlit, til dæmis WHERE(Blocked=CONST(No)), sem þrengir færslurnar sem uppflettiskilyrði leitar í.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table Copy Mapping Route Cond ori - Field Lookup Table View - Property ToolTip</note>
+        </trans-unit>
+        <trans-unit id="Table 703234382 - Field 1791331699 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Lookup Table View</source>
+          <target>Töfluyfirlit uppflettingar</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Töfluyfirlit uppflettingar</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table Copy Mapping Route Cond ori - Field Lookup Table View - Property Caption</note>
+        </trans-unit>
         <trans-unit id="Table 703234382 - Field 358941092 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
           <source>Specifies how a field value condition compares the column.</source>
           <target>Tilgreinir hvernig reitagildisskilyrði ber saman dálkinn.</target>
@@ -1424,6 +1436,18 @@
           <target>Fjöldi</target>
           <note from="Developer" annotates="general" priority="2">is-IS=Fjöldi</note>
           <note from="Xliff Generator" annotates="general" priority="3">Table Copy Table Run Issue ori - Field Count - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Table 3240237785 - Field 4135611573 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Data Exch. Entry No.</source>
+          <target>Færslunúmer gagnaskipta</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Færslunúmer gagnaskipta</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table Copy Table Run Issue ori - Field Data Exch. Entry No. - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Table 3240237785 - Field 4231749535 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Route Nos.</source>
+          <target>Leiðarnúmer</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Leiðarnúmer</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table Copy Table Run Issue ori - Field Route Nos. - Property Caption</note>
         </trans-unit>
         <trans-unit id="Table 3240237785 - Field 2565378072 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
           <source>Run ID</source>
@@ -3963,6 +3987,24 @@
           <note from="Developer" annotates="general" priority="2">is-IS=Vörpunin er skotmark leiðar. Fjarlægðu hana af leiðinni fyrst.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit Copy Route Mgt ori - NamedType DeleteRouteTargetErr</note>
         </trans-unit>
+        <trans-unit id="Codeunit 1368474490 - NamedType 883737044" size-unit="char" translate="yes" xml:space="preserve">
+          <source>The lookup field does not exist or its type cannot be looked up.</source>
+          <target>Uppflettireiturinn er ekki til eða ekki er hægt að fletta upp eftir gerð hans.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Uppflettireiturinn er ekki til eða ekki er hægt að fletta upp eftir gerð hans.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Copy Route Mgt ori - NamedType LookupFieldTxt</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 1368474490 - NamedType 4168111382" size-unit="char" translate="yes" xml:space="preserve">
+          <source>The lookup table view of route %1 is not valid.</source>
+          <target>Töfluyfirlit uppflettingar á leið %1 er ekki gilt.</target>
+          <note from="Developer" annotates="general" priority="2">%1 = route no., is-IS=Töfluyfirlit uppflettingar á leið %1 er ekki gilt.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Copy Route Mgt ori - NamedType LookupViewErr</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 1368474490 - NamedType 796354769" size-unit="char" translate="yes" xml:space="preserve">
+          <source>The lookup table view is not valid or filters a read-protected field.</source>
+          <target>Töfluyfirlit uppflettingar er ekki gilt eða síar á lesvarinn reit.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Töfluyfirlit uppflettingar er ekki gilt eða síar á lesvarinn reit.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Copy Route Mgt ori - NamedType LookupViewTxt</note>
+        </trans-unit>
         <trans-unit id="Codeunit 1368474490 - NamedType 4137750204" size-unit="char" translate="yes" xml:space="preserve">
           <source>%1|Route %2 has no target mapping.</source>
           <target>%1|Leið %2 hefur enga skotmarksvörpun.</target>
@@ -5415,6 +5457,12 @@
           <note from="Developer" annotates="general" priority="2">%1 = aggregate issues, is-IS=Heildarafritunin féll á prófun og engu var skrifað: %1.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit Internal Copy Table ori - NamedType GroupTrialFailedErr</note>
         </trans-unit>
+        <trans-unit id="Codeunit 2566759388 - NamedType 3868679423" size-unit="char" translate="yes" xml:space="preserve">
+          <source>, entry %1</source>
+          <target>, færsla %1</target>
+          <note from="Developer" annotates="general" priority="2">%1 = Data Exch. entry no., is-IS=, færsla %1</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Internal Copy Table ori - NamedType IssueEntryTxt</note>
+        </trans-unit>
         <trans-unit id="Codeunit 2566759388 - NamedType 878129624" size-unit="char" translate="yes" xml:space="preserve">
           <source>, lines %1</source>
           <target>, línur %1</target>
@@ -5426,6 +5474,12 @@
           <target>%1 (markreitur %2, upprunareitur %3): %4 færslur</target>
           <note from="Developer" annotates="general" priority="2">%1 = issue code, %2 = target field no., %3 = source field no., %4 = count, is-IS=%1 (markreitur %2, upprunareitur %3): %4 færslur</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit Internal Copy Table ori - NamedType IssueLineTxt</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 2566759388 - NamedType 393640781" size-unit="char" translate="yes" xml:space="preserve">
+          <source>, routes %1</source>
+          <target>, leiðir %1</target>
+          <note from="Developer" annotates="general" priority="2">%1 = route numbers, is-IS=, leiðir %1</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Internal Copy Table ori - NamedType IssueRoutesTxt</note>
         </trans-unit>
         <trans-unit id="Codeunit 2566759388 - NamedType 2914842061" size-unit="char" translate="yes" xml:space="preserve">
           <source>The atomic copy write failed and was rolled back: %1 (target field %2, source field %3).</source>

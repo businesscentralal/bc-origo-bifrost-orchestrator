@@ -59,12 +59,15 @@ codeunit 10035624 "Internal Copy Table ori" implements "Copy Table Data Transfer
         FailureTarget: Integer;
         FailureSource: Integer;
         FailureLine: Integer;
+        FailureRoutes: List of [Integer];
         InGroupWrite: Boolean;
         WriteLeakArmed: Boolean;
         IssueLineTxt: Label '%1 (target field %2, source field %3): %4 row(s)', Comment = '%1 = issue code, %2 = target field no., %3 = source field no., %4 = count, is-IS=%1 (markreitur %2, upprunareitur %3): %4 færslur';
         IssueLinesTxt: Label ', lines %1', Comment = '%1 = up to 20 line numbers, is-IS=, línur %1';
         GroupTrialFailedErr: Label 'The atomic copy failed its trial pass and wrote nothing: %1.', Comment = '%1 = aggregate issues, is-IS=Heildarafritunin féll á prófun og engu var skrifað: %1.';
         WriteLeakErr: Label 'The atomic copy write failed and was rolled back: %1 (target field %2, source field %3).', Comment = '%1 = issue code, %2 = target field no., %3 = source field no., is-IS=Heildarskriftin mistókst og var afturkölluð: %1 (markreitur %2, upprunareitur %3).';
+        IssueEntryTxt: Label ', entry %1', Comment = '%1 = Data Exch. entry no., is-IS=, færsla %1';
+        IssueRoutesTxt: Label ', routes %1', Comment = '%1 = route numbers, is-IS=, leiðir %1';
         RouteRowTxt: Label 'entry %1 line %2 routes %3', Locked = true;
         VersionTok: Label 'ORI-VERSION=', Locked = true;
         EntryTok: Label 'ORI-ENTRY=', Locked = true;
@@ -401,6 +404,10 @@ codeunit 10035624 "Internal Copy Table ori" implements "Copy Table Data Transfer
                 IssueText += StrSubstNo(IssueLineTxt, Format(TempIssues.Code), TempIssues."Target Field No.", TempIssues."Source Field No.", TempIssues."Count");
                 if TempIssues."Sample Lines" <> '' then
                     IssueText += StrSubstNo(IssueLinesTxt, TempIssues."Sample Lines");
+                if TempIssues."Data Exch. Entry No." <> 0 then
+                    IssueText += StrSubstNo(IssueEntryTxt, TempIssues."Data Exch. Entry No.");
+                if TempIssues."Route Nos." <> '' then
+                    IssueText += StrSubstNo(IssueRoutesTxt, TempIssues."Route Nos.");
             until TempIssues.Next() = 0;
             Error(GroupTrialFailedErr, IssueText);
         end;
@@ -466,6 +473,7 @@ codeunit 10035624 "Internal Copy Table ori" implements "Copy Table Data Transfer
         FailureTarget := 0;
         FailureSource := 0;
         FailureLine := 0;
+        Clear(FailureRoutes);
         if not Source.GetBySystemId(SourceId) then
             RaiseCode(FailureCode::NotFound);
         if MappingCheck.IsDataExch(WorkMapping) then
@@ -566,6 +574,7 @@ codeunit 10035624 "Internal Copy Table ori" implements "Copy Table Data Transfer
                 FailureTarget := 0;
                 FailureSource := 0;
                 FailureLine := 0;
+                Clear(FailureRoutes);
                 if not Source.GetBySystemId(SourceId) then
                     RaiseCode(FailureCode::NotFound);
                 if MappingCheck.IsDataExch(WorkMapping) then
@@ -576,6 +585,7 @@ codeunit 10035624 "Internal Copy Table ori" implements "Copy Table Data Transfer
             Batches += 1;
             OnAfterCopyBatch(WorkMapping.ID, WorkRunId, Batches);
             FailureLine := 0;
+            Clear(FailureRoutes);
             if MappingCheck.IsDataExch(WorkMapping) then
                 CheckDataExchEntry(WorkMapping);
         end;
@@ -1056,6 +1066,7 @@ codeunit 10035624 "Internal Copy Table ori" implements "Copy Table Data Transfer
         FailureTarget := 0;
         FailureSource := 0;
         FailureLine := 0;
+        Clear(FailureRoutes);
         Armed := true;
     end;
 
@@ -1156,6 +1167,7 @@ codeunit 10035624 "Internal Copy Table ori" implements "Copy Table Data Transfer
             FailureSource := 0;
             FailureTarget := 0;
             FailureLine := 0;
+            Clear(FailureRoutes);
             if not Source.GetBySystemId(SourceId) then
                 RaiseCode(FailureCode::NotFound);
             if MappingCheck.IsDataExch(WorkMapping) then
@@ -1297,6 +1309,7 @@ codeunit 10035624 "Internal Copy Table ori" implements "Copy Table Data Transfer
                 FailureCode := FailureCode::RouteUnmatched
             else begin
                 FailureCode := FailureCode::RouteAmbiguous;
+                FailureRoutes := Matched;
                 foreach RouteNo in Matched do begin
                     if RouteList <> '' then
                         RouteList += ',';
@@ -1341,6 +1354,8 @@ codeunit 10035624 "Internal Copy Table ori" implements "Copy Table Data Transfer
             repeat
                 RouteMgt.TargetsOf(Router.ID, Route."Route No.", Targets);
                 if Targets.Count() = 0 then
+                    RaiseCode(FailureCode::Policy);
+                if RouteMgt.LookupProblem(Router.ID, Route."Route No.") <> '' then
                     RaiseCode(FailureCode::Policy);
                 foreach TargetId in Targets do begin
                     if RouteMgt.TargetProblem(Router, TargetId) <> '' then
@@ -2007,6 +2022,10 @@ codeunit 10035624 "Internal Copy Table ori" implements "Copy Table Data Transfer
         Issue.Count += 1;
         if MappingCheck.IsDataExch(WorkMapping) then
             Issue.AddSample(FailureLine);
+        if Code in [Code::RouteUnmatched, Code::RouteAmbiguous] then begin
+            Issue."Data Exch. Entry No." := DataExchEntryNo;
+            Issue.AddRoutes(FailureRoutes);
+        end;
         Issue.Modify();
     end;
 

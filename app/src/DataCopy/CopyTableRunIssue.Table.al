@@ -36,6 +36,14 @@ table 10035548 "Copy Table Run Issue ori"
         {
             Caption = 'Sample Count', Comment = 'is-IS=Fjöldi línudæma';
         }
+        field(8; "Data Exch. Entry No."; Integer)
+        {
+            Caption = 'Data Exch. Entry No.', Comment = 'is-IS=Færslunúmer gagnaskipta';
+        }
+        field(9; "Route Nos."; Text[250])
+        {
+            Caption = 'Route Nos.', Comment = 'is-IS=Leiðarnúmer';
+        }
     }
     keys
     {
@@ -74,6 +82,23 @@ table 10035548 "Copy Table Run Issue ori"
             AppendSample(Sorted, Stored, PendingLine);
         "Sample Lines" := CopyStr(Sorted, 1, MaxStrLen("Sample Lines"));
         "Sample Count" := Stored;
+    end;
+
+    /// <summary>Keeps the distinct numbers of the routes that matched an ambiguous line.</summary>
+    internal procedure AddRoutes(RouteNos: List of [Integer])
+    var
+        RouteNo: Integer;
+        Written: Text;
+    begin
+        foreach RouteNo in RouteNos do begin
+            Written := Format(RouteNo, 0, 9);
+            if not (',' + "Route Nos." + ',').Contains(',' + Written + ',') then
+                if "Route Nos." = '' then
+                    "Route Nos." := CopyStr(Written, 1, MaxStrLen("Route Nos."))
+                else
+                    if StrLen("Route Nos.") + StrLen(Written) < MaxStrLen("Route Nos.") then
+                        "Route Nos." := CopyStr("Route Nos." + ',' + Written, 1, MaxStrLen("Route Nos."));
+        end;
     end;
 
     local procedure AppendSample(var Sorted: Text; var Stored: Integer; LineNo: Integer)

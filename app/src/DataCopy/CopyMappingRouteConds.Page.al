@@ -32,6 +32,9 @@ page 10035559 "Copy Mapping Route Conds ori"
                 field("Lookup Field ID"; Rec."Lookup Field ID")
                 {
                 }
+                field("Lookup Table View"; Rec."Lookup Table View")
+                {
+                }
                 field("Operator"; Rec."Operator")
                 {
                 }

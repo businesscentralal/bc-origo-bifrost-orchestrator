@@ -4044,6 +4044,7 @@ codeunit 96476 "Data Copy Tests ori"
         Issue.SetRange("Run ID", CopyRun.ID);
         Issue.FindFirst();
         Assert.AreEqual('2', Issue."Sample Lines", 'The issue names the line, not the value');
+        AssertRouteIssueJson410(Router, CopyRun.ID, EntryNo, '');
         Assert.AreEqual(Before, TargetSnapshot410(), 'Record contents are unchanged, including the valid first row');
         ExchCleanup();
     end;
@@ -4069,7 +4070,101 @@ codeunit 96476 "Data Copy Tests ori"
         RunRouter410(Router, EntryNo, CopyRun);
         Assert.AreEqual(CopyRun.Status::Failed, CopyRun.Status, 'Ambiguous row fails the run');
         Assert.IsTrue(CopyRun."Issue Code" = CopyRun."Issue Code"::RouteAmbiguous, 'RouteAmbiguous');
+        AssertRouteIssueJson410(Router, CopyRun.ID, EntryNo, '[1,2]');
         Assert.AreEqual(Before, TargetSnapshot410(), 'Nothing persists');
+        ExchCleanup();
+    end;
+
+    local procedure AssertRouteIssueJson410(Router: Record "Copy Table Mapping ori"; RunId: Guid; EntryNo: Integer; ExpectedRoutes: Text)
+    var
+        Issue: Record Origo.Bifrost.Orchestrator."Copy Table Run Issue ori";
+        Common: Codeunit "Copy Msg Common ori";
+        Issues: JsonArray;
+        Token: JsonToken;
+        Item: JsonObject;
+        Written: Text;
+    begin
+        Issue.SetRange("Run ID", RunId);
+        Issues := Common.IssuesJson(Issue, Router);
+        Assert.AreEqual(1, Issues.Count(), 'One route issue');
+        Issues.Get(0, Token);
+        Item := Token.AsObject();
+        Assert.IsTrue(Item.Get('dataExchEntryNo', Token), 'The response names the entry');
+        Assert.AreEqual(EntryNo, Token.AsValue().AsInteger(), 'Entry number');
+        if ExpectedRoutes = '' then
+            Assert.IsFalse(Item.Contains('routes'), 'No route matched')
+        else begin
+            Assert.IsTrue(Item.Get('routes', Token), 'The response names the matching routes');
+            Token.WriteTo(Written);
+            Assert.AreEqual(ExpectedRoutes, Written, 'Matching route numbers');
+        end;
+    end;
+
+    /// <summary>#410: a lookup compares the raw value as a constant; wildcard, range and operator characters are literal.</summary>
+    [Test]
+    procedure AC410_AC2_LookupValueIsLiteral()
+    var
+        Router: Record "Copy Table Mapping ori";
+        Known: Record "Copy Table Mapping ori";
+        Unknown: Record "Copy Table Mapping ori";
+        DataExchField: Record "Data Exch. Field";
+        RouteMgt: Codeunit "Copy Route Mgt ori";
+        Value: Text;
+        EntryNo: Integer;
+        Truncated: Boolean;
+    begin
+        Route410Setup(Router, Known, Unknown, EntryNo);
+        LookupRoutes410(Router, Known, Unknown);
+        foreach Value in 'EX*,EX?,*,@ex1,E0..EZ,EX1|NEW1,<>NEW1,>A,EX1&EX1,''EX1'''.Split(',') do begin
+            DataExchField.Get(EntryNo, 1, 1, '');
+            DataExchField.Value := CopyStr(Value, 1, MaxStrLen(DataExchField.Value));
+            DataExchField.Modify();
+            AssertRoute410(RouteMgt.PreviewRouting(Router, EntryNo, 1, Truncated), 2, Value);
+        end;
+        DataExchField.Value := 'EX1';
+        DataExchField.Modify();
+        AssertRoute410(RouteMgt.PreviewRouting(Router, EntryNo, 1, Truncated), 1, 'EX1');
+        ExchCleanup();
+    end;
+
+    local procedure AssertRoute410(Routing: JsonArray; RouteNo: Integer; Value: Text)
+    var
+        Token: JsonToken;
+    begin
+        Routing.Get(0, Token);
+        Assert.IsTrue(Token.AsObject().Get('route', Token), 'One route for ' + Value);
+        Assert.AreEqual(RouteNo, Token.AsValue().AsInteger(), 'Route for ' + Value);
+    end;
+
+    /// <summary>#410: the static lookup-table view narrows the lookup, also on the lookup field itself, and an invalid view is a finding and stops the run.</summary>
+    [Test]
+    procedure AC410_AC2_LookupTableViewNarrowsLookup()
+    var
+        Router: Record "Copy Table Mapping ori";
+        Known: Record "Copy Table Mapping ori";
+        Unknown: Record "Copy Table Mapping ori";
+        Condition: Record "Copy Mapping Route Cond ori";
+        RouteMgt: Codeunit "Copy Route Mgt ori";
+        Findings: List of [Text];
+        EntryNo: Integer;
+        Truncated: Boolean;
+    begin
+        Route410Setup(Router, Known, Unknown, EntryNo);
+        LookupRoutes410(Router, Known, Unknown);
+        Condition.SetRange("Router Mapping ID", Router.ID);
+        Condition.ModifyAll("Lookup Table View", 'WHERE(Text 1=CONST(old1))', true);
+        AssertRoute410(RouteMgt.PreviewRouting(Router, EntryNo, 1, Truncated), 1, 'EX1');
+        Condition.ModifyAll("Lookup Table View", 'WHERE(Text 1=CONST(other))', true);
+        AssertRoute410(RouteMgt.PreviewRouting(Router, EntryNo, 1, Truncated), 2, 'EX1');
+        // The view filters the lookup field itself: both filters apply.
+        Condition.ModifyAll("Lookup Table View", 'WHERE(Code=CONST(OTHER))', true);
+        AssertRoute410(RouteMgt.PreviewRouting(Router, EntryNo, 1, Truncated), 2, 'EX1');
+        RouteMgt.VerifyRouter(Router, Findings);
+        Assert.AreEqual(0, Findings.Count(), 'A valid view has no finding');
+        Condition.ModifyAll("Lookup Table View", 'WHERE(No Such Field=CONST(1))', true);
+        RouteMgt.VerifyRouter(Router, Findings);
+        Assert.AreEqual(2, Findings.Count(), 'One finding per route with an invalid view');
+        AssertRouterRefused410(Router, EntryNo, 'Policy', 'An invalid view writes nothing');
         ExchCleanup();
     end;
 

@@ -1,5 +1,6 @@
 namespace Origo.Bifrost.Orchestrator;
 
+using Origo.Bifrost;
 using System.IO;
 
 /// <summary>#410: evaluates and verifies the routes of a router mapping. Values are compared in memory and never echoed.</summary>
@@ -134,6 +135,9 @@ codeunit 10035496 "Copy Route Mgt ori"
                         Findings.Add(StrSubstNo(RouteProblemTxt, TargetInvalidCodeTok, RouteNo, Problem));
                 until Target.Next() = 0;
             end;
+            Problem := LookupProblem(Router.ID, RouteNo);
+            if Problem <> '' then
+                Findings.Add(StrSubstNo(RouteProblemTxt, TargetInvalidCodeTok, RouteNo, Problem));
         end;
         if RouteNos.Count() > 1 then
             foreach RouteNo in RouteNos do begin
@@ -255,7 +259,7 @@ codeunit 10035496 "Copy Route Mgt ori"
         if Condition.FindSet() then
             repeat
                 Parts.Add(Format(Condition."Rule Type".AsInteger()) + '/' + Format(Condition."Column No.") + '/' + Format(Condition."Lookup Table ID") + '/' +
-                    Format(Condition."Lookup Field ID") + '/' + Format(Condition.Operator.AsInteger()) + '/' + Condition."Compare Value");
+                    Format(Condition."Lookup Field ID") + '/' + Format(Condition.Operator.AsInteger()) + '/' + Condition."Compare Value" + '/' + Condition."Lookup Table View");
             until Condition.Next() = 0;
         for I := 1 to Parts.Count() do
             for J := I + 1 to Parts.Count() do
@@ -320,17 +324,131 @@ codeunit 10035496 "Copy Route Mgt ori"
         if Value = '' then
             exit(false);
         Lookup.Open(Condition."Lookup Table ID");
+        if not ApplyLookupView(Lookup, Condition."Lookup Table View") then
+            Error(LookupViewErr, Condition."Route No.");
+        // Its own filter group: a view that filters the lookup field narrows the value filter instead of being replaced by it.
+        Lookup.FilterGroup(2);
         LookupField := Lookup.Field(Condition."Lookup Field ID");
-        LookupField.SetFilter('%1', Value);
-        Found := not Lookup.IsEmpty();
+        if SetExactRange(LookupField, Value) then
+            Found := not Lookup.IsEmpty();
         Lookup.Close();
         exit(Found);
+    end;
+
+    /// <summary>The raw value is a constant, never a filter expression: wildcards, ranges and operators are literal characters. False when the value cannot be a value of the field.</summary>
+    local procedure SetExactRange(var LookupField: FieldRef; Value: Text): Boolean
+    var
+        BigIntegerValue: BigInteger;
+        BooleanValue: Boolean;
+        DateValue: Date;
+        DecimalValue: Decimal;
+        GuidValue: Guid;
+        IntegerValue: Integer;
+    begin
+        case LookupField.Type() of
+            FieldType::Code, FieldType::Text:
+                begin
+                    if StrLen(Value) > LookupField.Length() then
+                        exit(false);
+                    LookupField.SetRange(Value);
+                end;
+            FieldType::Integer:
+                begin
+                    if not Evaluate(IntegerValue, Value, 9) then
+                        exit(false);
+                    LookupField.SetRange(IntegerValue);
+                end;
+            FieldType::BigInteger:
+                begin
+                    if not Evaluate(BigIntegerValue, Value, 9) then
+                        exit(false);
+                    LookupField.SetRange(BigIntegerValue);
+                end;
+            FieldType::Decimal:
+                begin
+                    if not Evaluate(DecimalValue, Value, 9) then
+                        exit(false);
+                    LookupField.SetRange(DecimalValue);
+                end;
+            FieldType::Date:
+                begin
+                    if not Evaluate(DateValue, Value, 9) then
+                        exit(false);
+                    LookupField.SetRange(DateValue);
+                end;
+            FieldType::Boolean:
+                begin
+                    if not Evaluate(BooleanValue, Value, 9) then
+                        exit(false);
+                    LookupField.SetRange(BooleanValue);
+                end;
+            FieldType::Guid:
+                begin
+                    if not Evaluate(GuidValue, Value) then
+                        exit(false);
+                    LookupField.SetRange(GuidValue);
+                end;
+            else
+                exit(false);
+        end;
+        exit(true);
+    end;
+
+    local procedure ApplyLookupView(var Lookup: RecordRef; View: Text): Boolean
+    var
+        TempArgument: Record "Message Argument ori" temporary;
+        Request: JsonObject;
+    begin
+        if View = '' then
+            exit(true);
+        Request.Add('tableView', View);
+        exit(TempArgument.ApplyTableView(Request, Lookup));
+    end;
+
+    /// <summary>Why a lookup condition of the router cannot be evaluated, or an empty text. A view may not filter a read-protected field, because the chosen route would reveal it.</summary>
+    /// <param name="RouterId">The router mapping.</param>
+    /// <param name="RouteNo">The route.</param>
+    /// <returns>The reason, or an empty text.</returns>
+    procedure LookupProblem(RouterId: Guid; RouteNo: Integer): Text
+    var
+        Condition: Record "Copy Mapping Route Cond ori";
+        MappingCheck: Codeunit "Copy Mapping Check ori";
+        Lookup: RecordRef;
+        ViewField: FieldRef;
+        Index: Integer;
+    begin
+        Condition.SetRange("Router Mapping ID", RouterId);
+        Condition.SetRange("Route No.", RouteNo);
+        Condition.SetFilter("Lookup Table ID", '<>0');
+        if Condition.FindSet() then
+            repeat
+                Lookup.Open(Condition."Lookup Table ID");
+                if not Lookup.FieldExist(Condition."Lookup Field ID") then
+                    exit(LookupFieldTxt);
+                if not (Lookup.Field(Condition."Lookup Field ID").Type() in
+                    [FieldType::Code, FieldType::Text, FieldType::Integer, FieldType::BigInteger, FieldType::Decimal, FieldType::Date, FieldType::Boolean, FieldType::Guid])
+                then
+                    exit(LookupFieldTxt);
+                if not ApplyLookupView(Lookup, Condition."Lookup Table View") then
+                    exit(LookupViewTxt);
+                for Index := 1 to Lookup.FieldCount() do begin
+                    ViewField := Lookup.FieldIndex(Index);
+                    if ViewField.GetFilter() <> '' then
+                        if MappingCheck.IsSensitive(Lookup.Number(), ViewField.Number()) or MappingCheck.IsSensitiveField(Lookup.Number(), ViewField.Number()) then
+                            exit(LookupViewTxt);
+                end;
+                Lookup.Close();
+            until Condition.Next() = 0;
+        exit('');
     end;
 
     var
         TargetInvalidCodeTok: Label 'CopyRouteTargetInvalid', Locked = true;
         OverlapCodeTok: Label 'CopyRouteOverlap', Locked = true;
         DeleteRouteTargetErr: Label 'The mapping is a target of a route. Remove it from the route first.', Comment = 'is-IS=Vörpunin er skotmark leiðar. Fjarlægðu hana af leiðinni fyrst.';
+        LookupViewErr: Label 'The lookup table view of route %1 is not valid.', Comment = '%1 = route no., is-IS=Töfluyfirlit uppflettingar á leið %1 er ekki gilt.';
+        LookupFieldTxt: Label 'The lookup field does not exist or its type cannot be looked up.', Comment = 'is-IS=Uppflettireiturinn er ekki til eða ekki er hægt að fletta upp eftir gerð hans.';
+        LookupViewTxt: Label 'The lookup table view is not valid or filters a read-protected field.', Comment = 'is-IS=Töfluyfirlit uppflettingar er ekki gilt eða síar á lesvarinn reit.';
         TargetMissingTxt: Label 'A route target mapping does not exist.', Comment = 'is-IS=Skotmarksvörpun leiðar er ekki til.';
         TargetDefTxt: Label 'Target mapping %1 is not a Data Exchange Line mapping of the same Data Exch. Def and Line Def as the router.', Comment = '%1 = mapping code, is-IS=Skotmarksvörpun %1 er ekki vörpun með uppruna Lína gagnaskipta og sama kóða gagnaskiptaskilgreiningar og línuskilgreiningar og leiðarvörpunin.';
         TargetAtomicTxt: Label 'Target mapping %1 is not atomic.', Comment = '%1 = mapping code, is-IS=Skotmarksvörpun %1 er ekki allt eða ekkert.';
