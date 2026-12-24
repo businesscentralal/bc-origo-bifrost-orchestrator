@@ -28,6 +28,7 @@ codeunit 96436 "Playbook Example Tests"
         PostingAuditCodeTok: Label 'POSTING-AUDIT', Locked = true;
         CheckAnsweredNoTok: Label 'Check answered no.', Locked = true;
         ListCodeTok: Label 'LINE-LIST', Locked = true;
+        LookupCodeTok: Label 'LINE-LOOKUP', Locked = true;
         ShipmentNoTok: Label 'T427SHPT', Locked = true;
         OwnedChatIdTok: Label '135135135', Locked = true;
         HadOwnedChatSetup: Boolean;
@@ -420,6 +421,65 @@ codeunit 96436 "Playbook Example Tests"
         AssertContains(ResponseText, '## Build a list for a later step');
     end;
 
+    [Test]
+    procedure Scenario_429_AC4_HelpLookupExampleImportsAndRunsUnchanged()
+    begin
+        VerifyLookupExample(1033);
+    end;
+
+    [Test]
+    procedure Scenario_429_AC4_HelpLookupExampleImportsAndRunsUnchanged_Icelandic()
+    begin
+        VerifyLookupExample(1039);
+    end;
+
+    local procedure VerifyLookupExample(LanguageId: Integer)
+    var
+        Instance: Record "Playbook Instance ori";
+        StepLog: Record "Playbook Step Log ori";
+        TempArgument: Record "Message Argument ori" temporary;
+        DispatchHelper: Codeunit "Orch Dispatch Helper ori";
+        Request: JsonObject;
+        Token: JsonToken;
+        Lines: JsonArray;
+        PreviousLanguage: Integer;
+    begin
+        // [SCENARIO] #429 AC4: the complete example of the help, imported unchanged, finds the unit of every line with one read
+        PreviousLanguage := GlobalLanguage();
+        GlobalLanguage(LanguageId);
+        CreateShipment(true);
+        CreateShipmentLine(30000, 'Red widget', 1, 'T427A');
+        CreateShipmentLine(40000, 'No such unit', 1, 'T427C');
+        ImportExample(LookupCodeTok, '## Look up values from another table');
+
+        CreateRequest(TempArgument, '{"playbookCode":"LINE-LOOKUP","initialRequest":{"shipmentNo":"T427SHPT"}}');
+        Commit();
+        DispatchHelper.Execute("Message Type ori"::"Orchestrator.Playbook.Run", TempArgument);
+
+        Instance.SetRange("Playbook Code", LookupCodeTok);
+        Assert.IsTrue(Instance.FindFirst(), 'The playbook ran');
+        StepLog.SetRange("Instance ID", Instance.ID);
+        StepLog.SetRange("Step No.", 30);
+        Assert.AreEqual(1, StepLog.Count(), 'One read for all units');
+        StepLog.SetRange("Step No.", 50);
+        Assert.IsTrue(StepLog.FindFirst(), 'Step 50 ran');
+        Request.ReadFrom(StepLog.GetRequestSent());
+        Request.SelectToken('initialRequest.lines', Token);
+        Lines := Token.AsArray();
+        Assert.AreEqual(4, Lines.Count(), 'All lines arrive');
+        Lines.Get(0, Token);
+        AssertLine(Token.AsObject(), 10000, 'Blue widget', 2.5, 'C62');
+        Lines.Get(1, Token);
+        AssertLine(Token.AsObject(), 20000, 'Green widget', 7, 'KGM');
+        Lines.Get(2, Token);
+        AssertLine(Token.AsObject(), 30000, 'Red widget', 1, 'C62');
+        Lines.Get(3, Token);
+        AssertLine(Token.AsObject(), 40000, 'No such unit', 1, 'C62');
+        Lib.Cleanup(LookupCodeTok);
+        DeleteShipment();
+        GlobalLanguage(PreviousLanguage);
+    end;
+
     local procedure VerifyListExample(LanguageId: Integer)
     var
         Lines: JsonArray;
@@ -460,12 +520,17 @@ codeunit 96436 "Playbook Example Tests"
     end;
 
     local procedure ListSection(Overview: Text): Text
+    begin
+        exit(HelpSection(Overview, '## Build a list for a later step'));
+    end;
+
+    local procedure HelpSection(Overview: Text; Heading: Text): Text
     var
         SectionText: Text;
         EndPosition: Integer;
     begin
-        AssertContains(Overview, '## Build a list for a later step');
-        SectionText := CopyStr(Overview, StrPos(Overview, '## Build a list for a later step'));
+        AssertContains(Overview, Heading);
+        SectionText := CopyStr(Overview, StrPos(Overview, LineFeed() + Heading) + 1);
         EndPosition := StrPos(CopyStr(SectionText, 3), LineFeed() + '## ');
         if EndPosition > 0 then
             SectionText := CopyStr(SectionText, 1, EndPosition + 1);
@@ -478,6 +543,11 @@ codeunit 96436 "Playbook Example Tests"
     end;
 
     local procedure ImportListExample()
+    begin
+        ImportExample(ListCodeTok, '## Build a list for a later step');
+    end;
+
+    local procedure ImportExample(PlaybookCode: Code[20]; Heading: Text)
     var
         TempArgument: Record "Message Argument ori" temporary;
         HelpMgt: Codeunit "Help ori";
@@ -492,9 +562,9 @@ codeunit 96436 "Playbook Example Tests"
         SavedGuard: Integer;
         EndPosition: Integer;
     begin
-        Lib.Cleanup(ListCodeTok);
+        Lib.Cleanup(PlaybookCode);
         SavedGuard := SetWriteGuard(0);
-        Rest := ListSection(HelpMgt.GetOverview());
+        Rest := HelpSection(HelpMgt.GetOverview(), Heading);
         while StrPos(Rest, '```json') > 0 do begin
             Rest := CopyStr(Rest, StrPos(Rest, '```json') + 7);
             EndPosition := StrPos(Rest, '```');
