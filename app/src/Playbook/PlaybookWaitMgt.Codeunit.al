@@ -30,6 +30,8 @@ codeunit 10035510 "Playbook Wait Mgt ori"
         NoJobQueueNextTxt: Label 'Ask an administrator for permission to create job queue entries and scheduled tasks, then run the playbook again.', Comment = 'is-IS=Biddu kerfisstjóra um heimild til að stofna verkraðarfærslur og tímasett verk og keyrðu síðan keðjuna aftur.';
         NestedErr: Label 'Playbook %1 has a step that tries again, so it cannot run inside another playbook. Nothing was run.', Comment = '%1 = playbook code, is-IS=Keðjan %1 er með skref sem reynir aftur og getur því ekki keyrt innan annarrar keðju. Ekkert var keyrt.';
         NestedNextTxt: Label 'Start it with Orchestrator.Playbook.Enqueue instead.', Comment = 'is-IS=Ræstu hana með Orchestrator.Playbook.Enqueue í staðinn.';
+        AtOnceErr: Label 'Step %1 of playbook %2 tries again later, so the playbook cannot run at once for an event. Nothing was run.', Comment = '%1 = step no, %2 = playbook code, is-IS=Skref %1 í keðjunni %2 reynir aftur síðar og því getur keðjan ekki keyrt strax fyrir atburð. Ekkert var keyrt.';
+        AtOnceNextTxt: Label 'Select a background run on the event line, or use a playbook without such a step.', Comment = 'is-IS=Veldu bakgrunnskeyrslu á atburðarlínunni eða notaðu keðju án slíks skrefs.';
         JobDescriptionTxt: Label 'Playbook %1: next attempt', Comment = '%1 = playbook code, is-IS=Keðja %1: næsta tilraun';
         ChangedErr: Label 'The playbook changed while the run waited, so no more steps were run.', Comment = 'is-IS=Keðjunni var breytt meðan keyrslan beið, svo fleiri skref voru ekki keyrð.';
         DeletedErr: Label 'The playbook was deleted while the run waited.', Comment = 'is-IS=Keðjunni var eytt meðan keyrslan beið.';
@@ -50,12 +52,14 @@ codeunit 10035510 "Playbook Wait Mgt ori"
 
     /// <summary>
     /// Why a playbook with a step that tries again may not start: a rule of Playbook Retry Verify ori, a run inside
-    /// another playbook, or a user who cannot create the job of the next attempt. Empty when it may start.
+    /// another playbook, a run at once for an event (issue #462), or a user who cannot create the job of the next attempt.
+    /// Empty when it may start.
     /// </summary>
     /// <param name="PlaybookCode">The playbook about to run.</param>
     /// <param name="InsideStep">True when the run is started by a step of another run.</param>
+    /// <param name="EventAtOnce">True when a user waits for the answer of the run, so it cannot be continued later.</param>
     /// <param name="NextStepText">Receives what to do about the refusal.</param>
-    procedure GetStartRefusal(PlaybookCode: Code[20]; InsideStep: Boolean; var NextStepText: Text): Text
+    procedure GetStartRefusal(PlaybookCode: Code[20]; InsideStep: Boolean; EventAtOnce: Boolean; var NextStepText: Text): Text
     var
         Step: Record "Playbook Step ori";
         RetryVerify: Codeunit "Playbook Retry Verify ori";
@@ -65,13 +69,18 @@ codeunit 10035510 "Playbook Wait Mgt ori"
         NextStepText := '';
         if not RetryVerify.HasRetryStep(PlaybookCode) then
             exit('');
+        Step.SetRange("Playbook Code", PlaybookCode);
+        Step.SetRange(Disabled, false);
+        Step.SetRange("Retry Until Done", true);
+        if EventAtOnce then begin
+            Step.FindFirst();
+            NextStepText := AtOnceNextTxt;
+            exit(StrSubstNo(AtOnceErr, Step."Step No.", PlaybookCode));
+        end;
         if InsideStep then begin
             NextStepText := NestedNextTxt;
             exit(StrSubstNo(NestedErr, PlaybookCode));
         end;
-        Step.SetRange("Playbook Code", PlaybookCode);
-        Step.SetRange(Disabled, false);
-        Step.SetRange("Retry Until Done", true);
         if Step.FindSet() then
             repeat
                 RetryVerify.CheckStep(Step, Findings);
