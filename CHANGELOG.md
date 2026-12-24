@@ -8,9 +8,17 @@
 - A line that runs at once is refused when its playbook has no active step or a step that tries again later (#430). Such a step is also refused at run time.
 - The limit of 1000 events in an hour does not apply to a line with Stop.
 - Telemetry of event lines holds reason codes and the run, no longer error texts.
+- This also holds for **Webhook Received** (#441): with Stop, or a **Stop with error** step, the sender of the webhook gets an error instead of `handled` true. With Continue the answer is as before.
 - The values of an outer playbook run are kept when one of its steps causes an event whose line runs at once.
 - New enum 10035501 `Playbook Event No Answer ori`; new field 12 on `Playbook Event ori`. `BIFROST EventAdm ori` can read playbook steps and execute the checks of a line. Tests extend 96414; test page 96400. Details in `docs/playbook-events.md`.
 - is-IS: atburðarlína sem keyrir strax getur stöðvað notandann með villu. Nýr reitur: „Ef athugun er ekki möguleg“ (Stöðva eða Halda áfram).
+
+## Unreleased — #441 (Webhook Received)
+- New playbook event **Webhook Received** (value 10035500 of `Bifrost Event Type ori`, enum extension 10035500 `Orch. Event Type ori`): an inbound webhook starts a playbook with `source`, `type`, `headers` and `body`. Headers that carry keys or cookies are left out.
+- Settings per line: filters on source and type. New table 10035501 and page 10035503 `Webhook Event Setup ori`, codeunit 10035513 `Webhook Event ori`; `BIFROST EventAdm ori` gets the table and page.
+- `Webhook.Inbound.Receive` answers `handled` true when a line was run or queued; without lines the answer is unchanged. Foundation is not changed.
+- A setup line that gets another event removes the old event's settings when it is saved. For this event the error text of a failed run is not written to telemetry.
+- is-IS: nýr keðjuatburður „Vefkrókur móttekinn“ með síum á uppruna og tegund.
 
 ## Unreleased — #472 (Icelandic captions)
 - is-IS: reiturinn Step Kind heitir nú „Gerð skrefs“ (Step Type heitir áfram „Tegund skrefs“), aðgerðin „Afrita töflugögn“ er leiðrétt og vikudagar eru ritaðir „mánudögum“ o.s.frv. English captions are unchanged; no new object IDs.

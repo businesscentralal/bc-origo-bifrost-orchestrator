@@ -135,6 +135,9 @@ table 10035499 "Playbook Event ori"
         // A changed line is turned off until it is checked and turned on again.
         if not Stored.Get(Code) then
             exit;
+        // The settings belong to the event. Deleted when the line is saved, so that an abandoned edit loses nothing.
+        if Stored."Event Type" <> "Event Type" then
+            DeleteEventSettings(Stored."Event Type");
         if Stored.Enabled and Enabled then
             if (Stored."Event Type" <> "Event Type") or (Stored."Playbook Code" <> "Playbook Code") or (Stored."Run Mode" <> "Run Mode") or
                (Stored."Table View" <> "Table View") or (Stored."Send Parameters Only" <> "Send Parameters Only") or
@@ -147,15 +150,21 @@ table 10035499 "Playbook Event ori"
     trigger OnDelete()
     var
         Param: Record "Playbook Event Param ori";
-        EventMgt: Codeunit "Playbook Event Mgt ori";
-        Setup: Interface "Bifrost Event Setup ori";
     begin
         Param.SetRange("Event Code", Code);
         Param.DeleteAll(false);
-        if EventMgt.IsEventAvailable("Event Type") then begin
-            Setup := "Event Type";
-            if Setup.HasSetupPage(Code) then
-                Setup.DeleteSettings(Code);
-        end;
+        DeleteEventSettings("Event Type");
+    end;
+
+    local procedure DeleteEventSettings(EventType: Enum "Bifrost Event Type ori")
+    var
+        EventMgt: Codeunit "Playbook Event Mgt ori";
+        Setup: Interface "Bifrost Event Setup ori";
+    begin
+        if not EventMgt.IsEventAvailable(EventType) then
+            exit;
+        Setup := EventType;
+        if Setup.HasSetupPage(Code) then
+            Setup.DeleteSettings(Code);
     end;
 }

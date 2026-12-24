@@ -3321,6 +3321,54 @@
           <note from="Developer" annotates="general" priority="2">is-IS=Samantekt</note>
           <note from="Xliff Generator" annotates="general" priority="3">Table Table Data Row ori - Field Summary - Property Caption</note>
         </trans-unit>
+        <trans-unit id="Table 1230828448 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Bifrost Webhook Event Setup</source>
+          <target>Vefkróksuppsetning Bifrastar</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Vefkróksuppsetning Bifrastar</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table Webhook Event Setup ori - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Table 1230828448 - NamedType 880984256" size-unit="char" translate="yes" xml:space="preserve">
+          <source>The filter %1 is not valid.</source>
+          <target>Sían %1 er ekki gild.</target>
+          <note from="Developer" annotates="general" priority="2">%1 = filter|is-IS=Sían %1 er ekki gild.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table Webhook Event Setup ori - NamedType InvalidFilterErr</note>
+        </trans-unit>
+        <trans-unit id="Table 1230828448 - Field 3004954119 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Specifies the code of the line.</source>
+          <target>Tilgreinir kóða línunnar.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Tilgreinir kóða línunnar.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table Webhook Event Setup ori - Field Code - Property ToolTip</note>
+        </trans-unit>
+        <trans-unit id="Table 1230828448 - Field 3004954119 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Code</source>
+          <target>Kóði</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Kóði</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table Webhook Event Setup ori - Field Code - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Table 1230828448 - Field 1058719839 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Specifies a filter on the source of the webhook. Blank takes all. Upper and lower case count unless the filter starts with @. A webhook without a source has the source webhook/inbound.</source>
+          <target>Tilgreinir síu á uppruna vefkróksins. Auð sía tekur allt. Há- og lágstafir skipta máli nema sían byrji á @. Vefkrókur án uppruna hefur upprunann webhook/inbound.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Tilgreinir síu á uppruna vefkróksins. Auð sía tekur allt. Há- og lágstafir skipta máli nema sían byrji á @. Vefkrókur án uppruna hefur upprunann webhook/inbound.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table Webhook Event Setup ori - Field Source Filter - Property ToolTip</note>
+        </trans-unit>
+        <trans-unit id="Table 1230828448 - Field 1058719839 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Source</source>
+          <target>Uppruni</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Uppruni</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table Webhook Event Setup ori - Field Source Filter - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Table 1230828448 - Field 2997295404 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Specifies a filter on the event type of the webhook. Blank takes all, and two single quotes take an empty type. Upper and lower case count unless the filter starts with @.</source>
+          <target>Tilgreinir síu á atburðartegund vefkróksins. Auð sía tekur allt og tvær einfaldar gæsalappir taka auða tegund. Há- og lágstafir skipta máli nema sían byrji á @.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Tilgreinir síu á atburðartegund vefkróksins. Auð sía tekur allt og tvær einfaldar gæsalappir taka auða tegund. Há- og lágstafir skipta máli nema sían byrji á @.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table Webhook Event Setup ori - Field Type Filter - Property ToolTip</note>
+        </trans-unit>
+        <trans-unit id="Table 1230828448 - Field 2997295404 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Type</source>
+          <target>Tegund</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Tegund</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table Webhook Event Setup ori - Field Type Filter - Property Caption</note>
+        </trans-unit>
         <trans-unit id="Codeunit 930437311 - NamedType 4087415185" size-unit="char" translate="yes" xml:space="preserve">
           <source>SourceChanged: 1 row(s); the transaction was rolled back.</source>
           <target>SourceChanged: 1 færsla; færslunni var bakkað.</target>
@@ -9800,6 +9848,60 @@
           <target>samanburðurinn var stöðvaður við tímamörkin, %1 millisekúndur. Notaðu einfaldara mynstur.</target>
           <note from="Developer" annotates="general" priority="2">%1 = number of milliseconds, is-IS=samanburðurinn var stöðvaður við tímamörkin, %1 millisekúndur. Notaðu einfaldara mynstur.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit Transform Text ori - NamedType TimeLimitTxt</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 4007397437 - NamedType 2356613893" size-unit="char" translate="yes" xml:space="preserve">
+          <source>All webhooks</source>
+          <target>Allir vefkrókar</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Allir vefkrókar</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Webhook Event ori - NamedType AllLbl</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 4007397437 - NamedType 1293872160" size-unit="char" translate="yes" xml:space="preserve">
+          <source>The body: a JSON object or list as JSON, any other body as text.</source>
+          <target>Meginmálið: JSON-hlutur eða listi sem JSON, annað meginmál sem texti.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Meginmálið: JSON-hlutur eða listi sem JSON, annað meginmál sem texti.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Webhook Event ori - NamedType BodyDescriptionLbl</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 4007397437 - NamedType 3216267948" size-unit="char" translate="yes" xml:space="preserve">
+          <source>The forwarded headers, without the headers that carry keys or cookies.</source>
+          <target>Áframsendu hausarnir, án hausa sem bera lykla eða vafrakökur.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Áframsendu hausarnir, án hausa sem bera lykla eða vafrakökur.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Webhook Event ori - NamedType HeadersDescriptionLbl</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 4007397437 - NamedType 2541541399" size-unit="char" translate="yes" xml:space="preserve">
+          <source>The setting %1 must be a text of at most 250 characters.</source>
+          <target>Stillingin %1 þarf að vera texti, mest 250 stafir.</target>
+          <note from="Developer" annotates="general" priority="2">%1 = name|is-IS=Stillingin %1 þarf að vera texti, mest 250 stafir.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Webhook Event ori - NamedType NotTextErr</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 4007397437 - NamedType 1259807083" size-unit="char" translate="yes" xml:space="preserve">
+          <source>The source system of the webhook, webhook/inbound when the sender named none.</source>
+          <target>Upprunakerfi vefkróksins, webhook/inbound ef sendandinn nefndi ekkert.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Upprunakerfi vefkróksins, webhook/inbound ef sendandinn nefndi ekkert.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Webhook Event ori - NamedType SourceDescriptionLbl</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 4007397437 - NamedType 213355653" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Source: %1</source>
+          <target>Uppruni: %1</target>
+          <note from="Developer" annotates="general" priority="2">%1 = filter|is-IS=Uppruni: %1</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Webhook Event ori - NamedType SourceSummaryLbl</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 4007397437 - NamedType 1843374440" size-unit="char" translate="yes" xml:space="preserve">
+          <source>The event type the sender reported. It can be empty.</source>
+          <target>Atburðartegundin sem sendandinn gaf upp. Hún getur verið auð.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Atburðartegundin sem sendandinn gaf upp. Hún getur verið auð.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Webhook Event ori - NamedType TypeDescriptionLbl</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 4007397437 - NamedType 517332370" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Type: %1</source>
+          <target>Tegund: %1</target>
+          <note from="Developer" annotates="general" priority="2">%1 = filter|is-IS=Tegund: %1</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Webhook Event ori - NamedType TypeSummaryLbl</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 4007397437 - NamedType 1471135917" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Unknown setting %1. The settings are source and type.</source>
+          <target>Óþekkt stilling %1. Stillingarnar eru source og type.</target>
+          <note from="Developer" annotates="general" priority="2">%1 = name|is-IS=Óþekkt stilling %1. Stillingarnar eru source og type.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Webhook Event ori - NamedType UnknownSettingErr</note>
         </trans-unit>
         <trans-unit id="Codeunit 4247402998 - NamedType 1601752995" size-unit="char" translate="yes" xml:space="preserve">
           <source>Preview the previous runs of a playbook</source>
@@ -16299,6 +16401,18 @@
           <note from="Developer" annotates="general" priority="2">is-IS=Tilgreinir númer reitsins í töflunni.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Page Validated Fields ori - Control No. - Property ToolTip</note>
         </trans-unit>
+        <trans-unit id="Page 1230828448 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Bifrost Webhook Event Setup</source>
+          <target>Vefkróksuppsetning Bifrastar</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Vefkróksuppsetning Bifrastar</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Page Webhook Event Setup ori - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Page 1230828448 - Control 2445482498 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Webhooks the line takes</source>
+          <target>Vefkrókar sem línan tekur</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Vefkrókar sem línan tekur</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Page Webhook Event Setup ori - Control General - Property Caption</note>
+        </trans-unit>
         <trans-unit id="PageExtension 100990608 - Action 923844739 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve" al-object-target="Page 942706168">
           <source>Add the selected job queue entry to Bifrost Orchestrator so that it monitors the entry and restarts it when it fails.</source>
           <target>Bæta valinni vinnsluraðarfærslu við Bifröst stjórnandann svo hann fylgist með færslunni og endurræsi hana ef hún bregst.</target>
@@ -17510,6 +17624,12 @@
           <target>Bifröst stjórnandi</target>
           <note from="Developer" annotates="general" priority="2">is-IS=Bifröst stjórnandi</note>
           <note from="Xliff Generator" annotates="general" priority="3">EnumExtension EmailScenario.EnumExt ori - EnumValue Scheduler ori - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="EnumExtension 1360920620 - EnumValue 3867854220 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve" al-object-target="Enum 1777426337">
+          <source>Webhook Received</source>
+          <target>Vefkrókur móttekinn</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Vefkrókur móttekinn</note>
+          <note from="Xliff Generator" annotates="general" priority="3">EnumExtension Orch. Event Type ori - EnumValue Webhook Received ori - Property Caption</note>
         </trans-unit>
         <trans-unit id="EnumExtension 3317012335 - EnumValue 719173853 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve" al-object-target="Enum 242122731">
           <source>Orchestrator Playbook</source>

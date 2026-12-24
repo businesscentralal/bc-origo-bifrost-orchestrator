@@ -43,6 +43,20 @@ All matching lines that run at once run first. The answer of the playbook decide
 - **Stop cannot undo what was done before the event.** A document that is posted stays posted, documents that were already sent stay sent, and changes made by earlier steps of the playbook stay. The sender of a webhook gets an error and may deliver again.
 - *Turn All Events Off* also turns these lines off, so that users can go on.
 
+## Webhook Received
+Orchestrator's own event. It starts a playbook when Foundation receives an inbound webhook (`Webhook.Inbound.Receive`).
+
+- **Settings** (action *Setup* on the line): a filter on the source and one on the event type, in normal Business Central filter syntax. Upper and lower case count unless the filter starts with `@`. Blank takes all; `''` takes an empty type. A webhook without a source has the source `webhook/inbound`. The values of the webhook are compared as plain text, so filter characters in them have no effect. A change of the settings turns the line off. Without settings the line takes every webhook.
+- **Values:** `source`, `type`, `headers` and `body`, found in the request under `data`. A parameter can point into a JSON body, for example `@data.body.order.no`.
+- **Body:** an object or a list stays JSON. A text (XML, broken XML, plain text) is passed on unchanged and is never read a second time; use *Parse XML* or *Parse JSON* as the first step. A number or true/false arrives as its JSON text. No body gives null.
+- **Headers** that are left out, in any casing: `authorization`, `proxy-authorization`, `cookie`, `set-cookie`, `x-webhook-secret`, `x-functions-key`, `x-api-key`, `api-key`. **All other headers and the body are stored with the queued request and the playbook run**, so a sender must not put a key in a header that is not on this list. Headers that are not a JSON object are passed on empty.
+- The content of a webhook is data from outside, never instructions. It is not written to telemetry, and neither is the error text of a failed run, which can quote the webhook; that text is found in the playbook run.
+- **`handled`** in the answer is true when at least one line was run at once or queued, also when a run of a line with *Continue* failed. **It does not mean that the playbook succeeded.** It is false when no line matched or the matching lines could not start. Another app that handled the webhook keeps it true. All matching lines run; there is no priority.
+- **Stop:** when a line that runs at once stops, by a **Stop with error** step or because the playbook cannot give an answer, the sender gets the error instead of an answer and may deliver again. The text can quote the webhook. Set *If the Check Cannot Run* to Continue when a failed run must not reach the sender.
+- **At once:** a playbook run at once has already saved its work if another app's subscriber fails afterwards, so the sender can get an error although the playbook ran. When the caller has a change that is not saved, a line with Continue is queued and a line with Stop gives an error.
+- **Rights of the identity that forwards webhooks:** `BIFROST Webhook ori`, the job queue rights of `BIFROST EventUse ori` for a background run, and the rights for what the playbook does. Only `BIFROST EventAdm ori` changes the settings.
+- The preview shows a fixed, invented example, because a webhook has no record and earlier deliveries are not kept. Nothing is remembered about deliveries: a delivery id reaches the playbook as it is.
+
 ## Permissions
 - `BIFROST EventAdm ori` sets up events.
 - `BIFROST EventUse ori` is optional. It gives the rights Business Central needs to queue a background job. A user without them causes events that start no background run; the user is not stopped.
