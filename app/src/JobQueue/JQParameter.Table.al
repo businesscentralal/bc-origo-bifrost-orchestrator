@@ -46,6 +46,7 @@ table 10035544 "JQ Parameter ori"
         }
         field(35; "Event Data"; Blob)
         {
+            AllowInCustomizations = Never;
             Caption = 'Event Data', Comment = 'is-IS=Atburðargögn';
             // The complete request of a waiting run that sends only its parameters, so that a later change can be merged.
             DataClassification = CustomerContent;

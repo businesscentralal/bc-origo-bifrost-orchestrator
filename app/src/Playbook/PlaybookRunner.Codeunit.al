@@ -73,6 +73,7 @@ codeunit 10035547 "Playbook Runner ori"
         StopMissingReferenceTok: Label 'The reference %1 could not be filled in.', Comment = '%1 = workspace reference, is-IS=Ekki tókst að fylla út tilvísunina %1.';
         QueuedRun: Boolean;
         EventSetupCode: Code[20];
+        EventAtOnce: Boolean;
         QueuedPlaybookCode: Code[20];
         QueuedInitialRequest: Text;
 
@@ -164,6 +165,12 @@ codeunit 10035547 "Playbook Runner ori"
     internal procedure SetEventSetupCode(NewSetupCode: Code[20])
     begin
         EventSetupCode := NewSetupCode;
+    end;
+
+    /// <summary>Marks that a user waits for the answer of the run (issue #462); call before Run. Such a run cannot wait for a later attempt.</summary>
+    internal procedure SetEventAtOnce()
+    begin
+        EventAtOnce := true;
     end;
 
     /// <summary>Prepares a queued run in a Codeunit.Run scope so its caller can restore language after an error.</summary>
@@ -278,7 +285,7 @@ codeunit 10035547 "Playbook Runner ori"
             Error(PlaybookNotFoundErr, PlaybookCode);
 
         // #430: a run that could not wait is refused before anything is written or called.
-        RefusalText := WaitMgt.GetStartRefusal(PlaybookCode, Workspace.IsInsideStep(), NextStepText);
+        RefusalText := WaitMgt.GetStartRefusal(PlaybookCode, Workspace.IsInsideStep(), EventAtOnce, NextStepText);
         if RefusalText <> '' then
             Error('%1 %2', RefusalText, NextStepText);
 

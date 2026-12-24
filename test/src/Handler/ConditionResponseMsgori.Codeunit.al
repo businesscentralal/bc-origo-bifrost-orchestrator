@@ -1,5 +1,6 @@
 namespace Origo.Bifrost.Orchestrator.Test;
 
+using Microsoft.Sales.Customer;
 using Origo.Bifrost;
 
 /// <summary>A read-only nested response contract for issue #194; no provider is called.</summary>
@@ -16,8 +17,9 @@ codeunit 96491 "Condition Response Msg ori" implements "Msg Interface ori", "Msg
         LastLanguageId: Integer;
         ScriptedErrorErr: Label 'Scripted failure', Locked = true;
         RaiseTok: Label 'RAISE', Locked = true;
+        EventTok: Label 'EVENT', Locked = true;
 
-    /// <summary>Scripts the answers of the step whose request has this value in "step"; RAISE raises an error. The last answer repeats.</summary>
+    /// <summary>Scripts the answers of the step whose request has this value in "step"; RAISE raises an error and EVENT raises the Sync test event (#462). The last answer repeats.</summary>
     procedure Script(StepKey: Text; Answers: List of [Text])
     begin
         ScriptedStep := StepKey;
@@ -101,6 +103,10 @@ codeunit 96491 "Condition Response Msg ori" implements "Msg Interface ori", "Msg
                     ScriptedAnswers.RemoveAt(1);
                 if Answer = RaiseTok then
                     Error(ScriptedErrorErr);
+                if Answer = EventTok then begin
+                    RaiseSyncEvent();
+                    Answer := '{"status":"Success"}';
+                end;
                 Response.ReadFrom(Answer);
                 Argument.SetResponseJson(Response);
                 exit;
@@ -112,6 +118,17 @@ codeunit 96491 "Condition Response Msg ori" implements "Msg Interface ori", "Msg
             ResultObject.Replace('valid', Token.AsValue().AsText() = 'X454-CARD-TOKEN');
         end;
         Argument.SetResponseJson(Response);
+    end;
+
+    local procedure RaiseSyncEvent()
+    var
+        Customer: Record Customer;
+        Events: Codeunit "Bifrost Events ori";
+        MainRecord: RecordRef;
+        Values: JsonObject;
+    begin
+        MainRecord.GetTable(Customer);
+        Events.Raise("Bifrost Event Type ori"::"OrchTestSync ori", MainRecord, Values);
     end;
 
     /// <summary>Declares the test request envelope.</summary>

@@ -11,6 +11,9 @@ codeunit 10035583 "Playbook Workspace ori"
 {
     Access = Internal;
     SingleInstance = true;
+    // The event listener keeps the document for users who have no right to Orchestrator (issue #462).
+    InherentPermissions = X;
+    InherentEntitlements = X;
 
     var
         Data: JsonObject;
@@ -54,6 +57,19 @@ codeunit 10035583 "Playbook Workspace ori"
     procedure IsInsideStep(): Boolean
     begin
         exit(StepDepth > 0);
+    end;
+
+    /// <summary>How many steps are dispatching in this session, for a caller that puts it back later.</summary>
+    procedure GetStepDepth(): Integer
+    begin
+        exit(StepDepth);
+    end;
+
+    /// <summary>Puts back the depth taken with GetStepDepth, also when a run ended with an error in between.</summary>
+    /// <param name="NewStepDepth">The depth to restore.</param>
+    procedure SetStepDepth(NewStepDepth: Integer)
+    begin
+        StepDepth := NewStepDepth;
     end;
 
     /// <summary>Sets a text value at a dot-notation path, creating intermediate objects as needed.</summary>

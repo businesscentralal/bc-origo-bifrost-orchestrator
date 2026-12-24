@@ -57,6 +57,7 @@ table 10035499 "Playbook Event ori"
                     "Table View" := '';
                     "Run Mode" := "Run Mode"::Async;
                     "Delay Seconds" := RecordEvents.DefaultDelay("Event Type");
+                    "If Check Cannot Run" := "If Check Cannot Run"::Stop;
                 end;
             end;
         }
@@ -69,7 +70,13 @@ table 10035499 "Playbook Event ori"
         field(6; "Run Mode"; Enum "Playbook Event Run ori")
         {
             Caption = 'Run', Comment = 'is-IS=Keyrsla';
-            ToolTip = 'Specifies whether the playbook runs in the background or at once. At once is only possible for events that allow it, and the playbook runs in the background when the user has a change that is not saved yet.', Comment = 'is-IS=Tilgreinir hvort keðjan keyrir í bakgrunni eða strax. Strax er aðeins hægt fyrir atburði sem leyfa það og keðjan keyrir í bakgrunni ef notandinn á óvistaða breytingu.';
+            ToolTip = 'Specifies whether the playbook runs in the background or at once. At once is only possible for events that allow it, and the playbook can then stop what the user is doing with an error. When the user has a change that is not saved yet, the playbook runs in the background only if the line continues when the check cannot run; otherwise the user is stopped.', Comment = 'is-IS=Tilgreinir hvort keðjan keyrir í bakgrunni eða strax. Strax er aðeins hægt fyrir atburði sem leyfa það og þá getur keðjan stöðvað aðgerð notandans með villu. Ef notandinn á óvistaða breytingu keyrir keðjan í bakgrunni aðeins ef línan heldur áfram þegar athugun er ekki möguleg; annars er notandinn stöðvaður.';
+
+            trigger OnValidate()
+            begin
+                if "Run Mode" <> xRec."Run Mode" then
+                    "If Check Cannot Run" := "If Check Cannot Run"::Stop;
+            end;
         }
         field(7; "Table View"; Text[2048])
         {
@@ -107,6 +114,11 @@ table 10035499 "Playbook Event ori"
             ToolTip = 'Specifies the environment where the line was turned on. A copy does not run.', Comment = 'is-IS=Tilgreinir umhverfið þar sem kveikt var á línunni. Afrit keyrir ekki.';
             Editable = false;
         }
+        field(12; "If Check Cannot Run"; Enum "Playbook Event No Answer ori")
+        {
+            Caption = 'If the Check Cannot Run', Comment = 'is-IS=Ef athugun er ekki möguleg';
+            ToolTip = 'Specifies what happens when the playbook runs at once and cannot give an answer, for example because a step fails, a permission is missing or the playbook has no active step. Stop shows the user an error with the reason. Continue shows a notification and lets the user go on. A Stop with error step always stops the user.', Comment = 'is-IS=Tilgreinir hvað gerist þegar keðjan keyrir strax og getur ekki gefið svar, til dæmis af því að skref mistekst, heimild vantar eða keðjan er ekki með neitt virkt skref. Stöðva sýnir notandanum villu með ástæðunni. Halda áfram sýnir tilkynningu og notandinn heldur áfram. Skrefið Stöðva með villu stöðvar notandann alltaf.';
+        }
     }
 
     keys
@@ -129,7 +141,8 @@ table 10035499 "Playbook Event ori"
         if Stored.Enabled and Enabled then
             if (Stored."Event Type" <> "Event Type") or (Stored."Playbook Code" <> "Playbook Code") or (Stored."Run Mode" <> "Run Mode") or
                (Stored."Table View" <> "Table View") or (Stored."Send Parameters Only" <> "Send Parameters Only") or
-               (Stored."Delay Seconds" <> "Delay Seconds") or (Stored.Description <> Description)
+               (Stored."Delay Seconds" <> "Delay Seconds") or (Stored.Description <> Description) or
+               (Stored."If Check Cannot Run" <> "If Check Cannot Run")
             then
                 Enabled := false;
         if Stored."Event Type" <> "Event Type" then begin

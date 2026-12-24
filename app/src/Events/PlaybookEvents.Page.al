@@ -13,7 +13,7 @@ page 10035502 "Playbook Events ori"
     Caption = 'Bifrost Playbook Events', Comment = 'is-IS=Keðjuatburðir Bifrastar';
     DelayedInsert = true;
     AboutTitle = 'About playbook events', Comment = 'is-IS=Um keðjuatburði';
-    AboutText = 'Each line starts a playbook when an event happens. An event never stops a posting; the only exception is a database error while the background job or its stored request is being written. A user without the rights to start background jobs (permission set BIFROST EventUse) starts nothing. The first run is made as the user who caused the event; a restarted job runs as the user who restarts it, and the request keeps the name of the user who caused the event. The limit of 1000 events in an hour for a line is approximate.', Comment = 'is-IS=Hver lína ræsir keðju þegar atburður verður. Atburður stöðvar aldrei bókun; eina undantekningin er gagnagrunnsvilla á meðan verkið eða vistaða beiðnin er skrifuð. Notandi sem hefur ekki réttindi til að ræsa bakgrunnsverk (heimildasafnið BIFROST EventUse) ræsir ekkert. Fyrsta keyrslan er gerð sem notandinn sem olli atburðinum; endurræst verk keyrir sem notandinn sem endurræsir það og beiðnin geymir nafn notandans sem olli atburðinum. Hámarkið 1000 atburðir á klukkustund fyrir línu er nálgun.';
+    AboutText = 'Each line starts a playbook when an event happens. A line that runs in the background never stops a posting; the only exception is a database error while the background job or its stored request is being written. A line that runs at once can stop the user: always when the playbook ends in a Stop with error step, and also when the playbook cannot give an answer, unless the line is set to continue. Turn All Events Off lets the user go on again. A user without the rights to start background jobs (permission set BIFROST EventUse) starts no background run. The first run is made as the user who caused the event; a restarted job runs as the user who restarts it, and the request keeps the name of the user who caused the event. The limit of 1000 events in an hour for a line is approximate and does not apply to a line that stops the user.', Comment = 'is-IS=Hver lína ræsir keðju þegar atburður verður. Lína sem keyrir í bakgrunni stöðvar aldrei bókun; eina undantekningin er gagnagrunnsvilla á meðan verkið eða vistaða beiðnin er skrifuð. Lína sem keyrir strax getur stöðvað notandann: alltaf þegar keðjan endar á skrefinu Stöðva með villu og einnig þegar keðjan getur ekki gefið svar, nema línan sé stillt á að halda áfram. Slökkva á öllum atburðum leyfir notandanum að halda aftur áfram. Notandi sem hefur ekki réttindi til að ræsa bakgrunnsverk (heimildasafnið BIFROST EventUse) ræsir enga bakgrunnskeyrslu. Fyrsta keyrslan er gerð sem notandinn sem olli atburðinum; endurræst verk keyrir sem notandinn sem endurræsir það og beiðnin geymir nafn notandans sem olli atburðinum. Hámarkið 1000 atburðir á klukkustund fyrir línu er nálgun og á ekki við línu sem stöðvar notandann.';
 
     layout
     {
@@ -24,7 +24,13 @@ page 10035502 "Playbook Events ori"
                 field(Enabled; Rec.Enabled) { }
                 field("Code"; Rec."Code") { }
                 field(Description; Rec.Description) { }
-                field("Event Type"; Rec."Event Type") { }
+                field("Event Type"; Rec."Event Type")
+                {
+                    trigger OnValidate()
+                    begin
+                        RunsAtOnce := Rec."Run Mode" = Rec."Run Mode"::Sync;
+                    end;
+                }
                 field(TableFilter; FilterText)
                 {
                     Caption = 'Table Filter', Comment = 'is-IS=Töflusía';
@@ -42,7 +48,19 @@ page 10035502 "Playbook Events ori"
                     end;
                 }
                 field("Playbook Code"; Rec."Playbook Code") { }
-                field("Run Mode"; Rec."Run Mode") { }
+                field("Run Mode"; Rec."Run Mode")
+                {
+                    trigger OnValidate()
+                    begin
+                        RunsAtOnce := Rec."Run Mode" = Rec."Run Mode"::Sync;
+                    end;
+                }
+                field("If Check Cannot Run"; Rec."If Check Cannot Run")
+                {
+                    // Only a line that runs at once uses it.
+                    Editable = RunsAtOnce;
+                    HideValue = not RunsAtOnce;
+                }
                 field("Delay Seconds"; Rec."Delay Seconds") { }
                 field("Send Parameters Only"; Rec."Send Parameters Only") { }
                 field(Settings; SettingsText)
@@ -181,6 +199,7 @@ page 10035502 "Playbook Events ori"
         LastResultText: Text;
         LastRunAt: DateTime;
         HasSetup: Boolean;
+        RunsAtOnce: Boolean;
         AppMissingLbl: Label 'The app is missing', Comment = 'is-IS=Appið vantar';
         NoPlaybookLbl: Label 'The playbook does not exist', Comment = 'is-IS=Keðjan er ekki til';
         NoSampleErr: Label 'The event has no example to show yet.', Comment = 'is-IS=Atburðurinn hefur ekkert dæmi að sýna enn.';
@@ -211,6 +230,7 @@ page 10035502 "Playbook Events ori"
         LastResultText := '';
         LastRunAt := 0DT;
         HasSetup := false;
+        RunsAtOnce := Rec."Run Mode" = Rec."Run Mode"::Sync;
         if EventMgt.IsEventAvailable(Rec."Event Type") then begin
             EventSetup := Rec."Event Type";
             HasSetup := EventSetup.HasSetupPage(Rec.Code);
