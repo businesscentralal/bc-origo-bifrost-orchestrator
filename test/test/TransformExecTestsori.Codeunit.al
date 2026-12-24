@@ -2755,6 +2755,544 @@ codeunit 96468 "Transform Exec Tests ori"
         Step.Insert(true);
     end;
 
+    [Test]
+    procedure Scenario_464_AC1_Divide()
+    var
+        Step: Record "Playbook Step ori";
+        Overflow: Text;
+    begin
+        // Story #464, AC1 | Time: independent of Today/WorkDate
+        CreateTransform(Step);
+        AssertDivide(Step, '{"a":1,"b":3}', 'b', '0.00001', '', 0.33333);
+        AssertDivide(Step, '{"a":1}', '3', '0.00001', '=', 0.33333);
+        AssertDivide(Step, '{"a":1}', '3', '0.00001', '>', 0.33334);
+        AssertDivide(Step, '{"a":1}', '3', '0.00001', '<', 0.33333);
+        AssertDivide(Step, '{"a":2}', '3', '0.00001', '', 0.66667);
+        AssertDivide(Step, '{"a":-1}', '3', '0.00001', '', Round(-1 / 3, 0.00001));
+        AssertDivide(Step, '{"a":-1}', '3', '0.00001', '>', Round(-1 / 3, 0.00001, '>'));
+        AssertDivide(Step, '{"a":-1}', '3', '0.00001', '<', Round(-1 / 3, 0.00001, '<'));
+        AssertDivide(Step, '{"a":0}', '3', '0.01', '', 0);
+        AssertDivide(Step, '{"a":"12.5","b":"-2.5"}', 'b', '1', '', -5);
+        AssertDivide(Step, '{"a":126}', '1', '5', '', 125);
+        AssertDivide(Step, '{"a":999999999999999}', '1', '1', '', 999999999999999.0);
+        AssertDivide(Step, '{"a":999999999999999}', '10', '0.1', '', 99999999999999.9);
+        // Zero as a constant and from the row; a zero is never turned into a result.
+        AssertDivideRefused(Step, '{"a":1}', '0', '0.01', '', '0');
+        AssertDivideRefused(Step, '{"a":1}', '0.0', '0.01', '', '0.0');
+        AssertDivideRefused(Step, '{"a":1,"b":0}', 'b', '0.01', '', 'b');
+        AssertDivideRefused(Step, '{"a":1,"b":"0.00"}', 'b', '0.01', '', 'b');
+        // Precision and direction.
+        AssertDivideRefused(Step, '{"a":1}', '3', '', '', 'a');
+        AssertDivideRefused(Step, '{"a":1}', '3', '0', '', 'a');
+        AssertDivideRefused(Step, '{"a":1}', '3', '-0.01', '', 'a');
+        AssertDivideRefused(Step, '{"a":1}', '3', '0,01', '', 'a');
+        AssertDivideRefused(Step, '{"a":1,"b":1}', '3', 'b', '', 'a');
+        AssertDivideRefused(Step, '{"a":1}', '3', '0.01', 'up', 'a');
+        // Operands.
+        AssertDivideRefused(Step, '{"a":1}', '', '0.01', '', 'a');
+        AssertDivideRefused(Step, '{}', '3', '0.01', '', 'a');
+        AssertDivideRefused(Step, '{"a":null}', '3', '0.01', '', 'a');
+        AssertDivideRefused(Step, '{"a":"x"}', '3', '0.01', '', 'a');
+        AssertDivideRefused(Step, '{"a":""}', '3', '0.01', '', 'a');
+        AssertDivideRefused(Step, '{"a":[1]}', '3', '0.01', '', 'a');
+        AssertDivideRefused(Step, '{"a":1,"b":null}', 'b', '0.01', '', 'b');
+        AssertDivideRefused(Step, '{"a":1,"b":"x"}', 'b', '0.01', '', 'b');
+        AssertDivideRefused(Step, '{"a":1}', 'gone', '0.01', '', 'gone');
+        AssertDivideRefused(Step, '{"a":1}', '0,5', '0.01', '', '0,5');
+        // Too many digits for the precision, and an overflow.
+        AssertDivideRefused(Step, '{"a":999999999999999}', '1', '0.00001', '', 'a');
+        AssertDivideRefused(Step, '{"a":999999999999999}', '0.00001', '0.00001', '', 'a');
+        AssertDivideRefused(Step, '{"a":999999999999999}', '0.000000000000000001', '1', '', 'a');
+        // Larger than a Decimal parameter can be: the overflow text, with step and source, also for Multiply.
+        SetDivide(Step, '0.00001', '1', '');
+        Overflow := AssertExecuteRefused(Step, '{"a":999999999999999}', 'a');
+        Assert.IsTrue(Overflow.Contains('(overflow)') or Overflow.Contains('(yfirflæði)'), Overflow);
+        AssertRefused(Step, "Transform Operation ori"::Multiply, '{"a":999999999999999}', '1000', '', 'a');
+        Lib.Cleanup(Step."Playbook Code");
+    end;
+
+    [Test]
+    procedure Scenario_464_AC1_MinMaxAbsolute()
+    var
+        Step: Record "Playbook Step ori";
+        Operation: Enum "Transform Operation ori";
+        Operations: List of [Enum "Transform Operation ori"];
+    begin
+        // Story #464, AC1 | Time: independent of Today/WorkDate
+        CreateTransform(Step);
+        AssertDecimal(Step, "Transform Operation ori"::Min, '{"a":2,"b":"5.5"}', 'b', '', 2);
+        AssertDecimal(Step, "Transform Operation ori"::Min, '{"a":7}', '5.5', '', 5.5);
+        AssertDecimal(Step, "Transform Operation ori"::Min, '{"a":-2}', '0', '', -2);
+        AssertDecimal(Step, "Transform Operation ori"::Min, '{"a":0}', '0', '', 0);
+        AssertDecimal(Step, "Transform Operation ori"::Max, '{"a":2,"b":"5.5"}', 'b', '', 5.5);
+        AssertDecimal(Step, "Transform Operation ori"::Max, '{"a":7}', '5.5', '', 7);
+        AssertDecimal(Step, "Transform Operation ori"::Max, '{"a":-2}', '-3', '', -2);
+        AssertDecimal(Step, "Transform Operation ori"::Max, '{"a":0}', '-1', '', 0);
+        AssertDecimal(Step, "Transform Operation ori"::Max, '{"a":4}', '4', '', 4);
+        AssertDecimal(Step, "Transform Operation ori"::Absolute, '{"a":-2.5}', '', '', 2.5);
+        AssertDecimal(Step, "Transform Operation ori"::Absolute, '{"a":2.5}', '', '', 2.5);
+        AssertDecimal(Step, "Transform Operation ori"::Absolute, '{"a":0}', '', '', 0);
+        AssertDecimal(Step, "Transform Operation ori"::Absolute, '{"a":"-7"}', '', '', 7);
+        // The value itself comes through, also with more digits than a JSON number carries.
+        AssertValue(Step, "Transform Operation ori"::Min, '{"a":"123456789012345.67"}', '999999999999999', '', '{"r":123456789012345.67}');
+        AssertValue(Step, "Transform Operation ori"::Max, '{"a":"123456789012345.67"}', '1', '', '{"r":123456789012345.67}');
+        AssertValue(Step, "Transform Operation ori"::Absolute, '{"a":"-123456789012345.67"}', '', '', '{"r":123456789012345.67}');
+        AssertDecimal(Step, "Transform Operation ori"::Absolute, '{"a":-999999999999999}', '', '', 999999999999999.0);
+        Operations.Add("Transform Operation ori"::Min);
+        Operations.Add("Transform Operation ori"::Max);
+        Operations.Add("Transform Operation ori"::Absolute);
+        foreach Operation in Operations do begin
+            AssertRefused(Step, Operation, '{}', '1', '', 'a');
+            AssertRefused(Step, Operation, '{"a":null}', '1', '', 'a');
+            AssertRefused(Step, Operation, '{"a":""}', '1', '', 'a');
+            AssertRefused(Step, Operation, '{"a":"x"}', '1', '', 'a');
+            AssertRefused(Step, Operation, '{"a":"1,5"}', '1', '', 'a');
+            AssertRefused(Step, Operation, '{"a":{"b":1}}', '1', '', 'a');
+            if Operation <> Operation::Absolute then begin
+                AssertRefused(Step, Operation, '{"a":1}', '', '', 'a');
+                AssertRefused(Step, Operation, '{"a":1}', '0,5', '', '0,5');
+                AssertRefused(Step, Operation, '{"a":1}', 'gone', '', 'gone');
+                AssertRefused(Step, Operation, '{"a":1,"b":null}', 'b', '', 'b');
+            end;
+        end;
+        Lib.Cleanup(Step."Playbook Code");
+    end;
+
+    [Test]
+    procedure Scenario_464_AC2_PercentageEqualsTheAlCalculation()
+    var
+        Step: Record "Playbook Step ori";
+        Input: JsonObject;
+        Output: JsonObject;
+        Token: JsonToken;
+        Response: Text;
+        ErrorText: Text;
+        IndexValue: Decimal;
+        BaseValue: Decimal;
+        Sample: Integer;
+    begin
+        // Story #464, AC2 | Time: independent of Today/WorkDate
+        CreateTransform(Step);
+        AddArgMapping(Step, 10000, 'scaled', 'index', "Transform Operation ori"::Multiply, '100', '');
+        AddArgMapping(Step, 20000, 'percent', '@_row.scaled', "Transform Operation ori"::Divide, 'base', '0.00001');
+        for Sample := 1 to 50 do begin
+            IndexValue := 131.7 + Sample * 1.3;
+            BaseValue := Sample * 7.1;
+            Clear(Input);
+            Input.Add('index', IndexValue);
+            Input.Add('base', BaseValue);
+            Assert.IsTrue(Executor.Execute(Step, Input, Response, ErrorText), ErrorText);
+            Clear(Output);
+            Output.ReadFrom(Response);
+            Output.Get('percent', Token);
+            Assert.AreEqual(Round(IndexValue / BaseValue * 100, 0.00001), Token.AsValue().AsDecimal(), 'Percentage ' + Response);
+        end;
+        AssertOutput(Step, '{"index":1,"base":3}', '{"scaled":100.0,"percent":33.33333}');
+        Lib.Cleanup(Step."Playbook Code");
+    end;
+
+    [Test]
+    procedure Scenario_464_AC3_CalculateDate()
+    var
+        Step: Record "Playbook Step ori";
+        PreviousLanguage: Integer;
+        LanguageId: Integer;
+    begin
+        // Story #464, AC3 | Time: fixed dates. The same formulas give the same dates in both languages.
+        PreviousLanguage := GlobalLanguage();
+        CreateTransform(Step);
+        foreach LanguageId in SessionLanguages() do begin
+            GlobalLanguage(LanguageId);
+            AssertValue(Step, "Transform Operation ori"::"Calculate Date", '{"a":"2026-12-23"}', '-7D', '', '{"r":"2026-12-16"}');
+            AssertValue(Step, "Transform Operation ori"::"Calculate Date", '{"a":"2026-12-23"}', '<-7D>', '', '{"r":"2026-12-16"}');
+            AssertValue(Step, "Transform Operation ori"::"Calculate Date", '{"a":"2026-12-23"}', 'CM', '', '{"r":"2026-12-31"}');
+            AssertValue(Step, "Transform Operation ori"::"Calculate Date", '{"a":"2026-12-23"}', 'CM+10D', '', '{"r":"2027-01-10"}');
+            AssertValue(Step, "Transform Operation ori"::"Calculate Date", '{"a":"2026-12-23"}', '-CM', '', '{"r":"2026-12-01"}');
+            AssertValue(Step, "Transform Operation ori"::"Calculate Date", '{"a":"2027-01-03"}', '-7D', '', '{"r":"2026-12-27"}');
+            AssertValue(Step, "Transform Operation ori"::"Calculate Date", '{"a":"2026-12-31"}', '1D', '', '{"r":"2027-01-01"}');
+            AssertValue(Step, "Transform Operation ori"::"Calculate Date", '{"a":"2028-02-29"}', '-1Y', '', '{"r":"2027-02-28"}');
+            AssertValue(Step, "Transform Operation ori"::"Calculate Date", '{"a":"2028-02-29"}', '+1D', '', '{"r":"2028-03-01"}');
+            AssertValue(Step, "Transform Operation ori"::"Calculate Date", '{"a":"2028-02-29"}', 'CM', '', '{"r":"2028-02-29"}');
+            AssertValue(Step, "Transform Operation ori"::"Calculate Date", '{"a":"2028-02-29"}', '-7D', '', '{"r":"2028-02-22"}');
+            AssertValue(Step, "Transform Operation ori"::"Calculate Date", '{"a":"2027-02-10"}', 'CM', '', '{"r":"2027-02-28"}');
+            AssertValue(Step, "Transform Operation ori"::"Calculate Date", '{"a":"2026-12-23"}', 'D10', '', '{"r":"2027-01-10"}');
+            AssertValue(Step, "Transform Operation ori"::"Calculate Date", '{"a":"2026-12-23"}', '2W', '', '{"r":"2027-01-06"}');
+            AssertValue(Step, "Transform Operation ori"::"Calculate Date", '{"a":"2026-12-23"}', '1Q', '', '{"r":"2027-03-23"}');
+            AssertValue(Step, "Transform Operation ori"::"Calculate Date", '{"a":"2026-12-23"}', 'CY+1D', '', '{"r":"2027-01-01"}');
+            AssertValue(Step, "Transform Operation ori"::"Calculate Date", '{"a":"2026-12-23"}', 'CW', '', '{"r":"2026-12-27"}');
+            AssertValue(Step, "Transform Operation ori"::"Calculate Date", '{"a":"2026-12-23"}', 'WD1', '', '{"r":"2026-12-28"}');
+            AssertValue(Step, "Transform Operation ori"::"Calculate Date", '{"a":"1753-01-01"}', '1D', '', '{"r":"1753-01-02"}');
+            AssertValue(Step, "Transform Operation ori"::"Calculate Date", '{"a":"9999-12-30"}', '1D', '', '{"r":"9999-12-31"}');
+        end;
+        GlobalLanguage(PreviousLanguage);
+        Lib.Cleanup(Step."Playbook Code");
+    end;
+
+    [Test]
+    procedure Scenario_464_AC3_FormulaFromTheRow()
+    var
+        Step: Record "Playbook Step ori";
+    begin
+        // Clarification 3: only @ makes a reference. A property with the name of a formula is never read.
+        CreateTransform(Step);
+        AddMapping(Step, 10000, 'f', 'formula', "Transform Operation ori"::Copy);
+        AddArgMapping(Step, 20000, 'r', 'a', "Transform Operation ori"::"Calculate Date", '@_row.f', '');
+        AddArgMapping(Step, 30000, 'c', 'a', "Transform Operation ori"::"Calculate Date", 'CM', '');
+        AssertOutput(Step, '{"a":"2026-12-23","formula":"-7D","CM":"1D"}', '{"f":"-7D","r":"2026-12-16","c":"2026-12-31"}');
+        AssertDateRowRefused(Step, '{"a":"2026-12-23","formula":"-7V"}', '@_row.f');
+        AssertDateRowRefused(Step, '{"a":"2026-12-23","formula":""}', '@_row.f');
+        AssertDateRowRefused(Step, '{"a":"2026-12-23","formula":null}', '@_row.f');
+        AssertDateRowRefused(Step, '{"a":"2026-12-23","formula":7}', '@_row.f');
+        Lib.Cleanup(Step."Playbook Code");
+    end;
+
+    [Test]
+    procedure Scenario_464_AC3_InvalidFormulasAndDatesAreRefused()
+    var
+        Step: Record "Playbook Step ori";
+        PreviousLanguage: Integer;
+        LanguageId: Integer;
+        Formula: Text;
+        DateText: Text;
+    begin
+        // Story #464, AC3, rule 4 | Time: fixed dates
+        PreviousLanguage := GlobalLanguage();
+        CreateTransform(Step);
+        foreach LanguageId in SessionLanguages() do begin
+            GlobalLanguage(LanguageId);
+            foreach Formula in InvalidDateFormulas() do
+                AssertRefused(Step, "Transform Operation ori"::"Calculate Date", '{"a":"2026-12-23"}', Formula, '', Formula);
+            AssertRefused(Step, "Transform Operation ori"::"Calculate Date", '{"a":"2026-12-23"}', '', '', 'a');
+            foreach DateText in InvalidDates() do begin
+                AssertRefused(Step, "Transform Operation ori"::"Calculate Date", '{"a":' + DateText + '}', '-7D', '', 'a');
+                AssertRefused(Step, "Transform Operation ori"::"Days Between", '{"a":' + DateText + '}', '2026-12-23', '', 'a');
+                AssertRefused(Step, "Transform Operation ori"::"Days Between", '{"a":"2026-12-23","b":' + DateText + '}', 'b', '', 'b');
+            end;
+            AssertRefused(Step, "Transform Operation ori"::"Calculate Date", '{}', '-7D', '', 'a');
+            AssertRefused(Step, "Transform Operation ori"::"Calculate Date", '{"a":"9999-12-31"}', '1D', '', 'a');
+            AssertRefused(Step, "Transform Operation ori"::"Calculate Date", '{"a":"9999-12-31"}', '9999Y', '', 'a');
+            AssertRefused(Step, "Transform Operation ori"::"Calculate Date", '{"a":"1753-01-01"}', '-1D', '', 'a');
+        end;
+        GlobalLanguage(PreviousLanguage);
+        // The refusal of a time points to the dates of the session.
+        SetSingleMapping(Step, "Transform Operation ori"::"Calculate Date", '-7D', '');
+        Assert.IsTrue(AssertExecuteRefused(Step, '{"a":"2026-12-23T23:30:00Z"}', 'a').Contains('@_sys.today'), 'A date with a time has its own text');
+        Lib.Cleanup(Step."Playbook Code");
+    end;
+
+    [Test]
+    procedure Scenario_464_AC4_DaysBetween()
+    var
+        Step: Record "Playbook Step ori";
+    begin
+        // Story #464, AC4 | Time: fixed dates
+        CreateTransform(Step);
+        AssertValue(Step, "Transform Operation ori"::"Days Between", '{"a":"2026-12-23","b":"2026-12-23"}', 'b', '', '{"r":0}');
+        AssertValue(Step, "Transform Operation ori"::"Days Between", '{"a":"2026-12-23","b":"2026-12-30"}', 'b', '', '{"r":7}');
+        AssertValue(Step, "Transform Operation ori"::"Days Between", '{"a":"2026-12-23","b":"2026-12-20"}', 'b', '', '{"r":-3}');
+        AssertValue(Step, "Transform Operation ori"::"Days Between", '{"a":"2026-12-23","b":"2027-01-01"}', 'b', '', '{"r":9}');
+        AssertValue(Step, "Transform Operation ori"::"Days Between", '{"a":"2028-02-28"}', '2028-03-01', '', '{"r":2}');
+        AssertValue(Step, "Transform Operation ori"::"Days Between", '{"a":"2027-02-28"}', '2027-03-01', '', '{"r":1}');
+        AssertValue(Step, "Transform Operation ori"::"Days Between", '{"a":"2028-03-01"}', '2028-02-28', '', '{"r":-2}');
+        AssertValue(Step, "Transform Operation ori"::"Days Between", '{"a":"2028-01-01"}', '2029-01-01', '', '{"r":366}');
+        AssertValue(Step, "Transform Operation ori"::"Days Between", '{"a":"1753-01-01"}', '9999-12-31', '', '{"r":3012153}');
+        AssertRefused(Step, "Transform Operation ori"::"Days Between", '{"a":"2026-12-23"}', '', '', 'a');
+        AssertRefused(Step, "Transform Operation ori"::"Days Between", '{"a":"2026-12-23"}', '2026-02-30', '', '2026-02-30');
+        AssertRefused(Step, "Transform Operation ori"::"Days Between", '{"a":"2026-12-23"}', 'gone', '', 'gone');
+        AssertRefused(Step, "Transform Operation ori"::"Days Between", '{}', '2026-12-23', '', 'a');
+        Lib.Cleanup(Step."Playbook Code");
+    end;
+
+    [Test]
+    procedure Scenario_464_AC5_ThousandRowsThroughRunner()
+    var
+        First: Record "Playbook Step ori";
+        Step: Record "Playbook Step ori";
+        Workspace: Codeunit "Playbook Workspace ori";
+        Initial: JsonObject;
+        Rows: JsonArray;
+        Row: JsonObject;
+        Token: JsonToken;
+        RowToken: JsonToken;
+        Index: Integer;
+        BaseValue: Decimal;
+        Day: Date;
+    begin
+        // Story #464, AC5 | Time: fixed dates. The time is recorded on the PR, it is not a limit.
+        for Index := 1 to 1000 do begin
+            Clear(Row);
+            Row.Add('index', Index);
+            Row.Add('base', (Index mod 7) + 1.5);
+            Row.Add('day', Format(DMY2Date(1, 1, 2026) + Index, 0, 9));
+            Rows.Add(Row);
+        end;
+        CreateTransform(First);
+        First.SetRequestTemplate('{"rows":"@_initial.rows"}');
+        First."Next Step No. (Success)" := 20;
+        First.Modify(true);
+        AddMapping(First, 10000, 'result', 'rows', "Transform Operation ori"::Copy);
+        Step := First;
+        Step."Step No." := 20;
+        Step."Iterate Source Step No." := 10;
+        Step."Iterate Array Path" := 'result';
+        Step."Stop On Item Error" := true;
+        Step."Next Step No. (Success)" := 0;
+        Step.Insert(true);
+        AddArgMapping(Step, 10000, 'scaled', 'index', "Transform Operation ori"::Multiply, '100', '');
+        AddArgMapping(Step, 20000, 'percent', '@_row.scaled', "Transform Operation ori"::Divide, 'base', '0.00001');
+        AddArgMapping(Step, 30000, 'from', 'day', "Transform Operation ori"::"Calculate Date", '-7D', '');
+        AddArgMapping(Step, 40000, 'days', '@_row.from', "Transform Operation ori"::"Days Between", 'day', '');
+        Initial.Add('rows', Rows);
+        Commit();
+        RunWith(Step."Playbook Code", Initial);
+        Assert.IsTrue(Workspace.GetToken('20.result', Token), 'Rows');
+        Assert.AreEqual(1000, Token.AsArray().Count(), 'Every row is transformed');
+        for Index := 1 to 1000 do begin
+            Token.AsArray().Get(Index - 1, RowToken);
+            BaseValue := (Index mod 7) + 1.5;
+            Day := DMY2Date(1, 1, 2026) + Index;
+            Assert.AreEqual(Round(Index * 100 / BaseValue, 0.00001), Member(RowToken, 'percent').AsDecimal(), 'Percentage in row ' + Format(Index));
+            Assert.AreEqual(Format(Day - 7, 0, 9), Member(RowToken, 'from').AsText(), 'Date in row ' + Format(Index));
+            Assert.AreEqual(7, Member(RowToken, 'days').AsInteger(), 'Days in row ' + Format(Index));
+        end;
+        Lib.Cleanup(Step."Playbook Code");
+        Commit();
+    end;
+
+    [Test]
+    procedure Scenario_464_AC8_RefusalsAreLocalized()
+    var
+        Step: Record "Playbook Step ori";
+        PreviousLanguage: Integer;
+    begin
+        PreviousLanguage := GlobalLanguage();
+        CreateTransform(Step);
+        SetDivide(Step, 'b', '0.01', '');
+        GlobalLanguage(1033);
+        Assert.AreEqual('Transform step 10, target r, row 0, source b: the divisor is zero.', AssertExecuteRefused(Step, '{"a":1,"b":0}', 'b'), 'en-US');
+        GlobalLanguage(1039);
+        Assert.AreEqual('Umbreytingarskref 10, markslóð r, röð 0, uppruni b: deilirinn er núll.', AssertExecuteRefused(Step, '{"a":1,"b":0}', 'b'), 'is-IS');
+        SetSingleMapping(Step, "Transform Operation ori"::"Calculate Date", '-7V', '');
+        Assert.IsTrue(AssertExecuteRefused(Step, '{"a":"2026-12-23"}', '-7V').Contains('"-7V" er ekki dagsetningarregla óháð tungumáli.'), 'is-IS formula');
+        GlobalLanguage(1033);
+        Assert.IsTrue(AssertExecuteRefused(Step, '{"a":"2026-12-23"}', '-7V').Contains('"-7V" is not a language independent date formula.'), 'en-US formula');
+        GlobalLanguage(PreviousLanguage);
+        Lib.Cleanup(Step."Playbook Code");
+    end;
+
+    [Test]
+    procedure Scenario_464_ExecutesWithViewerPermissionSet()
+    var
+        Step: Record "Playbook Step ori";
+        Playbook: Record "Playbook ori";
+        LowerPermissions: Codeunit "Library - Lower Permissions";
+    begin
+        CreateTransform(Step);
+        AddArgMapping(Step, 10000, 'q', 'a', "Transform Operation ori"::Divide, '4', '0.01');
+        AddArgMapping(Step, 20000, 'd', 'day', "Transform Operation ori"::"Calculate Date", 'CM', '');
+        AddArgMapping(Step, 30000, 'n', 'day', "Transform Operation ori"::"Days Between", '@_row.d', '');
+        LowerPermissions.SetExactPermissionSet('BIFROST PlaybVw ori');
+        AssertOutput(Step, '{"a":1,"day":"2026-12-23"}', '{"q":0.25,"d":"2026-12-31","n":8}');
+        // The set reads definitions only: a write proves that the lowered permissions are in force.
+        Playbook.Code := 'T464DENIED';
+        asserterror Playbook.Insert();
+        Assert.ExpectedErrorCode('DB:ClientInsertDenied');
+        LowerPermissions.SetOutsideO365Scope();
+        Lib.Cleanup(Step."Playbook Code");
+    end;
+
+    [Test]
+    procedure Scenario_464_RenumberFollowsReferenceArguments()
+    var
+        Step: Record "Playbook Step ori";
+        NextStep: Record "Playbook Step ori";
+        Operation: Enum "Transform Operation ori";
+        Operations: List of [Enum "Transform Operation ori"];
+        LineNo: Integer;
+    begin
+        // Clarification 7
+        Operations.Add("Transform Operation ori"::Divide);
+        Operations.Add("Transform Operation ori"::Min);
+        Operations.Add("Transform Operation ori"::Max);
+        Operations.Add("Transform Operation ori"::"Calculate Date");
+        Operations.Add("Transform Operation ori"::"Days Between");
+        Operations.Add("Transform Operation ori"::Add);
+        Operations.Add("Transform Operation ori"::Subtract);
+        Operations.Add("Transform Operation ori"::Multiply);
+        Operations.Add("Transform Operation ori"::Default);
+        Operations.Add("Transform Operation ori"::"Join Lists");
+        Operations.Add("Transform Operation ori"::Lookup);
+        CreateTransform(Step);
+        AddMapping(Step, 10000, 'x', 'x', "Transform Operation ori"::Copy);
+        NextStep := Step;
+        NextStep."Step No." := 20;
+        NextStep.Insert(true);
+        foreach Operation in Operations do begin
+            LineNo += 10000;
+            AddArgMapping(NextStep, LineNo, CopyStr('t' + Format(LineNo), 1, 250), 'a', Operation, '@10.x', '0.01');
+        end;
+        AddArgMapping(NextStep, 200000, 'third', '@10.x', "Transform Operation ori"::"Join Lists", '@10.x', '@10.x');
+        AddArgMapping(NextStep, 210000, 'constant', '', "Transform Operation ori"::Constant, '@10.x', '');
+        AddArgMapping(NextStep, 220000, 'replace', 'a', "Transform Operation ori"::"Replace Text", '@10.x', '@10.x');
+        AddArgMapping(NextStep, 230000, 'fallback', 'a', "Transform Operation ori"::Default, 'see @10.x', '');
+        AddArgMapping(NextStep, 240000, 'other', 'a', "Transform Operation ori"::Divide, '@100.x', '0.01');
+        Step.Get(Step."Playbook Code", 10);
+        Step.Rename(Step."Playbook Code", 15);
+        for LineNo := 1 to Operations.Count() do
+            AssertArguments(NextStep, LineNo * 10000, '@15.x', '0.01');
+        AssertArguments(NextStep, 200000, '@15.x', '@15.x');
+        AssertArguments(NextStep, 210000, '@10.x', '');
+        AssertArguments(NextStep, 220000, '@10.x', '@10.x');
+        AssertArguments(NextStep, 230000, 'see @10.x', '');
+        AssertArguments(NextStep, 240000, '@100.x', '0.01');
+        Lib.Cleanup(Step."Playbook Code");
+    end;
+
+    [Test]
+    procedure Scenario_464_AC7_ExportImportKeepsThreeArguments()
+    var
+        Step: Record "Playbook Step ori";
+        Mapping: Record "Playbook Transform ori";
+        Export: Codeunit "Table JSON Export ori";
+        Import: Codeunit "Table JSON Import ori";
+        Envelope: JsonObject;
+    begin
+        // The other new operations are covered by Scenario_428_AC5_ExportImportKeepsNewOperations, which reads the enum.
+        CreateTransform(Step);
+        SetDivide(Step, '3', '0.00001', '>');
+        Envelope := Export.ExportPlaybook(Step."Playbook Code");
+        Lib.Cleanup(Step."Playbook Code");
+        Import.ImportPlaybookFromUI(Envelope);
+        Mapping.Get(Step."Playbook Code", 10, 10000);
+        Assert.AreEqual(Mapping.Operation::Divide, Mapping.Operation, 'Operation');
+        AssertArguments(Step, 10000, '3', '0.00001');
+        Assert.AreEqual('>', Mapping."Argument 3", 'Direction');
+        AssertOutput(Step, '{"a":1}', '{"r":0.33334}');
+        Lib.Cleanup(Step."Playbook Code");
+    end;
+
+    local procedure AssertArguments(Step: Record "Playbook Step ori"; LineNo: Integer; Argument1: Text; Argument2: Text)
+    var
+        Mapping: Record "Playbook Transform ori";
+    begin
+        Mapping.Get(Step."Playbook Code", Step."Step No.", LineNo);
+        Assert.AreEqual(Argument1, Mapping."Argument 1", Format(Mapping.Operation) + ' Argument 1');
+        Assert.AreEqual(Argument2, Mapping."Argument 2", Format(Mapping.Operation) + ' Argument 2');
+    end;
+
+    local procedure SetDivide(Step: Record "Playbook Step ori"; Argument1: Text; Precision: Text; Direction: Text[250])
+    var
+        Mapping: Record "Playbook Transform ori";
+    begin
+        SetSingleMapping(Step, "Transform Operation ori"::Divide, Argument1, Precision);
+        Mapping.Get(Step."Playbook Code", Step."Step No.", 10000);
+        Mapping."Argument 3" := Direction;
+        Mapping.Modify(true);
+    end;
+
+    local procedure AssertDivide(Step: Record "Playbook Step ori"; InputText: Text; Argument1: Text; Precision: Text; Direction: Text[250]; Expected: Decimal)
+    var
+        Input: JsonObject;
+        Output: JsonObject;
+        Token: JsonToken;
+        Response: Text;
+        ErrorText: Text;
+    begin
+        SetDivide(Step, Argument1, Precision, Direction);
+        Input.ReadFrom(InputText);
+        Assert.IsTrue(Executor.Execute(Step, Input, Response, ErrorText), InputText + ': ' + ErrorText);
+        Output.ReadFrom(Response);
+        Output.Get('r', Token);
+        Assert.AreEqual(Expected, Token.AsValue().AsDecimal(), InputText + ' / ' + Argument1 + ' ' + Precision + ' ' + Direction);
+    end;
+
+    local procedure AssertDivideRefused(Step: Record "Playbook Step ori"; InputText: Text; Argument1: Text; Precision: Text; Direction: Text[250]; SourcePath: Text)
+    begin
+        SetDivide(Step, Argument1, Precision, Direction);
+        AssertExecuteRefused(Step, InputText, SourcePath);
+    end;
+
+    local procedure AssertDateRowRefused(Step: Record "Playbook Step ori"; InputText: Text; SourcePath: Text)
+    var
+        Input: JsonObject;
+        Response: Text;
+        ErrorText: Text;
+    begin
+        Input.ReadFrom(InputText);
+        Assert.IsFalse(Executor.Execute(Step, Input, Response, ErrorText), 'Must refuse ' + InputText);
+        Assert.IsTrue(ErrorText.Contains(' r,') and ErrorText.Contains(SourcePath + ':'), ErrorText);
+    end;
+
+    local procedure Member(Token: JsonToken; PropertyName: Text): JsonValue
+    var
+        Property: JsonToken;
+    begin
+        Token.AsObject().Get(PropertyName, Property);
+        exit(Property.AsValue());
+    end;
+
+    local procedure SessionLanguages() Languages: List of [Integer]
+    begin
+        Languages.Add(1033);
+        Languages.Add(1039);
+    end;
+
+    // V, L, Á and F are the Icelandic letters for week, current, year and quarter.
+    local procedure InvalidDateFormulas() Formulas: List of [Text]
+    begin
+        Formulas.Add('-7V');
+        Formulas.Add('LM');
+        Formulas.Add('1Á');
+        Formulas.Add('-1F');
+        Formulas.Add('LÁ');
+        Formulas.Add('-7d');
+        Formulas.Add('cm');
+        Formulas.Add('CM + 10D');
+        Formulas.Add('-7 D');
+        Formulas.Add(' -7D');
+        Formulas.Add('7');
+        Formulas.Add('-');
+        Formulas.Add('D');
+        Formulas.Add('C');
+        Formulas.Add('CC');
+        Formulas.Add('C7D');
+        Formulas.Add('7D8W');
+        Formulas.Add('7D+');
+        Formulas.Add('++7D');
+        Formulas.Add('7X');
+        Formulas.Add('<-7D');
+        Formulas.Add('-7D>');
+        Formulas.Add('<>');
+        Formulas.Add('CM,10D');
+        Formulas.Add('99999999999D');
+        Formulas.Add('WD9');
+        Formulas.Add('2026-12-23');
+    end;
+
+    local procedure InvalidDates() Dates: List of [Text]
+    begin
+        Dates.Add('null');
+        Dates.Add('""');
+        Dates.Add('20261223');
+        Dates.Add('true');
+        Dates.Add('["2026-12-23"]');
+        Dates.Add('"2026-02-30"');
+        Dates.Add('"2027-02-29"');
+        Dates.Add('"2026-13-01"');
+        Dates.Add('"2026-2-3"');
+        Dates.Add('"23.12.2026"');
+        Dates.Add('"12/23/2026"');
+        Dates.Add('"20261223"');
+        Dates.Add('"2026-12-23 "');
+        Dates.Add('"2026-12-23T00:00:00"');
+        Dates.Add('"2026-12-23T23:30:00Z"');
+        Dates.Add('"2026-12-23T10:00:00+01:00"');
+        Dates.Add('"0001-01-01"');
+        Dates.Add('"0000-00-00"');
+        Dates.Add('"1752-12-31"');
+        Dates.Add('"today"');
+    end;
+
     local procedure AssertParsed(Step: Record "Playbook Step ori"; XmlText: Text; Argument1: Text; Argument2: Text; Expected: Text)
     begin
         AssertValue(Step, "Transform Operation ori"::"Parse XML", SourceJson(XmlText), Argument1, Argument2, '{"r":' + Expected + '}');

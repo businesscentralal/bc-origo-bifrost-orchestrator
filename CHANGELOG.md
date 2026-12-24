@@ -4,6 +4,14 @@
 - Help.Orchestrator.Get shows `@_who.userSetup.email` (E-Mail on the Business Central User Setup page) as the address of the user, and lists `_who.user.contactEmail`. `_who.salesperson.email` stays, with a note that it can be empty.
 - New help section "E-mail recipients": whose address it is, how to write a fixed recipient, the Start condition `_who.userSetup.email` `Exists`, and what happens without it. The notes of Orchestrator.Workspace.Preview name the same path.
 - Text only, no change in behaviour. Tests extend 96436 and 96453; no new object IDs, message types, parameters or fields.
+## Unreleased — #464 (Playbook Transform: divide, min, max, absolute value and dates)
+- `Transform Operation ori`: new values 19 Divide, 20 Min, 21 Max, 22 Absolute, 23 Calculate Date and 24 Days Between. New codeunit 10035508 `Transform Date ori` (internal); no new fields. Existing playbooks, exports and imports are unchanged, and Copy Plan refuses the new operations.
+- Divide: second value in Argument 1, required precision in Argument 2, direction (=, > or <) in Argument 3. The result equals AL `Round(a / b, precision, direction)`. A zero divisor is refused.
+- Calculate Date: language independent formula such as `-7D` or `CM+10D` in Argument 1, or an `@` reference to one. Days Between: second date in Argument 1. Dates are `YYYY-MM-DD`; a date with a time is refused.
+- Verify checks the new operations (`TransformArgumentMissing`, `TransformArgumentInvalid`, `TransformPrecisionInvalid`, `TransformDirectionInvalid`, new code `TransformDateFormulaInvalid`), and the page refuses invalid values as they are typed.
+- Renumbering a step and Delete Disabled Steps now also follow an `@` reference in Argument 1 of Add, Subtract, Multiply, Default, Join Lists, Lookup and the new operations, and in Argument 2 of Join Lists. Literal text is never changed.
+- Help.Orchestrator.Get: new section "Percentages and dates". Tests extend 96468 and 96469.
+- is-IS: nýjar aðgerðir í umbreytingarskrefi: Deila, Lægra gildi, Hærra gildi, Tölugildi, Reikna dagsetningu og Dagar á milli.
 
 ## Unreleased — #461 (Playbook: a Stop with error step)
 - New step kind `StopWithError` (**Stop with error** / **Stöðva með villu**), value 2 of `Playbook Step Kind ori`. The run ends at once as Failed with exactly the step's **Error Text** (new field 160 on `Playbook Step ori`), with its `@` references filled in; no later step runs and earlier steps are not undone. A reference that cannot be resolved stays as written and a sentence names it.
