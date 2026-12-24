@@ -1,5 +1,14 @@
 # Changelog
 
+## Unreleased — #463 (check a document before release or posting)
+- Four new playbook events: **Sales Document: Before Release**, **Sales Document: Before Posting**, **Purchase Document: Before Release** and **Purchase Document: Before Posting** (values 10035105 to 10035108 of `Bifrost Event Type ori`). A **Stop with error** step stops the release or the posting; the document is unchanged and no number is used. The table filter of the line chooses the document types.
+- These events always run at once, never in the background. When the playbook cannot give an answer, the line decides (#462). Posting an Open document gives Before Posting only, and a posting preview gives none.
+- The playbook, and every playbook it starts, may only have message types that declare the effect `read`. It is checked when the line is turned on, and again at each run.
+- No check is made when an approval workflow releases the document, or for the document that Business Central makes to cancel or correct a posted invoice or credit memo. Telemetry (ORI-ORC-EVT2) names the event and the exception.
+- Help.Orchestrator.Get: new section "Check a document before release or posting", with an example that refuses a due date that is not a working day.
+- New objects 10035105 to 10035110; `app.json` has the second ID range 10035105 to 10035134. No new table, page or message type. Tests extend 96414. Details in `docs/playbook-events.md`.
+- is-IS: fjórir nýir keðjuatburðir, „Söluskjal: fyrir útgáfu“, „Söluskjal: fyrir bókun“, „Innkaupaskjal: fyrir útgáfu“ og „Innkaupaskjal: fyrir bókun“, sem geta stöðvað útgáfu og bókun skjals.
+
 ## Unreleased — #462 (a line that runs at once can stop the user)
 - A playbook that ends in a **Stop with error** step stops what the user is doing with exactly that text, when its event line runs at once (Sync). Lines that run in the background never stop anyone, as before.
 - New field **If the Check Cannot Run** on Bifrost Playbook Events: Stop (default) or Continue, for a playbook that cannot give an answer. Stop gives an error with the line and the reason; Continue gives the notification of #434. A line stored before this change has the value Stop, so a failed run at once changes from a notification to an error.

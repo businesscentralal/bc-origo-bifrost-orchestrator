@@ -4203,7 +4203,7 @@ codeunit 96414 "Enqueue Playbook Tests" implements "Bifrost Event ori", "Bifrost
     end;
 
     [Test]
-    [HandlerFunctions('AnswerYes,HideMessage,PickSalesOrder')]
+    [HandlerFunctions('PickSalesOrder')]
     procedure Check463_ALinkedDropShipmentOrderGivesNoRelease()
     var
         SalesHeader: Record "Sales Header";
@@ -4346,6 +4346,23 @@ codeunit 96414 "Enqueue Playbook Tests" implements "Bifrost Event ori", "Bifrost
         NewSales(SalesHeader, "Sales Document Type"::Invoice, '');
         Assert.IsTrue(SalesEvent.GetSample('', MainRecord, Values), 'Example');
         Assert.AreEqual(Database::"Sales Header", MainRecord.Number(), 'Table');
+    end;
+
+    [Test]
+    procedure Check463_AC7_TheHelpNamesTheEventsTheExceptionsAndTheExample()
+    var
+        Help: Codeunit "Help ori";
+        EventType: Enum "Bifrost Event Type ori";
+        HelpText: Text;
+    begin
+        HelpText := Help.GetOverview();
+        foreach EventType in CheckEvents() do
+            Assert.IsTrue(HelpText.Contains(EventType.Names().Get(EventType.Ordinals().IndexOf(EventType.AsInteger()))), 'Event ' + Format(EventType));
+        Assert.IsTrue(HelpText.Contains('A release by an approval workflow'), 'Approval');
+        Assert.IsTrue(HelpText.Contains('cancel or correct a posted invoice or credit memo'), 'Cancel and correct');
+        Assert.IsTrue(HelpText.Contains('should use Before Posting'), 'Advice for approvals');
+        Assert.IsTrue(HelpText.Contains('Iceland.Holidays.IsHoliday'), 'Example');
+        Assert.IsTrue(HelpText.Contains('Use a language model only for judgement'), 'Advice about language models');
     end;
 
     [Test]

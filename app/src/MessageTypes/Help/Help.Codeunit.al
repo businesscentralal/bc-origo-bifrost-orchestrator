@@ -480,6 +480,7 @@ codeunit 10035576 "Help ori"
         BuildListGuide(O);
         BuildLookupGuide(O);
         BuildStopGuide(O);
+        BuildDocumentCheckGuide(O);
     end;
 
     local procedure BuildStopGuide(var O: TextBuilder)
@@ -493,6 +494,47 @@ codeunit 10035576 "Help ori"
         O.AppendLine('');
         O.AppendLine('### Example: refuse a due date that is not a working day');
         O.AppendLine('Step 10 reads the sales document. Step 20 is a Check step that asks Bifröst Iceland whether the due date is a holiday or a weekend; its Success condition is the answer "working day", its success path goes on and its failure path goes to step 30. Step 30 is Stop with error with the Error Text `Due Date @10.result... on document @_initial.data.primaryKey.No_ is not a working day.` No language model is needed.');
+    end;
+
+    /// <summary>The events before a release and a posting (#463).</summary>
+    local procedure BuildDocumentCheckGuide(var O: TextBuilder)
+    begin
+        O.AppendLine('');
+        O.AppendLine('## Check a document before release or posting');
+        O.AppendLine('On the page Bifrost Playbook Events, four events run a playbook before a sales or purchase document is released or posted: SalesDocumentBeforeRelease, SalesDocumentBeforePosting, PurchaseDocumentBeforeRelease and PurchaseDocumentBeforePosting. A Stop with error step stops the user with exactly your text, and the document stays as it was: not released, not posted, and no number is used.');
+        O.AppendLine('');
+        O.AppendLine('- **All document types share one event.** Choose them with the table filter of the line, for example `WHERE(Document Type=CONST(Invoice))`.');
+        O.AppendLine('- **The check always runs at once**, never in the background. If the playbook cannot answer, If the Check Cannot Run decides: Stop or Continue.');
+        O.AppendLine('- **The playbook may only read**, and so may every playbook it starts. Each message type must declare the effect `read`. Asking a language model is allowed. A playbook started from a step must be named by its code in the step, not by a reference. This is checked when the line is turned on and again at each run.');
+        O.AppendLine('- **The request** has `documentType`, `no`, `customerNo` or `vendorNo`, `postingDate`, `documentDate` and `dueDate` under `data`. An empty date is null.');
+        O.AppendLine('');
+        O.AppendLine('### Which events run');
+        O.AppendLine('| Action | Events |');
+        O.AppendLine('|---|---|');
+        O.AppendLine('| A user releases | Before Release |');
+        O.AppendLine('| Posting a document that is Open, or already Released | Before Posting only |');
+        O.AppendLine('| Posting in the background | Before Release when the document is released for the queue, then Before Posting in the job. A document that is released for the queue stays released if the job is stopped |');
+        O.AppendLine('| Posting preview | none |');
+        O.AppendLine('| Posting an order with a linked drop shipment order | Before Posting of the order that is posted, nothing for the linked order |');
+        O.AppendLine('| Copy Document, lines only, from a released document | none; the new document is Open and is checked when it is released |');
+        O.AppendLine('');
+        O.AppendLine('A document is checked twice only if you set up a line for release and a line for posting. A line for release alone does not protect a document that is posted without being released first.');
+        O.AppendLine('');
+        O.AppendLine('### When no check is made');
+        O.AppendLine('- **A release by an approval workflow** gives no Before Release event. Before Posting still checks the document. A company that uses approvals and wants the check to stop a document should use Before Posting. A purchase order that is approved and sent to the vendor is not checked before it is sent.');
+        O.AppendLine('- **The document that Business Central makes to cancel or correct a posted invoice or credit memo** gives no event. A credit memo that a user makes and posts is checked.');
+        O.AppendLine('- If other code releases or posts while it has changes that are not saved, the check cannot run and the line decides.');
+        O.AppendLine('');
+        O.AppendLine('### Example: the due date must be a working day');
+        O.AppendLine('Event line: Sales Document: Before Posting, table filter `WHERE(Document Type=CONST(Invoice))`, If the Check Cannot Run = Stop. Bifröst Iceland answers the question.');
+        O.AppendLine('');
+        O.AppendLine('| Step | What it is | Settings | Next |');
+        O.AppendLine('|---|---|---|---|');
+        O.AppendLine('| 10 | Stop with error | Start condition `_initial.data.dueDate` Equals, with an empty value; Error Text `Due Date is missing on invoice @_initial.data.no.` | 20 |');
+        O.AppendLine('| 20 | Check, Iceland.Holidays.IsHoliday | request `{"subject":"@_initial.data.dueDate"}`, Success condition `isWorkDay` Equals `true` | success: end, failure: 30 |');
+        O.AppendLine('| 30 | Stop with error | Error Text `Due Date @_initial.data.dueDate on invoice @_initial.data.no is not a working day. Choose another date.` | |');
+        O.AppendLine('');
+        O.AppendLine('**Use fixed checks where a rule can answer**, as here. Use a language model only for judgement, for example whether a description makes sense, because the user waits for the answer.');
     end;
 
     local procedure BuildTextGuide(var O: TextBuilder)
