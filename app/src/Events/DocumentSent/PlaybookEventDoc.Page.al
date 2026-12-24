@@ -4,6 +4,7 @@ page 10035486 "Playbook Event Doc ori"
 {
     ApplicationArea = All;
     Caption = 'Document Sent Setup', Comment = 'is-IS=Uppsetning fyrir send skjöl';
+    ContextSensitiveHelpPage = 'playbooks';
     DeleteAllowed = false;
     InsertAllowed = false;
     PageType = Card;
