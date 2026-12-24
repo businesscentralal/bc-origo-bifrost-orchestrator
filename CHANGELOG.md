@@ -8,9 +8,24 @@
 - Loop protection: a playbook is not started again from its own chain, the chain is at most 5 long, and a line is turned off at 1000 events in an hour (approximate).
 - New objects: tables 10035499 `Playbook Event ori`, 10035500 `Playbook Event Param ori`; enums 10035499 `Playbook Event Run ori`, 10035500 `Playbook Event Param ori`; codeunits 10035500, 10035502-10035507; pages 10035499 and 10035502; permission sets 10035499 `BIFROST EventAdm ori`, 10035500 `BIFROST EventUse ori` (optional, lets a user's events queue a job). New fields: JQ Parameter 30-32, Playbook Instance 80. Details in `docs/playbook-events.md`.
 
+## Unreleased — #461 (Playbook: a Stop with error step)
+- New step kind `StopWithError` (**Stop with error** / **Stöðva með villu**), value 2 of `Playbook Step Kind ori`. The run ends at once as Failed with exactly the step's **Error Text** (new field 160 on `Playbook Step ori`), with its `@` references filled in; no later step runs and earlier steps are not undone. A reference that cannot be resolved stays as written and a sentence names it.
+- New field 90 **Authored Stop** on `Playbook Instance ori`. `Orchestrator.Playbook.Run` answers `error` and `authoredStop` true only for such a stop; `status` stays Success. Enqueue, schedules and Run Now do not raise. A playbook that runs a stopped playbook fails its step with the same text and follows its failure path; its own workspace is kept.
+- Verify: new error codes `StopWithoutErrorText`, `StopSettingNotApplicable` and `StopStepInCommitGroup`; references in Error Text are checked. The table refuses settings that do not apply, including Exclude From Run Status.
+- No new message type, object ID or permission. Tests `Stop461_*` in 96430.
+- is-IS: ný tegund keðjuskrefs, Stöðva með villu: keyrslan endar strax með villutexta höfundar, óbreyttum, með útfylltum tilvísunum.
+
 ## Unreleased — #456 (Copy Table never writes to the ODBC write tables)
 - The built-in Copy Table deny list has six new entries by table ID: 73741260 (ODBC write gate), 73741261 (Write Mapping), 73741262 (Write Mapping Field), 73741263 (Write Run), 73741264 (Write Batch) and 73741265 (Write Batch Record). They cannot be a copy target or a source with Delete Source After Copy, with setup mode off or on, and also when Bifrost ODBC is not installed. All other ODBC tables are unchanged.
 - No dependency on Bifrost ODBC. Tests extend 96474 and 96475; no new object IDs, message types, permissions or help text.
+## Unreleased — #429 (Playbook Transform: Lookup and Filter Text)
+- `Transform Operation ori`: new values 15 Lookup and 16 Filter Text. Lookup finds a value of the row in a list from an earlier step and returns one property, without a message call. Filter Text turns one property of a list into one Business Central filter that selects exactly the distinct values; where the database ignores case, records that differ only in upper and lower case are selected too.
+- `Playbook Transform ori` (10035625): new field 60 `Argument 3` (Text[250]), also on page 10035626: the property that Lookup returns. Other operations ignore it; older playbook files import with it blank. No new object IDs.
+- No match is refused with step, row and value, unless a later Default mapping reads exactly `@_row.<target>`. Several matches with different values, an invalid list, an empty list for Filter Text, and a filter above 40,000 characters or 2,000 terms (about 1,000 values) are refused.
+- The list of a Lookup is read once per mapping for all rows of a step.
+- Verify checks both operations (`TransformSourceUnknown`, `TransformArgumentMissing`, `TransformArgumentInvalid`, `TransformNotAList`). Copy Plan refuses them.
+- Help.Orchestrator.Get: new section "Look up values from another table" with the runnable example `LINE-LOOKUP`. Tests extend 96436, 96468 and 96469; two older tests there now also accept the Icelandic text.
+
 ## Unreleased — #445 (Playbook Transform: write a number or a date as text)
 - `Transform Operation ori`: new values 13 Format Number and 14 Format Date, through codeunit Type Helper. Argument 1 is a .NET format string, Argument 2 a .NET culture name or an `@` reference to a culture name or a language code. No new fields; existing playbooks, exports and imports are unchanged.
 - The culture never comes from the user or the session; empty is neutral. A date with time is written in UTC. Formats that .NET would misread without an error are refused in the run, by Verify (`TransformFormatInvalid`, `TransformLocaleInvalid`) and on the page.
@@ -41,6 +56,12 @@
 
 ## Unreleased — #427 (playbook help: build a list of lines for a later step)
 - Help.Orchestrator.Get: new section "Build a list for a later step" (runnable example `LINE-LIST`, `@40.@_iter.unit`, what a Transform cannot do with the current operations and the ways around it), pointers from the decision tree and the Transform guide; Step Kind and Iterate Array Path descriptions and tooltips; catalogue keywords list, array, lines, document. Help, contract texts and tests only; no new object IDs, no behaviour change.
+
+## Unreleased — #409 (Copy Table warns about a shared Sequence No.)
+- New `Copy Mapping Check ori`.`GetSequenceWarnings`: raises no error and returns one warning per (mapping, Sequence No.) group when at least two rules share the number and Copy Table validates at least one of them during Run (the mapping's Validate Fields, overridden by the rule's Validate Field, never for AutoIncrement). Every field of the group is listed once, sorted by destination field number; groups are sorted by number and never merged across mappings.
+- `Orchestrator.CopyMapping.Preview` (schema, simulate, trial) answers `checks.warnings` for the root and every descendant: `mapping`, `sequenceNo`, `fields` (`fieldNo`, `caption`) and a localized `message` (empty array when none), sorted by mapping code and Sequence No. across the whole tree. Status, issues, counts and Run/Enqueue are unchanged. Help (English, Locked) explains that Sequence No. is the validation order and that the order within a shared number is not a contract.
+- No new objects. Tests: `AC409_*` in codeunit 96474. is-IS: ný viðvörun í Preview þegar tvær reglur deila raðnúmeri og Copy Table sannprófar a.m.k. aðra þeirra.
+
 ## Unreleased — #426 (playbook caller language)
 - Run dispatches every step with the caller language. Enqueue stores that language even without an initial request and restores it for background execution. Recurring and legacy queued jobs use their Job Queue session language, documented in English help.
 - Existing runner/commit-guard assertions now follow the actual step language instead of assuming English, including Import361_TrialAggregatesBeforeWrite in codeunit 96466.

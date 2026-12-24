@@ -34,6 +34,11 @@ table 10035540 "Playbook Step ori"
         field(20; "Message Type"; Enum "Message Type ori")
         {
             Caption = 'Message Type', Comment = 'is-IS=Skilaboðagerð';
+
+            trigger OnValidate()
+            begin
+                CheckStopSetting("Message Type".AsInteger() <> 0, FieldCaption("Message Type"));
+            end;
         }
         field(30; "Request Template"; Blob)
         {
@@ -42,11 +47,21 @@ table 10035540 "Playbook Step ori"
         field(40; "Iterate Array Path"; Text[250])
         {
             Caption = 'Iterate Array Path', Comment = 'is-IS=Slóð fylkis til ítrunar';
+
+            trigger OnValidate()
+            begin
+                CheckStopSetting("Iterate Array Path" <> '', FieldCaption("Iterate Array Path"));
+            end;
         }
         field(41; "Iterate Source Step No."; Integer)
         {
             Caption = 'Iterate Source Step No.', Comment = 'is-IS=Upprunaskref ítrunar';
             BlankZero = true;
+
+            trigger OnValidate()
+            begin
+                CheckStopSetting("Iterate Source Step No." <> 0, FieldCaption("Iterate Source Step No."));
+            end;
         }
         field(60; "Next Step No. (Success)"; Integer)
         {
@@ -55,14 +70,29 @@ table 10035540 "Playbook Step ori"
         field(61; "Next Step No. (Failure)"; Integer)
         {
             Caption = 'Next Step No. (Failure)', Comment = 'is-IS=Næsta skref (misbrestur)';
+
+            trigger OnValidate()
+            begin
+                CheckStopSetting("Next Step No. (Failure)" <> 0, FieldCaption("Next Step No. (Failure)"));
+            end;
         }
         field(70; "Stop On Item Error"; Boolean)
         {
             Caption = 'Stop On Item Error', Comment = 'is-IS=Stöðva við villu hlutar';
+
+            trigger OnValidate()
+            begin
+                CheckStopSetting("Stop On Item Error", FieldCaption("Stop On Item Error"));
+            end;
         }
         field(80; "Skip If Step Failed"; Integer)
         {
             Caption = 'Skip If Step Failed', Comment = 'is-IS=Sleppa ef skref mistókst';
+
+            trigger OnValidate()
+            begin
+                CheckStopSetting("Skip If Step Failed" <> 0, FieldCaption("Skip If Step Failed"));
+            end;
         }
         field(90; "Result Log Paths"; Text[2048])
         {
@@ -75,6 +105,11 @@ table 10035540 "Playbook Step ori"
         field(100; Paged; Boolean)
         {
             Caption = 'Paged', Comment = 'is-IS=Síðuð';
+
+            trigger OnValidate()
+            begin
+                CheckStopSetting(Paged, FieldCaption(Paged));
+            end;
         }
         field(101; "Page Size"; Integer)
         {
@@ -85,6 +120,11 @@ table 10035540 "Playbook Step ori"
         field(102; "Page Through Step No."; Integer)
         {
             Caption = 'Page Through Step No.', Comment = 'is-IS=Síða í gegnum skrefnúmer';
+
+            trigger OnValidate()
+            begin
+                CheckStopSetting("Page Through Step No." <> 0, FieldCaption("Page Through Step No."));
+            end;
         }
         field(110; Disabled; Boolean)
         {
@@ -93,6 +133,11 @@ table 10035540 "Playbook Step ori"
         field(111; "Exclude From Run Status"; Boolean)
         {
             Caption = 'Exclude From Run Status', Comment = 'is-IS=Undanskilja frá stöðu keyrslu';
+
+            trigger OnValidate()
+            begin
+                CheckStopSetting("Exclude From Run Status", FieldCaption("Exclude From Run Status"));
+            end;
         }
         field(130; "Max Count"; Integer)
         {
@@ -121,15 +166,24 @@ table 10035540 "Playbook Step ori"
         {
             Caption = 'Step Kind', Comment = 'is-IS=Tegund skrefs';
             AllowInCustomizations = Never;
-            ToolTip = 'Specifies whether the step sends a message or transforms JSON locally. A Transform with an iterate path builds a list without a message call. Choosing Transform clears the Message Type.', Comment = 'is-IS=Tilgreinir hvort skrefið sendir skilaboð eða umbreytir JSON á staðnum. Umbreyting með ítrunarslóð býr til lista án þess að senda skilaboð. Val á umbreytingu hreinsar skilaboðagerðina.';
+            ToolTip = 'Specifies whether the step sends a message, transforms JSON locally or stops the run with your error text. A Transform with an iterate path builds a list without a message call. Choosing Transform or Stop with error clears the Message Type.', Comment = 'is-IS=Tilgreinir hvort skrefið sendir skilaboð, umbreytir JSON á staðnum eða stöðvar keyrsluna með þínum villutexta. Umbreyting með ítrunarslóð býr til lista án þess að senda skilaboð. Val á umbreytingu eða Stöðva með villu hreinsar skilaboðagerðina.';
 
             trigger OnValidate()
             begin
                 // A Transform step has no message type and the enum offers no blank choice, so validating
                 // the kind (also when it is already Transform) clears a stale message type.
-                if "Step Kind" = "Step Kind"::Transform then
+                if "Step Kind" in ["Step Kind"::Transform, "Step Kind"::StopWithError] then
                     "Message Type" := Enum::"Message Type ori".FromInteger(0);
+                // A setting that does not apply to a stop step and can hide it from the run is refused here;
+                // the others are refused when they are set and reported by Verify.
+                CheckStopSetting("Exclude From Run Status", FieldCaption("Exclude From Run Status"));
             end;
+        }
+        field(160; "Error Text"; Text[2048])
+        {
+            Caption = 'Error Text', Comment = 'is-IS=Villutexti';
+            AllowInCustomizations = AsReadWrite;
+            ToolTip = 'Specifies the error a Stop with error step ends the run with. References such as @_initial.data.primaryKey.No_ or @10.result are filled in from the run.', Comment = 'is-IS=Tilgreinir villuna sem skrefið Stöðva með villu lýkur keyrslunni með. Tilvísanir á borð við @_initial.data.primaryKey.No_ eða @10.result eru fylltar út úr keyrslunni.';
         }
     }
 
@@ -181,6 +235,12 @@ table 10035540 "Playbook Step ori"
         OutStr.WriteText(TemplateText);
     end;
 
+    local procedure CheckStopSetting(IsSet: Boolean; SettingCaption: Text)
+    begin
+        if IsSet and ("Step Kind" = "Step Kind"::StopWithError) then
+            Error(StopSettingErr, "Step No.", SettingCaption);
+    end;
+
     /// <summary>
     /// Returns true if this step should iterate over an array from a prior step.
     /// </summary>
@@ -208,4 +268,7 @@ table 10035540 "Playbook Step ori"
     begin
         exit("Step Type" = "Step Type"::Check);
     end;
+
+    var
+        StopSettingErr: Label 'Step %1 stops the run with an error, so %2 does not apply to it.', Comment = '%1 = step no, %2 = field caption, is-IS=Skref %1 stöðvar keyrsluna með villu, svo %2 á ekki við það.';
 }

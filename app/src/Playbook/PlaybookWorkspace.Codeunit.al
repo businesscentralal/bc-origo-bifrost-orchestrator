@@ -75,6 +75,13 @@ codeunit 10035583 "Playbook Workspace ori"
         exit(Data);
     end;
 
+    /// <summary>Puts a document taken before a called playbook run back as the workspace.</summary>
+    /// <param name="NewData">The document to restore.</param>
+    procedure SetData(NewData: JsonObject)
+    begin
+        Data := NewData;
+    end;
+
     /// <summary>
     /// Extracts fields from a step response and stores them in the workspace,
     /// keyed by step number (and iteration for forEach steps) — mirroring the

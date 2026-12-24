@@ -23,7 +23,7 @@ codeunit 10035628 "Playbook Transform Verify ori"
             AddError(Step, Findings, 'TransformPaged', PagedErr);
         Mapping.SetRange("Playbook Code", Step."Playbook Code");
         Mapping.SetRange("Step No.", Step."Step No.");
-        Mapping.SetLoadFields("Target Path", "Source Path", Operation, "Argument 1", "Argument 2");
+        Mapping.SetLoadFields("Target Path", "Source Path", Operation, "Argument 1", "Argument 2", "Argument 3");
         Mapping.ReadIsolation := IsolationLevel::ReadCommitted;
         if not Mapping.FindSet() then begin
             AddError(Step, Findings, 'TransformWithoutMapping', NoMappingsErr);
@@ -52,7 +52,7 @@ codeunit 10035628 "Playbook Transform Verify ori"
     begin
         Mapping.SetRange("Playbook Code", Step."Playbook Code");
         Mapping.SetRange("Step No.", Step."Step No.");
-        Mapping.SetLoadFields("Target Path", "Source Path", Operation, "Argument 1", "Argument 2");
+        Mapping.SetLoadFields("Target Path", "Source Path", Operation, "Argument 1", "Argument 2", "Argument 3");
         Mapping.ReadIsolation := IsolationLevel::ReadCommitted;
         if not Mapping.FindSet() then
             exit;
@@ -105,7 +105,7 @@ codeunit 10035628 "Playbook Transform Verify ori"
         Number: Decimal;
     begin
         if Executor.IsCalculation(Mapping.Operation) and (Mapping."Source Path" <> '') then
-            if not IsReferenceSyntaxValid(Mapping."Source Path") then begin
+            if not Executor.IsReferenceSyntaxValid(Mapping."Source Path") then begin
                 AddError(Step, Findings, 'TransformSourceUnknown', StrSubstNo(SourcePathErr, Mapping."Source Path"));
                 exit;
             end;
@@ -161,6 +161,20 @@ codeunit 10035628 "Playbook Transform Verify ori"
                     if Mapping."Argument 2" <> '' then
                         CheckList(Step, Mapping."Argument 2", Targets, Producers, Findings);
                 end;
+            Mapping.Operation::Lookup:
+                begin
+                    // A Default that reads this target makes an absent value legitimate: then only references are judged.
+                    if (Mapping."Source Path" = '') or Mapping."Source Path".StartsWith('@') or not Executor.HasFallback(Mapping) then
+                        CheckPath(Step, Mapping."Source Path", Targets, Producers, Findings);
+                    CheckList(Step, Mapping."Argument 1", Targets, Producers, Findings);
+                    CheckProperty(Step, Mapping, Mapping."Argument 2", MatchPropertyErr, Findings);
+                    CheckProperty(Step, Mapping, Mapping."Argument 3", ReturnPropertyErr, Findings);
+                end;
+            Mapping.Operation::"Filter Text":
+                begin
+                    CheckList(Step, Mapping."Source Path", Targets, Producers, Findings);
+                    CheckProperty(Step, Mapping, Mapping."Argument 1", FilterPropertyErr, Findings);
+                end;
             Mapping.Operation::"Format Number", Mapping.Operation::"Format Date":
                 begin
                     CheckPath(Step, Mapping."Source Path", Targets, Producers, Findings);
@@ -169,6 +183,17 @@ codeunit 10035628 "Playbook Transform Verify ori"
             else
                 CheckPath(Step, Mapping."Source Path", Targets, Producers, Findings);
         end;
+    end;
+
+    local procedure CheckProperty(Step: Record "Playbook Step ori"; Mapping: Record "Playbook Transform ori"; PropertyPath: Text; MissingErr: Text; var Findings: JsonArray)
+    var
+        Executor: Codeunit "Playbook Transform Exec ori";
+    begin
+        if PropertyPath = '' then
+            AddError(Step, Findings, 'TransformArgumentMissing', StrSubstNo(MissingErr, Mapping."Target Path"))
+        else
+            if not Executor.IsTargetPathValid(PropertyPath) then
+                AddError(Step, Findings, 'TransformArgumentInvalid', StrSubstNo(PropertyPathErr, Mapping."Target Path", PropertyPath));
     end;
 
     // The culture behind a reference is known only in the run; Verify checks the reference itself.
@@ -192,9 +217,11 @@ codeunit 10035628 "Playbook Transform Verify ori"
     end;
 
     local procedure CheckPath(Step: Record "Playbook Step ori"; Path: Text; Targets: List of [Text]; Producers: List of [Enum "Transform Operation ori"]; var Findings: JsonArray)
+    var
+        Executor: Codeunit "Playbook Transform Exec ori";
     begin
         if Path.StartsWith('@_row') then
-            if not IsReferenceSyntaxValid(Path) then begin
+            if not Executor.IsReferenceSyntaxValid(Path) then begin
                 AddError(Step, Findings, 'TransformSourceUnknown', StrSubstNo(RowReferenceErr, Path));
                 exit;
             end;
@@ -207,41 +234,14 @@ codeunit 10035628 "Playbook Transform Verify ori"
     end;
 
     local procedure CheckCalculationPath(Step: Record "Playbook Step ori"; Path: Text; Targets: List of [Text]; Producers: List of [Enum "Transform Operation ori"]; var Findings: JsonArray)
+    var
+        Executor: Codeunit "Playbook Transform Exec ori";
     begin
-        if not IsReferenceSyntaxValid(Path) then begin
+        if not Executor.IsReferenceSyntaxValid(Path) then begin
             AddError(Step, Findings, 'TransformSourceUnknown', StrSubstNo(SourcePathErr, Path));
             exit;
         end;
         CheckPath(Step, Path, Targets, Producers, Findings);
-    end;
-
-    // Mirror ResolveReference: embedded @_iter is expanded only in workspace references.
-    local procedure IsReferenceSyntaxValid(Path: Text): Boolean
-    var
-        Segment: Text;
-        IndexText: Text;
-        Bracket: Integer;
-    begin
-        if Path.StartsWith('@') and not Path.StartsWith('@_row') then
-            Path := CopyStr(Path, 2).Replace('@_iter', '0');
-        if Path.Contains('@_iter') then
-            exit(false);
-        foreach Segment in Path.Split('.') do begin
-            if Segment = '' then
-                exit(false);
-            Bracket := Segment.IndexOf('[');
-            if Bracket = 0 then begin
-                if Segment.Contains(']') then
-                    exit(false);
-            end else begin
-                if (Bracket = 1) or not Segment.EndsWith(']') then
-                    exit(false);
-                IndexText := CopyStr(Segment, Bracket + 1, StrLen(Segment) - Bracket - 1);
-                if (IndexText = '') or (DelChr(IndexText, '=', '0123456789') <> '') then
-                    exit(false);
-            end;
-        end;
-        exit(true);
     end;
 
     // An earlier mapping produces the path: the same target, a parent object of targets, or a child of an object or array.
@@ -272,7 +272,7 @@ codeunit 10035628 "Playbook Transform Verify ori"
 
     local procedure MayHoldChildren(Operation: Enum "Transform Operation ori"): Boolean
     begin
-        exit(Operation in [Operation::Copy, Operation::"Parse JSON", Operation::Default, Operation::"Join Lists"]);
+        exit(Operation in [Operation::Copy, Operation::"Parse JSON", Operation::Default, Operation::"Join Lists", Operation::Lookup]);
     end;
 
     local procedure CheckList(Step: Record "Playbook Step ori"; Path: Text; Targets: List of [Text]; Producers: List of [Enum "Transform Operation ori"]; var Findings: JsonArray)
@@ -387,6 +387,10 @@ codeunit 10035628 "Playbook Transform Verify ori"
         PrecisionErr: Label 'Transform target %1: Round needs a precision greater than zero in Argument 1, for example 0.01.', Comment = '%1 = target path, is-IS=Markslóð umbreytingar %1: námundun þarf nákvæmni stærri en núll í viðfangi 1, til dæmis 0.01.';
         DirectionErr: Label 'Transform target %1: the Round direction in Argument 2 must be empty, =, > or <.', Comment = '%1 = target path, is-IS=Markslóð umbreytingar %1: stefna námundunar í viðfangi 2 verður að vera auð, =, > eða <.';
         PropertyErr: Label 'Transform target %1: Sum needs the property to add up in Argument 1.', Comment = '%1 = target path, is-IS=Markslóð umbreytingar %1: summa þarf eigindið sem leggja á saman í viðfangi 1.';
+        MatchPropertyErr: Label 'Transform target %1: Lookup needs the property to match in Argument 2.', Comment = '%1 = target path, is-IS=Markslóð umbreytingar %1: uppfletting þarf eigindið sem bera á saman í viðfangi 2.';
+        ReturnPropertyErr: Label 'Transform target %1: Lookup needs the property to return in Argument 3.', Comment = '%1 = target path, is-IS=Markslóð umbreytingar %1: uppfletting þarf eigindið sem skila á í viðfangi 3.';
+        FilterPropertyErr: Label 'Transform target %1: Filter Text needs the property that holds the values in Argument 1.', Comment = '%1 = target path, is-IS=Markslóð umbreytingar %1: afmörkunartexti þarf eigindið sem geymir gildin í viðfangi 1.';
+        PropertyPathErr: Label 'Transform target %1: %2 is not a property path. Use property names with a dot between them, without @ or brackets.', Comment = '%1 = target path, %2 = property path, is-IS=Markslóð umbreytingar %1: %2 er ekki eigindaslóð. Notaðu heiti eiginda með punkti á milli, án @ og hornklofa.';
         FormatLineErr: Label 'Transform target %1: %2', Comment = '%1 = target path, %2 = reason, is-IS=Markslóð umbreytingar %1: %2';
         ListPathErr: Label 'A list operation needs a path to a list.', Comment = 'is-IS=Listaaðgerð þarf slóð á lista.';
         NotListErr: Label 'Transform source %1 cannot be a list.', Comment = '%1 = source path, is-IS=Uppruni umbreytingar %1 getur ekki verið listi.';

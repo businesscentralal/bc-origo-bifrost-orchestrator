@@ -27,6 +27,11 @@ codeunit 10035618 "Playbook Verify Template ori"
         Seen: List of [Text];
         TemplateText: Text;
     begin
+        // A stop step has no request; the references of its Error Text are checked like those of a template.
+        if Step."Step Kind" = Step."Step Kind"::StopWithError then begin
+            ScanString(Step, Step."Error Text", Seen, Findings);
+            exit;
+        end;
         if Step."Step Kind" = Step."Step Kind"::Message then
             CheckConditionPaths(Step, Findings);
         CheckIterateArrayPath(Step, Findings);
