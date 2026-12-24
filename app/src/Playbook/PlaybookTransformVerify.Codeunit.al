@@ -83,6 +83,7 @@ codeunit 10035628 "Playbook Transform Verify ori"
     local procedure CheckMapping(Step: Record "Playbook Step ori"; Mapping: Record "Playbook Transform ori"; var Targets: List of [Text]; var Producers: List of [Enum "Transform Operation ori"]; var Findings: JsonArray)
     var
         Executor: Codeunit "Playbook Transform Exec ori";
+        TransformText: Codeunit "Transform Text ori";
         Target: Text;
     begin
         if not Executor.IsTargetPathValid(Mapping."Target Path") then
@@ -95,7 +96,7 @@ codeunit 10035628 "Playbook Transform Verify ori"
         Producers.Add(Mapping.Operation);
         if (Mapping.Operation = Mapping.Operation::"Replace Text") and (Mapping."Argument 1" = '') then
             AddError(Step, Findings, 'TransformSearchEmpty', SearchErr);
-        if not (Mapping.Operation in [Mapping.Operation::Copy, Mapping.Operation::Constant, Mapping.Operation::Negate, Mapping.Operation::"Replace Text", Mapping.Operation::"Parse JSON"]) and not (Executor.IsCalculation(Mapping.Operation) or Executor.IsXmlOperation(Mapping.Operation)) then
+        if not (Mapping.Operation in [Mapping.Operation::Copy, Mapping.Operation::Constant, Mapping.Operation::Negate, Mapping.Operation::"Replace Text", Mapping.Operation::"Parse JSON"]) and not (Executor.IsCalculation(Mapping.Operation) or Executor.IsXmlOperation(Mapping.Operation) or TransformText.IsTextOperation(Mapping.Operation)) then
             AddError(Step, Findings, 'TransformOperationUnknown', OperationErr);
     end;
 
@@ -103,9 +104,10 @@ codeunit 10035628 "Playbook Transform Verify ori"
     var
         Executor: Codeunit "Playbook Transform Exec ori";
         PlaybookXml: Codeunit "Playbook XML ori";
+        TransformText: Codeunit "Transform Text ori";
         Number: Decimal;
     begin
-        if (Executor.IsCalculation(Mapping.Operation) or Executor.IsXmlOperation(Mapping.Operation)) and (Mapping."Source Path" <> '') then
+        if (Executor.IsCalculation(Mapping.Operation) or Executor.IsXmlOperation(Mapping.Operation) or TransformText.IsTextOperation(Mapping.Operation)) and (Mapping."Source Path" <> '') then
             if not Executor.IsReferenceSyntaxValid(Mapping."Source Path") then begin
                 AddError(Step, Findings, 'TransformSourceUnknown', StrSubstNo(SourcePathErr, Mapping."Source Path"));
                 exit;
@@ -150,6 +152,11 @@ codeunit 10035628 "Playbook Transform Verify ori"
                 begin
                     CheckPath(Step, Mapping."Source Path", Targets, Producers, Findings);
                     CheckSecondDate(Step, Mapping, Targets, Producers, Findings);
+                end;
+            Mapping.Operation::Substring, Mapping.Operation::"Regex Replace", Mapping.Operation::"Regex Extract", Mapping.Operation::"Regex Is Match":
+                begin
+                    CheckPath(Step, Mapping."Source Path", Targets, Producers, Findings);
+                    CheckTextArguments(Step, Mapping, Findings);
                 end;
             Mapping.Operation::Round:
                 begin
@@ -237,6 +244,26 @@ codeunit 10035628 "Playbook Transform Verify ori"
             AddError(Step, Findings, 'TransformPrecisionInvalid', StrSubstNo(FormatLineErr, Mapping."Target Path", Reason));
         if not Executor.IsNumberArgumentValid(Mapping.Operation, 3, Mapping."Argument 3", Reason) then
             AddError(Step, Findings, 'TransformDirectionInvalid', StrSubstNo(FormatLineErr, Mapping."Target Path", Reason));
+    end;
+
+    // Every argument is a constant, so Verify finds what the run would refuse.
+    local procedure CheckTextArguments(Step: Record "Playbook Step ori"; Mapping: Record "Playbook Transform ori"; var Findings: JsonArray)
+    var
+        TransformText: Codeunit "Transform Text ori";
+        Reason: Text;
+        FindingCode: Text;
+    begin
+        FindingCode := 'TransformArgumentInvalid';
+        if TransformText.IsPatternOperation(Mapping.Operation) then
+            FindingCode := 'TransformPatternInvalid';
+        if Mapping."Argument 1" = '' then
+            AddError(Step, Findings, 'TransformArgumentMissing', StrSubstNo(FormatLineErr, Mapping."Target Path", TransformText.MissingArgumentReason(Mapping.Operation)))
+        else
+            if not TransformText.IsFirstArgumentValid(Mapping.Operation, Mapping."Argument 1", Reason) then
+                AddError(Step, Findings, FindingCode, StrSubstNo(FormatLineErr, Mapping."Target Path", Reason));
+        if Mapping."Argument 2" <> '' then
+            if not TransformText.IsSecondArgumentValid(Mapping.Operation, Mapping."Argument 1", Mapping."Argument 2", Reason) then
+                AddError(Step, Findings, 'TransformArgumentInvalid', StrSubstNo(FormatLineErr, Mapping."Target Path", Reason));
     end;
 
     // A formula behind a reference is known only in the run; Verify checks the reference itself.

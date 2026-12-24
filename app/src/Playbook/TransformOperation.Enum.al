@@ -128,4 +128,39 @@ enum 10035624 "Transform Operation ori"
     {
         Caption = 'Days Between', Comment = 'is-IS=Dagar á milli';
     }
+    /// <summary>Removes white space at the start and end of a text.</summary>
+    value(25; Trim)
+    {
+        Caption = 'Trim', Comment = 'is-IS=Snyrta';
+    }
+    /// <summary>Writes text in upper case, independent of language and region.</summary>
+    value(26; "Upper Case")
+    {
+        Caption = 'Upper Case', Comment = 'is-IS=Hástafir';
+    }
+    /// <summary>Writes text in lower case, independent of language and region.</summary>
+    value(27; "Lower Case")
+    {
+        Caption = 'Lower Case', Comment = 'is-IS=Lágstafir';
+    }
+    /// <summary>Cuts a part out of a text by start position and optional length.</summary>
+    value(28; Substring)
+    {
+        Caption = 'Substring', Comment = 'is-IS=Hlutstrengur';
+    }
+    /// <summary>Replaces every match of a regular expression.</summary>
+    value(29; "Regex Replace")
+    {
+        Caption = 'Regex Replace', Comment = 'is-IS=Skipta út með reglulegri segð';
+    }
+    /// <summary>Returns the first match of a regular expression, or one group of it.</summary>
+    value(30; "Regex Extract")
+    {
+        Caption = 'Regex Extract', Comment = 'is-IS=Sækja með reglulegri segð';
+    }
+    /// <summary>Tells whether a text matches a regular expression, as true or false.</summary>
+    value(31; "Regex Is Match")
+    {
+        Caption = 'Regex Is Match', Comment = 'is-IS=Samsvarar reglulegri segð';
+    }
 }

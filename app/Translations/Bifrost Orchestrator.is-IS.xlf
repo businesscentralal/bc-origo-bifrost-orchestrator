@@ -2146,9 +2146,9 @@
           <note from="Xliff Generator" annotates="general" priority="3">Table Playbook Transform ori - Property Caption</note>
         </trans-unit>
         <trans-unit id="Table 580399095 - Field 3716523614 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
-          <source>Specifies the constant, the text to replace, the second value, the precision, the property to add up or filter on, the fallback, the second list, the list to look in, the format, the paths that are always lists (Parse XML, separated by commas), the outer element (Write XML), the date formula (Calculate Date, such as -7D or CM+10D) or the second date (Days Between), depending on the operation. The format is a .NET format string, such as 0.00 or dd.MM.yyyy. It is not a Business Central format such as &lt;Day,2&gt;.&lt;Month,2&gt;.&lt;Year4&gt;.</source>
-          <target>Tilgreinir fastann, textann sem skipta á út, seinna gildið, nákvæmnina, eigindið sem leggja á saman eða afmarka á, varagildið, seinni listann, listann sem fletta á upp í, sniðið, slóðirnar sem eru alltaf listar (Þátta XML, aðskildar með kommum), ystu eininguna (Rita XML), dagsetningarregluna (Reikna dagsetningu, til dæmis -7D eða CM+10D) eða seinni dagsetninguna (Dagar á milli), eftir aðgerð. Sniðið er .NET-sniðstrengur, til dæmis 0.00 eða dd.MM.yyyy. Það er ekki Business Central-snið á borð við &lt;Day,2&gt;.&lt;Month,2&gt;.&lt;Year4&gt;.</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=Tilgreinir fastann, textann sem skipta á út, seinna gildið, nákvæmnina, eigindið sem leggja á saman eða afmarka á, varagildið, seinni listann, listann sem fletta á upp í, sniðið, slóðirnar sem eru alltaf listar (Þátta XML, aðskildar með kommum), ystu eininguna (Rita XML), dagsetningarregluna (Reikna dagsetningu, til dæmis -7D eða CM+10D) eða seinni dagsetninguna (Dagar á milli), eftir aðgerð. Sniðið er .NET-sniðstrengur, til dæmis 0.00 eða dd.MM.yyyy. Það er ekki Business Central-snið á borð við &lt;Day,2&gt;.&lt;Month,2&gt;.&lt;Year4&gt;.</note>
+          <source>Specifies the constant, the text to replace, the second value, the precision, the property to add up or filter on, the fallback, the second list, the list to look in, the format, the paths that are always lists (Parse XML, separated by commas), the outer element (Write XML), the date formula (Calculate Date, such as -7D or CM+10D), the second date (Days Between), the start position (Substring) or the regular expression (Regex operations, never an @ reference), depending on the operation. The format is a .NET format string, such as 0.00 or dd.MM.yyyy. It is not a Business Central format such as &lt;Day,2&gt;.&lt;Month,2&gt;.&lt;Year4&gt;.</source>
+          <target>Tilgreinir fastann, textann sem skipta á út, seinna gildið, nákvæmnina, eigindið sem leggja á saman eða afmarka á, varagildið, seinni listann, listann sem fletta á upp í, sniðið, slóðirnar sem eru alltaf listar (Þátta XML, aðskildar með kommum), ystu eininguna (Rita XML), dagsetningarregluna (Reikna dagsetningu, til dæmis -7D eða CM+10D), seinni dagsetninguna (Dagar á milli), upphafsstöðuna (Hlutstrengur) eða reglulegu segðina (aðgerðir með reglulegri segð, aldrei @-tilvísun), eftir aðgerð. Sniðið er .NET-sniðstrengur, til dæmis 0.00 eða dd.MM.yyyy. Það er ekki Business Central-snið á borð við &lt;Day,2&gt;.&lt;Month,2&gt;.&lt;Year4&gt;.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Tilgreinir fastann, textann sem skipta á út, seinna gildið, nákvæmnina, eigindið sem leggja á saman eða afmarka á, varagildið, seinni listann, listann sem fletta á upp í, sniðið, slóðirnar sem eru alltaf listar (Þátta XML, aðskildar með kommum), ystu eininguna (Rita XML), dagsetningarregluna (Reikna dagsetningu, til dæmis -7D eða CM+10D), seinni dagsetninguna (Dagar á milli), upphafsstöðuna (Hlutstrengur) eða reglulegu segðina (aðgerðir með reglulegri segð, aldrei @-tilvísun), eftir aðgerð. Sniðið er .NET-sniðstrengur, til dæmis 0.00 eða dd.MM.yyyy. Það er ekki Business Central-snið á borð við &lt;Day,2&gt;.&lt;Month,2&gt;.&lt;Year4&gt;.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Table Playbook Transform ori - Field Argument 1 - Property ToolTip</note>
         </trans-unit>
         <trans-unit id="Table 580399095 - Field 3716523614 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
@@ -2158,9 +2158,9 @@
           <note from="Xliff Generator" annotates="general" priority="3">Table Playbook Transform ori - Field Argument 1 - Property Caption</note>
         </trans-unit>
         <trans-unit id="Table 580399095 - Field 1803433763 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
-          <source>Specifies the replacement text, the rounding direction of Round (=, &gt; or &lt;), the precision of Divide (such as 0.00001), a third list, the property that Lookup matches, the culture or RemovePrefixes (Parse XML), depending on the operation. The culture is a .NET culture name, such as is-IS, or an @ reference to a culture name or a language code. Empty means neutral text.</source>
-          <target>Tilgreinir nýja textann, stefnu námundunar í Námunda (=, &gt; eða &lt;), nákvæmni deilingar (til dæmis 0.00001), þriðja listann, eigindið sem uppfletting ber saman, menningarheitið eða RemovePrefixes (Þátta XML), eftir aðgerð. Menningarheitið er .NET-menningarheiti, til dæmis is-IS, eða @-tilvísun í menningarheiti eða tungumálakóða. Autt gefur hlutlausan texta.</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=Tilgreinir nýja textann, stefnu námundunar í Námunda (=, &gt; eða &lt;), nákvæmni deilingar (til dæmis 0.00001), þriðja listann, eigindið sem uppfletting ber saman, menningarheitið eða RemovePrefixes (Þátta XML), eftir aðgerð. Menningarheitið er .NET-menningarheiti, til dæmis is-IS, eða @-tilvísun í menningarheiti eða tungumálakóða. Autt gefur hlutlausan texta.</note>
+          <source>Specifies the replacement text, the rounding direction of Round (=, &gt; or &lt;), the precision of Divide (such as 0.00001), a third list, the property that Lookup matches, the culture, RemovePrefixes (Parse XML), the length (Substring, empty means the rest of the text) or the number or name of the group (Regex Extract, empty means the whole match), depending on the operation. The culture is a .NET culture name, such as is-IS, or an @ reference to a culture name or a language code. Empty means neutral text.</source>
+          <target>Tilgreinir nýja textann, stefnu námundunar í Námunda (=, &gt; eða &lt;), nákvæmni deilingar (til dæmis 0.00001), þriðja listann, eigindið sem uppfletting ber saman, menningarheitið, RemovePrefixes (Þátta XML), lengdina (Hlutstrengur, autt merkir það sem eftir er af textanum) eða númer eða heiti hópsins (Sækja með reglulegri segð, autt merkir alla samsvörunina), eftir aðgerð. Menningarheitið er .NET-menningarheiti, til dæmis is-IS, eða @-tilvísun í menningarheiti eða tungumálakóða. Autt gefur hlutlausan texta.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Tilgreinir nýja textann, stefnu námundunar í Námunda (=, &gt; eða &lt;), nákvæmni deilingar (til dæmis 0.00001), þriðja listann, eigindið sem uppfletting ber saman, menningarheitið, RemovePrefixes (Þátta XML), lengdina (Hlutstrengur, autt merkir það sem eftir er af textanum) eða númer eða heiti hópsins (Sækja með reglulegri segð, autt merkir alla samsvörunina), eftir aðgerð. Menningarheitið er .NET-menningarheiti, til dæmis is-IS, eða @-tilvísun í menningarheiti eða tungumálakóða. Autt gefur hlutlausan texta.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Table Playbook Transform ori - Field Argument 2 - Property ToolTip</note>
         </trans-unit>
         <trans-unit id="Table 580399095 - Field 1803433763 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
@@ -6231,6 +6231,12 @@
           <note from="Developer" annotates="general" priority="2">%1 = list path, %2 = match property, %3 = value, %4 = target path, is-IS=ekkert stak í %1 hefur %2 jafnt og "%3". Bættu við síðari vörpun með aðgerðinni Sjálfgefið gildi sem les @_row.%4 til að leyfa þetta.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit Playbook Transform Exec ori - NamedType NoMatchTxt</note>
         </trans-unit>
+        <trans-unit id="Codeunit 4053576474 - NamedType 1521257974" size-unit="char" translate="yes" xml:space="preserve">
+          <source>the pattern has no match, or the group took no part in it. Add a later Default mapping that reads @_row.%1 to allow this.</source>
+          <target>mynstrið á enga samsvörun eða hópurinn tók ekki þátt í henni. Bættu við síðari vörpun með aðgerðinni Sjálfgefið gildi sem les @_row.%1 til að leyfa þetta.</target>
+          <note from="Developer" annotates="general" priority="2">%1 = target path, is-IS=mynstrið á enga samsvörun eða hópurinn tók ekki þátt í henni. Bættu við síðari vörpun með aðgerðinni Sjálfgefið gildi sem les @_row.%1 til að leyfa þetta.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Playbook Transform Exec ori - NamedType NoPatternMatchTxt</note>
+        </trans-unit>
         <trans-unit id="Codeunit 4053576474 - NamedType 1567640685" size-unit="char" translate="yes" xml:space="preserve">
           <source>an entry in %1 with %2 equal to "%3" has no property %4.</source>
           <target>stak í %1 með %2 jafnt og "%3" hefur ekki eigindið %4.</target>
@@ -9302,6 +9308,54 @@
           <target>sniðið skrifar tíma, en gildið er dagsetning án tíma.</target>
           <note from="Developer" annotates="general" priority="2">is-IS=sniðið skrifar tíma, en gildið er dagsetning án tíma.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit Transform Format ori - NamedType TimeWithoutSourceTxt</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 1883334791 - NamedType 546036547" size-unit="char" translate="yes" xml:space="preserve">
+          <source>the group in Argument 2 cannot start with @, because a group cannot come from data. Write its number or name.</source>
+          <target>hópurinn í viðfangi 2 má ekki byrja á @, því hópur getur ekki komið úr gögnum. Skrifaðu númer hans eða heiti.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=hópurinn í viðfangi 2 má ekki byrja á @, því hópur getur ekki komið úr gögnum. Skrifaðu númer hans eða heiti.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Transform Text ori - NamedType GroupFromDataTxt</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 1883334791 - NamedType 679570281" size-unit="char" translate="yes" xml:space="preserve">
+          <source>the pattern has no group %1.</source>
+          <target>mynstrið hefur engan hóp %1.</target>
+          <note from="Developer" annotates="general" priority="2">%1 = group number or name, is-IS=mynstrið hefur engan hóp %1.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Transform Text ori - NamedType GroupUnknownTxt</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 1883334791 - NamedType 1849080699" size-unit="char" translate="yes" xml:space="preserve">
+          <source>the pattern in Argument 1 is not a valid regular expression.</source>
+          <target>mynstrið í viðfangi 1 er ekki gild regluleg segð.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=mynstrið í viðfangi 1 er ekki gild regluleg segð.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Transform Text ori - NamedType InvalidPatternTxt</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 1883334791 - NamedType 1186630968" size-unit="char" translate="yes" xml:space="preserve">
+          <source>the length in Argument 2 of Substring must be empty or a whole number of 1 or more.</source>
+          <target>lengdin í viðfangi 2 við hlutstreng verður að vera auð eða heil tala sem er 1 eða hærri.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=lengdin í viðfangi 2 við hlutstreng verður að vera auð eða heil tala sem er 1 eða hærri.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Transform Text ori - NamedType LengthTxt</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 1883334791 - NamedType 2859109232" size-unit="char" translate="yes" xml:space="preserve">
+          <source>the pattern in Argument 1 is missing.</source>
+          <target>mynstrið í viðfangi 1 vantar.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=mynstrið í viðfangi 1 vantar.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Transform Text ori - NamedType MissingPatternTxt</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 1883334791 - NamedType 2793048274" size-unit="char" translate="yes" xml:space="preserve">
+          <source>the pattern in Argument 1 cannot start with @, because a pattern cannot come from data. Write [@] for a pattern that starts with the character @.</source>
+          <target>mynstrið í viðfangi 1 má ekki byrja á @, því mynstur getur ekki komið úr gögnum. Skrifaðu [@] fyrir mynstur sem byrjar á stafnum @.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=mynstrið í viðfangi 1 má ekki byrja á @, því mynstur getur ekki komið úr gögnum. Skrifaðu [@] fyrir mynstur sem byrjar á stafnum @.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Transform Text ori - NamedType PatternFromDataTxt</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 1883334791 - NamedType 1415158908" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Substring needs the start position in Argument 1, a whole number of 1 or more.</source>
+          <target>Hlutstrengur þarf upphafsstöðu í viðfangi 1, heila tölu sem er 1 eða hærri.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Hlutstrengur þarf upphafsstöðu í viðfangi 1, heila tölu sem er 1 eða hærri.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Transform Text ori - NamedType StartTxt</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 1883334791 - NamedType 464817404" size-unit="char" translate="yes" xml:space="preserve">
+          <source>the matching was stopped at the time limit of %1 milliseconds. Use a simpler pattern.</source>
+          <target>samanburðurinn var stöðvaður við tímamörkin, %1 millisekúndur. Notaðu einfaldara mynstur.</target>
+          <note from="Developer" annotates="general" priority="2">%1 = number of milliseconds, is-IS=samanburðurinn var stöðvaður við tímamörkin, %1 millisekúndur. Notaðu einfaldara mynstur.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Transform Text ori - NamedType TimeLimitTxt</note>
         </trans-unit>
         <trans-unit id="Codeunit 4247402998 - NamedType 1601752995" size-unit="char" translate="yes" xml:space="preserve">
           <source>Preview the previous runs of a playbook</source>
@@ -16665,6 +16719,12 @@
           <note from="Developer" annotates="general" priority="2">is-IS=Fletta upp</note>
           <note from="Xliff Generator" annotates="general" priority="3">Enum Transform Operation ori - EnumValue Lookup - Property Caption</note>
         </trans-unit>
+        <trans-unit id="Enum 2268432847 - EnumValue 1078299057 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Lower Case</source>
+          <target>Lágstafir</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Lágstafir</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Enum Transform Operation ori - EnumValue Lower Case - Property Caption</note>
+        </trans-unit>
         <trans-unit id="Enum 2268432847 - EnumValue 960277968 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
           <source>Max</source>
           <target>Hærra gildi</target>
@@ -16701,6 +16761,24 @@
           <note from="Developer" annotates="general" priority="2">is-IS=Þátta XML</note>
           <note from="Xliff Generator" annotates="general" priority="3">Enum Transform Operation ori - EnumValue Parse XML - Property Caption</note>
         </trans-unit>
+        <trans-unit id="Enum 2268432847 - EnumValue 1245388212 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Regex Extract</source>
+          <target>Sækja með reglulegri segð</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Sækja með reglulegri segð</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Enum Transform Operation ori - EnumValue Regex Extract - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Enum 2268432847 - EnumValue 1950753632 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Regex Is Match</source>
+          <target>Samsvarar reglulegri segð</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Samsvarar reglulegri segð</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Enum Transform Operation ori - EnumValue Regex Is Match - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Enum 2268432847 - EnumValue 2886963427 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Regex Replace</source>
+          <target>Skipta út með reglulegri segð</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Skipta út með reglulegri segð</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Enum Transform Operation ori - EnumValue Regex Replace - Property Caption</note>
+        </trans-unit>
         <trans-unit id="Enum 2268432847 - EnumValue 2769871211 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
           <source>Replace Text</source>
           <target>Skipta út texta</target>
@@ -16713,6 +16791,12 @@
           <note from="Developer" annotates="general" priority="2">is-IS=Námunda</note>
           <note from="Xliff Generator" annotates="general" priority="3">Enum Transform Operation ori - EnumValue Round - Property Caption</note>
         </trans-unit>
+        <trans-unit id="Enum 2268432847 - EnumValue 1931484883 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Substring</source>
+          <target>Hlutstrengur</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Hlutstrengur</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Enum Transform Operation ori - EnumValue Substring - Property Caption</note>
+        </trans-unit>
         <trans-unit id="Enum 2268432847 - EnumValue 3363251360 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
           <source>Subtract</source>
           <target>Draga frá</target>
@@ -16724,6 +16808,18 @@
           <target>Summa</target>
           <note from="Developer" annotates="general" priority="2">is-IS=Summa</note>
           <note from="Xliff Generator" annotates="general" priority="3">Enum Transform Operation ori - EnumValue Sum - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Enum 2268432847 - EnumValue 1174510318 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Trim</source>
+          <target>Snyrta</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Snyrta</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Enum Transform Operation ori - EnumValue Trim - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Enum 2268432847 - EnumValue 1737702298 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Upper Case</source>
+          <target>Hástafir</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Hástafir</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Enum Transform Operation ori - EnumValue Upper Case - Property Caption</note>
         </trans-unit>
         <trans-unit id="Enum 2268432847 - EnumValue 2331896512 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
           <source>Write XML</source>
