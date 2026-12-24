@@ -207,6 +207,7 @@ page 10035502 "Playbook Events ori"
         AppMissingLbl: Label 'The app is missing', Comment = 'is-IS=Appið vantar';
         NoPlaybookLbl: Label 'The playbook does not exist', Comment = 'is-IS=Keðjan er ekki til';
         NoSampleErr: Label 'The event has no example to show yet.', Comment = 'is-IS=Atburðurinn hefur ekkert dæmi að sýna enn.';
+        SelectTableMsg: Label 'Choose Setup and select a table before you set the filter.', Comment = 'is-IS=Veldu Uppsetning og veldu töflu áður en þú setur síuna.';
         TurnOffQst: Label 'Do you want to turn all events off?', Comment = 'is-IS=Viltu slökkva á öllum atburðum?';
 
     trigger OnAfterGetRecord()
@@ -280,8 +281,11 @@ page 10035502 "Playbook Events ori"
         if not EventMgt.IsEventAvailable(Rec."Event Type") then
             Error(AppMissingLbl);
         BifrostEvent := Rec."Event Type";
-        if BifrostEvent.GetMainTableId(Rec.Code) = 0 then
+        if BifrostEvent.GetMainTableId(Rec.Code) = 0 then begin
+            if HasSetup then
+                Message(SelectTableMsg);
             exit;
+        end;
         RecRef.Open(BifrostEvent.GetMainTableId(Rec.Code));
         Name := RecRef.Caption();
         FilterBuilder.AddTable(Name, RecRef.Number());
