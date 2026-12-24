@@ -7,7 +7,7 @@ using Microsoft.Sales.History;
 using Origo.Bifrost;
 
 /// <summary>The event Document Sent and its settings.</summary>
-codeunit 10035513 "Playbook Doc Sent ori" implements "Bifrost Event ori", "Bifrost Event Setup ori"
+codeunit 10035515 "Playbook Doc Sent ori" implements "Bifrost Event ori", "Bifrost Event Setup ori"
 {
     Access = Internal;
     InherentEntitlements = X;

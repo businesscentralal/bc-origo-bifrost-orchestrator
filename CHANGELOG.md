@@ -3,8 +3,15 @@
 ## Unreleased — #435 (event Document Sent)
 - New choice **Bifröst Playbook** in *Electronic Document* on the Document Sending Profile, and the event **Document Sent** on the Bifrost Playbook Events page with its own setup page (document and sending profile). Customers and vendors, Send and Post and Send, one event per document.
 - A profile with this choice and no line that could run is refused before anything is posted or sent, also by `Purchase.Order.Send`, `Sales.Quote.Send` and `Sales.OrderConfirmation.Send`. Other profiles work as before.
-- New objects: table 10035486 `Playbook Event Doc ori`, page 10035486 `Playbook Event Doc ori`, enum 10035486 `Playbook Sent Document ori`, enum extensions 10035486 and 10035487, codeunits 10035513 `Playbook Doc Sent ori` and 10035514 `Playbook Doc Sending ori`.
+- New objects: table 10035486 `Playbook Event Doc ori`, page 10035486 `Playbook Event Doc ori`, enum 10035486 `Playbook Sent Document ori`, enum extensions 10035486 and 10035487, codeunits 10035515 `Playbook Doc Sent ori` and 10035514 `Playbook Doc Sending ori`.
 - is-IS: Bifröst keðja, Skjal sent og uppsetningarsíða fyrir send skjöl.
+
+## Unreleased — #441 (Webhook Received)
+- New playbook event **Webhook Received** (value 10035500 of `Bifrost Event Type ori`, enum extension 10035500 `Orch. Event Type ori`): an inbound webhook starts a playbook with `source`, `type`, `headers` and `body`. Headers that carry keys or cookies are left out.
+- Settings per line: filters on source and type. New table 10035501 and page 10035503 `Webhook Event Setup ori`, codeunit 10035513 `Webhook Event ori`; `BIFROST EventAdm ori` gets the table and page.
+- `Webhook.Inbound.Receive` answers `handled` true when a line was run or queued; without lines the answer is unchanged. Foundation is not changed.
+- A setup line that gets another event removes the old event's settings when it is saved. For this event the error text of a failed run is not written to telemetry.
+- is-IS: nýr keðjuatburður „Vefkrókur móttekinn“ með síum á uppruna og tegund.
 
 ## Unreleased — #472 (Icelandic captions)
 - is-IS: reiturinn Step Kind heitir nú „Gerð skrefs“ (Step Type heitir áfram „Tegund skrefs“), aðgerðin „Afrita töflugögn“ er leiðrétt og vikudagar eru ritaðir „mánudögum“ o.s.frv. English captions are unchanged; no new object IDs.
