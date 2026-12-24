@@ -69,7 +69,7 @@ codeunit 10035552 "Playbook Msg Handler ori"
             InstanceId := RunScope.GetInstanceId();
         end;
 
-        Instance.SetLoadFields(Status, "Steps Executed", "Steps Failed", "Items Processed", "Attempt No.", "Next Attempt At");
+        Instance.SetLoadFields(Status, "Steps Executed", "Steps Failed", "Items Processed", "Attempt No.", "Next Attempt At", "Authored Stop", "Error Text");
         Instance.Get(InstanceId);
 
         ResponseJson.Add('status', 'Success');
@@ -84,6 +84,10 @@ codeunit 10035552 "Playbook Msg Handler ori"
         if Instance.Status = Instance.Status::Waiting then begin
             ResponseJson.Add('attempt', Instance."Attempt No.");
             ResponseJson.Add('nextAttemptAt', Instance."Next Attempt At");
+        end;
+        if Instance."Authored Stop" then begin
+            ResponseJson.Add('error', Instance."Error Text");
+            ResponseJson.Add('authoredStop', true);
         end;
         Argument.SetResponseJson(ResponseJson);
     end;

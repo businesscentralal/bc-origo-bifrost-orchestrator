@@ -1,4 +1,4 @@
-namespace Origo.Bifrost.Orchestrator;
+﻿namespace Origo.Bifrost.Orchestrator;
 
 /// <summary>Checks Transform mappings without running a message or reading business records.</summary>
 codeunit 10035628 "Playbook Transform Verify ori"
@@ -95,16 +95,17 @@ codeunit 10035628 "Playbook Transform Verify ori"
         Producers.Add(Mapping.Operation);
         if (Mapping.Operation = Mapping.Operation::"Replace Text") and (Mapping."Argument 1" = '') then
             AddError(Step, Findings, 'TransformSearchEmpty', SearchErr);
-        if not (Mapping.Operation in [Mapping.Operation::Copy, Mapping.Operation::Constant, Mapping.Operation::Negate, Mapping.Operation::"Replace Text", Mapping.Operation::"Parse JSON"]) and not Executor.IsCalculation(Mapping.Operation) then
+        if not (Mapping.Operation in [Mapping.Operation::Copy, Mapping.Operation::Constant, Mapping.Operation::Negate, Mapping.Operation::"Replace Text", Mapping.Operation::"Parse JSON"]) and not (Executor.IsCalculation(Mapping.Operation) or Executor.IsXmlOperation(Mapping.Operation)) then
             AddError(Step, Findings, 'TransformOperationUnknown', OperationErr);
     end;
 
     local procedure CheckOperands(Step: Record "Playbook Step ori"; Mapping: Record "Playbook Transform ori"; Targets: List of [Text]; Producers: List of [Enum "Transform Operation ori"]; var Findings: JsonArray)
     var
         Executor: Codeunit "Playbook Transform Exec ori";
+        PlaybookXml: Codeunit "Playbook XML ori";
         Number: Decimal;
     begin
-        if Executor.IsCalculation(Mapping.Operation) and (Mapping."Source Path" <> '') then
+        if (Executor.IsCalculation(Mapping.Operation) or Executor.IsXmlOperation(Mapping.Operation)) and (Mapping."Source Path" <> '') then
             if not Executor.IsReferenceSyntaxValid(Mapping."Source Path") then begin
                 AddError(Step, Findings, 'TransformSourceUnknown', StrSubstNo(SourcePathErr, Mapping."Source Path"));
                 exit;
@@ -160,6 +161,25 @@ codeunit 10035628 "Playbook Transform Verify ori"
                     CheckList(Step, Mapping."Argument 1", Targets, Producers, Findings);
                     if Mapping."Argument 2" <> '' then
                         CheckList(Step, Mapping."Argument 2", Targets, Producers, Findings);
+                end;
+            Mapping.Operation::"Parse XML":
+                begin
+                    CheckPath(Step, Mapping."Source Path", Targets, Producers, Findings);
+                    if not PlaybookXml.AreListPathsValid(Mapping."Argument 1") then
+                        AddError(Step, Findings, 'TransformListPathInvalid', StrSubstNo(XmlListPathErr, Mapping."Target Path"));
+                    if not PlaybookXml.IsPrefixOptionValid(Mapping."Argument 2") then
+                        AddError(Step, Findings, 'TransformArgumentInvalid', StrSubstNo(XmlOptionErr, Mapping."Target Path"));
+                end;
+            Mapping.Operation::"Write XML":
+                begin
+                    CheckPath(Step, Mapping."Source Path", Targets, Producers, Findings);
+                    if Mapping."Argument 1" = '' then
+                        AddError(Step, Findings, 'TransformArgumentMissing', StrSubstNo(XmlRootErr, Mapping."Target Path"))
+                    else
+                        if not PlaybookXml.IsElementNameValid(Mapping."Argument 1") then
+                            AddError(Step, Findings, 'TransformArgumentInvalid', StrSubstNo(XmlRootErr, Mapping."Target Path"));
+                    if Mapping."Argument 2" <> '' then
+                        AddError(Step, Findings, 'TransformArgumentInvalid', StrSubstNo(XmlReservedErr, Mapping."Target Path"));
                 end;
             Mapping.Operation::Lookup:
                 begin
@@ -272,7 +292,7 @@ codeunit 10035628 "Playbook Transform Verify ori"
 
     local procedure MayHoldChildren(Operation: Enum "Transform Operation ori"): Boolean
     begin
-        exit(Operation in [Operation::Copy, Operation::"Parse JSON", Operation::Default, Operation::"Join Lists", Operation::Lookup]);
+        exit(Operation in [Operation::Copy, Operation::"Parse JSON", Operation::Default, Operation::"Join Lists", Operation::"Parse XML", Operation::Lookup]);
     end;
 
     local procedure CheckList(Step: Record "Playbook Step ori"; Path: Text; Targets: List of [Text]; Producers: List of [Enum "Transform Operation ori"]; var Findings: JsonArray)
@@ -394,6 +414,10 @@ codeunit 10035628 "Playbook Transform Verify ori"
         FormatLineErr: Label 'Transform target %1: %2', Comment = '%1 = target path, %2 = reason, is-IS=Markslóð umbreytingar %1: %2';
         ListPathErr: Label 'A list operation needs a path to a list.', Comment = 'is-IS=Listaaðgerð þarf slóð á lista.';
         NotListErr: Label 'Transform source %1 cannot be a list.', Comment = '%1 = source path, is-IS=Uppruni umbreytingar %1 getur ekki verið listi.';
+        XmlListPathErr: Label 'Transform target %1: Argument 1 of Parse XML must hold paths below the outer element, separated by commas, for example Invoice.InvoiceLine.', Comment = '%1 = target path, is-IS=Markslóð umbreytingar %1: viðfang 1 við þáttun XML verður að innihalda slóðir undir ystu einingunni, aðskildar með kommum, til dæmis Invoice.InvoiceLine.';
+        XmlOptionErr: Label 'Transform target %1: Argument 2 of Parse XML must be empty or RemovePrefixes.', Comment = '%1 = target path, is-IS=Markslóð umbreytingar %1: viðfang 2 við þáttun XML verður að vera autt eða RemovePrefixes.';
+        XmlRootErr: Label 'Transform target %1: Write XML needs the name of the outer element in Argument 1, for example Invoice.', Comment = '%1 = target path, is-IS=Markslóð umbreytingar %1: ritun XML þarf heiti ystu einingarinnar í viðfangi 1, til dæmis Invoice.';
+        XmlReservedErr: Label 'Transform target %1: Argument 2 of Write XML must be empty.', Comment = '%1 = target path, is-IS=Markslóð umbreytingar %1: viðfang 2 við ritun XML verður að vera autt.';
         RowReferenceErr: Label 'Transform reference %1 has no earlier mapping that produces it.', Comment = '%1 = reference, is-IS=Engin fyrri vörpun býr til tilvísun umbreytingar %1.';
         ClearMessageTypeTxt: Label 'Clear the Message Type on step %1: set Step Kind to Transform again, which clears it (on the page choose Message and then Transform; in Data.Records.Set send StepKind Transform), then verify the playbook again.', Comment = '%1 = step number, is-IS=Hreinsaðu skilaboðagerðina á skrefi %1: veldu tegund skrefs Umbreyting aftur, það hreinsar hana (á síðunni velurðu Skilaboð og svo Umbreyting; í Data.Records.Set sendirðu StepKind Transform), og sannreyndu keðjuna aftur.';
         NextStepTxt: Label 'Correct the Transform field mappings and verify the playbook again.', Comment = 'is-IS=Leiðréttu reitavarpanir umbreytingarinnar og sannreyndu keðjuna aftur.';

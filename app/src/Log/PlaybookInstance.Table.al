@@ -84,6 +84,12 @@ table 10035542 "Playbook Instance ori"
             // Holds the playbook's initial request payload, which routinely carries customer data.
             DataClassification = CustomerContent;
         }
+        field(90; "Authored Stop"; Boolean)
+        {
+            Caption = 'Authored Stop', Comment = 'is-IS=Stöðvað af höfundi';
+            ToolTip = 'Specifies that a Stop with error step ended the run; Error Text then holds exactly the author''s text.', Comment = 'is-IS=Tilgreinir að skrefið Stöðva með villu lauk keyrslunni; Villuboð geyma þá nákvæmlega texta höfundar.';
+            Editable = false;
+        }
     }
 
     keys
