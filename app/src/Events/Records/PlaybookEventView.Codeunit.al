@@ -4,7 +4,7 @@ namespace Origo.Bifrost.Orchestrator;
 /// Tests a table filter on the values of a record that need not be stored. Runs for every change of a watched table, so the
 /// last filter and the numbers of its fields are kept, and only those fields are copied.
 /// </summary>
-codeunit 10035518 "Playbook Event View ori"
+codeunit 10035545 "Playbook Event View ori"
 {
     Access = Internal;
     SingleInstance = true;

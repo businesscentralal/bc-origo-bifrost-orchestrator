@@ -5,7 +5,7 @@ using System.Security.Encryption;
 using System.Threading;
 
 /// <summary>Several changes of one record by one user, while the job still waits, give one run.</summary>
-codeunit 10035516 "Playbook Event Merge ori"
+codeunit 10035533 "Playbook Event Merge ori"
 {
     Access = Internal;
     InherentPermissions = X;

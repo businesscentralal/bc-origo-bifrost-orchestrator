@@ -9,7 +9,7 @@ using System.Threading;
 using System.Utilities;
 
 /// <summary>Decides which lines a changed record starts, and which tables and fields a line may use. Writes nothing.</summary>
-codeunit 10035515 "Record Event Check ori"
+codeunit 10035532 "Record Event Check ori"
 {
     Access = Internal;
     InherentPermissions = X;

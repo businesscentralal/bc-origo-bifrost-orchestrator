@@ -1,7 +1,7 @@
 namespace Origo.Bifrost.Orchestrator;
 
 /// <summary>Takes a waiting run for the job: no later change can be merged into a request that is about to be read.</summary>
-codeunit 10035517 "Playbook Event Claim ori"
+codeunit 10035534 "Playbook Event Claim ori"
 {
     Access = Internal;
     TableNo = "JQ Parameter ori";

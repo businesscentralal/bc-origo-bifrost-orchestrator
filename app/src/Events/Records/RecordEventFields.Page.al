@@ -4,6 +4,7 @@ page 10035512 "Record Event Fields ori"
 {
     PageType = ListPart;
     ApplicationArea = All;
+    ContextSensitiveHelpPage = 'playbooks';
     SourceTable = "Record Event Field ori";
     Caption = 'Record Event Fields', Comment = 'is-IS=Reitir færsluatburðar';
     DelayedInsert = true;
