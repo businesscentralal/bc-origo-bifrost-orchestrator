@@ -170,7 +170,7 @@ codeunit 10035630 "Doc Send Process ori"
     var
         DocSending: Codeunit "Playbook Doc Sending ori";
         NoLineExpectedLbl: Label 'a sending profile with an enabled Document Sent line', Comment = 'is-IS=forstilling með virkri línu fyrir Skjal sent';
-        NoLineNextStepLbl: Label 'Turn on a Document Sent line for the profile on the page Bifrost Playbook Events, or send documentSendingProfile with another profile.', Comment = 'is-IS=Kveiktu á línu fyrir Skjal sent með þessari forstillingu á síðunni Atburðir Bifröst keðja, eða sendu documentSendingProfile með annarri forstillingu.';
+        NoLineNextStepLbl: Label 'Turn on a Document Sent line for the profile on the page Bifrost Playbook Events, or send documentSendingProfile with another profile.', Comment = 'is-IS=Kveiktu á línu fyrir Skjal sent með þessari forstillingu á síðunni Keðjuatburðir Bifrastar, eða sendu documentSendingProfile með annarri forstillingu.';
     begin
         if not DocSending.UsesPlaybook(DocumentSendingProfile) then
             exit(true);

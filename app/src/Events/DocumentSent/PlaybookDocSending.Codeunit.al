@@ -29,7 +29,7 @@ codeunit 10035514 "Playbook Doc Sending ori"
         Collecting: Boolean;
         CategoryTok: Label 'Bifrost Orchestrator events', Locked = true;
         NotStartedTok: Label 'No playbook was started for a sent document', Locked = true;
-        NoLineErr: Label 'The sending profile %1 has no enabled playbook event line for Document Sent, so nothing was sent. Choose the profile unchanged, or turn on a line for it on the page Bifrost Playbook Events.', Comment = '%1 = profile code|is-IS=Forstillingin %1 er ekki með neina virka atburðalínu fyrir Skjal sent og því var ekkert sent. Veldu forstillinguna óbreytta eða kveiktu á línu fyrir hana á síðunni Atburðir Bifröst keðja.';
+        NoLineErr: Label 'The sending profile %1 has no enabled playbook event line for Document Sent, so nothing was sent. Choose the profile unchanged, or turn on a line for it on the page Bifrost Playbook Events.', Comment = '%1 = profile code|is-IS=Forstillingin %1 er ekki með neina virka atburðalínu fyrir Skjal sent og því var ekkert sent. Veldu forstillinguna óbreytta eða kveiktu á línu fyrir hana á síðunni Keðjuatburðir Bifrastar.';
         NotStartedLbl: Label 'No playbook was started for %1 %2.', Comment = '%1 = document, %2 = document number|is-IS=Engin keðja var ræst fyrir %1 %2.';
         RecordAsTextTok: Label '%1; %2', Locked = true;
 

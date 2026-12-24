@@ -4835,8 +4835,8 @@
         </trans-unit>
         <trans-unit id="Codeunit 2620533973 - Method 1522159875 - NamedType 3689674164" size-unit="char" translate="yes" xml:space="preserve">
           <source>Turn on a Document Sent line for the profile on the page Bifrost Playbook Events, or send documentSendingProfile with another profile.</source>
-          <target>Kveiktu á línu fyrir Skjal sent með þessari forstillingu á síðunni Atburðir Bifröst keðja, eða sendu documentSendingProfile með annarri forstillingu.</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=Kveiktu á línu fyrir Skjal sent með þessari forstillingu á síðunni Atburðir Bifröst keðja, eða sendu documentSendingProfile með annarri forstillingu.</note>
+          <target>Kveiktu á línu fyrir Skjal sent með þessari forstillingu á síðunni Keðjuatburðir Bifrastar, eða sendu documentSendingProfile með annarri forstillingu.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Kveiktu á línu fyrir Skjal sent með þessari forstillingu á síðunni Keðjuatburðir Bifrastar, eða sendu documentSendingProfile með annarri forstillingu.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit Doc Send Process ori - Method CanStartPlaybook - NamedType NoLineNextStepLbl</note>
         </trans-unit>
         <trans-unit id="Codeunit 2620533973 - Method 608428629 - NamedType 2509969895" size-unit="char" translate="yes" xml:space="preserve">
@@ -5711,8 +5711,8 @@
         </trans-unit>
         <trans-unit id="Codeunit 3226000223 - NamedType 1303806686" size-unit="char" translate="yes" xml:space="preserve">
           <source>The sending profile %1 has no enabled playbook event line for Document Sent, so nothing was sent. Choose the profile unchanged, or turn on a line for it on the page Bifrost Playbook Events.</source>
-          <target>Forstillingin %1 er ekki með neina virka atburðalínu fyrir Skjal sent og því var ekkert sent. Veldu forstillinguna óbreytta eða kveiktu á línu fyrir hana á síðunni Atburðir Bifröst keðja.</target>
-          <note from="Developer" annotates="general" priority="2">%1 = profile code|is-IS=Forstillingin %1 er ekki með neina virka atburðalínu fyrir Skjal sent og því var ekkert sent. Veldu forstillinguna óbreytta eða kveiktu á línu fyrir hana á síðunni Atburðir Bifröst keðja.</note>
+          <target>Forstillingin %1 er ekki með neina virka atburðalínu fyrir Skjal sent og því var ekkert sent. Veldu forstillinguna óbreytta eða kveiktu á línu fyrir hana á síðunni Keðjuatburðir Bifrastar.</target>
+          <note from="Developer" annotates="general" priority="2">%1 = profile code|is-IS=Forstillingin %1 er ekki með neina virka atburðalínu fyrir Skjal sent og því var ekkert sent. Veldu forstillinguna óbreytta eða kveiktu á línu fyrir hana á síðunni Keðjuatburðir Bifrastar.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit Playbook Doc Sending ori - NamedType NoLineErr</note>
         </trans-unit>
         <trans-unit id="Codeunit 3226000223 - NamedType 749275874" size-unit="char" translate="yes" xml:space="preserve">
