@@ -76,6 +76,10 @@ page 10035549 "Playbook Instance Card ori"
                 Caption = 'Error', Comment = 'is-IS=Villa';
                 Visible = Rec."Error Text" <> '';
 
+                field("Authored Stop"; Rec."Authored Stop")
+                {
+                    ApplicationArea = All;
+                }
                 field("Error Text"; Rec."Error Text")
                 {
                     ApplicationArea = All;
