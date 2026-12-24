@@ -1,5 +1,7 @@
 namespace Origo.Bifrost.Orchestrator.Test;
 
+using Microsoft.Foundation.NoSeries;
+using Microsoft.Purchases.Document;
 using Microsoft.Purchases.Payables;
 using Microsoft.Sales.Customer;
 using Microsoft.Sales.Receivables;
@@ -29,6 +31,8 @@ codeunit 96455 "Data Copy Playbook Tests ori"
         CopyLib: Codeunit "Data Copy Tests ori";
         Assert: Codeunit "Library Assert";
         PlaybookLib: Codeunit "Playbook Test Library ori";
+        Series405Tok: Label 'BIFT405-PINV', Locked = true;
+        Group405Tok: Label 'BIFT-405G', Locked = true;
         Poll356Tok: Label 'BIFT-356-PB', Locked = true;
 
     /// <summary>#356 AC2: the same job with one bad row ends Failed with nothing written; CopyRun.Get by jobQueueEntryId shows Failed and the aggregate issue.</summary>
@@ -902,4 +906,84 @@ codeunit 96455 "Data Copy Playbook Tests ori"
         Assert.AreEqual(1, Target."Modify Marker", 'Posting always runs the existing target modify trigger');
         CopyLib.PostingCleanup384();
     end;
+
+    /// <summary>
+    /// #405 AC3 (reviews 7922925943, 7924062618): a per-file commit group of the import stand-in (30), Purchase.Document.Create (35) and the
+    /// ModifyOnly Copy Run (40) bound to @30.entryNo and the created invoice number, with the entry cleanup member (45), commits as one unit: the playbook completes and the
+    /// created invoice carries the vendor from 35 and the value copied by 40.
+    /// </summary>
+    [Test]
+    procedure AC405_AC3_GroupCommitsPurchaseCreateAndCopy()
+    var
+        PurchaseHeader: Record "Purchase Header";
+        Instance: Record "Playbook Instance ori";
+        CopyRun: Record Origo.Bifrost.Orchestrator."Copy Table Run ori";
+        DataExch: Record "Data Exch.";
+        Mapping: Record "Copy Table Mapping ori";
+        InstanceId: Guid;
+        VendorNo: Code[20];
+    begin
+        VendorNo := CopyLib.Group405(Mapping, '');
+        PurchaseHeader.SetRange("Document Type", PurchaseHeader."Document Type"::Invoice);
+        PurchaseHeader.SetFilter("No.", 'B405-*');
+        Assert.IsTrue(PurchaseHeader.IsEmpty(), 'No invoice from the series before the run');
+
+        PlaybookLib.RunPlaybook(Group405Tok, InstanceId);
+        Instance.Get(InstanceId);
+        Assert.AreEqual(Instance.Status::Completed, Instance.Status, 'The group commits. ' + CopyLib.StepErrors405(InstanceId));
+        Assert.AreEqual(1, PurchaseHeader.Count(), 'Purchase.Document.Create committed one invoice');
+        PurchaseHeader.FindFirst();
+        Assert.AreEqual('B405-S-0001', PurchaseHeader."No.", 'Number from the non-manual series');
+        Assert.AreEqual(Series405Tok, PurchaseHeader."No. Series", 'Series kept: the stored key is not re-entered as a manual number');
+        Assert.AreEqual(VendorNo, PurchaseHeader."Buy-from Vendor No.", 'Vendor from Purchase.Document.Create');
+        Assert.AreEqual('V3', PurchaseHeader."Your Reference", 'Copy Run modified the created invoice from the import entry');
+        CopyRun.SetRange("Mapping ID", Mapping.ID);
+        Assert.AreEqual(1, CopyRun.Count(), 'One run row');
+        CopyRun.FindFirst();
+        Assert.AreEqual(CopyRun.Status::Completed, CopyRun.Status, 'Run Completed');
+        DataExch.SetRange("Data Exch. Def Code", 'T353X405G');
+        Assert.AreEqual(1, DataExch.Count(), 'The import entry is committed with the group');
+        CopyLib.AssertMarkers405('CG405I0|CG405D0|CG405B0');
+        CopyLib.Cleanup405();
+    end;
+
+    /// <summary>
+    /// #405 AC3 (reviews 7922925943, 7924062618): the same group with a write failure in its last member rolls back the invoice created by
+    /// Purchase.Document.Create, the Copy Run write, its run row and the import entry; the playbook fails and a committed invoice outside the group is unchanged.
+    /// </summary>
+    [Test]
+    procedure AC405_AC3_GroupWriteFailureRollsBackPurchaseCreate()
+    var
+        PurchaseHeader: Record "Purchase Header";
+        Outside: Record "Purchase Header";
+        Instance: Record "Playbook Instance ori";
+        CopyRun: Record Origo.Bifrost.Orchestrator."Copy Table Run ori";
+        DataExch: Record "Data Exch.";
+        Mapping: Record "Copy Table Mapping ori";
+        InstanceId: Guid;
+        OutsideNo: Code[20];
+        OutsideModified: DateTime;
+    begin
+        CopyLib.Group405(Mapping, '0');
+        OutsideNo := CopyLib.CreateInvoice405();
+        Outside.Get(Outside."Document Type"::Invoice, OutsideNo);
+        OutsideModified := Outside.SystemModifiedAt;
+
+        PlaybookLib.RunPlaybook(Group405Tok, InstanceId);
+        Instance.Get(InstanceId);
+        Assert.AreEqual(Instance.Status::Failed, Instance.Status, 'The playbook fails');
+        PurchaseHeader.SetRange("Document Type", PurchaseHeader."Document Type"::Invoice);
+        PurchaseHeader.SetFilter("No.", 'B405-*');
+        Assert.AreEqual(1, PurchaseHeader.Count(), 'Only the outside invoice remains: the group invoice is rolled back');
+        Outside.Get(Outside."Document Type"::Invoice, OutsideNo);
+        Assert.AreEqual('', Outside."Your Reference", 'Outside invoice not modified');
+        Assert.AreEqual(OutsideModified, Outside.SystemModifiedAt, 'Outside invoice unchanged');
+        CopyRun.SetRange("Mapping ID", Mapping.ID);
+        Assert.IsTrue(CopyRun.IsEmpty(), 'No run row');
+        DataExch.SetRange("Data Exch. Def Code", 'T353X405G');
+        Assert.IsTrue(DataExch.IsEmpty(), 'The import entry is gone');
+        CopyLib.AssertMarkers405('');
+        CopyLib.Cleanup405();
+    end;
+
 }
