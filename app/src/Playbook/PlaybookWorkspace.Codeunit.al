@@ -14,6 +14,7 @@ codeunit 10035583 "Playbook Workspace ori"
 
     var
         Data: JsonObject;
+        StepDepth: Integer;
 
     /// <summary>
     /// Clears the workspace and seeds it for a new run. Because the codeunit is SingleInstance the
@@ -28,6 +29,31 @@ codeunit 10035583 "Playbook Workspace ori"
         Data := EmptyObj;
         SeedSystemConstants();
         SeedWhoAmI();
+    end;
+
+    /// <summary>Replaces the document with the saved one of a run that continues in this session (issue #430). Nothing is seeded again.</summary>
+    /// <param name="SavedData">The saved workspace document.</param>
+    procedure Restore(SavedData: JsonObject)
+    begin
+        Data := SavedData;
+    end;
+
+    /// <summary>Marks that a step of a run is dispatching a message type in this session.</summary>
+    procedure EnterStep()
+    begin
+        StepDepth += 1;
+    end;
+
+    /// <summary>Marks that the dispatch has returned, also when it failed.</summary>
+    procedure LeaveStep()
+    begin
+        StepDepth -= 1;
+    end;
+
+    /// <summary>True when the caller runs inside a step of another playbook run.</summary>
+    procedure IsInsideStep(): Boolean
+    begin
+        exit(StepDepth > 0);
     end;
 
     /// <summary>Sets a text value at a dot-notation path, creating intermediate objects as needed.</summary>

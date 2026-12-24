@@ -25,6 +25,7 @@ codeunit 10035548 "Playbook JQ Dispatcher ori"
         JQParameter: Record "JQ Parameter ori";
         Runner: Codeunit "Playbook Runner ori";
         EventChain: Codeunit "Playbook Event Chain ori";
+        WaitMgt: Codeunit "Playbook Wait Mgt ori";
         InitialRequestText: Text;
         PreviousLanguageId: Integer;
         RunErrorText: Text;
@@ -45,8 +46,13 @@ codeunit 10035548 "Playbook JQ Dispatcher ori"
         Runner.SetupQueuedRun(Playbook.Code, InitialRequestText);
         Commit();
         RunSucceeded := Runner.Run();
-        if not RunSucceeded then
+        if not RunSucceeded then begin
             RunErrorText := GetLastErrorText();
+            // #430: a run that has saved itself is closed here, so that nothing continues it after this error.
+            if Runner.IsInstanceSaved() then
+                if WaitMgt.IsSaved(Runner.GetSavedInstanceId()) then
+                    WaitMgt.CloseAfterError(Runner.GetSavedInstanceId(), RunErrorText);
+        end;
         UnbindSubscription(EventChain);
         GlobalLanguage(PreviousLanguageId);
         if not RunSucceeded then

@@ -15,7 +15,8 @@ codeunit 10035547 "Playbook Runner ori"
                   tabledata "Playbook Step ori" = R,
                   tabledata "Playbook Condition ori" = R,
                   tabledata "Playbook Instance ori" = RIMD,
-                  tabledata "Playbook Step Log ori" = RIMD;
+                  tabledata "Playbook Step Log ori" = RIMD,
+                  tabledata "Playbook Wait ori" = R;
 
     var
         JsonHelper: Codeunit "Playbook JSON Helper ori";
@@ -25,6 +26,7 @@ codeunit 10035547 "Playbook Runner ori"
         CommitGroup: Codeunit "Playbook Effect Guard ori";
         CopyDeletes: Codeunit "Copy Delete Registry ori";
         HeaderStamp: Codeunit "Playbook Header Stamp ori";
+        WaitMgt: Codeunit "Playbook Wait Mgt ori";
         PlaybookNotFoundErr: Label 'Playbook %1 not found.', Comment = '%1 = playbook code, is-IS=Keðja %1 fannst ekki.';
         StepNotFoundErr: Label 'Step %1 not found in playbook %2.', Comment = '%1 = step no, %2 = playbook code, is-IS=Skref %1 fannst ekki í keðju %2.';
         MaxIterationsErr: Label 'Step %1 exceeded max iterations (%2).', Comment = '%1 = step no, %2 = max, is-IS=Skref %1 fór yfir hámarksfjölda ítrana (%2).';
@@ -37,6 +39,11 @@ codeunit 10035547 "Playbook Runner ori"
         GroupRolledBackTok: Label 'Rolled back: step %1 failed for this item, so the writes of this step for the item were undone.', Comment = '%1 = failed step no, is-IS=Bakkað: skref %1 mistókst fyrir þennan hlut, svo breytingar þessa skrefs fyrir hlutinn voru afturkallaðar.';
         GroupNotRunTok: Label 'Not run: step %1 failed for this item.', Comment = '%1 = failed step no, is-IS=Ekki keyrt: skref %1 mistókst fyrir þennan hlut.';
         GroupInPagedBlockErr: Label 'Step %1 has Commit After Step off inside a paged block. Groups inside paged blocks are not supported; turn Commit After Step back on or move the steps out of the block.', Comment = '%1 = step no, is-IS=Skref %1 er með slökkt á Bóka eftir skref innan síðaðrar blokkar. Hópar innan síðaðra blokka eru ekki studdir; kveiktu aftur á Bóka eftir skref eða færðu skrefin út úr blokkinni.';
+        NotDoneYetTok: Label 'Attempt %1 of %2: not done yet.', Comment = '%1 = attempt no, %2 = largest number of attempts, is-IS=Tilraun %1 af %2: ekki lokið enn.';
+        AttemptsUsedUpErr: Label 'Attempts used up: step %1 was not done after attempt %2 of %3.', Comment = '%1 = step no, %2 = attempt no, %3 = largest number of attempts, is-IS=Tilraunir uppurnar: skrefi %1 var ekki lokið eftir tilraun %2 af %3.';
+        TimeUsedUpErr: Label 'Attempts used up: step %1 was not done within 7 days (attempt %2).', Comment = '%1 = step no, %2 = attempt no, is-IS=Tilraunir uppurnar: skrefi %1 var ekki lokið innan 7 daga (tilraun %2).';
+        DonePathMissingErr: Label 'No answer had the path %1 of the Done condition; check the spelling.', Comment = '%1 = one or more paths, is-IS=Ekkert svar innihélt slóðina %1 í skilyrðinu Lokið; athugaðu stafsetninguna.';
+        StoppedInAttemptTok: Label 'The run was stopped during this attempt.', Comment = 'is-IS=Keyrslan var stöðvuð meðan á þessari tilraun stóð.';
         PagedWithoutTotalErr: Label 'Step %1 cannot read %2 in pages: the answer has no whole number in noOfRecords, so the playbook cannot know that it has read everything.', Comment = '%1 = step no, %2 = message type, is-IS=Skref %1 getur ekki lesið %2 í síðum: svarið er ekki með heila tölu í noOfRecords, svo keðjan getur ekki vitað hvort hún hefur lesið allt.';
         PerItemResults: Dictionary of [Text, Boolean];
         PageItemOffset: Integer;
@@ -54,6 +61,11 @@ codeunit 10035547 "Playbook Runner ori"
         SavedInstanceId: Guid;
         InstanceSaved: Boolean;
         AnyStepDispatched: Boolean;
+        ResumedInstanceId: Guid;
+        ResumePending: Boolean;
+        RetrySkipCall: Boolean;
+        RetryAttemptNo: Integer;
+        RunLeft: Boolean;
         RunStopped: Boolean;
         RunStopText: Text;
         ChildStopEndingText: Text;
@@ -88,6 +100,10 @@ codeunit 10035547 "Playbook Runner ori"
         Index: Integer;
         InstanceId: Guid;
     begin
+        if not IsNullGuid(ResumedInstanceId) then begin
+            ResumeRun(ResumedInstanceId);
+            exit;
+        end;
         if QueuedRun then begin
             InitialRequest.AddText(QueuedInitialRequest);
             Run(QueuedPlaybookCode, InitialRequest, FinalResponse, InstanceId);
@@ -160,6 +176,15 @@ codeunit 10035547 "Playbook Runner ori"
         QueuedInitialRequest := InitialRequestText;
     end;
 
+    /// <summary>Prepares the continuation of a claimed waiting run in a Codeunit.Run scope (issue #430).</summary>
+    /// <param name="InstanceId">The run.</param>
+    /// <param name="SkipCall">True when no attempt is left and the step ends without a call.</param>
+    procedure SetupResumedRun(InstanceId: Guid; SkipCall: Boolean)
+    begin
+        ResumedInstanceId := InstanceId;
+        RetrySkipCall := SkipCall;
+    end;
+
     /// <summary>Prepares the scope for one item; call before Run.</summary>
     /// <param name="NewPlaybookCode">The playbook.</param>
     /// <param name="NewMembers">The member step numbers in run order.</param>
@@ -221,26 +246,41 @@ codeunit 10035547 "Playbook Runner ori"
     /// <param name="FinalResponse">Receives the last step's response as BigText.</param>
     /// <param name="InstanceId">Receives the execution instance ID.</param>
     procedure Run(PlaybookCode: Code[20]; var InitialRequest: BigText; var FinalResponse: BigText; var InstanceId: Guid)
+    begin
+        StartRun(PlaybookCode, InitialRequest, FinalResponse, InstanceId, 0);
+    end;
+
+    /// <summary>Runs a playbook starting from a specific step, using pre-loaded ResponseStore entries.</summary>
+    procedure Run(PlaybookCode: Code[20]; var InitialRequest: BigText; var FinalResponse: BigText; var InstanceId: Guid; StartStepNo: Integer)
+    begin
+        StartRun(PlaybookCode, InitialRequest, FinalResponse, InstanceId, StartStepNo);
+    end;
+
+    local procedure StartRun(PlaybookCode: Code[20]; var InitialRequest: BigText; var FinalResponse: BigText; var InstanceId: Guid; StartStepNo: Integer)
     var
         Playbook: Record "Playbook ori";
         PlaybookStep: Record "Playbook Step ori";
-        ChainEndStep: Record "Playbook Step ori";
         EventChain: Codeunit "Playbook Event Chain ori";
         ResponseStore: Dictionary of [Integer, JsonObject];
         InitialRequestText: Text;
-        LastResponseText: Text;
+        RefusalText: Text;
+        NextStepText: Text;
         StepsExecuted: Integer;
         StepsFailed: Integer;
         ItemsProcessed: Integer;
-        NextStepNo: Integer;
-        StepSuccess: Boolean;
-        PlaybookFailed: Boolean;
-        RefusalText: Text;
     begin
+        StepsExecuted := 0;
+        StepsFailed := 0;
+        ItemsProcessed := 0;
         EventChain.Add(PlaybookCode);
         BindSubscription(EventChain);
         if not Playbook.Get(PlaybookCode) then
             Error(PlaybookNotFoundErr, PlaybookCode);
+
+        // #430: a run that could not wait is refused before anything is written or called.
+        RefusalText := WaitMgt.GetStartRefusal(PlaybookCode, Workspace.IsInsideStep(), NextStepText);
+        if RefusalText <> '' then
+            Error('%1 %2', RefusalText, NextStepText);
 
         InitialRequestText := BigTextToText(InitialRequest);
         if InitialRequestText = '' then
@@ -250,29 +290,95 @@ codeunit 10035547 "Playbook Runner ori"
         StoreInitialRequest(InitialRequestText);
         InstanceSaved := false;
         AnyStepDispatched := false;
+        ResumePending := false;
         RunStopped := false;
         RunStopText := '';
         InstanceId := LogMgt.CreateInstance(PlaybookCode, InitialRequestText);
         RunStartTime := CurrentDateTime();
-        StepsExecuted := 0;
-        StepsFailed := 0;
-        ItemsProcessed := 0;
         MarkEventRun(InstanceId);
         SaveInstance(PlaybookCode, InstanceId);
         OnAfterInstanceSaved(PlaybookCode, InstanceId);
         Workspace.BeginRun(PlaybookCode, Playbook.Description, InstanceId);
 
-        // Find first step
-        PlaybookStep.SetRange("Playbook Code", PlaybookCode);
-        PlaybookStep.SetCurrentKey("Playbook Code", "Step No.");
-        if not PlaybookStep.FindFirst() then begin
-            LogMgt.CompleteInstance(InstanceId, "Playbook Inst. Status ori"::Completed, 0, 0, 0, '');
-            HeaderStamp.StampAndCommit(PlaybookCode);
-            exit;
+        if StartStepNo = 0 then begin
+            PlaybookStep.SetRange("Playbook Code", PlaybookCode);
+            PlaybookStep.SetCurrentKey("Playbook Code", "Step No.");
+            if not PlaybookStep.FindFirst() then begin
+                LogMgt.CompleteInstance(InstanceId, "Playbook Inst. Status ori"::Completed, 0, 0, 0, '');
+                HeaderStamp.StampAndCommit(PlaybookCode);
+                exit;
+            end;
+            StartStepNo := PlaybookStep."Step No.";
         end;
 
-        NextStepNo := PlaybookStep."Step No.";
+        RunSteps(PlaybookCode, InstanceId, InitialRequestText, StartStepNo, ResponseStore, StepsExecuted, StepsFailed, ItemsProcessed, FinalResponse);
+    end;
 
+    /// <summary>
+    /// Continues a saved run at its waiting step (issue #430), only from what is saved in the database. The caller has
+    /// claimed the run. Nothing before the waiting step is run again.
+    /// </summary>
+    local procedure ResumeRun(InstanceId: Guid)
+    var
+        Wait: Record "Playbook Wait ori";
+        Instance: Record "Playbook Instance ori";
+        EventChain: Codeunit "Playbook Event Chain ori";
+        FinalResponse: BigText;
+        ResponseStore: Dictionary of [Integer, JsonObject];
+        State: JsonObject;
+        Saved: JsonObject;
+        Token: JsonToken;
+        KeyName: Text;
+        StepNo: Integer;
+        StepsExecuted: Integer;
+        StepsFailed: Integer;
+        ItemsProcessed: Integer;
+    begin
+        Wait.Get(InstanceId);
+        Instance.SetLoadFields("Started At");
+        Instance.Get(InstanceId);
+        State := Wait.GetState();
+
+        // The job that continues a run is a new session: the playbooks that led to the run are read from the saved state.
+        if State.Get('eventChain', Token) then
+            EventChain.AddChain(Token.AsValue().AsText())
+        else
+            EventChain.Add(Wait."Playbook Code");
+        BindSubscription(EventChain);
+
+        Workspace.Restore(State.GetObject('workspace'));
+        Saved := State.GetObject('responses');
+        foreach KeyName in Saved.Keys() do begin
+            Saved.Get(KeyName, Token);
+            Evaluate(StepNo, KeyName, 9);
+            ResponseStore.Add(StepNo, Token.AsObject());
+        end;
+        Clear(PerItemResults);
+        Saved := State.GetObject('itemResults');
+        foreach KeyName in Saved.Keys() do
+            PerItemResults.Add(KeyName, Saved.GetBoolean(KeyName));
+        StepsExecuted := State.GetInteger('stepsExecuted');
+        StepsFailed := State.GetInteger('stepsFailed');
+        ItemsProcessed := State.GetInteger('itemsProcessed');
+
+        RunStartTime := Instance."Started At";
+        SavedInstanceId := InstanceId;
+        InstanceSaved := true;
+        AnyStepDispatched := true;
+        ResumePending := true;
+        RunSteps(Wait."Playbook Code", InstanceId, State.GetText('initialRequest'), Wait."Step No.", ResponseStore, StepsExecuted, StepsFailed, ItemsProcessed, FinalResponse);
+    end;
+
+    /// <summary>Runs the steps from NextStepNo to the end of the playbook and closes the instance, or leaves a saved run at a step that tries again.</summary>
+    local procedure RunSteps(PlaybookCode: Code[20]; InstanceId: Guid; InitialRequestText: Text; NextStepNo: Integer; var ResponseStore: Dictionary of [Integer, JsonObject]; StepsExecuted: Integer; StepsFailed: Integer; ItemsProcessed: Integer; var FinalResponse: BigText)
+    var
+        PlaybookStep: Record "Playbook Step ori";
+        ChainEndStep: Record "Playbook Step ori";
+        LastResponseText: Text;
+        StepSuccess: Boolean;
+        PlaybookFailed: Boolean;
+        RefusalText: Text;
+    begin
         // Step loop
         while NextStepNo > 0 do begin
             if not PlaybookStep.Get(PlaybookCode, NextStepNo) then begin
@@ -283,7 +389,7 @@ codeunit 10035547 "Playbook Runner ori"
             if PlaybookStep.Disabled then
                 NextStepNo := PlaybookStep."Next Step No. (Success)"
             else
-                if not StartConditionsHold(PlaybookStep) then begin
+                if not ResumePending and not StartConditionsHold(PlaybookStep) then begin
                     RecordSkippedStep(PlaybookStep, InstanceId);
                     NextStepNo := PlaybookStep."Next Step No. (Success)";
                 end else begin
@@ -308,6 +414,11 @@ codeunit 10035547 "Playbook Runner ori"
                             if PlaybookStep."Page Through Step No." > 0 then
                                 if ChainEndStep.Get(PlaybookCode, PlaybookStep."Page Through Step No.") then
                                     PlaybookStep := ChainEndStep;
+                    end else
+                    if PlaybookStep."Retry Until Done" then begin
+                        // #430: the run either finishes the step here, or is saved and this session ends.
+                        if not ExecuteRetryStep(PlaybookStep, InstanceId, InitialRequestText, ResponseStore, StepSuccess, StepsExecuted, StepsFailed, ItemsProcessed, LastResponseText) then
+                            exit;
                     end else
                         ExecuteStep(PlaybookStep, InstanceId, InitialRequestText, ResponseStore, StepSuccess, StepsExecuted, StepsFailed, ItemsProcessed, LastResponseText);
                     end;
@@ -344,119 +455,121 @@ codeunit 10035547 "Playbook Runner ori"
         TextToBigText(LastResponseText, FinalResponse);
     end;
 
-    /// <summary>Runs a playbook starting from a specific step, using pre-loaded ResponseStore entries.</summary>
-    procedure Run(PlaybookCode: Code[20]; var InitialRequest: BigText; var FinalResponse: BigText; var InstanceId: Guid; StartStepNo: Integer)
-    var
-        Playbook: Record "Playbook ori";
-        PlaybookStep: Record "Playbook Step ori";
-        ChainEndStep: Record "Playbook Step ori";
-        EventChain: Codeunit "Playbook Event Chain ori";
-        ResponseStore: Dictionary of [Integer, JsonObject];
-        InitialRequestText: Text;
-        LastResponseText: Text;
-        StepsExecuted: Integer;
-        StepsFailed: Integer;
-        ItemsProcessed: Integer;
-        NextStepNo: Integer;
-        StepSuccess: Boolean;
-        PlaybookFailed: Boolean;
-        RefusalText: Text;
+    /// <summary>
+    /// Makes one attempt of a step that tries again (issue #430). The run is saved and claimed before the call. After
+    /// the call an error answer takes the error path at once, a Done condition that holds finishes the step, and any
+    /// other answer saves the run until its next attempt.
+    /// </summary>
+    /// <returns>True when the step is finished and the run goes on in this session; false when the run waits or was stopped.</returns>
+    local procedure ExecuteRetryStep(PlaybookStep: Record "Playbook Step ori"; InstanceId: Guid; InitialRequestText: Text; var ResponseStore: Dictionary of [Integer, JsonObject]; var StepSuccess: Boolean; var StepsExecuted: Integer; var StepsFailed: Integer; ItemsProcessed: Integer; var LastResponseText: Text): Boolean
     begin
-        EventChain.Add(PlaybookCode);
-        BindSubscription(EventChain);
-        if not Playbook.Get(PlaybookCode) then
-            Error(PlaybookNotFoundErr, PlaybookCode);
+        if ResumePending then
+            ResumePending := false
+        else begin
+            RetrySkipCall := false;
+            WaitMgt.SaveFirstAttempt(InstanceId, PlaybookStep, BuildSavedState(InitialRequestText, ResponseStore, StepsExecuted, StepsFailed, ItemsProcessed));
+            HeaderStamp.StampAndCommit(PlaybookStep."Playbook Code");
+        end;
+        RunLeft := false;
+        ExecuteSingleStep(PlaybookStep, InstanceId, InitialRequestText, ResponseStore, StepSuccess, StepsExecuted, StepsFailed, LastResponseText);
+        if RunLeft then
+            HeaderStamp.StampAndCommit(PlaybookStep."Playbook Code");
+        exit(not RunLeft);
+    end;
 
-        InitialRequestText := BigTextToText(InitialRequest);
-        if InitialRequestText = '' then
-            InitialRequestText := Playbook.GetInitialRequestTemplate();
+    /// <summary>
+    /// Decides what the answer of an attempt means, with the saved run locked: not StepSuccess is a real error, a Done
+    /// set that holds is success, and otherwise the run is saved (RunLeft) or the attempts are used up.
+    /// </summary>
+    local procedure JudgeAttempt(PlaybookStep: Record "Playbook Step ori"; InstanceId: Guid; var Wait: Record "Playbook Wait ori"; RequestText: Text; var ResponseText: Text; StepDuration: Duration; ConfirmationNote: Text; var StepSuccess: Boolean; var ErrorText: Text)
+    var
+        State: JsonObject;
+        ResponseJson: JsonObject;
+        AnswerIsJson: Boolean;
+    begin
+        if not WaitMgt.LockAfterCall(InstanceId, Wait) then begin
+            LogMgt.LogStep(InstanceId, PlaybookStep."Step No.", RetryAttemptNo, PlaybookStep."Message Type",
+                RequestText, ResponseText, StepDuration, "Playbook Inst. Status ori"::Cancelled, '', '', '', ConfirmationNote, StoppedInAttemptTok);
+            Commit();
+            RunLeft := true;
+            exit;
+        end;
+        State := Wait.GetState();
+        if RetrySkipCall then begin
+            // Taken over with no attempt left: the last saved answer is the answer of the step.
+            StepSuccess := false;
+            ResponseText := State.GetText('lastResponse');
+            ErrorText := DescribeUsedUp(PlaybookStep, Wait, State);
+            exit;
+        end;
+        if StepSuccess then
+            if JsonHelper.IsErrorResponse(ResponseText, ErrorText) then
+                StepSuccess := false;
+        if not StepSuccess then
+            exit;
 
-        Workspace.Reset();
-        StoreInitialRequest(InitialRequestText);
-        InstanceSaved := false;
-        AnyStepDispatched := false;
-        RunStopped := false;
-        RunStopText := '';
-        InstanceId := LogMgt.CreateInstance(PlaybookCode, InitialRequestText);
-        RunStartTime := CurrentDateTime();
-        StepsExecuted := 0;
-        StepsFailed := 0;
-        ItemsProcessed := 0;
-        MarkEventRun(InstanceId);
-        SaveInstance(PlaybookCode, InstanceId);
-        OnAfterInstanceSaved(PlaybookCode, InstanceId);
-        Workspace.BeginRun(PlaybookCode, Playbook.Description, InstanceId);
-
-        NextStepNo := StartStepNo;
-
-        while NextStepNo > 0 do begin
-            if not PlaybookStep.Get(PlaybookCode, NextStepNo) then begin
-                FailRunAtMissingStep(PlaybookCode, InstanceId, NextStepNo, StepsExecuted, StepsFailed, ItemsProcessed);
+        AnswerIsJson := (ResponseText <> '') and ResponseJson.ReadFrom(ResponseText);
+        if AnswerIsJson then
+            if JsonHelper.EvaluateConditionSet(ResponseJson, PlaybookStep."Playbook Code", PlaybookStep."Step No.", "Playbook Cond. Type ori"::Done) then
                 exit;
-            end;
 
-            if PlaybookStep.Disabled then
-                NextStepNo := PlaybookStep."Next Step No. (Success)"
-            else
-                if not StartConditionsHold(PlaybookStep) then begin
-                    RecordSkippedStep(PlaybookStep, InstanceId);
-                    NextStepNo := PlaybookStep."Next Step No. (Success)";
-                end else begin
-                    ChildStopEndingText := '';
-                    if PlaybookStep."Step Kind" = PlaybookStep."Step Kind"::StopWithError then
-                        ExecuteStopStep(PlaybookStep, InstanceId, StepSuccess, StepsExecuted, StepsFailed)
-                    else begin
-                    if PlaybookStep.Paged then
-                        if CommitGroup.FindFlagInPagedBlock(PlaybookStep) <> 0 then
-                            FailRunAtRefusedGroup(PlaybookCode, InstanceId, StrSubstNo(GroupInPagedBlockErr, CommitGroup.FindFlagInPagedBlock(PlaybookStep)),
-                                StepsExecuted, StepsFailed, ItemsProcessed);
-                    if CommitGroup.CommitsWithNext(PlaybookStep) then begin
-                        RefusalText := CommitGroup.GetRunRefusal(PlaybookStep);
-                        if RefusalText <> '' then
-                            FailRunAtRefusedGroup(PlaybookCode, InstanceId, RefusalText, StepsExecuted, StepsFailed, ItemsProcessed);
-                        // The group follows the last member's success or failure path.
-                        ExecuteCommitGroup(PlaybookStep, InstanceId, InitialRequestText, ResponseStore, StepSuccess, StepsExecuted, StepsFailed, ItemsProcessed, LastResponseText);
-                    end else
-                    if PlaybookStep.Paged then begin
-                        ExecutePagedBlock(PlaybookStep, InstanceId, InitialRequestText, ResponseStore, StepSuccess, StepsExecuted, StepsFailed, ItemsProcessed, LastResponseText);
-                        if StepSuccess then
-                            if PlaybookStep."Page Through Step No." > 0 then
-                                if ChainEndStep.Get(PlaybookCode, PlaybookStep."Page Through Step No.") then
-                                    PlaybookStep := ChainEndStep;
-                    end else
-                        ExecuteStep(PlaybookStep, InstanceId, InitialRequestText, ResponseStore, StepSuccess, StepsExecuted, StepsFailed, ItemsProcessed, LastResponseText);
-                    end;
-
-                    if StepSuccess then
-                        NextStepNo := PlaybookStep."Next Step No. (Success)"
-                    else
-                        NextStepNo := PlaybookStep."Next Step No. (Failure)";
-                    // The run of a playbook called from a step is stopped too when nothing follows that step's failure.
-                    if not StepSuccess and (NextStepNo = 0) and (ChildStopEndingText <> '') and not RunStopped then begin
-                        RunStopped := true;
-                        RunStopText := ChildStopEndingText;
-                    end;
-                    if RunStopped then
-                        NextStepNo := 0;
-                end;
+        State.Replace('missingPaths', JsonHelper.KeepMissingPaths(ResponseJson, PlaybookStep, State.GetText('lastResponse') = '', State.GetArray('missingPaths')));
+        State.Replace('lastResponse', ResponseText);
+        if not WaitMgt.HasAttemptLeft(Wait, PlaybookStep) then begin
+            StepSuccess := false;
+            ErrorText := DescribeUsedUp(PlaybookStep, Wait, State);
+            exit;
         end;
+        LogMgt.LogStep(InstanceId, PlaybookStep."Step No.", Wait."Attempt No.", PlaybookStep."Message Type",
+            RequestText, ResponseText, StepDuration, "Playbook Inst. Status ori"::Completed, '', '', '', ConfirmationNote,
+            StrSubstNo(NotDoneYetTok, Wait."Attempt No.", PlaybookStep."Max Attempts"));
+        WaitMgt.SaveWaiting(Wait, PlaybookStep, State);
+        RunLeft := true;
+    end;
 
-        OnBeforeCompleteRun(PlaybookCode, InstanceId);
-        Workspace.CompleteRun(CurrentDateTime() - RunStartTime);
-        PlaybookFailed := Workspace.RunFailed();
-        if RunStopped then begin
-            LogMgt.CompleteStoppedInstance(InstanceId, StepsExecuted, StepsFailed, ItemsProcessed, RunStopText);
-            HeaderStamp.StampAndCommit(PlaybookCode);
-        end else
-        if PlaybookFailed then begin
-            LogMgt.CompleteInstance(InstanceId, "Playbook Inst. Status ori"::Failed, StepsExecuted, StepsFailed, ItemsProcessed, BuildRunErrorText(InstanceId));
-            HeaderStamp.StampAndCommit(PlaybookCode);
-        end else begin
-            LogMgt.CompleteInstance(InstanceId, "Playbook Inst. Status ori"::Completed, StepsExecuted, StepsFailed, ItemsProcessed, '');
-            HeaderStamp.StampAndCommit(PlaybookCode);
+    /// <summary>The reason of a step that never got done, naming the Done paths that were missing in every answer.</summary>
+    local procedure DescribeUsedUp(PlaybookStep: Record "Playbook Step ori"; Wait: Record "Playbook Wait ori"; State: JsonObject) Result: Text
+    var
+        PathToken: JsonToken;
+        Paths: Text;
+    begin
+        if WaitMgt.IsTimeUsedUp(Wait) then
+            Result := StrSubstNo(TimeUsedUpErr, PlaybookStep."Step No.", Wait."Attempt No.")
+        else
+            Result := StrSubstNo(AttemptsUsedUpErr, PlaybookStep."Step No.", Wait."Attempt No.", PlaybookStep."Max Attempts");
+        foreach PathToken in State.GetArray('missingPaths') do begin
+            if Paths <> '' then
+                Paths += ', ';
+            Paths += PathToken.AsValue().AsText();
         end;
+        if Paths <> '' then
+            Result += ' ' + StrSubstNo(DonePathMissingErr, Paths);
+    end;
 
-        TextToBigText(LastResponseText, FinalResponse);
+    /// <summary>Everything a run needs to continue at its waiting step in another session.</summary>
+    local procedure BuildSavedState(InitialRequestText: Text; ResponseStore: Dictionary of [Integer, JsonObject]; StepsExecuted: Integer; StepsFailed: Integer; ItemsProcessed: Integer) State: JsonObject
+    var
+        EventChain: Codeunit "Playbook Event Chain ori";
+        Responses: JsonObject;
+        ItemResults: JsonObject;
+        MissingPaths: JsonArray;
+        StepNo: Integer;
+        ItemKey: Text;
+    begin
+        foreach StepNo in ResponseStore.Keys() do
+            Responses.Add(Format(StepNo, 0, 9), ResponseStore.Get(StepNo));
+        foreach ItemKey in PerItemResults.Keys() do
+            ItemResults.Add(ItemKey, PerItemResults.Get(ItemKey));
+        State.Add('initialRequest', InitialRequestText);
+        State.Add('workspace', Workspace.GetData());
+        State.Add('responses', Responses);
+        State.Add('itemResults', ItemResults);
+        State.Add('stepsExecuted', StepsExecuted);
+        State.Add('stepsFailed', StepsFailed);
+        State.Add('itemsProcessed', ItemsProcessed);
+        State.Add('lastResponse', '');
+        State.Add('missingPaths', MissingPaths);
+        State.Add('eventChain', EventChain.CurrentAsText());
     end;
 
     // Before SaveInstance commits: a write after that commit would make the reads of other runs take update locks,
@@ -745,6 +858,18 @@ codeunit 10035547 "Playbook Runner ori"
     /// <summary>Raised when the steps are done, before the instance is closed.</summary>
     [InternalEvent(false)]
     local procedure OnBeforeCompleteRun(PlaybookCode: Code[20]; InstanceId: Guid)
+    begin
+    end;
+
+    /// <summary>Raised when an attempt is claimed and committed, before the call (issue #430).</summary>
+    [InternalEvent(false)]
+    local procedure OnBeforeRetryCall(InstanceId: Guid; AttemptNo: Integer)
+    begin
+    end;
+
+    /// <summary>Raised after the call of an attempt, before its answer is saved (issue #430).</summary>
+    [InternalEvent(false)]
+    local procedure OnAfterRetryCall(InstanceId: Guid; AttemptNo: Integer)
     begin
     end;
 
@@ -1062,6 +1187,7 @@ codeunit 10035547 "Playbook Runner ori"
 
     local procedure ExecuteSingleStep(PlaybookStep: Record "Playbook Step ori"; InstanceId: Guid; InitialRequestText: Text; var ResponseStore: Dictionary of [Integer, JsonObject]; var StepSuccess: Boolean; var StepsExecuted: Integer; var StepsFailed: Integer; var LastResponseText: Text)
     var
+        Wait: Record "Playbook Wait ori";
         RequestJson: JsonObject;
         ResponseJson: JsonObject;
         RequestText: Text;
@@ -1077,8 +1203,10 @@ codeunit 10035547 "Playbook Runner ori"
         OutcomeNote: Text;
         PreviewMode: Boolean;
         ConfirmationNote: Text;
+        LogIterationNo: Integer;
         ChildStopped: Boolean;
     begin
+        LogIterationNo := CurrentPageNo;
         // Build request from template or initial request
         RequestText := PlaybookStep.GetRequestTemplate();
         if RequestText = '' then
@@ -1090,10 +1218,26 @@ codeunit 10035547 "Playbook Runner ori"
         StepSuccess := JsonHelper.TryResolveWorkspaceRefs(RequestJson, ErrorText);
         RequestJson.WriteTo(RequestText);
 
+        if PlaybookStep."Retry Until Done" then begin
+            Wait.SetLoadFields("Attempt No.");
+            Wait.Get(InstanceId);
+            RetryAttemptNo := Wait."Attempt No.";
+            LogIterationNo := RetryAttemptNo;
+            Wait.SetLoadFields();
+            OnBeforeRetryCall(InstanceId, RetryAttemptNo);
+        end;
+
         StartTime := CurrentDateTime();
-        if StepSuccess then
+        if StepSuccess and not (PlaybookStep."Retry Until Done" and RetrySkipCall) then
             ExecuteStepKind(PlaybookStep, RequestJson, RequestText, PreviewMode, ResponseText, StepSuccess, ErrorText, ConfirmationNote, ChildStopped);
         StepDuration := CurrentDateTime() - StartTime;
+
+        if PlaybookStep."Retry Until Done" then begin
+            OnAfterRetryCall(InstanceId, RetryAttemptNo);
+            JudgeAttempt(PlaybookStep, InstanceId, Wait, RequestText, ResponseText, StepDuration, ConfirmationNote, StepSuccess, ErrorText);
+            if RunLeft then
+                exit;
+        end;
 
         // A Check step answers a question, but an error answer from the message type is not an
         // answer: it is a technical failure and is never evaluated against the Success conditions.
@@ -1141,7 +1285,7 @@ codeunit 10035547 "Playbook Runner ori"
             end;
         end;
 
-        LogMgt.LogStep(InstanceId, PlaybookStep."Step No.", CurrentPageNo, PlaybookStep."Message Type",
+        LogMgt.LogStep(InstanceId, PlaybookStep."Step No.", LogIterationNo, PlaybookStep."Message Type",
             RequestText, ResponseText, StepDuration, StepStatus, LogErrorText, '', Workspace.ToText(), ConfirmationNote, OutcomeNote);
         Workspace.WriteFromResponse(PlaybookStep."Step No.", CurrentPageNo, false, ResponseText, PlaybookStep."Result Log Paths");
 
@@ -1150,6 +1294,9 @@ codeunit 10035547 "Playbook Runner ori"
         if ChildStopped and not PlaybookStep."Exclude From Run Status" then
             if PlaybookStep."Next Step No. (Failure)" = 0 then
                 ChildStopEndingText := ErrorText;
+
+        if PlaybookStep."Retry Until Done" then
+            WaitMgt.SaveStepFinished(Wait, ResponseText);
 
         LastResponseText := ResponseText;
     end;

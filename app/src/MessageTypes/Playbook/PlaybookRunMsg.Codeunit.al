@@ -93,11 +93,13 @@ codeunit 10035562 "Playbook Run Msg ori" implements "Msg Interface ori", "Msg Di
         Parts.AddResponseField(Fields, 'authoredStop', 'boolean', 'True only when a Stop with error step ended the run (also a stop in a called playbook that nothing handled). Left out for a technical failure.');
         Parts.AddResponseField(Fields, 'instanceId', 'string', 'ID of the playbook instance of this run (table Bifrost Playbook Instance); filter the Bifrost Playbook Step Log on it. With status Error it is null only when the instance itself could not be saved.');
         Parts.AddResponseField(Fields, 'playbookCode', 'string', 'Executed playbook code.');
-        Parts.AddResponseField(Fields, 'playbookStatus', 'string', 'Final status of the instance as the enum name: Completed or Failed. With status Error it is the stored status (Failed, or Running when the instance could not be closed) and is left out when no instance was saved.');
+        Parts.AddResponseField(Fields, 'playbookStatus', 'string', 'Status of the instance as the enum name: Completed, Failed, Cancelled (stopped by a person) or Waiting. Waiting is not a final result: a step tries again later and the job queue continues the run; read the final status from the instance. With status Error it is the stored status (Failed, or Running when the instance could not be closed) and is left out when no instance was saved.');
         Parts.AddResponseField(Fields, 'anyStepExecuted', 'boolean', 'Only when status is Error: true when a step was dispatched, also when it failed or was rolled back. It does not promise saved changes. stepsExecuted, stepsFailed and itemsProcessed are not in this answer.');
         Parts.AddResponseField(Fields, 'stepsExecuted', 'integer', 'Number of executed steps.');
         Parts.AddResponseField(Fields, 'stepsFailed', 'integer', 'Number of failed steps.');
         Parts.AddResponseField(Fields, 'itemsProcessed', 'integer', 'forEach iterations summed over every step, not distinct items.');
+        Parts.AddResponseField(Fields, 'attempt', 'integer', 'Only when playbookStatus is Waiting: the attempts made so far of the step that tries again.');
+        Parts.AddResponseField(Fields, 'nextAttemptAt', 'string', 'Only when playbookStatus is Waiting: the earliest time of the next attempt (UTC date and time).');
         Response := Parts.Response(Fields, 'text/json');
         exit(true);
     end;
@@ -111,6 +113,7 @@ codeunit 10035562 "Playbook Run Msg ori" implements "Msg Interface ori", "Msg Di
         Parts.AddContractError(Errors, 'Step <stepNo> not found in playbook <playbookCode>.', 'A Next Step No. of a step that ran points to a step that does not exist.', 'Fix the step chain of the playbook.');
         Parts.AddContractError(Errors, '<lock error text>, answered with status Error, instanceId, playbookCode, playbookStatus and anyStepExecuted.', 'A deadlock, a lock timeout or a change by another user stopped the run outside a step. No step is run again automatically. A lock error inside a step is a failed step instead.', 'Read the Bifrost Playbook Step Log for instanceId to see what was saved, then decide whether running the playbook again is safe.');
         Errors.Add(ContractMgt.ErrorEntry("Bifrost Error Code ori"::PreconditionFailed, 'Playbook <playbookCode> was not started: errors on enabled steps: <n>, warnings: <m>. <findings>', 'The playbook does not verify: an enabled step has an error, or a warning while ignoreWarnings is not true. The answer names the findings in findings[] and the summary lists them.', 'Call Orchestrator.Playbook.Verify with the same playbookCode, fix the findings, then call again. A warning can be accepted on purpose with ignoreWarnings true; an error cannot.'));
+        Errors.Add(ContractMgt.ErrorEntry("Bifrost Error Code ori"::PreconditionFailed, 'Playbook <playbookCode> has a step that tries again, and you cannot create a job queue entry. Nothing was run.', 'A step has Retry Until Done and the caller lacks permission for job queue entries or scheduled tasks. The same code answers a playbook with such a step that is run inside another playbook.', 'Get the permission, or start the playbook with Orchestrator.Playbook.Enqueue instead of from a step.'));
         exit(true);
     end;
 
@@ -173,6 +176,7 @@ codeunit 10035562 "Playbook Run Msg ori" implements "Msg Interface ori", "Msg Di
             ' A playbook without steps completes at once with every counter 0.' +
             ' The internal executor refuses Omit Commit for irreversible, missing or unknown effect contracts and for the Orchestrator types that commit on their own execute path; only posting types declare irreversible, and committing or external-write types declare write. Only explicit read and write types that do not commit are allowed. This runner still commits each step independently and does not expose a roll-back-together signal.';
         Notes += LanguageNotesTok;
+        Notes += RetryNotesTok;
         exit(true);
     end;
 
@@ -200,4 +204,5 @@ codeunit 10035562 "Playbook Run Msg ori" implements "Msg Interface ori", "Msg Di
         Handler: Codeunit "Playbook Msg Handler ori";
     var
         LanguageNotesTok: Label ' Each step uses the caller language (lcid), including grouped steps.', Locked = true;
+        RetryNotesTok: Label ' A step with Retry Until Done that is not done yet ends the call: the answer has playbookStatus Waiting, attempt and nextAttemptAt, and the job queue continues the run as the same user and language. Waiting is not a final result; read Status of the Bifrost Playbook Instance with instanceId. Calling Run again starts a second run.', Locked = true;
 }

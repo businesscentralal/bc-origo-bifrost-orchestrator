@@ -1,6 +1,7 @@
 /// <summary>
 /// What a playbook condition governs. Start gates entry, Success classifies the
 /// outcome and picks the branch, Error fails the run without changing the branch.
+/// Done ends the attempts of a step that tries again.
 /// </summary>
 namespace Origo.Bifrost.Orchestrator;
 
@@ -22,5 +23,10 @@ enum 10035600 "Playbook Cond. Type ori"
     value(2; Error)
     {
         Caption = 'Error', Comment = 'is-IS=Villa';
+    }
+    /// <summary>Evaluated against the answer of a step that tries again (#430). False = not done yet, wait for the next attempt.</summary>
+    value(3; Done)
+    {
+        Caption = 'Done', Comment = 'is-IS=Lokið';
     }
 }

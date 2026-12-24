@@ -48,9 +48,12 @@ codeunit 10035549 "Playbook Log Mgt ori"
     procedure CompleteInstance(InstanceId: Guid; NewStatus: Enum "Playbook Inst. Status ori"; StepsExecuted: Integer; StepsFailed: Integer; ItemsProcessed: Integer; ErrorText: Text)
     var
         Instance: Record "Playbook Instance ori";
+        WaitMgt: Codeunit "Playbook Wait Mgt ori";
     begin
+        WaitMgt.Release(InstanceId);
         Instance.Get(InstanceId);
         Instance.Status := NewStatus;
+        Instance."Next Attempt At" := 0DT;
         Instance."Completed At" := CurrentDateTime();
         Instance."Total Duration" := Instance."Completed At" - Instance."Started At";
         Instance."Steps Executed" := StepsExecuted;
@@ -106,6 +109,7 @@ codeunit 10035549 "Playbook Log Mgt ori"
     var
         Candidate: Record "Playbook Instance ori";
         HeaderStamp: Codeunit "Playbook Header Stamp ori";
+        WaitMgt: Codeunit "Playbook Wait Mgt ori";
         Closed: Integer;
     begin
         Candidate.CopyFilters(Instance);
@@ -113,6 +117,10 @@ codeunit 10035549 "Playbook Log Mgt ori"
         Candidate.SetFilter("Started At", '<%1', CurrentDateTime() - OlderThanHours * 3600000L);
         if Candidate.FindSet(true) then
             repeat
+                // #430: a run that waited for days is Running again while a session makes its attempt.
+                if WaitMgt.IsHeldByLiveSession(Candidate.ID) then
+                    continue;
+                WaitMgt.Release(Candidate.ID);
                 Candidate.Status := Candidate.Status::Failed;
                 Candidate."Completed At" := CurrentDateTime();
                 Candidate."Total Duration" := Candidate."Completed At" - Candidate."Started At";
