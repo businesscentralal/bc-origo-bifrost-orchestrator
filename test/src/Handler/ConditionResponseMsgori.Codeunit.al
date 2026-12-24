@@ -74,14 +74,19 @@ codeunit 96491 "Condition Response Msg ori" implements "Msg Interface ori", "Msg
         exit("Msg Direction ori"::Inbound);
     end;
 
-    /// <summary>Returns deterministic nested validation data without calling a provider.</summary>
+    /// <summary>
+    /// Returns deterministic nested validation data without calling a provider. With token_id (issue #454),
+    /// result.valid tells whether the step received the real value. token_id is not declared: Verify tests rely on the empty list.
+    /// </summary>
     /// <param name="Argument">Test request and response.</param>
     procedure ExecuteBifrostTask(var Argument: Record "Message Argument ori")
     var
         Response: JsonObject;
         Request: JsonObject;
+        ResultObject: JsonObject;
         StepKey: Text;
         Answer: Text;
+        Token: JsonToken;
     begin
         Argument.AssertIsLicensed();
         LastLanguageId := GlobalLanguage();
@@ -102,6 +107,10 @@ codeunit 96491 "Condition Response Msg ori" implements "Msg Interface ori", "Msg
             end;
         end;
         Response.ReadFrom('{"status":"Success","result":{"valid":true,"temporary":false},"totals":[{"group":{},"Amount":1}],"primaryKey":{"LineNo_":10000}}');
+        if Argument.GetRequestJson().Get('token_id', Token) then begin
+            ResultObject := Response.GetObject('result');
+            ResultObject.Replace('valid', Token.AsValue().AsText() = 'X454-CARD-TOKEN');
+        end;
         Argument.SetResponseJson(Response);
     end;
 

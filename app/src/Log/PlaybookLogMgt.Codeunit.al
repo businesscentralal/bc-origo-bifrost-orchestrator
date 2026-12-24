@@ -15,10 +15,11 @@ codeunit 10035549 "Playbook Log Mgt ori"
     var
         AbandonedErr: Label 'Closed as abandoned: the run was still Running %1 hours after it started and never wrote its own completion.', Comment = '%1 = hours since the run started, is-IS=Lokað sem yfirgefið: keyrslan var enn í gangi %1 klukkustundum eftir að hún hófst og skráði aldrei lok sín.';
         RedactedTok: Label '[redacted]', Locked = true;
-        SecretMarkersTok: Label 'password,secret,apikey,api_key,authorization,bearer,credential,accesstoken,refreshtoken,access_token,refresh_token', Locked = true;
+        SecretMarkersTok: Label 'password,secret,apikey,api_key,authorization,bearer,credential,accesstoken,refreshtoken,access_token,refresh_token,token_id,token_response,authentication_token', Locked = true;
 
     /// <summary>
-    /// Creates a new playbook instance record and returns its ID.
+    /// Creates a new playbook instance record and returns its ID. Context is stored with secret-like values masked
+    /// (issue #454); the run itself keeps working with the caller's text.
     /// </summary>
     procedure CreateInstance(PlaybookCode: Code[20]; InitialRequestText: Text): Guid
     var
@@ -34,7 +35,7 @@ codeunit 10035549 "Playbook Log Mgt ori"
 
         if InitialRequestText <> '' then begin
             Instance.Context.CreateOutStream(OutStr, TextEncoding::UTF8);
-            OutStr.WriteText(InitialRequestText);
+            OutStr.WriteText(MaskSecrets(InitialRequestText));
         end;
 
         Instance.Insert(true);
@@ -211,7 +212,8 @@ codeunit 10035549 "Playbook Log Mgt ori"
     /// <summary>
     /// Logs a single step execution with an outcome note (issue #218). An outcome that is not an error, such as a
     /// Check that answered no, goes in the note and never in Error Text. Response Received is always JSON: a
-    /// plain-text error answer is stored as {"status":"Error","error":"..."}.
+    /// plain-text error answer is stored as {"status":"Error","error":"..."}. Request Sent is stored with secret-like
+    /// values masked (issue #454).
     /// </summary>
     /// <param name="OutcomeNote">The non-error outcome of the step, or empty.</param>
     procedure LogStep(InstanceId: Guid; StepNo: Integer; IterationNo: Integer; MessageType: Enum "Message Type ori"; RequestText: Text; ResponseText: Text; StepDuration: Duration; StepStatus: Enum "Playbook Inst. Status ori"; ErrorText: Text; ElementText: Text; WorkspaceText: Text; ConfirmationNote: Text; OutcomeNote: Text)
@@ -238,7 +240,7 @@ codeunit 10035549 "Playbook Log Mgt ori"
         StepLog."Outcome Note" := CopyStr(OutcomeNote, 1, MaxStrLen(StepLog."Outcome Note"));
 
         if RequestText <> '' then
-            StepLog.SetRequestSent(RequestText);
+            StepLog.SetRequestSent(MaskSecrets(RequestText));
         if ResponseText <> '' then
             StepLog.SetResponseReceived(AsJsonResponse(ResponseText, (StepStatus = StepStatus::Failed) or (ErrorText <> '')));
         if ElementText <> '' then
@@ -258,7 +260,7 @@ codeunit 10035549 "Playbook Log Mgt ori"
     /// Removes personal data and secret-like values from a workspace document before it is stored in a
     /// long-lived step log (issue #216). The whole <c>_who</c> context (user, salesperson, company contact
     /// data, Telegram chat ID, notifications, approvals, system prompt) is replaced by a marker, <c>_sys.userId</c>
-    /// is masked, and any property whose name looks like a secret is masked at every depth. Step results
+    /// is masked, and the whole value of any property whose name looks like a secret is masked at every depth. Step results
     /// (<c>_steps</c>), <c>_run</c>, <c>_initial</c> and the other <c>_sys</c> values stay, so a failed step
     /// can still be debugged.
     /// </summary>
@@ -282,41 +284,70 @@ codeunit 10035549 "Playbook Log Mgt ori"
                     SysToken.AsObject().Remove('userId');
                     SysToken.AsObject().Add('userId', RedactedTok);
                 end;
-        MaskSecretLikeKeys(Root);
+        MaskSecretLikeKeys(Root.AsToken());
         Root.WriteTo(Result);
         exit(Result);
     end;
 
-    local procedure MaskSecretLikeKeys(var Node: JsonObject)
+    /// <summary>
+    /// Masks the value of every property named like a secret, at every depth, before a request is stored in the log
+    /// (issue #454). Only names are looked at: JSON inside a string value is not parsed. The caller keeps the real text.
+    /// </summary>
+    /// <param name="JsonText">The request about to be stored.</param>
+    /// <returns>The masked JSON, or the original text unchanged when it is not a JSON object or array, or when no name matches.</returns>
+    local procedure MaskSecrets(JsonText: Text): Text
+    var
+        Root: JsonToken;
+        Result: Text;
+    begin
+        if not Root.ReadFrom(JsonText) then
+            exit(JsonText);
+        if not MaskSecretLikeKeys(Root) then
+            exit(JsonText);
+        Root.WriteTo(Result);
+        exit(Result);
+    end;
+
+    /// <summary>
+    /// Walks objects and arrays, also arrays in arrays, and replaces the whole value (scalar, object or array) under a
+    /// secret-like name. A null value stays null.
+    /// </summary>
+    /// <param name="Node">The token to walk; its content is changed in place.</param>
+    /// <returns>True when at least one value was replaced.</returns>
+    local procedure MaskSecretLikeKeys(Node: JsonToken): Boolean
     var
         Child: JsonToken;
-        Element: JsonToken;
-        ChildArray: JsonArray;
-        ChildObject: JsonObject;
+        NodeObject: JsonObject;
         KeyName: Text;
-        Keys: List of [Text];
+        Masked: Boolean;
     begin
-        Keys := Node.Keys();
-        foreach KeyName in Keys do begin
-            Node.Get(KeyName, Child);
-            if IsSecretLikeKey(KeyName) and Child.IsValue() then begin
-                if not Child.AsValue().IsNull() then
-                    Node.Replace(KeyName, RedactedTok);
-                continue;
-            end;
-            if Child.IsObject() then begin
-                ChildObject := Child.AsObject();
-                MaskSecretLikeKeys(ChildObject);
-            end else
-                if Child.IsArray() then begin
-                    ChildArray := Child.AsArray();
-                    foreach Element in ChildArray do
-                        if Element.IsObject() then begin
-                            ChildObject := Element.AsObject();
-                            MaskSecretLikeKeys(ChildObject);
-                        end;
+        if Node.IsArray() then
+            foreach Child in Node.AsArray() do
+                if MaskSecretLikeKeys(Child) then
+                    Masked := true;
+        if not Node.IsObject() then
+            exit(Masked);
+
+        NodeObject := Node.AsObject();
+        foreach KeyName in NodeObject.Keys() do begin
+            NodeObject.Get(KeyName, Child);
+            if IsSecretLikeKey(KeyName) then begin
+                if not IsNullValue(Child) then begin
+                    NodeObject.Replace(KeyName, RedactedTok);
+                    Masked := true;
                 end;
+            end else
+                if MaskSecretLikeKeys(Child) then
+                    Masked := true;
         end;
+        exit(Masked);
+    end;
+
+    local procedure IsNullValue(Token: JsonToken): Boolean
+    begin
+        if not Token.IsValue() then
+            exit(false);
+        exit(Token.AsValue().IsNull());
     end;
 
     local procedure IsSecretLikeKey(KeyName: Text): Boolean
