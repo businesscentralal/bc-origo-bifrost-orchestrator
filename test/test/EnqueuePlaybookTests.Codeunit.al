@@ -3741,6 +3741,8 @@ codeunit 96414 "Enqueue Playbook Tests" implements "Bifrost Event ori", "Bifrost
         ApprovalsMgmt.OnSendSalesDocForApproval(SalesHeader);
         FindOpenEntry(ApprovalEntry, SalesHeader);
         ApprovalCommentLine.Init();
+        // OnInsert takes the user from the session, but this comment is the approver's.
+        ApprovalCommentLine."Entry No." := ApprovalCommentLine.GetLastEntryNo() + 1;
         ApprovalCommentLine."Table ID" := ApprovalEntry."Table ID";
         ApprovalCommentLine."Record ID to Approve" := ApprovalEntry."Record ID to Approve";
         ApprovalCommentLine."Workflow Step Instance ID" := ApprovalEntry."Workflow Step Instance ID";
@@ -3785,7 +3787,7 @@ codeunit 96414 "Enqueue Playbook Tests" implements "Bifrost Event ori", "Bifrost
     var
         Customer: Record Customer;
         Vendor: Record Vendor;
-        Documents: List of [Code[20]];
+        LastEntryNos: Dictionary of [Integer, Integer];
         ItemNo: Code[20];
         Baseline: Text;
     begin
@@ -3796,14 +3798,16 @@ codeunit 96414 "Enqueue Playbook Tests" implements "Bifrost Event ori", "Bifrost
         ResetEvents();
         DisableWorkflows();
         ItemNo := NewItem();
-        PostBoth(Customer."No.", Vendor."No.", ItemNo, 'B1', Documents);
-        Baseline := DocumentSignature(Documents, ItemNo);
+        LastEntryNos := GetLastEntryNos();
+        PostBoth(Customer."No.", Vendor."No.", ItemNo, 'B1');
+        Baseline := LedgerSignature(LastEntryNos, ItemNo);
 
         SetupBCLines();
         BreakLines();
         ItemNo := NewItem();
-        PostBoth(Customer."No.", Vendor."No.", ItemNo, 'B2', Documents);
-        Assert.AreEqual(Baseline, DocumentSignature(Documents, ItemNo), 'The postings are the same');
+        LastEntryNos := GetLastEntryNos();
+        PostBoth(Customer."No.", Vendor."No.", ItemNo, 'B2');
+        Assert.AreEqual(Baseline, LedgerSignature(LastEntryNos, ItemNo), 'The postings are the same');
         AssertBCCounts('0,0', 'SINV,PINV', 'The broken lines started nothing');
         ResetEvents();
     end;
@@ -3829,7 +3833,7 @@ codeunit 96414 "Enqueue Playbook Tests" implements "Bifrost Event ori", "Bifrost
         LowerPermissions: Codeunit "Library - Lower Permissions";
         Raiser: Codeunit "Enqueue Playbook Tests";
         UserPermissions: Codeunit "User Permissions";
-        Documents: List of [Code[20]];
+        LastEntryNos: Dictionary of [Integer, Integer];
         ItemNo: Code[20];
         Baseline: Text;
         Result: Text;
@@ -3842,20 +3846,22 @@ codeunit 96414 "Enqueue Playbook Tests" implements "Bifrost Event ori", "Bifrost
         ResetEvents();
         DisableWorkflows();
         ItemNo := NewItem();
-        PostBoth(Customer."No.", Vendor."No.", ItemNo, 'R1', Documents);
-        Baseline := DocumentSignature(Documents, ItemNo);
+        LastEntryNos := GetLastEntryNos();
+        PostBoth(Customer."No.", Vendor."No.", ItemNo, 'R1');
+        Baseline := LedgerSignature(LastEntryNos, ItemNo);
         SetupBCLines();
 
         ItemNo := NewItem();
+        LastEntryNos := GetLastEntryNos();
         // Tasks can be created here, so only the rights decide.
         BindSubscription(Raiser);
         LowerPermissions.SetExactPermissionSet(RoleId);
         TempPermission := UserPermissions.GetEffectivePermission(TempPermission."Object Type"::"Table Data", Database::"Job Queue Entry");
-        PostBoth(Customer."No.", Vendor."No.", ItemNo, 'R2', Documents);
+        PostBoth(Customer."No.", Vendor."No.", ItemNo, 'R2');
         LowerPermissions.SetOutsideO365Scope();
         LowerPermissions.StopLoggingNAVPermissions();
         UnbindSubscription(Raiser);
-        Result := DocumentSignature(Documents, ItemNo);
+        Result := LedgerSignature(LastEntryNos, ItemNo);
 
         Assert.IsTrue(TempPermission."Insert Permission" = TempPermission."Insert Permission"::" ", 'The user may not insert jobs while posting');
         Assert.AreEqual(MayModify, TempPermission."Modify Permission" = TempPermission."Modify Permission"::Yes, 'The right to modify jobs while posting');
@@ -3976,33 +3982,49 @@ codeunit 96414 "Enqueue Playbook Tests" implements "Bifrost Event ori", "Bifrost
         exit(Vendor."No.");
     end;
 
-    local procedure PostBoth(CustomerNo: Code[20]; VendorNo: Code[20]; ItemNo: Code[20]; Reference: Code[20]; var Documents: List of [Code[20]])
+    local procedure PostBoth(CustomerNo: Code[20]; VendorNo: Code[20]; ItemNo: Code[20]; Reference: Code[20])
     var
         SalesHeader: Record "Sales Header";
         SalesLine: Record "Sales Line";
         PurchaseHeader: Record "Purchase Header";
         PurchaseLine: Record "Purchase Line";
     begin
-        Clear(Documents);
         LibrarySales.CreateSalesDocumentWithItem(SalesHeader, SalesLine, SalesHeader."Document Type"::Order, CustomerNo, ItemNo, 3, '', WorkDate());
         SalesLine.Validate("Unit Price", 100);
         SalesLine.Modify(true);
-        Documents.Add(LibrarySales.PostSalesDocument(SalesHeader, true, true));
+        LibrarySales.PostSalesDocument(SalesHeader, true, true);
         LibraryPurchase.CreatePurchaseDocumentWithItem(PurchaseHeader, PurchaseLine, PurchaseHeader."Document Type"::Order, VendorNo, ItemNo, 5, '', WorkDate());
         PurchaseLine.Validate("Direct Unit Cost", 40);
         PurchaseLine.Modify(true);
         PurchaseHeader.Validate("Vendor Invoice No.", Reference);
         PurchaseHeader.Modify(true);
-        Documents.Add(LibraryPurchase.PostPurchaseDocument(PurchaseHeader, true, true));
+        LibraryPurchase.PostPurchaseDocument(PurchaseHeader, true, true);
     end;
 
-    /// <summary>
-    /// Every ledger entry of both postings, without entry numbers, document numbers, SystemIds and timestamps. Each posting has
-    /// its own new item, so that number is replaced by a fixed text and any other item shows as it is.
-    /// </summary>
-    local procedure DocumentSignature(Documents: List of [Code[20]]; ItemNo: Code[20]): Text
+    /// <summary>The last entry number of each ledger. A later entry belongs to the posting that follows; older ones can have the same document number.</summary>
+    local procedure GetLastEntryNos() LastEntryNos: Dictionary of [Integer, Integer]
     begin
-        exit(LedgerSignature(Documents.Get(1), ItemNo) + '|' + LedgerSignature(Documents.Get(2), ItemNo) + '|' + ItemLedgerSignature(ItemNo));
+        AddLastEntryNo(LastEntryNos, Database::"G/L Entry");
+        AddLastEntryNo(LastEntryNos, Database::"VAT Entry");
+        AddLastEntryNo(LastEntryNos, Database::"Cust. Ledger Entry");
+        AddLastEntryNo(LastEntryNos, Database::"Detailed Cust. Ledg. Entry");
+        AddLastEntryNo(LastEntryNos, Database::"Vendor Ledger Entry");
+        AddLastEntryNo(LastEntryNos, Database::"Detailed Vendor Ledg. Entry");
+        AddLastEntryNo(LastEntryNos, Database::"Value Entry");
+        AddLastEntryNo(LastEntryNos, Database::"Item Ledger Entry");
+    end;
+
+    local procedure AddLastEntryNo(var LastEntryNos: Dictionary of [Integer, Integer]; TableId: Integer)
+    var
+        Ledger: RecordRef;
+        EntryNo: Integer;
+    begin
+        // The primary key of every ledger is Entry No.
+        Ledger.Open(TableId);
+        if Ledger.FindLast() then
+            EntryNo := Ledger.KeyIndex(1).FieldIndex(1).Value();
+        Ledger.Close();
+        LastEntryNos.Add(TableId, EntryNo);
     end;
 
     local procedure NewItem(): Code[20]
@@ -4012,7 +4034,12 @@ codeunit 96414 "Enqueue Playbook Tests" implements "Bifrost Event ori", "Bifrost
         exit(LibraryInventory.CreateItem(Item));
     end;
 
-    local procedure LedgerSignature(DocumentNo: Code[20]; ItemNo: Code[20]) Signature: Text
+    /// <summary>
+    /// Every ledger entry made after LastEntryNos, whatever its document number, without entry numbers, document numbers,
+    /// SystemIds and timestamps. Each posting has its own new item, so that number is replaced by a fixed text and any other
+    /// item shows as it is.
+    /// </summary>
+    local procedure LedgerSignature(LastEntryNos: Dictionary of [Integer, Integer]; ItemNo: Code[20]) Signature: Text
     var
         GLEntry: Record "G/L Entry";
         VATEntry: Record "VAT Entry";
@@ -4021,56 +4048,47 @@ codeunit 96414 "Enqueue Playbook Tests" implements "Bifrost Event ori", "Bifrost
         VendorLedgerEntry: Record "Vendor Ledger Entry";
         DetailedVendorLedgEntry: Record "Detailed Vendor Ledg. Entry";
         ValueEntry: Record "Value Entry";
+        ItemLedgerEntry: Record "Item Ledger Entry";
     begin
-        GLEntry.SetCurrentKey("Document No.", "Posting Date");
-        GLEntry.SetRange("Document No.", DocumentNo);
+        GLEntry.SetFilter("Entry No.", '>%1', LastEntryNos.Get(Database::"G/L Entry"));
         if GLEntry.FindSet() then
             repeat
                 Signature += StrSubstNo(GLTok, GLEntry."G/L Account No.", Format(GLEntry.Amount, 0, 9), Format(GLEntry."Posting Date", 0, 9));
             until GLEntry.Next() = 0;
-        VATEntry.SetRange("Document No.", DocumentNo);
+        VATEntry.SetFilter("Entry No.", '>%1', LastEntryNos.Get(Database::"VAT Entry"));
         if VATEntry.FindSet() then
             repeat
                 Signature += StrSubstNo(VATTok, Format(VATEntry.Base, 0, 9), Format(VATEntry.Amount, 0, 9), Format(VATEntry."Posting Date", 0, 9));
             until VATEntry.Next() = 0;
-        CustLedgerEntry.SetRange("Document No.", DocumentNo);
+        CustLedgerEntry.SetFilter("Entry No.", '>%1', LastEntryNos.Get(Database::"Cust. Ledger Entry"));
         if CustLedgerEntry.FindSet() then
             repeat
                 CustLedgerEntry.CalcFields(Amount);
                 Signature += StrSubstNo(CustTok, CustLedgerEntry."Customer No.", Format(CustLedgerEntry.Amount, 0, 9), Format(CustLedgerEntry."Posting Date", 0, 9));
             until CustLedgerEntry.Next() = 0;
-        DetailedCustLedgEntry.SetRange("Document No.", DocumentNo);
+        DetailedCustLedgEntry.SetFilter("Entry No.", '>%1', LastEntryNos.Get(Database::"Detailed Cust. Ledg. Entry"));
         if DetailedCustLedgEntry.FindSet() then
             repeat
                 Signature += StrSubstNo(DetCustTok, DetailedCustLedgEntry."Customer No.", Format(DetailedCustLedgEntry."Entry Type", 0, 9), Format(DetailedCustLedgEntry.Amount, 0, 9), Format(DetailedCustLedgEntry."Amount (LCY)", 0, 9), Format(DetailedCustLedgEntry."Posting Date", 0, 9));
             until DetailedCustLedgEntry.Next() = 0;
-        VendorLedgerEntry.SetRange("Document No.", DocumentNo);
+        VendorLedgerEntry.SetFilter("Entry No.", '>%1', LastEntryNos.Get(Database::"Vendor Ledger Entry"));
         if VendorLedgerEntry.FindSet() then
             repeat
                 VendorLedgerEntry.CalcFields(Amount);
                 Signature += StrSubstNo(VendTok, VendorLedgerEntry."Vendor No.", Format(VendorLedgerEntry.Amount, 0, 9), Format(VendorLedgerEntry."Posting Date", 0, 9));
             until VendorLedgerEntry.Next() = 0;
-        DetailedVendorLedgEntry.SetRange("Document No.", DocumentNo);
+        DetailedVendorLedgEntry.SetFilter("Entry No.", '>%1', LastEntryNos.Get(Database::"Detailed Vendor Ledg. Entry"));
         if DetailedVendorLedgEntry.FindSet() then
             repeat
                 Signature += StrSubstNo(DetVendTok, DetailedVendorLedgEntry."Vendor No.", Format(DetailedVendorLedgEntry."Entry Type", 0, 9), Format(DetailedVendorLedgEntry.Amount, 0, 9), Format(DetailedVendorLedgEntry."Amount (LCY)", 0, 9), Format(DetailedVendorLedgEntry."Posting Date", 0, 9));
             until DetailedVendorLedgEntry.Next() = 0;
-        ValueEntry.SetRange("Document No.", DocumentNo);
+        ValueEntry.SetFilter("Entry No.", '>%1', LastEntryNos.Get(Database::"Value Entry"));
         if ValueEntry.FindSet() then
             repeat
                 Signature += StrSubstNo(ValueTok, ItemText(ValueEntry."Item No.", ItemNo), Format(ValueEntry."Valued Quantity", 0, 9), Format(ValueEntry."Sales Amount (Actual)", 0, 9), Format(ValueEntry."Cost Amount (Actual)", 0, 9), Format(ValueEntry."Posting Date", 0, 9));
             until ValueEntry.Next() = 0;
-    end;
-
-    /// <summary>Item ledger entries have the number of the shipment or receipt, so they are found from the first one of the item.</summary>
-    local procedure ItemLedgerSignature(ItemNo: Code[20]) Signature: Text
-    var
-        ItemLedgerEntry: Record "Item Ledger Entry";
-    begin
-        ItemLedgerEntry.SetRange("Item No.", ItemNo);
-        Assert.IsTrue(ItemLedgerEntry.FindFirst(), 'The postings made item ledger entries');
-        ItemLedgerEntry.Reset();
-        ItemLedgerEntry.SetFilter("Entry No.", '%1..', ItemLedgerEntry."Entry No.");
+        ItemLedgerEntry.SetFilter("Entry No.", '>%1', LastEntryNos.Get(Database::"Item Ledger Entry"));
+        Assert.IsFalse(ItemLedgerEntry.IsEmpty(), 'The postings made item ledger entries');
         if ItemLedgerEntry.FindSet() then
             repeat
                 Signature += StrSubstNo(ItemTok, ItemText(ItemLedgerEntry."Item No.", ItemNo), Format(ItemLedgerEntry."Entry Type", 0, 9), Format(ItemLedgerEntry.Quantity, 0, 9), Format(ItemLedgerEntry."Posting Date", 0, 9));
