@@ -9,6 +9,13 @@
 - New objects: enum extension 10035511 `Record Event Type ori` (values 10035511-10035514), tables 10035511 `Record Event Setup ori` and 10035512 `Record Event Field ori`, pages 10035511 and 10035512, codeunits 10035534 `Record Events ori`, 10035622 `Record Event Watch ori`, 10035532 `Record Event Check ori`, 10035533 `Playbook Event Merge ori`, 10035545 `Playbook Event View ori`, interface `Playbook Event Settings ori`. New fields: JQ Parameter 33-35. Test table 96406; tests extend 96414. Details in `docs/playbook-events.md`.
 - is-IS: fjórir nýir keðjuatburðir: Færsla stofnuð, Færslu breytt, Færslu eytt og Færsla endurnefnd, með uppsetningarsíðu.
 
+## Unreleased — #441 (Webhook Received)
+- New playbook event **Webhook Received** (value 10035500 of `Bifrost Event Type ori`, enum extension 10035500 `Orch. Event Type ori`): an inbound webhook starts a playbook with `source`, `type`, `headers` and `body`. Headers that carry keys or cookies are left out.
+- Settings per line: filters on source and type. New table 10035501 and page 10035503 `Webhook Event Setup ori`, codeunit 10035513 `Webhook Event ori`; `BIFROST EventAdm ori` gets the table and page.
+- `Webhook.Inbound.Receive` answers `handled` true when a line was run or queued; without lines the answer is unchanged. Foundation is not changed.
+- A setup line that gets another event removes the old event's settings when it is saved. For this event the error text of a failed run is not written to telemetry.
+- is-IS: nýr keðjuatburður „Vefkrókur móttekinn“ með síum á uppruna og tegund.
+
 ## Unreleased — #472 (Icelandic captions)
 - is-IS: reiturinn Step Kind heitir nú „Gerð skrefs“ (Step Type heitir áfram „Tegund skrefs“), aðgerðin „Afrita töflugögn“ er leiðrétt og vikudagar eru ritaðir „mánudögum“ o.s.frv. English captions are unchanged; no new object IDs.
 

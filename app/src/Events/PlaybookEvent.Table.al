@@ -133,9 +133,9 @@ table 10035499 "Playbook Event ori"
             then
                 Enabled := false;
         if Stored."Event Type" <> "Event Type" then begin
-            // The settings belong to the old event. Without them the line cannot be on.
+            // The settings belong to the old event, and without them the line cannot be on. Deleted when the line is saved, so that an abandoned edit loses nothing.
             Enabled := false;
-            DeleteSettings(Stored."Event Type");
+            DeleteEventSettings(Stored."Event Type");
         end;
     end;
 
@@ -145,17 +145,17 @@ table 10035499 "Playbook Event ori"
     begin
         Param.SetRange("Event Code", Code);
         Param.DeleteAll(false);
-        DeleteSettings("Event Type");
+        DeleteEventSettings("Event Type");
     end;
 
-    local procedure DeleteSettings(OfEventType: Enum "Bifrost Event Type ori")
+    local procedure DeleteEventSettings(EventType: Enum "Bifrost Event Type ori")
     var
         EventMgt: Codeunit "Playbook Event Mgt ori";
         Setup: Interface "Bifrost Event Setup ori";
     begin
-        if not EventMgt.IsEventAvailable(OfEventType) then
+        if not EventMgt.IsEventAvailable(EventType) then
             exit;
-        Setup := OfEventType;
+        Setup := EventType;
         if Setup.HasSetupPage(Code) then
             Setup.DeleteSettings(Code);
     end;

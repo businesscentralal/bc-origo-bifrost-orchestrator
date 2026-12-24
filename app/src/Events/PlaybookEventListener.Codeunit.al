@@ -167,7 +167,8 @@ codeunit 10035503 "Playbook Event Listener ori"
             Failure := GetLastErrorText();
             SyncErrors.Add(StrSubstNo(DescriptionTok, Line.Code, Failure));
             // With a user interface the notification shows the text; without one, telemetry is the only place for it.
-            if IsGuiAllowed() then
+            // The error text of a run for a webhook can quote the webhook, so it never goes to telemetry.
+            if IsGuiAllowed() or (Line."Event Type" = Line."Event Type"::"Webhook Received ori") then
                 Failure := '';
             LogSkip(Line, 'run failed: ' + GetLastErrorCode(), Failure);
         end;
