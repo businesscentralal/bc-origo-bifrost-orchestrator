@@ -310,10 +310,8 @@ table 10035632 "Copy Table Mapping ori"
         Version := Previous.Version;
         if (Previous."Source Table ID" <> 0) and (Previous."Destination Table ID" <> 0) and
             MappingCheck.ConfigurationChanged(Rec, Previous)
-        then begin
-            Version += 1;
-            MappingCheck.InvalidateRouterConfirmations(ID);
-        end;
+        then
+            IncrementVersionAndInvalidateRouters();
         UpdateIndentation();
         "Has Children" := HasChildren();
         CalcPresentationOrder();
@@ -332,7 +330,6 @@ table 10035632 "Copy Table Mapping ori"
         MappingCheck.CheckOwner(ID);
         if HasChildren() then
             Error(DeleteWithChildrenErr);
-        MappingCheck.InvalidateRouterConfirmations(ID);
         FieldMapping.SetRange("Copy Table Mapping ID", ID);
         FieldMapping.DeleteAll(true);
         FieldRule.SetRange("Mapping ID", ID);
@@ -341,7 +338,7 @@ table 10035632 "Copy Table Mapping ori"
         ValueMap.DeleteAll(true);
         RouteMgt.DeleteRoutesOf(ID);
         // #292: the child delete triggers touch this header (Version), so re-read it, or the platform refuses the delete.
-        Find();
+        RefreshAndInvalidateRouters();
     end;
 
     trigger OnRename()
@@ -897,5 +894,17 @@ table 10035632 "Copy Table Mapping ori"
     [IntegrationEvent(false, false)]
     local procedure OnBeforeSelectAllFields(var Rec: Record "Copy Table Mapping ori"; var IsHandled: Boolean)
     begin
+    end;
+
+    local procedure IncrementVersionAndInvalidateRouters()
+    begin
+        Version += 1;
+        MappingCheck.InvalidateRouterConfirmations(ID);
+    end;
+
+    local procedure RefreshAndInvalidateRouters()
+    begin
+        Find();
+        MappingCheck.InvalidateRouterConfirmations(ID);
     end;
 }
