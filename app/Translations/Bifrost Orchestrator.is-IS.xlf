@@ -17649,6 +17649,12 @@
           <note from="Developer" annotates="general" priority="2">is-IS=Bifröst stjórnandi</note>
           <note from="Xliff Generator" annotates="general" priority="3">EnumExtension EmailScenario.EnumExt ori - EnumValue Scheduler ori - Property Caption</note>
         </trans-unit>
+        <trans-unit id="EnumExtension 2712705839 - EnumValue 3867854220 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve" al-object-target="Enum 1777426337">
+          <source>Webhook Received</source>
+          <target>Vefkrókur móttekinn</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Vefkrókur móttekinn</note>
+          <note from="Xliff Generator" annotates="general" priority="3">EnumExtension Orch. Event Type ori - EnumValue Webhook Received ori - Property Caption</note>
+        </trans-unit>
         <trans-unit id="EnumExtension 1724693346 - EnumValue 1684544274 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve" al-object-target="Enum 1376103826">
           <source>Bifröst Playbook</source>
           <target>Bifröst keðja</target>
@@ -17660,12 +17666,6 @@
           <target>Skjal sent</target>
           <note from="Developer" annotates="general" priority="2">is-IS=Skjal sent</note>
           <note from="Xliff Generator" annotates="general" priority="3">EnumExtension Playbook Event Type ori - EnumValue Document Sent ori - Property Caption</note>
-        </trans-unit>
-        <trans-unit id="EnumExtension 1360920620 - EnumValue 3867854220 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve" al-object-target="Enum 1777426337">
-          <source>Webhook Received</source>
-          <target>Vefkrókur móttekinn</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=Vefkrókur móttekinn</note>
-          <note from="Xliff Generator" annotates="general" priority="3">EnumExtension Orch. Event Type ori - EnumValue Webhook Received ori - Property Caption</note>
         </trans-unit>
         <trans-unit id="EnumExtension 3317012335 - EnumValue 719173853 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve" al-object-target="Enum 242122731">
           <source>Orchestrator Playbook</source>
