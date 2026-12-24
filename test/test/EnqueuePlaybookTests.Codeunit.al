@@ -2,9 +2,23 @@ namespace Origo.Bifrost.Orchestrator.Test;
 
 using Microsoft.Finance.Currency;
 using Microsoft.Finance.GeneralLedger.Preview;
+using Microsoft.Foundation.NoSeries;
+using Microsoft.Inventory.Item;
+using Microsoft.Inventory.Item.Catalog;
+using Microsoft.Purchases.Document;
+using Microsoft.Purchases.History;
+using Microsoft.Purchases.Posting;
+using Microsoft.Purchases.Setup;
 using Microsoft.Sales.Customer;
+using Microsoft.Sales.Document;
+using Microsoft.Sales.History;
+using Microsoft.Sales.Posting;
+using Microsoft.Sales.Setup;
+using Microsoft.Utilities;
 using Origo.Bifrost;
 using Origo.Bifrost.Orchestrator;
+using System.Automation;
+using System.Security.User;
 using System.TestLibraries.Utilities;
 using System.TestTools.TestRunner;
 using System.Threading;
@@ -39,6 +53,15 @@ codeunit 96414 "Enqueue Playbook Tests" implements "Bifrost Event ori", "Bifrost
         RefuseModify: Boolean;
         LastSkipInstance: Text;
         CancelRuns: Boolean;
+        CheckCustomerNo: Code[20];
+        CheckVendorNo: Code[20];
+        CheckItemNo: Code[20];
+        ChangeChildIn: Code[20];
+        ShownErrors: Text;
+        ExceptionTexts: Text;
+        FailPosting: Boolean;
+        SeenPostings: Integer;
+        SeenMarks: Integer;
         RaiseOtherTable: Boolean;
         Hook: Integer;
         ChainAtCall: Text;
@@ -3336,6 +3359,1677 @@ codeunit 96414 "Enqueue Playbook Tests" implements "Bifrost Event ori", "Bifrost
     begin
         Instance.SetRange("Event Setup Code", LineCode);
         exit(Instance.Count());
+    end;
+
+    // ----- Checks before a release or a posting (#463). A document with the reference REJECT is refused by its check. -----
+
+    [Test]
+    procedure Check463_TheLineOnlyRunsAtOnce()
+    var
+        Line: Record "Playbook Event ori";
+        SalesHeader: Record "Sales Header";
+        EventType: Enum "Bifrost Event Type ori";
+    begin
+        // [GIVEN] A playbook that only reads
+        ResetEvents();
+        NewApprovingPlaybook();
+        Commit();
+        foreach EventType in CheckEvents() do begin
+            // [WHEN] The event is chosen on a line [THEN] It runs at once, and a background run is refused
+            Clear(Line);
+            Line.Code := 'CHK';
+            Line.Validate("Event Type", EventType);
+            Assert.AreEqual(Line."Run Mode"::Sync, Line."Run Mode", 'Default run');
+            Line."Playbook Code" := 'EVTOK';
+            Line.Validate("Run Mode", Line."Run Mode"::Async);
+            asserterror Line.Validate(Enabled, true);
+            Assert.ExpectedError('must run at once');
+            Line.Validate("Run Mode", Line."Run Mode"::Sync);
+            Line.Validate(Enabled, true);
+        end;
+        Line.Validate("Event Type", AsyncEvent());
+        Assert.AreEqual(Line."Run Mode"::Async, Line."Run Mode", 'Another event');
+
+        // [GIVEN] A stored line that says background
+        NewRejectingPlaybook();
+        NewCheck('SREL', "Bifrost Event Type ori"::SalesDocumentBeforeRelease, 'EVTNO');
+        Line.Get('SREL');
+        Line."Run Mode" := Line."Run Mode"::Async;
+        Line.Modify(false);
+        NewSales(SalesHeader, "Sales Document Type"::Invoice, '');
+
+        // [THEN] It still checks at once and nothing is queued
+        Assert.IsFalse(Codeunit.Run(Codeunit::"Sales Manual Release", SalesHeader), 'The release is stopped');
+        Assert.AreEqual(1, CountRuns('SREL'), 'It ran at once');
+        Assert.AreEqual(0, CountEntries('SREL'), 'Nothing is queued');
+        ResetEvents();
+    end;
+
+    [Test]
+    procedure Check463_AC4_OnlyReadingPlaybooksCanBeTurnedOn()
+    var
+        Step: Record "Playbook Step ori";
+        EffectFixture: Codeunit "Effect Contract Fixture ori";
+        TypeWithEffect: Enum "Message Type ori";
+    begin
+        // [GIVEN] A line whose playbook reads, transforms, stops, and starts the same reading playbook twice
+        ResetEvents();
+        TypeWithEffect := "Message Type ori"::"Test.Effect.Contract";
+        NewPlaybook('EVTKID', false);
+        NewPlaybook('EVTPAR', false);
+        Lib.AddStep('EVTPAR', 20, "Playbook Step Type ori"::Action, "Message Type ori"::"Orchestrator.Playbook.Run", '{"playbookCode":"EVTKID"}', 0, '', 0);
+        Lib.AddStep('EVTPAR', 30, "Playbook Step Type ori"::Action, "Message Type ori"::"Orchestrator.Playbook.Run", '{"subject":"evtkid"}', 0, '', 0);
+        AddStopStep('EVTPAR', 40, 'Stop');
+        NewCheck('SREL', "Bifrost Event Type ori"::SalesDocumentBeforeRelease, 'EVTPAR');
+
+        // [THEN] Every other effect is refused, and the error names the step and its playbook
+        Lib.AddStep('EVTPAR', 50, "Playbook Step Type ori"::Action, TypeWithEffect, '', 0, '', 0);
+        EffectFixture.Configure('{"effect":"write"}', true);
+        AssertRefused('EVTPAR', 50, 'can change data');
+        EffectFixture.Configure('{"effect":"irreversible"}', true);
+        AssertRefused('EVTPAR', 50, 'can change data');
+        EffectFixture.Configure('{"effect":null}', true);
+        AssertRefused('EVTPAR', 50, 'can change data');
+        EffectFixture.Configure('', false);
+        AssertRefused('EVTPAR', 50, 'can change data');
+        EffectFixture.Configure('{"effect":"read"}', true);
+        Enable('SREL');
+
+        // [THEN] A type that queues is refused, and a disabled step is not looked at
+        Step.Get('EVTPAR', 50);
+        Step."Message Type" := "Message Type ori"::"Orchestrator.Playbook.Enqueue";
+        Step.Modify(false);
+        AssertRefused('EVTPAR', 50, 'Orchestrator.Playbook.Enqueue');
+        Lib.SetStepDisabled('EVTPAR', 50, true);
+        Enable('SREL');
+
+        // [THEN] A child that is not named, does not exist, or is already running is refused
+        AssertChildRefused('', 'not written in the step');
+        AssertChildRefused('{"playbookCode":"@_initial.code"}', 'not written in the step');
+        AssertChildRefused('{"playbookCode":"EVTNOSUCH"}', 'does not exist');
+        AssertChildRefused('{"playbookCode":"EVTPAR"}', 'already running');
+
+        // [THEN] A child that writes is refused, with the step of the child
+        Step.Get('EVTPAR', 30);
+        Step.SetRequestTemplate('{"playbookCode":"EVTKID"}');
+        Step.Modify(false);
+        EffectFixture.Configure('{"effect":"write"}', true);
+        Lib.AddStep('EVTKID', 20, "Playbook Step Type ori"::Action, TypeWithEffect, '', 0, '', 0);
+        AssertRefused('EVTKID', 20, 'can change data');
+
+        // [THEN] Other events keep their rules
+        NewSyncLine('SYNC1', 'EVTPAR');
+        EffectFixture.Configure('', false);
+        ResetEvents();
+    end;
+
+    [Test]
+    [HandlerFunctions('ErrorNotificationHandler')]
+    procedure Check463_AC4_APlaybookChangedAfterwardsGivesNoAnswer()
+    var
+        SalesHeader: Record "Sales Header";
+        EffectFixture: Codeunit "Effect Contract Fixture ori";
+        ChangeDuringRun: Boolean;
+    begin
+        foreach ChangeDuringRun in BothValues() do begin
+            // [GIVEN] A line that was turned on, with a child whose failure the outer playbook survives
+            ResetEvents();
+            EffectFixture.SetCommitGroupWrite(false);
+            NewPlaybook('EVTKID', false);
+            CreateEnabledPlaybook(Playbook430, 'EVTPAR');
+            Lib.AddStep('EVTPAR', 10, "Playbook Step Type ori"::Check, "Message Type ori"::"Orchestrator.Playbook.Run", '{"playbookCode":"EVTKID","ignoreWarnings":true}', 0, '', 0);
+            Lib.AddStatusSuccessCondition('EVTPAR', 10);
+            NewCheck('SREL', "Bifrost Event Type ori"::SalesDocumentBeforeRelease, 'EVTPAR');
+            NewSales(SalesHeader, "Sales Document Type"::Invoice, '');
+
+            // [GIVEN] The child gets a step that writes, before the run or after the outer playbook has started
+            if ChangeDuringRun then
+                Watcher.ChangeChildDuring('EVTPAR')
+            else
+                AddWritingStep('EVTKID');
+            Commit();
+
+            // [THEN] Stop refuses the release and names the step of the child, and the child has not run
+            Assert.IsFalse(Codeunit.Run(Codeunit::"Sales Manual Release", SalesHeader), 'Stop');
+            Assert.IsTrue(GetLastErrorText().Contains('Step 20 of the playbook EVTKID can change data'), GetLastErrorText());
+            Assert.AreEqual('the playbook can change data', Watcher.SkipReason(), 'Reason code');
+            Assert.AreEqual(0, CountPlaybookRuns('EVTKID'), 'The child did not run');
+
+            // [THEN] Continue tells the user and releases
+            SetContinueDirect('SREL');
+            NotificationText := '';
+            SalesHeader.Find();
+            Assert.IsTrue(Codeunit.Run(Codeunit::"Sales Manual Release", SalesHeader), GetLastErrorText());
+            Assert.IsTrue(NotificationText.Contains('Step 20 of the playbook EVTKID can change data'), NotificationText);
+            Watcher.ChangeChildDuring('');
+        end;
+        EffectFixture.Configure('', false);
+        ResetEvents();
+    end;
+
+    [Test]
+    procedure Check463_AC2AC3_SalesReleaseAndPosting()
+    var
+        SalesHeader: Record "Sales Header";
+        DocumentType: Enum "Sales Document Type";
+        Before: Text;
+        Route: Integer;
+        ReleaseRuns: Integer;
+        PostingRuns: Integer;
+    begin
+        // [GIVEN] Lines that check every release and every posting
+        PrepareChecks();
+        foreach DocumentType in SalesTypes() do begin
+            // [THEN] A rejected release, posting or background posting changes nothing and uses no number
+            NewSales(SalesHeader, DocumentType, 'REJECT');
+            Before := SalesState(SalesHeader);
+            for Route := 1 to 3 do begin
+                Assert.IsFalse(RunSales(SalesHeader, Route), 'Rejected');
+                Assert.AreEqual('Rejected ' + SalesHeader."No.", GetLastErrorText(), 'The text of the author');
+                SalesHeader.Find();
+                Assert.AreEqual(Before, SalesState(SalesHeader), 'Unchanged');
+            end;
+
+            // [THEN] A release by a user gives Before Release only
+            NewSales(SalesHeader, DocumentType, 'OK');
+            ReleaseRuns := CountRuns('SREL');
+            PostingRuns := CountRuns('SPOST');
+            Assert.IsTrue(RunSales(SalesHeader, 1), GetLastErrorText());
+            Assert.AreEqual(SalesHeader.Status::Released, SalesHeader.Status, 'Released');
+            Assert.AreEqual(ReleaseRuns + 1, CountRuns('SREL'), 'One Before Release');
+            Assert.AreEqual(PostingRuns, CountRuns('SPOST'), 'No Before Posting');
+
+            // [THEN] Posting an Open document gives Before Posting only, in the foreground and in the background
+            for Route := 2 to 3 do begin
+                NewSales(SalesHeader, DocumentType, 'OK');
+                Assert.IsTrue(RunSales(SalesHeader, Route), GetLastErrorText());
+                Assert.AreEqual(ReleaseRuns + 1, CountRuns('SREL'), 'No Before Release inside a posting');
+                Assert.AreEqual(PostingRuns + Route - 1, CountRuns('SPOST'), 'One Before Posting');
+            end;
+        end;
+        Assert.AreEqual(0, CountEntries('SREL') + CountEntries('SPOST') + CountEntries('SRELNO') + CountEntries('SPOSTNO'), 'Nothing is queued');
+        ResetEvents();
+    end;
+
+    [Test]
+    procedure Check463_AC2AC3_PurchaseReleaseAndPosting()
+    var
+        PurchaseHeader: Record "Purchase Header";
+        DocumentType: Enum "Purchase Document Type";
+        Before: Text;
+        Route: Integer;
+        ReleaseRuns: Integer;
+        PostingRuns: Integer;
+    begin
+        PrepareChecks();
+        foreach DocumentType in PurchaseTypes() do begin
+            NewPurchase(PurchaseHeader, DocumentType, 'REJECT');
+            Before := PurchaseState(PurchaseHeader);
+            for Route := 1 to 3 do begin
+                Assert.IsFalse(RunPurchase(PurchaseHeader, Route), 'Rejected');
+                Assert.AreEqual('Rejected ' + PurchaseHeader."No.", GetLastErrorText(), 'The text of the author');
+                PurchaseHeader.Find();
+                Assert.AreEqual(Before, PurchaseState(PurchaseHeader), 'Unchanged');
+            end;
+
+            NewPurchase(PurchaseHeader, DocumentType, 'OK');
+            ReleaseRuns := CountRuns('PREL');
+            PostingRuns := CountRuns('PPOST');
+            Assert.IsTrue(RunPurchase(PurchaseHeader, 1), GetLastErrorText());
+            Assert.AreEqual(PurchaseHeader.Status::Released, PurchaseHeader.Status, 'Released');
+            Assert.AreEqual(ReleaseRuns + 1, CountRuns('PREL'), 'One Before Release');
+            Assert.AreEqual(PostingRuns, CountRuns('PPOST'), 'No Before Posting');
+
+            for Route := 2 to 3 do begin
+                NewPurchase(PurchaseHeader, DocumentType, 'OK');
+                Assert.IsTrue(RunPurchase(PurchaseHeader, Route), GetLastErrorText());
+                Assert.AreEqual(ReleaseRuns + 1, CountRuns('PREL'), 'No Before Release inside a posting');
+                Assert.AreEqual(PostingRuns + Route - 1, CountRuns('PPOST'), 'One Before Posting');
+            end;
+        end;
+        Assert.AreEqual(0, CountEntries('PREL') + CountEntries('PPOST') + CountEntries('PRELNO') + CountEntries('PPOSTNO'), 'Nothing is queued');
+        ResetEvents();
+    end;
+
+    [Test]
+    [HandlerFunctions('AnswerYes,KeepErrorMessages')]
+    procedure Check463_AC6_ABatchOfTwentyPostsTheSeventeenThatPass()
+    var
+        SalesHeader: Record "Sales Header";
+        SalesInvoiceHeader: Record "Sales Invoice Header";
+        BatchPostMgt: Codeunit "Sales Batch Post Mgt.";
+        Rejected: List of [Text];
+        DocumentNo: Text;
+        Index: Integer;
+    begin
+        // [GIVEN] Twenty invoices, three of them rejected by the check
+        PrepareChecks();
+        CheckCustomerNo := '';
+        for Index := 1 to 20 do
+            if Index in [3, 10, 17] then begin
+                NewSales(SalesHeader, "Sales Document Type"::Invoice, 'REJECT');
+                Rejected.Add(SalesHeader."No.");
+            end else
+                NewSales(SalesHeader, "Sales Document Type"::Invoice, 'OK');
+        ShownErrors := '';
+
+        // [WHEN] They are posted in one batch
+        SalesHeader.Reset();
+        SalesHeader.SetRange("Document Type", SalesHeader."Document Type"::Invoice);
+        SalesHeader.SetRange("Sell-to Customer No.", CheckCustomerNo);
+        BatchPostMgt.RunWithUI(SalesHeader, SalesHeader.Count(), 'Post %1 of %2?');
+
+        // [THEN] Seventeen are posted, three are left Open, and the user sees one error for each of the three
+        SalesInvoiceHeader.SetRange("Sell-to Customer No.", CheckCustomerNo);
+        Assert.AreEqual(17, SalesInvoiceHeader.Count(), 'Posted');
+        Assert.AreEqual(3, SalesHeader.Count(), 'Left');
+        SalesHeader.SetRange(Status, SalesHeader.Status::Open);
+        SalesHeader.SetRange("Posting No.", '');
+        Assert.AreEqual(3, SalesHeader.Count(), 'Open and without a posting number');
+        foreach DocumentNo in Rejected do
+            Assert.IsTrue(ShownErrors.Contains('Rejected ' + DocumentNo + ';'), ShownErrors);
+        ResetEvents();
+    end;
+
+    [Test]
+    procedure Check463_AC6_AnOuterRunIsIntactAfterTheCheck()
+    var
+        Instance: Record "Playbook Instance ori";
+        SalesHeader: Record "Sales Header";
+        Runner: Codeunit "Playbook Runner ori";
+        Workspace: Codeunit "Playbook Workspace ori";
+        InitialRequest: BigText;
+        FinalResponse: BigText;
+        InstanceId: Guid;
+        IsRejected: Boolean;
+    begin
+        PrepareChecks();
+        foreach IsRejected in BothValues() do begin
+            // [GIVEN] A playbook that posts an invoice and then reads its own request
+            if IsRejected then
+                NewSales(SalesHeader, "Sales Document Type"::Invoice, 'REJECT')
+            else
+                NewSales(SalesHeader, "Sales Document Type"::Invoice, 'OK');
+            if Playbook430.Get('EVTOUTER') then
+                Playbook430.Delete(true);
+            CreateEnabledPlaybook(Playbook430, 'EVTOUTER');
+            Lib.AddStep('EVTOUTER', 10, "Playbook Step Type ori"::Action, "Message Type ori"::"Sales.Document.Post",
+                '{"documentType":"Invoice","id":"' + Format(SalesHeader.SystemId, 0, 4) + '","expectedCount":1}', 0, '', 0);
+            AddStopStep('EVTOUTER', 20, 'Outer request @_initial.param');
+            Lib.SetNextSteps('EVTOUTER', 10, 20, 20);
+            Clear(InitialRequest);
+            InitialRequest.AddText('{"param":"P-1"}');
+            Commit();
+
+            // [WHEN] It runs
+            Runner.Run('EVTOUTER', InitialRequest, FinalResponse, InstanceId);
+
+            // [THEN] The check decided, and the outer run still has its own request
+            Assert.AreEqual(IsRejected, SalesHeader.Find(), 'Posted only when the check approves');
+            Instance.Get(InstanceId);
+            Assert.AreEqual('Outer request P-1', Instance."Error Text", 'The outer request');
+            Assert.IsFalse(Workspace.IsInsideStep(), 'No step is left open');
+        end;
+        ResetEvents();
+    end;
+
+    [Test]
+    procedure Check463_NoLineNoMatchAndPreviewStartNothing()
+    var
+        SalesHeader: Record "Sales Header";
+        Instance: Record "Playbook Instance ori";
+        JobQueueEntry: Record "Job Queue Entry";
+        SalesPostYesNo: Codeunit "Sales-Post (Yes/No)";
+        Runs: Integer;
+        Jobs: Integer;
+    begin
+        // [GIVEN] No line
+        ResetEvents();
+        Runs := Instance.Count();
+        NewSales(SalesHeader, "Sales Document Type"::Invoice, 'REJECT');
+        Jobs := JobQueueEntry.Count();
+        Assert.IsTrue(RunSales(SalesHeader, 2), GetLastErrorText());
+
+        // [GIVEN] A line for orders, whose playbook is gone
+        NewRejectingPlaybook();
+        NewCheck('SPOST', "Bifrost Event Type ori"::SalesDocumentBeforePosting, 'EVTNO');
+        SetView('SPOST', 'WHERE(Document Type=CONST(Order))');
+        SetPlaybookOnLine('SPOST', 'NOSUCH');
+        NewSales(SalesHeader, "Sales Document Type"::Invoice, 'REJECT');
+        Assert.IsTrue(RunSales(SalesHeader, 2), GetLastErrorText());
+
+        // [GIVEN] A line that matches [WHEN] The posting is previewed
+        PrepareChecks();
+        Runs := Instance.Count();
+        NewSales(SalesHeader, "Sales Document Type"::Invoice, 'REJECT');
+        asserterror SalesPostYesNo.Preview(SalesHeader);
+
+        // [THEN] Nothing ran and nothing was queued
+        Assert.IsFalse(GetLastErrorText().Contains('Rejected'), GetLastErrorText());
+        Assert.AreEqual(Runs, Instance.Count(), 'Runs');
+        Assert.AreEqual(Jobs, JobQueueEntry.Count(), 'Jobs');
+        ResetEvents();
+    end;
+
+    [Test]
+    [HandlerFunctions('ErrorNotificationHandler')]
+    procedure Check463_ACallerWithUnsavedChangesGetsNoAnswer()
+    var
+        SalesHeader: Record "Sales Header";
+        PurchaseHeader: Record "Purchase Header";
+        Customer: Record Customer;
+        ReleaseSales: Codeunit "Release Sales Document";
+        ReleasePurchase: Codeunit "Release Purchase Document";
+    begin
+        // [GIVEN] Lines with Stop, and playbooks that approve
+        PrepareChecks();
+        NewSales(SalesHeader, "Sales Document Type"::Invoice, 'OK');
+        NewPurchase(PurchaseHeader, "Purchase Document Type"::Invoice, 'OK');
+
+        // [THEN] A caller that has written something is stopped, and the error gives the reason
+        asserterror
+        begin
+            InsertUnsavedCustomer();
+            ReleaseSales.PerformManualRelease(SalesHeader);
+        end;
+        AssertUnsavedChanges(GetLastErrorText(), 'SREL');
+        asserterror
+        begin
+            InsertUnsavedCustomer();
+            Codeunit.Run(Codeunit::"Sales-Post", SalesHeader);
+        end;
+        AssertUnsavedChanges(GetLastErrorText(), 'SPOST');
+        asserterror
+        begin
+            InsertUnsavedCustomer();
+            ReleasePurchase.PerformManualRelease(PurchaseHeader);
+        end;
+        AssertUnsavedChanges(GetLastErrorText(), 'PREL');
+        asserterror
+        begin
+            InsertUnsavedCustomer();
+            Codeunit.Run(Codeunit::"Purch.-Post", PurchaseHeader);
+        end;
+        AssertUnsavedChanges(GetLastErrorText(), 'PPOST');
+        Assert.IsFalse(Customer.Get('EVT462'), 'The change of the caller is rolled back');
+
+        // [THEN] With Continue the user is told, the action goes on, and nothing runs later
+        SetContinueDirect('SREL');
+        SetContinueDirect('SPOST');
+        SetContinueDirect('PREL');
+        SetContinueDirect('PPOST');
+        SalesHeader.Find();
+        PurchaseHeader.Find();
+        NotificationText := '';
+        InsertUnsavedCustomer();
+        ReleaseSales.PerformManualRelease(SalesHeader);
+        AssertUnsavedChanges(NotificationText, 'SREL');
+        Assert.AreEqual(SalesHeader.Status::Released, SalesHeader.Status, 'Sales released');
+        NotificationText := '';
+        ReleasePurchase.PerformManualRelease(PurchaseHeader);
+        AssertUnsavedChanges(NotificationText, 'PREL');
+        Assert.AreEqual(PurchaseHeader.Status::Released, PurchaseHeader.Status, 'Purchase released');
+        NotificationText := '';
+        Codeunit.Run(Codeunit::"Sales-Post", SalesHeader);
+        AssertUnsavedChanges(NotificationText, 'SPOST');
+        Assert.AreEqual(0, CountRuns('SREL') + CountRuns('SPOST') + CountRuns('PREL') + CountRuns('PPOST'), 'No run');
+        Assert.AreEqual(0, CountEntries('SREL') + CountEntries('SPOST') + CountEntries('PREL') + CountEntries('PPOST'), 'Nothing is queued');
+        Customer.Get('EVT462');
+        Customer.Delete(false);
+        ResetEvents();
+    end;
+
+    [Test]
+    procedure Check463_CancelAndCorrectSalesIsLeftOut()
+    var
+        Invoice: Record "Sales Invoice Header";
+        CreditMemo: Record "Sales Cr.Memo Header";
+        SalesHeader: Record "Sales Header";
+        CorrectInvoice: Codeunit "Correct Posted Sales Invoice";
+        DateOrder: Boolean;
+    begin
+        foreach DateOrder in BothValues() do begin
+            // [GIVEN] A check that rejects everything, and a posted invoice
+            NewPostedSalesInvoice(Invoice);
+            SetDateOrder(DateOrder);
+            RejectEverything();
+
+            // [WHEN] The invoice is cancelled [THEN] The credit memo is posted without a check, and telemetry names the exception
+            Assert.IsTrue(Codeunit.Run(Codeunit::"Correct Posted Sales Invoice", Invoice), GetLastErrorText());
+            AssertNoCheck('SalesDocumentBeforePosting: cancel or correct a posted document;');
+            CreditMemo.SetRange("Applies-to Doc. No.", Invoice."No.");
+            CreditMemo.FindFirst();
+            Invoice.CalcFields(Amount, "Amount Including VAT", Cancelled);
+            CreditMemo.CalcFields(Amount, "Amount Including VAT");
+            Assert.AreEqual(Invoice.Amount, CreditMemo.Amount, 'Amount');
+            Assert.AreEqual(Invoice."Amount Including VAT", CreditMemo."Amount Including VAT", 'Amount with VAT');
+            Assert.IsTrue(Invoice.Cancelled, 'Cancelled');
+
+            // [THEN] Cancelling that credit memo is left out in the same way
+            Watcher.ClearExceptions();
+            Commit();
+            Assert.IsTrue(Codeunit.Run(Codeunit::"Cancel Posted Sales Cr. Memo", CreditMemo), GetLastErrorText());
+            AssertNoCheck('SalesDocumentBeforePosting: cancel or correct a posted document;');
+
+            // [WHEN] The cancel fails in the posting and leaves the memo [THEN] A user's posting of it is checked
+            NewPostedSalesInvoice(Invoice);
+            RejectEverything();
+            Watcher.SetFailPosting(true);
+            Assert.IsFalse(Codeunit.Run(Codeunit::"Correct Posted Sales Invoice", Invoice), 'The posting fails');
+            Watcher.SetFailPosting(false);
+            SalesHeader.Reset();
+            SalesHeader.SetRange("Document Type", SalesHeader."Document Type"::"Credit Memo");
+            SalesHeader.SetRange("Applies-to Doc. No.", Invoice."No.");
+            Assert.AreEqual(DateOrder, SalesHeader.FindFirst(), 'Business Central saves the memo first only with Date Order');
+            if DateOrder then
+                AssertSalesIsRejected(SalesHeader);
+        end;
+        SetDateOrder(false);
+
+        // [WHEN] The invoice is corrected
+        NewPostedSalesInvoice(Invoice);
+        RejectEverything();
+        CorrectInvoice.CancelPostedInvoiceCreateNewInvoice(Invoice, SalesHeader);
+        AssertNoCheck('SalesDocumentBeforePosting: cancel or correct a posted document;');
+        ResetEvents();
+    end;
+
+    [Test]
+    procedure Check463_AUsersOwnCorrectiveSalesMemoIsChecked()
+    var
+        Invoice: Record "Sales Invoice Header";
+        SalesHeader: Record "Sales Header";
+        CorrectInvoice: Codeunit "Correct Posted Sales Invoice";
+        DateOrder: Boolean;
+    begin
+        foreach DateOrder in BothValues() do begin
+            // [THEN] A memo from Create Corrective Credit Memo is checked
+            NewPostedSalesInvoice(Invoice);
+            SetDateOrder(DateOrder);
+            RejectEverything();
+            CorrectInvoice.CreateCreditMemoCopyDocument(Invoice, SalesHeader);
+            Commit();
+            AssertSalesIsRejected(SalesHeader);
+        end;
+        SetDateOrder(false);
+
+        // [THEN] A memo that a user made and applied to the invoice is checked
+        NewPostedSalesInvoice(Invoice);
+        NewSales(SalesHeader, "Sales Document Type"::"Credit Memo", '');
+        SalesHeader.Validate("Applies-to Doc. Type", SalesHeader."Applies-to Doc. Type"::Invoice);
+        SalesHeader.Validate("Applies-to Doc. No.", Invoice."No.");
+        SalesHeader.Modify(true);
+        RejectEverything();
+        AssertSalesIsRejected(SalesHeader);
+
+        // [THEN] Other code that makes and posts a memo in one transaction is not taken for a cancel
+        NewPostedSalesInvoice(Invoice);
+        RejectEverything();
+        asserterror
+        begin
+            CorrectInvoice.CreateCreditMemoCopyDocument(Invoice, SalesHeader);
+            Codeunit.Run(Codeunit::"Sales-Post", SalesHeader);
+        end;
+        AssertUnsavedChanges(GetLastErrorText(), 'SPOST');
+        Assert.AreEqual('', Watcher.Exceptions(), 'No exception');
+        ResetEvents();
+    end;
+
+    [Test]
+    procedure Check463_CancelAndCorrectPurchaseIsLeftOut()
+    var
+        Invoice: Record "Purch. Inv. Header";
+        CreditMemo: Record "Purch. Cr. Memo Hdr.";
+        PurchaseHeader: Record "Purchase Header";
+        CorrectInvoice: Codeunit "Correct Posted Purch. Invoice";
+        DateOrder: Boolean;
+    begin
+        foreach DateOrder in BothValues() do begin
+            NewPostedPurchaseInvoice(Invoice);
+            SetDateOrder(DateOrder);
+            RejectEverything();
+            Assert.IsTrue(Codeunit.Run(Codeunit::"Correct Posted Purch. Invoice", Invoice), GetLastErrorText());
+            AssertNoCheck('PurchaseDocumentBeforePosting: cancel or correct a posted document;');
+            CreditMemo.SetRange("Applies-to Doc. No.", Invoice."No.");
+            CreditMemo.FindFirst();
+            Invoice.CalcFields(Amount, "Amount Including VAT", Cancelled);
+            CreditMemo.CalcFields(Amount, "Amount Including VAT");
+            Assert.AreEqual(Invoice.Amount, CreditMemo.Amount, 'Amount');
+            Assert.AreEqual(Invoice."Amount Including VAT", CreditMemo."Amount Including VAT", 'Amount with VAT');
+            Assert.IsTrue(Invoice.Cancelled, 'Cancelled');
+
+            Watcher.ClearExceptions();
+            Commit();
+            Assert.IsTrue(Codeunit.Run(Codeunit::"Cancel Posted Purch. Cr. Memo", CreditMemo), GetLastErrorText());
+            AssertNoCheck('PurchaseDocumentBeforePosting: cancel or correct a posted document;');
+
+            NewPostedPurchaseInvoice(Invoice);
+            RejectEverything();
+            Watcher.SetFailPosting(true);
+            Assert.IsFalse(Codeunit.Run(Codeunit::"Correct Posted Purch. Invoice", Invoice), 'The posting fails');
+            Watcher.SetFailPosting(false);
+            PurchaseHeader.Reset();
+            PurchaseHeader.SetRange("Document Type", PurchaseHeader."Document Type"::"Credit Memo");
+            PurchaseHeader.SetRange("Applies-to Doc. No.", Invoice."No.");
+            Assert.AreEqual(DateOrder, PurchaseHeader.FindFirst(), 'Business Central saves the memo first only with Date Order');
+            if DateOrder then
+                AssertPurchaseIsRejected(PurchaseHeader);
+        end;
+        SetDateOrder(false);
+
+        NewPostedPurchaseInvoice(Invoice);
+        RejectEverything();
+        CorrectInvoice.CancelPostedInvoiceStartNewInvoice(Invoice, PurchaseHeader);
+        AssertNoCheck('PurchaseDocumentBeforePosting: cancel or correct a posted document;');
+        ResetEvents();
+    end;
+
+    [Test]
+    procedure Check463_AUsersOwnCorrectivePurchaseMemoIsChecked()
+    var
+        Invoice: Record "Purch. Inv. Header";
+        PurchaseHeader: Record "Purchase Header";
+        CorrectInvoice: Codeunit "Correct Posted Purch. Invoice";
+        DateOrder: Boolean;
+    begin
+        foreach DateOrder in BothValues() do begin
+            NewPostedPurchaseInvoice(Invoice);
+            SetDateOrder(DateOrder);
+            RejectEverything();
+            CorrectInvoice.CreateCreditMemoCopyDocument(Invoice, PurchaseHeader);
+            PurchaseHeader."Vendor Cr. Memo No." := PurchaseHeader."No.";
+            PurchaseHeader.Modify(false);
+            Commit();
+            AssertPurchaseIsRejected(PurchaseHeader);
+        end;
+        SetDateOrder(false);
+
+        NewPostedPurchaseInvoice(Invoice);
+        RejectEverything();
+        asserterror
+        begin
+            CorrectInvoice.CreateCreditMemoCopyDocument(Invoice, PurchaseHeader);
+            PurchaseHeader."Vendor Cr. Memo No." := PurchaseHeader."No.";
+            Codeunit.Run(Codeunit::"Purch.-Post", PurchaseHeader);
+        end;
+        AssertUnsavedChanges(GetLastErrorText(), 'PPOST');
+        Assert.AreEqual('', Watcher.Exceptions(), 'No exception');
+        ResetEvents();
+    end;
+
+    [Test]
+    procedure Check463_TheMarkChangesNothing()
+    var
+        SalesHeader: Record "Sales Header";
+        PurchaseHeader: Record "Purchase Header";
+        Marks: Codeunit "Doc. Check Mark ori";
+        Before: Text;
+    begin
+        // [GIVEN] Records with filters of their own and a filter group that is not the default
+        ResetEvents();
+        NewSales(SalesHeader, "Sales Document Type"::Order, '');
+        NewPurchase(PurchaseHeader, "Purchase Document Type"::Order, '');
+        SalesHeader.FilterGroup(2);
+        SalesHeader.SetRange("Document Type", SalesHeader."Document Type"::Order);
+        SalesHeader.FilterGroup(4);
+        PurchaseHeader.FilterGroup(2);
+        PurchaseHeader.SetRange("Document Type", PurchaseHeader."Document Type"::Order);
+        PurchaseHeader.FilterGroup(4);
+
+        // [WHEN] A mark is set and taken [THEN] It is found once, and nothing else has changed
+        Before := SalesState(SalesHeader);
+        Marks.SetCorrective(SalesHeader);
+        Marks.SetInPosting(SalesHeader);
+        Assert.AreEqual(Before, SalesState(SalesHeader), 'Fields');
+        Assert.IsTrue(SalesHeader.Find(), 'The mark matches the record itself');
+        Assert.IsTrue(Marks.TakeCorrective(SalesHeader), 'Corrective');
+        Assert.IsFalse(Marks.TakeCorrective(SalesHeader), 'Only once');
+        Assert.IsTrue(Marks.TakeInPosting(SalesHeader), 'In a posting');
+        Assert.IsFalse(Marks.TakeInPosting(SalesHeader), 'Only once');
+        Assert.AreEqual(4, SalesHeader.FilterGroup(), 'Filter group');
+        SalesHeader.FilterGroup(2);
+        Assert.AreEqual('Document Type: Order', SalesHeader.GetFilters(), 'Own filter');
+
+        Before := PurchaseState(PurchaseHeader);
+        Marks.SetCorrective(PurchaseHeader);
+        Marks.SetInPosting(PurchaseHeader);
+        Assert.AreEqual(Before, PurchaseState(PurchaseHeader), 'Fields');
+        Assert.IsTrue(PurchaseHeader.Find(), 'The mark matches the record itself');
+        Assert.IsTrue(Marks.TakeCorrective(PurchaseHeader), 'Corrective');
+        Assert.IsFalse(Marks.TakeCorrective(PurchaseHeader), 'Only once');
+        Assert.IsTrue(Marks.TakeInPosting(PurchaseHeader), 'In a posting');
+        Assert.IsFalse(Marks.TakeInPosting(PurchaseHeader), 'Only once');
+        Assert.AreEqual(4, PurchaseHeader.FilterGroup(), 'Filter group');
+        PurchaseHeader.FilterGroup(2);
+        Assert.AreEqual('Document Type: Order', PurchaseHeader.GetFilters(), 'Own filter');
+
+        // [THEN] No mark is left on the record that Business Central posts, also when no line is turned on
+        Clear(SalesHeader);
+        Clear(PurchaseHeader);
+        Watcher.CountMarks();
+        NewSales(SalesHeader, "Sales Document Type"::Invoice, '');
+        Assert.IsTrue(RunSales(SalesHeader, 2), GetLastErrorText());
+        NewPurchase(PurchaseHeader, "Purchase Document Type"::Invoice, '');
+        Assert.IsTrue(RunPurchase(PurchaseHeader, 2), GetLastErrorText());
+        Assert.AreEqual(2, Watcher.PostingsSeen(), 'Both postings were looked at');
+        Assert.AreEqual(0, Watcher.MarksSeen(), 'No mark is left');
+        ResetEvents();
+    end;
+
+    [Test]
+    [HandlerFunctions('HideMessage')]
+    procedure Check463_AReleaseByAnApprovalIsLeftOut()
+    var
+        SalesHeader: Record "Sales Header";
+        SecondHeader: Record "Sales Header";
+        PurchaseHeader: Record "Purchase Header";
+        ApprovalEntry: Record "Approval Entry";
+        WorkflowSetup: Codeunit "Workflow Setup";
+        ApprovalsMgmt: Codeunit "Approvals Mgmt.";
+    begin
+        // [GIVEN] Checks that reject everything, and workflows with one approver
+        StartWorkflows(CheckApprover());
+
+        // [THEN] The last approval releases the document without a check
+        NewSales(SalesHeader, "Sales Document Type"::Invoice, '');
+        SendSales(SalesHeader);
+        ApproveNext(SalesHeader.RecordId());
+        SalesHeader.Find();
+        Assert.AreEqual(SalesHeader.Status::Released, SalesHeader.Status, 'Sales released');
+        AssertNoCheck('SalesDocumentBeforeRelease: release by an approval;');
+        // [THEN] Before Posting still checks it
+        AssertSalesIsRejected(SalesHeader);
+
+        NewPurchase(PurchaseHeader, "Purchase Document Type"::Invoice, '');
+        SendPurchase(PurchaseHeader);
+        ApproveNext(PurchaseHeader.RecordId());
+        PurchaseHeader.Find();
+        Assert.AreEqual(PurchaseHeader.Status::Released, PurchaseHeader.Status, 'Purchase released');
+        AssertNoCheck('PurchaseDocumentBeforeRelease: release by an approval;');
+        AssertPurchaseIsRejected(PurchaseHeader);
+
+        // [THEN] Two documents approved in one go
+        NewSales(SalesHeader, "Sales Document Type"::Invoice, '');
+        SendSales(SalesHeader);
+        NewSales(SecondHeader, "Sales Document Type"::Invoice, '');
+        SendSales(SecondHeader);
+        ApprovalEntry.SetFilter("Document No.", '%1|%2', SalesHeader."No.", SecondHeader."No.");
+        ApprovalEntry.SetRange("Table ID", Database::"Sales Header");
+        ApprovalEntry.SetRange(Status, ApprovalEntry.Status::Open);
+        ApprovalsMgmt.ApproveApprovalRequests(ApprovalEntry);
+        Commit();
+        AssertNoCheck('SalesDocumentBeforeRelease: release by an approval;SalesDocumentBeforeRelease: release by an approval;');
+
+        // [THEN] A request that is approved at once, because the sender is the approver
+        StartWorkflows(CopyStr(UserId(), 1, 50));
+        NewSales(SalesHeader, "Sales Document Type"::Invoice, '');
+        SendSales(SalesHeader);
+        Assert.AreEqual(SalesHeader.Status::Released, SalesHeader.Status, 'Approved at once');
+        AssertNoCheck('SalesDocumentBeforeRelease: release by an approval;');
+        NewPurchase(PurchaseHeader, "Purchase Document Type"::Invoice, '');
+        SendPurchase(PurchaseHeader);
+        Assert.AreEqual(PurchaseHeader.Status::Released, PurchaseHeader.Status, 'Approved at once');
+        AssertNoCheck('PurchaseDocumentBeforeRelease: release by an approval;');
+
+        // [THEN] The credit limit workflow releases without any approval entry
+        StartWorkflow(WorkflowSetup.SalesInvoiceCreditLimitApprovalWorkflowCode());
+        NewSales(SalesHeader, "Sales Document Type"::Invoice, '');
+        SendSales(SalesHeader);
+        Assert.AreEqual(SalesHeader.Status::Released, SalesHeader.Status, 'Credit limit is not exceeded');
+        AssertNoCheck('SalesDocumentBeforeRelease: release by an approval;');
+        EndWorkflows();
+    end;
+
+    [Test]
+    [HandlerFunctions('HideMessage')]
+    procedure Check463_TheSecondOfTwoApproversReleasesWithoutACheck()
+    var
+        SalesHeader: Record "Sales Header";
+        PurchaseHeader: Record "Purchase Header";
+    begin
+        // [GIVEN] Two approvers
+        StartWorkflows('');
+        NewSales(SalesHeader, "Sales Document Type"::Invoice, '');
+        SendSales(SalesHeader);
+
+        // [THEN] The first approval releases nothing, the second one is left out
+        ApproveNext(SalesHeader.RecordId());
+        SalesHeader.Find();
+        Assert.AreEqual(SalesHeader.Status::"Pending Approval", SalesHeader.Status, 'One of two');
+        AssertNoCheck('');
+        ApproveNext(SalesHeader.RecordId());
+        SalesHeader.Find();
+        Assert.AreEqual(SalesHeader.Status::Released, SalesHeader.Status, 'Two of two');
+        AssertNoCheck('SalesDocumentBeforeRelease: release by an approval;');
+
+        NewPurchase(PurchaseHeader, "Purchase Document Type"::Invoice, '');
+        SendPurchase(PurchaseHeader);
+        ApproveNext(PurchaseHeader.RecordId());
+        AssertNoCheck('');
+        ApproveNext(PurchaseHeader.RecordId());
+        PurchaseHeader.Find();
+        Assert.AreEqual(PurchaseHeader.Status::Released, PurchaseHeader.Status, 'Two of two');
+        AssertNoCheck('PurchaseDocumentBeforeRelease: release by an approval;');
+        EndWorkflows();
+    end;
+
+    [Test]
+    [HandlerFunctions('HideMessage')]
+    procedure Check463_AUsersReleaseOfAPendingDocumentIsChecked()
+    var
+        SalesHeader: Record "Sales Header";
+        PurchaseHeader: Record "Purchase Header";
+        ApprovalEntry: Record "Approval Entry";
+        WebhookEntry: Record "Workflow Webhook Entry";
+    begin
+        // [GIVEN] Documents that wait for an approval, without a restriction on the record
+        StartWorkflows(CheckApprover());
+        NewSales(SalesHeader, "Sales Document Type"::Invoice, '');
+        SendSales(SalesHeader);
+        NewPurchase(PurchaseHeader, "Purchase Document Type"::Invoice, '');
+        SendPurchase(PurchaseHeader);
+        LiftRestriction(SalesHeader.RecordId());
+        LiftRestriction(PurchaseHeader.RecordId());
+
+        // [THEN] A user's release is checked while the approval waits
+        AssertReleaseIsRejected(SalesHeader);
+        Assert.IsFalse(RunPurchase(PurchaseHeader, 1), 'Purchase');
+        Assert.AreEqual('Rejected ' + PurchaseHeader."No.", GetLastErrorText(), 'Purchase');
+
+        // [THEN] Other code with an open change is not an approval while something waits
+        asserterror ReleaseWithUnsavedChange(SalesHeader);
+        AssertUnsavedChanges(GetLastErrorText(), 'SREL');
+
+        // [THEN] A user's release is also checked when nothing waits any more
+        ApprovalEntry.SetRange("Record ID to Approve", SalesHeader.RecordId());
+        ApprovalEntry.ModifyAll(Status, ApprovalEntry.Status::Approved, false);
+        Commit();
+        AssertReleaseIsRejected(SalesHeader);
+
+        // [THEN] A webhook approval that is pending counts as waiting
+        WebhookEntry.Init();
+        WebhookEntry."Workflow Step Instance ID" := CreateGuid();
+        WebhookEntry."Record ID" := SalesHeader.RecordId();
+        WebhookEntry.Response := WebhookEntry.Response::Pending;
+        WebhookEntry.Insert(false);
+        Commit();
+        asserterror ReleaseWithUnsavedChange(SalesHeader);
+        AssertUnsavedChanges(GetLastErrorText(), 'SREL');
+        Assert.AreEqual('', Watcher.Exceptions(), 'No exception so far');
+
+        // [THEN] When it is answered, the release in that transaction is left out
+        WebhookEntry.Response := WebhookEntry.Response::Continue;
+        WebhookEntry.Modify(false);
+        Commit();
+        ReleaseWithUnsavedChange(SalesHeader);
+        AssertNoCheck('SalesDocumentBeforeRelease: release by an approval;');
+        WebhookEntry.Delete(false);
+        EndWorkflows();
+    end;
+
+    [Test]
+    procedure Check463_CopyFromAReleasedDocumentGivesNoEvent()
+    var
+        FromHeader: Record "Sales Header";
+        ToHeader: Record "Sales Header";
+        FromPurchase: Record "Purchase Header";
+        ToPurchase: Record "Purchase Header";
+        CopyDocumentMgt: Codeunit "Copy Document Mgt.";
+    begin
+        // [GIVEN] A released document of each kind, and checks that reject everything
+        ResetEvents();
+        NewSales(FromHeader, "Sales Document Type"::Order, '');
+        Assert.IsTrue(RunSales(FromHeader, 1), GetLastErrorText());
+        NewSales(ToHeader, "Sales Document Type"::Order, '');
+        NewPurchase(FromPurchase, "Purchase Document Type"::Order, '');
+        Assert.IsTrue(RunPurchase(FromPurchase, 1), GetLastErrorText());
+        NewPurchase(ToPurchase, "Purchase Document Type"::Order, '');
+        RejectEverything();
+
+        // [WHEN] Only the lines are copied, so Business Central releases and reopens the new document
+        CopyDocumentMgt.SetProperties(false, false, false, false, false, false, false);
+        CopyDocumentMgt.CopySalesDoc("Sales Document Type From"::Order, FromHeader."No.", ToHeader);
+        CopyDocumentMgt.CopyPurchDoc("Purchase Document Type From"::Order, FromPurchase."No.", ToPurchase);
+        Commit();
+
+        // [THEN] No check runs, the new document is Open, and releasing it is checked
+        AssertNoCheck('');
+        ToHeader.Find();
+        Assert.AreEqual(ToHeader.Status::Open, ToHeader.Status, 'Open again');
+        AssertReleaseIsRejected(ToHeader);
+        ToPurchase.Find();
+        Assert.AreEqual(ToPurchase.Status::Open, ToPurchase.Status, 'Open again');
+        ResetEvents();
+    end;
+
+    [Test]
+    [HandlerFunctions('AnswerYes,HideMessage,PickSalesOrder')]
+    procedure Check463_ALinkedDropShipmentOrderGivesNoRelease()
+    var
+        SalesHeader: Record "Sales Header";
+        SalesLine: Record "Sales Line";
+        PurchaseHeader: Record "Purchase Header";
+        Purchasing: Record Purchasing;
+        LibraryPurchase: Codeunit "Library - Purchase";
+        OtherDate: Boolean;
+        FromPurchase: Boolean;
+        Index: Integer;
+    begin
+        for Index := 0 to 3 do begin
+            OtherDate := Index mod 2 = 1;
+            FromPurchase := Index >= 2;
+            // [GIVEN] A sales order with a linked drop shipment order, on the same or on another posting date
+            ResetEvents();
+            // A customer of its own, because the handler takes the first order of the customer.
+            CheckCustomerNo := '';
+            NewSales(SalesHeader, "Sales Document Type"::Order, '');
+            LibraryPurchase.CreateDropShipmentPurchasingCode(Purchasing);
+            SalesLine.SetRange("Document Type", SalesHeader."Document Type");
+            SalesLine.SetRange("Document No.", SalesHeader."No.");
+            SalesLine.FindFirst();
+            SalesLine.Validate("No.", CreateInventoryItem());
+            SalesLine.Validate(Quantity, 1);
+            SalesLine.Validate("Purchasing Code", Purchasing.Code);
+            SalesLine.Modify(true);
+            LibraryPurchase.CreatePurchHeader(PurchaseHeader, "Purchase Document Type"::Order, LibraryPurchase.CreateVendorNo());
+            PurchaseHeader.Validate("Sell-to Customer No.", SalesHeader."Sell-to Customer No.");
+            PurchaseHeader.Modify(true);
+            Commit();
+            LibraryPurchase.GetDropShipment(PurchaseHeader);
+            PurchaseHeader.Find();
+            if OtherDate then
+                PurchaseHeader.Validate("Posting Date", CalcDate('<+1D>', WorkDate()));
+            PurchaseHeader.Receive := true;
+            PurchaseHeader.Invoice := false;
+            PurchaseHeader.Modify(true);
+            SalesHeader.Find();
+            SalesHeader.Ship := true;
+            SalesHeader.Invoice := false;
+            SalesHeader.Modify(false);
+            NewRejectingPlaybook();
+            NewApprovingPlaybook();
+            NewCheck('SPOST', "Bifrost Event Type ori"::SalesDocumentBeforePosting, 'EVTOK');
+            NewCheck('SREL', "Bifrost Event Type ori"::SalesDocumentBeforeRelease, 'EVTNO');
+            NewCheck('PREL', "Bifrost Event Type ori"::PurchaseDocumentBeforeRelease, 'EVTNO');
+            NewCheck('PPOST', "Bifrost Event Type ori"::PurchaseDocumentBeforePosting, 'EVTOK');
+            Commit();
+
+            // [WHEN] One of the orders is posted [THEN] Only its own Before Posting runs
+            if FromPurchase then
+                Assert.IsTrue(Codeunit.Run(Codeunit::"Purch.-Post", PurchaseHeader), GetLastErrorText())
+            else
+                Assert.IsTrue(Codeunit.Run(Codeunit::"Sales-Post", SalesHeader), GetLastErrorText());
+            Assert.AreEqual(1, CountRuns('SPOST') + CountRuns('PPOST'), 'One Before Posting');
+            Assert.AreEqual(FromPurchase, CountRuns('PPOST') = 1, 'For the order that is posted');
+            Assert.AreEqual(0, CountRuns('SREL') + CountRuns('PREL'), 'Nothing for the linked order');
+        end;
+        ResetEvents();
+    end;
+
+    [Test]
+    [HandlerFunctions('ErrorNotificationHandler')]
+    procedure Check463_AC5_ALanguageModelApprovesRejectsAndDoesNotAnswer()
+    var
+        SalesHeader: Record "Sales Header";
+        Continues: Boolean;
+    begin
+        foreach Continues in BothValues() do begin
+            // [GIVEN] A check that asks a model; the fixture stands in for the model, nothing is called
+            ResetEvents();
+            CreateEnabledPlaybook(Playbook430, 'EVTLLM');
+            Lib.AddStep('EVTLLM', 10, "Playbook Step Type ori"::Check, "Message Type ori"::"Test.Orchestrator.ConditionResponse", '{"step":"model"}', 0, '', 0);
+            Lib.AddSuccessCondition('EVTLLM', 10, 'verdict', 'approve');
+            AddStopStep('EVTLLM', 20, 'The model said no to @_initial.data.no');
+            Lib.SetNextSteps('EVTLLM', 10, 0, 20);
+            NewCheck('SREL', "Bifrost Event Type ori"::SalesDocumentBeforeRelease, 'EVTLLM');
+            if Continues then
+                SetContinueDirect('SREL');
+
+            // [THEN] A yes releases
+            NewSales(SalesHeader, "Sales Document Type"::Invoice, '');
+            Assert.IsTrue(ReleaseWithAnswer(SalesHeader, '{"status":"Success","verdict":"approve"}'), GetLastErrorText());
+
+            // [THEN] A no stops, with both settings
+            NewSales(SalesHeader, "Sales Document Type"::Invoice, '');
+            Assert.IsFalse(ReleaseWithAnswer(SalesHeader, '{"status":"Success","verdict":"reject"}'), 'Rejected');
+            Assert.AreEqual('The model said no to ' + SalesHeader."No.", GetLastErrorText(), 'The text of the author');
+
+            // [THEN] Without an answer the line decides
+            Lib.SetNextSteps('EVTLLM', 10, 0, 0);
+            SetStepType('EVTLLM', 10, "Playbook Step Type ori"::Action);
+            NotificationText := '';
+            SalesHeader.Find();
+            Assert.AreEqual(Continues, ReleaseWithAnswer(SalesHeader, RaiseTok), 'No answer');
+            if Continues then
+                Assert.IsTrue(NotificationText.Contains('Scripted failure'), NotificationText)
+            else
+                Assert.IsTrue(GetLastErrorText().Contains('Scripted failure'), GetLastErrorText());
+        end;
+        Fixture.ResetScript();
+        ResetEvents();
+    end;
+
+    [Test]
+    procedure Check463_TheRequestHasTheValuesOfTheDocument()
+    var
+        SalesHeader: Record "Sales Header";
+        PurchaseHeader: Record "Purchase Header";
+        SalesEvent: Codeunit "Sales Doc. Check Event ori";
+        PurchaseEvent: Codeunit "Purch. Doc. Check Event ori";
+        Definitions: JsonArray;
+        MainRecord: RecordRef;
+        Values: JsonObject;
+        ValuesText: Text;
+    begin
+        // [GIVEN] Documents with changes that are not saved
+        SalesHeader."Document Type" := SalesHeader."Document Type"::Invoice;
+        SalesHeader."No." := 'S1';
+        SalesHeader."Sell-to Customer No." := 'C1';
+        SalesHeader."Due Date" := DMY2Date(17, 6, 2027);
+        PurchaseHeader."Document Type" := PurchaseHeader."Document Type"::"Return Order";
+        PurchaseHeader."No." := 'P1';
+        PurchaseHeader."Buy-from Vendor No." := 'V1';
+        PurchaseHeader."Posting Date" := DMY2Date(1, 2, 2027);
+
+        // [THEN] The values are the ones in memory, dates are ISO, and an empty date is null
+        SalesEvent.GetValues(SalesHeader).WriteTo(ValuesText);
+        Assert.AreEqual('{"documentType":"Invoice","no":"S1","customerNo":"C1","postingDate":null,"documentDate":null,"dueDate":"2027-06-17"}', ValuesText, 'Sales');
+        PurchaseEvent.GetValues(PurchaseHeader).WriteTo(ValuesText);
+        Assert.AreEqual('{"documentType":"Return Order","no":"P1","vendorNo":"V1","postingDate":"2027-02-01","documentDate":null,"dueDate":null}', ValuesText, 'Purchase');
+
+        // [THEN] Every value is declared, and the preview has an example
+        SalesEvent.GetValueDefinitions('', Definitions);
+        Assert.AreEqual(6, Definitions.Count(), 'Sales definitions');
+        Clear(Definitions);
+        PurchaseEvent.GetValueDefinitions('', Definitions);
+        Assert.AreEqual(6, Definitions.Count(), 'Purchase definitions');
+        NewSales(SalesHeader, "Sales Document Type"::Invoice, '');
+        Assert.IsTrue(SalesEvent.GetSample('', MainRecord, Values), 'Example');
+        Assert.AreEqual(Database::"Sales Header", MainRecord.Number(), 'Table');
+    end;
+
+    [Test]
+    procedure Check463_TextsInBothLanguages()
+    var
+        Line: Record "Playbook Event ori";
+        EffectFixture: Codeunit "Effect Contract Fixture ori";
+        PreviousLanguageId: Integer;
+    begin
+        ResetEvents();
+        NewApprovingPlaybook();
+        Commit();
+        PreviousLanguageId := GlobalLanguage();
+        Line.Code := 'CHK';
+        Line."Event Type" := "Bifrost Event Type ori"::PurchaseDocumentBeforePosting;
+        Line."Playbook Code" := 'EVTOK';
+        GlobalLanguage(1033);
+        Assert.AreEqual('Purchase Document: Before Posting', Format(Line."Event Type"), 'en-US caption');
+        asserterror Line.Validate(Enabled, true);
+        Assert.AreEqual('This event checks a document before it is released or posted, so the playbook must run at once. Select Sync on line CHK.', GetLastErrorText(), 'en-US');
+        GlobalLanguage(1039);
+        Assert.AreEqual('Innkaupaskjal: fyrir bókun', Format(Line."Event Type"), 'is-IS caption');
+        asserterror Line.Validate(Enabled, true);
+        Assert.AreEqual('Þessi atburður athugar skjal áður en það er gefið út eða bókað og því þarf keðjan að keyra strax. Veldu Strax á línu CHK.', GetLastErrorText(), 'is-IS');
+
+        EffectFixture.Configure('{"effect":"write"}', true);
+        AddWritingStep('EVTOK');
+        Line."Run Mode" := Line."Run Mode"::Sync;
+        GlobalLanguage(1033);
+        asserterror Line.Validate(Enabled, true);
+        Assert.AreEqual('Step 20 of the playbook EVTOK can change data or send something (Test.Effect.Contract). A check before a release or a posting may only read.', GetLastErrorText(), 'en-US');
+        GlobalLanguage(1039);
+        asserterror Line.Validate(Enabled, true);
+        Assert.AreEqual('Skref 20 í keðjunni EVTOK getur breytt gögnum eða sent eitthvað (Test.Effect.Contract). Athugun fyrir útgáfu eða bókun má aðeins lesa.', GetLastErrorText(), 'is-IS');
+        GlobalLanguage(PreviousLanguageId);
+        EffectFixture.Configure('', false);
+        ResetEvents();
+    end;
+
+    local procedure CheckEvents() EventTypes: List of [Enum "Bifrost Event Type ori"]
+    begin
+        EventTypes.Add("Bifrost Event Type ori"::SalesDocumentBeforeRelease);
+        EventTypes.Add("Bifrost Event Type ori"::SalesDocumentBeforePosting);
+        EventTypes.Add("Bifrost Event Type ori"::PurchaseDocumentBeforeRelease);
+        EventTypes.Add("Bifrost Event Type ori"::PurchaseDocumentBeforePosting);
+    end;
+
+    local procedure SalesTypes() DocumentTypes: List of [Enum "Sales Document Type"]
+    begin
+        DocumentTypes.Add("Sales Document Type"::Order);
+        DocumentTypes.Add("Sales Document Type"::Invoice);
+        DocumentTypes.Add("Sales Document Type"::"Credit Memo");
+        DocumentTypes.Add("Sales Document Type"::"Return Order");
+    end;
+
+    local procedure PurchaseTypes() DocumentTypes: List of [Enum "Purchase Document Type"]
+    begin
+        DocumentTypes.Add("Purchase Document Type"::Order);
+        DocumentTypes.Add("Purchase Document Type"::Invoice);
+        DocumentTypes.Add("Purchase Document Type"::"Credit Memo");
+        DocumentTypes.Add("Purchase Document Type"::"Return Order");
+    end;
+
+    /// <summary>One active step that is always skipped, so the run is completed and sends no message.</summary>
+    local procedure NewApprovingPlaybook()
+    var
+        Playbook: Record "Playbook ori";
+    begin
+        CreateEnabledPlaybook(Playbook, 'EVTOK');
+        AddStopStep('EVTOK', 10, 'Never');
+        Lib.AddCondition('EVTOK', 10, "Playbook Cond. Type ori"::Start, 10000, '_initial.noSuchValue', "Playbook Cond. Operator ori"::Exists, '');
+    end;
+
+    local procedure NewRejectingPlaybook()
+    begin
+        NewStopPlaybook('EVTNO', 'Rejected @_initial.data.no');
+    end;
+
+    /// <summary>A line with the defaults of its event, as the page makes it.</summary>
+    local procedure NewCheck(LineCode: Code[20]; EventType: Enum "Bifrost Event Type ori"; PlaybookCode: Code[20])
+    var
+        Line: Record "Playbook Event ori";
+    begin
+        Line.Code := LineCode;
+        Line.Validate("Event Type", EventType);
+        Line."Playbook Code" := PlaybookCode;
+        Line.Insert(true);
+        Enable(LineCode);
+    end;
+
+    /// <summary>Two lines for each event: one approves everything, and one rejects the reference REJECT.</summary>
+    local procedure PrepareChecks()
+    begin
+        ResetEvents();
+        NewApprovingPlaybook();
+        NewRejectingPlaybook();
+        NewCheckPair('SREL', "Bifrost Event Type ori"::SalesDocumentBeforeRelease);
+        NewCheckPair('SPOST', "Bifrost Event Type ori"::SalesDocumentBeforePosting);
+        NewCheckPair('PREL', "Bifrost Event Type ori"::PurchaseDocumentBeforeRelease);
+        NewCheckPair('PPOST', "Bifrost Event Type ori"::PurchaseDocumentBeforePosting);
+        Commit();
+    end;
+
+    local procedure NewCheckPair(LineCode: Code[20]; EventType: Enum "Bifrost Event Type ori")
+    var
+        RejectCode: Code[20];
+    begin
+        RejectCode := CopyStr(LineCode + 'NO', 1, MaxStrLen(RejectCode));
+        NewCheck(LineCode, EventType, 'EVTOK');
+        NewCheck(RejectCode, EventType, 'EVTNO');
+        SetView(RejectCode, 'WHERE(Your Reference=CONST(REJECT))');
+    end;
+
+    /// <summary>A line for each event that rejects every document, so an action that succeeds was not checked.</summary>
+    local procedure RejectEverything()
+    begin
+        ResetEvents();
+        NewRejectingPlaybook();
+        NewCheck('SREL', "Bifrost Event Type ori"::SalesDocumentBeforeRelease, 'EVTNO');
+        NewCheck('SPOST', "Bifrost Event Type ori"::SalesDocumentBeforePosting, 'EVTNO');
+        NewCheck('PREL', "Bifrost Event Type ori"::PurchaseDocumentBeforeRelease, 'EVTNO');
+        NewCheck('PPOST', "Bifrost Event Type ori"::PurchaseDocumentBeforePosting, 'EVTNO');
+        Watcher.ClearExceptions();
+        Commit();
+    end;
+
+    local procedure AssertRefused(PlaybookCode: Code[20]; StepNo: Integer; Part: Text)
+    begin
+        // Saved first, because the refusal rolls back.
+        Commit();
+        asserterror Enable('SREL');
+        Assert.IsTrue(GetLastErrorText().StartsWith(StrSubstNo('Step %1 of the playbook %2 ', StepNo, PlaybookCode)), GetLastErrorText());
+        Assert.IsTrue(GetLastErrorText().Contains(Part), GetLastErrorText());
+    end;
+
+    local procedure AssertChildRefused(Template: Text; Part: Text)
+    var
+        Step: Record "Playbook Step ori";
+    begin
+        Step.Get('EVTPAR', 30);
+        Clear(Step."Request Template");
+        if Template <> '' then
+            Step.SetRequestTemplate(Template);
+        Step.Modify(false);
+        Commit();
+        AssertRefused('EVTPAR', 30, Part);
+    end;
+
+    local procedure AddWritingStep(PlaybookCode: Code[20])
+    begin
+        Lib.AddStep(PlaybookCode, 20, "Playbook Step Type ori"::Action, "Message Type ori"::"Test.Effect.Contract", '', 0, '', 0);
+        Commit();
+    end;
+
+    local procedure SetStepType(PlaybookCode: Code[20]; StepNo: Integer; StepType: Enum "Playbook Step Type ori")
+    var
+        Step: Record "Playbook Step ori";
+    begin
+        Step.Get(PlaybookCode, StepNo);
+        Step."Step Type" := StepType;
+        Step.Modify(false);
+    end;
+
+    local procedure ReleaseWithAnswer(var SalesHeader: Record "Sales Header"; Answer: Text): Boolean
+    var
+        Answers: List of [Text];
+    begin
+        Answers.Add(Answer);
+        Fixture.Script('model', Answers);
+        Commit();
+        exit(Codeunit.Run(Codeunit::"Sales Manual Release", SalesHeader));
+    end;
+
+    local procedure CountPlaybookRuns(PlaybookCode: Code[20]): Integer
+    var
+        Instance: Record "Playbook Instance ori";
+    begin
+        Instance.SetRange("Playbook Code", PlaybookCode);
+        exit(Instance.Count());
+    end;
+
+    /// <summary>Route 1 releases, 2 posts and 3 posts as the job queue does.</summary>
+    local procedure RunSales(var SalesHeader: Record "Sales Header"; Route: Integer): Boolean
+    var
+        JobQueueEntry: Record "Job Queue Entry";
+    begin
+        Commit();
+        ClearLastError();
+        case Route of
+            1:
+                exit(Codeunit.Run(Codeunit::"Sales Manual Release", SalesHeader));
+            2:
+                exit(Codeunit.Run(Codeunit::"Sales-Post", SalesHeader));
+        end;
+        NewPostingJob(JobQueueEntry, Codeunit::"Sales Post via Job Queue", SalesHeader.RecordId());
+        exit(Codeunit.Run(Codeunit::"Sales Post via Job Queue", JobQueueEntry));
+    end;
+
+    local procedure RunPurchase(var PurchaseHeader: Record "Purchase Header"; Route: Integer): Boolean
+    var
+        JobQueueEntry: Record "Job Queue Entry";
+    begin
+        Commit();
+        ClearLastError();
+        case Route of
+            1:
+                exit(Codeunit.Run(Codeunit::"Purchase Manual Release", PurchaseHeader));
+            2:
+                exit(Codeunit.Run(Codeunit::"Purch.-Post", PurchaseHeader));
+        end;
+        NewPostingJob(JobQueueEntry, Codeunit::"Purchase Post via Job Queue", PurchaseHeader.RecordId());
+        exit(Codeunit.Run(Codeunit::"Purchase Post via Job Queue", JobQueueEntry));
+    end;
+
+    local procedure NewPostingJob(var JobQueueEntry: Record "Job Queue Entry"; CodeunitId: Integer; DocumentId: RecordId)
+    begin
+        JobQueueEntry.Init();
+        JobQueueEntry.ID := CreateGuid();
+        JobQueueEntry."Object Type to Run" := JobQueueEntry."Object Type to Run"::Codeunit;
+        JobQueueEntry."Object ID to Run" := CodeunitId;
+        JobQueueEntry."Record ID to Process" := DocumentId;
+        JobQueueEntry.Status := JobQueueEntry.Status::"On Hold";
+        JobQueueEntry."User Session ID" := SessionId();
+        JobQueueEntry.Insert(false);
+        Commit();
+    end;
+
+    /// <summary>Every field of the document, and the last number of each series that a posting would use.</summary>
+    local procedure SalesState(SalesHeader: Record "Sales Header"): Text
+    var
+        MainRecord: RecordRef;
+    begin
+        MainRecord.GetTable(SalesHeader);
+        exit(DocumentState(MainRecord) + LastNumbers(SalesHeader."Posting No. Series", SalesHeader."Shipping No. Series", SalesHeader."Return Receipt No. Series"));
+    end;
+
+    local procedure PurchaseState(PurchaseHeader: Record "Purchase Header"): Text
+    var
+        MainRecord: RecordRef;
+    begin
+        MainRecord.GetTable(PurchaseHeader);
+        exit(DocumentState(MainRecord) + LastNumbers(PurchaseHeader."Posting No. Series", PurchaseHeader."Receiving No. Series", PurchaseHeader."Return Shipment No. Series"));
+    end;
+
+    local procedure DocumentState(MainRecord: RecordRef) Result: Text
+    var
+        FldRef: FieldRef;
+        Index: Integer;
+    begin
+        for Index := 1 to MainRecord.FieldCount() do begin
+            FldRef := MainRecord.FieldIndex(Index);
+            if (FldRef.Class() = FieldClass::Normal) and (FldRef.Type() <> FieldType::Blob) then
+                // The background posting itself writes the state of its job on the document.
+                if not FldRef.Name().StartsWith('Job Queue') and (FldRef.Number() < 2000000000) then
+                    Result += FldRef.Name() + '=' + Format(FldRef.Value(), 0, 9) + ';';
+        end;
+    end;
+
+    local procedure LastNumbers(FirstSeries: Code[20]; SecondSeries: Code[20]; ThirdSeries: Code[20]) Result: Text
+    var
+        NoSeries: Codeunit "No. Series";
+        SeriesCode: Code[20];
+        SeriesCodes: List of [Code[20]];
+    begin
+        SeriesCodes.Add(FirstSeries);
+        SeriesCodes.Add(SecondSeries);
+        SeriesCodes.Add(ThirdSeries);
+        foreach SeriesCode in SeriesCodes do
+            if SeriesCode <> '' then
+                Result += SeriesCode + ':' + NoSeries.GetLastNoUsed(SeriesCode) + ';';
+    end;
+
+    local procedure NewSales(var SalesHeader: Record "Sales Header"; DocumentType: Enum "Sales Document Type"; Reference: Text[35])
+    var
+        SalesLine: Record "Sales Line";
+        LibrarySales: Codeunit "Library - Sales";
+    begin
+        if CheckCustomerNo = '' then
+            CheckCustomerNo := LibrarySales.CreateCustomerNo();
+        Clear(SalesHeader);
+        LibrarySales.CreateSalesHeader(SalesHeader, DocumentType, CheckCustomerNo);
+        LibrarySales.CreateSalesLine(SalesLine, SalesHeader, SalesLine.Type::Item, ServiceItemNo(), 1);
+        SalesLine.Validate("Unit Price", 100);
+        SalesLine.Modify(true);
+        SalesHeader.Find();
+        SalesHeader."Your Reference" := Reference;
+        SalesHeader.Ship := true;
+        SalesHeader.Receive := true;
+        SalesHeader.Invoice := true;
+        SalesHeader.Modify(false);
+        Commit();
+    end;
+
+    local procedure NewPurchase(var PurchaseHeader: Record "Purchase Header"; DocumentType: Enum "Purchase Document Type"; Reference: Text[35])
+    var
+        PurchaseLine: Record "Purchase Line";
+        LibraryPurchase: Codeunit "Library - Purchase";
+    begin
+        if CheckVendorNo = '' then
+            CheckVendorNo := LibraryPurchase.CreateVendorNo();
+        Clear(PurchaseHeader);
+        LibraryPurchase.CreatePurchHeader(PurchaseHeader, DocumentType, CheckVendorNo);
+        LibraryPurchase.CreatePurchaseLine(PurchaseLine, PurchaseHeader, PurchaseLine.Type::Item, ServiceItemNo(), 1);
+        PurchaseLine.Validate("Direct Unit Cost", 50);
+        PurchaseLine.Modify(true);
+        PurchaseHeader.Find();
+        PurchaseHeader."Your Reference" := Reference;
+        PurchaseHeader."Vendor Invoice No." := PurchaseHeader."No.";
+        PurchaseHeader."Vendor Cr. Memo No." := PurchaseHeader."No.";
+        PurchaseHeader.Receive := true;
+        PurchaseHeader.Ship := true;
+        PurchaseHeader.Invoice := true;
+        PurchaseHeader.Modify(false);
+        Commit();
+    end;
+
+    local procedure ServiceItemNo(): Code[20]
+    var
+        Item: Record Item;
+        LibraryInventory: Codeunit "Library - Inventory";
+    begin
+        if CheckItemNo = '' then begin
+            LibraryInventory.CreateItem(Item);
+            Item.Validate(Type, Item.Type::"Non-Inventory");
+            Item.Modify(true);
+            CheckItemNo := Item."No.";
+        end;
+        exit(CheckItemNo);
+    end;
+
+    local procedure CreateInventoryItem(): Code[20]
+    var
+        Item: Record Item;
+        LibraryInventory: Codeunit "Library - Inventory";
+    begin
+        LibraryInventory.CreateItem(Item);
+        exit(Item."No.");
+    end;
+
+    local procedure NewPostedSalesInvoice(var Invoice: Record "Sales Invoice Header")
+    var
+        SalesHeader: Record "Sales Header";
+        LibrarySales: Codeunit "Library - Sales";
+    begin
+        ResetEvents();
+        NewSales(SalesHeader, "Sales Document Type"::Invoice, '');
+        Invoice.Get(LibrarySales.PostSalesDocument(SalesHeader, true, true));
+        Commit();
+    end;
+
+    local procedure NewPostedPurchaseInvoice(var Invoice: Record "Purch. Inv. Header")
+    var
+        PurchaseHeader: Record "Purchase Header";
+        LibraryPurchase: Codeunit "Library - Purchase";
+    begin
+        ResetEvents();
+        NewPurchase(PurchaseHeader, "Purchase Document Type"::Invoice, '');
+        Invoice.Get(LibraryPurchase.PostPurchaseDocument(PurchaseHeader, true, true));
+        Commit();
+    end;
+
+    /// <summary>With Date Order Business Central commits before it posts a corrective credit memo, otherwise it does not.</summary>
+    local procedure SetDateOrder(DateOrder: Boolean)
+    var
+        SalesSetup: Record "Sales & Receivables Setup";
+        PurchaseSetup: Record "Purchases & Payables Setup";
+        NoSeries: Record "No. Series";
+    begin
+        SalesSetup.Get();
+        NoSeries.Get(SalesSetup."Posted Credit Memo Nos.");
+        NoSeries."Date Order" := DateOrder;
+        NoSeries.Modify(false);
+        PurchaseSetup.Get();
+        NoSeries.Get(PurchaseSetup."Posted Credit Memo Nos.");
+        NoSeries."Date Order" := DateOrder;
+        NoSeries.Modify(false);
+        Commit();
+    end;
+
+    local procedure AssertSalesIsRejected(var SalesHeader: Record "Sales Header")
+    begin
+        SalesHeader.Invoice := true;
+        Assert.IsFalse(RunSales(SalesHeader, 2), 'The posting is checked');
+        Assert.AreEqual('Rejected ' + SalesHeader."No.", GetLastErrorText(), 'The text of the author');
+        Watcher.ClearExceptions();
+        ClearRuns();
+    end;
+
+    local procedure AssertPurchaseIsRejected(var PurchaseHeader: Record "Purchase Header")
+    begin
+        PurchaseHeader.Invoice := true;
+        Assert.IsFalse(RunPurchase(PurchaseHeader, 2), 'The posting is checked');
+        Assert.AreEqual('Rejected ' + PurchaseHeader."No.", GetLastErrorText(), 'The text of the author');
+        Watcher.ClearExceptions();
+        ClearRuns();
+    end;
+
+    local procedure AssertReleaseIsRejected(var SalesHeader: Record "Sales Header")
+    begin
+        Assert.IsFalse(RunSales(SalesHeader, 1), 'The release is checked');
+        Assert.AreEqual('Rejected ' + SalesHeader."No.", GetLastErrorText(), 'The text of the author');
+        ClearRuns();
+    end;
+
+    /// <summary>No check ran since the last call, and telemetry had exactly these exceptions.</summary>
+    local procedure AssertNoCheck(ExpectedExceptions: Text)
+    begin
+        Assert.AreEqual(0, CountPlaybookRuns('EVTNO'), 'No check ran');
+        Assert.AreEqual(ExpectedExceptions, Watcher.Exceptions(), 'Telemetry names the event and the exception');
+        Watcher.ClearExceptions();
+    end;
+
+    local procedure ClearRuns()
+    var
+        Instance: Record "Playbook Instance ori";
+    begin
+        Instance.SetFilter("Playbook Code", 'EVT*');
+        Instance.DeleteAll(true);
+        Commit();
+    end;
+
+    local procedure AssertUnsavedChanges(MessageText: Text; LineCode: Text)
+    begin
+        Assert.IsTrue(MessageText.Contains(LineCode), 'Names the line: ' + MessageText);
+        Assert.IsTrue(MessageText.Contains('There is a change that is not saved yet.'), 'Gives the reason: ' + MessageText);
+    end;
+
+    local procedure InsertUnsavedCustomer()
+    var
+        Customer: Record Customer;
+    begin
+        Customer.Init();
+        Customer."No." := 'EVT462';
+        Customer.Insert(false);
+    end;
+
+    local procedure ReleaseWithUnsavedChange(var SalesHeader: Record "Sales Header")
+    var
+        ApprovalEntry: Record "Approval Entry";
+        ReleaseSalesDocument: Codeunit "Release Sales Document";
+    begin
+        // The same kind of change as an approval makes; it is not saved when the release starts.
+        ApprovalEntry.SetRange("Record ID to Approve", SalesHeader.RecordId());
+        ApprovalEntry.FindFirst();
+        ApprovalEntry.Modify(false);
+        ReleaseSalesDocument.Run(SalesHeader);
+    end;
+
+    local procedure CheckApprover(): Code[50]
+    begin
+        exit('EVT463A');
+    end;
+
+    /// <summary>Approval workflows for sales and purchase invoices. An empty approver gives two approvers, one after the other.</summary>
+    local procedure StartWorkflows(Approver: Code[50])
+    var
+        Workflow: Record Workflow;
+        WorkflowSetup: Codeunit "Workflow Setup";
+        LibraryWorkflow: Codeunit "Library - Workflow";
+        TemplateCode: Code[17];
+        TemplateCodes: List of [Code[17]];
+    begin
+        RejectEverything();
+        AddApprover(CheckApprover());
+        AddApprover('EVT463B');
+        AddApprover(CopyStr(UserId(), 1, 50));
+        LibraryWorkflow.DisableAllWorkflows();
+        TemplateCodes.Add(WorkflowSetup.SalesInvoiceApprovalWorkflowCode());
+        TemplateCodes.Add(WorkflowSetup.PurchaseInvoiceApprovalWorkflowCode());
+        foreach TemplateCode in TemplateCodes do begin
+            Clear(Workflow);
+            LibraryWorkflow.CopyWorkflowTemplate(Workflow, TemplateCode);
+            if Approver = '' then
+                LibraryWorkflow.SetWorkflowGroupApprover(Workflow.Code, TwoApprovers())
+            else
+                LibraryWorkflow.SetWorkflowSpecificApprover(Workflow.Code, Approver);
+            LibraryWorkflow.EnableWorkflow(Workflow);
+        end;
+        Commit();
+    end;
+
+    local procedure StartWorkflow(TemplateCode: Code[17])
+    var
+        Workflow: Record Workflow;
+        LibraryWorkflow: Codeunit "Library - Workflow";
+    begin
+        LibraryWorkflow.DisableAllWorkflows();
+        LibraryWorkflow.CopyWorkflowTemplate(Workflow, TemplateCode);
+        LibraryWorkflow.EnableWorkflow(Workflow);
+        Commit();
+    end;
+
+    local procedure EndWorkflows()
+    var
+        UserSetup: Record "User Setup";
+        LibraryWorkflow: Codeunit "Library - Workflow";
+    begin
+        LibraryWorkflow.DisableAllWorkflows();
+        if UserSetup.Get(UserId()) then begin
+            UserSetup."Approval Administrator" := false;
+            UserSetup.Modify(false);
+        end;
+        UserSetup.SetFilter("User ID", 'EVT463*');
+        UserSetup.DeleteAll(false);
+        ResetEvents();
+    end;
+
+    local procedure AddApprover(ApproverId: Code[50])
+    var
+        UserSetup: Record "User Setup";
+    begin
+        if not UserSetup.Get(ApproverId) then begin
+            UserSetup.Init();
+            UserSetup."User ID" := ApproverId;
+            UserSetup.Insert(false);
+        end;
+        // The test user approves for the others.
+        UserSetup."Approval Administrator" := ApproverId = UserId();
+        UserSetup.Modify(false);
+    end;
+
+    local procedure TwoApprovers(): Code[20]
+    var
+        UserGroup: Record "Workflow User Group";
+        Member: Record "Workflow User Group Member";
+        ApproverId: Text;
+    begin
+        if UserGroup.Get('EVT463') then
+            exit(UserGroup.Code);
+        UserGroup.Code := 'EVT463';
+        UserGroup.Insert(false);
+        foreach ApproverId in 'EVT463A,EVT463B'.Split(',') do begin
+            Member.Init();
+            Member."Workflow User Group Code" := UserGroup.Code;
+            Member."User Name" := CopyStr(ApproverId, 1, MaxStrLen(Member."User Name"));
+            Member."Sequence No." += 1;
+            Member.Insert(false);
+        end;
+        exit(UserGroup.Code);
+    end;
+
+    local procedure SendSales(var SalesHeader: Record "Sales Header")
+    var
+        ApprovalsMgmt: Codeunit "Approvals Mgmt.";
+    begin
+        Watcher.ClearExceptions();
+        ApprovalsMgmt.OnSendSalesDocForApproval(SalesHeader);
+        Commit();
+        SalesHeader.Find();
+    end;
+
+    local procedure SendPurchase(var PurchaseHeader: Record "Purchase Header")
+    var
+        ApprovalsMgmt: Codeunit "Approvals Mgmt.";
+    begin
+        Watcher.ClearExceptions();
+        ApprovalsMgmt.OnSendPurchaseDocForApproval(PurchaseHeader);
+        Commit();
+        PurchaseHeader.Find();
+    end;
+
+    local procedure ApproveNext(DocumentId: RecordId)
+    var
+        ApprovalEntry: Record "Approval Entry";
+        ApprovalsMgmt: Codeunit "Approvals Mgmt.";
+    begin
+        ApprovalEntry.SetRange("Record ID to Approve", DocumentId);
+        ApprovalEntry.SetRange(Status, ApprovalEntry.Status::Open);
+        ApprovalEntry.FindFirst();
+        ApprovalEntry.SetRange("Entry No.", ApprovalEntry."Entry No.");
+        ApprovalsMgmt.ApproveApprovalRequests(ApprovalEntry);
+        Commit();
+    end;
+
+    local procedure LiftRestriction(DocumentId: RecordId)
+    var
+        RestrictedRecord: Record "Restricted Record";
+    begin
+        RestrictedRecord.SetRange("Record ID", DocumentId);
+        RestrictedRecord.DeleteAll(false);
+        Commit();
+    end;
+
+    procedure ChangeChildDuring(PlaybookCode: Code[20])
+    begin
+        ChangeChildIn := PlaybookCode;
+    end;
+
+    [EventSubscriber(ObjectType::Codeunit, Codeunit::"Playbook Runner ori", OnAfterInstanceSaved, '', false, false)]
+    local procedure ChangeChild(PlaybookCode: Code[20])
+    begin
+        if (ChangeChildIn = '') or (PlaybookCode <> ChangeChildIn) then
+            exit;
+        ChangeChildIn := '';
+        AddWritingStep('EVTKID');
+    end;
+
+    procedure ClearExceptions()
+    begin
+        ExceptionTexts := '';
+    end;
+
+    procedure Exceptions(): Text
+    begin
+        exit(ExceptionTexts);
+    end;
+
+    [EventSubscriber(ObjectType::Codeunit, Codeunit::"Playbook Event Listener ori", OnAfterException, '', false, false)]
+    local procedure KeepException(Dimensions: Dictionary of [Text, Text])
+    begin
+        // Nothing about the document may be in telemetry.
+        Assert.AreEqual(3, Dimensions.Count(), 'Category, event and exception only');
+        ExceptionTexts += Dimensions.Get('event') + ': ' + Dimensions.Get('exception') + ';';
+    end;
+
+    procedure SetFailPosting(NewFailPosting: Boolean)
+    begin
+        FailPosting := NewFailPosting;
+    end;
+
+    procedure CountMarks()
+    begin
+        SeenPostings := 0;
+        SeenMarks := 0;
+    end;
+
+    procedure PostingsSeen(): Integer
+    begin
+        exit(SeenPostings);
+    end;
+
+    procedure MarksSeen(): Integer
+    begin
+        exit(SeenMarks);
+    end;
+
+    [EventSubscriber(ObjectType::Codeunit, Codeunit::"Sales-Post", OnBeforePostCommitSalesDoc, '', false, false)]
+    local procedure LookAtSalesPosting(var SalesHeader: Record "Sales Header")
+    var
+        Marks: Codeunit "Doc. Check Mark ori";
+    begin
+        if FailPosting then
+            Error('Simulated failure');
+        SeenPostings += 1;
+        if Marks.TakeCorrective(SalesHeader) or Marks.TakeInPosting(SalesHeader) then
+            SeenMarks += 1;
+    end;
+
+    [EventSubscriber(ObjectType::Codeunit, Codeunit::"Purch.-Post", OnBeforePostCommitPurchaseDoc, '', false, false)]
+    local procedure LookAtPurchasePosting(var PurchaseHeader: Record "Purchase Header")
+    var
+        Marks: Codeunit "Doc. Check Mark ori";
+    begin
+        if FailPosting then
+            Error('Simulated failure');
+        SeenPostings += 1;
+        if Marks.TakeCorrective(PurchaseHeader) or Marks.TakeInPosting(PurchaseHeader) then
+            SeenMarks += 1;
+    end;
+
+    [ConfirmHandler]
+    procedure AnswerYes(Question: Text[1024]; var Reply: Boolean)
+    begin
+        Reply := true;
+    end;
+
+    [MessageHandler]
+    procedure HideMessage(MessageText: Text[1024])
+    begin
+    end;
+
+    [PageHandler]
+    procedure KeepErrorMessages(var ErrorMessages: TestPage "Error Messages")
+    begin
+        if ErrorMessages.First() then
+            repeat
+                ShownErrors += ErrorMessages.Description.Value() + ';';
+            until not ErrorMessages.Next();
+    end;
+
+    [ModalPageHandler]
+    procedure PickSalesOrder(var SalesList: TestPage "Sales List")
+    begin
+        SalesList.OK().Invoke();
     end;
 
     [Test]

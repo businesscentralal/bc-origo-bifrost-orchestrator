@@ -21,6 +21,7 @@ codeunit 10035503 "Playbook Event Listener ori"
     var
         CategoryTok: Label 'Bifrost Orchestrator events', Locked = true;
         SkippedTok: Label 'A playbook event line did not run or did not complete: %1', Locked = true;
+        ExceptionTok: Label 'The event %1 was left out: %2', Locked = true;
         DescriptionTok: Label '%1: %2', Locked = true;
         NoAnswerErr: Label 'The check %1 (%2) could not be done, so the action was stopped. Reason: %3', Comment = '%1 = line code, %2 = line description, %3 = reason|is-IS=Ekki tókst að framkvæma athugunina %1 (%2) og því var aðgerðin stöðvuð. Ástæða: %3';
         NoAnswerShortErr: Label 'The check %1 could not be done, so the action was stopped. Reason: %2', Comment = '%1 = line code, %2 = reason|is-IS=Ekki tókst að framkvæma athugunina %1 og því var aðgerðin stöðvuð. Ástæða: %2';
@@ -39,6 +40,7 @@ codeunit 10035503 "Playbook Event Listener ori"
     var
         Line: Record "Playbook Event ori";
         TempLine: Record "Playbook Event ori" temporary;
+        EventMgt: Codeunit "Playbook Event Mgt ori";
         SyncLines: List of [Code[20]];
         AsyncLines: List of [Code[20]];
         LimitLines: List of [Code[20]];
@@ -62,7 +64,8 @@ codeunit 10035503 "Playbook Event Listener ori"
         // Everything that only reads is done for all lines before anything is written or run.
         if TempLine.FindSet() then
             repeat
-                if TempLine."Run Mode" = TempLine."Run Mode"::Sync then
+                // A check of a document that a stored line would run in the background is still made at once (#463).
+                if (TempLine."Run Mode" = TempLine."Run Mode"::Sync) or EventMgt.IsDocumentCheck(EventType) then
                     PrepareSync(TempLine, MainRecord, Values, SyncLines, AsyncLines, LimitLines, Requests, StopTexts, SyncErrors)
                 else
                     PrepareAsync(TempLine, MainRecord, Values, AsyncLines, LimitLines, Requests);
@@ -85,6 +88,31 @@ codeunit 10035503 "Playbook Event Listener ori"
                 Handled := true;
         end;
         NotifyErrors(TempLine, SyncErrors);
+    end;
+
+    /// <summary>Lets the source of an event leave out all work when no line is turned on for it.</summary>
+    procedure HasEnabledLine(EventType: Enum "Bifrost Event Type ori"): Boolean
+    var
+        Line: Record "Playbook Event ori";
+    begin
+        Line.SetCurrentKey("Event Type", Enabled);
+        Line.SetRange("Event Type", EventType);
+        Line.SetRange(Enabled, true);
+        exit(not Line.IsEmpty());
+    end;
+
+    /// <summary>Tells telemetry that a document was not checked because of an exception (#463). Names the event and the exception only.</summary>
+    procedure LogException(EventType: Enum "Bifrost Event Type ori"; ExceptionName: Text)
+    var
+        Dimensions: Dictionary of [Text, Text];
+        EventName: Text;
+    begin
+        EventName := EventType.Names().Get(EventType.Ordinals().IndexOf(EventType.AsInteger()));
+        Dimensions.Add('Category', CategoryTok);
+        Dimensions.Add('event', EventName);
+        Dimensions.Add('exception', ExceptionName);
+        Session.LogMessage('ORI-ORC-EVT2', StrSubstNo(ExceptionTok, EventName, ExceptionName), Verbosity::Normal, DataClassification::SystemMetadata, TelemetryScope::ExtensionPublisher, Dimensions);
+        OnAfterException(Dimensions);
     end;
 
     /// <summary>A preview runs codeunit 19 itself, so a user who may not execute it is not in one; the event must not stop that user.</summary>
@@ -140,6 +168,7 @@ codeunit 10035503 "Playbook Event Listener ori"
     local procedure PrepareSync(Line: Record "Playbook Event ori"; MainRecord: RecordRef; Values: JsonObject; var SyncLines: List of [Code[20]]; var AsyncLines: List of [Code[20]]; var LimitLines: List of [Code[20]]; var Requests: Dictionary of [Code[20], Text]; var StopTexts: Dictionary of [Code[20], Text]; var SyncErrors: Dictionary of [Code[20], Text])
     var
         Check: Codeunit "Playbook Event Check ori";
+        EventMgt: Codeunit "Playbook Event Mgt ori";
         Request: Text;
         ReasonCode: Text;
         ReasonText: Text;
@@ -189,7 +218,8 @@ codeunit 10035503 "Playbook Event Listener ori"
             end;
         end;
         if not CanRunAtOnce then begin
-            if MustStop then begin
+            // A check that runs after the release or the posting cannot stop it, so it is never queued (#463).
+            if MustStop or EventMgt.IsDocumentCheck(Line."Event Type") then begin
                 NoAnswer(Line, ReasonCode, ReasonText, StopTexts, SyncErrors);
                 exit;
             end;
@@ -284,6 +314,8 @@ codeunit 10035503 "Playbook Event Listener ori"
     var
         Instance: Record "Playbook Instance ori";
         SyncRun: Codeunit "Playbook Event Sync ori";
+        EventMgt: Codeunit "Playbook Event Mgt ori";
+        ReadScope: Codeunit "Playbook Read Scope ori";
         InstanceId: Guid;
         ReasonCode: Text;
         Reason: Text;
@@ -292,6 +324,8 @@ codeunit 10035503 "Playbook Event Listener ori"
     begin
         SyncRun.SetRun(Line."Playbook Code", Line.Code, Request);
         SyncRun.SetAtOnce();
+        if EventMgt.IsDocumentCheck(Line."Event Type") then
+            BindSubscription(ReadScope);
         ClearLastError();
         if not SyncRun.Run() then begin
             ReasonCode := 'run failed: ' + GetLastErrorCode();
@@ -307,6 +341,11 @@ codeunit 10035503 "Playbook Event Listener ori"
             exit;
         end;
 
+        // A playbook that was refused has not given an answer, also when the playbook that started it went on (#463).
+        if ReadScope.GetRefusal() <> '' then begin
+            AddNoAnswer(Line, 'the playbook can change data', ReadScope.GetRefusal(), ReadScope.GetRefusal(), InstanceId, StopTexts, SyncErrors);
+            exit;
+        end;
         if ReasonCode = '' then
             case true of
                 not HasInstance:
@@ -584,6 +623,12 @@ codeunit 10035503 "Playbook Event Listener ori"
     local procedure MaxPerHour(): Integer
     begin
         exit(1000);
+    end;
+
+    /// <summary>Lets tests read which exception was used.</summary>
+    [InternalEvent(false)]
+    local procedure OnAfterException(Dimensions: Dictionary of [Text, Text])
+    begin
     end;
 
     /// <summary>Lets tests read why a line did not start.</summary>
