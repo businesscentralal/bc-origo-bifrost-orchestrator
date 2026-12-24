@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased — #466 (playbook help: the recipient of an e-mail step)
+- Help.Orchestrator.Get shows `@_who.userSetup.email` (E-Mail on the Business Central User Setup page) as the address of the user, and lists `_who.user.contactEmail`. `_who.salesperson.email` stays, with a note that it can be empty.
+- New help section "E-mail recipients": whose address it is, how to write a fixed recipient, the Start condition `_who.userSetup.email` `Exists`, and what happens without it. The notes of Orchestrator.Workspace.Preview name the same path.
+- Text only, no change in behaviour. Tests extend 96436 and 96453; no new object IDs, message types, parameters or fields.
 ## Unreleased — #464 (Playbook Transform: divide, min, max, absolute value and dates)
 - `Transform Operation ori`: new values 19 Divide, 20 Min, 21 Max, 22 Absolute, 23 Calculate Date and 24 Days Between. New codeunit 10035508 `Transform Date ori` (internal); no new fields. Existing playbooks, exports and imports are unchanged, and Copy Plan refuses the new operations.
 - Divide: second value in Argument 1, required precision in Argument 2, direction (=, > or <) in Argument 3. The result equals AL `Round(a / b, precision, direction)`. A zero divisor is refused.
