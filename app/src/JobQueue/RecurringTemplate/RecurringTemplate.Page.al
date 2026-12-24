@@ -54,31 +54,31 @@ page 10035543 "Recurring Template ori"
                 Caption = 'Schedule', Comment = 'is-IS=Áætlun';
                 field("Run on Mondays"; Rec."Run on Mondays")
                 {
-                    ToolTip = 'Specifies if the job queue entry will run on Mondays.', Comment = 'is-IS=Tilgreinir hvort vinnsluraðafærslan keyrist á mánudagum.';
+                    ToolTip = 'Specifies if the job queue entry will run on Mondays.', Comment = 'is-IS=Tilgreinir hvort vinnsluraðafærslan keyrist á mánudögum.';
                 }
                 field("Run on Tuesdays"; Rec."Run on Tuesdays")
                 {
-                    ToolTip = 'Specifies if the job queue entry will run on Tuesdays.', Comment = 'is-IS=Tilgreinir hvort vinnsluraðafærslan keyrist á þriðjudagum.';
+                    ToolTip = 'Specifies if the job queue entry will run on Tuesdays.', Comment = 'is-IS=Tilgreinir hvort vinnsluraðafærslan keyrist á þriðjudögum.';
                 }
                 field("Run on Wednesdays"; Rec."Run on Wednesdays")
                 {
-                    ToolTip = 'Specifies if the job queue entry will run on Wednesdays.', Comment = 'is-IS=Tilgreinir hvort vinnsluraðafærslan keyrist á miðvikudagum.';
+                    ToolTip = 'Specifies if the job queue entry will run on Wednesdays.', Comment = 'is-IS=Tilgreinir hvort vinnsluraðafærslan keyrist á miðvikudögum.';
                 }
                 field("Run on Thursdays"; Rec."Run on Thursdays")
                 {
-                    ToolTip = 'Specifies if the job queue entry will run on Thursdays.', Comment = 'is-IS=Tilgreinir hvort vinnsluraðafærslan keyrist á fimmtudagum.';
+                    ToolTip = 'Specifies if the job queue entry will run on Thursdays.', Comment = 'is-IS=Tilgreinir hvort vinnsluraðafærslan keyrist á fimmtudögum.';
                 }
                 field("Run on Fridays"; Rec."Run on Fridays")
                 {
-                    ToolTip = 'Specifies if the job queue entry will run on Fridays.', Comment = 'is-IS=Tilgreinir hvort vinnsluraðafærslan keyrist á föstudagum.';
+                    ToolTip = 'Specifies if the job queue entry will run on Fridays.', Comment = 'is-IS=Tilgreinir hvort vinnsluraðafærslan keyrist á föstudögum.';
                 }
                 field("Run on Saturdays"; Rec."Run on Saturdays")
                 {
-                    ToolTip = 'Specifies if the job queue entry will run on Saturdays.', Comment = 'is-IS=Tilgreinir hvort vinnsluraðafærslan keyrist á laugardagum.';
+                    ToolTip = 'Specifies if the job queue entry will run on Saturdays.', Comment = 'is-IS=Tilgreinir hvort vinnsluraðafærslan keyrist á laugardögum.';
                 }
                 field("Run on Sundays"; Rec."Run on Sundays")
                 {
-                    ToolTip = 'Specifies if the job queue entry will run on Sundays.', Comment = 'is-IS=Tilgreinir hvort vinnsluraðafærslan keyrist á sunnudagum.';
+                    ToolTip = 'Specifies if the job queue entry will run on Sundays.', Comment = 'is-IS=Tilgreinir hvort vinnsluraðafærslan keyrist á sunnudögum.';
                 }
                 field("Starting Time"; Rec."Starting Time")
                 {

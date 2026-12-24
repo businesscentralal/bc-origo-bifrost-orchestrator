@@ -42,7 +42,7 @@ table 10035537 "Recurring Template ori"
         }
         field(40; "Run on Mondays"; Boolean)
         {
-            Caption = 'Run on Mondays', Comment = 'is-IS=Keyra á mánudagum';
+            Caption = 'Run on Mondays', Comment = 'is-IS=Keyra á mánudögum';
             DataClassification = SystemMetadata;
 
             trigger OnValidate()
@@ -53,7 +53,7 @@ table 10035537 "Recurring Template ori"
         }
         field(50; "Run on Tuesdays"; Boolean)
         {
-            Caption = 'Run on Tuesdays', Comment = 'is-IS=Keyra á þriðjudagum';
+            Caption = 'Run on Tuesdays', Comment = 'is-IS=Keyra á þriðjudögum';
             DataClassification = SystemMetadata;
 
             trigger OnValidate()
@@ -64,7 +64,7 @@ table 10035537 "Recurring Template ori"
         }
         field(60; "Run on Wednesdays"; Boolean)
         {
-            Caption = 'Run on Wednesdays', Comment = 'is-IS=Keyra á miðvikudagum';
+            Caption = 'Run on Wednesdays', Comment = 'is-IS=Keyra á miðvikudögum';
             DataClassification = SystemMetadata;
 
             trigger OnValidate()
@@ -75,7 +75,7 @@ table 10035537 "Recurring Template ori"
         }
         field(70; "Run on Thursdays"; Boolean)
         {
-            Caption = 'Run on Thursdays', Comment = 'is-IS=Keyra á fimmtudagum';
+            Caption = 'Run on Thursdays', Comment = 'is-IS=Keyra á fimmtudögum';
             DataClassification = SystemMetadata;
 
             trigger OnValidate()
@@ -86,7 +86,7 @@ table 10035537 "Recurring Template ori"
         }
         field(80; "Run on Fridays"; Boolean)
         {
-            Caption = 'Run on Fridays', Comment = 'is-IS=Keyra á föstudagum';
+            Caption = 'Run on Fridays', Comment = 'is-IS=Keyra á föstudögum';
             DataClassification = SystemMetadata;
 
             trigger OnValidate()
@@ -97,7 +97,7 @@ table 10035537 "Recurring Template ori"
         }
         field(90; "Run on Saturdays"; Boolean)
         {
-            Caption = 'Run on Saturdays', Comment = 'is-IS=Keyra á laugardagum';
+            Caption = 'Run on Saturdays', Comment = 'is-IS=Keyra á laugardögum';
             DataClassification = SystemMetadata;
 
             trigger OnValidate()
@@ -108,7 +108,7 @@ table 10035537 "Recurring Template ori"
         }
         field(100; "Run on Sundays"; Boolean)
         {
-            Caption = 'Run on Sundays', Comment = 'is-IS=Keyra á sunnudagum';
+            Caption = 'Run on Sundays', Comment = 'is-IS=Keyra á sunnudögum';
             DataClassification = SystemMetadata;
 
             trigger OnValidate()

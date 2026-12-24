@@ -2165,8 +2165,8 @@
         </trans-unit>
         <trans-unit id="Table 2002508345 - Field 3980180862 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
           <source>Step Kind</source>
-          <target>Tegund skrefs</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=Tegund skrefs</note>
+          <target>Gerð skrefs</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Gerð skrefs</note>
           <note from="Xliff Generator" annotates="general" priority="3">Table Playbook Step Log ori - Field Step Kind - Property Caption</note>
         </trans-unit>
         <trans-unit id="Table 2002508345 - Field 250551527 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
@@ -2363,8 +2363,8 @@
         </trans-unit>
         <trans-unit id="Table 2378468741 - Field 3980180862 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
           <source>Step Kind</source>
-          <target>Tegund skrefs</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=Tegund skrefs</note>
+          <target>Gerð skrefs</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Gerð skrefs</note>
           <note from="Xliff Generator" annotates="general" priority="3">Table Playbook Step ori - Field Step Kind - Property Caption</note>
         </trans-unit>
         <trans-unit id="Table 2378468741 - Field 250551527 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
@@ -2669,44 +2669,44 @@
         </trans-unit>
         <trans-unit id="Table 905065511 - Field 961645950 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
           <source>Run on Fridays</source>
-          <target>Keyra á föstudagum</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=Keyra á föstudagum</note>
+          <target>Keyra á föstudögum</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Keyra á föstudögum</note>
           <note from="Xliff Generator" annotates="general" priority="3">Table Recurring Template ori - Field Run on Fridays - Property Caption</note>
         </trans-unit>
         <trans-unit id="Table 905065511 - Field 2905675261 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
           <source>Run on Mondays</source>
-          <target>Keyra á mánudagum</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=Keyra á mánudagum</note>
+          <target>Keyra á mánudögum</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Keyra á mánudögum</note>
           <note from="Xliff Generator" annotates="general" priority="3">Table Recurring Template ori - Field Run on Mondays - Property Caption</note>
         </trans-unit>
         <trans-unit id="Table 905065511 - Field 44659026 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
           <source>Run on Saturdays</source>
-          <target>Keyra á laugardagum</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=Keyra á laugardagum</note>
+          <target>Keyra á laugardögum</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Keyra á laugardögum</note>
           <note from="Xliff Generator" annotates="general" priority="3">Table Recurring Template ori - Field Run on Saturdays - Property Caption</note>
         </trans-unit>
         <trans-unit id="Table 905065511 - Field 152277577 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
           <source>Run on Sundays</source>
-          <target>Keyra á sunnudagum</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=Keyra á sunnudagum</note>
+          <target>Keyra á sunnudögum</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Keyra á sunnudögum</note>
           <note from="Xliff Generator" annotates="general" priority="3">Table Recurring Template ori - Field Run on Sundays - Property Caption</note>
         </trans-unit>
         <trans-unit id="Table 905065511 - Field 1439065841 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
           <source>Run on Thursdays</source>
-          <target>Keyra á fimmtudagum</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=Keyra á fimmtudagum</note>
+          <target>Keyra á fimmtudögum</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Keyra á fimmtudögum</note>
           <note from="Xliff Generator" annotates="general" priority="3">Table Recurring Template ori - Field Run on Thursdays - Property Caption</note>
         </trans-unit>
         <trans-unit id="Table 905065511 - Field 2608946324 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
           <source>Run on Tuesdays</source>
-          <target>Keyra á þriðjudagum</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=Keyra á þriðjudagum</note>
+          <target>Keyra á þriðjudögum</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Keyra á þriðjudögum</note>
           <note from="Xliff Generator" annotates="general" priority="3">Table Recurring Template ori - Field Run on Tuesdays - Property Caption</note>
         </trans-unit>
         <trans-unit id="Table 905065511 - Field 373337003 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
           <source>Run on Wednesdays</source>
-          <target>Keyra á miðvikudagum</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=Keyra á miðvikudagum</note>
+          <target>Keyra á miðvikudögum</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Keyra á miðvikudögum</note>
           <note from="Xliff Generator" annotates="general" priority="3">Table Recurring Template ori - Field Run on Wednesdays - Property Caption</note>
         </trans-unit>
         <trans-unit id="Table 905065511 - Field 980877959 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
@@ -6743,8 +6743,8 @@
         </trans-unit>
         <trans-unit id="Codeunit 3549054438 - NamedType 153936086" size-unit="char" translate="yes" xml:space="preserve">
           <source>Clear the Message Type on step %1: set Step Kind to Transform again, which clears it (on the page choose Message and then Transform; in Data.Records.Set send StepKind Transform), then verify the playbook again.</source>
-          <target>Hreinsaðu skilaboðagerðina á skrefi %1: veldu tegund skrefs Umbreyting aftur, það hreinsar hana (á síðunni velurðu Skilaboð og svo Umbreyting; í Data.Records.Set sendirðu StepKind Transform), og sannreyndu keðjuna aftur.</target>
-          <note from="Developer" annotates="general" priority="2">%1 = step number, is-IS=Hreinsaðu skilaboðagerðina á skrefi %1: veldu tegund skrefs Umbreyting aftur, það hreinsar hana (á síðunni velurðu Skilaboð og svo Umbreyting; í Data.Records.Set sendirðu StepKind Transform), og sannreyndu keðjuna aftur.</note>
+          <target>Hreinsaðu skilaboðagerðina á skrefi %1: veldu gerð skrefs Umbreyting aftur, það hreinsar hana (á síðunni velurðu Skilaboð og svo Umbreyting; í Data.Records.Set sendirðu StepKind Transform), og sannreyndu keðjuna aftur.</target>
+          <note from="Developer" annotates="general" priority="2">%1 = step number, is-IS=Hreinsaðu skilaboðagerðina á skrefi %1: veldu gerð skrefs Umbreyting aftur, það hreinsar hana (á síðunni velurðu Skilaboð og svo Umbreyting; í Data.Records.Set sendirðu StepKind Transform), og sannreyndu keðjuna aftur.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit Playbook Transform Verify ori - NamedType ClearMessageTypeTxt</note>
         </trans-unit>
         <trans-unit id="Codeunit 3549054438 - NamedType 3847712132" size-unit="char" translate="yes" xml:space="preserve">
@@ -10085,8 +10085,8 @@
         </trans-unit>
         <trans-unit id="Page 2003977017 - Action 3421721381 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
           <source>Copy Table Data</source>
-          <target>Afrita töfluggögn</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=Afrita töfluggögn</note>
+          <target>Afrita töflugögn</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Afrita töflugögn</note>
           <note from="Xliff Generator" annotates="general" priority="3">Page Copy Table Mapping Card ori - Action CopyTableData - Property Caption</note>
         </trans-unit>
         <trans-unit id="Page 2003977017 - Action 3049229744 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
@@ -10175,8 +10175,8 @@
         </trans-unit>
         <trans-unit id="Page 3641486060 - Action 3421721381 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
           <source>Copy Table Data</source>
-          <target>Afrita töfluggögn</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=Afrita töfluggögn</note>
+          <target>Afrita töflugögn</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Afrita töflugögn</note>
           <note from="Xliff Generator" annotates="general" priority="3">Page Copy Tables Mapping ori - Action CopyTableData - Property Caption</note>
         </trans-unit>
         <trans-unit id="Page 3641486060 - Action 3421721381 - Method 1377591017 - NamedType 2405194813" size-unit="char" translate="yes" xml:space="preserve">
@@ -10409,86 +10409,86 @@
         </trans-unit>
         <trans-unit id="Page 104719386 - Control 1744447382 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
           <source>Specifies that the job queue entry runs on Fridays.</source>
-          <target>Tilgreinir að keyrist á föstudagum.</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=Tilgreinir að keyrist á föstudagum.</note>
+          <target>Tilgreinir að keyrist á föstudögum.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Tilgreinir að keyrist á föstudögum.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Page Entries API ori - Control runOnFridays - Property ToolTip</note>
         </trans-unit>
         <trans-unit id="Page 104719386 - Control 1744447382 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
           <source>Run on Fridays</source>
-          <target>Keyra á föstudagum</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=Keyra á föstudagum</note>
+          <target>Keyra á föstudögum</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Keyra á föstudögum</note>
           <note from="Xliff Generator" annotates="general" priority="3">Page Entries API ori - Control runOnFridays - Property Caption</note>
         </trans-unit>
         <trans-unit id="Page 104719386 - Control 115909493 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
           <source>Specifies that the job queue entry runs on Mondays.</source>
-          <target>Tilgreinir að keyrist á mánudagum.</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=Tilgreinir að keyrist á mánudagum.</note>
+          <target>Tilgreinir að keyrist á mánudögum.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Tilgreinir að keyrist á mánudögum.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Page Entries API ori - Control runOnMondays - Property ToolTip</note>
         </trans-unit>
         <trans-unit id="Page 104719386 - Control 115909493 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
           <source>Run on Mondays</source>
-          <target>Keyra á mánudagum</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=Keyra á mánudagum</note>
+          <target>Keyra á mánudögum</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Keyra á mánudögum</note>
           <note from="Xliff Generator" annotates="general" priority="3">Page Entries API ori - Control runOnMondays - Property Caption</note>
         </trans-unit>
         <trans-unit id="Page 104719386 - Control 2954810362 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
           <source>Specifies that the job queue entry runs on Saturdays.</source>
-          <target>Tilgreinir að keyrist á laugardagum.</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=Tilgreinir að keyrist á laugardagum.</note>
+          <target>Tilgreinir að keyrist á laugardögum.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Tilgreinir að keyrist á laugardögum.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Page Entries API ori - Control runOnSaturdays - Property ToolTip</note>
         </trans-unit>
         <trans-unit id="Page 104719386 - Control 2954810362 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
           <source>Run on Saturdays</source>
-          <target>Keyra á laugardagum</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=Keyra á laugardagum</note>
+          <target>Keyra á laugardögum</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Keyra á laugardögum</note>
           <note from="Xliff Generator" annotates="general" priority="3">Page Entries API ori - Control runOnSaturdays - Property Caption</note>
         </trans-unit>
         <trans-unit id="Page 104719386 - Control 704965441 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
           <source>Specifies that the job queue entry runs on Sundays.</source>
-          <target>Tilgreinir að keyrist á sunnudagum.</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=Tilgreinir að keyrist á sunnudagum.</note>
+          <target>Tilgreinir að keyrist á sunnudögum.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Tilgreinir að keyrist á sunnudögum.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Page Entries API ori - Control runOnSundays - Property ToolTip</note>
         </trans-unit>
         <trans-unit id="Page 104719386 - Control 704965441 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
           <source>Run on Sundays</source>
-          <target>Keyra á sunnudagum</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=Keyra á sunnudagum</note>
+          <target>Keyra á sunnudögum</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Keyra á sunnudögum</note>
           <note from="Xliff Generator" annotates="general" priority="3">Page Entries API ori - Control runOnSundays - Property Caption</note>
         </trans-unit>
         <trans-unit id="Page 104719386 - Control 3567538889 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
           <source>Specifies that the job queue entry runs on Thursdays.</source>
-          <target>Tilgreinir að keyrist á fimmtudagum.</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=Tilgreinir að keyrist á fimmtudagum.</note>
+          <target>Tilgreinir að keyrist á fimmtudögum.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Tilgreinir að keyrist á fimmtudögum.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Page Entries API ori - Control runOnThursdays - Property ToolTip</note>
         </trans-unit>
         <trans-unit id="Page 104719386 - Control 3567538889 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
           <source>Run on Thursdays</source>
-          <target>Keyra á fimmtudagum</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=Keyra á fimmtudagum</note>
+          <target>Keyra á fimmtudögum</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Keyra á fimmtudögum</note>
           <note from="Xliff Generator" annotates="general" priority="3">Page Entries API ori - Control runOnThursdays - Property Caption</note>
         </trans-unit>
         <trans-unit id="Page 104719386 - Control 691625852 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
           <source>Specifies that the job queue entry runs on Tuesdays.</source>
-          <target>Tilgreinir að keyrist á þriðjudagum.</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=Tilgreinir að keyrist á þriðjudagum.</note>
+          <target>Tilgreinir að keyrist á þriðjudögum.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Tilgreinir að keyrist á þriðjudögum.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Page Entries API ori - Control runOnTuesdays - Property ToolTip</note>
         </trans-unit>
         <trans-unit id="Page 104719386 - Control 691625852 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
           <source>Run on Tuesdays</source>
-          <target>Keyra á þriðjudagum</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=Keyra á þriðjudagum</note>
+          <target>Keyra á þriðjudögum</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Keyra á þriðjudögum</note>
           <note from="Xliff Generator" annotates="general" priority="3">Page Entries API ori - Control runOnTuesdays - Property Caption</note>
         </trans-unit>
         <trans-unit id="Page 104719386 - Control 1190374179 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
           <source>Specifies that the job queue entry runs on Wednesdays.</source>
-          <target>Tilgreinir að keyrist á miðvikudagum.</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=Tilgreinir að keyrist á miðvikudagum.</note>
+          <target>Tilgreinir að keyrist á miðvikudögum.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Tilgreinir að keyrist á miðvikudögum.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Page Entries API ori - Control runOnWednesdays - Property ToolTip</note>
         </trans-unit>
         <trans-unit id="Page 104719386 - Control 1190374179 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
           <source>Run on Wednesdays</source>
-          <target>Keyra á miðvikudagum</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=Keyra á miðvikudagum</note>
+          <target>Keyra á miðvikudögum</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Keyra á miðvikudögum</note>
           <note from="Xliff Generator" annotates="general" priority="3">Page Entries API ori - Control runOnWednesdays - Property Caption</note>
         </trans-unit>
         <trans-unit id="Page 104719386 - Control 4055998963 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
@@ -11765,44 +11765,44 @@
         </trans-unit>
         <trans-unit id="Page 905065511 - Control 961645950 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
           <source>Specifies if the job queue entry will run on Fridays.</source>
-          <target>Tilgreinir hvort vinnsluraðafærslan keyrist á föstudagum.</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=Tilgreinir hvort vinnsluraðafærslan keyrist á föstudagum.</note>
+          <target>Tilgreinir hvort vinnsluraðafærslan keyrist á föstudögum.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Tilgreinir hvort vinnsluraðafærslan keyrist á föstudögum.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Page Recurring Template ori - Control Run on Fridays - Property ToolTip</note>
         </trans-unit>
         <trans-unit id="Page 905065511 - Control 2905675261 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
           <source>Specifies if the job queue entry will run on Mondays.</source>
-          <target>Tilgreinir hvort vinnsluraðafærslan keyrist á mánudagum.</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=Tilgreinir hvort vinnsluraðafærslan keyrist á mánudagum.</note>
+          <target>Tilgreinir hvort vinnsluraðafærslan keyrist á mánudögum.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Tilgreinir hvort vinnsluraðafærslan keyrist á mánudögum.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Page Recurring Template ori - Control Run on Mondays - Property ToolTip</note>
         </trans-unit>
         <trans-unit id="Page 905065511 - Control 44659026 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
           <source>Specifies if the job queue entry will run on Saturdays.</source>
-          <target>Tilgreinir hvort vinnsluraðafærslan keyrist á laugardagum.</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=Tilgreinir hvort vinnsluraðafærslan keyrist á laugardagum.</note>
+          <target>Tilgreinir hvort vinnsluraðafærslan keyrist á laugardögum.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Tilgreinir hvort vinnsluraðafærslan keyrist á laugardögum.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Page Recurring Template ori - Control Run on Saturdays - Property ToolTip</note>
         </trans-unit>
         <trans-unit id="Page 905065511 - Control 152277577 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
           <source>Specifies if the job queue entry will run on Sundays.</source>
-          <target>Tilgreinir hvort vinnsluraðafærslan keyrist á sunnudagum.</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=Tilgreinir hvort vinnsluraðafærslan keyrist á sunnudagum.</note>
+          <target>Tilgreinir hvort vinnsluraðafærslan keyrist á sunnudögum.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Tilgreinir hvort vinnsluraðafærslan keyrist á sunnudögum.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Page Recurring Template ori - Control Run on Sundays - Property ToolTip</note>
         </trans-unit>
         <trans-unit id="Page 905065511 - Control 1439065841 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
           <source>Specifies if the job queue entry will run on Thursdays.</source>
-          <target>Tilgreinir hvort vinnsluraðafærslan keyrist á fimmtudagum.</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=Tilgreinir hvort vinnsluraðafærslan keyrist á fimmtudagum.</note>
+          <target>Tilgreinir hvort vinnsluraðafærslan keyrist á fimmtudögum.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Tilgreinir hvort vinnsluraðafærslan keyrist á fimmtudögum.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Page Recurring Template ori - Control Run on Thursdays - Property ToolTip</note>
         </trans-unit>
         <trans-unit id="Page 905065511 - Control 2608946324 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
           <source>Specifies if the job queue entry will run on Tuesdays.</source>
-          <target>Tilgreinir hvort vinnsluraðafærslan keyrist á þriðjudagum.</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=Tilgreinir hvort vinnsluraðafærslan keyrist á þriðjudagum.</note>
+          <target>Tilgreinir hvort vinnsluraðafærslan keyrist á þriðjudögum.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Tilgreinir hvort vinnsluraðafærslan keyrist á þriðjudögum.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Page Recurring Template ori - Control Run on Tuesdays - Property ToolTip</note>
         </trans-unit>
         <trans-unit id="Page 905065511 - Control 373337003 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
           <source>Specifies if the job queue entry will run on Wednesdays.</source>
-          <target>Tilgreinir hvort vinnsluraðafærslan keyrist á miðvikudagum.</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=Tilgreinir hvort vinnsluraðafærslan keyrist á miðvikudagum.</note>
+          <target>Tilgreinir hvort vinnsluraðafærslan keyrist á miðvikudögum.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Tilgreinir hvort vinnsluraðafærslan keyrist á miðvikudögum.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Page Recurring Template ori - Control Run on Wednesdays - Property ToolTip</note>
         </trans-unit>
         <trans-unit id="Page 905065511 - Control 980877959 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
@@ -12041,44 +12041,44 @@
         </trans-unit>
         <trans-unit id="Page 3300858647 - Control 961645950 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
           <source>Specifies that the job queue entry runs on Fridays.</source>
-          <target>Tilgreinir að vinnsluraðafærslan keyrist á föstudagum.</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=Tilgreinir að vinnsluraðafærslan keyrist á föstudagum.</note>
+          <target>Tilgreinir að vinnsluraðafærslan keyrist á föstudögum.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Tilgreinir að vinnsluraðafærslan keyrist á föstudögum.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Page Sched. Entry Subform ori - Control Run on Fridays - Property ToolTip</note>
         </trans-unit>
         <trans-unit id="Page 3300858647 - Control 2905675261 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
           <source>Specifies that the job queue entry runs on Mondays.</source>
-          <target>Tilgreinir að vinnsluraðafærslan keyrist á mánudagum.</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=Tilgreinir að vinnsluraðafærslan keyrist á mánudagum.</note>
+          <target>Tilgreinir að vinnsluraðafærslan keyrist á mánudögum.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Tilgreinir að vinnsluraðafærslan keyrist á mánudögum.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Page Sched. Entry Subform ori - Control Run on Mondays - Property ToolTip</note>
         </trans-unit>
         <trans-unit id="Page 3300858647 - Control 44659026 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
           <source>Specifies that the job queue entry runs on Saturdays.</source>
-          <target>Tilgreinir að vinnsluraðafærslan keyrist á laugardagum.</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=Tilgreinir að vinnsluraðafærslan keyrist á laugardagum.</note>
+          <target>Tilgreinir að vinnsluraðafærslan keyrist á laugardögum.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Tilgreinir að vinnsluraðafærslan keyrist á laugardögum.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Page Sched. Entry Subform ori - Control Run on Saturdays - Property ToolTip</note>
         </trans-unit>
         <trans-unit id="Page 3300858647 - Control 152277577 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
           <source>Specifies that the job queue entry runs on Sundays.</source>
-          <target>Tilgreinir að vinnsluraðafærslan keyrist á sunnudagum.</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=Tilgreinir að vinnsluraðafærslan keyrist á sunnudagum.</note>
+          <target>Tilgreinir að vinnsluraðafærslan keyrist á sunnudögum.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Tilgreinir að vinnsluraðafærslan keyrist á sunnudögum.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Page Sched. Entry Subform ori - Control Run on Sundays - Property ToolTip</note>
         </trans-unit>
         <trans-unit id="Page 3300858647 - Control 1439065841 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
           <source>Specifies that the job queue entry runs on Thursdays.</source>
-          <target>Tilgreinir að vinnsluraðafærslan keyrist á fimmtudagum.</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=Tilgreinir að vinnsluraðafærslan keyrist á fimmtudagum.</note>
+          <target>Tilgreinir að vinnsluraðafærslan keyrist á fimmtudögum.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Tilgreinir að vinnsluraðafærslan keyrist á fimmtudögum.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Page Sched. Entry Subform ori - Control Run on Thursdays - Property ToolTip</note>
         </trans-unit>
         <trans-unit id="Page 3300858647 - Control 2608946324 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
           <source>Specifies that the job queue entry runs on Tuesdays.</source>
-          <target>Tilgreinir að vinnsluraðafærslan keyrist á þriðjudagum.</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=Tilgreinir að vinnsluraðafærslan keyrist á þriðjudagum.</note>
+          <target>Tilgreinir að vinnsluraðafærslan keyrist á þriðjudögum.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Tilgreinir að vinnsluraðafærslan keyrist á þriðjudögum.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Page Sched. Entry Subform ori - Control Run on Tuesdays - Property ToolTip</note>
         </trans-unit>
         <trans-unit id="Page 3300858647 - Control 373337003 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
           <source>Specifies that the job queue entry runs on Wednesdays.</source>
-          <target>Tilgreinir að vinnsluraðafærslan keyrist á miðvikudagum.</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=Tilgreinir að vinnsluraðafærslan keyrist á miðvikudagum.</note>
+          <target>Tilgreinir að vinnsluraðafærslan keyrist á miðvikudögum.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Tilgreinir að vinnsluraðafærslan keyrist á miðvikudögum.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Page Sched. Entry Subform ori - Control Run on Wednesdays - Property ToolTip</note>
         </trans-unit>
         <trans-unit id="Page 3300858647 - Control 3431804371 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
