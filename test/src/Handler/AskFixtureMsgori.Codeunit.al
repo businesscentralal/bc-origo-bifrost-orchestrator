@@ -39,7 +39,40 @@ codeunit 96445 "Ask Fixture Msg ori" implements "Msg Interface ori", "Msg Contra
         Argument.AssertIsLicensed();
         // Register only this test fixture in the dispatch session, including owned UI/MCP checks.
         Scrub.AddTestType('Test.Orchestrator.Ask');
-        Argument.SetResponseText('{"status":"Success","trace":{"secret":"XASK-PRIVATE-TRACE"},"answer":"audit complete","data":{"verdict":"pass","findings":[],"trace":"nested-kept"},"schemaValid":true,"stopReason":"completed","toolCalls":2,"noOfRecords":2,"result":[{"value":"owned-fixture"}]}');
+        Argument.SetResponseText(WithPageTotal('{"status":"Success","trace":{"secret":"XASK-PRIVATE-TRACE"},"answer":"audit complete","data":{"verdict":"pass","findings":[],"trace":"nested-kept"},"schemaValid":true,"stopReason":"completed","toolCalls":2,"noOfRecords":2,"result":[{"value":"owned-fixture"}]}', Argument.GetRequestJson()));
+    end;
+
+    local procedure WithPageTotal(ResponseText: Text; Request: JsonObject): Text
+    var
+        Response: JsonObject;
+        Parsed: JsonObject;
+        Token: JsonToken;
+        PageTotals: List of [Text];
+        PageIndex: Integer;
+    begin
+        if not Request.Get('pageTotals', Token) then
+            exit(ResponseText);
+        PageTotals := Token.AsValue().AsText().Split('|');
+        PageIndex := 1;
+        if Request.Get('skip', Token) then
+            PageIndex += Token.AsValue().AsInteger() div TakeOf(Request);
+        Response.ReadFrom(ResponseText);
+        Response.Remove('noOfRecords');
+        if PageTotals.Get(PageIndex) <> '-' then begin
+            Parsed.ReadFrom('{"noOfRecords":' + PageTotals.Get(PageIndex) + '}');
+            Parsed.Get('noOfRecords', Token);
+            Response.Add('noOfRecords', Token);
+        end;
+        Response.WriteTo(ResponseText);
+        exit(ResponseText);
+    end;
+
+    local procedure TakeOf(Request: JsonObject): Integer
+    var
+        Token: JsonToken;
+    begin
+        Request.Get('take', Token);
+        exit(Token.AsValue().AsInteger());
     end;
 
     /// <summary>Declares the test request envelope.</summary>
@@ -67,6 +100,7 @@ codeunit 96445 "Ask Fixture Msg ori" implements "Msg Interface ori", "Msg Contra
         Parameters.Add(ContractMgt.Parameter('includeTrace', 'boolean', false, 'Fixture trace warning input.'));
         Parameters.Add(ContractMgt.Parameter('skip', 'integer', false, 'Fixture page offset.'));
         Parameters.Add(ContractMgt.Parameter('take', 'integer', false, 'Fixture page size.'));
+        Parameters.Add(ContractMgt.Parameter('pageTotals', 'string', false, 'JSON value of noOfRecords per page, separated by |; - leaves it out. Without it noOfRecords is 2.'));
         exit(true);
     end;
 
