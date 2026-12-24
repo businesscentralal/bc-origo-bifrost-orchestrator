@@ -432,6 +432,7 @@ codeunit 10035576 "Help ori"
         O.AppendLine('Mappings run in Line No. order. `@_row.<path>` reads the target of an earlier mapping of the same row; a plain path always reads the input, even when a target has the same name. Verify rejects a reference without an earlier producer. To join more than three lists, join again through `@_row`.');
         O.AppendLine('');
         BuildDateGuide(O);
+        BuildTextGuide(O);
         BuildFormatGuide(O);
         O.AppendLine('### Example: total weight of a shipment');
         O.AppendLine('Lines hold `quantity` and `unitWeight`. Step 20 is a Transform that iterates over the lines, with Stop On Item Error on: `lineWeight` = Multiply `quantity` with `unitWeight`; `rounded` = Round `@_row.lineWeight` with precision 0.00001. Step 30 is a Transform with the request template `{"lines":"@20.result"}`: `totalWeight` = Sum `lines` with property `rounded`.');
@@ -491,6 +492,58 @@ codeunit 10035576 "Help ori"
         O.AppendLine('');
         O.AppendLine('### Example: refuse a due date that is not a working day');
         O.AppendLine('Step 10 reads the sales document. Step 20 is a Check step that asks Bifröst Iceland whether the due date is a holiday or a weekend; its Success condition is the answer "working day", its success path goes on and its failure path goes to step 30. Step 30 is Stop with error with the Error Text `Due Date @10.result... on document @_initial.data.primaryKey.No_ is not a working day.` No language model is needed.');
+    end;
+
+    local procedure BuildTextGuide(var O: TextBuilder)
+    begin
+        O.AppendLine('### Trim, cut and match text');
+        O.AppendLine('**Use the simple operations first.** Trim, Upper Case, Lower Case, Substring and Replace Text are easy to read and cannot go wrong on unusual text. Use a Regex operation only when the text to find has a form, not a fixed value or place.');
+        O.AppendLine('');
+        O.AppendLine('| Operation | Argument 1 | Argument 2 | Result |');
+        O.AppendLine('|---|---|---|---|');
+        O.AppendLine('| Trim | | | the text without white space at the start and end |');
+        O.AppendLine('| Upper Case, Lower Case | | | text |');
+        O.AppendLine('| Substring | start position, from 1 | optional length; empty = the rest | text |');
+        O.AppendLine('| Regex Replace | pattern | replacement; empty removes the match | the text with every match replaced; unchanged without a match |');
+        O.AppendLine('| Regex Extract | pattern | optional group, number or name; empty = the whole match | the first match, or that group of it |');
+        O.AppendLine('| Regex Is Match | pattern | | true or false (a JSON Boolean) |');
+        O.AppendLine('');
+        O.AppendLine('Source Path is text. A number or true/false is read as its invariant text (10.0 as 10). A missing or null value, an object, a list and a number with more than 15 significant digits fail the row. All arguments are constants, and only Source Path may be a reference. An error names the step, target path, row and source path, never the text that was searched. Every result is text, also when it looks like a number, except that of Regex Is Match.');
+        O.AppendLine('');
+        O.AppendLine('**Trim** also removes tabs, line breaks and non-breaking spaces, which are common in text read from PDF files. Invisible characters that are not white space, such as the zero-width space, stay. **Upper Case and Lower Case** follow no language or region: `þæö` becomes `ÞÆÖ`, `i` and `I` always belong together, and `ß` stays.');
+        O.AppendLine('');
+        O.AppendLine('**Substring** counts UTF-16 characters, as AL does. A start after the end gives an empty text, and a length beyond the end gives the rest. Substring in a Copy Table mapping differs: there the length is required, and a start beyond the length of the source field is refused.');
+        O.AppendLine('');
+        O.AppendLine('**Patterns** are .NET regular expressions and case sensitive. Write options in the pattern: `(?i)` ignores case, `(?m)` lets ^ and $ match at each line, and `(?s)` lets a dot match a line break. The replacement can use `$1`, `${name}` and `$$` (a dollar sign). A pattern has at most 250 characters. It must come from the playbook: a pattern or a group that starts with @ is refused, so that outside text never decides what is matched. Write `[@]` for a pattern that starts with the character @. In any other place, and in the replacement, @ is an ordinary character. Regex Replace works as RegexReplace in a Copy Table mapping, with two differences: `(?i)` never depends on the language of the user, and an error names the step and target.');
+        O.AppendLine('');
+        O.AppendLine('**Time limit:** one matching operation is stopped after 1,000 milliseconds, and the row fails with its own text. The limit is not a promise about the total time of a step. After the first stop, the later rows of the same step fail at once for that mapping. Avoid repeats inside repeats, such as `(a+)+$`.');
+        O.AppendLine('');
+        O.AppendLine('**No match:** Regex Is Match gives false and Regex Replace gives the text unchanged. Regex Extract fails the row, also when the group took no part in the match. To allow this, add a later Default mapping in the same step that reads exactly `@_row.<target of the Extract>` and writes another target; Regex Extract then gives null. For a source that may be missing, put a Default before the Regex Extract.');
+        O.AppendLine('');
+        O.AppendLine('**Example, a date inside a text:** `05/20/26` becomes `20.05.26`, also when the text has two dates. This only moves text; it does not check that the date exists.');
+        O.AppendLine('');
+        O.AppendLine('| Target Path | Source Path | Operation | Argument 1 | Argument 2 |');
+        O.AppendLine('|---|---|---|---|---|');
+        O.AppendLine('| text | description | Regex Replace | `\b(\d{2})/(\d{2})/(\d{2})\b` | `$2.$1.$3` |');
+        O.AppendLine('');
+        O.AppendLine('**Example, the invoice number in a payment description:** `Payment of invoice  SR-10234 , thank you` gives `SR-10234`. Without an invoice number the last mapping gives an empty text.');
+        O.AppendLine('');
+        O.AppendLine('| Target Path | Source Path | Operation | Argument 1 | Argument 2 |');
+        O.AppendLine('|---|---|---|---|---|');
+        O.AppendLine('| found | description | Regex Extract | `(?i)invoice([^,]*)` | 1 |');
+        O.AppendLine('| text | @_row.found | Default | | |');
+        O.AppendLine('| invoiceNo | @_row.text | Trim | | |');
+        O.AppendLine('');
+        O.AppendLine('To compare it, set the Step Type to Check and add a Success condition such as `invoiceNo Equals SR-10234`. The value of a condition is a fixed text. To find the number among known invoices, use Lookup against a list from an earlier step.');
+        O.AppendLine('');
+        O.AppendLine('**Example, does this look like an invoice number?**');
+        O.AppendLine('');
+        O.AppendLine('| Target Path | Source Path | Operation | Argument 1 |');
+        O.AppendLine('|---|---|---|---|');
+        O.AppendLine('| looksRight | invoiceNo | Regex Is Match | `^SR-\d{5}$` |');
+        O.AppendLine('');
+        O.AppendLine('The Success condition `looksRight Equals true` of a Check step then chooses the path. A later step can use it in a Start condition, with the path `<step>.looksRight`, when the step lists `looksRight` in Result Log Paths. In a forEach step the condition is judged for each row.');
+        O.AppendLine('');
     end;
 
     local procedure BuildDateGuide(var O: TextBuilder)
@@ -633,10 +686,11 @@ codeunit 10035576 "Help ori"
         O.AppendLine('');
         O.AppendLine('### What a Transform cannot do with the current operations');
         O.AppendLine('');
-        O.AppendLine('The operations are Copy, Constant, Negate, Replace Text, Parse JSON, Add, Subtract, Multiply, Divide, Round, Min, Max, Absolute, Sum, Count, Default, Join Lists, Calculate Date, Days Between, Format Number, Format Date, Lookup, Filter Text, Parse XML and Write XML. They map values already in the input or workspace; they cannot read a record themselves, and they have no power, root, logarithm, trigonometry or formula in text. Use the operations as follows:');
+        O.AppendLine('The operations are Copy, Constant, Negate, Replace Text, Parse JSON, Add, Subtract, Multiply, Divide, Round, Min, Max, Absolute, Sum, Count, Default, Join Lists, Calculate Date, Days Between, Trim, Upper Case, Lower Case, Substring, Regex Replace, Regex Extract, Regex Is Match, Format Number, Format Date, Lookup, Filter Text, Parse XML and Write XML. They map values already in the input or workspace; they cannot read a record themselves, and they have no power, root, logarithm, trigonometry or formula in text. Use the operations as follows:');
         O.AppendLine('');
         O.AppendLine('- **Calculate**: use Add, Subtract, Multiply, Divide, Round, Min, Max or Absolute for a value, Sum for a property of a list, and Count for its length. Use one operation per mapping and `@_row.<path>` for an earlier result. Copy a value Business Central has already calculated (for example Line Amount), or use `Data.Totals.Get` for record aggregates.');
         O.AppendLine('- **Calculate with dates**: use Calculate Date to move a date and Days Between to count calendar days; see "Percentages and dates" above.');
+        O.AppendLine('- **Clean, cut or match text**: use Trim, Substring and Replace Text first, and a Regex operation when they are not enough; see "Trim, cut and match text" above.');
         O.AppendLine('- **Look up**: read the related records once, before the forEach Transform, and find the one for each line with Lookup (see "Look up values from another table" below). For a few lines a forEach message step also works (one call per line, as step 15 does); copy its value with `@<step>.@_iter.<name>`.');
         O.AppendLine('- **Fill in a value that the data lacks**: use Default for a missing, null or empty text source. Its Argument 1 is fallback text or an @ reference that keeps its type. Constant always writes its literal text; Default keeps zero, false, whitespace, empty lists and empty objects.');
         O.AppendLine('- **Write a number or a date as text**: use Format Number or Format Date with a .NET format string and a .NET culture name; see "Write a number or a date as text" above.');

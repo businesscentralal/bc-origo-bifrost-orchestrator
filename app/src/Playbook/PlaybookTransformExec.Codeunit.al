@@ -1,5 +1,7 @@
 namespace Origo.Bifrost.Orchestrator;
 
+using System.Utilities;
+
 /// <summary>Maps a JSON row using local, side-effect-free operations. Never calls the message dispatcher.</summary>
 codeunit 10035627 "Playbook Transform Exec ori"
 {
@@ -32,6 +34,7 @@ codeunit 10035627 "Playbook Transform Exec ori"
     local procedure TryMap(Step: Record "Playbook Step ori"; Input: JsonObject; var Output: JsonObject)
     var
         Mapping: Record "Playbook Transform ori";
+        TransformText: Codeunit "Transform Text ori";
         Token: JsonToken;
     begin
         if Step."Message Type".AsInteger() <> 0 then
@@ -48,17 +51,20 @@ codeunit 10035627 "Playbook Transform Exec ori"
             if not IsTargetPathValid(Mapping."Target Path") then
                 Error(ErrorInfo.Create(StrSubstNo(TargetPathErr, Mapping."Target Path")));
             Clear(Token);
-            if IsCalculation(Mapping.Operation) then
-                Token := Calculate(Step, Mapping, Input, Output)
-            else
-                if IsXmlOperation(Mapping.Operation) then
-                    Token := ConvertXml(Step, Mapping, Input, Output)
+            case true of
+                IsCalculation(Mapping.Operation):
+                    Token := Calculate(Step, Mapping, Input, Output);
+                IsXmlOperation(Mapping.Operation):
+                    Token := ConvertXml(Step, Mapping, Input, Output);
+                TransformText.IsTextOperation(Mapping.Operation):
+                    Token := ChangeText(Step, Mapping, Input, Output);
                 else begin
                     if Mapping.Operation <> Mapping.Operation::Constant then
                         if not ResolveReference(Input, Output, Mapping."Source Path", Token) then
                             Error(ErrorInfo.Create(StrSubstNo(SourcePathErr, Mapping."Source Path")));
                     Token := ApplyOperation(Mapping.Operation, Token, Mapping."Argument 1", Mapping."Argument 2");
                 end;
+            end;
             SetOutputPath(Output, Mapping."Target Path", Token);
         until Mapping.Next() = 0;
     end;
@@ -206,6 +212,94 @@ codeunit 10035627 "Playbook Transform Exec ori"
             Converted := PlaybookXml.TryWrite(Source, Mapping."Argument 1", Mapping."Argument 2", Result);
         if not Converted then
             Fail(Step, Mapping, Mapping."Source Path", GetLastErrorText());
+    end;
+
+    local procedure ChangeText(Step: Record "Playbook Step ori"; Mapping: Record "Playbook Transform ori"; Input: JsonObject; Output: JsonObject): JsonToken
+    var
+        TransformText: Codeunit "Transform Text ori";
+        Value: JsonValue;
+        SourceText: Text;
+        Result: Text;
+        Reason: Text;
+    begin
+        // A pattern that ran into the time limit once would do so for every row of the step.
+        if TimedOutLines.Contains(Mapping."Line No.") then
+            Fail(Step, Mapping, Mapping."Source Path", TransformText.TimeLimitReason());
+        SourceText := ReadScalarText(Step, Mapping, Input, Output);
+        case Mapping.Operation of
+            Mapping.Operation::Trim:
+                Result := TransformText.Trim(SourceText);
+            Mapping.Operation::"Upper Case":
+                Result := TransformText.UpperCase(SourceText);
+            Mapping.Operation::"Lower Case":
+                Result := TransformText.LowerCase(SourceText);
+            Mapping.Operation::Substring:
+                if not TransformText.Substring(SourceText, Mapping."Argument 1", Mapping."Argument 2", Result, Reason) then
+                    Fail(Step, Mapping, Mapping."Source Path", Reason);
+            else
+                exit(MatchPattern(Step, Mapping, SourceText));
+        end;
+        Value.SetValue(Result);
+        exit(Value.AsToken());
+    end;
+
+    // The pattern is compiled before it is matched, so that a failure while matching can only be the time limit.
+    local procedure MatchPattern(Step: Record "Playbook Step ori"; Mapping: Record "Playbook Transform ori"; SourceText: Text): JsonToken
+    var
+        TransformText: Codeunit "Transform Text ori";
+        Regex: Codeunit Regex;
+        Value: JsonValue;
+        Result: Text;
+        Reason: Text;
+        Found: Boolean;
+        Finished: Boolean;
+    begin
+        if not TransformText.CompilePattern(Mapping."Argument 1", Regex, Reason) then
+            Fail(Step, Mapping, Mapping."Source Path", Reason);
+        case Mapping.Operation of
+            Mapping.Operation::"Regex Replace":
+                begin
+                    Finished := TransformText.TryReplace(Regex, SourceText, Mapping."Argument 2", Result);
+                    Value.SetValue(Result);
+                end;
+            Mapping.Operation::"Regex Is Match":
+                begin
+                    Finished := TransformText.TryIsMatch(Regex, SourceText, Found);
+                    Value.SetValue(Found);
+                end;
+            Mapping.Operation::"Regex Extract":
+                begin
+                    if Mapping."Argument 2" <> '' then
+                        if not TransformText.HasGroup(Regex, Mapping."Argument 2", Reason) then
+                            Fail(Step, Mapping, Mapping."Source Path", Reason);
+                    Finished := TransformText.TryExtract(Regex, SourceText, Mapping."Argument 2", Found, Result);
+                    Value.SetValue(Result);
+                    if Finished and not Found then begin
+                        if not HasFallback(Mapping) then
+                            Fail(Step, Mapping, Mapping."Source Path", StrSubstNo(NoPatternMatchTxt, Mapping."Target Path"));
+                        Value.SetValueToNull();
+                    end;
+                end;
+        end;
+        if not Finished then begin
+            TimedOutLines.Add(Mapping."Line No.");
+            Fail(Step, Mapping, Mapping."Source Path", TransformText.TimeLimitReason());
+        end;
+        exit(Value.AsToken());
+    end;
+
+    // Numbers and booleans are read as their invariant text, as the key of a Lookup is.
+    local procedure ReadScalarText(Step: Record "Playbook Step ori"; Mapping: Record "Playbook Transform ori"; Input: JsonObject; Output: JsonObject) Result: Text
+    var
+        Token: JsonToken;
+        Reason: Text;
+    begin
+        if not ReadOptional(Step, Mapping, Input, Output, Mapping."Source Path", Token) then
+            Fail(Step, Mapping, Mapping."Source Path", MissingTxt);
+        if not Token.IsValue() then
+            Fail(Step, Mapping, Mapping."Source Path", NotTextTxt);
+        if not TryGetKey(Token, Result, Reason) then
+            Fail(Step, Mapping, Mapping."Source Path", Reason);
     end;
 
     local procedure Calculate(Step: Record "Playbook Step ori"; Mapping: Record "Playbook Transform ori"; Input: JsonObject; Output: JsonObject): JsonToken
@@ -421,15 +515,15 @@ codeunit 10035627 "Playbook Transform Exec ori"
             Fail(Step, Mapping, Path, Reason);
     end;
 
-    /// <summary>Keeps Lookup indexes between Execute calls. For one step execution over many rows; the caller drops the instance afterwards.</summary>
+    /// <summary>Keeps Lookup indexes and the patterns that ran into the time limit between Execute calls. For one step execution over many rows; the caller drops the instance afterwards.</summary>
     internal procedure KeepIndexesBetweenRows()
     begin
         ClearIndexes();
         KeepIndexes := true;
     end;
 
-    /// <summary>Tells whether a later Default mapping of the step takes over when a Lookup finds nothing.</summary>
-    /// <param name="Mapping">The Lookup mapping.</param>
+    /// <summary>Tells whether a later Default mapping of the step takes over when a Lookup or Regex Extract finds nothing.</summary>
+    /// <param name="Mapping">The Lookup or Regex Extract mapping.</param>
     /// <returns>True when a later Default reads exactly this target and writes another, non-overlapping target.</returns>
     internal procedure HasFallback(Mapping: Record "Playbook Transform ori"): Boolean
     var
@@ -512,6 +606,7 @@ codeunit 10035627 "Playbook Transform Exec ori"
         Clear(IndexedFailures);
         Clear(ListErrorPaths);
         Clear(ListErrorReasons);
+        Clear(TimedOutLines);
     end;
 
     local procedure LookUpValue(Step: Record "Playbook Step ori"; Mapping: Record "Playbook Transform ori"; Input: JsonObject; Output: JsonObject): JsonToken
@@ -1258,6 +1353,7 @@ codeunit 10035627 "Playbook Transform Exec ori"
         IndexedFailures: Dictionary of [Integer, Dictionary of [Text, Text]];
         ListErrorPaths: Dictionary of [Integer, Text];
         ListErrorReasons: Dictionary of [Integer, Text];
+        TimedOutLines: List of [Integer];
         KeepIndexes: Boolean;
         RowPrefixTok: Label '@_row.', Locked = true;
         OpenTermTok: Label '''''&''(''|', Locked = true;
@@ -1277,6 +1373,7 @@ codeunit 10035627 "Playbook Transform Exec ori"
         PropertyPathTxt: Label '%1 is not a property path.', Comment = '%1 = property path, is-IS=%1 er ekki eigindaslóð.';
         NoValueToMatchTxt: Label 'the value is missing or null, so it matches no list entry. Add a later Default mapping that reads @_row.%1 to allow this.', Comment = '%1 = target path, is-IS=gildið vantar eða er null og samsvarar því engu staki listans. Bættu við síðari vörpun með aðgerðinni Sjálfgefið gildi sem les @_row.%1 til að leyfa þetta.';
         NoMatchTxt: Label 'no entry in %1 has %2 equal to "%3". Add a later Default mapping that reads @_row.%4 to allow this.', Comment = '%1 = list path, %2 = match property, %3 = value, %4 = target path, is-IS=ekkert stak í %1 hefur %2 jafnt og "%3". Bættu við síðari vörpun með aðgerðinni Sjálfgefið gildi sem les @_row.%4 til að leyfa þetta.';
+        NoPatternMatchTxt: Label 'the pattern has no match, or the group took no part in it. Add a later Default mapping that reads @_row.%1 to allow this.', Comment = '%1 = target path, is-IS=mynstrið á enga samsvörun eða hópurinn tók ekki þátt í henni. Bættu við síðari vörpun með aðgerðinni Sjálfgefið gildi sem les @_row.%1 til að leyfa þetta.';
         ConflictTxt: Label 'several entries in %1 have %2 equal to "%3", with different values of %4.', Comment = '%1 = list path, %2 = match property, %3 = value, %4 = return property, is-IS=fleiri en eitt stak í %1 hefur %2 jafnt og "%3" en mismunandi gildi á %4.';
         NoReturnTxt: Label 'an entry in %1 with %2 equal to "%3" has no property %4.', Comment = '%1 = list path, %2 = match property, %3 = value, %4 = return property, is-IS=stak í %1 með %2 jafnt og "%3" hefur ekki eigindið %4.';
         EmptyListTxt: Label 'the list is empty, and an empty filter would select all records.', Comment = 'is-IS=listinn er tómur og tóm afmörkun myndi velja allar færslur.';
