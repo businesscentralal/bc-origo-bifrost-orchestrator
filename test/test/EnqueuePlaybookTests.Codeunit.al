@@ -19,6 +19,7 @@ using Microsoft.Sales.Receivables;
 using Origo.Bifrost;
 using Origo.Bifrost.Orchestrator;
 using System.Automation;
+using System.Security.AccessControl;
 using System.Security.User;
 using System.TestLibraries.Utilities;
 using System.TestTools.TestRunner;
@@ -3102,16 +3103,29 @@ codeunit 96414 "Enqueue Playbook Tests" implements "Bifrost Event ori", "Bifrost
 
     [Test]
     procedure BCEventsAC2_UserWithoutJobRightsPostsTheSame()
+    begin
+        PostingIsTheSameForUser('ORCH NOJQ POST ORI', false);
+    end;
+
+    [Test]
+    procedure BCEventsAC2_UserWhoMayOnlyModifyJobsPostsTheSame()
+    begin
+        // The user may write to the table, so WritePermission is true, but may not insert.
+        PostingIsTheSameForUser('ORCH JQMOD POST ORI', true);
+    end;
+
+    local procedure PostingIsTheSameForUser(RoleId: Code[20]; MayModify: Boolean)
     var
         Customer: Record Customer;
         Vendor: Record Vendor;
-        JobQueueEntry: Record "Job Queue Entry";
+        TempPermission: Record "Expanded Permission" temporary;
         LowerPermissions: Codeunit "Library - Lower Permissions";
+        Raiser: Codeunit "Enqueue Playbook Tests";
+        UserPermissions: Codeunit "User Permissions";
         Documents: List of [Code[20]];
         ItemNo: Code[20];
         Baseline: Text;
         Result: Text;
-        CouldQueue: Boolean;
     begin
         ClearValueEntryQueue();
         LowerPermissions.StartLoggingNAVPermissions();
@@ -3125,16 +3139,21 @@ codeunit 96414 "Enqueue Playbook Tests" implements "Bifrost Event ori", "Bifrost
         SetupBCLines();
 
         ItemNo := NewItem();
-        LowerPermissions.SetExactPermissionSet('ORCH NOJQ POST ORI');
-        CouldQueue := JobQueueEntry.HasRequiredPermissions();
+        // Tasks can be created here, so only the rights decide.
+        BindSubscription(Raiser);
+        LowerPermissions.SetExactPermissionSet(RoleId);
+        TempPermission := UserPermissions.GetEffectivePermission(TempPermission."Object Type"::"Table Data", Database::"Job Queue Entry");
         PostBoth(Customer."No.", Vendor."No.", ItemNo, 'R2', Documents);
         LowerPermissions.SetOutsideO365Scope();
         LowerPermissions.StopLoggingNAVPermissions();
+        UnbindSubscription(Raiser);
         Result := DocumentSignature(Documents);
 
-        Assert.IsFalse(CouldQueue, 'The user may not queue jobs while posting');
+        Assert.IsTrue(TempPermission."Insert Permission" = TempPermission."Insert Permission"::" ", 'The user may not insert jobs while posting');
+        Assert.AreEqual(MayModify, TempPermission."Modify Permission" = TempPermission."Modify Permission"::Yes, 'The right to modify jobs while posting');
         Assert.AreEqual(Baseline, Result, 'The postings are the same');
         AssertBCCounts('0,0', 'SINV,PINV', 'Nothing was queued');
+        Assert.AreEqual('the user may not start background jobs', Raiser.SkipReason(), 'Telemetry says why');
         ResetEvents();
     end;
 

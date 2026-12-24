@@ -19,7 +19,7 @@ codeunit 10035528 "Playbook Event Values ori"
     var
         OrderNoLbl: Label 'Number of the order. Null when there is none.', Comment = 'is-IS=Númer pöntunarinnar. Null ef engin pöntun er til.';
         ReturnOrderNoLbl: Label 'Number of the return order. Null when there is none.', Comment = 'is-IS=Númer skilapöntunarinnar. Null ef engin skilapöntun er til.';
-        CustomerNoLbl: Label 'Sell-to customer number.', Comment = 'is-IS=Númer viðskiptamanns sem selt er.';
+        CustomerNoLbl: Label 'Sell-to customer number.', Comment = 'is-IS=Númer viðskiptamanns sem selt er til.';
         VendorNoLbl: Label 'Buy-from vendor number.', Comment = 'is-IS=Númer lánardrottins sem keypt er af.';
         LedgerEntryLbl: Label 'Number of the customer ledger entry. Null when there is none.', Comment = 'is-IS=Númer viðskiptamannafærslunnar. Null ef engin færsla er til.';
         DocumentLbl: Label 'The record to approve: tableId, documentType, no and systemId.', Comment = 'is-IS=Færslan sem á að samþykkja: tableId, documentType, no og systemId.';

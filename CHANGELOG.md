@@ -3,7 +3,8 @@
 ## Unreleased — #436 (playbook events: posted documents, release and approvals)
 - 15 events for the page **Bifrost Playbook Events**: 8 posted sales and purchase documents, sales and purchase documents released and reopened, and approvals requested, approved and rejected. All run in the background. Values are listed in `docs/playbook-events.md`.
 - Posted documents are reported from `OnAfterFinalizePostingOnBeforeCommit`, inside the posting transaction. A release that posting makes itself gives no event, except for a linked drop shipment order whose posting date has to move.
-- New objects: enum extension 10035508 `Playbook BC Events ori` (values 10035540–10035554); codeunits 10035516–10035527 and 10035530–10035532 (one per event), 10035528 `Playbook Event Values ori`, 10035529 `Playbook BC Event Sources ori` (all subscribers). Test permission sets 96449 and 96450.
+- New objects: enum extension 10035508 `Playbook BC Events ori` (values 10035540–10035554); codeunits 10035516–10035527 and 10035530–10035532 (one per event), 10035528 `Playbook Event Values ori`, 10035529 `Playbook BC Event Sources ori` (all subscribers). Test permission sets 96449, 96450 and 96477.
+- A user who may not insert or modify `Job Queue Entry` is found by the effective permissions before anything is written, so the posting goes on. The standard check `HasRequiredPermissions` let such a user through on BC 28.5.
 - is-IS: atburðirnir og lýsingar gildanna eru þýddir.
 
 ## Unreleased — #441 (Webhook Received)
