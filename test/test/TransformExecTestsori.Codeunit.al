@@ -1,4 +1,4 @@
-namespace Origo.Bifrost.Orchestrator.Test;
+﻿namespace Origo.Bifrost.Orchestrator.Test;
 
 using Microsoft.Foundation.AuditCodes;
 using Origo.Bifrost;
@@ -163,14 +163,14 @@ codeunit 96468 "Transform Exec Tests ori"
         Source := TextValue.AsToken();
         asserterror Result := Executor.ApplyOperation("Transform Operation ori"::"Parse JSON", Source, '', '');
         if GlobalLanguage() = 1039 then
-            Assert.ExpectedError('ekki gilt JSON')
+            Assert.ExpectedError('upprunatextinn er ekki gilt JSON')
         else
             Assert.ExpectedError('not valid JSON');
         TextValue.SetValue('42');
         Source := TextValue.AsToken();
         asserterror Result := Executor.ApplyOperation("Transform Operation ori"::"Parse JSON", Source, '', '');
         if GlobalLanguage() = 1039 then
-            Assert.ExpectedError('JSON hlut eða fylki')
+            Assert.ExpectedError('verður að innihalda JSON hlut eða fylki')
         else
             Assert.ExpectedError('JSON object or array');
     end;
@@ -827,12 +827,12 @@ codeunit 96468 "Transform Exec Tests ori"
     begin
         CreateTransform(Step);
         PlaybookCode := Step."Playbook Code";
-        for Operation := 5 to 16 do
+        foreach Operation in PlaybookOnlyOperations() do
             AddArgMapping(Step, Operation * 1000, CopyStr('t' + Format(Operation), 1, 250), 'a', Enum::"Transform Operation ori".FromInteger(Operation), 'b', '=');
         Envelope := Export.ExportPlaybook(PlaybookCode);
         Lib.Cleanup(PlaybookCode);
         Import.ImportPlaybookFromUI(Envelope);
-        for Operation := 5 to 16 do begin
+        foreach Operation in PlaybookOnlyOperations() do begin
             Mapping.Get(PlaybookCode, 10, Operation * 1000);
             Assert.AreEqual(Operation, Mapping.Operation.AsInteger(), 'Operation survives the round trip');
             Assert.AreEqual('b', Mapping."Argument 1", 'Argument 1');
@@ -853,10 +853,44 @@ codeunit 96468 "Transform Exec Tests ori"
         OperationField := RecRef.Field(6);
         for Operation := 0 to 4 do
             OperationField.Validate(Enum::"Transform Operation ori".FromInteger(Operation));
-        for Operation := 5 to 16 do begin
+        foreach Operation in PlaybookOnlyOperations() do begin
             asserterror OperationField.Validate(Enum::"Transform Operation ori".FromInteger(Operation));
             Assert.ExpectedErrorCode('Dialog');
         end;
+    end;
+
+    [Test]
+    procedure Scenario_431_445_XmlAndFormatLinesInOneStep()
+    var
+        Step: Record "Playbook Step ori";
+        TransformVerify: Codeunit "Playbook Transform Verify ori";
+        Findings: JsonArray;
+        FindingsText: Text;
+    begin
+        CreateTransform(Step);
+        Step.SetRequestTemplate('{"xml":"@_initial.body"}');
+        Step.Modify(true);
+        AddArgMapping(Step, 10000, 'doc', 'xml', "Transform Operation ori"::"Parse XML", 'o.l', '');
+        AddArgMapping(Step, 20000, 'amount', '@_row.doc.o.n', "Transform Operation ori"::"Format Number", '#,##0.00', 'is-IS');
+        AddArgMapping(Step, 30000, 'day', '@_row.doc.o.d', "Transform Operation ori"::"Format Date", 'dd.MM.yyyy', '');
+        AddArgMapping(Step, 40000, 'reply', '@_row.doc.o', "Transform Operation ori"::"Write XML", 'r', '');
+        TransformVerify.CheckStep(Step, Findings);
+        Findings.WriteTo(FindingsText);
+        Assert.AreEqual('[]', FindingsText, 'Verify accepts the four lines together');
+        AssertOutput(Step, '{"xml":"<o><n>1234.5</n><d>2026-02-28</d><l>1</l></o>"}',
+            '{"doc":{"o":{"n":"1234.5","d":"2026-02-28","l":["1"]}},"amount":"1.234,50","day":"28.02.2026","reply":"<r><n>1234.5</n><d>2026-02-28</d><l>1</l></r>"}');
+        Lib.Cleanup(Step."Playbook Code");
+    end;
+
+    // The operations from 5 up belong to playbooks only. Read from the enum, so that a new value is covered too.
+    local procedure PlaybookOnlyOperations() Operations: List of [Integer]
+    var
+        Operation: Integer;
+    begin
+        foreach Operation in Enum::"Transform Operation ori".Ordinals() do
+            if Operation >= 5 then
+                Operations.Add(Operation);
+        Assert.IsTrue(Operations.Contains("Transform Operation ori"::"Parse XML".AsInteger()) and Operations.Contains("Transform Operation ori"::"Write XML".AsInteger()), 'The XML operations are covered');
     end;
 
     [Test]
@@ -2283,5 +2317,615 @@ codeunit 96468 "Transform Exec Tests ori"
                 Problems.Append(' -[' + Description + ']');
         Assert.AreEqual('', Problems.ToText(), 'Records for [' + Context + ']');
         Assert.AreEqual(Expected.Count(), Selected.Count(), 'Number of records for [' + Context + ']');
+    end;
+
+
+    [Test]
+    procedure Scenario_431_AC1_ParseShapes()
+    var
+        Step: Record "Playbook Step ori";
+    begin
+        CreateTransform(Step);
+        // One element gives an object, two give a list, the outer element is kept and every value stays text.
+        AssertParsed(Step, '<o><n>0012</n><d>1.50</d><t>2026-12-22T10:00:00+05:00</t></o>', '', '', '{"o":{"n":"0012","d":"1.50","t":"2026-12-22T10:00:00+05:00"}}');
+        AssertParsed(Step, '<o><l>1</l><x>y</x><l>2</l></o>', '', '', '{"o":{"l":["1","2"],"x":"y"}}');
+        AssertParsed(Step, '<a>5</a>', '', '', '{"a":"5"}');
+        AssertParsed(Step, '<a/>', '', '', '{"a":""}');
+        AssertParsed(Step, '<o><a/><b></b><c> </c></o>', '', '', '{"o":{"a":"","b":"","c":" "}}');
+        // Attributes and text.
+        AssertParsed(Step, '<o><v currencyID="EUR">10</v><w id="1"/><p id="2"><q>3</q></p></o>', '', '',
+            '{"o":{"v":{"_attr":{"currencyID":"EUR"},"_text":"10"},"w":{"_attr":{"id":"1"},"_text":""},"p":{"_attr":{"id":"2"},"q":"3"}}}');
+        AssertParsed(Step, '<x:a xmlns:x="urn:x" xmlns="urn:d"><b x:c="1">2</b></x:a>', '', '',
+            '{"x:a":{"_attr":{"xmlns:x":"urn:x","xmlns":"urn:d"},"b":{"_attr":{"x:c":"1"},"_text":"2"}}}');
+        // White space between elements is not kept; line breaks inside a value are.
+        AssertParsed(Step, '<o>' + LineBreak() + '  <a>1' + LineBreak() + '2</a>' + LineBreak() + '</o>', '', '', '{"o":{"a":"1\n2"}}');
+        Lib.Cleanup(Step."Playbook Code");
+    end;
+
+    [Test]
+    procedure Scenario_431_AC1_CharactersAndDeclarations()
+    var
+        Step: Record "Playbook Step ori";
+    begin
+        CreateTransform(Step);
+        AssertParsed(Step, '<?xml version="1.0" encoding="ISO-8859-1"?><o><a>Þórður Æ &amp; &lt;ö&gt;</a></o>', '', '', '{"o":{"a":"Þórður Æ & <ö>"}}');
+        AssertParsed(Step, '<?xml version="1.0" encoding="utf-16"?><Þáttur>é</Þáttur>', '', '', '{"Þáttur":"é"}');
+        AssertParsed(Step, Character(65279) + '<?xml version="1.0"?><a>1</a>', '', '', '{"a":"1"}');
+        AssertParsed(Step, '<o><a>x<![CDATA[<b>&]]>y</a><c><![CDATA[<!DOCTYPE z>]]></c></o>', '', '', '{"o":{"a":"x<b>&y","c":"<!DOCTYPE z>"}}');
+        AssertParsed(Step, '<!-- <!DOCTYPE z> --><?go now?><o><!-- c --><a>1<!-- c -->2</a><?stop?></o><!-- end -->', '', '', '{"o":{"a":"12"}}');
+        // Content that would change the JSON if it were passed on as it is.
+        AssertParsed(Step, '<o><!--*/"injected":"1",/*--><a>1</a></o>', '', '', '{"o":{"a":"1"}}');
+        AssertParsed(Step, '<o><_x0040_id>1</_x0040_id><_x0023_text>2</_x0023_text></o>', '', '', '{"o":{"_x0040_id":"1","_x0023_text":"2"}}');
+        AssertParsed(Step, '<o xmlns:json="http://james.newtonking.com/projects/json"><a json:Array="true">1</a></o>', '', 'RemovePrefixes', '{"o":{"a":{"_attr":{"Array":"true"},"_text":"1"}}}');
+        AssertParsed(Step, '<o><a>&#xE000;1</a><b>&#xE000;</b></o>', '', '', '{"o":{"a":"' + Character(57344) + '1","b":"' + Character(57344) + '"}}');
+        AssertParsed(Step, '<o i="&#xE000;1" j="&#xE000;" k=" "><l m="&#xE000;&#xE000;2">3</l></o>', '', '',
+            '{"o":{"_attr":{"i":"' + Character(57344) + '1","j":"' + Character(57344) + '","k":" "},"l":{"_attr":{"m":"' + Character(57344) + Character(57344) + '2"},"_text":"3"}}}');
+        AssertWritten(Step, '{"_attr":{"i":"' + Character(57344) + '1"}}', 'o', '<o i="' + Character(57344) + '1"></o>');
+        Lib.Cleanup(Step."Playbook Code");
+    end;
+
+    [Test]
+    procedure Scenario_431_AC1_AlwaysLists()
+    var
+        Step: Record "Playbook Step ori";
+    begin
+        CreateTransform(Step);
+        AssertParsed(Step, '<o><l><i>1</i></l></o>', 'o.l', '', '{"o":{"l":[{"i":"1"}]}}');
+        AssertParsed(Step, '<o><l>1</l><l>2</l></o>', 'o.l', '', '{"o":{"l":["1","2"]}}');
+        AssertParsed(Step, '<o><x>1</x></o>', 'o.l', '', '{"o":{"x":"1","l":[]}}');
+        AssertParsed(Step, '<o/>', 'o.l', '', '{"o":{"l":[]}}');
+        AssertParsed(Step, '<o>' + LineBreak() + '</o>', 'o.l', '', '{"o":{"l":[]}}');
+        AssertParsed(Step, '<o>5</o>', 'o.l', '', '{"o":{"_text":"5","l":[]}}');
+        // A path passes through lists, in either order of the paths, and does nothing when the parent is missing.
+        AssertParsed(Step, '<o><l><i>1</i></l><l/></o>', 'o.l.i, o.l', '', '{"o":{"l":[{"i":["1"]},{"i":[]}]}}');
+        AssertParsed(Step, '<o><l><i>1</i></l></o>', 'o.l,o.l.i', '', '{"o":{"l":[{"i":["1"]}]}}');
+        AssertParsed(Step, '<o><x>1</x></o>', 'o.l.i,other.l,O.x,o.x.y.z', '', '{"o":{"x":"1"}}');
+        AssertParsed(Step, '<p:o xmlns:p="u"><p:l>1</p:l></p:o>', 'p:o.p:l', '', '{"p:o":{"_attr":{"xmlns:p":"u"},"p:l":["1"]}}');
+        AssertParsed(Step, '<p:o xmlns:p="u"><p:l>1</p:l></p:o>', 'o.l', 'RemovePrefixes', '{"o":{"l":["1"]}}');
+        Lib.Cleanup(Step."Playbook Code");
+    end;
+
+    [Test]
+    procedure Scenario_431_AC1_RemovePrefixes()
+    var
+        Step: Record "Playbook Step ori";
+    begin
+        CreateTransform(Step);
+        AssertParsed(Step, '<a:o xmlns:a="1" xmlns:b="2" xmlns="3"><b:x b:id="7">1</b:x><b:x>2</b:x><y>3</y></a:o>', '', 'RemovePrefixes',
+            '{"o":{"x":[{"_attr":{"id":"7"},"_text":"1"},"2"],"y":"3"}}');
+        AssertParseRefused(Step, '<o xmlns:a="1" xmlns:b="2"><a:x>1</a:x><b:x>2</b:x></o>', '', 'RemovePrefixes');
+        AssertParseRefused(Step, '<o xmlns:a="1"><a:x>1</a:x><x>2</x></o>', '', 'RemovePrefixes');
+        AssertParseRefused(Step, '<o xmlns:a="1"><x a:i="1" i="2"/></o>', '', 'RemovePrefixes');
+        AssertParseRefused(Step, '<o xmlns:a="1"><a:_text>1</a:_text></o>', '', 'RemovePrefixes');
+        // The same documents are read when the prefixes stay.
+        AssertParsed(Step, '<o xmlns:a="1"><a:x>1</a:x><x>2</x><a:_text>3</a:_text></o>', '', '', '{"o":{"_attr":{"xmlns:a":"1"},"a:x":"1","x":"2","a:_text":"3"}}');
+        Lib.Cleanup(Step."Playbook Code");
+    end;
+
+    [Test]
+    procedure Scenario_431_AC1_DocumentTypeIsRefused()
+    var
+        Step: Record "Playbook Step ori";
+    begin
+        // Port 9 on this machine has no listener: nothing outside the server could answer even if a guard failed.
+        CreateTransform(Step);
+        AssertParseRefusedAs(Step, '<!DOCTYPE o [<!ENTITY f SYSTEM "file:///c:/windows/win.ini">]><o>&f;</o>', 'DTD');
+        AssertParseRefusedAs(Step, '<?xml version="1.0"?><!-- c --><!DOCTYPE o [<!ENTITY h SYSTEM "http://127.0.0.1:9/x">]><o>&h;</o>', 'DTD');
+        AssertParseRefusedAs(Step, '<!DOCTYPE o [<!ENTITY a "1"><!ENTITY b "&a;&a;"><!ENTITY c "&b;&b;">]><o>&c;</o>', 'DTD');
+        AssertParseRefusedAs(Step, '<!DOCTYPE o SYSTEM "http://127.0.0.1:9/o.dtd"><o/>', 'DTD');
+        AssertParseRefusedAs(Step, '<!DOCTYPE o><o/>', 'DTD');
+        // Addresses in names, schemaLocation, xi:include and a stylesheet instruction are only data.
+        AssertParsed(Step, '<?xml-stylesheet href="http://127.0.0.1:9/s.xsl"?><o xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="u http://127.0.0.1:9/o.xsd" xmlns:xi="http://www.w3.org/2001/XInclude"><xi:include href="http://127.0.0.1:9/i.xml"/></o>', '', 'RemovePrefixes',
+            '{"o":{"_attr":{"schemaLocation":"u http://127.0.0.1:9/o.xsd"},"include":{"_attr":{"href":"http://127.0.0.1:9/i.xml"},"_text":""}}}');
+        Lib.Cleanup(Step."Playbook Code");
+    end;
+
+    [Test]
+    procedure Scenario_431_AC1_ParseRefusals()
+    var
+        Step: Record "Playbook Step ori";
+        PlaybookXml: Codeunit "Playbook XML ori";
+    begin
+        CreateTransform(Step);
+        AssertParseRefused(Step, '', '', '');
+        AssertParseRefused(Step, ' ' + LineBreak(), '', '');
+        AssertParseRefused(Step, 'SECRETTEXT', '', '');
+        AssertParseRefused(Step, '<o><SECRETTEXT></o>', '', '');
+        AssertParseRefused(Step, '<o/><o/>', '', '');
+        AssertParseRefused(Step, '<o>&SECRETTEXT;</o>', '', '');
+        AssertParseRefused(Step, '<!-- SECRETTEXT', '', '');
+        AssertParseRefused(Step, '<?SECRETTEXT', '', '');
+        AssertParseRefused(Step, '<o>SECRETTEXT<b>1</b></o>', '', '');
+        AssertParseRefused(Step, '<o><b>1</b><![CDATA[SECRETTEXT]]></o>', '', '');
+        AssertParseRefused(Step, '<o><_attr>1</_attr></o>', '', '');
+        AssertParseRefused(Step, '<_text/>', '', '');
+        AssertParseRefused(Step, '<o/>', 'o', '');
+        AssertParseRefused(Step, '<o/>', 'o.l,', '');
+        AssertParseRefused(Step, '<o/>', 'o.l[0]', '');
+        AssertParseRefused(Step, '<o/>', '', 'removeprefixes');
+        AssertRefused(Step, "Transform Operation ori"::"Parse XML", '{}', '', '', 'a');
+        AssertRefused(Step, "Transform Operation ori"::"Parse XML", '{"a":null}', '', '', 'a');
+        AssertRefused(Step, "Transform Operation ori"::"Parse XML", '{"a":{"b":"<o/>"}}', '', '', 'a');
+        AssertRefused(Step, "Transform Operation ori"::"Parse XML", '{"a":["<o/>"]}', '', '', 'a');
+        // Nesting: elements and lists count.
+        AssertValue(Step, "Transform Operation ori"::"Parse XML", SourceJson(NestedXml(PlaybookXml.MaxDepth())), '', '', '{"r":' + NestedJson(PlaybookXml.MaxDepth()) + '}');
+        AssertParseRefused(Step, NestedXml(PlaybookXml.MaxDepth() + 1), '', '');
+        AssertParseRefused(Step, NestedXml(PlaybookXml.MaxDepth()), 'a.a', '');
+        Lib.Cleanup(Step."Playbook Code");
+    end;
+
+    [Test]
+    procedure Scenario_431_AC1_SizeLimit()
+    var
+        Step: Record "Playbook Step ori";
+        PlaybookXml: Codeunit "Playbook XML ori";
+        Source: JsonToken;
+        Result: JsonToken;
+        Value: Text;
+    begin
+        CreateTransform(Step);
+        Value := PadStr('', PlaybookXml.MaxXmlLength() - 7, 'x');
+        Source := AsTextToken('<a>' + Value + '</a>');
+        Assert.IsTrue(PlaybookXml.TryParse(Source, '', '', Result), 'Parse at the limit: ' + GetLastErrorText());
+        Result.AsObject().Get('a', Result);
+        Assert.IsTrue(Value = Result.AsValue().AsText(), 'The largest value is unchanged');
+        Assert.IsTrue(PlaybookXml.TryWrite(Result, 'a', '', Result), 'Write at the limit: ' + GetLastErrorText());
+        Assert.AreEqual(PlaybookXml.MaxXmlLength(), StrLen(Result.AsValue().AsText()), 'Written length');
+        Assert.IsFalse(PlaybookXml.TryWrite(AsTextToken(Value + 'x'), 'a', '', Result), 'Write above the limit');
+        Assert.IsTrue(GetLastErrorText().Contains(Format(PlaybookXml.MaxXmlLength())), 'The limit is named: ' + GetLastErrorText());
+        AssertParseRefusedAs(Step, '<a>' + Value + 'x</a>', Format(PlaybookXml.MaxXmlLength()));
+        Lib.Cleanup(Step."Playbook Code");
+    end;
+
+    [Test]
+    procedure Scenario_431_AC1_WriteShapes()
+    var
+        Step: Record "Playbook Step ori";
+    begin
+        CreateTransform(Step);
+        AssertWritten(Step, '{"a":"1","b":{"c":"2"},"l":["3",{"d":"4"}],"e":[],"n":null,"t":""}', 'o', '<o><a>1</a><b><c>2</c></b><l>3</l><l><d>4</d></l><n></n><t></t></o>');
+        AssertWritten(Step, '{"v":{"_text":"10","_attr":{"currencyID":"EUR","n":null}}}', 'o', '<o><v currencyID="EUR" n="">10</v></o>');
+        AssertWritten(Step, '{"c:x":{"_text":" ","c:y":"1"},"_attr":{"xmlns":"urn:d","xmlns:c":"urn:c","xml:lang":"is"}}', 'o', '<o xmlns="urn:d" xmlns:c="urn:c" xml:lang="is"><c:x><c:y>1</c:y></c:x></o>');
+        // A prefix may be declared on the element that uses it, also on the outer element.
+        AssertWritten(Step, '{"_attr":{"xmlns:c":"urn:c"},"c:x":{"_attr":{"xmlns:e":"urn:e","e:i":"1"},"e:y":"2"}}', 'c:o', '<c:o xmlns:c="urn:c"><c:x xmlns:e="urn:e" e:i="1"><e:y>2</e:y></c:x></c:o>');
+        // Plain values as the source, and an outer element with a child of its own name.
+        AssertWritten(Step, '"5"', 'a', '<a>5</a>');
+        AssertWritten(Step, 'null', 'a', '<a></a>');
+        AssertWritten(Step, '{}', 'a', '<a></a>');
+        AssertWritten(Step, '{"a":"1"}', 'a', '<a><a>1</a></a>');
+        // Numbers and true/false in invariant format.
+        AssertWritten(Step, '{"i":20,"d":-1.5,"s":0.0000001,"z":0,"y":true,"f":false}', 'o', '<o><i>20</i><d>-1.5</d><s>0.0000001</s><z>0</z><y>true</y><f>false</f></o>');
+        AssertWritten(Step, '{"a":"Þ & <ö> \"\\ ]]>"}', 'o', '<o><a>Þ &amp; &lt;ö&gt; "\ ]]&gt;</a></o>');
+        Lib.Cleanup(Step."Playbook Code");
+    end;
+
+    [Test]
+    procedure Scenario_431_AC1_WriteKeepsExactValues()
+    var
+        Step: Record "Playbook Step ori";
+        Value: Text;
+    begin
+        CreateTransform(Step);
+        foreach Value in ExactValues() do begin
+            AssertWritten(Step, '{"a":"' + Value + '","b":{"_attr":{"i":"' + Value + '"},"_text":"' + Value + '"},"l":["' + Value + '"]}', 'o',
+                '<o><a>' + Value + '</a><b i="' + Value + '">' + Value + '</b><l>' + Value + '</l></o>');
+            AssertWritten(Step, '"' + Value + '"', 'a', '<a>' + Value + '</a>');
+        end;
+        // The marker character is chosen among characters that the source does not hold.
+        AssertWritten(Step, '{"a":"2026-12-22T10:00:00Z","b":"' + Character(57344) + '","c":"_xE001_","_x0041_":"1"}', 'o',
+            '<o><a>2026-12-22T10:00:00Z</a><b>' + Character(57344) + '</b><c>_xE001_</c><_x0041_>1</_x0041_></o>');
+        Lib.Cleanup(Step."Playbook Code");
+    end;
+
+    [Test]
+    procedure Scenario_431_AC1_WriteRefusals()
+    var
+        Step: Record "Playbook Step ori";
+        PlaybookXml: Codeunit "Playbook XML ori";
+        Result: JsonToken;
+        Name: Text;
+        Markers: Text;
+        Index: Integer;
+    begin
+        CreateTransform(Step);
+        foreach Name in InvalidNames() do begin
+            AssertWriteRefused(Step, '{"' + Name + '":"SECRETTEXT"}', 'o', '');
+            AssertWriteRefused(Step, '{"_attr":{"' + Name + '":"SECRETTEXT"}}', 'o', '');
+            AssertWriteRefused(Step, '{}', Name, '');
+        end;
+        AssertWriteRefused(Step, '{}', '_attr', '');
+        AssertWriteRefused(Step, '{}', 'p:o', '');
+        AssertWriteRefused(Step, '{}', 'o', 'RemovePrefixes');
+        AssertWriteRefused(Step, '["SECRETTEXT"]', 'o', '');
+        AssertWriteRefused(Step, '{"a":[["SECRETTEXT"]]}', 'o', '');
+        AssertWriteRefused(Step, '{"_text":"SECRETTEXT","a":"1"}', 'o', '');
+        AssertWriteRefused(Step, '{"_text":{"a":"SECRETTEXT"}}', 'o', '');
+        AssertWriteRefused(Step, '{"_attr":"SECRETTEXT"}', 'o', '');
+        AssertWriteRefused(Step, '{"_attr":{"i":["SECRETTEXT"]}}', 'o', '');
+        // Prefixes: not declared, declared only on a sibling, and declarations that XML does not allow.
+        AssertWriteRefused(Step, '{"p:a":"1"}', 'o', '');
+        AssertWriteRefused(Step, '{"_attr":{"p:i":"1"}}', 'o', '');
+        AssertWriteRefused(Step, '{"b":{"_attr":{"xmlns:p":"u"}},"p:a":"1"}', 'o', '');
+        AssertWriteRefused(Step, '{"_attr":{"xmlns:p":""}}', 'o', '');
+        AssertWriteRefused(Step, '{"_attr":{"xmlns:a":"u","xmlns:b":"u","a:i":"1","b:i":"2"}}', 'o', '');
+        // Characters that XML 1.0 does not allow.
+        AssertWriteRefused(Step, '{"a":"\u0001"}', 'o', '');
+        AssertWriteRefused(Step, '{"_attr":{"i":"\u000b"}}', 'o', '');
+        AssertWriteRefused(Step, '{"a":"\uffff"}', 'o', '');
+        // The JSON reader replaces half a surrogate pair, so that one is handed over directly.
+        Assert.IsFalse(PlaybookXml.TryWrite(AsTextToken('a' + Character(55296)), 'a', '', Result), 'Half a surrogate pair');
+        for Index := 0 to 9 do
+            Markers += Character(57344 + Index);
+        AssertWriteRefused(Step, '{"a":"' + Markers + '"}', 'o', '');
+        AssertRefused(Step, "Transform Operation ori"::"Write XML", '{}', 'o', '', 'a');
+        // Nesting: the outer element is the first level.
+        AssertWritten(Step, NestedContent(PlaybookXml.MaxDepth()), 'a', NestedXml(PlaybookXml.MaxDepth()));
+        AssertWriteRefused(Step, NestedContent(PlaybookXml.MaxDepth() + 1), 'a', '');
+        Lib.Cleanup(Step."Playbook Code");
+    end;
+
+    [Test]
+    procedure Scenario_431_AC1_ParseThenWriteIsEquivalent()
+    var
+        PlaybookXml: Codeunit "Playbook XML ori";
+        Documents: List of [Text];
+        XmlText: Text;
+        Parsed: JsonToken;
+        Written: JsonToken;
+        RootName: Text;
+    begin
+        Documents.Add(NavApp.GetResourceAsText('FULL-380-BIS30.xml', TextEncoding::UTF8));
+        Documents.Add('<a:o xmlns:a="1" xmlns="2" i="x"><b xmlns="3" xmlns:a="4"><a:c a:j="0012">1.50</a:c><c/></b><b>2026-12-22T10:00:00+05:00</b><d> </d></a:o>');
+        Documents.Add('<o><l>1</l><x/><l>2</l><l><![CDATA[<3>]]></l><m xml:space="preserve">' + LineBreak() + '</m></o>');
+        Documents.Add('<a xmlns="u" xmlns:p="u"><p:b p:i="1">2</p:b><b i="3">4</b></a>');
+        Documents.Add('<a>5</a>');
+        Documents.Add('<a><a>1</a><_x0041_>2</_x0041_></a>');
+        Documents.Add('<a i="1"/>');
+        foreach XmlText in Documents do begin
+            Assert.IsTrue(PlaybookXml.TryParse(AsTextToken(XmlText), '', '', Parsed), XmlText + ': ' + GetLastErrorText());
+            RootName := Parsed.AsObject().Keys().Get(1);
+            Parsed.AsObject().Get(RootName, Parsed);
+            Assert.IsTrue(PlaybookXml.TryWrite(Parsed, RootName, '', Written), XmlText + ': ' + GetLastErrorText());
+            Assert.AreEqual(CanonicalXml(XmlText), CanonicalXml(Written.AsValue().AsText()), 'Equivalent XML');
+        end;
+        // The comparison itself sees a changed value, name, namespace and attribute.
+        Assert.AreNotEqual(CanonicalXml('<a xmlns="u"/>'), CanonicalXml('<a xmlns="v"/>'), 'Namespace');
+        Assert.AreNotEqual(CanonicalXml('<a i="1">2</a>'), CanonicalXml('<a i="2">2</a>'), 'Attribute');
+        Assert.AreNotEqual(CanonicalXml('<a><b>1</b><b>2</b></a>'), CanonicalXml('<a><b>2</b><b>1</b></a>'), 'Order of the same name');
+    end;
+
+    [Test]
+    procedure Scenario_431_AC2_OneAndThreeLinesThroughRunner()
+    begin
+        AssertOrderRun('<Order><No>1001</No><Line qty="2"><Item>0012</Item></Line></Order>', 1, '<Reply><Row><item>0012</item><qty>2</qty></Row></Reply>');
+        AssertOrderRun('<Order><No>1001</No><Line qty="2"><Item>0012</Item></Line><Line qty="1"><Item>A</Item></Line><Line qty="4"><Item>B</Item></Line></Order>', 3,
+            '<Reply><Row><item>0012</item><qty>2</qty></Row><Row><item>A</item><qty>1</qty></Row><Row><item>B</item><qty>4</qty></Row></Reply>');
+    end;
+
+    [Test]
+    procedure Scenario_431_AC3_UblInvoice()
+    var
+        PlaybookXml: Codeunit "Playbook XML ori";
+        Document: XmlDocument;
+        Root: XmlElement;
+        Expected: XmlNodeList;
+        ExpectedLine: XmlNode;
+        ExpectedValue: XmlNode;
+        Parsed: JsonToken;
+        Invoice: JsonToken;
+        Token: JsonToken;
+        Lines: JsonToken;
+        XmlText: Text;
+        Index: Integer;
+    begin
+        XmlText := NavApp.GetResourceAsText('FULL-380-BIS30.xml', TextEncoding::UTF8);
+        Assert.IsTrue(PlaybookXml.TryParse(AsTextToken(XmlText), 'Invoice.InvoiceLine,Invoice.TaxTotal', 'RemovePrefixes', Parsed), GetLastErrorText());
+        Assert.IsTrue(Parsed.AsObject().Get('Invoice', Invoice), 'The outer element is kept without a prefix');
+        Assert.IsTrue(Invoice.SelectToken('InvoiceLine', Lines), 'Lines');
+        XmlDocument.ReadFrom(XmlText, Document);
+        Document.GetRoot(Root);
+        Assert.IsTrue(Root.SelectNodes('*[local-name()=''InvoiceLine'']', Expected), 'Lines in the file');
+        Assert.IsTrue(Expected.Count() > 1, 'The file has several lines');
+        Assert.AreEqual(Expected.Count(), Lines.AsArray().Count(), 'Every line is read');
+        Index := 0;
+        foreach ExpectedLine in Expected do begin
+            Lines.AsArray().Get(Index, Token);
+            ExpectedLine.SelectSingleNode('*[local-name()=''ID'']', ExpectedValue);
+            Assert.AreEqual(ExpectedValue.AsXmlElement().InnerText(), TextAt(Token, 'ID'), 'Line ID');
+            ExpectedLine.SelectSingleNode('*[local-name()=''Item'']/*[local-name()=''Name'']', ExpectedValue);
+            Assert.AreEqual(ExpectedValue.AsXmlElement().InnerText(), TextAt(Token, 'Item.Name'), 'Item name');
+            ExpectedLine.SelectSingleNode('*[local-name()=''LineExtensionAmount'']', ExpectedValue);
+            Assert.AreEqual(ExpectedValue.AsXmlElement().InnerText(), TextAt(Token, 'LineExtensionAmount._text'), 'Line amount');
+            Assert.AreEqual('EUR', TextAt(Token, 'LineExtensionAmount._attr.currencyID'), 'Currency attribute');
+            Index += 1;
+        end;
+        Assert.AreEqual('103034', TextAt(Invoice, 'ID'), 'Invoice number');
+        Assert.AreEqual('CRONUS Ísland hf.', TextAt(Invoice, 'AccountingSupplierParty.Party.PartyName.Name'), 'Icelandic letters');
+        Assert.IsTrue(Invoice.SelectToken('TaxTotal', Token) and Token.IsArray(), 'TaxTotal is always a list');
+    end;
+
+    [Test]
+    procedure Scenario_431_Rule3_ErrorNamesTheRow()
+    var
+        First: Record "Playbook Step ori";
+        Step: Record "Playbook Step ori";
+        StepLog: Record "Playbook Step Log ori";
+        Runner: Codeunit "Playbook Runner ori";
+        InitialRequest: BigText;
+        Response: BigText;
+        InstanceId: Guid;
+    begin
+        CreateTransform(First);
+        First.SetRequestTemplate('{"rows":[{"x":"<a/>"},{"x":"<a>"}]}');
+        First."Next Step No. (Success)" := 20;
+        First.Modify(true);
+        AddMapping(First, 10000, 'result', 'rows', "Transform Operation ori"::Copy);
+        AddRowStep(Step, First."Playbook Code", 10, 'result', 0);
+        AddArgMapping(Step, 10000, 'doc', 'x', "Transform Operation ori"::"Parse XML", '', '');
+        Commit();
+        Runner.Run(First."Playbook Code", InitialRequest, Response, InstanceId);
+        StepLog.SetRange("Instance ID", InstanceId);
+        StepLog.SetRange("Step No.", 20);
+        StepLog.SetRange(Status, StepLog.Status::Failed);
+        Assert.AreEqual(1, StepLog.Count(), 'One row fails');
+        StepLog.FindFirst();
+        if GlobalLanguage() = 1039 then
+            Assert.IsTrue(StepLog."Error Text".Contains('Umbreytingarskref 20, markslóð doc, röð 1, uppruni x: textinn er ekki gilt XML.'), StepLog."Error Text")
+        else
+            Assert.IsTrue(StepLog."Error Text".Contains('Transform step 20, target doc, row 1, source x: the text is not valid XML.'), StepLog."Error Text");
+        Lib.Cleanup(First."Playbook Code");
+        Commit();
+    end;
+
+    [Test]
+    procedure Scenario_431_ExecutesWithViewerPermissionSet()
+    var
+        Step: Record "Playbook Step ori";
+        Playbook: Record "Playbook ori";
+        LowerPermissions: Codeunit "Library - Lower Permissions";
+    begin
+        CreateTransform(Step);
+        AddArgMapping(Step, 10000, 'j', 'a', "Transform Operation ori"::"Parse XML", 'o.l', '');
+        AddArgMapping(Step, 20000, 'x', '@_row.j.o', "Transform Operation ori"::"Write XML", 'o', '');
+        LowerPermissions.SetExactPermissionSet('BIFROST PlaybVw ori');
+        AssertOutput(Step, SourceJson('<o><l>1</l></o>'), '{"j":{"o":{"l":["1"]}},"x":"<o><l>1</l></o>"}');
+        Playbook.Code := 'T431DENIED';
+        asserterror Playbook.Insert();
+        Assert.ExpectedErrorCode('DB:ClientInsertDenied');
+        LowerPermissions.SetOutsideO365Scope();
+        Lib.Cleanup(Step."Playbook Code");
+    end;
+
+    local procedure AssertOrderRun(OrderXml: Text; ExpectedLines: Integer; ExpectedReply: Text)
+    var
+        First: Record "Playbook Step ori";
+        Rows: Record "Playbook Step ori";
+        Reply: Record "Playbook Step ori";
+        Instance: Record "Playbook Instance ori";
+        StepLog: Record "Playbook Step Log ori";
+        Runner: Codeunit "Playbook Runner ori";
+        Workspace: Codeunit "Playbook Workspace ori";
+        InitialRequest: BigText;
+        Response: BigText;
+        InstanceId: Guid;
+        Token: JsonToken;
+        Output: JsonObject;
+    begin
+        // The same playbook for both orders: read the XML, map each line, write the answer as XML.
+        CreateTransform(First);
+        First.SetRequestTemplate(SourceJson(OrderXml));
+        First."Next Step No. (Success)" := 20;
+        First.Modify(true);
+        AddArgMapping(First, 10000, 'doc', 'a', "Transform Operation ori"::"Parse XML", 'Order.Line', '');
+        AddRowStep(Rows, First."Playbook Code", 10, 'doc.Order.Line', 30);
+        AddMapping(Rows, 10000, 'item', 'Item', "Transform Operation ori"::Copy);
+        AddMapping(Rows, 20000, 'qty', '_attr.qty', "Transform Operation ori"::Copy);
+        Reply."Playbook Code" := First."Playbook Code";
+        Reply."Step No." := 30;
+        Reply."Step Kind" := Reply."Step Kind"::Transform;
+        Reply.SetRequestTemplate('{"rows":{"Row":"@20.result"}}');
+        Reply.Insert(true);
+        AddArgMapping(Reply, 10000, 'xml', 'rows', "Transform Operation ori"::"Write XML", 'Reply', '');
+        Commit();
+        Runner.Run(First."Playbook Code", InitialRequest, Response, InstanceId);
+        Instance.Get(InstanceId);
+        Assert.IsTrue(Instance.Status = Instance.Status::Completed, 'The run completes');
+        Assert.IsTrue(Workspace.GetToken('20.result', Token), 'Rows');
+        Assert.AreEqual(ExpectedLines, Token.AsArray().Count(), 'One row for each order line');
+        StepLog.SetRange("Instance ID", InstanceId);
+        StepLog.SetRange("Step No.", 30);
+        Assert.IsTrue(StepLog.FindFirst(), 'Write step ran');
+        Output.ReadFrom(StepLog.GetResponseReceived());
+        Assert.IsTrue(Output.Get('xml', Token), StepLog.GetResponseReceived());
+        Assert.AreEqual(ExpectedReply, Token.AsValue().AsText(), 'Written XML');
+        Lib.Cleanup(First."Playbook Code");
+        Commit();
+    end;
+
+    local procedure AddRowStep(var Step: Record "Playbook Step ori"; PlaybookCode: Code[20]; SourceStepNo: Integer; ArrayPath: Text[250]; NextStepNo: Integer)
+    begin
+        Step.Init();
+        Step."Playbook Code" := PlaybookCode;
+        Step."Step No." := 20;
+        Step."Step Kind" := Step."Step Kind"::Transform;
+        Step."Iterate Source Step No." := SourceStepNo;
+        Step."Iterate Array Path" := ArrayPath;
+        Step."Stop On Item Error" := true;
+        Step."Next Step No. (Success)" := NextStepNo;
+        Step.Insert(true);
+    end;
+
+    local procedure AssertParsed(Step: Record "Playbook Step ori"; XmlText: Text; Argument1: Text; Argument2: Text; Expected: Text)
+    begin
+        AssertValue(Step, "Transform Operation ori"::"Parse XML", SourceJson(XmlText), Argument1, Argument2, '{"r":' + Expected + '}');
+    end;
+
+    local procedure AssertParseRefused(Step: Record "Playbook Step ori"; XmlText: Text; Argument1: Text; Argument2: Text)
+    begin
+        AssertXmlRefused(Step, "Transform Operation ori"::"Parse XML", SourceJson(XmlText), Argument1, Argument2);
+    end;
+
+    local procedure AssertParseRefusedAs(Step: Record "Playbook Step ori"; XmlText: Text; Reason: Text)
+    begin
+        Assert.IsTrue(AssertXmlRefused(Step, "Transform Operation ori"::"Parse XML", SourceJson(XmlText), '', '').Contains(Reason), 'Reason names ' + Reason);
+    end;
+
+    local procedure AssertWritten(Step: Record "Playbook Step ori"; Content: Text; RootName: Text; Expected: Text)
+    var
+        Input: JsonObject;
+        Output: JsonObject;
+        Token: JsonToken;
+        Response: Text;
+        ErrorText: Text;
+    begin
+        SetSingleMapping(Step, "Transform Operation ori"::"Write XML", RootName, '');
+        Input.ReadFrom('{"a":' + Content + '}');
+        Assert.IsTrue(Executor.Execute(Step, Input, Response, ErrorText), Content + ': ' + ErrorText);
+        Output.ReadFrom(Response);
+        Output.Get('r', Token);
+        Assert.AreEqual(Expected, Token.AsValue().AsText(), Content);
+    end;
+
+    local procedure AssertWriteRefused(Step: Record "Playbook Step ori"; Content: Text; RootName: Text; Argument2: Text)
+    begin
+        AssertXmlRefused(Step, "Transform Operation ori"::"Write XML", '{"a":' + Content + '}', RootName, Argument2);
+    end;
+
+    // Step, target, row and source are named, and the content is not quoted.
+    local procedure AssertXmlRefused(Step: Record "Playbook Step ori"; Operation: Enum "Transform Operation ori"; InputText: Text; Argument1: Text; Argument2: Text) ErrorText: Text
+    var
+        Input: JsonObject;
+        Response: Text;
+    begin
+        SetSingleMapping(Step, Operation, Argument1, Argument2);
+        Input.ReadFrom(InputText);
+        Assert.IsFalse(Executor.Execute(Step, Input, Response, ErrorText), 'Must refuse ' + CopyStr(InputText, 1, 200));
+        Assert.AreEqual('', Response, 'No partial output');
+        Assert.IsTrue(ErrorText.Contains(' 10, ') and ErrorText.Contains(' r, ') and ErrorText.Contains(' 0, ') and ErrorText.Contains(' a: '), 'Step, target, row and source: ' + ErrorText);
+        Assert.IsFalse(ErrorText.Contains('SECRETTEXT'), 'The content is not quoted: ' + ErrorText);
+    end;
+
+    local procedure SourceJson(XmlText: Text) Json: Text
+    var
+        Source: JsonObject;
+    begin
+        Source.Add('a', XmlText);
+        Source.WriteTo(Json);
+    end;
+
+    local procedure AsTextToken(Value: Text): JsonToken
+    var
+        TextValue: JsonValue;
+    begin
+        TextValue.SetValue(Value);
+        exit(TextValue.AsToken());
+    end;
+
+    local procedure TextAt(Token: JsonToken; Path: Text): Text
+    var
+        Value: JsonToken;
+    begin
+        Assert.IsTrue(Token.SelectToken(Path, Value), Path);
+        exit(Value.AsValue().AsText());
+    end;
+
+    local procedure NestedXml(Levels: Integer): Text
+    begin
+        exit(RepeatText('<a>', Levels) + '1' + RepeatText('</a>', Levels));
+    end;
+
+    local procedure NestedJson(Levels: Integer): Text
+    begin
+        exit(RepeatText('{"a":', Levels) + '"1"' + RepeatText('}', Levels));
+    end;
+
+    // Content of the outer element: one level less than the document.
+    local procedure NestedContent(Levels: Integer): Text
+    begin
+        exit(NestedJson(Levels - 1));
+    end;
+
+    local procedure ExactValues() Values: List of [Text]
+    begin
+        Values.Add('2026-12-22T10:00:00+05:00');
+        Values.Add('2026-12-22T10:00:00');
+        Values.Add('2026-12-22');
+        Values.Add('10:00:00.000Z');
+        Values.Add('0012');
+        Values.Add('1.50');
+        Values.Add('/Date(1700000000000)/');
+        Values.Add(' 2026-12-22T10:00:00Z ');
+    end;
+
+    local procedure InvalidNames() Names: List of [Text]
+    begin
+        Names.Add('!DOCTYPE');
+        Names.Add('?xml');
+        Names.Add('#text');
+        Names.Add('$type');
+        Names.Add('@id');
+        Names.Add('');
+        Names.Add('a b');
+        Names.Add('1a');
+        Names.Add('a:b:c');
+        Names.Add(':a');
+        Names.Add('a<');
+    end;
+
+    // Names with namespaces, attributes, values, and the order among elements with the same name; never the raw text.
+    local procedure CanonicalXml(XmlText: Text): Text
+    var
+        Document: XmlDocument;
+        Root: XmlElement;
+        Options: XmlReadOptions;
+    begin
+        Options.PreserveWhitespace := true;
+        Assert.IsTrue(XmlDocument.ReadFrom(XmlText, Options, Document), 'Readable XML');
+        Document.GetRoot(Root);
+        exit(CanonicalElement(Root));
+    end;
+
+    local procedure CanonicalElement(Element: XmlElement) Canonical: Text
+    var
+        Attribute: XmlAttribute;
+        Child: XmlNode;
+        Groups: Dictionary of [Text, Text];
+        Attributes: List of [Text];
+        Name: Text;
+    begin
+        Canonical := '{' + Element.NamespaceUri() + '}' + Element.LocalName();
+        foreach Attribute in Element.Attributes() do
+            if not Attribute.IsNamespaceDeclaration() then
+                Attributes.Add('{' + Attribute.NamespaceUri() + '}' + Attribute.LocalName() + '=' + Attribute.Value());
+        foreach Name in Attributes do
+            Canonical += '[' + Name + ']';
+        foreach Child in Element.GetChildElements() do begin
+            Name := '{' + Child.AsXmlElement().NamespaceUri() + '}' + Child.AsXmlElement().LocalName();
+            if not Groups.ContainsKey(Name) then
+                Groups.Add(Name, '');
+            Groups.Set(Name, Groups.Get(Name) + CanonicalElement(Child.AsXmlElement()));
+        end;
+        if Groups.Count() = 0 then
+            exit(Canonical + '"' + Element.InnerText() + '"');
+        foreach Name in Groups.Keys() do
+            Canonical += '(' + Groups.Get(Name) + ')';
+    end;
+
+    local procedure RepeatText(Part: Text; Times: Integer) Value: Text
+    var
+        Index: Integer;
+    begin
+        for Index := 1 to Times do
+            Value += Part;
+    end;
+
+    local procedure LineBreak(): Text
+    begin
+        exit(Character(10));
+    end;
+
+    local procedure Character(Code: Integer) Value: Text[1]
+    begin
+        Value[1] := Code;
     end;
 }
