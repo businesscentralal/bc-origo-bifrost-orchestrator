@@ -1,5 +1,9 @@
 namespace Origo.Bifrost.Orchestrator.Test;
 
+using Microsoft.Foundation.NoSeries;
+using Microsoft.Purchases.Document;
+using Microsoft.Purchases.Setup;
+using Microsoft.Purchases.Vendor;
 using Microsoft.Purchases.Payables;
 using Microsoft.Sales.Customer;
 using Microsoft.Sales.Receivables;
@@ -3805,6 +3809,221 @@ codeunit 96476 "Data Copy Tests ori"
         Dcle.DeleteAll(false);
         if Customer.Get('ZX407C') then
             Customer.Delete(false);
+        Commit();
+    end;
+    // #405 shared Purchase Header fixtures for native (96459) and playbook (96455) regressions.
+    var
+        SavedInvoiceNos405: Code[20];
+        Series405Tok: Label 'BIFT405-PINV', Locked = true;
+        Reference405Tok: Label 'B405-REF', Locked = true;
+        Group405Tok: Label 'BIFT-405G', Locked = true;
+
+    /// <summary>Group BIFT-405G on series BIFT405-PINV (no manual numbers). Returns the vendor used by step 35.</summary>
+    internal procedure Group405(var Mapping: Record "Copy Table Mapping ori"; FailOn: Text) VendorNo: Code[20]
+    var
+        Vendor: Record Vendor;
+        Step: Record "Playbook Step ori";
+        GroupFixture: Codeunit "Effect Contract Fixture ori";
+        StepNos: List of [Integer];
+        EntryNo: Integer;
+        StepNo: Integer;
+    begin
+        Setup405(Mapping, EntryNo, false, Mapping."Conflict Mode"::ModifyOnly);
+        ExchCreateDef('T353X405G', false, 'LINE', 2);
+        Mapping405(Mapping, 'T405G', 'T353X405G', 'LINE', 2, Mapping."Conflict Mode"::ModifyOnly);
+        Vendor.SetRange(Blocked, Vendor.Blocked::" ");
+        Vendor.FindFirst();
+        VendorNo := Vendor."No.";
+        GroupFixture.SetCommitGroupWrite(false);
+        PlaybookLib.CreatePlaybook(Group405Tok);
+        PlaybookLib.AddStep(Group405Tok, 30, "Playbook Step Type ori"::Action, "Message Type ori"::"DataExchange.Import.Test", '{"mode":"write","source":"CG405I","item":"0","exchDef":"T353X405G"}', 0, '', 0);
+        PlaybookLib.AddStep(Group405Tok, 35, "Playbook Step Type ori"::Action, "Message Type ori"::"Purchase.Document.Create", '{"documentType":"Invoice","no":"' + VendorNo + '"}', 0, '', 0);
+        PlaybookLib.AddStep(Group405Tok, 40, "Playbook Step Type ori"::Action, "Message Type ori"::"Orchestrator.CopyMapping.Run", '{"code":"T405G","sourceFilter":{"dataExchEntryNo":"@30.entryNo"},"parameters":{"documentNo":"@35.result[0].primaryKey.No_"}}', 0, '', 0);
+        PlaybookLib.AddStep(Group405Tok, 45, "Playbook Step Type ori"::Action, "Message Type ori"::"DataExchange.Entry.Delete.Test", '{"mode":"write","source":"CG405D","item":"0","entryNo":"@30.entryNo"}', 0, '', 0);
+        PlaybookLib.AddStep(Group405Tok, 50, "Playbook Step Type ori"::Action, "Message Type ori"::"Test.Orchestrator.CommitGroupWrite", '{"mode":"write","source":"CG405B","item":"0","failOn":"' + FailOn + '"}', 0, '', 0);
+        StepNos.Add(30);
+        StepNos.Add(35);
+        StepNos.Add(40);
+        StepNos.Add(45);
+        foreach StepNo in StepNos do begin
+            Step.Get(Group405Tok, StepNo);
+            Step."Commit After Step" := false;
+            Step."Next Step No. (Success)" := 0;
+            Step."Next Step No. (Failure)" := 0;
+            case StepNo of
+                30:
+                    Step."Result Log Paths" := 'entryNo';
+                35:
+                    Step."Result Log Paths" := 'result';
+            end;
+            Step.Modify();
+        end;
+        Commit();
+    end;
+
+    /// <summary>Read the group step errors for the completion assertion.</summary>
+    internal procedure StepErrors405(InstanceId: Guid) ErrorText: Text
+    var
+        StepLog: Record "Playbook Step Log ori";
+    begin
+        StepLog.SetRange("Instance ID", InstanceId);
+        StepLog.SetFilter("Error Text", '<>%1', '');
+        if StepLog.FindSet() then
+            repeat
+                ErrorText += Format(StepLog."Step No.") + ': ' + StepLog."Error Text" + ' | ';
+            until StepLog.Next() = 0;
+    end;
+
+    /// <summary>Assert the exact committed markers for the Purchase Header group.</summary>
+    internal procedure AssertMarkers405(Expected: Text)
+    var
+        Marker: Record "Test Run Marker";
+        Actual: Text;
+    begin
+        Marker.SetFilter(Source, 'CG405*');
+        if Marker.FindSet() then
+            repeat
+                if Actual <> '' then
+                    Actual += '|';
+                Actual += Marker.Source;
+            until Marker.Next() = 0;
+        Assert.AreEqual(Expected, Actual, 'Committed group markers');
+    end;
+
+    /// <summary>Prepare the Purchase Header copy fixture and preserve its original number series.</summary>
+    internal procedure Setup405(var Mapping: Record "Copy Table Mapping ori"; var EntryNo: Integer; ManualNos: Boolean; ConflictMode: Enum "Copy Conflict Mode ori")
+    var
+        Series: Record "No. Series";
+        SeriesLine: Record "No. Series Line";
+        PurchSetup: Record "Purchases & Payables Setup";
+    begin
+        Cleanup405();
+        Series.Init();
+        Series.Code := Series405Tok;
+        Series."Default Nos." := true;
+        Series."Manual Nos." := ManualNos;
+        Series.Insert();
+        SeriesLine.Init();
+        SeriesLine."Series Code" := Series405Tok;
+        SeriesLine."Line No." := 10000;
+        SeriesLine."Starting No." := 'B405-S-0001';
+        SeriesLine.Insert();
+        PurchSetup.Get();
+        if PurchSetup."Invoice Nos." <> Series405Tok then
+            SavedInvoiceNos405 := PurchSetup."Invoice Nos.";
+        PurchSetup."Invoice Nos." := Series405Tok;
+        PurchSetup.Modify();
+
+        ExchCreateDef('T353X405', false, 'HDR', 1);
+        EntryNo := ExchNewEntry('T353X405', false);
+        ExchField(EntryNo, 'HDR', 1, 1, '', '', Reference405Tok);
+        Mapping405(Mapping, 'T405', 'T353X405', 'HDR', 1, ConflictMode);
+        Mapping.Get(Mapping.ID);
+        Commit();
+    end;
+
+    local procedure Mapping405(var Mapping: Record "Copy Table Mapping ori"; MappingCode: Code[20]; DefCode: Code[20]; LineDefCode: Code[20]; Column: Integer; ConflictMode: Enum "Copy Conflict Mode ori")
+    var
+        Rule: Record "Copy Field Rule ori";
+    begin
+        ExchMapping(Mapping, MappingCode, DefCode, LineDefCode);
+        Mapping.Validate("Destination Table ID", Database::"Purchase Header");
+        Mapping."Match Strategy" := Mapping."Match Strategy"::PrimaryKey;
+        Mapping."Match Fields" := '';
+        Mapping."Conflict Mode" := ConflictMode;
+        Mapping."Validate Fields" := true;
+        Mapping."Run Insert Trigger" := true;
+        Mapping."Run Modify Trigger" := true;
+        Mapping.Atomic := true;
+        Mapping.Modify(true);
+        Rule.Init();
+        Rule."Mapping ID" := Mapping.ID;
+        Rule."Destination Field ID" := 1;
+        Rule.Transform := Rule.Transform::Constant;
+        Rule."Argument 1" := 'Invoice';
+        Rule."Sequence No." := 1;
+        Rule.Insert(true);
+        Clear(Rule);
+        Rule.Init();
+        Rule."Mapping ID" := Mapping.ID;
+        Rule."Destination Field ID" := 3;
+        Rule."Value Source" := Rule."Value Source"::Parameter;
+        Rule."Parameter Name" := 'documentNo';
+        Rule."Sequence No." := 1;
+        Rule.Insert(true);
+        ExchRule(Mapping, Column, 11, 0, '', '');
+        Mapping.Get(Mapping.ID);
+    end;
+
+    /// <summary>Create and commit an invoice outside the playbook group.</summary>
+    internal procedure CreateInvoice405(): Code[20]
+    var
+        PurchaseHeader: Record "Purchase Header";
+    begin
+        PurchaseHeader.Init();
+        PurchaseHeader."Document Type" := PurchaseHeader."Document Type"::Invoice;
+        PurchaseHeader.Insert(true);
+        Commit();
+        exit(PurchaseHeader."No.");
+    end;
+
+    /// <summary>Build the scoped CopyMapping request with the invoice number parameter.</summary>
+    internal procedure Request405(Mapping: Record "Copy Table Mapping ori"; EntryNo: Integer; DocumentNo: Text) Request: JsonObject
+    var
+        Parameters: JsonObject;
+    begin
+        Mapping.Get(Mapping.ID);
+        Request := Exch354Request(Mapping, EntryNo, 1, Exch354Scoped(Mapping.Version, EntryNo));
+        Parameters.Add('documentNo', DocumentNo);
+        Request.Add('parameters', Parameters);
+    end;
+
+    /// <summary>Assert the failed copy run and its optional target-field validation issue.</summary>
+    internal procedure AssertRunFailed405(Mapping: Record "Copy Table Mapping ori"; TargetFieldNo: Integer)
+    var
+        CopyRun: Record Origo.Bifrost.Orchestrator."Copy Table Run ori";
+        Issue: Record Origo.Bifrost.Orchestrator."Copy Table Run Issue ori";
+    begin
+        CopyRun.SetRange("Mapping ID", Mapping.ID);
+        CopyRun.SetCurrentKey("Started At");
+        Assert.IsTrue(CopyRun.FindLast(), 'Run recorded');
+        Assert.AreEqual(CopyRun.Status::Failed, CopyRun.Status, 'Run fails');
+        if TargetFieldNo = 0 then
+            exit;
+        Assert.AreEqual(CopyRun."Issue Code"::Validation, CopyRun."Issue Code", 'Aggregate label is Validation');
+        Issue.SetRange("Run ID", CopyRun.ID);
+        Issue.SetRange("Target Field No.", TargetFieldNo);
+        Assert.IsFalse(Issue.IsEmpty(), 'Issue names the key field');
+    end;
+
+    /// <summary>Remove the Purchase Header group fixtures and restore the invoice number series.</summary>
+    internal procedure Cleanup405()
+    var
+        Marker: Record "Test Run Marker";
+        PurchaseHeader: Record "Purchase Header";
+        PurchSetup: Record "Purchases & Payables Setup";
+        Series: Record "No. Series";
+        SeriesLine: Record "No. Series Line";
+        GroupFixture: Codeunit "Effect Contract Fixture ori";
+    begin
+        PlaybookLib.Cleanup(Group405Tok);
+        GroupFixture.Configure('', false);
+        Marker.SetFilter(Source, 'CG405*');
+        Marker.DeleteAll();
+        ExchCleanup();
+        PurchaseHeader.SetRange("Document Type", PurchaseHeader."Document Type"::Invoice);
+        PurchaseHeader.SetFilter("No.", 'B405-*');
+        PurchaseHeader.DeleteAll(true);
+        if SavedInvoiceNos405 <> '' then
+            if PurchSetup.Get() then
+                if PurchSetup."Invoice Nos." = Series405Tok then begin
+                    PurchSetup."Invoice Nos." := SavedInvoiceNos405;
+                    PurchSetup.Modify();
+                end;
+        SeriesLine.SetRange("Series Code", Series405Tok);
+        SeriesLine.DeleteAll();
+        if Series.Get(Series405Tok) then
+            Series.Delete();
         Commit();
     end;
 }
