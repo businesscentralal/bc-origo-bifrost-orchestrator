@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased — #466 (playbook help: the recipient of an e-mail step)
+- Help.Orchestrator.Get shows `@_who.userSetup.email` (E-Mail on the Business Central User Setup page) as the address of the user, and lists `_who.user.contactEmail`. `_who.salesperson.email` stays, with a note that it can be empty.
+- New help section "E-mail recipients": whose address it is, how to write a fixed recipient, the Start condition `_who.userSetup.email` `Exists`, and what happens without it. The notes of Orchestrator.Workspace.Preview name the same path.
+- Text only, no change in behaviour. Tests extend 96436 and 96453; no new object IDs, message types, parameters or fields.
 ## Unreleased — #430 (Playbook step: try again until a condition is met)
 - A step can be tried again every X minutes, at most Y times, until its new `Done` conditions are true. Between attempts the run is saved with status `Waiting`; the job queue continues it as the same user, in the same language and with the same results. Only the waiting step runs again.
 - A dispatch failure, an unresolved reference or an error answer takes the error path at once. Used-up attempts (or 7 days) fail the step with that reason and the last answer; a Done path that no answer had is named.

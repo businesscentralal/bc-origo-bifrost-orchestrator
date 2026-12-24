@@ -91,7 +91,7 @@ codeunit 10035596 "Workspace Preview Msg ori" implements "Msg Interface ori", "M
         Parts.AddResponseField(SysFields, 'lastSuccessfulRun', 'object', LastSuccessFieldLbl, LastSuccessFields);
         Parts.AddResponseField(Fields, 'status', 'string', 'Success.');
         Parts.AddResponseField(Fields, '_sys', 'object', 'System constants, as @_sys.<key>. Dates are ISO 8601.', SysFields);
-        Parts.AddResponseField(Fields, '_who', 'object', 'The Help.WhoAmI.Get answer without its status (user, salesperson, companyInfo, telegramChatId and more), as @_who.<path>. Left out when Help.WhoAmI.Get fails.');
+        Parts.AddResponseField(Fields, '_who', 'object', 'The Help.WhoAmI.Get answer without its status (user, userSetup, salesperson, companyInfo, telegramChatId and more), as @_who.<path>. Left out when Help.WhoAmI.Get fails.');
         Parts.AddResponseField(Fields, '_initial', 'object', 'The initialRequest, when one was sent.');
         Response := Parts.Response(Fields, 'text/json');
         exit(true);
@@ -162,7 +162,7 @@ codeunit 10035596 "Workspace Preview Msg ori" implements "Msg Interface ori", "M
         Notes := 'The workspace is temporary; this message does not create a playbook instance or step log.' +
             ' Seeding _who dispatches Help.WhoAmI.Get in its own committed scope. Its queue entry and a possible first-use user setup cannot roll back with an outer transaction, so the effect is write, the Omit Commit guard refuses the type, and it cannot run inside an open write transaction. ' + DirectionNoteLbl +
             ' ' + NotesPreviousRunsLbl +
-            ' Call it before building a playbook to find the paths the request templates can use, such as @_sys.lastMonthStart and @_sys.lastMonthEnd for monthly filters, @_who.companyInfo.registrationNo, @_who.salesperson.email for recipients and @_who.telegramChatId. When debugging, compare it with the workspace snapshot of a failed step in the Bifrost Playbook Step Log.';
+            ' Call it before building a playbook to find the paths the request templates can use, such as @_sys.lastMonthStart and @_sys.lastMonthEnd for monthly filters, @_who.companyInfo.registrationNo, @_who.userSetup.email for recipients and @_who.telegramChatId. When debugging, compare it with the workspace snapshot of a failed step in the Bifrost Playbook Step Log.';
         exit(true);
     end;
 

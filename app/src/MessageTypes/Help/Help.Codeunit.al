@@ -1236,7 +1236,7 @@ codeunit 10035576 "Help ori"
         O.AppendLine('- Initial request: stored at `_initial` (e.g. `_initial.invoiceNo`)');
         O.AppendLine('- Current forEach element: stored at `_current` during each iteration');
         O.AppendLine(SysConstantsLbl);
-        O.AppendLine('- WhoAmI context: stored at `_who` (user profile, salesperson, company info)');
+        O.AppendLine('- WhoAmI context: stored at `_who` (user profile, User Setup, salesperson, company info)');
         O.AppendLine('');
         O.AppendLine('**Phase 2 — Build:** Request templates use `@path` references resolved from workspace:');
         O.AppendLine('A missing workspace reference fails the step before its message is sent. Inspect the source response and correct the path; primary-key fields of Data.Records.Get are under `primaryKey`, not `fields`.');
@@ -1248,7 +1248,7 @@ codeunit 10035576 "Help ori"
         O.AppendLine('| `"@_initial.key"` | Initial request parameter | `"@_initial.invoiceNo"` → `"103002"` |');
         O.AppendLine('| `"@_iter"` | Current forEach iteration index | `"@30.@_iter.street"` → resolves to `"@30.0.street"` then to the value |');
         O.AppendLine('| `"@_sys.field"` | System constant | `"@_sys.today"` → `"2026-08-30"`, `"@_sys.lastMonthStart"` → `"2026-07-01"` |');
-        O.AppendLine('| `"@_who.path"` | WhoAmI user/company context | `"@_who.salesperson.email"` → `"user@company.is"` |');
+        O.AppendLine('| `"@_who.path"` | WhoAmI user/company context | `"@_who.userSetup.email"` → `"user@company.is"` |');
         O.AppendLine('| `"@collect:N"` | All iterations of step N as array | `"@collect:25"` → `[{...}, {...}]` |');
         O.AppendLine('| `"@k1,k2,k3"` | Filtered workspace dump (escaped string) | `"@10,20,30"` → `"{\"10\":...}"` |');
         O.AppendLine('| `@path` (embedded) | Text interpolation within a string | `"WHERE(No.=CONST(@_initial.id))"` |');
@@ -1762,8 +1762,10 @@ codeunit 10035576 "Help ori"
         O.AppendLine('|---|---|---|');
         O.AppendLine('| `_who.user.userName` | `JOHN` | Login name |');
         O.AppendLine('| `_who.user.userSecurityId` | GUID | User security ID |');
+        O.AppendLine('| `_who.user.contactEmail` | `user@company.is` | Contact Email on the user card; can be empty |');
+        O.AppendLine('| `_who.userSetup.email` | `user@company.is` | E-Mail on the Business Central User Setup page (not Bifrost User Setup). Use it as the recipient of an e-mail to the user, see "E-mail recipients" below |');
         O.AppendLine('| `_who.salesperson.name` | `John Smith` | Salesperson full name |');
-        O.AppendLine('| `_who.salesperson.email` | `user@company.is` | Salesperson email |');
+        O.AppendLine('| `_who.salesperson.email` | `user@company.is` | Salesperson email. Can be empty: a user without a salesperson code, or a salesperson card without an e-mail, has none |');
         O.AppendLine('| `_who.salesperson.code` | `JS` | Salesperson code |');
         O.AppendLine('| `_who.salesperson.phoneNo` | `5551234` | Phone number |');
         O.AppendLine('| `_who.companyInfo.name` | `CRONUS Ltd.` | Legal company name |');
@@ -1772,6 +1774,15 @@ codeunit 10035576 "Help ori"
         O.AppendLine('| `_who.companyInfo.address` | `5 The Ring` | Company address |');
         O.AppendLine('| `_who.telegramChatId` | `123456789` | User''s Telegram chat ID |');
         O.AppendLine('| `_who.personalization.languageId` | `1033` | Session language LCID |');
+        O.AppendLine('');
+        O.AppendLine('`userSetup` is null when the user has no row on the Business Central User Setup page, or when the row cannot be read. `salesperson` is null when no salesperson is found for the user.');
+        O.AppendLine('');
+        O.AppendLine('### E-mail recipients');
+        O.AppendLine('');
+        O.AppendLine('- **The user:** write `"to": "@_who.userSetup.email"` in the `Email.Draft.Set` step. The address belongs to the user the playbook runs as (for a scheduled playbook, the job queue user), not to the author.');
+        O.AppendLine('- **A fixed recipient**, such as a shared mailbox: write the address itself in the step, for example `"to": "accounting@company.is"`.');
+        O.AppendLine('- **Guard the step:** give the e-mail step the Start condition `_who.userSetup.email` `Exists`. It is false both when the user has no User Setup row and when E-Mail on the row is blank, so the step is skipped and the run does not fail. Give an `Orchestrator.Email.Send` step that follows the same Start condition, because it has no draft to send. `Exists` does not check that the address is valid.');
+        O.AppendLine('- **Without the condition** the step fails and no draft is created. With no User Setup row the reference does not resolve and the step fails before any message is sent (`Unresolved workspace reference`). With a blank E-Mail the path resolves to an empty text and `Email.Draft.Set` refuses it with `MissingParameter` for `to`. No other address is used instead.');
         O.AppendLine('');
         BuildDataReference(O);
     end;
