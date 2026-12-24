@@ -6081,29 +6081,29 @@
           <note from="Developer" annotates="general" priority="2">%1 = step no, %2 = playbook code, is-IS=Skref %1 fannst ekki í keðju %2.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit Playbook Runner ori - NamedType StepNotFoundErr</note>
         </trans-unit>
-        <trans-unit id="Codeunit 3386553435 - NamedType 1192985069" size-unit="char" translate="yes" xml:space="preserve">
-          <source>The run was stopped during this attempt.</source>
-          <target>Keyrslan var stöðvuð meðan á þessari tilraun stóð.</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=Keyrslan var stöðvuð meðan á þessari tilraun stóð.</note>
-          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Playbook Runner ori - NamedType StoppedInAttemptTok</note>
-        </trans-unit>
-        <trans-unit id="Codeunit 3386553435 - NamedType 1146026278" size-unit="char" translate="yes" xml:space="preserve">
-          <source>Attempts used up: step %1 was not done within 7 days (attempt %2).</source>
-          <target>Tilraunir uppurnar: skrefi %1 var ekki lokið innan 7 daga (tilraun %2).</target>
-          <note from="Developer" annotates="general" priority="2">%1 = step no, %2 = attempt no, is-IS=Tilraunir uppurnar: skrefi %1 var ekki lokið innan 7 daga (tilraun %2).</note>
-          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Playbook Runner ori - NamedType TimeUsedUpErr</note>
-        </trans-unit>
         <trans-unit id="Codeunit 3386553435 - NamedType 3031710305" size-unit="char" translate="yes" xml:space="preserve">
           <source>The reference %1 could not be filled in.</source>
           <target>Ekki tókst að fylla út tilvísunina %1.</target>
           <note from="Developer" annotates="general" priority="2">%1 = workspace reference, is-IS=Ekki tókst að fylla út tilvísunina %1.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit Playbook Runner ori - NamedType StopMissingReferenceTok</note>
         </trans-unit>
+        <trans-unit id="Codeunit 3386553435 - NamedType 1192985069" size-unit="char" translate="yes" xml:space="preserve">
+          <source>The run was stopped during this attempt.</source>
+          <target>Keyrslan var stöðvuð meðan á þessari tilraun stóð.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Keyrslan var stöðvuð meðan á þessari tilraun stóð.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Playbook Runner ori - NamedType StoppedInAttemptTok</note>
+        </trans-unit>
         <trans-unit id="Codeunit 3386553435 - NamedType 3930182528" size-unit="char" translate="yes" xml:space="preserve">
           <source>Step %1 stopped the run without an error text.</source>
           <target>Skref %1 stöðvaði keyrsluna án villutexta.</target>
           <note from="Developer" annotates="general" priority="2">%1 = step no, is-IS=Skref %1 stöðvaði keyrsluna án villutexta.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit Playbook Runner ori - NamedType StopWithoutTextErr</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 3386553435 - NamedType 1146026278" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Attempts used up: step %1 was not done within 7 days (attempt %2).</source>
+          <target>Tilraunir uppurnar: skrefi %1 var ekki lokið innan 7 daga (tilraun %2).</target>
+          <note from="Developer" annotates="general" priority="2">%1 = step no, %2 = attempt no, is-IS=Tilraunir uppurnar: skrefi %1 var ekki lokið innan 7 daga (tilraun %2).</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Playbook Runner ori - NamedType TimeUsedUpErr</note>
         </trans-unit>
         <trans-unit id="Codeunit 3386553435 - NamedType 341935324" size-unit="char" translate="yes" xml:space="preserve">
           <source>This playbook step kind is not supported.</source>
