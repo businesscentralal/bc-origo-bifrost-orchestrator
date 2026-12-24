@@ -1845,6 +1845,18 @@
           <note from="Developer" annotates="general" priority="2">is-IS=Keyrsla Bifröst keðju</note>
           <note from="Xliff Generator" annotates="general" priority="3">Table Playbook Instance ori - Property Caption</note>
         </trans-unit>
+        <trans-unit id="Table 1914517268 - Field 2498312008 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Specifies that a Stop with error step ended the run; Error Text then holds exactly the author's text.</source>
+          <target>Tilgreinir að skrefið Stöðva með villu lauk keyrslunni; Villuboð geyma þá nákvæmlega texta höfundar.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Tilgreinir að skrefið Stöðva með villu lauk keyrslunni; Villuboð geyma þá nákvæmlega texta höfundar.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table Playbook Instance ori - Field Authored Stop - Property ToolTip</note>
+        </trans-unit>
+        <trans-unit id="Table 1914517268 - Field 2498312008 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Authored Stop</source>
+          <target>Stöðvað af höfundi</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Stöðvað af höfundi</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table Playbook Instance ori - Field Authored Stop - Property Caption</note>
+        </trans-unit>
         <trans-unit id="Table 1914517268 - Field 1540107796 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
           <source>Completed At</source>
           <target>Lauk</target>
@@ -2115,6 +2127,12 @@
           <note from="Developer" annotates="general" priority="2">is-IS=Skref Bifröst keðju</note>
           <note from="Xliff Generator" annotates="general" priority="3">Table Playbook Step ori - Property Caption</note>
         </trans-unit>
+        <trans-unit id="Table 2378468741 - NamedType 272485981" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Step %1 stops the run with an error, so %2 does not apply to it.</source>
+          <target>Skref %1 stöðvar keyrsluna með villu, svo %2 á ekki við það.</target>
+          <note from="Developer" annotates="general" priority="2">%1 = step no, %2 = field caption, is-IS=Skref %1 stöðvar keyrsluna með villu, svo %2 á ekki við það.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table Playbook Step ori - NamedType StopSettingErr</note>
+        </trans-unit>
         <trans-unit id="Table 2378468741 - Field 4269277497 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
           <source>Specifies whether the writes of this step are committed right after the step (the default). Turn it off to commit them together with the next enabled step, once per item: if any step of the group fails for an item, that item is rolled back as a whole. Only Message steps can be turned off, and never a step whose message type has an irreversible effect. The next steps are taken by step number, so leave Next Step No. (Success) and (Failure) at 0 on a step that is turned off.</source>
           <target>Tilgreinir hvort breytingar þessa skrefs eru bókaðar strax eftir skrefið (sjálfgefið). Slökktu á því til að bóka þær með næsta virka skrefi, einu sinni fyrir hvern hlut: ef eitthvert skref hópsins mistekst fyrir hlut er öllum breytingum hlutarins bakkað. Aðeins er hægt að slökkva á skilaboðaskrefum, og aldrei á skrefi þar sem skilaboðategundin hefur óafturkræf áhrif. Næstu skref eru tekin eftir skrefnúmeri, svo hafðu Næsta skref (árangur) og (mistök) 0 í skrefi þar sem slökkt er á þessu.</target>
@@ -2138,6 +2156,18 @@
           <target>Óvirkt</target>
           <note from="Developer" annotates="general" priority="2">is-IS=Óvirkt</note>
           <note from="Xliff Generator" annotates="general" priority="3">Table Playbook Step ori - Field Disabled - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Table 2378468741 - Field 1476062623 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Specifies the error a Stop with error step ends the run with. References such as @_initial.data.primaryKey.No_ or @10.result are filled in from the run.</source>
+          <target>Tilgreinir villuna sem skrefið Stöðva með villu lýkur keyrslunni með. Tilvísanir á borð við @_initial.data.primaryKey.No_ eða @10.result eru fylltar út úr keyrslunni.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Tilgreinir villuna sem skrefið Stöðva með villu lýkur keyrslunni með. Tilvísanir á borð við @_initial.data.primaryKey.No_ eða @10.result eru fylltar út úr keyrslunni.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table Playbook Step ori - Field Error Text - Property ToolTip</note>
+        </trans-unit>
+        <trans-unit id="Table 2378468741 - Field 1476062623 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Error Text</source>
+          <target>Villutexti</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Villutexti</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table Playbook Step ori - Field Error Text - Property Caption</note>
         </trans-unit>
         <trans-unit id="Table 2378468741 - Field 3331129863 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
           <source>Exclude From Run Status</source>
@@ -2230,9 +2260,9 @@
           <note from="Xliff Generator" annotates="general" priority="3">Table Playbook Step ori - Field Skip If Step Failed - Property Caption</note>
         </trans-unit>
         <trans-unit id="Table 2378468741 - Field 3980180862 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
-          <source>Specifies whether the step sends a message or transforms JSON locally. A Transform with an iterate path builds a list without a message call. Choosing Transform clears the Message Type.</source>
-          <target>Tilgreinir hvort skrefið sendir skilaboð eða umbreytir JSON á staðnum. Umbreyting með ítrunarslóð býr til lista án þess að senda skilaboð. Val á umbreytingu hreinsar skilaboðagerðina.</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=Tilgreinir hvort skrefið sendir skilaboð eða umbreytir JSON á staðnum. Umbreyting með ítrunarslóð býr til lista án þess að senda skilaboð. Val á umbreytingu hreinsar skilaboðagerðina.</note>
+          <source>Specifies whether the step sends a message, transforms JSON locally or stops the run with your error text. A Transform with an iterate path builds a list without a message call. Choosing Transform or Stop with error clears the Message Type.</source>
+          <target>Tilgreinir hvort skrefið sendir skilaboð, umbreytir JSON á staðnum eða stöðvar keyrsluna með þínum villutexta. Umbreyting með ítrunarslóð býr til lista án þess að senda skilaboð. Val á umbreytingu eða Stöðva með villu hreinsar skilaboðagerðina.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Tilgreinir hvort skrefið sendir skilaboð, umbreytir JSON á staðnum eða stöðvar keyrsluna með þínum villutexta. Umbreyting með ítrunarslóð býr til lista án þess að senda skilaboð. Val á umbreytingu eða Stöðva með villu hreinsar skilaboðagerðina.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Table Playbook Step ori - Field Step Kind - Property ToolTip</note>
         </trans-unit>
         <trans-unit id="Table 2378468741 - Field 3980180862 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
@@ -5763,6 +5793,18 @@
           <note from="Developer" annotates="general" priority="2">%1 = step no, %2 = message type, is-IS=Skref %1 keyrir %2, sem bókar sjálft, innan bókunarhóps. Ekki er hægt að bakka því með hópnum.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit Playbook Effect Guard ori - NamedType SelfCommittingMsg</note>
         </trans-unit>
+        <trans-unit id="Codeunit 1127509453 - NamedType 2683000867" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Stop with error step %1 is a member of a Commit After Step group. It ends the run, so it cannot be committed together with other steps.</source>
+          <target>Skrefið Stöðva með villu, nr. %1, er hluti af hópi með Bóka eftir skref. Það lýkur keyrslunni og er því ekki hægt að bóka það með öðrum skrefum.</target>
+          <note from="Developer" annotates="general" priority="2">%1 = step no, is-IS=Skrefið Stöðva með villu, nr. %1, er hluti af hópi með Bóka eftir skref. Það lýkur keyrslunni og er því ekki hægt að bóka það með öðrum skrefum.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Playbook Effect Guard ori - NamedType StopInGroupMsg</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 1127509453 - NamedType 3944551521" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Turn Commit After Step on for the step before step %1.</source>
+          <target>Kveiktu á Bóka eftir skref í skrefinu á undan skrefi %1.</target>
+          <note from="Developer" annotates="general" priority="2">%1 = step no, is-IS=Kveiktu á Bóka eftir skref í skrefinu á undan skrefi %1.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Playbook Effect Guard ori - NamedType StopInGroupNextTxt</note>
+        </trans-unit>
         <trans-unit id="Codeunit 1127509453 - NamedType 3178192377" size-unit="char" translate="yes" xml:space="preserve">
           <source>Take step %1 out of the group: turn Commit After Step on for it and for the step before it.</source>
           <target>Taktu skref %1 úr hópnum: kveiktu á Bóka eftir skref í því og í skrefinu á undan.</target>
@@ -6074,6 +6116,18 @@
           <target>Skref %1 fannst ekki í keðju %2.</target>
           <note from="Developer" annotates="general" priority="2">%1 = step no, %2 = playbook code, is-IS=Skref %1 fannst ekki í keðju %2.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit Playbook Runner ori - NamedType StepNotFoundErr</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 3386553435 - NamedType 3031710305" size-unit="char" translate="yes" xml:space="preserve">
+          <source>The reference %1 could not be filled in.</source>
+          <target>Ekki tókst að fylla út tilvísunina %1.</target>
+          <note from="Developer" annotates="general" priority="2">%1 = workspace reference, is-IS=Ekki tókst að fylla út tilvísunina %1.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Playbook Runner ori - NamedType StopMissingReferenceTok</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 3386553435 - NamedType 3930182528" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Step %1 stopped the run without an error text.</source>
+          <target>Skref %1 stöðvaði keyrsluna án villutexta.</target>
+          <note from="Developer" annotates="general" priority="2">%1 = step no, is-IS=Skref %1 stöðvaði keyrsluna án villutexta.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Playbook Runner ori - NamedType StopWithoutTextErr</note>
         </trans-unit>
         <trans-unit id="Codeunit 3386553435 - NamedType 341935324" size-unit="char" translate="yes" xml:space="preserve">
           <source>This playbook step kind is not supported.</source>
@@ -6573,6 +6627,12 @@
           <note from="Developer" annotates="general" priority="2">%1 = step no, is-IS=Bættu árangursskilyrði við skref %1 (færsla í Playbook Condition ori með ConditionType Success), til dæmis status Equals Success og gildið sem ákvörðunin byggir á.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit Playbook Verify Step ori - NamedType CheckWithoutConditionNextStepTxt</note>
         </trans-unit>
+        <trans-unit id="Codeunit 3345492096 - NamedType 3198764020" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Error conditions</source>
+          <target>villuskilyrði</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=villuskilyrði</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Playbook Verify Step ori - NamedType ErrorConditionsTxt</note>
+        </trans-unit>
         <trans-unit id="Codeunit 3345492096 - NamedType 3716560834" size-unit="char" translate="yes" xml:space="preserve">
           <source>Step %1 has Skip If Step Failed = %2, but step %2 does not exist, does not come before step %1 or does not iterate, so it records no result per item and every item of step %1 would be skipped.</source>
           <target>Skref %1 er með Sleppa ef skref mistókst = %2, en skref %2 er ekki til, kemur ekki á undan skrefi %1 eða ítrar ekki, svo það skráir enga niðurstöðu fyrir hvert atriði og öllum atriðum skrefs %1 yrði sleppt.</target>
@@ -6632,6 +6692,36 @@
           <target>Bættu árangursskilyrðinu noOfRecords GreaterThan 0 við skref %1, við hlið status Equals Success, í sama hópi.</target>
           <note from="Developer" annotates="general" priority="2">%1 = step no, is-IS=Bættu árangursskilyrðinu noOfRecords GreaterThan 0 við skref %1, við hlið status Equals Success, í sama hópi.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit Playbook Verify Step ori - NamedType SourceUnguardedNextStepTxt</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 3345492096 - NamedType 2320802281" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Step %1 stops the run with an error, so %2 does not apply to it.</source>
+          <target>Skref %1 stöðvar keyrsluna með villu, svo %2 á ekki við það.</target>
+          <note from="Developer" annotates="general" priority="2">%1 = step no, %2 = setting, is-IS=Skref %1 stöðvar keyrsluna með villu, svo %2 á ekki við það.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Playbook Verify Step ori - NamedType StopSettingMsg</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 3345492096 - NamedType 3602041451" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Clear %1 on step %2.</source>
+          <target>Hreinsaðu %1 í skrefi %2.</target>
+          <note from="Developer" annotates="general" priority="2">%1 = setting, %2 = step no, is-IS=Hreinsaðu %1 í skrefi %2.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Playbook Verify Step ori - NamedType StopSettingNextTxt</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 3345492096 - NamedType 2215924100" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Stop with error step %1 has no Error Text.</source>
+          <target>Skrefið Stöðva með villu, nr. %1, er ekki með neinn villutexta.</target>
+          <note from="Developer" annotates="general" priority="2">%1 = step no, is-IS=Skrefið Stöðva með villu, nr. %1, er ekki með neinn villutexta.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Playbook Verify Step ori - NamedType StopWithoutTextMsg</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 3345492096 - NamedType 201468306" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Set Error Text on step %1 to what the caller should read.</source>
+          <target>Settu villutexta í skref %1 með því sem kallandinn á að lesa.</target>
+          <note from="Developer" annotates="general" priority="2">%1 = step no, is-IS=Settu villutexta í skref %1 með því sem kallandinn á að lesa.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Playbook Verify Step ori - NamedType StopWithoutTextNextTxt</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 3345492096 - NamedType 1227336669" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Success conditions</source>
+          <target>árangursskilyrði</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=árangursskilyrði</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Playbook Verify Step ori - NamedType SuccessConditionsTxt</note>
         </trans-unit>
         <trans-unit id="Codeunit 3345492096 - NamedType 3014898190" size-unit="char" translate="yes" xml:space="preserve">
           <source>Step %1 (%2) writes for every item of an array that an earlier forEach Check step %3 decides on, but Skip If Step Failed is not set to %3. Next Step edges apply once per step, not per item, so this step runs for all items, also those the check answered no. Set Skip If Step Failed to %3 on step %1.</source>
@@ -16178,6 +16268,12 @@
           <target>Skilaboð</target>
           <note from="Developer" annotates="general" priority="2">is-IS=Skilaboð</note>
           <note from="Xliff Generator" annotates="general" priority="3">Enum Playbook Step Kind ori - EnumValue Message - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Enum 307031685 - EnumValue 2285036190 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Stop with error</source>
+          <target>Stöðva með villu</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Stöðva með villu</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Enum Playbook Step Kind ori - EnumValue StopWithError - Property Caption</note>
         </trans-unit>
         <trans-unit id="Enum 307031685 - EnumValue 3612416368 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
           <source>Transform</source>

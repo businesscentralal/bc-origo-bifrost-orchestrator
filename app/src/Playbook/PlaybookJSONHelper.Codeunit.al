@@ -190,12 +190,12 @@ codeunit 10035546 "Playbook JSON Helper ori"
         exit(true);
     end;
 
-    local procedure IsReferencePathChar(Ch: Char): Boolean
+    internal procedure IsReferencePathChar(Ch: Char): Boolean
     begin
         exit(IsReferenceLetterOrDigit(Ch) or (Ch in ['.', '_', '[', ']']));
     end;
 
-    local procedure IsReferenceLetterOrDigit(Ch: Char): Boolean
+    internal procedure IsReferenceLetterOrDigit(Ch: Char): Boolean
     begin
         exit(((Ch >= 'a') and (Ch <= 'z')) or ((Ch >= 'A') and (Ch <= 'Z')) or ((Ch >= '0') and (Ch <= '9')));
     end;

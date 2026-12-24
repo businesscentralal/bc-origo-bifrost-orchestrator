@@ -10,7 +10,8 @@ codeunit 10035617 "Playbook Verify Step ori"
 {
     Access = Internal;
     Permissions = tabledata "Playbook Step ori" = R,
-                  tabledata "Playbook Condition ori" = R;
+                  tabledata "Playbook Condition ori" = R,
+                  tabledata "Playbook Transform ori" = R;
 
     /// <summary>
     /// Runs every step-level check on one step.
@@ -28,6 +29,11 @@ codeunit 10035617 "Playbook Verify Step ori"
             CheckSkipGate(Step, Findings);
             exit;
         end;
+        if Step."Step Kind" = Step."Step Kind"::StopWithError then begin
+            CheckStopStep(Step, Findings);
+            CheckNextSteps(Step, Findings);
+            exit;
+        end;
         if Step."Step Kind" <> Step."Step Kind"::Message then begin
             Verify.AddFinding(Findings, Verify.ErrorSeverity(), Step."Step No.", 'StepKindUnsupported',
                 UnsupportedKindErr, UnsupportedKindErr, Step.Disabled);
@@ -42,6 +48,45 @@ codeunit 10035617 "Playbook Verify Step ori"
         CheckSourceGuard(Step, Findings);
         CheckUnsafeWrite(Step, Findings);
         CheckAskForEach(Step, Verify.GetAskCheckTypeName(Step."Message Type"), Findings);
+    end;
+
+    /// <summary>A stop step needs an error text, and every setting of a dispatching step is an error on it.</summary>
+    local procedure CheckStopStep(Step: Record "Playbook Step ori"; var Findings: JsonArray)
+    var
+        Transform: Record "Playbook Transform ori";
+        Verify: Codeunit "Playbook Verify ori";
+    begin
+        Step.Get(Step."Playbook Code", Step."Step No.");
+        if Step."Error Text".Trim() = '' then
+            Verify.AddFinding(Findings, Verify.ErrorSeverity(), Step."Step No.", 'StopWithoutErrorText',
+                StrSubstNo(StopWithoutTextMsg, Step."Step No."), StrSubstNo(StopWithoutTextNextTxt, Step."Step No."), Step.Disabled);
+        AddStopSetting(Step, Step."Message Type".AsInteger() <> 0, Step.FieldCaption("Message Type"), Findings);
+        AddStopSetting(Step, Step.GetRequestTemplate() <> '', Step.FieldCaption("Request Template"), Findings);
+        AddStopSetting(Step, Step."Iterate Array Path" <> '', Step.FieldCaption("Iterate Array Path"), Findings);
+        AddStopSetting(Step, Step."Iterate Source Step No." <> 0, Step.FieldCaption("Iterate Source Step No."), Findings);
+        AddStopSetting(Step, Step.Paged, Step.FieldCaption(Paged), Findings);
+        AddStopSetting(Step, Step."Page Through Step No." <> 0, Step.FieldCaption("Page Through Step No."), Findings);
+        AddStopSetting(Step, Step."Stop On Item Error", Step.FieldCaption("Stop On Item Error"), Findings);
+        AddStopSetting(Step, Step."Skip If Step Failed" <> 0, Step.FieldCaption("Skip If Step Failed"), Findings);
+        AddStopSetting(Step, Step."Exclude From Run Status", Step.FieldCaption("Exclude From Run Status"), Findings);
+        AddStopSetting(Step, Step."Next Step No. (Failure)" <> 0, Step.FieldCaption("Next Step No. (Failure)"), Findings);
+        AddStopSetting(Step, Step."Max Count" <> 0, Step.FieldCaption("Max Count"), Findings);
+        AddStopSetting(Step, Step."Result Log Paths" <> '', Step.FieldCaption("Result Log Paths"), Findings);
+        AddStopSetting(Step, Step."Summary Paths" <> '', Step.FieldCaption("Summary Paths"), Findings);
+        AddStopSetting(Step, Step.HasConditions("Playbook Cond. Type ori"::Success), SuccessConditionsTxt, Findings);
+        AddStopSetting(Step, Step.HasConditions("Playbook Cond. Type ori"::Error), ErrorConditionsTxt, Findings);
+        Transform.SetRange("Playbook Code", Step."Playbook Code");
+        Transform.SetRange("Step No.", Step."Step No.");
+        AddStopSetting(Step, not Transform.IsEmpty(), Transform.TableCaption(), Findings);
+    end;
+
+    local procedure AddStopSetting(Step: Record "Playbook Step ori"; IsSet: Boolean; SettingCaption: Text; var Findings: JsonArray)
+    var
+        Verify: Codeunit "Playbook Verify ori";
+    begin
+        if IsSet then
+            Verify.AddFinding(Findings, Verify.ErrorSeverity(), Step."Step No.", 'StopSettingNotApplicable',
+                StrSubstNo(StopSettingMsg, Step."Step No.", SettingCaption), StrSubstNo(StopSettingNextTxt, SettingCaption, Step."Step No."), Step.Disabled);
     end;
 
     local procedure CheckPostingCopy(Step: Record "Playbook Step ori"; var Findings: JsonArray)
@@ -303,6 +348,12 @@ codeunit 10035617 "Playbook Verify Step ori"
     end;
 
     var
+        StopWithoutTextMsg: Label 'Stop with error step %1 has no Error Text.', Comment = '%1 = step no, is-IS=Skrefið Stöðva með villu, nr. %1, er ekki með neinn villutexta.';
+        StopWithoutTextNextTxt: Label 'Set Error Text on step %1 to what the caller should read.', Comment = '%1 = step no, is-IS=Settu villutexta í skref %1 með því sem kallandinn á að lesa.';
+        StopSettingMsg: Label 'Step %1 stops the run with an error, so %2 does not apply to it.', Comment = '%1 = step no, %2 = setting, is-IS=Skref %1 stöðvar keyrsluna með villu, svo %2 á ekki við það.';
+        StopSettingNextTxt: Label 'Clear %1 on step %2.', Comment = '%1 = setting, %2 = step no, is-IS=Hreinsaðu %1 í skrefi %2.';
+        SuccessConditionsTxt: Label 'Success conditions', Comment = 'is-IS=árangursskilyrði';
+        ErrorConditionsTxt: Label 'Error conditions', Comment = 'is-IS=villuskilyrði';
         UnsupportedKindErr: Label 'Choose a supported playbook step kind.', Comment = 'is-IS=Veldu studda tegund keðjuskrefs.';
         AskForEachUnboundedMsg: Label 'Ask step %1 iterates records from step %2 without take. Every customer or record can cause model calls and counted messages; paging does not bound that cost.', Comment = '%1 = Ask step no, %2 = source step no, is-IS=Ask-skref %1 ítrar yfir færslur úr skrefi %2 án take. Hver viðskiptamaður eða færsla getur valdið líkanaköllum og taldum skilaboðum; síðuskipting takmarkar ekki þann kostnað.';
         AskForEachUnboundedNextStepTxt: Label 'Set take in the request template of source step %1 to bound the number of records audited.', Comment = '%1 = source step no, is-IS=Settu take í beiðnisniðmát upprunaskrefs %1 til að takmarka fjölda færslna sem eru yfirfarnar.';
