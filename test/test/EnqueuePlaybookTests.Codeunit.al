@@ -2416,6 +2416,49 @@ codeunit 96414 "Enqueue Playbook Tests" implements "Bifrost Event ori", "Bifrost
 
     [Test]
     [HandlerFunctions('ErrorNotificationHandler')]
+    procedure DocumentSent_CreditMemoShipmentAndPurchaseOrder_Sync()
+    var
+        CrMemo: Record "Sales Cr.Memo Header";
+        Shipment: Record "Sales Shipment Header";
+        PurchaseHeader: Record "Purchase Header";
+        Profile: Record "Document Sending Profile";
+    begin
+        // [SCENARIO #435] AC2: credit memo, shipment and purchase order run at once
+        ResetDocuments();
+        NewProfile(Profile, 'EVTSP1', true);
+        NewDocumentLine('EVTDS2', 'EVTP1', 'SalesCreditMemo', Profile.Code, true);
+        NewDocumentLine('EVTDS3', 'EVTP1', 'SalesShipment', Profile.Code, true);
+        NewDocumentLine('EVTDS4', 'EVTP1', 'PurchaseOrder', Profile.Code, true);
+        CrMemo."No." := 'EVTCM1';
+        CrMemo."Sell-to Customer No." := 'EVTCUST';
+        CrMemo."Bill-to Customer No." := 'EVTCUST';
+        CrMemo.Insert(false);
+        Shipment."No." := 'EVTSH1';
+        Shipment."Sell-to Customer No." := 'EVTCUST';
+        Shipment.Insert(false);
+        PurchaseHeader."Document Type" := PurchaseHeader."Document Type"::Order;
+        PurchaseHeader."No." := 'EVTPO1';
+        PurchaseHeader."Buy-from Vendor No." := 'EVTVEND';
+        PurchaseHeader."Pay-to Vendor No." := 'EVTVEND';
+        PurchaseHeader.Insert(false);
+        Commit();
+
+        CrMemo.SetRecFilter();
+        CrMemo.SendProfile(Profile);
+        Shipment.SetRecFilter();
+        Shipment.SendProfile(Profile);
+        // BC clears the electronic choice on the record it used for the shipment.
+        Profile.Get(Profile.Code);
+        PurchaseHeader.SetRecFilter();
+        PurchaseHeader.SendProfile(Profile);
+
+        Assert.AreEqual(1, CountRuns('EVTDS2'), 'credit memo');
+        Assert.AreEqual(1, CountRuns('EVTDS3'), 'shipment');
+        Assert.AreEqual(1, CountRuns('EVTDS4'), 'purchase order');
+    end;
+
+    [Test]
+    [HandlerFunctions('ErrorNotificationHandler')]
     procedure DocumentSent_TwoDocumentsSyncAndAsync_OneNotification()
     var
         Invoice: Record "Sales Invoice Header";
