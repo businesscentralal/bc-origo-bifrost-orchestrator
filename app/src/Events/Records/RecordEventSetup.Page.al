@@ -56,6 +56,19 @@ page 10035511 "Record Event Setup ori"
                     Visible = IsModified;
                 }
             }
+            group(Effect)
+            {
+                Caption = 'When the Line Takes Effect', Comment = 'is-IS=Hvenær línan tekur gildi';
+
+                field(EffectText; EffectLbl)
+                {
+                    ShowCaption = false;
+                    Caption = 'When the Line Takes Effect', Comment = 'is-IS=Hvenær línan tekur gildi';
+                    ToolTip = 'Specifies which sessions the line works in after it is turned on.', Comment = 'is-IS=Tilgreinir í hvaða lotum línan virkar eftir að kveikt er á henni.';
+                    Editable = false;
+                    MultiLine = true;
+                }
+            }
             group(Warning)
             {
                 Caption = 'Ledger Entries', Comment = 'is-IS=Bókaðar færslur';
@@ -82,19 +95,6 @@ page 10035511 "Record Event Setup ori"
                 Caption = 'Fields to Send', Comment = 'is-IS=Reitir sem á að senda';
                 SubPageLink = "Event Code" = field("Event Code");
                 Visible = IsDeleted;
-            }
-            group(Effect)
-            {
-                Caption = 'When the Line Takes Effect', Comment = 'is-IS=Hvenær línan tekur gildi';
-
-                field(EffectText; EffectLbl)
-                {
-                    ShowCaption = false;
-                    Caption = 'When the Line Takes Effect', Comment = 'is-IS=Hvenær línan tekur gildi';
-                    ToolTip = 'Specifies which sessions the line works in after it is turned on.', Comment = 'is-IS=Tilgreinir í hvaða lotum línan virkar eftir að kveikt er á henni.';
-                    Editable = false;
-                    MultiLine = true;
-                }
             }
         }
     }
