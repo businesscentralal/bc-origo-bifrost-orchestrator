@@ -274,7 +274,7 @@ codeunit 10035554 "Playbook Effect Guard ori"
             until Step.Next() = 0;
     end;
 
-    /// <summary>A Data Exchange Copy Run with Commit After Step on belongs to no group, so it is not in one transaction with the import: check its binding with no group members.</summary>
+    /// <summary>Checks a Copy Run with Commit After Step on: its routes, unless it ends a group (the group check covers it), and for a Data Exchange mapping its binding with no group members, as it is not in one transaction with the import.</summary>
     local procedure AddCommittedCopyRunProblems(PlaybookCode: Code[20]; var Findings: JsonArray)
     var
         Step: Record "Playbook Step ori";
@@ -290,13 +290,14 @@ codeunit 10035554 "Playbook Effect Guard ori"
         Step.SetRange("Message Type", "Message Type ori"::"Orchestrator.CopyMapping.Run");
         if Step.FindSet() then
             repeat
-                if IsDataExchCopyRun(Step) then begin
-                    Clear(Problems);
+                Clear(Problems);
+                if IsGroupStart(Step) then
+                    CheckRouterStep(Step, Step."Step No.", Problems);
+                if IsDataExchCopyRun(Step) then
                     CheckCopyBinding(Step, 0, NoMembers, Problems);
-                    foreach Problem in Problems do
-                        Verify.AddFinding(Findings, GetText(Problem, 'severity'), GetInt(Problem, 'stepNo'), GetText(Problem, 'code'),
-                            GetText(Problem, 'message'), GetText(Problem, 'nextStep'), Step.Disabled);
-                end;
+                foreach Problem in Problems do
+                    Verify.AddFinding(Findings, GetText(Problem, 'severity'), GetInt(Problem, 'stepNo'), GetText(Problem, 'code'),
+                        GetText(Problem, 'message'), GetText(Problem, 'nextStep'), Step.Disabled);
             until Step.Next() = 0;
     end;
 

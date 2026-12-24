@@ -4246,6 +4246,78 @@ codeunit 96476 "Data Copy Tests ori"
         ExchCleanup();
     end;
 
+    /// <summary>#410 AC6: Playbook Verify checks the routes of a Copy Run step with Commit After Step on, once per step, also for a table-source mapping.</summary>
+    [Test]
+    procedure AC410_AC6_VerifyCommittedRouterStep()
+    var
+        Router: Record "Copy Table Mapping ori";
+        Known: Record "Copy Table Mapping ori";
+        Unknown: Record "Copy Table Mapping ori";
+        TableRouter: Record "Copy Table Mapping ori";
+        EmptyId: Guid;
+        EntryNo: Integer;
+        Request: Text;
+    begin
+        Route410Setup(Router, Known, Unknown, EntryNo);
+        AddRoute410(Router, 1, Known.ID, EmptyId);
+        AddCondition410(Router, 1, 1, "Copy Route Rule Type ori"::FieldValue, 4, "Copy Route Operator ori"::Equals, 'K', 0, 0);
+        AddRoute410(Router, 2, Unknown.ID, EmptyId);
+        AddCondition410(Router, 2, 1, "Copy Route Rule Type ori"::FieldValue, 4, "Copy Route Operator ori"::Equals, 'K', 0, 0);
+        Request := '{"code":"T410R","sourceFilter":{"dataExchEntryNo":' + Format(EntryNo, 0, 9) + '}}';
+
+        PlaybookLib.CreatePlaybook('T410V');
+        AddCopyRunStep410(10, Request);
+        Assert.AreEqual(1, CountFindings410('CopyRouteOverlap', 10), 'A standalone committed step has its routes checked');
+
+        // Step 10 starts a group that step 20 ends: each step still has the finding once.
+        AddCopyRunStep410(20, Request);
+        SetCommitAfterStep410(10, false);
+        Assert.AreEqual(1, CountFindings410('CopyRouteOverlap', 10), 'The first group member has the finding once');
+        Assert.AreEqual(1, CountFindings410('CopyRouteOverlap', 20), 'The committed group member has the finding once');
+
+        CreateMapping(TableRouter, Database::"Test Copy Parent ori", Database::"Test Copy Child ori", 0, true);
+        TableRouter.Code := 'T410TAB';
+        TableRouter.Modify(true);
+        AddRoute410(TableRouter, 1, Known.ID, EmptyId);
+        PlaybookLib.CreatePlaybook('T410V');
+        AddCopyRunStep410(10, '{"code":"' + TableRouter.Code + '"}');
+        Assert.AreNotEqual(0, CountFindings410('CopyRoute', 10), 'Routes on a table-source mapping are found on a committed step');
+
+        PlaybookLib.Cleanup('T410V');
+        ExchCleanup();
+        TableRouter.Get(TableRouter.ID);
+        TableRouter.Delete(true);
+    end;
+
+    local procedure AddCopyRunStep410(StepNo: Integer; Request: Text)
+    begin
+        PlaybookLib.AddStep('T410V', StepNo, "Playbook Step Type ori"::Action, "Message Type ori"::"Orchestrator.CopyMapping.Run", Request, 0, '', 0);
+    end;
+
+    local procedure SetCommitAfterStep410(StepNo: Integer; Value: Boolean)
+    var
+        Step: Record "Playbook Step ori";
+    begin
+        Step.Get('T410V', StepNo);
+        Step."Commit After Step" := Value;
+        Step.Modify();
+    end;
+
+    local procedure CountFindings410(CodePrefix: Text; StepNo: Integer) Result: Integer
+    var
+        Verify: Codeunit "Playbook Verify ori";
+        Findings: JsonArray;
+        Finding: JsonToken;
+        Token: JsonToken;
+        StepToken: JsonToken;
+    begin
+        Verify.GetFindings('T410V', Findings);
+        foreach Finding in Findings do
+            if Finding.AsObject().Get('code', Token) and Finding.AsObject().Get('stepNo', StepToken) then
+                if Token.AsValue().AsText().StartsWith(CodePrefix) and (StepToken.AsValue().AsInteger() = StepNo) then
+                    Result += 1;
+    end;
+
     /// <summary>#410 AC8: a mapping without routes behaves as before.</summary>
     [Test]
     procedure AC410_AC8_NoRoutesRunsAsToday()
