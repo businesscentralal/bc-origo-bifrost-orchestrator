@@ -1,5 +1,14 @@
 # Changelog
 
+## Unreleased — #437 (events when a record is inserted, modified, deleted or renamed)
+- **Bifrost Playbook Events** has four new events: Record Inserted, Record Modified, Record Deleted and Record Renamed, for any allowed table, with a setup page: table, fields that must have changed (or that are sent for a deleted record) and *Only When It Starts to Match*.
+- Several changes to one record by one user while the job waits give one run. The default delay is 60 seconds for Record Modified. The job takes its request before it runs, so a later change gives a new job.
+- System, permission, configuration package, log, job queue, Foundation and Orchestrator tables are blocked; ledger entries give a warning. Restricted fields are refused in the setup and never sent.
+- A line for a table that was not watched before takes effect in new sessions; the setup page says so. Turning a line off works at once.
+- For all events: the request sends the event name without the affix, the settings of an event are checked when the line is turned on and deleted when the event on the line changes, and the table filter copies only the fields it uses.
+- New objects: enum extension 10035511 `Record Event Type ori` (values 10035511-10035514), tables 10035511 `Record Event Setup ori` and 10035512 `Record Event Field ori`, pages 10035511 and 10035512, codeunits 10035513 `Record Events ori`, 10035514 `Record Event Watch ori`, 10035515 `Record Event Check ori`, 10035516 `Playbook Event Merge ori`, 10035517 `Playbook Event Claim ori`, 10035518 `Playbook Event View ori`, interface `Playbook Event Settings ori`. New fields: JQ Parameter 33-35. Test table 96406; tests extend 96414. Details in `docs/playbook-events.md`.
+- is-IS: fjórir nýir keðjuatburðir: Færsla stofnuð, Færslu breytt, Færslu eytt og Færsla endurnefnd, með uppsetningarsíðu.
+
 ## Unreleased — #472 (Icelandic captions)
 - is-IS: reiturinn Step Kind heitir nú „Gerð skrefs“ (Step Type heitir áfram „Tegund skrefs“), aðgerðin „Afrita töflugögn“ er leiðrétt og vikudagar eru ritaðir „mánudögum“ o.s.frv. English captions are unchanged; no new object IDs.
 

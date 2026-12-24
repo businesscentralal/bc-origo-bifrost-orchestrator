@@ -50,10 +50,13 @@ table 10035499 "Playbook Event ori"
             ToolTip = 'Specifies the event that starts the playbook.', Comment = 'is-IS=Tilgreinir atburðinn sem ræsir keðjuna.';
 
             trigger OnValidate()
+            var
+                RecordEvents: Codeunit "Record Events ori";
             begin
                 if "Event Type" <> xRec."Event Type" then begin
                     "Table View" := '';
                     "Run Mode" := "Run Mode"::Async;
+                    "Delay Seconds" := RecordEvents.DefaultDelay("Event Type");
                 end;
             end;
         }
@@ -88,7 +91,7 @@ table 10035499 "Playbook Event ori"
         field(9; "Delay Seconds"; Integer)
         {
             Caption = 'Delay in Seconds', Comment = 'is-IS=Seinkun í sekúndum';
-            ToolTip = 'Specifies how long a background run waits before it starts.', Comment = 'is-IS=Tilgreinir hve lengi bakgrunnskeyrsla bíður áður en hún hefst.';
+            ToolTip = 'Specifies how long a background run waits before it starts. Changes that one user makes to the same record while the run waits give one run.', Comment = 'is-IS=Tilgreinir hve lengi bakgrunnskeyrsla bíður áður en hún hefst. Breytingar sem einn notandi gerir á sömu færslu á meðan keyrslan bíður gefa eina keyrslu.';
             MinValue = 0;
             MaxValue = 86400;
         }
@@ -129,20 +132,31 @@ table 10035499 "Playbook Event ori"
                (Stored."Delay Seconds" <> "Delay Seconds") or (Stored.Description <> Description)
             then
                 Enabled := false;
+        if Stored."Event Type" <> "Event Type" then begin
+            // The settings belong to the old event. Without them the line cannot be on.
+            Enabled := false;
+            DeleteSettings(Stored."Event Type");
+        end;
     end;
 
     trigger OnDelete()
     var
         Param: Record "Playbook Event Param ori";
-        EventMgt: Codeunit "Playbook Event Mgt ori";
-        Setup: Interface "Bifrost Event Setup ori";
     begin
         Param.SetRange("Event Code", Code);
         Param.DeleteAll(false);
-        if EventMgt.IsEventAvailable("Event Type") then begin
-            Setup := "Event Type";
-            if Setup.HasSetupPage(Code) then
-                Setup.DeleteSettings(Code);
-        end;
+        DeleteSettings("Event Type");
+    end;
+
+    local procedure DeleteSettings(OfEventType: Enum "Bifrost Event Type ori")
+    var
+        EventMgt: Codeunit "Playbook Event Mgt ori";
+        Setup: Interface "Bifrost Event Setup ori";
+    begin
+        if not EventMgt.IsEventAvailable(OfEventType) then
+            exit;
+        Setup := OfEventType;
+        if Setup.HasSetupPage(Code) then
+            Setup.DeleteSettings(Code);
     end;
 }

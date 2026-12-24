@@ -9,9 +9,14 @@ permissionset 10035499 "BIFROST EventAdm ori"
     Permissions =
         tabledata "Playbook Event ori" = RIMD,
         tabledata "Playbook Event Param ori" = RIMD,
+        tabledata "Record Event Setup ori" = RIMD,
+        tabledata "Record Event Field ori" = RIMD,
         tabledata "Playbook ori" = R,
         tabledata "Playbook Instance ori" = R,
         page "Playbook Events ori" = X,
         page "Playbook Event Params ori" = X,
+        page "Record Event Setup ori" = X,
+        page "Record Event Fields ori" = X,
+        codeunit "Copy Mapping Check ori" = X,
         codeunit "Playbook Event Guard ori" = X;
 }

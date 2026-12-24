@@ -1533,11 +1533,29 @@
           <note from="Developer" annotates="general" priority="2">is-IS=Fyrirtæki atburðar</note>
           <note from="Xliff Generator" annotates="general" priority="3">Table JQ Parameter ori - Field Event Company - Property Caption</note>
         </trans-unit>
+        <trans-unit id="Table 3364439874 - Field 994877720 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Event Data</source>
+          <target>Atburðargögn</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Atburðargögn</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table JQ Parameter ori - Field Event Data - Property Caption</note>
+        </trans-unit>
         <trans-unit id="Table 3364439874 - Field 2969774787 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
           <source>Event Environment</source>
           <target>Umhverfi atburðar</target>
           <note from="Developer" annotates="general" priority="2">is-IS=Umhverfi atburðar</note>
           <note from="Xliff Generator" annotates="general" priority="3">Table JQ Parameter ori - Field Event Environment - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Table 3364439874 - Field 2863431469 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Event Group</source>
+          <target>Atburðahópur</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Atburðahópur</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table JQ Parameter ori - Field Event Group - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Table 3364439874 - Field 3410491496 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Event Task ID</source>
+          <target>Auðkenni atburðarverks</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Auðkenni atburðarverks</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table JQ Parameter ori - Field Event Task ID - Property Caption</note>
         </trans-unit>
         <trans-unit id="Table 3364439874 - Field 3641927271 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
           <source>ID</source>
@@ -1648,9 +1666,9 @@
           <note from="Xliff Generator" annotates="general" priority="3">Table Playbook Event ori - Field Code - Property Caption</note>
         </trans-unit>
         <trans-unit id="Table 725330679 - Field 3809367978 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
-          <source>Specifies how long a background run waits before it starts.</source>
-          <target>Tilgreinir hve lengi bakgrunnskeyrsla bíður áður en hún hefst.</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=Tilgreinir hve lengi bakgrunnskeyrsla bíður áður en hún hefst.</note>
+          <source>Specifies how long a background run waits before it starts. Changes that one user makes to the same record while the run waits give one run.</source>
+          <target>Tilgreinir hve lengi bakgrunnskeyrsla bíður áður en hún hefst. Breytingar sem einn notandi gerir á sömu færslu á meðan keyrslan bíður gefa eina keyrslu.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Tilgreinir hve lengi bakgrunnskeyrsla bíður áður en hún hefst. Breytingar sem einn notandi gerir á sömu færslu á meðan keyrslan bíður gefa eina keyrslu.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Table Playbook Event ori - Field Delay Seconds - Property ToolTip</note>
         </trans-unit>
         <trans-unit id="Table 725330679 - Field 3809367978 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
@@ -2582,6 +2600,78 @@
           <target>Öryggiskenni notanda</target>
           <note from="Developer" annotates="general" priority="2">is-IS=Öryggiskenni notanda</note>
           <note from="Xliff Generator" annotates="general" priority="3">Table Playbook Wait ori - Field User Security ID - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Table 797172457 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Bifrost Record Event Field</source>
+          <target>Reitur færsluatburðar Bifrastar</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Reitur færsluatburðar Bifrastar</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table Record Event Field ori - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Table 797172457 - Field 2600329171 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Specifies the event line that the field belongs to.</source>
+          <target>Tilgreinir atburðarlínuna sem reiturinn tilheyrir.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Tilgreinir atburðarlínuna sem reiturinn tilheyrir.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table Record Event Field ori - Field Event Code - Property ToolTip</note>
+        </trans-unit>
+        <trans-unit id="Table 797172457 - Field 2600329171 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Event Line</source>
+          <target>Atburðarlína</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Atburðarlína</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table Record Event Field ori - Field Event Code - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Table 797172457 - Field 3531868071 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Specifies the number of the field.</source>
+          <target>Tilgreinir númer reitsins.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Tilgreinir númer reitsins.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table Record Event Field ori - Field Field No. - Property ToolTip</note>
+        </trans-unit>
+        <trans-unit id="Table 797172457 - Field 3531868071 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Field No.</source>
+          <target>Nr. reits</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Nr. reits</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table Record Event Field ori - Field Field No. - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Table 1708787214 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Bifrost Record Event Setup</source>
+          <target>Uppsetning færsluatburðar Bifrastar</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Uppsetning færsluatburðar Bifrastar</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table Record Event Setup ori - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Table 1708787214 - Field 2600329171 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Specifies the event line that the settings belong to.</source>
+          <target>Tilgreinir atburðarlínuna sem stillingarnar tilheyra.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Tilgreinir atburðarlínuna sem stillingarnar tilheyra.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table Record Event Setup ori - Field Event Code - Property ToolTip</note>
+        </trans-unit>
+        <trans-unit id="Table 1708787214 - Field 2600329171 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Event Line</source>
+          <target>Atburðarlína</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Atburðarlína</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table Record Event Setup ori - Field Event Code - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Table 1708787214 - Field 534737669 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Specifies that the playbook starts only when the record did not match the table filter before the change and matches it after the change.</source>
+          <target>Tilgreinir að keðjan ræsist aðeins þegar færslan passaði ekki við töflusíuna fyrir breytinguna en passar við hana eftir breytinguna.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Tilgreinir að keðjan ræsist aðeins þegar færslan passaði ekki við töflusíuna fyrir breytinguna en passar við hana eftir breytinguna.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table Record Event Setup ori - Field Starts to Match - Property ToolTip</note>
+        </trans-unit>
+        <trans-unit id="Table 1708787214 - Field 534737669 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Only When It Starts to Match</source>
+          <target>Aðeins þegar færslan byrjar að passa</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Aðeins þegar færslan byrjar að passa</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table Record Event Setup ori - Field Starts to Match - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Table 1708787214 - Field 3017471043 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Specifies the table whose records start the playbook. When the table is changed, the filter, the fields and the parameters that use them are cleared.</source>
+          <target>Tilgreinir töfluna þar sem færslur ræsa keðjuna. Þegar töflunni er breytt hreinsast sían, reitirnir og færibreyturnar sem nota þá.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Tilgreinir töfluna þar sem færslur ræsa keðjuna. Þegar töflunni er breytt hreinsast sían, reitirnir og færibreyturnar sem nota þá.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table Record Event Setup ori - Field Table No. - Property ToolTip</note>
+        </trans-unit>
+        <trans-unit id="Table 1708787214 - Field 3017471043 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Table No.</source>
+          <target>Nr. töflu</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Nr. töflu</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table Record Event Setup ori - Field Table No. - Property Caption</note>
         </trans-unit>
         <trans-unit id="Table 905065511 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
           <source>Job Queue Recurring Template</source>
@@ -6003,6 +6093,12 @@
           <note from="Developer" annotates="general" priority="2">%1 = line code|is-IS=Þessi atburður hefur enga færslu og því getur lína %1 ekki haft töflusíu.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit Playbook Event Mgt ori - NamedType NoTableErr</note>
         </trans-unit>
+        <trans-unit id="Codeunit 2106170637 - NamedType 3030688789" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Select a table in the setup of line %1 before you set the table filter.</source>
+          <target>Veldu töflu í uppsetningu línu %1 áður en þú setur töflusíuna.</target>
+          <note from="Developer" annotates="general" priority="2">%1 = line code|is-IS=Veldu töflu í uppsetningu línu %1 áður en þú setur töflusíuna.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Playbook Event Mgt ori - NamedType SelectTableErr</note>
+        </trans-unit>
         <trans-unit id="Codeunit 2106170637 - NamedType 520847619" size-unit="char" translate="yes" xml:space="preserve">
           <source>The parameter name %1 is used twice.</source>
           <target>Heiti færibreytunnar %1 er notað tvisvar.</target>
@@ -7724,6 +7820,90 @@
           <target>Lánardrottinn</target>
           <note from="Developer" annotates="general" priority="2">is-IS=Lánardrottinn</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit Purch Order Send Msg ori - NamedType VendorLbl</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 1090409021 - NamedType 1414062253" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Table %1 cannot start a playbook. System, permission, configuration package, log and job queue tables, and the tables of Bifrost, are blocked.</source>
+          <target>Tafla %1 getur ekki ræst keðju. Lokað er á kerfistöflur, heimildatöflur, grunnstillingapakka, skráningar- og vinnsluraðartöflur og töflur Bifrastar.</target>
+          <note from="Developer" annotates="general" priority="2">%1 = table caption|is-IS=Tafla %1 getur ekki ræst keðju. Lokað er á kerfistöflur, heimildatöflur, grunnstillingapakka, skráningar- og vinnsluraðartöflur og töflur Bifrastar.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Record Event Check ori - NamedType BlockedTableErr</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 1090409021 - NamedType 2630132561" size-unit="char" translate="yes" xml:space="preserve">
+          <source>The field %1 cannot be used, because it is calculated, a system field, or holds a picture or a large value.</source>
+          <target>Ekki er hægt að nota reitinn %1 þar sem hann er reiknaður, kerfisreitur eða geymir mynd eða stórt gildi.</target>
+          <note from="Developer" annotates="general" priority="2">%1 = field caption|is-IS=Ekki er hægt að nota reitinn %1 þar sem hann er reiknaður, kerfisreitur eða geymir mynd eða stórt gildi.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Record Event Check ori - NamedType FieldKindErr</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 1090409021 - NamedType 272827917" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Field %1 does not exist in the table.</source>
+          <target>Reitur %1 er ekki til í töflunni.</target>
+          <note from="Developer" annotates="general" priority="2">%1 = field number|is-IS=Reitur %1 er ekki til í töflunni.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Record Event Check ori - NamedType FieldMissingErr</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 1090409021 - NamedType 3886777640" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Only When It Starts to Match needs a table filter on line %1.</source>
+          <target>Aðeins þegar færslan byrjar að passa þarf töflusíu á línu %1.</target>
+          <note from="Developer" annotates="general" priority="2">%1 = line code|is-IS=Aðeins þegar færslan byrjar að passa þarf töflusíu á línu %1.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Record Event Check ori - NamedType NoFilterErr</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 1090409021 - NamedType 3370973526" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Select a table in the setup of line %1.</source>
+          <target>Veldu töflu í uppsetningu línu %1.</target>
+          <note from="Developer" annotates="general" priority="2">%1 = line code|is-IS=Veldu töflu í uppsetningu línu %1.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Record Event Check ori - NamedType NoTableErr</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 1090409021 - NamedType 3421373422" size-unit="char" translate="yes" xml:space="preserve">
+          <source>The field %1 is restricted in Bifrost and cannot be used.</source>
+          <target>Reiturinn %1 er takmarkaður í Bifröst og ekki er hægt að nota hann.</target>
+          <note from="Developer" annotates="general" priority="2">%1 = field caption|is-IS=Reiturinn %1 er takmarkaður í Bifröst og ekki er hægt að nota hann.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Record Event Check ori - NamedType RestrictedFieldErr</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 1090409021 - NamedType 3733494738" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Table %1 is restricted in Bifrost and cannot start a playbook.</source>
+          <target>Tafla %1 er takmörkuð í Bifröst og getur ekki ræst keðju.</target>
+          <note from="Developer" annotates="general" priority="2">%1 = table caption|is-IS=Tafla %1 er takmörkuð í Bifröst og getur ekki ræst keðju.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Record Event Check ori - NamedType RestrictedTableErr</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 1090409021 - NamedType 2482555171" size-unit="char" translate="yes" xml:space="preserve">
+          <source>A record event cannot be turned on while Setup Mode is active.</source>
+          <target>Ekki er hægt að kveikja á færsluatburði á meðan uppsetningarhamur er virkur.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Ekki er hægt að kveikja á færsluatburði á meðan uppsetningarhamur er virkur.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Record Event Check ori - NamedType SetupModeErr</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 1090409021 - NamedType 2656812817" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Table %1 does not exist.</source>
+          <target>Tafla %1 er ekki til.</target>
+          <note from="Developer" annotates="general" priority="2">%1 = table number|is-IS=Tafla %1 er ekki til.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Record Event Check ori - NamedType TableMissingErr</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 1069484138 - NamedType 3839195559" size-unit="char" translate="yes" xml:space="preserve">
+          <source>No table selected</source>
+          <target>Engin tafla valin</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Engin tafla valin</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Record Events ori - NamedType NoTableLbl</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 1069484138 - NamedType 3977528059" size-unit="char" translate="yes" xml:space="preserve">
+          <source>%1 (only when it starts to match)</source>
+          <target>%1 (aðeins þegar færslan byrjar að passa)</target>
+          <note from="Developer" annotates="general" priority="2">%1 = table and fields|is-IS=%1 (aðeins þegar færslan byrjar að passa)</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Record Events ori - NamedType StartsLbl</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 1069484138 - NamedType 3326744153" size-unit="char" translate="yes" xml:space="preserve">
+          <source>The field %1 does not exist in the table.</source>
+          <target>Reiturinn %1 er ekki til í töflunni.</target>
+          <note from="Developer" annotates="general" priority="2">%1 = field name|is-IS=Reiturinn %1 er ekki til í töflunni.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Record Events ori - NamedType UnknownFieldErr</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 1069484138 - NamedType 1471135917" size-unit="char" translate="yes" xml:space="preserve">
+          <source>The setting %1 is not known or has a wrong value. Use tableNo or tableName, fields and startsToMatch.</source>
+          <target>Stillingin %1 er óþekkt eða hefur rangt gildi. Notaðu tableNo eða tableName, fields og startsToMatch.</target>
+          <note from="Developer" annotates="general" priority="2">%1 = setting name|is-IS=Stillingin %1 er óþekkt eða hefur rangt gildi. Notaðu tableNo eða tableName, fields og startsToMatch.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Record Events ori - NamedType UnknownSettingErr</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 1069484138 - NamedType 2155353685" size-unit="char" translate="yes" xml:space="preserve">
+          <source>The table %1 does not exist.</source>
+          <target>Taflan %1 er ekki til.</target>
+          <note from="Developer" annotates="general" priority="2">%1 = table name|is-IS=Taflan %1 er ekki til.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Record Events ori - NamedType UnknownTableErr</note>
         </trans-unit>
         <trans-unit id="Codeunit 4069915351 - Method 4077369804 - NamedType 3569966352" size-unit="char" translate="yes" xml:space="preserve">
           <source>Returns report metadata, available layouts, and saved request page preset.</source>
@@ -10845,6 +11025,12 @@
           <note from="Developer" annotates="general" priority="2">is-IS=Atburðurinn hefur ekkert dæmi að sýna enn.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Page Playbook Events ori - NamedType NoSampleErr</note>
         </trans-unit>
+        <trans-unit id="Page 3928551106 - NamedType 2679860721" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Choose Setup and select a table before you set the filter.</source>
+          <target>Veldu Uppsetning og veldu töflu áður en þú setur síuna.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Veldu Uppsetning og veldu töflu áður en þú setur síuna.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Page Playbook Events ori - NamedType SelectTableMsg</note>
+        </trans-unit>
         <trans-unit id="Page 3928551106 - NamedType 2262785456" size-unit="char" translate="yes" xml:space="preserve">
           <source>Do you want to turn all events off?</source>
           <target>Viltu slökkva á öllum atburðum?</target>
@@ -11774,6 +11960,108 @@
           <target>Vinnublað töflugagna</target>
           <note from="Developer" annotates="general" priority="2">is-IS=Vinnublað töflugagna</note>
           <note from="Xliff Generator" annotates="general" priority="3">Page Playbooks ori - Action TableDataWorksheet - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Page 1117104544 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Record Event Fields</source>
+          <target>Reitir færsluatburðar</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Reitir færsluatburðar</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Page Record Event Fields ori - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Page 1117104544 - Control 2780874720 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Specifies the name of the field. When no field is chosen for a modified record, a change to any field starts the playbook and no old values are sent.</source>
+          <target>Tilgreinir heiti reitsins. Ef enginn reitur er valinn fyrir breytta færslu ræsir breyting á hvaða reit sem er keðjuna og engin eldri gildi eru send.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Tilgreinir heiti reitsins. Ef enginn reitur er valinn fyrir breytta færslu ræsir breyting á hvaða reit sem er keðjuna og engin eldri gildi eru send.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Page Record Event Fields ori - Control FieldCaption - Property ToolTip</note>
+        </trans-unit>
+        <trans-unit id="Page 1117104544 - Control 2780874720 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Field</source>
+          <target>Reitur</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Reitur</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Page Record Event Fields ori - Control FieldCaption - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Page 1708787214 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Record Event Setup</source>
+          <target>Uppsetning færsluatburðar</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Uppsetning færsluatburðar</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Page Record Event Setup ori - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Page 1708787214 - NamedType 1113862135" size-unit="char" translate="yes" xml:space="preserve">
+          <source>A line for a table that no enabled line watched before takes effect in new sessions: signed-in users must sign in again, and long API and background sessions must be restarted. A new line works at once when another enabled line already watches the same table for the same kind of change. Turning a line off works at once. Any change to this setup turns the line off.</source>
+          <target>Lína fyrir töflu sem engin virk lína vaktaði áður tekur gildi í nýjum lotum: innskráðir notendur þurfa að skrá sig inn aftur og endurræsa þarf langar API- og bakgrunnslotur. Ný lína virkar strax ef önnur virk lína vaktar þegar sömu töflu fyrir sams konar breytingu. Það virkar strax að slökkva á línu. Allar breytingar á þessari uppsetningu slökkva á línunni.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Lína fyrir töflu sem engin virk lína vaktaði áður tekur gildi í nýjum lotum: innskráðir notendur þurfa að skrá sig inn aftur og endurræsa þarf langar API- og bakgrunnslotur. Ný lína virkar strax ef önnur virk lína vaktar þegar sömu töflu fyrir sams konar breytingu. Það virkar strax að slökkva á línu. Allar breytingar á þessari uppsetningu slökkva á línunni.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Page Record Event Setup ori - NamedType EffectLbl</note>
+        </trans-unit>
+        <trans-unit id="Page 1708787214 - NamedType 517452663" size-unit="char" translate="yes" xml:space="preserve">
+          <source>One posting can create or change many entries in this table. Use a narrow table filter. A line that starts 1000 playbooks in an hour is turned off.</source>
+          <target>Ein bókun getur stofnað eða breytt mörgum færslum í þessari töflu. Notaðu þrönga töflusíu. Slökkt er á línu sem ræsir 1000 keðjur á klukkustund.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Ein bókun getur stofnað eða breytt mörgum færslum í þessari töflu. Notaðu þrönga töflusíu. Slökkt er á línu sem ræsir 1000 keðjur á klukkustund.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Page Record Event Setup ori - NamedType LedgerWarningLbl</note>
+        </trans-unit>
+        <trans-unit id="Page 1708787214 - Control 1819327909 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Fields That Must Have Changed</source>
+          <target>Reitir sem þurfa að hafa breyst</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Reitir sem þurfa að hafa breyst</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Page Record Event Setup ori - Control ChangedFields - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Page 1708787214 - Control 2857210528 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Fields to Send</source>
+          <target>Reitir sem á að senda</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Reitir sem á að senda</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Page Record Event Setup ori - Control DeletedFields - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Page 1708787214 - Control 289733289 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>When the Line Takes Effect</source>
+          <target>Hvenær línan tekur gildi</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Hvenær línan tekur gildi</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Page Record Event Setup ori - Control Effect - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Page 1708787214 - Control 1070812062 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Specifies which sessions the line works in after it is turned on.</source>
+          <target>Tilgreinir í hvaða lotum línan virkar eftir að kveikt er á henni.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Tilgreinir í hvaða lotum línan virkar eftir að kveikt er á henni.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Page Record Event Setup ori - Control EffectText - Property ToolTip</note>
+        </trans-unit>
+        <trans-unit id="Page 1708787214 - Control 1070812062 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>When the Line Takes Effect</source>
+          <target>Hvenær línan tekur gildi</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Hvenær línan tekur gildi</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Page Record Event Setup ori - Control EffectText - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Page 1708787214 - Control 2445482498 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>General</source>
+          <target>Almennt</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Almennt</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Page Record Event Setup ori - Control General - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Page 1708787214 - Control 1545557470 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Specifies the name of the table.</source>
+          <target>Tilgreinir heiti töflunnar.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Tilgreinir heiti töflunnar.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Page Record Event Setup ori - Control TableCaptionField - Property ToolTip</note>
+        </trans-unit>
+        <trans-unit id="Page 1708787214 - Control 1545557470 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Table</source>
+          <target>Tafla</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Tafla</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Page Record Event Setup ori - Control TableCaptionField - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Page 1708787214 - Control 3955473374 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Ledger Entries</source>
+          <target>Bókaðar færslur</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Bókaðar færslur</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Page Record Event Setup ori - Control Warning - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Page 1708787214 - Control 51411497 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Specifies what to consider when a ledger entry starts a playbook.</source>
+          <target>Tilgreinir hvað þarf að hafa í huga þegar bókuð færsla ræsir keðju.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Tilgreinir hvað þarf að hafa í huga þegar bókuð færsla ræsir keðju.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Page Record Event Setup ori - Control LedgerWarning - Property ToolTip</note>
+        </trans-unit>
+        <trans-unit id="Page 1708787214 - Control 51411497 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Warning</source>
+          <target>Viðvörun</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Viðvörun</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Page Record Event Setup ori - Control LedgerWarning - Property Caption</note>
         </trans-unit>
         <trans-unit id="Page 905065511 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
           <source>Job Queue Recurring Template</source>
@@ -17390,6 +17678,30 @@
           <target>Bifröst stjórnandi</target>
           <note from="Developer" annotates="general" priority="2">is-IS=Bifröst stjórnandi</note>
           <note from="Xliff Generator" annotates="general" priority="3">EnumExtension EmailScenario.EnumExt ori - EnumValue Scheduler ori - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="EnumExtension 2883146919 - EnumValue 2161573744 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve" al-object-target="Enum 1777426337">
+          <source>Record Deleted</source>
+          <target>Færslu eytt</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Færslu eytt</note>
+          <note from="Xliff Generator" annotates="general" priority="3">EnumExtension Record Event Type ori - EnumValue RecordDeleted ori - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="EnumExtension 2883146919 - EnumValue 1272105841 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve" al-object-target="Enum 1777426337">
+          <source>Record Inserted</source>
+          <target>Færsla stofnuð</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Færsla stofnuð</note>
+          <note from="Xliff Generator" annotates="general" priority="3">EnumExtension Record Event Type ori - EnumValue RecordInserted ori - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="EnumExtension 2883146919 - EnumValue 310376612 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve" al-object-target="Enum 1777426337">
+          <source>Record Modified</source>
+          <target>Færslu breytt</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Færslu breytt</note>
+          <note from="Xliff Generator" annotates="general" priority="3">EnumExtension Record Event Type ori - EnumValue RecordModified ori - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="EnumExtension 2883146919 - EnumValue 36535023 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve" al-object-target="Enum 1777426337">
+          <source>Record Renamed</source>
+          <target>Færsla endurnefnd</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Færsla endurnefnd</note>
+          <note from="Xliff Generator" annotates="general" priority="3">EnumExtension Record Event Type ori - EnumValue RecordRenamed ori - Property Caption</note>
         </trans-unit>
         <trans-unit id="EnumExtension 3317012335 - EnumValue 719173853 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve" al-object-target="Enum 242122731">
           <source>Orchestrator Playbook</source>
