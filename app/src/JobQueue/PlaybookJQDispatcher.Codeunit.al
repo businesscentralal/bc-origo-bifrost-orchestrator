@@ -24,6 +24,7 @@ codeunit 10035548 "Playbook JQ Dispatcher ori"
         Playbook: Record "Playbook ori";
         JQParameter: Record "JQ Parameter ori";
         Runner: Codeunit "Playbook Runner ori";
+        EventChain: Codeunit "Playbook Event Chain ori";
         WaitMgt: Codeunit "Playbook Wait Mgt ori";
         InitialRequestText: Text;
         PreviousLanguageId: Integer;
@@ -37,7 +38,9 @@ codeunit 10035548 "Playbook JQ Dispatcher ori"
             InitialRequestText := JQParameter.GetRequestData();
             if JQParameter."Language ID" <> 0 then
                 GlobalLanguage(JQParameter."Language ID");
+            EventChain.AddChain(JQParameter."Event Chain");
         end;
+        BindSubscription(EventChain);
         if InitialRequestText = '' then
             InitialRequestText := Playbook.GetInitialRequestTemplate();
         Runner.SetupQueuedRun(Playbook.Code, InitialRequestText);
@@ -50,6 +53,7 @@ codeunit 10035548 "Playbook JQ Dispatcher ori"
                 if WaitMgt.IsSaved(Runner.GetSavedInstanceId()) then
                     WaitMgt.CloseAfterError(Runner.GetSavedInstanceId(), RunErrorText);
         end;
+        UnbindSubscription(EventChain);
         GlobalLanguage(PreviousLanguageId);
         if not RunSucceeded then
             Error(RunErrorText);
@@ -67,6 +71,7 @@ codeunit 10035548 "Playbook JQ Dispatcher ori"
     end;
 
     [EventSubscriber(ObjectType::Table, Database::"Job Queue Entry", OnAfterDeleteEvent, '', false, false)]
+    [InherentPermissions(PermissionObjectType::TableData, Database::"JQ Parameter ori", 'rd')]
     local procedure OnAfterDeleteJobQueueEntry(var Rec: Record "Job Queue Entry"; RunTrigger: Boolean)
     var
         JQParameter: Record "JQ Parameter ori";

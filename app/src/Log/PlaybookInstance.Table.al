@@ -78,6 +78,12 @@ table 10035542 "Playbook Instance ori"
             AllowInCustomizations = AsReadOnly;
             ToolTip = 'Specifies the earliest time of the next attempt of a waiting run.', Comment = 'is-IS=Tilgreinir hvenær næsta tilraun keyrslu sem bíður getur fyrst orðið.';
         }
+        field(100; "Event Setup Code"; Code[20])
+        {
+            Caption = 'Event Line', Comment = 'is-IS=Atburðarlína';
+            ToolTip = 'Specifies the event line that started the run.', Comment = 'is-IS=Tilgreinir atburðarlínuna sem ræsti keyrsluna.';
+            AllowInCustomizations = AsReadOnly;
+        }
         field(70; Context; Blob)
         {
             Caption = 'Context', Comment = 'is-IS=Samhengi';
@@ -102,5 +108,6 @@ table 10035542 "Playbook Instance ori"
         key(PlaybookDate; "Playbook Code", "Started At")
         {
         }
+        key(EventSetup; "Event Setup Code", "Started At") { }
     }
 }

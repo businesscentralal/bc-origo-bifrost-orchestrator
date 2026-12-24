@@ -72,6 +72,7 @@ codeunit 10035547 "Playbook Runner ori"
         StopWithoutTextErr: Label 'Step %1 stopped the run without an error text.', Comment = '%1 = step no, is-IS=Skref %1 stöðvaði keyrsluna án villutexta.';
         StopMissingReferenceTok: Label 'The reference %1 could not be filled in.', Comment = '%1 = workspace reference, is-IS=Ekki tókst að fylla út tilvísunina %1.';
         QueuedRun: Boolean;
+        EventSetupCode: Code[20];
         QueuedPlaybookCode: Code[20];
         QueuedInitialRequest: Text;
 
@@ -156,6 +157,13 @@ codeunit 10035547 "Playbook Runner ori"
             CopyDeletes.DeleteMember(Index);
         end;
         GroupCurrentIndex := 0;
+    end;
+
+    /// <summary>Marks the run as started by an event line; call before Run.</summary>
+    /// <param name="NewSetupCode">The event line.</param>
+    internal procedure SetEventSetupCode(NewSetupCode: Code[20])
+    begin
+        EventSetupCode := NewSetupCode;
     end;
 
     /// <summary>Prepares a queued run in a Codeunit.Run scope so its caller can restore language after an error.</summary>
@@ -252,6 +260,7 @@ codeunit 10035547 "Playbook Runner ori"
     var
         Playbook: Record "Playbook ori";
         PlaybookStep: Record "Playbook Step ori";
+        EventChain: Codeunit "Playbook Event Chain ori";
         ResponseStore: Dictionary of [Integer, JsonObject];
         InitialRequestText: Text;
         RefusalText: Text;
@@ -263,6 +272,8 @@ codeunit 10035547 "Playbook Runner ori"
         StepsExecuted := 0;
         StepsFailed := 0;
         ItemsProcessed := 0;
+        EventChain.Add(PlaybookCode);
+        BindSubscription(EventChain);
         if not Playbook.Get(PlaybookCode) then
             Error(PlaybookNotFoundErr, PlaybookCode);
 
@@ -284,6 +295,7 @@ codeunit 10035547 "Playbook Runner ori"
         RunStopText := '';
         InstanceId := LogMgt.CreateInstance(PlaybookCode, InitialRequestText);
         RunStartTime := CurrentDateTime();
+        MarkEventRun(InstanceId);
         SaveInstance(PlaybookCode, InstanceId);
         OnAfterInstanceSaved(PlaybookCode, InstanceId);
         Workspace.BeginRun(PlaybookCode, Playbook.Description, InstanceId);
@@ -310,6 +322,7 @@ codeunit 10035547 "Playbook Runner ori"
     var
         Wait: Record "Playbook Wait ori";
         Instance: Record "Playbook Instance ori";
+        EventChain: Codeunit "Playbook Event Chain ori";
         FinalResponse: BigText;
         ResponseStore: Dictionary of [Integer, JsonObject];
         State: JsonObject;
@@ -325,6 +338,13 @@ codeunit 10035547 "Playbook Runner ori"
         Instance.SetLoadFields("Started At");
         Instance.Get(InstanceId);
         State := Wait.GetState();
+
+        // The job that continues a run is a new session: the playbooks that led to the run are read from the saved state.
+        if State.Get('eventChain', Token) then
+            EventChain.AddChain(Token.AsValue().AsText())
+        else
+            EventChain.Add(Wait."Playbook Code");
+        BindSubscription(EventChain);
 
         Workspace.Restore(State.GetObject('workspace'));
         Saved := State.GetObject('responses');
@@ -529,6 +549,7 @@ codeunit 10035547 "Playbook Runner ori"
     /// <summary>Everything a run needs to continue at its waiting step in another session.</summary>
     local procedure BuildSavedState(InitialRequestText: Text; ResponseStore: Dictionary of [Integer, JsonObject]; StepsExecuted: Integer; StepsFailed: Integer; ItemsProcessed: Integer) State: JsonObject
     var
+        EventChain: Codeunit "Playbook Event Chain ori";
         Responses: JsonObject;
         ItemResults: JsonObject;
         MissingPaths: JsonArray;
@@ -548,6 +569,20 @@ codeunit 10035547 "Playbook Runner ori"
         State.Add('itemsProcessed', ItemsProcessed);
         State.Add('lastResponse', '');
         State.Add('missingPaths', MissingPaths);
+        State.Add('eventChain', EventChain.CurrentAsText());
+    end;
+
+    // Before SaveInstance commits: a write after that commit would make the reads of other runs take update locks,
+    // and runs side by side would deadlock.
+    local procedure MarkEventRun(InstanceId: Guid)
+    var
+        Instance: Record "Playbook Instance ori";
+    begin
+        if EventSetupCode = '' then
+            exit;
+        Instance.Get(InstanceId);
+        Instance."Event Setup Code" := EventSetupCode;
+        Instance.Modify(false);
     end;
 
     /// <summary>
