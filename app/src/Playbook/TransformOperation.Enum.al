@@ -1,4 +1,4 @@
-namespace Origo.Bifrost.Orchestrator;
+﻿namespace Origo.Bifrost.Orchestrator;
 
 /// <summary>Operations supported by a local JSON field mapping.</summary>
 enum 10035624 "Transform Operation ori"
@@ -87,5 +87,15 @@ enum 10035624 "Transform Operation ori"
     value(16; "Filter Text")
     {
         Caption = 'Filter Text', Comment = 'is-IS=Afmörkunartexti';
+    }
+    /// <summary>Reads XML text into a JSON object that keeps the outer element.</summary>
+    value(17; "Parse XML")
+    {
+        Caption = 'Parse XML', Comment = 'is-IS=Þátta XML';
+    }
+    /// <summary>Writes a JSON object as XML text with the given outer element.</summary>
+    value(18; "Write XML")
+    {
+        Caption = 'Write XML', Comment = 'is-IS=Rita XML';
     }
 }

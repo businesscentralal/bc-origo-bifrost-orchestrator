@@ -11,6 +11,12 @@
 - Verify: new error codes `StopWithoutErrorText`, `StopSettingNotApplicable` and `StopStepInCommitGroup`; references in Error Text are checked. The table refuses settings that do not apply, including Exclude From Run Status.
 - No new message type, object ID or permission. Tests `Stop461_*` in 96430.
 - is-IS: ný tegund keðjuskrefs, Stöðva með villu: keyrslan endar strax með villutexta höfundar, óbreyttum, með útfylltum tilvísunum.
+## Unreleased — #431 (Playbook Transform: read and write XML)
+- `Transform Operation ori`: new values 17 Parse XML and 18 Write XML. New codeunit 10035499 `Playbook XML ori` (internal), which guards Microsoft's `JSON Management`; no new fields. Existing playbooks, exports and imports are unchanged.
+- Parse XML: Argument 1 names the paths that are always lists, Argument 2 is empty or `RemovePrefixes`. Write XML: Argument 1 is the outer element. Attributes are in `_attr`, text beside attributes in `_text`, and every value stays text.
+- Refused with step, target, row and source: a DTD, invalid or empty text, more than 10,000,000 characters, more than 60 nested levels, mixed content, names that clash or that XML does not allow, and undeclared prefixes. Nothing is fetched.
+- Verify checks both operations (`TransformListPathInvalid`, `TransformArgumentMissing`, `TransformArgumentInvalid`, `TransformSourceUnknown`). Copy Plan refuses them.
+- Tests extend 96468/96469; the test app has a resource folder with the synthetic UBL invoice FULL-380-BIS30.xml.
 
 ## Unreleased — #456 (Copy Table never writes to the ODBC write tables)
 - The built-in Copy Table deny list has six new entries by table ID: 73741260 (ODBC write gate), 73741261 (Write Mapping), 73741262 (Write Mapping Field), 73741263 (Write Run), 73741264 (Write Batch) and 73741265 (Write Batch Record). They cannot be a copy target or a source with Delete Source After Copy, with setup mode off or on, and also when Bifrost ODBC is not installed. All other ODBC tables are unchanged.

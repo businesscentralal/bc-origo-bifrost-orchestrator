@@ -1,4 +1,4 @@
-/// <summary>
+﻿/// <summary>
 /// Builds the Markdown overview of all Job Queue and Playbook Workflow message types that the
 /// Help.Orchestrator.Get message type returns. Each message type describes itself through its
 /// contract chapters (Msg Contract ori), not through this codeunit.
@@ -396,7 +396,9 @@ codeunit 10035576 "Help ori"
 
     local procedure BuildCopyMappingAndTransformGuide(var O: TextBuilder)
     var
+        PlaybookXml: Codeunit "Playbook XML ori";
         TransformPreviewLbl: Label 'Orchestrator.Workspace.Preview remains a seeded-workspace preview: it returns _sys (with playbookCode also _sys.lastRun and _sys.lastSuccessfulRun), _who and optional _initial without executing saved Message or Transform steps. Run the playbook to inspect transformed output. No new message type or request parameter is required.', Comment = 'is-IS=Orchestrator.Workspace.Preview er áfram forskoðun á upphafsstilltu vinnusvæði: það skilar _sys (með playbookCode einnig _sys.lastRun og _sys.lastSuccessfulRun), _who og valfrjálsu _initial án þess að keyra vistuð Message- eða Transform-skref. Keyrðu verkáætlunina til að skoða umbreytta úttakið. Engin ný skeytategund eða ný færibreyta beiðnar er nauðsynleg.';
+        XmlLimitsLbl: Label '- **Refused**: a text that is not valid XML, an empty text, a document type definition (DTD), an element with both text and child elements, XML longer than %1 characters, and more than %2 nested levels (a list is a level). The error names the step, target, row and source, and does not quote the content.', Locked = true;
         NumberContractLbl: Label 'JSON numbers are safe to about 15 significant digits; send longer values as numeric text, for example "a": "%1". Exact results that cannot survive JSON number serialization are returned as invariant numeric text; a result that neither carrier preserves exactly is refused.', Locked = true;
         CopyRulesGuideLbl: Label 'Open **Copy Tables Mapping**, choose the source and destination tables, then open **Copy Fields Mapping** to define the rules. The page and Data.Records.Set share the same rules. Follow the Copy Table Mapping authoring recipe and the take-over decision tree: Orchestrator.CopyMapping.Preview, correct any issues, then Orchestrator.CopyMapping.Run with the previewed version and expected count (up to 5000 source rows per run unless the call comes through the dispatcher (a playbook step or MCP); an outer timeout still applies; Orchestrator.CopyMapping.Enqueue only for an open mapping while setup mode is off). Read progress with Orchestrator.CopyRun.Get. The native copy returns counts and issues without exposing row values in the playbook workspace or step log.', Comment = 'is-IS=Opnaðu **Töfluafritun - vörpun**, veldu uppruna- og viðtökutöflur og opnaðu síðan **Reitavörpun afritunar** til að skilgreina reglurnar. Síðan og Data.Records.Set nota sömu reglur. Fylgdu leiðbeiningunum um töfluvörpun og ákvörðunartrénu fyrir yfirtöku: Orchestrator.CopyMapping.Preview, leiðréttu villur og keyrðu síðan Orchestrator.CopyMapping.Run með útgáfu og væntum fjölda úr forskoðuninni (mest 5000 upprunafærslur í hverri keyrslu nema kallið komi í gegnum miðlarann, keðjuskref eða MCP; ytra tímamark gildir áfram; Orchestrator.CopyMapping.Enqueue aðeins fyrir opna vörpun þegar slökkt er á uppsetningarham). Fylgstu með framvindu með Orchestrator.CopyRun.Get. Afritunin skilar fjölda og villum án þess að birta reitagildi á vinnusvæði keðju eða í skrefaskrá.';
     begin
@@ -428,6 +430,36 @@ codeunit 10035576 "Help ori"
         O.AppendLine('### Example: total weight of a shipment');
         O.AppendLine('Lines hold `quantity` and `unitWeight`. Step 20 is a Transform that iterates over the lines, with Stop On Item Error on: `lineWeight` = Multiply `quantity` with `unitWeight`; `rounded` = Round `@_row.lineWeight` with precision 0.00001. Step 30 is a Transform with the request template `{"lines":"@20.result"}`: `totalWeight` = Sum `lines` with property `rounded`.');
         O.AppendLine('Keep Stop On Item Error on and do not route an error of step 20 into step 30. With it off the run continues and the sum covers only the rows that succeeded; the failed rows are in the step log.');
+        O.AppendLine('');
+        O.AppendLine('### Read and write XML');
+        O.AppendLine('A webhook, a bank answer or an e-invoice can be XML. **Parse XML** reads such a text into JSON, and **Write XML** writes JSON as XML text. Nothing is fetched from a file or an address.');
+        O.AppendLine('');
+        O.AppendLine('| Operation | Source Path | Argument 1 | Argument 2 | Result |');
+        O.AppendLine('|---|---|---|---|---|');
+        O.AppendLine('| Parse XML | XML text | paths that are always lists, separated by commas (may be empty) | empty, or RemovePrefixes | an object with the outer element as its only property |');
+        O.AppendLine('| Write XML | content of the outer element: an object or a plain value | name of the outer element | | XML text without a declaration and without indentation |');
+        O.AppendLine('');
+        O.AppendLine('- **Values** are always text: `0012` stays `0012`. An empty element is an empty text.');
+        O.AppendLine('- **Attributes** are in `_attr`, for example `"_attr":{"currencyID":"EUR"}`. The text of an element that has attributes is in `_text`. The same element can therefore be a text in one document and an object in another. Elements named `_attr` or `_text` are refused.');
+        O.AppendLine('- **Lists**: one element gives an object and two give a list. An order with one line would therefore fail in a playbook made for three. Name such paths in Argument 1, for example `Invoice.InvoiceLine,Invoice.TaxTotal`: one element gives a list of one, and none gives an empty list when its parent exists. A path starts with the outer element, is case-sensitive, passes through lists and uses the names as they are in the result. A path that matches nothing is not an error. An element name that contains a dot cannot be named. Argument 1 holds at most 250 characters; the field refuses a longer list.');
+        O.AppendLine('- **Prefixes** such as `cbc:` stay in the names, and the declarations stay in `_attr`. RemovePrefixes removes both. Two different names that would become the same are then refused.');
+        O.AppendLine('- **Not kept**: comments, processing instructions, the XML declaration, CDATA markers (their text is kept), white space between elements, and the order between elements with different names when they are mixed (a, b, a becomes a, a, b).');
+        O.AppendLine(StrSubstNo(XmlLimitsLbl, Format(PlaybookXml.MaxXmlLength(), 0, 9), PlaybookXml.MaxDepth()));
+        O.AppendLine('- **Write XML**: a list becomes repeated elements, an empty list no element, null an empty element. `_attr` and `_text` become attributes and text. Numbers and true/false are written in invariant format. A list as the source, a list inside a list, a name that XML does not allow and a prefix without a declaration in `_attr` are refused.');
+        O.AppendLine('- With the prefixes kept, Parse XML and then Write XML gives an equivalent document: the same names, namespaces, attributes and values, and the same order among elements with the same name. After RemovePrefixes, Write XML gives XML without namespaces.');
+        O.AppendLine('');
+        O.AppendLine('### Example: read an order and answer in XML');
+        O.AppendLine('The playbook receives `{"body":"<Order><No>1001</No><Line qty=\"2\"><Item>0012</Item></Line></Order>"}` as its initial request. The same steps serve an order with one line and an order with three.');
+        O.AppendLine('');
+        O.AppendLine('| Step | Setting | Target Path | Source Path | Operation | Argument 1 | Argument 2 |');
+        O.AppendLine('|---|---|---|---|---|---|---|');
+        O.AppendLine('| 10 | | doc | @_initial.body | Parse XML | Order.Line | |');
+        O.AppendLine('| 20 | Iterate Source Step No. 10, Iterate Array Path doc.Order.Line, Stop On Item Error | item | Item | Copy | | |');
+        O.AppendLine('| 20 | | qty | _attr.qty | Copy | | |');
+        O.AppendLine('| 30 | request template `{"rows":{"Row":"@20.result"}}` | xml | rows | Write XML | Reply | |');
+        O.AppendLine('');
+        O.AppendLine('Step 10 returns `{"doc":{"Order":{"No":"1001","Line":[{"_attr":{"qty":"2"},"Item":"0012"}]}}}`. Step 30 returns `<Reply><Row><item>0012</item><qty>2</qty></Row></Reply>` in `xml`.');
+        O.AppendLine('To write a parsed document back, give the content and the name of the outer element separately: Source Path `@10.doc.Order` and Argument 1 `Order`. With Source Path `@10.doc` the result would be an Order inside an Order.');
         O.AppendLine('');
         O.AppendLine('### Authoring a Transform');
         O.AppendLine('A Transform step with an Iterate Array Path builds a list: it maps every element of an array without any message call and returns all rows together in `result` (see "Build a list for a later step" below).');
@@ -569,7 +601,7 @@ codeunit 10035576 "Help ori"
         O.AppendLine('');
         O.AppendLine('### What a Transform cannot do with the current operations');
         O.AppendLine('');
-        O.AppendLine('The operations are Copy, Constant, Negate, Replace Text, Parse JSON, Add, Subtract, Multiply, Round, Sum, Count, Default, Join Lists, Format Number, Format Date, Lookup and Filter Text. They map values already in the input or workspace; they cannot read a record themselves, divide or evaluate a formula in text. Use the operations as follows:');
+        O.AppendLine('The operations are Copy, Constant, Negate, Replace Text, Parse JSON, Add, Subtract, Multiply, Round, Sum, Count, Default, Join Lists, Format Number, Format Date, Lookup, Filter Text, Parse XML and Write XML. They map values already in the input or workspace; they cannot read a record themselves, divide or evaluate a formula in text. Use the operations as follows:');
         O.AppendLine('');
         O.AppendLine('- **Calculate**: use Add, Subtract, Multiply or Round for a value, Sum for a property of a list, and Count for its length. Use one operation per mapping and `@_row.<path>` for an earlier result. Copy a value Business Central has already calculated (for example Line Amount), or use `Data.Totals.Get` for record aggregates.');
         O.AppendLine('- **Look up**: read the related records once, before the forEach Transform, and find the one for each line with Lookup (see "Look up values from another table" below). For a few lines a forEach message step also works (one call per line, as step 15 does); copy its value with `@<step>.@_iter.<name>`.');
