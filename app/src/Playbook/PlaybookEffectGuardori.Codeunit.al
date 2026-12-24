@@ -531,6 +531,9 @@ codeunit 10035554 "Playbook Effect Guard ori"
         foreach StepNo in Members do begin
             Position += 1;
             if Step.Get(FirstStep."Playbook Code", StepNo) then
+                if Step."Step Kind" = Step."Step Kind"::StopWithError then
+                    AddProblem(Problems, StepNo, StopInGroupCodeTok, StrSubstNo(StopInGroupMsg, StepNo), StrSubstNo(StopInGroupNextTxt, StepNo))
+                else
                 if Step."Step Kind" = Step."Step Kind"::Message then begin
                     Clear(Request);
                     RequestKnown := ReadRequest(Step, Request);
@@ -1063,6 +1066,9 @@ codeunit 10035554 "Playbook Effect Guard ori"
         SelfCommittingCodeTok: Label 'CommitGroupSelfCommitting', Locked = true;
         NoContractCodeTok: Label 'CommitGroupNoEffectContract', Locked = true;
         PagedCodeTok: Label 'CommitGroupPaged', Locked = true;
+        StopInGroupCodeTok: Label 'StopStepInCommitGroup', Locked = true;
+        StopInGroupMsg: Label 'Stop with error step %1 is a member of a Commit After Step group. It ends the run, so it cannot be committed together with other steps.', Comment = '%1 = step no, is-IS=Skrefið Stöðva með villu, nr. %1, er hluti af hópi með Bóka eftir skref. Það lýkur keyrslunni og er því ekki hægt að bóka það með öðrum skrefum.';
+        StopInGroupNextTxt: Label 'Turn Commit After Step on for the step before step %1.', Comment = '%1 = step no, is-IS=Kveiktu á Bóka eftir skref í skrefinu á undan skrefi %1.';
         NotMessageMsg: Label 'Step %1 is in a commit group but is not a Message step. Only Message steps can be committed together.', Comment = '%1 = step no, is-IS=Skref %1 er í bókunarhópi en er ekki skilaboðaskref. Aðeins skilaboðaskref er hægt að bóka saman.';
         NotMessageNextTxt: Label 'Turn Commit After Step back on for step %1, or make the linked steps Message steps.', Comment = '%1 = step no, is-IS=Kveiktu aftur á Bóka eftir skref í skrefi %1, eða gerðu tengdu skrefin að skilaboðaskrefum.';
         LastStepMsg: Label 'Step %1 has Commit After Step off, but no enabled step follows it, so there is nothing to commit with.', Comment = '%1 = step no, is-IS=Skref %1 er með slökkt á Bóka eftir skref, en ekkert virkt skref kemur á eftir því, svo það er ekkert til að bóka með.';

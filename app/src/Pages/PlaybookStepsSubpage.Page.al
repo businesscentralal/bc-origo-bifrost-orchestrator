@@ -53,40 +53,57 @@ page 10035553 "Playbook Steps Subpage ori"
                 field("Step Kind"; Rec."Step Kind")
                 {
                     ApplicationArea = All;
+
+                    trigger OnValidate()
+                    begin
+                        SetStopStep();
+                    end;
+                }
+                field("Error Text"; Rec."Error Text")
+                {
+                    ApplicationArea = All;
+                    Editable = IsStopStep;
                 }
                 field("Message Type"; Rec."Message Type")
                 {
                     ApplicationArea = All;
+                    Editable = not IsStopStep;
                     ToolTip = 'Specifies the Bifrost message type to execute.', Comment = 'is-IS=Tilgreinir Bifröst skilaboðagerð til keyrslu.';
                 }
                 field("Iterate Array Path"; Rec."Iterate Array Path")
                 {
                     ApplicationArea = All;
+                    Editable = not IsStopStep;
                     ToolTip = 'Specifies the path to the array to loop over. A Transform step maps every element without a message call and returns all rows as one list in result. Leave empty for a single call.', Comment = 'is-IS=Tilgreinir slóð fylkisins sem á að ítra. Umbreytingarskref varpar hverju staki án skilaboðakalls og skilar öllum línunum sem einum lista í result. Skilja eftir autt fyrir eitt kall.';
                 }
                 field("Iterate Source Step No."; Rec."Iterate Source Step No.")
                 {
                     ApplicationArea = All;
+                    Editable = not IsStopStep;
                     ToolTip = 'Specifies which prior step''s response contains the array to iterate.', Comment = 'is-IS=Tilgreinir hvaða fyrra skref inniheldur fylkið til ítrunar.';
                 }
                 field("Step Type"; Rec."Step Type")
                 {
                     ApplicationArea = All;
+                    Editable = not IsStopStep;
                     ToolTip = 'Action: a false success condition is a failure. Check: it is simply the answer, and does not fail the run.', Comment = 'is-IS=Aðgerð: ósatt árangursskilyrði telst villa. Athugun: það er einfaldlega svarið og fellir ekki keyrsluna.';
                 }
                 field("Summary Paths"; Rec."Summary Paths")
                 {
                     ApplicationArea = All;
+                    Editable = not IsStopStep;
                     ToolTip = 'Response paths copied into the run report for this step. Keep it small — this feeds the report, not later steps.', Comment = 'is-IS=Slóðir í svari sem afritast í keyrsluskýrslu þessa skrefs. Hafðu það stutt — þetta fer í skýrsluna, ekki í síðari skref.';
                 }
                 field("Max Count"; Rec."Max Count")
                 {
                     ApplicationArea = All;
+                    Editable = not IsStopStep;
                     ToolTip = 'Specifies the most the step may confirm on its own when its request sends "expectedCount": "@preview". Above it the step stops with ConfirmationRequired. Leave blank otherwise.', Comment = 'is-IS=Tilgreinir mest það sem skrefið má staðfesta sjálft þegar beiðnin sendir "expectedCount": "@preview". Yfir því stöðvast skrefið með ConfirmationRequired. Skildu annars autt.';
                 }
                 field("Exclude From Run Status"; Rec."Exclude From Run Status")
                 {
                     ApplicationArea = All;
+                    Editable = not IsStopStep;
                     ToolTip = 'Leave this step out of the run status and the report. Use it for the reporting steps themselves.', Comment = 'is-IS=Halda þessu skrefi utan við stöðu keyrslu og skýrslu. Notist fyrir skýrsluskrefin sjálf.';
                 }
                 field("Next Step No. (Success)"; Rec."Next Step No. (Success)")
@@ -97,16 +114,19 @@ page 10035553 "Playbook Steps Subpage ori"
                 field("Next Step No. (Failure)"; Rec."Next Step No. (Failure)")
                 {
                     ApplicationArea = All;
+                    Editable = not IsStopStep;
                     ToolTip = 'Specifies the next step when the condition fails. 0 = playbook ends.', Comment = 'is-IS=Tilgreinir næsta skref þegar skilyrði bregst. 0 = keðju lýkur.';
                 }
                 field("Stop On Item Error"; Rec."Stop On Item Error")
                 {
                     ApplicationArea = All;
+                    Editable = not IsStopStep;
                     ToolTip = 'Specifies whether to abort the playbook when a foreach item fails.', Comment = 'is-IS=Tilgreinir hvort stöðva eigi keðjuna þegar hlutur í ítrun bregst.';
                 }
                 field("Commit After Step"; Rec."Commit After Step")
                 {
                     ApplicationArea = All;
+                    Editable = not IsStopStep;
                 }
                 field(Disabled; Rec.Disabled)
                 {
@@ -154,11 +174,13 @@ page 10035553 "Playbook Steps Subpage ori"
 
     trigger OnAfterGetCurrRecord()
     begin
+        SetStopStep();
         UpdateDisabledState();
     end;
 
     trigger OnNewRecord(BelowxRec: Boolean)
     begin
+        IsStopStep := false;
         UpdateDisabledState();
     end;
 
@@ -205,6 +227,11 @@ page 10035553 "Playbook Steps Subpage ori"
     begin
         SetDescriptionStyle();
         SetLastRunStatus();
+    end;
+
+    local procedure SetStopStep()
+    begin
+        IsStopStep := Rec."Step Kind" = Rec."Step Kind"::StopWithError;
     end;
 
     local procedure SetDescriptionStyle()
@@ -271,6 +298,7 @@ page 10035553 "Playbook Steps Subpage ori"
 
     var
         HasDisabledSteps: Boolean;
+        IsStopStep: Boolean;
         DeleteDisabledQst: Label 'Delete %1 disabled steps (%2) from playbook %3? Their conditions and Transform mappings are deleted too. Run history is kept.', Comment = '%1 = count, %2 = step numbers, %3 = playbook code, is-IS=Eyða %1 óvirkum skrefum (%2) úr keðju %3? Skilyrðum þeirra og umbreytingarvörpunum verður einnig eytt. Keyrslusaga er varðveitt.';
         DisabledRemovedMsg: Label '%1 disabled steps deleted.', Comment = '%1 = number removed, is-IS=%1 óvirkum skrefum var eytt.';
         NothingToDeleteMsg: Label 'There are no disabled steps to delete.', Comment = 'is-IS=Engin óvirk skref eru til að eyða.';
