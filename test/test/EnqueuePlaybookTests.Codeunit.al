@@ -3292,6 +3292,54 @@ codeunit 96414 "Enqueue Playbook Tests" implements "Bifrost Event ori", "Bifrost
     end;
 
     [Test]
+    procedure DocumentSent_PurchaseQuote_StartsNoPlaybook()
+    var
+        PurchaseHeader: Record "Purchase Header";
+        Profile: Record "Document Sending Profile";
+    begin
+        // [SCENARIO #435] A purchase quote is in the table of the purchase order, but it is not a purchase order
+        // [GIVEN] Purchase order lines, one that runs at once and one that is queued, and a purchase quote
+        ResetDocuments();
+        NewProfile(Profile, 'EVTSP1', true);
+        NewDocumentLine('EVTDS1', 'EVTP1', 'PurchaseOrder', Profile.Code, true);
+        NewDocumentLine('EVTDS2', 'EVTP1', 'PurchaseOrder', Profile.Code, false);
+        NewPurchaseDocument(PurchaseHeader, PurchaseHeader."Document Type"::Quote);
+
+        // [WHEN] The quote is sent
+        PurchaseHeader.SetRecFilter();
+        PurchaseHeader.SendProfile(Profile);
+
+        // [THEN] No line starts
+        Assert.AreEqual(0, CountRuns('EVTDS1'), 'no run at once');
+        Assert.AreEqual(0, CountJobsOfLine('EVTDS2'), 'no queue entry');
+    end;
+
+    [Test]
+    [HandlerFunctions('ErrorNotificationHandler')]
+    procedure DocumentSent_PurchaseOrder_StartsPlaybook()
+    var
+        PurchaseHeader: Record "Purchase Header";
+        Profile: Record "Document Sending Profile";
+    begin
+        // [SCENARIO #435] A purchase order starts the purchase order lines, also when a quote has the same number
+        // [GIVEN] Purchase order lines, one that runs at once and one that is queued, and a quote and an order
+        ResetDocuments();
+        NewProfile(Profile, 'EVTSP1', true);
+        NewDocumentLine('EVTDS1', 'EVTP1', 'PurchaseOrder', Profile.Code, true);
+        NewDocumentLine('EVTDS2', 'EVTP1', 'PurchaseOrder', Profile.Code, false);
+        NewPurchaseDocument(PurchaseHeader, PurchaseHeader."Document Type"::Quote);
+        NewPurchaseDocument(PurchaseHeader, PurchaseHeader."Document Type"::Order);
+
+        // [WHEN] The order is sent
+        PurchaseHeader.SetRecFilter();
+        PurchaseHeader.SendProfile(Profile);
+
+        // [THEN] Each line starts once
+        Assert.AreEqual(1, CountRuns('EVTDS1'), 'one run at once');
+        Assert.AreEqual(1, CountJobsOfLine('EVTDS2'), 'one queue entry');
+    end;
+
+    [Test]
     procedure DocumentSent_FilteredLineOfOtherDocument_DoesNotStopTheSend()
     var
         PurchaseHeader: Record "Purchase Header";
@@ -3733,6 +3781,18 @@ codeunit 96414 "Enqueue Playbook Tests" implements "Bifrost Event ori", "Bifrost
         Invoice."Sell-to Customer No." := 'EVTCUST';
         Invoice."Bill-to Customer No." := 'EVTCUST';
         Invoice.Insert(false);
+        Commit();
+    end;
+
+    local procedure NewPurchaseDocument(var PurchaseHeader: Record "Purchase Header"; DocumentType: Enum "Purchase Document Type")
+    begin
+        PurchaseHeader.Reset();
+        PurchaseHeader.Init();
+        PurchaseHeader."Document Type" := DocumentType;
+        PurchaseHeader."No." := 'EVTPO1';
+        PurchaseHeader."Buy-from Vendor No." := 'EVTVEND';
+        PurchaseHeader."Pay-to Vendor No." := 'EVTVEND';
+        PurchaseHeader.Insert(false);
         Commit();
     end;
 

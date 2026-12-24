@@ -1,6 +1,7 @@
 namespace Origo.Bifrost.Orchestrator;
 
 using Microsoft.Foundation.Reporting;
+using Microsoft.Purchases.Document;
 using Microsoft.Sales.Document;
 using Microsoft.Sales.Posting;
 using Origo.Bifrost;
@@ -196,6 +197,7 @@ codeunit 10035514 "Playbook Doc Sending ori"
 
     local procedure DocumentOf(RecRef: RecordRef): Enum "Playbook Sent Document ori"
     var
+        PurchaseHeader: Record "Purchase Header";
         SalesHeader: Record "Sales Header";
         DocSent: Codeunit "Playbook Doc Sent ori";
         Document: Enum "Playbook Sent Document ori";
@@ -211,6 +213,13 @@ codeunit 10035514 "Playbook Doc Sending ori"
             end;
             exit(Document::None);
         end;
+        if RecRef.Number() = Database::"Purchase Header" then begin
+            RecRef.SetTable(PurchaseHeader);
+            if PurchaseHeader."Document Type" = PurchaseHeader."Document Type"::Order then
+                exit(Document::PurchaseOrder);
+            exit(Document::None);
+        end;
+        // Each table that is left holds one kind of document.
         foreach Ordinal in Enum::"Playbook Sent Document ori".Ordinals() do
             if DocSent.TableOfDocument(Enum::"Playbook Sent Document ori".FromInteger(Ordinal)) = RecRef.Number() then
                 exit(Enum::"Playbook Sent Document ori".FromInteger(Ordinal));
