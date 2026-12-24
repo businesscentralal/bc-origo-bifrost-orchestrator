@@ -436,6 +436,20 @@ codeunit 10035576 "Help ori"
         O.AppendLine(TransformPreviewLbl);
         O.AppendLine('');
         BuildListGuide(O);
+        BuildStopGuide(O);
+    end;
+
+    local procedure BuildStopGuide(var O: TextBuilder)
+    begin
+        O.AppendLine('');
+        O.AppendLine('## Stop with error steps');
+        O.AppendLine('A step with Step Kind StopWithError ends the run at once with status Failed, and the error of the run is exactly its Error Text (no "Step N failed" in front). No later step runs. The step sends no message: Message Type, request, For Each, paging, Commit After Step, conditions other than start conditions, a failure path and Exclude From Run Status do not apply. Reach it through the failure path of a Check step, or give the step a start condition.');
+        O.AppendLine('Error Text can hold the references a request template uses, for example `@10.result` or `@_initial.data.primaryKey.No_`. A date, a number and true/false appear in their JSON form, a null as nothing. A reference that cannot be resolved stays as written and a sentence naming it is added. The text is cut at 2048 characters.');
+        O.AppendLine('Steps that ran before are not undone, so put the step before the first step that changes data.');
+        O.AppendLine('The answer of Orchestrator.Playbook.Run carries `error` and `authoredStop` true. A playbook that runs this one fails its step with the same text and follows its failure path.');
+        O.AppendLine('');
+        O.AppendLine('### Example: refuse a due date that is not a working day');
+        O.AppendLine('Step 10 reads the sales document. Step 20 is a Check step that asks Bifröst Iceland whether the due date is a holiday or a weekend; its Success condition is the answer "working day", its success path goes on and its failure path goes to step 30. Step 30 is Stop with error with the Error Text `Due Date @10.result... on document @_initial.data.primaryKey.No_ is not a working day.` No language model is needed.');
     end;
 
     local procedure BuildFormatGuide(var O: TextBuilder)
