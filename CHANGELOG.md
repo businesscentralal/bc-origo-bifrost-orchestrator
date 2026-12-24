@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased — #466 (playbook help: the recipient of an e-mail step)
+- Help.Orchestrator.Get shows `@_who.userSetup.email` (E-Mail on the Business Central User Setup page) as the address of the user, and lists `_who.user.contactEmail`. `_who.salesperson.email` stays, with a note that it can be empty.
+- New help section "E-mail recipients": whose address it is, how to write a fixed recipient, the Start condition `_who.userSetup.email` `Exists`, and what happens without it. The notes of Orchestrator.Workspace.Preview name the same path.
+- Text only, no change in behaviour. Tests extend 96436 and 96453; no new object IDs, message types, parameters or fields.
+
 ## Unreleased — #461 (Playbook: a Stop with error step)
 - New step kind `StopWithError` (**Stop with error** / **Stöðva með villu**), value 2 of `Playbook Step Kind ori`. The run ends at once as Failed with exactly the step's **Error Text** (new field 160 on `Playbook Step ori`), with its `@` references filled in; no later step runs and earlier steps are not undone. A reference that cannot be resolved stays as written and a sentence names it.
 - New field 90 **Authored Stop** on `Playbook Instance ori`. `Orchestrator.Playbook.Run` answers `error` and `authoredStop` true only for such a stop; `status` stays Success. Enqueue, schedules and Run Now do not raise. A playbook that runs a stopped playbook fails its step with the same text and follows its failure path; its own workspace is kept.
