@@ -1073,7 +1073,7 @@ codeunit 10035554 "Playbook Effect Guard ori"
         PreviewEnqueueCodeTok: Label 'CommitGroupPreviewEnqueue', Locked = true;
         RouteTargetInvalidCodeTok: Label 'CopyRouteTargetInvalid', Locked = true;
         RouteOverlapCodeTok: Label 'CopyRouteOverlap', Locked = true;
-        RouteNextTxt: Label 'Step %1: fix the routes of the router mapping (targets, conditions), then Verify again.', Comment = '%1 = step no, is-IS=Skref %1: lagaðu leiðir leiðarvörpunarinnar (skotmörk, skilyrði) og keyrðu Verify aftur.';
+        RouteNextTxt: Label 'Step %1: fix the routes of the router mapping (targets, conditions), then Verify again.', Comment = '%1 = step no, is-IS=Skref %1: lagaðu leiðir leiðarvörpunarinnar (skotmörk, skilyrði) og sannreyndu aftur.';
         RowValueReadCodeTok: Label 'CommitGroupRowValueRead', Locked = true;
         EntryNotBoundMsg: Label 'Step %1: Copy Run on a Data Exchange mapping has a fixed dataExchEntryNo. It must be bound to the entryNo of the import step in the same commit group.', Comment = '%1 = step no, is-IS=Skref %1: Copy Run á gagnaskiptavörpun er með fast dataExchEntryNo. Það þarf að vera tengt við entryNo innlestrarskrefsins í sama bókunarhópi.';
         EntryUnresolvedMsg: Label 'Step %1: dataExchEntryNo of the Copy Run is built at run time, so Verify cannot tell if it is bound to the import step of this group.', Comment = '%1 = step no, is-IS=Skref %1: dataExchEntryNo í Copy Run er byggt upp við keyrslu, svo Verify getur ekki sagt hvort það er tengt við innlestrarskref þessa hóps.';

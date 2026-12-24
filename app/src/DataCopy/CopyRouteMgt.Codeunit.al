@@ -332,13 +332,13 @@ codeunit 10035496 "Copy Route Mgt ori"
         OverlapCodeTok: Label 'CopyRouteOverlap', Locked = true;
         DeleteRouteTargetErr: Label 'The mapping is a target of a route. Remove it from the route first.', Comment = 'is-IS=Vörpunin er skotmark leiðar. Fjarlægðu hana af leiðinni fyrst.';
         TargetMissingTxt: Label 'A route target mapping does not exist.', Comment = 'is-IS=Skotmarksvörpun leiðar er ekki til.';
-        TargetDefTxt: Label 'Target mapping %1 is not a Data Exchange Line mapping of the same Data Exch. Def and Line Def as the router.', Comment = '%1 = mapping code, is-IS=Skotmarksvörpun %1 er ekki Data Exchange Line vörpun með sömu Data Exch. Def og Line Def og leiðarvörpunin.';
-        TargetAtomicTxt: Label 'Target mapping %1 is not atomic.', Comment = '%1 = mapping code, is-IS=Skotmarksvörpun %1 er ekki heildræn.';
+        TargetDefTxt: Label 'Target mapping %1 is not a Data Exchange Line mapping of the same Data Exch. Def and Line Def as the router.', Comment = '%1 = mapping code, is-IS=Skotmarksvörpun %1 er ekki vörpun með uppruna Lína gagnaskipta og sama kóða gagnaskiptaskilgreiningar og línuskilgreiningar og leiðarvörpunin.';
+        TargetAtomicTxt: Label 'Target mapping %1 is not atomic.', Comment = '%1 = mapping code, is-IS=Skotmarksvörpun %1 er ekki allt eða ekkert.';
         TargetDeleteTxt: Label 'Target mapping %1 deletes its source after copy.', Comment = '%1 = mapping code, is-IS=Skotmarksvörpun %1 eyðir upprunanum eftir afritun.';
         TargetBlockedTxt: Label 'Target mapping %1 is blocked.', Comment = '%1 = mapping code, is-IS=Skotmarksvörpun %1 er lokuð.';
-        TargetNestedTxt: Label 'Target mapping %1 has routes of its own; routes do not nest.', Comment = '%1 = mapping code, is-IS=Skotmarksvörpun %1 hefur eigin leiðir; leiðir fléttast ekki.';
+        TargetNestedTxt: Label 'Target mapping %1 has routes of its own; routes do not nest.', Comment = '%1 = mapping code, is-IS=Skotmarksvörpun %1 hefur eigin leiðir; leiðir hreiðrast ekki.';
         TargetParentTxt: Label 'Target mapping %1 is a parent or child mapping.', Comment = '%1 = mapping code, is-IS=Skotmarksvörpun %1 er foreldra- eða barnavörpun.';
-        RouterSourceTxt: Label 'Routes need Source Kind Data Exchange Line.', Comment = 'is-IS=Leiðir krefjast uppruna af gerðinni Data Exchange Line.';
+        RouterSourceTxt: Label 'Routes need Source Kind Data Exchange Line.', Comment = 'is-IS=Leiðir krefjast uppruna af gerðinni Lína gagnaskipta.';
         RouterRulesTxt: Label 'A router has field rules; a router only routes and its own field rules never run. Move them to a target.', Comment = 'is-IS=Leiðarvörpun hefur reitareglur; hún beinir aðeins línum og eigin reitareglur keyra aldrei. Færðu þær á skotmark.';
         NoTargetTxt: Label '%1|Route %2 has no target mapping.', Comment = '%1 = finding code, %2 = route no., is-IS=%1|Leið %2 hefur enga skotmarksvörpun.';
         RouteProblemTxt: Label '%1|Route %2: %3', Comment = '%1 = finding code, %2 = route no., %3 = reason, is-IS=%1|Leið %2: %3';

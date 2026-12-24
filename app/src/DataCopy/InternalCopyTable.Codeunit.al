@@ -23,6 +23,8 @@ codeunit 10035624 "Internal Copy Table ori" implements "Copy Table Data Transfer
 
     var
         WorkMapping: Record "Copy Table Mapping ori";
+        // The mapping that writes the current row: the run's own mapping, or the route target.
+        EntryMapping: Record "Copy Table Mapping ori";
         TempColumn: Record "Copy Column Buffer ori" temporary;
         CopyTableEvents: Codeunit "Copy Table Events ori";
         MappingCheck: Codeunit "Copy Mapping Check ori";
@@ -1193,6 +1195,7 @@ codeunit 10035624 "Internal Copy Table ori" implements "Copy Table Data Transfer
                 RouteEntry(TableMapping, SourceRecRef);
                 exit(true);
             end;
+        EntryMapping := TableMapping;
         SourceId := SourceRecRef.Field(2000000000).Value;
         if MappingCheck.IsDataExch(TableMapping) then
             LoadColumns(TableMapping, SourceRecRef);
@@ -1372,8 +1375,8 @@ codeunit 10035624 "Internal Copy Table ori" implements "Copy Table Data Transfer
         ExistingRecRef.Open(DestRecRef.Number());
         if not ExistingRecRef.ReadPermission() then
             RaiseCode(FailureCode::Policy);
-        if WorkMapping."Match Strategy" = WorkMapping."Match Strategy"::Fields then begin
-            Names := WorkMapping."Match Fields".Split(',');
+        if EntryMapping."Match Strategy" = EntryMapping."Match Strategy"::Fields then begin
+            Names := EntryMapping."Match Fields".Split(',');
             foreach Name in Names do begin
                 FieldNo := ResolveFieldNo(DestRecRef, Name.Trim());
                 ExistingRecRef.Field(FieldNo).SetRange(DestRecRef.Field(FieldNo).Value());
@@ -1490,8 +1493,8 @@ codeunit 10035624 "Internal Copy Table ori" implements "Copy Table Data Transfer
         Name: Text;
         Index: Integer;
     begin
-        if WorkMapping."Match Strategy" = WorkMapping."Match Strategy"::Fields then begin
-            Names := WorkMapping."Match Fields".Split(',');
+        if EntryMapping."Match Strategy" = EntryMapping."Match Strategy"::Fields then begin
+            Names := EntryMapping."Match Fields".Split(',');
             foreach Name in Names do
                 if ResolveFieldNo(Destination, Name.Trim()) = FieldNo then
                     exit(true);
@@ -1573,7 +1576,7 @@ codeunit 10035624 "Internal Copy Table ori" implements "Copy Table Data Transfer
         end;
         NewValue := DestFldRef.Value;
         HasChangedValue := OldValueText <> ScalarText(DestFldRef);
-        Validate := WorkMapping."Validate Fields";
+        Validate := EntryMapping."Validate Fields";
         case FieldMapping."Validate Field" of
             FieldMapping."Validate Field"::Yes:
                 Validate := true;

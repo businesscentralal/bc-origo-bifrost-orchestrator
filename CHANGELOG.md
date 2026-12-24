@@ -6,6 +6,7 @@
 - The router's restriction class is the most restrictive among its targets and its lookup tables. Playbook.Verify adds `CopyRouteTargetInvalid` and `CopyRouteOverlap` (help table rows 22 and 23). Route tables join the authoring permission set and the system-field restriction.
 - Every route target passes the same start checks as a mapping that runs on its own (owner, denied tables, permissions, header and field rules) before any row is read. An unreadable lookup table, a route without a target, a blocked or circular target, or routes on a table-source mapping refuse the run. `BIFROST CopyAuth ori` can execute codeunit 10035496. Test permission set 96408 `Copy Route Run ori`.
 - Tests `AC410_*` in codeunits 96466 and 96476 (no free test codeunit ID). Other repository: bifrost-support Catalogue fixture needs an unknown CatalogueLine and a router mapping.
+- A route target now writes with its own Match Strategy, Match Fields and Validate Fields; before, the router's settings were used.
 
 ## Unreleased — #461 (Playbook: a Stop with error step)
 - New step kind `StopWithError` (**Stop with error** / **Stöðva með villu**), value 2 of `Playbook Step Kind ori`. The run ends at once as Failed with exactly the step's **Error Text** (new field 160 on `Playbook Step ori`), with its `@` references filled in; no later step runs and earlier steps are not undone. A reference that cannot be resolved stays as written and a sentence names it.

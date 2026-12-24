@@ -3983,8 +3983,8 @@
         </trans-unit>
         <trans-unit id="Codeunit 1368474490 - NamedType 1884094490" size-unit="char" translate="yes" xml:space="preserve">
           <source>Routes need Source Kind Data Exchange Line.</source>
-          <target>Leiðir krefjast uppruna af gerðinni Data Exchange Line.</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=Leiðir krefjast uppruna af gerðinni Data Exchange Line.</note>
+          <target>Leiðir krefjast uppruna af gerðinni Lína gagnaskipta.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Leiðir krefjast uppruna af gerðinni Lína gagnaskipta.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit Copy Route Mgt ori - NamedType RouterSourceTxt</note>
         </trans-unit>
         <trans-unit id="Codeunit 1368474490 - NamedType 1505893174" size-unit="char" translate="yes" xml:space="preserve">
@@ -3995,8 +3995,8 @@
         </trans-unit>
         <trans-unit id="Codeunit 1368474490 - NamedType 2724877976" size-unit="char" translate="yes" xml:space="preserve">
           <source>Target mapping %1 is not atomic.</source>
-          <target>Skotmarksvörpun %1 er ekki heildræn.</target>
-          <note from="Developer" annotates="general" priority="2">%1 = mapping code, is-IS=Skotmarksvörpun %1 er ekki heildræn.</note>
+          <target>Skotmarksvörpun %1 er ekki allt eða ekkert.</target>
+          <note from="Developer" annotates="general" priority="2">%1 = mapping code, is-IS=Skotmarksvörpun %1 er ekki allt eða ekkert.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit Copy Route Mgt ori - NamedType TargetAtomicTxt</note>
         </trans-unit>
         <trans-unit id="Codeunit 1368474490 - NamedType 338554387" size-unit="char" translate="yes" xml:space="preserve">
@@ -4007,8 +4007,8 @@
         </trans-unit>
         <trans-unit id="Codeunit 1368474490 - NamedType 3420955714" size-unit="char" translate="yes" xml:space="preserve">
           <source>Target mapping %1 is not a Data Exchange Line mapping of the same Data Exch. Def and Line Def as the router.</source>
-          <target>Skotmarksvörpun %1 er ekki Data Exchange Line vörpun með sömu Data Exch. Def og Line Def og leiðarvörpunin.</target>
-          <note from="Developer" annotates="general" priority="2">%1 = mapping code, is-IS=Skotmarksvörpun %1 er ekki Data Exchange Line vörpun með sömu Data Exch. Def og Line Def og leiðarvörpunin.</note>
+          <target>Skotmarksvörpun %1 er ekki vörpun með uppruna Lína gagnaskipta og sama kóða gagnaskiptaskilgreiningar og línuskilgreiningar og leiðarvörpunin.</target>
+          <note from="Developer" annotates="general" priority="2">%1 = mapping code, is-IS=Skotmarksvörpun %1 er ekki vörpun með uppruna Lína gagnaskipta og sama kóða gagnaskiptaskilgreiningar og línuskilgreiningar og leiðarvörpunin.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit Copy Route Mgt ori - NamedType TargetDefTxt</note>
         </trans-unit>
         <trans-unit id="Codeunit 1368474490 - NamedType 181337588" size-unit="char" translate="yes" xml:space="preserve">
@@ -4025,8 +4025,8 @@
         </trans-unit>
         <trans-unit id="Codeunit 1368474490 - NamedType 3684399824" size-unit="char" translate="yes" xml:space="preserve">
           <source>Target mapping %1 has routes of its own; routes do not nest.</source>
-          <target>Skotmarksvörpun %1 hefur eigin leiðir; leiðir fléttast ekki.</target>
-          <note from="Developer" annotates="general" priority="2">%1 = mapping code, is-IS=Skotmarksvörpun %1 hefur eigin leiðir; leiðir fléttast ekki.</note>
+          <target>Skotmarksvörpun %1 hefur eigin leiðir; leiðir hreiðrast ekki.</target>
+          <note from="Developer" annotates="general" priority="2">%1 = mapping code, is-IS=Skotmarksvörpun %1 hefur eigin leiðir; leiðir hreiðrast ekki.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit Copy Route Mgt ori - NamedType TargetNestedTxt</note>
         </trans-unit>
         <trans-unit id="Codeunit 1368474490 - NamedType 3916341855" size-unit="char" translate="yes" xml:space="preserve">
@@ -5765,8 +5765,8 @@
         </trans-unit>
         <trans-unit id="Codeunit 1127509453 - NamedType 1194792250" size-unit="char" translate="yes" xml:space="preserve">
           <source>Step %1: fix the routes of the router mapping (targets, conditions), then Verify again.</source>
-          <target>Skref %1: lagaðu leiðir leiðarvörpunarinnar (skotmörk, skilyrði) og keyrðu Verify aftur.</target>
-          <note from="Developer" annotates="general" priority="2">%1 = step no, is-IS=Skref %1: lagaðu leiðir leiðarvörpunarinnar (skotmörk, skilyrði) og keyrðu Verify aftur.</note>
+          <target>Skref %1: lagaðu leiðir leiðarvörpunarinnar (skotmörk, skilyrði) og sannreyndu aftur.</target>
+          <note from="Developer" annotates="general" priority="2">%1 = step no, is-IS=Skref %1: lagaðu leiðir leiðarvörpunarinnar (skotmörk, skilyrði) og sannreyndu aftur.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit Playbook Effect Guard ori - NamedType RouteNextTxt</note>
         </trans-unit>
         <trans-unit id="Codeunit 1127509453 - NamedType 303254070" size-unit="char" translate="yes" xml:space="preserve">

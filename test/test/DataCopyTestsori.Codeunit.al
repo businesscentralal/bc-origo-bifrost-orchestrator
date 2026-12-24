@@ -3976,6 +3976,51 @@ codeunit 96476 "Data Copy Tests ori"
         ExchCleanup();
     end;
 
+    /// <summary>#410 AC1: a target writes with its own Match Strategy, Match Fields and Validate Fields, not the router's.</summary>
+    [Test]
+    procedure AC410_AC1_TargetUsesOwnMatchAndValidation()
+    var
+        Router: Record "Copy Table Mapping ori";
+        Own: Record "Copy Table Mapping ori";
+        CopyRun: Record Origo.Bifrost.Orchestrator."Copy Table Run ori";
+        Target: Record "Copy Exch Target ori";
+        NoTarget: Guid;
+        EntryNo: Integer;
+    begin
+        ExchCleanup();
+        ExchCreateDef('T353R', false, 'LINE', 4);
+        EntryNo := ExchNewEntry('T353R', false);
+        ExchField(EntryNo, 'LINE', 1, 2, '', '', 'price1');
+        ExchField(EntryNo, 'LINE', 1, 3, '', '', 'X410_VALIDATE_SENTINEL');
+        ExchField(EntryNo, 'LINE', 1, 4, '', '', 'K');
+        // The target matches on "Text 1" (not the primary key) and does not validate; the router keeps the defaults.
+        ExchMapping(Own, 'T410O', 'T353R', 'LINE');
+        Own."Match Fields" := 'Text 1';
+        Own."Validate Fields" := false;
+        Own.Modify(true);
+        ExchRule(Own, 2, 3, 0, '', '');
+        ExchRule(Own, 3, 5, 0, '', '');
+        ExchRule(Own, 4, 4, 0, '', '');
+        ExchMapping(Router, 'T410R', 'T353R', 'LINE');
+        Router."Match Strategy" := Router."Match Strategy"::PrimaryKey;
+        Router."Match Fields" := '';
+        Router."Validate Fields" := true;
+        Router.Modify(true);
+        SeedTarget410('EX1', 'price1', 'old');
+        AddRoute410(Router, 1, Own.ID, NoTarget);
+        Commit();
+
+        RunRouter410(Router, EntryNo, CopyRun);
+
+        Assert.AreEqual(CopyRun.Status::Completed, CopyRun.Status, 'The target''s Validate Fields = false applies');
+        Assert.AreEqual(1, CopyRun.Modified, 'The target''s Match Fields find the existing record');
+        Assert.AreEqual(0, CopyRun.Inserted, 'No record is inserted');
+        Target.Get('EX1');
+        Assert.AreEqual('K', Target."Text 2", 'The matched record is updated');
+        Assert.AreEqual(1, Target.Count(), 'Only the seeded record exists');
+        ExchCleanup();
+    end;
+
     /// <summary>#410 AC3: a row that no route matches fails the whole run; nothing persists, record contents are compared.</summary>
     [Test]
     procedure AC410_AC3_UnmatchedRowRollsBackEverything()
