@@ -76,38 +76,38 @@ page 10035538 "Entries API ori"
                 }
                 field(runOnMondays; Rec."Run on Mondays")
                 {
-                    Caption = 'Run on Mondays', Comment = 'is-IS=Keyra á mánudagum';
-                    ToolTip = 'Specifies that the job queue entry runs on Mondays.', Comment = 'is-IS=Tilgreinir að keyrist á mánudagum.';
+                    Caption = 'Run on Mondays', Comment = 'is-IS=Keyra á mánudögum';
+                    ToolTip = 'Specifies that the job queue entry runs on Mondays.', Comment = 'is-IS=Tilgreinir að keyrist á mánudögum.';
                 }
                 field(runOnTuesdays; Rec."Run on Tuesdays")
                 {
-                    Caption = 'Run on Tuesdays', Comment = 'is-IS=Keyra á þriðjudagum';
-                    ToolTip = 'Specifies that the job queue entry runs on Tuesdays.', Comment = 'is-IS=Tilgreinir að keyrist á þriðjudagum.';
+                    Caption = 'Run on Tuesdays', Comment = 'is-IS=Keyra á þriðjudögum';
+                    ToolTip = 'Specifies that the job queue entry runs on Tuesdays.', Comment = 'is-IS=Tilgreinir að keyrist á þriðjudögum.';
                 }
                 field(runOnWednesdays; Rec."Run on Wednesdays")
                 {
-                    Caption = 'Run on Wednesdays', Comment = 'is-IS=Keyra á miðvikudagum';
-                    ToolTip = 'Specifies that the job queue entry runs on Wednesdays.', Comment = 'is-IS=Tilgreinir að keyrist á miðvikudagum.';
+                    Caption = 'Run on Wednesdays', Comment = 'is-IS=Keyra á miðvikudögum';
+                    ToolTip = 'Specifies that the job queue entry runs on Wednesdays.', Comment = 'is-IS=Tilgreinir að keyrist á miðvikudögum.';
                 }
                 field(runOnThursdays; Rec."Run on Thursdays")
                 {
-                    Caption = 'Run on Thursdays', Comment = 'is-IS=Keyra á fimmtudagum';
-                    ToolTip = 'Specifies that the job queue entry runs on Thursdays.', Comment = 'is-IS=Tilgreinir að keyrist á fimmtudagum.';
+                    Caption = 'Run on Thursdays', Comment = 'is-IS=Keyra á fimmtudögum';
+                    ToolTip = 'Specifies that the job queue entry runs on Thursdays.', Comment = 'is-IS=Tilgreinir að keyrist á fimmtudögum.';
                 }
                 field(runOnFridays; Rec."Run on Fridays")
                 {
-                    Caption = 'Run on Fridays', Comment = 'is-IS=Keyra á föstudagum';
-                    ToolTip = 'Specifies that the job queue entry runs on Fridays.', Comment = 'is-IS=Tilgreinir að keyrist á föstudagum.';
+                    Caption = 'Run on Fridays', Comment = 'is-IS=Keyra á föstudögum';
+                    ToolTip = 'Specifies that the job queue entry runs on Fridays.', Comment = 'is-IS=Tilgreinir að keyrist á föstudögum.';
                 }
                 field(runOnSaturdays; Rec."Run on Saturdays")
                 {
-                    Caption = 'Run on Saturdays', Comment = 'is-IS=Keyra á laugardagum';
-                    ToolTip = 'Specifies that the job queue entry runs on Saturdays.', Comment = 'is-IS=Tilgreinir að keyrist á laugardagum.';
+                    Caption = 'Run on Saturdays', Comment = 'is-IS=Keyra á laugardögum';
+                    ToolTip = 'Specifies that the job queue entry runs on Saturdays.', Comment = 'is-IS=Tilgreinir að keyrist á laugardögum.';
                 }
                 field(runOnSundays; Rec."Run on Sundays")
                 {
-                    Caption = 'Run on Sundays', Comment = 'is-IS=Keyra á sunnudagum';
-                    ToolTip = 'Specifies that the job queue entry runs on Sundays.', Comment = 'is-IS=Tilgreinir að keyrist á sunnudagum.';
+                    Caption = 'Run on Sundays', Comment = 'is-IS=Keyra á sunnudögum';
+                    ToolTip = 'Specifies that the job queue entry runs on Sundays.', Comment = 'is-IS=Tilgreinir að keyrist á sunnudögum.';
                 }
                 field(startingTime; Rec."Starting Time")
                 {

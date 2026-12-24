@@ -188,7 +188,7 @@ table 10035540 "Playbook Step ori"
         }
         field(120; "Step Kind"; Enum "Playbook Step Kind ori")
         {
-            Caption = 'Step Kind', Comment = 'is-IS=Tegund skrefs';
+            Caption = 'Step Kind', Comment = 'is-IS=Gerð skrefs';
             AllowInCustomizations = Never;
             ToolTip = 'Specifies whether the step sends a message, transforms JSON locally or stops the run with your error text. A Transform with an iterate path builds a list without a message call. Choosing Transform or Stop with error clears the Message Type.', Comment = 'is-IS=Tilgreinir hvort skrefið sendir skilaboð, umbreytir JSON á staðnum eða stöðvar keyrsluna með þínum villutexta. Umbreyting með ítrunarslóð býr til lista án þess að senda skilaboð. Val á umbreytingu eða Stöðva með villu hreinsar skilaboðagerðina.';
 

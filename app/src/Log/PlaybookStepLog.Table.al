@@ -33,7 +33,7 @@ table 10035543 "Playbook Step Log ori"
         }
         field(11; "Step Kind"; Enum "Playbook Step Kind ori")
         {
-            Caption = 'Step Kind', Comment = 'is-IS=Tegund skrefs';
+            Caption = 'Step Kind', Comment = 'is-IS=Gerð skrefs';
             AllowInCustomizations = Never;
         }
         field(20; Status; Enum "Playbook Inst. Status ori")

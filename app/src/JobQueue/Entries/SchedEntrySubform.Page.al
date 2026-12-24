@@ -112,37 +112,37 @@ page 10035535 "Sched. Entry Subform ori"
                 field("Run on Mondays"; Rec."Run on Mondays")
                 {
                     ApplicationArea = All;
-                    ToolTip = 'Specifies that the job queue entry runs on Mondays.', Comment = 'is-IS=Tilgreinir að vinnsluraðafærslan keyrist á mánudagum.';
+                    ToolTip = 'Specifies that the job queue entry runs on Mondays.', Comment = 'is-IS=Tilgreinir að vinnsluraðafærslan keyrist á mánudögum.';
                 }
                 field("Run on Tuesdays"; Rec."Run on Tuesdays")
                 {
                     ApplicationArea = All;
-                    ToolTip = 'Specifies that the job queue entry runs on Tuesdays.', Comment = 'is-IS=Tilgreinir að vinnsluraðafærslan keyrist á þriðjudagum.';
+                    ToolTip = 'Specifies that the job queue entry runs on Tuesdays.', Comment = 'is-IS=Tilgreinir að vinnsluraðafærslan keyrist á þriðjudögum.';
                 }
                 field("Run on Wednesdays"; Rec."Run on Wednesdays")
                 {
                     ApplicationArea = All;
-                    ToolTip = 'Specifies that the job queue entry runs on Wednesdays.', Comment = 'is-IS=Tilgreinir að vinnsluraðafærslan keyrist á miðvikudagum.';
+                    ToolTip = 'Specifies that the job queue entry runs on Wednesdays.', Comment = 'is-IS=Tilgreinir að vinnsluraðafærslan keyrist á miðvikudögum.';
                 }
                 field("Run on Thursdays"; Rec."Run on Thursdays")
                 {
                     ApplicationArea = All;
-                    ToolTip = 'Specifies that the job queue entry runs on Thursdays.', Comment = 'is-IS=Tilgreinir að vinnsluraðafærslan keyrist á fimmtudagum.';
+                    ToolTip = 'Specifies that the job queue entry runs on Thursdays.', Comment = 'is-IS=Tilgreinir að vinnsluraðafærslan keyrist á fimmtudögum.';
                 }
                 field("Run on Fridays"; Rec."Run on Fridays")
                 {
                     ApplicationArea = All;
-                    ToolTip = 'Specifies that the job queue entry runs on Fridays.', Comment = 'is-IS=Tilgreinir að vinnsluraðafærslan keyrist á föstudagum.';
+                    ToolTip = 'Specifies that the job queue entry runs on Fridays.', Comment = 'is-IS=Tilgreinir að vinnsluraðafærslan keyrist á föstudögum.';
                 }
                 field("Run on Saturdays"; Rec."Run on Saturdays")
                 {
                     ApplicationArea = All;
-                    ToolTip = 'Specifies that the job queue entry runs on Saturdays.', Comment = 'is-IS=Tilgreinir að vinnsluraðafærslan keyrist á laugardagum.';
+                    ToolTip = 'Specifies that the job queue entry runs on Saturdays.', Comment = 'is-IS=Tilgreinir að vinnsluraðafærslan keyrist á laugardögum.';
                 }
                 field("Run on Sundays"; Rec."Run on Sundays")
                 {
                     ApplicationArea = All;
-                    ToolTip = 'Specifies that the job queue entry runs on Sundays.', Comment = 'is-IS=Tilgreinir að vinnsluraðafærslan keyrist á sunnudagum.';
+                    ToolTip = 'Specifies that the job queue entry runs on Sundays.', Comment = 'is-IS=Tilgreinir að vinnsluraðafærslan keyrist á sunnudögum.';
                 }
                 field("Starting Time"; Rec."Starting Time")
                 {
