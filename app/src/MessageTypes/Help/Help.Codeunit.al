@@ -507,7 +507,7 @@ codeunit 10035576 "Help ori"
         O.AppendLine('');
         O.AppendLine('**Dates** are read and written as YYYY-MM-DD. A date with a time is refused, because its day depends on the time zone; this differs from Format Date, which reads it as UTC. Use `@_sys.today` or `@_sys.workDate`. A missing, null, empty or blank date (0001-01-01), any other form and a day that does not exist, such as 2026-02-30, fail the row.');
         O.AppendLine('');
-        O.AppendLine('**Example, seven days back.** Step 20 is a Transform with one mapping. Step 30 reads the entries from that date on with the tableView `WHERE(Posting Date=FILTER(>=@20.from))`.');
+        O.AppendLine('**Example, seven days back.** Step 20 is a Transform with one mapping and the Result Log Paths `from`, which stores the date for later steps. Step 30 reads the entries from that date on with the tableView `WHERE(Posting Date=FILTER(>=@20.from))`.');
         O.AppendLine('');
         O.AppendLine('| Target Path | Source Path | Operation | Argument 1 | Result on 2026-12-23 |');
         O.AppendLine('|---|---|---|---|---|');

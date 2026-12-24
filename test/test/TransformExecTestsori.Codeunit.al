@@ -2759,6 +2759,7 @@ codeunit 96468 "Transform Exec Tests ori"
     procedure Scenario_464_AC1_Divide()
     var
         Step: Record "Playbook Step ori";
+        Overflow: Text;
     begin
         // Story #464, AC1 | Time: independent of Today/WorkDate
         CreateTransform(Step);
@@ -2802,6 +2803,11 @@ codeunit 96468 "Transform Exec Tests ori"
         AssertDivideRefused(Step, '{"a":999999999999999}', '1', '0.00001', '', 'a');
         AssertDivideRefused(Step, '{"a":999999999999999}', '0.00001', '0.00001', '', 'a');
         AssertDivideRefused(Step, '{"a":999999999999999}', '0.000000000000000001', '1', '', 'a');
+        // Larger than a Decimal parameter can be: the overflow text, with step and source, also for Multiply.
+        SetDivide(Step, '0.00001', '1', '');
+        Overflow := AssertExecuteRefused(Step, '{"a":999999999999999}', 'a');
+        Assert.IsTrue(Overflow.Contains('(overflow)') or Overflow.Contains('(yfirflæði)'), Overflow);
+        AssertRefused(Step, "Transform Operation ori"::Multiply, '{"a":999999999999999}', '1000', '', 'a');
         Lib.Cleanup(Step."Playbook Code");
     end;
 
@@ -2828,9 +2834,9 @@ codeunit 96468 "Transform Exec Tests ori"
         AssertDecimal(Step, "Transform Operation ori"::Absolute, '{"a":0}', '', '', 0);
         AssertDecimal(Step, "Transform Operation ori"::Absolute, '{"a":"-7"}', '', '', 7);
         // The value itself comes through, also with more digits than a JSON number carries.
-        AssertValue(Step, "Transform Operation ori"::Min, '{"a":"123456789012345.67"}', '999999999999999', '', '{"r":"123456789012345.67"}');
-        AssertValue(Step, "Transform Operation ori"::Max, '{"a":"123456789012345.67"}', '1', '', '{"r":"123456789012345.67"}');
-        AssertValue(Step, "Transform Operation ori"::Absolute, '{"a":"-123456789012345.67"}', '', '', '{"r":"123456789012345.67"}');
+        AssertValue(Step, "Transform Operation ori"::Min, '{"a":"123456789012345.67"}', '999999999999999', '', '{"r":123456789012345.67}');
+        AssertValue(Step, "Transform Operation ori"::Max, '{"a":"123456789012345.67"}', '1', '', '{"r":123456789012345.67}');
+        AssertValue(Step, "Transform Operation ori"::Absolute, '{"a":"-123456789012345.67"}', '', '', '{"r":123456789012345.67}');
         AssertDecimal(Step, "Transform Operation ori"::Absolute, '{"a":-999999999999999}', '', '', 999999999999999.0);
         Operations.Add("Transform Operation ori"::Min);
         Operations.Add("Transform Operation ori"::Max);

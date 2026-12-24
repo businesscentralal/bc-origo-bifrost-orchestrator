@@ -353,6 +353,15 @@ codeunit 10035627 "Playbook Transform Exec ori"
         if Direction = '' then
             Direction := '=';
         Result := Round(Left / Right, Precision, Direction);
+        CheckRange(Result);
+    end;
+
+    // A variable can hold a larger Decimal than a parameter can. Called inside the try functions, which also catch the error
+    // of the platform when the value does not fit the parameter, so that the refusal names the step.
+    local procedure CheckRange(Result: Decimal)
+    begin
+        if (Result > 999999999999999.99) or (Result < -999999999999999.99) then
+            Error(ErrorInfo.Create(OverflowTxt));
     end;
 
     local procedure ReadSecondNumber(Step: Record "Playbook Step ori"; Mapping: Record "Playbook Transform ori"; Input: JsonObject; Output: JsonObject) Number: Decimal
@@ -1088,6 +1097,7 @@ codeunit 10035627 "Playbook Transform Exec ori"
                 else
                     Result := Round(Left, Right, Direction);
         end;
+        CheckRange(Result);
     end;
 
     local procedure IsEmptyValue(Token: JsonToken): Boolean
