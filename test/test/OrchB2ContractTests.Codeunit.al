@@ -57,6 +57,9 @@ codeunit 96453 "Orch B2 Contract Tests"
         Assert.IsTrue(Token.AsValue().AsText().Contains('Help.WhoAmI.Get'), 'changes names the nested dispatch');
         Assert.IsTrue(Token.AsValue().AsText().Contains('commits'), 'changes discloses the commit');
         Assert.IsTrue(Notes.Contains('outer transaction'), 'notes explain why it cannot roll back');
+        // [THEN] The recipient path is the address on User Setup, not the salesperson (#466)
+        Assert.IsTrue(Notes.Contains('@_who.userSetup.email for recipients'), 'notes name the User Setup address for recipients');
+        Assert.IsFalse(Notes.Contains('salesperson.email'), 'notes do not offer the salesperson address');
         // [THEN] Direction is stated only by the direction field (Gunnar, 2026-10-31).
         AssertPreviewNotesHaveNoDirection(1033);
         AssertPreviewNotesHaveNoDirection(1039);
