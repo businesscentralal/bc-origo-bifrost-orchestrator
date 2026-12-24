@@ -1,5 +1,7 @@
 namespace Origo.Bifrost.Orchestrator.Test;
 
+using Microsoft.Foundation.NoSeries;
+using Microsoft.Purchases.Document;
 using Microsoft.Purchases.Payables;
 using Microsoft.Sales.Customer;
 using Microsoft.Sales.Receivables;
@@ -28,6 +30,8 @@ codeunit 96459 "Data Copy Native Tests ori"
     var
         CopyLib: Codeunit "Data Copy Tests ori";
         Assert: Codeunit "Library Assert";
+        Series405Tok: Label 'BIFT405-PINV', Locked = true;
+        Reference405Tok: Label 'B405-REF', Locked = true;
         PlaybookTok: Label 'BIFT-285-PB', Locked = true;
         EnqueueTemplateTok: Label '{"code":"%1","expectedCount":2,"version":%2}', Locked = true;
 
@@ -1713,4 +1717,104 @@ codeunit 96459 "Data Copy Native Tests ori"
     begin
         CopyLib.ExchCleanup();
     end;
+
+    /// <summary>
+    /// #405 AC1: the aggregate Validation label on target field 3 is Purchase Header "No." validated against a blank record:
+    /// a mapped number fails the number series manual check (real BC text captured here), in InsertOnly, and nothing is written.
+    /// </summary>
+    [Test]
+    procedure AC405_AC1_InsertOnlyBlankKeyFailsManualNumberCheck()
+    var
+        Mapping: Record "Copy Table Mapping ori";
+        PurchaseHeader: Record "Purchase Header";
+        NoSeries: Codeunit "No. Series";
+        Response: JsonObject;
+        EntryNo: Integer;
+        BlankRecordError: Text;
+    begin
+        CopyLib.Setup405(Mapping, EntryNo, false, Mapping."Conflict Mode"::InsertOnly);
+        // The BC precondition: validating "No." on a new invoice runs the series manual check.
+        PurchaseHeader.Init();
+        PurchaseHeader."Document Type" := PurchaseHeader."Document Type"::Invoice;
+        asserterror PurchaseHeader.Validate("No.", 'B405-NEW-1');
+        BlankRecordError := GetLastErrorText();
+        asserterror NoSeries.TestManual(Series405Tok);
+        Assert.AreNotEqual('', BlankRecordError, 'Validate on a blank invoice fails');
+        Assert.AreEqual(GetLastErrorText(), BlankRecordError, 'The failing BC precondition is the No. Series manual check');
+
+        Response := CopyLib.MsgDispatch("Message Type ori"::"Orchestrator.CopyMapping.Run", CopyLib.Request405(Mapping, EntryNo, 'B405-NEW-1'));
+        CopyLib.AssertRunFailed405(Mapping, 3);
+        Assert.IsFalse(PurchaseHeader.Get(PurchaseHeader."Document Type"::Invoice, 'B405-NEW-1'), 'Nothing is written');
+        CopyLib.Cleanup405();
+    end;
+
+    /// <summary>#405 AC2: ModifyOnly with the number of an existing invoice validates the key against the stored header and updates only that invoice.</summary>
+    [Test]
+    procedure AC405_AC2_ModifyOnlyExistingNumberSucceeds()
+    var
+        Mapping: Record "Copy Table Mapping ori";
+        PurchaseHeader: Record "Purchase Header";
+        Other: Record "Purchase Header";
+        Response: JsonObject;
+        EntryNo: Integer;
+        DocumentNo: Code[20];
+    begin
+        CopyLib.Setup405(Mapping, EntryNo, false, Mapping."Conflict Mode"::ModifyOnly);
+        DocumentNo := CopyLib.CreateInvoice405();
+        Other.SetRange("Your Reference", Reference405Tok);
+        Assert.IsTrue(Other.IsEmpty(), 'No invoice carries the reference before the run');
+
+        Response := CopyLib.MsgDispatch("Message Type ori"::"Orchestrator.CopyMapping.Run", CopyLib.Request405(Mapping, EntryNo, DocumentNo));
+        CopyLib.MsgAssertSuccess(Response);
+        PurchaseHeader.Get(PurchaseHeader."Document Type"::Invoice, DocumentNo);
+        Assert.AreEqual(Reference405Tok, PurchaseHeader."Your Reference", 'Existing invoice is modified');
+        Assert.AreEqual(Series405Tok, PurchaseHeader."No. Series", 'Stored key is not re-entered as a manual number');
+        Assert.AreEqual(1, Other.Count(), 'Only the intended invoice changes');
+        CopyLib.Cleanup405();
+    end;
+
+    /// <summary>#405 AC2: InsertOnly with an explicit valid number succeeds when the series allows manual numbers (validation stays on).</summary>
+    [Test]
+    procedure AC405_AC2_InsertOnlyExplicitNumberManualSeries()
+    var
+        Mapping: Record "Copy Table Mapping ori";
+        PurchaseHeader: Record "Purchase Header";
+        Response: JsonObject;
+        EntryNo: Integer;
+    begin
+        CopyLib.Setup405(Mapping, EntryNo, true, Mapping."Conflict Mode"::InsertOnly);
+        Response := CopyLib.MsgDispatch("Message Type ori"::"Orchestrator.CopyMapping.Run", CopyLib.Request405(Mapping, EntryNo, 'B405-NEW-2'));
+        CopyLib.MsgAssertSuccess(Response);
+        PurchaseHeader.Get(PurchaseHeader."Document Type"::Invoice, 'B405-NEW-2');
+        Assert.AreEqual(Reference405Tok, PurchaseHeader."Your Reference", 'Mapped field written');
+        Assert.AreEqual('', PurchaseHeader."No. Series", 'Validated manual number clears the series');
+        CopyLib.Cleanup405();
+    end;
+
+    /// <summary>#405 edge: ModifyOnly with an unknown number skips, InsertOnly with an existing number is refused as a duplicate; both write nothing.</summary>
+    [Test]
+    procedure AC405_ModifyOnlyUnknownAndInsertOnlyDuplicateWriteNothing()
+    var
+        Mapping: Record "Copy Table Mapping ori";
+        PurchaseHeader: Record "Purchase Header";
+        Response: JsonObject;
+        EntryNo: Integer;
+        DocumentNo: Code[20];
+    begin
+        CopyLib.Setup405(Mapping, EntryNo, false, Mapping."Conflict Mode"::ModifyOnly);
+        DocumentNo := CopyLib.CreateInvoice405();
+        Response := CopyLib.MsgDispatch("Message Type ori"::"Orchestrator.CopyMapping.Run", CopyLib.Request405(Mapping, EntryNo, 'B405-NONE'));
+        CopyLib.MsgAssertSuccess(Response);
+        Assert.IsFalse(PurchaseHeader.Get(PurchaseHeader."Document Type"::Invoice, 'B405-NONE'), 'ModifyOnly creates nothing');
+        Mapping.Get(Mapping.ID);
+        Mapping."Conflict Mode" := Mapping."Conflict Mode"::InsertOnly;
+        Mapping.Modify(true);
+        Commit();
+        Response := CopyLib.MsgDispatch("Message Type ori"::"Orchestrator.CopyMapping.Run", CopyLib.Request405(Mapping, EntryNo, DocumentNo));
+        CopyLib.AssertRunFailed405(Mapping, 0);
+        PurchaseHeader.Get(PurchaseHeader."Document Type"::Invoice, DocumentNo);
+        Assert.AreEqual('', PurchaseHeader."Your Reference", 'Existing invoice untouched');
+        CopyLib.Cleanup405();
+    end;
+
 }
