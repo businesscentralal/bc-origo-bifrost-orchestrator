@@ -88,6 +88,31 @@ codeunit 10035565 "Copy Mapping Check ori"
         ValidateHeaderConfiguration(Mapping);
         Mapping.Version += 1;
         Mapping.Modify(false);
+        InvalidateRouterConfirmations(MappingId);
+    end;
+
+    /// <summary>Invalidates each runnable router once when a referenced target changes, without changing another user's ownership.</summary>
+    internal procedure InvalidateRouterConfirmations(MappingId: Guid)
+    var
+        RouteTarget: Record "Copy Mapping Route Target ori";
+        Router: Record "Copy Table Mapping ori";
+        Seen: List of [Guid];
+    begin
+        RouteTarget.SetLoadFields("Router Mapping ID", "Target Mapping ID");
+        RouteTarget.SetRange("Target Mapping ID", MappingId);
+        Router.LockTable();
+        if RouteTarget.FindSet() then
+            repeat
+                if (RouteTarget."Router Mapping ID" <> MappingId) and not Seen.Contains(RouteTarget."Router Mapping ID") then begin
+                    Seen.Add(RouteTarget."Router Mapping ID");
+                    if Router.Get(RouteTarget."Router Mapping ID") then
+                        // A route can only execute targets owned by its caller. Never re-stamp a foreign router.
+                        if Router.SystemModifiedBy = GetCallerUserSecurityId() then begin
+                            Router.Version += 1;
+                            Router.Modify(false);
+                        end;
+                end;
+            until RouteTarget.Next() = 0;
     end;
 
     /// <summary>Checks native BC permissions and the central target deny-list without elevated permissions.</summary>

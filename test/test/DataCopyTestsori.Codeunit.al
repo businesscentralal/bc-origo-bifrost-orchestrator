@@ -4308,6 +4308,170 @@ codeunit 96476 "Data Copy Tests ori"
         ExchCleanup();
     end;
 
+    /// <summary>#410: editing a target field rule invalidates the router's confirmation before any write.</summary>
+    [Test]
+    procedure AC410_AC5_TargetRuleInvalidatesPreview()
+    begin
+        TargetEditInvalidatesPreview410(1);
+    end;
+
+    /// <summary>#410: editing a target header invalidates the router's confirmation.</summary>
+    [Test]
+    procedure AC410_AC5_TargetHeaderInvalidatesPreview()
+    begin
+        TargetEditInvalidatesPreview410(2);
+    end;
+
+    /// <summary>#410: editing a target value map default invalidates the router's confirmation.</summary>
+    [Test]
+    procedure AC410_AC5_TargetValueMapInvalidatesPreview()
+    begin
+        TargetEditInvalidatesPreview410(3);
+    end;
+
+    /// <summary>#410: editing a target value map entry invalidates the router's confirmation.</summary>
+    [Test]
+    procedure AC410_AC5_TargetMapEntryInvalidatesPreview()
+    begin
+        TargetEditInvalidatesPreview410(4);
+    end;
+
+    local procedure TargetEditInvalidatesPreview410(EditKind: Integer)
+    var
+        Router: Record "Copy Table Mapping ori";
+        Known: Record "Copy Table Mapping ori";
+        Unknown: Record "Copy Table Mapping ori";
+        Rule: Record "Copy Field Rule ori";
+        ValueMap: Record "Copy Value Map ori";
+        MapEntry: Record "Copy Value Map Entry ori";
+        Target: Record "Copy Exch Target ori";
+        CopyRun: Record Origo.Bifrost.Orchestrator."Copy Table Run ori";
+        EmptyId: Guid;
+        EntryNo: Integer;
+        Version: Integer;
+        Response: JsonObject;
+        Before: Text;
+    begin
+        // [GIVEN] A confirmed router, with a target value map when that is the edited configuration.
+        Route410Setup(Router, Known, Unknown, EntryNo);
+        AddRoute410(Router, 1, Known.ID, EmptyId);
+        Rule.Get(Known.ID, 3);
+        if EditKind in [3, 4] then begin
+            ValueMap."Mapping ID" := Known.ID;
+            ValueMap.Code := 'BIFT-410';
+            ValueMap."Default Behaviour" := ValueMap."Default Behaviour"::Constant;
+            ValueMap."Default Value" := 'before-default';
+            ValueMap.Insert(true);
+            MapEntry."Mapping ID" := Known.ID;
+            MapEntry.Code := ValueMap.Code;
+            MapEntry."From" := 'price1';
+            MapEntry."To" := 'before-entry';
+            MapEntry.Insert(true);
+            Rule.Transform := Rule.Transform::ValueMap;
+            Rule."Value Map Code" := ValueMap.Code;
+            Rule.Modify(true);
+        end;
+        Commit();
+        Response := MsgDispatch("Message Type ori"::"Orchestrator.CopyMapping.Preview", Exch354Request(Router, EntryNo, -1, 0));
+        MsgAssertSuccess(Response);
+        Version := Exch354Int(Response, 'version');
+        Before := TargetSnapshot410();
+
+        // [WHEN] The target changes through the same table triggers as the setup UI and Data.Records.Set.
+        case EditKind of
+            1:
+                begin
+                    Rule."Source Field ID" := 1;
+                    Rule.Modify(true);
+                end;
+            2:
+                begin
+                    Known.Get(Known.ID);
+                    Known."Validate Fields" := not Known."Validate Fields";
+                    Known.Modify(true);
+                end;
+            3:
+                begin
+                    ValueMap."Default Value" := 'after-default';
+                    ValueMap.Modify(true);
+                end;
+            4:
+                begin
+                    MapEntry."To" := 'after-entry';
+                    MapEntry.Modify(true);
+                end;
+        end;
+        Commit();
+
+        // [THEN] Old confirmations refuse without a run or target write; a fresh confirmation executes the new rules.
+        MsgAssertRefused(MsgDispatch("Message Type ori"::"Orchestrator.CopyMapping.Run", Exch354Request(Router, EntryNo, 2, Version)), 'VersionChanged');
+        MsgAssertRefused(MsgDispatch("Message Type ori"::"Orchestrator.CopyMapping.Enqueue", Exch354Request(Router, EntryNo, 2, Version)), 'VersionChanged');
+        Assert.AreEqual(Before, TargetSnapshot410(), 'A stale router confirmation writes nothing');
+        CopyRun.SetRange("Mapping ID", Router.ID);
+        Assert.IsTrue(CopyRun.IsEmpty(), 'No execution was started for the stale confirmation');
+        Response := MsgDispatch("Message Type ori"::"Orchestrator.CopyMapping.Preview", Exch354Request(Router, EntryNo, -1, 0));
+        MsgAssertSuccess(Response);
+        Assert.AreNotEqual(Version, Exch354Int(Response, 'version'), 'Target edit changes the router confirmation');
+        MsgAssertSuccess(MsgDispatch("Message Type ori"::"Orchestrator.CopyMapping.Run", Exch354Request(Router, EntryNo, 2, Exch354Int(Response, 'version'))));
+        Target.Get('EX1');
+        case EditKind of
+            1:
+                Assert.AreEqual('EX1', Target."Text 1", 'New source column applied only after a fresh Preview');
+            2:
+                Assert.AreEqual('price1', Target."Text 1", 'Fresh confirmation accepts the changed header');
+            3:
+                begin
+                    Target.Get('NEW1');
+                    Assert.AreEqual('after-default', Target."Text 1", 'New value map default applied');
+                end;
+            4:
+                Assert.AreEqual('after-entry', Target."Text 1", 'New value map entry applied');
+        end;
+        ExchCleanup();
+    end;
+
+    /// <summary>#410: no-op target edits keep confirmations; shared targets invalidate each router only once.</summary>
+    [Test]
+    procedure AC410_AC5_SharedTargetInvalidatesOnce()
+    var
+        Router: Record "Copy Table Mapping ori";
+        Known: Record "Copy Table Mapping ori";
+        Unknown: Record "Copy Table Mapping ori";
+        OtherRouter: Record "Copy Table Mapping ori";
+        Rule: Record "Copy Field Rule ori";
+        EmptyId: Guid;
+        EntryNo: Integer;
+        Version: Integer;
+        OtherVersion: Integer;
+    begin
+        // [GIVEN] Two routers refer to one target, the first twice.
+        Route410Setup(Router, Known, Unknown, EntryNo);
+        AddRoute410(Router, 1, Known.ID, Known.ID);
+        ExchMapping(OtherRouter, 'T410R2', 'T353R', 'LINE');
+        AddRoute410(OtherRouter, 1, Known.ID, EmptyId);
+        Router.Get(Router.ID);
+        OtherRouter.Get(OtherRouter.ID);
+        Version := Router.Version;
+        OtherVersion := OtherRouter.Version;
+        Known.Get(Known.ID);
+        Known.Modify(true);
+        Rule.Get(Known.ID, 3);
+        Rule.Modify(true);
+        Router.Get(Router.ID);
+        Assert.AreEqual(Version, Router.Version, 'No-op target edits preserve the confirmation');
+
+        // [WHEN] One target rule changes.
+        Rule."Source Field ID" := 1;
+        Rule.Modify(true);
+
+        // [THEN] Both routers are invalidated exactly once, regardless of the number of references.
+        Router.Get(Router.ID);
+        OtherRouter.Get(OtherRouter.ID);
+        Assert.AreEqual(Version + 1, Router.Version, 'Duplicate targets invalidate once');
+        Assert.AreEqual(OtherVersion + 1, OtherRouter.Version, 'Every referencing router is invalidated');
+        ExchCleanup();
+    end;
+
     local procedure AssertRouterRefused410(Router: Record "Copy Table Mapping ori"; EntryNo: Integer; ExpectedCode: Text; Reason: Text)
     var
         CopyRun: Record Origo.Bifrost.Orchestrator."Copy Table Run ori";

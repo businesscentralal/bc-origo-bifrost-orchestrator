@@ -310,8 +310,10 @@ table 10035632 "Copy Table Mapping ori"
         Version := Previous.Version;
         if (Previous."Source Table ID" <> 0) and (Previous."Destination Table ID" <> 0) and
             MappingCheck.ConfigurationChanged(Rec, Previous)
-        then
+        then begin
             Version += 1;
+            MappingCheck.InvalidateRouterConfirmations(ID);
+        end;
         UpdateIndentation();
         "Has Children" := HasChildren();
         CalcPresentationOrder();
@@ -330,6 +332,7 @@ table 10035632 "Copy Table Mapping ori"
         MappingCheck.CheckOwner(ID);
         if HasChildren() then
             Error(DeleteWithChildrenErr);
+        MappingCheck.InvalidateRouterConfirmations(ID);
         FieldMapping.SetRange("Copy Table Mapping ID", ID);
         FieldMapping.DeleteAll(true);
         FieldRule.SetRange("Mapping ID", ID);
