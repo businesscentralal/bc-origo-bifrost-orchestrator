@@ -1617,6 +1617,18 @@
           <note from="Developer" annotates="general" priority="2">is-IS=Keyrsla Bifröst keðju</note>
           <note from="Xliff Generator" annotates="general" priority="3">Table Playbook Instance ori - Property Caption</note>
         </trans-unit>
+        <trans-unit id="Table 1914517268 - Field 2507070190 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Specifies how many attempts have been made of the step that tries again. The step log has one row for each.</source>
+          <target>Tilgreinir hversu margar tilraunir hafa verið gerðar á skrefinu sem reynir aftur. Skrefaskráin er með eina línu fyrir hverja.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Tilgreinir hversu margar tilraunir hafa verið gerðar á skrefinu sem reynir aftur. Skrefaskráin er með eina línu fyrir hverja.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table Playbook Instance ori - Field Attempt No. - Property ToolTip</note>
+        </trans-unit>
+        <trans-unit id="Table 1914517268 - Field 2507070190 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Attempts So Far</source>
+          <target>Tilraunir hingað til</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Tilraunir hingað til</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table Playbook Instance ori - Field Attempt No. - Property Caption</note>
+        </trans-unit>
         <trans-unit id="Table 1914517268 - Field 2498312008 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
           <source>Specifies that a Stop with error step ended the run; Error Text then holds exactly the author's text.</source>
           <target>Tilgreinir að skrefið Stöðva með villu lauk keyrslunni; Villuboð geyma þá nákvæmlega texta höfundar.</target>
@@ -1665,6 +1677,18 @@
           <note from="Developer" annotates="general" priority="2">is-IS=Hlutir unnir</note>
           <note from="Xliff Generator" annotates="general" priority="3">Table Playbook Instance ori - Field Items Processed - Property Caption</note>
         </trans-unit>
+        <trans-unit id="Table 1914517268 - Field 3245158137 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Specifies the earliest time of the next attempt of a waiting run.</source>
+          <target>Tilgreinir hvenær næsta tilraun keyrslu sem bíður getur fyrst orðið.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Tilgreinir hvenær næsta tilraun keyrslu sem bíður getur fyrst orðið.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table Playbook Instance ori - Field Next Attempt At - Property ToolTip</note>
+        </trans-unit>
+        <trans-unit id="Table 1914517268 - Field 3245158137 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Next Attempt At</source>
+          <target>Næsta tilraun</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Næsta tilraun</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table Playbook Instance ori - Field Next Attempt At - Property Caption</note>
+        </trans-unit>
         <trans-unit id="Table 1914517268 - Field 1803165964 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
           <source>Playbook Code</source>
           <target>Kóði keðju</target>
@@ -1700,6 +1724,18 @@
           <target>Heildartími</target>
           <note from="Developer" annotates="general" priority="2">is-IS=Heildartími</note>
           <note from="Xliff Generator" annotates="general" priority="3">Table Playbook Instance ori - Field Total Duration - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Table 1914517268 - Field 31060890 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Specifies the last step of this run that tries again until it is done.</source>
+          <target>Tilgreinir síðasta skref keyrslunnar sem reynir aftur þar til því er lokið.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Tilgreinir síðasta skref keyrslunnar sem reynir aftur þar til því er lokið.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table Playbook Instance ori - Field Waiting Step No. - Property ToolTip</note>
+        </trans-unit>
+        <trans-unit id="Table 1914517268 - Field 31060890 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Waiting Step No.</source>
+          <target>Skref sem bíður</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Skref sem bíður</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table Playbook Instance ori - Field Waiting Step No. - Property Caption</note>
         </trans-unit>
         <trans-unit id="Table 3885886371 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
           <source>Bifrost Playbook</source>
@@ -1959,6 +1995,18 @@
           <note from="Developer" annotates="general" priority="2">is-IS=Upprunaskref ítrunar</note>
           <note from="Xliff Generator" annotates="general" priority="3">Table Playbook Step ori - Field Iterate Source Step No. - Property Caption</note>
         </trans-unit>
+        <trans-unit id="Table 2378468741 - Field 4132915318 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Specifies the largest number of attempts, from 2 to 1,000. The first run is attempt 1. All attempts must fit within 7 days. When they are used up, the step fails and takes its failure path.</source>
+          <target>Tilgreinir hámarksfjölda tilrauna, frá 2 til 1.000. Fyrsta keyrsla er tilraun 1. Allar tilraunir verða að rúmast innan 7 daga. Þegar þær eru uppurnar mistekst skrefið og fer mistakaleiðina.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Tilgreinir hámarksfjölda tilrauna, frá 2 til 1.000. Fyrsta keyrsla er tilraun 1. Allar tilraunir verða að rúmast innan 7 daga. Þegar þær eru uppurnar mistekst skrefið og fer mistakaleiðina.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table Playbook Step ori - Field Max Attempts - Property ToolTip</note>
+        </trans-unit>
+        <trans-unit id="Table 2378468741 - Field 4132915318 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Max Attempts</source>
+          <target>Hámarksfjöldi tilrauna</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Hámarksfjöldi tilrauna</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table Playbook Step ori - Field Max Attempts - Property Caption</note>
+        </trans-unit>
         <trans-unit id="Table 2378468741 - Field 4167960641 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
           <source>Specifies the most the step may confirm on its own. Required when the request sends "expectedCount": "@preview": the runner previews the call, confirms with the previewed count if it is at most Max Count, and otherwise stops with ConfirmationRequired. Leave blank when the step does not use @preview.</source>
           <target>Tilgreinir mest það sem skrefið má staðfesta sjálft. Krafist þegar beiðnin sendir "expectedCount": "@preview": keyrsluvélin forskoðar kallið, staðfestir með forskoðaða fjöldanum ef hann er ekki hærri en hámarksfjöldinn, og stöðvar annars með ConfirmationRequired. Skildu autt ef skrefið notar ekki @preview.</target>
@@ -2024,6 +2072,30 @@
           <target>Niðurstöðuskráningarslóðir</target>
           <note from="Developer" annotates="general" priority="2">is-IS=Niðurstöðuskráningarslóðir</note>
           <note from="Xliff Generator" annotates="general" priority="3">Table Playbook Step ori - Field Result Log Paths - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Table 2378468741 - Field 2400295827 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Specifies the minutes between two attempts, from 1 to 1,440.</source>
+          <target>Tilgreinir mínútur milli tveggja tilrauna, frá 1 til 1.440.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Tilgreinir mínútur milli tveggja tilrauna, frá 1 til 1.440.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table Playbook Step ori - Field Retry Every (Minutes) - Property ToolTip</note>
+        </trans-unit>
+        <trans-unit id="Table 2378468741 - Field 2400295827 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Retry Every (Minutes)</source>
+          <target>Reyna á (mínútna) fresti</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Reyna á (mínútna) fresti</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table Playbook Step ori - Field Retry Every (Minutes) - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Table 2378468741 - Field 333463718 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Specifies whether the step is tried again until its Done conditions are true. The run is saved between attempts and continued by the job queue. Only a single Message step that is safe to repeat can try again. An error answer is never tried again.</source>
+          <target>Tilgreinir hvort skrefið er reynt aftur þar til skilyrði þess af gerðinni Lokið eru sönn. Keyrslan er vistuð milli tilrauna og verkröðin heldur henni áfram. Aðeins stakt skilaboðaskref sem öruggt er að endurtaka getur reynt aftur. Villusvar er aldrei reynt aftur.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Tilgreinir hvort skrefið er reynt aftur þar til skilyrði þess af gerðinni Lokið eru sönn. Keyrslan er vistuð milli tilrauna og verkröðin heldur henni áfram. Aðeins stakt skilaboðaskref sem öruggt er að endurtaka getur reynt aftur. Villusvar er aldrei reynt aftur.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table Playbook Step ori - Field Retry Until Done - Property ToolTip</note>
+        </trans-unit>
+        <trans-unit id="Table 2378468741 - Field 333463718 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Retry Until Done</source>
+          <target>Reyna þar til lokið</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Reyna þar til lokið</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table Playbook Step ori - Field Retry Until Done - Property Caption</note>
         </trans-unit>
         <trans-unit id="Table 2378468741 - Field 2550960809 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
           <source>Skip If Step Failed</source>
@@ -2186,6 +2258,96 @@
           <target>Markslóð</target>
           <note from="Developer" annotates="general" priority="2">is-IS=Markslóð</note>
           <note from="Xliff Generator" annotates="general" priority="3">Table Playbook Transform ori - Field Target Path - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Table 4091838070 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Bifrost Playbook Wait</source>
+          <target>Bið Bifröst keðju</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Bið Bifröst keðju</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table Playbook Wait ori - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Table 4091838070 - Field 2507070190 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Attempt No.</source>
+          <target>Tilraun nr.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Tilraun nr.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table Playbook Wait ori - Field Attempt No. - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Table 4091838070 - Field 2371275670 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Claim Server ID</source>
+          <target>Auðkenni þjóns</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Auðkenni þjóns</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table Playbook Wait ori - Field Claim Server ID - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Table 4091838070 - Field 4290918203 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Claim Session ID</source>
+          <target>Auðkenni setu</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Auðkenni setu</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table Playbook Wait ori - Field Claim Session ID - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Table 4091838070 - Field 3157885358 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Claim Session Unique ID</source>
+          <target>Einkvæmt auðkenni setu</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Einkvæmt auðkenni setu</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table Playbook Wait ori - Field Claim Session Unique ID - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Table 4091838070 - Field 221125148 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Fingerprint</source>
+          <target>Fingrafar</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Fingrafar</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table Playbook Wait ori - Field Fingerprint - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Table 4091838070 - Field 1775981838 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>First Attempt At</source>
+          <target>Fyrsta tilraun</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Fyrsta tilraun</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table Playbook Wait ori - Field First Attempt At - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Table 4091838070 - Field 3376292984 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Instance ID</source>
+          <target>Auðkenni keyrslu</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Auðkenni keyrslu</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table Playbook Wait ori - Field Instance ID - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Table 4091838070 - Field 3983787601 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Job Queue Entry ID</source>
+          <target>Auðkenni verkraðarfærslu</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Auðkenni verkraðarfærslu</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table Playbook Wait ori - Field Job Queue Entry ID - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Table 4091838070 - Field 450009889 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Language ID</source>
+          <target>Tungumálskenni</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Tungumálskenni</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table Playbook Wait ori - Field Language ID - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Table 4091838070 - Field 2200549265 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Phase</source>
+          <target>Stig</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Stig</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table Playbook Wait ori - Field Phase - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Table 4091838070 - Field 1803165964 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Playbook Code</source>
+          <target>Kóði keðju</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Kóði keðju</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table Playbook Wait ori - Field Playbook Code - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Table 4091838070 - Field 3221124654 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Saved State</source>
+          <target>Vistuð staða</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Vistuð staða</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table Playbook Wait ori - Field Saved State - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Table 4091838070 - Field 250551527 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Step No.</source>
+          <target>Skrefnúmer</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Skrefnúmer</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table Playbook Wait ori - Field Step No. - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Table 4091838070 - Field 3021697414 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>User Security ID</source>
+          <target>Öryggiskenni notanda</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Öryggiskenni notanda</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table Playbook Wait ori - Field User Security ID - Property Caption</note>
         </trans-unit>
         <trans-unit id="Table 905065511 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
           <source>Job Queue Recurring Template</source>
@@ -5709,6 +5871,108 @@
           <note from="Developer" annotates="general" priority="2">%1 = the reason, is-IS=Hafnað: %1</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit Playbook Preview Count ori - NamedType RefusedTxt</note>
         </trans-unit>
+        <trans-unit id="Codeunit 3377815658 - NamedType 4116312057" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Step %1 must have between 2 and %2 attempts; it is set to %3.</source>
+          <target>Skref %1 verður að hafa 2 til %2 tilraunir; stillt er á %3.</target>
+          <note from="Developer" annotates="general" priority="2">%1 = step no, %2 = largest number of attempts, %3 = attempts set, is-IS=Skref %1 verður að hafa 2 til %2 tilraunir; stillt er á %3.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Playbook Retry Verify ori - NamedType AttemptsMsg</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 3377815658 - NamedType 326852586" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Step %1 cannot try again inside a Commit After Step group.</source>
+          <target>Skref %1 getur ekki reynt aftur innan hóps með Bóka eftir skref.</target>
+          <note from="Developer" annotates="general" priority="2">%1 = step no, is-IS=Skref %1 getur ekki reynt aftur innan hóps með Bóka eftir skref.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Playbook Retry Verify ori - NamedType GroupMsg</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 3377815658 - NamedType 3971480252" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Take the step out of the group: turn Commit After Step on for it and for the step before it.</source>
+          <target>Taktu skrefið úr hópnum: kveiktu á Bóka eftir skref fyrir það og skrefið á undan.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Taktu skrefið úr hópnum: kveiktu á Bóka eftir skref fyrir það og skrefið á undan.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Playbook Retry Verify ori - NamedType GroupNextTxt</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 3377815658 - NamedType 2652428554" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Step %1 must wait between 1 and %2 minutes between attempts; it is set to %3.</source>
+          <target>Skref %1 verður að bíða í 1 til %2 mínútur milli tilrauna; stillt er á %3.</target>
+          <note from="Developer" annotates="general" priority="2">%1 = step no, %2 = largest number of minutes, %3 = minutes set, is-IS=Skref %1 verður að bíða í 1 til %2 mínútur milli tilrauna; stillt er á %3.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Playbook Retry Verify ori - NamedType IntervalMsg</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 3377815658 - NamedType 1643815835" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Set Retry Every (Minutes) and Max Attempts on the step.</source>
+          <target>Stilltu Reyna á (mínútna) fresti og Hámarksfjölda tilrauna á skrefinu.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Stilltu Reyna á (mínútna) fresti og Hámarksfjölda tilrauna á skrefinu.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Playbook Retry Verify ori - NamedType LimitsNextTxt</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 3377815658 - NamedType 3807218370" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Step %1 tries again until it is done, but has no Done condition.</source>
+          <target>Skref %1 reynir aftur þar til því er lokið en hefur ekkert skilyrði af gerðinni Lokið.</target>
+          <note from="Developer" annotates="general" priority="2">%1 = step no, is-IS=Skref %1 reynir aftur þar til því er lokið en hefur ekkert skilyrði af gerðinni Lokið.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Playbook Retry Verify ori - NamedType MissingConditionMsg</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 3377815658 - NamedType 1455643700" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Add a condition of type Done to the step, for example status Equals delivered.</source>
+          <target>Bættu skilyrði af gerðinni Lokið við skrefið, til dæmis status Jafnt og delivered.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Bættu skilyrði af gerðinni Lokið við skrefið, til dæmis status Jafnt og delivered.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Playbook Retry Verify ori - NamedType MissingConditionNextTxt</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 3377815658 - NamedType 1913709186" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Step %1 cannot try again: only a single Message step can, not a For Each, Paged or Transform step or a step inside a paged block.</source>
+          <target>Skref %1 getur ekki reynt aftur: aðeins stakt skilaboðaskref getur það, ekki ítrað, síðað eða umbreytingarskref né skref innan síðaðrar blokkar.</target>
+          <note from="Developer" annotates="general" priority="2">%1 = step no, is-IS=Skref %1 getur ekki reynt aftur: aðeins stakt skilaboðaskref getur það, ekki ítrað, síðað eða umbreytingarskref né skref innan síðaðrar blokkar.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Playbook Retry Verify ori - NamedType ShapeMsg</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 3377815658 - NamedType 2828483572" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Turn Retry Until Done off, or move the question to a single Message step of its own.</source>
+          <target>Slökktu á Reyna þar til lokið, eða færðu fyrirspurnina í stakt skilaboðaskref.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Slökktu á Reyna þar til lokið, eða færðu fyrirspurnina í stakt skilaboðaskref.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Playbook Retry Verify ori - NamedType ShapeNextTxt</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 3377815658 - NamedType 3731177244" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Step %1 runs playbook %2, which has a step that tries again. A playbook that waits cannot run inside another playbook.</source>
+          <target>Skref %1 keyrir keðjuna %2, sem er með skref sem reynir aftur. Keðja sem bíður getur ekki keyrt innan annarrar keðju.</target>
+          <note from="Developer" annotates="general" priority="2">%1 = step no, %2 = playbook code, is-IS=Skref %1 keyrir keðjuna %2, sem er með skref sem reynir aftur. Keðja sem bíður getur ekki keyrt innan annarrar keðju.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Playbook Retry Verify ori - NamedType SubPlaybookMsg</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 3377815658 - NamedType 4102948490" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Start it with Orchestrator.Playbook.Enqueue instead, or move its steps into this playbook.</source>
+          <target>Ræstu hana með Orchestrator.Playbook.Enqueue í staðinn, eða færðu skref hennar í þessa keðju.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Ræstu hana með Orchestrator.Playbook.Enqueue í staðinn, eða færðu skref hennar í þessa keðju.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Playbook Retry Verify ori - NamedType SubPlaybookNextTxt</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 3377815658 - NamedType 4158133597" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Step %1 could wait %2 minutes in total. The largest total is %3 minutes (7 days).</source>
+          <target>Skref %1 gæti beðið í %2 mínútur alls. Hámarkið er %3 mínútur (7 dagar).</target>
+          <note from="Developer" annotates="general" priority="2">%1 = step no, %2 = total minutes, %3 = largest total, is-IS=Skref %1 gæti beðið í %2 mínútur alls. Hámarkið er %3 mínútur (7 dagar).</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Playbook Retry Verify ori - NamedType TotalMsg</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 3377815658 - NamedType 3382924247" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Use fewer attempts or fewer minutes between them.</source>
+          <target>Notaðu færri tilraunir eða færri mínútur á milli þeirra.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Notaðu færri tilraunir eða færri mínútur á milli þeirra.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Playbook Retry Verify ori - NamedType TotalNextTxt</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 3377815658 - NamedType 432419677" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Step %1 cannot try again: %2 is not declared safe to repeat.</source>
+          <target>Skref %1 getur ekki reynt aftur: %2 er ekki skráð sem öruggt að endurtaka.</target>
+          <note from="Developer" annotates="general" priority="2">%1 = step no, %2 = message type, is-IS=Skref %1 getur ekki reynt aftur: %2 er ekki skráð sem öruggt að endurtaka.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Playbook Retry Verify ori - NamedType UnsafeMsg</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 3377815658 - NamedType 3833016791" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Try again only on a message type that reads, or that writes and is declared idempotent. Send in one step and ask for the status in the next.</source>
+          <target>Reyndu aðeins aftur með skilaboðagerð sem les, eða sem skrifar og er skráð endurtakanleg. Sendu í einu skrefi og spurðu um stöðuna í því næsta.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Reyndu aðeins aftur með skilaboðagerð sem les, eða sem skrifar og er skráð endurtakanleg. Sendu í einu skrefi og spurðu um stöðuna í því næsta.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Playbook Retry Verify ori - NamedType UnsafeNextTxt</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 3377815658 - NamedType 2378028010" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Step %1 has a Done condition, but Retry Until Done is off, so the condition is never read.</source>
+          <target>Skref %1 hefur skilyrði af gerðinni Lokið en slökkt er á Reyna þar til lokið, svo skilyrðið er aldrei lesið.</target>
+          <note from="Developer" annotates="general" priority="2">%1 = step no, is-IS=Skref %1 hefur skilyrði af gerðinni Lokið en slökkt er á Reyna þar til lokið, svo skilyrðið er aldrei lesið.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Playbook Retry Verify ori - NamedType UnusedConditionMsg</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 3377815658 - NamedType 1280634556" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Turn Retry Until Done on, or delete the condition.</source>
+          <target>Kveiktu á Reyna þar til lokið, eða eyddu skilyrðinu.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Kveiktu á Reyna þar til lokið, eða eyddu skilyrðinu.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Playbook Retry Verify ori - NamedType UnusedConditionNextTxt</note>
+        </trans-unit>
         <trans-unit id="Codeunit 2498592579 - Method 4077369804 - NamedType 3569966352" size-unit="char" translate="yes" xml:space="preserve">
           <source>Execute a Bifrost Playbook immediately and return results.</source>
           <target>Keyra Bifröst keðju strax og skila niðurstöðum.</target>
@@ -5727,11 +5991,23 @@
           <note from="Developer" annotates="general" priority="2">is-IS=Keyrðu Bifröst-keðju strax og skilaðu niðurstöðum. Skrifar. Notaðu Orchestrator.Playbook.Enqueue fyrir bakgrunnsvinnslu.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit Playbook Run Msg ori - Method GetSelectionDescription - NamedType SelectionLbl</note>
         </trans-unit>
+        <trans-unit id="Codeunit 3386553435 - NamedType 1022704867" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Attempts used up: step %1 was not done after attempt %2 of %3.</source>
+          <target>Tilraunir uppurnar: skrefi %1 var ekki lokið eftir tilraun %2 af %3.</target>
+          <note from="Developer" annotates="general" priority="2">%1 = step no, %2 = attempt no, %3 = largest number of attempts, is-IS=Tilraunir uppurnar: skrefi %1 var ekki lokið eftir tilraun %2 af %3.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Playbook Runner ori - NamedType AttemptsUsedUpErr</note>
+        </trans-unit>
         <trans-unit id="Codeunit 3386553435 - NamedType 1706382334" size-unit="char" translate="yes" xml:space="preserve">
           <source>Check answered no.</source>
           <target>Athugun svaraði nei.</target>
           <note from="Developer" annotates="general" priority="2">is-IS=Athugun svaraði nei.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit Playbook Runner ori - NamedType CheckAnsweredNoTok</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 3386553435 - NamedType 675931112" size-unit="char" translate="yes" xml:space="preserve">
+          <source>No answer had the path %1 of the Done condition; check the spelling.</source>
+          <target>Ekkert svar innihélt slóðina %1 í skilyrðinu Lokið; athugaðu stafsetninguna.</target>
+          <note from="Developer" annotates="general" priority="2">%1 = one or more paths, is-IS=Ekkert svar innihélt slóðina %1 í skilyrðinu Lokið; athugaðu stafsetninguna.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Playbook Runner ori - NamedType DonePathMissingErr</note>
         </trans-unit>
         <trans-unit id="Codeunit 3386553435 - NamedType 3814194093" size-unit="char" translate="yes" xml:space="preserve">
           <source>Step %1 has Commit After Step off inside a paged block. Groups inside paged blocks are not supported; turn Commit After Step back on or move the steps out of the block.</source>
@@ -5756,6 +6032,12 @@
           <target>Skref %1 fór yfir hámarksfjölda ítrana (%2).</target>
           <note from="Developer" annotates="general" priority="2">%1 = step no, %2 = max, is-IS=Skref %1 fór yfir hámarksfjölda ítrana (%2).</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit Playbook Runner ori - NamedType MaxIterationsErr</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 3386553435 - NamedType 3675754047" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Attempt %1 of %2: not done yet.</source>
+          <target>Tilraun %1 af %2: ekki lokið enn.</target>
+          <note from="Developer" annotates="general" priority="2">%1 = attempt no, %2 = largest number of attempts, is-IS=Tilraun %1 af %2: ekki lokið enn.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Playbook Runner ori - NamedType NotDoneYetTok</note>
         </trans-unit>
         <trans-unit id="Codeunit 3386553435 - NamedType 2883104944" size-unit="char" translate="yes" xml:space="preserve">
           <source>Step %1 cannot read %2 in pages: the answer has no whole number in noOfRecords, so the playbook cannot know that it has read everything.</source>
@@ -5805,11 +6087,23 @@
           <note from="Developer" annotates="general" priority="2">%1 = workspace reference, is-IS=Ekki tókst að fylla út tilvísunina %1.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit Playbook Runner ori - NamedType StopMissingReferenceTok</note>
         </trans-unit>
+        <trans-unit id="Codeunit 3386553435 - NamedType 1192985069" size-unit="char" translate="yes" xml:space="preserve">
+          <source>The run was stopped during this attempt.</source>
+          <target>Keyrslan var stöðvuð meðan á þessari tilraun stóð.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Keyrslan var stöðvuð meðan á þessari tilraun stóð.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Playbook Runner ori - NamedType StoppedInAttemptTok</note>
+        </trans-unit>
         <trans-unit id="Codeunit 3386553435 - NamedType 3930182528" size-unit="char" translate="yes" xml:space="preserve">
           <source>Step %1 stopped the run without an error text.</source>
           <target>Skref %1 stöðvaði keyrsluna án villutexta.</target>
           <note from="Developer" annotates="general" priority="2">%1 = step no, is-IS=Skref %1 stöðvaði keyrsluna án villutexta.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit Playbook Runner ori - NamedType StopWithoutTextErr</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 3386553435 - NamedType 1146026278" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Attempts used up: step %1 was not done within 7 days (attempt %2).</source>
+          <target>Tilraunir uppurnar: skrefi %1 var ekki lokið innan 7 daga (tilraun %2).</target>
+          <note from="Developer" annotates="general" priority="2">%1 = step no, %2 = attempt no, is-IS=Tilraunir uppurnar: skrefi %1 var ekki lokið innan 7 daga (tilraun %2).</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Playbook Runner ori - NamedType TimeUsedUpErr</note>
         </trans-unit>
         <trans-unit id="Codeunit 3386553435 - NamedType 341935324" size-unit="char" translate="yes" xml:space="preserve">
           <source>This playbook step kind is not supported.</source>
@@ -6716,6 +7010,84 @@
           <target>Skrifaðu stöðuna í hornklofum á reitnum, til dæmis @20.result[0].id í stað @20.result.0.id.</target>
           <note from="Developer" annotates="general" priority="2">is-IS=Skrifaðu stöðuna í hornklofum á reitnum, til dæmis @20.result[0].id í stað @20.result.0.id.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit Playbook Verify Template ori - NamedType UnresolvableNextStepTxt</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 1931672656 - NamedType 4087415185" size-unit="char" translate="yes" xml:space="preserve">
+          <source>The playbook changed while the run waited, so no more steps were run.</source>
+          <target>Keðjunni var breytt meðan keyrslan beið, svo fleiri skref voru ekki keyrð.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Keðjunni var breytt meðan keyrslan beið, svo fleiri skref voru ekki keyrð.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Playbook Wait Mgt ori - NamedType ChangedErr</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 1931672656 - NamedType 2017879628" size-unit="char" translate="yes" xml:space="preserve">
+          <source>The playbook was deleted while the run waited.</source>
+          <target>Keðjunni var eytt meðan keyrslan beið.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Keðjunni var eytt meðan keyrslan beið.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Playbook Wait Mgt ori - NamedType DeletedErr</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 1931672656 - NamedType 2938394307" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Playbook %1: next attempt</source>
+          <target>Keðja %1: næsta tilraun</target>
+          <note from="Developer" annotates="general" priority="2">%1 = playbook code, is-IS=Keðja %1: næsta tilraun</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Playbook Wait Mgt ori - NamedType JobDescriptionTxt</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 1931672656 - NamedType 3546118667" size-unit="char" translate="yes" xml:space="preserve">
+          <source>The job that should continue the waiting run no longer exists.</source>
+          <target>Verkið sem átti að halda keyrslunni áfram er ekki lengur til.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Verkið sem átti að halda keyrslunni áfram er ekki lengur til.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Playbook Wait Mgt ori - NamedType JobGoneErr</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 1931672656 - NamedType 3356528268" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Playbook %1 has a step that tries again, so it cannot run inside another playbook. Nothing was run.</source>
+          <target>Keðjan %1 er með skref sem reynir aftur og getur því ekki keyrt innan annarrar keðju. Ekkert var keyrt.</target>
+          <note from="Developer" annotates="general" priority="2">%1 = playbook code, is-IS=Keðjan %1 er með skref sem reynir aftur og getur því ekki keyrt innan annarrar keðju. Ekkert var keyrt.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Playbook Wait Mgt ori - NamedType NestedErr</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 1931672656 - NamedType 4254835374" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Start it with Orchestrator.Playbook.Enqueue instead.</source>
+          <target>Ræstu hana með Orchestrator.Playbook.Enqueue í staðinn.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Ræstu hana með Orchestrator.Playbook.Enqueue í staðinn.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Playbook Wait Mgt ori - NamedType NestedNextTxt</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 1931672656 - NamedType 749366918" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Playbook %1 has a step that tries again, and you cannot create a job queue entry. Nothing was run.</source>
+          <target>Keðjan %1 er með skref sem reynir aftur og þú getur ekki stofnað verkraðarfærslu. Ekkert var keyrt.</target>
+          <note from="Developer" annotates="general" priority="2">%1 = playbook code, is-IS=Keðjan %1 er með skref sem reynir aftur og þú getur ekki stofnað verkraðarfærslu. Ekkert var keyrt.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Playbook Wait Mgt ori - NamedType NoJobQueueErr</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 1931672656 - NamedType 2851156" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Ask an administrator for permission to create job queue entries and scheduled tasks, then run the playbook again.</source>
+          <target>Biddu kerfisstjóra um heimild til að stofna verkraðarfærslur og tímasett verk og keyrðu síðan keðjuna aftur.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Biddu kerfisstjóra um heimild til að stofna verkraðarfærslur og tímasett verk og keyrðu síðan keðjuna aftur.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Playbook Wait Mgt ori - NamedType NoJobQueueNextTxt</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 1931672656 - NamedType 3436272229" size-unit="char" translate="yes" xml:space="preserve">
+          <source>This run is not waiting for a next attempt, so it cannot be stopped here.</source>
+          <target>Þessi keyrsla bíður ekki eftir næstu tilraun og því er ekki hægt að stöðva hana hér.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Þessi keyrsla bíður ekki eftir næstu tilraun og því er ekki hægt að stöðva hana hér.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Playbook Wait Mgt ori - NamedType NotWaitingErr</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 1931672656 - NamedType 3446742484" size-unit="char" translate="yes" xml:space="preserve">
+          <source>The job of the waiting run was started by another user than the one who started the run.</source>
+          <target>Verk keyrslunnar sem beið var ræst af öðrum notanda en þeim sem ræsti keyrsluna.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Verk keyrslunnar sem beið var ræst af öðrum notanda en þeim sem ræsti keyrsluna.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Playbook Wait Mgt ori - NamedType OtherUserErr</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 1931672656 - NamedType 1209101428" size-unit="char" translate="yes" xml:space="preserve">
+          <source>The session ended after step %1 had finished. The later steps may have run in part, so the run is not continued.</source>
+          <target>Setunni lauk eftir að skrefi %1 var lokið. Síðari skref kunna að hafa keyrt að hluta, svo keyrslunni er ekki haldið áfram.</target>
+          <note from="Developer" annotates="general" priority="2">%1 = step no, is-IS=Setunni lauk eftir að skrefi %1 var lokið. Síðari skref kunna að hafa keyrt að hluta, svo keyrslunni er ekki haldið áfram.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Playbook Wait Mgt ori - NamedType SessionGoneErr</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 1931672656 - NamedType 478476253" size-unit="char" translate="yes" xml:space="preserve">
+          <source>A staged file that a later step needs no longer exists (%1). It was used or it expired while the run waited.</source>
+          <target>Skrá í bið sem síðara skref þarf er ekki lengur til (%1). Hún var notuð eða rann út meðan keyrslan beið.</target>
+          <note from="Developer" annotates="general" priority="2">%1 = staging ID, is-IS=Skrá í bið sem síðara skref þarf er ekki lengur til (%1). Hún var notuð eða rann út meðan keyrslan beið.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Playbook Wait Mgt ori - NamedType StagedFileErr</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 1931672656 - NamedType 734500968" size-unit="char" translate="yes" xml:space="preserve">
+          <source>The run was stopped by a person.</source>
+          <target>Notandi stöðvaði keyrsluna.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Notandi stöðvaði keyrsluna.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Playbook Wait Mgt ori - NamedType StoppedErr</note>
         </trans-unit>
         <trans-unit id="Codeunit 3840539772 - NamedType 2447056857" size-unit="char" translate="yes" xml:space="preserve">
           <source>_attr must be an object with plain values.</source>
@@ -9813,6 +10185,12 @@
           <note from="Developer" annotates="general" priority="2">%1 = playbook code, %2 = status, is-IS=Keðja %1 lauk með stöðu: %2.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Page Playbook Card ori - NamedType RunCompletedMsg</note>
         </trans-unit>
+        <trans-unit id="Page 853968823 - NamedType 531061133" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Playbook %1 is waiting for its next attempt and continues in the background. Follow or stop it in the execution log.</source>
+          <target>Keðja %1 bíður eftir næstu tilraun og heldur áfram í bakgrunni. Fylgstu með henni eða stöðvaðu hana í keyrsluskránni.</target>
+          <note from="Developer" annotates="general" priority="2">%1 = playbook code, is-IS=Keðja %1 bíður eftir næstu tilraun og heldur áfram í bakgrunni. Fylgstu með henni eða stöðvaðu hana í keyrsluskránni.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Page Playbook Card ori - NamedType RunWaitingMsg</note>
+        </trans-unit>
         <trans-unit id="Page 853968823 - NamedType 3967458668" size-unit="char" translate="yes" xml:space="preserve">
           <source>Playbook %1 has been scheduled.</source>
           <target>Keðja %1 hefur verið tímasett.</target>
@@ -9988,9 +10366,9 @@
           <note from="Xliff Generator" annotates="general" priority="3">Page Playbook Cond. Subpage ori - Property Caption</note>
         </trans-unit>
         <trans-unit id="Page 441524090 - Control 1759668749 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
-          <source>Start gates whether the step runs, Success picks the branch, Error fails the run without changing the branch.</source>
-          <target>Upphaf stýrir hvort skrefið keyrir, Árangur velur leið, Villa merkir keyrsluna sem mistekna án þess að breyta leið.</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=Upphaf stýrir hvort skrefið keyrir, Árangur velur leið, Villa merkir keyrsluna sem mistekna án þess að breyta leið.</note>
+          <source>Start gates whether the step runs, Success picks the branch, Error fails the run without changing the branch, Done ends the attempts of a step that tries again.</source>
+          <target>Upphaf stýrir hvort skrefið keyrir, Árangur velur leið, Villa merkir keyrsluna sem mistekna án þess að breyta leið, Lokið endar tilraunir skrefs sem reynir aftur.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Upphaf stýrir hvort skrefið keyrir, Árangur velur leið, Villa merkir keyrsluna sem mistekna án þess að breyta leið, Lokið endar tilraunir skrefs sem reynir aftur.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Page Playbook Cond. Subpage ori - Control Condition Type - Property ToolTip</note>
         </trans-unit>
         <trans-unit id="Page 441524090 - Control 3461834954 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
@@ -10012,9 +10390,9 @@
           <note from="Xliff Generator" annotates="general" priority="3">Page Playbook Cond. Subpage ori - Control Operator - Property ToolTip</note>
         </trans-unit>
         <trans-unit id="Page 441524090 - Control 2206733951 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
-          <source>Workspace path for Start and Error, response path for Success.</source>
-          <target>Slóð í vinnusvæði fyrir Upphaf og Villu, slóð í svari fyrir Árangur.</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=Slóð í vinnusvæði fyrir Upphaf og Villu, slóð í svari fyrir Árangur.</note>
+          <source>Workspace path for Start and Error, response path for Success and Done.</source>
+          <target>Slóð í vinnusvæði fyrir Upphaf og Villu, slóð í svari fyrir Árangur og Lokið.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Slóð í vinnusvæði fyrir Upphaf og Villu, slóð í svari fyrir Árangur og Lokið.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Page Playbook Cond. Subpage ori - Control Path - Property ToolTip</note>
         </trans-unit>
         <trans-unit id="Page 441524090 - Control 250551527 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
@@ -10034,6 +10412,12 @@
           <target>Upplýsingar um keðjukeyrslu</target>
           <note from="Developer" annotates="general" priority="2">is-IS=Upplýsingar um keðjukeyrslu</note>
           <note from="Xliff Generator" annotates="general" priority="3">Page Playbook Instance Card ori - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Page 2641859328 - NamedType 1921881674" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Stop this waiting run? No more steps are run, and the run cannot be continued.</source>
+          <target>Stöðva þessa keyrslu sem bíður? Engin fleiri skref eru keyrð og ekki er hægt að halda henni áfram.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Stöðva þessa keyrslu sem bíður? Engin fleiri skref eru keyrð og ekki er hægt að halda henni áfram.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Page Playbook Instance Card ori - NamedType StopQst</note>
         </trans-unit>
         <trans-unit id="Page 2641859328 - Control 734991545 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
           <source>Counters</source>
@@ -10113,11 +10497,29 @@
           <note from="Developer" annotates="general" priority="2">is-IS=Atburðaskrá skrefa</note>
           <note from="Xliff Generator" annotates="general" priority="3">Page Playbook Instance Card ori - Control StepLogs - Property Caption</note>
         </trans-unit>
+        <trans-unit id="Page 2641859328 - Control 3991746981 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Attempts</source>
+          <target>Tilraunir</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Tilraunir</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Page Playbook Instance Card ori - Control Waiting - Property Caption</note>
+        </trans-unit>
         <trans-unit id="Page 2641859328 - Control 3654893729 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
           <source>Selected Step</source>
           <target>Valið skref</target>
           <note from="Developer" annotates="general" priority="2">is-IS=Valið skref</note>
           <note from="Xliff Generator" annotates="general" priority="3">Page Playbook Instance Card ori - Control StepLogDetail - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Page 2641859328 - Action 78095003 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Stops a run that waits for its next attempt. Its job is removed, no more steps are run and the status becomes Cancelled. An attempt that is being made finishes its call.</source>
+          <target>Stöðvar keyrslu sem bíður eftir næstu tilraun. Verk hennar er fjarlægt, engin fleiri skref eru keyrð og staðan verður Hætt við. Tilraun sem stendur yfir klárar kall sitt.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Stöðvar keyrslu sem bíður eftir næstu tilraun. Verk hennar er fjarlægt, engin fleiri skref eru keyrð og staðan verður Hætt við. Tilraun sem stendur yfir klárar kall sitt.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Page Playbook Instance Card ori - Action StopRun - Property ToolTip</note>
+        </trans-unit>
+        <trans-unit id="Page 2641859328 - Action 78095003 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Stop Waiting Run</source>
+          <target>Stöðva keyrslu sem bíður</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Stöðva keyrslu sem bíður</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Page Playbook Instance Card ori - Action StopRun - Property Caption</note>
         </trans-unit>
         <trans-unit id="Page 726155029 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
           <source>Playbook Execution Log</source>
@@ -10136,6 +10538,12 @@
           <target>%1 yfirgefnum keyrslum var lokað sem mistókst.</target>
           <note from="Developer" annotates="general" priority="2">%1 = number of runs, is-IS=%1 yfirgefnum keyrslum var lokað sem mistókst.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Page Playbook Instances ori - NamedType ClosedMsg</note>
+        </trans-unit>
+        <trans-unit id="Page 726155029 - NamedType 1921881674" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Stop this waiting run? No more steps are run, and the run cannot be continued.</source>
+          <target>Stöðva þessa keyrslu sem bíður? Engin fleiri skref eru keyrð og ekki er hægt að halda henni áfram.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Stöðva þessa keyrslu sem bíður? Engin fleiri skref eru keyrð og ekki er hægt að halda henni áfram.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Page Playbook Instances ori - NamedType StopQst</note>
         </trans-unit>
         <trans-unit id="Page 726155029 - Control 1540107796 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
           <source>Specifies when the execution completed.</source>
@@ -10202,6 +10610,18 @@
           <target>Loka yfirgefnum keyrslum</target>
           <note from="Developer" annotates="general" priority="2">is-IS=Loka yfirgefnum keyrslum</note>
           <note from="Xliff Generator" annotates="general" priority="3">Page Playbook Instances ori - Action CloseAbandoned - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Page 726155029 - Action 78095003 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Stops a run that waits for its next attempt. Its job is removed, no more steps are run and the status becomes Cancelled. An attempt that is being made finishes its call.</source>
+          <target>Stöðvar keyrslu sem bíður eftir næstu tilraun. Verk hennar er fjarlægt, engin fleiri skref eru keyrð og staðan verður Hætt við. Tilraun sem stendur yfir klárar kall sitt.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Stöðvar keyrslu sem bíður eftir næstu tilraun. Verk hennar er fjarlægt, engin fleiri skref eru keyrð og staðan verður Hætt við. Tilraun sem stendur yfir klárar kall sitt.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Page Playbook Instances ori - Action StopRun - Property ToolTip</note>
+        </trans-unit>
+        <trans-unit id="Page 726155029 - Action 78095003 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Stop Waiting Run</source>
+          <target>Stöðva keyrslu sem bíður</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Stöðva keyrslu sem bíður</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Page Playbook Instances ori - Action StopRun - Property Caption</note>
         </trans-unit>
         <trans-unit id="Page 3865433394 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
           <source>Last Execution</source>
@@ -16023,6 +16443,12 @@
           <note from="Developer" annotates="general" priority="2">is-IS=Ekki jafnt</note>
           <note from="Xliff Generator" annotates="general" priority="3">Enum Playbook Cond. Operator ori - EnumValue NotEquals - Property Caption</note>
         </trans-unit>
+        <trans-unit id="Enum 1246547771 - EnumValue 1178809860 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Done</source>
+          <target>Lokið</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Lokið</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Enum Playbook Cond. Type ori - EnumValue Done - Property Caption</note>
+        </trans-unit>
         <trans-unit id="Enum 1246547771 - EnumValue 2248886284 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
           <source>Error</source>
           <target>Villa</target>
@@ -16077,6 +16503,12 @@
           <note from="Developer" annotates="general" priority="2">is-IS=Í keyrslu</note>
           <note from="Xliff Generator" annotates="general" priority="3">Enum Playbook Inst. Status ori - EnumValue Running - Property Caption</note>
         </trans-unit>
+        <trans-unit id="Enum 1321629909 - EnumValue 3991746981 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Waiting</source>
+          <target>Bíður</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Bíður</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Enum Playbook Inst. Status ori - EnumValue Waiting - Property Caption</note>
+        </trans-unit>
         <trans-unit id="Enum 307031685 - EnumValue 3080618677 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
           <source>Message</source>
           <target>Skilaboð</target>
@@ -16106,6 +16538,30 @@
           <target>Athugun</target>
           <note from="Developer" annotates="general" priority="2">is-IS=Athugun</note>
           <note from="Xliff Generator" annotates="general" priority="3">Enum Playbook Step Type ori - EnumValue Check - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Enum 2704847511 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Playbook Wait Phase</source>
+          <target>Biðstig keðju</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Biðstig keðju</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Enum Playbook Wait Phase ori - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Enum 2704847511 - EnumValue 1541846192 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Attempt Started</source>
+          <target>Tilraun hafin</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Tilraun hafin</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Enum Playbook Wait Phase ori - EnumValue Attempt Started - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Enum 2704847511 - EnumValue 3574447580 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Step Finished</source>
+          <target>Skrefi lokið</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Skrefi lokið</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Enum Playbook Wait Phase ori - EnumValue Step Finished - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Enum 2704847511 - EnumValue 3991746981 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Waiting</source>
+          <target>Bíður</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Bíður</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Enum Playbook Wait Phase ori - EnumValue Waiting - Property Caption</note>
         </trans-unit>
         <trans-unit id="Enum 1582541192 - EnumValue 3702499555 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
           <source>Always</source>

@@ -163,7 +163,10 @@ page 10035548 "Playbook Card ori"
                     CurrPage.Update(false);
 
                     // The header follows the newest started run, which may not be this one: report this run.
-                    Message(RunCompletedMsg, Rec.Code, GetInstanceStatus(InstanceId));
+                    if GetInstanceStatus(InstanceId) = "Playbook Inst. Status ori"::Waiting then
+                        Message(RunWaitingMsg, Rec.Code)
+                    else
+                        Message(RunCompletedMsg, Rec.Code, GetInstanceStatus(InstanceId));
                 end;
             }
             action(ScheduleAction)
@@ -240,6 +243,7 @@ page 10035548 "Playbook Card ori"
         RemoveOrphansQst: Label 'Remove all saved conditions and field transforms whose step is missing from this playbook?', Comment = 'is-IS=Fjarlægja öll vistuð skilyrði og reitaumbreytingar sem vantar skref í þessari keðju?';
         InitialRequestText: Text;
         ChatFactBoxVisible: Boolean;
+        RunWaitingMsg: Label 'Playbook %1 is waiting for its next attempt and continues in the background. Follow or stop it in the execution log.', Comment = '%1 = playbook code, is-IS=Keðja %1 bíður eftir næstu tilraun og heldur áfram í bakgrunni. Fylgstu með henni eða stöðvaðu hana í keyrsluskránni.';
         RunCompletedMsg: Label 'Playbook %1 completed with status: %2.', Comment = '%1 = playbook code, %2 = status, is-IS=Keðja %1 lauk með stöðu: %2.';
         ScheduledMsg: Label 'Playbook %1 has been scheduled.', Comment = '%1 = playbook code, is-IS=Keðja %1 hefur verið tímasett.';
         ChatContextTok: Label '%1 %2', Locked = true;

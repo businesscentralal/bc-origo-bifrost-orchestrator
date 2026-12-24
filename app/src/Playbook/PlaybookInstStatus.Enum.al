@@ -28,4 +28,9 @@ enum 10035539 "Playbook Inst. Status ori"
     {
         Caption = 'Cancelled', Comment = 'is-IS=Hætt við';
     }
+    /// <summary>The run is saved between two attempts of a step that tries again (#430). Not a final status.</summary>
+    value(5; Waiting)
+    {
+        Caption = 'Waiting', Comment = 'is-IS=Bíður';
+    }
 }

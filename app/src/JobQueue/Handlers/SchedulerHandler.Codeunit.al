@@ -119,6 +119,7 @@ codeunit 10035535 "Scheduler Handler ori"
         "Scheduled Entry ori": Record "Scheduled Entry ori";
         IsHandled: Boolean;
         CustomDimensions: Dictionary of [Text, Text];
+        WaitCheckFailedTok: Label 'Check of waiting playbook runs failed', Locked = true;
         SendOrchestratorHeartbeatNotificationTok: Label 'Orchestrator Executed', Locked = true;
     begin
         OnBeforeScheduleJobs("Scheduled Entry ori", IsHandled);
@@ -135,6 +136,11 @@ codeunit 10035535 "Scheduler Handler ori"
                 ScheduleTask("Scheduled Entry ori");
                 Commit();
             until "Scheduled Entry ori".Next() = 0;
+
+        // #430: waiting playbook runs whose job or session is gone. A failure here must not stop the scheduler.
+        Commit();
+        if not Codeunit.Run(Codeunit::"Playbook Wait Mgt ori") then
+            Log('O4NJQS-0017', WaitCheckFailedTok, Verbosity::Warning, CustomDimensions);
     end;
 
     /// <summary>
