@@ -8,10 +8,29 @@ using System.Threading;
 codeunit 10035533 "Playbook Event Merge ori"
 {
     Access = Internal;
+    TableNo = "JQ Parameter ori";
     InherentPermissions = X;
     InherentEntitlements = X;
     Permissions = tabledata "Job Queue Entry" = r,
                   tabledata "JQ Parameter ori" = rm;
+
+    /// <summary>Takes a waiting run for its job: no later change can be merged into a request that is about to be read.</summary>
+    trigger OnRun()
+    begin
+        Claim(Rec);
+    end;
+
+    [InherentPermissions(PermissionObjectType::TableData, Database::"JQ Parameter ori", 'rm')]
+    local procedure Claim(var JQParameter: Record "JQ Parameter ori")
+    begin
+        JQParameter.ReadIsolation(IsolationLevel::UpdLock);
+        JQParameter.Get(JQParameter.ID);
+        if JQParameter."Event Group" = '' then
+            exit;
+        JQParameter."Event Group" := '';
+        Clear(JQParameter."Event Data");
+        JQParameter.Modify(false);
+    end;
 
     /// <summary>One value for the line, the event, the record, the user and the chain of playbooks. Empty: never merged.</summary>
     procedure GroupKey(Line: Record "Playbook Event ori"; MainRecord: RecordRef) Group: Text[64]

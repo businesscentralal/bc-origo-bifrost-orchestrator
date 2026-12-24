@@ -43,7 +43,7 @@ codeunit 10035504 "Playbook Event Job ori"
         while (JQParameter."Event Group" <> '') and not Claimed do begin
             Attempt += 1;
             Commit();
-            Claimed := Codeunit.Run(Codeunit::"Playbook Event Claim ori", JQParameter);
+            Claimed := Codeunit.Run(Codeunit::"Playbook Event Merge ori", JQParameter);
             if not Claimed then
                 if Attempt >= MaxClaimAttempts() then
                     Error(GetLastErrorText())

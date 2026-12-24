@@ -4,7 +4,7 @@ using Origo.Bifrost;
 using System.Reflection;
 
 /// <summary>The four record events: what they send, their settings and their setup page.</summary>
-codeunit 10035530 "Record Events ori" implements "Bifrost Event ori", "Bifrost Event Setup ori", "Playbook Event Settings ori"
+codeunit 10035534 "Record Events ori" implements "Bifrost Event ori", "Bifrost Event Setup ori", "Playbook Event Settings ori"
 {
     Access = Internal;
     InherentPermissions = X;

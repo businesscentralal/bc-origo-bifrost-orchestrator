@@ -4,7 +4,7 @@ using Origo.Bifrost;
 using System.Environment;
 
 /// <summary>Listens to the database triggers of the tables that an enabled line watches, and reports the record events.</summary>
-codeunit 10035531 "Record Event Watch ori"
+codeunit 10035622 "Record Event Watch ori"
 {
     Access = Internal;
     InherentPermissions = X;

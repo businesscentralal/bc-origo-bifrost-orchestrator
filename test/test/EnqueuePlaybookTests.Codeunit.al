@@ -2608,7 +2608,7 @@ codeunit 96414 "Enqueue Playbook Tests" implements "Bifrost Event ori", "Bifrost
         JQParameter.Get(JobQueueEntry.ID);
         Assert.AreNotEqual('', JQParameter."Event Group", 'Waiting');
         Commit();
-        Codeunit.Run(Codeunit::"Playbook Event Claim ori", JQParameter);
+        Codeunit.Run(Codeunit::"Playbook Event Merge ori", JQParameter);
         Row.Amount += 1;
         Row.Modify();
         Assert.AreEqual(2, CountEntries('READY'), 'A claimed job is not changed');
@@ -3386,7 +3386,7 @@ codeunit 96414 "Enqueue Playbook Tests" implements "Bifrost Event ori", "Bifrost
         FindEntry(JobQueueEntry, LineCode);
         JQParameter.Get(JobQueueEntry.ID);
         Commit();
-        Codeunit.Run(Codeunit::"Playbook Event Claim ori", JQParameter);
+        Codeunit.Run(Codeunit::"Playbook Event Merge ori", JQParameter);
     end;
 
     local procedure RequestOf(EntryId: Guid): Text
