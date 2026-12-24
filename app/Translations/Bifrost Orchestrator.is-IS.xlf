@@ -4161,6 +4161,12 @@
           <note from="Developer" annotates="general" priority="2">%1 = route no., is-IS=Töfluyfirlit uppflettingar á leið %1 er ekki gilt.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit Copy Route Mgt ori - NamedType LookupViewErr</note>
         </trans-unit>
+        <trans-unit id="Codeunit 1368474490 - NamedType 2874477313" size-unit="char" translate="yes" xml:space="preserve">
+          <source>The lookup field is read-protected.</source>
+          <target>Uppflettireiturinn er lesvarinn.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Uppflettireiturinn er lesvarinn.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Copy Route Mgt ori - NamedType LookupRestrictedTxt</note>
+        </trans-unit>
         <trans-unit id="Codeunit 1368474490 - NamedType 796354769" size-unit="char" translate="yes" xml:space="preserve">
           <source>The lookup table view is not valid or filters a read-protected field.</source>
           <target>Töfluyfirlit uppflettingar er ekki gilt eða síar á lesvarinn reit.</target>

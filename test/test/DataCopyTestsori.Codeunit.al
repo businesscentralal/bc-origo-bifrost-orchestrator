@@ -50,6 +50,7 @@ codeunit 96476 "Data Copy Tests ori"
         NativeReadRestrictTarget: Boolean;
         NativeRestrictSource: Boolean;
         NativeSensitiveSourceField: Boolean;
+        NativeSensitiveLookupField: Boolean;
         NativeUnlistedSession: Boolean;
         NativeCompetingCalls: Integer;
         ClassifierFailure: Boolean;
@@ -1846,6 +1847,12 @@ codeunit 96476 "Data Copy Tests ori"
             BoundaryFailure := true;
     end;
 
+    /// <summary>#410: read-protects Code of Copy Exch Target ori on this bound test instance only.</summary>
+    procedure NativeSetLookupFieldReadRestricted(Restricted: Boolean)
+    begin
+        NativeSensitiveLookupField := Restricted;
+    end;
+
     /// <summary>#338: read-restricts Copy Marker Target ori on this bound test instance only.</summary>
     procedure NativeSetTargetReadRestricted(Restricted: Boolean)
     begin
@@ -1860,6 +1867,8 @@ codeunit 96476 "Data Copy Tests ori"
         if ProtectedFixture and (TableNo = Database::"Test Copy Child ori") and (FieldNo in [1, 2]) then
             IsRestricted := true;
         if NativeSensitiveSourceField and (TableNo = Database::"Copy Marker Source ori") and (FieldNo = 2) then
+            IsRestricted := true;
+        if NativeSensitiveLookupField and (TableNo = Database::"Copy Exch Target ori") and (FieldNo = 1) then
             IsRestricted := true;
     end;
 
@@ -4169,6 +4178,30 @@ codeunit 96476 "Data Copy Tests ori"
         RouteMgt.VerifyRouter(Router, Findings);
         Assert.AreEqual(2, Findings.Count(), 'One finding per route with an invalid view');
         AssertRouterRefused410(Router, EntryNo, 'Policy', 'An invalid view writes nothing');
+        ExchCleanup();
+    end;
+
+    /// <summary>#410 AC2: a read-protected lookup field is refused by Preview, Run and Verify, so the chosen route never reveals a value.</summary>
+    [Test]
+    procedure AC410_AC2_ProtectedLookupFieldRefused()
+    var
+        Router: Record "Copy Table Mapping ori";
+        Known: Record "Copy Table Mapping ori";
+        Unknown: Record "Copy Table Mapping ori";
+        Bound: Codeunit "Data Copy Tests ori";
+        RouteMgt: Codeunit "Copy Route Mgt ori";
+        Findings: List of [Text];
+        EntryNo: Integer;
+    begin
+        Route410Setup(Router, Known, Unknown, EntryNo);
+        LookupRoutes410(Router, Known, Unknown);
+        Commit();
+        Bound.NativeSetLookupFieldReadRestricted(true);
+        BindSubscription(Bound);
+        RouteMgt.VerifyRouter(Router, Findings);
+        Assert.AreEqual(2, Findings.Count(), 'One finding per route with a protected lookup field');
+        AssertRouterRefused410(Router, EntryNo, 'Policy', 'A protected lookup field writes nothing');
+        UnbindSubscription(Bound);
         ExchCleanup();
     end;
 

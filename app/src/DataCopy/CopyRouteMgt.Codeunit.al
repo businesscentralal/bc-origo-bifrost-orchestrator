@@ -405,7 +405,7 @@ codeunit 10035496 "Copy Route Mgt ori"
         exit(TempArgument.ApplyTableView(Request, Lookup));
     end;
 
-    /// <summary>Why a lookup condition of the router cannot be evaluated, or an empty text. A view may not filter a read-protected field, because the chosen route would reveal it.</summary>
+    /// <summary>Why a lookup condition of the router cannot be evaluated, or an empty text. The lookup field may not be read-protected and a view may not filter a read-protected field, because the chosen route would reveal it.</summary>
     /// <param name="RouterId">The router mapping.</param>
     /// <param name="RouteNo">The route.</param>
     /// <returns>The reason, or an empty text.</returns>
@@ -429,6 +429,9 @@ codeunit 10035496 "Copy Route Mgt ori"
                     [FieldType::Code, FieldType::Text, FieldType::Integer, FieldType::BigInteger, FieldType::Decimal, FieldType::Date, FieldType::Boolean, FieldType::Guid])
                 then
                     exit(LookupFieldTxt);
+                // The chosen route would reveal whether a value exists in the field, so a read-protected lookup field is refused like a protected view filter.
+                if MappingCheck.IsSensitiveField(Lookup.Number(), Condition."Lookup Field ID") then
+                    exit(LookupRestrictedTxt);
                 if not ApplyLookupView(Lookup, Condition."Lookup Table View") then
                     exit(LookupViewTxt);
                 for Index := 1 to Lookup.FieldCount() do begin
@@ -448,6 +451,7 @@ codeunit 10035496 "Copy Route Mgt ori"
         DeleteRouteTargetErr: Label 'The mapping is a target of a route. Remove it from the route first.', Comment = 'is-IS=Vörpunin er skotmark leiðar. Fjarlægðu hana af leiðinni fyrst.';
         LookupViewErr: Label 'The lookup table view of route %1 is not valid.', Comment = '%1 = route no., is-IS=Töfluyfirlit uppflettingar á leið %1 er ekki gilt.';
         LookupFieldTxt: Label 'The lookup field does not exist or its type cannot be looked up.', Comment = 'is-IS=Uppflettireiturinn er ekki til eða ekki er hægt að fletta upp eftir gerð hans.';
+        LookupRestrictedTxt: Label 'The lookup field is read-protected.', Comment = 'is-IS=Uppflettireiturinn er lesvarinn.';
         LookupViewTxt: Label 'The lookup table view is not valid or filters a read-protected field.', Comment = 'is-IS=Töfluyfirlit uppflettingar er ekki gilt eða síar á lesvarinn reit.';
         TargetMissingTxt: Label 'A route target mapping does not exist.', Comment = 'is-IS=Skotmarksvörpun leiðar er ekki til.';
         TargetDefTxt: Label 'Target mapping %1 is not a Data Exchange Line mapping of the same Data Exch. Def and Line Def as the router.', Comment = '%1 = mapping code, is-IS=Skotmarksvörpun %1 er ekki vörpun með uppruna Lína gagnaskipta og sama kóða gagnaskiptaskilgreiningar og línuskilgreiningar og leiðarvörpunin.';
