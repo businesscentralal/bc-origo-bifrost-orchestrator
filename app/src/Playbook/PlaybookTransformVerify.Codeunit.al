@@ -136,6 +136,21 @@ codeunit 10035628 "Playbook Transform Verify ori"
                             if not Executor.TryParseNumber(Mapping."Argument 1", Number) then
                                 AddError(Step, Findings, 'TransformArgumentInvalid', StrSubstNo(NumberErr, Mapping."Target Path"));
                 end;
+            Mapping.Operation::Divide, Mapping.Operation::Min, Mapping.Operation::Max:
+                begin
+                    CheckPath(Step, Mapping."Source Path", Targets, Producers, Findings);
+                    CheckNumberArguments(Step, Mapping, Targets, Producers, Findings);
+                end;
+            Mapping.Operation::"Calculate Date":
+                begin
+                    CheckPath(Step, Mapping."Source Path", Targets, Producers, Findings);
+                    CheckDateFormula(Step, Mapping, Targets, Producers, Findings);
+                end;
+            Mapping.Operation::"Days Between":
+                begin
+                    CheckPath(Step, Mapping."Source Path", Targets, Producers, Findings);
+                    CheckSecondDate(Step, Mapping, Targets, Producers, Findings);
+                end;
             Mapping.Operation::Round:
                 begin
                     CheckPath(Step, Mapping."Source Path", Targets, Producers, Findings);
@@ -203,6 +218,61 @@ codeunit 10035628 "Playbook Transform Verify ori"
             else
                 CheckPath(Step, Mapping."Source Path", Targets, Producers, Findings);
         end;
+    end;
+
+    local procedure CheckNumberArguments(Step: Record "Playbook Step ori"; Mapping: Record "Playbook Transform ori"; Targets: List of [Text]; Producers: List of [Enum "Transform Operation ori"]; var Findings: JsonArray)
+    var
+        Executor: Codeunit "Playbook Transform Exec ori";
+        Reason: Text;
+    begin
+        if Mapping."Argument 1" = '' then
+            AddError(Step, Findings, 'TransformArgumentMissing', StrSubstNo(SecondValueErr, Mapping."Target Path"))
+        else
+            if not Executor.IsNumberLiteral(Mapping."Argument 1") then
+                CheckCalculationPath(Step, Mapping."Argument 1", Targets, Producers, Findings)
+            else
+                if not Executor.IsNumberArgumentValid(Mapping.Operation, 1, Mapping."Argument 1", Reason) then
+                    AddError(Step, Findings, 'TransformArgumentInvalid', StrSubstNo(FormatLineErr, Mapping."Target Path", Reason));
+        if not Executor.IsNumberArgumentValid(Mapping.Operation, 2, Mapping."Argument 2", Reason) then
+            AddError(Step, Findings, 'TransformPrecisionInvalid', StrSubstNo(FormatLineErr, Mapping."Target Path", Reason));
+        if not Executor.IsNumberArgumentValid(Mapping.Operation, 3, Mapping."Argument 3", Reason) then
+            AddError(Step, Findings, 'TransformDirectionInvalid', StrSubstNo(FormatLineErr, Mapping."Target Path", Reason));
+    end;
+
+    // A formula behind a reference is known only in the run; Verify checks the reference itself.
+    local procedure CheckDateFormula(Step: Record "Playbook Step ori"; Mapping: Record "Playbook Transform ori"; Targets: List of [Text]; Producers: List of [Enum "Transform Operation ori"]; var Findings: JsonArray)
+    var
+        TransformDate: Codeunit "Transform Date ori";
+        Reason: Text;
+    begin
+        if Mapping."Argument 1" = '' then begin
+            AddError(Step, Findings, 'TransformArgumentMissing', StrSubstNo(FormatLineErr, Mapping."Target Path", TransformDate.MissingFormulaReason()));
+            exit;
+        end;
+        if Mapping."Argument 1".StartsWith('@') then begin
+            CheckCalculationPath(Step, Mapping."Argument 1", Targets, Producers, Findings);
+            exit;
+        end;
+        if not TransformDate.IsFormulaValid(Mapping."Argument 1", Reason) then
+            AddError(Step, Findings, 'TransformDateFormulaInvalid', StrSubstNo(FormatLineErr, Mapping."Target Path", Reason));
+    end;
+
+    local procedure CheckSecondDate(Step: Record "Playbook Step ori"; Mapping: Record "Playbook Transform ori"; Targets: List of [Text]; Producers: List of [Enum "Transform Operation ori"]; var Findings: JsonArray)
+    var
+        TransformDate: Codeunit "Transform Date ori";
+        Reason: Text;
+        SecondDate: Date;
+    begin
+        if Mapping."Argument 1" = '' then begin
+            AddError(Step, Findings, 'TransformArgumentMissing', StrSubstNo(FormatLineErr, Mapping."Target Path", TransformDate.MissingSecondDateReason()));
+            exit;
+        end;
+        if not TransformDate.IsDateShape(Mapping."Argument 1") then begin
+            CheckCalculationPath(Step, Mapping."Argument 1", Targets, Producers, Findings);
+            exit;
+        end;
+        if not TransformDate.ReadDate(Mapping."Argument 1", SecondDate, Reason) then
+            AddError(Step, Findings, 'TransformArgumentInvalid', StrSubstNo(FormatLineErr, Mapping."Target Path", Reason));
     end;
 
     local procedure CheckProperty(Step: Record "Playbook Step ori"; Mapping: Record "Playbook Transform ori"; PropertyPath: Text; MissingErr: Text; var Findings: JsonArray)
