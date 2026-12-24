@@ -61,6 +61,24 @@ codeunit 10035549 "Playbook Log Mgt ori"
     end;
 
     /// <summary>
+    /// Closes an instance that a Stop with error step ended: Failed, with exactly the author's text.
+    /// </summary>
+    /// <param name="InstanceId">The playbook instance.</param>
+    /// <param name="StepsExecuted">Executed steps.</param>
+    /// <param name="StepsFailed">Failed steps.</param>
+    /// <param name="ItemsProcessed">Items processed.</param>
+    /// <param name="ErrorText">The author's text with its references filled in.</param>
+    procedure CompleteStoppedInstance(InstanceId: Guid; StepsExecuted: Integer; StepsFailed: Integer; ItemsProcessed: Integer; ErrorText: Text)
+    var
+        Instance: Record "Playbook Instance ori";
+    begin
+        CompleteInstance(InstanceId, "Playbook Inst. Status ori"::Failed, StepsExecuted, StepsFailed, ItemsProcessed, ErrorText);
+        Instance.Get(InstanceId);
+        Instance."Authored Stop" := true;
+        Instance.Modify(true);
+    end;
+
+    /// <summary>
     /// Closes an instance whose run was stopped by an error, when it is still Running. The counters stay as stored.
     /// </summary>
     /// <param name="InstanceId">The playbook instance.</param>

@@ -39,13 +39,13 @@ page 10035556 "Playbook Template Editor ori"
 
                     trigger ControlReady()
                     begin
-                        CurrPage.DataEditor.SetReadOnly(not CurrPage.Editable());
+                        CurrPage.DataEditor.SetReadOnly(IsReadOnly());
                         CurrPage.DataEditor.SetContent(DataAsText);
                     end;
 
                     trigger ContentChanged(Content: Text)
                     begin
-                        if not CurrPage.Editable() then
+                        if IsReadOnly() then
                             exit;
 
                         Rec.SetRequestTemplate(Content);
@@ -63,8 +63,14 @@ page 10035556 "Playbook Template Editor ori"
     trigger OnAfterGetCurrRecord()
     begin
         DataAsText := Rec.GetRequestTemplate();
-        CurrPage.DataEditor.SetReadOnly(not CurrPage.Editable());
+        CurrPage.DataEditor.SetReadOnly(IsReadOnly());
         CurrPage.DataEditor.SetContent(DataAsText);
+    end;
+
+    local procedure IsReadOnly(): Boolean
+    begin
+        // A stop step has no request.
+        exit(not CurrPage.Editable() or (Rec."Step Kind" = Rec."Step Kind"::StopWithError));
     end;
 
     local procedure GetCaption(): Text

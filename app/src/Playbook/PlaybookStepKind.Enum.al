@@ -14,4 +14,9 @@ enum 10035623 "Playbook Step Kind ori"
     {
         Caption = 'Transform', Comment = 'is-IS=Umbreyting';
     }
+    /// <summary>Ends the run as Failed with the author's error text; sends no message.</summary>
+    value(2; StopWithError)
+    {
+        Caption = 'Stop with error', Comment = 'is-IS=Stöðva með villu';
+    }
 }
