@@ -70,6 +70,7 @@ permissionset 10035538 "BIFROST PlaybAdm ori"
         page "Copy Tbl. Fields Selection ori" = X,
         page "Copy Table Templates ori" = X,
         codeunit "Copy Table Events ori" = X,
+        codeunit "Playbook XML ori" = X,
         codeunit "Copy Table Task ori" = X,
         codeunit "Copy Table Job Queue ori" = X,
         codeunit "Copy Table Progress Dialog ori" = X,

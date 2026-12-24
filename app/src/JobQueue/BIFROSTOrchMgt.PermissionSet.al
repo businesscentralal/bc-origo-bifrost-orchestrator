@@ -85,6 +85,7 @@ permissionset 10035537 "BIFROST OrchMgt ori"
         page "Scheduled Entry API ori" = X,
 #pragma warning restore AL0432
         codeunit "Scheduler Mgt ori" = X,
+        codeunit "Playbook XML ori" = X,
         codeunit "Scheduler Handler ori" = X,
         codeunit "Scheduler Events ori" = X,
         codeunit "Scheduler Manual Evt ori" = X,
