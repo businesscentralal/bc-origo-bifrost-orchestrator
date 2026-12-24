@@ -808,6 +808,11 @@ overlap. Source Path reads the input object (for example `fields.Amount`) or an 
 reference. Constant needs no source. Single steps use the resolved request template as input;
 forEach steps use the current row from **Iterate Source Step No.** and **Iterate Array Path**.
 
+To add a value from another table to every row, read that table once and use **Lookup**: Source Path is
+the value to find, Argument 1 the list, Argument 2 the property to match and Argument 3 the property to
+return. **Filter Text** turns the codes of the rows into one filter for that read. See
+[docs/transform-429-lookup-filter.md](docs/transform-429-lookup-filter.md).
+
 Transform steps perform no message dispatch and no business-record writes. A successful forEach
 Transform produces a `result` array for later forEach steps and stores it at `<stepNo>.result` in
 the workspace. Step logs identify the kind and retain each output row. Missing source paths,

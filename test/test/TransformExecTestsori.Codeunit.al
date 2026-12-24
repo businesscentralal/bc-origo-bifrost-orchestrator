@@ -1,5 +1,6 @@
 namespace Origo.Bifrost.Orchestrator.Test;
 
+using Microsoft.Foundation.AuditCodes;
 using Origo.Bifrost;
 using Origo.Bifrost.Orchestrator;
 using System.Globalization;
@@ -10,11 +11,14 @@ codeunit 96468 "Transform Exec Tests ori"
 {
     Subtype = Test;
     TestPermissions = Disabled;
+    EventSubscriberInstance = Manual;
 
     var
         Assert: Codeunit "Library Assert";
         Executor: Codeunit "Playbook Transform Exec ori";
         Lib: Codeunit "Playbook Test Library ori";
+        IndexedLists: Integer;
+        IndexedEntries: Integer;
 
     /// <summary>CopyPreservesNestedJsonType.</summary>
     [Test]
@@ -158,11 +162,17 @@ codeunit 96468 "Transform Exec Tests ori"
         TextValue.SetValue('not json {');
         Source := TextValue.AsToken();
         asserterror Result := Executor.ApplyOperation("Transform Operation ori"::"Parse JSON", Source, '', '');
-        Assert.ExpectedError('not valid JSON');
+        if GlobalLanguage() = 1039 then
+            Assert.ExpectedError('ekki gilt JSON')
+        else
+            Assert.ExpectedError('not valid JSON');
         TextValue.SetValue('42');
         Source := TextValue.AsToken();
         asserterror Result := Executor.ApplyOperation("Transform Operation ori"::"Parse JSON", Source, '', '');
-        Assert.ExpectedError('JSON object or array');
+        if GlobalLanguage() = 1039 then
+            Assert.ExpectedError('JSON hlut eða fylki')
+        else
+            Assert.ExpectedError('JSON object or array');
     end;
 
     /// <summary>TransformStepDeliversParsedObjectToTarget (#193).</summary>
@@ -817,12 +827,12 @@ codeunit 96468 "Transform Exec Tests ori"
     begin
         CreateTransform(Step);
         PlaybookCode := Step."Playbook Code";
-        for Operation := 5 to 14 do
+        for Operation := 5 to 16 do
             AddArgMapping(Step, Operation * 1000, CopyStr('t' + Format(Operation), 1, 250), 'a', Enum::"Transform Operation ori".FromInteger(Operation), 'b', '=');
         Envelope := Export.ExportPlaybook(PlaybookCode);
         Lib.Cleanup(PlaybookCode);
         Import.ImportPlaybookFromUI(Envelope);
-        for Operation := 5 to 14 do begin
+        for Operation := 5 to 16 do begin
             Mapping.Get(PlaybookCode, 10, Operation * 1000);
             Assert.AreEqual(Operation, Mapping.Operation.AsInteger(), 'Operation survives the round trip');
             Assert.AreEqual('b', Mapping."Argument 1", 'Argument 1');
@@ -843,7 +853,7 @@ codeunit 96468 "Transform Exec Tests ori"
         OperationField := RecRef.Field(6);
         for Operation := 0 to 4 do
             OperationField.Validate(Enum::"Transform Operation ori".FromInteger(Operation));
-        for Operation := 5 to 14 do begin
+        for Operation := 5 to 16 do begin
             asserterror OperationField.Validate(Enum::"Transform Operation ori".FromInteger(Operation));
             Assert.ExpectedErrorCode('Dialog');
         end;
@@ -1037,7 +1047,7 @@ codeunit 96468 "Transform Exec Tests ori"
         AssertOutput(Step, '{"a":1.5,"loc":"DAN"}', '{"loc":"DAN","r":"1,50"}');
         AssertOutput(Step, '{"a":1.5,"loc":"en-US"}', '{"loc":"en-US","r":"1.50"}');
         foreach Locale in '""|" "|"QQQ"|"xx-YY"|"a-culture-name-longer-than-ten"|null|5|true|{}|[]'.Split('|') do
-            AssertExecuteRefused(Step, '{"a":1.5,"loc":' + Locale + '}', '@_row.loc:');
+            AssertFormatExecuteRefused(Step, '{"a":1.5,"loc":' + Locale + '}', '@_row.loc:');
         Lib.Cleanup(Step."Playbook Code");
         // Default fills in what is missing.
         CreateTransform(Step);
@@ -1061,7 +1071,7 @@ codeunit 96468 "Transform Exec Tests ori"
         CreateTransform(Step);
         AddArgMapping(Step, 10000, 'loc', 'loc', "Transform Operation ori"::Copy, '', '');
         AddArgMapping(Step, 20000, 'r', 'a', "Transform Operation ori"::"Format Number", '0.00', '@_row.loc');
-        AssertExecuteRefused(Step, '{"a":1.5,"loc":"T445ZERO"}', '@_row.loc:');
+        AssertFormatExecuteRefused(Step, '{"a":1.5,"loc":"T445ZERO"}', '@_row.loc:');
         Lib.Cleanup(Step."Playbook Code");
         Language.Delete();
     end;
@@ -1210,7 +1220,7 @@ codeunit 96468 "Transform Exec Tests ori"
         Assert.IsTrue(ErrorText.Contains('.NET') and ErrorText.Contains(' ' + DotNetForm + '.'), 'Names the .NET form: ' + ErrorText);
     end;
 
-    local procedure AssertExecuteRefused(Step: Record "Playbook Step ori"; InputText: Text; Path: Text)
+    local procedure AssertFormatExecuteRefused(Step: Record "Playbook Step ori"; InputText: Text; Path: Text)
     var
         Input: JsonObject;
         Response: Text;
@@ -1412,5 +1422,866 @@ codeunit 96468 "Transform Exec Tests ori"
         Sum.ReadFrom(StepLog.GetResponseReceived());
         Assert.IsTrue(Sum.Get('totalWeight', Token), 'Sum step answer: ' + StepLog.GetResponseReceived());
         Assert.AreEqual(ExpectedTotal, Token.AsValue().AsDecimal(), 'Total equals the AL calculation');
+    end;
+
+    [Test]
+    procedure Scenario_429_AC1_LookupReturnsTypedValue()
+    var
+        Step: Record "Playbook Step ori";
+    begin
+        // Story #429, AC1 rules 1-2 | Time: independent of Today/WorkDate
+        AssertLookup(Step, '"A"', '[{"k":"A","v":"C62"},{"k":"B","v":"KGM"}]', '{"r":"C62"}');
+        AssertLookup(Step, '"A"', '[{"k":"A","v":12}]', '{"r":12}');
+        AssertLookup(Step, '"A"', '[{"k":"A","v":true}]', '{"r":true}');
+        AssertLookup(Step, '"A"', '[{"k":"A","v":{"x":[1,null]}}]', '{"r":{"x":[1,null]}}');
+        AssertLookup(Step, '"A"', '[{"k":"A","v":null}]', '{"r":null}');
+        AssertLookup(Step, '"A"', '[{"k":"A","v":""}]', '{"r":""}');
+        AssertLookup(Step, '""', '[{"k":"","v":"blank"},{"k":" ","v":"space"}]', '{"r":"blank"}');
+        SetLookup(Step, 'a', 'list', 'fields.Code', 'fields.Std.Code');
+        AssertOutput(Step, '{"a":"PCS","list":[{"fields":{"Code":"PCS","Std":{"Code":"H87"}}}]}', '{"r":"H87"}');
+        Lib.Cleanup(Step."Playbook Code");
+    end;
+
+    [Test]
+    procedure Scenario_429_AC1_LookupMatchesExactText()
+    var
+        Step: Record "Playbook Step ori";
+        Composed: Text;
+        Decomposed: Text;
+    begin
+        AssertNoMatch(Step, '"pcs"', '"PCS"');
+        AssertNoMatch(Step, '"PCS "', '"PCS"');
+        AssertNoMatch(Step, '" PCS"', '"PCS"');
+        AssertNoMatch(Step, '""', '" "');
+        AssertNoMatch(Step, '"ss"', '"ß"');
+        AssertNoMatch(Step, '"d"', '"ð"');
+        AssertNoMatch(Step, '"ae"', '"æ"');
+        Composed[1] := 233;
+        Decomposed := 'e';
+        Decomposed[2] := 769;
+        AssertNoMatch(Step, '"' + Composed + '"', '"' + Decomposed + '"');
+        AssertLookup(Step, '"Þæö"', '[{"k":"þæö","v":1},{"k":"Þæö","v":2}]', '{"r":2}');
+        Lib.Cleanup(Step."Playbook Code");
+    end;
+
+    [Test]
+    procedure Scenario_429_AC1_LookupNumberAndBooleanKeys()
+    var
+        Step: Record "Playbook Step ori";
+    begin
+        AssertMatch(Step, '10', '"10"');
+        AssertMatch(Step, '10.0', '"10"');
+        AssertMatch(Step, '1e1', '"10"');
+        AssertMatch(Step, '10', '10.00');
+        AssertMatch(Step, '-0.5', '"-0.5"');
+        AssertMatch(Step, '0.0', '"0"');
+        AssertMatch(Step, '0.0000001', '"0.0000001"');
+        AssertMatch(Step, '123456789.012345', '"123456789.012345"');
+        AssertMatch(Step, '9007199254740993', '"9007199254740993"');
+        AssertMatch(Step, 'true', '"true"');
+        AssertNoMatch(Step, '10', '"10.0"');
+        AssertNoMatch(Step, '10', '"010"');
+        AssertNoMatch(Step, '0.5', '"0,5"');
+        AssertNoMatch(Step, '9007199254740993', '9007199254740992');
+        AssertNoMatch(Step, 'true', '"True"');
+        AssertNoMatch(Step, 'true', '1');
+        // More digits than the platform reads exactly are refused rather than merged with a neighbour.
+        AssertLookupRefused(Step, '0.12345678901234567', '[{"k":"x","v":1}]', 'a');
+        Lib.Cleanup(Step."Playbook Code");
+    end;
+
+    [Test]
+    procedure Scenario_429_AC1_LookupRefusesNoMatchAndBadLists()
+    var
+        Step: Record "Playbook Step ori";
+        ErrorText: Text;
+    begin
+        ErrorText := AssertLookupRefused(Step, '"Q7"', '[{"k":"A","v":1}]', 'a');
+        Assert.IsTrue(ErrorText.Contains('"Q7"'), 'The value is named: ' + ErrorText);
+        AssertLookupRefused(Step, '"A"', '[]', 'a');
+        AssertLookupRefused(Step, 'null', '[{"k":"A","v":1}]', 'a');
+        AssertLookupRefused(Step, '{"x":1}', '[{"k":"A","v":1}]', 'a');
+        AssertLookupRefused(Step, '["A"]', '[{"k":"A","v":1}]', 'a');
+        AssertLookupRefused(Step, '"A"', 'null', 'list');
+        AssertLookupRefused(Step, '"A"', '{"k":"A","v":1}', 'list');
+        AssertLookupRefused(Step, '"A"', '"text"', 'list');
+        AssertLookupRefused(Step, '"A"', '[{"k":"A","v":1},7]', 'list[1].k');
+        AssertLookupRefused(Step, '"A"', '[{"k":"A","v":1},{"v":1}]', 'list[1].k');
+        AssertLookupRefused(Step, '"A"', '[{"k":"A","v":1},{"k":null,"v":1}]', 'list[1].k');
+        AssertLookupRefused(Step, '"A"', '[{"k":["A"],"v":1}]', 'list[0].k');
+        AssertLookupRefused(Step, '"A"', '[{"k":"A"}]', 'a');
+        // An entry without the return property matters only to the value that finds it.
+        AssertLookup(Step, '"B"', '[{"k":"A"},{"k":"B","v":2}]', '{"r":2}');
+        Lib.Cleanup(Step."Playbook Code");
+    end;
+
+    [Test]
+    procedure Scenario_429_AC1_LookupDuplicates()
+    var
+        Step: Record "Playbook Step ori";
+    begin
+        AssertLookup(Step, '"A"', '[{"k":"A","v":"X"},{"k":"A","v":"X"}]', '{"r":"X"}');
+        AssertLookup(Step, '"A"', '[{"k":"A","v":{"p":1,"q":[1,2]}},{"k":"A","v":{"q":[1,2],"p":1}}]', '{"r":{"p":1,"q":[1,2]}}');
+        AssertLookupRefused(Step, '"A"', '[{"k":"A","v":"X"},{"k":"A","v":"Y"}]', 'a');
+        AssertLookupRefused(Step, '"A"', '[{"k":"A","v":10},{"k":"A","v":"10"}]', 'a');
+        AssertLookupRefused(Step, '"A"', '[{"k":"A","v":null},{"k":"A","v":""}]', 'a');
+        AssertLookupRefused(Step, '"A"', '[{"k":"A","v":[1,2]},{"k":"A","v":[2,1]}]', 'a');
+        AssertLookupRefused(Step, '"A"', '[{"k":"A","v":{"p":1}},{"k":"A","v":{"p":1,"q":2}}]', 'a');
+        AssertLookupRefused(Step, '"A"', '[{"k":"A","v":"X"},{"k":"A","v":"Y"},{"k":"A","v":"X"}]', 'a');
+        AssertLookupRefused(Step, '"A"', '[{"k":"A","v":"X"},{"k":"A"}]', 'a');
+        AssertLookup(Step, '"B"', '[{"k":"A","v":"X"},{"k":"A","v":"Y"},{"k":"B","v":"Z"}]', '{"r":"Z"}');
+        Lib.Cleanup(Step."Playbook Code");
+    end;
+
+    [Test]
+    procedure Scenario_429_AC1_ChainedDefaultAllowsNoMatch()
+    var
+        Step: Record "Playbook Step ori";
+        ListText: Text;
+    begin
+        ListText := '"list":[{"k":"A","v":"C62"},{"k":"E","v":""},{"k":"N","v":null}],"other":7}';
+        SetLookup(Step, 'a', 'list', 'k', 'v');
+        AddArgMapping(Step, 20000, 'unit', '@_row.r', "Transform Operation ori"::Default, 'H87', '');
+        AssertOutput(Step, '{"a":"Q",' + ListText, '{"r":null,"unit":"H87"}');
+        AssertOutput(Step, '{"a":null,' + ListText, '{"r":null,"unit":"H87"}');
+        AssertOutput(Step, '{' + ListText, '{"r":null,"unit":"H87"}');
+        AssertOutput(Step, '{"a":"Q","list":[]}', '{"r":null,"unit":"H87"}');
+        AssertOutput(Step, '{"a":"A",' + ListText, '{"r":"C62","unit":"C62"}');
+        // A matched blank or null is a match, and Default then replaces it as it always does.
+        AssertOutput(Step, '{"a":"E",' + ListText, '{"r":"","unit":"H87"}');
+        AssertOutput(Step, '{"a":"N",' + ListText, '{"r":null,"unit":"H87"}');
+        AssertExecuteRefused(Step, '{"a":"A"}', 'list');
+        AssertExecuteRefused(Step, '{"a":["A"],' + ListText, 'a');
+        AssertExecuteRefused(Step, '{"a":"A","list":[{"k":"A","v":1},{"k":"A","v":2}]}', 'a');
+        AssertExecuteRefused(Step, '{"a":"A","list":[{"k":"A"}]}', 'a');
+        // The fallback reference is judged as in any other Default.
+        SetArgument1(Step, 20000, '@_row.gone');
+        AssertExecuteRefused(Step, '{"a":"Q",' + ListText, '@_row.gone');
+        Lib.Cleanup(Step."Playbook Code");
+    end;
+
+    [Test]
+    procedure Scenario_429_AC1_OnlyALaterMatchingDefaultCounts()
+    var
+        Step: Record "Playbook Step ori";
+    begin
+        SetLookup(Step, 'a', 'list', 'k', 'v');
+        AddArgMapping(Step, 5000, 'early', '@_row.r', "Transform Operation ori"::Default, 'H87', '');
+        AssertExecuteRefused(Step, '{"a":"Q","list":[]}', 'a');
+        SetLookup(Step, 'a', 'list', 'k', 'v');
+        AddArgMapping(Step, 20000, 'unit', '@_row.r.code', "Transform Operation ori"::Default, 'H87', '');
+        AssertExecuteRefused(Step, '{"a":"Q","list":[]}', 'a');
+        SetLookup(Step, 'a', 'list', 'k', 'v');
+        AddArgMapping(Step, 20000, 'unit', 'r', "Transform Operation ori"::Default, 'H87', '');
+        AssertExecuteRefused(Step, '{"a":"Q","list":[]}', 'a');
+        SetLookup(Step, 'a', 'list', 'k', 'v');
+        AddArgMapping(Step, 20000, 'unit', '@_row.r', "Transform Operation ori"::Copy, '', '');
+        AssertExecuteRefused(Step, '{"a":"Q","list":[]}', 'a');
+        SetLookup(Step, 'a', 'list', 'k', 'v');
+        AddArgMapping(Step, 20000, 'r.unit', '@_row.r', "Transform Operation ori"::Default, 'H87', '');
+        AssertExecuteRefused(Step, '{"a":"Q","list":[]}', 'a');
+        Lib.Cleanup(Step."Playbook Code");
+    end;
+
+    [Test]
+    procedure Scenario_429_AC1_InvalidReferencesAreNotNoMatch()
+    var
+        Step: Record "Playbook Step ori";
+        Source: Text;
+        Sources: List of [Text];
+    begin
+        Sources.Add('a..b');
+        Sources.Add('a[x]');
+        Sources.Add('@_row.gone');
+        Sources.Add('@_nothing.a');
+        Sources.Add('@name');
+        Sources.Add('');
+        foreach Source in Sources do begin
+            SetLookup(Step, CopyStr(Source, 1, 250), 'list', 'k', 'v');
+            AddArgMapping(Step, 20000, 'unit', '@_row.r', "Transform Operation ori"::Default, 'H87', '');
+            AssertExecuteRefused(Step, '{"a":{"b":1},"list":[]}', Source);
+        end;
+        SetLookup(Step, 'a', 'list', 'k[0]', 'v');
+        AssertExecuteRefused(Step, '{"a":"A","list":[]}', 'a');
+        SetLookup(Step, 'a', 'list', 'k', '');
+        AssertExecuteRefused(Step, '{"a":"A","list":[]}', 'a');
+        Lib.Cleanup(Step."Playbook Code");
+    end;
+
+    [Test]
+    procedure Scenario_429_AC1_ThousandRowsIndexTheListOnce()
+    var
+        Step: Record "Playbook Step ori";
+        Counter: Codeunit "Transform Exec Tests ori";
+    begin
+        // Rule 4: one scan of the 1,000 entries for all 1,000 rows, counted in the real iterating runner.
+        BuildLookupPlaybook(Step);
+        BindSubscription(Counter);
+        AssertLookupRun(Step."Playbook Code", 'first');
+        Assert.AreEqual(1, Counter.GetIndexedLists(), 'One index for the whole step execution');
+        Assert.AreEqual(1000, Counter.GetIndexedEntries(), 'Every entry is read once');
+        // A later run with other list contents never sees the earlier index.
+        AssertLookupRun(Step."Playbook Code", 'second');
+        Assert.AreEqual(2, Counter.GetIndexedLists(), 'The second run indexes its own list');
+        UnbindSubscription(Counter);
+        Lib.Cleanup(Step."Playbook Code");
+        Commit();
+    end;
+
+    [Test]
+    procedure Scenario_429_AC1_InputListIsIndexedPerRow()
+    var
+        Step: Record "Playbook Step ori";
+        RowExecutor: Codeunit "Playbook Transform Exec ori";
+    begin
+        RowExecutor.KeepIndexesBetweenRows();
+        SetLookup(Step, 'a', 'list', 'k', 'v');
+        AssertRow(RowExecutor, Step, '{"a":"A","list":[{"k":"A","v":1}]}', '{"r":1}');
+        AssertRow(RowExecutor, Step, '{"a":"A","list":[{"k":"A","v":2}]}', '{"r":2}');
+        Lib.Cleanup(Step."Playbook Code");
+    end;
+
+    [Test]
+    procedure Scenario_429_AC1_EarlierTargetListIsIndexedPerRow()
+    var
+        Step: Record "Playbook Step ori";
+        RowExecutor: Codeunit "Playbook Transform Exec ori";
+    begin
+        RowExecutor.KeepIndexesBetweenRows();
+        SetLookup(Step, 'a', '@_row.copy', 'k', 'v');
+        AddArgMapping(Step, 5000, 'copy', 'list', "Transform Operation ori"::Copy, '', '');
+        AssertRow(RowExecutor, Step, '{"a":"A","list":[{"k":"A","v":3}]}', '{"copy":[{"k":"A","v":3}],"r":3}');
+        AssertRow(RowExecutor, Step, '{"a":"A","list":[{"k":"A","v":4}]}', '{"copy":[{"k":"A","v":4}],"r":4}');
+        Lib.Cleanup(Step."Playbook Code");
+    end;
+
+    [Test]
+    procedure Scenario_429_AC1_IterationListIsIndexedPerRow()
+    var
+        Step: Record "Playbook Step ori";
+        RowExecutor: Codeunit "Playbook Transform Exec ori";
+        Workspace: Codeunit "Playbook Workspace ori";
+        List: JsonToken;
+    begin
+        RowExecutor.KeepIndexesBetweenRows();
+        List.ReadFrom('[{"k":"A","v":5}]');
+        Workspace.SetToken('5.0.list', List.Clone());
+        List.ReadFrom('[{"k":"A","v":6}]');
+        Workspace.SetToken('5.1.list', List.Clone());
+        SetLookup(Step, 'a', '@5.@_iter.list', 'k', 'v');
+        Workspace.SetValue('_iter', '0');
+        AssertRow(RowExecutor, Step, '{"a":"A"}', '{"r":5}');
+        Workspace.SetValue('_iter', '1');
+        AssertRow(RowExecutor, Step, '{"a":"A"}', '{"r":6}');
+        Lib.Cleanup(Step."Playbook Code");
+    end;
+
+    [Test]
+    procedure Scenario_429_AC3_EveryValueSelectsExactlyItsRecords()
+    var
+        Step: Record "Playbook Step ori";
+        FilterValue: Text;
+        Samples: List of [Text];
+    begin
+        // The filter is applied by Data.Records.Get itself, against near misses of every value. Only a database that
+        // ignores case may add records, and only those that differ in nothing but case.
+        Samples := FilterSamples();
+        CreateReasonCodes(Samples);
+        foreach FilterValue in Samples do
+            AssertSelected(BuildFilter(Step, FilterValue), '|' + FilterValue + '|', FilterValue);
+        DeleteReasonCodes();
+        Lib.Cleanup(Step."Playbook Code");
+    end;
+
+    [Test]
+    procedure Scenario_429_AC3_FilterThroughEmbeddedReference()
+    var
+        Step: Record "Playbook Step ori";
+        StepLog: Record "Playbook Step Log ori";
+        Initial: JsonObject;
+        Rows: JsonArray;
+        Expected: List of [Text];
+        Samples: List of [Text];
+        InstanceId: Guid;
+        Index: Integer;
+    begin
+        Samples := FilterSamples();
+        CreateReasonCodes(Samples);
+        // Every other value is wanted, twice; the rest are near misses in the same table.
+        for Index := 1 to Samples.Count() do
+            if Index mod 2 = 1 then begin
+                Expected.Add(Samples.Get(Index));
+                AddFilterRow(Rows, Samples.Get(Index));
+                AddFilterRow(Rows, Samples.Get(Index));
+            end;
+        CreateTransform(Step);
+        Step."Next Step No. (Success)" := 30;
+        Step."Result Log Paths" := 'codes';
+        Step.SetRequestTemplate('{"unused":1}');
+        Step.Modify(true);
+        AddArgMapping(Step, 10000, 'codes', '@_initial.rows', "Transform Operation ori"::"Filter Text", 'v', '');
+        Lib.AddStep(Step."Playbook Code", 30, "Playbook Step Type ori"::Action, "Message Type ori"::"Data.Records.Get",
+            '{"tableName":"Reason Code","tableView":"WHERE(Code=FILTER(T429*),Description=FILTER(@10.codes))","take":500}', 0, '', 0);
+        Initial.Add('rows', Rows);
+        InstanceId := RunWith(Step."Playbook Code", Initial);
+        StepLog.SetRange("Instance ID", InstanceId);
+        StepLog.SetRange("Step No.", 30);
+        Assert.IsTrue(StepLog.FindFirst(), 'The reader ran');
+        AddCaseTwins(Expected);
+        AssertDescriptions(StepLog.GetResponseReceived(), Expected, 'Embedded filter');
+        DeleteReasonCodes();
+        Lib.Cleanup(Step."Playbook Code");
+        Commit();
+    end;
+
+    [Test]
+    procedure Scenario_429_AC3_LookupSeparatesCaseTwins()
+    var
+        FilterStep: Record "Playbook Step ori";
+        LookupStep: Record "Playbook Step ori";
+        Samples: List of [Text];
+        FilterValue: Text;
+        FilterText: Text;
+        Response: Text;
+    begin
+        // With or without case in the database, a Lookup in the records that were read finds the exact text.
+        Samples.Add('AB');
+        Samples.Add('ab');
+        Samples.Add('ÞÆÖ');
+        Samples.Add('þæö');
+        CreateReasonCodes(Samples);
+        foreach FilterValue in Samples do begin
+            FilterText := BuildFilter(FilterStep, FilterValue);
+            AssertSelected(FilterText, '|' + FilterValue + '|', FilterValue);
+            Response := ReadReasonCodes(FilterText);
+            SetLookup(LookupStep, 'a', 'read.result', 'fields.Description', 'primaryKey.Code');
+            AssertOutput(LookupStep, '{"a":"' + FilterValue + '","read":' + Response + '}', '{"r":"T429' + Format(Samples.IndexOf(FilterValue), 0, 9) + '"}');
+        end;
+        DeleteReasonCodes();
+        Lib.Cleanup(FilterStep."Playbook Code");
+        Lib.Cleanup(LookupStep."Playbook Code");
+    end;
+
+    [Test]
+    procedure Scenario_429_AC3_FilterLimits()
+    var
+        Step: Record "Playbook Step ori";
+        Samples: List of [Text];
+        FilterValue: Text;
+    begin
+        Samples.Add('T429 LAST');
+        Samples.Add('T429''LAST-LONGEST1');
+        CreateReasonCodes(Samples);
+        // 1,000 values of 18 characters, one with a quote: 40,000 characters in all, and 2,000 terms.
+        FilterValue := ManyValues(Step, 999, 18, 'T429''LAST-LONGEST1', true);
+        Assert.AreEqual(40000, StrLen(FilterValue), 'The largest filter');
+        AssertSelected(FilterValue, '|T429''LAST-LONGEST1|', 'Largest filter');
+        ManyValues(Step, 999, 18, 'T429''''LAST-LONGEST', false);
+        // 2,000 terms: two per value, three for a range, and two for a balancing term.
+        FilterValue := ManyValues(Step, 999, 6, 'T429 LAST', true);
+        AssertSelected(FilterValue, '|T429 LAST|', 'Most values');
+        ManyValues(Step, 1000, 6, 'T429 LAST', false);
+        ManyValues(Step, 999, 6, 'T429*', false);
+        ManyValues(Step, 998, 6, 'T429(', true);
+        ManyValues(Step, 999, 6, 'T429(', false);
+        DeleteReasonCodes();
+        Lib.Cleanup(Step."Playbook Code");
+    end;
+
+    [Test]
+    procedure Scenario_429_AC1_FilterTextFormAndRefusals()
+    var
+        Step: Record "Playbook Step ori";
+    begin
+        CreateTransform(Step);
+        SetSingleMapping(Step, "Transform Operation ori"::"Filter Text", 'v', '');
+        AssertOutput(Step, '{"a":[{"v":"A*"},{"v":"?"},{"v":"@b"}]}', '{"r":"''A*''..''A*''&??|''?''..''?''&?|''@b''..''@b''&??"}');
+        AssertOutput(Step, '{"a":[{"v":"A"},{"v":"B"},{"v":"A"},{"v":"a"},{"v":""}]}', '{"r":"''A''&?|''B''&?|''a''&?|''''"}');
+        AssertOutput(Step, '{"a":[{"v":"it''s"}]}', '{"r":"''it''''s''&????"}');
+        AssertOutput(Step, '{"a":[{"v":"A("},{"v":"B)"}]}', '{"r":"''A(''&??|''B)''&??"}');
+        AssertOutput(Step, '{"a":[{"v":"A("}]}', '{"r":"''A(''&??|''''&'')''"}');
+        AssertOutput(Step, '{"a":[{"v":")A"}]}', '{"r":"''''&''(''|'')A''&??"}');
+        AssertExecuteRefused(Step, '{"a":[]}', 'a');
+        AssertExecuteRefused(Step, '{"a":null}', 'a');
+        AssertExecuteRefused(Step, '{"a":"A"}', 'a');
+        AssertExecuteRefused(Step, '{}', 'a');
+        AssertExecuteRefused(Step, '{"a":[{"v":"A"},"B"]}', 'a[1].v');
+        AssertExecuteRefused(Step, '{"a":[{"v":"A"},{"x":"B"}]}', 'a[1].v');
+        AssertExecuteRefused(Step, '{"a":[{"v":"A"},{"v":null}]}', 'a[1].v');
+        AssertExecuteRefused(Step, '{"a":[{"v":5}]}', 'a[0].v');
+        AssertExecuteRefused(Step, '{"a":[{"v":true}]}', 'a[0].v');
+        AssertExecuteRefused(Step, '{"a":[{"v":["A"]}]}', 'a[0].v');
+        // Text that the database cannot tell from other text is refused, never widened.
+        AssertExecuteRefused(Step, '{"a":[{"v":"A"},{"v":"e\u0301"}]}', 'a[1].v');
+        AssertExecuteRefused(Step, '{"a":[{"v":"\uFF21"}]}', 'a[0].v');
+        AssertExecuteRefused(Step, '{"a":[{"v":"a\u200Bb"}]}', 'a[0].v');
+        SetSingleMapping(Step, "Transform Operation ori"::"Filter Text", '', '');
+        AssertExecuteRefused(Step, '{"a":[{"v":"A"}]}', 'a');
+        Lib.Cleanup(Step."Playbook Code");
+    end;
+
+    [Test]
+    procedure Scenario_429_AC4_RefusalsAreLocalized()
+    var
+        Step: Record "Playbook Step ori";
+        ErrorText: Text;
+    begin
+        SetLookup(Step, 'a', 'list', 'k', 'v');
+        ErrorText := AssertExecuteRefused(Step, '{"a":"Q7","list":[]}', 'a');
+        if GlobalLanguage() = 1039 then
+            Assert.AreEqual('Umbreytingarskref 10, markslóð r, röð 0, uppruni a: ekkert stak í list hefur k jafnt og "Q7". Bættu við síðari vörpun með aðgerðinni Sjálfgefið gildi sem les @_row.r til að leyfa þetta.', ErrorText, 'is-IS refusal')
+        else
+            Assert.AreEqual('Transform step 10, target r, row 0, source a: no entry in list has k equal to "Q7". Add a later Default mapping that reads @_row.r to allow this.', ErrorText, 'en-US refusal');
+        SetSingleMapping(Step, "Transform Operation ori"::"Filter Text", 'v', '');
+        ErrorText := AssertExecuteRefused(Step, '{"a":[]}', 'a');
+        if GlobalLanguage() = 1039 then
+            Assert.AreEqual('Umbreytingarskref 10, markslóð r, röð 0, uppruni a: listinn er tómur og tóm afmörkun myndi velja allar færslur.', ErrorText, 'is-IS refusal')
+        else
+            Assert.AreEqual('Transform step 10, target r, row 0, source a: the list is empty, and an empty filter would select all records.', ErrorText, 'en-US refusal');
+        Lib.Cleanup(Step."Playbook Code");
+    end;
+
+    [Test]
+    procedure Scenario_429_ExecutesWithViewerPermissionSet()
+    var
+        Step: Record "Playbook Step ori";
+        Playbook: Record "Playbook ori";
+        LowerPermissions: Codeunit "Library - Lower Permissions";
+    begin
+        SetLookup(Step, 'a', 'list', 'k', 'v');
+        AddArgMapping(Step, 20000, 'unit', '@_row.r', "Transform Operation ori"::Default, 'H87', '');
+        AddArgMapping(Step, 30000, 'filter', 'list', "Transform Operation ori"::"Filter Text", 'k', '');
+        LowerPermissions.SetExactPermissionSet('BIFROST PlaybVw ori');
+        AssertOutput(Step, '{"a":"Q","list":[{"k":"A","v":1}]}', '{"r":null,"unit":"H87","filter":"''A''&?"}');
+        // The set reads definitions only: a write proves that the lowered permissions are in force.
+        Playbook.Code := 'T429DENIED';
+        asserterror Playbook.Insert();
+        Assert.ExpectedErrorCode('DB:ClientInsertDenied');
+        LowerPermissions.SetOutsideO365Scope();
+        Lib.Cleanup(Step."Playbook Code");
+    end;
+
+    [Test]
+    procedure Scenario_429_ExportImportKeepsArgument3()
+    var
+        Step: Record "Playbook Step ori";
+        Mapping: Record "Playbook Transform ori";
+        Export: Codeunit "Table JSON Export ori";
+        Import: Codeunit "Table JSON Import ori";
+        Envelope: JsonObject;
+        EnvelopeText: Text;
+        PlaybookCode: Code[20];
+    begin
+        SetLookup(Step, 'a', 'list', 'k', 'v429');
+        AddArgMapping(Step, 20000, 'filter', 'list', "Transform Operation ori"::"Filter Text", 'k', '');
+        PlaybookCode := Step."Playbook Code";
+        Envelope := Export.ExportPlaybook(PlaybookCode);
+        Lib.Cleanup(PlaybookCode);
+        Import.ImportPlaybookFromUI(Envelope);
+        Mapping.Get(PlaybookCode, 10, 10000);
+        Assert.AreEqual(15, Mapping.Operation.AsInteger(), 'Lookup survives');
+        Assert.AreEqual('v429', Mapping."Argument 3", 'Argument 3 survives');
+        Mapping.Get(PlaybookCode, 10, 20000);
+        Assert.AreEqual(16, Mapping.Operation.AsInteger(), 'Filter Text survives');
+        Assert.AreEqual('', Mapping."Argument 3", 'Blank Argument 3 survives');
+        // A file from before the field existed has no such key: it imports, and the argument is blank.
+        Envelope.WriteTo(EnvelopeText);
+        Assert.IsTrue(EnvelopeText.Contains('Argument3'), 'The key is exported');
+        Lib.Cleanup(PlaybookCode);
+        Envelope.ReadFrom(EnvelopeText.Replace(',"Argument3":"v429"', '').Replace(',"Argument3":""', ''));
+        Envelope.WriteTo(EnvelopeText);
+        Assert.IsFalse(EnvelopeText.Contains('Argument3'), 'The older form has no such key');
+        Import.ImportPlaybookFromUI(Envelope);
+        Mapping.Get(PlaybookCode, 10, 10000);
+        Assert.AreEqual('k', Mapping."Argument 2", 'Other arguments are kept');
+        Assert.AreEqual('', Mapping."Argument 3", 'Older files leave the new argument blank');
+        Lib.Cleanup(PlaybookCode);
+    end;
+
+    [Test]
+    procedure Scenario_429_OtherOperationsIgnoreArgument3()
+    var
+        Step: Record "Playbook Step ori";
+        Mapping: Record "Playbook Transform ori";
+    begin
+        CreateTransform(Step);
+        SetSingleMapping(Step, "Transform Operation ori"::Add, '1', '');
+        Mapping.Get(Step."Playbook Code", Step."Step No.", 10000);
+        Mapping."Argument 3" := '@not..used';
+        Mapping.Modify(true);
+        AssertOutput(Step, '{"a":1}', '{"r":2.0}');
+        Lib.Cleanup(Step."Playbook Code");
+    end;
+
+    [Test]
+    procedure Scenario_429_CopyPlanRefusesLookupAndFilterText()
+    var
+        RecRef: RecordRef;
+        OperationField: FieldRef;
+        Operation: Integer;
+    begin
+        RecRef.Open(10035578);
+        OperationField := RecRef.Field(6);
+        for Operation := 15 to 16 do begin
+            asserterror OperationField.Validate(Enum::"Transform Operation ori".FromInteger(Operation));
+            Assert.ExpectedErrorCode('Dialog');
+        end;
+    end;
+
+    /// <summary>Lists indexed while this instance is bound.</summary>
+    /// <returns>Number of list scans.</returns>
+    internal procedure GetIndexedLists(): Integer
+    begin
+        exit(IndexedLists);
+    end;
+
+    /// <summary>Entries read by the last list scan.</summary>
+    /// <returns>Number of entries.</returns>
+    internal procedure GetIndexedEntries(): Integer
+    begin
+        exit(IndexedEntries);
+    end;
+
+    [EventSubscriber(ObjectType::Codeunit, Codeunit::"Playbook Transform Exec ori", OnAfterIndexLookupList, '', false, false)]
+    local procedure CountIndexedList(EntryCount: Integer)
+    begin
+        IndexedLists += 1;
+        IndexedEntries := EntryCount;
+    end;
+
+    local procedure SetLookup(var Step: Record "Playbook Step ori"; Source: Text[250]; ListPath: Text[250]; MatchProperty: Text[250]; ReturnProperty: Text[250])
+    var
+        Mapping: Record "Playbook Transform ori";
+    begin
+        if Step."Playbook Code" = '' then
+            CreateTransform(Step);
+        Mapping.SetRange("Playbook Code", Step."Playbook Code");
+        Mapping.DeleteAll(true);
+        AddArgMapping(Step, 10000, 'r', Source, "Transform Operation ori"::Lookup, ListPath, MatchProperty);
+        Mapping.Get(Step."Playbook Code", Step."Step No.", 10000);
+        Mapping."Argument 3" := ReturnProperty;
+        Mapping.Modify(true);
+    end;
+
+    local procedure SetArgument1(Step: Record "Playbook Step ori"; LineNo: Integer; Argument1: Text[250])
+    var
+        Mapping: Record "Playbook Transform ori";
+    begin
+        Mapping.Get(Step."Playbook Code", Step."Step No.", LineNo);
+        Mapping."Argument 1" := Argument1;
+        Mapping.Modify(true);
+    end;
+
+    local procedure AssertLookup(var Step: Record "Playbook Step ori"; ValueText: Text; ListText: Text; Expected: Text)
+    begin
+        SetLookup(Step, 'a', 'list', 'k', 'v');
+        AssertOutput(Step, '{"a":' + ValueText + ',"list":' + ListText + '}', Expected);
+    end;
+
+    local procedure AssertMatch(var Step: Record "Playbook Step ori"; ValueText: Text; KeyText: Text)
+    begin
+        AssertLookup(Step, ValueText, '[{"k":"other","v":"no"},{"k":' + KeyText + ',"v":"yes"}]', '{"r":"yes"}');
+        AssertLookup(Step, KeyText, '[{"k":"other","v":"no"},{"k":' + ValueText + ',"v":"yes"}]', '{"r":"yes"}');
+    end;
+
+    local procedure AssertNoMatch(var Step: Record "Playbook Step ori"; ValueText: Text; KeyText: Text)
+    begin
+        AssertLookupRefused(Step, ValueText, '[{"k":' + KeyText + ',"v":"yes"}]', 'a');
+        AssertLookupRefused(Step, KeyText, '[{"k":' + ValueText + ',"v":"yes"}]', 'a');
+    end;
+
+    local procedure AssertLookupRefused(var Step: Record "Playbook Step ori"; ValueText: Text; ListText: Text; SourcePath: Text): Text
+    begin
+        SetLookup(Step, 'a', 'list', 'k', 'v');
+        exit(AssertExecuteRefused(Step, '{"a":' + ValueText + ',"list":' + ListText + '}', SourcePath));
+    end;
+
+    local procedure AssertExecuteRefused(Step: Record "Playbook Step ori"; InputText: Text; SourcePath: Text) ErrorText: Text
+    var
+        Input: JsonObject;
+        Response: Text;
+    begin
+        Input.ReadFrom(InputText);
+        Assert.IsFalse(Executor.Execute(Step, Input, Response, ErrorText), 'Must refuse ' + InputText + ': ' + Response);
+        Assert.AreEqual('', Response, 'No partial output');
+        Assert.IsTrue(ErrorText.Contains(' 10,'), 'Step named: ' + ErrorText);
+        Assert.IsTrue(ErrorText.Contains(' ' + SourcePath + ': '), 'Source ' + SourcePath + ' named: ' + ErrorText);
+    end;
+
+    local procedure AssertRow(var RowExecutor: Codeunit "Playbook Transform Exec ori"; Step: Record "Playbook Step ori"; InputText: Text; Expected: Text)
+    var
+        Input: JsonObject;
+        Response: Text;
+        ErrorText: Text;
+    begin
+        Input.ReadFrom(InputText);
+        Assert.IsTrue(RowExecutor.Execute(Step, Input, Response, ErrorText), ErrorText);
+        Assert.AreEqual(Expected, Response, InputText);
+    end;
+
+    local procedure BuildLookupPlaybook(var Step: Record "Playbook Step ori")
+    var
+        First: Record "Playbook Step ori";
+        Mapping: Record "Playbook Transform ori";
+    begin
+        CreateTransform(First);
+        First."Next Step No. (Success)" := 20;
+        First."Result Log Paths" := 'units';
+        First.Modify(true);
+        AddMapping(First, 10000, 'result', '@_initial.rows', "Transform Operation ori"::Copy);
+        AddMapping(First, 20000, 'units', '@_initial.units', "Transform Operation ori"::Copy);
+        Step.Init();
+        Step."Playbook Code" := First."Playbook Code";
+        Step."Step No." := 20;
+        Step."Step Kind" := Step."Step Kind"::Transform;
+        Step."Iterate Source Step No." := 10;
+        Step."Iterate Array Path" := 'result';
+        Step."Stop On Item Error" := true;
+        Step.Insert(true);
+        AddArgMapping(Step, 10000, 'unit', 'u', "Transform Operation ori"::Lookup, '@10.units', 'code');
+        Mapping.Get(Step."Playbook Code", 20, 10000);
+        Mapping."Argument 3" := 'std';
+        Mapping.Modify(true);
+    end;
+
+    local procedure AssertLookupRun(PlaybookCode: Code[20]; Prefix: Text)
+    var
+        Workspace: Codeunit "Playbook Workspace ori";
+        Initial: JsonObject;
+        Entry: JsonObject;
+        Rows: JsonArray;
+        Units: JsonArray;
+        Token: JsonToken;
+        Index: Integer;
+    begin
+        for Index := 1 to 1000 do begin
+            Clear(Entry);
+            Entry.Add('u', 'U' + Format(1001 - Index, 0, 9));
+            Rows.Add(Entry);
+            Clear(Entry);
+            Entry.Add('code', 'U' + Format(Index, 0, 9));
+            Entry.Add('std', Prefix + Format(Index, 0, 9));
+            Units.Add(Entry);
+        end;
+        Initial.Add('rows', Rows);
+        Initial.Add('units', Units);
+        RunWith(PlaybookCode, Initial);
+        Assert.IsTrue(Workspace.GetToken('20.result', Token), 'Rows');
+        Rows := Token.AsArray();
+        Assert.AreEqual(1000, Rows.Count(), 'All rows are looked up');
+        for Index := 1 to 1000 do begin
+            Rows.Get(Index - 1, Token);
+            Token.AsObject().Get('unit', Token);
+            Assert.AreEqual(Prefix + Format(1001 - Index, 0, 9), Token.AsValue().AsText(), 'Row ' + Format(Index));
+        end;
+    end;
+
+    local procedure RunWith(PlaybookCode: Code[20]; Initial: JsonObject) InstanceId: Guid
+    var
+        Instance: Record "Playbook Instance ori";
+        StepLog: Record "Playbook Step Log ori";
+        Runner: Codeunit "Playbook Runner ori";
+        InitialRequest: BigText;
+        Response: BigText;
+        InitialText: Text;
+    begin
+        Initial.WriteTo(InitialText);
+        InitialRequest.AddText(InitialText);
+        Commit();
+        Runner.Run(PlaybookCode, InitialRequest, Response, InstanceId);
+        Instance.Get(InstanceId);
+        StepLog.SetRange("Instance ID", InstanceId);
+        StepLog.SetRange(Status, StepLog.Status::Failed);
+        if StepLog.FindFirst() then;
+        Assert.AreEqual(Instance.Status::Completed, Instance.Status, 'Run status: ' + StepLog."Error Text");
+    end;
+
+    // Values with a meaning in a filter, each together with values that a wrongly read filter would also select.
+    local procedure FilterSamples() Samples: List of [Text]
+    begin
+        AddSamples(Samples, 'a|b;a;b;a&b;ab;aXb;a(b;a)b;(a);(a;a);(;);();)(;((a;a))');
+        AddSamples(Samples, 'a,b;a*b;*;a*;*b;a?b;?;??;a..b;..;a..;..b;a.b;aa;c');
+        AddSamples(Samples, '@ab;AB;a@b;@;@10.codes;<ab;>ab;<>ab;<>;=ab;<=ab;a=b;x,y=FILTER(z);),Code=FILTER(*');
+        AddSamples(Samples, 'a"b;"ab";a\b;a\\b;a%1b;%1;a[b]c;a_b;a-b;a#b;a|b&(c*..@d;0;10;1..5');
+        AddSamples(Samples, 'ÁÉÍÓÚÝÞÆÖÐ;áéíóúýþæöð;AEIOUYTHAEOD;þ;Þ;th;æ;ae;ð;d;ö;o;á;a´;ß;ss');
+        AddSamples(Samples, ' lead;lead;in ner;inner;in  ner;tail;tail ;Smiþ;Smith;TH;fi;ﬁ;œ;oe');
+        Samples.Add('');
+        Samples.Add('''');
+        Samples.Add('''''');
+        Samples.Add('a''b');
+        Samples.Add('a''''b');
+        Samples.Add('''ab''');
+        Samples.Add('a''|''b');
+        Samples.Add('a;b');
+    end;
+
+    local procedure AddSamples(var Samples: List of [Text]; SampleText: Text)
+    var
+        Sample: Text;
+    begin
+        foreach Sample in SampleText.Split(';') do
+            if not Samples.Contains(Sample) then
+                Samples.Add(Sample);
+    end;
+
+    local procedure CreateReasonCodes(Samples: List of [Text])
+    var
+        ReasonCode: Record "Reason Code";
+        Index: Integer;
+    begin
+        DeleteReasonCodes();
+        for Index := 1 to Samples.Count() do begin
+            ReasonCode.Init();
+            ReasonCode.Code := CopyStr('T429' + Format(Index, 0, 9), 1, MaxStrLen(ReasonCode.Code));
+            ReasonCode.Description := CopyStr(Samples.Get(Index), 1, MaxStrLen(ReasonCode.Description));
+            ReasonCode.Insert(false);
+        end;
+    end;
+
+    local procedure DeleteReasonCodes()
+    var
+        ReasonCode: Record "Reason Code";
+    begin
+        ReasonCode.SetFilter(Code, 'T429*');
+        ReasonCode.DeleteAll(false);
+    end;
+
+    local procedure AddFilterRow(var Rows: JsonArray; FilterValue: Text)
+    var
+        Row: JsonObject;
+    begin
+        Row.Add('v', FilterValue);
+        Rows.Add(Row);
+    end;
+
+    local procedure BuildFilter(var Step: Record "Playbook Step ori"; FilterValue: Text): Text
+    var
+        Rows: JsonArray;
+    begin
+        AddFilterRow(Rows, FilterValue);
+        exit(ExecuteFilter(Step, Rows, true));
+    end;
+
+    local procedure ExecuteFilter(var Step: Record "Playbook Step ori"; Rows: JsonArray; ExpectSuccess: Boolean): Text
+    var
+        Input: JsonObject;
+        Output: JsonObject;
+        Token: JsonToken;
+        Response: Text;
+        ErrorText: Text;
+    begin
+        if Step."Playbook Code" = '' then begin
+            CreateTransform(Step);
+            AddArgMapping(Step, 10000, 'r', 'a', "Transform Operation ori"::"Filter Text", 'v', '');
+        end;
+        Input.Add('a', Rows);
+        Assert.AreEqual(ExpectSuccess, Executor.Execute(Step, Input, Response, ErrorText), 'Filter Text outcome ' + ErrorText);
+        if not ExpectSuccess then begin
+            Assert.AreEqual('', Response, 'No partial filter');
+            Assert.IsTrue(ErrorText.Contains(' 40000 ') and ErrorText.Contains(' 2000 '), 'The limits are named: ' + ErrorText);
+            exit('');
+        end;
+        Output.ReadFrom(Response);
+        Output.Get('r', Token);
+        exit(Token.AsValue().AsText());
+    end;
+
+    local procedure ManyValues(var Step: Record "Playbook Step ori"; ValueCount: Integer; ValueLength: Integer; LastValue: Text; ExpectSuccess: Boolean): Text
+    var
+        Rows: JsonArray;
+        Index: Integer;
+    begin
+        for Index := 1 to ValueCount do
+            AddFilterRow(Rows, PadStr('N' + Format(Index, 0, 9), ValueLength, '-'));
+        AddFilterRow(Rows, LastValue);
+        exit(ExecuteFilter(Step, Rows, ExpectSuccess));
+    end;
+
+    // Wanted is the value between bars, or empty when no record may be selected.
+    local procedure AssertSelected(FilterText: Text; Wanted: Text; Context: Text)
+    var
+        Expected: List of [Text];
+    begin
+        if Wanted <> '' then
+            Expected.Add(CopyStr(Wanted, 2, StrLen(Wanted) - 2));
+        AddCaseTwins(Expected);
+        AssertDescriptions(ReadReasonCodes(FilterText), Expected, Context);
+    end;
+
+    local procedure ReadReasonCodes(FilterText: Text) Response: Text
+    var
+        TempArgument: Record "Message Argument ori" temporary;
+        DispatchHelper: Codeunit "Orch Dispatch Helper ori";
+        Request: JsonObject;
+    begin
+        Request.Add('tableName', 'Reason Code');
+        Request.Add('tableView', 'WHERE(Code=FILTER(T429*),Description=FILTER(' + FilterText + '))');
+        Request.Add('take', 500);
+        TempArgument.Insert();
+        TempArgument.SetRequestJson(Request);
+        DispatchHelper.Execute("Message Type ori"::"Data.Records.Get", TempArgument);
+        TempArgument.GetResponseJson().WriteTo(Response);
+    end;
+
+    // Where the database takes ab and AB as equal, no filter separates them: the case twins are expected as well.
+    local procedure AddCaseTwins(var Expected: List of [Text])
+    var
+        ReasonCode: Record "Reason Code";
+        Wanted: List of [Text];
+        FilterValue: Text;
+    begin
+        if not DatabaseIgnoresCase() then
+            exit;
+        foreach FilterValue in Expected do
+            Wanted.Add(UpperCase(FilterValue));
+        ReasonCode.SetFilter(Code, 'T429*');
+        if ReasonCode.FindSet() then
+            repeat
+                if Wanted.Contains(UpperCase(ReasonCode.Description)) and not Expected.Contains(ReasonCode.Description) then
+                    Expected.Add(ReasonCode.Description);
+            until ReasonCode.Next() = 0;
+    end;
+
+    // Asks the database with a plain SetRange, not with the filter under test.
+    local procedure DatabaseIgnoresCase(): Boolean
+    var
+        ReasonCode: Record "Reason Code";
+        IgnoresCase: Boolean;
+    begin
+        ReasonCode.Code := 'C429PROBE';
+        ReasonCode.Description := 'c429 probe';
+        ReasonCode.Insert(false);
+        ReasonCode.SetRange(Code, 'C429PROBE');
+        ReasonCode.SetRange(Description, 'C429 PROBE');
+        IgnoresCase := not ReasonCode.IsEmpty();
+        ReasonCode.SetRange(Description);
+        ReasonCode.DeleteAll(false);
+        exit(IgnoresCase);
+    end;
+
+    local procedure AssertDescriptions(ResponseText: Text; Expected: List of [Text]; Context: Text)
+    var
+        Response: JsonObject;
+        Token: JsonToken;
+        Row: JsonToken;
+        Selected: List of [Text];
+        Description: Text;
+        Problems: TextBuilder;
+    begin
+        Response.ReadFrom(ResponseText);
+        Assert.IsTrue(Response.Get('result', Token), Context + ': ' + CopyStr(ResponseText, 1, 300));
+        foreach Row in Token.AsArray() do begin
+            Description := '';
+            if Row.SelectToken('$.fields.Description', Token) then
+                Description := Token.AsValue().AsText();
+            Selected.Add(Description);
+            if not Expected.Contains(Description) then
+                Problems.Append(' +[' + Description + ']');
+        end;
+        foreach Description in Expected do
+            if not Selected.Contains(Description) then
+                Problems.Append(' -[' + Description + ']');
+        Assert.AreEqual('', Problems.ToText(), 'Records for [' + Context + ']');
+        Assert.AreEqual(Expected.Count(), Selected.Count(), 'Number of records for [' + Context + ']');
     end;
 }

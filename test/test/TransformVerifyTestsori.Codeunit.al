@@ -80,7 +80,7 @@ codeunit 96469 "Transform Verify Tests ori"
         Verify.GetFindings(PlaybookCode, Findings);
         Assert.IsTrue(FindFinding(Findings, 'TransformMessageType', Finding), 'Expected TransformMessageType');
         Finding.AsObject().Get('nextStep', NextStepToken);
-        Assert.IsTrue(NextStepToken.AsValue().AsText().Contains('step 10'), 'The next step must name the step to clear');
+        Assert.IsTrue(NextStepToken.AsValue().AsText().Contains('step 10') or NextStepToken.AsValue().AsText().Contains('skrefi 10'), 'The next step must name the step to clear');
 
         Step.Validate("Step Kind", Step."Step Kind"::Transform);
         Step.Modify(true);
@@ -490,6 +490,47 @@ codeunit 96469 "Transform Verify Tests ori"
         Cultures.Cancel().Invoke();
     end;
 
+    /// <summary>Story #429 + #445 integration: all four operations execute and verify in one step.</summary>
+    [Test]
+    procedure Scenario_429_AC1_LookupFilterAndFormatsShareStep()
+    var
+        Step: Record "Playbook Step ori";
+        Executor: Codeunit "Playbook Transform Exec ori";
+        Input: JsonObject;
+        Output: JsonObject;
+        Answer: JsonObject;
+        Token: JsonToken;
+        Samples: JsonToken;
+        Response: Text;
+        ErrorText: Text;
+    begin
+        // Fixed synthetic values, independent of session language and WorkDate.
+        NewStep(Step);
+        Step.SetRequestTemplate('{"key":"A","list":[{"k":"A","v":12.5}],"date":"2026-02-28"}');
+        Step.Modify(true);
+        AddLookup(Step, 10000, 'key', 'list', 'k', 'v');
+        AddOperands(Step, 20000, 'filter', 'list', "Transform Operation ori"::"Filter Text", 'k', '');
+        AddOperands(Step, 30000, 'numberText', '@_row.r', "Transform Operation ori"::"Format Number", '0.00', '');
+        AddOperands(Step, 40000, 'dateText', 'date', "Transform Operation ori"::"Format Date", 'dd.MM.yyyy', '');
+
+        Answer := RunVerify(Step."Playbook Code");
+        Assert.AreEqual('0', JsonText(Answer, 'errorCount'), 'All four operations verify together, including Argument 3');
+        Assert.IsTrue(Answer.Get('formatSamples', Samples), 'Format samples remain available');
+        Assert.AreEqual(2, Samples.AsArray().Count(), 'Both format lines have samples');
+        Input.ReadFrom('{"key":"A","list":[{"k":"A","v":12.5}],"date":"2026-02-28"}');
+        Assert.IsTrue(Executor.Execute(Step, Input, Response, ErrorText), ErrorText);
+        Output.ReadFrom(Response);
+        Output.Get('r', Token);
+        Assert.AreEqual(12.5, Token.AsValue().AsDecimal(), 'Lookup preserves the numeric token');
+        Output.Get('filter', Token);
+        Assert.AreEqual('''A''&?', Token.AsValue().AsText(), 'Filter Text preserves its literal selection');
+        Output.Get('numberText', Token);
+        Assert.AreEqual('12.50', Token.AsValue().AsText(), 'Format Number consumes the Lookup result');
+        Output.Get('dateText', Token);
+        Assert.AreEqual('28.02.2026', Token.AsValue().AsText(), 'Format Date preserves its format');
+        Lib.Cleanup(Step."Playbook Code");
+    end;
+
     local procedure RunVerify(PlaybookCode: Code[20]) Answer: JsonObject
     var
         TempArgument: Record "Message Argument ori" temporary;
@@ -586,5 +627,140 @@ codeunit 96469 "Transform Verify Tests ori"
         else
             Assert.IsTrue(Text.Contains('"' + Expected + '"'), Expected + ' in ' + Text);
         Lib.Cleanup(Step."Playbook Code");
+    end;
+
+    [Test]
+    procedure Scenario_429_VerifyChecksLookup()
+    begin
+        // Story #429, rule 5 | Time: independent of Today/WorkDate
+        AssertLookupFindings('a', 'list', 'v', 'v', '');
+        AssertLookupFindings('a', 'ref', 'fields.Code', 'fields.Std', '');
+        AssertLookupFindings('', 'list', 'v', 'v', 'TransformSourceUnknown');
+        AssertLookupFindings('gone', 'list', 'v', 'v', 'TransformSourceUnknown');
+        AssertLookupFindings('@_row.later', 'list', 'v', 'v', 'TransformSourceUnknown');
+        AssertLookupFindings('@_bad.x', 'list', 'v', 'v', 'TransformSourceUnknown');
+        AssertLookupFindings('a[x]', 'list', 'v', 'v', 'TransformSourceUnknown');
+        AssertLookupFindings('a', '', 'v', 'v', 'TransformArgumentMissing');
+        AssertLookupFindings('a', '[{"v":1}]', 'v', 'v', 'TransformNotAList');
+        AssertLookupFindings('a', 'a', 'v', 'v', 'TransformNotAList');
+        AssertLookupFindings('a', '@_who', 'v', 'v', 'TransformNotAList');
+        AssertLookupFindings('a', '@_row.later', 'v', 'v', 'TransformSourceUnknown');
+        AssertLookupFindings('a', 'list', '', 'v', 'TransformArgumentMissing');
+        AssertLookupFindings('a', 'list', 'v', '', 'TransformArgumentMissing');
+        AssertLookupFindings('a', 'list', 'v..x', 'v', 'TransformArgumentInvalid');
+        AssertLookupFindings('a', 'list', 'v', '@v', 'TransformArgumentInvalid');
+        AssertLookupFindings('a', 'list', 'v', 'v[0]', 'TransformArgumentInvalid');
+    end;
+
+    [Test]
+    procedure Scenario_429_VerifyChecksFilterText()
+    begin
+        AssertOperands("Transform Operation ori"::"Filter Text", 'list', 'v', '', '');
+        AssertOperands("Transform Operation ori"::"Filter Text", 'ref', 'fields.Code', '', '');
+        AssertOperands("Transform Operation ori"::"Filter Text", '', 'v', '', 'TransformArgumentMissing');
+        AssertOperands("Transform Operation ori"::"Filter Text", 'list', '', '', 'TransformArgumentMissing');
+        AssertOperands("Transform Operation ori"::"Filter Text", 'list', 'v[0]', '', 'TransformArgumentInvalid');
+        AssertOperands("Transform Operation ori"::"Filter Text", 'a', 'v', '', 'TransformNotAList');
+        AssertOperands("Transform Operation ori"::"Filter Text", '["A"]', 'v', '', 'TransformSourceUnknown');
+        AssertOperands("Transform Operation ori"::"Filter Text", 'gone', 'v', '', 'TransformSourceUnknown');
+        AssertOperands("Transform Operation ori"::"Filter Text", '@_row.later', 'v', '', 'TransformSourceUnknown');
+    end;
+
+    [Test]
+    procedure Scenario_429_VerifyDefaultAfterLookup()
+    var
+        Step: Record "Playbook Step ori";
+    begin
+        // An absent row value is legitimate only when a later Default reads the target.
+        NewStep(Step);
+        AddLookup(Step, 10000, 'gone', 'list', 'v', 'v');
+        AddOperands(Step, 20000, 'unit', '@_row.r', "Transform Operation ori"::Default, 'H87', '');
+        AssertStepFindings(Step, '');
+        NewStep(Step);
+        AddLookup(Step, 10000, 'a', 'list', 'v', 'v');
+        AddOperands(Step, 5000, 'unit', '@_row.r', "Transform Operation ori"::Default, 'H87', '');
+        AssertStepFindings(Step, 'TransformSourceUnknown');
+        NewStep(Step);
+        AddLookup(Step, 10000, 'a', 'list', 'v', 'v');
+        AddOperands(Step, 20000, 'r.unit', '@_row.r', "Transform Operation ori"::Default, 'H87', '');
+        AssertStepFindings(Step, 'TransformTargetOverlap');
+        NewStep(Step);
+        AddLookup(Step, 10000, 'a', 'list', 'v', 'v');
+        AddOperands(Step, 20000, 'unit', '@_row.r', "Transform Operation ori"::Default, '@_row.none', '');
+        AssertStepFindings(Step, 'TransformSourceUnknown');
+    end;
+
+    [Test]
+    procedure Scenario_429_VerifyProducerShapes()
+    var
+        Step: Record "Playbook Step ori";
+    begin
+        // Lookup returns any JSON type; Filter Text returns text, which has no children and is no list.
+        NewStep(Step);
+        AddLookup(Step, 10000, 'a', 'list', 'v', 'v');
+        AddOperands(Step, 20000, 'child', '@_row.r.code', "Transform Operation ori"::Copy, '', '');
+        AddOperands(Step, 30000, 'size', '@_row.r', "Transform Operation ori"::Count, '', '');
+        AssertStepFindings(Step, '');
+        NewStep(Step);
+        AddOperands(Step, 10000, 'r', 'list', "Transform Operation ori"::"Filter Text", 'v', '');
+        AddOperands(Step, 20000, 'copy', '@_row.r', "Transform Operation ori"::Copy, '', '');
+        AssertStepFindings(Step, '');
+        NewStep(Step);
+        AddOperands(Step, 10000, 'r', 'list', "Transform Operation ori"::"Filter Text", 'v', '');
+        AddOperands(Step, 30000, 'child', '@_row.r.code', "Transform Operation ori"::Copy, '', '');
+        AssertStepFindings(Step, 'TransformSourceUnknown');
+        NewStep(Step);
+        AddOperands(Step, 10000, 'r', 'list', "Transform Operation ori"::"Filter Text", 'v', '');
+        AddOperands(Step, 20000, 'size', '@_row.r', "Transform Operation ori"::Count, '', '');
+        AssertStepFindings(Step, 'TransformNotAList');
+    end;
+
+    [Test]
+    procedure Scenario_429_VerifyFindingIsLocalized()
+    var
+        Step: Record "Playbook Step ori";
+        TransformVerify: Codeunit "Playbook Transform Verify ori";
+        Findings: JsonArray;
+        FindingsText: Text;
+    begin
+        NewStep(Step);
+        AddLookup(Step, 10000, 'a', 'list', 'v', '');
+        TransformVerify.CheckStep(Step, Findings);
+        Findings.WriteTo(FindingsText);
+        if GlobalLanguage() = 1039 then
+            Assert.IsTrue(FindingsText.Contains('uppfletting þarf eigindið sem skila á í viðfangi 3.') and FindingsText.Contains('Leiðréttu reitavarpanir'), 'is-IS finding and next step: ' + FindingsText)
+        else
+            Assert.IsTrue(FindingsText.Contains('Lookup needs the property to return in Argument 3.') and FindingsText.Contains('Correct the Transform field mappings'), 'en-US finding and next step: ' + FindingsText);
+    end;
+
+    [Test]
+    procedure Scenario_429_PageEditsArgument3()
+    var
+        Transforms: TestPage "Playbook Transforms ori";
+    begin
+        Transforms.OpenNew();
+        Transforms.Operation.SetValue("Transform Operation ori"::Lookup);
+        Transforms."Argument 3".SetValue('fields.Code');
+        Assert.AreEqual('fields.Code', Transforms."Argument 3".Value(), 'Argument 3 is editable');
+    end;
+
+    local procedure AssertLookupFindings(Source: Text[250]; ListPath: Text[250]; MatchProperty: Text[250]; ReturnProperty: Text[250]; Expected: Text)
+    var
+        Step: Record "Playbook Step ori";
+    begin
+        NewStep(Step);
+        AddLookup(Step, 10000, Source, ListPath, MatchProperty, ReturnProperty);
+        AddOperands(Step, 20000, 'later', 'a', "Transform Operation ori"::Copy, '', '');
+        AssertStepFindings(Step, Expected);
+    end;
+
+    local procedure AddLookup(Step: Record "Playbook Step ori"; LineNo: Integer; Source: Text[250]; ListPath: Text[250]; MatchProperty: Text[250]; ReturnProperty: Text[250])
+    var
+        Mapping: Record "Playbook Transform ori";
+    begin
+        AddOperands(Step, LineNo, 'r', Source, "Transform Operation ori"::Lookup, ListPath, MatchProperty);
+        Mapping.Get(Step."Playbook Code", Step."Step No.", LineNo);
+        Mapping."Argument 3" := ReturnProperty;
+        Mapping.Modify(true);
     end;
 }
