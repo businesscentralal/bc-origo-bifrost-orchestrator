@@ -2,6 +2,7 @@ namespace Origo.Bifrost.Orchestrator;
 
 using Microsoft.Finance.GeneralLedger.Preview;
 using Origo.Bifrost;
+using System.Reflection;
 using System.Threading;
 
 /// <summary>Listens to Foundation's event and starts the playbooks of the matching lines.</summary>
@@ -19,8 +20,18 @@ codeunit 10035503 "Playbook Event Listener ori"
 
     var
         CategoryTok: Label 'Bifrost Orchestrator events', Locked = true;
-        SkippedTok: Label 'A playbook event line did not start: %1', Locked = true;
+        SkippedTok: Label 'A playbook event line did not run or did not complete: %1', Locked = true;
         DescriptionTok: Label '%1: %2', Locked = true;
+        NoAnswerErr: Label 'The check %1 (%2) could not be done, so the action was stopped. Reason: %3', Comment = '%1 = line code, %2 = line description, %3 = reason|is-IS=Ekki tókst að framkvæma athugunina %1 (%2) og því var aðgerðin stöðvuð. Ástæða: %3';
+        NoAnswerShortErr: Label 'The check %1 could not be done, so the action was stopped. Reason: %2', Comment = '%1 = line code, %2 = reason|is-IS=Ekki tókst að framkvæma athugunina %1 og því var aðgerðin stöðvuð. Ástæða: %2';
+        PlaybookMissingErr: Label 'The playbook %1 does not exist.', Comment = '%1 = playbook code|is-IS=Keðjan %1 er ekki til.';
+        NoActiveStepErr: Label 'The playbook %1 has no active step.', Comment = '%1 = playbook code|is-IS=Keðjan %1 er ekki með neitt virkt skref.';
+        SamePlaybookErr: Label 'The playbook %1 is already running and caused this event itself.', Comment = '%1 = playbook code|is-IS=Keðjan %1 er þegar í keyrslu og olli þessum atburði sjálf.';
+        DepthErr: Label 'The event was caused by a chain of %1 playbooks, and a chain cannot be longer.', Comment = '%1 = number of playbooks|is-IS=Atburðurinn varð vegna raðar af %1 keðjum sem ræstu hver aðra og röðin getur ekki orðið lengri.';
+        OpenChangeErr: Label 'There is a change that is not saved yet.', Comment = 'is-IS=Til er breyting sem hefur ekki verið vistuð enn.';
+        NotAtOnceErr: Label 'The event cannot run a playbook at once here.', Comment = 'is-IS=Atburðurinn getur ekki keyrt keðju strax hér.';
+        NotCompletedErr: Label 'The run of the playbook %1 did not finish. Its status is %2.', Comment = '%1 = playbook code, %2 = status|is-IS=Keyrslu keðjunnar %1 lauk ekki. Staða hennar er %2.';
+        NoResultErr: Label 'The playbook %1 gave no result.', Comment = '%1 = playbook code|is-IS=Keðjan %1 gaf enga niðurstöðu.';
         ProbeReachedTok: Label 'ORI-ORC-EVT-PROBE', Locked = true;
 
     [EventSubscriber(ObjectType::Codeunit, Codeunit::"Bifrost Events ori", OnBifrostEvent, '', false, false)]
@@ -30,8 +41,10 @@ codeunit 10035503 "Playbook Event Listener ori"
         TempLine: Record "Playbook Event ori" temporary;
         SyncLines: List of [Code[20]];
         AsyncLines: List of [Code[20]];
+        LimitLines: List of [Code[20]];
         Requests: Dictionary of [Code[20], Text];
-        SyncErrors: List of [Text];
+        StopTexts: Dictionary of [Code[20], Text];
+        SyncErrors: Dictionary of [Code[20], Text];
         LineCode: Code[20];
     begin
         if IsPostingPreview() then
@@ -49,20 +62,29 @@ codeunit 10035503 "Playbook Event Listener ori"
         // Everything that only reads is done for all lines before anything is written or run.
         if TempLine.FindSet() then
             repeat
-                Prepare(TempLine, MainRecord, Values, SyncLines, AsyncLines, Requests);
+                if TempLine."Run Mode" = TempLine."Run Mode"::Sync then
+                    PrepareSync(TempLine, MainRecord, Values, SyncLines, AsyncLines, LimitLines, Requests, StopTexts, SyncErrors)
+                else
+                    PrepareAsync(TempLine, MainRecord, Values, AsyncLines, LimitLines, Requests);
             until TempLine.Next() = 0;
 
-        foreach LineCode in SyncLines do begin
-            TempLine.Get(LineCode);
-            RunSync(TempLine, Requests.Get(LineCode), SyncErrors);
+        if SyncLines.Count() > 0 then begin
+            RunSyncLines(TempLine, SyncLines, Requests, StopTexts, SyncErrors);
             Handled := true;
+        end;
+        // The runs are committed by now, and nothing of this event has been written, so the error loses only the caller's own work.
+        RaiseStops(TempLine, StopTexts);
+
+        foreach LineCode in LimitLines do begin
+            TempLine.Get(LineCode);
+            TurnOff(TempLine);
         end;
         foreach LineCode in AsyncLines do begin
             TempLine.Get(LineCode);
             if Queue(TempLine, MainRecord, Requests.Get(LineCode)) then
                 Handled := true;
         end;
-        NotifyErrors(SyncErrors);
+        NotifyErrors(TempLine, SyncErrors);
     end;
 
     /// <summary>A preview runs codeunit 19 itself, so a user who may not execute it is not in one; the event must not stop that user.</summary>
@@ -83,56 +105,146 @@ codeunit 10035503 "Playbook Event Listener ori"
         Active := GenJnlPostPreview.IsActive();
     end;
 
-    local procedure Prepare(Line: Record "Playbook Event ori"; MainRecord: RecordRef; Values: JsonObject; var SyncLines: List of [Code[20]]; var AsyncLines: List of [Code[20]]; var Requests: Dictionary of [Code[20], Text])
+    local procedure PrepareAsync(Line: Record "Playbook Event ori"; MainRecord: RecordRef; Values: JsonObject; var AsyncLines: List of [Code[20]]; var LimitLines: List of [Code[20]]; var Requests: Dictionary of [Code[20], Text])
     var
-        EventMgt: Codeunit "Playbook Event Mgt ori";
         Check: Codeunit "Playbook Event Check ori";
-        Chain: Codeunit "Playbook Event Chain ori";
-        ChainCodes: List of [Text];
         Request: Text;
+        ReasonCode: Text;
+        ReasonText: Text;
         Matches: Boolean;
-        Sync: Boolean;
     begin
-        if not EventMgt.IsEventAvailable(Line."Event Type") then begin
-            Skip(Line, 'event app missing');
+        if not IsValidHere(Line) then
             exit;
-        end;
-        if (Line."Enabled Company" <> CompanyName()) or (Line."Enabled Environment" <> EventMgt.EnvironmentKey()) then begin
-            Skip(Line, 'turned on in another company or environment');
-            exit;
-        end;
-        ChainCodes := Chain.Current();
-        if ChainCodes.Contains(Line."Playbook Code") then begin
-            Skip(Line, 'same playbook already in the chain');
-            exit;
-        end;
-        if ChainCodes.Count() >= MaxDepth() then begin
-            Skip(Line, 'chain depth reached');
+        if IsStoppedByChain(Line, ReasonCode, ReasonText) then begin
+            Skip(Line, ReasonCode);
             exit;
         end;
         if not Check.TryPrepare(Line, MainRecord, Values, Matches, Request) then begin
-            Skip(Line, 'check failed: ' + GetLastErrorCode());
+            Skip(Line, CheckFailedCode());
             exit;
         end;
         if not Matches then
             exit;
-        if AtLimit(Line) then
+        if AtLimit(Line) then begin
+            LimitLines.Add(Line.Code);
             exit;
-
-        if Line."Run Mode" = Line."Run Mode"::Sync then begin
-            if not Database.IsInWriteTransaction() then
-                if not TryGetSyncAllowed(Line, Sync) then begin
-                    Skip(Line, 'check failed: ' + GetLastErrorCode());
-                    exit;
-                end;
-            if not Sync then
-                Skip(Line, 'cannot run at once, queued instead');
         end;
         Requests.Add(Line.Code, Request);
-        if Sync then
-            SyncLines.Add(Line.Code)
-        else
+        AsyncLines.Add(Line.Code);
+    end;
+
+    /// <summary>
+    /// A line that runs at once and matches must end in an answer (issue #462). The match is asked first, so that a line that
+    /// is not for this record never stops the user, whatever is wrong with its playbook.
+    /// </summary>
+    local procedure PrepareSync(Line: Record "Playbook Event ori"; MainRecord: RecordRef; Values: JsonObject; var SyncLines: List of [Code[20]]; var AsyncLines: List of [Code[20]]; var LimitLines: List of [Code[20]]; var Requests: Dictionary of [Code[20], Text]; var StopTexts: Dictionary of [Code[20], Text]; var SyncErrors: Dictionary of [Code[20], Text])
+    var
+        Check: Codeunit "Playbook Event Check ori";
+        Request: Text;
+        ReasonCode: Text;
+        ReasonText: Text;
+        Matches: Boolean;
+        CanRunAtOnce: Boolean;
+        MustStop: Boolean;
+    begin
+        if not IsValidHere(Line) then
+            exit;
+        if not Check.TryMatch(Line, MainRecord, Values, Matches) then begin
+            NoAnswer(Line, CheckFailedCode(), GetLastErrorText(), StopTexts, SyncErrors);
+            exit;
+        end;
+        if not Matches then
+            exit;
+        if IsStoppedByChain(Line, ReasonCode, ReasonText) then begin
+            NoAnswer(Line, ReasonCode, ReasonText, StopTexts, SyncErrors);
+            exit;
+        end;
+        if not Check.PlaybookExists(Line."Playbook Code") then begin
+            NoAnswer(Line, 'playbook missing', StrSubstNo(PlaybookMissingErr, Line."Playbook Code"), StopTexts, SyncErrors);
+            exit;
+        end;
+        if not Check.TryBuildRequest(Line, MainRecord, Values, Request) then begin
+            NoAnswer(Line, CheckFailedCode(), GetLastErrorText(), StopTexts, SyncErrors);
+            exit;
+        end;
+        MustStop := Line."If Check Cannot Run" = Line."If Check Cannot Run"::Stop;
+        // Turning a check off without telling anyone would contradict Stop, so such a line has no limit.
+        if not MustStop then
+            if AtLimit(Line) then begin
+                LimitLines.Add(Line.Code);
+                exit;
+            end;
+
+        if Database.IsInWriteTransaction() then begin
+            ReasonCode := 'open write transaction';
+            ReasonText := OpenChangeErr;
+        end else begin
+            if not TryGetSyncAllowed(Line, CanRunAtOnce) then begin
+                NoAnswer(Line, CheckFailedCode(), GetLastErrorText(), StopTexts, SyncErrors);
+                exit;
+            end;
+            if not CanRunAtOnce then begin
+                ReasonCode := 'event does not allow a run at once';
+                ReasonText := NotAtOnceErr;
+            end;
+        end;
+        if not CanRunAtOnce then begin
+            if MustStop then begin
+                NoAnswer(Line, ReasonCode, ReasonText, StopTexts, SyncErrors);
+                exit;
+            end;
+            Skip(Line, 'cannot run at once, queued instead');
+            Requests.Add(Line.Code, Request);
             AsyncLines.Add(Line.Code);
+            exit;
+        end;
+        if not Check.HasActiveStep(Line."Playbook Code") then begin
+            NoAnswer(Line, 'no active step', StrSubstNo(NoActiveStepErr, Line."Playbook Code"), StopTexts, SyncErrors);
+            exit;
+        end;
+        Requests.Add(Line.Code, Request);
+        SyncLines.Add(Line.Code);
+    end;
+
+    /// <summary>False for a line whose app is missing and for a copy; both count as turned off.</summary>
+    local procedure IsValidHere(Line: Record "Playbook Event ori"): Boolean
+    var
+        EventMgt: Codeunit "Playbook Event Mgt ori";
+    begin
+        if not EventMgt.IsEventAvailable(Line."Event Type") then begin
+            Skip(Line, 'event app missing');
+            exit(false);
+        end;
+        if (Line."Enabled Company" <> CompanyName()) or (Line."Enabled Environment" <> EventMgt.EnvironmentKey()) then begin
+            Skip(Line, 'turned on in another company or environment');
+            exit(false);
+        end;
+        exit(true);
+    end;
+
+    local procedure IsStoppedByChain(Line: Record "Playbook Event ori"; var ReasonCode: Text; var ReasonText: Text): Boolean
+    var
+        Chain: Codeunit "Playbook Event Chain ori";
+        ChainCodes: List of [Text];
+    begin
+        ChainCodes := Chain.Current();
+        if ChainCodes.Contains(Line."Playbook Code") then begin
+            ReasonCode := 'same playbook already in the chain';
+            ReasonText := StrSubstNo(SamePlaybookErr, Line."Playbook Code");
+            exit(true);
+        end;
+        if ChainCodes.Count() >= MaxDepth() then begin
+            ReasonCode := 'chain depth reached';
+            ReasonText := StrSubstNo(DepthErr, MaxDepth());
+            exit(true);
+        end;
+        exit(false);
+    end;
+
+    /// <summary>Only the code: the error text can hold customer data.</summary>
+    local procedure CheckFailedCode(): Text
+    begin
+        exit('check failed: ' + GetLastErrorCode());
     end;
 
     /// <summary>The event's app answers this, so an error in it skips the line and does not stop the caller.</summary>
@@ -145,23 +257,125 @@ codeunit 10035503 "Playbook Event Listener ori"
         Allowed := BifrostEvent.IsSyncAllowed(Line.Code);
     end;
 
-    local procedure RunSync(Line: Record "Playbook Event ori"; Request: Text; var SyncErrors: List of [Text])
+    /// <summary>
+    /// Runs the lines and puts the shared workspace back afterwards, because the event can come from a step of another run
+    /// that still needs its own values.
+    /// </summary>
+    local procedure RunSyncLines(var TempLine: Record "Playbook Event ori" temporary; SyncLines: List of [Code[20]]; Requests: Dictionary of [Code[20], Text]; var StopTexts: Dictionary of [Code[20], Text]; var SyncErrors: Dictionary of [Code[20], Text])
     var
-        SyncRun: Codeunit "Playbook Event Sync ori";
-        Failure: Text;
+        Workspace: Codeunit "Playbook Workspace ori";
+        OuterData: JsonObject;
+        OuterStepDepth: Integer;
+        LineCode: Code[20];
     begin
-        // An earlier line can leave a write transaction open only if it failed to end it.
+        OuterData := Workspace.GetData().Clone().AsObject();
+        OuterStepDepth := Workspace.GetStepDepth();
+        foreach LineCode in SyncLines do begin
+            TempLine.Get(LineCode);
+            RunSync(TempLine, Requests.Get(LineCode), StopTexts, SyncErrors);
+        end;
+        Workspace.SetData(OuterData);
+        Workspace.SetStepDepth(OuterStepDepth);
+    end;
+
+    /// <summary>Completed is a yes, a Stop with error step is a no, and everything else is no answer.</summary>
+    [InherentPermissions(PermissionObjectType::TableData, Database::"Playbook Instance ori", 'r')]
+    local procedure RunSync(Line: Record "Playbook Event ori"; Request: Text; var StopTexts: Dictionary of [Code[20], Text]; var SyncErrors: Dictionary of [Code[20], Text])
+    var
+        Instance: Record "Playbook Instance ori";
+        SyncRun: Codeunit "Playbook Event Sync ori";
+        InstanceId: Guid;
+        ReasonCode: Text;
+        Reason: Text;
+        NoticeText: Text;
+        HasInstance: Boolean;
+    begin
         SyncRun.SetRun(Line."Playbook Code", Line.Code, Request);
+        SyncRun.SetAtOnce();
         ClearLastError();
         if not SyncRun.Run() then begin
-            Failure := GetLastErrorText();
-            SyncErrors.Add(StrSubstNo(DescriptionTok, Line.Code, Failure));
-            // With a user interface the notification shows the text; without one, telemetry is the only place for it.
-            // The error text of a run for a webhook can quote the webhook, so it never goes to telemetry.
-            if IsGuiAllowed() or (Line."Event Type" = Line."Event Type"::"Webhook Received ori") then
-                Failure := '';
-            LogSkip(Line, 'run failed: ' + GetLastErrorCode(), Failure);
+            ReasonCode := 'run failed: ' + GetLastErrorCode();
+            Reason := GetLastErrorText();
         end;
+        if SyncRun.TryGetInstanceId(InstanceId) then begin
+            Instance.SetLoadFields(Status, "Error Text", "Authored Stop");
+            HasInstance := Instance.Get(InstanceId);
+        end;
+        if HasInstance and (Instance.Status = Instance.Status::Failed) and Instance."Authored Stop" then begin
+            LogSkip(Line, 'stopped by the playbook', InstanceId);
+            StopTexts.Add(Line.Code, Instance."Error Text");
+            exit;
+        end;
+
+        if ReasonCode = '' then
+            case true of
+                not HasInstance:
+                    ReasonCode := 'no run found';
+                Instance.Status = Instance.Status::Completed:
+                    exit;
+                Instance.Status = Instance.Status::Failed:
+                    begin
+                        ReasonCode := 'run failed';
+                        Reason := Instance."Error Text";
+                        NoticeText := SyncRun.GetFailedText(Reason);
+                    end;
+                else begin
+                    ReasonCode := 'run not completed';
+                    Reason := StrSubstNo(NotCompletedErr, Line."Playbook Code", Instance.Status);
+                end;
+            end;
+        if Reason = '' then
+            Reason := StrSubstNo(NoResultErr, Line."Playbook Code");
+        if NoticeText = '' then
+            NoticeText := Reason;
+        AddNoAnswer(Line, ReasonCode, Reason, NoticeText, InstanceId, StopTexts, SyncErrors);
+    end;
+
+    local procedure NoAnswer(Line: Record "Playbook Event ori"; ReasonCode: Text; Reason: Text; var StopTexts: Dictionary of [Code[20], Text]; var SyncErrors: Dictionary of [Code[20], Text])
+    var
+        NoInstanceId: Guid;
+    begin
+        AddNoAnswer(Line, ReasonCode, Reason, Reason, NoInstanceId, StopTexts, SyncErrors);
+    end;
+
+    /// <summary>The line decides: Stop gives the user an error, Continue a notification.</summary>
+    local procedure AddNoAnswer(Line: Record "Playbook Event ori"; ReasonCode: Text; Reason: Text; NoticeText: Text; InstanceId: Guid; var StopTexts: Dictionary of [Code[20], Text]; var SyncErrors: Dictionary of [Code[20], Text])
+    begin
+        LogSkip(Line, ReasonCode, InstanceId);
+        if Line."If Check Cannot Run" = Line."If Check Cannot Run"::Continue then begin
+            SyncErrors.Add(Line.Code, StrSubstNo(DescriptionTok, Line.Code, NoticeText));
+            exit;
+        end;
+        if Line.Description = '' then
+            StopTexts.Add(Line.Code, StrSubstNo(NoAnswerShortErr, Line.Code, Reason))
+        else
+            StopTexts.Add(Line.Code, StrSubstNo(NoAnswerErr, Line.Code, Line.Description, Reason));
+    end;
+
+    /// <summary>One error with the texts of all lines that stop, in the order of their codes.</summary>
+    local procedure RaiseStops(var TempLine: Record "Playbook Event ori" temporary; StopTexts: Dictionary of [Code[20], Text])
+    var
+        TypeHelper: Codeunit "Type Helper";
+        StopError: ErrorInfo;
+    begin
+        if StopTexts.Count() = 0 then
+            exit;
+        // An ErrorInfo message is shown as it is; Error(Text) would read %1 and a backslash in the author's text.
+        StopError.Message := JoinTexts(TempLine, StopTexts, TypeHelper.LFSeparator());
+        StopError.DataClassification := DataClassification::CustomerContent;
+        Error(StopError);
+    end;
+
+    local procedure JoinTexts(var TempLine: Record "Playbook Event ori" temporary; Texts: Dictionary of [Code[20], Text]; Separator: Text) Result: Text
+    begin
+        if TempLine.FindSet() then
+            repeat
+                if Texts.ContainsKey(TempLine.Code) then begin
+                    if Result <> '' then
+                        Result += Separator;
+                    Result += Texts.Get(TempLine.Code);
+                end;
+            until TempLine.Next() = 0;
     end;
 
     [InherentPermissions(PermissionObjectType::TableData, Database::"Playbook ori", 'r')]
@@ -269,12 +483,10 @@ codeunit 10035503 "Playbook Event Listener ori"
 
     /// <summary>At most 1000 started runs per line in 60 minutes. Read without locks, so the limit is approximate.</summary>
     [InherentPermissions(PermissionObjectType::TableData, Database::"Playbook Instance ori", 'r')]
-    [InherentPermissions(PermissionObjectType::TableData, Database::"Playbook Event ori", 'rm')]
     local procedure AtLimit(Line: Record "Playbook Event ori"): Boolean
     var
         Instance: Record "Playbook Instance ori";
         JobQueueEntry: Record "Job Queue Entry";
-        Stored: Record "Playbook Event ori";
         Started: Integer;
     begin
         Instance.ReadIsolation(IsolationLevel::ReadUncommitted);
@@ -290,36 +502,41 @@ codeunit 10035503 "Playbook Event Listener ori"
             JobQueueEntry.SetFilter(Status, '%1|%2', JobQueueEntry.Status::Ready, JobQueueEntry.Status::"On Hold");
             Started += JobQueueEntry.Count();
         end;
-        if Started < MaxPerHour() then
-            exit(false);
+        exit(Started >= MaxPerHour());
+    end;
+
+    /// <summary>Written after the runs at once and after a possible error: it opens a transaction in which they could not run.</summary>
+    [InherentPermissions(PermissionObjectType::TableData, Database::"Playbook Event ori", 'rm')]
+    local procedure TurnOff(Line: Record "Playbook Event ori")
+    var
+        Stored: Record "Playbook Event ori";
+    begin
         if Stored.Get(Line.Code) then begin
             Stored.Enabled := false;
             Stored.Modify(false);
         end;
         Skip(Line, 'more than 1000 events in an hour, the line is turned off');
-        exit(true);
     end;
 
-    local procedure NotifyErrors(SyncErrors: List of [Text])
+    local procedure NotifyErrors(var TempLine: Record "Playbook Event ori" temporary; SyncErrors: Dictionary of [Code[20], Text])
     var
         ErrorNotification: Notification;
-        Message: Text;
-        ErrorText: Text;
     begin
         if (SyncErrors.Count() = 0) or not IsGuiAllowed() then
             exit;
-        foreach ErrorText in SyncErrors do
-            Message += ErrorText + ' ';
-        ErrorNotification.Message := Message.TrimEnd();
+        ErrorNotification.Message := JoinTexts(TempLine, SyncErrors, ' ');
         ErrorNotification.Send();
     end;
 
-    local procedure Skip(Line: Record "Playbook Event ori"; Reason: Text)
+    local procedure Skip(Line: Record "Playbook Event ori"; ReasonCode: Text)
+    var
+        NoInstanceId: Guid;
     begin
-        LogSkip(Line, Reason, '');
+        LogSkip(Line, ReasonCode, NoInstanceId);
     end;
 
-    local procedure LogSkip(Line: Record "Playbook Event ori"; Reason: Text; Failure: Text)
+    /// <summary>Reason codes only. The text of an error can hold customer data; it is in the run log.</summary>
+    local procedure LogSkip(Line: Record "Playbook Event ori"; ReasonCode: Text; InstanceId: Guid)
     var
         Chain: Codeunit "Playbook Event Chain ori";
         Dimensions: Dictionary of [Text, Text];
@@ -327,12 +544,12 @@ codeunit 10035503 "Playbook Event Listener ori"
         Dimensions.Add('Category', CategoryTok);
         Dimensions.Add('setupCode', Line.Code);
         Dimensions.Add('playbookCode', Line."Playbook Code");
-        Dimensions.Add('reason', Reason);
+        Dimensions.Add('reason', ReasonCode);
         Dimensions.Add('chain', Chain.CurrentAsText());
-        if Failure <> '' then
-            Dimensions.Add('error', Failure);
-        Session.LogMessage('ORI-ORC-EVT1', StrSubstNo(SkippedTok, Reason), Verbosity::Warning, DataClassification::SystemMetadata, TelemetryScope::ExtensionPublisher, Dimensions);
-        OnAfterSkip(Line.Code, Reason, Dimensions);
+        if not IsNullGuid(InstanceId) then
+            Dimensions.Add('instanceId', Format(InstanceId, 0, 4));
+        Session.LogMessage('ORI-ORC-EVT1', StrSubstNo(SkippedTok, ReasonCode), Verbosity::Warning, DataClassification::SystemMetadata, TelemetryScope::ExtensionPublisher, Dimensions);
+        OnAfterSkip(Line.Code, ReasonCode, Dimensions);
     end;
 
     local procedure CanCreateTask() CanCreate: Boolean

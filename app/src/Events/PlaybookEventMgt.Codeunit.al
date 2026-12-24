@@ -15,6 +15,7 @@ codeunit 10035506 "Playbook Event Mgt ori"
         NoEventErr: Label 'Select an event. Line %1 has no event, or the app that owns it is not installed.', Comment = '%1 = line code|is-IS=Veldu atburð. Lína %1 hefur engan atburð eða appið sem á hann er ekki uppsett.';
         NoPlaybookErr: Label 'Select an existing playbook on line %1.', Comment = '%1 = line code|is-IS=Veldu keðju sem er til á línu %1.';
         NoSyncErr: Label 'This event cannot run the playbook at once. Select a background run on line %1.', Comment = '%1 = line code|is-IS=Þessi atburður getur ekki keyrt keðjuna strax. Veldu bakgrunnskeyrslu á línu %1.';
+        NoActiveStepErr: Label 'The playbook %1 has no active step, so it cannot check anything. Add a step, or select another playbook on line %2.', Comment = '%1 = playbook code, %2 = line code|is-IS=Keðjan %1 er ekki með neitt virkt skref og getur því ekki athugað neitt. Bættu við skrefi eða veldu aðra keðju á línu %2.';
         NoTableErr: Label 'This event has no record, so line %1 cannot have a table filter.', Comment = '%1 = line code|is-IS=Þessi atburður hefur enga færslu og því getur lína %1 ekki haft töflusíu.';
         InvalidViewErr: Label 'The table filter is not valid: %1', Comment = '%1 = reason|is-IS=Töflusían er ekki gild: %1';
         FlowFieldErr: Label 'The table filter cannot use the field %1, because it is calculated.', Comment = '%1 = field caption|is-IS=Töflusían getur ekki notað reitinn %1 þar sem hann er reiknaður.';
@@ -57,6 +58,8 @@ codeunit 10035506 "Playbook Event Mgt ori"
         BifrostEvent := Line."Event Type";
         if (Line."Run Mode" = Line."Run Mode"::Sync) and not BifrostEvent.IsSyncAllowed(Line.Code) then
             Error(NoSyncErr, Line.Code);
+        if Line."Run Mode" = Line."Run Mode"::Sync then
+            CheckRunsAtOnce(Line);
         NormalizeView(Line, Line."Table View");
         Param.SetRange("Event Code", Line.Code);
         if Line."Send Parameters Only" and Param.IsEmpty() then
@@ -65,6 +68,21 @@ codeunit 10035506 "Playbook Event Mgt ori"
             repeat
                 CheckParameters(Line, Param);
             until Param.Next() = 0;
+    end;
+
+    /// <summary>Errors when the playbook could never answer a user who waits: no active step, or a step that tries again later.</summary>
+    local procedure CheckRunsAtOnce(Line: Record "Playbook Event ori")
+    var
+        Check: Codeunit "Playbook Event Check ori";
+        WaitMgt: Codeunit "Playbook Wait Mgt ori";
+        RefusalText: Text;
+        NextStepText: Text;
+    begin
+        if not Check.HasActiveStep(Line."Playbook Code") then
+            Error(NoActiveStepErr, Line."Playbook Code", Line.Code);
+        RefusalText := WaitMgt.GetStartRefusal(Line."Playbook Code", false, true, NextStepText);
+        if RefusalText <> '' then
+            Error('%1 %2', RefusalText, NextStepText);
     end;
 
     /// <summary>Returns the filter in a form that does not depend on the language. Errors on an invalid filter.</summary>

@@ -47,7 +47,7 @@ codeunit 10035552 "Playbook Msg Handler ori"
             exit;
 
         // #430: a run that cannot wait is refused before step 1.
-        RefusalText := WaitMgt.GetStartRefusal(Playbook.Code, Workspace.IsInsideStep(), NextStepText);
+        RefusalText := WaitMgt.GetStartRefusal(Playbook.Code, Workspace.IsInsideStep(), false, NextStepText);
         if RefusalText <> '' then begin
             Argument.RespondWithError("Bifrost Error Code ori"::PreconditionFailed, RefusalText, 'playbookCode', Playbook.Code, '', NextStepText);
             exit;

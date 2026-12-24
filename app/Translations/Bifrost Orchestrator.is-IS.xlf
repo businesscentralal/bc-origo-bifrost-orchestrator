@@ -1719,6 +1719,18 @@
           <note from="Developer" annotates="general" priority="2">is-IS=Atburður</note>
           <note from="Xliff Generator" annotates="general" priority="3">Table Playbook Event ori - Field Event Type - Property Caption</note>
         </trans-unit>
+        <trans-unit id="Table 725330679 - Field 4265280891 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Specifies what happens when the playbook runs at once and cannot give an answer, for example because a step fails, a permission is missing or the playbook has no active step. Stop shows the user an error with the reason. Continue shows a notification and lets the user go on. A Stop with error step always stops the user.</source>
+          <target>Tilgreinir hvað gerist þegar keðjan keyrir strax og getur ekki gefið svar, til dæmis af því að skref mistekst, heimild vantar eða keðjan er ekki með neitt virkt skref. Stöðva sýnir notandanum villu með ástæðunni. Halda áfram sýnir tilkynningu og notandinn heldur áfram. Skrefið Stöðva með villu stöðvar notandann alltaf.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Tilgreinir hvað gerist þegar keðjan keyrir strax og getur ekki gefið svar, til dæmis af því að skref mistekst, heimild vantar eða keðjan er ekki með neitt virkt skref. Stöðva sýnir notandanum villu með ástæðunni. Halda áfram sýnir tilkynningu og notandinn heldur áfram. Skrefið Stöðva með villu stöðvar notandann alltaf.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table Playbook Event ori - Field If Check Cannot Run - Property ToolTip</note>
+        </trans-unit>
+        <trans-unit id="Table 725330679 - Field 4265280891 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>If the Check Cannot Run</source>
+          <target>Ef athugun er ekki möguleg</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Ef athugun er ekki möguleg</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table Playbook Event ori - Field If Check Cannot Run - Property Caption</note>
+        </trans-unit>
         <trans-unit id="Table 725330679 - Field 1803165964 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
           <source>Specifies the playbook that the event starts.</source>
           <target>Tilgreinir keðjuna sem atburðurinn ræsir.</target>
@@ -1732,9 +1744,9 @@
           <note from="Xliff Generator" annotates="general" priority="3">Table Playbook Event ori - Field Playbook Code - Property Caption</note>
         </trans-unit>
         <trans-unit id="Table 725330679 - Field 2077514646 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
-          <source>Specifies whether the playbook runs in the background or at once. At once is only possible for events that allow it, and the playbook runs in the background when the user has a change that is not saved yet.</source>
-          <target>Tilgreinir hvort keðjan keyrir í bakgrunni eða strax. Strax er aðeins hægt fyrir atburði sem leyfa það og keðjan keyrir í bakgrunni ef notandinn á óvistaða breytingu.</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=Tilgreinir hvort keðjan keyrir í bakgrunni eða strax. Strax er aðeins hægt fyrir atburði sem leyfa það og keðjan keyrir í bakgrunni ef notandinn á óvistaða breytingu.</note>
+          <source>Specifies whether the playbook runs in the background or at once. At once is only possible for events that allow it, and the playbook can then stop what the user is doing with an error. When the user has a change that is not saved yet, the playbook runs in the background only if the line continues when the check cannot run; otherwise the user is stopped.</source>
+          <target>Tilgreinir hvort keðjan keyrir í bakgrunni eða strax. Strax er aðeins hægt fyrir atburði sem leyfa það og þá getur keðjan stöðvað aðgerð notandans með villu. Ef notandinn á óvistaða breytingu keyrir keðjan í bakgrunni aðeins ef línan heldur áfram þegar athugun er ekki möguleg; annars er notandinn stöðvaður.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Tilgreinir hvort keðjan keyrir í bakgrunni eða strax. Strax er aðeins hægt fyrir atburði sem leyfa það og þá getur keðjan stöðvað aðgerð notandans með villu. Ef notandinn á óvistaða breytingu keyrir keðjan í bakgrunni aðeins ef línan heldur áfram þegar athugun er ekki möguleg; annars er notandinn stöðvaður.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Table Playbook Event ori - Field Run Mode - Property ToolTip</note>
         </trans-unit>
         <trans-unit id="Table 725330679 - Field 2077514646 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
@@ -5955,6 +5967,18 @@
           <note from="Developer" annotates="general" priority="2">is-IS=Settu Bifröst-keðju í biðröð fyrir einskiptis bakgrunnsvinnslu. Skrifaðgerð. Notaðu Orchestrator.Playbook.Run fyrir tafarlausa keyrslu í forgrunni.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit Playbook Enqueue Msg ori - Method GetSelectionDescription - NamedType SelectionLbl</note>
         </trans-unit>
+        <trans-unit id="Codeunit 269005493 - NamedType 1070787979" size-unit="char" translate="yes" xml:space="preserve">
+          <source>The playbook %1 does not exist.</source>
+          <target>Keðjan %1 er ekki til.</target>
+          <note from="Developer" annotates="general" priority="2">%1 = playbook code|is-IS=Keðjan %1 er ekki til.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Playbook Event Check ori - NamedType NoPlaybookErr</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 269005493 - NamedType 828765132" size-unit="char" translate="yes" xml:space="preserve">
+          <source>The event passed table %1, which is not the table of the filter.</source>
+          <target>Atburðurinn sendi töflu %1 sem er ekki tafla síunnar.</target>
+          <note from="Developer" annotates="general" priority="2">%1 = table number|is-IS=Atburðurinn sendi töflu %1 sem er ekki tafla síunnar.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Playbook Event Check ori - NamedType WrongTableErr</note>
+        </trans-unit>
         <trans-unit id="Codeunit 1452981676 - NamedType 2597726115" size-unit="char" translate="yes" xml:space="preserve">
           <source>The playbook %1 is used by the enabled event line %2. Turn the line off first.</source>
           <target>Keðjan %1 er notuð af virku atburðarlínunni %2. Slökktu fyrst á línunni.</target>
@@ -5978,6 +6002,66 @@
           <target>Vistaða beiðnin fyrir þessa atburðarkeyrslu er ekki til.</target>
           <note from="Developer" annotates="general" priority="2">is-IS=Vistaða beiðnin fyrir þessa atburðarkeyrslu er ekki til.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit Playbook Event Job ori - NamedType NoRequestErr</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 2159805085 - NamedType 946364108" size-unit="char" translate="yes" xml:space="preserve">
+          <source>The event was caused by a chain of %1 playbooks, and a chain cannot be longer.</source>
+          <target>Atburðurinn varð vegna raðar af %1 keðjum sem ræstu hver aðra og röðin getur ekki orðið lengri.</target>
+          <note from="Developer" annotates="general" priority="2">%1 = number of playbooks|is-IS=Atburðurinn varð vegna raðar af %1 keðjum sem ræstu hver aðra og röðin getur ekki orðið lengri.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Playbook Event Listener ori - NamedType DepthErr</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 2159805085 - NamedType 4058796310" size-unit="char" translate="yes" xml:space="preserve">
+          <source>The playbook %1 has no active step.</source>
+          <target>Keðjan %1 er ekki með neitt virkt skref.</target>
+          <note from="Developer" annotates="general" priority="2">%1 = playbook code|is-IS=Keðjan %1 er ekki með neitt virkt skref.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Playbook Event Listener ori - NamedType NoActiveStepErr</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 2159805085 - NamedType 151261524" size-unit="char" translate="yes" xml:space="preserve">
+          <source>The check %1 (%2) could not be done, so the action was stopped. Reason: %3</source>
+          <target>Ekki tókst að framkvæma athugunina %1 (%2) og því var aðgerðin stöðvuð. Ástæða: %3</target>
+          <note from="Developer" annotates="general" priority="2">%1 = line code, %2 = line description, %3 = reason|is-IS=Ekki tókst að framkvæma athugunina %1 (%2) og því var aðgerðin stöðvuð. Ástæða: %3</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Playbook Event Listener ori - NamedType NoAnswerErr</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 2159805085 - NamedType 2969347414" size-unit="char" translate="yes" xml:space="preserve">
+          <source>The check %1 could not be done, so the action was stopped. Reason: %2</source>
+          <target>Ekki tókst að framkvæma athugunina %1 og því var aðgerðin stöðvuð. Ástæða: %2</target>
+          <note from="Developer" annotates="general" priority="2">%1 = line code, %2 = reason|is-IS=Ekki tókst að framkvæma athugunina %1 og því var aðgerðin stöðvuð. Ástæða: %2</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Playbook Event Listener ori - NamedType NoAnswerShortErr</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 2159805085 - NamedType 4083857935" size-unit="char" translate="yes" xml:space="preserve">
+          <source>The playbook %1 gave no result.</source>
+          <target>Keðjan %1 gaf enga niðurstöðu.</target>
+          <note from="Developer" annotates="general" priority="2">%1 = playbook code|is-IS=Keðjan %1 gaf enga niðurstöðu.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Playbook Event Listener ori - NamedType NoResultErr</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 2159805085 - NamedType 571661550" size-unit="char" translate="yes" xml:space="preserve">
+          <source>The event cannot run a playbook at once here.</source>
+          <target>Atburðurinn getur ekki keyrt keðju strax hér.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Atburðurinn getur ekki keyrt keðju strax hér.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Playbook Event Listener ori - NamedType NotAtOnceErr</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 2159805085 - NamedType 1413357807" size-unit="char" translate="yes" xml:space="preserve">
+          <source>The run of the playbook %1 did not finish. Its status is %2.</source>
+          <target>Keyrslu keðjunnar %1 lauk ekki. Staða hennar er %2.</target>
+          <note from="Developer" annotates="general" priority="2">%1 = playbook code, %2 = status|is-IS=Keyrslu keðjunnar %1 lauk ekki. Staða hennar er %2.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Playbook Event Listener ori - NamedType NotCompletedErr</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 2159805085 - NamedType 1700611289" size-unit="char" translate="yes" xml:space="preserve">
+          <source>There is a change that is not saved yet.</source>
+          <target>Til er breyting sem hefur ekki verið vistuð enn.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Til er breyting sem hefur ekki verið vistuð enn.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Playbook Event Listener ori - NamedType OpenChangeErr</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 2159805085 - NamedType 909430360" size-unit="char" translate="yes" xml:space="preserve">
+          <source>The playbook %1 does not exist.</source>
+          <target>Keðjan %1 er ekki til.</target>
+          <note from="Developer" annotates="general" priority="2">%1 = playbook code|is-IS=Keðjan %1 er ekki til.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Playbook Event Listener ori - NamedType PlaybookMissingErr</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 2159805085 - NamedType 808240278" size-unit="char" translate="yes" xml:space="preserve">
+          <source>The playbook %1 is already running and caused this event itself.</source>
+          <target>Keðjan %1 er þegar í keyrslu og olli þessum atburði sjálf.</target>
+          <note from="Developer" annotates="general" priority="2">%1 = playbook code|is-IS=Keðjan %1 er þegar í keyrslu og olli þessum atburði sjálf.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Playbook Event Listener ori - NamedType SamePlaybookErr</note>
         </trans-unit>
         <trans-unit id="Codeunit 2106170637 - NamedType 908563330" size-unit="char" translate="yes" xml:space="preserve">
           <source>The value of the parameter %1 must be true or false.</source>
@@ -6020,6 +6104,12 @@
           <target>Ekki er hægt að nota bæði heitin %1 og %2 þar sem annað inniheldur hitt.</target>
           <note from="Developer" annotates="general" priority="2">%1, %2 = parameter names|is-IS=Ekki er hægt að nota bæði heitin %1 og %2 þar sem annað inniheldur hitt.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit Playbook Event Mgt ori - NamedType NestErr</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 2106170637 - NamedType 4058796310" size-unit="char" translate="yes" xml:space="preserve">
+          <source>The playbook %1 has no active step, so it cannot check anything. Add a step, or select another playbook on line %2.</source>
+          <target>Keðjan %1 er ekki með neitt virkt skref og getur því ekki athugað neitt. Bættu við skrefi eða veldu aðra keðju á línu %2.</target>
+          <note from="Developer" annotates="general" priority="2">%1 = playbook code, %2 = line code|is-IS=Keðjan %1 er ekki með neitt virkt skref og getur því ekki athugað neitt. Bættu við skrefi eða veldu aðra keðju á línu %2.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Playbook Event Mgt ori - NamedType NoActiveStepErr</note>
         </trans-unit>
         <trans-unit id="Codeunit 2106170637 - NamedType 2359794972" size-unit="char" translate="yes" xml:space="preserve">
           <source>Select an event. Line %1 has no event, or the app that owns it is not installed.</source>
@@ -7406,6 +7496,18 @@
           <target>Skrifaðu stöðuna í hornklofum á reitnum, til dæmis @20.result[0].id í stað @20.result.0.id.</target>
           <note from="Developer" annotates="general" priority="2">is-IS=Skrifaðu stöðuna í hornklofum á reitnum, til dæmis @20.result[0].id í stað @20.result.0.id.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit Playbook Verify Template ori - NamedType UnresolvableNextStepTxt</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 1931672656 - NamedType 258091977" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Step %1 of playbook %2 tries again later, so the playbook cannot run at once for an event. Nothing was run.</source>
+          <target>Skref %1 í keðjunni %2 reynir aftur síðar og því getur keðjan ekki keyrt strax fyrir atburð. Ekkert var keyrt.</target>
+          <note from="Developer" annotates="general" priority="2">%1 = step no, %2 = playbook code, is-IS=Skref %1 í keðjunni %2 reynir aftur síðar og því getur keðjan ekki keyrt strax fyrir atburð. Ekkert var keyrt.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Playbook Wait Mgt ori - NamedType AtOnceErr</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 1931672656 - NamedType 2950285367" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Select a background run on the event line, or use a playbook without such a step.</source>
+          <target>Veldu bakgrunnskeyrslu á atburðarlínunni eða notaðu keðju án slíks skrefs.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Veldu bakgrunnskeyrslu á atburðarlínunni eða notaðu keðju án slíks skrefs.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Playbook Wait Mgt ori - NamedType AtOnceNextTxt</note>
         </trans-unit>
         <trans-unit id="Codeunit 1931672656 - NamedType 4087415185" size-unit="char" translate="yes" xml:space="preserve">
           <source>The playbook changed while the run waited, so no more steps were run.</source>
@@ -10918,9 +11020,9 @@
           <note from="Xliff Generator" annotates="general" priority="3">Page Playbook Events ori - Property AboutTitle</note>
         </trans-unit>
         <trans-unit id="Page 3928551106 - Property 247559172" size-unit="char" translate="yes" xml:space="preserve">
-          <source>Each line starts a playbook when an event happens. An event never stops a posting; the only exception is a database error while the background job or its stored request is being written. A user without the rights to start background jobs (permission set BIFROST EventUse) starts nothing. The first run is made as the user who caused the event; a restarted job runs as the user who restarts it, and the request keeps the name of the user who caused the event. The limit of 1000 events in an hour for a line is approximate.</source>
-          <target>Hver lína ræsir keðju þegar atburður verður. Atburður stöðvar aldrei bókun; eina undantekningin er gagnagrunnsvilla á meðan verkið eða vistaða beiðnin er skrifuð. Notandi sem hefur ekki réttindi til að ræsa bakgrunnsverk (heimildasafnið BIFROST EventUse) ræsir ekkert. Fyrsta keyrslan er gerð sem notandinn sem olli atburðinum; endurræst verk keyrir sem notandinn sem endurræsir það og beiðnin geymir nafn notandans sem olli atburðinum. Hámarkið 1000 atburðir á klukkustund fyrir línu er nálgun.</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=Hver lína ræsir keðju þegar atburður verður. Atburður stöðvar aldrei bókun; eina undantekningin er gagnagrunnsvilla á meðan verkið eða vistaða beiðnin er skrifuð. Notandi sem hefur ekki réttindi til að ræsa bakgrunnsverk (heimildasafnið BIFROST EventUse) ræsir ekkert. Fyrsta keyrslan er gerð sem notandinn sem olli atburðinum; endurræst verk keyrir sem notandinn sem endurræsir það og beiðnin geymir nafn notandans sem olli atburðinum. Hámarkið 1000 atburðir á klukkustund fyrir línu er nálgun.</note>
+          <source>Each line starts a playbook when an event happens. A line that runs in the background never stops a posting; the only exception is a database error while the background job or its stored request is being written. A line that runs at once can stop the user: always when the playbook ends in a Stop with error step, and also when the playbook cannot give an answer, unless the line is set to continue. Turn All Events Off lets the user go on again. A user without the rights to start background jobs (permission set BIFROST EventUse) starts no background run. The first run is made as the user who caused the event; a restarted job runs as the user who restarts it, and the request keeps the name of the user who caused the event. The limit of 1000 events in an hour for a line is approximate and does not apply to a line that stops the user.</source>
+          <target>Hver lína ræsir keðju þegar atburður verður. Lína sem keyrir í bakgrunni stöðvar aldrei bókun; eina undantekningin er gagnagrunnsvilla á meðan verkið eða vistaða beiðnin er skrifuð. Lína sem keyrir strax getur stöðvað notandann: alltaf þegar keðjan endar á skrefinu Stöðva með villu og einnig þegar keðjan getur ekki gefið svar, nema línan sé stillt á að halda áfram. Slökkva á öllum atburðum leyfir notandanum að halda aftur áfram. Notandi sem hefur ekki réttindi til að ræsa bakgrunnsverk (heimildasafnið BIFROST EventUse) ræsir enga bakgrunnskeyrslu. Fyrsta keyrslan er gerð sem notandinn sem olli atburðinum; endurræst verk keyrir sem notandinn sem endurræsir það og beiðnin geymir nafn notandans sem olli atburðinum. Hámarkið 1000 atburðir á klukkustund fyrir línu er nálgun og á ekki við línu sem stöðvar notandann.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Hver lína ræsir keðju þegar atburður verður. Lína sem keyrir í bakgrunni stöðvar aldrei bókun; eina undantekningin er gagnagrunnsvilla á meðan verkið eða vistaða beiðnin er skrifuð. Lína sem keyrir strax getur stöðvað notandann: alltaf þegar keðjan endar á skrefinu Stöðva með villu og einnig þegar keðjan getur ekki gefið svar, nema línan sé stillt á að halda áfram. Slökkva á öllum atburðum leyfir notandanum að halda aftur áfram. Notandi sem hefur ekki réttindi til að ræsa bakgrunnsverk (heimildasafnið BIFROST EventUse) ræsir enga bakgrunnskeyrslu. Fyrsta keyrslan er gerð sem notandinn sem olli atburðinum; endurræst verk keyrir sem notandinn sem endurræsir það og beiðnin geymir nafn notandans sem olli atburðinum. Hámarkið 1000 atburðir á klukkustund fyrir línu er nálgun og á ekki við línu sem stöðvar notandann.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Page Playbook Events ori - Property AboutText</note>
         </trans-unit>
         <trans-unit id="Page 3928551106 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
@@ -17144,6 +17246,24 @@
           <target>Árangur</target>
           <note from="Developer" annotates="general" priority="2">is-IS=Árangur</note>
           <note from="Xliff Generator" annotates="general" priority="3">Enum Playbook Cond. Type ori - EnumValue Success - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Enum 1078650860 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Playbook Event No Answer</source>
+          <target>Ekkert svar við atburði</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Ekkert svar við atburði</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Enum Playbook Event No Answer ori - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Enum 1078650860 - EnumValue 1852903571 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Continue</source>
+          <target>Halda áfram</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Halda áfram</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Enum Playbook Event No Answer ori - EnumValue Continue - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Enum 1078650860 - EnumValue 915332364 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Stop</source>
+          <target>Stöðva</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Stöðva</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Enum Playbook Event No Answer ori - EnumValue Stop - Property Caption</note>
         </trans-unit>
         <trans-unit id="Enum 342860734 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
           <source>Playbook Event Parameter Type</source>
