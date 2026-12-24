@@ -2,9 +2,13 @@ namespace Origo.Bifrost.Orchestrator.Test;
 
 using Origo.Bifrost;
 using Origo.Bifrost.Orchestrator;
+using System.Threading;
 using System.TestLibraries.Utilities;
 
-/// <summary>Issue #134: trace scrubbing at dispatch, all runner paths, debug logging, and run/help guidance.</summary>
+/// <summary>
+/// Issue #134: trace scrubbing at dispatch, all runner paths, debug logging, and run/help guidance.
+/// Issue #454: secret-like values are masked in Context, Request Sent and the workspace snapshot, and only there.
+/// </summary>
 codeunit 96456 "Playbook Ask Scrub Tests ori"
 {
     Subtype = Test;
@@ -19,6 +23,9 @@ codeunit 96456 "Playbook Ask Scrub Tests ori"
         Scrub: Codeunit "Playbook Response Scrub ori";
         PlaybookCodeTok: Label 'XASK-SCRUB', Locked = true;
         TraceMarkerTok: Label 'XASK-PRIVATE-TRACE', Locked = true;
+        MaskCodeTok: Label 'X454-MASK', Locked = true;
+        CardTokenTok: Label 'X454-CARD-TOKEN', Locked = true;
+        RedactedTok: Label '[redacted]', Locked = true;
 
     [Test]
     procedure AskForEach_RunGateInBothLanguages()
@@ -268,6 +275,271 @@ codeunit 96456 "Playbook Ask Scrub Tests ori"
         Overview := Help.GetOverview();
         Assert.IsTrue(Overview.Contains('WorkspaceSnapshot is redacted before it is stored'), 'Redaction documented');
         Assert.IsTrue(Overview.Contains('It keeps the step results'), 'Kept parts documented');
+    end;
+
+    [Test]
+    procedure Mask454_AC1_Snapshot_CardTokenNamesMaskedAtAnyDepth()
+    var
+        StepLog: Record "Playbook Step Log ori";
+        LogMgt: Codeunit "Playbook Log Mgt ori";
+        Snapshot: JsonObject;
+        InstanceId: Guid;
+        WorkspaceText: Text;
+    begin
+        // [GIVEN] The three names at different depths, as scalar, object and array, also in an array in an array
+        WorkspaceText := '{"_initial":{"token_id":"X454-A","payment":{"token_response":{"token_id":"X454-B","brand":"X454-C"},"AUTHENTICATION_TOKEN":["X454-D","X454-E"]}},' +
+            '"_steps":{"10":{"rows":[[{"card_token_id":"X454-F","amount":100}]],"credentials":{"user":"X454-G"},"empty":{"token_id":null}}}}';
+        InstanceId := CreateGuid();
+
+        // [WHEN] A failed step is logged
+        LogMgt.LogStep(InstanceId, 20, 0, "Message Type ori"::"Data.Records.Get", '{}', '{}', 0, "Playbook Inst. Status ori"::Failed, 'boom', '', WorkspaceText);
+        StepLog.Get(InstanceId, 20, 0);
+        WorkspaceText := StepLog.GetWorkspaceSnapshot();
+        StepLog.Delete();
+
+        // [THEN] Every value is masked whole, a neighbour and a null stay
+        Assert.IsFalse(WorkspaceText.Contains('X454-'), 'No secret value is stored: ' + WorkspaceText);
+        Assert.IsTrue(Snapshot.ReadFrom(WorkspaceText), 'Snapshot is JSON');
+        Assert.AreEqual(RedactedTok, PathText(Snapshot, '_initial.token_id'), 'Scalar at depth 2');
+        Assert.AreEqual(RedactedTok, PathText(Snapshot, '_initial.payment.token_response'), 'Object masked whole');
+        Assert.AreEqual(RedactedTok, PathText(Snapshot, '_initial.payment.AUTHENTICATION_TOKEN'), 'Array masked whole, case ignored');
+        Assert.AreEqual(RedactedTok, PathText(Snapshot, '_steps.10.rows[0][0].card_token_id'), 'Array in an array');
+        Assert.AreEqual(RedactedTok, PathText(Snapshot, '_steps.10.credentials'), 'One rule for the existing names');
+        Assert.AreEqual('100', PathText(Snapshot, '_steps.10.rows[0][0].amount'), 'Neighbour kept');
+        Assert.IsTrue(WorkspaceText.Contains('"empty":{"token_id":null}'), 'null stays null');
+    end;
+
+    [Test]
+    procedure Mask454_AC2_ContextAndRequestSent_SameList()
+    begin
+        // Masked: every shape, a root array, and the other values stay. A masked property is written last in its object
+        AssertStored('{"n":1.5,"at":"2026-12-23T10:00:00Z","token_id":"X454-A"}', '{"n":1.5,"at":"2026-12-23T10:00:00Z","token_id":"[redacted]"}');
+        AssertStored('[{"token_response":{"last4":"4242"}},[{"password":["X454-A"]}]]', '[{"token_response":"[redacted]"},[{"password":"[redacted]"}]]');
+        AssertStored('{"a":{"apiKey":null,"Authentication_Token":true}}', '{"a":{"apiKey":null,"Authentication_Token":"[redacted]"}}');
+        AssertStored('{"token_id":""}', '{"token_id":"[redacted]"}');
+        // Only names are masked here: the _who and _sys.userId rules belong to the workspace snapshot
+        AssertStored('{"_who":{"email":"x"},"_sys":{"userId":"u"},"secret":"s"}', '{"_who":{"email":"x"},"_sys":{"userId":"u"},"secret":"[redacted]"}');
+    end;
+
+    [Test]
+    procedure Mask454_AC2_NothingToMask_StoredUnchanged()
+    begin
+        AssertStored('token_id=X454-A', 'token_id=X454-A');
+        AssertStored(' { "a" : 1.0,  "token_id" : null } ', ' { "a" : 1.0,  "token_id" : null } ');
+        AssertStored('{"text":"{\"token_id\":\"X454-A\"}"}', '{"text":"{\"token_id\":\"X454-A\"}"}');
+        AssertStored('"token_id"', '"token_id"');
+        AssertStored('{}', '{}');
+        AssertStored('[]', '[]');
+        AssertStored('', '');
+    end;
+
+    [Test]
+    procedure Mask454_AC3_SimilarNamesNotMasked()
+    var
+        LogMgt: Codeunit "Playbook Log Mgt ori";
+        Similar: Text;
+    begin
+        Similar := '{"tokenCount":3,"tokenReference":"R-1","continuationToken":"page2","tokens":{"used":5},"token":"t"}';
+        AssertStored(Similar, Similar);
+        Assert.AreEqual(Similar, LogMgt.RedactWorkspaceSnapshot(Similar), 'Snapshot keeps names that only resemble a marker');
+    end;
+
+    [Test]
+    procedure Mask454_AC2_StepAndNewRunAfterFailureGetRealValue()
+    var
+        Step: Record "Playbook Step ori";
+        FailedInstanceId: Guid;
+        SecondInstanceId: Guid;
+    begin
+        // [GIVEN] Step 10 needs the token from the initial request; step 20 fails on its own condition
+        CreateMaskPlaybook();
+        Lib.AddStep(MaskCodeTok, 20, "Playbook Step Type ori"::Action, "Message Type ori"::"Test.Orchestrator.ConditionResponse", '{}', 0, '', 0);
+        Lib.AddCondition(MaskCodeTok, 20, "Playbook Cond. Type ori"::Success, 10000, 'result.temporary', "Playbook Cond. Operator ori"::Equals, 'true');
+        Commit();
+
+        // [WHEN] The playbook runs through the message type and fails at step 20
+        RunMaskPlaybook(FailedInstanceId, 'Failed');
+
+        // [THEN] Step 10 got the real value, and nothing that is stored holds it
+        AssertMaskedRun(FailedInstanceId);
+        AssertFailedSnapshot(FailedInstanceId);
+
+        // [WHEN] The cause is removed and the same request runs again
+        Step.Get(MaskCodeTok, 10);
+        Step."Next Step No. (Success)" := 0;
+        Step.Modify();
+        Commit();
+        RunMaskPlaybook(SecondInstanceId, 'Completed');
+
+        // [THEN] The new run got the real value as well
+        Assert.AreNotEqual(FailedInstanceId, SecondInstanceId, 'A new instance');
+        AssertMaskedRun(SecondInstanceId);
+        Lib.Cleanup(MaskCodeTok);
+    end;
+
+    [Test]
+    procedure Mask454_AC2_QueuedRunGetsRealValue()
+    var
+        Playbook: Record "Playbook ori";
+        Job: Record "Job Queue Entry";
+        Parameter: Record "JQ Parameter ori";
+        TempArgument: Record "Message Argument ori" temporary;
+        EnqueueLibrary: Codeunit "Library Orchestrator";
+        Response: JsonObject;
+        JobId: Guid;
+    begin
+        // [GIVEN] A queued run, held back from the real job queue
+        CreateMaskPlaybook();
+        Commit();
+        TempArgument.Insert();
+        TempArgument.SetRequestJson(MaskRunRequest());
+        EnqueueLibrary.SetDoNotHandleCodeunitJobQueueEnqueueEvent(true);
+        BindSubscription(EnqueueLibrary);
+        DispatchHelper.Execute("Message Type ori"::"Orchestrator.Playbook.Enqueue", TempArgument);
+        UnbindSubscription(EnqueueLibrary);
+        Response := TempArgument.GetResponseJson();
+        Assert.AreEqual('Success', ResponseText(Response, 'status'), TempArgument.GetResponseText());
+        Evaluate(JobId, ResponseText(Response, 'jobQueueEntryId'));
+
+        // [THEN] The run's input is not a log and stays as sent
+        Parameter.Get(JobId);
+        Assert.IsTrue(Parameter.GetRequestData().Contains(CardTokenTok), 'JQ Parameter keeps the input of the run');
+
+        // [WHEN] The job runs
+        Job.Get(JobId);
+        Commit();
+        Codeunit.Run(Codeunit::"Playbook JQ Dispatcher ori", Job);
+
+        // [THEN] The step got the real value while the log is masked
+        Playbook.Get(MaskCodeTok);
+        Assert.AreEqual(Playbook."Last Run Status"::Completed, Playbook."Last Run Status", 'The queued run completes only with the real value');
+        AssertMaskedRun(Playbook."Last Run Instance ID");
+        Job.Delete(true);
+        Lib.Cleanup(MaskCodeTok);
+    end;
+
+    [Test]
+    [TestPermissions(TestPermissions::Restrictive)]
+    procedure Mask454_RestrictedRole_LogsMasked()
+    var
+        LowerPermissions: Codeunit "Library - Lower Permissions";
+    begin
+        // [GIVEN] A caller with the playbook administrator role only
+        LowerPermissions.StartLoggingNAVPermissions();
+        LowerPermissions.SetExactPermissionSet('BIFROST PlaybAdm ori');
+        LowerPermissions.AddPermissionSet('LOGIN');
+        Assert.IsTrue(LowerPermissions.HasChangedPermissions(), 'Permissions lowered');
+
+        // [THEN] Both fields are written and read masked
+        AssertStored('{"payment":{"token_id":"X454-A"}}', '{"payment":{"token_id":"[redacted]"}}');
+        LowerPermissions.StopLoggingNAVPermissions();
+    end;
+
+    [Test]
+    procedure Mask454_HelpNamesTheMaskedFields()
+    var
+        Help: Codeunit "Help ori";
+        Overview: Text;
+    begin
+        Overview := Help.GetOverview();
+        Assert.IsTrue(Overview.Contains('token_id, token_response or authentication_token'), 'New names documented');
+        Assert.IsTrue(Overview.Contains('`Context` on the instance and `RequestSent` on the step log are masked with the same list'), 'Masked fields documented');
+        Assert.IsTrue(Overview.Contains('`ResponseReceived`, `IteratorElement` and `ErrorText` are not masked'), 'Unmasked fields documented');
+    end;
+
+    local procedure AssertStored(Original: Text; Expected: Text)
+    var
+        Instance: Record "Playbook Instance ori";
+        StepLog: Record "Playbook Step Log ori";
+        LogMgt: Codeunit "Playbook Log Mgt ori";
+        InstanceId: Guid;
+        StoredContext: Text;
+        StoredRequest: Text;
+    begin
+        InstanceId := LogMgt.CreateInstance(MaskCodeTok, Original);
+        LogMgt.LogStep(InstanceId, 10, 0, "Message Type ori"::"Data.Records.Get", Original, '{}', 0, "Playbook Inst. Status ori"::Completed, '', '', '');
+        StoredContext := ContextText(InstanceId);
+        StepLog.Get(InstanceId, 10, 0);
+        StoredRequest := StepLog.GetRequestSent();
+        StepLog.Delete(true);
+        Instance.Get(InstanceId);
+        Instance.Delete(true);
+        Assert.AreEqual(Expected, StoredContext, 'Context');
+        Assert.AreEqual(Expected, StoredRequest, 'Request Sent');
+    end;
+
+    local procedure CreateMaskPlaybook()
+    begin
+        Lib.CreatePlaybook(MaskCodeTok);
+        Lib.AddStep(MaskCodeTok, 10, "Playbook Step Type ori"::Action, "Message Type ori"::"Test.Orchestrator.ConditionResponse",
+            '{"token_id":"@_initial.payment.token_response.token_id"}', 0, '', 0);
+        Lib.AddCondition(MaskCodeTok, 10, "Playbook Cond. Type ori"::Success, 10000, 'result.valid', "Playbook Cond. Operator ori"::Equals, 'true');
+    end;
+
+    local procedure MaskRunRequest() Request: JsonObject
+    var
+        InitialRequest: JsonObject;
+    begin
+        InitialRequest.ReadFrom('{"payment":{"tokenReference":"X454-REF","token_response":{"token_id":"' + CardTokenTok + '","last4":"4242"}}}');
+        Request.Add('playbookCode', MaskCodeTok);
+        Request.Add('initialRequest', InitialRequest);
+    end;
+
+    local procedure RunMaskPlaybook(var InstanceId: Guid; ExpectedStatus: Text)
+    var
+        TempArgument: Record "Message Argument ori" temporary;
+        Response: JsonObject;
+    begin
+        TempArgument.Insert();
+        TempArgument.SetRequestJson(MaskRunRequest());
+        DispatchHelper.Execute("Message Type ori"::"Orchestrator.Playbook.Run", TempArgument);
+        Response := TempArgument.GetResponseJson();
+        Assert.IsTrue(Response.Contains('playbookStatus'), TempArgument.GetResponseText());
+        Assert.AreEqual(ExpectedStatus, ResponseText(Response, 'playbookStatus'), TempArgument.GetResponseText());
+        Evaluate(InstanceId, ResponseText(Response, 'instanceId'));
+    end;
+
+    local procedure AssertMaskedRun(InstanceId: Guid)
+    var
+        StepLog: Record "Playbook Step Log ori";
+    begin
+        StepLog.Get(InstanceId, 10, 0);
+        Assert.AreEqual(StepLog.Status::Completed, StepLog.Status, 'Step 10 succeeds only with the real value: ' + StepLog.GetResponseReceived());
+        Assert.AreEqual('{"token_id":"[redacted]"}', StepLog.GetRequestSent(), 'Request Sent masked');
+        Assert.AreEqual('{"payment":{"tokenReference":"X454-REF","token_response":"[redacted]"}}', ContextText(InstanceId), 'Context masked');
+    end;
+
+    local procedure AssertFailedSnapshot(InstanceId: Guid)
+    var
+        StepLog: Record "Playbook Step Log ori";
+        Snapshot: JsonObject;
+    begin
+        StepLog.Get(InstanceId, 20, 0);
+        Assert.AreEqual(StepLog.Status::Failed, StepLog.Status, 'Step 20 fails');
+        Assert.IsTrue(Snapshot.ReadFrom(StepLog.GetWorkspaceSnapshot()), 'Failed step has a snapshot');
+        Assert.IsFalse(StepLog.GetWorkspaceSnapshot().Contains(CardTokenTok), 'Snapshot of a real run masked');
+        Assert.AreEqual('X454-REF', PathText(Snapshot, '_initial.payment.tokenReference'), 'Reference kept');
+    end;
+
+    local procedure ContextText(InstanceId: Guid) Result: Text
+    var
+        Instance: Record "Playbook Instance ori";
+        InStr: InStream;
+    begin
+        Instance.Get(InstanceId);
+        Instance.CalcFields(Context);
+        if not Instance.Context.HasValue() then
+            exit('');
+        Instance.Context.CreateInStream(InStr, TextEncoding::UTF8);
+        InStr.Read(Result);
+    end;
+
+    local procedure PathText(Root: JsonObject; Path: Text): Text
+    var
+        Token: JsonToken;
+    begin
+        Assert.IsTrue(Root.SelectToken(Path, Token), 'Path exists: ' + Path);
+        exit(Token.AsValue().AsText());
     end;
 
     local procedure JsonSysWithUser(): JsonObject
