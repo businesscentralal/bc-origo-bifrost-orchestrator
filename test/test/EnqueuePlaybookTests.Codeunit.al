@@ -3292,6 +3292,40 @@ codeunit 96414 "Enqueue Playbook Tests" implements "Bifrost Event ori", "Bifrost
     end;
 
     [Test]
+    procedure DocumentSent_FilteredLineOfOtherDocument_DoesNotStopTheSend()
+    var
+        PurchaseHeader: Record "Purchase Header";
+        OtherProfile: Record "Document Sending Profile";
+        Profile: Record "Document Sending Profile";
+    begin
+        // [SCENARIO #435] A line for another document, with a filter on another table, never stops a send
+        // [GIVEN] Two filtered invoice lines that run at once with Stop, for this profile and another one, and a purchase order line
+        ResetDocuments();
+        NewProfile(Profile, 'EVTSP1', true);
+        NewProfile(OtherProfile, 'EVTSP2', true);
+        NewDocumentLine('EVTDS1', 'EVTP1', 'SalesInvoice', Profile.Code, true);
+        SetView('EVTDS1', 'WHERE(Sell-to Customer No.=FILTER(EVTCUST))');
+        NewDocumentLine('EVTDS2', 'EVTP1', 'SalesInvoice', OtherProfile.Code, true);
+        SetView('EVTDS2', 'WHERE(Sell-to Customer No.=FILTER(EVTCUST))');
+        NewDocumentLine('EVTDS3', 'EVTP1', 'PurchaseOrder', Profile.Code, false);
+        SetView('EVTDS3', 'WHERE(Buy-from Vendor No.=FILTER(EVTVEND))');
+        PurchaseHeader."Document Type" := PurchaseHeader."Document Type"::Order;
+        PurchaseHeader."No." := 'EVTPO1';
+        PurchaseHeader."Buy-from Vendor No." := 'EVTVEND';
+        PurchaseHeader."Pay-to Vendor No." := 'EVTVEND';
+        PurchaseHeader.Insert(false);
+        Commit();
+
+        // [WHEN] The purchase order is sent
+        PurchaseHeader.SetRecFilter();
+        PurchaseHeader.SendProfile(Profile);
+
+        // [THEN] Only the line of the purchase order starts
+        Assert.AreEqual(0, CountRuns('EVTDS1') + CountRuns('EVTDS2'), 'the invoice lines did not run');
+        Assert.AreEqual(1, CountJobsOfLine('EVTDS3'), 'the purchase order line is queued');
+    end;
+
+    [Test]
     procedure DocumentSent_PostAndSend_LineThatStopsKeepsPosting()
     var
         SalesHeader: Record "Sales Header";

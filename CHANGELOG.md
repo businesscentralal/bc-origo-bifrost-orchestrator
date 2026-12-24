@@ -3,7 +3,7 @@
 ## Unreleased — #435 (event Document Sent)
 - New choice **Bifröst Playbook** in *Electronic Document* on the Document Sending Profile, and the event **Document Sent** on the Bifrost Playbook Events page with its own setup page (document and sending profile). Customers and vendors, Send and Post and Send, one event per document.
 - A profile with this choice and no line that could run is refused before anything is posted or sent, also by `Purchase.Order.Send`, `Sales.Quote.Send` and `Sales.OrderConfirmation.Send`. Other profiles work as before.
-- A line that runs at once follows the rule of #462: with Stop, or a **Stop with error** step, the send ends with an error; the document stays posted and can be sent again. With Continue the result is in the notification.
+- A line that runs at once follows the rule of #462: with Stop, or a **Stop with error** step, the send ends with an error; the document stays posted and can be sent again. With Continue the result is in the notification. A line for another document or sending profile never stops a send, whatever its table filter is.
 - New objects: table 10035486 `Playbook Event Doc ori`, page 10035486 `Playbook Event Doc ori`, enum 10035486 `Playbook Sent Document ori`, enum extensions 10035486 and 10035487, codeunits 10035515 `Playbook Doc Sent ori` and 10035514 `Playbook Doc Sending ori`.
 - is-IS: Bifröst keðja, Skjal sent og uppsetningarsíða fyrir send skjöl.
 

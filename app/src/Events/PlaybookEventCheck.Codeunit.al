@@ -63,22 +63,25 @@ codeunit 10035507 "Playbook Event Check ori"
         exit(not PlaybookStep.IsEmpty());
     end;
 
-    local procedure IsMatch(Line: Record "Playbook Event ori"; MainRecord: RecordRef; Values: JsonObject) Matches: Boolean
+    local procedure IsMatch(Line: Record "Playbook Event ori"; MainRecord: RecordRef; Values: JsonObject): Boolean
     var
         EventMgt: Codeunit "Playbook Event Mgt ori";
         BifrostEvent: Interface "Bifrost Event ori";
         Setup: Interface "Bifrost Event Setup ori";
+        Matches: Boolean;
     begin
+        // The event's own check first: a line for something else must not fail on a filter for another table.
+        Setup := Line."Event Type";
+        Matches := true;
+        Setup.CheckMatch(Line.Code, MainRecord, Values, Matches);
+        if not Matches then
+            exit(false);
         BifrostEvent := Line."Event Type";
         if MainRecord.Number() <> 0 then
             if BifrostEvent.GetMainTableId(Line.Code) <> MainRecord.Number() then
                 if Line."Table View" <> '' then
                     Error(WrongTableErr, MainRecord.Number());
-        if not EventMgt.MatchesView(Line."Table View", MainRecord) then
-            exit(false);
-        Setup := Line."Event Type";
-        Matches := true;
-        Setup.CheckMatch(Line.Code, MainRecord, Values, Matches);
+        exit(EventMgt.MatchesView(Line."Table View", MainRecord));
     end;
 
     var
