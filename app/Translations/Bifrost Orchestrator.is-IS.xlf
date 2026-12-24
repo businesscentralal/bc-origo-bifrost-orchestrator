@@ -2116,9 +2116,9 @@
           <note from="Xliff Generator" annotates="general" priority="3">Table Playbook Transform ori - Property Caption</note>
         </trans-unit>
         <trans-unit id="Table 580399095 - Field 3716523614 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
-          <source>Specifies the constant, the text to replace, the second value, the precision, the property to add up, the fallback, the second list or the format, depending on the operation. The format is a .NET format string, such as 0.00 or dd.MM.yyyy. It is not a Business Central format such as &lt;Day,2&gt;.&lt;Month,2&gt;.&lt;Year4&gt;.</source>
-          <target>Tilgreinir fastann, textann sem skipta á út, seinna gildið, nákvæmnina, eigindið sem leggja á saman, varagildið, seinni listann eða sniðið, eftir aðgerð. Sniðið er .NET-sniðstrengur, til dæmis 0.00 eða dd.MM.yyyy. Það er ekki Business Central-snið á borð við &lt;Day,2&gt;.&lt;Month,2&gt;.&lt;Year4&gt;.</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=Tilgreinir fastann, textann sem skipta á út, seinna gildið, nákvæmnina, eigindið sem leggja á saman, varagildið, seinni listann eða sniðið, eftir aðgerð. Sniðið er .NET-sniðstrengur, til dæmis 0.00 eða dd.MM.yyyy. Það er ekki Business Central-snið á borð við &lt;Day,2&gt;.&lt;Month,2&gt;.&lt;Year4&gt;.</note>
+          <source>Specifies the constant, the text to replace, the second value, the precision, the property to add up or filter on, the fallback, the second list, the list to look in or the format, depending on the operation. The format is a .NET format string, such as 0.00 or dd.MM.yyyy. It is not a Business Central format such as &lt;Day,2&gt;.&lt;Month,2&gt;.&lt;Year4&gt;.</source>
+          <target>Tilgreinir fastann, textann sem skipta á út, seinna gildið, nákvæmnina, eigindið sem leggja á saman eða afmarka á, varagildið, seinni listann, listann sem fletta á upp í eða sniðið, eftir aðgerð. Sniðið er .NET-sniðstrengur, til dæmis 0.00 eða dd.MM.yyyy. Það er ekki Business Central-snið á borð við &lt;Day,2&gt;.&lt;Month,2&gt;.&lt;Year4&gt;.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Tilgreinir fastann, textann sem skipta á út, seinna gildið, nákvæmnina, eigindið sem leggja á saman eða afmarka á, varagildið, seinni listann, listann sem fletta á upp í eða sniðið, eftir aðgerð. Sniðið er .NET-sniðstrengur, til dæmis 0.00 eða dd.MM.yyyy. Það er ekki Business Central-snið á borð við &lt;Day,2&gt;.&lt;Month,2&gt;.&lt;Year4&gt;.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Table Playbook Transform ori - Field Argument 1 - Property ToolTip</note>
         </trans-unit>
         <trans-unit id="Table 580399095 - Field 3716523614 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
@@ -2128,9 +2128,9 @@
           <note from="Xliff Generator" annotates="general" priority="3">Table Playbook Transform ori - Field Argument 1 - Property Caption</note>
         </trans-unit>
         <trans-unit id="Table 580399095 - Field 1803433763 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
-          <source>Specifies the replacement text, the rounding direction (=, &gt; or &lt;), a third list or the culture, depending on the operation. The culture is a .NET culture name, such as is-IS, or an @ reference to a culture name or a language code. Empty means neutral text.</source>
-          <target>Tilgreinir nýja textann, stefnu námundunar (=, &gt; eða &lt;), þriðja listann eða menningarheitið, eftir aðgerð. Menningarheitið er .NET-menningarheiti, til dæmis is-IS, eða @-tilvísun í menningarheiti eða tungumálakóða. Autt gefur hlutlausan texta.</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=Tilgreinir nýja textann, stefnu námundunar (=, &gt; eða &lt;), þriðja listann eða menningarheitið, eftir aðgerð. Menningarheitið er .NET-menningarheiti, til dæmis is-IS, eða @-tilvísun í menningarheiti eða tungumálakóða. Autt gefur hlutlausan texta.</note>
+          <source>Specifies the replacement text, the rounding direction (=, &gt; or &lt;), a third list, the property that Lookup matches or the culture, depending on the operation. The culture is a .NET culture name, such as is-IS, or an @ reference to a culture name or a language code. Empty means neutral text.</source>
+          <target>Tilgreinir nýja textann, stefnu námundunar (=, &gt; eða &lt;), þriðja listann, eigindið sem uppfletting ber saman eða menningarheitið, eftir aðgerð. Menningarheitið er .NET-menningarheiti, til dæmis is-IS, eða @-tilvísun í menningarheiti eða tungumálakóða. Autt gefur hlutlausan texta.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Tilgreinir nýja textann, stefnu námundunar (=, &gt; eða &lt;), þriðja listann, eigindið sem uppfletting ber saman eða menningarheitið, eftir aðgerð. Menningarheitið er .NET-menningarheiti, til dæmis is-IS, eða @-tilvísun í menningarheiti eða tungumálakóða. Autt gefur hlutlausan texta.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Table Playbook Transform ori - Field Argument 2 - Property ToolTip</note>
         </trans-unit>
         <trans-unit id="Table 580399095 - Field 1803433763 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
@@ -2138,6 +2138,18 @@
           <target>Viðfang 2</target>
           <note from="Developer" annotates="general" priority="2">is-IS=Viðfang 2</note>
           <note from="Xliff Generator" annotates="general" priority="3">Table Playbook Transform ori - Field Argument 2 - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Table 580399095 - Field 2441130380 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Specifies the property that Lookup returns from the matching list entry. Other operations ignore it.</source>
+          <target>Tilgreinir eigindið sem uppfletting skilar úr samsvarandi staki listans. Aðrar aðgerðir nota það ekki.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Tilgreinir eigindið sem uppfletting skilar úr samsvarandi staki listans. Aðrar aðgerðir nota það ekki.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table Playbook Transform ori - Field Argument 3 - Property ToolTip</note>
+        </trans-unit>
+        <trans-unit id="Table 580399095 - Field 2441130380 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Argument 3</source>
+          <target>Viðfang 3</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Viðfang 3</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table Playbook Transform ori - Field Argument 3 - Property Caption</note>
         </trans-unit>
         <trans-unit id="Table 580399095 - Field 3320823955 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
           <source>Specifies the order of this mapping.</source>
@@ -3200,6 +3212,12 @@
           <target>InvalidRule: tafla %1, reitur %2, regla %3 hefur ósamhæf lýsigögn eða viðföng.</target>
           <note from="Developer" annotates="general" priority="2">%1 = target table ID, %2 = target field ID, %3 = transform ordinal, is-IS=InvalidRule: tafla %1, reitur %2, regla %3 hefur ósamhæf lýsigögn eða viðföng.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit Copy Mapping Check ori - NamedType RuleErr</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 4162871117 - NamedType 3450823169" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Mapping %1: the rules for fields %3 share Sequence No. %2, so their validation order is not guaranteed. Next step: give each field its own Sequence No.</source>
+          <target>Vörpun %1: reglurnar fyrir reiti %3 deila raðnúmerinu %2, svo röð sannprófunar er ekki tryggð. Næsta skref: gefðu hverjum reit sitt eigið raðnúmer.</target>
+          <note from="Developer" annotates="general" priority="2">%1 = mapping code, %2 = Sequence No., %3 = list of field numbers and captions, is-IS=Vörpun %1: reglurnar fyrir reiti %3 deila raðnúmerinu %2, svo röð sannprófunar er ekki tryggð. Næsta skref: gefðu hverjum reit sitt eigið raðnúmer.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Copy Mapping Check ori - NamedType SequenceWarningLbl</note>
         </trans-unit>
         <trans-unit id="Codeunit 4162871117 - NamedType 74613940" size-unit="char" translate="yes" xml:space="preserve">
           <source>Copy Table runs only in setup mode. Turn on setup mode to import data.</source>
@@ -6063,6 +6081,12 @@
           <note from="Developer" annotates="general" priority="2">%1 = step number, %2 = target path, %3 = row (iteration index from 0), %4 = source path, %5 = reason, is-IS=Umbreytingarskref %1, markslóð %2, röð %3, uppruni %4: %5</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit Playbook Transform Exec ori - NamedType CalculationErr</note>
         </trans-unit>
+        <trans-unit id="Codeunit 4053576474 - NamedType 1357409842" size-unit="char" translate="yes" xml:space="preserve">
+          <source>several entries in %1 have %2 equal to "%3", with different values of %4.</source>
+          <target>fleiri en eitt stak í %1 hefur %2 jafnt og "%3" en mismunandi gildi á %4.</target>
+          <note from="Developer" annotates="general" priority="2">%1 = list path, %2 = match property, %3 = value, %4 = return property, is-IS=fleiri en eitt stak í %1 hefur %2 jafnt og "%3" en mismunandi gildi á %4.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Playbook Transform Exec ori - NamedType ConflictTxt</note>
+        </trans-unit>
         <trans-unit id="Codeunit 4053576474 - NamedType 4140855775" size-unit="char" translate="yes" xml:space="preserve">
           <source>the Round direction in Argument 2 must be =, &gt; or &lt;.</source>
           <target>stefna námundunar í viðfangi 2 verður að vera =, &gt; eða &lt;.</target>
@@ -6075,11 +6099,47 @@
           <note from="Developer" annotates="general" priority="2">%1 = target path, is-IS=Markslóð umbreytingar %1 skarast við aðra vörpun.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit Playbook Transform Exec ori - NamedType DuplicateTargetErr</note>
         </trans-unit>
+        <trans-unit id="Codeunit 4053576474 - NamedType 4120311465" size-unit="char" translate="yes" xml:space="preserve">
+          <source>the list is empty, and an empty filter would select all records.</source>
+          <target>listinn er tómur og tóm afmörkun myndi velja allar færslur.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=listinn er tómur og tóm afmörkun myndi velja allar færslur.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Playbook Transform Exec ori - NamedType EmptyListTxt</note>
+        </trans-unit>
         <trans-unit id="Codeunit 4053576474 - NamedType 3741080962" size-unit="char" translate="yes" xml:space="preserve">
           <source>Replace Text requires a nonempty Argument 1.</source>
           <target>Viðfang 1 má ekki vera autt við textaskipti.</target>
           <note from="Developer" annotates="general" priority="2">is-IS=Viðfang 1 má ekki vera autt við textaskipti.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit Playbook Transform Exec ori - NamedType EmptySearchErr</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 4053576474 - NamedType 2966753508" size-unit="char" translate="yes" xml:space="preserve">
+          <source>the value is not text. Filter Text accepts Code and Text values only.</source>
+          <target>gildið er ekki texti. Afmörkunartexti tekur aðeins við kóða- og textagildum.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=gildið er ekki texti. Afmörkunartexti tekur aðeins við kóða- og textagildum.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Playbook Transform Exec ori - NamedType FilterNotTextTxt</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 4053576474 - NamedType 3688650194" size-unit="char" translate="yes" xml:space="preserve">
+          <source>the filter is longer than %1 characters or has more than %2 terms (two for most values). Split the list and read in parts.</source>
+          <target>afmörkunin er lengri en %1 stafir eða hefur fleiri en %2 liði (tvo fyrir flest gildi). Skiptu listanum og lestu í hlutum.</target>
+          <note from="Developer" annotates="general" priority="2">%1 = largest number of characters, %2 = largest number of terms, is-IS=afmörkunin er lengri en %1 stafir eða hefur fleiri en %2 liði (tvo fyrir flest gildi). Skiptu listanum og lestu í hlutum.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Playbook Transform Exec ori - NamedType FilterTooLongTxt</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 4053576474 - NamedType 3630662796" size-unit="char" translate="yes" xml:space="preserve">
+          <source>the value has a combining accent, an invisible character or a full-width character, which Business Central cannot tell from other text in a filter.</source>
+          <target>gildið hefur samsett broddmerki, ósýnilegan staf eða staf í fullri breidd, sem Business Central getur ekki greint frá öðrum texta í afmörkun.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=gildið hefur samsett broddmerki, ósýnilegan staf eða staf í fullri breidd, sem Business Central getur ekki greint frá öðrum texta í afmörkun.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Playbook Transform Exec ori - NamedType InseparableTxt</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 4053576474 - NamedType 199181899" size-unit="char" translate="yes" xml:space="preserve">
+          <source>the number has more than 15 significant digits. Send it as text.</source>
+          <target>talan hefur fleiri en 15 marktæka tölustafi. Sendu hana sem texta.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=talan hefur fleiri en 15 marktæka tölustafi. Sendu hana sem texta.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Playbook Transform Exec ori - NamedType KeyPrecisionTxt</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 4053576474 - NamedType 2485657689" size-unit="char" translate="yes" xml:space="preserve">
+          <source>an object or a list cannot be matched.</source>
+          <target>ekki er hægt að bera saman hlut eða lista.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=ekki er hægt að bera saman hlut eða lista.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Playbook Transform Exec ori - NamedType KeyTypeTxt</note>
         </trans-unit>
         <trans-unit id="Codeunit 4053576474 - NamedType 2851206674" size-unit="char" translate="yes" xml:space="preserve">
           <source>A Transform step must not have a message type.</source>
@@ -6098,6 +6158,18 @@
           <target>Bættu að minnsta kosti einni reitavörpun við umbreytingarskrefið.</target>
           <note from="Developer" annotates="general" priority="2">is-IS=Bættu að minnsta kosti einni reitavörpun við umbreytingarskrefið.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit Playbook Transform Exec ori - NamedType NoMappingsErr</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 4053576474 - NamedType 1235446758" size-unit="char" translate="yes" xml:space="preserve">
+          <source>no entry in %1 has %2 equal to "%3". Add a later Default mapping that reads @_row.%4 to allow this.</source>
+          <target>ekkert stak í %1 hefur %2 jafnt og "%3". Bættu við síðari vörpun með aðgerðinni Sjálfgefið gildi sem les @_row.%4 til að leyfa þetta.</target>
+          <note from="Developer" annotates="general" priority="2">%1 = list path, %2 = match property, %3 = value, %4 = target path, is-IS=ekkert stak í %1 hefur %2 jafnt og "%3". Bættu við síðari vörpun með aðgerðinni Sjálfgefið gildi sem les @_row.%4 til að leyfa þetta.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Playbook Transform Exec ori - NamedType NoMatchTxt</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 4053576474 - NamedType 1567640685" size-unit="char" translate="yes" xml:space="preserve">
+          <source>an entry in %1 with %2 equal to "%3" has no property %4.</source>
+          <target>stak í %1 með %2 jafnt og "%3" hefur ekki eigindið %4.</target>
+          <note from="Developer" annotates="general" priority="2">%1 = list path, %2 = match property, %3 = value, %4 = return property, is-IS=stak í %1 með %2 jafnt og "%3" hefur ekki eigindið %4.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Playbook Transform Exec ori - NamedType NoReturnTxt</note>
         </trans-unit>
         <trans-unit id="Codeunit 4053576474 - NamedType 2901934089" size-unit="char" translate="yes" xml:space="preserve">
           <source>the value is not a list.</source>
@@ -6122,6 +6194,12 @@
           <target>gildið er ekki texti.</target>
           <note from="Developer" annotates="general" priority="2">is-IS=gildið er ekki texti.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit Playbook Transform Exec ori - NamedType NotTextTxt</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 4053576474 - NamedType 2256094598" size-unit="char" translate="yes" xml:space="preserve">
+          <source>the value is missing or null, so it matches no list entry. Add a later Default mapping that reads @_row.%1 to allow this.</source>
+          <target>gildið vantar eða er null og samsvarar því engu staki listans. Bættu við síðari vörpun með aðgerðinni Sjálfgefið gildi sem les @_row.%1 til að leyfa þetta.</target>
+          <note from="Developer" annotates="general" priority="2">%1 = target path, is-IS=gildið vantar eða er null og samsvarar því engu staki listans. Bættu við síðari vörpun með aðgerðinni Sjálfgefið gildi sem les @_row.%1 til að leyfa þetta.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Playbook Transform Exec ori - NamedType NoValueToMatchTxt</note>
         </trans-unit>
         <trans-unit id="Codeunit 4053576474 - NamedType 4257755693" size-unit="char" translate="yes" xml:space="preserve">
           <source>the value is null.</source>
@@ -6165,11 +6243,23 @@
           <note from="Developer" annotates="general" priority="2">is-IS=Námundun krefst nákvæmni stærri en núll í viðfangi 1.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit Playbook Transform Exec ori - NamedType PrecisionTxt</note>
         </trans-unit>
+        <trans-unit id="Codeunit 4053576474 - NamedType 3914181358" size-unit="char" translate="yes" xml:space="preserve">
+          <source>%1 is not a property path.</source>
+          <target>%1 er ekki eigindaslóð.</target>
+          <note from="Developer" annotates="general" priority="2">%1 = property path, is-IS=%1 er ekki eigindaslóð.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Playbook Transform Exec ori - NamedType PropertyPathTxt</note>
+        </trans-unit>
         <trans-unit id="Codeunit 4053576474 - NamedType 424777169" size-unit="char" translate="yes" xml:space="preserve">
           <source>the property to add up in Argument 1 is missing.</source>
           <target>eigindið sem leggja á saman vantar í viðfang 1.</target>
           <note from="Developer" annotates="general" priority="2">is-IS=eigindið sem leggja á saman vantar í viðfang 1.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit Playbook Transform Exec ori - NamedType PropertyTxt</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 4053576474 - NamedType 1659161205" size-unit="char" translate="yes" xml:space="preserve">
+          <source>the reference is not valid.</source>
+          <target>tilvísunin er ekki gild.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=tilvísunin er ekki gild.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Playbook Transform Exec ori - NamedType ReferenceTxt</note>
         </trans-unit>
         <trans-unit id="Codeunit 4053576474 - NamedType 541553205" size-unit="char" translate="yes" xml:space="preserve">
           <source>This transform operation requires a scalar value.</source>
@@ -6213,6 +6303,12 @@
           <note from="Developer" annotates="general" priority="2">%1 = target path, is-IS=Markslóð umbreytingar %1: stefna námundunar í viðfangi 2 verður að vera auð, =, &gt; eða &lt;.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit Playbook Transform Verify ori - NamedType DirectionErr</note>
         </trans-unit>
+        <trans-unit id="Codeunit 3549054438 - NamedType 1815036318" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Transform target %1: Filter Text needs the property that holds the values in Argument 1.</source>
+          <target>Markslóð umbreytingar %1: afmörkunartexti þarf eigindið sem geymir gildin í viðfangi 1.</target>
+          <note from="Developer" annotates="general" priority="2">%1 = target path, is-IS=Markslóð umbreytingar %1: afmörkunartexti þarf eigindið sem geymir gildin í viðfangi 1.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Playbook Transform Verify ori - NamedType FilterPropertyErr</note>
+        </trans-unit>
         <trans-unit id="Codeunit 3549054438 - NamedType 2440238100" size-unit="char" translate="yes" xml:space="preserve">
           <source>Transform target %1: %2</source>
           <target>Markslóð umbreytingar %1: %2</target>
@@ -6224,6 +6320,12 @@
           <target>Listaaðgerð þarf slóð á lista.</target>
           <note from="Developer" annotates="general" priority="2">is-IS=Listaaðgerð þarf slóð á lista.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit Playbook Transform Verify ori - NamedType ListPathErr</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 3549054438 - NamedType 3296297099" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Transform target %1: Lookup needs the property to match in Argument 2.</source>
+          <target>Markslóð umbreytingar %1: uppfletting þarf eigindið sem bera á saman í viðfangi 2.</target>
+          <note from="Developer" annotates="general" priority="2">%1 = target path, is-IS=Markslóð umbreytingar %1: uppfletting þarf eigindið sem bera á saman í viðfangi 2.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Playbook Transform Verify ori - NamedType MatchPropertyErr</note>
         </trans-unit>
         <trans-unit id="Codeunit 3549054438 - NamedType 2851206674" size-unit="char" translate="yes" xml:space="preserve">
           <source>Remove the message type from the Transform step.</source>
@@ -6278,6 +6380,18 @@
           <target>Markslóð umbreytingar %1: summa þarf eigindið sem leggja á saman í viðfangi 1.</target>
           <note from="Developer" annotates="general" priority="2">%1 = target path, is-IS=Markslóð umbreytingar %1: summa þarf eigindið sem leggja á saman í viðfangi 1.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit Playbook Transform Verify ori - NamedType PropertyErr</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 3549054438 - NamedType 3138780265" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Transform target %1: %2 is not a property path. Use property names with a dot between them, without @ or brackets.</source>
+          <target>Markslóð umbreytingar %1: %2 er ekki eigindaslóð. Notaðu heiti eiginda með punkti á milli, án @ og hornklofa.</target>
+          <note from="Developer" annotates="general" priority="2">%1 = target path, %2 = property path, is-IS=Markslóð umbreytingar %1: %2 er ekki eigindaslóð. Notaðu heiti eiginda með punkti á milli, án @ og hornklofa.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Playbook Transform Verify ori - NamedType PropertyPathErr</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 3549054438 - NamedType 3695503852" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Transform target %1: Lookup needs the property to return in Argument 3.</source>
+          <target>Markslóð umbreytingar %1: uppfletting þarf eigindið sem skila á í viðfangi 3.</target>
+          <note from="Developer" annotates="general" priority="2">%1 = target path, is-IS=Markslóð umbreytingar %1: uppfletting þarf eigindið sem skila á í viðfangi 3.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Playbook Transform Verify ori - NamedType ReturnPropertyErr</note>
         </trans-unit>
         <trans-unit id="Codeunit 3549054438 - NamedType 4262257288" size-unit="char" translate="yes" xml:space="preserve">
           <source>Transform reference %1 has no earlier mapping that produces it.</source>
@@ -16155,6 +16269,12 @@
           <note from="Developer" annotates="general" priority="2">is-IS=Sjálfgefið gildi</note>
           <note from="Xliff Generator" annotates="general" priority="3">Enum Transform Operation ori - EnumValue Default - Property Caption</note>
         </trans-unit>
+        <trans-unit id="Enum 2268432847 - EnumValue 3855869311 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Filter Text</source>
+          <target>Afmörkunartexti</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Afmörkunartexti</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Enum Transform Operation ori - EnumValue Filter Text - Property Caption</note>
+        </trans-unit>
         <trans-unit id="Enum 2268432847 - EnumValue 695190193 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
           <source>Format Date</source>
           <target>Sníða dagsetningu</target>
@@ -16172,6 +16292,12 @@
           <target>Sameina lista</target>
           <note from="Developer" annotates="general" priority="2">is-IS=Sameina lista</note>
           <note from="Xliff Generator" annotates="general" priority="3">Enum Transform Operation ori - EnumValue Join Lists - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Enum 2268432847 - EnumValue 2410829382 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Lookup</source>
+          <target>Fletta upp</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Fletta upp</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Enum Transform Operation ori - EnumValue Lookup - Property Caption</note>
         </trans-unit>
         <trans-unit id="Enum 2268432847 - EnumValue 3670794248 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
           <source>Multiply</source>
