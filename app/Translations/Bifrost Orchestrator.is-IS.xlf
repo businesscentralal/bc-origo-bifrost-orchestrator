@@ -6111,6 +6111,12 @@
           <note from="Developer" annotates="general" priority="2">%1 = playbook code, %2 = error|is-IS=Keðjan %1 mistókst. %2</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit Playbook Event Sync ori - NamedType RunFailedErr</note>
         </trans-unit>
+        <trans-unit id="Codeunit 1407461844 - NamedType 3508800987" size-unit="char" translate="yes" xml:space="preserve">
+          <source>The stored table filter is not valid.</source>
+          <target>Vistaða töflusían er ekki gild.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Vistaða töflusían er ekki gild.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Playbook Event View ori - NamedType InvalidViewErr</note>
+        </trans-unit>
         <trans-unit id="Codeunit 265265362 - NamedType 3437703629" size-unit="char" translate="yes" xml:space="preserve">
           <source>Attach them</source>
           <target>Tengja þær</target>

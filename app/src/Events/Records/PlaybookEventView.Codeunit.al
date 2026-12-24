@@ -17,7 +17,7 @@ codeunit 10035518 "Playbook Event View ori"
         CurrentView: Text;
         CurrentTableNo: Integer;
         IsDirty: Boolean;
-        InvalidViewErr: Label 'The stored table filter is not valid.', Locked = true;
+        InvalidViewErr: Label 'The stored table filter is not valid.', Comment = 'is-IS=Vistaða töflusían er ekki gild.';
 
     /// <summary>Whether the values of the record match the filter.</summary>
     procedure Matches(View: Text; MainRecord: RecordRef) IsMatch: Boolean
