@@ -22,4 +22,6 @@ A line on the page **Bifrost Playbook Events** starts a playbook when an event h
 ## Permissions
 - `BIFROST EventAdm ori` sets up events.
 - `BIFROST EventUse ori` is optional. It gives the rights Business Central needs to queue a background job. A user without them causes events that start nothing; the user is not stopped.
+- The rights that queueing needs are checked before anything is written, including the right to execute `Job Queue - Enqueue` and what runs when it changes the entry. The check uses a temporary entry, so nothing is saved and no task is made; code from other apps that leaves temporary entries alone is not covered. A missing right gives the telemetry reason `the user may not start background jobs`.
+- The user who causes an event needs no right to the playbook or to other Orchestrator tables.
 - Neither gives rights to what a playbook does.

@@ -10,11 +10,18 @@ codeunit 10035503 "Playbook Event Listener ori"
     Access = Internal;
     InherentPermissions = X;
     InherentEntitlements = X;
+    // Lets a user who has only indirect rights (BIFROST EventUse ori), or none to the app's own tables, queue the job.
+    Permissions = tabledata "Job Queue Entry" = ri,
+                  tabledata "JQ Parameter ori" = ri,
+                  tabledata "Playbook ori" = r,
+                  tabledata "Playbook Event ori" = rm,
+                  tabledata "Playbook Instance ori" = r;
 
     var
         CategoryTok: Label 'Bifrost Orchestrator events', Locked = true;
         SkippedTok: Label 'A playbook event line did not start: %1', Locked = true;
         DescriptionTok: Label '%1: %2', Locked = true;
+        ProbeReachedTok: Label 'ORI-ORC-EVT-PROBE', Locked = true;
 
     [EventSubscriber(ObjectType::Codeunit, Codeunit::"Bifrost Events ori", OnBifrostEvent, '', false, false)]
     local procedure OnBifrostEvent(EventType: Enum "Bifrost Event Type ori"; MainRecord: RecordRef; Values: JsonObject; var Handled: Boolean)
@@ -154,7 +161,7 @@ codeunit 10035503 "Playbook Event Listener ori"
         Chain: Codeunit "Playbook Event Chain ori";
         RecordText: Text;
     begin
-        if not JobQueueEntry.HasRequiredPermissions() then begin
+        if not HasJobRights() then begin
             Skip(Line, 'the user may not start background jobs');
             exit(false);
         end;
@@ -190,6 +197,61 @@ codeunit 10035503 "Playbook Event Listener ori"
 
         Codeunit.Run(Codeunit::"Job Queue - Enqueue", JobQueueEntry);
         exit(true);
+    end;
+
+    /// <summary>
+    /// True when the user has every right that queueing needs. Asked before the first write, because an error after it would
+    /// stop the user. Nothing is written: the entry is temporary, and the probe ends before a task is made.
+    /// </summary>
+    local procedure HasJobRights(): Boolean
+    var
+        HasTableRights: Boolean;
+    begin
+        if not TryGetTableRights(HasTableRights) then
+            exit(false);
+        if not HasTableRights then
+            exit(false);
+        ClearLastError();
+        if TryProbeEnqueue() then
+            exit(false);
+        exit(GetLastErrorText() = ProbeReachedTok);
+    end;
+
+    [TryFunction]
+    local procedure TryGetTableRights(var HasTableRights: Boolean)
+    var
+        JobQueueEntry: Record "Job Queue Entry";
+    begin
+        HasTableRights := JobQueueEntry.HasRequiredPermissions();
+    end;
+
+    [TryFunction]
+    local procedure TryProbeEnqueue()
+    var
+        TempJobQueueEntry: Record "Job Queue Entry" temporary;
+    begin
+        TempJobQueueEntry.ID := CreateGuid();
+        TempJobQueueEntry."Object Type to Run" := TempJobQueueEntry."Object Type to Run"::Codeunit;
+        TempJobQueueEntry."Object ID to Run" := Codeunit::"Playbook Event Job ori";
+        TempJobQueueEntry.Insert(true);
+        Codeunit.Run(Codeunit::"Job Queue - Enqueue", TempJobQueueEntry);
+    end;
+
+    /// <summary>
+    /// The codeunit raises this event before and after it modifies the entry. The first time marks the temporary entry, the
+    /// second time ends the probe, so the rights that the modification needs are covered too. Real entries are never temporary.
+    /// </summary>
+    [EventSubscriber(ObjectType::Codeunit, Codeunit::"Job Queue - Enqueue", OnBeforeJobQueueScheduleTask, '', false, false)]
+    local procedure StopProbe(var JobQueueEntry: Record "Job Queue Entry"; var DoNotScheduleTask: Boolean)
+    begin
+        if not JobQueueEntry.IsTemporary() then
+            exit;
+        if JobQueueEntry."Object ID to Run" <> Codeunit::"Playbook Event Job ori" then
+            exit;
+        DoNotScheduleTask := true;
+        if JobQueueEntry."Error Message" = ProbeReachedTok then
+            Error(ProbeReachedTok);
+        JobQueueEntry."Error Message" := ProbeReachedTok;
     end;
 
     /// <summary>At most 1000 started runs per line in 60 minutes. Read without locks, so the limit is approximate.</summary>

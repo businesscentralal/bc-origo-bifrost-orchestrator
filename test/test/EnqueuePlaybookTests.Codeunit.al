@@ -26,6 +26,8 @@ codeunit 96414 "Enqueue Playbook Tests" implements "Bifrost Event ori", "Bifrost
         DenyTasks: Boolean;
         NoGui: Boolean;
         InPreview: Boolean;
+        RefuseEnqueue: Boolean;
+        RefuseModify: Boolean;
         LastSkipError: Text;
 
     [Test]
@@ -746,6 +748,128 @@ codeunit 96414 "Enqueue Playbook Tests" implements "Bifrost Event ori", "Bifrost
     end;
 
     [Test]
+    [TestPermissions(TestPermissions::Restrictive)]
+    procedure EventAC5_UserWithoutExecuteOnEnqueueIsNotStopped()
+    var
+        Reason: Text;
+        CouldQueue: Boolean;
+    begin
+        // [GIVEN] A user with every table right of the job queue who may not execute codeunit Job Queue - Enqueue
+        CouldQueue := RaiseWithRights('NOEXEC', 'Event Job Tbl ori', '', Reason);
+
+        Assert.IsTrue(CouldQueue, 'The table rights alone look complete');
+        // Business Central asks for the execute right only the first time a session uses the codeunit. After other tests the
+        // user is let through, and then the event must queue completely. EventAC5_FaultInEnqueueIsFoundBeforeAnythingIsWritten
+        // covers the refusal in every order.
+        if Reason = '' then begin
+            AssertQueuedWithRequest('NOEXEC');
+            ResetEvents();
+            exit;
+        end;
+        Assert.AreEqual(0, CountEntries('NOEXEC'), 'Nothing starts and nothing is left behind');
+        Assert.AreEqual('the user may not start background jobs', Reason, 'Telemetry says why');
+        ResetEvents();
+    end;
+
+    [Test]
+    procedure EventAC5_FaultInEnqueueIsFoundBeforeAnythingIsWritten()
+    begin
+        // [GIVEN] Job Queue - Enqueue stops with an error at once, as it does for a user who may not execute it
+        RaiseWithFault(false);
+    end;
+
+    [Test]
+    procedure EventAC5_FaultInModifyIsFoundBeforeAnythingIsWritten()
+    begin
+        // [GIVEN] The modification in Job Queue - Enqueue stops with an error, as it does for a user who may not execute a subscriber to it
+        RaiseWithFault(true);
+    end;
+
+    local procedure RaiseWithFault(FaultInModify: Boolean)
+    var
+        Raiser: Codeunit "Enqueue Playbook Tests";
+    begin
+        ResetEvents();
+        NewPlaybook('EVTP1', false);
+        NewLine('REFUSED', AsyncEvent(), 'EVTP1');
+        Raiser.SetFault(FaultInModify);
+        BindSubscription(Raiser);
+
+        RaiseCustomer(AsyncEvent(), 0);
+
+        UnbindSubscription(Raiser);
+        Assert.AreEqual(0, CountEntries('REFUSED'), 'Nothing is written');
+        Assert.AreEqual('the user may not start background jobs', Raiser.SkipReason(), 'Telemetry says why');
+        RaiseCustomer(AsyncEvent(), 0);
+        Assert.AreEqual(1, CountEntries('REFUSED'), 'The same event queues one entry without the fault');
+        ResetEvents();
+    end;
+
+    [Test]
+    [TestPermissions(TestPermissions::Restrictive)]
+    procedure EventAC5_UserWithoutRightsToOwnTablesQueues()
+    var
+        Reason: Text;
+    begin
+        // [GIVEN] A user with direct job queue rights, read rights in Business Central and no right to any Orchestrator object
+        RaiseWithRights('NOOWN', 'Event Job Tbl ori', 'D365 READ', Reason);
+
+        Assert.AreEqual('', Reason, 'Nothing is skipped');
+        AssertQueuedWithRequest('NOOWN');
+        ResetEvents();
+    end;
+
+    [Test]
+    [TestPermissions(TestPermissions::Restrictive)]
+    procedure EventAC5_EventUseRightsAreEnoughToQueue()
+    var
+        Reason: Text;
+    begin
+        // [GIVEN] A user with the indirect rights of BIFROST EventUse ori and only read rights in Business Central
+        RaiseWithRights('EVTUSE', 'BIFROST EventUse ori', 'D365 READ', Reason);
+
+        Assert.AreEqual('', Reason, 'Nothing is skipped');
+        AssertQueuedWithRequest('EVTUSE');
+        ResetEvents();
+    end;
+
+    local procedure RaiseWithRights(LineCode: Code[20]; FirstSet: Code[20]; SecondSet: Code[20]; var Reason: Text) CouldQueue: Boolean
+    var
+        JobQueueEntry: Record "Job Queue Entry";
+        LowerPermissions: Codeunit "Library - Lower Permissions";
+        Raiser: Codeunit "Enqueue Playbook Tests";
+    begin
+        LowerPermissions.StartLoggingNAVPermissions();
+        LowerPermissions.SetOutsideO365Scope();
+        ResetEvents();
+        NewPlaybook('EVTP1', false);
+        NewLine(LineCode, AsyncEvent(), 'EVTP1');
+        BindSubscription(Raiser);
+        LowerPermissions.SetExactPermissionSet(FirstSet);
+        if SecondSet <> '' then
+            LowerPermissions.AddPermissionSet(SecondSet);
+        CouldQueue := JobQueueEntry.HasRequiredPermissions();
+
+        RaiseCustomer(AsyncEvent(), 0);
+
+        LowerPermissions.SetOutsideO365Scope();
+        LowerPermissions.StopLoggingNAVPermissions();
+        UnbindSubscription(Raiser);
+        Reason := Raiser.SkipReason();
+    end;
+
+    local procedure AssertQueuedWithRequest(LineCode: Code[20])
+    var
+        JobQueueEntry: Record "Job Queue Entry";
+        JQParameter: Record "JQ Parameter ori";
+    begin
+        Assert.AreEqual(1, CountEntries(LineCode), 'One entry is queued');
+        FindEntry(JobQueueEntry, LineCode);
+        Assert.IsTrue(JQParameter.Get(JobQueueEntry.ID), 'The request is stored');
+        Assert.AreNotEqual('', JQParameter.GetRequestData(), 'The request has content');
+    end;
+
+    [Test]
     procedure EventAC5_PostingPreviewStartsNothing()
     var
         Raiser: Codeunit "Enqueue Playbook Tests";
@@ -1002,6 +1126,26 @@ codeunit 96414 "Enqueue Playbook Tests" implements "Bifrost Event ori", "Bifrost
     begin
         if InPreview then
             Result := true;
+    end;
+
+    procedure SetFault(InModify: Boolean)
+    begin
+        RefuseEnqueue := not InModify;
+        RefuseModify := InModify;
+    end;
+
+    [EventSubscriber(ObjectType::Table, Database::"Job Queue Entry", OnBeforeModifyEvent, '', false, false)]
+    local procedure SimulateRefusedModify()
+    begin
+        if RefuseModify then
+            Error('Simulated refusal');
+    end;
+
+    [EventSubscriber(ObjectType::Codeunit, Codeunit::"Job Queue - Enqueue", OnBeforeEnqueueJobQueueEntry, '', false, false)]
+    local procedure SimulateRefusedEnqueue()
+    begin
+        if RefuseEnqueue then
+            Error('Simulated refusal');
     end;
 
     procedure SetNoGui(NewNoGui: Boolean)

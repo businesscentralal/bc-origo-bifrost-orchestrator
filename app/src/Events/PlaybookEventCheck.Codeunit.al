@@ -8,6 +8,8 @@ codeunit 10035507 "Playbook Event Check ori"
     Access = Internal;
     InherentPermissions = X;
     InherentEntitlements = X;
+    // The user who causes an event needs no right to the playbook.
+    Permissions = tabledata "Playbook ori" = r;
 
     [TryFunction]
     [InherentPermissions(PermissionObjectType::TableData, Database::"Playbook ori", 'r')]

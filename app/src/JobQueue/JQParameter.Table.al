@@ -5,6 +5,8 @@ table 10035544 "JQ Parameter ori"
     Extensible = false;
     Caption = 'Bifrost JQ Parameter', Comment = 'is-IS=Færibreyta vinnsluraðar Bifrastar';
     DataClassification = SystemMetadata;
+    InherentPermissions = X;
+    InherentEntitlements = X;
 
     fields
     {
