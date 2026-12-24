@@ -30,7 +30,7 @@ page 10035602 "Playbook Cond. Subpage ori"
                 field("Condition Type"; Rec."Condition Type")
                 {
                     ApplicationArea = All;
-                    ToolTip = 'Start gates whether the step runs, Success picks the branch, Error fails the run without changing the branch.', Comment = 'is-IS=Upphaf stýrir hvort skrefið keyrir, Árangur velur leið, Villa merkir keyrsluna sem mistekna án þess að breyta leið.';
+                    ToolTip = 'Start gates whether the step runs, Success picks the branch, Error fails the run without changing the branch, Done ends the attempts of a step that tries again.', Comment = 'is-IS=Upphaf stýrir hvort skrefið keyrir, Árangur velur leið, Villa merkir keyrsluna sem mistekna án þess að breyta leið, Lokið endar tilraunir skrefs sem reynir aftur.';
                 }
                 field("Group No."; Rec."Group No.")
                 {
@@ -40,7 +40,7 @@ page 10035602 "Playbook Cond. Subpage ori"
                 field(Path; Rec.Path)
                 {
                     ApplicationArea = All;
-                    ToolTip = 'Workspace path for Start and Error, response path for Success.', Comment = 'is-IS=Slóð í vinnusvæði fyrir Upphaf og Villu, slóð í svari fyrir Árangur.';
+                    ToolTip = 'Workspace path for Start and Error, response path for Success and Done.', Comment = 'is-IS=Slóð í vinnusvæði fyrir Upphaf og Villu, slóð í svari fyrir Árangur og Lokið.';
                 }
                 field(Operator; Rec.Operator)
                 {

@@ -366,7 +366,8 @@ codeunit 10035536 "Scheduler Mgt ori"
         Log('O4NJQS-0016', RearmFailedTok, Verbosity::Warning, CustomDimensions);
     end;
 
-    local procedure CanCreateTask() CanCreate: Boolean
+    /// <summary>True when this user can create a scheduled task.</summary>
+    internal procedure CanCreateTask() CanCreate: Boolean
     begin
         CanCreate := TaskScheduler.CanCreateTask();
         OnAfterCanCreateTask(CanCreate);

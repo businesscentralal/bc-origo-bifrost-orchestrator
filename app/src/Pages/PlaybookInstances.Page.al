@@ -78,6 +78,25 @@ page 10035550 "Playbook Instances ori"
     {
         area(Processing)
         {
+            action(StopRun)
+            {
+                ApplicationArea = All;
+                Caption = 'Stop Waiting Run', Comment = 'is-IS=Stöðva keyrslu sem bíður';
+                ToolTip = 'Stops a run that waits for its next attempt. Its job is removed, no more steps are run and the status becomes Cancelled. An attempt that is being made finishes its call.', Comment = 'is-IS=Stöðvar keyrslu sem bíður eftir næstu tilraun. Verk hennar er fjarlægt, engin fleiri skref eru keyrð og staðan verður Hætt við. Tilraun sem stendur yfir klárar kall sitt.';
+                Image = Stop;
+                AccessByPermission = tabledata "Playbook Instance ori" = M;
+                Enabled = CanStopRun;
+
+                trigger OnAction()
+                var
+                    WaitMgt: Codeunit "Playbook Wait Mgt ori";
+                begin
+                    if not Confirm(StopQst) then
+                        exit;
+                    WaitMgt.Stop(Rec.ID);
+                    CurrPage.Update(false);
+                end;
+            }
             action(CloseAbandoned)
             {
                 ApplicationArea = All;
@@ -102,14 +121,22 @@ page 10035550 "Playbook Instances ori"
         }
         area(Promoted)
         {
+            actionref(StopRun_Promoted; StopRun) { }
             actionref(CloseAbandoned_Promoted; CloseAbandoned) { }
         }
     }
 
     var
         StatusStyle: Text;
+        CanStopRun: Boolean;
+        StopQst: Label 'Stop this waiting run? No more steps are run, and the run cannot be continued.', Comment = 'is-IS=Stöðva þessa keyrslu sem bíður? Engin fleiri skref eru keyrð og ekki er hægt að halda henni áfram.';
         CloseAbandonedQst: Label 'Mark every run in this list that has been Running for more than 24 hours as Failed? Nothing is deleted.', Comment = 'is-IS=Merkja allar keyrslur á þessum lista sem hafa verið í gangi í meira en 24 klukkustundir sem mistókst? Engu er eytt.';
         ClosedMsg: Label '%1 abandoned run(s) closed as Failed.', Comment = '%1 = number of runs, is-IS=%1 yfirgefnum keyrslum var lokað sem mistókst.';
+
+    trigger OnAfterGetCurrRecord()
+    begin
+        CanStopRun := (Rec."Attempt No." > 0) and (Rec.Status in [Rec.Status::Waiting, Rec.Status::Running]);
+    end;
 
     trigger OnAfterGetRecord()
     begin
@@ -118,7 +145,7 @@ page 10035550 "Playbook Instances ori"
                 StatusStyle := 'Favorable';
             Rec.Status::Failed:
                 StatusStyle := 'Unfavorable';
-            Rec.Status::Running:
+            Rec.Status::Running, Rec.Status::Waiting:
                 StatusStyle := 'Ambiguous';
             else
                 StatusStyle := 'Standard';
