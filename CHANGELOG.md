@@ -1,5 +1,14 @@
 # Changelog
 
+## Unreleased — #464 (Playbook Transform: divide, min, max, absolute value and dates)
+- `Transform Operation ori`: new values 19 Divide, 20 Min, 21 Max, 22 Absolute, 23 Calculate Date and 24 Days Between. New codeunit 10035508 `Transform Date ori` (internal); no new fields. Existing playbooks, exports and imports are unchanged, and Copy Plan refuses the new operations.
+- Divide: second value in Argument 1, required precision in Argument 2, direction (=, > or <) in Argument 3. The result equals AL `Round(a / b, precision, direction)`. A zero divisor is refused.
+- Calculate Date: language independent formula such as `-7D` or `CM+10D` in Argument 1, or an `@` reference to one. Days Between: second date in Argument 1. Dates are `YYYY-MM-DD`; a date with a time is refused.
+- Verify checks the new operations (`TransformArgumentMissing`, `TransformArgumentInvalid`, `TransformPrecisionInvalid`, `TransformDirectionInvalid`, new code `TransformDateFormulaInvalid`), and the page refuses invalid values as they are typed.
+- Renumbering a step and Delete Disabled Steps now also follow an `@` reference in Argument 1 of Add, Subtract, Multiply, Default, Join Lists, Lookup and the new operations, and in Argument 2 of Join Lists. Literal text is never changed.
+- Help.Orchestrator.Get: new section "Percentages and dates". Tests extend 96468 and 96469.
+- is-IS: nýjar aðgerðir í umbreytingarskrefi: Deila, Lægra gildi, Hærra gildi, Tölugildi, Reikna dagsetningu og Dagar á milli.
+
 ## Unreleased — #461 (Playbook: a Stop with error step)
 - New step kind `StopWithError` (**Stop with error** / **Stöðva með villu**), value 2 of `Playbook Step Kind ori`. The run ends at once as Failed with exactly the step's **Error Text** (new field 160 on `Playbook Step ori`), with its `@` references filled in; no later step runs and earlier steps are not undone. A reference that cannot be resolved stays as written and a sentence names it.
 - New field 90 **Authored Stop** on `Playbook Instance ori`. `Orchestrator.Playbook.Run` answers `error` and `authoredStop` true only for such a stop; `status` stays Success. Enqueue, schedules and Run Now do not raise. A playbook that runs a stopped playbook fails its step with the same text and follows its failure path; its own workspace is kept.

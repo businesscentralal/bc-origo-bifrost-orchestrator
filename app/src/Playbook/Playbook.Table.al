@@ -268,7 +268,7 @@ table 10035539 "Playbook ori"
     var
         Condition: Record "Playbook Condition ori";
         Mapping: Record "Playbook Transform ori";
-        TransformFormat: Codeunit "Transform Format ori";
+        Executor: Codeunit "Playbook Transform Exec ori";
         Template: JsonToken;
     begin
         CheckDisabledReference(Step."Step No.", Step.FieldCaption("Iterate Source Step No."), Step."Iterate Source Step No.", DisabledSteps, Blockers);
@@ -289,10 +289,13 @@ table 10035539 "Playbook ori"
             until Condition.Next() = 0;
         Mapping.SetRange("Playbook Code", Code);
         Mapping.SetRange("Step No.", Step."Step No.");
-        Mapping.SetLoadFields("Source Path", Operation, "Argument 2");
+        Mapping.SetLoadFields("Source Path", Operation, "Argument 1", "Argument 2");
         if Mapping.FindSet() then
             repeat
-                if TransformFormat.IsFormatOperation(Mapping.Operation) then
+                if Executor.IsReferenceArgument(Mapping.Operation, 1, Mapping."Argument 1") then
+                    CheckReferenceText(Step."Step No.", Mapping.TableCaption() + ' ' + Format(Mapping."Line No.") + ' ' + Mapping.FieldCaption("Argument 1"),
+                        Mapping."Argument 1", false, DisabledSteps, Blockers);
+                if Executor.IsReferenceArgument(Mapping.Operation, 2, Mapping."Argument 2") then
                     CheckReferenceText(Step."Step No.", Mapping.TableCaption() + ' ' + Format(Mapping."Line No.") + ' ' + Mapping.FieldCaption("Argument 2"),
                         Mapping."Argument 2", false, DisabledSteps, Blockers);
                 if Mapping.Operation <> Mapping.Operation::Constant then
