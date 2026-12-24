@@ -22,16 +22,21 @@ codeunit 10035503 "Playbook Event Listener ori"
         SkippedTok: Label 'A playbook event line did not start: %1', Locked = true;
         DescriptionTok: Label '%1: %2', Locked = true;
         ProbeReachedTok: Label 'ORI-ORC-EVT-PROBE', Locked = true;
+        RanLbl: Label '%1: the playbook %2 has run.', Comment = '%1 = line code, %2 = playbook code|is-IS=%1: keðjan %2 hefur keyrt.';
+        QueuedLbl: Label '%1: the playbook %2 is queued and runs in the background.', Comment = '%1 = line code, %2 = playbook code|is-IS=%1: keðjan %2 er komin í biðröð og keyrir í bakgrunni.';
 
     [EventSubscriber(ObjectType::Codeunit, Codeunit::"Bifrost Events ori", OnBifrostEvent, '', false, false)]
     local procedure OnBifrostEvent(EventType: Enum "Bifrost Event Type ori"; MainRecord: RecordRef; Values: JsonObject; var Handled: Boolean)
     var
         Line: Record "Playbook Event ori";
         TempLine: Record "Playbook Event ori" temporary;
+        DocSending: Codeunit "Playbook Doc Sending ori";
         SyncLines: List of [Code[20]];
         AsyncLines: List of [Code[20]];
         Requests: Dictionary of [Code[20], Text];
         SyncErrors: List of [Text];
+        QueuedInstead: List of [Code[20]];
+        Collect: Boolean;
         LineCode: Code[20];
     begin
         if IsPostingPreview() then
@@ -46,23 +51,30 @@ codeunit 10035503 "Playbook Event Listener ori"
             TempLine.Insert(false);
         until Line.Next() = 0;
 
+        // A send gathers the results of all documents and lines in one notification.
+        Collect := (EventType = EventType::"Document Sent ori") and DocSending.IsCollecting();
+
         // Everything that only reads is done for all lines before anything is written or run.
         if TempLine.FindSet() then
             repeat
-                Prepare(TempLine, MainRecord, Values, SyncLines, AsyncLines, Requests);
+                Prepare(TempLine, MainRecord, Values, SyncLines, AsyncLines, Requests, QueuedInstead);
             until TempLine.Next() = 0;
 
         foreach LineCode in SyncLines do begin
             TempLine.Get(LineCode);
-            RunSync(TempLine, Requests.Get(LineCode), SyncErrors);
+            RunSync(TempLine, Requests.Get(LineCode), SyncErrors, Collect);
             Handled := true;
         end;
         foreach LineCode in AsyncLines do begin
             TempLine.Get(LineCode);
-            if Queue(TempLine, MainRecord, Requests.Get(LineCode)) then
+            if Queue(TempLine, MainRecord, Requests.Get(LineCode)) then begin
                 Handled := true;
+                if Collect and QueuedInstead.Contains(LineCode) then
+                    DocSending.AddResult(StrSubstNo(QueuedLbl, LineCode, TempLine."Playbook Code"));
+            end;
         end;
-        NotifyErrors(SyncErrors);
+        if not Collect then
+            NotifyErrors(SyncErrors);
     end;
 
     /// <summary>A preview runs codeunit 19 itself, so a user who may not execute it is not in one; the event must not stop that user.</summary>
@@ -83,7 +95,7 @@ codeunit 10035503 "Playbook Event Listener ori"
         Active := GenJnlPostPreview.IsActive();
     end;
 
-    local procedure Prepare(Line: Record "Playbook Event ori"; MainRecord: RecordRef; Values: JsonObject; var SyncLines: List of [Code[20]]; var AsyncLines: List of [Code[20]]; var Requests: Dictionary of [Code[20], Text])
+    local procedure Prepare(Line: Record "Playbook Event ori"; MainRecord: RecordRef; Values: JsonObject; var SyncLines: List of [Code[20]]; var AsyncLines: List of [Code[20]]; var Requests: Dictionary of [Code[20], Text]; var QueuedInstead: List of [Code[20]])
     var
         EventMgt: Codeunit "Playbook Event Mgt ori";
         Check: Codeunit "Playbook Event Check ori";
@@ -125,8 +137,10 @@ codeunit 10035503 "Playbook Event Listener ori"
                     Skip(Line, 'check failed: ' + GetLastErrorCode());
                     exit;
                 end;
-            if not Sync then
+            if not Sync then begin
                 Skip(Line, 'cannot run at once, queued instead');
+                QueuedInstead.Add(Line.Code);
+            end;
         end;
         Requests.Add(Line.Code, Request);
         if Sync then
@@ -145,8 +159,9 @@ codeunit 10035503 "Playbook Event Listener ori"
         Allowed := BifrostEvent.IsSyncAllowed(Line.Code);
     end;
 
-    local procedure RunSync(Line: Record "Playbook Event ori"; Request: Text; var SyncErrors: List of [Text])
+    local procedure RunSync(Line: Record "Playbook Event ori"; Request: Text; var SyncErrors: List of [Text]; Collect: Boolean)
     var
+        DocSending: Codeunit "Playbook Doc Sending ori";
         SyncRun: Codeunit "Playbook Event Sync ori";
         Failure: Text;
     begin
@@ -160,7 +175,11 @@ codeunit 10035503 "Playbook Event Listener ori"
             if IsGuiAllowed() then
                 Failure := '';
             LogSkip(Line, 'run failed: ' + GetLastErrorCode(), Failure);
-        end;
+            if Collect then
+                DocSending.AddResult(SyncErrors.Get(SyncErrors.Count()));
+        end else
+            if Collect then
+                DocSending.AddResult(StrSubstNo(RanLbl, Line.Code, Line."Playbook Code"));
     end;
 
     [InherentPermissions(PermissionObjectType::TableData, Database::"Playbook ori", 'r')]

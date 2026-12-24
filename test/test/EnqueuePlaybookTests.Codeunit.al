@@ -1,6 +1,11 @@
 namespace Origo.Bifrost.Orchestrator.Test;
 
 using Microsoft.Finance.GeneralLedger.Preview;
+using Microsoft.Foundation.Reporting;
+using Microsoft.Purchases.Document;
+using Microsoft.Sales.Document;
+using Microsoft.Sales.History;
+using Microsoft.Sales.Posting;
 using Microsoft.Sales.Customer;
 using Origo.Bifrost;
 using Origo.Bifrost.Orchestrator;
@@ -25,6 +30,8 @@ codeunit 96414 "Enqueue Playbook Tests" implements "Bifrost Event ori", "Bifrost
         Fixture: Codeunit "Condition Response Msg ori";
         QueueLibrary: Codeunit "Library Orchestrator";
         TaskStub: Codeunit "Can Create Task Stub ori";
+        LibrarySales: Codeunit "Library - Sales";
+        PostAndSendProfile: Code[20];
         MockBound: Boolean;
         NotificationText: Text;
         RaiseInPlaybook: Code[20];
@@ -2345,6 +2352,339 @@ codeunit 96414 "Enqueue Playbook Tests" implements "Bifrost Event ori", "Bifrost
             RaiseCustomer(RaiseType, 0);
     end;
 
+    [Test]
+    [HandlerFunctions('ErrorNotificationHandler')]
+    procedure DocumentSent_Invoice_SyncRunsAndTells()
+    var
+        Invoice: Record "Sales Invoice Header";
+        Profile: Record "Document Sending Profile";
+    begin
+        // [SCENARIO #435] A sent posted invoice starts the playbook at once and the user is told
+        ResetDocuments();
+        NewProfile(Profile, 'EVTSP1', true);
+        NewDocumentLine('EVTDS1', 'EVTP1', 'SalesInvoice', Profile.Code, true);
+        NewInvoice(Invoice, 'EVTINV1');
+
+        Invoice.SetRecFilter();
+        Invoice.SendProfile(Profile);
+
+        Assert.AreEqual(1, CountRuns('EVTDS1'), 'one run');
+        Assert.IsTrue(StrPos(NotificationText, 'EVTP1') > 0, 'the notification names the playbook');
+    end;
+
+    [Test]
+    procedure DocumentSent_CreditMemoShipmentAndPurchaseOrder_Queued()
+    var
+        CrMemo: Record "Sales Cr.Memo Header";
+        Shipment: Record "Sales Shipment Header";
+        PurchaseHeader: Record "Purchase Header";
+        Profile: Record "Document Sending Profile";
+    begin
+        // [SCENARIO #435] Credit memo, shipment (whose electronic choice BC clears) and purchase order give one event each
+        ResetDocuments();
+        NewProfile(Profile, 'EVTSP1', true);
+        NewDocumentLine('EVTDS2', 'EVTP1', 'SalesCreditMemo', Profile.Code, false);
+        NewDocumentLine('EVTDS3', 'EVTP1', 'SalesShipment', Profile.Code, false);
+        NewDocumentLine('EVTDS4', 'EVTP1', 'PurchaseOrder', Profile.Code, false);
+        CrMemo."No." := 'EVTCM1';
+        CrMemo."Sell-to Customer No." := 'EVTCUST';
+        CrMemo."Bill-to Customer No." := 'EVTCUST';
+        CrMemo.Insert(false);
+        Shipment."No." := 'EVTSH1';
+        Shipment."Sell-to Customer No." := 'EVTCUST';
+        Shipment.Insert(false);
+        PurchaseHeader."Document Type" := PurchaseHeader."Document Type"::Order;
+        PurchaseHeader."No." := 'EVTPO1';
+        PurchaseHeader."Buy-from Vendor No." := 'EVTVEND';
+        PurchaseHeader."Pay-to Vendor No." := 'EVTVEND';
+        PurchaseHeader.Insert(false);
+        Commit();
+
+        CrMemo.SetRecFilter();
+        CrMemo.SendProfile(Profile);
+        Shipment.SetRecFilter();
+        Shipment.SendProfile(Profile);
+        // BC clears the electronic choice on the record it used for the shipment.
+        Profile.Get(Profile.Code);
+        PurchaseHeader.SetRecFilter();
+        PurchaseHeader.SendProfile(Profile);
+
+        Assert.AreEqual(1, CountJobsOfLine('EVTDS2'), 'credit memo');
+        Assert.AreEqual(1, CountJobsOfLine('EVTDS3'), 'shipment');
+        Assert.AreEqual(1, CountJobsOfLine('EVTDS4'), 'purchase order');
+    end;
+
+    [Test]
+    [HandlerFunctions('ErrorNotificationHandler')]
+    procedure DocumentSent_TwoDocumentsSyncAndAsync_OneNotification()
+    var
+        Invoice: Record "Sales Invoice Header";
+        Profile: Record "Document Sending Profile";
+    begin
+        // [SCENARIO #435] Two documents with one Sync and one Async line give two runs and two queue entries
+        ResetDocuments();
+        NewProfile(Profile, 'EVTSP1', true);
+        NewDocumentLine('EVTDS1', 'EVTP1', 'SalesInvoice', Profile.Code, true);
+        NewDocumentLine('EVTDS2', 'EVTP1', 'SalesInvoice', Profile.Code, false);
+        NewInvoice(Invoice, 'EVTINV1');
+        NewInvoice(Invoice, 'EVTINV2');
+
+        Invoice.SetFilter("No.", '%1|%2', 'EVTINV1', 'EVTINV2');
+        Invoice.FindFirst();
+        Invoice.SendProfile(Profile);
+
+        Assert.AreEqual(2, CountRuns('EVTDS1'), 'two runs at once');
+        Assert.AreEqual(2, CountJobsOfLine('EVTDS2'), 'two queue entries');
+    end;
+
+    [Test]
+    [HandlerFunctions('ErrorNotificationHandler')]
+    procedure DocumentSent_OtherDocumentOrFilter_SaysNothingStarted()
+    var
+        Invoice: Record "Sales Invoice Header";
+        Line: Record "Playbook Event ori";
+        Profile: Record "Document Sending Profile";
+    begin
+        // [SCENARIO #435] A tableView that does not match does not refuse the send, and the user is told
+        ResetDocuments();
+        NewProfile(Profile, 'EVTSP1', true);
+        NewDocumentLine('EVTDS1', 'EVTP1', 'SalesInvoice', Profile.Code, false);
+        Line.Get('EVTDS1');
+        Line.Validate("Table View", 'WHERE(Sell-to Customer No.=FILTER(NOBODY))');
+        Line.Modify(true);
+        Enable('EVTDS1');
+        NewInvoice(Invoice, 'EVTINV1');
+
+        Invoice.SetRecFilter();
+        Invoice.SendProfile(Profile);
+
+        Assert.AreEqual(0, CountJobsOfLine('EVTDS1'), 'no job');
+        Assert.IsTrue(StrPos(NotificationText, 'EVTINV1') > 0, 'the notification names the document');
+    end;
+
+    [Test]
+    procedure DocumentSent_NoRunnableLine_Refused()
+    var
+        Invoice: Record "Sales Invoice Header";
+        PurchaseHeader: Record "Purchase Header";
+        Profile: Record "Document Sending Profile";
+        Line: Record "Playbook Event ori";
+    begin
+        // [SCENARIO #435] No line, a disabled line and an edited (Custom) profile are refused before anything is sent
+        ResetDocuments();
+        NewProfile(Profile, 'EVTSP1', true);
+        NewInvoice(Invoice, 'EVTINV1');
+        Invoice.SetRecFilter();
+        asserterror Invoice.SendProfile(Profile);
+        Assert.ExpectedError('EVTSP1');
+
+        NewDocumentLine('EVTDS1', 'EVTP1', 'SalesInvoice', Profile.Code, false);
+        Line.Get('EVTDS1');
+        Line.Validate(Enabled, false);
+        Line.Modify(true);
+        Commit();
+        asserterror Invoice.SendProfile(Profile);
+        Assert.ExpectedError('EVTSP1');
+
+        Enable('EVTDS1');
+        Commit();
+        Profile.Code := 'CUSTOM';
+        asserterror Invoice.SendProfile(Profile);
+        Assert.ExpectedError('CUSTOM');
+
+        PurchaseHeader."Document Type" := PurchaseHeader."Document Type"::Order;
+        PurchaseHeader."No." := 'EVTPO1';
+        PurchaseHeader."Buy-from Vendor No." := 'EVTVEND';
+        PurchaseHeader.Insert(false);
+        Commit();
+        PurchaseHeader.SetRecFilter();
+        asserterror PurchaseHeader.SendProfile(Profile);
+        Assert.ExpectedError('CUSTOM');
+        Assert.AreEqual(0, CountJobsOfLine('EVTDS1'), 'nothing was started');
+    end;
+
+    [Test]
+    procedure DocumentSent_OtherProfile_Unchanged()
+    var
+        Invoice: Record "Sales Invoice Header";
+        Profile: Record "Document Sending Profile";
+        Other: Record "Document Sending Profile";
+    begin
+        // [SCENARIO #435] AC3: a profile without the choice starts nothing and is not refused, with and without a line
+        ResetDocuments();
+        NewProfile(Other, 'EVTSP2', false);
+        NewInvoice(Invoice, 'EVTINV1');
+        Invoice.SetRecFilter();
+        Invoice.SendProfile(Other);
+
+        NewProfile(Profile, 'EVTSP1', true);
+        NewDocumentLine('EVTDS1', 'EVTP1', 'SalesInvoice', Profile.Code, false);
+        Invoice.SendProfile(Other);
+
+        Assert.AreEqual(0, CountJobsOfLine('EVTDS1'), 'nothing was started');
+    end;
+
+    [Test]
+    [HandlerFunctions('ErrorNotificationHandler')]
+    procedure DocumentSent_PostAndSend_FailedRunKeepsPostingAndCanBeSentAgain()
+    var
+        SalesHeader: Record "Sales Header";
+        Invoice: Record "Sales Invoice Header";
+        Profile: Record "Document Sending Profile";
+        CustomerNo: Code[20];
+    begin
+        // [SCENARIO #435] A Sync playbook that fails after Post and Send leaves the invoice posted
+        ResetDocuments();
+        NewPlaybook('EVTFAIL', true);
+        NewProfile(Profile, 'EVTSP1', true);
+        NewDocumentLine('EVTDS1', 'EVTFAIL', 'SalesInvoice', Profile.Code, true);
+        LibrarySales.CreateSalesInvoice(SalesHeader);
+        CustomerNo := SalesHeader."Sell-to Customer No.";
+        Commit();
+        Watcher.SetPostAndSendProfile(Profile.Code);
+
+        Codeunit.Run(Codeunit::"Sales-Post and Send", SalesHeader);
+
+        Watcher.SetPostAndSendProfile('');
+        Invoice.SetRange("Sell-to Customer No.", CustomerNo);
+        Assert.IsTrue(Invoice.FindFirst(), 'posted');
+        Assert.AreEqual(1, CountRuns('EVTDS1'), 'one failed run');
+        Assert.IsTrue(StrPos(NotificationText, 'EVTFAIL') > 0, 'the notification shows the failure');
+        Invoice.SetRecFilter();
+        Invoice.SendProfile(Profile);
+        Assert.AreEqual(2, CountRuns('EVTDS1'), 'sending again gives a new event');
+    end;
+
+    [Test]
+    procedure DocumentSent_PostAndSend_RefusedLeavesInvoiceUnposted()
+    var
+        SalesHeader: Record "Sales Header";
+        Invoice: Record "Sales Invoice Header";
+        Profile: Record "Document Sending Profile";
+        CustomerNo: Code[20];
+    begin
+        // [SCENARIO #435] Post and Send is refused before anything is posted
+        ResetDocuments();
+        NewProfile(Profile, 'EVTSP1', true);
+        LibrarySales.CreateSalesInvoice(SalesHeader);
+        CustomerNo := SalesHeader."Sell-to Customer No.";
+        Commit();
+        Watcher.SetPostAndSendProfile(Profile.Code);
+
+        asserterror Codeunit.Run(Codeunit::"Sales-Post and Send", SalesHeader);
+
+        Watcher.SetPostAndSendProfile('');
+        Assert.ExpectedError('EVTSP1');
+        Assert.IsTrue(SalesHeader.Get(SalesHeader."Document Type", SalesHeader."No."), 'still there');
+        Invoice.SetRange("Sell-to Customer No.", CustomerNo);
+        Assert.IsTrue(Invoice.IsEmpty(), 'not posted');
+    end;
+
+    [Test]
+    [HandlerFunctions('ErrorNotificationHandler')]
+    [TestPermissions(TestPermissions::Restrictive)]
+    procedure DocumentSent_UserWithoutOurPermissionSets()
+    var
+        Invoice: Record "Sales Invoice Header";
+        Line: Record "Playbook Event ori";
+        Profile: Record "Document Sending Profile";
+        LowerPermissions: Codeunit "Library - Lower Permissions";
+    begin
+        // [SCENARIO #435] The check and the match work for a user who has none of our permission sets
+        LowerPermissions.StartLoggingNAVPermissions();
+        LowerPermissions.SetOutsideO365Scope();
+        ResetDocuments();
+        NewProfile(Profile, 'EVTSP1', true);
+        NewDocumentLine('EVTDS1', 'EVTP1', 'SalesInvoice', Profile.Code, true);
+        NewInvoice(Invoice, 'EVTINV1');
+        Invoice.SetRecFilter();
+        LowerPermissions.SetExactPermissionSet('D365 BUS FULL ACCESS');
+        Assert.IsFalse(Line.WritePermission(), 'the user has none of our permission sets');
+
+        Invoice.SendProfile(Profile);
+
+        LowerPermissions.SetOutsideO365Scope();
+        // The line is found and matched. The run itself needs the user's right to the playbook, which is the engine's rule.
+        Assert.IsTrue(StrPos(NotificationText, 'EVTDS1') > 0, NotificationText);
+        Assert.IsTrue(Invoice.Get(Invoice."No."), 'the document is untouched');
+    end;
+
+    [Test]
+    procedure DocumentSent_ApiSend_RefusedWithNextStep()
+    var
+        PurchaseHeader: Record "Purchase Header";
+        Profile: Record "Document Sending Profile";
+        TempArgument: Record "Message Argument ori" temporary;
+        DispatchHelper: Codeunit "Orch Dispatch Helper ori";
+        RequestJson: JsonObject;
+        ResponseText: Text;
+    begin
+        // [SCENARIO #435] Purchase.Order.Send answers with a structured refusal before the send
+        ResetDocuments();
+        NewProfile(Profile, 'EVTSP1', true);
+        PurchaseHeader."Document Type" := PurchaseHeader."Document Type"::Order;
+        PurchaseHeader."No." := 'EVTPO1';
+        PurchaseHeader."Buy-from Vendor No." := 'EVTVEND';
+        PurchaseHeader.Insert(false);
+        Commit();
+        RequestJson.Add('documentNo', 'EVTPO1');
+        RequestJson.Add('documentSendingProfile', 'EVTSP1');
+        TempArgument.Insert();
+        TempArgument.SetRequestJson(RequestJson);
+
+        DispatchHelper.Execute("Message Type ori"::"Purchase.Order.Send", TempArgument);
+
+        TempArgument.GetResponseJson().WriteTo(ResponseText);
+        Assert.IsTrue(ResponseText.Contains('PreconditionFailed'), ResponseText);
+        Assert.IsTrue(ResponseText.Contains('nextStep'), ResponseText);
+    end;
+
+    [Test]
+    procedure DocumentSent_Settings_CheckedAndTurnLineOff()
+    var
+        Line: Record "Playbook Event ori";
+        Profile: Record "Document Sending Profile";
+        DocSent: Codeunit "Playbook Doc Sent ori";
+        Settings: JsonObject;
+        Stored: JsonObject;
+        Token: JsonToken;
+    begin
+        // [SCENARIO #435] A line needs a document and an existing profile; a change turns it off and rechecks the filter
+        ResetDocuments();
+        NewProfile(Profile, 'EVTSP1', true);
+        Line.Code := 'EVTDS1';
+        Line."Event Type" := Line."Event Type"::"Document Sent ori";
+        Line."Playbook Code" := 'EVTP1';
+        Line.Insert(true);
+        Commit();
+        asserterror Enable('EVTDS1');
+        Assert.ExpectedError('EVTDS1');
+
+        Settings.ReadFrom('{"document":"SalesInvoice","sendingProfile":"EVTSP1"}');
+        DocSent.SetSettings('EVTDS1', Settings);
+        Enable('EVTDS1');
+        DocSent.GetSettings('EVTDS1', Stored);
+        Stored.Get('document', Token);
+        Assert.AreEqual('SalesInvoice', Token.AsValue().AsText(), 'fixed English name');
+
+        Settings.ReadFrom('{"document":"SalesShipment"}');
+        DocSent.SetSettings('EVTDS1', Settings);
+        Line.Get('EVTDS1');
+        Assert.IsFalse(Line.Enabled, 'turned off');
+
+        Commit();
+        Settings.ReadFrom('{"document":"Reminder"}');
+        asserterror DocSent.SetSettings('EVTDS1', Settings);
+        Assert.ExpectedError('Reminder');
+
+        Settings.ReadFrom('{"document":"SalesInvoice","sendingProfile":"EVTSP1"}');
+        DocSent.SetSettings('EVTDS1', Settings);
+        Profile.Delete(false);
+        Commit();
+        asserterror Enable('EVTDS1');
+        Assert.ExpectedError('EVTSP1');
+    end;
+
     [EventSubscriber(ObjectType::Codeunit, Codeunit::"Playbook Event Listener ori", OnAfterSkip, '', false, false)]
     local procedure KeepSkipReason(Reason: Text; Dimensions: Dictionary of [Text, Text])
     begin
@@ -2476,6 +2816,99 @@ codeunit 96414 "Enqueue Playbook Tests" implements "Bifrost Event ori", "Bifrost
         Values: JsonObject;
     begin
         Events.Raise(EventType, Values);
+    end;
+
+    local procedure ResetDocuments()
+    var
+        Profile: Record "Document Sending Profile";
+        Settings: Record "Playbook Event Doc ori";
+        Invoice: Record "Sales Invoice Header";
+        CrMemo: Record "Sales Cr.Memo Header";
+        Shipment: Record "Sales Shipment Header";
+        PurchaseHeader: Record "Purchase Header";
+    begin
+        ResetEvents();
+        NotificationText := '';
+        Profile.SetFilter(Code, 'EVTSP*');
+        Profile.DeleteAll(false);
+        Settings.DeleteAll(false);
+        Invoice.SetFilter("No.", 'EVTINV*');
+        Invoice.DeleteAll(false);
+        CrMemo.SetFilter("No.", 'EVTCM*');
+        CrMemo.DeleteAll(false);
+        Shipment.SetFilter("No.", 'EVTSH*');
+        Shipment.DeleteAll(false);
+        PurchaseHeader.SetFilter("No.", 'EVTPO*');
+        PurchaseHeader.DeleteAll(false);
+        NewPlaybook('EVTP1', false);
+        Commit();
+    end;
+
+    local procedure NewProfile(var Profile: Record "Document Sending Profile"; ProfileCode: Code[20]; UsePlaybook: Boolean)
+    begin
+        Profile.Init();
+        Profile.Code := ProfileCode;
+        if UsePlaybook then
+            Profile."Electronic Document" := Profile."Electronic Document"::"Bifrost Playbook ori";
+        Profile.Insert(false);
+        Commit();
+    end;
+
+    local procedure NewDocumentLine(LineCode: Code[20]; PlaybookCode: Code[20]; Document: Text; ProfileCode: Code[20]; Sync: Boolean)
+    var
+        Line: Record "Playbook Event ori";
+        DocSent: Codeunit "Playbook Doc Sent ori";
+        Settings: JsonObject;
+    begin
+        Line.Code := LineCode;
+        Line."Event Type" := Line."Event Type"::"Document Sent ori";
+        Line."Playbook Code" := PlaybookCode;
+        if Sync then
+            Line."Run Mode" := Line."Run Mode"::Sync;
+        Line.Insert(true);
+        Settings.Add('document', Document);
+        Settings.Add('sendingProfile', ProfileCode);
+        DocSent.SetSettings(LineCode, Settings);
+        Enable(LineCode);
+        Commit();
+    end;
+
+    local procedure NewInvoice(var Invoice: Record "Sales Invoice Header"; DocumentNo: Code[20])
+    begin
+        Invoice.Reset();
+        Invoice.Init();
+        Invoice."No." := DocumentNo;
+        Invoice."Sell-to Customer No." := 'EVTCUST';
+        Invoice."Bill-to Customer No." := 'EVTCUST';
+        Invoice.Insert(false);
+        Commit();
+    end;
+
+    local procedure CountJobsOfLine(LineCode: Code[20]): Integer
+    var
+        JobQueueEntry: Record "Job Queue Entry";
+    begin
+        JobQueueEntry.SetRange("Object ID to Run", Codeunit::"Playbook Event Job ori");
+        JobQueueEntry.SetRange("Parameter String", LineCode);
+        exit(JobQueueEntry.Count());
+    end;
+
+    procedure SetPostAndSendProfile(ProfileCode: Code[20])
+    begin
+        PostAndSendProfile := ProfileCode;
+    end;
+
+    [EventSubscriber(ObjectType::Codeunit, Codeunit::"Sales-Post and Send", OnBeforePostAndSend, '', false, false)]
+    local procedure PostAndSendWithoutDialog(var HideDialog: Boolean; var TempDocumentSendingProfile: Record "Document Sending Profile" temporary)
+    var
+        Profile: Record "Document Sending Profile";
+    begin
+        if PostAndSendProfile = '' then
+            exit;
+        HideDialog := true;
+        Profile.Get(PostAndSendProfile);
+        TempDocumentSendingProfile := Profile;
+        TempDocumentSendingProfile.Insert(false);
     end;
 
     local procedure ResetEvents()

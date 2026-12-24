@@ -9,6 +9,14 @@ A line on the page **Bifrost Playbook Events** starts a playbook when an event h
 - Parameters have a type (text, number, true/false or from the event). `order.no` makes a nested name. From the event: `@data.tableName`, `@data.systemId`, `@data.primaryKey` or a value the event declares. A reference with no value gives null. Do not enter secrets.
 - *Send Only the Parameters* makes the parameters the whole request, for a playbook with its own request format.
 
+## Document Sent
+- Set *Electronic Document* on a Document Sending Profile to **Bifröst Playbook**. BC's own electronic sending is off for that profile; its printer, e-mail and disk choices still work.
+- On a line with the event *Document Sent*, the **Setup** action chooses the document (sales quote, order confirmation, posted sales invoice, credit memo or shipment, purchase order) and the sending profile. A line without both, or with a deleted profile, cannot be turned on. A change turns the line off.
+- A profile with this choice and no line that could run is refused when used: before posting in Post and Send, before sending in Send, and by the send message types with `PreconditionFailed`. A profile edited in the sending dialog gets the code *Custom* and is refused.
+- Every document gives one event, after BC has sent the other channels. If no line starts for a document (another document type, or a filter that does not match), a notification names it.
+- One notification per send gathers the results of the runs at once. A failed run leaves the document as it is, and it can be sent again. API send responses report only the hand-over.
+- The request data holds `documentType` (`SalesQuote`, `SalesOrder`, `SalesInvoice`, `SalesCreditMemo`, `SalesShipment`, `PurchaseOrder`), `documentNo`, `sendingProfile` and `customerNo` or `vendorNo`.
+
 ## What happens
 - **An event never stops a posting.** A fault in filter, match, request, parameters, playbook or permissions is written to telemetry and the other lines go on. The one exception is a database error while the job queue entry or the stored request is being written: those writes are in the caller's transaction, and Business Central cannot roll back only a part of it.
 - A rollback leaves no job queue entry and no stored request.

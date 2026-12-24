@@ -149,6 +149,8 @@ codeunit 10035630 "Doc Send Process ori"
             exit;
         if not HasEmailWhenRequired(ForVendor, SalesHeader, PurchaseHeader, DocumentSendingProfile, Argument) then
             exit;
+        if not CanStartPlaybook(DocumentSendingProfile, Argument) then
+            exit;
 
         if ForVendor then begin
             OnBeforeSendPurchaseDocument(PurchaseHeader, DocumentSendingProfile, IsHandled);
@@ -161,6 +163,21 @@ codeunit 10035630 "Doc Send Process ori"
                 SendSalesDocument(Argument.Type, SalesHeader, DocumentSendingProfile);
             WriteSalesSuccess(Argument, SalesHeader, DocumentSendingProfile, Source);
         end;
+    end;
+
+    /// <summary>A profile with the choice Bifröst Playbook and no line that could run is refused before the send.</summary>
+    local procedure CanStartPlaybook(DocumentSendingProfile: Record "Document Sending Profile"; var Argument: Record "Message Argument ori"): Boolean
+    var
+        DocSending: Codeunit "Playbook Doc Sending ori";
+        NoLineExpectedLbl: Label 'a sending profile with an enabled Document Sent line', Comment = 'is-IS=forstilling með virkri línu fyrir Skjal sent';
+        NoLineNextStepLbl: Label 'Turn on a Document Sent line for the profile on the page Bifrost Playbook Events, or send documentSendingProfile with another profile.', Comment = 'is-IS=Kveiktu á línu fyrir Skjal sent með þessari forstillingu á síðunni Atburðir Bifröst keðja, eða sendu documentSendingProfile með annarri forstillingu.';
+    begin
+        if not DocSending.UsesPlaybook(DocumentSendingProfile) then
+            exit(true);
+        if DocSending.HasRunnableLine(DocumentSendingProfile.Code) then
+            exit(true);
+        Argument.RespondWithError("Bifrost Error Code ori"::PreconditionFailed, DocSending.NoLineText(DocumentSendingProfile.Code), 'documentSendingProfile', DocumentSendingProfile.Code, NoLineExpectedLbl, NoLineNextStepLbl);
+        exit(false);
     end;
 
     local procedure TryFindDocument(var Argument: Record "Message Argument ori"; var SalesHeader: Record "Sales Header"; var PurchaseHeader: Record "Purchase Header"): Boolean

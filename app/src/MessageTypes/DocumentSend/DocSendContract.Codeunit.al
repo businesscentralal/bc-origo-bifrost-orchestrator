@@ -225,10 +225,11 @@ codeunit 10035631 "Doc Send Contract ori"
 
     internal procedure Notes(PdfTypeName: Text): Text
     begin
-        exit(StrSubstNo(NotesLbl, PdfTypeName));
+        exit(StrSubstNo(NotesLbl, PdfTypeName) + ' ' + HandedOverLbl);
     end;
 
     var
+        HandedOverLbl: Label 'With a profile that has the choice Bifröst Playbook, success means that the document was handed to the profile, not that the playbook succeeded.', Locked = true;
         NotesLbl: Label 'Success means every profile channel ran without error, not confirmed receipt. A retry sends again. subject and data identifiers must agree; a GUID is the SystemId, otherwise the number. Conflicting keys return ConflictingIdentifiers. Profile codes are compared in upper case. Disk or prompted e-mail profiles are refused before sending. The matching PDF type %1 is a separate dependency for callers wanting a file; this send does not call it.', Comment = 'is-IS=Success merkir að allar rásir forstillingarinnar keyrðu án villu, ekki að móttaka sé staðfest. Endurtekið kall sendir aftur. Auðkenni í subject og data verða að vísa á sama skjal; GUID er SystemId, annað gildi skjalnúmer. Misvísandi lyklar skila ConflictingIdentifiers. Forstillingarkóðar eru bornir saman með hástöfum. Forstillingum sem vista á disk eða biðja um tölvupóststillingar er hafnað fyrir sendingu. Samsvarandi PDF-skilaboðategund %1 er sérstök skilaboðategund fyrir þá sem vilja skrá; þessi sending kallar ekki á hana.';
         OverviewLbl: Label 'Sends one document (%1) through a Document Sending Profile: the request profile, otherwise the party profile, otherwise the Default profile. Writes. Missing documents, profiles or required e-mail addresses are refused before sending. Worker tests must mock the send; Disk profiles need a client and are refused. The matching PDF type is %2.', Comment = 'is-IS=Sendir eitt skjal (%1) með forstillingu skjalasendingar: forstillingu úr beiðni, annars forstillingu aðila, annars sjálfgefinni forstillingu. Skrifar. Ef skjal, forstilling eða nauðsynlegt tölvupóstfang vantar er sendingu hafnað áður en hún hefst. Prófanir vinnuaðila (worker) verða að herma eftir sendingu; forstillingum sem vista á disk er hafnað því þær þurfa biðlara. Samsvarandi PDF-tegund er %2.';
         TargetSubjectLbl: Label 'The document number, or its SystemId. A GUID is the SystemId. Anything else is the number.', Comment = 'is-IS=Skjalnúmer eða SystemId skjalsins. GUID er SystemId. Annað gildi er skjalnúmer.';
