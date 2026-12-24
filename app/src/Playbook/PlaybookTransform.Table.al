@@ -46,12 +46,17 @@ table 10035625 "Playbook Transform ori"
         field(40; "Argument 1"; Text[250])
         {
             Caption = 'Argument 1', Comment = 'is-IS=Viðfang 1';
-            ToolTip = 'Specifies the constant, the text to replace, the second value, the precision, the property to add up, the fallback, the second list or the format, depending on the operation. The format is a .NET format string, such as 0.00 or dd.MM.yyyy. It is not a Business Central format such as <Day,2>.<Month,2>.<Year4>.', Comment = 'is-IS=Tilgreinir fastann, textann sem skipta á út, seinna gildið, nákvæmnina, eigindið sem leggja á saman, varagildið, seinni listann eða sniðið, eftir aðgerð. Sniðið er .NET-sniðstrengur, til dæmis 0.00 eða dd.MM.yyyy. Það er ekki Business Central-snið á borð við <Day,2>.<Month,2>.<Year4>.';
+            ToolTip = 'Specifies the constant, the text to replace, the second value, the precision, the property to add up or filter on, the fallback, the second list, the list to look in or the format, depending on the operation. The format is a .NET format string, such as 0.00 or dd.MM.yyyy. It is not a Business Central format such as <Day,2>.<Month,2>.<Year4>.', Comment = 'is-IS=Tilgreinir fastann, textann sem skipta á út, seinna gildið, nákvæmnina, eigindið sem leggja á saman eða afmarka á, varagildið, seinni listann, listann sem fletta á upp í eða sniðið, eftir aðgerð. Sniðið er .NET-sniðstrengur, til dæmis 0.00 eða dd.MM.yyyy. Það er ekki Business Central-snið á borð við <Day,2>.<Month,2>.<Year4>.';
         }
         field(50; "Argument 2"; Text[250])
         {
             Caption = 'Argument 2', Comment = 'is-IS=Viðfang 2';
-            ToolTip = 'Specifies the replacement text, the rounding direction (=, > or <), a third list or the culture, depending on the operation. The culture is a .NET culture name, such as is-IS, or an @ reference to a culture name or a language code. Empty means neutral text.', Comment = 'is-IS=Tilgreinir nýja textann, stefnu námundunar (=, > eða <), þriðja listann eða menningarheitið, eftir aðgerð. Menningarheitið er .NET-menningarheiti, til dæmis is-IS, eða @-tilvísun í menningarheiti eða tungumálakóða. Autt gefur hlutlausan texta.';
+            ToolTip = 'Specifies the replacement text, the rounding direction (=, > or <), a third list, the property that Lookup matches or the culture, depending on the operation. The culture is a .NET culture name, such as is-IS, or an @ reference to a culture name or a language code. Empty means neutral text.', Comment = 'is-IS=Tilgreinir nýja textann, stefnu námundunar (=, > eða <), þriðja listann, eigindið sem uppfletting ber saman eða menningarheitið, eftir aðgerð. Menningarheitið er .NET-menningarheiti, til dæmis is-IS, eða @-tilvísun í menningarheiti eða tungumálakóða. Autt gefur hlutlausan texta.';
+        }
+        field(60; "Argument 3"; Text[250])
+        {
+            Caption = 'Argument 3', Comment = 'is-IS=Viðfang 3';
+            ToolTip = 'Specifies the property that Lookup returns from the matching list entry. Other operations ignore it.', Comment = 'is-IS=Tilgreinir eigindið sem uppfletting skilar úr samsvarandi staki listans. Aðrar aðgerðir nota það ekki.';
         }
         field(321; "Step Exists"; Boolean)
         {
