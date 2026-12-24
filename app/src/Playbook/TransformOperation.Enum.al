@@ -98,4 +98,34 @@ enum 10035624 "Transform Operation ori"
     {
         Caption = 'Write XML', Comment = 'is-IS=Rita XML';
     }
+    /// <summary>Divides the source number by the second value and rounds the result once, to the given precision.</summary>
+    value(19; Divide)
+    {
+        Caption = 'Divide', Comment = 'is-IS=Deila';
+    }
+    /// <summary>Returns the smaller of the source number and the second value.</summary>
+    value(20; Min)
+    {
+        Caption = 'Min', Comment = 'is-IS=Lægra gildi';
+    }
+    /// <summary>Returns the larger of the source number and the second value.</summary>
+    value(21; Max)
+    {
+        Caption = 'Max', Comment = 'is-IS=Hærra gildi';
+    }
+    /// <summary>Returns the source number without its sign.</summary>
+    value(22; Absolute)
+    {
+        Caption = 'Absolute', Comment = 'is-IS=Tölugildi';
+    }
+    /// <summary>Moves a date by a language independent Business Central date formula.</summary>
+    value(23; "Calculate Date")
+    {
+        Caption = 'Calculate Date', Comment = 'is-IS=Reikna dagsetningu';
+    }
+    /// <summary>Counts the calendar days from the source date to a second date.</summary>
+    value(24; "Days Between")
+    {
+        Caption = 'Days Between', Comment = 'is-IS=Dagar á milli';
+    }
 }

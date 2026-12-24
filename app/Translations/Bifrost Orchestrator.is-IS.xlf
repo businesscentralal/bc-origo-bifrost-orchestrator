@@ -2308,9 +2308,9 @@
           <note from="Xliff Generator" annotates="general" priority="3">Table Playbook Transform ori - Property Caption</note>
         </trans-unit>
         <trans-unit id="Table 580399095 - Field 3716523614 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
-          <source>Specifies the constant, the text to replace, the second value, the precision, the property to add up or filter on, the fallback, the second list, the list to look in, the format, the paths that are always lists (Parse XML, separated by commas) or the outer element (Write XML), depending on the operation. The format is a .NET format string, such as 0.00 or dd.MM.yyyy. It is not a Business Central format such as &lt;Day,2&gt;.&lt;Month,2&gt;.&lt;Year4&gt;.</source>
-          <target>Tilgreinir fastann, textann sem skipta á út, seinna gildið, nákvæmnina, eigindið sem leggja á saman eða afmarka á, varagildið, seinni listann, listann sem fletta á upp í, sniðið, slóðirnar sem eru alltaf listar (Þátta XML, aðskildar með kommum) eða ystu eininguna (Rita XML), eftir aðgerð. Sniðið er .NET-sniðstrengur, til dæmis 0.00 eða dd.MM.yyyy. Það er ekki Business Central-snið á borð við &lt;Day,2&gt;.&lt;Month,2&gt;.&lt;Year4&gt;.</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=Tilgreinir fastann, textann sem skipta á út, seinna gildið, nákvæmnina, eigindið sem leggja á saman eða afmarka á, varagildið, seinni listann, listann sem fletta á upp í, sniðið, slóðirnar sem eru alltaf listar (Þátta XML, aðskildar með kommum) eða ystu eininguna (Rita XML), eftir aðgerð. Sniðið er .NET-sniðstrengur, til dæmis 0.00 eða dd.MM.yyyy. Það er ekki Business Central-snið á borð við &lt;Day,2&gt;.&lt;Month,2&gt;.&lt;Year4&gt;.</note>
+          <source>Specifies the constant, the text to replace, the second value, the precision, the property to add up or filter on, the fallback, the second list, the list to look in, the format, the paths that are always lists (Parse XML, separated by commas), the outer element (Write XML), the date formula (Calculate Date, such as -7D or CM+10D) or the second date (Days Between), depending on the operation. The format is a .NET format string, such as 0.00 or dd.MM.yyyy. It is not a Business Central format such as &lt;Day,2&gt;.&lt;Month,2&gt;.&lt;Year4&gt;.</source>
+          <target>Tilgreinir fastann, textann sem skipta á út, seinna gildið, nákvæmnina, eigindið sem leggja á saman eða afmarka á, varagildið, seinni listann, listann sem fletta á upp í, sniðið, slóðirnar sem eru alltaf listar (Þátta XML, aðskildar með kommum), ystu eininguna (Rita XML), dagsetningarregluna (Reikna dagsetningu, til dæmis -7D eða CM+10D) eða seinni dagsetninguna (Dagar á milli), eftir aðgerð. Sniðið er .NET-sniðstrengur, til dæmis 0.00 eða dd.MM.yyyy. Það er ekki Business Central-snið á borð við &lt;Day,2&gt;.&lt;Month,2&gt;.&lt;Year4&gt;.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Tilgreinir fastann, textann sem skipta á út, seinna gildið, nákvæmnina, eigindið sem leggja á saman eða afmarka á, varagildið, seinni listann, listann sem fletta á upp í, sniðið, slóðirnar sem eru alltaf listar (Þátta XML, aðskildar með kommum), ystu eininguna (Rita XML), dagsetningarregluna (Reikna dagsetningu, til dæmis -7D eða CM+10D) eða seinni dagsetninguna (Dagar á milli), eftir aðgerð. Sniðið er .NET-sniðstrengur, til dæmis 0.00 eða dd.MM.yyyy. Það er ekki Business Central-snið á borð við &lt;Day,2&gt;.&lt;Month,2&gt;.&lt;Year4&gt;.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Table Playbook Transform ori - Field Argument 1 - Property ToolTip</note>
         </trans-unit>
         <trans-unit id="Table 580399095 - Field 3716523614 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
@@ -2320,9 +2320,9 @@
           <note from="Xliff Generator" annotates="general" priority="3">Table Playbook Transform ori - Field Argument 1 - Property Caption</note>
         </trans-unit>
         <trans-unit id="Table 580399095 - Field 1803433763 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
-          <source>Specifies the replacement text, the rounding direction (=, &gt; or &lt;), a third list, the property that Lookup matches, the culture or RemovePrefixes (Parse XML), depending on the operation. The culture is a .NET culture name, such as is-IS, or an @ reference to a culture name or a language code. Empty means neutral text.</source>
-          <target>Tilgreinir nýja textann, stefnu námundunar (=, &gt; eða &lt;), þriðja listann, eigindið sem uppfletting ber saman, menningarheitið eða RemovePrefixes (Þátta XML), eftir aðgerð. Menningarheitið er .NET-menningarheiti, til dæmis is-IS, eða @-tilvísun í menningarheiti eða tungumálakóða. Autt gefur hlutlausan texta.</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=Tilgreinir nýja textann, stefnu námundunar (=, &gt; eða &lt;), þriðja listann, eigindið sem uppfletting ber saman, menningarheitið eða RemovePrefixes (Þátta XML), eftir aðgerð. Menningarheitið er .NET-menningarheiti, til dæmis is-IS, eða @-tilvísun í menningarheiti eða tungumálakóða. Autt gefur hlutlausan texta.</note>
+          <source>Specifies the replacement text, the rounding direction of Round (=, &gt; or &lt;), the precision of Divide (such as 0.00001), a third list, the property that Lookup matches, the culture or RemovePrefixes (Parse XML), depending on the operation. The culture is a .NET culture name, such as is-IS, or an @ reference to a culture name or a language code. Empty means neutral text.</source>
+          <target>Tilgreinir nýja textann, stefnu námundunar í Námunda (=, &gt; eða &lt;), nákvæmni deilingar (til dæmis 0.00001), þriðja listann, eigindið sem uppfletting ber saman, menningarheitið eða RemovePrefixes (Þátta XML), eftir aðgerð. Menningarheitið er .NET-menningarheiti, til dæmis is-IS, eða @-tilvísun í menningarheiti eða tungumálakóða. Autt gefur hlutlausan texta.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Tilgreinir nýja textann, stefnu námundunar í Námunda (=, &gt; eða &lt;), nákvæmni deilingar (til dæmis 0.00001), þriðja listann, eigindið sem uppfletting ber saman, menningarheitið eða RemovePrefixes (Þátta XML), eftir aðgerð. Menningarheitið er .NET-menningarheiti, til dæmis is-IS, eða @-tilvísun í menningarheiti eða tungumálakóða. Autt gefur hlutlausan texta.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Table Playbook Transform ori - Field Argument 2 - Property ToolTip</note>
         </trans-unit>
         <trans-unit id="Table 580399095 - Field 1803433763 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
@@ -2332,9 +2332,9 @@
           <note from="Xliff Generator" annotates="general" priority="3">Table Playbook Transform ori - Field Argument 2 - Property Caption</note>
         </trans-unit>
         <trans-unit id="Table 580399095 - Field 2441130380 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
-          <source>Specifies the property that Lookup returns from the matching list entry. Other operations ignore it.</source>
-          <target>Tilgreinir eigindið sem uppfletting skilar úr samsvarandi staki listans. Aðrar aðgerðir nota það ekki.</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=Tilgreinir eigindið sem uppfletting skilar úr samsvarandi staki listans. Aðrar aðgerðir nota það ekki.</note>
+          <source>Specifies the property that Lookup returns from the matching list entry, or the rounding direction of Divide (=, &gt; or &lt;). Other operations ignore it.</source>
+          <target>Tilgreinir eigindið sem uppfletting skilar úr samsvarandi staki listans, eða stefnu námundunar við deilingu (=, &gt; eða &lt;). Aðrar aðgerðir nota það ekki.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Tilgreinir eigindið sem uppfletting skilar úr samsvarandi staki listans, eða stefnu námundunar við deilingu (=, &gt; eða &lt;). Aðrar aðgerðir nota það ekki.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Table Playbook Transform ori - Field Argument 3 - Property ToolTip</note>
         </trans-unit>
         <trans-unit id="Table 580399095 - Field 2441130380 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
@@ -6195,6 +6195,18 @@
           <note from="Developer" annotates="general" priority="2">is-IS=stefna námundunar í viðfangi 2 verður að vera =, &gt; eða &lt;.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit Playbook Transform Exec ori - NamedType DirectionTxt</note>
         </trans-unit>
+        <trans-unit id="Codeunit 4053576474 - NamedType 1624516842" size-unit="char" translate="yes" xml:space="preserve">
+          <source>the Divide direction in Argument 3 must be empty, =, &gt; or &lt;.</source>
+          <target>stefna námundunar við deilingu í viðfangi 3 verður að vera auð, =, &gt; eða &lt;.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=stefna námundunar við deilingu í viðfangi 3 verður að vera auð, =, &gt; eða &lt;.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Playbook Transform Exec ori - NamedType DivideDirectionTxt</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 4053576474 - NamedType 4156866839" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Divide requires a precision greater than zero in Argument 2, for example 0.00001.</source>
+          <target>Deiling krefst nákvæmni stærri en núll í viðfangi 2, til dæmis 0.00001.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Deiling krefst nákvæmni stærri en núll í viðfangi 2, til dæmis 0.00001.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Playbook Transform Exec ori - NamedType DividePrecisionTxt</note>
+        </trans-unit>
         <trans-unit id="Codeunit 4053576474 - NamedType 2505766101" size-unit="char" translate="yes" xml:space="preserve">
           <source>Transform target path %1 overlaps another mapping.</source>
           <target>Markslóð umbreytingar %1 skarast við aðra vörpun.</target>
@@ -6392,6 +6404,12 @@
           <target>Umbreytingaraðgerðin er ekki studd.</target>
           <note from="Developer" annotates="general" priority="2">is-IS=Umbreytingaraðgerðin er ekki studd.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit Playbook Transform Exec ori - NamedType UnknownOperationErr</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 4053576474 - NamedType 1512726986" size-unit="char" translate="yes" xml:space="preserve">
+          <source>the divisor is zero.</source>
+          <target>deilirinn er núll.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=deilirinn er núll.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Playbook Transform Exec ori - NamedType ZeroDivisorTxt</note>
         </trans-unit>
         <trans-unit id="Codeunit 3549054438 - NamedType 153936086" size-unit="char" translate="yes" xml:space="preserve">
           <source>Clear the Message Type on step %1: set Step Kind to Transform again, which clears it (on the page choose Message and then Transform; in Data.Records.Set send StepKind Transform), then verify the playbook again.</source>
@@ -9110,6 +9128,66 @@
           <target>✅ Prófunartilkynning fyrir: %1</target>
           <note from="Developer" annotates="general" priority="2">%1 = Job Description, is-IS=✅ Prófunartilkynning fyrir: %1</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit Telegram Notif. ori - NamedType TestMessageLbl</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 21297352 - NamedType 1672592898" size-unit="char" translate="yes" xml:space="preserve">
+          <source>the date is blank in Business Central (0001-01-01).</source>
+          <target>dagsetningin er auð í Business Central (0001-01-01).</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=dagsetningin er auð í Business Central (0001-01-01).</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Transform Date ori - NamedType BlankDateTxt</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 21297352 - NamedType 3248521621" size-unit="char" translate="yes" xml:space="preserve">
+          <source>the date is outside the range of Business Central, 1753-01-01 to 9999-12-31.</source>
+          <target>dagsetningin er utan þess sviðs sem Business Central styður, 1753-01-01 til 9999-12-31.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=dagsetningin er utan þess sviðs sem Business Central styður, 1753-01-01 til 9999-12-31.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Transform Date ori - NamedType DateRangeTxt</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 21297352 - NamedType 314158693" size-unit="char" translate="yes" xml:space="preserve">
+          <source>the value is not a date in the form YYYY-MM-DD.</source>
+          <target>gildið er ekki dagsetning á forminu YYYY-MM-DD.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=gildið er ekki dagsetning á forminu YYYY-MM-DD.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Transform Date ori - NamedType DateShapeTxt</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 21297352 - NamedType 3174466421" size-unit="char" translate="yes" xml:space="preserve">
+          <source>the value has a time, and its day depends on the time zone. Send a date as YYYY-MM-DD, for example @_sys.today or @_sys.workDate.</source>
+          <target>gildið er með tíma og dagurinn fer eftir tímabelti. Sendu dagsetningu sem YYYY-MM-DD, til dæmis @_sys.today eða @_sys.workDate.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=gildið er með tíma og dagurinn fer eftir tímabelti. Sendu dagsetningu sem YYYY-MM-DD, til dæmis @_sys.today eða @_sys.workDate.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Transform Date ori - NamedType DateWithTimeTxt</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 21297352 - NamedType 44962819" size-unit="char" translate="yes" xml:space="preserve">
+          <source>the date is empty.</source>
+          <target>dagsetningin er auð.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=dagsetningin er auð.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Transform Date ori - NamedType EmptyDateTxt</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 21297352 - NamedType 2122644850" size-unit="char" translate="yes" xml:space="preserve">
+          <source>"%1" is not a language independent date formula. Use the capital letters D, WD, W, M, Q, Y and C without spaces, for example -7D or CM+10D.</source>
+          <target>"%1" er ekki dagsetningarregla óháð tungumáli. Notaðu hástafina D, WD, W, M, Q, Y og C án bila, til dæmis -7D eða CM+10D.</target>
+          <note from="Developer" annotates="general" priority="2">%1 = date formula, is-IS="%1" er ekki dagsetningarregla óháð tungumáli. Notaðu hástafina D, WD, W, M, Q, Y og C án bila, til dæmis -7D eða CM+10D.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Transform Date ori - NamedType FormulaTxt</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 21297352 - NamedType 1962641294" size-unit="char" translate="yes" xml:space="preserve">
+          <source>the date formula in Argument 1 is missing, for example -7D.</source>
+          <target>dagsetningarregluna í viðfangi 1 vantar, til dæmis -7D.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=dagsetningarregluna í viðfangi 1 vantar, til dæmis -7D.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Transform Date ori - NamedType MissingFormulaTxt</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 21297352 - NamedType 825653180" size-unit="char" translate="yes" xml:space="preserve">
+          <source>the second date in Argument 1 is missing.</source>
+          <target>seinni dagsetninguna í viðfangi 1 vantar.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=seinni dagsetninguna í viðfangi 1 vantar.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Transform Date ori - NamedType MissingSecondDateTxt</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 21297352 - NamedType 319008044" size-unit="char" translate="yes" xml:space="preserve">
+          <source>there is no such date.</source>
+          <target>þessi dagsetning er ekki til.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=þessi dagsetning er ekki til.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Transform Date ori - NamedType NoSuchDateTxt</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 21297352 - NamedType 2758973962" size-unit="char" translate="yes" xml:space="preserve">
+          <source>the calculated date is outside the range of Business Central, 1753-01-01 to 9999-12-31.</source>
+          <target>reiknaða dagsetningin er utan þess sviðs sem Business Central styður, 1753-01-01 til 9999-12-31.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=reiknaða dagsetningin er utan þess sviðs sem Business Central styður, 1753-01-01 til 9999-12-31.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Transform Date ori - NamedType ResultRangeTxt</note>
         </trans-unit>
         <trans-unit id="Codeunit 395952045 - NamedType 4174649186" size-unit="char" translate="yes" xml:space="preserve">
           <source>%1 is a Business Central format. Write a .NET format string instead, for example %2.</source>
@@ -16605,11 +16683,23 @@
           <note from="Developer" annotates="general" priority="2">is-IS=Þrisvar sinnum</note>
           <note from="Xliff Generator" annotates="general" priority="3">Enum Retry Policy ori - EnumValue Three Times - Property Caption</note>
         </trans-unit>
+        <trans-unit id="Enum 2268432847 - EnumValue 1273948681 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Absolute</source>
+          <target>Tölugildi</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Tölugildi</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Enum Transform Operation ori - EnumValue Absolute - Property Caption</note>
+        </trans-unit>
         <trans-unit id="Enum 2268432847 - EnumValue 2318734275 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
           <source>Add</source>
           <target>Leggja við</target>
           <note from="Developer" annotates="general" priority="2">is-IS=Leggja við</note>
           <note from="Xliff Generator" annotates="general" priority="3">Enum Transform Operation ori - EnumValue Add - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Enum 2268432847 - EnumValue 2145969380 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Calculate Date</source>
+          <target>Reikna dagsetningu</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Reikna dagsetningu</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Enum Transform Operation ori - EnumValue Calculate Date - Property Caption</note>
         </trans-unit>
         <trans-unit id="Enum 2268432847 - EnumValue 809579490 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
           <source>Constant</source>
@@ -16629,11 +16719,23 @@
           <note from="Developer" annotates="general" priority="2">is-IS=Telja</note>
           <note from="Xliff Generator" annotates="general" priority="3">Enum Transform Operation ori - EnumValue Count - Property Caption</note>
         </trans-unit>
+        <trans-unit id="Enum 2268432847 - EnumValue 3393020727 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Days Between</source>
+          <target>Dagar á milli</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Dagar á milli</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Enum Transform Operation ori - EnumValue Days Between - Property Caption</note>
+        </trans-unit>
         <trans-unit id="Enum 2268432847 - EnumValue 1383905037 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
           <source>Default</source>
           <target>Sjálfgefið gildi</target>
           <note from="Developer" annotates="general" priority="2">is-IS=Sjálfgefið gildi</note>
           <note from="Xliff Generator" annotates="general" priority="3">Enum Transform Operation ori - EnumValue Default - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Enum 2268432847 - EnumValue 551317709 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Divide</source>
+          <target>Deila</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Deila</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Enum Transform Operation ori - EnumValue Divide - Property Caption</note>
         </trans-unit>
         <trans-unit id="Enum 2268432847 - EnumValue 3855869311 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
           <source>Filter Text</source>
@@ -16664,6 +16766,18 @@
           <target>Fletta upp</target>
           <note from="Developer" annotates="general" priority="2">is-IS=Fletta upp</note>
           <note from="Xliff Generator" annotates="general" priority="3">Enum Transform Operation ori - EnumValue Lookup - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Enum 2268432847 - EnumValue 960277968 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Max</source>
+          <target>Hærra gildi</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Hærra gildi</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Enum Transform Operation ori - EnumValue Max - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Enum 2268432847 - EnumValue 2636564542 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Min</source>
+          <target>Lægra gildi</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Lægra gildi</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Enum Transform Operation ori - EnumValue Min - Property Caption</note>
         </trans-unit>
         <trans-unit id="Enum 2268432847 - EnumValue 3670794248 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
           <source>Multiply</source>
