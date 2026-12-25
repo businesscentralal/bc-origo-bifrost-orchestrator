@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased — #486 (next step of AtomicLimit)
+- When a table mapping has more source rows than Atomic Max Rows, `Orchestrator.CopyMapping.Run` and `.Preview` suggest `atomic:false` only where it is accepted. For a mapping with Delete Source After Copy, and for a Run in a Commit After Step group, the next step is only to narrow the source filter. Code, detail and the Data Exchange text are unchanged. No new objects.
+- is-IS: Næsta skref leggur ekki lengur til atomic:false þar sem því er hafnað.
+
 ## Unreleased — #482 (errors chapter of the Copy message types)
 - The help of `Orchestrator.CopyMapping.Run`, `.Enqueue` and `.Preview` now names the refusals of `atomic` (not a boolean) and `AtomicLimit` (more source rows than Atomic Max Rows), and for Run and Preview also `onError:SkipRow` in an atomic operation, each with its cause and next step.
 - The next step for `AtomicLimit` says when `atomic:false` is not possible: a mapping that deletes its source, a Commit After Step group and a Data Exchange source.
