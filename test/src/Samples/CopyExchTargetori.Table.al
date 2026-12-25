@@ -10,7 +10,14 @@ table 96479 "Copy Exch Target ori"
         field(2; "Parent Code"; Code[20]) { }
         field(3; "Text 1"; Text[100]) { }
         field(4; "Text 2"; Text[100]) { }
-        field(5; "Long Text"; Text[1024]) { }
+        field(5; "Long Text"; Text[1024])
+        {
+            trigger OnValidate()
+            begin
+                if "Long Text" = 'X410_VALIDATE_SENTINEL' then
+                    Error("Long Text");
+            end;
+        }
         field(6; Payload; Blob) { }
         field(7; Amount; Decimal) { }
     }

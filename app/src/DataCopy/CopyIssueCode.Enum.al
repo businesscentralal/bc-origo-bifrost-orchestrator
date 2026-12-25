@@ -108,4 +108,12 @@ enum 10035545 "Copy Issue Code ori"
     {
         Caption = 'ParameterType', Comment = 'is-IS=Tegund viðfangs';
     }
+    value(26; RouteUnmatched)
+    {
+        Caption = 'RouteUnmatched', Comment = 'is-IS=Engin leið passar';
+    }
+    value(27; RouteAmbiguous)
+    {
+        Caption = 'RouteAmbiguous', Comment = 'is-IS=Fleiri en ein leið passar';
+    }
 }
