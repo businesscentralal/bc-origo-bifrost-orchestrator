@@ -15,7 +15,7 @@ codeunit 10035503 "Playbook Event Listener ori"
     InherentEntitlements = X;
     // Lets a user who has only indirect rights (BIFROST EventUse ori), or none to the app's own tables, queue the job.
     Permissions = tabledata "Job Queue Entry" = ri,
-                  tabledata "JQ Parameter ori" = ri,
+                  tabledata "JQ Parameter ori" = rim,
                   tabledata "Playbook ori" = r,
                   tabledata "Playbook Event ori" = rm,
                   tabledata "Playbook Instance ori" = r;
@@ -45,6 +45,7 @@ codeunit 10035503 "Playbook Event Listener ori"
         AsyncLines: List of [Code[20]];
         LimitLines: List of [Code[20]];
         Requests: Dictionary of [Code[20], Text];
+        Envelopes: Dictionary of [Code[20], Text];
         StopTexts: Dictionary of [Code[20], Text];
         SyncErrors: Dictionary of [Code[20], Text];
         LineCode: Code[20];
@@ -65,9 +66,9 @@ codeunit 10035503 "Playbook Event Listener ori"
         if TempLine.FindSet() then
             repeat
                 if TempLine."Run Mode" = TempLine."Run Mode"::Sync then
-                    PrepareSync(TempLine, MainRecord, Values, SyncLines, AsyncLines, LimitLines, Requests, StopTexts, SyncErrors)
+                    PrepareSync(TempLine, MainRecord, Values, SyncLines, AsyncLines, LimitLines, Requests, Envelopes, StopTexts, SyncErrors)
                 else
-                    PrepareAsync(TempLine, MainRecord, Values, AsyncLines, LimitLines, Requests);
+                    PrepareAsync(TempLine, MainRecord, Values, AsyncLines, LimitLines, Requests, Envelopes);
             until TempLine.Next() = 0;
 
         if SyncLines.Count() > 0 then begin
@@ -83,7 +84,7 @@ codeunit 10035503 "Playbook Event Listener ori"
         end;
         foreach LineCode in AsyncLines do begin
             TempLine.Get(LineCode);
-            if Queue(TempLine, MainRecord, Requests.Get(LineCode)) then
+            if Queue(TempLine, MainRecord, Requests.Get(LineCode), Envelopes.Get(LineCode)) then
                 Handled := true;
         end;
         NotifyErrors(TempLine, SyncErrors);
@@ -107,13 +108,17 @@ codeunit 10035503 "Playbook Event Listener ori"
         Active := GenJnlPostPreview.IsActive();
     end;
 
-    local procedure PrepareAsync(Line: Record "Playbook Event ori"; MainRecord: RecordRef; Values: JsonObject; var AsyncLines: List of [Code[20]]; var LimitLines: List of [Code[20]]; var Requests: Dictionary of [Code[20], Text])
+    local procedure PrepareAsync(Line: Record "Playbook Event ori"; MainRecord: RecordRef; Values: JsonObject; var AsyncLines: List of [Code[20]]; var LimitLines: List of [Code[20]]; var Requests: Dictionary of [Code[20], Text]; var Envelopes: Dictionary of [Code[20], Text])
     var
+        JQParameter: Record "JQ Parameter ori";
+        Merge: Codeunit "Playbook Event Merge ori";
         Check: Codeunit "Playbook Event Check ori";
         Request: Text;
+        Envelope: Text;
         ReasonCode: Text;
         ReasonText: Text;
         Matches: Boolean;
+        Waiting: Boolean;
     begin
         if not IsValidHere(Line) then
             exit;
@@ -121,17 +126,22 @@ codeunit 10035503 "Playbook Event Listener ori"
             Skip(Line, ReasonCode);
             exit;
         end;
-        if not Check.TryPrepare(Line, MainRecord, Values, Matches, Request) then begin
+        if not Check.TryPrepare(Line, MainRecord, Values, Matches, Request, Envelope) then begin
             Skip(Line, CheckFailedCode());
             exit;
         end;
         if not Matches then
             exit;
-        if AtLimit(Line) then begin
-            LimitLines.Add(Line.Code);
-            exit;
-        end;
+        // A change that is merged into a waiting run starts nothing, so it does not count.
+        if not Merge.TryFindWaiting(Merge.GroupKey(Line, MainRecord), JQParameter, Waiting) then
+            Waiting := false;
+        if not Waiting then
+            if AtLimit(Line) then begin
+                LimitLines.Add(Line.Code);
+                exit;
+            end;
         Requests.Add(Line.Code, Request);
+        Envelopes.Add(Line.Code, Envelope);
         AsyncLines.Add(Line.Code);
     end;
 
@@ -139,10 +149,11 @@ codeunit 10035503 "Playbook Event Listener ori"
     /// A line that runs at once and matches must end in an answer (issue #462). The match is asked first, so that a line that
     /// is not for this record never stops the user, whatever is wrong with its playbook.
     /// </summary>
-    local procedure PrepareSync(Line: Record "Playbook Event ori"; MainRecord: RecordRef; Values: JsonObject; var SyncLines: List of [Code[20]]; var AsyncLines: List of [Code[20]]; var LimitLines: List of [Code[20]]; var Requests: Dictionary of [Code[20], Text]; var StopTexts: Dictionary of [Code[20], Text]; var SyncErrors: Dictionary of [Code[20], Text])
+    local procedure PrepareSync(Line: Record "Playbook Event ori"; MainRecord: RecordRef; Values: JsonObject; var SyncLines: List of [Code[20]]; var AsyncLines: List of [Code[20]]; var LimitLines: List of [Code[20]]; var Requests: Dictionary of [Code[20], Text]; var Envelopes: Dictionary of [Code[20], Text]; var StopTexts: Dictionary of [Code[20], Text]; var SyncErrors: Dictionary of [Code[20], Text])
     var
         Check: Codeunit "Playbook Event Check ori";
         Request: Text;
+        Envelope: Text;
         ReasonCode: Text;
         ReasonText: Text;
         Matches: Boolean;
@@ -165,7 +176,7 @@ codeunit 10035503 "Playbook Event Listener ori"
             NoAnswer(Line, 'playbook missing', StrSubstNo(PlaybookMissingErr, Line."Playbook Code"), StopTexts, SyncErrors);
             exit;
         end;
-        if not Check.TryBuildRequest(Line, MainRecord, Values, Request) then begin
+        if not Check.TryBuildRequest(Line, MainRecord, Values, Request, Envelope) then begin
             NoAnswer(Line, CheckFailedCode(), GetLastErrorText(), StopTexts, SyncErrors);
             exit;
         end;
@@ -197,6 +208,7 @@ codeunit 10035503 "Playbook Event Listener ori"
             end;
             Skip(Line, 'cannot run at once, queued instead');
             Requests.Add(Line.Code, Request);
+            Envelopes.Add(Line.Code, Envelope);
             AsyncLines.Add(Line.Code);
             exit;
         end;
@@ -381,15 +393,20 @@ codeunit 10035503 "Playbook Event Listener ori"
     end;
 
     [InherentPermissions(PermissionObjectType::TableData, Database::"Playbook ori", 'r')]
-    [InherentPermissions(PermissionObjectType::TableData, Database::"JQ Parameter ori", 'ri')]
-    local procedure Queue(Line: Record "Playbook Event ori"; MainRecord: RecordRef; Request: Text): Boolean
+    [InherentPermissions(PermissionObjectType::TableData, Database::"JQ Parameter ori", 'rim')]
+    local procedure Queue(Line: Record "Playbook Event ori"; MainRecord: RecordRef; Request: Text; Envelope: Text): Boolean
     var
         Playbook: Record "Playbook ori";
         JobQueueEntry: Record "Job Queue Entry";
         JQParameter: Record "JQ Parameter ori";
         Chain: Codeunit "Playbook Event Chain ori";
+        Merge: Codeunit "Playbook Event Merge ori";
         RecordText: Text;
+        Group: Text[64];
     begin
+        Group := Merge.GroupKey(Line, MainRecord);
+        if MergeIntoWaiting(Line, Group, Envelope) then
+            exit(true);
         if not HasJobRights() then begin
             Skip(Line, 'the user may not start background jobs');
             exit(false);
@@ -422,9 +439,42 @@ codeunit 10035503 "Playbook Event Listener ori"
         JQParameter."Event Company" := CopyStr(CompanyName(), 1, MaxStrLen(JQParameter."Event Company"));
         JQParameter."Event Environment" := Line."Enabled Environment";
         JQParameter.SetRequestData(Request);
+        JQParameter."Event Group" := Group;
+        if (Group <> '') and Line."Send Parameters Only" then
+            JQParameter.SetEventData(Envelope);
         JQParameter.Insert(false);
 
         Codeunit.Run(Codeunit::"Job Queue - Enqueue", JobQueueEntry);
+        if Group <> '' then begin
+            // A restarted entry gets another task, and then nothing is merged into it.
+            JQParameter."Event Task ID" := JobQueueEntry."System Task ID";
+            JQParameter.Modify(false);
+        end;
+        exit(true);
+    end;
+
+    /// <summary>Adds the change to a run that still waits. The write is in the caller's transaction, so a rollback undoes it.</summary>
+    [InherentPermissions(PermissionObjectType::TableData, Database::"JQ Parameter ori", 'rim')]
+    local procedure MergeIntoWaiting(Line: Record "Playbook Event ori"; Group: Text[64]; NewEnvelope: Text): Boolean
+    var
+        JQParameter: Record "JQ Parameter ori";
+        Merge: Codeunit "Playbook Event Merge ori";
+        Request: Text;
+        Envelope: Text;
+        Found: Boolean;
+    begin
+        if not Merge.TryFindWaiting(Group, JQParameter, Found) then
+            exit(false);
+        if not Found then
+            exit(false);
+        if not Merge.TryMerge(Line, JQParameter, NewEnvelope, Request, Envelope) then
+            exit(false);
+        if (Request = JQParameter.GetRequestData()) and (not Line."Send Parameters Only" or (Envelope = JQParameter.GetEventData())) then
+            exit(true);
+        JQParameter.SetRequestData(Request);
+        if Line."Send Parameters Only" then
+            JQParameter.SetEventData(Envelope);
+        JQParameter.Modify(false);
         exit(true);
     end;
 
@@ -550,7 +600,8 @@ codeunit 10035503 "Playbook Event Listener ori"
         ErrorNotification.Send();
     end;
 
-    local procedure Skip(Line: Record "Playbook Event ori"; ReasonCode: Text)
+    /// <summary>Writes to telemetry why a line, or a part of its request, was left out.</summary>
+    procedure Skip(Line: Record "Playbook Event ori"; ReasonCode: Text)
     var
         NoInstanceId: Guid;
     begin

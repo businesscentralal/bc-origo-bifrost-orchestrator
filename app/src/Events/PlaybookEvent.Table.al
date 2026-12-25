@@ -50,10 +50,13 @@ table 10035499 "Playbook Event ori"
             ToolTip = 'Specifies the event that starts the playbook.', Comment = 'is-IS=Tilgreinir atburðinn sem ræsir keðjuna.';
 
             trigger OnValidate()
+            var
+                RecordEvents: Codeunit "Record Events ori";
             begin
                 if "Event Type" <> xRec."Event Type" then begin
                     "Table View" := '';
                     "Run Mode" := "Run Mode"::Async;
+                    "Delay Seconds" := RecordEvents.DefaultDelay("Event Type");
                     "If Check Cannot Run" := "If Check Cannot Run"::Stop;
                 end;
             end;
@@ -95,7 +98,7 @@ table 10035499 "Playbook Event ori"
         field(9; "Delay Seconds"; Integer)
         {
             Caption = 'Delay in Seconds', Comment = 'is-IS=Seinkun í sekúndum';
-            ToolTip = 'Specifies how long a background run waits before it starts.', Comment = 'is-IS=Tilgreinir hve lengi bakgrunnskeyrsla bíður áður en hún hefst.';
+            ToolTip = 'Specifies how long a background run waits before it starts. Changes that one user makes to the same record while the run waits give one run.', Comment = 'is-IS=Tilgreinir hve lengi bakgrunnskeyrsla bíður áður en hún hefst. Breytingar sem einn notandi gerir á sömu færslu á meðan keyrslan bíður gefa eina keyrslu.';
             MinValue = 0;
             MaxValue = 86400;
         }
@@ -135,9 +138,6 @@ table 10035499 "Playbook Event ori"
         // A changed line is turned off until it is checked and turned on again.
         if not Stored.Get(Code) then
             exit;
-        // The settings belong to the event. Deleted when the line is saved, so that an abandoned edit loses nothing.
-        if Stored."Event Type" <> "Event Type" then
-            DeleteEventSettings(Stored."Event Type");
         if Stored.Enabled and Enabled then
             if (Stored."Event Type" <> "Event Type") or (Stored."Playbook Code" <> "Playbook Code") or (Stored."Run Mode" <> "Run Mode") or
                (Stored."Table View" <> "Table View") or (Stored."Send Parameters Only" <> "Send Parameters Only") or
@@ -145,6 +145,11 @@ table 10035499 "Playbook Event ori"
                (Stored."If Check Cannot Run" <> "If Check Cannot Run")
             then
                 Enabled := false;
+        if Stored."Event Type" <> "Event Type" then begin
+            // The settings belong to the old event, and without them the line cannot be on. Deleted when the line is saved, so that an abandoned edit loses nothing.
+            Enabled := false;
+            DeleteEventSettings(Stored."Event Type");
+        end;
     end;
 
     trigger OnDelete()

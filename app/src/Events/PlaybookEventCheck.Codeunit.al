@@ -14,16 +14,14 @@ codeunit 10035507 "Playbook Event Check ori"
 
     [TryFunction]
     [InherentPermissions(PermissionObjectType::TableData, Database::"Playbook ori", 'r')]
-    procedure TryPrepare(Line: Record "Playbook Event ori"; MainRecord: RecordRef; Values: JsonObject; var Matches: Boolean; var Request: Text)
-    var
-        EventMgt: Codeunit "Playbook Event Mgt ori";
+    procedure TryPrepare(Line: Record "Playbook Event ori"; MainRecord: RecordRef; Values: JsonObject; var Matches: Boolean; var Request: Text; var Envelope: Text)
     begin
         Matches := false;
         if not PlaybookExists(Line."Playbook Code") then
             Error(NoPlaybookErr, Line."Playbook Code");
         if not IsMatch(Line, MainRecord, Values) then
             exit;
-        Request := EventMgt.BuildRequest(Line, MainRecord, Values);
+        BuildBoth(Line, MainRecord, Values, Request, Envelope);
         Matches := true;
     end;
 
@@ -36,11 +34,9 @@ codeunit 10035507 "Playbook Event Check ori"
     end;
 
     [TryFunction]
-    procedure TryBuildRequest(Line: Record "Playbook Event ori"; MainRecord: RecordRef; Values: JsonObject; var Request: Text)
-    var
-        EventMgt: Codeunit "Playbook Event Mgt ori";
+    procedure TryBuildRequest(Line: Record "Playbook Event ori"; MainRecord: RecordRef; Values: JsonObject; var Request: Text; var Envelope: Text)
     begin
-        Request := EventMgt.BuildRequest(Line, MainRecord, Values);
+        BuildBoth(Line, MainRecord, Values, Request, Envelope);
     end;
 
     [InherentPermissions(PermissionObjectType::TableData, Database::"Playbook ori", 'r')]
@@ -63,12 +59,29 @@ codeunit 10035507 "Playbook Event Check ori"
         exit(not PlaybookStep.IsEmpty());
     end;
 
+    /// <summary>The text the playbook gets, and the complete request that a merged record change needs.</summary>
+    local procedure BuildBoth(Line: Record "Playbook Event ori"; MainRecord: RecordRef; Values: JsonObject; var Request: Text; var Envelope: Text)
+    var
+        EventMgt: Codeunit "Playbook Event Mgt ori";
+        RequestEnvelope: JsonObject;
+    begin
+        RequestEnvelope := EventMgt.BuildEnvelope(Line, MainRecord, Values);
+        RequestEnvelope.WriteTo(Envelope);
+        Request := EventMgt.RequestFromEnvelope(Line, RequestEnvelope);
+    end;
+
     local procedure IsMatch(Line: Record "Playbook Event ori"; MainRecord: RecordRef; Values: JsonObject) Matches: Boolean
     var
         EventMgt: Codeunit "Playbook Event Mgt ori";
         BifrostEvent: Interface "Bifrost Event ori";
         Setup: Interface "Bifrost Event Setup ori";
     begin
+        // The event answers first: a line can be for another table than the one that changed.
+        Setup := Line."Event Type";
+        Matches := true;
+        Setup.CheckMatch(Line.Code, MainRecord, Values, Matches);
+        if not Matches then
+            exit(false);
         BifrostEvent := Line."Event Type";
         if MainRecord.Number() <> 0 then
             if BifrostEvent.GetMainTableId(Line.Code) <> MainRecord.Number() then
@@ -76,9 +89,7 @@ codeunit 10035507 "Playbook Event Check ori"
                     Error(WrongTableErr, MainRecord.Number());
         if not EventMgt.MatchesView(Line."Table View", MainRecord) then
             exit(false);
-        Setup := Line."Event Type";
-        Matches := true;
-        Setup.CheckMatch(Line.Code, MainRecord, Values, Matches);
+        exit(true);
     end;
 
     var
