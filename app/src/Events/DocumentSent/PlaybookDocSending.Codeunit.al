@@ -255,7 +255,7 @@ codeunit 10035514 "Playbook Doc Sending ori"
     begin
         Dimensions.Add('Category', CategoryTok);
         Dimensions.Add('sendingProfile', ProfileCode);
-        Session.LogMessage('ORI-ORC-EVT2', NotStartedTok, Verbosity::Warning, DataClassification::SystemMetadata, TelemetryScope::ExtensionPublisher, Dimensions);
+        Session.LogMessage('ORI-ORC-EVT3', NotStartedTok, Verbosity::Warning, DataClassification::SystemMetadata, TelemetryScope::ExtensionPublisher, Dimensions);
     end;
 
     [EventSubscriber(ObjectType::Table, Database::"Document Sending Profile", OnSendWithReportDistributionManagement, '', false, false)]
