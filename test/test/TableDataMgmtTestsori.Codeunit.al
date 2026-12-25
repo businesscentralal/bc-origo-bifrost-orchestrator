@@ -1086,6 +1086,35 @@ codeunit 96449 "Table Data Mgmt Tests ori"
         TearDownRow480();
     end;
 
+    /// <summary>#480: with the table data role only, a blank restricted column still refuses the sheet with the field error.</summary>
+    [Test]
+    procedure AC480_RestrictedRoleRefusesBlankColumn()
+    var
+        Row: Record "Record Event Row ori";
+        ExcelImport: Codeunit "Table Data Excel Import ori";
+        LowerPermissions: Codeunit "Library - Lower Permissions";
+        TempBlob: Codeunit "Temp Blob";
+        InStr: InStream;
+        Inserted: Integer;
+        Modified: Integer;
+        Failed: Integer;
+    begin
+        SetupRow480();
+        BuildWorkbook480(TempBlob, ListOf480('Code', 'Amount', 'Description'), ListOf480(RowCodeTok, '', 'Changed'));
+        AddFieldAccess480(Row.FieldNo(Amount));
+        Commit();
+        TempBlob.CreateInStream(InStr);
+        LowerPermissions.StartLoggingNAVPermissions();
+        LowerPermissions.SetO365Basic();
+        LowerPermissions.AddPermissionSet('BIFROST PlaybAdm ori');
+        LowerPermissions.AddPermissionSet('Orch TblDataT ori');
+        asserterror ExcelImport.ImportStream(Database::"Record Event Row ori", 'Row', InStr, false, Inserted, Modified, Failed);
+        Assert.ExpectedError('Amount');
+        LowerPermissions.StopLoggingNAVPermissions();
+        DeleteFieldAccess480();
+        TearDownRow480();
+    end;
+
     local procedure BlankRestrictedColumn480(Language: Integer; FieldNo: Integer; FieldName: Text; OtherName: Text; OtherValue: Text)
     var
         Row: Record "Record Event Row ori";
