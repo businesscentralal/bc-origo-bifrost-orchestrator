@@ -1,5 +1,27 @@
 # Changelog
 
+## Unreleased — #437 (events when a record is inserted, modified, deleted or renamed)
+- **Bifrost Playbook Events** has four new events: Record Inserted, Record Modified, Record Deleted and Record Renamed, for any allowed table, with a setup page: table, fields that must have changed (or that are sent for a deleted record) and *Only When It Starts to Match*.
+- Several changes to one record by one user while the job waits give one run. The default delay is 60 seconds for Record Modified. The job takes its request before it runs, so a later change gives a new job.
+- System, permission, configuration package, log, job queue, Foundation and Orchestrator tables are blocked; ledger entries give a warning. Restricted fields are refused in the setup and never sent.
+- A line for a table that was not watched before takes effect in new sessions; the setup page says so. Turning a line off works at once.
+- For all events: the request sends the event name without the affix, the settings of an event are checked when the line is turned on and deleted when the event on the line changes, and the table filter copies only the fields it uses.
+- New objects: enum extension 10035511 `Record Event Type ori` (values 10035511-10035514), tables 10035511 `Record Event Setup ori` and 10035512 `Record Event Field ori`, pages 10035511 and 10035512, codeunits 10035534 `Record Events ori`, 10035622 `Record Event Watch ori`, 10035533 `Playbook Event Merge ori`, 10035545 `Playbook Event View ori`, interface `Playbook Event Settings ori`. New fields: JQ Parameter 33-35. Test table 96406; tests extend 96414. Details in `docs/playbook-events.md`.
+- is-IS: fjórir nýir keðjuatburðir: Færsla stofnuð, Færslu breytt, Færslu eytt og Færsla endurnefnd, með uppsetningarsíðu.
+
+## Unreleased — #462 (a line that runs at once can stop the user)
+- A playbook that ends in a **Stop with error** step stops what the user is doing with exactly that text, when its event line runs at once (Sync). Lines that run in the background never stop anyone, as before.
+- New field **If the Check Cannot Run** on Bifrost Playbook Events: Stop (default) or Continue, for a playbook that cannot give an answer. Stop gives an error with the line and the reason; Continue gives the notification of #434. A line stored before this change has the value Stop, so a failed run at once changes from a notification to an error.
+- All matching lines that run at once run first. If some stop, the user gets one error with all the texts and nothing is queued. The run and its step log are kept.
+- With Stop, an open write transaction also stops the user; with Continue the run moves to the background as in #434.
+- A line that runs at once is refused when its playbook has no active step or a step that tries again later (#430). Such a step is also refused at run time.
+- The limit of 1000 events in an hour does not apply to a line with Stop.
+- Telemetry of event lines holds reason codes and the run, no longer error texts.
+- This also holds for **Webhook Received** (#441): with Stop, or a **Stop with error** step, the sender of the webhook gets an error instead of `handled` true. With Continue the answer is as before.
+- The values of an outer playbook run are kept when one of its steps causes an event whose line runs at once.
+- New enum 10035501 `Playbook Event No Answer ori`; new field 12 on `Playbook Event ori`. `BIFROST EventAdm ori` can read playbook steps and execute the checks of a line. Tests extend 96414; test page 96400. Details in `docs/playbook-events.md`.
+- is-IS: atburðarlína sem keyrir strax getur stöðvað notandann með villu. Nýr reitur: „Ef athugun er ekki möguleg“ (Stöðva eða Halda áfram).
+
 ## Unreleased — #441 (Webhook Received)
 - New playbook event **Webhook Received** (value 10035500 of `Bifrost Event Type ori`, enum extension 10035500 `Orch. Event Type ori`): an inbound webhook starts a playbook with `source`, `type`, `headers` and `body`. Headers that carry keys or cookies are left out.
 - Settings per line: filters on source and type. New table 10035501 and page 10035503 `Webhook Event Setup ori`, codeunit 10035513 `Webhook Event ori`; `BIFROST EventAdm ori` gets the table and page.

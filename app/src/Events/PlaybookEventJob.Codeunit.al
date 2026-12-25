@@ -22,6 +22,8 @@ codeunit 10035504 "Playbook Event Job ori"
         Chain: Codeunit "Playbook Event Chain ori";
         SyncRun: Codeunit "Playbook Event Sync ori";
         LineCode: Code[20];
+        Attempt: Integer;
+        Claimed: Boolean;
         PreviousLanguageId: Integer;
         ErrorText: Text;
         Succeeded: Boolean;
@@ -35,6 +37,19 @@ codeunit 10035504 "Playbook Event Job ori"
             Error(LineOffErr, LineCode);
         if not Line.Enabled then
             Error(LineOffErr, LineCode);
+
+        // A change that is not saved yet can hold the request. Nothing has run, so the job tries again; each try waits for the lock.
+        // If all tries fail, the entry ends in Error with its request, and can be restarted.
+        while (JQParameter."Event Group" <> '') and not Claimed do begin
+            Attempt += 1;
+            Commit();
+            Claimed := Codeunit.Run(Codeunit::"Playbook Event Merge ori", JQParameter);
+            if not Claimed then
+                if Attempt >= MaxClaimAttempts() then
+                    Error(GetLastErrorText())
+                else
+                    Sleep(1000);
+        end;
 
         PreviousLanguageId := GlobalLanguage();
         if JQParameter."Language ID" <> 0 then
@@ -50,5 +65,10 @@ codeunit 10035504 "Playbook Event Job ori"
         GlobalLanguage(PreviousLanguageId);
         if not Succeeded then
             Error(ErrorText);
+    end;
+
+    local procedure MaxClaimAttempts(): Integer
+    begin
+        exit(60);
     end;
 }

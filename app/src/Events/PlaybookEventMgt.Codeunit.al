@@ -2,7 +2,6 @@ namespace Origo.Bifrost.Orchestrator;
 
 using Origo.Bifrost;
 using System.Environment;
-using System.Reflection;
 
 /// <summary>Checks of a setup line, and building of the request it sends.</summary>
 codeunit 10035506 "Playbook Event Mgt ori"
@@ -15,6 +14,7 @@ codeunit 10035506 "Playbook Event Mgt ori"
         NoEventErr: Label 'Select an event. Line %1 has no event, or the app that owns it is not installed.', Comment = '%1 = line code|is-IS=Veldu atburð. Lína %1 hefur engan atburð eða appið sem á hann er ekki uppsett.';
         NoPlaybookErr: Label 'Select an existing playbook on line %1.', Comment = '%1 = line code|is-IS=Veldu keðju sem er til á línu %1.';
         NoSyncErr: Label 'This event cannot run the playbook at once. Select a background run on line %1.', Comment = '%1 = line code|is-IS=Þessi atburður getur ekki keyrt keðjuna strax. Veldu bakgrunnskeyrslu á línu %1.';
+        NoActiveStepErr: Label 'The playbook %1 has no active step, so it cannot check anything. Add a step, or select another playbook on line %2.', Comment = '%1 = playbook code, %2 = line code|is-IS=Keðjan %1 er ekki með neitt virkt skref og getur því ekki athugað neitt. Bættu við skrefi eða veldu aðra keðju á línu %2.';
         NoTableErr: Label 'This event has no record, so line %1 cannot have a table filter.', Comment = '%1 = line code|is-IS=Þessi atburður hefur enga færslu og því getur lína %1 ekki haft töflusíu.';
         InvalidViewErr: Label 'The table filter is not valid: %1', Comment = '%1 = reason|is-IS=Töflusían er ekki gild: %1';
         FlowFieldErr: Label 'The table filter cannot use the field %1, because it is calculated.', Comment = '%1 = field caption|is-IS=Töflusían getur ekki notað reitinn %1 þar sem hann er reiknaður.';
@@ -26,6 +26,8 @@ codeunit 10035506 "Playbook Event Mgt ori"
         BadBooleanErr: Label 'The value of the parameter %1 must be true or false.', Comment = '%1 = parameter name|is-IS=Gildi færibreytunnar %1 þarf að vera true eða false.';
         BadReferenceErr: Label 'The event does not have the value %1. Use @data.tableName, @data.systemId, @data.primaryKey or a value of the event.', Comment = '%1 = reference|is-IS=Atburðurinn hefur ekki gildið %1. Notaðu @data.tableName, @data.systemId, @data.primaryKey eða gildi atburðarins.';
         ReferenceTok: Label '@data.', Locked = true;
+        AffixTok: Label ' ori', Locked = true;
+        SelectTableErr: Label 'Select a table in the setup of line %1 before you set the table filter.', Comment = '%1 = line code|is-IS=Veldu töflu í uppsetningu línu %1 áður en þú setur töflusíuna.';
 
     /// <summary>True when the app that owns the event is installed.</summary>
     procedure IsEventAvailable(EventType: Enum "Bifrost Event Type ori"): Boolean
@@ -49,6 +51,7 @@ codeunit 10035506 "Playbook Event Mgt ori"
         Playbook: Record "Playbook ori";
         Param: Record "Playbook Event Param ori";
         BifrostEvent: Interface "Bifrost Event ori";
+        Setup: Interface "Bifrost Event Setup ori";
     begin
         if not IsEventAvailable(Line."Event Type") then
             Error(NoEventErr, Line.Code);
@@ -57,6 +60,11 @@ codeunit 10035506 "Playbook Event Mgt ori"
         BifrostEvent := Line."Event Type";
         if (Line."Run Mode" = Line."Run Mode"::Sync) and not BifrostEvent.IsSyncAllowed(Line.Code) then
             Error(NoSyncErr, Line.Code);
+        Setup := Line."Event Type";
+        if Setup is "Playbook Event Settings ori" then
+            (Setup as "Playbook Event Settings ori").CheckSettings(Line);
+        if Line."Run Mode" = Line."Run Mode"::Sync then
+            CheckRunsAtOnce(Line);
         NormalizeView(Line, Line."Table View");
         Param.SetRange("Event Code", Line.Code);
         if Line."Send Parameters Only" and Param.IsEmpty() then
@@ -67,10 +75,26 @@ codeunit 10035506 "Playbook Event Mgt ori"
             until Param.Next() = 0;
     end;
 
+    /// <summary>Errors when the playbook could never answer a user who waits: no active step, or a step that tries again later.</summary>
+    local procedure CheckRunsAtOnce(Line: Record "Playbook Event ori")
+    var
+        Check: Codeunit "Playbook Event Check ori";
+        WaitMgt: Codeunit "Playbook Wait Mgt ori";
+        RefusalText: Text;
+        NextStepText: Text;
+    begin
+        if not Check.HasActiveStep(Line."Playbook Code") then
+            Error(NoActiveStepErr, Line."Playbook Code", Line.Code);
+        RefusalText := WaitMgt.GetStartRefusal(Line."Playbook Code", false, true, NextStepText);
+        if RefusalText <> '' then
+            Error('%1 %2', RefusalText, NextStepText);
+    end;
+
     /// <summary>Returns the filter in a form that does not depend on the language. Errors on an invalid filter.</summary>
     procedure NormalizeView(Line: Record "Playbook Event ori"; View: Text): Text
     var
         TempArgument: Record "Message Argument ori" temporary;
+        RecordEvents: Codeunit "Record Events ori";
         RecRef: RecordRef;
         FldRef: FieldRef;
         BifrostEvent: Interface "Bifrost Event ori";
@@ -84,8 +108,11 @@ codeunit 10035506 "Playbook Event Mgt ori"
             Error(NoEventErr, Line.Code);
         BifrostEvent := Line."Event Type";
         TableNo := BifrostEvent.GetMainTableId(Line.Code);
-        if TableNo = 0 then
+        if TableNo = 0 then begin
+            if RecordEvents.IsRecordEvent(Line."Event Type") then
+                Error(SelectTableErr, Line.Code);
             Error(NoTableErr, Line.Code);
+        end;
         RecRef.Open(TableNo, true);
         // An unknown field fails closed (#139). A stored view names fields by number, so it must come back unchanged.
         if View.StartsWith('VERSION(') then begin
@@ -102,6 +129,8 @@ codeunit 10035506 "Playbook Event Mgt ori"
             FldRef := RecRef.FieldIndex(Index);
             if (FldRef.Class() <> FieldClass::Normal) and (FldRef.GetFilter() <> '') then
                 Error(FlowFieldErr, FldRef.Caption());
+            if RecordEvents.IsRecordEvent(Line."Event Type") and (FldRef.GetFilter() <> '') then
+                RecordEvents.CheckNotRestricted(TableNo, FldRef);
         end;
         exit(RecRef.GetView(false));
     end;
@@ -173,104 +202,119 @@ codeunit 10035506 "Playbook Event Mgt ori"
     /// <summary>Whether the values passed with the event match the filter of the line. Works for deleted records.</summary>
     internal procedure MatchesView(View: Text; MainRecord: RecordRef): Boolean
     var
-        Snapshot: RecordRef;
-        SourceField: FieldRef;
-        TargetField: FieldRef;
-        Index: Integer;
+        EventView: Codeunit "Playbook Event View ori";
     begin
         if View = '' then
             exit(true);
         if MainRecord.Number() = 0 then
             exit(false);
-        Snapshot.Open(MainRecord.Number(), true);
-        for Index := 1 to MainRecord.FieldCount() do begin
-            SourceField := MainRecord.FieldIndex(Index);
-            if (SourceField.Class() = FieldClass::Normal) and not (SourceField.Type() in [FieldType::Blob, FieldType::Media, FieldType::MediaSet]) then begin
-                TargetField := Snapshot.Field(SourceField.Number());
-                TargetField.Value := SourceField.Value();
-            end;
-        end;
-        Snapshot.Insert(false);
-        // tableView validated by the caller
-        Snapshot.SetView(View);
-        exit(not Snapshot.IsEmpty());
+        exit(EventView.Matches(View, MainRecord));
     end;
 
     /// <summary>The request the line sends for this event. Reads only.</summary>
     internal procedure BuildRequest(Line: Record "Playbook Event ori"; MainRecord: RecordRef; Values: JsonObject): Text
+    begin
+        exit(RequestFromEnvelope(Line, BuildEnvelope(Line, MainRecord, Values)));
+    end;
+
+    /// <summary>The complete request, also for a line that sends only its parameters.</summary>
+    internal procedure BuildEnvelope(Line: Record "Playbook Event ori"; MainRecord: RecordRef; Values: JsonObject) Request: JsonObject
     var
         BifrostEvent: Interface "Bifrost Event ori";
-        Request: JsonObject;
         Data: JsonObject;
-        Parameters: JsonObject;
-        Result: Text;
-        Index: Integer;
     begin
         BifrostEvent := Line."Event Type";
         if MainRecord.Number() <> 0 then
             AddRecord(Data, MainRecord);
         BifrostEvent.BuildRequest(Line.Code, MainRecord, Values, Data);
-        Parameters := BuildParameters(Line.Code, Data);
-        if Line."Send Parameters Only" then begin
-            Parameters.WriteTo(Result);
-            exit(Result);
-        end;
-        Index := Line."Event Type".Ordinals().IndexOf(Line."Event Type".AsInteger());
-        Request.Add('event', Line."Event Type".Names().Get(Index));
+        Request.Add('event', EventName(Line."Event Type"));
         Request.Add('eventId', Format(CreateGuid(), 0, 4));
         Request.Add('setupCode', Line.Code);
         Request.Add('occurredAt', CurrentDateTime());
         Request.Add('user', UserId());
         Request.Add('data', Data);
-        Request.Add('parameters', Parameters);
-        Request.WriteTo(Result);
-        exit(Result);
+        Request.Add('parameters', BuildParameters(Line.Code, Data));
+    end;
+
+    /// <summary>The text the playbook gets: everything, or the parameters alone.</summary>
+    internal procedure RequestFromEnvelope(Line: Record "Playbook Event ori"; Envelope: JsonObject) Result: Text
+    var
+        Parameters: JsonToken;
+    begin
+        if Line."Send Parameters Only" then begin
+            Envelope.Get('parameters', Parameters);
+            Parameters.WriteTo(Result);
+        end else
+            Envelope.WriteTo(Result);
+    end;
+
+    /// <summary>The published name of an event has no affix.</summary>
+    local procedure EventName(EventType: Enum "Bifrost Event Type ori") Name: Text
+    begin
+        Name := EventType.Names().Get(EventType.Ordinals().IndexOf(EventType.AsInteger()));
+        if Name.EndsWith(AffixTok) then
+            Name := Name.Substring(1, StrLen(Name) - StrLen(AffixTok));
     end;
 
     local procedure AddRecord(var Data: JsonObject; MainRecord: RecordRef)
-    var
-        TypeHelper: Codeunit "Type Helper";
-        FldRef: FieldRef;
-        PrimaryKey: JsonObject;
-        KeyRef: KeyRef;
-        Index: Integer;
-        IntegerValue: BigInteger;
-        DecimalValue: Decimal;
-        BooleanValue: Boolean;
-        Name: Text;
     begin
-        KeyRef := MainRecord.KeyIndex(1);
-        for Index := 1 to KeyRef.FieldCount() do begin
-            FldRef := KeyRef.FieldIndex(Index);
-            Name := ConvertStr(FldRef.Name(), ' .-/()', '______');
-            case FldRef.Type() of
-                FieldType::Integer, FieldType::BigInteger:
-                    begin
-                        IntegerValue := FldRef.Value();
-                        PrimaryKey.Add(Name, IntegerValue);
-                    end;
-                FieldType::Decimal:
-                    begin
-                        DecimalValue := FldRef.Value();
-                        PrimaryKey.Add(Name, DecimalValue);
-                    end;
-                FieldType::Boolean:
-                    begin
-                        BooleanValue := FldRef.Value();
-                        PrimaryKey.Add(Name, BooleanValue);
-                    end;
-                FieldType::Option:
-                    PrimaryKey.Add(Name, TypeHelper.GetOptionNo(Format(FldRef.Value()), FldRef.OptionCaption()));
-                else
-                    PrimaryKey.Add(Name, Format(FldRef.Value(), 0, 9));
-            end;
-        end;
         Data.Add('tableName', MainRecord.Name());
         Data.Add('systemId', Format(MainRecord.Field(MainRecord.SystemIdNo()).Value(), 0, 4).ToLower());
-        Data.Add('primaryKey', PrimaryKey);
+        Data.Add('primaryKey', PrimaryKeyOf(MainRecord));
     end;
 
-    local procedure BuildParameters(EventCode: Code[20]; Data: JsonObject) Parameters: JsonObject
+    /// <summary>The primary key fields with their values.</summary>
+    internal procedure PrimaryKeyOf(MainRecord: RecordRef) PrimaryKey: JsonObject
+    var
+        KeyRef: KeyRef;
+        Index: Integer;
+    begin
+        KeyRef := MainRecord.KeyIndex(1);
+        for Index := 1 to KeyRef.FieldCount() do
+            AddFieldValue(PrimaryKey, KeyRef.FieldIndex(Index));
+    end;
+
+    /// <summary>The name of a field in a request.</summary>
+    internal procedure JsonName(FldRef: FieldRef): Text
+    begin
+        exit(ConvertStr(FldRef.Name(), ' .-/()', '______'));
+    end;
+
+    /// <summary>Adds one field. Numbers and true/false keep their type, and an option is its number.</summary>
+    internal procedure AddFieldValue(var Target: JsonObject; FldRef: FieldRef)
+    var
+        IntegerValue: BigInteger;
+        OptionValue: Integer;
+        DecimalValue: Decimal;
+        BooleanValue: Boolean;
+    begin
+        case FldRef.Type() of
+            FieldType::Integer, FieldType::BigInteger:
+                begin
+                    IntegerValue := FldRef.Value();
+                    Target.Add(JsonName(FldRef), IntegerValue);
+                end;
+            FieldType::Decimal:
+                begin
+                    DecimalValue := FldRef.Value();
+                    Target.Add(JsonName(FldRef), DecimalValue);
+                end;
+            FieldType::Boolean:
+                begin
+                    BooleanValue := FldRef.Value();
+                    Target.Add(JsonName(FldRef), BooleanValue);
+                end;
+            FieldType::Option:
+                begin
+                    OptionValue := FldRef.Value();
+                    Target.Add(JsonName(FldRef), OptionValue);
+                end;
+            else
+                Target.Add(JsonName(FldRef), Format(FldRef.Value(), 0, 9));
+        end;
+    end;
+
+    internal procedure BuildParameters(EventCode: Code[20]; Data: JsonObject) Parameters: JsonObject
     var
         Param: Record "Playbook Event Param ori";
         Parent: JsonObject;
