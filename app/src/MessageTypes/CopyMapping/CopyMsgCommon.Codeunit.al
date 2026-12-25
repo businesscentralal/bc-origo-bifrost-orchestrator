@@ -472,6 +472,7 @@ codeunit 10035488 "Copy Msg Common ori"
         Issues.DeleteAll();
         if TempWorkIssues.FindSet() then
             repeat
+                TempWorkIssues.CalcFields("Target Details");
                 Issues := TempWorkIssues;
                 Issues.Insert();
             until TempWorkIssues.Next() = 0;

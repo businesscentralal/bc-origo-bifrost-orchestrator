@@ -4631,12 +4631,13 @@ codeunit 96476 "Data Copy Tests ori"
         Unknown: Record "Copy Table Mapping ori";
         CopyRun: Record Origo.Bifrost.Orchestrator."Copy Table Run ori";
         Issue: Record Origo.Bifrost.Orchestrator."Copy Table Run Issue ori";
+        TempIssues: Record Origo.Bifrost.Orchestrator."Copy Table Run Issue ori" temporary;
         Common: Codeunit "Copy Msg Common ori";
         Engine: Codeunit "Internal Copy Table ori";
-        Issues: JsonArray;
-        Token: JsonToken;
-        Targets: Text;
         EntryNo: Integer;
+        Inserted: Integer;
+        Modified: Integer;
+        Skipped: Integer;
     begin
         Route410Setup(Router, Known, Unknown, EntryNo);
         FlagRoutes410(Router, Known, Unknown);
@@ -4648,18 +4649,28 @@ codeunit 96476 "Data Copy Tests ori"
         RunRouter410(Router, EntryNo, CopyRun);
         Assert.AreEqual(CopyRun.Status::Failed, CopyRun.Status, 'The run fails');
         Issue.SetRange("Run ID", CopyRun.ID);
-        Issues := Common.IssuesJson(Issue, Router);
-        Assert.AreEqual(2, Issues.Count(), 'One issue per target');
-        foreach Token in Issues do begin
-            Assert.AreEqual('Parent Code', Token.AsObject().GetText('targetField'), 'The field name comes from the target table');
-            Assert.AreEqual(1, Token.AsObject().GetInteger('count'), 'One line per target');
-            Targets += Token.AsObject().GetText('targetMapping') + ';';
-        end;
-        Assert.IsTrue(Targets.Contains('T410K;') and Targets.Contains('T410U;'), 'Both targets are named');
+        AssertTargetIssues410(Common.IssuesJson(Issue, Router), 'Run');
+        Engine.SetDataExchEntry(EntryNo);
+        Assert.AreEqual('', Common.PreviewRows(Router.ID, true, false, 0, Inserted, Modified, Skipped, TempIssues), 'Preview answers');
+        AssertTargetIssues410(Common.IssuesJson(TempIssues, Router), 'Preview');
         Engine.SetDataExchEntry(EntryNo);
         asserterror Engine.ExecuteInGroup(Router.ID, CopyRun);
         Assert.IsTrue(GetLastErrorText().Contains('T410K') and GetLastErrorText().Contains('T410U'), 'The commit group error names both targets');
         ExchCleanup();
+    end;
+
+    local procedure AssertTargetIssues410(Issues: JsonArray; Caller: Text)
+    var
+        Token: JsonToken;
+        Targets: Text;
+    begin
+        Assert.AreEqual(2, Issues.Count(), Caller + ': one issue per target');
+        foreach Token in Issues do begin
+            Assert.AreEqual('Parent Code', Token.AsObject().GetText('targetField'), Caller + ': the field name comes from the target table');
+            Assert.AreEqual(1, Token.AsObject().GetInteger('count'), Caller + ': one line per target');
+            Targets += Token.AsObject().GetText('targetMapping') + ';';
+        end;
+        Assert.IsTrue(Targets.Contains('T410K;') and Targets.Contains('T410U;'), Caller + ': both targets are named');
     end;
 
     /// <summary>#410: the setup-mode write log names each target table that was written once, and never the router's table.</summary>
