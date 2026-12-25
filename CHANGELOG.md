@@ -9,7 +9,7 @@
 - Posted documents are reported from `OnAfterFinalizePostingOnBeforeCommit`, inside the posting transaction. A release that posting makes itself gives no event, except for a linked drop shipment order whose posting date has to move.
 - New objects: enum extension 10035508 `Playbook BC Events ori` (values 10035540–10035554); codeunits 10035516–10035527 and 10035530–10035532 (one per event), 10035528 `Playbook Event Values ori`, 10035529 `Playbook BC Event Sources ori` (all subscribers). Test permission sets 96449, 96450 and 96477.
 - A user who may not insert or modify `Job Queue Entry` is found by the effective permissions before anything is written, so the posting goes on. The standard check `HasRequiredPermissions` let such a user through on BC 28.5.
-- is-IS: atburðirnir og lýsingar gildanna eru þýddir.
+- is-IS: atburðirnir og lýsingar gildanna eru þýdd.
 
 ## Unreleased — #480 (Excel import refuses a write-restricted column)
 - The Excel import of Table Data Management checks the column headers before any row: a sheet with a column for a write-restricted field is refused with the error for that field, also when its cells are blank, and no row is written. This includes a write restriction set for the user in Bifrost Field Accesses. A re-imported export is refused while it holds such a column; remove the column. JSON import is unchanged. No new objects.
