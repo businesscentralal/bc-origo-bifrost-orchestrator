@@ -48,6 +48,8 @@ codeunit 10035111 "Event Msg Handler ori"
         NotObjectErr: Label 'The property %1 must be a JSON object.', Comment = '%1 = name|is-IS=Eiginleikinn %1 þarf að vera JSON-hlutur.';
         NotListErr: Label 'The property %1 must be a JSON list of objects.', Comment = '%1 = name|is-IS=Eiginleikinn %1 þarf að vera JSON-listi af hlutum.';
         NoSettingsErr: Label 'The event of line %1 has no settings.', Comment = '%1 = code|is-IS=Atburður línu %1 hefur engar stillingar.';
+        ChoosePlaybookErr: Label 'Line %1 has no playbook, so there is no request to show.', Comment = '%1 = code|is-IS=Lína %1 hefur enga keðju svo ekkert kall er til að sýna.';
+        ChoosePlaybookNextLbl: Label 'Send an existing playbook in data.playbookCode with Orchestrator.EventSetup.Set.', Comment = 'is-IS=Sendu keðju sem er til í data.playbookCode með Orchestrator.EventSetup.Set.';
         NoEventErr: Label 'Line %1 has no event, or the app that owns it is not installed.', Comment = '%1 = code|is-IS=Lína %1 hefur engan atburð eða appið sem á hann er ekki uppsett.';
         NoWebhookErr: Label 'A preview of a webhook needs the webhook in data.webhook, with source, type, headers and body.', Comment = 'is-IS=Forskoðun vefkróks þarf vefkrókinn í data.webhook, með source, type, headers og body.';
         NoTableReadErr: Label 'You do not have permission to read the table %1.', Comment = '%1 = table caption|is-IS=Þú hefur ekki heimild til að lesa töfluna %1.';
@@ -207,6 +209,8 @@ codeunit 10035111 "Event Msg Handler ori"
         RequestText: Text;
         Envelope: Text;
         Reason: Text;
+        Tables: List of [Integer];
+        SampleTableNo: Integer;
         Days: Integer;
         TableNo: Integer;
         Matches: Boolean;
@@ -226,6 +230,10 @@ codeunit 10035111 "Event Msg Handler ori"
             Argument.RespondWithError("Bifrost Error Code ori"::PreconditionFailed, StrSubstNo(NoEventErr, Line.Code), 'data.code', Line.Code, '', '');
             exit;
         end;
+        if Line."Playbook Code" = '' then begin
+            Argument.RespondWithError("Bifrost Error Code ori"::PreconditionFailed, StrSubstNo(ChoosePlaybookErr, Line.Code), 'data.code', Line.Code, '', ChoosePlaybookNextLbl);
+            exit;
+        end;
         Days := 7;
         if Request.Contains('days') then
             Days := ReadNumber(Request, 'days', 1, 2147483647);
@@ -241,8 +249,9 @@ codeunit 10035111 "Event Msg Handler ori"
             Values := WebhookValues(ReadObject(Request, 'webhook'));
             HasSample := true;
         end else begin
-            if TableNo <> 0 then begin
-                MainRecord.Open(TableNo);
+            Tables := TablesOfLine(Line, TableNo);
+            foreach SampleTableNo in Tables do begin
+                MainRecord.Open(SampleTableNo);
                 if not MainRecord.ReadPermission() then begin
                     Argument.RespondWithError("Bifrost Error Code ori"::PermissionDenied, StrSubstNo(NoTableReadErr, MainRecord.Caption()), 'data.code', Line.Code, '', '');
                     exit;
@@ -272,16 +281,32 @@ codeunit 10035111 "Event Msg Handler ori"
                 Response.Add('sampleSystemId', Format(MainRecord.Field(MainRecord.SystemIdNo()).Value(), 0, 4).ToLower());
         end else begin
             Reason := NoMatchLbl;
-            if (TableNo = 0) and not IsWebhook then
+            if (Tables.Count() = 0) and not IsWebhook then
                 Reason := NoSetupLbl;
             Response.Add('reason', Reason);
         end;
         // The number of records that match the filter of the line now.
-        if not IsWebhook and (TableNo <> 0) then
+        if Tables.Count() <> 0 then
             Response.Add('matchingRecords', CountMatching(Line, TableNo));
         Response.Add('history', History(Line, TableNo, Days));
         AddActualRuns(Response, Line, Days);
         Argument.SetResponseJson(Response);
+    end;
+
+    /// <summary>The tables the records of the line come from. A sent document can be of several kinds. Empty when the settings are not complete.</summary>
+    local procedure TablesOfLine(Line: Record "Playbook Event ori"; TableNo: Integer) Tables: List of [Integer]
+    var
+        DocSent: Codeunit "Playbook Doc Sent ori";
+        Document: Enum "Playbook Sent Document ori";
+    begin
+        if Line."Event Type" = Line."Event Type"::"Document Sent ori" then begin
+            foreach Document in DocSent.GetDocuments(Line.Code) do
+                if not Tables.Contains(DocSent.TableOfDocument(Document)) then
+                    Tables.Add(DocSent.TableOfDocument(Document));
+            exit;
+        end;
+        if TableNo <> 0 then
+            Tables.Add(TableNo);
     end;
 
     local procedure GetSample(Line: Record "Playbook Event ori"; TableNo: Integer; var MainRecord: RecordRef; var Values: JsonObject): Boolean
@@ -337,6 +362,11 @@ codeunit 10035111 "Event Msg Handler ori"
                 MainRecord.Field(SalesHeader.FieldNo(Status)).SetRange(SalesHeader.Status::Released);
             Line."Event Type"::SalesDocumentReopened, Line."Event Type"::SalesDocumentBeforeRelease:
                 MainRecord.Field(SalesHeader.FieldNo(Status)).SetRange(SalesHeader.Status::Open);
+            // A quote and a blanket order are never posted.
+            Line."Event Type"::SalesDocumentBeforePosting:
+                MainRecord.Field(SalesHeader.FieldNo("Document Type")).SetFilter('<>%1&<>%2', SalesHeader."Document Type"::Quote, SalesHeader."Document Type"::"Blanket Order");
+            Line."Event Type"::PurchaseDocumentBeforePosting:
+                MainRecord.Field(PurchaseHeader.FieldNo("Document Type")).SetFilter('<>%1&<>%2', PurchaseHeader."Document Type"::Quote, PurchaseHeader."Document Type"::"Blanket Order");
             Line."Event Type"::PurchaseDocumentReleased:
                 MainRecord.Field(PurchaseHeader.FieldNo(Status)).SetRange(PurchaseHeader.Status::Released);
             Line."Event Type"::PurchaseDocumentReopened, Line."Event Type"::PurchaseDocumentBeforeRelease:
@@ -353,17 +383,11 @@ codeunit 10035111 "Event Msg Handler ori"
 
     local procedure CountMatching(Line: Record "Playbook Event ori"; TableNo: Integer): Integer
     var
+        DocSent: Codeunit "Playbook Doc Sent ori";
         MainRecord: RecordRef;
-        Values: JsonObject;
-        BifrostEvent: Interface "Bifrost Event ori";
     begin
-        if Line."Event Type" = Line."Event Type"::"Document Sent ori" then begin
-            BifrostEvent := Line."Event Type";
-            if not BifrostEvent.GetSample(Line.Code, MainRecord, Values) then
-                exit(0);
-            // The sample keeps the filters of the line and of the kind of document.
-            exit(MainRecord.Count());
-        end;
+        if Line."Event Type" = Line."Event Type"::"Document Sent ori" then
+            exit(DocSent.CountDocuments(Line.Code));
         OpenFiltered(Line, TableNo, true, MainRecord);
         exit(MainRecord.Count());
     end;

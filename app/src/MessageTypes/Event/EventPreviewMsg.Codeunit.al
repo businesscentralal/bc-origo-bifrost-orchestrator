@@ -89,9 +89,13 @@ codeunit 10035115 "Event Preview Msg ori" implements "Msg Interface ori", "Msg D
     var
         Parts: Codeunit "Orch B1 Contract Parts ori";
     begin
-        Parts.AddContractError(Errors, "Bifrost Error Code ori"::PermissionDenied, 'You do not have permission to read the table <table>.', 'The caller cannot read the table of the event.', 'Ask for read permission on the table.');
+        Parts.AddContractError(Errors, "Bifrost Error Code ori"::PermissionDenied, 'You do not have permission to read the setup of playbook events.', 'The caller cannot read the event setup.', 'Ask for the permission set Bifrost Event Admin.');
+        Parts.AddContractError(Errors, "Bifrost Error Code ori"::PermissionDenied, 'You do not have permission to read the table <table>.', 'The caller cannot read a table of the event. A Document Sent line without a document needs the tables of every kind of document.', 'Ask for read permission on the table.');
         Parts.AddContractError(Errors, "Bifrost Error Code ori"::MissingParameter, 'A preview of a webhook needs the webhook in data.webhook, with source, type, headers and body.', 'A webhook line without data.webhook.', 'Send an example webhook.');
         Parts.AddContractError(Errors, "Bifrost Error Code ori"::RecordNotFound, 'There is no event line with the code <code>.', 'data.code names no line.', 'Create the line with Orchestrator.EventSetup.Set.');
+        Parts.AddContractError(Errors, "Bifrost Error Code ori"::PreconditionFailed, 'Line <code> has no event, or the app that owns it is not installed.', 'The event of the line is empty or not installed.', 'Choose an event from Orchestrator.Event.List.');
+        Parts.AddContractError(Errors, "Bifrost Error Code ori"::PreconditionFailed, 'Line <code> has no playbook, so there is no request to show.', 'The line was saved without playbookCode.', 'Send data.playbookCode with Orchestrator.EventSetup.Set.');
+        Parts.AddContractError(Errors, "Bifrost Error Code ori"::BusinessCentralError, 'The property days must be a whole number from 1 to 2147483647.', 'data.days is not a whole number of at least 1.', 'Send a whole number of days, or leave it out for 7.');
         exit(true);
     end;
 
@@ -144,7 +148,7 @@ codeunit 10035115 "Event Preview Msg ori" implements "Msg Interface ori", "Msg D
 
     procedure GetNotes(var Notes: Text): Boolean
     begin
-        Notes := 'No values from before a change are invented: a preview of a modified, deleted or renamed record shows the record as it is now.';
+        Notes := 'No values from before a change are invented: a preview of a modified, deleted or renamed record shows the record as it is now. A Document Sent line without a document runs for every document in the list: matchingRecords counts all of them and the sample is one of the newest, named in data.documentType.';
         exit(true);
     end;
 

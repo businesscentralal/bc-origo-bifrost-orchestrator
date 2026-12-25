@@ -5459,6 +5459,122 @@ codeunit 96414 "Enqueue Playbook Tests" implements "Bifrost Event ori", "Bifrost
         Assert.IsFalse(Response.GetObject('history').GetBoolean('available'), 'sending is not recorded');
     end;
 
+    [Test]
+    procedure EventAC438_PreviewOfASentLineWithoutADocumentCoversEveryDocument()
+    var
+        Customer: Record Customer;
+        SalesHeader: Record "Sales Header";
+        SalesLine: Record "Sales Line";
+        Response: JsonObject;
+        Data: JsonObject;
+        CountBefore: Integer;
+    begin
+        // [SCENARIO AC2] No document in the settings means every document in the list (review of PR 491)
+        Initialize438();
+        SendingProfile438();
+        LibrarySales.CreateCustomer(Customer);
+        Response := Send438("Message Type ori"::"Orchestrator.EventSetup.Set", '{"code":"E438ALL","event":"Document Sent","playbookCode":"EVT438","settings":{"sendingProfileCode":"PLAYBOOK"}}');
+        Assert.IsTrue(Response.GetObject('line').GetBoolean('readyToEnable'), 'ready');
+        CountBefore := Send438("Message Type ori"::"Orchestrator.Event.Preview", '{"code":"E438ALL"}').GetInteger('matchingRecords');
+
+        // An invoice that is not posted is not in the list; a quote and an order are.
+        LibrarySales.CreateSalesHeader(SalesHeader, SalesHeader."Document Type"::Invoice, Customer."No.");
+        LibrarySales.CreateSalesHeader(SalesHeader, SalesHeader."Document Type"::Quote, Customer."No.");
+        Response := Send438("Message Type ori"::"Orchestrator.Event.Preview", '{"code":"E438ALL"}');
+        Assert.IsTrue(Response.GetBoolean('matches'), 'matches');
+        Assert.IsFalse(Response.Contains('reason'), 'A complete line has no reason');
+        Assert.AreEqual(CountBefore + 1, Response.GetInteger('matchingRecords'), 'the quote');
+
+        LibrarySales.CreateSalesDocumentWithItem(SalesHeader, SalesLine, SalesHeader."Document Type"::Order, Customer."No.", '', 1, '', WorkDate());
+        LibrarySales.PostSalesDocument(SalesHeader, true, true);
+        Response := Send438("Message Type ori"::"Orchestrator.Event.Preview", '{"code":"E438ALL"}');
+        Assert.AreEqual(CountBefore + 3, Response.GetInteger('matchingRecords'), 'the quote, the shipment and the invoice');
+        Data := Response.GetObject('request').GetObject('data');
+        Assert.IsTrue(Data.GetText('documentType') in ['SalesShipment', 'SalesInvoice'], 'one of the newest: ' + Data.GetText('documentType'));
+        Assert.AreEqual(Customer."No.", Data.GetText('customerNo'), 'customer');
+        Assert.AreEqual('PLAYBOOK', Data.GetText('sendingProfile'), 'profile');
+    end;
+
+    [Test]
+    procedure EventAC438_PreviewOfAnIncompleteLineSaysWhatIsMissing()
+    var
+        Response: JsonObject;
+    begin
+        Initialize438();
+        Send438("Message Type ori"::"Orchestrator.EventSetup.Set", '{"code":"E438INC","event":"Document Sent","playbookCode":"EVT438"}');
+        Response := Send438("Message Type ori"::"Orchestrator.Event.Preview", '{"code":"E438INC"}');
+        Assert.IsFalse(Response.GetBoolean('matches'), 'no sending profile');
+        Assert.IsTrue(Response.Contains('reason'), 'reason');
+        Assert.IsFalse(Response.Contains('matchingRecords'), 'nothing to count');
+
+        Send438("Message Type ori"::"Orchestrator.EventSetup.Set", '{"code":"E438NPB","event":"SalesShipmentPosted"}');
+        Response := Send438("Message Type ori"::"Orchestrator.Event.Preview", '{"code":"E438NPB"}');
+        Assert.AreEqual('Error', Response.GetText('status'), 'A line without a playbook is refused');
+        Assert.IsTrue(Response.GetText('error').Contains('E438NPB'), 'The refusal names the line');
+    end;
+
+    [Test]
+    procedure EventAC438_PreviewBeforePostingLeavesOutQuotes()
+    var
+        Customer: Record Customer;
+        SalesHeader: Record "Sales Header";
+        Response: JsonObject;
+    begin
+        Initialize438();
+        LibrarySales.CreateCustomer(Customer);
+        LibrarySales.CreateSalesHeader(SalesHeader, SalesHeader."Document Type"::Quote, Customer."No.");
+        LibrarySales.CreateSalesHeader(SalesHeader, SalesHeader."Document Type"::"Blanket Order", Customer."No.");
+        Send438("Message Type ori"::"Orchestrator.EventSetup.Set", '{"code":"E438PST","event":"SalesDocumentBeforePosting","playbookCode":"EVT438","tableView":"WHERE(Sell-to Customer No.=CONST(' + Customer."No." + '))"}');
+        Response := Send438("Message Type ori"::"Orchestrator.Event.Preview", '{"code":"E438PST"}');
+        Assert.IsFalse(Response.GetBoolean('matches'), 'Neither can be posted');
+        Assert.AreEqual(0, Response.GetInteger('matchingRecords'), 'none');
+        LibrarySales.CreateSalesHeader(SalesHeader, SalesHeader."Document Type"::Invoice, Customer."No.");
+        Response := Send438("Message Type ori"::"Orchestrator.Event.Preview", '{"code":"E438PST"}');
+        Assert.AreEqual(1, Response.GetInteger('matchingRecords'), 'the invoice');
+    end;
+
+    [Test]
+    [TestPermissions(TestPermissions::Restrictive)]
+    procedure EventAC438_PreviewNeedsTheTablesOfTheEvent()
+    var
+        LowerPermissions: Codeunit "Library - Lower Permissions";
+    begin
+        LowerPermissions.StartLoggingNAVPermissions();
+        LowerPermissions.SetOutsideO365Scope();
+        Initialize438();
+        SendingProfile438();
+        SetDirect438('{"code":"E438PER","event":"Document Sent","playbookCode":"EVT438","settings":{"sendingProfileCode":"PLAYBOOK"}}');
+        Assert.AreEqual('Success', PreviewDirect438('{"code":"E438PER"}').GetText('status'), 'Allowed with the tables');
+        LowerPermissions.SetExactPermissionSet('BIFROST EventAdm ori');
+        Assert.AreEqual('Error', PreviewDirect438('{"code":"E438PER"}').GetText('status'), 'Refused without the tables of the documents');
+        LowerPermissions.SetOutsideO365Scope();
+    end;
+
+    local procedure SendingProfile438()
+    var
+        Profile: Record "Document Sending Profile";
+    begin
+        if Profile.Get('PLAYBOOK') then
+            exit;
+        Profile.Init();
+        Profile.Code := 'PLAYBOOK';
+        Profile.Insert(true);
+    end;
+
+    local procedure PreviewDirect438(Body: Text) Response: JsonObject
+    var
+        TempArgument: Record "Message Argument ori" temporary;
+        Handler: Codeunit "Event Msg Handler ori";
+        Request: JsonObject;
+    begin
+        Request.ReadFrom(Body);
+        TempArgument.Init();
+        TempArgument.Insert();
+        TempArgument.SetRequestJson(Request);
+        Handler.ExecutePreview(TempArgument);
+        Response.ReadFrom(TempArgument.GetResponseText());
+    end;
+
     local procedure NewLineChar() Result: Text
     begin
         Result[1] := 10;
