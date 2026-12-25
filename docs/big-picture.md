@@ -9,32 +9,36 @@ Job queue supervision with automatic restart and failure notifications, schedule
 Bifröst message types with data flow, iteration and branching (README, public docs data).
 
 ## In scope
-- Playbook runner, verify, scheduling, monitoring; Tools for Power Users ports (Table Data, Copy Plan, Transform).
+- Playbook runner, verify, scheduling, monitoring; Tools for Power Users ports (Table Data, Transform). The Copy Plan
+  port is Obsolete Pending since 28.0.9 ([#286](https://github.com/businesscentralal/bc-origo-bifrost-orchestrator/issues/286)) and replaced by Copy Table Mapping.
 - Posting and other multi-step work for apps that must not post in AL (such apps run their posting through
   playbooks or agents).
 
 ## Out of scope
-- New message types for the Tools for Power Users features: they work inside existing pages, enums, Verify and
-  runner code and Foundation's `Data.Records.Get/Set`. UNVERIFIED (from architect memory, 05.11 and 11.11.2026).
+- New message types for the Tools for Power Users features (Table Data, Transform): they work inside existing pages,
+  enums, Verify and runner code and Foundation's `Data.Records.Get/Set`. The exception for table copying is exactly
+  `Orchestrator.CopyMapping.Preview`, `.Run`, `.Enqueue` and `Orchestrator.CopyRun.Get`; any other new type needs Gunnar's decision
+  (03.12.2026, [#285](https://github.com/businesscentralal/bc-origo-bifrost-orchestrator/issues/285), [decision on #282](https://github.com/businesscentralal/bc-origo-bifrost-orchestrator/issues/282#issuecomment-7381070800)).
 - Isolated Storage Lookup and the VLE/ILE data-update reports, not ported without Gunnar. UNVERIFIED (from architect memory, 22.11.2026).
 
 ## Neighbours and ownership
-- Depends on Foundation 28.0.20 (app.json). Calls Bifrost Language Models types as playbook steps.
+- Depends on the Foundation version in [app/app.json](../app/app.json). Calls Bifrost Language Models types as playbook steps.
 - Writes go through Foundation's guards: no skip-validation, no elevated base-table permissions.
   UNVERIFIED (from architect memory, 22.11.2026).
 
 ## Standing design rules
 | Rule | Date | Source |
 |---|---|---|
-| Table Data and Copy Plan match Tools for Power Users in UI and behaviour, UsageCategory = None, Foundation serializer | 22.11.2026 | UNVERIFIED (memory, orchestrator#261/#262) |
-| Orchestrator keeps its message-type count; no types for power-user tooling | 11.11.2026 | UNVERIFIED (memory) |
+| Table Data matches Tools for Power Users in UI and behaviour, UsageCategory = None, Foundation serializer. Copy Plan is Obsolete Pending since 28.0.9 and replaced by Copy Table Mapping | 22.11.2026 | UNVERIFIED (memory, orchestrator#261/#262); Copy Plan: [#286](https://github.com/businesscentralal/bc-origo-bifrost-orchestrator/issues/286) |
+| No message types for Tools for Power Users features (Table Data, Transform). The exception for table copying is exactly `Orchestrator.CopyMapping.Preview`, `.Run`, `.Enqueue` and `Orchestrator.CopyRun.Get`. Any other new type needs Gunnar's decision | 03.12.2026 | [#285](https://github.com/businesscentralal/bc-origo-bifrost-orchestrator/issues/285) (Gunnar's rulings), [decision on #282](https://github.com/businesscentralal/bc-origo-bifrost-orchestrator/issues/282#issuecomment-7381070800) |
 | Playbooks and Tools stay on Bifrost Setup and are added (copied, not moved) to the Bifröst page | 27.11.2026 | CLAUDE.md lists the actions (verified); freeze rule UNVERIFIED (memory) |
 | Pausing a scheduled playbook = block its scheduled entry; never write Job Queue Entry directly | 05.12.2026 | UNVERIFIED (memory) |
-| Object ID range to become one range 10035485–10035634 (orch#287); app.json on main still 10035535–10035634 | 03.12.2026 | UNVERIFIED (memory object-range-rework) |
+| One object ID range, 10035485–10035634, on main since 06.12.2026 | 03.12.2026 | [#287](https://github.com/businesscentralal/bc-origo-bifrost-orchestrator/issues/287), [PR #300](https://github.com/businesscentralal/bc-origo-bifrost-orchestrator/pull/300), [app/app.json](../app/app.json) |
 | New types need Gunnar's decision; three-part names | 06.11 / 16.10.2026 | UNVERIFIED in this repo |
 
 ## Current direction and sequencing
-- Released on AppSource (28.0.7 public). Use only IDs inside `app/app.json` until orch#287 merges.
+- Released on AppSource (28.0.7 public). Use only IDs inside [app/app.json](../app/app.json): one range, 10035485–10035634 (decided
+  03.12.2026, [#287](https://github.com/businesscentralal/bc-origo-bifrost-orchestrator/issues/287); on main since 06.12.2026, [PR #300](https://github.com/businesscentralal/bc-origo-bifrost-orchestrator/pull/300)).
 
 ## A story here must always state
 1. Affected message types and playbook step types, with effect; whether any type is new (Gunnar decision link).
