@@ -5575,6 +5575,47 @@ codeunit 96414 "Enqueue Playbook Tests" implements "Bifrost Event ori", "Bifrost
         Response.ReadFrom(TempArgument.GetResponseText());
     end;
 
+    [Test]
+    procedure EventAC438_PreviewOfASentInvoiceEqualsTheRealSend()
+    var
+        Invoice: Record "Sales Invoice Header";
+        Profile: Record "Document Sending Profile";
+        JobQueueEntry: Record "Job Queue Entry";
+        JQParameter: Record "JQ Parameter ori";
+        Response: JsonObject;
+        Real: JsonObject;
+    begin
+        // [SCENARIO AC2] The preview of a sent document equals the request of a real send, also when another customer pays
+        Initialize438();
+        ResetDocuments();
+        NewPlaybook('EVT438', false);
+        NewProfile(Profile, 'EVTSP438', true);
+        Response := Send438("Message Type ori"::"Orchestrator.EventSetup.Set", '{"code":"E438ALL","event":"Document Sent","playbookCode":"EVT438","settings":{"sendingProfileCode":"EVTSP438"}}');
+        Assert.IsTrue(Response.GetObject('line').GetBoolean('readyToEnable'), 'A line for every document is complete');
+        Enable('E438ALL');
+        // The last number of its table, for a customer that another customer pays for
+        if Invoice.Get('ZZZ438') then
+            Invoice.Delete(false);
+        NewInvoice(Invoice, 'ZZZ438');
+        Invoice."Sell-to Customer No." := 'EVTSELL';
+        Invoice."Bill-to Customer No." := 'EVTBILL';
+        Invoice.Modify(false);
+        Commit();
+        Invoice.SetRecFilter();
+        Invoice.SendProfile(Profile);
+        JobQueueEntry.SetRange("Object ID to Run", Codeunit::"Playbook Event Job ori");
+        JobQueueEntry.SetRange("Parameter String", 'E438ALL');
+        JobQueueEntry.FindFirst();
+        JQParameter.Get(JobQueueEntry.ID);
+        Real.ReadFrom(JQParameter.GetRequestData());
+
+        Response := Send438("Message Type ori"::"Orchestrator.Event.Preview", '{"code":"E438ALL"}');
+        Assert.IsTrue(Response.GetBoolean('matches'), 'The newest document matches');
+        Assert.IsFalse(Response.Contains('reason'), 'No reason');
+        Assert.AreEqual(Comparable438(Real), Comparable438(Response.GetObject('request')), 'Same request');
+        Assert.AreEqual(1, JobQueueEntry.Count(), 'Preview queues nothing');
+    end;
+
     local procedure NewLineChar() Result: Text
     begin
         Result[1] := 10;

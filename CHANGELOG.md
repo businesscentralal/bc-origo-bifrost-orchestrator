@@ -3,7 +3,7 @@
 ## Unreleased — #438 (events through messages, preview and help)
 - New message types `Orchestrator.Event.List`, `Orchestrator.EventSetup.Get`, `Orchestrator.EventSetup.Set` and `Orchestrator.Event.Preview`, chargeable, one unit per call. Set creates, changes and turns off an event line with the checks of the pages; it never enables and never deletes. Preview starts nothing and builds the request with the code of a real run.
 - `Help.Orchestrator.Get` explains playbook events with one example for each of the seven groups.
-- The **Preview** action of a Document Sent line now takes a sample that the table filter of the line accepts, and also works for a line without a document (every document in the list).
+- The **Preview** action of a Document Sent line now takes a sample that the table filter of the line accepts, and also works for a line without a document (every document in the list). `customerNo` in the preview is the bill-to customer, as in a real send.
 - New objects: codeunits 10035111 `Event Msg Handler ori`, 10035112 `Event List Msg ori`, 10035113 `Event Setup Get Msg ori`, 10035114 `Event Setup Set Msg ori`, 10035115 `Event Preview Msg ori`; message type values 10035112-10035115.
 - is-IS: skeytin, lýsingar, synjanir og næsta skref.
 

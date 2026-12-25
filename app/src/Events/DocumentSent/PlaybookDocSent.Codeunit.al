@@ -143,8 +143,30 @@ codeunit 10035515 "Playbook Doc Sent ori" implements "Bifrost Event ori", "Bifro
         Values.Add('documentType', DocumentName(SampleDocument));
         Values.Add('documentNo', Format(MainRecord.Field(3).Value()));
         Values.Add('sendingProfile', Settings."Sending Profile Code");
-        Values.Add(PartyName, Format(MainRecord.Field(2).Value()));
+        Values.Add(PartyName, Format(MainRecord.Field(PartyFieldNo(SampleDocument)).Value()));
         exit(true);
+    end;
+
+    /// <summary>The party Business Central sends the document to: the bill-to customer, or the buy-from vendor.</summary>
+    local procedure PartyFieldNo(Document: Enum "Playbook Sent Document ori"): Integer
+    var
+        SalesHeader: Record "Sales Header";
+        SalesInvoiceHeader: Record "Sales Invoice Header";
+        SalesCrMemoHeader: Record "Sales Cr.Memo Header";
+        SalesShipmentHeader: Record "Sales Shipment Header";
+        PurchaseHeader: Record "Purchase Header";
+    begin
+        case Document of
+            Document::SalesInvoice:
+                exit(SalesInvoiceHeader.FieldNo("Bill-to Customer No."));
+            Document::SalesCreditMemo:
+                exit(SalesCrMemoHeader.FieldNo("Bill-to Customer No."));
+            Document::SalesShipment:
+                exit(SalesShipmentHeader.FieldNo("Bill-to Customer No."));
+            Document::PurchaseOrder:
+                exit(PurchaseHeader.FieldNo("Buy-from Vendor No."));
+        end;
+        exit(SalesHeader.FieldNo("Bill-to Customer No."));
     end;
 
     /// <summary>The kinds of document the line covers: the chosen one, or every one when none is chosen. Empty when the settings are not complete.</summary>
