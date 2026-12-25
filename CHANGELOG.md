@@ -15,6 +15,14 @@
 - The help of `Orchestrator.CopyMapping.Run`, `.Enqueue` and `.Preview` now names the refusals of `atomic` (not a boolean) and `AtomicLimit` (more source rows than Atomic Max Rows), and for Run and Preview also `onError:SkipRow` in an atomic operation, each with its cause and next step.
 - The next step for `AtomicLimit` says when `atomic:false` is not possible: a mapping that deletes its source, a Commit After Step group and a Data Exchange source.
 - Help text only: no runtime change and no new objects.
+## Unreleased — #463 (check a document before release or posting)
+- Four new playbook events: **Sales Document: Before Release**, **Sales Document: Before Posting**, **Purchase Document: Before Release** and **Purchase Document: Before Posting** (values 10035105 to 10035108 of `Bifrost Event Type ori`). A **Stop with error** step stops the release or the posting; the document is unchanged and no number is used. The table filter of the line chooses the document types.
+- These events always run at once, never in the background. When the playbook cannot give an answer, the line decides (#462). Posting an Open document gives Before Posting only, and a posting preview gives none.
+- The playbook, and every playbook it starts, may only have message types that declare the effect `read`. It is checked when the line is turned on, and again at each run.
+- No check is made when an approval workflow releases the document, or for the document that Business Central makes to cancel or correct a posted invoice or credit memo. Telemetry (ORI-ORC-EVT2) names the event and the exception.
+- Help.Orchestrator.Get: new section "Check a document before release or posting", with an example that refuses a due date that is not a working day.
+- New objects 10035105 to 10035110; `app.json` has the second ID range 10035105 to 10035134. No new table, page or message type. Tests extend 96414. Details in `docs/playbook-events.md`.
+- is-IS: fjórir nýir keðjuatburðir, „Söluskjal: fyrir útgáfu“, „Söluskjal: fyrir bókun“, „Innkaupaskjal: fyrir útgáfu“ og „Innkaupaskjal: fyrir bókun“, sem geta stöðvað útgáfu og bókun skjals.
 
 ## Unreleased — #436 (playbook events: posted documents, release and approvals)
 - 15 events for the page **Bifrost Playbook Events**: 8 posted sales and purchase documents, sales and purchase documents released and reopened, and approvals requested, approved and rejected. All run in the background. Values are listed in `docs/playbook-events.md`.

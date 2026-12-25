@@ -14,6 +14,7 @@ codeunit 10035506 "Playbook Event Mgt ori"
         NoEventErr: Label 'Select an event. Line %1 has no event, or the app that owns it is not installed.', Comment = '%1 = line code|is-IS=Veldu atburð. Lína %1 hefur engan atburð eða appið sem á hann er ekki uppsett.';
         NoPlaybookErr: Label 'Select an existing playbook on line %1.', Comment = '%1 = line code|is-IS=Veldu keðju sem er til á línu %1.';
         NoSyncErr: Label 'This event cannot run the playbook at once. Select a background run on line %1.', Comment = '%1 = line code|is-IS=Þessi atburður getur ekki keyrt keðjuna strax. Veldu bakgrunnskeyrslu á línu %1.';
+        OnlySyncErr: Label 'This event checks a document before it is released or posted, so the playbook must run at once. Select Sync on line %1.', Comment = '%1 = line code|is-IS=Þessi atburður athugar skjal áður en það er gefið út eða bókað og því þarf keðjan að keyra strax. Veldu Strax á línu %1.';
         NoActiveStepErr: Label 'The playbook %1 has no active step, so it cannot check anything. Add a step, or select another playbook on line %2.', Comment = '%1 = playbook code, %2 = line code|is-IS=Keðjan %1 er ekki með neitt virkt skref og getur því ekki athugað neitt. Bættu við skrefi eða veldu aðra keðju á línu %2.';
         NoTableErr: Label 'This event has no record, so line %1 cannot have a table filter.', Comment = '%1 = line code|is-IS=Þessi atburður hefur enga færslu og því getur lína %1 ekki haft töflusíu.';
         InvalidViewErr: Label 'The table filter is not valid: %1', Comment = '%1 = reason|is-IS=Töflusían er ekki gild: %1';
@@ -35,6 +36,19 @@ codeunit 10035506 "Playbook Event Mgt ori"
         if EventType.AsInteger() = 0 then
             exit(false);
         exit(Enum::"Bifrost Event Type ori".Ordinals().Contains(EventType.AsInteger()));
+    end;
+
+    /// <summary>
+    /// The events that check a document before it is released or posted (issue #463). They only run at once, never in the
+    /// background, and their playbooks may only read. This is the one list of these events.
+    /// </summary>
+    procedure IsDocumentCheck(EventType: Enum "Bifrost Event Type ori"): Boolean
+    begin
+        exit(EventType in [
+            EventType::SalesDocumentBeforeRelease,
+            EventType::SalesDocumentBeforePosting,
+            EventType::PurchaseDocumentBeforeRelease,
+            EventType::PurchaseDocumentBeforePosting]);
     end;
 
     /// <summary>Identifies the environment, so that a copy of it does not run.</summary>
@@ -61,6 +75,8 @@ codeunit 10035506 "Playbook Event Mgt ori"
         if Line."Event Type" = Line."Event Type"::"Document Sent ori" then
             DocSent.CheckSettings(Line.Code);
         BifrostEvent := Line."Event Type";
+        if IsDocumentCheck(Line."Event Type") and (Line."Run Mode" <> Line."Run Mode"::Sync) then
+            Error(OnlySyncErr, Line.Code);
         if (Line."Run Mode" = Line."Run Mode"::Sync) and not BifrostEvent.IsSyncAllowed(Line.Code) then
             Error(NoSyncErr, Line.Code);
         Setup := Line."Event Type";
@@ -83,6 +99,7 @@ codeunit 10035506 "Playbook Event Mgt ori"
     var
         Check: Codeunit "Playbook Event Check ori";
         WaitMgt: Codeunit "Playbook Wait Mgt ori";
+        ReadCheck: Codeunit "Playbook Read Check ori";
         RefusalText: Text;
         NextStepText: Text;
     begin
@@ -91,6 +108,11 @@ codeunit 10035506 "Playbook Event Mgt ori"
         RefusalText := WaitMgt.GetStartRefusal(Line."Playbook Code", false, true, NextStepText);
         if RefusalText <> '' then
             Error('%1 %2', RefusalText, NextStepText);
+        if IsDocumentCheck(Line."Event Type") then begin
+            RefusalText := ReadCheck.GetRefusal(Line."Playbook Code");
+            if RefusalText <> '' then
+                Error(RefusalText);
+        end;
     end;
 
     /// <summary>Returns the filter in a form that does not depend on the language. Errors on an invalid filter.</summary>

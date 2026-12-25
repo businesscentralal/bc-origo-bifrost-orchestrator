@@ -268,6 +268,7 @@ codeunit 10035547 "Playbook Runner ori"
         Playbook: Record "Playbook ori";
         PlaybookStep: Record "Playbook Step ori";
         EventChain: Codeunit "Playbook Event Chain ori";
+        ReadScope: Codeunit "Playbook Read Scope ori";
         ResponseStore: Dictionary of [Integer, JsonObject];
         InitialRequestText: Text;
         RefusalText: Text;
@@ -288,6 +289,9 @@ codeunit 10035547 "Playbook Runner ori"
         RefusalText := WaitMgt.GetStartRefusal(PlaybookCode, Workspace.IsInsideStep(), EventAtOnce, NextStepText);
         if RefusalText <> '' then
             Error('%1 %2', RefusalText, NextStepText);
+
+        // #463: a playbook that checks a document may only read. Asked again for every playbook that it starts.
+        ReadScope.CheckStart(PlaybookCode);
 
         InitialRequestText := BigTextToText(InitialRequest);
         if InitialRequestText = '' then

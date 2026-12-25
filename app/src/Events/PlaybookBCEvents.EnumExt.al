@@ -46,7 +46,7 @@ enumextension 10035508 "Playbook BC Events ori" extends "Bifrost Event Type ori"
     }
     value(10035548; SalesDocumentReleased)
     {
-        Caption = 'Sales Document Released', Comment = 'is-IS=Söluskjal staðfest';
+        Caption = 'Sales Document Released', Comment = 'is-IS=Söluskjal gefið út';
         Implementation = "Bifrost Event ori" = "PB Evt Sales Released ori";
     }
     value(10035549; SalesDocumentReopened)
@@ -56,7 +56,7 @@ enumextension 10035508 "Playbook BC Events ori" extends "Bifrost Event Type ori"
     }
     value(10035550; PurchaseDocumentReleased)
     {
-        Caption = 'Purchase Document Released', Comment = 'is-IS=Innkaupaskjal staðfest';
+        Caption = 'Purchase Document Released', Comment = 'is-IS=Innkaupaskjal gefið út';
         Implementation = "Bifrost Event ori" = "PB Evt Purch Released ori";
     }
     value(10035551; PurchaseDocumentReopened)
