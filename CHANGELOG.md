@@ -1,5 +1,25 @@
 # Changelog
 
+## Unreleased — #435 (event Document Sent)
+- New choice **Bifröst Playbook** in *Electronic Document* on the Document Sending Profile, and the event **Document Sent** on the Bifrost Playbook Events page with its own setup page (sending profile and optional document; empty means every listed document). A document that is not in the list starts no playbook and the user is told. Customers and vendors, Send and Post and Send, one event per document.
+- A profile with this choice and no line that could run is refused before anything is posted or sent, also by `Purchase.Order.Send`, `Sales.Quote.Send` and `Sales.OrderConfirmation.Send`. Other profiles work as before.
+- A line that runs at once follows the rule of #462: with Stop, or a **Stop with error** step, the send ends with an error; the document stays posted and can be sent again. With Continue the result is in the notification. A line for another document or sending profile never stops a send, whatever its table filter is. A purchase quote is not taken for a purchase order.
+- New objects: table 10035486 `Playbook Event Doc ori`, page 10035486 `Playbook Event Doc ori`, enum 10035486 `Playbook Sent Document ori`, enum extensions 10035486 and 10035487, codeunits 10035515 `Playbook Doc Sent ori` and 10035514 `Playbook Doc Sending ori`.
+- is-IS: Bifröst keðja, Skjal sent og uppsetningarsíða fyrir send skjöl.
+
+## Unreleased — #486 (next step of AtomicLimit)
+- When a table mapping has more source rows than Atomic Max Rows, `Orchestrator.CopyMapping.Run` and `.Preview` suggest `atomic:false` only where it is accepted. For a mapping with Delete Source After Copy, and for a Run in a Commit After Step group, the next step is only to narrow the source filter. Code, detail and the Data Exchange text are unchanged. No new objects.
+- is-IS: Næsta skref leggur ekki lengur til atomic:false þar sem því er hafnað.
+
+## Unreleased — #482 (errors chapter of the Copy message types)
+- The help of `Orchestrator.CopyMapping.Run`, `.Enqueue` and `.Preview` now names the refusals of `atomic` (not a boolean) and `AtomicLimit` (more source rows than Atomic Max Rows), and for Run and Preview also `onError:SkipRow` in an atomic operation, each with its cause and next step.
+- The next step for `AtomicLimit` says when `atomic:false` is not possible: a mapping that deletes its source, a Commit After Step group and a Data Exchange source.
+- Help text only: no runtime change and no new objects.
+
+## Unreleased — #480 (Excel import refuses a write-restricted column)
+- The Excel import of Table Data Management checks the column headers before any row: a sheet with a column for a write-restricted field is refused with the error for that field, also when its cells are blank, and no row is written. This includes a write restriction set for the user in Bifrost Field Accesses. A re-imported export is refused while it holds such a column; remove the column. JSON import is unchanged. No new objects.
+- is-IS: Excel-innlestur hafnar nú öllu skjalinu ef það hefur dálk fyrir reit sem ekki má skrifa í, líka þegar dálkurinn er auður.
+
 ## Unreleased — #437 (events when a record is inserted, modified, deleted or renamed)
 - **Bifrost Playbook Events** has four new events: Record Inserted, Record Modified, Record Deleted and Record Renamed, for any allowed table, with a setup page: table, fields that must have changed (or that are sent for a deleted record) and *Only When It Starts to Match*.
 - Several changes to one record by one user while the job waits give one run. The default delay is 60 seconds for Record Modified. The job takes its request before it runs, so a later change gives a new job.

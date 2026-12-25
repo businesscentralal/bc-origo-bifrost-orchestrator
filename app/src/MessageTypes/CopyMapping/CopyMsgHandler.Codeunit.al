@@ -381,7 +381,7 @@ codeunit 10035489 "Copy Msg Handler ori"
         Engine.SetRunOverrides(false, OnError, 0);
         Engine.SetAtomicOverride(false, false);
         if ResultCode <> '' then begin
-            Common.RespondCode(Argument, ResultCode);
+            Common.RespondRunCode(Argument, Mapping, ResultCode);
             exit;
         end;
 

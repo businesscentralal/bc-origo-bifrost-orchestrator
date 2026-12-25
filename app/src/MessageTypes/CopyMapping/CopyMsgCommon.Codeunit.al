@@ -335,8 +335,7 @@ codeunit 10035488 "Copy Msg Common ori"
         exit(5000);
     end;
 
-    /// <summary>Answers a refused request with the aggregate engine code; the text never carries a value.</summary>
-    /// <summary>Returns a bound refusal with a next action suitable for the source kind.</summary>
+    /// <summary>Returns a bound refusal with a next action suitable for the source kind. #486: atomic:false is suggested only where it is accepted.</summary>
     internal procedure RespondAtomicLimit(var Argument: Record "Message Argument ori"; Mapping: Record "Copy Table Mapping ori")
     var
         MappingCheck: Codeunit "Copy Mapping Check ori";
@@ -347,10 +346,29 @@ codeunit 10035488 "Copy Msg Common ori"
     begin
         NextStep := TableNextLbl;
         if MappingCheck.IsDataExch(Mapping) then
-            NextStep := ExchangeNextLbl;
+            NextStep := ExchangeNextLbl
+        else
+            if MustStayAtomic(Argument, Mapping) then
+                NextStep := NarrowFilterNextTok;
         Argument.RespondWithError("Bifrost Error Code ori"::PreconditionFailed, LimitErr, 'atomic', 'AtomicLimit', '', NextStep);
     end;
 
+    /// <summary>#486: answers the code the engine raised for a Run. The engine checks Atomic Max Rows again, so AtomicLimit can also come from here when rows were added after the first check.</summary>
+    internal procedure RespondRunCode(var Argument: Record "Message Argument ori"; Mapping: Record "Copy Table Mapping ori"; IssueCodeName: Text)
+    begin
+        if (IssueCodeName = 'AtomicLimit') and MustStayAtomic(Argument, Mapping) then
+            Argument.RespondWithError("Bifrost Error Code ori"::PreconditionFailed, StrSubstNo(RefusedErr, IssueCodeName), 'code', IssueCodeName, '', NarrowFilterNextTok)
+        else
+            RespondCode(Argument, IssueCodeName);
+    end;
+
+    /// <summary>True for a table mapping whose atomic:false is refused: it deletes its source, or the Run is in a Commit After Step group (Omit Commit).</summary>
+    local procedure MustStayAtomic(Argument: Record "Message Argument ori"; Mapping: Record "Copy Table Mapping ori"): Boolean
+    begin
+        exit(Mapping."Delete Source After Copy" or Argument."Omit Commit");
+    end;
+
+    /// <summary>Answers a refused request with the aggregate engine code; the text never carries a value.</summary>
     internal procedure RespondCode(var Argument: Record "Message Argument ori"; IssueCodeName: Text)
     begin
         if IssueCodeName = 'NotFound' then begin
@@ -689,6 +707,7 @@ codeunit 10035488 "Copy Msg Common ori"
         WorkJobId: Guid;
         WorkVersion: Integer;
         AtomicHelpTok: Label 'New mappings are atomic by default. atomic overrides the mapping for this run only; Data Exchange always stays atomic. An atomic run first trials every row without triggers or validation, then writes all batches in one transaction. Trial cannot find trigger or Validate errors; a failure in the write pass still rolls back every target row and reports one aggregate issue. Stored SkipRow is ignored; explicit onError:SkipRow is refused. Atomic Max Rows bounds the filtered source count; atomic:false keeps per-batch commits and resume for table sources. Atomic runs cannot resume. Under Omit Commit only an atomic run that is a Commit After Step group member is allowed; a non-atomic run is refused.', Comment = 'is-IS=Nýjar varpanir eru sjálfgefið allt eða ekkert. atomic yfirskrifar vörpunina aðeins fyrir þessa keyrslu; gagnaskipti eru alltaf allt eða ekkert. Heildarkeyrsla prófar fyrst allar færslur án kveikja eða sannprófunar og skrifar síðan allar lotur í einni færslu. Prófun finnur ekki kveikju- eða Validate-villur; villa í skriftarskrefi afturkallar samt allar viðtökufærslur og skilar einni safnvillu. Vistað SkipRow er hunsað; onError:SkipRow er hafnað ef það er sent. Atomic Max Rows takmarkar fjölda síaðra upprunafærslna; atomic:false heldur lotustaðfestingum og áframhaldi fyrir töfluuppruna. Ekki er hægt að halda heildarkeyrslum áfram. Með Omit Commit er aðeins heildarkeyrsla sem er hluti af Commit After Step hóp leyfð; keyrsla með atomic:false er hafnað.';
+        NarrowFilterNextTok: Label 'Narrow the source filter.', Comment = 'is-IS=Þrengdu upprunasíuna.';
         AtomicLimitNextTok: Label 'Narrow the source filter or send atomic:false for a table source. For Data Exchange, split the import or contact the administrator.', Comment = 'is-IS=Þrengdu upprunasíuna eða sendu atomic:false fyrir töfluuppruna. Fyrir gagnaskipti skaltu skipta innflutningnum eða hafa samband við kerfisstjóra.';
         WorkOp: Integer;
         WorkFailure: Text;

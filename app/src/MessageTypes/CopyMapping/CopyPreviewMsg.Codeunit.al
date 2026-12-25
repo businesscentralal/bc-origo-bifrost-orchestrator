@@ -122,11 +122,23 @@ codeunit 10035569 "Copy Preview Msg ori" implements "Msg Interface ori", "Msg Di
         PreconditionFailedLbl: Label 'NoFieldRules / Policy / ClassificationDowngrade / OpenTransaction: the request was refused and nothing was written.', Comment = 'is-IS=NoFieldRules / Policy / ClassificationDowngrade / OpenTransaction: beiðninni var hafnað og ekkert var skrifað.';
         PreconditionFailedCauseLbl: Label 'The mapping has no field rules, a protected or permission-denied table, a rule that copies a sensitive field into an open field (ClassificationDowngrade), or the call is inside an open transaction (Omit Commit), at any level.', Comment = 'is-IS=Vörpunin hefur engar reitareglur, varða töflu eða töflu sem heimildir hafna, reglu sem afritar viðkvæman reit í opinn reit (ClassificationDowngrade), eða kallið er innan opinnar færslu (Omit Commit), á hvaða stigi sem er.';
         PreconditionFailedFixLbl: Label 'Fix the mapping or call again without Omit Commit.', Comment = 'is-IS=Lagaðu vörpunina eða kallaðu aftur án Omit Commit.';
+        AtomicErrorLbl: Label 'atomic: must be a boolean.', Locked = true;
+        AtomicCauseLbl: Label 'atomic was sent with a value other than true or false, for example a text or null.', Locked = true;
+        AtomicFixLbl: Label 'Send true or false for atomic, or omit it to use the mapping.', Locked = true;
+        OnErrorErrorLbl: Label 'onError: an atomic preview cannot use SkipRow.', Locked = true;
+        OnErrorCauseLbl: Label 'The request has onError:SkipRow while the operation is atomic, from the request, the mapping or a Data Exchange source. A SkipRow stored on the mapping is ignored, not refused.', Locked = true;
+        OnErrorFixLbl: Label 'Leave onError out of the request.', Locked = true;
+        AtomicLimitErrorLbl: Label 'AtomicLimit: the filtered source exceeds Atomic Max Rows; no counts are returned.', Locked = true;
+        AtomicLimitCauseLbl: Label 'The mapping has Delete Source After Copy and the filtered source has more rows than Atomic Max Rows in Scheduler Setup. Other mappings are not refused by Preview.', Locked = true;
+        AtomicLimitFixLbl: Label 'Narrow the source filter and Preview again. atomic:false is refused with DeleteSourceNotAllowed for a mapping that deletes its source.', Locked = true;
     begin
         Parts.AddContractError(Errors, "Bifrost Error Code ori"::InvalidParameter, PostingText3Lbl, PostingText4Lbl, PostingText5Lbl);
         Parts.AddContractError(Errors, "Bifrost Error Code ori"::PreconditionFailed, PostingText6Lbl, PostingText7Lbl, PostingText8Lbl);
         Parts.AddContractError(Errors, "Bifrost Error Code ori"::RecordNotFound, 'The copy mapping or run was not found.', 'The mapping does not exist or belongs to another user; the answer is the same.', 'Send the code of a mapping you saved yourself.');
         Parts.AddContractError(Errors, "Bifrost Error Code ori"::PreconditionFailed, PreconditionFailedLbl, PreconditionFailedCauseLbl, PreconditionFailedFixLbl);
+        Parts.AddContractError(Errors, "Bifrost Error Code ori"::InvalidParameter, AtomicErrorLbl, AtomicCauseLbl, AtomicFixLbl);
+        Parts.AddContractError(Errors, "Bifrost Error Code ori"::InvalidParameter, OnErrorErrorLbl, OnErrorCauseLbl, OnErrorFixLbl);
+        Parts.AddContractError(Errors, "Bifrost Error Code ori"::PreconditionFailed, AtomicLimitErrorLbl, AtomicLimitCauseLbl, AtomicLimitFixLbl);
         exit(true);
     end;
 

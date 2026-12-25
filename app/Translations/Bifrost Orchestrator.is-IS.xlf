@@ -1905,6 +1905,48 @@
           <note from="Developer" annotates="general" priority="2">is-IS=Gildi</note>
           <note from="Xliff Generator" annotates="general" priority="3">Table Playbook Condition ori - Field Value - Property Caption</note>
         </trans-unit>
+        <trans-unit id="Table 1962387335 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Playbook Event Document</source>
+          <target>Skjal atburðar</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Skjal atburðar</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table Playbook Event Doc ori - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Table 1962387335 - Field 1167507281 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Specifies the kind of document that starts the playbook when it is sent. Leave it empty for every document in the list.</source>
+          <target>Tilgreinir hvers konar skjal ræsir keðjuna þegar það er sent. Hafðu reitinn auðan fyrir öll skjöl í listanum.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Tilgreinir hvers konar skjal ræsir keðjuna þegar það er sent. Hafðu reitinn auðan fyrir öll skjöl í listanum.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table Playbook Event Doc ori - Field Document - Property ToolTip</note>
+        </trans-unit>
+        <trans-unit id="Table 1962387335 - Field 1167507281 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Document</source>
+          <target>Skjal</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Skjal</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table Playbook Event Doc ori - Field Document - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Table 1962387335 - Field 3614902918 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Specifies the document sending profile with the choice Bifröst Playbook.</source>
+          <target>Tilgreinir forstillingu skjalasendingar sem hefur valkostinn Bifröst keðja.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Tilgreinir forstillingu skjalasendingar sem hefur valkostinn Bifröst keðja.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table Playbook Event Doc ori - Field Sending Profile Code - Property ToolTip</note>
+        </trans-unit>
+        <trans-unit id="Table 1962387335 - Field 3614902918 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Sending Profile</source>
+          <target>Forstilling skjalasendingar</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Forstilling skjalasendingar</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table Playbook Event Doc ori - Field Sending Profile Code - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Table 1962387335 - Field 1758599182 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Specifies the playbook event line.</source>
+          <target>Tilgreinir atburðalínuna.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Tilgreinir atburðalínuna.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table Playbook Event Doc ori - Field Setup Code - Property ToolTip</note>
+        </trans-unit>
+        <trans-unit id="Table 1962387335 - Field 1758599182 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Line</source>
+          <target>Lína</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Lína</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table Playbook Event Doc ori - Field Setup Code - Property Caption</note>
+        </trans-unit>
         <trans-unit id="Table 725330679 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
           <source>Bifrost Playbook Event</source>
           <target>Keðjuatburður Bifrastar</target>
@@ -3975,6 +4017,12 @@
           <note from="Developer" annotates="general" priority="2">is-IS=Sendu kóða afritunarvörpunarinnar í data.code.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit Copy Msg Common ori - NamedType MissingCodeNextTok</note>
         </trans-unit>
+        <trans-unit id="Codeunit 790225063 - NamedType 344062660" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Narrow the source filter.</source>
+          <target>Þrengdu upprunasíuna.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Þrengdu upprunasíuna.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Copy Msg Common ori - NamedType NarrowFilterNextTok</note>
+        </trans-unit>
         <trans-unit id="Codeunit 790225063 - NamedType 275062877" size-unit="char" translate="yes" xml:space="preserve">
           <source>Add at least one field rule with Data.Records.Set (table Copy Field Rule) or the Copy Fields Mapping page.</source>
           <target>Bættu við að minnsta kosti einni reitareglu með Data.Records.Set (taflan Copy Field Rule) eða síðunni Copy Fields Mapping.</target>
@@ -5265,6 +5313,18 @@
           <note from="Developer" annotates="general" priority="2">is-IS=eitt skjal</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit Doc Send Process ori - Method Agree - NamedType ConflictExpectedTok</note>
         </trans-unit>
+        <trans-unit id="Codeunit 2620533973 - Method 1522159875 - NamedType 4135397461" size-unit="char" translate="yes" xml:space="preserve">
+          <source>a sending profile with an enabled Document Sent line</source>
+          <target>forstilling með virkri línu fyrir Skjal sent</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=forstilling með virkri línu fyrir Skjal sent</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Doc Send Process ori - Method CanStartPlaybook - NamedType NoLineExpectedLbl</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 2620533973 - Method 1522159875 - NamedType 3689674164" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Turn on a Document Sent line for the profile on the page Bifrost Playbook Events, or send documentSendingProfile with another profile.</source>
+          <target>Kveiktu á línu fyrir Skjal sent með þessari forstillingu á síðunni Keðjuatburðir Bifrastar, eða sendu documentSendingProfile með annarri forstillingu.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Kveiktu á línu fyrir Skjal sent með þessari forstillingu á síðunni Keðjuatburðir Bifrastar, eða sendu documentSendingProfile með annarri forstillingu.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Doc Send Process ori - Method CanStartPlaybook - NamedType NoLineNextStepLbl</note>
+        </trans-unit>
         <trans-unit id="Codeunit 2620533973 - Method 608428629 - NamedType 2509969895" size-unit="char" translate="yes" xml:space="preserve">
           <source>%1 %2 has no e-mail address for Document Sending Profile %3.</source>
           <target>%1 %2 hefur ekkert tölvupóstfang fyrir forstillingu skjalasendingar %3.</target>
@@ -6153,6 +6213,42 @@
           <note from="Developer" annotates="general" priority="2">is-IS=Sendu staðfestingu sölupöntunarinnar.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit Order Conf Send Msg ori - NamedType SendThatSalesOrderConfirmationLbl</note>
         </trans-unit>
+        <trans-unit id="Codeunit 3226000223 - NamedType 1303806686" size-unit="char" translate="yes" xml:space="preserve">
+          <source>The sending profile %1 has no enabled playbook event line for Document Sent, so nothing was sent. Choose the profile unchanged, or turn on a line for it on the page Bifrost Playbook Events.</source>
+          <target>Forstillingin %1 er ekki með neina virka atburðalínu fyrir Skjal sent og því var ekkert sent. Veldu forstillinguna óbreytta eða kveiktu á línu fyrir hana á síðunni Keðjuatburðir Bifrastar.</target>
+          <note from="Developer" annotates="general" priority="2">%1 = profile code|is-IS=Forstillingin %1 er ekki með neina virka atburðalínu fyrir Skjal sent og því var ekkert sent. Veldu forstillinguna óbreytta eða kveiktu á línu fyrir hana á síðunni Keðjuatburðir Bifrastar.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Playbook Doc Sending ori - NamedType NoLineErr</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 3226000223 - NamedType 2998718584" size-unit="char" translate="yes" xml:space="preserve">
+          <source>No playbook was started. Document: %1.</source>
+          <target>Engin keðja var ræst. Skjal: %1.</target>
+          <note from="Developer" annotates="general" priority="2">%1 = document number|is-IS=Engin keðja var ræst. Skjal: %1.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Playbook Doc Sending ori - NamedType NotListedLbl</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 3226000223 - NamedType 749275874" size-unit="char" translate="yes" xml:space="preserve">
+          <source>No playbook was started for %1 %2.</source>
+          <target>Engin keðja var ræst. Skjal: %1 %2.</target>
+          <note from="Developer" annotates="general" priority="2">%1 = document, %2 = document number|is-IS=Engin keðja var ræst. Skjal: %1 %2.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Playbook Doc Sending ori - NamedType NotStartedLbl</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 2373056607 - NamedType 1564404685" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Choose the sending profile on the setup page of line %1 before you turn it on.</source>
+          <target>Veldu forstillingu skjalasendingar á uppsetningarsíðu línu %1 áður en þú kveikir á henni.</target>
+          <note from="Developer" annotates="general" priority="2">%1 = line code|is-IS=Veldu forstillingu skjalasendingar á uppsetningarsíðu línu %1 áður en þú kveikir á henni.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Playbook Doc Sent ori - NamedType ChooseProfileErr</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 2373056607 - NamedType 3850766601" size-unit="char" translate="yes" xml:space="preserve">
+          <source>The sending profile %1 of line %2 does not exist. Choose another one on the setup page.</source>
+          <target>Forstillingin %1 á línu %2 er ekki til. Veldu aðra á uppsetningarsíðunni.</target>
+          <note from="Developer" annotates="general" priority="2">%1 = profile code, %2 = line code|is-IS=Forstillingin %1 á línu %2 er ekki til. Veldu aðra á uppsetningarsíðunni.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Playbook Doc Sent ori - NamedType NoProfileErr</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 2373056607 - NamedType 734802198" size-unit="char" translate="yes" xml:space="preserve">
+          <source>The value %1 is not a document. Use SalesQuote, SalesOrder, SalesInvoice, SalesCreditMemo, SalesShipment or PurchaseOrder.</source>
+          <target>Gildið %1 er ekki skjal. Notaðu SalesQuote, SalesOrder, SalesInvoice, SalesCreditMemo, SalesShipment eða PurchaseOrder.</target>
+          <note from="Developer" annotates="general" priority="2">%1 = received value|is-IS=Gildið %1 er ekki skjal. Notaðu SalesQuote, SalesOrder, SalesInvoice, SalesCreditMemo, SalesShipment eða PurchaseOrder.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Playbook Doc Sent ori - NamedType UnknownDocumentErr</note>
+        </trans-unit>
         <trans-unit id="Codeunit 1127509453 - NamedType 3712973358" size-unit="char" translate="yes" xml:space="preserve">
           <source>Step %1: set atomic true on the request or on the mapping, or use a Data Exchange source.</source>
           <target>Skref %1: stilltu atomic true á beiðninni eða vörpuninni, eða notaðu Data Exchange upprunann.</target>
@@ -6548,6 +6644,18 @@
           <target>Keðjan %1 er ekki til.</target>
           <note from="Developer" annotates="general" priority="2">%1 = playbook code|is-IS=Keðjan %1 er ekki til.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit Playbook Event Listener ori - NamedType PlaybookMissingErr</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 2159805085 - NamedType 542310721" size-unit="char" translate="yes" xml:space="preserve">
+          <source>%1: the playbook %2 is queued and runs in the background.</source>
+          <target>%1: keðjan %2 er komin í biðröð og keyrir í bakgrunni.</target>
+          <note from="Developer" annotates="general" priority="2">%1 = line code, %2 = playbook code|is-IS=%1: keðjan %2 er komin í biðröð og keyrir í bakgrunni.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Playbook Event Listener ori - NamedType QueuedLbl</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 2159805085 - NamedType 709306225" size-unit="char" translate="yes" xml:space="preserve">
+          <source>%1: the playbook %2 has run.</source>
+          <target>%1: keðjan %2 hefur keyrt.</target>
+          <note from="Developer" annotates="general" priority="2">%1 = line code, %2 = playbook code|is-IS=%1: keðjan %2 hefur keyrt.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Playbook Event Listener ori - NamedType RanLbl</note>
         </trans-unit>
         <trans-unit id="Codeunit 2159805085 - NamedType 808240278" size-unit="char" translate="yes" xml:space="preserve">
           <source>The playbook %1 is already running and caused this event itself.</source>
@@ -11648,6 +11756,18 @@
           <target>Gildið sem borið er saman við.</target>
           <note from="Developer" annotates="general" priority="2">is-IS=Gildið sem borið er saman við.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Page Playbook Cond. Subpage ori - Control Value - Property ToolTip</note>
+        </trans-unit>
+        <trans-unit id="Page 1962387335 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Document Sent Setup</source>
+          <target>Uppsetning fyrir send skjöl</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Uppsetning fyrir send skjöl</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Page Playbook Event Doc ori - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Page 1962387335 - Control 2445482498 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>General</source>
+          <target>Almennt</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Almennt</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Page Playbook Event Doc ori - Control General - Property Caption</note>
         </trans-unit>
         <trans-unit id="Page 1155870859 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
           <source>Playbook Event Parameters</source>
@@ -18165,6 +18285,42 @@
           <note from="Developer" annotates="general" priority="2">is-IS=Bíður</note>
           <note from="Xliff Generator" annotates="general" priority="3">Enum Playbook Inst. Status ori - EnumValue Waiting - Property Caption</note>
         </trans-unit>
+        <trans-unit id="Enum 3787298486 - EnumValue 1640572759 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Purchase Order</source>
+          <target>Innkaupapöntun</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Innkaupapöntun</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Enum Playbook Sent Document ori - EnumValue PurchaseOrder - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Enum 3787298486 - EnumValue 4275230785 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Posted Sales Credit Memo</source>
+          <target>Bókaður sölukreditreikningur</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Bókaður sölukreditreikningur</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Enum Playbook Sent Document ori - EnumValue SalesCreditMemo - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Enum 3787298486 - EnumValue 927944371 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Posted Sales Invoice</source>
+          <target>Bókaður sölureikningur</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Bókaður sölureikningur</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Enum Playbook Sent Document ori - EnumValue SalesInvoice - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Enum 3787298486 - EnumValue 3617415722 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Order Confirmation</source>
+          <target>Pöntunarstaðfesting</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Pöntunarstaðfesting</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Enum Playbook Sent Document ori - EnumValue SalesOrder - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Enum 3787298486 - EnumValue 647151006 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Sales Quote</source>
+          <target>Sölutilboð</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Sölutilboð</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Enum Playbook Sent Document ori - EnumValue SalesQuote - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Enum 3787298486 - EnumValue 3005226812 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Posted Sales Shipment</source>
+          <target>Bókuð söluafhending</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Bókuð söluafhending</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Enum Playbook Sent Document ori - EnumValue SalesShipment - Property Caption</note>
+        </trans-unit>
         <trans-unit id="Enum 307031685 - EnumValue 3080618677 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
           <source>Message</source>
           <target>Skilaboð</target>
@@ -18435,31 +18591,43 @@
           <note from="Developer" annotates="general" priority="2">is-IS=Bifröst stjórnandi</note>
           <note from="Xliff Generator" annotates="general" priority="3">EnumExtension EmailScenario.EnumExt ori - EnumValue Scheduler ori - Property Caption</note>
         </trans-unit>
-        <trans-unit id="EnumExtension 1360920620 - EnumValue 3867854220 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve" al-object-target="Enum 1777426337">
+        <trans-unit id="EnumExtension 2712705839 - EnumValue 3867854220 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve" al-object-target="Enum 1777426337">
           <source>Webhook Received</source>
           <target>Vefkrókur móttekinn</target>
           <note from="Developer" annotates="general" priority="2">is-IS=Vefkrókur móttekinn</note>
           <note from="Xliff Generator" annotates="general" priority="3">EnumExtension Orch. Event Type ori - EnumValue Webhook Received ori - Property Caption</note>
         </trans-unit>
-        <trans-unit id="EnumExtension 1360920620 - EnumValue 2161573744 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve" al-object-target="Enum 1777426337">
+        <trans-unit id="EnumExtension 1724693346 - EnumValue 1684544274 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve" al-object-target="Enum 1376103826">
+          <source>Bifröst Playbook</source>
+          <target>Bifröst keðja</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Bifröst keðja</note>
+          <note from="Xliff Generator" annotates="general" priority="3">EnumExtension Playbook Elec. Doc. ori - EnumValue Bifrost Playbook ori - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="EnumExtension 2712705839 - EnumValue 2109497393 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve" al-object-target="Enum 1777426337">
+          <source>Document Sent</source>
+          <target>Skjal sent</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Skjal sent</note>
+          <note from="Xliff Generator" annotates="general" priority="3">EnumExtension Playbook Event Type ori - EnumValue Document Sent ori - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="EnumExtension 2712705839 - EnumValue 2161573744 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve" al-object-target="Enum 1777426337">
           <source>Record Deleted</source>
           <target>Færslu eytt</target>
           <note from="Developer" annotates="general" priority="2">is-IS=Færslu eytt</note>
           <note from="Xliff Generator" annotates="general" priority="3">EnumExtension Record Event Type ori - EnumValue RecordDeleted ori - Property Caption</note>
         </trans-unit>
-        <trans-unit id="EnumExtension 1360920620 - EnumValue 1272105841 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve" al-object-target="Enum 1777426337">
+        <trans-unit id="EnumExtension 2712705839 - EnumValue 1272105841 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve" al-object-target="Enum 1777426337">
           <source>Record Inserted</source>
           <target>Færsla stofnuð</target>
           <note from="Developer" annotates="general" priority="2">is-IS=Færsla stofnuð</note>
           <note from="Xliff Generator" annotates="general" priority="3">EnumExtension Record Event Type ori - EnumValue RecordInserted ori - Property Caption</note>
         </trans-unit>
-        <trans-unit id="EnumExtension 1360920620 - EnumValue 310376612 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve" al-object-target="Enum 1777426337">
+        <trans-unit id="EnumExtension 2712705839 - EnumValue 310376612 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve" al-object-target="Enum 1777426337">
           <source>Record Modified</source>
           <target>Færslu breytt</target>
           <note from="Developer" annotates="general" priority="2">is-IS=Færslu breytt</note>
           <note from="Xliff Generator" annotates="general" priority="3">EnumExtension Record Event Type ori - EnumValue RecordModified ori - Property Caption</note>
         </trans-unit>
-        <trans-unit id="EnumExtension 1360920620 - EnumValue 36535023 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve" al-object-target="Enum 1777426337">
+        <trans-unit id="EnumExtension 2712705839 - EnumValue 36535023 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve" al-object-target="Enum 1777426337">
           <source>Record Renamed</source>
           <target>Færsla endurnefnd</target>
           <note from="Developer" annotates="general" priority="2">is-IS=Færsla endurnefnd</note>

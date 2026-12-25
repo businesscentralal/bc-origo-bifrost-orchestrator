@@ -106,6 +106,15 @@ codeunit 10035485 "Copy Run Msg ori" implements "Msg Interface ori", "Msg Discov
     procedure GetErrors(var Errors: JsonArray): Boolean
     var
         Parts: Codeunit "Orch B1 Contract Parts ori";
+        AtomicErrorLbl: Label 'atomic: must be a boolean; nothing was written.', Locked = true;
+        AtomicCauseLbl: Label 'atomic was sent with a value other than true or false, for example a text or null.', Locked = true;
+        AtomicFixLbl: Label 'Send true or false for atomic, or omit it to use the mapping.', Locked = true;
+        OnErrorErrorLbl: Label 'onError: an atomic run cannot use SkipRow; nothing was written.', Locked = true;
+        OnErrorCauseLbl: Label 'The request has onError:SkipRow while the operation is atomic, from the request, the mapping or a Data Exchange source. A SkipRow stored on the mapping is ignored, not refused.', Locked = true;
+        OnErrorFixLbl: Label 'Leave onError out of an atomic run. To skip failing rows, send atomic:false for a table mapping that does not delete its source and is not in a Commit After Step group.', Locked = true;
+        AtomicLimitErrorLbl: Label 'AtomicLimit: the filtered source exceeds Atomic Max Rows; nothing was written.', Locked = true;
+        AtomicLimitCauseLbl: Label 'The run is atomic and the filtered source has more rows than Atomic Max Rows in Scheduler Setup.', Locked = true;
+        AtomicLimitFixLbl: Label 'Narrow the source filter, Preview again and send the new version and expectedCount. Or send atomic:false to commit per batch, only for a table mapping that does not delete its source and is not in a Commit After Step group. A Data Exchange run cannot opt out: split the import or contact the administrator.', Locked = true;
     begin
         Parts.AddContractError(Errors, "Bifrost Error Code ori"::InvalidParameter, PostingText3Lbl, PostingText4Lbl, PostingText5Lbl);
         Parts.AddContractError(Errors, "Bifrost Error Code ori"::PreconditionFailed, PostingText6Lbl, PostingText7Lbl, PostingText8Lbl);
@@ -113,6 +122,9 @@ codeunit 10035485 "Copy Run Msg ori" implements "Msg Interface ori", "Msg Discov
         Parts.AddContractError(Errors, "Bifrost Error Code ori"::PreconditionFailed, 'Blocked / VersionChanged / OpenTransaction / NoFieldRules / Policy / ClassificationDowngrade: nothing was written.', 'The mapping is Blocked, changed after Preview, has no rules, is refused by permissions or protection, copies a sensitive field into an open field, or the call is inside an open transaction.', 'Resolve the reported precondition, Preview again and send the new version and expectedCount.');
         Parts.AddContractError(Errors, "Bifrost Error Code ori"::PreconditionFailed, 'UseEnqueue: nothing was written.', 'The mapping has more than 5000 source rows for a foreground run that did not come through the dispatcher (a playbook step or MCP). An outer timeout still applies.', 'Use Orchestrator.CopyMapping.Enqueue only for an open mapping while setup mode is off. Otherwise narrow the source filter to at most 5000 rows, Preview again, then use Orchestrator.CopyMapping.Run with that preview''s version and expectedCount; restricted mappings need setup mode. Repeat for each part.');
         Parts.AddContractError(Errors, "Bifrost Error Code ori"::PreconditionFailed, 'PreconditionFailed: expectedCount does not match.', 'The number of source rows differs from expectedCount.', 'Preview again and send the returned expectedCount.');
+        Parts.AddContractError(Errors, "Bifrost Error Code ori"::InvalidParameter, AtomicErrorLbl, AtomicCauseLbl, AtomicFixLbl);
+        Parts.AddContractError(Errors, "Bifrost Error Code ori"::InvalidParameter, OnErrorErrorLbl, OnErrorCauseLbl, OnErrorFixLbl);
+        Parts.AddContractError(Errors, "Bifrost Error Code ori"::PreconditionFailed, AtomicLimitErrorLbl, AtomicLimitCauseLbl, AtomicLimitFixLbl);
         exit(true);
     end;
 

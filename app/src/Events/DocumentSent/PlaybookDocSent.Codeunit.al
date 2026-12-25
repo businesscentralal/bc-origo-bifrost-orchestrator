@@ -1,0 +1,237 @@
+namespace Origo.Bifrost.Orchestrator;
+
+using Microsoft.Foundation.Reporting;
+using Microsoft.Purchases.Document;
+using Microsoft.Sales.Document;
+using Microsoft.Sales.History;
+using Origo.Bifrost;
+
+/// <summary>The event Document Sent and its settings.</summary>
+codeunit 10035515 "Playbook Doc Sent ori" implements "Bifrost Event ori", "Bifrost Event Setup ori"
+{
+    Access = Internal;
+    InherentEntitlements = X;
+    InherentPermissions = X;
+    // The user who sends a document needs no right to the settings or the lines.
+    Permissions = tabledata "Playbook Event Doc ori" = r;
+
+    var
+        SummaryTok: Label '%1, %2', Locked = true;
+        ChooseProfileErr: Label 'Choose the sending profile on the setup page of line %1 before you turn it on.', Comment = '%1 = line code|is-IS=Veldu forstillingu skjalasendingar á uppsetningarsíðu línu %1 áður en þú kveikir á henni.';
+        NoProfileErr: Label 'The sending profile %1 of line %2 does not exist. Choose another one on the setup page.', Comment = '%1 = profile code, %2 = line code|is-IS=Forstillingin %1 á línu %2 er ekki til. Veldu aðra á uppsetningarsíðunni.';
+        UnknownDocumentErr: Label 'The value %1 is not a document. Use SalesQuote, SalesOrder, SalesInvoice, SalesCreditMemo, SalesShipment or PurchaseOrder.', Comment = '%1 = received value|is-IS=Gildið %1 er ekki skjal. Notaðu SalesQuote, SalesOrder, SalesInvoice, SalesCreditMemo, SalesShipment eða PurchaseOrder.';
+
+    /// <summary>Errors when a line with this event cannot be turned on.</summary>
+    [InherentPermissions(PermissionObjectType::TableData, Database::"Playbook Event Doc ori", 'r')]
+    procedure CheckSettings(SetupCode: Code[20])
+    var
+        Settings: Record "Playbook Event Doc ori";
+        Profile: Record "Document Sending Profile";
+    begin
+        if not Settings.Get(SetupCode) then
+            Error(ChooseProfileErr, SetupCode);
+        if Settings."Sending Profile Code" = '' then
+            Error(ChooseProfileErr, SetupCode);
+        if not Profile.Get(Settings."Sending Profile Code") then
+            Error(NoProfileErr, Settings."Sending Profile Code", SetupCode);
+    end;
+
+    /// <summary>The fixed English name of a document, used in requests.</summary>
+    procedure DocumentName(Document: Enum "Playbook Sent Document ori"): Text
+    begin
+        exit(Document.Names().Get(Document.Ordinals().IndexOf(Document.AsInteger())));
+    end;
+
+    procedure TableOfDocument(Document: Enum "Playbook Sent Document ori"): Integer
+    begin
+        case Document of
+            Document::SalesQuote, Document::SalesOrder:
+                exit(Database::"Sales Header");
+            Document::SalesInvoice:
+                exit(Database::"Sales Invoice Header");
+            Document::SalesCreditMemo:
+                exit(Database::"Sales Cr.Memo Header");
+            Document::SalesShipment:
+                exit(Database::"Sales Shipment Header");
+            Document::PurchaseOrder:
+                exit(Database::"Purchase Header");
+        end;
+        exit(0);
+    end;
+
+    [InherentPermissions(PermissionObjectType::TableData, Database::"Playbook Event Doc ori", 'r')]
+    procedure GetMainTableId(SetupCode: Code[20]): Integer
+    var
+        Settings: Record "Playbook Event Doc ori";
+    begin
+        if Settings.Get(SetupCode) then
+            exit(TableOfDocument(Settings.Document));
+        exit(0);
+    end;
+
+    procedure IsSyncAllowed(SetupCode: Code[20]): Boolean
+    begin
+        exit(true);
+    end;
+
+    procedure GetValueDefinitions(SetupCode: Code[20]; var Definitions: JsonArray)
+    begin
+        AddDefinition(Definitions, 'documentType', 'text', 'SalesQuote, SalesOrder, SalesInvoice, SalesCreditMemo, SalesShipment or PurchaseOrder');
+        AddDefinition(Definitions, 'documentNo', 'text', 'Number of the document');
+        AddDefinition(Definitions, 'sendingProfile', 'text', 'Code of the document sending profile');
+        AddDefinition(Definitions, 'customerNo', 'text', 'Customer of a sales document');
+        AddDefinition(Definitions, 'vendorNo', 'text', 'Vendor of a purchase order');
+    end;
+
+    local procedure AddDefinition(var Definitions: JsonArray; Name: Text; TypeName: Text; Description: Text)
+    var
+        Definition: JsonObject;
+    begin
+        Definition.Add('name', Name);
+        Definition.Add('type', TypeName);
+        Definition.Add('description', Description);
+        Definitions.Add(Definition);
+    end;
+
+    procedure BuildRequest(SetupCode: Code[20]; MainRecord: RecordRef; Values: JsonObject; var Data: JsonObject)
+    var
+        ValueName: Text;
+        Value: JsonToken;
+    begin
+        foreach ValueName in Values.Keys() do begin
+            Values.Get(ValueName, Value);
+            if not Data.Contains(ValueName) then
+                Data.Add(ValueName, Value);
+        end;
+    end;
+
+    procedure GetSample(SetupCode: Code[20]; var MainRecord: RecordRef; var Values: JsonObject): Boolean
+    var
+        Settings: Record "Playbook Event Doc ori";
+        SalesHeader: Record "Sales Header";
+        PurchaseHeader: Record "Purchase Header";
+        NumberField: Integer;
+        PartyField: Integer;
+        PartyName: Text;
+    begin
+        if not Settings.Get(SetupCode) or (Settings.Document = Settings.Document::None) then
+            exit(false);
+        MainRecord.Open(TableOfDocument(Settings.Document));
+        NumberField := 3;
+        PartyField := 2;
+        PartyName := 'customerNo';
+        case Settings.Document of
+            Settings.Document::SalesQuote:
+                MainRecord.Field(SalesHeader.FieldNo("Document Type")).SetRange(SalesHeader."Document Type"::Quote);
+            Settings.Document::SalesOrder:
+                MainRecord.Field(SalesHeader.FieldNo("Document Type")).SetRange(SalesHeader."Document Type"::Order);
+            Settings.Document::PurchaseOrder:
+                begin
+                    MainRecord.Field(PurchaseHeader.FieldNo("Document Type")).SetRange(PurchaseHeader."Document Type"::Order);
+                    PartyName := 'vendorNo';
+                end;
+        end;
+        if not MainRecord.FindFirst() then
+            exit(false);
+        Values.Add('documentType', DocumentName(Settings.Document));
+        Values.Add('documentNo', Format(MainRecord.Field(NumberField).Value()));
+        Values.Add('sendingProfile', Settings."Sending Profile Code");
+        Values.Add(PartyName, Format(MainRecord.Field(PartyField).Value()));
+        exit(true);
+    end;
+
+    procedure HasSetupPage(SetupCode: Code[20]): Boolean
+    begin
+        exit(true);
+    end;
+
+    procedure OpenSetup(SetupCode: Code[20])
+    var
+        Settings: Record "Playbook Event Doc ori";
+    begin
+        if not Settings.Get(SetupCode) then begin
+            Settings.Init();
+            Settings."Setup Code" := SetupCode;
+            Settings.Insert(true);
+            Commit();
+        end;
+        Settings.SetRecFilter();
+        Page.RunModal(Page::"Playbook Event Doc ori", Settings);
+    end;
+
+    procedure GetSummary(SetupCode: Code[20]): Text
+    var
+        Settings: Record "Playbook Event Doc ori";
+    begin
+        if not Settings.Get(SetupCode) then
+            exit('');
+        // An empty document means every document through the profile.
+        if Settings.Document = Settings.Document::None then
+            exit(Settings."Sending Profile Code");
+        exit(StrSubstNo(SummaryTok, Settings.Document, Settings."Sending Profile Code"));
+    end;
+
+    [InherentPermissions(PermissionObjectType::TableData, Database::"Playbook Event Doc ori", 'r')]
+    procedure CheckMatch(SetupCode: Code[20]; MainRecord: RecordRef; Values: JsonObject; var IsMatch: Boolean)
+    var
+        Settings: Record "Playbook Event Doc ori";
+        Token: JsonToken;
+    begin
+        IsMatch := false;
+        if not Settings.Get(SetupCode) then
+            exit;
+        if Settings.Document <> Settings.Document::None then begin
+            if not Values.Get('documentType', Token) then
+                exit;
+            if Token.AsValue().AsText() <> DocumentName(Settings.Document) then
+                exit;
+        end;
+        if not Values.Get('sendingProfile', Token) then
+            exit;
+        IsMatch := Token.AsValue().AsText() = Settings."Sending Profile Code";
+    end;
+
+    procedure GetSettings(SetupCode: Code[20]; var Settings: JsonObject)
+    var
+        Stored: Record "Playbook Event Doc ori";
+    begin
+        if not Stored.Get(SetupCode) then
+            exit;
+        Settings.Add('document', DocumentName(Stored.Document));
+        Settings.Add('sendingProfile', Stored."Sending Profile Code");
+    end;
+
+    procedure SetSettings(SetupCode: Code[20]; Settings: JsonObject)
+    var
+        Stored: Record "Playbook Event Doc ori";
+        Token: JsonToken;
+        Exists: Boolean;
+        Index: Integer;
+    begin
+        Exists := Stored.Get(SetupCode);
+        if not Exists then begin
+            Stored.Init();
+            Stored."Setup Code" := SetupCode;
+        end;
+        if Settings.Get('document', Token) then begin
+            Index := Stored.Document.Names().IndexOf(Token.AsValue().AsText());
+            if Index = 0 then
+                Error(UnknownDocumentErr, Token.AsValue().AsText());
+            Stored.Validate(Document, Enum::"Playbook Sent Document ori".FromInteger(Stored.Document.Ordinals().Get(Index)));
+        end;
+        if Settings.Get('sendingProfile', Token) then
+            Stored.Validate("Sending Profile Code", CopyStr(Token.AsValue().AsText(), 1, MaxStrLen(Stored."Sending Profile Code")));
+        if Exists then
+            Stored.Modify(true)
+        else
+            Stored.Insert(true);
+    end;
+
+    procedure DeleteSettings(SetupCode: Code[20])
+    var
+        Stored: Record "Playbook Event Doc ori";
+    begin
+        if Stored.Get(SetupCode) then
+            Stored.Delete(false);
+    end;
+}
