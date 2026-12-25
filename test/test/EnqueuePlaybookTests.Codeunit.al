@@ -4936,7 +4936,8 @@ codeunit 96414 "Enqueue Playbook Tests" implements "Bifrost Event ori", "Bifrost
             Runner.Run('EVTOUTER', InitialRequest, FinalResponse, InstanceId);
 
             // [THEN] The check decided, and the outer run still has its own request
-            Assert.AreEqual(IsRejected, SalesHeader.Find(), 'Posted only when the check approves');
+            SalesHeader.SetRecFilter();
+            Assert.AreEqual(IsRejected, not SalesHeader.IsEmpty(), 'Posted only when the check approves');
             Instance.Get(InstanceId);
             Assert.AreEqual('Outer request P-1', Instance."Error Text", 'The outer request');
             Assert.IsFalse(Workspace.IsInsideStep(), 'No step is left open');
@@ -5208,7 +5209,7 @@ codeunit 96414 "Enqueue Playbook Tests" implements "Bifrost Event ori", "Bifrost
             SetDateOrder(DateOrder);
             RejectEverything();
             CorrectInvoice.CreateCreditMemoCopyDocument(Invoice, PurchaseHeader);
-            PurchaseHeader."Vendor Cr. Memo No." := PurchaseHeader."No.";
+            PurchaseHeader."Vendor Cr. Memo No." := VendorDocumentNo(PurchaseHeader);
             PurchaseHeader.Modify(false);
             Commit();
             AssertPurchaseIsRejected(PurchaseHeader);
@@ -5220,7 +5221,7 @@ codeunit 96414 "Enqueue Playbook Tests" implements "Bifrost Event ori", "Bifrost
         asserterror
         begin
             CorrectInvoice.CreateCreditMemoCopyDocument(Invoice, PurchaseHeader);
-            PurchaseHeader."Vendor Cr. Memo No." := PurchaseHeader."No.";
+            PurchaseHeader."Vendor Cr. Memo No." := VendorDocumentNo(PurchaseHeader);
             Codeunit.Run(Codeunit::"Purch.-Post", PurchaseHeader);
         end;
         AssertUnsavedChanges(GetLastErrorText(), 'PPOST');
@@ -5369,7 +5370,7 @@ codeunit 96414 "Enqueue Playbook Tests" implements "Bifrost Event ori", "Bifrost
         Assert.AreEqual(SalesHeader.Status::"Pending Approval", SalesHeader.Status, 'One of two');
         AssertNoCheck('');
         ApproveNext(SalesHeader.RecordId());
-        SalesHeader.Find();
+        SalesHeader.Get(SalesHeader."Document Type", SalesHeader."No.");
         Assert.AreEqual(SalesHeader.Status::Released, SalesHeader.Status, 'Two of two');
         AssertNoCheck('SalesDocumentBeforeRelease: release by an approval;');
 
@@ -5378,7 +5379,7 @@ codeunit 96414 "Enqueue Playbook Tests" implements "Bifrost Event ori", "Bifrost
         ApproveNext(PurchaseHeader.RecordId());
         AssertNoCheck('');
         ApproveNext(PurchaseHeader.RecordId());
-        PurchaseHeader.Find();
+        PurchaseHeader.Get(PurchaseHeader."Document Type", PurchaseHeader."No.");
         Assert.AreEqual(PurchaseHeader.Status::Released, PurchaseHeader.Status, 'Two of two');
         AssertNoCheck('PurchaseDocumentBeforeRelease: release by an approval;');
         EndWorkflows();
@@ -5468,7 +5469,7 @@ codeunit 96414 "Enqueue Playbook Tests" implements "Bifrost Event ori", "Bifrost
         ToHeader.Find();
         Assert.AreEqual(ToHeader.Status::Open, ToHeader.Status, 'Open again');
         AssertReleaseIsRejected(ToHeader);
-        ToPurchase.Find();
+        ToPurchase.Get(ToPurchase."Document Type", ToPurchase."No.");
         Assert.AreEqual(ToPurchase.Status::Open, ToPurchase.Status, 'Open again');
         ResetEvents();
     end;
@@ -5587,8 +5588,8 @@ codeunit 96414 "Enqueue Playbook Tests" implements "Bifrost Event ori", "Bifrost
         PurchaseHeader: Record "Purchase Header";
         SalesEvent: Codeunit "Sales Doc. Check Event ori";
         PurchaseEvent: Codeunit "Purch. Doc. Check Event ori";
-        Definitions: JsonArray;
         MainRecord: RecordRef;
+        Definitions: JsonArray;
         Values: JsonObject;
         ValuesText: Text;
     begin
@@ -5979,13 +5980,19 @@ codeunit 96414 "Enqueue Playbook Tests" implements "Bifrost Event ori", "Bifrost
         PurchaseLine.Modify(true);
         PurchaseHeader.Find();
         PurchaseHeader."Your Reference" := Reference;
-        PurchaseHeader."Vendor Invoice No." := PurchaseHeader."No.";
-        PurchaseHeader."Vendor Cr. Memo No." := PurchaseHeader."No.";
+        PurchaseHeader."Vendor Invoice No." := VendorDocumentNo(PurchaseHeader);
+        PurchaseHeader."Vendor Cr. Memo No." := VendorDocumentNo(PurchaseHeader);
         PurchaseHeader.Receive := true;
         PurchaseHeader.Ship := true;
         PurchaseHeader.Invoice := true;
         PurchaseHeader.Modify(false);
         Commit();
+    end;
+
+    /// <summary>The document type is part of the number: number series of two document types can give the same number, and a vendor's number can be posted only once.</summary>
+    local procedure VendorDocumentNo(PurchaseHeader: Record "Purchase Header"): Code[35]
+    begin
+        exit(CopyStr(Format(PurchaseHeader."Document Type".AsInteger()) + '-' + PurchaseHeader."No.", 1, 35));
     end;
 
     local procedure ServiceItemNo(): Code[20]
@@ -6116,6 +6123,7 @@ codeunit 96414 "Enqueue Playbook Tests" implements "Bifrost Event ori", "Bifrost
         // The same kind of change as an approval makes; it is not saved when the release starts.
         ApprovalEntry.SetRange("Record ID to Approve", SalesHeader.RecordId());
         ApprovalEntry.FindFirst();
+        ApprovalEntry."Last Date-Time Modified" := CurrentDateTime();
         ApprovalEntry.Modify(false);
         ReleaseSalesDocument.Run(SalesHeader);
     end;
