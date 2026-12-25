@@ -33,12 +33,12 @@ Bifröst message types with data flow, iteration and branching (README, public d
 | No message types for Tools for Power Users features (Table Data, Transform). The exception for table copying is exactly `Orchestrator.CopyMapping.Preview`, `.Run`, `.Enqueue` and `Orchestrator.CopyRun.Get`. Any other new type needs Gunnar's decision | 03.12.2026 | [#285](https://github.com/businesscentralal/bc-origo-bifrost-orchestrator/issues/285) (Gunnar's rulings), [decision on #282](https://github.com/businesscentralal/bc-origo-bifrost-orchestrator/issues/282#issuecomment-7381070800) |
 | Playbooks and Tools stay on Bifrost Setup and are added (copied, not moved) to the Bifröst page | 27.11.2026 | CLAUDE.md lists the actions (verified); freeze rule UNVERIFIED (memory) |
 | Pausing a scheduled playbook = block its scheduled entry; never write Job Queue Entry directly | 05.12.2026 | UNVERIFIED (memory) |
-| One object ID range, 10035485–10035634, on main since 06.12.2026 | 03.12.2026 | [#287](https://github.com/businesscentralal/bc-origo-bifrost-orchestrator/issues/287), [PR #300](https://github.com/businesscentralal/bc-origo-bifrost-orchestrator/pull/300), [app/app.json](../app/app.json) |
+| Two object ID ranges: 10035485–10035634, on main since 06.12.2026, and 10035105–10035134, on main since 25.12.2026 | 03.12.2026, 24.12.2026 | [Ruling on #463](https://github.com/businesscentralal/bc-origo-bifrost-orchestrator/issues/463#issuecomment-8049473990) (second range), [#287](https://github.com/businesscentralal/bc-origo-bifrost-orchestrator/issues/287), [PR #300](https://github.com/businesscentralal/bc-origo-bifrost-orchestrator/pull/300), [app/app.json](../app/app.json) |
 | New types need Gunnar's decision; three-part names | 06.11 / 16.10.2026 | UNVERIFIED in this repo |
 
 ## Current direction and sequencing
-- Released on AppSource (28.0.7 public). Use only IDs inside [app/app.json](../app/app.json): one range, 10035485–10035634 (decided
-  03.12.2026, [#287](https://github.com/businesscentralal/bc-origo-bifrost-orchestrator/issues/287); on main since 06.12.2026, [PR #300](https://github.com/businesscentralal/bc-origo-bifrost-orchestrator/pull/300)).
+- Released on AppSource (28.0.7 public). Use only IDs inside [app/app.json](../app/app.json): two ranges, 10035485–10035634 (decided
+  03.12.2026, [#287](https://github.com/businesscentralal/bc-origo-bifrost-orchestrator/issues/287); on main since 06.12.2026, [PR #300](https://github.com/businesscentralal/bc-origo-bifrost-orchestrator/pull/300)) and 10035105–10035134 (since 25.12.2026, [PR #484](https://github.com/businesscentralal/bc-origo-bifrost-orchestrator/pull/484)).
 
 ## A story here must always state
 1. Affected message types and playbook step types, with effect; whether any type is new (Gunnar decision link).

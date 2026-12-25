@@ -1,5 +1,8 @@
 # Changelog
 
+## Unreleased — telemetry id of Document Sent (#435, #463)
+- When no playbook started for a sent document, telemetry now has the id ORI-ORC-EVT3. It shared ORI-ORC-EVT2 with the documents that are left out of a check before release or posting (#463). ORI-ORC-EVT2 now means only the latter. Text and dimensions are unchanged. No new objects.
+
 ## Unreleased — #435 (event Document Sent)
 - New choice **Bifröst Playbook** in *Electronic Document* on the Document Sending Profile, and the event **Document Sent** on the Bifrost Playbook Events page with its own setup page (sending profile and optional document; empty means every listed document). A document that is not in the list starts no playbook and the user is told. Customers and vendors, Send and Post and Send, one event per document.
 - A profile with this choice and no line that could run is refused before anything is posted or sent, also by `Purchase.Order.Send`, `Sales.Quote.Send` and `Sales.OrderConfirmation.Send`. Other profiles work as before.
