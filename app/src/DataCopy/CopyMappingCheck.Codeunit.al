@@ -88,6 +88,31 @@ codeunit 10035565 "Copy Mapping Check ori"
         ValidateHeaderConfiguration(Mapping);
         Mapping.Version += 1;
         Mapping.Modify(false);
+        InvalidateRouterConfirmations(MappingId);
+    end;
+
+    /// <summary>Invalidates each runnable router once when a referenced target changes, without changing another user's ownership.</summary>
+    internal procedure InvalidateRouterConfirmations(MappingId: Guid)
+    var
+        RouteTarget: Record "Copy Mapping Route Target ori";
+        Router: Record "Copy Table Mapping ori";
+        Seen: List of [Guid];
+    begin
+        RouteTarget.SetLoadFields("Router Mapping ID", "Target Mapping ID");
+        RouteTarget.SetRange("Target Mapping ID", MappingId);
+        Router.LockTable();
+        if RouteTarget.FindSet() then
+            repeat
+                if (RouteTarget."Router Mapping ID" <> MappingId) and not Seen.Contains(RouteTarget."Router Mapping ID") then begin
+                    Seen.Add(RouteTarget."Router Mapping ID");
+                    if Router.Get(RouteTarget."Router Mapping ID") then
+                        // A route can only execute targets owned by its caller. Never re-stamp a foreign router.
+                        if Router.SystemModifiedBy = GetCallerUserSecurityId() then begin
+                            Router.Version += 1;
+                            Router.Modify(false);
+                        end;
+                end;
+            until RouteTarget.Next() = 0;
     end;
 
     /// <summary>Checks native BC permissions and the central target deny-list without elevated permissions.</summary>
@@ -212,8 +237,11 @@ codeunit 10035565 "Copy Mapping Check ori"
         Parent: Record "Copy Table Mapping ori";
         TempArgument: Record "Message Argument ori" temporary;
         DataExchField: Record "Data Exch. Field";
+        RouteTarget: Record "Copy Mapping Route Target ori";
+        RouteTargetMapping: Record "Copy Table Mapping ori";
         WritePolicy: Codeunit "Write Policy ori";
         SetupMode: Codeunit "Bifrost Setup Mode ori";
+        RouteMgt: Codeunit "Copy Route Mgt ori";
         Target: RecordRef;
         MatchField: FieldRef;
         ParentTarget: RecordRef;
@@ -221,6 +249,8 @@ codeunit 10035565 "Copy Mapping Check ori"
         PrimaryKey: KeyRef;
         Index: Integer;
         Name: Text;
+        LookupTableNos: List of [Integer];
+        LookupTableNo: Integer;
     begin
         ClassificationTableNo := Mapping."Source Table ID";
         ClassificationFieldNo := 0;
@@ -290,6 +320,23 @@ codeunit 10035565 "Copy Mapping Check ori"
                     Restricted := true;
             end;
             Target.Close();
+        end;
+        // #410: a router takes the most restrictive class of its targets; lookup tables count, because a reported route reveals a lookup result.
+        RouteTarget.SetRange("Router Mapping ID", Mapping.ID);
+        if RouteTarget.FindSet() then
+            repeat
+                // A target with routes of its own never runs, so it is not followed: circular routes must not recurse.
+                if not RouteMgt.HasRoutes(RouteTarget."Target Mapping ID") then
+                    if RouteTargetMapping.Get(RouteTarget."Target Mapping ID") then
+                        if IsRestrictedMapping(RouteTargetMapping) then
+                            Restricted := true;
+            until RouteTarget.Next() = 0;
+        RouteMgt.LookupTables(Mapping.ID, LookupTableNos);
+        foreach LookupTableNo in LookupTableNos do begin
+            ClassificationTableNo := LookupTableNo;
+            ClassificationFieldNo := 0;
+            if TempArgument.IsTableReadRestrictedForDataRecords(LookupTableNo) then
+                Restricted := true;
         end;
     end;
 

@@ -73,6 +73,21 @@
 
 ## Unreleased — #472 (Icelandic captions)
 - is-IS: reiturinn Step Kind heitir nú „Gerð skrefs“ (Step Type heitir áfram „Tegund skrefs“), aðgerðin „Afrita töflugögn“ er leiðrétt og vikudagar eru ritaðir „mánudögum“ o.s.frv. English captions are unchanged; no new object IDs.
+## Unreleased — #410 (atomic imported-row routing between validated target mappings)
+- A route condition whose column is not in the line definition, or whose lookup table does not exist, is a `CopyRouteTargetInvalid` finding and stops the run.
+- Preview and Run read a column that is repeated on a line the same way: the first value counts.
+- An issue raised by a route target carries `targetMapping`, and `targetField` is a field of that target's table. Two targets with the same failure are two issues (`Copy Table Run Issue ori`: new field 10 `Target Details`; the key is unchanged).
+- The setup-mode write log names the tables of the route targets that were used, not the router's table.
+- Playbook.Verify also checks the routes of a Copy Run step that has Commit After Step on (the default), including routes on a table-source mapping.
+- Editing a route target's mapping, field rules or value maps invalidates the router's Preview confirmation. Run and Enqueue refuse an old confirmation with `VersionChanged` before writing or queuing work.
+- New setup tables 10035551 `Copy Mapping Route ori`, 10035552 `Copy Mapping Route Target ori` (ordered, non-empty targets per route) and 10035553 `Copy Mapping Route Cond ori` (AND conditions: LookupExists, LookupNotExists, FieldValue Equals/NotEquals/IsBlank on the raw column value); enums 10035549 `Copy Route Rule Type ori`, 10035550 `Copy Route Operator ori`; codeunit 10035496 `Copy Route Mgt ori`; Copy Issue Codes 26 `RouteUnmatched` and 27 `RouteAmbiguous`.
+- A mapping with routes is a pure router (Data Exchange Line only). The engine evaluates the routes per imported line; exactly one must match, then its targets run in Sequence order inside the same atomic run. No match or several matches fail the whole run (rolled back); the error names entry and line number and the route numbers, never a value. A mapping without routes behaves as before.
+- The router's restriction class is the most restrictive among its targets and its lookup tables. Playbook.Verify adds `CopyRouteTargetInvalid` and `CopyRouteOverlap` (help table rows 22 and 23). Route tables join the authoring permission set and the system-field restriction.
+- Every route target passes the same start checks as a mapping that runs on its own (owner, denied tables, permissions, header and field rules) before any row is read. An unreadable lookup table, a route without a target, a blocked or circular target, or routes on a table-source mapping refuse the run. `BIFROST CopyAuth ori` can execute codeunit 10035496. Test permission set 96408 `Copy Route Run ori`.
+- A lookup condition compares the raw value as a constant (wildcards, ranges and operators are literal) and may carry a static `Lookup Table View`; a read-protected lookup field, an invalid view, or a view filtering a read-protected field, is a `CopyRouteTargetInvalid` finding and stops the run.
+- `RouteUnmatched` / `RouteAmbiguous` issues carry `dataExchEntryNo`, and `RouteAmbiguous` the matching `routes`.
+- Tests `AC410_*` in codeunits 96466 and 96476 (no free test codeunit ID). Other repository: bifrost-support Catalogue fixture needs an unknown CatalogueLine and a router mapping.
+- A route target now writes with its own Match Strategy, Match Fields and Validate Fields; before, the router's settings were used.
 
 ## Unreleased — #465 (Playbook Transform: trim, cut and match text)
 - `Transform Operation ori`: new values 25 Trim, 26 Upper Case, 27 Lower Case, 28 Substring, 29 Regex Replace, 30 Regex Extract and 31 Regex Is Match. New codeunit 10035509 `Transform Text ori` (internal); no new fields. Existing playbooks, exports and imports are unchanged, and Copy Plan refuses the new operations.
