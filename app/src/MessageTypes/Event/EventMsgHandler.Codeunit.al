@@ -56,6 +56,7 @@ codeunit 10035111 "Event Msg Handler ori"
         NoWebhookErr: Label 'A preview of a webhook needs the webhook in data.webhook, with source, type, headers and body.', Comment = 'is-IS=Forskoðun vefkróks þarf vefkrókinn í data.webhook, með source, type, headers og body.';
         NoTableReadErr: Label 'You do not have permission to read the table %1.', Comment = '%1 = table caption|is-IS=Þú hefur ekki heimild til að lesa töfluna %1.';
         NoMatchLbl: Label 'No record matches the line now, so there is no request to show.', Comment = 'is-IS=Engin færsla passar við línuna núna svo ekkert kall er til að sýna.';
+        NoWebhookMatchLbl: Label 'The webhook does not match the settings of the line, so there is no request to show.', Comment = 'is-IS=Vefkrókurinn passar ekki við stillingar línunnar svo ekkert kall er til að sýna.';
         NoSetupLbl: Label 'The settings of the line are not complete, so there is no sample record.', Comment = 'is-IS=Stillingar línunnar eru ekki fullgerðar svo engin sýnifærsla er til.';
         NoAppSampleLbl: Label 'The app that owns the event gave no sample that matches the line, so there is no request to show.', Comment = 'is-IS=Appið sem á atburðinn skilaði engu sýnidæmi sem passar við línuna svo ekkert kall er til að sýna.';
         NoHistoryWebhookLbl: Label 'Received webhooks are not kept, so it cannot be counted.', Comment = 'is-IS=Mótteknir vefkrókar eru ekki geymdir svo ekki er hægt að telja þá.';
@@ -172,6 +173,9 @@ codeunit 10035111 "Event Msg Handler ori"
         if Request.Contains('settings') then
             SetSettings(Line, ReadObject(Request, 'settings'));
         Line.Get(Line.Code);
+        // Another app keeps its settings in its own tables, so nothing else turns the line off when they change.
+        if Request.Contains('settings') and (GroupOf(Line."Event Type") = OtherTok) then
+            Line.Validate(Enabled, false);
         if Request.Contains('tableView') then
             Line.Validate("Table View", CopyStr(ReadText(Request, 'tableView', MaxStrLen(Line."Table View")), 1, MaxStrLen(Line."Table View")));
         if Request.Contains('runMode') then
@@ -285,11 +289,15 @@ codeunit 10035111 "Event Msg Handler ori"
                 Response.Add('sampleSystemId', Format(MainRecord.Field(MainRecord.SystemIdNo()).Value(), 0, 4).ToLower());
         end else begin
             Reason := NoMatchLbl;
-            if GroupOf(Line."Event Type") = OtherTok then
-                Reason := NoAppSampleLbl
-            else
-                if (Tables.Count() = 0) and not IsWebhook then
-                    Reason := NoSetupLbl;
+            case GroupOf(Line."Event Type") of
+                OtherTok:
+                    Reason := NoAppSampleLbl;
+                WebhookTok:
+                    Reason := NoWebhookMatchLbl;
+                else
+                    if Tables.Count() = 0 then
+                        Reason := NoSetupLbl;
+            end;
             Response.Add('reason', Reason);
         end;
         // The number of records that match the filter of the line now.

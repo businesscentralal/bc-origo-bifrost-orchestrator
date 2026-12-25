@@ -5955,6 +5955,12 @@
           <note from="Developer" annotates="general" priority="2">is-IS=Forskoðun vefkróks þarf vefkrókinn í data.webhook, með source, type, headers og body.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit Event Msg Handler ori - NamedType NoWebhookErr</note>
         </trans-unit>
+        <trans-unit id="Codeunit 934347891 - NamedType 269906533" size-unit="char" translate="yes" xml:space="preserve">
+          <source>The webhook does not match the settings of the line, so there is no request to show.</source>
+          <target>Vefkrókurinn passar ekki við stillingar línunnar svo ekkert kall er til að sýna.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Vefkrókurinn passar ekki við stillingar línunnar svo ekkert kall er til að sýna.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Event Msg Handler ori - NamedType NoWebhookMatchLbl</note>
+        </trans-unit>
         <trans-unit id="Codeunit 934347891 - NamedType 2918687691" size-unit="char" translate="yes" xml:space="preserve">
           <source>You do not have permission to set up playbook events.</source>
           <target>Þú hefur ekki heimild til að setja upp keðjuatburði.</target>

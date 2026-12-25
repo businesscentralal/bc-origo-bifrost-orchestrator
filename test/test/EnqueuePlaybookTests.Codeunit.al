@@ -5010,21 +5010,25 @@ codeunit 96414 "Enqueue Playbook Tests" implements "Bifrost Event ori", "Bifrost
     // The test event keeps its setting in the description of the line, because every call has a new instance.
     procedure GetSettings(SetupCode: Code[20]; var Settings: JsonObject)
     var
-        Line: Record "Playbook Event ori";
+        Row: Record "Record Event Row ori";
     begin
-        Line.Get(SetupCode);
-        Settings.Add('note', Line.Description);
+        if Row.Get(SetupCode) then
+            Settings.Add('note', Row.Description);
     end;
 
     procedure SetSettings(SetupCode: Code[20]; Settings: JsonObject)
     var
-        Line: Record "Playbook Event ori";
+        Row: Record "Record Event Row ori";
     begin
+        // Kept outside the line, as an app with its own settings table does.
         if not Settings.Contains('note') then
             Error('note is missing');
-        Line.Get(SetupCode);
-        Line.Description := CopyStr(Settings.GetText('note'), 1, MaxStrLen(Line.Description));
-        Line.Modify(true);
+        if not Row.Get(SetupCode) then begin
+            Row.Code := SetupCode;
+            Row.Insert(false);
+        end;
+        Row.Description := CopyStr(Settings.GetText('note'), 1, MaxStrLen(Row.Description));
+        Row.Modify(false);
     end;
 
     procedure DeleteSettings(SetupCode: Code[20])
@@ -5364,6 +5368,7 @@ codeunit 96414 "Enqueue Playbook Tests" implements "Bifrost Event ori", "Bifrost
         Assert.IsFalse(Response.Contains('matchingRecords'), 'no records');
         Response := Send438("Message Type ori"::"Orchestrator.Event.Preview", '{"code":"E438H","webhook":{"source":"other"}}');
         Assert.IsFalse(Response.GetBoolean('matches'), 'Another source does not match');
+        Assert.IsTrue(Response.GetText('reason').ToLower().Contains('webhook') or Response.GetText('reason').ToLower().Contains('vefkrók'), 'The reason names the webhook, not a record');
     end;
 
     [Test]
@@ -5683,6 +5688,7 @@ codeunit 96414 "Enqueue Playbook Tests" implements "Bifrost Event ori", "Bifrost
     procedure EventAC438_SettingsOfAnotherAppsEventAreReadAndWritten()
     var
         Line: Record "Playbook Event ori";
+        Row: Record "Record Event Row ori";
         Response: JsonObject;
     begin
         // [SCENARIO AC1] The settings of an event of another app go through that app, which checks them
@@ -5694,10 +5700,37 @@ codeunit 96414 "Enqueue Playbook Tests" implements "Bifrost Event ori", "Bifrost
         Assert.AreEqual('first', FirstLine438(Response).GetObject('settings').GetText('note'), 'Get');
 
         Refused438("Message Type ori"::"Orchestrator.EventSetup.Set", '{"code":"E438SET","settings":{"other":1}}');
-        Line.Get('E438SET');
-        Assert.AreEqual('first', Line.Description, 'A refused setting changes nothing');
+        Row.Get('E438SET');
+        Assert.AreEqual('first', Row.Description, 'A refused setting changes nothing');
         Refused438("Message Type ori"::"Orchestrator.EventSetup.Set", '{"code":"E438NOSET","event":"OrchTestAsync","settings":{"note":"x"}}');
         Assert.IsFalse(Line.Get('E438NOSET'), 'An event without settings refuses them');
+        ResetEvents();
+    end;
+
+    [Test]
+    procedure EventAC438_NewSettingsOfAnotherAppsEventTurnTheLineOff()
+    var
+        Line: Record "Playbook Event ori";
+        Row: Record "Record Event Row ori";
+        Response: JsonObject;
+    begin
+        // [SCENARIO AC1] An agent changes what an enabled line does; a person must turn it on again, also when the app keeps the settings
+        Initialize438();
+        Send438("Message Type ori"::"Orchestrator.EventSetup.Set", '{"code":"E438OFF","event":"OrchTestSetup","playbookCode":"EVT438","settings":{"note":"first"}}');
+        Enable('E438OFF');
+
+        Refused438("Message Type ori"::"Orchestrator.EventSetup.Set", '{"code":"E438OFF","settings":{"other":1}}');
+        Line.Get('E438OFF');
+        Assert.IsTrue(Line.Enabled, 'A refused call leaves the line on');
+
+        Response := Send438("Message Type ori"::"Orchestrator.EventSetup.Set", '{"code":"E438OFF","settings":{"note":"second"}}');
+        Assert.AreEqual('Success', Response.GetText('status'), 'status');
+        Assert.IsFalse(Response.GetObject('line').GetBoolean('enabled'), 'The answer shows the line off');
+        Assert.IsTrue(Response.GetText('nextStep') <> '', 'The user is asked to turn it on');
+        Line.Get('E438OFF');
+        Assert.IsFalse(Line.Enabled, 'Line off');
+        Row.Get('E438OFF');
+        Assert.AreEqual('second', Row.Description, 'The setting is saved');
         ResetEvents();
     end;
 

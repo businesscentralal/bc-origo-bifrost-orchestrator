@@ -97,6 +97,9 @@ codeunit 10035114 "Event Setup Set Msg ori" implements "Msg Interface ori", "Msg
         Parts.AddContractError(Errors, "Bifrost Error Code ori"::MissingParameter, 'Send the code of the event line in data.code.', 'data.code is missing.', 'Send a code.');
         Parts.AddContractError(Errors, "Bifrost Error Code ori"::InvalidParameter, 'Unknown property <name>.', 'data has a property the type does not know.', 'Send only the listed properties.');
         Parts.AddContractError(Errors, "Bifrost Error Code ori"::RecordNotFound, 'The playbook <code> does not exist.', 'data.playbookCode names no playbook.', 'Create the playbook first.');
+        Parts.AddContractError(Errors, "Bifrost Error Code ori"::BusinessCentralError, 'The event of line <code> has no settings.', 'data.settings is sent for an event that has none.', 'Leave settings out.');
+        Parts.AddContractError(Errors, "Bifrost Error Code ori"::BusinessCentralError, 'The value <value> of <property> is not allowed. Allowed: <values>.', 'A property such as event, runMode, ifCheckCannotRun or type has a value that is not in the list.', 'Send one of the values in the message.');
+        Parts.AddContractError(Errors, "Bifrost Error Code ori"::BusinessCentralError, 'The property <property> must be <type>.', 'A property has the wrong JSON type, or is too long or out of range.', 'Send the type and range in the message.');
         exit(true);
     end;
 

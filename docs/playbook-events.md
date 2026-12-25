@@ -4,7 +4,7 @@ A line on the page **Bifrost Playbook Events** starts a playbook when an event h
 
 ## Setting up
 - A line has an event, a playbook, an optional table filter, parameters, Run (in the background or at once; the events Before Release and Before Posting only at once) and a delay in seconds (0 by default).
-- The line is checked when it is turned on: the app of the event is installed, the playbook exists, the filter and parameters are valid. A changed line is turned off.
+- The line is checked when it is turned on: the app of the event is installed, the playbook exists, the filter and parameters are valid. A changed line is turned off, also when only the settings of another app's event change through `Orchestrator.EventSetup.Set`.
 - The settings of an event that has its own setup are checked too. When the event on a line is changed, its old settings are deleted when the line is saved.
 - The filter is checked with the values passed at the moment of the event. Calculated fields cannot be used.
 - Parameters have a type (text, number, true/false or from the event). `order.no` makes a nested name. From the event: `@data.tableName`, `@data.systemId`, `@data.primaryKey` or a value the event declares. A reference with no value gives null. Do not enter secrets.

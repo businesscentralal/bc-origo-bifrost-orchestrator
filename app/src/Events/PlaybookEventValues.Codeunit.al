@@ -233,7 +233,6 @@ codeunit 10035528 "Playbook Event Values ori"
         exit('');
     end;
 
-    /// <summary>The newest record of the event's kind that the user can read. Writes nothing.</summary>
     /// <summary>The values of the record, built by the same procedures as a real run.</summary>
     procedure ValuesOfRecord(EventType: Enum "Bifrost Event Type ori"; MainRecord: RecordRef) Values: JsonObject
     var
@@ -308,6 +307,7 @@ codeunit 10035528 "Playbook Event Values ori"
         end;
     end;
 
+    /// <summary>The newest record of the event's kind that the user can read. Writes nothing.</summary>
     procedure GetSample(EventType: Enum "Bifrost Event Type ori"; var MainRecord: RecordRef; var Values: JsonObject): Boolean
     var
         SalesInvoiceHeader: Record "Sales Invoice Header";
