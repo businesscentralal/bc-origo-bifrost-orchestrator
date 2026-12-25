@@ -45,7 +45,7 @@ codeunit 10035513 "Webhook Event ori" implements "Bifrost Event ori", "Bifrost E
             Handled := true;
     end;
 
-    local procedure GetValues(EventSource: Text; EventType: Text; HeadersJson: Text; BodyJson: Text) Values: JsonObject
+    internal procedure GetValues(EventSource: Text; EventType: Text; HeadersJson: Text; BodyJson: Text) Values: JsonObject
     begin
         Values.Add(SourceTok, EventSource);
         Values.Add(TypeTok, EventType);

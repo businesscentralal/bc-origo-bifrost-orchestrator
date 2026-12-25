@@ -177,4 +177,24 @@ enumextension 10035536 "MsgType.EnumExt ori" extends "Message Type ori"
         Caption = 'Orchestrator.CopyRun.Get', Locked = true;
         Implementation = "Msg Interface ori" = "Copy Run Get Msg ori", "Msg Discovery ori" = "Copy Run Get Msg ori", "Msg Contract ori" = "Copy Run Get Msg ori";
     }
+    value(10035112; "Orchestrator.Event.List")
+    {
+        Caption = 'Orchestrator.Event.List', Locked = true;
+        Implementation = "Msg Interface ori" = "Event List Msg ori", "Msg Discovery ori" = "Event List Msg ori", "Msg Contract ori" = "Event List Msg ori";
+    }
+    value(10035113; "Orchestrator.EventSetup.Get")
+    {
+        Caption = 'Orchestrator.EventSetup.Get', Locked = true;
+        Implementation = "Msg Interface ori" = "Event Setup Get Msg ori", "Msg Discovery ori" = "Event Setup Get Msg ori", "Msg Contract ori" = "Event Setup Get Msg ori";
+    }
+    value(10035114; "Orchestrator.EventSetup.Set")
+    {
+        Caption = 'Orchestrator.EventSetup.Set', Locked = true;
+        Implementation = "Msg Interface ori" = "Event Setup Set Msg ori", "Msg Discovery ori" = "Event Setup Set Msg ori", "Msg Contract ori" = "Event Setup Set Msg ori";
+    }
+    value(10035115; "Orchestrator.Event.Preview")
+    {
+        Caption = 'Orchestrator.Event.Preview', Locked = true;
+        Implementation = "Msg Interface ori" = "Event Preview Msg ori", "Msg Discovery ori" = "Event Preview Msg ori", "Msg Contract ori" = "Event Preview Msg ori";
+    }
 }

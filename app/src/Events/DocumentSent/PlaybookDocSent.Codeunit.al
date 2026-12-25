@@ -110,6 +110,7 @@ codeunit 10035515 "Playbook Doc Sent ori" implements "Bifrost Event ori", "Bifro
         Settings: Record "Playbook Event Doc ori";
         SalesHeader: Record "Sales Header";
         PurchaseHeader: Record "Purchase Header";
+        Line: Record "Playbook Event ori";
         NumberField: Integer;
         PartyField: Integer;
         PartyName: Text;
@@ -117,6 +118,10 @@ codeunit 10035515 "Playbook Doc Sent ori" implements "Bifrost Event ori", "Bifro
         if not Settings.Get(SetupCode) or (Settings.Document = Settings.Document::None) then
             exit(false);
         MainRecord.Open(TableOfDocument(Settings.Document));
+        // The sample is a record the filter of the line accepts, when it has one.
+        if Line.Get(SetupCode) and (Line."Table View" <> '') then
+            // tableView validated by the caller
+            MainRecord.SetView(Line."Table View");
         NumberField := 3;
         PartyField := 2;
         PartyName := 'customerNo';

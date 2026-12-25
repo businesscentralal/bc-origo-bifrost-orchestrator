@@ -5154,6 +5154,393 @@ codeunit 96414 "Enqueue Playbook Tests" implements "Bifrost Event ori", "Bifrost
         TempDocumentSendingProfile.Insert(false);
     end;
 
+    [Test]
+    procedure EventAC438_ListDescribesEveryInstalledEventAndSevenGroups()
+    var
+        Response: JsonObject;
+        Events: JsonArray;
+        Item: JsonToken;
+        Groups: List of [Text];
+        Group: Text;
+        Found: Boolean;
+    begin
+        Response := Send438("Message Type ori"::"Orchestrator.Event.List", '');
+        Assert.AreEqual('Success', Response.GetText('status'), 'status');
+        Events := Response.GetArray('events');
+        Assert.AreEqual(Enum::"Bifrost Event Type ori".Ordinals().Count(), Events.Count(), 'Every installed event');
+        foreach Item in Events do begin
+            Group := Item.AsObject().GetText('group');
+            if not Groups.Contains(Group) then
+                Groups.Add(Group);
+            if Item.AsObject().GetText('event') = 'SalesShipmentPosted' then begin
+                Found := true;
+                Assert.AreEqual('postedDocument', Group, 'group');
+                Assert.AreEqual(110, Item.AsObject().GetInteger('tableNo'), 'table');
+                Assert.IsFalse(Item.AsObject().GetBoolean('syncAllowed'), 'posted events run in the background');
+            end;
+        end;
+        Assert.IsTrue(Found, 'SalesShipmentPosted is listed');
+        foreach Group in 'webhook,documentSent,postedDocument,releasedAndReopened,approval,recordChange,documentCheck'.Split(',') do
+            Assert.IsTrue(Groups.Contains(Group), Group);
+    end;
+
+    [Test]
+    procedure EventAC438_SetCreatesALineThatOnlyAPersonTurnsOn()
+    var
+        Line: Record "Playbook Event ori";
+        Response: JsonObject;
+    begin
+        // [SCENARIO AC1, AC3] A prepared playbook gets every posted shipment of one customer; a person enables the line.
+        Initialize438();
+        Response := Send438("Message Type ori"::"Orchestrator.EventSetup.Set", ShipmentLine438('E438A', '10000'));
+        Assert.AreEqual('Success', Response.GetText('status'), 'status');
+        Assert.IsTrue(Response.GetBoolean('created'), 'created');
+        Assert.IsTrue(Response.Contains('nextStep'), 'The answer says what the user does');
+        Assert.IsTrue(Response.GetObject('line').GetBoolean('readyToEnable'), 'ready');
+        Line.Get('E438A');
+        Assert.IsFalse(Line.Enabled, 'Set does not enable');
+        Line.Validate(Enabled, true);
+        Line.Modify(true);
+
+        Response := Send438("Message Type ori"::"Orchestrator.EventSetup.Get", '{"code":"e438a"}');
+        Assert.AreEqual(1, Response.GetInteger('count'), 'count');
+        Assert.IsTrue(FirstLine438(Response).GetBoolean('enabled'), 'enabled by the person');
+        Assert.AreEqual(1, FirstLine438(Response).GetArray('parameters').Count(), 'parameters');
+    end;
+
+    [Test]
+    procedure EventAC438_SetRefusesEnablingAndSavesNothing()
+    var
+        Line: Record "Playbook Event ori";
+        Response: JsonObject;
+    begin
+        Initialize438();
+        Response := Send438("Message Type ori"::"Orchestrator.EventSetup.Set", '{"code":"E438B","event":"SalesShipmentPosted","playbookCode":"EVT438","enabled":true}');
+        Assert.AreEqual('Error', Response.GetText('status'), 'status');
+        Assert.IsFalse(Line.Get('E438B'), 'Nothing is saved');
+    end;
+
+    [Test]
+    procedure EventAC438_SetRefusesBadInputAndSavesNothing()
+    var
+        Line: Record "Playbook Event ori";
+        Body: Text;
+        Bodies: List of [Text];
+    begin
+        Initialize438();
+        Commit();
+        Bodies.Add('{}');
+        Bodies.Add('{"code":""}');
+        Bodies.Add('{"code":"E438CCCCCCCCCCCCCCCCC"}');
+        Bodies.Add('{"code":"E438C","unknown":1}');
+        Bodies.Add('{"code":"E438C","playbookCode":"NOSUCH438"}');
+        Bodies.Add('{"code":"E438C","event":"NoSuchEvent"}');
+        Bodies.Add('{"code":"E438C","event":"SalesShipmentPosted","tableView":"WHERE(No Such Field=CONST(1))"}');
+        Bodies.Add('{"code":"E438C","event":"SalesShipmentPosted","delaySeconds":86401}');
+        Bodies.Add('{"code":"E438C","event":"SalesShipmentPosted","runMode":"Later"}');
+        Bodies.Add('{"code":"E438C","event":"SalesShipmentPosted","parameters":[{"name":"n","type":"Number","value":"x"}]}');
+        foreach Body in Bodies do begin
+            Refused438("Message Type ori"::"Orchestrator.EventSetup.Set", Body);
+            Assert.IsFalse(Line.Get('E438C'), 'Nothing is saved: ' + Body);
+        end;
+    end;
+
+    [Test]
+    procedure EventAC438_SetChangesAndTurnsOff()
+    var
+        Line: Record "Playbook Event ori";
+    begin
+        Initialize438();
+        Send438("Message Type ori"::"Orchestrator.EventSetup.Set", ShipmentLine438('E438D', '10000'));
+        Enable('E438D');
+        Send438("Message Type ori"::"Orchestrator.EventSetup.Set", '{"code":"E438D","description":"changed"}');
+        Line.Get('E438D');
+        Assert.IsFalse(Line.Enabled, 'A changed line is turned off');
+        Assert.AreNotEqual('', Line."Table View", 'What is left out is kept');
+
+        Enable('E438D');
+        Send438("Message Type ori"::"Orchestrator.EventSetup.Set", '{"code":"E438D","enabled":false}');
+        Line.Get('E438D');
+        Assert.IsFalse(Line.Enabled, 'turned off');
+    end;
+
+    [Test]
+    procedure EventAC438_SetWritesTheSettingsOfWebhookAndRecordEvents()
+    var
+        Response: JsonObject;
+    begin
+        Initialize438();
+        Response := Send438("Message Type ori"::"Orchestrator.EventSetup.Set", '{"code":"E438W","event":"Webhook Received","playbookCode":"EVT438","settings":{"source":"shop","type":"order"}}');
+        Assert.AreEqual('shop', Response.GetObject('line').GetObject('settings').GetText('source'), 'source');
+        Response := Send438("Message Type ori"::"Orchestrator.EventSetup.Set", '{"code":"E438R","event":"RecordInserted","playbookCode":"EVT438","settings":{"tableNo":18}}');
+        Assert.AreEqual(18, Response.GetObject('line').GetObject('settings').GetInteger('tableNo'), 'tableNo');
+        Assert.IsTrue(Response.GetObject('line').GetBoolean('readyToEnable'), 'ready');
+    end;
+
+    [Test]
+    procedure EventAC438_PreviewEqualsTheRequestOfARealShipment()
+    var
+        Customer: Record Customer;
+        SalesHeader: Record "Sales Header";
+        SalesLine: Record "Sales Line";
+        JobQueueEntry: Record "Job Queue Entry";
+        JQParameter: Record "JQ Parameter ori";
+        Preview: JsonObject;
+        Real: JsonObject;
+    begin
+        // [SCENARIO AC2]
+        Initialize438();
+        LibrarySales.CreateCustomer(Customer);
+        Send438("Message Type ori"::"Orchestrator.EventSetup.Set", ShipmentLine438('E438P', Customer."No."));
+        Preview := Send438("Message Type ori"::"Orchestrator.Event.Preview", '{"code":"E438P"}');
+        Assert.IsFalse(Preview.GetBoolean('matches'), 'No shipment yet');
+        Assert.AreEqual(0, Preview.GetInteger('matchingRecords'), 'zero matches');
+        Assert.IsFalse(Preview.Contains('request'), 'No invented request');
+
+        Enable('E438P');
+        LibrarySales.CreateSalesDocumentWithItem(SalesHeader, SalesLine, SalesHeader."Document Type"::Order, Customer."No.", '', 1, '', WorkDate());
+        LibrarySales.PostSalesDocument(SalesHeader, true, false);
+        JobQueueEntry.SetRange("Object ID to Run", Codeunit::"Playbook Event Job ori");
+        JobQueueEntry.SetRange("Parameter String", 'E438P');
+        JobQueueEntry.FindFirst();
+        JQParameter.Get(JobQueueEntry.ID);
+        Real.ReadFrom(JQParameter.GetRequestData());
+
+        Preview := Send438("Message Type ori"::"Orchestrator.Event.Preview", '{"code":"E438P"}');
+        Assert.IsTrue(Preview.GetBoolean('matches'), 'matches');
+        Assert.AreEqual(Comparable438(Real), Comparable438(Preview.GetObject('request')), 'Same request');
+        Assert.AreEqual(1, Preview.GetInteger('matchingRecords'), 'one match');
+        Assert.IsTrue(Preview.GetObject('history').GetBoolean('available'), 'history');
+        Assert.AreEqual(7, Preview.GetObject('history').GetInteger('days'), 'default period');
+        Assert.AreEqual(1, Preview.GetObject('history').GetInteger('count'), 'created in the period');
+        Assert.AreEqual(0, Preview.GetInteger('actualRuns'), 'Preview starts nothing');
+        Assert.AreEqual(1, JobQueueEntry.Count(), 'Preview queues nothing');
+
+        LibrarySales.CreateSalesDocumentWithItem(SalesHeader, SalesLine, SalesHeader."Document Type"::Order, Customer."No.", '', 1, '', WorkDate());
+        LibrarySales.PostSalesDocument(SalesHeader, true, false);
+        Preview := Send438("Message Type ori"::"Orchestrator.Event.Preview", '{"code":"E438P","days":100000}');
+        Assert.AreEqual(2, Preview.GetInteger('matchingRecords'), 'many matches');
+        Assert.AreEqual(2, Preview.GetObject('history').GetInteger('count'), 'no upper limit of the period');
+    end;
+
+    [Test]
+    procedure EventAC438_PreviewOfAWebhookUsesTheGivenBodyAndHasNoHistory()
+    var
+        Response: JsonObject;
+    begin
+        Initialize438();
+        Send438("Message Type ori"::"Orchestrator.EventSetup.Set", '{"code":"E438H","event":"Webhook Received","playbookCode":"EVT438","settings":{"source":"shop"}}');
+        Response := Send438("Message Type ori"::"Orchestrator.Event.Preview", '{"code":"E438H"}');
+        Assert.AreEqual('Error', Response.GetText('status'), 'A webhook needs a body');
+        Response := Send438("Message Type ori"::"Orchestrator.Event.Preview", '{"code":"E438H","webhook":{"source":"shop","type":"order","headers":{"x-api-key":"k"},"body":{"id":7}}}');
+        Assert.IsTrue(Response.GetBoolean('matches'), 'matches');
+        Assert.AreEqual(7, Response.GetObject('request').GetObject('data').GetObject('body').GetInteger('id'), 'body');
+        Assert.IsFalse(Response.GetObject('request').GetObject('data').GetObject('headers').Contains('x-api-key'), 'Keys are left out as in a real run');
+        Assert.IsFalse(Response.GetObject('history').GetBoolean('available'), 'not available');
+        Assert.IsFalse(Response.GetObject('history').Contains('count'), 'never 0');
+        Assert.IsFalse(Response.Contains('matchingRecords'), 'no records');
+        Response := Send438("Message Type ori"::"Orchestrator.Event.Preview", '{"code":"E438H","webhook":{"source":"other"}}');
+        Assert.IsFalse(Response.GetBoolean('matches'), 'Another source does not match');
+    end;
+
+    [Test]
+    procedure EventAC438_PreviewAndGetRefuseUnknownLineAndBadDays()
+    begin
+        Initialize438();
+        Send438("Message Type ori"::"Orchestrator.EventSetup.Set", ShipmentLine438('E438N', '10000'));
+        Refused438("Message Type ori"::"Orchestrator.Event.Preview", '{"code":"NOSUCH438"}');
+        Refused438("Message Type ori"::"Orchestrator.EventSetup.Get", '{"code":"NOSUCH438"}');
+        Refused438("Message Type ori"::"Orchestrator.Event.Preview", '{"code":"E438N","days":0}');
+        Refused438("Message Type ori"::"Orchestrator.Event.Preview", '{}');
+    end;
+
+    [Test]
+    [TestPermissions(TestPermissions::Restrictive)]
+    procedure EventAC438_SetNeedsTheEventAdminPermissionSet()
+    var
+        Line: Record "Playbook Event ori";
+        LowerPermissions: Codeunit "Library - Lower Permissions";
+    begin
+        LowerPermissions.StartLoggingNAVPermissions();
+        LowerPermissions.SetOutsideO365Scope();
+        Initialize438();
+        LowerPermissions.SetExactPermissionSet('BIFROST PlaybVw ori');
+        Assert.AreEqual('Error', SetDirect438('{"code":"E438Q","description":"d"}').GetText('status'), 'Refused without the set');
+        Assert.IsFalse(Line.Get('E438Q'), 'Nothing is saved');
+        LowerPermissions.SetExactPermissionSet('BIFROST EventAdm ori');
+        Assert.AreEqual('Success', SetDirect438('{"code":"E438Q","description":"d"}').GetText('status'), 'Allowed with the set');
+        LowerPermissions.SetOutsideO365Scope();
+    end;
+
+    [Test]
+    procedure EventAC438_EveryExampleOfTheHelpCreatesAReadyLine()
+    var
+        Profile: Record "Document Sending Profile";
+        Help: Codeunit "Help ori";
+        Example: JsonObject;
+        Data: JsonObject;
+        Response: JsonObject;
+        Row: Text;
+        Body: Text;
+        Count: Integer;
+    begin
+        // [SCENARIO AC1] An agent that has only the help can copy an example: one for each group.
+        Initialize438();
+        if not Profile.Get('PLAYBOOK') then begin
+            Profile.Init();
+            Profile.Code := 'PLAYBOOK';
+            Profile.Insert(true);
+        end;
+        foreach Row in Help.GetOverview().Split(NewLineChar()) do
+            if Row.StartsWith('{"type":"Orchestrator.EventSetup.Set"') then begin
+                Example.ReadFrom(Row.TrimEnd());
+                Data := Example.GetObject('data');
+                Data.Replace('playbookCode', 'EVT438');
+                Data.WriteTo(Body);
+                Response := Send438("Message Type ori"::"Orchestrator.EventSetup.Set", Body);
+                Assert.AreEqual('Success', Response.GetText('status'), Body);
+                Assert.IsTrue(Response.GetObject('line').GetBoolean('readyToEnable'), Body);
+                Count += 1;
+            end;
+        Assert.AreEqual(7, Count, 'One example for each group');
+    end;
+
+    [Test]
+    procedure EventAC438_PreviewOfEveryOtherKindOfEventHasItsSampleAndHistory()
+    var
+        Customer: Record Customer;
+        SalesHeader: Record "Sales Header";
+        SalesLine: Record "Sales Line";
+        Profile: Record "Document Sending Profile";
+        ReleaseSalesDocument: Codeunit "Release Sales Document";
+        Response: JsonObject;
+        Filter: Text;
+    begin
+        // [SCENARIO AC2] Released, document check, record change, approval and sent document
+        Initialize438();
+        LibrarySales.CreateCustomer(Customer);
+        Filter := '"tableView":"WHERE(Sell-to Customer No.=CONST(' + Customer."No." + '))"';
+        LibrarySales.CreateSalesDocumentWithItem(SalesHeader, SalesLine, SalesHeader."Document Type"::Order, Customer."No.", '', 1, '', WorkDate());
+        Send438("Message Type ori"::"Orchestrator.EventSetup.Set", '{"code":"E438REL","event":"SalesDocumentReleased","playbookCode":"EVT438",' + Filter + '}');
+        Send438("Message Type ori"::"Orchestrator.EventSetup.Set", '{"code":"E438CHK","event":"SalesDocumentBeforePosting","playbookCode":"EVT438",' + Filter + '}');
+
+        Response := Send438("Message Type ori"::"Orchestrator.Event.Preview", '{"code":"E438REL"}');
+        Assert.IsFalse(Response.GetBoolean('matches'), 'An open order is not released');
+        Assert.AreEqual(0, Response.GetInteger('matchingRecords'), 'none released');
+        Assert.IsFalse(Response.GetObject('history').GetBoolean('available'), 'a release leaves no record');
+        Response := Send438("Message Type ori"::"Orchestrator.Event.Preview", '{"code":"E438CHK"}');
+        Assert.IsTrue(Response.GetBoolean('matches'), 'The open order would be checked');
+        Assert.AreEqual(SalesHeader."No.", Response.GetObject('request').GetObject('data').GetText('no'), 'no');
+
+        ReleaseSalesDocument.PerformManualRelease(SalesHeader);
+        Response := Send438("Message Type ori"::"Orchestrator.Event.Preview", '{"code":"E438REL"}');
+        Assert.IsTrue(Response.GetBoolean('matches'), 'released');
+        Assert.AreEqual(1, Response.GetInteger('matchingRecords'), 'one released');
+
+        Send438("Message Type ori"::"Orchestrator.EventSetup.Set", '{"code":"E438INS","event":"RecordInserted","playbookCode":"EVT438","settings":{"tableNo":18},"tableView":"WHERE(No.=CONST(' + Customer."No." + '))"}');
+        Response := Send438("Message Type ori"::"Orchestrator.Event.Preview", '{"code":"E438INS"}');
+        Assert.IsTrue(Response.GetBoolean('matches'), 'inserted');
+        Assert.AreEqual(1, Response.GetObject('history').GetInteger('count'), 'created in the period');
+
+        Send438("Message Type ori"::"Orchestrator.EventSetup.Set", '{"code":"E438APP","event":"ApprovalApproved","playbookCode":"EVT438",' + '"tableView":"WHERE(Document No.=CONST(NOSUCH438))"}');
+        Response := Send438("Message Type ori"::"Orchestrator.Event.Preview", '{"code":"E438APP"}');
+        Assert.IsFalse(Response.GetBoolean('matches'), 'no approval entry');
+        Assert.IsFalse(Response.GetObject('history').GetBoolean('available'), 'a status change leaves no record');
+
+        if not Profile.Get('PLAYBOOK') then begin
+            Profile.Init();
+            Profile.Code := 'PLAYBOOK';
+            Profile.Insert(true);
+        end;
+        Send438("Message Type ori"::"Orchestrator.EventSetup.Set", '{"code":"E438SNT","event":"Document Sent","playbookCode":"EVT438","settings":{"document":"SalesOrder","sendingProfileCode":"PLAYBOOK"},' + Filter + '}');
+        Response := Send438("Message Type ori"::"Orchestrator.Event.Preview", '{"code":"E438SNT"}');
+        Assert.IsTrue(Response.GetBoolean('matches'), 'the order of the customer');
+        Assert.AreEqual(1, Response.GetInteger('matchingRecords'), 'only the filtered order');
+        Assert.IsFalse(Response.GetObject('history').GetBoolean('available'), 'sending is not recorded');
+    end;
+
+    local procedure NewLineChar() Result: Text
+    begin
+        Result[1] := 10;
+    end;
+
+    local procedure Initialize438()
+    begin
+        ResetEvents();
+        NewPlaybook('EVT438', false);
+    end;
+
+    /// <summary>A refusal is an answer with status Error, or an error that the caller of the API gets in that form.</summary>
+    local procedure Refused438(MessageType: Enum "Message Type ori"; Body: Text)
+    begin
+        Commit();
+        asserterror SendOrFail438(MessageType, Body);
+    end;
+
+    local procedure SendOrFail438(MessageType: Enum "Message Type ori"; Body: Text)
+    begin
+        if Send438(MessageType, Body).GetText('status') = 'Error' then
+            Error('Refused');
+    end;
+
+    local procedure ShipmentLine438(LineCode: Code[20]; CustomerNo: Code[20]): Text
+    var
+        BodyTok: Label '{"code":"%1","event":"SalesShipmentPosted","playbookCode":"EVT438","tableView":"WHERE(Sell-to Customer No.=CONST(%2))","parameters":[{"name":"shipmentNo","type":"FromEvent","value":"@data.primaryKey.No_"}]}', Locked = true;
+    begin
+        exit(StrSubstNo(BodyTok, LineCode, CustomerNo));
+    end;
+
+    local procedure FirstLine438(Response: JsonObject): JsonObject
+    var
+        Item: JsonToken;
+    begin
+        Response.GetArray('lines').Get(0, Item);
+        exit(Item.AsObject());
+    end;
+
+    local procedure Comparable438(Request: JsonObject) Result: Text
+    var
+        Copy: JsonObject;
+    begin
+        Copy := Request.Clone().AsObject();
+        Copy.Remove('eventId');
+        Copy.Remove('occurredAt');
+        Copy.WriteTo(Result);
+    end;
+
+    local procedure SetDirect438(Body: Text) Response: JsonObject
+    var
+        TempArgument: Record "Message Argument ori" temporary;
+        Handler: Codeunit "Event Msg Handler ori";
+        Request: JsonObject;
+    begin
+        Request.ReadFrom(Body);
+        TempArgument.Init();
+        TempArgument.Insert();
+        TempArgument.SetRequestJson(Request);
+        Handler.ExecuteSet(TempArgument);
+        Response.ReadFrom(TempArgument.GetResponseText());
+    end;
+
+    local procedure Send438(MessageType: Enum "Message Type ori"; Body: Text) Response: JsonObject
+    var
+        Dispatcher: Codeunit "Dispatcher ori";
+        ResponseTempBlob: Codeunit "Temp Blob";
+        RequestBody: BigText;
+        ResponseInStream: InStream;
+        ContentType: Text[100];
+        TaskId: Guid;
+        MessageId: Guid;
+        ResponseTime: Duration;
+    begin
+        if Body <> '' then
+            RequestBody.AddText(Body);
+        Dispatcher.EnqueueAndProcess(MessageType, "Message Version ori"::"1.0", '', '', 'application/json', RequestBody,
+            TaskId, GlobalLanguage(), MessageId, ResponseTempBlob, ContentType, ResponseTime, false);
+        ResponseTempBlob.CreateInStream(ResponseInStream, TextEncoding::UTF8);
+        Assert.IsTrue(Response.ReadFrom(ResponseInStream), 'JSON response');
+    end;
+
     local procedure ResetEvents()
     var
         RecordEventSetup: Record "Record Event Setup ori";

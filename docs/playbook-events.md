@@ -12,6 +12,18 @@ A line on the page **Bifrost Playbook Events** starts a playbook when an event h
 - *If the Check Cannot Run* (Stop or Continue) is used only by lines that run at once. It is Stop on a new line, and changing Event or Run sets it back to Stop.
 - *Send Only the Parameters* makes the parameters the whole request, for a playbook with its own request format.
 
+## Setting up through messages
+An agent can do everything except turn a line on. The types are chargeable, one unit per call.
+
+| Type | Effect | What it does |
+|---|---|---|
+| `Orchestrator.Event.List` | read | Every installed event with group, values, table and run modes. |
+| `Orchestrator.EventSetup.Get` | read | Lines with settings and parameters, and `readyToEnable` / `problem`. |
+| `Orchestrator.EventSetup.Set` | write | Creates, changes or turns off a line with the checks of the pages. `enabled: true` is refused. There is no delete. A refused call saves nothing. |
+| `Orchestrator.Event.Preview` | read | One matching record and its request, built by the code of a real run; the number of matching records; history; actual runs. Starts nothing. |
+
+`Get` and `Preview` need the read rights of the event setup, `Preview` also of the table of the event, and `Set` needs `BIFROST EventAdm ori`. History (default 7 days) counts records created in the period that match now: posted documents, inserted records and approval requests. For other events it answers not available with the reason, never 0. A webhook preview takes the webhook in `data.webhook`. `Help.Orchestrator.Get` has one example for each group.
+
 ## Document Sent
 - Set *Electronic Document* on a Document Sending Profile to **Bifröst Playbook**. BC's own electronic sending is off for that profile; its printer, e-mail and disk choices still work.
 - On a line with the event *Document Sent*, the **Setup** action chooses the sending profile and, optionally, the document (sales quote, order confirmation, posted sales invoice, credit memo or shipment, purchase order). An empty document means every document in that list through the profile; such a line cannot have a table filter. A line without a sending profile, or with a deleted one, cannot be turned on. A change turns the line off.

@@ -274,7 +274,7 @@ codeunit 10035506 "Playbook Event Mgt ori"
     end;
 
     /// <summary>The published name of an event has no affix.</summary>
-    local procedure EventName(EventType: Enum "Bifrost Event Type ori") Name: Text
+    internal procedure EventName(EventType: Enum "Bifrost Event Type ori") Name: Text
     begin
         Name := EventType.Names().Get(EventType.Ordinals().IndexOf(EventType.AsInteger()));
         if Name.EndsWith(AffixTok) then

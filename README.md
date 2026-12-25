@@ -96,7 +96,7 @@ from that notification affects only the rows it described. Execution history is 
   message type that commits or errors is isolated and the playbook decides what happens next.
 - **Every run is auditable.** Instance and step logs keep the request sent, the response received
   and the workspace at that point, under retention policies registered on install.
-- **Same contract for people and machines.** The 20 message types serve the BC client, the Bifröst
+- **Same contract for people and machines.** The message types serve the BC client, the Bifröst
   MCP server and any external caller, and each one documents itself at runtime.
 - **No secrets in this app.** The Telegram bot token and the OAuth client credentials live in the
   Foundation secret store; pages only show *Set* or *Not set*.
