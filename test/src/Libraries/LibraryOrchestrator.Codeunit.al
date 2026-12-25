@@ -59,6 +59,15 @@ codeunit 96413 "Library Orchestrator"
         TableDataInsert := InsertTable;
     end;
 
+    /// <summary>Also refuses writes to one chosen field while this manual subscriber is bound (#480).</summary>
+    /// <param name="TableNo">The table of the field.</param>
+    /// <param name="FieldNo">The restricted field.</param>
+    procedure SetTableDataFieldRestriction(TableNo: Integer; FieldNo: Integer)
+    begin
+        RestrictedTableNo := TableNo;
+        RestrictedFieldNo := FieldNo;
+    end;
+
     [EventSubscriber(ObjectType::Table, Database::"Message Argument ori", 'OnAfterIsTableReadRestrictedForDataRecords', '', false, false)]
     local procedure RestrictTableDataReadTable(TableNo: Integer; var IsRestricted: Boolean)
     begin
@@ -70,6 +79,8 @@ codeunit 96413 "Library Orchestrator"
     local procedure RestrictTableDataWriteField(TableNo: Integer; FieldNo: Integer; Force: Boolean; var IsRestricted: Boolean)
     begin
         if TableDataWriteField and (TableNo = Database::"Test Run Marker") and (FieldNo = 2) then
+            IsRestricted := true;
+        if (TableNo = RestrictedTableNo) and (FieldNo = RestrictedFieldNo) then
             IsRestricted := true;
     end;
 
@@ -96,6 +107,8 @@ codeunit 96413 "Library Orchestrator"
 
     var
         TempJobQueueEntry: Record "Job Queue Entry" temporary;
+        RestrictedTableNo: Integer;
+        RestrictedFieldNo: Integer;
         DoNotHandleCodeunitJobQueueEnqueueEvent: Boolean;
         DoNotHandleTableJobQueueEntryEvent: Boolean;
         DoNotHandleSendNotificationEvent: Boolean;

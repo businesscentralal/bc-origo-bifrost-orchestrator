@@ -24,8 +24,10 @@ codeunit 96449 "Table Data Mgmt Tests ori"
         WasActivated: Boolean;
         CoverageAdded: Boolean;
         ChildCoverageAdded: Boolean;
+        RowCoverageAdded: Boolean;
         FixtureBound: Boolean;
         RestrictedFieldHidden: Boolean;
+        RowCodeTok: Label 'X480-ROW', Locked = true;
 
     /// <summary>AC03: an export has the original shape, { "TableName": [ { RecordSystemId, PrimaryKeyFields, Fields } ] }.</summary>
     [Test]
@@ -722,6 +724,7 @@ codeunit 96449 "Table Data Mgmt Tests ori"
         Modified: Integer;
         Failed: Integer;
         ResultText: Text;
+        ModifiedAt: DateTime;
     begin
         Setup();
         InsertMarker('X344-IMPORT');
@@ -738,10 +741,13 @@ codeunit 96449 "Table Data Mgmt Tests ori"
         if GlobalLanguage() = 1039 then
             Assert.IsTrue(ResultText.Contains('takmarkaður af Bifröst'), 'Icelandic per-field refusal');
         Blob.CreateInStream(InStr);
-        ExcelImport.ImportStream(Database::"Test Run Marker", 'Marker', InStr, false, Inserted, Modified, Failed);
-        Assert.AreEqual(1, Failed, 'Restricted Excel field refused');
-        Assert.IsTrue(ExcelImport.GetLastErrors().Contains('Source'), 'Excel result names the restricted field');
-        Assert.AreEqual(0, Modified, 'No silently discarded field');
+        // asserterror rolls back uncommitted data, so the marker is committed first.
+        Commit();
+        asserterror ExcelImport.ImportStream(Database::"Test Run Marker", 'Marker', InStr, false, Inserted, Modified, Failed);
+        AssertFieldError344();
+        ModifiedAt := Marker.SystemModifiedAt;
+        Marker.Get(Marker."Entry No.");
+        Assert.AreEqual(ModifiedAt, Marker.SystemModifiedAt, 'The marker is unchanged');
         UnbindSubscription(RestrictionFixture);
         FixtureBound := false;
         Bind344(false, false, false, false, true);
@@ -949,6 +955,349 @@ codeunit 96449 "Table Data Mgmt Tests ori"
         ChangeLogSetup."Change Log Activated" := WasActivated;
         ChangeLogSetup.Modify(true);
         Commit();
+    end;
+
+    /// <summary>#480: a blank write-restricted Text column refuses the whole sheet, locale 1033.</summary>
+    [Test]
+    procedure AC480_BlankTextColumn_1033()
+    var
+        Row: Record "Record Event Row ori";
+    begin
+        BlankRestrictedColumn480(1033, Row.FieldNo("Description"), 'Description', 'Amount', '7');
+    end;
+
+    /// <summary>#480: a blank write-restricted Text column refuses the whole sheet, locale 1039.</summary>
+    [Test]
+    procedure AC480_BlankTextColumn_1039()
+    var
+        Row: Record "Record Event Row ori";
+    begin
+        BlankRestrictedColumn480(1039, Row.FieldNo("Description"), 'Description', 'Amount', '7');
+    end;
+
+    /// <summary>#480: a blank write-restricted Decimal column refuses the whole sheet, locale 1033.</summary>
+    [Test]
+    procedure AC480_BlankDecimalColumn_1033()
+    var
+        Row: Record "Record Event Row ori";
+    begin
+        BlankRestrictedColumn480(1033, Row.FieldNo("Amount"), 'Amount', 'Description', 'Changed');
+    end;
+
+    /// <summary>#480: a blank write-restricted Decimal column refuses the whole sheet, locale 1039.</summary>
+    [Test]
+    procedure AC480_BlankDecimalColumn_1039()
+    var
+        Row: Record "Record Event Row ori";
+    begin
+        BlankRestrictedColumn480(1039, Row.FieldNo("Amount"), 'Amount', 'Description', 'Changed');
+    end;
+
+    /// <summary>#480: a blank write-restricted Date column refuses the whole sheet, locale 1033.</summary>
+    [Test]
+    procedure AC480_BlankDateColumn_1033()
+    var
+        Row: Record "Record Event Row ori";
+    begin
+        BlankRestrictedColumn480(1033, Row.FieldNo("Posting Date"), 'Posting Date', 'Description', 'Changed');
+    end;
+
+    /// <summary>#480: a blank write-restricted Date column refuses the whole sheet, locale 1039.</summary>
+    [Test]
+    procedure AC480_BlankDateColumn_1039()
+    var
+        Row: Record "Record Event Row ori";
+    begin
+        BlankRestrictedColumn480(1039, Row.FieldNo("Posting Date"), 'Posting Date', 'Description', 'Changed');
+    end;
+
+    /// <summary>#480: a blank write-restricted Boolean column refuses the whole sheet, locale 1033.</summary>
+    [Test]
+    procedure AC480_BlankBooleanColumn_1033()
+    var
+        Row: Record "Record Event Row ori";
+    begin
+        BlankRestrictedColumn480(1033, Row.FieldNo("Blocked"), 'Blocked', 'Description', 'Changed');
+    end;
+
+    /// <summary>#480: a blank write-restricted Boolean column refuses the whole sheet, locale 1039.</summary>
+    [Test]
+    procedure AC480_BlankBooleanColumn_1039()
+    var
+        Row: Record "Record Event Row ori";
+    begin
+        BlankRestrictedColumn480(1039, Row.FieldNo("Blocked"), 'Blocked', 'Description', 'Changed');
+    end;
+
+    /// <summary>#480: a blank write-restricted Option column refuses the whole sheet, locale 1033.</summary>
+    [Test]
+    procedure AC480_BlankOptionColumn_1033()
+    var
+        Row: Record "Record Event Row ori";
+    begin
+        BlankRestrictedColumn480(1033, Row.FieldNo("Kind"), 'Kind', 'Description', 'Changed');
+    end;
+
+    /// <summary>#480: a blank write-restricted Option column refuses the whole sheet, locale 1039.</summary>
+    [Test]
+    procedure AC480_BlankOptionColumn_1039()
+    var
+        Row: Record "Record Event Row ori";
+    begin
+        BlankRestrictedColumn480(1039, Row.FieldNo("Kind"), 'Kind', 'Description', 'Changed');
+    end;
+
+    /// <summary>#480: a blank cell in a permitted non-text column keeps the stored value, locale 1033.</summary>
+    [Test]
+    procedure AC480_PermittedBlankKeepsValue_1033()
+    begin
+        PermittedBlank480(1033);
+    end;
+
+    /// <summary>#480: a blank cell in a permitted non-text column keeps the stored value, locale 1039.</summary>
+    [Test]
+    procedure AC480_PermittedBlankKeepsValue_1039()
+    begin
+        PermittedBlank480(1039);
+    end;
+
+    /// <summary>#480: a sheet with only the header row is refused when it has a restricted column.</summary>
+    [Test]
+    procedure AC480_HeaderOnlySheetRefused()
+    var
+        Row: Record "Record Event Row ori";
+        ExcelImport: Codeunit "Table Data Excel Import ori";
+        TempBlob: Codeunit "Temp Blob";
+        InStr: InStream;
+        NoValues: List of [Text];
+        Inserted: Integer;
+        Modified: Integer;
+        Failed: Integer;
+    begin
+        SetupRow480();
+        BuildWorkbook480(TempBlob, ListOf480('Code', 'Amount'), NoValues);
+        Commit();
+        RestrictionFixture.SetTableDataFieldRestriction(Database::"Record Event Row ori", Row.FieldNo(Amount));
+        BindSubscription(RestrictionFixture);
+        FixtureBound := true;
+        TempBlob.CreateInStream(InStr);
+        asserterror ExcelImport.ImportStream(Database::"Record Event Row ori", 'Row', InStr, false, Inserted, Modified, Failed);
+        Assert.ExpectedError('Amount');
+        TearDownRow480();
+    end;
+
+    local procedure BlankRestrictedColumn480(Language: Integer; FieldNo: Integer; FieldName: Text; OtherName: Text; OtherValue: Text)
+    var
+        Row: Record "Record Event Row ori";
+        ExcelImport: Codeunit "Table Data Excel Import ori";
+        TempBlob: Codeunit "Temp Blob";
+        InStr: InStream;
+        ModifiedAt: DateTime;
+        PreviousLanguage: Integer;
+        Inserted: Integer;
+        Modified: Integer;
+        Failed: Integer;
+    begin
+        PreviousLanguage := GlobalLanguage();
+        GlobalLanguage(Language);
+        SetupRow480();
+        BuildWorkbook480(TempBlob, ListOf480('Code', FieldName, OtherName), ListOf480(RowCodeTok, '', OtherValue));
+        Row.Get(RowCodeTok);
+        ModifiedAt := Row.SystemModifiedAt;
+        Commit();
+        RestrictionFixture.SetTableDataFieldRestriction(Database::"Record Event Row ori", FieldNo);
+        BindSubscription(RestrictionFixture);
+        FixtureBound := true;
+        TempBlob.CreateInStream(InStr);
+        asserterror ExcelImport.ImportStream(Database::"Record Event Row ori", 'Row', InStr, false, Inserted, Modified, Failed);
+        Assert.ExpectedError(FieldName);
+        if Language = 1039 then
+            Assert.ExpectedError('takmarkaður af Bifröst')
+        else
+            Assert.ExpectedError('restricted by Bifrost');
+        Row.Get(RowCodeTok);
+        Assert.AreEqual(ModifiedAt, Row.SystemModifiedAt, 'The row is unchanged');
+        TearDownRow480();
+        GlobalLanguage(PreviousLanguage);
+    end;
+
+    /// <summary>#480: a write restriction in Bifrost Field Access refuses a blank column too, locale 1033.</summary>
+    [Test]
+    procedure AC480_BlankUserRestrictedColumn_1033()
+    begin
+        BlankUserRestrictedColumn480(1033);
+    end;
+
+    /// <summary>#480: a write restriction in Bifrost Field Access refuses a blank column too, locale 1039.</summary>
+    [Test]
+    procedure AC480_BlankUserRestrictedColumn_1039()
+    begin
+        BlankUserRestrictedColumn480(1039);
+    end;
+
+    local procedure BlankUserRestrictedColumn480(Language: Integer)
+    var
+        Row: Record "Record Event Row ori";
+        ExcelImport: Codeunit "Table Data Excel Import ori";
+        TempBlob: Codeunit "Temp Blob";
+        InStr: InStream;
+        ModifiedAt: DateTime;
+        PreviousLanguage: Integer;
+        Inserted: Integer;
+        Modified: Integer;
+        Failed: Integer;
+    begin
+        PreviousLanguage := GlobalLanguage();
+        GlobalLanguage(Language);
+        SetupRow480();
+        BuildWorkbook480(TempBlob, ListOf480('Code', 'Amount', 'Description'), ListOf480(RowCodeTok, '', 'Changed'));
+        AddFieldAccess480(Row.FieldNo(Amount));
+        Row.Get(RowCodeTok);
+        ModifiedAt := Row.SystemModifiedAt;
+        Commit();
+        TempBlob.CreateInStream(InStr);
+        asserterror ExcelImport.ImportStream(Database::"Record Event Row ori", 'Row', InStr, false, Inserted, Modified, Failed);
+        Assert.ExpectedError('Amount');
+        if Language = 1039 then
+            Assert.ExpectedError('takmarkaður af Bifröst')
+        else
+            Assert.ExpectedError('restricted by Bifrost');
+        Row.Get(RowCodeTok);
+        Assert.AreEqual(ModifiedAt, Row.SystemModifiedAt, 'The row is unchanged');
+        DeleteFieldAccess480();
+        TearDownRow480();
+        GlobalLanguage(PreviousLanguage);
+    end;
+
+    // "Field Access ori" is internal to Foundation, so the row of the current user is written by number:
+    // 1 = user security id, 2 = table, 3 = field, 10 = restriction type (option value of Write).
+    local procedure AddFieldAccess480(FieldNo: Integer)
+    var
+        FieldAccess: RecordRef;
+        RestrictionType: FieldRef;
+    begin
+        DeleteFieldAccess480();
+        FieldAccess.Open(10077889);
+        FieldAccess.Field(1).Value := UserSecurityId();
+        FieldAccess.Field(2).Value := Database::"Record Event Row ori";
+        FieldAccess.Field(3).Value := FieldNo;
+        RestrictionType := FieldAccess.Field(10);
+        Evaluate(RestrictionType, 'Write');
+        FieldAccess.Insert();
+    end;
+
+    local procedure DeleteFieldAccess480()
+    var
+        FieldAccess: RecordRef;
+        UserField: FieldRef;
+        TableField: FieldRef;
+    begin
+        FieldAccess.Open(10077889);
+        UserField := FieldAccess.Field(1);
+        UserField.SetRange(UserSecurityId());
+        TableField := FieldAccess.Field(2);
+        TableField.SetRange(Database::"Record Event Row ori");
+        FieldAccess.DeleteAll();
+    end;
+
+    local procedure PermittedBlank480(Language: Integer)
+    var
+        Row: Record "Record Event Row ori";
+        ExcelImport: Codeunit "Table Data Excel Import ori";
+        TempBlob: Codeunit "Temp Blob";
+        InStr: InStream;
+        PreviousLanguage: Integer;
+        Inserted: Integer;
+        Modified: Integer;
+        Failed: Integer;
+    begin
+        PreviousLanguage := GlobalLanguage();
+        GlobalLanguage(Language);
+        SetupRow480();
+        BuildWorkbook480(TempBlob, ListOf480('Code', 'Amount', 'Description'), ListOf480(RowCodeTok, '', 'Changed'));
+        TempBlob.CreateInStream(InStr);
+        ExcelImport.ImportStream(Database::"Record Event Row ori", 'Row', InStr, false, Inserted, Modified, Failed);
+        Assert.AreEqual(1, Modified, ExcelImport.GetLastErrors());
+        Row.Get(RowCodeTok);
+        Assert.AreEqual(5, Row.Amount, 'The blank cell keeps the stored value');
+        Assert.AreEqual('Changed', Row.Description, 'The other column is written');
+        TearDownRow480();
+        GlobalLanguage(PreviousLanguage);
+    end;
+
+    local procedure SetupRow480()
+    var
+        Row: Record "Record Event Row ori";
+        Coverage: Record "Change Log Setup (Table)";
+    begin
+        Setup();
+        DeleteFieldAccess480();
+        RowCoverageAdded := not Coverage.Get(Database::"Record Event Row ori");
+        if RowCoverageAdded then begin
+            Coverage."Table No." := Database::"Record Event Row ori";
+            Coverage."Log Insertion" := Coverage."Log Insertion"::"All Fields";
+            Coverage."Log Modification" := Coverage."Log Modification"::"All Fields";
+            Coverage.Insert(true);
+        end;
+        if Row.Get(RowCodeTok) then
+            Row.Delete();
+        Row.Init();
+        Row.Code := RowCodeTok;
+        Row.Description := 'Original';
+        Row.Amount := 5;
+        Row.Insert();
+    end;
+
+    local procedure TearDownRow480()
+    var
+        Row: Record "Record Event Row ori";
+        Coverage: Record "Change Log Setup (Table)";
+    begin
+        if Row.Get(RowCodeTok) then
+            Row.Delete();
+        if RowCoverageAdded then
+            if Coverage.Get(Database::"Record Event Row ori") then
+                Coverage.Delete(true);
+        TearDown();
+    end;
+
+    local procedure BuildWorkbook480(var TempBlob: Codeunit "Temp Blob"; Headers: List of [Text]; Values: List of [Text])
+    var
+        TempExcelBuffer: Record "Excel Buffer" temporary;
+        OutStr: OutStream;
+        Column: Integer;
+    begin
+        for Column := 1 to Headers.Count() do
+            AddCell480(TempExcelBuffer, 1, Column, Headers.Get(Column));
+        for Column := 1 to Values.Count() do
+            AddCell480(TempExcelBuffer, 2, Column, Values.Get(Column));
+        TempExcelBuffer.CreateNewBook('Row');
+        TempExcelBuffer.WriteSheet('Row', CompanyName(), UserId());
+        TempExcelBuffer.CloseBook();
+        TempBlob.CreateOutStream(OutStr);
+        TempExcelBuffer.SaveToStream(OutStr, true);
+    end;
+
+    local procedure AddCell480(var TempExcelBuffer: Record "Excel Buffer" temporary; RowNo: Integer; ColumnNo: Integer; CellValue: Text)
+    begin
+        TempExcelBuffer.Init();
+        TempExcelBuffer.Validate("Row No.", RowNo);
+        TempExcelBuffer.Validate("Column No.", ColumnNo);
+        TempExcelBuffer."Cell Value as Text" := CopyStr(CellValue, 1, MaxStrLen(TempExcelBuffer."Cell Value as Text"));
+        TempExcelBuffer."Cell Type" := TempExcelBuffer."Cell Type"::Text;
+        TempExcelBuffer.Insert();
+    end;
+
+    local procedure ListOf480(First: Text; Second: Text) Result: List of [Text]
+    begin
+        Result.Add(First);
+        Result.Add(Second);
+    end;
+
+    local procedure ListOf480(First: Text; Second: Text; Third: Text) Result: List of [Text]
+    begin
+        Result := ListOf480(First, Second);
+        Result.Add(Third);
     end;
 
     local procedure FixtureText(): Text
