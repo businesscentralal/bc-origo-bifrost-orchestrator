@@ -32,6 +32,10 @@
 ## Unreleased — #472 (Icelandic captions)
 - is-IS: reiturinn Step Kind heitir nú „Gerð skrefs“ (Step Type heitir áfram „Tegund skrefs“), aðgerðin „Afrita töflugögn“ er leiðrétt og vikudagar eru ritaðir „mánudögum“ o.s.frv. English captions are unchanged; no new object IDs.
 ## Unreleased — #410 (atomic imported-row routing between validated target mappings)
+- A route condition whose column is not in the line definition, or whose lookup table does not exist, is a `CopyRouteTargetInvalid` finding and stops the run.
+- Preview and Run read a column that is repeated on a line the same way: the first value counts.
+- An issue raised by a route target carries `targetMapping`, and `targetField` is a field of that target's table. Two targets with the same failure are two issues (`Copy Table Run Issue ori`: new field 10 `Target Details`; the key is unchanged).
+- The setup-mode write log names the tables of the route targets that were used, not the router's table.
 - Playbook.Verify also checks the routes of a Copy Run step that has Commit After Step on (the default), including routes on a table-source mapping.
 - Editing a route target's mapping, field rules or value maps invalidates the router's Preview confirmation. Run and Enqueue refuse an old confirmation with `VersionChanged` before writing or queuing work.
 - New setup tables 10035551 `Copy Mapping Route ori`, 10035552 `Copy Mapping Route Target ori` (ordered, non-empty targets per route) and 10035553 `Copy Mapping Route Cond ori` (AND conditions: LookupExists, LookupNotExists, FieldValue Equals/NotEquals/IsBlank on the raw column value); enums 10035549 `Copy Route Rule Type ori`, 10035550 `Copy Route Operator ori`; codeunit 10035496 `Copy Route Mgt ori`; Copy Issue Codes 26 `RouteUnmatched` and 27 `RouteAmbiguous`.

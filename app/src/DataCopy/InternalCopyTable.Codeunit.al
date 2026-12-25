@@ -60,6 +60,9 @@ codeunit 10035624 "Internal Copy Table ori" implements "Copy Table Data Transfer
         FailureSource: Integer;
         FailureLine: Integer;
         FailureRoutes: List of [Integer];
+        // #410: the route target that wrote when the row failed; empty for a mapping that runs on its own.
+        FailureMapping: Guid;
+        LoggedTables: List of [Integer];
         InGroupWrite: Boolean;
         WriteLeakArmed: Boolean;
         DeferKeyValidation: Boolean;
@@ -70,6 +73,7 @@ codeunit 10035624 "Internal Copy Table ori" implements "Copy Table Data Transfer
         GroupTrialFailedErr: Label 'The atomic copy failed its trial pass and wrote nothing: %1.', Comment = '%1 = aggregate issues, is-IS=Heildarafritunin féll á prófun og engu var skrifað: %1.';
         WriteLeakErr: Label 'The atomic copy write failed and was rolled back: %1 (target field %2, source field %3).', Comment = '%1 = issue code, %2 = target field no., %3 = source field no., is-IS=Heildarskriftin mistókst og var afturkölluð: %1 (markreitur %2, upprunareitur %3).';
         IssueEntryTxt: Label ', entry %1', Comment = '%1 = Data Exch. entry no., is-IS=, færsla %1';
+        IssueTargetTxt: Label ', target mapping %1', Comment = '%1 = mapping code, is-IS=, skotmarksvörpun %1';
         IssueRoutesTxt: Label ', routes %1', Comment = '%1 = route numbers, is-IS=, leiðir %1';
         RouteRowTxt: Label 'entry %1 line %2 routes %3', Locked = true;
         VersionTok: Label 'ORI-VERSION=', Locked = true;
@@ -402,15 +406,7 @@ codeunit 10035624 "Internal Copy Table ori" implements "Copy Table Data Transfer
         TrialDuration := CurrentDateTime() - StartedAt;
         if TempIssues.FindSet() then begin
             repeat
-                if IssueText <> '' then
-                    IssueText += '; ';
-                IssueText += StrSubstNo(IssueLineTxt, Format(TempIssues.Code), TempIssues."Target Field No.", TempIssues."Source Field No.", TempIssues."Count");
-                if TempIssues."Sample Lines" <> '' then
-                    IssueText += StrSubstNo(IssueLinesTxt, TempIssues."Sample Lines");
-                if TempIssues."Data Exch. Entry No." <> 0 then
-                    IssueText += StrSubstNo(IssueEntryTxt, TempIssues."Data Exch. Entry No.");
-                if TempIssues."Route Nos." <> '' then
-                    IssueText += StrSubstNo(IssueRoutesTxt, TempIssues."Route Nos.");
+                AddIssueText(IssueText, TempIssues);
             until TempIssues.Next() = 0;
             Error(GroupTrialFailedErr, IssueText);
         end;
@@ -466,7 +462,49 @@ codeunit 10035624 "Internal Copy Table ori" implements "Copy Table Data Transfer
         SourceNo := FailureSource;
         WriteLeakArmed := false;
         InGroupWrite := false;
-        exit(StrSubstNo(WriteLeakErr, IssueName(Code), TargetNo, SourceNo));
+        exit(StrSubstNo(WriteLeakErr, IssueName(Code), TargetNo, Format(SourceNo) + TargetMappingText(FailureMapping)));
+    end;
+
+    /// <summary>Adds an aggregate issue to the commit group error; an issue of a router is written once per route target.</summary>
+    local procedure AddIssueText(var IssueText: Text; var Issue: Record "Copy Table Run Issue ori")
+    var
+        Details: JsonObject;
+        TargetKey: Text;
+        TargetId: Guid;
+    begin
+        Details := Issue.TargetDetails();
+        if Details.Keys().Count() = 0 then
+            AddIssueLine(IssueText, Issue, TargetId, Issue."Count", Issue."Sample Lines");
+        foreach TargetKey in Details.Keys() do begin
+            Evaluate(TargetId, TargetKey);
+            AddIssueLine(IssueText, Issue, TargetId, Details.GetObject(TargetKey).GetInteger('count'), Details.GetObject(TargetKey).GetText('lines'));
+        end;
+    end;
+
+    local procedure AddIssueLine(var IssueText: Text; Issue: Record "Copy Table Run Issue ori"; TargetId: Guid; RowCount: Integer; Lines: Text)
+    begin
+        if IssueText <> '' then
+            IssueText += '; ';
+        IssueText += StrSubstNo(IssueLineTxt, Format(Issue.Code), Issue."Target Field No.", Issue."Source Field No.", RowCount);
+        IssueText += TargetMappingText(TargetId);
+        if Lines <> '' then
+            IssueText += StrSubstNo(IssueLinesTxt, Lines);
+        if Issue."Data Exch. Entry No." <> 0 then
+            IssueText += StrSubstNo(IssueEntryTxt, Issue."Data Exch. Entry No.");
+        if Issue."Route Nos." <> '' then
+            IssueText += StrSubstNo(IssueRoutesTxt, Issue."Route Nos.");
+    end;
+
+    /// <summary>#410: names the route target an issue belongs to, or empty text when the mapping ran on its own.</summary>
+    local procedure TargetMappingText(TargetMappingId: Guid): Text
+    var
+        Target: Record "Copy Table Mapping ori";
+    begin
+        Target.SetLoadFields(Code);
+        if not IsNullGuid(TargetMappingId) then
+            if Target.Get(TargetMappingId) then
+                exit(StrSubstNo(IssueTargetTxt, Target.Code));
+        exit('');
     end;
 
     [TryFunction]
@@ -477,6 +515,7 @@ codeunit 10035624 "Internal Copy Table ori" implements "Copy Table Data Transfer
         FailureSource := 0;
         FailureLine := 0;
         Clear(FailureRoutes);
+        Clear(FailureMapping);
         if not Source.GetBySystemId(SourceId) then
             RaiseCode(FailureCode::NotFound);
         if MappingCheck.IsDataExch(WorkMapping) then
@@ -508,6 +547,7 @@ codeunit 10035624 "Internal Copy Table ori" implements "Copy Table Data Transfer
         CopyRun."Trial Duration" := TrialDuration;
         if TempIssues.FindSet() then begin
             repeat
+                TempIssues.CalcFields("Target Details");
                 SavedIssue := TempIssues;
                 SavedIssue."Run ID" := CopyRun.ID;
                 SavedIssue.Insert();
@@ -550,7 +590,6 @@ codeunit 10035624 "Internal Copy Table ori" implements "Copy Table Data Transfer
     local procedure WriteAtomic()
     var
         CopyRun: Record "Copy Table Run ori";
-        SetupMode: Codeunit "Bifrost Setup Mode ori";
         Source: RecordRef;
         LastSource: Guid;
         SourceId: Guid;
@@ -562,7 +601,8 @@ codeunit 10035624 "Internal Copy Table ori" implements "Copy Table Data Transfer
         MappingCheck.CheckPostingConfiguration(WorkMapping);
         CheckAtomicLimit(WorkMapping);
         WorkMode := 'run';
-        SetupMode.LogWrite(WorkMapping."Destination Table ID");
+        if not RouteMgt.HasRoutes(WorkMapping.ID) then
+            LogSetupWrite(WorkMapping."Destination Table ID");
         Source.Open(WorkMapping."Source Table ID");
         MappingCheck.SetSourceIsolation(WorkMapping, Source, false);
         // #354 ruling 7806172738 point 2b: the entry is rechecked before every batch; a gone entry fails the whole atomic write with NotFound.
@@ -578,6 +618,7 @@ codeunit 10035624 "Internal Copy Table ori" implements "Copy Table Data Transfer
                 FailureSource := 0;
                 FailureLine := 0;
                 Clear(FailureRoutes);
+                Clear(FailureMapping);
                 if not Source.GetBySystemId(SourceId) then
                     RaiseCode(FailureCode::NotFound);
                 if MappingCheck.IsDataExch(WorkMapping) then
@@ -589,6 +630,7 @@ codeunit 10035624 "Internal Copy Table ori" implements "Copy Table Data Transfer
             OnAfterCopyBatch(WorkMapping.ID, WorkRunId, Batches);
             FailureLine := 0;
             Clear(FailureRoutes);
+            Clear(FailureMapping);
             if MappingCheck.IsDataExch(WorkMapping) then
                 CheckDataExchEntry(WorkMapping);
         end;
@@ -1070,6 +1112,8 @@ codeunit 10035624 "Internal Copy Table ori" implements "Copy Table Data Transfer
         FailureSource := 0;
         FailureLine := 0;
         Clear(FailureRoutes);
+        Clear(FailureMapping);
+        Clear(LoggedTables);
         Armed := true;
     end;
 
@@ -1107,7 +1151,6 @@ codeunit 10035624 "Internal Copy Table ori" implements "Copy Table Data Transfer
     local procedure ExecuteWork()
     var
         CopyRun: Record "Copy Table Run ori";
-        SetupMode: Codeunit "Bifrost Setup Mode ori";
         Source: RecordRef;
         SourceId: Guid;
     begin
@@ -1162,7 +1205,8 @@ codeunit 10035624 "Internal Copy Table ori" implements "Copy Table Data Transfer
             exit;
         end;
         if WorkMode = 'run' then
-            SetupMode.LogWrite(WorkMapping."Destination Table ID");
+            if not RouteMgt.HasRoutes(WorkMapping.ID) then
+                LogSetupWrite(WorkMapping."Destination Table ID");
         Source.Open(WorkMapping."Source Table ID");
         MappingCheck.SetSourceIsolation(WorkMapping, Source, WorkMode <> 'run');
         foreach SourceId in WorkRows do begin
@@ -1171,6 +1215,7 @@ codeunit 10035624 "Internal Copy Table ori" implements "Copy Table Data Transfer
             FailureTarget := 0;
             FailureLine := 0;
             Clear(FailureRoutes);
+            Clear(FailureMapping);
             if not Source.GetBySystemId(SourceId) then
                 RaiseCode(FailureCode::NotFound);
             if MappingCheck.IsDataExch(WorkMapping) then
@@ -1329,6 +1374,7 @@ codeunit 10035624 "Internal Copy Table ori" implements "Copy Table Data Transfer
         end;
         RouteMgt.TargetsOf(Router.ID, Matched.Get(1), Targets);
         foreach TargetId in Targets do begin
+            FailureMapping := TargetId;
             FailureCode := FailureCode::Policy;
             MappingCheck.CheckExecutionOwner(TargetId);
             if RouteMgt.TargetProblem(Router, TargetId) <> '' then
@@ -1337,8 +1383,29 @@ codeunit 10035624 "Internal Copy Table ori" implements "Copy Table Data Transfer
             FailureCode := FailureCode::Failed;
             FailureTarget := 0;
             FailureSource := 0;
+            if WorkMode = 'run' then
+                LogSetupWrite(Target."Destination Table ID");
             CopyEntry(Target, SourceRecRef);
         end;
+        Clear(FailureMapping);
+    end;
+
+    /// <summary>#410: logs a table this run writes under setup mode, once per run or batch. A router logs the tables of the targets it uses, never its own.</summary>
+    local procedure LogSetupWrite(TableNo: Integer)
+    var
+        SetupMode: Codeunit "Bifrost Setup Mode ori";
+    begin
+        if LoggedTables.Contains(TableNo) then
+            exit;
+        LoggedTables.Add(TableNo);
+        SetupMode.LogWrite(TableNo);
+        OnAfterLogSetupWrite(TableNo);
+    end;
+
+    /// <summary>Lets the test app see which tables were logged; Foundation's telemetry event is internal.</summary>
+    [InternalEvent(false)]
+    local procedure OnAfterLogSetupWrite(TableNo: Integer)
+    begin
     end;
 
     /// <summary>#410: a target writes under the router's run, so it passes the same start checks as a mapping that runs on its own. Every route needs a target.</summary>
@@ -1364,7 +1431,7 @@ codeunit 10035624 "Internal Copy Table ori" implements "Copy Table Data Transfer
                 RouteMgt.TargetsOf(Router.ID, Route."Route No.", Targets);
                 if Targets.Count() = 0 then
                     RaiseCode(FailureCode::Policy);
-                if RouteMgt.LookupProblem(Router.ID, Route."Route No.") <> '' then
+                if RouteMgt.ConditionProblem(Router, Route."Route No.") <> '' then
                     RaiseCode(FailureCode::Policy);
                 foreach TargetId in Targets do begin
                     if RouteMgt.TargetProblem(Router, TargetId) <> '' then
@@ -1846,30 +1913,9 @@ codeunit 10035624 "Internal Copy Table ori" implements "Copy Table Data Transfer
     local procedure LoadColumns(Mapping: Record "Copy Table Mapping ori"; SourceRecRef: RecordRef)
     var
         Representative: Record "Data Exch. Field";
-        DataExchField: Record "Data Exch. Field";
-        OutStr: OutStream;
-        FullText: Text;
     begin
-        TempColumn.Reset();
-        TempColumn.DeleteAll();
         SourceRecRef.SetTable(Representative);
-        DataExchField.SetRange("Data Exch. No.", DataExchEntryNo);
-        DataExchField.SetRange("Data Exch. Line Def Code", Mapping."Data Exch. Line Def Code");
-        DataExchField.SetRange("Line No.", Representative."Line No.");
-        DataExchField.SetFilter("Column No.", '>0');
-        if DataExchField.FindSet() then
-            repeat
-                if not TempColumn.Get(DataExchField."Column No.") then begin
-                    FullText := DataExchField.GetValue();
-                    TempColumn.Init();
-                    TempColumn."Column No." := DataExchField."Column No.";
-                    TempColumn.Overflow := StrLen(FullText) > MaxStrLen(TempColumn.Value);
-                    TempColumn.Value := CopyStr(FullText, 1, MaxStrLen(TempColumn.Value));
-                    TempColumn."Value Blob".CreateOutStream(OutStr, TextEncoding::UTF8);
-                    OutStr.WriteText(FullText);
-                    TempColumn.Insert();
-                end;
-            until DataExchField.Next() = 0;
+        RouteMgt.LoadLineColumns(DataExchEntryNo, Mapping."Data Exch. Line Def Code", Representative."Line No.", TempColumn);
     end;
 
     /// <summary>#353: positions the buffer on the column (a missing column reads as empty text) and returns its Value or Value Blob field.</summary>
@@ -2076,6 +2122,8 @@ codeunit 10035624 "Internal Copy Table ori" implements "Copy Table Data Transfer
         Issue.Count += 1;
         if MappingCheck.IsDataExch(WorkMapping) then
             Issue.AddSample(FailureLine);
+        if RouteMgt.HasRoutes(WorkMapping.ID) then
+            Issue.AddTargetDetail(FailureMapping, FailureLine);
         if Code in [Code::RouteUnmatched, Code::RouteAmbiguous] then begin
             Issue."Data Exch. Entry No." := DataExchEntryNo;
             Issue.AddRoutes(FailureRoutes);

@@ -135,7 +135,7 @@ codeunit 10035496 "Copy Route Mgt ori"
                         Findings.Add(StrSubstNo(RouteProblemTxt, TargetInvalidCodeTok, RouteNo, Problem));
                 until Target.Next() = 0;
             end;
-            Problem := LookupProblem(Router.ID, RouteNo);
+            Problem := ConditionProblem(Router, RouteNo);
             if Problem <> '' then
                 Findings.Add(StrSubstNo(RouteProblemTxt, TargetInvalidCodeTok, RouteNo, Problem));
         end;
@@ -177,41 +177,55 @@ codeunit 10035496 "Copy Route Mgt ori"
     var
         DataExchField: Record "Data Exch. Field";
         TempColumns: Record "Copy Column Buffer ori" temporary;
-        LineNo: Integer;
-        HasLine: Boolean;
         Reported: Integer;
     begin
-        LineNo := 0;
         Reported := 0;
+        DataExchField.SetLoadFields("Line No.");
         DataExchField.SetRange("Data Exch. No.", EntryNo);
         DataExchField.SetRange("Data Exch. Line Def Code", Router."Data Exch. Line Def Code");
         DataExchField.SetFilter("Column No.", '>0');
-        DataExchField.SetCurrentKey("Data Exch. No.", "Line No.", "Column No.");
+        while DataExchField.FindFirst() do begin
+            if Reported >= MaxLines then begin
+                Truncated := true;
+                exit;
+            end;
+            LoadLineColumns(EntryNo, Router."Data Exch. Line Def Code", DataExchField."Line No.", TempColumns);
+            Result.Add(RoutingItem(Router.ID, DataExchField."Line No.", TempColumns));
+            Reported += 1;
+            DataExchField.SetFilter("Line No.", '>%1', DataExchField."Line No.");
+        end;
+    end;
+
+    /// <summary>#353: fills the buffer with the columns (Column No. above 0) of one line, BLOB aware. Run and Preview share it, so both read a repeated column the same way: its first value counts.</summary>
+    /// <param name="EntryNo">The Data Exch. entry.</param>
+    /// <param name="LineDefCode">The Data Exch. line definition.</param>
+    /// <param name="LineNo">The line.</param>
+    /// <param name="Columns">Receives the columns of the line.</param>
+    procedure LoadLineColumns(EntryNo: Integer; LineDefCode: Code[20]; LineNo: Integer; var Columns: Record "Copy Column Buffer ori" temporary)
+    var
+        DataExchField: Record "Data Exch. Field";
+        OutStr: OutStream;
+        FullText: Text;
+    begin
+        Columns.Reset();
+        Columns.DeleteAll();
+        DataExchField.SetRange("Data Exch. No.", EntryNo);
+        DataExchField.SetRange("Data Exch. Line Def Code", LineDefCode);
+        DataExchField.SetRange("Line No.", LineNo);
+        DataExchField.SetFilter("Column No.", '>0');
         if DataExchField.FindSet() then
             repeat
-                if HasLine and (DataExchField."Line No." <> LineNo) then begin
-                    if Reported >= MaxLines then begin
-                        Truncated := true;
-                        exit;
-                    end;
-                    Result.Add(RoutingItem(Router.ID, LineNo, TempColumns));
-                    Reported += 1;
-                    TempColumns.Reset();
-                    TempColumns.DeleteAll();
+                if not Columns.Get(DataExchField."Column No.") then begin
+                    FullText := DataExchField.GetValue();
+                    Columns.Init();
+                    Columns."Column No." := DataExchField."Column No.";
+                    Columns.Overflow := StrLen(FullText) > MaxStrLen(Columns.Value);
+                    Columns.Value := CopyStr(FullText, 1, MaxStrLen(Columns.Value));
+                    Columns."Value Blob".CreateOutStream(OutStr, TextEncoding::UTF8);
+                    OutStr.WriteText(FullText);
+                    Columns.Insert();
                 end;
-                LineNo := DataExchField."Line No.";
-                HasLine := true;
-                TempColumns.Init();
-                TempColumns."Column No." := DataExchField."Column No.";
-                TempColumns.Value := CopyStr(DataExchField.GetValue(), 1, MaxStrLen(TempColumns.Value));
-                if not TempColumns.Insert() then
-                    TempColumns.Modify();
             until DataExchField.Next() = 0;
-        if HasLine then
-            if Reported >= MaxLines then
-                Truncated := true
-            else
-                Result.Add(RoutingItem(Router.ID, LineNo, TempColumns));
     end;
 
     local procedure RoutingItem(RouterId: Guid; LineNo: Integer; var Columns: Record "Copy Column Buffer ori" temporary) Item: JsonObject
@@ -405,24 +419,36 @@ codeunit 10035496 "Copy Route Mgt ori"
         exit(TempArgument.ApplyTableView(Request, Lookup));
     end;
 
-    /// <summary>Why a lookup condition of the router cannot be evaluated, or an empty text. The lookup field may not be read-protected and a view may not filter a read-protected field, because the chosen route would reveal it.</summary>
-    /// <param name="RouterId">The router mapping.</param>
+    /// <summary>Why a condition of the route cannot be evaluated, or an empty text. The column must be in the line definition: an undefined one reads as blank and would choose a route. The lookup field may not be read-protected and a view may not filter a read-protected field, because the chosen route would reveal it.</summary>
+    /// <param name="Router">The router mapping.</param>
     /// <param name="RouteNo">The route.</param>
     /// <returns>The reason, or an empty text.</returns>
-    procedure LookupProblem(RouterId: Guid; RouteNo: Integer): Text
+    procedure ConditionProblem(Router: Record "Copy Table Mapping ori"; RouteNo: Integer): Text
     var
         Condition: Record "Copy Mapping Route Cond ori";
+        ColumnDef: Record "Data Exch. Column Def";
         MappingCheck: Codeunit "Copy Mapping Check ori";
         Lookup: RecordRef;
         ViewField: FieldRef;
         Index: Integer;
     begin
-        Condition.SetRange("Router Mapping ID", RouterId);
+        ColumnDef.SetLoadFields("Column No.");
+        Condition.SetRange("Router Mapping ID", Router.ID);
         Condition.SetRange("Route No.", RouteNo);
-        Condition.SetFilter("Lookup Table ID", '<>0');
+        // A router with another source kind has no line definition; VerifyRouter and the run refuse it for that.
+        if Router."Source Kind" = Router."Source Kind"::"Data Exchange Line" then
+            if Condition.FindSet() then
+                repeat
+                    if not ColumnDef.Get(Router."Data Exch. Def Code", Router."Data Exch. Line Def Code", Condition."Column No.") then
+                        exit(StrSubstNo(ConditionColumnTxt, Condition."Column No."));
+                until Condition.Next() = 0;
         if Condition.FindSet() then
             repeat
-                Lookup.Open(Condition."Lookup Table ID");
+                if (Condition."Rule Type" = Condition."Rule Type"::FieldValue) and (Condition."Lookup Table ID" = 0) then
+                    continue;
+                // Opening table 0 raises no error, so it is refused here.
+                if (Condition."Lookup Table ID" <= 0) or not TryOpenLookup(Lookup, Condition."Lookup Table ID") then
+                    exit(StrSubstNo(LookupTableTxt, Condition."Lookup Table ID"));
                 if not Lookup.FieldExist(Condition."Lookup Field ID") then
                     exit(LookupFieldTxt);
                 if not (Lookup.Field(Condition."Lookup Field ID").Type() in
@@ -445,11 +471,19 @@ codeunit 10035496 "Copy Route Mgt ori"
         exit('');
     end;
 
+    [TryFunction]
+    local procedure TryOpenLookup(var Lookup: RecordRef; TableNo: Integer)
+    begin
+        Lookup.Open(TableNo);
+    end;
+
     var
         TargetInvalidCodeTok: Label 'CopyRouteTargetInvalid', Locked = true;
         OverlapCodeTok: Label 'CopyRouteOverlap', Locked = true;
         DeleteRouteTargetErr: Label 'The mapping is a target of a route. Remove it from the route first.', Comment = 'is-IS=Vörpunin er skotmark leiðar. Fjarlægðu hana af leiðinni fyrst.';
         LookupViewErr: Label 'The lookup table view of route %1 is not valid.', Comment = '%1 = route no., is-IS=Töfluyfirlit uppflettingar á leið %1 er ekki gilt.';
+        ConditionColumnTxt: Label 'Column %1 of a condition is not in the line definition.', Comment = '%1 = column no., is-IS=Dálkur %1 í skilyrði er ekki í línuskilgreiningunni.';
+        LookupTableTxt: Label 'Lookup table %1 does not exist.', Comment = '%1 = table no., is-IS=Uppflettitafla %1 er ekki til.';
         LookupFieldTxt: Label 'The lookup field does not exist or its type cannot be looked up.', Comment = 'is-IS=Uppflettireiturinn er ekki til eða ekki er hægt að fletta upp eftir gerð hans.';
         LookupRestrictedTxt: Label 'The lookup field is read-protected.', Comment = 'is-IS=Uppflettireiturinn er lesvarinn.';
         LookupViewTxt: Label 'The lookup table view is not valid or filters a read-protected field.', Comment = 'is-IS=Töfluyfirlit uppflettingar er ekki gilt eða síar á lesvarinn reit.';

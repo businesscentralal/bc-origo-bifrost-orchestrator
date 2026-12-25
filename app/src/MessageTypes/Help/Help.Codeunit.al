@@ -1276,7 +1276,7 @@ codeunit 10035576 "Help ori"
         O.AppendLine('| `' + CommitGroup.FindingCodes().Get(19) + '` | ' + FindingMeaning19Lbl + ' | ' + FindingFix19Lbl + ' |');
         O.AppendLine('| `' + CommitGroup.FindingCodes().Get(20) + '` | ' + FindingMeaning20Lbl + ' | ' + FindingFix20Lbl + ' |');
         O.AppendLine('| `' + CommitGroup.FindingCodes().Get(21) + '` | ' + FindingMeaning21Lbl + ' | ' + FindingFix21Lbl + ' |');
-        O.AppendLine('| `' + CommitGroup.FindingCodes().Get(22) + '` | A Copy Run router mapping has a route target that is missing, not atomic, blocked, nested, a parent or child, deletes its source, or has another Data Exch. Def or Line Def; or the router has field rules or a table source | Fix the route targets in the mapping setup |');
+        O.AppendLine('| `' + CommitGroup.FindingCodes().Get(22) + '` | A Copy Run router mapping has a route target that is missing, not atomic, blocked, nested, a parent or child, deletes its source, or has another Data Exch. Def or Line Def; or the router has field rules or a table source; or a route condition reads a column that is not in the line definition, or looks up a table or field that cannot be used | Fix the route targets and conditions in the mapping setup |');
         O.AppendLine('| `' + CommitGroup.FindingCodes().Get(23) + '` | Two routes of a router have identical conditions, or a route without conditions exists next to other routes | Give the routes disjoint conditions |');
         O.AppendLine('');
         O.AppendLine('### How to read the result');

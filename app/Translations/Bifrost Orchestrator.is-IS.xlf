@@ -1473,6 +1473,12 @@
           <note from="Developer" annotates="general" priority="2">is-IS=Númer upprunareits</note>
           <note from="Xliff Generator" annotates="general" priority="3">Table Copy Table Run Issue ori - Field Source Field No. - Property Caption</note>
         </trans-unit>
+        <trans-unit id="Table 3240237785 - Field 732653525 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Target Details</source>
+          <target>Sundurliðun eftir skotmarki</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Sundurliðun eftir skotmarki</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table Copy Table Run Issue ori - Field Target Details - Property Caption</note>
+        </trans-unit>
         <trans-unit id="Table 3240237785 - Field 3323085680 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
           <source>Target Field No.</source>
           <target>Númer viðtökureits</target>
@@ -4527,6 +4533,12 @@
           <note from="Developer" annotates="general" priority="2">%1 = finding code, %2 = route no., is-IS=%1|Leið %2 hefur engin skilyrði og aðrar leiðir eru til, svo hún passar við allar línur.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit Copy Route Mgt ori - NamedType CatchAllTxt</note>
         </trans-unit>
+        <trans-unit id="Codeunit 1368474490 - NamedType 1525011143" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Column %1 of a condition is not in the line definition.</source>
+          <target>Dálkur %1 í skilyrði er ekki í línuskilgreiningunni.</target>
+          <note from="Developer" annotates="general" priority="2">%1 = column no., is-IS=Dálkur %1 í skilyrði er ekki í línuskilgreiningunni.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Copy Route Mgt ori - NamedType ConditionColumnTxt</note>
+        </trans-unit>
         <trans-unit id="Codeunit 1368474490 - NamedType 539754320" size-unit="char" translate="yes" xml:space="preserve">
           <source>The mapping is a target of a route. Remove it from the route first.</source>
           <target>Vörpunin er skotmark leiðar. Fjarlægðu hana af leiðinni fyrst.</target>
@@ -4544,6 +4556,12 @@
           <target>Uppflettireiturinn er lesvarinn.</target>
           <note from="Developer" annotates="general" priority="2">is-IS=Uppflettireiturinn er lesvarinn.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit Copy Route Mgt ori - NamedType LookupRestrictedTxt</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 1368474490 - NamedType 2012061032" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Lookup table %1 does not exist.</source>
+          <target>Uppflettitafla %1 er ekki til.</target>
+          <note from="Developer" annotates="general" priority="2">%1 = table no., is-IS=Uppflettitafla %1 er ekki til.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Copy Route Mgt ori - NamedType LookupTableTxt</note>
         </trans-unit>
         <trans-unit id="Codeunit 1368474490 - NamedType 4168111382" size-unit="char" translate="yes" xml:space="preserve">
           <source>The lookup table view of route %1 is not valid.</source>
@@ -6032,6 +6050,12 @@
           <target>, leiðir %1</target>
           <note from="Developer" annotates="general" priority="2">%1 = route numbers, is-IS=, leiðir %1</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit Internal Copy Table ori - NamedType IssueRoutesTxt</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 2566759388 - NamedType 1443509740" size-unit="char" translate="yes" xml:space="preserve">
+          <source>, target mapping %1</source>
+          <target>, skotmarksvörpun %1</target>
+          <note from="Developer" annotates="general" priority="2">%1 = mapping code, is-IS=, skotmarksvörpun %1</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Internal Copy Table ori - NamedType IssueTargetTxt</note>
         </trans-unit>
         <trans-unit id="Codeunit 2566759388 - NamedType 2914842061" size-unit="char" translate="yes" xml:space="preserve">
           <source>The atomic copy write failed and was rolled back: %1 (target field %2, source field %3).</source>
