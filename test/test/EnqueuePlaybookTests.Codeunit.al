@@ -4654,7 +4654,7 @@ codeunit 96414 "Enqueue Playbook Tests" implements "Bifrost Event ori", "Bifrost
             Line."Playbook Code" := 'EVTOK';
             Line.Validate("Run Mode", Line."Run Mode"::Async);
             asserterror Line.Validate(Enabled, true);
-            Assert.ExpectedError('must run at once');
+            Assert.ExpectedError(InLanguage('must run at once', 'þarf keðjan að keyra strax'));
             Line.Validate("Run Mode", Line."Run Mode"::Sync);
             Line.Validate(Enabled, true);
         end;
@@ -4696,13 +4696,13 @@ codeunit 96414 "Enqueue Playbook Tests" implements "Bifrost Event ori", "Bifrost
         // [THEN] Every other effect is refused, and the error names the step and its playbook
         Lib.AddStep('EVTPAR', 50, "Playbook Step Type ori"::Action, TypeWithEffect, '', 0, '', 0);
         EffectFixture.Configure('{"effect":"write"}', true);
-        AssertRefused('EVTPAR', 50, 'can change data');
+        AssertRefused('EVTPAR', 50, InLanguage('can change data', 'getur breytt gögnum'));
         EffectFixture.Configure('{"effect":"irreversible"}', true);
-        AssertRefused('EVTPAR', 50, 'can change data');
+        AssertRefused('EVTPAR', 50, InLanguage('can change data', 'getur breytt gögnum'));
         EffectFixture.Configure('{"effect":null}', true);
-        AssertRefused('EVTPAR', 50, 'can change data');
+        AssertRefused('EVTPAR', 50, InLanguage('can change data', 'getur breytt gögnum'));
         EffectFixture.Configure('', false);
-        AssertRefused('EVTPAR', 50, 'can change data');
+        AssertRefused('EVTPAR', 50, InLanguage('can change data', 'getur breytt gögnum'));
         EffectFixture.Configure('{"effect":"read"}', true);
         Enable('SREL');
 
@@ -4715,10 +4715,10 @@ codeunit 96414 "Enqueue Playbook Tests" implements "Bifrost Event ori", "Bifrost
         Enable('SREL');
 
         // [THEN] A child that is not named, does not exist, or is already running is refused
-        AssertChildRefused('', 'not written in the step');
-        AssertChildRefused('{"playbookCode":"@_initial.code"}', 'not written in the step');
-        AssertChildRefused('{"playbookCode":"EVTNOSUCH"}', 'does not exist');
-        AssertChildRefused('{"playbookCode":"EVTPAR"}', 'already running');
+        AssertChildRefused('', InLanguage('not written in the step', 'ekki skrifaður í skrefið'));
+        AssertChildRefused('{"playbookCode":"@_initial.code"}', InLanguage('not written in the step', 'ekki skrifaður í skrefið'));
+        AssertChildRefused('{"playbookCode":"EVTNOSUCH"}', InLanguage('does not exist', 'er ekki til'));
+        AssertChildRefused('{"playbookCode":"EVTPAR"}', InLanguage('already running', 'þegar í keyrslu'));
 
         // [THEN] A child that writes is refused, with the step of the child
         Step.Get('EVTPAR', 30);
@@ -4726,7 +4726,7 @@ codeunit 96414 "Enqueue Playbook Tests" implements "Bifrost Event ori", "Bifrost
         Step.Modify(false);
         EffectFixture.Configure('{"effect":"write"}', true);
         Lib.AddStep('EVTKID', 20, "Playbook Step Type ori"::Action, TypeWithEffect, '', 0, '', 0);
-        AssertRefused('EVTKID', 20, 'can change data');
+        AssertRefused('EVTKID', 20, InLanguage('can change data', 'getur breytt gögnum'));
 
         // [THEN] Other events keep their rules
         NewSyncLine('SYNC1', 'EVTPAR');
@@ -4762,7 +4762,7 @@ codeunit 96414 "Enqueue Playbook Tests" implements "Bifrost Event ori", "Bifrost
 
             // [THEN] Stop refuses the release and names the step of the child, and the child has not run
             Assert.IsFalse(Codeunit.Run(Codeunit::"Sales Manual Release", SalesHeader), 'Stop');
-            Assert.IsTrue(GetLastErrorText().Contains('Step 20 of the playbook EVTKID can change data'), GetLastErrorText());
+            Assert.IsTrue(GetLastErrorText().Contains(InLanguage('Step 20 of the playbook EVTKID can change data', 'Skref 20 í keðjunni EVTKID getur breytt gögnum')), GetLastErrorText());
             Assert.AreEqual('the playbook can change data', Watcher.SkipReason(), 'Reason code');
             Assert.AreEqual(0, CountPlaybookRuns('EVTKID'), 'The child did not run');
 
@@ -4771,7 +4771,7 @@ codeunit 96414 "Enqueue Playbook Tests" implements "Bifrost Event ori", "Bifrost
             NotificationText := '';
             SalesHeader.Find();
             Assert.IsTrue(Codeunit.Run(Codeunit::"Sales Manual Release", SalesHeader), GetLastErrorText());
-            Assert.IsTrue(NotificationText.Contains('Step 20 of the playbook EVTKID can change data'), NotificationText);
+            Assert.IsTrue(NotificationText.Contains(InLanguage('Step 20 of the playbook EVTKID can change data', 'Skref 20 í keðjunni EVTKID getur breytt gögnum')), NotificationText);
             Watcher.ChangeChildDuring('');
         end;
         EffectFixture.Configure('', false);
@@ -5259,7 +5259,7 @@ codeunit 96414 "Enqueue Playbook Tests" implements "Bifrost Event ori", "Bifrost
         Assert.IsFalse(Marks.TakeInPosting(SalesHeader), 'Only once');
         Assert.AreEqual(4, SalesHeader.FilterGroup(), 'Filter group');
         SalesHeader.FilterGroup(2);
-        Assert.AreEqual('Document Type: Order', SalesHeader.GetFilters(), 'Own filter');
+        Assert.AreEqual(SalesHeader.FieldCaption("Document Type") + ': ' + Format(SalesHeader."Document Type"::Order), SalesHeader.GetFilters(), 'Own filter');
 
         Before := PurchaseState(PurchaseHeader);
         Marks.SetCorrective(PurchaseHeader);
@@ -5272,7 +5272,7 @@ codeunit 96414 "Enqueue Playbook Tests" implements "Bifrost Event ori", "Bifrost
         Assert.IsFalse(Marks.TakeInPosting(PurchaseHeader), 'Only once');
         Assert.AreEqual(4, PurchaseHeader.FilterGroup(), 'Filter group');
         PurchaseHeader.FilterGroup(2);
-        Assert.AreEqual('Document Type: Order', PurchaseHeader.GetFilters(), 'Own filter');
+        Assert.AreEqual(PurchaseHeader.FieldCaption("Document Type") + ': ' + Format(PurchaseHeader."Document Type"::Order), PurchaseHeader.GetFilters(), 'Own filter');
 
         // [THEN] No mark is left on the record that Business Central posts, also when no line is turned on
         Clear(SalesHeader);
@@ -5790,12 +5790,20 @@ codeunit 96414 "Enqueue Playbook Tests" implements "Bifrost Event ori", "Bifrost
         Commit();
     end;
 
+    /// <summary>The part of a text that the user sees in the language of the test run.</summary>
+    local procedure InLanguage(English: Text; Icelandic: Text): Text
+    begin
+        if GlobalLanguage() = 1039 then
+            exit(Icelandic);
+        exit(English);
+    end;
+
     local procedure AssertRefused(PlaybookCode: Code[20]; StepNo: Integer; Part: Text)
     begin
         // Saved first, because the refusal rolls back.
         Commit();
         asserterror Enable('SREL');
-        Assert.IsTrue(GetLastErrorText().StartsWith(StrSubstNo('Step %1 of the playbook %2 ', StepNo, PlaybookCode)), GetLastErrorText());
+        Assert.IsTrue(GetLastErrorText().StartsWith(StrSubstNo(InLanguage('Step %1 of the playbook %2 ', 'Skref %1 í keðjunni %2 '), StepNo, PlaybookCode)), GetLastErrorText());
         Assert.IsTrue(GetLastErrorText().Contains(Part), GetLastErrorText());
     end;
 
@@ -6088,7 +6096,7 @@ codeunit 96414 "Enqueue Playbook Tests" implements "Bifrost Event ori", "Bifrost
     local procedure AssertUnsavedChanges(MessageText: Text; LineCode: Text)
     begin
         Assert.IsTrue(MessageText.Contains(LineCode), 'Names the line: ' + MessageText);
-        Assert.IsTrue(MessageText.Contains('There is a change that is not saved yet.'), 'Gives the reason: ' + MessageText);
+        Assert.IsTrue(MessageText.Contains(InLanguage('There is a change that is not saved yet.', 'Til er breyting sem hefur ekki verið vistuð enn.')), 'Gives the reason: ' + MessageText);
     end;
 
     local procedure InsertUnsavedCustomer()
