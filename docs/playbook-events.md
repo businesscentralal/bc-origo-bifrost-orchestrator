@@ -64,7 +64,7 @@ On the page Bifrost Playbook Events, four events run a playbook before a sales o
 - **All document types share one event.** Choose them with the table filter of the line, for example `WHERE(Document Type=CONST(Invoice))`.
 - **The check always runs at once**, never in the background. If the playbook cannot answer, If the Check Cannot Run decides: Stop or Continue.
 - **The playbook may only read**, and so may every playbook it starts. Each message type must declare the effect `read`. Asking a language model is allowed. A playbook started from a step must be named by its code in the step, not by a reference. This is checked when the line is turned on and again at each run.
-- **The request** has `documentType`, `no`, `customerNo` or `vendorNo`, `postingDate`, `documentDate` and `dueDate` under `data`. An empty date is null.
+- **The request** has `documentType`, `no`, `customerNo` or `vendorNo`, `postingDate`, `documentDate` and `dueDate` under `data`. An empty date is an empty text (`""`).
 
 ### Which events run
 | Action | Events |

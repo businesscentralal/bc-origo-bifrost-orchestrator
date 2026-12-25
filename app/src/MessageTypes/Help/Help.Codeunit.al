@@ -506,7 +506,7 @@ codeunit 10035576 "Help ori"
         O.AppendLine('- **All document types share one event.** Choose them with the table filter of the line, for example `WHERE(Document Type=CONST(Invoice))`.');
         O.AppendLine('- **The check always runs at once**, never in the background. If the playbook cannot answer, If the Check Cannot Run decides: Stop or Continue.');
         O.AppendLine('- **The playbook may only read**, and so may every playbook it starts. Each message type must declare the effect `read`. Asking a language model is allowed. A playbook started from a step must be named by its code in the step, not by a reference. This is checked when the line is turned on and again at each run.');
-        O.AppendLine('- **The request** has `documentType`, `no`, `customerNo` or `vendorNo`, `postingDate`, `documentDate` and `dueDate` under `data`. An empty date is null.');
+        O.AppendLine('- **The request** has `documentType`, `no`, `customerNo` or `vendorNo`, `postingDate`, `documentDate` and `dueDate` under `data`. An empty date is an empty text (`""`).');
         O.AppendLine('');
         O.AppendLine('### Which events run');
         O.AppendLine('| Action | Events |');

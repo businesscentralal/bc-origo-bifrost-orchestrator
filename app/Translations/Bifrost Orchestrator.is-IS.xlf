@@ -8008,9 +8008,9 @@
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit Purch Order Send Msg ori - NamedType VendorLbl</note>
         </trans-unit>
         <trans-unit id="Codeunit 1375511926 - NamedType 1155328579" size-unit="char" translate="yes" xml:space="preserve">
-          <source>Document date. Null when it is empty.</source>
-          <target>Dagsetning skjals. Null ef hún er auð.</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=Dagsetning skjals. Null ef hún er auð.</note>
+          <source>Document date. Empty text when the document has none.</source>
+          <target>Dagsetning skjals. Auður texti ef hún er ekki á skjalinu.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Dagsetning skjals. Auður texti ef hún er ekki á skjalinu.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit Purch. Doc. Check Event ori - NamedType DocumentDateLbl</note>
         </trans-unit>
         <trans-unit id="Codeunit 1375511926 - NamedType 2636616999" size-unit="char" translate="yes" xml:space="preserve">
@@ -8020,9 +8020,9 @@
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit Purch. Doc. Check Event ori - NamedType DocumentTypeLbl</note>
         </trans-unit>
         <trans-unit id="Codeunit 1375511926 - NamedType 481445982" size-unit="char" translate="yes" xml:space="preserve">
-          <source>Due date. Null when it is empty.</source>
-          <target>Gjalddagi. Null ef hann er auður.</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=Gjalddagi. Null ef hann er auður.</note>
+          <source>Due date. Empty text when the document has none.</source>
+          <target>Gjalddagi. Auður texti ef hann er ekki á skjalinu.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Gjalddagi. Auður texti ef hann er ekki á skjalinu.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit Purch. Doc. Check Event ori - NamedType DueDateLbl</note>
         </trans-unit>
         <trans-unit id="Codeunit 1375511926 - NamedType 1314000525" size-unit="char" translate="yes" xml:space="preserve">
@@ -8038,9 +8038,9 @@
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit Purch. Doc. Check Event ori - NamedType PartyLbl</note>
         </trans-unit>
         <trans-unit id="Codeunit 1375511926 - NamedType 1027969698" size-unit="char" translate="yes" xml:space="preserve">
-          <source>Posting date. Null when it is empty.</source>
-          <target>Bókunardagsetning. Null ef hún er auð.</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=Bókunardagsetning. Null ef hún er auð.</note>
+          <source>Posting date. Empty text when the document has none.</source>
+          <target>Bókunardagsetning. Auður texti ef hún er ekki á skjalinu.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Bókunardagsetning. Auður texti ef hún er ekki á skjalinu.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit Purch. Doc. Check Event ori - NamedType PostingDateLbl</note>
         </trans-unit>
         <trans-unit id="Codeunit 1069484138 - NamedType 1414062253" size-unit="char" translate="yes" xml:space="preserve">
@@ -8806,9 +8806,9 @@
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit Report SaveAs Msg ori - Method GetSelectionDescription - NamedType SelectionLbl</note>
         </trans-unit>
         <trans-unit id="Codeunit 2891620116 - NamedType 1155328579" size-unit="char" translate="yes" xml:space="preserve">
-          <source>Document date. Null when it is empty.</source>
-          <target>Dagsetning skjals. Null ef hún er auð.</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=Dagsetning skjals. Null ef hún er auð.</note>
+          <source>Document date. Empty text when the document has none.</source>
+          <target>Dagsetning skjals. Auður texti ef hún er ekki á skjalinu.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Dagsetning skjals. Auður texti ef hún er ekki á skjalinu.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit Sales Doc. Check Event ori - NamedType DocumentDateLbl</note>
         </trans-unit>
         <trans-unit id="Codeunit 2891620116 - NamedType 2636616999" size-unit="char" translate="yes" xml:space="preserve">
@@ -8818,9 +8818,9 @@
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit Sales Doc. Check Event ori - NamedType DocumentTypeLbl</note>
         </trans-unit>
         <trans-unit id="Codeunit 2891620116 - NamedType 481445982" size-unit="char" translate="yes" xml:space="preserve">
-          <source>Due date. Null when it is empty.</source>
-          <target>Gjalddagi. Null ef hann er auður.</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=Gjalddagi. Null ef hann er auður.</note>
+          <source>Due date. Empty text when the document has none.</source>
+          <target>Gjalddagi. Auður texti ef hann er ekki á skjalinu.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Gjalddagi. Auður texti ef hann er ekki á skjalinu.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit Sales Doc. Check Event ori - NamedType DueDateLbl</note>
         </trans-unit>
         <trans-unit id="Codeunit 2891620116 - NamedType 1314000525" size-unit="char" translate="yes" xml:space="preserve">
@@ -8836,9 +8836,9 @@
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit Sales Doc. Check Event ori - NamedType PartyLbl</note>
         </trans-unit>
         <trans-unit id="Codeunit 2891620116 - NamedType 1027969698" size-unit="char" translate="yes" xml:space="preserve">
-          <source>Posting date. Null when it is empty.</source>
-          <target>Bókunardagsetning. Null ef hún er auð.</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=Bókunardagsetning. Null ef hún er auð.</note>
+          <source>Posting date. Empty text when the document has none.</source>
+          <target>Bókunardagsetning. Auður texti ef hún er ekki á skjalinu.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Bókunardagsetning. Auður texti ef hún er ekki á skjalinu.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit Sales Doc. Check Event ori - NamedType PostingDateLbl</note>
         </trans-unit>
         <trans-unit id="Codeunit 208451927 - NamedType 1342218725" size-unit="char" translate="yes" xml:space="preserve">

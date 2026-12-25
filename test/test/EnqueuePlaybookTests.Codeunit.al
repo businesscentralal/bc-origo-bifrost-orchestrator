@@ -5602,11 +5602,11 @@ codeunit 96414 "Enqueue Playbook Tests" implements "Bifrost Event ori", "Bifrost
         PurchaseHeader."Buy-from Vendor No." := 'V1';
         PurchaseHeader."Posting Date" := DMY2Date(1, 2, 2027);
 
-        // [THEN] The values are the ones in memory, dates are ISO, and an empty date is null
+        // [THEN] The values are the ones in memory, dates are ISO, and an empty date is an empty text
         SalesEvent.GetValues(SalesHeader).WriteTo(ValuesText);
-        Assert.AreEqual('{"documentType":"Invoice","no":"S1","customerNo":"C1","postingDate":null,"documentDate":null,"dueDate":"2027-06-17"}', ValuesText, 'Sales');
+        Assert.AreEqual('{"documentType":"Invoice","no":"S1","customerNo":"C1","postingDate":"","documentDate":"","dueDate":"2027-06-17"}', ValuesText, 'Sales');
         PurchaseEvent.GetValues(PurchaseHeader).WriteTo(ValuesText);
-        Assert.AreEqual('{"documentType":"Return Order","no":"P1","vendorNo":"V1","postingDate":"2027-02-01","documentDate":null,"dueDate":null}', ValuesText, 'Purchase');
+        Assert.AreEqual('{"documentType":"Return Order","no":"P1","vendorNo":"V1","postingDate":"2027-02-01","documentDate":"","dueDate":""}', ValuesText, 'Purchase');
 
         // [THEN] Every value is declared, and the preview has an example
         SalesEvent.GetValueDefinitions('', Definitions);
@@ -5617,6 +5617,36 @@ codeunit 96414 "Enqueue Playbook Tests" implements "Bifrost Event ori", "Bifrost
         NewSales(SalesHeader, "Sales Document Type"::Invoice, '');
         Assert.IsTrue(SalesEvent.GetSample('', MainRecord, Values), 'Example');
         Assert.AreEqual(Database::"Sales Header", MainRecord.Number(), 'Table');
+    end;
+
+    [Test]
+    procedure Check463_AC1_AnEmptyDueDateIsStoppedAndAFilledOneIsNot()
+    var
+        SalesHeader: Record "Sales Header";
+        Before: Text;
+    begin
+        // [GIVEN] The first step of the example in the help: stop when the due date is empty
+        ResetEvents();
+        CreateEnabledPlaybook(Playbook430, 'EVTDUE');
+        AddStopStep('EVTDUE', 10, 'Due Date is missing on invoice @_initial.data.no.');
+        Lib.AddCondition('EVTDUE', 10, "Playbook Cond. Type ori"::Start, 10000, '_initial.data.dueDate', "Playbook Cond. Operator ori"::Equals, '');
+        NewCheck('DUE', "Bifrost Event Type ori"::SalesDocumentBeforePosting, 'EVTDUE');
+        NewSales(SalesHeader, "Sales Document Type"::Invoice, '');
+
+        // [WHEN] The invoice has no due date [THEN] It is stopped with the author's text and is unchanged
+        SalesHeader."Due Date" := 0D;
+        SalesHeader.Modify(false);
+        Before := SalesState(SalesHeader);
+        Assert.IsFalse(RunSales(SalesHeader, 2), 'Stopped');
+        Assert.AreEqual('Due Date is missing on invoice ' + SalesHeader."No." + '.', GetLastErrorText(), 'Text');
+        SalesHeader.Find();
+        Assert.AreEqual(Before, SalesState(SalesHeader), 'Unchanged');
+
+        // [WHEN] It has a due date [THEN] It is posted
+        SalesHeader."Due Date" := DMY2Date(16, 6, 2027);
+        SalesHeader.Modify(false);
+        Assert.IsTrue(RunSales(SalesHeader, 2), GetLastErrorText());
+        ResetEvents();
     end;
 
     [Test]

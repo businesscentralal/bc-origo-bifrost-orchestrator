@@ -20,9 +20,9 @@ codeunit 10035106 "Sales Doc. Check Event ori" implements "Bifrost Event ori"
         DocumentTypeLbl: Label 'Type of the document, for example Invoice.', Comment = 'is-IS=Tegund skjalsins, til dæmis Invoice.';
         NoLbl: Label 'Number of the document.', Comment = 'is-IS=Númer skjalsins.';
         PartyLbl: Label 'Sell-to customer number.', Comment = 'is-IS=Númer viðskiptamanns sem selt er til.';
-        PostingDateLbl: Label 'Posting date. Null when it is empty.', Comment = 'is-IS=Bókunardagsetning. Null ef hún er auð.';
-        DocumentDateLbl: Label 'Document date. Null when it is empty.', Comment = 'is-IS=Dagsetning skjals. Null ef hún er auð.';
-        DueDateLbl: Label 'Due date. Null when it is empty.', Comment = 'is-IS=Gjalddagi. Null ef hann er auður.';
+        PostingDateLbl: Label 'Posting date. Empty text when the document has none.', Comment = 'is-IS=Bókunardagsetning. Auður texti ef hún er ekki á skjalinu.';
+        DocumentDateLbl: Label 'Document date. Empty text when the document has none.', Comment = 'is-IS=Dagsetning skjals. Auður texti ef hún er ekki á skjalinu.';
+        DueDateLbl: Label 'Due date. Empty text when the document has none.', Comment = 'is-IS=Gjalddagi. Auður texti ef hann er ekki á skjalinu.';
 
     procedure GetMainTableId(SetupCode: Code[20]): Integer
     begin
@@ -95,13 +95,11 @@ codeunit 10035106 "Sales Doc. Check Event ori" implements "Bifrost Event ori"
 
     local procedure AddDate(var Values: JsonObject; Name: Text; DateValue: Date)
     var
-        NullValue: JsonValue;
     begin
         if DateValue <> 0D then begin
             Values.Add(Name, Format(DateValue, 0, 9));
             exit;
         end;
-        NullValue.SetValueToNull();
-        Values.Add(Name, NullValue);
+        Values.Add(Name, '');
     end;
 }
