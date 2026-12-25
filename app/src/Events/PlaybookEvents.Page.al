@@ -28,7 +28,7 @@ page 10035502 "Playbook Events ori"
                 {
                     trigger OnValidate()
                     begin
-                        RunsAtOnce := Rec."Run Mode" = Rec."Run Mode"::Sync;
+                        UpdateRunMode();
                     end;
                 }
                 field(TableFilter; FilterText)
@@ -50,9 +50,12 @@ page 10035502 "Playbook Events ori"
                 field("Playbook Code"; Rec."Playbook Code") { }
                 field("Run Mode"; Rec."Run Mode")
                 {
+                    // The events before a release or a posting only run at once; a stored Async can still be changed.
+                    Editable = CanChangeRun;
+
                     trigger OnValidate()
                     begin
-                        RunsAtOnce := Rec."Run Mode" = Rec."Run Mode"::Sync;
+                        UpdateRunMode();
                     end;
                 }
                 field("If Check Cannot Run"; Rec."If Check Cannot Run")
@@ -200,6 +203,7 @@ page 10035502 "Playbook Events ori"
         LastRunAt: DateTime;
         HasSetup: Boolean;
         RunsAtOnce: Boolean;
+        CanChangeRun: Boolean;
         AppMissingLbl: Label 'The app is missing', Comment = 'is-IS=Appið vantar';
         NoPlaybookLbl: Label 'The playbook does not exist', Comment = 'is-IS=Keðjan er ekki til';
         NoSampleErr: Label 'The event has no example to show yet.', Comment = 'is-IS=Atburðurinn hefur ekkert dæmi að sýna enn.';
@@ -230,7 +234,7 @@ page 10035502 "Playbook Events ori"
         LastResultText := '';
         LastRunAt := 0DT;
         HasSetup := false;
-        RunsAtOnce := Rec."Run Mode" = Rec."Run Mode"::Sync;
+        UpdateRunMode();
         if EventMgt.IsEventAvailable(Rec."Event Type") then begin
             EventSetup := Rec."Event Type";
             HasSetup := EventSetup.HasSetupPage(Rec.Code);
@@ -256,6 +260,14 @@ page 10035502 "Playbook Events ori"
             LastRunAt := Instance."Started At";
             LastResultText := Format(Instance.Status);
         end;
+    end;
+
+    local procedure UpdateRunMode()
+    var
+        EventMgt: Codeunit "Playbook Event Mgt ori";
+    begin
+        RunsAtOnce := Rec."Run Mode" = Rec."Run Mode"::Sync;
+        CanChangeRun := not RunsAtOnce or not EventMgt.IsDocumentCheck(Rec."Event Type");
     end;
 
     local procedure EditFilter()

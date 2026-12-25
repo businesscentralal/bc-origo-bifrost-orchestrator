@@ -125,6 +125,7 @@ codeunit 10035512 "Playbook Retry Verify ori"
     /// <param name="MessageType">The type the step dispatches.</param>
     procedure IsSafeToRepeat(MessageType: Enum "Message Type ori"): Boolean
     var
+        ReadCheck: Codeunit "Playbook Read Check ori";
         Contract: Interface "Msg Contract ori";
         Effect: JsonObject;
     begin
@@ -133,11 +134,11 @@ codeunit 10035512 "Playbook Retry Verify ori"
         Contract := MessageType;
         if not Contract.GetEffect(Effect) then
             exit(false);
-        case GetValueText(Effect, 'effect') of
+        case ReadCheck.GetValueText(Effect, 'effect') of
             'read':
                 exit(true);
             'write':
-                exit(GetValueText(Effect, 'idempotent') = 'true');
+                exit(ReadCheck.GetValueText(Effect, 'idempotent') = 'true');
         end;
         exit(false);
     end;
@@ -172,41 +173,14 @@ codeunit 10035512 "Playbook Retry Verify ori"
     /// <summary>The playbook this step runs inline, when it is named in the template and has a step that tries again.</summary>
     local procedure GetWaitingSubPlaybook(Step: Record "Playbook Step ori"): Code[20]
     var
-        Request: JsonObject;
-        CodeText: Text;
+        ReadCheck: Codeunit "Playbook Read Check ori";
         SubPlaybookCode: Code[20];
     begin
-        if (Step."Step Kind" <> Step."Step Kind"::Message) or (Step."Message Type" <> "Message Type ori"::"Orchestrator.Playbook.Run") then
+        if not ReadCheck.GetChildCode(Step, SubPlaybookCode) then
             exit('');
-        if not Request.ReadFrom(Step.GetRequestTemplate()) then
-            exit('');
-        CodeText := GetValueText(Request, 'playbookCode');
-        if CodeText = '' then
-            CodeText := GetValueText(Request, 'subject');
-        if (CodeText = '') or (StrLen(CodeText) > MaxStrLen(SubPlaybookCode)) then
-            exit('');
-        SubPlaybookCode := CopyStr(CodeText, 1, MaxStrLen(SubPlaybookCode));
         if HasRetryStep(SubPlaybookCode) then
             exit(SubPlaybookCode);
         exit('');
-    end;
-
-    local procedure GetValueText(Source: JsonObject; PropertyName: Text): Text
-    var
-        Token: JsonToken;
-        Result: Text;
-    begin
-        if not Source.Get(PropertyName, Token) then
-            exit('');
-        if not Token.IsValue() then
-            exit('');
-        if Token.AsValue().IsNull() or Token.AsValue().IsUndefined() then
-            exit('');
-        // The JSON literal, so that true is never a translated Yes.
-        Token.WriteTo(Result);
-        if Result.StartsWith('"') then
-            exit(Token.AsValue().AsText());
-        exit(Result);
     end;
 
     local procedure AddError(Step: Record "Playbook Step ori"; var Findings: JsonArray; FindingCode: Text; MessageText: Text; NextStepText: Text)

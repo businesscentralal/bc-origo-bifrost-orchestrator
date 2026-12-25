@@ -47,15 +47,18 @@ table 10035499 "Playbook Event ori"
         field(4; "Event Type"; Enum "Bifrost Event Type ori")
         {
             Caption = 'Event', Comment = 'is-IS=Atburður';
-            ToolTip = 'Specifies the event that starts the playbook.', Comment = 'is-IS=Tilgreinir atburðinn sem ræsir keðjuna.';
+            ToolTip = 'Specifies the event that starts the playbook. The Before Release events do not run when an approval workflow releases the document, or for the document that Business Central makes to cancel or correct a posted invoice or credit memo. The Before Posting events do not run for that document either.', Comment = 'is-IS=Tilgreinir atburðinn sem ræsir keðjuna. Atburðirnir fyrir útgáfu keyra ekki þegar samþykktarverkflæði gefur skjalið út og ekki fyrir skjalið sem Business Central býr til þegar bókaður reikningur eða kreditreikningur er afturkallaður eða leiðréttur. Atburðirnir fyrir bókun keyra heldur ekki fyrir það skjal.';
 
             trigger OnValidate()
             var
+                EventMgt: Codeunit "Playbook Event Mgt ori";
                 RecordEvents: Codeunit "Record Events ori";
             begin
                 if "Event Type" <> xRec."Event Type" then begin
                     "Table View" := '';
                     "Run Mode" := "Run Mode"::Async;
+                    if EventMgt.IsDocumentCheck("Event Type") then
+                        "Run Mode" := "Run Mode"::Sync;
                     "Delay Seconds" := RecordEvents.DefaultDelay("Event Type");
                     "If Check Cannot Run" := "If Check Cannot Run"::Stop;
                 end;
@@ -70,7 +73,7 @@ table 10035499 "Playbook Event ori"
         field(6; "Run Mode"; Enum "Playbook Event Run ori")
         {
             Caption = 'Run', Comment = 'is-IS=Keyrsla';
-            ToolTip = 'Specifies whether the playbook runs in the background or at once. At once is only possible for events that allow it, and the playbook can then stop what the user is doing with an error. When the user has a change that is not saved yet, the playbook runs in the background only if the line continues when the check cannot run; otherwise the user is stopped.', Comment = 'is-IS=Tilgreinir hvort keðjan keyrir í bakgrunni eða strax. Strax er aðeins hægt fyrir atburði sem leyfa það og þá getur keðjan stöðvað aðgerð notandans með villu. Ef notandinn á óvistaða breytingu keyrir keðjan í bakgrunni aðeins ef línan heldur áfram þegar athugun er ekki möguleg; annars er notandinn stöðvaður.';
+            ToolTip = 'Specifies whether the playbook runs in the background or at once. At once is only possible for events that allow it, and the playbook can then stop what the user is doing with an error. When the user has a change that is not saved yet, the playbook runs in the background only if the line continues when the check cannot run; otherwise the user is stopped. The events Before Release and Before Posting always run at once and never in the background.', Comment = 'is-IS=Tilgreinir hvort keðjan keyrir í bakgrunni eða strax. Strax er aðeins hægt fyrir atburði sem leyfa það og þá getur keðjan stöðvað aðgerð notandans með villu. Ef notandinn á óvistaða breytingu keyrir keðjan í bakgrunni aðeins ef línan heldur áfram þegar athugun er ekki möguleg; annars er notandinn stöðvaður. Atburðirnir fyrir útgáfu og fyrir bókun keyra alltaf strax og aldrei í bakgrunni.';
 
             trigger OnValidate()
             begin
