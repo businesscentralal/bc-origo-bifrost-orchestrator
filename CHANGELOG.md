@@ -7,6 +7,10 @@
 - New objects: table 10035486 `Playbook Event Doc ori`, page 10035486 `Playbook Event Doc ori`, enum 10035486 `Playbook Sent Document ori`, enum extensions 10035486 and 10035487, codeunits 10035515 `Playbook Doc Sent ori` and 10035514 `Playbook Doc Sending ori`.
 - is-IS: Bifröst keðja, Skjal sent og uppsetningarsíða fyrir send skjöl.
 
+## Unreleased — #480 (Excel import refuses a write-restricted column)
+- The Excel import of Table Data Management checks the column headers before any row: a sheet with a column for a write-restricted field is refused with the error for that field, also when its cells are blank, and no row is written. This includes a write restriction set for the user in Bifrost Field Accesses. A re-imported export is refused while it holds such a column; remove the column. JSON import is unchanged. No new objects.
+- is-IS: Excel-innlestur hafnar nú öllu skjalinu ef það hefur dálk fyrir reit sem ekki má skrifa í, líka þegar dálkurinn er auður.
+
 ## Unreleased — #437 (events when a record is inserted, modified, deleted or renamed)
 - **Bifrost Playbook Events** has four new events: Record Inserted, Record Modified, Record Deleted and Record Renamed, for any allowed table, with a setup page: table, fields that must have changed (or that are sent for a deleted record) and *Only When It Starts to Match*.
 - Several changes to one record by one user while the job waits give one run. The default delay is 60 seconds for Record Modified. The job takes its request before it runs, so a later change gives a new job.
