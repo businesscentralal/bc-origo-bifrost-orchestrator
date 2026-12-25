@@ -1426,8 +1426,220 @@ codeunit 96475 "Data Copy Atomic Tests ori"
         CopyLib.ExchCleanup();
     end;
 
+    /// <summary>#486 AC1: for a mapping that deletes its source, Run and Preview suggest only the source filter, and that step works.</summary>
+    [Test]
+    procedure AC486_DeletingMappingNextStep()
+    var
+        Mapping: Record "Copy Table Mapping ori";
+        Unused: Record "Copy Table Mapping ori";
+        Source: Record "Copy Marker Source ori";
+        Target: Record "Copy Marker Target ori";
+        Request: JsonObject;
+        Response: JsonObject;
+        SavedLanguage: Integer;
+        LanguageId: Integer;
+    begin
+        // [GIVEN] A mapping with Delete Source After Copy and two source rows.
+        CopyLib.PostingSetup384(Mapping, Unused, false);
+        Source.SetRange("No.", 1, 99);
+        Mapping.SetViewAsFilter(Source.GetView(false));
+        Mapping.Modify(true);
+        Commit();
+        Mapping.Get(Mapping.ID);
+        SavedLanguage := GlobalLanguage();
+        foreach LanguageId in Languages486() do begin
+            GlobalLanguage(LanguageId);
+            // [WHEN] Preview and Run are above the bound. [THEN] The next step is only the filter.
+            Response := DispatchAtBound482("Message Type ori"::"Orchestrator.CopyMapping.Preview", PostingPreview482(Mapping), 1);
+            AssertNextStep486(Response, NarrowOnly486(LanguageId));
+            Response := DispatchAtBound482("Message Type ori"::"Orchestrator.CopyMapping.Run", PostingRun486(Mapping, 2), 1);
+            AssertNextStep486(Response, NarrowOnly486(LanguageId));
+        end;
+        GlobalLanguage(SavedLanguage);
+        Assert.IsTrue(Target.IsEmpty(), 'Refusals write nothing');
+        // [THEN] The runtime refuses atomic:false for this mapping.
+        Request := PostingRun486(Mapping, 2);
+        Request.Add('atomic', false);
+        CopyLib.MsgAssertRefused(DispatchAtBound482("Message Type ori"::"Orchestrator.CopyMapping.Run", Request, 1), 'DeleteSourceNotAllowed');
+        // [WHEN] The filter is narrowed to one row. [THEN] The run is accepted at the same bound.
+        Source.SetRange("No.", 1);
+        Mapping.SetViewAsFilter(Source.GetView(false));
+        Mapping.Modify(true);
+        Commit();
+        Mapping.Get(Mapping.ID);
+        CopyLib.MsgAssertSuccess(DispatchAtBound482("Message Type ori"::"Orchestrator.CopyMapping.Run", PostingRun486(Mapping, 1), 1));
+        CopyLib.PostingCleanup384();
+    end;
+
+    /// <summary>#486 AC2: for a Run in a Commit After Step group (Omit Commit) the next step is only the source filter.</summary>
+    [Test]
+    procedure AC486_GroupNextStep()
+    var
+        Mapping: Record "Copy Table Mapping ori";
+        Target: Record "Copy Marker Target ori";
+        Request: JsonObject;
+        Response: JsonObject;
+        SavedLanguage: Integer;
+        LanguageId: Integer;
+    begin
+        // [GIVEN] A two-row atomic mapping that keeps its source.
+        CopyLib.MsgSetup(Mapping, 2);
+        Mapping.Get(Mapping.ID);
+        SavedLanguage := GlobalLanguage();
+        foreach LanguageId in Languages486() do begin
+            GlobalLanguage(LanguageId);
+            // [WHEN] A group member is above the bound, with and without a confirmation. [THEN] The next step is only the filter.
+            Request := CopyLib.MsgConfirm(Mapping, 2);
+            Request.Add('atomic', true);
+            Response := DispatchAtBound486("Message Type ori"::"Orchestrator.CopyMapping.Run", Request, 1, true);
+            AssertNextStep486(Response, NarrowOnly486(LanguageId));
+            Clear(Request);
+            Request.Add('code', Mapping.Code);
+            Request.Add('atomic', true);
+            Response := DispatchAtBound486("Message Type ori"::"Orchestrator.CopyMapping.Run", Request, 1, true);
+            AssertNextStep486(Response, NarrowOnly486(LanguageId));
+        end;
+        GlobalLanguage(SavedLanguage);
+        // [THEN] The runtime refuses atomic:false in a group.
+        Request := CopyLib.MsgConfirm(Mapping, 2);
+        Request.Add('atomic', false);
+        CopyLib.MsgAssertRefused(DispatchAtBound486("Message Type ori"::"Orchestrator.CopyMapping.Run", Request, 1, true), 'OpenTransaction');
+        Assert.IsTrue(Target.IsEmpty(), 'Refusals write nothing');
+        CopyLib.MsgCleanup();
+    end;
+
+    /// <summary>#486 AC3: other table mappings keep the atomic:false step in Run and Enqueue, and Data Exchange keeps its own step.</summary>
+    [Test]
+    procedure AC486_OtherNextStepsUnchanged()
+    var
+        Mapping: Record "Copy Table Mapping ori";
+        Request: JsonObject;
+        Response: JsonObject;
+        SavedLanguage: Integer;
+        LanguageId: Integer;
+        EntryA: Integer;
+        EntryB: Integer;
+        Version: Integer;
+    begin
+        SavedLanguage := GlobalLanguage();
+        // [GIVEN] A two-row table mapping that keeps its source.
+        CopyLib.MsgSetup(Mapping, 2);
+        Mapping.Get(Mapping.ID);
+        foreach LanguageId in Languages486() do begin
+            GlobalLanguage(LanguageId);
+            Request := CopyLib.MsgConfirm(Mapping, 2);
+            Request.Add('atomic', true);
+            // [WHEN] Run and Enqueue are above the bound. [THEN] The step still names atomic:false.
+            Response := DispatchAtBound482("Message Type ori"::"Orchestrator.CopyMapping.Run", Request, 1);
+            AssertNextStep486(Response, TableStep486(LanguageId));
+            Response := DispatchAtBound482("Message Type ori"::"Orchestrator.CopyMapping.Enqueue", Request, 1);
+            AssertNextStep486(Response, TableStep486(LanguageId));
+        end;
+        GlobalLanguage(SavedLanguage);
+        CopyLib.MsgCleanup();
+        // [GIVEN] A Data Exchange mapping with two rows in the entry.
+        CopyLib.Exch354Setup(Mapping, EntryA, EntryB, 'A', 'B');
+        Commit();
+        Response := CopyLib.MsgDispatch("Message Type ori"::"Orchestrator.CopyMapping.Preview", CopyLib.Exch354Request(Mapping, EntryA, -1, 0));
+        CopyLib.MsgAssertSuccess(Response);
+        Version := CopyLib.MsgGetInt(Response, 'version');
+        foreach LanguageId in Languages486() do begin
+            GlobalLanguage(LanguageId);
+            // [WHEN] It runs alone and in a group above the bound. [THEN] The step is the Data Exchange step.
+            Request := CopyLib.Exch354Request(Mapping, EntryA, 2, Version);
+            Response := DispatchAtBound486("Message Type ori"::"Orchestrator.CopyMapping.Run", Request, 1, false);
+            AssertNextStep486(Response, ExchangeStep486(LanguageId));
+            Response := DispatchAtBound486("Message Type ori"::"Orchestrator.CopyMapping.Run", Request, 1, true);
+            AssertNextStep486(Response, ExchangeStep486(LanguageId));
+        end;
+        GlobalLanguage(SavedLanguage);
+        CopyLib.ExchCleanup();
+    end;
+
+    /// <summary>#486: the engine checks the bound again after the first check. Its AtomicLimit gives the same choice of next step, and other codes are unchanged.</summary>
+    [Test]
+    procedure AC486_EngineLimitNextStep()
+    var
+        Mapping: Record "Copy Table Mapping ori";
+        SavedLanguage: Integer;
+        LanguageId: Integer;
+    begin
+        SavedLanguage := GlobalLanguage();
+        foreach LanguageId in Languages486() do begin
+            GlobalLanguage(LanguageId);
+            // [WHEN] The engine raises AtomicLimit for a deleting mapping. [THEN] Only the filter is suggested.
+            Mapping."Delete Source After Copy" := true;
+            Assert.AreEqual(NarrowOnly486(LanguageId), CopyLib.MsgText(RunCodeAnswer486(Mapping, 'AtomicLimit'), 'nextStep'), 'Engine limit, deleting mapping');
+            Assert.AreEqual('AtomicLimit', CopyLib.MsgText(RunCodeAnswer486(Mapping, 'AtomicLimit'), 'received'), 'Detail is kept');
+            Assert.IsFalse(CopyLib.MsgText(RunCodeAnswer486(Mapping, 'VersionChanged'), 'nextStep') = NarrowOnly486(LanguageId), 'Another code keeps its own step');
+            // [WHEN] The mapping keeps its source. [THEN] atomic:false is still suggested.
+            Mapping."Delete Source After Copy" := false;
+            Assert.IsTrue(CopyLib.MsgText(RunCodeAnswer486(Mapping, 'AtomicLimit'), 'nextStep').Contains('atomic:false'), 'Engine limit, other mapping');
+        end;
+        GlobalLanguage(SavedLanguage);
+    end;
+
+    local procedure RunCodeAnswer486(Mapping: Record "Copy Table Mapping ori"; IssueCodeName: Text): JsonObject
+    var
+        TempArgument: Record "Message Argument ori";
+        Common: Codeunit "Copy Msg Common ori";
+    begin
+        TempArgument.ID := CreateGuid();
+        TempArgument.Insert();
+        Common.RespondRunCode(TempArgument, Mapping, IssueCodeName);
+        exit(TempArgument.GetResponseJson());
+    end;
+
+    local procedure PostingRun486(Mapping: Record "Copy Table Mapping ori"; ExpectedCount: Integer) Request: JsonObject
+    var
+        Parameters: JsonObject;
+    begin
+        Request := CopyLib.MsgConfirm(Mapping, ExpectedCount);
+        Parameters.Add('postingNo', 'POST486');
+        Request.Add('parameters', Parameters);
+    end;
+
+    local procedure AssertNextStep486(Response: JsonObject; Expected: Text)
+    begin
+        AssertRefusal482(Response, 'PreconditionFailed', 'atomic', 'AtomicLimit');
+        Assert.AreEqual(Expected, CopyLib.MsgText(Response, 'nextStep'), 'Next step');
+    end;
+
+    local procedure Languages486() Languages: List of [Integer]
+    begin
+        Languages.Add(1033);
+        Languages.Add(1039);
+    end;
+
+    local procedure NarrowOnly486(LanguageId: Integer): Text
+    begin
+        if LanguageId = 1039 then
+            exit('Þrengdu upprunasíuna.');
+        exit('Narrow the source filter.');
+    end;
+
+    local procedure TableStep486(LanguageId: Integer): Text
+    begin
+        if LanguageId = 1039 then
+            exit('Þrengdu upprunasíuna eða sendu atomic:false til að staðfesta hverja lotu.');
+        exit('Narrow the source filter or send atomic:false to commit per batch.');
+    end;
+
+    local procedure ExchangeStep486(LanguageId: Integer): Text
+    begin
+        if LanguageId = 1039 then
+            exit('Skiptu innflutningnum eða hafðu samband við kerfisstjóra. Gagnaskiptakeyrslur verða að vera allt eða ekkert.');
+        exit('Split the import or contact the administrator. Data Exchange runs cannot opt out of atomicity.');
+    end;
+
     /// <summary>Dispatches with a lowered Atomic Max Rows and restores the setting before anything is asserted.</summary>
-    local procedure DispatchAtBound482(MessageType: Enum "Message Type ori"; Request: JsonObject; Bound: Integer) Response: JsonObject
+    local procedure DispatchAtBound482(MessageType: Enum "Message Type ori"; Request: JsonObject; Bound: Integer): JsonObject
+    begin
+        exit(DispatchAtBound486(MessageType, Request, Bound, false));
+    end;
+
+    /// <summary>As above; OmitCommit dispatches like a member of a Commit After Step group.</summary>
+    local procedure DispatchAtBound486(MessageType: Enum "Message Type ori"; Request: JsonObject; Bound: Integer; OmitCommit: Boolean) Response: JsonObject
     var
         Setup: Record "Scheduler Setup ori";
         PreviousLimit: Integer;
@@ -1437,7 +1649,10 @@ codeunit 96475 "Data Copy Atomic Tests ori"
         Setup."Atomic Max Rows" := Bound;
         Setup.Modify();
         Commit();
-        Response := CopyLib.MsgDispatch(MessageType, Request);
+        if OmitCommit then
+            Response := CopyLib.MsgDispatchOmit(MessageType, Request)
+        else
+            Response := CopyLib.MsgDispatch(MessageType, Request);
         Setup.Get();
         Setup."Atomic Max Rows" := PreviousLimit;
         Setup.Modify();

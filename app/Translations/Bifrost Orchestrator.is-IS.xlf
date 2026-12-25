@@ -3759,6 +3759,12 @@
           <note from="Developer" annotates="general" priority="2">is-IS=Sendu kóða afritunarvörpunarinnar í data.code.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit Copy Msg Common ori - NamedType MissingCodeNextTok</note>
         </trans-unit>
+        <trans-unit id="Codeunit 790225063 - NamedType 344062660" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Narrow the source filter.</source>
+          <target>Þrengdu upprunasíuna.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Þrengdu upprunasíuna.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Copy Msg Common ori - NamedType NarrowFilterNextTok</note>
+        </trans-unit>
         <trans-unit id="Codeunit 790225063 - NamedType 275062877" size-unit="char" translate="yes" xml:space="preserve">
           <source>Add at least one field rule with Data.Records.Set (table Copy Field Rule) or the Copy Fields Mapping page.</source>
           <target>Bættu við að minnsta kosti einni reitareglu með Data.Records.Set (taflan Copy Field Rule) eða síðunni Copy Fields Mapping.</target>
