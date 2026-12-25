@@ -9,7 +9,8 @@ using System.Utilities;
 /// Excel import of the Table Data Management main page (#261). Port of "Tool Excel Import Mgt" from Tools for Power Users:
 /// the first row names the fields, the preview page ("Table Data Import ori") edits the sheet, and the rows are written
 /// through "Table JSON Import ori", so the Foundation table, insert and field guards and Foundation's value validation apply.
-/// Rows that are refused stay in the sheet with their cells marked, as in the original. Without a Skip Record Validation option.
+/// A column for a write-restricted field refuses the whole sheet before any row (#480). Rows refused for other reasons stay in
+/// the sheet with their cells marked, as in the original. Without a Skip Record Validation option.
 /// </summary>
 codeunit 10035608 "Table Data Excel Import ori"
 {
@@ -69,6 +70,7 @@ codeunit 10035608 "Table Data Excel Import ori"
         TempExcelBuffer.OpenBookStream(InStr, SheetName);
         TempExcelBuffer.ReadSheetContinous(SheetName, true);
         ReadHeaderLine(TableID);
+        AssertColumnsWritable(TableID);
         while GetLastRowNo() > 1 do begin
             if ShowPreview then
                 if not EditImportData(TableID, TableCaption) then
@@ -240,6 +242,36 @@ codeunit 10035608 "Table Data Excel Import ori"
             TableField.Type::Time,
             TableField.Type::DateTime,
             TableField.Type::DateFormula]);
+    end;
+
+    /// <summary>
+    /// Refuses the whole sheet when a mapped column is a write-restricted field, also when its cells are blank (#480):
+    /// the row envelope leaves blank non-text cells out, so the row check never sees them.
+    /// </summary>
+    local procedure AssertColumnsWritable(TableID: Integer)
+    var
+        TableField: Record "Field";
+        TableDataMgt: Codeunit "Table Data Mgt ori";
+        Restriction: Codeunit "Table Data Restriction ori";
+        RecRef: RecordRef;
+        Columns: JsonObject;
+        JsonKey: Text;
+    begin
+        if TempFieldMapping.FindSet() then
+            repeat
+                TableField.SetLoadFields("No.", FieldName);
+                TableField.Get(TableID, TempFieldMapping."New Line Number");
+                JsonKey := TableDataMgt.GetJsonKey(TableField.FieldName);
+                if not Columns.Contains(JsonKey) then
+                    Columns.Add(JsonKey, '');
+            until TempFieldMapping.Next() = 0;
+        RecRef.Open(TableID);
+        Restriction.AssertFieldsWritable(RecRef, Columns);
+        if TempFieldMapping.FindSet() then
+            repeat
+                TableField.Get(TableID, TempFieldMapping."New Line Number");
+                Restriction.AssertNoUserWriteRestriction(TableID, TableField."No.", TableField.FieldName);
+            until TempFieldMapping.Next() = 0;
     end;
 
     local procedure ReadHeaderLine(TableID: Integer)
