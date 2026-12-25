@@ -75,7 +75,8 @@ codeunit 10035590 "Report Data Restriction ori"
     local procedure RestrictMappingSystemFields(TableNo: Integer; FieldNo: Integer; Force: Boolean; var IsRestricted: Boolean)
     begin
         if TableNo in [Database::"Copy Table Mapping ori", Database::"Copy Field Rule ori",
-            Database::"Copy Value Map ori", Database::"Copy Value Map Entry ori"]
+            Database::"Copy Value Map ori", Database::"Copy Value Map Entry ori",
+            Database::"Copy Mapping Route ori", Database::"Copy Mapping Route Target ori", Database::"Copy Mapping Route Cond ori"]
         then
             if (FieldNo >= 2000000000) or
                ((TableNo = Database::"Copy Table Mapping ori") and (FieldNo = 22)) or

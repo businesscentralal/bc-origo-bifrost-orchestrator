@@ -55,6 +55,38 @@ All matching lines that run at once run first. The answer of the playbook decide
 - **Stop cannot undo what was done before the event.** A document that is posted stays posted, documents that were already sent stay sent, and changes made by earlier steps of the playbook stay. The sender of a webhook gets an error and may deliver again.
 - *Turn All Events Off* also turns these lines off, so that users can go on.
 
+## Standard Business Central events
+
+All run in the background. `data` holds the values below besides `tableName`, `systemId` and `primaryKey`; an empty number, or no ledger entry, is null. The filter works on the main record.
+
+| Event | Main record | Values |
+|---|---|---|
+| Sales Invoice / Sales Credit Memo Posted | the posted document | `orderNo` or `returnOrderNo`, `customerNo`, `customerLedgerEntryNo` |
+| Sales Shipment / Sales Return Receipt Posted | the posted document | `orderNo` or `returnOrderNo`, `customerNo` |
+| Purchase Invoice, Credit Memo, Receipt, Return Shipment Posted | the posted document | `orderNo` or `returnOrderNo`, `vendorNo` |
+| Sales Document Released / Reopened | Sales Header | `customerNo` |
+| Purchase Document Released / Reopened | Purchase Header | `vendorNo` |
+| Approval Requested / Approved / Rejected | Approval Entry | `document` (`tableId`, `documentType`, `no`, `systemId`), `approver`, `sender`, `amount`, `currencyCode`; Approved: `pendingApprovals`, `isFinal`; Rejected: `comment` |
+
+`customerNo` is the sell-to customer and `vendorNo` the buy-from vendor.
+
+**Posted documents**
+- One event per posted document, so a posting that ships and invoices gives two. A preview gives none, and a rollback leaves nothing.
+- Raised from `OnAfterFinalizePostingOnBeforeCommit` in Sales-Post and Purch.-Post, inside the posting transaction. The `OnAfterPost...` events are not used: they come after the commit.
+- With suppressed commit the events are in the caller's transaction. A batch gives events for the documents that were posted.
+- Prepayment invoices and credit memos, and the shipment or receipt made on the other side of a drop shipment, give no event.
+
+**Released and reopened**
+- A release that posting makes itself gives no event, including the linked drop shipment order. A release made before posting is a normal release: a document queued for background posting (Post via Job Queue, batch posting) gives Released, and stays released if the job fails.
+- Exception: when a drop shipment posting has to move the posting date of the linked order, Business Central reopens and releases that order, and both events are raised.
+- A release that ends in Pending Prepayment gives no event. The order gives one when it is released later.
+
+**Approvals**
+- Requested: once for each approval entry, when it becomes Open. Delegation keeps it Open and gives none.
+- Approved: once for each entry that changes to Approved. Entries the workflow closes by itself give none. The sender's own entry is reported after the other entries exist.
+- `isFinal` means that no entry was waiting at the moment of the event. A workflow can approve the remaining entries itself, and then no event has `isFinal` true: a playbook that needs the released document uses the Released event.
+- Rejected: once, for the entry the approver rejected. `comment` is that approver's newest comment, or null.
+
 ## Webhook Received
 Orchestrator's own event. It starts a playbook when Foundation receives an inbound webhook (`Webhook.Inbound.Receive`).
 

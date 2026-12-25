@@ -3,6 +3,8 @@ namespace Origo.Bifrost.Orchestrator;
 using Microsoft.Finance.GeneralLedger.Preview;
 using Origo.Bifrost;
 using System.Reflection;
+using System.Security.AccessControl;
+using System.Security.User;
 using System.Threading;
 
 /// <summary>Listens to Foundation's event and starts the playbooks of the matching lines.</summary>
@@ -542,6 +544,10 @@ codeunit 10035503 "Playbook Event Listener ori"
             exit(false);
         if not HasTableRights then
             exit(false);
+        if not TryGetEntryRights(HasTableRights) then
+            exit(false);
+        if not HasTableRights then
+            exit(false);
         ClearLastError();
         if TryProbeEnqueue() then
             exit(false);
@@ -554,6 +560,22 @@ codeunit 10035503 "Playbook Event Listener ori"
         JobQueueEntry: Record "Job Queue Entry";
     begin
         HasTableRights := JobQueueEntry.HasRequiredPermissions();
+    end;
+
+    /// <summary>
+    /// The standard check above asks WritePermission, which does not tell the right to insert from the right to modify, and it
+    /// has let through a user who may not insert. Queueing needs both; indirect rights are enough.
+    /// </summary>
+    [TryFunction]
+    local procedure TryGetEntryRights(var HasEntryRights: Boolean)
+    var
+        TempPermission: Record "Expanded Permission" temporary;
+        UserPermissions: Codeunit "User Permissions";
+    begin
+        TempPermission := UserPermissions.GetEffectivePermission(TempPermission."Object Type"::"Table Data", Database::"Job Queue Entry");
+        HasEntryRights :=
+            (TempPermission."Insert Permission" <> TempPermission."Insert Permission"::" ") and
+            (TempPermission."Modify Permission" <> TempPermission."Modify Permission"::" ");
     end;
 
     [TryFunction]
