@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased — #482 (errors chapter of the Copy message types)
+- The help of `Orchestrator.CopyMapping.Run`, `.Enqueue` and `.Preview` now names the refusals of `atomic` (not a boolean) and `AtomicLimit` (more source rows than Atomic Max Rows), and for Run and Preview also `onError:SkipRow` in an atomic operation, each with its cause and next step.
+- The next step for `AtomicLimit` says when `atomic:false` is not possible: a mapping that deletes its source, a Commit After Step group and a Data Exchange source.
+- Help text only: no runtime change and no new objects.
 ## Unreleased — #436 (playbook events: posted documents, release and approvals)
 - 15 events for the page **Bifrost Playbook Events**: 8 posted sales and purchase documents, sales and purchase documents released and reopened, and approvals requested, approved and rejected. All run in the background. Values are listed in `docs/playbook-events.md`.
 - Posted documents are reported from `OnAfterFinalizePostingOnBeforeCommit`, inside the posting transaction. A release that posting makes itself gives no event, except for a linked drop shipment order whose posting date has to move.
