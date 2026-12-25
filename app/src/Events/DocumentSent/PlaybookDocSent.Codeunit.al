@@ -105,39 +105,124 @@ codeunit 10035515 "Playbook Doc Sent ori" implements "Bifrost Event ori", "Bifro
         end;
     end;
 
+    /// <summary>The last document that the line accepts. A line for every document takes the newest of the last ones of each kind.</summary>
     procedure GetSample(SetupCode: Code[20]; var MainRecord: RecordRef; var Values: JsonObject): Boolean
     var
         Settings: Record "Playbook Event Doc ori";
-        SalesHeader: Record "Sales Header";
-        PurchaseHeader: Record "Purchase Header";
-        NumberField: Integer;
-        PartyField: Integer;
+        Candidate: RecordRef;
+        Document: Enum "Playbook Sent Document ori";
+        SampleDocument: Enum "Playbook Sent Document ori";
+        CreatedAt: DateTime;
+        SampleCreatedAt: DateTime;
+        Found: Boolean;
         PartyName: Text;
     begin
-        if not Settings.Get(SetupCode) or (Settings.Document = Settings.Document::None) then
+        if not Settings.Get(SetupCode) then
             exit(false);
-        MainRecord.Open(TableOfDocument(Settings.Document));
-        NumberField := 3;
-        PartyField := 2;
-        PartyName := 'customerNo';
-        case Settings.Document of
-            Settings.Document::SalesQuote:
-                MainRecord.Field(SalesHeader.FieldNo("Document Type")).SetRange(SalesHeader."Document Type"::Quote);
-            Settings.Document::SalesOrder:
-                MainRecord.Field(SalesHeader.FieldNo("Document Type")).SetRange(SalesHeader."Document Type"::Order);
-            Settings.Document::PurchaseOrder:
-                begin
-                    MainRecord.Field(PurchaseHeader.FieldNo("Document Type")).SetRange(PurchaseHeader."Document Type"::Order);
-                    PartyName := 'vendorNo';
+        SampleCreatedAt := 0DT;
+        foreach Document in GetDocuments(SetupCode) do begin
+            Clear(Candidate);
+            OpenDocuments(SetupCode, Document, Candidate);
+            if Candidate.FindLast() then begin
+                CreatedAt := Candidate.Field(Candidate.SystemCreatedAtNo()).Value();
+                if not Found or (CreatedAt > SampleCreatedAt) then begin
+                    Found := true;
+                    SampleDocument := Document;
+                    SampleCreatedAt := CreatedAt;
                 end;
+            end;
         end;
-        if not MainRecord.FindFirst() then
+        if not Found then
             exit(false);
-        Values.Add('documentType', DocumentName(Settings.Document));
-        Values.Add('documentNo', Format(MainRecord.Field(NumberField).Value()));
+        OpenDocuments(SetupCode, SampleDocument, MainRecord);
+        if not MainRecord.FindLast() then
+            exit(false);
+        PartyName := 'customerNo';
+        if SampleDocument = SampleDocument::PurchaseOrder then
+            PartyName := 'vendorNo';
+        Values.Add('documentType', DocumentName(SampleDocument));
+        Values.Add('documentNo', Format(MainRecord.Field(3).Value()));
         Values.Add('sendingProfile', Settings."Sending Profile Code");
-        Values.Add(PartyName, Format(MainRecord.Field(PartyField).Value()));
+        Values.Add(PartyName, Format(MainRecord.Field(PartyFieldNo(SampleDocument)).Value()));
         exit(true);
+    end;
+
+    /// <summary>The party Business Central sends the document to: the bill-to customer, or the buy-from vendor.</summary>
+    local procedure PartyFieldNo(Document: Enum "Playbook Sent Document ori"): Integer
+    var
+        SalesHeader: Record "Sales Header";
+        SalesInvoiceHeader: Record "Sales Invoice Header";
+        SalesCrMemoHeader: Record "Sales Cr.Memo Header";
+        SalesShipmentHeader: Record "Sales Shipment Header";
+        PurchaseHeader: Record "Purchase Header";
+    begin
+        case Document of
+            Document::SalesInvoice:
+                exit(SalesInvoiceHeader.FieldNo("Bill-to Customer No."));
+            Document::SalesCreditMemo:
+                exit(SalesCrMemoHeader.FieldNo("Bill-to Customer No."));
+            Document::SalesShipment:
+                exit(SalesShipmentHeader.FieldNo("Bill-to Customer No."));
+            Document::PurchaseOrder:
+                exit(PurchaseHeader.FieldNo("Buy-from Vendor No."));
+        end;
+        exit(SalesHeader.FieldNo("Bill-to Customer No."));
+    end;
+
+    /// <summary>The kinds of document the line covers: the chosen one, or every one when none is chosen. Empty when the settings are not complete.</summary>
+    [InherentPermissions(PermissionObjectType::TableData, Database::"Playbook Event Doc ori", 'r')]
+    procedure GetDocuments(SetupCode: Code[20]) Documents: List of [Enum "Playbook Sent Document ori"]
+    var
+        Settings: Record "Playbook Event Doc ori";
+        Ordinal: Integer;
+    begin
+        if not Settings.Get(SetupCode) then
+            exit;
+        if Settings.Document <> Settings.Document::None then begin
+            Documents.Add(Settings.Document);
+            exit;
+        end;
+        if Settings."Sending Profile Code" = '' then
+            exit;
+        foreach Ordinal in Settings.Document.Ordinals() do
+            if TableOfDocument(Enum::"Playbook Sent Document ori".FromInteger(Ordinal)) <> 0 then
+                Documents.Add(Enum::"Playbook Sent Document ori".FromInteger(Ordinal));
+    end;
+
+    /// <summary>The number of documents, of every kind the line covers, that its filter accepts.</summary>
+    procedure CountDocuments(SetupCode: Code[20]) Result: Integer
+    var
+        MainRecord: RecordRef;
+        Document: Enum "Playbook Sent Document ori";
+    begin
+        foreach Document in GetDocuments(SetupCode) do begin
+            Clear(MainRecord);
+            OpenDocuments(SetupCode, Document, MainRecord);
+            Result += MainRecord.Count();
+        end;
+    end;
+
+    local procedure OpenDocuments(SetupCode: Code[20]; Document: Enum "Playbook Sent Document ori"; var MainRecord: RecordRef)
+    var
+        SalesHeader: Record "Sales Header";
+        PurchaseHeader: Record "Purchase Header";
+        Line: Record "Playbook Event ori";
+    begin
+        MainRecord.Open(TableOfDocument(Document));
+        // The sample is a record the filter of the line accepts, when it has one.
+        if Line.Get(SetupCode) and (Line."Table View" <> '') then
+            // tableView validated by the caller
+            MainRecord.SetView(Line."Table View");
+        MainRecord.FilterGroup(4);
+        case Document of
+            Document::SalesQuote:
+                MainRecord.Field(SalesHeader.FieldNo("Document Type")).SetRange(SalesHeader."Document Type"::Quote);
+            Document::SalesOrder:
+                MainRecord.Field(SalesHeader.FieldNo("Document Type")).SetRange(SalesHeader."Document Type"::Order);
+            Document::PurchaseOrder:
+                MainRecord.Field(PurchaseHeader.FieldNo("Document Type")).SetRange(PurchaseHeader."Document Type"::Order);
+        end;
+        MainRecord.FilterGroup(0);
     end;
 
     procedure HasSetupPage(SetupCode: Code[20]): Boolean

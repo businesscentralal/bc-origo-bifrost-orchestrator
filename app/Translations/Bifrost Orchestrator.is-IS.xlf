@@ -5745,6 +5745,288 @@
           <note from="Developer" annotates="general" priority="2">is-IS=Endurræstu vinnsluröðarfærslu aðeins þegar hún er í villu eða í bið. Skrifaðgerð. Notaðu Orchestrator.JobQueueEntry.Restart fyrir skilyrðislausa endurræsingu.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit Entry RestartIf Msg ori - Method GetSelectionDescription - NamedType SelectionLbl</note>
         </trans-unit>
+        <trans-unit id="Codeunit 3791774909 - Method 4077369804 - NamedType 3569966352" size-unit="char" translate="yes" xml:space="preserve">
+          <source>List the events that can start a playbook.</source>
+          <target>Lista atburðina sem geta ræst keðju.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Lista atburðina sem geta ræst keðju.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Event List Msg ori - Method GetDescription - NamedType DescriptionLbl</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 3791774909 - Method 1027590672 - NamedType 1290244428" size-unit="char" translate="yes" xml:space="preserve">
+          <source>playbook events, event list, trigger playbook, when posted, webhook, approval, record changed</source>
+          <target>keðjuatburðir, listi atburða, ræsa keðju, við bókun, vefkrókur, samþykkt, færslu breytt</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=keðjuatburðir, listi atburða, ræsa keðju, við bókun, vefkrókur, samþykkt, færslu breytt</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Event List Msg ori - Method GetKeywords - NamedType KeywordsLbl</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 3791774909 - Method 79446908 - NamedType 895773054" size-unit="char" translate="yes" xml:space="preserve">
+          <source>List the events that can start a playbook, with their values, table and run modes. Reads only. Use it first to choose an event.</source>
+          <target>Lista atburði sem geta ræst keðju, með gildum, töflu og keyrsluháttum. Les aðeins. Notaðu fyrst til að velja atburð.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Lista atburði sem geta ræst keðju, með gildum, töflu og keyrsluháttum. Les aðeins. Notaðu fyrst til að velja atburð.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Event List Msg ori - Method GetSelectionDescription - NamedType SelectionLbl</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 934347891 - NamedType 4288827174" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Ask an administrator for the permission set Bifrost Event Admin.</source>
+          <target>Biddu kerfisstjóra um heimildasafnið Bifröst atburðastjórnandi.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Biddu kerfisstjóra um heimildasafnið Bifröst atburðastjórnandi.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Event Msg Handler ori - NamedType AdminNextLbl</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 934347891 - NamedType 3831012391" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Line %1 has no playbook, so there is no request to show.</source>
+          <target>Lína %1 hefur enga keðju svo ekkert kall er til að sýna.</target>
+          <note from="Developer" annotates="general" priority="2">%1 = code|is-IS=Lína %1 hefur enga keðju svo ekkert kall er til að sýna.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Event Msg Handler ori - NamedType ChoosePlaybookErr</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 934347891 - NamedType 3546525215" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Send an existing playbook in data.playbookCode with Orchestrator.EventSetup.Set.</source>
+          <target>Sendu keðju sem er til í data.playbookCode með Orchestrator.EventSetup.Set.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Sendu keðju sem er til í data.playbookCode með Orchestrator.EventSetup.Set.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Event Msg Handler ori - NamedType ChoosePlaybookNextLbl</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 934347891 - NamedType 2622383074" size-unit="char" translate="yes" xml:space="preserve">
+          <source>The code of an event line has at most 20 characters.</source>
+          <target>Kóði atburðalínu er mest 20 stafir.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Kóði atburðalínu er mest 20 stafir.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Event Msg Handler ori - NamedType CodeTooLongErr</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 934347891 - NamedType 3272774952" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Ask the user to open Bifrost Playbook Events, check line %1 and turn on Enabled.</source>
+          <target>Biddu notandann að opna Keðjuatburði Bifrastar, yfirfara línu %1 og haka við Virk.</target>
+          <note from="Developer" annotates="general" priority="2">%1 = code|is-IS=Biddu notandann að opna Keðjuatburði Bifrastar, yfirfara línu %1 og haka við Virk.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Event Msg Handler ori - NamedType EnableNextLbl</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 934347891 - NamedType 425402350" size-unit="char" translate="yes" xml:space="preserve">
+          <source>An event line cannot be turned on through a message. A person turns it on.</source>
+          <target>Ekki er hægt að virkja atburðalínu með skeyti. Notandi virkjar hana.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Ekki er hægt að virkja atburðalínu með skeyti. Notandi virkjar hana.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Event Msg Handler ori - NamedType EnableRefusedErr</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 934347891 - NamedType 2607823958" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Send the call again without enabled. Then ask the user to open Bifrost Playbook Events, check line %1 and turn on Enabled.</source>
+          <target>Sendu kallið aftur án enabled. Biddu svo notandann að opna Keðjuatburði Bifrastar, yfirfara línu %1 og haka við Virk.</target>
+          <note from="Developer" annotates="general" priority="2">%1 = code|is-IS=Sendu kallið aftur án enabled. Biddu svo notandann að opna Keðjuatburði Bifrastar, yfirfara línu %1 og haka við Virk.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Event Msg Handler ori - NamedType EnableRefusedNextLbl</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 934347891 - NamedType 553402369" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Use Orchestrator.EventSetup.Get without data to list the lines.</source>
+          <target>Notaðu Orchestrator.EventSetup.Get án gagna til að lista línurnar.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Notaðu Orchestrator.EventSetup.Get án gagna til að lista línurnar.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Event Msg Handler ori - NamedType ListNextLbl</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 934347891 - NamedType 3897527576" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Send the code of the event line in data.code.</source>
+          <target>Sendu kóða atburðalínunnar í data.code.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Sendu kóða atburðalínunnar í data.code.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Event Msg Handler ori - NamedType MissingCodeErr</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 934347891 - NamedType 3708361848" size-unit="char" translate="yes" xml:space="preserve">
+          <source>The app that owns the event gave no sample that matches the line, so there is no request to show.</source>
+          <target>Appið sem á atburðinn skilaði engu sýnidæmi sem passar við línuna svo ekkert kall er til að sýna.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Appið sem á atburðinn skilaði engu sýnidæmi sem passar við línuna svo ekkert kall er til að sýna.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Event Msg Handler ori - NamedType NoAppSampleLbl</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 934347891 - NamedType 2359794972" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Line %1 has no event, or the app that owns it is not installed.</source>
+          <target>Lína %1 hefur engan atburð eða appið sem á hann er ekki uppsett.</target>
+          <note from="Developer" annotates="general" priority="2">%1 = code|is-IS=Lína %1 hefur engan atburð eða appið sem á hann er ekki uppsett.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Event Msg Handler ori - NamedType NoEventErr</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 934347891 - NamedType 4160903097" size-unit="char" translate="yes" xml:space="preserve">
+          <source>A change, deletion or rename leaves no record with a creation time, so it cannot be counted.</source>
+          <target>Breyting, eyðing eða endurnefning skilur ekki eftir færslu með stofntíma svo ekki er hægt að telja hana.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Breyting, eyðing eða endurnefning skilur ekki eftir færslu með stofntíma svo ekki er hægt að telja hana.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Event Msg Handler ori - NamedType NoHistoryChangeLbl</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 934347891 - NamedType 2564808553" size-unit="char" translate="yes" xml:space="preserve">
+          <source>No record is kept of each release or posting attempt, so it cannot be counted.</source>
+          <target>Ekki er haldin skrá um hverja tilraun til útgáfu eða bókunar svo ekki er hægt að telja þær.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Ekki er haldin skrá um hverja tilraun til útgáfu eða bókunar svo ekki er hægt að telja þær.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Event Msg Handler ori - NamedType NoHistoryCheckLbl</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 934347891 - NamedType 3918258839" size-unit="char" translate="yes" xml:space="preserve">
+          <source>The event belongs to another app, so it cannot be counted.</source>
+          <target>Atburðurinn tilheyrir öðru appi svo ekki er hægt að telja hann.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Atburðurinn tilheyrir öðru appi svo ekki er hægt að telja hann.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Event Msg Handler ori - NamedType NoHistoryOtherLbl</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 934347891 - NamedType 323227087" size-unit="char" translate="yes" xml:space="preserve">
+          <source>No record is kept of each sending, so it cannot be counted.</source>
+          <target>Ekki er haldin skrá um hverja sendingu svo ekki er hægt að telja þær.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Ekki er haldin skrá um hverja sendingu svo ekki er hægt að telja þær.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Event Msg Handler ori - NamedType NoHistorySentLbl</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 934347891 - NamedType 176836583" size-unit="char" translate="yes" xml:space="preserve">
+          <source>A change of status leaves no record with a creation time, so it cannot be counted.</source>
+          <target>Stöðubreyting skilur ekki eftir færslu með stofntíma svo ekki er hægt að telja hana.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Stöðubreyting skilur ekki eftir færslu með stofntíma svo ekki er hægt að telja hana.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Event Msg Handler ori - NamedType NoHistoryStatusLbl</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 934347891 - NamedType 3337432726" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Received webhooks are not kept, so it cannot be counted.</source>
+          <target>Mótteknir vefkrókar eru ekki geymdir svo ekki er hægt að telja þá.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Mótteknir vefkrókar eru ekki geymdir svo ekki er hægt að telja þá.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Event Msg Handler ori - NamedType NoHistoryWebhookLbl</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 934347891 - NamedType 1303806686" size-unit="char" translate="yes" xml:space="preserve">
+          <source>There is no event line with the code %1.</source>
+          <target>Engin atburðalína hefur kóðann %1.</target>
+          <note from="Developer" annotates="general" priority="2">%1 = code|is-IS=Engin atburðalína hefur kóðann %1.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Event Msg Handler ori - NamedType NoLineErr</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 934347891 - NamedType 2437040252" size-unit="char" translate="yes" xml:space="preserve">
+          <source>No record matches the line now, so there is no request to show.</source>
+          <target>Engin færsla passar við línuna núna svo ekkert kall er til að sýna.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Engin færsla passar við línuna núna svo ekkert kall er til að sýna.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Event Msg Handler ori - NamedType NoMatchLbl</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 934347891 - NamedType 1070787979" size-unit="char" translate="yes" xml:space="preserve">
+          <source>The playbook %1 does not exist.</source>
+          <target>Keðjan %1 er ekki til.</target>
+          <note from="Developer" annotates="general" priority="2">%1 = playbook code|is-IS=Keðjan %1 er ekki til.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Event Msg Handler ori - NamedType NoPlaybookErr</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 934347891 - NamedType 2397410650" size-unit="char" translate="yes" xml:space="preserve">
+          <source>You do not have permission to read the setup of playbook events.</source>
+          <target>Þú hefur ekki heimild til að lesa uppsetningu keðjuatburða.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Þú hefur ekki heimild til að lesa uppsetningu keðjuatburða.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Event Msg Handler ori - NamedType NoReadErr</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 934347891 - NamedType 2542417963" size-unit="char" translate="yes" xml:space="preserve">
+          <source>The event of line %1 has no settings.</source>
+          <target>Atburður línu %1 hefur engar stillingar.</target>
+          <note from="Developer" annotates="general" priority="2">%1 = code|is-IS=Atburður línu %1 hefur engar stillingar.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Event Msg Handler ori - NamedType NoSettingsErr</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 934347891 - NamedType 704061912" size-unit="char" translate="yes" xml:space="preserve">
+          <source>The settings of the line are not complete, so there is no sample record.</source>
+          <target>Stillingar línunnar eru ekki fullgerðar svo engin sýnifærsla er til.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Stillingar línunnar eru ekki fullgerðar svo engin sýnifærsla er til.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Event Msg Handler ori - NamedType NoSetupLbl</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 934347891 - NamedType 4131342460" size-unit="char" translate="yes" xml:space="preserve">
+          <source>You do not have permission to read the table %1.</source>
+          <target>Þú hefur ekki heimild til að lesa töfluna %1.</target>
+          <note from="Developer" annotates="general" priority="2">%1 = table caption|is-IS=Þú hefur ekki heimild til að lesa töfluna %1.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Event Msg Handler ori - NamedType NoTableReadErr</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 934347891 - NamedType 911648352" size-unit="char" translate="yes" xml:space="preserve">
+          <source>The property %1 must be true or false.</source>
+          <target>Eiginleikinn %1 þarf að vera true eða false.</target>
+          <note from="Developer" annotates="general" priority="2">%1 = name|is-IS=Eiginleikinn %1 þarf að vera true eða false.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Event Msg Handler ori - NamedType NotBooleanErr</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 934347891 - NamedType 3337594661" size-unit="char" translate="yes" xml:space="preserve">
+          <source>The value %1 of %2 is not allowed. Allowed: %3.</source>
+          <target>Gildið %1 í %2 er ekki leyft. Leyfð gildi: %3.</target>
+          <note from="Developer" annotates="general" priority="2">%1 = value, %2 = property, %3 = allowed values|is-IS=Gildið %1 í %2 er ekki leyft. Leyfð gildi: %3.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Event Msg Handler ori - NamedType NotChoiceErr</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 934347891 - NamedType 1814099563" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Line %1 cannot be turned on yet. Correct the problem with Orchestrator.EventSetup.Set first.</source>
+          <target>Ekki er enn hægt að virkja línu %1. Lagaðu vandamálið fyrst með Orchestrator.EventSetup.Set.</target>
+          <note from="Developer" annotates="general" priority="2">%1 = code|is-IS=Ekki er enn hægt að virkja línu %1. Lagaðu vandamálið fyrst með Orchestrator.EventSetup.Set.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Event Msg Handler ori - NamedType NotEnableNextLbl</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 934347891 - NamedType 3373200382" size-unit="char" translate="yes" xml:space="preserve">
+          <source>The property %1 must be a JSON list of objects.</source>
+          <target>Eiginleikinn %1 þarf að vera JSON-listi af hlutum.</target>
+          <note from="Developer" annotates="general" priority="2">%1 = name|is-IS=Eiginleikinn %1 þarf að vera JSON-listi af hlutum.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Event Msg Handler ori - NamedType NotListErr</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 934347891 - NamedType 616436581" size-unit="char" translate="yes" xml:space="preserve">
+          <source>The property %1 must be a whole number from %2 to %3.</source>
+          <target>Eiginleikinn %1 þarf að vera heil tala frá %2 til %3.</target>
+          <note from="Developer" annotates="general" priority="2">%1 = name, %2 = minimum, %3 = maximum|is-IS=Eiginleikinn %1 þarf að vera heil tala frá %2 til %3.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Event Msg Handler ori - NamedType NotNumberErr</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 934347891 - NamedType 1264649167" size-unit="char" translate="yes" xml:space="preserve">
+          <source>The property %1 must be a JSON object.</source>
+          <target>Eiginleikinn %1 þarf að vera JSON-hlutur.</target>
+          <note from="Developer" annotates="general" priority="2">%1 = name|is-IS=Eiginleikinn %1 þarf að vera JSON-hlutur.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Event Msg Handler ori - NamedType NotObjectErr</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 934347891 - NamedType 2541541399" size-unit="char" translate="yes" xml:space="preserve">
+          <source>The property %1 must be a text of at most %2 characters.</source>
+          <target>Eiginleikinn %1 þarf að vera texti, mest %2 stafir.</target>
+          <note from="Developer" annotates="general" priority="2">%1 = name, %2 = length|is-IS=Eiginleikinn %1 þarf að vera texti, mest %2 stafir.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Event Msg Handler ori - NamedType NotTextErr</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 934347891 - NamedType 2748967377" size-unit="char" translate="yes" xml:space="preserve">
+          <source>A preview of a webhook needs the webhook in data.webhook, with source, type, headers and body.</source>
+          <target>Forskoðun vefkróks þarf vefkrókinn í data.webhook, með source, type, headers og body.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Forskoðun vefkróks þarf vefkrókinn í data.webhook, með source, type, headers og body.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Event Msg Handler ori - NamedType NoWebhookErr</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 934347891 - NamedType 269906533" size-unit="char" translate="yes" xml:space="preserve">
+          <source>The webhook does not match the settings of the line, so there is no request to show.</source>
+          <target>Vefkrókurinn passar ekki við stillingar línunnar svo ekkert kall er til að sýna.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Vefkrókurinn passar ekki við stillingar línunnar svo ekkert kall er til að sýna.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Event Msg Handler ori - NamedType NoWebhookMatchLbl</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 934347891 - NamedType 2918687691" size-unit="char" translate="yes" xml:space="preserve">
+          <source>You do not have permission to set up playbook events.</source>
+          <target>Þú hefur ekki heimild til að setja upp keðjuatburði.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Þú hefur ekki heimild til að setja upp keðjuatburði.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Event Msg Handler ori - NamedType NoWriteErr</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 934347891 - NamedType 2912406318" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Unknown property %1.</source>
+          <target>Óþekktur eiginleiki %1.</target>
+          <note from="Developer" annotates="general" priority="2">%1 = name|is-IS=Óþekktur eiginleiki %1.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Event Msg Handler ori - NamedType UnknownKeyErr</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 555572477 - Method 4077369804 - NamedType 3569966352" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Show what a playbook event line would send, without starting anything.</source>
+          <target>Sýna hvað atburðalína keðju myndi senda, án þess að ræsa neitt.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Sýna hvað atburðalína keðju myndi senda, án þess að ræsa neitt.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Event Preview Msg ori - Method GetDescription - NamedType DescriptionLbl</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 555572477 - Method 1027590672 - NamedType 1290244428" size-unit="char" translate="yes" xml:space="preserve">
+          <source>preview event, test event line, how many records match, how often would it run</source>
+          <target>forskoða atburð, prófa atburðalínu, hve margar færslur passa, hve oft hefði hún keyrt</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=forskoða atburð, prófa atburðalínu, hve margar færslur passa, hve oft hefði hún keyrt</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Event Preview Msg ori - Method GetKeywords - NamedType KeywordsLbl</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 555572477 - Method 79446908 - NamedType 895773054" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Show the request a playbook event line would send for one record, how many records match and how often it would have run. Reads only; starts no playbook.</source>
+          <target>Sýna kallið sem atburðalína myndi senda fyrir eina færslu, hve margar færslur passa og hve oft hún hefði keyrt. Les aðeins og ræsir enga keðju.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Sýna kallið sem atburðalína myndi senda fyrir eina færslu, hve margar færslur passa og hve oft hún hefði keyrt. Les aðeins og ræsir enga keðju.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Event Preview Msg ori - Method GetSelectionDescription - NamedType SelectionLbl</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 86326348 - Method 4077369804 - NamedType 3569966352" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Read the playbook event lines.</source>
+          <target>Lesa atburðalínur keðja.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Lesa atburðalínur keðja.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Event Setup Get Msg ori - Method GetDescription - NamedType DescriptionLbl</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 86326348 - Method 1027590672 - NamedType 1290244428" size-unit="char" translate="yes" xml:space="preserve">
+          <source>event setup, event line, read playbook event, why does the playbook not start</source>
+          <target>uppsetning atburða, atburðalína, lesa keðjuatburð, af hverju ræsist keðjan ekki</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=uppsetning atburða, atburðalína, lesa keðjuatburð, af hverju ræsist keðjan ekki</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Event Setup Get Msg ori - Method GetKeywords - NamedType KeywordsLbl</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 86326348 - Method 79446908 - NamedType 895773054" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Read playbook event lines with their filter, settings, parameters and what stops a line from being turned on. Reads only.</source>
+          <target>Lesa atburðalínur keðja með síu, stillingum, færibreytum og því sem hindrar virkjun. Les aðeins.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Lesa atburðalínur keðja með síu, stillingum, færibreytum og því sem hindrar virkjun. Les aðeins.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Event Setup Get Msg ori - Method GetSelectionDescription - NamedType SelectionLbl</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 2611864 - Method 4077369804 - NamedType 3569966352" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Create or change a playbook event line. It cannot turn the line on.</source>
+          <target>Stofna eða breyta atburðalínu keðju. Getur ekki virkjað línuna.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Stofna eða breyta atburðalínu keðju. Getur ekki virkjað línuna.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Event Setup Set Msg ori - Method GetDescription - NamedType DescriptionLbl</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 2611864 - Method 1027590672 - NamedType 1290244428" size-unit="char" translate="yes" xml:space="preserve">
+          <source>set up event, create event line, run playbook when posted, turn off event, send when shipped</source>
+          <target>setja upp atburð, stofna atburðalínu, keyra keðju við bókun, slökkva á atburði, senda við afhendingu</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=setja upp atburð, stofna atburðalínu, keyra keðju við bókun, slökkva á atburði, senda við afhendingu</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Event Setup Set Msg ori - Method GetKeywords - NamedType KeywordsLbl</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 2611864 - Method 79446908 - NamedType 895773054" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Create or change a playbook event line, or turn it off. Writes setup. It never turns a line on and never deletes one: a person turns it on.</source>
+          <target>Stofna eða breyta atburðalínu keðju eða slökkva á henni. Skrifar uppsetningu. Virkjar aldrei og eyðir aldrei línu: notandi virkjar hana.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Stofna eða breyta atburðalínu keðju eða slökkva á henni. Skrifar uppsetningu. Virkjar aldrei og eyðir aldrei línu: notandi virkjar hana.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Event Setup Set Msg ori - Method GetSelectionDescription - NamedType SelectionLbl</note>
+        </trans-unit>
         <trans-unit id="Codeunit 1345234677 - Method 4077369804 - NamedType 3569966352" size-unit="char" translate="yes" xml:space="preserve">
           <source>AI-friendly overview of all Job Queue + Playbook Workflow message types with setup guide via Data.Records.Set/Get.</source>
           <target>Yfirlit fyrir gervigreind yfir allar vinnsluraða- og keðjuvinnsluskilaboðategundir með uppsetningarleiðbeiningum um Data.Records.Set/Get.</target>

@@ -233,6 +233,80 @@ codeunit 10035528 "Playbook Event Values ori"
         exit('');
     end;
 
+    /// <summary>The values of the record, built by the same procedures as a real run.</summary>
+    procedure ValuesOfRecord(EventType: Enum "Bifrost Event Type ori"; MainRecord: RecordRef) Values: JsonObject
+    var
+        SalesInvoiceHeader: Record "Sales Invoice Header";
+        SalesCrMemoHeader: Record "Sales Cr.Memo Header";
+        SalesShipmentHeader: Record "Sales Shipment Header";
+        ReturnReceiptHeader: Record "Return Receipt Header";
+        PurchInvHeader: Record "Purch. Inv. Header";
+        PurchCrMemoHdr: Record "Purch. Cr. Memo Hdr.";
+        PurchRcptHeader: Record "Purch. Rcpt. Header";
+        ReturnShipmentHeader: Record "Return Shipment Header";
+        SalesHeader: Record "Sales Header";
+        PurchaseHeader: Record "Purchase Header";
+        ApprovalEntry: Record "Approval Entry";
+    begin
+        case EventType of
+            EventType::SalesInvoicePosted:
+                begin
+                    MainRecord.SetTable(SalesInvoiceHeader);
+                    exit(SalesInvoice(SalesInvoiceHeader));
+                end;
+            EventType::SalesCreditMemoPosted:
+                begin
+                    MainRecord.SetTable(SalesCrMemoHeader);
+                    exit(SalesCreditMemo(SalesCrMemoHeader));
+                end;
+            EventType::SalesShipmentPosted:
+                begin
+                    MainRecord.SetTable(SalesShipmentHeader);
+                    exit(SalesShipment(SalesShipmentHeader));
+                end;
+            EventType::SalesReturnReceiptPosted:
+                begin
+                    MainRecord.SetTable(ReturnReceiptHeader);
+                    exit(ReturnReceipt(ReturnReceiptHeader));
+                end;
+            EventType::PurchaseInvoicePosted:
+                begin
+                    MainRecord.SetTable(PurchInvHeader);
+                    exit(PurchaseInvoice(PurchInvHeader));
+                end;
+            EventType::PurchaseCreditMemoPosted:
+                begin
+                    MainRecord.SetTable(PurchCrMemoHdr);
+                    exit(PurchaseCreditMemo(PurchCrMemoHdr));
+                end;
+            EventType::PurchaseReceiptPosted:
+                begin
+                    MainRecord.SetTable(PurchRcptHeader);
+                    exit(PurchaseReceipt(PurchRcptHeader));
+                end;
+            EventType::PurchaseReturnShipmentPosted:
+                begin
+                    MainRecord.SetTable(ReturnShipmentHeader);
+                    exit(ReturnShipment(ReturnShipmentHeader));
+                end;
+            EventType::SalesDocumentReleased, EventType::SalesDocumentReopened:
+                begin
+                    MainRecord.SetTable(SalesHeader);
+                    exit(SalesDocument(SalesHeader));
+                end;
+            EventType::PurchaseDocumentReleased, EventType::PurchaseDocumentReopened:
+                begin
+                    MainRecord.SetTable(PurchaseHeader);
+                    exit(PurchaseDocument(PurchaseHeader));
+                end;
+            EventType::ApprovalRequested, EventType::ApprovalApproved, EventType::ApprovalRejected:
+                begin
+                    MainRecord.SetTable(ApprovalEntry);
+                    exit(Approval(EventType, ApprovalEntry));
+                end;
+        end;
+    end;
+
     /// <summary>The newest record of the event's kind that the user can read. Writes nothing.</summary>
     procedure GetSample(EventType: Enum "Bifrost Event Type ori"; var MainRecord: RecordRef; var Values: JsonObject): Boolean
     var

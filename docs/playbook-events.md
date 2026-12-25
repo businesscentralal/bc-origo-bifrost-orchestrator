@@ -4,13 +4,25 @@ A line on the page **Bifrost Playbook Events** starts a playbook when an event h
 
 ## Setting up
 - A line has an event, a playbook, an optional table filter, parameters, Run (in the background or at once; the events Before Release and Before Posting only at once) and a delay in seconds (0 by default).
-- The line is checked when it is turned on: the app of the event is installed, the playbook exists, the filter and parameters are valid. A changed line is turned off.
+- The line is checked when it is turned on: the app of the event is installed, the playbook exists, the filter and parameters are valid. A changed line is turned off, also when only the settings of another app's event change through `Orchestrator.EventSetup.Set`.
 - The settings of an event that has its own setup are checked too. When the event on a line is changed, its old settings are deleted when the line is saved.
 - The filter is checked with the values passed at the moment of the event. Calculated fields cannot be used.
 - Parameters have a type (text, number, true/false or from the event). `order.no` makes a nested name. From the event: `@data.tableName`, `@data.systemId`, `@data.primaryKey` or a value the event declares. A reference with no value gives null. Do not enter secrets.
 - A line that runs at once is refused when its playbook has no active step, or has a step that tries again later.
 - *If the Check Cannot Run* (Stop or Continue) is used only by lines that run at once. It is Stop on a new line, and changing Event or Run sets it back to Stop.
 - *Send Only the Parameters* makes the parameters the whole request, for a playbook with its own request format.
+
+## Setting up through messages
+An agent can do everything except turn a line on. The types are chargeable, one unit per call.
+
+| Type | Effect | What it does |
+|---|---|---|
+| `Orchestrator.Event.List` | read | Every installed event with group, values, table and run modes. |
+| `Orchestrator.EventSetup.Get` | read | Lines with settings and parameters, and `readyToEnable` / `problem`. |
+| `Orchestrator.EventSetup.Set` | write | Creates, changes or turns off a line with the checks of the pages. `enabled: true` is refused. There is no delete. A refused call saves nothing. |
+| `Orchestrator.Event.Preview` | read | One matching record and its request, built by the code of a real run; the number of matching records; history; actual runs. Starts nothing. |
+
+`Get` and `Preview` need the read rights of the event setup, `Preview` also of the table of the event, and `Set` needs `BIFROST EventAdm ori`. History (default 7 days) counts records created in the period that match now: posted documents, inserted records and approval requests. For other events it answers not available with the reason, never 0. A preview of a Document Sent line without a document covers every document in the list: it counts all of them, takes one of the newest as the sample and needs the read rights of all their tables. A preview of Before Posting leaves out quotes and blanket orders, which are never posted. A webhook preview takes the webhook in `data.webhook`. An event of another app (group `other`) gives its own sample and values, or no sample; its history is never available, and its `settings` are the ones that app defines and checks. `Help.Orchestrator.Get` has one example for each group.
 
 ## Document Sent
 - Set *Electronic Document* on a Document Sending Profile to **Bifröst Playbook**. BC's own electronic sending is off for that profile; its printer, e-mail and disk choices still work.
