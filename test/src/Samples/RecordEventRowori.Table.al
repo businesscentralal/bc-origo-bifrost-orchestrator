@@ -43,6 +43,10 @@ table 96406 "Record Event Row ori"
         {
             Caption = 'Picture', Locked = true;
         }
+        field(8; "Posting Date"; Date)
+        {
+            Caption = 'Posting Date', Locked = true;
+        }
     }
 
     keys

@@ -158,6 +158,18 @@ codeunit 10035492 "Table Data Restriction ori"
             Error(ErrorInfo.Create(StrSubstNo(FieldRestrictedErr, RecRef.Field(FieldNo).Name())));
     end;
 
+    /// <summary>
+    /// Refuses a field that the current user may not write under Foundation's full field policy, which includes the user's own
+    /// rows in Bifrost Field Access. The row writer refuses those only when a cell holds a value (#480).
+    /// </summary>
+    internal procedure AssertNoUserWriteRestriction(TableNo: Integer; FieldNo: Integer; FieldName: Text)
+    var
+        TempArgument: Record "Message Argument ori" temporary;
+    begin
+        if TempArgument.IsFieldWriteRestricted(TableNo, FieldNo) then
+            Error(ErrorInfo.Create(StrSubstNo(FieldRestrictedErr, FieldName)));
+    end;
+
     /// <summary>Checks every mapped JSON key before deserialization, including blank option values.</summary>
     internal procedure AssertFieldsWritable(RecRef: RecordRef; Fields: JsonObject)
     var
