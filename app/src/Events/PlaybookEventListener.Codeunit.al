@@ -35,19 +35,24 @@ codeunit 10035503 "Playbook Event Listener ori"
         NotCompletedErr: Label 'The run of the playbook %1 did not finish. Its status is %2.', Comment = '%1 = playbook code, %2 = status|is-IS=Keyrslu keðjunnar %1 lauk ekki. Staða hennar er %2.';
         NoResultErr: Label 'The playbook %1 gave no result.', Comment = '%1 = playbook code|is-IS=Keðjan %1 gaf enga niðurstöðu.';
         ProbeReachedTok: Label 'ORI-ORC-EVT-PROBE', Locked = true;
+        RanLbl: Label '%1: the playbook %2 has run.', Comment = '%1 = line code, %2 = playbook code|is-IS=%1: keðjan %2 hefur keyrt.';
+        QueuedLbl: Label '%1: the playbook %2 is queued and runs in the background.', Comment = '%1 = line code, %2 = playbook code|is-IS=%1: keðjan %2 er komin í biðröð og keyrir í bakgrunni.';
 
     [EventSubscriber(ObjectType::Codeunit, Codeunit::"Bifrost Events ori", OnBifrostEvent, '', false, false)]
     local procedure OnBifrostEvent(EventType: Enum "Bifrost Event Type ori"; MainRecord: RecordRef; Values: JsonObject; var Handled: Boolean)
     var
         Line: Record "Playbook Event ori";
         TempLine: Record "Playbook Event ori" temporary;
+        DocSending: Codeunit "Playbook Doc Sending ori";
         SyncLines: List of [Code[20]];
         AsyncLines: List of [Code[20]];
         LimitLines: List of [Code[20]];
         Requests: Dictionary of [Code[20], Text];
+        QueuedInstead: List of [Code[20]];
         Envelopes: Dictionary of [Code[20], Text];
         StopTexts: Dictionary of [Code[20], Text];
         SyncErrors: Dictionary of [Code[20], Text];
+        Collect: Boolean;
         LineCode: Code[20];
     begin
         if IsPostingPreview() then
@@ -62,11 +67,14 @@ codeunit 10035503 "Playbook Event Listener ori"
             TempLine.Insert(false);
         until Line.Next() = 0;
 
+        // A send gathers the results of all documents and lines in one notification.
+        Collect := (EventType = EventType::"Document Sent ori") and DocSending.IsCollecting();
+
         // Everything that only reads is done for all lines before anything is written or run.
         if TempLine.FindSet() then
             repeat
                 if TempLine."Run Mode" = TempLine."Run Mode"::Sync then
-                    PrepareSync(TempLine, MainRecord, Values, SyncLines, AsyncLines, LimitLines, Requests, Envelopes, StopTexts, SyncErrors)
+                    PrepareSync(TempLine, MainRecord, Values, SyncLines, AsyncLines, LimitLines, QueuedInstead, Requests, Envelopes, StopTexts, SyncErrors)
                 else
                     PrepareAsync(TempLine, MainRecord, Values, AsyncLines, LimitLines, Requests, Envelopes);
             until TempLine.Next() = 0;
@@ -82,12 +90,18 @@ codeunit 10035503 "Playbook Event Listener ori"
             TempLine.Get(LineCode);
             TurnOff(TempLine);
         end;
+        if Collect then
+            CollectResults(TempLine, SyncLines, SyncErrors);
         foreach LineCode in AsyncLines do begin
             TempLine.Get(LineCode);
-            if Queue(TempLine, MainRecord, Requests.Get(LineCode), Envelopes.Get(LineCode)) then
+            if Queue(TempLine, MainRecord, Requests.Get(LineCode), Envelopes.Get(LineCode)) then begin
                 Handled := true;
+                if Collect and QueuedInstead.Contains(LineCode) then
+                    DocSending.AddResult(StrSubstNo(QueuedLbl, LineCode, TempLine."Playbook Code"));
+            end;
         end;
-        NotifyErrors(TempLine, SyncErrors);
+        if not Collect then
+            NotifyErrors(TempLine, SyncErrors);
     end;
 
     /// <summary>A preview runs codeunit 19 itself, so a user who may not execute it is not in one; the event must not stop that user.</summary>
@@ -149,7 +163,7 @@ codeunit 10035503 "Playbook Event Listener ori"
     /// A line that runs at once and matches must end in an answer (issue #462). The match is asked first, so that a line that
     /// is not for this record never stops the user, whatever is wrong with its playbook.
     /// </summary>
-    local procedure PrepareSync(Line: Record "Playbook Event ori"; MainRecord: RecordRef; Values: JsonObject; var SyncLines: List of [Code[20]]; var AsyncLines: List of [Code[20]]; var LimitLines: List of [Code[20]]; var Requests: Dictionary of [Code[20], Text]; var Envelopes: Dictionary of [Code[20], Text]; var StopTexts: Dictionary of [Code[20], Text]; var SyncErrors: Dictionary of [Code[20], Text])
+    local procedure PrepareSync(Line: Record "Playbook Event ori"; MainRecord: RecordRef; Values: JsonObject; var SyncLines: List of [Code[20]]; var AsyncLines: List of [Code[20]]; var LimitLines: List of [Code[20]]; var QueuedInstead: List of [Code[20]]; var Requests: Dictionary of [Code[20], Text]; var Envelopes: Dictionary of [Code[20], Text]; var StopTexts: Dictionary of [Code[20], Text]; var SyncErrors: Dictionary of [Code[20], Text])
     var
         Check: Codeunit "Playbook Event Check ori";
         Request: Text;
@@ -207,6 +221,7 @@ codeunit 10035503 "Playbook Event Listener ori"
                 exit;
             end;
             Skip(Line, 'cannot run at once, queued instead');
+            QueuedInstead.Add(Line.Code);
             Requests.Add(Line.Code, Request);
             Envelopes.Add(Line.Code, Envelope);
             AsyncLines.Add(Line.Code);
@@ -598,6 +613,21 @@ codeunit 10035503 "Playbook Event Listener ori"
             exit;
         ErrorNotification.Message := JoinTexts(TempLine, SyncErrors, ' ');
         ErrorNotification.Send();
+    end;
+
+    /// <summary>The results of a sent document, for its one notification per send. No line has stopped, so a line without an error is completed.</summary>
+    local procedure CollectResults(var TempLine: Record "Playbook Event ori" temporary; SyncLines: List of [Code[20]]; SyncErrors: Dictionary of [Code[20], Text])
+    var
+        DocSending: Codeunit "Playbook Doc Sending ori";
+    begin
+        if TempLine.FindSet() then
+            repeat
+                if SyncErrors.ContainsKey(TempLine.Code) then
+                    DocSending.AddResult(SyncErrors.Get(TempLine.Code))
+                else
+                    if SyncLines.Contains(TempLine.Code) then
+                        DocSending.AddResult(StrSubstNo(RanLbl, TempLine.Code, TempLine."Playbook Code"));
+            until TempLine.Next() = 0;
     end;
 
     /// <summary>Writes to telemetry why a line, or a part of its request, was left out.</summary>

@@ -12,6 +12,17 @@ A line on the page **Bifrost Playbook Events** starts a playbook when an event h
 - *If the Check Cannot Run* (Stop or Continue) is used only by lines that run at once. It is Stop on a new line, and changing Event or Run sets it back to Stop.
 - *Send Only the Parameters* makes the parameters the whole request, for a playbook with its own request format.
 
+## Document Sent
+- Set *Electronic Document* on a Document Sending Profile to **Bifröst Playbook**. BC's own electronic sending is off for that profile; its printer, e-mail and disk choices still work.
+- On a line with the event *Document Sent*, the **Setup** action chooses the sending profile and, optionally, the document (sales quote, order confirmation, posted sales invoice, credit memo or shipment, purchase order). An empty document means every document in that list through the profile; such a line cannot have a table filter. A line without a sending profile, or with a deleted one, cannot be turned on. A change turns the line off.
+- A profile with this choice and no line that could run is refused when used: before posting in Post and Send, before sending in Send, and by the send message types with `PreconditionFailed`. A profile edited in the sending dialog gets the code *Custom* and is refused.
+- A line for another document or sending profile is left out before its table filter is used, so it never stops the send.
+- Every document gives one event, after BC has sent the other channels. If no line starts for a document (another document type, or a filter that does not match), a notification names it. A document that the **Setup** action does not offer, such as a purchase quote, gives no event, and the notification says that no playbook was started.
+- One notification per send gathers the results of the runs at once: completed, no answer on a line with *Continue*, or moved to the background.
+- A line that runs at once and stops (see *Lines that run at once*) gives the user an error instead, and an API send answers with that error. No notification is sent, and no playbook is started for the remaining documents of the same send. What the other choices of the profile already sent stays sent.
+- The document is not changed by a failed run or a stop: a posted document stays posted, and it can be sent again. When no line stops, an API send answers success, which only means that the document was handed to the profile.
+- The request data holds `documentType` (`SalesQuote`, `SalesOrder`, `SalesInvoice`, `SalesCreditMemo`, `SalesShipment`, `PurchaseOrder`), `documentNo`, `sendingProfile` and `customerNo` or `vendorNo`.
+
 ## What happens
 - **A line that runs in the background never stops a posting.** A fault in filter, match, request, parameters, playbook or permissions is written to telemetry and the other lines go on. The one exception is a database error while the job queue entry or the stored request is being written: those writes are in the caller's transaction, and Business Central cannot roll back only a part of it.
 - A rollback leaves no job queue entry and no stored request.
