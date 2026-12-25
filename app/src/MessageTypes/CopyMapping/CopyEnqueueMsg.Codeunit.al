@@ -90,9 +90,17 @@ codeunit 10035486 "Copy Enqueue Msg ori" implements "Msg Interface ori", "Msg Di
         PreconditionFailedLbl: Label 'Blocked / VersionChanged / OpenTransaction / NoFieldRules / Policy / ClassificationDowngrade: nothing was enqueued.', Comment = 'is-IS=Blocked / VersionChanged / OpenTransaction / NoFieldRules / Policy / ClassificationDowngrade: ekkert var sett í verkröð.';
         PreconditionFailedCauseLbl: Label 'The mapping is Blocked, changed after Preview, has no rules, is refused by permissions or protection, copies a sensitive field into an open field, or the call is inside an open transaction (Omit Commit).', Comment = 'is-IS=Vörpunin er lokuð, breyttist eftir Preview, hefur engar reglur, heimildir eða vernd hafna henni, hún afritar viðkvæman reit í opinn reit, eða kallið er innan opinnar færslu (Omit Commit).';
         PreconditionFailedFixLbl: Label 'Preview again and send the new version and expectedCount, or call without Omit Commit.', Comment = 'is-IS=Forskoðaðu aftur og sendu nýju útgáfuna og expectedCount, eða kallaðu án Omit Commit.';
+        AtomicErrorLbl: Label 'atomic: must be a boolean; nothing was enqueued.', Locked = true;
+        AtomicCauseLbl: Label 'atomic was sent with a value other than true or false, for example a text or null.', Locked = true;
+        AtomicFixLbl: Label 'Send true or false for atomic, or omit it to use the mapping.', Locked = true;
+        AtomicLimitErrorLbl: Label 'AtomicLimit: the filtered source exceeds Atomic Max Rows; nothing was enqueued.', Locked = true;
+        AtomicLimitCauseLbl: Label 'The job would be atomic and the filtered source has more rows than Atomic Max Rows in Scheduler Setup.', Locked = true;
+        AtomicLimitFixLbl: Label 'Narrow the source filter, Preview again and send the new version and expectedCount. Or send atomic:false to commit per batch, only for a table mapping. A Data Exchange copy cannot opt out: split the import or contact the administrator.', Locked = true;
     begin
         Parts.AddContractError(Errors, "Bifrost Error Code ori"::RecordNotFound, 'The copy mapping or run was not found.', 'The mapping does not exist or belongs to another user.', 'Send the code of a mapping you saved yourself.');
         Parts.AddContractError(Errors, "Bifrost Error Code ori"::PreconditionFailed, PreconditionFailedLbl, PreconditionFailedCauseLbl, PreconditionFailedFixLbl);
+        Parts.AddContractError(Errors, "Bifrost Error Code ori"::InvalidParameter, AtomicErrorLbl, AtomicCauseLbl, AtomicFixLbl);
+        Parts.AddContractError(Errors, "Bifrost Error Code ori"::PreconditionFailed, AtomicLimitErrorLbl, AtomicLimitCauseLbl, AtomicLimitFixLbl);
         exit(true);
     end;
 

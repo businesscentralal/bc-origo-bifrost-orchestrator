@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased — #482 (errors chapter of the Copy message types)
+- The help of `Orchestrator.CopyMapping.Run`, `.Enqueue` and `.Preview` now names the refusals of `atomic` (not a boolean) and `AtomicLimit` (more source rows than Atomic Max Rows), and for Run and Preview also `onError:SkipRow` in an atomic operation, each with its cause and next step.
+- The next step for `AtomicLimit` says when `atomic:false` is not possible: a mapping that deletes its source, a Commit After Step group and a Data Exchange source.
+- Help text only: no runtime change and no new objects.
 ## Unreleased — #463 (check a document before release or posting)
 - Four new playbook events: **Sales Document: Before Release**, **Sales Document: Before Posting**, **Purchase Document: Before Release** and **Purchase Document: Before Posting** (values 10035105 to 10035108 of `Bifrost Event Type ori`). A **Stop with error** step stops the release or the posting; the document is unchanged and no number is used. The table filter of the line chooses the document types.
 - These events always run at once, never in the background. When the playbook cannot give an answer, the line decides (#462). Posting an Open document gives Before Posting only, and a posting preview gives none.
