@@ -1,27 +1,33 @@
 namespace Origo.Bifrost.Orchestrator.Test;
 
+using Microsoft.Finance.Currency;
 using Microsoft.Finance.GeneralLedger.Journal;
 using Microsoft.Finance.GeneralLedger.Ledger;
-using Microsoft.Finance.Currency;
 using Microsoft.Finance.GeneralLedger.Preview;
+using Microsoft.Finance.VAT.Ledger;
 using Microsoft.Foundation.NoSeries;
 using Microsoft.Foundation.Reporting;
+using Microsoft.Inventory.Costing;
 using Microsoft.Inventory.Item;
 using Microsoft.Inventory.Item.Catalog;
+using Microsoft.Inventory.Ledger;
 using Microsoft.Purchases.Document;
 using Microsoft.Purchases.History;
+using Microsoft.Purchases.Payables;
 using Microsoft.Purchases.Posting;
 using Microsoft.Purchases.Setup;
+using Microsoft.Purchases.Vendor;
 using Microsoft.Sales.Customer;
 using Microsoft.Sales.Document;
 using Microsoft.Sales.History;
 using Microsoft.Sales.Posting;
+using Microsoft.Sales.Receivables;
 using Microsoft.Sales.Setup;
 using Microsoft.Utilities;
-using Microsoft.Sales.Receivables;
 using Origo.Bifrost;
 using Origo.Bifrost.Orchestrator;
 using System.Automation;
+using System.Security.AccessControl;
 using System.Security.User;
 using System.TestLibraries.Utilities;
 using System.TestTools.TestRunner;
@@ -37,6 +43,7 @@ codeunit 96414 "Enqueue Playbook Tests" implements "Bifrost Event ori", "Bifrost
 
     var
         Playbook430: Record "Playbook ori";
+        SalesLine436: Record "Sales Line";
         Assert: Codeunit Assert;
         Watcher: Codeunit "Enqueue Playbook Tests";
         CopyLib: Codeunit "Data Copy Tests ori";
@@ -44,8 +51,10 @@ codeunit 96414 "Enqueue Playbook Tests" implements "Bifrost Event ori", "Bifrost
         Lib: Codeunit "Playbook Test Library ori";
         Fixture: Codeunit "Condition Response Msg ori";
         QueueLibrary: Codeunit "Library Orchestrator";
-        TaskStub: Codeunit "Can Create Task Stub ori";
         LibrarySales: Codeunit "Library - Sales";
+        LibraryPurchase: Codeunit "Library - Purchase";
+        LibraryInventory: Codeunit "Library - Inventory";
+        TaskStub: Codeunit "Can Create Task Stub ori";
         PostAndSendProfile: Code[20];
         MockBound: Boolean;
         NotificationText: Text;
@@ -57,6 +66,7 @@ codeunit 96414 "Enqueue Playbook Tests" implements "Bifrost Event ori", "Bifrost
         NoGui: Boolean;
         InPreview: Boolean;
         RefuseEnqueue: Boolean;
+        FailRelease: Boolean;
         RefuseModify: Boolean;
         LastSkipInstance: Text;
         CancelRuns: Boolean;
@@ -83,6 +93,17 @@ codeunit 96414 "Enqueue Playbook Tests" implements "Bifrost Event ori", "Bifrost
         OtherAnswerTok: Label '{"status":"Success"}', Locked = true;
         ErrorAnswerTok: Label '{"status":"Error","error":"Provider down","delivery":{"state":"delivered"}}', Locked = true;
         RaiseTok: Label 'RAISE', Locked = true;
+        Approver1Tok: Label 'APPR436A', Locked = true;
+        Approver2Tok: Label 'APPR436B', Locked = true;
+        GLTok: Label 'G%1:%2:%3;', Locked = true;
+        VATTok: Label 'V%1:%2:%3;', Locked = true;
+        CustTok: Label 'C%1:%2:%3;', Locked = true;
+        DetCustTok: Label 'DC%1:%2:%3:%4:%5;', Locked = true;
+        VendTok: Label 'S%1:%2:%3;', Locked = true;
+        DetVendTok: Label 'DV%1:%2:%3:%4:%5;', Locked = true;
+        ValueTok: Label 'W%1:%2:%3:%4:%5;', Locked = true;
+        ItemTok: Label 'I%1:%2:%3:%4;', Locked = true;
+        PostedItemTok: Label 'ITEM', Locked = true;
         BlockedViewTok: Label 'WHERE(Blocked=CONST(true))', Locked = true;
         PaidViewTok: Label 'WHERE("Customer No."=CONST(%1),"Document Type"=CONST(Invoice),Open=CONST(false))', Locked = true;
         CrashErr: Label 'The session ends here', Locked = true;
@@ -2950,7 +2971,6 @@ codeunit 96414 "Enqueue Playbook Tests" implements "Bifrost Event ori", "Bifrost
         CustLedgerEntry: Record "Cust. Ledger Entry";
         InvoiceEntry: Record "Cust. Ledger Entry";
         RecordEventSetup: Record "Record Event Setup ori";
-        LibrarySales: Codeunit "Library - Sales";
         LibraryERM: Codeunit "Library - ERM";
         CustomerNo: Code[20];
         InvoiceNo: Code[20];
@@ -2999,7 +3019,6 @@ codeunit 96414 "Enqueue Playbook Tests" implements "Bifrost Event ori", "Bifrost
         JobQueueEntry: Record "Job Queue Entry";
         Line: Record "Playbook Event ori";
         Raiser: Codeunit "Enqueue Playbook Tests";
-        LibrarySales: Codeunit "Library - Sales";
         CustomerNo: Code[20];
         Baseline: Integer;
     begin
@@ -3044,7 +3063,6 @@ codeunit 96414 "Enqueue Playbook Tests" implements "Bifrost Event ori", "Bifrost
     var
         Row: Record "Record Event Row ori";
         GLEntry: Record "G/L Entry";
-        LibrarySales: Codeunit "Library - Sales";
         LowerPermissions: Codeunit "Library - Lower Permissions";
         CustomerNo: Code[20];
         DocumentNo: Code[20];
@@ -3548,7 +3566,6 @@ codeunit 96414 "Enqueue Playbook Tests" implements "Bifrost Event ori", "Bifrost
         GLEntry: Record "G/L Entry";
         SalesHeader: Record "Sales Header";
         SalesLine: Record "Sales Line";
-        LibrarySales: Codeunit "Library - Sales";
         LibraryERM: Codeunit "Library - ERM";
         InvoiceNo: Code[20];
         PaymentNo: Code[20];
@@ -4713,7 +4730,7 @@ codeunit 96414 "Enqueue Playbook Tests" implements "Bifrost Event ori", "Bifrost
         Watcher.SetPostAndSendProfile('');
         Assert.IsTrue(GetLastErrorText().Contains('EVTDS1'), 'The error names the line: ' + GetLastErrorText());
         Invoice.SetRange("Sell-to Customer No.", CustomerNo);
-        Assert.IsTrue(Invoice.FindFirst(), 'posted');
+        Assert.IsFalse(Invoice.IsEmpty(), 'posted');
         Assert.AreEqual(1, CountRuns('EVTDS1'), 'one failed run');
     end;
 
@@ -5298,6 +5315,816 @@ codeunit 96414 "Enqueue Playbook Tests" implements "Bifrost Event ori", "Bifrost
     begin
         Instance.SetRange("Event Setup Code", LineCode);
         exit(Instance.Count());
+    end;
+
+    // ----- Standard Business Central events (#436). One line per event, the line code tells which. -----
+
+    [Test]
+    procedure BCEventsAC1_SalesPostingReportsEachDocumentOnceAndNoRelease()
+    var
+        Customer: Record Customer;
+        SalesHeader: Record "Sales Header";
+        SalesInvoiceHeader: Record "Sales Invoice Header";
+        Data: JsonObject;
+        InvoiceNo: Code[20];
+    begin
+        // [SCENARIO] Posting an open order gives one shipment and one invoice event with the catalogue values, and no release
+        SetupBCLines();
+        LibrarySales.CreateSalesDocumentWithItem(SalesHeader, SalesLine436, SalesHeader."Document Type"::Order, CreateCustomer(Customer), '', 1, '', WorkDate());
+        NewLine('FILTERED', "Bifrost Event Type ori"::SalesInvoicePosted, 'EVTP1');
+        SetView('FILTERED', 'WHERE(Sell-to Customer No.=FILTER(' + Customer."No." + '))');
+        NewLine('OTHERCUST', "Bifrost Event Type ori"::SalesInvoicePosted, 'EVTP1');
+        SetView('OTHERCUST', 'WHERE(Sell-to Customer No.=FILTER(NOSUCH))');
+
+        InvoiceNo := LibrarySales.PostSalesDocument(SalesHeader, true, true);
+
+        AssertBCCounts('1,0,1,0', 'SINV,SCRM,SSHP,SRET', 'One shipment and one invoice');
+        AssertBCCounts('0,0', 'SREL,SREO', 'The release made by posting gives no event');
+        Assert.AreEqual(1, CountEntries('FILTERED'), 'The customer filter matches');
+        Assert.AreEqual(0, CountEntries('OTHERCUST'), 'The other customer does not match');
+        SalesInvoiceHeader.Get(InvoiceNo);
+        Data := EventData('SINV');
+        Assert.AreEqual(SalesInvoiceHeader."Order No.", Data.GetText('orderNo'), 'orderNo');
+        Assert.AreEqual(Customer."No.", Data.GetText('customerNo'), 'customerNo');
+        Assert.AreEqual(SalesInvoiceHeader."Cust. Ledger Entry No.", Data.GetInteger('customerLedgerEntryNo'), 'customerLedgerEntryNo');
+        Assert.AreNotEqual(0, SalesInvoiceHeader."Cust. Ledger Entry No.", 'The ledger entry exists');
+        Assert.AreEqual(Format(SalesInvoiceHeader.SystemId, 0, 4).ToLower(), Data.GetText('systemId'), 'systemId');
+        ResetEvents();
+    end;
+
+    [Test]
+    procedure BCEventsAC1_SalesReturnAndCreditMemo()
+    var
+        Customer: Record Customer;
+        SalesHeader: Record "Sales Header";
+    begin
+        SetupBCLines();
+        LibrarySales.CreateSalesDocumentWithItem(SalesHeader, SalesLine436, SalesHeader."Document Type"::"Return Order", CreateCustomer(Customer), '', 1, '', WorkDate());
+
+        LibrarySales.PostSalesDocument(SalesHeader, true, true);
+
+        AssertBCCounts('0,1,0,1', 'SINV,SCRM,SSHP,SRET', 'One receipt and one credit memo');
+        Assert.AreNotEqual('', EventData('SRET').GetText('returnOrderNo'), 'returnOrderNo of the receipt');
+        Assert.AreEqual(Customer."No.", EventData('SCRM').GetText('customerNo'), 'customerNo of the credit memo');
+        ResetEvents();
+    end;
+
+    [Test]
+    procedure BCEventsAC1_PurchasePostingReportsEachDocument()
+    var
+        Vendor: Record Vendor;
+        PurchaseHeader: Record "Purchase Header";
+        PurchaseLine: Record "Purchase Line";
+    begin
+        SetupBCLines();
+        LibraryPurchase.CreatePurchaseDocumentWithItem(PurchaseHeader, PurchaseLine, PurchaseHeader."Document Type"::Order, CreateVendor(Vendor), '', 1, '', WorkDate());
+        NewLine('VENDFILTER', "Bifrost Event Type ori"::PurchaseReceiptPosted, 'EVTP1');
+        SetView('VENDFILTER', 'WHERE(Buy-from Vendor No.=FILTER(' + Vendor."No." + '))');
+
+        LibraryPurchase.PostPurchaseDocument(PurchaseHeader, true, true);
+
+        AssertBCCounts('1,0,1,0', 'PINV,PCRM,PRCP,PRET', 'One receipt and one invoice');
+        AssertBCCounts('0,0', 'PREL,PREO', 'The release made by posting gives no event');
+        Assert.AreEqual(1, CountEntries('VENDFILTER'), 'The vendor filter matches');
+        Assert.AreEqual(Vendor."No.", EventData('PINV').GetText('vendorNo'), 'vendorNo');
+        Assert.AreNotEqual('', EventData('PRCP').GetText('orderNo'), 'orderNo');
+
+        ResetEvents();
+        SetupBCLines();
+        LibraryPurchase.CreatePurchaseDocumentWithItem(PurchaseHeader, PurchaseLine, PurchaseHeader."Document Type"::"Return Order", Vendor."No.", '', 1, '', WorkDate());
+        PurchaseHeader.Validate("Vendor Cr. Memo No.", 'CM436');
+        PurchaseHeader.Modify(true);
+        LibraryPurchase.PostPurchaseDocument(PurchaseHeader, true, true);
+        AssertBCCounts('0,1,0,1', 'PINV,PCRM,PRCP,PRET', 'One return shipment and one credit memo');
+        Assert.AreNotEqual('', EventData('PRET').GetText('returnOrderNo'), 'returnOrderNo');
+        ResetEvents();
+    end;
+
+    [Test]
+    procedure BCEventsAC1_DefinitionsAndSamplesExistForEveryEvent()
+    var
+        SalesHeader: Record "Sales Header";
+        PurchaseHeader: Record "Purchase Header";
+        PurchaseLine: Record "Purchase Line";
+        ApprovalEntry: Record "Approval Entry";
+        Customer: Record Customer;
+        Vendor: Record Vendor;
+        MainRecord: RecordRef;
+        BifrostEvent: Interface "Bifrost Event ori";
+        EventType: Enum "Bifrost Event Type ori";
+        Definitions: JsonArray;
+        Definition: JsonToken;
+        Values: JsonObject;
+        Ordinal: Integer;
+        Count: Integer;
+    begin
+        LibrarySales.CreateSalesDocumentWithItem(SalesHeader, SalesLine436, SalesHeader."Document Type"::Order, CreateCustomer(Customer), '', 1, '', WorkDate());
+        LibrarySales.PostSalesDocument(SalesHeader, true, true);
+        LibrarySales.CreateSalesDocumentWithItem(SalesHeader, SalesLine436, SalesHeader."Document Type"::"Return Order", Customer."No.", '', 1, '', WorkDate());
+        LibrarySales.PostSalesDocument(SalesHeader, true, true);
+        LibraryPurchase.CreatePurchaseDocumentWithItem(PurchaseHeader, PurchaseLine, PurchaseHeader."Document Type"::Order, CreateVendor(Vendor), '', 1, '', WorkDate());
+        LibraryPurchase.PostPurchaseDocument(PurchaseHeader, true, true);
+        LibraryPurchase.CreatePurchaseDocumentWithItem(PurchaseHeader, PurchaseLine, PurchaseHeader."Document Type"::"Return Order", Vendor."No.", '', 1, '', WorkDate());
+        PurchaseHeader.Validate("Vendor Cr. Memo No.", 'CM436S');
+        PurchaseHeader.Modify(true);
+        LibraryPurchase.PostPurchaseDocument(PurchaseHeader, true, true);
+        LibrarySales.CreateSalesDocumentWithItem(SalesHeader, SalesLine436, SalesHeader."Document Type"::Order, Customer."No.", '', 1, '', WorkDate());
+        LibrarySales.ReleaseSalesDocument(SalesHeader);
+        LibraryPurchase.CreatePurchaseDocumentWithItem(PurchaseHeader, PurchaseLine, PurchaseHeader."Document Type"::Order, Vendor."No.", '', 1, '', WorkDate());
+        LibraryPurchase.ReleasePurchaseDocument(PurchaseHeader);
+        LibrarySales.CreateSalesDocumentWithItem(SalesHeader, SalesLine436, SalesHeader."Document Type"::Order, Customer."No.", '', 1, '', WorkDate());
+        LibraryPurchase.CreatePurchaseDocumentWithItem(PurchaseHeader, PurchaseLine, PurchaseHeader."Document Type"::Order, Vendor."No.", '', 1, '', WorkDate());
+        InsertApprovalEntry(ApprovalEntry, ApprovalEntry.Status::Open);
+        InsertApprovalEntry(ApprovalEntry, ApprovalEntry.Status::Approved);
+        InsertApprovalEntry(ApprovalEntry, ApprovalEntry.Status::Rejected);
+
+        foreach Ordinal in Enum::"Bifrost Event Type ori".Ordinals() do
+            if (Ordinal >= 10035540) and (Ordinal <= 10035554) then begin
+                Count += 1;
+                EventType := Enum::"Bifrost Event Type ori".FromInteger(Ordinal);
+                BifrostEvent := EventType;
+                Clear(Definitions);
+                BifrostEvent.GetValueDefinitions('', Definitions);
+                Assert.AreNotEqual(0, Definitions.Count(), 'Definitions of ' + Format(Ordinal));
+                Assert.AreNotEqual(0, BifrostEvent.GetMainTableId(''), 'Main table of ' + Format(Ordinal));
+                Assert.IsFalse(BifrostEvent.IsSyncAllowed(''), 'Background only: ' + Format(Ordinal));
+                Clear(Values);
+                Assert.IsTrue(BifrostEvent.GetSample('', MainRecord, Values), 'Sample of ' + Format(Ordinal));
+                Assert.AreEqual(BifrostEvent.GetMainTableId(''), MainRecord.Number(), 'Sample record of ' + Format(Ordinal));
+                foreach Definition in Definitions do
+                    Assert.IsTrue(Values.Contains(Definition.AsObject().GetText('name')), Format(Ordinal) + ' sample lacks ' + Definition.AsObject().GetText('name'));
+                MainRecord.Close();
+            end;
+        Assert.AreEqual(15, Count, 'Number of events');
+    end;
+
+    [Test]
+    procedure BCEventsAC1_ReleaseReopenAndNeighbouringCases()
+    var
+        Customer: Record Customer;
+        Vendor: Record Vendor;
+        SalesHeader: Record "Sales Header";
+        PurchaseHeader: Record "Purchase Header";
+        PurchaseLine: Record "Purchase Line";
+    begin
+        SetupBCLines();
+        LibrarySales.CreateSalesDocumentWithItem(SalesHeader, SalesLine436, SalesHeader."Document Type"::Order, CreateCustomer(Customer), '', 1, '', WorkDate());
+        LibrarySales.ReleaseSalesDocument(SalesHeader);
+        LibrarySales.ReleaseSalesDocument(SalesHeader);
+        AssertBCCounts('1,0', 'SREL,SREO', 'A second release of a released order gives nothing');
+        LibrarySales.ReopenSalesDocument(SalesHeader);
+        LibrarySales.ReopenSalesDocument(SalesHeader);
+        AssertBCCounts('1,1', 'SREL,SREO', 'One reopen');
+        Assert.AreEqual(Customer."No.", EventData('SREL').GetText('customerNo'), 'customerNo');
+
+        LibrarySales.ReleaseSalesDocument(SalesHeader);
+        LibrarySales.PostSalesDocument(SalesHeader, true, true);
+        AssertBCCounts('2,1', 'SREL,SREO', 'Posting a released order gives no release or reopen');
+
+        LibraryPurchase.CreatePurchaseDocumentWithItem(PurchaseHeader, PurchaseLine, PurchaseHeader."Document Type"::Order, CreateVendor(Vendor), '', 1, '', WorkDate());
+        LibraryPurchase.ReleasePurchaseDocument(PurchaseHeader);
+        LibraryPurchase.ReopenPurchaseDocument(PurchaseHeader);
+        AssertBCCounts('1,1', 'PREL,PREO', 'Purchase release and reopen');
+        Assert.AreEqual(Vendor."No.", EventData('PREO').GetText('vendorNo'), 'vendorNo');
+        ResetEvents();
+    end;
+
+    [Test]
+    procedure BCEventsAC4_PostingWhoseReleaseFailsLeavesNoMark()
+    var
+        Customer: Record Customer;
+        SalesHeader: Record "Sales Header";
+    begin
+        // [SCENARIO] The release inside posting fails; the next release by hand gives one event
+        SetupBCLines();
+        LibrarySales.CreateSalesDocumentWithItem(SalesHeader, SalesLine436, SalesHeader."Document Type"::Order, CreateCustomer(Customer), '', 1, '', WorkDate());
+        Commit();
+        Watcher.SetFailRelease(true);
+        asserterror LibrarySales.PostSalesDocument(SalesHeader, true, true);
+        Assert.ExpectedError('The release fails here');
+        Watcher.SetFailRelease(false);
+        AssertBCCounts('0,0', 'SREL,SINV', 'Nothing was posted or released');
+
+        SalesHeader.Get(SalesHeader."Document Type", SalesHeader."No.");
+        LibrarySales.ReleaseSalesDocument(SalesHeader);
+        AssertBCCounts('1', 'SREL', 'The release by hand gives one event');
+        ResetEvents();
+    end;
+
+    [Test]
+    [HandlerFunctions('PostingPreviewHandler')]
+    procedure BCEventsAC4_PreviewRollbackAndSuppressedCommit()
+    var
+        Customer: Record Customer;
+        SalesHeader: Record "Sales Header";
+        SalesPostYesNo: Codeunit "Sales-Post (Yes/No)";
+        SalesPost: Codeunit "Sales-Post";
+    begin
+        SetupBCLines();
+        LibrarySales.CreateSalesDocumentWithItem(SalesHeader, SalesLine436, SalesHeader."Document Type"::Order, CreateCustomer(Customer), '', 1, '', WorkDate());
+        SalesHeader.Ship := true;
+        SalesHeader.Invoice := true;
+        Commit();
+
+        asserterror SalesPostYesNo.Preview(SalesHeader);
+        Assert.ExpectedError('');
+        AssertBCCounts('0,0,0', 'SINV,SSHP,SREL', 'A preview gives no event');
+
+        SalesHeader.Get(SalesHeader."Document Type", SalesHeader."No.");
+        SalesHeader.Ship := true;
+        SalesHeader.Invoice := true;
+        SalesPost.SetSuppressCommit(true);
+        SalesPost.Run(SalesHeader);
+        AssertBCCounts('1,1,0', 'SINV,SSHP,SREL', 'Suppressed commit: the entries are in the transaction');
+        asserterror Error('Rolled back');
+        AssertBCCounts('0,0,0', 'SINV,SSHP,SREL', 'A rollback leaves nothing');
+        ResetEvents();
+    end;
+
+    [Test]
+    procedure BCEventsAC4_BatchPostingReportsOnlyWhatWasPosted()
+    var
+        Customer: Record Customer;
+        SalesHeader: Record "Sales Header";
+        EmptyHeader: Record "Sales Header";
+        BatchHeader: Record "Sales Header";
+        SalesBatchPostMgt: Codeunit "Sales Batch Post Mgt.";
+    begin
+        SetupBCLines();
+        CreateCustomer(Customer);
+        LibrarySales.CreateSalesDocumentWithItem(SalesHeader, SalesLine436, SalesHeader."Document Type"::Order, Customer."No.", '', 1, '', WorkDate());
+        LibrarySales.CreateSalesHeader(EmptyHeader, EmptyHeader."Document Type"::Order, Customer."No.");
+        Commit();
+        BatchHeader.SetRange("Sell-to Customer No.", Customer."No.");
+
+        SalesBatchPostMgt.RunBatch(BatchHeader, false, 0D, false, false, true, true);
+
+        AssertBCCounts('1,1,0', 'SINV,SSHP,SREL', 'Only the order that posted');
+        ResetEvents();
+    end;
+
+    [Test]
+    procedure BCEventsAC1_DropShipmentLinkedOrderReleasedByPosting()
+    var
+        Customer: Record Customer;
+        Vendor: Record Vendor;
+        SalesHeader: Record "Sales Header";
+        PurchaseHeader: Record "Purchase Header";
+        PurchaseLine: Record "Purchase Line";
+    begin
+        // [SCENARIO] With the same posting date, posting releases the open linked order itself: no release event on either side
+        SetupBCLines();
+        LibrarySales.CreateSalesDocumentWithItem(SalesHeader, SalesLine436, SalesHeader."Document Type"::Order, CreateCustomer(Customer), '', 1, '', WorkDate());
+        LibraryPurchase.CreatePurchaseDocumentWithItem(PurchaseHeader, PurchaseLine, PurchaseHeader."Document Type"::Order, CreateVendor(Vendor), SalesLine436."No.", 1, '', WorkDate());
+        SalesLine436."Drop Shipment" := true;
+        SalesLine436."Purchase Order No." := PurchaseHeader."No.";
+        SalesLine436."Purch. Order Line No." := PurchaseLine."Line No.";
+        SalesLine436.Modify(false);
+        PurchaseLine."Drop Shipment" := true;
+        PurchaseLine."Sales Order No." := SalesHeader."No.";
+        PurchaseLine."Sales Order Line No." := SalesLine436."Line No.";
+        PurchaseLine.Modify(false);
+        PurchaseHeader."Posting Date" := WorkDate();
+        PurchaseHeader."Sell-to Customer No." := Customer."No.";
+        PurchaseHeader.Modify(false);
+        LibrarySales.PostSalesDocument(SalesHeader, true, false);
+        AssertBCCounts('1,0,0', 'SSHP,SREL,PREL', 'Sales side: the linked purchase order was released by posting');
+
+        ResetEvents();
+        SetupBCLines();
+        LibrarySales.CreateSalesDocumentWithItem(SalesHeader, SalesLine436, SalesHeader."Document Type"::Order, CreateCustomer(Customer), '', 1, '', WorkDate());
+        LibraryPurchase.CreatePurchaseDocumentWithItem(PurchaseHeader, PurchaseLine, PurchaseHeader."Document Type"::Order, CreateVendor(Vendor), SalesLine436."No.", 1, '', WorkDate());
+        SalesLine436."Drop Shipment" := true;
+        SalesLine436."Purchase Order No." := PurchaseHeader."No.";
+        SalesLine436."Purch. Order Line No." := PurchaseLine."Line No.";
+        SalesLine436.Modify(false);
+        PurchaseLine."Drop Shipment" := true;
+        PurchaseLine."Sales Order No." := SalesHeader."No.";
+        PurchaseLine."Sales Order Line No." := SalesLine436."Line No.";
+        PurchaseLine.Modify(false);
+        PurchaseHeader."Posting Date" := WorkDate();
+        PurchaseHeader."Sell-to Customer No." := Customer."No.";
+        PurchaseHeader.Modify(false);
+        LibraryPurchase.PostPurchaseDocument(PurchaseHeader, true, false);
+        AssertBCCounts('1,0,0', 'PRCP,PREL,SREL', 'Purchase side: the linked sales order was released by posting');
+        ResetEvents();
+    end;
+
+    [Test]
+    procedure BCEventsAC1_DropShipmentLinkedOrderWithAnotherDate()
+    var
+        Customer: Record Customer;
+        Vendor: Record Vendor;
+        SalesHeader: Record "Sales Header";
+        PurchaseHeader: Record "Purchase Header";
+        PurchaseLine: Record "Purchase Line";
+    begin
+        // [SCENARIO] Posting the sales side moves the posting date of the linked order: BC reopens and releases it,
+        // and there is no safe place to mark that, so it is reported. The sales order itself reports nothing.
+        SetupBCLines();
+        LibrarySales.CreateSalesDocumentWithItem(SalesHeader, SalesLine436, SalesHeader."Document Type"::Order, CreateCustomer(Customer), '', 1, '', WorkDate());
+        LibraryPurchase.CreatePurchaseDocumentWithItem(PurchaseHeader, PurchaseLine, PurchaseHeader."Document Type"::Order, CreateVendor(Vendor), SalesLine436."No.", 1, '', WorkDate());
+        SalesLine436."Drop Shipment" := true;
+        SalesLine436."Purchase Order No." := PurchaseHeader."No.";
+        SalesLine436."Purch. Order Line No." := PurchaseLine."Line No.";
+        SalesLine436.Modify(false);
+        PurchaseLine."Drop Shipment" := true;
+        PurchaseLine."Sales Order No." := SalesHeader."No.";
+        PurchaseLine."Sales Order Line No." := SalesLine436."Line No.";
+        PurchaseLine.Modify(false);
+        PurchaseHeader."Posting Date" := WorkDate() - 1;
+        PurchaseHeader."Sell-to Customer No." := Customer."No.";
+        PurchaseHeader.Modify(false);
+        LibraryPurchase.ReleasePurchaseDocument(PurchaseHeader);
+        ResetBCEntries();
+
+        LibrarySales.PostSalesDocument(SalesHeader, true, false);
+
+        AssertBCCounts('1,0,0', 'SSHP,SREL,SREO', 'The sales order reports only its shipment');
+        AssertBCCounts('1,1', 'PREL,PREO', 'The linked order is reopened and released by BC');
+        ResetEvents();
+    end;
+
+    [Test]
+    [HandlerFunctions('ApprovalMessageHandler')]
+    procedure BCEventsAC1_ApprovalsInSequence()
+    var
+        Customer: Record Customer;
+        SalesHeader: Record "Sales Header";
+        ApprovalEntry: Record "Approval Entry";
+        ApprovalCommentLine: Record "Approval Comment Line";
+        ApprovalsMgmt: Codeunit "Approvals Mgmt.";
+        Data: JsonObject;
+    begin
+        SetupBCLines();
+        SetupApprovalChain();
+        LibrarySales.CreateSalesDocumentWithItem(SalesHeader, SalesLine436, SalesHeader."Document Type"::Order, CreateCustomer(Customer), '', 1, '', WorkDate());
+
+        ApprovalsMgmt.OnSendSalesDocForApproval(SalesHeader);
+
+        AssertBCCounts('1,1,0', 'AREQ,AAPP,AREJ', 'The sender approved, and only the first approver is asked');
+        Data := EventData('AREQ');
+        Assert.AreEqual(Format(SalesHeader.SystemId, 0, 4).ToLower(), Data.GetObject('document').GetText('systemId'), 'document');
+        Assert.AreEqual(SalesHeader."No.", Data.GetObject('document').GetText('no'), 'document no');
+        Assert.AreEqual(Approver1Tok, Data.GetText('approver'), 'approver');
+        Assert.AreEqual(UserId(), Data.GetText('sender'), 'sender');
+        Assert.IsFalse(EventData('AAPP').GetBoolean('isFinal'), 'The sender entry is not the final approval');
+
+        ResetBCEntries();
+        ApproveOpenEntry(SalesHeader);
+        AssertBCCounts('1,1', 'AREQ,AAPP', 'Approved once, and the second approver is asked');
+        Assert.IsFalse(EventData('AAPP').GetBoolean('isFinal'), 'Not final');
+        Assert.AreEqual(1, EventData('AAPP').GetInteger('pendingApprovals'), 'One waits');
+
+        ResetBCEntries();
+        ApproveOpenEntry(SalesHeader);
+        AssertBCCounts('0,1,0', 'AREQ,AAPP,AREJ', 'One event for the last approval');
+        Assert.IsTrue(EventData('AAPP').GetBoolean('isFinal'), 'Final');
+        AssertBCCounts('1', 'SREL', 'The workflow releases the order');
+
+        ResetBCEntries();
+        LibrarySales.CreateSalesDocumentWithItem(SalesHeader, SalesLine436, SalesHeader."Document Type"::Order, Customer."No.", '', 1, '', WorkDate());
+        ApprovalsMgmt.OnSendSalesDocForApproval(SalesHeader);
+        FindOpenEntry(ApprovalEntry, SalesHeader);
+        ApprovalCommentLine.Init();
+        // OnInsert takes the user from the session, but this comment is the approver's.
+        ApprovalCommentLine."Entry No." := ApprovalCommentLine.GetLastEntryNo() + 1;
+        ApprovalCommentLine."Table ID" := ApprovalEntry."Table ID";
+        ApprovalCommentLine."Record ID to Approve" := ApprovalEntry."Record ID to Approve";
+        ApprovalCommentLine."Workflow Step Instance ID" := ApprovalEntry."Workflow Step Instance ID";
+        ApprovalCommentLine."User ID" := ApprovalEntry."Approver ID";
+        ApprovalCommentLine.Comment := 'Too dear';
+        ApprovalCommentLine.Insert(false);
+        ApprovalEntry.SetRecFilter();
+        ApprovalsMgmt.RejectApprovalRequests(ApprovalEntry);
+
+        AssertBCCounts('1,1,1', 'AREQ,AAPP,AREJ', 'One rejected, none for the entries BC closes with it');
+        Assert.AreEqual('Too dear', EventData('AREJ').GetText('comment'), 'comment');
+        ResetEvents();
+    end;
+
+    [Test]
+    procedure BCEventsAC1_ApprovalEntryChangesThatAreNotEvents()
+    var
+        ApprovalEntry: Record "Approval Entry";
+        TempApprovalEntry: Record "Approval Entry" temporary;
+    begin
+        SetupBCLines();
+        InsertApprovalEntry(ApprovalEntry, ApprovalEntry.Status::Created);
+        AssertBCCounts('0,0', 'AREQ,AAPP', 'Created asks nobody');
+        ApprovalEntry.Status := ApprovalEntry.Status::Open;
+        ApprovalEntry.Modify(true);
+        ApprovalEntry."Approver ID" := Approver2Tok;
+        ApprovalEntry.Modify(true);
+        AssertBCCounts('1,0', 'AREQ,AAPP', 'Delegation keeps the status Open');
+        TempApprovalEntry := ApprovalEntry;
+        TempApprovalEntry.Insert(false);
+        TempApprovalEntry.Status := TempApprovalEntry.Status::Approved;
+        TempApprovalEntry.Modify(true);
+        AssertBCCounts('1,0', 'AREQ,AAPP', 'A temporary record gives nothing');
+        ApprovalEntry.Status := ApprovalEntry.Status::Canceled;
+        ApprovalEntry.Modify(true);
+        AssertBCCounts('1,0,0', 'AREQ,AAPP,AREJ', 'Cancelled is no event');
+        ResetEvents();
+    end;
+
+    [Test]
+    procedure BCEventsAC2_PostingIsNotChangedByFailingLines()
+    var
+        Customer: Record Customer;
+        Vendor: Record Vendor;
+        LastEntryNos: Dictionary of [Integer, Integer];
+        ItemNo: Code[20];
+        Baseline: Text;
+    begin
+        ClearValueEntryQueue();
+        // [SCENARIO] A broken filter, a missing playbook: the ledger entries are those of a posting without lines
+        CreateCustomer(Customer);
+        CreateVendor(Vendor);
+        ResetEvents();
+        DisableWorkflows();
+        ItemNo := NewItem();
+        LastEntryNos := GetLastEntryNos();
+        PostBoth(Customer."No.", Vendor."No.", ItemNo, 'B1');
+        Baseline := LedgerSignature(LastEntryNos, ItemNo);
+
+        SetupBCLines();
+        BreakLines();
+        ItemNo := NewItem();
+        LastEntryNos := GetLastEntryNos();
+        PostBoth(Customer."No.", Vendor."No.", ItemNo, 'B2');
+        Assert.AreEqual(Baseline, LedgerSignature(LastEntryNos, ItemNo), 'The postings are the same');
+        AssertBCCounts('0,0', 'SINV,PINV', 'The broken lines started nothing');
+        ResetEvents();
+    end;
+
+    [Test]
+    procedure BCEventsAC2_UserWithoutJobRightsPostsTheSame()
+    begin
+        PostingIsTheSameForUser('ORCH NOJQ POST ORI', false);
+    end;
+
+    [Test]
+    procedure BCEventsAC2_UserWhoMayOnlyModifyJobsPostsTheSame()
+    begin
+        // The user may write to the table, so WritePermission is true, but may not insert.
+        PostingIsTheSameForUser('ORCH JQMOD POST ORI', true);
+    end;
+
+    local procedure PostingIsTheSameForUser(RoleId: Code[20]; MayModify: Boolean)
+    var
+        Customer: Record Customer;
+        Vendor: Record Vendor;
+        TempPermission: Record "Expanded Permission" temporary;
+        LowerPermissions: Codeunit "Library - Lower Permissions";
+        Raiser: Codeunit "Enqueue Playbook Tests";
+        UserPermissions: Codeunit "User Permissions";
+        LastEntryNos: Dictionary of [Integer, Integer];
+        ItemNo: Code[20];
+        Baseline: Text;
+        Result: Text;
+    begin
+        ClearValueEntryQueue();
+        LowerPermissions.StartLoggingNAVPermissions();
+        LowerPermissions.SetOutsideO365Scope();
+        CreateCustomer(Customer);
+        CreateVendor(Vendor);
+        ResetEvents();
+        DisableWorkflows();
+        ItemNo := NewItem();
+        LastEntryNos := GetLastEntryNos();
+        PostBoth(Customer."No.", Vendor."No.", ItemNo, 'R1');
+        Baseline := LedgerSignature(LastEntryNos, ItemNo);
+        SetupBCLines();
+
+        ItemNo := NewItem();
+        LastEntryNos := GetLastEntryNos();
+        // Tasks can be created here, so only the rights decide.
+        BindSubscription(Raiser);
+        LowerPermissions.SetExactPermissionSet(RoleId);
+        TempPermission := UserPermissions.GetEffectivePermission(TempPermission."Object Type"::"Table Data", Database::"Job Queue Entry");
+        PostBoth(Customer."No.", Vendor."No.", ItemNo, 'R2');
+        LowerPermissions.SetOutsideO365Scope();
+        LowerPermissions.StopLoggingNAVPermissions();
+        UnbindSubscription(Raiser);
+        Result := LedgerSignature(LastEntryNos, ItemNo);
+
+        Assert.IsTrue(TempPermission."Insert Permission" = TempPermission."Insert Permission"::" ", 'The user may not insert jobs while posting');
+        Assert.AreEqual(MayModify, TempPermission."Modify Permission" = TempPermission."Modify Permission"::Yes, 'The right to modify jobs while posting');
+        Assert.AreEqual(Baseline, Result, 'The postings are the same');
+        AssertBCCounts('0,0', 'SINV,PINV', 'Nothing was queued');
+        Assert.AreEqual('the user may not start background jobs', Raiser.SkipReason(), 'Telemetry says why');
+        ResetEvents();
+    end;
+
+    [PageHandler]
+    procedure PostingPreviewHandler(var GLPostingPreview: TestPage "G/L Posting Preview")
+    begin
+    end;
+
+    [MessageHandler]
+    procedure ApprovalMessageHandler(Message: Text[1024])
+    begin
+    end;
+
+    local procedure ClearValueEntryQueue()
+    var
+        PostValueEntryToGL: Record "Post Value Entry to G/L";
+    begin
+        // A used test database can hold rows for value entries that are gone, and the next posting collides with them.
+        PostValueEntryToGL.DeleteAll(false);
+    end;
+
+    local procedure DisableWorkflows()
+    var
+        LibraryWorkflow: Codeunit "Library - Workflow";
+    begin
+        LibraryWorkflow.DisableAllWorkflows();
+    end;
+
+    local procedure SetupBCLines()
+    var
+        EventType: Enum "Bifrost Event Type ori";
+        Codes: List of [Text];
+        Index: Integer;
+    begin
+        ResetEvents();
+        DisableWorkflows();
+        NewPlaybook('EVTP1', false);
+        Codes := BCCodes().Split(',');
+        for Index := 1 to Codes.Count() do begin
+            EventType := Enum::"Bifrost Event Type ori".FromInteger(10035539 + Index);
+            NewLine(CopyStr(Codes.Get(Index), 1, 20), EventType, 'EVTP1');
+        end;
+    end;
+
+    local procedure BCCodes(): Text
+    begin
+        // In the order of the enum values.
+        exit('SINV,SCRM,SSHP,SRET,PINV,PCRM,PRCP,PRET,SREL,SREO,PREL,PREO,AREQ,AAPP,AREJ');
+    end;
+
+    local procedure ResetBCEntries()
+    var
+        JobQueueEntry: Record "Job Queue Entry";
+    begin
+        JobQueueEntry.SetRange("Object ID to Run", Codeunit::"Playbook Event Job ori");
+        if JobQueueEntry.FindSet() then
+            repeat
+                JobQueueEntry.Status := JobQueueEntry.Status::"On Hold";
+                JobQueueEntry.Modify(false);
+                JobQueueEntry.Delete(true);
+            until JobQueueEntry.Next() = 0;
+    end;
+
+    local procedure BreakLines()
+    var
+        Line: Record "Playbook Event ori";
+        Index: Integer;
+    begin
+        // Half of the lines get a filter that fails when it is read, the others a playbook that does not exist.
+        if Line.FindSet() then
+            repeat
+                Index += 1;
+                if Index mod 2 = 0 then
+                    Line."Table View" := 'NOT A VIEW'
+                else
+                    Line."Playbook Code" := 'NOSUCH';
+                Line.Modify(false);
+            until Line.Next() = 0;
+    end;
+
+    local procedure AssertBCCounts(Expected: Text; Codes: Text; Message: Text)
+    var
+        Actual: Text;
+        LineCode: Text;
+    begin
+        foreach LineCode in Codes.Split(',') do
+            Actual += Format(CountEntries(CopyStr(LineCode, 1, 20))) + ',';
+        Assert.AreEqual(Expected, Actual.TrimEnd(','), Message + ' (' + Codes + ')');
+    end;
+
+    local procedure EventData(LineCode: Code[20]) Data: JsonObject
+    var
+        JobQueueEntry: Record "Job Queue Entry";
+        JQParameter: Record "JQ Parameter ori";
+        Request: JsonObject;
+    begin
+        FindEntry(JobQueueEntry, LineCode);
+        JQParameter.Get(JobQueueEntry.ID);
+        Request.ReadFrom(JQParameter.GetRequestData());
+        Data := Request.GetObject('data');
+    end;
+
+    local procedure CreateCustomer(var Customer: Record Customer): Code[20]
+    begin
+        LibrarySales.CreateCustomer(Customer);
+        exit(Customer."No.");
+    end;
+
+    local procedure CreateVendor(var Vendor: Record Vendor): Code[20]
+    begin
+        LibraryPurchase.CreateVendor(Vendor);
+        exit(Vendor."No.");
+    end;
+
+    local procedure PostBoth(CustomerNo: Code[20]; VendorNo: Code[20]; ItemNo: Code[20]; Reference: Code[20])
+    var
+        SalesHeader: Record "Sales Header";
+        SalesLine: Record "Sales Line";
+        PurchaseHeader: Record "Purchase Header";
+        PurchaseLine: Record "Purchase Line";
+    begin
+        LibrarySales.CreateSalesDocumentWithItem(SalesHeader, SalesLine, SalesHeader."Document Type"::Order, CustomerNo, ItemNo, 3, '', WorkDate());
+        SalesLine.Validate("Unit Price", 100);
+        SalesLine.Modify(true);
+        LibrarySales.PostSalesDocument(SalesHeader, true, true);
+        LibraryPurchase.CreatePurchaseDocumentWithItem(PurchaseHeader, PurchaseLine, PurchaseHeader."Document Type"::Order, VendorNo, ItemNo, 5, '', WorkDate());
+        PurchaseLine.Validate("Direct Unit Cost", 40);
+        PurchaseLine.Modify(true);
+        PurchaseHeader.Validate("Vendor Invoice No.", Reference);
+        PurchaseHeader.Modify(true);
+        LibraryPurchase.PostPurchaseDocument(PurchaseHeader, true, true);
+    end;
+
+    /// <summary>The last entry number of each ledger. A later entry belongs to the posting that follows; older ones can have the same document number.</summary>
+    local procedure GetLastEntryNos() LastEntryNos: Dictionary of [Integer, Integer]
+    begin
+        AddLastEntryNo(LastEntryNos, Database::"G/L Entry");
+        AddLastEntryNo(LastEntryNos, Database::"VAT Entry");
+        AddLastEntryNo(LastEntryNos, Database::"Cust. Ledger Entry");
+        AddLastEntryNo(LastEntryNos, Database::"Detailed Cust. Ledg. Entry");
+        AddLastEntryNo(LastEntryNos, Database::"Vendor Ledger Entry");
+        AddLastEntryNo(LastEntryNos, Database::"Detailed Vendor Ledg. Entry");
+        AddLastEntryNo(LastEntryNos, Database::"Value Entry");
+        AddLastEntryNo(LastEntryNos, Database::"Item Ledger Entry");
+    end;
+
+    local procedure AddLastEntryNo(var LastEntryNos: Dictionary of [Integer, Integer]; TableId: Integer)
+    var
+        Ledger: RecordRef;
+        EntryNo: Integer;
+    begin
+        // The primary key of every ledger is Entry No.
+        Ledger.Open(TableId);
+        if Ledger.FindLast() then
+            EntryNo := Ledger.KeyIndex(1).FieldIndex(1).Value();
+        Ledger.Close();
+        LastEntryNos.Add(TableId, EntryNo);
+    end;
+
+    local procedure NewItem(): Code[20]
+    var
+        Item: Record Item;
+    begin
+        exit(LibraryInventory.CreateItem(Item));
+    end;
+
+    /// <summary>
+    /// Every ledger entry made after LastEntryNos, whatever its document number, without entry numbers, document numbers,
+    /// SystemIds and timestamps. Each posting has its own new item, so that number is replaced by a fixed text and any other
+    /// item shows as it is.
+    /// </summary>
+    local procedure LedgerSignature(LastEntryNos: Dictionary of [Integer, Integer]; ItemNo: Code[20]) Signature: Text
+    var
+        GLEntry: Record "G/L Entry";
+        VATEntry: Record "VAT Entry";
+        CustLedgerEntry: Record "Cust. Ledger Entry";
+        DetailedCustLedgEntry: Record "Detailed Cust. Ledg. Entry";
+        VendorLedgerEntry: Record "Vendor Ledger Entry";
+        DetailedVendorLedgEntry: Record "Detailed Vendor Ledg. Entry";
+        ValueEntry: Record "Value Entry";
+        ItemLedgerEntry: Record "Item Ledger Entry";
+    begin
+        GLEntry.SetFilter("Entry No.", '>%1', LastEntryNos.Get(Database::"G/L Entry"));
+        if GLEntry.FindSet() then
+            repeat
+                Signature += StrSubstNo(GLTok, GLEntry."G/L Account No.", Format(GLEntry.Amount, 0, 9), Format(GLEntry."Posting Date", 0, 9));
+            until GLEntry.Next() = 0;
+        VATEntry.SetFilter("Entry No.", '>%1', LastEntryNos.Get(Database::"VAT Entry"));
+        if VATEntry.FindSet() then
+            repeat
+                Signature += StrSubstNo(VATTok, Format(VATEntry.Base, 0, 9), Format(VATEntry.Amount, 0, 9), Format(VATEntry."Posting Date", 0, 9));
+            until VATEntry.Next() = 0;
+        CustLedgerEntry.SetFilter("Entry No.", '>%1', LastEntryNos.Get(Database::"Cust. Ledger Entry"));
+        if CustLedgerEntry.FindSet() then
+            repeat
+                CustLedgerEntry.CalcFields(Amount);
+                Signature += StrSubstNo(CustTok, CustLedgerEntry."Customer No.", Format(CustLedgerEntry.Amount, 0, 9), Format(CustLedgerEntry."Posting Date", 0, 9));
+            until CustLedgerEntry.Next() = 0;
+        DetailedCustLedgEntry.SetFilter("Entry No.", '>%1', LastEntryNos.Get(Database::"Detailed Cust. Ledg. Entry"));
+        if DetailedCustLedgEntry.FindSet() then
+            repeat
+                Signature += StrSubstNo(DetCustTok, DetailedCustLedgEntry."Customer No.", Format(DetailedCustLedgEntry."Entry Type", 0, 9), Format(DetailedCustLedgEntry.Amount, 0, 9), Format(DetailedCustLedgEntry."Amount (LCY)", 0, 9), Format(DetailedCustLedgEntry."Posting Date", 0, 9));
+            until DetailedCustLedgEntry.Next() = 0;
+        VendorLedgerEntry.SetFilter("Entry No.", '>%1', LastEntryNos.Get(Database::"Vendor Ledger Entry"));
+        if VendorLedgerEntry.FindSet() then
+            repeat
+                VendorLedgerEntry.CalcFields(Amount);
+                Signature += StrSubstNo(VendTok, VendorLedgerEntry."Vendor No.", Format(VendorLedgerEntry.Amount, 0, 9), Format(VendorLedgerEntry."Posting Date", 0, 9));
+            until VendorLedgerEntry.Next() = 0;
+        DetailedVendorLedgEntry.SetFilter("Entry No.", '>%1', LastEntryNos.Get(Database::"Detailed Vendor Ledg. Entry"));
+        if DetailedVendorLedgEntry.FindSet() then
+            repeat
+                Signature += StrSubstNo(DetVendTok, DetailedVendorLedgEntry."Vendor No.", Format(DetailedVendorLedgEntry."Entry Type", 0, 9), Format(DetailedVendorLedgEntry.Amount, 0, 9), Format(DetailedVendorLedgEntry."Amount (LCY)", 0, 9), Format(DetailedVendorLedgEntry."Posting Date", 0, 9));
+            until DetailedVendorLedgEntry.Next() = 0;
+        ValueEntry.SetFilter("Entry No.", '>%1', LastEntryNos.Get(Database::"Value Entry"));
+        if ValueEntry.FindSet() then
+            repeat
+                Signature += StrSubstNo(ValueTok, ItemText(ValueEntry."Item No.", ItemNo), Format(ValueEntry."Valued Quantity", 0, 9), Format(ValueEntry."Sales Amount (Actual)", 0, 9), Format(ValueEntry."Cost Amount (Actual)", 0, 9), Format(ValueEntry."Posting Date", 0, 9));
+            until ValueEntry.Next() = 0;
+        ItemLedgerEntry.SetFilter("Entry No.", '>%1', LastEntryNos.Get(Database::"Item Ledger Entry"));
+        Assert.IsFalse(ItemLedgerEntry.IsEmpty(), 'The postings made item ledger entries');
+        if ItemLedgerEntry.FindSet() then
+            repeat
+                Signature += StrSubstNo(ItemTok, ItemText(ItemLedgerEntry."Item No.", ItemNo), Format(ItemLedgerEntry."Entry Type", 0, 9), Format(ItemLedgerEntry.Quantity, 0, 9), Format(ItemLedgerEntry."Posting Date", 0, 9));
+            until ItemLedgerEntry.Next() = 0;
+    end;
+
+    local procedure ItemText(EntryItemNo: Code[20]; ItemNo: Code[20]): Text
+    begin
+        if EntryItemNo = ItemNo then
+            exit(PostedItemTok);
+        exit(EntryItemNo);
+    end;
+
+    local procedure SetupApprovalChain()
+    var
+        Workflow: Record Workflow;
+        WorkflowStepArgument: Record "Workflow Step Argument";
+        WorkflowStep: Record "Workflow Step";
+        UserSetup: Record "User Setup";
+        WorkflowSetup: Codeunit "Workflow Setup";
+        LibraryWorkflow: Codeunit "Library - Workflow";
+        LibraryDocumentApprovals: Codeunit "Library - Document Approvals";
+    begin
+        LibraryWorkflow.DisableAllWorkflows();
+        UserSetup.DeleteAll(false);
+        LibraryDocumentApprovals.CreateUserSetup(UserSetup, Approver2Tok, '');
+        UserSetup."Unlimited Sales Approval" := true;
+        UserSetup.Modify(false);
+        LibraryDocumentApprovals.CreateUserSetup(UserSetup, Approver1Tok, Approver2Tok);
+        LibraryDocumentApprovals.CreateUserSetup(UserSetup, CopyStr(UserId(), 1, 50), Approver1Tok);
+        UserSetup."Unlimited Sales Approval" := false;
+        UserSetup."Sales Amount Approval Limit" := 1;
+        UserSetup."Approval Administrator" := true;
+        UserSetup.Modify(false);
+        UserSetup.Get(Approver1Tok);
+        UserSetup."Unlimited Sales Approval" := false;
+        UserSetup."Sales Amount Approval Limit" := 1;
+        UserSetup.Modify(false);
+        LibraryWorkflow.CreateEnabledWorkflow(Workflow, WorkflowSetup.SalesOrderApprovalWorkflowCode());
+        WorkflowStep.SetRange("Workflow Code", Workflow.Code);
+        WorkflowStep.SetFilter(Argument, '<>%1', '00000000-0000-0000-0000-000000000000');
+        if WorkflowStep.FindSet() then
+            repeat
+                if WorkflowStepArgument.Get(WorkflowStep.Argument) then
+                    if WorkflowStepArgument."Approver Type" = WorkflowStepArgument."Approver Type"::Approver then begin
+                        WorkflowStepArgument."Approver Limit Type" := WorkflowStepArgument."Approver Limit Type"::"Approver Chain";
+                        WorkflowStepArgument.Modify(false);
+                    end;
+            until WorkflowStep.Next() = 0;
+    end;
+
+    local procedure FindOpenEntry(var ApprovalEntry: Record "Approval Entry"; SalesHeader: Record "Sales Header")
+    begin
+        ApprovalEntry.Reset();
+        ApprovalEntry.SetRange("Record ID to Approve", SalesHeader.RecordId());
+        ApprovalEntry.SetRange(Status, ApprovalEntry.Status::Open);
+        ApprovalEntry.FindFirst();
+    end;
+
+    local procedure ApproveOpenEntry(SalesHeader: Record "Sales Header")
+    var
+        ApprovalEntry: Record "Approval Entry";
+        ApprovalsMgmt: Codeunit "Approvals Mgmt.";
+    begin
+        FindOpenEntry(ApprovalEntry, SalesHeader);
+        ApprovalEntry.SetRecFilter();
+        ApprovalsMgmt.ApproveApprovalRequests(ApprovalEntry);
+    end;
+
+    local procedure InsertApprovalEntry(var ApprovalEntry: Record "Approval Entry"; Status: Enum "Approval Status")
+    begin
+        ApprovalEntry.Init();
+        ApprovalEntry."Entry No." := 0;
+        ApprovalEntry."Table ID" := Database::Customer;
+        ApprovalEntry."Approver ID" := Approver1Tok;
+        ApprovalEntry."Sender ID" := CopyStr(UserId(), 1, 50);
+        ApprovalEntry.Status := Status;
+        ApprovalEntry.Insert(true);
+    end;
+
+    procedure SetFailRelease(NewFailRelease: Boolean)
+    begin
+        FailRelease := NewFailRelease;
+    end;
+
+    [EventSubscriber(ObjectType::Codeunit, Codeunit::"Release Sales Document", OnBeforeModifySalesDoc, '', false, false)]
+    local procedure SimulateFailedRelease()
+    begin
+        if FailRelease then
+            Error('The release fails here');
     end;
 
     // ----- Checks before a release or a posting (#463). A document with the reference REJECT is refused by its check. -----
@@ -6150,7 +6977,6 @@ codeunit 96414 "Enqueue Playbook Tests" implements "Bifrost Event ori", "Bifrost
         SalesLine: Record "Sales Line";
         PurchaseHeader: Record "Purchase Header";
         Purchasing: Record Purchasing;
-        LibraryPurchase: Codeunit "Library - Purchase";
         OtherDate: Boolean;
         FromPurchase: Boolean;
         Index: Integer;
@@ -6616,7 +7442,6 @@ codeunit 96414 "Enqueue Playbook Tests" implements "Bifrost Event ori", "Bifrost
     local procedure NewSales(var SalesHeader: Record "Sales Header"; DocumentType: Enum "Sales Document Type"; Reference: Text[35])
     var
         SalesLine: Record "Sales Line";
-        LibrarySales: Codeunit "Library - Sales";
     begin
         if CheckCustomerNo = '' then
             CheckCustomerNo := LibrarySales.CreateCustomerNo();
@@ -6637,7 +7462,6 @@ codeunit 96414 "Enqueue Playbook Tests" implements "Bifrost Event ori", "Bifrost
     local procedure NewPurchase(var PurchaseHeader: Record "Purchase Header"; DocumentType: Enum "Purchase Document Type"; Reference: Text[35])
     var
         PurchaseLine: Record "Purchase Line";
-        LibraryPurchase: Codeunit "Library - Purchase";
     begin
         if CheckVendorNo = '' then
             CheckVendorNo := LibraryPurchase.CreateVendorNo();
@@ -6666,7 +7490,6 @@ codeunit 96414 "Enqueue Playbook Tests" implements "Bifrost Event ori", "Bifrost
     local procedure ServiceItemNo(): Code[20]
     var
         Item: Record Item;
-        LibraryInventory: Codeunit "Library - Inventory";
     begin
         if CheckItemNo = '' then begin
             LibraryInventory.CreateItem(Item);
@@ -6680,7 +7503,6 @@ codeunit 96414 "Enqueue Playbook Tests" implements "Bifrost Event ori", "Bifrost
     local procedure CreateInventoryItem(): Code[20]
     var
         Item: Record Item;
-        LibraryInventory: Codeunit "Library - Inventory";
     begin
         LibraryInventory.CreateItem(Item);
         exit(Item."No.");
@@ -6689,7 +7511,6 @@ codeunit 96414 "Enqueue Playbook Tests" implements "Bifrost Event ori", "Bifrost
     local procedure NewPostedSalesInvoice(var Invoice: Record "Sales Invoice Header")
     var
         SalesHeader: Record "Sales Header";
-        LibrarySales: Codeunit "Library - Sales";
     begin
         ResetEvents();
         NewSales(SalesHeader, "Sales Document Type"::Invoice, '');
@@ -6700,7 +7521,6 @@ codeunit 96414 "Enqueue Playbook Tests" implements "Bifrost Event ori", "Bifrost
     local procedure NewPostedPurchaseInvoice(var Invoice: Record "Purch. Inv. Header")
     var
         PurchaseHeader: Record "Purchase Header";
-        LibraryPurchase: Codeunit "Library - Purchase";
     begin
         ResetEvents();
         NewPurchase(PurchaseHeader, "Purchase Document Type"::Invoice, '');

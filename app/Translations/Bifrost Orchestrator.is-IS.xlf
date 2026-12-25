@@ -6363,6 +6363,84 @@
           <note from="Developer" annotates="general" priority="2">%1 = playbook code, %2 = error|is-IS=Keðjan %1 mistókst. %2</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit Playbook Event Sync ori - NamedType RunFailedErr</note>
         </trans-unit>
+        <trans-unit id="Codeunit 1838172631 - NamedType 1245862610" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Amount of the request.</source>
+          <target>Upphæð beiðninnar.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Upphæð beiðninnar.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Playbook Event Values ori - NamedType AmountLbl</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 1838172631 - NamedType 757979769" size-unit="char" translate="yes" xml:space="preserve">
+          <source>User ID of the approver.</source>
+          <target>Notandakenni samþykktaraðila.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Notandakenni samþykktaraðila.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Playbook Event Values ori - NamedType ApproverLbl</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 1838172631 - NamedType 3534265827" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Newest approval comment of the approver. Null when there is none.</source>
+          <target>Nýjasta athugasemd samþykktaraðila. Null ef engin er til.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Nýjasta athugasemd samþykktaraðila. Null ef engin er til.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Playbook Event Values ori - NamedType CommentLbl</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 1838172631 - NamedType 2212981588" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Currency of the amount. Null for the local currency.</source>
+          <target>Gjaldmiðill upphæðarinnar. Null fyrir heimagjaldmiðil.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Gjaldmiðill upphæðarinnar. Null fyrir heimagjaldmiðil.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Playbook Event Values ori - NamedType CurrencyCodeLbl</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 1838172631 - NamedType 2898685577" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Sell-to customer number.</source>
+          <target>Númer viðskiptamanns sem selt er til.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Númer viðskiptamanns sem selt er til.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Playbook Event Values ori - NamedType CustomerNoLbl</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 1838172631 - NamedType 4058751071" size-unit="char" translate="yes" xml:space="preserve">
+          <source>The record to approve: tableId, documentType, no and systemId.</source>
+          <target>Færslan sem á að samþykkja: tableId, documentType, no og systemId.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Færslan sem á að samþykkja: tableId, documentType, no og systemId.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Playbook Event Values ori - NamedType DocumentLbl</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 1838172631 - NamedType 162396712" size-unit="char" translate="yes" xml:space="preserve">
+          <source>True when no entry was waiting.</source>
+          <target>Satt þegar engin færsla beið.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Satt þegar engin færsla beið.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Playbook Event Values ori - NamedType IsFinalLbl</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 1838172631 - NamedType 1977349805" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Number of the customer ledger entry. Null when there is none.</source>
+          <target>Númer viðskiptamannafærslunnar. Null ef engin færsla er til.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Númer viðskiptamannafærslunnar. Null ef engin færsla er til.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Playbook Event Values ori - NamedType LedgerEntryLbl</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 1838172631 - NamedType 1060023023" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Number of the order. Null when there is none.</source>
+          <target>Númer pöntunarinnar. Null ef engin pöntun er til.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Númer pöntunarinnar. Null ef engin pöntun er til.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Playbook Event Values ori - NamedType OrderNoLbl</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 1838172631 - NamedType 3424388735" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Entries of the same record and workflow that were still waiting.</source>
+          <target>Færslur sömu skrár og verkflæðis sem biðu enn.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Færslur sömu skrár og verkflæðis sem biðu enn.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Playbook Event Values ori - NamedType PendingLbl</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 1838172631 - NamedType 444756297" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Number of the return order. Null when there is none.</source>
+          <target>Númer skilapöntunarinnar. Null ef engin skilapöntun er til.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Númer skilapöntunarinnar. Null ef engin skilapöntun er til.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Playbook Event Values ori - NamedType ReturnOrderNoLbl</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 1838172631 - NamedType 3530954963" size-unit="char" translate="yes" xml:space="preserve">
+          <source>User ID of the sender of the request.</source>
+          <target>Notandakenni þess sem sendi beiðnina.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Notandakenni þess sem sendi beiðnina.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Playbook Event Values ori - NamedType SenderLbl</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 1838172631 - NamedType 2193582545" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Buy-from vendor number.</source>
+          <target>Númer lánardrottins sem keypt er af.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Númer lánardrottins sem keypt er af.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Playbook Event Values ori - NamedType VendorNoLbl</note>
+        </trans-unit>
         <trans-unit id="Codeunit 1407461844 - NamedType 3508800987" size-unit="char" translate="yes" xml:space="preserve">
           <source>The stored table filter is not valid.</source>
           <target>Vistaða töflusían er ekki gild.</target>
@@ -18206,6 +18284,96 @@
           <target>Vefkrókur móttekinn</target>
           <note from="Developer" annotates="general" priority="2">is-IS=Vefkrókur móttekinn</note>
           <note from="Xliff Generator" annotates="general" priority="3">EnumExtension Orch. Event Type ori - EnumValue Webhook Received ori - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="EnumExtension 3744779052 - EnumValue 760064520 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve" al-object-target="Enum 1777426337">
+          <source>Approval Approved</source>
+          <target>Samþykkt veitt</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Samþykkt veitt</note>
+          <note from="Xliff Generator" annotates="general" priority="3">EnumExtension Playbook BC Events ori - EnumValue ApprovalApproved - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="EnumExtension 3744779052 - EnumValue 243580715 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve" al-object-target="Enum 1777426337">
+          <source>Approval Rejected</source>
+          <target>Samþykki hafnað</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Samþykki hafnað</note>
+          <note from="Xliff Generator" annotates="general" priority="3">EnumExtension Playbook BC Events ori - EnumValue ApprovalRejected - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="EnumExtension 3744779052 - EnumValue 3050776001 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve" al-object-target="Enum 1777426337">
+          <source>Approval Requested</source>
+          <target>Samþykktar óskað</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Samþykktar óskað</note>
+          <note from="Xliff Generator" annotates="general" priority="3">EnumExtension Playbook BC Events ori - EnumValue ApprovalRequested - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="EnumExtension 3744779052 - EnumValue 3055647559 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve" al-object-target="Enum 1777426337">
+          <source>Purchase Credit Memo Posted</source>
+          <target>Innkaupakreditreikningur bókaður</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Innkaupakreditreikningur bókaður</note>
+          <note from="Xliff Generator" annotates="general" priority="3">EnumExtension Playbook BC Events ori - EnumValue PurchaseCreditMemoPosted - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="EnumExtension 3744779052 - EnumValue 929402315 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve" al-object-target="Enum 1777426337">
+          <source>Purchase Document Released</source>
+          <target>Innkaupaskjal gefið út</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Innkaupaskjal gefið út</note>
+          <note from="Xliff Generator" annotates="general" priority="3">EnumExtension Playbook BC Events ori - EnumValue PurchaseDocumentReleased - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="EnumExtension 3744779052 - EnumValue 443205874 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve" al-object-target="Enum 1777426337">
+          <source>Purchase Document Reopened</source>
+          <target>Innkaupaskjal enduropnað</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Innkaupaskjal enduropnað</note>
+          <note from="Xliff Generator" annotates="general" priority="3">EnumExtension Playbook BC Events ori - EnumValue PurchaseDocumentReopened - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="EnumExtension 3744779052 - EnumValue 2163006453 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve" al-object-target="Enum 1777426337">
+          <source>Purchase Invoice Posted</source>
+          <target>Innkaupareikningur bókaður</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Innkaupareikningur bókaður</note>
+          <note from="Xliff Generator" annotates="general" priority="3">EnumExtension Playbook BC Events ori - EnumValue PurchaseInvoicePosted - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="EnumExtension 3744779052 - EnumValue 1927431106 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve" al-object-target="Enum 1777426337">
+          <source>Purchase Receipt Posted</source>
+          <target>Innkaupamóttaka bókuð</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Innkaupamóttaka bókuð</note>
+          <note from="Xliff Generator" annotates="general" priority="3">EnumExtension Playbook BC Events ori - EnumValue PurchaseReceiptPosted - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="EnumExtension 3744779052 - EnumValue 251796716 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve" al-object-target="Enum 1777426337">
+          <source>Purchase Return Shipment Posted</source>
+          <target>Afhending innkaupaskila bókuð</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Afhending innkaupaskila bókuð</note>
+          <note from="Xliff Generator" annotates="general" priority="3">EnumExtension Playbook BC Events ori - EnumValue PurchaseReturnShipmentPosted - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="EnumExtension 3744779052 - EnumValue 586719170 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve" al-object-target="Enum 1777426337">
+          <source>Sales Credit Memo Posted</source>
+          <target>Sölukreditreikningur bókaður</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Sölukreditreikningur bókaður</note>
+          <note from="Xliff Generator" annotates="general" priority="3">EnumExtension Playbook BC Events ori - EnumValue SalesCreditMemoPosted - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="EnumExtension 3744779052 - EnumValue 3092755158 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve" al-object-target="Enum 1777426337">
+          <source>Sales Document Released</source>
+          <target>Söluskjal gefið út</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Söluskjal gefið út</note>
+          <note from="Xliff Generator" annotates="general" priority="3">EnumExtension Playbook BC Events ori - EnumValue SalesDocumentReleased - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="EnumExtension 3744779052 - EnumValue 3113623351 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve" al-object-target="Enum 1777426337">
+          <source>Sales Document Reopened</source>
+          <target>Söluskjal enduropnað</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Söluskjal enduropnað</note>
+          <note from="Xliff Generator" annotates="general" priority="3">EnumExtension Playbook BC Events ori - EnumValue SalesDocumentReopened - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="EnumExtension 3744779052 - EnumValue 1970310772 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve" al-object-target="Enum 1777426337">
+          <source>Sales Invoice Posted</source>
+          <target>Sölureikningur bókaður</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Sölureikningur bókaður</note>
+          <note from="Xliff Generator" annotates="general" priority="3">EnumExtension Playbook BC Events ori - EnumValue SalesInvoicePosted - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="EnumExtension 3744779052 - EnumValue 997652697 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve" al-object-target="Enum 1777426337">
+          <source>Sales Return Receipt Posted</source>
+          <target>Móttaka söluskila bókuð</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Móttaka söluskila bókuð</note>
+          <note from="Xliff Generator" annotates="general" priority="3">EnumExtension Playbook BC Events ori - EnumValue SalesReturnReceiptPosted - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="EnumExtension 3744779052 - EnumValue 384564315 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve" al-object-target="Enum 1777426337">
+          <source>Sales Shipment Posted</source>
+          <target>Söluafhending bókuð</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Söluafhending bókuð</note>
+          <note from="Xliff Generator" annotates="general" priority="3">EnumExtension Playbook BC Events ori - EnumValue SalesShipmentPosted - Property Caption</note>
         </trans-unit>
         <trans-unit id="EnumExtension 1724693346 - EnumValue 1684544274 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve" al-object-target="Enum 1376103826">
           <source>Bifröst Playbook</source>

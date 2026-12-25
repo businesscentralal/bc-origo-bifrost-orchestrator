@@ -24,6 +24,13 @@
 - New objects 10035105 to 10035110; `app.json` has the second ID range 10035105 to 10035134. No new table, page or message type. Tests extend 96414. Details in `docs/playbook-events.md`.
 - is-IS: fjórir nýir keðjuatburðir, „Söluskjal: fyrir útgáfu“, „Söluskjal: fyrir bókun“, „Innkaupaskjal: fyrir útgáfu“ og „Innkaupaskjal: fyrir bókun“, sem geta stöðvað útgáfu og bókun skjals.
 
+## Unreleased — #436 (playbook events: posted documents, release and approvals)
+- 15 events for the page **Bifrost Playbook Events**: 8 posted sales and purchase documents, sales and purchase documents released and reopened, and approvals requested, approved and rejected. All run in the background. Values are listed in `docs/playbook-events.md`.
+- Posted documents are reported from `OnAfterFinalizePostingOnBeforeCommit`, inside the posting transaction. A release that posting makes itself gives no event, except for a linked drop shipment order whose posting date has to move.
+- New objects: enum extension 10035508 `Playbook BC Events ori` (values 10035540–10035554); codeunits 10035516–10035527 and 10035530–10035532 (one per event), 10035528 `Playbook Event Values ori`, 10035529 `Playbook BC Event Sources ori` (all subscribers). Test permission sets 96449, 96450 and 96477.
+- A user who may not insert or modify `Job Queue Entry` is found by the effective permissions before anything is written, so the posting goes on. The standard check `HasRequiredPermissions` let such a user through on BC 28.5.
+- is-IS: atburðirnir og lýsingar gildanna eru þýdd.
+
 ## Unreleased — #480 (Excel import refuses a write-restricted column)
 - The Excel import of Table Data Management checks the column headers before any row: a sheet with a column for a write-restricted field is refused with the error for that field, also when its cells are blank, and no row is written. This includes a write restriction set for the user in Bifrost Field Accesses. A re-imported export is refused while it holds such a column; remove the column. JSON import is unchanged. No new objects.
 - is-IS: Excel-innlestur hafnar nú öllu skjalinu ef það hefur dálk fyrir reit sem ekki má skrifa í, líka þegar dálkurinn er auður.
