@@ -76,7 +76,7 @@ codeunit 10035507 "Playbook Event Check ori"
         BifrostEvent: Interface "Bifrost Event ori";
         Setup: Interface "Bifrost Event Setup ori";
     begin
-        // The event answers first: a line can be for another table than the one that changed.
+        // The event answers first: a line can be for another table than the one that changed, and must then not fail on its filter.
         Setup := Line."Event Type";
         Matches := true;
         Setup.CheckMatch(Line.Code, MainRecord, Values, Matches);

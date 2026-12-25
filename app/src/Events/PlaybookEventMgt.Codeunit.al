@@ -64,6 +64,7 @@ codeunit 10035506 "Playbook Event Mgt ori"
     var
         Playbook: Record "Playbook ori";
         Param: Record "Playbook Event Param ori";
+        DocSent: Codeunit "Playbook Doc Sent ori";
         BifrostEvent: Interface "Bifrost Event ori";
         Setup: Interface "Bifrost Event Setup ori";
     begin
@@ -71,6 +72,8 @@ codeunit 10035506 "Playbook Event Mgt ori"
             Error(NoEventErr, Line.Code);
         if not Playbook.Get(Line."Playbook Code") then
             Error(NoPlaybookErr, Line.Code);
+        if Line."Event Type" = Line."Event Type"::"Document Sent ori" then
+            DocSent.CheckSettings(Line.Code);
         BifrostEvent := Line."Event Type";
         if IsDocumentCheck(Line."Event Type") and (Line."Run Mode" <> Line."Run Mode"::Sync) then
             Error(OnlySyncErr, Line.Code);
