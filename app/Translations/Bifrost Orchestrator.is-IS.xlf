@@ -1654,9 +1654,9 @@
           <note from="Xliff Generator" annotates="general" priority="3">Table Playbook Event Doc ori - Property Caption</note>
         </trans-unit>
         <trans-unit id="Table 1962387335 - Field 1167507281 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
-          <source>Specifies the kind of document that starts the playbook when it is sent.</source>
-          <target>Tilgreinir hvers konar skjal ræsir keðjuna þegar það er sent.</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=Tilgreinir hvers konar skjal ræsir keðjuna þegar það er sent.</note>
+          <source>Specifies the kind of document that starts the playbook when it is sent. Leave it empty for every document in the list.</source>
+          <target>Tilgreinir hvers konar skjal ræsir keðjuna þegar það er sent. Hafðu reitinn auðan fyrir öll skjöl í listanum.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Tilgreinir hvers konar skjal ræsir keðjuna þegar það er sent. Hafðu reitinn auðan fyrir öll skjöl í listanum.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Table Playbook Event Doc ori - Field Document - Property ToolTip</note>
         </trans-unit>
         <trans-unit id="Table 1962387335 - Field 1167507281 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
@@ -5817,17 +5817,23 @@
           <note from="Developer" annotates="general" priority="2">%1 = profile code|is-IS=Forstillingin %1 er ekki með neina virka atburðalínu fyrir Skjal sent og því var ekkert sent. Veldu forstillinguna óbreytta eða kveiktu á línu fyrir hana á síðunni Keðjuatburðir Bifrastar.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit Playbook Doc Sending ori - NamedType NoLineErr</note>
         </trans-unit>
+        <trans-unit id="Codeunit 3226000223 - NamedType 2998718584" size-unit="char" translate="yes" xml:space="preserve">
+          <source>No playbook was started. Document: %1.</source>
+          <target>Engin keðja var ræst. Skjal: %1.</target>
+          <note from="Developer" annotates="general" priority="2">%1 = document number|is-IS=Engin keðja var ræst. Skjal: %1.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Playbook Doc Sending ori - NamedType NotListedLbl</note>
+        </trans-unit>
         <trans-unit id="Codeunit 3226000223 - NamedType 749275874" size-unit="char" translate="yes" xml:space="preserve">
           <source>No playbook was started for %1 %2.</source>
-          <target>Engin keðja var ræst fyrir %1 %2.</target>
-          <note from="Developer" annotates="general" priority="2">%1 = document, %2 = document number|is-IS=Engin keðja var ræst fyrir %1 %2.</note>
+          <target>Engin keðja var ræst. Skjal: %1 %2.</target>
+          <note from="Developer" annotates="general" priority="2">%1 = document, %2 = document number|is-IS=Engin keðja var ræst. Skjal: %1 %2.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit Playbook Doc Sending ori - NamedType NotStartedLbl</note>
         </trans-unit>
-        <trans-unit id="Codeunit 2373056607 - NamedType 1058376685" size-unit="char" translate="yes" xml:space="preserve">
-          <source>Choose the document and the sending profile on the setup page of line %1 before you turn it on.</source>
-          <target>Veldu skjalið og forstillingu skjalasendingar á uppsetningarsíðu línu %1 áður en þú kveikir á henni.</target>
-          <note from="Developer" annotates="general" priority="2">%1 = line code|is-IS=Veldu skjalið og forstillingu skjalasendingar á uppsetningarsíðu línu %1 áður en þú kveikir á henni.</note>
-          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Playbook Doc Sent ori - NamedType NoDocumentErr</note>
+        <trans-unit id="Codeunit 2373056607 - NamedType 1564404685" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Choose the sending profile on the setup page of line %1 before you turn it on.</source>
+          <target>Veldu forstillingu skjalasendingar á uppsetningarsíðu línu %1 áður en þú kveikir á henni.</target>
+          <note from="Developer" annotates="general" priority="2">%1 = line code|is-IS=Veldu forstillingu skjalasendingar á uppsetningarsíðu línu %1 áður en þú kveikir á henni.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Playbook Doc Sent ori - NamedType ChooseProfileErr</note>
         </trans-unit>
         <trans-unit id="Codeunit 2373056607 - NamedType 3850766601" size-unit="char" translate="yes" xml:space="preserve">
           <source>The sending profile %1 of line %2 does not exist. Choose another one on the setup page.</source>

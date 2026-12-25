@@ -17,7 +17,7 @@ codeunit 10035515 "Playbook Doc Sent ori" implements "Bifrost Event ori", "Bifro
 
     var
         SummaryTok: Label '%1, %2', Locked = true;
-        NoDocumentErr: Label 'Choose the document and the sending profile on the setup page of line %1 before you turn it on.', Comment = '%1 = line code|is-IS=Veldu skjalið og forstillingu skjalasendingar á uppsetningarsíðu línu %1 áður en þú kveikir á henni.';
+        ChooseProfileErr: Label 'Choose the sending profile on the setup page of line %1 before you turn it on.', Comment = '%1 = line code|is-IS=Veldu forstillingu skjalasendingar á uppsetningarsíðu línu %1 áður en þú kveikir á henni.';
         NoProfileErr: Label 'The sending profile %1 of line %2 does not exist. Choose another one on the setup page.', Comment = '%1 = profile code, %2 = line code|is-IS=Forstillingin %1 á línu %2 er ekki til. Veldu aðra á uppsetningarsíðunni.';
         UnknownDocumentErr: Label 'The value %1 is not a document. Use SalesQuote, SalesOrder, SalesInvoice, SalesCreditMemo, SalesShipment or PurchaseOrder.', Comment = '%1 = received value|is-IS=Gildið %1 er ekki skjal. Notaðu SalesQuote, SalesOrder, SalesInvoice, SalesCreditMemo, SalesShipment eða PurchaseOrder.';
 
@@ -29,9 +29,9 @@ codeunit 10035515 "Playbook Doc Sent ori" implements "Bifrost Event ori", "Bifro
         Profile: Record "Document Sending Profile";
     begin
         if not Settings.Get(SetupCode) then
-            Error(NoDocumentErr, SetupCode);
-        if (Settings.Document = Settings.Document::None) or (Settings."Sending Profile Code" = '') then
-            Error(NoDocumentErr, SetupCode);
+            Error(ChooseProfileErr, SetupCode);
+        if Settings."Sending Profile Code" = '' then
+            Error(ChooseProfileErr, SetupCode);
         if not Profile.Get(Settings."Sending Profile Code") then
             Error(NoProfileErr, Settings."Sending Profile Code", SetupCode);
     end;
@@ -163,8 +163,11 @@ codeunit 10035515 "Playbook Doc Sent ori" implements "Bifrost Event ori", "Bifro
     var
         Settings: Record "Playbook Event Doc ori";
     begin
-        if not Settings.Get(SetupCode) or (Settings.Document = Settings.Document::None) then
+        if not Settings.Get(SetupCode) then
             exit('');
+        // An empty document means every document through the profile.
+        if Settings.Document = Settings.Document::None then
+            exit(Settings."Sending Profile Code");
         exit(StrSubstNo(SummaryTok, Settings.Document, Settings."Sending Profile Code"));
     end;
 
@@ -177,10 +180,12 @@ codeunit 10035515 "Playbook Doc Sent ori" implements "Bifrost Event ori", "Bifro
         IsMatch := false;
         if not Settings.Get(SetupCode) then
             exit;
-        if not Values.Get('documentType', Token) then
-            exit;
-        if Token.AsValue().AsText() <> DocumentName(Settings.Document) then
-            exit;
+        if Settings.Document <> Settings.Document::None then begin
+            if not Values.Get('documentType', Token) then
+                exit;
+            if Token.AsValue().AsText() <> DocumentName(Settings.Document) then
+                exit;
+        end;
         if not Values.Get('sendingProfile', Token) then
             exit;
         IsMatch := Token.AsValue().AsText() = Settings."Sending Profile Code";

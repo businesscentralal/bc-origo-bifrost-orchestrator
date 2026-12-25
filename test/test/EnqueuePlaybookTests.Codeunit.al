@@ -4557,6 +4557,7 @@ codeunit 96414 "Enqueue Playbook Tests" implements "Bifrost Event ori", "Bifrost
     end;
 
     [Test]
+    [HandlerFunctions('ErrorNotificationHandler')]
     procedure DocumentSent_PurchaseQuote_StartsNoPlaybook()
     var
         PurchaseHeader: Record "Purchase Header";
@@ -4574,9 +4575,38 @@ codeunit 96414 "Enqueue Playbook Tests" implements "Bifrost Event ori", "Bifrost
         PurchaseHeader.SetRecFilter();
         PurchaseHeader.SendProfile(Profile);
 
-        // [THEN] No line starts
+        // [THEN] No line starts and the user is told
         Assert.AreEqual(0, CountRuns('EVTDS1'), 'no run at once');
         Assert.AreEqual(0, CountJobsOfLine('EVTDS2'), 'no queue entry');
+        Assert.IsTrue(StrPos(NotificationText, 'EVTPO1') > 0, 'the notification names the document');
+    end;
+
+    [Test]
+    [HandlerFunctions('ErrorNotificationHandler')]
+    procedure DocumentSent_EmptyDocument_StartsForEveryListedDocument()
+    var
+        Invoice: Record "Sales Invoice Header";
+        PurchaseHeader: Record "Purchase Header";
+        Profile: Record "Document Sending Profile";
+        DocSent: Codeunit "Playbook Doc Sent ori";
+    begin
+        // [SCENARIO #435] A line with a sending profile and no document takes every listed document
+        // [GIVEN] A line that runs at once, with an empty document
+        ResetDocuments();
+        NewProfile(Profile, 'EVTSP1', true);
+        NewDocumentLine('EVTDS1', 'EVTP1', 'None', Profile.Code, true);
+        Assert.AreEqual(Profile.Code, DocSent.GetSummary('EVTDS1'), 'summary is the profile');
+        NewInvoice(Invoice, 'EVTINV1');
+        NewPurchaseDocument(PurchaseHeader, PurchaseHeader."Document Type"::Order);
+
+        // [WHEN] A posted sales invoice and a purchase order are sent
+        Invoice.SetRecFilter();
+        Invoice.SendProfile(Profile);
+        PurchaseHeader.SetRecFilter();
+        PurchaseHeader.SendProfile(Profile);
+
+        // [THEN] The line runs for both
+        Assert.AreEqual(2, CountRuns('EVTDS1'), 'one run for each document');
     end;
 
     [Test]
@@ -4803,7 +4833,7 @@ codeunit 96414 "Enqueue Playbook Tests" implements "Bifrost Event ori", "Bifrost
         Stored: JsonObject;
         Token: JsonToken;
     begin
-        // [SCENARIO #435] A line needs a document and an existing profile; a change turns it off and rechecks the filter
+        // [SCENARIO #435] A line needs an existing sending profile; a change turns it off and rechecks the filter
         ResetDocuments();
         NewProfile(Profile, 'EVTSP1', true);
         Line.Code := 'EVTDS1';
