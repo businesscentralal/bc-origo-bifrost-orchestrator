@@ -327,7 +327,7 @@ codeunit 10035111 "Event Msg Handler ori"
     begin
         MainRecord.Open(TableNo);
         if Line."Table View" <> '' then
-            // tableView validated when the line was saved
+            // tableView validated by the caller
             MainRecord.SetView(Line."Table View");
         if not WithState then
             exit;
