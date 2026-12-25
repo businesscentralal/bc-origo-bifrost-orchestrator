@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased — #482 (errors chapter of the Copy message types)
+- The help of `Orchestrator.CopyMapping.Run`, `.Enqueue` and `.Preview` now names the refusals of `atomic` (not a boolean) and `AtomicLimit` (more source rows than Atomic Max Rows), and for Run and Preview also `onError:SkipRow` in an atomic operation, each with its cause and next step.
+- The next step for `AtomicLimit` says when `atomic:false` is not possible: a mapping that deletes its source, a Commit After Step group and a Data Exchange source.
+- Help text only: no runtime change and no new objects.
+
 ## Unreleased — #480 (Excel import refuses a write-restricted column)
 - The Excel import of Table Data Management checks the column headers before any row: a sheet with a column for a write-restricted field is refused with the error for that field, also when its cells are blank, and no row is written. This includes a write restriction set for the user in Bifrost Field Accesses. A re-imported export is refused while it holds such a column; remove the column. JSON import is unchanged. No new objects.
 - is-IS: Excel-innlestur hafnar nú öllu skjalinu ef það hefur dálk fyrir reit sem ekki má skrifa í, líka þegar dálkurinn er auður.
