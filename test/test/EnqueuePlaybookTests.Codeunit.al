@@ -4968,12 +4968,21 @@ codeunit 96414 "Enqueue Playbook Tests" implements "Bifrost Event ori", "Bifrost
         if Format(SetupCode).StartsWith('BOOM') or Format(SetupCode).StartsWith('SYNCREQ') then
             Error('boom');
         Order.Add('documentType', 'Order');
+        if Values.Contains('order') then
+            Order.Add('no', Values.GetText('order'));
         Data.Add('order', Order);
     end;
 
     procedure GetSample(SetupCode: Code[20]; var MainRecord: RecordRef; var Values: JsonObject): Boolean
+    var
+        Customer: Record Customer;
     begin
-        exit(false);
+        if not Format(SetupCode).StartsWith('E438SMP') then
+            exit(false);
+        Customer.FindFirst();
+        MainRecord.GetTable(Customer);
+        Values.Add('order', 'O-438');
+        exit(true);
     end;
 
     procedure HasSetupPage(SetupCode: Code[20]): Boolean
@@ -4998,12 +5007,24 @@ codeunit 96414 "Enqueue Playbook Tests" implements "Bifrost Event ori", "Bifrost
             IsMatch := false;
     end;
 
+    // The test event keeps its setting in the description of the line, because every call has a new instance.
     procedure GetSettings(SetupCode: Code[20]; var Settings: JsonObject)
+    var
+        Line: Record "Playbook Event ori";
     begin
+        Line.Get(SetupCode);
+        Settings.Add('note', Line.Description);
     end;
 
     procedure SetSettings(SetupCode: Code[20]; Settings: JsonObject)
+    var
+        Line: Record "Playbook Event ori";
     begin
+        if not Settings.Contains('note') then
+            Error('note is missing');
+        Line.Get(SetupCode);
+        Line.Description := CopyStr(Settings.GetText('note'), 1, MaxStrLen(Line.Description));
+        Line.Modify(true);
     end;
 
     procedure DeleteSettings(SetupCode: Code[20])
@@ -5218,6 +5239,8 @@ codeunit 96414 "Enqueue Playbook Tests" implements "Bifrost Event ori", "Bifrost
         Response := Send438("Message Type ori"::"Orchestrator.EventSetup.Set", '{"code":"E438B","event":"SalesShipmentPosted","playbookCode":"EVT438","enabled":true}');
         Assert.AreEqual('Error', Response.GetText('status'), 'status');
         Assert.IsFalse(Line.Get('E438B'), 'Nothing is saved');
+        Assert.IsTrue(Response.GetText('nextStep').Contains('E438B'), 'The next step names the line');
+        Assert.IsTrue(Response.GetText('nextStep').Contains('enabled'), 'The next step says to send the call again without enabled');
     end;
 
     [Test]
@@ -5614,6 +5637,68 @@ codeunit 96414 "Enqueue Playbook Tests" implements "Bifrost Event ori", "Bifrost
         Assert.IsFalse(Response.Contains('reason'), 'No reason');
         Assert.AreEqual(Comparable438(Real), Comparable438(Response.GetObject('request')), 'Same request');
         Assert.AreEqual(1, JobQueueEntry.Count(), 'Preview queues nothing');
+    end;
+
+    [Test]
+    procedure EventAC438_PreviewOfAnotherAppsEventAsksThatApp()
+    var
+        Customer: Record Customer;
+        JobQueueEntry: Record "Job Queue Entry";
+        JQParameter: Record "JQ Parameter ori";
+        Events: Codeunit "Bifrost Events ori";
+        MainRecord: RecordRef;
+        Response: JsonObject;
+        Real: JsonObject;
+        Values: JsonObject;
+    begin
+        // [SCENARIO AC2] The event of another app chooses its own sample and values; how often it ran is not known here
+        Initialize438();
+        Response := Send438("Message Type ori"::"Orchestrator.EventSetup.Set", '{"code":"E438NOSMP","event":"OrchTestAsync","playbookCode":"EVT438"}');
+        Assert.AreEqual('Success', Response.GetText('status'), 'status');
+        Response := Send438("Message Type ori"::"Orchestrator.Event.Preview", '{"code":"E438NOSMP"}');
+        Assert.IsFalse(Response.GetBoolean('matches'), 'The app gives no sample');
+        Assert.IsTrue(Response.GetText('reason') <> '', 'reason');
+        Assert.IsFalse(Response.Contains('sampleSystemId'), 'No record is chosen for the app');
+        Assert.IsFalse(Response.GetObject('history').GetBoolean('available'), 'not available');
+        Assert.IsTrue(Response.GetObject('history').GetText('reason') <> '', 'history reason');
+        Assert.IsFalse(Response.GetObject('history').Contains('count'), 'New customers are not the event');
+
+        Send438("Message Type ori"::"Orchestrator.EventSetup.Set", '{"code":"E438SMP","event":"OrchTestAsync","playbookCode":"EVT438"}');
+        Enable('E438SMP');
+        Customer.FindFirst();
+        MainRecord.GetTable(Customer);
+        Values.Add('order', 'O-438');
+        Events.Raise(AsyncEvent(), MainRecord, Values);
+        FindEntry(JobQueueEntry, 'E438SMP');
+        JQParameter.Get(JobQueueEntry.ID);
+        Real.ReadFrom(JQParameter.GetRequestData());
+        Response := Send438("Message Type ori"::"Orchestrator.Event.Preview", '{"code":"E438SMP"}');
+        Assert.IsTrue(Response.GetBoolean('matches'), 'The sample of the app');
+        Assert.AreEqual('O-438', Response.GetObject('request').GetObject('data').GetObject('order').GetText('no'), 'The values of the app');
+        Assert.AreEqual(Comparable438(Real), Comparable438(Response.GetObject('request')), 'Same request');
+        ResetEvents();
+    end;
+
+    [Test]
+    procedure EventAC438_SettingsOfAnotherAppsEventAreReadAndWritten()
+    var
+        Line: Record "Playbook Event ori";
+        Response: JsonObject;
+    begin
+        // [SCENARIO AC1] The settings of an event of another app go through that app, which checks them
+        Initialize438();
+        Response := Send438("Message Type ori"::"Orchestrator.EventSetup.Set", '{"code":"E438SET","event":"OrchTestSetup","playbookCode":"EVT438","settings":{"note":"first"}}');
+        Assert.AreEqual('Success', Response.GetText('status'), 'status');
+        Assert.AreEqual('first', Response.GetObject('line').GetObject('settings').GetText('note'), 'Set');
+        Response := Send438("Message Type ori"::"Orchestrator.EventSetup.Get", '{"code":"E438SET"}');
+        Assert.AreEqual('first', FirstLine438(Response).GetObject('settings').GetText('note'), 'Get');
+
+        Refused438("Message Type ori"::"Orchestrator.EventSetup.Set", '{"code":"E438SET","settings":{"other":1}}');
+        Line.Get('E438SET');
+        Assert.AreEqual('first', Line.Description, 'A refused setting changes nothing');
+        Refused438("Message Type ori"::"Orchestrator.EventSetup.Set", '{"code":"E438NOSET","event":"OrchTestAsync","settings":{"note":"x"}}');
+        Assert.IsFalse(Line.Get('E438NOSET'), 'An event without settings refuses them');
+        ResetEvents();
     end;
 
     local procedure NewLineChar() Result: Text

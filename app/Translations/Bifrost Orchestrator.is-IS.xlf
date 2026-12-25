@@ -5799,6 +5799,12 @@
           <note from="Developer" annotates="general" priority="2">is-IS=Ekki er hægt að virkja atburðalínu með skeyti. Notandi virkjar hana.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit Event Msg Handler ori - NamedType EnableRefusedErr</note>
         </trans-unit>
+        <trans-unit id="Codeunit 934347891 - NamedType 2607823958" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Send the call again without enabled. Then ask the user to open Bifrost Playbook Events, check line %1 and turn on Enabled.</source>
+          <target>Sendu kallið aftur án enabled. Biddu svo notandann að opna Keðjuatburði Bifrastar, yfirfara línu %1 og haka við Virk.</target>
+          <note from="Developer" annotates="general" priority="2">%1 = code|is-IS=Sendu kallið aftur án enabled. Biddu svo notandann að opna Keðjuatburði Bifrastar, yfirfara línu %1 og haka við Virk.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Event Msg Handler ori - NamedType EnableRefusedNextLbl</note>
+        </trans-unit>
         <trans-unit id="Codeunit 934347891 - NamedType 553402369" size-unit="char" translate="yes" xml:space="preserve">
           <source>Use Orchestrator.EventSetup.Get without data to list the lines.</source>
           <target>Notaðu Orchestrator.EventSetup.Get án gagna til að lista línurnar.</target>
@@ -5810,6 +5816,12 @@
           <target>Sendu kóða atburðalínunnar í data.code.</target>
           <note from="Developer" annotates="general" priority="2">is-IS=Sendu kóða atburðalínunnar í data.code.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit Event Msg Handler ori - NamedType MissingCodeErr</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 934347891 - NamedType 3708361848" size-unit="char" translate="yes" xml:space="preserve">
+          <source>The app that owns the event gave no sample that matches the line, so there is no request to show.</source>
+          <target>Appið sem á atburðinn skilaði engu sýnidæmi sem passar við línuna svo ekkert kall er til að sýna.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Appið sem á atburðinn skilaði engu sýnidæmi sem passar við línuna svo ekkert kall er til að sýna.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Event Msg Handler ori - NamedType NoAppSampleLbl</note>
         </trans-unit>
         <trans-unit id="Codeunit 934347891 - NamedType 2359794972" size-unit="char" translate="yes" xml:space="preserve">
           <source>Line %1 has no event, or the app that owns it is not installed.</source>
@@ -5828,6 +5840,12 @@
           <target>Ekki er haldin skrá um hverja tilraun til útgáfu eða bókunar svo ekki er hægt að telja þær.</target>
           <note from="Developer" annotates="general" priority="2">is-IS=Ekki er haldin skrá um hverja tilraun til útgáfu eða bókunar svo ekki er hægt að telja þær.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit Event Msg Handler ori - NamedType NoHistoryCheckLbl</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 934347891 - NamedType 3918258839" size-unit="char" translate="yes" xml:space="preserve">
+          <source>The event belongs to another app, so it cannot be counted.</source>
+          <target>Atburðurinn tilheyrir öðru appi svo ekki er hægt að telja hann.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Atburðurinn tilheyrir öðru appi svo ekki er hægt að telja hann.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Event Msg Handler ori - NamedType NoHistoryOtherLbl</note>
         </trans-unit>
         <trans-unit id="Codeunit 934347891 - NamedType 323227087" size-unit="char" translate="yes" xml:space="preserve">
           <source>No record is kept of each sending, so it cannot be counted.</source>

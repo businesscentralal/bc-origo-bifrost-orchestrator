@@ -27,6 +27,7 @@ codeunit 10035111 "Event Msg Handler ori"
         ApprovalTok: Label 'approval', Locked = true;
         RecordTok: Label 'recordChange', Locked = true;
         CheckTok: Label 'documentCheck', Locked = true;
+        OtherTok: Label 'other', Locked = true;
         CreatedMethodTok: Label 'createdRecords', Locked = true;
         SetKeysTok: Label 'code,description,event,playbookCode,runMode,tableView,sendParametersOnly,delaySeconds,ifCheckCannotRun,enabled,parameters,settings,expectedCount', Locked = true;
         NoPlaybookErr: Label 'The playbook %1 does not exist.', Comment = '%1 = playbook code|is-IS=Keðjan %1 er ekki til.';
@@ -36,6 +37,7 @@ codeunit 10035111 "Event Msg Handler ori"
         ListNextLbl: Label 'Use Orchestrator.EventSetup.Get without data to list the lines.', Comment = 'is-IS=Notaðu Orchestrator.EventSetup.Get án gagna til að lista línurnar.';
         EnableRefusedErr: Label 'An event line cannot be turned on through a message. A person turns it on.', Comment = 'is-IS=Ekki er hægt að virkja atburðalínu með skeyti. Notandi virkjar hana.';
         EnableNextLbl: Label 'Ask the user to open Bifrost Playbook Events, check line %1 and turn on Enabled.', Comment = '%1 = code|is-IS=Biddu notandann að opna Keðjuatburði Bifrastar, yfirfara línu %1 og haka við Virk.';
+        EnableRefusedNextLbl: Label 'Send the call again without enabled. Then ask the user to open Bifrost Playbook Events, check line %1 and turn on Enabled.', Comment = '%1 = code|is-IS=Sendu kallið aftur án enabled. Biddu svo notandann að opna Keðjuatburði Bifrastar, yfirfara línu %1 og haka við Virk.';
         NotEnableNextLbl: Label 'Line %1 cannot be turned on yet. Correct the problem with Orchestrator.EventSetup.Set first.', Comment = '%1 = code|is-IS=Ekki er enn hægt að virkja línu %1. Lagaðu vandamálið fyrst með Orchestrator.EventSetup.Set.';
         NoWriteErr: Label 'You do not have permission to set up playbook events.', Comment = 'is-IS=Þú hefur ekki heimild til að setja upp keðjuatburði.';
         NoReadErr: Label 'You do not have permission to read the setup of playbook events.', Comment = 'is-IS=Þú hefur ekki heimild til að lesa uppsetningu keðjuatburða.';
@@ -55,11 +57,13 @@ codeunit 10035111 "Event Msg Handler ori"
         NoTableReadErr: Label 'You do not have permission to read the table %1.', Comment = '%1 = table caption|is-IS=Þú hefur ekki heimild til að lesa töfluna %1.';
         NoMatchLbl: Label 'No record matches the line now, so there is no request to show.', Comment = 'is-IS=Engin færsla passar við línuna núna svo ekkert kall er til að sýna.';
         NoSetupLbl: Label 'The settings of the line are not complete, so there is no sample record.', Comment = 'is-IS=Stillingar línunnar eru ekki fullgerðar svo engin sýnifærsla er til.';
+        NoAppSampleLbl: Label 'The app that owns the event gave no sample that matches the line, so there is no request to show.', Comment = 'is-IS=Appið sem á atburðinn skilaði engu sýnidæmi sem passar við línuna svo ekkert kall er til að sýna.';
         NoHistoryWebhookLbl: Label 'Received webhooks are not kept, so it cannot be counted.', Comment = 'is-IS=Mótteknir vefkrókar eru ekki geymdir svo ekki er hægt að telja þá.';
         NoHistorySentLbl: Label 'No record is kept of each sending, so it cannot be counted.', Comment = 'is-IS=Ekki er haldin skrá um hverja sendingu svo ekki er hægt að telja þær.';
         NoHistoryChangeLbl: Label 'A change, deletion or rename leaves no record with a creation time, so it cannot be counted.', Comment = 'is-IS=Breyting, eyðing eða endurnefning skilur ekki eftir færslu með stofntíma svo ekki er hægt að telja hana.';
         NoHistoryStatusLbl: Label 'A change of status leaves no record with a creation time, so it cannot be counted.', Comment = 'is-IS=Stöðubreyting skilur ekki eftir færslu með stofntíma svo ekki er hægt að telja hana.';
         NoHistoryCheckLbl: Label 'No record is kept of each release or posting attempt, so it cannot be counted.', Comment = 'is-IS=Ekki er haldin skrá um hverja tilraun til útgáfu eða bókunar svo ekki er hægt að telja þær.';
+        NoHistoryOtherLbl: Label 'The event belongs to another app, so it cannot be counted.', Comment = 'is-IS=Atburðurinn tilheyrir öðru appi svo ekki er hægt að telja hann.';
 
     procedure ExecuteList(var Argument: Record "Message Argument ori")
     var
@@ -134,7 +138,7 @@ codeunit 10035111 "Event Msg Handler ori"
             end;
         if Request.Get('enabled', Token) then
             if ReadBoolean(Request, 'enabled') then begin
-                Argument.RespondWithError("Bifrost Error Code ori"::PreconditionFailed, EnableRefusedErr, 'data.enabled', 'true', 'false', StrSubstNo(EnableNextLbl, LineCode));
+                Argument.RespondWithError("Bifrost Error Code ori"::PreconditionFailed, EnableRefusedErr, 'data.enabled', 'true', 'false', StrSubstNo(EnableRefusedNextLbl, LineCode));
                 exit;
             end;
         if Request.Contains('event') then begin
@@ -281,8 +285,11 @@ codeunit 10035111 "Event Msg Handler ori"
                 Response.Add('sampleSystemId', Format(MainRecord.Field(MainRecord.SystemIdNo()).Value(), 0, 4).ToLower());
         end else begin
             Reason := NoMatchLbl;
-            if (Tables.Count() = 0) and not IsWebhook then
-                Reason := NoSetupLbl;
+            if GroupOf(Line."Event Type") = OtherTok then
+                Reason := NoAppSampleLbl
+            else
+                if (Tables.Count() = 0) and not IsWebhook then
+                    Reason := NoSetupLbl;
             Response.Add('reason', Reason);
         end;
         // The number of records that match the filter of the line now.
@@ -319,7 +326,8 @@ codeunit 10035111 "Event Msg Handler ori"
         BifrostEvent: Interface "Bifrost Event ori";
     begin
         // A record event and a sent document choose their own sample, from their settings and the filter.
-        if RecordEvents.IsRecordEvent(Line."Event Type") or (Line."Event Type" = Line."Event Type"::"Document Sent ori") then begin
+        // Only the app that owns an event knows its sample and its values.
+        if GroupOf(Line."Event Type") in [RecordTok, DocumentSentTok, OtherTok] then begin
             BifrostEvent := Line."Event Type";
             exit(BifrostEvent.GetSample(Line.Code, MainRecord, Values));
         end;
@@ -413,6 +421,8 @@ codeunit 10035111 "Event Msg Handler ori"
             RecordTok:
                 if Line."Event Type" <> Line."Event Type"::"RecordInserted ori" then
                     Reason := NoHistoryChangeLbl;
+            OtherTok:
+                Reason := NoHistoryOtherLbl;
         end;
         if (Reason = '') and (TableNo = 0) then
             Reason := NoSetupLbl;
@@ -522,7 +532,7 @@ codeunit 10035111 "Event Msg Handler ori"
         then
             exit(PostedTok);
         // An event of another app.
-        exit('other');
+        exit(OtherTok);
     end;
 
     local procedure DescribeEvent(EventType: Enum "Bifrost Event Type ori") Result: JsonObject
@@ -592,6 +602,7 @@ codeunit 10035111 "Event Msg Handler ori"
         RecordSetup: Record "Record Event Setup ori";
         RecordField: Record "Record Event Field ori";
         TableMetadata: Record "Table Metadata";
+        EventSetup: Interface "Bifrost Event Setup ori";
         Fields: JsonArray;
     begin
         if not EventMgt.IsEventAvailable(Line."Event Type") then
@@ -620,6 +631,12 @@ codeunit 10035111 "Event Msg Handler ori"
                         until RecordField.Next() = 0;
                     Result.Add('fields', Fields);
                 end;
+            OtherTok:
+                begin
+                    EventSetup := Line."Event Type";
+                    if EventSetup.HasSetupPage(Line.Code) then
+                        EventSetup.GetSettings(Line.Code, Result);
+                end;
         end;
     end;
 
@@ -627,6 +644,7 @@ codeunit 10035111 "Event Msg Handler ori"
     var
         Webhook: Record "Webhook Event Setup ori";
         SentDocument: Record "Playbook Event Doc ori";
+        EventSetup: Interface "Bifrost Event Setup ori";
         Name: Text;
         Exists: Boolean;
     begin
@@ -667,6 +685,16 @@ codeunit 10035111 "Event Msg Handler ori"
                 end;
             RecordTok:
                 SetRecordSettings(Line, Settings);
+            OtherTok:
+                begin
+                    if not EventMgt.IsEventAvailable(Line."Event Type") then
+                        Error(NoSettingsErr, Line.Code);
+                    EventSetup := Line."Event Type";
+                    if not EventSetup.HasSetupPage(Line.Code) then
+                        Error(NoSettingsErr, Line.Code);
+                    // The owning app checks its own settings.
+                    EventSetup.SetSettings(Line.Code, Settings);
+                end;
             else
                 Error(NoSettingsErr, Line.Code);
         end;

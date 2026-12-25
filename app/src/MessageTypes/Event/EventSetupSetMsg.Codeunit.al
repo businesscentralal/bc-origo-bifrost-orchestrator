@@ -71,7 +71,7 @@ codeunit 10035114 "Event Setup Set Msg ori" implements "Msg Interface ori", "Msg
         Parameters.Add(ContractMgt.Parameter('ifCheckCannotRun', 'string', false, 'Stop or Continue. Used by a Sync line.'));
         Parameters.Add(ContractMgt.Parameter('enabled', 'boolean', false, 'Only false. true is refused.'));
         Parameters.Add(ContractMgt.Parameter('parameters', 'array', false, 'Replaces every parameter. Each item: name, type (Text, Number, Boolean, FromEvent), value.'));
-        Parameters.Add(ContractMgt.Parameter('settings', 'object', false, 'Event settings. Webhook: source, type. Document Sent: document, sendingProfileCode. Record events: tableNo, startsToMatch, fields (field numbers).'));
+        Parameters.Add(ContractMgt.Parameter('settings', 'object', false, 'Event settings. Webhook: source, type. Document Sent: document, sendingProfileCode. Record events: tableNo, startsToMatch, fields (field numbers). Event of another app: the settings its app defines.'));
         exit(true);
     end;
 

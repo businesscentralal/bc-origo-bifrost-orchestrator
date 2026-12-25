@@ -148,7 +148,7 @@ codeunit 10035115 "Event Preview Msg ori" implements "Msg Interface ori", "Msg D
 
     procedure GetNotes(var Notes: Text): Boolean
     begin
-        Notes := 'No values from before a change are invented: a preview of a modified, deleted or renamed record shows the record as it is now. A Document Sent line without a document runs for every document in the list: matchingRecords counts all of them and the sample is one of the newest, named in data.documentType.';
+        Notes := 'No values from before a change are invented: a preview of a modified, deleted or renamed record shows the record as it is now. A Document Sent line without a document runs for every document in the list: matchingRecords counts all of them and the sample is one of the newest, named in data.documentType. Business Central sends a posted shipment to the bill-to customer from the Send action, but to the sell-to customer through the sending profile; the preview shows the bill-to customer. An event of another app (group other) gives its own sample, or none, and its history is never available.';
         exit(true);
     end;
 
