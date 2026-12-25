@@ -3,7 +3,7 @@
 A line on the page **Bifrost Playbook Events** starts a playbook when an event happens. Apps report events through Foundation (`Bifrost Events ori.Raise`) with a value in `Bifrost Event Type ori`.
 
 ## Setting up
-- A line has an event, a playbook, an optional table filter, parameters, Run (in the background or at once) and a delay in seconds (0 by default).
+- A line has an event, a playbook, an optional table filter, parameters, Run (in the background or at once; the events Before Release and Before Posting only at once) and a delay in seconds (0 by default).
 - The line is checked when it is turned on: the app of the event is installed, the playbook exists, the filter and parameters are valid. A changed line is turned off.
 - The settings of an event that has its own setup are checked too. When the event on a line is changed, its old settings are deleted when the line is saved.
 - The filter is checked with the values passed at the moment of the event. Calculated fields cannot be used.
@@ -45,7 +45,7 @@ All matching lines that run at once run first. The answer of the playbook decide
 
 "Cannot give an answer" is: a step fails or a language model does not answer, a permission is missing, the playbook does not exist or has no active step, the filter, the event's own check or the request fails, the playbook has a step that tries again later, the playbook is already in the chain or the chain is 5 long, the run ends with any other status than Completed, the user has a change that is not saved yet, or the event does not allow a run at once.
 
-- In the last two cases a line with Continue runs in the background instead, without a notification.
+- In the last two cases a line with Continue runs in the background instead, without a notification. The events Before Release and Before Posting are the exception: they never run in the background, so the user gets the notification.
 - A line that does not match the record never stops anyone, also when its playbook is missing. A line that is turned off, or that belongs to another company or environment, does nothing.
 - A playbook whose active steps are all skipped by their start conditions is completed, so it is a yes.
 - If several lines stop, the user gets one error with all the texts, one on each line, in the order of the line codes. Then nothing is queued, no notification is sent and no line is turned off by the limit.
@@ -68,6 +68,51 @@ Orchestrator's own event. It starts a playbook when Foundation receives an inbou
 - **At once:** a playbook run at once has already saved its work if another app's subscriber fails afterwards, so the sender can get an error although the playbook ran. When the caller has a change that is not saved, a line with Continue is queued and a line with Stop gives an error.
 - **Rights of the identity that forwards webhooks:** `BIFROST Webhook ori`, the job queue rights of `BIFROST EventUse ori` for a background run, and the rights for what the playbook does. Only `BIFROST EventAdm ori` changes the settings.
 - The preview shows a fixed, invented example, because a webhook has no record and earlier deliveries are not kept. Nothing is remembered about deliveries: a delivery id reaches the playbook as it is.
+
+## Before Release and Before Posting
+On the page Bifrost Playbook Events, four events run a playbook before a sales or purchase document is released or posted: SalesDocumentBeforeRelease, SalesDocumentBeforePosting, PurchaseDocumentBeforeRelease and PurchaseDocumentBeforePosting. A Stop with error step stops the user with exactly your text, and the document stays as it was: not released, not posted, and no number is used.
+
+- **All document types share one event.** Choose them with the table filter of the line, for example `WHERE(Document Type=CONST(Invoice))`.
+- **The check always runs at once**, never in the background. If the playbook cannot answer, If the Check Cannot Run decides: Stop or Continue.
+- **The playbook may only read**, and so may every playbook it starts. Each message type must declare the effect `read`. Asking a language model is allowed. A playbook started from a step must be named by its code in the step, not by a reference. This is checked when the line is turned on and again at each run.
+- **The request** has `documentType`, `no`, `customerNo` or `vendorNo`, `postingDate`, `documentDate` and `dueDate` under `data`. An empty date is an empty text (`""`).
+
+### Which events run
+| Action | Events |
+|---|---|
+| A user releases | Before Release |
+| Posting a document that is Open, or already Released | Before Posting only |
+| Posting in the background | Before Release when the document is released for the queue, then Before Posting in the job. A document that is released for the queue stays released if the job is stopped |
+| Posting preview | none |
+| Posting an order with a linked drop shipment order | Before Posting of the order that is posted, nothing for the linked order |
+| Copy Document, lines only, from a released document | none; the new document is Open and is checked when it is released |
+
+A document is checked twice only if you set up a line for release and a line for posting. A line for release alone does not protect a document that is posted without being released first.
+
+### When no check is made
+- **A release by an approval workflow** gives no Before Release event. Before Posting still checks the document. A company that uses approvals and wants the check to stop a document should use Before Posting. A purchase order that is approved and sent to the vendor is not checked before it is sent.
+- **The document that Business Central makes to cancel or correct a posted invoice or credit memo** gives no event. A credit memo that a user makes and posts is checked.
+- If other code releases or posts while it has changes that are not saved, the check cannot run and the line decides.
+
+### Example: the due date must be a working day
+Event line: Sales Document: Before Posting, table filter `WHERE(Document Type=CONST(Invoice))`, If the Check Cannot Run = Stop. Bifröst Iceland answers the question.
+
+| Step | What it is | Settings | Next |
+|---|---|---|---|
+| 10 | Stop with error | Start condition `_initial.data.dueDate` Equals, with an empty value; Error Text `Due Date is missing on invoice @_initial.data.no.` | 20 |
+| 20 | Check, Iceland.Holidays.IsHoliday | request `{"subject":"@_initial.data.dueDate"}`, Success condition `isWorkDay` Equals `true` | success: end, failure: 30 |
+| 30 | Stop with error | Error Text `Due Date @_initial.data.dueDate on invoice @_initial.data.no is not a working day. Choose another date.` | |
+
+**Use fixed checks where a rule can answer**, as here. Use a language model only for judgement, for example whether a description makes sense, because the user waits for the answer.
+
+### Details for developers and administrators
+- The events are values 10035105 to 10035108 of `Bifrost Event Type ori`. The list of them is in one place, `IsDocumentCheck` in `Playbook Event Mgt ori`. A line gets Run = Sync when the event is chosen, and Async is refused when the line is turned on. A stored line with Async is still run at once and is never queued.
+- They are raised from `Sales-Post.OnBeforePostSalesDoc`, `Purch.-Post.OnBeforePostPurchaseDoc`, `Release Sales Document.OnBeforeReleaseSalesDoc` and `Release Purchase Document.OnBeforeReleasePurchaseDoc`, before the codeunit itself writes anything. Without a line that is turned on only one key is read.
+- **Playbooks that only read** (`Playbook Read Check ori`): the reason is that the runner commits before each step, so a step that writes could leave changes behind. `Orchestrator.Playbook.Run` is the only type that may declare another effect; its child is checked in the same way, and a playbook that is already running at that point is refused. `Playbook Read Scope ori` repeats the check just before the playbook and each child starts. A refused child gives no answer, also when the outer playbook goes on after it.
+- **Marks** (`Doc. Check Mark ori`): a filter on `SystemId` in a filter group of its own, on the record variable that Business Central passes on. One is set just before Business Central posts its own corrective document, the other just before a posting releases the document or a linked drop shipment order. They are never saved, are not kept in the session, and are removed by the first subscriber that reads them.
+- **An approval** is recognised by three things together: the status is Pending Approval, no approval entry (Open or Created) or webhook approval is waiting, and a write transaction is open. Other code that releases such a document with unsaved changes is treated as an approval.
+- **Telemetry** ORI-ORC-EVT2 is written when an exception is used and a line is turned on for the event. It has the event and the exception (`release by an approval` or `cancel or correct a posted document`), nothing about the document.
+- The limit of 1000 events in an hour turns off a line with Continue, as for other events. Keep that in mind before a large batch; a line with Stop has no limit.
 
 ## Permissions
 - `BIFROST EventAdm ori` sets up events.
