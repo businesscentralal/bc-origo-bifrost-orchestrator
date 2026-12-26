@@ -392,7 +392,7 @@ codeunit 96403 "Orchestr Secret Tests"
         AppUpgrade: Codeunit "App Upgrade ori";
         RowCountAfterFirstRun: Integer;
     begin
-        // [SCENARIO] The upgrade step clears every CREDENTIAL-* secret, blanks field 280 and empties the table, once
+        // [SCENARIO] Row cleanup removes referenced secrets; the independent orphan step removes unreferenced secrets.
 
         // [GIVEN] two credential rows with set fake secrets, an orphan registration, a Telegram token, two entries with field 280 set
         CleanUpClientCred();
@@ -406,6 +406,8 @@ codeunit 96403 "Orchestr Secret Tests"
 
         // [WHEN] the upgrade step runs
         AppUpgrade.ClearClientCredentials();
+        Assert.IsTrue(IsClientCredSecretSet(OrphanSecretCodeTok), 'Row cleanup leaves the orphan for the separate step');
+        AppUpgrade.RemoveOrphanClientCredentials(Secrets.GetAppId(), NewOrphanUpgradeTag());
 
         // [THEN] no CREDENTIAL-* registry row is left for this app and no code is set
         AppSecret.SetRange("App Id", Secrets.GetAppId());
@@ -438,6 +440,203 @@ codeunit 96403 "Orchestr Secret Tests"
         Assert.AreEqual(RowCountAfterFirstRun, AppSecret.Count(), 'A second run must change nothing');
         Assert.IsTrue(Secrets.IsTelegramBotTokenSet(), 'The Telegram bot token must still be set after the second run');
         CleanUpClientCred();
+    end;
+
+    /// <summary>AC1/AC3/AC4: a restricted upgrade removes only this app's credential orphans after the old tag.</summary>
+    [Test]
+    [TestPermissions(TestPermissions::Restrictive)]
+    procedure Scenario_481_AC01_AC03_AC04_RestrictedUpgrade()
+    var
+        AppSecret: Record "App Secret ori";
+        AppUpgrade: Codeunit "App Upgrade ori";
+        UpgradeTag: Codeunit "Upgrade Tag";
+        LowerPermissions: Codeunit "Library - Lower Permissions";
+        OtherAppId: Guid;
+        TagCode: Code[250];
+        EmptySecretCode: Code[50];
+        OtherSecretCode: Code[50];
+    begin
+        // Story #481 AC1/AC3/AC4 | Time: independent | Risk: permission boundary; upgrade has no UI entry point.
+        // [GIVEN] The old cleanup is complete, with new orphan registrations and unrelated secrets.
+        LowerPermissions.SetOutsideO365Scope();
+        CleanUpClientCred();
+        AppUpgrade.RemoveClientCredentials();
+        RegisterAndStoreClientCred(OrphanSecretCodeTok);
+        EmptySecretCode := PadStr('CREDENTIAL-BIFT350-BOUNDARY-', 50, 'X');
+        RegisterAndStoreClientCred(EmptySecretCode);
+        Secrets.ClearSecret(EmptySecretCode);
+        OtherSecretCode := 'CREDENTIALX-BIFT481-KEEP';
+        RegisterAndStoreClientCred(OtherSecretCode);
+        Secrets.RegisterTelegramBotToken();
+        StoreFakeClientCred(Secrets.TelegramBotTokenCode());
+        OtherAppId := CreateGuid();
+        SeedOtherAppRegistration(OtherAppId);
+        TagCode := NewOrphanUpgradeTag();
+
+        // [WHEN] The step runs with Orchestrator permission but no Foundation registry read.
+        LowerOrphanUpgradePermissions(LowerPermissions);
+        Assert.IsFalse(AppSecret.ReadPermission(), 'The upgrade caller must not have registry read');
+        AppUpgrade.RemoveClientCredentials();
+        AppUpgrade.RemoveOrphanClientCredentials(Secrets.GetAppId(), TagCode);
+
+        // [THEN] Both set and unset orphans are unregistered; every unrelated secret remains.
+        LowerPermissions.SetOutsideO365Scope();
+        Assert.IsTrue(UpgradeTag.HasUpgradeTag(TagCode), 'Successful orphan removal must set its own tag');
+        Assert.IsFalse(AppSecret.Get(Secrets.GetAppId(), OrphanSecretCodeTok), 'The orphan registration must be removed');
+        Assert.IsFalse(IsClientCredSecretSet(OrphanSecretCodeTok), 'The orphan value must be removed');
+        Assert.IsFalse(AppSecret.Get(Secrets.GetAppId(), EmptySecretCode), 'An unset maximum-length registration must be removed');
+        Assert.IsTrue(AppSecret.Get(OtherAppId, OrphanSecretCodeTok), 'The same code of another app must remain');
+        Assert.IsTrue(IsClientCredSecretSet(OtherSecretCode), 'A similar non-credential prefix must remain set');
+        Assert.IsTrue(Secrets.IsTelegramBotTokenSet(), 'The Telegram token must remain set');
+
+        AppSecret.Get(OtherAppId, OrphanSecretCodeTok);
+        AppSecret.Delete(false);
+        Secrets.ClearSecret(OtherSecretCode);
+        AppSecret.Get(Secrets.GetAppId(), OtherSecretCode);
+        AppSecret.Delete(false);
+        Secrets.ClearTelegramBotToken();
+        CleanUpClientCred();
+    end;
+
+    /// <summary>AC2: a null app id refuses listing, leaves the tag open, and allows a later retry.</summary>
+    [Test]
+    [TestPermissions(TestPermissions::Restrictive)]
+    procedure Scenario_481_AC02_EmptyAppRetry()
+    var
+        EmptyAppId: Guid;
+    begin
+        // Story #481 AC2 | Time: independent | Risk: refused read must not complete the step.
+        AssertOrphanListingFailureAndRetry(EmptyAppId);
+    end;
+
+    /// <summary>AC2/AC4: an unrelated app id refuses listing and its registrations remain untouched.</summary>
+    [Test]
+    [TestPermissions(TestPermissions::Restrictive)]
+    procedure Scenario_481_AC02_AC04_OtherAppRetry()
+    begin
+        // Story #481 AC2/AC4 | Time: independent | Risk: Foundation caller ownership.
+        AssertOrphanListingFailureAndRetry(CreateGuid());
+    end;
+
+    /// <summary>AC1: an empty listing completes the step without changing the Telegram token.</summary>
+    [Test]
+    [TestPermissions(TestPermissions::Restrictive)]
+    procedure Scenario_481_AC01_EmptyListing()
+    var
+        AppSecret: Record "App Secret ori";
+        AppUpgrade: Codeunit "App Upgrade ori";
+        UpgradeTag: Codeunit "Upgrade Tag";
+        LowerPermissions: Codeunit "Library - Lower Permissions";
+        TagCode: Code[250];
+    begin
+        // Story #481 AC1 | Time: independent | Risk: empty list still completes the upgrade.
+        // [GIVEN] There are no credential registrations after an initial cleanup.
+        LowerPermissions.SetOutsideO365Scope();
+        AppUpgrade.RemoveOrphanClientCredentials(Secrets.GetAppId(), NewOrphanUpgradeTag());
+        Secrets.RegisterTelegramBotToken();
+        StoreFakeClientCred(Secrets.TelegramBotTokenCode());
+        TagCode := NewOrphanUpgradeTag();
+        // [WHEN] A different tag runs against the empty credential list.
+        LowerOrphanUpgradePermissions(LowerPermissions);
+        Assert.IsFalse(AppSecret.ReadPermission(), 'The upgrade caller must not have registry read');
+        AppUpgrade.RemoveOrphanClientCredentials(Secrets.GetAppId(), TagCode);
+        // [THEN] The empty step is done and the unrelated token stays set.
+        LowerPermissions.SetOutsideO365Scope();
+        Assert.IsTrue(UpgradeTag.HasUpgradeTag(TagCode), 'An empty listing must complete the step');
+        Assert.IsTrue(Secrets.IsTelegramBotTokenSet(), 'The Telegram token must remain set');
+        Secrets.ClearTelegramBotToken();
+    end;
+
+    /// <summary>AC3: an already completed synthetic tag prevents the step from running again.</summary>
+    [Test]
+    [TestPermissions(TestPermissions::Restrictive)]
+    procedure Scenario_481_AC03_CompletedTag()
+    var
+        AppSecret: Record "App Secret ori";
+        AppUpgrade: Codeunit "App Upgrade ori";
+        UpgradeTag: Codeunit "Upgrade Tag";
+        LowerPermissions: Codeunit "Library - Lower Permissions";
+        TagCode: Code[250];
+    begin
+        // Story #481 AC3 | Time: independent | Risk: tag idempotence.
+        // [GIVEN] A completed tag and a subsequently registered synthetic orphan.
+        LowerPermissions.SetOutsideO365Scope();
+        CleanUpClientCred();
+        TagCode := NewOrphanUpgradeTag();
+        UpgradeTag.SetUpgradeTag(TagCode);
+        RegisterAndStoreClientCred(OrphanSecretCodeTok);
+        // [WHEN] The step is called again.
+        LowerOrphanUpgradePermissions(LowerPermissions);
+        Assert.IsFalse(AppSecret.ReadPermission(), 'The upgrade caller must not have registry read');
+        AppUpgrade.RemoveOrphanClientCredentials(Secrets.GetAppId(), TagCode);
+        // [THEN] The completed step does not touch the new registration.
+        LowerPermissions.SetOutsideO365Scope();
+        Assert.IsTrue(AppSecret.Get(Secrets.GetAppId(), OrphanSecretCodeTok), 'A completed step must not run again');
+        Assert.IsTrue(IsClientCredSecretSet(OrphanSecretCodeTok), 'A completed step must leave the new value set');
+        CleanUpClientCred();
+    end;
+
+    local procedure AssertOrphanListingFailureAndRetry(RefusedAppId: Guid)
+    var
+        AppSecret: Record "App Secret ori";
+        AppUpgrade: Codeunit "App Upgrade ori";
+        UpgradeTag: Codeunit "Upgrade Tag";
+        LowerPermissions: Codeunit "Library - Lower Permissions";
+        TagCode: Code[250];
+    begin
+        // [GIVEN] A known orphan and a fresh tag; the invalid app id forces Foundation's read-only listing to fail.
+        LowerPermissions.SetOutsideO365Scope();
+        CleanUpClientCred();
+        RegisterAndStoreClientCred(OrphanSecretCodeTok);
+        if not IsNullGuid(RefusedAppId) then
+            SeedOtherAppRegistration(RefusedAppId);
+        TagCode := NewOrphanUpgradeTag();
+        // [WHEN] Listing refuses under restricted permissions, no exception escapes the step.
+        LowerOrphanUpgradePermissions(LowerPermissions);
+        Assert.IsFalse(AppSecret.ReadPermission(), 'The upgrade caller must not have registry read');
+        AppUpgrade.RemoveOrphanClientCredentials(RefusedAppId, TagCode);
+        // [THEN] The step stays pending and the orphan is still set.
+        LowerPermissions.SetOutsideO365Scope();
+        Assert.IsFalse(UpgradeTag.HasUpgradeTag(TagCode), 'A refused listing must not complete the step');
+        Assert.IsTrue(IsClientCredSecretSet(OrphanSecretCodeTok), 'A refused listing must leave the orphan set');
+        if not IsNullGuid(RefusedAppId) then
+            Assert.IsTrue(AppSecret.Get(RefusedAppId, OrphanSecretCodeTok), 'The other app registration must remain');
+        // [WHEN] A later upgrade retries the same tag with the correct app id.
+        LowerOrphanUpgradePermissions(LowerPermissions);
+        AppUpgrade.RemoveOrphanClientCredentials(Secrets.GetAppId(), TagCode);
+        // [THEN] The retry removes the orphan and completes the same tag.
+        LowerPermissions.SetOutsideO365Scope();
+        Assert.IsTrue(UpgradeTag.HasUpgradeTag(TagCode), 'A successful retry must complete the pending step');
+        Assert.IsFalse(AppSecret.Get(Secrets.GetAppId(), OrphanSecretCodeTok), 'The retry must remove the registration');
+        Assert.IsFalse(IsClientCredSecretSet(OrphanSecretCodeTok), 'The retry must remove the value');
+        if not IsNullGuid(RefusedAppId) then begin
+            AppSecret.Get(RefusedAppId, OrphanSecretCodeTok);
+            AppSecret.Delete(false);
+        end;
+        CleanUpClientCred();
+    end;
+
+    local procedure LowerOrphanUpgradePermissions(var LowerPermissions: Codeunit "Library - Lower Permissions")
+    begin
+        LowerPermissions.SetO365Basic();
+        LowerPermissions.AddPermissionSet('BIFROST Orchestr ori');
+    end;
+
+    local procedure NewOrphanUpgradeTag(): Code[250]
+    begin
+        exit(CopyStr('BIFT-481-' + Format(CreateGuid(), 0, 4), 1, 250));
+    end;
+
+    local procedure SeedOtherAppRegistration(AppId: Guid)
+    var
+        AppSecret: Record "App Secret ori";
+    begin
+        AppSecret.Init();
+        AppSecret."App Id" := AppId;
+        AppSecret."Secret Code" := OrphanSecretCodeTok;
+        AppSecret.Description := 'BIFT481 other app registration';
+        AppSecret.Scope := "Secret Scope ori"::Company;
+        AppSecret.Insert(false);
     end;
 
     [Test]

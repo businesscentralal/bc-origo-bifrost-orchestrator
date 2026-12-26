@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased — #481 (orphan client credential removal)
+- Upgrade removes orphan `CREDENTIAL-*` registrations through Foundation's app-owned secret listing API, including for users without direct registry read and companies where the old credential cleanup tag is already set.
+- A separate completion tag is set only after removal. If listing fails, one generic telemetry event records the pending step for retry on the next upgrade; deletion failures still roll back the upgrade.
+- Other apps' registrations and non-credential secrets remain untouched. No new objects or message types.
+
 ## Unreleased — #438 (events through messages, preview and help)
 - New message types `Orchestrator.Event.List`, `Orchestrator.EventSetup.Get`, `Orchestrator.EventSetup.Set` and `Orchestrator.Event.Preview`, chargeable, one unit per call. Set creates, changes and turns off an event line with the checks of the pages; it never enables and never deletes. Preview starts nothing and builds the request with the code of a real run.
 - `Help.Orchestrator.Get` explains playbook events with one example for each of the seven groups.
