@@ -232,6 +232,7 @@ codeunit 10035118 "Playbook Confirm Handler ori"
 
     local procedure AddRows(var File: Record "Playbook Confirm File ori"; Skip: Integer; Take: Integer; var Result: JsonObject)
     var
+        ConfirmFiles: Codeunit "Playbook Confirm Files ori";
         InStr: InStream;
         Rows: JsonArray;
         PageRows: JsonArray;
@@ -242,7 +243,7 @@ codeunit 10035118 "Playbook Confirm Handler ori"
         Result.Add('file', FileInfo(File));
         File.CalcFields(Content);
         File.Content.CreateInStream(InStr, TextEncoding::UTF8);
-        if not Rows.ReadFrom(InStr) then
+        if not ConfirmFiles.ReadRows(InStr, Rows) then
             exit;
         Last := Skip;
         if Take > Rows.Count() - Skip then

@@ -132,8 +132,8 @@ codeunit 10035119 "Playbook GetRun Msg ori" implements "Msg Interface ori", "Msg
         Parts.AddResponseField(Fields, 'stepsFailed', 'integer', 'Failed steps.');
         Parts.AddResponseField(Fields, 'itemsProcessed', 'integer', 'Total iterations.');
         Parts.AddResponseField(Fields, 'workspace', 'object', 'Secret-masked workspace during confirmation; omitted above 1 MB with workspaceSize and nextStep.');
-        Parts.AddResponseField(Fields, 'files', 'array', 'Original stagingId, name, contentType, size and rows, in preparation order.');
-        Parts.AddResponseField(Fields, 'rows', 'array', 'Unmasked rows as stored, only for the starter and requested stagingId. total, skip, take and returned accompany the page. Non-JSON-list files return metadata only.');
+        Parts.AddResponseField(Fields, 'files', 'array', 'Original stagingId, name, contentType, size and row count, in preparation order. Row count includes a JSON array or an object with a root rows array.');
+        Parts.AddResponseField(Fields, 'rows', 'array', 'Unmasked rows as stored, only for the starter and requested stagingId. total, skip, take and returned accompany the page. A JSON array or a JSON object with a root rows array is a list of rows. Other files return metadata only.');
         Response := Parts.Response(Fields, 'text/json');
         exit(true);
     end;

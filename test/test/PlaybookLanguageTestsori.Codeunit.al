@@ -613,6 +613,133 @@ codeunit 96407 "Playbook Language Tests ori"
     end;
 
     [Test]
+    procedure Confirm469_AC09_ClaimRowsAndBytesSurvive()
+    var
+        File: Record "Playbook Confirm File ori";
+        Wait: Record "Playbook Wait ori";
+        Blob: Codeunit "Temp Blob";
+        ExpectedBlob: Codeunit "Temp Blob";
+        Staging: Codeunit "Blob Staging ori";
+        RunCard: TestPage "Playbook Instance Card ori";
+        Request: JsonObject;
+        Response: JsonObject;
+        State: JsonObject;
+        Row: JsonToken;
+        InStr: InStream;
+        ExpectedInStr: InStream;
+        OutStr: OutStream;
+        Id: Guid;
+        FileId: Guid;
+        NewId: Guid;
+        Value: Text;
+        ExpectedByte: Byte;
+        ActualByte: Byte;
+        Index: Integer;
+    begin
+        // Given a claim export envelope, including formatting and non-ASCII text.
+        Value := '{ "rows" : [{"amount":12.5,"note":"Halló"},{"amount":0},{"amount":-2}], "count":999 }';
+        FileId := Stage(Value);
+        Build('{"file":"' + Format(FileId, 0, 4) + '"}', '_initial.file', true, Id);
+        File.SetRange("Instance ID", Id);
+        File.FindFirst();
+        Assert.AreEqual(3, File."Row Count", 'Held row count uses rows, not envelope metadata.');
+        RunCard.OpenView();
+        RunCard.GoToKey(Id);
+        RunCard.ConfirmationFiles.First();
+        RunCard.ConfirmationFiles."Row Count".AssertEquals(3);
+        RunCard.Close();
+        Request.Add('instanceId', Format(Id, 0, 4));
+        Request.Add('stagingId', Format(FileId, 0, 4));
+        Request.Add('skip', 0);
+        Request.Add('take', 1);
+        // When each page is inspected, file metadata and total agree with the exact rows.
+        for Index := 0 to 2 do begin
+            Request.Replace('skip', Index);
+            Response := CallGet(Request);
+            Assert.AreEqual('Success', Response.GetText('status'), 'Claim file is readable.');
+            Assert.AreEqual(3, Response.GetObject('file').GetInteger('rows'), 'Requested file row count.');
+            Response.GetArray('files').Get(0, Row);
+            Assert.AreEqual(3, Row.AsObject().GetInteger('rows'), 'File list row count.');
+            Assert.AreEqual(3, Response.GetInteger('total'), 'Every page reports the full rows total.');
+            Assert.AreEqual(Index, Response.GetInteger('skip'), 'Page starts at requested row.');
+            Assert.AreEqual(1, Response.GetInteger('returned'), 'Exactly one row per page.');
+            Response.GetArray('rows').Get(0, Row);
+            case Index of
+                0:
+                    begin
+                        Assert.AreEqual(12.5, Row.AsObject().GetDecimal('amount'), 'First exact claim amount.');
+                        Assert.AreEqual('Halló', Row.AsObject().GetText('note'), 'Unmasked exact claim text.');
+                    end;
+                1:
+                    Assert.AreEqual(0, Row.AsObject().GetDecimal('amount'), 'Second exact claim amount.');
+                2:
+                    Assert.AreEqual(-2, Row.AsObject().GetDecimal('amount'), 'Third exact claim amount.');
+            end;
+        end;
+        Request.Replace('skip', 3);
+        Response := CallGet(Request);
+        Assert.AreEqual(3, Response.GetInteger('total'), 'Past-end page keeps full total.');
+        Assert.AreEqual(0, Response.GetInteger('returned'), 'Past-end page is empty.');
+        // Then Confirm restages every original byte, including the envelope and spacing.
+        AssertDecision(Id, 'confirm', true);
+        Wait.Get(Id);
+        State := Wait.GetState();
+        Evaluate(NewId, State.GetObject('workspace').GetObject('_initial').GetText('file'));
+        Assert.AreNotEqual(FileId, NewId, 'Confirm assigns a new staging id.');
+        Assert.IsTrue(Staging.Take(NewId, Blob), 'Confirmed claim file is returned.');
+        ExpectedBlob.CreateOutStream(OutStr, TextEncoding::UTF8);
+        OutStr.WriteText(Value);
+        Assert.AreEqual(ExpectedBlob.Length(), Blob.Length(), 'Original byte length is unchanged.');
+        ExpectedBlob.CreateInStream(ExpectedInStr);
+        Blob.CreateInStream(InStr);
+        while not ExpectedInStr.EOS() do begin
+            ExpectedInStr.Read(ExpectedByte);
+            InStr.Read(ActualByte);
+            Assert.AreEqual(ExpectedByte, ActualByte, 'Every byte survives inspection and Confirm.');
+        end;
+        Assert.IsTrue(InStr.EOS(), 'No bytes appended.');
+        AssertDecision(Id, 'reject', true);
+        Lib.Cleanup(CodeTok);
+    end;
+
+    [Test]
+    procedure Confirm469_AC09_ObjectWithoutRowListMetadata()
+    begin
+        AssertObjectMetadataOnly('{"amount":1}');
+        AssertObjectMetadataOnly('{"rows":{"amount":1}}');
+        AssertObjectMetadataOnly('{"rows":"not a list"}');
+        AssertObjectMetadataOnly('{"rows":null}');
+        AssertObjectMetadataOnly('{"nested":{"rows":[1,2]}}');
+    end;
+
+    local procedure AssertObjectMetadataOnly(Value: Text)
+    var
+        File: Record "Playbook Confirm File ori";
+        Request: JsonObject;
+        Response: JsonObject;
+        Id: Guid;
+        FileId: Guid;
+    begin
+        FileId := Stage(Value);
+        Build('{"file":"' + Format(FileId, 0, 4) + '"}', '_initial.file', false, Id);
+        File.SetRange("Instance ID", Id);
+        File.FindFirst();
+        Assert.AreEqual(0, File."Row Count", 'Object without a root rows array has no row count.');
+        Request.Add('instanceId', Format(Id, 0, 4));
+        Request.Add('stagingId', Format(FileId, 0, 4));
+        Response := CallGet(Request);
+        Assert.AreEqual('Success', Response.GetText('status'), 'Metadata remains available.');
+        Assert.AreEqual('X469.json', Response.GetObject('file').GetText('name'), 'Original file name.');
+        Assert.AreEqual('application/json', Response.GetObject('file').GetText('contentType'), 'Original type.');
+        Assert.AreEqual(File.Size, Response.GetObject('file').GetInteger('size'), 'Original byte size.');
+        Assert.IsFalse(Response.Contains('rows'), 'No rows exposed for non-row object.');
+        Assert.IsFalse(Response.Contains('total'), 'No paging total for non-row object.');
+        Assert.IsFalse(Response.Contains('returned'), 'No paging for non-row object.');
+        AssertDecision(Id, 'reject', true);
+        Lib.Cleanup(CodeTok);
+    end;
+
+    [Test]
     procedure Confirm469_AC09_NonJsonReturnsOnlyMetadata()
     var
         Id: Guid;

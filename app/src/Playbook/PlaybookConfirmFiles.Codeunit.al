@@ -119,12 +119,35 @@ codeunit 10035117 "Playbook Confirm Files ori"
         File."Content Type" := CopyStr(ContentType, 1, MaxStrLen(File."Content Type"));
         File.Size := TempBlob.Length();
         TempBlob.CreateInStream(InStr, TextEncoding::UTF8);
-        if Rows.ReadFrom(InStr) then
+        if ReadRows(InStr, Rows) then
             File."Row Count" := Rows.Count();
         TempBlob.CreateInStream(InStr);
         File.Content.CreateOutStream(OutStr);
         CopyStream(OutStr, InStr);
         File.Insert();
+    end;
+
+    /// <summary>Reads a JSON array or the root rows array of an object without rewriting the source bytes.</summary>
+    internal procedure ReadRows(InStr: InStream; var Rows: JsonArray): Boolean
+    var
+        Root: JsonToken;
+        RowList: JsonToken;
+    begin
+        Clear(Rows);
+        if not Root.ReadFrom(InStr) then
+            exit(false);
+        if Root.IsArray() then begin
+            Rows := Root.AsArray();
+            exit(true);
+        end;
+        if not Root.IsObject() then
+            exit(false);
+        if not Root.AsObject().Get('rows', RowList) then
+            exit(false);
+        if not RowList.IsArray() then
+            exit(false);
+        Rows := RowList.AsArray();
+        exit(true);
     end;
 
     /// <summary>Restages exact bytes as the starter and removes all copies only in the successful answer transaction.</summary>
