@@ -12940,9 +12940,9 @@
           <note from="Xliff Generator" annotates="general" priority="3">Page Playbook Instance Card ori - Action ConfirmRun - Property Caption</note>
         </trans-unit>
         <trans-unit id="Page 2641859328 - Action 153541682 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
-          <source>Reject the prepared run. Only its starter may confirm.</source>
-          <target>Hafna tilbúna keyrslu. Aðeins upphafsnotandi má staðfesta.</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=Hafna tilbúna keyrslu. Aðeins upphafsnotandi má staðfesta.</note>
+          <source>Reject the prepared run. Its starter may reject it, and a user with Bifrost Reject Prepared Runs may reject it for the starter.</source>
+          <target>Hafna tilbúinni keyrslu. Upphafsnotandi má hafna henni, og notandi með Bifröst hafna tilbúnum keyrslum má hafna henni fyrir upphafsnotandann.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Hafna tilbúinni keyrslu. Upphafsnotandi má hafna henni, og notandi með Bifröst hafna tilbúnum keyrslum má hafna henni fyrir upphafsnotandann.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Page Playbook Instance Card ori - Action RejectRun - Property ToolTip</note>
         </trans-unit>
         <trans-unit id="Page 2641859328 - Action 153541682 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
@@ -13132,9 +13132,9 @@
           <note from="Xliff Generator" annotates="general" priority="3">Page Playbook Instances ori - Action ConfirmRun - Property Caption</note>
         </trans-unit>
         <trans-unit id="Page 726155029 - Action 153541682 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
-          <source>Reject the prepared run. Only its starter may confirm.</source>
-          <target>Hafna tilbúna keyrslu. Aðeins upphafsnotandi má staðfesta.</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=Hafna tilbúna keyrslu. Aðeins upphafsnotandi má staðfesta.</note>
+          <source>Reject the prepared run. Its starter may reject it, and a user with Bifrost Reject Prepared Runs may reject it for the starter.</source>
+          <target>Hafna tilbúinni keyrslu. Upphafsnotandi má hafna henni, og notandi með Bifröst hafna tilbúnum keyrslum má hafna henni fyrir upphafsnotandann.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Hafna tilbúinni keyrslu. Upphafsnotandi má hafna henni, og notandi með Bifröst hafna tilbúnum keyrslum má hafna henni fyrir upphafsnotandann.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Page Playbook Instances ori - Action RejectRun - Property ToolTip</note>
         </trans-unit>
         <trans-unit id="Page 726155029 - Action 153541682 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">

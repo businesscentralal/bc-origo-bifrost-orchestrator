@@ -137,7 +137,7 @@ page 10035550 "Playbook Instances ori"
             {
                 ApplicationArea = All;
                 Caption = 'Reject', Comment = 'is-IS=Hafna';
-                ToolTip = 'Reject the prepared run. Only its starter may confirm.', Comment = 'is-IS=Hafna tilbúna keyrslu. Aðeins upphafsnotandi má staðfesta.';
+                ToolTip = 'Reject the prepared run. Its starter may reject it, and a user with Bifrost Reject Prepared Runs may reject it for the starter.', Comment = 'is-IS=Hafna tilbúinni keyrslu. Upphafsnotandi má hafna henni, og notandi með Bifröst hafna tilbúnum keyrslum má hafna henni fyrir upphafsnotandann.';
                 Image = Reject;
                 Enabled = Rec.Status = Rec.Status::"Waiting for Confirmation";
                 trigger OnAction()
