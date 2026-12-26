@@ -364,7 +364,8 @@ codeunit 10035565 "Copy Mapping Check ori"
     /// <summary>Identifies all Orchestrator configuration and execution tables, including reserved run tables.</summary>
     procedure IsOrchestratorTable(TableNo: Integer): Boolean
     begin
-        exit((TableNo >= 10035535) and (TableNo <= 10035634));
+        exit(((TableNo >= 10035535) and (TableNo <= 10035634)) or
+            (TableNo in [Database::"Playbook Confirm File ori", Database::"Playbook Wait ori"]));
     end;
 
     /// <summary>Identifies the run tables by published name, without requiring the sibling engine app objects.</summary>

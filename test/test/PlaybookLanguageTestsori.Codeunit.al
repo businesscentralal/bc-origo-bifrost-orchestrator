@@ -1437,7 +1437,10 @@ codeunit 96407 "Playbook Language Tests ori"
             Response := CopyLib.MsgDispatch("Message Type ori"::"Orchestrator.CopyMapping.Run", CopyLib.MsgConfirm(Mapping, 2));
             CopyLib.MsgAssertRefused(Response, 'Policy');
         end;
-        CopyLib.ResetFixtures();
+        Mapping.Get(Mapping.ID);
+        Mapping."Source Table ID" := Database::"Copy Marker Source ori";
+        Mapping.Modify();
+        CopyLib.MsgCleanup();
     end;
 
     [Test]
