@@ -177,6 +177,7 @@ codeunit 10035562 "Playbook Run Msg ori" implements "Msg Interface ori", "Msg Di
             ' The internal executor refuses Omit Commit for irreversible, missing or unknown effect contracts and for the Orchestrator types that commit on their own execute path; only posting types declare irreversible, and committing or external-write types declare write. Only explicit read and write types that do not commit are allowed. This runner still commits each step independently and does not expose a roll-back-together signal.';
         Notes += LanguageNotesTok;
         Notes += RetryNotesTok;
+        Notes += ConfirmationNotesTok;
         exit(true);
     end;
 
@@ -205,4 +206,6 @@ codeunit 10035562 "Playbook Run Msg ori" implements "Msg Interface ori", "Msg Di
     var
         LanguageNotesTok: Label ' Each step uses the caller language (lcid), including grouped steps.', Locked = true;
         RetryNotesTok: Label ' A step with Retry Until Done that is not done yet ends the call: the answer has playbookStatus Waiting, attempt and nextAttemptAt, and the job queue continues the run as the same user and language. Waiting is not a final result; read Status of the Bifrost Playbook Instance with instanceId. Calling Run again starts a second run.', Locked = true;
+    var
+        ConfirmationNotesTok: Label ' A Wait for Confirmation step returns playbookStatus Waiting for Confirmation and instanceId without an error. Inspect Orchestrator.Playbook.GetRun and answer with Orchestrator.Playbook.Resume as the starter. Named files move to the run until answered; an MCP blob reference is not kept alive.', Locked = true;
 }

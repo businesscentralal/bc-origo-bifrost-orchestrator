@@ -50,6 +50,10 @@ page 10035553 "Playbook Steps Subpage ori"
                         SetDescriptionStyle();
                     end;
                 }
+                field("Confirmation Title"; Rec."Confirmation Title") { ApplicationArea = All; ToolTip = 'Specifies the title shown before the run is confirmed.', Comment = 'is-IS=Tilgreinir titil sem birtist áður en keyrslan er staðfest.'; Visible = Rec."Step Kind" = Rec."Step Kind"::WaitForConfirmation; }
+                field("Confirmation Text"; Rec."Confirmation Text") { ApplicationArea = All; ToolTip = 'Specifies the explanation shown before confirmation. Workspace references are filled in.', Comment = 'is-IS=Tilgreinir skýringu sem birtist fyrir staðfestingu. Tilvísanir í vinnusvæði eru fylltar út.'; Visible = Rec."Step Kind" = Rec."Step Kind"::WaitForConfirmation; }
+                field("Confirmation Files"; Rec."Confirmation Files") { ApplicationArea = All; ToolTip = 'Specifies workspace paths containing staging IDs, separated by commas. Files are held with the run.', Comment = 'is-IS=Tilgreinir vinnusvæðisslóðir með sviðsetningarauðkennum, aðskildar með kommum. Skrár eru varðveittar með keyrslunni.'; Visible = Rec."Step Kind" = Rec."Step Kind"::WaitForConfirmation; }
+                field("Confirmation Hours"; Rec."Confirmation Hours") { ApplicationArea = All; ToolTip = 'Specifies the hours before confirmation expires, from 1 to 720. Default 24.', Comment = 'is-IS=Tilgreinir klukkustundir þar til staðfesting rennur út, frá 1 til 720. Sjálfgefið er 24.'; Visible = Rec."Step Kind" = Rec."Step Kind"::WaitForConfirmation; }
                 field("Step Kind"; Rec."Step Kind")
                 {
                     ApplicationArea = All;

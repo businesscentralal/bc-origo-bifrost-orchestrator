@@ -69,6 +69,16 @@ page 10035549 "Playbook Instance Card ori"
                     ApplicationArea = All;
                 }
             }
+            group(ConfirmationDetails)
+            {
+                Caption = 'Confirmation', Comment = 'is-IS=Staðfesting';
+                Visible = Rec.Status = Rec.Status::"Waiting for Confirmation";
+                field(ConfirmationTitle; ConfirmationTitle) { ApplicationArea = All; ToolTip = 'Shows the prepared confirmation title.', Comment = 'is-IS=Sýnir titil staðfestingar.'; Caption = 'Title', Comment = 'is-IS=Titill'; }
+                field(ConfirmationText; ConfirmationText) { ApplicationArea = All; ToolTip = 'Shows the explanation prepared by the playbook.', Comment = 'is-IS=Sýnir skýringu sem keðjan undirbjó.'; Caption = 'Text', Comment = 'is-IS=Texti'; MultiLine = true; }
+                field(ConfirmationExpiry; ConfirmationExpiry) { ApplicationArea = All; ToolTip = 'Shows when the answer expires.', Comment = 'is-IS=Sýnir hvenær svarfrestur rennur út.'; Caption = 'Expires At', Comment = 'is-IS=Rennur út'; }
+                field(ConfirmationWorkspace; ConfirmationWorkspace) { ApplicationArea = All; ToolTip = 'Shows the masked workspace only to the user who started the run.', Comment = 'is-IS=Sýnir hulið vinnusvæði aðeins þeim notanda sem ræsti keyrsluna.'; Caption = 'Workspace', Comment = 'is-IS=Vinnusvæði'; MultiLine = true; }
+                part(ConfirmationFiles; "Playbook Confirm Files ori") { ApplicationArea = All; }
+            }
             group(Counters)
             {
                 Caption = 'Counters', Comment = 'is-IS=Teljarar';
@@ -127,6 +137,37 @@ page 10035549 "Playbook Instance Card ori"
     {
         area(Processing)
         {
+            action(ConfirmRun)
+            {
+                ApplicationArea = All;
+                Caption = 'Confirm', Comment = 'is-IS=Staðfesta';
+                ToolTip = 'Confirm the prepared run. Only its starter may confirm.', Comment = 'is-IS=Staðfesta tilbúna keyrslu. Aðeins upphafsnotandi má staðfesta.';
+                Image = Approve;
+                Enabled = Rec.Status = Rec.Status::"Waiting for Confirmation";
+                trigger OnAction()
+                var
+                    Confirmation: Codeunit "Playbook Confirmation ori";
+                begin
+                    Confirmation.AnswerFromPage(Rec.ID, 'confirm');
+                    CurrPage.Update(false);
+                end;
+            }
+            action(RejectRun)
+            {
+                ApplicationArea = All;
+                Caption = 'Reject', Comment = 'is-IS=Hafna';
+                ToolTip = 'Reject the prepared run. Only its starter may confirm.', Comment = 'is-IS=Hafna tilbúna keyrslu. Aðeins upphafsnotandi má staðfesta.';
+                Image = Reject;
+                Enabled = Rec.Status = Rec.Status::"Waiting for Confirmation";
+                trigger OnAction()
+                var
+                    Confirmation: Codeunit "Playbook Confirmation ori";
+                begin
+                    Confirmation.AnswerFromPage(Rec.ID, 'reject');
+                    CurrPage.Update(false);
+                end;
+            }
+
             action(StopRun)
             {
                 ApplicationArea = All;
@@ -149,16 +190,30 @@ page 10035549 "Playbook Instance Card ori"
         }
         area(Promoted)
         {
+            actionref(ConfirmRun_Promoted; ConfirmRun) { }
+            actionref(RejectRun_Promoted; RejectRun) { }
             actionref(StopRun_Promoted; StopRun) { }
         }
     }
 
     var
+        ConfirmationTitle: Text;
+        ConfirmationText: Text;
+        ConfirmationWorkspace: Text;
+        ConfirmationExpiry: DateTime;
         CanStopRun: Boolean;
         StopQst: Label 'Stop this waiting run? No more steps are run, and the run cannot be continued.', Comment = 'is-IS=Stöðva þessa keyrslu sem bíður? Engin fleiri skref eru keyrð og ekki er hægt að halda henni áfram.';
 
     trigger OnAfterGetCurrRecord()
     begin
+        LoadConfirmation();
         CanStopRun := (Rec."Attempt No." > 0) and (Rec.Status in [Rec.Status::Waiting, Rec.Status::Running]);
+    end;
+    local procedure LoadConfirmation()
+    var
+        Confirmation: Codeunit "Playbook Confirmation ori";
+    begin
+        Confirmation.GetPageDetails(Rec.ID, ConfirmationTitle, ConfirmationText, ConfirmationExpiry, ConfirmationWorkspace);
+        CurrPage.ConfirmationFiles.Page.SetRun(Rec.ID);
     end;
 }

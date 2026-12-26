@@ -19281,6 +19281,516 @@
           <note from="Developer" annotates="general" priority="2">is-IS=Bifröst töflugögn lestur</note>
           <note from="Xliff Generator" annotates="general" priority="3">PermissionSet BIFROST TblRead ori - Property Caption</note>
         </trans-unit>
+        <trans-unit id="Table 4245641879 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Confirmation File</source>
+          <target>Staðfestingarskrá</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Staðfestingarskrá</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table Playbook Confirm File ori - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Table 4245641879 - Field 2166181827 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Content</source>
+          <target>Innihald</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Innihald</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table Playbook Confirm File ori - Field Content - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Table 4245641879 - Field 1303376715 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Content Type</source>
+          <target>Efnisgerð</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Efnisgerð</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table Playbook Confirm File ori - Field Content Type - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Table 4245641879 - Field 804481195 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>File Name</source>
+          <target>Skráarheiti</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Skráarheiti</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table Playbook Confirm File ori - Field File Name - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Table 4245641879 - Field 3376292984 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Instance ID</source>
+          <target>Auðkenni keyrslu</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Auðkenni keyrslu</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table Playbook Confirm File ori - Field Instance ID - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Table 4245641879 - Field 1544179739 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Rows</source>
+          <target>Raðir</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Raðir</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table Playbook Confirm File ori - Field Row Count - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Table 4245641879 - Field 3014885516 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Sequence No.</source>
+          <target>Raðnúmer</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Raðnúmer</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table Playbook Confirm File ori - Field Sequence No. - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Table 4245641879 - Field 3964473375 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Size</source>
+          <target>Stærð</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Stærð</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table Playbook Confirm File ori - Field Size - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Table 4245641879 - Field 3722169392 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Staging ID</source>
+          <target>Auðkenni sviðsetningar</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Auðkenni sviðsetningar</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table Playbook Confirm File ori - Field Staging ID - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Table 1914517268 - Field 4087530940 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Answer Reason</source>
+          <target>Ástæða svars</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Ástæða svars</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table Playbook Instance ori - Field Answer Reason - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Table 1914517268 - Field 1729610787 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Answer Source</source>
+          <target>Uppruni svars</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Uppruni svars</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table Playbook Instance ori - Field Answer Source - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Table 1914517268 - Field 766709860 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Answered At</source>
+          <target>Svarað</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Svarað</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table Playbook Instance ori - Field Answered At - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Table 1914517268 - Field 4231725218 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Answered By</source>
+          <target>Svarað af</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Svarað af</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table Playbook Instance ori - Field Answered By - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Table 3574353554 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Reject Run Right</source>
+          <target>Heimild til að hafna keyrslu</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Heimild til að hafna keyrslu</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table Playbook Reject Right ori - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Table 2378468741 - Field 3806004830 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Confirmation Files</source>
+          <target>Skrár til staðfestingar</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Skrár til staðfestingar</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table Playbook Step ori - Field Confirmation Files - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Table 2378468741 - Field 2536410320 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Expires after (hours)</source>
+          <target>Rennur út eftir (klst.)</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Rennur út eftir (klst.)</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table Playbook Step ori - Field Confirmation Hours - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Table 2378468741 - Field 625681654 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Confirmation Text</source>
+          <target>Texti staðfestingar</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Texti staðfestingar</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table Playbook Step ori - Field Confirmation Text - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Table 2378468741 - Field 338311769 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Confirmation Title</source>
+          <target>Titill staðfestingar</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Titill staðfestingar</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table Playbook Step ori - Field Confirmation Title - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Table 4091838070 - Field 1473346902 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Confirmation Expires At</source>
+          <target>Staðfesting rennur út</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Staðfesting rennur út</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table Playbook Wait ori - Field Confirmation Expires At - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Table 4091838070 - Field 625681654 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Confirmation Text</source>
+          <target>Texti staðfestingar</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Texti staðfestingar</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table Playbook Wait ori - Field Confirmation Text - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Table 4091838070 - Field 338311769 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Confirmation Title</source>
+          <target>Titill staðfestingar</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Titill staðfestingar</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table Playbook Wait ori - Field Confirmation Title - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 3382709410 - NamedType 3983763326" size-unit="char" translate="yes" xml:space="preserve">
+          <source>The confirmation file path %1 is empty or does not contain a stagingId.</source>
+          <target>Staðfestingarslóðin %1 er tóm eða inniheldur ekki stagingId.</target>
+          <note from="Developer" annotates="general" priority="2">%1 = workspace path, is-IS=Staðfestingarslóðin %1 er tóm eða inniheldur ekki stagingId.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Playbook Confirm Files ori - NamedType InvalidFileErr</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 3382709410 - NamedType 3954313225" size-unit="char" translate="yes" xml:space="preserve">
+          <source>The staged file %1 is missing or belongs to another user. No file was moved.</source>
+          <target>Sviðsetta skráin %1 vantar eða tilheyrir öðrum notanda. Engin skrá var færð.</target>
+          <note from="Developer" annotates="general" priority="2">%1 = staging ID, is-IS=Sviðsetta skráin %1 vantar eða tilheyrir öðrum notanda. Engin skrá var færð.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Playbook Confirm Files ori - NamedType MissingFileErr</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 2562596661 - NamedType 1596713606" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Read your run with Orchestrator.Playbook.GetRun, then call Resume directly as its starter.</source>
+          <target>Lestu keyrsluna þína með Orchestrator.Playbook.GetRun og kallaðu síðan beint á Resume sem upphafsnotandi.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Lestu keyrsluna þína með Orchestrator.Playbook.GetRun og kallaðu síðan beint á Resume sem upphafsnotandi.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Playbook Confirm Handler ori - NamedType DirectNextTxt</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 2562596661 - NamedType 340344825" size-unit="char" translate="yes" xml:space="preserve">
+          <source>The confirmation expired at %1. No later step was run.</source>
+          <target>Staðfestingin rann út %1. Ekkert síðara skref var keyrt.</target>
+          <note from="Developer" annotates="general" priority="2">%1 = expiry time, is-IS=Staðfestingin rann út %1. Ekkert síðara skref var keyrt.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Playbook Confirm Handler ori - NamedType ExpiredTxt</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 2562596661 - NamedType 321589460" size-unit="char" translate="yes" xml:space="preserve">
+          <source>instanceId must be a non-empty GUID.</source>
+          <target>instanceId verður að vera gilt GUID-auðkenni.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=instanceId verður að vera gilt GUID-auðkenni.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Playbook Confirm Handler ori - NamedType IdErr</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 2562596661 - NamedType 2191129744" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Invalid %1. Allowed: %2.</source>
+          <target>Ógilt %1. Leyfilegt: %2.</target>
+          <note from="Developer" annotates="general" priority="2">%1 = parameter, %2 = allowed range, is-IS=Ógilt %1. Leyfilegt: %2.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Playbook Confirm Handler ori - NamedType ParameterErr</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 2562596661 - NamedType 1250654065" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Request fewer rows with take, or ask for files without workspace. The complete result was not returned.</source>
+          <target>Biðja skal um færri raðir með take eða skrár án vinnusvæðis. Heildarniðurstaðan var ekki skilað.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Biðja skal um færri raðir með take eða skrár án vinnusvæðis. Heildarniðurstaðan var ekki skilað.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Playbook Confirm Handler ori - NamedType SmallerNextTxt</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 2562596661 - NamedType 1668614503" size-unit="char" translate="yes" xml:space="preserve">
+          <source>The run is unknown or is not waiting for confirmation.</source>
+          <target>Keyrslan er óþekkt eða bíður ekki staðfestingar.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Keyrslan er óþekkt eða bíður ekki staðfestingar.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Playbook Confirm Handler ori - NamedType UnknownErr</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 2562596661 - NamedType 1659304758" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Workspace exceeds 1 MB; ask with include files. workspaceSize gives its complete size in bytes.</source>
+          <target>Vinnusvæðið er stærra en 1 MB; biddu um include files. workspaceSize gefur alla stærð þess í bætum.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Vinnusvæðið er stærra en 1 MB; biddu um include files. workspaceSize gefur alla stærð þess í bætum.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Playbook Confirm Handler ori - NamedType WorkspaceNextTxt</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 2266424608 - NamedType 517131565" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Confirmation expiry must be between 1 and 720 hours.</source>
+          <target>Gildistími staðfestingar verður að vera frá 1 til 720 klukkustunda.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Gildistími staðfestingar verður að vera frá 1 til 720 klukkustunda.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Playbook Confirm Verify ori - NamedType LimitsErr</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 2266424608 - NamedType 570018106" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Start it directly or enqueue it; move confirmation outside iteration, paging and commit groups.</source>
+          <target>Ræstu beint eða settu í biðröð; færðu staðfestingu út fyrir ítrun, síðuskiptingu og færsluhópa.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Ræstu beint eða settu í biðröð; færðu staðfestingu út fyrir ítrun, síðuskiptingu og færsluhópa.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Playbook Confirm Verify ori - NamedType MoveNextTxt</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 2266424608 - NamedType 2179420988" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Add the workspace stagingId path to Confirmation Files, separated by commas.</source>
+          <target>Bættu vinnusvæðisslóð stagingId við staðfestingarskrár, aðskilið með kommum.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Bættu vinnusvæðisslóð stagingId við staðfestingarskrár, aðskilið með kommum.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Playbook Confirm Verify ori - NamedType NameNextTxt</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 2266424608 - NamedType 3356528268" size-unit="char" translate="yes" xml:space="preserve">
+          <source>A playbook with confirmation cannot run inside another playbook or run at once for an event.</source>
+          <target>Keðja með staðfestingu getur ekki keyrt innan annarrar keðju eða strax fyrir atburð.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Keðja með staðfestingu getur ekki keyrt innan annarrar keðju eða strax fyrir atburð.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Playbook Confirm Verify ori - NamedType NestedErr</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 2266424608 - NamedType 3366028518" size-unit="char" translate="yes" xml:space="preserve">
+          <source>A confirmation step cannot be inside a forEach, a paged block or a commit group, and cannot retry.</source>
+          <target>Staðfestingarskref má ekki vera inni í ítrun, síðaðri blokk eða færsluhópi og má ekki reyna aftur.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Staðfestingarskref má ekki vera inni í ítrun, síðaðri blokk eða færsluhópi og má ekki reyna aftur.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Playbook Confirm Verify ori - NamedType ShapeErr</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 2266424608 - NamedType 2941002079" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Step %1 uses a stagingId not named by confirmation step %2. That file may expire while waiting.</source>
+          <target>Skref %1 notar stagingId sem staðfestingarskref %2 nefnir ekki. Sú skrá gæti runnið út meðan beðið er.</target>
+          <note from="Developer" annotates="general" priority="2">%1 = later step, %2 = confirmation step, is-IS=Skref %1 notar stagingId sem staðfestingarskref %2 nefnir ekki. Sú skrá gæti runnið út meðan beðið er.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Playbook Confirm Verify ori - NamedType UnnamedErr</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 4254328002 - NamedType 4087415185" size-unit="char" translate="yes" xml:space="preserve">
+          <source>The playbook changed while waiting. Confirm is refused; reject the run or let it expire.</source>
+          <target>Keðjan breyttist meðan beðið var. Staðfestingu er hafnað; hafnaðu keyrslunni eða láttu hana renna út.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Keðjan breyttist meðan beðið var. Staðfestingu er hafnað; hafnaðu keyrslunni eða láttu hana renna út.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Playbook Confirmation ori - NamedType ChangedErr</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 4254328002 - NamedType 421995310" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Call Orchestrator.Playbook.Resume directly, not through a playbook step, queue or background job.</source>
+          <target>Kallaðu beint á Orchestrator.Playbook.Resume, ekki í gegnum keðjuskref, biðröð eða bakgrunnsverk.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Kallaðu beint á Orchestrator.Playbook.Resume, ekki í gegnum keðjuskref, biðröð eða bakgrunnsverk.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Playbook Confirmation ori - NamedType ContextErr</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 4254328002 - NamedType 3234463607" size-unit="char" translate="yes" xml:space="preserve">
+          <source>decision must be confirm or reject; no default is allowed.</source>
+          <target>decision verður að vera confirm eða reject; ekkert sjálfgefið gildi er leyft.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=decision verður að vera confirm eða reject; ekkert sjálfgefið gildi er leyft.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Playbook Confirmation ori - NamedType DecisionErr</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 4254328002 - NamedType 1559042574" size-unit="char" translate="yes" xml:space="preserve">
+          <source>The confirmation expired at %1. No later step was run.</source>
+          <target>Staðfestingin rann út %1. Ekkert síðara skref var keyrt.</target>
+          <note from="Developer" annotates="general" priority="2">%1 = expiration time, is-IS=Staðfestingin rann út %1. Ekkert síðara skref var keyrt.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Playbook Confirmation ori - NamedType ExpiredErr</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 4254328002 - NamedType 3380328290" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Confirmation expiry must be between 1 and 720 hours (30 days).</source>
+          <target>Gildistími staðfestingar verður að vera frá 1 til 720 klukkustunda (30 daga).</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Gildistími staðfestingar verður að vera frá 1 til 720 klukkustunda (30 daga).</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Playbook Confirmation ori - NamedType HoursErr</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 4254328002 - NamedType 590820067" size-unit="char" translate="yes" xml:space="preserve">
+          <source>You cannot create background jobs. The confirmed run will continue in this session.</source>
+          <target>Þú getur ekki stofnað bakgrunnsverk. Staðfesta keyrslan heldur áfram í þessari setu.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Þú getur ekki stofnað bakgrunnsverk. Staðfesta keyrslan heldur áfram í þessari setu.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Playbook Confirmation ori - NamedType InlineTxt</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 4254328002 - NamedType 1242682269" size-unit="char" translate="yes" xml:space="preserve">
+          <source>You cannot create a background job. The run is still waiting; call again with background false.</source>
+          <target>Þú getur ekki stofnað bakgrunnsverk. Keyrslan bíður enn; kallaðu aftur með background false.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Þú getur ekki stofnað bakgrunnsverk. Keyrslan bíður enn; kallaðu aftur með background false.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Playbook Confirmation ori - NamedType NoJobErr</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 4254328002 - NamedType 2188873306" size-unit="char" translate="yes" xml:space="preserve">
+          <source>The run was rejected. %1</source>
+          <target>Keyrslunni var hafnað. %1</target>
+          <note from="Developer" annotates="general" priority="2">%1 = reason, is-IS=Keyrslunni var hafnað. %1</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Playbook Confirmation ori - NamedType RejectedTxt</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 4254328002 - NamedType 1668614503" size-unit="char" translate="yes" xml:space="preserve">
+          <source>The run is unknown or is not waiting for confirmation.</source>
+          <target>Keyrslan er óþekkt eða bíður ekki staðfestingar.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Keyrslan er óþekkt eða bíður ekki staðfestingar.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Playbook Confirmation ori - NamedType UnknownErr</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 2553749177 - Method 4077369804 - NamedType 1427565258" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Read a playbook run and its confirmation files.</source>
+          <target>Lesa keðjukeyrslu og staðfestingarskrár hennar.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Lesa keðjukeyrslu og staðfestingarskrár hennar.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Playbook GetRun Msg ori - Method GetDescription - NamedType DescriptionTxt</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 2553749177 - Method 1027590672 - NamedType 1255087830" size-unit="char" translate="yes" xml:space="preserve">
+          <source>playbook, confirmation, waiting run, files</source>
+          <target>keðja, staðfesting, keyrsla í bið, skrár</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=keðja, staðfesting, keyrsla í bið, skrár</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Playbook GetRun Msg ori - Method GetKeywords - NamedType KeywordsTxt</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 720687451 - Method 4077369804 - NamedType 1427565258" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Confirm or reject a waiting playbook run.</source>
+          <target>Staðfesta eða hafna keðjukeyrslu sem bíður.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Staðfesta eða hafna keðjukeyrslu sem bíður.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Playbook Resume Msg ori - Method GetDescription - NamedType DescriptionTxt</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 720687451 - Method 1027590672 - NamedType 1255087830" size-unit="char" translate="yes" xml:space="preserve">
+          <source>playbook, confirmation, waiting run, files</source>
+          <target>keðja, staðfesting, keyrsla í bið, skrár</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=keðja, staðfesting, keyrsla í bið, skrár</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Playbook Resume Msg ori - Method GetKeywords - NamedType KeywordsTxt</note>
+        </trans-unit>
+        <trans-unit id="Page 3382709410 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Prepared Files</source>
+          <target>Tilbúnar skrár</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Tilbúnar skrár</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Page Playbook Confirm Files ori - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Page 3382709410 - Control 1303376715 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Specifies the file content type.</source>
+          <target>Tilgreinir efnisgerð skrár.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Tilgreinir efnisgerð skrár.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Page Playbook Confirm Files ori - Control Content Type - Property ToolTip</note>
+        </trans-unit>
+        <trans-unit id="Page 3382709410 - Control 804481195 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Specifies the prepared file name.</source>
+          <target>Tilgreinir heiti tilbúinnar skrár.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Tilgreinir heiti tilbúinnar skrár.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Page Playbook Confirm Files ori - Control File Name - Property ToolTip</note>
+        </trans-unit>
+        <trans-unit id="Page 3382709410 - Control 1544179739 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Specifies the number of JSON rows.</source>
+          <target>Tilgreinir fjölda JSON-raða.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Tilgreinir fjölda JSON-raða.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Page Playbook Confirm Files ori - Control Row Count - Property ToolTip</note>
+        </trans-unit>
+        <trans-unit id="Page 3382709410 - Control 3964473375 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Specifies the file size in bytes.</source>
+          <target>Tilgreinir stærð skrár í bætum.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Tilgreinir stærð skrár í bætum.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Page Playbook Confirm Files ori - Control Size - Property ToolTip</note>
+        </trans-unit>
+        <trans-unit id="Page 2641859328 - Control 2523898127 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Confirmation</source>
+          <target>Staðfesting</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Staðfesting</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Page Playbook Instance Card ori - Control ConfirmationDetails - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Page 2641859328 - Control 2887878908 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Shows when the answer expires.</source>
+          <target>Sýnir hvenær svarfrestur rennur út.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Sýnir hvenær svarfrestur rennur út.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Page Playbook Instance Card ori - Control ConfirmationExpiry - Property ToolTip</note>
+        </trans-unit>
+        <trans-unit id="Page 2641859328 - Control 2887878908 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Expires At</source>
+          <target>Rennur út</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Rennur út</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Page Playbook Instance Card ori - Control ConfirmationExpiry - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Page 2641859328 - Control 2036358118 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Shows the explanation prepared by the playbook.</source>
+          <target>Sýnir skýringu sem keðjan undirbjó.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Sýnir skýringu sem keðjan undirbjó.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Page Playbook Instance Card ori - Control ConfirmationText - Property ToolTip</note>
+        </trans-unit>
+        <trans-unit id="Page 2641859328 - Control 2036358118 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Text</source>
+          <target>Texti</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Texti</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Page Playbook Instance Card ori - Control ConfirmationText - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Page 2641859328 - Control 169805097 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Shows the prepared confirmation title.</source>
+          <target>Sýnir titil staðfestingar.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Sýnir titil staðfestingar.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Page Playbook Instance Card ori - Control ConfirmationTitle - Property ToolTip</note>
+        </trans-unit>
+        <trans-unit id="Page 2641859328 - Control 169805097 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Title</source>
+          <target>Titill</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Titill</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Page Playbook Instance Card ori - Control ConfirmationTitle - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Page 2641859328 - Control 1889895462 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Shows the masked workspace only to the user who started the run.</source>
+          <target>Sýnir hulið vinnusvæði aðeins þeim notanda sem ræsti keyrsluna.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Sýnir hulið vinnusvæði aðeins þeim notanda sem ræsti keyrsluna.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Page Playbook Instance Card ori - Control ConfirmationWorkspace - Property ToolTip</note>
+        </trans-unit>
+        <trans-unit id="Page 2641859328 - Control 1889895462 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Workspace</source>
+          <target>Vinnusvæði</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Vinnusvæði</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Page Playbook Instance Card ori - Control ConfirmationWorkspace - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Page 2641859328 - Action 2501279253 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Confirm the prepared run. Only its starter may confirm.</source>
+          <target>Staðfesta tilbúna keyrslu. Aðeins upphafsnotandi má staðfesta.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Staðfesta tilbúna keyrslu. Aðeins upphafsnotandi má staðfesta.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Page Playbook Instance Card ori - Action ConfirmRun - Property ToolTip</note>
+        </trans-unit>
+        <trans-unit id="Page 2641859328 - Action 2501279253 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Confirm</source>
+          <target>Staðfesta</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Staðfesta</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Page Playbook Instance Card ori - Action ConfirmRun - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Page 2641859328 - Action 153541682 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Reject the prepared run. Only its starter may confirm.</source>
+          <target>Hafna tilbúna keyrslu. Aðeins upphafsnotandi má staðfesta.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Hafna tilbúna keyrslu. Aðeins upphafsnotandi má staðfesta.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Page Playbook Instance Card ori - Action RejectRun - Property ToolTip</note>
+        </trans-unit>
+        <trans-unit id="Page 2641859328 - Action 153541682 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Reject</source>
+          <target>Hafna</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Hafna</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Page Playbook Instance Card ori - Action RejectRun - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Page 726155029 - Action 2501279253 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Confirm the prepared run. Only its starter may confirm.</source>
+          <target>Staðfesta tilbúna keyrslu. Aðeins upphafsnotandi má staðfesta.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Staðfesta tilbúna keyrslu. Aðeins upphafsnotandi má staðfesta.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Page Playbook Instances ori - Action ConfirmRun - Property ToolTip</note>
+        </trans-unit>
+        <trans-unit id="Page 726155029 - Action 2501279253 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Confirm</source>
+          <target>Staðfesta</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Staðfesta</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Page Playbook Instances ori - Action ConfirmRun - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Page 726155029 - Action 153541682 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Reject the prepared run. Only its starter may confirm.</source>
+          <target>Hafna tilbúna keyrslu. Aðeins upphafsnotandi má staðfesta.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Hafna tilbúna keyrslu. Aðeins upphafsnotandi má staðfesta.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Page Playbook Instances ori - Action RejectRun - Property ToolTip</note>
+        </trans-unit>
+        <trans-unit id="Page 726155029 - Action 153541682 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Reject</source>
+          <target>Hafna</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Hafna</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Page Playbook Instances ori - Action RejectRun - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Page 726155029 - View 1875975360 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Waiting for Confirmation</source>
+          <target>Bíður staðfestingar</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Bíður staðfestingar</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Page Playbook Instances ori - View WaitingConfirmation - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Page 17830481 - Control 3806004830 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Specifies workspace paths containing staging IDs, separated by commas. Files are held with the run.</source>
+          <target>Tilgreinir vinnusvæðisslóðir með sviðsetningarauðkennum, aðskildar með kommum. Skrár eru varðveittar með keyrslunni.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Tilgreinir vinnusvæðisslóðir með sviðsetningarauðkennum, aðskildar með kommum. Skrár eru varðveittar með keyrslunni.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Page Playbook Steps Subpage ori - Control Confirmation Files - Property ToolTip</note>
+        </trans-unit>
+        <trans-unit id="Page 17830481 - Control 2536410320 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Specifies the hours before confirmation expires, from 1 to 720. Default 24.</source>
+          <target>Tilgreinir klukkustundir þar til staðfesting rennur út, frá 1 til 720. Sjálfgefið er 24.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Tilgreinir klukkustundir þar til staðfesting rennur út, frá 1 til 720. Sjálfgefið er 24.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Page Playbook Steps Subpage ori - Control Confirmation Hours - Property ToolTip</note>
+        </trans-unit>
+        <trans-unit id="Page 17830481 - Control 625681654 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Specifies the explanation shown before confirmation. Workspace references are filled in.</source>
+          <target>Tilgreinir skýringu sem birtist fyrir staðfestingu. Tilvísanir í vinnusvæði eru fylltar út.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Tilgreinir skýringu sem birtist fyrir staðfestingu. Tilvísanir í vinnusvæði eru fylltar út.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Page Playbook Steps Subpage ori - Control Confirmation Text - Property ToolTip</note>
+        </trans-unit>
+        <trans-unit id="Page 17830481 - Control 338311769 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Specifies the title shown before the run is confirmed.</source>
+          <target>Tilgreinir titil sem birtist áður en keyrslan er staðfest.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Tilgreinir titil sem birtist áður en keyrslan er staðfest.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Page Playbook Steps Subpage ori - Control Confirmation Title - Property ToolTip</note>
+        </trans-unit>
+        <trans-unit id="Enum 1321629909 - EnumValue 496445946 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Rejected</source>
+          <target>Hafnað</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Hafnað</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Enum Playbook Inst. Status ori - EnumValue Rejected - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Enum 1321629909 - EnumValue 1643390769 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Waiting for Confirmation</source>
+          <target>Bíður staðfestingar</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Bíður staðfestingar</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Enum Playbook Inst. Status ori - EnumValue Waiting for Confirmation - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Enum 307031685 - EnumValue 3116415433 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Wait for Confirmation</source>
+          <target>Bíða eftir staðfestingu</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Bíða eftir staðfestingu</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Enum Playbook Step Kind ori - EnumValue WaitForConfirmation - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Enum 2704847511 - EnumValue 3473949665 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Confirmation</source>
+          <target>Staðfesting</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Staðfesting</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Enum Playbook Wait Phase ori - EnumValue Confirmation - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Enum 2704847511 - EnumValue 545072192 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Confirmation Claimed</source>
+          <target>Staðfesting tekin</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Staðfesting tekin</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Enum Playbook Wait Phase ori - EnumValue Confirmation Claimed - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Enum 2704847511 - EnumValue 3473572582 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Confirmation Queued</source>
+          <target>Staðfesting í biðröð</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Staðfesting í biðröð</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Enum Playbook Wait Phase ori - EnumValue Confirmation Queued - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="EnumExtension 3539919984 - EnumValue 959340268 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve" al-object-target="Enum 3847489925">
+          <source>Playbook Run</source>
+          <target>Keðjukeyrsla</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Keðjukeyrsla</note>
+          <note from="Xliff Generator" annotates="general" priority="3">EnumExtension Playbook Run Retention ori - EnumValue Playbook Run ori - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="PermissionSet 3142319840 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Bifrost Confirmation Internal</source>
+          <target>Bifröst innri staðfesting</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Bifröst innri staðfesting</note>
+          <note from="Xliff Generator" annotates="general" priority="3">PermissionSet BIFROST ConfInt ori - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="PermissionSet 3196162036 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Bifrost Reject Prepared Runs</source>
+          <target>Bifröst hafna tilbúnum keyrslum</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Bifröst hafna tilbúnum keyrslum</note>
+          <note from="Xliff Generator" annotates="general" priority="3">PermissionSet BIFROST PlaybRej ori - Property Caption</note>
+        </trans-unit>
       </group>
     </body>
   </file>

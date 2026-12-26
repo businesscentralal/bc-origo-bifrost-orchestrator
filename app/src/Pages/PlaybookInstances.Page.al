@@ -78,6 +78,37 @@ page 10035550 "Playbook Instances ori"
     {
         area(Processing)
         {
+            action(ConfirmRun)
+            {
+                ApplicationArea = All;
+                Caption = 'Confirm', Comment = 'is-IS=Staðfesta';
+                ToolTip = 'Confirm the prepared run. Only its starter may confirm.', Comment = 'is-IS=Staðfesta tilbúna keyrslu. Aðeins upphafsnotandi má staðfesta.';
+                Image = Approve;
+                Enabled = Rec.Status = Rec.Status::"Waiting for Confirmation";
+                trigger OnAction()
+                    var
+                    Confirmation: Codeunit "Playbook Confirmation ori";
+                begin
+                    Confirmation.AnswerFromPage(Rec.ID, 'confirm');
+                    CurrPage.Update(false);
+                end;
+            }
+            action(RejectRun)
+            {
+                ApplicationArea = All;
+                Caption = 'Reject', Comment = 'is-IS=Hafna';
+                ToolTip = 'Reject the prepared run. Only its starter may confirm.', Comment = 'is-IS=Hafna tilbúna keyrslu. Aðeins upphafsnotandi má staðfesta.';
+                Image = Reject;
+                Enabled = Rec.Status = Rec.Status::"Waiting for Confirmation";
+                trigger OnAction()
+                var
+                    Confirmation: Codeunit "Playbook Confirmation ori";
+                begin
+                    Confirmation.AnswerFromPage(Rec.ID, 'reject');
+                    CurrPage.Update(false);
+                end;
+            }
+
             action(StopRun)
             {
                 ApplicationArea = All;
@@ -121,10 +152,22 @@ page 10035550 "Playbook Instances ori"
         }
         area(Promoted)
         {
+            actionref(ConfirmRun_Promoted; ConfirmRun) { }
+            actionref(RejectRun_Promoted; RejectRun) { }
             actionref(StopRun_Promoted; StopRun) { }
             actionref(CloseAbandoned_Promoted; CloseAbandoned) { }
         }
     }
+
+    views
+    {
+        view(WaitingConfirmation)
+        {
+            Caption = 'Waiting for Confirmation', Comment = 'is-IS=Bíður staðfestingar';
+            Filters = where(Status = const("Waiting for Confirmation"));
+        }
+    }
+
 
     var
         StatusStyle: Text;

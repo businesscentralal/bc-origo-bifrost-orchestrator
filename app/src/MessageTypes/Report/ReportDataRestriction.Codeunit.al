@@ -24,14 +24,14 @@ codeunit 10035590 "Report Data Restriction ori"
     [EventSubscriber(ObjectType::Table, Database::"Message Argument ori", OnAfterIsTableReadRestrictedForDataRecords, '', false, false)]
     local procedure RestrictPresetTableRead(TableNo: Integer; var IsRestricted: Boolean)
     begin
-        if (TableNo = Database::"Report Request Preset ori") or MappingCheck.IsRunTable(TableNo) then
+        if (TableNo in [Database::"Report Request Preset ori", Database::"Playbook Wait ori", Database::"Playbook Confirm File ori"]) or MappingCheck.IsRunTable(TableNo) then
             IsRestricted := true;
     end;
 
     [EventSubscriber(ObjectType::Table, Database::"Message Argument ori", OnAfterIsTableWriteRestrictedForDataRecords, '', false, false)]
     local procedure RestrictPresetTableWrite(TableNo: Integer; var IsRestricted: Boolean)
     begin
-        if (TableNo = Database::"Report Request Preset ori") or MappingCheck.IsRunTable(TableNo) then
+        if (TableNo in [Database::"Report Request Preset ori", Database::"Playbook Wait ori", Database::"Playbook Confirm File ori"]) or MappingCheck.IsRunTable(TableNo) then
             IsRestricted := true;
     end;
 

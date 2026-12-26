@@ -2,12 +2,32 @@ namespace Origo.Bifrost.Orchestrator.Test;
 
 using Microsoft.Sales.Customer;
 using Origo.Bifrost;
+using Origo.Bifrost.Orchestrator;
 
 /// <summary>A read-only nested response contract for issue #194; no provider is called.</summary>
 codeunit 96491 "Condition Response Msg ori" implements "Msg Interface ori", "Msg Contract ori"
 {
     // #430: one instance per session, so a test can script the answers of one step. Unscripted it answers as before.
     SingleInstance = true;
+    TableNo = "Test Run Marker";
+
+    /// <summary>#469: a child session probes the real background-session refusal as the starter.</summary>
+    trigger OnRun()
+    var
+        TempArgument: Record "Message Argument ori" temporary;
+        Handler: Codeunit "Playbook Confirm Handler ori";
+        Request: JsonObject;
+    begin
+        Request.Add('instanceId', Rec.Source);
+        Request.Add('decision', 'confirm');
+        TempArgument.Init();
+        TempArgument.Insert();
+        TempArgument.SetRequestJson(Request);
+        Handler.ExecuteResume(TempArgument);
+        Rec.Source := CopyStr(TempArgument.GetResponseJson().GetText('status'), 1, MaxStrLen(Rec.Source));
+        Rec.Modify();
+    end;
+
 
     var
         ScriptedAnswers: List of [Text];

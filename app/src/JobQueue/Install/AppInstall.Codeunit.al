@@ -32,9 +32,11 @@ codeunit 10035537 "App Install ori"
     local procedure RegisterRetentionPolicies()
     var
         RetenPolAllowedTables: Codeunit "Reten. Pol. Allowed Tables";
+        Filters: JsonArray;
     begin
         // field 30 = "Started At" on Playbook Instance ori; min 28 days
-        RetenPolAllowedTables.AddAllowedTable(Database::"Playbook Instance ori", 30, 28);
+        RetenPolAllowedTables.AddAllowedTable(Database::"Playbook Instance ori", 30, 28,
+            Enum::"Reten. Pol. Filtering"::"Playbook Run ori", Enum::"Reten. Pol. Deleting"::Default, Filters);
         RetenPolAllowedTables.AddAllowedTable(Database::"Playbook Step Log ori");
     end;
 }
