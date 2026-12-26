@@ -5,7 +5,8 @@ permissionset 10035105 "BIFROST ConfInt ori"
 {
     Assignable = false;
     Caption = 'Bifrost Confirmation Internal', Comment = 'is-IS=Bifröst innri staðfesting';
-    Permissions = tabledata "Playbook Confirm File ori" = rimd,
+    Permissions = tabledata "Playbook Event ori" = r,
+                  tabledata "Playbook Confirm File ori" = rimd,
                   tabledata "Playbook Wait ori" = rimd,
                   table "Playbook Confirm File ori" = X,
                   table "Playbook Wait ori" = X,

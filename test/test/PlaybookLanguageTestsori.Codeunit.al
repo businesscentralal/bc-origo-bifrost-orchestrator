@@ -919,7 +919,9 @@ codeunit 96407 "Playbook Language Tests ori"
     [TestPermissions(TestPermissions::Restrictive)]
     procedure Confirm469_AC09_GetRunRestrictedPermissions()
     var
+        Verify: Codeunit "Playbook Verify ori";
         Lower: Codeunit "Library - Lower Permissions";
+        Findings: JsonArray;
         Id: Guid;
         Request: JsonObject;
         Response: JsonObject;
@@ -933,6 +935,8 @@ codeunit 96407 "Playbook Language Tests ori"
         Request.Add('instanceId', Format(Id, 0, 4));
         Response := CallGet(Request);
         Assert.AreEqual('Success', Response.GetText('status'), 'Restricted starter can inspect the prepared run.');
+        Verify.GetFindings(CodeTok, Findings);
+        Assert.IsFalse(HasFinding(Findings, 'ConfirmationInSyncEvent'), 'A playbook administrator can verify without the event administration role.');
         AssertDecision(Id, 'confirm', true);
         Lower.SetOutsideO365Scope();
         Lib.Cleanup(CodeTok);

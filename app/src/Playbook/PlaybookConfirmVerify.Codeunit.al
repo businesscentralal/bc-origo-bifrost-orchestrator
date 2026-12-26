@@ -4,7 +4,8 @@ namespace Origo.Bifrost.Orchestrator;
 codeunit 10035121 "Playbook Confirm Verify ori"
 {
     Access = Internal;
-    Permissions = tabledata "Playbook Step ori" = R;
+    Permissions = tabledata "Playbook Step ori" = R,
+                  tabledata "Playbook Event ori" = R;
 
     var
         ShapeErr: Label 'A confirmation step cannot be inside a forEach, a paged block or a commit group, and cannot retry.', Comment = 'is-IS=Staðfestingarskref má ekki vera inni í ítrun, síðaðri blokk eða færsluhópi og má ekki reyna aftur.';
