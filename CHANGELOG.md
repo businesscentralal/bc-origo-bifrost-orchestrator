@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased — #481 (orphan client credential removal)
+- Upgrade removes orphan `CREDENTIAL-*` registrations through Foundation's app-owned secret listing API, including for users without direct registry read and companies where the old credential cleanup tag is already set.
+- A separate completion tag is set only after removal. If listing fails, one generic telemetry event records the pending step for retry on the next upgrade; deletion failures still roll back the upgrade.
+- Other apps' registrations and non-credential secrets remain untouched. No new objects or message types.
 ## Unreleased — #469 (confirmation boundary)
 - Wait for Confirmation saves the current run and holds its named staged files together until its starter confirms, rejects or the answer expires. Later steps receive identical bytes with fresh IDs; no continuation is automatically replayed after losing its session.
 - `Orchestrator.Playbook.GetRun` reads starter-owned summaries, masked workspace and paged JSON file rows. `Orchestrator.Playbook.Resume` shares authorization and locking with the run-list/card Confirm and Reject actions. Other users may reject only on the run log with `BIFROST PlaybRej ori`.

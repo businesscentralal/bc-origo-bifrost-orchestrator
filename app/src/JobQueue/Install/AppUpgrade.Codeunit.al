@@ -14,8 +14,6 @@ codeunit 10035538 "App Upgrade ori"
 {
     Access = Internal;
     Subtype = Upgrade;
-    // The upgrade runs without a user: ClearClientCredentials reads the Foundation secret registry (CI deploy failure on main).
-    Permissions = tabledata "App Secret ori" = r;
 
     trigger OnCheckPreconditionsPerCompany()
     var
@@ -25,6 +23,9 @@ codeunit 10035538 "App Upgrade ori"
     end;
 
     trigger OnUpgradePerCompany()
+    var
+        Secrets: Codeunit "Secrets ori";
+        OrphanCredentialsTagTok: Label 'ORI-481-REMOVE-ORPHAN-CREDENTIALS-20261226', Locked = true;
     begin
         // "Allow HttpClient Requests" is deliberately NOT set here. It is the administrator's
         // consent switch for outbound HTTP; an upgrade that silently turned it back on would undo
@@ -36,6 +37,7 @@ codeunit 10035538 "App Upgrade ori"
         RegisterRetentionPolicies();
         DropLegacySecretKeys();
         RemoveClientCredentials();
+        RemoveOrphanClientCredentials(Secrets.GetAppId(), OrphanCredentialsTagTok);
         RegisterSecrets();
         SetCommitAfterStepOnExistingSteps();
         ConvertLegacyFieldMappings();
@@ -73,7 +75,7 @@ codeunit 10035538 "App Upgrade ori"
 
     /// <summary>
     /// Issue #350: the Client Credentials feature is removed. Once per company, under its own upgrade tag and in one
-    /// transaction: (1) unregister every CREDENTIAL-* secret of this app (value and registry row), (2) blank field 280 on
+    /// transaction: (1) unregister secrets referenced by credential rows or scheduled entries, (2) blank field 280 on
     /// every Scheduled Entry, (3) empty the obsolete Client Credentials table. No secret value is ever read.
     /// </summary>
     internal procedure RemoveClientCredentials()
@@ -88,11 +90,46 @@ codeunit 10035538 "App Upgrade ori"
     end;
 
     /// <summary>
+    /// Removes orphan credential registrations independently of the old row cleanup tag.
+    /// A refused listing leaves this step open for the next upgrade. Unregister failures propagate and roll back the upgrade.
+    /// </summary>
+    /// <param name="AppId">The Orchestrator app id; Foundation refuses another app's id.</param>
+    /// <param name="UpgradeTagCode">The per-company completion tag; tests use independent synthetic tags.</param>
+    internal procedure RemoveOrphanClientCredentials(AppId: Guid; UpgradeTagCode: Code[250])
+    var
+        SecretStore: Codeunit "Secret Store ori";
+        UpgradeTag: Codeunit "Upgrade Tag";
+        SecretCodes: List of [Code[50]];
+        SecretCode: Code[50];
+        CustomDimensions: Dictionary of [Text, Text];
+        ListingSkippedTok: Label 'Orphan credential removal could not list registrations. The step remains pending for the next upgrade.', Locked = true;
+    begin
+        if UpgradeTag.HasUpgradeTag(UpgradeTagCode) then
+            exit;
+        if not TryGetCredentialSecretCodes(AppId, SecretCodes) then begin
+            ClearLastError();
+            Session.LogMessage('O4NJQS-0481', ListingSkippedTok, Verbosity::Warning, DataClassification::SystemMetadata, TelemetryScope::All, CustomDimensions);
+            exit;
+        end;
+
+        foreach SecretCode in SecretCodes do
+            SecretStore.Unregister(AppId, SecretCode);
+        UpgradeTag.SetUpgradeTag(UpgradeTagCode);
+    end;
+
+    [TryFunction]
+    local procedure TryGetCredentialSecretCodes(AppId: Guid; var SecretCodes: List of [Code[50]])
+    var
+        SecretStore: Codeunit "Secret Store ori";
+    begin
+        SecretStore.GetSecretCodes(AppId, CredentialPrefixTok, SecretCodes);
+    end;
+
+    /// <summary>
     /// The untagged body of <c>RemoveClientCredentials</c>; idempotent, so tests can run it on a company whose tag is already set.
     /// The secret codes are derived from this app's own tables (every Client Credentials row and every code still set in
-    /// field 280), using the naming rule of the removed feature. The Foundation registry table is only scanned for orphan
-    /// CREDENTIAL-* codes when the running user may read it: the upgrade user on a SaaS tenant has no direct Read on
-    /// "App Secret ori", and a denied read would fail the whole app upgrade (main CI, Deploy to Bifrost, run 49944294320).
+    /// field 280), using the naming rule of the removed feature. Orphan registrations are removed separately by
+    /// RemoveOrphanClientCredentials, including in companies where the old row cleanup tag is already set.
     /// </summary>
     internal procedure ClearClientCredentials()
     var
@@ -119,8 +156,6 @@ codeunit 10035538 "App Upgrade ori"
                 AddCredentialSecretCodes(ScheduledEntry."Client Credentials Code", SecretCodes);
             until ScheduledEntry.Next() = 0;
 
-        AddRegisteredCredentialSecretCodes(Secrets.GetAppId(), SecretCodes);
-
         foreach SecretCode in SecretCodes do begin
             SecretStore.Unregister(Secrets.GetAppId(), SecretCode);
             RemovedCount += 1;
@@ -143,23 +178,6 @@ codeunit 10035538 "App Upgrade ori"
             exit;
         AddSecretCode(CopyStr(CredentialPrefixTok + NormalizeCredentialCode(CredentialCode) + ClientIdSuffixTok, 1, 50), SecretCodes);
         AddSecretCode(CopyStr(CredentialPrefixTok + NormalizeCredentialCode(CredentialCode) + ClientSecretSuffixTok, 1, 50), SecretCodes);
-    end;
-
-    /// <summary>Adds every registered CREDENTIAL-* code of this app, but only when the running user may read the registry.</summary>
-    local procedure AddRegisteredCredentialSecretCodes(AppId: Guid; var SecretCodes: List of [Code[50]])
-    var
-        AppSecret: Record "App Secret ori";
-    begin
-        if not AppSecret.ReadPermission() then
-            exit;
-        AppSecret.SetLoadFields("Secret Code");
-        AppSecret.SetRange("App Id", AppId);
-        AppSecret.SetFilter("Secret Code", CredentialPrefixTok + '*');
-        AppSecret.ReadIsolation := IsolationLevel::ReadCommitted;
-        if AppSecret.FindSet() then
-            repeat
-                AddSecretCode(AppSecret."Secret Code", SecretCodes);
-            until AppSecret.Next() = 0;
     end;
 
     local procedure AddSecretCode(SecretCode: Code[50]; var SecretCodes: List of [Code[50]])
