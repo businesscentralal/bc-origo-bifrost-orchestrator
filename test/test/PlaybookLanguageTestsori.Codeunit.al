@@ -1044,4 +1044,23 @@ codeunit 96407 "Playbook Language Tests ori"
         Marker.Delete();
         Lib.Cleanup(CodeTok);
     end;
+    [Test]
+    procedure Confirm469_AC04_PrivateOwnerMustAlsoMatch()
+    var
+        Wait: Record "Playbook Wait ori";
+        Id: Guid;
+        Request: JsonObject;
+        Response: JsonObject;
+    begin
+        Build('', '', false, Id);
+        Wait.Get(Id);
+        Wait."User Security ID" := CreateGuid();
+        Wait.Modify();
+        Commit();
+        AssertDecision(Id, 'confirm', false);
+        Request.Add('instanceId', Format(Id, 0, 4));
+        Response := CallGet(Request);
+        Assert.AreEqual('Error', Response.GetText('status'), 'Mutable log ownership cannot disclose private saved state.');
+        Lib.Cleanup(CodeTok);
+    end;
 }

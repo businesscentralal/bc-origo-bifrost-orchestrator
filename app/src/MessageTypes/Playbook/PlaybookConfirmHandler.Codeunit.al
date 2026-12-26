@@ -98,6 +98,10 @@ codeunit 10035118 "Playbook Confirm Handler ori"
             Refuse(Argument, UnknownErr, 'instanceId', '');
             exit;
         end;
+        if Wait."User Security ID" <> UserSecurityId() then begin
+            Refuse(Argument, UnknownErr, 'instanceId', '');
+            exit;
+        end;
         Response.Add('stepNo', Wait."Step No.");
         Response.Add('title', Wait."Confirmation Title");
         Response.Add('text', Wait."Confirmation Text");

@@ -74,6 +74,9 @@ codeunit 10035590 "Report Data Restriction ori"
     [EventSubscriber(ObjectType::Table, Database::"Message Argument ori", OnAfterIsFieldWriteRestrictedForDataRecords, '', false, false)]
     local procedure RestrictMappingSystemFields(TableNo: Integer; FieldNo: Integer; Force: Boolean; var IsRestricted: Boolean)
     begin
+        // Runtime ownership is immutable through generic record tools, including Force/SUPER.
+        if (TableNo = Database::"Playbook Instance ori") and (FieldNo = 50) then
+            IsRestricted := true;
         if TableNo in [Database::"Copy Table Mapping ori", Database::"Copy Field Rule ori",
             Database::"Copy Value Map ori", Database::"Copy Value Map Entry ori",
             Database::"Copy Mapping Route ori", Database::"Copy Mapping Route Target ori", Database::"Copy Mapping Route Cond ori"]

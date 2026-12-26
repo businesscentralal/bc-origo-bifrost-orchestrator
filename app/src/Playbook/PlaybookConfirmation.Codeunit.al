@@ -90,9 +90,12 @@ codeunit 10035116 "Playbook Confirmation ori"
     internal procedure CanAnswer(Instance: Record "Playbook Instance ori"; Decision: Text; FromPage: Boolean): Boolean
     var
         RejectRight: Record "Playbook Reject Right ori";
+        Wait: Record "Playbook Wait ori";
     begin
         if Instance."Initiated By" = UserSecurityId() then
-            exit(true);
+            if Wait.Get(Instance.ID) then
+                if Wait."User Security ID" = UserSecurityId() then
+                    exit(true);
         exit(FromPage and (Decision = 'reject') and RejectRight.ReadPermission());
     end;
 
@@ -241,7 +244,7 @@ codeunit 10035116 "Playbook Confirmation ori"
         Body := Wait."Confirmation Text";
         Expiry := Wait."Confirmation Expires At";
         Instance.Get(Id);
-        if Instance."Initiated By" = UserSecurityId() then begin
+        if (Instance."Initiated By" = UserSecurityId()) and (Wait."User Security ID" = UserSecurityId()) then begin
             State := Wait.GetState();
             State.GetObject('workspace').WriteTo(WorkspaceText);
             WorkspaceText := LogMgt.MaskSecrets(WorkspaceText);
