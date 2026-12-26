@@ -257,8 +257,17 @@ codeunit 96403 "Orchestr Secret Tests"
     procedure AppSetupPageReportsTheTelegramSecretStatus()
     var
         SetupPage: TestPage "Scheduler Setup ori";
+        ExpectedNotSet: Text;
+        ExpectedSet: Text;
     begin
         // [SCENARIO] The application setup page tells the administrator whether the value is entered
+        if GlobalLanguage() = 1039 then begin
+            ExpectedNotSet := 'Ekki skráð';
+            ExpectedSet := 'Skráð';
+        end else begin
+            ExpectedNotSet := 'Not set';
+            ExpectedSet := 'Set';
+        end;
 
         // [GIVEN] a registered but empty Telegram bot token
         Initialize();
@@ -268,7 +277,7 @@ codeunit 96403 "Orchestr Secret Tests"
         SetupPage.OpenEdit();
 
         // [THEN] the status field reports the missing value
-        Assert.AreEqual('Not set', SetupPage.TelegramBotTokenStatusField.Value(), 'The setup page must report a missing bot token');
+        Assert.AreEqual(ExpectedNotSet, SetupPage.TelegramBotTokenStatusField.Value(), 'The setup page must report a missing bot token in the session language');
         SetupPage.Close();
 
         // [WHEN] a value is stored and the page is reopened
@@ -276,8 +285,9 @@ codeunit 96403 "Orchestr Secret Tests"
         SetupPage.OpenEdit();
 
         // [THEN] the status field reports the stored value
-        Assert.AreEqual('Set', SetupPage.TelegramBotTokenStatusField.Value(), 'The setup page must report a stored bot token');
+        Assert.AreEqual(ExpectedSet, SetupPage.TelegramBotTokenStatusField.Value(), 'The setup page must report a stored bot token in the session language');
         SetupPage.Close();
+        Secrets.ClearTelegramBotToken();
     end;
 
     [Test]
@@ -535,8 +545,8 @@ codeunit 96403 "Orchestr Secret Tests"
         AppUpgrade.RemoveOrphanClientCredentials(Secrets.GetAppId(), NewOrphanUpgradeTag());
         Secrets.RegisterTelegramBotToken();
         StoreFakeClientCred(Secrets.TelegramBotTokenCode());
-        TagCode := NewOrphanUpgradeTag();
-        // [WHEN] A different tag runs against the empty credential list.
+        TagCode := PadStr(NewOrphanUpgradeTag(), MaxStrLen(TagCode), 'X');
+        // [WHEN] A different, maximum-length tag runs against the empty credential list.
         LowerOrphanUpgradePermissions(LowerPermissions);
         Assert.IsFalse(AppSecret.ReadPermission(), 'The upgrade caller must not have registry read');
         AppUpgrade.RemoveOrphanClientCredentials(Secrets.GetAppId(), TagCode);
