@@ -1394,6 +1394,7 @@ codeunit 96407 "Playbook Language Tests ori"
     var
         TempArgument: Record "Message Argument ori" temporary;
         Mapping: Record "Copy Table Mapping ori";
+        Rule: Record "Copy Field Rule ori";
         Exporter: Codeunit "Table JSON Export ori";
         CopyLib: Codeunit "Data Copy Tests ori";
         Tables: List of [Integer];
@@ -1408,9 +1409,9 @@ codeunit 96407 "Playbook Language Tests ori"
         Mapping.SetFilter("Source Table ID", '%1|%2', Database::"Playbook Confirm File ori", Database::"Playbook Wait ori");
         if Mapping.FindSet() then
             repeat
-                Mapping."Source Table ID" := Database::"Copy Marker Source ori";
-                Mapping.Modify(false);
-                Mapping.Delete(true);
+                Rule.SetRange("Mapping ID", Mapping.ID);
+                Rule.DeleteAll(false);
+                Mapping.Delete(false);
             until Mapping.Next() = 0;
         Mapping.Reset();
         CopyLib.MsgSetup(Mapping, 2);
@@ -1447,8 +1448,9 @@ codeunit 96407 "Playbook Language Tests ori"
             CopyLib.MsgAssertRefused(Response, 'Policy');
         end;
         Mapping.Get(Mapping.ID);
-        Mapping."Source Table ID" := Database::"Copy Marker Source ori";
-        Mapping.Modify();
+        Rule.SetRange("Mapping ID", Mapping.ID);
+        Rule.DeleteAll(false);
+        Mapping.Delete(false);
         CopyLib.MsgCleanup();
     end;
 
