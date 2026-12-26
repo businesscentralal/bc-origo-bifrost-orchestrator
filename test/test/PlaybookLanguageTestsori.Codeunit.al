@@ -1404,6 +1404,13 @@ codeunit 96407 "Playbook Language Tests ori"
         Response: JsonObject;
         TableNo: Integer;
     begin
+        Mapping.SetRange(Code, 'BIFT-285');
+        Mapping.SetFilter("Source Table ID", '%1|%2', Database::"Playbook Confirm File ori", Database::"Playbook Wait ori");
+        if Mapping.FindSet() then
+            repeat
+                Mapping.Delete(true);
+            until Mapping.Next() = 0;
+        Mapping.Reset();
         CopyLib.MsgSetup(Mapping, 2);
         Tables.Add(Database::"Playbook Confirm File ori");
         Tables.Add(Database::"Playbook Wait ori");
