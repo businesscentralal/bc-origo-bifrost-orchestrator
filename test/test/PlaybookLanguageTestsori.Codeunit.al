@@ -1408,6 +1408,8 @@ codeunit 96407 "Playbook Language Tests ori"
         Mapping.SetFilter("Source Table ID", '%1|%2', Database::"Playbook Confirm File ori", Database::"Playbook Wait ori");
         if Mapping.FindSet() then
             repeat
+                Mapping."Source Table ID" := Database::"Copy Marker Source ori";
+                Mapping.Modify(false);
                 Mapping.Delete(true);
             until Mapping.Next() = 0;
         Mapping.Reset();
