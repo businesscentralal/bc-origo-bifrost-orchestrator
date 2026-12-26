@@ -40,6 +40,7 @@ codeunit 10035121 "Playbook Confirm Verify ori"
     /// <summary>Checks wait shape, expiry, inline children and statically named later file references.</summary>
     internal procedure CheckStep(Step: Record "Playbook Step ori"; var Findings: JsonArray)
     var
+        EventSetup: Record "Playbook Event ori";
         Retry: Codeunit "Playbook Retry Verify ori";
         Verify: Codeunit "Playbook Verify ori";
         ReadCheck: Codeunit "Playbook Read Check ori";
@@ -54,6 +55,11 @@ codeunit 10035121 "Playbook Confirm Verify ori"
             Verify.AddFinding(Findings, Verify.ErrorSeverity(), Step."Step No.", 'ConfirmationContextInvalid', ShapeErr, MoveNextTxt, Step.Disabled);
         if not (Step."Confirmation Hours" in [1 .. 720]) then
             Verify.AddFinding(Findings, Verify.ErrorSeverity(), Step."Step No.", 'ConfirmationExpiryInvalid', LimitsErr, MoveNextTxt, Step.Disabled);
+        EventSetup.SetRange("Playbook Code", Step."Playbook Code");
+        EventSetup.SetRange(Enabled, true);
+        EventSetup.SetRange("Run Mode", EventSetup."Run Mode"::Sync);
+        if not EventSetup.IsEmpty() then
+            Verify.AddFinding(Findings, Verify.ErrorSeverity(), Step."Step No.", 'ConfirmationInSyncEvent', NestedErr, MoveNextTxt, Step.Disabled);
         CheckLaterFiles(Step, Findings);
     end;
 

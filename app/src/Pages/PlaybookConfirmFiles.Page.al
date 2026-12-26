@@ -4,6 +4,7 @@ namespace Origo.Bifrost.Orchestrator;
 page 10035105 "Playbook Confirm Files ori"
 {
     PageType = ListPart;
+    ContextSensitiveHelpPage = 'playbook-instances';
     SourceTable = "Playbook Confirm File ori";
     SourceTableTemporary = true;
     Editable = false;
@@ -15,10 +16,26 @@ page 10035105 "Playbook Confirm Files ori"
         {
             repeater(Files)
             {
-                field("File Name"; Rec."File Name") { ApplicationArea = All; ToolTip = 'Specifies the prepared file name.', Comment = 'is-IS=Tilgreinir heiti tilbúinnar skrár.'; }
-                field("Content Type"; Rec."Content Type") { ApplicationArea = All; ToolTip = 'Specifies the file content type.', Comment = 'is-IS=Tilgreinir efnisgerð skrár.'; }
-                field("Size"; Rec."Size") { ApplicationArea = All; ToolTip = 'Specifies the file size in bytes.', Comment = 'is-IS=Tilgreinir stærð skrár í bætum.'; }
-                field("Row Count"; Rec."Row Count") { ApplicationArea = All; ToolTip = 'Specifies the number of JSON rows.', Comment = 'is-IS=Tilgreinir fjölda JSON-raða.'; }
+                field("File Name"; Rec."File Name")
+                {
+                    ApplicationArea = All;
+                    ToolTip = 'Specifies the prepared file name.', Comment = 'is-IS=Tilgreinir heiti tilbúinnar skrár.';
+                }
+                field("Content Type"; Rec."Content Type")
+                {
+                    ApplicationArea = All;
+                    ToolTip = 'Specifies the file content type.', Comment = 'is-IS=Tilgreinir efnisgerð skrár.';
+                }
+                field("Size"; Rec."Size")
+                {
+                    ApplicationArea = All;
+                    ToolTip = 'Specifies the file size in bytes.', Comment = 'is-IS=Tilgreinir stærð skrár í bætum.';
+                }
+                field("Row Count"; Rec."Row Count")
+                {
+                    ApplicationArea = All;
+                    ToolTip = 'Specifies the number of JSON rows.', Comment = 'is-IS=Tilgreinir fjölda JSON-raða.';
+                }
             }
         }
     }

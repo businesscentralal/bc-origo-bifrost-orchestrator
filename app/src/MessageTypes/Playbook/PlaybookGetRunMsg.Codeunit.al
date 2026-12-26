@@ -7,16 +7,19 @@ codeunit 10035119 "Playbook GetRun Msg ori" implements "Msg Interface ori", "Msg
 {
     Access = Internal;
 
+    /// <summary>Enables the confirmation message type.</summary>
     procedure IsEnabled(): Boolean
     begin
         exit(true);
     end;
 
+    /// <summary>Returns no generic table filter for this policy-controlled operation.</summary>
     procedure GetFilterTableNo(): Integer
     begin
         exit(0);
     end;
 
+    /// <summary>Returns the translated catalogue description.</summary>
     procedure GetDescription(): Text[250]
     var
         DescriptionTxt: Label 'Read a playbook run and its confirmation files.', Comment = 'is-IS=Lesa keðjukeyrslu og staðfestingarskrár hennar.';
@@ -24,6 +27,7 @@ codeunit 10035119 "Playbook GetRun Msg ori" implements "Msg Interface ori", "Msg
         exit(DescriptionTxt);
     end;
 
+    /// <summary>Returns translated discovery keywords.</summary>
     procedure GetKeywords(): Text
     var
         KeywordsTxt: Label 'playbook, confirmation, waiting run, files', Comment = 'is-IS=keðja, staðfesting, keyrsla í bið, skrár';
@@ -31,38 +35,52 @@ codeunit 10035119 "Playbook GetRun Msg ori" implements "Msg Interface ori", "Msg
         exit(KeywordsTxt);
     end;
 
+    /// <summary>Explains when to select this operation.</summary>
     procedure GetSelectionDescription(): Text
+    var
+        SelectionTxt: Label 'Inspect the status, masked workspace and prepared file rows of your own run before confirming it. Read only. Use Resume to answer.', Comment = 'is-IS=Skoða stöðu, hulið vinnusvæði og tilbúnar skráarraðir eigin keyrslu áður en hún er staðfest. Aðeins lesaðgangur. Notaðu Resume til að svara.';
     begin
-        exit(GetDescription());
+        exit(SelectionTxt);
     end;
 
+    /// <summary>Declares a required JSON data envelope without a subject.</summary>
     procedure GetEnvelope(var Envelope: JsonObject): Boolean
     var
         Parts: Codeunit "Orch B1 Contract Parts ori";
-        Forms: List of [Text];
     begin
-        Forms.Add('instanceId');
-        Envelope := Parts.Envelope(Forms, 'Run GUID in data.instanceId.', true);
+        Envelope := Parts.NoSubjectEnvelope(true, 'text/json');
         exit(true);
     end;
 
+    /// <summary>Declares that the run is selected by instanceId.</summary>
     procedure GetTarget(var Target: JsonArray): Boolean
     begin
         exit(false);
     end;
 
+    /// <summary>Describes inspection followed by a direct confirmation answer.</summary>
     procedure GetWorkflow(var Workflow: JsonObject): Boolean
+    var
+        Steps: JsonArray;
+        Step: JsonObject;
     begin
-        Workflow.Add('text', 'Run CONFIRM-FILES, inspect GetRun, then call Resume directly as the starter.');
+        Step.Add('messageType', 'Orchestrator.Playbook.GetRun');
+        Step.Add('purpose', 'Inspect the prepared workspace and exact file rows as the starter.');
+        Steps.Add(Step);
+        Clear(Step);
+        Step.Add('messageType', 'Orchestrator.Playbook.Resume');
+        Step.Add('purpose', 'Confirm or reject the inspected run directly as its starter.');
+        Steps.Add(Step);
+        Workflow.Add('steps', Steps);
         exit(true);
     end;
 
+    /// <summary>Returns examples of this message type.</summary>
     procedure GetExamples(var Examples: JsonArray): Boolean
     var
         Parts: Codeunit "Orch B1 Contract Parts ori";
     begin
         Parts.Example(Examples, 'Inspect a prepared run', '{"type":"Orchestrator.Playbook.GetRun","data":{"instanceId":"<guid>","include":["files"]}}', '{"status":"Success","playbookStatus":"Waiting for Confirmation","files":[]}');
-        Parts.Example(Examples, 'Confirm directly', '{"type":"Orchestrator.Playbook.Resume","data":{"instanceId":"<guid>","decision":"confirm","background":false}}', '{"status":"Success","playbookStatus":"Completed"}');
         exit(true);
     end;
 
@@ -82,12 +100,14 @@ codeunit 10035119 "Playbook GetRun Msg ori" implements "Msg Interface ori", "Msg
         Handler.ExecuteGetRun(Argument);
     end;
 
+    /// <summary>Explains the public operation and when to use it.</summary>
     procedure GetOverview(var Overview: Text): Boolean
     begin
         Overview := OverviewTok;
         exit(true);
     end;
 
+    /// <summary>Describes accepted parameters and their limits.</summary>
     procedure GetParameters(var Parameters: JsonArray): Boolean
     var
         Contract: Codeunit "Msg Contract Mgt ori";
@@ -100,6 +120,7 @@ codeunit 10035119 "Playbook GetRun Msg ori" implements "Msg Interface ori", "Msg
         exit(true);
     end;
 
+    /// <summary>Describes invariant run fields and optional confirmation details.</summary>
     procedure GetResponse(var Response: JsonObject): Boolean
     var
         Parts: Codeunit "Orch B1 Contract Parts ori";
@@ -117,6 +138,7 @@ codeunit 10035119 "Playbook GetRun Msg ori" implements "Msg Interface ori", "Msg
         exit(true);
     end;
 
+    /// <summary>Describes refusals and actionable remedies.</summary>
     procedure GetErrors(var Errors: JsonArray): Boolean
     var
         Contract: Codeunit "Msg Contract Mgt ori";
@@ -125,18 +147,22 @@ codeunit 10035119 "Playbook GetRun Msg ori" implements "Msg Interface ori", "Msg
         exit(true);
     end;
 
+    /// <summary>Declares read or irreversible continuation effects.</summary>
     procedure GetEffect(var Effect: JsonObject): Boolean
     begin
         Effect.Add('effect', 'read');
+        Effect.Add('changes', 'No records or files are changed; this reads only the caller''s saved run.');
         Effect.Add('idempotent', true);
         exit(true);
     end;
 
+    /// <summary>Uses the platform default metering contract.</summary>
     procedure GetMetering(var Metering: JsonObject): Boolean
     begin
         exit(false);
     end;
 
+    /// <summary>Names related playbook operations.</summary>
     procedure GetRelated(var Related: JsonArray): Boolean
     var
         Parts: Codeunit "Orch B1 Contract Parts ori";
@@ -146,6 +172,7 @@ codeunit 10035119 "Playbook GetRun Msg ori" implements "Msg Interface ori", "Msg
         exit(true);
     end;
 
+    /// <summary>Explains ownership, retention and continuation rules.</summary>
     procedure GetNotes(var Notes: Text): Boolean
     begin
         Notes := NotesTok;
@@ -153,6 +180,6 @@ codeunit 10035119 "Playbook GetRun Msg ori" implements "Msg Interface ori", "Msg
     end;
 
     var
-        OverviewTok: Label 'Reads a run started by the caller, including confirmation files.', Locked = true;
-        NotesTok: Label 'Only the starter may confirm, including an AI agent signed in as that user. Job queue runs belong to the user of the entry. Resume is refused in playbook steps and background sessions; call directly. background true records the answer before booking the continuation as that starter. Run-log users may reject for others only with BIFROST PlaybRej ori; they never see another starter''s workspace. Named staged files belong to the waiting run, then return with identical bytes and Source Orchestrator; their new IDs replace all GUID forms throughout saved state. MCP blob references are not kept alive. Default expiry is 24 hours; maximum 30 days. GetRun only reads and reports expiry without changing the run. Waiting files are unreadable after expiry until the next answer attempt or watchdog deletes them. Deleting a run also deletes its saved state and files; a configured retention rule may delete a run before its confirmation expires. No later step runs on rejection or expiry. A lost continuation session is failed and never replayed automatically.', Locked = true;
+        OverviewTok: Label 'Read the status of a run you started. While it waits for confirmation, inspect its masked workspace, prepared file metadata and paged exact rows before deciding whether to continue. Reading never consumes or changes a file.', Locked = true;
+        NotesTok: Label 'Only the starter may confirm, including an AI agent signed in as that user. Job queue runs belong to the user of the entry. Resume is refused in playbook steps and background sessions; call directly. background true records the answer before booking the continuation as that starter. Run-log users may reject for others only with the separate Bifrost Reject Prepared Runs permission; they never see another starter''s workspace. Named staged files belong to the waiting run, then return with identical bytes and Source Orchestrator; their new IDs replace all GUID forms throughout saved state. MCP blob references are not kept alive. Default expiry is 24 hours; maximum 30 days. GetRun only reads and reports expiry without changing the run. Waiting files are unreadable after expiry until the next answer attempt or watchdog deletes them. Deleting a run also deletes its saved state and files; run-log retention excludes runs waiting for confirmation. No later step runs on rejection or expiry. A lost continuation session is failed and never replayed automatically.', Locked = true;
 }
