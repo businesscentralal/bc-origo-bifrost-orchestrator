@@ -1147,6 +1147,113 @@ codeunit 96407 "Playbook Language Tests ori"
         Lib.Cleanup(CodeTok);
     end;
 
+    /// <summary>AC9: the card actions book the starter's continuation and reject the next wait.</summary>
+    [Test]
+    procedure Confirm469_AC09_CardAnswersContinueSameRun()
+    begin
+        VerifyPageAnswers(false, false);
+    end;
+
+    /// <summary>AC9: the list actions book the starter's continuation and reject the next wait.</summary>
+    [Test]
+    procedure Confirm469_AC09_ListAnswersContinueSameRun()
+    begin
+        VerifyPageAnswers(true, false);
+    end;
+
+    /// <summary>AC9: no task capability refuses background Resume without consuming the wait; both pages explain and continue inline.</summary>
+    [Test]
+    [HandlerFunctions('InlineContinuationMessage')]
+    procedure Confirm469_AC09_NoJobPageFallback()
+    begin
+        VerifyPageAnswers(false, true);
+        VerifyPageAnswers(true, true);
+    end;
+
+    /// <summary>Accepts the localized notice that the confirmed run continues in this session.</summary>
+    [MessageHandler]
+    procedure InlineContinuationMessage(MessageText: Text[1024])
+    begin
+        Assert.IsTrue(MessageText <> '', 'The page explains its inline continuation in the caller language.');
+    end;
+
+    local procedure VerifyPageAnswers(UseList: Boolean; ForceInline: Boolean)
+    var
+        Wait: Record "Playbook Wait ori";
+        Entry: Record "Job Queue Entry";
+        Instance: Record "Playbook Instance ori";
+        TempArgument: Record "Message Argument ori" temporary;
+        Hooks: Codeunit "Enqueue Playbook Tests";
+        WaitMgt: Codeunit "Playbook Wait Mgt ori";
+        Runs: TestPage "Playbook Instances ori";
+        Card: TestPage "Playbook Instance Card ori";
+        Id: Guid;
+        Request: JsonObject;
+    begin
+        Build('', '', true, Id);
+        if ForceInline then begin
+            Hooks.SetHook(5);
+            BindSubscription(Hooks);
+            Assert.IsFalse(WaitMgt.CanBookJob(), 'The fixture removes task creation capability.');
+            TempArgument.Init();
+            TempArgument.Insert();
+            Request.Add('instanceId', Format(Id, 0, 4));
+            Request.Add('decision', 'confirm');
+            Request.Add('background', true);
+            TempArgument.SetRequestJson(Request);
+            Dispatch.ExecuteInLanguage("Message Type ori"::"Orchestrator.Playbook.Resume", TempArgument, GlobalLanguage());
+            Assert.AreEqual('Error', TempArgument.GetResponseJson().GetText('status'), 'Background Resume is refused before recording an answer.');
+            TempArgument.Delete();
+            Wait.Get(Id);
+            Assert.AreEqual(Wait.Phase::Confirmation, Wait.Phase, 'A refused background answer leaves the run waiting.');
+            Assert.IsTrue(IsNullGuid(Wait."Job Queue Entry ID"), 'A refused answer books no job.');
+        end;
+        if UseList then begin
+            Runs.OpenView();
+            Runs.GoToKey(Id);
+            Runs.ConfirmRun.Invoke();
+            Runs.Close();
+        end else begin
+            Card.OpenView();
+            Card.GoToKey(Id);
+            Card.ConfirmRun.Invoke();
+            Card.Close();
+        end;
+        if not ForceInline then begin
+            Wait.Get(Id);
+            Assert.AreEqual(Wait.Phase::"Confirmation Queued", Wait.Phase, 'Page confirmation books the same run.');
+            Entry.Get(Wait."Job Queue Entry ID");
+            Entry.Status := Entry.Status::"On Hold";
+            Entry.Modify();
+            Commit();
+            Codeunit.Run(Codeunit::"Playbook Wait Job ori", Entry);
+        end;
+        Wait.Get(Id);
+        Assert.AreEqual(20, Wait."Step No.", 'The page continuation reaches the next confirmation exactly once.');
+        if UseList then begin
+            Runs.OpenView();
+            Runs.GoToKey(Id);
+            Runs.RejectRun.Invoke();
+            Assert.IsFalse(Runs.ConfirmRun.Enabled(), 'The list disables answers after rejection.');
+            Runs.Close();
+        end else begin
+            Card.OpenView();
+            Card.GoToKey(Id);
+            Card.RejectRun.Invoke();
+            Assert.IsFalse(Card.ConfirmRun.Enabled(), 'The card disables answers after rejection.');
+            Card.Close();
+        end;
+        Instance.Get(Id);
+        Assert.AreEqual(Instance.Status::Rejected, Instance.Status, 'The page rejects the same saved run.');
+        Assert.AreEqual('Run log', Instance."Answer Source", 'The permanent audit names the page channel.');
+        Assert.IsFalse(Wait.Get(Id), 'Rejection deletes the saved state.');
+        if Entry.Get(Entry.ID) then
+            Entry.Delete(true);
+        if ForceInline then
+            UnbindSubscription(Hooks);
+        Lib.Cleanup(CodeTok);
+    end;
+
     [Test]
     procedure Confirm469_AC06_IndividualContextsAndLimits()
     var
