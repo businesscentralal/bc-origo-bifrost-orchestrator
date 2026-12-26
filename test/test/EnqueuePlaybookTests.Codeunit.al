@@ -9197,4 +9197,33 @@ codeunit 96414 "Enqueue Playbook Tests" implements "Bifrost Event ori", "Bifrost
         Instance.FindFirst();
         Assert.AreEqual(Instance.Status::Completed, Instance.Status, LineCode + ': ' + Instance."Error Text");
     end;
+    [Test]
+    procedure Confirm469_AC11_RetryThenConfirmation()
+    var
+        Step: Record "Playbook Step ori";
+        Wait: Record "Playbook Wait ori";
+        Confirmation: Codeunit "Playbook Confirmation ori";
+        InstanceId: Guid;
+        Refusal: Text;
+    begin
+        StartRetryTest(15, 3);
+        Step.Get(RetryCodeTok, 20);
+        Step."Next Step No. (Success)" := 25;
+        Step.Modify();
+        Step.Init();
+        Step."Playbook Code" := RetryCodeTok;
+        Step."Step No." := 25;
+        Step."Step Kind" := Step."Step Kind"::WaitForConfirmation;
+        Step."Confirmation Title" := 'Continue after retry';
+        Step."Next Step No. (Success)" := 30;
+        Step.Insert();
+        Script(PendingAnswerTok, DoneAnswerTok);
+        InstanceId := RunRetry();
+        ResumeRun(InstanceId);
+        Wait.Get(InstanceId);
+        Assert.AreEqual(Wait.Phase::Confirmation, Wait.Phase, 'Retry finishes into a confirmation wait.');
+        Assert.IsTrue(Confirmation.Answer(InstanceId, 'confirm', '', false, false, Refusal), 'Starter answers confirmation after retry.');
+        AssertEnded(InstanceId, "Playbook Inst. Status ori"::Completed);
+        EndRetryTest();
+    end;
 }

@@ -316,8 +316,10 @@ codeunit 10035538 "App Upgrade ori"
     local procedure RegisterRetentionPolicies()
     var
         RetenPolAllowedTables: Codeunit "Reten. Pol. Allowed Tables";
+        Filters: JsonArray;
     begin
-        RetenPolAllowedTables.AddAllowedTable(Database::"Playbook Instance ori", 30, 28);
+        RetenPolAllowedTables.AddAllowedTable(Database::"Playbook Instance ori", 30, 28,
+            Enum::"Reten. Pol. Filtering"::"Playbook Run ori", Enum::"Reten. Pol. Deleting"::Default, Filters);
         RetenPolAllowedTables.AddAllowedTable(Database::"Playbook Step Log ori");
     end;
 

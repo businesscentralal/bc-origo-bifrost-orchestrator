@@ -4,6 +4,12 @@
 - Upgrade removes orphan `CREDENTIAL-*` registrations through Foundation's app-owned secret listing API, including for users without direct registry read and companies where the old credential cleanup tag is already set.
 - A separate completion tag is set only after removal. If listing fails, one generic telemetry event records the pending step for retry on the next upgrade; deletion failures still roll back the upgrade.
 - Other apps' registrations and non-credential secrets remain untouched. No new objects or message types.
+## Unreleased — #469 (confirmation boundary)
+- Wait for Confirmation saves the current run and holds its named staged files together until its starter confirms, rejects or the answer expires. Later steps receive identical bytes with fresh IDs; no continuation is automatically replayed after losing its session.
+- `Orchestrator.Playbook.GetRun` reads starter-owned summaries, masked workspace and paged JSON file rows. `Orchestrator.Playbook.Resume` shares authorization and locking with the run-list/card Confirm and Reject actions. Other users may reject only on the run log with `BIFROST PlaybRej ori`.
+- Generic record tools cannot read/write confirmation files or saved workspace, including as SUPER. Pages show metadata only. Deleting a run cleans its state/files; retention leaves waiting confirmations alone.
+- New objects: tables 10035105 (confirmation file), 10035106 (rejection capability); page 10035105 (temporary file metadata); permission sets 10035105/10035106; codeunits 10035116–10035122 (policy, files, handler, two message implementations, Verify and retention); enumextension 10035106 (run retention).
+- Additive statuses and step kind, bilingual captions/refusals, English contract help and the harmless CONFIRM-FILES example. Tests share existing codeunit 96407 because all test codeunit IDs are allocated.
 
 ## Unreleased — #438 (events through messages, preview and help)
 - New message types `Orchestrator.Event.List`, `Orchestrator.EventSetup.Get`, `Orchestrator.EventSetup.Set` and `Orchestrator.Event.Preview`, chargeable, one unit per call. Set creates, changes and turns off an event line with the checks of the pages; it never enables and never deletes. Preview starts nothing and builds the request with the code of a real run.

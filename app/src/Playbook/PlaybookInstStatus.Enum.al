@@ -33,4 +33,14 @@ enum 10035539 "Playbook Inst. Status ori"
     {
         Caption = 'Waiting', Comment = 'is-IS=Bíður';
     }
+    /// <summary>Only an explicit answer or expiry ends this wait.</summary>
+    value(6; "Waiting for Confirmation")
+    {
+        Caption = 'Waiting for Confirmation', Comment = 'is-IS=Bíður staðfestingar';
+    }
+    /// <summary>A user rejected the prepared run.</summary>
+    value(7; Rejected)
+    {
+        Caption = 'Rejected', Comment = 'is-IS=Hafnað';
+    }
 }

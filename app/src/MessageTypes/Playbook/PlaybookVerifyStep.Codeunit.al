@@ -21,7 +21,13 @@ codeunit 10035617 "Playbook Verify Step ori"
     internal procedure CheckStep(Step: Record "Playbook Step ori"; var Findings: JsonArray)
     var
         Verify: Codeunit "Playbook Verify ori";
+        ConfirmVerify: Codeunit "Playbook Confirm Verify ori";
     begin
+        ConfirmVerify.CheckStep(Step, Findings);
+        if Step."Step Kind" = Step."Step Kind"::WaitForConfirmation then begin
+            CheckNextSteps(Step, Findings);
+            exit;
+        end;
         if Step."Step Kind" = Step."Step Kind"::Transform then begin
             CheckTransform(Step, Findings);
             CheckNextSteps(Step, Findings);

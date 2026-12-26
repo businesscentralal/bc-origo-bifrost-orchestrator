@@ -1498,6 +1498,8 @@ codeunit 96474 "Copy Mapping Author Tests ori"
             10077976, 10077977, 10078383, 10077887);
         Denied.AddRange(10077135, 10077137, 10077138, 10077144, 10077145, 10077360, 10077427, 10077428, 10077429, 10077430);
         Denied.AddRange(10035689, 10035751, 10036200, 10036201, 10036370, 10036371, 10036372, 10036373, 10036374, 10036375, 10036376, 10036377, 10036378, 10036379, 10036380, 10036381, 10036383, 10036384);
+        // #469: confirmation files stay private while the run waits.
+        Denied.AddRange(Database::"Playbook Confirm File ori", Database::"Playbook Wait ori");
         // #456: ODBC write gate, write mapping and run tables.
         Denied.AddRange(73741260, 73741261, 73741262, 73741263, 73741264, 73741265);
         foreach TableNo in Denied do begin

@@ -2,7 +2,9 @@ namespace Origo.Bifrost.Orchestrator.Test;
 
 using Origo.Bifrost;
 using Origo.Bifrost.Orchestrator;
+using System.DataAdministration;
 using System.Threading;
+using System.Utilities;
 
 /// <summary>Issue 426: public-dispatch regressions for foreground and queued playbook languages.</summary>
 codeunit 96407 "Playbook Language Tests ori"
@@ -294,5 +296,1342 @@ codeunit 96407 "Playbook Language Tests ori"
     local procedure SummaryRequest(): Text
     begin
         exit('{"messageTypes":["Orchestrator.Playbook.Run"],"detail":"summary"}');
+    end;
+    var
+        Lib: Codeunit "Playbook Test Library ori";
+        CodeTok: Label 'XCONFIRM-469', Locked = true;
+
+    [Test]
+    procedure Confirm469_AC01_WaitsWithoutContinuing()
+    var
+        Instance: Record "Playbook Instance ori";
+        Wait: Record "Playbook Wait ori";
+        Id: Guid;
+    begin
+        Build('', '', true, Id);
+        Instance.Get(Id);
+        Wait.Get(Id);
+        Assert.AreEqual(Instance.Status::"Waiting for Confirmation", Instance.Status, 'Confirmation is not an error.');
+        Assert.AreEqual(10, Wait."Step No.", 'Later steps must not run.');
+        Assert.IsTrue(IsNullGuid(Wait."Job Queue Entry ID"), 'No retry job for confirmation.');
+        Lib.Cleanup(CodeTok);
+    end;
+
+    [Test]
+    procedure Confirm469_AC02_BytesAndEveryGuidFormSurvive()
+    var
+        Wait: Record "Playbook Wait ori";
+        Staging: Codeunit "Blob Staging ori";
+        Blob: Codeunit "Temp Blob";
+        InStr: InStream;
+        State: JsonObject;
+        Id: Guid;
+        OldId: Guid;
+        NewId: Guid;
+        StateText: Text;
+        BytesText: Text;
+        Request: JsonObject;
+    begin
+        OldId := Stage('[{"amount":1},{"amount":2}]');
+        Request.Add('file', Format(OldId, 0, 4));
+        Request.Add('braced', '{' + UpperCase(Format(OldId, 0, 4)) + '}');
+        Request.Add('compact', DelChr(Format(OldId, 0, 4), '=', '-'));
+        Request.WriteTo(StateText);
+        Build(StateText, '_initial.file', true, Id);
+        Assert.IsFalse(Staging.Exists(OldId), 'Named bytes must not remain in staging.');
+        AssertDecision(Id, 'confirm', true);
+        Wait.Get(Id);
+        Assert.AreEqual(20, Wait."Step No.", 'The same run reaches its next wait.');
+        State := Wait.GetState();
+        State.WriteTo(StateText);
+        Assert.IsFalse(LowerCase(StateText).Contains(LowerCase(Format(OldId, 0, 4))), 'Old GUID must leave every saved field.');
+        Assert.IsFalse(LowerCase(StateText).Contains(DelChr(LowerCase(Format(OldId, 0, 4)), '=', '-')), 'Compact GUID must leave saved state.');
+        Evaluate(NewId, State.GetObject('workspace').GetObject('_initial').GetText('file'));
+        Assert.IsTrue(Staging.Take(NewId, Blob), 'Starter receives a fresh staged file.');
+        Blob.CreateInStream(InStr, TextEncoding::UTF8);
+        InStr.ReadText(BytesText);
+        Assert.AreEqual('[{"amount":1},{"amount":2}]', BytesText, 'Bytes must match.');
+        Lib.Cleanup(CodeTok);
+    end;
+
+    [Test]
+    procedure Confirm469_AC03_RejectDeletesFilesAndAudits()
+    var
+        Instance: Record "Playbook Instance ori";
+        File: Record "Playbook Confirm File ori";
+        Id: Guid;
+        FileId: Guid;
+    begin
+        FileId := Stage('[1,2]');
+        Build('{"file":"' + Format(FileId, 0, 4) + '"}', '_initial.file', true, Id);
+        AssertDecision(Id, 'reject', true);
+        Instance.Get(Id);
+        Assert.AreEqual(Instance.Status::Rejected, Instance.Status, 'No failure path on rejection.');
+        Assert.AreEqual(UserSecurityId(), Instance."Answered By", 'Answer identity is audited.');
+        File.SetRange("Instance ID", Id);
+        Assert.IsTrue(File.IsEmpty(), 'Rejected file copies must be deleted.');
+        Lib.Cleanup(CodeTok);
+    end;
+
+    [Test]
+    procedure Confirm469_AC03_ExpiryClosesOnAnswer()
+    var
+        Wait: Record "Playbook Wait ori";
+        Instance: Record "Playbook Instance ori";
+        Id: Guid;
+    begin
+        Build('', '', true, Id);
+        Wait.Get(Id);
+        Wait."Confirmation Expires At" := CurrentDateTime() - 1;
+        Wait.Modify();
+        Commit();
+        AssertDecision(Id, 'confirm', false);
+        Instance.Get(Id);
+        Assert.AreEqual(Instance.Status::Cancelled, Instance.Status, 'Expired confirmation is Cancelled.');
+        Assert.IsFalse(Wait.Get(Id), 'Expiry removes saved state.');
+        Assert.IsTrue(Instance."Error Text" <> '', 'Expiry includes a reason.');
+        Lib.Cleanup(CodeTok);
+    end;
+
+    [Test]
+    procedure Confirm469_AC03_WatchdogExpiresWithoutAJob()
+    var
+        Wait: Record "Playbook Wait ori";
+        Instance: Record "Playbook Instance ori";
+        WaitMgt: Codeunit "Playbook Wait Mgt ori";
+        Id: Guid;
+    begin
+        Build('', '', true, Id);
+        WaitMgt.CheckWaitingRuns();
+        Assert.IsTrue(Wait.Get(Id), 'Watchdog leaves a live confirmation waiting without a job.');
+        Wait."Confirmation Expires At" := CurrentDateTime() - 1;
+        Wait.Modify();
+        Commit();
+        WaitMgt.CheckWaitingRuns();
+        Instance.Get(Id);
+        Assert.AreEqual(Instance.Status::Cancelled, Instance.Status, 'Watchdog enforces expiry.');
+        Lib.Cleanup(CodeTok);
+    end;
+
+    [Test]
+    procedure Confirm469_AC04_SecondAnswerRefused()
+    var
+        Id: Guid;
+    begin
+        Build('', '', false, Id);
+        AssertDecision(Id, 'confirm', true);
+        AssertDecision(Id, 'confirm', false);
+        AssertDecision(Id, 'reject', false);
+        Lib.Cleanup(CodeTok);
+    end;
+
+    [Test]
+    procedure Confirm469_AC04_ForeignStarterUnknownEvenSuper()
+    var
+        Instance: Record "Playbook Instance ori";
+        Id: Guid;
+        Request: JsonObject;
+        Response: JsonObject;
+    begin
+        Build('', '', false, Id);
+        Instance.Get(Id);
+        Instance."Initiated By" := CreateGuid();
+        Instance.Modify();
+        Commit();
+        AssertDecision(Id, 'confirm', false);
+        AssertDecision(Id, 'reject', false);
+        Request.Add('instanceId', Format(Id, 0, 4));
+        Response := CallGet(Request);
+        Assert.AreEqual('Error', Response.GetText('status'), 'Foreign run must look unknown.');
+        Lib.Cleanup(CodeTok);
+    end;
+
+    [Test]
+    procedure Confirm469_AC04_ChangedStepRejectStillWorks()
+    var
+        Step: Record "Playbook Step ori";
+        Id: Guid;
+    begin
+        Build('', '', false, Id);
+        Step.Get(CodeTok, 10);
+        Step.Description := 'Changed while waiting';
+        Step.Modify();
+        Commit();
+        AssertDecision(Id, 'confirm', false);
+        AssertDecision(Id, 'reject', true);
+        Lib.Cleanup(CodeTok);
+    end;
+
+    [Test]
+    procedure Confirm469_AC04_HeaderDescriptionMayChange()
+    var
+        Playbook: Record "Playbook ori";
+        Id: Guid;
+    begin
+        Build('', '', false, Id);
+        Playbook.Get(CodeTok);
+        Playbook.Description := 'Header is outside fingerprint';
+        Playbook.Modify();
+        Commit();
+        AssertDecision(Id, 'confirm', true);
+        Lib.Cleanup(CodeTok);
+    end;
+
+    [Test]
+    procedure Confirm469_AC04_ResumeInsideStepRefused()
+    var
+        Workspace: Codeunit "Playbook Workspace ori";
+        Id: Guid;
+    begin
+        Build('', '', false, Id);
+        Workspace.EnterStep();
+        AssertDecision(Id, 'confirm', false);
+        Workspace.LeaveStep();
+        AssertDecision(Id, 'confirm', true);
+        Lib.Cleanup(CodeTok);
+    end;
+
+    [Test]
+    procedure Confirm469_AC05_PageActionsAvailableOnlyWaiting()
+    var
+        Card: TestPage "Playbook Instance Card ori";
+        Id: Guid;
+    begin
+        Build('', '', false, Id);
+        Card.OpenView();
+        Card.GoToKey(Id);
+        Assert.IsTrue(Card.ConfirmRun.Enabled(), 'Confirm available while waiting.');
+        Assert.IsTrue(Card.RejectRun.Enabled(), 'Reject available while waiting.');
+        Card.Close();
+        AssertDecision(Id, 'reject', true);
+        Card.OpenView();
+        Card.GoToKey(Id);
+        Assert.IsFalse(Card.ConfirmRun.Enabled(), 'Confirmed/rejected run cannot be answered.');
+        Card.Close();
+        Lib.Cleanup(CodeTok);
+    end;
+
+    [Test]
+    procedure Confirm469_AC06_IterationPagingAndGroupsRefused()
+    var
+        Step: Record "Playbook Step ori";
+        Verify: Codeunit "Playbook Verify ori";
+        Findings: JsonArray;
+        Id: Guid;
+    begin
+        Build('', '', false, Id);
+        Step.Get(CodeTok, 10);
+        Step."Iterate Array Path" := 'rows';
+        Step.Paged := true;
+        Step."Commit After Step" := false;
+        Step.Modify();
+        Verify.GetFindings(CodeTok, Findings);
+        Assert.IsTrue(HasFinding(Findings, 'ConfirmationContextInvalid'), 'Verify must report unsafe confirmation context.');
+        Lib.Cleanup(CodeTok);
+    end;
+
+    [Test]
+    procedure Confirm469_AC06_ExpiryBoundaryInvalid()
+    var
+        Step: Record "Playbook Step ori";
+        Verify: Codeunit "Playbook Verify ori";
+        Findings: JsonArray;
+        Id: Guid;
+    begin
+        Build('', '', false, Id);
+        Step.Get(CodeTok, 10);
+        Step."Confirmation Hours" := 0;
+        Step.Modify();
+        Verify.GetFindings(CodeTok, Findings);
+        Assert.IsTrue(HasFinding(Findings, 'ConfirmationExpiryInvalid'), 'Zero expiry is invalid.');
+        Step."Confirmation Hours" := 721;
+        Step.Modify();
+        Verify.GetFindings(CodeTok, Findings);
+        Assert.IsTrue(HasFinding(Findings, 'ConfirmationExpiryInvalid'), 'More than 30 days is invalid.');
+        Lib.Cleanup(CodeTok);
+    end;
+
+    [Test]
+    procedure Confirm469_AC07_MissingFileMovesNone()
+    var
+        Instance: Record "Playbook Instance ori";
+        Staging: Codeunit "Blob Staging ori";
+        Id: Guid;
+        FileId: Guid;
+        MissingId: Guid;
+    begin
+        FileId := Stage('[1]');
+        MissingId := CreateGuid();
+        Build('{"files":["' + Format(FileId, 0, 4) + '","' + Format(MissingId, 0, 4) + '"]}', '_initial.files', false, Id);
+        Instance.Get(Id);
+        Assert.AreEqual(Instance.Status::Failed, Instance.Status, 'Failed transfer closes the run.');
+        Assert.IsTrue(Staging.Exists(FileId), 'Preflight must not consume a valid sibling.');
+        Consume(FileId);
+        Lib.Cleanup(CodeTok);
+    end;
+
+    [Test]
+    procedure Confirm469_AC07_DuplicateFilesAreOne()
+    var
+        File: Record "Playbook Confirm File ori";
+        Id: Guid;
+        FileId: Guid;
+    begin
+        FileId := Stage('[1]');
+        Build('{"file":"' + Format(FileId, 0, 4) + '"}', '_initial.file,_initial.file', false, Id);
+        File.SetRange("Instance ID", Id);
+        Assert.AreEqual(1, File.Count(), 'A repeated id is one held file.');
+        AssertDecision(Id, 'reject', true);
+        Lib.Cleanup(CodeTok);
+    end;
+
+    [Test]
+    procedure Confirm469_AC09_GetRunPagesUnmaskedRows()
+    var
+        Id: Guid;
+        FileId: Guid;
+        Request: JsonObject;
+        Response: JsonObject;
+        Rows: JsonArray;
+        Row: JsonToken;
+    begin
+        FileId := Stage('[{"token":"exact1"},{"token":"exact2"},{"token":"exact3"}]');
+        Build('{"file":"' + Format(FileId, 0, 4) + '","password":"secret"}', '_initial.file', false, Id);
+        Request.Add('instanceId', Format(Id, 0, 4));
+        Request.Add('stagingId', Format(FileId, 0, 4));
+        Request.Add('skip', 1);
+        Request.Add('take', 1);
+        Response := CallGet(Request);
+        Assert.AreEqual(3, Response.GetInteger('total'), 'Full file count accompanies page.');
+        Assert.AreEqual(1, Response.GetInteger('returned'), 'Page has exactly one row.');
+        Rows := Response.GetArray('rows');
+        Rows.Get(0, Row);
+        Assert.AreEqual('exact2', Row.AsObject().GetText('token'), 'Rows are not masked or changed.');
+        Assert.AreNotEqual('secret', Response.GetObject('workspace').GetObject('_initial').GetText('password'), 'Workspace must mask secrets.');
+        AssertDecision(Id, 'reject', true);
+        Lib.Cleanup(CodeTok);
+    end;
+
+    [Test]
+    procedure Confirm469_AC09_NonJsonReturnsOnlyMetadata()
+    var
+        Id: Guid;
+        FileId: Guid;
+        Request: JsonObject;
+        Response: JsonObject;
+    begin
+        FileId := Stage('not a JSON list');
+        Build('{"file":"' + Format(FileId, 0, 4) + '"}', '_initial.file', false, Id);
+        Request.Add('instanceId', Format(Id, 0, 4));
+        Request.Add('stagingId', Format(FileId, 0, 4));
+        Response := CallGet(Request);
+        Assert.IsTrue(Response.Contains('file'), 'Non-row file has metadata.');
+        Assert.IsFalse(Response.Contains('rows'), 'No content through non-row fallback.');
+        Lib.Cleanup(CodeTok);
+    end;
+
+    [Test]
+    procedure Confirm469_AC09_InvalidParametersRefused()
+    var
+        Id: Guid;
+        Request: JsonObject;
+        Response: JsonObject;
+    begin
+        Build('', '', false, Id);
+        Request.Add('instanceId', Format(Id, 0, 4));
+        Request.Add('take', 1001);
+        Response := CallGet(Request);
+        Assert.AreEqual('Error', Response.GetText('status'), 'take above maximum refused.');
+        Request.Replace('take', -1);
+        Response := CallGet(Request);
+        Assert.AreEqual('Error', Response.GetText('status'), 'Negative take refused.');
+        Request.Replace('take', '100');
+        Response := CallGet(Request);
+        Assert.AreEqual('Error', Response.GetText('status'), 'String is not an integer.');
+        Request.Remove('take');
+        Request.Add('skip', -1);
+        Response := CallGet(Request);
+        Assert.AreEqual('Error', Response.GetText('status'), 'Negative skip refused.');
+        Lib.Cleanup(CodeTok);
+    end;
+
+    [Test]
+    procedure Confirm469_AC09_GetRunExpiryDoesNotWrite()
+    var
+        Wait: Record "Playbook Wait ori";
+        Instance: Record "Playbook Instance ori";
+        Id: Guid;
+        Request: JsonObject;
+        Response: JsonObject;
+    begin
+        Build('', '', false, Id);
+        Wait.Get(Id);
+        Wait."Confirmation Expires At" := CurrentDateTime() - 1;
+        Wait.Modify();
+        Commit();
+        Request.Add('instanceId', Format(Id, 0, 4));
+        Response := CallGet(Request);
+        Assert.AreEqual('Cancelled', Response.GetText('playbookStatus'), 'Read reports effective expiry.');
+        Instance.Get(Id);
+        Assert.AreEqual(Instance.Status::"Waiting for Confirmation", Instance.Status, 'GetRun must not write.');
+        Assert.IsTrue(Wait.Get(Id), 'GetRun does not delete state.');
+        Lib.Cleanup(CodeTok);
+    end;
+
+    [Test]
+    procedure Confirm469_AC10_GenericRestrictionEvenSuper()
+    var
+        TempArgument: Record "Message Argument ori" temporary;
+    begin
+        Assert.IsTrue(TempArgument.IsTableReadRestrictedForDataRecords(Database::"Playbook Confirm File ori"), 'Generic reads must refuse files even for SUPER.');
+        Assert.IsTrue(TempArgument.IsTableWriteRestrictedForDataRecords(Database::"Playbook Confirm File ori", false), 'Generic writes must refuse files.');
+        Assert.IsTrue(TempArgument.IsTableReadRestrictedForDataRecords(Database::"Playbook Wait ori"), 'Generic reads must refuse saved workspace.');
+    end;
+
+    [Test]
+    procedure Confirm469_AC03_DeleteCascadesStateAndFiles()
+    var
+        Instance: Record "Playbook Instance ori";
+        Wait: Record "Playbook Wait ori";
+        File: Record "Playbook Confirm File ori";
+        Id: Guid;
+        FileId: Guid;
+    begin
+        FileId := Stage('[1]');
+        Build('{"file":"' + Format(FileId, 0, 4) + '"}', '_initial.file', false, Id);
+        Instance.Get(Id);
+        Instance.Delete(true);
+        Assert.IsFalse(Wait.Get(Id), 'Run deletion removes state.');
+        File.SetRange("Instance ID", Id);
+        Assert.IsTrue(File.IsEmpty(), 'Run deletion removes bytes.');
+        Lib.Cleanup(CodeTok);
+    end;
+
+    local procedure Build(Initial: Text; Paths: Text; SecondWait: Boolean; var Id: Guid)
+    var
+        Playbook: Record "Playbook ori";
+        Step: Record "Playbook Step ori";
+        TempArgument: Record "Message Argument ori" temporary;
+        Handler: Codeunit "Playbook Msg Handler ori";
+        Request: JsonObject;
+        Response: JsonObject;
+    begin
+        Lib.CreatePlaybook(CodeTok);
+        Playbook.Get(CodeTok);
+        if Initial <> '' then begin
+            Playbook.Description := 'Confirmation test';
+            Playbook.SetInitialRequestTemplate(Initial);
+            Playbook.Modify();
+        end;
+        Step.Init();
+        Step."Playbook Code" := CodeTok;
+        Step."Step No." := 10;
+        Step."Step Kind" := Step."Step Kind"::WaitForConfirmation;
+        Step."Confirmation Title" := 'Confirm prepared data';
+        Step."Confirmation Text" := 'Review files before continuing';
+        Step."Confirmation Files" := CopyStr(Paths, 1, MaxStrLen(Step."Confirmation Files"));
+        if SecondWait then
+            Step."Next Step No. (Success)" := 20;
+        Step.Insert();
+        if SecondWait then begin
+            Step."Step No." := 20;
+            Step."Next Step No. (Success)" := 0;
+            Step."Confirmation Files" := '';
+            Step.Insert();
+        end;
+        Commit();
+        TempArgument.Init();
+        TempArgument.Insert();
+        Request.Add('playbookCode', CodeTok);
+        Request.Add('ignoreWarnings', true);
+        TempArgument.SetRequestJson(Request);
+        Handler.ExecuteRun(TempArgument);
+        Response := TempArgument.GetResponseJson();
+        Assert.AreEqual('Success', Response.GetText('status'), 'Run request accepted.');
+        Evaluate(Id, Response.GetText('instanceId'));
+    end;
+
+    local procedure AssertDecision(Id: Guid; Decision: Text; Expected: Boolean)
+    var
+        TempArgument: Record "Message Argument ori" temporary;
+        Handler: Codeunit "Playbook Confirm Handler ori";
+        Request: JsonObject;
+        Response: JsonObject;
+    begin
+        TempArgument.Init();
+        TempArgument.Insert();
+        Request.Add('instanceId', Format(Id, 0, 4));
+        Request.Add('decision', Decision);
+        Request.Add('reason', 'X469 test answer');
+        TempArgument.SetRequestJson(Request);
+        Handler.ExecuteResume(TempArgument);
+        Response := TempArgument.GetResponseJson();
+        if Expected then
+            Assert.AreEqual('Success', Response.GetText('status'), 'Expected answer accepted.')
+        else
+            Assert.AreEqual('Error', Response.GetText('status'), 'Expected refusal.');
+    end;
+
+    local procedure CallGet(Request: JsonObject): JsonObject
+    var
+        TempArgument: Record "Message Argument ori" temporary;
+        Handler: Codeunit "Playbook Confirm Handler ori";
+    begin
+        TempArgument.Init();
+        TempArgument.Insert();
+        TempArgument.SetRequestJson(Request);
+        Handler.ExecuteGetRun(TempArgument);
+        exit(TempArgument.GetResponseJson());
+    end;
+
+    local procedure Stage(Value: Text): Guid
+    var
+        Blob: Codeunit "Temp Blob";
+        Staging: Codeunit "Blob Staging ori";
+        InStr: InStream;
+        OutStr: OutStream;
+    begin
+        Blob.CreateOutStream(OutStr, TextEncoding::UTF8);
+        OutStr.WriteText(Value);
+        Blob.CreateInStream(InStr);
+        exit(Staging.Create(InStr, 'X469.json', 'application/json', 'Orchestrator'));
+    end;
+
+    local procedure Consume(Id: Guid)
+    var
+        Blob: Codeunit "Temp Blob";
+        Staging: Codeunit "Blob Staging ori";
+    begin
+        Staging.Take(Id, Blob);
+    end;
+
+    local procedure HasFinding(Findings: JsonArray; Code: Text): Boolean
+    var
+        Finding: JsonToken;
+    begin
+        foreach Finding in Findings do
+            if Finding.AsObject().GetText('code') = Code then
+                exit(true);
+        exit(false);
+    end;
+    [Test]
+    procedure Confirm469_AC07_TenThousandRowsFromForEach()
+    var
+        Step: Record "Playbook Step ori";
+        Mapping: Record "Playbook Transform ori";
+        File: Record "Playbook Confirm File ori";
+        Instance: Record "Playbook Instance ori";
+        Log: Record "Playbook Step Log ori";
+        Script: Codeunit "Condition Response Msg ori";
+        Answers: List of [Text];
+        Batches: JsonArray;
+        Rows: JsonArray;
+        Source: JsonObject;
+        Row: JsonObject;
+        Id: Guid;
+        Batch: Integer;
+        Index: Integer;
+        TotalRows: Integer;
+        TotalAmount: Decimal;
+        RowToken: JsonToken;
+        Response: JsonObject;
+        Value: Text;
+    begin
+        Lib.CreatePlaybook(CodeTok);
+        for Batch := 1 to 10 do begin
+            Clear(Rows);
+            for Index := 1 to 1000 do begin
+                Clear(Row);
+                Row.Add('line', Index);
+                Row.Add('amount', Batch);
+                Rows.Add(Row);
+            end;
+            Rows.WriteTo(Value);
+            Batches.Add(Value);
+        end;
+        Source.Add('status', 'Success');
+        Source.Add('batches', Batches);
+        Source.WriteTo(Value);
+        Answers.Add(Value);
+        Script.Script('X469', Answers);
+        Lib.AddStep(CodeTok, 10, "Playbook Step Type ori"::Action, "Message Type ori"::"Test.Orchestrator.ConditionResponse", '{"step":"X469"}', 0, '', 0);
+        Step.Get(CodeTok, 10);
+        Step."Result Log Paths" := 'batches';
+        Step.Modify();
+        Lib.AddStep(CodeTok, 20, "Playbook Step Type ori"::Action, "Message Type ori"::"Data.Content.Convert", '{"text":"@_current","output":"staged","fileName":"X469.json","contentType":"application/json"}', 10, 'batches', 0);
+        Step.Get(CodeTok, 20);
+        Step."Result Log Paths" := 'stagingId';
+        Step.Modify();
+        Lib.AddStep(CodeTok, 30, "Playbook Step Type ori"::Action, "Message Type ori"::"Test.Orchestrator.ConditionResponse", '', 0, '', 0);
+        Step.Get(CodeTok, 30);
+        Step."Step Kind" := Step."Step Kind"::WaitForConfirmation;
+        Step."Confirmation Files" := '20.stagingId';
+        Step.Modify();
+        Lib.AddStep(CodeTok, 40, "Playbook Step Type ori"::Action, "Message Type ori"::"Test.Orchestrator.ConditionResponse", '{"files":"@collect:20"}', 0, '', 0);
+        Step.Get(CodeTok, 40);
+        Step."Step Kind" := Step."Step Kind"::Transform;
+        Step."Message Type" := Enum::"Message Type ori".FromInteger(0);
+        Step.Modify();
+        Mapping.Init();
+        Mapping."Playbook Code" := CodeTok;
+        Mapping."Step No." := 40;
+        Mapping."Line No." := 10;
+        Mapping."Source Path" := 'files';
+        Mapping."Target Path" := 'files';
+        Mapping.Insert();
+        Lib.AddStep(CodeTok, 50, "Playbook Step Type ori"::Action, "Message Type ori"::"Data.Content.Convert", '{"stagingId":"@_current.stagingId","output":"text"}', 40, 'files', 0);
+        Lib.RunPlaybook(CodeTok, Id);
+        File.SetRange("Instance ID", Id);
+        Assert.AreEqual(10, File.Count(), 'Ten iteration files wait together.');
+        if File.FindSet() then
+            repeat
+                TotalRows += File."Row Count";
+            until File.Next() = 0;
+        Assert.AreEqual(10000, TotalRows, 'Exactly 10,000 prepared rows.');
+        AssertDecision(Id, 'confirm', true);
+        Instance.Get(Id);
+        Assert.AreEqual(Instance.Status::Completed, Instance.Status, 'One confirmation continues every file.');
+        Log.SetRange("Instance ID", Id);
+        Log.SetRange("Step No.", 50);
+        Assert.AreEqual(10, Log.Count(), 'Each returned file is consumed once.');
+        Batch := 0;
+        if Log.FindSet() then
+            repeat
+                Batch += 1;
+                Response.ReadFrom(Log.GetResponseReceived());
+                Rows.ReadFrom(Response.GetText('text'));
+                Assert.AreEqual(1000, Rows.Count(), 'Every consumed file retains 1,000 rows.');
+                TotalAmount := 0;
+                Index := 0;
+                foreach RowToken in Rows do begin
+                    Index += 1;
+                    Assert.AreEqual(Index, RowToken.AsObject().GetInteger('line'), 'Row ordering is unchanged.');
+                    Assert.AreEqual(Batch, RowToken.AsObject().GetInteger('amount'), 'Each original amount is unchanged.');
+                    TotalAmount += RowToken.AsObject().GetDecimal('amount');
+                end;
+                Assert.AreEqual(Batch * 1000, TotalAmount, 'Per-file totals remain identical.');
+            until Log.Next() = 0;
+        Script.ResetScript();
+        Lib.Cleanup(CodeTok);
+    end;
+
+    [Test]
+    [TestPermissions(TestPermissions::Restrictive)]
+    procedure Confirm469_AC09_GetRunRestrictedPermissions()
+    var
+        Verify: Codeunit "Playbook Verify ori";
+        Lower: Codeunit "Library - Lower Permissions";
+        Findings: JsonArray;
+        Id: Guid;
+        Request: JsonObject;
+        Response: JsonObject;
+    begin
+        Lower.SetOutsideO365Scope();
+        Build('', '', false, Id);
+        Lower.SetExactPermissionSet('BIFROST Full ori');
+        Lower.AddPermissionSet('BIFROST API ori');
+        Lower.AddPermissionSet('BIFROST Orchestr ori');
+        Lower.AddPermissionSet('BIFROST PlaybAdm ori');
+        Request.Add('instanceId', Format(Id, 0, 4));
+        Response := CallGet(Request);
+        Assert.AreEqual('Success', Response.GetText('status'), 'Restricted starter can inspect the prepared run.');
+        Verify.GetFindings(CodeTok, Findings);
+        Assert.IsFalse(HasFinding(Findings, 'ConfirmationInSyncEvent'), 'A playbook administrator can verify without the event administration role.');
+        AssertDecision(Id, 'confirm', true);
+        Lower.SetOutsideO365Scope();
+        Lib.Cleanup(CodeTok);
+    end;
+
+    [Test]
+    procedure Confirm469_AC09_BackgroundClaimIsOnce()
+    var
+        Wait: Record "Playbook Wait ori";
+        Entry: Record "Job Queue Entry";
+        Instance: Record "Playbook Instance ori";
+        TempArgument: Record "Message Argument ori" temporary;
+        Handler: Codeunit "Playbook Confirm Handler ori";
+        WaitMgt: Codeunit "Playbook Wait Mgt ori";
+        Request: JsonObject;
+        Id: Guid;
+        Skip: Boolean;
+    begin
+        Build('', '', true, Id);
+        TempArgument.Init();
+        TempArgument.Insert();
+        Request.Add('instanceId', Format(Id, 0, 4));
+        Request.Add('decision', 'confirm');
+        Request.Add('background', true);
+        TempArgument.SetRequestJson(Request);
+        Handler.ExecuteResume(TempArgument);
+        Assert.AreEqual('Success', TempArgument.GetResponseJson().GetText('status'), 'Background booking accepted.');
+        Wait.Get(Id);
+        Assert.AreEqual(Wait.Phase::"Confirmation Queued", Wait.Phase, 'Answer and booked job saved together.');
+        Entry.Get(Wait."Job Queue Entry ID");
+        Entry.Status := Entry.Status::"On Hold";
+        Entry.Modify();
+        Commit();
+        Codeunit.Run(Codeunit::"Playbook Wait Job ori", Entry);
+        Wait.Get(Id);
+        Assert.AreEqual(20, Wait."Step No.", 'Background worker continues at the next step.');
+        Assert.IsFalse(WaitMgt.ClaimForJob(Id, Entry.ID, Skip), 'Old job cannot claim the second wait.');
+        Instance.Get(Id);
+        Assert.AreEqual(Instance.Status::"Waiting for Confirmation", Instance.Status, 'Second confirmation still requires a new answer.');
+        if Entry.Get(Entry.ID) then
+            Entry.Delete(true);
+        Lib.Cleanup(CodeTok);
+    end;
+    [Test]
+    procedure Confirm469_AC08_DemoExampleEndToEnd()
+    var
+        Step: Record "Playbook Step ori";
+        Mapping: Record "Playbook Transform ori";
+        Instance: Record "Playbook Instance ori";
+        Log: Record "Playbook Step Log ori";
+        Id: Guid;
+        Response: JsonObject;
+    begin
+        Lib.CreatePlaybook(CodeTok);
+        Lib.AddStep(CodeTok, 10, "Playbook Step Type ori"::Action, "Message Type ori"::"Data.Records.Get", '{"tableNo":18,"fieldNumbers":[1,2],"take":3}', 0, '', 0);
+        Step.Get(CodeTok, 10);
+        Step."Result Log Paths" := 'result';
+        Step.Modify();
+        Lib.AddStep(CodeTok, 20, "Playbook Step Type ori"::Action, "Message Type ori"::"Data.Content.Convert", '{"text":" @10.result","output":"staged","fileName":"demo-customers.json","contentType":"application/json"}', 0, '', 0);
+        Step.Get(CodeTok, 20);
+        Step."Result Log Paths" := 'stagingId';
+        Step.Modify();
+        Lib.AddStep(CodeTok, 30, "Playbook Step Type ori"::Action, "Message Type ori"::"Data.Content.Convert", '', 0, '', 0);
+        Step.Get(CodeTok, 30);
+        Step."Step Kind" := Step."Step Kind"::WaitForConfirmation;
+        Step."Confirmation Title" := 'Review demo customers';
+        Step."Confirmation Files" := '20.stagingId';
+        Step.Modify();
+        Lib.AddStep(CodeTok, 40, "Playbook Step Type ori"::Action, "Message Type ori"::"Data.Content.Convert", '{"stagingId":"@20.stagingId","output":"text"}', 0, '', 0);
+        Step.Get(CodeTok, 40);
+        Step."Result Log Paths" := 'text';
+        Step.Modify();
+        Lib.AddStep(CodeTok, 50, "Playbook Step Type ori"::Action, "Message Type ori"::"Data.Content.Convert", '{"rows":"@40.text"}', 0, '', 0);
+        Step.Get(CodeTok, 50);
+        Step."Step Kind" := Step."Step Kind"::Transform;
+        Step."Message Type" := Enum::"Message Type ori".FromInteger(0);
+        Step."Result Log Paths" := 'rows';
+        Step.Modify();
+        Mapping.Init();
+        Mapping."Playbook Code" := CodeTok;
+        Mapping."Step No." := 50;
+        Mapping."Line No." := 10;
+        Mapping."Source Path" := 'rows';
+        Mapping."Target Path" := 'rows';
+        Mapping.Operation := Mapping.Operation::"Parse JSON";
+        Mapping.Insert();
+        Lib.AddStep(CodeTok, 60, "Playbook Step Type ori"::Action, "Message Type ori"::"Data.Content.Convert", '{"rows":"@50.rows"}', 0, '', 0);
+        Step.Get(CodeTok, 60);
+        Step."Step Kind" := Step."Step Kind"::Transform;
+        Step."Message Type" := Enum::"Message Type ori".FromInteger(0);
+        Step.Modify();
+        Mapping."Step No." := 60;
+        Mapping."Target Path" := 'count';
+        Mapping.Operation := Mapping.Operation::Count;
+        Mapping.Insert();
+        Lib.RunPlaybook(CodeTok, Id);
+        Instance.Get(Id);
+        Assert.AreEqual(Instance.Status::"Waiting for Confirmation", Instance.Status, 'Demo pauses with its prepared file.');
+        AssertDecision(Id, 'confirm', true);
+        Instance.Get(Id);
+        Assert.AreEqual(Instance.Status::Completed, Instance.Status, 'Harmless demo completes.');
+        Log.Get(Id, 60, 0);
+        Response.ReadFrom(Log.GetResponseReceived());
+        Assert.AreEqual(3, Response.GetInteger('count'), 'Demo consumed exactly the prepared three rows.');
+        Lib.Cleanup(CodeTok);
+    end;
+    [Test]
+    procedure Confirm469_AC04_BackgroundSessionCannotAnswer()
+    var
+        Marker: Record "Test Run Marker";
+        Wait: Record "Playbook Wait ori";
+        Id: Guid;
+        ChildSession: Integer;
+        Attempts: Integer;
+    begin
+        Build('', '', false, Id);
+        Marker.Init();
+        Marker.Source := Format(Id, 0, 4);
+        Marker.Insert();
+        Commit();
+        Assert.IsTrue(Session.StartSession(ChildSession, Codeunit::"Condition Response Msg ori", CompanyName(), Marker), 'Child session starts as this starter.');
+        repeat
+            Sleep(100);
+            Marker.Get(Marker."Entry No.");
+            Attempts += 1;
+        until (Marker.Source = 'Error') or (Attempts >= 150);
+        Assert.AreEqual('Error', Marker.Source, 'Resume is refused in the actual background session.');
+        Wait.Get(Id);
+        Assert.AreEqual(Wait.Phase::Confirmation, Wait.Phase, 'Background refusal leaves the run waiting.');
+        Marker.Delete();
+        Lib.Cleanup(CodeTok);
+    end;
+    [Test]
+    procedure Confirm469_AC04_PrivateOwnerMustAlsoMatch()
+    var
+        Wait: Record "Playbook Wait ori";
+        Id: Guid;
+        Request: JsonObject;
+        Response: JsonObject;
+    begin
+        Build('', '', false, Id);
+        Wait.Get(Id);
+        Wait."User Security ID" := CreateGuid();
+        Wait.Modify();
+        Commit();
+        AssertDecision(Id, 'confirm', false);
+        Request.Add('instanceId', Format(Id, 0, 4));
+        Response := CallGet(Request);
+        Assert.AreEqual('Error', Response.GetText('status'), 'Mutable log ownership cannot disclose private saved state.');
+        Lib.Cleanup(CodeTok);
+    end;
+
+    [Test]
+    [TestPermissions(TestPermissions::Restrictive)]
+    procedure Confirm469_AC04_ForeignPageRejectPermission()
+    var
+        Wait: Record "Playbook Wait ori";
+        Instance: Record "Playbook Instance ori";
+        Lower: Codeunit "Library - Lower Permissions";
+        Confirmation: Codeunit "Playbook Confirmation ori";
+        Id: Guid;
+        Refusal: Text;
+    begin
+        Lower.SetOutsideO365Scope();
+        Build('', '', false, Id);
+        Instance.Get(Id);
+        Instance."Initiated By" := CreateGuid();
+        Instance.Modify();
+        Wait.Get(Id);
+        Wait."User Security ID" := Instance."Initiated By";
+        Wait.Modify();
+        Commit();
+        Lower.SetExactPermissionSet('BIFROST Full ori');
+        Lower.AddPermissionSet('BIFROST API ori');
+        Lower.AddPermissionSet('BIFROST Orchestr ori');
+        Lower.AddPermissionSet('BIFROST PlaybAdm ori');
+        Assert.IsFalse(Confirmation.Answer(Id, 'reject', '', false, true, Refusal), 'Foreign page rejection requires the separate capability.');
+        Lower.AddPermissionSet('BIFROST PlaybRej ori');
+        Assert.IsFalse(Confirmation.Answer(Id, 'confirm', '', false, true, Refusal), 'Rejection capability never grants confirmation.');
+        AssertDecision(Id, 'reject', false);
+        Assert.IsTrue(Confirmation.Answer(Id, 'reject', 'X469 delegated rejection', false, true, Refusal), 'Permitted foreign user can reject only through the run log.');
+        Lower.SetOutsideO365Scope();
+        Instance.Get(Id);
+        Assert.AreEqual(Instance.Status::Rejected, Instance.Status, 'Rejected run never continues.');
+        Assert.AreEqual('Run log', Instance."Answer Source", 'Audit identifies the page channel.');
+        Lib.Cleanup(CodeTok);
+    end;
+
+    [Test]
+    procedure Confirm469_AC05_ListDetailsCountAndAudit()
+    var
+        Runs: TestPage "Playbook Instances ori";
+        Card: TestPage "Playbook Instance Card ori";
+        Id: Guid;
+    begin
+        Build('', '', false, Id);
+        Runs.OpenView();
+        Runs.GoToKey(Id);
+        Assert.IsTrue(Runs.WaitingCount.AsInteger() > 0, 'Waiting count is visible.');
+        Assert.AreEqual('Confirm prepared data', Runs.ConfirmationTitle.Value(), 'Selected run title is visible on the list.');
+        Assert.IsTrue(Runs.ConfirmRun.Enabled(), 'List uses waiting action state.');
+        Runs.Close();
+        AssertDecision(Id, 'reject', true);
+        Card.OpenView();
+        Card.GoToKey(Id);
+        Assert.AreEqual('X469 test answer', Card."Answer Reason".Value(), 'Answer audit remains visible after the wait ends.');
+        Card.Close();
+        Lib.Cleanup(CodeTok);
+    end;
+
+    /// <summary>AC9: the card actions book the starter's continuation and reject the next wait.</summary>
+    [Test]
+    procedure Confirm469_AC09_CardAnswersContinueSameRun()
+    begin
+        VerifyPageAnswers(false, false);
+    end;
+
+    /// <summary>AC9: the list actions book the starter's continuation and reject the next wait.</summary>
+    [Test]
+    procedure Confirm469_AC09_ListAnswersContinueSameRun()
+    begin
+        VerifyPageAnswers(true, false);
+    end;
+
+    /// <summary>AC9: no task capability refuses background Resume without consuming the wait; both pages explain and continue inline.</summary>
+    [Test]
+    [HandlerFunctions('InlineContinuationMessage')]
+    procedure Confirm469_AC09_NoJobPageFallback()
+    begin
+        VerifyPageAnswers(false, true);
+        VerifyPageAnswers(true, true);
+    end;
+
+    /// <summary>Accepts the localized notice that the confirmed run continues in this session.</summary>
+    [MessageHandler]
+    procedure InlineContinuationMessage(MessageText: Text[1024])
+    begin
+        Assert.IsTrue(MessageText <> '', 'The page explains its inline continuation in the caller language.');
+    end;
+
+    local procedure VerifyPageAnswers(UseList: Boolean; ForceInline: Boolean)
+    var
+        Wait: Record "Playbook Wait ori";
+        Entry: Record "Job Queue Entry";
+        Instance: Record "Playbook Instance ori";
+        TempArgument: Record "Message Argument ori" temporary;
+        Hooks: Codeunit "Enqueue Playbook Tests";
+        WaitMgt: Codeunit "Playbook Wait Mgt ori";
+        Runs: TestPage "Playbook Instances ori";
+        Card: TestPage "Playbook Instance Card ori";
+        Id: Guid;
+        Request: JsonObject;
+    begin
+        Build('', '', true, Id);
+        if ForceInline then begin
+            Hooks.SetHook(5);
+            BindSubscription(Hooks);
+            Assert.IsFalse(WaitMgt.CanBookJob(), 'The fixture removes task creation capability.');
+            TempArgument.Init();
+            TempArgument.Insert();
+            Request.Add('instanceId', Format(Id, 0, 4));
+            Request.Add('decision', 'confirm');
+            Request.Add('background', true);
+            TempArgument.SetRequestJson(Request);
+            Dispatch.ExecuteInLanguage("Message Type ori"::"Orchestrator.Playbook.Resume", TempArgument, GlobalLanguage());
+            Assert.AreEqual('Error', TempArgument.GetResponseJson().GetText('status'), 'Background Resume is refused before recording an answer.');
+            TempArgument.Delete();
+            Wait.Get(Id);
+            Assert.AreEqual(Wait.Phase::Confirmation, Wait.Phase, 'A refused background answer leaves the run waiting.');
+            Assert.IsTrue(IsNullGuid(Wait."Job Queue Entry ID"), 'A refused answer books no job.');
+        end;
+        if UseList then begin
+            Runs.OpenView();
+            Runs.GoToKey(Id);
+            Runs.ConfirmRun.Invoke();
+            Runs.Close();
+        end else begin
+            Card.OpenView();
+            Card.GoToKey(Id);
+            Card.ConfirmRun.Invoke();
+            Card.Close();
+        end;
+        if not ForceInline then begin
+            Wait.Get(Id);
+            Assert.AreEqual(Wait.Phase::"Confirmation Queued", Wait.Phase, 'Page confirmation books the same run.');
+            Entry.Get(Wait."Job Queue Entry ID");
+            Entry.Status := Entry.Status::"On Hold";
+            Entry.Modify();
+            Commit();
+            Codeunit.Run(Codeunit::"Playbook Wait Job ori", Entry);
+        end;
+        Wait.Get(Id);
+        Assert.AreEqual(20, Wait."Step No.", 'The page continuation reaches the next confirmation exactly once.');
+        if UseList then begin
+            Runs.OpenView();
+            Runs.GoToKey(Id);
+            Runs.RejectRun.Invoke();
+            Assert.IsFalse(Runs.ConfirmRun.Enabled(), 'The list disables answers after rejection.');
+            Runs.Close();
+        end else begin
+            Card.OpenView();
+            Card.GoToKey(Id);
+            Card.RejectRun.Invoke();
+            Assert.IsFalse(Card.ConfirmRun.Enabled(), 'The card disables answers after rejection.');
+            Card.Close();
+        end;
+        Instance.Get(Id);
+        Assert.AreEqual(Instance.Status::Rejected, Instance.Status, 'The page rejects the same saved run.');
+        Assert.AreEqual('Run log', Instance."Answer Source", 'The permanent audit names the page channel.');
+        Assert.IsFalse(Wait.Get(Id), 'Rejection deletes the saved state.');
+        if Entry.Get(Entry.ID) then
+            Entry.Delete(true);
+        if ForceInline then
+            UnbindSubscription(Hooks);
+        Lib.Cleanup(CodeTok);
+    end;
+
+    [Test]
+    procedure Confirm469_AC06_IndividualContextsAndLimits()
+    var
+        Step: Record "Playbook Step ori";
+        Verify: Codeunit "Playbook Verify ori";
+        Findings: JsonArray;
+        Id: Guid;
+        Kind: Integer;
+    begin
+        Build('', '', false, Id);
+        Step.Get(CodeTok, 10);
+        for Kind := 1 to 3 do begin
+            Step."Iterate Array Path" := '';
+            Step.Paged := false;
+            Step."Commit After Step" := true;
+            case Kind of
+                1: Step."Iterate Array Path" := 'rows';
+                2: Step.Paged := true;
+                3: Step."Commit After Step" := false;
+            end;
+            Step.Modify();
+            Clear(Findings);
+            Verify.GetFindings(CodeTok, Findings);
+            Assert.IsTrue(HasFinding(Findings, 'ConfirmationContextInvalid'), 'Each unsupported context is independently refused.');
+        end;
+        Step."Commit After Step" := true;
+        Step."Confirmation Hours" := 1;
+        Step.Modify();
+        Clear(Findings);
+        Verify.GetFindings(CodeTok, Findings);
+        Assert.IsFalse(HasFinding(Findings, 'ConfirmationExpiryInvalid'), 'One hour is valid.');
+        Step."Confirmation Hours" := 720;
+        Step.Modify();
+        Clear(Findings);
+        Verify.GetFindings(CodeTok, Findings);
+        Assert.IsFalse(HasFinding(Findings, 'ConfirmationExpiryInvalid'), 'Thirty days is valid.');
+        Lib.Cleanup(CodeTok);
+    end;
+
+    [Test]
+    procedure Confirm469_AC09_ZeroMaxAndPastEndPaging()
+    var
+        Id: Guid;
+        FileId: Guid;
+        Request: JsonObject;
+        Response: JsonObject;
+    begin
+        FileId := Stage('[1,2,3]');
+        Build('{"file":"' + Format(FileId, 0, 4) + '"}', '_initial.file', false, Id);
+        Request.Add('instanceId', Format(Id, 0, 4));
+        Request.Add('stagingId', Format(FileId, 0, 4));
+        Request.Add('take', 0);
+        Response := CallGet(Request);
+        Assert.AreEqual(0, Response.GetInteger('returned'), 'Zero take returns no rows.');
+        Assert.AreEqual(3, Response.GetInteger('total'), 'Zero take retains total.');
+        Request.Replace('take', 1000);
+        Request.Add('skip', 0);
+        Response := CallGet(Request);
+        Assert.AreEqual(3, Response.GetInteger('returned'), 'Maximum take is accepted.');
+        Request.Replace('skip', 2147483647);
+        Response := CallGet(Request);
+        Assert.AreEqual(0, Response.GetInteger('returned'), 'Skip past end returns an empty page.');
+        Request.Remove('take');
+        Request.Replace('skip', 0);
+        Response := CallGet(Request);
+        Assert.AreEqual(100, Response.GetInteger('take'), 'Default take is 100.');
+        Lib.Cleanup(CodeTok);
+    end;
+
+    [Test]
+    procedure Confirm469_AC09_IncludeAndLargeWorkspace()
+    var
+        Wait: Record "Playbook Wait ori";
+        Id: Guid;
+        State: JsonObject;
+        Workspace: JsonObject;
+        Request: JsonObject;
+        Response: JsonObject;
+        Included: JsonArray;
+    begin
+        Build('', '', false, Id);
+        Wait.Get(Id);
+        State := Wait.GetState();
+        Workspace := State.GetObject('workspace');
+        Workspace.Add('large', PadStr('', 1048577, 'x'));
+        State.Replace('workspace', Workspace);
+        Wait.SetState(State);
+        Wait."First Attempt At" := CurrentDateTime();
+        Wait.Modify();
+        Commit();
+        Request.Add('instanceId', Format(Id, 0, 4));
+        Response := CallGet(Request);
+        Assert.AreEqual('Success', Response.GetText('status'), 'Large workspace gives metadata rather than truncation.');
+        Assert.IsFalse(Response.Contains('workspace'), 'Oversized workspace is omitted.');
+        Assert.IsTrue(Response.GetInteger('workspaceSize') > 1048576, 'Complete workspace size is reported.');
+        Assert.IsTrue(Response.Contains('nextStep'), 'Large workspace has an actionable next step.');
+        Included.Add('files');
+        Request.Add('include', Included);
+        Response := CallGet(Request);
+        Assert.IsTrue(Response.Contains('files'), 'Files-only request remains usable.');
+        Assert.IsFalse(Response.Contains('workspace'), 'Files-only excludes workspace.');
+        Clear(Included);
+        Request.Replace('include', Included);
+        Response := CallGet(Request);
+        Assert.IsFalse(Response.Contains('files'), 'Empty include requests summary only.');
+        Included.Add('invalid');
+        Request.Replace('include', Included);
+        Response := CallGet(Request);
+        Assert.AreEqual('Error', Response.GetText('status'), 'Unknown include refused.');
+        Request.Replace('include', 'files');
+        Response := CallGet(Request);
+        Assert.AreEqual('Error', Response.GetText('status'), 'Scalar include refused.');
+        Lib.Cleanup(CodeTok);
+    end;
+
+    [Test]
+    procedure Confirm469_AC09_ResumeParameterShapes()
+    var
+        TempArgument: Record "Message Argument ori" temporary;
+        Handler: Codeunit "Playbook Confirm Handler ori";
+        Request: JsonObject;
+        Id: Guid;
+        Index: Integer;
+    begin
+        Build('', '', false, Id);
+        Request.Add('instanceId', Format(Id, 0, 4));
+        TempArgument.Init();
+        TempArgument.Insert();
+        for Index := 1 to 6 do begin
+            case Index of
+                1: Request.Add('decision', '');
+                2: Request.Replace('decision', 'yes');
+                3: Request.Replace('decision', 1);
+                4: begin
+                    Request.Replace('decision', 'confirm');
+                    Request.Add('reason', PadStr('', 2049, 'x'));
+                end;
+                5: Request.Replace('reason', 123);
+                6: begin
+                    Request.Remove('reason');
+                    Request.Add('background', 'true');
+                end;
+            end;
+            TempArgument.DeleteAll();
+            Clear(TempArgument);
+            TempArgument.Init();
+            TempArgument.Insert();
+            TempArgument.SetRequestJson(Request);
+            Handler.ExecuteResume(TempArgument);
+            Assert.AreEqual('Error', TempArgument.GetResponseJson().GetText('status'), 'Invalid answer shape leaves run waiting.');
+        end;
+        TempArgument.DeleteAll();
+        Clear(TempArgument);
+        TempArgument.Init();
+        TempArgument.Insert();
+        Clear(Request);
+        Request.Add('instanceId', Format(Id, 0, 4));
+        Request.Add('decision', 'confirm');
+        Request.Add('background', false);
+        Request.Replace('decision', 'reject');
+        Request.Add('reason', PadStr('', 2048, 'x'));
+        TempArgument.SetRequestJson(Request);
+        Handler.ExecuteResume(TempArgument);
+        Assert.AreEqual('Success', TempArgument.GetResponseJson().GetText('status'), 'Maximum reason length is accepted. ' + TempArgument.GetResponseJson().GetText('error'));
+        Lib.Cleanup(CodeTok);
+    end;
+
+    [Test]
+    procedure Confirm469_AC07_ReturnFailureRollsBack()
+    var
+        TempArgument: Record "Message Argument ori" temporary;
+        Wait: Record "Playbook Wait ori";
+        File: Record "Playbook Confirm File ori";
+        Instance: Record "Playbook Instance ori";
+        Script: Codeunit "Condition Response Msg ori";
+        Handler: Codeunit "Playbook Confirm Handler ori";
+        Request: JsonObject;
+        Id: Guid;
+        FileId: Guid;
+    begin
+        FileId := Stage('[1,2,3]');
+        Build('{"file":"' + Format(FileId, 0, 4) + '"}', '_initial.file', false, Id);
+        Script.FailConfirmationClaim(Id);
+        Request.Add('instanceId', Format(Id, 0, 4));
+        Request.Add('decision', 'confirm');
+        TempArgument.Init();
+        TempArgument.Insert();
+        TempArgument.SetRequestJson(Request);
+        Commit();
+        asserterror Handler.ExecuteResume(TempArgument);
+        Assert.ExpectedError('X469 claim failure');
+        Wait.Get(Id);
+        Assert.AreEqual(Wait.Phase::Confirmation, Wait.Phase, 'Failed move-back leaves the run waiting.');
+        Instance.Get(Id);
+        Assert.AreEqual(0DT, Instance."Answered At", 'Failed answer has no audit write.');
+        File.SetRange("Instance ID", Id);
+        Assert.AreEqual(1, File.Count(), 'Protected file survives rollback.');
+        AssertDecision(Id, 'reject', true);
+        Script.ResetScript();
+        Lib.Cleanup(CodeTok);
+    end;
+
+    [Test]
+    procedure Confirm469_AC02_StagingRetentionDuringWait()
+    var
+        Wait: Record "Playbook Wait ori";
+        Policy: Record "Retention Policy Setup";
+        ApplyPolicy: Codeunit "Apply Retention Policy";
+        PolicyMgt: Codeunit "Retention Policy Setup";
+        Allowed: Codeunit "Reten. Pol. Allowed Tables";
+        Staging: Codeunit "Blob Staging ori";
+        CreatedPolicy: Boolean;
+        Filters: JsonArray;
+        Id: Guid;
+        FileId: Guid;
+        ReturnedId: Guid;
+    begin
+        FileId := Stage('[1,2,3]');
+        Build('{"file":"' + Format(FileId, 0, 4) + '"}', '_initial.file', true, Id);
+        Assert.IsFalse(Staging.Exists(FileId), 'Named file is outside staging before retention.');
+        if not Policy.Get(10078382) then begin
+            Allowed.AddAllowedTable(10078382, 2000000001, 7,
+                Enum::"Reten. Pol. Filtering"::"Blob Staging ori", Enum::"Reten. Pol. Deleting"::Default, Filters);
+            Policy.Init();
+            Policy.Validate("Table Id", 10078382);
+            Policy.Validate("Date Field No.", 2000000001);
+            Policy.Validate("Retention Period", PolicyMgt.FindOrCreateRetentionPeriod(Enum::"Retention Period Enum"::"1 Week"));
+            Policy.Validate(Enabled, true);
+            Policy.Insert(true);
+            CreatedPolicy := true;
+        end;
+        Commit();
+        ApplyPolicy.ApplyRetentionPolicy(Policy, false);
+        AssertDecision(Id, 'confirm', true);
+        Wait.Get(Id);
+        Evaluate(ReturnedId, Wait.GetState().GetObject('workspace').GetObject('_initial').GetText('file'));
+        Consume(ReturnedId);
+        Lib.Cleanup(CodeTok);
+        if CreatedPolicy then
+            Policy.Delete(true);
+    end;
+
+    [Test]
+    procedure Confirm469_AC10_PublicReadExportCopyRefused()
+    var
+        TempArgument: Record "Message Argument ori" temporary;
+        Mapping: Record "Copy Table Mapping ori";
+        Rule: Record "Copy Field Rule ori";
+        Exporter: Codeunit "Table JSON Export ori";
+        CopyLib: Codeunit "Data Copy Tests ori";
+        Tables: List of [Integer];
+        Fields: List of [Integer];
+        Types: List of [Enum "Message Type ori"];
+        Kind: Enum "Message Type ori";
+        Request: JsonObject;
+        Response: JsonObject;
+        TableNo: Integer;
+    begin
+        Mapping.SetRange(Code, 'BIFT-285');
+        Mapping.SetFilter("Source Table ID", '%1|%2', Database::"Playbook Confirm File ori", Database::"Playbook Wait ori");
+        if Mapping.FindSet() then
+            repeat
+                Rule.SetRange("Mapping ID", Mapping.ID);
+                Rule.DeleteAll(false);
+                Mapping.Delete(false);
+            until Mapping.Next() = 0;
+        Mapping.Reset();
+        CopyLib.MsgSetup(Mapping, 2);
+        Tables.Add(Database::"Playbook Confirm File ori");
+        Tables.Add(Database::"Playbook Wait ori");
+        Types.Add("Message Type ori"::"Data.Records.Get");
+        Types.Add("Message Type ori"::"Data.RecordIds.Get");
+        Types.Add("Message Type ori"::"CSV.Records.Get");
+        foreach TableNo in Tables do begin
+            foreach Kind in Types do begin
+                Clear(Request);
+                Request.Add('tableNo', TableNo);
+                Request.Add('take', 1);
+                Request.Add('search', 'X469');
+                TempArgument.DeleteAll();
+                Clear(TempArgument);
+                TempArgument.Init();
+                TempArgument.Insert();
+                TempArgument.SetRequestJson(Request);
+                Dispatch.ExecuteInLanguage(Kind, TempArgument, GlobalLanguage());
+                Response := TempArgument.GetResponseJson();
+                Assert.AreEqual('Error', Response.GetText('status'), 'Generic row, id and CSV read entry points refuse protected tables.');
+            end;
+            Commit();
+            asserterror Exporter.ExportTable(TableNo, '', Fields);
+            Assert.IsTrue(GetLastErrorText() <> '', 'Table JSON export refuses protected content.');
+            Mapping.Get(Mapping.ID);
+            Mapping."Source Table ID" := TableNo;
+            Mapping.Modify();
+            Commit();
+            Response := CopyLib.MsgDispatch("Message Type ori"::"Orchestrator.CopyMapping.Preview", CopyLib.MsgRequest(Mapping.Code, 'schema'));
+            CopyLib.MsgAssertRefused(Response, 'Policy');
+            Response := CopyLib.MsgDispatch("Message Type ori"::"Orchestrator.CopyMapping.Run", CopyLib.MsgConfirm(Mapping, 2));
+            CopyLib.MsgAssertRefused(Response, 'Policy');
+        end;
+        Mapping.Get(Mapping.ID);
+        Rule.SetRange("Mapping ID", Mapping.ID);
+        Rule.DeleteAll(false);
+        Mapping.Delete(false);
+        CopyLib.MsgCleanup();
+    end;
+
+    [Test]
+    procedure Confirm469_AC02_ContinueFromDifferentSession()
+    var
+        Marker: Record "Test Run Marker";
+        Step: Record "Playbook Step ori";
+        Wait: Record "Playbook Wait ori";
+        Instance: Record "Playbook Instance ori";
+        Id: Guid;
+        ChildSession: Integer;
+        Attempts: Integer;
+        State: JsonObject;
+    begin
+        Lib.CreatePlaybook('X469-SESSION');
+        Step.Init();
+        Step."Playbook Code" := 'X469-SESSION';
+        Step."Step No." := 10;
+        Step."Step Kind" := Step."Step Kind"::WaitForConfirmation;
+        Step.Insert();
+        Marker.Init();
+        Marker.Source := 'X469PREPARE';
+        Marker.Insert();
+        Commit();
+        Assert.IsTrue(Session.StartSession(ChildSession, Codeunit::"Condition Response Msg ori", CompanyName(), Marker), 'A separate session prepares the run.');
+        repeat
+            Sleep(100);
+            Marker.Get(Marker."Entry No.");
+            Attempts += 1;
+        until (Marker.Source <> 'X469PREPARE') or (Attempts >= 150);
+        Assert.IsTrue(Evaluate(Id, Marker.Source), 'Separate preparer persisted a run ID.');
+        Wait.Get(Id);
+        State := Wait.GetState();
+        Assert.AreNotEqual(SessionId(), State.GetObject('workspace').GetObject('_initial').GetInteger('preparedSession'), 'Confirmation uses a genuinely different server session.');
+        AssertDecision(Id, 'confirm', true);
+        Instance.Get(Id);
+        Assert.AreEqual(Instance.Status::Completed, Instance.Status, 'Only database state is needed to continue.');
+        Marker.Delete();
+        Lib.Cleanup('X469-SESSION');
+    end;
+
+    [Test]
+    procedure Confirm469_AC06_ChildEventAndUnnamedFiles()
+    var
+        EventSetup: Record "Playbook Event ori";
+        Step: Record "Playbook Step ori";
+        Verify: Codeunit "Playbook Verify ori";
+        Findings: JsonArray;
+        Id: Guid;
+    begin
+        Build('', '', false, Id);
+        Lib.AddStep(CodeTok, 20, "Playbook Step Type ori"::Action, "Message Type ori"::"Data.Content.Convert", '{"stagingId":"@_initial.file","output":"text"}', 0, '', 0);
+        Verify.GetFindings(CodeTok, Findings);
+        Assert.IsTrue(HasFinding(Findings, 'ConfirmationFileNotNamed'), 'Later unnamed file reference is reported.');
+        Step.Get(CodeTok, 10);
+        Step."Confirmation Files" := '_initial.file';
+        Step.Modify();
+        Verify.GetFindings(CodeTok, Findings);
+        Assert.IsFalse(HasFinding(Findings, 'ConfirmationFileNotNamed'), 'Naming the later file removes that warning.');
+        EventSetup.Init();
+        EventSetup.Code := 'X469-SYNC';
+        EventSetup."Playbook Code" := CodeTok;
+        EventSetup."Run Mode" := EventSetup."Run Mode"::Sync;
+        EventSetup.Enabled := true;
+        EventSetup.Insert();
+        Verify.GetFindings(CodeTok, Findings);
+        Assert.IsTrue(HasFinding(Findings, 'ConfirmationInSyncEvent'), 'Verify reports confirmation in an enabled immediate event.');
+        EventSetup.Delete();
+        Lib.CreatePlaybook('X469-PARENT');
+        Lib.AddStep('X469-PARENT', 10, "Playbook Step Type ori"::Action, "Message Type ori"::"Orchestrator.Playbook.Run", '{"playbookCode":"XCONFIRM-469"}', 0, '', 0);
+        Verify.GetFindings('X469-PARENT', Findings);
+        Assert.IsTrue(HasFinding(Findings, 'ConfirmationInSubPlaybook'), 'Verify reports a child that needs confirmation.');
+        Lib.Cleanup('X469-PARENT');
+        Lib.Cleanup(CodeTok);
     end;
 }

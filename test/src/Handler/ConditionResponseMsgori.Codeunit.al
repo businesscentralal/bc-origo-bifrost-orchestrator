@@ -2,12 +2,66 @@ namespace Origo.Bifrost.Orchestrator.Test;
 
 using Microsoft.Sales.Customer;
 using Origo.Bifrost;
+using Origo.Bifrost.Orchestrator;
 
 /// <summary>A read-only nested response contract for issue #194; no provider is called.</summary>
 codeunit 96491 "Condition Response Msg ori" implements "Msg Interface ori", "Msg Contract ori"
 {
     // #430: one instance per session, so a test can script the answers of one step. Unscripted it answers as before.
     SingleInstance = true;
+    TableNo = "Test Run Marker";
+
+    /// <summary>#469: a child session probes the real background-session refusal as the starter.</summary>
+    trigger OnRun()
+    var
+        TempArgument: Record "Message Argument ori" temporary;
+        Handler: Codeunit "Playbook Confirm Handler ori";
+        RunHandler: Codeunit "Playbook Msg Handler ori";
+        Request: JsonObject;
+        Initial: JsonObject;
+    begin
+        if Rec.Source = 'X469PREPARE' then begin
+            Initial.Add('preparedSession', SessionId());
+            Request.Add('playbookCode', 'X469-SESSION');
+            Request.Add('initialRequest', Initial);
+            TempArgument.Init();
+            TempArgument.Insert();
+            TempArgument.SetRequestJson(Request);
+            RunHandler.ExecuteRun(TempArgument);
+            Rec.Source := CopyStr(TempArgument.GetResponseJson().GetText('instanceId'), 1, MaxStrLen(Rec.Source));
+            Rec.Modify();
+            exit;
+        end;
+        Request.Add('instanceId', Rec.Source);
+        Request.Add('decision', 'confirm');
+        TempArgument.Init();
+        TempArgument.Insert();
+        TempArgument.SetRequestJson(Request);
+        Handler.ExecuteResume(TempArgument);
+        Rec.Source := CopyStr(TempArgument.GetResponseJson().GetText('status'), 1, MaxStrLen(Rec.Source));
+        Rec.Modify();
+    end;
+
+
+    var
+        FailClaimId: Guid;
+
+    /// <summary>Injects one transaction failure after files have been restaged, before an answer is committed.</summary>
+    internal procedure FailConfirmationClaim(InstanceId: Guid)
+    begin
+        FailClaimId := InstanceId;
+    end;
+
+    [EventSubscriber(ObjectType::Table, Database::"Playbook Wait ori", 'OnBeforeModifyEvent', '', false, false)]
+    local procedure FailClaim(var Rec: Record "Playbook Wait ori"; var xRec: Record "Playbook Wait ori"; RunTrigger: Boolean)
+    begin
+        if IsNullGuid(FailClaimId) then
+            exit;
+        if (Rec."Instance ID" = FailClaimId) and (Rec.Phase = Rec.Phase::"Confirmation Claimed") then begin
+            Clear(FailClaimId);
+            Error('X469 claim failure');
+        end;
+    end;
 
     var
         ScriptedAnswers: List of [Text];

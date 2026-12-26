@@ -24,4 +24,19 @@ enum 10035510 "Playbook Wait Phase ori"
     {
         Caption = 'Step Finished', Comment = 'is-IS=Skrefi lokið';
     }
+    /// <summary>No job may claim a run waiting for an answer.</summary>
+    value(3; Confirmation)
+    {
+        Caption = 'Confirmation', Comment = 'is-IS=Staðfesting';
+    }
+    /// <summary>The starter has answered; its booked job has not yet claimed it.</summary>
+    value(4; "Confirmation Queued")
+    {
+        Caption = 'Confirmation Queued', Comment = 'is-IS=Staðfesting í biðröð';
+    }
+    /// <summary>Later steps may have run; this claim must never be replayed.</summary>
+    value(5; "Confirmation Claimed")
+    {
+        Caption = 'Confirmation Claimed', Comment = 'is-IS=Staðfesting tekin';
+    }
 }

@@ -295,7 +295,7 @@ codeunit 10035549 "Playbook Log Mgt ori"
     /// </summary>
     /// <param name="JsonText">The request about to be stored.</param>
     /// <returns>The masked JSON, or the original text unchanged when it is not a JSON object or array, or when no name matches.</returns>
-    local procedure MaskSecrets(JsonText: Text): Text
+    internal procedure MaskSecrets(JsonText: Text): Text
     var
         Root: JsonToken;
         Result: Text;

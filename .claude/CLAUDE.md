@@ -20,6 +20,7 @@ Tests: 96400-96499 (moved 2026-09-05 from the originally proposed 96300-96399: t
   96300-96399 on bc28-is/bc28-w1. Legacy Orchestrator test range was 93000-93099.)
 
 ### Object IDs in use / free
+- #469: tables 10035105/10035106, page 10035105, permission sets 10035105/10035106, codeunits 10035116–10035122 and enumextension 10035106. Confirmation scenarios extend 96407 (`Confirm469_*`); its former free listing below was stale (already allocated by #426).
 - #438: second block 10035105-10035134: codeunits 10035111 `Event Msg Handler ori`, 10035112 `Event List Msg ori`, 10035113 `Event Setup Get Msg ori`, 10035114 `Event Setup Set Msg ori`, 10035115 `Event Preview Msg ori`; message type values 10035112-10035115. Tests are `EventAC438_*` in 96414 (no free test codeunit ID).
 - #465: codeunit 10035509 `Transform Text ori` (10035510-10035512 are used by PR #458); `Transform Operation ori` values 25-31. Tests extend 96468/96469.
 - #464: codeunit 10035508 `Transform Date ori` (10035502-10035507 are used by PR #459); `Transform Operation ori` values 19-24. Tests extend 96468/96469.

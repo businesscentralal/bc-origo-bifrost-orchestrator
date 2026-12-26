@@ -22,6 +22,13 @@ codeunit 10035576 "Help ori"
     begin
         BuildOverview(O);
         BuildCopyAuthoring(O);
+        O.AppendLine('');
+        O.AppendLine('## Wait for Confirmation');
+        O.AppendLine('Set Step Kind to Wait for Confirmation, title and text (workspace references are filled in), Confirmation Files to comma-separated workspace stagingId paths, and expiry to 1–720 hours (default 24). A forEach path names every iteration in order. A named file is moved into protected run storage; all files move or none do.');
+        O.AppendLine('Run answers Waiting for Confirmation with instanceId. The starter reads Orchestrator.Playbook.GetRun (workspace, files; stagingId plus skip/take for unmasked JSON rows) and calls Orchestrator.Playbook.Resume with decision confirm or reject. Only the starter confirms, including an AI agent signed in as that user. Resume must be called directly, outside playbook steps and background sessions.');
+        O.AppendLine('The run log shows metadata only, masked workspace only to the starter, and Confirm/Reject actions. BIFROST PlaybRej ori allows another user to reject there. Confirm prefers a background job booked by the starter; without job permission the page explains that it continues inline. Resume defaults background false and refuses background true without job permission before recording the answer.');
+        O.AppendLine('ConfirmationFileNotNamed warns about a later file reference not held by the wait. ConfirmationContextInvalid and ConfirmationInSubPlaybook refuse iteration, paging, commit groups, inline child playbooks and run-at-once events; ConfirmationExpiryInvalid refuses expiry outside 1–720 hours.');
+        O.AppendLine('Confirm creates fresh staging IDs with unchanged bytes and Source Orchestrator, replacing all GUID forms in saved state. MCP blob references are not kept alive. Reject and expiry execute no later step. A lost continuation is Failed and never repeated automatically. Run-log retention excludes waiting confirmations; explicit run deletion removes its state and files. See assets/playbooks/CONFIRM-FILES for the harmless demo.');
         exit(O.ToText());
     end;
 

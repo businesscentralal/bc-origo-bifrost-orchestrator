@@ -19,7 +19,7 @@ permissionset 10035538 "BIFROST PlaybAdm ori"
 {
     Caption = 'Bifrost Playbook Admin', Comment = 'is-IS=Bifröst keðjustjórnandi';
     Assignable = true;
-    IncludedPermissionSets = "BIFROST CopyAuth ori";
+    IncludedPermissionSets = "BIFROST ConfInt ori", "BIFROST CopyAuth ori";
 
     Permissions =
         codeunit "Table Data Restriction ori" = X,

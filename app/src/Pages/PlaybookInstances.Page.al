@@ -22,6 +22,46 @@ page 10035550 "Playbook Instances ori"
     {
         area(Content)
         {
+            group(PreparedRun)
+            {
+                Caption = 'Confirmation', Comment = 'is-IS=Staðfesting';
+                field(WaitingCount; WaitingCount)
+                {
+                    ApplicationArea = All;
+                    Caption = 'Waiting Runs', Comment = 'is-IS=Keyrslur sem bíða';
+                    ToolTip = 'Shows the number of runs waiting for confirmation in this playbook view.', Comment = 'is-IS=Sýnir fjölda keyrslna sem bíða staðfestingar í þessari keðjusýn.';
+                }
+                field(ConfirmationTitle; ConfirmationTitle)
+                {
+                    ApplicationArea = All;
+                    Caption = 'Title', Comment = 'is-IS=Titill';
+                    ToolTip = 'Shows the prepared confirmation title.', Comment = 'is-IS=Sýnir titil staðfestingar.';
+                }
+                field(ConfirmationText; ConfirmationText)
+                {
+                    ApplicationArea = All;
+                    Caption = 'Text', Comment = 'is-IS=Texti';
+                    ToolTip = 'Shows the explanation prepared by the playbook.', Comment = 'is-IS=Sýnir skýringu sem keðjan undirbjó.';
+                    MultiLine = true;
+                }
+                field(ConfirmationExpiry; ConfirmationExpiry)
+                {
+                    ApplicationArea = All;
+                    Caption = 'Expires At', Comment = 'is-IS=Rennur út';
+                    ToolTip = 'Shows when the answer expires.', Comment = 'is-IS=Sýnir hvenær svarfrestur rennur út.';
+                }
+                field(ConfirmationWorkspace; ConfirmationWorkspace)
+                {
+                    ApplicationArea = All;
+                    Caption = 'Workspace', Comment = 'is-IS=Vinnusvæði';
+                    ToolTip = 'Shows the masked workspace only to the user who started the run.', Comment = 'is-IS=Sýnir hulið vinnusvæði aðeins þeim notanda sem ræsti keyrsluna.';
+                    MultiLine = true;
+                }
+                part(ConfirmationFiles; "Playbook Confirm Files ori")
+                {
+                    ApplicationArea = All;
+                }
+            }
             repeater(Instances)
             {
                 field("Playbook Code"; Rec."Playbook Code")
@@ -78,6 +118,37 @@ page 10035550 "Playbook Instances ori"
     {
         area(Processing)
         {
+            action(ConfirmRun)
+            {
+                ApplicationArea = All;
+                Caption = 'Confirm', Comment = 'is-IS=Staðfesta';
+                ToolTip = 'Confirm the prepared run. Only its starter may confirm.', Comment = 'is-IS=Staðfesta tilbúna keyrslu. Aðeins upphafsnotandi má staðfesta.';
+                Image = Approve;
+                Enabled = Rec.Status = Rec.Status::"Waiting for Confirmation";
+                trigger OnAction()
+                    var
+                    Confirmation: Codeunit "Playbook Confirmation ori";
+                begin
+                    Confirmation.AnswerFromPage(Rec.ID, 'confirm');
+                    CurrPage.Update(false);
+                end;
+            }
+            action(RejectRun)
+            {
+                ApplicationArea = All;
+                Caption = 'Reject', Comment = 'is-IS=Hafna';
+                ToolTip = 'Reject the prepared run. Only its starter may confirm.', Comment = 'is-IS=Hafna tilbúna keyrslu. Aðeins upphafsnotandi má staðfesta.';
+                Image = Reject;
+                Enabled = Rec.Status = Rec.Status::"Waiting for Confirmation";
+                trigger OnAction()
+                var
+                    Confirmation: Codeunit "Playbook Confirmation ori";
+                begin
+                    Confirmation.AnswerFromPage(Rec.ID, 'reject');
+                    CurrPage.Update(false);
+                end;
+            }
+
             action(StopRun)
             {
                 ApplicationArea = All;
@@ -121,12 +192,37 @@ page 10035550 "Playbook Instances ori"
         }
         area(Promoted)
         {
-            actionref(StopRun_Promoted; StopRun) { }
-            actionref(CloseAbandoned_Promoted; CloseAbandoned) { }
+            actionref(ConfirmRun_Promoted; ConfirmRun)
+            {
+            }
+            actionref(RejectRun_Promoted; RejectRun)
+            {
+            }
+            actionref(StopRun_Promoted; StopRun)
+            {
+            }
+            actionref(CloseAbandoned_Promoted; CloseAbandoned)
+            {
+            }
         }
     }
 
+    views
+    {
+        view(WaitingConfirmation)
+        {
+            Caption = 'Waiting for Confirmation', Comment = 'is-IS=Bíður staðfestingar';
+            Filters = where(Status = const("Waiting for Confirmation"));
+        }
+    }
+
+
     var
+        WaitingCount: Integer;
+        ConfirmationTitle: Text;
+        ConfirmationText: Text;
+        ConfirmationWorkspace: Text;
+        ConfirmationExpiry: DateTime;
         StatusStyle: Text;
         CanStopRun: Boolean;
         StopQst: Label 'Stop this waiting run? No more steps are run, and the run cannot be continued.', Comment = 'is-IS=Stöðva þessa keyrslu sem bíður? Engin fleiri skref eru keyrð og ekki er hægt að halda henni áfram.';
@@ -134,7 +230,15 @@ page 10035550 "Playbook Instances ori"
         ClosedMsg: Label '%1 abandoned run(s) closed as Failed.', Comment = '%1 = number of runs, is-IS=%1 yfirgefnum keyrslum var lokað sem mistókst.';
 
     trigger OnAfterGetCurrRecord()
+    var
+        WaitingInstance: Record "Playbook Instance ori";
+        Confirmation: Codeunit "Playbook Confirmation ori";
     begin
+        WaitingInstance.CopyFilters(Rec);
+        WaitingInstance.SetRange(Status, WaitingInstance.Status::"Waiting for Confirmation");
+        WaitingCount := WaitingInstance.Count();
+        Confirmation.GetPageDetails(Rec.ID, ConfirmationTitle, ConfirmationText, ConfirmationExpiry, ConfirmationWorkspace);
+        CurrPage.ConfirmationFiles.Page.SetRun(Rec.ID);
         CanStopRun := (Rec."Attempt No." > 0) and (Rec.Status in [Rec.Status::Waiting, Rec.Status::Running]);
     end;
 

@@ -24,14 +24,14 @@ codeunit 10035590 "Report Data Restriction ori"
     [EventSubscriber(ObjectType::Table, Database::"Message Argument ori", OnAfterIsTableReadRestrictedForDataRecords, '', false, false)]
     local procedure RestrictPresetTableRead(TableNo: Integer; var IsRestricted: Boolean)
     begin
-        if (TableNo = Database::"Report Request Preset ori") or MappingCheck.IsRunTable(TableNo) then
+        if (TableNo in [Database::"Report Request Preset ori", Database::"Playbook Wait ori", Database::"Playbook Confirm File ori"]) or MappingCheck.IsRunTable(TableNo) then
             IsRestricted := true;
     end;
 
     [EventSubscriber(ObjectType::Table, Database::"Message Argument ori", OnAfterIsTableWriteRestrictedForDataRecords, '', false, false)]
     local procedure RestrictPresetTableWrite(TableNo: Integer; var IsRestricted: Boolean)
     begin
-        if (TableNo = Database::"Report Request Preset ori") or MappingCheck.IsRunTable(TableNo) then
+        if (TableNo in [Database::"Report Request Preset ori", Database::"Playbook Wait ori", Database::"Playbook Confirm File ori"]) or MappingCheck.IsRunTable(TableNo) then
             IsRestricted := true;
     end;
 
@@ -74,6 +74,9 @@ codeunit 10035590 "Report Data Restriction ori"
     [EventSubscriber(ObjectType::Table, Database::"Message Argument ori", OnAfterIsFieldWriteRestrictedForDataRecords, '', false, false)]
     local procedure RestrictMappingSystemFields(TableNo: Integer; FieldNo: Integer; Force: Boolean; var IsRestricted: Boolean)
     begin
+        // Runtime ownership is immutable through generic record tools, including Force/SUPER.
+        if (TableNo = Database::"Playbook Instance ori") and (FieldNo = 50) then
+            IsRestricted := true;
         if TableNo in [Database::"Copy Table Mapping ori", Database::"Copy Field Rule ori",
             Database::"Copy Value Map ori", Database::"Copy Value Map Entry ori",
             Database::"Copy Mapping Route ori", Database::"Copy Mapping Route Target ori", Database::"Copy Mapping Route Cond ori"]
