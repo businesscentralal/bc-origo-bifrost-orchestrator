@@ -1278,6 +1278,7 @@ codeunit 96407 "Playbook Language Tests ori"
     [Test]
     procedure Confirm469_AC09_BackgroundClaimIsOnce()
     var
+        Playbook: Record "Playbook ori";
         Wait: Record "Playbook Wait ori";
         Entry: Record "Job Queue Entry";
         Instance: Record "Playbook Instance ori";
@@ -1297,6 +1298,9 @@ codeunit 96407 "Playbook Language Tests ori"
         TempArgument.SetRequestJson(Request);
         Handler.ExecuteResume(TempArgument);
         Assert.AreEqual('Success', TempArgument.GetResponseJson().GetText('status'), 'Background booking accepted.');
+        Playbook.Get(CodeTok);
+        Assert.AreEqual(Playbook."Last Run Status"::Running, Playbook."Last Run Status", 'A queued confirmed run no longer asks for an answer on its header.');
+        Assert.AreEqual(Id, Playbook."Last Run Instance ID", 'The running header belongs to the confirmed instance.');
         Wait.Get(Id);
         Assert.AreEqual(Wait.Phase::"Confirmation Queued", Wait.Phase, 'Answer and booked job saved together.');
         Entry.Get(Wait."Job Queue Entry ID");
@@ -1998,7 +2002,7 @@ codeunit 96407 "Playbook Language Tests ori"
         Step.Modify();
         Verify.GetFindings(CodeTok, Findings);
         Assert.IsTrue(HasFinding(Findings, 'ConfirmationFileNotNamed'), 'An initial file still needs retention.');
-        Step.SetRequestTemplate('{"stagingId":"@_iter.stagingId","output":"text"}');
+        Step.SetRequestTemplate('{"stagingId":"@5.@_iter.stagingId","output":"text"}');
         Step."Iterate Source Step No." := 5;
         Step.Modify();
         Verify.GetFindings(CodeTok, Findings);
@@ -2006,9 +2010,152 @@ codeunit 96407 "Playbook Language Tests ori"
         Lib.AddStep(CodeTok, 15, "Playbook Step Type ori"::Action, "Message Type ori"::"Data.Content.Convert", '{"text":"after wait","output":"staged"}', 0, '', 0);
         Step.Get(CodeTok, 20);
         Step."Iterate Source Step No." := 15;
+        Step.SetRequestTemplate('{"stagingId":"@15.@_iter.stagingId","output":"text"}');
         Step.Modify();
         Verify.GetFindings(CodeTok, Findings);
         Assert.IsFalse(HasFinding(Findings, 'ConfirmationFileNotNamed'), 'Iteration files produced after the wait need no retention.');
+        Lib.Cleanup(CodeTok);
+    end;
+
+    /// <summary>Documented numbered iteration references pass Run and consume every held file.</summary>
+    [Test]
+    procedure Confirm469_AC06_NumberedIterationFiles()
+    begin
+        CheckIteratedConfirmationFiles(false);
+    end;
+
+    /// <summary>Current items retain their file origin through a Transform collecting the producer.</summary>
+    [Test]
+    procedure Confirm469_AC06_CollectedCurrentFiles()
+    begin
+        CheckIteratedConfirmationFiles(true);
+    end;
+
+    local procedure CheckIteratedConfirmationFiles(Collected: Boolean)
+    var
+        Step: Record "Playbook Step ori";
+        Mapping: Record "Playbook Transform ori";
+        Instance: Record "Playbook Instance ori";
+        File: Record "Playbook Confirm File ori";
+        Log: Record "Playbook Step Log ori";
+        TempArgument: Record "Message Argument ori" temporary;
+        Verify: Codeunit "Playbook Verify ori";
+        Handler: Codeunit "Playbook Msg Handler ori";
+        Findings: JsonArray;
+        Request: JsonObject;
+        Response: JsonObject;
+        ResponseText: Text;
+        Id: Guid;
+    begin
+        // [GIVEN] Two files prepared by forEach before one confirmation.
+        Lib.CreatePlaybook(CodeTok);
+        Lib.AddStep(CodeTok, 10, "Playbook Step Type ori"::Action, Enum::"Message Type ori".FromInteger(0), '{"batches":[{"text":"first file"},{"text":"second file"}]}', 0, '', 0);
+        Step.Get(CodeTok, 10);
+        Step."Step Kind" := Step."Step Kind"::Transform;
+        Step."Result Log Paths" := 'batches';
+        Step.Modify();
+        Mapping.Init();
+        Mapping."Playbook Code" := CodeTok;
+        Mapping."Step No." := 10;
+        Mapping."Line No." := 10;
+        Mapping."Source Path" := 'batches';
+        Mapping."Target Path" := 'batches';
+        Mapping.Insert();
+        Lib.AddStep(CodeTok, 20, "Playbook Step Type ori"::Action, "Message Type ori"::"Data.Content.Convert", '{"text":"@_current.text","output":"staged","fileName":"X469-iter.txt"}', 10, 'batches', 0);
+        Step.Get(CodeTok, 20);
+        Step."Result Log Paths" := 'stagingId';
+        Step.Modify();
+        Lib.AddStep(CodeTok, 30, "Playbook Step Type ori"::Action, "Message Type ori"::"Test.Orchestrator.ConditionResponse", '', 0, '', 0);
+        Step.Get(CodeTok, 30);
+        Step."Step Kind" := Step."Step Kind"::WaitForConfirmation;
+        Step.Modify();
+        if Collected then begin
+            Lib.AddStep(CodeTok, 40, "Playbook Step Type ori"::Action, "Message Type ori"::"Test.Orchestrator.ConditionResponse", '{"files":"@collect:20"}', 0, '', 0);
+            Step.Get(CodeTok, 40);
+            Step."Step Kind" := Step."Step Kind"::Transform;
+            Step."Message Type" := Enum::"Message Type ori".FromInteger(0);
+            Step.Modify();
+            Mapping.Init();
+            Mapping."Playbook Code" := CodeTok;
+            Mapping."Step No." := 40;
+            Mapping."Line No." := 10;
+            Mapping."Source Path" := 'files';
+            Mapping."Target Path" := 'files';
+            Mapping.Insert();
+            Lib.AddStep(CodeTok, 50, "Playbook Step Type ori"::Action, "Message Type ori"::"Data.Content.Convert", '{"stagingId":"@_current.stagingId","output":"text"}', 40, 'files', 0);
+        end else
+            Lib.AddStep(CodeTok, 50, "Playbook Step Type ori"::Action, "Message Type ori"::"Data.Content.Convert", '{"stagingId":"@20.@_iter.stagingId","output":"text"}', 10, 'batches', 0);
+        Lib.AddStatusSuccessCondition(CodeTok, 20);
+        Lib.AddStatusSuccessCondition(CodeTok, 50);
+        // [WHEN] Verify checks the consumer before and after naming the producer's files.
+        Verify.GetFindings(CodeTok, Findings);
+        Assert.IsTrue(HasFinding(Findings, 'ConfirmationFileNotNamed'), 'An earlier producer still needs retention, even through collect after the wait.');
+        Step.Get(CodeTok, 30);
+        Step."Confirmation Files" := '20.stagingId';
+        Step.Modify();
+        Verify.GetFindings(CodeTok, Findings);
+        Assert.IsFalse(HasFinding(Findings, 'ConfirmationFileNotNamed'), 'The documented iteration form names the retained producer.');
+        // [THEN] Public Run accepts without ignoreWarnings and Resume consumes both original files.
+        Commit();
+        TempArgument.Init();
+        TempArgument.Insert();
+        Request.Add('playbookCode', CodeTok);
+        TempArgument.SetRequestJson(Request);
+        Handler.ExecuteRun(TempArgument);
+        Response := TempArgument.GetResponseJson();
+        Response.WriteTo(ResponseText);
+        Assert.AreEqual('Success', Response.GetText('status'), 'Run accepts named iteration files without warning overrides: ' + ResponseText);
+        Evaluate(Id, Response.GetText('instanceId'));
+        File.SetRange("Instance ID", Id);
+        Assert.AreEqual(2, File.Count(), 'Both original files are held together.');
+        AssertDecision(Id, 'confirm', true);
+        Instance.Get(Id);
+        Assert.AreEqual(Instance.Status::Completed, Instance.Status, 'Both documented iteration forms complete after confirmation.');
+        Log.SetRange("Instance ID", Id);
+        Log.SetRange("Step No.", 50);
+        Assert.AreEqual(2, Log.Count(), 'Each held file is consumed exactly once.');
+        Log.FindFirst();
+        Response.ReadFrom(Log.GetResponseReceived());
+        Assert.AreEqual('first file', Response.GetText('text'), 'First file bytes survive the wait.');
+        Log.FindLast();
+        Response.ReadFrom(Log.GetResponseReceived());
+        Assert.AreEqual('second file', Response.GetText('text'), 'Second file bytes survive the wait.');
+        Lib.Cleanup(CodeTok);
+    end;
+
+    /// <summary>Nested attachments warn once per consumer; unknown current-item origins are not guessed.</summary>
+    [Test]
+    procedure Confirm469_AC06_NestedAndUnknownFiles()
+    var
+        Step: Record "Playbook Step ori";
+        Verify: Codeunit "Playbook Verify ori";
+        Findings: JsonArray;
+        Id: Guid;
+    begin
+        // [GIVEN] A prior producer and a file reference inside nested objects and arrays.
+        Build('', '', false, Id);
+        Lib.AddStep(CodeTok, 5, "Playbook Step Type ori"::Action, "Message Type ori"::"Data.Content.Convert", '{"text":"before wait","output":"staged"}', 0, '', 0);
+        Lib.AddStep(CodeTok, 20, "Playbook Step Type ori"::Action, "Message Type ori"::"Test.Orchestrator.ConditionResponse", '{"message":{"attachments":[{"metadata":{"stagingId":null}},{"stagingId":"@5.stagingId"}]}}', 0, '', 0);
+        // [WHEN] Verify checks unnamed, named and initial nested files.
+        Verify.GetFindings(CodeTok, Findings);
+        Assert.IsTrue(HasFinding(Findings, 'ConfirmationFileNotNamed'), 'Nested attachments require the same retention as root files.');
+        Step.Get(CodeTok, 10);
+        Step."Confirmation Files" := '5.stagingId';
+        Step.Modify();
+        Verify.GetFindings(CodeTok, Findings);
+        Assert.IsFalse(HasFinding(Findings, 'ConfirmationFileNotNamed'), 'Naming a nested file removes the warning.');
+        Step.Get(CodeTok, 20);
+        Step.SetRequestTemplate('{"attachments":[{"stagingId":"@_initial.file"}]}');
+        Step.Modify();
+        Verify.GetFindings(CodeTok, Findings);
+        Assert.IsTrue(HasFinding(Findings, 'ConfirmationFileNotNamed'), 'Nested initial files still require retention.');
+        Step.SetRequestTemplate('{"attachments":[{"stagingId":"@_current.stagingId"}]}');
+        Step."Iterate Source Step No." := 5;
+        Step."Iterate Array Path" := 'files';
+        Step.Modify();
+        // [THEN] An opaque action response cannot prove that its current item is an unretained file.
+        Verify.GetFindings(CodeTok, Findings);
+        Assert.IsFalse(HasFinding(Findings, 'ConfirmationFileNotNamed'), 'An unknown current-item origin is not guessed.');
         Lib.Cleanup(CodeTok);
     end;
 

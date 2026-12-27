@@ -5,6 +5,7 @@ codeunit 10035121 "Playbook Confirm Verify ori"
 {
     Access = Internal;
     Permissions = tabledata "Playbook Step ori" = R,
+                  tabledata "Playbook Transform ori" = R,
                   tabledata "Playbook Event ori" = R;
 
     var
@@ -69,10 +70,8 @@ codeunit 10035121 "Playbook Confirm Verify ori"
         Later: Record "Playbook Step ori";
         Verify: Codeunit "Playbook Verify ori";
         Request: JsonObject;
-        Token: JsonToken;
         Named: List of [Text];
         Path: Text;
-        Reference: Text;
     begin
         foreach Path in WaitStep."Confirmation Files".Split(',') do
             Named.Add(Path.Trim().TrimStart('@'));
@@ -83,17 +82,113 @@ codeunit 10035121 "Playbook Confirm Verify ori"
             repeat
                 Clear(Request);
                 if Request.ReadFrom(Later.GetRequestTemplate()) then
-                    if Request.Get('stagingId', Token) then
-                        if Token.IsValue() then
-                            if not Token.AsValue().IsNull() then begin
-                                Reference := Token.AsValue().AsText().TrimStart('@');
-                                if Reference.StartsWith('_iter.') then
-                                    Reference := Format(Later."Iterate Source Step No.", 0, 9) + CopyStr(Reference, 6);
-                                if not IsProducedAfterWait(WaitStep, Reference) then
-                                    if not Named.Contains(Reference) then
-                                        Verify.AddFinding(Findings, Verify.WarningSeverity(), Later."Step No.", 'ConfirmationFileNotNamed', StrSubstNo(UnnamedErr, Later."Step No.", WaitStep."Step No."), NameNextTxt, Later.Disabled);
-                            end;
+                    if HasUnnamedFile(WaitStep, Later, Request.AsToken(), Named) then
+                        Verify.AddFinding(Findings, Verify.WarningSeverity(), Later."Step No.", 'ConfirmationFileNotNamed', StrSubstNo(UnnamedErr, Later."Step No.", WaitStep."Step No."), NameNextTxt, Later.Disabled);
             until Later.Next() = 0;
+    end;
+
+    local procedure HasUnnamedFile(WaitStep: Record "Playbook Step ori"; Later: Record "Playbook Step ori"; Token: JsonToken; Named: List of [Text]): Boolean
+    var
+        Child: JsonToken;
+        ObjectValue: JsonObject;
+        PropertyName: Text;
+        Reference: Text;
+    begin
+        if Token.IsArray() then
+            foreach Child in Token.AsArray() do
+                if HasUnnamedFile(WaitStep, Later, Child, Named) then
+                    exit(true);
+        if Token.IsObject() then begin
+            ObjectValue := Token.AsObject();
+            foreach PropertyName in ObjectValue.Keys() do begin
+                ObjectValue.Get(PropertyName, Child);
+                if (PropertyName = 'stagingId') and Child.IsValue() then
+                    if not Child.AsValue().IsNull() then
+                        if ResolveFileReference(Later, Child.AsValue().AsText(), Reference) then
+                            if not IsProducedAfterWait(WaitStep, Reference) then
+                                if not Named.Contains(Reference) then
+                                    exit(true);
+                if HasUnnamedFile(WaitStep, Later, Child, Named) then
+                    exit(true);
+            end;
+        end;
+        exit(false);
+    end;
+
+    local procedure ResolveFileReference(Later: Record "Playbook Step ori"; Value: Text; var Reference: Text): Boolean
+    var
+        Origin: Text;
+    begin
+        Reference := Value.TrimStart('@');
+        if Reference.StartsWith('_current.') then begin
+            if not ResolveCollectedOrigin(Later."Playbook Code", Later."Iterate Source Step No.", Later."Iterate Array Path", Origin) then
+                exit(false);
+            Reference := Origin + CopyStr(Reference, 9);
+        end;
+        // @_iter is a number. Only @N.@_iter.path identifies a file from that producer.
+        if Reference.StartsWith('_iter') then
+            exit(false);
+        Reference := Reference.Replace('.@_iter.', '.');
+        exit(Reference <> '');
+    end;
+
+    local procedure ResolveCollectedOrigin(Code: Code[20]; SourceNo: Integer; ArrayPath: Text; var Origin: Text): Boolean
+    var
+        Source: Record "Playbook Step ori";
+        Mapping: Record "Playbook Transform ori";
+        Request: JsonObject;
+        Token: JsonToken;
+        Value: Text;
+        InputPath: Text;
+        StepNo: Integer;
+        Dot: Integer;
+    begin
+        if not Source.Get(Code, SourceNo) then
+            exit(false);
+        // Message responses and non-copy transformations have no provable static file origin.
+        if Source.Disabled or (Source."Step Kind" <> Source."Step Kind"::Transform) or Source.IsForEach() then
+            exit(false);
+        Mapping.SetRange("Playbook Code", Code);
+        Mapping.SetRange("Step No.", SourceNo);
+        Mapping.SetRange("Target Path", ArrayPath);
+        if Mapping.Count() <> 1 then
+            exit(false);
+        Mapping.FindFirst();
+        if Mapping.Operation <> Mapping.Operation::Copy then
+            exit(false);
+        InputPath := Mapping."Source Path";
+        if InputPath.StartsWith('@') then
+            Value := InputPath
+        else begin
+            if not Request.ReadFrom(Source.GetRequestTemplate()) then
+                exit(false);
+            if not Request.SelectToken(InputPath, Token) then
+                exit(false);
+            if not Token.IsValue() then
+                exit(false);
+            if Token.AsValue().IsNull() then
+                exit(false);
+            Value := Token.AsValue().AsText();
+        end;
+        if Value.StartsWith('@collect:') then begin
+            if not Evaluate(StepNo, CopyStr(Value, 10), 9) then
+                exit(false);
+            if (StepNo <= 0) or (StepNo >= SourceNo) then
+                exit(false);
+            Origin := Format(StepNo, 0, 9);
+            exit(true);
+        end;
+        if not Value.StartsWith('@') then
+            exit(false);
+        Value := CopyStr(Value, 2);
+        Dot := StrPos(Value, '.');
+        if Dot <= 1 then
+            exit(false);
+        if not Evaluate(StepNo, CopyStr(Value, 1, Dot - 1), 9) then
+            exit(false);
+        if (StepNo <= 0) or (StepNo >= SourceNo) then
+            exit(false);
+        exit(ResolveCollectedOrigin(Code, StepNo, CopyStr(Value, Dot + 1), Origin));
     end;
 
     local procedure IsProducedAfterWait(WaitStep: Record "Playbook Step ori"; Reference: Text): Boolean

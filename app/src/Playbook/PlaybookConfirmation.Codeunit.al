@@ -170,7 +170,7 @@ codeunit 10035116 "Playbook Confirmation ori"
         end;
         Wait.Modify();
         WaitMgt.UpdateInstance(Wait, State, "Playbook Inst. Status ori"::Running, 0DT);
-        Commit();
+        HeaderStamp.StampAndCommit(Wait."Playbook Code");
         if not Background then begin
             Runner.SetupResumedRun(InstanceId, false);
             if not Runner.Run() then

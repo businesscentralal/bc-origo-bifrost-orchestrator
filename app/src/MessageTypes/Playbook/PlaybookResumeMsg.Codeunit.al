@@ -164,7 +164,7 @@ codeunit 10035120 "Playbook Resume Msg ori" implements "Msg Interface ori", "Msg
         Parts: Codeunit "Orch B1 Contract Parts ori";
     begin
         Parts.Related(Related, 'Orchestrator.Playbook.Run', 'Start a playbook.');
-        Parts.Related(Related, 'Orchestrator.Playbook.GetRun', 'Inspect and answer a waiting run.');
+        Parts.Related(Related, 'Orchestrator.Playbook.GetRun', 'Inspect a run and its prepared files.');
         exit(true);
     end;
 
