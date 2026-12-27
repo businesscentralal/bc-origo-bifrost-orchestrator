@@ -16,7 +16,7 @@ codeunit 10035118 "Playbook Confirm Handler ori"
         IdErr: Label 'instanceId must be a non-empty GUID.', Comment = 'is-IS=instanceId verður að vera gilt GUID-auðkenni.';
         ParameterErr: Label 'Invalid %1. Allowed: %2.', Comment = '%1 = parameter, %2 = allowed range, is-IS=Ógilt %1. Leyfilegt: %2.';
         DirectNextTxt: Label 'Read your run with Orchestrator.Playbook.GetRun, then call Resume directly as its starter.', Comment = 'is-IS=Lestu keyrsluna þína með Orchestrator.Playbook.GetRun og kallaðu síðan beint á Resume sem upphafsnotandi.';
-        SmallerNextTxt: Label 'Request fewer rows with take, or ask for files without workspace. The complete result was not returned.', Comment = 'is-IS=Biðja skal um færri raðir með take eða skrár án vinnusvæðis. Heildarniðurstaðan var ekki skilað.';
+        SmallerNextTxt: Label 'Request fewer rows with take, or ask for files without workspace. The complete result was not returned.', Comment = 'is-IS=Biðja skal um færri raðir með take eða skrár án vinnusvæðis. Heildarniðurstöðunni var ekki skilað.';
         WorkspaceNextTxt: Label 'Workspace exceeds 1 MB; ask with include files. workspaceSize gives its complete size in bytes.', Comment = 'is-IS=Vinnusvæðið er stærra en 1 MB; biddu um include files. workspaceSize gefur alla stærð þess í bætum.';
         ExpiredTxt: Label 'The confirmation expired at %1. No later step was run.', Comment = '%1 = expiry time, is-IS=Staðfestingin rann út %1. Ekkert síðara skref var keyrt.';
 

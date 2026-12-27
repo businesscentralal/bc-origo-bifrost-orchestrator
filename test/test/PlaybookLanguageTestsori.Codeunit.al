@@ -942,6 +942,139 @@ codeunit 96407 "Playbook Language Tests ori"
         exit(false);
     end;
     [Test]
+    procedure Confirm469_AC07_SkippedMiddleIterationKeepsEveryFile()
+    var
+        Step: Record "Playbook Step ori";
+        File: Record "Playbook Confirm File ori";
+        Instance: Record "Playbook Instance ori";
+        Log: Record "Playbook Step Log ori";
+        Script: Codeunit "Condition Response Msg ori";
+        Staging: Codeunit "Blob Staging ori";
+        Blob: Codeunit "Temp Blob";
+        InStr: InStream;
+        NewId: Guid;
+        Answers: List of [Text];
+        Batches: JsonArray;
+        Rows: JsonArray;
+        Source: JsonObject;
+        Response: JsonObject;
+        Request: JsonObject;
+        View: JsonObject;
+        Row: JsonToken;
+        Id: Guid;
+        Index: Integer;
+        Expected: Integer;
+        Value: Text;
+        RowsFormatTok: Label '[{"iteration":%1}]', Locked = true;
+    begin
+        // [GIVEN] Twelve iterations, with the check failing only for the second item.
+        Lib.CreatePlaybook(CodeTok);
+        for Index := 0 to 11 do
+            Batches.Add(StrSubstNo(RowsFormatTok, Index));
+        Source.Add('status', 'Success');
+        Source.Add('batches', Batches);
+        Source.WriteTo(Value);
+        Answers.Add(Value);
+        for Index := 0 to 11 do begin
+            Clear(Response);
+            Response.Add('status', 'Success');
+            Response.Add('ready', Index <> 1);
+            Response.WriteTo(Value);
+            Answers.Add(Value);
+        end;
+        Script.Script('X469GAP', Answers);
+        Lib.AddStep(CodeTok, 10, "Playbook Step Type ori"::Action, "Message Type ori"::"Test.Orchestrator.ConditionResponse", '{"step":"X469GAP"}', 0, '', 0);
+        Lib.SetResultLogPaths(CodeTok, 10, 'batches');
+        Lib.AddStep(CodeTok, 20, "Playbook Step Type ori"::Check, "Message Type ori"::"Test.Orchestrator.ConditionResponse", '{"step":"X469GAP"}', 10, 'batches', 0);
+        Lib.AddSuccessCondition(CodeTok, 20, 'ready', 'true');
+        Lib.AddStep(CodeTok, 30, "Playbook Step Type ori"::Action, "Message Type ori"::"Data.Content.Convert", '{"text":"@_current","output":"staged","fileName":"X469-gap.json","contentType":"application/json"}', 10, 'batches', 20);
+        Lib.SetResultLogPaths(CodeTok, 30, 'stagingId');
+        Lib.AddStep(CodeTok, 40, "Playbook Step Type ori"::Action, "Message Type ori"::"Test.Orchestrator.ConditionResponse", '', 0, '', 0);
+        Step.Get(CodeTok, 40);
+        Step."Step Kind" := Step."Step Kind"::WaitForConfirmation;
+        Step."Confirmation Files" := '30.stagingId';
+        Step.Modify();
+        Lib.AddStep(CodeTok, 50, "Playbook Step Type ori"::Action, "Message Type ori"::"Test.Orchestrator.ConditionResponse", '', 0, '', 0);
+        Step.Get(CodeTok, 50);
+        Step."Step Kind" := Step."Step Kind"::WaitForConfirmation;
+        Step.Modify();
+
+        // [WHEN] Skip If Step Failed leaves iteration 1 absent from step 30's workspace.
+        Lib.RunPlaybook(CodeTok, Id);
+        Log.Get(Id, 30, 1);
+        Assert.AreEqual(Log.Status::Cancelled, Log.Status, 'The middle iteration was actually skipped.');
+        Instance.Get(Id);
+        Assert.AreEqual(Instance.Status::"Waiting for Confirmation", Instance.Status, 'All prepared files wait together.');
+        File.SetRange("Instance ID", Id);
+        Assert.AreEqual(11, File.Count(), 'Every existing iteration is held, including those after the gap.');
+
+        // [THEN] GetRun exposes all files in numeric iteration order, including 10 and 11.
+        Expected := 0;
+        if File.FindSet() then
+            repeat
+                Clear(Request);
+                Request.Add('instanceId', Format(Id, 0, 4));
+                Request.Add('stagingId', Format(File."Staging ID", 0, 4));
+                View := CallGet(Request);
+                Assert.AreEqual(1, View.GetInteger('total'), 'The complete one-row file is available for review.');
+                View.GetArray('rows').Get(0, Row);
+                Assert.AreEqual(Expected, Row.AsObject().GetInteger('iteration'), 'Held files follow numeric iteration order.');
+                Expected += 1;
+                if Expected = 1 then
+                    Expected += 1;
+            until File.Next() = 0;
+        Assert.AreEqual(12, Expected, 'The last iteration is visible.');
+        AssertDecision(Id, 'confirm', true);
+        Instance.Get(Id);
+        Assert.AreEqual(Instance.Status::"Waiting for Confirmation", Instance.Status, 'The saved run continues to the next step.');
+        Clear(Request);
+        Request.Add('instanceId', Format(Id, 0, 4));
+        View := CallGet(Request);
+        for Index := 0 to 11 do
+            if Index <> 1 then begin
+                Evaluate(NewId, View.GetObject('workspace').GetObject('30').GetObject(Format(Index, 0, 9)).GetText('stagingId'));
+                Assert.IsTrue(Staging.Take(NewId, Blob), 'Every file after the gap is restored for the starter.');
+                Blob.CreateInStream(InStr, TextEncoding::UTF8);
+                Rows.ReadFrom(InStr);
+                Rows.Get(0, Row);
+                Assert.AreEqual(Index, Row.AsObject().GetInteger('iteration'), 'Each restored file keeps its original contents.');
+            end;
+        AssertDecision(Id, 'reject', true);
+        Script.ResetScript();
+        Lib.Cleanup(CodeTok);
+    end;
+
+    [Test]
+    [HandlerFunctions('RunConfirmationMessage')]
+    procedure Confirm469_AC05_RunNowExplainsConfirmationWait()
+    var
+        Playbook: Record "Playbook ori";
+        Instance: Record "Playbook Instance ori";
+        Card: TestPage "Playbook Card ori";
+        Id: Guid;
+    begin
+        Build('', '', false, Id);
+        Playbook.Get(CodeTok);
+        Card.OpenEdit();
+        Card.GoToRecord(Playbook);
+        Card.RunNow.Invoke();
+        Card.Close();
+        Playbook.Get(CodeTok);
+        Instance.Get(Playbook."Last Run Instance ID");
+        Assert.AreEqual(Instance.Status::"Waiting for Confirmation", Instance.Status, 'Run Now reports a confirmation wait.');
+        Lib.Cleanup(CodeTok);
+    end;
+
+    [MessageHandler]
+    procedure RunConfirmationMessage(MessageText: Text[1024])
+    begin
+        if GlobalLanguage() = 1039 then
+            Assert.AreEqual('Keðja XCONFIRM-469 bíður eftir svari í keyrsluskránni. Staðfestu eða hafnaðu tilbúnum gögnum þar.', MessageText, 'The localized message points to the answer in the execution log.')
+        else
+            Assert.AreEqual('Playbook XCONFIRM-469 is waiting for an answer in the execution log. Confirm or reject the prepared data there.', MessageText, 'The message points to the answer in the execution log.');
+    end;
+
+    [Test]
     procedure Confirm469_AC07_TenThousandRowsFromForEach()
     var
         Step: Record "Playbook Step ori";

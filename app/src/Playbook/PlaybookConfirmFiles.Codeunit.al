@@ -11,7 +11,7 @@ codeunit 10035117 "Playbook Confirm Files ori"
 
     var
         InvalidFileErr: Label 'The confirmation file path %1 is empty or does not contain a stagingId.', Comment = '%1 = workspace path, is-IS=Staðfestingarslóðin %1 er tóm eða inniheldur ekki stagingId.';
-        MissingFileErr: Label 'The staged file %1 is missing or belongs to another user. No file was moved.', Comment = '%1 = staging ID, is-IS=Sviðsetta skráin %1 vantar eða tilheyrir öðrum notanda. Engin skrá var færð.';
+        MissingFileErr: Label 'The staged file %1 is missing or belongs to another user. No file was moved.', Comment = '%1 = staging ID, is-IS=Sviðsettu skrána %1 vantar eða hún tilheyrir öðrum notanda. Engin skrá var færð.';
 
     /// <summary>Validates all named files before taking any; every write rolls back together on failure.</summary>
     internal procedure HoldFiles(InstanceId: Guid; Paths: Text)
@@ -41,11 +41,12 @@ codeunit 10035117 "Playbook Confirm Files ori"
 
     local procedure CollectPath(Node: JsonToken; Path: Text; var Ids: List of [Guid]; OriginalPath: Text)
     var
+        TempIteration: Record Integer temporary;
         Child: JsonToken;
+        PropertyName: Text;
         Head: Text;
         Tail: Text;
         Index: Integer;
-        Found: Boolean;
     begin
         if Path = '' then begin
             AddIds(Node, Ids, OriginalPath);
@@ -62,14 +63,20 @@ codeunit 10035117 "Playbook Confirm Files ori"
                 CollectPath(Child, Tail, Ids, OriginalPath);
                 exit;
             end;
-            Index := 0;
-            while Node.AsObject().Get(Format(Index, 0, 9), Child) do begin
-                CollectPath(Child, Path, Ids, OriginalPath);
-                Found := true;
-                Index += 1;
-            end;
-            if Found then
+            // Skipped forEach items leave gaps; JSON property order is not numeric order.
+            foreach PropertyName in Node.AsObject().Keys() do
+                if Evaluate(Index, PropertyName, 9) then
+                    if (Index >= 0) and (Format(Index, 0, 9) = PropertyName) then begin
+                        TempIteration.Number := Index;
+                        TempIteration.Insert();
+                    end;
+            if TempIteration.FindSet() then begin
+                repeat
+                    Node.AsObject().Get(Format(TempIteration.Number, 0, 9), Child);
+                    CollectPath(Child, Path, Ids, OriginalPath);
+                until TempIteration.Next() = 0;
                 exit;
+            end;
         end;
         Error(InvalidFileErr, OriginalPath);
     end;

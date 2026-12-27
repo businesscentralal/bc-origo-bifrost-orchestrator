@@ -6629,8 +6629,8 @@
         </trans-unit>
         <trans-unit id="Codeunit 3382709410 - NamedType 3954313225" size-unit="char" translate="yes" xml:space="preserve">
           <source>The staged file %1 is missing or belongs to another user. No file was moved.</source>
-          <target>Sviðsetta skráin %1 vantar eða tilheyrir öðrum notanda. Engin skrá var færð.</target>
-          <note from="Developer" annotates="general" priority="2">%1 = staging ID, is-IS=Sviðsetta skráin %1 vantar eða tilheyrir öðrum notanda. Engin skrá var færð.</note>
+          <target>Sviðsettu skrána %1 vantar eða hún tilheyrir öðrum notanda. Engin skrá var færð.</target>
+          <note from="Developer" annotates="general" priority="2">%1 = staging ID, is-IS=Sviðsettu skrána %1 vantar eða hún tilheyrir öðrum notanda. Engin skrá var færð.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit Playbook Confirm Files ori - NamedType MissingFileErr</note>
         </trans-unit>
         <trans-unit id="Codeunit 2562596661 - NamedType 1596713606" size-unit="char" translate="yes" xml:space="preserve">
@@ -6659,8 +6659,8 @@
         </trans-unit>
         <trans-unit id="Codeunit 2562596661 - NamedType 1250654065" size-unit="char" translate="yes" xml:space="preserve">
           <source>Request fewer rows with take, or ask for files without workspace. The complete result was not returned.</source>
-          <target>Biðja skal um færri raðir með take eða skrár án vinnusvæðis. Heildarniðurstaðan var ekki skilað.</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=Biðja skal um færri raðir með take eða skrár án vinnusvæðis. Heildarniðurstaðan var ekki skilað.</note>
+          <target>Biðja skal um færri raðir með take eða skrár án vinnusvæðis. Heildarniðurstöðunni var ekki skilað.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Biðja skal um færri raðir með take eða skrár án vinnusvæðis. Heildarniðurstöðunni var ekki skilað.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit Playbook Confirm Handler ori - NamedType SmallerNextTxt</note>
         </trans-unit>
         <trans-unit id="Codeunit 2562596661 - NamedType 1668614503" size-unit="char" translate="yes" xml:space="preserve">
@@ -12302,6 +12302,12 @@
           <target>Keðja %1 lauk með stöðu: %2.</target>
           <note from="Developer" annotates="general" priority="2">%1 = playbook code, %2 = status, is-IS=Keðja %1 lauk með stöðu: %2.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Page Playbook Card ori - NamedType RunCompletedMsg</note>
+        </trans-unit>
+        <trans-unit id="Page 853968823 - NamedType 1652339361" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Playbook %1 is waiting for an answer in the execution log. Confirm or reject the prepared data there.</source>
+          <target>Keðja %1 bíður eftir svari í keyrsluskránni. Staðfestu eða hafnaðu tilbúnum gögnum þar.</target>
+          <note from="Developer" annotates="general" priority="2">%1 = playbook code, is-IS=Keðja %1 bíður eftir svari í keyrsluskránni. Staðfestu eða hafnaðu tilbúnum gögnum þar.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Page Playbook Card ori - NamedType RunConfirmationMsg</note>
         </trans-unit>
         <trans-unit id="Page 853968823 - NamedType 531061133" size-unit="char" translate="yes" xml:space="preserve">
           <source>Playbook %1 is waiting for its next attempt and continues in the background. Follow or stop it in the execution log.</source>
