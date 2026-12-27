@@ -54,7 +54,6 @@ permissionset 10035537 "BIFROST OrchMgt ori"
         codeunit "Copy Table Job Queue ori" = X,
         codeunit "Copy Table Progress Dialog ori" = X,
         codeunit "Internal Copy Table ori" = X,
-        codeunit "Copy Suppress Commit ori" = X,
         codeunit "Swap Amount Sign ori" = X,
 
         tabledata "Scheduled Entry ori" = RIMD,
@@ -86,6 +85,7 @@ permissionset 10035537 "BIFROST OrchMgt ori"
         page "Scheduled Entry API ori" = X,
 #pragma warning restore AL0432
         codeunit "Scheduler Mgt ori" = X,
+        codeunit "Copy Suppress Commit ori" = X,
         codeunit "Playbook XML ori" = X,
         codeunit "Scheduler Handler ori" = X,
         codeunit "Scheduler Events ori" = X,
