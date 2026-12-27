@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased — #508 (document names in order refusals)
+- The `RecordNotFound` message of `Purchase.Order.Pdf` and `Sales.OrderConfirmation.Pdf` names the document (`Purchase order`, `Sales order`; `Innkaupapöntun`, `Sölupöntun`) instead of the table. `code`, `parameter`, `received`, `expected` and `nextStep` are unchanged.
+- The same message of `Purchase.Order.Send`, `Sales.OrderConfirmation.Send` and `Sales.Quote.Send` has the document name in Icelandic in an `is-IS` call. No new objects.
+
 ## Unreleased — #510 (tests in Icelandic sessions)
 - The tests of 17 codeunits check the Icelandic text in an `is-IS` session and the English text otherwise. The template test in 96465 writes its default value in the number format of the session. Test code only; no new objects.
 ## Unreleased — #504 (expectedCount advice in Playbook Verify)
