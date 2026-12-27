@@ -119,4 +119,334 @@ codeunit 96408 "Data Copy Job Tests ori"
         Assert.IsTrue(Target.IsEmpty(), 'Entry B never read');
         CopyLib.Cleanup356(JobId);
     end;
+
+    /// <summary>#498 AC1: only the two recorded platform codes are a lock.</summary>
+    [Test]
+    procedure AC498_OnlyTheRecordedCodesAreALock()
+    var
+        Common: Codeunit "Copy Msg Common ori";
+    begin
+        Assert.IsTrue(Common.IsLockCode('NDBCS:Deadlock'), 'deadlock');
+        Assert.IsTrue(Common.IsLockCode('NDBCS:LockTimeout'), 'lock timeout');
+        Assert.IsFalse(Common.IsLockCode('DB:RecordChanged'), 'changed by another user');
+        Assert.IsFalse(Common.IsLockCode('NDBCS:DuplicateKey'), 'duplicate key');
+        Assert.IsFalse(Common.IsLockCode('Dialog'), 'an Error call');
+        Assert.IsFalse(Common.IsLockCode(''), 'no code');
+    end;
+
+    /// <summary>#498 AC1/AC2: a lock during the start checks answers Retryable in both languages, writes nothing, and the same call works after it.</summary>
+    [Test]
+    procedure AC498_StartLockAnswersRetryable()
+    var
+        Mapping: Record "Copy Table Mapping ori";
+        CopyRun: Record Origo.Bifrost.Orchestrator."Copy Table Run ori";
+        Target: Record "Copy Marker Target ori";
+        JobEntry: Record "Job Queue Entry";
+        Holder: Codeunit "Ok Sample";
+        OldLanguage: Integer;
+        OldTimeout: Integer;
+    begin
+        CopyLib.MsgSetup(Mapping, 2);
+        OldLanguage := GlobalLanguage();
+        OldTimeout := Database.LockTimeoutDuration();
+        Database.LockTimeoutDuration(1);
+        Holder.StartHolder(Mapping, 'MAPPING', 60);
+        GlobalLanguage(1033);
+        AssertRetryable("Message Type ori"::"Orchestrator.CopyMapping.Run", Mapping, 'Send the same call again after a moment.');
+        AssertRetryable("Message Type ori"::"Orchestrator.CopyMapping.Enqueue", Mapping, 'Send the same call again after a moment.');
+        AssertRetryable("Message Type ori"::"Orchestrator.CopyMapping.Preview", Mapping, 'Send the same call again after a moment.');
+        GlobalLanguage(1039);
+        AssertRetryable("Message Type ori"::"Orchestrator.CopyMapping.Run", Mapping, 'Sendu sama kall aftur eftir smástund.');
+        AssertRetryable("Message Type ori"::"Orchestrator.CopyMapping.Enqueue", Mapping, 'Sendu sama kall aftur eftir smástund.');
+        GlobalLanguage(OldLanguage);
+        Holder.StopHolder(Mapping.ID);
+        Database.LockTimeoutDuration(OldTimeout);
+
+        CopyRun.SetRange("Mapping ID", Mapping.ID);
+        Assert.IsTrue(CopyRun.IsEmpty(), 'No run row');
+        Assert.IsTrue(Target.IsEmpty(), 'No target row');
+        JobEntry.SetRange("Record ID to Process", Mapping.RecordId());
+        Assert.IsTrue(JobEntry.IsEmpty(), 'No job');
+        CopyLib.MsgAssertSuccess(CopyLib.MsgDispatch("Message Type ori"::"Orchestrator.CopyMapping.Run", CopyLib.MsgConfirm(Mapping, 2)));
+        Assert.AreEqual(2, Target.Count(), 'The same call copies every row');
+        CopyLib.MsgCleanup();
+    end;
+
+    /// <summary>#498 AC3: a lock that goes away during the tries completes the run with every row copied once.</summary>
+    [Test]
+    procedure AC498_ReleasedLockCompletesTheRun()
+    var
+        Mapping: Record "Copy Table Mapping ori";
+        CopyRun: Record Origo.Bifrost.Orchestrator."Copy Table Run ori";
+        Target: Record "Copy Marker Target ori";
+        Issue: Record Origo.Bifrost.Orchestrator."Copy Table Run Issue ori";
+        Holder: Codeunit "Ok Sample";
+        Engine: Codeunit "Internal Copy Table ori";
+        EmptyId: Guid;
+        OldTimeout: Integer;
+    begin
+        SetupBatches(Mapping, 3);
+        OldTimeout := Database.LockTimeoutDuration();
+        Database.LockTimeoutDuration(1);
+        Holder.HookFirstBatch(Mapping, 'MAPPING', 3);
+        BindSubscription(Holder);
+        Engine.Execute(Mapping.ID, EmptyId, false, CopyRun);
+        UnbindSubscription(Holder);
+        Database.LockTimeoutDuration(OldTimeout);
+        Assert.AreEqual(CopyRun.Status::Completed, CopyRun.Status, 'The run completes');
+        Assert.AreEqual(3, CopyRun.Inserted, 'Every row once');
+        Assert.AreEqual(3, CopyRun.Batches, 'Every batch once');
+        Assert.AreEqual(0, CopyRun.Failed, 'No failed row');
+        Assert.AreEqual(3, Target.Count(), 'Three target rows');
+        Issue.SetRange("Run ID", CopyRun.ID);
+        Assert.IsTrue(Issue.IsEmpty(), 'No issue for a lock that went away');
+        CopyLib.MsgCleanup();
+    end;
+
+    /// <summary>#498 AC3: a lock that stays stops the run with RecordLocked, also under SkipRow, and resume copies the rest.</summary>
+    [Test]
+    procedure AC498_LastingLockStopsAndResumes()
+    var
+        Mapping: Record "Copy Table Mapping ori";
+        CopyRun: Record Origo.Bifrost.Orchestrator."Copy Table Run ori";
+        Target: Record "Copy Marker Target ori";
+        Holder: Codeunit "Ok Sample";
+        Body: JsonObject;
+        Response: JsonObject;
+        RunsText: Text;
+        RunId: Text;
+        OldLanguage: Integer;
+        OldTimeout: Integer;
+    begin
+        SetupBatches(Mapping, 3);
+        OldLanguage := GlobalLanguage();
+        OldTimeout := Database.LockTimeoutDuration();
+        Database.LockTimeoutDuration(1);
+        Holder.HookFirstBatch(Mapping, 'MAPPING', 90);
+        BindSubscription(Holder);
+        Body := CopyLib.MsgConfirm(Mapping, 3);
+        Body.Add('onError', 'SkipRow');
+        GlobalLanguage(1033);
+        Response := CopyLib.MsgDispatch("Message Type ori"::"Orchestrator.CopyMapping.Run", Body);
+        UnbindSubscription(Holder);
+        Holder.StopHolder(Mapping.ID);
+        Database.LockTimeoutDuration(OldTimeout);
+
+        CopyLib.MsgAssertSuccess(Response);
+        RunId := CopyLib.MsgGetText(Response, 'runId');
+        Assert.AreEqual('Stopped', CopyLib.MsgGetText(Response, 'runStatus'), 'runStatus');
+        Assert.IsTrue(CopyLib.MsgGetText(Response, 'nextStep').Contains('resume ' + RunId), 'The next step names resume and the run');
+        Assert.AreEqual(1, CopyLib.MsgGetCount(Response, 'inserted'), 'The first batch is kept');
+        Assert.AreEqual(0, CopyLib.MsgGetCount(Response, 'failed'), 'A locked row is not a failed row');
+        CopyRun.Get(RunId);
+        Assert.AreEqual(CopyRun."Issue Code"::RecordLocked, CopyRun."Issue Code", 'issue code');
+        CopyLib.MsgDispatch("Message Type ori"::"Orchestrator.CopyRun.Get", CopyLib.MsgRunIdRequest(RunId)).WriteTo(RunsText);
+        Assert.IsTrue(RunsText.Contains('"issueCode":"RecordLocked"') and RunsText.Contains('resume ' + RunId), 'CopyRun.Get: ' + RunsText);
+        GlobalLanguage(1039);
+        CopyLib.MsgDispatch("Message Type ori"::"Orchestrator.CopyRun.Get", CopyLib.MsgRunIdRequest(RunId)).WriteTo(RunsText);
+        Assert.IsTrue(RunsText.Contains('Loknar lotur haldast') and RunsText.Contains('resume ' + RunId), 'CopyRun.Get 1039: ' + RunsText);
+        GlobalLanguage(OldLanguage);
+
+        Body := CopyLib.MsgConfirm(Mapping, 3);
+        Body.Add('atomic', false);
+        Body.Add('resume', RunId);
+        Response := CopyLib.MsgDispatch("Message Type ori"::"Orchestrator.CopyMapping.Run", Body);
+        Assert.AreEqual('Completed', CopyLib.MsgGetText(Response, 'runStatus'), 'resume completes');
+        Assert.IsFalse(Response.Contains('nextStep'), 'No next step after a completed run');
+        Assert.AreEqual(3, CopyLib.MsgGetCount(Response, 'inserted'), 'Every row once');
+        Assert.AreEqual(3, Target.Count(), 'Three target rows');
+        CopyLib.MsgCleanup();
+    end;
+
+    /// <summary>#498 AC3: the job entry point ends with RecordLocked, never with Policy, and its run can be resumed.</summary>
+    [Test]
+    procedure AC498_JobStopsWithRecordLocked()
+    var
+        Mapping: Record "Copy Table Mapping ori";
+        CopyRun: Record Origo.Bifrost.Orchestrator."Copy Table Run ori";
+        TempJob: Record "Job Queue Entry" temporary;
+        Holder: Codeunit "Ok Sample";
+        Engine: Codeunit "Internal Copy Table ori";
+        OldTimeout: Integer;
+    begin
+        SetupBatches(Mapping, 2);
+        TempJob."Record ID to Process" := Mapping.RecordId();
+        TempJob."Parameter String" := CopyStr('ORI-VERSION=' + Format(Mapping.Version, 0, 9) + '|atomic=false', 1, MaxStrLen(TempJob."Parameter String"));
+        OldTimeout := Database.LockTimeoutDuration();
+        Database.LockTimeoutDuration(1);
+        Holder.HookFirstBatch(Mapping, 'MAPPING', 90);
+        BindSubscription(Holder);
+        asserterror Codeunit.Run(Codeunit::"Copy Table Job Queue ori", TempJob);
+        Assert.ExpectedError('ORI-COPY-RecordLocked');
+        UnbindSubscription(Holder);
+        Holder.StopHolder(Mapping.ID);
+        Database.LockTimeoutDuration(OldTimeout);
+        Engine.SetAtomicOverride(false, false);
+        CopyRun.SetRange("Mapping ID", Mapping.ID);
+        CopyRun.FindFirst();
+        Assert.AreEqual(CopyRun.Status::Stopped, CopyRun.Status, 'status');
+        Assert.AreEqual(CopyRun."Issue Code"::RecordLocked, CopyRun."Issue Code", 'issue code');
+        Engine.Execute(Mapping.ID, CopyRun.ID, false, CopyRun);
+        Assert.AreEqual(CopyRun.Status::Completed, CopyRun.Status, 'resume completes');
+        Assert.AreEqual(2, CopyRun.Inserted, 'Every row once');
+        CopyLib.MsgCleanup();
+    end;
+
+    /// <summary>#498 AC1/AC3: a real deadlock that the copy loses is tried again and every row is copied once.</summary>
+    [Test]
+    procedure AC498_LostDeadlockIsTriedAgain()
+    var
+        Mapping: Record "Copy Table Mapping ori";
+        CopyRun: Record Origo.Bifrost.Orchestrator."Copy Table Run ori";
+        Target: Record "Copy Marker Target ori";
+        Holder: Codeunit "Ok Sample";
+        Engine: Codeunit "Internal Copy Table ori";
+        EmptyId: Guid;
+    begin
+        SetupBatches(Mapping, 1);
+        InsertTarget(Target);
+        BindSubscription(Holder);
+        Holder.StartHolder(Mapping, 'DEADLOCK', 5);
+        Engine.Execute(Mapping.ID, EmptyId, false, CopyRun);
+        UnbindSubscription(Holder);
+        Assert.AreEqual(CopyRun.Status::Completed, CopyRun.Status, 'The run completes');
+        Assert.AreEqual(2, Holder.GetCopiedEntries(), 'The copy lost the deadlock once and was tried again');
+        Assert.AreEqual(1, CopyRun.Modified, 'The row counts once');
+        Target.Get(1);
+        Assert.AreEqual('ZX-LEAK-1', Target.Value, 'copied value');
+        CopyLib.MsgCleanup();
+    end;
+
+    /// <summary>#498 ruling 5: an atomic run is not repeated, rolls back and answers Retryable.</summary>
+    [Test]
+    procedure AC498_AtomicLockIsNotRepeated()
+    var
+        Mapping: Record "Copy Table Mapping ori";
+        CopyRun: Record Origo.Bifrost.Orchestrator."Copy Table Run ori";
+        Target: Record "Copy Marker Target ori";
+        Holder: Codeunit "Ok Sample";
+        Body: JsonObject;
+        Response: JsonObject;
+        OldTimeout: Integer;
+    begin
+        CopyLib.MsgSetup(Mapping, 2);
+        InsertTarget(Target);
+        OldTimeout := Database.LockTimeoutDuration();
+        Database.LockTimeoutDuration(1);
+        BindSubscription(Holder);
+        Holder.StartHolder(Mapping, 'TARGET', 60);
+        Body := CopyLib.MsgConfirm(Mapping, 2);
+        Body.Add('atomic', true);
+        Response := CopyLib.MsgDispatch("Message Type ori"::"Orchestrator.CopyMapping.Run", Body);
+        UnbindSubscription(Holder);
+        Holder.StopHolder(Mapping.ID);
+        Database.LockTimeoutDuration(OldTimeout);
+        Assert.AreEqual('Retryable', CopyLib.MsgGetText(Response, 'code'), CopyLib.MsgJsonText(Response));
+        Assert.AreEqual('RecordLocked', CopyLib.MsgGetText(Response, 'received'), 'received');
+        Assert.IsTrue(Holder.GetCopiedEntries() <= 1, 'The atomic write ran once');
+        CopyRun.SetRange("Mapping ID", Mapping.ID);
+        Assert.AreEqual(1, CopyRun.Count(), 'One run row');
+        CopyRun.FindFirst();
+        Assert.AreEqual(CopyRun.Status::Failed, CopyRun.Status, 'status');
+        Assert.AreEqual(CopyRun."Issue Code"::RecordLocked, CopyRun."Issue Code", 'issue code');
+        Assert.AreEqual(0, CopyRun.Failed, 'No row failed');
+        Assert.AreEqual(1, Target.Count(), 'Nothing was written');
+        CopyLib.MsgCleanup();
+    end;
+
+    /// <summary>#498 AC4: a real policy violation that appears during the wait stops the run at once with Policy.</summary>
+    [Test]
+    procedure AC498_PolicyDuringTheWaitStopsWithPolicy()
+    var
+        Mapping: Record "Copy Table Mapping ori";
+        CopyRun: Record Origo.Bifrost.Orchestrator."Copy Table Run ori";
+        Rule: Record "Copy Field Rule ori";
+        Holder: Codeunit "Ok Sample";
+        Bound: Codeunit "Data Copy Tests ori";
+        Engine: Codeunit "Internal Copy Table ori";
+        EmptyId: Guid;
+        OldTimeout: Integer;
+    begin
+        SetupBatches(Mapping, 3);
+        Rule.Get(Mapping.ID, 2);
+        Rule.Delete(true);
+        Commit();
+        Mapping.Get(Mapping.ID);
+        Bound.NativeSetPolicyCase(3);
+        OldTimeout := Database.LockTimeoutDuration();
+        Database.LockTimeoutDuration(1);
+        Holder.HookFirstBatch(Mapping, 'BADVIEW', 3);
+        BindSubscription(Bound);
+        BindSubscription(Holder);
+        Engine.Execute(Mapping.ID, EmptyId, false, CopyRun);
+        UnbindSubscription(Holder);
+        UnbindSubscription(Bound);
+        Database.LockTimeoutDuration(OldTimeout);
+        Assert.AreEqual(CopyRun.Status::Stopped, CopyRun.Status, 'status');
+        Assert.AreEqual(CopyRun."Issue Code"::Policy, CopyRun."Issue Code", 'issue code');
+        Assert.AreEqual(1, CopyRun.Inserted, 'Nothing after the violation');
+        CopyLib.MsgCleanup();
+    end;
+
+    /// <summary>#498 AC4: Run and Enqueue still answer a policy violation with PreconditionFailed and Policy in both languages.</summary>
+    [Test]
+    procedure AC498_PolicyIsStillPolicy()
+    var
+        Mapping: Record "Copy Table Mapping ori";
+        Response: JsonObject;
+        OldLanguage: Integer;
+        LanguageId: Integer;
+    begin
+        CopyLib.Z4StoredFilter(Mapping, 'Value');
+        OldLanguage := GlobalLanguage();
+        foreach LanguageId in LanguageIds() do begin
+            GlobalLanguage(LanguageId);
+            Response := CopyLib.Z4Dispatch("Message Type ori"::"Orchestrator.CopyMapping.Run", CopyLib.MsgConfirm(Mapping, 1));
+            CopyLib.Z4AssertPolicy(Response);
+            Assert.AreEqual('PreconditionFailed', CopyLib.MsgGetText(Response, 'code'), 'Run code');
+            Response := CopyLib.Z4Dispatch("Message Type ori"::"Orchestrator.CopyMapping.Enqueue", CopyLib.MsgConfirm(Mapping, 1));
+            CopyLib.Z4AssertPolicy(Response);
+            Assert.AreEqual('PreconditionFailed', CopyLib.MsgGetText(Response, 'code'), 'Enqueue code');
+        end;
+        GlobalLanguage(OldLanguage);
+        CopyLib.MsgCleanup();
+    end;
+
+    local procedure LanguageIds() Ids: List of [Integer]
+    begin
+        Ids.Add(1033);
+        Ids.Add(1039);
+    end;
+
+    local procedure SetupBatches(var Mapping: Record "Copy Table Mapping ori"; Rows: Integer)
+    begin
+        CopyLib.MsgSetup(Mapping, Rows);
+        Mapping."Batch Size" := 1;
+        Mapping.Modify(true);
+        Commit();
+        Mapping.Get(Mapping.ID);
+    end;
+
+    local procedure InsertTarget(var Target: Record "Copy Marker Target ori")
+    begin
+        Target.Init();
+        Target."No." := 1;
+        Target.Value := 'X498-OLD';
+        Target.Insert(false);
+        Commit();
+    end;
+
+    local procedure AssertRetryable(MessageType: Enum "Message Type ori"; Mapping: Record "Copy Table Mapping ori"; NextStep: Text)
+    var
+        Response: JsonObject;
+    begin
+        if MessageType = "Message Type ori"::"Orchestrator.CopyMapping.Preview" then
+            Response := CopyLib.MsgDispatch(MessageType, CopyLib.MsgRequest(Mapping.Code, 'schema'))
+        else
+            Response := CopyLib.MsgDispatch(MessageType, CopyLib.MsgConfirm(Mapping, 2));
+        Assert.AreEqual('Retryable', CopyLib.MsgGetText(Response, 'code'), CopyLib.MsgJsonText(Response));
+        Assert.AreEqual('RecordLocked', CopyLib.MsgGetText(Response, 'received'), 'received');
+        Assert.AreEqual(NextStep, CopyLib.MsgGetText(Response, 'nextStep'), 'nextStep');
+        Assert.IsFalse(CopyLib.MsgJsonText(Response).Contains('Policy'), 'A lock is not Policy');
+    end;
 }

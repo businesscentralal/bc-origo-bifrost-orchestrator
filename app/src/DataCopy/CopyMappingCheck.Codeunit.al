@@ -19,6 +19,7 @@ codeunit 10035565 "Copy Mapping Check ori"
         Parameters: Codeunit "Copy Parameters ori";
         ClassificationRaised: Boolean;
         ClassificationFailed: Boolean;
+        ClassificationLocked: Boolean;
         ClassificationTableNo: Integer;
         ClassificationFieldNo: Integer;
         DataExchSource: Boolean;
@@ -226,6 +227,7 @@ codeunit 10035565 "Copy Mapping Check ori"
         ClearLastError();
         if TryClassifyMapping(Mapping, Restricted) then
             exit(Restricted);
+        RaiseWhenLocked();
         ClearLastError();
         RaiseClassificationFailed(Mapping.Code);
     end;
@@ -988,6 +990,22 @@ codeunit 10035565 "Copy Mapping Check ori"
         Error(ClassificationFailedErr, MappingCode, ClassificationTableNo, ClassificationFieldNo);
     end;
 
+    /// <summary>#498: a deadlock or lock timeout inside a protection check is a lock, not a failed check. The copy is still refused.</summary>
+    local procedure RaiseWhenLocked()
+    begin
+        if not CopyMsgCommon.IsLockCode(GetLastErrorCode()) then
+            exit;
+        ClassificationLocked := true;
+        ClearLastError();
+        CopyMsgCommon.RaiseCode('RecordLocked', '');
+    end;
+
+    /// <summary>#498: true when a protection check of the last scope was stopped by a lock.</summary>
+    internal procedure WasClassificationLocked(): Boolean
+    begin
+        exit(ClassificationLocked);
+    end;
+
     /// <summary>Reports a caught classification failure across the isolated engine boundary.</summary>
     internal procedure WasClassificationFailed(): Boolean
     begin
@@ -1004,6 +1022,7 @@ codeunit 10035565 "Copy Mapping Check ori"
     begin
         ClassificationRaised := false;
         ClassificationFailed := false;
+        ClassificationLocked := false;
     end;
 
     local procedure ValidateRulePolicy(Rule: Record "Copy Field Rule ori"; SourceField: FieldRef; TargetField: FieldRef)
@@ -1465,6 +1484,7 @@ codeunit 10035565 "Copy Mapping Check ori"
         ClearLastError();
         if TrySensitive(TableNo, FieldNo, ReadProtected) then
             exit(ReadProtected);
+        RaiseWhenLocked();
         ClearLastError();
         RaiseClassificationFailed('');
     end;
@@ -1479,6 +1499,7 @@ codeunit 10035565 "Copy Mapping Check ori"
         ClearLastError();
         if TrySensitiveField(TableNo, FieldNo, ReadProtected) then
             exit(ReadProtected);
+        RaiseWhenLocked();
         ClearLastError();
         RaiseClassificationFailed('');
     end;

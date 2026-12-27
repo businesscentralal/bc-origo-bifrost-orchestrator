@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased — #498 (Copy Table: a lock is not a policy refusal)
+- A deadlock or lock timeout during a Copy Table run is reported as the new issue code `RecordLocked` (28), never as `Policy`. It is recognised by the platform codes `NDBCS:Deadlock` and `NDBCS:LockTimeout`, recorded with two sessions on Business Central 29.
+- `Orchestrator.CopyMapping.Run`, `.Enqueue` and `.Preview` answer `Retryable` with the next step to send the same call again when nothing was written.
+- A run in batches tries the same batch up to three more times, after about 1, 2 and 4 seconds, and checks version, Blocked and policy again each time. If the lock stays, the run is Stopped with `RecordLocked`, keeps its checkpoint, and `nextStep` in Run and `Orchestrator.CopyRun.Get` names `resume` with the run ID. Locked rows are not counted as failed, also with SkipRow. An atomic run is not repeated: it writes nothing and answers `Retryable`.
+- New objects: none; enum value 28 on `Copy Issue Code ori` (10035545).
+- is-IS: Færsla læst; svör og næsta skref þegar önnur lota heldur lás.
+
 ## Unreleased — #481 (orphan client credential removal)
 - Upgrade removes orphan `CREDENTIAL-*` registrations through Foundation's app-owned secret listing API, including for users without direct registry read and companies where the old credential cleanup tag is already set.
 - A separate completion tag is set only after removal. If listing fails, one generic telemetry event records the pending step for retry on the next upgrade; deletion failures still roll back the upgrade.

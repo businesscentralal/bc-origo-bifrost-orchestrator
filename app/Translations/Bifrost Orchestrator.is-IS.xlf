@@ -4005,6 +4005,24 @@
           <note from="Developer" annotates="general" priority="2">is-IS=Villur í gagnaskiptum sýna nákvæman fjölda lína sem brugðust og sampleLines: fyrstu 20 ólíku vistuðu línunúmerin í hækkandi röð. sourceColumn inniheldur columnNo og heiti dálks úr skilgreiningu þegar dálkurinn er þekktur. Aðeins fyrsta regla sem bregst í hverri línu er sýnd. Í flötum skrám er línunúmer jafnt skráarlínu að frádregnum hauslínum skilgreiningar; í fyrirspurnaniðurstöðum er það vistuð raðstaða frá einum. Engin reitagildi eru birt. Villur úr töfluuppruna eru áfram aðeins samantekt.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit Copy Msg Common ori - NamedType LineSamplesLbl</note>
         </trans-unit>
+        <trans-unit id="Codeunit 790225063 - NamedType 47758908" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Another session held a lock on the same records. Nothing was written. Run the copy again after a moment.</source>
+          <target>Önnur lota hélt lás á sömu færslum. Engu var skrifað. Keyrðu afritunina aftur eftir smástund.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Önnur lota hélt lás á sömu færslum. Engu var skrifað. Keyrðu afritunina aftur eftir smástund.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Copy Msg Common ori - NamedType LockedAtomicNextTok</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 790225063 - NamedType 1292350606" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Another session held a lock on the same records. Nothing was copied. Send the same Orchestrator.CopyMapping.Enqueue call again after a moment.</source>
+          <target>Önnur lota hélt lás á sömu færslum. Ekkert var afritað. Sendu sama Orchestrator.CopyMapping.Enqueue kall aftur eftir smástund.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Önnur lota hélt lás á sömu færslum. Ekkert var afritað. Sendu sama Orchestrator.CopyMapping.Enqueue kall aftur eftir smástund.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Copy Msg Common ori - NamedType LockedJobNextTok</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 790225063 - NamedType 2612071024" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Another session held a lock on the same records. The finished batches are kept. To copy the rest, send Orchestrator.CopyMapping.Run with the same code, expectedCount and version, atomic false and resume %1.</source>
+          <target>Önnur lota hélt lás á sömu færslum. Loknar lotur haldast. Til að afrita afganginn skaltu senda Orchestrator.CopyMapping.Run með sama code, expectedCount og version, atomic false og resume %1.</target>
+          <note from="Developer" annotates="general" priority="2">%1 = run ID, is-IS=Önnur lota hélt lás á sömu færslum. Loknar lotur haldast. Til að afrita afganginn skaltu senda Orchestrator.CopyMapping.Run með sama code, expectedCount og version, atomic false og resume %1.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Copy Msg Common ori - NamedType LockedResumeNextTok</note>
+        </trans-unit>
         <trans-unit id="Codeunit 790225063 - NamedType 3897527576" size-unit="char" translate="yes" xml:space="preserve">
           <source>Parameter "code" is required.</source>
           <target>Færibreytan "code" er nauðsynleg.</target>
@@ -4058,6 +4076,18 @@
           <target>Þessi beiðni þarf eigin færslu. Kallaðu á hana utan afturkallanlegrar keðju (Omit Commit slökkt).</target>
           <note from="Developer" annotates="general" priority="2">is-IS=Þessi beiðni þarf eigin færslu. Kallaðu á hana utan afturkallanlegrar keðju (Omit Commit slökkt).</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit Copy Msg Common ori - NamedType OpenTxNextTok</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 790225063 - NamedType 285620702" size-unit="char" translate="yes" xml:space="preserve">
+          <source>RecordLocked: another session holds a lock on the same records. Nothing was written.</source>
+          <target>RecordLocked: önnur lota heldur lás á sömu færslum. Engu var skrifað.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=RecordLocked: önnur lota heldur lás á sömu færslum. Engu var skrifað.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Copy Msg Common ori - NamedType RecordLockedErr</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 790225063 - NamedType 391331708" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Send the same call again after a moment.</source>
+          <target>Sendu sama kall aftur eftir smástund.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Sendu sama kall aftur eftir smástund.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Copy Msg Common ori - NamedType RecordLockedNextTok</note>
         </trans-unit>
         <trans-unit id="Codeunit 790225063 - NamedType 1603624325" size-unit="char" translate="yes" xml:space="preserve">
           <source>%1: the request was refused and nothing was written.</source>
@@ -18188,6 +18218,12 @@
           <target>Stefna</target>
           <note from="Developer" annotates="general" priority="2">is-IS=Stefna</note>
           <note from="Xliff Generator" annotates="general" priority="3">Enum Copy Issue Code ori - EnumValue Policy - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Enum 3282259055 - EnumValue 1839751361 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>RecordLocked</source>
+          <target>Færsla læst</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Færsla læst</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Enum Copy Issue Code ori - EnumValue RecordLocked - Property Caption</note>
         </trans-unit>
         <trans-unit id="Enum 3282259055 - EnumValue 3353843214 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
           <source>RelatedRecord</source>

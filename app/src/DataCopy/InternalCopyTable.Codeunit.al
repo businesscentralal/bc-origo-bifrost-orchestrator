@@ -18,7 +18,10 @@ codeunit 10035624 "Internal Copy Table ori" implements "Copy Table Data Transfer
         if not Armed then
             CopyMsgCommon.RaiseCode('NotFound', '');
         Armed := false;
-        ExecuteWork();
+        if WorkMode = 'open' then
+            OpenRun()
+        else
+            ExecuteWork();
     end;
 
     var
@@ -36,6 +39,8 @@ codeunit 10035624 "Internal Copy Table ori" implements "Copy Table Data Transfer
         PostingRead: Boolean;
         WorkRows: List of [Guid];
         WorkRunId: Guid;
+        // #498: the checkpoint of the run that mode 'open' created or resumed.
+        WorkCheckpoint: Guid;
         WorkVersion: Integer;
         WorkMode: Text[10];
         Armed: Boolean;
@@ -113,17 +118,12 @@ codeunit 10035624 "Internal Copy Table ori" implements "Copy Table Data Transfer
     internal procedure Execute(MappingId: Guid; ResumeId: Guid; OmitCommit: Boolean; var CopyRun: Record "Copy Table Run ori")
     var
         Mapping: Record "Copy Table Mapping ori";
-        Checkpoint: Record "Copy Key Map ori";
-        Runner: Codeunit "Internal Copy Table ori";
         Rows: List of [Guid];
         LastSource: Guid;
         Code: Enum "Copy Issue Code ori";
-        Inserted: Integer;
-        Modified: Integer;
-        Skipped: Integer;
         TargetNo: Integer;
         SourceNo: Integer;
-        RuntimeCode: Text;
+        LockTries: Integer;
     begin
         if OmitCommit or Database.IsInWriteTransaction() then
             RaiseCode(Code::OpenTransaction);
@@ -131,7 +131,10 @@ codeunit 10035624 "Internal Copy Table ori" implements "Copy Table Data Transfer
         // No boolean Codeunit.Run may be nested under a caller-held write lock.
         PostingRead := true;
         PreviewAllowsBlocked := false;
-        CheckStart(MappingId, Mapping);
+        while StartLocked(MappingId, Mapping) do
+            // #498: a run in batches waits for the lock; an atomic run is never repeated here.
+            if EffectiveAtomic(Mapping) or not WaitForLock(LockTries) then
+                RaiseCode(Code::RecordLocked);
         if HasOnErrorOverride then
             Mapping."On Error" := OnErrorOverride;
         if BatchSizeOverride > 0 then
@@ -141,85 +144,22 @@ codeunit 10035624 "Internal Copy Table ori" implements "Copy Table Data Transfer
         CheckAtomicLimit(Mapping);
         if Mapping.Atomic and HasOnErrorOverride and (OnErrorOverride = OnErrorOverride::SkipRow) then
             CopyMsgCommon.RaiseCode('InvalidParameter', '');
-        PurgeStaleKeyMapRows(Mapping);
-        CopyRun.LockTable();
-        CopyRun.SetRange("Mapping ID", MappingId);
-        CopyRun.SetRange(Status, CopyRun.Status::Running);
-        if CopyRun.FindSet(true) then
-            repeat
-                // Check ownership before recovery updates SystemModifiedBy.
-                if (CopyRun.ID = ResumeId) and (CopyRun.SystemModifiedBy <> MappingCheck.GetCallerUserSecurityId()) then
-                    RaiseCode(Code::NotFound);
-                if IsRunSessionActive(CopyRun) then
-                    RaiseCode(Code::Blocked);
-                // A closed session cannot return to this run. Keep its committed checkpoint.
-                CopyRun.Status := CopyRun.Status::Stopped;
-                CopyRun.Modify();
-            until CopyRun.Next() = 0;
-        CopyRun.Reset();
-        if IsNullGuid(ResumeId) then begin
-            CopyRun.Init();
-            CopyRun.ID := CreateGuid();
-            CopyRun."Mapping ID" := MappingId;
-            CopyRun.Version := Mapping.Version;
-            CopyRun.Atomic := Mapping.Atomic;
-            // #282 D4: keep the switches this run uses, so run history does not report later mapping edits.
-            CopyRun."Validate Fields" := Mapping."Validate Fields";
-            CopyRun."Run Insert Trigger" := Mapping."Run Insert Trigger";
-            CopyRun."Run Modify Trigger" := Mapping."Run Modify Trigger";
-            CopyRun."Source Table ID" := Mapping."Source Table ID";
-            CopyRun."Destination Table ID" := Mapping."Destination Table ID";
-            // #354 scope 6: run history records which Data Exch. entry the run read (an integer, not data).
-            if MappingCheck.IsDataExch(Mapping) then
-                CopyRun."Data Exch. Entry No." := DataExchEntryNo;
-            // #356 (ruling 7832189086 point 1): a queued job stamps its Job Queue Entry ID so CopyRun.Get can find the run.
-            CopyRun."Job Queue Entry ID" := JobQueueEntryId;
-            CopyRun."Started At" := CurrentDateTime();
-            CopyRun.Status := CopyRun.Status::Running;
-            SetRunSession(CopyRun);
-            CopyRun.Insert();
-            if not Mapping.Atomic then
-                InitCheckpoint(MappingId, CopyRun.ID);
-        end else begin
-            if not CopyRun.Get(ResumeId) then
-                RaiseCode(Code::NotFound);
-            if (CopyRun."Mapping ID" <> MappingId) or (CopyRun.SystemModifiedBy <> MappingCheck.GetCallerUserSecurityId()) then
-                RaiseCode(Code::NotFound);
-            if CopyRun.Atomic or Mapping.Atomic then
-                RaiseCode(Code::Blocked);
-            if not (CopyRun.Status in [CopyRun.Status::Failed, CopyRun.Status::Stopped]) then
-                RaiseCode(Code::Blocked);
-            if CopyRun.Version <> Mapping.Version then
-                RaiseCode(Code::VersionChanged);
-            if not Checkpoint.Get(MappingId, LastSource) then
-                RaiseCode(Code::NotFound);
-            if Checkpoint."Run ID" <> CopyRun.ID then
-                RaiseCode(Code::NotFound);
-            LastSource := Checkpoint.Checkpoint;
-            CopyRun.Status := CopyRun.Status::Running;
-            CopyRun."Issue Code" := Code::None;
-            SetRunSession(CopyRun);
-            CopyRun.Modify();
-        end;
-        Commit();
+        LockTries := 0;
+        while OpenRunLocked(Mapping, ResumeId, CopyRun, LastSource) do
+            if Mapping.Atomic or not WaitForLock(LockTries) then
+                RaiseCode(Code::RecordLocked);
         if Mapping.Atomic then begin
             ExecuteAtomic(Mapping, CopyRun);
             exit;
         end;
         while LoadRunBatch(Mapping, CopyRun, LastSource, Rows) do begin
-            Runner.Prepare(Mapping, CopyRun.ID, CopyRun.Version, Rows, 'run');
-            ClearLastError();
-            if Runner.Run() then begin
-                Runner.GetWorkResult(Inserted, Modified, Skipped, Code, TargetNo, SourceNo);
+            if RunWork(Mapping, CopyRun, Rows, 'run', Code, TargetNo, SourceNo) then begin
+                // The work scope has already saved the counts and the checkpoint.
                 CopyRun.Get(CopyRun.ID);
                 LastSource := Rows.Get(Rows.Count());
             end else begin
-                RuntimeCode := GetLastErrorCode();
-                Runner.GetWorkResult(Inserted, Modified, Skipped, Code, TargetNo, SourceNo);
-                Code := Classify(RuntimeCode, Code);
-                ClearLastError();
                 CopyRun.Get(CopyRun.ID);
-                if Code in [Code::NotFound, Code::Blocked, Code::VersionChanged, Code::Policy, Code::ClassificationDowngrade, Code::SetupModeRequired, Code::ForegroundOnly] then begin
+                if StopsRun(Code) then begin
                     CopyRun.Status := CopyRun.Status::Stopped;
                     CopyRun."Issue Code" := Code;
                     AddIssue(CopyRun.ID, Code, TargetNo, SourceNo);
@@ -232,9 +172,9 @@ codeunit 10035624 "Internal Copy Table ori" implements "Copy Table Data Transfer
                         CopyRun."Issue Code" := Code;
                         AddIssue(CopyRun.ID, Code, TargetNo, SourceNo);
                     end;
+                CopyRun.Modify();
+                Commit();
             end;
-            CopyRun.Modify();
-            Commit();
             if CopyRun.Status <> CopyRun.Status::Running then
                 exit;
             OnAfterCopyBatch(MappingId, CopyRun.ID, CopyRun.Batches);
@@ -242,13 +182,7 @@ codeunit 10035624 "Internal Copy Table ori" implements "Copy Table Data Transfer
         if CopyRun.Status <> CopyRun.Status::Running then
             exit;
         Clear(Rows);
-        Runner.Prepare(Mapping, CopyRun.ID, CopyRun.Version, Rows, 'finish');
-        ClearLastError();
-        if not Runner.Run() then begin
-            RuntimeCode := GetLastErrorCode();
-            Runner.GetWorkResult(Inserted, Modified, Skipped, Code, TargetNo, SourceNo);
-            Code := Classify(RuntimeCode, Code);
-            ClearLastError();
+        if not RunWork(Mapping, CopyRun, Rows, 'finish', Code, TargetNo, SourceNo) then begin
             CopyRun.Get(CopyRun.ID);
             CopyRun.Status := CopyRun.Status::Stopped;
             CopyRun."Issue Code" := Code;
@@ -257,6 +191,158 @@ codeunit 10035624 "Internal Copy Table ori" implements "Copy Table Data Transfer
             Commit();
         end;
         CopyRun.Get(CopyRun.ID);
+    end;
+
+    /// <summary>#498: creates or resumes the run row in its own scope, so a lock leaves no half-open run. WorkRunId is empty for a new run.</summary>
+    local procedure OpenRun()
+    var
+        CopyRun: Record "Copy Table Run ori";
+        Checkpoint: Record "Copy Key Map ori";
+        EmptyId: Guid;
+        Code: Enum "Copy Issue Code ori";
+    begin
+        PurgeStaleKeyMapRows(WorkMapping);
+        CopyRun.LockTable();
+        CopyRun.SetRange("Mapping ID", WorkMapping.ID);
+        CopyRun.SetRange(Status, CopyRun.Status::Running);
+        if CopyRun.FindSet(true) then
+            repeat
+                // Check ownership before recovery updates SystemModifiedBy.
+                if (CopyRun.ID = WorkRunId) and (CopyRun.SystemModifiedBy <> MappingCheck.GetCallerUserSecurityId()) then
+                    RaiseCode(Code::NotFound);
+                if IsRunSessionActive(CopyRun) then
+                    RaiseCode(Code::Blocked);
+                // A closed session cannot return to this run. Keep its committed checkpoint.
+                CopyRun.Status := CopyRun.Status::Stopped;
+                CopyRun.Modify();
+            until CopyRun.Next() = 0;
+        CopyRun.Reset();
+        if IsNullGuid(WorkRunId) then begin
+            CopyRun.Init();
+            CopyRun.ID := CreateGuid();
+            CopyRun."Mapping ID" := WorkMapping.ID;
+            CopyRun.Version := WorkMapping.Version;
+            CopyRun.Atomic := WorkMapping.Atomic;
+            // #282 D4: keep the switches this run uses, so run history does not report later mapping edits.
+            CopyRun."Validate Fields" := WorkMapping."Validate Fields";
+            CopyRun."Run Insert Trigger" := WorkMapping."Run Insert Trigger";
+            CopyRun."Run Modify Trigger" := WorkMapping."Run Modify Trigger";
+            CopyRun."Source Table ID" := WorkMapping."Source Table ID";
+            CopyRun."Destination Table ID" := WorkMapping."Destination Table ID";
+            // #354 scope 6: run history records which Data Exch. entry the run read (an integer, not data).
+            if MappingCheck.IsDataExch(WorkMapping) then
+                CopyRun."Data Exch. Entry No." := DataExchEntryNo;
+            // #356 (ruling 7832189086 point 1): a queued job stamps its Job Queue Entry ID so CopyRun.Get can find the run.
+            CopyRun."Job Queue Entry ID" := JobQueueEntryId;
+            CopyRun."Started At" := CurrentDateTime();
+            CopyRun.Status := CopyRun.Status::Running;
+            SetRunSession(CopyRun);
+            CopyRun.Insert();
+            if not WorkMapping.Atomic then
+                InitCheckpoint(WorkMapping.ID, CopyRun.ID);
+        end else begin
+            if not CopyRun.Get(WorkRunId) then
+                RaiseCode(Code::NotFound);
+            if (CopyRun."Mapping ID" <> WorkMapping.ID) or (CopyRun.SystemModifiedBy <> MappingCheck.GetCallerUserSecurityId()) then
+                RaiseCode(Code::NotFound);
+            if CopyRun.Atomic or WorkMapping.Atomic then
+                RaiseCode(Code::Blocked);
+            if not (CopyRun.Status in [CopyRun.Status::Failed, CopyRun.Status::Stopped]) then
+                RaiseCode(Code::Blocked);
+            if CopyRun.Version <> WorkMapping.Version then
+                RaiseCode(Code::VersionChanged);
+            if not Checkpoint.Get(WorkMapping.ID, EmptyId) then
+                RaiseCode(Code::NotFound);
+            if Checkpoint."Run ID" <> CopyRun.ID then
+                RaiseCode(Code::NotFound);
+            WorkCheckpoint := Checkpoint.Checkpoint;
+            CopyRun.Status := CopyRun.Status::Running;
+            CopyRun."Issue Code" := Code::None;
+            SetRunSession(CopyRun);
+            CopyRun.Modify();
+        end;
+        WorkRunId := CopyRun.ID;
+    end;
+
+    /// <summary>#498: opens the run. True when another session holds the lock; every other refusal is raised unchanged.</summary>
+    local procedure OpenRunLocked(Mapping: Record "Copy Table Mapping ori"; ResumeId: Guid; var CopyRun: Record "Copy Table Run ori"; var LastSource: Guid): Boolean
+    var
+        Runner: Codeunit "Internal Copy Table ori";
+        NoRows: List of [Guid];
+        ErrorText: Text;
+    begin
+        CopyMsgCommon.ClearRaisedCode();
+        Runner.Prepare(Mapping, ResumeId, Mapping.Version, NoRows, 'open');
+        ClearLastError();
+        if Runner.Run() then begin
+            Runner.GetOpenedRun(CopyRun, LastSource);
+            exit(false);
+        end;
+        if CopyMsgCommon.IsLockCode(GetLastErrorCode()) then begin
+            ClearLastError();
+            exit(true);
+        end;
+        if CopyMsgCommon.RaisedCode() <> '' then
+            CopyMsgCommon.RaiseCode(CopyMsgCommon.RaisedCode(), '');
+        ErrorText := GetLastErrorText();
+        Error(ErrorText);
+    end;
+
+    /// <summary>Returns the run row and the checkpoint of the last 'open' scope.</summary>
+    internal procedure GetOpenedRun(var CopyRun: Record "Copy Table Run ori"; var LastSource: Guid)
+    begin
+        CopyRun.Get(WorkRunId);
+        LastSource := WorkCheckpoint;
+    end;
+
+    /// <summary>#498: runs one isolated scope of a run in batches. A deadlock or lock timeout rolls the scope back and is tried again; each try checks version, Blocked and policy again.</summary>
+    local procedure RunWork(Mapping: Record "Copy Table Mapping ori"; CopyRun: Record "Copy Table Run ori"; Rows: List of [Guid]; Mode: Text[10]; var Code: Enum "Copy Issue Code ori"; var TargetNo: Integer; var SourceNo: Integer): Boolean
+    var
+        Runner: Codeunit "Internal Copy Table ori";
+        TryRows: List of [Guid];
+        RowId: Guid;
+        RuntimeCode: Text;
+        Inserted: Integer;
+        Modified: Integer;
+        Skipped: Integer;
+        LockTries: Integer;
+    begin
+        repeat
+            // Mode 'load' replaces the list it is given, so every try gets its own copy.
+            Clear(TryRows);
+            foreach RowId in Rows do
+                TryRows.Add(RowId);
+            Runner.Prepare(Mapping, CopyRun.ID, CopyRun.Version, TryRows, Mode);
+            ClearLastError();
+            if Runner.Run() then
+                exit(true);
+            RuntimeCode := GetLastErrorCode();
+            Runner.GetWorkResult(Inserted, Modified, Skipped, Code, TargetNo, SourceNo);
+            Code := Classify(RuntimeCode, Code);
+            ClearLastError();
+            if Code <> Code::RecordLocked then
+                exit(false);
+        until not WaitForLock(LockTries);
+        // A lock is not about one field.
+        TargetNo := 0;
+        SourceNo := 0;
+        exit(false);
+    end;
+
+    /// <summary>#498: pauses 1, 2 and 4 seconds before the three extra tries; false when they are used up.</summary>
+    local procedure WaitForLock(var LockTries: Integer): Boolean
+    begin
+        if LockTries >= 3 then
+            exit(false);
+        LockTries += 1;
+        Sleep(500 * Power(2, LockTries));
+        exit(true);
+    end;
+
+    /// <summary>Codes that end a run in batches as Stopped, also under SkipRow.</summary>
+    local procedure StopsRun(Code: Enum "Copy Issue Code ori"): Boolean
+    begin
+        exit(Code in [Code::NotFound, Code::Blocked, Code::VersionChanged, Code::Policy, Code::ClassificationDowngrade, Code::SetupModeRequired, Code::ForegroundOnly, Code::RecordLocked]);
     end;
 
     /// <summary>Overrides atomicity for the next operation; callers reset this after execution.</summary>
@@ -397,6 +483,9 @@ codeunit 10035624 "Internal Copy Table ori" implements "Copy Table Data Transfer
                     RuntimeCode := GetLastErrorCode();
                     Code := Classify(RuntimeCode, FailureCode);
                     ClearLastError();
+                    // #498: the other rows would wait for the same lock.
+                    if Code = Code::RecordLocked then
+                        RaiseCode(Code);
                     AggregateIssue(TempIssues, EmptyId, Code, FailureTarget, FailureSource);
                 end;
             end;
@@ -460,6 +549,9 @@ codeunit 10035624 "Internal Copy Table ori" implements "Copy Table Data Transfer
         Code := FailureCode;
         TargetNo := FailureTarget;
         SourceNo := FailureSource;
+        // #498: the caller reads this right after the failure, so the platform code is still there.
+        if CopyMsgCommon.IsLockCode(GetLastErrorCode()) then
+            Code := Code::RecordLocked;
         WriteLeakArmed := false;
         InGroupWrite := false;
         exit(StrSubstNo(WriteLeakErr, IssueName(Code), TargetNo, Format(SourceNo) + TargetMappingText(FailureMapping)));
@@ -551,7 +643,8 @@ codeunit 10035624 "Internal Copy Table ori" implements "Copy Table Data Transfer
                 SavedIssue := TempIssues;
                 SavedIssue."Run ID" := CopyRun.ID;
                 SavedIssue.Insert();
-                CopyRun.Failed += TempIssues."Count";
+                if TempIssues.Code <> TempIssues.Code::RecordLocked then
+                    CopyRun.Failed += TempIssues."Count";
             until TempIssues.Next() = 0;
             CopyRun.Status := CopyRun.Status::Failed;
             CopyRun."Issue Code" := TempIssues.Code;
@@ -575,6 +668,11 @@ codeunit 10035624 "Internal Copy Table ori" implements "Copy Table Data Transfer
             CopyRun.Modified := 0;
             CopyRun.Skipped := 0;
             CopyRun.Failed := 1;
+            if Code = Code::RecordLocked then begin
+                CopyRun.Failed := 0;
+                TargetNo := 0;
+                SourceNo := 0;
+            end;
             CopyRun."Issue Code" := Code;
             CopyRun."Finished At" := CurrentDateTime();
             AddIssue(CopyRun.ID, Code, TargetNo, SourceNo);
@@ -756,19 +854,16 @@ codeunit 10035624 "Internal Copy Table ori" implements "Copy Table Data Transfer
     local procedure LoadRunBatch(Mapping: Record "Copy Table Mapping ori"; var CopyRun: Record "Copy Table Run ori"; LastSource: Guid; var Rows: List of [Guid]): Boolean
     var
         Runner: Codeunit "Internal Copy Table ori";
-        RuntimeCode: Text;
+        Code: Enum "Copy Issue Code ori";
+        TargetNo: Integer;
+        SourceNo: Integer;
     begin
         Clear(Rows);
         Rows.Add(LastSource);
-        Runner.Prepare(Mapping, CopyRun.ID, CopyRun.Version, Rows, 'load');
-        ClearLastError();
-        if not Runner.Run() then begin
-            RuntimeCode := GetLastErrorCode();
-            ClearLastError();
+        if not RunWork(Mapping, CopyRun, Rows, 'load', Code, TargetNo, SourceNo) then begin
             CopyRun.Get(CopyRun.ID);
             CopyRun.Status := CopyRun.Status::Stopped;
-            Runner.GetWorkResult(LastInsertedCount, LastModifiedCount, LastUnchangedCount, FailureCode, FailureTarget, FailureSource);
-            CopyRun."Issue Code" := Classify(RuntimeCode, FailureCode);
+            CopyRun."Issue Code" := Code;
             AddIssue(CopyRun.ID, CopyRun."Issue Code", 0, 0);
             CopyRun.Modify();
             Commit();
@@ -786,33 +881,24 @@ codeunit 10035624 "Internal Copy Table ori" implements "Copy Table Data Transfer
 
     local procedure ProcessRowsSeparately(Mapping: Record "Copy Table Mapping ori"; var CopyRun: Record "Copy Table Run ori"; Rows: List of [Guid]; var LastSource: Guid)
     var
-        Runner: Codeunit "Internal Copy Table ori";
         OneRow: List of [Guid];
         SourceId: Guid;
         Code: Enum "Copy Issue Code ori";
-        Inserted: Integer;
-        Modified: Integer;
-        Skipped: Integer;
         TargetNo: Integer;
         SourceNo: Integer;
-        RuntimeCode: Text;
     begin
         // The failed batch has rolled back. Retry each row in a separate clean scope.
         foreach SourceId in Rows do begin
             Clear(OneRow);
             OneRow.Add(SourceId);
-            Runner.Prepare(Mapping, CopyRun.ID, CopyRun.Version, OneRow, 'run');
-            if Runner.Run() then begin
-                Runner.GetWorkResult(Inserted, Modified, Skipped, Code, TargetNo, SourceNo);
-                CopyRun.Get(CopyRun.ID);
-            end else begin
-                RuntimeCode := GetLastErrorCode();
-                Runner.GetWorkResult(Inserted, Modified, Skipped, Code, TargetNo, SourceNo);
-                Code := Classify(RuntimeCode, Code);
-                ClearLastError();
-                CopyRun.Failed += 1;
+            if RunWork(Mapping, CopyRun, OneRow, 'run', Code, TargetNo, SourceNo) then
+                CopyRun.Get(CopyRun.ID)
+            else begin
+                // #498: a locked row did not fail; resume starts with it.
+                if Code <> Code::RecordLocked then
+                    CopyRun.Failed += 1;
                 AddIssue(CopyRun.ID, Code, TargetNo, SourceNo);
-                if Code in [Code::NotFound, Code::Blocked, Code::VersionChanged, Code::Policy, Code::ClassificationDowngrade, Code::SetupModeRequired, Code::ForegroundOnly] then begin
+                if StopsRun(Code) then begin
                     CopyRun.Status := CopyRun.Status::Stopped;
                     CopyRun."Issue Code" := Code;
                     Commit();
@@ -851,11 +937,15 @@ codeunit 10035624 "Internal Copy Table ori" implements "Copy Table Data Transfer
         PostingRead := false;
         if OmitCommit and Trial then
             RaiseCode(Code::OpenTransaction);
-        CheckStart(MappingId, Mapping);
         Clear(WouldInsert);
         Clear(WouldModify);
         Clear(WouldSkip);
         Issues.DeleteAll();
+        // #498: a lock ends the preview with one RecordLocked issue; every other row would wait for the same lock.
+        if StartLocked(MappingId, Mapping) then begin
+            AggregateIssue(Issues, EmptyId, Code::RecordLocked, 0, 0);
+            exit;
+        end;
         Mode := 'simulate';
         if Trial then
             Mode := 'trial';
@@ -877,7 +967,12 @@ codeunit 10035624 "Internal Copy Table ori" implements "Copy Table Data Transfer
                     LastSource := Rows.Get(Rows.Count());
                     continue;
                 end;
+                RuntimeCode := GetLastErrorCode();
                 ClearLastError();
+                if CopyMsgCommon.IsLockCode(RuntimeCode) then begin
+                    AggregateIssue(Issues, EmptyId, Code::RecordLocked, 0, 0);
+                    exit;
+                end;
             end;
             foreach SourceId in Rows do begin
                 if SampleReached(Evaluated) then
@@ -896,6 +991,10 @@ codeunit 10035624 "Internal Copy Table ori" implements "Copy Table Data Transfer
                     Runner.GetWorkResult(Inserted, Modified, Skipped, Code, TargetNo, SourceNo);
                     Code := Classify(RuntimeCode, Code);
                     ClearLastError();
+                    if Code = Code::RecordLocked then begin
+                        AggregateIssue(Issues, EmptyId, Code, 0, 0);
+                        exit;
+                    end;
                     AggregateIssue(Issues, EmptyId, Code, TargetNo, SourceNo);
                 end;
                 LastSource := SourceId;
@@ -1015,6 +1114,13 @@ codeunit 10035624 "Internal Copy Table ori" implements "Copy Table Data Transfer
     end;
 
     local procedure CheckStart(MappingId: Guid; var Mapping: Record "Copy Table Mapping ori")
+    begin
+        if StartLocked(MappingId, Mapping) then
+            RaiseCode(FailureCode::RecordLocked);
+    end;
+
+    /// <summary>#498: runs the start checks. True when another session holds the lock; every other refusal is raised.</summary>
+    local procedure StartLocked(MappingId: Guid; var Mapping: Record "Copy Table Mapping ori"): Boolean
     var
         Runner: Codeunit "Internal Copy Table ori";
         Rows: List of [Guid];
@@ -1025,6 +1131,7 @@ codeunit 10035624 "Internal Copy Table ori" implements "Copy Table Data Transfer
         Skipped: Integer;
         TargetNo: Integer;
         SourceNo: Integer;
+        RuntimeCode: Text;
     begin
         MappingCheck.CheckExecutionOwner(MappingId);
         Mapping.Get(MappingId);
@@ -1032,8 +1139,11 @@ codeunit 10035624 "Internal Copy Table ori" implements "Copy Table Data Transfer
         CopyMsgCommon.ClearRaisedCode();
         Runner.Prepare(Mapping, EmptyId, Mapping.Version, Rows, 'check');
         if not Runner.Run() then begin
+            RuntimeCode := GetLastErrorCode();
             ClearLastError();
             Runner.GetWorkResult(Inserted, Modified, Skipped, Code, TargetNo, SourceNo);
+            if Classify(RuntimeCode, Code) = Code::RecordLocked then
+                exit(true);
             if CopyMsgCommon.RaisedCode() <> '' then
                 CopyMsgCommon.RaiseCode(CopyMsgCommon.RaisedCode(), '');
             RaiseCode(Code);
@@ -1128,6 +1238,8 @@ codeunit 10035624 "Internal Copy Table ori" implements "Copy Table Data Transfer
         Code := FailureCode;
         if MappingCheck.WasClassificationFailed() then
             Code := Code::ClassificationFailed;
+        if MappingCheck.WasClassificationLocked() then
+            Code := Code::RecordLocked;
         if (Code = Code::Policy) and MappingCheck.WasClassificationDowngrade() then
             Code := Code::ClassificationDowngrade;
         TargetNo := FailureTarget;
@@ -2133,6 +2245,9 @@ codeunit 10035624 "Internal Copy Table ori" implements "Copy Table Data Transfer
 
     local procedure Classify(RuntimeCode: Text; Code: Enum "Copy Issue Code ori"): Enum "Copy Issue Code ori"
     begin
+        // #498: a lock can hit any phase, so it is checked before the phase code.
+        if CopyMsgCommon.IsLockCode(RuntimeCode) then
+            exit(Code::RecordLocked);
         if RuntimeCode.Contains('DuplicateKey') then
             exit(Code::DuplicateKey);
         if Code = Code::None then
