@@ -793,11 +793,10 @@ codeunit 10035565 "Copy Mapping Check ori"
         Source.Close();
     end;
 
-    /// <summary>Compares configuration only; system stamps, Version and tree maintenance do not invalidate previews.</summary>
+    /// <summary>Compares configuration only; system stamps, Version and tree maintenance do not invalidate previews. #496: neither do Blocked, which the engine reads itself before each batch, and Description.</summary>
     procedure ConfigurationChanged(Mapping: Record "Copy Table Mapping ori"; Previous: Record "Copy Table Mapping ori"): Boolean
     begin
-        exit((Mapping.Code <> Previous.Code) or (Mapping.Description <> Previous.Description) or
-            (Mapping.Blocked <> Previous.Blocked) or (Mapping."Source Table ID" <> Previous."Source Table ID") or
+        exit((Mapping.Code <> Previous.Code) or (Mapping."Source Table ID" <> Previous."Source Table ID") or
             (Mapping."Destination Table ID" <> Previous."Destination Table ID") or
             (Mapping."Source Table View" <> Previous."Source Table View") or
             (Mapping."Source Kind" <> Previous."Source Kind") or (Mapping."Data Exch. Def Code" <> Previous."Data Exch. Def Code") or

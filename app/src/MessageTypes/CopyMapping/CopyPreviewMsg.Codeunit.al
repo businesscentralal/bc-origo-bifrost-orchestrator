@@ -64,7 +64,7 @@ codeunit 10035569 "Copy Preview Msg ori" implements "Msg Interface ori", "Msg Di
         Parameters.Add(ContractMgt.Parameter('atomic', 'boolean', false, 'Override the mapping atomicity for this operation; Data Exchange always remains atomic.'));
         Parameters.Add(ContractMgt.Parameter('sourceFilter', 'object', false, SourceFilterLbl));
         Parameters.Add(ContractMgt.Parameter('id', 'string', false, 'Mapping ID as a GUID, instead of code.'));
-        Parameters.Add(ContractMgt.Parameter('level', 'string', false, 'schema (permission, protection and rule checks only), simulate (default: plus rows in scope and destination existence) or trial (simulate plus a field plan; needs its own transaction).'));
+        Parameters.Add(ContractMgt.Parameter('level', 'string', false, 'schema (permission, protection and rule checks only), simulate (default: plus rows in scope and destination existence; it does not compare values, so it counts every existing row that the Conflict Mode lets the run modify as wouldModify, also an unchanged row) or trial (simulate plus a field plan; it compares values and counts an unchanged row as wouldSkip, but it runs no field validation and no table trigger, so a value that changes only there is not seen; needs its own transaction).'));
         Parameters.Add(ContractMgt.Parameter('sampleSize', 'integer', false, 'Rows evaluated per mapping by simulate and trial, 1 to 1000, default 200. sourceMatched and expectedCount always cover every row in scope.'));
         Parameters.Add(CountParts.IgnoredExpectedCountParameter());
         exit(true);
@@ -94,8 +94,8 @@ codeunit 10035569 "Copy Preview Msg ori" implements "Msg Interface ori", "Msg Di
         Parts.AddResponseField(Children, 'sourceMatched', 'integer', 'Source rows in scope.');
         Parts.AddResponseField(Children, 'evaluated', 'integer', 'Rows evaluated (simulate and trial).');
         Parts.AddResponseField(Children, 'wouldInsert', 'integer', 'Rows that would be inserted.');
-        Parts.AddResponseField(Children, 'wouldModify', 'integer', 'Rows that would be modified.');
-        Parts.AddResponseField(Children, 'wouldSkip', 'integer', 'Rows that would be skipped (unchanged or ignored).');
+        Parts.AddResponseField(Children, 'wouldModify', 'integer', 'Rows that would be modified. Level simulate counts every existing row here, also an unchanged one; level trial counts only rows with a changed value, and every existing row when Delete Source After Copy is on.');
+        Parts.AddResponseField(Children, 'wouldSkip', 'integer', 'Rows that would be skipped (unchanged or ignored). Level simulate does not know which rows are unchanged.');
         Parts.AddResponseField(Children, 'wouldFail', 'integer', 'Rows that would fail.');
         Parts.AddResponseField(Children, 'mappings', 'object', 'For a tree, the same counts per mapping, keyed by mapping code.');
         Parts.AddResponseField(Fields, 'counts', 'object', 'Row counts.', Children);

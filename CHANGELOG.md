@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased — #496, #499, #494 (copy mapping: resume, ended session, trial counts)
+- #496: `Blocked` and `Description` no longer raise the Version of a copy mapping. A copy that `Blocked` stops ends with issue code `Blocked` (it was `VersionChanged`) and can be resumed when the mapping is open again. When `resume` is refused because the mapping changed, the next step says that the run cannot be resumed and how to copy the remaining rows. Runs that were stopped by blocking before this version stay refused.
+- #499: `Orchestrator.CopyRun.Get` answers a run whose session has ended as `Stopped`, with `stopPolling` true and a `nextStep`: by run, by job and in the list. The stored run is not changed.
+- #494: level `trial` of `Orchestrator.CopyMapping.Preview` counts an existing row without a changed value as `wouldSkip`, as the run does. The help says that `simulate` does not compare values.
+- No new objects. Tests `AC496_*`, `AC499_*` and `AC494_*` in 96424.
+- is-IS: ný næstu skref þegar ekki er hægt að halda keyrslu áfram og þegar lotu keyrslu er lokið.
+
 ## Unreleased — #512 (data guards run for every caller)
 - A user without any Orchestrator permission set can again use generic reads and writes, and `Help.WhoAmI.Get`, when this app is installed. The calls failed with "Sorry, the current permissions prevented the action".
 - `WhoAmI Subscriber ori` (10035585), `Report Data Restriction ori` (10035590), `Sched Field Restrict ori` (10035557) and `Copy Mapping Check ori` (10035565) have `InherentPermissions = X` and `InherentEntitlements = X`. This is the right to run the check, not a right to data: the same tables and fields are still refused. No permission set changed.

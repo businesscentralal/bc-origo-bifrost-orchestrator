@@ -1439,7 +1439,13 @@ codeunit 96476 "Data Copy Tests ori"
                 end;
             3:
                 begin
-                    Mapping.Description := 'X283-CHANGED';
+                    // #496: Description no longer counts as a change (action 10), so this header edit is an option.
+                    Mapping."On Error" := Mapping."On Error"::SkipRow;
+                    Mapping.Modify(true);
+                end;
+            10:
+                begin
+                    Mapping.Description := 'X496-CHANGED';
                     Mapping.Modify(true);
                 end;
             4:

@@ -720,7 +720,8 @@ codeunit 10035624 "Internal Copy Table ori" implements "Copy Table Data Transfer
         CopyRun."Session Unique ID" := SessionUniqueId;
     end;
 
-    local procedure IsRunSessionActive(CopyRun: Record "Copy Table Run ori"): Boolean
+    /// <summary>False only when the session of the run has ended; true when that cannot be told, because the session belongs to another server instance.</summary>
+    internal procedure IsRunSessionActive(CopyRun: Record "Copy Table Run ori"): Boolean
     var
         SessionUniqueId: Guid;
     begin
@@ -1311,10 +1312,14 @@ codeunit 10035624 "Internal Copy Table ori" implements "Copy Table Data Transfer
             exit;
         end;
         if WorkMode = 'trial' then begin
-            if Exists then
-                WorkModified += 1
+            // #494: the same condition as the write below.
+            if not Exists then
+                WorkInserted += 1
             else
-                WorkInserted += 1;
+                if Changed or TableMapping."Delete Source After Copy" then
+                    WorkModified += 1
+                else
+                    WorkSkipped += 1;
             exit;
         end;
         FailureTarget := 0;
