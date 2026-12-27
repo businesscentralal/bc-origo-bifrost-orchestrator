@@ -8344,9 +8344,9 @@
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit Playbook Verify Template ori - NamedType IrreversibleMsg</note>
         </trans-unit>
         <trans-unit id="Codeunit 2653460954 - NamedType 2751708411" size-unit="char" translate="yes" xml:space="preserve">
-          <source>Add expectedCount with the number of messages the step sends (for example 1) to the request template, or send "expectedCount": "@preview" and set Max Count on the step, so a run confirms the previewed count up to that cap.</source>
-          <target>Bættu expectedCount með fjölda skilaboða sem skrefið sendir (til dæmis 1) við beiðnisniðmátið, eða sendu "expectedCount": "@preview" og settu hámarksfjölda á skrefið, svo keyrsla staðfesti forskoðaðan fjölda upp að því hámarki.</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=Bættu expectedCount með fjölda skilaboða sem skrefið sendir (til dæmis 1) við beiðnisniðmátið, eða sendu "expectedCount": "@preview" og settu hámarksfjölda á skrefið, svo keyrsla staðfesti forskoðaðan fjölda upp að því hámarki.</note>
+          <source>Send "expectedCount": "@preview" in the request template and set Max Count on the step, so a run confirms the previewed count up to that cap. Send a fixed number only when the call always affects the same number; it is the number the message type counts, for example lines in the reconciliation.</source>
+          <target>Sendu "expectedCount": "@preview" í beiðnisniðmátinu og settu hámarksfjölda á skrefið, svo keyrsla staðfesti forskoðaðan fjölda upp að því hámarki. Sendu fasta tölu aðeins þegar kallið hefur alltaf áhrif á sama fjölda; það er fjöldinn sem skilaboðategundin telur, til dæmis línur í afstemmingunni.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Sendu "expectedCount": "@preview" í beiðnisniðmátinu og settu hámarksfjölda á skrefið, svo keyrsla staðfesti forskoðaðan fjölda upp að því hámarki. Sendu fasta tölu aðeins þegar kallið hefur alltaf áhrif á sama fjölda; það er fjöldinn sem skilaboðategundin telur, til dæmis línur í afstemmingunni.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit Playbook Verify Template ori - NamedType IrreversibleNextStepTxt</note>
         </trans-unit>
         <trans-unit id="Codeunit 2653460954 - NamedType 486233562" size-unit="char" translate="yes" xml:space="preserve">

@@ -5957,6 +5957,8 @@ codeunit 96414 "Enqueue Playbook Tests" implements "Bifrost Event ori", "Bifrost
     local procedure FindEntry(var JobQueueEntry: Record "Job Queue Entry"; LineCode: Code[20])
     begin
         JobQueueEntry.Reset();
+        // The test queued the entry itself, in this session: read past the locks other sessions hold on Job Queue Entry
+        JobQueueEntry.ReadIsolation := IsolationLevel::ReadUncommitted;
         JobQueueEntry.SetRange("Object ID to Run", Codeunit::"Playbook Event Job ori");
         JobQueueEntry.SetRange("Parameter String", LineCode);
         JobQueueEntry.FindFirst();
@@ -5966,6 +5968,8 @@ codeunit 96414 "Enqueue Playbook Tests" implements "Bifrost Event ori", "Bifrost
     var
         JobQueueEntry: Record "Job Queue Entry";
     begin
+        // The test queued the entry itself, in this session: read past the locks other sessions hold on Job Queue Entry
+        JobQueueEntry.ReadIsolation := IsolationLevel::ReadUncommitted;
         JobQueueEntry.SetRange("Object ID to Run", Codeunit::"Playbook Event Job ori");
         JobQueueEntry.SetRange("Parameter String", LineCode);
         exit(JobQueueEntry.Count());

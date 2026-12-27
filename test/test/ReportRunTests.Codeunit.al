@@ -135,7 +135,7 @@ codeunit 96417 "Report Run Tests"
         CreateArgument(TempArgument, StrSubstNo(ReportIdRequestTok, FindAnyNonProcessingReport()));
 
         asserterror Handler.ExecuteRun(TempArgument);
-        Assert.ExpectedError('produces output');
+        Assert.ExpectedError(SessionText('produces output', 'skilar úttaki'));
     end;
 
     [Test]
@@ -161,7 +161,7 @@ codeunit 96417 "Report Run Tests"
         CreateArgument(TempArgument, StrSubstNo(ReportIdRequestTok, 99999999));
 
         asserterror Handler.ExecuteRun(TempArgument);
-        Assert.ExpectedError('not found');
+        Assert.ExpectedError(SessionText('not found', 'finnst ekki'));
     end;
 
     local procedure CreateArgument(var TempArgument: Record "Message Argument ori" temporary; RequestJsonText: Text)
@@ -186,4 +186,15 @@ codeunit 96417 "Report Run Tests"
 
     var
         ReportIdRequestTok: Label '{"reportId": %1}', Locked = true;
+
+    /// <summary>Returns the text a check expects in the language of the test session.</summary>
+    /// <param name="EnglishText">The text shown in an English session.</param>
+    /// <param name="IcelandicText">The text shown in an Icelandic (1039) session.</param>
+    /// <returns>The Icelandic text in an Icelandic session, otherwise the English text.</returns>
+    local procedure SessionText(EnglishText: Text; IcelandicText: Text): Text
+    begin
+        if GlobalLanguage() = 1039 then
+            exit(IcelandicText);
+        exit(EnglishText);
+    end;
 }
