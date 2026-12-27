@@ -1,5 +1,8 @@
 # Changelog
 
+## Unreleased — #510 (tests in Icelandic sessions)
+- The tests of 17 codeunits check the Icelandic text in an `is-IS` session and the English text otherwise. The template test in 96465 states the language of its default value. Test code only; no new objects.
+
 ## Unreleased — #481 (orphan client credential removal)
 - Upgrade removes orphan `CREDENTIAL-*` registrations through Foundation's app-owned secret listing API, including for users without direct registry read and companies where the old credential cleanup tag is already set.
 - A separate completion tag is set only after removal. If listing fails, one generic telemetry event records the pending step for retry on the next upgrade; deletion failures still roll back the upgrade.

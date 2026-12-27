@@ -261,6 +261,8 @@ codeunit 96465 "Copy Parse Tests ori"
         ConfigTemplateLine."Table ID" := TableId;
         ConfigTemplateLine."Field ID" := FieldId;
         ConfigTemplateLine."Default Value" := DefaultValue;
+        // The default is written with a decimal point, so the line states English and not the session language.
+        ConfigTemplateLine."Language ID" := 1033;
         ConfigTemplateLine.Insert(false);
         exit(ConfigTemplateHeader.Code);
     end;
@@ -303,30 +305,30 @@ codeunit 96465 "Copy Parse Tests ori"
         MappingId := CreateHeader();
         // [THEN] Text to text: use Copy.
         asserterror InsertRule(MappingId, 2, FieldText, 0, '', '', '', '', '');
-        Assert.ExpectedError('Next step: Use the Copy transform');
+        Assert.ExpectedError(SessionText('Next step: Use the Copy transform', 'Næsta skref: Notaðu Copy umbreytinguna'));
         // [THEN] A non-text source (Integer field 5).
         asserterror InsertRule(MappingId, 5, FieldInteger, 0, '', '', '', '', '');
-        Assert.ExpectedError('Next step: Use another transform');
+        Assert.ExpectedError(SessionText('Next step: Use another transform', 'Næsta skref: Notaðu aðra umbreytingu'));
         // [THEN] Pattern on a Date target requires one of the three patterns.
         asserterror InsertRule(MappingId, 2, FieldDate, 1, 'yyyy.MM.dd', '', '', '', '');
-        Assert.ExpectedError('Next step: Set Date Pattern');
+        Assert.ExpectedError(SessionText('Next step: Set Date Pattern', 'Næsta skref: Stilltu Date Pattern'));
         asserterror InsertRule(MappingId, 2, FieldDate, 1, '', '', '', '', '');
-        Assert.ExpectedError('Next step: Set Date Pattern');
+        Assert.ExpectedError(SessionText('Next step: Set Date Pattern', 'Næsta skref: Stilltu Date Pattern'));
         // [THEN] Thousand Separator equal to Decimal Separator, and a separator that is a digit.
         asserterror InsertRule(MappingId, 2, FieldDecimal, 1, '', ',', ',', '', '');
-        Assert.ExpectedError('Next step: Correct Decimal Separator');
+        Assert.ExpectedError(SessionText('Next step: Correct Decimal Separator', 'Næsta skref: Leiðréttu tugabrotsskil'));
         asserterror InsertRule(MappingId, 2, FieldDecimal, 1, '', '5', '', '', '');
-        Assert.ExpectedError('Next step: Correct Decimal Separator');
+        Assert.ExpectedError(SessionText('Next step: Correct Decimal Separator', 'Næsta skref: Leiðréttu tugabrotsskil'));
         // [THEN] Boolean token lists: empty token and a token on both sides.
         asserterror InsertRule(MappingId, 2, FieldBoolean, 1, '', '', '', 'yes,,si', '');
-        Assert.ExpectedError('Next step: Correct the token lists');
+        Assert.ExpectedError(SessionText('Next step: Correct the token lists', 'Næsta skref: Leiðréttu táknalistana'));
         asserterror InsertRule(MappingId, 2, FieldBoolean, 1, '', '', '', 'yes', 'YES,no');
-        Assert.ExpectedError('Next step: Correct the token lists');
+        Assert.ExpectedError(SessionText('Next step: Correct the token lists', 'Næsta skref: Leiðréttu táknalistana'));
         // [THEN] Settings that do not apply to the target type, or to Invariant.
         asserterror InsertRule(MappingId, 2, FieldTime, 1, 'd.M.yyyy', '', '', '', '');
-        Assert.ExpectedError('Next step: Clear the setting');
+        Assert.ExpectedError(SessionText('Next step: Clear the setting', 'Næsta skref: Hreinsaðu stillinguna'));
         asserterror InsertRule(MappingId, 2, FieldInteger, 0, 'd.M.yyyy', '', '', '', '');
-        Assert.ExpectedError('Next step: Clear those settings');
+        Assert.ExpectedError(SessionText('Next step: Clear those settings', 'Næsta skref: Hreinsaðu þessar stillingar'));
         // [THEN] A valid rule is stored and read back unchanged.
         InsertRule(MappingId, 2, FieldDate, 1, 'd.M.yyyy', '', '', '', '');
         Assert.IsTrue(Rule.Get(MappingId, FieldDate), 'Valid Parse rule stored');
@@ -712,7 +714,7 @@ codeunit 96465 "Copy Parse Tests ori"
     local procedure AssertFails(MappingId: Guid; var Rule: Record "Copy Field Rule ori"; TargetFieldNo: Integer; Input: Text)
     begin
         asserterror Parsed(MappingId, Rule, TargetFieldNo, Input);
-        Assert.ExpectedError('ParseFailed: table');
+        Assert.ExpectedError(SessionText('ParseFailed: table', 'ParseFailed: tafla'));
         Assert.IsFalse(GetLastErrorText().Contains(Input), 'The error never holds the value');
     end;
 
@@ -855,5 +857,16 @@ codeunit 96465 "Copy Parse Tests ori"
                 for Index := 1 to Row.FieldCount() do
                     Assert.IsFalse(Format(Row.FieldIndex(Index).Value, 0, 9).Contains(SentinelTok), 'No sentinel in the issues');
             until Issue.Next() = 0;
+    end;
+
+    /// <summary>Returns the text a check expects in the language of the test session.</summary>
+    /// <param name="EnglishText">The text shown in an English session.</param>
+    /// <param name="IcelandicText">The text shown in an Icelandic (1039) session.</param>
+    /// <returns>The Icelandic text in an Icelandic session, otherwise the English text.</returns>
+    local procedure SessionText(EnglishText: Text; IcelandicText: Text): Text
+    begin
+        if GlobalLanguage() = 1039 then
+            exit(IcelandicText);
+        exit(EnglishText);
     end;
 }

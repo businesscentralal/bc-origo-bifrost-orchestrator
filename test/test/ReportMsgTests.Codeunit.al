@@ -283,7 +283,7 @@ codeunit 96416 "Report Msg Tests"
         CreateArgument(TempArgument, '{"reportId": 999999999}');
 
         asserterror Handler.ExecuteGet(TempArgument);
-        Assert.ExpectedError('Report 999999999 not found');
+        Assert.ExpectedError(SessionText('Report 999999999 not found', 'Skýrsla 999999999 finnst ekki'));
     end;
 
     /// <summary>Checks that Report.Get reports a missing reportId.</summary>
@@ -378,7 +378,7 @@ codeunit 96416 "Report Msg Tests"
         CreateArgument(TempArgument, '{"reportId": ' + Format(TestReportId) + ', "format": "BANANA"}');
 
         asserterror Handler.ExecuteSaveAs(TempArgument);
-        Assert.ExpectedError('Unsupported format');
+        Assert.ExpectedError(SessionText('Unsupported format', 'Óstutt snið'));
     end;
 
     /// <summary>Checks that Report.SaveAs reports a missing reportId.</summary>
@@ -406,7 +406,7 @@ codeunit 96416 "Report Msg Tests"
         CreateArgument(TempArgument, '{"reportId": 999999999}');
 
         asserterror Handler.ExecuteSaveAs(TempArgument);
-        Assert.ExpectedError('Report 999999999 not found');
+        Assert.ExpectedError(SessionText('Report 999999999 not found', 'Skýrsla 999999999 finnst ekki'));
     end;
 
     // --- Data Restriction Tests ---
@@ -514,7 +514,7 @@ codeunit 96416 "Report Msg Tests"
         // [WHEN] Report.List runs
         asserterror Handler.ExecuteList(TempArgument);
         // [THEN] The call fails and names the parameter
-        Assert.ExpectedError('"search" must be text.');
+        Assert.ExpectedError(SessionText('"search" must be text.', '"search" verður að vera texti.'));
     end;
 
     local procedure ReadReports(var TempArgument: Record "Message Argument ori" temporary; var Reports: JsonArray): Integer
@@ -578,5 +578,16 @@ codeunit 96416 "Report Msg Tests"
     begin
         if Preset.Get(ReportId, UserSecurityId()) then
             Preset.Delete();
+    end;
+
+    /// <summary>Returns the text a check expects in the language of the test session.</summary>
+    /// <param name="EnglishText">The text shown in an English session.</param>
+    /// <param name="IcelandicText">The text shown in an Icelandic (1039) session.</param>
+    /// <returns>The Icelandic text in an Icelandic session, otherwise the English text.</returns>
+    local procedure SessionText(EnglishText: Text; IcelandicText: Text): Text
+    begin
+        if GlobalLanguage() = 1039 then
+            exit(IcelandicText);
+        exit(EnglishText);
     end;
 }
