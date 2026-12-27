@@ -100,7 +100,7 @@ codeunit 10035114 "Event Setup Set Msg ori" implements "Msg Interface ori", "Msg
         Parts.AddContractError(Errors, "Bifrost Error Code ori"::PreconditionFailed, 'The event of line <code> has no settings.', 'data.settings is sent for an event that has none. The parameter is data.settings.', 'Leave settings out. Nothing is saved.');
         Parts.AddContractError(Errors, "Bifrost Error Code ori"::InvalidParameter, 'The value <value> of <property> is not allowed. Allowed: <values>.', 'event, runMode, ifCheckCannotRun, document or type has a value that is not in the list.', 'Send one of the values in expected. The answer names the parameter. Nothing is saved.');
         Parts.AddContractError(Errors, "Bifrost Error Code ori"::InvalidParameterFormat, 'The property <property> must be <type>.', 'A property has the wrong JSON type, or its text cannot be read as that type.', 'Send the shape in expected. The answer names the parameter as data.<name>. Nothing is saved.');
-        Parts.AddContractError(Errors, "Bifrost Error Code ori"::InvalidParameter, 'The property <property> must be <type>.', 'A text is too long, or a whole number is outside its range.', 'Send a value within the limit in expected. Nothing is saved.');
+        Parts.AddContractError(Errors, "Bifrost Error Code ori"::InvalidParameter, 'The property <property> must be <type> <limit>.', 'A text is too long, or a whole number is outside its range.', 'Send a value within the limit in expected. Nothing is saved.');
         exit(true);
     end;
 

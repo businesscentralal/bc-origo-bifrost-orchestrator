@@ -5284,31 +5284,31 @@ codeunit 96414 "Enqueue Playbook Tests" implements "Bifrost Event ori", "Bifrost
         SessionLanguage := GlobalLanguage();
         foreach Language in ListOfLanguages507() do begin
             GlobalLanguage(Language);
-            Refused507('"enabled":"maybe"', 'data.enabled');
-            Refused507('"event":"NOPE"', 'data.event');
-            Refused507('"description":{}', 'data.description');
-            Refused507('"description":"' + PadStr('', 251, 'x') + '"', 'data.description');
-            Refused507('"playbookCode":"' + PadStr('', 21, 'X') + '"', 'data.playbookCode');
-            Refused507('"delaySeconds":"x"', 'data.delaySeconds');
-            Refused507('"delaySeconds":1.5', 'data.delaySeconds');
-            Refused507('"delaySeconds":86401', 'data.delaySeconds');
-            Refused507('"delaySeconds":-1', 'data.delaySeconds');
-            Refused507('"runMode":"Later"', 'data.runMode');
-            Refused507('"ifCheckCannotRun":"x"', 'data.ifCheckCannotRun');
-            Refused507('"sendParametersOnly":1', 'data.sendParametersOnly');
-            Refused507('"parameters":"x"', 'data.parameters');
-            Refused507('"parameters":[1]', 'data.parameters');
-            Refused507('"parameters":[{"name":"n","type":"Odd","value":"1"}]', 'data.parameters.type');
-            Refused507('"parameters":[{"other":1}]', 'data.parameters.other');
-            Refused507('"settings":"x"', 'data.settings');
-            Refused507('"settings":{}', 'data.settings');
-            Refused507('"event":"RecordInserted","settings":{"other":1}', 'data.settings.other');
-            Refused507('"event":"RecordInserted","settings":{"tableNo":0}', 'data.settings.tableNo');
-            Refused507('"event":"RecordInserted","settings":{"tableNo":"x"}', 'data.settings.tableNo');
-            Refused507('"event":"RecordInserted","settings":{"tableNo":18,"startsToMatch":"yes"}', 'data.settings.startsToMatch');
-            Refused507('"event":"RecordInserted","settings":{"tableNo":18,"fields":"x"}', 'data.settings.fields');
-            Refused507('"event":"RecordInserted","settings":{"tableNo":18,"fields":["x"]}', 'data.settings.fields');
-            Refused507('"event":"Webhook Received","settings":{"source":{}}', 'data.settings.source');
+            Refused507('"enabled":"maybe"', 'data.enabled', 'Type');
+            Refused507('"event":"NOPE"', 'data.event', 'Choice');
+            Refused507('"description":{}', 'data.description', 'Type');
+            Refused507('"description":"' + PadStr('', 251, 'x') + '"', 'data.description', 'Type');
+            Refused507('"playbookCode":"' + PadStr('', 21, 'X') + '"', 'data.playbookCode', 'Type');
+            Refused507('"delaySeconds":"x"', 'data.delaySeconds', 'Type');
+            Refused507('"delaySeconds":1.5', 'data.delaySeconds', 'Type');
+            Refused507('"delaySeconds":86401', 'data.delaySeconds', 'Type');
+            Refused507('"delaySeconds":-1', 'data.delaySeconds', 'Type');
+            Refused507('"runMode":"Later"', 'data.runMode', 'Choice');
+            Refused507('"ifCheckCannotRun":"x"', 'data.ifCheckCannotRun', 'Choice');
+            Refused507('"sendParametersOnly":1', 'data.sendParametersOnly', 'Type');
+            Refused507('"parameters":"x"', 'data.parameters', 'Type');
+            Refused507('"parameters":[1]', 'data.parameters', 'Type');
+            Refused507('"parameters":[{"name":"n","type":"Odd","value":"1"}]', 'data.parameters.type', 'Choice');
+            Refused507('"parameters":[{"other":1}]', 'data.parameters.other', 'Key');
+            Refused507('"settings":"x"', 'data.settings', 'Type');
+            Refused507('"settings":{}', 'data.settings', 'NoSettings');
+            Refused507('"event":"RecordInserted","settings":{"other":1}', 'data.settings.other', 'Key');
+            Refused507('"event":"RecordInserted","settings":{"tableNo":0}', 'data.settings.tableNo', 'Type');
+            Refused507('"event":"RecordInserted","settings":{"tableNo":"x"}', 'data.settings.tableNo', 'Type');
+            Refused507('"event":"RecordInserted","settings":{"tableNo":18,"startsToMatch":"yes"}', 'data.settings.startsToMatch', 'Type');
+            Refused507('"event":"RecordInserted","settings":{"tableNo":18,"fields":"x"}', 'data.settings.fields', 'Type');
+            Refused507('"event":"RecordInserted","settings":{"tableNo":18,"fields":["x"]}', 'data.settings.fields', 'Type');
+            Refused507('"event":"Webhook Received","settings":{"source":{}}', 'data.settings.source', 'Type');
         end;
         GlobalLanguage(SessionLanguage);
     end;
@@ -5337,7 +5337,7 @@ codeunit 96414 "Enqueue Playbook Tests" implements "Bifrost Event ori", "Bifrost
         Assert.AreEqual('shipmentNo', Param.Name, 'The parameter is unchanged');
     end;
 
-    local procedure Refused507(Values: Text; Parameter: Text)
+    local procedure Refused507(Values: Text; Parameter: Text; Kind: Text)
     var
         Line: Record "Playbook Event ori";
         Body: Text;
@@ -5348,11 +5348,68 @@ codeunit 96414 "Enqueue Playbook Tests" implements "Bifrost Event ori", "Bifrost
         Commit();
         asserterror Send438("Message Type ori"::"Orchestrator.EventSetup.Set", Body);
         Assert.ExpectedError(Parameter + ': ');
-        if GlobalLanguage() = 1039 then
-            Assert.IsTrue((GetLastErrorText().Contains('þarf') or GetLastErrorText().Contains('ekki') or GetLastErrorText().Contains('Óþekktur') or GetLastErrorText().Contains('engar')), 'Icelandic text: ' + GetLastErrorText())
-        else
-            Assert.IsTrue((GetLastErrorText().Contains('must') or GetLastErrorText().Contains('not') or GetLastErrorText().Contains('Unknown') or GetLastErrorText().Contains('no settings')), 'English text: ' + GetLastErrorText());
+        Assert.ExpectedError(RefusalText507(Kind));
         Assert.IsFalse(Line.Get('E507R'), 'Nothing is saved: ' + Body);
+    end;
+
+    local procedure RefusalText507(Kind: Text): Text
+    var
+        Icelandic: Boolean;
+    begin
+        Icelandic := GlobalLanguage() = 1039;
+        case Kind of
+            'Type':
+                exit(Icelandic ? 'þarf að vera' : 'must be');
+            'Choice':
+                exit(Icelandic ? 'er ekki leyft. Leyfð gildi: ' : 'is not allowed. Allowed: ');
+            'Key':
+                exit(Icelandic ? 'Óþekktur eiginleiki other.' : 'Unknown property other.');
+            'NoSettings':
+                exit(Icelandic ? 'hefur engar stillingar.' : 'has no settings.');
+        end;
+        Error('Unknown kind %1', Kind);
+    end;
+
+    [Test]
+    procedure Scenario_507_RefusalShowsTheValueAsSent()
+    begin
+        // [SCENARIO #507] The refusal carries the code and the value as sent, also when an object or a list is sent for a number.
+        Initialize438();
+        Received507('"event":"RecordInserted","settings":{"tableNo":{}}', 'data.settings.tableNo', 'InvalidParameterFormat', '{}');
+        Received507('"event":"RecordInserted","settings":{"tableNo":{"a":1}}', 'data.settings.tableNo', 'InvalidParameterFormat', '{"a":1}');
+        Received507('"event":"RecordInserted","settings":{"tableNo":[5]}', 'data.settings.tableNo', 'InvalidParameterFormat', '[5]');
+        Received507('"event":"RecordInserted","settings":{"tableNo":0}', 'data.settings.tableNo', 'InvalidParameter', '0');
+        Received507('"event":"SalesShipmentPosted","delaySeconds":{}', 'data.delaySeconds', 'InvalidParameterFormat', '{}');
+        Received507('"event":"SalesShipmentPosted","delaySeconds":[]', 'data.delaySeconds', 'InvalidParameterFormat', '[]');
+        Received507('"event":"SalesShipmentPosted","delaySeconds":null', 'data.delaySeconds', 'InvalidParameterFormat', 'null');
+        Received507('"event":"SalesShipmentPosted","delaySeconds":1.5', 'data.delaySeconds', 'InvalidParameterFormat', '1.5');
+        Received507('"event":"SalesShipmentPosted","delaySeconds":86401', 'data.delaySeconds', 'InvalidParameter', '86401');
+        Received507('"event":"SalesShipmentPosted","description":{}', 'data.description', 'InvalidParameterFormat', '{}');
+        Received507('"event":"SalesShipmentPosted","sendParametersOnly":[1]', 'data.sendParametersOnly', 'InvalidParameterFormat', '[1]');
+        Received507('"event":"SalesShipmentPosted","settings":[1]', 'data.settings', 'InvalidParameterFormat', '[1]');
+        Received507('"event":"SalesShipmentPosted","parameters":{}', 'data.parameters', 'InvalidParameterFormat', '{}');
+    end;
+
+    local procedure Received507(Values: Text; Parameter: Text; ExpectedCode: Text; ExpectedReceived: Text)
+    var
+        TempArgument: Record "Message Argument ori" temporary;
+        Handler: Codeunit "Event Msg Handler ori";
+        Request: JsonObject;
+        Refusal: JsonObject;
+        Token: JsonToken;
+    begin
+        Request.ReadFrom('{"code":"E507R",' + Values + '}');
+        TempArgument.Init();
+        TempArgument.Insert();
+        TempArgument.SetRequestJson(Request);
+        Commit();
+        asserterror Handler.ExecuteSet(TempArgument);
+        Assert.AreEqual(1, TempArgument.GetCollectedErrorsJson().Count(), Values);
+        TempArgument.GetCollectedErrorsJson().Get(0, Token);
+        Refusal := Token.AsObject();
+        Assert.AreEqual(ExpectedCode, Refusal.GetText('code'), Values);
+        Assert.AreEqual(Parameter, Refusal.GetText('parameter'), Values);
+        Assert.AreEqual(ExpectedReceived, Refusal.GetText('received'), Values);
     end;
 
     local procedure ListOfLanguages507() Languages: List of [Integer]

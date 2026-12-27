@@ -933,12 +933,11 @@ codeunit 10035111 "Event Msg Handler ori"
         ErrorCode: Enum "Bifrost Error Code ori";
     begin
         Source.Get(Name, Token);
-        if Token.IsValue() then begin
-            Token.WriteTo(Text);
-            if Evaluate(Number, Text, 9) then
-                if (Number >= Minimum) and (Number <= Maximum) then
-                    exit(Number);
-        end;
+        // An object or a list is written too, so the refusal shows the value as sent.
+        Token.WriteTo(Text);
+        if Evaluate(Number, Text, 9) then
+            if (Number >= Minimum) and (Number <= Maximum) then
+                exit(Number);
         // A whole number outside the range is a readable value that is not allowed; anything else cannot be read as one.
         ErrorCode := ErrorCode::InvalidParameterFormat;
         if Evaluate(Large, Text, 9) then
