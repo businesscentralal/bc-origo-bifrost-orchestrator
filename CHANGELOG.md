@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased — #501 (reason of a failed atomic copy in a playbook)
+- The step error of an atomic Copy Table step in a Commit After Step group names the mapping code and the target table and field, and the source field or column, by caption with the number. It says that the reason from Business Central is left out because it can contain row values, and how to see it. The write pass uses the translated issue name, as the trial pass does.
+- `Orchestrator.Playbook.Run` adds `failedStepNo` and `error` when `playbookStatus` is Failed (not for a **Stop with error** step, whose answer is unchanged). `Orchestrator.CopyMapping.Run` outside a playbook is unchanged. No new objects or message types.
+- When a commit group fails, the run error (instance and `Playbook.Run`) names the member that failed, not an earlier member that was rolled back. `_run.firstFailedStepNo` is unchanged.
+- is-IS: villutexti skrefsins.
+
 ## Unreleased — #481 (orphan client credential removal)
 - Upgrade removes orphan `CREDENTIAL-*` registrations through Foundation's app-owned secret listing API, including for users without direct registry read and companies where the old credential cleanup tag is already set.
 - A separate completion tag is set only after removal. If listing fails, one generic telemetry event records the pending step for retry on the next upgrade; deletion failures still roll back the upgrade.

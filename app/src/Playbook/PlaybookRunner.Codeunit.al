@@ -56,6 +56,10 @@ codeunit 10035547 "Playbook Runner ori"
         GroupPlaybookCode: Code[20];
         GroupInitialRequestText: Text;
         GroupIterationNo: Integer;
+        RunFailedStepNo: Integer;
+        // #501: the first failed commit group of the run: the member that failed, and the members its rollback marked failed.
+        GroupCauseStepNo: Integer;
+        GroupRolledBackStepNos: List of [Integer];
         GroupCurrentIndex: Integer;
         GroupIsIterated: Boolean;
         SavedInstanceId: Guid;
@@ -758,6 +762,11 @@ codeunit 10035547 "Playbook Runner ori"
             ResponseText := GroupExec.GetGroupResponseText(Index);
             LogErrorText := '';
             OutcomeNote := '';
+            if not Ok and (Index < FailedIndex) and ((GroupCauseStepNo = 0) or (GroupCauseStepNo = FailedStepNo)) then begin
+                GroupCauseStepNo := FailedStepNo;
+                if not GroupRolledBackStepNos.Contains(MemberStep."Step No.") then
+                    GroupRolledBackStepNos.Add(MemberStep."Step No.");
+            end;
             if Ok then begin
                 StepStatus := "Playbook Inst. Status ori"::Completed;
                 ItemOutcome := 'Completed';
@@ -858,6 +867,12 @@ codeunit 10035547 "Playbook Runner ori"
     procedure IsAnyStepDispatched(): Boolean
     begin
         exit(AnyStepDispatched);
+    end;
+
+    /// <summary>#501: the step that the last run's error text names, or 0 when the run did not fail at a step.</summary>
+    procedure GetRunFailedStepNo(): Integer
+    begin
+        exit(RunFailedStepNo);
     end;
 
     /// <summary>Raised when the instance row is saved and the header stamped, before the first step.</summary>
@@ -1042,6 +1057,10 @@ codeunit 10035547 "Playbook Runner ori"
             StepNo := LogMgt.GetFirstFailedStepNo(InstanceId);
         if StepNo = 0 then
             exit('');
+        // A rolled back group member only says that another member failed; the run error names that one, with its reason.
+        if GroupRolledBackStepNos.Contains(StepNo) then
+            StepNo := GroupCauseStepNo;
+        RunFailedStepNo := StepNo;
         StepErrorText := LogMgt.GetStepErrorText(InstanceId, StepNo);
         if StepErrorText = '' then
             exit(StrSubstNo(RunFailedAtStepNoReasonErr, StepNo));

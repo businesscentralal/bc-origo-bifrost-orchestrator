@@ -209,7 +209,8 @@ codeunit 96466 "Playbook Import Chain ori"
         Assert.IsFalse(StepLog."Error Text".Contains('ZX-LEAK'), 'No copied value in the log: ' + StepLog."Error Text");
         Assert.IsFalse(StepLog."Error Text".Contains('Insert rejected'), 'Raw trigger text is not stored: ' + StepLog."Error Text");
         Assert.IsTrue(StepLog."Error Text".Contains('Trigger'), 'Classified code in the log: ' + StepLog."Error Text");
-        Assert.IsTrue(StepLog."Error Text".Contains('target field 0') or StepLog."Error Text".Contains('markreitur 0'), 'Field metadata in the log: ' + StepLog."Error Text");
+        // #501: the mapping and the target table by caption; a trigger error has no field.
+        Assert.IsTrue(StepLog."Error Text".Contains('T361') and StepLog."Error Text".Contains(Target.TableCaption()), 'Mapping and target in the log: ' + StepLog."Error Text");
         StepLog.SetRange("Step No.", 30);
         StepLog.FindFirst();
         Assert.AreEqual(StepLog.Status::Cancelled, StepLog.Status, 'Import member shown as rolled back');
