@@ -96,6 +96,7 @@ Keys keep the `Orchestrator.*` prefix — they are the published API contract an
 - **Always** return errors as a `status = Error` response with a helpful message through the Foundation argument — never let an unhandled exception reach the API.
 - **Always** declare `namespace Origo.Bifrost.Orchestrator;` at the top of every file, and give every object the `ori` suffix within 30 characters.
 - **Always** write bilingual captions and tooltips (`Comment = 'is-IS=…'`); Icelandic prose uses "Bifröst".
+- **Always** give a codeunit with automatic subscribers on Foundation's `Message Argument ori`, and every codeunit it calls, `InherentPermissions = X` and `InherentEntitlements = X` (#512). It runs for every caller, also without a permission set of this app. Never use `SkipOnMissingPermission` there: the guard would be skipped.
 - **Always** use `SetLoadFields` on record reads, and never `Format()` / `Evaluate()` on enum values.
 
 ---
