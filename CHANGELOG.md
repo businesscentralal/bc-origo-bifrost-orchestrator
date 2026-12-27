@@ -1,5 +1,8 @@
 # Changelog
 
+## Unreleased — #502 (test: event preview and locks on Job Queue Entry)
+- Codeunit 96414 `Enqueue Playbook Tests` reads its own job queue entries without waiting for locks that other sessions hold. Test code only: no change to the product, no new objects.
+
 ## Unreleased — #481 (orphan client credential removal)
 - Upgrade removes orphan `CREDENTIAL-*` registrations through Foundation's app-owned secret listing API, including for users without direct registry read and companies where the old credential cleanup tag is already set.
 - A separate completion tag is set only after removal. If listing fails, one generic telemetry event records the pending step for retry on the next upgrade; deletion failures still roll back the upgrade.
