@@ -13,6 +13,8 @@ using System.Utilities;
 codeunit 10035565 "Copy Mapping Check ori"
 {
     Access = Public;
+    InherentPermissions = X;
+    InherentEntitlements = X;
 
     var
         CopyMsgCommon: Codeunit "Copy Msg Common ori";

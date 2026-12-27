@@ -4,6 +4,9 @@ using Microsoft.Sales.Customer;
 using Origo.Bifrost;
 using Origo.Bifrost.Orchestrator;
 using System.Environment;
+using System.Reflection;
+using System.Security.AccessControl;
+using System.TestLibraries.Utilities;
 using System.Threading;
 
 /// <summary>
@@ -23,6 +26,12 @@ codeunit 96428 "Data Records Hint Tests"
         JobQueueEntryWriteHintTxt: Label 'Orchestrator.Entry.Register / Orchestrator.Entry.Schedule / Orchestrator.JobQueueEntry.Restart', Locked = true;
         ScheduledTaskWriteHintTxt: Label 'Orchestrator.Status.Restart', Locked = true;
         ReportPresetHintTxt: Label 'Orchestrator.Report.Get / Orchestrator.Report.Run / Orchestrator.Report.SaveAs', Locked = true;
+        BifrostFullRoleTok: Label 'BIFROST Full ori', Locked = true;
+        GuardCallerRoleTok: Label 'Guard Caller ori', Locked = true;
+        OrchestratorAppIdTok: Label '7da3f512-5c19-47cd-bbe4-4c2bc713f1db', Locked = true;
+        CustomerViewTok: Label 'WHERE(No.=CONST(%1))', Locked = true;
+        TableFieldTok: Label '%1/%2 ', Locked = true;
+        CodeunitTok: Label '%1 %2; ', Locked = true;
 
     local procedure AssertErrorAndHint(ResponseJson: JsonObject; ExpectedError: Text; ExpectedHint: Text)
     var
@@ -252,6 +261,260 @@ codeunit 96428 "Data Records Hint Tests"
         Assert.AreEqual('', TempArgument.GetDedicatedMessageTypeHintForWrite(Database::Customer), 'no write companion hint');
         Assert.AreEqual('', TempArgument.GetDedicatedMessageTypeHintForField(Database::Customer, 1), 'no field companion hint');
         GlobalLanguage(PreviousLanguage);
+    end;
+
+    /// <summary>A caller without any Orchestrator permission set reads an unrelated table (English).</summary>
+    [Test]
+    procedure AC512_CallerWithoutAppSetsReadsCustomer()
+    begin
+        VerifyCallerReadsCustomer(1033);
+    end;
+
+    /// <summary>A caller without any Orchestrator permission set reads an unrelated table (Icelandic).</summary>
+    [Test]
+    procedure AC512_CallerWithoutAppSetsReadsCustomer_Icelandic()
+    begin
+        VerifyCallerReadsCustomer(1039);
+    end;
+
+    local procedure VerifyCallerReadsCustomer(LanguageId: Integer)
+    var
+        Customer: Record Customer;
+        RequestJson: JsonObject;
+        ResponseJson: JsonObject;
+        ResponseText: Text;
+    begin
+        // [SCENARIO #512] The data guards run for every generic read, so they must not need a right from this app.
+        // Report Data Restriction ori is single-instance: once a session has created it, Business Central does not check the
+        // execute right again. AC512_AutomaticGuardSubscribersHaveInherentExecute does not depend on the test order.
+        // [GIVEN] A customer, and a caller who has no execute right on any Orchestrator codeunit from a permission set.
+        AssertRoleHasNoAppCodeunit(BifrostFullRoleTok);
+        AssertRoleHasNoAppCodeunit(GuardCallerRoleTok);
+        Customer.Init();
+        Customer."No." := CopyStr(Format(CreateGuid(), 0, 3), 1, MaxStrLen(Customer."No."));
+        Customer.Name := 'BIFT-512 guard caller';
+        Customer.Insert(false);
+        // [WHEN] The caller reads that customer with Data.Records.Get.
+        RequestJson.Add('tableName', 'Customer');
+        RequestJson.Add('tableView', StrSubstNo(CustomerViewTok, Customer."No."));
+        ResponseJson := DispatchAsCaller("Message Type ori"::"Data.Records.Get", RequestJson, BifrostFullRoleTok, LanguageId);
+        Customer.Delete(false);
+        // [THEN] The record is returned.
+        ResponseJson.WriteTo(ResponseText);
+        AssertStatus(ResponseJson, 'Success');
+        Assert.IsTrue(ResponseText.Contains(Customer."No."), 'The customer is returned: ' + ResponseText);
+    end;
+
+    /// <summary>The guards still refuse the closed tables and fields for that caller (English).</summary>
+    [Test]
+    procedure AC512_GuardsStillRefuseCallerWithoutAppSets()
+    begin
+        VerifyGuardsRefuseCaller(1033);
+    end;
+
+    /// <summary>The guards still refuse the closed tables and fields for that caller (Icelandic).</summary>
+    [Test]
+    procedure AC512_GuardsStillRefuseCallerWithoutAppSets_Icelandic()
+    begin
+        VerifyGuardsRefuseCaller(1039);
+    end;
+
+    local procedure VerifyGuardsRefuseCaller(LanguageId: Integer)
+    var
+        LowerPermissions: Codeunit "Library - Lower Permissions";
+        WritePolicy: Codeunit "Write Policy ori";
+        TableNo: Integer;
+        ClosedTables: List of [Integer];
+        NotRefused: Text;
+        PreviousLanguage: Integer;
+        CustomerIsClosed: Boolean;
+    begin
+        // [SCENARIO #512] The right to run a guard is not a right to the data it guards.
+        // [GIVEN] A caller without any Orchestrator permission set.
+        AssertRoleHasNoAppCodeunit(BifrostFullRoleTok);
+        AssertRoleHasNoAppCodeunit(GuardCallerRoleTok);
+        ClosedTables.AddRange(Database::"Report Request Preset ori", Database::Origo.Bifrost.Orchestrator."Copy Table Run ori", Database::Origo.Bifrost.Orchestrator."Copy Table Run Issue ori", Database::Origo.Bifrost.Orchestrator."Copy Key Map ori");
+        // [WHEN] The caller reads a closed table with Data.Records.Get. [THEN] The table is refused.
+        foreach TableNo in ClosedTables do
+            AssertReadRefused(TableNo, LanguageId);
+
+        // [WHEN] The write policy is asked as that caller.
+        PreviousLanguage := GlobalLanguage();
+        GlobalLanguage(LanguageId);
+        LowerToCaller(LowerPermissions, BifrostFullRoleTok);
+        foreach TableNo in ClosedTables do
+            if not WritePolicy.IsRecordsSetTableWriteRestricted(TableNo) then
+                NotRefused += StrSubstNo(TableFieldTok, TableNo, 0);
+        NotRefused += OpenField(WritePolicy, Database::"Scheduled Entry ori", 140);
+        NotRefused += OpenField(WritePolicy, Database::"Scheduled Entry ori", 110);
+        NotRefused += OpenField(WritePolicy, Database::"Scheduler Setup ori", 40);
+        NotRefused += OpenField(WritePolicy, Database::"Copy Table Mapping ori", 22);
+        NotRefused += OpenField(WritePolicy, Database::"Copy Value Map ori", 5);
+        CustomerIsClosed := WritePolicy.IsFieldWriteRestrictedForDataRecords(Database::Customer, 2);
+        RestorePermissions(LowerPermissions);
+        GlobalLanguage(PreviousLanguage);
+        // [THEN] Every guarded table and field is closed, and an unrelated field is not.
+        Assert.AreEqual('', NotRefused, 'Guarded tables and fields stay closed (table/field)');
+        Assert.IsFalse(CustomerIsClosed, 'An unrelated field stays open');
+    end;
+
+    /// <summary>Help.WhoAmI.Get answers for a caller without any Orchestrator permission set (English).</summary>
+    [Test]
+    procedure AC512_WhoAmIAnswersCallerWithoutAppSets()
+    begin
+        VerifyWhoAmIAnswersCaller(1033);
+    end;
+
+    /// <summary>Help.WhoAmI.Get answers for a caller without any Orchestrator permission set (Icelandic).</summary>
+    [Test]
+    procedure AC512_WhoAmIAnswersCallerWithoutAppSets_Icelandic()
+    begin
+        VerifyWhoAmIAnswersCaller(1039);
+    end;
+
+    local procedure VerifyWhoAmIAnswersCaller(LanguageId: Integer)
+    var
+        LowerPermissions: Codeunit "Library - Lower Permissions";
+        ContractMgt: Codeunit "Msg Contract Mgt ori";
+        RequestJson: JsonObject;
+        ResponseJson: JsonObject;
+        Contract: JsonObject;
+        ContractText: Text;
+        ResponseText: Text;
+    begin
+        // [SCENARIO #512] The Telegram field is added to the shared answer and help for every caller.
+        // [GIVEN] A Bifrost user without any Orchestrator permission set.
+        AssertRoleHasNoAppCodeunit(BifrostFullRoleTok);
+        AssertRoleHasNoAppCodeunit(GuardCallerRoleTok);
+        // [WHEN] The user asks who they are, and reads the contract of the type.
+        ResponseJson := DispatchAsCaller("Message Type ori"::"Help.WhoAmI.Get", RequestJson, BifrostFullRoleTok, LanguageId);
+        LowerToCaller(LowerPermissions, BifrostFullRoleTok);
+        ContractMgt.GetContract("Message Type ori"::"Help.WhoAmI.Get", Contract);
+        RestorePermissions(LowerPermissions);
+        // [THEN] Both answer, with the field this app adds.
+        AssertStatus(ResponseJson, 'Success');
+        ResponseJson.WriteTo(ResponseText);
+        Assert.IsTrue(ResponseText.Contains('"telegramChatId"'), 'The answer has the Telegram field');
+        Contract.WriteTo(ContractText);
+        Assert.IsTrue(ContractText.Contains('"telegramChatId"'), 'The help has the Telegram field');
+    end;
+
+    /// <summary>Every automatic subscriber of this app on Message Argument ori can run for any caller.</summary>
+    [Test]
+    procedure AC512_AutomaticGuardSubscribersHaveInherentExecute()
+    var
+        EventSubscription: Record "Event Subscription";
+        CodeunitMetadata: Record "CodeUnit Metadata";
+        Checked: List of [Integer];
+        Missing: Text;
+    begin
+        // [SCENARIO #512] A new guard without the two properties fails here before it blocks a caller.
+        // [GIVEN] The installed subscribers of this app on the Foundation table, without the manually bound ones.
+        EventSubscription.SetRange("Publisher Object Type", EventSubscription."Publisher Object Type"::Table);
+        EventSubscription.SetRange("Publisher Object ID", Database::"Message Argument ori");
+        EventSubscription.SetFilter("Subscriber Instance", '<>%1', '*Manual*');
+        if EventSubscription.FindSet() then
+            repeat
+                if not Checked.Contains(EventSubscription."Subscriber Codeunit ID") then
+                    if CodeunitMetadata.Get(EventSubscription."Subscriber Codeunit ID") then
+                        if CodeunitMetadata."App ID" = OrchestratorAppIdTok then begin
+                            Checked.Add(CodeunitMetadata.ID);
+                            Missing += MissingInherentExecute(CodeunitMetadata);
+                        end;
+            until EventSubscription.Next() = 0;
+        // [THEN] The known guards were found, and none of them lacks a property.
+        Assert.IsTrue(Checked.Contains(Codeunit::"WhoAmI Subscriber ori"), 'WhoAmI Subscriber ori was checked');
+        Assert.IsTrue(Checked.Contains(Codeunit::"Report Data Restriction ori"), 'Report Data Restriction ori was checked');
+        Assert.IsTrue(Checked.Contains(Codeunit::"Sched Field Restrict ori"), 'Sched Field Restrict ori was checked');
+        // The report guard calls this codeunit for every table, so it needs the same right.
+        CodeunitMetadata.Get(Codeunit::"Copy Mapping Check ori");
+        Missing += MissingInherentExecute(CodeunitMetadata);
+        Assert.AreEqual('', Missing, 'Codeunits without InherentPermissions = X and InherentEntitlements = X');
+    end;
+
+    local procedure MissingInherentExecute(CodeunitMetadata: Record "CodeUnit Metadata"): Text
+    begin
+        if CodeunitMetadata.InherentPermissions.Contains('X') and CodeunitMetadata.InherentEntitlements.Contains('X') then
+            exit('');
+        exit(StrSubstNo(CodeunitTok, CodeunitMetadata.ID, CodeunitMetadata.Name));
+    end;
+
+    local procedure OpenField(var WritePolicy: Codeunit "Write Policy ori"; TableNo: Integer; FieldNo: Integer): Text
+    begin
+        if WritePolicy.IsFieldWriteRestrictedForDataRecords(TableNo, FieldNo) then
+            exit('');
+        exit(StrSubstNo(TableFieldTok, TableNo, FieldNo));
+    end;
+
+    local procedure AssertReadRefused(TableNo: Integer; LanguageId: Integer)
+    var
+        RequestJson: JsonObject;
+        ResponseJson: JsonObject;
+        Token: JsonToken;
+    begin
+        RequestJson.Add('tableNumber', TableNo);
+        ResponseJson := DispatchAsCaller("Message Type ori"::"Data.Records.Get", RequestJson, BifrostFullRoleTok, LanguageId);
+        AssertStatus(ResponseJson, 'Error');
+        Assert.IsTrue(ResponseJson.Get('code', Token), 'code missing');
+        Assert.AreEqual('PermissionDenied', Token.AsValue().AsText(), 'refusal code');
+        Assert.IsTrue(ResponseJson.Get('error', Token), 'error missing');
+        // The refusal of the guard names Data.Records.Get. A missing platform right would give another text.
+        Assert.IsTrue(Token.AsValue().AsText().Contains('Data.Records.Get'), 'Refused by the guard: ' + Token.AsValue().AsText());
+    end;
+
+    local procedure AssertStatus(ResponseJson: JsonObject; Expected: Text)
+    var
+        Token: JsonToken;
+        ResponseText: Text;
+    begin
+        ResponseJson.WriteTo(ResponseText);
+        Assert.IsTrue(ResponseJson.Get('status', Token), 'status missing: ' + ResponseText);
+        Assert.AreEqual(Expected, Token.AsValue().AsText(), 'status: ' + ResponseText);
+    end;
+
+    local procedure DispatchAsCaller(MessageType: Enum "Message Type ori"; RequestJson: JsonObject; Role: Code[20]; LanguageId: Integer) ResponseJson: JsonObject
+    var
+        TempArgument: Record "Message Argument ori" temporary;
+        LowerPermissions: Codeunit "Library - Lower Permissions";
+        Dispatch: Codeunit "Orch Dispatch Helper ori";
+        PreviousLanguage: Integer;
+    begin
+        PreviousLanguage := GlobalLanguage();
+        GlobalLanguage(LanguageId);
+        TempArgument.Init();
+        TempArgument.Insert();
+        TempArgument.SetRequestJson(RequestJson);
+        LowerToCaller(LowerPermissions, Role);
+        Dispatch.ExecuteInLanguage(MessageType, TempArgument, LanguageId);
+        RestorePermissions(LowerPermissions);
+        ResponseJson := TempArgument.GetResponseJson();
+        GlobalLanguage(PreviousLanguage);
+    end;
+
+    local procedure LowerToCaller(var LowerPermissions: Codeunit "Library - Lower Permissions"; Role: Code[20])
+    begin
+        LowerPermissions.StartLoggingNAVPermissions();
+        LowerPermissions.SetExactPermissionSet(Role);
+        LowerPermissions.AddPermissionSet(GuardCallerRoleTok);
+        LowerPermissions.AddPermissionSet('LOGIN');
+    end;
+
+    local procedure RestorePermissions(var LowerPermissions: Codeunit "Library - Lower Permissions")
+    begin
+        LowerPermissions.StopLoggingNAVPermissions();
+        LowerPermissions.SetOutsideO365Scope();
+    end;
+
+    local procedure AssertRoleHasNoAppCodeunit(Role: Code[20])
+    var
+        ExpandedPermission: Record "Expanded Permission";
+    begin
+        ExpandedPermission.SetRange("Role ID", Role);
+        Assert.IsFalse(ExpandedPermission.IsEmpty(), 'The role exists: ' + Role);
+        ExpandedPermission.SetRange("Object Type", ExpandedPermission."Object Type"::Codeunit);
+        // Zero is the grant for all codeunits.
+        ExpandedPermission.SetFilter("Object ID", '0|10035105..10035134|10035485..10035634');
+        Assert.IsTrue(ExpandedPermission.IsEmpty(), 'The role grants no Orchestrator codeunit: ' + Role);
     end;
 
     local procedure BaseRefusal(TableNo: Integer; TableName: Text; IsWrite: Boolean; LanguageId: Integer): Text
