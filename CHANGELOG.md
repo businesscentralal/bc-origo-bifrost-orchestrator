@@ -1,5 +1,7 @@
 # Changelog
 
+## Unreleased — #502 (test: event preview and locks on Job Queue Entry)
+- Codeunit 96414 `Enqueue Playbook Tests` reads its own job queue entries without waiting for locks that other sessions hold. Test code only: no change to the product, no new objects.
 ## Unreleased — #500 (Copy Mapping preview checks the mapping once)
 - `Orchestrator.CopyMapping.Preview` (`simulate` and `trial`, with a sample or the whole mapping) checks the mapping once and then tries the rows one by one, as the run's own trial does. Before, every row checked the whole mapping again. Counts, issues and sample lines are unchanged. No new objects or message types.
 
