@@ -741,6 +741,37 @@ codeunit 96475 "Data Copy Atomic Tests ori"
         Cleanup509();
     end;
 
+    /// <summary>#509: Orchestrator.CopyMapping.Run completes for an applied payment in English and Icelandic sessions.</summary>
+    [Test]
+    procedure AC509_SupportedCallBothLanguages()
+    var
+        Mapping: Record "Copy Table Mapping ori";
+        GenLine: Record "Gen. Journal Line";
+        Response: JsonObject;
+        Token: JsonToken;
+        Languages: List of [Integer];
+        LanguageId: Integer;
+        SavedLanguage: Integer;
+        Written: Text;
+    begin
+        SavedLanguage := GlobalLanguage();
+        Languages.Add(1033);
+        Languages.Add(1039);
+        foreach LanguageId in Languages do begin
+            Setup509(Mapping, false, false, false);
+            GlobalLanguage(LanguageId);
+            Response := CopyLib.MsgDispatch("Message Type ori"::"Orchestrator.CopyMapping.Run", CopyLib.MsgConfirm(Mapping, 2));
+            GlobalLanguage(SavedLanguage);
+            CopyLib.MsgAssertSuccess(Response);
+            Response.WriteTo(Written);
+            Assert.IsTrue(Response.Get('runStatus', Token), Written);
+            Assert.AreEqual('Completed', Token.AsValue().AsText(), Written);
+            GenLine.SetRange("Journal Template Name", 'ZX509');
+            Assert.AreEqual(2, GenLine.Count(), Written);
+            Cleanup509();
+        end;
+    end;
+
     local procedure RunPayment509(Customer: Boolean; Atomic: Boolean; AmountFirst: Boolean; ConstantAmount: Boolean)
     var
         Mapping: Record "Copy Table Mapping ori";
