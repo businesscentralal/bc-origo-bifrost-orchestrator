@@ -54,6 +54,7 @@ permissionset 10035537 "BIFROST OrchMgt ori"
         codeunit "Copy Table Job Queue ori" = X,
         codeunit "Copy Table Progress Dialog ori" = X,
         codeunit "Internal Copy Table ori" = X,
+        codeunit "Copy Suppress Commit ori" = X,
         codeunit "Swap Amount Sign ori" = X,
 
         tabledata "Scheduled Entry ori" = RIMD,
