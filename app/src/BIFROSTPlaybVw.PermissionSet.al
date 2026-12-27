@@ -33,7 +33,7 @@ permissionset 10035539 "BIFROST PlaybVw ori"
 {
     Caption = 'Bifrost Playbook View', Comment = 'is-IS=Bifröst keðjuskoðun';
     Assignable = true;
-
+    IncludedPermissionSets = "BIFROST ConfInt ori";
     Permissions =
         tabledata "Playbook Transform ori" = R,
         page "Playbook Transforms ori" = X,

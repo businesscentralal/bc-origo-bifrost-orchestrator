@@ -72,6 +72,18 @@ table 10035510 "Playbook Wait ori"
         {
             Caption = 'Saved State', Comment = 'is-IS=Vistuð staða';
         }
+        field(80; "Confirmation Expires At"; DateTime)
+        {
+            Caption = 'Confirmation Expires At', Comment = 'is-IS=Staðfesting rennur út';
+        }
+        field(81; "Confirmation Title"; Text[250])
+        {
+            Caption = 'Confirmation Title', Comment = 'is-IS=Titill staðfestingar';
+        }
+        field(82; "Confirmation Text"; Text[2048])
+        {
+            Caption = 'Confirmation Text', Comment = 'is-IS=Texti staðfestingar';
+        }
     }
 
     keys
