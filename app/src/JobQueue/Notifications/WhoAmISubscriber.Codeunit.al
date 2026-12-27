@@ -9,6 +9,8 @@ using Origo.Bifrost;
 codeunit 10035585 "WhoAmI Subscriber ori"
 {
     Access = Internal;
+    InherentPermissions = X;
+    InherentEntitlements = X;
 
     [EventSubscriber(ObjectType::Table, Database::"Message Argument ori", OnAfterBuildWhoAmIResponse, '', false, false)]
     local procedure AddTelegramChatId(var ResponseJson: JsonObject; BifrostUserSetup: Record "User Setup ori")

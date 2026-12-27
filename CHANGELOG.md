@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased — #512 (data guards run for every caller)
+- A user without any Orchestrator permission set can again use generic reads and writes, and `Help.WhoAmI.Get`, when this app is installed. The calls failed with "Sorry, the current permissions prevented the action".
+- `WhoAmI Subscriber ori` (10035585), `Report Data Restriction ori` (10035590), `Sched Field Restrict ori` (10035557) and `Copy Mapping Check ori` (10035565) have `InherentPermissions = X` and `InherentEntitlements = X`. This is the right to run the check, not a right to data: the same tables and fields are still refused. No permission set changed.
+- No new product objects. Tests `AC512_*` in 96428; test permission set 96409 `Guard Caller ori`.
 ## Unreleased — #509 (copy of payment journal lines with an applied document)
 - A table mapping can write a vendor or customer payment journal line with both Amount and Applies-to Doc. No. The standard payment tolerance check committed inside the copy, which the copy refuses, so the row failed with Validation. The commit is now suppressed while a row is written; all field validation and insert triggers still run, and an atomic run still rolls back.
 - New object: codeunit 10035123 `Copy Suppress Commit ori`.
