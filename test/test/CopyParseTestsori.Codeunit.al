@@ -231,7 +231,8 @@ codeunit 96465 "Copy Parse Tests ori"
     begin
         Initialize();
         EngineSetup(Mapping, Mapping."On Error"::SkipRow);
-        TemplateCode := CreateTemplate(Database::"Test Copy Parse Target ori", FieldDecimal, '9.5');
+        // Business Central reads a decimal default with the number format of the session, so it is written in that format.
+        TemplateCode := CreateTemplate(Database::"Test Copy Parse Target ori", FieldDecimal, Format(9.5));
         Mapping."Data Template Code" := TemplateCode;
         Mapping.Modify(true);
         Commit();
@@ -261,8 +262,8 @@ codeunit 96465 "Copy Parse Tests ori"
         ConfigTemplateLine."Table ID" := TableId;
         ConfigTemplateLine."Field ID" := FieldId;
         ConfigTemplateLine."Default Value" := DefaultValue;
-        // The default is written with a decimal point, so the line states English and not the session language.
-        ConfigTemplateLine."Language ID" := 1033;
+        // As when a user stores a default: the line states the language of the session that wrote it.
+        ConfigTemplateLine."Language ID" := GlobalLanguage();
         ConfigTemplateLine.Insert(false);
         exit(ConfigTemplateHeader.Code);
     end;
