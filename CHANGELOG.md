@@ -3,6 +3,9 @@
 ## Unreleased — #500 (Copy Mapping preview checks the mapping once)
 - `Orchestrator.CopyMapping.Preview` (`simulate` and `trial`, with a sample or the whole mapping) checks the mapping once and then tries the rows one by one, as the run's own trial does. Before, every row checked the whole mapping again. Counts, issues and sample lines are unchanged. No new objects or message types.
 
+## Unreleased — #504 (expectedCount advice in Playbook Verify)
+- The next step of the `IrreversibleWithoutConfirmation` finding, in both languages, and its row in `Help.Orchestrator.Get` now advise `"expectedCount": "@preview"` with Max Count first. A fixed number is advised only when the call always affects the same number, and it is the number the type counts, not the number of messages. Severity, code and when the finding appears are unchanged. No new objects.
+
 ## Unreleased — #481 (orphan client credential removal)
 - Upgrade removes orphan `CREDENTIAL-*` registrations through Foundation's app-owned secret listing API, including for users without direct registry read and companies where the old credential cleanup tag is already set.
 - A separate completion tag is set only after removal. If listing fails, one generic telemetry event records the pending step for retry on the next upgrade; deletion failures still roll back the upgrade.
