@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased — #512 (data guards run for every caller)
+- A user without any Orchestrator permission set can again use generic reads and writes, and `Help.WhoAmI.Get`, when this app is installed. The calls failed with "Sorry, the current permissions prevented the action".
+- `WhoAmI Subscriber ori` (10035585), `Report Data Restriction ori` (10035590), `Sched Field Restrict ori` (10035557) and `Copy Mapping Check ori` (10035565) have `InherentPermissions = X` and `InherentEntitlements = X`. This is the right to run the check, not a right to data: the same tables and fields are still refused. No permission set changed.
+- No new product objects. Tests `AC512_*` in 96428; test permission set 96409 `Guard Caller ori`.
 ## Unreleased — #510 (tests in Icelandic sessions)
 - The tests of 17 codeunits check the Icelandic text in an `is-IS` session and the English text otherwise. The template test in 96465 writes its default value in the number format of the session. Test code only; no new objects.
 ## Unreleased — #504 (expectedCount advice in Playbook Verify)
