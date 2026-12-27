@@ -34,6 +34,7 @@ codeunit 96476 "Data Copy Tests ori"
     var
         Assert: Codeunit "Library Assert";
         PlaybookLib: Codeunit "Playbook Test Library ori";
+        Checks500: Integer;
         ForeignEntryNo: Integer;
         BoundaryEntryNo: Integer;
         MeasureRunNumber: Integer;
@@ -5049,5 +5050,165 @@ codeunit 96476 "Data Copy Tests ori"
         if Series.Get(Series405Tok) then
             Series.Delete();
         Commit();
+    end;
+
+    // ---- #500: the preview checks the mapping once, not once for each row ----
+
+    [EventSubscriber(ObjectType::Codeunit, Codeunit::"Internal Copy Table ori", OnValidateStart, '', false, false)]
+    local procedure CountMappingCheck500(MappingId: Guid)
+    begin
+        Checks500 += 1;
+    end;
+
+    internal procedure TakeChecks500() Result: Integer
+    begin
+        Result := Checks500;
+        Checks500 := 0;
+    end;
+
+    /// <summary>#500 AC1/AC2: 10 and 50 rows, sampled and whole, simulate and trial, direct and by message: one check each.</summary>
+    [Test]
+    procedure AC500_AC1_AC2_OneCheckPerPreview()
+    var
+        Mapping: Record "Copy Table Mapping ori";
+        TempIssues: Record Origo.Bifrost.Orchestrator."Copy Table Run Issue ori" temporary;
+        Bound: Codeunit "Data Copy Tests ori";
+        Engine: Codeunit "Internal Copy Table ori";
+        Response: JsonObject;
+        Level: Text;
+        Levels: List of [Text];
+        Rows: List of [Integer];
+        RowCount: Integer;
+        Sample: Integer;
+        Samples: List of [Integer];
+        WouldInsert: Integer;
+        WouldModify: Integer;
+        WouldSkip: Integer;
+        Sample500Tok: Label '%1 sample %2 rows %3', Locked = true;
+        Message500Tok: Label 'Message %1 rows %2', Locked = true;
+    begin
+        Rows.Add(10);
+        Rows.Add(50);
+        Samples.Add(200);
+        Samples.Add(0);
+        Levels.Add('simulate');
+        Levels.Add('trial');
+        foreach RowCount in Rows do begin
+            MsgSetup(Mapping, RowCount);
+            Mapping."Batch Size" := 7;
+            Mapping.Modify(true);
+            Commit();
+            BindSubscription(Bound);
+            foreach Level in Levels do begin
+                foreach Sample in Samples do begin
+                    Engine.SetPreviewSample(Sample);
+                    Engine.Preview(Mapping.ID, Level = 'trial', false, WouldInsert, WouldModify, WouldSkip, TempIssues);
+                    Assert.AreEqual(1, Bound.TakeChecks500(), StrSubstNo(Sample500Tok, Level, Sample, RowCount));
+                    Assert.AreEqual(RowCount, WouldInsert, 'Every row is planned ' + Level);
+                end;
+                Response := MsgDispatch("Message Type ori"::"Orchestrator.CopyMapping.Preview", MsgRequest(Mapping.Code, Level));
+                MsgAssertSuccess(Response);
+                Assert.AreEqual(1, Bound.TakeChecks500(), StrSubstNo(Message500Tok, Level, RowCount));
+            end;
+            UnbindSubscription(Bound);
+        end;
+        Engine.SetPreviewSample(0);
+        MsgCleanup();
+    end;
+
+    /// <summary>#500 AC3: the first, a middle and the last row of a sample fail; counts, issues, sample limit and order hold, nothing is written.</summary>
+    [Test]
+    procedure AC500_AC3_FailingRowsInSample()
+    var
+        Mapping: Record "Copy Table Mapping ori";
+        Target: Record "Copy Marker Target ori";
+        TempIssues: Record Origo.Bifrost.Orchestrator."Copy Table Run Issue ori" temporary;
+        Engine: Codeunit "Internal Copy Table ori";
+        Failing: List of [Integer];
+        Number: Integer;
+        Pass: Integer;
+        WouldInsert: Integer;
+        WouldModify: Integer;
+        WouldSkip: Integer;
+    begin
+        NativeSetup(Mapping, 10);
+        Mapping."Conflict Mode" := Mapping."Conflict Mode"::InsertOnly;
+        Mapping."Batch Size" := 4;
+        Mapping.Modify(true);
+        Failing.Add(1);
+        Failing.Add(5);
+        Failing.Add(10);
+        foreach Number in Failing do begin
+            Target.Init();
+            Target."No." := Number;
+            Target.Value := 'Existing';
+            Target.Insert(false);
+        end;
+        Commit();
+        for Pass := 1 to 2 do begin
+            // Whole mapping: every row is evaluated although three of them fail.
+            Engine.SetPreviewSample(0);
+            Engine.Preview(Mapping.ID, Pass = 2, false, WouldInsert, WouldModify, WouldSkip, TempIssues);
+            Assert.AreEqual(7, WouldInsert, 'Rows that pass');
+            Assert.AreEqual(0, WouldModify + WouldSkip, 'No other counts');
+            Assert.AreEqual(1, TempIssues.Count(), 'One issue line');
+            TempIssues.FindFirst();
+            Assert.AreEqual(TempIssues.Code::DuplicateKey, TempIssues.Code, 'Issue code');
+            Assert.AreEqual(3, TempIssues.Count, 'Every failed row is counted');
+            // The sample limit counts failed rows too; which rows it holds follows the SystemId order.
+            Engine.SetPreviewSample(5);
+            Engine.Preview(Mapping.ID, Pass = 2, false, WouldInsert, WouldModify, WouldSkip, TempIssues);
+            if TempIssues.FindFirst() then
+                Assert.AreEqual(5, WouldInsert + TempIssues.Count, 'Sample limit')
+            else
+                Assert.AreEqual(5, WouldInsert, 'Sample limit');
+        end;
+        Engine.SetPreviewSample(0);
+        Assert.AreEqual(3, Target.Count(), 'Preview wrote nothing');
+        Target.Get(1);
+        Assert.AreEqual('Existing', Target.Value, 'Existing row unchanged');
+        NativeCleanup();
+    end;
+
+    /// <summary>#500 AC1/AC3: a router preview checks once, reports the unmatched line and writes nothing.</summary>
+    [Test]
+    procedure AC500_AC3_RouterPreview()
+    var
+        Router: Record "Copy Table Mapping ori";
+        Known: Record "Copy Table Mapping ori";
+        Unknown: Record "Copy Table Mapping ori";
+        TempIssues: Record Origo.Bifrost.Orchestrator."Copy Table Run Issue ori" temporary;
+        Bound: Codeunit "Data Copy Tests ori";
+        Engine: Codeunit "Internal Copy Table ori";
+        EmptyId: Guid;
+        EntryNo: Integer;
+        Pass: Integer;
+        WouldInsert: Integer;
+        WouldModify: Integer;
+        WouldSkip: Integer;
+        Before: Text;
+    begin
+        Route410Setup(Router, Known, Unknown, EntryNo);
+        AddRoute410(Router, 1, Known.ID, EmptyId);
+        AddCondition410(Router, 1, 1, "Copy Route Rule Type ori"::FieldValue, 4, "Copy Route Operator ori"::Equals, 'K', 0, 0);
+        Before := TargetSnapshot410();
+        Commit();
+        for Pass := 1 to 2 do begin
+            Engine.SetDataExchEntry(EntryNo);
+            BindSubscription(Bound);
+            Engine.Preview(Router.ID, Pass = 2, false, WouldInsert, WouldModify, WouldSkip, TempIssues);
+            Assert.AreEqual(1, Bound.TakeChecks500(), 'One check for a router preview');
+            UnbindSubscription(Bound);
+            Assert.AreEqual(1, WouldModify, 'The known line is planned');
+            Assert.AreEqual(0, WouldInsert, 'The unmatched line is not planned');
+            Assert.AreEqual(1, TempIssues.Count(), 'One issue line');
+            TempIssues.FindFirst();
+            Assert.AreEqual(TempIssues.Code::RouteUnmatched, TempIssues.Code, 'Issue code');
+            Assert.AreEqual(1, TempIssues.Count, 'One failed line');
+            Assert.AreEqual('2', TempIssues."Sample Lines", 'Sample names line 2');
+        end;
+        Engine.SetDataExchEntry(0);
+        Assert.AreEqual(Before, TargetSnapshot410(), 'Preview writes nothing');
+        ExchCleanup();
     end;
 }
