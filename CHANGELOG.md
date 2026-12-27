@@ -1,5 +1,7 @@
 # Changelog
 
+## Unreleased — #504 (expectedCount advice in Playbook Verify)
+- The next step of the `IrreversibleWithoutConfirmation` finding, in both languages, and its row in `Help.Orchestrator.Get` now advise `"expectedCount": "@preview"` with Max Count first. A fixed number is advised only when the call always affects the same number, and it is the number the type counts, not the number of messages. Severity, code and when the finding appears are unchanged. No new objects.
 ## Unreleased — #498 (Copy Table: a lock is not a policy refusal)
 - A deadlock or lock timeout during a Copy Table run is reported as the new issue code `RecordLocked` (28), never as `Policy`. It is recognised by the platform codes `NDBCS:Deadlock` and `NDBCS:LockTimeout`, recorded with two sessions on Business Central 29.
 - `Orchestrator.CopyMapping.Run`, `.Enqueue` and `.Preview` answer `Retryable` with the next step to send the same call again when nothing was written.
