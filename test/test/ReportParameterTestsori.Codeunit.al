@@ -48,7 +48,7 @@ codeunit 96431 "Report Parameter Tests ori"
         Parameters.Add('SampleText" or @name="SampleFlag', 'malicious');
         Request := RequestWithBase(Parameters);
         asserterror Resolver.Resolve(96455, Request);
-        Assert.ExpectedError('Unknown request page parameter SampleText" or @name="SampleFlag on report 96455.');
+        Assert.ExpectedError(SessionText('Unknown request page parameter SampleText" or @name="SampleFlag on report 96455.', 'Óþekkt færibreyta beiðnisíðu SampleText" or @name="SampleFlag í skýrslu 96455.'));
     end;
 
     /// <summary>A report without a registered template asks for explicit XML.</summary>
@@ -61,7 +61,7 @@ codeunit 96431 "Report Parameter Tests ori"
         Parameters.Add('SampleText', 'test');
         Request.Add('parameters', Parameters);
         asserterror Resolver.Resolve(96455, Request);
-        Assert.ExpectedError('Provide requestPageXml.');
+        Assert.ExpectedError(SessionText('Provide requestPageXml.', 'Gefðu upp requestPageXml.'));
     end;
 
     /// <summary>Caller XML must belong to the requested report.</summary>
@@ -73,7 +73,7 @@ codeunit 96431 "Report Parameter Tests ori"
     begin
         Request := RequestWithBase(Parameters);
         asserterror Resolver.Resolve(1316, Request);
-        Assert.ExpectedError('ReportParameters for report 1316');
+        Assert.ExpectedError(SessionText('ReportParameters for report 1316', 'ReportParameters fyrir skýrslu 1316'));
     end;
 
     /// <summary>Malformed XML is rejected before executing a report.</summary>
@@ -86,7 +86,7 @@ codeunit 96431 "Report Parameter Tests ori"
         Request.Add('parameters', Parameters);
         Request.Add('requestPageXml', '<not-closed');
         asserterror Resolver.Resolve(96455, Request);
-        Assert.ExpectedError('ReportParameters for report 96455');
+        Assert.ExpectedError(SessionText('ReportParameters for report 96455', 'ReportParameters fyrir skýrslu 96455'));
     end;
 
     /// <summary>Duplicate option names are ambiguous and rejected.</summary>
@@ -100,7 +100,7 @@ codeunit 96431 "Report Parameter Tests ori"
         Request.Add('parameters', Parameters);
         Request.Add('requestPageXml', '<ReportParameters id="96455"><Options><Field name="x">1</Field><Field name="x">2</Field></Options></ReportParameters>');
         asserterror Resolver.Resolve(96455, Request);
-        Assert.ExpectedError('unique option names');
+        Assert.ExpectedError(SessionText('unique option names', 'einkvæmum heitum valkosta'));
     end;
 
     /// <summary>Arrays are not parameter maps.</summary>
@@ -112,7 +112,7 @@ codeunit 96431 "Report Parameter Tests ori"
     begin
         Request.Add('parameters', Values);
         asserterror Resolver.Resolve(96455, Request);
-        Assert.ExpectedError('parameters must be an object.');
+        Assert.ExpectedError(SessionText('parameters must be an object.', 'parameters verður að vera hlutur.'));
     end;
 
     /// <summary>Null option values cannot erase a request control silently.</summary>
@@ -127,7 +127,7 @@ codeunit 96431 "Report Parameter Tests ori"
         Parameters.Add('SampleText', NullValue);
         Request := RequestWithBase(Parameters);
         asserterror Resolver.Resolve(96455, Request);
-        Assert.ExpectedError('non-null scalar');
+        Assert.ExpectedError(SessionText('non-null scalar', 'einfalt gildi sem er ekki null'));
     end;
 
     /// <summary>Nested maps cannot be serialized into arbitrary request options.</summary>
@@ -141,7 +141,7 @@ codeunit 96431 "Report Parameter Tests ori"
         Parameters.Add('SampleText', Nested);
         Request := RequestWithBase(Parameters);
         asserterror Resolver.Resolve(96455, Request);
-        Assert.ExpectedError('non-null scalar');
+        Assert.ExpectedError(SessionText('non-null scalar', 'einfalt gildi sem er ekki null'));
     end;
 
     /// <summary>Every supported Statement alias maps to an actual platform control and invariant value.</summary>
@@ -181,7 +181,7 @@ codeunit 96431 "Report Parameter Tests ori"
         Parameters.Add('IncludeAgingBand', false);
         Request.Add('parameters', Parameters);
         asserterror Resolver.Resolve(1316, Request);
-        Assert.ExpectedError('specified more than once');
+        Assert.ExpectedError(SessionText('specified more than once', 'tilgreindur oftar en einu sinni'));
     end;
 
     /// <summary>The platform capture uses globals rather than the request-page control identifiers.</summary>
@@ -215,7 +215,7 @@ codeunit 96431 "Report Parameter Tests ori"
         Parameters.Add('PrintEntriesNotDue', true);
         Request.Add('parameters', Parameters);
         asserterror Resolver.Resolve(1316, Request);
-        Assert.ExpectedError('Unknown request page parameter PrintEntriesNotDue on report 1316.');
+        Assert.ExpectedError(SessionText('Unknown request page parameter PrintEntriesNotDue on report 1316.', 'Óþekkt færibreyta beiðnisíðu PrintEntriesNotDue í skýrslu 1316.'));
     end;
 
     /// <summary>Choice captions are fixed contract names; unknown values are rejected.</summary>
@@ -228,7 +228,7 @@ codeunit 96431 "Report Parameter Tests ori"
         Parameters.Add('DateChoice', 'not-a-date-choice');
         Request.Add('parameters', Parameters);
         asserterror Resolver.Resolve(1316, Request);
-        Assert.ExpectedError('DateChoice must be one of: Due Date, Posting Date.');
+        Assert.ExpectedError(SessionText('DateChoice must be one of: Due Date, Posting Date.', 'DateChoice verður að vera eitt af: Due Date, Posting Date.'));
     end;
 
     /// <summary>Explicit XML takes precedence over built-in templates and cannot gain missing fields.</summary>
@@ -242,7 +242,7 @@ codeunit 96431 "Report Parameter Tests ori"
         Request.Add('parameters', Parameters);
         Request.Add('requestPageXml', '<ReportParameters id="1316"><Options><Field name="StartDate">2026-01-01</Field></Options></ReportParameters>');
         asserterror Resolver.Resolve(1316, Request);
-        Assert.ExpectedError('Unknown request page parameter PrintAging on report 1316.');
+        Assert.ExpectedError(SessionText('Unknown request page parameter PrintAging on report 1316.', 'Óþekkt færibreyta beiðnisíðu PrintAging í skýrslu 1316.'));
     end;
 
     /// <summary>A subscriber supplies a deterministic template, and real SaveAs sees its overlaid values.</summary>
@@ -421,5 +421,16 @@ codeunit 96431 "Report Parameter Tests ori"
         TempArgument.CalcFields("Response Content");
         TempArgument."Response Content".CreateInStream(Content);
         XmlDocument.ReadFrom(Content, Result);
+    end;
+
+    /// <summary>Returns the text a check expects in the language of the test session.</summary>
+    /// <param name="EnglishText">The text shown in an English session.</param>
+    /// <param name="IcelandicText">The text shown in an Icelandic (1039) session.</param>
+    /// <returns>The Icelandic text in an Icelandic session, otherwise the English text.</returns>
+    local procedure SessionText(EnglishText: Text; IcelandicText: Text): Text
+    begin
+        if GlobalLanguage() = 1039 then
+            exit(IcelandicText);
+        exit(EnglishText);
     end;
 }

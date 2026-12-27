@@ -260,7 +260,7 @@ codeunit 96437 "Playbook Gate Tests"
 
         asserterror Playbook.CreateOrchestratorEntry(TemplateCodeTok, "Notif. Type ori"::None, '', '', false, "Retry Policy ori"::Always, true, EntryPkId);
 
-        Assert.ExpectedError('was not started');
+        Assert.ExpectedError(SessionText('was not started', 'var ekki ræst'));
         Assert.ExpectedError('CheckWithoutSuccessCondition');
         CleanupAll();
     end;
@@ -277,7 +277,7 @@ codeunit 96437 "Playbook Gate Tests"
         Playbook.Get(PlaybookCodeTok);
 
         asserterror Playbook.CreateOrchestratorEntry(TemplateCodeTok, "Notif. Type ori"::None, '', '', false, "Retry Policy ori"::Always, false, EntryPkId);
-        Assert.ExpectedError('was not started');
+        Assert.ExpectedError(SessionText('was not started', 'var ekki ræst'));
         Assert.ExpectedError('ActionWithoutSuccessCondition');
 
         // The old signature keeps accepting warnings, so existing callers are not refused for them
@@ -567,5 +567,16 @@ codeunit 96437 "Playbook Gate Tests"
     begin
         if Source.Get(PropertyName, Token) then
             exit(Token.AsValue().AsInteger());
+    end;
+
+    /// <summary>Returns the text a check expects in the language of the test session.</summary>
+    /// <param name="EnglishText">The text shown in an English session.</param>
+    /// <param name="IcelandicText">The text shown in an Icelandic (1039) session.</param>
+    /// <returns>The Icelandic text in an Icelandic session, otherwise the English text.</returns>
+    local procedure SessionText(EnglishText: Text; IcelandicText: Text): Text
+    begin
+        if GlobalLanguage() = 1039 then
+            exit(IcelandicText);
+        exit(EnglishText);
     end;
 }
