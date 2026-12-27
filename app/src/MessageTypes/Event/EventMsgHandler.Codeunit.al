@@ -62,6 +62,7 @@ codeunit 10035111 "Event Msg Handler ori"
         NotChoiceErr: Label 'The value %1 of %2 is not allowed. Allowed: %3.', Comment = '%1 = value, %2 = property, %3 = allowed values|is-IS=Gildið %1 í %2 er ekki leyft. Leyfð gildi: %3.';
         NotObjectErr: Label 'The property %1 must be a JSON object.', Comment = '%1 = name|is-IS=Eiginleikinn %1 þarf að vera JSON-hlutur.';
         NotListErr: Label 'The property %1 must be a JSON list of objects.', Comment = '%1 = name|is-IS=Eiginleikinn %1 þarf að vera JSON-listi af hlutum.';
+        NotFieldListErr: Label 'The property %1 must be a JSON list of field numbers.', Comment = '%1 = name|is-IS=Eiginleikinn %1 þarf að vera JSON-listi af svæðanúmerum.';
         NoSettingsErr: Label 'The event of line %1 has no settings.', Comment = '%1 = code|is-IS=Atburður línu %1 hefur engar stillingar.';
         ChoosePlaybookErr: Label 'Line %1 has no playbook, so there is no request to show.', Comment = '%1 = code|is-IS=Lína %1 hefur enga keðju svo ekkert kall er til að sýna.';
         ChoosePlaybookNextLbl: Label 'Send an existing playbook in data.playbookCode with Orchestrator.EventSetup.Set.', Comment = 'is-IS=Sendu keðju sem er til í data.playbookCode með Orchestrator.EventSetup.Set.';
@@ -746,14 +747,14 @@ codeunit 10035111 "Event Msg Handler ori"
         if not Settings.Get('fields', Fields) then
             exit;
         if not Fields.IsArray() then
-            Refuse(Argument, "Bifrost Error Code ori"::InvalidParameterFormat, StrSubstNo(NotListErr, 'fields'), SettingsTok + 'fields', Format(Fields), FieldListExpectedLbl);
+            Refuse(Argument, "Bifrost Error Code ori"::InvalidParameterFormat, StrSubstNo(NotFieldListErr, 'fields'), SettingsTok + 'fields', Format(Fields), FieldListExpectedLbl);
         RecordField.SetRange("Event Code", Line.Code);
         RecordField.DeleteAll(true);
         foreach FieldToken in Fields.AsArray() do begin
             RecordField.Init();
             RecordField."Event Code" := Line.Code;
             if not TryReadInteger(FieldToken, FieldNo) then
-                Refuse(Argument, "Bifrost Error Code ori"::InvalidParameterFormat, StrSubstNo(NotListErr, 'fields'), SettingsTok + 'fields', Format(FieldToken), FieldListExpectedLbl);
+                Refuse(Argument, "Bifrost Error Code ori"::InvalidParameterFormat, StrSubstNo(NotFieldListErr, 'fields'), SettingsTok + 'fields', Format(FieldToken), FieldListExpectedLbl);
             RecordField.Validate("Field No.", FieldNo);
             RecordField.Insert(true);
         end;

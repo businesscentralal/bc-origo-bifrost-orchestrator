@@ -5955,6 +5955,12 @@
           <note from="Developer" annotates="general" priority="2">%1 = code|is-IS=Ekki er enn hægt að virkja línu %1. Lagaðu vandamálið fyrst með Orchestrator.EventSetup.Set.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit Event Msg Handler ori - NamedType NotEnableNextLbl</note>
         </trans-unit>
+        <trans-unit id="Codeunit 934347891 - NamedType 4226231956" size-unit="char" translate="yes" xml:space="preserve">
+          <source>The property %1 must be a JSON list of field numbers.</source>
+          <target>Eiginleikinn %1 þarf að vera JSON-listi af svæðanúmerum.</target>
+          <note from="Developer" annotates="general" priority="2">%1 = name|is-IS=Eiginleikinn %1 þarf að vera JSON-listi af svæðanúmerum.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Event Msg Handler ori - NamedType NotFieldListErr</note>
+        </trans-unit>
         <trans-unit id="Codeunit 934347891 - NamedType 3373200382" size-unit="char" translate="yes" xml:space="preserve">
           <source>The property %1 must be a JSON list of objects.</source>
           <target>Eiginleikinn %1 þarf að vera JSON-listi af hlutum.</target>

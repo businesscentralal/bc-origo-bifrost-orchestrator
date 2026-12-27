@@ -5306,8 +5306,8 @@ codeunit 96414 "Enqueue Playbook Tests" implements "Bifrost Event ori", "Bifrost
             Refused507('"event":"RecordInserted","settings":{"tableNo":0}', 'data.settings.tableNo', 'Type');
             Refused507('"event":"RecordInserted","settings":{"tableNo":"x"}', 'data.settings.tableNo', 'Type');
             Refused507('"event":"RecordInserted","settings":{"tableNo":18,"startsToMatch":"yes"}', 'data.settings.startsToMatch', 'Type');
-            Refused507('"event":"RecordInserted","settings":{"tableNo":18,"fields":"x"}', 'data.settings.fields', 'Type');
-            Refused507('"event":"RecordInserted","settings":{"tableNo":18,"fields":["x"]}', 'data.settings.fields', 'Type');
+            Refused507('"event":"RecordInserted","settings":{"tableNo":18,"fields":"x"}', 'data.settings.fields', 'FieldList');
+            Refused507('"event":"RecordInserted","settings":{"tableNo":18,"fields":["x"]}', 'data.settings.fields', 'FieldList');
             Refused507('"event":"Webhook Received","settings":{"source":{}}', 'data.settings.source', 'Type');
         end;
         GlobalLanguage(SessionLanguage);
@@ -5360,6 +5360,8 @@ codeunit 96414 "Enqueue Playbook Tests" implements "Bifrost Event ori", "Bifrost
         case Kind of
             'Type':
                 exit(Icelandic ? 'þarf að vera' : 'must be');
+            'FieldList':
+                exit(Icelandic ? 'þarf að vera JSON-listi af svæðanúmerum.' : 'must be a JSON list of field numbers.');
             'Choice':
                 exit(Icelandic ? 'er ekki leyft. Leyfð gildi: ' : 'is not allowed. Allowed: ');
             'Key':
@@ -5387,6 +5389,7 @@ codeunit 96414 "Enqueue Playbook Tests" implements "Bifrost Event ori", "Bifrost
         Received507('"event":"SalesShipmentPosted","description":{}', 'data.description', 'InvalidParameterFormat', '{}');
         Received507('"event":"SalesShipmentPosted","sendParametersOnly":[1]', 'data.sendParametersOnly', 'InvalidParameterFormat', '[1]');
         Received507('"event":"SalesShipmentPosted","settings":[1]', 'data.settings', 'InvalidParameterFormat', '[1]');
+        Received507('"event":"RecordInserted","settings":{"tableNo":18,"fields":[{}]}', 'data.settings.fields', 'InvalidParameterFormat', '{}');
         Received507('"event":"SalesShipmentPosted","parameters":{}', 'data.parameters', 'InvalidParameterFormat', '{}');
     end;
 
