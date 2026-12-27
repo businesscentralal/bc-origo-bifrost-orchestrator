@@ -201,6 +201,8 @@ codeunit 10035624 "Internal Copy Table ori" implements "Copy Table Data Transfer
         EmptyId: Guid;
         Code: Enum "Copy Issue Code ori";
     begin
+        // This codeunit is single instance: a new run must not start at the checkpoint of an earlier resume.
+        Clear(WorkCheckpoint);
         PurgeStaleKeyMapRows(WorkMapping);
         CopyRun.LockTable();
         CopyRun.SetRange("Mapping ID", WorkMapping.ID);
@@ -314,8 +316,11 @@ codeunit 10035624 "Internal Copy Table ori" implements "Copy Table Data Transfer
                 TryRows.Add(RowId);
             Runner.Prepare(Mapping, CopyRun.ID, CopyRun.Version, TryRows, Mode);
             ClearLastError();
-            if Runner.Run() then
+            if Runner.Run() then begin
+                if Mode = 'run' then
+                    Runner.GetWorkResult(Inserted, Modified, Skipped, Code, TargetNo, SourceNo);
                 exit(true);
+            end;
             RuntimeCode := GetLastErrorCode();
             Runner.GetWorkResult(Inserted, Modified, Skipped, Code, TargetNo, SourceNo);
             Code := Classify(RuntimeCode, Code);

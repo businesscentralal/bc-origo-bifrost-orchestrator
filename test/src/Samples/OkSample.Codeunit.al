@@ -24,6 +24,8 @@ codeunit 96410 "Ok Sample"
         HookSeconds: Integer;
         HolderSession: Integer;
         CopiedEntries: Integer;
+        OwnerChecks: Integer;
+        DefaultTimeout: Boolean;
         LockTok: Label 'LOCK498|', Locked = true;
         HeldTok: Label 'X498-HELD', Locked = true;
 
@@ -151,6 +153,27 @@ codeunit 96410 "Ok Sample"
             exit;
         StartHolder(BatchHook, HookAction, HookSeconds);
         HookAction := '';
+    end;
+
+    /// <summary>The owner check opens every engine scope, and the lock timeout does not carry over from the caller: 1 second instead of 10.</summary>
+    [EventSubscriber(ObjectType::Codeunit, Codeunit::"Copy Mapping Check ori", 'OnBeforeGetCallerUserSecurityId', '', false, false)]
+    local procedure ShortenLockTimeout()
+    begin
+        if not DefaultTimeout then
+            Database.LockTimeoutDuration(1);
+        OwnerChecks += 1;
+    end;
+
+    /// <summary>Keeps the 10 seconds of the platform, so a deadlock is found before the timeout.</summary>
+    internal procedure UseDefaultTimeout()
+    begin
+        DefaultTimeout := true;
+    end;
+
+    /// <summary>Engine scopes and entry checks so far; a scope that is tried again counts again.</summary>
+    internal procedure GetOwnerChecks(): Integer
+    begin
+        exit(OwnerChecks);
     end;
 
     [EventSubscriber(ObjectType::Codeunit, Codeunit::"Internal Copy Table ori", 'OnBeforeCopyEntry', '', false, false)]

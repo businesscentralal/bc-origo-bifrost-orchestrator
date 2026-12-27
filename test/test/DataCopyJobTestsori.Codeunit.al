@@ -144,12 +144,10 @@ codeunit 96408 "Data Copy Job Tests ori"
         JobEntry: Record "Job Queue Entry";
         Holder: Codeunit "Ok Sample";
         OldLanguage: Integer;
-        OldTimeout: Integer;
     begin
         CopyLib.MsgSetup(Mapping, 2);
         OldLanguage := GlobalLanguage();
-        OldTimeout := Database.LockTimeoutDuration();
-        Database.LockTimeoutDuration(1);
+        BindSubscription(Holder);
         Holder.StartHolder(Mapping, 'MAPPING', 60);
         GlobalLanguage(1033);
         AssertRetryable("Message Type ori"::"Orchestrator.CopyMapping.Run", Mapping, 'Send the same call again after a moment.');
@@ -159,8 +157,8 @@ codeunit 96408 "Data Copy Job Tests ori"
         AssertRetryable("Message Type ori"::"Orchestrator.CopyMapping.Run", Mapping, 'Sendu sama kall aftur eftir smástund.');
         AssertRetryable("Message Type ori"::"Orchestrator.CopyMapping.Enqueue", Mapping, 'Sendu sama kall aftur eftir smástund.');
         GlobalLanguage(OldLanguage);
+        UnbindSubscription(Holder);
         Holder.StopHolder(Mapping.ID);
-        Database.LockTimeoutDuration(OldTimeout);
 
         CopyRun.SetRange("Mapping ID", Mapping.ID);
         Assert.IsTrue(CopyRun.IsEmpty(), 'No run row');
@@ -181,19 +179,22 @@ codeunit 96408 "Data Copy Job Tests ori"
         Target: Record "Copy Marker Target ori";
         Issue: Record Origo.Bifrost.Orchestrator."Copy Table Run Issue ori";
         Holder: Codeunit "Ok Sample";
+        Undisturbed: Codeunit "Ok Sample";
         Engine: Codeunit "Internal Copy Table ori";
         EmptyId: Guid;
-        OldTimeout: Integer;
     begin
+        // [GIVEN] The number of scopes of the same run without a lock.
         SetupBatches(Mapping, 3);
-        OldTimeout := Database.LockTimeoutDuration();
-        Database.LockTimeoutDuration(1);
-        Holder.HookFirstBatch(Mapping, 'MAPPING', 3);
+        BindSubscription(Undisturbed);
+        Engine.Execute(Mapping.ID, EmptyId, false, CopyRun);
+        UnbindSubscription(Undisturbed);
+        SetupBatches(Mapping, 3);
+        Holder.HookFirstBatch(Mapping, 'MAPPING', 4);
         BindSubscription(Holder);
         Engine.Execute(Mapping.ID, EmptyId, false, CopyRun);
         UnbindSubscription(Holder);
-        Database.LockTimeoutDuration(OldTimeout);
         Assert.AreEqual(CopyRun.Status::Completed, CopyRun.Status, 'The run completes');
+        Assert.IsTrue(Holder.GetOwnerChecks() > Undisturbed.GetOwnerChecks(), 'The locked batch was tried again');
         Assert.AreEqual(3, CopyRun.Inserted, 'Every row once');
         Assert.AreEqual(3, CopyRun.Batches, 'Every batch once');
         Assert.AreEqual(0, CopyRun.Failed, 'No failed row');
@@ -216,12 +217,9 @@ codeunit 96408 "Data Copy Job Tests ori"
         RunsText: Text;
         RunId: Text;
         OldLanguage: Integer;
-        OldTimeout: Integer;
     begin
         SetupBatches(Mapping, 3);
         OldLanguage := GlobalLanguage();
-        OldTimeout := Database.LockTimeoutDuration();
-        Database.LockTimeoutDuration(1);
         Holder.HookFirstBatch(Mapping, 'MAPPING', 90);
         BindSubscription(Holder);
         Body := CopyLib.MsgConfirm(Mapping, 3);
@@ -230,7 +228,6 @@ codeunit 96408 "Data Copy Job Tests ori"
         Response := CopyLib.MsgDispatch("Message Type ori"::"Orchestrator.CopyMapping.Run", Body);
         UnbindSubscription(Holder);
         Holder.StopHolder(Mapping.ID);
-        Database.LockTimeoutDuration(OldTimeout);
 
         CopyLib.MsgAssertSuccess(Response);
         RunId := CopyLib.MsgGetText(Response, 'runId');
@@ -255,6 +252,11 @@ codeunit 96408 "Data Copy Job Tests ori"
         Assert.IsFalse(Response.Contains('nextStep'), 'No next step after a completed run');
         Assert.AreEqual(3, CopyLib.MsgGetCount(Response, 'inserted'), 'Every row once');
         Assert.AreEqual(3, Target.Count(), 'Three target rows');
+
+        // [THEN] The next new run in this session starts at the first row, not at the checkpoint of the resume.
+        Body := CopyLib.MsgConfirm(Mapping, 3);
+        Response := CopyLib.MsgDispatch("Message Type ori"::"Orchestrator.CopyMapping.Run", Body);
+        Assert.AreEqual(3, CopyLib.MsgGetCount(Response, 'inserted') + CopyLib.MsgGetCount(Response, 'modified') + CopyLib.MsgGetCount(Response, 'skipped'), 'A new run reads every row');
         CopyLib.MsgCleanup();
     end;
 
@@ -267,20 +269,16 @@ codeunit 96408 "Data Copy Job Tests ori"
         TempJob: Record "Job Queue Entry" temporary;
         Holder: Codeunit "Ok Sample";
         Engine: Codeunit "Internal Copy Table ori";
-        OldTimeout: Integer;
     begin
         SetupBatches(Mapping, 2);
         TempJob."Record ID to Process" := Mapping.RecordId();
         TempJob."Parameter String" := CopyStr('ORI-VERSION=' + Format(Mapping.Version, 0, 9) + '|atomic=false', 1, MaxStrLen(TempJob."Parameter String"));
-        OldTimeout := Database.LockTimeoutDuration();
-        Database.LockTimeoutDuration(1);
         Holder.HookFirstBatch(Mapping, 'MAPPING', 90);
         BindSubscription(Holder);
         asserterror Codeunit.Run(Codeunit::"Copy Table Job Queue ori", TempJob);
         Assert.ExpectedError('ORI-COPY-RecordLocked');
         UnbindSubscription(Holder);
         Holder.StopHolder(Mapping.ID);
-        Database.LockTimeoutDuration(OldTimeout);
         Engine.SetAtomicOverride(false, false);
         CopyRun.SetRange("Mapping ID", Mapping.ID);
         CopyRun.FindFirst();
@@ -305,6 +303,7 @@ codeunit 96408 "Data Copy Job Tests ori"
     begin
         SetupBatches(Mapping, 1);
         InsertTarget(Target);
+        Holder.UseDefaultTimeout();
         BindSubscription(Holder);
         Holder.StartHolder(Mapping, 'DEADLOCK', 5);
         Engine.Execute(Mapping.ID, EmptyId, false, CopyRun);
@@ -327,12 +326,9 @@ codeunit 96408 "Data Copy Job Tests ori"
         Holder: Codeunit "Ok Sample";
         Body: JsonObject;
         Response: JsonObject;
-        OldTimeout: Integer;
     begin
         CopyLib.MsgSetup(Mapping, 2);
         InsertTarget(Target);
-        OldTimeout := Database.LockTimeoutDuration();
-        Database.LockTimeoutDuration(1);
         BindSubscription(Holder);
         Holder.StartHolder(Mapping, 'TARGET', 60);
         Body := CopyLib.MsgConfirm(Mapping, 2);
@@ -340,7 +336,6 @@ codeunit 96408 "Data Copy Job Tests ori"
         Response := CopyLib.MsgDispatch("Message Type ori"::"Orchestrator.CopyMapping.Run", Body);
         UnbindSubscription(Holder);
         Holder.StopHolder(Mapping.ID);
-        Database.LockTimeoutDuration(OldTimeout);
         Assert.AreEqual('Retryable', CopyLib.MsgGetText(Response, 'code'), CopyLib.MsgJsonText(Response));
         Assert.AreEqual('RecordLocked', CopyLib.MsgGetText(Response, 'received'), 'received');
         Assert.IsTrue(Holder.GetCopiedEntries() <= 1, 'The atomic write ran once');
@@ -365,7 +360,6 @@ codeunit 96408 "Data Copy Job Tests ori"
         Bound: Codeunit "Data Copy Tests ori";
         Engine: Codeunit "Internal Copy Table ori";
         EmptyId: Guid;
-        OldTimeout: Integer;
     begin
         SetupBatches(Mapping, 3);
         Rule.Get(Mapping.ID, 2);
@@ -373,15 +367,12 @@ codeunit 96408 "Data Copy Job Tests ori"
         Commit();
         Mapping.Get(Mapping.ID);
         Bound.NativeSetPolicyCase(3);
-        OldTimeout := Database.LockTimeoutDuration();
-        Database.LockTimeoutDuration(1);
         Holder.HookFirstBatch(Mapping, 'BADVIEW', 3);
         BindSubscription(Bound);
         BindSubscription(Holder);
         Engine.Execute(Mapping.ID, EmptyId, false, CopyRun);
         UnbindSubscription(Holder);
         UnbindSubscription(Bound);
-        Database.LockTimeoutDuration(OldTimeout);
         Assert.AreEqual(CopyRun.Status::Stopped, CopyRun.Status, 'status');
         Assert.AreEqual(CopyRun."Issue Code"::Policy, CopyRun."Issue Code", 'issue code');
         Assert.AreEqual(1, CopyRun.Inserted, 'Nothing after the violation');
