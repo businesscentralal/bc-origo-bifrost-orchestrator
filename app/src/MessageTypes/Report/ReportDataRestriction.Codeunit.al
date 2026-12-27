@@ -13,6 +13,8 @@ using System.Threading;
 codeunit 10035590 "Report Data Restriction ori"
 {
     Access = Internal;
+    InherentPermissions = X;
+    InherentEntitlements = X;
     SingleInstance = true;
 
     var

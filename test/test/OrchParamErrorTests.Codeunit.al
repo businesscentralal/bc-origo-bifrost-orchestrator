@@ -136,7 +136,7 @@ codeunit 96447 "Orch Param Error Tests"
         CreateArgument(TempArgument, '{"reportId":999999999}');
         asserterror Handler.ExecuteGet(TempArgument);
         AssertSingleError(TempArgument, 'RecordNotFound', 'reportId', '999999999');
-        Assert.ExpectedError('Report 999999999 not found');
+        Assert.ExpectedError(SessionText('Report 999999999 not found', 'Skýrsla 999999999 finnst ekki'));
     end;
 
     /// <summary>Report.Get with a reportId that is not a number answers InvalidParameterFormat (invalid input).</summary>
@@ -255,5 +255,16 @@ codeunit 96447 "Orch Param Error Tests"
         ReportMeta.SetLoadFields(ID);
         ReportMeta.FindFirst();
         exit(ReportMeta.ID);
+    end;
+
+    /// <summary>Returns the text a check expects in the language of the test session.</summary>
+    /// <param name="EnglishText">The text shown in an English session.</param>
+    /// <param name="IcelandicText">The text shown in an Icelandic (1039) session.</param>
+    /// <returns>The Icelandic text in an Icelandic session, otherwise the English text.</returns>
+    local procedure SessionText(EnglishText: Text; IcelandicText: Text): Text
+    begin
+        if GlobalLanguage() = 1039 then
+            exit(IcelandicText);
+        exit(EnglishText);
     end;
 }

@@ -134,7 +134,7 @@ codeunit 96420 "Entry Msg Tests"
 
         ResponseJson := TempArgument.GetResponseJson();
         ResponseJson.Get('message', Token);
-        Assert.AreEqual('No restart needed.', Token.AsValue().AsText(), 'Should not restart a Ready entry');
+        Assert.AreEqual(SessionText('No restart needed.', 'Engin endurræsing nauðsynleg.'), Token.AsValue().AsText(), 'Should not restart a Ready entry');
 
         CleanupJQEntry(JQEntry);
     end;
@@ -311,7 +311,7 @@ codeunit 96420 "Entry Msg Tests"
     [ConfirmHandler]
     procedure AcceptOpenCard(Question: Text[1024]; var Reply: Boolean)
     begin
-        Assert.IsTrue(Question.Contains('created'), 'New entry confirmation');
+        Assert.IsTrue(Question.Contains(SessionText('created', 'hefur verið stofnuð')), 'New entry confirmation');
         Reply := true;
     end;
 
@@ -432,5 +432,16 @@ codeunit 96420 "Entry Msg Tests"
     begin
         MessageTypeInterface := MessageType;
         Assert.AreEqual(Expected, MessageTypeInterface.GetMessageDirection(), Name);
+    end;
+
+    /// <summary>Returns the text a check expects in the language of the test session.</summary>
+    /// <param name="EnglishText">The text shown in an English session.</param>
+    /// <param name="IcelandicText">The text shown in an Icelandic (1039) session.</param>
+    /// <returns>The Icelandic text in an Icelandic session, otherwise the English text.</returns>
+    local procedure SessionText(EnglishText: Text; IcelandicText: Text): Text
+    begin
+        if GlobalLanguage() = 1039 then
+            exit(IcelandicText);
+        exit(EnglishText);
     end;
 }

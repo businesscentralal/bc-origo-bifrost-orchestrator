@@ -9,6 +9,8 @@ using Origo.Bifrost;
 codeunit 10035557 "Sched Field Restrict ori"
 {
     Access = Internal;
+    InherentPermissions = X;
+    InherentEntitlements = X;
 
     var
         EntryUserHintTxt: Label 'the Scheduled Entry card (Job Queue User ID)', Comment = 'is-IS=spjald áætlaðrar færslu (notandakenni verkraðar)';
