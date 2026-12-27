@@ -5273,6 +5273,95 @@ codeunit 96414 "Enqueue Playbook Tests" implements "Bifrost Event ori", "Bifrost
     end;
 
     [Test]
+    procedure Scenario_507_SetRefusesEachValueWithCodeAndParameterAndSavesNothing()
+    var
+        Language: Integer;
+        SessionLanguage: Integer;
+    begin
+        // [SCENARIO #507] Every value the type checks itself is refused with an error that names the parameter, and nothing is saved.
+        // The refusal is raised to undo the call, so the API gives the code; an AL test reads the error text.
+        Initialize438();
+        SessionLanguage := GlobalLanguage();
+        foreach Language in ListOfLanguages507() do begin
+            GlobalLanguage(Language);
+            Refused507('"enabled":"maybe"', 'data.enabled');
+            Refused507('"event":"NOPE"', 'data.event');
+            Refused507('"description":{}', 'data.description');
+            Refused507('"description":"' + PadStr('', 251, 'x') + '"', 'data.description');
+            Refused507('"playbookCode":"' + PadStr('', 21, 'X') + '"', 'data.playbookCode');
+            Refused507('"delaySeconds":"x"', 'data.delaySeconds');
+            Refused507('"delaySeconds":1.5', 'data.delaySeconds');
+            Refused507('"delaySeconds":86401', 'data.delaySeconds');
+            Refused507('"delaySeconds":-1', 'data.delaySeconds');
+            Refused507('"runMode":"Later"', 'data.runMode');
+            Refused507('"ifCheckCannotRun":"x"', 'data.ifCheckCannotRun');
+            Refused507('"sendParametersOnly":1', 'data.sendParametersOnly');
+            Refused507('"parameters":"x"', 'data.parameters');
+            Refused507('"parameters":[1]', 'data.parameters');
+            Refused507('"parameters":[{"name":"n","type":"Odd","value":"1"}]', 'data.parameters.type');
+            Refused507('"parameters":[{"other":1}]', 'data.parameters.other');
+            Refused507('"settings":"x"', 'data.settings');
+            Refused507('"settings":{}', 'data.settings');
+            Refused507('"event":"RecordInserted","settings":{"other":1}', 'data.settings.other');
+            Refused507('"event":"RecordInserted","settings":{"tableNo":0}', 'data.settings.tableNo');
+            Refused507('"event":"RecordInserted","settings":{"tableNo":"x"}', 'data.settings.tableNo');
+            Refused507('"event":"RecordInserted","settings":{"tableNo":18,"startsToMatch":"yes"}', 'data.settings.startsToMatch');
+            Refused507('"event":"RecordInserted","settings":{"tableNo":18,"fields":"x"}', 'data.settings.fields');
+            Refused507('"event":"RecordInserted","settings":{"tableNo":18,"fields":["x"]}', 'data.settings.fields');
+            Refused507('"event":"Webhook Received","settings":{"source":{}}', 'data.settings.source');
+        end;
+        GlobalLanguage(SessionLanguage);
+    end;
+
+    [Test]
+    procedure Scenario_507_RefusalLeavesAnExistingLineUnchanged()
+    var
+        Line: Record "Playbook Event ori";
+        Param: Record "Playbook Event Param ori";
+    begin
+        // [SCENARIO #507] A good value before a bad one is undone, also a replaced parameter list.
+        Initialize438();
+        Send438("Message Type ori"::"Orchestrator.EventSetup.Set", ShipmentLine438('E507', '10000'));
+        Commit();
+
+        asserterror Send438("Message Type ori"::"Orchestrator.EventSetup.Set", '{"code":"E507","description":"changed","delaySeconds":"x"}');
+        Assert.ExpectedError('data.delaySeconds');
+        asserterror Send438("Message Type ori"::"Orchestrator.EventSetup.Set", '{"code":"E507","description":"changed","parameters":[{"name":"a","value":"1"},{"name":"b","type":"Odd","value":"2"}]}');
+        Assert.ExpectedError('data.parameters.type');
+
+        Line.Get('E507');
+        Assert.AreEqual('', Line.Description, 'The description is unchanged');
+        Param.SetRange("Event Code", 'E507');
+        Assert.AreEqual(1, Param.Count(), 'The parameters are unchanged');
+        Param.FindFirst();
+        Assert.AreEqual('shipmentNo', Param.Name, 'The parameter is unchanged');
+    end;
+
+    local procedure Refused507(Values: Text; Parameter: Text)
+    var
+        Line: Record "Playbook Event ori";
+        Body: Text;
+    begin
+        Body := '{"code":"E507R",' + Values + '}';
+        if not Values.Contains('"event"') then
+            Body := '{"code":"E507R","event":"SalesShipmentPosted",' + Values + '}';
+        Commit();
+        asserterror Send438("Message Type ori"::"Orchestrator.EventSetup.Set", Body);
+        Assert.ExpectedError(Parameter + ': ');
+        if GlobalLanguage() = 1039 then
+            Assert.IsTrue((GetLastErrorText().Contains('þarf') or GetLastErrorText().Contains('ekki') or GetLastErrorText().Contains('Óþekktur') or GetLastErrorText().Contains('engar')), 'Icelandic text: ' + GetLastErrorText())
+        else
+            Assert.IsTrue((GetLastErrorText().Contains('must') or GetLastErrorText().Contains('not') or GetLastErrorText().Contains('Unknown') or GetLastErrorText().Contains('no settings')), 'English text: ' + GetLastErrorText());
+        Assert.IsFalse(Line.Get('E507R'), 'Nothing is saved: ' + Body);
+    end;
+
+    local procedure ListOfLanguages507() Languages: List of [Integer]
+    begin
+        Languages.Add(1033);
+        Languages.Add(1039);
+    end;
+
+    [Test]
     procedure EventAC438_SetChangesAndTurnsOff()
     var
         Line: Record "Playbook Event ori";

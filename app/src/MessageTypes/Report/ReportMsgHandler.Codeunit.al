@@ -26,14 +26,11 @@ codeunit 10035592 "Report Msg Handler ori"
         ReportJson: JsonObject;
         ProcessingOnlyFilter: Boolean;
         HasProcessingOnlyFilter: Boolean;
-        ProcessingOnlyToken: JsonToken;
         SearchText: Text;
     begin
         RequestJson := Argument.GetRequestJson();
-        if RequestJson.Get('processingOnly', ProcessingOnlyToken) then begin
-            HasProcessingOnlyFilter := true;
-            ProcessingOnlyFilter := ProcessingOnlyToken.AsValue().AsBoolean();
-        end;
+        if not GetProcessingOnly(Argument, RequestJson, HasProcessingOnlyFilter, ProcessingOnlyFilter) then
+            exit;
         SearchText := GetSearchText(Argument, RequestJson);
 
         ReportMeta.SetLoadFields(ID, Name, Caption, ProcessingOnly, DefaultLayout, FirstDataItemTableID, UseRequestPage);
@@ -552,6 +549,36 @@ codeunit 10035592 "Report Msg Handler ori"
         if SearchToken.AsValue().IsNull() then
             exit('');
         exit(SearchToken.AsValue().AsText().Trim().ToLower());
+    end;
+
+    /// <summary>
+    /// Reads the optional processingOnly filter of Orchestrator.Report.List (#507). null means no filter.
+    /// </summary>
+    local procedure GetProcessingOnly(var Argument: Record "Message Argument ori"; RequestJson: JsonObject; var HasFilter: Boolean; var ProcessingOnly: Boolean): Boolean
+    var
+        Token: JsonToken;
+        NotBooleanErr: Label '"processingOnly" must be true or false.', Comment = 'is-IS="processingOnly" verður að vera true eða false.';
+        ExpectedTok: Label 'true or false', Comment = 'is-IS=true eða false';
+        NextStepTok: Label 'Send processingOnly as true or false, or leave it out to list every report.', Comment = 'is-IS=Sendu processingOnly sem true eða false, eða slepptu því til að fá allar skýrslur.';
+    begin
+        HasFilter := false;
+        if not RequestJson.Get('processingOnly', Token) then
+            exit(true);
+        if Token.IsValue() then
+            if Token.AsValue().IsNull() then
+                exit(true);
+        if not TryReadBoolean(Token, ProcessingOnly) then begin
+            Argument.RespondWithError("Bifrost Error Code ori"::InvalidParameterFormat, NotBooleanErr, 'processingOnly', Format(Token), ExpectedTok, NextStepTok);
+            exit(false);
+        end;
+        HasFilter := true;
+        exit(true);
+    end;
+
+    [TryFunction]
+    local procedure TryReadBoolean(Token: JsonToken; var Value: Boolean)
+    begin
+        Value := Token.AsValue().AsBoolean();
     end;
 
     /// <summary>

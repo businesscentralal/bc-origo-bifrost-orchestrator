@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased — #507, #503 (coded refusals for wrong values)
+- `Orchestrator.EventSetup.Set` refuses a value it checks itself with `InvalidParameterFormat` (wrong type, unreadable) or `InvalidParameter` (not allowed, outside its range), and settings on an event without settings with `PreconditionFailed`, instead of `BusinessCentralError`. The answer names `data.<name>`, what is expected and the next step. Nothing is saved.
+- `Orchestrator.ReportLayout.Get`, `List` and `Set` answer `MissingParameter` or `InvalidParameterFormat` for `reportId`; `Orchestrator.Report.List` answers `InvalidParameterFormat` for `processingOnly` (null counts as left out).
+- is-IS: synjanirnar og næstu skref. No new objects.
+
 ## Unreleased — #510 (tests in Icelandic sessions)
 - The tests of 17 codeunits check the Icelandic text in an `is-IS` session and the English text otherwise. The template test in 96465 writes its default value in the number format of the session. Test code only; no new objects.
 ## Unreleased — #504 (expectedCount advice in Playbook Verify)
