@@ -65,7 +65,7 @@ codeunit 96463 "Table Data Nav Tests ori"
         Assert.IsTrue(LowerPermissions.HasChangedPermissions(), 'Permissions are lowered');
         AccessTo.AssertReadAccess();
         asserterror AccessTo.AssertModifyAccess();
-        Assert.ExpectedError('modify access');
+        Assert.ExpectedError(SessionText('modify access', 'breytingaaðgang'));
         ClearLastError();
         Playbooks.OpenView();
         Assert.IsTrue(Playbooks.TableData.Visible(), 'Read role sees Table Data');
@@ -76,7 +76,7 @@ codeunit 96463 "Table Data Nav Tests ori"
         Assert.IsTrue(Management.ExportRecordsJSONAction.Visible(), 'Read role sees JSON export');
         // The existing Edit records entry can open a viewer; the write boundary must refuse changes.
         asserterror EditMgt.SaveCell(Database::"Test Run Marker", Marker.SystemId, Marker.FieldNo(Source), 'X268-DENIED');
-        Assert.ExpectedError('modify access');
+        Assert.ExpectedError(SessionText('modify access', 'breytingaaðgang'));
         ClearLastError();
         Rows := JsonMgt.ExportRows(Database::"Test Run Marker", false, '', TempFilter);
         foreach RowToken in Rows do
@@ -88,7 +88,7 @@ codeunit 96463 "Table Data Nav Tests ori"
         Assert.AreEqual('X268-READ', Marker.Source, 'The refused edit leaves the exported record unchanged');
         Management.Close();
         asserterror Playbooks.TableDataWorksheet.Invoke();
-        Assert.ExpectedError('The action with ID');
+        Assert.ExpectedError(SessionText('The action with ID', 'Aðgerðin með auðkenni'));
         ClearLastError();
         Playbooks.Close();
         LowerPermissions.StopLoggingNAVPermissions();
@@ -114,7 +114,7 @@ codeunit 96463 "Table Data Nav Tests ori"
         Assert.IsFalse(AccessTo.ReadPermission(), 'No table-data access');
         Playbooks.OpenView();
         asserterror Playbooks.TableData.Invoke();
-        Assert.ExpectedError('The action with ID');
+        Assert.ExpectedError(SessionText('The action with ID', 'Aðgerðin með auðkenni'));
         ClearLastError();
         Playbooks.Close();
         asserterror JsonMgt.ExportRows(Database::"Test Run Marker", false, '', TempFilter);
@@ -280,5 +280,16 @@ codeunit 96463 "Table Data Nav Tests ori"
                 FieldMapping.DeleteAll(false);
             until Mapping.Next() = 0;
         Mapping.DeleteAll(false);
+    end;
+
+    /// <summary>Returns the text a check expects in the language of the test session.</summary>
+    /// <param name="EnglishText">The text shown in an English session.</param>
+    /// <param name="IcelandicText">The text shown in an Icelandic (1039) session.</param>
+    /// <returns>The Icelandic text in an Icelandic session, otherwise the English text.</returns>
+    local procedure SessionText(EnglishText: Text; IcelandicText: Text): Text
+    begin
+        if GlobalLanguage() = 1039 then
+            exit(IcelandicText);
+        exit(EnglishText);
     end;
 }
