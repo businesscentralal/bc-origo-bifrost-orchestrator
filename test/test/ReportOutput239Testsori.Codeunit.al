@@ -192,7 +192,7 @@ codeunit 96464 "Report Output 239 Tests ori"
         TempArgument.SetRequestJson(Request);
         asserterror Handler.ExecuteSaveAs(TempArgument);
         UnbindSubscription(LimitSeam);
-        Assert.ExpectedError('can be saved');
+        Assert.ExpectedError(SessionText('can be saved', 'hægt er að vista'));
         Assert.AreEqual(0, TempArgument.GetResponseContentLength(), 'Nothing is returned above the cap');
     end;
 
@@ -534,5 +534,16 @@ codeunit 96464 "Report Output 239 Tests ori"
         Assert.AreEqual('application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', Token.AsValue().AsText(), 'Excel mapping');
         Mapping.Get('XML', Token);
         Assert.AreEqual('application/xml', Token.AsValue().AsText(), 'XML mapping');
+    end;
+
+    /// <summary>Returns the text a check expects in the language of the test session.</summary>
+    /// <param name="EnglishText">The text shown in an English session.</param>
+    /// <param name="IcelandicText">The text shown in an Icelandic (1039) session.</param>
+    /// <returns>The Icelandic text in an Icelandic session, otherwise the English text.</returns>
+    local procedure SessionText(EnglishText: Text; IcelandicText: Text): Text
+    begin
+        if GlobalLanguage() = 1039 then
+            exit(IcelandicText);
+        exit(EnglishText);
     end;
 }

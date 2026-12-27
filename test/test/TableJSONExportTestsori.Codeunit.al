@@ -100,13 +100,14 @@ codeunit 96406 "Table JSON Export Tests ori"
         TempArgument: Record "Message Argument ori" temporary;
         FieldNos: List of [Integer];
         ReadRefusedTxt: Label 'Table %1 (%2) cannot be read by the table data export.', Locked = true;
+        ReadRefusedIsTxt: Label 'Útflutningur töflugagna getur ekki lesið töflu %1 (%2).', Locked = true;
     begin
         // [GIVEN] The User table, which Foundation closes for the generic Data types
         Assert.IsTrue(TempArgument.IsTableReadRestrictedForDataRecords(Database::User), 'Precondition: User is read-restricted');
         // [WHEN] It is exported
         asserterror TableJSONExport.ExportTable(Database::User, '', FieldNos);
         // [THEN] The export is refused with the Foundation text
-        Assert.ExpectedError(TempArgument.GetRestrictedTableErrorText(Database::User, StrSubstNo(ReadRefusedTxt, Database::User, 'User'), false));
+        Assert.ExpectedError(TempArgument.GetRestrictedTableErrorText(Database::User, StrSubstNo(SessionText(ReadRefusedTxt, ReadRefusedIsTxt), Database::User, 'User'), false));
     end;
 
     /// <summary>An unknown table and an invalid view are refused.</summary>
@@ -116,7 +117,7 @@ codeunit 96406 "Table JSON Export Tests ori"
         FieldNos: List of [Integer];
     begin
         asserterror TableJSONExport.ExportTable(1999999998, '', FieldNos);
-        Assert.ExpectedError('Table 1999999998 does not exist.');
+        Assert.ExpectedError(SessionText('Table 1999999998 does not exist.', 'Tafla 1999999998 er ekki til.'));
         asserterror TableJSONExport.ExportTable(Database::"Test Run Marker", 'WHERE(NoSuchField=CONST(1))', FieldNos);
         Assert.AreNotEqual('', GetLastErrorText(), 'An invalid view is refused');
     end;
@@ -160,5 +161,16 @@ codeunit 96406 "Table JSON Export Tests ori"
     begin
         Envelope.Get(KeyName, Token);
         exit(Token.AsValue().AsInteger());
+    end;
+
+    /// <summary>Returns the text a check expects in the language of the test session.</summary>
+    /// <param name="EnglishText">The text shown in an English session.</param>
+    /// <param name="IcelandicText">The text shown in an Icelandic (1039) session.</param>
+    /// <returns>The Icelandic text in an Icelandic session, otherwise the English text.</returns>
+    local procedure SessionText(EnglishText: Text; IcelandicText: Text): Text
+    begin
+        if GlobalLanguage() = 1039 then
+            exit(IcelandicText);
+        exit(EnglishText);
     end;
 }

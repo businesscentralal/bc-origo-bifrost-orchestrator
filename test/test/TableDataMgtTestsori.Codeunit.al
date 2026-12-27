@@ -87,7 +87,7 @@ codeunit 96426 "Table Data Mgt Tests ori"
         TempRow: Record "Table Data Row ori" temporary;
     begin
         asserterror TableDataMgt.LoadPage(Database::User, '', 1, 50, TempRow);
-        Assert.ExpectedError('cannot be read by the table data export');
+        Assert.ExpectedError(SessionText('cannot be read by the table data export', 'Útflutningur töflugagna getur ekki lesið'));
     end;
 
     /// <summary>AC2.3: one field is edited through the serializer and Modify(true).</summary>
@@ -136,7 +136,7 @@ codeunit 96426 "Table Data Mgt Tests ori"
         // [WHEN] The primary key is saved
         asserterror TableDataMgt.SaveField(Database::"Test Run Marker", Marker.SystemId, Marker.FieldNo("Entry No."), '999999');
         // [THEN] It is refused
-        Assert.ExpectedError('is part of the primary key');
+        Assert.ExpectedError(SessionText('is part of the primary key', 'er hluti af aðallyklinum'));
         TearDown();
     end;
 
@@ -193,7 +193,7 @@ codeunit 96426 "Table Data Mgt Tests ori"
         Assert.IsFalse(TableDataMgt.CanEditField(Database::"Test Run Marker", Marker.SystemId, Marker.FieldNo(Source)), 'Read-only');
         Commit();
         asserterror TableDataMgt.SaveField(Database::"Test Run Marker", Marker.SystemId, Marker.FieldNo(Source), 'TJD-CHANGED');
-        Assert.ExpectedError('cannot be written by the table data import');
+        Assert.ExpectedError(SessionText('cannot be written by the table data import', 'Innflutningur töflugagna getur ekki skrifað í töflu'));
         Marker.Get(Marker."Entry No.");
         Assert.AreEqual('TJD-READONLY', Marker.Source, 'Save did not write');
         UnbindSubscription(Restrictions);
@@ -225,7 +225,7 @@ codeunit 96426 "Table Data Mgt Tests ori"
         Assert.IsFalse(TableDataMgt.CanEditField(Database::"Test Copy Child ori", Child.SystemId, Child.FieldNo(Amount)), 'Filled write-once field is read-only');
         Commit();
         asserterror TableDataMgt.SaveField(Database::"Test Copy Child ori", Child.SystemId, Child.FieldNo(Amount), '13');
-        Assert.ExpectedError('Field Amount is restricted by Bifrost');
+        Assert.ExpectedError(SessionText('Field Amount is restricted by Bifrost', 'Reiturinn Amount er takmarkaður af Bifröst'));
         Child.Get(Child.Code);
         Assert.AreEqual(12, Child.Amount, 'Stored value is unchanged');
         Child.Amount := 0;
@@ -307,5 +307,16 @@ codeunit 96426 "Table Data Mgt Tests ori"
     begin
         Marker.SetFilter(Source, 'TJD*');
         Marker.DeleteAll(true);
+    end;
+
+    /// <summary>Returns the text a check expects in the language of the test session.</summary>
+    /// <param name="EnglishText">The text shown in an English session.</param>
+    /// <param name="IcelandicText">The text shown in an Icelandic (1039) session.</param>
+    /// <returns>The Icelandic text in an Icelandic session, otherwise the English text.</returns>
+    local procedure SessionText(EnglishText: Text; IcelandicText: Text): Text
+    begin
+        if GlobalLanguage() = 1039 then
+            exit(IcelandicText);
+        exit(EnglishText);
     end;
 }
