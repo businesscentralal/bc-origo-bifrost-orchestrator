@@ -7,6 +7,9 @@
 - No new objects. Tests `AC496_*`, `AC499_*` and `AC494_*` in 96424.
 - is-IS: ný næstu skref þegar ekki er hægt að halda keyrslu áfram og þegar lotu keyrslu er lokið.
 
+## Unreleased — #502 (test: event preview and locks on Job Queue Entry)
+- Codeunit 96414 `Enqueue Playbook Tests` reads its own job queue entries without waiting for locks that other sessions hold. Test code only: no change to the product, no new objects.
+
 ## Unreleased — #512 (data guards run for every caller)
 - A user without any Orchestrator permission set can again use generic reads and writes, and `Help.WhoAmI.Get`, when this app is installed. The calls failed with "Sorry, the current permissions prevented the action".
 - `WhoAmI Subscriber ori` (10035585), `Report Data Restriction ori` (10035590), `Sched Field Restrict ori` (10035557) and `Copy Mapping Check ori` (10035565) have `InherentPermissions = X` and `InherentEntitlements = X`. This is the right to run the check, not a right to data: the same tables and fields are still refused. No permission set changed.
