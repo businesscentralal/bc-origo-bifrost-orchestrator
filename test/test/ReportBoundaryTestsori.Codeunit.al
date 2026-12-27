@@ -195,13 +195,13 @@ codeunit 96454 "Report Boundary Tests ori"
         case LowerCase(Format(DebugNotification.Id, 0, 4)) of
             'b8e2a714-5c3f-4d91-ae07-6f9d1c4b8e25':
                 begin
-                    Assert.IsTrue(StrPos(DebugNotification.Message, 'Request Debug Mode') = 1, 'Expected the debug warning text.');
+                    Assert.IsTrue(StrPos(DebugNotification.Message, SessionText('Request Debug Mode', 'Villuleitarstilling beiðna')) = 1, 'Expected the debug warning text.');
                     DebugWarningSeen := true;
                 end;
             'a7b3c91d-4e8f-4a2b-9c6d-1f5e8a3b7d02':
-                Assert.IsTrue(StrPos(DebugNotification.Message, 'HTTP client requests are not enabled for:') = 1, 'Expected the disposable setup HTTP warning.');
+                Assert.IsTrue(StrPos(DebugNotification.Message, SessionText('HTTP client requests are not enabled for:', 'HTTP-biðlarabeiðnir eru ekki virkar fyrir:')) = 1, 'Expected the disposable setup HTTP warning.');
             'd8e7f6a5-4b3c-4d2e-9f1a-8c7b6a5d4e3f':
-                Assert.IsTrue(StrPos(DebugNotification.Message, 'The Bifrost End-User License Agreement has not been approved') = 1, 'Expected the disposable setup EULA warning.');
+                Assert.IsTrue(StrPos(DebugNotification.Message, SessionText('The Bifrost End-User License Agreement has not been approved', 'Notendaleyfissamningur Bifröst hefur ekki verið samþykktur')) = 1, 'Expected the disposable setup EULA warning.');
             else
                 Assert.Fail('Unexpected setup notification: ' + DebugNotification.Message);
         end;
@@ -306,5 +306,16 @@ codeunit 96454 "Report Boundary Tests ori"
             TempArgument.Type := "Message Type ori"::"Orchestrator.Report.Run";
         TempArgument.Insert();
         TempArgument.SetRequestJson(RequestJson);
+    end;
+
+    /// <summary>Returns the text a check expects in the language of the test session.</summary>
+    /// <param name="EnglishText">The text shown in an English session.</param>
+    /// <param name="IcelandicText">The text shown in an Icelandic (1039) session.</param>
+    /// <returns>The Icelandic text in an Icelandic session, otherwise the English text.</returns>
+    local procedure SessionText(EnglishText: Text; IcelandicText: Text): Text
+    begin
+        if GlobalLanguage() = 1039 then
+            exit(IcelandicText);
+        exit(EnglishText);
     end;
 }

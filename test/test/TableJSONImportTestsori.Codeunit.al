@@ -121,7 +121,7 @@ codeunit 96425 "Table JSON Import Tests ori"
         // [WHEN] The file is imported with Stop On Error
         asserterror TableJSONImport.ImportTable(Envelope, false, true);
         // [THEN] The import names the failed row and nothing is written
-        Assert.ExpectedError('Row 2 failed:');
+        Assert.ExpectedError(SessionText('Row 2 failed:', 'Lína 2 mistókst:'));
         Assert.AreEqual(1, CountSource('TJI-A'), 'The first row is not written');
         Assert.AreEqual(0, CountSource('TJI-A2'), 'The changed value is not imported');
         TearDown();
@@ -160,6 +160,7 @@ codeunit 96425 "Table JSON Import Tests ori"
         Envelope: JsonObject;
         Rows: JsonArray;
         WriteRefusedTxt: Label 'Table %1 (%2) cannot be written by the table data import.', Locked = true;
+        WriteRefusedIsTxt: Label 'Innflutningur töflugagna getur ekki skrifað í töflu %1 (%2).', Locked = true;
     begin
         // [GIVEN] A file for the User table
         Assert.IsTrue(TempArgument.IsTableWriteRestrictedForDataRecords(Database::User, false), 'Precondition: User is write-restricted');
@@ -170,7 +171,7 @@ codeunit 96425 "Table JSON Import Tests ori"
         // [WHEN] It is imported
         asserterror TableJSONImport.ImportTable(Envelope, true, false);
         // [THEN] It is refused with the Foundation text
-        Assert.ExpectedError(TempArgument.GetRestrictedTableErrorText(Database::User, StrSubstNo(WriteRefusedTxt, Database::User, 'User'), true));
+        Assert.ExpectedError(TempArgument.GetRestrictedTableErrorText(Database::User, StrSubstNo(SessionText(WriteRefusedTxt, WriteRefusedIsTxt), Database::User, 'User'), true));
     end;
 
     /// <summary>A file that is not a table data file is refused.</summary>
@@ -182,7 +183,7 @@ codeunit 96425 "Table JSON Import Tests ori"
         Envelope.Add('format', 'something-else');
         Envelope.Add('version', 1);
         asserterror TableJSONImport.ImportTable(Envelope, true, false);
-        Assert.ExpectedError('The file is not a Bifrost table data file');
+        Assert.ExpectedError(SessionText('The file is not a Bifrost table data file', 'Skráin er ekki Bifröst-töflugagnaskrá'));
     end;
 
     local procedure Setup()
@@ -277,5 +278,16 @@ codeunit 96425 "Table JSON Import Tests ori"
     begin
         Result.Get(KeyName, Token);
         exit(Token.AsValue().AsInteger());
+    end;
+
+    /// <summary>Returns the text a check expects in the language of the test session.</summary>
+    /// <param name="EnglishText">The text shown in an English session.</param>
+    /// <param name="IcelandicText">The text shown in an Icelandic (1039) session.</param>
+    /// <returns>The Icelandic text in an Icelandic session, otherwise the English text.</returns>
+    local procedure SessionText(EnglishText: Text; IcelandicText: Text): Text
+    begin
+        if GlobalLanguage() = 1039 then
+            exit(IcelandicText);
+        exit(EnglishText);
     end;
 }
