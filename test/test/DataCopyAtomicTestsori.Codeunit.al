@@ -1,6 +1,8 @@
 namespace Origo.Bifrost.Orchestrator.Test;
 
+using Microsoft.Finance.GeneralLedger.Journal;
 using Microsoft.Purchases.Payables;
+using Microsoft.Purchases.Vendor;
 using Microsoft.Sales.Customer;
 using Microsoft.Sales.Receivables;
 using Origo.Bifrost;
@@ -28,6 +30,7 @@ codeunit 96475 "Data Copy Atomic Tests ori"
     var
         CopyLib: Codeunit "Data Copy Tests ori";
         Assert: Codeunit "Library Assert";
+        Scenario509Txt: Label 'customer %1, atomic %2, amount first %3, constant %4', Locked = true;
         ForegroundOnlyExpectedLbl: Label 'Setup mode is on. Turn it off to queue the copy, or run the copy in the foreground with Orchestrator.CopyMapping.Run.', Locked = true;
         ForegroundOnlyIcelandicTok: Label 'Kveikt er á uppsetningarham. Slökktu á honum til að setja afritun í biðröð eða keyrðu hana í forgrunni með Orchestrator.CopyMapping.Run.', Locked = true;
 
@@ -671,6 +674,323 @@ codeunit 96475 "Data Copy Atomic Tests ori"
         Assert.AreEqual(4, CopyRun.Batches, 'Four batches share one transaction');
         Assert.IsFalse(Checkpoint.Get(Mapping.ID, EmptyId), 'Atomic run has no checkpoint');
         CopyLib.NativeCleanup();
+    end;
+
+    /// <summary>#509: a vendor payment keeps Amount and the applied invoice, from Remaining Amount or a constant, in both validation orders.</summary>
+    [Test]
+    procedure AC509_VendorPaymentAtomic()
+    var
+        AmountFirst: Boolean;
+        ConstantAmount: Boolean;
+        Variant509: Integer;
+    begin
+        for Variant509 := 0 to 3 do begin
+            AmountFirst := Variant509 mod 2 = 1;
+            ConstantAmount := Variant509 >= 2;
+            RunPayment509(false, true, AmountFirst, ConstantAmount);
+        end;
+    end;
+
+    /// <summary>#509: the same path writes customer payments.</summary>
+    [Test]
+    procedure AC509_CustomerPaymentAtomic()
+    begin
+        RunPayment509(true, true, false, false);
+        RunPayment509(true, true, true, false);
+    end;
+
+    /// <summary>#509: a run in batches writes applied payments too.</summary>
+    [Test]
+    procedure AC509_PaymentInBatches()
+    begin
+        RunPayment509(false, false, false, false);
+    end;
+
+    /// <summary>#509: a later failing row in an atomic run leaves no journal line and no change on the ledger entries.</summary>
+    [Test]
+    procedure AC509_LaterRowRollsBack()
+    var
+        Mapping: Record "Copy Table Mapping ori";
+        CopyRun: Record Origo.Bifrost.Orchestrator."Copy Table Run ori";
+        Issue: Record Origo.Bifrost.Orchestrator."Copy Table Run Issue ori";
+        GenLine: Record "Gen. Journal Line";
+        Vendor: Record Vendor;
+        Engine: Codeunit "Internal Copy Table ori";
+        Before: List of [BigInteger];
+        EmptyId: Guid;
+    begin
+        // [GIVEN] Two open invoices; the vendor of the second one is blocked.
+        Setup509(Mapping, false, false, false);
+        Vendor.Get('ZX509-2');
+        Vendor.Blocked := Vendor.Blocked::All;
+        Vendor.Modify(false);
+        Commit();
+        Before := LedgerVersions509();
+        // [WHEN] The atomic copy runs.
+        Engine.Execute(Mapping.ID, EmptyId, false, CopyRun);
+        // [THEN] The first row is rolled back with the second.
+        Assert.AreEqual(CopyRun.Status::Failed, CopyRun.Status, 'Run fails');
+        Assert.AreEqual(0, CopyRun.Inserted, 'Nothing reported as written');
+        Issue.SetRange("Run ID", CopyRun.ID);
+        Issue.FindFirst();
+        Assert.AreEqual(GenLine.FieldNo("Account No."), Issue."Target Field No.", 'The blocked account is refused');
+        GenLine.SetRange("Journal Template Name", 'ZX509');
+        Assert.IsTrue(GenLine.IsEmpty(), 'No journal line');
+        Assert.AreEqual(Format(Before.Get(1)), Format(LedgerVersions509().Get(1)), 'First ledger entry unchanged');
+        Assert.AreEqual(Format(Before.Get(2)), Format(LedgerVersions509().Get(2)), 'Second ledger entry unchanged');
+        Cleanup509();
+    end;
+
+    local procedure RunPayment509(Customer: Boolean; Atomic: Boolean; AmountFirst: Boolean; ConstantAmount: Boolean)
+    var
+        Mapping: Record "Copy Table Mapping ori";
+        CopyRun: Record Origo.Bifrost.Orchestrator."Copy Table Run ori";
+        GenLine: Record "Gen. Journal Line";
+        Engine: Codeunit "Internal Copy Table ori";
+        EmptyId: Guid;
+        Expected: Decimal;
+        Index: Integer;
+        Scenario: Text;
+    begin
+        Scenario := StrSubstNo(Scenario509Txt, Customer, Atomic, AmountFirst, ConstantAmount);
+        Setup509(Mapping, Customer, AmountFirst, ConstantAmount);
+        if not Atomic then begin
+            Mapping.Atomic := false;
+            Mapping."Batch Size" := 1;
+            Mapping.Modify(true);
+            Commit();
+        end;
+        Engine.Execute(Mapping.ID, EmptyId, false, CopyRun);
+        Assert.AreEqual(CopyRun.Status::Completed, CopyRun.Status, 'Completed: ' + Scenario);
+        Assert.AreEqual(2, CopyRun.Inserted, 'Both lines inserted: ' + Scenario);
+        if not Atomic then
+            Assert.AreEqual(2, CopyRun.Batches, 'One batch per row: ' + Scenario);
+        Expected := 100;
+        if ConstantAmount then
+            Expected := 40;
+        if Customer then
+            Expected := -Expected;
+        for Index := 1 to 2 do begin
+            GenLine.SetRange("Journal Template Name", 'ZX509');
+            GenLine.SetRange("Applies-to Doc. No.", 'ZX509-' + Format(Index));
+            Assert.IsTrue(GenLine.FindFirst(), 'Applied invoice: ' + Scenario);
+            Assert.AreEqual(GenLine."Applies-to Doc. Type"::Invoice, GenLine."Applies-to Doc. Type", 'Applied type: ' + Scenario);
+            Assert.AreEqual(Expected, GenLine.Amount, 'Amount: ' + Scenario);
+        end;
+        Cleanup509();
+    end;
+
+    local procedure Setup509(var Mapping: Record "Copy Table Mapping ori"; Customer: Boolean; AmountFirst: Boolean; ConstantAmount: Boolean)
+    var
+        JnlTemplate: Record "Gen. Journal Template";
+        Batch: Record "Gen. Journal Batch";
+        GenLine: Record "Gen. Journal Line";
+        Vle: Record "Vendor Ledger Entry";
+        Cle: Record "Cust. Ledger Entry";
+        AmountSequence: Integer;
+        AmountText: Text[250];
+        AccountType: Text[250];
+        SourceTable: Integer;
+        AccountNoField: Integer;
+        DocumentNoField: Integer;
+        EntryNoField: Integer;
+        RemainingField: Integer;
+    begin
+        Cleanup509();
+        JnlTemplate.Name := 'ZX509';
+        JnlTemplate.Insert(false);
+        Batch."Journal Template Name" := 'ZX509';
+        Batch.Name := 'ZX509';
+        Batch.Insert(false);
+        AddEntry509(Customer, 1);
+        AddEntry509(Customer, 2);
+        if Customer then begin
+            SourceTable := Database::"Cust. Ledger Entry";
+            AccountNoField := Cle.FieldNo("Customer No.");
+            DocumentNoField := Cle.FieldNo("Document No.");
+            EntryNoField := Cle.FieldNo("Entry No.");
+            RemainingField := Cle.FieldNo("Remaining Amount");
+            AccountType := 'Customer';
+            AmountText := '-40';
+        end else begin
+            SourceTable := Database::"Vendor Ledger Entry";
+            AccountNoField := Vle.FieldNo("Vendor No.");
+            DocumentNoField := Vle.FieldNo("Document No.");
+            EntryNoField := Vle.FieldNo("Entry No.");
+            RemainingField := Vle.FieldNo("Remaining Amount");
+            AccountType := 'Vendor';
+            AmountText := '40';
+        end;
+        Mapping.Init();
+        Mapping.ID := CreateGuid();
+        Mapping.Code := 'BIFT-509';
+        Mapping."Source Table ID" := SourceTable;
+        Mapping."Destination Table ID" := Database::"Gen. Journal Line";
+        Mapping."Conflict Mode" := Mapping."Conflict Mode"::InsertOnly;
+        Mapping.Atomic := true;
+        Mapping."Validate Fields" := true;
+        Mapping."Run Insert Trigger" := true;
+        Mapping.Insert(true);
+        Rule509(Mapping, GenLine.FieldNo("Journal Template Name"), 0, 'ZX509', 1);
+        Rule509(Mapping, GenLine.FieldNo("Journal Batch Name"), 0, 'ZX509', 1);
+        Rule509(Mapping, GenLine.FieldNo("Line No."), EntryNoField, '', 1);
+        Rule509(Mapping, GenLine.FieldNo("Account Type"), 0, AccountType, 2);
+        Rule509(Mapping, GenLine.FieldNo("Account No."), AccountNoField, '', 3);
+        Rule509(Mapping, GenLine.FieldNo("Posting Date"), 0, Format(WorkDate(), 0, 9), 4);
+        Rule509(Mapping, GenLine.FieldNo("Document Type"), 0, 'Payment', 5);
+        AmountSequence := 17;
+        if AmountFirst then
+            AmountSequence := 6;
+        Rule509(Mapping, GenLine.FieldNo("Applies-to Doc. Type"), 0, 'Invoice', 10);
+        Rule509(Mapping, GenLine.FieldNo("Applies-to Doc. No."), DocumentNoField, '', 11);
+        if ConstantAmount then
+            Rule509(Mapping, GenLine.FieldNo(Amount), 0, AmountText, AmountSequence)
+        else
+            Rule509(Mapping, GenLine.FieldNo(Amount), RemainingField, '', AmountSequence);
+        if Customer then begin
+            Cle.SetFilter("Customer No.", 'ZX509*');
+            Mapping.SetViewAsFilter(Cle.GetView(false));
+        end else begin
+            Vle.SetFilter("Vendor No.", 'ZX509*');
+            Mapping.SetViewAsFilter(Vle.GetView(false));
+        end;
+        Mapping.Modify(true);
+        Commit();
+        Mapping.Get(Mapping.ID);
+    end;
+
+    local procedure Rule509(Mapping: Record "Copy Table Mapping ori"; TargetNo: Integer; SourceNo: Integer; Constant: Text; Sequence: Integer)
+    var
+        Rule: Record "Copy Field Rule ori";
+    begin
+        Rule.Init();
+        Rule."Mapping ID" := Mapping.ID;
+        Rule."Destination Field ID" := TargetNo;
+        Rule."Source Field ID" := SourceNo;
+        Rule."Sequence No." := Sequence;
+        if Constant <> '' then begin
+            Rule.Transform := Rule.Transform::Constant;
+            Rule."Argument 1" := CopyStr(Constant, 1, MaxStrLen(Rule."Argument 1"));
+        end else
+            if Mapping."Destination Table ID" = Database::"Gen. Journal Line" then
+                if TargetNo = 13 then
+                    Rule.Transform := Rule.Transform::Negate;
+        Rule.Insert(true);
+    end;
+
+    local procedure AddEntry509(Customer: Boolean; Index: Integer)
+    var
+        Vendor: Record Vendor;
+        CustomerRecord: Record Customer;
+        Vle: Record "Vendor Ledger Entry";
+        Dvle: Record "Detailed Vendor Ledg. Entry";
+        Cle: Record "Cust. Ledger Entry";
+        Dcle: Record "Detailed Cust. Ledg. Entry";
+        EntryNo: Integer;
+        DetailNo: Integer;
+        No: Code[20];
+    begin
+        No := CopyStr('ZX509-' + Format(Index), 1, MaxStrLen(No));
+        if Customer then begin
+            CustomerRecord."No." := No;
+            CustomerRecord.Insert(false);
+            if Cle.FindLast() then
+                EntryNo := Cle."Entry No.";
+            if Dcle.FindLast() then
+                DetailNo := Dcle."Entry No.";
+            Cle.Init();
+            Cle."Entry No." := EntryNo + 1;
+            Cle."Customer No." := No;
+            Cle."Document Type" := Cle."Document Type"::Invoice;
+            Cle."Document No." := No;
+            Cle."Posting Date" := WorkDate();
+            Cle."Due Date" := WorkDate();
+            Cle.Open := true;
+            Cle.Positive := true;
+            Cle.Insert(false);
+            Dcle."Entry No." := DetailNo + 1;
+            Dcle."Cust. Ledger Entry No." := Cle."Entry No.";
+            Dcle."Customer No." := No;
+            Dcle."Posting Date" := WorkDate();
+            Dcle."Entry Type" := Dcle."Entry Type"::"Initial Entry";
+            Dcle.Amount := 100;
+            Dcle."Amount (LCY)" := 100;
+            Dcle.Insert(false);
+        end else begin
+            Vendor."No." := No;
+            Vendor.Insert(false);
+            if Vle.FindLast() then
+                EntryNo := Vle."Entry No.";
+            if Dvle.FindLast() then
+                DetailNo := Dvle."Entry No.";
+            Vle.Init();
+            Vle."Entry No." := EntryNo + 1;
+            Vle."Vendor No." := No;
+            Vle."Document Type" := Vle."Document Type"::Invoice;
+            Vle."Document No." := No;
+            Vle."Posting Date" := WorkDate();
+            Vle."Due Date" := WorkDate();
+            Vle.Open := true;
+            Vle.Insert(false);
+            Dvle."Entry No." := DetailNo + 1;
+            Dvle."Vendor Ledger Entry No." := Vle."Entry No.";
+            Dvle."Vendor No." := No;
+            Dvle."Posting Date" := WorkDate();
+            Dvle."Entry Type" := Dvle."Entry Type"::"Initial Entry";
+            Dvle.Amount := -100;
+            Dvle."Amount (LCY)" := -100;
+            Dvle.Insert(false);
+        end;
+    end;
+
+    local procedure LedgerVersions509() Versions: List of [BigInteger]
+    var
+        Vle: Record "Vendor Ledger Entry";
+        Source: RecordRef;
+    begin
+        Vle.SetFilter("Vendor No.", 'ZX509*');
+        Vle.FindSet();
+        repeat
+            Source.GetTable(Vle);
+            Versions.Add(Source.Field(0).Value);
+            Source.Close();
+        until Vle.Next() = 0;
+    end;
+
+    local procedure Cleanup509()
+    var
+        Mapping: Record "Copy Table Mapping ori";
+        JnlTemplate: Record "Gen. Journal Template";
+        Batch: Record "Gen. Journal Batch";
+        GenLine: Record "Gen. Journal Line";
+        Vendor: Record Vendor;
+        CustomerRecord: Record Customer;
+        Vle: Record "Vendor Ledger Entry";
+        Dvle: Record "Detailed Vendor Ledg. Entry";
+        Cle: Record "Cust. Ledger Entry";
+        Dcle: Record "Detailed Cust. Ledg. Entry";
+    begin
+        Mapping.SetRange(Code, 'BIFT-509');
+        Mapping.DeleteAll(true);
+        GenLine.SetRange("Journal Template Name", 'ZX509');
+        GenLine.DeleteAll(false);
+        Batch.SetRange("Journal Template Name", 'ZX509');
+        Batch.DeleteAll(false);
+        JnlTemplate.SetRange(Name, 'ZX509');
+        JnlTemplate.DeleteAll(false);
+        Vendor.SetFilter("No.", 'ZX509*');
+        Vendor.DeleteAll(false);
+        CustomerRecord.SetFilter("No.", 'ZX509*');
+        CustomerRecord.DeleteAll(false);
+        Vle.SetFilter("Vendor No.", 'ZX509*');
+        Vle.DeleteAll(false);
+        Dvle.SetFilter("Vendor No.", 'ZX509*');
+        Dvle.DeleteAll(false);
+        Cle.SetFilter("Customer No.", 'ZX509*');
+        Cle.DeleteAll(false);
+        Dcle.SetFilter("Customer No.", 'ZX509*');
+        Dcle.DeleteAll(false);
+        Commit();
     end;
 
     /// <summary>#355 AC3: a write-only trigger error on row 800 rolls back earlier batches.</summary>

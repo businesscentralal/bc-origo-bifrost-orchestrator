@@ -1237,6 +1237,7 @@ codeunit 10035624 "Internal Copy Table ori" implements "Copy Table Data Transfer
     local procedure CopyEntry(var TableMapping: Record "Copy Table Mapping ori"; SourceRecRef: RecordRef): Boolean
     var
         KeyMap: Record "Copy Key Map ori";
+        SuppressCommit: Codeunit "Copy Suppress Commit ori";
         Destination: RecordRef;
         Existing: RecordRef;
         FieldNos: List of [Integer];
@@ -1255,6 +1256,8 @@ codeunit 10035624 "Internal Copy Table ori" implements "Copy Table Data Transfer
                 RouteEntry(TableMapping, SourceRecRef);
                 exit(true);
             end;
+        // #509: the binding ends with this instance, also when the row fails.
+        BindSubscription(SuppressCommit);
         EntryMapping := TableMapping;
         SourceId := SourceRecRef.Field(2000000000).Value;
         if MappingCheck.IsDataExch(TableMapping) then
