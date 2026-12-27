@@ -53,6 +53,7 @@ codeunit 10035116 "Playbook Confirmation ori"
         Wait: Record "Playbook Wait ori";
         WaitMgt: Codeunit "Playbook Wait Mgt ori";
         Files: Codeunit "Playbook Confirm Files ori";
+        HeaderStamp: Codeunit "Playbook Header Stamp ori";
     begin
         if not (Step."Confirmation Hours" in [1 .. 720]) then
             Error(HoursErr);
@@ -73,7 +74,7 @@ codeunit 10035116 "Playbook Confirmation ori"
         Wait.SetState(State);
         Wait.Insert();
         WaitMgt.UpdateInstance(Wait, State, "Playbook Inst. Status ori"::"Waiting for Confirmation", 0DT);
-        Commit();
+        HeaderStamp.StampAndCommit(Wait."Playbook Code");
     end;
 
     local procedure FillText(Step: Record "Playbook Step ori"; Value: Text): Text
@@ -108,6 +109,7 @@ codeunit 10035116 "Playbook Confirmation ori"
         Workspace: Codeunit "Playbook Workspace ori";
         Files: Codeunit "Playbook Confirm Files ori";
         Runner: Codeunit "Playbook Runner ori";
+        HeaderStamp: Codeunit "Playbook Header Stamp ori";
         State: JsonObject;
     begin
         Refusal := '';
@@ -153,7 +155,7 @@ codeunit 10035116 "Playbook Confirmation ori"
         Instance.Modify();
         if Decision = 'reject' then begin
             WaitMgt.CloseRun(Wait, "Playbook Inst. Status ori"::Rejected, StrSubstNo(RejectedTxt, Reason));
-            Commit();
+            HeaderStamp.StampAndCommit(Wait."Playbook Code");
             exit(true);
         end;
         State := Wait.GetState();
@@ -181,13 +183,14 @@ codeunit 10035116 "Playbook Confirmation ori"
     internal procedure CloseIfExpired(var Wait: Record "Playbook Wait ori"): Boolean
     var
         WaitMgt: Codeunit "Playbook Wait Mgt ori";
+        HeaderStamp: Codeunit "Playbook Header Stamp ori";
     begin
         if Wait.Phase <> Wait.Phase::Confirmation then
             exit(false);
         if CurrentDateTime() < Wait."Confirmation Expires At" then
             exit(false);
         WaitMgt.CloseRun(Wait, "Playbook Inst. Status ori"::Cancelled, StrSubstNo(ExpiredErr, Wait."Confirmation Expires At"));
-        Commit();
+        HeaderStamp.StampAndCommit(Wait."Playbook Code");
         exit(true);
     end;
 

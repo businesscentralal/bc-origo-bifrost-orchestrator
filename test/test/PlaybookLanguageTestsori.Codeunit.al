@@ -367,6 +367,7 @@ codeunit 96407 "Playbook Language Tests ori"
         AssertDecision(Id, 'reject', true);
         Instance.Get(Id);
         Assert.AreEqual(Instance.Status::Rejected, Instance.Status, 'No failure path on rejection.');
+        AssertConfirmationHeader(Id, Instance.Status::Rejected);
         Assert.AreEqual(UserSecurityId(), Instance."Answered By", 'Answer identity is audited.');
         File.SetRange("Instance ID", Id);
         Assert.IsTrue(File.IsEmpty(), 'Rejected file copies must be deleted.');
@@ -388,6 +389,7 @@ codeunit 96407 "Playbook Language Tests ori"
         AssertDecision(Id, 'confirm', false);
         Instance.Get(Id);
         Assert.AreEqual(Instance.Status::Cancelled, Instance.Status, 'Expired confirmation is Cancelled.');
+        AssertConfirmationHeader(Id, Instance.Status::Cancelled);
         Assert.IsFalse(Wait.Get(Id), 'Expiry removes saved state.');
         Assert.IsTrue(Instance."Error Text" <> '', 'Expiry includes a reason.');
         Lib.Cleanup(CodeTok);
@@ -410,6 +412,7 @@ codeunit 96407 "Playbook Language Tests ori"
         WaitMgt.CheckWaitingRuns();
         Instance.Get(Id);
         Assert.AreEqual(Instance.Status::Cancelled, Instance.Status, 'Watchdog enforces expiry.');
+        AssertConfirmationHeader(Id, Instance.Status::Cancelled);
         Lib.Cleanup(CodeTok);
     end;
 
@@ -832,6 +835,76 @@ codeunit 96407 "Playbook Language Tests ori"
         File.SetRange("Instance ID", Id);
         Assert.IsTrue(File.IsEmpty(), 'Run deletion removes bytes.');
         Lib.Cleanup(CodeTok);
+    end;
+
+    /// <summary>The header and its timestamp follow the run as soon as confirmation waits.</summary>
+    [Test]
+    procedure Confirm469_AC01_WaitStampsHeader()
+    var
+        Id: Guid;
+    begin
+        // [GIVEN] A playbook started through its public Run handler.
+        // [WHEN] The run stops at its first confirmation step.
+        Build('', '', false, Id);
+        // [THEN] The header refers to that waiting instance and its start time.
+        AssertConfirmationHeader(Id, "Playbook Inst. Status ori"::"Waiting for Confirmation");
+        Lib.Cleanup(CodeTok);
+    end;
+
+    /// <summary>All confirmation settings can be entered through the playbook card.</summary>
+    [Test]
+    procedure Confirm469_AC05_EditConfirmationFields()
+    var
+        Playbook: Record "Playbook ori";
+        Step: Record "Playbook Step ori";
+        Card: TestPage "Playbook Card ori";
+    begin
+        // [GIVEN] A confirmation step that has not been configured.
+        Lib.CreatePlaybook(CodeTok);
+        Step.Init();
+        Step."Playbook Code" := CodeTok;
+        Step."Step No." := 10;
+        Step."Step Kind" := Step."Step Kind"::WaitForConfirmation;
+        Step.Insert();
+        Playbook.Get(CodeTok);
+        // [WHEN] An author opens the card and selects the confirmation step.
+        Card.OpenEdit();
+        Card.GoToRecord(Playbook);
+        Card.Steps.GoToKey(CodeTok, 10);
+        // [THEN] Every setting is visible and can be persisted from that page.
+        Assert.IsTrue(Card.Steps."Confirmation Title".Visible(), 'Confirmation title is visible.');
+        Assert.IsTrue(Card.Steps."Confirmation Text".Visible(), 'Confirmation text is visible.');
+        Assert.IsTrue(Card.Steps."Confirmation Files".Visible(), 'Confirmation files are visible.');
+        Assert.IsTrue(Card.Steps."Confirmation Hours".Visible(), 'Confirmation expiry is visible.');
+        Card.Steps."Confirmation Title".SetValue('X469 page title');
+        Card.Steps."Confirmation Text".SetValue('X469 page explanation');
+        Card.Steps."Confirmation Files".SetValue('_initial.file');
+        Card.Steps."Confirmation Hours".SetValue(48);
+        Card.Close();
+        Step.Get(CodeTok, 10);
+        Assert.AreEqual('X469 page title', Step."Confirmation Title", 'Title is saved.');
+        Assert.AreEqual('X469 page explanation', Step."Confirmation Text", 'Explanation is saved.');
+        Assert.AreEqual('_initial.file', Step."Confirmation Files", 'File paths are saved.');
+        Assert.AreEqual(48, Step."Confirmation Hours", 'Expiry is saved.');
+        Lib.Cleanup(CodeTok);
+    end;
+
+    local procedure AssertConfirmationHeader(Id: Guid; ExpectedStatus: Enum "Playbook Inst. Status ori")
+    var
+        Playbook: Record "Playbook ori";
+        Instance: Record "Playbook Instance ori";
+        ExpectedAt: DateTime;
+    begin
+        Instance.SetLoadFields("Playbook Code", Status, "Started At", "Completed At");
+        Instance.Get(Id);
+        Playbook.SetLoadFields("Last Run Instance ID", "Last Run Status", "Last Run At");
+        Playbook.Get(Instance."Playbook Code");
+        Assert.AreEqual(Id, Playbook."Last Run Instance ID", 'Header points to the waiting or answered run.');
+        Assert.AreEqual(ExpectedStatus, Playbook."Last Run Status", 'Header status follows the confirmation state.');
+        ExpectedAt := Instance."Started At";
+        if Instance."Completed At" <> 0DT then
+            ExpectedAt := Instance."Completed At";
+        Assert.AreEqual(ExpectedAt, Playbook."Last Run At", 'Header uses start time while waiting and completion time after an answer.');
     end;
 
     local procedure Build(Initial: Text; Paths: Text; SecondWait: Boolean; var Id: Guid)

@@ -2052,7 +2052,7 @@ codeunit 10035576 "Help ori"
         O.AppendLine('| Notification Type | NotificationType | Option | None/Email |');
         O.AppendLine('| Scheduled | Scheduled | Boolean | FlowField — read-only |');
         O.AppendLine('| Last Run Instance ID | LastRunInstanceID | Guid | ID of the `Playbook Instance ori` of the newest started run (highest ID on a tie), in any status. Written when a run starts and again when it ends, for every run type, always from the same instance as the two fields below; read-only |');
-        O.AppendLine('| Last Run Status | LastRunStatus | Enum | Status of that instance: `Running` while in flight, `Waiting` between two attempts of a step that tries again, then `Completed`, `Failed` or `Cancelled`. An abandoned run stays `Running`; read-only |');
+        O.AppendLine('| Last Run Status | LastRunStatus | Enum | Status of that instance: `Running` while in flight, `Waiting` between two attempts of a step that tries again, `Waiting for Confirmation` while an answer is needed, then `Completed`, `Failed`, `Rejected` or `Cancelled`. An abandoned run stays `Running`; read-only |');
         O.AppendLine('| Last Run At | LastRunAt | DateTime | When that run ended, or when it started while it has not ended. An older run that finishes later does not change it; read-only |');
         O.AppendLine('');
         O.AppendLine('#### Playbook Step ori (PK: PlaybookCode + StepNo_)');
