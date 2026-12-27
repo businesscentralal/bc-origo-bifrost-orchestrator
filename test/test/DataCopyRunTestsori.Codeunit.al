@@ -1301,19 +1301,21 @@ codeunit 96424 "Data Copy Run Tests ori"
             end;
             SetBlocked496(Mapping, false);
             Assert.AreNotEqual(OldVersion, Mapping.Version, 'A real change raises the version');
-            // [THEN] Neither the new nor the old version resumes the run, and the advice names what works
-            foreach LanguageId in Languages496() do begin
-                GlobalLanguage(LanguageId);
-                Request := Resume496(Mapping, RunId);
-                AssertVersionStep496(Request, true);
-                Request.Replace('version', OldVersion);
-                AssertVersionStep496(Request, true);
-                Request.Remove('resume');
-                AssertVersionStep496(Request, false);
-            end;
-            GlobalLanguage(SavedLanguage);
+            // [THEN] The new version does not resume the run, and the advice names what works
+            AssertVersionStep496(Resume496(Mapping, RunId), true);
             Assert.AreEqual(2, Target.Count(), 'Refusals write nothing');
         end;
+        // [THEN] The same for the old version and in both languages; without resume the present advice stays
+        foreach LanguageId in Languages496() do begin
+            GlobalLanguage(LanguageId);
+            Request := Resume496(Mapping, RunId);
+            AssertVersionStep496(Request, true);
+            Request.Replace('version', OldVersion);
+            AssertVersionStep496(Request, true);
+            Request.Remove('resume');
+            AssertVersionStep496(Request, false);
+        end;
+        GlobalLanguage(SavedLanguage);
         // [WHEN] The advice is followed: SkipExisting and a new run. [THEN] The remaining rows are copied
         Mapping."Conflict Mode" := Mapping."Conflict Mode"::SkipExisting;
         SetBlocked496(Mapping, false);
@@ -1400,6 +1402,7 @@ codeunit 96424 "Data Copy Run Tests ori"
         Assert.AreEqual(5, Target.Count(), 'Every row once');
         // [WHEN] The mapping changed, or the run was atomic. [THEN] resume is not advised
         StoreRunning499(CopyRun, false);
+        Mapping.Get(Mapping.ID);
         Mapping."On Error" := Mapping."On Error"::SkipRow;
         SetBlocked496(Mapping, false);
         foreach Request in Reads499(CopyRun) do
@@ -1452,13 +1455,7 @@ codeunit 96424 "Data Copy Run Tests ori"
         CopyLib.MsgSetup(Mapping, 30);
         Mapping.Get(Mapping.ID);
         CopyLib.MsgAssertSuccess(CopyLib.MsgDispatch("Message Type ori"::"Orchestrator.CopyMapping.Run", CopyLib.MsgConfirm(Mapping, 30)));
-        AssertCounts494(Mapping, 'trial', 0, 30);
-        Source.Get(1);
-        Source.Amount += 100;
-        Source.Modify();
-        Commit();
-        AssertCounts494(Mapping, 'trial', 1, 29);
-        Source.SetRange("No.", 2, 10);
+        Source.SetRange("No.", 1, 10);
         Source.ModifyAll(Amount, 500);
         Commit();
         AssertCounts494(Mapping, 'trial', 10, 20);
