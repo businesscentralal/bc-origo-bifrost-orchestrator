@@ -157,6 +157,7 @@ codeunit 96422 "Misc Msg Smoke Tests"
         HelpImpl: Codeunit "Help Get Impl ori";
         ResponseJson: JsonObject;
         LicenceErr: Label 'This operation requires a valid license.', Locked = true;
+        LicenceIsErr: Label 'Þessi aðgerð krefst gilds leyfis.', Locked = true;
     begin
         // [SCENARIO] #395 AC2: a direct call of the Help.Orchestrator.Get implementation is refused before any work
         // [GIVEN] A temporary argument that did not come through Foundation's dispatcher (never marked as licensed)
@@ -167,7 +168,7 @@ codeunit 96422 "Misc Msg Smoke Tests"
         asserterror HelpImpl.ExecuteBifrostTask(TempArgument);
 
         // [THEN] The licence error is raised and the argument carries no response
-        Assert.ExpectedError(LicenceErr);
+        Assert.ExpectedError(SessionText(LicenceErr, LicenceIsErr));
         ResponseJson := TempArgument.GetResponseJson();
         Assert.IsFalse(ResponseJson.Contains('status'), 'A refused direct call must not write a status');
         Assert.IsFalse(ResponseJson.Contains('result'), 'A refused direct call must not write a result');
@@ -251,11 +252,12 @@ codeunit 96422 "Misc Msg Smoke Tests"
         TempArgument: Record "Message Argument ori" temporary;
         Implementation: Interface "Msg Interface ori";
         LicenceErr: Label 'This operation requires a valid license.', Locked = true;
+        LicenceIsErr: Label 'Þessi aðgerð krefst gilds leyfis.', Locked = true;
     begin
         CreateArgument(TempArgument, '{}');
         Implementation := MessageType;
         asserterror Implementation.ExecuteBifrostTask(TempArgument);
-        Assert.ExpectedError(LicenceErr);
+        Assert.ExpectedError(SessionText(LicenceErr, LicenceIsErr));
     end;
 
     local procedure CreateArgument(var TempArgument: Record "Message Argument ori" temporary; RequestJsonText: Text)
@@ -266,5 +268,16 @@ codeunit 96422 "Misc Msg Smoke Tests"
         TempArgument.Insert();
         RequestJson.ReadFrom(RequestJsonText);
         TempArgument.SetRequestJson(RequestJson);
+    end;
+
+    /// <summary>Returns the text a check expects in the language of the test session.</summary>
+    /// <param name="EnglishText">The text shown in an English session.</param>
+    /// <param name="IcelandicText">The text shown in an Icelandic (1039) session.</param>
+    /// <returns>The Icelandic text in an Icelandic session, otherwise the English text.</returns>
+    local procedure SessionText(EnglishText: Text; IcelandicText: Text): Text
+    begin
+        if GlobalLanguage() = 1039 then
+            exit(IcelandicText);
+        exit(EnglishText);
     end;
 }
