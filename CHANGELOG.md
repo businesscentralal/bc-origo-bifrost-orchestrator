@@ -1,5 +1,7 @@
 # Changelog
 
+## Unreleased — #510 (tests in Icelandic sessions)
+- The tests of 17 codeunits check the Icelandic text in an `is-IS` session and the English text otherwise. The template test in 96465 writes its default value in the number format of the session. Test code only; no new objects.
 ## Unreleased — #504 (expectedCount advice in Playbook Verify)
 - The next step of the `IrreversibleWithoutConfirmation` finding, in both languages, and its row in `Help.Orchestrator.Get` now advise `"expectedCount": "@preview"` with Max Count first. A fixed number is advised only when the call always affects the same number, and it is the number the type counts, not the number of messages. Severity, code and when the finding appears are unchanged. No new objects.
 

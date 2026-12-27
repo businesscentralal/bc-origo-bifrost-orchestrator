@@ -159,15 +159,15 @@ codeunit 96449 "Table Data Mgmt Tests ori"
         BindSubscription(Restrictions);
         Assert.IsFalse(EditMgt.CheckIfWritePermissionsExistForTheUser(Database::"Test Run Marker"), 'Edit is disabled');
         asserterror EditMgt.SaveCell(Database::"Test Run Marker", Marker.SystemId, Marker.FieldNo(Source), 'TJD-CHANGED');
-        Assert.ExpectedError('cannot be written by the table data import');
+        Assert.ExpectedError(SessionText('cannot be written by the table data import', 'Innflutningur töflugagna getur ekki skrifað í töflu'));
         asserterror EditMgt.DeleteRecord(Database::"Test Run Marker", Marker.SystemId);
-        Assert.ExpectedError('cannot be written by the table data import');
+        Assert.ExpectedError(SessionText('cannot be written by the table data import', 'Innflutningur töflugagna getur ekki skrifað í töflu'));
         Source.ReadFrom(MarkerFixtureText());
         asserterror JsonMgt.ImportRows(Database::"Test Run Marker", Source, Inserted, Modified, Failed);
-        Assert.ExpectedError('cannot be written by the table data import');
+        Assert.ExpectedError(SessionText('cannot be written by the table data import', 'Innflutningur töflugagna getur ekki skrifað í töflu'));
         TempBlob.CreateInStream(InStr);
         asserterror ExcelImport.ImportStream(Database::"Test Run Marker", 'Marker', InStr, false, Inserted, Modified, Failed);
-        Assert.ExpectedError('cannot be written by the table data import');
+        Assert.ExpectedError(SessionText('cannot be written by the table data import', 'Innflutningur töflugagna getur ekki skrifað í töflu'));
         UnbindSubscription(Restrictions);
         Marker.Get(Marker."Entry No.");
         Assert.AreEqual('TJD-GUARD', Marker.Source, 'The record is unchanged');
@@ -261,13 +261,13 @@ codeunit 96449 "Table Data Mgmt Tests ori"
         Rows := JsonMgt.ExportRows(Database::"Test Run Marker", false, '', TempFilter);
         Assert.IsTrue(Rows.Count() >= 1, 'Read access exports');
         asserterror TableDataAccess.AssertModifyAccess();
-        Assert.ExpectedError('modify access');
+        Assert.ExpectedError(SessionText('modify access', 'breytingaaðgang'));
         asserterror EditMgt.SaveCell(Database::"Test Run Marker", Marker.SystemId, Marker.FieldNo(Source), 'TJD-X');
-        Assert.ExpectedError('modify access');
+        Assert.ExpectedError(SessionText('modify access', 'breytingaaðgang'));
         asserterror EditMgt.DeleteRecord(Database::"Test Run Marker", Marker.SystemId);
-        Assert.ExpectedError('modify access');
+        Assert.ExpectedError(SessionText('modify access', 'breytingaaðgang'));
         asserterror JsonMgt.ImportRows(Database::"Test Copy Child ori", Source, Inserted, Modified, Failed);
-        Assert.ExpectedError('modify access');
+        Assert.ExpectedError(SessionText('modify access', 'breytingaaðgang'));
         LowerPermissions.StopLoggingNAVPermissions();
         // [GIVEN] Modify access
         LowerPermissions.SetO365Basic();
@@ -1350,5 +1350,16 @@ codeunit 96449 "Table Data Mgmt Tests ori"
     begin
         Marker.Reset();
         Marker.DeleteAll(true);
+    end;
+
+    /// <summary>Returns the text a check expects in the language of the test session.</summary>
+    /// <param name="EnglishText">The text shown in an English session.</param>
+    /// <param name="IcelandicText">The text shown in an Icelandic (1039) session.</param>
+    /// <returns>The Icelandic text in an Icelandic session, otherwise the English text.</returns>
+    local procedure SessionText(EnglishText: Text; IcelandicText: Text): Text
+    begin
+        if GlobalLanguage() = 1039 then
+            exit(IcelandicText);
+        exit(EnglishText);
     end;
 }
