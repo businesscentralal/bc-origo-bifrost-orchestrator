@@ -1,5 +1,7 @@
 # Changelog
 
+## Unreleased — #502 (test: event preview and locks on Job Queue Entry)
+- Codeunit 96414 `Enqueue Playbook Tests` reads its own job queue entries without waiting for locks that other sessions hold. Test code only: no change to the product, no new objects.
 ## Unreleased — #508 (document names in order refusals)
 - The `RecordNotFound` message of `Purchase.Order.Pdf` and `Sales.OrderConfirmation.Pdf` names the document (`Purchase order`, `Sales order`; `Innkaupapöntun`, `Sölupöntun`) instead of the table. `code`, `parameter`, `received`, `expected` and `nextStep` are unchanged.
 - The same message of `Purchase.Order.Send`, `Sales.OrderConfirmation.Send` and `Sales.Quote.Send` has the document name in Icelandic in an `is-IS` call. No new objects.
