@@ -391,6 +391,33 @@ codeunit 96447 "Orch Param Error Tests"
         CleanupLongCodeRecords();
     end;
 
+    /// <summary>#526: the target chapter of the four types says that a longer code is refused, not cut.</summary>
+    [Test]
+    procedure AC526_Help_SaysLongCodeIsRefused()
+    var
+        TempArgument: Record "Message Argument ori" temporary;
+        DispatchHelper: Codeunit "Orch Dispatch Helper ori";
+        ResponseText: Text;
+        TypeName: Text;
+    begin
+        foreach TypeName in PlaybookTypeNames() do begin
+            // [WHEN] The target chapter of the type is read.
+            Clear(TempArgument);
+            TempArgument.DeleteAll();
+            CreateArgument(TempArgument, '{"messageTypes":["' + TypeName + '"],"chapters":["target"]}');
+            DispatchHelper.ExecuteOnce("Message Type ori"::"Help.Implementation.Get", TempArgument);
+            // [THEN] It states the refusal and no longer says that the code is cut.
+            ResponseText := TempArgument.GetResponseText();
+            Assert.IsTrue(ResponseText.Contains('a longer value is refused with RecordNotFound'), TypeName + ': ' + ResponseText);
+            Assert.IsFalse(ResponseText.Contains('Cut to 20 characters'), TypeName + ' still says cut');
+        end;
+    end;
+
+    local procedure PlaybookTypeNames() Names: List of [Text]
+    begin
+        Names.AddRange('Orchestrator.Playbook.Run', 'Orchestrator.Playbook.Enqueue', 'Orchestrator.Playbook.Schedule', 'Orchestrator.Playbook.Verify');
+    end;
+
     local procedure VerifyLongPlaybookCodeRefused(MessageType: Enum "Message Type ori"; AsSubject: Boolean)
     var
         LongCode: Text;
