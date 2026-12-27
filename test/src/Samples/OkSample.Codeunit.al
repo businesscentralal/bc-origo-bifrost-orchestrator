@@ -81,9 +81,7 @@ codeunit 96410 "Ok Sample"
     local procedure HoldTarget(var Target: Record "Copy Marker Target ori")
     begin
         Target.LockTable();
-        Target.Get(1);
-        Target.Value := HeldTok;
-        Target.Modify(false);
+        Target.ModifyAll(Value, HeldTok, false);
     end;
 
     /// <summary>Starts the holder session and returns when it has the lock. Actions: MAPPING, BADVIEW, TARGET, DEADLOCK.</summary>
@@ -155,7 +153,7 @@ codeunit 96410 "Ok Sample"
         HookAction := '';
     end;
 
-    /// <summary>The owner check opens every engine scope, and the lock timeout does not carry over from the caller: 1 second instead of 10.</summary>
+    /// <summary>The lock timeout does not carry over into an engine scope, so the owner check inside it sets 1 second instead of 10. The header lock is taken before this check and still waits 10 seconds.</summary>
     [EventSubscriber(ObjectType::Codeunit, Codeunit::"Copy Mapping Check ori", 'OnBeforeGetCallerUserSecurityId', '', false, false)]
     local procedure ShortenLockTimeout()
     begin
