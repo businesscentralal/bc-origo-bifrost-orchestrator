@@ -1444,8 +1444,7 @@ codeunit 96407 "Playbook Language Tests ori"
         Commit();
         Lower.SetExactPermissionSet('BIFROST Full ori');
         Lower.AddPermissionSet('BIFROST API ori');
-        Lower.AddPermissionSet('BIFROST Orchestr ori');
-        Lower.AddPermissionSet('BIFROST PlaybAdm ori');
+        Lower.AddPermissionSet('BIFROST PlaybVw ori');
         Assert.IsFalse(Confirmation.Answer(Id, 'reject', '', false, true, Refusal), 'Foreign page rejection requires the separate capability.');
         Lower.AddPermissionSet('BIFROST PlaybRej ori');
         Assert.IsFalse(Confirmation.Answer(Id, 'confirm', '', false, true, Refusal), 'Rejection capability never grants confirmation.');
@@ -1455,6 +1454,7 @@ codeunit 96407 "Playbook Language Tests ori"
         Instance.Get(Id);
         Assert.AreEqual(Instance.Status::Rejected, Instance.Status, 'Rejected run never continues.');
         Assert.AreEqual('Run log', Instance."Answer Source", 'Audit identifies the page channel.');
+        AssertConfirmationHeader(Id, Instance.Status::Rejected);
         Lib.Cleanup(CodeTok);
     end;
 
@@ -1931,6 +1931,85 @@ codeunit 96407 "Playbook Language Tests ori"
         Assert.AreEqual(Instance.Status::Completed, Instance.Status, 'Only database state is needed to continue.');
         Marker.Delete();
         Lib.Cleanup('X469-SESSION');
+    end;
+
+    /// <summary>Files created after the wait need no retention claim and can be read after confirmation.</summary>
+    [Test]
+    procedure Confirm469_AC06_FileCreatedAfterWait()
+    var
+        Step: Record "Playbook Step ori";
+        Instance: Record "Playbook Instance ori";
+        TempArgument: Record "Message Argument ori" temporary;
+        Verify: Codeunit "Playbook Verify ori";
+        Handler: Codeunit "Playbook Msg Handler ori";
+        Findings: JsonArray;
+        Request: JsonObject;
+        Response: JsonObject;
+        Id: Guid;
+    begin
+        Build('', '', false, Id);
+        Lib.AddStep(CodeTok, 20, "Playbook Step Type ori"::Action, "Message Type ori"::"Data.Content.Convert", '{"text":"prepared after confirmation","output":"staged","fileName":"X469-later.txt"}', 0, '', 0);
+        Step.Get(CodeTok, 20);
+        Step."Result Log Paths" := 'stagingId';
+        Step.Modify();
+        Lib.AddStep(CodeTok, 30, "Playbook Step Type ori"::Action, "Message Type ori"::"Data.Content.Convert", '{"stagingId":"@20.stagingId","output":"text"}', 0, '', 0);
+        Lib.AddStatusSuccessCondition(CodeTok, 20);
+        Lib.AddStatusSuccessCondition(CodeTok, 30);
+        Verify.GetFindings(CodeTok, Findings);
+        Assert.IsFalse(HasFinding(Findings, 'ConfirmationFileNotNamed'), 'A file created after the wait cannot expire during that wait.');
+        Commit();
+        TempArgument.Init();
+        TempArgument.Insert();
+        Request.Add('playbookCode', CodeTok);
+        TempArgument.SetRequestJson(Request);
+        Handler.ExecuteRun(TempArgument);
+        Response := TempArgument.GetResponseJson();
+        Assert.AreEqual('Success', Response.GetText('status'), 'Run accepts the playbook without ignoring warnings.');
+        Evaluate(Id, Response.GetText('instanceId'));
+        Instance.Get(Id);
+        Assert.AreEqual(Instance.Status::"Waiting for Confirmation", Instance.Status, 'Run waits before creating the file.');
+        AssertDecision(Id, 'confirm', true);
+        Instance.Get(Id);
+        Assert.AreEqual(Instance.Status::Completed, Instance.Status, 'Confirmation continues through file creation and consumption.');
+        Lib.Cleanup(CodeTok);
+    end;
+
+    /// <summary>Earlier and initial files still need retention; iteration references use their producer step.</summary>
+    [Test]
+    procedure Confirm469_AC06_FileRetentionBoundaries()
+    var
+        Step: Record "Playbook Step ori";
+        Verify: Codeunit "Playbook Verify ori";
+        Findings: JsonArray;
+        Id: Guid;
+    begin
+        Build('', '', false, Id);
+        Lib.AddStep(CodeTok, 5, "Playbook Step Type ori"::Action, "Message Type ori"::"Data.Content.Convert", '{"text":"before wait","output":"staged"}', 0, '', 0);
+        Lib.AddStep(CodeTok, 20, "Playbook Step Type ori"::Action, "Message Type ori"::"Data.Content.Convert", '{"stagingId":"@5.stagingId","output":"text"}', 0, '', 0);
+        Verify.GetFindings(CodeTok, Findings);
+        Assert.IsTrue(HasFinding(Findings, 'ConfirmationFileNotNamed'), 'A file produced before the wait must be retained.');
+        Step.Get(CodeTok, 10);
+        Step."Confirmation Files" := '5.stagingId';
+        Step.Modify();
+        Verify.GetFindings(CodeTok, Findings);
+        Assert.IsFalse(HasFinding(Findings, 'ConfirmationFileNotNamed'), 'Naming the earlier file removes the retention warning.');
+        Step.Get(CodeTok, 20);
+        Step.SetRequestTemplate('{"stagingId":"@_initial.file","output":"text"}');
+        Step.Modify();
+        Verify.GetFindings(CodeTok, Findings);
+        Assert.IsTrue(HasFinding(Findings, 'ConfirmationFileNotNamed'), 'An initial file still needs retention.');
+        Step.SetRequestTemplate('{"stagingId":"@_iter.stagingId","output":"text"}');
+        Step."Iterate Source Step No." := 5;
+        Step.Modify();
+        Verify.GetFindings(CodeTok, Findings);
+        Assert.IsFalse(HasFinding(Findings, 'ConfirmationFileNotNamed'), 'An iteration reference to the named earlier producer is retained.');
+        Lib.AddStep(CodeTok, 15, "Playbook Step Type ori"::Action, "Message Type ori"::"Data.Content.Convert", '{"text":"after wait","output":"staged"}', 0, '', 0);
+        Step.Get(CodeTok, 20);
+        Step."Iterate Source Step No." := 15;
+        Step.Modify();
+        Verify.GetFindings(CodeTok, Findings);
+        Assert.IsFalse(HasFinding(Findings, 'ConfirmationFileNotNamed'), 'Iteration files produced after the wait need no retention.');
+        Lib.Cleanup(CodeTok);
     end;
 
     [Test]

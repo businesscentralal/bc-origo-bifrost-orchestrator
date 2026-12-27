@@ -89,9 +89,25 @@ codeunit 10035121 "Playbook Confirm Verify ori"
                                 Reference := Token.AsValue().AsText().TrimStart('@');
                                 if Reference.StartsWith('_iter.') then
                                     Reference := Format(Later."Iterate Source Step No.", 0, 9) + CopyStr(Reference, 6);
-                                if not Named.Contains(Reference) then
-                                    Verify.AddFinding(Findings, Verify.WarningSeverity(), Later."Step No.", 'ConfirmationFileNotNamed', StrSubstNo(UnnamedErr, Later."Step No.", WaitStep."Step No."), NameNextTxt, Later.Disabled);
+                                if not IsProducedAfterWait(WaitStep, Reference) then
+                                    if not Named.Contains(Reference) then
+                                        Verify.AddFinding(Findings, Verify.WarningSeverity(), Later."Step No.", 'ConfirmationFileNotNamed', StrSubstNo(UnnamedErr, Later."Step No.", WaitStep."Step No."), NameNextTxt, Later.Disabled);
                             end;
             until Later.Next() = 0;
+    end;
+
+    local procedure IsProducedAfterWait(WaitStep: Record "Playbook Step ori"; Reference: Text): Boolean
+    var
+        Producer: Record "Playbook Step ori";
+        StepNo: Integer;
+    begin
+        if not Evaluate(StepNo, Reference.Split('.').Get(1)) then
+            exit(false);
+        if StepNo <= WaitStep."Step No." then
+            exit(false);
+        Producer.SetLoadFields(Disabled);
+        if not Producer.Get(WaitStep."Playbook Code", StepNo) then
+            exit(false);
+        exit(not Producer.Disabled);
     end;
 }
