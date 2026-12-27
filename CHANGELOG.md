@@ -3,6 +3,11 @@
 ## Unreleased — #497 (mapped values survive the insert trigger)
 - A value that a field rule sets on a new record is still there after the insert trigger has run, for example **Document Date** on a purchase or sales document. Changed fields are set again in rule order (validated when the rule validates) and saved once without the modify trigger, in the same transaction. Primary key and empty values are left to the trigger. No new objects or message types.
 
+## Unreleased — #510 (tests in Icelandic sessions)
+- The tests of 17 codeunits check the Icelandic text in an `is-IS` session and the English text otherwise. The template test in 96465 writes its default value in the number format of the session. Test code only; no new objects.
+## Unreleased — #504 (expectedCount advice in Playbook Verify)
+- The next step of the `IrreversibleWithoutConfirmation` finding, in both languages, and its row in `Help.Orchestrator.Get` now advise `"expectedCount": "@preview"` with Max Count first. A fixed number is advised only when the call always affects the same number, and it is the number the type counts, not the number of messages. Severity, code and when the finding appears are unchanged. No new objects.
+
 ## Unreleased — #481 (orphan client credential removal)
 - Upgrade removes orphan `CREDENTIAL-*` registrations through Foundation's app-owned secret listing API, including for users without direct registry read and companies where the old credential cleanup tag is already set.
 - A separate completion tag is set only after removal. If listing fails, one generic telemetry event records the pending step for retry on the next upgrade; deletion failures still roll back the upgrade.

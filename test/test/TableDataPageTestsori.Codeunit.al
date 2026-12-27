@@ -54,7 +54,7 @@ codeunit 96448 "Table Data Page Tests ori"
         Playbooks.OpenView();
         // [THEN] Only the permitted tool is offered and can be opened.
         asserterror Playbooks.TableDataWorksheet.Invoke();
-        Assert.ExpectedError('The action with ID');
+        Assert.ExpectedError(SessionText('The action with ID', 'Aðgerðin með auðkenni'));
         ClearLastError();
         Playbooks.Close();
         LowerPermissions.StopLoggingNAVPermissions();
@@ -92,7 +92,7 @@ codeunit 96448 "Table Data Page Tests ori"
         Playbooks.OpenView();
         // Parent read/execute is only a prerequisite; neither tool permission is granted.
         asserterror Playbooks.TableDataWorksheet.Invoke();
-        Assert.ExpectedError('The action with ID');
+        Assert.ExpectedError(SessionText('The action with ID', 'Aðgerðin með auðkenni'));
         ClearLastError();
         Playbooks.Close();
         LowerPermissions.StopLoggingNAVPermissions();
@@ -349,7 +349,7 @@ codeunit 96448 "Table Data Page Tests ori"
     var
         Marker: Record "Test Run Marker";
     begin
-        Assert.IsTrue(Question.Contains('Dry run of 1 rows: 0 to insert, 1 to modify, 0 failed'), 'Dry-run counts are shown before import: ' + Question);
+        Assert.IsTrue(Question.Contains(SessionText('Dry run of 1 rows: 0 to insert, 1 to modify, 0 failed', 'Prufukeyrsla 1 lína: 0 til að bæta við, 1 til að breyta, 0 mistókust')), 'Dry-run counts are shown before import: ' + Question);
         Marker.GetBySystemId(ImportMarkerId);
         Assert.AreEqual('TJP-FILE', Marker.Source, 'No write before confirmation');
         Reply := ConfirmImport;
@@ -358,7 +358,7 @@ codeunit 96448 "Table Data Page Tests ori"
     [MessageHandler]
     procedure ImportMessageHandler(Message: Text[1024])
     begin
-        Assert.IsTrue(Message.Contains('0 rows inserted, 1 rows modified, 0 rows failed'), 'Import result is shown');
+        Assert.IsTrue(Message.Contains(SessionText('0 rows inserted, 1 rows modified, 0 rows failed', '0 línum bætt við, 1 línum breytt, 0 línur mistókust')), 'Import result is shown');
     end;
 
     local procedure VerifyPageImport(Confirmed: Boolean)
@@ -439,5 +439,16 @@ codeunit 96448 "Table Data Page Tests ori"
     begin
         Marker.SetFilter(Source, 'TJP*');
         Marker.DeleteAll(true);
+    end;
+
+    /// <summary>Returns the text a check expects in the language of the test session.</summary>
+    /// <param name="EnglishText">The text shown in an English session.</param>
+    /// <param name="IcelandicText">The text shown in an Icelandic (1039) session.</param>
+    /// <returns>The Icelandic text in an Icelandic session, otherwise the English text.</returns>
+    local procedure SessionText(EnglishText: Text; IcelandicText: Text): Text
+    begin
+        if GlobalLanguage() = 1039 then
+            exit(IcelandicText);
+        exit(EnglishText);
     end;
 }

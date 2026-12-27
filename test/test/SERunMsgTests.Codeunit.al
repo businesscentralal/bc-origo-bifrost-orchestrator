@@ -40,7 +40,7 @@ codeunit 96427 "SE Run Msg Tests"
         ResponseJson.Get('status', Token);
         Assert.AreEqual('Success', Token.AsValue().AsText(), 'Status should be Success');
         ResponseJson.Get('message', Token);
-        Assert.AreEqual('Job queue entry executed.', Token.AsValue().AsText(), 'Message should report execution');
+        Assert.AreEqual(SessionText('Job queue entry executed.', 'Vinnsluraðafærsla keyrð.'), Token.AsValue().AsText(), 'Message should report execution');
 
         LibraryOrchestrator.GetCollectedJobQueueEntries(TempJobQueueEntry);
         TempJobQueueEntry.SetRange("Object Type to Run", TempJobQueueEntry."Object Type to Run"::Codeunit);
@@ -202,7 +202,7 @@ codeunit 96427 "SE Run Msg Tests"
 
         Assert.IsTrue(ConfirmWasShown, 'Run Now should still ask for confirmation');
         Assert.IsTrue(MessageWasShown, 'Run Now should still show the completion message');
-        Assert.IsTrue(StrPos(ShownMessage, 'Job finished executing') > 0, 'Completion message should be shown');
+        Assert.IsTrue(StrPos(ShownMessage, SessionText('Job finished executing', 'Verk lokið')) > 0, 'Completion message should be shown');
 
         LibraryOrchestrator.GetCollectedJobQueueEntries(TempJobQueueEntry);
         TempJobQueueEntry.SetRange("Object ID to Run", Codeunit::"Ok Sample");
@@ -306,5 +306,16 @@ codeunit 96427 "SE Run Msg Tests"
         end;
         if RecurringTemplate.Get('SE-RUN-TPL') then
             RecurringTemplate.Delete(true);
+    end;
+
+    /// <summary>Returns the text a check expects in the language of the test session.</summary>
+    /// <param name="EnglishText">The text shown in an English session.</param>
+    /// <param name="IcelandicText">The text shown in an Icelandic (1039) session.</param>
+    /// <returns>The Icelandic text in an Icelandic session, otherwise the English text.</returns>
+    local procedure SessionText(EnglishText: Text; IcelandicText: Text): Text
+    begin
+        if GlobalLanguage() = 1039 then
+            exit(IcelandicText);
+        exit(EnglishText);
     end;
 }

@@ -62,8 +62,8 @@ codeunit 96486 "Playbook Runtime Refusal Tests"
     [Test]
     procedure Irreversible_MessageIsTranslated()
     begin
-        VerifyIrreversibleLanguage(1033, 'Step 10 calls Test.Effect.Contract, which is irreversible', 'Add expectedCount');
-        VerifyIrreversibleLanguage(1039, 'Skref 10 kallar á Test.Effect.Contract, sem er óafturkræft', 'Bættu expectedCount');
+        VerifyIrreversibleLanguage(1033, 'Step 10 calls Test.Effect.Contract, which is irreversible', 'Send "expectedCount": "@preview"', 'for example lines in the reconciliation.');
+        VerifyIrreversibleLanguage(1039, 'Skref 10 kallar á Test.Effect.Contract, sem er óafturkræft', 'Sendu "expectedCount": "@preview"', 'til dæmis línur í afstemmingunni.');
     end;
 
     [Test]
@@ -159,7 +159,7 @@ codeunit 96486 "Playbook Runtime Refusal Tests"
         Lib.Cleanup(PlaybookCodeTok);
     end;
 
-    local procedure VerifyIrreversibleLanguage(LanguageId: Integer; MessageStart: Text; NextStart: Text)
+    local procedure VerifyIrreversibleLanguage(LanguageId: Integer; MessageStart: Text; NextStart: Text; CountedExample: Text)
     var
         Findings: JsonArray;
         PreviousLanguage: Integer;
@@ -170,6 +170,7 @@ codeunit 96486 "Playbook Runtime Refusal Tests"
         GetFindings(Findings);
         Assert.IsTrue(GetField(Findings, 'IrreversibleWithoutConfirmation', 'message').StartsWith(MessageStart), 'Localized message');
         Assert.IsTrue(GetField(Findings, 'IrreversibleWithoutConfirmation', 'nextStep').StartsWith(NextStart), 'Localized next step');
+        Assert.IsTrue(GetField(Findings, 'IrreversibleWithoutConfirmation', 'nextStep').EndsWith(CountedExample), 'A fixed number is what the type counts');
         Lib.Cleanup(PlaybookCodeTok);
         ResetForeignPostingFixture();
         GlobalLanguage(PreviousLanguage);
