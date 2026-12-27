@@ -129,7 +129,8 @@ codeunit 10035624 "Internal Copy Table ori" implements "Copy Table Data Transfer
             RaiseCode(Code::OpenTransaction);
         // CheckStart locks and rechecks the header in its isolated scope.
         // No boolean Codeunit.Run may be nested under a caller-held write lock.
-        PostingRead := true;
+        // #498: the row limit is therefore counted without a lock here; WriteAtomic counts again under the mapping's isolation.
+        PostingRead := false;
         PreviewAllowsBlocked := false;
         while StartLocked(MappingId, Mapping) do
             // #498: a run in batches waits for the lock; an atomic run is never repeated here.
