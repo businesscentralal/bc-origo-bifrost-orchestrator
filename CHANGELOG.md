@@ -1,12 +1,26 @@
 # Changelog
 
+## Unreleased — #526 (a playbook code that is too long)
+- `Orchestrator.Playbook.Run`, `.Enqueue`, `.Schedule` and `.Verify` refuse a `playbookCode` (or subject) longer than 20 characters with `RecordNotFound` and the full value sent. The code was cut to 20 characters before, so another playbook could run. `ignoreWarnings` does not change this. The target chapter of the help of the four types says so.
+- `Orchestrator.Playbook.Schedule` refuses a `recurringTemplateCode` longer than 20 characters in the same way.
+- The length is that of the value as sent, so spaces at the end count. A stored playbook step that calls `Orchestrator.Playbook.Run` with a code that is too long now fails instead of running the shortened code.
+- No new objects and no new texts. Tests `AC526_*` in 96447.
+
 ## Unreleased — #502 (test: event preview and locks on Job Queue Entry)
 - Codeunit 96414 `Enqueue Playbook Tests` reads its own job queue entries without waiting for locks that other sessions hold. Test code only: no change to the product, no new objects.
+## Unreleased — #508 (document names in order refusals)
+- The `RecordNotFound` message of `Purchase.Order.Pdf` and `Sales.OrderConfirmation.Pdf` names the document (`Purchase order`, `Sales order`; `Innkaupapöntun`, `Sölupöntun`) instead of the table. `code`, `parameter`, `received`, `expected` and `nextStep` are unchanged.
+- The same message of `Purchase.Order.Send`, `Sales.OrderConfirmation.Send` and `Sales.Quote.Send` has the document name in Icelandic in an `is-IS` call. No new objects.
+## Unreleased — #500 (Copy Mapping preview checks the mapping once)
+- `Orchestrator.CopyMapping.Preview` (`simulate` and `trial`, with a sample or the whole mapping) checks the mapping once and then tries the rows one by one, as the run's own trial does. Before, every row checked the whole mapping again. Counts, issues and sample lines are unchanged. No new objects or message types.
 
 ## Unreleased — #512 (data guards run for every caller)
 - A user without any Orchestrator permission set can again use generic reads and writes, and `Help.WhoAmI.Get`, when this app is installed. The calls failed with "Sorry, the current permissions prevented the action".
 - `WhoAmI Subscriber ori` (10035585), `Report Data Restriction ori` (10035590), `Sched Field Restrict ori` (10035557) and `Copy Mapping Check ori` (10035565) have `InherentPermissions = X` and `InherentEntitlements = X`. This is the right to run the check, not a right to data: the same tables and fields are still refused. No permission set changed.
 - No new product objects. Tests `AC512_*` in 96428; test permission set 96409 `Guard Caller ori`.
+## Unreleased — #497 (mapped values survive the insert trigger)
+- A value that a field rule sets on a new record is still there after the insert trigger has run, for example **Document Date** on a purchase or sales document. Changed fields are set again in rule order (validated when the rule validates) and saved once without the modify trigger, in the same transaction. Primary key and empty values are left to the trigger. No new objects or message types.
+
 ## Unreleased — #510 (tests in Icelandic sessions)
 - The tests of 17 codeunits check the Icelandic text in an `is-IS` session and the English text otherwise. The template test in 96465 writes its default value in the number format of the session. Test code only; no new objects.
 ## Unreleased — #504 (expectedCount advice in Playbook Verify)
