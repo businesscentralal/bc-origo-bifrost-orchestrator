@@ -6514,9 +6514,9 @@
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit Help ori - Method BuildWordLayoutGuide - NamedType WordFallbackLbl</note>
         </trans-unit>
         <trans-unit id="Codeunit 2566759388 - NamedType 750855365" size-unit="char" translate="yes" xml:space="preserve">
-          <source>The atomic copy failed its trial pass and wrote nothing: %1.</source>
-          <target>Heildarafritunin féll á prófun og engu var skrifað: %1.</target>
-          <note from="Developer" annotates="general" priority="2">%1 = aggregate issues, is-IS=Heildarafritunin féll á prófun og engu var skrifað: %1.</note>
+          <source>The atomic copy failed its trial pass and wrote nothing. The reason from Business Central is left out because it can contain values from the row. To see it, enter the same value in the named field in Business Central. Issues: %1.</source>
+          <target>Heildarafritunin féll á prófun og engu var skrifað. Skýringu Business Central er sleppt þar sem hún getur innihaldið gildi úr færslunni. Til að sjá hana skaltu slá sama gildi inn í tilgreinda reitinn í Business Central. Vandamál: %1.</target>
+          <note from="Developer" annotates="general" priority="2">%1 = aggregate issues, is-IS=Heildarafritunin féll á prófun og engu var skrifað. Skýringu Business Central er sleppt þar sem hún getur innihaldið gildi úr færslunni. Til að sjá hana skaltu slá sama gildi inn í tilgreinda reitinn í Business Central. Vandamál: %1.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit Internal Copy Table ori - NamedType GroupTrialFailedErr</note>
         </trans-unit>
         <trans-unit id="Codeunit 2566759388 - NamedType 3868679423" size-unit="char" translate="yes" xml:space="preserve">
@@ -6532,9 +6532,9 @@
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit Internal Copy Table ori - NamedType IssueLinesTxt</note>
         </trans-unit>
         <trans-unit id="Codeunit 2566759388 - NamedType 3698519609" size-unit="char" translate="yes" xml:space="preserve">
-          <source>%1 (target field %2, source field %3): %4 row(s)</source>
-          <target>%1 (markreitur %2, upprunareitur %3): %4 færslur</target>
-          <note from="Developer" annotates="general" priority="2">%1 = issue code, %2 = target field no., %3 = source field no., %4 = count, is-IS=%1 (markreitur %2, upprunareitur %3): %4 færslur</note>
+          <source>%1 (mapping %2, %3): %4 row(s)</source>
+          <target>%1 (vörpun %2, %3): %4 færslur</target>
+          <note from="Developer" annotates="general" priority="2">%1 = issue name, %2 = mapping code, %3 = target and source fields, %4 = count, is-IS=%1 (vörpun %2, %3): %4 færslur</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit Internal Copy Table ori - NamedType IssueLineTxt</note>
         </trans-unit>
         <trans-unit id="Codeunit 2566759388 - NamedType 393640781" size-unit="char" translate="yes" xml:space="preserve">
@@ -6549,10 +6549,40 @@
           <note from="Developer" annotates="general" priority="2">%1 = mapping code, is-IS=, skotmarksvörpun %1</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit Internal Copy Table ori - NamedType IssueTargetTxt</note>
         </trans-unit>
+        <trans-unit id="Codeunit 2566759388 - NamedType 1943473814" size-unit="char" translate="yes" xml:space="preserve">
+          <source>, source column %1</source>
+          <target>, upprunadálkur %1</target>
+          <note from="Developer" annotates="general" priority="2">%1 = column no., is-IS=, upprunadálkur %1</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Internal Copy Table ori - NamedType SourceColumnNoTxt</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 2566759388 - NamedType 152603429" size-unit="char" translate="yes" xml:space="preserve">
+          <source>, source column %1 (column %2)</source>
+          <target>, upprunadálkur %1 (dálkur %2)</target>
+          <note from="Developer" annotates="general" priority="2">%1 = data exchange column name, %2 = column no., is-IS=, upprunadálkur %1 (dálkur %2)</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Internal Copy Table ori - NamedType SourceColumnTxt</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 2566759388 - NamedType 1282174969" size-unit="char" translate="yes" xml:space="preserve">
+          <source>, source %1, %2 (field %3)</source>
+          <target>, uppruni %1, %2 (reitur %3)</target>
+          <note from="Developer" annotates="general" priority="2">%1 = source table caption, %2 = field caption, %3 = field no., is-IS=, uppruni %1, %2 (reitur %3)</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Internal Copy Table ori - NamedType SourceFieldTxt</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 2566759388 - NamedType 3058975029" size-unit="char" translate="yes" xml:space="preserve">
+          <source>target %1, %2 (field %3)</source>
+          <target>markmið %1, %2 (reitur %3)</target>
+          <note from="Developer" annotates="general" priority="2">%1 = target table caption, %2 = field caption, %3 = field no., is-IS=markmið %1, %2 (reitur %3)</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Internal Copy Table ori - NamedType TargetFieldTxt</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 2566759388 - NamedType 3668326617" size-unit="char" translate="yes" xml:space="preserve">
+          <source>target %1</source>
+          <target>markmið %1</target>
+          <note from="Developer" annotates="general" priority="2">%1 = target table caption, is-IS=markmið %1</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Internal Copy Table ori - NamedType TargetTableTxt</note>
+        </trans-unit>
         <trans-unit id="Codeunit 2566759388 - NamedType 2914842061" size-unit="char" translate="yes" xml:space="preserve">
-          <source>The atomic copy write failed and was rolled back: %1 (target field %2, source field %3).</source>
-          <target>Heildarskriftin mistókst og var afturkölluð: %1 (markreitur %2, upprunareitur %3).</target>
-          <note from="Developer" annotates="general" priority="2">%1 = issue code, %2 = target field no., %3 = source field no., is-IS=Heildarskriftin mistókst og var afturkölluð: %1 (markreitur %2, upprunareitur %3).</note>
+          <source>The atomic copy write failed and was rolled back: %1 (mapping %2, %3). The reason from Business Central is left out because it can contain values from the row. To see it, enter the same value in the named field in Business Central.</source>
+          <target>Heildarskriftin mistókst og var afturkölluð: %1 (vörpun %2, %3). Skýringu Business Central er sleppt þar sem hún getur innihaldið gildi úr færslunni. Til að sjá hana skaltu slá sama gildi inn í tilgreinda reitinn í Business Central.</target>
+          <note from="Developer" annotates="general" priority="2">%1 = issue name, %2 = mapping code, %3 = target and source fields, is-IS=Heildarskriftin mistókst og var afturkölluð: %1 (vörpun %2, %3). Skýringu Business Central er sleppt þar sem hún getur innihaldið gildi úr færslunni. Til að sjá hana skaltu slá sama gildi inn í tilgreinda reitinn í Business Central.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit Internal Copy Table ori - NamedType WriteLeakErr</note>
         </trans-unit>
         <trans-unit id="Codeunit 1910912853 - Method 4183778207 - NamedType 1852605995" size-unit="char" translate="yes" xml:space="preserve">

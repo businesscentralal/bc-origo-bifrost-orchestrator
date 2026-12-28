@@ -56,6 +56,9 @@ codeunit 10035547 "Playbook Runner ori"
         GroupPlaybookCode: Code[20];
         GroupInitialRequestText: Text;
         GroupIterationNo: Integer;
+        RunFailedStepNo: Integer;
+        // #501: for each commit group member that ended Failed, the member that caused it the first time (itself when it failed on its own).
+        GroupCauseStepNos: Dictionary of [Integer, Integer];
         GroupCurrentIndex: Integer;
         GroupIsIterated: Boolean;
         SavedInstanceId: Guid;
@@ -368,6 +371,14 @@ codeunit 10035547 "Playbook Runner ori"
         Saved := State.GetObject('itemResults');
         foreach KeyName in Saved.Keys() do
             PerItemResults.Add(KeyName, Saved.GetBoolean(KeyName));
+        // A run saved before #501 has no causes.
+        if State.Get('groupCauses', Token) then begin
+            Saved := Token.AsObject();
+            foreach KeyName in Saved.Keys() do begin
+                Evaluate(StepNo, KeyName, 9);
+                GroupCauseStepNos.Set(StepNo, Saved.GetInteger(KeyName));
+            end;
+        end;
         StepsExecuted := State.GetInteger('stepsExecuted');
         StepsFailed := State.GetInteger('stepsFailed');
         ItemsProcessed := State.GetInteger('itemsProcessed');
@@ -573,6 +584,7 @@ codeunit 10035547 "Playbook Runner ori"
         EventChain: Codeunit "Playbook Event Chain ori";
         Responses: JsonObject;
         ItemResults: JsonObject;
+        GroupCauses: JsonObject;
         MissingPaths: JsonArray;
         StepNo: Integer;
         ItemKey: Text;
@@ -581,10 +593,13 @@ codeunit 10035547 "Playbook Runner ori"
             Responses.Add(Format(StepNo, 0, 9), ResponseStore.Get(StepNo));
         foreach ItemKey in PerItemResults.Keys() do
             ItemResults.Add(ItemKey, PerItemResults.Get(ItemKey));
+        foreach StepNo in GroupCauseStepNos.Keys() do
+            GroupCauses.Add(Format(StepNo, 0, 9), GroupCauseStepNos.Get(StepNo));
         State.Add('initialRequest', InitialRequestText);
         State.Add('workspace', Workspace.GetData());
         State.Add('responses', Responses);
         State.Add('itemResults', ItemResults);
+        State.Add('groupCauses', GroupCauses);
         State.Add('stepsExecuted', StepsExecuted);
         State.Add('stepsFailed', StepsFailed);
         State.Add('itemsProcessed', ItemsProcessed);
@@ -768,6 +783,9 @@ codeunit 10035547 "Playbook Runner ori"
             ResponseText := GroupExec.GetGroupResponseText(Index);
             LogErrorText := '';
             OutcomeNote := '';
+            if not Ok and (Index <= FailedIndex) then
+                if not GroupCauseStepNos.ContainsKey(MemberStep."Step No.") then
+                    GroupCauseStepNos.Add(MemberStep."Step No.", FailedStepNo);
             if Ok then begin
                 StepStatus := "Playbook Inst. Status ori"::Completed;
                 ItemOutcome := 'Completed';
@@ -868,6 +886,12 @@ codeunit 10035547 "Playbook Runner ori"
     procedure IsAnyStepDispatched(): Boolean
     begin
         exit(AnyStepDispatched);
+    end;
+
+    /// <summary>#501: the step that the last run's error text names, or 0 when the run did not fail at a step.</summary>
+    procedure GetRunFailedStepNo(): Integer
+    begin
+        exit(RunFailedStepNo);
     end;
 
     /// <summary>Raised when the instance row is saved and the header stamped, before the first step.</summary>
@@ -1052,6 +1076,10 @@ codeunit 10035547 "Playbook Runner ori"
             StepNo := LogMgt.GetFirstFailedStepNo(InstanceId);
         if StepNo = 0 then
             exit('');
+        // A rolled back group member only says that another member failed; the run error names that one, with its reason.
+        if GroupCauseStepNos.ContainsKey(StepNo) then
+            StepNo := GroupCauseStepNos.Get(StepNo);
+        RunFailedStepNo := StepNo;
         StepErrorText := LogMgt.GetStepErrorText(InstanceId, StepNo);
         if StepErrorText = '' then
             exit(StrSubstNo(RunFailedAtStepNoReasonErr, StepNo));
