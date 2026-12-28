@@ -71,10 +71,15 @@ codeunit 10035624 "Internal Copy Table ori" implements "Copy Table Data Transfer
         RuleTargets: List of [Integer];
         RuleSources: List of [Integer];
         RuleValidates: List of [Boolean];
-        IssueLineTxt: Label '%1 (target field %2, source field %3): %4 row(s)', Comment = '%1 = issue code, %2 = target field no., %3 = source field no., %4 = count, is-IS=%1 (markreitur %2, upprunareitur %3): %4 færslur';
+        IssueLineTxt: Label '%1 (mapping %2, %3): %4 row(s)', Comment = '%1 = issue name, %2 = mapping code, %3 = target and source fields, %4 = count, is-IS=%1 (vörpun %2, %3): %4 færslur';
         IssueLinesTxt: Label ', lines %1', Comment = '%1 = up to 20 line numbers, is-IS=, línur %1';
-        GroupTrialFailedErr: Label 'The atomic copy failed its trial pass and wrote nothing: %1.', Comment = '%1 = aggregate issues, is-IS=Heildarafritunin féll á prófun og engu var skrifað: %1.';
-        WriteLeakErr: Label 'The atomic copy write failed and was rolled back: %1 (target field %2, source field %3).', Comment = '%1 = issue code, %2 = target field no., %3 = source field no., is-IS=Heildarskriftin mistókst og var afturkölluð: %1 (markreitur %2, upprunareitur %3).';
+        GroupTrialFailedErr: Label 'The atomic copy failed its trial pass and wrote nothing. The reason from Business Central is left out because it can contain values from the row. To see it, enter the same value in the named field in Business Central. Issues: %1.', Comment = '%1 = aggregate issues, is-IS=Heildarafritunin féll á prófun og engu var skrifað. Skýringu Business Central er sleppt þar sem hún getur innihaldið gildi úr færslunni. Til að sjá hana skaltu slá sama gildi inn í tilgreinda reitinn í Business Central. Vandamál: %1.';
+        WriteLeakErr: Label 'The atomic copy write failed and was rolled back: %1 (mapping %2, %3). The reason from Business Central is left out because it can contain values from the row. To see it, enter the same value in the named field in Business Central.', Comment = '%1 = issue name, %2 = mapping code, %3 = target and source fields, is-IS=Heildarskriftin mistókst og var afturkölluð: %1 (vörpun %2, %3). Skýringu Business Central er sleppt þar sem hún getur innihaldið gildi úr færslunni. Til að sjá hana skaltu slá sama gildi inn í tilgreinda reitinn í Business Central.';
+        TargetTableTxt: Label 'target %1', Comment = '%1 = target table caption, is-IS=markmið %1';
+        TargetFieldTxt: Label 'target %1, %2 (field %3)', Comment = '%1 = target table caption, %2 = field caption, %3 = field no., is-IS=markmið %1, %2 (reitur %3)';
+        SourceFieldTxt: Label ', source %1, %2 (field %3)', Comment = '%1 = source table caption, %2 = field caption, %3 = field no., is-IS=, uppruni %1, %2 (reitur %3)';
+        SourceColumnTxt: Label ', source column %1 (column %2)', Comment = '%1 = data exchange column name, %2 = column no., is-IS=, upprunadálkur %1 (dálkur %2)';
+        SourceColumnNoTxt: Label ', source column %1', Comment = '%1 = column no., is-IS=, upprunadálkur %1';
         IssueEntryTxt: Label ', entry %1', Comment = '%1 = Data Exch. entry no., is-IS=, færsla %1';
         IssueTargetTxt: Label ', target mapping %1', Comment = '%1 = mapping code, is-IS=, skotmarksvörpun %1';
         IssueRoutesTxt: Label ', routes %1', Comment = '%1 = route numbers, is-IS=, leiðir %1';
@@ -465,7 +470,50 @@ codeunit 10035624 "Internal Copy Table ori" implements "Copy Table Data Transfer
         SourceNo := FailureSource;
         WriteLeakArmed := false;
         InGroupWrite := false;
-        exit(StrSubstNo(WriteLeakErr, IssueName(Code), TargetNo, Format(SourceNo) + TargetMappingText(FailureMapping)));
+        exit(StrSubstNo(WriteLeakErr, Format(Code), WorkMapping.Code, FieldsText(FailureMapping, TargetNo, SourceNo) + TargetMappingText(FailureMapping)));
+    end;
+
+    /// <summary>#501: names the target table and field, and the source field or column, by caption with the number; no row values.</summary>
+    local procedure FieldsText(TargetMappingId: Guid; TargetNo: Integer; SourceNo: Integer) Result: Text
+    var
+        Target: Record "Copy Table Mapping ori";
+    begin
+        Target := WorkMapping;
+        if not IsNullGuid(TargetMappingId) then
+            if Target.Get(TargetMappingId) then;
+        Result := TargetText(Target."Destination Table ID", TargetNo);
+        if SourceNo <> 0 then
+            Result += SourceText(SourceNo);
+    end;
+
+    local procedure TargetText(TableNo: Integer; FieldNo: Integer): Text
+    var
+        TableRef: RecordRef;
+    begin
+        TableRef.Open(TableNo);
+        if not TableRef.FieldExist(FieldNo) then
+            exit(StrSubstNo(TargetTableTxt, TableRef.Caption()));
+        exit(StrSubstNo(TargetFieldTxt, TableRef.Caption(), TableRef.Field(FieldNo).Caption(), FieldNo));
+    end;
+
+    local procedure SourceText(SourceNo: Integer): Text
+    var
+        ColumnDef: Record "Data Exch. Column Def";
+        TableRef: RecordRef;
+    begin
+        // #353: the source of a Data Exchange mapping is a column number, never a field number.
+        if MappingCheck.IsDataExch(WorkMapping) then begin
+            ColumnDef.SetLoadFields(Name);
+            if ColumnDef.ReadPermission() then
+                if ColumnDef.Get(WorkMapping."Data Exch. Def Code", WorkMapping."Data Exch. Line Def Code", SourceNo) then
+                    if ColumnDef.Name <> '' then
+                        exit(StrSubstNo(SourceColumnTxt, ColumnDef.Name, SourceNo));
+            exit(StrSubstNo(SourceColumnNoTxt, SourceNo));
+        end;
+        TableRef.Open(WorkMapping."Source Table ID");
+        if not TableRef.FieldExist(SourceNo) then
+            exit('');
+        exit(StrSubstNo(SourceFieldTxt, TableRef.Caption(), TableRef.Field(SourceNo).Caption(), SourceNo));
     end;
 
     /// <summary>Adds an aggregate issue to the commit group error; an issue of a router is written once per route target.</summary>
@@ -488,7 +536,7 @@ codeunit 10035624 "Internal Copy Table ori" implements "Copy Table Data Transfer
     begin
         if IssueText <> '' then
             IssueText += '; ';
-        IssueText += StrSubstNo(IssueLineTxt, Format(Issue.Code), Issue."Target Field No.", Issue."Source Field No.", RowCount);
+        IssueText += StrSubstNo(IssueLineTxt, Format(Issue.Code), WorkMapping.Code, FieldsText(TargetId, Issue."Target Field No.", Issue."Source Field No."), RowCount);
         IssueText += TargetMappingText(TargetId);
         if Lines <> '' then
             IssueText += StrSubstNo(IssueLinesTxt, Lines);
