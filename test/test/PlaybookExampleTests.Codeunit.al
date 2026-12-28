@@ -45,6 +45,13 @@ codeunit 96436 "Playbook Example Tests"
         SalespersonNameTok: Label 'sales466', Locked = true;
         SenderNameTok: Label 'sender466', Locked = true;
         SalespersonCodeTok: Label 'T466', Locked = true;
+        SendSubjectTok: Label 'T536 send rights draft', Locked = true;
+        SendOthersSetTok: Label 'BIFROST EmailSnd ori', Locked = true;
+        SuperTok: Label 'SUPER', Locked = true;
+        SuperDataTok: Label 'SUPER (DATA)', Locked = true;
+        OtherCompanyTok: Label 'T536 OTHER COMPANY', Locked = true;
+        NotCreatorTxt: Label 'Only the user who created the draft, or a user with the permission set BIFROST EmailSnd ori, can send it.', Locked = true;
+        NotCreatorIsTxt: Label 'Aðeins notandinn sem stofnaði drögin, eða notandi með heimildasamstæðuna BIFROST EmailSnd ori, getur sent þau.', Locked = true;
         HadDefaultEmailAccount: Boolean;
         HadOwnedChatSetup: Boolean;
         OriginalChatId: Text[50];
@@ -657,6 +664,374 @@ codeunit 96436 "Playbook Example Tests"
             until EmailOutbox.Next() = 0;
         RemoveMockEmailAccount();
         Lib.Cleanup(RecipientCodeTok);
+    end;
+
+    [Test]
+    [TestPermissions(TestPermissions::Restrictive)]
+    procedure Scenario_AC01_CreatorSends()
+    var
+        Result: JsonObject;
+        Creator: Guid;
+    begin
+        // [SCENARIO] #536: the creator of a draft, with neither the new set nor SUPER, sends it
+        Creator := CreateGuid();
+        Result := SendAs(Creator, Creator, '', '', '', 1033, false);
+        AssertSent(Result);
+    end;
+
+    [Test]
+    procedure Scenario_AC02_DispatchOwnDraft()
+    var
+        TempArgument: Record "Message Argument ori" temporary;
+        EmailOutbox: Record "Email Outbox";
+        DispatchHelper: Codeunit "Orch Dispatch Helper ori";
+        Token: JsonToken;
+        StartedAt: DateTime;
+        SentCount: Integer;
+        Status: Text;
+    begin
+        // [SCENARIO] #536: the message type sends the draft of the user who calls it
+        AddMockEmailAccount();
+        CreateDraft(EmailOutbox);
+        CreateRequest(TempArgument, '{"outboxSystemId":"' + Format(EmailOutbox.SystemId, 0, 4) + '"}');
+        StartedAt := CurrentDateTime();
+        Commit();
+
+        DispatchHelper.Execute("Message Type ori"::"Orchestrator.Email.Send", TempArgument);
+
+        if TempArgument.GetResponseJson().Get('status', Token) then
+            Status := Token.AsValue().AsText();
+        SentCount := CountSent(EmailOutbox.GetMessageId(), StartedAt);
+        RemoveDraft(EmailOutbox.SystemId, EmailOutbox.GetMessageId());
+        RemoveMockEmailAccount();
+        Commit();
+        Assert.AreEqual('Success', Status, 'status');
+        Assert.AreEqual(1, SentCount, 'Sent Email of the message');
+    end;
+
+    [Test]
+    [TestPermissions(TestPermissions::Restrictive)]
+    procedure Scenario_AC03_OtherUserRefused()
+    var
+        Result: JsonObject;
+    begin
+        // [SCENARIO] #536: another user without the new set or SUPER is refused (1033)
+        Result := SendAs(CreateGuid(), CreateGuid(), '', '', '', 1033, true);
+        Assert.AreEqual(NotCreatorTxt, GetResult(Result, 'error'), 'Refusal text');
+    end;
+
+    [Test]
+    [TestPermissions(TestPermissions::Restrictive)]
+    procedure Scenario_AC04_RefusalIcelandic()
+    var
+        Result: JsonObject;
+    begin
+        // [SCENARIO] #536: the refusal is Icelandic in 1039
+        Result := SendAs(CreateGuid(), CreateGuid(), '', '', '', 1039, true);
+        Assert.AreEqual(NotCreatorIsTxt, GetResult(Result, 'error'), 'Refusal text');
+    end;
+
+    [Test]
+    [TestPermissions(TestPermissions::Restrictive)]
+    procedure Scenario_AC05_RefusalCode()
+    var
+        Result: JsonObject;
+    begin
+        // [SCENARIO] #536: the refusal has the code PermissionDenied
+        Result := SendAs(CreateGuid(), CreateGuid(), '', '', '', 1033, true);
+        Assert.AreEqual('PermissionDenied', GetResult(Result, 'code'), 'Code');
+    end;
+
+    [Test]
+    [TestPermissions(TestPermissions::Restrictive)]
+    procedure Scenario_AC06_RefusalParameter()
+    var
+        Result: JsonObject;
+    begin
+        // [SCENARIO] #536: the refusal names the parameter and the received GUID
+        Result := SendAs(CreateGuid(), CreateGuid(), '', '', '', 1033, true);
+        Assert.AreEqual('outboxSystemId', GetResult(Result, 'parameter'), 'Parameter');
+        Assert.AreEqual(GetResult(Result, 'outboxSystemId'), GetResult(Result, 'received'), 'Received value');
+    end;
+
+    [Test]
+    [TestPermissions(TestPermissions::Restrictive)]
+    procedure Scenario_AC07_DraftUnchanged()
+    var
+        Result: JsonObject;
+    begin
+        // [SCENARIO] #536: a refusal leaves the Email Outbox row as it was
+        Result := SendAs(CreateGuid(), CreateGuid(), '', '', '', 1033, true);
+        Assert.AreEqual('true', GetResult(Result, 'unchanged'), 'Email Outbox row unchanged');
+    end;
+
+    [Test]
+    [TestPermissions(TestPermissions::Restrictive)]
+    procedure Scenario_AC08_NothingSent()
+    var
+        Result: JsonObject;
+    begin
+        // [SCENARIO] #536: a refusal sends nothing
+        Result := SendAs(CreateGuid(), CreateGuid(), '', '', '', 1033, true);
+        Assert.AreEqual('0', GetResult(Result, 'sent'), 'Sent Email of the message');
+    end;
+
+    [Test]
+    [TestPermissions(TestPermissions::Restrictive)]
+    procedure Scenario_AC09_SuperDataRefused()
+    var
+        Result: JsonObject;
+    begin
+        // [SCENARIO] #536: SUPER (DATA) gives every table right and is still not enough
+        Result := SendAs(CreateGuid(), CreateGuid(), SuperDataTok, '', SuperDataTok, 1033, true);
+        Assert.AreEqual('PermissionDenied', GetResult(Result, 'code'), 'Code');
+    end;
+
+    [Test]
+    [TestPermissions(TestPermissions::Restrictive)]
+    procedure Scenario_AC10_SuperDataDraftUnchanged()
+    var
+        Result: JsonObject;
+    begin
+        // [SCENARIO] #536: the SUPER (DATA) refusal leaves the Email Outbox row as it was
+        Result := SendAs(CreateGuid(), CreateGuid(), SuperDataTok, '', SuperDataTok, 1033, true);
+        Assert.AreEqual('true', GetResult(Result, 'unchanged'), 'Email Outbox row unchanged');
+    end;
+
+    [Test]
+    [TestPermissions(TestPermissions::Restrictive)]
+    procedure Scenario_AC11_SuperDataNothingSent()
+    var
+        Result: JsonObject;
+    begin
+        // [SCENARIO] #536: the SUPER (DATA) refusal sends nothing
+        Result := SendAs(CreateGuid(), CreateGuid(), SuperDataTok, '', SuperDataTok, 1033, true);
+        Assert.AreEqual('0', GetResult(Result, 'sent'), 'Sent Email of the message');
+    end;
+
+    [Test]
+    [TestPermissions(TestPermissions::Restrictive)]
+    procedure Scenario_AC12_NewSetSends()
+    var
+        Result: JsonObject;
+    begin
+        // [SCENARIO] #536: another user with BIFROST EmailSnd ori sends the draft
+        Result := SendAs(CreateGuid(), CreateGuid(), SendOthersSetTok, '', SendOthersSetTok, 1033, false);
+        AssertSent(Result);
+    end;
+
+    [Test]
+    procedure Scenario_AC13_SuperSends()
+    var
+        Result: JsonObject;
+    begin
+        // [SCENARIO] #536: another user with SUPER sends the draft
+        Result := SendAs(CreateGuid(), CreateGuid(), SuperTok, '', '', 1033, false);
+        AssertSent(Result);
+    end;
+
+    [Test]
+    [TestPermissions(TestPermissions::Restrictive)]
+    procedure Scenario_AC14_EmptyCreatorRefused()
+    var
+        Result: JsonObject;
+        NoUser: Guid;
+    begin
+        // [SCENARIO] #536: a draft with no creator is refused for a user without the new set or SUPER
+        Result := SendAs(NoUser, CreateGuid(), '', '', '', 1033, true);
+        Assert.AreEqual('PermissionDenied', GetResult(Result, 'code'), 'Code');
+    end;
+
+    [Test]
+    [TestPermissions(TestPermissions::Restrictive)]
+    procedure Scenario_AC15_OtherCompanyRefused()
+    var
+        Result: JsonObject;
+    begin
+        // [SCENARIO] #536: the new set, or SUPER, assigned only in another company does not count
+        Result := SendAs(CreateGuid(), CreateGuid(), SendOthersSetTok, OtherCompanyTok, '', 1033, true);
+        Assert.AreEqual('PermissionDenied', GetResult(Result, 'code'), 'New set in another company');
+        Result := SendAs(CreateGuid(), CreateGuid(), SuperTok, OtherCompanyTok, '', 1033, true);
+        Assert.AreEqual('PermissionDenied', GetResult(Result, 'code'), 'SUPER in another company');
+    end;
+
+    // Saves a draft, gives the made-up sender its sets as Access Control rows, calls SendDraft and removes everything.
+    // The answer says what happened: status or error, code, parameter and received value, whether the draft is
+    // unchanged and how many Sent Email rows the message has. SessionSet lowers the test session together with the sender.
+    local procedure SendAs(CreatedBy: Guid; SenderId: Guid; ExtraSet: Code[20]; ExtraCompany: Text[30]; SessionSet: Code[20]; LanguageId: Integer; ExpectRefusal: Boolean) Result: JsonObject
+    var
+        TempArgument: Record "Message Argument ori" temporary;
+        EmailOutbox: Record "Email Outbox";
+        AccessControl: Record "Access Control";
+        EmailSend: Codeunit "Email Send Msg ori";
+        LowerPermissions: Codeunit "Library - Lower Permissions";
+        Token: JsonToken;
+        OutboxSystemId: Guid;
+        MessageId: Guid;
+        StartedAt: DateTime;
+        Before: Text;
+        SavedLanguage: Integer;
+        RefusalText: Text;
+    begin
+        // A restrictive test starts lowered: the draft and the sender's sets are made with full rights.
+        LowerPermissions.SetExactPermissionSet('SUPER');
+        AddMockEmailAccount();
+        CreateDraft(EmailOutbox);
+        OutboxSystemId := EmailOutbox.SystemId;
+        MessageId := EmailOutbox.GetMessageId();
+        Before := DescribeRow(OutboxSystemId);
+        GrantSet(SenderId, 'LOGIN', '');
+        GrantSet(SenderId, 'BIFROST API ori', '');
+        GrantSet(SenderId, 'BIFROST Orchestr ori', '');
+        if ExtraSet <> '' then
+            GrantSet(SenderId, ExtraSet, ExtraCompany);
+        CreateRequest(TempArgument, '{}');
+        StartedAt := CurrentDateTime();
+        Commit();
+        SavedLanguage := GlobalLanguage();
+        GlobalLanguage(LanguageId);
+
+        if not IsFullRights(ExtraSet, ExtraCompany) then begin
+            LowerPermissions.StartLoggingNAVPermissions();
+            LowerPermissions.SetExactPermissionSet('LOGIN');
+            LowerPermissions.AddPermissionSet('BIFROST API ori');
+            LowerPermissions.AddPermissionSet('BIFROST Orchestr ori');
+            LowerPermissions.AddPermissionSet('Orch Mock Email ori');
+            if SessionSet <> '' then
+                LowerPermissions.AddPermissionSet(SessionSet);
+        end;
+        ClearLastError();
+        if ExpectRefusal then
+            asserterror EmailSend.SendDraft(TempArgument, EmailOutbox, CreatedBy, SenderId)
+        else
+            EmailSend.SendDraft(TempArgument, EmailOutbox, CreatedBy, SenderId);
+        RefusalText := GetLastErrorText();
+        if not IsFullRights(ExtraSet, ExtraCompany) then begin
+            LowerPermissions.StopLoggingNAVPermissions();
+            LowerPermissions.SetExactPermissionSet('SUPER');
+        end;
+        GlobalLanguage(SavedLanguage);
+
+        Result.Add('outboxSystemId', Format(OutboxSystemId, 0, 4));
+        if ExpectRefusal then begin
+            Result.Add('lastError', RefusalText);
+            AddCollectedError(Result, TempArgument.GetCollectedErrorsJson());
+        end else
+            if TempArgument.GetResponseJson().Get('status', Token) then
+                Result.Add('status', Token.AsValue().AsText());
+        Result.Add('unchanged', Format(Before = DescribeRow(OutboxSystemId), 0, 9));
+        Result.Add('sent', Format(CountSent(MessageId, StartedAt), 0, 9));
+
+        RemoveDraft(OutboxSystemId, MessageId);
+        RemoveMockEmailAccount();
+        AccessControl.SetRange("User Security ID", SenderId);
+        AccessControl.DeleteAll();
+        Commit();
+    end;
+
+    // Restrictive tests lower the session; AC13 grants SUPER in every company and runs with the session's own rights.
+    local procedure IsFullRights(ExtraSet: Code[20]; ExtraCompany: Text[30]): Boolean
+    begin
+        exit((ExtraSet = SuperTok) and (ExtraCompany = ''));
+    end;
+
+    local procedure GrantSet(UserSecurityIdToGrant: Guid; RoleId: Code[20]; InCompany: Text[30])
+    var
+        AggregatePermissionSet: Record "Aggregate Permission Set";
+        UserPermissions: Codeunit "User Permissions";
+    begin
+        AggregatePermissionSet.SetRange("Role ID", RoleId);
+        Assert.IsTrue(AggregatePermissionSet.FindFirst(), 'The permission set exists: ' + RoleId);
+        AggregatePermissionSet.SetRecFilter();
+        UserPermissions.AssignPermissionSets(UserSecurityIdToGrant, InCompany, AggregatePermissionSet);
+    end;
+
+    local procedure CreateDraft(var EmailOutbox: Record "Email Outbox")
+    var
+        Email: Codeunit Email;
+        EmailMessage: Codeunit "Email Message";
+    begin
+        EmailMessage.Create(TestAddress(ContactNameTok), SendSubjectTok, SendSubjectTok);
+        Email.SaveAsDraft(EmailMessage, EmailOutbox);
+        EmailOutbox.Get(EmailOutbox.Id);
+    end;
+
+    // Every normal field of the outbox row, or an empty text when the row is gone.
+    local procedure DescribeRow(OutboxSystemId: Guid) Description: Text
+    var
+        EmailOutbox: Record "Email Outbox";
+        RowRef: RecordRef;
+        RowField: FieldRef;
+        Index: Integer;
+    begin
+        if not EmailOutbox.GetBySystemId(OutboxSystemId) then
+            exit;
+        RowRef.GetTable(EmailOutbox);
+        for Index := 1 to RowRef.FieldCount() do begin
+            RowField := RowRef.FieldIndex(Index);
+            if RowField.Class = FieldClass::Normal then
+                if not (RowField.Type in [FieldType::Blob, FieldType::Media, FieldType::MediaSet]) then
+                    Description += Format(RowField.Value(), 0, 9) + '|';
+        end;
+    end;
+
+    local procedure CountSent(MessageId: Guid; StartedAt: DateTime) Total: Integer
+    var
+        SentEmail: Record "Sent Email";
+    begin
+        SentEmail.SetFilter(SystemCreatedAt, '>=%1', StartedAt);
+        if SentEmail.FindSet() then
+            repeat
+                if SentEmail.GetMessageId() = MessageId then
+                    Total += 1;
+            until SentEmail.Next() = 0;
+    end;
+
+    local procedure RemoveDraft(OutboxSystemId: Guid; MessageId: Guid)
+    var
+        EmailOutbox: Record "Email Outbox";
+        SentEmail: Record "Sent Email";
+    begin
+        if EmailOutbox.GetBySystemId(OutboxSystemId) then
+            EmailOutbox.Delete(true);
+        if SentEmail.FindSet() then
+            repeat
+                if SentEmail.GetMessageId() = MessageId then
+                    SentEmail.Delete(true);
+            until SentEmail.Next() = 0;
+    end;
+
+    local procedure AddCollectedError(var Result: JsonObject; Errors: JsonArray)
+    var
+        Entry: JsonToken;
+        Value: JsonToken;
+        Name: Text;
+        Names: List of [Text];
+    begin
+        if not Errors.Get(0, Entry) then
+            exit;
+        Names.Add('error');
+        Names.Add('code');
+        Names.Add('parameter');
+        Names.Add('received');
+        foreach Name in Names do
+            if Entry.AsObject().Get(Name, Value) then
+                Result.Add(Name, Value.AsValue().AsText());
+    end;
+
+    local procedure GetResult(Result: JsonObject; Name: Text): Text
+    var
+        Value: JsonToken;
+    begin
+        if Result.Get(Name, Value) then
+            exit(Value.AsValue().AsText());
+    end;
+
+    local procedure AssertSent(Result: JsonObject)
+    begin
+        Assert.AreEqual('', GetResult(Result, 'lastError'), 'No error');
+        Assert.AreEqual('Success', GetResult(Result, 'status'), 'status');
+        Assert.AreEqual('1', GetResult(Result, 'sent'), 'Sent Email of the message');
     end;
 
     // A draft can only be saved for an existing account. The Microsoft mock connector sends nothing.

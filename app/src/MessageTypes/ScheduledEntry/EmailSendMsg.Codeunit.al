@@ -7,6 +7,8 @@ namespace Origo.Bifrost.Orchestrator;
 
 using Origo.Bifrost;
 using System.EMail;
+using System.Security.AccessControl;
+using System.Security.User;
 
 codeunit 10035582 "Email Send Msg ori" implements "Msg Interface ori", "Msg Discovery ori", "Msg Contract ori"
 {
@@ -92,6 +94,7 @@ codeunit 10035582 "Email Send Msg ori" implements "Msg Interface ori", "Msg Disc
     begin
         Parts.AddContractError(Errors, "Bifrost Error Code ori"::MissingParameter, '"outboxSystemId" (GUID from Email.Draft.Set response) is required in data or as subject.', 'data.outboxSystemId is missing or not a GUID, and subject is not a GUID.', 'Send the outboxSystemId of the draft.');
         Parts.AddContractError(Errors, "Bifrost Error Code ori"::RecordNotFound, 'No email draft in the outbox has the SystemId <outboxSystemId>.', 'No Email Outbox entry has that SystemId.', 'Send the outboxSystemId from the Email.Draft.Set answer.');
+        Parts.AddContractError(Errors, "Bifrost Error Code ori"::PermissionDenied, 'Only the user who created the draft, or a user with the permission set BIFROST EmailSnd ori, can send it.', 'The caller did not create the draft and has neither the permission set BIFROST EmailSnd ori nor SUPER.', 'Ask the user who created the draft to send it, or ask an administrator to assign the permission set BIFROST EmailSnd ori.');
         Parts.AddRuntimeError(Errors, 'The email account or its connector refuses to send.', 'Check the email account of the draft.');
         exit(true);
     end;
@@ -146,7 +149,7 @@ codeunit 10035582 "Email Send Msg ori" implements "Msg Interface ori", "Msg Disc
 
     procedure GetNotes(var Notes: Text): Boolean
     begin
-        Notes := 'A draft can be sent by anyone who has its SystemId: ownership of the draft is not checked.';
+        Notes := 'A draft can be sent by the user who created it, by a user who is assigned the permission set BIFROST EmailSnd ori (directly or through a security group) and by SUPER. Everyone else is refused with PermissionDenied and the draft stays unchanged. Knowing the SystemId is not enough.';
         exit(true);
     end;
 
@@ -158,10 +161,7 @@ codeunit 10035582 "Email Send Msg ori" implements "Msg Interface ori", "Msg Disc
     procedure ExecuteBifrostTask(var Argument: Record "Message Argument ori")
     var
         EmailOutbox: Record "Email Outbox";
-        Email: Codeunit Email;
-        EmailMessage: Codeunit "Email Message";
         RequestJson: JsonObject;
-        ResponseJson: JsonObject;
         OutboxSystemId: Guid;
     begin
         Argument.AssertVersion1();
@@ -174,15 +174,25 @@ codeunit 10035582 "Email Send Msg ori" implements "Msg Interface ori", "Msg Disc
             else
                 RaiseParameterError(Argument, "Bifrost Error Code ori"::MissingParameter, MissingOutboxIdErr, 'outboxSystemId', '', GuidExpectedTok, MissingOutboxIdNextStepTok);
 
-        // KNOWN GAP: there is no ownership check here. This codeunit elevates itself with
-        // Permissions = tabledata "Email Outbox" = RIMD, so a caller who learns another user's
-        // outbox SystemId can make this message type send that user's draft. The System
-        // Application does not expose the owner: "Email Outbox"."User Security Id" is
-        // Access = Internal, the only accessors are GetMessageId/GetAccountId/GetConnector, and
-        // query "Outbox Emails" is Access = Internal too. Closing this needs a design decision -
-        // see the PR gateway report of 2026-09-07.
         if not EmailOutbox.GetBySystemId(OutboxSystemId) then
             RaiseParameterError(Argument, "Bifrost Error Code ori"::RecordNotFound, StrSubstNo(OutboxNotFoundErr, Format(OutboxSystemId, 0, 4)), 'outboxSystemId', Format(OutboxSystemId, 0, 4), GuidExpectedTok, OutboxNotFoundNextStepTok);
+        SendDraft(Argument, EmailOutbox, EmailOutbox.SystemCreatedBy, UserSecurityId());
+    end;
+
+    /// <summary>
+    /// Sends the draft when the sender may send it, and writes the answer. The creator and the sender are parameters
+    /// so that the rule can be tested for more than the one user of a test session.
+    /// </summary>
+    internal procedure SendDraft(var Argument: Record "Message Argument ori"; var EmailOutbox: Record "Email Outbox"; CreatedBy: Guid; SenderId: Guid)
+    var
+        Email: Codeunit Email;
+        EmailMessage: Codeunit "Email Message";
+        ResponseJson: JsonObject;
+        OutboxSystemId: Guid;
+    begin
+        OutboxSystemId := EmailOutbox.SystemId;
+        if not CanSend(CreatedBy, SenderId) then
+            RaiseParameterError(Argument, "Bifrost Error Code ori"::PermissionDenied, StrSubstNo(NotCreatorErr, SendOthersRoleIdTok), 'outboxSystemId', Format(OutboxSystemId, 0, 4), OwnDraftExpectedTok, StrSubstNo(NotCreatorNextStepTok, SendOthersRoleIdTok));
         EmailMessage.Get(EmailOutbox.GetMessageId());
         Email.Send(EmailMessage);
 
@@ -190,6 +200,26 @@ codeunit 10035582 "Email Send Msg ori" implements "Msg Interface ori", "Msg Disc
         ResponseJson.Add('messageId', Format(EmailOutbox.GetMessageId(), 0, 4));
         ResponseJson.Add('outboxSystemId', Format(OutboxSystemId, 0, 4));
         Argument.SetResponseJson(ResponseJson);
+    end;
+
+    // The rule: the creator, a user who is assigned BIFROST EmailSnd ori, or SUPER, in the current company.
+    // The creator is SystemCreatedBy: "Email Outbox"."User Security Id" is internal and changes at every save and send.
+    // The set assignment is read, never ReadPermission() or effective permissions: SUPER (DATA) would pass those.
+    local procedure CanSend(CreatedBy: Guid; SenderId: Guid): Boolean
+    var
+        AccessControl: Record "Access Control";
+        UserPermissions: Codeunit "User Permissions";
+        ModuleInfo: ModuleInfo;
+        NoAppId: Guid;
+    begin
+        if (not IsNullGuid(CreatedBy)) and (CreatedBy = SenderId) then
+            exit(true);
+        NavApp.GetCurrentModuleInfo(ModuleInfo);
+        if UserPermissions.HasUserPermissionSetAssigned(SenderId, CompanyName(), SendOthersRoleIdTok, AccessControl.Scope::System, ModuleInfo.Id()) then
+            exit(true);
+        if UserPermissions.HasUserPermissionSetAssigned(SenderId, CompanyName(), SendOthersRoleIdTok, AccessControl.Scope::Tenant, ModuleInfo.Id()) then
+            exit(true);
+        exit(UserPermissions.HasUserPermissionSetAssigned(SenderId, CompanyName(), SuperRoleIdTok, AccessControl.Scope::System, NoAppId));
     end;
 
     /// <summary>
@@ -203,6 +233,11 @@ codeunit 10035582 "Email Send Msg ori" implements "Msg Interface ori", "Msg Disc
     end;
 
     var
+        SendOthersRoleIdTok: Label 'BIFROST EmailSnd ori', Locked = true;
+        SuperRoleIdTok: Label 'SUPER', Locked = true;
+        NotCreatorErr: Label 'Only the user who created the draft, or a user with the permission set %1, can send it.', Comment = '%1 = permission set name, is-IS=Aðeins notandinn sem stofnaði drögin, eða notandi með heimildasamstæðuna %1, getur sent þau.';
+        NotCreatorNextStepTok: Label 'Ask the user who created the draft to send it, or ask an administrator to assign the permission set %1.', Comment = '%1 = permission set name, is-IS=Biddu notandann sem stofnaði drögin að senda þau, eða biddu kerfisstjóra að úthluta heimildasamstæðunni %1.';
+        OwnDraftExpectedTok: Label 'a draft that you may send', Comment = 'is-IS=drög sem þú mátt senda';
         MissingOutboxIdErr: Label '"outboxSystemId" (GUID from Email.Draft.Set response) is required in data or as subject.', Comment = 'is-IS="outboxSystemId" (GUID frá Email.Draft.Set svari) er nauðsynlegt í gögnum eða sem viðfang.';
         GuidExpectedTok: Label 'a GUID', Comment = 'is-IS=GUID-auðkenni';
         MissingOutboxIdNextStepTok: Label 'Send the outboxSystemId from the Email.Draft.Set answer in data.outboxSystemId or as the subject.', Comment = 'is-IS=Sendu outboxSystemId úr svari Email.Draft.Set í data.outboxSystemId eða sem viðfang.';

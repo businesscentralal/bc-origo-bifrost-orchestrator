@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased — #536 (who can send an e-mail draft)
+- `Orchestrator.Email.Send` sends a draft for the user who created it, for users who are assigned the new permission set `BIFROST EmailSnd ori` and for SUPER. Everyone else is refused with `PermissionDenied` before anything is sent, and the draft stays unchanged. Until now the SystemId of the draft was enough.
+- **After the update:** setups and playbooks where one user drafts and another sends, including a person who confirms a playbook run that another user's draft belongs to, need the new set for the user who sends.
+- New object: permission set 10035109 `BIFROST EmailSnd ori`. No other set includes it.
+- Solves the known issue of 07.09.2026 that the ownership of the draft was not checked.
+
 ## Unreleased — #533 (who can read the stored content of a playbook run)
 - The request, answer, iterated element and workspace snapshot of each step, and the start request of the run, are read by the user who started the run and, for every run, by users with the new permission set `BIFROST PlaybLog ori`. This covers **Selected Step**, the three downloads, `Data.Records.Get` and the other record tools. It applies to runs logged earlier too.
 - A playbook administrator without the new set no longer sees the content of runs that others or the job queue started.
@@ -1732,7 +1738,7 @@ Orchestrator*, which stays published and installed side by side until it is depr
   test run of 2026-09-05 recorded "Success" because it read the response envelope rather than
   checking that the job had run). Same family as `Orchestrator.Entry.Register` above. Fix needs a
   GUI-free path through `RunJobQueueEntryOnce` - not addressed in this PR.
-- The email draft addressed by `Orchestrator.Email.Send` is not checked for ownership, so a caller
+- **Solved by #536.** The email draft addressed by `Orchestrator.Email.Send` is not checked for ownership, so a caller
   who learns another user's outbox SystemId can have that user's draft sent. The System
   Application exposes no supported way to read the owner (`"Email Outbox"."User Security Id"` and
   query `Outbox Emails` are both `Access = Internal`, and the only public accessors are
