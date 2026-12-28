@@ -729,7 +729,7 @@ codeunit 96428 "Data Records Hint Tests"
         Wizard.OpenEdit();
         Wizard.Next.Invoke();
         if ShortWindow then
-            Wizard.SetupModeDuration.SetValue(3000);
+            Wizard.SetupModeDuration.SetValue('00:00:03');
         Wizard.Finish.Invoke();
         Commit();
     end;
