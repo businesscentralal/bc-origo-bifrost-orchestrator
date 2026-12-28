@@ -111,7 +111,7 @@ codeunit 10035625 "Purch Order Pdf Msg ori" implements "Msg Interface ori", "Msg
             'The caller has no read permission on Purchase Header.', 'Ask an administrator to grant read access to Purchase Header.'));
         Errors.Add(ContractMgt.ErrorEntry("Bifrost Error Code ori"::MissingParameter, 'No purchase order was named.',
             'subject, orderNo, orderId, documentNo and documentId are all empty.', 'Send the order No. or SystemId as subject or as data.orderNo.'));
-        Errors.Add(ContractMgt.ErrorEntry("Bifrost Error Code ori"::RecordNotFound, 'Purchase order <value> was not found.',
+        Errors.Add(ContractMgt.ErrorEntry("Bifrost Error Code ori"::RecordNotFound, 'Purchase order "<value>" was not found (from <key>).',
             'No purchase document of type Order has that No. or SystemId. Quotes, invoices, blanket orders and posted documents are not orders.', 'Find the order with Data.Records.Get on Purchase Header filtered on Document Type Order.'));
         Errors.Add(ContractMgt.ErrorEntry("Bifrost Error Code ori"::ConflictingIdentifiers, 'The identifiers name different purchase orders.',
             'Two of subject, orderNo, orderId, documentNo and documentId point at different orders.', 'Send one identifier, or identifiers of the same order.'));
@@ -243,6 +243,24 @@ codeunit 10035625 "Purch Order Pdf Msg ori" implements "Msg Interface ori", "Msg
         Argument."Content Type" := CopyStr('application/pdf; name="PurchaseOrder-' + Format(PurchaseHeader.SystemId, 0, 4).ToLower() + '.pdf"', 1, MaxStrLen(Argument."Content Type"));
     end;
 
+    local procedure RespondOrderNotFound(var Argument: Record "Message Argument ori"; Source: Text; Value: Text)
+    var
+        PurchaseHeader: Record "Purchase Header";
+        ValueAsGuid: Guid;
+        ExpectedText: Text;
+        NextStepText: Text;
+    begin
+        // Expected and next step follow Foundation's RespondWithRecordNotFound; only the message names the document.
+        if Evaluate(ValueAsGuid, Value) then begin
+            ExpectedText := StrSubstNo(SystemIdExpectedTxt, PurchaseHeader.TableCaption());
+            NextStepText := StrSubstNo(SystemIdNextStepTxt, PurchaseHeader.TableName());
+        end else begin
+            ExpectedText := StrSubstNo(NumberExpectedTxt, PurchaseHeader.TableCaption());
+            NextStepText := StrSubstNo(NumberNextStepTxt, PurchaseHeader.TableName());
+        end;
+        Argument.RespondWithError("Bifrost Error Code ori"::RecordNotFound, StrSubstNo(OrderNotFoundErr, Value, Source), Source, Value, ExpectedText, NextStepText);
+    end;
+
     local procedure FindOrder(var Argument: Record "Message Argument ori"; var PurchaseHeader: Record "Purchase Header"): Boolean
     var
         RequestJson: JsonObject;
@@ -266,7 +284,7 @@ codeunit 10035625 "Purch Order Pdf Msg ori" implements "Msg Interface ori", "Msg
             Value := Identifiers.Get(Source);
             if Value <> '' then begin
                 if not FindOrderByValue(Value, PurchaseHeader) then begin
-                    Argument.RespondWithRecordNotFound(Database::"Purchase Header", Value, Source);
+                    RespondOrderNotFound(Argument, Source, Value);
                     exit(false);
                 end;
                 if HasFound and (PurchaseHeader.SystemId <> FoundId) then begin
@@ -337,6 +355,11 @@ codeunit 10035625 "Purch Order Pdf Msg ori" implements "Msg Interface ori", "Msg
 
     var
         StagingSourceTok: Label 'Purchase.Order.Pdf', Locked = true;
+        OrderNotFoundErr: Label 'Purchase order "%1" was not found (from %2).', Comment = '%1 = value, %2 = key, is-IS=Innkaupapöntun "%1" fannst ekki (úr %2).';
+        NumberExpectedTxt: Label 'the number of a record that exists in table %1', Comment = '%1 = table caption, is-IS=númer færslu sem er til í töflunni %1';
+        SystemIdExpectedTxt: Label 'the SystemId of a record that exists in table %1', Comment = '%1 = table caption, is-IS=SystemId færslu sem er til í töflunni %1';
+        NumberNextStepTxt: Label 'Check the number with Data.Records.Get on table %1.', Comment = '%1 = table name, is-IS=Athugaðu númerið með Data.Records.Get á töflunni %1.';
+        SystemIdNextStepTxt: Label 'Check the SystemId with Data.Records.Get on table %1.', Comment = '%1 = table name, is-IS=Athugaðu SystemId með Data.Records.Get á töflunni %1.';
         EmptyPdfErr: Label 'The purchase order PDF is empty and was not saved.', Comment = 'is-IS=PDF-skjal innkaupapöntunarinnar er tómt og var ekki vistað.';
         PdfExpectedTxt: Label 'A report for Report Selections usage P.Order that produces a PDF', Comment = 'is-IS=Skýrsla fyrir notkunina P.Order í skýrsluvali sem skilar PDF-skjali';
         EmptyPdfNextStepTxt: Label 'Check the purchase order report in Report Selection - Purchase and its layout, or send output inline.', Comment = 'is-IS=Athugaðu innkaupapöntunarskýrsluna í Skýrsluvali - Innkaup og útlit hennar, eða sendu output inline.';

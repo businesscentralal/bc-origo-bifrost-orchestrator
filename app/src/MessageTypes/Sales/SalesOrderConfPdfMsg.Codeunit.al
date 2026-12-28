@@ -141,7 +141,7 @@ codeunit 10035626 "Sales Order Conf Pdf Msg ori" implements "Msg Interface ori",
             'The caller has no read permission on Sales Header.', 'Ask an administrator to grant read access to Sales Header.'));
         Errors.Add(ContractMgt.ErrorEntry("Bifrost Error Code ori"::MissingParameter, 'No sales order was named.',
             'subject, orderNo, orderId, documentNo and documentId are all empty.', 'Send the order No. or SystemId as subject or as data.orderNo.'));
-        Errors.Add(ContractMgt.ErrorEntry("Bifrost Error Code ori"::RecordNotFound, 'Sales order <value> was not found.',
+        Errors.Add(ContractMgt.ErrorEntry("Bifrost Error Code ori"::RecordNotFound, 'Sales order "<value>" was not found (from <key>).',
             'No sales order of type Order has that No. or SystemId. Quotes, invoices and posted documents are not orders.', 'Find the order with Data.Records.Get on Sales Header filtered on Document Type Order.'));
         Errors.Add(ContractMgt.ErrorEntry("Bifrost Error Code ori"::ConflictingIdentifiers, 'The identifiers name different sales orders.',
             'Two of subject, orderNo, orderId, documentNo and documentId point at different orders.', 'Send one identifier, or identifiers of the same order.'));
@@ -298,6 +298,24 @@ codeunit 10035626 "Sales Order Conf Pdf Msg ori" implements "Msg Interface ori",
         Argument.SetResponsePdf(TempBlob);
     end;
 
+    local procedure RespondOrderNotFound(var Argument: Record "Message Argument ori"; Source: Text; Value: Text)
+    var
+        SalesHeader: Record "Sales Header";
+        ValueAsGuid: Guid;
+        ExpectedText: Text;
+        NextStepText: Text;
+    begin
+        // Expected and next step follow Foundation's RespondWithRecordNotFound; only the message names the document.
+        if Evaluate(ValueAsGuid, Value) then begin
+            ExpectedText := StrSubstNo(SystemIdExpectedTxt, SalesHeader.TableCaption());
+            NextStepText := StrSubstNo(SystemIdNextStepTxt, SalesHeader.TableName());
+        end else begin
+            ExpectedText := StrSubstNo(NumberExpectedTxt, SalesHeader.TableCaption());
+            NextStepText := StrSubstNo(NumberNextStepTxt, SalesHeader.TableName());
+        end;
+        Argument.RespondWithError("Bifrost Error Code ori"::RecordNotFound, StrSubstNo(OrderNotFoundErr, Value, Source), Source, Value, ExpectedText, NextStepText);
+    end;
+
     local procedure FindOrder(var Argument: Record "Message Argument ori"; var SalesHeader: Record "Sales Header"): Boolean
     var
         RequestJson: JsonObject;
@@ -321,7 +339,7 @@ codeunit 10035626 "Sales Order Conf Pdf Msg ori" implements "Msg Interface ori",
             Value := Identifiers.Get(Source);
             if Value <> '' then begin
                 if not FindOrderByValue(Value, SalesHeader) then begin
-                    Argument.RespondWithRecordNotFound(Database::"Sales Header", Value, Source);
+                    RespondOrderNotFound(Argument, Source, Value);
                     exit(false);
                 end;
                 if HasFound and (SalesHeader.SystemId <> FoundId) then begin
@@ -395,6 +413,11 @@ codeunit 10035626 "Sales Order Conf Pdf Msg ori" implements "Msg Interface ori",
 
     var
         StagingSourceTok: Label 'Sales.OrderConfirmation.Pdf', Locked = true;
+        OrderNotFoundErr: Label 'Sales order "%1" was not found (from %2).', Comment = '%1 = value, %2 = key, is-IS=Sölupöntun "%1" fannst ekki (úr %2).';
+        NumberExpectedTxt: Label 'the number of a record that exists in table %1', Comment = '%1 = table caption, is-IS=númer færslu sem er til í töflunni %1';
+        SystemIdExpectedTxt: Label 'the SystemId of a record that exists in table %1', Comment = '%1 = table caption, is-IS=SystemId færslu sem er til í töflunni %1';
+        NumberNextStepTxt: Label 'Check the number with Data.Records.Get on table %1.', Comment = '%1 = table name, is-IS=Athugaðu númerið með Data.Records.Get á töflunni %1.';
+        SystemIdNextStepTxt: Label 'Check the SystemId with Data.Records.Get on table %1.', Comment = '%1 = table name, is-IS=Athugaðu SystemId með Data.Records.Get á töflunni %1.';
         EmptyPdfErr: Label 'The order confirmation PDF is empty and was not saved.', Comment = 'is-IS=PDF-skjal pöntunarstaðfestingarinnar er tómt og var ekki vistað.';
         PdfExpectedTxt: Label 'A report for Report Selections usage S.Order that produces a PDF', Comment = 'is-IS=Skýrsla fyrir notkunina S.Order í skýrsluvali sem skilar PDF-skjali';
         EmptyPdfNextStepTxt: Label 'Check the order confirmation report in Report Selection - Sales and its layout, or send output inline.', Comment = 'is-IS=Athugaðu pöntunarstaðfestingarskýrsluna í Skýrsluvali - Sala og útlit hennar, eða sendu output inline.';
