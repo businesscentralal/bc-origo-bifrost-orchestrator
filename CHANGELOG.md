@@ -11,6 +11,7 @@
 ## Unreleased — #507, #503 (coded refusals for wrong values)
 - `Orchestrator.EventSetup.Set` refuses a value it checks itself with `InvalidParameterFormat` (wrong type, unreadable) or `InvalidParameter` (not allowed, outside its range), and settings on an event without settings with `PreconditionFailed`, instead of `BusinessCentralError`. The answer names `data.<name>`, what is expected and the next step. Nothing is saved.
 - `Orchestrator.ReportLayout.Get`, `List` and `Set` answer `MissingParameter` or `InvalidParameterFormat` for `reportId`; `Orchestrator.Report.List` answers `InvalidParameterFormat` for `processingOnly` (null counts as left out).
+- A value of another JSON type is not converted: a number or true/false for a text or choice, a decimal, text or true/false as a field number, and 1 or "true" as `processingOnly` are refused. `parameters.value` still takes a number or true/false. Every value is checked before the event line is written.
 - is-IS: synjanirnar og næstu skref. No new objects.
 
 ## Unreleased — #497 (mapped values survive the insert trigger)

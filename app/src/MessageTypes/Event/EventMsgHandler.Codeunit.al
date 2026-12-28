@@ -140,7 +140,7 @@ codeunit 10035111 "Event Msg Handler ori"
     begin
         CodedRefusals := true;
         Request := Argument.GetRequestJson();
-        // Everything that is refused with an answer is checked before the first write. A refused value raises its coded answer, which undoes all of it.
+        // Every value the type checks itself is read and refused before the first write.
         if not Line.WritePermission() then begin
             Argument.RespondWithError("Bifrost Error Code ori"::PermissionDenied, NoWriteErr, 'data.code', '', '', AdminNextLbl);
             exit;
@@ -171,6 +171,12 @@ codeunit 10035111 "Event Msg Handler ori"
         end;
 
         IsNew := not Line.Get(CopyStr(LineCode, 1, MaxStrLen(Line.Code)));
+        if IsNew then
+            Line.Init();
+        if not HasEvent then
+            NewEventType := Line."Event Type";
+        CheckValues(Argument, Request, CopyStr(LineCode, 1, MaxStrLen(Line.Code)), NewEventType);
+
         if IsNew then begin
             Line.Init();
             Line.Code := CopyStr(LineCode, 1, MaxStrLen(Line.Code));
@@ -663,6 +669,100 @@ codeunit 10035111 "Event Msg Handler ori"
         end;
     end;
 
+    local procedure CheckValues(var Argument: Record "Message Argument ori"; Request: JsonObject; LineCode: Code[20]; EventType: Enum "Bifrost Event Type ori")
+    var
+        Line: Record "Playbook Event ori";
+    begin
+        if Request.Contains('description') then
+            ReadText(Argument, Request, DataTok, 'description', MaxStrLen(Line.Description));
+        if Request.Contains('settings') then
+            CheckSettingsValues(Argument, LineCode, EventType, ReadObject(Argument, Request, DataTok, 'settings'));
+        if Request.Contains('tableView') then
+            ReadText(Argument, Request, DataTok, 'tableView', MaxStrLen(Line."Table View"));
+        if Request.Contains('runMode') then
+            ParseRunMode(Argument, ReadText(Argument, Request, DataTok, 'runMode', 20));
+        if Request.Contains('ifCheckCannotRun') then
+            ParseNoAnswer(Argument, ReadText(Argument, Request, DataTok, 'ifCheckCannotRun', 20));
+        if Request.Contains('delaySeconds') then
+            ReadNumber(Argument, Request, DataTok, 'delaySeconds', 0, 86400);
+        if Request.Contains('sendParametersOnly') then
+            ReadBoolean(Argument, Request, DataTok, 'sendParametersOnly');
+        if Request.Contains('parameters') then
+            CheckParameterValues(Argument, Request);
+    end;
+
+    local procedure CheckSettingsValues(var Argument: Record "Message Argument ori"; LineCode: Code[20]; EventType: Enum "Bifrost Event Type ori"; Settings: JsonObject)
+    var
+        Webhook: Record "Webhook Event Setup ori";
+        SentDocument: Record "Playbook Event Doc ori";
+        EventSetup: Interface "Bifrost Event Setup ori";
+        Fields: JsonToken;
+        FieldToken: JsonToken;
+    begin
+        case GroupOf(EventType) of
+            WebhookTok:
+                begin
+                    CheckKeys(Argument, Settings, SettingsTok, 'source,type');
+                    if Settings.Contains('source') then
+                        ReadText(Argument, Settings, SettingsTok, 'source', MaxStrLen(Webhook."Source Filter"));
+                    if Settings.Contains('type') then
+                        ReadText(Argument, Settings, SettingsTok, 'type', MaxStrLen(Webhook."Type Filter"));
+                end;
+            DocumentSentTok:
+                begin
+                    CheckKeys(Argument, Settings, SettingsTok, 'document,sendingProfileCode');
+                    if Settings.Contains('document') then
+                        ParseDocument(Argument, ReadText(Argument, Settings, SettingsTok, 'document', 50));
+                    if Settings.Contains('sendingProfileCode') then
+                        ReadText(Argument, Settings, SettingsTok, 'sendingProfileCode', MaxStrLen(SentDocument."Sending Profile Code"));
+                end;
+            RecordTok:
+                begin
+                    CheckKeys(Argument, Settings, SettingsTok, 'tableNo,startsToMatch,fields');
+                    if Settings.Contains('tableNo') then
+                        ReadNumber(Argument, Settings, SettingsTok, 'tableNo', 1, 2147483647);
+                    if Settings.Contains('startsToMatch') then
+                        ReadBoolean(Argument, Settings, SettingsTok, 'startsToMatch');
+                    if Settings.Get('fields', Fields) then begin
+                        if not Fields.IsArray() then
+                            Refuse(Argument, "Bifrost Error Code ori"::InvalidParameterFormat, StrSubstNo(NotFieldListErr, 'fields'), SettingsTok + 'fields', Format(Fields), FieldListExpectedLbl);
+                        foreach FieldToken in Fields.AsArray() do
+                            ReadFieldNo(Argument, FieldToken);
+                    end;
+                end;
+            OtherTok:
+                begin
+                    if not EventMgt.IsEventAvailable(EventType) then
+                        Refuse(Argument, "Bifrost Error Code ori"::PreconditionFailed, StrSubstNo(NoSettingsErr, LineCode), 'data.settings', '', '');
+                    EventSetup := EventType;
+                    if not EventSetup.HasSetupPage(LineCode) then
+                        Refuse(Argument, "Bifrost Error Code ori"::PreconditionFailed, StrSubstNo(NoSettingsErr, LineCode), 'data.settings', '', '');
+                end;
+            else
+                Refuse(Argument, "Bifrost Error Code ori"::PreconditionFailed, StrSubstNo(NoSettingsErr, LineCode), 'data.settings', '', '');
+        end;
+    end;
+
+    local procedure CheckParameterValues(var Argument: Record "Message Argument ori"; Request: JsonObject)
+    var
+        Param: Record "Playbook Event Param ori";
+        List: JsonToken;
+        Item: JsonToken;
+    begin
+        Request.Get('parameters', List);
+        if not List.IsArray() then
+            Refuse(Argument, "Bifrost Error Code ori"::InvalidParameterFormat, StrSubstNo(NotListErr, 'parameters'), DataTok + 'parameters', Format(List), ListExpectedLbl);
+        foreach Item in List.AsArray() do begin
+            if not Item.IsObject() then
+                Refuse(Argument, "Bifrost Error Code ori"::InvalidParameterFormat, StrSubstNo(NotListErr, 'parameters'), DataTok + 'parameters', Format(Item), ListExpectedLbl);
+            CheckKeys(Argument, Item.AsObject(), ParametersPathTok, 'name,type,value');
+            ReadText(Argument, Item.AsObject(), ParametersPathTok, 'name', MaxStrLen(Param.Name));
+            if Item.AsObject().Contains('type') then
+                ParseValueType(Argument, ReadText(Argument, Item.AsObject(), ParametersPathTok, 'type', 20));
+            ReadScalar(Argument, Item.AsObject(), ParametersPathTok, 'value', MaxStrLen(Param."Value"));
+        end;
+    end;
+
     local procedure SetSettings(var Argument: Record "Message Argument ori"; Line: Record "Playbook Event ori"; Settings: JsonObject)
     var
         Webhook: Record "Webhook Event Setup ori";
@@ -674,7 +774,6 @@ codeunit 10035111 "Event Msg Handler ori"
         case GroupOf(Line."Event Type") of
             WebhookTok:
                 begin
-                    CheckKeys(Argument, Settings, SettingsTok, 'source,type');
                     Exists := Webhook.Get(Line.Code);
                     if not Exists then begin
                         Webhook.Init();
@@ -691,7 +790,6 @@ codeunit 10035111 "Event Msg Handler ori"
                 end;
             DocumentSentTok:
                 begin
-                    CheckKeys(Argument, Settings, SettingsTok, 'document,sendingProfileCode');
                     Exists := SentDocument.Get(Line.Code);
                     if not Exists then begin
                         SentDocument.Init();
@@ -710,16 +808,10 @@ codeunit 10035111 "Event Msg Handler ori"
                 SetRecordSettings(Argument, Line, Settings);
             OtherTok:
                 begin
-                    if not EventMgt.IsEventAvailable(Line."Event Type") then
-                        Refuse(Argument, "Bifrost Error Code ori"::PreconditionFailed, StrSubstNo(NoSettingsErr, Line.Code), 'data.settings', '', '');
-                    EventSetup := Line."Event Type";
-                    if not EventSetup.HasSetupPage(Line.Code) then
-                        Refuse(Argument, "Bifrost Error Code ori"::PreconditionFailed, StrSubstNo(NoSettingsErr, Line.Code), 'data.settings', '', '');
                     // The owning app checks its own settings.
+                    EventSetup := Line."Event Type";
                     EventSetup.SetSettings(Line.Code, Settings);
                 end;
-            else
-                Refuse(Argument, "Bifrost Error Code ori"::PreconditionFailed, StrSubstNo(NoSettingsErr, Line.Code), 'data.settings', '', '');
         end;
     end;
 
@@ -730,9 +822,7 @@ codeunit 10035111 "Event Msg Handler ori"
         Fields: JsonToken;
         FieldToken: JsonToken;
         Exists: Boolean;
-        FieldNo: Integer;
     begin
-        CheckKeys(Argument, Settings, SettingsTok, 'tableNo,startsToMatch,fields');
         Exists := RecordSetup.Get(Line.Code);
         if not Exists then begin
             RecordSetup.Init();
@@ -746,16 +836,12 @@ codeunit 10035111 "Event Msg Handler ori"
         RecordSetup.Modify(true);
         if not Settings.Get('fields', Fields) then
             exit;
-        if not Fields.IsArray() then
-            Refuse(Argument, "Bifrost Error Code ori"::InvalidParameterFormat, StrSubstNo(NotFieldListErr, 'fields'), SettingsTok + 'fields', Format(Fields), FieldListExpectedLbl);
         RecordField.SetRange("Event Code", Line.Code);
         RecordField.DeleteAll(true);
         foreach FieldToken in Fields.AsArray() do begin
             RecordField.Init();
             RecordField."Event Code" := Line.Code;
-            if not TryReadInteger(FieldToken, FieldNo) then
-                Refuse(Argument, "Bifrost Error Code ori"::InvalidParameterFormat, StrSubstNo(NotFieldListErr, 'fields'), SettingsTok + 'fields', Format(FieldToken), FieldListExpectedLbl);
-            RecordField.Validate("Field No.", FieldNo);
+            RecordField.Validate("Field No.", ReadFieldNo(Argument, FieldToken));
             RecordField.Insert(true);
         end;
     end;
@@ -768,14 +854,9 @@ codeunit 10035111 "Event Msg Handler ori"
         LineNo: Integer;
     begin
         Request.Get('parameters', List);
-        if not List.IsArray() then
-            Refuse(Argument, "Bifrost Error Code ori"::InvalidParameterFormat, StrSubstNo(NotListErr, 'parameters'), DataTok + 'parameters', Format(List), ListExpectedLbl);
         Param.SetRange("Event Code", Line.Code);
         Param.DeleteAll(true);
         foreach Item in List.AsArray() do begin
-            if not Item.IsObject() then
-                Refuse(Argument, "Bifrost Error Code ori"::InvalidParameterFormat, StrSubstNo(NotListErr, 'parameters'), DataTok + 'parameters', Format(Item), ListExpectedLbl);
-            CheckKeys(Argument, Item.AsObject(), ParametersPathTok, 'name,type,value');
             LineNo += 10000;
             Param.Init();
             Param."Event Code" := Line.Code;
@@ -783,7 +864,7 @@ codeunit 10035111 "Event Msg Handler ori"
             Param.Validate(Name, CopyStr(ReadText(Argument, Item.AsObject(), ParametersPathTok, 'name', MaxStrLen(Param.Name)), 1, MaxStrLen(Param.Name)));
             if Item.AsObject().Contains('type') then
                 Param."Value Type" := ParseValueType(Argument, ReadText(Argument, Item.AsObject(), ParametersPathTok, 'type', 20));
-            Param."Value" := CopyStr(ReadText(Argument, Item.AsObject(), ParametersPathTok, 'value', MaxStrLen(Param."Value")), 1, MaxStrLen(Param."Value"));
+            Param."Value" := CopyStr(ReadScalar(Argument, Item.AsObject(), ParametersPathTok, 'value', MaxStrLen(Param."Value")), 1, MaxStrLen(Param."Value"));
             Param.Insert(true);
         end;
     end;
@@ -896,7 +977,23 @@ codeunit 10035111 "Event Msg Handler ori"
                 Refuse(Argument, "Bifrost Error Code ori"::InvalidParameter, StrSubstNo(UnknownKeyErr, Name), Path + Name, '', Allowed);
     end;
 
-    local procedure ReadText(var Argument: Record "Message Argument ori"; Source: JsonObject; Path: Text; Name: Text; MaxLength: Integer) Result: Text
+    local procedure ReadText(var Argument: Record "Message Argument ori"; Source: JsonObject; Path: Text; Name: Text; MaxLength: Integer): Text
+    var
+        Token: JsonToken;
+        Written: Text;
+    begin
+        // Orchestrator.EventSetup.Set takes a JSON text only: a number or true and false are not turned into one.
+        if CodedRefusals then
+            if Source.Get(Name, Token) then
+                if Token.IsValue() then begin
+                    Token.WriteTo(Written);
+                    if (Written <> 'null') and not Written.StartsWith('"') then
+                        Refuse(Argument, "Bifrost Error Code ori"::InvalidParameterFormat, StrSubstNo(NotTextErr, Name, MaxLength), Path + Name, Written, StrSubstNo(TextExpectedLbl, MaxLength));
+                end;
+        exit(ReadScalar(Argument, Source, Path, Name, MaxLength));
+    end;
+
+    local procedure ReadScalar(var Argument: Record "Message Argument ori"; Source: JsonObject; Path: Text; Name: Text; MaxLength: Integer) Result: Text
     var
         Token: JsonToken;
     begin
@@ -957,10 +1054,14 @@ codeunit 10035111 "Event Msg Handler ori"
         exit(Token.AsObject());
     end;
 
-    [TryFunction]
-    local procedure TryReadInteger(Token: JsonToken; var Value: Integer)
+    local procedure ReadFieldNo(var Argument: Record "Message Argument ori"; Token: JsonToken) FieldNo: Integer
+    var
+        Written: Text;
     begin
-        Value := Token.AsValue().AsInteger();
+        // The written token keeps the JSON type: a text, true or a decimal number is not a field number.
+        Token.WriteTo(Written);
+        if not Evaluate(FieldNo, Written, 9) then
+            Refuse(Argument, "Bifrost Error Code ori"::InvalidParameterFormat, StrSubstNo(NotFieldListErr, 'fields'), SettingsTok + 'fields', Written, FieldListExpectedLbl);
     end;
 
     local procedure RefuseChoice(var Argument: Record "Message Argument ori"; Parameter: Text; Received: Text; Name: Text; Allowed: Text)

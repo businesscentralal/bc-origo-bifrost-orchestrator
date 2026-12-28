@@ -5309,6 +5309,13 @@ codeunit 96414 "Enqueue Playbook Tests" implements "Bifrost Event ori", "Bifrost
             Refused507('"event":"RecordInserted","settings":{"tableNo":18,"fields":"x"}', 'data.settings.fields', 'FieldList');
             Refused507('"event":"RecordInserted","settings":{"tableNo":18,"fields":["x"]}', 'data.settings.fields', 'FieldList');
             Refused507('"event":"Webhook Received","settings":{"source":{}}', 'data.settings.source', 'Type');
+            // A value of another JSON type is not converted.
+            Refused507('"runMode":true', 'data.runMode', 'Type');
+            Refused507('"ifCheckCannotRun":12', 'data.ifCheckCannotRun', 'Type');
+            Refused507('"description":5', 'data.description', 'Type');
+            Refused507('"event":"RecordInserted","settings":{"tableNo":18,"fields":[true]}', 'data.settings.fields', 'FieldList');
+            Refused507('"event":"RecordInserted","settings":{"tableNo":18,"fields":[1.5]}', 'data.settings.fields', 'FieldList');
+            Refused507('"event":"RecordInserted","settings":{"tableNo":18,"fields":["2"]}', 'data.settings.fields', 'FieldList');
         end;
         GlobalLanguage(SessionLanguage);
     end;
@@ -5391,6 +5398,8 @@ codeunit 96414 "Enqueue Playbook Tests" implements "Bifrost Event ori", "Bifrost
         Received507('"event":"SalesShipmentPosted","settings":[1]', 'data.settings', 'InvalidParameterFormat', '[1]');
         Received507('"event":"RecordInserted","settings":{"tableNo":18,"fields":[{}]}', 'data.settings.fields', 'InvalidParameterFormat', '{}');
         Received507('"event":"SalesShipmentPosted","parameters":{}', 'data.parameters', 'InvalidParameterFormat', '{}');
+        Received507('"event":"SalesShipmentPosted","runMode":true', 'data.runMode', 'InvalidParameterFormat', 'true');
+        Received507('"event":"RecordInserted","settings":{"tableNo":18,"fields":[1.5]}', 'data.settings.fields', 'InvalidParameterFormat', '1.5');
     end;
 
     local procedure Received507(Values: Text; Parameter: Text; ExpectedCode: Text; ExpectedReceived: Text)

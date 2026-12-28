@@ -530,6 +530,8 @@ codeunit 96416 "Report Msg Tests"
         Bodies.Add('{"processingOnly":"x"}');
         Bodies.Add('{"processingOnly":{}}');
         Bodies.Add('{"processingOnly":[true]}');
+        Bodies.Add('{"processingOnly":1}');
+        Bodies.Add('{"processingOnly":"true"}');
         foreach Body in Bodies do begin
             TempArgument.DeleteAll();
             CreateArgument(TempArgument, Body);

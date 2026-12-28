@@ -577,8 +577,14 @@ codeunit 10035592 "Report Msg Handler ori"
 
     [TryFunction]
     local procedure TryReadBoolean(Token: JsonToken; var Value: Boolean)
+    var
+        Written: Text;
     begin
-        Value := Token.AsValue().AsBoolean();
+        Token.WriteTo(Written);
+        // Only the JSON literals: 1 or "true" is another type.
+        if not (Written in ['true', 'false']) then
+            Error('');
+        Value := Written = 'true';
     end;
 
     /// <summary>
