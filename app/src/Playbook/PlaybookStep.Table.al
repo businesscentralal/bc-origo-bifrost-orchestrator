@@ -85,6 +85,17 @@ table 10035540 "Playbook Step ori"
                 CheckStopSetting("Stop On Item Error", FieldCaption("Stop On Item Error"));
             end;
         }
+        field(71; "Stop At First Success"; Boolean)
+        {
+            Caption = 'Stop At First Success', Comment = 'is-IS=Hætta við fyrsta árangur';
+            AllowInCustomizations = AsReadWrite;
+            ToolTip = 'Specifies whether a repeating Check step ends at the first item that succeeds. An answer of RecordNotFound or a Success condition that is not met tries the next item; any other error fails the step. Only a Check step that sends a message and has Iterate Array Path can use it.', Comment = 'is-IS=Tilgreinir hvort endurtekið athugunarskref lýkur við fyrsta hlutinn sem tekst. Svarið RecordNotFound eða skilyrði um árangur sem er ekki uppfyllt reynir næsta hlut; öll önnur villa lætur skrefið mistakast. Aðeins athugunarskref sem sendir skilaboð og hefur Ítrunarslóð fylkis getur notað þetta.';
+
+            trigger OnValidate()
+            begin
+                CheckStopSetting("Stop At First Success", FieldCaption("Stop At First Success"));
+            end;
+        }
         field(80; "Skip If Step Failed"; Integer)
         {
             Caption = 'Skip If Step Failed', Comment = 'is-IS=Sleppa ef skref mistókst';
@@ -290,6 +301,15 @@ table 10035540 "Playbook Step ori"
     procedure IsForEach(): Boolean
     begin
         exit("Iterate Array Path" <> '');
+    end;
+
+    /// <summary>
+    /// Returns true when Stop At First Success applies: a repeating Check step that sends a message (#558).
+    /// Where the setting does not apply it is ignored; Orchestrator.Playbook.Verify reports it.
+    /// </summary>
+    procedure StopsAtFirstSuccess(): Boolean
+    begin
+        exit("Stop At First Success" and IsForEach() and IsCheck() and ("Step Kind" = "Step Kind"::Message));
     end;
 
     /// <summary>

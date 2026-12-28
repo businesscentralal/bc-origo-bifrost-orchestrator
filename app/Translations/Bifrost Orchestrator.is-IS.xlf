@@ -2805,6 +2805,18 @@
           <note from="Developer" annotates="general" priority="2">is-IS=Tegund skrefs</note>
           <note from="Xliff Generator" annotates="general" priority="3">Table Playbook Step ori - Field Step Type - Property Caption</note>
         </trans-unit>
+        <trans-unit id="Table 2378468741 - Field 725753912 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Specifies whether a repeating Check step ends at the first item that succeeds. An answer of RecordNotFound or a Success condition that is not met tries the next item; any other error fails the step. Only a Check step that sends a message and has Iterate Array Path can use it.</source>
+          <target>Tilgreinir hvort endurtekið athugunarskref lýkur við fyrsta hlutinn sem tekst. Svarið RecordNotFound eða skilyrði um árangur sem er ekki uppfyllt reynir næsta hlut; öll önnur villa lætur skrefið mistakast. Aðeins athugunarskref sem sendir skilaboð og hefur Ítrunarslóð fylkis getur notað þetta.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Tilgreinir hvort endurtekið athugunarskref lýkur við fyrsta hlutinn sem tekst. Svarið RecordNotFound eða skilyrði um árangur sem er ekki uppfyllt reynir næsta hlut; öll önnur villa lætur skrefið mistakast. Aðeins athugunarskref sem sendir skilaboð og hefur Ítrunarslóð fylkis getur notað þetta.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table Playbook Step ori - Field Stop At First Success - Property ToolTip</note>
+        </trans-unit>
+        <trans-unit id="Table 2378468741 - Field 725753912 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Stop At First Success</source>
+          <target>Hætta við fyrsta árangur</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Hætta við fyrsta árangur</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table Playbook Step ori - Field Stop At First Success - Property Caption</note>
+        </trans-unit>
         <trans-unit id="Table 2378468741 - Field 3688187800 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
           <source>Stop On Item Error</source>
           <target>Stöðva við villu hlutar</target>
@@ -7893,6 +7905,12 @@
           <note from="Developer" annotates="general" priority="2">%1 = failed step no, is-IS=Bakkað: skref %1 mistókst fyrir þennan hlut, svo breytingar þessa skrefs fyrir hlutinn voru afturkallaðar.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit Playbook Runner ori - NamedType GroupRolledBackTok</note>
         </trans-unit>
+        <trans-unit id="Codeunit 3386553435 - NamedType 1538869827" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Later pages were not read.</source>
+          <target>Síðari síður voru ekki lesnar.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Síðari síður voru ekki lesnar.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Playbook Runner ori - NamedType LaterPagesNotReadTxt</note>
+        </trans-unit>
         <trans-unit id="Codeunit 3386553435 - NamedType 1018720751" size-unit="char" translate="yes" xml:space="preserve">
           <source>Step %1 exceeded max iterations (%2).</source>
           <target>Skref %1 fór yfir hámarksfjölda ítrana (%2).</target>
@@ -7904,6 +7922,12 @@
           <target>Tilraun %1 af %2: ekki lokið enn.</target>
           <note from="Developer" annotates="general" priority="2">%1 = attempt no, %2 = largest number of attempts, is-IS=Tilraun %1 af %2: ekki lokið enn.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit Playbook Runner ori - NamedType NotDoneYetTok</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 3386553435 - NamedType 3935344629" size-unit="char" translate="yes" xml:space="preserve">
+          <source>The search stopped. Items not tried: %1.</source>
+          <target>Leitin var stöðvuð. Fjöldi hluta sem ekki var reyndur: %1.</target>
+          <note from="Developer" annotates="general" priority="2">%1 = number of items, is-IS=Leitin var stöðvuð. Fjöldi hluta sem ekki var reyndur: %1.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Playbook Runner ori - NamedType NotTriedTxt</note>
         </trans-unit>
         <trans-unit id="Codeunit 3386553435 - NamedType 2883104944" size-unit="char" translate="yes" xml:space="preserve">
           <source>Step %1 cannot read %2 in pages: the answer has no whole number in noOfRecords, so the playbook cannot know that it has read everything.</source>
@@ -7928,6 +7952,36 @@
           <target>Skref %1 mistókst.</target>
           <note from="Developer" annotates="general" priority="2">%1 = step no, is-IS=Skref %1 mistókst.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit Playbook Runner ori - NamedType RunFailedAtStepNoReasonErr</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 3386553435 - NamedType 252510779" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Nothing to try: the list %1 from step %2 is empty.</source>
+          <target>Ekkert að reyna: listinn %1 úr skrefi %2 er tómur.</target>
+          <note from="Developer" annotates="general" priority="2">%1 = array path, %2 = source step no, is-IS=Ekkert að reyna: listinn %1 úr skrefi %2 er tómur.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Playbook Runner ori - NamedType SearchEmptyListTxt</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 3386553435 - NamedType 2015232498" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Step %1 cannot judge the item: the answer is empty or not JSON.</source>
+          <target>Skref %1 getur ekki metið hlutinn: svarið er autt eða ekki JSON.</target>
+          <note from="Developer" annotates="general" priority="2">%1 = step no, is-IS=Skref %1 getur ekki metið hlutinn: svarið er autt eða ekki JSON.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Playbook Runner ori - NamedType SearchNoAnswerErr</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 3386553435 - NamedType 502110611" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Step %1 cannot judge the item: the step has no Success conditions.</source>
+          <target>Skref %1 getur ekki metið hlutinn: skrefið hefur engin skilyrði um árangur.</target>
+          <note from="Developer" annotates="general" priority="2">%1 = step no, is-IS=Skref %1 getur ekki metið hlutinn: skrefið hefur engin skilyrði um árangur.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Playbook Runner ori - NamedType SearchNoConditionErr</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 3386553435 - NamedType 4202426711" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Nothing to try: the path %1 is not found in the answer of step %2 or is not a list.</source>
+          <target>Ekkert að reyna: slóðin %1 finnst ekki í svari skrefs %2 eða er ekki listi.</target>
+          <note from="Developer" annotates="general" priority="2">%1 = array path, %2 = source step no, is-IS=Ekkert að reyna: slóðin %1 finnst ekki í svari skrefs %2 eða er ekki listi.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Playbook Runner ori - NamedType SearchNoListTxt</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 3386553435 - NamedType 913461393" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Step %1 cannot search: step %2 has no stored answer.</source>
+          <target>Skref %1 getur ekki leitað: skref %2 er ekki með vistað svar.</target>
+          <note from="Developer" annotates="general" priority="2">%1 = step no, %2 = source step no, is-IS=Skref %1 getur ekki leitað: skref %2 er ekki með vistað svar.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Playbook Runner ori - NamedType SearchNoSourceErr</note>
         </trans-unit>
         <trans-unit id="Codeunit 3386553435 - NamedType 2419334471" size-unit="char" translate="yes" xml:space="preserve">
           <source>Skipped: start conditions not met.</source>
@@ -8523,6 +8577,30 @@
           <note from="Developer" annotates="general" priority="2">is-IS=villuskilyrði</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit Playbook Verify Step ori - NamedType ErrorConditionsTxt</note>
         </trans-unit>
+        <trans-unit id="Codeunit 3345492096 - NamedType 4059076073" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Step %1 has Stop At First Success and its Next Step No. (Failure) %2 is inside the paged block of step %3, so it would run after the paging with the data of the last page.</source>
+          <target>Skref %1 er með Hætta við fyrsta árangur og Næsta skref (mistök) %2 er innan síðuðu blokkarinnar í skrefi %3, svo það myndi keyra eftir síðuskiptinguna með gögnum síðustu síðunnar.</target>
+          <note from="Developer" annotates="general" priority="2">%1 = step no, %2 = failure step no, %3 = paged step no, is-IS=Skref %1 er með Hætta við fyrsta árangur og Næsta skref (mistök) %2 er innan síðuðu blokkarinnar í skrefi %3, svo það myndi keyra eftir síðuskiptinguna með gögnum síðustu síðunnar.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Playbook Verify Step ori - NamedType FailureInBlockMsg</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 3345492096 - NamedType 2237218411" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Set Next Step No. (Failure) on step %1 to 0 or to a step after step %2.</source>
+          <target>Stilltu Næsta skref (mistök) í skrefi %1 á 0 eða á skref á eftir skrefi %2.</target>
+          <note from="Developer" annotates="general" priority="2">%1 = step no, %2 = last step of the block, is-IS=Stilltu Næsta skref (mistök) í skrefi %1 á 0 eða á skref á eftir skrefi %2.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Playbook Verify Step ori - NamedType FailureInBlockNextTxt</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 3345492096 - NamedType 2401688236" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Step %1 has Stop At First Success, which works only on a Check step that sends a message and has Iterate Array Path, without Commit After Step turned off, Retry Until Done or Paged.</source>
+          <target>Skref %1 er með Hætta við fyrsta árangur, sem virkar aðeins á athugunarskrefi sem sendir skilaboð og hefur Ítrunarslóð fylkis, án þess að slökkt sé á Bóka eftir skref og án Reyna þar til lokið eða Síðuð.</target>
+          <note from="Developer" annotates="general" priority="2">%1 = step no, is-IS=Skref %1 er með Hætta við fyrsta árangur, sem virkar aðeins á athugunarskrefi sem sendir skilaboð og hefur Ítrunarslóð fylkis, án þess að slökkt sé á Bóka eftir skref og án Reyna þar til lokið eða Síðuð.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Playbook Verify Step ori - NamedType FirstSuccessNotApplicableMsg</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 3345492096 - NamedType 203606170" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Turn off Stop At First Success on step %1, or change the step so that the setting applies.</source>
+          <target>Slökktu á Hætta við fyrsta árangur í skrefi %1, eða breyttu skrefinu þannig að stillingin eigi við.</target>
+          <note from="Developer" annotates="general" priority="2">%1 = step no, is-IS=Slökktu á Hætta við fyrsta árangur í skrefi %1, eða breyttu skrefinu þannig að stillingin eigi við.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Playbook Verify Step ori - NamedType FirstSuccessNotApplicableNextTxt</note>
+        </trans-unit>
         <trans-unit id="Codeunit 3345492096 - NamedType 3716560834" size-unit="char" translate="yes" xml:space="preserve">
           <source>Step %1 has Skip If Step Failed = %2, but step %2 does not exist, does not come before step %1 or does not iterate, so it records no result per item and every item of step %1 would be skipped.</source>
           <target>Skref %1 er með Sleppa ef skref mistókst = %2, en skref %2 er ekki til, kemur ekki á undan skrefi %1 eða ítrar ekki, svo það skráir enga niðurstöðu fyrir hvert atriði og öllum atriðum skrefs %1 yrði sleppt.</target>
@@ -8583,6 +8661,18 @@
           <note from="Developer" annotates="general" priority="2">%1 = step no, is-IS=Bættu árangursskilyrðinu noOfRecords GreaterThan 0 við skref %1, við hlið status Equals Success, í sama hópi.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit Playbook Verify Step ori - NamedType SourceUnguardedNextStepTxt</note>
         </trans-unit>
+        <trans-unit id="Codeunit 3345492096 - NamedType 1063328363" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Step %1 has both Stop At First Success and Stop On Item Error. Stop On Item Error has no effect: an item not found continues and any other error always stops the step.</source>
+          <target>Skref %1 er bæði með Hætta við fyrsta árangur og Stöðva við villu hlutar. Stöðva við villu hlutar hefur engin áhrif: ef hlutur finnst ekki er haldið áfram og öll önnur villa stöðvar skrefið alltaf.</target>
+          <note from="Developer" annotates="general" priority="2">%1 = step no, is-IS=Skref %1 er bæði með Hætta við fyrsta árangur og Stöðva við villu hlutar. Stöðva við villu hlutar hefur engin áhrif: ef hlutur finnst ekki er haldið áfram og öll önnur villa stöðvar skrefið alltaf.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Playbook Verify Step ori - NamedType StopOnItemIgnoredMsg</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 3345492096 - NamedType 3265907017" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Turn off Stop On Item Error on step %1.</source>
+          <target>Slökktu á Stöðva við villu hlutar í skrefi %1.</target>
+          <note from="Developer" annotates="general" priority="2">%1 = step no, is-IS=Slökktu á Stöðva við villu hlutar í skrefi %1.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Playbook Verify Step ori - NamedType StopOnItemIgnoredNextTxt</note>
+        </trans-unit>
         <trans-unit id="Codeunit 3345492096 - NamedType 2320802281" size-unit="char" translate="yes" xml:space="preserve">
           <source>Step %1 stops the run with an error, so %2 does not apply to it.</source>
           <target>Skref %1 stöðvar keyrsluna með villu, svo %2 á ekki við það.</target>
@@ -8612,6 +8702,18 @@
           <target>árangursskilyrði</target>
           <note from="Developer" annotates="general" priority="2">is-IS=árangursskilyrði</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit Playbook Verify Step ori - NamedType SuccessConditionsTxt</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 3345492096 - NamedType 621951549" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Steps %2 and %1 both have Stop At First Success in the paged block of step %3. One hit would end the paging for both.</source>
+          <target>Skref %2 og %1 eru bæði með Hætta við fyrsta árangur í síðuðu blokkinni í skrefi %3. Einn árangur myndi ljúka síðuskiptingunni fyrir bæði.</target>
+          <note from="Developer" annotates="general" priority="2">%1 = step no, %2 = earlier step no, %3 = paged step no, is-IS=Skref %2 og %1 eru bæði með Hætta við fyrsta árangur í síðuðu blokkinni í skrefi %3. Einn árangur myndi ljúka síðuskiptingunni fyrir bæði.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Playbook Verify Step ori - NamedType TwiceInBlockMsg</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 3345492096 - NamedType 289871095" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Keep Stop At First Success on only one of steps %1 and %2.</source>
+          <target>Hafðu Hætta við fyrsta árangur aðeins á öðru skrefanna %1 og %2.</target>
+          <note from="Developer" annotates="general" priority="2">%1 = earlier step no, %2 = step no, is-IS=Hafðu Hætta við fyrsta árangur aðeins á öðru skrefanna %1 og %2.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Playbook Verify Step ori - NamedType TwiceInBlockNextTxt</note>
         </trans-unit>
         <trans-unit id="Codeunit 3345492096 - NamedType 3014898190" size-unit="char" translate="yes" xml:space="preserve">
           <source>Step %1 (%2) writes for every item of an array that an earlier forEach Check step %3 decides on, but Skip If Step Failed is not set to %3. Next Step edges apply once per step, not per item, so this step runs for all items, also those the check answered no. Set Skip If Step Failed to %3 on step %1.</source>
@@ -8690,6 +8792,18 @@
           <target>Stilltu Upprunaskref ítrunar og Ítrunarslóð fylkis á skrefinu svo það keyri einu sinni fyrir hvern hlut, eða lestu gildið úr númeruðu skrefi (@N.slóð) í stað @_current.</target>
           <note from="Developer" annotates="general" priority="2">is-IS=Stilltu Upprunaskref ítrunar og Ítrunarslóð fylkis á skrefinu svo það keyri einu sinni fyrir hvern hlut, eða lestu gildið úr númeruðu skrefi (@N.slóð) í stað @_current.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit Playbook Verify Template ori - NamedType CurrentOutsideNextStepTxt</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 2653460954 - NamedType 2924625913" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Step %1 refers to @%2.first, which only a step with Stop At First Success has, as @%2.first.item and @%2.first.response. The step fails before its message is sent.</source>
+          <target>Skref %1 vísar í @%2.first, sem aðeins skref með Hætta við fyrsta árangur hefur, sem @%2.first.item og @%2.first.response. Skrefið mistekst áður en skilaboð þess eru send.</target>
+          <note from="Developer" annotates="general" priority="2">%1 = step no, %2 = referenced step no, is-IS=Skref %1 vísar í @%2.first, sem aðeins skref með Hætta við fyrsta árangur hefur, sem @%2.first.item og @%2.first.response. Skrefið mistekst áður en skilaboð þess eru send.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Playbook Verify Template ori - NamedType FirstNotAvailableMsg</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 2653460954 - NamedType 1861316283" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Turn on Stop At First Success on step %1 and use first.item or first.response, or correct the reference.</source>
+          <target>Kveiktu á Hætta við fyrsta árangur í skrefi %1 og notaðu first.item eða first.response, eða leiðréttu tilvísunina.</target>
+          <note from="Developer" annotates="general" priority="2">%1 = referenced step no, is-IS=Kveiktu á Hætta við fyrsta árangur í skrefi %1 og notaðu first.item eða first.response, eða leiðréttu tilvísunina.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Playbook Verify Template ori - NamedType FirstNotAvailableNextTxt</note>
         </trans-unit>
         <trans-unit id="Codeunit 2653460954 - NamedType 587238951" size-unit="char" translate="yes" xml:space="preserve">
           <source>Step %1 calls %2, which is irreversible, without expectedCount in its request, and Bifrost Setup requires confirmation for irreversible messages. Every run answers ConfirmationRequired and the step fails.</source>

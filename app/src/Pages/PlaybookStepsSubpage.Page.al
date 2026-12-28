@@ -143,6 +143,11 @@ page 10035553 "Playbook Steps Subpage ori"
                     Editable = not IsStopStep;
                     ToolTip = 'Specifies whether to abort the playbook when a foreach item fails.', Comment = 'is-IS=Tilgreinir hvort stöðva eigi keðjuna þegar hlutur í ítrun bregst.';
                 }
+                field("Stop At First Success"; Rec."Stop At First Success")
+                {
+                    ApplicationArea = All;
+                    Editable = not IsStopStep;
+                }
                 field("Commit After Step"; Rec."Commit After Step")
                 {
                     ApplicationArea = All;

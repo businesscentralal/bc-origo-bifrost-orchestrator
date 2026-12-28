@@ -461,6 +461,44 @@ codeunit 10035583 "Playbook Workspace ori"
         SetTokenAtPath(StepPath(StepNo, Excluded), StepObj.AsToken());
     end;
 
+    /// <summary>Adds items a search did not try to the total and skipped counts of the step (#558).</summary>
+    procedure AddSkippedItems(StepNo: Integer; ItemCount: Integer; Excluded: Boolean)
+    var
+        StepObj: JsonObject;
+        ItemsObj: JsonObject;
+        Token: JsonToken;
+    begin
+        StepObj := GetOrCreateStep(StepNo, '', '', Excluded);
+        SetJsonBool(StepObj, 'iterated', true);
+        if StepObj.Get('items', Token) then
+            ItemsObj := Token.AsObject();
+        SetJsonInt(ItemsObj, 'total', GetJsonInt(ItemsObj, 'total') + ItemCount);
+        SetJsonInt(ItemsObj, 'skipped', GetJsonInt(ItemsObj, 'skipped') + ItemCount);
+        SetJsonObject(StepObj, 'items', ItemsObj);
+        SetTokenAtPath(StepPath(StepNo, Excluded), StepObj.AsToken());
+    end;
+
+    /// <summary>Stores the hit of a search step at N.first.item and N.first.response (#558).</summary>
+    procedure SetFirst(StepNo: Integer; ItemToken: JsonToken; Response: JsonObject)
+    var
+        First: JsonObject;
+    begin
+        First.Add('item', ItemToken.Clone());
+        First.Add('response', Response.Clone());
+        SetTokenAtPath(Format(StepNo, 0, 9) + '.first', First.AsToken());
+    end;
+
+    /// <summary>Removes the hit of a search step, so that a step that runs again never shows an old one (#558).</summary>
+    procedure RemoveFirst(StepNo: Integer)
+    var
+        Token: JsonToken;
+    begin
+        if Data.Get(Format(StepNo, 0, 9), Token) then
+            if Token.IsObject() then
+                if Token.AsObject().Contains('first') then
+                    Token.AsObject().Remove('first');
+    end;
+
     /// <summary>Counts one page of a paged step.</summary>
     procedure RecordPage(StepNo: Integer; Excluded: Boolean)
     var
