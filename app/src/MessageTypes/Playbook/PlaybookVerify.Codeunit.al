@@ -523,10 +523,10 @@ codeunit 10035616 "Playbook Verify ori"
         WarningTok: Label 'warning', Locked = true;
         UnknownNameTok: Label 'Unknown(%1)', Locked = true;
         MissingPlaybookCodeErr: Label 'Request must include "playbookCode" in the data payload or as the subject.', Comment = 'is-IS=Beiðni verður að innihalda "playbookCode" í gagnahleðslunni eða sem viðfang.';
-        PlaybookExpectedTok: Label 'the code of a playbook', Comment = 'is-IS=kóði verkáætlunar';
-        MissingPlaybookNextStepTok: Label 'Send the playbook code in data.playbookCode or as the subject.', Comment = 'is-IS=Sendu kóða verkáætlunarinnar í data.playbookCode eða sem viðfang.';
-        PlaybookNotFoundErr: Label 'No playbook has the code %1.', Comment = '%1 = the playbook code received, is-IS=Engin verkáætlun hefur kóðann %1.';
-        PlaybookNotFoundNextStepTok: Label 'Send the code of an existing playbook.', Comment = 'is-IS=Sendu kóða verkáætlunar sem er til.';
+        PlaybookExpectedTok: Label 'the code of a playbook', Comment = 'is-IS=kóði keðju';
+        MissingPlaybookNextStepTok: Label 'Send the playbook code in data.playbookCode or as the subject.', Comment = 'is-IS=Sendu kóða keðjunnar í data.playbookCode eða sem viðfang.';
+        PlaybookNotFoundErr: Label 'No playbook has the code %1.', Comment = '%1 = the playbook code received, is-IS=Engin keðja hefur kóðann %1.';
+        PlaybookNotFoundNextStepTok: Label 'Send the code of an existing playbook.', Comment = 'is-IS=Sendu kóða keðju sem er til.';
         RefusedTxt: Label 'Playbook %1 was not started: errors on enabled steps: %2, warnings: %3. %4', Comment = '%1 = playbook code, %2 = number of errors, %3 = number of warnings, %4 = the findings, is-IS=Keðjan %1 var ekki ræst: villur í virkum skrefum: %2, viðvaranir: %3. %4';
         FindingLineTxt: Label 'Step %1 [%2]: %3', Comment = '%1 = step no, %2 = finding code, %3 = the message, is-IS=Skref %1 [%2]: %3';
         ExpectedTxt: Label 'a playbook whose enabled steps verify without errors, and without warnings unless ignoreWarnings is true', Comment = 'is-IS=keðja þar sem virk skref sannreynast án villna, og án viðvarana nema ignoreWarnings sé true';

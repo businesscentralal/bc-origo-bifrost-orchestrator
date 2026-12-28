@@ -367,7 +367,7 @@ codeunit 96401 "Workspace Test"
     begin
         // [SCENARIO] #346 amend: the new help rows and Preview contract text answer in the language of the call (1033 and 1039)
         VerifyHelpAndContractLanguage(1033, 'A playbook code. When sent, _sys also holds lastRun', 'The playbook instance of that run.', 'No playbook has the code <playbookCode>.', 'Instance of the newest ended run (Completed, Failed or Cancelled)', 'Preview the previous runs of a playbook');
-        VerifyHelpAndContractLanguage(1039, 'Kóði verkáætlunar. Þegar hann er sendur geymir _sys einnig lastRun', 'Tilvik verkáætlunar fyrir þá keyrslu.', 'Engin verkáætlun hefur kóðann <playbookCode>.', 'Tilvik nýjustu keyrslu sem lauk (Completed, Failed eða Cancelled)', 'Forskoða fyrri keyrslur verkáætlunar');
+        VerifyHelpAndContractLanguage(1039, 'Kóði keðju. Þegar hann er sendur geymir _sys einnig lastRun', 'Tilvik keðju fyrir þá keyrslu.', 'Engin keðja hefur kóðann <playbookCode>.', 'Tilvik nýjustu keyrslu sem lauk (Completed, Failed eða Cancelled)', 'Forskoða fyrri keyrslur keðju');
     end;
 
     local procedure VerifyHelpAndContractLanguage(LanguageId: Integer; ExpectedParameter: Text; ExpectedResponseField: Text; ExpectedError: Text; ExpectedHelpRow: Text; ExpectedExample: Text)
