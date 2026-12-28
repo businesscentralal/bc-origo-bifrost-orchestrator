@@ -20,7 +20,7 @@ page 10035107 "Playbook Cues ori"
                 {
                     ApplicationArea = All;
                     Caption = 'Runs to Confirm', Comment = 'is-IS=Keyrslur til staðfestingar';
-                    ToolTip = 'Shows the number of prepared playbook runs that wait for confirmation and that you may confirm.', Comment = 'is-IS=Sýnir fjölda tilbúinna keðjukeyrslna sem bíða staðfestingar og þú mátt staðfesta.';
+                    ToolTip = 'Shows the number of prepared playbook runs that wait for confirmation and that you may confirm.', Comment = 'is-IS=Sýnir fjölda tilbúinna keðjukeyrslna sem bíða staðfestingar og sem þú mátt staðfesta.';
 
                     trigger OnDrillDown()
                     var

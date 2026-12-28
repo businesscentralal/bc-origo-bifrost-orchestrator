@@ -2437,6 +2437,9 @@ codeunit 96407 "Playbook Language Tests ori"
         MakeForeign(Id);
         Lower.SetExactPermissionSet('BIFROST Full ori');
         Lower.AddPermissionSet('BIFROST API ori');
+        // The overview page reads notification preferences; this set grants that read and no access to playbook runs.
+        Lower.AddPermissionSet('Orch NoTools ori');
+        Assert.IsFalse(Instance.ReadPermission(), 'The role has no access to playbook runs.');
         // [THEN] Without access to playbook runs the page opens and nothing is counted.
         Overview.OpenView();
         Overview.Close();

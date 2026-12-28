@@ -12683,8 +12683,8 @@
         </trans-unit>
         <trans-unit id="Page 3520479651 - Control 2774776261 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
           <source>Shows the number of prepared playbook runs that wait for confirmation and that you may confirm.</source>
-          <target>Sýnir fjölda tilbúinna keðjukeyrslna sem bíða staðfestingar og þú mátt staðfesta.</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=Sýnir fjölda tilbúinna keðjukeyrslna sem bíða staðfestingar og þú mátt staðfesta.</note>
+          <target>Sýnir fjölda tilbúinna keðjukeyrslna sem bíða staðfestingar og sem þú mátt staðfesta.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Sýnir fjölda tilbúinna keðjukeyrslna sem bíða staðfestingar og sem þú mátt staðfesta.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Page Playbook Cues ori - Control RunsToConfirm - Property ToolTip</note>
         </trans-unit>
         <trans-unit id="Page 3520479651 - Control 2774776261 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
