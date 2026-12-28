@@ -68,6 +68,9 @@ codeunit 10035624 "Internal Copy Table ori" implements "Copy Table Data Transfer
         DeferKeyValidation: Boolean;
         DeferredKeyTargets: List of [Integer];
         DeferredKeySources: List of [Integer];
+        RuleTargets: List of [Integer];
+        RuleSources: List of [Integer];
+        RuleValidates: List of [Boolean];
         IssueLineTxt: Label '%1 (mapping %2, %3): %4 row(s)', Comment = '%1 = issue name, %2 = mapping code, %3 = target and source fields, %4 = count, is-IS=%1 (vörpun %2, %3): %4 færslur';
         IssueLinesTxt: Label ', lines %1', Comment = '%1 = up to 20 line numbers, is-IS=, línur %1';
         GroupTrialFailedErr: Label 'The atomic copy failed its trial pass and wrote nothing. The reason from Business Central is left out because it can contain values from the row. To see it, enter the same value in the named field in Business Central. Issues: %1.', Comment = '%1 = aggregate issues, is-IS=Heildarafritunin féll á prófun og engu var skrifað. Skýringu Business Central er sleppt þar sem hún getur innihaldið gildi úr færslunni. Til að sjá hana skaltu slá sama gildi inn í tilgreinda reitinn í Business Central. Vandamál: %1.';
@@ -1287,11 +1290,13 @@ codeunit 10035624 "Internal Copy Table ori" implements "Copy Table Data Transfer
         KeyMap: Record "Copy Key Map ori";
         Destination: RecordRef;
         Existing: RecordRef;
+        Mapped: RecordRef;
         FieldNos: List of [Integer];
         IsHandled: Boolean;
         Exists: Boolean;
         Changed: Boolean;
         SourceId: Guid;
+        KeptFields: List of [Integer];
     begin
         if WorkMode = 'run' then
             OnBeforeCopyEntry(TableMapping, SourceRecRef, IsHandled);
@@ -1309,6 +1314,9 @@ codeunit 10035624 "Internal Copy Table ori" implements "Copy Table Data Transfer
             LoadColumns(TableMapping, SourceRecRef);
         Destination.Open(TableMapping."Destination Table ID", WorkMode <> 'run');
         Destination.Init();
+        Clear(RuleTargets);
+        Clear(RuleSources);
+        Clear(RuleValidates);
         // #405: key values are only assigned here; their Validate runs after the lookup, against the stored record when it exists.
         Clear(DeferredKeyTargets);
         Clear(DeferredKeySources);
@@ -1372,8 +1380,11 @@ codeunit 10035624 "Internal Copy Table ori" implements "Copy Table Data Transfer
             OnBeforeInsertNewEntry(TableMapping, SourceRecRef, Destination, IsHandled);
             if not IsHandled then begin
                 ArmWriteLeak();
+                RememberRuleValues(Destination, Mapped, KeptFields);
                 Destination.Insert(TableMapping."Run Insert Trigger");
                 DisarmWriteLeak();
+                if TableMapping."Run Insert Trigger" then
+                    RestoreRuleValues(Destination, Mapped, KeptFields);
                 WorkInserted += 1;
             end;
         end else begin
@@ -1535,6 +1546,110 @@ codeunit 10035624 "Internal Copy Table ori" implements "Copy Table Data Transfer
         end;
         Clear(DeferredKeyTargets);
         Clear(DeferredKeySources);
+    end;
+
+    /// <summary>#497: keeps the record as it is just before the insert, and the fields whose rule values must survive it. Primary key, blob and empty values are left to the insert trigger.</summary>
+    local procedure RememberRuleValues(Destination: RecordRef; var Mapped: RecordRef; var KeptFields: List of [Integer])
+    var
+        Target: FieldRef;
+        FieldNo: Integer;
+    begin
+        Clear(KeptFields);
+        foreach FieldNo in RuleTargets do begin
+            Target := Destination.Field(FieldNo);
+            if not (KeptFields.Contains(FieldNo) or IsPrimaryKeyField(Destination, FieldNo) or (Target.Type = FieldType::Blob)) then
+                if not IsEmptyValue(Target) then
+                    KeptFields.Add(FieldNo);
+        end;
+        if KeptFields.Count() > 0 then
+            Mapped := Destination.Duplicate();
+    end;
+
+    /// <summary>
+    /// #497: an insert trigger can replace a mapped value (Purchase Header sets Document Date to the work date). Changed fields are set again
+    /// in rule order, validated when the rule validates. A field that still differs, for example because a later validation changed it,
+    /// is assigned directly. The record is then saved once, without the modify trigger, in the same transaction as the insert.
+    /// </summary>
+    local procedure RestoreRuleValues(var Destination: RecordRef; Mapped: RecordRef; KeptFields: List of [Integer])
+    var
+        Stored: RecordRef;
+        Target: FieldRef;
+        FieldNo: Integer;
+        Index: Integer;
+    begin
+        if not AnyFieldDiffers(Destination, Mapped, KeptFields) then
+            exit;
+        // Read the inserted record again: an event after the insert may have saved its own change.
+        Stored.Open(Destination.Number());
+        if Stored.GetBySystemId(Destination.Field(Destination.SystemIdNo()).Value) then
+            Destination := Stored;
+        for Index := 1 to RuleTargets.Count() do begin
+            FieldNo := RuleTargets.Get(Index);
+            if KeptFields.Contains(FieldNo) then begin
+                Target := Destination.Field(FieldNo);
+                if ScalarText(Target) <> ScalarText(Mapped.Field(FieldNo)) then begin
+                    FailureTarget := FieldNo;
+                    FailureSource := RuleSources.Get(Index);
+                    FailureCode := FailureCode::Validation;
+                    ArmWriteLeak();
+                    if RuleValidates.Get(Index) then
+                        Target.Validate(Mapped.Field(FieldNo).Value)
+                    else
+                        Target.Value := Mapped.Field(FieldNo).Value;
+                    DisarmWriteLeak();
+                end;
+            end;
+        end;
+        foreach FieldNo in KeptFields do begin
+            Target := Destination.Field(FieldNo);
+            if ScalarText(Target) <> ScalarText(Mapped.Field(FieldNo)) then
+                Target.Value := Mapped.Field(FieldNo).Value;
+        end;
+        FailureTarget := 0;
+        FailureSource := 0;
+        FailureCode := FailureCode::"Trigger";
+        ArmWriteLeak();
+        Destination.Modify(false);
+        DisarmWriteLeak();
+    end;
+
+    local procedure AnyFieldDiffers(Destination: RecordRef; Mapped: RecordRef; KeptFields: List of [Integer]): Boolean
+    var
+        FieldNo: Integer;
+    begin
+        foreach FieldNo in KeptFields do
+            if ScalarText(Destination.Field(FieldNo)) <> ScalarText(Mapped.Field(FieldNo)) then
+                exit(true);
+        exit(false);
+    end;
+
+    /// <summary>#497: an empty date, time, text, number or ID lets the insert trigger fill in its default. No and the first option value are values.</summary>
+    local procedure IsEmptyValue(Target: FieldRef): Boolean
+    var
+        Value: Text;
+    begin
+        if Target.Type in [FieldType::Boolean, FieldType::Option] then
+            exit(false);
+        Value := Format(Target.Value, 0, 9);
+        case Target.Type of
+            FieldType::Integer, FieldType::Decimal, FieldType::BigInteger, FieldType::Duration:
+                exit(Value = '0');
+            FieldType::Guid:
+                exit(DelChr(Value, '=', '{}-0') = '');
+        end;
+        exit(Value = '');
+    end;
+
+    local procedure IsPrimaryKeyField(Destination: RecordRef; FieldNo: Integer): Boolean
+    var
+        PrimaryKey: KeyRef;
+        Index: Integer;
+    begin
+        PrimaryKey := Destination.KeyIndex(1);
+        for Index := 1 to PrimaryKey.FieldCount() do
+            if PrimaryKey.FieldIndex(Index).Number() = FieldNo then
+                exit(true);
+        exit(false);
     end;
 
     local procedure FindExisting(DestRecRef: RecordRef; var ExistingRecRef: RecordRef): Boolean
@@ -1761,6 +1876,11 @@ codeunit 10035624 "Internal Copy Table ori" implements "Copy Table Data Transfer
                 Validate := true;
             FieldMapping."Validate Field"::No:
                 Validate := false;
+        end;
+        if (WorkMode = 'run') and (FieldMapping.Transform <> FieldMapping.Transform::AutoIncrement) then begin
+            RuleTargets.Add(FieldMapping."Destination Field ID");
+            RuleSources.Add(FieldMapping."Source Field ID");
+            RuleValidates.Add(Validate);
         end;
         if Validate and (WorkMode = 'run') and (FieldMapping.Transform <> FieldMapping.Transform::AutoIncrement) and DeferKeyValidation then begin
             DeferredKeyTargets.Add(FieldMapping."Destination Field ID");
