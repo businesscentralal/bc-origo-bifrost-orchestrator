@@ -208,7 +208,7 @@ codeunit 96466 "Playbook Import Chain ori"
         Assert.AreEqual(StepLog.Status::Failed, StepLog.Status, 'Copy Run failed');
         Assert.IsFalse(StepLog."Error Text".Contains('ZX-LEAK'), 'No copied value in the log: ' + StepLog."Error Text");
         Assert.IsFalse(StepLog."Error Text".Contains('Insert rejected'), 'Raw trigger text is not stored: ' + StepLog."Error Text");
-        Assert.IsTrue(StepLog."Error Text".Contains('Trigger'), 'Classified code in the log: ' + StepLog."Error Text");
+        Assert.IsTrue(StepLog."Error Text".Contains(Format("Copy Issue Code ori"::"Trigger")), 'Classified code, by its caption in the session language, in the log: ' + StepLog."Error Text");
         // #501: the mapping and the target table by caption; a trigger error has no field.
         Assert.IsTrue(StepLog."Error Text".Contains('T361') and StepLog."Error Text".Contains(Target.TableCaption()), 'Mapping and target in the log: ' + StepLog."Error Text");
         StepLog.SetRange("Step No.", 30);

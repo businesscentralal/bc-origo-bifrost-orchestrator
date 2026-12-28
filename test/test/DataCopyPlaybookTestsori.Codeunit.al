@@ -37,6 +37,8 @@ codeunit 96455 "Data Copy Playbook Tests ori"
         Group405Tok: Label 'BIFT-405G', Locked = true;
         Poll356Tok: Label 'BIFT-356-PB', Locked = true;
         Playbook501Tok: Label 'BIFT-501', Locked = true;
+        // The write fails when item equals failOn: for the even steps.
+        GroupWrite501Tok: Label '{"mode":"write","source":"CG501-%1","item":"0","failOn":"%2"}', Locked = true;
         Def501Tok: Label 'T353X501', Locked = true;
         Mapping501Tok: Label 'T501', Locked = true;
         Vendor501Tok: Label 'X361-1', Locked = true;
@@ -1030,6 +1032,14 @@ codeunit 96455 "Data Copy Playbook Tests ori"
         WriteFailure501(1039);
     end;
 
+    /// <summary>A failed group outside the run status does not decide which member a later failed group names: the answer is that group's own failing member and its reason.</summary>
+    [Test]
+    procedure AC501_ExcludedGroupBeforeFailedGroupNamesFailingMember()
+    begin
+        ExcludedGroup501(1033);
+        ExcludedGroup501(1039);
+    end;
+
     [Test]
     procedure AC501_CompletedRunHasNoStepErrorFields()
     var
@@ -1188,6 +1198,51 @@ codeunit 96455 "Data Copy Playbook Tests ori"
         Assert.IsFalse(Response.Contains('authoredStop'), 'Not an authored stop');
         Assert.IsTrue(SourceLine.Get(1), 'Source remains');
         CopyLib.PostingCleanup384();
+    end;
+
+    local procedure ExcludedGroup501(LanguageId: Integer)
+    var
+        Step: Record "Playbook Step ori";
+        StepLog: Record "Playbook Step Log ori";
+        GroupFixture: Codeunit "Effect Contract Fixture ori";
+        Response: JsonObject;
+        ErrorText: Text;
+        InstanceId: Guid;
+        StepNo: Integer;
+    begin
+        Cleanup501();
+        GroupFixture.SetCommitGroupWrite(false);
+        PlaybookLib.CreatePlaybook(Playbook501Tok);
+        // Groups 10-20 and 30-40: the last member of each fails and rolls the first one back.
+        for StepNo := 1 to 4 do
+            PlaybookLib.AddStep(Playbook501Tok, StepNo * 10, "Playbook Step Type ori"::Action, "Message Type ori"::"Test.Orchestrator.CommitGroupWrite",
+                StrSubstNo(GroupWrite501Tok, StepNo, StepNo mod 2), 0, '', 0);
+        for StepNo := 1 to 4 do begin
+            Step.Get(Playbook501Tok, StepNo * 10);
+            Step."Exclude From Run Status" := StepNo <= 2;
+            if StepNo mod 2 = 1 then begin
+                Step."Commit After Step" := false;
+                Step."Next Step No. (Success)" := 0;
+                Step."Next Step No. (Failure)" := 0;
+            end;
+            Step.Modify();
+        end;
+
+        Response := RunMessage501(LanguageId);
+
+        InstanceId := InstanceOf501(Response);
+        StepLog.Get(InstanceId, 20, 0);
+        Assert.AreEqual(StepLog.Status::Failed, StepLog.Status, 'The excluded group failed');
+        StepLog.Get(InstanceId, 30, 0);
+        Assert.AreEqual(StepLog.Status::Cancelled, StepLog.Status, 'Member 30 was rolled back');
+        StepLog.Get(InstanceId, 40, 0);
+        Assert.AreEqual(StepLog.Status::Failed, StepLog.Status, 'Member 40 failed');
+        Assert.AreNotEqual('', StepLog."Error Text", 'Member 40 has a reason');
+        ErrorText := TextOf501(Response, 'error');
+        Assert.AreEqual('Failed', TextOf501(Response, 'playbookStatus'), 'Failed run: ' + ErrorText);
+        Assert.AreEqual('40', TextOf501(Response, 'failedStepNo'), 'The member that failed, not the one that was rolled back: ' + ErrorText);
+        Assert.IsTrue(ErrorText.Contains('40') and ErrorText.Contains(StepLog."Error Text"), 'The run error names member 40 with its reason: ' + ErrorText);
+        Cleanup501();
     end;
 
     local procedure AssertFailure501(LanguageId: Integer; TableCaption: Text; FieldCaption: Text; FieldNo: Integer; RowValue: Text)
