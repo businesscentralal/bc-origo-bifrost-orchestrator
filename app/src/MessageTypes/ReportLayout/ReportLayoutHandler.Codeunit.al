@@ -39,6 +39,7 @@ codeunit 10035600 "Report Layout Handler ori"
         TempBlob: Codeunit "Temp Blob";
         Base64Convert: Codeunit "Base64 Convert";
         BlobStaging: Codeunit "Blob Staging ori";
+        ReadHandler: Codeunit "Report Layout Read Handler ori";
         RequestJson: JsonObject;
         ResponseJson: JsonObject;
         ReportId: Integer;
@@ -64,7 +65,8 @@ codeunit 10035600 "Report Layout Handler ori"
         Token: JsonToken;
     begin
         RequestJson := Argument.GetRequestJson();
-        ReportId := GetRequiredInteger(RequestJson, 'reportId');
+        if not ReadHandler.ReadReportId(Argument, RequestJson, ReportId) then
+            exit;
         SetAsDefault := GetOptionalBoolean(RequestJson, 'setAsDefault');
         ClearDefault := GetOptionalBoolean(RequestJson, 'clearDefault');
         HasBase64 := RequestJson.Contains('layoutBase64');
@@ -378,15 +380,6 @@ codeunit 10035600 "Report Layout Handler ori"
         if Token.AsValue().IsNull() then
             exit(false);
         exit(Token.AsValue().AsBoolean());
-    end;
-
-    local procedure GetRequiredInteger(RequestJson: JsonObject; FieldName: Text): Integer
-    var
-        Token: JsonToken;
-    begin
-        if not RequestJson.Get(FieldName, Token) then
-            Error(MissingFieldErr, FieldName);
-        exit(Token.AsValue().AsInteger());
     end;
 
     local procedure GetRequiredText(RequestJson: JsonObject; FieldName: Text): Text

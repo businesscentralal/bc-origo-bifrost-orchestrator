@@ -5919,6 +5919,12 @@
           <note from="Developer" annotates="general" priority="2">is-IS=Biddu kerfisstjóra um heimildasafnið Bifröst atburðastjórnandi.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit Event Msg Handler ori - NamedType AdminNextLbl</note>
         </trans-unit>
+        <trans-unit id="Codeunit 934347891 - NamedType 3030677188" size-unit="char" translate="yes" xml:space="preserve">
+          <source>true or false</source>
+          <target>true eða false</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=true eða false</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Event Msg Handler ori - NamedType BooleanExpectedLbl</note>
+        </trans-unit>
         <trans-unit id="Codeunit 934347891 - NamedType 3831012391" size-unit="char" translate="yes" xml:space="preserve">
           <source>Line %1 has no playbook, so there is no request to show.</source>
           <target>Lína %1 hefur enga keðju svo ekkert kall er til að sýna.</target>
@@ -5937,6 +5943,12 @@
           <note from="Developer" annotates="general" priority="2">is-IS=Kóði atburðalínu er mest 20 stafir.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit Event Msg Handler ori - NamedType CodeTooLongErr</note>
         </trans-unit>
+        <trans-unit id="Codeunit 934347891 - NamedType 1125374237" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Correct %1 and send the call again. Nothing was saved.</source>
+          <target>Lagfærðu %1 og sendu kallið aftur. Ekkert var vistað.</target>
+          <note from="Developer" annotates="general" priority="2">%1 = parameter|is-IS=Lagfærðu %1 og sendu kallið aftur. Ekkert var vistað.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Event Msg Handler ori - NamedType CorrectNextLbl</note>
+        </trans-unit>
         <trans-unit id="Codeunit 934347891 - NamedType 3272774952" size-unit="char" translate="yes" xml:space="preserve">
           <source>Ask the user to open Bifrost Playbook Events, check line %1 and turn on Enabled.</source>
           <target>Biddu notandann að opna Keðjuatburði Bifrastar, yfirfara línu %1 og haka við Virk.</target>
@@ -5954,6 +5966,18 @@
           <target>Sendu kallið aftur án enabled. Biddu svo notandann að opna Keðjuatburði Bifrastar, yfirfara línu %1 og haka við Virk.</target>
           <note from="Developer" annotates="general" priority="2">%1 = code|is-IS=Sendu kallið aftur án enabled. Biddu svo notandann að opna Keðjuatburði Bifrastar, yfirfara línu %1 og haka við Virk.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit Event Msg Handler ori - NamedType EnableRefusedNextLbl</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 934347891 - NamedType 2674626832" size-unit="char" translate="yes" xml:space="preserve">
+          <source>a JSON list of field numbers</source>
+          <target>JSON-listi af svæðanúmerum</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=JSON-listi af svæðanúmerum</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Event Msg Handler ori - NamedType FieldListExpectedLbl</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 934347891 - NamedType 3319458594" size-unit="char" translate="yes" xml:space="preserve">
+          <source>a JSON list of objects</source>
+          <target>JSON-listi af hlutum</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=JSON-listi af hlutum</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Event Msg Handler ori - NamedType ListExpectedLbl</note>
         </trans-unit>
         <trans-unit id="Codeunit 934347891 - NamedType 553402369" size-unit="char" translate="yes" xml:space="preserve">
           <source>Use Orchestrator.EventSetup.Get without data to list the lines.</source>
@@ -6045,6 +6069,12 @@
           <note from="Developer" annotates="general" priority="2">%1 = code|is-IS=Atburður línu %1 hefur engar stillingar.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit Event Msg Handler ori - NamedType NoSettingsErr</note>
         </trans-unit>
+        <trans-unit id="Codeunit 934347891 - NamedType 1203482723" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Send the call again without data.settings.</source>
+          <target>Sendu kallið aftur án data.settings.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Sendu kallið aftur án data.settings.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Event Msg Handler ori - NamedType NoSettingsNextLbl</note>
+        </trans-unit>
         <trans-unit id="Codeunit 934347891 - NamedType 704061912" size-unit="char" translate="yes" xml:space="preserve">
           <source>The settings of the line are not complete, so there is no sample record.</source>
           <target>Stillingar línunnar eru ekki fullgerðar svo engin sýnifærsla er til.</target>
@@ -6074,6 +6104,12 @@
           <target>Ekki er enn hægt að virkja línu %1. Lagaðu vandamálið fyrst með Orchestrator.EventSetup.Set.</target>
           <note from="Developer" annotates="general" priority="2">%1 = code|is-IS=Ekki er enn hægt að virkja línu %1. Lagaðu vandamálið fyrst með Orchestrator.EventSetup.Set.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit Event Msg Handler ori - NamedType NotEnableNextLbl</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 934347891 - NamedType 4226231956" size-unit="char" translate="yes" xml:space="preserve">
+          <source>The property %1 must be a JSON list of field numbers.</source>
+          <target>Eiginleikinn %1 þarf að vera JSON-listi af svæðanúmerum.</target>
+          <note from="Developer" annotates="general" priority="2">%1 = name|is-IS=Eiginleikinn %1 þarf að vera JSON-listi af svæðanúmerum.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Event Msg Handler ori - NamedType NotFieldListErr</note>
         </trans-unit>
         <trans-unit id="Codeunit 934347891 - NamedType 3373200382" size-unit="char" translate="yes" xml:space="preserve">
           <source>The property %1 must be a JSON list of objects.</source>
@@ -6116,6 +6152,24 @@
           <target>Þú hefur ekki heimild til að setja upp keðjuatburði.</target>
           <note from="Developer" annotates="general" priority="2">is-IS=Þú hefur ekki heimild til að setja upp keðjuatburði.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit Event Msg Handler ori - NamedType NoWriteErr</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 934347891 - NamedType 93319113" size-unit="char" translate="yes" xml:space="preserve">
+          <source>a whole number from %1 to %2</source>
+          <target>heil tala frá %1 til %2</target>
+          <note from="Developer" annotates="general" priority="2">%1 = minimum, %2 = maximum|is-IS=heil tala frá %1 til %2</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Event Msg Handler ori - NamedType NumberExpectedLbl</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 934347891 - NamedType 3451652123" size-unit="char" translate="yes" xml:space="preserve">
+          <source>a JSON object</source>
+          <target>JSON-hlutur</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=JSON-hlutur</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Event Msg Handler ori - NamedType ObjectExpectedLbl</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 934347891 - NamedType 1879669363" size-unit="char" translate="yes" xml:space="preserve">
+          <source>a text of at most %1 characters</source>
+          <target>texti, mest %1 stafir</target>
+          <note from="Developer" annotates="general" priority="2">%1 = length|is-IS=texti, mest %1 stafir</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Event Msg Handler ori - NamedType TextExpectedLbl</note>
         </trans-unit>
         <trans-unit id="Codeunit 934347891 - NamedType 2912406318" size-unit="char" translate="yes" xml:space="preserve">
           <source>Unknown property %1.</source>
@@ -9717,6 +9771,24 @@
           <note from="Developer" annotates="general" priority="2">is-IS=Sendu name úr Orchestrator.ReportLayout.List.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit Report Layout Read Handler ori - NamedType NameNextStepLbl</note>
         </trans-unit>
+        <trans-unit id="Codeunit 3544975446 - NamedType 1410128369" size-unit="char" translate="yes" xml:space="preserve">
+          <source>A report object ID.</source>
+          <target>Auðkenni skýrsluhlutar.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Auðkenni skýrsluhlutar.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Report Layout Read Handler ori - NamedType ReportIdExpectedLbl</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 3544975446 - NamedType 4268363216" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Send the number of the report in data.reportId. Orchestrator.Report.List finds it.</source>
+          <target>Sendu númer skýrslunnar í data.reportId. Orchestrator.Report.List finnur það.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Sendu númer skýrslunnar í data.reportId. Orchestrator.Report.List finnur það.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Report Layout Read Handler ori - NamedType ReportIdNextStepLbl</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 3544975446 - NamedType 2289000020" size-unit="char" translate="yes" xml:space="preserve">
+          <source>"reportId" must be a whole number.</source>
+          <target>"reportId" verður að vera heiltala.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS="reportId" verður að vera heiltala.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Report Layout Read Handler ori - NamedType ReportIdNotNumberErr</note>
+        </trans-unit>
         <trans-unit id="Codeunit 3544975446 - NamedType 572047844" size-unit="char" translate="yes" xml:space="preserve">
           <source>Report %1 not found.</source>
           <target>Skýrsla %1 fannst ekki.</target>
@@ -9956,6 +10028,24 @@
           <target>Óstutt úttak "%1". Notaðu inline eða staged.</target>
           <note from="Developer" annotates="general" priority="2">is-IS=Óstutt úttak "%1". Notaðu inline eða staged.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit Report Msg Handler ori - NamedType UnsupportedOutputErr</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 3520747181 - Method 2124356947 - NamedType 911648352" size-unit="char" translate="yes" xml:space="preserve">
+          <source>"processingOnly" must be true or false.</source>
+          <target>"processingOnly" verður að vera true eða false.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS="processingOnly" verður að vera true eða false.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Report Msg Handler ori - Method GetProcessingOnly - NamedType NotBooleanErr</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 3520747181 - Method 2124356947 - NamedType 454143058" size-unit="char" translate="yes" xml:space="preserve">
+          <source>true or false</source>
+          <target>true eða false</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=true eða false</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Report Msg Handler ori - Method GetProcessingOnly - NamedType ExpectedTok</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 3520747181 - Method 2124356947 - NamedType 814639343" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Send processingOnly as true or false, or leave it out to list every report.</source>
+          <target>Sendu processingOnly sem true eða false, eða slepptu því til að fá allar skýrslur.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Sendu processingOnly sem true eða false, eða slepptu því til að fá allar skýrslur.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Report Msg Handler ori - Method GetProcessingOnly - NamedType NextStepTok</note>
         </trans-unit>
         <trans-unit id="Codeunit 3520747181 - Method 1925016623 - NamedType 625280694" size-unit="char" translate="yes" xml:space="preserve">
           <source>Request must include "reportId".</source>
