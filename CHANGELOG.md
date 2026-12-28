@@ -1,10 +1,16 @@
 # Changelog
 
+## Unreleased — #549 (@collect:N directly in a Transform mapping)
+
+- A Transform mapping now reads `@collect:N` directly, as a request template does: Source Path of Copy, Count, Sum, Filter Text, Join Lists and Default, Argument 1 of Join Lists, Lookup and Default, and Argument 2 of Join Lists. Verify accepted the Source Path before, but the run failed with "the value is missing".
+- `Orchestrator.Playbook.Verify` now reports `TransformSourceUnknown` for `@collect:N` in any other position, when N is not a number, and when step N has no Iterate Array Path.
+- The help for Transform steps says how to pass all iterations of a forEach step. No new objects.
 ## Unreleased — #529 (tests: a caller without the right is refused)
 - 25 message types have a test `M19_*_Refused` in their existing test codeunit: a caller without the table right gets an error that names the table, in 1033 and 1039, and the same caller with that one right succeeds or stops at one pinned later error. Each test also checks that the refusal shows no value of its test record, where it has one, and that no row changed in the denied table or the tables these types write to. Test code only: no change to the product.
 - New test permission sets 96410-96422 and 96424-96427. `Orch Dispatch Helper ori` (96457) is now a test codeunit, because it lowers permissions.
 - Not covered: `Orchestrator.EventSetup.Get`, `Orchestrator.ReportLayout.List` and `Orchestrator.ReportLayout.Get` answer a caller with no table right.
 - `.github/AL-Go-Settings.json`: pull request builds always compile the product app and the test app from source (`incrementalBuilds.onPull_Request` is `false`), so a test-only change is not tested against an older product app.
+
 ## Unreleased — #533 (who can read the stored content of a playbook run)
 - The request, answer, iterated element and workspace snapshot of each step, and the start request of the run, are read by the user who started the run and, for every run, by users with the new permission set `BIFROST PlaybLog ori`. This covers **Selected Step**, the three downloads, `Data.Records.Get` and the other record tools. It applies to runs logged earlier too.
 - A playbook administrator without the new set no longer sees the content of runs that others or the job queue started.
@@ -23,6 +29,11 @@
 - `Orchestrator.Playbook.Schedule` refuses a `recurringTemplateCode` longer than 20 characters in the same way.
 - The length is that of the value as sent, so spaces at the end count. A stored playbook step that calls `Orchestrator.Playbook.Run` with a code that is too long now fails instead of running the shortened code.
 - No new objects and no new texts. Tests `AC526_*` in 96447.
+
+## Unreleased — #495 (Status.Get permission tests run alone)
+- The five tests of codeunit 96451 `Status Get Perm Tests ori` pass when the codeunit runs alone in a new session. They prepare and remove their data with full rights; the rights active while `Orchestrator.Status.Get` runs are unchanged.
+- Permission set 96401 `Status Seed ori` is removed and the ID is free. Test code only: no change to the product, no new objects.
+
 ## Unreleased — #501 (reason of a failed atomic copy in a playbook)
 - The step error of an atomic Copy Table step in a Commit After Step group names the mapping code and the target table and field, and the source field or column, by caption with the number. It says that the reason from Business Central is left out because it can contain row values, and how to see it. The write pass uses the translated issue name, as the trial pass does.
 - `Orchestrator.Playbook.Run` adds `failedStepNo` and `error` when `playbookStatus` is Failed (not for a **Stop with error** step, whose answer is unchanged). `Orchestrator.CopyMapping.Run` outside a playbook is unchanged. No new objects or message types.
