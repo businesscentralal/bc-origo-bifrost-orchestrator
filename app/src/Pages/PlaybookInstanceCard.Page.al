@@ -107,7 +107,7 @@ page 10035549 "Playbook Instance Card ori"
             group(ConfirmationAnswer)
             {
                 Caption = 'Confirmation Answer', Comment = 'is-IS=Svar við staðfestingu';
-                Visible = Rec."Answered At" <> 0DT;
+                Visible = IsAnswered;
 
                 field("Answered By"; Rec."Answered By")
                 {
@@ -259,11 +259,14 @@ page 10035549 "Playbook Instance Card ori"
         ConfirmationWorkspace: Text;
         ConfirmationExpiry: DateTime;
         CanStopRun: Boolean;
+        IsAnswered: Boolean;
         StopQst: Label 'Stop this waiting run? No more steps are run, and the run cannot be continued.', Comment = 'is-IS=Stöðva þessa keyrslu sem bíður? Engin fleiri skref eru keyrð og ekki er hægt að halda henni áfram.';
 
     trigger OnAfterGetCurrRecord()
     begin
         LoadConfirmation();
+        // The Web Client does not hide a group on a comparison with 0DT in the Visible property.
+        IsAnswered := Rec."Answered At" <> 0DT;
         CanStopRun := (Rec."Attempt No." > 0) and (Rec.Status in [Rec.Status::Waiting, Rec.Status::Running]);
     end;
     local procedure LoadConfirmation()
