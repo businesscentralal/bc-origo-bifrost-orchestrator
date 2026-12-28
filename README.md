@@ -187,7 +187,7 @@ Supporting paths:
 - **Reports** — `Report Msg Handler ori` backs the four `Orchestrator.Report.*` types;
   `Report Run Exec ori` runs a processing-only report in its own transaction scope so a report error
   is returned instead of failing the message. Presets live in `Report Request Preset ori`, which
-  `Report Data Restriction ori` blocks from the generic `Data.Records.*` types.
+  `Report Data Restriction ori` keeps read-restricted. `Data.Records.Set` can write presets, including request page XML as Base64 and presets for other users, while the calling source is approved in the active setup window. Successful writes return keys only. Business Central permissions and explicit Field Access restrictions still apply.
 - **Secrets** — `Secrets ori` is the only place that composes secret codes and calls Foundation's
   `Secret Store ori`. It registers its codes from `App Install ori`, `App Upgrade ori` and the setup
   page's `OnOpenPage`; registration is idempotent.
@@ -423,7 +423,7 @@ Finance wants the nightly *Aged Accounts Receivable* report generated every work
 | 10035587 | `Telegram Notif. ori` | Telegram `Notification ori` implementation. |
 | 10035588 | `Telegram Msg ori` | `Orchestrator.Telegram.Message` |
 | 10035589 | `Scheduler Wizard Reg. ori` | Registers the setup wizard as an assisted setup. |
-| 10035590 | `Report Data Restriction ori` | Blocks `Report Request Preset ori` from the generic `Data.Records.*` message types. |
+| 10035590 | `Report Data Restriction ori` | Keeps report preset reads restricted; opens preset writes for an approved source in setup mode. Run state, logs and mapping system fields remain closed. |
 | 10035592 | `Report Msg Handler ori` | Shared handler behind the `Orchestrator.Report.*` message types. |
 | 10035593 | `Report List Msg ori` | `Orchestrator.Report.List` |
 | 10035594 | `Report Get Msg ori` | `Orchestrator.Report.Get` |
@@ -887,3 +887,7 @@ commit. Run its regression tests with `node --test tools/check-al-encoding.test.
 An atomic Table mapping can copy and then delete its source rows. Set **Delete Source After Copy** and leave **Source Read Isolation** at Default (UpdLock for posting), or choose UpdLock explicitly. Run and Preview accept named scalar parameters through field rules whose Value Source is Parameter. Dates use ISO `yyyy-MM-dd`; missing, unused or wrongly typed parameters refuse before that mapping writes, naming the parameter without its value.
 
 For multiple tables, put parent mappings before child mappings in one Commit After Step group. Every copy finishes before source deletion runs in reverse member order and the group commits once. A failure rolls the group back. A Commit in another app subscriber is outside that guarantee: rows written before that commit remain if a later operation fails. Preview reports `wouldDelete` without deleting or holding update locks. Enqueue and Data Exchange sources cannot delete. Native delete permissions and the existing protected-table checks still apply.
+
+### Setup mode and generic writes (#530)
+
+`Data.Records.Set` can change **Notification Recipient** on Scheduled Entry while its calling source is approved in the active setup window. **Job Queue User ID** stays closed on both Scheduled Entry and Scheduler Setup, including with force. Ordinary fields of the seven copy mapping tables remain writable; Version, Version Pending and system fields stay closed. Playbook run state, confirmation files and copy run logs stay closed. Job Queue Entry and Scheduled Task follow Foundation. Without setup mode, after expiry or for an unapproved source, existing refusals and hints apply. Explicit Field Access restrictions and Business Central permissions still apply.

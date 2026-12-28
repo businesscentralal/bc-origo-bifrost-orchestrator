@@ -131,7 +131,7 @@ codeunit 10035576 "Help ori"
         AppendRosterRow(O, EnabledTypes, 'Orchestrator.Entry.Restart', '| `Orchestrator.Entry.Restart` | `id` | Restart a failed/held entry |');
         AppendRosterRow(O, EnabledTypes, 'Orchestrator.Entry.Register', '| `Orchestrator.Entry.Register` | `jobQueueEntryId` | Register a Job Queue Entry as an orchestrator entry |');
         AppendRosterRow(O, EnabledTypes, 'Orchestrator.Entry.Schedule', '| `Orchestrator.Entry.Schedule` | `id` | Delete + immediately reschedule entry |');
-        AppendRosterRow(O, EnabledTypes, 'Orchestrator.Email.Send', '| `Orchestrator.Email.Send` | `outboxSystemId` | Send an existing draft (its creator, BIFROST EmailSnd ori or SUPER) |');
+        AppendRosterRow(O, EnabledTypes, 'Orchestrator.Email.Send', '| `Orchestrator.Email.Send` | `outboxSystemId` | Send an email draft created by Email.Draft.Set (its creator, BIFROST EmailSnd ori or SUPER) |');
         AppendRosterRow(O, EnabledTypes, 'Orchestrator.Status.Get', '| `Orchestrator.Status.Get` | none | Get orchestrator health + entry counts |');
         AppendRosterRow(O, EnabledTypes, 'Orchestrator.Status.Restart', '| `Orchestrator.Status.Restart` | none | Restart orchestrator unconditionally |');
         AppendRosterRow(O, EnabledTypes, 'Orchestrator.Status.RestartIfNeeded', '| `Orchestrator.Status.RestartIfNeeded` | none | Restart only if not running |');
@@ -482,6 +482,7 @@ codeunit 10035576 "Help ori"
         O.AppendLine('A Transform step with an Iterate Array Path builds a list: it maps every element of an array without any message call and returns all rows together in `result` (see "Build a list for a later step" below).');
         O.AppendLine('On a playbook step choose Step Kind = Transform and leave Message Type empty. In Transform Mappings, add Target Path, Source Path, Operation and arguments. Target paths are dotted object properties, not array selectors or workspace writes. Duplicate or overlapping targets are errors.');
         O.AppendLine('For a single step the request template is the input object. For a forEach step the current source row is the input. Source paths are relative to that input (for example fields.Amount), or explicitly reference the workspace (for example @_initial.amount). Constant needs no source path.');
+        O.AppendLine('To pass all iterations of a forEach step N, use @collect:N as the Source Path of Copy, Count, Sum, Filter Text, Join Lists or Default, as Argument 1 of Join Lists, Lookup or Default, or as Argument 2 of Join Lists. It gives one list in iteration order from 0; each element is what that iteration stored, including _item. With no iterations the value is missing and the mapping fails; only Default then returns its fallback. The list ends at the first iteration that stored nothing, so an iteration skipped by Skip If Step Failed can end it early. Verify refuses @collect:N in any other position, and when step N has no Iterate Array Path. A Constant or other literal text that starts with @collect: stays as it is.');
         O.AppendLine('A Transform dispatches no message and writes no business record. Its output is available to subsequent steps. A forEach Transform publishes its output rows under result and <stepNo>.result. Choose the Transform as the Iterate Source Step and result as the Iterate Array Path of a later forEach step.');
         O.AppendLine('Verify reports missing or overlapping targets, unknown source paths, unsupported operations, invalid formats, unknown cultures, empty text searches, and an assigned Message Type. Transform itself cannot fetch pages; use a preceding paged reader. Step logs show Step Kind = Transform and the mapped response or failure.');
         O.AppendLine(TransformPreviewLbl);
@@ -1985,9 +1986,9 @@ codeunit 10035576 "Help ori"
         O.AppendLine('| Table | Direction | Use instead |');
         O.AppendLine('|---|---|---|');
         O.AppendLine('| `Job Queue Entry` | write restricted | Use `Orchestrator.Entry.Register` / `Orchestrator.Entry.Schedule` / `Orchestrator.JobQueueEntry.Restart`; pause via `Scheduled Entry ori.Blocked`, never generic queue writes or deletes |');
-        O.AppendLine('| `Scheduled Entry ori` | generic write allowed; `ID` and `Blocked` remain under the change log write guard; ask an administrator to change them on the Scheduled Entry Card in Business Central | Pause/resume by validating `Blocked`; `Job Queue User ID` and `Notification Recipient` remain restricted even with `force` |');
+        O.AppendLine('| `Scheduled Entry ori` | generic write allowed; `ID` and `Blocked` remain under the change log write guard; ask an administrator to change them on the Scheduled Entry Card in Business Central | Pause/resume by validating `Blocked`; `Notification Recipient` opens for an approved source in setup mode; `Job Queue User ID` stays restricted even with `force` |');
         O.AppendLine('| `Scheduled Task` | write | `Orchestrator.Status.Restart` (no generic write) |');
-        O.AppendLine('| `Report Request Preset ori` | read / write | `Orchestrator.Report.Get` / `Orchestrator.Report.Run` / `Orchestrator.Report.SaveAs` |');
+        O.AppendLine('| `Report Request Preset ori` | reads always restricted; writes open for an approved source in setup mode | `Orchestrator.Report.Get` / `Orchestrator.Report.Run` / `Orchestrator.Report.SaveAs` |');
         O.AppendLine('');
         O.AppendLine('IMPORTANT: Playbook steps use **message type parameter names** (e.g. `tableName`, `fieldNumbers`),');
         O.AppendLine('NOT the MCP tool shorthand names (e.g. `table`, `fields`). The playbook engine dispatches');
@@ -2016,7 +2017,7 @@ codeunit 10035576 "Help ori"
         O.AppendLine('| Related Record System Id | RelatedRecordSystemId | Guid | Related record identity |');
         O.AppendLine('| Description | Description | Text[1024] | Entry description |');
         O.AppendLine('| Notification Type | NotificationType | Enum Notif. Type ori | None, EMail, Telegram |');
-        O.AppendLine('| Notification Recipient | NotificationRecipient | Text[2048] | Field 110: not writable through Data.Records.Set, even with force. Use Orchestrator.Playbook.Schedule or the Scheduled Entry card |');
+        O.AppendLine('| Notification Recipient | NotificationRecipient | Text[2048] | Field 110: writable through Data.Records.Set for an approved source in setup mode. Otherwise use Orchestrator.Playbook.Schedule or the Scheduled Entry card, even with force |');
         O.AppendLine('| Job Queue User ID | JobQueueUserID | Code[50] | Field 140: not writable through Data.Records.Set, even with force. Use the Scheduled Entry card |');
         O.AppendLine('| Emit Telemetry | EmitTelemetry | Boolean | Emit job telemetry |');
         O.AppendLine('| Recurring Template Code | RecurringTemplateCode | Code[20] | Reusable recurrence settings |');

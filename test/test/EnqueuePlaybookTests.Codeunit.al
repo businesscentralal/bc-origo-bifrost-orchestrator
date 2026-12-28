@@ -5273,6 +5273,164 @@ codeunit 96414 "Enqueue Playbook Tests" implements "Bifrost Event ori", "Bifrost
     end;
 
     [Test]
+    procedure Scenario_507_SetRefusesEachValueWithCodeAndParameterAndSavesNothing()
+    var
+        Language: Integer;
+        SessionLanguage: Integer;
+    begin
+        // [SCENARIO #507] Every value the type checks itself is refused with an error that names the parameter, and nothing is saved.
+        // The refusal is raised to undo the call, so the API gives the code; an AL test reads the error text.
+        Initialize438();
+        SessionLanguage := GlobalLanguage();
+        foreach Language in ListOfLanguages507() do begin
+            GlobalLanguage(Language);
+            Refused507('"enabled":"maybe"', 'data.enabled', 'Type');
+            Refused507('"event":"NOPE"', 'data.event', 'Choice');
+            Refused507('"description":{}', 'data.description', 'Type');
+            Refused507('"description":"' + PadStr('', 251, 'x') + '"', 'data.description', 'Type');
+            Refused507('"playbookCode":"' + PadStr('', 21, 'X') + '"', 'data.playbookCode', 'Type');
+            Refused507('"delaySeconds":"x"', 'data.delaySeconds', 'Type');
+            Refused507('"delaySeconds":1.5', 'data.delaySeconds', 'Type');
+            Refused507('"delaySeconds":86401', 'data.delaySeconds', 'Type');
+            Refused507('"delaySeconds":-1', 'data.delaySeconds', 'Type');
+            Refused507('"runMode":"Later"', 'data.runMode', 'Choice');
+            Refused507('"ifCheckCannotRun":"x"', 'data.ifCheckCannotRun', 'Choice');
+            Refused507('"sendParametersOnly":1', 'data.sendParametersOnly', 'Type');
+            Refused507('"parameters":"x"', 'data.parameters', 'Type');
+            Refused507('"parameters":[1]', 'data.parameters', 'Type');
+            Refused507('"parameters":[{"name":"n","type":"Odd","value":"1"}]', 'data.parameters.type', 'Choice');
+            Refused507('"parameters":[{"other":1}]', 'data.parameters.other', 'Key');
+            Refused507('"settings":"x"', 'data.settings', 'Type');
+            Refused507('"settings":{}', 'data.settings', 'NoSettings');
+            Refused507('"event":"RecordInserted","settings":{"other":1}', 'data.settings.other', 'Key');
+            Refused507('"event":"RecordInserted","settings":{"tableNo":0}', 'data.settings.tableNo', 'Type');
+            Refused507('"event":"RecordInserted","settings":{"tableNo":"x"}', 'data.settings.tableNo', 'Type');
+            Refused507('"event":"RecordInserted","settings":{"tableNo":18,"startsToMatch":"yes"}', 'data.settings.startsToMatch', 'Type');
+            Refused507('"event":"RecordInserted","settings":{"tableNo":18,"fields":"x"}', 'data.settings.fields', 'FieldList');
+            Refused507('"event":"RecordInserted","settings":{"tableNo":18,"fields":["x"]}', 'data.settings.fields', 'FieldList');
+            Refused507('"event":"Webhook Received","settings":{"source":{}}', 'data.settings.source', 'Type');
+            // A value of another JSON type is not converted.
+            Refused507('"runMode":true', 'data.runMode', 'Type');
+            Refused507('"ifCheckCannotRun":12', 'data.ifCheckCannotRun', 'Type');
+            Refused507('"description":5', 'data.description', 'Type');
+            Refused507('"event":"RecordInserted","settings":{"tableNo":18,"fields":[true]}', 'data.settings.fields', 'FieldList');
+            Refused507('"event":"RecordInserted","settings":{"tableNo":18,"fields":[1.5]}', 'data.settings.fields', 'FieldList');
+            Refused507('"event":"RecordInserted","settings":{"tableNo":18,"fields":["2"]}', 'data.settings.fields', 'FieldList');
+        end;
+        GlobalLanguage(SessionLanguage);
+    end;
+
+    [Test]
+    procedure Scenario_507_RefusalLeavesAnExistingLineUnchanged()
+    var
+        Line: Record "Playbook Event ori";
+        Param: Record "Playbook Event Param ori";
+    begin
+        // [SCENARIO #507] A good value before a bad one is undone, also a replaced parameter list.
+        Initialize438();
+        Send438("Message Type ori"::"Orchestrator.EventSetup.Set", ShipmentLine438('E507', '10000'));
+        Commit();
+
+        asserterror Send438("Message Type ori"::"Orchestrator.EventSetup.Set", '{"code":"E507","description":"changed","delaySeconds":"x"}');
+        Assert.ExpectedError('data.delaySeconds');
+        asserterror Send438("Message Type ori"::"Orchestrator.EventSetup.Set", '{"code":"E507","description":"changed","parameters":[{"name":"a","value":"1"},{"name":"b","type":"Odd","value":"2"}]}');
+        Assert.ExpectedError('data.parameters.type');
+
+        Line.Get('E507');
+        Assert.AreEqual('', Line.Description, 'The description is unchanged');
+        Param.SetRange("Event Code", 'E507');
+        Assert.AreEqual(1, Param.Count(), 'The parameters are unchanged');
+        Param.FindFirst();
+        Assert.AreEqual('shipmentNo', Param.Name, 'The parameter is unchanged');
+    end;
+
+    local procedure Refused507(Values: Text; Parameter: Text; Kind: Text)
+    var
+        Line: Record "Playbook Event ori";
+        Body: Text;
+    begin
+        Body := '{"code":"E507R",' + Values + '}';
+        if not Values.Contains('"event"') then
+            Body := '{"code":"E507R","event":"SalesShipmentPosted",' + Values + '}';
+        Commit();
+        asserterror Send438("Message Type ori"::"Orchestrator.EventSetup.Set", Body);
+        Assert.ExpectedError(Parameter + ': ');
+        Assert.ExpectedError(RefusalText507(Kind));
+        Assert.IsFalse(Line.Get('E507R'), 'Nothing is saved: ' + Body);
+    end;
+
+    local procedure RefusalText507(Kind: Text): Text
+    var
+        Icelandic: Boolean;
+    begin
+        Icelandic := GlobalLanguage() = 1039;
+        case Kind of
+            'Type':
+                exit(Icelandic ? 'þarf að vera' : 'must be');
+            'FieldList':
+                exit(Icelandic ? 'þarf að vera JSON-listi af svæðanúmerum.' : 'must be a JSON list of field numbers.');
+            'Choice':
+                exit(Icelandic ? 'er ekki leyft. Leyfð gildi: ' : 'is not allowed. Allowed: ');
+            'Key':
+                exit(Icelandic ? 'Óþekktur eiginleiki other.' : 'Unknown property other.');
+            'NoSettings':
+                exit(Icelandic ? 'hefur engar stillingar.' : 'has no settings.');
+        end;
+        Error('Unknown kind %1', Kind);
+    end;
+
+    [Test]
+    procedure Scenario_507_RefusalShowsTheValueAsSent()
+    begin
+        // [SCENARIO #507] The refusal carries the code and the value as sent, also when an object or a list is sent for a number.
+        Initialize438();
+        Received507('"event":"RecordInserted","settings":{"tableNo":{}}', 'data.settings.tableNo', 'InvalidParameterFormat', '{}');
+        Received507('"event":"RecordInserted","settings":{"tableNo":{"a":1}}', 'data.settings.tableNo', 'InvalidParameterFormat', '{"a":1}');
+        Received507('"event":"RecordInserted","settings":{"tableNo":[5]}', 'data.settings.tableNo', 'InvalidParameterFormat', '[5]');
+        Received507('"event":"RecordInserted","settings":{"tableNo":0}', 'data.settings.tableNo', 'InvalidParameter', '0');
+        Received507('"event":"SalesShipmentPosted","delaySeconds":{}', 'data.delaySeconds', 'InvalidParameterFormat', '{}');
+        Received507('"event":"SalesShipmentPosted","delaySeconds":[]', 'data.delaySeconds', 'InvalidParameterFormat', '[]');
+        Received507('"event":"SalesShipmentPosted","delaySeconds":null', 'data.delaySeconds', 'InvalidParameterFormat', 'null');
+        Received507('"event":"SalesShipmentPosted","delaySeconds":1.5', 'data.delaySeconds', 'InvalidParameterFormat', '1.5');
+        Received507('"event":"SalesShipmentPosted","delaySeconds":86401', 'data.delaySeconds', 'InvalidParameter', '86401');
+        Received507('"event":"SalesShipmentPosted","description":{}', 'data.description', 'InvalidParameterFormat', '{}');
+        Received507('"event":"SalesShipmentPosted","sendParametersOnly":[1]', 'data.sendParametersOnly', 'InvalidParameterFormat', '[1]');
+        Received507('"event":"SalesShipmentPosted","settings":[1]', 'data.settings', 'InvalidParameterFormat', '[1]');
+        Received507('"event":"RecordInserted","settings":{"tableNo":18,"fields":[{}]}', 'data.settings.fields', 'InvalidParameterFormat', '{}');
+        Received507('"event":"SalesShipmentPosted","parameters":{}', 'data.parameters', 'InvalidParameterFormat', '{}');
+        Received507('"event":"SalesShipmentPosted","runMode":true', 'data.runMode', 'InvalidParameterFormat', 'true');
+        Received507('"event":"RecordInserted","settings":{"tableNo":18,"fields":[1.5]}', 'data.settings.fields', 'InvalidParameterFormat', '1.5');
+    end;
+
+    local procedure Received507(Values: Text; Parameter: Text; ExpectedCode: Text; ExpectedReceived: Text)
+    var
+        TempArgument: Record "Message Argument ori" temporary;
+        Handler: Codeunit "Event Msg Handler ori";
+        Request: JsonObject;
+        Refusal: JsonObject;
+        Token: JsonToken;
+    begin
+        Request.ReadFrom('{"code":"E507R",' + Values + '}');
+        TempArgument.Init();
+        TempArgument.Insert();
+        TempArgument.SetRequestJson(Request);
+        Commit();
+        asserterror Handler.ExecuteSet(TempArgument);
+        Assert.AreEqual(1, TempArgument.GetCollectedErrorsJson().Count(), Values);
+        TempArgument.GetCollectedErrorsJson().Get(0, Token);
+        Refusal := Token.AsObject();
+        Assert.AreEqual(ExpectedCode, Refusal.GetText('code'), Values);
+        Assert.AreEqual(Parameter, Refusal.GetText('parameter'), Values);
+        Assert.AreEqual(ExpectedReceived, Refusal.GetText('received'), Values);
+    end;
+
+    local procedure ListOfLanguages507() Languages: List of [Integer]
+    begin
+        Languages.Add(1033);
+        Languages.Add(1039);
+    end;
+
+    [Test]
     procedure EventAC438_SetChangesAndTurnsOff()
     var
         Line: Record "Playbook Event ori";
@@ -5576,6 +5734,280 @@ codeunit 96414 "Enqueue Playbook Tests" implements "Bifrost Event ori", "Bifrost
         LowerPermissions.SetExactPermissionSet('BIFROST EventAdm ori');
         Assert.AreEqual('Error', PreviewDirect438('{"code":"E438PER"}').GetText('status'), 'Refused without the tables of the documents');
         LowerPermissions.SetOutsideO365Scope();
+    end;
+
+    [Test]
+    [TestPermissions(TestPermissions::Restrictive)]
+    procedure Scenario_AC01_GetOtherLineWithoutDocRight()
+    var
+        LowerPermissions: Codeunit "Library - Lower Permissions";
+        Response: JsonObject;
+    begin
+        // [SCENARIO #537 AC01] A posted-shipment line is read without the right to the Document Sent settings.
+        LowerPermissions.StartLoggingNAVPermissions();
+        LowerPermissions.SetOutsideO365Scope();
+        Initialize438();
+        SetDirect438(ShipmentLine438('E537SHIP', 'C537'));
+        SentLine537('E537SENT');
+        LowerToViewer537(LowerPermissions);
+        Response := GetDirect537('{"code":"E537SHIP"}');
+        LowerPermissions.SetOutsideO365Scope();
+        Assert.AreEqual('Success', Response.GetText('status'), 'status');
+        Assert.AreEqual('E537SHIP', FirstLine438(Response).GetText('code'), 'line');
+        DeleteSent537('E537SENT');
+    end;
+
+    [Test]
+    [TestPermissions(TestPermissions::Restrictive)]
+    procedure Scenario_AC02_GetSentLineRefused()
+    var
+        LowerPermissions: Codeunit "Library - Lower Permissions";
+        Response: JsonObject;
+    begin
+        // [SCENARIO #537 AC02] A Document Sent line is refused without the right to its settings.
+        LowerPermissions.StartLoggingNAVPermissions();
+        LowerPermissions.SetOutsideO365Scope();
+        Initialize438();
+        SentLine537('E537SENT');
+        LowerToViewer537(LowerPermissions);
+        Response := GetDirect537('{"code":"E537SENT"}');
+        LowerPermissions.SetOutsideO365Scope();
+        AssertRefused537(Response, 'PermissionDenied');
+        DeleteSent537('E537SENT');
+    end;
+
+    [Test]
+    [TestPermissions(TestPermissions::Restrictive)]
+    procedure Scenario_AC03_RefusalHoldsNoLineData()
+    var
+        LowerPermissions: Codeunit "Library - Lower Permissions";
+        Response: JsonObject;
+        Answer: Text;
+    begin
+        // [SCENARIO #537 AC03] The refusal shows nothing of the line.
+        LowerPermissions.StartLoggingNAVPermissions();
+        LowerPermissions.SetOutsideO365Scope();
+        Initialize438();
+        SentLine537('E537SENT');
+        LowerToViewer537(LowerPermissions);
+        Response := GetDirect537('{"code":"E537SENT"}');
+        LowerPermissions.SetOutsideO365Scope();
+        AssertRefused537(Response, 'PermissionDenied');
+        Response.WriteTo(Answer);
+        Assert.IsFalse(Answer.Contains('Secret537'), 'description');
+        Assert.IsFalse(Answer.Contains('EVT438'), 'playbook code');
+        Assert.IsFalse(Answer.Contains('PRF537'), 'sending profile code');
+        DeleteSent537('E537SENT');
+    end;
+
+    [Test]
+    [TestPermissions(TestPermissions::Restrictive)]
+    procedure Scenario_AC04_ListWithSentLineRefused()
+    var
+        LowerPermissions: Codeunit "Library - Lower Permissions";
+        Response: JsonObject;
+    begin
+        // [SCENARIO #537 AC04] The whole list is refused when it holds a Document Sent line.
+        LowerPermissions.StartLoggingNAVPermissions();
+        LowerPermissions.SetOutsideO365Scope();
+        Initialize438();
+        SetDirect438(ShipmentLine438('E537SHIP', 'C537'));
+        SentLine537('E537SENT');
+        LowerToViewer537(LowerPermissions);
+        Response := GetDirect537('{}');
+        LowerPermissions.SetOutsideO365Scope();
+        AssertRefused537(Response, 'PermissionDenied');
+        Assert.IsFalse(Response.Contains('lines'), 'no line is returned');
+        DeleteSent537('E537SENT');
+    end;
+
+    [Test]
+    [TestPermissions(TestPermissions::Restrictive)]
+    procedure Scenario_AC05_ListWithoutSentLine()
+    var
+        Line: Record "Playbook Event ori";
+        LowerPermissions: Codeunit "Library - Lower Permissions";
+        Response: JsonObject;
+        LineCount: Integer;
+    begin
+        // [SCENARIO #537 AC05] Without a Document Sent line the same caller gets every line.
+        LowerPermissions.StartLoggingNAVPermissions();
+        LowerPermissions.SetOutsideO365Scope();
+        Initialize438();
+        SetDirect438(ShipmentLine438('E537SHIP', 'C537'));
+        SetDirect438(ShipmentLine438('E537SHIP2', 'C537'));
+        LineCount := Line.Count();
+        LowerToViewer537(LowerPermissions);
+        Response := GetDirect537('{}');
+        LowerPermissions.SetOutsideO365Scope();
+        Assert.AreEqual('Success', Response.GetText('status'), 'status');
+        Assert.AreEqual(LineCount, Response.GetInteger('count'), 'count');
+        Assert.AreEqual(LineCount, Response.GetArray('lines').Count(), 'lines');
+    end;
+
+    [Test]
+    [TestPermissions(TestPermissions::Restrictive)]
+    procedure Scenario_AC06_EventAdminReadsSentLine()
+    var
+        SentDocument: Record "Playbook Event Doc ori";
+        LowerPermissions: Codeunit "Library - Lower Permissions";
+        Response: JsonObject;
+    begin
+        // [SCENARIO #537 AC06] The event administrator reads the settings of a Document Sent line.
+        LowerPermissions.StartLoggingNAVPermissions();
+        LowerPermissions.SetOutsideO365Scope();
+        Initialize438();
+        SentLine537('E537SENT');
+        LowerPermissions.SetExactPermissionSet('BIFROST EventAdm ori');
+        Assert.IsTrue(SentDocument.ReadPermission(), 'The caller has the right');
+        Response := GetDirect537('{"code":"E537SENT"}');
+        LowerPermissions.SetOutsideO365Scope();
+        Assert.AreEqual('Success', Response.GetText('status'), 'status');
+        Assert.AreEqual('PRF537', FirstLine438(Response).GetObject('settings').GetText('sendingProfileCode'), 'settings');
+        DeleteSent537('E537SENT');
+    end;
+
+    [Test]
+    [TestPermissions(TestPermissions::Restrictive)]
+    procedure Scenario_AC07_SentLineWithoutSettingsRefused()
+    var
+        SentDocument: Record "Playbook Event Doc ori";
+        LowerPermissions: Codeunit "Library - Lower Permissions";
+        Response: JsonObject;
+    begin
+        // [SCENARIO #537 AC07] The event decides, not whether a settings record exists.
+        LowerPermissions.StartLoggingNAVPermissions();
+        LowerPermissions.SetOutsideO365Scope();
+        Initialize438();
+        SentLine537('E537SENT');
+        DeleteSent537('E537SENT');
+        Assert.IsFalse(SentDocument.Get('E537SENT'), 'No settings record');
+        LowerToViewer537(LowerPermissions);
+        Response := GetDirect537('{"code":"E537SENT"}');
+        LowerPermissions.SetOutsideO365Scope();
+        AssertRefused537(Response, 'PermissionDenied');
+    end;
+
+    [Test]
+    [TestPermissions(TestPermissions::Restrictive)]
+    procedure Scenario_AC08_UnknownCodeBeforeRight()
+    var
+        LowerPermissions: Codeunit "Library - Lower Permissions";
+        Response: JsonObject;
+    begin
+        // [SCENARIO #537 AC08] An unknown code is answered as before, also without the right.
+        LowerPermissions.StartLoggingNAVPermissions();
+        LowerPermissions.SetOutsideO365Scope();
+        Initialize438();
+        LowerToViewer537(LowerPermissions);
+        Response := GetDirect537('{"code":"NOSUCH537"}');
+        LowerPermissions.SetOutsideO365Scope();
+        AssertRefused537(Response, 'RecordNotFound');
+    end;
+
+    [Test]
+    procedure Scenario_AC09_GetErrorsNameSentLine()
+    var
+        GetMsg: Codeunit "Event Setup Get Msg ori";
+        Errors: JsonArray;
+    begin
+        // [SCENARIO #537 AC09] The help of Get says when it refuses.
+        Assert.IsTrue(GetMsg.GetErrors(Errors), 'errors');
+        Assert.AreEqual(1, PermissionRows537(Errors, 'Document Sent'), 'The condition names the event');
+        Assert.AreEqual(1, PermissionRows537(Errors, ''), 'One refusal for a right');
+    end;
+
+    [Test]
+    procedure Scenario_AC10_PreviewErrorsNameTableOnly()
+    var
+        PreviewMsg: Codeunit "Event Preview Msg ori";
+        Errors: JsonArray;
+    begin
+        // [SCENARIO #537 AC10] The only refusal for a right of Preview is the one about the tables.
+        Assert.IsTrue(PreviewMsg.GetErrors(Errors), 'errors');
+        Assert.AreEqual(1, PermissionRows537(Errors, ''), 'One refusal for a right');
+        Assert.AreEqual(1, PermissionRows537(Errors, '<table>'), 'It is about the table');
+    end;
+
+    [Test]
+    [TestPermissions(TestPermissions::Restrictive)]
+    procedure Scenario_AC11_PreviewTableRefused()
+    var
+        LowerPermissions: Codeunit "Library - Lower Permissions";
+        Response: JsonObject;
+    begin
+        // [SCENARIO #537 AC11] Preview still refuses a caller who cannot read a table of the event.
+        LowerPermissions.StartLoggingNAVPermissions();
+        LowerPermissions.SetOutsideO365Scope();
+        Initialize438();
+        SentLine537('E537SENT');
+        LowerPermissions.SetExactPermissionSet('BIFROST EventAdm ori');
+        Response := PreviewDirect438('{"code":"E537SENT"}');
+        LowerPermissions.SetOutsideO365Scope();
+        AssertRefused537(Response, 'PermissionDenied');
+        DeleteSent537('E537SENT');
+    end;
+
+    local procedure SentLine537(LineCode: Code[20])
+    var
+        Profile: Record "Document Sending Profile";
+        BodyTok: Label '{"code":"%1","description":"Secret537","event":"Document Sent","playbookCode":"EVT438","settings":{"sendingProfileCode":"PRF537"}}', Locked = true;
+    begin
+        if not Profile.Get('PRF537') then begin
+            Profile.Init();
+            Profile.Code := 'PRF537';
+            Profile.Insert(true);
+        end;
+        Assert.AreEqual('Success', SetDirect438(StrSubstNo(BodyTok, LineCode)).GetText('status'), 'Document Sent line');
+    end;
+
+    /// <summary>ResetEvents does not run OnDelete, so the tests remove their own settings records.</summary>
+    local procedure DeleteSent537(LineCode: Code[20])
+    var
+        SentDocument: Record "Playbook Event Doc ori";
+    begin
+        if SentDocument.Get(LineCode) then
+            SentDocument.Delete(false);
+    end;
+
+    local procedure LowerToViewer537(var LowerPermissions: Codeunit "Library - Lower Permissions")
+    var
+        SentDocument: Record "Playbook Event Doc ori";
+    begin
+        LowerPermissions.SetExactPermissionSet('BIFROST PlaybVw ori');
+        Assert.IsFalse(SentDocument.ReadPermission(), 'The caller does not have the right');
+    end;
+
+    local procedure AssertRefused537(Response: JsonObject; ErrorCode: Text)
+    begin
+        Assert.AreEqual('Error', Response.GetText('status'), 'status');
+        Assert.AreEqual(ErrorCode, Response.GetText('code'), 'code');
+    end;
+
+    local procedure PermissionRows537(Errors: JsonArray; Part: Text) Rows: Integer
+    var
+        Entry: JsonToken;
+        EntryText: Text;
+    begin
+        foreach Entry in Errors do begin
+            Entry.WriteTo(EntryText);
+            if EntryText.Contains('PermissionDenied') and ((Part = '') or EntryText.Contains(Part)) then
+                Rows += 1;
+        end;
+    end;
+
+    local procedure GetDirect537(Body: Text) Response: JsonObject
+    var
+        TempArgument: Record "Message Argument ori" temporary;
+        Handler: Codeunit "Event Msg Handler ori";
+        Request: JsonObject;
+    begin
+        Request.ReadFrom(Body);
+        TempArgument.Init();
+        TempArgument.Insert();
+        TempArgument.SetRequestJson(Request);
+        Handler.ExecuteGet(TempArgument);
+        Response.ReadFrom(TempArgument.GetResponseText());
     end;
 
     local procedure SendingProfile438()

@@ -84,6 +84,8 @@ codeunit 10035582 "Email Send Msg ori" implements "Msg Interface ori", "Msg Disc
         Parts.AddResponseField(Fields, 'status', 'string', 'Success.');
         Parts.AddResponseField(Fields, 'messageId', 'string', 'ID of the Email Message that was sent.');
         Parts.AddResponseField(Fields, 'outboxSystemId', 'string', 'The outbox SystemId that was sent.');
+        Parts.AddResponseField(Fields, 'sendStatus', 'string', 'Only when Business Central did not send the email at once: Queued. Business Central has accepted the email, for example while the account is over its rate limit, and sends it later by itself. A later failure shows only in the Email Outbox and does not change the playbook run.');
+        Parts.AddResponseField(Fields, 'message', 'string', 'Only together with sendStatus: says that the email is sent later and must not be sent again.');
         Response := Parts.Response(Fields, 'text/json');
         exit(true);
     end;
@@ -95,7 +97,8 @@ codeunit 10035582 "Email Send Msg ori" implements "Msg Interface ori", "Msg Disc
         Parts.AddContractError(Errors, "Bifrost Error Code ori"::MissingParameter, '"outboxSystemId" (GUID from Email.Draft.Set response) is required in data or as subject.', 'data.outboxSystemId is missing or not a GUID, and subject is not a GUID.', 'Send the outboxSystemId of the draft.');
         Parts.AddContractError(Errors, "Bifrost Error Code ori"::RecordNotFound, 'No email draft in the outbox has the SystemId <outboxSystemId>.', 'No Email Outbox entry has that SystemId.', 'Send the outboxSystemId from the Email.Draft.Set answer.');
         Parts.AddContractError(Errors, "Bifrost Error Code ori"::PermissionDenied, 'Only the user who created the draft, or a user with the permission set BIFROST EmailSnd ori, can send it.', 'The caller did not create the draft and has neither the permission set BIFROST EmailSnd ori nor SUPER.', 'Ask the user who created the draft to send it, or ask an administrator to assign the permission set BIFROST EmailSnd ori.');
-        Parts.AddRuntimeError(Errors, 'The email account or its connector refuses to send.', 'Check the email account of the draft.');
+        Parts.AddContractError(Errors, 'The email was not sent. Reason: <reason from the Email Outbox>', 'Business Central tried to send the email and failed. Without a reason in the Email Outbox the text is only "The email was not sent." The draft stays in the Email Outbox.', 'Open the Email Outbox, correct the cause and send the same outboxSystemId again.');
+        Parts.AddRuntimeError(Errors, 'Business Central refuses before it tries to send, for example because the email account of the draft was deleted or the email is already queued.', 'Correct what the error names. Do not send an email again that is already queued.');
         exit(true);
     end;
 
@@ -143,13 +146,16 @@ codeunit 10035582 "Email Send Msg ori" implements "Msg Interface ori", "Msg Disc
 
     procedure GetOverview(var Overview: Text): Boolean
     begin
-        Overview := 'Sends an existing Email Outbox draft, created with Email.Draft.Set, through its email account and returns the message id and the outbox SystemId. Writes: a sent email cannot be recalled.';
+        Overview := 'Sends an existing Email Outbox draft, created with Email.Draft.Set, from the email account the draft was saved for, and returns the message id and the outbox SystemId. Writes: a sent email cannot be recalled.';
         exit(true);
     end;
 
     procedure GetNotes(var Notes: Text): Boolean
     begin
-        Notes := 'A draft can be sent by the user who created it, by a user who is assigned the dedicated permission set for sending other users'' drafts (directly or through a security group) and by SUPER. The errors chapter names the permission set. Everyone else is refused with PermissionDenied and the draft stays unchanged. Knowing the SystemId is not enough.';
+        Notes := 'A draft can be sent by the user who created it, by a user who is assigned the dedicated permission set for sending other users'' drafts (directly or through a security group) and by SUPER. The errors chapter names the permission set. Everyone else is refused with PermissionDenied and the draft stays unchanged. Knowing the SystemId is not enough. '
+            + 'The account stored on the draft sends the email, also when its email scenario has been assigned to another account since. A draft without an account is sent from the account of the default scenario. '
+            + 'A send that fails is an error, so a playbook step with this type fails and the run follows the failure setting of the step. '
+            + 'When Business Central queues the email, the answer is Success with sendStatus Queued: do not send it again, because Business Central sends it by itself. A later failure shows only in the Email Outbox and does not change the playbook run. An email that was sent at once has no sendStatus.';
         exit(true);
     end;
 
@@ -185,20 +191,28 @@ codeunit 10035582 "Email Send Msg ori" implements "Msg Interface ori", "Msg Disc
     /// </summary>
     internal procedure SendDraft(var Argument: Record "Message Argument ori"; var EmailOutbox: Record "Email Outbox"; CreatedBy: Guid; SenderId: Guid)
     var
-        Email: Codeunit Email;
         EmailMessage: Codeunit "Email Message";
         ResponseJson: JsonObject;
         OutboxSystemId: Guid;
+        MessageId: Guid;
     begin
         OutboxSystemId := EmailOutbox.SystemId;
         if not CanSend(CreatedBy, SenderId) then
             RaiseParameterError(Argument, "Bifrost Error Code ori"::PermissionDenied, StrSubstNo(NotCreatorErr, SendOthersRoleIdTok), 'outboxSystemId', Format(OutboxSystemId, 0, 4), OwnDraftExpectedTok, StrSubstNo(NotCreatorNextStepTok, SendOthersRoleIdTok));
-        EmailMessage.Get(EmailOutbox.GetMessageId());
-        Email.Send(EmailMessage);
+        MessageId := EmailOutbox.GetMessageId();
+        EmailMessage.Get(MessageId);
+        if not SendFromDraftAccount(EmailMessage, EmailOutbox) then
+            RaiseSendFailed(Argument, OutboxSystemId);
 
         ResponseJson.Add('status', 'Success');
-        ResponseJson.Add('messageId', Format(EmailOutbox.GetMessageId(), 0, 4));
+        ResponseJson.Add('messageId', Format(MessageId, 0, 4));
         ResponseJson.Add('outboxSystemId', Format(OutboxSystemId, 0, 4));
+        // Email.Send also returns true when a rate or concurrency limit makes Business Central send the email later.
+        // A sent email leaves the outbox, so an entry that is still there is queued.
+        if EmailOutbox.GetBySystemId(OutboxSystemId) then begin
+            ResponseJson.Add('sendStatus', QueuedTok);
+            ResponseJson.Add('message', EmailQueuedMsg);
+        end;
         Argument.SetResponseJson(ResponseJson);
     end;
 
@@ -222,6 +236,65 @@ codeunit 10035582 "Email Send Msg ori" implements "Msg Interface ori", "Msg Disc
         exit(UserPermissions.HasUserPermissionSetAssigned(SenderId, CompanyName(), SuperRoleIdTok, AccessControl.Scope::System, NoAppId));
     end;
 
+    /// <summary>Sends the email from the account stored on the draft, or from the default account when the draft has none.</summary>
+    local procedure SendFromDraftAccount(EmailMessage: Codeunit "Email Message"; EmailOutbox: Record "Email Outbox"): Boolean
+    var
+        Email: Codeunit Email;
+    begin
+        if IsNullGuid(EmailOutbox.GetAccountId()) then
+            exit(Email.Send(EmailMessage));
+        exit(Email.Send(EmailMessage, EmailOutbox.GetAccountId(), EmailOutbox.GetConnector()));
+    end;
+
+    /// <summary>
+    /// Raises the refusal of a failed send, with the reason Business Central stored on the outbox entry. Business
+    /// Central has already committed the failed entry, so the error does not remove the draft.
+    /// </summary>
+    /// <param name="Argument">The argument of the call; receives the structured error.</param>
+    /// <param name="OutboxSystemId">The SystemId of the Email Outbox entry that was not sent.</param>
+    internal procedure RaiseSendFailed(var Argument: Record "Message Argument ori"; OutboxSystemId: Guid)
+    var
+        Reason: Text;
+        ErrorText: Text;
+    begin
+        Reason := GetFailureReason(OutboxSystemId);
+        if Reason = '' then
+            ErrorText := EmailNotSentErr
+        else
+            ErrorText := StrSubstNo(EmailNotSentReasonErr, Reason);
+        RaiseParameterError(Argument, "Bifrost Error Code ori"::BusinessCentralError, ErrorText, '', '', '', EmailNotSentNextStepTok);
+    end;
+
+    /// <summary>
+    /// Reads "Error Message" of the outbox entry. Status and "Error Message" are internal in the System Application and
+    /// have no getter, so they are read by number. Only a Failed entry is read: on another status the text is from an
+    /// earlier attempt.
+    /// </summary>
+    local procedure GetFailureReason(OutboxSystemId: Guid): Text
+    var
+        EmailOutbox: Record "Email Outbox";
+        OutboxRef: RecordRef;
+        OutboxStatus: Enum "Email Status";
+    begin
+        if not EmailOutbox.GetBySystemId(OutboxSystemId) then
+            exit('');
+        OutboxRef.GetTable(EmailOutbox);
+        OutboxStatus := OutboxRef.Field(StatusFieldNo()).Value();
+        if OutboxStatus <> OutboxStatus::Failed then
+            exit('');
+        exit(Format(OutboxRef.Field(ErrorMessageFieldNo()).Value()));
+    end;
+
+    local procedure StatusFieldNo(): Integer
+    begin
+        exit(8);
+    end;
+
+    local procedure ErrorMessageFieldNo(): Integer
+    begin
+        exit(14);
+    end;
+
     /// <summary>
     /// Raises one structured parameter error: the answer carries this code, the parameter, the received value,
     /// what was expected and the next step, instead of BusinessCentralError.
@@ -243,4 +316,9 @@ codeunit 10035582 "Email Send Msg ori" implements "Msg Interface ori", "Msg Disc
         MissingOutboxIdNextStepTok: Label 'Send the outboxSystemId from the Email.Draft.Set answer in data.outboxSystemId or as the subject.', Comment = 'is-IS=Sendu outboxSystemId úr svari Email.Draft.Set í data.outboxSystemId eða sem viðfang.';
         OutboxNotFoundErr: Label 'No email draft in the outbox has the SystemId %1.', Comment = '%1 = the GUID received, is-IS=Engin tölvupóstsdrög í úthólfinu hafa SystemId %1.';
         OutboxNotFoundNextStepTok: Label 'Send the outboxSystemId from the Email.Draft.Set answer. A sent draft leaves the outbox.', Comment = 'is-IS=Sendu outboxSystemId úr svari Email.Draft.Set. Send drög fara úr úthólfinu.';
+        EmailNotSentErr: Label 'The email was not sent.', Comment = 'is-IS=Tölvupósturinn var ekki sendur.';
+        EmailNotSentReasonErr: Label 'The email was not sent. Reason: %1', Comment = '%1 = the reason from the Email Outbox, is-IS=Tölvupósturinn var ekki sendur. Ástæða: %1';
+        EmailNotSentNextStepTok: Label 'Open the Email Outbox, correct the cause and send the same outboxSystemId again.', Comment = 'is-IS=Opnaðu úthólf tölvupósts, lagfærðu orsökina og sendu sama outboxSystemId aftur.';
+        EmailQueuedMsg: Label 'Business Central has queued the email and sends it later by itself. Do not send it again.', Comment = 'is-IS=Business Central hefur sett tölvupóstinn í biðröð og sendir hann sjálfkrafa síðar. Ekki senda hann aftur.';
+        QueuedTok: Label 'Queued', Locked = true;
 }
