@@ -7,6 +7,10 @@
 - No new objects. Tests `AC496_*`, `AC499_*` and `AC494_*` in 96424.
 - is-IS: ný næstu skref þegar ekki er hægt að halda keyrslu áfram og þegar lotu keyrslu er lokið.
 
+## Unreleased — #530 (setup-mode master data writes)
+- An approved source in the active setup window can write Scheduled Entry Notification Recipient and Report Request Preset, including Base64 request-page XML and other-user presets. Preset responses contain keys only; reads stay restricted.
+- Job Queue User ID on both tables, mapping Version/Version Pending/system fields, playbook run state, confirmation files and copy run logs stay closed. Explicit Field Access restrictions and BC permissions still apply.
+- Added bilingual wizard scope and updated English help and README. No new object IDs; guards 10035557/10035590 and tests 96405/96428 extended.
 ## Unreleased — #549 (@collect:N directly in a Transform mapping)
 
 - A Transform mapping now reads `@collect:N` directly, as a request template does: Source Path of Copy, Count, Sum, Filter Text, Join Lists and Default, Argument 1 of Join Lists, Lookup and Default, and Argument 2 of Join Lists. Verify accepted the Source Path before, but the run failed with "the value is missing".
