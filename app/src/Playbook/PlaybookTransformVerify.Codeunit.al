@@ -91,6 +91,7 @@ codeunit 10035628 "Playbook Transform Verify ori"
         foreach Target in Targets do
             if (Target = Mapping."Target Path") or Target.StartsWith(Mapping."Target Path" + '.') or Mapping."Target Path".StartsWith(Target + '.') then
                 AddError(Step, Findings, 'TransformTargetOverlap', StrSubstNo(TargetErr, Mapping."Target Path"));
+        CheckCollectReferences(Step, Mapping, Findings);
         CheckOperands(Step, Mapping, Targets, Producers, Findings);
         Targets.Add(Mapping."Target Path");
         Producers.Add(Mapping.Operation);
@@ -98,6 +99,44 @@ codeunit 10035628 "Playbook Transform Verify ori"
             AddError(Step, Findings, 'TransformSearchEmpty', SearchErr);
         if not (Mapping.Operation in [Mapping.Operation::Copy, Mapping.Operation::Constant, Mapping.Operation::Negate, Mapping.Operation::"Replace Text", Mapping.Operation::"Parse JSON"]) and not (Executor.IsCalculation(Mapping.Operation) or Executor.IsXmlOperation(Mapping.Operation) or TransformText.IsTextOperation(Mapping.Operation)) then
             AddError(Step, Findings, 'TransformOperationUnknown', OperationErr);
+    end;
+
+    // @collect:N gives a list, so it is valid only where a list is read and only when step N iterates. A missing or
+    // later step is left to the reference checks that request templates use.
+    local procedure CheckCollectReferences(Step: Record "Playbook Step ori"; Mapping: Record "Playbook Transform ori"; var Findings: JsonArray)
+    var
+        Executor: Codeunit "Playbook Transform Exec ori";
+        Operation: Enum "Transform Operation ori";
+    begin
+        Operation := Mapping.Operation;
+        if Operation <> Operation::Constant then
+            CheckCollectReference(Step, Mapping, Mapping."Source Path",
+                Operation in [Operation::Copy, Operation::Count, Operation::Sum, Operation::"Filter Text", Operation::"Join Lists", Operation::Default], Findings);
+        if Executor.IsReferenceArgument(Operation, 1, Mapping."Argument 1") then
+            CheckCollectReference(Step, Mapping, Mapping."Argument 1",
+                Operation in [Operation::"Join Lists", Operation::Lookup, Operation::Default], Findings);
+        if Executor.IsReferenceArgument(Operation, 2, Mapping."Argument 2") then
+            CheckCollectReference(Step, Mapping, Mapping."Argument 2", Operation = Operation::"Join Lists", Findings);
+    end;
+
+    local procedure CheckCollectReference(Step: Record "Playbook Step ori"; Mapping: Record "Playbook Transform ori"; Path: Text; TakesList: Boolean; var Findings: JsonArray)
+    var
+        SourceStep: Record "Playbook Step ori";
+        NumberText: Text;
+        StepNo: Integer;
+    begin
+        if not Path.StartsWith('@collect:') then
+            exit;
+        NumberText := CopyStr(Path, StrLen('@collect:') + 1);
+        if TakesList and (NumberText <> '') and (DelChr(NumberText, '=', '0123456789') = '') then
+            if Evaluate(StepNo, NumberText) then begin
+                SourceStep.SetLoadFields("Iterate Array Path");
+                if not SourceStep.Get(Step."Playbook Code", StepNo) or (StepNo >= Step."Step No.") then
+                    exit;
+                if SourceStep.IsForEach() then
+                    exit;
+            end;
+        AddError(Step, Findings, 'TransformSourceUnknown', StrSubstNo(CollectErr, Mapping."Target Path", Path));
     end;
 
     local procedure CheckOperands(Step: Record "Playbook Step ori"; Mapping: Record "Playbook Transform ori"; Targets: List of [Text]; Producers: List of [Enum "Transform Operation ori"]; var Findings: JsonArray)
@@ -497,6 +536,7 @@ codeunit 10035628 "Playbook Transform Verify ori"
         TargetErr: Label 'Transform target %1 is empty, invalid or overlaps another target.', Comment = '%1 = target path, is-IS=Markslóð umbreytingar %1 er auð, ógild eða skarast við aðra markslóð.';
         SourceErr: Label 'A non-Constant transform needs a source path.', Comment = 'is-IS=Umbreyting sem er ekki fasti þarf upprunaslóð.';
         SourcePathErr: Label 'Transform source path %1 is unknown in this input.', Comment = '%1 = source path, is-IS=Upprunaslóð umbreytingar %1 er óþekkt í þessu inntaki.';
+        CollectErr: Label 'Transform target %1: %2 cannot be used here. @collect:N needs an earlier step with an Iterate Array Path and a position that takes a list.', Comment = '%1 = target path, %2 = reference, is-IS=Markslóð umbreytingar %1: ekki er hægt að nota %2 hér. @collect:N þarf fyrra skref sem hefur „Slóð fylkis til ítrunar“ og stað sem tekur við lista.';
         SearchErr: Label 'Replace Text requires a nonempty search string in Argument 1.', Comment = 'is-IS=Textaskipti krefjast leitartexta í viðfangi 1.';
         OperationErr: Label 'The transform operation is not supported.', Comment = 'is-IS=Umbreytingaraðgerðin er ekki studd.';
         SecondValueErr: Label 'Transform target %1 needs a second value in Argument 1.', Comment = '%1 = target path, is-IS=Markslóð umbreytingar %1 þarf seinna gildi í viðfangi 1.';
