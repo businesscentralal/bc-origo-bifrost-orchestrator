@@ -11,6 +11,7 @@ using System.Threading;
 codeunit 96405 "Sched Field Restrict Tests ori"
 {
     Subtype = Test;
+    RequiredTestIsolation = Disabled;
     TestPermissions = Disabled;
 
     var
@@ -193,4 +194,49 @@ codeunit 96405 "Sched Field Restrict Tests ori"
             FieldJson.Get('writeRestricted', Token);
         exit(Token.AsValue().AsBoolean());
     end;
+    /// <summary>#530: recipient setup-mode Active through the public dispatcher.</summary>
+    [Test]
+    procedure AC530_RecipientActive()
+    var
+        SetupTests: Codeunit "Data Records Hint Tests";
+    begin
+        SetupTests.VerifySetupWrite530(true, 1);
+    end;
+
+    /// <summary>#530: recipient setup-mode WithoutWindow through the public dispatcher.</summary>
+    [Test]
+    procedure AC530_RecipientWithoutWindow()
+    var
+        SetupTests: Codeunit "Data Records Hint Tests";
+    begin
+        SetupTests.VerifySetupWrite530(true, 0);
+    end;
+
+    /// <summary>#530: recipient setup-mode Expired through the public dispatcher.</summary>
+    [Test]
+    procedure AC530_RecipientExpired()
+    var
+        SetupTests: Codeunit "Data Records Hint Tests";
+    begin
+        SetupTests.VerifySetupWrite530(true, 2);
+    end;
+
+    /// <summary>#530: recipient setup-mode Unapproved through the public dispatcher.</summary>
+    [Test]
+    procedure AC530_RecipientUnapproved()
+    var
+        SetupTests: Codeunit "Data Records Hint Tests";
+    begin
+        SetupTests.VerifySetupWrite530(true, 3);
+    end;
+
+    /// <summary>#530: recipient setup-mode FieldAccess through the public dispatcher.</summary>
+    [Test]
+    procedure AC530_RecipientFieldAccess()
+    var
+        SetupTests: Codeunit "Data Records Hint Tests";
+    begin
+        SetupTests.VerifySetupWrite530(true, 4);
+    end;
+
 }

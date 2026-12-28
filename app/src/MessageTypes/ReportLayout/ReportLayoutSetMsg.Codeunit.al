@@ -106,7 +106,9 @@ codeunit 10035599 "Report Layout Set Msg ori" implements "Msg Interface ori", "M
         Parts: Codeunit "Orch B2 Contract Parts ori";
         ContractMgt: Codeunit "Msg Contract Mgt ori";
     begin
-        Parts.AddContractError(Errors, 'Request must include "<key>".', 'reportId, name or layoutFormat is missing.', 'Send reportId, name, layoutFormat and one of layoutBase64 or stagingId.');
+        Parts.AddContractError(Errors, "Bifrost Error Code ori"::MissingParameter, 'Request must include "reportId".', 'reportId is missing, null or an empty text.', 'Send the number of the report. Orchestrator.Report.List finds it.');
+        Parts.AddContractError(Errors, "Bifrost Error Code ori"::InvalidParameterFormat, '"reportId" must be a whole number.', 'reportId is not a whole number.', 'Send the number of the report. Orchestrator.Report.List finds it.');
+        Parts.AddContractError(Errors, 'Request must include "<key>".', 'name or layoutFormat is missing.', 'Send name, layoutFormat and one of layoutBase64 or stagingId.');
         Parts.AddContractError(Errors, 'Layout format <layoutFormat> is not valid for report <reportId>.', 'layoutFormat is not Word, Excel, RDLC or RDL.', 'Send one of those formats.');
         Parts.AddContractError(Errors, 'Report <reportId> not found.', 'No report with that ID exists in Report Metadata.', 'Find the ID with Orchestrator.Report.List.');
         Parts.AddContractError(Errors, 'Request must include non-empty "layoutBase64".', 'layoutBase64 is empty.', 'Send the layout file as base64.');
