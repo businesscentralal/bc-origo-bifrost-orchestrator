@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased — #563 (Result Log Paths on the playbook card)
+- The Steps part of **Playbook Card** shows **Result Log Paths** next to **Summary Paths**, editable in the same cases, so a person can see and set what later steps read. Changing it while a run waits counts as a playbook change, as before.
+- No new field, message type, parameter or object.
+
 ## Unreleased — #533 (who can read the stored content of a playbook run)
 - The request, answer, iterated element and workspace snapshot of each step, and the start request of the run, are read by the user who started the run and, for every run, by users with the new permission set `BIFROST PlaybLog ori`. This covers **Selected Step**, the three downloads, `Data.Records.Get` and the other record tools. It applies to runs logged earlier too.
 - A playbook administrator without the new set no longer sees the content of runs that others or the job queue started.

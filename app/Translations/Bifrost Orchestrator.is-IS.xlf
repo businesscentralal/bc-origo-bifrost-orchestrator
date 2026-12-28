@@ -13677,6 +13677,12 @@
           <note from="Developer" annotates="general" priority="2">is-IS=Tilgreinir næsta skref þegar skilyrði stenst. 0 = keðja lokið.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Page Playbook Steps Subpage ori - Control Next Step No. (Success) - Property ToolTip</note>
         </trans-unit>
+        <trans-unit id="Page 17830481 - Control 3378359445 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Specifies the response values stored for later steps, as source&gt;target pairs separated by commas. For example, result.no&gt;customerNo on step 10 is read by a later step as @10.customerNo.</source>
+          <target>Tilgreinir gildi úr svarinu sem eru geymd fyrir síðari skref, sem pör á forminu source&gt;target aðskilin með kommum. Til dæmis les síðara skref gildið úr result.no&gt;customerNo á skrefi 10 sem @10.customerNo.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Tilgreinir gildi úr svarinu sem eru geymd fyrir síðari skref, sem pör á forminu source&gt;target aðskilin með kommum. Til dæmis les síðara skref gildið úr result.no&gt;customerNo á skrefi 10 sem @10.customerNo.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Page Playbook Steps Subpage ori - Control Result Log Paths - Property ToolTip</note>
+        </trans-unit>
         <trans-unit id="Page 17830481 - Control 250551527 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
           <source>Specifies the step sequence number. Renumbering moves its conditions and field transforms and updates references. Save the step before adding conditions or field transforms. A playbook import saves steps before their children in one transaction; a failed row rolls back the whole import.</source>
           <target>Tilgreinir raðnúmer skrefsins. Endurnúmerun flytur skilyrði og reitaumbreytingar þess og uppfærir tilvísanir. Vistaðu skrefið áður en skilyrðum eða reitaumbreytingum er bætt við. Keðjuinnflutningur vistar skref á undan undirlínum í einni færslu; villa í línu bakfærir allan innflutninginn.</target>
