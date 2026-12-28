@@ -280,6 +280,80 @@ codeunit 96409 "Report Layout Read Tests ori"
         Assert.ExpectedError('999999999');
     end;
 
+    /// <summary>#503: a missing, null or empty reportId is MissingParameter, anything that is no whole number InvalidParameterFormat.</summary>
+    [Test]
+    procedure Scenario_503_ReportIdIsRefusedWithCodeAndNextStep()
+    var
+        SessionLanguage: Integer;
+    begin
+        SessionLanguage := GlobalLanguage();
+        GlobalLanguage(1033);
+        AssertReportIdRefusals('Send the number', 'must');
+        GlobalLanguage(1039);
+        AssertReportIdRefusals('Sendu númer', 'verður');
+        GlobalLanguage(SessionLanguage);
+    end;
+
+    /// <summary>#503: a number sent as text is still accepted.</summary>
+    [Test]
+    procedure Scenario_503_ReportIdAsTextIsAccepted()
+    var
+        Request: JsonObject;
+    begin
+        Request.Add('reportId', Format(Report::"Layout Sample Report ori", 0, 9));
+        Assert.AreEqual('Success', Execute("Message Type ori"::"Orchestrator.ReportLayout.List", Request).GetText('status'), 'status');
+    end;
+
+    local procedure AssertReportIdRefusals(NextStepPart: Text; ErrorPart: Text)
+    var
+        MessageType: Enum "Message Type ori";
+        MessageTypes: List of [Integer];
+        Ordinal: Integer;
+        Body: Text;
+        MissingBodies: List of [Text];
+        FormatBodies: List of [Text];
+    begin
+        MessageTypes.Add("Message Type ori"::"Orchestrator.ReportLayout.Get".AsInteger());
+        MessageTypes.Add("Message Type ori"::"Orchestrator.ReportLayout.List".AsInteger());
+        MessageTypes.Add("Message Type ori"::"Orchestrator.ReportLayout.Set".AsInteger());
+        MissingBodies.Add('{}');
+        MissingBodies.Add('{"reportId":null}');
+        MissingBodies.Add('{"reportId":""}');
+        FormatBodies.Add('{"reportId":"abc"}');
+        FormatBodies.Add('{"reportId":{}}');
+        FormatBodies.Add('{"reportId":[1]}');
+        FormatBodies.Add('{"reportId":true}');
+        FormatBodies.Add('{"reportId":1306.5}');
+        foreach Ordinal in MessageTypes do begin
+            MessageType := Enum::"Message Type ori".FromInteger(Ordinal);
+            foreach Body in MissingBodies do
+                Assert.IsTrue(AssertReportIdRefusal(MessageType, Body, 'MissingParameter', NextStepPart).Contains(ErrorPart), Body);
+            foreach Body in FormatBodies do
+                Assert.IsTrue(AssertReportIdRefusal(MessageType, Body, 'InvalidParameterFormat', NextStepPart).Contains(ErrorPart), Body);
+        end;
+    end;
+
+    local procedure AssertReportIdRefusal(MessageType: Enum "Message Type ori"; Body: Text; ExpectedCode: Text; NextStepPart: Text): Text
+    var
+        TempArgument: Record "Message Argument ori" temporary;
+        Request: JsonObject;
+        Response: JsonObject;
+    begin
+        Request.ReadFrom(Body);
+        Commit();
+        TempArgument.DeleteAll();
+        TempArgument.Init();
+        TempArgument.Insert();
+        TempArgument.SetRequestJson(Request);
+        DispatchHelper.ExecuteInSessionLanguage(MessageType, TempArgument);
+        Response := TempArgument.GetResponseJson();
+        Assert.AreEqual('Error', Response.GetText('status'), Body);
+        Assert.AreEqual(ExpectedCode, Response.GetText('code'), Body);
+        Assert.AreEqual('reportId', Response.GetText('parameter'), Body);
+        Assert.IsTrue(Response.GetText('nextStep').Contains(NextStepPart), Response.GetText('nextStep'));
+        exit(Response.GetText('error'));
+    end;
+
     /// <summary>Rejects a missing layout without falling back to the default.</summary>
     [Test]
     procedure GetRejectsUnknownLayout()
