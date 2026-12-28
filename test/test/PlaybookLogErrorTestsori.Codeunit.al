@@ -219,7 +219,7 @@ codeunit 96495 "Playbook Log Error Tests ori"
         TempArgument.SetRequestJson(Request);
         DispatchHelper.Execute("Message Type ori"::"Help.Implementation.Get", TempArgument);
         TempArgument.GetResponseJson().WriteTo(Text);
-        Assert.IsTrue(Text.Contains('BIFROST PlaybLog ori') and Text.Contains('stepLog') and Text.Contains('stepNo'), Text);
+        Assert.IsTrue(Text.Contains('Bifrost Read All Run Content') and Text.Contains('stepLog') and Text.Contains('stepNo'), Text);
     end;
 
     local procedure VerifyViewer(LanguageId: Integer)
