@@ -456,7 +456,7 @@ codeunit 96441 "Contract Complete Tests ori"
                 begin
                     Heading := '### Retiring a playbook';
                     if GlobalLanguage() = 1039 then
-                        Heading := '### Taka verkflæði úr notkun';
+                        Heading := '### Taka keðju úr notkun';
                     SectionText := ForceHelpSection(Overview, Heading, '## Using LLM.Prompt.Complete');
                     if ScenarioNo = 3 then
                         SectionText := ForceHelpSection(SectionText, '1. Block every scheduled entry', '2. Find and resolve')

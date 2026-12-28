@@ -50,6 +50,30 @@ codeunit 10035590 "Report Data Restriction ori"
             IsRestricted := true;
     end;
 
+    [EventSubscriber(ObjectType::Table, Database::"Message Argument ori", OnAfterIsFieldReadRestrictedForDataRecords, '', false, false)]
+    local procedure RestrictRunContentFields(TableNo: Integer; FieldNo: Integer; var IsRestricted: Boolean)
+    var
+        StepLog: Record "Playbook Step Log ori";
+        Instance: Record "Playbook Instance ori";
+        LogAccess: Codeunit "Playbook Log Access ori";
+    begin
+        // #533: this check never sees the record, so the starter is refused here too and reads on the run card or with GetRun.
+        case TableNo of
+            Database::"Playbook Step Log ori":
+                if not (FieldNo in [StepLog.FieldNo("Request Sent"), StepLog.FieldNo("Response Received"),
+                    StepLog.FieldNo("Iterator Element"), StepLog.FieldNo("Workspace Snapshot")])
+                then
+                    exit;
+            Database::"Playbook Instance ori":
+                if FieldNo <> Instance.FieldNo(Context) then
+                    exit;
+            else
+                exit;
+        end;
+        if not LogAccess.CanReadAll() then
+            IsRestricted := true;
+    end;
+
     [EventSubscriber(ObjectType::Table, Database::"Message Argument ori", OnGetDedicatedMessageTypeHintForRead, '', false, false)]
     local procedure HintPresetTableRead(TableNo: Integer; var Hint: Text)
     begin

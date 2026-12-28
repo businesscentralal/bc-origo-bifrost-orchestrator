@@ -472,7 +472,7 @@ HTTP calls must be allowed for the Telegram and OAuth paths.
 
 ## Permissions
 
-Five assignable permission sets ship with the app. **Each one has to be combined with a Bifröst
+Six assignable permission sets ship with the app. **Each one has to be combined with a Bifröst
 Foundation permission set** (`BIFROST Full ori` or `BIFROST Read ori`): the message loop, the request
 log, `User Setup ori` and the secret store live in Foundation, and job queue scheduling additionally
 needs the base application's own Job Queue permissions.
@@ -483,10 +483,23 @@ needs the base application's own Job Queue permissions.
 | `BIFROST OrchSet ori` | Setup | Scheduler setup, client credentials, recurring templates and the setup wizard |
 | `BIFROST OrchMgt ori` | Operations | Monitor, run and restart scheduled entries; read-only on setup and credentials |
 | `BIFROST PlaybAdm ori` | Playbook admin | All playbook pages (list, card, instances, subpages, FactBoxes, template editor, the Schedule wizard); full CRUD on playbook, step, condition, instance, step log and `JQ Parameter ori`/`Report Request Preset ori`; execute on `Playbook Runner ori`, `Playbook Step Executor ori`, `Msg Executor ori`, `Playbook JQ Dispatcher ori` and `Playbook Log Mgt ori` |
+| `BIFROST PlaybLog ori` | Read all run content | `BIFROST PlaybVw ori` plus the right to read the stored requests and answers of every run |
 | `BIFROST PlaybVw ori` | Playbook viewer | The same playbook pages as PlaybAdm **except** the Schedule wizard (a run-only entry point); read-only on the same tables; **no codeunit execute permission at all** — viewing works entirely through the table Read grants, so nothing that runs or writes a playbook is reachable through this role |
 
 The permission-set object names have a hard 20-character ceiling because `Role ID` is `Code[20]` —
 that is why the setup role is `BIFROST OrchSet ori` and not `BIFROST OrchSetup ori`.
+
+### Who can read the stored requests and answers
+
+The stored content of a run — the request, answer, iterated element and workspace snapshot of each step, and the
+run's start request — is read by the user who started the run (run card, downloads, and
+`Orchestrator.Playbook.GetRun` with include `stepLog`) and, for every run, by users with `BIFROST PlaybLog ori`.
+No other set includes it; SUPER has it. `Data.Records.Get` and the other record tools leave the fields out for
+everyone without it. Status, step number, message type, duration, error text, outcome and confirmation notes stay
+visible to viewers.
+
+The content stays in `Playbook Step Log ori` and `Playbook Instance ori`, which viewers can read in the database
+sense: code of **another installed app** that runs as a viewer can still read it.
 
 ### Playbook admin vs. viewer — design notes
 
