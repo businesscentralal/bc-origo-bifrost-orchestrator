@@ -296,7 +296,7 @@ codeunit 96474 "Copy Mapping Author Tests ori"
         Cleanup(MappingId);
     end;
 
-    /// <summary>AC4/5: block and unblock increment exactly once; maintenance and supplied versions do not.</summary>
+    /// <summary>AC4/5: block, unblock, maintenance and supplied versions do not increment (#496: Blocked is not a configuration change).</summary>
     [Test]
     procedure AC04_AC05_VersionAndBlocked()
     var
@@ -315,23 +315,23 @@ codeunit 96474 "Copy Mapping Author Tests ori"
         Row.Add('Blocked', true);
         SetRow(Database::"Copy Table Mapping ori", Row, true);
         Mapping.Get(MappingId);
-        Assert.AreEqual(2, Mapping.Version, 'Block increments once');
+        Assert.AreEqual(1, Mapping.Version, 'Block does not increment');
         Row.Replace('Blocked', false);
         SetRow(Database::"Copy Table Mapping ori", Row, true);
         Mapping.Get(MappingId);
-        Assert.AreEqual(3, Mapping.Version, 'Unblock increments once');
+        Assert.AreEqual(1, Mapping.Version, 'Unblock does not increment');
         Mapping."Last Copy Time" := CurrentDateTime();
         Mapping.Version := 500;
         Mapping.Modify(true);
         Mapping.Get(MappingId);
         // [THEN] Caller supplied version is overwritten, maintenance does not invalidate preview.
-        Assert.AreEqual(3, Mapping.Version, 'Maintenance and direct Version ignored');
+        Assert.AreEqual(1, Mapping.Version, 'Maintenance and direct Version ignored');
         Row.Remove('Blocked');
         Row.Add('Version', 999);
         Response := SetRow(Database::"Copy Table Mapping ori", Row, false);
         AssertFailure(Response, '');
         Mapping.Get(MappingId);
-        Assert.AreEqual(3, Mapping.Version, 'Generic Version write refused');
+        Assert.AreEqual(1, Mapping.Version, 'Generic Version write refused');
         Cleanup(MappingId);
     end;
 
@@ -1163,7 +1163,8 @@ codeunit 96474 "Copy Mapping Author Tests ori"
         Card.Description.SetValue('X301-SAVE-AFTER-SUGGEST');
         Card.Close();
         Mapping.Find();
-        Assert.AreEqual(PreviousVersion + 2, Mapping.Version, 'One suggestion bump and one description edit');
+        Assert.AreEqual(PreviousVersion + 1, Mapping.Version, 'One suggestion bump; the description edit does not increment');
+        Assert.AreEqual('X301-SAVE-AFTER-SUGGEST', Mapping.Description, 'Description saved after the suggestion');
         Rule.SetRange("Mapping ID", MappingId);
         Assert.AreEqual(3, Rule.Count(), 'Only the three matching fields');
         // A target-field policy refuses the only compatible author fixture pair without a message.
