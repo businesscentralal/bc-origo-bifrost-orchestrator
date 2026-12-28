@@ -36,6 +36,7 @@ codeunit 10035552 "Playbook Msg Handler ori"
         ResponseJson: JsonObject;
         InitialRequestToken: JsonToken;
         InstanceId: Guid;
+        FailedStepNo: Integer;
         RefusalText: Text;
         NextStepText: Text;
     begin
@@ -58,15 +59,17 @@ codeunit 10035552 "Playbook Msg Handler ori"
 
         // A lock error that stops the run outside a step is answered with the instance, not raised (#425).
         Commit();
-        if Database.IsInWriteTransaction() then
-            Runner.Run(Playbook.Code, InitialRequest, FinalResponse, InstanceId)
-        else begin
+        if Database.IsInWriteTransaction() then begin
+            Runner.Run(Playbook.Code, InitialRequest, FinalResponse, InstanceId);
+            FailedStepNo := Runner.GetRunFailedStepNo();
+        end else begin
             RunScope.SetRun(Playbook.Code, InitialRequest);
             if not RunScope.Run() then begin
                 AnswerFailedRun(Argument, Playbook.Code, RunScope);
                 exit;
             end;
             InstanceId := RunScope.GetInstanceId();
+            FailedStepNo := RunScope.GetFailedStepNo();
         end;
 
         Instance.SetLoadFields(Status, "Steps Executed", "Steps Failed", "Items Processed", "Attempt No.", "Next Attempt At", "Authored Stop", "Error Text");
@@ -88,7 +91,11 @@ codeunit 10035552 "Playbook Msg Handler ori"
         if Instance."Authored Stop" then begin
             ResponseJson.Add('error', Instance."Error Text");
             ResponseJson.Add('authoredStop', true);
-        end;
+        end else
+            if (Instance.Status = Instance.Status::Failed) and (FailedStepNo <> 0) then begin
+                ResponseJson.Add('failedStepNo', FailedStepNo);
+                ResponseJson.Add('error', Instance."Error Text");
+            end;
         Argument.SetResponseJson(ResponseJson);
     end;
 
@@ -288,10 +295,10 @@ codeunit 10035552 "Playbook Msg Handler ori"
     var
         MissingPlaybookCodeErr: Label 'Request must include "playbookCode" in the data payload or as the subject.', Comment = 'is-IS=Beiðni verður að innihalda "playbookCode" í gagnahleðslunni eða sem viðfang.';
         MissingTemplateCodeErr: Label 'Request must include "recurringTemplateCode".', Comment = 'is-IS=Beiðni verður að innihalda "recurringTemplateCode".';
-        PlaybookExpectedTok: Label 'the code of a playbook', Comment = 'is-IS=kóði verkáætlunar';
-        MissingPlaybookNextStepTok: Label 'Send the playbook code in data.playbookCode or as the subject.', Comment = 'is-IS=Sendu kóða verkáætlunarinnar í data.playbookCode eða sem viðfang.';
-        PlaybookNotFoundErr: Label 'No playbook has the code %1.', Comment = '%1 = the playbook code received, is-IS=Engin verkáætlun hefur kóðann %1.';
-        PlaybookNotFoundNextStepTok: Label 'Send the code of an existing playbook.', Comment = 'is-IS=Sendu kóða verkáætlunar sem er til.';
+        PlaybookExpectedTok: Label 'the code of a playbook', Comment = 'is-IS=kóði keðju';
+        MissingPlaybookNextStepTok: Label 'Send the playbook code in data.playbookCode or as the subject.', Comment = 'is-IS=Sendu kóða keðjunnar í data.playbookCode eða sem viðfang.';
+        PlaybookNotFoundErr: Label 'No playbook has the code %1.', Comment = '%1 = the playbook code received, is-IS=Engin keðja hefur kóðann %1.';
+        PlaybookNotFoundNextStepTok: Label 'Send the code of an existing playbook.', Comment = 'is-IS=Sendu kóða keðju sem er til.';
         TemplateExpectedTok: Label 'the code of a recurring template', Comment = 'is-IS=kóði endurtekningarsniðmáts';
         MissingTemplateNextStepTok: Label 'Send the code of a recurring template in data.recurringTemplateCode.', Comment = 'is-IS=Sendu kóða endurtekningarsniðmáts í data.recurringTemplateCode.';
         TemplateNotFoundErr: Label 'No recurring template has the code %1.', Comment = '%1 = the template code received, is-IS=Ekkert endurtekningarsniðmát hefur kóðann %1.';
