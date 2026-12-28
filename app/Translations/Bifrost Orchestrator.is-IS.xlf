@@ -7479,6 +7479,12 @@
           <note from="Developer" annotates="general" priority="2">%1 = condition type, %2 = path, %3 = operator, %4 = expected value, %5 = actual value, is-IS=%1 skilyrði ekki uppfyllt: slóð "%2" %3 "%4", raunverulegt gildi %5.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit Playbook JSON Helper ori - NamedType ConditionFailedErr</note>
         </trans-unit>
+        <trans-unit id="Codeunit 2939314393 - NamedType 3373352271" size-unit="char" translate="yes" xml:space="preserve">
+          <source>(%1 more)</source>
+          <target>(%1 til viðbótar)</target>
+          <note from="Developer" annotates="general" priority="2">%1 = number of other entries in the errors array, is-IS=(%1 til viðbótar)</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Playbook JSON Helper ori - NamedType MoreProblemsTxt</note>
+        </trans-unit>
         <trans-unit id="Codeunit 2939314393 - NamedType 3539155225" size-unit="char" translate="yes" xml:space="preserve">
           <source>Step %1 failed and its response was empty or not a JSON object, so no condition could be evaluated.</source>
           <target>Skref %1 mistókst og svar þess var autt eða ekki JSON-hlutur, svo ekki var hægt að meta skilyrði.</target>
@@ -7490,6 +7496,12 @@
           <target>Skref %1 mistókst. Svarið inniheldur enga villu og öll skilyrði eru uppfyllt; skoðaðu beiðnina og svarið.</target>
           <note from="Developer" annotates="general" priority="2">%1 = step number, is-IS=Skref %1 mistókst. Svarið inniheldur enga villu og öll skilyrði eru uppfyllt; skoðaðu beiðnina og svarið.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit Playbook JSON Helper ori - NamedType NoReasonErr</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 2939314393 - NamedType 3261083187" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Step %1 failed: %2</source>
+          <target>Skref %1 mistókst: %2</target>
+          <note from="Developer" annotates="general" priority="2">%1 = step number, %2 = empty text; reserve space for the run error prefix, is-IS=Skref %1 mistókst: %2</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Playbook JSON Helper ori - NamedType RunFailurePrefixTxt</note>
         </trans-unit>
         <trans-unit id="Codeunit 2939314393 - NamedType 665073879" size-unit="char" translate="yes" xml:space="preserve">
           <source>Unresolved workspace reference %1. Inspect the source response and correct the path before running the step. No message was sent.</source>

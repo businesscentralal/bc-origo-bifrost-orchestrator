@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased — #534 (first problem in failed playbook steps)
+- Step and run errors include the first readable problem from an `errors` array and a localized count of the other entries. This also covers a Success answer whose Success condition fails an Action; successful steps and Checks that answer no keep their behavior.
+- Long problem text leaves room for the headline, count and run prefix. Missing, empty and malformed lists keep the previous text. No new object IDs; tests extend codeunit 96430 `Check Step Error Tests`.
+
 ## Unreleased — #502 (test: event preview and locks on Job Queue Entry)
 - Codeunit 96414 `Enqueue Playbook Tests` reads its own job queue entries without waiting for locks that other sessions hold. Test code only: no change to the product, no new objects.
 
