@@ -5,6 +5,10 @@
 - A playbook administrator without the new set no longer sees the content of runs that others or the job queue started.
 - `Orchestrator.Playbook.GetRun` has a new optional include value `stepLog` (`stepNo`, `skip`, `take`) for the starter.
 - New objects: table 10035108 `Playbook Log Read Right ori`, permission set 10035108 `BIFROST PlaybLog ori`, codeunit 10035124 `Playbook Log Access ori`.
+## Unreleased — #535 (the confirmation is visible when the run card opens)
+- On **Playbook Execution Detail** (page 10035549) the **Confirmation** section comes directly after **General**, so the title, the text and the expiry time of a waiting run are visible when the card opens.
+- **Confirmation Answer** is shown only when the run has been answered. While a later confirmation waits, the earlier answer is shown below it.
+- No new objects and no new texts. Tests `AC535_*` in 96407.
 
 ## Unreleased — #528 (is-IS: one word for a playbook)
 
