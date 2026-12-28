@@ -184,7 +184,7 @@ codeunit 96467 "Overview Navigation Tests ori"
     local procedure RetirementHeading(): Text
     begin
         if GlobalLanguage() = 1039 then
-            exit('### Taka verkflæði úr notkun');
+            exit('### Taka keðju úr notkun');
         exit('### Retiring a playbook');
     end;
 

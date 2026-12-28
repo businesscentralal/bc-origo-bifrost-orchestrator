@@ -2,11 +2,19 @@
 
 ## Unreleased — #546 (expiry time of a confirmation)
 - The text for an expired confirmation now shows the time as `YYYY-MM-DD HH:mm UTC`, for example `2026-04-03 08:32 UTC`, in English and Icelandic: in the answer of `Orchestrator.Playbook.Resume`, in the error stored on the run and in `error` of `Orchestrator.Playbook.GetRun`. It was written in the regional format of the service session, without a time zone. The field `expiresAt` is unchanged. No new objects.
+## Unreleased — #528 (is-IS: one word for a playbook)
+
+- is-IS: a playbook is now always "keðja". The RecordNotFound and MissingParameter refusals of Orchestrator.Playbook.Run, .Enqueue, .Schedule, .Verify and Orchestrator.Workspace.Preview, the related help and contract texts, the two copy mapping parameter tooltips and the help heading on retiring a playbook no longer say "verkáætlun", "leikbók" or "verkflæði". No English text, error code, parameter or logic changed.
 ## Unreleased — #526 (a playbook code that is too long)
 - `Orchestrator.Playbook.Run`, `.Enqueue`, `.Schedule` and `.Verify` refuse a `playbookCode` (or subject) longer than 20 characters with `RecordNotFound` and the full value sent. The code was cut to 20 characters before, so another playbook could run. `ignoreWarnings` does not change this. The target chapter of the help of the four types says so.
 - `Orchestrator.Playbook.Schedule` refuses a `recurringTemplateCode` longer than 20 characters in the same way.
 - The length is that of the value as sent, so spaces at the end count. A stored playbook step that calls `Orchestrator.Playbook.Run` with a code that is too long now fails instead of running the shortened code.
 - No new objects and no new texts. Tests `AC526_*` in 96447.
+## Unreleased — #501 (reason of a failed atomic copy in a playbook)
+- The step error of an atomic Copy Table step in a Commit After Step group names the mapping code and the target table and field, and the source field or column, by caption with the number. It says that the reason from Business Central is left out because it can contain row values, and how to see it. The write pass uses the translated issue name, as the trial pass does.
+- `Orchestrator.Playbook.Run` adds `failedStepNo` and `error` when `playbookStatus` is Failed (not for a **Stop with error** step, whose answer is unchanged). `Orchestrator.CopyMapping.Run` outside a playbook is unchanged. No new objects or message types.
+- When a commit group fails, the run error (instance and `Playbook.Run`) names the member that failed, not an earlier member that was rolled back. This also holds when an earlier failed group is excluded from the run status, and when the run is continued after a wait or a confirmation. `_run.firstFailedStepNo` is unchanged.
+- is-IS: villutexti skrefsins.
 
 ## Unreleased — #502 (test: event preview and locks on Job Queue Entry)
 - Codeunit 96414 `Enqueue Playbook Tests` reads its own job queue entries without waiting for locks that other sessions hold. Test code only: no change to the product, no new objects.
