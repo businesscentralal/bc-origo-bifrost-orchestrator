@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased — #553 (Orchestrator.Email.Send says when the email was not sent)
+- `Orchestrator.Email.Send` answers with an error when Business Central could not send the email: code `BusinessCentralError`, the reason from the Email Outbox, and the next step. It answered `Success` before. The draft stays in the Email Outbox and the same `outboxSystemId` can be sent again.
+- **Playbooks:** a step with this type now fails when the send fails, and the run follows the failure setting of the step. Such a run was Completed before.
+- **Sending account:** the email goes out from the account the draft was saved for. It went out from the account of the default scenario before, so drafts for another `emailScenario` now have another sender. A draft without an account is still sent from the default account.
+- When Business Central queues the email (rate or concurrency limit), the answer is `Success` with the new fields `sendStatus` = `Queued` and `message`. Business Central sends it later by itself: do not send it again. Other successful answers are unchanged.
+- No new objects. Tests `AC553_*` in 96486.
+
 ## Unreleased — #533 (who can read the stored content of a playbook run)
 - The request, answer, iterated element and workspace snapshot of each step, and the start request of the run, are read by the user who started the run and, for every run, by users with the new permission set `BIFROST PlaybLog ori`. This covers **Selected Step**, the three downloads, `Data.Records.Get` and the other record tools. It applies to runs logged earlier too.
 - A playbook administrator without the new set no longer sees the content of runs that others or the job queue started.
