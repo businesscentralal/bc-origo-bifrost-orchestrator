@@ -62,6 +62,47 @@ codeunit 96481 "Sales Order Conf Pdf Tests ori"
     end;
 
     [Test]
+    procedure UnknownOrderNamesTheDocumentInBothLanguages()
+    var
+        MissingId: Guid;
+    begin
+        // [SCENARIO #508] The refusal names the document in the language of the call, by number and by SystemId
+        MissingId := CreateGuid();
+        AssertNotFoundText('orderNo', 'NOSUCH508', 1033, 'Sales order "NOSUCH508" was not found (from orderNo).');
+        AssertNotFoundText('orderNo', 'NOSUCH508', 1039, 'Sölupöntun "NOSUCH508" fannst ekki (úr orderNo).');
+        AssertNotFoundText('orderId', Format(MissingId, 0, 4), 1033, 'Sales order "' + Format(MissingId, 0, 4) + '" was not found (from orderId).');
+        AssertNotFoundText('orderId', Format(MissingId, 0, 4), 1039, 'Sölupöntun "' + Format(MissingId, 0, 4) + '" fannst ekki (úr orderId).');
+    end;
+
+    local procedure AssertNotFoundText(ParameterName: Text; Value: Text; LanguageId: Integer; ExpectedError: Text)
+    var
+        TempArgument: Record "Message Argument ori" temporary;
+        RequestJson: JsonObject;
+        ResponseJson: JsonObject;
+        Token: JsonToken;
+    begin
+        TempArgument.ID := CreateGuid();
+        TempArgument.Insert();
+        RequestJson.Add(ParameterName, Value);
+        TempArgument.SetRequestJson(RequestJson);
+        TempArgument.Modify();
+        Dispatch.ExecuteInLanguage("Message Type ori"::"Sales.OrderConfirmation.Pdf", TempArgument, LanguageId);
+
+        ResponseJson := TempArgument.GetResponseJson();
+        ResponseJson.Get('error', Token);
+        Assert.AreEqual(ExpectedError, Token.AsValue().AsText(), 'Error text');
+        ResponseJson.Get('code', Token);
+        Assert.AreEqual('RecordNotFound', Token.AsValue().AsText(), 'Error code');
+        ResponseJson.Get('parameter', Token);
+        Assert.AreEqual(ParameterName, Token.AsValue().AsText(), 'parameter');
+        ResponseJson.Get('received', Token);
+        Assert.AreEqual(Value, Token.AsValue().AsText(), 'received');
+        ResponseJson.Get('nextStep', Token);
+        Assert.IsTrue(Token.AsValue().AsText().Contains('Data.Records.Get'), 'nextStep is kept');
+        Assert.IsTrue(ResponseJson.Contains('expected'), 'expected is kept');
+    end;
+
+    [Test]
     procedure UnknownOrderIsRecordNotFound()
     var
         TempArgument: Record "Message Argument ori" temporary;

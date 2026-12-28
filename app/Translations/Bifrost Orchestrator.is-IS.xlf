@@ -5505,6 +5505,18 @@
           <note from="Developer" annotates="general" priority="2">is-IS=Biddu kerfisstjóra um heimildasamstæðu sem les töfluna.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit Doc Send Process ori - Method HasTableReadPermission - NamedType ReadPermissionNextStepTxt</note>
         </trans-unit>
+        <trans-unit id="Codeunit 2620533973 - Method 1516210018 - NamedType 1093161022" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Sales quote</source>
+          <target>Sölutilboð</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Sölutilboð</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Doc Send Process ori - Method SalesCaption - NamedType SalesQuoteTok</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 2620533973 - Method 1516210018 - NamedType 2907645194" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Sales order</source>
+          <target>Sölupöntun</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Sölupöntun</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Doc Send Process ori - Method SalesCaption - NamedType SalesOrderTok</note>
+        </trans-unit>
         <trans-unit id="Codeunit 2620533973 - Method 223801855 - NamedType 3351274" size-unit="char" translate="yes" xml:space="preserve">
           <source>%1 %2 was not found.</source>
           <target>%1 %2 fannst ekki.</target>
@@ -5540,6 +5552,12 @@
           <target>númer skjals eða SystemId</target>
           <note from="Developer" annotates="general" priority="2">is-IS=númer skjals eða SystemId</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit Doc Send Process ori - Method TryFindDocument - NamedType MissingExpectedTok</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 2620533973 - Method 223801855 - NamedType 878558031" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Purchase order</source>
+          <target>Innkaupapöntun</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Innkaupapöntun</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Doc Send Process ori - Method TryFindDocument - NamedType PurchaseOrderTok</note>
         </trans-unit>
         <trans-unit id="Codeunit 2620533973 - Method 102045151 - NamedType 1726334730" size-unit="char" translate="yes" xml:space="preserve">
           <source>documentId is not a GUID.</source>
@@ -9135,6 +9153,24 @@
           <note from="Developer" annotates="general" priority="2">is-IS=Skilgreindu skýrslu fyrir innkaupapöntun í Skýrsluval - Innkaup, notkun Pöntun.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit Purch Order Pdf Msg ori - NamedType NoReportNextStepTxt</note>
         </trans-unit>
+        <trans-unit id="Codeunit 3878585223 - NamedType 2736067119" size-unit="char" translate="yes" xml:space="preserve">
+          <source>the number of a record that exists in table %1</source>
+          <target>númer færslu sem er til í töflunni %1</target>
+          <note from="Developer" annotates="general" priority="2">%1 = table caption, is-IS=númer færslu sem er til í töflunni %1</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Purch Order Pdf Msg ori - NamedType NumberExpectedTxt</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 3878585223 - NamedType 1207578018" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Check the number with Data.Records.Get on table %1.</source>
+          <target>Athugaðu númerið með Data.Records.Get á töflunni %1.</target>
+          <note from="Developer" annotates="general" priority="2">%1 = table name, is-IS=Athugaðu númerið með Data.Records.Get á töflunni %1.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Purch Order Pdf Msg ori - NamedType NumberNextStepTxt</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 3878585223 - NamedType 1531178868" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Purchase order "%1" was not found (from %2).</source>
+          <target>Innkaupapöntun "%1" fannst ekki (úr %2).</target>
+          <note from="Developer" annotates="general" priority="2">%1 = value, %2 = key, is-IS=Innkaupapöntun "%1" fannst ekki (úr %2).</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Purch Order Pdf Msg ori - NamedType OrderNotFoundErr</note>
+        </trans-unit>
         <trans-unit id="Codeunit 3878585223 - NamedType 1213084520" size-unit="char" translate="yes" xml:space="preserve">
           <source>A report for Report Selections usage P.Order that produces a PDF</source>
           <target>Skýrsla fyrir notkunina P.Order í skýrsluvali sem skilar PDF-skjali</target>
@@ -9158,6 +9194,18 @@
           <target>Auðkenni sömu pöntunar og %1</target>
           <note from="Developer" annotates="general" priority="2">%1 = the first identifier value, is-IS=Auðkenni sömu pöntunar og %1</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit Purch Order Pdf Msg ori - NamedType SameOrderTxt</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 3878585223 - NamedType 2145385194" size-unit="char" translate="yes" xml:space="preserve">
+          <source>the SystemId of a record that exists in table %1</source>
+          <target>SystemId færslu sem er til í töflunni %1</target>
+          <note from="Developer" annotates="general" priority="2">%1 = table caption, is-IS=SystemId færslu sem er til í töflunni %1</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Purch Order Pdf Msg ori - NamedType SystemIdExpectedTxt</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 3878585223 - NamedType 4250577463" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Check the SystemId with Data.Records.Get on table %1.</source>
+          <target>Athugaðu SystemId með Data.Records.Get á töflunni %1.</target>
+          <note from="Developer" annotates="general" priority="2">%1 = table name, is-IS=Athugaðu SystemId með Data.Records.Get á töflunni %1.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Purch Order Pdf Msg ori - NamedType SystemIdNextStepTxt</note>
         </trans-unit>
         <trans-unit id="Codeunit 3878585223 - Method 4077369804 - NamedType 3569966352" size-unit="char" translate="yes" xml:space="preserve">
           <source>Prints a purchase order as a PDF document and writes an interaction log entry when an interaction template is set up. The standard report does not store a Purchase Header Archive version on this call.</source>
@@ -10113,6 +10161,24 @@
           <note from="Developer" annotates="general" priority="2">is-IS=Skilgreindu skýrslu fyrir pöntunarstaðfestingu í Skýrsluval - Sala, notkun Pöntun.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit Sales Order Conf Pdf Msg ori - NamedType NoReportNextStepTxt</note>
         </trans-unit>
+        <trans-unit id="Codeunit 208451927 - NamedType 2736067119" size-unit="char" translate="yes" xml:space="preserve">
+          <source>the number of a record that exists in table %1</source>
+          <target>númer færslu sem er til í töflunni %1</target>
+          <note from="Developer" annotates="general" priority="2">%1 = table caption, is-IS=númer færslu sem er til í töflunni %1</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Sales Order Conf Pdf Msg ori - NamedType NumberExpectedTxt</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 208451927 - NamedType 1207578018" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Check the number with Data.Records.Get on table %1.</source>
+          <target>Athugaðu númerið með Data.Records.Get á töflunni %1.</target>
+          <note from="Developer" annotates="general" priority="2">%1 = table name, is-IS=Athugaðu númerið með Data.Records.Get á töflunni %1.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Sales Order Conf Pdf Msg ori - NamedType NumberNextStepTxt</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 208451927 - NamedType 1531178868" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Sales order "%1" was not found (from %2).</source>
+          <target>Sölupöntun "%1" fannst ekki (úr %2).</target>
+          <note from="Developer" annotates="general" priority="2">%1 = value, %2 = key, is-IS=Sölupöntun "%1" fannst ekki (úr %2).</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Sales Order Conf Pdf Msg ori - NamedType OrderNotFoundErr</note>
+        </trans-unit>
         <trans-unit id="Codeunit 208451927 - NamedType 1213084520" size-unit="char" translate="yes" xml:space="preserve">
           <source>A report for Report Selections usage S.Order that produces a PDF</source>
           <target>Skýrsla fyrir notkunina S.Order í skýrsluvali sem skilar PDF-skjali</target>
@@ -10136,6 +10202,18 @@
           <target>Auðkenni sömu pöntunar og %1</target>
           <note from="Developer" annotates="general" priority="2">%1 = first order identifier, is-IS=Auðkenni sömu pöntunar og %1</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit Sales Order Conf Pdf Msg ori - NamedType SameOrderTxt</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 208451927 - NamedType 2145385194" size-unit="char" translate="yes" xml:space="preserve">
+          <source>the SystemId of a record that exists in table %1</source>
+          <target>SystemId færslu sem er til í töflunni %1</target>
+          <note from="Developer" annotates="general" priority="2">%1 = table caption, is-IS=SystemId færslu sem er til í töflunni %1</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Sales Order Conf Pdf Msg ori - NamedType SystemIdExpectedTxt</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 208451927 - NamedType 4250577463" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Check the SystemId with Data.Records.Get on table %1.</source>
+          <target>Athugaðu SystemId með Data.Records.Get á töflunni %1.</target>
+          <note from="Developer" annotates="general" priority="2">%1 = table name, is-IS=Athugaðu SystemId með Data.Records.Get á töflunni %1.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Sales Order Conf Pdf Msg ori - NamedType SystemIdNextStepTxt</note>
         </trans-unit>
         <trans-unit id="Codeunit 208451927 - Method 4077369804 - NamedType 3569966352" size-unit="char" translate="yes" xml:space="preserve">
           <source>Prints a sales order confirmation as a PDF document. When Archive Orders is on, the standard report stores a Sales Header Archive version that cannot be removed over MCP.</source>
