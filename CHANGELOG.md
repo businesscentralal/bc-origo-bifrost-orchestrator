@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased — #495 (Status.Get permission tests run alone)
+- The five tests of codeunit 96451 `Status Get Perm Tests ori` pass when the codeunit runs alone in a new session. They prepare and remove their data with full rights; the rights active while `Orchestrator.Status.Get` runs are unchanged.
+- Permission set 96401 `Status Seed ori` is removed and the ID is free. Test code only: no change to the product, no new objects.
+
 ## Unreleased — #502 (test: event preview and locks on Job Queue Entry)
 - Codeunit 96414 `Enqueue Playbook Tests` reads its own job queue entries without waiting for locks that other sessions hold. Test code only: no change to the product, no new objects.
 
