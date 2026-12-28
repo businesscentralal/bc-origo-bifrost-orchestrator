@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased — #553 (Orchestrator.Email.Send says when the email was not sent)
+- `Orchestrator.Email.Send` answers with an error when Business Central could not send the email: code `BusinessCentralError`, the reason from the Email Outbox, and the next step. It answered `Success` before. The draft stays in the Email Outbox and the same `outboxSystemId` can be sent again.
+- **Playbooks:** a step with this type now fails when the send fails, and the run follows the failure setting of the step. Such a run was Completed before.
+- **Sending account:** the email goes out from the account the draft was saved for. It went out from the account of the default scenario before, so drafts for another `emailScenario` now have another sender. A draft without an account is still sent from the default account.
+- When Business Central queues the email (rate or concurrency limit), the answer is `Success` with the new fields `sendStatus` = `Queued` and `message`. Business Central sends it later by itself: do not send it again. Other successful answers are unchanged.
+- No new objects. Tests `AC553_*` in 96486.
 ## Unreleased — #537 (rights to read the event setup)
 - `Orchestrator.EventSetup.Get` refuses with `PermissionDenied` when the answer includes a Document Sent line and the caller cannot read `Playbook Event Doc ori`. Without `data.code` the whole list is refused. The caller got Business Central's own permission error before. Every other line can be read by every user, as before.
 - The errors of `Orchestrator.EventSetup.Get` name the event Document Sent. `Orchestrator.Event.Preview` no longer lists a refusal for reading the event setup, which could not happen; its refusal for the tables of the event is unchanged.
