@@ -8211,6 +8211,12 @@
           <note from="Developer" annotates="general" priority="2">%1 = step number, is-IS=Hreinsaðu skilaboðagerðina á skrefi %1: veldu gerð skrefs Umbreyting aftur, það hreinsar hana (á síðunni velurðu Skilaboð og svo Umbreyting; í Data.Records.Set sendirðu StepKind Transform), og sannreyndu keðjuna aftur.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit Playbook Transform Verify ori - NamedType ClearMessageTypeTxt</note>
         </trans-unit>
+        <trans-unit id="Codeunit 3549054438 - NamedType 928682757" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Transform target %1: %2 cannot be used here. @collect:N needs an earlier step with an Iterate Array Path and a position that takes a list.</source>
+          <target>Markslóð umbreytingar %1: ekki er hægt að nota %2 hér. @collect:N þarf fyrra skref sem hefur „Slóð fylkis til ítrunar“ og stað sem tekur við lista.</target>
+          <note from="Developer" annotates="general" priority="2">%1 = target path, %2 = reference, is-IS=Markslóð umbreytingar %1: ekki er hægt að nota %2 hér. @collect:N þarf fyrra skref sem hefur „Slóð fylkis til ítrunar“ og stað sem tekur við lista.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Playbook Transform Verify ori - NamedType CollectErr</note>
+        </trans-unit>
         <trans-unit id="Codeunit 3549054438 - NamedType 3847712132" size-unit="char" translate="yes" xml:space="preserve">
           <source>Transform target %1: the Round direction in Argument 2 must be empty, =, &gt; or &lt;.</source>
           <target>Markslóð umbreytingar %1: stefna námundunar í viðfangi 2 verður að vera auð, =, &gt; eða &lt;.</target>

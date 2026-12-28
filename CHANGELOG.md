@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased — #549 (@collect:N directly in a Transform mapping)
+
+- A Transform mapping now reads `@collect:N` directly, as a request template does: Source Path of Copy, Count, Sum, Filter Text, Join Lists and Default, Argument 1 of Join Lists, Lookup and Default, and Argument 2 of Join Lists. Verify accepted the Source Path before, but the run failed with "the value is missing".
+- `Orchestrator.Playbook.Verify` now reports `TransformSourceUnknown` for `@collect:N` in any other position, when N is not a number, and when step N has no Iterate Array Path.
+- The help for Transform steps says how to pass all iterations of a forEach step. No new objects.
+
 ## Unreleased — #528 (is-IS: one word for a playbook)
 
 - is-IS: a playbook is now always "keðja". The RecordNotFound and MissingParameter refusals of Orchestrator.Playbook.Run, .Enqueue, .Schedule, .Verify and Orchestrator.Workspace.Preview, the related help and contract texts, the two copy mapping parameter tooltips and the help heading on retiring a playbook no longer say "verkáætlun", "leikbók" or "verkflæði". No English text, error code, parameter or logic changed.
