@@ -881,7 +881,110 @@ codeunit 96469 "Transform Verify Tests ori"
         Assert.IsTrue(Overview.Contains('| looksRight | invoiceNo | Regex Is Match | `^SR-\d{5}$` |'), 'Is match');
         Assert.IsTrue(Overview.Contains('**Use the simple operations first.**'), 'Advice');
         Assert.IsTrue(Overview.Contains('1,000 milliseconds'), 'Time limit');
-        Assert.IsTrue(Overview.Contains('Regex Extract, Regex Is Match, Format Number'), 'List of operations');
+        Assert.IsTrue(Overview.Contains('Regex Extract, Regex Is Match, Regex Extract All, Format Number'), 'List of operations');
+    end;
+
+    [Test]
+    procedure Scenario_557_AC5_VerifyFindsEachError()
+    begin
+        AssertExtractAllFindings('', '', '', 'TransformArgumentMissing');
+        AssertExtractAllFindings('(x', '', '', 'TransformPatternInvalid');
+        AssertExtractAllFindings('@_initial.p', '', '', 'TransformPatternInvalid');
+        AssertExtractAllFindings('(x)', '2', '', 'TransformArgumentInvalid');
+        AssertExtractAllFindings('(x)', '1,,1', '', 'TransformArgumentInvalid');
+        AssertExtractAllFindings('(x)', '@1', '', 'TransformArgumentInvalid');
+        AssertExtractAllFindings('x', '', 'keepduplicates', 'TransformArgumentInvalid');
+        AssertExtractAllFindings('(x)', ' 1 , 0 ', 'KeepDuplicates', '');
+        AssertExtractAllFindings('x', '', '', '');
+    end;
+
+    [Test]
+    procedure Scenario_557_AC5_VerifyKnowsTheList()
+    var
+        Step: Record "Playbook Step ori";
+    begin
+        NewStep(Step);
+        AddOperands(Step, 10000, 'plates', 'a', "Transform Operation ori"::"Regex Extract All", 'x', '');
+        AddOperands(Step, 20000, 'n', '@_row.plates', "Transform Operation ori"::Count, '', '');
+        AddOperands(Step, 30000, 'f', '@_row.plates', "Transform Operation ori"::"Filter Text", 'value', '');
+        AddOperands(Step, 40000, 'j', '@_row.plates', "Transform Operation ori"::"Join Lists", '@_row.plates', '');
+        AddOperands(Step, 50000, 'first', '@_row.plates[0].value', "Transform Operation ori"::Copy, '', '');
+        AddOperands(Step, 60000, 'l', 'a', "Transform Operation ori"::Lookup, '@_row.plates', 'value');
+        SetArgument3(Step, 60000, 'value');
+        AssertStepFindings(Step, '');
+    end;
+
+    [Test]
+    procedure Scenario_557_OtherOperationsStillIgnoreArgument3()
+    var
+        Step: Record "Playbook Step ori";
+    begin
+        NewStep(Step);
+        AddOperands(Step, 10000, 'r', 'a', "Transform Operation ori"::"Regex Extract", 'x', '');
+        SetArgument3(Step, 10000, 'anything');
+        AssertStepFindings(Step, '');
+    end;
+
+    [Test]
+    procedure Scenario_557_FindingsAreLocalized()
+    begin
+        if GlobalLanguage() = 1039 then
+            AssertOperands("Transform Operation ori"::"Regex Extract All", 'a', '(x)', '1,', 'TransformArgumentInvalid', 'Markslóð umbreytingar r: viðfang 2 hefur tóman hóp.')
+        else
+            AssertOperands("Transform Operation ori"::"Regex Extract All", 'a', '(x)', '1,', 'TransformArgumentInvalid', 'Transform target r: Argument 2 has an empty group.');
+    end;
+
+    [Test]
+    procedure Scenario_557_PageValidatesTheArguments()
+    var
+        Transforms: TestPage "Playbook Transforms ori";
+    begin
+        Transforms.OpenNew();
+        Transforms.Operation.SetValue("Transform Operation ori"::"Regex Extract All");
+        asserterror Transforms."Argument 1".SetValue('(x');
+        Assert.ExpectedErrorCode('TestValidation');
+        Transforms."Argument 1".SetValue('(a)(b)');
+        asserterror Transforms."Argument 2".SetValue('1,3');
+        Assert.ExpectedErrorCode('TestValidation');
+        Transforms."Argument 2".SetValue('1, 2');
+        asserterror Transforms."Argument 3".SetValue('Keep');
+        Assert.ExpectedErrorCode('TestValidation');
+        Transforms."Argument 3".SetValue('KeepDuplicates');
+        Assert.AreEqual('KeepDuplicates', Transforms."Argument 3".Value(), 'The option is kept');
+    end;
+
+    [Test]
+    procedure Scenario_557_AC6_HelpHoldsTheExample()
+    var
+        Help: Codeunit "Help ori";
+        Overview: Text;
+    begin
+        Overview := Help.GetOverview();
+        Assert.IsTrue(Overview.Contains('| plates | text | Regex Extract All | `\b([A-Z]{2})[ -]?([A-Z0-9])[ -]?([0-9]{2})\b` | 1,2,3 |'), 'Example');
+        Assert.IsTrue(Overview.Contains('KeepDuplicates'), 'Argument 3');
+        Assert.IsTrue(Overview.Contains('At most 10,000 values'), 'Limit');
+        Assert.IsTrue(Overview.Contains('a repeating step runs no iteration and does not fail; Count gives 0'), 'Empty list');
+        Assert.IsTrue(Overview.Contains('Put a condition on Count before a Filter Text.'), 'Advice');
+        Assert.IsTrue(Overview.Contains('Regex Is Match, Regex Extract All, Format Number'), 'List of operations');
+    end;
+
+    local procedure AssertExtractAllFindings(Pattern: Text[250]; Groups: Text[250]; Option: Text[250]; Expected: Text)
+    var
+        Step: Record "Playbook Step ori";
+    begin
+        NewStep(Step);
+        AddOperands(Step, 10000, 'r', 'a', "Transform Operation ori"::"Regex Extract All", Pattern, Groups);
+        SetArgument3(Step, 10000, Option);
+        AssertStepFindings(Step, Expected);
+    end;
+
+    local procedure SetArgument3(Step: Record "Playbook Step ori"; LineNo: Integer; Argument3: Text[250])
+    var
+        Mapping: Record "Playbook Transform ori";
+    begin
+        Mapping.Get(Step."Playbook Code", Step."Step No.", LineNo);
+        Mapping."Argument 3" := Argument3;
+        Mapping.Modify(true);
     end;
 
     local procedure RunVerify(PlaybookCode: Code[20]) Answer: JsonObject

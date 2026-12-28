@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased — #557 (Regex Extract All)
+- New Transform operation **Regex Extract All** (enum value 32 of `Transform Operation ori`): every match of a pattern, or the joined groups in Argument 2, as a list of objects with the property `value`. Argument 3 `KeepDuplicates` keeps repeated values. At most 10,000 values.
+- No new objects. Existing operations are unchanged. Tests `Scenario_557_*` in 96468 and 96469.
+
 ## Unreleased — #533 (who can read the stored content of a playbook run)
 - The request, answer, iterated element and workspace snapshot of each step, and the start request of the run, are read by the user who started the run and, for every run, by users with the new permission set `BIFROST PlaybLog ori`. This covers **Selected Step**, the three downloads, `Data.Records.Get` and the other record tools. It applies to runs logged earlier too.
 - A playbook administrator without the new set no longer sees the content of runs that others or the job queue started.

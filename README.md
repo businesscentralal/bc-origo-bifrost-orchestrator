@@ -838,10 +838,11 @@ direction. **Min**, **Max** and **Absolute** compare numbers and drop the sign. 
 counts calendar days. For a percentage, multiply by 100 first and divide last.
 
 **Trim**, **Upper Case**, **Lower Case** and **Substring** (Argument 1 = start from 1, Argument 2 = optional
-length) change and cut text, independent of the user's language. **Regex Replace**, **Regex Extract** and
-**Regex Is Match** use the .NET regular expression in Argument 1. The pattern is always a constant, never an
+length) change and cut text, independent of the user's language. **Regex Replace**, **Regex Extract**,
+**Regex Is Match** and **Regex Extract All** use the .NET regular expression in Argument 1. The pattern is always a constant, never an
 `@` reference, and one matching operation is stopped after 1,000 milliseconds. Regex Extract refuses a row
-without a match, unless a later **Default** reads its target. See
+without a match, unless a later **Default** reads its target. **Regex Extract All** gives every match, or the
+joined groups in Argument 2, as a list of objects with the property `value`; no match gives an empty list. See
 [docs/transform-465-text-patterns.md](docs/transform-465-text-patterns.md).
 
 **Format Number** and **Format Date** write a number or a date as text. Argument 1 is a .NET format

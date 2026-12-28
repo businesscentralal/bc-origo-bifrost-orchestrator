@@ -2824,9 +2824,9 @@
           <note from="Xliff Generator" annotates="general" priority="3">Table Playbook Transform ori - Property Caption</note>
         </trans-unit>
         <trans-unit id="Table 580399095 - Field 3716523614 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
-          <source>Specifies the constant, the text to replace, the second value, the precision, the property to add up or filter on, the fallback, the second list, the list to look in, the format, the paths that are always lists (Parse XML, separated by commas), the outer element (Write XML), the date formula (Calculate Date, such as -7D or CM+10D), the second date (Days Between), the start position (Substring) or the regular expression (Regex operations, never an @ reference), depending on the operation. The format is a .NET format string, such as 0.00 or dd.MM.yyyy. It is not a Business Central format such as &lt;Day,2&gt;.&lt;Month,2&gt;.&lt;Year4&gt;.</source>
-          <target>Tilgreinir fastann, textann sem skipta á út, seinna gildið, nákvæmnina, eigindið sem leggja á saman eða afmarka á, varagildið, seinni listann, listann sem fletta á upp í, sniðið, slóðirnar sem eru alltaf listar (Þátta XML, aðskildar með kommum), ystu eininguna (Rita XML), dagsetningarregluna (Reikna dagsetningu, til dæmis -7D eða CM+10D), seinni dagsetninguna (Dagar á milli), upphafsstöðuna (Hlutstrengur) eða reglulegu segðina (aðgerðir með reglulegri segð, aldrei @-tilvísun), eftir aðgerð. Sniðið er .NET-sniðstrengur, til dæmis 0.00 eða dd.MM.yyyy. Það er ekki Business Central-snið á borð við &lt;Day,2&gt;.&lt;Month,2&gt;.&lt;Year4&gt;.</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=Tilgreinir fastann, textann sem skipta á út, seinna gildið, nákvæmnina, eigindið sem leggja á saman eða afmarka á, varagildið, seinni listann, listann sem fletta á upp í, sniðið, slóðirnar sem eru alltaf listar (Þátta XML, aðskildar með kommum), ystu eininguna (Rita XML), dagsetningarregluna (Reikna dagsetningu, til dæmis -7D eða CM+10D), seinni dagsetninguna (Dagar á milli), upphafsstöðuna (Hlutstrengur) eða reglulegu segðina (aðgerðir með reglulegri segð, aldrei @-tilvísun), eftir aðgerð. Sniðið er .NET-sniðstrengur, til dæmis 0.00 eða dd.MM.yyyy. Það er ekki Business Central-snið á borð við &lt;Day,2&gt;.&lt;Month,2&gt;.&lt;Year4&gt;.</note>
+          <source>Specifies the constant, the text to replace, the second value, the precision, the property to add up or filter on, the fallback, the second list, the list to look in, the format, the paths that are always lists (Parse XML, separated by commas), the outer element (Write XML), the date formula (Calculate Date, such as -7D or CM+10D), the second date (Days Between), the start position (Substring) or the regular expression (Regex operations, Regex Extract All included, never an @ reference), depending on the operation. The format is a .NET format string, such as 0.00 or dd.MM.yyyy. It is not a Business Central format such as &lt;Day,2&gt;.&lt;Month,2&gt;.&lt;Year4&gt;.</source>
+          <target>Tilgreinir fastann, textann sem skipta á út, seinna gildið, nákvæmnina, eigindið sem leggja á saman eða afmarka á, varagildið, seinni listann, listann sem fletta á upp í, sniðið, slóðirnar sem eru alltaf listar (Þátta XML, aðskildar með kommum), ystu eininguna (Rita XML), dagsetningarregluna (Reikna dagsetningu, til dæmis -7D eða CM+10D), seinni dagsetninguna (Dagar á milli), upphafsstöðuna (Hlutstrengur) eða reglulegu segðina (aðgerðir með reglulegri segð, þar með talin Sækja allt með reglulegri segð, aldrei @-tilvísun), eftir aðgerð. Sniðið er .NET-sniðstrengur, til dæmis 0.00 eða dd.MM.yyyy. Það er ekki Business Central-snið á borð við &lt;Day,2&gt;.&lt;Month,2&gt;.&lt;Year4&gt;.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Tilgreinir fastann, textann sem skipta á út, seinna gildið, nákvæmnina, eigindið sem leggja á saman eða afmarka á, varagildið, seinni listann, listann sem fletta á upp í, sniðið, slóðirnar sem eru alltaf listar (Þátta XML, aðskildar með kommum), ystu eininguna (Rita XML), dagsetningarregluna (Reikna dagsetningu, til dæmis -7D eða CM+10D), seinni dagsetninguna (Dagar á milli), upphafsstöðuna (Hlutstrengur) eða reglulegu segðina (aðgerðir með reglulegri segð, þar með talin Sækja allt með reglulegri segð, aldrei @-tilvísun), eftir aðgerð. Sniðið er .NET-sniðstrengur, til dæmis 0.00 eða dd.MM.yyyy. Það er ekki Business Central-snið á borð við &lt;Day,2&gt;.&lt;Month,2&gt;.&lt;Year4&gt;.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Table Playbook Transform ori - Field Argument 1 - Property ToolTip</note>
         </trans-unit>
         <trans-unit id="Table 580399095 - Field 3716523614 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
@@ -2836,9 +2836,9 @@
           <note from="Xliff Generator" annotates="general" priority="3">Table Playbook Transform ori - Field Argument 1 - Property Caption</note>
         </trans-unit>
         <trans-unit id="Table 580399095 - Field 1803433763 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
-          <source>Specifies the replacement text, the rounding direction of Round (=, &gt; or &lt;), the precision of Divide (such as 0.00001), a third list, the property that Lookup matches, the culture, RemovePrefixes (Parse XML), the length (Substring, empty means the rest of the text) or the number or name of the group (Regex Extract, empty means the whole match), depending on the operation. The culture is a .NET culture name, such as is-IS, or an @ reference to a culture name or a language code. Empty means neutral text.</source>
-          <target>Tilgreinir nýja textann, stefnu námundunar í Námunda (=, &gt; eða &lt;), nákvæmni deilingar (til dæmis 0.00001), þriðja listann, eigindið sem uppfletting ber saman, menningarheitið, RemovePrefixes (Þátta XML), lengdina (Hlutstrengur, autt merkir það sem eftir er af textanum) eða númer eða heiti hópsins (Sækja með reglulegri segð, autt merkir alla samsvörunina), eftir aðgerð. Menningarheitið er .NET-menningarheiti, til dæmis is-IS, eða @-tilvísun í menningarheiti eða tungumálakóða. Autt gefur hlutlausan texta.</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=Tilgreinir nýja textann, stefnu námundunar í Námunda (=, &gt; eða &lt;), nákvæmni deilingar (til dæmis 0.00001), þriðja listann, eigindið sem uppfletting ber saman, menningarheitið, RemovePrefixes (Þátta XML), lengdina (Hlutstrengur, autt merkir það sem eftir er af textanum) eða númer eða heiti hópsins (Sækja með reglulegri segð, autt merkir alla samsvörunina), eftir aðgerð. Menningarheitið er .NET-menningarheiti, til dæmis is-IS, eða @-tilvísun í menningarheiti eða tungumálakóða. Autt gefur hlutlausan texta.</note>
+          <source>Specifies the replacement text, the rounding direction of Round (=, &gt; or &lt;), the precision of Divide (such as 0.00001), a third list, the property that Lookup matches, the culture, RemovePrefixes (Parse XML), the length (Substring, empty means the rest of the text) the number or name of the group (Regex Extract, empty means the whole match) or the groups whose texts are joined, separated by commas (Regex Extract All, empty means the whole match), depending on the operation. The culture is a .NET culture name, such as is-IS, or an @ reference to a culture name or a language code. Empty means neutral text.</source>
+          <target>Tilgreinir nýja textann, stefnu námundunar í Námunda (=, &gt; eða &lt;), nákvæmni deilingar (til dæmis 0.00001), þriðja listann, eigindið sem uppfletting ber saman, menningarheitið, RemovePrefixes (Þátta XML), lengdina (Hlutstrengur, autt merkir það sem eftir er af textanum) númer eða heiti hópsins (Sækja með reglulegri segð, autt merkir alla samsvörunina) eða hópana sem textarnir eru skeyttir saman úr, aðskilda með kommum (Sækja allt með reglulegri segð, autt merkir alla samsvörunina), eftir aðgerð. Menningarheitið er .NET-menningarheiti, til dæmis is-IS, eða @-tilvísun í menningarheiti eða tungumálakóða. Autt gefur hlutlausan texta.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Tilgreinir nýja textann, stefnu námundunar í Námunda (=, &gt; eða &lt;), nákvæmni deilingar (til dæmis 0.00001), þriðja listann, eigindið sem uppfletting ber saman, menningarheitið, RemovePrefixes (Þátta XML), lengdina (Hlutstrengur, autt merkir það sem eftir er af textanum) númer eða heiti hópsins (Sækja með reglulegri segð, autt merkir alla samsvörunina) eða hópana sem textarnir eru skeyttir saman úr, aðskilda með kommum (Sækja allt með reglulegri segð, autt merkir alla samsvörunina), eftir aðgerð. Menningarheitið er .NET-menningarheiti, til dæmis is-IS, eða @-tilvísun í menningarheiti eða tungumálakóða. Autt gefur hlutlausan texta.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Table Playbook Transform ori - Field Argument 2 - Property ToolTip</note>
         </trans-unit>
         <trans-unit id="Table 580399095 - Field 1803433763 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
@@ -2848,9 +2848,9 @@
           <note from="Xliff Generator" annotates="general" priority="3">Table Playbook Transform ori - Field Argument 2 - Property Caption</note>
         </trans-unit>
         <trans-unit id="Table 580399095 - Field 2441130380 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
-          <source>Specifies the property that Lookup returns from the matching list entry, or the rounding direction of Divide (=, &gt; or &lt;). Other operations ignore it.</source>
-          <target>Tilgreinir eigindið sem uppfletting skilar úr samsvarandi staki listans, eða stefnu námundunar við deilingu (=, &gt; eða &lt;). Aðrar aðgerðir nota það ekki.</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=Tilgreinir eigindið sem uppfletting skilar úr samsvarandi staki listans, eða stefnu námundunar við deilingu (=, &gt; eða &lt;). Aðrar aðgerðir nota það ekki.</note>
+          <source>Specifies the property that Lookup returns from the matching list entry, the rounding direction of Divide (=, &gt; or &lt;), or KeepDuplicates for Regex Extract All, which keeps every match instead of each value once. Other operations ignore it.</source>
+          <target>Tilgreinir eigindið sem uppfletting skilar úr samsvarandi staki listans, stefnu námundunar við deilingu (=, &gt; eða &lt;) eða KeepDuplicates við Sækja allt með reglulegri segð, sem heldur öllum samsvörunum í stað þess að halda hverju gildi einu sinni. Aðrar aðgerðir nota það ekki.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Tilgreinir eigindið sem uppfletting skilar úr samsvarandi staki listans, stefnu námundunar við deilingu (=, &gt; eða &lt;) eða KeepDuplicates við Sækja allt með reglulegri segð, sem heldur öllum samsvörunum í stað þess að halda hverju gildi einu sinni. Aðrar aðgerðir nota það ekki.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Table Playbook Transform ori - Field Argument 3 - Property ToolTip</note>
         </trans-unit>
         <trans-unit id="Table 580399095 - Field 2441130380 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
@@ -11403,6 +11403,18 @@
           <note from="Developer" annotates="general" priority="2">is-IS=sniðið skrifar tíma, en gildið er dagsetning án tíma.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit Transform Format ori - NamedType TimeWithoutSourceTxt</note>
         </trans-unit>
+        <trans-unit id="Codeunit 1883334791 - NamedType 666626089" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Argument 3 of Regex Extract All must be empty or KeepDuplicates.</source>
+          <target>viðfang 3 við Sækja allt með reglulegri segð verður að vera autt eða KeepDuplicates.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=viðfang 3 við Sækja allt með reglulegri segð verður að vera autt eða KeepDuplicates.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Transform Text ori - NamedType DuplicatesOptionTxt</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 1883334791 - NamedType 563908278" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Argument 2 has an empty group. Write the numbers or names of the groups with one comma between them.</source>
+          <target>viðfang 2 hefur tóman hóp. Skrifaðu númer eða heiti hópanna með einni kommu á milli þeirra.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=viðfang 2 hefur tóman hóp. Skrifaðu númer eða heiti hópanna með einni kommu á milli þeirra.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Transform Text ori - NamedType EmptyGroupTxt</note>
+        </trans-unit>
         <trans-unit id="Codeunit 1883334791 - NamedType 546036547" size-unit="char" translate="yes" xml:space="preserve">
           <source>the group in Argument 2 cannot start with @, because a group cannot come from data. Write its number or name.</source>
           <target>hópurinn í viðfangi 2 má ekki byrja á @, því hópur getur ekki komið úr gögnum. Skrifaðu númer hans eða heiti.</target>
@@ -11450,6 +11462,12 @@
           <target>samanburðurinn var stöðvaður við tímamörkin, %1 millisekúndur. Notaðu einfaldara mynstur.</target>
           <note from="Developer" annotates="general" priority="2">%1 = number of milliseconds, is-IS=samanburðurinn var stöðvaður við tímamörkin, %1 millisekúndur. Notaðu einfaldara mynstur.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit Transform Text ori - NamedType TimeLimitTxt</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 1883334791 - NamedType 772100737" size-unit="char" translate="yes" xml:space="preserve">
+          <source>the pattern gives more than %1 values, the limit of one list. Use a pattern that matches less.</source>
+          <target>mynstrið gefur fleiri en %1 gildi, sem er hámark eins lista. Notaðu mynstur sem passar við minna.</target>
+          <note from="Developer" annotates="general" priority="2">%1 = number of values, is-IS=mynstrið gefur fleiri en %1 gildi, sem er hámark eins lista. Notaðu mynstur sem passar við minna.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Transform Text ori - NamedType TooManyValuesTxt</note>
         </trans-unit>
         <trans-unit id="Codeunit 4007397437 - NamedType 2356613893" size-unit="char" translate="yes" xml:space="preserve">
           <source>All webhooks</source>
@@ -19736,6 +19754,12 @@
           <target>Sækja með reglulegri segð</target>
           <note from="Developer" annotates="general" priority="2">is-IS=Sækja með reglulegri segð</note>
           <note from="Xliff Generator" annotates="general" priority="3">Enum Transform Operation ori - EnumValue Regex Extract - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Enum 2268432847 - EnumValue 1014595227 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Regex Extract All</source>
+          <target>Sækja allt með reglulegri segð</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Sækja allt með reglulegri segð</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Enum Transform Operation ori - EnumValue Regex Extract All - Property Caption</note>
         </trans-unit>
         <trans-unit id="Enum 2268432847 - EnumValue 1950753632 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
           <source>Regex Is Match</source>
