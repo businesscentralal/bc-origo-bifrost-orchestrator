@@ -6106,6 +6106,8 @@ codeunit 96414 "Enqueue Playbook Tests" implements "Bifrost Event ori", "Bifrost
     local procedure FindEntry(var JobQueueEntry: Record "Job Queue Entry"; LineCode: Code[20])
     begin
         JobQueueEntry.Reset();
+        // The test queued the entry itself, in this session: read past the locks other sessions hold on Job Queue Entry
+        JobQueueEntry.ReadIsolation := IsolationLevel::ReadUncommitted;
         JobQueueEntry.SetRange("Object ID to Run", Codeunit::"Playbook Event Job ori");
         JobQueueEntry.SetRange("Parameter String", LineCode);
         JobQueueEntry.FindFirst();
@@ -6115,6 +6117,8 @@ codeunit 96414 "Enqueue Playbook Tests" implements "Bifrost Event ori", "Bifrost
     var
         JobQueueEntry: Record "Job Queue Entry";
     begin
+        // The test queued the entry itself, in this session: read past the locks other sessions hold on Job Queue Entry
+        JobQueueEntry.ReadIsolation := IsolationLevel::ReadUncommitted;
         JobQueueEntry.SetRange("Object ID to Run", Codeunit::"Playbook Event Job ori");
         JobQueueEntry.SetRange("Parameter String", LineCode);
         exit(JobQueueEntry.Count());
@@ -9345,5 +9349,34 @@ codeunit 96414 "Enqueue Playbook Tests" implements "Bifrost Event ori", "Bifrost
         Assert.AreEqual(1, Instance.Count(), LineCode + ' ran once');
         Instance.FindFirst();
         Assert.AreEqual(Instance.Status::Completed, Instance.Status, LineCode + ': ' + Instance."Error Text");
+    end;
+    [Test]
+    procedure Confirm469_AC11_RetryThenConfirmation()
+    var
+        Step: Record "Playbook Step ori";
+        Wait: Record "Playbook Wait ori";
+        Confirmation: Codeunit "Playbook Confirmation ori";
+        InstanceId: Guid;
+        Refusal: Text;
+    begin
+        StartRetryTest(15, 3);
+        Step.Get(RetryCodeTok, 20);
+        Step."Next Step No. (Success)" := 25;
+        Step.Modify();
+        Step.Init();
+        Step."Playbook Code" := RetryCodeTok;
+        Step."Step No." := 25;
+        Step."Step Kind" := Step."Step Kind"::WaitForConfirmation;
+        Step."Confirmation Title" := 'Continue after retry';
+        Step."Next Step No. (Success)" := 30;
+        Step.Insert();
+        Script(PendingAnswerTok, DoneAnswerTok);
+        InstanceId := RunRetry();
+        ResumeRun(InstanceId);
+        Wait.Get(InstanceId);
+        Assert.AreEqual(Wait.Phase::Confirmation, Wait.Phase, 'Retry finishes into a confirmation wait.');
+        Assert.IsTrue(Confirmation.Answer(InstanceId, 'confirm', '', false, false, Refusal), 'Starter answers confirmation after retry.');
+        AssertEnded(InstanceId, "Playbook Inst. Status ori"::Completed);
+        EndRetryTest();
     end;
 }
