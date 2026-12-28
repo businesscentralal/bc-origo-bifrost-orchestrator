@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased — #533 (who can read the stored content of a playbook run)
+- The request, answer, iterated element and workspace snapshot of each step, and the start request of the run, are read by the user who started the run and, for every run, by users with the new permission set `BIFROST PlaybLog ori`. This covers **Selected Step**, the three downloads, `Data.Records.Get` and the other record tools. It applies to runs logged earlier too.
+- A playbook administrator without the new set no longer sees the content of runs that others or the job queue started.
+- `Orchestrator.Playbook.GetRun` has a new optional include value `stepLog` (`stepNo`, `skip`, `take`) for the starter.
+- New objects: table 10035108 `Playbook Log Read Right ori`, permission set 10035108 `BIFROST PlaybLog ori`, codeunit 10035124 `Playbook Log Access ori`.
+
 ## Unreleased — #526 (a playbook code that is too long)
 - `Orchestrator.Playbook.Run`, `.Enqueue`, `.Schedule` and `.Verify` refuse a `playbookCode` (or subject) longer than 20 characters with `RecordNotFound` and the full value sent. The code was cut to 20 characters before, so another playbook could run. `ignoreWarnings` does not change this. The target chapter of the help of the four types says so.
 - `Orchestrator.Playbook.Schedule` refuses a `recurringTemplateCode` longer than 20 characters in the same way.
