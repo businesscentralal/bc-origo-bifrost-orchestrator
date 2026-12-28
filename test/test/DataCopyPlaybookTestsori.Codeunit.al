@@ -1,4 +1,4 @@
-namespace Origo.Bifrost.Orchestrator.Test;
+﻿namespace Origo.Bifrost.Orchestrator.Test;
 
 using Microsoft.Foundation.NoSeries;
 using Microsoft.Purchases.Document;
@@ -16,6 +16,8 @@ using System.Upgrade;
 using System.Reflection;
 using System.Security.AccessControl;
 using System.Utilities;
+using Microsoft.Purchases.Vendor;
+using Microsoft.Sales.Document;
 
 /// <summary>
 /// #356 Copy Table playbook polling and #384 posting-group copy.
@@ -34,6 +36,15 @@ codeunit 96455 "Data Copy Playbook Tests ori"
         Series405Tok: Label 'BIFT405-PINV', Locked = true;
         Group405Tok: Label 'BIFT-405G', Locked = true;
         Poll356Tok: Label 'BIFT-356-PB', Locked = true;
+        Playbook501Tok: Label 'BIFT-501', Locked = true;
+        // The write fails when item equals failOn: for the even steps.
+        GroupWrite501Tok: Label '{"mode":"write","source":"CG501-%1","item":"0","failOn":"%2"}', Locked = true;
+        Def501Tok: Label 'T353X501', Locked = true;
+        Mapping501Tok: Label 'T501', Locked = true;
+        Vendor501Tok: Label 'X361-1', Locked = true;
+        Customer501Tok: Label 'X361-1', Locked = true;
+        UnknownItem501Tok: Label 'X361-1', Locked = true;
+        UnknownGln501Tok: Label 'X361-1', Locked = true;
 
     /// <summary>#356 AC2: the same job with one bad row ends Failed with nothing written; CopyRun.Get by jobQueueEntryId shows Failed and the aggregate issue.</summary>
     [Test]
@@ -319,7 +330,7 @@ codeunit 96455 "Data Copy Playbook Tests ori"
         StepLog.SetRange("Step No.", 20);
         Assert.IsTrue(StepLog.FindFirst(), 'Failing member logged after rollback');
         Text := StepLog."Error Text";
-        Assert.IsTrue(Text.Contains('Validation'), 'Coded Validate issue');
+        Assert.IsTrue(Text.Contains(Format("Copy Issue Code ori"::Validation)), 'Coded Validate issue: ' + Text);
         Assert.IsFalse(Text.Contains('ZX-LEAK'), 'No subscriber text or parameter value');
         CopyLib.PostingCleanup384();
     end;
@@ -986,4 +997,446 @@ codeunit 96455 "Data Copy Playbook Tests ori"
         CopyLib.Cleanup405();
     end;
 
+    [Test]
+    procedure AC501_BlockedVendorNamesPurchaseHeaderField()
+    begin
+        BlockedVendor501(1033);
+        BlockedVendor501(1039);
+    end;
+
+    [Test]
+    procedure AC501_BlockedCustomerNamesSalesHeaderField()
+    begin
+        BlockedCustomer501(1033);
+        BlockedCustomer501(1039);
+    end;
+
+    [Test]
+    procedure AC501_UnknownItemNamesPurchaseLineField()
+    begin
+        UnknownItem501(1033);
+        UnknownItem501(1039);
+    end;
+
+    [Test]
+    procedure AC501_MissingValueMapEntryNamesField()
+    begin
+        MissingGln501(1033);
+        MissingGln501(1039);
+    end;
+
+    [Test]
+    procedure AC501_WriteFailureNamesMappingTableAndField()
+    begin
+        WriteFailure501(1033);
+        WriteFailure501(1039);
+    end;
+
+    /// <summary>A failed group outside the run status does not decide which member a later failed group names: the answer is that group's own failing member and its reason.</summary>
+    [Test]
+    procedure AC501_ExcludedGroupBeforeFailedGroupNamesFailingMember()
+    begin
+        ExcludedGroup501(1033);
+        ExcludedGroup501(1039);
+    end;
+
+    /// <summary>A run that waits for a confirmation after a failed group, and is continued from its saved state, still names the member that failed.</summary>
+    [Test]
+    procedure AC501_ConfirmedRunNamesFailingMember()
+    begin
+        ConfirmedGroup501(1033);
+        ConfirmedGroup501(1039);
+    end;
+
+    [Test]
+    procedure AC501_CompletedRunHasNoStepErrorFields()
+    var
+        Response: JsonObject;
+    begin
+        PlaybookLib.CreatePlaybook(Playbook501Tok);
+        Commit();
+        Response := RunMessage501(1033);
+        Assert.AreEqual('Completed', TextOf501(Response, 'playbookStatus'), 'Completed run');
+        Assert.IsFalse(Response.Contains('failedStepNo'), 'No failed step on a completed run');
+        Assert.IsFalse(Response.Contains('error'), 'No error on a completed run');
+        PlaybookLib.Cleanup(Playbook501Tok);
+    end;
+
+    local procedure BlockedVendor501(LanguageId: Integer)
+    var
+        Mapping: Record "Copy Table Mapping ori";
+        PurchaseHeader: Record "Purchase Header";
+        Vendor: Record Vendor;
+        InvoiceNo: Code[20];
+    begin
+        Init501();
+        InvoiceNo := CopyLib.CreateInvoice405();
+        if Vendor.Get(Vendor501Tok) then
+            Vendor.Delete();
+        Vendor.Init();
+        Vendor."No." := Vendor501Tok;
+        Vendor.Blocked := Vendor.Blocked::All;
+        Vendor.Insert();
+        NewMapping501(Mapping, Database::"Purchase Header");
+        Constant501(Mapping, 1, 'Invoice');
+        Constant501(Mapping, 3, InvoiceNo);
+        CopyLib.ExchRule(Mapping, 1, 2, 0, '', '');
+
+        Language501(LanguageId);
+        PurchaseHeader."Document Type" := PurchaseHeader."Document Type"::Invoice;
+        AssertFailure501(LanguageId, PurchaseHeader.TableCaption(), PurchaseHeader.FieldCaption("Buy-from Vendor No."), 2, Vendor501Tok);
+
+        PurchaseHeader.Get(PurchaseHeader."Document Type"::Invoice, InvoiceNo);
+        PurchaseHeader.Delete();
+        if Vendor.Get(Vendor501Tok) then
+            Vendor.Delete();
+        Cleanup501();
+    end;
+
+    local procedure BlockedCustomer501(LanguageId: Integer)
+    var
+        Mapping: Record "Copy Table Mapping ori";
+        SalesHeader: Record "Sales Header";
+        Customer: Record Customer;
+    begin
+        Init501();
+        if Customer.Get(Customer501Tok) then
+            Customer.Delete();
+        Customer.Init();
+        Customer."No." := Customer501Tok;
+        Customer.Blocked := Customer.Blocked::All;
+        Customer.Insert();
+        if SalesHeader.Get(SalesHeader."Document Type"::Invoice, 'BIFT501-S') then
+            SalesHeader.Delete();
+        SalesHeader.Init();
+        SalesHeader."Document Type" := SalesHeader."Document Type"::Invoice;
+        SalesHeader."No." := 'BIFT501-S';
+        SalesHeader.Insert();
+        NewMapping501(Mapping, Database::"Sales Header");
+        Constant501(Mapping, 1, 'Invoice');
+        Constant501(Mapping, 3, 'BIFT501-S');
+        CopyLib.ExchRule(Mapping, 1, 2, 0, '', '');
+
+        Language501(LanguageId);
+        AssertFailure501(LanguageId, SalesHeader.TableCaption(), SalesHeader.FieldCaption("Sell-to Customer No."), 2, Customer501Tok);
+
+        SalesHeader.Delete();
+        if Customer.Get(Customer501Tok) then
+            Customer.Delete();
+        Cleanup501();
+    end;
+
+    local procedure UnknownItem501(LanguageId: Integer)
+    var
+        Mapping: Record "Copy Table Mapping ori";
+        PurchaseLine: Record "Purchase Line";
+        PurchaseHeader: Record "Purchase Header";
+        InvoiceNo: Code[20];
+    begin
+        Init501();
+        InvoiceNo := CopyLib.CreateInvoice405();
+        NewMapping501(Mapping, Database::"Purchase Line");
+        Constant501(Mapping, 1, 'Invoice');
+        Constant501(Mapping, 3, InvoiceNo);
+        Constant501(Mapping, 4, '10000');
+        Constant501(Mapping, 5, 'Item');
+        CopyLib.ExchRule(Mapping, 1, 6, 0, '', '');
+
+        Language501(LanguageId);
+        AssertFailure501(LanguageId, PurchaseLine.TableCaption(), PurchaseLine.FieldCaption("No."), 6, UnknownItem501Tok);
+
+        PurchaseHeader.Get(PurchaseHeader."Document Type"::Invoice, InvoiceNo);
+        PurchaseHeader.Delete();
+        Cleanup501();
+    end;
+
+    local procedure MissingGln501(LanguageId: Integer)
+    var
+        Mapping: Record "Copy Table Mapping ori";
+        ValueMap: Record "Copy Value Map ori";
+        Rule: Record "Copy Field Rule ori";
+        PurchaseHeader: Record "Purchase Header";
+    begin
+        Init501();
+        NewMapping501(Mapping, Database::"Purchase Header");
+        ValueMap."Mapping ID" := Mapping.ID;
+        ValueMap.Code := 'BIFT-501';
+        ValueMap."Default Behaviour" := ValueMap."Default Behaviour"::Fail;
+        ValueMap.Insert(true);
+        Constant501(Mapping, 1, 'Invoice');
+        Constant501(Mapping, 3, 'BIFT501-P');
+        CopyLib.ExchRule(Mapping, 1, 2, 0, '', '');
+        Rule.Get(Mapping.ID, 2);
+        Rule.Transform := Rule.Transform::ValueMap;
+        Rule."Value Map Code" := ValueMap.Code;
+        Rule.Modify(true);
+
+        Language501(LanguageId);
+        AssertFailure501(LanguageId, PurchaseHeader.TableCaption(), PurchaseHeader.FieldCaption("Buy-from Vendor No."), 2, UnknownGln501Tok);
+        Cleanup501();
+    end;
+
+    local procedure WriteFailure501(LanguageId: Integer)
+    var
+        Header: Record "Copy Table Mapping ori";
+        Lines: Record "Copy Table Mapping ori";
+        TargetLine: Record "Copy Marker Line Target ori";
+        SourceLine: Record "Copy Marker Line Source ori";
+        StepLog: Record "Playbook Step Log ori";
+        Response: JsonObject;
+        ErrorText: Text;
+    begin
+        CopyLib.PostingSetup384(Header, Lines, true);
+        CopyLib.PostingGroup384(Header, Lines, 'ZX-LEAK-VALIDATE384');
+        Language501(LanguageId);
+        Response := RunMessage501(LanguageId, 'BIFT-384');
+        Language501(LanguageId);
+        StepLog.SetRange("Instance ID", InstanceOf501(Response));
+        StepLog.SetRange("Step No.", 20);
+        Assert.IsTrue(StepLog.FindFirst(), 'Failed member logged');
+        ErrorText := StepLog."Error Text";
+        Assert.IsTrue(ErrorText.Contains('BIFT-384-L'), 'Mapping code: ' + ErrorText);
+        Assert.IsTrue(ErrorText.Contains(TargetLine.TableCaption()), 'Target table: ' + ErrorText);
+        Assert.IsTrue(ErrorText.Contains(TargetLine.FieldCaption(Value) + ' ('), 'Target field: ' + ErrorText);
+        Assert.IsTrue(ErrorText.Contains('Business Central'), 'Says where the reason is: ' + ErrorText);
+        Assert.IsFalse(ErrorText.Contains('ZX-LEAK'), 'No value from the row');
+        Assert.AreEqual('Failed', TextOf501(Response, 'playbookStatus'), 'Failed run');
+        Assert.AreEqual('20', TextOf501(Response, 'failedStepNo'), 'Failed step number is the member that failed');
+        Assert.IsTrue(TextOf501(Response, 'error').Contains(ErrorText), 'The answer carries the step error');
+        Assert.IsFalse(Response.Contains('authoredStop'), 'Not an authored stop');
+        Assert.IsTrue(SourceLine.Get(1), 'Source remains');
+        CopyLib.PostingCleanup384();
+    end;
+
+    local procedure ExcludedGroup501(LanguageId: Integer)
+    var
+        Step: Record "Playbook Step ori";
+        StepLog: Record "Playbook Step Log ori";
+        GroupFixture: Codeunit "Effect Contract Fixture ori";
+        Response: JsonObject;
+        ErrorText: Text;
+        InstanceId: Guid;
+        StepNo: Integer;
+    begin
+        Cleanup501();
+        GroupFixture.SetCommitGroupWrite(false);
+        PlaybookLib.CreatePlaybook(Playbook501Tok);
+        // Groups 10-20 and 30-40: the last member of each fails and rolls the first one back.
+        for StepNo := 1 to 4 do
+            PlaybookLib.AddStep(Playbook501Tok, StepNo * 10, "Playbook Step Type ori"::Action, "Message Type ori"::"Test.Orchestrator.CommitGroupWrite",
+                StrSubstNo(GroupWrite501Tok, StepNo, StepNo mod 2), 0, '', 0);
+        for StepNo := 1 to 4 do begin
+            Step.Get(Playbook501Tok, StepNo * 10);
+            Step."Exclude From Run Status" := StepNo <= 2;
+            if StepNo mod 2 = 1 then begin
+                Step."Commit After Step" := false;
+                Step."Next Step No. (Success)" := 0;
+                Step."Next Step No. (Failure)" := 0;
+            end;
+            Step.Modify();
+        end;
+
+        Response := RunMessage501(LanguageId);
+
+        InstanceId := InstanceOf501(Response);
+        StepLog.Get(InstanceId, 20, 0);
+        Assert.AreEqual(StepLog.Status::Failed, StepLog.Status, 'The excluded group failed');
+        StepLog.Get(InstanceId, 30, 0);
+        Assert.AreEqual(StepLog.Status::Cancelled, StepLog.Status, 'Member 30 was rolled back');
+        StepLog.Get(InstanceId, 40, 0);
+        Assert.AreEqual(StepLog.Status::Failed, StepLog.Status, 'Member 40 failed');
+        Assert.AreNotEqual('', StepLog."Error Text", 'Member 40 has a reason');
+        ErrorText := TextOf501(Response, 'error');
+        Assert.AreEqual('Failed', TextOf501(Response, 'playbookStatus'), 'Failed run: ' + ErrorText);
+        Assert.AreEqual('40', TextOf501(Response, 'failedStepNo'), 'The member that failed, not the one that was rolled back: ' + ErrorText);
+        Assert.IsTrue(ErrorText.Contains('40') and ErrorText.Contains(StepLog."Error Text"), 'The run error names member 40 with its reason: ' + ErrorText);
+        Cleanup501();
+    end;
+
+    local procedure ConfirmedGroup501(LanguageId: Integer)
+    var
+        Step: Record "Playbook Step ori";
+        StepLog: Record "Playbook Step Log ori";
+        TempArgument: Record "Message Argument ori" temporary;
+        Helper: Codeunit "Orch Dispatch Helper ori";
+        GroupFixture: Codeunit "Effect Contract Fixture ori";
+        Request: JsonObject;
+        Response: JsonObject;
+        ErrorText: Text;
+        StepNo: Integer;
+    begin
+        Cleanup501();
+        GroupFixture.SetCommitGroupWrite(false);
+        PlaybookLib.CreatePlaybook(Playbook501Tok);
+        for StepNo := 1 to 2 do
+            PlaybookLib.AddStep(Playbook501Tok, StepNo * 10, "Playbook Step Type ori"::Action, "Message Type ori"::"Test.Orchestrator.CommitGroupWrite",
+                StrSubstNo(GroupWrite501Tok, StepNo, StepNo mod 2), 0, '', 0);
+        Step.Get(Playbook501Tok, 10);
+        Step."Commit After Step" := false;
+        Step."Next Step No. (Success)" := 0;
+        Step."Next Step No. (Failure)" := 0;
+        Step.Modify();
+        Step.Get(Playbook501Tok, 20);
+        Step."Next Step No. (Success)" := 30;
+        Step."Next Step No. (Failure)" := 30;
+        Step.Modify();
+        Step.Init();
+        Step."Playbook Code" := Playbook501Tok;
+        Step."Step No." := 30;
+        Step."Step Kind" := Step."Step Kind"::WaitForConfirmation;
+        Step."Confirmation Title" := 'Confirm 501';
+        Step."Confirmation Text" := 'Continue after the failed group';
+        Step."Next Step No. (Success)" := 0;
+        Step."Next Step No. (Failure)" := 0;
+        Step.Insert();
+
+        Response := RunMessage501(LanguageId);
+        Assert.AreEqual('Waiting for Confirmation', TextOf501(Response, 'playbookStatus'), 'The run waits after the failed group');
+        Assert.IsFalse(Response.Contains('failedStepNo'), 'A run that waits has not failed yet');
+
+        Request.Add('instanceId', TextOf501(Response, 'instanceId'));
+        Request.Add('decision', 'confirm');
+        TempArgument.Insert();
+        TempArgument.SetRequestJson(Request);
+        Commit();
+        Helper.ExecuteInLanguage("Message Type ori"::"Orchestrator.Playbook.Resume", TempArgument, LanguageId);
+
+        StepLog.Get(InstanceOf501(Response), 20, 0);
+        Assert.AreNotEqual('', StepLog."Error Text", 'Member 20 has a reason');
+        Response := TempArgument.GetResponseJson();
+        ErrorText := TextOf501(Response, 'error');
+        Assert.AreEqual('Failed', TextOf501(Response, 'playbookStatus'), 'The continued run failed: ' + ErrorText);
+        Assert.IsTrue(ErrorText.Contains('20') and ErrorText.Contains(StepLog."Error Text"), 'The run error names member 20 with its reason: ' + ErrorText);
+        Cleanup501();
+    end;
+
+    local procedure AssertFailure501(LanguageId: Integer; TableCaption: Text; FieldCaption: Text; FieldNo: Integer; RowValue: Text)
+    var
+        Response: JsonObject;
+        ErrorText: Text;
+    begin
+        Commit();
+        Response := RunMessage501(LanguageId);
+        ErrorText := TextOf501(Response, 'error');
+        Assert.AreEqual('Success', TextOf501(Response, 'status'), 'The call succeeds: ' + ErrorText);
+        Assert.AreEqual('Failed', TextOf501(Response, 'playbookStatus'), 'Failed run: ' + ErrorText);
+        Assert.AreEqual('20', TextOf501(Response, 'failedStepNo'), 'Failed step number is the copy, not the rolled back import');
+        Assert.IsTrue(ErrorText.Contains(Mapping501Tok), 'Mapping code: ' + ErrorText);
+        Assert.IsTrue(ErrorText.Contains(TableCaption + ', ' + FieldCaption), 'Target table and field: ' + ErrorText);
+        Assert.IsTrue(ErrorText.Contains(Format(FieldNo) + ')'), 'Field number: ' + ErrorText);
+        Assert.IsTrue(ErrorText.Contains('Buyer 501'), 'Source column name: ' + ErrorText);
+        Assert.IsTrue(ErrorText.Contains('Business Central'), 'Says where the reason is: ' + ErrorText);
+        Assert.IsFalse(ErrorText.Contains(RowValue), 'No value from the row: ' + ErrorText);
+        Assert.IsFalse(ErrorText.Contains('X361-'), 'No value from any row: ' + ErrorText);
+    end;
+
+    local procedure Init501()
+    var
+        ColumnDef: Record "Data Exch. Column Def";
+    begin
+        Cleanup501();
+        CopyLib.ExchCreateDef(Def501Tok, false, 'LINE', 2);
+        ColumnDef.Get(Def501Tok, 'LINE', 1);
+        ColumnDef.Name := 'Buyer 501';
+        ColumnDef.Modify();
+    end;
+
+    /// <summary>Creates the mapping and a commit group playbook: the import fixture (three lines X361-1 to X361-3), then the copy.</summary>
+    local procedure NewMapping501(var Mapping: Record "Copy Table Mapping ori"; DestinationTableNo: Integer)
+    var
+        Step: Record "Playbook Step ori";
+        GroupFixture: Codeunit "Effect Contract Fixture ori";
+        Members: List of [Integer];
+        StepNo: Integer;
+    begin
+        Members.Add(10);
+        Members.Add(20);
+        CopyLib.ExchMapping(Mapping, Mapping501Tok, Def501Tok, 'LINE');
+        Mapping.Validate("Destination Table ID", DestinationTableNo);
+        Mapping."Match Strategy" := Mapping."Match Strategy"::PrimaryKey;
+        Mapping."Match Fields" := '';
+        Mapping."Validate Fields" := true;
+        Mapping."Run Insert Trigger" := true;
+        Mapping."Run Modify Trigger" := true;
+        Mapping.Atomic := true;
+        Mapping.Modify(true);
+        GroupFixture.SetCommitGroupWrite(false);
+        PlaybookLib.CreatePlaybook(Playbook501Tok);
+        PlaybookLib.AddStep(Playbook501Tok, 10, "Playbook Step Type ori"::Action, "Message Type ori"::"DataExchange.Import.Test", '{"mode":"write","source":"CG501I","item":"0","exchDef":"T353X501"}', 0, '', 0);
+        PlaybookLib.AddStep(Playbook501Tok, 20, "Playbook Step Type ori"::Action, "Message Type ori"::"Orchestrator.CopyMapping.Run", '{"code":"T501","sourceFilter":{"dataExchEntryNo":"@10.entryNo"}}', 0, '', 0);
+        PlaybookLib.AddStep(Playbook501Tok, 30, "Playbook Step Type ori"::Action, "Message Type ori"::"DataExchange.Entry.Delete.Test", '{"mode":"write","source":"CG501D","item":"0","entryNo":"@10.entryNo"}', 0, '', 0);
+        foreach StepNo in Members do begin
+            Step.Get(Playbook501Tok, StepNo);
+            Step."Commit After Step" := false;
+            Step."Next Step No. (Success)" := 0;
+            Step."Next Step No. (Failure)" := 0;
+            if StepNo = 10 then
+                Step."Result Log Paths" := 'entryNo';
+            Step.Modify();
+        end;
+    end;
+
+    local procedure Constant501(Mapping: Record "Copy Table Mapping ori"; FieldNo: Integer; Value: Text)
+    var
+        Rule: Record "Copy Field Rule ori";
+    begin
+        Rule."Mapping ID" := Mapping.ID;
+        Rule."Destination Field ID" := FieldNo;
+        Rule.Transform := Rule.Transform::Constant;
+        Rule."Argument 1" := CopyStr(Value, 1, MaxStrLen(Rule."Argument 1"));
+        Rule."Sequence No." := 1;
+        Rule.Insert(true);
+    end;
+
+    local procedure Cleanup501()
+    var
+        Marker: Record "Test Run Marker";
+        GroupFixture: Codeunit "Effect Contract Fixture ori";
+    begin
+        PlaybookLib.Cleanup(Playbook501Tok);
+        GroupFixture.Configure('', false);
+        Marker.SetFilter(Source, 'CG501*');
+        Marker.DeleteAll();
+        CopyLib.ExchCleanup();
+        Commit();
+    end;
+
+    local procedure RunMessage501(LanguageId: Integer): JsonObject
+    begin
+        exit(RunMessage501(LanguageId, Playbook501Tok));
+    end;
+
+    local procedure RunMessage501(LanguageId: Integer; PlaybookCode: Text): JsonObject
+    var
+        TempArgument: Record "Message Argument ori" temporary;
+        Helper: Codeunit "Orch Dispatch Helper ori";
+        Request: JsonObject;
+    begin
+        Request.Add('playbookCode', PlaybookCode);
+        Request.Add('ignoreWarnings', true);
+        TempArgument.Insert();
+        TempArgument.SetRequestJson(Request);
+        Commit();
+        Helper.ExecuteInLanguage("Message Type ori"::"Orchestrator.Playbook.Run", TempArgument, LanguageId);
+        exit(TempArgument.GetResponseJson());
+    end;
+
+    local procedure Language501(LanguageId: Integer)
+    begin
+        GlobalLanguage(LanguageId);
+    end;
+
+    local procedure TextOf501(Response: JsonObject; Name: Text): Text
+    var
+        Token: JsonToken;
+    begin
+        if not Response.Get(Name, Token) then
+            exit('');
+        exit(Token.AsValue().AsText());
+    end;
+
+    local procedure InstanceOf501(Response: JsonObject) InstanceId: Guid
+    begin
+        Evaluate(InstanceId, TextOf501(Response, 'instanceId'));
+    end;
 }

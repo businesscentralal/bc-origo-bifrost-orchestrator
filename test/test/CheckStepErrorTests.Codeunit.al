@@ -924,7 +924,9 @@ codeunit 96430 "Check Step Error Tests"
         Lib.AddStatusSuccessCondition(StopCodeTok, 10);
         Response := DispatchRun(StopCodeTok, 1033);
         Assert.AreEqual('Failed', JsonText(Response, 'playbookStatus'), 'technical');
-        Assert.IsFalse(Response.Contains('authoredStop') or Response.Contains('error'), 'no new fields on a technical failure');
+        Assert.IsFalse(Response.Contains('authoredStop'), 'not an authored stop on a technical failure');
+        // #501: a technical failure answers the failed step and the run error.
+        Assert.IsTrue(Response.Contains('failedStepNo') and Response.Contains('error'), 'failed step and run error on a technical failure');
         CleanupStop();
     end;
 

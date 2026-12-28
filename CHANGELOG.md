@@ -5,6 +5,11 @@
 - `Orchestrator.Playbook.Schedule` refuses a `recurringTemplateCode` longer than 20 characters in the same way.
 - The length is that of the value as sent, so spaces at the end count. A stored playbook step that calls `Orchestrator.Playbook.Run` with a code that is too long now fails instead of running the shortened code.
 - No new objects and no new texts. Tests `AC526_*` in 96447.
+## Unreleased — #501 (reason of a failed atomic copy in a playbook)
+- The step error of an atomic Copy Table step in a Commit After Step group names the mapping code and the target table and field, and the source field or column, by caption with the number. It says that the reason from Business Central is left out because it can contain row values, and how to see it. The write pass uses the translated issue name, as the trial pass does.
+- `Orchestrator.Playbook.Run` adds `failedStepNo` and `error` when `playbookStatus` is Failed (not for a **Stop with error** step, whose answer is unchanged). `Orchestrator.CopyMapping.Run` outside a playbook is unchanged. No new objects or message types.
+- When a commit group fails, the run error (instance and `Playbook.Run`) names the member that failed, not an earlier member that was rolled back. This also holds when an earlier failed group is excluded from the run status, and when the run is continued after a wait or a confirmation. `_run.firstFailedStepNo` is unchanged.
+- is-IS: villutexti skrefsins.
 ## Unreleased — #534 (first problem in failed playbook steps)
 - Step and run errors include the first readable problem from an `errors` array and a localized count of the other entries. This also covers a Success answer whose Success condition fails an Action; successful steps and Checks that answer no keep their behavior.
 - Long problem text leaves room for the headline, count and run prefix. Missing, empty and malformed lists keep the previous text. No new object IDs; tests extend codeunit 96430 `Check Step Error Tests`.
@@ -14,6 +19,8 @@
 ## Unreleased — #508 (document names in order refusals)
 - The `RecordNotFound` message of `Purchase.Order.Pdf` and `Sales.OrderConfirmation.Pdf` names the document (`Purchase order`, `Sales order`; `Innkaupapöntun`, `Sölupöntun`) instead of the table. `code`, `parameter`, `received`, `expected` and `nextStep` are unchanged.
 - The same message of `Purchase.Order.Send`, `Sales.OrderConfirmation.Send` and `Sales.Quote.Send` has the document name in Icelandic in an `is-IS` call. No new objects.
+## Unreleased — #500 (Copy Mapping preview checks the mapping once)
+- `Orchestrator.CopyMapping.Preview` (`simulate` and `trial`, with a sample or the whole mapping) checks the mapping once and then tries the rows one by one, as the run's own trial does. Before, every row checked the whole mapping again. Counts, issues and sample lines are unchanged. No new objects or message types.
 
 ## Unreleased — #512 (data guards run for every caller)
 - A user without any Orchestrator permission set can again use generic reads and writes, and `Help.WhoAmI.Get`, when this app is installed. The calls failed with "Sorry, the current permissions prevented the action".
@@ -21,6 +28,9 @@
 - No new product objects. Tests `AC512_*` in 96428; test permission set 96409 `Guard Caller ori`.
 ## Unreleased — #497 (mapped values survive the insert trigger)
 - A value that a field rule sets on a new record is still there after the insert trigger has run, for example **Document Date** on a purchase or sales document. Changed fields are set again in rule order (validated when the rule validates) and saved once without the modify trigger, in the same transaction. Primary key and empty values are left to the trigger. No new objects or message types.
+## Unreleased — #509 (copy of payment journal lines with an applied document)
+- A table mapping can write a vendor or customer payment journal line with both Amount and Applies-to Doc. No. The standard payment tolerance check committed inside the copy, which the copy refuses, so the row failed with Validation. The commit is now suppressed while a row is written; all field validation and insert triggers still run, and an atomic run still rolls back.
+- New object: codeunit 10035123 `Copy Suppress Commit ori`.
 
 ## Unreleased — #510 (tests in Icelandic sessions)
 - The tests of 17 codeunits check the Icelandic text in an `is-IS` session and the English text otherwise. The template test in 96465 writes its default value in the number format of the session. Test code only; no new objects.

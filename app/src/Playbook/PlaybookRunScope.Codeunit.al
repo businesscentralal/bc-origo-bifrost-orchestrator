@@ -49,6 +49,12 @@ codeunit 10035498 "Playbook Run Scope ori"
         exit(NullId);
     end;
 
+    /// <summary>The step that the run's error text names, or 0.</summary>
+    procedure GetFailedStepNo(): Integer
+    begin
+        exit(Runner.GetRunFailedStepNo());
+    end;
+
     /// <summary>True from the moment the first step was dispatched, also when that step failed or was rolled back.</summary>
     procedure IsAnyStepDispatched(): Boolean
     begin
