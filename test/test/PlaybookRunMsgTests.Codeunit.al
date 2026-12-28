@@ -402,8 +402,10 @@ codeunit 96421 "Playbook Run Msg Tests"
         if not Playbook.Get('ORCH529') then begin
             Playbook.Init();
             Playbook.Code := 'ORCH529';
+            Playbook.Description := 'Protected 529';
             Playbook.Insert(true);
         end;
+        Refusal.ProtectValue('Protected 529');
         Refusal.AssertRefused("Message Type ori"::"Orchestrator.Playbook.Run", '{"playbookCode":"ORCH529"}', Database::"Playbook ori", false, 'Orch T Playbook ori', '{"playbookCode":"ORCH529-NONE"}', 'No playbook has the code ORCH529-NONE');
         Playbook.Get('ORCH529');
         Playbook.Delete(true);

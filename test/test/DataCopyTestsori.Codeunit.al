@@ -5062,7 +5062,9 @@ codeunit 96476 "Data Copy Tests ori"
         // Issue #529: a caller without the right is refused; the same caller with only that right gets past it.
         CopyRun.Init();
         CopyRun.ID := CreateGuid();
+        CopyRun.Inserted := 529529;
         CopyRun.Insert(false);
+        Refusal.ProtectValue('529529');
         Refusal.AssertRefused("Message Type ori"::"Orchestrator.CopyRun.Get", '{"runId":"' + Format(CopyRun.ID) + '"}', Database::Origo.Bifrost.Orchestrator."Copy Table Run ori", false, 'Orch T CopyRun ori', '{"runId":"{11111111-2222-3333-4444-555555555555}"}', '"RecordNotFound"');
         Assert529Kept := CopyRun.Get(CopyRun.ID);
         CopyRun.Delete(false);

@@ -774,6 +774,7 @@ codeunit 96471 "Sales Quote Pdf Tests ori"
     begin
         // Issue #529: a caller without the right is refused; the same caller with only that right gets past it.
         CreateQuote(SalesHeader);
+        Refusal.ProtectValue(SalesHeader."Sell-to Customer No.");
         Refusal.AssertRefused("Message Type ori"::"Sales.Quote.Pdf", '{"quoteNo":"' + SalesHeader."No." + '"}', Database::"Sales Header", true, 'Orch T Sales ori', '{"quoteNo":"ORCH529-NONE"}', '"RecordNotFound"');
         SalesHeader.Delete(true);
     end;

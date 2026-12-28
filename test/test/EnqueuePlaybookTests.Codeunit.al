@@ -9241,8 +9241,10 @@ codeunit 96414 "Enqueue Playbook Tests" implements "Bifrost Event ori", "Bifrost
         if not Playbook.Get('ORCH529') then begin
             Playbook.Init();
             Playbook.Code := 'ORCH529';
+            Playbook.Description := 'Protected 529';
             Playbook.Insert(true);
         end;
+        Refusal.ProtectValue('Protected 529');
         Refusal.AssertRefused("Message Type ori"::"Orchestrator.Playbook.Enqueue", '{"playbookCode":"ORCH529"}', Database::"Playbook ori", false, 'Orch T Playbook ori', '{"playbookCode":"ORCH529-NONE"}', 'No playbook has the code ORCH529-NONE');
         Playbook.Get('ORCH529');
         Playbook.Delete(true);
@@ -9259,6 +9261,7 @@ codeunit 96414 "Enqueue Playbook Tests" implements "Bifrost Event ori", "Bifrost
         Initialize438();
         LibrarySales529.CreateCustomer(Customer);
         Send438("Message Type ori"::"Orchestrator.EventSetup.Set", ShipmentLine438('E529P', Customer."No."));
+        Refusal.ProtectValue(Customer."No.");
         Refusal.AssertRefused("Message Type ori"::"Orchestrator.Event.Preview", '{"code":"E529P"}', Database::"Sales Shipment Header", true, 'Orch T Shipment ori', '{"code":"E529P"}');
     end;
 }

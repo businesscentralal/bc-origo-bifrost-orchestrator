@@ -453,6 +453,7 @@ codeunit 96420 "Entry Msg Tests"
     begin
         // Issue #529: a caller without the right is refused; the same caller with only that right gets past it.
         CreateTestJQEntry(JQEntry, JQEntry.Status::"On Hold");
+        Refusal.ProtectValue(JQEntry.Description);
         Refusal.AssertRefused("Message Type ori"::"Orchestrator.JobQueueEntry.Restart", '{"id":"' + Format(JQEntry.SystemId) + '"}', Database::"Job Queue Entry", false, 'Orch T JQ ori', '{"id":"{11111111-2222-3333-4444-555555555555}"}', 'No Job Queue Entry has the SystemId');
         JQEntry.Get(JQEntry.ID);
         if JQEntry.Status <> JQEntry.Status::"On Hold" then
@@ -468,6 +469,7 @@ codeunit 96420 "Entry Msg Tests"
     begin
         // Issue #529: a caller without the right is refused; the same caller with only that right gets past it.
         CreateTestJQEntry(JQEntry, JQEntry.Status::"On Hold");
+        Refusal.ProtectValue(JQEntry.Description);
         Refusal.AssertRefused("Message Type ori"::"Orchestrator.JobQueueEntry.RestartIfNeeded", '{"id":"' + Format(JQEntry.SystemId) + '"}', Database::"Job Queue Entry", false, 'Orch T JQ ori', '{"id":"{11111111-2222-3333-4444-555555555555}"}', 'No Job Queue Entry has the SystemId');
         JQEntry.Get(JQEntry.ID);
         if JQEntry.Status <> JQEntry.Status::"On Hold" then

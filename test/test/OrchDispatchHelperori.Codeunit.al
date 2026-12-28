@@ -1,9 +1,15 @@
 namespace Origo.Bifrost.Orchestrator.Test;
 
+using Microsoft.Foundation.Reporting;
+using Origo.Bifrost;
+using Origo.Bifrost.Orchestrator;
+using System.Email;
+using System.Environment.Configuration;
+using System.Reflection;
 using System.TestLibraries.Security.AccessControl;
 using System.TestLibraries.Utilities;
-using Origo.Bifrost;
 using System.Text;
+using System.Threading;
 using System.Utilities;
 
 /// <summary>
@@ -144,9 +150,19 @@ codeunit 96457 "Orch Dispatch Helper ori"
             end;
     end;
 
+    /// <summary>Issue #529: registers a value of the test's own record that a refused caller must not see in the answer.</summary>
+    /// <param name="Value">The value; not one the request itself carries.</param>
+    procedure ProtectValue(Value: Text)
+    var
+        Assert: Codeunit "Library Assert";
+    begin
+        Assert.AreNotEqual('', Value, 'A protected value must not be empty');
+        ProtectedValues.Add(Value);
+    end;
+
     /// <summary>
     /// Issue #529: dispatches as a caller with LOGIN, the API rights and execute rights only, in 1033 and 1039, and asserts
-    /// that the answer is an error that names the table. Then adds only the control set and asserts the call succeeds.
+    /// that the answer is an error that names the table, shows no protected value and changed no row. Then adds only the control set and asserts the call succeeds.
     /// </summary>
     /// <param name="MessageType">The message type to refuse.</param>
     /// <param name="DeniedRequest">Request JSON of the refused caller.</param>
@@ -174,10 +190,16 @@ codeunit 96457 "Orch Dispatch Helper ori"
     var
         Assert: Codeunit "Library Assert";
         Response: Text;
+        RowsBefore: Text;
+        ProtectedValue: Text;
         LanguageId: Integer;
     begin
         foreach LanguageId in LanguageIds() do begin
+            RowsBefore := RowStamps(TableNo);
             Response := DispatchLowered(MessageType, DeniedRequest, '', LanguageId);
+            Assert.IsTrue(RowsBefore = RowStamps(TableNo), StrSubstNo(ChangedLbl, LanguageId, Response));
+            foreach ProtectedValue in ProtectedValues do
+                Assert.IsFalse(Response.Contains(ProtectedValue), StrSubstNo(ShowsDataLbl, LanguageId, ProtectedValue));
             Assert.IsTrue(Response.Contains('"status":"Error"'), StrSubstNo(NotRefusedLbl, LanguageId, Response));
             Assert.IsTrue(NamesTable(Response, TableNo, LanguageId), StrSubstNo(NotRefusedLbl, LanguageId, Response));
             if Coded then
@@ -242,6 +264,46 @@ codeunit 96457 "Orch Dispatch Helper ori"
         LowerPermissions.StopLoggingNAVPermissions();
     end;
 
+    local procedure RowStamps(DeniedTableNo: Integer): Text
+    var
+        JobQueueEntry: Record "Job Queue Entry";
+        Stamps: TextBuilder;
+        TableNo: Integer;
+        TableNos: List of [Integer];
+    begin
+        // The denied table and every table the covered types write to. XML format (9): a dispatch in 1039 can leave the session in 1039.
+        TableNos.Add(Database::"Scheduled Entry ori");
+        TableNos.Add(Database::"Playbook Instance ori");
+        TableNos.Add(Database::"Report Request Preset ori");
+        TableNos.Add(Database::"Tenant Report Layout");
+        TableNos.Add(Database::"Email Outbox");
+        if not (TableNos.Contains(DeniedTableNo) or (DeniedTableNo = Database::"Job Queue Entry")) then
+            TableNos.Add(DeniedTableNo);
+        foreach TableNo in TableNos do
+            AddRowStamps(Stamps, TableNo);
+        // Only entries of this app and its tests: other sessions change the standard ones at any time.
+        JobQueueEntry.ReadIsolation := IsolationLevel::ReadUncommitted;
+        JobQueueEntry.SetFilter("Object ID to Run", '96400..96499|10035105..10035134|10035485..10035634');
+        if JobQueueEntry.FindSet() then
+            repeat
+                Stamps.AppendLine(Format(JobQueueEntry.ID, 0, 9) + Format(JobQueueEntry.Status, 0, 9) + Format(JobQueueEntry.SystemModifiedAt, 0, 9));
+            until JobQueueEntry.Next() = 0;
+        exit(Stamps.ToText());
+    end;
+
+    local procedure AddRowStamps(var Stamps: TextBuilder; TableNo: Integer)
+    var
+        RecRef: RecordRef;
+    begin
+        RecRef.Open(TableNo);
+        RecRef.ReadIsolation := IsolationLevel::ReadUncommitted;
+        if RecRef.FindSet() then
+            repeat
+                Stamps.AppendLine(Format(RecRef.Field(RecRef.SystemIdNo()).Value(), 0, 9) + Format(RecRef.Field(RecRef.SystemModifiedAtNo()).Value(), 0, 9));
+            until RecRef.Next() = 0;
+        RecRef.Close();
+    end;
+
     local procedure LanguageIds() Ids: List of [Integer]
     begin
         Ids.Add(1033);
@@ -273,6 +335,9 @@ codeunit 96457 "Orch Dispatch Helper ori"
     end;
 
     var
+        ProtectedValues: List of [Text];
+        ChangedLbl: Label 'The refused call changed a row in language %1: %2', Locked = true;
+        ShowsDataLbl: Label 'The refusal in language %1 shows the protected value %2', Locked = true;
         ReturnedTok: Label 'ORCH529-RETURNED', Locked = true;
         NotRefusedLbl: Label 'Expected a refusal in language %1: %2', Locked = true;
         ControlRefusedLbl: Label 'The control call is still refused: %1', Locked = true;

@@ -378,6 +378,8 @@ codeunit 96452 "Orch B1 Contract Tests"
         EmailMessage.Create('orch529@example.com', 'Orch 529', 'Never sent');
         Email.SaveAsDraft(EmailMessage);
         Outbox.FindLast();
+        Refusal.ProtectValue('orch529@example.com');
+        Refusal.ProtectValue('Never sent');
         Refusal.AssertRefused("Message Type ori"::"Orchestrator.Email.Send", '{"outboxSystemId":"' + Format(Outbox.SystemId) + '"}', Database::"Email Outbox", false, 'Orch T Outbox ori', '{"outboxSystemId":"{11111111-2222-3333-4444-555555555555}"}', 'No email draft in the outbox has the SystemId');
         if not Outbox.GetBySystemId(Outbox.SystemId) then
             Error('The draft was sent or removed');
