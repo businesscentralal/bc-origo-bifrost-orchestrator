@@ -529,7 +529,7 @@ codeunit 96472 "Doc Send Tests ori"
         // Issue #529: a caller without the right is refused; the same caller with only that right gets past it.
         CreateCustomer(Customer);
         CreateSalesDocument(SalesHeader, SalesHeader."Document Type"::Quote, Customer."No.");
-        Refusal.AssertRefused("Message Type ori"::"Sales.Quote.Send", '{"quoteNo":"' + SalesHeader."No." + '"}', Database::"Sales Header", true, 'Orch T Sales ori', '{"quoteNo":"ORCH529-NONE"}');
+        Refusal.AssertRefused("Message Type ori"::"Sales.Quote.Send", '{"quoteNo":"' + SalesHeader."No." + '"}', Database::"Sales Header", true, 'Orch T Sales ori', '{"quoteNo":"ORCH529-NONE"}', '"RecordNotFound"');
         SalesHeader.Delete(true);
     end;
 
@@ -543,7 +543,7 @@ codeunit 96472 "Doc Send Tests ori"
         // Issue #529: a caller without the right is refused; the same caller with only that right gets past it.
         CreateCustomer(Customer);
         CreateSalesDocument(SalesHeader, SalesHeader."Document Type"::Order, Customer."No.");
-        Refusal.AssertRefused("Message Type ori"::"Sales.OrderConfirmation.Send", '{"orderNo":"' + SalesHeader."No." + '"}', Database::"Sales Header", true, 'Orch T Sales ori', '{"orderNo":"ORCH529-NONE"}');
+        Refusal.AssertRefused("Message Type ori"::"Sales.OrderConfirmation.Send", '{"orderNo":"' + SalesHeader."No." + '"}', Database::"Sales Header", true, 'Orch T Sales ori', '{"orderNo":"ORCH529-NONE"}', '"RecordNotFound"');
         SalesHeader.Delete(true);
     end;
 
@@ -557,7 +557,7 @@ codeunit 96472 "Doc Send Tests ori"
         // Issue #529: a caller without the right is refused; the same caller with only that right gets past it.
         CreateVendor(Vendor);
         CreatePurchaseOrder(PurchaseHeader, Vendor."No.");
-        Refusal.AssertRefused("Message Type ori"::"Purchase.Order.Send", '{"documentNo":"' + PurchaseHeader."No." + '"}', Database::"Purchase Header", true, 'Orch T Purch ori', '{"documentNo":"ORCH529-NONE"}');
+        Refusal.AssertRefused("Message Type ori"::"Purchase.Order.Send", '{"documentNo":"' + PurchaseHeader."No." + '"}', Database::"Purchase Header", true, 'Orch T Purch ori', '{"documentNo":"ORCH529-NONE"}', '"RecordNotFound"');
         PurchaseHeader.Delete(true);
     end;
 }

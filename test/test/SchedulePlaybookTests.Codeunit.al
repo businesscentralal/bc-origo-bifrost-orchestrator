@@ -576,7 +576,7 @@ codeunit 96415 "Schedule Playbook Tests"
             Playbook.Code := 'ORCH529';
             Playbook.Insert(true);
         end;
-        Refusal.AssertRefused("Message Type ori"::"Orchestrator.Playbook.Schedule", '{"playbookCode":"ORCH529","recurringTemplateCode":"ORCH529-NONE"}', Database::"Playbook ori", false, 'Orch T Playbook ori', '{"playbookCode":"ORCH529-NONE","recurringTemplateCode":"ORCH529-NONE"}');
+        Refusal.AssertRefused("Message Type ori"::"Orchestrator.Playbook.Schedule", '{"playbookCode":"ORCH529","recurringTemplateCode":"ORCH529-NONE"}', Database::"Playbook ori", false, 'Orch T Playbook ori', '{"playbookCode":"ORCH529-NONE","recurringTemplateCode":"ORCH529-NONE"}', 'No playbook has the code ORCH529-NONE');
         Playbook.Get('ORCH529');
         Playbook.Delete(true);
     end;

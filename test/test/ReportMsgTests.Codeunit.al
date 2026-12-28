@@ -621,6 +621,7 @@ codeunit 96416 "Report Msg Tests"
         Refusal: Codeunit "Orch Dispatch Helper ori";
     begin
         // Issue #529: a caller without the right is refused; the same caller with only that right gets past it.
-        Refusal.AssertRefused("Message Type ori"::"Orchestrator.Report.SaveAs", '{"reportId":101,"format":"PDF"}', Database::Customer, false, 'Orch T Customer ori', '{"reportId":101,"format":"PDF"}');
+        // Report 101 reads more tables than Customer: the control gets past Customer and stops at the report's next table.
+        Refusal.AssertRefused("Message Type ori"::"Orchestrator.Report.SaveAs", '{"reportId":101,"format":"PDF"}', Database::Customer, false, 'Orch T Customer ori', '{"reportId":101,"format":"PDF"}', 'TableData ');
     end;
 }

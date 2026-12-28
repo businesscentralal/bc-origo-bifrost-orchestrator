@@ -12,8 +12,24 @@ using System.Utilities;
 /// </summary>
 codeunit 96457 "Orch Dispatch Helper ori"
 {
-    // Issue #529: lowering permissions is only allowed in a test codeunit (AA0087).
+    // Issue #529: lowering permissions is only allowed in a test codeunit (AA0087). CI lists every test codeunit and
+    // fails one without a [Test] method, so this helper must keep at least one.
     Subtype = Test;
+
+    [Test]
+    procedure M19_NamesTable_RefusalForms()
+    var
+        Assert: Codeunit "Library Assert";
+    begin
+        // [SCENARIO] Issue #529: only a refusal that names the table counts, so the refusal assertions cannot pass on another error.
+        // [THEN] The platform form and the coded form name table 36.
+        Assert.IsTrue(NamesTable('(TableData 36 Sales Header Read: Base Application)', 36, 1033), 'Platform form');
+        Assert.IsTrue(NamesTable('{"code":"PermissionDenied","table":36}', 36, 1033), 'Coded form');
+        // [THEN] A codeunit refusal, another table and a bare table number do not.
+        Assert.IsFalse(NamesTable('No access to codeunit 10035560', 36, 1033), 'Codeunit refusal');
+        Assert.IsFalse(NamesTable('(TableData 37 Sales Line Read: Base Application)', 36, 1033), 'Other table');
+        Assert.IsFalse(NamesTable('{"status":"Success","count":36}', 36, 1033), 'Success answer');
+    end;
 
     /// <summary>Dispatches the request held in the argument and writes the response back into it.</summary>
     /// <param name="MessageType">The registered message type to run.</param>
@@ -130,7 +146,7 @@ codeunit 96457 "Orch Dispatch Helper ori"
 
     /// <summary>
     /// Issue #529: dispatches as a caller with LOGIN, the API rights and execute rights only, in 1033 and 1039, and asserts
-    /// that the answer is an error that names the table. Then adds only the control set and asserts the call gets past it.
+    /// that the answer is an error that names the table. Then adds only the control set and asserts the call succeeds.
     /// </summary>
     /// <param name="MessageType">The message type to refuse.</param>
     /// <param name="DeniedRequest">Request JSON of the refused caller.</param>
@@ -139,6 +155,22 @@ codeunit 96457 "Orch Dispatch Helper ori"
     /// <param name="ControlSet">Permission set that grants only the denied right.</param>
     /// <param name="ControlRequest">Request JSON of the control call.</param>
     procedure AssertRefused(MessageType: Enum "Message Type ori"; DeniedRequest: Text; TableNo: Integer; Coded: Boolean; ControlSet: Code[20]; ControlRequest: Text)
+    begin
+        AssertRefused(MessageType, DeniedRequest, TableNo, Coded, ControlSet, ControlRequest, '');
+    end;
+
+    /// <summary>
+    /// Issue #529: as AssertRefused, for a control request that stops at a business error before it would act. The control
+    /// call must answer exactly that error, so a second refusal of any form fails the test.
+    /// </summary>
+    /// <param name="MessageType">The message type to refuse.</param>
+    /// <param name="DeniedRequest">Request JSON of the refused caller.</param>
+    /// <param name="TableNo">The table whose right the caller lacks.</param>
+    /// <param name="Coded">True when the type answers with the code PermissionDenied.</param>
+    /// <param name="ControlSet">Permission set that grants only the denied right.</param>
+    /// <param name="ControlRequest">Request JSON of the control call.</param>
+    /// <param name="ControlError">Text the control error must contain, or empty when the control call must succeed.</param>
+    procedure AssertRefused(MessageType: Enum "Message Type ori"; DeniedRequest: Text; TableNo: Integer; Coded: Boolean; ControlSet: Code[20]; ControlRequest: Text; ControlError: Text)
     var
         Assert: Codeunit "Library Assert";
         Response: Text;
@@ -152,7 +184,11 @@ codeunit 96457 "Orch Dispatch Helper ori"
                 Assert.IsTrue(Response.Contains('"PermissionDenied"'), StrSubstNo(NotRefusedLbl, LanguageId, Response));
         end;
         Response := DispatchLowered(MessageType, ControlRequest, ControlSet, 1033);
-        Assert.IsFalse(Response.Contains('"PermissionDenied"') or NamesTable(Response, TableNo, 1033), StrSubstNo(ControlRefusedLbl, Response));
+        Assert.IsFalse(NamesTable(Response, TableNo, 1033), StrSubstNo(ControlRefusedLbl, Response));
+        if ControlError = '' then
+            Assert.IsFalse(Response.Contains('"status":"Error"'), StrSubstNo(ControlRefusedLbl, Response))
+        else
+            Assert.IsTrue(Response.Contains(ControlError), StrSubstNo(ControlRefusedLbl, Response));
     end;
 
     /// <summary>Issue #529: dispatches once as the lowered caller, repeating the call when a confirmation is asked for.</summary>

@@ -317,7 +317,7 @@ codeunit 96422 "Misc Msg Smoke Tests"
             UserSetup."User Security ID" := UserSecurityId();
             UserSetup.Insert();
         end;
-        Refusal.AssertRefused("Message Type ori"::"Orchestrator.Telegram.Message", '{"message":"Orch 529"}', Database::"User Setup ori", false, 'Orch T UserSet ori', '{"message":"Orch 529"}');
+        Refusal.AssertRefused("Message Type ori"::"Orchestrator.Telegram.Message", '{"message":"Orch 529"}', Database::"User Setup ori", false, 'Orch T UserSet ori', '{"message":"Orch 529"}', 'No Telegram Chat ID configured');
         Secrets.ClearTelegramBotToken();
         if not HadSetup then
             UserSetup.Delete();
@@ -339,7 +339,7 @@ codeunit 96422 "Misc Msg Smoke Tests"
             Playbook.Code := 'ORCH529';
             Playbook.Insert(true);
         end;
-        Refusal.AssertRefused("Message Type ori"::"Orchestrator.Workspace.Preview", '{"playbookCode":"ORCH529"}', Database::"Playbook ori", false, 'Orch T Playbook ori', '{"playbookCode":"ORCH529-NONE"}');
+        Refusal.AssertRefused("Message Type ori"::"Orchestrator.Workspace.Preview", '{"playbookCode":"ORCH529"}', Database::"Playbook ori", false, 'Orch T Playbook ori', '{"playbookCode":"ORCH529-NONE"}', 'No playbook has the code ORCH529-NONE');
         Playbook.Get('ORCH529');
         Playbook.Delete(true);
     end;

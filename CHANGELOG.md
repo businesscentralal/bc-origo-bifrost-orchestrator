@@ -1,7 +1,7 @@
 # Changelog
 
 ## Unreleased — #529 (tests: a caller without the right is refused)
-- 25 message types have a test `M19_*_Refused` in their existing test codeunit: a caller without the table right gets an error that names the table, in 1033 and 1039, and the same caller with that one right gets past it. Test code only: no change to the product.
+- 25 message types have a test `M19_*_Refused` in their existing test codeunit: a caller without the table right gets an error that names the table, in 1033 and 1039, and the same caller with that one right succeeds or stops at one pinned later error. Test code only: no change to the product.
 - New test permission sets 96410-96422 and 96424-96427. `Orch Dispatch Helper ori` (96457) is now a test codeunit, because it lowers permissions.
 - Not covered: `Orchestrator.EventSetup.Get`, `Orchestrator.ReportLayout.List` and `Orchestrator.ReportLayout.Get` answer a caller with no table right.
 

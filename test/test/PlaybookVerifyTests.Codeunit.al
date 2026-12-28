@@ -258,7 +258,7 @@ codeunit 96433 "Playbook Verify Tests"
             Playbook.Code := 'ORCH529';
             Playbook.Insert(true);
         end;
-        Refusal.AssertRefused("Message Type ori"::"Orchestrator.Playbook.Verify", '{"playbookCode":"ORCH529"}', Database::"Playbook ori", false, 'Orch T Playbook ori', '{"playbookCode":"ORCH529-NONE"}');
+        Refusal.AssertRefused("Message Type ori"::"Orchestrator.Playbook.Verify", '{"playbookCode":"ORCH529"}', Database::"Playbook ori", false, 'Orch T Playbook ori', '{"playbookCode":"ORCH529-NONE"}', 'No playbook has the code ORCH529-NONE');
         Playbook.Get('ORCH529');
         Playbook.Delete(true);
     end;
