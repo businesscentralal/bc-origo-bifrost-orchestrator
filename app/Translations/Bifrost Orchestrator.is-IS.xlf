@@ -9303,6 +9303,12 @@
           <note from="Developer" annotates="general" priority="2">%1 = table name|is-IS=Taflan %1 er ekki til.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit Record Events ori - NamedType UnknownTableErr</note>
         </trans-unit>
+        <trans-unit id="Codeunit 3034623754 - NamedType 2699712375" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Orchestrator: Report Request Preset writes open in setup mode; reads stay closed. Ordinary copy mapping fields stay writable. Mapping Version, Version Pending and system fields, playbook run state and logs stay closed. Business Central permissions and explicit Field Access restrictions still apply.</source>
+          <target>Stjórnandi: Skýrsluforsendur opnast fyrir skrif í uppsetningarham en lestur er áfram lokaður. Venjulegir reitir afritunarvarpana eru áfram skrifanlegir. Útgáfa, útgáfa í bið og kerfisreitir varpana, keyrslustaða keðja og annálar eru áfram lokuð. Heimildir Business Central og skráðar takmarkanir á aðgangi að reitum gilda áfram.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Stjórnandi: Skýrsluforsendur opnast fyrir skrif í uppsetningarham en lestur er áfram lokaður. Venjulegir reitir afritunarvarpana eru áfram skrifanlegir. Útgáfa, útgáfa í bið og kerfisreitir varpana, keyrslustaða keðja og annálar eru áfram lokuð. Heimildir Business Central og skráðar takmarkanir á aðgangi að reitum gilda áfram.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Report Data Restriction ori - NamedType SetupScopeTxt</note>
+        </trans-unit>
         <trans-unit id="Codeunit 4069915351 - Method 4077369804 - NamedType 3569966352" size-unit="char" translate="yes" xml:space="preserve">
           <source>Returns report metadata, available layouts, and saved request page preset.</source>
           <target>Skilar lýsigögnum skýrslu, tiltækum útlitum og vistuðum forsendum beiðnisíðu.</target>
@@ -10346,6 +10352,12 @@
           <target>Orchestrator.Playbook.Schedule (notificationRecipient) eða spjald áætlaðrar færslu (viðtakandi tilkynningar)</target>
           <note from="Developer" annotates="general" priority="2">is-IS=Orchestrator.Playbook.Schedule (notificationRecipient) eða spjald áætlaðrar færslu (viðtakandi tilkynningar)</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit Sched Field Restrict ori - NamedType RecipientHintTxt</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 3051959341 - NamedType 2699712375" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Orchestrator: Scheduled Entry Notification Recipient opens for writes in setup mode. Job Queue User ID on Scheduled Entry and Scheduler Setup stays closed, including with force.</source>
+          <target>Stjórnandi: Viðtakandi tilkynningar á áætlaðri færslu opnast fyrir skrif í uppsetningarham. Notandakenni verkraðar á áætlaðri færslu og í uppsetningu verkstýringar er áfram lokað, einnig með force.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Stjórnandi: Viðtakandi tilkynningar á áætlaðri færslu opnast fyrir skrif í uppsetningarham. Notandakenni verkraðar á áætlaðri færslu og í uppsetningu verkstýringar er áfram lokað, einnig með force.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Sched Field Restrict ori - NamedType SetupScopeTxt</note>
         </trans-unit>
         <trans-unit id="Codeunit 3051959341 - NamedType 2546138143" size-unit="char" translate="yes" xml:space="preserve">
           <source>the Scheduler Setup page (Job Queue User ID)</source>

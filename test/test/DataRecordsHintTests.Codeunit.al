@@ -3,7 +3,9 @@ namespace Origo.Bifrost.Orchestrator.Test;
 using Microsoft.Sales.Customer;
 using Origo.Bifrost;
 using Origo.Bifrost.Orchestrator;
+using System.Diagnostics;
 using System.Environment;
+using System.Text;
 using System.Reflection;
 using System.Security.AccessControl;
 using System.TestLibraries.Utilities;
@@ -19,6 +21,7 @@ using System.Threading;
 codeunit 96428 "Data Records Hint Tests"
 {
     Subtype = Test;
+    RequiredTestIsolation = Disabled;
     TestPermissions = Disabled;
 
     var
@@ -541,4 +544,535 @@ codeunit 96428 "Data Records Hint Tests"
         exit(BaseError + ' Use ' + Hint + '.');
     end;
 
+    /// <summary>#530 AC1: preset BLOB and other-user keys open only in an approved setup window.</summary>
+    [Test]
+    procedure AC530_PresetActive()
+    begin
+        VerifySetupWrite530(false, 1);
+    end;
+
+    /// <summary>#530 AC2: without a setup window the preset refusal is unchanged.</summary>
+    [Test]
+    procedure AC530_PresetWithoutWindow()
+    begin
+        VerifySetupWrite530(false, 0);
+    end;
+
+    /// <summary>#530 AC2: an approved source loses preset writes when its window expires.</summary>
+    [Test]
+    procedure AC530_PresetExpired()
+    begin
+        VerifySetupWrite530(false, 2);
+    end;
+
+    /// <summary>#530 AC2: a source not approved in this window receives the existing preset refusal.</summary>
+    [Test]
+    procedure AC530_PresetUnapproved()
+    begin
+        VerifySetupWrite530(false, 3);
+    end;
+
+    /// <summary>#530 clarification 7: a Both table restriction still wins in setup mode.</summary>
+    [Test]
+    procedure AC530_PresetFieldAccess()
+    begin
+        VerifySetupWrite530(false, 4);
+    end;
+
+    /// <summary>#530 AC1/AC2 and clarification 7: exercise the real Data.Records.Set entry point and restore fixtures before assertions.</summary>
+    internal procedure VerifySetupWrite530(Recipient: Boolean; Scenario: Integer)
+    var
+        TempSavedCoverage: Record "Change Log Setup (Table)" temporary;
+        Entry: Record "Scheduled Entry ori";
+        Preset: Record "Report Request Preset ori";
+        CopyLib: Codeunit "Data Copy Tests ori";
+        Base64Convert: Codeunit "Base64 Convert";
+        LowerPermissions: Codeunit "Library - Lower Permissions";
+        KeyJson: JsonObject;
+        Fields: JsonObject;
+        Request: JsonObject;
+        Baseline: JsonObject;
+        Approval: JsonObject;
+        ApprovalResponse: JsonObject;
+        Response: JsonObject;
+        Token: JsonToken;
+        BaselineToken: JsonToken;
+        OtherUser: Guid;
+        Actual: Text;
+        Written: Text;
+        OldValue: Text;
+        NewValue: Text;
+        TableNo: Integer;
+        HadChangeLog: Boolean;
+        WasActivated: Boolean;
+    begin
+        // [GIVEN] A self-owned row and the ordinary refusal as the comparison contract.
+        EndWindow530();
+        Coverage530(TempSavedCoverage, true, HadChangeLog, WasActivated);
+        OldValue := 'X530 original';
+        NewValue := 'X530 replacement';
+        OtherUser := CreateGuid();
+        if Recipient then begin
+            OldValue := 'x530-original@example.invalid';
+            NewValue := 'x530-replacement@example.invalid';
+            Entry."Notification Type" := Entry."Notification Type"::EMail;
+            Entry.ID := CreateGuid();
+            Entry."Notification Recipient" := CopyStr(OldValue, 1, MaxStrLen(Entry."Notification Recipient"));
+            Entry.Insert(false);
+            TableNo := Database::"Scheduled Entry ori";
+            KeyJson.Add('ID', Format(Entry.ID, 0, 4));
+            Fields.Add('NotificationRecipient', NewValue);
+        end else begin
+            Preset."Report ID" := Report::"Test Process Report";
+            Preset."User Security ID" := OtherUser;
+            Preset.Description := CopyStr(OldValue, 1, MaxStrLen(Preset.Description));
+            Preset.SetRequestPageXml('<ReportParameters/>');
+            Preset.Insert(false);
+            TableNo := Database::"Report Request Preset ori";
+            KeyJson.Add('ReportID', Preset."Report ID");
+            KeyJson.Add('UserSecurityID', Format(OtherUser, 0, 4));
+            Fields.Add('Description', NewValue);
+            Fields.Add('RequestPageXML', Base64Convert.ToBase64('<ReportParameters><X530/></ReportParameters>'));
+        end;
+        Commit();
+        Request := SetRequest530(TableNo, KeyJson, Fields);
+        Baseline := CopyLib.MsgDispatchFrom("Message Type ori"::"Data.Records.Set", Request, false, 'X530-UNAPPROVED');
+        if Scenario <> 0 then begin
+            StartWindow530(Scenario = 2);
+            if Scenario <> 3 then begin
+                Approval.Add('action', 'Approve');
+                ApprovalResponse := CopyLib.MsgDispatchFrom("Message Type ori"::"Session.Source.Approve", Approval, false, 'X530-APPROVED');
+            end;
+        end;
+        if Scenario = 2 then
+            Sleep(4000);
+        if Scenario = 4 then
+            FieldAccess530(TableNo, Recipient, false);
+        // [WHEN] Dispatch as the same approved source, or as one never approved in this window.
+        if Scenario = 3 then
+            Response := CopyLib.MsgDispatchFrom("Message Type ori"::"Data.Records.Set", Request, false, 'X530-UNAPPROVED')
+        else begin
+            // An actual restricted permission identity, including only the published capability sets.
+            if Scenario = 4 then begin
+                LowerPermissions.StartLoggingNAVPermissions();
+                LowerPermissions.SetExactPermissionSet('BIFROST Full ori');
+                LowerPermissions.AddPermissionSet('BIFROST PlaybAdm ori');
+                LowerPermissions.AddPermissionSet('BIFROST OrchMgt ori');
+                LowerPermissions.AddPermissionSet('LOGIN');
+            end;
+            Response := CopyLib.MsgDispatchFrom("Message Type ori"::"Data.Records.Set", Request, false, 'X530-APPROVED');
+            if Scenario = 4 then
+                RestorePermissions(LowerPermissions);
+        end;
+        EndWindow530();
+        if Scenario = 4 then
+            FieldAccess530(TableNo, Recipient, true);
+        // Restore fixtures before checking any response or read-back value.
+        if Recipient then begin
+            Entry.Get(Entry.ID);
+            Actual := Entry."Notification Recipient";
+            Entry.Delete(false);
+        end else begin
+            Preset.Get(Preset."Report ID", OtherUser);
+            Actual := Preset.Description;
+            Written := Preset.GetRequestPageXml();
+            Preset.Delete(false);
+        end;
+        Commit();
+        Coverage530(TempSavedCoverage, false, HadChangeLog, WasActivated);
+        // [THEN] Active setup writes change the row; every refusal leaves the original intact.
+        if Scenario = 1 then begin
+            CopyLib.MsgAssertSuccess(ApprovalResponse);
+            CopyLib.MsgAssertSuccess(Response);
+            Assert.AreEqual(NewValue, Actual, 'The ordinary field was written');
+            Assert.IsFalse(Response.Contains('nextStep'), 'No dedicated-type refusal hint remains on success');
+            if not Recipient then begin
+                Assert.AreEqual('<ReportParameters><X530/></ReportParameters>', Written, 'Base64 BLOB was saved for another user');
+                Response.WriteTo(Written);
+                Assert.IsFalse(Written.Contains('Description') or Written.Contains('RequestPageXML'), 'Read-restricted presets return keys only');
+            end;
+        end else begin
+            AssertStatus(Response, 'Error');
+            Assert.AreEqual(OldValue, Actual, 'Refused record is unchanged');
+            if not Recipient then
+                Assert.AreEqual('<ReportParameters/>', Written, 'Refused BLOB is unchanged');
+            if Scenario <> 4 then begin
+                Response.Get('code', Token);
+                Baseline.Get('code', BaselineToken);
+                Assert.AreEqual(BaselineToken.AsValue().AsText(), Token.AsValue().AsText(), 'Same refusal code');
+                Response.Get('nextStep', Token);
+                Baseline.Get('nextStep', BaselineToken);
+                Assert.AreEqual(BaselineToken.AsValue().AsText(), Token.AsValue().AsText(), 'Same refusal hint');
+            end else begin
+                Response.Get('code', Token);
+                Assert.AreEqual('PermissionDenied', Token.AsValue().AsText(), 'Explicit Field Access still wins');
+            end;
+        end;
+    end;
+
+    local procedure SetRequest530(TableNo: Integer; PrimaryKey: JsonObject; Fields: JsonObject) Request: JsonObject
+    var
+        Row: JsonObject;
+        Rows: JsonArray;
+    begin
+        Row.Add('primaryKey', PrimaryKey);
+        Row.Add('fields', Fields);
+        Rows.Add(Row);
+        Request.Add('tableId', TableNo);
+        Request.Add('data', Rows);
+    end;
+
+    local procedure StartWindow530(ShortWindow: Boolean)
+    var
+        Wizard: TestPage "Setup Mode Wizard ori";
+    begin
+        Wizard.OpenEdit();
+        Wizard.Next.Invoke();
+        if ShortWindow then
+            Wizard.SetupModeDuration.SetValue(3000);
+        Wizard.Finish.Invoke();
+        Commit();
+    end;
+
+    local procedure EndWindow530()
+    var
+        Wizard: TestPage "Setup Mode Wizard ori";
+    begin
+        Wizard.OpenEdit();
+        if Wizard.EndSetupMode.Enabled() then
+            Wizard.EndSetupMode.Invoke()
+        else
+            Wizard.Close();
+        Commit();
+    end;
+
+    local procedure FieldAccess530(TableNo: Integer; Recipient: Boolean; Remove: Boolean)
+    var
+        AccessRow: RecordRef;
+        UserField: FieldRef;
+        TableField: FieldRef;
+        NumberField: FieldRef;
+        Restriction: FieldRef;
+    begin
+        AccessRow.Open(10077889);
+        UserField := AccessRow.Field(1);
+        UserField.SetRange(UserSecurityId());
+        TableField := AccessRow.Field(2);
+        TableField.SetRange(TableNo);
+        NumberField := AccessRow.Field(3);
+        if Recipient then
+            NumberField.SetRange(110)
+        else
+            NumberField.SetRange(0);
+        if Remove then
+            AccessRow.DeleteAll()
+        else begin
+            AccessRow.Field(1).Value := UserSecurityId();
+            AccessRow.Field(2).Value := TableNo;
+            if Recipient then
+                AccessRow.Field(3).Value := 110
+            else
+                AccessRow.Field(3).Value := 0;
+            Restriction := AccessRow.Field(10);
+            if Recipient then
+                Evaluate(Restriction, 'Write')
+            else
+                Evaluate(Restriction, 'Both');
+            AccessRow.Insert();
+        end;
+        AccessRow.Close();
+        Commit();
+    end;
+    /// <summary>#530 AC1: all seven copy mapping tables accept ordinary-field inserts in setup mode.</summary>
+    [Test]
+    procedure AC530_MappingTablesOrdinaryInserts()
+    var
+        Mapping: Record "Copy Table Mapping ori";
+        Rule: Record "Copy Field Rule ori";
+        ValueMap: Record "Copy Value Map ori";
+        ValueEntry: Record "Copy Value Map Entry ori";
+        Route: Record "Copy Mapping Route ori";
+        Condition: Record "Copy Mapping Route Cond ori";
+        Target: Record "Copy Mapping Route Target ori";
+        CopyLib: Codeunit "Data Copy Tests ori";
+        PrimaryKey: JsonObject;
+        Fields: JsonObject;
+        Approval: JsonObject;
+        Responses: List of [JsonObject];
+        Response: JsonObject;
+        MappingId: Guid;
+        ReadBack: List of [Boolean];
+        Found: Boolean;
+    begin
+        // [GIVEN] A fresh approved window; every row is written through Data.Records.Set.
+        EndWindow530();
+        MappingId := CreateGuid();
+        StartWindow530(false);
+        Approval.Add('action', 'Approve');
+        Responses.Add(CopyLib.MsgDispatchFrom("Message Type ori"::"Session.Source.Approve", Approval, false, 'X530-APPROVED'));
+        PrimaryKey.Add('ID', Format(MappingId, 0, 4));
+        Fields.Add('Code', 'X530-MAPPING');
+        Fields.Add('SourceTableID', Database::"Copy Marker Source ori");
+        Fields.Add('DestinationTableID', Database::"Copy Marker Target ori");
+        Responses.Add(CopyLib.MsgDispatchFrom("Message Type ori"::"Data.Records.Set", SetRequest530(Database::"Copy Table Mapping ori", PrimaryKey, Fields), false, 'X530-APPROVED'));
+        Clear(PrimaryKey);
+        Clear(Fields);
+        PrimaryKey.Add('MappingID', Format(MappingId, 0, 4));
+        PrimaryKey.Add('DestinationFieldID', 1);
+        Fields.Add('SourceFieldID', 1);
+        Responses.Add(CopyLib.MsgDispatchFrom("Message Type ori"::"Data.Records.Set", SetRequest530(Database::"Copy Field Rule ori", PrimaryKey, Fields), false, 'X530-APPROVED'));
+        PrimaryKey.Remove('DestinationFieldID');
+        PrimaryKey.Add('Code', 'X530-VALUE');
+        Clear(Fields);
+        Fields.Add('DefaultBehaviour', 'Fail');
+        Responses.Add(CopyLib.MsgDispatchFrom("Message Type ori"::"Data.Records.Set", SetRequest530(Database::"Copy Value Map ori", PrimaryKey, Fields), false, 'X530-APPROVED'));
+        PrimaryKey.Add('From', 'X530-FROM');
+        Clear(Fields);
+        Fields.Add('To', 'X530-TO');
+        Responses.Add(CopyLib.MsgDispatchFrom("Message Type ori"::"Data.Records.Set", SetRequest530(Database::"Copy Value Map Entry ori", PrimaryKey, Fields), false, 'X530-APPROVED'));
+        Clear(PrimaryKey);
+        Clear(Fields);
+        PrimaryKey.Add('RouterMappingID', Format(MappingId, 0, 4));
+        PrimaryKey.Add('RouteNo_', 1);
+        Fields.Add('Description', 'X530 route');
+        Responses.Add(CopyLib.MsgDispatchFrom("Message Type ori"::"Data.Records.Set", SetRequest530(Database::"Copy Mapping Route ori", PrimaryKey, Fields), false, 'X530-APPROVED'));
+        PrimaryKey.Add('LineNo_', 1);
+        Clear(Fields);
+        Fields.Add('ColumnNo_', 1);
+        Responses.Add(CopyLib.MsgDispatchFrom("Message Type ori"::"Data.Records.Set", SetRequest530(Database::"Copy Mapping Route Cond ori", PrimaryKey, Fields), false, 'X530-APPROVED'));
+        PrimaryKey.Remove('LineNo_');
+        PrimaryKey.Add('Sequence', 1);
+        Clear(Fields);
+        Fields.Add('TargetMappingID', Format(MappingId, 0, 4));
+        Responses.Add(CopyLib.MsgDispatchFrom("Message Type ori"::"Data.Records.Set", SetRequest530(Database::"Copy Mapping Route Target ori", PrimaryKey, Fields), false, 'X530-APPROVED'));
+        EndWindow530();
+        // [THEN] Read all seven inserts back in AL and remove the fixtures before assertions.
+        ReadBack.Add(Mapping.Get(MappingId));
+        ReadBack.Add(Rule.Get(MappingId, 1));
+        ReadBack.Add(ValueMap.Get(MappingId, 'X530-VALUE'));
+        ReadBack.Add(ValueEntry.Get(MappingId, 'X530-VALUE', 'X530-FROM'));
+        ReadBack.Add(Route.Get(MappingId, 1));
+        ReadBack.Add(Condition.Get(MappingId, 1, 1));
+        ReadBack.Add(Target.Get(MappingId, 1, 1));
+        if Mapping.Get(MappingId) then
+            Mapping.Delete(true);
+        Commit();
+        foreach Response in Responses do
+            CopyLib.MsgAssertSuccess(Response);
+        foreach Found in ReadBack do
+            Assert.IsTrue(Found, 'Each ordinary mapping row must be inserted');
+    end;
+
+    /// <summary>#530 AC3: run-state tables and owned system fields retain their exact refusal in setup mode.</summary>
+    [Test]
+    procedure AC530_RunStateAndSystemFieldsStayClosed()
+    var
+        TempSavedCoverage: Record "Change Log Setup (Table)" temporary;
+        Mapping: Record "Copy Table Mapping ori";
+        ValueMap: Record "Copy Value Map ori";
+        Instance: Record "Playbook Instance ori";
+        Entry: Record "Scheduled Entry ori";
+        Setup: Record "Scheduler Setup ori";
+        CopyLib: Codeunit "Data Copy Tests ori";
+        WritePolicy: Codeunit "Write Policy ori";
+        TableRef: RecordRef;
+        Tables: List of [Integer];
+        Baselines: List of [JsonObject];
+        Responses: List of [JsonObject];
+        CountsBefore: List of [Integer];
+        CountsAfter: List of [Integer];
+        Requests: List of [JsonObject];
+        PrimaryKey: JsonObject;
+        Fields: JsonObject;
+        Approval: JsonObject;
+        ApprovalResponse: JsonObject;
+        Response: JsonObject;
+        Baseline: JsonObject;
+        Request: JsonObject;
+        Token: JsonToken;
+        BaselineToken: JsonToken;
+        TableNo: Integer;
+        Index: Integer;
+        VersionBefore: Integer;
+        VersionAfter: Integer;
+        PendingBefore: Boolean;
+        PendingAfter: Boolean;
+        OwnerBefore: Guid;
+        OwnerAfter: Guid;
+        InitiatorAfter: Guid;
+        EntryUserAfter: Text;
+        SetupUserBefore: Text;
+        SetupUserAfter: Text;
+        SetupCreated: Boolean;
+        SystemFieldRestricted: Boolean;
+        HadChangeLog: Boolean;
+        WasActivated: Boolean;
+    begin
+        // [GIVEN] Self-owned fixtures and the existing refusal for every closed field/table.
+        EndWindow530();
+        Coverage530(TempSavedCoverage, true, HadChangeLog, WasActivated);
+        Mapping.ID := CreateGuid();
+        Mapping.Code := 'X530-CLOSED';
+        Mapping.Insert(true);
+        ValueMap."Mapping ID" := Mapping.ID;
+        ValueMap.Code := 'X530-CLOSED';
+        ValueMap.Insert(true);
+        Mapping.Get(Mapping.ID);
+        VersionBefore := Mapping.Version;
+        OwnerBefore := Mapping.SystemModifiedBy;
+        PendingBefore := ValueMap."Version Pending";
+        Instance.ID := CreateGuid();
+        Instance.Insert(false);
+        Entry.ID := CreateGuid();
+        Entry.Insert(false);
+        if not Setup.Get('') then begin
+            Setup.Init();
+            Setup.Insert(false);
+            SetupCreated := true;
+        end;
+        SetupUserBefore := Setup."Job Queue User ID";
+        Commit();
+        Tables.AddRange(Database::"Playbook Wait ori", Database::"Playbook Confirm File ori",
+            Database::Origo.Bifrost.Orchestrator."Copy Table Run ori", Database::Origo.Bifrost.Orchestrator."Copy Table Run Issue ori",
+            Database::Origo.Bifrost.Orchestrator."Copy Key Map ori");
+        foreach TableNo in Tables do begin
+            TableRef.Open(TableNo);
+            CountsBefore.Add(TableRef.Count());
+            TableRef.Close();
+            Clear(PrimaryKey);
+            Clear(Fields);
+            PrimaryKey.Add('ID', Format(CreateGuid(), 0, 4));
+            Fields.Add('Description', 'X530');
+            Requests.Add(SetRequest530(TableNo, PrimaryKey, Fields));
+        end;
+        AddClosedField530(Requests, Database::"Copy Table Mapping ori", 'ID', Format(Mapping.ID, 0, 4), 'Version', 42);
+        // Foundation accepts and ignores system fields in Data.Records.Set; the public write-policy probe below checks the app guard.
+        PrimaryKey.Remove('ID');
+        PrimaryKey.Add('MappingID', Format(Mapping.ID, 0, 4));
+        PrimaryKey.Add('Code', ValueMap.Code);
+        Clear(Fields);
+        Fields.Add('VersionPending', not PendingBefore);
+        Requests.Add(SetRequest530(Database::"Copy Value Map ori", PrimaryKey, Fields));
+        AddClosedField530(Requests, Database::"Playbook Instance ori", 'ID', Format(Instance.ID, 0, 4), 'InitiatedBy', Format(CreateGuid(), 0, 4));
+        AddClosedField530(Requests, Database::"Scheduled Entry ori", 'ID', Format(Entry.ID, 0, 4), 'JobQueueUserID', 'X530');
+        AddClosedField530(Requests, Database::"Scheduler Setup ori", 'PrimaryKey', '', 'JobQueueUserID', 'X530');
+        foreach Request in Requests do
+            Baselines.Add(CopyLib.MsgDispatchFrom("Message Type ori"::"Data.Records.Set", Request, false, 'X530-APPROVED'));
+        StartWindow530(false);
+        Approval.Add('action', 'Approve');
+        ApprovalResponse := CopyLib.MsgDispatchFrom("Message Type ori"::"Session.Source.Approve", Approval, false, 'X530-APPROVED');
+        // [WHEN] Repeat each write as an approved source in this setup window.
+        foreach Request in Requests do
+            Responses.Add(CopyLib.MsgDispatchFrom("Message Type ori"::"Data.Records.Set", Request, false, 'X530-APPROVED'));
+        SystemFieldRestricted := WritePolicy.IsFieldWriteRestrictedForDataRecords(Database::"Copy Table Mapping ori", 2000000004);
+        EndWindow530();
+        foreach TableNo in Tables do begin
+            TableRef.Open(TableNo);
+            CountsAfter.Add(TableRef.Count());
+            TableRef.Close();
+        end;
+        Mapping.Get(Mapping.ID);
+        VersionAfter := Mapping.Version;
+        OwnerAfter := Mapping.SystemModifiedBy;
+        ValueMap.Get(Mapping.ID, ValueMap.Code);
+        PendingAfter := ValueMap."Version Pending";
+        Instance.Get(Instance.ID);
+        InitiatorAfter := Instance."Initiated By";
+        Instance.Delete(false);
+        Entry.Get(Entry.ID);
+        EntryUserAfter := Entry."Job Queue User ID";
+        Entry.Delete(false);
+        Setup.Get('');
+        SetupUserAfter := Setup."Job Queue User ID";
+        if SetupCreated then
+            Setup.Delete(false);
+        Mapping.Delete(true);
+        Commit();
+        Coverage530(TempSavedCoverage, false, HadChangeLog, WasActivated);
+        // [THEN] Every refusal has the same code/hint and every seeded value is unchanged.
+        CopyLib.MsgAssertSuccess(ApprovalResponse);
+        for Index := 1 to Responses.Count() do begin
+            Responses.Get(Index, Response);
+            Baselines.Get(Index, Baseline);
+            AssertStatus(Response, 'Error');
+            Response.Get('code', Token);
+            if Index in [6, 7, 8] then
+                Assert.AreEqual('InvalidParameter', Token.AsValue().AsText(), 'Fields without a dedicated hint retain the existing non-writable-field refusal')
+            else
+                Assert.AreEqual('PermissionDenied', Token.AsValue().AsText(), 'The guard, not BC validation, refused the write');
+            Baseline.Get('code', BaselineToken);
+            Assert.AreEqual(BaselineToken.AsValue().AsText(), Token.AsValue().AsText(), 'The existing refusal code is retained');
+            Response.Get('nextStep', Token);
+            Baseline.Get('nextStep', BaselineToken);
+            Assert.AreEqual(BaselineToken.AsValue().AsText(), Token.AsValue().AsText(), 'The existing refusal hint is retained');
+        end;
+        for Index := 1 to CountsBefore.Count() do
+            Assert.AreEqual(CountsBefore.Get(Index), CountsAfter.Get(Index), 'No run-state row was written');
+        Assert.AreEqual(VersionBefore, VersionAfter, 'Version unchanged');
+        Assert.AreEqual(OwnerBefore, OwnerAfter, 'Mapping owner unchanged');
+        Assert.IsTrue(SystemFieldRestricted, 'The mapping system field remains closed by the public write policy');
+        Assert.AreEqual(PendingBefore, PendingAfter, 'Version Pending unchanged');
+        Assert.IsTrue(IsNullGuid(InitiatorAfter), 'Initiated By unchanged');
+        Assert.AreEqual('', EntryUserAfter, 'Entry run-as unchanged');
+        Assert.AreEqual(SetupUserBefore, SetupUserAfter, 'Setup run-as unchanged');
+    end;
+
+    local procedure AddClosedField530(var Requests: List of [JsonObject]; TableNo: Integer; KeyName: Text; KeyValue: Text; FieldName: Text; Value: Variant)
+    var
+        PrimaryKey: JsonObject;
+        Fields: JsonObject;
+    begin
+        PrimaryKey.Add(KeyName, KeyValue);
+        Fields.Add(FieldName, Format(Value, 0, 9));
+        Requests.Add(SetRequest530(TableNo, PrimaryKey, Fields));
+    end;
+    local procedure Coverage530(var TempSaved: Record "Change Log Setup (Table)" temporary; Enable: Boolean; var HadSetup: Boolean; var WasActivated: Boolean)
+    var
+        Setup: Record "Change Log Setup";
+        Coverage: Record "Change Log Setup (Table)";
+        Tables: List of [Integer];
+        TableNo: Integer;
+    begin
+        Tables.AddRange(Database::"Copy Table Mapping ori", Database::"Copy Value Map ori", Database::"Playbook Instance ori",
+            Database::"Scheduled Entry ori", Database::"Scheduler Setup ori");
+        if Enable then begin
+            HadSetup := Setup.Get();
+            if not HadSetup then begin
+                Setup.Init();
+                Setup.Insert(true);
+            end;
+            WasActivated := Setup."Change Log Activated";
+            Setup."Change Log Activated" := true;
+            Setup.Modify(true);
+            foreach TableNo in Tables do begin
+                if Coverage.Get(TableNo) then begin
+                    TempSaved := Coverage;
+                    TempSaved.Insert();
+                end else begin
+                    Coverage.Init();
+                    Coverage."Table No." := TableNo;
+                    Coverage.Insert(true);
+                end;
+                Coverage."Log Insertion" := Coverage."Log Insertion"::"All Fields";
+                Coverage."Log Modification" := Coverage."Log Modification"::"All Fields";
+                Coverage.Modify(true);
+            end;
+        end else begin
+            foreach TableNo in Tables do
+                if TempSaved.Get(TableNo) then begin
+                    Coverage.Get(TableNo);
+                    Coverage.TransferFields(TempSaved, false);
+                    Coverage.Modify(true);
+                end else
+                    if Coverage.Get(TableNo) then
+                        Coverage.Delete(true);
+            Setup.Get();
+            if HadSetup then begin
+                Setup."Change Log Activated" := WasActivated;
+                Setup.Modify(true);
+            end else
+                Setup.Delete(true);
+        end;
+        Commit();
+    end;
 }
