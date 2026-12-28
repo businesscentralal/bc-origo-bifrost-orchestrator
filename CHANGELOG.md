@@ -24,6 +24,11 @@
 - `Orchestrator.Playbook.Schedule` refuses a `recurringTemplateCode` longer than 20 characters in the same way.
 - The length is that of the value as sent, so spaces at the end count. A stored playbook step that calls `Orchestrator.Playbook.Run` with a code that is too long now fails instead of running the shortened code.
 - No new objects and no new texts. Tests `AC526_*` in 96447.
+
+## Unreleased — #495 (Status.Get permission tests run alone)
+- The five tests of codeunit 96451 `Status Get Perm Tests ori` pass when the codeunit runs alone in a new session. They prepare and remove their data with full rights; the rights active while `Orchestrator.Status.Get` runs are unchanged.
+- Permission set 96401 `Status Seed ori` is removed and the ID is free. Test code only: no change to the product, no new objects.
+
 ## Unreleased — #501 (reason of a failed atomic copy in a playbook)
 - The step error of an atomic Copy Table step in a Commit After Step group names the mapping code and the target table and field, and the source field or column, by caption with the number. It says that the reason from Business Central is left out because it can contain row values, and how to see it. The write pass uses the translated issue name, as the trial pass does.
 - `Orchestrator.Playbook.Run` adds `failedStepNo` and `error` when `playbookStatus` is Failed (not for a **Stop with error** step, whose answer is unchanged). `Orchestrator.CopyMapping.Run` outside a playbook is unchanged. No new objects or message types.
