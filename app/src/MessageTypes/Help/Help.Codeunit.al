@@ -130,7 +130,7 @@ codeunit 10035576 "Help ori"
         AppendRosterRow(O, EnabledTypes, 'Orchestrator.Entry.Restart', '| `Orchestrator.Entry.Restart` | `id` | Restart a failed/held entry |');
         AppendRosterRow(O, EnabledTypes, 'Orchestrator.Entry.Register', '| `Orchestrator.Entry.Register` | `jobQueueEntryId` | Register a Job Queue Entry as an orchestrator entry |');
         AppendRosterRow(O, EnabledTypes, 'Orchestrator.Entry.Schedule', '| `Orchestrator.Entry.Schedule` | `id` | Delete + immediately reschedule entry |');
-        AppendRosterRow(O, EnabledTypes, 'Orchestrator.Email.Send', '| `Orchestrator.Email.Send` | `outboxSystemId` | Send an email (same params as Email.Draft.Set) |');
+        AppendRosterRow(O, EnabledTypes, 'Orchestrator.Email.Send', '| `Orchestrator.Email.Send` | `outboxSystemId` | Send an email draft created by Email.Draft.Set |');
         AppendRosterRow(O, EnabledTypes, 'Orchestrator.Status.Get', '| `Orchestrator.Status.Get` | none | Get orchestrator health + entry counts |');
         AppendRosterRow(O, EnabledTypes, 'Orchestrator.Status.Restart', '| `Orchestrator.Status.Restart` | none | Restart orchestrator unconditionally |');
         AppendRosterRow(O, EnabledTypes, 'Orchestrator.Status.RestartIfNeeded', '| `Orchestrator.Status.RestartIfNeeded` | none | Restart only if not running |');

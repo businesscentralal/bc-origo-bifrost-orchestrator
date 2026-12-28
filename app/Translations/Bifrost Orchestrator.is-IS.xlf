@@ -5781,6 +5781,30 @@
           <note from="Developer" annotates="general" priority="2">is-IS=Prófunarpóstur</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit Email Notification ori - Method SendTestNotification - NamedType TestEmailMsg</note>
         </trans-unit>
+        <trans-unit id="Codeunit 2518225199 - NamedType 1461464388" size-unit="char" translate="yes" xml:space="preserve">
+          <source>The email was not sent.</source>
+          <target>Tölvupósturinn var ekki sendur.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Tölvupósturinn var ekki sendur.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Email Send Msg ori - NamedType EmailNotSentErr</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 2518225199 - NamedType 3739479604" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Open the Email Outbox, correct the cause and send the same outboxSystemId again.</source>
+          <target>Opnaðu úthólf tölvupósts, lagfærðu orsökina og sendu sama outboxSystemId aftur.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Opnaðu úthólf tölvupósts, lagfærðu orsökina og sendu sama outboxSystemId aftur.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Email Send Msg ori - NamedType EmailNotSentNextStepTok</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 2518225199 - NamedType 3218236304" size-unit="char" translate="yes" xml:space="preserve">
+          <source>The email was not sent. Reason: %1</source>
+          <target>Tölvupósturinn var ekki sendur. Ástæða: %1</target>
+          <note from="Developer" annotates="general" priority="2">%1 = the reason from the Email Outbox, is-IS=Tölvupósturinn var ekki sendur. Ástæða: %1</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Email Send Msg ori - NamedType EmailNotSentReasonErr</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 2518225199 - NamedType 3457341900" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Business Central has queued the email and sends it later by itself. Do not send it again.</source>
+          <target>Business Central hefur sett tölvupóstinn í biðröð og sendir hann sjálfkrafa síðar. Ekki senda hann aftur.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Business Central hefur sett tölvupóstinn í biðröð og sendir hann sjálfkrafa síðar. Ekki senda hann aftur.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Email Send Msg ori - NamedType EmailQueuedMsg</note>
+        </trans-unit>
         <trans-unit id="Codeunit 2518225199 - NamedType 2873124987" size-unit="char" translate="yes" xml:space="preserve">
           <source>a GUID</source>
           <target>GUID-auðkenni</target>
