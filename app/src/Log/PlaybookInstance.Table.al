@@ -97,6 +97,26 @@ table 10035542 "Playbook Instance ori"
             ToolTip = 'Specifies that a Stop with error step ended the run; Error Text then holds exactly the author''s text.', Comment = 'is-IS=Tilgreinir að skrefið Stöðva með villu lauk keyrslunni; Villuboð geyma þá nákvæmlega texta höfundar.';
             Editable = false;
         }
+        field(110; "Answered By"; Guid)
+        {
+            Caption = 'Answered By', Comment = 'is-IS=Svarað af';
+            DataClassification = CustomerContent;
+        }
+        field(111; "Answered At"; DateTime)
+        {
+            Caption = 'Answered At', Comment = 'is-IS=Svarað';
+            DataClassification = CustomerContent;
+        }
+        field(112; "Answer Reason"; Text[2048])
+        {
+            Caption = 'Answer Reason', Comment = 'is-IS=Ástæða svars';
+            DataClassification = CustomerContent;
+        }
+        field(113; "Answer Source"; Text[30])
+        {
+            Caption = 'Answer Source', Comment = 'is-IS=Uppruni svars';
+            DataClassification = CustomerContent;
+        }
     }
 
     keys
@@ -110,4 +130,10 @@ table 10035542 "Playbook Instance ori"
         }
         key(EventSetup; "Event Setup Code", "Started At") { }
     }
+    trigger OnDelete()
+    var
+        WaitMgt: Codeunit "Playbook Wait Mgt ori";
+    begin
+        WaitMgt.Release(ID);
+    end;
 }
