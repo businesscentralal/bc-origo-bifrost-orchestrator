@@ -26,15 +26,20 @@ codeunit 10035616 "Playbook Verify ori"
     var
         Playbook: Record "Playbook ori";
         PlaybookCode: Code[20];
+        PlaybookCodeText: Text;
         RequestJson: JsonObject;
         ResponseJson: JsonObject;
         Findings: JsonArray;
     begin
         RequestJson := Argument.GetRequestJson();
         Playbook.SetLoadFields(Code);
-        PlaybookCode := GetPlaybookCode(Argument, RequestJson);
+        PlaybookCodeText := GetPlaybookCode(Argument, RequestJson);
+        // #526: a code that is too long names no playbook. Cutting it off could verify another playbook.
+        if StrLen(PlaybookCodeText) > MaxStrLen(PlaybookCode) then
+            RaisePlaybookNotFound(Argument, PlaybookCodeText);
+        PlaybookCode := CopyStr(PlaybookCodeText, 1, MaxStrLen(PlaybookCode));
         if not Playbook.Get(PlaybookCode) then
-            RaiseParameterError(Argument, "Bifrost Error Code ori"::RecordNotFound, StrSubstNo(PlaybookNotFoundErr, PlaybookCode), 'playbookCode', PlaybookCode, PlaybookExpectedTok, PlaybookNotFoundNextStepTok);
+            RaisePlaybookNotFound(Argument, PlaybookCode);
 
         GetFindings(Playbook.Code, Findings);
 
@@ -496,15 +501,20 @@ codeunit 10035616 "Playbook Verify ori"
         exit(Token.AsValue().AsText());
     end;
 
-    local procedure GetPlaybookCode(var Argument: Record "Message Argument ori"; RequestJson: JsonObject): Code[20]
+    local procedure GetPlaybookCode(var Argument: Record "Message Argument ori"; RequestJson: JsonObject): Text
     var
         PlaybookCodeToken: JsonToken;
     begin
         if RequestJson.Get('playbookCode', PlaybookCodeToken) then
-            exit(CopyStr(PlaybookCodeToken.AsValue().AsText(), 1, 20));
+            exit(PlaybookCodeToken.AsValue().AsText());
         if Argument.Subject <> '' then
-            exit(CopyStr(Argument.Subject, 1, 20));
+            exit(Argument.Subject);
         RaiseParameterError(Argument, "Bifrost Error Code ori"::MissingParameter, MissingPlaybookCodeErr, 'playbookCode', '', PlaybookExpectedTok, MissingPlaybookNextStepTok);
+    end;
+
+    local procedure RaisePlaybookNotFound(var Argument: Record "Message Argument ori"; ReceivedCode: Text)
+    begin
+        RaiseParameterError(Argument, "Bifrost Error Code ori"::RecordNotFound, StrSubstNo(PlaybookNotFoundErr, ReceivedCode), 'playbookCode', ReceivedCode, PlaybookExpectedTok, PlaybookNotFoundNextStepTok);
     end;
 
     var
