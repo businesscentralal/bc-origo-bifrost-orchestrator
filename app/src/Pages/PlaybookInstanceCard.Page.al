@@ -51,48 +51,6 @@ page 10035549 "Playbook Instance Card ori"
                     ToolTip = 'Specifies the total execution time.', Comment = 'is-IS=Tilgreinir heildartíma keyrslu.';
                 }
             }
-            group(Waiting)
-            {
-                Caption = 'Attempts', Comment = 'is-IS=Tilraunir';
-                Visible = Rec."Attempt No." > 0;
-
-                field("Waiting Step No."; Rec."Waiting Step No.")
-                {
-                    ApplicationArea = All;
-                }
-                field("Attempt No."; Rec."Attempt No.")
-                {
-                    ApplicationArea = All;
-                }
-                field("Next Attempt At"; Rec."Next Attempt At")
-                {
-                    ApplicationArea = All;
-                }
-            }
-            group(ConfirmationAnswer)
-            {
-                Caption = 'Confirmation Answer', Comment = 'is-IS=Svar við staðfestingu';
-                field("Answered By"; Rec."Answered By")
-                {
-                    ApplicationArea = All;
-                    ToolTip = 'Specifies the user who answered the confirmation.', Comment = 'is-IS=Tilgreinir notandann sem svaraði staðfestingunni.';
-                }
-                field("Answered At"; Rec."Answered At")
-                {
-                    ApplicationArea = All;
-                    ToolTip = 'Specifies when the confirmation was answered.', Comment = 'is-IS=Tilgreinir hvenær staðfestingunni var svarað.';
-                }
-                field("Answer Reason"; Rec."Answer Reason")
-                {
-                    ApplicationArea = All;
-                    ToolTip = 'Specifies the reason recorded with the answer.', Comment = 'is-IS=Tilgreinir ástæðuna sem var skráð með svarinu.';
-                }
-                field("Answer Source"; Rec."Answer Source")
-                {
-                    ApplicationArea = All;
-                    ToolTip = 'Specifies whether the answer came from the run log or a message type.', Comment = 'is-IS=Tilgreinir hvort svarið kom úr keyrsluskrá eða skilaboðagerð.';
-                }
-            }
             group(ConfirmationDetails)
             {
                 Caption = 'Confirmation', Comment = 'is-IS=Staðfesting';
@@ -126,6 +84,50 @@ page 10035549 "Playbook Instance Card ori"
                 part(ConfirmationFiles; "Playbook Confirm Files ori")
                 {
                     ApplicationArea = All;
+                }
+            }
+            group(Waiting)
+            {
+                Caption = 'Attempts', Comment = 'is-IS=Tilraunir';
+                Visible = Rec."Attempt No." > 0;
+
+                field("Waiting Step No."; Rec."Waiting Step No.")
+                {
+                    ApplicationArea = All;
+                }
+                field("Attempt No."; Rec."Attempt No.")
+                {
+                    ApplicationArea = All;
+                }
+                field("Next Attempt At"; Rec."Next Attempt At")
+                {
+                    ApplicationArea = All;
+                }
+            }
+            group(ConfirmationAnswer)
+            {
+                Caption = 'Confirmation Answer', Comment = 'is-IS=Svar við staðfestingu';
+                Visible = Rec."Answered At" <> 0DT;
+
+                field("Answered By"; Rec."Answered By")
+                {
+                    ApplicationArea = All;
+                    ToolTip = 'Specifies the user who answered the confirmation.', Comment = 'is-IS=Tilgreinir notandann sem svaraði staðfestingunni.';
+                }
+                field("Answered At"; Rec."Answered At")
+                {
+                    ApplicationArea = All;
+                    ToolTip = 'Specifies when the confirmation was answered.', Comment = 'is-IS=Tilgreinir hvenær staðfestingunni var svarað.';
+                }
+                field("Answer Reason"; Rec."Answer Reason")
+                {
+                    ApplicationArea = All;
+                    ToolTip = 'Specifies the reason recorded with the answer.', Comment = 'is-IS=Tilgreinir ástæðuna sem var skráð með svarinu.';
+                }
+                field("Answer Source"; Rec."Answer Source")
+                {
+                    ApplicationArea = All;
+                    ToolTip = 'Specifies whether the answer came from the run log or a message type.', Comment = 'is-IS=Tilgreinir hvort svarið kom úr keyrsluskrá eða skilaboðagerð.';
                 }
             }
             group(Counters)
