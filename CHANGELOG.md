@@ -5,7 +5,7 @@
 - The items run in order until one meets the Success conditions. `RecordNotFound` and a condition that is not met try the next item; any other error fails the step. No hit takes **Next Step No. (Failure)** without failing the run.
 - Later steps read `@<step>.first.item` and `@<step>.first.response`. In a paged block no page is read after the hit.
 - `Orchestrator.Playbook.Verify` has new findings `StopAtFirstSuccessNotApplicable`, `StopAtFirstSuccessFailureInBlock`, `StopAtFirstSuccessTwiceInBlock`, `StopOnItemErrorIgnored` and `FirstReferenceNotAvailable`.
-- No new app objects. New test codeunit in the test app.
+- No new app objects. Tests are in `Playbook Gate Tests` (96437).
 
 ## Unreleased — #533 (who can read the stored content of a playbook run)
 - The request, answer, iterated element and workspace snapshot of each step, and the start request of the run, are read by the user who started the run and, for every run, by users with the new permission set `BIFROST PlaybLog ori`. This covers **Selected Step**, the three downloads, `Data.Records.Get` and the other record tools. It applies to runs logged earlier too.
