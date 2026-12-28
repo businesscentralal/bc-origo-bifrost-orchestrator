@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased — #549 (@collect:N directly in a Transform mapping)
+
+- A Transform mapping now reads `@collect:N` directly, as a request template does: Source Path of Copy, Count, Sum, Filter Text, Join Lists and Default, Argument 1 of Join Lists, Lookup and Default, and Argument 2 of Join Lists. Verify accepted the Source Path before, but the run failed with "the value is missing".
+- `Orchestrator.Playbook.Verify` now reports `TransformSourceUnknown` for `@collect:N` in any other position, when N is not a number, and when step N has no Iterate Array Path.
+- The help for Transform steps says how to pass all iterations of a forEach step. No new objects.
+
 ## Unreleased — #533 (who can read the stored content of a playbook run)
 - The request, answer, iterated element and workspace snapshot of each step, and the start request of the run, are read by the user who started the run and, for every run, by users with the new permission set `BIFROST PlaybLog ori`. This covers **Selected Step**, the three downloads, `Data.Records.Get` and the other record tools. It applies to runs logged earlier too.
 - A playbook administrator without the new set no longer sees the content of runs that others or the job queue started.
