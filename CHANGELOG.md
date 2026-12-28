@@ -4,6 +4,7 @@
 - 25 message types have a test `M19_*_Refused` in their existing test codeunit: a caller without the table right gets an error that names the table, in 1033 and 1039, and the same caller with that one right succeeds or stops at one pinned later error. Test code only: no change to the product.
 - New test permission sets 96410-96422 and 96424-96427. `Orch Dispatch Helper ori` (96457) is now a test codeunit, because it lowers permissions.
 - Not covered: `Orchestrator.EventSetup.Get`, `Orchestrator.ReportLayout.List` and `Orchestrator.ReportLayout.Get` answer a caller with no table right.
+- `.github/AL-Go-Settings.json`: pull request builds always compile the product app and the test app from source (`incrementalBuilds.onPull_Request` is `false`), so a test-only change is not tested against an older product app.
 
 ## Unreleased — #526 (a playbook code that is too long)
 - `Orchestrator.Playbook.Run`, `.Enqueue`, `.Schedule` and `.Verify` refuse a `playbookCode` (or subject) longer than 20 characters with `RecordNotFound` and the full value sent. The code was cut to 20 characters before, so another playbook could run. `ignoreWarnings` does not change this. The target chapter of the help of the four types says so.

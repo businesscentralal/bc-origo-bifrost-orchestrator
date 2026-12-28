@@ -14,6 +14,7 @@
   "keyVaultCodesignCertificateName": "CodeSigning-2025",
   "doNotSignApps": true,
   "shortLivedArtifactsRetentionDays": 30,
+  "incrementalBuilds": { "onPull_Request": false },
   "ConditionalSettings": [
     {
       "branches": [
