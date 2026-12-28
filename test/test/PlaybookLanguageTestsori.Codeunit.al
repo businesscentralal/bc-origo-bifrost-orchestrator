@@ -809,6 +809,87 @@ codeunit 96407 "Playbook Language Tests ori"
     end;
 
     [Test]
+    procedure AC546_ExpiryTextInEnglish()
+    begin
+        VerifyExpiryText(1033, 'The confirmation expired at 2026-04-03 08:32 UTC. No later step was run.');
+    end;
+
+    [Test]
+    procedure AC546_ExpiryTextInIcelandic()
+    begin
+        VerifyExpiryText(1039, 'Staðfestingin rann út 2026-04-03 08:32 UTC. Ekkert síðara skref var keyrt.');
+    end;
+
+    [Test]
+    procedure AC546_WatchdogStoresSameExpiryText()
+    var
+        Instance: Record "Playbook Instance ori";
+        WaitMgt: Codeunit "Playbook Wait Mgt ori";
+        Id: Guid;
+        PreviousLanguageId: Integer;
+    begin
+        Build('', '', true, Id);
+        SetPastDeadline(Id);
+        PreviousLanguageId := GlobalLanguage();
+        GlobalLanguage(1033);
+        WaitMgt.CheckWaitingRuns();
+        GlobalLanguage(PreviousLanguageId);
+        Instance.Get(Id);
+        Assert.AreEqual('The confirmation expired at 2026-04-03 08:32 UTC. No later step was run.', Instance."Error Text", 'The watchdog stores the same sentence.');
+        Lib.Cleanup(CodeTok);
+    end;
+
+    local procedure VerifyExpiryText(LanguageId: Integer; ExpectedText: Text)
+    var
+        Instance: Record "Playbook Instance ori";
+        StepLog: Record "Playbook Step Log ori";
+        Id: Guid;
+        Request: JsonObject;
+        Response: JsonObject;
+    begin
+        Build('', '', true, Id);
+        SetPastDeadline(Id);
+        Request.Add('instanceId', Format(Id, 0, 4));
+        Response := CallInLanguage("Message Type ori"::"Orchestrator.Playbook.GetRun", Request, LanguageId);
+        Assert.AreEqual(ExpectedText, Response.GetText('error'), 'GetRun before the run is closed.');
+
+        Request.Add('decision', 'confirm');
+        Response := CallInLanguage("Message Type ori"::"Orchestrator.Playbook.Resume", Request, LanguageId);
+        Assert.AreEqual('Error', Response.GetText('status'), 'An expired confirmation is refused.');
+        Assert.AreEqual(ExpectedText, Response.GetText('error'), 'Resume answer.');
+
+        Instance.Get(Id);
+        Assert.AreEqual(Instance.Status::Cancelled, Instance.Status, 'Expired confirmation is Cancelled.');
+        Assert.AreEqual(ExpectedText, Instance."Error Text", 'Stored error.');
+        StepLog.SetRange("Instance ID", Id);
+        StepLog.SetRange("Step No.", 20);
+        Assert.IsTrue(StepLog.IsEmpty(), 'No later step is run.');
+        Lib.Cleanup(CodeTok);
+    end;
+
+    local procedure SetPastDeadline(Id: Guid)
+    var
+        Wait: Record "Playbook Wait ori";
+    begin
+        Wait.Get(Id);
+        // A day below 13, and seconds that would round up if they were not cut off.
+        Evaluate(Wait."Confirmation Expires At", '2026-04-03T08:32:59Z', 9);
+        Wait.Modify();
+        Commit();
+    end;
+
+    local procedure CallInLanguage(MessageType: Enum "Message Type ori"; Request: JsonObject; LanguageId: Integer): JsonObject
+    var
+        TempArgument: Record "Message Argument ori" temporary;
+    begin
+        TempArgument.Init();
+        TempArgument.Insert();
+        TempArgument.SetRequestJson(Request);
+        Dispatch.ExecuteInLanguage(MessageType, TempArgument, LanguageId);
+        exit(TempArgument.GetResponseJson());
+    end;
+
+    [Test]
     procedure Confirm469_AC10_GenericRestrictionEvenSuper()
     var
         TempArgument: Record "Message Argument ori" temporary;

@@ -6657,12 +6657,6 @@
           <note from="Developer" annotates="general" priority="2">is-IS=Lestu keyrsluna þína með Orchestrator.Playbook.GetRun og kallaðu síðan beint á Resume sem upphafsnotandi.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit Playbook Confirm Handler ori - NamedType DirectNextTxt</note>
         </trans-unit>
-        <trans-unit id="Codeunit 2562596661 - NamedType 340344825" size-unit="char" translate="yes" xml:space="preserve">
-          <source>The confirmation expired at %1. No later step was run.</source>
-          <target>Staðfestingin rann út %1. Ekkert síðara skref var keyrt.</target>
-          <note from="Developer" annotates="general" priority="2">%1 = expiry time, is-IS=Staðfestingin rann út %1. Ekkert síðara skref var keyrt.</note>
-          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Playbook Confirm Handler ori - NamedType ExpiredTxt</note>
-        </trans-unit>
         <trans-unit id="Codeunit 2562596661 - NamedType 321589460" size-unit="char" translate="yes" xml:space="preserve">
           <source>instanceId must be a non-empty GUID.</source>
           <target>instanceId verður að vera gilt GUID-auðkenni.</target>
@@ -6750,7 +6744,7 @@
         <trans-unit id="Codeunit 4254328002 - NamedType 1559042574" size-unit="char" translate="yes" xml:space="preserve">
           <source>The confirmation expired at %1. No later step was run.</source>
           <target>Staðfestingin rann út %1. Ekkert síðara skref var keyrt.</target>
-          <note from="Developer" annotates="general" priority="2">%1 = expiration time, is-IS=Staðfestingin rann út %1. Ekkert síðara skref var keyrt.</note>
+          <note from="Developer" annotates="general" priority="2">%1 = expiration time as YYYY-MM-DD HH:mm UTC, is-IS=Staðfestingin rann út %1. Ekkert síðara skref var keyrt.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit Playbook Confirmation ori - NamedType ExpiredErr</note>
         </trans-unit>
         <trans-unit id="Codeunit 4254328002 - NamedType 3380328290" size-unit="char" translate="yes" xml:space="preserve">

@@ -18,7 +18,6 @@ codeunit 10035118 "Playbook Confirm Handler ori"
         DirectNextTxt: Label 'Read your run with Orchestrator.Playbook.GetRun, then call Resume directly as its starter.', Comment = 'is-IS=Lestu keyrsluna þína með Orchestrator.Playbook.GetRun og kallaðu síðan beint á Resume sem upphafsnotandi.';
         SmallerNextTxt: Label 'Request fewer rows with take, or ask for files without workspace. The complete result was not returned.', Comment = 'is-IS=Biðja skal um færri raðir með take eða skrár án vinnusvæðis. Heildarniðurstöðunni var ekki skilað.';
         WorkspaceNextTxt: Label 'Workspace exceeds 1 MB; ask with include files. workspaceSize gives its complete size in bytes.', Comment = 'is-IS=Vinnusvæðið er stærra en 1 MB; biddu um include files. workspaceSize gefur alla stærð þess í bætum.';
-        ExpiredTxt: Label 'The confirmation expired at %1. No later step was run.', Comment = '%1 = expiry time, is-IS=Staðfestingin rann út %1. Ekkert síðara skref var keyrt.';
 
     /// <summary>Returns run summary and, only during a live confirmation wait, masked workspace and named files.</summary>
     internal procedure ExecuteGetRun(var Argument: Record "Message Argument ori")
@@ -26,6 +25,7 @@ codeunit 10035118 "Playbook Confirm Handler ori"
         Instance: Record "Playbook Instance ori";
         Wait: Record "Playbook Wait ori";
         File: Record "Playbook Confirm File ori";
+        Confirmation: Codeunit "Playbook Confirmation ori";
         LogMgt: Codeunit "Playbook Log Mgt ori";
         Request: JsonObject;
         Response: JsonObject;
@@ -109,7 +109,7 @@ codeunit 10035118 "Playbook Confirm Handler ori"
         Response.Add('expiresAt', Wait."Confirmation Expires At");
         if CurrentDateTime() >= Wait."Confirmation Expires At" then begin
             Response.Replace('playbookStatus', 'Cancelled');
-            Response.Replace('error', StrSubstNo(ExpiredTxt, Wait."Confirmation Expires At"));
+            Response.Replace('error', Confirmation.ExpiredText(Wait."Confirmation Expires At"));
             Response.Add('expired', true);
             Argument.SetResponseJson(Response);
             exit;
