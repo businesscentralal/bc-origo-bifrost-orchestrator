@@ -835,9 +835,9 @@ codeunit 10035624 "Internal Copy Table ori" implements "Copy Table Data Transfer
     internal procedure Preview(MappingId: Guid; Trial: Boolean; OmitCommit: Boolean; var WouldInsert: Integer; var WouldModify: Integer; var WouldSkip: Integer; var Issues: Record "Copy Table Run Issue ori" temporary)
     var
         Mapping: Record "Copy Table Mapping ori";
-        Runner: Codeunit "Internal Copy Table ori";
+        Source: RecordRef;
         Rows: List of [Guid];
-        OneRow: List of [Guid];
+        NoRows: List of [Guid];
         LastSource: Guid;
         SourceId: Guid;
         EmptyId: Guid;
@@ -863,40 +863,29 @@ codeunit 10035624 "Internal Copy Table ori" implements "Copy Table Data Transfer
         if Trial then
             Mode := 'trial';
         Evaluated := 0;
+        // #500: CheckStart checked the mapping, once for the whole preview. The rows are then tried in-process as in the run's
+        // own trial (ExecuteInGroup): no row is written and a failed row does not stop the others.
+        Source.Open(WorkMapping."Source Table ID");
+        MappingCheck.SetSourceIsolation(WorkMapping, Source, true);
         while not SampleReached(Evaluated) do begin
             if not LoadBatch(Mapping, LastSource, Rows) then
                 break;
-            // Reuse the same trial scope for a whole good batch. If it fails, fall back to the
-            // existing per-row scopes so every issue is still aggregated without durable writes.
-            if Trial and (PreviewSample = 0) then begin
-                Runner.Prepare(Mapping, EmptyId, Mapping.Version, Rows, Mode);
-                ClearLastError();
-                if Runner.Run() then begin
-                    Runner.GetWorkResult(Inserted, Modified, Skipped, Code, TargetNo, SourceNo);
-                    WouldInsert += Inserted;
-                    WouldModify += Modified;
-                    WouldSkip += Skipped;
-                    Evaluated += Rows.Count();
-                    LastSource := Rows.Get(Rows.Count());
-                    continue;
-                end;
-                ClearLastError();
-            end;
             foreach SourceId in Rows do begin
                 if SampleReached(Evaluated) then
                     break;
                 Evaluated += 1;
-                Clear(OneRow);
-                OneRow.Add(SourceId);
-                Runner.Prepare(Mapping, EmptyId, Mapping.Version, OneRow, Mode);
-                if Runner.Run() then begin
-                    Runner.GetWorkResult(Inserted, Modified, Skipped, Code, TargetNo, SourceNo);
+                // Resets the counters and failure details of the previous row.
+                Prepare(WorkMapping, EmptyId, WorkMapping.Version, NoRows, Mode);
+                Armed := false;
+                ClearLastError();
+                if TryPreviewRow(Source, SourceId) then begin
+                    GetWorkResult(Inserted, Modified, Skipped, Code, TargetNo, SourceNo);
                     WouldInsert += Inserted;
                     WouldModify += Modified;
                     WouldSkip += Skipped;
                 end else begin
                     RuntimeCode := GetLastErrorCode();
-                    Runner.GetWorkResult(Inserted, Modified, Skipped, Code, TargetNo, SourceNo);
+                    GetWorkResult(Inserted, Modified, Skipped, Code, TargetNo, SourceNo);
                     Code := Classify(RuntimeCode, Code);
                     ClearLastError();
                     AggregateIssue(Issues, EmptyId, Code, TargetNo, SourceNo);
@@ -904,6 +893,13 @@ codeunit 10035624 "Internal Copy Table ori" implements "Copy Table Data Transfer
                 LastSource := SourceId;
             end;
         end;
+        Source.Close();
+    end;
+
+    [CommitBehavior(CommitBehavior::Error)]
+    local procedure TryPreviewRow(var Source: RecordRef; SourceId: Guid): Boolean
+    begin
+        exit(TryTrialRow(Source, SourceId));
     end;
 
     /// <summary>#285: limits how many source rows the next Preview evaluates (0 = all). Counts of rows in scope are not affected.</summary>
@@ -1049,6 +1045,7 @@ codeunit 10035624 "Internal Copy Table ori" implements "Copy Table Data Transfer
     begin
         // Header/rule validation takes locks (including named ParentKey mappings).
         // Keep the complete chain in Codeunit.Run, outside every TryFunction.
+        OnValidateStart(Mapping.ID);
         FailureCode := FailureCode::Policy;
         MappingCheck.ValidateHeader(Mapping);
         Rule.SetRange("Mapping ID", Mapping.ID);
@@ -2283,6 +2280,12 @@ codeunit 10035624 "Internal Copy Table ori" implements "Copy Table Data Transfer
     local procedure RaiseCode(Code: Enum "Copy Issue Code ori")
     begin
         CopyMsgCommon.RaiseCode(Code.Names().Get(Code.Ordinals().IndexOf(Code.AsInteger())), '');
+    end;
+
+    /// <summary>#500: raised for each check of a mapping, so a test can count the checks of a preview.</summary>
+    [InternalEvent(false)]
+    local procedure OnValidateStart(MappingId: Guid)
+    begin
     end;
 
     [IntegrationEvent(false, false)]
