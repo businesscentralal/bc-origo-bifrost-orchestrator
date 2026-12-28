@@ -1,9 +1,14 @@
 # Changelog
 
+## Unreleased — #502 (test: event preview and locks on Job Queue Entry)
+- Codeunit 96414 `Enqueue Playbook Tests` reads its own job queue entries without waiting for locks that other sessions hold. Test code only: no change to the product, no new objects.
+
 ## Unreleased — #512 (data guards run for every caller)
 - A user without any Orchestrator permission set can again use generic reads and writes, and `Help.WhoAmI.Get`, when this app is installed. The calls failed with "Sorry, the current permissions prevented the action".
 - `WhoAmI Subscriber ori` (10035585), `Report Data Restriction ori` (10035590), `Sched Field Restrict ori` (10035557) and `Copy Mapping Check ori` (10035565) have `InherentPermissions = X` and `InherentEntitlements = X`. This is the right to run the check, not a right to data: the same tables and fields are still refused. No permission set changed.
 - No new product objects. Tests `AC512_*` in 96428; test permission set 96409 `Guard Caller ori`.
+## Unreleased — #497 (mapped values survive the insert trigger)
+- A value that a field rule sets on a new record is still there after the insert trigger has run, for example **Document Date** on a purchase or sales document. Changed fields are set again in rule order (validated when the rule validates) and saved once without the modify trigger, in the same transaction. Primary key and empty values are left to the trigger. No new objects or message types.
 ## Unreleased — #509 (copy of payment journal lines with an applied document)
 - A table mapping can write a vendor or customer payment journal line with both Amount and Applies-to Doc. No. The standard payment tolerance check committed inside the copy, which the copy refuses, so the row failed with Validation. The commit is now suppressed while a row is written; all field validation and insert triggers still run, and an atomic run still rolls back.
 - New object: codeunit 10035123 `Copy Suppress Commit ori`.
@@ -17,6 +22,12 @@
 - Upgrade removes orphan `CREDENTIAL-*` registrations through Foundation's app-owned secret listing API, including for users without direct registry read and companies where the old credential cleanup tag is already set.
 - A separate completion tag is set only after removal. If listing fails, one generic telemetry event records the pending step for retry on the next upgrade; deletion failures still roll back the upgrade.
 - Other apps' registrations and non-credential secrets remain untouched. No new objects or message types.
+## Unreleased — #469 (confirmation boundary)
+- Wait for Confirmation saves the current run and holds its named staged files together until its starter confirms, rejects or the answer expires. Later steps receive identical bytes with fresh IDs; no continuation is automatically replayed after losing its session.
+- `Orchestrator.Playbook.GetRun` reads starter-owned summaries, masked workspace and paged JSON file rows. `Orchestrator.Playbook.Resume` shares authorization and locking with the run-list/card Confirm and Reject actions. Other users may reject only on the run log with `BIFROST PlaybRej ori`.
+- Generic record tools cannot read/write confirmation files or saved workspace, including as SUPER. Pages show metadata only. Deleting a run cleans its state/files; retention leaves waiting confirmations alone.
+- New objects: tables 10035105 (confirmation file), 10035106 (rejection capability); page 10035105 (temporary file metadata); permission sets 10035105/10035106; codeunits 10035116–10035122 (policy, files, handler, two message implementations, Verify and retention); enumextension 10035106 (run retention).
+- Additive statuses and step kind, bilingual captions/refusals, English contract help and the harmless CONFIRM-FILES example. Tests share existing codeunit 96407 because all test codeunit IDs are allocated.
 
 ## Unreleased — #438 (events through messages, preview and help)
 - New message types `Orchestrator.Event.List`, `Orchestrator.EventSetup.Get`, `Orchestrator.EventSetup.Set` and `Orchestrator.Event.Preview`, chargeable, one unit per call. Set creates, changes and turns off an event line with the checks of the pages; it never enables and never deletes. Preview starts nothing and builds the request with the code of a real run.

@@ -376,7 +376,9 @@ codeunit 10035547 "Playbook Runner ori"
         SavedInstanceId := InstanceId;
         InstanceSaved := true;
         AnyStepDispatched := true;
-        ResumePending := true;
+        ResumePending := not (Wait.Phase in [Wait.Phase::"Confirmation Claimed", Wait.Phase::"Confirmation Queued"]);
+        if not ResumePending then
+            Wait."Step No." := State.GetInteger('confirmationNextStep');
         RunSteps(Wait."Playbook Code", InstanceId, State.GetText('initialRequest'), Wait."Step No.", ResponseStore, StepsExecuted, StepsFailed, ItemsProcessed, FinalResponse);
     end;
 
@@ -385,10 +387,12 @@ codeunit 10035547 "Playbook Runner ori"
     var
         PlaybookStep: Record "Playbook Step ori";
         ChainEndStep: Record "Playbook Step ori";
+        Confirmation: Codeunit "Playbook Confirmation ori";
         LastResponseText: Text;
         StepSuccess: Boolean;
         PlaybookFailed: Boolean;
         RefusalText: Text;
+        State: JsonObject;
     begin
         // Step loop
         while NextStepNo > 0 do begin
@@ -404,6 +408,12 @@ codeunit 10035547 "Playbook Runner ori"
                     RecordSkippedStep(PlaybookStep, InstanceId);
                     NextStepNo := PlaybookStep."Next Step No. (Success)";
                 end else begin
+                    if PlaybookStep."Step Kind" = PlaybookStep."Step Kind"::WaitForConfirmation then begin
+                        State := BuildSavedState(InitialRequestText, ResponseStore, StepsExecuted + 1, StepsFailed, ItemsProcessed);
+                        State.Add('confirmationNextStep', PlaybookStep."Next Step No. (Success)");
+                        Confirmation.Save(InstanceId, PlaybookStep, State);
+                        exit;
+                    end;
                     ChildStopEndingText := '';
                     if PlaybookStep."Step Kind" = PlaybookStep."Step Kind"::StopWithError then
                         ExecuteStopStep(PlaybookStep, InstanceId, StepSuccess, StepsExecuted, StepsFailed)
@@ -1120,7 +1130,7 @@ codeunit 10035547 "Playbook Runner ori"
     /// An inserted value is never scanned again. A reference that cannot be resolved stays as written and a
     /// sentence naming the first one is added; when the text is too long, the author's part is cut.
     /// </summary>
-    local procedure BuildStopText(PlaybookStep: Record "Playbook Step ori"): Text
+    internal procedure BuildStopText(PlaybookStep: Record "Playbook Step ori"): Text
     var
         Template: Text;
         Result: TextBuilder;

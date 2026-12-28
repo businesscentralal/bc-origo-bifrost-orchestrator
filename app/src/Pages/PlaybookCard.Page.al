@@ -163,10 +163,14 @@ page 10035548 "Playbook Card ori"
                     CurrPage.Update(false);
 
                     // The header follows the newest started run, which may not be this one: report this run.
-                    if GetInstanceStatus(InstanceId) = "Playbook Inst. Status ori"::Waiting then
-                        Message(RunWaitingMsg, Rec.Code)
-                    else
-                        Message(RunCompletedMsg, Rec.Code, GetInstanceStatus(InstanceId));
+                    case GetInstanceStatus(InstanceId) of
+                        "Playbook Inst. Status ori"::Waiting:
+                            Message(RunWaitingMsg, Rec.Code);
+                        "Playbook Inst. Status ori"::"Waiting for Confirmation":
+                            Message(RunConfirmationMsg, Rec.Code);
+                        else
+                            Message(RunCompletedMsg, Rec.Code, GetInstanceStatus(InstanceId));
+                    end;
                 end;
             }
             action(ScheduleAction)
@@ -244,6 +248,7 @@ page 10035548 "Playbook Card ori"
         InitialRequestText: Text;
         ChatFactBoxVisible: Boolean;
         RunWaitingMsg: Label 'Playbook %1 is waiting for its next attempt and continues in the background. Follow or stop it in the execution log.', Comment = '%1 = playbook code, is-IS=Keðja %1 bíður eftir næstu tilraun og heldur áfram í bakgrunni. Fylgstu með henni eða stöðvaðu hana í keyrsluskránni.';
+        RunConfirmationMsg: Label 'Playbook %1 is waiting for an answer in the execution log. Confirm or reject the prepared data there.', Comment = '%1 = playbook code, is-IS=Keðja %1 bíður eftir svari í keyrsluskránni. Staðfestu eða hafnaðu tilbúnum gögnum þar.';
         RunCompletedMsg: Label 'Playbook %1 completed with status: %2.', Comment = '%1 = playbook code, %2 = status, is-IS=Keðja %1 lauk með stöðu: %2.';
         ScheduledMsg: Label 'Playbook %1 has been scheduled.', Comment = '%1 = playbook code, is-IS=Keðja %1 hefur verið tímasett.';
         ChatContextTok: Label '%1 %2', Locked = true;
