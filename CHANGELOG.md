@@ -1,10 +1,28 @@
 # Changelog
 
+## Unreleased — #533 (who can read the stored content of a playbook run)
+- The request, answer, iterated element and workspace snapshot of each step, and the start request of the run, are read by the user who started the run and, for every run, by users with the new permission set `BIFROST PlaybLog ori`. This covers **Selected Step**, the three downloads, `Data.Records.Get` and the other record tools. It applies to runs logged earlier too.
+- A playbook administrator without the new set no longer sees the content of runs that others or the job queue started.
+- `Orchestrator.Playbook.GetRun` has a new optional include value `stepLog` (`stepNo`, `skip`, `take`) for the starter.
+- New objects: table 10035108 `Playbook Log Read Right ori`, permission set 10035108 `BIFROST PlaybLog ori`, codeunit 10035124 `Playbook Log Access ori`.
+## Unreleased — #535 (the confirmation is visible when the run card opens)
+- On **Playbook Execution Detail** (page 10035549) the **Confirmation** section comes directly after **General**, so the title, the text and the expiry time of a waiting run are visible when the card opens.
+- **Confirmation Answer** is shown only when the run has been answered. While a later confirmation waits, the earlier answer is shown below it.
+- No new objects and no new texts. Tests `AC535_*` in 96407.
+
+## Unreleased — #528 (is-IS: one word for a playbook)
+
+- is-IS: a playbook is now always "keðja". The RecordNotFound and MissingParameter refusals of Orchestrator.Playbook.Run, .Enqueue, .Schedule, .Verify and Orchestrator.Workspace.Preview, the related help and contract texts, the two copy mapping parameter tooltips and the help heading on retiring a playbook no longer say "verkáætlun", "leikbók" or "verkflæði". No English text, error code, parameter or logic changed.
 ## Unreleased — #526 (a playbook code that is too long)
 - `Orchestrator.Playbook.Run`, `.Enqueue`, `.Schedule` and `.Verify` refuse a `playbookCode` (or subject) longer than 20 characters with `RecordNotFound` and the full value sent. The code was cut to 20 characters before, so another playbook could run. `ignoreWarnings` does not change this. The target chapter of the help of the four types says so.
 - `Orchestrator.Playbook.Schedule` refuses a `recurringTemplateCode` longer than 20 characters in the same way.
 - The length is that of the value as sent, so spaces at the end count. A stored playbook step that calls `Orchestrator.Playbook.Run` with a code that is too long now fails instead of running the shortened code.
 - No new objects and no new texts. Tests `AC526_*` in 96447.
+## Unreleased — #501 (reason of a failed atomic copy in a playbook)
+- The step error of an atomic Copy Table step in a Commit After Step group names the mapping code and the target table and field, and the source field or column, by caption with the number. It says that the reason from Business Central is left out because it can contain row values, and how to see it. The write pass uses the translated issue name, as the trial pass does.
+- `Orchestrator.Playbook.Run` adds `failedStepNo` and `error` when `playbookStatus` is Failed (not for a **Stop with error** step, whose answer is unchanged). `Orchestrator.CopyMapping.Run` outside a playbook is unchanged. No new objects or message types.
+- When a commit group fails, the run error (instance and `Playbook.Run`) names the member that failed, not an earlier member that was rolled back. This also holds when an earlier failed group is excluded from the run status, and when the run is continued after a wait or a confirmation. `_run.firstFailedStepNo` is unchanged.
+- is-IS: villutexti skrefsins.
 
 ## Unreleased — #502 (test: event preview and locks on Job Queue Entry)
 - Codeunit 96414 `Enqueue Playbook Tests` reads its own job queue entries without waiting for locks that other sessions hold. Test code only: no change to the product, no new objects.
@@ -20,6 +38,9 @@
 - No new product objects. Tests `AC512_*` in 96428; test permission set 96409 `Guard Caller ori`.
 ## Unreleased — #497 (mapped values survive the insert trigger)
 - A value that a field rule sets on a new record is still there after the insert trigger has run, for example **Document Date** on a purchase or sales document. Changed fields are set again in rule order (validated when the rule validates) and saved once without the modify trigger, in the same transaction. Primary key and empty values are left to the trigger. No new objects or message types.
+## Unreleased — #509 (copy of payment journal lines with an applied document)
+- A table mapping can write a vendor or customer payment journal line with both Amount and Applies-to Doc. No. The standard payment tolerance check committed inside the copy, which the copy refuses, so the row failed with Validation. The commit is now suppressed while a row is written; all field validation and insert triggers still run, and an atomic run still rolls back.
+- New object: codeunit 10035123 `Copy Suppress Commit ori`.
 
 ## Unreleased — #510 (tests in Icelandic sessions)
 - The tests of 17 codeunits check the Icelandic text in an `is-IS` session and the English text otherwise. The template test in 96465 writes its default value in the number format of the session. Test code only; no new objects.

@@ -129,7 +129,7 @@ table 10035541 "Copy Field Rule ori"
         field(21; "Parameter Name"; Text[100])
         {
             Caption = 'Parameter Name', Comment = 'is-IS=Heiti viðfangs';
-            ToolTip = 'Specifies the case-insensitive parameter name supplied by the caller or playbook. Parameter values are never included in refusals.', Comment = 'is-IS=Tilgreinir heiti viðfangs frá kallanda eða leikbók án tillits til hástafa. Gildi viðfanga birtast aldrei í höfnunum.';
+            ToolTip = 'Specifies the case-insensitive parameter name supplied by the caller or playbook. Parameter values are never included in refusals.', Comment = 'is-IS=Tilgreinir heiti viðfangs frá kallanda eða keðju án tillits til hástafa. Gildi viðfanga birtast aldrei í höfnunum.';
         }
     }
     keys
