@@ -371,6 +371,14 @@ codeunit 10035547 "Playbook Runner ori"
         Saved := State.GetObject('itemResults');
         foreach KeyName in Saved.Keys() do
             PerItemResults.Add(KeyName, Saved.GetBoolean(KeyName));
+        // A run saved before #501 has no causes.
+        if State.Get('groupCauses', Token) then begin
+            Saved := Token.AsObject();
+            foreach KeyName in Saved.Keys() do begin
+                Evaluate(StepNo, KeyName, 9);
+                GroupCauseStepNos.Set(StepNo, Saved.GetInteger(KeyName));
+            end;
+        end;
         StepsExecuted := State.GetInteger('stepsExecuted');
         StepsFailed := State.GetInteger('stepsFailed');
         ItemsProcessed := State.GetInteger('itemsProcessed');
@@ -576,6 +584,7 @@ codeunit 10035547 "Playbook Runner ori"
         EventChain: Codeunit "Playbook Event Chain ori";
         Responses: JsonObject;
         ItemResults: JsonObject;
+        GroupCauses: JsonObject;
         MissingPaths: JsonArray;
         StepNo: Integer;
         ItemKey: Text;
@@ -584,10 +593,13 @@ codeunit 10035547 "Playbook Runner ori"
             Responses.Add(Format(StepNo, 0, 9), ResponseStore.Get(StepNo));
         foreach ItemKey in PerItemResults.Keys() do
             ItemResults.Add(ItemKey, PerItemResults.Get(ItemKey));
+        foreach StepNo in GroupCauseStepNos.Keys() do
+            GroupCauses.Add(Format(StepNo, 0, 9), GroupCauseStepNos.Get(StepNo));
         State.Add('initialRequest', InitialRequestText);
         State.Add('workspace', Workspace.GetData());
         State.Add('responses', Responses);
         State.Add('itemResults', ItemResults);
+        State.Add('groupCauses', GroupCauses);
         State.Add('stepsExecuted', StepsExecuted);
         State.Add('stepsFailed', StepsFailed);
         State.Add('itemsProcessed', ItemsProcessed);

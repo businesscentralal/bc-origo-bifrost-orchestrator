@@ -1040,6 +1040,14 @@ codeunit 96455 "Data Copy Playbook Tests ori"
         ExcludedGroup501(1039);
     end;
 
+    /// <summary>A run that waits for a confirmation after a failed group, and is continued from its saved state, still names the member that failed.</summary>
+    [Test]
+    procedure AC501_ConfirmedRunNamesFailingMember()
+    begin
+        ConfirmedGroup501(1033);
+        ConfirmedGroup501(1039);
+    end;
+
     [Test]
     procedure AC501_CompletedRunHasNoStepErrorFields()
     var
@@ -1242,6 +1250,63 @@ codeunit 96455 "Data Copy Playbook Tests ori"
         Assert.AreEqual('Failed', TextOf501(Response, 'playbookStatus'), 'Failed run: ' + ErrorText);
         Assert.AreEqual('40', TextOf501(Response, 'failedStepNo'), 'The member that failed, not the one that was rolled back: ' + ErrorText);
         Assert.IsTrue(ErrorText.Contains('40') and ErrorText.Contains(StepLog."Error Text"), 'The run error names member 40 with its reason: ' + ErrorText);
+        Cleanup501();
+    end;
+
+    local procedure ConfirmedGroup501(LanguageId: Integer)
+    var
+        Step: Record "Playbook Step ori";
+        StepLog: Record "Playbook Step Log ori";
+        TempArgument: Record "Message Argument ori" temporary;
+        Helper: Codeunit "Orch Dispatch Helper ori";
+        GroupFixture: Codeunit "Effect Contract Fixture ori";
+        Request: JsonObject;
+        Response: JsonObject;
+        ErrorText: Text;
+        StepNo: Integer;
+    begin
+        Cleanup501();
+        GroupFixture.SetCommitGroupWrite(false);
+        PlaybookLib.CreatePlaybook(Playbook501Tok);
+        for StepNo := 1 to 2 do
+            PlaybookLib.AddStep(Playbook501Tok, StepNo * 10, "Playbook Step Type ori"::Action, "Message Type ori"::"Test.Orchestrator.CommitGroupWrite",
+                StrSubstNo(GroupWrite501Tok, StepNo, StepNo mod 2), 0, '', 0);
+        Step.Get(Playbook501Tok, 10);
+        Step."Commit After Step" := false;
+        Step."Next Step No. (Success)" := 0;
+        Step."Next Step No. (Failure)" := 0;
+        Step.Modify();
+        Step.Get(Playbook501Tok, 20);
+        Step."Next Step No. (Success)" := 30;
+        Step."Next Step No. (Failure)" := 30;
+        Step.Modify();
+        Step.Init();
+        Step."Playbook Code" := Playbook501Tok;
+        Step."Step No." := 30;
+        Step."Step Kind" := Step."Step Kind"::WaitForConfirmation;
+        Step."Confirmation Title" := 'Confirm 501';
+        Step."Confirmation Text" := 'Continue after the failed group';
+        Step."Next Step No. (Success)" := 0;
+        Step."Next Step No. (Failure)" := 0;
+        Step.Insert();
+
+        Response := RunMessage501(LanguageId);
+        Assert.AreEqual('Waiting for Confirmation', TextOf501(Response, 'playbookStatus'), 'The run waits after the failed group');
+        Assert.IsFalse(Response.Contains('failedStepNo'), 'A run that waits has not failed yet');
+
+        Request.Add('instanceId', TextOf501(Response, 'instanceId'));
+        Request.Add('decision', 'confirm');
+        TempArgument.Insert();
+        TempArgument.SetRequestJson(Request);
+        Commit();
+        Helper.ExecuteInLanguage("Message Type ori"::"Orchestrator.Playbook.Resume", TempArgument, LanguageId);
+
+        StepLog.Get(InstanceOf501(Response), 20, 0);
+        Assert.AreNotEqual('', StepLog."Error Text", 'Member 20 has a reason');
+        Response := TempArgument.GetResponseJson();
+        ErrorText := TextOf501(Response, 'error');
+        Assert.AreEqual('Failed', TextOf501(Response, 'playbookStatus'), 'The continued run failed: ' + ErrorText);
+        Assert.IsTrue(ErrorText.Contains('20') and ErrorText.Contains(StepLog."Error Text"), 'The run error names member 20 with its reason: ' + ErrorText);
         Cleanup501();
     end;
 
