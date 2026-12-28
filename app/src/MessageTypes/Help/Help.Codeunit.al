@@ -200,7 +200,8 @@ codeunit 10035576 "Help ori"
         O.AppendLine('`failures` is capped at 20 entries per step (`failuresTruncated` flags the cut), errors');
         O.AppendLine('are truncated to 500 characters, and `item` is a projection of at most 5 scalar fields.');
         O.AppendLine('The counts stay exact regardless. The full request, response and error text remain in');
-        O.AppendLine('the step log — filter it by `@_run.instanceId` when the report needs more.');
+        O.AppendLine('the step log — filter it by `@_run.instanceId` when the report needs more. Who can read the stored content is in');
+        O.AppendLine('"Who can read the stored requests and answers".');
         O.AppendLine('');
         O.AppendLine('`result` is populated from the step''s `Summary Paths`, which is deliberately separate');
         O.AppendLine('from `Result Log Paths`: the latter feeds later steps and often carries large arrays,');
@@ -1879,7 +1880,7 @@ codeunit 10035576 "Help ori"
         O.AppendLine('4. **Check that every message type and every role code you name exists.** `describe_message_type` or `Help.Implementation.Get` for a message type; `Data.Records.Get` on `Bifrost Language Model ori` for the `roleCode` of an `LLM.*` step. A code you remember or guess (`HAIKU`) may not exist in this company.');
         O.AppendLine('5. **Use Data.Records.Get/Set for all CRUD** — reading/writing playbooks, steps, templates');
         O.AppendLine('6. **Use action message types for operations** — Run, Restart, Schedule, etc.');
-        O.AppendLine('7. **Always check logs after Run** — read Playbook Instance ori and Playbook Step Log ori to verify');
+        O.AppendLine('7. **Always check logs after Run** — read Playbook Instance ori and Playbook Step Log ori to verify status and errors. Read the stored requests and answers of your own run with `Orchestrator.Playbook.GetRun` and include `stepLog`');
         O.AppendLine('8. **Step numbering convention** — use 10, 20, 30... (allows inserting steps between)');
         O.AppendLine('9. **Request templates use `@path` syntax** — all data flows through the workspace, no separate bindings');
         O.AppendLine('10. **Request templates are BLOB fields** — set via Data.Records.Set by passing base64-encoded JSON as the field value');
@@ -1893,7 +1894,7 @@ codeunit 10035576 "Help ori"
         O.AppendLine('18. **Guard on the result, not just the status** — add `noOfRecords GreaterThan 0` beside `status Equals Success` on every query step whose emptiness would make the rest of the run pointless. See "`status Equals Success` is not enough".');
         O.AppendLine('19. **Write enum fields by AL name** — `NotEquals`, not the `Not Equals` caption a Get returns. Reads are localized; writes are not.');
         O.AppendLine('20. **Timeouts belong to external callers** — each step runs in-process through the dispatcher and has no request timeout of its own. An external caller of `Orchestrator.Playbook.Run` receives the answer only when the playbook finishes: use `Orchestrator.Playbook.Enqueue` for long runs. Enqueue, a schedule and Run Now in the BC client have no client timeout. A Job Queue Entry''s Job Timeout is the only outer bound for a background run.');
-        O.AppendLine('21. **Verify from the step log, not the response** — a `Playbook.Run` response that never arrived says nothing about whether the run succeeded. Read `Playbook Step Log ori` filtered by instance; it is written step by step as the run progresses.');
+        O.AppendLine('21. **Verify from the step log, not the response** — a `Playbook.Run` response that never arrived says nothing about whether the run succeeded. Read `Playbook Step Log ori` filtered by instance; it is written step by step as the run progresses. `Data.Records.Get` leaves out the stored request and answer unless you hold BIFROST PlaybLog ori: read them with `Orchestrator.Playbook.GetRun`, include `stepLog`.');
         O.AppendLine('');
         O.AppendLine('## Execution Semantics');
         O.AppendLine('');
@@ -1903,7 +1904,7 @@ codeunit 10035576 "Help ori"
         O.AppendLine('- **Paged steps use the step''s Request Template** — not the playbook''s initial request. The engine injects `skip`/`take` into the template.');
         O.AppendLine('- **Paged steps need the total** — the message type must accept `skip` and `take` and return in `noOfRecords` the total of all matching records as a whole number, not the count of the page. `Data.Records.Get` does. When `noOfRecords` is missing or is not a whole number, the page and the step fail and no downstream step runs for that page; pages read before it keep their work. `noOfRecords` = 0 is an empty result and the step completes.');
         O.AppendLine('- **Paged step failure** — if a paged step fails, the engine follows the paged step''s failure path (not the chain end step''s).');
-        O.AppendLine('- **Workspace snapshot** — on step failure, the workspace JSON is saved to the step log for debugging. Download via the Step Log subpage.');
+        O.AppendLine('- **Workspace snapshot** — on step failure, the workspace JSON is saved to the step log for debugging. The user who started the run, and holders of BIFROST PlaybLog ori, download it via the Step Log subpage.');
         O.AppendLine('- **Start condition false = Cancelled, success path** — the step logs `Skipped: start conditions not met`, `stepsSkipped` increments, and the run is not failed. This is the mechanism the reporting tail is built on.');
         O.AppendLine('- **Check steps do not fail the run for answering no** — a `Check` whose Success condition is false is Cancelled (forEach) and routes down the failure edge, but `StepsFailed` is untouched; its log shows `Check answered no.` in the step log field Outcome Note, never in Error Text (the run summary carries it as `note`, not `error`, in `failures`). A technical failure fails the Check step and the run like an `Action`: the message type raising an error, or answering `status: "Error"` (also `Refused`, `Failed`). The step log carries the type''s `code` and `error`, and `_steps.<no>.items.errored` counts it apart from `checkFailed`. Every Failed step and instance has an Error Text, and `Response Received` in the step log is always JSON: a plain-text error answer is stored as `{"status":"Error","error":"..."}`.');
         O.AppendLine('- **Next Step edges apply once per step, never per item** — a forEach step runs all its iterations and then follows one edge. A per-item gate is `Skip If Step Failed = <check step no>` on the downstream forEach step. See "Per-item decisions in a forEach".');
@@ -2117,6 +2118,15 @@ codeunit 10035576 "Help ori"
         O.AppendLine('every `Running` instance in the list that started more than 24 hours ago is marked `Failed`');
         O.AppendLine('with an explanatory error text. Nothing is deleted. `Data.Records.Set` cannot do this: the');
         O.AppendLine('change log write guard blocks the instance table.');
+        O.AppendLine('');
+        O.AppendLine('#### Who can read the stored requests and answers');
+        O.AppendLine('The stored content of a run is the RequestSent, ResponseReceived, IteratorElement and WorkspaceSnapshot of each step log row and the `Context` (start request) of the instance. This holds for every step of every playbook, also for runs logged earlier.');
+        O.AppendLine('- The user who started the run (Initiated By) reads the content of that run: in **Selected Step** and the three downloads on the run card, and with `Orchestrator.Playbook.GetRun`, include `stepLog`, `stepNo`, `skip`, `take`.');
+        O.AppendLine('- A user with the permission set **BIFROST PlaybLog ori** reads the content of every run. No other Orchestrator permission set includes it; SUPER has it.');
+        O.AppendLine('- `Data.Records.Get`, the table data pages and Copy Table leave those fields out for everyone without BIFROST PlaybLog ori, the user who started the run included.');
+        O.AppendLine('- Status, step number, message type, duration, ErrorText, Outcome Note and Confirmation Note stay visible to everyone who may view runs. A playbook author must not put confidential values in an authored error.');
+        O.AppendLine('- The right to confirm a waiting run does not open its step log.');
+        O.AppendLine('The content is stored in the same tables as before: code of another installed app that runs as a viewer can still read them.');
         O.AppendLine('');
         O.AppendLine('#### Playbook Step Log ori (PK: InstanceID + StepNo_ + IterationNo_)');
         O.AppendLine('One record per step execution. Fields: MessageType, Status, Duration, ErrorText,');
