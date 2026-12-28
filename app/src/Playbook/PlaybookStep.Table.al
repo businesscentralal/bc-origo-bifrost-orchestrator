@@ -196,7 +196,7 @@ table 10035540 "Playbook Step ori"
             begin
                 // A Transform step has no message type and the enum offers no blank choice, so validating
                 // the kind (also when it is already Transform) clears a stale message type.
-                if "Step Kind" in ["Step Kind"::Transform, "Step Kind"::StopWithError] then
+                if "Step Kind" in ["Step Kind"::Transform, "Step Kind"::StopWithError, "Step Kind"::WaitForConfirmation] then
                     "Message Type" := Enum::"Message Type ori".FromInteger(0);
                 // A setting that does not apply to a stop step and can hide it from the run is refused here;
                 // the others are refused when they are set and reported by Verify.
@@ -208,6 +208,25 @@ table 10035540 "Playbook Step ori"
             Caption = 'Error Text', Comment = 'is-IS=Villutexti';
             AllowInCustomizations = AsReadWrite;
             ToolTip = 'Specifies the error a Stop with error step ends the run with. References such as @_initial.data.primaryKey.No_ or @10.result are filled in from the run.', Comment = 'is-IS=Tilgreinir villuna sem skrefið Stöðva með villu lýkur keyrslunni með. Tilvísanir á borð við @_initial.data.primaryKey.No_ eða @10.result eru fylltar út úr keyrslunni.';
+        }
+        field(170; "Confirmation Title"; Text[250])
+        {
+            Caption = 'Confirmation Title', Comment = 'is-IS=Titill staðfestingar';
+        }
+        field(171; "Confirmation Text"; Text[2048])
+        {
+            Caption = 'Confirmation Text', Comment = 'is-IS=Texti staðfestingar';
+        }
+        field(172; "Confirmation Files"; Text[2048])
+        {
+            Caption = 'Confirmation Files', Comment = 'is-IS=Skrár til staðfestingar';
+        }
+        field(173; "Confirmation Hours"; Integer)
+        {
+            Caption = 'Expires after (hours)', Comment = 'is-IS=Rennur út eftir (klst.)';
+            InitValue = 24;
+            MinValue = 1;
+            MaxValue = 720;
         }
     }
 

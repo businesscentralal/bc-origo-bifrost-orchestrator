@@ -17,6 +17,7 @@ codeunit 10035510 "Playbook Wait Mgt ori"
 {
     Access = Internal;
     Permissions = tabledata "Playbook Wait ori" = RIMD,
+                  tabledata "Playbook Confirm File ori" = RIMD,
                   tabledata "Playbook Instance ori" = RM,
                   tabledata "Playbook ori" = RM,
                   tabledata "Playbook Step ori" = R,
@@ -63,10 +64,15 @@ codeunit 10035510 "Playbook Wait Mgt ori"
     var
         Step: Record "Playbook Step ori";
         RetryVerify: Codeunit "Playbook Retry Verify ori";
+        ConfirmVerify: Codeunit "Playbook Confirm Verify ori";
         Findings: JsonArray;
         Finding: JsonToken;
     begin
         NextStepText := '';
+        if ConfirmVerify.HasConfirmation(PlaybookCode) and (InsideStep or EventAtOnce) then begin
+            NextStepText := ConfirmVerify.GetMoveNextStep();
+            exit(ConfirmVerify.GetStartError());
+        end;
         if not RetryVerify.HasRetryStep(PlaybookCode) then
             exit('');
         Step.SetRange("Playbook Code", PlaybookCode);
@@ -96,7 +102,7 @@ codeunit 10035510 "Playbook Wait Mgt ori"
         exit('');
     end;
 
-    local procedure CanBookJob(): Boolean
+    internal procedure CanBookJob(): Boolean
     var
         JobQueueEntry: Record "Job Queue Entry";
         SchedulerMgt: Codeunit "Scheduler Mgt ori";
@@ -155,6 +161,21 @@ codeunit 10035510 "Playbook Wait Mgt ori"
             exit(false);
         if Wait."Job Queue Entry ID" <> JobId then
             exit(false);
+        if Wait.Phase = Wait.Phase::Confirmation then
+            exit(false);
+        if Wait.Phase = Wait.Phase::"Confirmation Queued" then begin
+            if Wait.Fingerprint <> GetFingerprint(Wait."Playbook Code") then
+                exit(FailRun(Wait, ChangedErr));
+            if Wait."User Security ID" <> UserSecurityId() then
+                exit(FailRun(Wait, OtherUserErr));
+            SetClaim(Wait);
+            Wait.Phase := Wait.Phase::"Confirmation Claimed";
+            Clear(Wait."Job Queue Entry ID");
+            Wait.Modify();
+            UpdateInstance(Wait, Wait.GetState(), "Playbook Inst. Status ori"::Running, 0DT);
+            Commit();
+            exit(true);
+        end;
         if Wait.Phase <> Wait.Phase::Waiting then
             if IsClaimAlive(Wait) then begin
                 // The call takes longer than the interval. Look again later; elapsed time alone never takes a run over.
@@ -262,7 +283,10 @@ codeunit 10035510 "Playbook Wait Mgt ori"
     procedure Release(InstanceId: Guid)
     var
         Wait: Record "Playbook Wait ori";
+        File: Record "Playbook Confirm File ori";
     begin
+        File.SetRange("Instance ID", InstanceId);
+        File.DeleteAll();
         Wait.SetLoadFields("Job Queue Entry ID");
         if not Wait.Get(InstanceId) then
             exit;
@@ -375,7 +399,11 @@ codeunit 10035510 "Playbook Wait Mgt ori"
         Wait.ReadIsolation := IsolationLevel::UpdLock;
         if Wait.Get(InstanceId) then
             case true of
-                (Wait.Phase <> Wait.Phase::Waiting) and IsClaimAlive(Wait):
+                Wait.Phase = Wait.Phase::Confirmation:
+                    CheckConfirmationExpiry(Wait);
+                (Wait.Phase in [Wait.Phase::"Confirmation Claimed", Wait.Phase::"Step Finished"]) and not IsClaimAlive(Wait):
+                    FailRun(Wait, StrSubstNo(SessionGoneErr, Wait."Step No."));
+                (Wait.Phase <> Wait.Phase::Waiting) and (Wait.Phase <> Wait.Phase::"Confirmation Queued") and IsClaimAlive(Wait):
                     ;
                 Wait.Phase = Wait.Phase::"Step Finished":
                     FailRun(Wait, StrSubstNo(SessionGoneErr, Wait."Step No."));
@@ -407,7 +435,7 @@ codeunit 10035510 "Playbook Wait Mgt ori"
     end;
 
     /// <summary>Closes the instance with its stored counters; closing it also deletes the saved run and its job.</summary>
-    local procedure CloseRun(Wait: Record "Playbook Wait ori"; NewStatus: Enum "Playbook Inst. Status ori"; ReasonText: Text)
+    internal procedure CloseRun(Wait: Record "Playbook Wait ori"; NewStatus: Enum "Playbook Inst. Status ori"; ReasonText: Text)
     var
         Instance: Record "Playbook Instance ori";
         LogMgt: Codeunit "Playbook Log Mgt ori";
@@ -419,7 +447,7 @@ codeunit 10035510 "Playbook Wait Mgt ori"
             Release(Wait."Instance ID");
     end;
 
-    local procedure UpdateInstance(Wait: Record "Playbook Wait ori"; State: JsonObject; NewStatus: Enum "Playbook Inst. Status ori"; NextAttemptAt: DateTime)
+    internal procedure UpdateInstance(Wait: Record "Playbook Wait ori"; State: JsonObject; NewStatus: Enum "Playbook Inst. Status ori"; NextAttemptAt: DateTime)
     var
         Instance: Record "Playbook Instance ori";
     begin
@@ -434,7 +462,7 @@ codeunit 10035510 "Playbook Wait Mgt ori"
         Instance.Modify(true);
     end;
 
-    local procedure SetClaim(var Wait: Record "Playbook Wait ori")
+    internal procedure SetClaim(var Wait: Record "Playbook Wait ori")
     var
         ActiveSession: Record "Active Session";
     begin
@@ -461,7 +489,7 @@ codeunit 10035510 "Playbook Wait Mgt ori"
     end;
 
     /// <summary>Creates the one-off job of the next attempt as the current user and stores its ID in the record; the caller writes the record.</summary>
-    local procedure BookJob(var Wait: Record "Playbook Wait ori"; DelayMinutes: Integer): DateTime
+    internal procedure BookJob(var Wait: Record "Playbook Wait ori"; DelayMinutes: Integer): DateTime
     var
         JobQueueEntry: Record "Job Queue Entry";
         Instance: Record "Playbook Instance ori";
@@ -658,5 +686,11 @@ codeunit 10035510 "Playbook Wait Mgt ori"
         if not Evaluate(StagingId, ValueText) then
             exit(false);
         exit(BlobStaging.Read(StagingId, TempBlob));
+    end;
+    local procedure CheckConfirmationExpiry(var Wait: Record "Playbook Wait ori")
+    var
+        Confirmation: Codeunit "Playbook Confirmation ori";
+    begin
+        Confirmation.CloseIfExpired(Wait);
     end;
 }

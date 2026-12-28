@@ -1,10 +1,14 @@
 namespace Origo.Bifrost.Orchestrator.Test;
 
 using Microsoft.Foundation.NoSeries;
+using Microsoft.Foundation.PaymentTerms;
+using Microsoft.Purchases.Vendor;
+using Microsoft.Sales.Document;
 using Microsoft.Purchases.Document;
 using Microsoft.Purchases.Payables;
 using Microsoft.Sales.Customer;
 using Microsoft.Sales.Receivables;
+using Microsoft.Sales.Setup;
 using Origo.Bifrost;
 using Origo.Bifrost.Orchestrator;
 using System.Diagnostics;
@@ -1817,4 +1821,264 @@ codeunit 96459 "Data Copy Native Tests ori"
         CopyLib.Cleanup405();
     end;
 
+    /// <summary>#497: a new purchase invoice keeps the Document Date of the file, the due date follows it, and the run works with the copy permission sets.</summary>
+    [Test]
+    procedure AC497_InvoiceKeepsDocumentDateRestricted()
+    var
+        Mapping: Record "Copy Table Mapping ori";
+        PurchaseHeader: Record "Purchase Header";
+        LowerPermissions: Codeunit "Library - Lower Permissions";
+        Response: JsonObject;
+        EntryNo: Integer;
+    begin
+        Setup497(Mapping, EntryNo, Database::"Purchase Header", 'Invoice', false);
+        AddLine497(EntryNo, 1, FileDate497(), FileDate497(), 'B405-497-1');
+        Commit();
+        LowerPermissions.StartLoggingNAVPermissions();
+        LowerPermissions.SetExactPermissionSet('BIFROST Full ori');
+        LowerPermissions.AddPermissionSet('BIFROST API ori');
+        LowerPermissions.AddPermissionSet('BIFROST Orchestr ori');
+        LowerPermissions.AddPermissionSet('BIFROST CopyExec ori');
+        LowerPermissions.AddPermissionSet('Copy Route Run ori');
+        LowerPermissions.AddPermissionSet('D365 BASIC');
+        LowerPermissions.AddPermissionSet('D365 PURCH DOC, EDIT');
+        Response := CopyLib.MsgDispatch("Message Type ori"::"Orchestrator.CopyMapping.Run", CopyLib.Exch354Request(Mapping, EntryNo, 1, CopyLib.Exch354Scoped(Mapping.Version, EntryNo)));
+        LowerPermissions.StopLoggingNAVPermissions();
+        LowerPermissions.SetO365Full();
+        CopyLib.MsgAssertSuccess(Response);
+        PurchaseHeader.Get(PurchaseHeader."Document Type"::Invoice, 'B405-497-1');
+        Assert.AreEqual(FileDate497(), PurchaseHeader."Posting Date", 'Posting Date');
+        Assert.AreEqual(FileDate497(), PurchaseHeader."Document Date", 'Document Date from the file');
+        Assert.AreEqual(CalcDate('<30D>', FileDate497()), PurchaseHeader."Due Date", 'Due date follows the document date');
+        Cleanup497();
+    end;
+
+    /// <summary>#497: a credit memo keeps the Document Date and a mapped due date that the second validation would recalculate.</summary>
+    [Test]
+    procedure AC497_CreditMemoKeepsDocumentAndDueDate()
+    var
+        Mapping: Record "Copy Table Mapping ori";
+        PurchaseHeader: Record "Purchase Header";
+        Response: JsonObject;
+        EntryNo: Integer;
+    begin
+        Setup497(Mapping, EntryNo, Database::"Purchase Header", 'Credit Memo', false);
+        Rule497(Mapping, 24, 4, 5);
+        Mapping.Get(Mapping.ID);
+        AddLine497(EntryNo, 1, FileDate497(), FileDate497(), 'B497-CM1');
+        CopyLib.ExchField(EntryNo, 'HDR', 1, 4, '', '', Format(FileDate497() + 7, 0, 9));
+        Commit();
+        Response := Run497(Mapping, EntryNo, 1);
+        CopyLib.MsgAssertSuccess(Response);
+        PurchaseHeader.Get(PurchaseHeader."Document Type"::"Credit Memo", 'B497-CM1');
+        Assert.AreEqual(FileDate497(), PurchaseHeader."Document Date", 'Document Date from the file');
+        Assert.AreEqual(FileDate497() + 7, PurchaseHeader."Due Date", 'Mapped due date');
+        Cleanup497();
+    end;
+
+    /// <summary>
+    /// #497: a sales order numbered by the insert trigger keeps the Document Date. With Link Doc. Date To Posting Date on, that trigger
+    /// replaces it with the posting date. The order has no customer, which keeps the case to the header's own trigger.
+    /// </summary>
+    [Test]
+    procedure AC497_SalesOrderKeepsDocumentDate()
+    var
+        Mapping: Record "Copy Table Mapping ori";
+        SalesHeader: Record "Sales Header";
+        SalesSetup: Record "Sales & Receivables Setup";
+        Response: JsonObject;
+        EntryNo: Integer;
+        WasLinked: Boolean;
+    begin
+        Setup497(Mapping, EntryNo, Database::"Sales Header", 'Order', false);
+        AddLine497(EntryNo, 1, FileDate497(), FileDate497() - 3, 'B497-SO1');
+        SalesSetup.Get();
+        WasLinked := SalesSetup."Link Doc. Date To Posting Date";
+        SalesSetup."Link Doc. Date To Posting Date" := true;
+        SalesSetup.Modify();
+        Commit();
+        Response := Run497(Mapping, EntryNo, 1);
+        SalesSetup.Get();
+        SalesSetup."Link Doc. Date To Posting Date" := WasLinked;
+        SalesSetup.Modify();
+        Commit();
+        CopyLib.MsgAssertSuccess(Response);
+        SalesHeader.SetRange("Document Type", SalesHeader."Document Type"::Order);
+        SalesHeader.SetRange("Your Reference", 'B497-SO1');
+        Assert.IsTrue(SalesHeader.FindFirst(), 'Order created');
+        Assert.AreEqual(FileDate497(), SalesHeader."Posting Date", 'Posting Date');
+        Assert.AreEqual(FileDate497() - 3, SalesHeader."Document Date", 'Document Date from the file');
+        Assert.AreEqual(CalcDate('<30D>', FileDate497() - 3), SalesHeader."Due Date", 'Due date follows the document date');
+        Cleanup497();
+    end;
+
+    /// <summary>#497 empty value: the insert trigger still fills in its default Document Date.</summary>
+    [Test]
+    procedure AC497_EmptyDocumentDateGivesTriggerDefault()
+    var
+        Mapping: Record "Copy Table Mapping ori";
+        PurchaseHeader: Record "Purchase Header";
+        Response: JsonObject;
+        EntryNo: Integer;
+    begin
+        Setup497(Mapping, EntryNo, Database::"Purchase Header", 'Invoice', false);
+        AddLine497(EntryNo, 1, FileDate497(), 0D, 'B405-497-2');
+        Commit();
+        Response := Run497(Mapping, EntryNo, 1);
+        CopyLib.MsgAssertSuccess(Response);
+        PurchaseHeader.Get(PurchaseHeader."Document Type"::Invoice, 'B405-497-2');
+        Assert.AreEqual(FileDate497(), PurchaseHeader."Posting Date", 'Posting Date');
+        Assert.AreEqual(WorkDate(), PurchaseHeader."Document Date", 'Trigger default');
+        Cleanup497();
+    end;
+
+    /// <summary>#497: without the insert trigger the mapped values are written as before.</summary>
+    [Test]
+    procedure AC497_WithoutInsertTriggerUnchanged()
+    var
+        Mapping: Record "Copy Table Mapping ori";
+        PurchaseHeader: Record "Purchase Header";
+        Response: JsonObject;
+        EntryNo: Integer;
+    begin
+        Setup497(Mapping, EntryNo, Database::"Purchase Header", 'Invoice', false);
+        Mapping."Run Insert Trigger" := false;
+        Mapping.Modify(true);
+        Mapping.Get(Mapping.ID);
+        AddLine497(EntryNo, 1, FileDate497(), FileDate497(), 'B405-497-3');
+        Commit();
+        Response := Run497(Mapping, EntryNo, 1);
+        CopyLib.MsgAssertSuccess(Response);
+        PurchaseHeader.Get(PurchaseHeader."Document Type"::Invoice, 'B405-497-3');
+        Assert.AreEqual(FileDate497(), PurchaseHeader."Document Date", 'Document Date');
+        Cleanup497();
+    end;
+
+    /// <summary>#497 refusal: a later row that fails in an atomic run also rolls back the restored first row.</summary>
+    [Test]
+    procedure AC497_AtomicFailingRowLeavesNothing()
+    var
+        Mapping: Record "Copy Table Mapping ori";
+        PurchaseHeader: Record "Purchase Header";
+        EntryNo: Integer;
+    begin
+        Setup497(Mapping, EntryNo, Database::"Purchase Header", 'Invoice', true);
+        AddLine497(EntryNo, 1, FileDate497(), FileDate497(), 'B405-497-4');
+        AddLine497(EntryNo, 2, FileDate497(), FileDate497(), 'B405-497-4');
+        Commit();
+        Run497(Mapping, EntryNo, 2);
+        CopyLib.AssertRunFailed405(Mapping, 0);
+        Assert.IsFalse(PurchaseHeader.Get(PurchaseHeader."Document Type"::Invoice, 'B405-497-4'), 'Nothing is left behind');
+        Cleanup497();
+    end;
+
+    local procedure FileDate497(): Date
+    begin
+        exit(WorkDate() - 20);
+    end;
+
+    local procedure Run497(Mapping: Record "Copy Table Mapping ori"; EntryNo: Integer; Lines: Integer): JsonObject
+    begin
+        exit(CopyLib.MsgDispatch("Message Type ori"::"Orchestrator.CopyMapping.Run", CopyLib.Exch354Request(Mapping, EntryNo, Lines, CopyLib.Exch354Scoped(Mapping.Version, EntryNo))));
+    end;
+
+    /// <summary>Columns: 1 posting date, 2 document date, 3 document number, 4 due date. Rules: type, number, partner, dates, payment terms.</summary>
+    local procedure Setup497(var Mapping: Record "Copy Table Mapping ori"; var EntryNo: Integer; TableNo: Integer; DocumentType: Text; Atomic: Boolean)
+    var
+        Vendor: Record Vendor;
+        PaymentTerms: Record "Payment Terms";
+        Rule: Record "Copy Field Rule ori";
+        PartnerNo: Code[20];
+    begin
+        Cleanup497();
+        PaymentTerms.Init();
+        PaymentTerms.Code := 'B497-30D';
+        Evaluate(PaymentTerms."Due Date Calculation", '<30D>');
+        PaymentTerms.Insert();
+        if TableNo = Database::"Purchase Header" then begin
+            Vendor.SetRange(Blocked, Vendor.Blocked::" ");
+            Vendor.FindFirst();
+            PartnerNo := Vendor."No.";
+        end;
+        CopyLib.ExchCreateDef('T353X497', false, 'HDR', 4);
+        EntryNo := CopyLib.ExchNewEntry('T353X497', false);
+        CopyLib.ExchMapping(Mapping, 'T497', 'T353X497', 'HDR');
+        Mapping.Validate("Destination Table ID", TableNo);
+        Mapping."Match Strategy" := Mapping."Match Strategy"::PrimaryKey;
+        Mapping."Match Fields" := '';
+        Mapping."Conflict Mode" := Mapping."Conflict Mode"::InsertOnly;
+        Mapping."Validate Fields" := true;
+        Mapping."Run Insert Trigger" := true;
+        Mapping.Atomic := Atomic;
+        Mapping.Modify(true);
+        Constant497(Mapping, 1, DocumentType, 1, true);
+        if PartnerNo <> '' then
+            Constant497(Mapping, 2, PartnerNo, 2, true);
+        // The sales order takes its number from the series and is found by Your Reference.
+        if TableNo = Database::"Purchase Header" then begin
+            Rule497(Mapping, 3, 3, 1);
+            Rule.Get(Mapping.ID, 3);
+            Rule."Validate Field" := Rule."Validate Field"::No;
+            Rule.Modify(true);
+        end else
+            Rule497(Mapping, 11, 3, 1);
+        Rule497(Mapping, 20, 1, 3);
+        Rule497(Mapping, 99, 2, 3);
+        Constant497(Mapping, 23, PaymentTerms.Code, 4, true);
+        Mapping.Get(Mapping.ID);
+    end;
+
+    local procedure Rule497(Mapping: Record "Copy Table Mapping ori"; FieldNo: Integer; ColumnNo: Integer; SequenceNo: Integer)
+    var
+        Rule: Record "Copy Field Rule ori";
+    begin
+        Rule.Init();
+        Rule."Mapping ID" := Mapping.ID;
+        Rule."Destination Field ID" := FieldNo;
+        Rule."Source Field ID" := ColumnNo;
+        if not (FieldNo in [3, 11]) then begin
+            Rule.Transform := Rule.Transform::Parse;
+            Rule."Empty Handling" := Rule."Empty Handling"::Blank;
+        end;
+        Rule."Sequence No." := SequenceNo;
+        Rule.Insert(true);
+    end;
+
+    local procedure Constant497(Mapping: Record "Copy Table Mapping ori"; FieldNo: Integer; Value: Text; SequenceNo: Integer; Validate: Boolean)
+    var
+        Rule: Record "Copy Field Rule ori";
+    begin
+        Rule.Init();
+        Rule."Mapping ID" := Mapping.ID;
+        Rule."Destination Field ID" := FieldNo;
+        Rule.Transform := Rule.Transform::Constant;
+        Rule."Argument 1" := CopyStr(Value, 1, MaxStrLen(Rule."Argument 1"));
+        Rule."Sequence No." := SequenceNo;
+        if not Validate then
+            Rule."Validate Field" := Rule."Validate Field"::No;
+        Rule.Insert(true);
+    end;
+
+    local procedure AddLine497(EntryNo: Integer; LineNo: Integer; PostingDate: Date; DocumentDate: Date; DocumentNo: Text)
+    begin
+        CopyLib.ExchField(EntryNo, 'HDR', LineNo, 1, '', '', Format(PostingDate, 0, 9));
+        CopyLib.ExchField(EntryNo, 'HDR', LineNo, 2, '', '', Format(DocumentDate, 0, 9));
+        CopyLib.ExchField(EntryNo, 'HDR', LineNo, 3, '', '', DocumentNo);
+    end;
+
+    local procedure Cleanup497()
+    var
+        PurchaseHeader: Record "Purchase Header";
+        SalesHeader: Record "Sales Header";
+        PaymentTerms: Record "Payment Terms";
+    begin
+        CopyLib.ExchCleanup();
+        PurchaseHeader.SetFilter("No.", 'B405-497-*|B497-*');
+        PurchaseHeader.DeleteAll(true);
+        SalesHeader.SetFilter("Your Reference", 'B497-*');
+        SalesHeader.DeleteAll(true);
+        if PaymentTerms.Get('B497-30D') then
+            PaymentTerms.Delete();
+        Commit();
+    end;
 }

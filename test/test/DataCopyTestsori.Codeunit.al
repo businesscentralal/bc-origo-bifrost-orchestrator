@@ -990,7 +990,7 @@ codeunit 96476 "Data Copy Tests ori"
         exit(Token.AsValue().AsInteger());
     end;
 
-    local procedure Exch354Scoped(Version: Integer; EntryNo: Integer): Integer
+    internal procedure Exch354Scoped(Version: Integer; EntryNo: Integer): Integer
     var
         Value: BigInteger;
     begin
