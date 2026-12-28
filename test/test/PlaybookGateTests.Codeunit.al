@@ -626,8 +626,19 @@ codeunit 96437 "Playbook Gate Tests"
 
     [Test]
     procedure S558_UnresolvedReferenceStopsTheStep()
+    var
+        Instance: Record "Playbook Instance ori";
+        InstanceId: Guid;
     begin
-        VerifyHardError('"@99.nothing"', '99.nothing', false);
+        BuildSearch(ItemText('A', HitAnswer()) + ',' + ItemText('B', HitAnswer()));
+        SetTemplate(20, '{"step":"S","subject":"@_current.nothing","answer":"@_current.answer"}');
+        RunSearch(InstanceId);
+        Instance.Get(InstanceId);
+        Assert.AreEqual(Instance.Status::Failed, Instance.Status, 'An unresolved reference is a hard error');
+        Assert.AreEqual(0, Mock.Calls('S'), 'Nothing is sent');
+        Assert.AreEqual(1, Mock.Calls('MISS'), 'The failure path is taken');
+        AssertContains(Instance."Error Text", '_current.nothing');
+        DropSearch();
     end;
 
     [Test]
@@ -837,17 +848,33 @@ codeunit 96437 "Playbook Gate Tests"
         TempArgument: Record "Message Argument ori" temporary;
         Step: Record "Playbook Step ori";
         Helper: Codeunit "Orch Dispatch Helper ori";
+        SetupPage: TestPage "Setup ori";
+        SavedGuard: Text;
         ResponseText: Text;
+        PreviousLanguage: Integer;
     begin
         BuildSearch(ItemText('A', HitAnswer()));
+        // The guard option is set by its English caption, whatever language the test session runs in.
+        PreviousLanguage := GlobalLanguage();
+        GlobalLanguage(1033);
+        SetupPage.OpenEdit();
+        SavedGuard := SetupPage."ChangeLog Write Guard ori".Value();
+        SetupPage."ChangeLog Write Guard ori".SetValue('Open');
+        SetupPage.Close();
+        Commit();
         CreateArgument(TempArgument, '{"tableName":"Playbook Step ori","data":[{"primaryKey":{"PlaybookCode":"GATE-109","StepNo_":20},"fields":{"StopAtFirstSuccess":false}}]}');
         Helper.Execute("Message Type ori"::"Data.Records.Set", TempArgument);
         Step.Get(PlaybookCodeTok, 20);
-        Assert.IsFalse(Step."Stop At First Success", 'Data.Records.Set writes the field');
+        TempArgument.GetResponseJson().WriteTo(ResponseText);
+        Assert.IsFalse(Step."Stop At First Success", 'Data.Records.Set writes the field: ' + ResponseText);
         CreateArgument(TempArgument, '{"tableName":"Playbook Step ori","tableView":"WHERE(Playbook Code=CONST(GATE-109),Step No.=CONST(20))"}');
         Helper.Execute("Message Type ori"::"Data.Records.Get", TempArgument);
         TempArgument.GetResponseJson().WriteTo(ResponseText);
         AssertContains(ResponseText, '"StopAtFirstSuccess":');
+        SetupPage.OpenEdit();
+        SetupPage."ChangeLog Write Guard ori".SetValue(SavedGuard);
+        SetupPage.Close();
+        GlobalLanguage(PreviousLanguage);
         DropSearch();
     end;
 
