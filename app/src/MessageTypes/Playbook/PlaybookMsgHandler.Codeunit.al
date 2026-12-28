@@ -149,6 +149,7 @@ codeunit 10035552 "Playbook Msg Handler ori"
         EntrySystemId: Guid;
         OrchestratorEntryPkId: Guid;
         RecurringTemplateCode: Code[20];
+        RecurringTemplateCodeText: Text;
         NotificationType: Enum "Notif. Type ori";
         NotificationRecipient: Text[2048];
         JobQueueCategoryCode: Code[10];
@@ -164,11 +165,15 @@ codeunit 10035552 "Playbook Msg Handler ori"
         if Verify.RefuseIfUnsafe(Argument, Playbook.Code, IgnoreWarnings) then
             exit;
 
-        RecurringTemplateCode := CopyStr(GetJsonText(RequestJson, 'recurringTemplateCode'), 1, 20);
+        // #526: a code that is too long names no template. Cutting it off could schedule with another template.
+        RecurringTemplateCodeText := GetJsonText(RequestJson, 'recurringTemplateCode');
+        if StrLen(RecurringTemplateCodeText) > MaxStrLen(RecurringTemplateCode) then
+            RaiseTemplateNotFound(Argument, RecurringTemplateCodeText);
+        RecurringTemplateCode := CopyStr(RecurringTemplateCodeText, 1, MaxStrLen(RecurringTemplateCode));
         if RecurringTemplateCode = '' then
             RaiseParameterError(Argument, "Bifrost Error Code ori"::MissingParameter, MissingTemplateCodeErr, 'recurringTemplateCode', '', TemplateExpectedTok, MissingTemplateNextStepTok);
         if not RecurringTemplate.Get(RecurringTemplateCode) then
-            RaiseParameterError(Argument, "Bifrost Error Code ori"::RecordNotFound, StrSubstNo(TemplateNotFoundErr, RecurringTemplateCode), 'recurringTemplateCode', RecurringTemplateCode, TemplateExpectedTok, TemplateNotFoundNextStepTok);
+            RaiseTemplateNotFound(Argument, RecurringTemplateCode);
         if not RecurringTemplate.HasRecurringSchedule() then
             RaiseParameterError(Argument, "Bifrost Error Code ori"::PreconditionFailed, StrSubstNo(TemplateNoScheduleErr, RecurringTemplateCode), 'recurringTemplateCode', RecurringTemplateCode, TemplateWithScheduleExpectedTok, TemplateNoScheduleNextStepTok);
 
@@ -235,24 +240,39 @@ codeunit 10035552 "Playbook Msg Handler ori"
         Argument.SetResponseJson(ResponseJson);
     end;
 
-    local procedure GetPlaybookCode(var Argument: Record "Message Argument ori"; RequestJson: JsonObject): Code[20]
+    local procedure GetPlaybookCode(var Argument: Record "Message Argument ori"; RequestJson: JsonObject): Text
     var
         PlaybookCodeToken: JsonToken;
     begin
         if RequestJson.Get('playbookCode', PlaybookCodeToken) then
-            exit(CopyStr(PlaybookCodeToken.AsValue().AsText(), 1, 20));
+            exit(PlaybookCodeToken.AsValue().AsText());
         if Argument.Subject <> '' then
-            exit(CopyStr(Argument.Subject, 1, 20));
+            exit(Argument.Subject);
         RaiseParameterError(Argument, "Bifrost Error Code ori"::MissingParameter, MissingPlaybookCodeErr, 'playbookCode', '', PlaybookExpectedTok, MissingPlaybookNextStepTok);
     end;
 
     local procedure GetPlaybook(var Argument: Record "Message Argument ori"; RequestJson: JsonObject; var Playbook: Record "Playbook ori")
     var
         PlaybookCode: Code[20];
+        PlaybookCodeText: Text;
     begin
-        PlaybookCode := GetPlaybookCode(Argument, RequestJson);
+        PlaybookCodeText := GetPlaybookCode(Argument, RequestJson);
+        // #526: a code that is too long names no playbook. Cutting it off could start another playbook.
+        if StrLen(PlaybookCodeText) > MaxStrLen(PlaybookCode) then
+            RaisePlaybookNotFound(Argument, PlaybookCodeText);
+        PlaybookCode := CopyStr(PlaybookCodeText, 1, MaxStrLen(PlaybookCode));
         if not Playbook.Get(PlaybookCode) then
-            RaiseParameterError(Argument, "Bifrost Error Code ori"::RecordNotFound, StrSubstNo(PlaybookNotFoundErr, PlaybookCode), 'playbookCode', PlaybookCode, PlaybookExpectedTok, PlaybookNotFoundNextStepTok);
+            RaisePlaybookNotFound(Argument, PlaybookCode);
+    end;
+
+    local procedure RaisePlaybookNotFound(var Argument: Record "Message Argument ori"; ReceivedCode: Text)
+    begin
+        RaiseParameterError(Argument, "Bifrost Error Code ori"::RecordNotFound, StrSubstNo(PlaybookNotFoundErr, ReceivedCode), 'playbookCode', ReceivedCode, PlaybookExpectedTok, PlaybookNotFoundNextStepTok);
+    end;
+
+    local procedure RaiseTemplateNotFound(var Argument: Record "Message Argument ori"; ReceivedCode: Text)
+    begin
+        RaiseParameterError(Argument, "Bifrost Error Code ori"::RecordNotFound, StrSubstNo(TemplateNotFoundErr, ReceivedCode), 'recurringTemplateCode', ReceivedCode, TemplateExpectedTok, TemplateNotFoundNextStepTok);
     end;
 
     /// <summary>

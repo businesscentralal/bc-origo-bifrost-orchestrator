@@ -192,6 +192,7 @@ codeunit 10035630 "Doc Send Process ori"
         MissingErr: Label 'Send the document number or SystemId.', Comment = 'is-IS=Sendu númer skjals eða SystemId.';
         MissingNextStepTok: Label 'Put the number in subject or data.documentNo, or the SystemId in subject or data.documentId.', Comment = 'is-IS=Settu númerið í subject eða data.documentNo, eða SystemId í subject eða data.documentId.';
         MissingExpectedTok: Label 'a document number or SystemId', Comment = 'is-IS=númer skjals eða SystemId';
+        PurchaseOrderTok: Label 'Purchase order', Comment = 'is-IS=Innkaupapöntun';
         ShownId: Text;
     begin
         if not TryReadIdentifiers(Argument, DocumentNo, DocumentId, HasNo, HasId) then
@@ -207,7 +208,7 @@ codeunit 10035630 "Doc Send Process ori"
                     ShownId := DocumentNo
                 else
                     ShownId := Format(DocumentId, 0, 4);
-                Argument.RespondWithError("Bifrost Error Code ori"::RecordNotFound, StrSubstNo(NotFoundErr, 'Purchase order', ShownId), 'documentNo', ShownId, NotFoundExpectedTok, NotFoundNextStepTok);
+                Argument.RespondWithError("Bifrost Error Code ori"::RecordNotFound, StrSubstNo(NotFoundErr, PurchaseOrderTok, ShownId), 'documentNo', ShownId, NotFoundExpectedTok, NotFoundNextStepTok);
                 exit(false);
             end;
             exit(true);
@@ -475,10 +476,13 @@ codeunit 10035630 "Doc Send Process ori"
     end;
 
     local procedure SalesCaption(MessageType: Enum "Message Type ori"): Text
+    var
+        SalesQuoteTok: Label 'Sales quote', Comment = 'is-IS=Sölutilboð';
+        SalesOrderTok: Label 'Sales order', Comment = 'is-IS=Sölupöntun';
     begin
         if MessageType = "Message Type ori"::"Sales.Quote.Send" then
-            exit('Sales quote');
-        exit('Sales order');
+            exit(SalesQuoteTok);
+        exit(SalesOrderTok);
     end;
 
     local procedure IsGuidText(Value: Text): Boolean

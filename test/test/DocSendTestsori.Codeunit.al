@@ -197,6 +197,37 @@ codeunit 96472 "Doc Send Tests ori"
     end;
 
     [Test]
+    procedure UnknownDocumentNamesTheDocumentInBothLanguages()
+    begin
+        // [SCENARIO #508] The send refusals name the document in the language of the call; nothing is sent
+        Mock.Disarm();
+        AssertSendNotFoundText("Message Type ori"::"Purchase.Order.Send", 1033, 'Purchase order BIF508-NONE was not found.');
+        AssertSendNotFoundText("Message Type ori"::"Purchase.Order.Send", 1039, 'Innkaupapöntun BIF508-NONE fannst ekki.');
+        AssertSendNotFoundText("Message Type ori"::"Sales.OrderConfirmation.Send", 1033, 'Sales order BIF508-NONE was not found.');
+        AssertSendNotFoundText("Message Type ori"::"Sales.OrderConfirmation.Send", 1039, 'Sölupöntun BIF508-NONE fannst ekki.');
+        AssertSendNotFoundText("Message Type ori"::"Sales.Quote.Send", 1033, 'Sales quote BIF508-NONE was not found.');
+        AssertSendNotFoundText("Message Type ori"::"Sales.Quote.Send", 1039, 'Sölutilboð BIF508-NONE fannst ekki.');
+        Assert.IsFalse(Mock.WasCaptured(), 'Unknown document was not sent');
+    end;
+
+    local procedure AssertSendNotFoundText(MessageType: Enum "Message Type ori"; LanguageId: Integer; ExpectedError: Text)
+    var
+        TempArgument: Record "Message Argument ori" temporary;
+        RequestJson: JsonObject;
+        ResponseJson: JsonObject;
+        Token: JsonToken;
+    begin
+        TempArgument.Insert();
+        RequestJson.Add('documentNo', 'BIF508-NONE');
+        TempArgument.SetRequestJson(RequestJson);
+        DispatchHelper.ExecuteInLanguage(MessageType, TempArgument, LanguageId);
+        ResponseJson := TempArgument.GetResponseJson();
+        AssertErrorCode(ResponseJson, 'RecordNotFound');
+        ResponseJson.Get('error', Token);
+        Assert.AreEqual(ExpectedError, Token.AsValue().AsText(), 'Error text');
+    end;
+
+    [Test]
     procedure PurchaseOrderSend_UnknownProfileIsRecordNotFound()
     var
         Vendor: Record Vendor;
