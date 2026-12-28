@@ -491,7 +491,7 @@ codeunit 96441 "Contract Complete Tests ori"
                 end;
             8:
                 begin
-                    Assert.IsTrue(Overview.Contains('Field 110: not writable through Data.Records.Set, even with force. Use Orchestrator.Playbook.Schedule or the Scheduled Entry card'), 'Field 110 plain restriction fact is preserved');
+                    Assert.IsTrue(Overview.Contains('Field 110: writable through Data.Records.Set for an approved source in setup mode. Otherwise use Orchestrator.Playbook.Schedule or the Scheduled Entry card, even with force'), 'Field 110 plain restriction fact is preserved');
                     Assert.IsTrue(Overview.Contains('Field 140: not writable through Data.Records.Set, even with force. Use the Scheduled Entry card'), 'Field 140 plain restriction fact is preserved');
                 end;
             9:
