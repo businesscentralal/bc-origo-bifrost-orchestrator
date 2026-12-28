@@ -355,6 +355,9 @@ codeunit 96430 "Check Step Error Tests"
         Request.Add('playbookCode', 'X534');
         Request.Add('ignoreWarnings', true);
         TempArgument.Init();
+        // Reusing this argument for Resume/GetRun requires a persisted temporary row:
+        // Foundation's ModifyIfExists deliberately does nothing when ID is empty.
+        TempArgument.ID := CreateGuid();
         TempArgument.Insert();
         TempArgument.SetRequestJson(Request);
         Commit();
