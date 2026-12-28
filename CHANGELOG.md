@@ -1,11 +1,19 @@
 # Changelog
 
+## Unreleased — #526 (a playbook code that is too long)
+- `Orchestrator.Playbook.Run`, `.Enqueue`, `.Schedule` and `.Verify` refuse a `playbookCode` (or subject) longer than 20 characters with `RecordNotFound` and the full value sent. The code was cut to 20 characters before, so another playbook could run. `ignoreWarnings` does not change this. The target chapter of the help of the four types says so.
+- `Orchestrator.Playbook.Schedule` refuses a `recurringTemplateCode` longer than 20 characters in the same way.
+- The length is that of the value as sent, so spaces at the end count. A stored playbook step that calls `Orchestrator.Playbook.Run` with a code that is too long now fails instead of running the shortened code.
+- No new objects and no new texts. Tests `AC526_*` in 96447.
 ## Unreleased — #495 (Status.Get permission tests run alone)
 - The five tests of codeunit 96451 `Status Get Perm Tests ori` pass when the codeunit runs alone in a new session. They prepare and remove their data with full rights; the rights active while `Orchestrator.Status.Get` runs are unchanged.
 - Permission set 96401 `Status Seed ori` is removed and the ID is free. Test code only: no change to the product, no new objects.
 
 ## Unreleased — #502 (test: event preview and locks on Job Queue Entry)
 - Codeunit 96414 `Enqueue Playbook Tests` reads its own job queue entries without waiting for locks that other sessions hold. Test code only: no change to the product, no new objects.
+## Unreleased — #508 (document names in order refusals)
+- The `RecordNotFound` message of `Purchase.Order.Pdf` and `Sales.OrderConfirmation.Pdf` names the document (`Purchase order`, `Sales order`; `Innkaupapöntun`, `Sölupöntun`) instead of the table. `code`, `parameter`, `received`, `expected` and `nextStep` are unchanged.
+- The same message of `Purchase.Order.Send`, `Sales.OrderConfirmation.Send` and `Sales.Quote.Send` has the document name in Icelandic in an `is-IS` call. No new objects.
 
 ## Unreleased — #512 (data guards run for every caller)
 - A user without any Orchestrator permission set can again use generic reads and writes, and `Help.WhoAmI.Get`, when this app is installed. The calls failed with "Sorry, the current permissions prevented the action".

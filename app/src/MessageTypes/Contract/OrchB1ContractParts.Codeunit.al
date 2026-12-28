@@ -112,8 +112,8 @@ codeunit 10035609 "Orch B1 Contract Parts ori"
     var
         ContractMgt: Codeunit "Msg Contract Mgt ori";
     begin
-        Result.Add(ContractMgt.TargetEntry('data.playbookCode', 'code', 'Read first: the Code of the playbook. Cut to 20 characters.'));
-        Result.Add(ContractMgt.TargetEntry('subject', 'code', 'Used only when data.playbookCode is not sent. Cut to 20 characters.'));
+        Result.Add(ContractMgt.TargetEntry('data.playbookCode', 'code', 'Read first: the Code of the playbook. At most 20 characters: a longer value is refused with RecordNotFound.'));
+        Result.Add(ContractMgt.TargetEntry('subject', 'code', 'Used only when data.playbookCode is not sent. At most 20 characters: a longer value is refused with RecordNotFound.'));
     end;
 
     /// <summary>
