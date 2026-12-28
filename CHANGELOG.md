@@ -3,6 +3,16 @@
 ## Unreleased — #546 (expiry time of a confirmation)
 - The text for an expired confirmation now shows the time as `YYYY-MM-DD HH:mm UTC`, for example `2026-04-03 08:32 UTC`, in English and Icelandic: in the answer of `Orchestrator.Playbook.Resume`, in the error stored on the run and in `error` of `Orchestrator.Playbook.GetRun`. It was written in the regional format of the service session, without a time zone. The field `expiresAt` is unchanged. No new objects.
 
+## Unreleased — #530 (setup-mode master data writes)
+- An approved source in the active setup window can write Scheduled Entry Notification Recipient and Report Request Preset, including Base64 request-page XML and other-user presets. Preset responses contain keys only; reads stay restricted.
+- Job Queue User ID on both tables, mapping Version/Version Pending/system fields, playbook run state, confirmation files and copy run logs stay closed. Explicit Field Access restrictions and BC permissions still apply.
+- Added bilingual wizard scope and updated English help and README. No new object IDs; guards 10035557/10035590 and tests 96405/96428 extended.
+## Unreleased — #549 (@collect:N directly in a Transform mapping)
+
+- A Transform mapping now reads `@collect:N` directly, as a request template does: Source Path of Copy, Count, Sum, Filter Text, Join Lists and Default, Argument 1 of Join Lists, Lookup and Default, and Argument 2 of Join Lists. Verify accepted the Source Path before, but the run failed with "the value is missing".
+- `Orchestrator.Playbook.Verify` now reports `TransformSourceUnknown` for `@collect:N` in any other position, when N is not a number, and when step N has no Iterate Array Path.
+- The help for Transform steps says how to pass all iterations of a forEach step. No new objects.
+
 ## Unreleased — #533 (who can read the stored content of a playbook run)
 - The request, answer, iterated element and workspace snapshot of each step, and the start request of the run, are read by the user who started the run and, for every run, by users with the new permission set `BIFROST PlaybLog ori`. This covers **Selected Step**, the three downloads, `Data.Records.Get` and the other record tools. It applies to runs logged earlier too.
 - A playbook administrator without the new set no longer sees the content of runs that others or the job queue started.
@@ -21,6 +31,11 @@
 - `Orchestrator.Playbook.Schedule` refuses a `recurringTemplateCode` longer than 20 characters in the same way.
 - The length is that of the value as sent, so spaces at the end count. A stored playbook step that calls `Orchestrator.Playbook.Run` with a code that is too long now fails instead of running the shortened code.
 - No new objects and no new texts. Tests `AC526_*` in 96447.
+
+## Unreleased — #495 (Status.Get permission tests run alone)
+- The five tests of codeunit 96451 `Status Get Perm Tests ori` pass when the codeunit runs alone in a new session. They prepare and remove their data with full rights; the rights active while `Orchestrator.Status.Get` runs are unchanged.
+- Permission set 96401 `Status Seed ori` is removed and the ID is free. Test code only: no change to the product, no new objects.
+
 ## Unreleased — #501 (reason of a failed atomic copy in a playbook)
 - The step error of an atomic Copy Table step in a Commit After Step group names the mapping code and the target table and field, and the source field or column, by caption with the number. It says that the reason from Business Central is left out because it can contain row values, and how to see it. The write pass uses the translated issue name, as the trial pass does.
 - `Orchestrator.Playbook.Run` adds `failedStepNo` and `error` when `playbookStatus` is Failed (not for a **Stop with error** step, whose answer is unchanged). `Orchestrator.CopyMapping.Run` outside a playbook is unchanged. No new objects or message types.
@@ -39,6 +54,13 @@
 - A user without any Orchestrator permission set can again use generic reads and writes, and `Help.WhoAmI.Get`, when this app is installed. The calls failed with "Sorry, the current permissions prevented the action".
 - `WhoAmI Subscriber ori` (10035585), `Report Data Restriction ori` (10035590), `Sched Field Restrict ori` (10035557) and `Copy Mapping Check ori` (10035565) have `InherentPermissions = X` and `InherentEntitlements = X`. This is the right to run the check, not a right to data: the same tables and fields are still refused. No permission set changed.
 - No new product objects. Tests `AC512_*` in 96428; test permission set 96409 `Guard Caller ori`.
+
+## Unreleased — #507, #503 (coded refusals for wrong values)
+- `Orchestrator.EventSetup.Set` refuses a value it checks itself with `InvalidParameterFormat` (wrong type, unreadable) or `InvalidParameter` (not allowed, outside its range), and settings on an event without settings with `PreconditionFailed`, instead of `BusinessCentralError`. The answer names `data.<name>`, what is expected and the next step. Nothing is saved.
+- `Orchestrator.ReportLayout.Get`, `List` and `Set` answer `MissingParameter` or `InvalidParameterFormat` for `reportId`; `Orchestrator.Report.List` answers `InvalidParameterFormat` for `processingOnly` (null counts as left out).
+- A value of another JSON type is not converted: a number or true/false for a text or choice, a decimal, text or true/false as a field number, and 1 or "true" as `processingOnly` are refused. `parameters.value` still takes a number or true/false. Every value is checked before the event line is written.
+- is-IS: synjanirnar og næstu skref. No new objects.
+
 ## Unreleased — #497 (mapped values survive the insert trigger)
 - A value that a field rule sets on a new record is still there after the insert trigger has run, for example **Document Date** on a purchase or sales document. Changed fields are set again in rule order (validated when the rule validates) and saved once without the modify trigger, in the same transaction. Primary key and empty values are left to the trigger. No new objects or message types.
 ## Unreleased — #509 (copy of payment journal lines with an applied document)

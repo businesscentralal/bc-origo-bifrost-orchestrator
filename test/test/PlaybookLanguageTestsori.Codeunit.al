@@ -1230,6 +1230,17 @@ codeunit 96407 "Playbook Language Tests ori"
 
     [Test]
     procedure Confirm469_AC07_TenThousandRowsFromForEach()
+    begin
+        ConfirmTenThousandRows('{"files":"@collect:20"}', 'files');
+    end;
+
+    [Test]
+    procedure Confirm549_AC07_DirectCollectSourcePath()
+    begin
+        ConfirmTenThousandRows('', '@collect:20');
+    end;
+
+    local procedure ConfirmTenThousandRows(FilesTemplate: Text; FilesSourcePath: Text[250])
     var
         Step: Record "Playbook Step ori";
         Mapping: Record "Playbook Transform ori";
@@ -1281,7 +1292,7 @@ codeunit 96407 "Playbook Language Tests ori"
         Step."Step Kind" := Step."Step Kind"::WaitForConfirmation;
         Step."Confirmation Files" := '20.stagingId';
         Step.Modify();
-        Lib.AddStep(CodeTok, 40, "Playbook Step Type ori"::Action, "Message Type ori"::"Test.Orchestrator.ConditionResponse", '{"files":"@collect:20"}', 0, '', 0);
+        Lib.AddStep(CodeTok, 40, "Playbook Step Type ori"::Action, "Message Type ori"::"Test.Orchestrator.ConditionResponse", FilesTemplate, 0, '', 0);
         Step.Get(CodeTok, 40);
         Step."Step Kind" := Step."Step Kind"::Transform;
         Step."Message Type" := Enum::"Message Type ori".FromInteger(0);
@@ -1290,7 +1301,7 @@ codeunit 96407 "Playbook Language Tests ori"
         Mapping."Playbook Code" := CodeTok;
         Mapping."Step No." := 40;
         Mapping."Line No." := 10;
-        Mapping."Source Path" := 'files';
+        Mapping."Source Path" := FilesSourcePath;
         Mapping."Target Path" := 'files';
         Mapping.Insert();
         Lib.AddStep(CodeTok, 50, "Playbook Step Type ori"::Action, "Message Type ori"::"Data.Content.Convert", '{"stagingId":"@_current.stagingId","output":"text"}', 40, 'files', 0);
