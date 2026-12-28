@@ -695,7 +695,7 @@ codeunit 96486 "Playbook Runtime Refusal Tests"
         Commit();
     end;
 
-    /// <summary>Removes the test accounts, rate limits and scenario assignments; the runner's codeunit isolation removes the rest.</summary>
+    /// <summary>Removes the drafts, sent emails, scenario assignments, accounts and rate limits of these tests.</summary>
     local procedure CleanupEmail()
     var
         EmailScenario: Codeunit "Email Scenario";
@@ -703,7 +703,19 @@ codeunit 96486 "Playbook Runtime Refusal Tests"
         EmailScenario.UnassignScenario("Email Scenario"::"Test Email Scenario");
         EmailScenario.UnassignScenario("Email Scenario"::Default);
         ConnectorMock.Initialize();
+        DeleteTestEmails(Database::"Email Outbox");
+        DeleteTestEmails(Database::"Sent Email");
         Commit();
+    end;
+
+    /// <summary>Deletes the rows with the subject of these tests. "Description" (field 6 in both tables) is internal.</summary>
+    local procedure DeleteTestEmails(TableNo: Integer)
+    var
+        EmailRef: RecordRef;
+    begin
+        EmailRef.Open(TableNo);
+        EmailRef.Field(6).SetRange('AC553');
+        EmailRef.DeleteAll();
     end;
 
     local procedure CreateDraft(ScenarioName: Text) OutboxId: Guid
