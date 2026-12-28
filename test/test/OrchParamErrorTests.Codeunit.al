@@ -3,12 +3,15 @@ namespace Origo.Bifrost.Orchestrator.Test;
 using Origo.Bifrost;
 using Origo.Bifrost.Orchestrator;
 using System.Reflection;
+using System.TestLibraries.Security.AccessControl;
 using System.TestLibraries.Utilities;
+using System.Threading;
 
 /// <summary>
 /// Issue #244: a missing or unknown parameter of the Entry, JobQueueEntry, Playbook and Report types answers
 /// MissingParameter, RecordNotFound, InvalidParameter or InvalidParameterFormat with the parameter name and a
 /// nextStep, not the generic BusinessCentralError.
+/// Issue #526: a playbook or recurring template code that is too long is refused, never cut off to another record's code.
 /// </summary>
 codeunit 96447 "Orch Param Error Tests"
 {
@@ -17,6 +20,11 @@ codeunit 96447 "Orch Param Error Tests"
 
     var
         Assert: Codeunit "Library Assert";
+        PlaybookLib: Codeunit "Playbook Test Library ori";
+        LongCodePlaybookTok: Label 'TST526-ABCDEFGHIJKLM', Locked = true;
+        LongCodeTemplateTok: Label 'TPL526-ABCDEFGHIJKLM', Locked = true;
+        ParentPlaybookTok: Label 'TST526-PARENT', Locked = true;
+        ShortPlaybookTok: Label 'TST526-SHORT', Locked = true;
 
     /// <summary>Playbook.Run without playbookCode or subject answers MissingParameter on playbookCode.</summary>
     [Test]
@@ -182,7 +190,7 @@ codeunit 96447 "Orch Param Error Tests"
         GlobalLanguage(PreviousLanguage);
         // [THEN] The texts are the Icelandic ones.
         Assert.AreEqual('Beiðni verður að innihalda "playbookCode" í gagnahleðslunni eða sem viðfang.', GetText(Entry, 'error'), 'is-IS error');
-        Assert.AreEqual('Sendu kóða verkáætlunarinnar í data.playbookCode eða sem viðfang.', GetText(Entry, 'nextStep'), 'is-IS nextStep');
+        Assert.AreEqual('Sendu kóða keðjunnar í data.playbookCode eða sem viðfang.', GetText(Entry, 'nextStep'), 'is-IS nextStep');
     end;
 
     /// <summary>Entry.Register asks for the primary ID in both languages, matching its lookup.</summary>
@@ -210,6 +218,528 @@ codeunit 96447 "Orch Param Error Tests"
         Entry := AssertSingleError(TempArgumentIcelandic, 'MissingParameter', 'jobQueueEntryId', '');
         GlobalLanguage(OriginalLanguage);
         Assert.AreEqual('Sendu auðkenni vinnsluraðarfærslunnar í data.jobQueueEntryId eða sem viðfang.', GetText(Entry, 'nextStep'), 'Icelandic primary ID instruction');
+    end;
+
+    /// <summary>Issue #528: the Run, Enqueue, Schedule and Verify refusals of an unknown code use "keðja" in is-IS; en-US is unchanged.</summary>
+    [Test]
+    procedure Scenario_UnknownPlaybook_HandlerPaths_BothLanguages()
+    var
+        PreviousLanguage: Integer;
+    begin
+        PreviousLanguage := GlobalLanguage();
+        GlobalLanguage(1039);
+        AssertUnknownPlaybookTexts('Engin keðja hefur kóðann M19-NOPE.', 'kóði keðju', 'Sendu kóða keðju sem er til.');
+        GlobalLanguage(1033);
+        AssertUnknownPlaybookTexts('No playbook has the code M19-NOPE.', 'the code of a playbook', 'Send the code of an existing playbook.');
+        GlobalLanguage(PreviousLanguage);
+    end;
+
+    /// <summary>Issue #528: Workspace.Preview refuses an unknown code with "keðja" in is-IS; en-US is unchanged.</summary>
+    [Test]
+    procedure Scenario_UnknownPlaybook_Preview_BothLanguages()
+    begin
+        AssertPreviewTexts(1039, 'Engin keðja hefur kóðann M19-NOPE.', 'Sendu kóða keðju sem er til, eða slepptu playbookCode.');
+        AssertPreviewTexts(1033, 'No playbook has the code M19-NOPE.', 'Send the code of an existing playbook, or leave playbookCode out.');
+    end;
+
+    local procedure AssertPreviewTexts(LanguageId: Integer; ErrorText: Text; NextStep: Text)
+    var
+        TempArgument: Record "Message Argument ori" temporary;
+        DispatchHelper: Codeunit "Orch Dispatch Helper ori";
+        PreviewMsg: Codeunit "Workspace Preview Msg ori";
+        Errors: JsonArray;
+        ContractText: Text;
+        PreviousLanguage: Integer;
+    begin
+        // Preview needs a licensed argument, so it is called through the dispatcher, which raises the refusal in a test.
+        CreateArgument(TempArgument, '{"playbookCode":"M19-NOPE"}');
+        asserterror DispatchHelper.ExecuteInLanguage("Message Type ori"::"Orchestrator.Workspace.Preview", TempArgument, LanguageId);
+        Assert.IsTrue(GetLastErrorText().Contains(ErrorText), GetLastErrorText());
+        PreviousLanguage := GlobalLanguage();
+        GlobalLanguage(LanguageId);
+        PreviewMsg.GetErrors(Errors);
+        Errors.WriteTo(ContractText);
+        GlobalLanguage(PreviousLanguage);
+        Assert.IsTrue(ContractText.Contains(NextStep), ContractText);
+    end;
+
+    local procedure AssertUnknownPlaybookTexts(ErrorText: Text; Expected: Text; NextStep: Text)
+    var
+        TempRun: Record "Message Argument ori" temporary;
+        TempEnqueue: Record "Message Argument ori" temporary;
+        TempSchedule: Record "Message Argument ori" temporary;
+        TempVerify: Record "Message Argument ori" temporary;
+        Handler: Codeunit "Playbook Msg Handler ori";
+        Verify: Codeunit "Playbook Verify ori";
+        RequestTok: Label '{"playbookCode":"M19-NOPE"}', Locked = true;
+    begin
+        CreateArgument(TempRun, RequestTok);
+        asserterror Handler.ExecuteRun(TempRun);
+        AssertNotFoundTexts(TempRun, ErrorText, Expected, NextStep);
+        CreateArgument(TempEnqueue, RequestTok);
+        asserterror Handler.ExecuteEnqueue(TempEnqueue);
+        AssertNotFoundTexts(TempEnqueue, ErrorText, Expected, NextStep);
+        CreateArgument(TempSchedule, RequestTok);
+        asserterror Handler.ExecuteSchedule(TempSchedule);
+        AssertNotFoundTexts(TempSchedule, ErrorText, Expected, NextStep);
+        CreateArgument(TempVerify, RequestTok);
+        asserterror Verify.ExecuteVerify(TempVerify);
+        AssertNotFoundTexts(TempVerify, ErrorText, Expected, NextStep);
+    end;
+
+    local procedure AssertNotFoundTexts(var TempArgument: Record "Message Argument ori" temporary; ErrorText: Text; Expected: Text; NextStep: Text)
+    var
+        Entry: JsonObject;
+    begin
+        Entry := AssertSingleError(TempArgument, 'RecordNotFound', 'playbookCode', 'M19-NOPE');
+        Assert.AreEqual(ErrorText, GetText(Entry, 'error'), 'error');
+        Assert.AreEqual(Expected, GetText(Entry, 'expected'), 'expected');
+        Assert.AreEqual(NextStep, GetText(Entry, 'nextStep'), 'nextStep');
+    end;
+
+    /// <summary>#526 AC1, AC3: Playbook.Run refuses a playbookCode that is too long, in both languages, and nothing happens.</summary>
+    [Test]
+    procedure AC526_Run_LongCode_IsRefused()
+    begin
+        VerifyLongPlaybookCodeRefused("Message Type ori"::"Orchestrator.Playbook.Run", false);
+    end;
+
+    /// <summary>#526 AC2, AC3: Playbook.Run refuses a code that is too long when it is sent as the subject.</summary>
+    [Test]
+    procedure AC526_Run_LongSubject_IsRefused()
+    begin
+        VerifyLongPlaybookCodeRefused("Message Type ori"::"Orchestrator.Playbook.Run", true);
+    end;
+
+    /// <summary>#526 AC4: Playbook.Run still accepts the exact code of 20 characters, as data and as the subject, in any case.</summary>
+    [Test]
+    procedure AC526_Run_ExactCode_Works()
+    begin
+        VerifyExactPlaybookCodeWorks("Message Type ori"::"Orchestrator.Playbook.Run");
+    end;
+
+    /// <summary>#526 AC1, AC3: Playbook.Enqueue refuses a playbookCode that is too long, in both languages, and nothing happens.</summary>
+    [Test]
+    procedure AC526_Enqueue_LongCode_IsRefused()
+    begin
+        VerifyLongPlaybookCodeRefused("Message Type ori"::"Orchestrator.Playbook.Enqueue", false);
+    end;
+
+    /// <summary>#526 AC2, AC3: Playbook.Enqueue refuses a code that is too long when it is sent as the subject.</summary>
+    [Test]
+    procedure AC526_Enqueue_LongSubject_IsRefused()
+    begin
+        VerifyLongPlaybookCodeRefused("Message Type ori"::"Orchestrator.Playbook.Enqueue", true);
+    end;
+
+    /// <summary>#526 AC4: Playbook.Enqueue still accepts the exact code of 20 characters, as data and as the subject, in any case.</summary>
+    [Test]
+    procedure AC526_Enqueue_ExactCode_Works()
+    begin
+        VerifyExactPlaybookCodeWorks("Message Type ori"::"Orchestrator.Playbook.Enqueue");
+    end;
+
+    /// <summary>#526 AC1, AC3: Playbook.Schedule refuses a playbookCode that is too long, in both languages, and nothing happens.</summary>
+    [Test]
+    procedure AC526_Schedule_LongCode_IsRefused()
+    begin
+        VerifyLongPlaybookCodeRefused("Message Type ori"::"Orchestrator.Playbook.Schedule", false);
+    end;
+
+    /// <summary>#526 AC2, AC3: Playbook.Schedule refuses a code that is too long when it is sent as the subject.</summary>
+    [Test]
+    procedure AC526_Schedule_LongSubject_IsRefused()
+    begin
+        VerifyLongPlaybookCodeRefused("Message Type ori"::"Orchestrator.Playbook.Schedule", true);
+    end;
+
+    /// <summary>#526 AC4: Playbook.Schedule still accepts the exact code of 20 characters, as data and as the subject, in any case.</summary>
+    [Test]
+    procedure AC526_Schedule_ExactCode_Works()
+    begin
+        VerifyExactPlaybookCodeWorks("Message Type ori"::"Orchestrator.Playbook.Schedule");
+    end;
+
+    /// <summary>#526 AC1, AC3: Playbook.Verify refuses a playbookCode that is too long, in both languages, and nothing happens.</summary>
+    [Test]
+    procedure AC526_Verify_LongCode_IsRefused()
+    begin
+        VerifyLongPlaybookCodeRefused("Message Type ori"::"Orchestrator.Playbook.Verify", false);
+    end;
+
+    /// <summary>#526 AC2, AC3: Playbook.Verify refuses a code that is too long when it is sent as the subject.</summary>
+    [Test]
+    procedure AC526_Verify_LongSubject_IsRefused()
+    begin
+        VerifyLongPlaybookCodeRefused("Message Type ori"::"Orchestrator.Playbook.Verify", true);
+    end;
+
+    /// <summary>#526 AC4: Playbook.Verify still accepts the exact code of 20 characters, as data and as the subject, in any case.</summary>
+    [Test]
+    procedure AC526_Verify_ExactCode_Works()
+    begin
+        VerifyExactPlaybookCodeWorks("Message Type ori"::"Orchestrator.Playbook.Verify");
+    end;
+
+    /// <summary>#526: Playbook.Schedule refuses a recurringTemplateCode that is too long and schedules nothing.</summary>
+    [Test]
+    procedure AC526_Schedule_LongTemplateCode_IsRefused()
+    var
+        LongCode: Text;
+        LanguageId: Integer;
+    begin
+        // [GIVEN] A template whose code is exactly 20 characters.
+        SeedLongCodeRecords();
+        foreach LongCode in LongCodes(LongCodeTemplateTok) do
+            foreach LanguageId in Languages() do begin
+                // [WHEN] Schedule is called with that code plus more characters.
+                // [THEN] RecordNotFound names the full value, and the playbook is not scheduled.
+                AssertRefused("Message Type ori"::"Orchestrator.Playbook.Schedule", LongCodePlaybookTok, LongCode, false, LanguageId,
+                    'recurringTemplateCode', LongCode,
+                    TextIn(LanguageId, 'No recurring template has the code %1.', 'Ekkert endurtekningarsniðmát hefur kóðann %1.'),
+                    TextIn(LanguageId, 'Send the code of an existing recurring template.', 'Sendu kóða endurtekningarsniðmáts sem er til.'));
+                AssertNothingHappened();
+            end;
+        CleanupLongCodeRecords();
+    end;
+
+    /// <summary>#526: the length is measured on the value as sent, so spaces count. Up to 20 characters nothing changes.</summary>
+    [Test]
+    procedure AC526_PaddedCode_IsMeasuredAsSent()
+    var
+        PaddedCode: Text;
+    begin
+        // [GIVEN] A playbook with a short code.
+        PlaybookLib.CreatePlaybook(ShortPlaybookTok);
+        // [WHEN] The code is padded with spaces to 20 characters. [THEN] It is accepted as before.
+        PaddedCode := PadStr(ShortPlaybookTok, 20);
+        Assert.AreEqual('Success', GetText(CallPlaybookType("Message Type ori"::"Orchestrator.Playbook.Verify", PaddedCode, '', false, 1033), 'status'), '20 characters with spaces');
+        // [WHEN] It is padded to 21 characters. [THEN] It is refused.
+        PaddedCode := PadStr(ShortPlaybookTok, 21);
+        AssertRefused("Message Type ori"::"Orchestrator.Playbook.Verify", PaddedCode, '', false, 1033, 'playbookCode', PaddedCode, 'No playbook has the code %1.', 'Send the code of an existing playbook.');
+        PlaybookLib.Cleanup(ShortPlaybookTok);
+    end;
+
+    /// <summary>#526: a playbook step that calls Playbook.Run with a code that is too long does not run the other playbook.</summary>
+    [Test]
+    procedure AC526_StepWithLongCode_DoesNotRunOtherPlaybook()
+    var
+        Instance: Record "Playbook Instance ori";
+        StepLog: Record "Playbook Step Log ori";
+        LongCode: Text;
+    begin
+        // [GIVEN] A parent playbook whose step calls Playbook.Run with a code that is too long.
+        SeedLongCodeRecords();
+        LongCode := LongCodePlaybookTok + '-NOT-THIS-ONE';
+        PlaybookLib.CreatePlaybook(ParentPlaybookTok);
+        PlaybookLib.AddStep(ParentPlaybookTok, 10, "Playbook Step Type ori"::Action, "Message Type ori"::"Orchestrator.Playbook.Run", '{"playbookCode":"' + LongCode + '","ignoreWarnings":true}', 0, '', 0);
+        // [WHEN] The parent runs.
+        CallPlaybookType("Message Type ori"::"Orchestrator.Playbook.Run", ParentPlaybookTok, '', false, 1033);
+        // [THEN] The step failed and its log names the full code. The other playbook has no instance.
+        Instance.SetRange("Playbook Code", ParentPlaybookTok);
+        Instance.FindFirst();
+        StepLog.SetRange("Instance ID", Instance.ID);
+        StepLog.SetRange("Step No.", 10);
+        StepLog.FindFirst();
+        Assert.AreEqual("Playbook Inst. Status ori"::Failed, StepLog.Status, 'The step failed');
+        Assert.IsTrue(StepLog."Error Text".Contains(LongCode), 'The full code is named: ' + StepLog."Error Text");
+        AssertNothingHappened();
+        PlaybookLib.Cleanup(ParentPlaybookTok);
+        CleanupLongCodeRecords();
+    end;
+
+    /// <summary>#526: a user with only the API and Orchestrator roles gets the same refusal.</summary>
+    [Test]
+    procedure AC526_OrchestratorRole_LongCode_IsRefused()
+    var
+        LowerPermissions: Codeunit "Library - Lower Permissions";
+        LongCode: Text;
+    begin
+        SeedLongCodeRecords();
+        LongCode := LongCodePlaybookTok + '-NOT-THIS-ONE';
+        LowerPermissions.StartLoggingNAVPermissions();
+        LowerPermissions.SetO365Basic();
+        LowerPermissions.AddPermissionSet('BIFROST API ori');
+        LowerPermissions.AddPermissionSet('BIFROST Orchestr ori');
+        AssertRefused("Message Type ori"::"Orchestrator.Playbook.Run", LongCode, '', false, 1033, 'playbookCode', LongCode, 'No playbook has the code %1.', 'Send the code of an existing playbook.');
+        LowerPermissions.SetOutsideO365Scope();
+        LowerPermissions.StopLoggingNAVPermissions();
+        AssertNothingHappened();
+        CleanupLongCodeRecords();
+    end;
+
+    /// <summary>#526: the target chapter of the four types says that a longer code is refused, not cut.</summary>
+    [Test]
+    procedure AC526_Help_SaysLongCodeIsRefused()
+    var
+        TempArgument: Record "Message Argument ori" temporary;
+        DispatchHelper: Codeunit "Orch Dispatch Helper ori";
+        ResponseText: Text;
+        TypeName: Text;
+    begin
+        foreach TypeName in PlaybookTypeNames() do begin
+            // [WHEN] The target chapter of the type is read.
+            Clear(TempArgument);
+            TempArgument.DeleteAll();
+            CreateArgument(TempArgument, '{"messageTypes":["' + TypeName + '"],"chapters":["target"]}');
+            DispatchHelper.ExecuteOnce("Message Type ori"::"Help.Implementation.Get", TempArgument);
+            // [THEN] It states the refusal and no longer says that the code is cut.
+            ResponseText := TempArgument.GetResponseText();
+            Assert.IsTrue(ResponseText.Contains('a longer value is refused with RecordNotFound'), TypeName + ': ' + ResponseText);
+            Assert.IsFalse(ResponseText.Contains('Cut to 20 characters'), TypeName + ' still says cut');
+        end;
+    end;
+
+    local procedure PlaybookTypeNames() Names: List of [Text]
+    begin
+        Names.AddRange('Orchestrator.Playbook.Run', 'Orchestrator.Playbook.Enqueue', 'Orchestrator.Playbook.Schedule', 'Orchestrator.Playbook.Verify');
+    end;
+
+    local procedure VerifyLongPlaybookCodeRefused(MessageType: Enum "Message Type ori"; AsSubject: Boolean)
+    var
+        LongCode: Text;
+        LanguageId: Integer;
+    begin
+        // [GIVEN] A playbook and a recurring template whose codes are exactly 20 characters.
+        SeedLongCodeRecords();
+        foreach LongCode in LongCodes(LongCodePlaybookTok) do
+            foreach LanguageId in Languages() do begin
+                // [WHEN] The type is called with that code plus more characters, with ignoreWarnings true where the type has it.
+                // [THEN] RecordNotFound names the full value, and nothing ran, was queued or was scheduled.
+                AssertRefused(MessageType, LongCode, LongCodeTemplateTok, AsSubject, LanguageId,
+                    'playbookCode', LongCode,
+                    TextIn(LanguageId, 'No playbook has the code %1.', 'Engin keðja hefur kóðann %1.'),
+                    TextIn(LanguageId, 'Send the code of an existing playbook.', 'Sendu kóða keðju sem er til.'));
+                AssertNothingHappened();
+            end;
+        CleanupLongCodeRecords();
+    end;
+
+    local procedure VerifyExactPlaybookCodeWorks(MessageType: Enum "Message Type ori")
+    var
+        ResponseJson: JsonObject;
+        ResponseText: Text;
+        SentCode: Text;
+        AsSubject: Boolean;
+    begin
+        foreach AsSubject in Booleans() do begin
+            // [GIVEN] A playbook and a recurring template whose codes are exactly 20 characters.
+            SeedLongCodeRecords();
+            SentCode := LongCodePlaybookTok;
+            if AsSubject then
+                SentCode := SentCode.ToLower();
+            // [WHEN] The type is called with exactly that code.
+            ResponseJson := CallPlaybookType(MessageType, SentCode, LongCodeTemplateTok, AsSubject, 1033);
+            // [THEN] It answers Success for that playbook and does its work.
+            ResponseJson.WriteTo(ResponseText);
+            Assert.AreEqual('Success', GetText(ResponseJson, 'status'), ResponseText);
+            Assert.AreEqual(LongCodePlaybookTok, GetText(ResponseJson, 'playbookCode'), 'playbookCode');
+            Assert.AreEqual(ExpectedCount(MessageType, "Message Type ori"::"Orchestrator.Playbook.Run"), CountInstances(LongCodePlaybookTok), 'Playbook instances');
+            Assert.AreEqual(ExpectedCount(MessageType, "Message Type ori"::"Orchestrator.Playbook.Enqueue"), CountQueued(), 'Job queue entries');
+            Assert.AreEqual(ExpectedCount(MessageType, "Message Type ori"::"Orchestrator.Playbook.Schedule"), CountScheduled(), 'Scheduled entries');
+            Assert.AreEqual(MessageType = "Message Type ori"::"Orchestrator.Playbook.Verify", ResponseJson.Contains('findings'), 'Findings');
+            CleanupLongCodeRecords();
+        end;
+    end;
+
+    local procedure ExpectedCount(MessageType: Enum "Message Type ori"; CountedType: Enum "Message Type ori"): Integer
+    begin
+        if MessageType = CountedType then
+            exit(1);
+        exit(0);
+    end;
+
+    /// <summary>Calls one playbook type through the dispatcher, as a caller does, and returns its answer.</summary>
+    local procedure CallPlaybookType(MessageType: Enum "Message Type ori"; PlaybookCode: Text; TemplateCode: Text; AsSubject: Boolean; LanguageId: Integer): JsonObject
+    var
+        TempArgument: Record "Message Argument ori" temporary;
+        EnqueueLibrary: Codeunit "Library Orchestrator";
+        DispatchHelper: Codeunit "Orch Dispatch Helper ori";
+    begin
+        CreatePlaybookArgument(TempArgument, MessageType, PlaybookCode, TemplateCode, AsSubject);
+        Commit();
+        // The job queue entry is created but no background session starts.
+        EnqueueLibrary.SetDoNotHandleCodeunitJobQueueEnqueueEvent(true);
+        BindSubscription(EnqueueLibrary);
+        DispatchHelper.ExecuteInLanguage(MessageType, TempArgument, LanguageId);
+        UnbindSubscription(EnqueueLibrary);
+        exit(TempArgument.GetResponseJson());
+    end;
+
+    /// <summary>Builds a request with only the parameters the type declares; Foundation refuses others.</summary>
+    local procedure CreatePlaybookArgument(var TempArgument: Record "Message Argument ori" temporary; MessageType: Enum "Message Type ori"; PlaybookCode: Text; TemplateCode: Text; AsSubject: Boolean)
+    var
+        RequestJson: JsonObject;
+    begin
+        if not AsSubject then
+            RequestJson.Add('playbookCode', PlaybookCode);
+        if MessageType in ["Message Type ori"::"Orchestrator.Playbook.Run", "Message Type ori"::"Orchestrator.Playbook.Schedule"] then
+            RequestJson.Add('ignoreWarnings', true);
+        if MessageType = "Message Type ori"::"Orchestrator.Playbook.Schedule" then
+            RequestJson.Add('recurringTemplateCode', TemplateCode);
+        TempArgument.Init();
+        if AsSubject then
+            TempArgument.Subject := CopyStr(PlaybookCode, 1, MaxStrLen(TempArgument.Subject));
+        TempArgument.Insert();
+        TempArgument.SetRequestJson(RequestJson);
+    end;
+
+    /// <summary>
+    /// Asserts the refusal twice: through the dispatcher, which raises it with the text a caller gets, and on the
+    /// handler, where the structured error can be read.
+    /// </summary>
+    local procedure AssertRefused(MessageType: Enum "Message Type ori"; PlaybookCode: Text; TemplateCode: Text; AsSubject: Boolean; LanguageId: Integer; ExpectedParameter: Text; ExpectedReceived: Text; ExpectedMessage: Text; ExpectedNextStep: Text)
+    var
+        TempArgument: Record "Message Argument ori" temporary;
+        Entry: JsonObject;
+        PreviousLanguage: Integer;
+    begin
+        ClearLastError();
+        asserterror CallPlaybookType(MessageType, PlaybookCode, TemplateCode, AsSubject, LanguageId);
+        Assert.ExpectedError(StrSubstNo(ExpectedMessage, ExpectedReceived));
+
+        CreatePlaybookArgument(TempArgument, MessageType, PlaybookCode, TemplateCode, AsSubject);
+        PreviousLanguage := GlobalLanguage();
+        GlobalLanguage(LanguageId);
+        asserterror ExecuteHandler(MessageType, TempArgument);
+        Entry := AssertSingleError(TempArgument, 'RecordNotFound', ExpectedParameter, ExpectedReceived);
+        GlobalLanguage(PreviousLanguage);
+        Assert.AreEqual(StrSubstNo(ExpectedMessage, ExpectedReceived), GetText(Entry, 'error'), 'Error text');
+        Assert.AreEqual(ExpectedNextStep, GetText(Entry, 'nextStep'), 'Next step');
+        Assert.IsFalse(TempArgument.GetResponseJson().Contains('findings'), 'No findings of another playbook');
+    end;
+
+    local procedure ExecuteHandler(MessageType: Enum "Message Type ori"; var TempArgument: Record "Message Argument ori" temporary)
+    var
+        Handler: Codeunit "Playbook Msg Handler ori";
+        Verify: Codeunit "Playbook Verify ori";
+    begin
+        case MessageType of
+            "Message Type ori"::"Orchestrator.Playbook.Run":
+                Handler.ExecuteRun(TempArgument);
+            "Message Type ori"::"Orchestrator.Playbook.Enqueue":
+                Handler.ExecuteEnqueue(TempArgument);
+            "Message Type ori"::"Orchestrator.Playbook.Schedule":
+                Handler.ExecuteSchedule(TempArgument);
+            "Message Type ori"::"Orchestrator.Playbook.Verify":
+                Verify.ExecuteVerify(TempArgument);
+        end;
+    end;
+
+    local procedure AssertNothingHappened()
+    begin
+        Assert.AreEqual(0, CountInstances(LongCodePlaybookTok), 'No playbook instance');
+        Assert.AreEqual(0, CountQueued(), 'No job queue entry');
+        Assert.AreEqual(0, CountScheduled(), 'No scheduled entry');
+    end;
+
+    local procedure CountInstances(PlaybookCode: Code[20]): Integer
+    var
+        Instance: Record "Playbook Instance ori";
+    begin
+        Instance.SetRange("Playbook Code", PlaybookCode);
+        exit(Instance.Count());
+    end;
+
+    local procedure CountQueued(): Integer
+    var
+        JobQueueEntry: Record "Job Queue Entry";
+    begin
+        FilterQueued(JobQueueEntry);
+        exit(JobQueueEntry.Count());
+    end;
+
+    local procedure FilterQueued(var JobQueueEntry: Record "Job Queue Entry")
+    var
+        Playbook: Record "Playbook ori";
+    begin
+        Playbook.Get(LongCodePlaybookTok);
+        // Entries of other sessions stay locked while they run; they are not read here.
+        JobQueueEntry.ReadIsolation(IsolationLevel::ReadUncommitted);
+        JobQueueEntry.SetRange("Object Type to Run", JobQueueEntry."Object Type to Run"::Codeunit);
+        JobQueueEntry.SetRange("Object ID to Run", Codeunit::"Playbook JQ Dispatcher ori");
+        JobQueueEntry.SetRange("Record ID to Process", Playbook.RecordId());
+    end;
+
+    local procedure CountScheduled(): Integer
+    var
+        Playbook: Record "Playbook ori";
+        Entry: Record "Scheduled Entry ori";
+    begin
+        Playbook.Get(LongCodePlaybookTok);
+        if IsNullGuid(Playbook."Orchestrator Entry ID") then
+            exit(0);
+        Entry.SetRange(ID, Playbook."Orchestrator Entry ID");
+        exit(Entry.Count());
+    end;
+
+    local procedure SeedLongCodeRecords()
+    var
+        RecurringTemplate: Record "Recurring Template ori";
+    begin
+        CleanupLongCodeRecords();
+        PlaybookLib.CreatePlaybook(LongCodePlaybookTok);
+        PlaybookLib.AddStep(LongCodePlaybookTok, 10, "Playbook Step Type ori"::Action, "Message Type ori"::"Help.Implementation.Get", '{"messageTypes":["Orchestrator.Playbook.Run"],"chapters":["parameters"]}', 0, '', 0);
+        RecurringTemplate.Init();
+        RecurringTemplate.Code := LongCodeTemplateTok;
+        RecurringTemplate.Description := 'Test template';
+        RecurringTemplate."Run on Mondays" := true;
+        RecurringTemplate."No. of Minutes between Runs" := 60;
+        RecurringTemplate.Insert(true);
+        Commit();
+    end;
+
+    local procedure CleanupLongCodeRecords()
+    var
+        Playbook: Record "Playbook ori";
+        Entry: Record "Scheduled Entry ori";
+        JobQueueEntry: Record "Job Queue Entry";
+        JQParameter: Record "JQ Parameter ori";
+        RecurringTemplate: Record "Recurring Template ori";
+    begin
+        if Playbook.Get(LongCodePlaybookTok) then begin
+            FilterQueued(JobQueueEntry);
+            if JobQueueEntry.FindSet() then
+                repeat
+                    if JQParameter.Get(JobQueueEntry.ID) then
+                        JQParameter.Delete(true);
+                    JobQueueEntry.Delete(true);
+                until JobQueueEntry.Next() = 0;
+            if not IsNullGuid(Playbook."Orchestrator Entry ID") then
+                if Entry.Get(Playbook."Orchestrator Entry ID") then
+                    Entry.Delete(true);
+        end;
+        PlaybookLib.Cleanup(LongCodePlaybookTok);
+        if RecurringTemplate.Get(LongCodeTemplateTok) then
+            RecurringTemplate.Delete(true);
+        Commit();
+    end;
+
+    /// <summary>The code plus one character (the boundary), and the code plus many.</summary>
+    local procedure LongCodes(ExactCode: Text) Codes: List of [Text]
+    begin
+        Assert.AreEqual(20, StrLen(ExactCode), 'The fixture code fills the field');
+        Codes.Add(ExactCode + 'X');
+        Codes.Add(ExactCode + '-NOT-THIS-ONE');
+    end;
+
+    local procedure Languages() LanguageIds: List of [Integer]
+    begin
+        LanguageIds.Add(1033);
+        LanguageIds.Add(1039);
+    end;
+
+    local procedure Booleans() Values: List of [Boolean]
+    begin
+        Values.Add(false);
+        Values.Add(true);
+    end;
+
+    local procedure TextIn(LanguageId: Integer; EnglishText: Text; IcelandicText: Text): Text
+    begin
+        if LanguageId = 1039 then
+            exit(IcelandicText);
+        exit(EnglishText);
     end;
 
     local procedure AssertSingleError(var TempArgument: Record "Message Argument ori" temporary; ExpectedCode: Text; ExpectedParameter: Text; ExpectedReceived: Text) Entry: JsonObject

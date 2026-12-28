@@ -36,6 +36,7 @@ codeunit 10035552 "Playbook Msg Handler ori"
         ResponseJson: JsonObject;
         InitialRequestToken: JsonToken;
         InstanceId: Guid;
+        FailedStepNo: Integer;
         RefusalText: Text;
         NextStepText: Text;
     begin
@@ -58,15 +59,17 @@ codeunit 10035552 "Playbook Msg Handler ori"
 
         // A lock error that stops the run outside a step is answered with the instance, not raised (#425).
         Commit();
-        if Database.IsInWriteTransaction() then
-            Runner.Run(Playbook.Code, InitialRequest, FinalResponse, InstanceId)
-        else begin
+        if Database.IsInWriteTransaction() then begin
+            Runner.Run(Playbook.Code, InitialRequest, FinalResponse, InstanceId);
+            FailedStepNo := Runner.GetRunFailedStepNo();
+        end else begin
             RunScope.SetRun(Playbook.Code, InitialRequest);
             if not RunScope.Run() then begin
                 AnswerFailedRun(Argument, Playbook.Code, RunScope);
                 exit;
             end;
             InstanceId := RunScope.GetInstanceId();
+            FailedStepNo := RunScope.GetFailedStepNo();
         end;
 
         Instance.SetLoadFields(Status, "Steps Executed", "Steps Failed", "Items Processed", "Attempt No.", "Next Attempt At", "Authored Stop", "Error Text");
@@ -88,7 +91,11 @@ codeunit 10035552 "Playbook Msg Handler ori"
         if Instance."Authored Stop" then begin
             ResponseJson.Add('error', Instance."Error Text");
             ResponseJson.Add('authoredStop', true);
-        end;
+        end else
+            if (Instance.Status = Instance.Status::Failed) and (FailedStepNo <> 0) then begin
+                ResponseJson.Add('failedStepNo', FailedStepNo);
+                ResponseJson.Add('error', Instance."Error Text");
+            end;
         Argument.SetResponseJson(ResponseJson);
     end;
 
@@ -149,6 +156,7 @@ codeunit 10035552 "Playbook Msg Handler ori"
         EntrySystemId: Guid;
         OrchestratorEntryPkId: Guid;
         RecurringTemplateCode: Code[20];
+        RecurringTemplateCodeText: Text;
         NotificationType: Enum "Notif. Type ori";
         NotificationRecipient: Text[2048];
         JobQueueCategoryCode: Code[10];
@@ -164,11 +172,15 @@ codeunit 10035552 "Playbook Msg Handler ori"
         if Verify.RefuseIfUnsafe(Argument, Playbook.Code, IgnoreWarnings) then
             exit;
 
-        RecurringTemplateCode := CopyStr(GetJsonText(RequestJson, 'recurringTemplateCode'), 1, 20);
+        // #526: a code that is too long names no template. Cutting it off could schedule with another template.
+        RecurringTemplateCodeText := GetJsonText(RequestJson, 'recurringTemplateCode');
+        if StrLen(RecurringTemplateCodeText) > MaxStrLen(RecurringTemplateCode) then
+            RaiseTemplateNotFound(Argument, RecurringTemplateCodeText);
+        RecurringTemplateCode := CopyStr(RecurringTemplateCodeText, 1, MaxStrLen(RecurringTemplateCode));
         if RecurringTemplateCode = '' then
             RaiseParameterError(Argument, "Bifrost Error Code ori"::MissingParameter, MissingTemplateCodeErr, 'recurringTemplateCode', '', TemplateExpectedTok, MissingTemplateNextStepTok);
         if not RecurringTemplate.Get(RecurringTemplateCode) then
-            RaiseParameterError(Argument, "Bifrost Error Code ori"::RecordNotFound, StrSubstNo(TemplateNotFoundErr, RecurringTemplateCode), 'recurringTemplateCode', RecurringTemplateCode, TemplateExpectedTok, TemplateNotFoundNextStepTok);
+            RaiseTemplateNotFound(Argument, RecurringTemplateCode);
         if not RecurringTemplate.HasRecurringSchedule() then
             RaiseParameterError(Argument, "Bifrost Error Code ori"::PreconditionFailed, StrSubstNo(TemplateNoScheduleErr, RecurringTemplateCode), 'recurringTemplateCode', RecurringTemplateCode, TemplateWithScheduleExpectedTok, TemplateNoScheduleNextStepTok);
 
@@ -235,24 +247,39 @@ codeunit 10035552 "Playbook Msg Handler ori"
         Argument.SetResponseJson(ResponseJson);
     end;
 
-    local procedure GetPlaybookCode(var Argument: Record "Message Argument ori"; RequestJson: JsonObject): Code[20]
+    local procedure GetPlaybookCode(var Argument: Record "Message Argument ori"; RequestJson: JsonObject): Text
     var
         PlaybookCodeToken: JsonToken;
     begin
         if RequestJson.Get('playbookCode', PlaybookCodeToken) then
-            exit(CopyStr(PlaybookCodeToken.AsValue().AsText(), 1, 20));
+            exit(PlaybookCodeToken.AsValue().AsText());
         if Argument.Subject <> '' then
-            exit(CopyStr(Argument.Subject, 1, 20));
+            exit(Argument.Subject);
         RaiseParameterError(Argument, "Bifrost Error Code ori"::MissingParameter, MissingPlaybookCodeErr, 'playbookCode', '', PlaybookExpectedTok, MissingPlaybookNextStepTok);
     end;
 
     local procedure GetPlaybook(var Argument: Record "Message Argument ori"; RequestJson: JsonObject; var Playbook: Record "Playbook ori")
     var
         PlaybookCode: Code[20];
+        PlaybookCodeText: Text;
     begin
-        PlaybookCode := GetPlaybookCode(Argument, RequestJson);
+        PlaybookCodeText := GetPlaybookCode(Argument, RequestJson);
+        // #526: a code that is too long names no playbook. Cutting it off could start another playbook.
+        if StrLen(PlaybookCodeText) > MaxStrLen(PlaybookCode) then
+            RaisePlaybookNotFound(Argument, PlaybookCodeText);
+        PlaybookCode := CopyStr(PlaybookCodeText, 1, MaxStrLen(PlaybookCode));
         if not Playbook.Get(PlaybookCode) then
-            RaiseParameterError(Argument, "Bifrost Error Code ori"::RecordNotFound, StrSubstNo(PlaybookNotFoundErr, PlaybookCode), 'playbookCode', PlaybookCode, PlaybookExpectedTok, PlaybookNotFoundNextStepTok);
+            RaisePlaybookNotFound(Argument, PlaybookCode);
+    end;
+
+    local procedure RaisePlaybookNotFound(var Argument: Record "Message Argument ori"; ReceivedCode: Text)
+    begin
+        RaiseParameterError(Argument, "Bifrost Error Code ori"::RecordNotFound, StrSubstNo(PlaybookNotFoundErr, ReceivedCode), 'playbookCode', ReceivedCode, PlaybookExpectedTok, PlaybookNotFoundNextStepTok);
+    end;
+
+    local procedure RaiseTemplateNotFound(var Argument: Record "Message Argument ori"; ReceivedCode: Text)
+    begin
+        RaiseParameterError(Argument, "Bifrost Error Code ori"::RecordNotFound, StrSubstNo(TemplateNotFoundErr, ReceivedCode), 'recurringTemplateCode', ReceivedCode, TemplateExpectedTok, TemplateNotFoundNextStepTok);
     end;
 
     /// <summary>
@@ -268,10 +295,10 @@ codeunit 10035552 "Playbook Msg Handler ori"
     var
         MissingPlaybookCodeErr: Label 'Request must include "playbookCode" in the data payload or as the subject.', Comment = 'is-IS=Beiðni verður að innihalda "playbookCode" í gagnahleðslunni eða sem viðfang.';
         MissingTemplateCodeErr: Label 'Request must include "recurringTemplateCode".', Comment = 'is-IS=Beiðni verður að innihalda "recurringTemplateCode".';
-        PlaybookExpectedTok: Label 'the code of a playbook', Comment = 'is-IS=kóði verkáætlunar';
-        MissingPlaybookNextStepTok: Label 'Send the playbook code in data.playbookCode or as the subject.', Comment = 'is-IS=Sendu kóða verkáætlunarinnar í data.playbookCode eða sem viðfang.';
-        PlaybookNotFoundErr: Label 'No playbook has the code %1.', Comment = '%1 = the playbook code received, is-IS=Engin verkáætlun hefur kóðann %1.';
-        PlaybookNotFoundNextStepTok: Label 'Send the code of an existing playbook.', Comment = 'is-IS=Sendu kóða verkáætlunar sem er til.';
+        PlaybookExpectedTok: Label 'the code of a playbook', Comment = 'is-IS=kóði keðju';
+        MissingPlaybookNextStepTok: Label 'Send the playbook code in data.playbookCode or as the subject.', Comment = 'is-IS=Sendu kóða keðjunnar í data.playbookCode eða sem viðfang.';
+        PlaybookNotFoundErr: Label 'No playbook has the code %1.', Comment = '%1 = the playbook code received, is-IS=Engin keðja hefur kóðann %1.';
+        PlaybookNotFoundNextStepTok: Label 'Send the code of an existing playbook.', Comment = 'is-IS=Sendu kóða keðju sem er til.';
         TemplateExpectedTok: Label 'the code of a recurring template', Comment = 'is-IS=kóði endurtekningarsniðmáts';
         MissingTemplateNextStepTok: Label 'Send the code of a recurring template in data.recurringTemplateCode.', Comment = 'is-IS=Sendu kóða endurtekningarsniðmáts í data.recurringTemplateCode.';
         TemplateNotFoundErr: Label 'No recurring template has the code %1.', Comment = '%1 = the template code received, is-IS=Ekkert endurtekningarsniðmát hefur kóðann %1.';
