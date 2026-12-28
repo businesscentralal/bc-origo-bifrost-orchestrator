@@ -1495,6 +1495,113 @@ codeunit 96407 "Playbook Language Tests ori"
         Lib.Cleanup(CodeTok);
     end;
 
+    /// <summary>Issue 535 AC1, AC2: a waiting run shows its confirmation and no answer; the second wait also keeps the first answer.</summary>
+    [Test]
+    procedure AC535_WaitingRunShowsConfirmationAndOnlyGivenAnswers()
+    var
+        Id: Guid;
+    begin
+        Build('', '', true, Id);
+        AssertCardSections(Id, true, false, 'first wait');
+        AssertDecision(Id, 'confirm', true);
+        AssertCardSections(Id, true, true, 'second wait after one answer');
+        AssertDecision(Id, 'confirm', true);
+        AssertCardSections(Id, false, true, 'completed after two answers');
+        Lib.Cleanup(CodeTok);
+    end;
+
+    /// <summary>Issue 535 AC2: a rejected run shows its answer.</summary>
+    [Test]
+    procedure AC535_RejectedRunShowsAnswer()
+    var
+        Id: Guid;
+    begin
+        Build('', '', false, Id);
+        AssertDecision(Id, 'reject', true);
+        AssertCardSections(Id, false, true, 'rejected');
+        Lib.Cleanup(CodeTok);
+    end;
+
+    /// <summary>Issue 535 AC2: an expired confirmation was never answered, so no answer is shown.</summary>
+    [Test]
+    procedure AC535_ExpiredRunShowsNoAnswer()
+    var
+        Wait: Record "Playbook Wait ori";
+        Instance: Record "Playbook Instance ori";
+        Id: Guid;
+    begin
+        Build('', '', false, Id);
+        Wait.Get(Id);
+        Wait."Confirmation Expires At" := CurrentDateTime() - 1;
+        Wait.Modify();
+        Commit();
+        AssertDecision(Id, 'confirm', false);
+        Instance.Get(Id);
+        Assert.AreEqual(Instance.Status::Cancelled, Instance.Status, 'The expired run is cancelled.');
+        AssertCardSections(Id, false, false, 'expired');
+        Lib.Cleanup(CodeTok);
+    end;
+
+    /// <summary>Issue 535 AC2, AC3: a completed run without a confirmation step shows neither section.</summary>
+    [Test]
+    procedure AC535_CompletedRunWithoutConfirmationShowsNeither()
+    var
+        Playbook: Record "Playbook ori";
+        Instance: Record "Playbook Instance ori";
+    begin
+        CreatePlaybook(Playbook, false);
+        RunAndRead(Playbook, GlobalLanguage());
+        Instance.SetRange("Playbook Code", Playbook.Code);
+        Instance.FindFirst();
+        AssertCardSections(Instance.ID, false, false, 'completed without a confirmation');
+        Library.Cleanup(Playbook.Code);
+    end;
+
+    /// <summary>Issue 535: the sections follow the same rules for a starter with restricted rights.</summary>
+    [Test]
+    [TestPermissions(TestPermissions::Restrictive)]
+    procedure AC535_RestrictedStarterSeesConfirmation()
+    var
+        Lower: Codeunit "Library - Lower Permissions";
+        Id: Guid;
+    begin
+        Lower.SetOutsideO365Scope();
+        Build('', '', false, Id);
+        Lower.SetExactPermissionSet('BIFROST Full ori');
+        Lower.AddPermissionSet('BIFROST API ori');
+        Lower.AddPermissionSet('BIFROST Orchestr ori');
+        Lower.AddPermissionSet('BIFROST PlaybAdm ori');
+        AssertCardSections(Id, true, false, 'restricted starter, waiting');
+        AssertDecision(Id, 'reject', true);
+        AssertCardSections(Id, false, true, 'restricted starter, rejected');
+        Lower.SetOutsideO365Scope();
+        Lib.Cleanup(CodeTok);
+    end;
+
+    local procedure AssertCardSections(Id: Guid; ConfirmationShown: Boolean; AnswerShown: Boolean; Situation: Text)
+    var
+        Card: TestPage "Playbook Instance Card ori";
+    begin
+        Card.OpenView();
+        Card.GoToKey(Id);
+        Assert.AreEqual(ConfirmationShown, Card.ConfirmationTitle.Visible(), 'Confirmation title: ' + Situation);
+        Assert.AreEqual(ConfirmationShown, Card.ConfirmationText.Visible(), 'Confirmation text: ' + Situation);
+        Assert.AreEqual(ConfirmationShown, Card.ConfirmationExpiry.Visible(), 'Confirmation expiry: ' + Situation);
+        Assert.AreEqual(ConfirmationShown, Card.ConfirmRun.Enabled(), 'Confirm action: ' + Situation);
+        if ConfirmationShown then begin
+            Assert.AreEqual('Confirm prepared data', Card.ConfirmationTitle.Value(), 'Title of the open confirmation: ' + Situation);
+            Assert.AreEqual('Review files before continuing', Card.ConfirmationText.Value(), 'Text of the open confirmation: ' + Situation);
+            Assert.AreNotEqual('', Card.ConfirmationExpiry.Value(), 'Expiry of the open confirmation: ' + Situation);
+        end;
+        Assert.AreEqual(AnswerShown, Card."Answered By".Visible(), 'Answered by: ' + Situation);
+        Assert.AreEqual(AnswerShown, Card."Answered At".Visible(), 'Answered at: ' + Situation);
+        Assert.AreEqual(AnswerShown, Card."Answer Reason".Visible(), 'Answer reason: ' + Situation);
+        Assert.AreEqual(AnswerShown, Card."Answer Source".Visible(), 'Answer source: ' + Situation);
+        if AnswerShown then
+            Assert.AreEqual('X469 test answer', Card."Answer Reason".Value(), 'The given answer stays visible: ' + Situation);
+        Card.Close();
+    end;
+
     /// <summary>AC9: the card actions book the starter's continuation and reject the next wait.</summary>
     [Test]
     procedure Confirm469_AC09_CardAnswersContinueSameRun()

@@ -2379,6 +2379,12 @@
           <note from="Developer" annotates="general" priority="2">is-IS=Skref sem bíður</note>
           <note from="Xliff Generator" annotates="general" priority="3">Table Playbook Instance ori - Field Waiting Step No. - Property Caption</note>
         </trans-unit>
+        <trans-unit id="Table 294491593 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Run Content Read Right</source>
+          <target>Heimild til að lesa innihald keyrslna</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Heimild til að lesa innihald keyrslna</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table Playbook Log Read Right ori - Property Caption</note>
+        </trans-unit>
         <trans-unit id="Table 3885886371 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
           <source>Bifrost Playbook</source>
           <target>Bifröst keðja</target>
@@ -6699,6 +6705,12 @@
           <note from="Developer" annotates="general" priority="2">is-IS=instanceId verður að vera gilt GUID-auðkenni.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit Playbook Confirm Handler ori - NamedType IdErr</note>
         </trans-unit>
+        <trans-unit id="Codeunit 2562596661 - NamedType 1794382029" size-unit="char" translate="yes" xml:space="preserve">
+          <source>The step log answer is larger than 1 MB. Request fewer entries with take. Download a single entry that is too large on the run card.</source>
+          <target>Svar atburðaskrárinnar er stærra en 1 MB. Biddu um færri færslur með take. Sæktu staka færslu sem er of stór á keyrsluspjaldinu.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Svar atburðaskrárinnar er stærra en 1 MB. Biddu um færri færslur með take. Sæktu staka færslu sem er of stór á keyrsluspjaldinu.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Playbook Confirm Handler ori - NamedType LargeStepLogTxt</note>
+        </trans-unit>
         <trans-unit id="Codeunit 2562596661 - NamedType 2191129744" size-unit="char" translate="yes" xml:space="preserve">
           <source>Invalid %1. Allowed: %2.</source>
           <target>Ógilt %1. Leyfilegt: %2.</target>
@@ -6710,6 +6722,18 @@
           <target>Biðja skal um færri raðir með take eða skrár án vinnusvæðis. Heildarniðurstöðunni var ekki skilað.</target>
           <note from="Developer" annotates="general" priority="2">is-IS=Biðja skal um færri raðir með take eða skrár án vinnusvæðis. Heildarniðurstöðunni var ekki skilað.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit Playbook Confirm Handler ori - NamedType SmallerNextTxt</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 2562596661 - NamedType 2841474273" size-unit="char" translate="yes" xml:space="preserve">
+          <source>omit stagingId with include stepLog</source>
+          <target>slepptu stagingId með include stepLog</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=slepptu stagingId með include stepLog</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Playbook Confirm Handler ori - NamedType StepLogAloneTxt</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 2562596661 - NamedType 979631785" size-unit="char" translate="yes" xml:space="preserve">
+          <source>stepNo only with include stepLog</source>
+          <target>stepNo aðeins með include stepLog</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=stepNo aðeins með include stepLog</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Playbook Confirm Handler ori - NamedType StepNoOnlyTxt</note>
         </trans-unit>
         <trans-unit id="Codeunit 2562596661 - NamedType 1668614503" size-unit="char" translate="yes" xml:space="preserve">
           <source>The run is unknown or is not waiting for confirmation.</source>
@@ -7450,21 +7474,21 @@
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit Playbook Event View ori - NamedType InvalidViewErr</note>
         </trans-unit>
         <trans-unit id="Codeunit 2553749177 - Method 4077369804 - NamedType 1427565258" size-unit="char" translate="yes" xml:space="preserve">
-          <source>Read a playbook run and its confirmation files.</source>
-          <target>Lesa keðjukeyrslu og staðfestingarskrár hennar.</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=Lesa keðjukeyrslu og staðfestingarskrár hennar.</note>
+          <source>Read a playbook run, its step log and its confirmation files.</source>
+          <target>Lesa keðjukeyrslu, atburðaskrá hennar og staðfestingarskrár.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Lesa keðjukeyrslu, atburðaskrá hennar og staðfestingarskrár.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit Playbook GetRun Msg ori - Method GetDescription - NamedType DescriptionTxt</note>
         </trans-unit>
         <trans-unit id="Codeunit 2553749177 - Method 1027590672 - NamedType 1255087830" size-unit="char" translate="yes" xml:space="preserve">
-          <source>playbook, confirmation, waiting run, files</source>
-          <target>keðja, staðfesting, keyrsla í bið, skrár</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=keðja, staðfesting, keyrsla í bið, skrár</note>
+          <source>playbook, confirmation, waiting run, files, step log</source>
+          <target>keðja, staðfesting, keyrsla í bið, skrár, atburðaskrá</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=keðja, staðfesting, keyrsla í bið, skrár, atburðaskrá</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit Playbook GetRun Msg ori - Method GetKeywords - NamedType KeywordsTxt</note>
         </trans-unit>
         <trans-unit id="Codeunit 2553749177 - Method 79446908 - NamedType 445603364" size-unit="char" translate="yes" xml:space="preserve">
-          <source>Inspect the status, masked workspace and prepared file rows of your own run before confirming it. Read only. Use Resume to answer.</source>
-          <target>Skoða stöðu, hulið vinnusvæði og tilbúnar skráarraðir eigin keyrslu áður en hún er staðfest. Aðeins lesaðgangur. Notaðu Resume til að svara.</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=Skoða stöðu, hulið vinnusvæði og tilbúnar skráarraðir eigin keyrslu áður en hún er staðfest. Aðeins lesaðgangur. Notaðu Resume til að svara.</note>
+          <source>Inspect the status, masked workspace and prepared file rows of your own run before confirming it, or read the stored step log of your own run. Read only. Use Resume to answer.</source>
+          <target>Skoða stöðu, hulið vinnusvæði og tilbúnar skráarraðir eigin keyrslu áður en hún er staðfest, eða lesa vistaða atburðaskrá eigin keyrslu. Aðeins lesaðgangur. Notaðu Resume til að svara.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Skoða stöðu, hulið vinnusvæði og tilbúnar skráarraðir eigin keyrslu áður en hún er staðfest, eða lesa vistaða atburðaskrá eigin keyrslu. Aðeins lesaðgangur. Notaðu Resume til að svara.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit Playbook GetRun Msg ori - Method GetSelectionDescription - NamedType SelectionTxt</note>
         </trans-unit>
         <trans-unit id="Codeunit 265265362 - NamedType 3437703629" size-unit="char" translate="yes" xml:space="preserve">
@@ -7544,6 +7568,12 @@
           <target>Óleyst vinnusvæðistilvísun %1. Skoðaðu upprunasvarið og leiðréttu slóðina áður en skrefið er keyrt. Engin skilaboð voru send.</target>
           <note from="Developer" annotates="general" priority="2">%1 = workspace reference, is-IS=Óleyst vinnusvæðistilvísun %1. Skoðaðu upprunasvarið og leiðréttu slóðina áður en skrefið er keyrt. Engin skilaboð voru send.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit Playbook JSON Helper ori - NamedType UnresolvedReferenceErr</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 2453014131 - NamedType 97266831" size-unit="char" translate="yes" xml:space="preserve">
+          <source>This content is shown only to the user who started the run and to users with the permission set BIFROST PlaybLog ori.</source>
+          <target>Þetta innihald er aðeins sýnt þeim sem keyrði keðjuna og notendum með heimildasafnið BIFROST PlaybLog ori.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Þetta innihald er aðeins sýnt þeim sem keyrði keðjuna og notendum með heimildasafnið BIFROST PlaybLog ori.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Playbook Log Access ori - NamedType RestrictedTxt</note>
         </trans-unit>
         <trans-unit id="Codeunit 1796249101 - NamedType 2606877023" size-unit="char" translate="yes" xml:space="preserve">
           <source>Closed as abandoned: the run was still Running %1 hours after it started and never wrote its own completion.</source>
@@ -13358,6 +13388,12 @@
           <target>Tilgreinir svarið sem skilaboðagerðin skilaði fyrir valið skref.</target>
           <note from="Developer" annotates="general" priority="2">is-IS=Tilgreinir svarið sem skilaboðagerðin skilaði fyrir valið skref.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Page Playbook Step Log Dtl. FB ori - Control ResponseText - Property ToolTip</note>
+        </trans-unit>
+        <trans-unit id="Page 2114643291 - Control 3052100956 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Specifies why the stored content of the selected step is not shown.</source>
+          <target>Tilgreinir hvers vegna vistað innihald valda skrefsins er ekki sýnt.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Tilgreinir hvers vegna vistað innihald valda skrefsins er ekki sýnt.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Page Playbook Step Log Dtl. FB ori - Control RestrictedText - Property ToolTip</note>
         </trans-unit>
         <trans-unit id="Page 2114643291 - Control 870363014 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
           <source>Workspace Snapshot</source>
@@ -20000,6 +20036,12 @@
           <target>Bifröst keðjustjórnandi</target>
           <note from="Developer" annotates="general" priority="2">is-IS=Bifröst keðjustjórnandi</note>
           <note from="Xliff Generator" annotates="general" priority="3">PermissionSet BIFROST PlaybAdm ori - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="PermissionSet 1647218819 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Bifrost Read All Run Content</source>
+          <target>Bifröst lesa innihald allra keyrslna</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Bifröst lesa innihald allra keyrslna</note>
+          <note from="Xliff Generator" annotates="general" priority="3">PermissionSet BIFROST PlaybLog ori - Property Caption</note>
         </trans-unit>
         <trans-unit id="PermissionSet 3196162036 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
           <source>Bifrost Reject Prepared Runs</source>
