@@ -9,6 +9,7 @@ permissionset 10035542 "BIFROST CopyExec ori"
     Caption = 'Copy mapping execution', Comment = 'is-IS=Keyrsla afritunarvörpunar';
     Permissions =
         codeunit "Internal Copy Table ori" = X,
+        codeunit "Copy Suppress Commit ori" = X,
         codeunit "Copy Mapping Check ori" = X,
         codeunit "Copy Parse ori" = X,
         codeunit "Copy Parameters ori" = X,
