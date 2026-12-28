@@ -9,7 +9,8 @@ codeunit 10035118 "Playbook Confirm Handler ori"
     Access = Internal;
     Permissions = tabledata "Playbook Instance ori" = R,
                   tabledata "Playbook Wait ori" = R,
-                  tabledata "Playbook Confirm File ori" = R;
+                  tabledata "Playbook Confirm File ori" = R,
+                  tabledata "Playbook Step Log ori" = R;
 
     var
         UnknownErr: Label 'The run is unknown or is not waiting for confirmation.', Comment = 'is-IS=Keyrslan er óþekkt eða bíður ekki staðfestingar.';
@@ -18,6 +19,9 @@ codeunit 10035118 "Playbook Confirm Handler ori"
         DirectNextTxt: Label 'Read your run with Orchestrator.Playbook.GetRun, then call Resume directly as its starter.', Comment = 'is-IS=Lestu keyrsluna þína með Orchestrator.Playbook.GetRun og kallaðu síðan beint á Resume sem upphafsnotandi.';
         SmallerNextTxt: Label 'Request fewer rows with take, or ask for files without workspace. The complete result was not returned.', Comment = 'is-IS=Biðja skal um færri raðir með take eða skrár án vinnusvæðis. Heildarniðurstöðunni var ekki skilað.';
         WorkspaceNextTxt: Label 'Workspace exceeds 1 MB; ask with include files. workspaceSize gives its complete size in bytes.', Comment = 'is-IS=Vinnusvæðið er stærra en 1 MB; biddu um include files. workspaceSize gefur alla stærð þess í bætum.';
+        LargeStepLogTxt: Label 'The step log answer is larger than 1 MB. Request fewer entries with take. Download a single entry that is too large on the run card.', Comment = 'is-IS=Svar atburðaskrárinnar er stærra en 1 MB. Biddu um færri færslur með take. Sæktu staka færslu sem er of stór á keyrsluspjaldinu.';
+        StepLogAloneTxt: Label 'omit stagingId with include stepLog', Comment = 'is-IS=slepptu stagingId með include stepLog';
+        StepNoOnlyTxt: Label 'stepNo only with include stepLog', Comment = 'is-IS=stepNo aðeins með include stepLog';
 
     /// <summary>Returns run summary and, only during a live confirmation wait, masked workspace and named files.</summary>
     internal procedure ExecuteGetRun(var Argument: Record "Message Argument ori")
@@ -40,6 +44,8 @@ codeunit 10035118 "Playbook Confirm Handler ori"
         Take: Integer;
         IncludeWorkspace: Boolean;
         IncludeFiles: Boolean;
+        IncludeStepLog: Boolean;
+        StepNo: Integer;
         Value: Text;
     begin
         Request := Argument.GetRequestJson();
@@ -66,7 +72,7 @@ codeunit 10035118 "Playbook Confirm Handler ori"
             IncludeWorkspace := false;
             IncludeFiles := false;
             if not Include.IsArray() then begin
-                Refuse(Argument, StrSubstNo(ParameterErr, 'include', '["workspace","files"]'), 'include', 'array');
+                Refuse(Argument, StrSubstNo(ParameterErr, 'include', '["workspace","files","stepLog"]'), 'include', 'array');
                 exit;
             end;
             foreach Item in Include.AsArray() do begin
@@ -77,8 +83,9 @@ codeunit 10035118 "Playbook Confirm Handler ori"
                 case Value of
                     'workspace': IncludeWorkspace := true;
                     'files': IncludeFiles := true;
+                    'stepLog': IncludeStepLog := true;
                     else begin
-                        Refuse(Argument, StrSubstNo(ParameterErr, 'include', 'workspace, files'), 'include', 'workspace, files');
+                        Refuse(Argument, StrSubstNo(ParameterErr, 'include', 'workspace, files, stepLog'), 'include', 'workspace, files, stepLog');
                         exit;
                     end;
                 end;
@@ -89,7 +96,31 @@ codeunit 10035118 "Playbook Confirm Handler ori"
                 Refuse(Argument, StrSubstNo(ParameterErr, 'stagingId', 'GUID'), 'stagingId', 'GUID');
                 exit;
             end;
+        if IncludeStepLog then begin
+            if not Request.Contains('stepNo') or not ReadInteger(Request, 'stepNo', StepNo, 2147483647) then begin
+                Refuse(Argument, StrSubstNo(ParameterErr, 'stepNo', 'stepNo >= 0'), 'stepNo', 'stepNo >= 0');
+                exit;
+            end;
+            // skip and take page one thing at a time: the step log or the rows of a file.
+            if Request.Contains('stagingId') then begin
+                Refuse(Argument, StrSubstNo(ParameterErr, 'stagingId', StepLogAloneTxt), 'stagingId', StepLogAloneTxt);
+                exit;
+            end;
+        end else
+            if Request.Contains('stepNo') then begin
+                Refuse(Argument, StrSubstNo(ParameterErr, 'stepNo', StepNoOnlyTxt), 'stepNo', StepNoOnlyTxt);
+                exit;
+            end;
         Response := Summary(Instance);
+        if IncludeStepLog then begin
+            // Only the starter gets this far, so this is the starter's own run.
+            AddStepLog(Instance, StepNo, Skip, Take, Response);
+            Response.WriteTo(Value);
+            if Utf8Size(Value) > 1048576 then begin
+                Refuse(Argument, LargeStepLogTxt, 'take', 'smaller page');
+                exit;
+            end;
+        end;
         if Instance.Status <> Instance.Status::"Waiting for Confirmation" then begin
             Argument.SetResponseJson(Response);
             exit;
@@ -144,7 +175,10 @@ codeunit 10035118 "Playbook Confirm Handler ori"
         end;
         Response.WriteTo(Value);
         if Utf8Size(Value) > 1048576 then begin
-            Refuse(Argument, SmallerNextTxt, 'take', 'smaller page');
+            if IncludeStepLog then
+                Refuse(Argument, LargeStepLogTxt, 'take', 'smaller page')
+            else
+                Refuse(Argument, SmallerNextTxt, 'take', 'smaller page');
             exit;
         end;
         Argument.SetResponseJson(Response);
@@ -259,6 +293,79 @@ codeunit 10035118 "Playbook Confirm Handler ori"
         Result.Add('take', Take);
         Result.Add('returned', PageRows.Count());
         Result.Add('rows', PageRows);
+    end;
+
+    local procedure AddStepLog(Instance: Record "Playbook Instance ori"; StepNo: Integer; Skip: Integer; Take: Integer; var Result: JsonObject)
+    var
+        StepLog: Record "Playbook Step Log ori";
+        Workspace: Codeunit "Playbook Workspace ori";
+        PageJson: JsonObject;
+        Entry: JsonObject;
+        Entries: JsonArray;
+        InStr: InStream;
+        StartRequest: Text;
+        Total: Integer;
+        Index: Integer;
+    begin
+        Instance.CalcFields(Context);
+        if Instance.Context.HasValue() then begin
+            Instance.Context.CreateInStream(InStr, TextEncoding::UTF8);
+            InStr.ReadText(StartRequest);
+        end;
+        AddContent(PageJson, 'context', StartRequest);
+        PageJson.Add('stepNo', StepNo);
+        StepLog.SetRange("Instance ID", Instance.ID);
+        StepLog.SetRange("Step No.", StepNo);
+        Total := StepLog.Count();
+        if (Take > 0) and (Skip < Total) then
+            if StepLog.FindSet() then
+                if (Skip = 0) or (StepLog.Next(Skip) = Skip) then
+                    repeat
+                        Clear(Entry);
+                        Entry.Add('iterationNo', StepLog."Iteration No.");
+                        Entry.Add('messageType', StepLog.GetMessageTypeText());
+                        Entry.Add('status', Workspace.StatusToText(StepLog.Status));
+                        Entry.Add('durationMs', StepLog.Duration / 1);
+                        AddContent(Entry, 'requestSent', StepLog.GetRequestSent());
+                        AddContent(Entry, 'responseReceived', StepLog.GetResponseReceived());
+                        AddContent(Entry, 'iteratorElement', GetIteratorElement(StepLog));
+                        AddContent(Entry, 'workspaceSnapshot', StepLog.GetWorkspaceSnapshot());
+                        Entry.Add('errorText', StepLog."Error Text");
+                        Entry.Add('outcomeNote', StepLog."Outcome Note");
+                        Entry.Add('confirmationNote', StepLog."Confirmation Note");
+                        Entries.Add(Entry);
+                        Index += 1;
+                    until (Index >= Take) or (StepLog.Next() = 0);
+        PageJson.Add('total', Total);
+        PageJson.Add('skip', Skip);
+        PageJson.Add('take', Take);
+        PageJson.Add('returned', Entries.Count());
+        PageJson.Add('entries', Entries);
+        Result.Add('stepLog', PageJson);
+    end;
+
+    /// <summary>Stored JSON is returned as JSON, other stored text as a string; nothing stored leaves the property out.</summary>
+    local procedure AddContent(var Target: JsonObject; Name: Text; Content: Text)
+    var
+        Token: JsonToken;
+    begin
+        if Content = '' then
+            exit;
+        if Token.ReadFrom(Content) then
+            Target.Add(Name, Token)
+        else
+            Target.Add(Name, Content);
+    end;
+
+    local procedure GetIteratorElement(var StepLog: Record "Playbook Step Log ori") Result: Text
+    var
+        InStr: InStream;
+    begin
+        StepLog.CalcFields("Iterator Element");
+        if not StepLog."Iterator Element".HasValue() then
+            exit('');
+        StepLog."Iterator Element".CreateInStream(InStr, TextEncoding::UTF8);
+        InStr.ReadText(Result);
     end;
 
     local procedure ReadId(Request: JsonObject; var Id: Guid): Boolean
