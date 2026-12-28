@@ -1,4 +1,4 @@
-namespace Origo.Bifrost.Orchestrator.Test;
+﻿namespace Origo.Bifrost.Orchestrator.Test;
 
 using Origo.Bifrost;
 using Origo.Bifrost.Orchestrator;
@@ -300,6 +300,7 @@ codeunit 96407 "Playbook Language Tests ori"
     var
         Lib: Codeunit "Playbook Test Library ori";
         CodeTok: Label 'XCONFIRM-469', Locked = true;
+        DrillDownRows: Integer;
 
     [Test]
     procedure Confirm469_AC01_WaitsWithoutContinuing()
@@ -1407,22 +1408,22 @@ codeunit 96407 "Playbook Language Tests ori"
         Lib.Cleanup(CodeTok);
     end;
     [Test]
-    procedure Confirm469_AC04_PrivateOwnerMustAlsoMatch()
+    procedure Confirm511_AC07_StarterIsRecognisedByInitiatedByAlone()
     var
         Wait: Record "Playbook Wait ori";
         Id: Guid;
         Request: JsonObject;
-        Response: JsonObject;
     begin
+        // [GIVEN] Another user confirmed an earlier step, so the saved wait carries that user.
         Build('', '', false, Id);
         Wait.Get(Id);
         Wait."User Security ID" := CreateGuid();
         Wait.Modify();
         Commit();
-        AssertDecision(Id, 'confirm', false);
+        // [THEN] The starter still reads and confirms the run.
         Request.Add('instanceId', Format(Id, 0, 4));
-        Response := CallGet(Request);
-        Assert.AreEqual('Error', Response.GetText('status'), 'Mutable log ownership cannot disclose private saved state.');
+        Assert.AreEqual('Success', CallGet(Request).GetText('status'), 'The starter reads the run.');
+        AssertDecision(Id, 'confirm', true);
         Lib.Cleanup(CodeTok);
     end;
 
@@ -2192,5 +2193,331 @@ codeunit 96407 "Playbook Language Tests ori"
         Assert.IsTrue(HasFinding(Findings, 'ConfirmationInSubPlaybook'), 'Verify reports a child that needs confirmation.');
         Lib.Cleanup('X469-PARENT');
         Lib.Cleanup(CodeTok);
+    end;
+
+    [Test]
+    [HandlerFunctions('OtherStarterYes')]
+    procedure Confirm511_AC01_OtherUserConfirmsFromListThenStarterFromCard()
+    var
+        Instance: Record "Playbook Instance ori";
+        Wait: Record "Playbook Wait ori";
+        Log: Record "Playbook Step Log ori";
+        Runs: TestPage "Playbook Instances ori";
+        Card: TestPage "Playbook Instance Card ori";
+        Starter: Guid;
+        Id: Guid;
+    begin
+        // [GIVEN] Another user's run with two confirmation steps.
+        Build('', '', true, Id);
+        Starter := MakeForeign(Id);
+        // [WHEN] A user with the right confirms from the list and accepts the question.
+        Runs.OpenView();
+        Runs.GoToKey(Id);
+        Runs.ConfirmRun.Invoke();
+        Runs.Close();
+        // [THEN] The saved wait and its job belong to the confirmer, the starter stays, and the log names both.
+        Wait.Get(Id);
+        Assert.AreEqual(UserSecurityId(), Wait."User Security ID", 'The rest of the run belongs to the confirmer.');
+        Instance.Get(Id);
+        Assert.AreEqual(Starter, Instance."Initiated By", 'Initiated By never changes.');
+        Assert.AreEqual(UserSecurityId(), Instance."Answered By", 'The confirmer is recorded.');
+        Assert.AreNotEqual(0DT, Instance."Answered At", 'The time is recorded.');
+        Log.Get(Id, 10, 0);
+        Assert.IsTrue(Log."Confirmation Note".Contains(UserId()), 'The step log names the confirmer.');
+        // [WHEN] The job continues the run to the second confirmation step.
+        RunWaitJob(Id);
+        Wait.Get(Id);
+        Assert.AreEqual(20, Wait."Step No.", 'The job of the confirmer continued the run once.');
+        // [THEN] The starter answers the second one, without a question.
+        Instance.Get(Id);
+        Instance."Initiated By" := UserSecurityId();
+        Instance.Modify();
+        Commit();
+        Card.OpenView();
+        Card.GoToKey(Id);
+        Card.ConfirmRun.Invoke();
+        Card.Close();
+        RunWaitJob(Id);
+        Instance.Get(Id);
+        Assert.AreEqual(Instance.Status::Completed, Instance.Status, 'Both confirmations completed the run.');
+        Log.Get(Id, 20, 0);
+        Lib.Cleanup(CodeTok);
+    end;
+
+    [Test]
+    [HandlerFunctions('OtherStarterNo')]
+    procedure Confirm511_AC01_DeclinedQuestionRunsNothing()
+    var
+        Wait: Record "Playbook Wait ori";
+        Card: TestPage "Playbook Instance Card ori";
+        Id: Guid;
+    begin
+        Build('', '', false, Id);
+        MakeForeign(Id);
+        Card.OpenView();
+        Card.GoToKey(Id);
+        Card.ConfirmRun.Invoke();
+        Card.Close();
+        Wait.Get(Id);
+        Assert.AreEqual(Wait.Phase::Confirmation, Wait.Phase, 'No answer was recorded.');
+        Lib.Cleanup(CodeTok);
+    end;
+
+    [Test]
+    [TestPermissions(TestPermissions::Restrictive)]
+    procedure Confirm511_AC02_AC03_OnlyTheConfirmRightConfirmsAndSeesTheWorkspace()
+    var
+        Instance: Record "Playbook Instance ori";
+        Confirmation: Codeunit "Playbook Confirmation ori";
+        Lower: Codeunit "Library - Lower Permissions";
+        Title: Text;
+        Body: Text;
+        Workspace: Text;
+        Refusal: Text;
+        Expiry: DateTime;
+        PreparedAt: DateTime;
+        Id: Guid;
+    begin
+        Lower.SetOutsideO365Scope();
+        Build('{"apiKey":"X511-secret-value","note":"X511-visible"}', '', false, Id);
+        MakeForeign(Id);
+        Lower.SetExactPermissionSet('BIFROST Full ori');
+        Lower.AddPermissionSet('BIFROST API ori');
+        Lower.AddPermissionSet('BIFROST PlaybRej ori');
+        // [THEN] The reject right alone neither confirms nor shows the workspace.
+        Assert.IsFalse(Confirmation.Answer(Id, 'confirm', '', false, true, Refusal), 'The reject right does not confirm.');
+        Assert.IsTrue(Refusal.Contains('Bifrost Confirm Prepared Runs') or Refusal.Contains('Bifröst staðfesta tilbúnar keyrslur'), Refusal);
+        Confirmation.GetPageDetails(Id, Title, Body, Expiry, Workspace, PreparedAt);
+        Assert.AreEqual('', Workspace, 'No workspace without the confirm right.');
+        // [THEN] The confirm right shows the same text and the masked workspace.
+        Lower.AddPermissionSet('BIFROST PlaybCnf ori');
+        Confirmation.GetPageDetails(Id, Title, Body, Expiry, Workspace, PreparedAt);
+        Assert.AreEqual('Confirm prepared data', Title, 'Title is shown.');
+        Assert.IsTrue(Workspace.Contains('X511-visible'), 'The workspace is shown.');
+        Assert.IsFalse(Workspace.Contains('X511-secret-value'), 'Masked values stay masked.');
+        // [THEN] The message type still answers the starter only.
+        AssertDecision(Id, 'confirm', false);
+        Assert.IsTrue(Confirmation.Answer(Id, 'confirm', '', false, true, Refusal), Refusal);
+        Lower.SetOutsideO365Scope();
+        Instance.Get(Id);
+        Assert.AreEqual(Instance.Status::Completed, Instance.Status, 'The run continued with the confirmer''s rights.');
+        Lib.Cleanup(CodeTok);
+    end;
+
+    [Test]
+    [TestPermissions(TestPermissions::Restrictive)]
+    procedure Confirm511_AC04_StepWithoutTheConfirmersRightFailsAndIsLogged()
+    var
+        PaymentTerms: Record Microsoft.Foundation.PaymentTerms."Payment Terms";
+        Instance: Record "Playbook Instance ori";
+        Log: Record "Playbook Step Log ori";
+        Confirmation: Codeunit "Playbook Confirmation ori";
+        Lower: Codeunit "Library - Lower Permissions";
+        Refusal: Text;
+        Id: Guid;
+    begin
+        Lower.SetOutsideO365Scope();
+        BuildThenStep('{"tableName":"Payment Terms","data":[{"primaryKey":{"Code":"X511"},"fields":{"Description":"X511"}}]}', "Message Type ori"::"Data.Records.Set", Id);
+        MakeForeign(Id);
+        Lower.SetExactPermissionSet('BIFROST Full ori');
+        Lower.AddPermissionSet('BIFROST API ori');
+        Lower.AddPermissionSet('BIFROST PlaybCnf ori');
+        Assert.IsTrue(Confirmation.Answer(Id, 'confirm', '', false, true, Refusal), Refusal);
+        Lower.SetOutsideO365Scope();
+        Instance.Get(Id);
+        Assert.AreEqual(Instance.Status::Failed, Instance.Status, 'The step needs a right the confirmer lacks.');
+        Log.Get(Id, 20, 0);
+        Assert.AreEqual(Log.Status::Failed, Log.Status, 'The log shows the failed step.');
+        Assert.AreNotEqual('', Log."Error Text", 'The log says why.');
+        Assert.IsFalse(PaymentTerms.Get('X511'), 'Nothing was written without the right.');
+        Lib.Cleanup(CodeTok);
+    end;
+
+    [Test]
+    procedure Confirm511_AC06_SecondAnswerSaysAlreadyAnswered1033And1039()
+    var
+        Confirmation: Codeunit "Playbook Confirmation ori";
+        PreviousLanguage: Integer;
+        Refusal: Text;
+        Id: Guid;
+    begin
+        PreviousLanguage := GlobalLanguage();
+        // [GIVEN] The starter's run was confirmed once and has ended.
+        Build('', '', false, Id);
+        AssertDecision(Id, 'confirm', true);
+        GlobalLanguage(1033);
+        Assert.IsFalse(Confirmation.Answer(Id, 'reject', '', false, false, Refusal), 'The first answer wins.');
+        Assert.IsTrue(Refusal.Contains('already been answered'), Refusal);
+        GlobalLanguage(1039);
+        Assert.IsFalse(Confirmation.Answer(Id, 'confirm', '', false, true, Refusal), 'The first answer wins.');
+        Assert.IsTrue(Refusal.Contains('þegar verið svarað'), Refusal);
+        GlobalLanguage(PreviousLanguage);
+        Lib.Cleanup(CodeTok);
+    end;
+
+    [Test]
+    [HandlerFunctions('OtherStarterYes')]
+    procedure Confirm511_AC06_PageOfAnEarlierStepDoesNotAnswerTheNextOne()
+    var
+        Wait: Record "Playbook Wait ori";
+        Confirmation: Codeunit "Playbook Confirmation ori";
+        Title: Text;
+        Body: Text;
+        Workspace: Text;
+        Expiry: DateTime;
+        PreparedAt: DateTime;
+        Refusal: Text;
+        Id: Guid;
+    begin
+        // [GIVEN] A page showed step 10; the starter then answered it and step 20 now waits.
+        Build('', '', true, Id);
+        Confirmation.GetPageDetails(Id, Title, Body, Expiry, Workspace, PreparedAt);
+        Sleep(20);
+        Assert.IsTrue(Confirmation.Answer(Id, 'confirm', '', false, false, Refusal), Refusal);
+        MakeForeign(Id);
+        // [THEN] The stale page does not confirm the step nobody has seen on it.
+        asserterror Confirmation.AnswerFromPage(Id, 'confirm', PreparedAt);
+        Wait.Get(Id);
+        Assert.AreEqual(Wait.Phase::Confirmation, Wait.Phase, 'Step 20 still waits.');
+        Assert.AreEqual(20, Wait."Step No.", 'Step 20 was not answered.');
+        Lib.Cleanup(CodeTok);
+    end;
+
+    [Test]
+    [HandlerFunctions('RunsToConfirmHandler')]
+    procedure Confirm511_AC09_AC10_CueAndDrillDownAgree()
+    var
+        Wait: Record "Playbook Wait ori";
+        Overview: TestPage "Bifrost ori";
+        Before: Integer;
+        Id: Guid;
+    begin
+        Overview.OpenView();
+        Before := Overview.PlaybookCues.RunsToConfirm.AsInteger();
+        Overview.Close();
+        Build('', '', false, Id);
+        Overview.OpenView();
+        Assert.AreEqual(Before + 1, Overview.PlaybookCues.RunsToConfirm.AsInteger(), 'The starter''s waiting run is counted.');
+        DrillDownRows := 0;
+        Overview.PlaybookCues.RunsToConfirm.Drilldown();
+        Assert.AreEqual(Before + 1, DrillDownRows, 'The drill-down list has the same number of runs.');
+        Overview.Close();
+        // [THEN] A run that expired and is not closed yet is not counted.
+        Wait.Get(Id);
+        Wait."Confirmation Expires At" := CurrentDateTime() - 1000;
+        Wait.Modify();
+        Commit();
+        Overview.OpenView();
+        Assert.AreEqual(Before, Overview.PlaybookCues.RunsToConfirm.AsInteger(), 'An expired run is not counted.');
+        Overview.Close();
+        // [THEN] An answered run leaves the count.
+        Wait."Confirmation Expires At" := CurrentDateTime() + 3600000;
+        Wait.Modify();
+        Commit();
+        AssertDecision(Id, 'reject', true);
+        Overview.OpenView();
+        Assert.AreEqual(Before, Overview.PlaybookCues.RunsToConfirm.AsInteger(), 'An answered run is not counted.');
+        Overview.Close();
+        Lib.Cleanup(CodeTok);
+    end;
+
+    [Test]
+    [TestPermissions(TestPermissions::Restrictive)]
+    procedure Confirm511_AC09_AC11_CountByPermission()
+    var
+        Instance: Record "Playbook Instance ori";
+        Confirmation: Codeunit "Playbook Confirmation ori";
+        Lower: Codeunit "Library - Lower Permissions";
+        Overview: TestPage "Bifrost ori";
+        Before: Integer;
+        Id: Guid;
+    begin
+        Lower.SetOutsideO365Scope();
+        Build('', '', false, Id);
+        MakeForeign(Id);
+        Lower.SetExactPermissionSet('BIFROST Full ori');
+        Lower.AddPermissionSet('BIFROST API ori');
+        // [THEN] Without access to playbook runs the page opens and nothing is counted.
+        Overview.OpenView();
+        Overview.Close();
+        Assert.AreEqual(0, Confirmation.MarkRunsToConfirm(Instance), 'Nothing is read without access.');
+        Lower.AddPermissionSet('BIFROST PlaybVw ori');
+        Instance.Reset();
+        Instance.ClearMarks();
+        Before := Confirmation.MarkRunsToConfirm(Instance);
+        Lower.AddPermissionSet('BIFROST PlaybCnf ori');
+        Instance.ClearMarks();
+        Assert.AreEqual(Before + 1, Confirmation.MarkRunsToConfirm(Instance), 'Only the confirm right counts another user''s run.');
+        Lower.SetOutsideO365Scope();
+        Lib.Cleanup(CodeTok);
+    end;
+
+    [ConfirmHandler]
+    procedure OtherStarterYes(Question: Text[1024]; var Reply: Boolean)
+    begin
+        Assert.IsTrue(Question.Contains('your permissions') or Question.Contains('þínar heimildir'), Question);
+        Reply := true;
+    end;
+
+    [ConfirmHandler]
+    procedure OtherStarterNo(Question: Text[1024]; var Reply: Boolean)
+    begin
+        Reply := false;
+    end;
+
+    [PageHandler]
+    procedure RunsToConfirmHandler(var Runs: TestPage "Playbook Instances ori")
+    begin
+        if Runs.First() then
+            repeat
+                DrillDownRows += 1;
+            until not Runs.Next();
+    end;
+
+    local procedure MakeForeign(Id: Guid) Starter: Guid
+    var
+        Instance: Record "Playbook Instance ori";
+        Wait: Record "Playbook Wait ori";
+    begin
+        Starter := CreateGuid();
+        Instance.Get(Id);
+        Instance."Initiated By" := Starter;
+        Instance.Modify();
+        Wait.Get(Id);
+        Wait."User Security ID" := Starter;
+        Wait.Modify();
+        Commit();
+    end;
+
+    local procedure RunWaitJob(Id: Guid)
+    var
+        Wait: Record "Playbook Wait ori";
+        Entry: Record "Job Queue Entry";
+    begin
+        Wait.Get(Id);
+        Entry.Get(Wait."Job Queue Entry ID");
+        Entry.Status := Entry.Status::"On Hold";
+        Entry.Modify();
+        Commit();
+        Codeunit.Run(Codeunit::"Playbook Wait Job ori", Entry);
+        if Entry.Get(Entry.ID) then
+            Entry.Delete(true);
+        Commit();
+    end;
+
+    local procedure BuildThenStep(RequestText: Text; MessageType: Enum "Message Type ori"; var Id: Guid)
+    var
+        Step: Record "Playbook Step ori";
+    begin
+        Lib.CreatePlaybook(CodeTok);
+        Lib.AddStep(CodeTok, 10, "Playbook Step Type ori"::Action, "Message Type ori"::"Test.Orchestrator.ConditionResponse", '', 0, '', 0);
+        Step.Get(CodeTok, 10);
+        Step."Step Kind" := Step."Step Kind"::WaitForConfirmation;
+        Step."Next Step No. (Success)" := 20;
+        Step.Modify();
+        Lib.AddStep(CodeTok, 20, "Playbook Step Type ori"::Action, MessageType, RequestText, 0, '', 0);
+        Lib.AddSuccessCondition(CodeTok, 20, 'status', 'Success');
+        Commit();
+        Lib.RunPlaybook(CodeTok, Id);
     end;
 }

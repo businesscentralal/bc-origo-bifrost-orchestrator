@@ -1,6 +1,7 @@
 namespace Origo.Bifrost.Orchestrator;
 
 using Origo.Bifrost;
+using System.Security.AccessControl;
 
 /// <summary>The single policy and transaction boundary for all confirmation answers.</summary>
 codeunit 10035116 "Playbook Confirmation ori"
@@ -8,6 +9,7 @@ codeunit 10035116 "Playbook Confirmation ori"
     Access = Internal;
     Permissions = tabledata "Playbook Wait ori" = RIMD,
                   tabledata "Playbook Instance ori" = RM,
+                  tabledata User = r,
                   tabledata "Playbook Confirm File ori" = RIMD;
 
     var
@@ -20,11 +22,16 @@ codeunit 10035116 "Playbook Confirmation ori"
         HoursErr: Label 'Confirmation expiry must be between 1 and 720 hours (30 days).', Comment = 'is-IS=Gildistími staðfestingar verður að vera frá 1 til 720 klukkustunda (30 daga).';
         RejectedTxt: Label 'The run was rejected. %1', Comment = '%1 = reason, is-IS=Keyrslunni var hafnað. %1';
         InlineTxt: Label 'You cannot create background jobs. The confirmed run will continue in this session.', Comment = 'is-IS=Þú getur ekki stofnað bakgrunnsverk. Staðfesta keyrslan heldur áfram í þessari setu.';
+        AnsweredErr: Label 'The run has already been answered. Refresh the page to see its status.', Comment = 'is-IS=Keyrslunni hefur þegar verið svarað. Endurnýjaðu síðuna til að sjá stöðu hennar.';
+        NoRightErr: Label 'You may not answer a run that another user started. The permission set Bifrost Confirm Prepared Runs is needed to confirm it.', Comment = 'is-IS=Þú mátt ekki svara keyrslu sem annar notandi ræsti. Heimildasafnið Bifröst staðfesta tilbúnar keyrslur þarf til að staðfesta hana.';
+        OtherStarterQst: Label '%1 started this run. If you confirm, the rest of the run uses your permissions, not the permissions of the user who started it. Do you want to confirm?', Comment = '%1 = name of the user who started the run, is-IS=%1 ræsti þessa keyrslu. Ef þú staðfestir notar afgangur keyrslunnar þínar heimildir en ekki heimildir þess sem ræsti hana. Viltu staðfesta?';
+        ConfirmedNoteTxt: Label 'Confirmed by %1 at %2. The run was started by %3.', Comment = '%1 = confirming user, %2 = time, %3 = starting user, is-IS=Staðfest af %1 %2. Keyrslan var ræst af %3.';
 
     var
         SaveStep: Record "Playbook Step ori";
         SaveInstanceId: Guid;
         SaveState: JsonObject;
+        ShownPreparedAt: DateTime;
 
     trigger OnRun()
     begin
@@ -87,17 +94,55 @@ codeunit 10035116 "Playbook Confirmation ori"
         exit(Runner.BuildStopText(Step));
     end;
 
-    /// <summary>Only the starter confirms; a separately permitted user may reject through a BC page.</summary>
+    /// <summary>
+    /// The one rule for who may answer. The starter may always answer. Another user needs a BC page and the right to
+    /// confirm (confirm or reject) or the right to reject (reject only).
+    /// </summary>
     internal procedure CanAnswer(Instance: Record "Playbook Instance ori"; Decision: Text; FromPage: Boolean): Boolean
     var
+        ConfirmRight: Record "Playbook Confirm Right ori";
         RejectRight: Record "Playbook Reject Right ori";
-        Wait: Record "Playbook Wait ori";
     begin
         if Instance."Initiated By" = UserSecurityId() then
-            if Wait.Get(Instance.ID) then
-                if Wait."User Security ID" = UserSecurityId() then
-                    exit(true);
-        exit(FromPage and (Decision = 'reject') and RejectRight.ReadPermission());
+            exit(true);
+        if not FromPage then
+            exit(false);
+        if ConfirmRight.ReadPermission() then
+            exit(true);
+        exit((Decision = 'reject') and RejectRight.ReadPermission());
+    end;
+
+    /// <summary>Marks the live confirmation waits the signed-in user may confirm and returns their number.</summary>
+    internal procedure MarkRunsToConfirm(var Instance: Record "Playbook Instance ori") Total: Integer
+    var
+        Wait: Record "Playbook Wait ori";
+    begin
+        if not Instance.ReadPermission() then
+            exit;
+        Wait.SetLoadFields("Instance ID");
+        Wait.SetRange(Phase, Wait.Phase::Confirmation);
+        Wait.SetFilter("Confirmation Expires At", '>%1', CurrentDateTime());
+        if Wait.FindSet() then
+            repeat
+                if Instance.Get(Wait."Instance ID") then
+                    if CanAnswer(Instance, 'confirm', true) then begin
+                        Instance.Mark(true);
+                        Total += 1;
+                    end;
+            until Wait.Next() = 0;
+    end;
+
+    /// <summary>The user name of a run's starter or answerer; empty when it cannot be read.</summary>
+    internal procedure GetUserName(UserId: Guid): Text
+    var
+        User: Record User;
+    begin
+        if IsNullGuid(UserId) then
+            exit('');
+        User.SetLoadFields("User Name");
+        if User.Get(UserId) then
+            exit(User."User Name");
+        exit('');
     end;
 
     /// <summary>Locks the saved state and decides exactly once. Refusals do not alter the wait except expiry.</summary>
@@ -123,12 +168,31 @@ codeunit 10035116 "Playbook Confirmation ori"
         end;
         Wait.ReadIsolation := IsolationLevel::UpdLock;
         if not Wait.Get(InstanceId) then begin
+            // The other answer has ended the run and removed its wait.
             Refusal := UnknownErr;
+            if Instance.Get(InstanceId) then
+                if (Instance."Answered At" <> 0DT) and CanAnswer(Instance, Decision, FromPage) then
+                    Refusal := AnsweredErr;
             exit(false);
         end;
         Instance.Get(InstanceId);
-        if not CanAnswer(Instance, Decision, FromPage) or (Wait.Phase <> Wait.Phase::Confirmation) then begin
-            Refusal := UnknownErr;
+        if not CanAnswer(Instance, Decision, FromPage) then begin
+            if FromPage then
+                Refusal := NoRightErr
+            else
+                Refusal := UnknownErr;
+            exit(false);
+        end;
+        if Wait.Phase <> Wait.Phase::Confirmation then begin
+            if Instance."Answered At" <> 0DT then
+                Refusal := AnsweredErr
+            else
+                Refusal := UnknownErr;
+            exit(false);
+        end;
+        // A page that still shows an earlier confirmation step must not answer a later one that nobody has seen on it.
+        if (ShownPreparedAt <> 0DT) and (ShownPreparedAt <> Wait."First Attempt At") then begin
+            Refusal := AnsweredErr;
             exit(false);
         end;
         if CloseIfExpired(Wait) then begin
@@ -161,6 +225,9 @@ codeunit 10035116 "Playbook Confirmation ori"
         State := Wait.GetState();
         Files.ReturnFiles(InstanceId, State);
         Wait.SetState(State);
+        // The rest of the run, in this session or in its job, belongs to the user who confirmed.
+        Wait."User Security ID" := UserSecurityId();
+        LogConfirmation(Instance, Wait."Step No.");
         if Background then begin
             WaitMgt.BookJob(Wait, 0);
             Wait.Phase := Wait.Phase::"Confirmation Queued";
@@ -179,6 +246,15 @@ codeunit 10035116 "Playbook Confirmation ori"
         exit(true);
     end;
 
+    local procedure LogConfirmation(Instance: Record "Playbook Instance ori"; StepNo: Integer)
+    var
+        LogMgt: Codeunit "Playbook Log Mgt ori";
+        Note: Text;
+    begin
+        Note := StrSubstNo(ConfirmedNoteTxt, GetUserName(Instance."Answered By"), Instance."Answered At", GetUserName(Instance."Initiated By"));
+        LogMgt.LogStep(Instance.ID, StepNo, 0, Enum::"Message Type ori".FromInteger(0), '', '', 0, "Playbook Inst. Status ori"::Completed, '', '', '', Note);
+    end;
+
     /// <summary>Closes an expired confirmation while holding the same row lock used for an answer.</summary>
     internal procedure CloseIfExpired(var Wait: Record "Playbook Wait ori"): Boolean
     var
@@ -195,18 +271,34 @@ codeunit 10035116 "Playbook Confirmation ori"
     end;
 
     /// <summary>Page actions share the answer policy, prefer a job, and explain an inline fallback.</summary>
-    internal procedure AnswerFromPage(InstanceId: Guid; Decision: Text)
+    internal procedure AnswerFromPage(InstanceId: Guid; Decision: Text; PreparedAt: DateTime)
     var
+        Instance: Record "Playbook Instance ori";
         WaitMgt: Codeunit "Playbook Wait Mgt ori";
         Background: Boolean;
         Refusal: Text;
     begin
+        if (Decision = 'confirm') and IsWaiting(InstanceId) then
+            if Instance.Get(InstanceId) then
+                if (Instance."Initiated By" <> UserSecurityId()) and CanAnswer(Instance, Decision, true) then
+                    if not Confirm(OtherStarterQst, false, GetUserName(Instance."Initiated By")) then
+                        exit;
+        ShownPreparedAt := PreparedAt;
         Background := (Decision = 'confirm') and WaitMgt.CanBookJob();
         if (Decision = 'confirm') and not Background then
             Message(InlineTxt);
         if not Answer(InstanceId, Decision, '', Background, true, Refusal) then
             Error(Refusal);
     end;
+    local procedure IsWaiting(InstanceId: Guid): Boolean
+    var
+        Wait: Record "Playbook Wait ori";
+    begin
+        if not Wait.Get(InstanceId) then
+            exit(false);
+        exit(Wait.Phase = Wait.Phase::Confirmation);
+    end;
+
     /// <summary>Metadata only for BC run pages, including users who may reject another starter's run.</summary>
     internal procedure CopyFileMetadata(Id: Guid; var TempFile: Record "Playbook Confirm File ori" temporary)
     var
@@ -227,8 +319,8 @@ codeunit 10035116 "Playbook Confirmation ori"
             until File.Next() = 0;
     end;
 
-    /// <summary>Shared confirmation text and starter-only masked workspace for the run card.</summary>
-    internal procedure GetPageDetails(Id: Guid; var Title: Text; var Body: Text; var Expiry: DateTime; var WorkspaceText: Text)
+    /// <summary>Shared confirmation text for the run pages; the masked workspace only for those who may confirm.</summary>
+    internal procedure GetPageDetails(Id: Guid; var Title: Text; var Body: Text; var Expiry: DateTime; var WorkspaceText: Text; var PreparedAt: DateTime)
     var
         Wait: Record "Playbook Wait ori";
         Instance: Record "Playbook Instance ori";
@@ -239,6 +331,7 @@ codeunit 10035116 "Playbook Confirmation ori"
         Clear(Body);
         Clear(Expiry);
         Clear(WorkspaceText);
+        Clear(PreparedAt);
         if not Wait.Get(Id) then
             exit;
         if Wait.Phase <> Wait.Phase::Confirmation then
@@ -246,8 +339,9 @@ codeunit 10035116 "Playbook Confirmation ori"
         Title := Wait."Confirmation Title";
         Body := Wait."Confirmation Text";
         Expiry := Wait."Confirmation Expires At";
+        PreparedAt := Wait."First Attempt At";
         Instance.Get(Id);
-        if (Instance."Initiated By" = UserSecurityId()) and (Wait."User Security ID" = UserSecurityId()) then begin
+        if CanAnswer(Instance, 'confirm', true) then begin
             State := Wait.GetState();
             State.GetObject('workspace').WriteTo(WorkspaceText);
             WorkspaceText := LogMgt.MaskSecrets(WorkspaceText);

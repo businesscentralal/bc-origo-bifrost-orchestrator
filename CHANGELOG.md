@@ -20,6 +20,7 @@
 - A separate completion tag is set only after removal. If listing fails, one generic telemetry event records the pending step for retry on the next upgrade; deletion failures still roll back the upgrade.
 - Other apps' registrations and non-credential secrets remain untouched. No new objects or message types.
 ## Unreleased — #469 (confirmation boundary)
+- Another user with the new permission set `BIFROST PlaybCnf ori` (table and permission set 10035107) can confirm a prepared run on the run list and run card; the rest of the run uses that user's rights, and the step log names who confirmed. The Bifröst page has a new cue, Runs to Confirm (page 10035107).
 - Wait for Confirmation saves the current run and holds its named staged files together until its starter confirms, rejects or the answer expires. Later steps receive identical bytes with fresh IDs; no continuation is automatically replayed after losing its session.
 - `Orchestrator.Playbook.GetRun` reads starter-owned summaries, masked workspace and paged JSON file rows. `Orchestrator.Playbook.Resume` shares authorization and locking with the run-list/card Confirm and Reject actions. Other users may reject only on the run log with `BIFROST PlaybRej ori`.
 - Generic record tools cannot read/write confirmation files or saved workspace, including as SUPER. Pages show metadata only. Deleting a run cleans its state/files; retention leaves waiting confirmations alone.

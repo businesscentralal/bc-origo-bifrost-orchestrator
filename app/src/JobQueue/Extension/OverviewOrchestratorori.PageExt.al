@@ -5,6 +5,18 @@ using Origo.Bifrost;
 /// <summary>Opens Orchestrator setup and playbooks (Setup), the execution log (next to Request Log) and the table tools (Tools) from the Bifröst page, in the menu bar and under Related.</summary>
 pageextension 10035538 "Overview Orchestrator ori" extends "Bifrost ori"
 {
+    layout
+    {
+        addafter(Cues)
+        {
+            part(PlaybookCues; "Playbook Cues ori")
+            {
+                ApplicationArea = All;
+                AccessByPermission = tabledata "Playbook Instance ori" = R;
+            }
+        }
+    }
+
     actions
     {
         addafter(BifrostSetup)
