@@ -5578,6 +5578,280 @@ codeunit 96414 "Enqueue Playbook Tests" implements "Bifrost Event ori", "Bifrost
         LowerPermissions.SetOutsideO365Scope();
     end;
 
+    [Test]
+    [TestPermissions(TestPermissions::Restrictive)]
+    procedure Scenario_AC01_GetOtherLineWithoutDocRight()
+    var
+        LowerPermissions: Codeunit "Library - Lower Permissions";
+        Response: JsonObject;
+    begin
+        // [SCENARIO #537 AC01] A posted-shipment line is read without the right to the Document Sent settings.
+        LowerPermissions.StartLoggingNAVPermissions();
+        LowerPermissions.SetOutsideO365Scope();
+        Initialize438();
+        SetDirect438(ShipmentLine438('E537SHIP', 'C537'));
+        SentLine537('E537SENT');
+        LowerToViewer537(LowerPermissions);
+        Response := GetDirect537('{"code":"E537SHIP"}');
+        LowerPermissions.SetOutsideO365Scope();
+        Assert.AreEqual('Success', Response.GetText('status'), 'status');
+        Assert.AreEqual('E537SHIP', FirstLine438(Response).GetText('code'), 'line');
+        DeleteSent537('E537SENT');
+    end;
+
+    [Test]
+    [TestPermissions(TestPermissions::Restrictive)]
+    procedure Scenario_AC02_GetSentLineRefused()
+    var
+        LowerPermissions: Codeunit "Library - Lower Permissions";
+        Response: JsonObject;
+    begin
+        // [SCENARIO #537 AC02] A Document Sent line is refused without the right to its settings.
+        LowerPermissions.StartLoggingNAVPermissions();
+        LowerPermissions.SetOutsideO365Scope();
+        Initialize438();
+        SentLine537('E537SENT');
+        LowerToViewer537(LowerPermissions);
+        Response := GetDirect537('{"code":"E537SENT"}');
+        LowerPermissions.SetOutsideO365Scope();
+        AssertRefused537(Response, 'PermissionDenied');
+        DeleteSent537('E537SENT');
+    end;
+
+    [Test]
+    [TestPermissions(TestPermissions::Restrictive)]
+    procedure Scenario_AC03_RefusalHoldsNoLineData()
+    var
+        LowerPermissions: Codeunit "Library - Lower Permissions";
+        Response: JsonObject;
+        Answer: Text;
+    begin
+        // [SCENARIO #537 AC03] The refusal shows nothing of the line.
+        LowerPermissions.StartLoggingNAVPermissions();
+        LowerPermissions.SetOutsideO365Scope();
+        Initialize438();
+        SentLine537('E537SENT');
+        LowerToViewer537(LowerPermissions);
+        Response := GetDirect537('{"code":"E537SENT"}');
+        LowerPermissions.SetOutsideO365Scope();
+        AssertRefused537(Response, 'PermissionDenied');
+        Response.WriteTo(Answer);
+        Assert.IsFalse(Answer.Contains('Secret537'), 'description');
+        Assert.IsFalse(Answer.Contains('EVT438'), 'playbook code');
+        Assert.IsFalse(Answer.Contains('PRF537'), 'sending profile code');
+        DeleteSent537('E537SENT');
+    end;
+
+    [Test]
+    [TestPermissions(TestPermissions::Restrictive)]
+    procedure Scenario_AC04_ListWithSentLineRefused()
+    var
+        LowerPermissions: Codeunit "Library - Lower Permissions";
+        Response: JsonObject;
+    begin
+        // [SCENARIO #537 AC04] The whole list is refused when it holds a Document Sent line.
+        LowerPermissions.StartLoggingNAVPermissions();
+        LowerPermissions.SetOutsideO365Scope();
+        Initialize438();
+        SetDirect438(ShipmentLine438('E537SHIP', 'C537'));
+        SentLine537('E537SENT');
+        LowerToViewer537(LowerPermissions);
+        Response := GetDirect537('{}');
+        LowerPermissions.SetOutsideO365Scope();
+        AssertRefused537(Response, 'PermissionDenied');
+        Assert.IsFalse(Response.Contains('lines'), 'no line is returned');
+        DeleteSent537('E537SENT');
+    end;
+
+    [Test]
+    [TestPermissions(TestPermissions::Restrictive)]
+    procedure Scenario_AC05_ListWithoutSentLine()
+    var
+        Line: Record "Playbook Event ori";
+        LowerPermissions: Codeunit "Library - Lower Permissions";
+        Response: JsonObject;
+        LineCount: Integer;
+    begin
+        // [SCENARIO #537 AC05] Without a Document Sent line the same caller gets every line.
+        LowerPermissions.StartLoggingNAVPermissions();
+        LowerPermissions.SetOutsideO365Scope();
+        Initialize438();
+        SetDirect438(ShipmentLine438('E537SHIP', 'C537'));
+        SetDirect438(ShipmentLine438('E537SHIP2', 'C537'));
+        LineCount := Line.Count();
+        LowerToViewer537(LowerPermissions);
+        Response := GetDirect537('{}');
+        LowerPermissions.SetOutsideO365Scope();
+        Assert.AreEqual('Success', Response.GetText('status'), 'status');
+        Assert.AreEqual(LineCount, Response.GetInteger('count'), 'count');
+        Assert.AreEqual(LineCount, Response.GetArray('lines').Count(), 'lines');
+    end;
+
+    [Test]
+    [TestPermissions(TestPermissions::Restrictive)]
+    procedure Scenario_AC06_EventAdminReadsSentLine()
+    var
+        SentDocument: Record "Playbook Event Doc ori";
+        LowerPermissions: Codeunit "Library - Lower Permissions";
+        Response: JsonObject;
+    begin
+        // [SCENARIO #537 AC06] The event administrator reads the settings of a Document Sent line.
+        LowerPermissions.StartLoggingNAVPermissions();
+        LowerPermissions.SetOutsideO365Scope();
+        Initialize438();
+        SentLine537('E537SENT');
+        LowerPermissions.SetExactPermissionSet('BIFROST EventAdm ori');
+        Assert.IsTrue(SentDocument.ReadPermission(), 'The caller has the right');
+        Response := GetDirect537('{"code":"E537SENT"}');
+        LowerPermissions.SetOutsideO365Scope();
+        Assert.AreEqual('Success', Response.GetText('status'), 'status');
+        Assert.AreEqual('PRF537', FirstLine438(Response).GetObject('settings').GetText('sendingProfileCode'), 'settings');
+        DeleteSent537('E537SENT');
+    end;
+
+    [Test]
+    [TestPermissions(TestPermissions::Restrictive)]
+    procedure Scenario_AC07_SentLineWithoutSettingsRefused()
+    var
+        SentDocument: Record "Playbook Event Doc ori";
+        LowerPermissions: Codeunit "Library - Lower Permissions";
+        Response: JsonObject;
+    begin
+        // [SCENARIO #537 AC07] The event decides, not whether a settings record exists.
+        LowerPermissions.StartLoggingNAVPermissions();
+        LowerPermissions.SetOutsideO365Scope();
+        Initialize438();
+        SentLine537('E537SENT');
+        DeleteSent537('E537SENT');
+        Assert.IsFalse(SentDocument.Get('E537SENT'), 'No settings record');
+        LowerToViewer537(LowerPermissions);
+        Response := GetDirect537('{"code":"E537SENT"}');
+        LowerPermissions.SetOutsideO365Scope();
+        AssertRefused537(Response, 'PermissionDenied');
+    end;
+
+    [Test]
+    [TestPermissions(TestPermissions::Restrictive)]
+    procedure Scenario_AC08_UnknownCodeBeforeRight()
+    var
+        LowerPermissions: Codeunit "Library - Lower Permissions";
+        Response: JsonObject;
+    begin
+        // [SCENARIO #537 AC08] An unknown code is answered as before, also without the right.
+        LowerPermissions.StartLoggingNAVPermissions();
+        LowerPermissions.SetOutsideO365Scope();
+        Initialize438();
+        LowerToViewer537(LowerPermissions);
+        Response := GetDirect537('{"code":"NOSUCH537"}');
+        LowerPermissions.SetOutsideO365Scope();
+        AssertRefused537(Response, 'RecordNotFound');
+    end;
+
+    [Test]
+    procedure Scenario_AC09_GetErrorsNameSentLine()
+    var
+        GetMsg: Codeunit "Event Setup Get Msg ori";
+        Errors: JsonArray;
+    begin
+        // [SCENARIO #537 AC09] The help of Get says when it refuses.
+        Assert.IsTrue(GetMsg.GetErrors(Errors), 'errors');
+        Assert.AreEqual(1, PermissionRows537(Errors, 'Document Sent'), 'The condition names the event');
+        Assert.AreEqual(1, PermissionRows537(Errors, ''), 'One refusal for a right');
+    end;
+
+    [Test]
+    procedure Scenario_AC10_PreviewErrorsNameTableOnly()
+    var
+        PreviewMsg: Codeunit "Event Preview Msg ori";
+        Errors: JsonArray;
+    begin
+        // [SCENARIO #537 AC10] The only refusal for a right of Preview is the one about the tables.
+        Assert.IsTrue(PreviewMsg.GetErrors(Errors), 'errors');
+        Assert.AreEqual(1, PermissionRows537(Errors, ''), 'One refusal for a right');
+        Assert.AreEqual(1, PermissionRows537(Errors, '<table>'), 'It is about the table');
+    end;
+
+    [Test]
+    [TestPermissions(TestPermissions::Restrictive)]
+    procedure Scenario_AC11_PreviewTableRefused()
+    var
+        LowerPermissions: Codeunit "Library - Lower Permissions";
+        Response: JsonObject;
+    begin
+        // [SCENARIO #537 AC11] Preview still refuses a caller who cannot read a table of the event.
+        LowerPermissions.StartLoggingNAVPermissions();
+        LowerPermissions.SetOutsideO365Scope();
+        Initialize438();
+        SentLine537('E537SENT');
+        LowerPermissions.SetExactPermissionSet('BIFROST EventAdm ori');
+        Response := PreviewDirect438('{"code":"E537SENT"}');
+        LowerPermissions.SetOutsideO365Scope();
+        AssertRefused537(Response, 'PermissionDenied');
+        DeleteSent537('E537SENT');
+    end;
+
+    local procedure SentLine537(LineCode: Code[20])
+    var
+        Profile: Record "Document Sending Profile";
+        BodyTok: Label '{"code":"%1","description":"Secret537","event":"Document Sent","playbookCode":"EVT438","settings":{"sendingProfileCode":"PRF537"}}', Locked = true;
+    begin
+        if not Profile.Get('PRF537') then begin
+            Profile.Init();
+            Profile.Code := 'PRF537';
+            Profile.Insert(true);
+        end;
+        Assert.AreEqual('Success', SetDirect438(StrSubstNo(BodyTok, LineCode)).GetText('status'), 'Document Sent line');
+    end;
+
+    /// <summary>ResetEvents does not run OnDelete, so the tests remove their own settings records.</summary>
+    local procedure DeleteSent537(LineCode: Code[20])
+    var
+        SentDocument: Record "Playbook Event Doc ori";
+    begin
+        if SentDocument.Get(LineCode) then
+            SentDocument.Delete(false);
+    end;
+
+    local procedure LowerToViewer537(var LowerPermissions: Codeunit "Library - Lower Permissions")
+    var
+        SentDocument: Record "Playbook Event Doc ori";
+    begin
+        LowerPermissions.SetExactPermissionSet('BIFROST PlaybVw ori');
+        Assert.IsFalse(SentDocument.ReadPermission(), 'The caller does not have the right');
+    end;
+
+    local procedure AssertRefused537(Response: JsonObject; ErrorCode: Text)
+    begin
+        Assert.AreEqual('Error', Response.GetText('status'), 'status');
+        Assert.AreEqual(ErrorCode, Response.GetText('code'), 'code');
+    end;
+
+    local procedure PermissionRows537(Errors: JsonArray; Part: Text) Rows: Integer
+    var
+        Entry: JsonToken;
+        EntryText: Text;
+    begin
+        foreach Entry in Errors do begin
+            Entry.WriteTo(EntryText);
+            if EntryText.Contains('PermissionDenied') and ((Part = '') or EntryText.Contains(Part)) then
+                Rows += 1;
+        end;
+    end;
+
+    local procedure GetDirect537(Body: Text) Response: JsonObject
+    var
+        TempArgument: Record "Message Argument ori" temporary;
+        Handler: Codeunit "Event Msg Handler ori";
+        Request: JsonObject;
+    begin
+        Request.ReadFrom(Body);
+        TempArgument.Init();
+        TempArgument.Insert();
+        TempArgument.SetRequestJson(Request);
+        Handler.ExecuteGet(TempArgument);
+        Response.ReadFrom(TempArgument.GetResponseText());
+    end;
+
     local procedure SendingProfile438()
     var
         Profile: Record "Document Sending Profile";

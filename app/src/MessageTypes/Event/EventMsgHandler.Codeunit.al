@@ -84,25 +84,30 @@ codeunit 10035111 "Event Msg Handler ori"
     procedure ExecuteGet(var Argument: Record "Message Argument ori")
     var
         Line: Record "Playbook Event ori";
-        Param: Record "Playbook Event Param ori";
         Request: JsonObject;
         Response: JsonObject;
         Lines: JsonArray;
     begin
         Request := Argument.GetRequestJson();
-        if not Param.ReadPermission() then begin
-            Argument.RespondWithError("Bifrost Error Code ori"::PermissionDenied, NoReadErr, 'data.code', '', '', AdminNextLbl);
-            exit;
-        end;
         if Request.Contains('code') then begin
             if not GetLine(Argument, Request, Line) then
                 exit;
+            if Line."Event Type" = Line."Event Type"::"Document Sent ori" then
+                if not CanReadSentSettings(Argument) then
+                    exit;
             Lines.Add(DescribeLine(Line));
-        end else
+        end else begin
+            // The whole list is refused before any line is described, so no line is left out without a word.
+            Line.SetRange("Event Type", Line."Event Type"::"Document Sent ori");
+            if not Line.IsEmpty() then
+                if not CanReadSentSettings(Argument) then
+                    exit;
+            Line.SetRange("Event Type");
             if Line.FindSet() then
                 repeat
                     Lines.Add(DescribeLine(Line));
                 until Line.Next() = 0;
+        end;
         Response.Add('status', 'Success');
         Response.Add('count', Lines.Count());
         Response.Add('lines', Lines);
@@ -208,7 +213,6 @@ codeunit 10035111 "Event Msg Handler ori"
     procedure ExecutePreview(var Argument: Record "Message Argument ori")
     var
         Line: Record "Playbook Event ori";
-        Param: Record "Playbook Event Param ori";
         EventCheck: Codeunit "Playbook Event Check ori";
         MainRecord: RecordRef;
         Values: JsonObject;
@@ -228,10 +232,6 @@ codeunit 10035111 "Event Msg Handler ori"
         BifrostEvent: Interface "Bifrost Event ori";
     begin
         Request := Argument.GetRequestJson();
-        if not Param.ReadPermission() then begin
-            Argument.RespondWithError("Bifrost Error Code ori"::PermissionDenied, NoReadErr, 'data.code', '', '', AdminNextLbl);
-            exit;
-        end;
         if not GetLine(Argument, Request, Line) then
             exit;
         if not EventMgt.IsEventAvailable(Line."Event Type") then begin
@@ -518,6 +518,17 @@ codeunit 10035111 "Event Msg Handler ori"
         if Line.Get(CopyStr(LineCode, 1, MaxStrLen(Line.Code))) then
             exit(true);
         Argument.RespondWithError("Bifrost Error Code ori"::RecordNotFound, StrSubstNo(NoLineErr, LineCode), 'data.code', LineCode, '', ListNextLbl);
+        exit(false);
+    end;
+
+    /// <summary>The settings of a Document Sent line are the only part of the event setup that not every user may read.</summary>
+    local procedure CanReadSentSettings(var Argument: Record "Message Argument ori"): Boolean
+    var
+        SentDocument: Record "Playbook Event Doc ori";
+    begin
+        if SentDocument.ReadPermission() then
+            exit(true);
+        Argument.RespondWithError("Bifrost Error Code ori"::PermissionDenied, NoReadErr, 'data.code', '', '', AdminNextLbl);
         exit(false);
     end;
 

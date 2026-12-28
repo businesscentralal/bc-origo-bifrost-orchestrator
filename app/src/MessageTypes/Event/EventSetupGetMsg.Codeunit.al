@@ -77,7 +77,7 @@ codeunit 10035113 "Event Setup Get Msg ori" implements "Msg Interface ori", "Msg
     var
         Parts: Codeunit "Orch B1 Contract Parts ori";
     begin
-        Parts.AddContractError(Errors, "Bifrost Error Code ori"::PermissionDenied, 'You do not have permission to read the setup of playbook events.', 'The caller cannot read the event setup.', 'Ask for the permission set Bifrost Event Admin.');
+        Parts.AddContractError(Errors, "Bifrost Error Code ori"::PermissionDenied, 'You do not have permission to read the setup of playbook events.', 'The answer includes a line with the event Document Sent, and the caller cannot read its settings. Without data.code this refuses the whole list.', 'Ask for the permission set Bifrost Event Admin.');
         Parts.AddContractError(Errors, "Bifrost Error Code ori"::RecordNotFound, 'There is no event line with the code <code>.', 'data.code names no line.', 'Call without data to list the lines.');
         exit(true);
     end;

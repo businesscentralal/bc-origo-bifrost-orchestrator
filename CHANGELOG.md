@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased — #537 (rights to read the event setup)
+- `Orchestrator.EventSetup.Get` refuses with `PermissionDenied` when the answer includes a Document Sent line and the caller cannot read `Playbook Event Doc ori`. Without `data.code` the whole list is refused. The caller got Business Central's own permission error before. Every other line can be read by every user, as before.
+- The errors of `Orchestrator.EventSetup.Get` name the event Document Sent. `Orchestrator.Event.Preview` no longer lists a refusal for reading the event setup, which could not happen; its refusal for the tables of the event is unchanged.
+- No new objects or texts. Tests `Scenario_AC01`–`AC11` in 96414.
+
 ## Unreleased — #528 (is-IS: one word for a playbook)
 
 - is-IS: a playbook is now always "keðja". The RecordNotFound and MissingParameter refusals of Orchestrator.Playbook.Run, .Enqueue, .Schedule, .Verify and Orchestrator.Workspace.Preview, the related help and contract texts, the two copy mapping parameter tooltips and the help heading on retiring a playbook no longer say "verkáætlun", "leikbók" or "verkflæði". No English text, error code, parameter or logic changed.
