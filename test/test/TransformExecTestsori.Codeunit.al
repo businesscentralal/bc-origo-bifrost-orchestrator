@@ -19,6 +19,8 @@ codeunit 96468 "Transform Exec Tests ori"
         Lib: Codeunit "Playbook Test Library ori";
         IndexedLists: Integer;
         IndexedEntries: Integer;
+        ExpectedFindingTok: Label 'Expected %1 for %2 %3 %4 %5', Locked = true;
+        ThreeRowsTok: Label '{"n":"a","v":1},{"n":"b","v":2},{"n":"c","v":3}', Locked = true;
 
     /// <summary>CopyPreservesNestedJsonType.</summary>
     [Test]
@@ -1426,6 +1428,233 @@ codeunit 96468 "Transform Exec Tests ori"
         Total.SetRequestTemplate('{"lines":"@20.result"}');
         Total.Insert(true);
         AddArgMapping(Total, 10000, 'totalWeight', 'lines', "Transform Operation ori"::Sum, 'rounded', '');
+    end;
+
+    [Test]
+    procedure Scenario_549_AC1_CountOfDirectCollectEqualsTemplateForm()
+    var
+        Step: Record "Playbook Step ori";
+        Findings: JsonArray;
+        Output: JsonObject;
+    begin
+        BuildCollectPlaybook(Step, ThreeRowsTok);
+        Step.SetRequestTemplate('{"list":"@collect:20"}');
+        Step.Modify(true);
+        AddMapping(Step, 10000, 'direct', '@collect:20', "Transform Operation ori"::Count);
+        AddMapping(Step, 20000, 'template', 'list', "Transform Operation ori"::Count);
+        AddMapping(Step, 30000, 'directRows', '@collect:20', "Transform Operation ori"::Copy);
+        AddMapping(Step, 40000, 'templateRows', 'list', "Transform Operation ori"::Copy);
+        Findings := VerifyByMessage(Step."Playbook Code");
+        Assert.AreEqual(0, Findings.Count(), Format(Findings));
+
+        Output := RunCollectPlaybook(Step."Playbook Code", true);
+
+        Assert.AreEqual(3, Output.GetInteger('direct'), 'Every iteration is counted');
+        Assert.AreEqual(3, Output.GetInteger('template'), 'The template form counts the same');
+        Assert.AreEqual(Format(Output.GetArray('templateRows')), Format(Output.GetArray('directRows')), 'Same array in the same order');
+        Assert.IsTrue(Output.GetArray('directRows').GetObject(2).Contains('_item'), 'The element keeps _item');
+        Assert.AreEqual('c', Output.GetArray('directRows').GetObject(2).GetText('n'), 'Iteration order from 0');
+        Lib.Cleanup(Step."Playbook Code");
+        Commit();
+    end;
+
+    [Test]
+    procedure Scenario_549_AC2_DirectCollectInSourceAndArguments()
+    var
+        Step: Record "Playbook Step ori";
+        Mapping: Record "Playbook Transform ori";
+        Findings: JsonArray;
+        Output: JsonObject;
+    begin
+        BuildCollectPlaybook(Step, ThreeRowsTok);
+        Step.SetRequestTemplate('{"a":[{"n":"z"}],"key":"b","text":"q"}');
+        Step.Modify(true);
+        AddArgMapping(Step, 10000, 'joined', 'a', "Transform Operation ori"::"Join Lists", '@collect:20', '@collect:20');
+        AddArgMapping(Step, 20000, 'joinedSource', '@collect:20', "Transform Operation ori"::"Join Lists", 'a', '');
+        AddArgMapping(Step, 30000, 'found', 'key', "Transform Operation ori"::Lookup, '@collect:20', 'n');
+        Mapping.Get(Step."Playbook Code", Step."Step No.", 30000);
+        Mapping."Argument 3" := 'v';
+        Mapping.Modify(true);
+        AddArgMapping(Step, 40000, 'total', '@collect:20', "Transform Operation ori"::Sum, 'v', '');
+        AddArgMapping(Step, 50000, 'filter', '@collect:20', "Transform Operation ori"::"Filter Text", 'n', '');
+        AddArgMapping(Step, 60000, 'fallback', '@collect:20', "Transform Operation ori"::Default, 'none', '');
+        AddArgMapping(Step, 70000, 'second', '@_initial.gone', "Transform Operation ori"::Default, '@collect:20', '');
+        AddArgMapping(Step, 80000, 'constant', '', "Transform Operation ori"::Constant, '@collect:20', '');
+        AddArgMapping(Step, 90000, 'replaced', 'text', "Transform Operation ori"::"Replace Text", 'q', '@collect:20');
+        Findings := VerifyByMessage(Step."Playbook Code");
+        Assert.AreEqual(0, Findings.Count(), Format(Findings));
+
+        Output := RunCollectPlaybook(Step."Playbook Code", true);
+
+        Assert.AreEqual(7, Output.GetArray('joined').Count(), 'One plus three plus three');
+        Assert.AreEqual(4, Output.GetArray('joinedSource').Count(), 'Three plus one');
+        Assert.AreEqual(2, Output.GetInteger('found'), 'Lookup reads the collected list');
+        Assert.AreEqual(6, Output.GetInteger('total'), 'Sum');
+        Assert.IsTrue(Output.GetText('filter').Contains('c'), 'Filter Text reads the collected list');
+        Assert.AreEqual(3, Output.GetArray('fallback').Count(), 'Default keeps a filled source');
+        Assert.AreEqual(3, Output.GetArray('second').Count(), 'Default reads the fallback list');
+        Assert.AreEqual('@collect:20', Output.GetText('constant'), 'A constant stays literal');
+        Assert.AreEqual('@collect:20', Output.GetText('replaced'), 'Replacement text stays literal');
+        Lib.Cleanup(Step."Playbook Code");
+        Commit();
+    end;
+
+    [Test]
+    procedure Scenario_549_AC1_ZeroIterations()
+    var
+        Step: Record "Playbook Step ori";
+        StepLog: Record "Playbook Step Log ori";
+        Instance: Record "Playbook Instance ori";
+        Output: JsonObject;
+    begin
+        BuildCollectPlaybook(Step, '');
+        AddArgMapping(Step, 10000, 'r', '@collect:20', "Transform Operation ori"::Default, 'none', '');
+        Output := RunCollectPlaybook(Step."Playbook Code", true);
+        Assert.AreEqual('none', Output.GetText('r'), 'Only Default has a fallback');
+        Lib.Cleanup(Step."Playbook Code");
+
+        BuildCollectPlaybook(Step, '');
+        AddMapping(Step, 10000, 'r', '@collect:20', "Transform Operation ori"::Count);
+        RunCollectPlaybook(Step."Playbook Code", false);
+        Instance.SetRange("Playbook Code", Step."Playbook Code");
+        Instance.FindLast();
+        StepLog.SetRange("Instance ID", Instance.ID);
+        StepLog.SetRange("Step No.", 30);
+        StepLog.FindLast();
+        Assert.IsTrue(StepLog."Error Text".Contains('@collect:20'), StepLog."Error Text");
+        Lib.Cleanup(Step."Playbook Code");
+        Commit();
+    end;
+
+    [Test]
+    procedure Scenario_549_AC1_VerifyRefusesPositionsThatCannotWork()
+    var
+        Step: Record "Playbook Step ori";
+    begin
+        BuildCollectPlaybook(Step, ThreeRowsTok);
+        AssertCollectRefused(Step, "Transform Operation ori"::Add, '@collect:20', '1', '', 'TransformSourceUnknown');
+        AssertCollectRefused(Step, "Transform Operation ori"::Add, 'a', '@collect:20', '', 'TransformSourceUnknown');
+        AssertCollectRefused(Step, "Transform Operation ori"::Round, '@collect:20', '1', '', 'TransformSourceUnknown');
+        AssertCollectRefused(Step, "Transform Operation ori"::"Parse JSON", '@collect:20', '', '', 'TransformSourceUnknown');
+        AssertCollectRefused(Step, "Transform Operation ori"::Lookup, '@collect:20', 'a', 'n', 'TransformSourceUnknown');
+        AssertCollectRefused(Step, "Transform Operation ori"::"Format Number", 'a', '0', '@collect:20', 'TransformSourceUnknown');
+        AssertCollectRefused(Step, "Transform Operation ori"::Count, '@collect:x', '', '', 'TransformSourceUnknown');
+        AssertCollectRefused(Step, "Transform Operation ori"::Count, '@collect:', '', '', 'TransformSourceUnknown');
+        AssertCollectRefused(Step, "Transform Operation ori"::Count, '@collect:20.n', '', '', 'TransformSourceUnknown');
+        AssertCollectRefused(Step, "Transform Operation ori"::Count, '@collect:10', '', '', 'TransformSourceUnknown');
+        AssertCollectRefused(Step, "Transform Operation ori"::Count, '@collect:25', '', '', 'StepReferenceNotFound');
+        AssertCollectRefused(Step, "Transform Operation ori"::Count, '@collect:30', '', '', 'StepReferenceNotEarlier');
+        Lib.Cleanup(Step."Playbook Code");
+    end;
+
+    [Test]
+    procedure Scenario_549_AC1_RenumberFollowsDirectCollect()
+    var
+        Step: Record "Playbook Step ori";
+        Source: Record "Playbook Step ori";
+        Mapping: Record "Playbook Transform ori";
+    begin
+        BuildCollectPlaybook(Step, ThreeRowsTok);
+        AddArgMapping(Step, 10000, 'r', '@collect:20', "Transform Operation ori"::"Join Lists", '@collect:20', '@collect:20');
+        Source.Get(Step."Playbook Code", 20);
+        Source.Rename(Step."Playbook Code", 25);
+        Mapping.Get(Step."Playbook Code", 30, 10000);
+        Assert.AreEqual('@collect:25', Mapping."Source Path", 'Source Path follows the step');
+        Assert.AreEqual('@collect:25', Mapping."Argument 1", 'Argument 1 follows the step');
+        Assert.AreEqual('@collect:25', Mapping."Argument 2", 'Argument 2 follows the step');
+        Lib.Cleanup(Step."Playbook Code");
+    end;
+
+    [Test]
+    procedure Scenario_549_AC3_HelpSaysHowToPassAllIterations()
+    var
+        TempArgument: Record "Message Argument ori" temporary;
+        DispatchHelper: Codeunit "Orch Dispatch Helper ori";
+        Markdown: Text;
+    begin
+        TempArgument.ID := CreateGuid();
+        TempArgument.Insert();
+        DispatchHelper.Execute("Message Type ori"::"Help.Orchestrator.Get", TempArgument);
+        Markdown := TempArgument.GetResponseJson().GetObject('result').GetText('markdown');
+        Assert.IsTrue(Markdown.Contains('To pass all iterations of a forEach step N, use @collect:N as the Source Path'), 'Help names the direct form');
+    end;
+
+    local procedure BuildCollectPlaybook(var Step: Record "Playbook Step ori"; Rows: Text)
+    var
+        First: Record "Playbook Step ori";
+        Each: Record "Playbook Step ori";
+    begin
+        CreateTransform(First);
+        First.SetRequestTemplate('{"rows":[' + Rows + ']}');
+        First."Next Step No. (Success)" := 20;
+        First.Modify(true);
+        AddMapping(First, 10000, 'result', 'rows', "Transform Operation ori"::Copy);
+        Each.Init();
+        Each."Playbook Code" := First."Playbook Code";
+        Each."Step No." := 20;
+        Each."Step Kind" := Each."Step Kind"::Transform;
+        Each."Iterate Source Step No." := 10;
+        Each."Iterate Array Path" := 'result';
+        Each."Result Log Paths" := 'n,v';
+        Each."Next Step No. (Success)" := 30;
+        Each.Insert(true);
+        AddMapping(Each, 10000, 'n', 'n', "Transform Operation ori"::Copy);
+        AddMapping(Each, 20000, 'v', 'v', "Transform Operation ori"::Copy);
+        Step.Init();
+        Step."Playbook Code" := First."Playbook Code";
+        Step."Step No." := 30;
+        Step."Step Kind" := Step."Step Kind"::Transform;
+        Step.Insert(true);
+    end;
+
+    local procedure VerifyByMessage(PlaybookCode: Code[20]): JsonArray
+    var
+        TempArgument: Record "Message Argument ori" temporary;
+        DispatchHelper: Codeunit "Orch Dispatch Helper ori";
+        Request: JsonObject;
+    begin
+        Request.Add('playbookCode', PlaybookCode);
+        TempArgument.ID := CreateGuid();
+        TempArgument.Insert();
+        TempArgument.SetRequestJson(Request);
+        DispatchHelper.Execute("Message Type ori"::"Orchestrator.Playbook.Verify", TempArgument);
+        exit(TempArgument.GetResponseJson().GetArray('findings'));
+    end;
+
+    local procedure RunCollectPlaybook(PlaybookCode: Code[20]; ExpectCompleted: Boolean) Output: JsonObject
+    var
+        Instance: Record "Playbook Instance ori";
+        StepLog: Record "Playbook Step Log ori";
+        Runner: Codeunit "Playbook Runner ori";
+        InitialRequest: BigText;
+        Response: BigText;
+        InstanceId: Guid;
+    begin
+        Commit();
+        Runner.Run(PlaybookCode, InitialRequest, Response, InstanceId);
+        Instance.Get(InstanceId);
+        Assert.AreEqual(ExpectCompleted, Instance.Status = Instance.Status::Completed, 'Run status');
+        if not ExpectCompleted then
+            exit;
+        StepLog.SetRange("Instance ID", InstanceId);
+        StepLog.SetRange("Step No.", 30);
+        StepLog.FindLast();
+        Output.ReadFrom(StepLog.GetResponseReceived());
+    end;
+
+    local procedure AssertCollectRefused(Step: Record "Playbook Step ori"; Operation: Enum "Transform Operation ori"; Source: Text[250]; Argument1: Text[250]; Argument2: Text[250]; Expected: Text)
+    var
+        Mapping: Record "Playbook Transform ori";
+        Finding: JsonToken;
+        Found: Boolean;
+    begin
+        Mapping.SetRange("Playbook Code", Step."Playbook Code");
+        Mapping.SetRange("Step No.", Step."Step No.");
+        Mapping.DeleteAll(true);
+        AddArgMapping(Step, 10000, 'r', Source, Operation, Argument1, Argument2);
+        foreach Finding in VerifyByMessage(Step."Playbook Code") do
+            Found := Found or ((Finding.AsObject().GetText('code') = Expected) and (Finding.AsObject().GetInteger('stepNo') = Step."Step No."));
+        Assert.IsTrue(Found, StrSubstNo(ExpectedFindingTok, Expected, Operation, Source, Argument1, Argument2));
     end;
 
     local procedure AssertRun(PlaybookCode: Code[20]; ExpectCompleted: Boolean; ExpectedTotal: Decimal; ExpectedRows: Integer)
