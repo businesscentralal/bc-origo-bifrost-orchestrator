@@ -5,8 +5,17 @@
 - Job Queue User ID on both tables, mapping Version/Version Pending/system fields, playbook run state, confirmation files and copy run logs stay closed. Explicit Field Access restrictions and BC permissions still apply.
 - Added bilingual wizard scope and updated English help and README. No new object IDs; guards 10035557/10035590 and tests 96405/96428 extended.
 
+## Unreleased — #526 (a playbook code that is too long)
+- `Orchestrator.Playbook.Run`, `.Enqueue`, `.Schedule` and `.Verify` refuse a `playbookCode` (or subject) longer than 20 characters with `RecordNotFound` and the full value sent. The code was cut to 20 characters before, so another playbook could run. `ignoreWarnings` does not change this. The target chapter of the help of the four types says so.
+- `Orchestrator.Playbook.Schedule` refuses a `recurringTemplateCode` longer than 20 characters in the same way.
+- The length is that of the value as sent, so spaces at the end count. A stored playbook step that calls `Orchestrator.Playbook.Run` with a code that is too long now fails instead of running the shortened code.
+- No new objects and no new texts. Tests `AC526_*` in 96447.
+
 ## Unreleased — #502 (test: event preview and locks on Job Queue Entry)
 - Codeunit 96414 `Enqueue Playbook Tests` reads its own job queue entries without waiting for locks that other sessions hold. Test code only: no change to the product, no new objects.
+## Unreleased — #508 (document names in order refusals)
+- The `RecordNotFound` message of `Purchase.Order.Pdf` and `Sales.OrderConfirmation.Pdf` names the document (`Purchase order`, `Sales order`; `Innkaupapöntun`, `Sölupöntun`) instead of the table. `code`, `parameter`, `received`, `expected` and `nextStep` are unchanged.
+- The same message of `Purchase.Order.Send`, `Sales.OrderConfirmation.Send` and `Sales.Quote.Send` has the document name in Icelandic in an `is-IS` call. No new objects.
 
 ## Unreleased — #512 (data guards run for every caller)
 - A user without any Orchestrator permission set can again use generic reads and writes, and `Help.WhoAmI.Get`, when this app is installed. The calls failed with "Sorry, the current permissions prevented the action".
