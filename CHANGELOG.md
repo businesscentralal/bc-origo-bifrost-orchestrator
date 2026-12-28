@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased — #535 (the confirmation is visible when the run card opens)
+- On **Playbook Execution Detail** (page 10035549) the **Confirmation** section comes directly after **General**, so the title, the text and the expiry time of a waiting run are visible when the card opens.
+- **Confirmation Answer** is shown only when the run has been answered. While a later confirmation waits, the earlier answer is shown below it.
+- No new objects and no new texts. Tests `AC535_*` in 96407.
+
 ## Unreleased — #528 (is-IS: one word for a playbook)
 
 - is-IS: a playbook is now always "keðja". The RecordNotFound and MissingParameter refusals of Orchestrator.Playbook.Run, .Enqueue, .Schedule, .Verify and Orchestrator.Workspace.Preview, the related help and contract texts, the two copy mapping parameter tooltips and the help heading on retiring a playbook no longer say "verkáætlun", "leikbók" or "verkflæði". No English text, error code, parameter or logic changed.
