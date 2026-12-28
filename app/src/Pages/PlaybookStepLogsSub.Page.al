@@ -84,6 +84,7 @@ page 10035552 "Playbook Step Logs Sub. ori"
 
                 trigger OnAction()
                 begin
+                    CheckContentAccess();
                     DownloadBlob(Rec.GetRequestSent(), StrSubstNo(FileNameTok, 'request', Rec."Step No.", Rec."Iteration No."));
                 end;
             }
@@ -96,6 +97,7 @@ page 10035552 "Playbook Step Logs Sub. ori"
 
                 trigger OnAction()
                 begin
+                    CheckContentAccess();
                     DownloadBlob(Rec.GetResponseReceived(), StrSubstNo(FileNameTok, 'response', Rec."Step No.", Rec."Iteration No."));
                 end;
             }
@@ -105,10 +107,11 @@ page 10035552 "Playbook Step Logs Sub. ori"
                 Caption = 'Download Workspace', Comment = 'is-IS=Sækja vinnusvæði';
                 ToolTip = 'Download the workspace JSON snapshot from this step.', Comment = 'is-IS=Sækja vinnusvæðis-JSON afrit frá þessu skrefi.';
                 Image = Export;
-                Enabled = Rec.Status = Rec.Status::Failed;
+                Enabled = SelectedStepFailed;
 
                 trigger OnAction()
                 begin
+                    CheckContentAccess();
                     DownloadBlob(Rec.GetWorkspaceSnapshot(), StrSubstNo(FileNameTok, 'workspace', Rec."Step No.", Rec."Iteration No."));
                 end;
             }
@@ -117,9 +120,18 @@ page 10035552 "Playbook Step Logs Sub. ori"
 
     var
         StatusStyle: Text;
+        SelectedStepFailed: Boolean;
         MessageTypeText: Text;
         FileNameTok: Label '%1-step%2-iter%3.json', Locked = true;
         NoContentErr: Label 'No content available for download.', Comment = 'is-IS=Ekkert efni til niðurhals.';
+
+    local procedure CheckContentAccess()
+    var
+        LogAccess: Codeunit "Playbook Log Access ori";
+    begin
+        if not LogAccess.CanRead(Rec."Instance ID") then
+            Error(LogAccess.RestrictedText());
+    end;
 
     local procedure DownloadBlob(Content: Text; FileName: Text)
     var
@@ -133,6 +145,11 @@ page 10035552 "Playbook Step Logs Sub. ori"
         OutStr.WriteText(Content);
         TempBlob.CreateInStream(InStr, TextEncoding::UTF8);
         DownloadFromStream(InStr, '', '', '*.json', FileName);
+    end;
+
+    trigger OnAfterGetCurrRecord()
+    begin
+        SelectedStepFailed := Rec.Status = Rec.Status::Failed;
     end;
 
     trigger OnAfterGetRecord()

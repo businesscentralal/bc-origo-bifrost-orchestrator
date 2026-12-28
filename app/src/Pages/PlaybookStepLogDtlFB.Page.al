@@ -16,8 +16,22 @@ page 10035555 "Playbook Step Log Dtl. FB ori"
     {
         area(Content)
         {
+            group(RestrictedGroup)
+            {
+                ShowCaption = false;
+                Visible = Restricted;
+
+                field(RestrictedText; RestrictedText)
+                {
+                    ApplicationArea = All;
+                    ShowCaption = false;
+                    ToolTip = 'Specifies why the stored content of the selected step is not shown.', Comment = 'is-IS=Tilgreinir hvers vegna vistað innihald valda skrefsins er ekki sýnt.';
+                    MultiLine = true;
+                }
+            }
             group(RequestGroup)
             {
+                Visible = not Restricted;
                 Caption = 'Request Sent', Comment = 'is-IS=Beiðni send';
 
                 field(RequestText; RequestText)
@@ -30,6 +44,7 @@ page 10035555 "Playbook Step Log Dtl. FB ori"
             }
             group(ResponseGroup)
             {
+                Visible = not Restricted;
                 Caption = 'Response Received', Comment = 'is-IS=Svar móttekið';
 
                 field(ResponseText; ResponseText)
@@ -42,6 +57,7 @@ page 10035555 "Playbook Step Log Dtl. FB ori"
             }
             group(WorkspaceGroup)
             {
+                Visible = not Restricted;
                 Caption = 'Workspace Snapshot', Comment = 'is-IS=Vinnusvæðisafrit';
 
                 field(WorkspaceText; WorkspaceText)
@@ -59,9 +75,21 @@ page 10035555 "Playbook Step Log Dtl. FB ori"
         RequestText: Text;
         ResponseText: Text;
         WorkspaceText: Text;
+        RestrictedText: Text;
+        Restricted: Boolean;
 
     trigger OnAfterGetRecord()
+    var
+        LogAccess: Codeunit "Playbook Log Access ori";
     begin
+        Restricted := not LogAccess.CanRead(Rec."Instance ID");
+        if Restricted then begin
+            RestrictedText := LogAccess.RestrictedText();
+            Clear(RequestText);
+            Clear(ResponseText);
+            Clear(WorkspaceText);
+            exit;
+        end;
         RequestText := Rec.GetRequestSent();
         ResponseText := Rec.GetResponseReceived();
         WorkspaceText := Rec.GetWorkspaceSnapshot();
