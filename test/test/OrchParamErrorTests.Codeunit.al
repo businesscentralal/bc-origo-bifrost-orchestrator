@@ -182,7 +182,7 @@ codeunit 96447 "Orch Param Error Tests"
         GlobalLanguage(PreviousLanguage);
         // [THEN] The texts are the Icelandic ones.
         Assert.AreEqual('Beiðni verður að innihalda "playbookCode" í gagnahleðslunni eða sem viðfang.', GetText(Entry, 'error'), 'is-IS error');
-        Assert.AreEqual('Sendu kóða verkáætlunarinnar í data.playbookCode eða sem viðfang.', GetText(Entry, 'nextStep'), 'is-IS nextStep');
+        Assert.AreEqual('Sendu kóða keðjunnar í data.playbookCode eða sem viðfang.', GetText(Entry, 'nextStep'), 'is-IS nextStep');
     end;
 
     /// <summary>Entry.Register asks for the primary ID in both languages, matching its lookup.</summary>
@@ -210,6 +210,83 @@ codeunit 96447 "Orch Param Error Tests"
         Entry := AssertSingleError(TempArgumentIcelandic, 'MissingParameter', 'jobQueueEntryId', '');
         GlobalLanguage(OriginalLanguage);
         Assert.AreEqual('Sendu auðkenni vinnsluraðarfærslunnar í data.jobQueueEntryId eða sem viðfang.', GetText(Entry, 'nextStep'), 'Icelandic primary ID instruction');
+    end;
+
+    /// <summary>Issue #528: the Run, Enqueue, Schedule and Verify refusals of an unknown code use "keðja" in is-IS; en-US is unchanged.</summary>
+    [Test]
+    procedure Scenario_UnknownPlaybook_HandlerPaths_BothLanguages()
+    var
+        PreviousLanguage: Integer;
+    begin
+        PreviousLanguage := GlobalLanguage();
+        GlobalLanguage(1039);
+        AssertUnknownPlaybookTexts('Engin keðja hefur kóðann M19-NOPE.', 'kóði keðju', 'Sendu kóða keðju sem er til.');
+        GlobalLanguage(1033);
+        AssertUnknownPlaybookTexts('No playbook has the code M19-NOPE.', 'the code of a playbook', 'Send the code of an existing playbook.');
+        GlobalLanguage(PreviousLanguage);
+    end;
+
+    /// <summary>Issue #528: Workspace.Preview refuses an unknown code with "keðja" in is-IS; en-US is unchanged.</summary>
+    [Test]
+    procedure Scenario_UnknownPlaybook_Preview_BothLanguages()
+    begin
+        AssertPreviewTexts(1039, 'Engin keðja hefur kóðann M19-NOPE.', 'Sendu kóða keðju sem er til, eða slepptu playbookCode.');
+        AssertPreviewTexts(1033, 'No playbook has the code M19-NOPE.', 'Send the code of an existing playbook, or leave playbookCode out.');
+    end;
+
+    local procedure AssertPreviewTexts(LanguageId: Integer; ErrorText: Text; NextStep: Text)
+    var
+        TempArgument: Record "Message Argument ori" temporary;
+        DispatchHelper: Codeunit "Orch Dispatch Helper ori";
+        PreviewMsg: Codeunit "Workspace Preview Msg ori";
+        Errors: JsonArray;
+        ContractText: Text;
+        PreviousLanguage: Integer;
+    begin
+        // Preview needs a licensed argument, so it is called through the dispatcher, which raises the refusal in a test.
+        CreateArgument(TempArgument, '{"playbookCode":"M19-NOPE"}');
+        asserterror DispatchHelper.ExecuteInLanguage("Message Type ori"::"Orchestrator.Workspace.Preview", TempArgument, LanguageId);
+        Assert.IsTrue(GetLastErrorText().Contains(ErrorText), GetLastErrorText());
+        PreviousLanguage := GlobalLanguage();
+        GlobalLanguage(LanguageId);
+        PreviewMsg.GetErrors(Errors);
+        Errors.WriteTo(ContractText);
+        GlobalLanguage(PreviousLanguage);
+        Assert.IsTrue(ContractText.Contains(NextStep), ContractText);
+    end;
+
+    local procedure AssertUnknownPlaybookTexts(ErrorText: Text; Expected: Text; NextStep: Text)
+    var
+        TempRun: Record "Message Argument ori" temporary;
+        TempEnqueue: Record "Message Argument ori" temporary;
+        TempSchedule: Record "Message Argument ori" temporary;
+        TempVerify: Record "Message Argument ori" temporary;
+        Handler: Codeunit "Playbook Msg Handler ori";
+        Verify: Codeunit "Playbook Verify ori";
+        RequestTok: Label '{"playbookCode":"M19-NOPE"}', Locked = true;
+    begin
+        CreateArgument(TempRun, RequestTok);
+        asserterror Handler.ExecuteRun(TempRun);
+        AssertNotFoundTexts(TempRun, ErrorText, Expected, NextStep);
+        CreateArgument(TempEnqueue, RequestTok);
+        asserterror Handler.ExecuteEnqueue(TempEnqueue);
+        AssertNotFoundTexts(TempEnqueue, ErrorText, Expected, NextStep);
+        CreateArgument(TempSchedule, RequestTok);
+        asserterror Handler.ExecuteSchedule(TempSchedule);
+        AssertNotFoundTexts(TempSchedule, ErrorText, Expected, NextStep);
+        CreateArgument(TempVerify, RequestTok);
+        asserterror Verify.ExecuteVerify(TempVerify);
+        AssertNotFoundTexts(TempVerify, ErrorText, Expected, NextStep);
+    end;
+
+    local procedure AssertNotFoundTexts(var TempArgument: Record "Message Argument ori" temporary; ErrorText: Text; Expected: Text; NextStep: Text)
+    var
+        Entry: JsonObject;
+    begin
+        Entry := AssertSingleError(TempArgument, 'RecordNotFound', 'playbookCode', 'M19-NOPE');
+        Assert.AreEqual(ErrorText, GetText(Entry, 'error'), 'error');
+        Assert.AreEqual(Expected, GetText(Entry, 'expected'), 'expected');
+        Assert.AreEqual(NextStep, GetText(Entry, 'nextStep'), 'nextStep');
     end;
 
     local procedure AssertSingleError(var TempArgument: Record "Message Argument ori" temporary; ExpectedCode: Text; ExpectedParameter: Text; ExpectedReceived: Text) Entry: JsonObject

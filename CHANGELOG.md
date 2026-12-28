@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased — #528 (is-IS: one word for a playbook)
+
+- is-IS: a playbook is now always "keðja". The RecordNotFound and MissingParameter refusals of Orchestrator.Playbook.Run, .Enqueue, .Schedule, .Verify and Orchestrator.Workspace.Preview, the related help and contract texts, the two copy mapping parameter tooltips and the help heading on retiring a playbook no longer say "verkáætlun", "leikbók" or "verkflæði". No English text, error code, parameter or logic changed.
+
 ## Unreleased — #502 (test: event preview and locks on Job Queue Entry)
 - Codeunit 96414 `Enqueue Playbook Tests` reads its own job queue entries without waiting for locks that other sessions hold. Test code only: no change to the product, no new objects.
 
