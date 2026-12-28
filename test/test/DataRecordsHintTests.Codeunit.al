@@ -725,11 +725,15 @@ codeunit 96428 "Data Records Hint Tests"
     local procedure StartWindow530(ShortWindow: Boolean)
     var
         Wizard: TestPage "Setup Mode Wizard ori";
+        ShortDuration: Duration;
     begin
         Wizard.OpenEdit();
         Wizard.Next.Invoke();
-        if ShortWindow then
-            Wizard.SetupModeDuration.SetValue('00:00:03');
+        if ShortWindow then begin
+            ShortDuration := 3000;
+            // TestPage must receive the duration text in the current server language.
+            Wizard.SetupModeDuration.SetValue(Format(ShortDuration));
+        end;
         Wizard.Finish.Invoke();
         Commit();
     end;
