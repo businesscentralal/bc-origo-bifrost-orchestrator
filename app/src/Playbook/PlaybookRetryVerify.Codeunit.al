@@ -143,7 +143,7 @@ codeunit 10035512 "Playbook Retry Verify ori"
         exit(false);
     end;
 
-    local procedure IsInPagedBlock(Step: Record "Playbook Step ori"): Boolean
+    internal procedure IsInPagedBlock(Step: Record "Playbook Step ori"): Boolean
     var
         PagedStep: Record "Playbook Step ori";
     begin
@@ -155,7 +155,7 @@ codeunit 10035512 "Playbook Retry Verify ori"
         exit(not PagedStep.IsEmpty());
     end;
 
-    local procedure IsInCommitGroup(Step: Record "Playbook Step ori"): Boolean
+    internal procedure IsInCommitGroup(Step: Record "Playbook Step ori"): Boolean
     var
         Previous: Record "Playbook Step ori";
     begin
