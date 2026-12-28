@@ -394,9 +394,9 @@ codeunit 96430 "Check Step Error Tests"
             ExpectedRun := 'Step 150 failed: ' + ExpectedStep;
         Assert.AreEqual(ExpectedRun, Instance."Error Text", 'Run keeps the same headline and problem/count tail');
         Assert.IsTrue(StrLen(ExpectedRun) <= 2048, 'Run fits its field');
-        // Run.error is supplied by #516; Run is verified after that dependency is merged.
-        if WaitFirst then
-            Assert.AreEqual(ExpectedRun, Response.GetText('error'), 'Run response');
+        Assert.AreEqual(ExpectedRun, Response.GetText('error'), 'Run or Resume response');
+        if not WaitFirst then
+            Assert.AreEqual(150, Response.GetInteger('failedStepNo'), 'Run names the failed step');
         Clear(Request);
         Request.Add('instanceId', Format(InstanceId, 0, 4));
         TempArgument.SetRequestJson(Request);
