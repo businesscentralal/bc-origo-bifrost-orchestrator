@@ -26,7 +26,8 @@ codeunit 10035611 "Report Layout Read Handler ori"
         ReportId: Integer;
     begin
         Request := Argument.GetRequestJson();
-        ReportId := GetReport(Request, ReportMeta);
+        if not GetReport(Argument, Request, ReportMeta, ReportId) then
+            exit;
         LayoutList.SetRange("Report ID", ReportId);
         if Request.Get('includeExtensionLayouts', Value) then
             if not Value.AsValue().AsBoolean() then
@@ -79,7 +80,8 @@ codeunit 10035611 "Report Layout Read Handler ori"
         Output: OutStream;
     begin
         Request := Argument.GetRequestJson();
-        ReportId := GetReport(Request, ReportMeta);
+        if not GetReport(Argument, Request, ReportMeta, ReportId) then
+            exit;
         if not Request.Get('name', Value) then begin
             Argument.RespondWithError("Bifrost Error Code ori"::MissingParameter, MissingNameErr, 'name', '', NameExpectedLbl, NameNextStepLbl);
             exit;
@@ -134,16 +136,49 @@ codeunit 10035611 "Report Layout Read Handler ori"
         LayoutList := FirstMatch;
     end;
 
-    local procedure GetReport(Request: JsonObject; var ReportMeta: Record "Report Metadata") ReportId: Integer
+    /// <summary>
+    /// Reads the required reportId of the three ReportLayout types (#503). A number sent as text is accepted.
+    /// Missing, null or empty text is MissingParameter; anything that is not a whole number is InvalidParameterFormat.
+    /// </summary>
+    /// <param name="Argument">Takes the coded refusal.</param>
+    /// <param name="Request">The request data.</param>
+    /// <param name="ReportId">The report object ID.</param>
+    /// <returns>False when the call is refused; the answer is then set.</returns>
+    procedure ReadReportId(var Argument: Record "Message Argument ori"; Request: JsonObject; var ReportId: Integer): Boolean
     var
         Value: JsonToken;
+        Text: Text;
+        Missing: Boolean;
     begin
-        if not Request.Get('reportId', Value) then
-            Error(MissingReportIdErr);
-        ReportId := Value.AsValue().AsInteger();
+        Missing := not Request.Get('reportId', Value);
+        if not Missing then
+            if Value.IsValue() then
+                if Value.AsValue().IsNull() then
+                    Missing := true
+                else begin
+                    Text := Value.AsValue().AsText();
+                    Missing := Text = '';
+                end;
+        if Missing then begin
+            Argument.RespondWithError("Bifrost Error Code ori"::MissingParameter, MissingReportIdErr, 'reportId', '', ReportIdExpectedLbl, ReportIdNextStepLbl);
+            exit(false);
+        end;
+        if not Evaluate(ReportId, Text, 9) then begin
+            Value.WriteTo(Text);
+            Argument.RespondWithError("Bifrost Error Code ori"::InvalidParameterFormat, ReportIdNotNumberErr, 'reportId', Text, ReportIdExpectedLbl, ReportIdNextStepLbl);
+            exit(false);
+        end;
+        exit(true);
+    end;
+
+    local procedure GetReport(var Argument: Record "Message Argument ori"; Request: JsonObject; var ReportMeta: Record "Report Metadata"; var ReportId: Integer): Boolean
+    begin
+        if not ReadReportId(Argument, Request, ReportId) then
+            exit(false);
         ReportMeta.SetLoadFields("DefaultLayoutName", "App ID");
         if not ReportMeta.Get(ReportId) then
             Error(ReportNotFoundErr, ReportId);
+        exit(true);
     end;
 
     local procedure IsDefaultLayout(LayoutList: Record "Report Layout List"; ReportMeta: Record "Report Metadata"): Boolean
@@ -190,6 +225,9 @@ codeunit 10035611 "Report Layout Read Handler ori"
 
     var
         MissingReportIdErr: Label 'Request must include "reportId".', Comment = 'is-IS=Beiðni verður að innihalda "reportId".';
+        ReportIdNotNumberErr: Label '"reportId" must be a whole number.', Comment = 'is-IS="reportId" verður að vera heiltala.';
+        ReportIdExpectedLbl: Label 'A report object ID.', Comment = 'is-IS=Auðkenni skýrsluhlutar.';
+        ReportIdNextStepLbl: Label 'Send the number of the report in data.reportId. Orchestrator.Report.List finds it.', Comment = 'is-IS=Sendu númer skýrslunnar í data.reportId. Orchestrator.Report.List finnur það.';
         NameExpectedLbl: Label 'A report layout name.', Comment = 'is-IS=Heiti skýrsluútlits.';
         NameNextStepLbl: Label 'Send name from Orchestrator.ReportLayout.List.', Comment = 'is-IS=Sendu name úr Orchestrator.ReportLayout.List.';
         MissingNameErr: Label 'Request must include "name".', Comment = 'is-IS=Beiðni verður að innihalda "name".';
