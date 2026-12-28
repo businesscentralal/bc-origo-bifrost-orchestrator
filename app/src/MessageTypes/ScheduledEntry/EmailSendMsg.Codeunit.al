@@ -149,7 +149,7 @@ codeunit 10035582 "Email Send Msg ori" implements "Msg Interface ori", "Msg Disc
 
     procedure GetNotes(var Notes: Text): Boolean
     begin
-        Notes := 'A draft can be sent by the user who created it, by a user who is assigned the permission set BIFROST EmailSnd ori (directly or through a security group) and by SUPER. Everyone else is refused with PermissionDenied and the draft stays unchanged. Knowing the SystemId is not enough.';
+        Notes := 'A draft can be sent by the user who created it, by a user who is assigned the dedicated permission set for sending other users'' drafts (directly or through a security group) and by SUPER. The errors chapter names the permission set. Everyone else is refused with PermissionDenied and the draft stays unchanged. Knowing the SystemId is not enough.';
         exit(true);
     end;
 

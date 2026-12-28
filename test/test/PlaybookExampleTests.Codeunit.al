@@ -26,6 +26,7 @@ codeunit 96436 "Playbook Example Tests"
     var
         TempDefaultEmailAccount: Record "Email Account" temporary;
         TempMockEmailAccount: Record "Email Account" temporary;
+        TempMockConnectorSetup: Record "Test Email Connector Setup" temporary;
         Assert: Codeunit "Library Assert";
         Examples: Codeunit "Playbook Example Library ori";
         Lib: Codeunit "Playbook Test Library ori";
@@ -53,6 +54,7 @@ codeunit 96436 "Playbook Example Tests"
         NotCreatorTxt: Label 'Only the user who created the draft, or a user with the permission set BIFROST EmailSnd ori, can send it.', Locked = true;
         NotCreatorIsTxt: Label 'Aðeins notandinn sem stofnaði drögin, eða notandi með heimildasamstæðuna BIFROST EmailSnd ori, getur sent þau.', Locked = true;
         HadDefaultEmailAccount: Boolean;
+        HadMockConnectorSetup: Boolean;
         HadOwnedChatSetup: Boolean;
         OriginalChatId: Text[50];
         UnsafeStartTxt: Label 'Step 40 (Data.Records.Set) writes for every item of an array that an earlier forEach Check step 30 decides on', Locked = true;
@@ -1034,14 +1036,27 @@ codeunit 96436 "Playbook Example Tests"
         Assert.AreEqual('1', GetResult(Result, 'sent'), 'Sent Email of the message');
     end;
 
-    // A draft can only be saved for an existing account. The Microsoft mock connector sends nothing.
+    // The Microsoft connector requires a setup row even though it makes no external call.
+    // The platform dispatcher archives a successful mock send in Sent Email.
     local procedure AddMockEmailAccount()
     var
         TestEmailAccount: Record "Test Email Account";
+        TestEmailConnectorSetup: Record "Test Email Connector Setup";
         EmailScenario: Codeunit "Email Scenario";
     begin
         Clear(TempDefaultEmailAccount);
         Clear(TempMockEmailAccount);
+        Clear(TempMockConnectorSetup);
+        HadMockConnectorSetup := TestEmailConnectorSetup.FindFirst();
+        if HadMockConnectorSetup then
+            TempMockConnectorSetup := TestEmailConnectorSetup
+        else begin
+            TestEmailConnectorSetup.Id := CreateGuid();
+            TestEmailConnectorSetup.Insert(false);
+            TempMockConnectorSetup := TestEmailConnectorSetup;
+        end;
+        TestEmailConnectorSetup."Fail On Send" := false;
+        TestEmailConnectorSetup.Modify(false);
         HadDefaultEmailAccount := EmailScenario.IsThereEmailAccountSetForScenario(Enum::"Email Scenario"::Default);
         if HadDefaultEmailAccount then
             EmailScenario.GetEmailAccount(Enum::"Email Scenario"::Default, TempDefaultEmailAccount);
@@ -1060,6 +1075,7 @@ codeunit 96436 "Playbook Example Tests"
     local procedure RemoveMockEmailAccount()
     var
         TestEmailAccount: Record "Test Email Account";
+        TestEmailConnectorSetup: Record "Test Email Connector Setup";
         EmailScenario: Codeunit "Email Scenario";
     begin
         if HadDefaultEmailAccount then
@@ -1068,6 +1084,13 @@ codeunit 96436 "Playbook Example Tests"
             EmailScenario.UnassignScenario(Enum::"Email Scenario"::Default);
         TestEmailAccount.Get(TempMockEmailAccount."Account Id");
         TestEmailAccount.Delete(false);
+        TestEmailConnectorSetup.Get(TempMockConnectorSetup.Id);
+        if HadMockConnectorSetup then begin
+            TestEmailConnectorSetup."Fail On Send" := TempMockConnectorSetup."Fail On Send";
+            TestEmailConnectorSetup."Email Message ID" := TempMockConnectorSetup."Email Message ID";
+            TestEmailConnectorSetup.Modify(false);
+        end else
+            TestEmailConnectorSetup.Delete(false);
     end;
 
     local procedure PreviewValue(Path: Text): Text
