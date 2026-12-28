@@ -340,6 +340,7 @@ codeunit 96430 "Check Step Error Tests"
             Answer.Add('validationResult', 'NotReady');
             Lib.AddSuccessCondition('X534', 150, 'validationResult', 'Ready');
         end else begin
+            Lib.AddStatusSuccessCondition('X534', 150);
             Answer.Add('status', 'Error');
             Answer.Add('code', 'InvalidLine');
             Answer.Add('error', 'Nothing created');
@@ -378,7 +379,7 @@ codeunit 96430 "Check Step Error Tests"
             Response := TempArgument.GetResponseJson();
             Instance.Get(InstanceId);
         end;
-        Assert.AreEqual(Instance.Status::Failed, Instance.Status, 'Run failed');
+        Assert.AreEqual(Instance.Status::Failed, Instance.Status, 'Run failed: ' + Format(Response));
         StepLog.SetRange("Instance ID", InstanceId);
         StepLog.SetRange("Step No.", 150);
         StepLog.FindFirst();
