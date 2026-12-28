@@ -1985,9 +1985,9 @@ codeunit 10035576 "Help ori"
         O.AppendLine('| Table | Direction | Use instead |');
         O.AppendLine('|---|---|---|');
         O.AppendLine('| `Job Queue Entry` | write restricted | Use `Orchestrator.Entry.Register` / `Orchestrator.Entry.Schedule` / `Orchestrator.JobQueueEntry.Restart`; pause via `Scheduled Entry ori.Blocked`, never generic queue writes or deletes |');
-        O.AppendLine('| `Scheduled Entry ori` | generic write allowed; `ID` and `Blocked` remain under the change log write guard; ask an administrator to change them on the Scheduled Entry Card in Business Central | Pause/resume by validating `Blocked`; `Job Queue User ID` and `Notification Recipient` remain restricted even with `force` |');
+        O.AppendLine('| `Scheduled Entry ori` | generic write allowed; `ID` and `Blocked` remain under the change log write guard; ask an administrator to change them on the Scheduled Entry Card in Business Central | Pause/resume by validating `Blocked`; `Notification Recipient` opens for an approved source in setup mode; `Job Queue User ID` stays restricted even with `force` |');
         O.AppendLine('| `Scheduled Task` | write | `Orchestrator.Status.Restart` (no generic write) |');
-        O.AppendLine('| `Report Request Preset ori` | read / write | `Orchestrator.Report.Get` / `Orchestrator.Report.Run` / `Orchestrator.Report.SaveAs` |');
+        O.AppendLine('| `Report Request Preset ori` | reads always restricted; writes open for an approved source in setup mode | `Orchestrator.Report.Get` / `Orchestrator.Report.Run` / `Orchestrator.Report.SaveAs` |');
         O.AppendLine('');
         O.AppendLine('IMPORTANT: Playbook steps use **message type parameter names** (e.g. `tableName`, `fieldNumbers`),');
         O.AppendLine('NOT the MCP tool shorthand names (e.g. `table`, `fields`). The playbook engine dispatches');
@@ -2016,7 +2016,7 @@ codeunit 10035576 "Help ori"
         O.AppendLine('| Related Record System Id | RelatedRecordSystemId | Guid | Related record identity |');
         O.AppendLine('| Description | Description | Text[1024] | Entry description |');
         O.AppendLine('| Notification Type | NotificationType | Enum Notif. Type ori | None, EMail, Telegram |');
-        O.AppendLine('| Notification Recipient | NotificationRecipient | Text[2048] | Field 110: not writable through Data.Records.Set, even with force. Use Orchestrator.Playbook.Schedule or the Scheduled Entry card |');
+        O.AppendLine('| Notification Recipient | NotificationRecipient | Text[2048] | Field 110: writable through Data.Records.Set for an approved source in setup mode. Otherwise use Orchestrator.Playbook.Schedule or the Scheduled Entry card, even with force |');
         O.AppendLine('| Job Queue User ID | JobQueueUserID | Code[50] | Field 140: not writable through Data.Records.Set, even with force. Use the Scheduled Entry card |');
         O.AppendLine('| Emit Telemetry | EmitTelemetry | Boolean | Emit job telemetry |');
         O.AppendLine('| Recurring Template Code | RecurringTemplateCode | Code[20] | Reusable recurrence settings |');
