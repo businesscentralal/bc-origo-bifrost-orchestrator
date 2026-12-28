@@ -765,4 +765,16 @@ codeunit 96471 "Sales Quote Pdf Tests ori"
         if Evaluate(StagingId, ResponseValue(TempArgument, 'stagingId')) then
             BlobStaging.Take(StagingId, TempBlob);
     end;
+
+    [Test]
+    procedure M19_SalesQuotePdf_Refused()
+    var
+        SalesHeader: Record "Sales Header";
+        Refusal: Codeunit "Orch Dispatch Helper ori";
+    begin
+        // Issue #529: a caller without the right is refused; the same caller with only that right gets past it.
+        CreateQuote(SalesHeader);
+        Refusal.AssertRefused("Message Type ori"::"Sales.Quote.Pdf", '{"quoteNo":"' + SalesHeader."No." + '"}', Database::"Sales Header", true, 'Orch T Sales ori', '{"quoteNo":"ORCH529-NONE"}');
+        SalesHeader.Delete(true);
+    end;
 }

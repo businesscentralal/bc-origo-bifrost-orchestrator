@@ -1,5 +1,6 @@
 namespace Origo.Bifrost.Orchestrator.Test;
 
+using System.Environment.Configuration;
 using Origo.Bifrost;
 using Origo.Bifrost.Orchestrator;
 
@@ -279,5 +280,67 @@ codeunit 96422 "Misc Msg Smoke Tests"
         if GlobalLanguage() = 1039 then
             exit(IcelandicText);
         exit(EnglishText);
+    end;
+
+    [Test]
+    procedure M19_TelegramMessage_Refused()
+    var
+        AppSetting: Record "NAV App Setting";
+        Saved: Record "NAV App Setting";
+        UserSetup: Record "User Setup ori";
+        Refusal: Codeunit "Orch Dispatch Helper ori";
+        Secrets: Codeunit "Secrets ori";
+        ModuleInfo529: ModuleInfo;
+        HadSetting: Boolean;
+        HadSetup: Boolean;
+        TokenText: Text;
+        Token: SecretText;
+    begin
+        // Issue #529: a caller without the right is refused; the same caller with only that right gets past it.
+        // A dummy token and an empty chat ID: nothing can be sent.
+        NavApp.GetModuleInfo('7da3f512-5c19-47cd-bbe4-4c2bc713f1db', ModuleInfo529);
+        HadSetting := AppSetting.Get(ModuleInfo529.Id());
+        Saved := AppSetting;
+        AppSetting."App ID" := ModuleInfo529.Id();
+        AppSetting."Allow HttpClient Requests" := true;
+        if HadSetting then
+            AppSetting.Modify()
+        else
+            AppSetting.Insert();
+        TokenText := 'orch529-dummy';
+        Token := TokenText;
+        Secrets.RegisterAll();
+        Secrets.SetSecret(Secrets.TelegramBotTokenCode(), Token);
+        HadSetup := UserSetup.Get(UserSecurityId());
+        if not HadSetup then begin
+            UserSetup.Init();
+            UserSetup."User Security ID" := UserSecurityId();
+            UserSetup.Insert();
+        end;
+        Refusal.AssertRefused("Message Type ori"::"Orchestrator.Telegram.Message", '{"message":"Orch 529"}', Database::"User Setup ori", false, 'Orch T UserSet ori', '{"message":"Orch 529"}');
+        Secrets.ClearTelegramBotToken();
+        if not HadSetup then
+            UserSetup.Delete();
+        if HadSetting then
+            Saved.Modify()
+        else
+            AppSetting.Delete();
+    end;
+
+    [Test]
+    procedure M19_WorkspacePreview_Refused()
+    var
+        Playbook: Record "Playbook ori";
+        Refusal: Codeunit "Orch Dispatch Helper ori";
+    begin
+        // Issue #529: a caller without the right is refused; the same caller with only that right gets past it.
+        if not Playbook.Get('ORCH529') then begin
+            Playbook.Init();
+            Playbook.Code := 'ORCH529';
+            Playbook.Insert(true);
+        end;
+        Refusal.AssertRefused("Message Type ori"::"Orchestrator.Workspace.Preview", '{"playbookCode":"ORCH529"}', Database::"Playbook ori", false, 'Orch T Playbook ori', '{"playbookCode":"ORCH529-NONE"}');
+        Playbook.Get('ORCH529');
+        Playbook.Delete(true);
     end;
 }

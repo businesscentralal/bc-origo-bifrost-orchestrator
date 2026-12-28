@@ -443,4 +443,13 @@ codeunit 96409 "Report Layout Read Tests ori"
         DispatchHelper.Execute(MessageType, TempArgument);
         exit(TempArgument.GetResponseJson());
     end;
+
+    [Test]
+    procedure M19_ReportLayoutSet_Refused()
+    var
+        Refusal: Codeunit "Orch Dispatch Helper ori";
+    begin
+        // Issue #529: a caller without the right is refused; the same caller with only that right gets past it.
+        Refusal.AssertRefused("Message Type ori"::"Orchestrator.ReportLayout.Set", '{"reportId":101,"name":"ORCH529","layoutFormat":"Excel","layoutBase64":"UEsDBA=="}', Database::"Tenant Report Layout", false, 'Orch T Layout ori', '{"reportId":101,"name":"ORCH529","layoutFormat":"Excel"}');
+    end;
 }

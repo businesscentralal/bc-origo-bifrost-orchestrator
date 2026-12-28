@@ -318,4 +318,67 @@ codeunit 96427 "SE Run Msg Tests"
             exit(IcelandicText);
         exit(EnglishText);
     end;
+
+    [Test]
+    procedure M19_EntryRun_Refused()
+    var
+        Entry: Record "Scheduled Entry ori";
+        Refusal: Codeunit "Orch Dispatch Helper ori";
+    begin
+        // Issue #529: a caller without the right is refused; the same caller with only that right gets past it.
+        CreateCodeunitEntry(Entry, Codeunit::"Orch Dispatch Helper ori");
+        Refusal.AssertRefused("Message Type ori"::"Orchestrator.Entry.Run", '{"id":"' + Format(Entry.SystemId) + '"}', Database::"Scheduled Entry ori", false, 'Orch T Sched ori', '{"id":"{11111111-2222-3333-4444-555555555555}"}');
+        if not Entry.GetBySystemId(Entry.SystemId) then
+            Error('The entry is gone');
+        Entry.Delete(false);
+    end;
+
+    [Test]
+    procedure M19_EntryRestart_Refused()
+    var
+        Entry: Record "Scheduled Entry ori";
+        Refusal: Codeunit "Orch Dispatch Helper ori";
+    begin
+        // Issue #529: a caller without the right is refused; the same caller with only that right gets past it.
+        CreateCodeunitEntry(Entry, Codeunit::"Orch Dispatch Helper ori");
+        Refusal.AssertRefused("Message Type ori"::"Orchestrator.Entry.Restart", '{"id":"' + Format(Entry.SystemId) + '"}', Database::"Scheduled Entry ori", false, 'Orch T Sched ori', '{"id":"{11111111-2222-3333-4444-555555555555}"}');
+        if not Entry.GetBySystemId(Entry.SystemId) then
+            Error('The entry is gone');
+        Entry.Delete(false);
+    end;
+
+    [Test]
+    procedure M19_EntrySchedule_Refused()
+    var
+        Entry: Record "Scheduled Entry ori";
+        Refusal: Codeunit "Orch Dispatch Helper ori";
+    begin
+        // Issue #529: a caller without the right is refused; the same caller with only that right gets past it.
+        CreateCodeunitEntry(Entry, Codeunit::"Orch Dispatch Helper ori");
+        Refusal.AssertRefused("Message Type ori"::"Orchestrator.Entry.Schedule", '{"id":"' + Format(Entry.SystemId) + '"}', Database::"Scheduled Entry ori", false, 'Orch T Sched ori', '{"id":"{11111111-2222-3333-4444-555555555555}"}');
+        if not Entry.GetBySystemId(Entry.SystemId) then
+            Error('The entry is gone');
+        Entry.Delete(false);
+    end;
+
+    [Test]
+    procedure M19_EntryRegister_Refused()
+    var
+        JobQueueEntry: Record "Job Queue Entry";
+        Refusal: Codeunit "Orch Dispatch Helper ori";
+        LibraryOrchestrator: Codeunit "Library Orchestrator";
+    begin
+        // Issue #529: a caller without the right is refused; the same caller with only that right gets past it.
+        BindSubscription(LibraryOrchestrator);
+        JobQueueEntry.Init();
+        JobQueueEntry.ID := CreateGuid();
+        JobQueueEntry.Status := JobQueueEntry.Status::"On Hold";
+        JobQueueEntry."Object Type to Run" := JobQueueEntry."Object Type to Run"::Codeunit;
+        JobQueueEntry."Object ID to Run" := Codeunit::"Orch Dispatch Helper ori";
+        JobQueueEntry.Insert(true);
+        UnbindSubscription(LibraryOrchestrator);
+        Refusal.AssertRefused("Message Type ori"::"Orchestrator.Entry.Register", '{"jobQueueEntryId":"' + Format(JobQueueEntry.ID) + '"}', Database::"Job Queue Entry", false, 'Orch T JQ ori', '{"jobQueueEntryId":"{11111111-2222-3333-4444-555555555555}"}');
+        JobQueueEntry.Get(JobQueueEntry.ID);
+        JobQueueEntry.Delete(false);
+    end;
 }

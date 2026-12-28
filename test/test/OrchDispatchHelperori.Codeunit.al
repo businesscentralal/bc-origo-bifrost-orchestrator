@@ -1,5 +1,7 @@
 namespace Origo.Bifrost.Orchestrator.Test;
 
+using System.TestLibraries.Security.AccessControl;
+using System.TestLibraries.Utilities;
 using Origo.Bifrost;
 using System.Text;
 using System.Utilities;
@@ -10,6 +12,9 @@ using System.Utilities;
 /// </summary>
 codeunit 96457 "Orch Dispatch Helper ori"
 {
+    // Issue #529: lowering permissions is only allowed in a test codeunit (AA0087).
+    Subtype = Test;
+
     /// <summary>Dispatches the request held in the argument and writes the response back into it.</summary>
     /// <param name="MessageType">The registered message type to run.</param>
     /// <param name="TempArgument">Temporary argument carrying the request JSON; receives the response and content type.</param>
@@ -123,8 +128,116 @@ codeunit 96457 "Orch Dispatch Helper ori"
             end;
     end;
 
+    /// <summary>
+    /// Issue #529: dispatches as a caller with LOGIN, the API rights and execute rights only, in 1033 and 1039, and asserts
+    /// that the answer is an error that names the table. Then adds only the control set and asserts the call gets past it.
+    /// </summary>
+    /// <param name="MessageType">The message type to refuse.</param>
+    /// <param name="DeniedRequest">Request JSON of the refused caller.</param>
+    /// <param name="TableNo">The table whose right the caller lacks.</param>
+    /// <param name="Coded">True when the type answers with the code PermissionDenied.</param>
+    /// <param name="ControlSet">Permission set that grants only the denied right.</param>
+    /// <param name="ControlRequest">Request JSON of the control call.</param>
+    procedure AssertRefused(MessageType: Enum "Message Type ori"; DeniedRequest: Text; TableNo: Integer; Coded: Boolean; ControlSet: Code[20]; ControlRequest: Text)
+    var
+        Assert: Codeunit "Library Assert";
+        Response: Text;
+        LanguageId: Integer;
+    begin
+        foreach LanguageId in LanguageIds() do begin
+            Response := DispatchLowered(MessageType, DeniedRequest, '', LanguageId);
+            Assert.IsTrue(Response.Contains('"status":"Error"'), StrSubstNo(NotRefusedLbl, LanguageId, Response));
+            Assert.IsTrue(NamesTable(Response, TableNo, LanguageId), StrSubstNo(NotRefusedLbl, LanguageId, Response));
+            if Coded then
+                Assert.IsTrue(Response.Contains('"PermissionDenied"'), StrSubstNo(NotRefusedLbl, LanguageId, Response));
+        end;
+        Response := DispatchLowered(MessageType, ControlRequest, ControlSet, 1033);
+        Assert.IsFalse(Response.Contains('"PermissionDenied"') or NamesTable(Response, TableNo, 1033), StrSubstNo(ControlRefusedLbl, Response));
+    end;
+
+    /// <summary>Issue #529: dispatches once as the lowered caller, repeating the call when a confirmation is asked for.</summary>
+    /// <param name="MessageType">The message type to run.</param>
+    /// <param name="RequestText">Request JSON.</param>
+    /// <param name="ExtraSet">One more permission set, or empty.</param>
+    /// <param name="LanguageId">Windows language id of the message.</param>
+    /// <returns>The response text.</returns>
+    procedure DispatchLowered(MessageType: Enum "Message Type ori"; RequestText: Text; ExtraSet: Code[20]; LanguageId: Integer) Response: Text
+    var
+        TempArgument: Record "Message Argument ori" temporary;
+        LowerPermissions: Codeunit "Library - Lower Permissions";
+        RequestJson: JsonObject;
+        ExpectedCount: Integer;
+    begin
+        RequestJson.ReadFrom(RequestText);
+        TempArgument.Init();
+        TempArgument.Insert();
+        Commit();
+        LowerPermissions.StartLoggingNAVPermissions();
+        // LOGIN gives an indirect right to Email Outbox, Tenant Report Layout and, with BIFROST API ori, Bifrost User
+        // Setup. Those three types take a base set that excludes them.
+        if MessageType in ["Message Type ori"::"Orchestrator.Telegram.Message", "Message Type ori"::"Orchestrator.Email.Send",
+                           "Message Type ori"::"Orchestrator.ReportLayout.Set"]
+        then
+            LowerPermissions.SetExactPermissionSet('Orch Api Less ori')
+        else begin
+            LowerPermissions.SetExactPermissionSet('LOGIN');
+            LowerPermissions.AddPermissionSet('BIFROST API ori');
+        end;
+        LowerPermissions.AddPermissionSet('Orch Exec Only ori');
+        if ExtraSet <> '' then
+            LowerPermissions.AddPermissionSet(ExtraSet);
+        // A missing platform right is raised, not answered, and a rendered file is binary.
+        asserterror
+        begin
+            Dispatch(MessageType, RequestJson, TempArgument, LanguageId);
+            if IsTextContent(TempArgument."Content Type") then
+                if GetExpectedCountFromConfirmation(TempArgument, ExpectedCount) then begin
+                    RequestJson.Add('expectedCount', ExpectedCount);
+                    Dispatch(MessageType, RequestJson, TempArgument, LanguageId);
+                end;
+            if IsTextContent(TempArgument."Content Type") then
+                Response := TempArgument.GetResponseText()
+            else
+                Response := TempArgument."Content Type";
+            Error(ReturnedTok);
+        end;
+        if GetLastErrorText() <> ReturnedTok then
+            Response := '"status":"Error" ' + GetLastErrorText();
+        LowerPermissions.StopLoggingNAVPermissions();
+    end;
+
+    local procedure LanguageIds() Ids: List of [Integer]
+    begin
+        Ids.Add(1033);
+        Ids.Add(1039);
+    end;
+
+    local procedure TableCaption(TableNo: Integer; LanguageId: Integer) Caption: Text
+    var
+        RecRef: RecordRef;
+        SavedLanguage: Integer;
+    begin
+        SavedLanguage := GlobalLanguage();
+        GlobalLanguage(LanguageId);
+        RecRef.Open(TableNo);
+        Caption := RecRef.Caption();
+        GlobalLanguage(SavedLanguage);
+    end;
+
+    local procedure NamesTable(Response: Text; TableNo: Integer; LanguageId: Integer): Boolean
+    begin
+        // The platform refusal reads "(TableData <no> <name> <right>: <app>)"; the coded ones name the table number.
+        exit(Response.Contains('TableData ' + Format(TableNo, 0, 9) + ' ') or
+             (Response.Contains('"PermissionDenied"') and (Response.Contains(Format(TableNo, 0, 9)) or Response.Contains(TableCaption(TableNo, LanguageId)))));
+    end;
+
     local procedure IsTextContent(ContentType: Text): Boolean
     begin
         exit((ContentType = '') or ContentType.StartsWith('text/') or (ContentType in ['application/json', 'application/xml']));
     end;
+
+    var
+        ReturnedTok: Label 'ORCH529-RETURNED', Locked = true;
+        NotRefusedLbl: Label 'Expected a refusal in language %1: %2', Locked = true;
+        ControlRefusedLbl: Label 'The control call is still refused: %1', Locked = true;
 }

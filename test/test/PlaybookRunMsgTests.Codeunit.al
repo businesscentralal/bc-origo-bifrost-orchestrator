@@ -391,4 +391,21 @@ codeunit 96421 "Playbook Run Msg Tests"
         if Playbook.Get(PlaybookCode) then
             Playbook.Delete(true);
     end;
+
+    [Test]
+    procedure M19_PlaybookRun_Refused()
+    var
+        Playbook: Record "Playbook ori";
+        Refusal: Codeunit "Orch Dispatch Helper ori";
+    begin
+        // Issue #529: a caller without the right is refused; the same caller with only that right gets past it.
+        if not Playbook.Get('ORCH529') then begin
+            Playbook.Init();
+            Playbook.Code := 'ORCH529';
+            Playbook.Insert(true);
+        end;
+        Refusal.AssertRefused("Message Type ori"::"Orchestrator.Playbook.Run", '{"playbookCode":"ORCH529"}', Database::"Playbook ori", false, 'Orch T Playbook ori', '{"playbookCode":"ORCH529-NONE"}');
+        Playbook.Get('ORCH529');
+        Playbook.Delete(true);
+    end;
 }

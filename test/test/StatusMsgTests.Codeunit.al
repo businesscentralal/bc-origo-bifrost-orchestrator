@@ -1162,4 +1162,22 @@ codeunit 96419 "Status Msg Tests"
         Obj.Get(KeyName, Token);
         exit(Token.AsValue().AsInteger());
     end;
+
+    [Test]
+    procedure M19_StatusRestart_Refused()
+    var
+        Refusal: Codeunit "Orch Dispatch Helper ori";
+    begin
+        // Issue #529: a caller without the right is refused; the same caller with only that right gets past it.
+        Refusal.AssertRefused("Message Type ori"::"Orchestrator.Status.Restart", '{}', Database::"Scheduler Setup ori", false, 'Orch T SchSetup ori', '{}');
+    end;
+
+    [Test]
+    procedure M19_StatusRestartIfNeeded_Refused()
+    var
+        Refusal: Codeunit "Orch Dispatch Helper ori";
+    begin
+        // Issue #529: a caller without the right is refused; the same caller with only that right gets past it.
+        Refusal.AssertRefused("Message Type ori"::"Orchestrator.Status.RestartIfNeeded", '{}', Database::"Scheduler Setup ori", false, 'Orch T SchSetup ori', '{}');
+    end;
 }
