@@ -82,7 +82,7 @@ codeunit 10035593 "Report List Msg ori" implements "Msg Interface ori", "Msg Dis
     var
         Parts: Codeunit "Orch B2 Contract Parts ori";
     begin
-        Parts.AddRuntimeError(Errors, 'processingOnly is not a boolean.', 'Send true, false, or omit processingOnly.');
+        Parts.AddContractError(Errors, "Bifrost Error Code ori"::InvalidParameterFormat, '"processingOnly" must be true or false.', 'data.processingOnly cannot be read as true or false.', 'Send true, false, or leave processingOnly out.');
         Parts.AddContractError(Errors, "Bifrost Error Code ori"::InvalidParameterFormat, '"search" must be text.', 'data.search is an object or array.', 'Send search as text, or leave it out to list every report.');
         exit(true);
     end;
