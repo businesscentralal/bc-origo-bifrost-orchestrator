@@ -97,6 +97,7 @@ codeunit 10035487 "Copy Run Get Msg ori" implements "Msg Interface ori", "Msg Di
         Parts.AddResponseField(Children, 'checkpoint', 'boolean', 'Whether a checkpoint exists to resume from.');
         Parts.AddResponseField(Children, 'issues', 'array', IssuesDescriptionLbl);
         Parts.AddResponseField(Children, 'jobQueueEntryId', 'string', 'Job Queue Entry that ran the copy; absent for a foreground run.');
+        Parts.AddResponseField(Children, 'nextStep', 'string', 'Only for RecordLocked, when a lock ended the run or the job: resume with the run ID, or send the copy again.');
         Parts.AddResponseField(Fields, 'runs', 'array', 'The runs.', Children);
         Parts.AddResponseField(Fields, 'runStatus', 'string', 'With jobQueueEntryId or waitSeconds: Queued, Running, Completed, Stopped or Failed of the one run.');
         Parts.AddResponseField(Fields, 'terminal', 'boolean', 'With jobQueueEntryId or waitSeconds: true when runStatus is Completed, Failed or Stopped.');

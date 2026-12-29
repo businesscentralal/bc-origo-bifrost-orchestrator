@@ -101,6 +101,7 @@ codeunit 10035486 "Copy Enqueue Msg ori" implements "Msg Interface ori", "Msg Di
         Parts.AddContractError(Errors, "Bifrost Error Code ori"::PreconditionFailed, PreconditionFailedLbl, PreconditionFailedCauseLbl, PreconditionFailedFixLbl);
         Parts.AddContractError(Errors, "Bifrost Error Code ori"::InvalidParameter, AtomicErrorLbl, AtomicCauseLbl, AtomicFixLbl);
         Parts.AddContractError(Errors, "Bifrost Error Code ori"::PreconditionFailed, AtomicLimitErrorLbl, AtomicLimitCauseLbl, AtomicLimitFixLbl);
+        Parts.AddContractError(Errors, "Bifrost Error Code ori"::Retryable, 'RecordLocked: another session holds a lock on the same records. Nothing was written.', 'A deadlock or a lock timeout stopped the start checks, for example while another session saves a mapping or runs a copy. No job was created.', 'Send the same call again after a moment.');
         exit(true);
     end;
 
@@ -161,8 +162,9 @@ codeunit 10035486 "Copy Enqueue Msg ori" implements "Msg Interface ori", "Msg Di
     var
         CopyCommon: Codeunit "Copy Msg Common ori";
         NotesLbl: Label 'Nothing is copied by this call; follow the job with Orchestrator.CopyRun.Get using the mapping code. A mapping that is Blocked while the job runs stops at the next batch. Without Omit Commit Enqueue is playbook-safe: it writes only the Job Queue Entry and echoes no value. Under Omit Commit (or any open write transaction) it answers OpenTransaction and queues nothing, because its checks need their own transaction. A queued copy runs in a Job Queue session where Setup Mode does not apply. While Setup Mode is on, every mapping is refused with PreconditionFailed / ForegroundOnly: turn it off to queue a copy or run in the foreground. With Setup Mode off, open mappings can be queued and restricted mappings are refused with SetupModeRequired. The job checks restrictions again at start. A failed protection check answers ClassificationFailed without exposing the owning app error text.', Comment = 'is-IS=Þetta kall afritar ekkert; fylgstu með verkinu með Orchestrator.CopyRun.Get og kóða vörpunarinnar. Vörpun sem er lokuð meðan verkið keyrir stöðvast við næstu runu. Án Omit Commit er Enqueue öruggt í keðju: það skrifar aðeins verkraðarfærsluna og skilar engu gildi. Með Omit Commit (eða í hvaða opinni skrifafærslu sem er) svarar það OpenTransaction og setur ekkert í verkröð, því athuganir þess þurfa eigin færslu. Afritun í verkröð keyrir í verkraðarlotu þar sem uppsetningarhamur gildir ekki. Í uppsetningarham er öllum vörpunum hafnað með PreconditionFailed / ForegroundOnly: slökktu á honum til að setja afritun í biðröð eða keyrðu hana í forgrunni. Án uppsetningarhams má setja opnar varpanir í biðröð en takmörkuðum vörpunum er hafnað með SetupModeRequired. Verkið skoðar takmarkanir aftur við ræsingu. Ef verndarskoðun mistekst fæst ClassificationFailed án villutexta appsins sem á töfluna.';
+        LockNotesTok: Label ' A job with atomic:false that meets a deadlock or a lock timeout tries the same batch up to three more times. If the lock stays, the run is Stopped with RecordLocked and Orchestrator.CopyRun.Get returns a nextStep that names resume with the run ID. An atomic job is not repeated: it writes nothing, and nextStep says to run it again.', Locked = true;
     begin
-        Notes := NotesLbl + CommonNotes() + CopyCommon.DataExchangeNotes();
+        Notes := NotesLbl + LockNotesTok + CommonNotes() + CopyCommon.DataExchangeNotes();
         exit(true);
     end;
 
