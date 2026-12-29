@@ -543,14 +543,10 @@ table 10035539 "Playbook ori"
     var
         Entry: Record "Scheduled Entry ori";
         Verify: Codeunit "Playbook Verify ori";
-        AlreadyScheduledErr: Label 'Playbook %1 is already scheduled. Remove the existing orchestrator entry first.', Comment = '%1 = playbook code, is-IS=Keðja %1 er þegar tímasett. Fjarlægðu núverandi vinnsluraðarstjórafærslu fyrst.';
     begin
         Verify.AssertSafeToStart(Code, IgnoreWarnings);
-        if not IsNullGuid("Orchestrator Entry ID") then begin
-            Entry.SetLoadFields(ID);
-            if Entry.Get("Orchestrator Entry ID") then
-                Error(AlreadyScheduledErr, Code);
-        end;
+        if FindOrchestratorEntry(Entry) then
+            Error(AlreadyScheduledText());
 
         Entry.Init();
         Entry.ID := CreateGuid();
@@ -573,6 +569,28 @@ table 10035539 "Playbook ori"
         Modify();
         OrchestratorEntryPkId := Entry.ID;
         exit(Entry.SystemId);
+    end;
+
+    /// <summary>
+    /// Finds the orchestrator entry this playbook is scheduled with. An ID that points to a deleted entry is no schedule.
+    /// </summary>
+    /// <param name="Entry">Receives the entry, with its ID only.</param>
+    /// <returns>True when the entry exists.</returns>
+    internal procedure FindOrchestratorEntry(var Entry: Record "Scheduled Entry ori"): Boolean
+    begin
+        if IsNullGuid("Orchestrator Entry ID") then
+            exit(false);
+        Entry.SetLoadFields(ID);
+        exit(Entry.Get("Orchestrator Entry ID"));
+    end;
+
+    /// <summary>The text of the refusal to schedule a playbook that already has an orchestrator entry.</summary>
+    /// <returns>The translated text with the code of this playbook.</returns>
+    internal procedure AlreadyScheduledText(): Text
+    var
+        AlreadyScheduledErr: Label 'Playbook %1 is already scheduled. Remove the existing orchestrator entry first.', Comment = '%1 = playbook code, is-IS=Keðja %1 er þegar tímasett. Fjarlægðu núverandi vinnsluraðarstjórafærslu fyrst.';
+    begin
+        exit(StrSubstNo(AlreadyScheduledErr, Code));
     end;
 
     /// <summary>

@@ -2,6 +2,10 @@
 
 ## Unreleased — #546 (expiry time of a confirmation)
 - The text for an expired confirmation now shows the time as `YYYY-MM-DD HH:mm UTC`, for example `2026-04-03 08:32 UTC`, in English and Icelandic: in the answer of `Orchestrator.Playbook.Resume`, in the error stored on the run and in `error` of `Orchestrator.Playbook.GetRun`. It was written in the regional format of the service session, without a time zone. The field `expiresAt` is unchanged. No new objects.
+## Unreleased — #527 (coded refusals of Playbook.Schedule and Event.Preview)
+- `Orchestrator.Playbook.Schedule` refuses a playbook that is already scheduled with `PreconditionFailed`, the parameter `playbookCode` and a next step that says how to open and remove the orchestrator entry. It answered `BusinessCentralError` before. The error text is unchanged.
+- `Orchestrator.Event.Preview` refuses a bad `days`, `webhook`, `webhook.source` or `webhook.type` with `InvalidParameter` (outside the range or too long) or `InvalidParameterFormat` (wrong type), and names the parameter as `data.<name>`. It answered `BusinessCentralError` before. Values that were accepted are still accepted.
+- The errors in the help of the two types say the same. No new objects. Tests `AC527_*` in 96415 and 96447.
 ## Unreleased — #536 (who can send an e-mail draft)
 - `Orchestrator.Email.Send` sends a draft for the user who created it, for users who are assigned the new permission set `BIFROST EmailSnd ori` and for SUPER. Everyone else is refused with `PermissionDenied` before anything is sent, and the draft stays unchanged. Until now the SystemId of the draft was enough.
 - **After the update:** setups and playbooks where one user drafts and another sends, including a person who confirms a playbook run that another user's draft belongs to, need the new set for the user who sends.
