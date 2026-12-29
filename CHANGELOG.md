@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased — #570 (AllowInCustomizations on 11 table fields)
+- `Never`: `JQ Parameter ori`."Language ID", `Playbook Instance ori`."Answered By".
+- `AsReadOnly`: `Playbook Instance ori`."Answered At" and "Answer Reason", `Playbook Event Doc ori`.Document and "Sending Profile Code", `Scheduler Setup ori`."Atomic Max Rows".
+- `AsReadWrite`: `Playbook Step ori`."Confirmation Title", "Confirmation Text", "Confirmation Files" and "Confirmation Hours".
+- The property only controls whether page customization can add the field. Existing page controls are unchanged. No new object IDs.
 ## Unreleased — #572 (open Playbook Events from the playbook pages)
 - **Bifrost Playbook Events** is no longer found with search. It opens with the new action **Playbook Events** on **Bifrost Orchestrator Setup**, **Bifröst**, **Bifrost Playbooks** and the playbook card. The card shows only the lines of that playbook, and a new line gets the playbook. A user without the right to the page does not see the action.
 - The page has the chat FactBox, with the current line as its context.
