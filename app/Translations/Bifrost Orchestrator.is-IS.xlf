@@ -6783,12 +6783,6 @@
           <note from="Developer" annotates="general" priority="2">is-IS=Lestu keyrsluna þína með Orchestrator.Playbook.GetRun og kallaðu síðan beint á Resume sem upphafsnotandi.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit Playbook Confirm Handler ori - NamedType DirectNextTxt</note>
         </trans-unit>
-        <trans-unit id="Codeunit 2562596661 - NamedType 340344825" size-unit="char" translate="yes" xml:space="preserve">
-          <source>The confirmation expired at %1. No later step was run.</source>
-          <target>Staðfestingin rann út %1. Ekkert síðara skref var keyrt.</target>
-          <note from="Developer" annotates="general" priority="2">%1 = expiry time, is-IS=Staðfestingin rann út %1. Ekkert síðara skref var keyrt.</note>
-          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Playbook Confirm Handler ori - NamedType ExpiredTxt</note>
-        </trans-unit>
         <trans-unit id="Codeunit 2562596661 - NamedType 321589460" size-unit="char" translate="yes" xml:space="preserve">
           <source>instanceId must be a non-empty GUID.</source>
           <target>instanceId verður að vera gilt GUID-auðkenni.</target>
@@ -6894,7 +6888,7 @@
         <trans-unit id="Codeunit 4254328002 - NamedType 1559042574" size-unit="char" translate="yes" xml:space="preserve">
           <source>The confirmation expired at %1. No later step was run.</source>
           <target>Staðfestingin rann út %1. Ekkert síðara skref var keyrt.</target>
-          <note from="Developer" annotates="general" priority="2">%1 = expiration time, is-IS=Staðfestingin rann út %1. Ekkert síðara skref var keyrt.</note>
+          <note from="Developer" annotates="general" priority="2">%1 = expiration time as YYYY-MM-DD HH:mm UTC, is-IS=Staðfestingin rann út %1. Ekkert síðara skref var keyrt.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit Playbook Confirmation ori - NamedType ExpiredErr</note>
         </trans-unit>
         <trans-unit id="Codeunit 4254328002 - NamedType 3380328290" size-unit="char" translate="yes" xml:space="preserve">
@@ -13922,6 +13916,12 @@
           <target>Tilgreinir næsta skref þegar skilyrði stenst. 0 = keðja lokið.</target>
           <note from="Developer" annotates="general" priority="2">is-IS=Tilgreinir næsta skref þegar skilyrði stenst. 0 = keðja lokið.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Page Playbook Steps Subpage ori - Control Next Step No. (Success) - Property ToolTip</note>
+        </trans-unit>
+        <trans-unit id="Page 17830481 - Control 3378359445 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Specifies the response values stored for later steps, as source&gt;target pairs separated by commas. For example, result.no&gt;customerNo on step 10 is read by a later step as @10.customerNo.</source>
+          <target>Tilgreinir gildi úr svarinu sem eru geymd fyrir síðari skref, sem pör á forminu source&gt;target aðskilin með kommum. Til dæmis les síðara skref gildið úr result.no&gt;customerNo á skrefi 10 sem @10.customerNo.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Tilgreinir gildi úr svarinu sem eru geymd fyrir síðari skref, sem pör á forminu source&gt;target aðskilin með kommum. Til dæmis les síðara skref gildið úr result.no&gt;customerNo á skrefi 10 sem @10.customerNo.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Page Playbook Steps Subpage ori - Control Result Log Paths - Property ToolTip</note>
         </trans-unit>
         <trans-unit id="Page 17830481 - Control 250551527 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
           <source>Specifies the step sequence number. Renumbering moves its conditions and field transforms and updates references. Save the step before adding conditions or field transforms. A playbook import saves steps before their children in one transaction; a failed row rolls back the whole import.</source>
