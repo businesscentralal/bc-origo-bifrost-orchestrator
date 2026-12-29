@@ -27,14 +27,25 @@ codeunit 96457 "Orch Dispatch Helper ori"
     var
         Assert: Codeunit "Library Assert";
     begin
-        // [SCENARIO] Issue #529: only a refusal that names the table counts, so the refusal assertions cannot pass on another error.
-        // [THEN] The platform form and the coded form name table 36.
-        Assert.IsTrue(NamesTable('(TableData 36 Sales Header Read: Base Application)', 36, 1033), 'Platform form');
-        Assert.IsTrue(NamesTable('{"code":"PermissionDenied","table":36}', 36, 1033), 'Coded form');
-        // [THEN] A codeunit refusal, another table and a bare table number do not.
-        Assert.IsFalse(NamesTable('No access to codeunit 10035560', 36, 1033), 'Codeunit refusal');
-        Assert.IsFalse(NamesTable('(TableData 37 Sales Line Read: Base Application)', 36, 1033), 'Other table');
-        Assert.IsFalse(NamesTable('{"status":"Success","count":36}', 36, 1033), 'Success answer');
+        // [SCENARIO] Issue #529: a refusal has exactly one form and names the table, so the refusal assertions cannot pass on another error.
+        // [THEN] A raised platform error, a platform error returned in the answer and a coded answer are three different forms.
+        Assert.AreEqual(RaisedTok, RefusalForm('(TableData 36 Sales Header Read: Base Application)', true, 36, 1033), 'Raised platform error');
+        Assert.AreEqual(ReturnedErrorTok, RefusalForm('{"status":"Error","error":"(TableData 36 Sales Header Read: Base Application)","code":"BusinessCentralError"}', false, 36, 1033), 'Returned platform error');
+        Assert.AreEqual(CodedTok, RefusalForm(CodedAnswer('Read permission denied for table 36.'), false, 36, 1033), 'Coded, table number');
+        Assert.AreEqual(CodedTok, RefusalForm(CodedAnswer('You do not have permission to read the table ' + TableCaption(36, 1033) + '.'), false, 36, 1033), 'Coded, table caption');
+        // [THEN] A coded answer that names another table is no refusal of table 36, also when its number or caption contains that of table 36.
+        Assert.AreEqual('', RefusalForm(CodedAnswer('Read permission denied for table 37.'), false, 36, 1033), 'Coded, other table');
+        Assert.AreEqual('', RefusalForm(CodedAnswer('Read permission denied for table 136.'), false, 36, 1033), 'Coded, number ends with 36');
+        Assert.AreEqual('', RefusalForm(CodedAnswer('Read permission denied for table 361.'), false, 36, 1033), 'Coded, number starts with 36');
+        Assert.AreEqual('', RefusalForm(CodedAnswer('Read permission denied for table 36.123.'), false, 36, 1033), 'Coded, number with a thousands separator');
+        Assert.AreEqual('', RefusalForm(CodedAnswer('You do not have permission to read the table ' + TableCaption(36, 1033) + ' Archive.'), false, 36, 1033), 'Coded, longer caption');
+        Assert.AreEqual('', RefusalForm('{"status":"Error","code":"PermissionDenied","table":136}', false, 36, 1033), 'Coded, table 136 in another property');
+        // [THEN] A codeunit refusal, another table, another code and a success answer are not either.
+        Assert.AreEqual('', RefusalForm('No access to codeunit 10035560', true, 36, 1033), 'Codeunit refusal');
+        Assert.AreEqual('', RefusalForm('(TableData 37 Sales Line Read: Base Application)', true, 36, 1033), 'Raised, other table');
+        Assert.AreEqual('', RefusalForm('(TableData 136 Purch. Rcpt. Header Read: Base Application)', true, 36, 1033), 'Raised, table 136');
+        Assert.AreEqual('', RefusalForm('{"status":"Error","code":"RecordNotFound","error":"(TableData 36 Sales Header Read: Base Application)"}', false, 36, 1033), 'Other code');
+        Assert.AreEqual('', RefusalForm('{"status":"Success","count":36}', false, 36, 1033), 'Success answer');
     end;
 
     /// <summary>Dispatches the request held in the argument and writes the response back into it.</summary>
@@ -166,9 +177,15 @@ codeunit 96457 "Orch Dispatch Helper ori"
         ProtectedValues.Add(Value);
     end;
 
+    /// <summary>Issue #529: the type under test catches the platform permission error and returns it with the status Error and the code BusinessCentralError (Report.Run).</summary>
+    procedure ExpectReturnedError()
+    begin
+        ReturnedErrorExpected := true;
+    end;
+
     /// <summary>
     /// Issue #529: dispatches as a caller with LOGIN, the API rights and execute rights only, in 1033 and 1039, and asserts
-    /// that the answer is an error that names the table, shows no protected value and changed no row. Then adds only the control set and asserts the call succeeds.
+    /// that the refusal has the one expected form and names the table, shows no protected value and changed no row. Then adds only the control set and asserts the call succeeds.
     /// </summary>
     /// <param name="MessageType">The message type to refuse.</param>
     /// <param name="DeniedRequest">Request JSON of the refused caller.</param>
@@ -198,23 +215,28 @@ codeunit 96457 "Orch Dispatch Helper ori"
         Response: Text;
         RowsBefore: Text;
         ProtectedValue: Text;
+        ExpectedForm: Text;
         LanguageId: Integer;
+        Raised: Boolean;
     begin
+        // Pin one form per type: the code PermissionDenied, the platform error in the answer, or the platform error raised by the dispatcher.
+        ExpectedForm := RaisedTok;
+        if ReturnedErrorExpected then
+            ExpectedForm := ReturnedErrorTok;
+        if Coded then
+            ExpectedForm := CodedTok;
         foreach LanguageId in LanguageIds() do begin
             RowsBefore := RowStamps(TableNo);
-            Response := DispatchLowered(MessageType, DeniedRequest, '', LanguageId);
+            Response := DispatchLowered(MessageType, DeniedRequest, '', LanguageId, Raised);
             Assert.IsTrue(RowsBefore = RowStamps(TableNo), StrSubstNo(ChangedLbl, LanguageId, Response));
             foreach ProtectedValue in ProtectedValues do
                 Assert.IsFalse(Response.Contains(ProtectedValue), StrSubstNo(ShowsDataLbl, LanguageId, ProtectedValue));
-            Assert.IsTrue(Response.Contains('"status":"Error"'), StrSubstNo(NotRefusedLbl, LanguageId, Response));
-            Assert.IsTrue(NamesTable(Response, TableNo, LanguageId), StrSubstNo(NotRefusedLbl, LanguageId, Response));
-            if Coded then
-                Assert.IsTrue(Response.Contains('"PermissionDenied"'), StrSubstNo(NotRefusedLbl, LanguageId, Response));
+            Assert.AreEqual(ExpectedForm, RefusalForm(Response, Raised, TableNo, LanguageId), StrSubstNo(NotRefusedLbl, LanguageId, Response));
         end;
-        Response := DispatchLowered(MessageType, ControlRequest, ControlSet, 1033);
-        Assert.IsFalse(NamesTable(Response, TableNo, 1033), StrSubstNo(ControlRefusedLbl, Response));
+        Response := DispatchLowered(MessageType, ControlRequest, ControlSet, 1033, Raised);
+        Assert.AreEqual('', RefusalForm(Response, Raised, TableNo, 1033), StrSubstNo(ControlRefusedLbl, Response));
         if ControlError = '' then
-            Assert.IsFalse(Response.Contains('"status":"Error"'), StrSubstNo(ControlRefusedLbl, Response))
+            Assert.IsFalse(Raised or (AnswerText(Response, 'status') = 'Error'), StrSubstNo(ControlRefusedLbl, Response))
         else
             Assert.IsTrue(Response.Contains(ControlError), StrSubstNo(ControlRefusedLbl, Response));
     end;
@@ -224,8 +246,9 @@ codeunit 96457 "Orch Dispatch Helper ori"
     /// <param name="RequestText">Request JSON.</param>
     /// <param name="ExtraSet">One more permission set, or empty.</param>
     /// <param name="LanguageId">Windows language id of the message.</param>
-    /// <returns>The response text.</returns>
-    procedure DispatchLowered(MessageType: Enum "Message Type ori"; RequestText: Text; ExtraSet: Code[20]; LanguageId: Integer) Response: Text
+    /// <param name="Raised">Returns true when the dispatcher raised an error instead of returning an answer.</param>
+    /// <returns>The response text as it was returned, or the text of the raised error.</returns>
+    procedure DispatchLowered(MessageType: Enum "Message Type ori"; RequestText: Text; ExtraSet: Code[20]; LanguageId: Integer; var Raised: Boolean) Response: Text
     var
         TempArgument: Record "Message Argument ori" temporary;
         LowerPermissions: Codeunit "Library - Lower Permissions";
@@ -265,8 +288,9 @@ codeunit 96457 "Orch Dispatch Helper ori"
                 Response := TempArgument."Content Type";
             Error(ReturnedTok);
         end;
-        if GetLastErrorText() <> ReturnedTok then
-            Response := '"status":"Error" ' + GetLastErrorText();
+        Raised := GetLastErrorText() <> ReturnedTok;
+        if Raised then
+            Response := GetLastErrorText();
         LowerPermissions.StopLoggingNAVPermissions();
     end;
 
@@ -328,11 +352,72 @@ codeunit 96457 "Orch Dispatch Helper ori"
         GlobalLanguage(SavedLanguage);
     end;
 
-    local procedure NamesTable(Response: Text; TableNo: Integer; LanguageId: Integer): Boolean
+    local procedure RefusalForm(Response: Text; Raised: Boolean; TableNo: Integer; LanguageId: Integer): Text
+    var
+        PlatformTableTok: Text;
     begin
-        // The platform refusal reads "(TableData <no> <name> <right>: <app>)"; the coded ones name the table number.
-        exit(Response.Contains('TableData ' + Format(TableNo, 0, 9) + ' ') or
-             (Response.Contains('"PermissionDenied"') and (Response.Contains(Format(TableNo, 0, 9)) or Response.Contains(TableCaption(TableNo, LanguageId)))));
+        // Empty when the response is not a refusal that names the table. The platform error reads "(TableData <no> <name> <right>: <app>)".
+        PlatformTableTok := '(TableData ' + Format(TableNo, 0, 9) + ' ';
+        if Raised then begin
+            if Response.Contains(PlatformTableTok) then
+                exit(RaisedTok);
+            exit('');
+        end;
+        if AnswerText(Response, 'status') <> 'Error' then
+            exit('');
+        case AnswerText(Response, 'code') of
+            'PermissionDenied':
+                if CodedErrorNamesTable(AnswerText(Response, 'error'), TableNo, LanguageId) then
+                    exit(CodedTok);
+            'BusinessCentralError':
+                if AnswerText(Response, 'error').Contains(PlatformTableTok) then
+                    exit(ReturnedErrorTok);
+        end;
+        exit('');
+    end;
+
+    local procedure CodedErrorNamesTable(ErrorText: Text; TableNo: Integer; LanguageId: Integer): Boolean
+    var
+        TableWord: Text;
+    begin
+        // The coded errors end with "table <number or caption>." in 1033 and "töflu <number>." or "töfluna <caption>." in 1039.
+        // The word before and the full stop at the end make it the whole number or caption, not a part of another one.
+        foreach TableWord in TableWords() do
+            if ErrorText.EndsWith(TableWord + Format(TableNo, 0, 9) + '.') or ErrorText.EndsWith(TableWord + TableCaption(TableNo, LanguageId) + '.') then
+                exit(true);
+        exit(false);
+    end;
+
+    local procedure TableWords() Words: List of [Text]
+    begin
+        Words.Add(' table ');
+        Words.Add(' töflu ');
+        Words.Add(' töfluna ');
+    end;
+
+    local procedure CodedAnswer(ErrorText: Text) Answer: Text
+    var
+        AnswerJson: JsonObject;
+    begin
+        AnswerJson.Add('status', 'Error');
+        AnswerJson.Add('code', 'PermissionDenied');
+        AnswerJson.Add('error', ErrorText);
+        AnswerJson.WriteTo(Answer);
+    end;
+
+    local procedure AnswerText(Response: Text; PropertyName: Text): Text
+    var
+        ResponseJson: JsonObject;
+        Token: JsonToken;
+    begin
+        // Empty for a response that is not JSON, such as the content type of a rendered file.
+        if not ResponseJson.ReadFrom(Response) then
+            exit('');
+        if not ResponseJson.Get(PropertyName, Token) then
+            exit('');
+        if not Token.IsValue() then
+            exit('');
+        exit(Token.AsValue().AsText());
     end;
 
     local procedure IsTextContent(ContentType: Text): Boolean
@@ -342,6 +427,10 @@ codeunit 96457 "Orch Dispatch Helper ori"
 
     var
         ProtectedValues: List of [Text];
+        ReturnedErrorExpected: Boolean;
+        RaisedTok: Label 'Platform error, raised', Locked = true;
+        ReturnedErrorTok: Label 'Platform error, returned with status Error', Locked = true;
+        CodedTok: Label 'PermissionDenied', Locked = true;
         ChangedLbl: Label 'The refused call changed a row in language %1: %2', Locked = true;
         ShowsDataLbl: Label 'The refusal in language %1 shows the protected value %2', Locked = true;
         ReturnedTok: Label 'ORCH529-RETURNED', Locked = true;

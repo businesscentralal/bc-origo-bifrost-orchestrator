@@ -293,11 +293,14 @@ codeunit 96422 "Misc Msg Smoke Tests"
         ModuleInfo529: ModuleInfo;
         HadSetting: Boolean;
         HadSetup: Boolean;
+        HadToken: Boolean;
+        SavedChatId: Text;
         TokenText: Text;
+        SavedToken: SecretText;
         Token: SecretText;
     begin
         // Issue #529: a caller without the right is refused; the same caller with only that right gets past it.
-        // A dummy token and an empty chat ID: nothing can be sent.
+        // A dummy token and an empty chat ID: the control call stops before it can send, also when the test user has a chat ID.
         NavApp.GetModuleInfo('7da3f512-5c19-47cd-bbe4-4c2bc713f1db', ModuleInfo529);
         HadSetting := AppSetting.Get(ModuleInfo529.Id());
         Saved := AppSetting;
@@ -310,6 +313,9 @@ codeunit 96422 "Misc Msg Smoke Tests"
         TokenText := 'orch529-dummy';
         Token := TokenText;
         Secrets.RegisterAll();
+        HadToken := Secrets.IsTelegramBotTokenSet();
+        if HadToken then
+            SavedToken := Secrets.GetTelegramBotToken();
         Secrets.SetSecret(Secrets.TelegramBotTokenCode(), Token);
         HadSetup := UserSetup.Get(UserSecurityId());
         if not HadSetup then begin
@@ -317,10 +323,19 @@ codeunit 96422 "Misc Msg Smoke Tests"
             UserSetup."User Security ID" := UserSecurityId();
             UserSetup.Insert();
         end;
+        SavedChatId := UserSetup."Telegram Chat ID ori";
+        UserSetup."Telegram Chat ID ori" := '';
+        UserSetup.Modify();
         Refusal.ProtectValue(TokenText);
         Refusal.AssertRefused("Message Type ori"::"Orchestrator.Telegram.Message", '{"message":"Orch 529"}', Database::"User Setup ori", false, 'Orch T UserSet ori', '{"message":"Orch 529"}', 'No Telegram Chat ID configured');
-        Secrets.ClearTelegramBotToken();
-        if not HadSetup then
+        if HadToken then
+            Secrets.SetSecret(Secrets.TelegramBotTokenCode(), SavedToken)
+        else
+            Secrets.ClearTelegramBotToken();
+        if HadSetup then begin
+            UserSetup."Telegram Chat ID ori" := CopyStr(SavedChatId, 1, MaxStrLen(UserSetup."Telegram Chat ID ori"));
+            UserSetup.Modify();
+        end else
             UserSetup.Delete();
         if HadSetting then
             Saved.Modify()

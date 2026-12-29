@@ -657,7 +657,9 @@ codeunit 96416 "Report Msg Tests"
         Refusal: Codeunit "Orch Dispatch Helper ori";
     begin
         // Issue #529: a caller without the right is refused; the same caller with only that right gets past it.
+        // The type catches the error of the report: it answers with the status Error and the platform text, it does not raise it.
         Marker.DeleteAll();
+        Refusal.ExpectReturnedError();
         Refusal.AssertRefused("Message Type ori"::"Orchestrator.Report.Run", '{"reportId":96450}', Database::"Test Run Marker", false, 'Orch T Marker ori', '{"reportId":96450}');
         Marker.DeleteAll();
     end;
