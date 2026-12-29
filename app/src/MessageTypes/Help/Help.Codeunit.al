@@ -29,6 +29,7 @@ codeunit 10035576 "Help ori"
         O.AppendLine('The run log shows metadata only, the masked workspace only to the starter and to a user who may confirm, and Confirm/Reject actions. BIFROST PlaybRej ori allows another user to reject there. BIFROST PlaybCnf ori (Bifrost Confirm Prepared Runs) allows another user to confirm or reject there, after seeing the same title, text, masked workspace and file list. It grants no rights to the data the steps use, and no other set includes it, also not BIFROST PlaybAdm ori: the rest of the run uses the rights of the user who confirms, and the step log names who confirmed. The Bifröst page shows the number of runs you may confirm. Confirm prefers a background job booked as the user who confirms; without job permission the page explains that it continues inline. Resume defaults background false and refuses background true without job permission before recording the answer.');
         O.AppendLine('ConfirmationFileNotNamed warns about a later file reference not held by the wait. ConfirmationContextInvalid and ConfirmationInSubPlaybook refuse iteration, paging, commit groups, inline child playbooks and run-at-once events; ConfirmationExpiryInvalid refuses expiry outside 1–720 hours.');
         O.AppendLine('Confirm creates fresh staging IDs with unchanged bytes and Source Orchestrator, replacing all GUID forms in saved state. MCP blob references are not kept alive. Reject and expiry execute no later step. A lost continuation is Failed and never repeated automatically. Run-log retention excludes waiting confirmations; explicit run deletion removes its state and files. See assets/playbooks/CONFIRM-FILES for the harmless demo.');
+        O.AppendLine('A person who confirms a run that sends an e-mail needs the permission set BIFROST EmailSnd ori when another user created the draft.');
         exit(O.ToText());
     end;
 
@@ -130,7 +131,7 @@ codeunit 10035576 "Help ori"
         AppendRosterRow(O, EnabledTypes, 'Orchestrator.Entry.Restart', '| `Orchestrator.Entry.Restart` | `id` | Restart a failed/held entry |');
         AppendRosterRow(O, EnabledTypes, 'Orchestrator.Entry.Register', '| `Orchestrator.Entry.Register` | `jobQueueEntryId` | Register a Job Queue Entry as an orchestrator entry |');
         AppendRosterRow(O, EnabledTypes, 'Orchestrator.Entry.Schedule', '| `Orchestrator.Entry.Schedule` | `id` | Delete + immediately reschedule entry |');
-        AppendRosterRow(O, EnabledTypes, 'Orchestrator.Email.Send', '| `Orchestrator.Email.Send` | `outboxSystemId` | Send an email draft created by Email.Draft.Set |');
+        AppendRosterRow(O, EnabledTypes, 'Orchestrator.Email.Send', '| `Orchestrator.Email.Send` | `outboxSystemId` | Send an email draft created by Email.Draft.Set (its creator, BIFROST EmailSnd ori or SUPER) |');
         AppendRosterRow(O, EnabledTypes, 'Orchestrator.Status.Get', '| `Orchestrator.Status.Get` | none | Get orchestrator health + entry counts |');
         AppendRosterRow(O, EnabledTypes, 'Orchestrator.Status.Restart', '| `Orchestrator.Status.Restart` | none | Restart orchestrator unconditionally |');
         AppendRosterRow(O, EnabledTypes, 'Orchestrator.Status.RestartIfNeeded', '| `Orchestrator.Status.RestartIfNeeded` | none | Restart only if not running |');
@@ -908,6 +909,11 @@ codeunit 10035576 "Help ori"
         O.AppendLine('| `IterateSourceInvalid` | error | A forEach step iterates a step that does not exist or does not come before it |');
         O.AppendLine('| `InvalidSkipGate` | error | `Skip If Step Failed` names a step that does not exist, does not come first or does not iterate: every item would be skipped |');
         O.AppendLine('| `ScheduledWithErrors` | error | The playbook is scheduled and an enabled step has an error |');
+        O.AppendLine('| `StopAtFirstSuccessNotApplicable` | error | `Stop At First Success` on a step that is not a repeating `Check` sending a message, or that has Paged, Retry Until Done or is in a Commit After Step group |');
+        O.AppendLine('| `StopAtFirstSuccessFailureInBlock` | error | In a paged block, `Next Step No. (Failure)` of the search step points into the same block |');
+        O.AppendLine('| `StopAtFirstSuccessTwiceInBlock` | error | Two enabled steps with `Stop At First Success` in the same paged block |');
+        O.AppendLine('| `StopOnItemErrorIgnored` | warning | `Stop On Item Error` together with `Stop At First Success` has no effect; turn it off, or run with `ignoreWarnings` |');
+        O.AppendLine('| `FirstReferenceNotAvailable` | error | `@<step>.first` on a step without `Stop At First Success`, or another part of it than `first.item` and `first.response` |');
         O.AppendLine('| `UnsafeForEachWrite` | warning | An enabled forEach write step follows a forEach `Check` over the same array and does not have `Skip If Step Failed` set to it: it writes for every item |');
         O.AppendLine('| `ActionWithoutSuccessCondition` | warning | An `Action` has no Success condition, so it counts as successful whenever the type does not raise, also when it answers `status: "Error"` |');
         O.AppendLine('| `AskForEachUnbounded` | warning | An Ask forEach reads records from a source with no `take`; paging does not bound cost |');
@@ -1463,6 +1469,23 @@ codeunit 10035576 "Help ori"
         O.AppendLine('- Each iteration writes to workspace at `<StepNo>.<IterationNo>.<field>`');
         O.AppendLine('- The iterator element is also stored at `<StepNo>.<IterationNo>._item`');
         O.AppendLine('- Use `@collect:N` to gather all iterations into an array');
+        O.AppendLine('- `Stop At First Success` ends a Check step at the first item that succeeds, see below');
+        O.AppendLine('');
+        O.AppendLine('### Stop At First Success');
+        O.AppendLine('');
+        O.AppendLine('For a playbook that looks for the first item that exists. Set `StopAtFirstSuccess` on a `Check` step that sends a message and has `Iterate Array Path`. It is off by default.');
+        O.AppendLine('');
+        O.AppendLine('- The items run in order. The first item that meets the Success conditions ends the step, and the items after it are not called.');
+        O.AppendLine('- **Not found is an answer:** the error code `RecordNotFound`, or a Success condition that is not met, tries the next item. It does not fail the run.');
+        O.AppendLine('- **Any other error fails the step** and the run, and the next item is not tried: another error code, an error that is raised, a reference that cannot be filled in, an answer that is empty or not JSON, or a step without Success conditions. A source step with no stored answer, and a list of more than 10000 items with no hit in the first 10000, fail it too.');
+        O.AppendLine('- **No hit:** the step answers no (`checkResult` false) and takes `Next Step No. (Failure)`; 0 ends the playbook. The run is not failed. An empty list, and a path that is missing or not a list, are also no hit; the step log says which.');
+        O.AppendLine('- After an error the run takes the same `Next Step No. (Failure)`. A step on that path tells the two apart with a Start condition on `_steps.<step>.status` (`Failed` after an error, `Completed` after no hit), or `_tail.<step>.status` when the search step has Exclude From Run Status.');
+        O.AppendLine('- After a hit, `@<step>.first.item` is the item from the list and `@<step>.first.response` is the answer. Without a hit, `first` does not exist. A message type with a small answer keeps the workspace small.');
+        O.AppendLine('- The items that were not tried count in `items.skipped`, one step log line says how many, and a later step with `Skip If Step Failed` handles only the hit.');
+        O.AppendLine('- In a paged block a page without a hit reads the next page, and the steps after the search step are not run for that page. After a hit the block runs to its end for that page and no further page is read. After the last page without a hit, and after an error, the block ends and the run takes `Next Step No. (Failure)` of the search step.');
+        O.AppendLine('- Not for a step with Paged or Retry Until Done, nor for a member of a Commit After Step group. `Stop On Item Error` has no effect with it.');
+        O.AppendLine('');
+        O.AppendLine('Example: find the first possible licence plate that is a vehicle (`Iceland.Vehicle.Get`, in Bifrost Iceland). Step 10 answers with a list `plates`. Step 20 is a `Check` with Iterate Array Path `plates`, a Success condition `status` Equals `Success`, `StopAtFirstSuccess` true and the request template `{"subject":"@_current.value"}`. A later step reads `@20.first.item.value` and `@20.first.response`. An empty value answers `MissingParameter` and stops the step, so remove empty and impossible values from the list first.');
         O.AppendLine('');
         O.AppendLine('### Confirm from the preview (unattended posting steps)');
         O.AppendLine('');
@@ -1908,7 +1931,7 @@ codeunit 10035576 "Help ori"
         O.AppendLine('- **Workspace snapshot** — on step failure, the workspace JSON is saved to the step log for debugging. The user who started the run, and holders of BIFROST PlaybLog ori, download it via the Step Log subpage.');
         O.AppendLine('- **Start condition false = Cancelled, success path** — the step logs `Skipped: start conditions not met`, `stepsSkipped` increments, and the run is not failed. This is the mechanism the reporting tail is built on.');
         O.AppendLine('- **Check steps do not fail the run for answering no** — a `Check` whose Success condition is false is Cancelled (forEach) and routes down the failure edge, but `StepsFailed` is untouched; its log shows `Check answered no.` in the step log field Outcome Note, never in Error Text (the run summary carries it as `note`, not `error`, in `failures`). A technical failure fails the Check step and the run like an `Action`: the message type raising an error, or answering `status: "Error"` (also `Refused`, `Failed`). The step log carries the type''s `code` and `error`, and `_steps.<no>.items.errored` counts it apart from `checkFailed`. Every Failed step and instance has an Error Text, and `Response Received` in the step log is always JSON: a plain-text error answer is stored as `{"status":"Error","error":"..."}`.');
-        O.AppendLine('- **Next Step edges apply once per step, never per item** — a forEach step runs all its iterations and then follows one edge. A per-item gate is `Skip If Step Failed = <check step no>` on the downstream forEach step. See "Per-item decisions in a forEach".');
+        O.AppendLine('- **Next Step edges apply once per step, never per item** — a forEach step runs all its iterations (with `Stop At First Success`, until the first hit or error) and then follows one edge. A per-item gate is `Skip If Step Failed = <check step no>` on the downstream forEach step. See "Per-item decisions in a forEach".');
         O.AppendLine('- **Last-run fields on the header** — every run (`Orchestrator.Playbook.Run`, `Orchestrator.Playbook.Enqueue`, a scheduled run, Run Now) writes `LastRunInstanceID`, `LastRunStatus` and `LastRunAt` on `Playbook ori`: `Running` when the run starts, then `Completed` or `Failed` when it ends. A run abandoned mid-flight therefore stays `Running` and never reads `Completed`.');
         O.AppendLine('- **Excluded steps are recorded under `_tail`** — out of the totals, still referenceable. They appear in the step log like any other step.');
         O.AppendLine('');
@@ -2076,6 +2099,7 @@ codeunit 10035576 "Help ori"
         O.AppendLine('| Exclude From Run Status | ExcludeFromRunStatus | Boolean | Keep this step out of _run and _steps |');
         O.AppendLine('| Step Kind | StepKind | Enum | Message (default) sends a message. Transform sends none: with an Iterate Array Path it maps each element and returns all rows as one array in `result` |');
         O.AppendLine('| Stop On Item Error | StopOnItemError | Boolean | For foreach: abort on first failure |');
+        O.AppendLine('| Stop At First Success | StopAtFirstSuccess | Boolean | Repeating Check step: end at the first item that succeeds. See "Stop At First Success" |');
         O.AppendLine('| Commit After Step | CommitAfterStep | Boolean | Default true: the step commits after itself. False (Message steps only, never an `irreversible` type): commit this step''s writes together with the next enabled step, once per item; a failure rolls the item back. Leave both Next Step No. fields at 0 on a step with false. See "Commit After Step" |');
         O.AppendLine('| Max Count | MaxCount | Integer | The most a step may confirm on its own when its request sends `"expectedCount": "@preview"`. Blank otherwise |');
         O.AppendLine('| Skip If Step Failed | SkipIfStepFailed | Integer | The per-item gate: skip this iteration if the named step''s same iteration did not succeed, an answer of no included. Next Step edges are per step, not per item |');

@@ -847,6 +847,10 @@ codeunit 10035618 "Playbook Verify Template ori"
         if not GetStoringStep(Step, ReferencedStepNo, ReferencedStep) then
             exit;
 
+        if StripIndex(Segments.Get(2)).ToLower() = 'first' then
+            if CheckFirstReference(Step, ReferencedStep, Segments, Seen, Findings) then
+                exit;
+
         if ReferencedStep.IsForEach() then begin
             // Only an explicit iteration (@30.0.street) is judged here; @30.@_iter.street is judged in CheckIterField.
             if (Segments.Count() < 3) or not TryGetStepNo(Segments.Get(2), IterationNo) then
@@ -855,6 +859,37 @@ codeunit 10035618 "Playbook Verify Template ori"
         end else
             FieldName := Segments.Get(2);
         CheckStoredField(Step, ReferencedStep, FieldName, Seen, Findings);
+    end;
+
+    /// <summary>
+    /// @N.first (#558) exists only for a step with Stop At First Success, and only as first.item or first.response.
+    /// Returns false when the reference is an ordinary stored field named first.
+    /// </summary>
+    local procedure CheckFirstReference(Step: Record "Playbook Step ori"; ReferencedStep: Record "Playbook Step ori"; Segments: List of [Text]; var Seen: List of [Text]; var Findings: JsonArray): Boolean
+    var
+        Verify: Codeunit "Playbook Verify ori";
+        Stored: Dictionary of [Text, Text];
+        SeenKey: Text;
+        Part: Text;
+    begin
+        if ReferencedStep.StopsAtFirstSuccess() then begin
+            if Segments.Count() >= 3 then
+                Part := StripIndex(Segments.Get(3));
+            if Part in ['item', 'response'] then
+                exit(true);
+        end else begin
+            GetStoredFieldNames(ReferencedStep, Stored);
+            if Stored.ContainsKey('first') then
+                exit(false);
+        end;
+        SeenKey := StrSubstNo(SeenFieldTok, Format(ReferencedStep."Step No.", 0, 9), 'first');
+        if Seen.Contains(SeenKey) then
+            exit(true);
+        Seen.Add(SeenKey);
+        Verify.AddFinding(Findings, Verify.ErrorSeverity(), Step."Step No.", 'FirstReferenceNotAvailable',
+            StrSubstNo(FirstNotAvailableMsg, Step."Step No.", ReferencedStep."Step No."),
+            StrSubstNo(FirstNotAvailableNextTxt, ReferencedStep."Step No."), Step.Disabled);
+        exit(true);
     end;
 
     local procedure CheckIterField(Step: Record "Playbook Step ori"; OwnerStepNo: Integer; Segments: List of [Text]; var Seen: List of [Text]; var Findings: JsonArray)
@@ -878,7 +913,7 @@ codeunit 10035618 "Playbook Verify Template ori"
     begin
         if StepNo >= Step."Step No." then
             exit(false);
-        StoringStep.SetLoadFields("Step No.", "Iterate Array Path", "Result Log Paths", Disabled, Paged);
+        StoringStep.SetLoadFields("Step No.", "Iterate Array Path", "Result Log Paths", Disabled, Paged, "Stop At First Success", "Step Type", "Step Kind");
         if not StoringStep.Get(Step."Playbook Code", StepNo) then
             exit(false);
         exit(not StoringStep.Disabled and not StoringStep.Paged);
@@ -1103,6 +1138,8 @@ codeunit 10035618 "Playbook Verify Template ori"
         IrreversibleMsg: Label 'Step %1 calls %2, which is irreversible, without expectedCount in its request, and Bifrost Setup requires confirmation for irreversible messages. Every run answers ConfirmationRequired and the step fails.', Comment = '%1 = step no, %2 = message type, is-IS=Skref %1 kallar á %2, sem er óafturkræft, án expectedCount í beiðninni, og Bifröst-uppsetning krefst staðfestingar fyrir óafturkræf skilaboð. Hver keyrsla svarar ConfirmationRequired og skrefið mistekst.';
         IrreversibleNextStepTxt: Label 'Send "expectedCount": "@preview" in the request template and set Max Count on the step, so a run confirms the previewed count up to that cap. Send a fixed number only when the call always affects the same number; it is the number the message type counts, for example lines in the reconciliation.', Comment = 'is-IS=Sendu "expectedCount": "@preview" í beiðnisniðmátinu og settu hámarksfjölda á skrefið, svo keyrsla staðfesti forskoðaðan fjölda upp að því hámarki. Sendu fasta tölu aðeins þegar kallið hefur alltaf áhrif á sama fjölda; það er fjöldinn sem skilaboðategundin telur, til dæmis línur í afstemmingunni.';
         CurrentOutsideMsg: Label 'Step %1 reads @%2, but the step does not iterate (no Iterate Array Path), so there is no current item. The step fails before its message is sent. The run log shows a Failed step and names the unresolved reference.', Comment = '%1 = step no, %2 = reference, is-IS=Skref %1 les @%2, en skrefið ítrar ekki (engin ítrunarslóð fylkis), svo það er enginn núverandi hlutur. Skrefið mistekst áður en skilaboð þess eru send. Keyrsluskráin sýnir skrefið sem Mistókst og tilgreinir tilvísunina sem ekki tókst að leysa.';
+        FirstNotAvailableMsg: Label 'Step %1 refers to @%2.first, which only a step with Stop At First Success has, as @%2.first.item and @%2.first.response. The step fails before its message is sent.', Comment = '%1 = step no, %2 = referenced step no, is-IS=Skref %1 vísar í @%2.first, sem aðeins skref með Hætta við fyrsta árangur hefur, sem @%2.first.item og @%2.first.response. Skrefið mistekst áður en skilaboð þess eru send.';
+        FirstNotAvailableNextTxt: Label 'Turn on Stop At First Success on step %1 and use first.item or first.response, or correct the reference.', Comment = '%1 = referenced step no, is-IS=Kveiktu á Hætta við fyrsta árangur í skrefi %1 og notaðu first.item eða first.response, eða leiðréttu tilvísunina.';
         CurrentOutsideNextStepTxt: Label 'Set Iterate Source Step No. and Iterate Array Path on the step so it runs once per item, or read the value from a numbered step (@N.path) instead of @_current.', Comment = 'is-IS=Stilltu Upprunaskref ítrunar og Ítrunarslóð fylkis á skrefinu svo það keyri einu sinni fyrir hvern hlut, eða lestu gildið úr númeruðu skrefi (@N.slóð) í stað @_current.';
         IteratePathMsg: Label 'Step %1 iterates %2 from step %3, but the response of %4 declares no such field (declared: %5). The step finds no array and does nothing.', Comment = '%1 = step no, %2 = iterate array path, %3 = source step no, %4 = source message type, %5 = declared response fields, is-IS=Skref %1 ítrar %2 úr skrefi %3, en svar %4 skilgreinir engan slíkan reit (skilgreindir: %5). Skrefið finnur ekkert fylki og gerir ekkert.';
         IteratePathNextStepTxt: Label 'Change Iterate Array Path %1 to a field of the source response that holds the array; read the response chapter of the source message type contract.', Comment = '%1 = iterate array path, is-IS=Breyttu Ítrunarslóð fylkis %1 í reit í svari upprunaskrefsins sem geymir fylkið; lestu svarkafla samningslýsingar skilaboðategundar upprunaskrefsins.';
