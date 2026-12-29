@@ -20,7 +20,6 @@ codeunit 10035111 "Event Msg Handler ori"
     var
         EventMgt: Codeunit "Playbook Event Mgt ori";
         RecordEvents: Codeunit "Record Events ori";
-        CodedRefusals: Boolean;
         DataTok: Label 'data.', Locked = true;
         SettingsTok: Label 'data.settings.', Locked = true;
         ParametersPathTok: Label 'data.parameters.', Locked = true;
@@ -143,7 +142,6 @@ codeunit 10035111 "Event Msg Handler ori"
         IsNew: Boolean;
         Problem: Text;
     begin
-        CodedRefusals := true;
         Request := Argument.GetRequestJson();
         // Every value the type checks itself is read and refused before the first write.
         if not Line.WritePermission() then begin
@@ -507,7 +505,8 @@ codeunit 10035111 "Event Msg Handler ori"
             if BodyText.StartsWith('"') then
                 BodyText := Token.AsValue().AsText();
         end;
-        exit(WebhookEvent.GetValues(ReadText(Argument, Webhook, WebhookPathTok, 'source', 250), ReadText(Argument, Webhook, WebhookPathTok, 'type', 250), HeadersText, BodyText));
+        // ReadScalar: Orchestrator.Event.Preview has always taken a number or true and false as the text of source and type.
+        exit(WebhookEvent.GetValues(ReadScalar(Argument, Webhook, WebhookPathTok, 'source', 250), ReadScalar(Argument, Webhook, WebhookPathTok, 'type', 250), HeadersText, BodyText));
     end;
 
     local procedure GetCode(var Argument: Record "Message Argument ori"; Request: JsonObject; var LineCode: Text): Boolean
@@ -994,13 +993,12 @@ codeunit 10035111 "Event Msg Handler ori"
         Written: Text;
     begin
         // Orchestrator.EventSetup.Set takes a JSON text only: a number or true and false are not turned into one.
-        if CodedRefusals then
-            if Source.Get(Name, Token) then
-                if Token.IsValue() then begin
-                    Token.WriteTo(Written);
-                    if (Written <> 'null') and not Written.StartsWith('"') then
-                        Refuse(Argument, "Bifrost Error Code ori"::InvalidParameterFormat, StrSubstNo(NotTextErr, Name, MaxLength), Path + Name, Written, StrSubstNo(TextExpectedLbl, MaxLength));
-                end;
+        if Source.Get(Name, Token) then
+            if Token.IsValue() then begin
+                Token.WriteTo(Written);
+                if (Written <> 'null') and not Written.StartsWith('"') then
+                    Refuse(Argument, "Bifrost Error Code ori"::InvalidParameterFormat, StrSubstNo(NotTextErr, Name, MaxLength), Path + Name, Written, StrSubstNo(TextExpectedLbl, MaxLength));
+            end;
         exit(ReadScalar(Argument, Source, Path, Name, MaxLength));
     end;
 
@@ -1081,15 +1079,13 @@ codeunit 10035111 "Event Msg Handler ori"
     end;
 
     /// <summary>
-    /// Ends the call for a value the type does not take. In Orchestrator.EventSetup.Set the answer is coded and names the
-    /// parameter; the error that carries it also undoes what the call has written.
+    /// Ends the call for a value the type does not take. The answer is coded and names the parameter; the error that carries
+    /// it also undoes what the call has written.
     /// </summary>
     local procedure Refuse(var Argument: Record "Message Argument ori"; ErrorCode: Enum "Bifrost Error Code ori"; Message: Text; Parameter: Text; Received: Text; Expected: Text)
     var
         NextStep: Text;
     begin
-        if not CodedRefusals then
-            Error(Message);
         if ErrorCode = ErrorCode::PreconditionFailed then
             NextStep := NoSettingsNextLbl
         else
