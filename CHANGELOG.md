@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased — #570 (AllowInCustomizations on 11 table fields)
+- `Never`: `JQ Parameter ori`."Language ID", `Playbook Instance ori`."Answered By".
+- `AsReadOnly`: `Playbook Instance ori`."Answered At" and "Answer Reason", `Playbook Event Doc ori`.Document and "Sending Profile Code", `Scheduler Setup ori`."Atomic Max Rows".
+- `AsReadWrite`: `Playbook Step ori`."Confirmation Title", "Confirmation Text", "Confirmation Files" and "Confirmation Hours".
+- The property only controls whether page customization can add the field. Existing page controls are unchanged. No new object IDs.
 ## Unreleased — #575 (a repeating step that uses @_current on its own)
 - `Orchestrator.Playbook.Verify` and `Orchestrator.Playbook.Run` no longer fail with "An invalid argument was passed to a 'List' data type method." when a repeating step uses `@_current` on its own. The step verifies and each iteration sends the current element.
 - Verify no longer fails on a text that starts with digits and a dot before `@_iter` (for example `12.@_iter.x`). No new objects. Tests in 96421 and 96439.
