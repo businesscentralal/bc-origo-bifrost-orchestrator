@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased — #570 (AllowInCustomizations on 11 table fields)
+- `Never`: `JQ Parameter ori`."Language ID", `Playbook Instance ori`."Answered By".
+- `AsReadOnly`: `Playbook Instance ori`."Answered At" and "Answer Reason", `Playbook Event Doc ori`.Document and "Sending Profile Code", `Scheduler Setup ori`."Atomic Max Rows".
+- `AsReadWrite`: `Playbook Step ori`."Confirmation Title", "Confirmation Text", "Confirmation Files" and "Confirmation Hours".
+- The property only controls whether page customization can add the field. Existing page controls are unchanged. No new object IDs.
+
 ## Unreleased — #546 (expiry time of a confirmation)
 - The text for an expired confirmation now shows the time as `YYYY-MM-DD HH:mm UTC`, for example `2026-04-03 08:32 UTC`, in English and Icelandic: in the answer of `Orchestrator.Playbook.Resume`, in the error stored on the run and in `error` of `Orchestrator.Playbook.GetRun`. It was written in the regional format of the service session, without a time zone. The field `expiresAt` is unchanged. No new objects.
 ## Unreleased — #527 (coded refusals of Playbook.Schedule and Event.Preview)

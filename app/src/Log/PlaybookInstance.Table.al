@@ -100,16 +100,19 @@ table 10035542 "Playbook Instance ori"
         field(110; "Answered By"; Guid)
         {
             Caption = 'Answered By', Comment = 'is-IS=Svarað af';
+            AllowInCustomizations = Never;
             DataClassification = CustomerContent;
         }
         field(111; "Answered At"; DateTime)
         {
             Caption = 'Answered At', Comment = 'is-IS=Svarað';
+            AllowInCustomizations = AsReadOnly;
             DataClassification = CustomerContent;
         }
         field(112; "Answer Reason"; Text[2048])
         {
             Caption = 'Answer Reason', Comment = 'is-IS=Ástæða svars';
+            AllowInCustomizations = AsReadOnly;
             DataClassification = CustomerContent;
         }
         field(113; "Answer Source"; Text[30])
