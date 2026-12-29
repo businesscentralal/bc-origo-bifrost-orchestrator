@@ -11,6 +11,7 @@ using System.Threading;
 /// Issue #244: a missing or unknown parameter of the Entry, JobQueueEntry, Playbook and Report types answers
 /// MissingParameter, RecordNotFound, InvalidParameter or InvalidParameterFormat with the parameter name and a
 /// nextStep, not the generic BusinessCentralError.
+/// Issue #527: Event.Preview refuses a bad days or webhook in the same form.
 /// Issue #526: a playbook or recurring template code that is too long is refused, never cut off to another record's code.
 /// </summary>
 codeunit 96447 "Orch Param Error Tests"
@@ -25,6 +26,7 @@ codeunit 96447 "Orch Param Error Tests"
         LongCodeTemplateTok: Label 'TPL526-ABCDEFGHIJKLM', Locked = true;
         ParentPlaybookTok: Label 'TST526-PARENT', Locked = true;
         ShortPlaybookTok: Label 'TST526-SHORT', Locked = true;
+        PreviewLineTok: Label 'TST527-LINE', Locked = true;
 
     /// <summary>Playbook.Run without playbookCode or subject answers MissingParameter on playbookCode.</summary>
     [Test]
@@ -488,6 +490,187 @@ codeunit 96447 "Orch Param Error Tests"
             Assert.IsTrue(ResponseText.Contains('a longer value is refused with RecordNotFound'), TypeName + ': ' + ResponseText);
             Assert.IsFalse(ResponseText.Contains('Cut to 20 characters'), TypeName + ' still says cut');
         end;
+    end;
+
+    /// <summary>#527: Event.Preview refuses a bad days with a code, the parameter, the value as sent and a next step, in both languages.</summary>
+    [Test]
+    procedure AC527_Preview_BadDays_IsRefused()
+    begin
+        // [GIVEN] A record line. [WHEN] Preview is called with a bad days. [THEN] The refusal is coded.
+        SeedPreviewLine("Bifrost Event Type ori"::"RecordInserted ori");
+        AssertDaysRefused('0', 'InvalidParameter', '0');
+        AssertDaysRefused('-1', 'InvalidParameter', '-1');
+        AssertDaysRefused('2147483648', 'InvalidParameter', '2147483648');
+        AssertDaysRefused('"abc"', 'InvalidParameterFormat', '"abc"');
+        AssertDaysRefused('"1"', 'InvalidParameterFormat', '"1"');
+        AssertDaysRefused('""', 'InvalidParameterFormat', '""');
+        AssertDaysRefused('1.5', 'InvalidParameterFormat', '1.5');
+        AssertDaysRefused('null', 'InvalidParameterFormat', 'null');
+        AssertDaysRefused('true', 'InvalidParameterFormat', 'true');
+        AssertDaysRefused('{}', 'InvalidParameterFormat', '{}');
+        AssertDaysRefused('[7]', 'InvalidParameterFormat', '[7]');
+        CleanupPreviewLine();
+    end;
+
+    /// <summary>#527: Event.Preview takes a whole number of days from 1 up, and 7 when days is left out.</summary>
+    [Test]
+    procedure AC527_Preview_GoodDays_Works()
+    begin
+        SeedPreviewLine("Bifrost Event Type ori"::"Webhook Received ori");
+        Assert.AreEqual(7, PreviewDays('{"code":"TST527-LINE","webhook":{}}'), 'Left out');
+        Assert.AreEqual(1, PreviewDays('{"code":"TST527-LINE","webhook":{},"days":1}'), 'The smallest');
+        Assert.AreEqual(2147483647, PreviewDays('{"code":"TST527-LINE","webhook":{},"days":2147483647}'), 'The largest');
+        CleanupPreviewLine();
+    end;
+
+    /// <summary>#527: Event.Preview refuses a bad webhook, source or type in the same form.</summary>
+    [Test]
+    procedure AC527_Preview_BadWebhook_IsRefused()
+    var
+        LongText: Text;
+    begin
+        SeedPreviewLine("Bifrost Event Type ori"::"Webhook Received ori");
+        LongText := PadStr('', 251, 'x');
+        AssertPreviewRefused('"webhook":"x"', 'InvalidParameterFormat', 'data.webhook', '"x"',
+            'The property webhook must be a JSON object.', 'Eiginleikinn webhook þarf að vera JSON-hlutur.', 'a JSON object', 'JSON-hlutur');
+        AssertPreviewRefused('"webhook":[1]', 'InvalidParameterFormat', 'data.webhook', '[1]',
+            'The property webhook must be a JSON object.', 'Eiginleikinn webhook þarf að vera JSON-hlutur.', 'a JSON object', 'JSON-hlutur');
+        AssertWebhookTextRefused('source', '{}', 'InvalidParameterFormat', '{}');
+        AssertWebhookTextRefused('type', '[1]', 'InvalidParameterFormat', '[1]');
+        AssertWebhookTextRefused('source', '"' + LongText + '"', 'InvalidParameter', LongText);
+        AssertWebhookTextRefused('type', '"' + LongText + '"', 'InvalidParameter', LongText);
+        CleanupPreviewLine();
+    end;
+
+    /// <summary>#527: Event.Preview still takes a text of 250 characters, a number and null as source and type.</summary>
+    [Test]
+    procedure AC527_Preview_WebhookTextsTakenBefore_StillWork()
+    begin
+        SeedPreviewLine("Bifrost Event Type ori"::"Webhook Received ori");
+        Assert.AreEqual(7, PreviewDays('{"code":"TST527-LINE","webhook":{"source":"' + PadStr('', 250, 'x') + '","type":null}}'), '250 characters and null');
+        Assert.AreEqual(7, PreviewDays('{"code":"TST527-LINE","webhook":{"source":5,"type":true}}'), 'A number and true');
+        CleanupPreviewLine();
+    end;
+
+    /// <summary>#527: a user with only the viewer permission set gets the coded refusal too.</summary>
+    [Test]
+    [TestPermissions(TestPermissions::Restrictive)]
+    procedure AC527_Preview_BadDays_ViewerGetsTheCodedRefusal()
+    var
+        TempArgument: Record "Message Argument ori" temporary;
+        LowerPermissions: Codeunit "Library - Lower Permissions";
+        Handler: Codeunit "Event Msg Handler ori";
+    begin
+        LowerPermissions.StartLoggingNAVPermissions();
+        LowerPermissions.SetOutsideO365Scope();
+        SeedPreviewLine("Bifrost Event Type ori"::"Webhook Received ori");
+        CreateArgument(TempArgument, '{"code":"TST527-LINE","webhook":{},"days":0}');
+        Commit();
+        LowerPermissions.SetExactPermissionSet('BIFROST PlaybVw ori');
+        asserterror Handler.ExecutePreview(TempArgument);
+        LowerPermissions.SetOutsideO365Scope();
+        AssertSingleError(TempArgument, 'InvalidParameter', 'data.days', '0');
+        CleanupPreviewLine();
+    end;
+
+    /// <summary>#527: the help of Event.Preview lists the coded errors and no BusinessCentralError.</summary>
+    [Test]
+    procedure AC527_Preview_HelpListsTheCodedErrors()
+    var
+        PreviewMsg: Codeunit "Event Preview Msg ori";
+        Errors: JsonArray;
+        ErrorsText: Text;
+    begin
+        PreviewMsg.GetErrors(Errors);
+        Errors.WriteTo(ErrorsText);
+        Assert.IsFalse(ErrorsText.Contains('BusinessCentralError'), 'No generic error');
+        Assert.IsTrue(ErrorsText.Contains('"InvalidParameter"'), 'InvalidParameter');
+        Assert.IsTrue(ErrorsText.Contains('"InvalidParameterFormat"'), 'InvalidParameterFormat');
+        Assert.IsTrue(ErrorsText.Contains('data.days'), 'data.days');
+        Assert.IsTrue(ErrorsText.Contains('data.webhook.source'), 'data.webhook.source');
+    end;
+
+    local procedure AssertDaysRefused(DaysJson: Text; ExpectedCode: Text; ExpectedReceived: Text)
+    begin
+        AssertPreviewRefused('"days":' + DaysJson, ExpectedCode, 'data.days', ExpectedReceived,
+            'The property days must be a whole number from 1 to', 'Eiginleikinn days þarf að vera heil tala frá 1 til',
+            'a whole number from 1 to', 'heil tala frá 1 til');
+    end;
+
+    local procedure AssertWebhookTextRefused(Name: Text; ValueJson: Text; ExpectedCode: Text; ExpectedReceived: Text)
+    begin
+        AssertPreviewRefused('"webhook":{"' + Name + '":' + ValueJson + '}', ExpectedCode, 'data.webhook.' + Name, ExpectedReceived,
+            'The property ' + Name + ' must be a text of at most 250 characters.', 'Eiginleikinn ' + Name + ' þarf að vera texti, mest 250 stafir.',
+            'a text of at most 250 characters', 'texti, mest 250 stafir');
+    end;
+
+    /// <summary>Asserts code, parameter, received value, error, expected and next step of one refusal in both languages.</summary>
+    local procedure AssertPreviewRefused(Values: Text; ExpectedCode: Text; Parameter: Text; ExpectedReceived: Text; ErrorEnu: Text; ErrorIsl: Text; ExpectedEnu: Text; ExpectedIsl: Text)
+    var
+        TempArgument: Record "Message Argument ori" temporary;
+        Handler: Codeunit "Event Msg Handler ori";
+        Entry: JsonObject;
+        LanguageId: Integer;
+        PreviousLanguage: Integer;
+    begin
+        PreviousLanguage := GlobalLanguage();
+        foreach LanguageId in Languages() do begin
+            Clear(TempArgument);
+            TempArgument.DeleteAll();
+            CreateArgument(TempArgument, '{"code":"TST527-LINE",' + Values + '}');
+            Commit();
+            GlobalLanguage(LanguageId);
+            asserterror Handler.ExecutePreview(TempArgument);
+            GlobalLanguage(PreviousLanguage);
+            Entry := AssertSingleError(TempArgument, ExpectedCode, Parameter, ExpectedReceived);
+            Assert.IsTrue(GetText(Entry, 'error').StartsWith(TextIn(LanguageId, ErrorEnu, ErrorIsl)), 'Error text: ' + GetText(Entry, 'error'));
+            Assert.IsTrue(GetText(Entry, 'expected').StartsWith(TextIn(LanguageId, ExpectedEnu, ExpectedIsl)), 'Expected: ' + GetText(Entry, 'expected'));
+            Assert.AreEqual(
+                StrSubstNo(TextIn(LanguageId, 'Correct %1 and send the call again. Nothing was saved.', 'Lagfærðu %1 og sendu kallið aftur. Ekkert var vistað.'), Parameter),
+                GetText(Entry, 'nextStep'), 'Next step');
+        end;
+    end;
+
+    /// <summary>Runs Preview and returns the days of the history in the answer.</summary>
+    local procedure PreviewDays(RequestText: Text): Integer
+    var
+        TempArgument: Record "Message Argument ori" temporary;
+        Handler: Codeunit "Event Msg Handler ori";
+        Response: JsonObject;
+    begin
+        CreateArgument(TempArgument, RequestText);
+        Handler.ExecutePreview(TempArgument);
+        Response := TempArgument.GetResponseJson();
+        Assert.AreEqual('Success', GetText(Response, 'status'), RequestText);
+        exit(Response.GetObject('history').GetInteger('days'));
+    end;
+
+    local procedure SeedPreviewLine(EventType: Enum "Bifrost Event Type ori")
+    var
+        Line: Record "Playbook Event ori";
+        Playbook: Record "Playbook ori";
+    begin
+        CleanupPreviewLine();
+        Playbook.Init();
+        Playbook.Code := PreviewLineTok;
+        Playbook.Insert(true);
+        Line.Init();
+        Line.Code := PreviewLineTok;
+        Line.Insert(true);
+        Line.Validate("Event Type", EventType);
+        Line.Validate("Playbook Code", Playbook.Code);
+        Line.Modify(true);
+    end;
+
+    local procedure CleanupPreviewLine()
+    var
+        Line: Record "Playbook Event ori";
+        Playbook: Record "Playbook ori";
+    begin
+        if Line.Get(PreviewLineTok) then
+            Line.Delete(true);
+        if Playbook.Get(PreviewLineTok) then
+            Playbook.Delete(true);
     end;
 
     local procedure PlaybookTypeNames() Names: List of [Text]
