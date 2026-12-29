@@ -220,6 +220,18 @@ page 10035548 "Playbook Card ori"
                 RunObject = page "Playbook Instances ori";
                 RunPageLink = "Playbook Code" = field(Code);
             }
+            action(PlaybookEvents)
+            {
+                ApplicationArea = All;
+                Caption = 'Playbook Events', Comment = 'is-IS=Keðjuatburðir';
+                Image = Workflow;
+                RunObject = page "Playbook Events ori";
+                AccessByPermission = page "Playbook Events ori" = X;
+                ToolTip = 'View and set up the events that start a playbook.', Comment = 'is-IS=Skoða og setja upp atburðina sem ræsa keðju.';
+                RunPageLink = "Playbook Code" = field(Code);
+                // Without a code the link would open the lines of no playbook.
+                Enabled = Rec.Code <> '';
+            }
         }
         area(Promoted)
         {
@@ -232,6 +244,7 @@ page 10035548 "Playbook Card ori"
                 actionref(RunNow_Promoted; RunNow) { }
                 actionref(Schedule_Promoted; ScheduleAction) { }
                 actionref(OpenEntry_Promoted; OpenOrchestratorEntry) { }
+                actionref(PlaybookEvents_Promoted; PlaybookEvents) { }
             }
             group(Category_Report)
             {

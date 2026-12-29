@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased — #572 (open Playbook Events from the playbook pages)
+- **Bifrost Playbook Events** is no longer found with search. It opens with the new action **Playbook Events** on **Bifrost Orchestrator Setup**, **Bifröst**, **Bifrost Playbooks** and the playbook card. The card shows only the lines of that playbook, and a new line gets the playbook. A user without the right to the page does not see the action.
+- The page has the chat FactBox, with the current line as its context.
+- Texts that send a person to the page name the way to it. No message type, field or object changed.
+
 ## Unreleased — #546 (expiry time of a confirmation)
 - The text for an expired confirmation now shows the time as `YYYY-MM-DD HH:mm UTC`, for example `2026-04-03 08:32 UTC`, in English and Icelandic: in the answer of `Orchestrator.Playbook.Resume`, in the error stored on the run and in `error` of `Orchestrator.Playbook.GetRun`. It was written in the regional format of the service session, without a time zone. The field `expiresAt` is unchanged. No new objects.
 

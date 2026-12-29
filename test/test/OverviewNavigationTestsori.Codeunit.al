@@ -1,4 +1,4 @@
-namespace Origo.Bifrost.Orchestrator.Test;
+﻿namespace Origo.Bifrost.Orchestrator.Test;
 
 using Origo.Bifrost;
 using Origo.Bifrost.Orchestrator;
@@ -13,6 +13,7 @@ codeunit 96467 "Overview Navigation Tests ori"
 
     var
         Assert: Codeunit "Library Assert";
+        Lib: Codeunit "Playbook Test Library ori";
 
     /// <summary>AC01/AC03: every Related action opens its destination in both languages.</summary>
     [Test]
@@ -528,6 +529,7 @@ codeunit 96467 "Overview Navigation Tests ori"
         FoundationSetupAction: Record "Page Action";
         SetupAction: Record "Page Action";
         PlaybooksAction: Record "Page Action";
+        DashboardsAction: Record "Page Action";
         ToolsAction: Record "Page Action";
         InstancesAction: Record "Page Action";
         NavSetupGroup: Record "Page Action";
@@ -551,10 +553,13 @@ codeunit 96467 "Overview Navigation Tests ori"
         GetAction(TableDataAction, 'TableDataTool');
         GetAction(WorksheetAction, 'TableDataWorksheetTool');
         GetAction(MappingAction, 'CopyTablesMappingTool');
-        // #368: setup and playbooks stay in Setup; the execution log follows Request Log; the table tools sit in Foundation's Tools group.
+        // #368: setup stays in Setup; the execution log follows Request Log; the table tools sit in Foundation's Tools group.
         Assert.IsTrue(FoundationSetupAction."Action Index" < SetupAction."Action Index", 'Orchestrator setup follows Foundation setup');
         Assert.AreEqual(NavSetupGroup."Action ID", SetupAction."Parent Action ID", 'Orchestrator setup is in the Setup group');
-        Assert.AreEqual(NavSetupGroup."Action ID", PlaybooksAction."Parent Action ID", 'Playbooks stays in the Setup group');
+        // #572 AC6: playbooks stands next to Dashboards.
+        GetAction(DashboardsAction, 'BifrostDashboards');
+        Assert.AreEqual(DashboardsAction."Parent Action ID", PlaybooksAction."Parent Action ID", 'Playbooks has the same parent as Dashboards');
+        VerifyNextVisibleAction(DashboardsAction, PlaybooksAction);
         Assert.AreEqual(RequestLogAction."Parent Action ID", InstancesAction."Parent Action ID", 'The execution log sits with Request Log');
         Assert.IsTrue(RequestLogAction."Action Index" < InstancesAction."Action Index", 'The execution log follows Request Log');
         Assert.AreEqual(NavToolsGroup."Action ID", TableDataAction."Parent Action ID", 'Table Data is in the Tools group');
@@ -583,6 +588,437 @@ codeunit 96467 "Overview Navigation Tests ori"
             Assert.IsTrue(SetupAction.ToolTip1.StartsWith('Stilla Bifröst stjórnandann:'), 'Icelandic setup tooltip');
         end;
         GlobalLanguage(PreviousLanguage);
+    end;
+
+    /// <summary>Issue #572 AC1: the Playbook Events action on every host page opens the page.</summary>
+    [Test]
+    procedure AC572_01_EveryHostPageOpensPlaybookEvents()
+    var
+        Playbook: Record "Playbook ori";
+        Events: TestPage "Playbook Events ori";
+        Setup: TestPage "Scheduler Setup ori";
+        Overview: TestPage "Bifrost ori";
+        Playbooks: TestPage "Playbooks ori";
+        Card: TestPage "Playbook Card ori";
+        PlaybookCode: Code[20];
+    begin
+        PlaybookCode := NewCode();
+        Lib.CreatePlaybook(PlaybookCode);
+        Playbook.Get(PlaybookCode);
+
+        Setup.OpenView();
+        Assert.IsTrue(Setup.Playbooks.Visible(), 'The Playbooks action stays visible on the setup page');
+        Events.Trap();
+        Setup.PlaybookEvents.Invoke();
+        Events.Close();
+        Setup.Close();
+
+        Overview.OpenView();
+        Assert.IsTrue(Overview.Playbooks.Visible(), 'The Playbooks action stays visible on the Bifröst page');
+        Events.Trap();
+        Overview.PlaybookEvents.Invoke();
+        Events.Close();
+        Overview.Close();
+
+        Playbooks.OpenView();
+        Events.Trap();
+        Playbooks.PlaybookEvents.Invoke();
+        Events.Close();
+        Playbooks.Close();
+
+        Card.OpenView();
+        Card.GoToRecord(Playbook);
+        Assert.IsTrue(Card.PlaybookEvents.Enabled(), 'Enabled on a saved playbook');
+        Events.Trap();
+        Card.PlaybookEvents.Invoke();
+        Events.Close();
+        Card.Close();
+
+        Lib.Cleanup(PlaybookCode);
+    end;
+
+    /// <summary>Issue #572: a playbook without a code has no lines to open.</summary>
+    [Test]
+    procedure AC572_02_CardActionIsDisabledBeforeThePlaybookIsSaved()
+    var
+        Card: TestPage "Playbook Card ori";
+    begin
+        Card.OpenNew();
+        Assert.IsFalse(Card.PlaybookEvents.Enabled(), 'Disabled while Code is empty');
+        Card.Close();
+    end;
+
+    /// <summary>Issue #572 AC2: the card shows only the lines of its playbook and a new line gets it.</summary>
+    [Test]
+    procedure AC572_03_CardShowsOwnLinesAndFillsThePlaybook()
+    var
+        Playbook: Record "Playbook ori";
+        EventLine: Record "Playbook Event ori";
+        OtherLine: Record "Playbook Event ori";
+        Events: TestPage "Playbook Events ori";
+        Card: TestPage "Playbook Card ori";
+        OwnCode: Code[20];
+        OtherCode: Code[20];
+        NewLineCode: Code[20];
+    begin
+        OwnCode := NewCode();
+        OtherCode := NewCode();
+        NewLineCode := NewCode();
+        Lib.CreatePlaybook(OwnCode);
+        Lib.CreatePlaybook(OtherCode);
+        CreateEventLine(EventLine, OwnCode, 'Own line');
+        CreateEventLine(OtherLine, OtherCode, 'Other line');
+        Playbook.Get(OwnCode);
+
+        Card.OpenView();
+        Card.GoToRecord(Playbook);
+        Events.Trap();
+        Card.PlaybookEvents.Invoke();
+        Assert.IsTrue(Events.First(), 'The line of the playbook is shown');
+        Assert.AreEqual(OwnCode, Events."Playbook Code".Value(), 'Own playbook');
+        Assert.IsFalse(Events.GoToRecord(OtherLine), 'No line of another playbook');
+        Events.New();
+        Events.Code.SetValue(NewLineCode);
+        Events.Description.SetValue('New line');
+        Events.Close();
+        Card.Close();
+
+        EventLine.Get(NewLineCode);
+        Assert.AreEqual(OwnCode, EventLine."Playbook Code", 'A new line gets the playbook of the card');
+
+        DeleteEventLines(OwnCode);
+        DeleteEventLines(OtherCode);
+        Lib.Cleanup(OwnCode);
+        Lib.Cleanup(OtherCode);
+    end;
+
+    /// <summary>Issue #572: only a filter on exactly one playbook fills a new line.</summary>
+    [Test]
+    procedure AC572_04_OtherFiltersDoNotFillThePlaybook()
+    var
+        FirstCode: Code[20];
+        SecondCode: Code[20];
+    begin
+        FirstCode := NewCode();
+        SecondCode := NewCode();
+        Lib.CreatePlaybook(FirstCode);
+        Lib.CreatePlaybook(SecondCode);
+
+        VerifyNewLinePlaybook('', '');
+        VerifyNewLinePlaybook(FirstCode, FirstCode);
+        VerifyNewLinePlaybook(FirstCode + '|' + SecondCode, '');
+        VerifyNewLinePlaybook(CopyStr(FirstCode, 1, 10) + '*', '');
+
+        Lib.Cleanup(FirstCode);
+        Lib.Cleanup(SecondCode);
+    end;
+
+    local procedure LowerToHostPages(var LowerPermissions: Codeunit "Library - Lower Permissions")
+    begin
+        LowerPermissions.StartLoggingNAVPermissions();
+        LowerPermissions.SetExactPermissionSet('LOGIN');
+        LowerPermissions.AddPermissionSet('BIFROST Read ori');
+        LowerPermissions.AddPermissionSet('BIFROST PlaybVw ori');
+        LowerPermissions.AddPermissionSet('BIFROST OrchSet ori');
+        LowerPermissions.AddPermissionSet('Orch NoTools ori');
+        Assert.IsTrue(LowerPermissions.HasChangedPermissions(), 'Test uses restricted permissions');
+    end;
+
+    /// <summary>Issue #572 AC4: the chat context is the current line, and no line leaves no context.</summary>
+    [Test]
+    procedure AC572_06_ChatContextFollowsTheCurrentLine()
+    var
+        FirstLine: Record "Playbook Event ori";
+        SecondLine: Record "Playbook Event ori";
+        Subscriber: Codeunit "Playbook Chat Host Sub ori";
+        Events: TestPage "Playbook Events ori";
+        PlaybookCode: Code[20];
+        EmptyCode: Code[20];
+        PreviousProvider: Enum "Chat Provider Type ori";
+    begin
+        PlaybookCode := NewCode();
+        EmptyCode := NewCode();
+        Lib.CreatePlaybook(PlaybookCode);
+        Lib.CreatePlaybook(EmptyCode);
+        CreateEventLine(FirstLine, PlaybookCode, 'Alpha line');
+        CreateEventLine(SecondLine, PlaybookCode, '');
+        // Ordered codes, so that First() is always the first line.
+        RenameLine(FirstLine, 'A');
+        RenameLine(SecondLine, 'B');
+        PreviousProvider := UseChatVisibility(true);
+        Subscriber.Reset();
+        BindSubscription(Subscriber);
+
+        Events.OpenEdit();
+        Events.Filter.SetFilter("Playbook Code", PlaybookCode);
+        Events.GoToRecord(FirstLine);
+        Assert.IsTrue(Events.BifrostChat.Visible(), 'Chat FactBox is shown when ShowBifrostChat is true');
+        AssertContext(Subscriber, FirstLine.SystemId, FirstLine.Code + ' Alpha line');
+        Events.GoToRecord(SecondLine);
+        AssertContext(Subscriber, SecondLine.SystemId, SecondLine.Code);
+        Events.New();
+        AssertNoContext(Subscriber);
+        Assert.IsTrue(Events.First(), 'Back to the first line');
+        AssertContext(Subscriber, FirstLine.SystemId, FirstLine.Code + ' Alpha line');
+        Events.Filter.SetFilter("Playbook Code", EmptyCode);
+        AssertNoContext(Subscriber);
+        Events.Close();
+
+        UnbindSubscription(Subscriber);
+        RestoreChatProvider(PreviousProvider);
+        DeleteEventLines(PlaybookCode);
+        DeleteEventLines(EmptyCode);
+        Lib.Cleanup(PlaybookCode);
+        Lib.Cleanup(EmptyCode);
+    end;
+
+    /// <summary>Issue #572 AC4: the chat FactBox is hidden when the chat is not available.</summary>
+    [Test]
+    procedure AC572_07_ChatIsHiddenWhenNotAvailable()
+    var
+        EventLine: Record "Playbook Event ori";
+        Subscriber: Codeunit "Playbook Chat Host Sub ori";
+        Events: TestPage "Playbook Events ori";
+        PlaybookCode: Code[20];
+        PreviousProvider: Enum "Chat Provider Type ori";
+    begin
+        PlaybookCode := NewCode();
+        Lib.CreatePlaybook(PlaybookCode);
+        CreateEventLine(EventLine, PlaybookCode, 'Hidden');
+        PreviousProvider := UseChatVisibility(false);
+        Subscriber.Reset();
+        BindSubscription(Subscriber);
+
+        Events.OpenEdit();
+        Events.GoToRecord(EventLine);
+        Assert.IsFalse(Events.BifrostChat.Visible(), 'Chat FactBox is hidden');
+        Assert.AreEqual(0, Subscriber.GetAppliedCount(), 'A hidden FactBox gets no context');
+        Events.Close();
+
+        UnbindSubscription(Subscriber);
+        RestoreChatProvider(PreviousProvider);
+        DeleteEventLines(PlaybookCode);
+        Lib.Cleanup(PlaybookCode);
+    end;
+
+    /// <summary>Issue #572 AC5: action and page captions and tooltips in both languages.</summary>
+    [Test]
+    procedure AC572_08_PlaybookEventsActionIsBilingual()
+    begin
+        VerifyEventsAction(1033, 'Playbook Events', 'View and set up the events that start a playbook.', 'Bifrost Playbook Events');
+        VerifyEventsAction(1039, 'Keðjuatburðir', 'Skoða og setja upp atburðina sem ræsa keðju.', 'Keðjuatburðir Bifrastar');
+    end;
+
+    /// <summary>Issue #572 AC3: without the right to the page the actions are not on the host pages.</summary>
+    [Test]
+    [TestPermissions(TestPermissions::Restrictive)]
+    procedure AC572_05_NoRightHidesTheActions()
+    var
+        LowerPermissions: Codeunit "Library - Lower Permissions";
+    begin
+        LowerToHostPages(LowerPermissions);
+        VerifyActionsVisible(false);
+        LowerPermissions.StopLoggingNAVPermissions();
+    end;
+
+    /// <summary>Issue #572 AC1 and AC3: the same user with BIFROST EventAdm ori sees the actions and opens the page.</summary>
+    [Test]
+    [TestPermissions(TestPermissions::Restrictive)]
+    procedure AC572_09_EventAdminSeesAndOpensTheActions()
+    var
+        LowerPermissions: Codeunit "Library - Lower Permissions";
+        Events: TestPage "Playbook Events ori";
+        Setup: TestPage "Scheduler Setup ori";
+    begin
+        LowerToHostPages(LowerPermissions);
+        LowerPermissions.AddPermissionSet('BIFROST EventAdm ori');
+        VerifyActionsVisible(true);
+        Setup.OpenView();
+        Events.Trap();
+        Setup.PlaybookEvents.Invoke();
+        Events.Close();
+        Setup.Close();
+        LowerPermissions.StopLoggingNAVPermissions();
+    end;
+
+    local procedure VerifyEventsAction(LanguageId: Integer; Caption: Text; Tooltip: Text; PageCaption: Text)
+    var
+        PageAction: Record "Page Action";
+        AllObj: Record AllObjWithCaption;
+        PreviousLanguage: Integer;
+    begin
+        PreviousLanguage := GlobalLanguage();
+        GlobalLanguage(LanguageId);
+        GetAction(PageAction, 'PlaybookEvents');
+        Assert.AreEqual(Page::"Playbook Events ori", PageAction.RunObjectID, 'RunObject');
+        Assert.AreEqual(Caption, PageAction.Caption, 'Action caption');
+        Assert.AreEqual(Tooltip, PageAction.ToolTip1, 'Action tooltip');
+        AllObj.Get(AllObj."Object Type"::Page, Page::"Playbook Events ori");
+        Assert.AreEqual(PageCaption, AllObj."Object Caption", 'Page caption');
+        GlobalLanguage(PreviousLanguage);
+    end;
+
+    local procedure VerifyActionsVisible(Expected: Boolean)
+    var
+        Setup: TestPage "Scheduler Setup ori";
+        Overview: TestPage "Bifrost ori";
+        Playbooks: TestPage "Playbooks ori";
+        Card: TestPage "Playbook Card ori";
+    begin
+        // An action hidden by AccessByPermission is removed from the page, so reading it fails.
+        Setup.OpenView();
+        Assert.AreEqual(Expected, IsShownOnSetup(Setup), 'Setup page');
+        Setup.Close();
+        Overview.OpenView();
+        Assert.AreEqual(Expected, IsShownOnOverview(Overview), 'Bifröst page');
+        Overview.Close();
+        Playbooks.OpenView();
+        Assert.AreEqual(Expected, IsShownOnPlaybooks(Playbooks), 'Playbooks list');
+        Playbooks.Close();
+        Card.OpenView();
+        Assert.AreEqual(Expected, IsShownOnCard(Card), 'Playbook card');
+        Card.Close();
+        ClearLastError();
+    end;
+
+    [TryFunction]
+    local procedure IsShownOnSetup(var Setup: TestPage "Scheduler Setup ori")
+    begin
+        if not Setup.PlaybookEvents.Visible() then
+            Error('');
+    end;
+
+    [TryFunction]
+    local procedure IsShownOnOverview(var Overview: TestPage "Bifrost ori")
+    begin
+        if not Overview.PlaybookEvents.Visible() then
+            Error('');
+    end;
+
+    [TryFunction]
+    local procedure IsShownOnPlaybooks(var Playbooks: TestPage "Playbooks ori")
+    begin
+        if not Playbooks.PlaybookEvents.Visible() then
+            Error('');
+    end;
+
+    [TryFunction]
+    local procedure IsShownOnCard(var Card: TestPage "Playbook Card ori")
+    begin
+        if not Card.PlaybookEvents.Visible() then
+            Error('');
+    end;
+
+    local procedure VerifyNewLinePlaybook(PlaybookFilter: Text; Expected: Text)
+    var
+        EventLine: Record "Playbook Event ori";
+        Events: TestPage "Playbook Events ori";
+        LineCode: Code[20];
+    begin
+        LineCode := NewCode();
+        Events.OpenEdit();
+        Events.Filter.SetFilter("Playbook Code", PlaybookFilter);
+        Events.New();
+        Events.Code.SetValue(LineCode);
+        Events.Close();
+        EventLine.Get(LineCode);
+        Assert.AreEqual(Expected, EventLine."Playbook Code", 'Filter: ' + PlaybookFilter);
+        EventLine.Delete(true);
+    end;
+
+    local procedure CreateEventLine(var EventLine: Record "Playbook Event ori"; PlaybookCode: Code[20]; Description: Text)
+    begin
+        EventLine.Init();
+        EventLine.Code := NewCode();
+        EventLine.Description := CopyStr(Description, 1, MaxStrLen(EventLine.Description));
+        EventLine."Playbook Code" := PlaybookCode;
+        EventLine.Insert(true);
+    end;
+
+    local procedure RenameLine(var EventLine: Record "Playbook Event ori"; Prefix: Text[1])
+    var
+        NewLineCode: Code[20];
+    begin
+        NewLineCode := CopyStr(Prefix + NewCode(), 1, MaxStrLen(NewLineCode));
+        EventLine.Rename(NewLineCode);
+    end;
+
+    local procedure DeleteEventLines(PlaybookCode: Code[20])
+    var
+        EventLine: Record "Playbook Event ori";
+    begin
+        EventLine.SetRange("Playbook Code", PlaybookCode);
+        EventLine.DeleteAll(true);
+    end;
+
+    local procedure AssertContext(Subscriber: Codeunit "Playbook Chat Host Sub ori"; ExpectedId: Guid; ExpectedCaption: Text)
+    var
+        TableId: Integer;
+        RecordSystemId: Guid;
+        DataCaption: Text;
+    begin
+        Subscriber.GetLast(TableId, RecordSystemId, DataCaption);
+        Assert.AreEqual(Database::"Playbook Event ori", TableId, 'Context table');
+        Assert.AreEqual(ExpectedId, RecordSystemId, 'Context record');
+        Assert.AreEqual(ExpectedCaption, DataCaption, 'Context caption');
+    end;
+
+    local procedure AssertNoContext(Subscriber: Codeunit "Playbook Chat Host Sub ori")
+    var
+        TableId: Integer;
+        RecordSystemId: Guid;
+        DataCaption: Text;
+    begin
+        Subscriber.GetLast(TableId, RecordSystemId, DataCaption);
+        Assert.AreEqual(0, TableId, 'No context table');
+        Assert.IsTrue(IsNullGuid(RecordSystemId), 'No context record');
+        Assert.AreEqual('', DataCaption, 'No context caption');
+    end;
+
+    local procedure NewCode(): Code[20]
+    begin
+        exit(CopyStr('E' + DelChr(Format(CreateGuid(), 0, 4), '=', '{}-'), 1, 20));
+    end;
+
+    local procedure UseChatVisibility(Shown: Boolean) PreviousProvider: Enum "Chat Provider Type ori"
+    var
+        BifrostSetup: Record "Setup ori";
+        Provider: Codeunit "Chat Host Provider ori";
+    begin
+        if not BifrostSetup.Get() then begin
+            BifrostSetup.Init();
+            BifrostSetup.Insert(true);
+        end;
+        PreviousProvider := BifrostSetup."Chat Provider Type";
+        if Shown then
+            BifrostSetup."Chat Provider Type" := "Chat Provider Type ori"::"Orch Test Chat"
+        else
+            BifrostSetup."Chat Provider Type" := "Chat Provider Type ori"::None;
+        BifrostSetup.Modify(true);
+        Provider.SetConfigured(Shown);
+    end;
+
+    local procedure RestoreChatProvider(PreviousProvider: Enum "Chat Provider Type ori")
+    var
+        BifrostSetup: Record "Setup ori";
+        Provider: Codeunit "Chat Host Provider ori";
+    begin
+        Provider.SetConfigured(false);
+        if not BifrostSetup.Get() then
+            exit;
+        BifrostSetup."Chat Provider Type" := PreviousProvider;
+        BifrostSetup.Modify(true);
+    end;
+
+    local procedure VerifyNextVisibleAction(First: Record "Page Action"; Second: Record "Page Action")
+    var
+        Between: Record "Page Action";
+    begin
+        Assert.IsTrue(First."Action Index" < Second."Action Index", 'Playbooks follows Dashboards');
+        Between.SetRange("Page ID", Page::"Bifrost ori");
+        Between.SetRange("Parent Action ID", First."Parent Action ID");
+        Between.SetFilter("Action Index", '>%1&<%2', First."Action Index", Second."Action Index");
+        Assert.IsTrue(Between.IsEmpty(), 'Nothing stands between Dashboards and Playbooks');
     end;
 
     local procedure GetAction(var PageAction: Record "Page Action"; ActionName: Text)

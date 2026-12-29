@@ -8,7 +8,7 @@ page 10035502 "Playbook Events ori"
     PageType = List;
     ApplicationArea = All;
     ContextSensitiveHelpPage = 'playbooks';
-    UsageCategory = Administration;
+    UsageCategory = None;
     SourceTable = "Playbook Event ori";
     Caption = 'Bifrost Playbook Events', Comment = 'is-IS=Keðjuatburðir Bifrastar';
     DelayedInsert = true;
@@ -84,6 +84,14 @@ page 10035502 "Playbook Events ori"
                     ToolTip = 'Specifies how the last run ended.', Comment = 'is-IS=Tilgreinir hvernig síðustu keyrslu lauk.';
                     Editable = false;
                 }
+            }
+        }
+        area(FactBoxes)
+        {
+            part(BifrostChat; "Bifrost Chat FactBox ori")
+            {
+                ApplicationArea = All;
+                Visible = ChatFactBoxVisible;
             }
         }
     }
@@ -204,11 +212,26 @@ page 10035502 "Playbook Events ori"
         HasSetup: Boolean;
         RunsAtOnce: Boolean;
         CanChangeRun: Boolean;
+        ChatFactBoxVisible: Boolean;
+        ChatContextTok: Label '%1 %2', Locked = true;
         AppMissingLbl: Label 'The app is missing', Comment = 'is-IS=Appið vantar';
         NoPlaybookLbl: Label 'The playbook does not exist', Comment = 'is-IS=Keðjan er ekki til';
         NoSampleErr: Label 'The event has no example to show yet.', Comment = 'is-IS=Atburðurinn hefur ekkert dæmi að sýna enn.';
         SelectTableMsg: Label 'Choose Setup and select a table before you set the filter.', Comment = 'is-IS=Veldu Uppsetning og veldu töflu áður en þú setur síuna.';
         TurnOffQst: Label 'Do you want to turn all events off?', Comment = 'is-IS=Viltu slökkva á öllum atburðum?';
+
+    trigger OnOpenPage()
+    var
+        BifrostChatMgt: Codeunit "Bifrost Chat Mgt ori";
+    begin
+        ChatFactBoxVisible := BifrostChatMgt.ShowBifrostChat();
+    end;
+
+    trigger OnNewRecord(BelowxRec: Boolean)
+    begin
+        FillPlaybookCodeFromFilter();
+        ApplyChatRecordContext();
+    end;
 
     trigger OnAfterGetRecord()
     begin
@@ -218,6 +241,69 @@ page 10035502 "Playbook Events ori"
     trigger OnAfterGetCurrRecord()
     begin
         UpdateComputed();
+        ApplyChatRecordContext();
+    end;
+
+    /// <summary>
+    /// Raised after the page passes the current line, or an empty context, to the chat FactBox.
+    /// Test code reads the arguments; the FactBox does not expose them.
+    /// </summary>
+    [IntegrationEvent(false, false)]
+    internal procedure OnChatRecordContextApplied(TableId: Integer; RecordSystemId: Guid; DataCaption: Text)
+    begin
+    end;
+
+    local procedure ApplyChatRecordContext()
+    var
+        TableId: Integer;
+        RecordSystemId: Guid;
+        CaptionText: Text;
+    begin
+        if not ChatFactBoxVisible then
+            exit;
+        // An empty list and a line that is not saved yet clear the context, so it never stays on the line before.
+        if not IsNullGuid(Rec.SystemId) then begin
+            TableId := Database::"Playbook Event ori";
+            RecordSystemId := Rec.SystemId;
+            if Rec.Description = '' then
+                CaptionText := Rec.Code
+            else
+                CaptionText := StrSubstNo(ChatContextTok, Rec.Code, Rec.Description);
+        end;
+        CurrPage.BifrostChat.Page.SetRecordContext(TableId, RecordSystemId, CaptionText);
+        OnChatRecordContextApplied(TableId, RecordSystemId, CaptionText);
+    end;
+
+    /// <summary>A new line gets its playbook when the page is filtered to exactly one playbook.</summary>
+    local procedure FillPlaybookCodeFromFilter()
+    var
+        PlaybookCode: Code[20];
+        PreviousGroup: Integer;
+        FilterGroupNo: Integer;
+    begin
+        PreviousGroup := Rec.FilterGroup();
+        // Groups 0 to 7 hold the filters of the user and of the page that opened this one.
+        for FilterGroupNo := 0 to 7 do begin
+            Rec.FilterGroup(FilterGroupNo);
+            if Rec.GetFilter("Playbook Code") <> '' then
+                if TryGetSinglePlaybook(PlaybookCode) then
+                    break;
+        end;
+        Rec.FilterGroup(PreviousGroup);
+        if PlaybookCode <> '' then
+            Rec.Validate("Playbook Code", PlaybookCode);
+    end;
+
+    [TryFunction]
+    local procedure TryGetSinglePlaybook(var PlaybookCode: Code[20])
+    var
+        Playbook: Record "Playbook ori";
+    begin
+        if Rec.GetRangeMin("Playbook Code") <> Rec.GetRangeMax("Playbook Code") then
+            Error('');
+        // A filter with wildcards also reads as one value, so the value must be a playbook.
+        Playbook.Get(Rec.GetRangeMin("Playbook Code"));
+        PlaybookCode := Playbook.Code;
     end;
 
     local procedure UpdateComputed()
