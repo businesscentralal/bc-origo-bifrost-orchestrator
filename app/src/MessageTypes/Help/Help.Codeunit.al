@@ -29,6 +29,7 @@ codeunit 10035576 "Help ori"
         O.AppendLine('The run log shows metadata only, masked workspace only to the starter, and Confirm/Reject actions. BIFROST PlaybRej ori allows another user to reject there. Confirm prefers a background job booked by the starter; without job permission the page explains that it continues inline. Resume defaults background false and refuses background true without job permission before recording the answer.');
         O.AppendLine('ConfirmationFileNotNamed warns about a later file reference not held by the wait. ConfirmationContextInvalid and ConfirmationInSubPlaybook refuse iteration, paging, commit groups, inline child playbooks and run-at-once events; ConfirmationExpiryInvalid refuses expiry outside 1–720 hours.');
         O.AppendLine('Confirm creates fresh staging IDs with unchanged bytes and Source Orchestrator, replacing all GUID forms in saved state. MCP blob references are not kept alive. Reject and expiry execute no later step. A lost continuation is Failed and never repeated automatically. Run-log retention excludes waiting confirmations; explicit run deletion removes its state and files. See assets/playbooks/CONFIRM-FILES for the harmless demo.');
+        O.AppendLine('A person who confirms a run that sends an e-mail needs the permission set BIFROST EmailSnd ori when another user created the draft.');
         exit(O.ToText());
     end;
 
@@ -130,7 +131,7 @@ codeunit 10035576 "Help ori"
         AppendRosterRow(O, EnabledTypes, 'Orchestrator.Entry.Restart', '| `Orchestrator.Entry.Restart` | `id` | Restart a failed/held entry |');
         AppendRosterRow(O, EnabledTypes, 'Orchestrator.Entry.Register', '| `Orchestrator.Entry.Register` | `jobQueueEntryId` | Register a Job Queue Entry as an orchestrator entry |');
         AppendRosterRow(O, EnabledTypes, 'Orchestrator.Entry.Schedule', '| `Orchestrator.Entry.Schedule` | `id` | Delete + immediately reschedule entry |');
-        AppendRosterRow(O, EnabledTypes, 'Orchestrator.Email.Send', '| `Orchestrator.Email.Send` | `outboxSystemId` | Send an email draft created by Email.Draft.Set |');
+        AppendRosterRow(O, EnabledTypes, 'Orchestrator.Email.Send', '| `Orchestrator.Email.Send` | `outboxSystemId` | Send an email draft created by Email.Draft.Set (its creator, BIFROST EmailSnd ori or SUPER) |');
         AppendRosterRow(O, EnabledTypes, 'Orchestrator.Status.Get', '| `Orchestrator.Status.Get` | none | Get orchestrator health + entry counts |');
         AppendRosterRow(O, EnabledTypes, 'Orchestrator.Status.Restart', '| `Orchestrator.Status.Restart` | none | Restart orchestrator unconditionally |');
         AppendRosterRow(O, EnabledTypes, 'Orchestrator.Status.RestartIfNeeded', '| `Orchestrator.Status.RestartIfNeeded` | none | Restart only if not running |');

@@ -17,6 +17,7 @@ table 10035544 "JQ Parameter ori"
         field(20; "Language ID"; Integer)
         {
             Caption = 'Language ID', Comment = 'is-IS=Tungumálsauðkenni';
+            AllowInCustomizations = Never;
             ToolTip = 'Specifies the caller language for the queued playbook. Zero uses the Job Queue session language.', Comment = 'is-IS=Tilgreinir tungumál þess sem setti keðjuna í biðröð. Núll notar tungumál vinnsluraðarlotunnar.';
         }
         field(30; "Event Chain"; Text[250])

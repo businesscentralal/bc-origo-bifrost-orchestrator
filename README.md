@@ -448,6 +448,7 @@ Finance wants the nightly *Aged Accounts Receivable* report generated every work
 | 10035535 | `BIFROST Orchestr ori` | Full set: every table, page and codeunit the app owns. |
 | 10035536 | `BIFROST OrchSet ori` | Setup role: scheduler setup, client credentials, recurring templates and the setup wizard. |
 | 10035537 | `BIFROST OrchMgt ori` | Operations role: monitor, run and restart scheduled entries; read-only on setup and credentials. |
+| 10035109 | `BIFROST EmailSnd ori` | Send an e-mail draft that another user created; no other set includes it. |
 | 10035538 | `BIFROST PlaybAdm ori` | Playbook administration: every playbook page, full CRUD on playbook data, and execute on every codeunit that runs or dispatches a playbook. |
 | 10035539 | `BIFROST PlaybVw ori` | Playbook viewer: the same playbook pages except the run-only Schedule wizard, read-only on playbook data, no execute on any playbook codeunit. |
 
@@ -472,7 +473,7 @@ HTTP calls must be allowed for the Telegram and OAuth paths.
 
 ## Permissions
 
-Six assignable permission sets ship with the app. **Each one has to be combined with a Bifröst
+These permission sets ship with the app. **Each one has to be combined with a Bifröst
 Foundation permission set** (`BIFROST Full ori` or `BIFROST Read ori`): the message loop, the request
 log, `User Setup ori` and the secret store live in Foundation, and job queue scheduling additionally
 needs the base application's own Job Queue permissions.
@@ -482,12 +483,21 @@ needs the base application's own Job Queue permissions.
 | `BIFROST Orchestr ori` | Full | Every table, page and codeunit the app owns |
 | `BIFROST OrchSet ori` | Setup | Scheduler setup, client credentials, recurring templates and the setup wizard |
 | `BIFROST OrchMgt ori` | Operations | Monitor, run and restart scheduled entries; read-only on setup and credentials |
+| `BIFROST EmailSnd ori` | Send others' drafts | Send an e-mail draft that another user created (`Orchestrator.Email.Send`); no other set includes it |
 | `BIFROST PlaybAdm ori` | Playbook admin | All playbook pages (list, card, instances, subpages, FactBoxes, template editor, the Schedule wizard); full CRUD on playbook, step, condition, instance, step log and `JQ Parameter ori`/`Report Request Preset ori`; execute on `Playbook Runner ori`, `Playbook Step Executor ori`, `Msg Executor ori`, `Playbook JQ Dispatcher ori` and `Playbook Log Mgt ori` |
 | `BIFROST PlaybLog ori` | Read all run content | `BIFROST PlaybVw ori` plus the right to read the stored requests and answers of every run |
 | `BIFROST PlaybVw ori` | Playbook viewer | The same playbook pages as PlaybAdm **except** the Schedule wizard (a run-only entry point); read-only on the same tables; **no codeunit execute permission at all** — viewing works entirely through the table Read grants, so nothing that runs or writes a playbook is reachable through this role |
 
 The permission-set object names have a hard 20-character ceiling because `Role ID` is `Code[20]` —
 that is why the setup role is `BIFROST OrchSet ori` and not `BIFROST OrchSetup ori`.
+
+### Who can send an e-mail draft
+
+`Orchestrator.Email.Send` sends an Email Outbox draft for the user who created it, for users who are assigned
+`BIFROST EmailSnd ori` and for SUPER. Everyone else is refused and the draft stays unchanged. The set itself
+must be assigned, to the user or to a security group of the user: a set of your own that includes it does not
+count. An assignment for one company counts in that company only. A person who confirms a playbook run that
+sends an e-mail needs `BIFROST EmailSnd ori` when another user created the draft.
 
 ### Who can read the stored requests and answers
 

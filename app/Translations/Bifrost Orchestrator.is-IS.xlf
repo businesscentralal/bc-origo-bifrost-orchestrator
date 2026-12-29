@@ -5811,6 +5811,18 @@
           <note from="Developer" annotates="general" priority="2">is-IS=Sendu outboxSystemId úr svari Email.Draft.Set í data.outboxSystemId eða sem viðfang.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit Email Send Msg ori - NamedType MissingOutboxIdNextStepTok</note>
         </trans-unit>
+        <trans-unit id="Codeunit 2518225199 - NamedType 446337672" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Only the user who created the draft, or a user with the permission set %1, can send it.</source>
+          <target>Aðeins notandinn sem stofnaði drögin, eða notandi með heimildasamstæðuna %1, getur sent þau.</target>
+          <note from="Developer" annotates="general" priority="2">%1 = permission set name, is-IS=Aðeins notandinn sem stofnaði drögin, eða notandi með heimildasamstæðuna %1, getur sent þau.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Email Send Msg ori - NamedType NotCreatorErr</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 2518225199 - NamedType 4252988088" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Ask the user who created the draft to send it, or ask an administrator to assign the permission set %1.</source>
+          <target>Biddu notandann sem stofnaði drögin að senda þau, eða biddu kerfisstjóra að úthluta heimildasamstæðunni %1.</target>
+          <note from="Developer" annotates="general" priority="2">%1 = permission set name, is-IS=Biddu notandann sem stofnaði drögin að senda þau, eða biddu kerfisstjóra að úthluta heimildasamstæðunni %1.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Email Send Msg ori - NamedType NotCreatorNextStepTok</note>
+        </trans-unit>
         <trans-unit id="Codeunit 2518225199 - NamedType 2104243727" size-unit="char" translate="yes" xml:space="preserve">
           <source>No email draft in the outbox has the SystemId %1.</source>
           <target>Engin tölvupóstsdrög í úthólfinu hafa SystemId %1.</target>
@@ -5822,6 +5834,12 @@
           <target>Sendu outboxSystemId úr svari Email.Draft.Set. Send drög fara úr úthólfinu.</target>
           <note from="Developer" annotates="general" priority="2">is-IS=Sendu outboxSystemId úr svari Email.Draft.Set. Send drög fara úr úthólfinu.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit Email Send Msg ori - NamedType OutboxNotFoundNextStepTok</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 2518225199 - NamedType 58867127" size-unit="char" translate="yes" xml:space="preserve">
+          <source>a draft that you may send</source>
+          <target>drög sem þú mátt senda</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=drög sem þú mátt senda</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Email Send Msg ori - NamedType OwnDraftExpectedTok</note>
         </trans-unit>
         <trans-unit id="Codeunit 2518225199 - Method 4077369804 - NamedType 3569966352" size-unit="char" translate="yes" xml:space="preserve">
           <source>Send an email draft created by Email.Draft.Set.</source>
@@ -20162,6 +20180,12 @@
           <target>Keyrsla afritunarvörpunar</target>
           <note from="Developer" annotates="general" priority="2">is-IS=Keyrsla afritunarvörpunar</note>
           <note from="Xliff Generator" annotates="general" priority="3">PermissionSet BIFROST CopyExec ori - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="PermissionSet 3208541018 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Bifrost Send Others' Drafts</source>
+          <target>Bifröst senda drög annarra</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Bifröst senda drög annarra</note>
+          <note from="Xliff Generator" annotates="general" priority="3">PermissionSet BIFROST EmailSnd ori - Property Caption</note>
         </trans-unit>
         <trans-unit id="PermissionSet 3701518609 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
           <source>Bifrost Event Admin</source>
