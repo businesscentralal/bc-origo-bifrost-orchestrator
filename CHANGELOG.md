@@ -1,15 +1,23 @@
 # Changelog
 
+## Unreleased — #546 (expiry time of a confirmation)
+- The text for an expired confirmation now shows the time as `YYYY-MM-DD HH:mm UTC`, for example `2026-04-03 08:32 UTC`, in English and Icelandic: in the answer of `Orchestrator.Playbook.Resume`, in the error stored on the run and in `error` of `Orchestrator.Playbook.GetRun`. It was written in the regional format of the service session, without a time zone. The field `expiresAt` is unchanged. No new objects.
+
 ## Unreleased — #553 (Orchestrator.Email.Send says when the email was not sent)
 - `Orchestrator.Email.Send` answers with an error when Business Central could not send the email: code `BusinessCentralError`, the reason from the Email Outbox, and the next step. It answered `Success` before. The draft stays in the Email Outbox and the same `outboxSystemId` can be sent again.
 - **Playbooks:** a step with this type now fails when the send fails, and the run follows the failure setting of the step. Such a run was Completed before.
 - **Sending account:** the email goes out from the account the draft was saved for. It went out from the account of the default scenario before, so drafts for another `emailScenario` now have another sender. A draft without an account is still sent from the default account.
 - When Business Central queues the email (rate or concurrency limit), the answer is `Success` with the new fields `sendStatus` = `Queued` and `message`. Business Central sends it later by itself: do not send it again. Other successful answers are unchanged.
 - No new objects. Tests `AC553_*` in 96486.
+## Unreleased — #563 (Result Log Paths on the playbook card)
+- The Steps part of **Playbook Card** shows **Result Log Paths** next to **Summary Paths**, editable in the same cases, so a person can see and set what later steps read. Changing it while a run waits counts as a playbook change, as before.
+- No new field, message type, parameter or object.
+
 ## Unreleased — #537 (rights to read the event setup)
 - `Orchestrator.EventSetup.Get` refuses with `PermissionDenied` when the answer includes a Document Sent line and the caller cannot read `Playbook Event Doc ori`. Without `data.code` the whole list is refused. The caller got Business Central's own permission error before. Every other line can be read by every user, as before.
 - The errors of `Orchestrator.EventSetup.Get` name the event Document Sent. `Orchestrator.Event.Preview` no longer lists a refusal for reading the event setup, which could not happen; its refusal for the tables of the event is unchanged.
 - No new objects or texts. Tests `Scenario_AC01`–`AC11` in 96414.
+
 ## Unreleased — #530 (setup-mode master data writes)
 - An approved source in the active setup window can write Scheduled Entry Notification Recipient and Report Request Preset, including Base64 request-page XML and other-user presets. Preset responses contain keys only; reads stay restricted.
 - Job Queue User ID on both tables, mapping Version/Version Pending/system fields, playbook run state, confirmation files and copy run logs stay closed. Explicit Field Access restrictions and BC permissions still apply.

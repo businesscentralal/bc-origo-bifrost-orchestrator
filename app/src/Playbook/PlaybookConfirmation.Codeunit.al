@@ -16,7 +16,7 @@ codeunit 10035116 "Playbook Confirmation ori"
         UnknownErr: Label 'The run is unknown or is not waiting for confirmation.', Comment = 'is-IS=Keyrslan er óþekkt eða bíður ekki staðfestingar.';
         ContextErr: Label 'Call Orchestrator.Playbook.Resume directly, not through a playbook step, queue or background job.', Comment = 'is-IS=Kallaðu beint á Orchestrator.Playbook.Resume, ekki í gegnum keðjuskref, biðröð eða bakgrunnsverk.';
         ChangedErr: Label 'The playbook changed while waiting. Confirm is refused; reject the run or let it expire.', Comment = 'is-IS=Keðjan breyttist meðan beðið var. Staðfestingu er hafnað; hafnaðu keyrslunni eða láttu hana renna út.';
-        ExpiredErr: Label 'The confirmation expired at %1. No later step was run.', Comment = '%1 = expiration time, is-IS=Staðfestingin rann út %1. Ekkert síðara skref var keyrt.';
+        ExpiredErr: Label 'The confirmation expired at %1. No later step was run.', Comment = '%1 = expiration time as YYYY-MM-DD HH:mm UTC, is-IS=Staðfestingin rann út %1. Ekkert síðara skref var keyrt.';
         DecisionErr: Label 'decision must be confirm or reject; no default is allowed.', Comment = 'is-IS=decision verður að vera confirm eða reject; ekkert sjálfgefið gildi er leyft.';
         NoJobErr: Label 'You cannot create a background job. The run is still waiting; call again with background false.', Comment = 'is-IS=Þú getur ekki stofnað bakgrunnsverk. Keyrslan bíður enn; kallaðu aftur með background false.';
         HoursErr: Label 'Confirmation expiry must be between 1 and 720 hours (30 days).', Comment = 'is-IS=Gildistími staðfestingar verður að vera frá 1 til 720 klukkustunda (30 daga).';
@@ -196,7 +196,7 @@ codeunit 10035116 "Playbook Confirmation ori"
             exit(false);
         end;
         if CloseIfExpired(Wait) then begin
-            Refusal := StrSubstNo(ExpiredErr, Wait."Confirmation Expires At");
+            Refusal := ExpiredText(Wait."Confirmation Expires At");
             exit(false);
         end;
         if Decision = 'confirm' then begin
@@ -265,9 +265,21 @@ codeunit 10035116 "Playbook Confirmation ori"
             exit(false);
         if CurrentDateTime() < Wait."Confirmation Expires At" then
             exit(false);
-        WaitMgt.CloseRun(Wait, "Playbook Inst. Status ori"::Cancelled, StrSubstNo(ExpiredErr, Wait."Confirmation Expires At"));
+        WaitMgt.CloseRun(Wait, "Playbook Inst. Status ori"::Cancelled, ExpiredText(Wait."Confirmation Expires At"));
         HeaderStamp.StampAndCommit(Wait."Playbook Code");
         exit(true);
+    end;
+
+    /// <summary>
+    /// The expiry sentence, with the time as "YYYY-MM-DD HH:mm UTC" so that it reads the same whatever
+    /// regional format the session has. Seconds are cut off.
+    /// </summary>
+    internal procedure ExpiredText(ExpiresAt: DateTime): Text
+    var
+        XmlValue: Text;
+    begin
+        XmlValue := Format(ExpiresAt, 0, 9); // UTC: yyyy-MM-ddTHH:mm:ss[.fff]Z
+        exit(StrSubstNo(ExpiredErr, CopyStr(XmlValue, 1, 10) + ' ' + CopyStr(XmlValue, 12, 5) + ' UTC'));
     end;
 
     /// <summary>Page actions share the answer policy, prefer a job, and explain an inline fallback.</summary>
