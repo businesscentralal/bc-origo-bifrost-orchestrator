@@ -965,7 +965,10 @@ codeunit 10035618 "Playbook Verify Template ori"
         FieldName: Text;
         SeenKey: Text;
     begin
-        if (Segments.Count() < 3) or (Segments.Get(2).ToLower() <> 'fields') or not Step.IsForEach() then
+        // AL evaluates both sides of "or": the count is tested alone, before a segment is read.
+        if Segments.Count() < 3 then
+            exit;
+        if (Segments.Get(2).ToLower() <> 'fields') or not Step.IsForEach() then
             exit;
         if Step."Iterate Array Path".Trim() <> 'result' then
             exit;
@@ -1029,9 +1032,15 @@ codeunit 10035618 "Playbook Verify Template ori"
             exit(false);
         DigitsEnd := AtPos - 2;
         Index := DigitsEnd;
-        while (Index >= 1) and (Value[Index] >= '0') and (Value[Index] <= '9') do
+        // AL evaluates both sides of "and" and "or", so Value[Index] is read only after Index >= 1 is known.
+        while Index >= 1 do begin
+            if (Value[Index] < '0') or (Value[Index] > '9') then
+                break;
             Index -= 1;
-        if (Index = DigitsEnd) or (Index < 1) or (Value[Index] <> '@') then
+        end;
+        if (Index = DigitsEnd) or (Index < 1) then
+            exit(false);
+        if Value[Index] <> '@' then
             exit(false);
         exit(TryGetStepNo(CopyStr(Value, Index + 1, DigitsEnd - Index), OwnerStepNo));
     end;
