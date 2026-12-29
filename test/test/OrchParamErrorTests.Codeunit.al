@@ -537,8 +537,9 @@ codeunit 96447 "Orch Param Error Tests"
             'The property webhook must be a JSON object.', 'Eiginleikinn webhook þarf að vera JSON-hlutur.', 'a JSON object', 'JSON-hlutur');
         AssertWebhookTextRefused('source', '{}', 'InvalidParameterFormat', '{}');
         AssertWebhookTextRefused('type', '[1]', 'InvalidParameterFormat', '[1]');
-        AssertWebhookTextRefused('source', '"' + LongText + '"', 'InvalidParameter', LongText);
-        AssertWebhookTextRefused('type', '"' + LongText + '"', 'InvalidParameter', LongText);
+        // Foundation shows at most 250 characters of the received value.
+        AssertWebhookTextRefused('source', '"' + LongText + '"', 'InvalidParameter', CopyStr(LongText, 1, 250));
+        AssertWebhookTextRefused('type', '"' + LongText + '"', 'InvalidParameter', CopyStr(LongText, 1, 250));
         CleanupPreviewLine();
     end;
 
