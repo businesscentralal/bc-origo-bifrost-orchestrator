@@ -212,18 +212,22 @@ table 10035540 "Playbook Step ori"
         field(170; "Confirmation Title"; Text[250])
         {
             Caption = 'Confirmation Title', Comment = 'is-IS=Titill staðfestingar';
+            AllowInCustomizations = AsReadWrite;
         }
         field(171; "Confirmation Text"; Text[2048])
         {
             Caption = 'Confirmation Text', Comment = 'is-IS=Texti staðfestingar';
+            AllowInCustomizations = AsReadWrite;
         }
         field(172; "Confirmation Files"; Text[2048])
         {
             Caption = 'Confirmation Files', Comment = 'is-IS=Skrár til staðfestingar';
+            AllowInCustomizations = AsReadWrite;
         }
         field(173; "Confirmation Hours"; Integer)
         {
             Caption = 'Expires after (hours)', Comment = 'is-IS=Rennur út eftir (klst.)';
+            AllowInCustomizations = AsReadWrite;
             InitValue = 24;
             MinValue = 1;
             MaxValue = 720;
