@@ -19,6 +19,7 @@ codeunit 96437 "Playbook Gate Tests"
         Assert: Codeunit "Library Assert";
         Lib: Codeunit "Playbook Test Library ori";
         Mock: Codeunit "Condition Response Msg ori";
+        LoopOnTheFailurePath: Boolean;
         RequestFormat1Tok: Label '{"playbookCode":"%1","ignoreWarnings":true}', Locked = true;
         RequestFormat2Tok: Label '{"playbookCode":"%1"}', Locked = true;
         RequestFormat3Tok: Label '{"playbookCode":"%1","recurringTemplateCode":"%2"}', Locked = true;
@@ -812,6 +813,64 @@ codeunit 96437 "Playbook Gate Tests"
     end;
 
     [Test]
+    procedure S558_Paged_NoHitThenNumbersTheNextLoopFromZero()
+    var
+        InstanceId: Guid;
+    begin
+        LoopOnTheFailurePath := true;
+        RunPagedSearch(NoAnswer(), NoAnswer(), InstanceId);
+        VerifyLoopNumberedFromZero(InstanceId, 'E');
+    end;
+
+    [Test]
+    procedure S558_Paged_HardErrorThenNumbersTheNextLoopFromZero()
+    var
+        InstanceId: Guid;
+    begin
+        LoopOnTheFailurePath := true;
+        RunPagedSearch(NoAnswer(), ErrorAnswer(), InstanceId);
+        VerifyLoopNumberedFromZero(InstanceId, 'C');
+    end;
+
+    [Test]
+    procedure S558_MoreThanTheLimitKeepsTheNoteAndCountsTheFailure()
+    var
+        Step: Record "Playbook Step ori";
+        Instance: Record "Playbook Instance ori";
+        StepLog: Record "Playbook Step Log ori";
+        InstanceId: Guid;
+        Items: TextBuilder;
+        Pages: List of [Text];
+        i: Integer;
+    begin
+        for i := 1 to 10001 do begin
+            if i > 1 then
+                Items.Append(',');
+            Items.Append(ItemText('A', NoAnswer()));
+        end;
+        BuildSearch('');
+        SetTemplate(10, '{"step":"SRC"}');
+        // Every item is skipped (step 10 has no per-item success), so the run reaches the limit without 10000 calls.
+        Step.Get(PlaybookCodeTok, 20);
+        Step."Skip If Step Failed" := 10;
+        Step.Modify(true);
+        Pages.Add('{"status":"Success","list":[' + Items.ToText() + ']}');
+        Mock.Script('SRC', Pages);
+        Lib.RunPlaybook(PlaybookCodeTok, InstanceId);
+
+        Instance.Get(InstanceId);
+        Assert.AreEqual(Instance.Status::Failed, Instance.Status, 'The rest of the list was not searched');
+        Assert.AreEqual(1, Instance."Steps Failed", 'The limit counts as a failed step');
+        Assert.AreEqual(0, Mock.Calls('S'), 'No item is called');
+        StepLog.Get(InstanceId, 20, 10000);
+        Assert.AreEqual(StepLog.Status::Failed, StepLog.Status, 'The limit row');
+        AssertContains(StepLog."Error Text", '10000');
+        Assert.AreNotEqual('', StepLog."Outcome Note", 'The line that says how many were not tried');
+        AssertContains(StepLog."Outcome Note", '1.');
+        DropSearch();
+    end;
+
+    [Test]
     procedure S558_ExportImportAndDataRecordsKeepTheSetting()
     var
         Step: Record "Playbook Step ori";
@@ -1121,7 +1180,37 @@ codeunit 96437 "Playbook Gate Tests"
         Pages.Add(PageText(ItemText('C', PageTwoAnswer) + ',' + ItemText('D', NoAnswer())));
         Pages.Add(PageText(ItemText('E', NoAnswer())));
         Mock.Script('SRC', Pages);
+        if LoopOnTheFailurePath then
+            BuildLoopOnTheFailurePath();
         Lib.RunPlaybook(PlaybookCodeTok, InstanceId);
+    end;
+
+    /// <summary>Makes step 40 of the paged search a loop over the last page, followed by a step that reads item 0.</summary>
+    local procedure BuildLoopOnTheFailurePath()
+    var
+        Step: Record "Playbook Step ori";
+    begin
+        LoopOnTheFailurePath := false;
+        Step.Get(PlaybookCodeTok, 40);
+        Step."Iterate Source Step No." := 10;
+        Step."Iterate Array Path" := 'list';
+        Step.Modify(true);
+        Lib.AddStep(PlaybookCodeTok, 50, "Playbook Step Type ori"::Action, "Message Type ori"::"Test.Orchestrator.ConditionResponse",
+            '{"step":"NEXT","value":"@40.0._item.value"}', 0, '', 0);
+        Lib.AddStatusSuccessCondition(PlaybookCodeTok, 50);
+        Lib.SetNextSteps(PlaybookCodeTok, 40, 50, 0);
+    end;
+
+    local procedure VerifyLoopNumberedFromZero(InstanceId: Guid; FirstValue: Text)
+    var
+        StepLog: Record "Playbook Step Log ori";
+    begin
+        Assert.IsTrue(StepLog.Get(InstanceId, 40, 0), 'The loop logs its first item as iteration 0');
+        AssertStepValue('40.0._item.value', FirstValue);
+        StepLog.Get(InstanceId, 50, 0);
+        Assert.AreEqual(StepLog.Status::Completed, StepLog.Status, 'The numbered reference resolves');
+        Assert.AreEqual(1, Mock.Calls('NEXT'), 'The step after the loop runs');
+        DropSearch();
     end;
 
     local procedure PageText(Items: Text): Text

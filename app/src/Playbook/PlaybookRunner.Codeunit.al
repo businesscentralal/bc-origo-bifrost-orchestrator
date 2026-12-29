@@ -455,6 +455,10 @@ codeunit 10035547 "Playbook Runner ori"
                         ExecutePagedBlock(PlaybookStep, InstanceId, InitialRequestText, ResponseStore, StepSuccess, StepsExecuted, StepsFailed, ItemsProcessed, LastResponseText);
                         InPagedBlock := false;
                         PagedRecordsRemain := false;
+                        // The block can end inside a page. Steps after it number their items from 0 again.
+                        PageItemOffset := 0;
+                        CurrentPageNo := 0;
+                        Clear(PerItemResults);
                         // #558: a search that failed or found nothing takes the failure path of the search step.
                         if not StepSuccess and (SearchEndStepNo <> 0) then
                             PlaybookStep.Get(PlaybookCode, SearchEndStepNo);
@@ -1655,7 +1659,7 @@ codeunit 10035547 "Playbook Runner ori"
         if not ResponseStore.ContainsKey(PlaybookStep."Iterate Source Step No.") then begin
             StepsExecuted += 1;
             StepsFailed += 1;
-            FailSearch(PlaybookStep, InstanceId, PageItemOffset, StrSubstNo(SearchNoSourceErr, PlaybookStep."Step No.", PlaybookStep."Iterate Source Step No."), 0, 0);
+            FailSearch(PlaybookStep, InstanceId, PageItemOffset, StrSubstNo(SearchNoSourceErr, PlaybookStep."Step No.", PlaybookStep."Iterate Source Step No."), '', 0, 0);
             exit;
         end;
         SourceResponseJson := ResponseStore.Get(PlaybookStep."Iterate Source Step No.");
@@ -1672,8 +1676,10 @@ codeunit 10035547 "Playbook Runner ori"
         for i := 0 to ItemsArray.Count() - 1 do begin
             if i >= 10000 then begin
                 // The rest of the list was not searched, so the answer is not "no".
-                LogUntried(PlaybookStep, InstanceId, i, ItemsArray.Count() - i);
-                FailSearch(PlaybookStep, InstanceId, PageItemOffset + i, StrSubstNo(MaxIterationsErr, PlaybookStep."Step No.", 10000), ItemsHere, ItemsFailedHere);
+                // The Failed row carries the note: a second row on the same iteration would replace it.
+                StepsFailed += 1;
+                FailSearch(PlaybookStep, InstanceId, PageItemOffset + i, StrSubstNo(MaxIterationsErr, PlaybookStep."Step No.", 10000),
+                    CountUntried(PlaybookStep, i, ItemsArray.Count() - i), ItemsHere, ItemsFailedHere);
                 exit;
             end;
             ItemsArray.Get(i, ElementToken);
@@ -1792,11 +1798,11 @@ codeunit 10035547 "Playbook Runner ori"
     end;
 
     /// <summary>Fails a search step that cannot say whether there is a hit, with the reason on a Failed log row.</summary>
-    local procedure FailSearch(PlaybookStep: Record "Playbook Step ori"; InstanceId: Guid; IterationNo: Integer; ReasonText: Text; ItemsHere: Integer; ItemsFailedHere: Integer)
+    local procedure FailSearch(PlaybookStep: Record "Playbook Step ori"; InstanceId: Guid; IterationNo: Integer; ReasonText: Text; OutcomeNote: Text; ItemsHere: Integer; ItemsFailedHere: Integer)
     begin
         SearchFailed := true;
         LogMgt.LogStep(InstanceId, PlaybookStep."Step No.", IterationNo, PlaybookStep."Message Type",
-            '', '', 0, "Playbook Inst. Status ori"::Failed, ReasonText, '', Workspace.ToText());
+            '', '', 0, "Playbook Inst. Status ori"::Failed, ReasonText, '', Workspace.ToText(), '', OutcomeNote);
         RecordSearchOutcome(PlaybookStep, false, false, 0, ReasonText, ItemsHere, ItemsFailedHere);
     end;
 
@@ -1804,6 +1810,16 @@ codeunit 10035547 "Playbook Runner ori"
     local procedure LogUntried(PlaybookStep: Record "Playbook Step ori"; InstanceId: Guid; FromIndex: Integer; UntriedCount: Integer)
     var
         NoteText: Text;
+    begin
+        NoteText := CountUntried(PlaybookStep, FromIndex, UntriedCount);
+        if NoteText <> '' then
+            LogMgt.LogStep(InstanceId, PlaybookStep."Step No.", PageItemOffset + FromIndex, PlaybookStep."Message Type",
+                '', '', 0, "Playbook Inst. Status ori"::Cancelled, '', '', Workspace.ToText(), '', NoteText);
+    end;
+
+    /// <summary>Counts what a search did not try as skipped items and returns the note that says so.</summary>
+    local procedure CountUntried(PlaybookStep: Record "Playbook Step ori"; FromIndex: Integer; UntriedCount: Integer) NoteText: Text
+    var
         i: Integer;
     begin
         for i := FromIndex to FromIndex + UntriedCount - 1 do
@@ -1814,9 +1830,6 @@ codeunit 10035547 "Playbook Runner ori"
         end;
         if PagedRecordsRemain then
             NoteText := (NoteText + ' ' + LaterPagesNotReadTxt).TrimStart();
-        if NoteText <> '' then
-            LogMgt.LogStep(InstanceId, PlaybookStep."Step No.", PageItemOffset + FromIndex, PlaybookStep."Message Type",
-                '', '', 0, "Playbook Inst. Status ori"::Cancelled, '', '', Workspace.ToText(), '', NoteText);
     end;
 
     local procedure IsRecordNotFound(ResponseText: Text): Boolean
