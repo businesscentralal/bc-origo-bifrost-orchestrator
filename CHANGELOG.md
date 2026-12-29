@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased — #578 (onError and batchSize of one run are not saved on the copy mapping)
+- `Orchestrator.CopyMapping.Run` no longer saves the `onError` and `batchSize` parameters on the copy mapping. They apply to that call only, as the help says, also for a resumed run.
+- **After the update:** check On Error and Batch Size on mappings that were run with these parameters. An earlier run may have changed them, and the previous values are not stored.
+- No new objects, fields or texts. Tests `AC578_*` in 96475.
+
 ## Unreleased — #570 (AllowInCustomizations on 11 table fields)
 - `Never`: `JQ Parameter ori`."Language ID", `Playbook Instance ori`."Answered By".
 - `AsReadOnly`: `Playbook Instance ori`."Answered At" and "Answer Reason", `Playbook Event Doc ori`.Document and "Sending Profile Code", `Scheduler Setup ori`."Atomic Max Rows".
