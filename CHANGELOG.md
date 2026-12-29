@@ -12,6 +12,11 @@
 - `Orchestrator.Playbook.Schedule` refuses a playbook that is already scheduled with `PreconditionFailed`, the parameter `playbookCode` and a next step that says how to open and remove the orchestrator entry. It answered `BusinessCentralError` before. The error text is unchanged.
 - `Orchestrator.Event.Preview` refuses a bad `days`, `webhook`, `webhook.source` or `webhook.type` with `InvalidParameter` (outside the range or too long) or `InvalidParameterFormat` (wrong type), and names the parameter as `data.<name>`. It answered `BusinessCentralError` before. Values that were accepted are still accepted.
 - The errors in the help of the two types say the same. No new objects. Tests `AC527_*` in 96415 and 96447.
+## Unreleased — #536 (who can send an e-mail draft)
+- `Orchestrator.Email.Send` sends a draft for the user who created it, for users who are assigned the new permission set `BIFROST EmailSnd ori` and for SUPER. Everyone else is refused with `PermissionDenied` before anything is sent, and the draft stays unchanged. Until now the SystemId of the draft was enough.
+- **After the update:** setups and playbooks where one user drafts and another sends, including a person who confirms a playbook run that another user's draft belongs to, need the new set for the user who sends.
+- New object: permission set 10035109 `BIFROST EmailSnd ori`. No other set includes it.
+- Solves the known issue of 07.09.2026 that the ownership of the draft was not checked.
 
 ## Unreleased — #553 (Orchestrator.Email.Send says when the email was not sent)
 - `Orchestrator.Email.Send` answers with an error when Business Central could not send the email: code `BusinessCentralError`, the reason from the Email Outbox, and the next step. It answered `Success` before. The draft stays in the Email Outbox and the same `outboxSystemId` can be sent again.
@@ -1782,7 +1787,7 @@ Orchestrator*, which stays published and installed side by side until it is depr
   test run of 2026-09-05 recorded "Success" because it read the response envelope rather than
   checking that the job had run). Same family as `Orchestrator.Entry.Register` above. Fix needs a
   GUI-free path through `RunJobQueueEntryOnce` - not addressed in this PR.
-- The email draft addressed by `Orchestrator.Email.Send` is not checked for ownership, so a caller
+- **Solved by #536.** The email draft addressed by `Orchestrator.Email.Send` is not checked for ownership, so a caller
   who learns another user's outbox SystemId can have that user's draft sent. The System
   Application exposes no supported way to read the owner (`"Email Outbox"."User Security Id"` and
   query `Outbox Emails` are both `Access = Internal`, and the only public accessors are
