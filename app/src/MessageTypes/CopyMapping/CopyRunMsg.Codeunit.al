@@ -99,6 +99,7 @@ codeunit 10035485 "Copy Run Msg ori" implements "Msg Interface ori", "Msg Discov
         Parts.AddResponseField(IssueFields, 'sampleLines', 'array', SampleDescriptionLbl);
         Parts.AddResponseField(IssueFields, 'count', 'integer', 'Number of rows with this issue.');
         Parts.AddResponseField(Fields, 'issues', 'array', IssuesDescriptionLbl, IssueFields);
+        Parts.AddResponseField(Fields, 'nextStep', 'string', 'Only when a lock stopped the run (RecordLocked): how to resume it.');
         Response := Parts.Response(Fields, 'text/json');
         exit(true);
     end;
@@ -125,6 +126,7 @@ codeunit 10035485 "Copy Run Msg ori" implements "Msg Interface ori", "Msg Discov
         Parts.AddContractError(Errors, "Bifrost Error Code ori"::InvalidParameter, AtomicErrorLbl, AtomicCauseLbl, AtomicFixLbl);
         Parts.AddContractError(Errors, "Bifrost Error Code ori"::InvalidParameter, OnErrorErrorLbl, OnErrorCauseLbl, OnErrorFixLbl);
         Parts.AddContractError(Errors, "Bifrost Error Code ori"::PreconditionFailed, AtomicLimitErrorLbl, AtomicLimitCauseLbl, AtomicLimitFixLbl);
+        Parts.AddContractError(Errors, "Bifrost Error Code ori"::Retryable, 'RecordLocked: another session holds a lock on the same records. Nothing was written.', 'A deadlock or a lock timeout stopped the start checks or an atomic run, for example while another session saves a mapping or runs a copy.', 'Send the same call again after a moment.');
         exit(true);
     end;
 
@@ -186,7 +188,7 @@ codeunit 10035485 "Copy Run Msg ori" implements "Msg Interface ori", "Msg Discov
         CopyCommon: Codeunit "Copy Msg Common ori";
         SetupModeLbl: Label 'Restricted mappings run through Orchestrator.CopyMapping.Run in an approved setup-mode session. Copy Table Data refuses a selection containing a restricted mapping before writing. While setup mode is on, Enqueue refuses every mapping with ForegroundOnly. Turn setup mode off to queue an open mapping. Restricted mappings are then refused with SetupModeRequired; jobs check restrictions again at start. ClassificationFailed means a protection check failed; no owning app error text is returned.', Comment = 'is-IS=Takmarkaðar varpanir eru keyrðar með Orchestrator.CopyMapping.Run í samþykktri lotu í uppsetningarham. Afrita töflugögn hafnar vali sem inniheldur takmarkaða vörpun áður en nokkuð er skrifað. Í uppsetningarham hafnar Enqueue öllum vörpunum með ForegroundOnly. Slökktu á uppsetningarham til að setja opna vörpun í biðröð. Takmörkuðum vörpunum er þá hafnað með SetupModeRequired; verk skoða takmarkanir aftur við ræsingu. ClassificationFailed merkir að verndarskoðun mistókst; villutexti appsins sem á töfluna er ekki birtur.';
     begin
-        Notes := 'The header is re-read under lock: a different version answers VersionChanged, then the source rows are counted again and a different expectedCount answers PreconditionFailed. onError and batchSize apply to this run only. Atomic runs commit all target rows together; atomic:false commits per batch. Under Omit Commit a non-atomic Run answers OpenTransaction and is refused in a rollback chain; an atomic Run is allowed there only as a Commit After Step group member, where the trial pass is the check. ' + SetupModeLbl + CommonNotes() + CopyCommon.DataExchangeNotes() + ' ' + CopyCommon.PostingNotes();
+        Notes := 'The header is re-read under lock: a different version answers VersionChanged, then the source rows are counted again and a different expectedCount answers PreconditionFailed. onError and batchSize apply to this run only. Atomic runs commit all target rows together; atomic:false commits per batch. Under Omit Commit a non-atomic Run answers OpenTransaction and is refused in a rollback chain; an atomic Run is allowed there only as a Commit After Step group member, where the trial pass is the check. A run in batches that meets a deadlock or a lock timeout tries the same batch up to three more times, after about 1, 2 and 4 seconds, and checks version, Blocked and policy again each time. If the lock stays, the run is Stopped with RecordLocked, keeps its finished batches and its checkpoint, and nextStep names resume with the run ID. An atomic run is not repeated: it writes nothing and answers Retryable. ' + SetupModeLbl + CommonNotes() + CopyCommon.DataExchangeNotes() + ' ' + CopyCommon.PostingNotes();
         exit(true);
     end;
 
