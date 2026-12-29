@@ -203,6 +203,85 @@ codeunit 96408 "Data Copy Job Tests ori"
         CopyLib.MsgCleanup();
     end;
 
+    /// <summary>#498 ruling 6: a mapping that its owner changes while the start waits for the lock is refused with VersionChanged and copies nothing.</summary>
+    [Test]
+    procedure AC498_ChangeDuringTheStartWaitIsRefused()
+    var
+        Mapping: Record "Copy Table Mapping ori";
+        CopyRun: Record Origo.Bifrost.Orchestrator."Copy Table Run ori";
+        Target: Record "Copy Marker Target ori";
+        Common: Codeunit "Copy Msg Common ori";
+        Holder: Codeunit "Ok Sample";
+        EmptyId: Guid;
+        Version: Integer;
+        ResultCode: Text;
+    begin
+        SetupBatches(Mapping, 3);
+        Version := Mapping.Version;
+        Holder.DelaySecondTry(Mapping);
+        Holder.StartHolder(Mapping, 'VERSION', 20);
+        BindSubscription(Holder);
+        ResultCode := Common.Execute(Mapping.ID, EmptyId, false, CopyRun);
+        UnbindSubscription(Holder);
+        Holder.StopHolder(Mapping.ID);
+        Assert.IsTrue(Holder.HasDelayedSecondTry(), 'The first try met the lock');
+        Mapping.Get(Mapping.ID);
+        Assert.IsTrue(Mapping.Version > Version, 'The mapping changed during the wait');
+        Assert.AreEqual('VersionChanged', ResultCode, 'code');
+        CopyRun.Reset();
+        CopyRun.SetRange("Mapping ID", Mapping.ID);
+        Assert.IsTrue(CopyRun.IsEmpty(), 'No run row');
+        Assert.IsTrue(Target.IsEmpty(), 'No copied row');
+        // A new call starts from the changed mapping.
+        Assert.AreEqual('', Common.Execute(Mapping.ID, EmptyId, false, CopyRun), 'The next call runs');
+        Assert.AreEqual(3, Target.Count(), 'The next call copies every row');
+        CopyLib.MsgCleanup();
+    end;
+
+    /// <summary>#498: a preview that met a row error and then a lock leaves no issue behind for the next preview.</summary>
+    [Test]
+    procedure AC498_LockedPreviewLeavesNoIssues()
+    var
+        Mapping: Record "Copy Table Mapping ori";
+        TempIssues: Record Origo.Bifrost.Orchestrator."Copy Table Run Issue ori" temporary;
+        Common: Codeunit "Copy Msg Common ori";
+        Holder: Codeunit "Ok Sample";
+        Response: JsonObject;
+        Token: JsonToken;
+        Inserted: Integer;
+        Modified: Integer;
+        Skipped: Integer;
+        Checks: Integer;
+    begin
+        // [GIVEN] The number of target table checks of a preview that ends after the first row.
+        CopyLib.MsgSetup(Mapping, 2);
+        InsertTargets(1);
+        BindSubscription(Holder);
+        Assert.AreEqual('', Common.PreviewRows(Mapping.ID, false, false, 0, Inserted, Modified, Skipped, TempIssues), 'Undisturbed preview');
+        Assert.AreEqual(2, Inserted + Modified, 'Both rows pass');
+        Holder.ResetTableChecks();
+        Assert.AreEqual('', Common.PreviewRows(Mapping.ID, false, false, 1, Inserted, Modified, Skipped, TempIssues), 'Preview of one row');
+        Assert.AreEqual(1, Inserted + Modified, 'One row');
+        Checks := Holder.GetTableChecks();
+
+        // [GIVEN] A preview in which the first row fails and the next one meets the lock.
+        Holder.FailThenLock(Checks);
+        Holder.StartHolder(Mapping, 'TARGET', 60);
+        Assert.AreEqual('RecordLocked', Common.PreviewRows(Mapping.ID, false, false, 0, Inserted, Modified, Skipped, TempIssues), 'The second row is locked');
+        Assert.AreEqual(Checks + 1, Holder.GetTableChecks(), 'The first row failed before the lock');
+        UnbindSubscription(Holder);
+        Holder.StopHolder(Mapping.ID);
+
+        // [WHEN] The same session previews again.
+        Response := CopyLib.MsgDispatch("Message Type ori"::"Orchestrator.CopyMapping.Preview", CopyLib.MsgRequest(Mapping.Code, 'simulate'));
+
+        // [THEN] The preview has no issue.
+        CopyLib.MsgAssertSuccess(Response);
+        Assert.IsTrue(Response.Get('issues', Token), CopyLib.MsgJsonText(Response));
+        Assert.AreEqual(0, Token.AsArray().Count(), CopyLib.MsgJsonText(Response));
+        CopyLib.MsgCleanup();
+    end;
+
     /// <summary>#498 AC3: a lock that stays stops the run with RecordLocked, also under SkipRow, and resume copies the rest.</summary>
     [Test]
     procedure AC498_LastingLockStopsAndResumes()

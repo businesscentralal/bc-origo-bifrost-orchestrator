@@ -23,6 +23,7 @@ codeunit 10035488 "Copy Msg Common ori"
     trigger OnRun()
     var
         Engine: Codeunit "Internal Copy Table ori";
+        Locked: Boolean;
     begin
         case WorkOp of
             1:
@@ -31,9 +32,11 @@ codeunit 10035488 "Copy Msg Common ori"
                 begin
                     Engine.Preview(WorkMappingId, WorkTrial, WorkOmitCommit, WorkInserted, WorkModified, WorkSkipped, TempWorkIssues);
                     TempWorkIssues.SetRange(Code, TempWorkIssues.Code::RecordLocked);
-                    if not TempWorkIssues.IsEmpty() then
-                        RaiseCode('RecordLocked', '');
+                    Locked := not TempWorkIssues.IsEmpty();
+                    // This codeunit is single instance: the filter must not outlive the call, also when it is refused.
                     TempWorkIssues.Reset();
+                    if Locked then
+                        RaiseCode('RecordLocked', '');
                 end;
             3:
                 Engine.Execute(WorkMappingId, WorkResumeId, WorkOmitCommit, WorkRun);

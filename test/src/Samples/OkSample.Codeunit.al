@@ -26,6 +26,11 @@ codeunit 96410 "Ok Sample"
         CopiedEntries: Integer;
         OwnerChecks: Integer;
         DefaultTimeout: Boolean;
+        HolderStarted: DateTime;
+        WaitedForRelease: Boolean;
+        WaitForRelease: Boolean;
+        TableChecks: Integer;
+        FailAtCheck: Integer;
         LockTok: Label 'LOCK498|', Locked = true;
         HeldTok: Label 'X498-HELD', Locked = true;
 
@@ -53,6 +58,18 @@ codeunit 96410 "Ok Sample"
                         Commit()
                     else
                         Error('');
+                end;
+            'VERSION':
+                begin
+                    // The owner saves the mapping while the copy waits for its lock.
+                    Mapping.LockTable();
+                    Mapping.Get(Job."Record ID to Process");
+                    Mapping.Description := HeldTok;
+                    Mapping.Modify(false);
+                    Sleep(Seconds * 1000);
+                    Mapping.Description := '';
+                    Mapping.Modify(true);
+                    Commit();
                 end;
             'TARGET':
                 begin
@@ -84,7 +101,7 @@ codeunit 96410 "Ok Sample"
         Target.ModifyAll(Value, HeldTok, false);
     end;
 
-    /// <summary>Starts the holder session and returns when it has the lock. Actions: MAPPING, BADVIEW, TARGET, DEADLOCK.</summary>
+    /// <summary>Starts the holder session and returns when it has the lock. Actions: MAPPING, BADVIEW, VERSION, TARGET, DEADLOCK.</summary>
     internal procedure StartHolder(Mapping: Record "Copy Table Mapping ori"; NewAction: Text; Seconds: Integer)
     var
         TempJob: Record "Job Queue Entry" temporary;
@@ -99,6 +116,7 @@ codeunit 96410 "Ok Sample"
                 Error('The holder session did not take the lock');
             Sleep(100);
         end;
+        HolderStarted := CurrentDateTime();
     end;
 
     /// <summary>Ends the holder session and waits until its lock is gone.</summary>
@@ -160,12 +178,80 @@ codeunit 96410 "Ok Sample"
         if not DefaultTimeout then
             Database.LockTimeoutDuration(1);
         OwnerChecks += 1;
+        // The first try checks the owner at once; a check after 5 seconds belongs to the next try.
+        if not WaitForRelease then
+            exit;
+        if CurrentDateTime() - HolderStarted > 5000 then begin
+            WaitForRelease := false;
+            WaitUntilReleased();
+            WaitedForRelease := true;
+        end;
+    end;
+
+    local procedure WaitUntilReleased()
+    begin
+        while IsHeld(BatchHook.ID) do begin
+            if CurrentDateTime() - HolderStarted > 60000 then
+                Error('The holder session kept the lock');
+            Sleep(100);
+        end;
+    end;
+
+    /// <summary>The second try of a start begins after the holder session has saved the mapping. The first try waits the 10 seconds of the platform.</summary>
+    internal procedure DelaySecondTry(Mapping: Record "Copy Table Mapping ori")
+    begin
+        BatchHook := Mapping;
+        DefaultTimeout := true;
+        WaitForRelease := true;
+    end;
+
+    /// <summary>True when the copy timed out on the lock and began a second try.</summary>
+    internal procedure HasDelayedSecondTry(): Boolean
+    begin
+        exit(WaitedForRelease);
     end;
 
     /// <summary>Keeps the 10 seconds of the platform, so a deadlock is found before the timeout.</summary>
     internal procedure UseDefaultTimeout()
     begin
         DefaultTimeout := true;
+    end;
+
+    /// <summary>Target table checks since the last ResetTableChecks. The engine also makes them for each row, in a preview too.</summary>
+    internal procedure GetTableChecks(): Integer
+    begin
+        exit(TableChecks);
+    end;
+
+    internal procedure ResetTableChecks()
+    begin
+        TableChecks := 0;
+    end;
+
+    /// <summary>The given target table check fails with an ordinary error and the next one meets the lock on the target.</summary>
+    internal procedure FailThenLock(AtCheck: Integer)
+    begin
+        FailAtCheck := AtCheck;
+        TableChecks := 0;
+    end;
+
+    [EventSubscriber(ObjectType::Codeunit, Codeunit::"Copy Mapping Check ori", OnCollectDeniedCopyTargets, '', false, false)]
+    local procedure FailOrLockRow()
+    var
+        Target: Record "Copy Marker Target ori";
+    begin
+        TableChecks += 1;
+        if FailAtCheck = 0 then
+            exit;
+        if TableChecks = FailAtCheck then
+            Error('An ordinary row error');
+        if TableChecks <> FailAtCheck + 1 then
+            exit;
+        Database.LockTimeoutDuration(1);
+        // The same isolation as the row read of a preview, which opens no write transaction.
+        Target.ReadIsolation := IsolationLevel::ReadCommitted;
+        Target.FindFirst();
+        Target.TestField("No.");
     end;
 
     /// <summary>Engine scopes and entry checks so far; a scope that is tried again counts again.</summary>

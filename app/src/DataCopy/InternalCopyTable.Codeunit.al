@@ -132,6 +132,7 @@ codeunit 10035624 "Internal Copy Table ori" implements "Copy Table Data Transfer
         TargetNo: Integer;
         SourceNo: Integer;
         LockTries: Integer;
+        ExpectedVersion: Integer;
     begin
         if OmitCommit or Database.IsInWriteTransaction() then
             RaiseCode(Code::OpenTransaction);
@@ -140,7 +141,9 @@ codeunit 10035624 "Internal Copy Table ori" implements "Copy Table Data Transfer
         // #498: the row limit is therefore counted without a lock here; WriteAtomic counts again under the mapping's isolation.
         PostingRead := false;
         PreviewAllowsBlocked := false;
-        while StartLocked(MappingId, Mapping) do
+        // The version of the first try applies to every try: a mapping that changes during the wait is refused, not copied.
+        ExpectedVersion := -1;
+        while StartLocked(MappingId, ExpectedVersion, Mapping) do
             // #498: a run in batches waits for the lock; an atomic run is never repeated here.
             if EffectiveAtomic(Mapping) or not WaitForLock(LockTries) then
                 RaiseCode(Code::RecordLocked);
@@ -990,6 +993,7 @@ codeunit 10035624 "Internal Copy Table ori" implements "Copy Table Data Transfer
         RuntimeCode: Text;
         Mode: Text[10];
         Evaluated: Integer;
+        ExpectedVersion: Integer;
     begin
         PostingRead := false;
         if OmitCommit and Trial then
@@ -997,9 +1001,11 @@ codeunit 10035624 "Internal Copy Table ori" implements "Copy Table Data Transfer
         Clear(WouldInsert);
         Clear(WouldModify);
         Clear(WouldSkip);
+        Issues.Reset();
         Issues.DeleteAll();
         // #498: a lock ends the preview with one RecordLocked issue; every other row would wait for the same lock.
-        if StartLocked(MappingId, Mapping) then begin
+        ExpectedVersion := -1;
+        if StartLocked(MappingId, ExpectedVersion, Mapping) then begin
             AggregateIssue(Issues, EmptyId, Code::RecordLocked, 0, 0);
             exit;
         end;
@@ -1162,13 +1168,16 @@ codeunit 10035624 "Internal Copy Table ori" implements "Copy Table Data Transfer
     end;
 
     local procedure CheckStart(MappingId: Guid; var Mapping: Record "Copy Table Mapping ori")
+    var
+        ExpectedVersion: Integer;
     begin
-        if StartLocked(MappingId, Mapping) then
+        ExpectedVersion := -1;
+        if StartLocked(MappingId, ExpectedVersion, Mapping) then
             RaiseCode(FailureCode::RecordLocked);
     end;
 
-    /// <summary>#498: runs the start checks. True when another session holds the lock; every other refusal is raised.</summary>
-    local procedure StartLocked(MappingId: Guid; var Mapping: Record "Copy Table Mapping ori"): Boolean
+    /// <summary>#498: runs the start checks. True when another session holds the lock; every other refusal is raised. A negative ExpectedVersion takes the current version; the caller passes it back on the next try.</summary>
+    local procedure StartLocked(MappingId: Guid; var ExpectedVersion: Integer; var Mapping: Record "Copy Table Mapping ori"): Boolean
     var
         Runner: Codeunit "Internal Copy Table ori";
         Rows: List of [Guid];
@@ -1183,9 +1192,11 @@ codeunit 10035624 "Internal Copy Table ori" implements "Copy Table Data Transfer
     begin
         MappingCheck.CheckExecutionOwner(MappingId);
         Mapping.Get(MappingId);
+        if ExpectedVersion < 0 then
+            ExpectedVersion := Mapping.Version;
         MappingCheck.CheckCopyContext(Mapping, IsBackgroundSession());
         CopyMsgCommon.ClearRaisedCode();
-        Runner.Prepare(Mapping, EmptyId, Mapping.Version, Rows, 'check');
+        Runner.Prepare(Mapping, EmptyId, ExpectedVersion, Rows, 'check');
         if not Runner.Run() then begin
             RuntimeCode := GetLastErrorCode();
             ClearLastError();
