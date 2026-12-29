@@ -19,6 +19,8 @@ codeunit 96496 "Playbook Missing Step Tests"
         Assert: Codeunit "Library Assert";
         Lib: Codeunit "Playbook Test Library ori";
         PlaybookCodeTok: Label 'MISSSTEP-215', Locked = true;
+        ResultPathCodeTok: Label 'RESPATH-563', Locked = true;
+        ChangedEnTxt: Label 'The playbook changed while waiting. Confirm is refused; reject the run or let it expire.', Locked = true;
         HelpRequestTok: Label '{"messageTypes":["Orchestrator.Playbook.Schedule"],"chapters":["parameters"]}', Locked = true;
         StepNotFoundEnTxt: Label 'Step 20 not found in playbook MISSSTEP-215.', Locked = true;
         StepNotFoundIsTxt: Label 'Skref 20 fannst ekki í keðju MISSSTEP-215.', Locked = true;
@@ -260,6 +262,143 @@ codeunit 96496 "Playbook Missing Step Tests"
         Assert.AreEqual(0, Step."Step Kind".AsInteger(), 'Stored default remains ordinal zero');
         Assert.AreEqual(Step."Step Kind"::Message, Step."Step Kind", 'Unchanged definitions remain messages');
         Lib.Cleanup(PlaybookCode);
+    end;
+
+    /// <summary>#563 AC1, AC4: a value entered in Result Log Paths on the card is stored and a later step reads it.</summary>
+    [Test]
+    procedure AC563_ResultLogPathsFromCardReachLaterStep()
+    var
+        Step: Record "Playbook Step ori";
+        StepLog: Record "Playbook Step Log ori";
+        Fixture: Codeunit "Condition Response Msg ori";
+        Card: TestPage "Playbook Card ori";
+        Answers: List of [Text];
+        InstanceId: Guid;
+    begin
+        CreateResultLogPathsPlaybook();
+        OpenStepOnCard(Card, 10);
+        Card.Steps."Result Log Paths".SetValue('result.value>picked');
+        Card.Close();
+        OpenStepOnCard(Card, 10);
+        Card.Steps."Result Log Paths".AssertEquals('result.value>picked');
+        Card.Close();
+
+        Answers.Add('{"status":"Success","result":{"value":"V-563"}}');
+        Fixture.Script('10', Answers);
+        Lib.RunPlaybook(ResultPathCodeTok, InstanceId);
+
+        StepLog.SetRange("Instance ID", InstanceId);
+        StepLog.SetRange("Step No.", 20);
+        Assert.IsTrue(StepLog.FindLast(), 'Step 20 ran.');
+        Assert.IsTrue(StepLog.GetRequestSent().Contains('V-563'), 'Step 20 received the value stored by step 10.');
+        Step.Get(ResultPathCodeTok, 10);
+        Assert.AreEqual('result.value>picked', Step."Result Log Paths", 'The card saved the field.');
+        Fixture.ResetScript();
+        Lib.Cleanup(ResultPathCodeTok);
+    end;
+
+    /// <summary>#563 AC2, AC4: Result Log Paths is editable exactly when Summary Paths is.</summary>
+    [Test]
+    procedure AC563_ResultLogPathsEditableAsSummaryPaths()
+    var
+        Step: Record "Playbook Step ori";
+        Card: TestPage "Playbook Card ori";
+    begin
+        CreateResultLogPathsPlaybook();
+        Step.Get(ResultPathCodeTok, 20);
+        Step."Step Kind" := Step."Step Kind"::StopWithError;
+        Step.Modify(true);
+
+        OpenStepOnCard(Card, 10);
+        Assert.IsTrue(Card.Steps."Summary Paths".Editable(), 'Summary Paths on a message step.');
+        Assert.IsTrue(Card.Steps."Result Log Paths".Editable(), 'Result Log Paths on a message step.');
+        Card.Close();
+        OpenStepOnCard(Card, 20);
+        Assert.IsFalse(Card.Steps."Summary Paths".Editable(), 'Summary Paths on a stop step.');
+        Assert.IsFalse(Card.Steps."Result Log Paths".Editable(), 'Result Log Paths on a stop step.');
+        Card.Close();
+        Lib.Cleanup(ResultPathCodeTok);
+    end;
+
+    /// <summary>#563 AC2: a value saved on the card while a run waits for confirmation changes the playbook, so Confirm is refused.</summary>
+    [Test]
+    procedure AC563_ResultLogPathsChangeRefusesWaitingConfirm()
+    var
+        Step: Record "Playbook Step ori";
+        Instance: Record "Playbook Instance ori";
+        Confirmation: Codeunit "Playbook Confirmation ori";
+        Card: TestPage "Playbook Card ori";
+        InstanceId: Guid;
+        Refusal: Text;
+        PreviousLanguage: Integer;
+    begin
+        CreateResultLogPathsPlaybook();
+        Step.Get(ResultPathCodeTok, 20);
+        Step."Step Kind" := Step."Step Kind"::WaitForConfirmation;
+        Step."Confirmation Title" := 'Confirm';
+        Step."Confirmation Text" := 'Confirm to continue';
+        Step.Modify(true);
+        Lib.RunPlaybook(ResultPathCodeTok, InstanceId);
+        Instance.Get(InstanceId);
+        Assert.AreEqual(Instance.Status::"Waiting for Confirmation", Instance.Status, 'The run waits.');
+
+        OpenStepOnCard(Card, 10);
+        Card.Steps."Result Log Paths".SetValue('result.value>picked');
+        Card.Close();
+
+        PreviousLanguage := GlobalLanguage();
+        GlobalLanguage(1033);
+        Assert.IsFalse(Confirmation.Answer(InstanceId, 'confirm', '', false, true, Refusal), 'Confirm is refused.');
+        Assert.AreEqual(ChangedEnTxt, Refusal, 'The existing text.');
+        GlobalLanguage(PreviousLanguage);
+        Lib.Cleanup(ResultPathCodeTok);
+    end;
+
+    /// <summary>#563 AC1: the playbook administrator role alone can set the field on the card.</summary>
+    [Test]
+    procedure AC563_PlaybookAdminSetsResultLogPaths()
+    var
+        Step: Record "Playbook Step ori";
+        LowerPermissions: Codeunit "Library - Lower Permissions";
+        Card: TestPage "Playbook Card ori";
+    begin
+        LowerPermissions.StartLoggingNAVPermissions();
+        CreateResultLogPathsPlaybook();
+        LowerPermissions.SetExactPermissionSet('BIFROST PlaybAdm ori');
+        // Test-only table execute rights, as in Delete Disabled AC6; no data rights.
+        LowerPermissions.AddPermissionSet('Cleanup ReadOnly ori');
+        LowerPermissions.AddPermissionSet('LOGIN');
+        Assert.IsTrue(LowerPermissions.HasChangedPermissions(), 'Permissions are lowered.');
+        OpenStepOnCard(Card, 10);
+        Card.Steps."Result Log Paths".SetValue('result.value>picked');
+        Card.Close();
+        Step.Get(ResultPathCodeTok, 10);
+        Assert.AreEqual('result.value>picked', Step."Result Log Paths", 'The administrator saved the field.');
+        LowerPermissions.StopLoggingNAVPermissions();
+        Lib.Cleanup(ResultPathCodeTok);
+    end;
+
+    local procedure CreateResultLogPathsPlaybook()
+    var
+        Fixture: Codeunit "Condition Response Msg ori";
+    begin
+        Fixture.ResetScript();
+        Lib.CreatePlaybook(ResultPathCodeTok);
+        Lib.AddStep(ResultPathCodeTok, 10, "Playbook Step Type ori"::Action, "Message Type ori"::"Test.Orchestrator.ConditionResponse", '{"step":"10"}', 0, '', 0);
+        Lib.AddStep(ResultPathCodeTok, 20, "Playbook Step Type ori"::Action, "Message Type ori"::"Test.Orchestrator.ConditionResponse", '{"step":"20","got":"@10.picked"}', 0, '', 0);
+        Commit();
+    end;
+
+    local procedure OpenStepOnCard(var Card: TestPage "Playbook Card ori"; StepNo: Integer)
+    var
+        Playbook: Record "Playbook ori";
+        Step: Record "Playbook Step ori";
+    begin
+        Playbook.Get(ResultPathCodeTok);
+        Step.Get(ResultPathCodeTok, StepNo);
+        Card.OpenEdit();
+        Card.GoToRecord(Playbook);
+        Card.Steps.GoToRecord(Step);
     end;
 
     /// <summary>The chat part stays hidden when ShowBifrostChat is false, and no context is applied.</summary>

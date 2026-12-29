@@ -22,7 +22,6 @@ codeunit 10035118 "Playbook Confirm Handler ori"
         LargeStepLogTxt: Label 'The step log answer is larger than 1 MB. Request fewer entries with take. Download a single entry that is too large on the run card.', Comment = 'is-IS=Svar atburðaskrárinnar er stærra en 1 MB. Biddu um færri færslur með take. Sæktu staka færslu sem er of stór á keyrsluspjaldinu.';
         StepLogAloneTxt: Label 'omit stagingId with include stepLog', Comment = 'is-IS=slepptu stagingId með include stepLog';
         StepNoOnlyTxt: Label 'stepNo only with include stepLog', Comment = 'is-IS=stepNo aðeins með include stepLog';
-        ExpiredTxt: Label 'The confirmation expired at %1. No later step was run.', Comment = '%1 = expiry time, is-IS=Staðfestingin rann út %1. Ekkert síðara skref var keyrt.';
 
     /// <summary>Returns run summary and, only during a live confirmation wait, masked workspace and named files.</summary>
     internal procedure ExecuteGetRun(var Argument: Record "Message Argument ori")
@@ -30,6 +29,7 @@ codeunit 10035118 "Playbook Confirm Handler ori"
         Instance: Record "Playbook Instance ori";
         Wait: Record "Playbook Wait ori";
         File: Record "Playbook Confirm File ori";
+        Confirmation: Codeunit "Playbook Confirmation ori";
         LogMgt: Codeunit "Playbook Log Mgt ori";
         Request: JsonObject;
         Response: JsonObject;
@@ -140,7 +140,7 @@ codeunit 10035118 "Playbook Confirm Handler ori"
         Response.Add('expiresAt', Wait."Confirmation Expires At");
         if CurrentDateTime() >= Wait."Confirmation Expires At" then begin
             Response.Replace('playbookStatus', 'Cancelled');
-            Response.Replace('error', StrSubstNo(ExpiredTxt, Wait."Confirmation Expires At"));
+            Response.Replace('error', Confirmation.ExpiredText(Wait."Confirmation Expires At"));
             Response.Add('expired', true);
             Argument.SetResponseJson(Response);
             exit;
