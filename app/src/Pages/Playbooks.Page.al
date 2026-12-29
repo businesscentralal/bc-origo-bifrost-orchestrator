@@ -141,6 +141,19 @@ page 10035551 "Playbooks ori"
                 RunObject = page "Playbook Instances ori";
                 RunPageLink = "Playbook Code" = field(Code);
             }
+            action(PlaybookEvents)
+            {
+                ApplicationArea = All;
+                Caption = 'Playbook Events', Comment = 'is-IS=Keðjuatburðir';
+                Image = Workflow;
+                RunObject = page "Playbook Events ori";
+                AccessByPermission = page "Playbook Events ori" = X;
+                ToolTip = 'View and set up the events that start a playbook.', Comment = 'is-IS=Skoða og setja upp atburðina sem ræsa keðju.';
+            }
+        }
+        area(Promoted)
+        {
+            actionref(PlaybookEvents_Promoted; PlaybookEvents) { }
         }
     }
 

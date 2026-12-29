@@ -104,6 +104,15 @@ page 10035536 "Scheduler Setup ori"
                 RunObject = page "Playbooks ori";
                 ToolTip = 'View and configure Bifrost message playbooks.', Comment = 'is-IS=Skoða og stilla keðjur Bifröst skilaboða.';
             }
+            action(PlaybookEvents)
+            {
+                ApplicationArea = All;
+                Caption = 'Playbook Events', Comment = 'is-IS=Keðjuatburðir';
+                Image = Workflow;
+                RunObject = page "Playbook Events ori";
+                AccessByPermission = page "Playbook Events ori" = X;
+                ToolTip = 'View and set up the events that start a playbook.', Comment = 'is-IS=Skoða og setja upp atburðina sem ræsa keðju.';
+            }
             action(PlaybookInstances)
             {
                 ApplicationArea = All;
@@ -220,6 +229,7 @@ page 10035536 "Scheduler Setup ori"
                 Caption = 'Playbooks', Comment = 'is-IS=Keðjur';
 
                 actionref(Playbooks_Promoted; Playbooks) { }
+                actionref(PlaybookEvents_Promoted; PlaybookEvents) { }
                 actionref(PlaybookInstances_Promoted; PlaybookInstances) { }
             }
         }

@@ -10,6 +10,11 @@
 - `AsReadOnly`: `Playbook Instance ori`."Answered At" and "Answer Reason", `Playbook Event Doc ori`.Document and "Sending Profile Code", `Scheduler Setup ori`."Atomic Max Rows".
 - `AsReadWrite`: `Playbook Step ori`."Confirmation Title", "Confirmation Text", "Confirmation Files" and "Confirmation Hours".
 - The property only controls whether page customization can add the field. Existing page controls are unchanged. No new object IDs.
+## Unreleased — #572 (open Playbook Events from the playbook pages)
+- **Bifrost Playbook Events** is no longer found with search. It opens with the new action **Playbook Events** on **Bifrost Orchestrator Setup**, **Bifröst**, **Bifrost Playbooks** and the playbook card. The card shows only the lines of that playbook, and a new line gets the playbook. A user without the right to the page does not see the action.
+- The page has the chat FactBox, with the current line as its context.
+- Texts that send a person to the page name the way to it. No message type, field or object changed.
+
 ## Unreleased — #558 (stop a repeating step at the first success)
 - New setting **Stop At First Success** (is-IS: **Hætta við fyrsta árangur**), field 71 on table `Playbook Step ori`, for a repeating `Check` step that sends a message. Off by default.
 - The items run in order until one meets the Success conditions. `RecordNotFound` and a condition that is not met try the next item; any other error fails the step. No hit takes **Next Step No. (Failure)** without failing the run.
