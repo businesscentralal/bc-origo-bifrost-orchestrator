@@ -58,6 +58,12 @@ codeunit 96457 "Orch Dispatch Helper ori"
         Dispatch(MessageType, RequestJson, TempArgument, 1033);
     end;
 
+    /// <summary>Dispatches in the language of the session, for tests that check translated answers. No confirmation repeat.</summary>
+    procedure ExecuteInSessionLanguage(MessageType: Enum "Message Type ori"; var TempArgument: Record "Message Argument ori" temporary)
+    begin
+        Dispatch(MessageType, TempArgument.GetRequestJson(), TempArgument, GlobalLanguage());
+    end;
+
     local procedure GetExpectedCountFromConfirmation(var TempArgument: Record "Message Argument ori" temporary; var ExpectedCount: Integer): Boolean
     var
         ResponseJson: JsonObject;

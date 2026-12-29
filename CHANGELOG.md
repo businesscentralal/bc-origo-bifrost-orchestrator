@@ -1,5 +1,19 @@
 # Changelog
 
+## Unreleased — #553 (Orchestrator.Email.Send says when the email was not sent)
+- `Orchestrator.Email.Send` answers with an error when Business Central could not send the email: code `BusinessCentralError`, the reason from the Email Outbox, and the next step. It answered `Success` before. The draft stays in the Email Outbox and the same `outboxSystemId` can be sent again.
+- **Playbooks:** a step with this type now fails when the send fails, and the run follows the failure setting of the step. Such a run was Completed before.
+- **Sending account:** the email goes out from the account the draft was saved for. It went out from the account of the default scenario before, so drafts for another `emailScenario` now have another sender. A draft without an account is still sent from the default account.
+- When Business Central queues the email (rate or concurrency limit), the answer is `Success` with the new fields `sendStatus` = `Queued` and `message`. Business Central sends it later by itself: do not send it again. Other successful answers are unchanged.
+- No new objects. Tests `AC553_*` in 96486.
+## Unreleased — #537 (rights to read the event setup)
+- `Orchestrator.EventSetup.Get` refuses with `PermissionDenied` when the answer includes a Document Sent line and the caller cannot read `Playbook Event Doc ori`. Without `data.code` the whole list is refused. The caller got Business Central's own permission error before. Every other line can be read by every user, as before.
+- The errors of `Orchestrator.EventSetup.Get` name the event Document Sent. `Orchestrator.Event.Preview` no longer lists a refusal for reading the event setup, which could not happen; its refusal for the tables of the event is unchanged.
+- No new objects or texts. Tests `Scenario_AC01`–`AC11` in 96414.
+## Unreleased — #530 (setup-mode master data writes)
+- An approved source in the active setup window can write Scheduled Entry Notification Recipient and Report Request Preset, including Base64 request-page XML and other-user presets. Preset responses contain keys only; reads stay restricted.
+- Job Queue User ID on both tables, mapping Version/Version Pending/system fields, playbook run state, confirmation files and copy run logs stay closed. Explicit Field Access restrictions and BC permissions still apply.
+- Added bilingual wizard scope and updated English help and README. No new object IDs; guards 10035557/10035590 and tests 96405/96428 extended.
 ## Unreleased — #549 (@collect:N directly in a Transform mapping)
 
 - A Transform mapping now reads `@collect:N` directly, as a request template does: Source Path of Copy, Count, Sum, Filter Text, Join Lists and Default, Argument 1 of Join Lists, Lookup and Default, and Argument 2 of Join Lists. Verify accepted the Source Path before, but the run failed with "the value is missing".
@@ -52,6 +66,13 @@
 - A user without any Orchestrator permission set can again use generic reads and writes, and `Help.WhoAmI.Get`, when this app is installed. The calls failed with "Sorry, the current permissions prevented the action".
 - `WhoAmI Subscriber ori` (10035585), `Report Data Restriction ori` (10035590), `Sched Field Restrict ori` (10035557) and `Copy Mapping Check ori` (10035565) have `InherentPermissions = X` and `InherentEntitlements = X`. This is the right to run the check, not a right to data: the same tables and fields are still refused. No permission set changed.
 - No new product objects. Tests `AC512_*` in 96428; test permission set 96409 `Guard Caller ori`.
+
+## Unreleased — #507, #503 (coded refusals for wrong values)
+- `Orchestrator.EventSetup.Set` refuses a value it checks itself with `InvalidParameterFormat` (wrong type, unreadable) or `InvalidParameter` (not allowed, outside its range), and settings on an event without settings with `PreconditionFailed`, instead of `BusinessCentralError`. The answer names `data.<name>`, what is expected and the next step. Nothing is saved.
+- `Orchestrator.ReportLayout.Get`, `List` and `Set` answer `MissingParameter` or `InvalidParameterFormat` for `reportId`; `Orchestrator.Report.List` answers `InvalidParameterFormat` for `processingOnly` (null counts as left out).
+- A value of another JSON type is not converted: a number or true/false for a text or choice, a decimal, text or true/false as a field number, and 1 or "true" as `processingOnly` are refused. `parameters.value` still takes a number or true/false. Every value is checked before the event line is written.
+- is-IS: synjanirnar og næstu skref. No new objects.
+
 ## Unreleased — #497 (mapped values survive the insert trigger)
 - A value that a field rule sets on a new record is still there after the insert trigger has run, for example **Document Date** on a purchase or sales document. Changed fields are set again in rule order (validated when the rule validates) and saved once without the modify trigger, in the same transaction. Primary key and empty values are left to the trigger. No new objects or message types.
 ## Unreleased — #509 (copy of payment journal lines with an applied document)
