@@ -2421,11 +2421,11 @@
           <note from="Developer" annotates="general" priority="2">%1 = step, %2 = navigation field, %3 = target, is-IS=Skref %1, %2 myndi vísa í skref %3 og mynda lykkju.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Table Playbook ori - NamedType RepointLoopErr</note>
         </trans-unit>
-        <trans-unit id="Table 3885886371 - Method 3635356458 - NamedType 3244126606" size-unit="char" translate="yes" xml:space="preserve">
+        <trans-unit id="Table 3885886371 - Method 567784982 - NamedType 3244126606" size-unit="char" translate="yes" xml:space="preserve">
           <source>Playbook %1 is already scheduled. Remove the existing orchestrator entry first.</source>
           <target>Keðja %1 er þegar tímasett. Fjarlægðu núverandi vinnsluraðarstjórafærslu fyrst.</target>
           <note from="Developer" annotates="general" priority="2">%1 = playbook code, is-IS=Keðja %1 er þegar tímasett. Fjarlægðu núverandi vinnsluraðarstjórafærslu fyrst.</note>
-          <note from="Xliff Generator" annotates="general" priority="3">Table Playbook ori - Method CreateOrchestratorEntry - NamedType AlreadyScheduledErr</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table Playbook ori - Method AlreadyScheduledText - NamedType AlreadyScheduledErr</note>
         </trans-unit>
         <trans-unit id="Table 3885886371 - Field 3004954119 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
           <source>Code</source>
@@ -6771,12 +6771,6 @@
           <note from="Developer" annotates="general" priority="2">is-IS=Lestu keyrsluna þína með Orchestrator.Playbook.GetRun og kallaðu síðan beint á Resume sem upphafsnotandi.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit Playbook Confirm Handler ori - NamedType DirectNextTxt</note>
         </trans-unit>
-        <trans-unit id="Codeunit 2562596661 - NamedType 340344825" size-unit="char" translate="yes" xml:space="preserve">
-          <source>The confirmation expired at %1. No later step was run.</source>
-          <target>Staðfestingin rann út %1. Ekkert síðara skref var keyrt.</target>
-          <note from="Developer" annotates="general" priority="2">%1 = expiry time, is-IS=Staðfestingin rann út %1. Ekkert síðara skref var keyrt.</note>
-          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Playbook Confirm Handler ori - NamedType ExpiredTxt</note>
-        </trans-unit>
         <trans-unit id="Codeunit 2562596661 - NamedType 321589460" size-unit="char" translate="yes" xml:space="preserve">
           <source>instanceId must be a non-empty GUID.</source>
           <target>instanceId verður að vera gilt GUID-auðkenni.</target>
@@ -6882,7 +6876,7 @@
         <trans-unit id="Codeunit 4254328002 - NamedType 1559042574" size-unit="char" translate="yes" xml:space="preserve">
           <source>The confirmation expired at %1. No later step was run.</source>
           <target>Staðfestingin rann út %1. Ekkert síðara skref var keyrt.</target>
-          <note from="Developer" annotates="general" priority="2">%1 = expiration time, is-IS=Staðfestingin rann út %1. Ekkert síðara skref var keyrt.</note>
+          <note from="Developer" annotates="general" priority="2">%1 = expiration time as YYYY-MM-DD HH:mm UTC, is-IS=Staðfestingin rann út %1. Ekkert síðara skref var keyrt.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit Playbook Confirmation ori - NamedType ExpiredErr</note>
         </trans-unit>
         <trans-unit id="Codeunit 4254328002 - NamedType 3380328290" size-unit="char" translate="yes" xml:space="preserve">
@@ -7659,6 +7653,12 @@
           <note from="Developer" annotates="general" priority="2">%1 = hours since the run started, is-IS=Lokað sem yfirgefið: keyrslan var enn í gangi %1 klukkustundum eftir að hún hófst og skráði aldrei lok sín.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit Playbook Log Mgt ori - NamedType AbandonedErr</note>
         </trans-unit>
+        <trans-unit id="Codeunit 4100168724 - NamedType 1700561022" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Open the playbook on the Playbook Card and choose Orchestrator Entry (SystemId %1). To replace the schedule, set Blocked on that card, then delete the entry and send the call again. To keep the schedule, do nothing.</source>
+          <target>Opnaðu spjald keðjunnar og veldu Vinnsluraðarstjórafærsla (SystemId %1). Til að skipta um tímaáætlun skaltu haka við Lokað á spjaldi færslunnar, eyða síðan færslunni og senda kallið aftur. Ekkert þarf að gera til að halda tímaáætluninni.</target>
+          <note from="Developer" annotates="general" priority="2">%1 = SystemId of the orchestrator entry, is-IS=Opnaðu spjald keðjunnar og veldu Vinnsluraðarstjórafærsla (SystemId %1). Til að skipta um tímaáætlun skaltu haka við Lokað á spjaldi færslunnar, eyða síðan færslunni og senda kallið aftur. Ekkert þarf að gera til að halda tímaáætluninni.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Playbook Msg Handler ori - NamedType AlreadyScheduledNextStepTok</note>
+        </trans-unit>
         <trans-unit id="Codeunit 4100168724 - NamedType 2208007315" size-unit="char" translate="yes" xml:space="preserve">
           <source>Request must include "playbookCode" in the data payload or as the subject.</source>
           <target>Beiðni verður að innihalda "playbookCode" í gagnahleðslunni eða sem viðfang.</target>
@@ -7736,6 +7736,12 @@
           <target>kóði endurtekningarsniðmáts með að minnsta kosti einn vikudag eða formúlu næsta keyrsludags</target>
           <note from="Developer" annotates="general" priority="2">is-IS=kóði endurtekningarsniðmáts með að minnsta kosti einn vikudag eða formúlu næsta keyrsludags</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit Playbook Msg Handler ori - NamedType TemplateWithScheduleExpectedTok</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 4100168724 - NamedType 2945280336" size-unit="char" translate="yes" xml:space="preserve">
+          <source>a playbook without a schedule</source>
+          <target>keðja án tímaáætlunar</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=keðja án tímaáætlunar</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Playbook Msg Handler ori - NamedType UnscheduledExpectedTok</note>
         </trans-unit>
         <trans-unit id="Codeunit 2457996212 - NamedType 2409500461" size-unit="char" translate="yes" xml:space="preserve">
           <source>Preview count %1, Max Count %2: confirmed with expectedCount %3.</source>
@@ -13808,6 +13814,12 @@
           <target>Tilgreinir næsta skref þegar skilyrði stenst. 0 = keðja lokið.</target>
           <note from="Developer" annotates="general" priority="2">is-IS=Tilgreinir næsta skref þegar skilyrði stenst. 0 = keðja lokið.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Page Playbook Steps Subpage ori - Control Next Step No. (Success) - Property ToolTip</note>
+        </trans-unit>
+        <trans-unit id="Page 17830481 - Control 3378359445 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Specifies the response values stored for later steps, as source&gt;target pairs separated by commas. For example, result.no&gt;customerNo on step 10 is read by a later step as @10.customerNo.</source>
+          <target>Tilgreinir gildi úr svarinu sem eru geymd fyrir síðari skref, sem pör á forminu source&gt;target aðskilin með kommum. Til dæmis les síðara skref gildið úr result.no&gt;customerNo á skrefi 10 sem @10.customerNo.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Tilgreinir gildi úr svarinu sem eru geymd fyrir síðari skref, sem pör á forminu source&gt;target aðskilin með kommum. Til dæmis les síðara skref gildið úr result.no&gt;customerNo á skrefi 10 sem @10.customerNo.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Page Playbook Steps Subpage ori - Control Result Log Paths - Property ToolTip</note>
         </trans-unit>
         <trans-unit id="Page 17830481 - Control 250551527 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
           <source>Specifies the step sequence number. Renumbering moves its conditions and field transforms and updates references. Save the step before adding conditions or field transforms. A playbook import saves steps before their children in one transaction; a failed row rolls back the whole import.</source>

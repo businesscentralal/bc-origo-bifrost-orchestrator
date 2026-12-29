@@ -150,6 +150,7 @@ codeunit 10035552 "Playbook Msg Handler ori"
     var
         Playbook: Record "Playbook ori";
         RecurringTemplate: Record "Recurring Template ori";
+        ExistingEntry: Record "Scheduled Entry ori";
         Verify: Codeunit "Playbook Verify ori";
         RequestJson: JsonObject;
         ResponseJson: JsonObject;
@@ -183,6 +184,9 @@ codeunit 10035552 "Playbook Msg Handler ori"
             RaiseTemplateNotFound(Argument, RecurringTemplateCode);
         if not RecurringTemplate.HasRecurringSchedule() then
             RaiseParameterError(Argument, "Bifrost Error Code ori"::PreconditionFailed, StrSubstNo(TemplateNoScheduleErr, RecurringTemplateCode), 'recurringTemplateCode', RecurringTemplateCode, TemplateWithScheduleExpectedTok, TemplateNoScheduleNextStepTok);
+        // #527: the table refuses this too, but without a code, a parameter and a next step.
+        if Playbook.FindOrchestratorEntry(ExistingEntry) then
+            RaiseParameterError(Argument, "Bifrost Error Code ori"::PreconditionFailed, Playbook.AlreadyScheduledText(), 'playbookCode', Playbook.Code, UnscheduledExpectedTok, StrSubstNo(AlreadyScheduledNextStepTok, Format(ExistingEntry.SystemId, 0, 4)));
 
         NotificationType := ParseNotificationType(GetJsonText(RequestJson, 'notificationType'));
         NotificationRecipient := CopyStr(GetJsonText(RequestJson, 'notificationRecipient'), 1, 2048);
@@ -306,6 +310,8 @@ codeunit 10035552 "Playbook Msg Handler ori"
         TemplateNoScheduleErr: Label 'Recurring template %1 has no schedule.', Comment = '%1 = the template code received, is-IS=Endurtekningarsniðmát %1 hefur enga tímaáætlun.';
         TemplateWithScheduleExpectedTok: Label 'the code of a recurring template with at least one weekday or a next run date formula', Comment = 'is-IS=kóði endurtekningarsniðmáts með að minnsta kosti einn vikudag eða formúlu næsta keyrsludags';
         TemplateNoScheduleNextStepTok: Label 'Set at least one weekday or a next run date formula on the template, or send the code of a template that has a schedule.', Comment = 'is-IS=Stilltu að minnsta kosti einn vikudag eða formúlu næsta keyrsludags á sniðmátinu eða sendu kóða sniðmáts sem hefur tímaáætlun.';
+        UnscheduledExpectedTok: Label 'a playbook without a schedule', Comment = 'is-IS=keðja án tímaáætlunar';
+        AlreadyScheduledNextStepTok: Label 'Open the playbook on the Playbook Card and choose Orchestrator Entry (SystemId %1). To replace the schedule, set Blocked on that card, then delete the entry and send the call again. To keep the schedule, do nothing.', Comment = '%1 = SystemId of the orchestrator entry, is-IS=Opnaðu spjald keðjunnar og veldu Vinnsluraðarstjórafærsla (SystemId %1). Til að skipta um tímaáætlun skaltu haka við Lokað á spjaldi færslunnar, eyða síðan færslunni og senda kallið aftur. Ekkert þarf að gera til að halda tímaáætluninni.';
 
     local procedure GetJsonText(RequestJson: JsonObject; PropertyName: Text): Text
     var

@@ -461,6 +461,129 @@ codeunit 96415 "Schedule Playbook Tests"
         Cleanup(Playbook.Code);
     end;
 
+    [Test]
+    procedure AC527_ScheduleRefusesAnAlreadyScheduledPlaybook1033()
+    begin
+        // [SCENARIO #527] Playbook.Schedule refuses a playbook that has a schedule with a code, a parameter and a next step (en-US)
+        VerifyScheduleRefusesAlreadyScheduled(1033,
+            'Playbook SCHED-527 is already scheduled. Remove the existing orchestrator entry first.',
+            'a playbook without a schedule',
+            'Open the playbook on the Playbook Card and choose Orchestrator Entry (SystemId %1). To replace the schedule, set Blocked on that card, then delete the entry and send the call again. To keep the schedule, do nothing.');
+    end;
+
+    [Test]
+    procedure AC527_ScheduleRefusesAnAlreadyScheduledPlaybook1039()
+    begin
+        // [SCENARIO #527] Playbook.Schedule refuses a playbook that has a schedule with a code, a parameter and a next step (is-IS)
+        VerifyScheduleRefusesAlreadyScheduled(1039,
+            'Keðja SCHED-527 er þegar tímasett. Fjarlægðu núverandi vinnsluraðarstjórafærslu fyrst.',
+            'keðja án tímaáætlunar',
+            'Opnaðu spjald keðjunnar og veldu Vinnsluraðarstjórafærsla (SystemId %1). Til að skipta um tímaáætlun skaltu haka við Lokað á spjaldi færslunnar, eyða síðan færslunni og senda kallið aftur. Ekkert þarf að gera til að halda tímaáætluninni.');
+    end;
+
+    [Test]
+    procedure AC527_ScheduleAcceptsAPlaybookWhoseEntryWasDeleted()
+    var
+        Playbook: Record "Playbook ori";
+        Entry: Record "Scheduled Entry ori";
+        RecurringTemplate: Record "Recurring Template ori";
+        TempArgument: Record "Message Argument ori" temporary;
+        Handler: Codeunit "Playbook Msg Handler ori";
+        DeletedEntryId: Guid;
+    begin
+        // [SCENARIO #527] An ID that points to a deleted entry does not block a new schedule
+        // [GIVEN] A playbook whose orchestrator entry was deleted; the playbook still has its ID
+        CreatePlaybook(Playbook, 'SCHED-527');
+        CreateRecurringTemplate(RecurringTemplate, 'SCHED-TP527');
+        Playbook.CreateOrchestratorEntry(RecurringTemplate.Code, "Notif. Type ori"::None, '', '', false, "Retry Policy ori"::Always, DeletedEntryId);
+        Entry.Get(DeletedEntryId);
+        Entry.Delete(true);
+        // [WHEN] The playbook is scheduled again
+        CreateArgument(TempArgument, '{"playbookCode": "SCHED-527", "recurringTemplateCode": "SCHED-TP527"}');
+        Handler.ExecuteSchedule(TempArgument);
+        // [THEN] It has a new entry
+        Playbook.Get('SCHED-527');
+        Assert.AreNotEqual(DeletedEntryId, Playbook."Orchestrator Entry ID", 'A new entry');
+        Assert.IsTrue(Entry.Get(Playbook."Orchestrator Entry ID"), 'The new entry exists');
+
+        Cleanup(Playbook.Code);
+    end;
+
+    [Test]
+    procedure AC527_TemplateIsCheckedBeforeTheExistingSchedule()
+    var
+        Playbook: Record "Playbook ori";
+        RecurringTemplate: Record "Recurring Template ori";
+        TempArgument: Record "Message Argument ori" temporary;
+        Handler: Codeunit "Playbook Msg Handler ori";
+        Token: JsonToken;
+        EntryId: Guid;
+    begin
+        // [SCENARIO #527] The order of the refusals is unchanged: an unknown template comes before the existing schedule
+        CreatePlaybook(Playbook, 'SCHED-527');
+        CreateRecurringTemplate(RecurringTemplate, 'SCHED-TP527');
+        Playbook.CreateOrchestratorEntry(RecurringTemplate.Code, "Notif. Type ori"::None, '', '', false, "Retry Policy ori"::Always, EntryId);
+        Commit();
+
+        CreateArgument(TempArgument, '{"playbookCode": "SCHED-527", "recurringTemplateCode": "SCHED-NONE"}');
+        asserterror Handler.ExecuteSchedule(TempArgument);
+
+        TempArgument.GetCollectedErrorsJson().Get(0, Token);
+        Assert.AreEqual('RecordNotFound', Token.AsObject().GetText('code'), 'code');
+        Assert.AreEqual('recurringTemplateCode', Token.AsObject().GetText('parameter'), 'parameter');
+
+        Cleanup('SCHED-527');
+    end;
+
+    local procedure VerifyScheduleRefusesAlreadyScheduled(LanguageId: Integer; ExpectedMessage: Text; ExpectedExpected: Text; ExpectedNextStep: Text)
+    var
+        Playbook: Record "Playbook ori";
+        Entry: Record "Scheduled Entry ori";
+        RecurringTemplate: Record "Recurring Template ori";
+        OtherTemplate: Record "Recurring Template ori";
+        TempArgument: Record "Message Argument ori" temporary;
+        Handler: Codeunit "Playbook Msg Handler ori";
+        ErrorJson: JsonObject;
+        Token: JsonToken;
+        EntryId: Guid;
+        EntriesBefore: Integer;
+        PreviousLanguage: Integer;
+    begin
+        // [GIVEN] A scheduled playbook, and another template
+        CreatePlaybook(Playbook, 'SCHED-527');
+        CreateRecurringTemplate(RecurringTemplate, 'SCHED-TP527');
+        CreateRecurringTemplate(OtherTemplate, 'SCHED-TP527B');
+        Playbook.CreateOrchestratorEntry(RecurringTemplate.Code, "Notif. Type ori"::None, '', '', false, "Retry Policy ori"::Always, EntryId);
+        EntriesBefore := Entry.Count();
+        Commit();
+
+        // [WHEN] It is scheduled again with the other template
+        CreateArgument(TempArgument, '{"playbookCode": "sched-527", "recurringTemplateCode": "SCHED-TP527B"}');
+        PreviousLanguage := GlobalLanguage();
+        GlobalLanguage(LanguageId);
+        asserterror Handler.ExecuteSchedule(TempArgument);
+        GlobalLanguage(PreviousLanguage);
+
+        // [THEN] One coded error names the parameter, the playbook, what is expected and the entry to open
+        Assert.AreEqual(1, TempArgument.GetCollectedErrorsJson().Count(), 'One error');
+        TempArgument.GetCollectedErrorsJson().Get(0, Token);
+        ErrorJson := Token.AsObject();
+        Entry.Get(EntryId);
+        Assert.AreEqual('PreconditionFailed', ErrorJson.GetText('code'), 'code');
+        Assert.AreEqual('playbookCode', ErrorJson.GetText('parameter'), 'parameter');
+        Assert.AreEqual('SCHED-527', ErrorJson.GetText('received'), 'received');
+        Assert.AreEqual(ExpectedMessage, ErrorJson.GetText('error'), 'error');
+        Assert.AreEqual(ExpectedExpected, ErrorJson.GetText('expected'), 'expected');
+        Assert.AreEqual(StrSubstNo(ExpectedNextStep, Format(Entry.SystemId, 0, 4)), ErrorJson.GetText('nextStep'), 'nextStep');
+        // [THEN] The schedule and the playbook are as before
+        Assert.AreEqual(EntriesBefore, Entry.Count(), 'No new entry');
+        Assert.AreEqual('SCHED-TP527', Entry."Recurring Template Code", 'The template of the entry');
+        Playbook.Get('SCHED-527');
+        Assert.AreEqual(EntryId, Playbook."Orchestrator Entry ID", 'The entry of the playbook');
+
+        Cleanup('SCHED-527');
+    end;
+
     local procedure VerifyScheduleRefusesTemplateWithoutSchedule(LanguageId: Integer; ExpectedMessage: Text; ExpectedNextStepStart: Text)
     var
         Playbook: Record "Playbook ori";
