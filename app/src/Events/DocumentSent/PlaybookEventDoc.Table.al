@@ -22,6 +22,7 @@ table 10035486 "Playbook Event Doc ori"
         field(2; Document; Enum "Playbook Sent Document ori")
         {
             Caption = 'Document', Comment = 'is-IS=Skjal';
+            AllowInCustomizations = AsReadOnly;
             ToolTip = 'Specifies the kind of document that starts the playbook when it is sent. Leave it empty for every document in the list.', Comment = 'is-IS=Tilgreinir hvers konar skjal ræsir keðjuna þegar það er sent. Hafðu reitinn auðan fyrir öll skjöl í listanum.';
 
             trigger OnValidate()
@@ -41,6 +42,7 @@ table 10035486 "Playbook Event Doc ori"
         field(3; "Sending Profile Code"; Code[20])
         {
             Caption = 'Sending Profile', Comment = 'is-IS=Forstilling skjalasendingar';
+            AllowInCustomizations = AsReadOnly;
             ToolTip = 'Specifies the document sending profile with the choice Bifröst Playbook.', Comment = 'is-IS=Tilgreinir forstillingu skjalasendingar sem hefur valkostinn Bifröst keðja.';
             TableRelation = "Document Sending Profile".Code;
         }
