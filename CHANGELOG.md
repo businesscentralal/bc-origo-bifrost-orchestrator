@@ -14,11 +14,13 @@
 
 ## Unreleased — #546 (expiry time of a confirmation)
 - The text for an expired confirmation now shows the time as `YYYY-MM-DD HH:mm UTC`, for example `2026-04-03 08:32 UTC`, in English and Icelandic: in the answer of `Orchestrator.Playbook.Resume`, in the error stored on the run and in `error` of `Orchestrator.Playbook.GetRun`. It was written in the regional format of the service session, without a time zone. The field `expiresAt` is unchanged. No new objects.
+
 ## Unreleased — #496, #499, #494 (copy mapping: resume, ended session, trial counts)
 - #496: `Blocked` and `Description` no longer raise the Version of a copy mapping. A copy that `Blocked` stops ends with issue code `Blocked` (it was `VersionChanged`) and can be resumed when the mapping is open again. When `resume` is refused because the mapping changed, the next step says that the run cannot be resumed and how to copy the remaining rows. Runs that were stopped by blocking before this version stay refused.
 - #499: `Orchestrator.CopyRun.Get` answers a run whose session has ended as `Stopped`, with `stopPolling` true and a `nextStep`: by run, by job and in the list. The stored run is not changed.
 - #494: level `trial` of `Orchestrator.CopyMapping.Preview` counts an existing row without a changed value as `wouldSkip`, as the run does. The help says that `simulate` does not compare values.
-- No new objects. Tests `AC496_*`, `AC499_*` and `AC494_*` in 96424.
+- #496: the Version also stays the same for a mapping with a source view. Every save of such a mapping raised it before.
+- No new objects. Tests `AC496_*`, `AC499_*` and `AC494_*` in 96424, and `AC496_FilteredMappingKeepsVersion` in 96474.
 - is-IS: ný næstu skref þegar ekki er hægt að halda keyrslu áfram og þegar lotu keyrslu er lokið.
 
 ## Unreleased — #527 (coded refusals of Playbook.Schedule and Event.Preview)

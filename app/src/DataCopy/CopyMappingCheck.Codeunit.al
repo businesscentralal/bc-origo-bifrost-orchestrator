@@ -817,16 +817,24 @@ codeunit 10035565 "Copy Mapping Check ori"
     end;
 
     local procedure FilterText(Mapping: Record "Copy Table Mapping ori") Result: Text
+    begin
+        // A pending in-memory replacement is compared as is. #496: a stored blob that is not loaded can answer HasValue with true and
+        // still read as empty, so an empty text is always read again from the table.
+        Result := ReadFilter(Mapping);
+        if Result <> '' then
+            exit;
+        Mapping.CalcFields("Source Table Filter");
+        Result := ReadFilter(Mapping);
+    end;
+
+    local procedure ReadFilter(var Mapping: Record "Copy Table Mapping ori") Result: Text
     var
         FilterStream: InStream;
     begin
-        // A pending in-memory replacement is compared as is; only an unloaded blob is read from the table.
         if not Mapping."Source Table Filter".HasValue() then
-            Mapping.CalcFields("Source Table Filter");
-        if Mapping."Source Table Filter".HasValue() then begin
-            Mapping."Source Table Filter".CreateInStream(FilterStream);
-            FilterStream.ReadText(Result);
-        end;
+            exit;
+        Mapping."Source Table Filter".CreateInStream(FilterStream);
+        FilterStream.ReadText(Result);
     end;
 
     /// <summary>Validates a rule read-only against its owned header; child triggers acquire the owner lock before writing.</summary>
