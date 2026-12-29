@@ -5,6 +5,12 @@
 - `AsReadOnly`: `Playbook Instance ori`."Answered At" and "Answer Reason", `Playbook Event Doc ori`.Document and "Sending Profile Code", `Scheduler Setup ori`."Atomic Max Rows".
 - `AsReadWrite`: `Playbook Step ori`."Confirmation Title", "Confirmation Text", "Confirmation Files" and "Confirmation Hours".
 - The property only controls whether page customization can add the field. Existing page controls are unchanged. No new object IDs.
+## Unreleased — #558 (stop a repeating step at the first success)
+- New setting **Stop At First Success** (is-IS: **Hætta við fyrsta árangur**), field 71 on table `Playbook Step ori`, for a repeating `Check` step that sends a message. Off by default.
+- The items run in order until one meets the Success conditions. `RecordNotFound` and a condition that is not met try the next item; any other error fails the step. No hit takes **Next Step No. (Failure)** without failing the run.
+- Later steps read `@<step>.first.item` and `@<step>.first.response`. In a paged block no page is read after the hit.
+- `Orchestrator.Playbook.Verify` has new findings `StopAtFirstSuccessNotApplicable`, `StopAtFirstSuccessFailureInBlock`, `StopAtFirstSuccessTwiceInBlock`, `StopOnItemErrorIgnored` and `FirstReferenceNotAvailable`.
+- No new app objects. Tests are in `Playbook Gate Tests` (96437).
 
 ## Unreleased — #546 (expiry time of a confirmation)
 - The text for an expired confirmation now shows the time as `YYYY-MM-DD HH:mm UTC`, for example `2026-04-03 08:32 UTC`, in English and Icelandic: in the answer of `Orchestrator.Playbook.Resume`, in the error stored on the run and in `error` of `Orchestrator.Playbook.GetRun`. It was written in the regional format of the service session, without a time zone. The field `expiresAt` is unchanged. No new objects.

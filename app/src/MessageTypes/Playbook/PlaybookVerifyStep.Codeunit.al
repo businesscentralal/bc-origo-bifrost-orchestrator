@@ -24,6 +24,7 @@ codeunit 10035617 "Playbook Verify Step ori"
         ConfirmVerify: Codeunit "Playbook Confirm Verify ori";
     begin
         ConfirmVerify.CheckStep(Step, Findings);
+        CheckFirstSuccess(Step, Findings);
         if Step."Step Kind" = Step."Step Kind"::WaitForConfirmation then begin
             CheckNextSteps(Step, Findings);
             exit;
@@ -73,6 +74,7 @@ codeunit 10035617 "Playbook Verify Step ori"
         AddStopSetting(Step, Step.Paged, Step.FieldCaption(Paged), Findings);
         AddStopSetting(Step, Step."Page Through Step No." <> 0, Step.FieldCaption("Page Through Step No."), Findings);
         AddStopSetting(Step, Step."Stop On Item Error", Step.FieldCaption("Stop On Item Error"), Findings);
+        AddStopSetting(Step, Step."Stop At First Success", Step.FieldCaption("Stop At First Success"), Findings);
         AddStopSetting(Step, Step."Skip If Step Failed" <> 0, Step.FieldCaption("Skip If Step Failed"), Findings);
         AddStopSetting(Step, Step."Exclude From Run Status", Step.FieldCaption("Exclude From Run Status"), Findings);
         AddStopSetting(Step, Step."Next Step No. (Failure)" <> 0, Step.FieldCaption("Next Step No. (Failure)"), Findings);
@@ -93,6 +95,61 @@ codeunit 10035617 "Playbook Verify Step ori"
         if IsSet then
             Verify.AddFinding(Findings, Verify.ErrorSeverity(), Step."Step No.", 'StopSettingNotApplicable',
                 StrSubstNo(StopSettingMsg, Step."Step No.", SettingCaption), StrSubstNo(StopSettingNextTxt, SettingCaption, Step."Step No."), Step.Disabled);
+    end;
+
+    /// <summary>Stop At First Success (#558): where it does not apply, and how it may sit in a paged block.</summary>
+    local procedure CheckFirstSuccess(Step: Record "Playbook Step ori"; var Findings: JsonArray)
+    var
+        PagedStep: Record "Playbook Step ori";
+        OtherStep: Record "Playbook Step ori";
+        Verify: Codeunit "Playbook Verify ori";
+    begin
+        if not Step."Stop At First Success" or (Step."Step Kind" = Step."Step Kind"::StopWithError) then
+            exit;
+        if not Step.StopsAtFirstSuccess() or Step."Retry Until Done" or Step.Paged or IsInCommitGroup(Step) then
+            Verify.AddFinding(Findings, Verify.ErrorSeverity(), Step."Step No.", 'StopAtFirstSuccessNotApplicable',
+                StrSubstNo(FirstSuccessNotApplicableMsg, Step."Step No."), StrSubstNo(FirstSuccessNotApplicableNextTxt, Step."Step No."), Step.Disabled);
+        if Step."Stop On Item Error" then
+            Verify.AddFinding(Findings, Verify.WarningSeverity(), Step."Step No.", 'StopOnItemErrorIgnored',
+                StrSubstNo(StopOnItemIgnoredMsg, Step."Step No."), StrSubstNo(StopOnItemIgnoredNextTxt, Step."Step No."), Step.Disabled);
+
+        PagedStep.SetRange("Playbook Code", Step."Playbook Code");
+        PagedStep.SetRange(Disabled, false);
+        PagedStep.SetRange(Paged, true);
+        PagedStep.SetFilter("Step No.", '<%1', Step."Step No.");
+        PagedStep.SetFilter("Page Through Step No.", '>=%1', Step."Step No.");
+        PagedStep.SetLoadFields("Step No.", "Page Through Step No.");
+        if not PagedStep.FindLast() then
+            exit;
+        if (Step."Next Step No. (Failure)" >= PagedStep."Step No.") and (Step."Next Step No. (Failure)" <= PagedStep."Page Through Step No.") then
+            Verify.AddFinding(Findings, Verify.ErrorSeverity(), Step."Step No.", 'StopAtFirstSuccessFailureInBlock',
+                StrSubstNo(FailureInBlockMsg, Step."Step No.", Step."Next Step No. (Failure)", PagedStep."Step No."),
+                StrSubstNo(FailureInBlockNextTxt, Step."Step No.", PagedStep."Page Through Step No."), Step.Disabled);
+        OtherStep.SetRange("Playbook Code", Step."Playbook Code");
+        OtherStep.SetRange(Disabled, false);
+        OtherStep.SetRange("Stop At First Success", true);
+        OtherStep.SetFilter("Step No.", '>%1&<%2', PagedStep."Step No.", Step."Step No.");
+        OtherStep.SetLoadFields("Step No.");
+        if not Step.Disabled and OtherStep.FindFirst() then
+            Verify.AddFinding(Findings, Verify.ErrorSeverity(), Step."Step No.", 'StopAtFirstSuccessTwiceInBlock',
+                StrSubstNo(TwiceInBlockMsg, Step."Step No.", OtherStep."Step No.", PagedStep."Step No."),
+                StrSubstNo(TwiceInBlockNextTxt, OtherStep."Step No.", Step."Step No."), false);
+    end;
+
+    /// <summary>A member of a Commit After Step group: its own flag is off, or the step before it commits with it.</summary>
+    local procedure IsInCommitGroup(Step: Record "Playbook Step ori"): Boolean
+    var
+        Previous: Record "Playbook Step ori";
+        CommitGroup: Codeunit "Playbook Effect Guard ori";
+    begin
+        if CommitGroup.CommitsWithNext(Step) then
+            exit(true);
+        Previous.SetRange("Playbook Code", Step."Playbook Code");
+        Previous.SetRange(Disabled, false);
+        Previous.SetFilter("Step No.", '<%1', Step."Step No.");
+        if not Previous.FindLast() then
+            exit(false);
+        exit(CommitGroup.CommitsWithNext(Previous));
     end;
 
     local procedure CheckPostingCopy(Step: Record "Playbook Step ori"; var Findings: JsonArray)
@@ -361,6 +418,14 @@ codeunit 10035617 "Playbook Verify Step ori"
         SuccessConditionsTxt: Label 'Success conditions', Comment = 'is-IS=árangursskilyrði';
         ErrorConditionsTxt: Label 'Error conditions', Comment = 'is-IS=villuskilyrði';
         UnsupportedKindErr: Label 'Choose a supported playbook step kind.', Comment = 'is-IS=Veldu studda tegund keðjuskrefs.';
+        FirstSuccessNotApplicableMsg: Label 'Step %1 has Stop At First Success, which works only on a Check step that sends a message and has Iterate Array Path, without Commit After Step turned off, Retry Until Done or Paged.', Comment = '%1 = step no, is-IS=Skref %1 er með Hætta við fyrsta árangur, sem virkar aðeins á athugunarskrefi sem sendir skilaboð og hefur Ítrunarslóð fylkis, án þess að slökkt sé á Bóka eftir skref og án Reyna þar til lokið eða Síðuð.';
+        FirstSuccessNotApplicableNextTxt: Label 'Turn off Stop At First Success on step %1, or change the step so that the setting applies.', Comment = '%1 = step no, is-IS=Slökktu á Hætta við fyrsta árangur í skrefi %1, eða breyttu skrefinu þannig að stillingin eigi við.';
+        StopOnItemIgnoredMsg: Label 'Step %1 has both Stop At First Success and Stop On Item Error. Stop On Item Error has no effect: an item not found continues and any other error always stops the step.', Comment = '%1 = step no, is-IS=Skref %1 er bæði með Hætta við fyrsta árangur og Stöðva við villu hlutar. Stöðva við villu hlutar hefur engin áhrif: ef hlutur finnst ekki er haldið áfram og öll önnur villa stöðvar skrefið alltaf.';
+        StopOnItemIgnoredNextTxt: Label 'Turn off Stop On Item Error on step %1.', Comment = '%1 = step no, is-IS=Slökktu á Stöðva við villu hlutar í skrefi %1.';
+        FailureInBlockMsg: Label 'Step %1 has Stop At First Success and its Next Step No. (Failure) %2 is inside the paged block of step %3, so it would run after the paging with the data of the last page.', Comment = '%1 = step no, %2 = failure step no, %3 = paged step no, is-IS=Skref %1 er með Hætta við fyrsta árangur og Næsta skref (mistök) %2 er innan síðuðu blokkarinnar í skrefi %3, svo það myndi keyra eftir síðuskiptinguna með gögnum síðustu síðunnar.';
+        FailureInBlockNextTxt: Label 'Set Next Step No. (Failure) on step %1 to 0 or to a step after step %2.', Comment = '%1 = step no, %2 = last step of the block, is-IS=Stilltu Næsta skref (mistök) í skrefi %1 á 0 eða á skref á eftir skrefi %2.';
+        TwiceInBlockMsg: Label 'Steps %2 and %1 both have Stop At First Success in the paged block of step %3. One hit would end the paging for both.', Comment = '%1 = step no, %2 = earlier step no, %3 = paged step no, is-IS=Skref %2 og %1 eru bæði með Hætta við fyrsta árangur í síðuðu blokkinni í skrefi %3. Einn árangur myndi ljúka síðuskiptingunni fyrir bæði.';
+        TwiceInBlockNextTxt: Label 'Keep Stop At First Success on only one of steps %1 and %2.', Comment = '%1 = earlier step no, %2 = step no, is-IS=Hafðu Hætta við fyrsta árangur aðeins á öðru skrefanna %1 og %2.';
         AskForEachUnboundedMsg: Label 'Ask step %1 iterates records from step %2 without take. Every customer or record can cause model calls and counted messages; paging does not bound that cost.', Comment = '%1 = Ask step no, %2 = source step no, is-IS=Ask-skref %1 ítrar yfir færslur úr skrefi %2 án take. Hver viðskiptamaður eða færsla getur valdið líkanaköllum og taldum skilaboðum; síðuskipting takmarkar ekki þann kostnað.';
         AskForEachUnboundedNextStepTxt: Label 'Set take in the request template of source step %1 to bound the number of records audited.', Comment = '%1 = source step no, is-IS=Settu take í beiðnisniðmát upprunaskrefs %1 til að takmarka fjölda færslna sem eru yfirfarnar.';
         MessageTypeUnavailableMsg: Label 'Step %1 calls message type %2, which does not exist in this deployment or is not enabled for this user in this company. Every run of the step would fail.', Comment = '%1 = step no, %2 = message type, is-IS=Skref %1 kallar á skilaboðategundina %2, sem er ekki til í þessari uppsetningu eða er ekki virk fyrir þennan notanda í þessu fyrirtæki. Hver keyrsla skrefsins myndi mistakast.';
