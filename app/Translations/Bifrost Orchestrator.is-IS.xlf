@@ -2421,11 +2421,11 @@
           <note from="Developer" annotates="general" priority="2">%1 = step, %2 = navigation field, %3 = target, is-IS=Skref %1, %2 myndi vísa í skref %3 og mynda lykkju.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Table Playbook ori - NamedType RepointLoopErr</note>
         </trans-unit>
-        <trans-unit id="Table 3885886371 - Method 3635356458 - NamedType 3244126606" size-unit="char" translate="yes" xml:space="preserve">
+        <trans-unit id="Table 3885886371 - Method 567784982 - NamedType 3244126606" size-unit="char" translate="yes" xml:space="preserve">
           <source>Playbook %1 is already scheduled. Remove the existing orchestrator entry first.</source>
           <target>Keðja %1 er þegar tímasett. Fjarlægðu núverandi vinnsluraðarstjórafærslu fyrst.</target>
           <note from="Developer" annotates="general" priority="2">%1 = playbook code, is-IS=Keðja %1 er þegar tímasett. Fjarlægðu núverandi vinnsluraðarstjórafærslu fyrst.</note>
-          <note from="Xliff Generator" annotates="general" priority="3">Table Playbook ori - Method CreateOrchestratorEntry - NamedType AlreadyScheduledErr</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table Playbook ori - Method AlreadyScheduledText - NamedType AlreadyScheduledErr</note>
         </trans-unit>
         <trans-unit id="Table 3885886371 - Field 3004954119 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
           <source>Code</source>
@@ -7653,6 +7653,12 @@
           <note from="Developer" annotates="general" priority="2">%1 = hours since the run started, is-IS=Lokað sem yfirgefið: keyrslan var enn í gangi %1 klukkustundum eftir að hún hófst og skráði aldrei lok sín.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit Playbook Log Mgt ori - NamedType AbandonedErr</note>
         </trans-unit>
+        <trans-unit id="Codeunit 4100168724 - NamedType 1700561022" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Open the playbook on the Playbook Card and choose Orchestrator Entry (SystemId %1). To replace the schedule, set Blocked on that card, then delete the entry and send the call again. To keep the schedule, do nothing.</source>
+          <target>Opnaðu spjald keðjunnar og veldu Vinnsluraðarstjórafærsla (SystemId %1). Til að skipta um tímaáætlun skaltu haka við Lokað á spjaldi færslunnar, eyða síðan færslunni og senda kallið aftur. Ekkert þarf að gera til að halda tímaáætluninni.</target>
+          <note from="Developer" annotates="general" priority="2">%1 = SystemId of the orchestrator entry, is-IS=Opnaðu spjald keðjunnar og veldu Vinnsluraðarstjórafærsla (SystemId %1). Til að skipta um tímaáætlun skaltu haka við Lokað á spjaldi færslunnar, eyða síðan færslunni og senda kallið aftur. Ekkert þarf að gera til að halda tímaáætluninni.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Playbook Msg Handler ori - NamedType AlreadyScheduledNextStepTok</note>
+        </trans-unit>
         <trans-unit id="Codeunit 4100168724 - NamedType 2208007315" size-unit="char" translate="yes" xml:space="preserve">
           <source>Request must include "playbookCode" in the data payload or as the subject.</source>
           <target>Beiðni verður að innihalda "playbookCode" í gagnahleðslunni eða sem viðfang.</target>
@@ -7730,6 +7736,12 @@
           <target>kóði endurtekningarsniðmáts með að minnsta kosti einn vikudag eða formúlu næsta keyrsludags</target>
           <note from="Developer" annotates="general" priority="2">is-IS=kóði endurtekningarsniðmáts með að minnsta kosti einn vikudag eða formúlu næsta keyrsludags</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit Playbook Msg Handler ori - NamedType TemplateWithScheduleExpectedTok</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 4100168724 - NamedType 2945280336" size-unit="char" translate="yes" xml:space="preserve">
+          <source>a playbook without a schedule</source>
+          <target>keðja án tímaáætlunar</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=keðja án tímaáætlunar</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Playbook Msg Handler ori - NamedType UnscheduledExpectedTok</note>
         </trans-unit>
         <trans-unit id="Codeunit 2457996212 - NamedType 2409500461" size-unit="char" translate="yes" xml:space="preserve">
           <source>Preview count %1, Max Count %2: confirmed with expectedCount %3.</source>
