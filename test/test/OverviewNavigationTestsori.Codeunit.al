@@ -809,6 +809,14 @@ codeunit 96467 "Overview Navigation Tests ori"
         VerifyEventsAction(1039, 'Keðjuatburðir', 'Skoða og setja upp atburðina sem ræsa keðju.', 'Keðjuatburðir Bifrastar');
     end;
 
+    /// <summary>Issue #572 clarification 1 answer 3: the refusal of a profile without an event line names the way to the page in both languages.</summary>
+    [Test]
+    procedure AC572_10_NoLineRefusalNamesTheWayInBothLanguages()
+    begin
+        VerifyNoLineText(1033, '(from Bifrost Playbooks, action Playbook Events)');
+        VerifyNoLineText(1039, '(frá Bifröst keðjum, aðgerðin Keðjuatburðir)');
+    end;
+
     /// <summary>Issue #572 AC3: without the right to the page the actions are not on the host pages.</summary>
     [Test]
     [TestPermissions(TestPermissions::Restrictive)]
@@ -856,6 +864,20 @@ codeunit 96467 "Overview Navigation Tests ori"
         AllObj.Get(AllObj."Object Type"::Page, Page::"Playbook Events ori");
         Assert.AreEqual(PageCaption, AllObj."Object Caption", 'Page caption');
         GlobalLanguage(PreviousLanguage);
+    end;
+
+    local procedure VerifyNoLineText(LanguageId: Integer; Way: Text)
+    var
+        DocSending: Codeunit "Playbook Doc Sending ori";
+        RefusalText: Text;
+        PreviousLanguage: Integer;
+    begin
+        PreviousLanguage := GlobalLanguage();
+        GlobalLanguage(LanguageId);
+        RefusalText := DocSending.NoLineText('AC572');
+        GlobalLanguage(PreviousLanguage);
+        Assert.IsTrue(RefusalText.Contains('AC572'), 'The refusal names the profile');
+        Assert.IsTrue(RefusalText.Contains(Way), 'The refusal names the way to the page: ' + RefusalText);
     end;
 
     local procedure VerifyActionsVisible(Expected: Boolean)
