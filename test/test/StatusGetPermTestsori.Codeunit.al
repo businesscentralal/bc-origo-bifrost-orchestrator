@@ -91,8 +91,7 @@ codeunit 96451 "Status Get Perm Tests ori"
         Result: JsonObject;
     begin
         LowerPermissions.StartLoggingNAVPermissions();
-        LowerPermissions.SetExactPermissionSet('Status Seed ori');
-        LowerPermissions.AddPermissionSet('LOGIN');
+        LowerPermissions.SetOutsideO365Scope();
         Seed();
         LowerPermissions.SetExactPermissionSet(Role);
         LowerPermissions.AddPermissionSet('BIFROST Orchestr ori');
@@ -113,8 +112,7 @@ codeunit 96451 "Status Get Perm Tests ori"
         end;
         // The actual response the dispatch left on the argument, also after a refusal.
         Result := TempArgument.GetResponseJson();
-        LowerPermissions.SetExactPermissionSet('Status Seed ori');
-        LowerPermissions.AddPermissionSet('LOGIN');
+        LowerPermissions.SetOutsideO365Scope();
         Cleanup();
         LowerPermissions.StopLoggingNAVPermissions();
         exit(Result);

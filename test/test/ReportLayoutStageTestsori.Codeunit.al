@@ -298,8 +298,10 @@ codeunit 96458 "Report Layout Stage Tests ori"
         // [SCENARIO] ReportLayout.Set requires reportId
         CreateArgument(TempArgument, '{"name":"x","layoutFormat":"Word","layoutBase64":"QQ=="}');
 
-        asserterror Handler.ExecuteSet(TempArgument);
-        Assert.ExpectedError('reportId');
+        Handler.ExecuteSet(TempArgument);
+        // [THEN] A coded answer names reportId (#503)
+        Assert.AreEqual('MissingParameter', TempArgument.GetResponseJson().GetText('code'), 'code');
+        Assert.AreEqual('reportId', TempArgument.GetResponseJson().GetText('parameter'), 'parameter');
     end;
 
     [Test]
