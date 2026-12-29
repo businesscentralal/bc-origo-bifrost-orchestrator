@@ -896,6 +896,8 @@ codeunit 96469 "Transform Verify Tests ori"
         AssertExtractAllFindings('x', '', 'keepduplicates', 'TransformArgumentInvalid');
         AssertExtractAllFindings('(x)', ' 1 , 0 ', 'KeepDuplicates', '');
         AssertExtractAllFindings('x', '', '', '');
+        AssertExtractAllFindings('(?<part>abc)', '1', '', '');
+        AssertExtractAllFindings('(?<part>abc)', '2', '', 'TransformArgumentInvalid');
     end;
 
     [Test]

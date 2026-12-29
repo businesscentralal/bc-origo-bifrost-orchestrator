@@ -3885,6 +3885,9 @@ codeunit 96468 "Transform Exec Tests ori"
         // A group that took no part counts as empty text.
         AssertExtractAll(Step, '(a)|(b)', '1,2', '', 'abc', '[{"value":"a"},{"value":"b"}]');
         AssertExtractAll(Step, '(a)|b', '1', '', 'ab', '[{"value":"a"}]');
+        // An empty match is left out also when one of its groups holds text.
+        AssertExtractAll(Step, '(?=(abc))', '1', '', 'abc', '[]');
+        AssertExtractAll(Step, '(?=(abc))', '1', 'KeepDuplicates', 'abc', '[]');
         Lib.Cleanup(Step."Playbook Code");
     end;
 
@@ -3902,6 +3905,10 @@ codeunit 96468 "Transform Exec Tests ori"
         AssertExtractAll(Step, '[aA]', '', 'KeepDuplicates', 'aAa', '[{"value":"a"},{"value":"A"},{"value":"a"}]');
         // Equal after the groups are joined.
         AssertExtractAll(Step, '(\w)-(\w)', '1,2', '', 'a-b a-b', '[{"value":"ab"}]');
+        // A named group also has a number; .NET numbers the groups without a name first.
+        AssertExtractAll(Step, '(?<part>abc)', '1', '', 'abc', '[{"value":"abc"}]');
+        AssertExtractAll(Step, '(?<a>x)(y)', '1,2', '', 'xy', '[{"value":"yx"}]');
+        AssertExtractAll(Step, '(?<a>x)(y)', '2,a', '', 'xy', '[{"value":"xx"}]');
         Lib.Cleanup(Step."Playbook Code");
     end;
 

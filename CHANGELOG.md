@@ -18,7 +18,7 @@
 - New object: permission set 10035109 `BIFROST EmailSnd ori`. No other set includes it.
 - Solves the known issue of 07.09.2026 that the ownership of the draft was not checked.
 ## Unreleased — #557 (Regex Extract All)
-- New Transform operation **Regex Extract All** (enum value 32 of `Transform Operation ori`): every match of a pattern, or the joined groups in Argument 2, as a list of objects with the property `value`. Argument 3 `KeepDuplicates` keeps repeated values. At most 10,000 values.
+- New Transform operation **Regex Extract All** (enum value 32 of `Transform Operation ori`): every match of a pattern, or the joined groups in Argument 2, as a list of objects with the property `value`. Argument 3 `KeepDuplicates` keeps repeated values. At most 10,000 values. An empty match gives no value, and a named group can also be given by its number.
 - No new objects. Existing operations are unchanged. Tests `Scenario_557_*` in 96468 and 96469.
 
 ## Unreleased — #553 (Orchestrator.Email.Send says when the email was not sent)

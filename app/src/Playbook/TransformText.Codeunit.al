@@ -293,7 +293,7 @@ codeunit 10035509 "Transform Text ori"
             until TempGroups.Next() = 0;
     end;
 
-    /// <summary>Reads every match, or the joined groups of every match, in the order of the text. Empty values are left out.</summary>
+    /// <summary>Reads every match, or the joined groups of every match, in the order of the text. An empty match and an empty value are left out.</summary>
     /// <param name="Regex">Compiled pattern.</param>
     /// <param name="Value">Text to search.</param>
     /// <param name="Groups">Groups of the pattern separated by commas, already judged; empty means the whole match.</param>
@@ -314,14 +314,14 @@ codeunit 10035509 "Transform Text ori"
         Clear(Result);
         Clear(TooMany);
         if Groups <> '' then
-            GroupNames := SplitGroups(Groups);
+            GroupNames := ResolveGroups(Regex, Groups);
         Regex.Match(Value, TempMatches);
         if not TempMatches.FindSet() then
             exit;
         repeat
-            if Groups = '' then
-                Found := TempMatches.ReadValue()
-            else
+            // A group of an empty match, as in a lookahead, can hold text: the match is still left out.
+            Found := TempMatches.ReadValue();
+            if (Found <> '') and (Groups <> '') then
                 Found := JoinGroups(Regex, TempMatches, TempGroups, GroupNames);
             if (Found <> '') and (KeepDuplicates or not Seen.ContainsKey(Found)) then begin
                 if Result.Count() >= MaxValues() then begin
@@ -359,13 +359,34 @@ codeunit 10035509 "Transform Text ori"
             GroupNames.Add(Part.Trim());
     end;
 
+    // The number of a named group becomes its name, which is what a match reports. Other parts are kept as written.
+    local procedure ResolveGroups(var Regex: Codeunit Regex; Groups: Text) GroupNames: List of [Text]
+    var
+        KnownNames: List of [Text];
+        Part: Text;
+        Name: Text;
+        Number: Integer;
+    begin
+        Regex.GetGroupNames(KnownNames);
+        foreach Part in SplitGroups(Groups) do begin
+            Name := '';
+            if not KnownNames.Contains(Part) then
+                if Evaluate(Number, Part, 9) then
+                    if Format(Number, 0, 9) = Part then
+                        Name := Regex.GroupNameFromNumber(Number);
+            if Name = '' then
+                Name := Part;
+            GroupNames.Add(Name);
+        end;
+    end;
+
     // Every part must name a group; a group may be named more than once.
     local procedure HasGroups(var Regex: Codeunit Regex; Groups: Text; var Reason: Text): Boolean
     var
         GroupName: Text;
     begin
         Clear(Reason);
-        foreach GroupName in SplitGroups(Groups) do begin
+        foreach GroupName in ResolveGroups(Regex, Groups) do begin
             if GroupName = '' then begin
                 Reason := EmptyGroupTxt;
                 exit(false);
