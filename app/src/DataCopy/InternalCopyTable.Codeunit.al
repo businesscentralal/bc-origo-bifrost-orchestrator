@@ -709,9 +709,11 @@ codeunit 10035624 "Internal Copy Table ori" implements "Copy Table Data Transfer
     var
         Stored: Record "Copy Table Mapping ori";
     begin
-        // The atomic override is for this run only (#355 AC7): the mapping keeps its stored Atomic.
+        // The atomic, onError and batchSize overrides are for this run only (#355 AC7, #578): the mapping keeps its stored values.
         Stored.Get(WorkMapping.ID);
         WorkMapping.Atomic := Stored.Atomic;
+        WorkMapping."On Error" := Stored."On Error";
+        WorkMapping."Batch Size" := Stored."Batch Size";
         WorkMapping.Modify(false);
     end;
 
