@@ -54,7 +54,7 @@ page 10035550 "Playbook Instances ori"
                 {
                     ApplicationArea = All;
                     Caption = 'Workspace', Comment = 'is-IS=Vinnusvæði';
-                    ToolTip = 'Shows the masked workspace only to the user who started the run.', Comment = 'is-IS=Sýnir hulið vinnusvæði aðeins þeim notanda sem ræsti keyrsluna.';
+                    ToolTip = 'Shows the masked workspace to the user who started the run and to users who may confirm it.', Comment = 'is-IS=Sýnir hulið vinnusvæði þeim sem ræsti keyrsluna og notendum sem mega staðfesta hana.';
                     MultiLine = true;
                 }
                 part(ConfirmationFiles; "Playbook Confirm Files ori")

@@ -13426,9 +13426,9 @@
           <note from="Xliff Generator" annotates="general" priority="3">Page Playbook Instances ori - Control ConfirmationTitle - Property Caption</note>
         </trans-unit>
         <trans-unit id="Page 726155029 - Control 1889895462 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
-          <source>Shows the masked workspace only to the user who started the run.</source>
-          <target>Sýnir hulið vinnusvæði aðeins þeim notanda sem ræsti keyrsluna.</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=Sýnir hulið vinnusvæði aðeins þeim notanda sem ræsti keyrsluna.</note>
+          <source>Shows the masked workspace to the user who started the run and to users who may confirm it.</source>
+          <target>Sýnir hulið vinnusvæði þeim sem ræsti keyrsluna og notendum sem mega staðfesta hana.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Sýnir hulið vinnusvæði þeim sem ræsti keyrsluna og notendum sem mega staðfesta hana.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Page Playbook Instances ori - Control ConfirmationWorkspace - Property ToolTip</note>
         </trans-unit>
         <trans-unit id="Page 726155029 - Control 1889895462 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
