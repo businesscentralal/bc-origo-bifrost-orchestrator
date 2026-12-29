@@ -1,7 +1,17 @@
 # Changelog
 
+## Unreleased — #570 (AllowInCustomizations on 11 table fields)
+- `Never`: `JQ Parameter ori`."Language ID", `Playbook Instance ori`."Answered By".
+- `AsReadOnly`: `Playbook Instance ori`."Answered At" and "Answer Reason", `Playbook Event Doc ori`.Document and "Sending Profile Code", `Scheduler Setup ori`."Atomic Max Rows".
+- `AsReadWrite`: `Playbook Step ori`."Confirmation Title", "Confirmation Text", "Confirmation Files" and "Confirmation Hours".
+- The property only controls whether page customization can add the field. Existing page controls are unchanged. No new object IDs.
+
 ## Unreleased — #546 (expiry time of a confirmation)
 - The text for an expired confirmation now shows the time as `YYYY-MM-DD HH:mm UTC`, for example `2026-04-03 08:32 UTC`, in English and Icelandic: in the answer of `Orchestrator.Playbook.Resume`, in the error stored on the run and in `error` of `Orchestrator.Playbook.GetRun`. It was written in the regional format of the service session, without a time zone. The field `expiresAt` is unchanged. No new objects.
+## Unreleased — #527 (coded refusals of Playbook.Schedule and Event.Preview)
+- `Orchestrator.Playbook.Schedule` refuses a playbook that is already scheduled with `PreconditionFailed`, the parameter `playbookCode` and a next step that says how to open and remove the orchestrator entry. It answered `BusinessCentralError` before. The error text is unchanged.
+- `Orchestrator.Event.Preview` refuses a bad `days`, `webhook`, `webhook.source` or `webhook.type` with `InvalidParameter` (outside the range or too long) or `InvalidParameterFormat` (wrong type), and names the parameter as `data.<name>`. It answered `BusinessCentralError` before. Values that were accepted are still accepted.
+- The errors in the help of the two types say the same. No new objects. Tests `AC527_*` in 96415 and 96447.
 
 ## Unreleased — #553 (Orchestrator.Email.Send says when the email was not sent)
 - `Orchestrator.Email.Send` answers with an error when Business Central could not send the email: code `BusinessCentralError`, the reason from the Email Outbox, and the next step. It answered `Success` before. The draft stays in the Email Outbox and the same `outboxSystemId` can be sent again.
