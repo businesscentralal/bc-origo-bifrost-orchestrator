@@ -2435,7 +2435,7 @@ codeunit 96407 "Playbook Language Tests ori"
         Id: Guid;
     begin
         Lower.SetOutsideO365Scope();
-        BuildThenStep('{"tableName":"Payment Terms","data":[{"primaryKey":{"Code":"X511"},"fields":{"Description":"X511"}}]}', "Message Type ori"::"Data.Records.Set", Id);
+        BuildThenStep('{"tableName":"Payment Terms","data":[{"primaryKey":{"Code":"X511"},"fields":{"Description":"X511"}}]}', "Message Type ori"::"Data.Records.Set", 0, Id);
         MakeForeign(Id);
         Lower.SetExactPermissionSet('BIFROST Full ori');
         Lower.AddPermissionSet('BIFROST API ori');
@@ -2448,6 +2448,46 @@ codeunit 96407 "Playbook Language Tests ori"
         Assert.AreEqual(Log.Status::Failed, Log.Status, 'The log shows the failed step.');
         Assert.AreNotEqual('', Log."Error Text", 'The log says why.');
         Assert.IsFalse(PaymentTerms.Get('X511'), 'Nothing was written without the right.');
+        Lib.Cleanup(CodeTok);
+    end;
+
+    [Test]
+    [TestPermissions(TestPermissions::Restrictive)]
+    procedure Confirm511_AC01_ConfirmRightContinuesARunThatRepeatsSteps()
+    var
+        Log: Record "Playbook Step Log ori";
+        Wait: Record "Playbook Wait ori";
+        Confirmation: Codeunit "Playbook Confirmation ori";
+        Lower: Codeunit "Library - Lower Permissions";
+        FirstConfirmLogId: Guid;
+        FirstStepLogId: Guid;
+        Id: Guid;
+        Refusal: Text;
+    begin
+        // [GIVEN] Another user's run where step 20 returns to the confirmation in step 10, and a user with only the confirm right.
+        Lower.SetOutsideO365Scope();
+        BuildThenStep('', "Message Type ori"::"Test.Orchestrator.ConditionResponse", 10, Id);
+        MakeForeign(Id);
+        Lower.SetExactPermissionSet('BIFROST Full ori');
+        Lower.AddPermissionSet('BIFROST API ori');
+        Lower.AddPermissionSet('BIFROST PlaybCnf ori');
+        // [WHEN] The user confirms, and the run comes back to the same confirmation.
+        Assert.IsTrue(Confirmation.Answer(Id, 'confirm', '', false, true, Refusal), Refusal);
+        Wait.Get(Id);
+        Assert.AreEqual(Wait.Phase::Confirmation, Wait.Phase, 'The run waits again.');
+        Log.Get(Id, 10, 0);
+        FirstConfirmLogId := Log.SystemId;
+        Log.Get(Id, 20, 0);
+        FirstStepLogId := Log.SystemId;
+        // [THEN] The second round is confirmed too, and its log rows replace those of the first.
+        Assert.IsTrue(Confirmation.Answer(Id, 'confirm', '', false, true, Refusal), Refusal);
+        Wait.Get(Id);
+        Assert.AreEqual(Wait.Phase::Confirmation, Wait.Phase, 'The run waits for the third time.');
+        Log.Get(Id, 10, 0);
+        Assert.AreNotEqual(FirstConfirmLogId, Log.SystemId, 'The log row of the confirmation was replaced.');
+        Log.Get(Id, 20, 0);
+        Assert.AreNotEqual(FirstStepLogId, Log.SystemId, 'The log row of the repeated step was replaced.');
+        Lower.SetOutsideO365Scope();
         Lib.Cleanup(CodeTok);
     end;
 
@@ -2626,7 +2666,7 @@ codeunit 96407 "Playbook Language Tests ori"
         Commit();
     end;
 
-    local procedure BuildThenStep(RequestText: Text; MessageType: Enum "Message Type ori"; var Id: Guid)
+    local procedure BuildThenStep(RequestText: Text; MessageType: Enum "Message Type ori"; ReturnToStepNo: Integer; var Id: Guid)
     var
         Step: Record "Playbook Step ori";
     begin
@@ -2638,6 +2678,8 @@ codeunit 96407 "Playbook Language Tests ori"
         Step.Modify();
         Lib.AddStep(CodeTok, 20, "Playbook Step Type ori"::Action, MessageType, RequestText, 0, '', 0);
         Lib.AddSuccessCondition(CodeTok, 20, 'status', 'Success');
+        if ReturnToStepNo <> 0 then
+            Lib.SetNextSteps(CodeTok, 20, ReturnToStepNo, ReturnToStepNo);
         Commit();
         Lib.RunPlaybook(CodeTok, Id);
     end;

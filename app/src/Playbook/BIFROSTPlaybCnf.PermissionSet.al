@@ -12,7 +12,7 @@ permissionset 10035107 "BIFROST PlaybCnf ori"
     Permissions = tabledata "Playbook Confirm Right ori" = R,
                   table "Playbook Confirm Right ori" = X,
                   tabledata "Playbook Instance ori" = rm,
-                  tabledata "Playbook Step Log ori" = rim,
+                  tabledata "Playbook Step Log ori" = rimd,
                   tabledata "Playbook ori" = rm,
                   codeunit "Playbook Header Stamp ori" = X,
                   codeunit "Playbook Runner ori" = X,
