@@ -1194,6 +1194,77 @@ codeunit 96430 "Check Step Error Tests"
         CleanupCall();
     end;
 
+    /// <summary>Ruling 1: a step in a paged block that calls B on every page marks A once, when the step has its final answer.</summary>
+    [Test]
+    procedure Call589_PagedCallMarksTheRunOnce()
+    var
+        FailsOnEveryPage: Boolean;
+    begin
+        foreach FailsOnEveryPage in GetBooleans() do begin
+            // For Each: the run is marked on the last of the three pages, not before
+            RunPagedCaller(FailsOnEveryPage, false);
+            AssertMarkedOnce(FailsOnEveryPage);
+            AssertStepReads(LastRunId(CallerTok), 30, 0, '0');
+            AssertStepReads(LastRunId(CallerTok), 30, 1, '0');
+            AssertStepReads(LastRunId(CallerTok), 30, 2, '20');
+
+            // Search: a hit on the second page is the final answer. Without a hit step 30 is the failure path after the last page.
+            RunPagedCaller(FailsOnEveryPage, true);
+            AssertMarkedOnce(FailsOnEveryPage);
+            if FailsOnEveryPage then
+                AssertStepReads(LastRunId(CallerTok), 30, 0, '20')
+            else
+                AssertStepReads(LastRunId(CallerTok), 30, 1, '20');
+        end;
+        CleanupCall();
+    end;
+
+    /// <summary>Ruling 1: a single step in a paged block marks A once too, and a step kept out of the run status never does.</summary>
+    [Test]
+    procedure Call589_PagedSingleAndExcludedCalls()
+    var
+        Step: Record "Playbook Step ori";
+        Workspace: Codeunit "Playbook Workspace ori";
+        CallerId: Guid;
+    begin
+        BuildPagedCaller(true);
+        Step.Get(CallerTok, 20);
+        Step."Iterate Source Step No." := 0;
+        Step."Iterate Array Path" := '';
+        Step.SetRequestTemplate(StrSubstNo(CallTok, CalledTok, CallerTok, CallerTok, '0'));
+        Step.Modify(true);
+        Lib.RunPlaybook(CallerTok, CallerId);
+        AssertMarkedOnce(true);
+
+        BuildPagedCaller(true);
+        Lib.SetExcludeFromRunStatus(CallerTok, 20);
+        Lib.RunPlaybook(CallerTok, CallerId);
+        AssertRun(CallerId, "Playbook Inst. Status ori"::Completed);
+        Assert.AreEqual(0, PathToken(Workspace.GetData(), '_run.failedStepNos').AsArray().Count(), 'excluded');
+        CleanupCall();
+    end;
+
+    /// <summary>Ruling 1: a later step of the block that fails before the last page does not take the place of the failed call.</summary>
+    [Test]
+    procedure Call589_PagedCallIsNamedBeforeALaterFailure()
+    var
+        Workspace: Codeunit "Playbook Workspace ori";
+        CallerId: Guid;
+    begin
+        // [GIVEN] B fails on the first page, and so does step 30 after it
+        BuildPagedCaller(false);
+        Lib.AddSuccessCondition(CallerTok, 30, 'noOfRecords', '99');
+
+        Lib.RunPlaybook(CallerTok, CallerId);
+
+        // [THEN] Both steps are marked in the order they failed, and the run error names the call
+        Assert.AreEqual('[20,30]', Format(PathToken(Workspace.GetData(), '_run.failedStepNos')), 'in order');
+        Assert.AreEqual('20', PathText(Workspace.GetData(), '_run.firstFailedStepNo'), 'the call failed first');
+        AssertRun(CallerId, "Playbook Inst. Status ori"::Failed);
+        AssertNamesTheCall(CallerId, 20);
+        CleanupCall();
+    end;
+
     /// <summary>Answer 5: a paged call fails (Foundation refuses skip and take for this type) and its failure path reads A's value. A call with a preview count is put back too.</summary>
     [Test]
     procedure Call589_PagedAndPreviewCalls()
@@ -1304,6 +1375,8 @@ codeunit 96430 "Check Step Error Tests"
         Assert.IsTrue(Notes.Contains('The called playbook has its own workspace'), 'own workspace');
         Assert.IsTrue(Notes.Contains('reads the result of the called playbook from the response of its step'), 'the response');
         Assert.IsTrue(Notes.Contains('Exclude From Run Status'), 'the exception');
+        Assert.IsTrue(Notes.Contains('the Success conditions of the calling step determine its status and path'), 'status and path');
+        Assert.IsFalse(Notes.Contains('stays Completed'), 'a failed Success condition gives a Failed step');
     end;
 
     /// <summary>Removes a step of a playbook when a run of it has started. Only the bound instance acts.</summary>
@@ -1386,6 +1459,64 @@ codeunit 96430 "Check Step Error Tests"
         // The first page has two of the three items.
         if PagedBlock then
             SetPaged(CallerTok, 10, 30, 2);
+    end;
+
+    /// <summary>
+    /// 10 reads the three playbooks one per page, 20 calls B for the item of the page and 30 sends the number of the
+    /// step that first failed the run, 0 for none. B fails for the first item, or for all of them.
+    /// </summary>
+    local procedure BuildPagedCaller(FailsOnEveryPage: Boolean)
+    begin
+        BuildCalled(CallerTok);
+        if FailsOnEveryPage then begin
+            Lib.AddCondition(CalledTok, 30, "Playbook Cond. Type ori"::Success, 20000, CodePathTok, "Playbook Cond. Operator ori"::NotEquals, CalledTok);
+            Lib.AddCondition(CalledTok, 30, "Playbook Cond. Type ori"::Success, 30000, CodePathTok, "Playbook Cond. Operator ori"::NotEquals, InnerTok);
+        end;
+        NewStopPlaybook(CallerTok);
+        Lib.AddStep(CallerTok, 10, "Playbook Step Type ori"::Action, "Message Type ori"::"Data.Records.Get", StrSubstNo(ReadTok, 'FILTER(CALL589-*)'), 0, '', 0);
+        Lib.AddStep(CallerTok, 20, "Playbook Step Type ori"::Action, "Message Type ori"::"Orchestrator.Playbook.Run", StrSubstNo(CallTok, CalledTok, '@_current.primaryKey.Code', CallerTok, '@_iter'), 10, 'result', 0);
+        Lib.AddStep(CallerTok, 30, "Playbook Step Type ori"::Action, "Message Type ori"::"Data.Records.Get", StrSubstNo(ReadTok, 'CONST(@_run.firstFailedStepNo)'), 0, '', 0);
+        Lib.SetNextSteps(CallerTok, 10, 20, 0);
+        Lib.SetNextSteps(CallerTok, 20, 30, 30);
+        Lib.SetNextSteps(CallerTok, 30, 0, 0);
+        SetPaged(CallerTok, 10, 30, 1);
+    end;
+
+    local procedure RunPagedCaller(FailsOnEveryPage: Boolean; IsSearch: Boolean)
+    var
+        Step: Record "Playbook Step ori";
+        CallerId: Guid;
+    begin
+        BuildPagedCaller(FailsOnEveryPage);
+        if IsSearch then begin
+            Step.Get(CallerTok, 20);
+            Step."Step Type" := Step."Step Type"::Check;
+            Step."Stop At First Success" := true;
+            Step.Modify(true);
+            Lib.AddSuccessCondition(CallerTok, 20, 'playbookStatus', 'Completed');
+        end;
+        Lib.RunPlaybook(CallerTok, CallerId);
+    end;
+
+    /// <summary>The last run of A is Failed at step 20 only, and no step counts as failed.</summary>
+    local procedure AssertMarkedOnce(FailsOnEveryPage: Boolean)
+    var
+        Workspace: Codeunit "Playbook Workspace ori";
+        Snapshot: JsonObject;
+    begin
+        Snapshot := Workspace.GetData();
+        Assert.AreEqual('[20]', Format(PathToken(Snapshot, '_run.failedStepNos')), 'marked once');
+        Assert.AreEqual('20', PathText(Snapshot, '_run.firstFailedStepNo'), 'at the calling step');
+        Assert.AreEqual('0', PathText(Snapshot, '_run.stepsFailed'), 'the step itself did not fail');
+        AssertRun(LastRunId(CallerTok), "Playbook Inst. Status ori"::Failed);
+        if not FailsOnEveryPage then
+            AssertNamesTheCall(LastRunId(CallerTok), 20);
+    end;
+
+    local procedure GetBooleans() Values: List of [Boolean]
+    begin
+        Values.Add(false);
+        Values.Add(true);
     end;
 
     local procedure SetPaged(PlaybookCode: Code[20]; StepNo: Integer; ThroughStepNo: Integer; PageSize: Integer)

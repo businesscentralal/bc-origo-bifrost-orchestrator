@@ -59,6 +59,9 @@ codeunit 10035547 "Playbook Runner ori"
         SearchEndStepNo: Integer;
         PageItemOffset: Integer;
         CurrentPageNo: Integer;
+        // #589: steps whose called playbook failed and that are not marked yet, and for each the number of steps that had failed the run before it.
+        FailedCallStepNos: List of [Integer];
+        FailedCallPositions: List of [Integer];
         RunStartTime: DateTime;
         GroupMembers: List of [Integer];
         GroupRequestTexts: Dictionary of [Integer, Text];
@@ -475,6 +478,7 @@ codeunit 10035547 "Playbook Runner ori"
                         ExecutePagedBlock(PlaybookStep, InstanceId, InitialRequestText, ResponseStore, StepSuccess, StepsExecuted, StepsFailed, ItemsProcessed, LastResponseText);
                         InPagedBlock := false;
                         PagedRecordsRemain := false;
+                        MarkFailedCalls();
                         // The block can end inside a page. Steps after it number their items from 0 again.
                         PageItemOffset := 0;
                         CurrentPageNo := 0;
@@ -1880,6 +1884,8 @@ codeunit 10035547 "Playbook Runner ori"
             StatusText := 'Completed';
         RecordStepOutcome(PlaybookStep, StatusText, IsAnswered and not SearchFailed, Hit, StepDuration, ErrorText, '', ItemsHere, ItemsFailedHere);
         ApplyErrorConditions(PlaybookStep, CalledRunFailed and not SearchFailed);
+        if IsAnswered then
+            MarkFailedCall(PlaybookStep."Step No.");
     end;
 
     /// <summary>Fails a search step that cannot say whether there is a hit, with the reason on a Failed log row.</summary>
@@ -2085,12 +2091,16 @@ codeunit 10035547 "Playbook Runner ori"
     /// <summary>
     /// Error conditions fail the run without changing the branch — the step succeeded
     /// and the chain continues, but the outcome needs attention. A failed called playbook does the same (#589),
-    /// once per step, unless the step is kept out of the run status.
+    /// once per step, unless the step is kept out of the run status. In a paged block the step runs once per page,
+    /// so the failure is kept until the step has read its last page.
     /// </summary>
     local procedure ApplyErrorConditions(PlaybookStep: Record "Playbook Step ori"; CalledRunFailed: Boolean)
     begin
-        if CalledRunFailed and not PlaybookStep."Exclude From Run Status" then begin
-            Workspace.EscalateRunFailure(PlaybookStep."Step No.");
+        if CalledRunFailed and not PlaybookStep."Exclude From Run Status" then
+            NoteFailedCall(PlaybookStep."Step No.");
+        if FailedCallStepNos.Contains(PlaybookStep."Step No.") then begin
+            if not PagedRecordsRemain then
+                MarkFailedCall(PlaybookStep."Step No.");
             exit;
         end;
         if not PlaybookStep.HasConditions("Playbook Cond. Type ori"::Error) then
@@ -2099,6 +2109,38 @@ codeunit 10035547 "Playbook Runner ori"
             PlaybookStep."Step No.", "Playbook Cond. Type ori"::Error)
         then
             Workspace.EscalateRunFailure(PlaybookStep."Step No.");
+    end;
+
+    /// <summary>Keeps that the called playbook of a step failed, with the place of that failure among the failed steps of the run.</summary>
+    local procedure NoteFailedCall(StepNo: Integer)
+    begin
+        if FailedCallStepNos.Contains(StepNo) then
+            exit;
+        FailedCallStepNos.Add(StepNo);
+        FailedCallPositions.Add(Workspace.FailedStepCount());
+    end;
+
+    /// <summary>Marks the run as failed at a step with a kept failure. Does nothing for other steps.</summary>
+    local procedure MarkFailedCall(StepNo: Integer)
+    var
+        Index: Integer;
+        LaterIndex: Integer;
+    begin
+        Index := FailedCallStepNos.IndexOf(StepNo);
+        if Index = 0 then
+            exit;
+        if Workspace.EscalateRunFailureAt(StepNo, FailedCallPositions.Get(Index)) then
+            for LaterIndex := Index + 1 to FailedCallPositions.Count() do
+                FailedCallPositions.Set(LaterIndex, FailedCallPositions.Get(LaterIndex) + 1);
+        FailedCallStepNos.RemoveAt(Index);
+        FailedCallPositions.RemoveAt(Index);
+    end;
+
+    /// <summary>Marks the failures still kept when a paged block ends before its last page.</summary>
+    local procedure MarkFailedCalls()
+    begin
+        while FailedCallStepNos.Count() > 0 do
+            MarkFailedCall(FailedCallStepNos.Get(1));
     end;
 
     local procedure SetIterationSuccess(StepNo: Integer; IterationNo: Integer; Success: Boolean)
