@@ -1,7 +1,11 @@
 {
-  "view": "lines",
-  "batchId": "@_current.batchId",
-  "customerLedgerEntryNo": "@_current.customerLedgerEntryNo",
-  "lineStatus": "RetryAllowed",
-  "take": 1
+  "playbookCode": "CARD-CHARGE-RELEASE",
+  "initialRequest": {
+    "batchId": "@_current.batchId",
+    "customerLedgerEntryNo": "@_current.customerLedgerEntryNo",
+    "lineNo": "@_current.lineNo",
+    "lineStatus": "RetryAllowed",
+    "paymentMethodCode": "@10.paymentMethodCode",
+    "dueDate": "@10.newDueDate"
+  }
 }

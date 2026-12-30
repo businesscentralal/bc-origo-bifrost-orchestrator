@@ -233,6 +233,7 @@ codeunit 96438 "Playbook Example Library ori"
     /// <param name="PlaybookCode">The code of the playbook to create.</param>
     procedure BuildCardChargeDaily(PlaybookCode: Code[20])
     begin
+        BuildCardChargeRelease();
         CardFolder := 'CARD-CHARGE-DAILY';
         Lib.CreatePlaybook(PlaybookCode);
         CardTransform(PlaybookCode, 10, "Playbook Step Type ori"::Action, 0, '', 'paymentMethodCode,expiringFrom,expiringTo,newDueDate');
@@ -243,12 +244,11 @@ codeunit 96438 "Playbook Example Library ori"
         CardStep(PlaybookCode, 60, "Message Type ori"::"Test.CardCharge.Run", 50, 'batches', '');
         StopOnItemError(PlaybookCode, 60);
         CardStep(PlaybookCode, 70, "Message Type ori"::"Test.CardCharge.List", 0, '', '');
-        CardStep(PlaybookCode, 80, "Message Type ori"::"Test.CardCharge.List", 70, 'lines', '');
-        CardStep(PlaybookCode, 90, "Message Type ori"::"Test.CardCharge.Cancel", 70, 'lines', '');
-        CardStep(PlaybookCode, 100, "Message Type ori"::"Test.CardCharge.List", 0, '', 'asOf');
+        CardStep(PlaybookCode, 80, "Message Type ori"::"Orchestrator.Playbook.Run", 70, 'lines', '');
+        CardStep(PlaybookCode, 90, "Message Type ori"::"Test.CardCharge.List", 0, '', 'asOf');
+        CardStep(PlaybookCode, 100, "Message Type ori"::"Test.CardCharge.List", 0, '', '');
         CardTransform(PlaybookCode, 110, "Playbook Step Type ori"::Check, 100, 'lines', '');
-        CardStep(PlaybookCode, 120, "Message Type ori"::"Test.CardCharge.List", 110, 'result', '');
-        CardStep(PlaybookCode, 130, "Message Type ori"::"Test.CardCharge.Cancel", 110, 'result', '');
+        CardStep(PlaybookCode, 120, "Message Type ori"::"Orchestrator.Playbook.Run", 110, 'result', '');
         CardStep(PlaybookCode, 140, "Message Type ori"::"Test.CardCharge.List", 0, '', '');
         CardStep(PlaybookCode, 150, "Message Type ori"::"Test.CardCharge.List", 0, '', '');
         CardStep(PlaybookCode, 160, "Message Type ori"::"Test.CardCharge.List", 0, '', '');
@@ -260,29 +260,36 @@ codeunit 96438 "Playbook Example Library ori"
         CardEdges(PlaybookCode, 50, 60, 0);
         CardEdges(PlaybookCode, 60, 70, 0);
         CardEdges(PlaybookCode, 70, 80, 0);
-        ReadAgainInGroup(PlaybookCode, 80);
+        // A refused release must not end the paging: both ways lead out of the block.
+        CardEdges(PlaybookCode, 80, 90, 90);
         CardEdges(PlaybookCode, 90, 100, 0);
         CardEdges(PlaybookCode, 100, 110, 0);
         CardEdges(PlaybookCode, 110, 120, 0);
-        ReadAgainInGroup(PlaybookCode, 120);
-        CardEdges(PlaybookCode, 130, 140, 0);
+        CardEdges(PlaybookCode, 120, 140, 140);
         CardEdges(PlaybookCode, 140, 150, 0);
         CardEdges(PlaybookCode, 150, 160, 0);
         CardEdges(PlaybookCode, 160, 0, 0);
+
+        // The Treasury lists answer at most 100 rows; every list is read page by page.
+        Page(PlaybookCode, 40, 40);
+        Page(PlaybookCode, 50, 60);
+        Page(PlaybookCode, 70, 80);
+        Page(PlaybookCode, 100, 120);
+        Page(PlaybookCode, 140, 140);
+        Page(PlaybookCode, 150, 150);
+        Page(PlaybookCode, 160, 160);
 
         Condition(PlaybookCode, 20, "Playbook Cond. Type ori"::Start, 1, '10.paymentMethodCode', "Playbook Cond. Operator ori"::Equals, '(none)');
         // Steps 30 and 60 need a permission set of their own. With a Start condition the run starts without it, and the log holds the refusal.
         Condition(PlaybookCode, 30, "Playbook Cond. Type ori"::Start, 1, '10.paymentMethodCode', "Playbook Cond. Operator ori"::NotEquals, '(none)');
         Condition(PlaybookCode, 40, "Playbook Cond. Type ori"::Start, 1, '10.expiringTo', "Playbook Cond. Operator ori"::NotEquals, '(none)');
         Condition(PlaybookCode, 60, "Playbook Cond. Type ori"::Start, 1, '10.paymentMethodCode', "Playbook Cond. Operator ori"::NotEquals, '(none)');
-        Condition(PlaybookCode, 80, "Playbook Cond. Type ori"::Success, 2, 'total', "Playbook Cond. Operator ori"::Equals, '1');
+        Condition(PlaybookCode, 80, "Playbook Cond. Type ori"::Success, 2, 'playbookStatus', "Playbook Cond. Operator ori"::Equals, 'Completed');
         Condition(PlaybookCode, 110, "Playbook Cond. Type ori"::Success, 1, 'statusReason', "Playbook Cond. Operator ori"::Equals, 'CARD_RETRY_DENIED');
         Condition(PlaybookCode, 110, "Playbook Cond. Type ori"::Success, 2, 'countedCode', "Playbook Cond. Operator ori"::Equals, 'true');
         Condition(PlaybookCode, 110, "Playbook Cond. Type ori"::Success, 3, 'attemptCount', "Playbook Cond. Operator ori"::GreaterOrEqual, '4');
         Condition(PlaybookCode, 110, "Playbook Cond. Type ori"::Success, 4, 'pastDue', "Playbook Cond. Operator ori"::GreaterThan, '0');
-        Condition(PlaybookCode, 120, "Playbook Cond. Type ori"::Success, 2, 'total', "Playbook Cond. Operator ori"::Equals, '1');
-        Condition(PlaybookCode, 120, "Playbook Cond. Type ori"::Success, 3, 'lines[0].statusReason', "Playbook Cond. Operator ori"::Equals, 'CARD_RETRY_DENIED');
-        Condition(PlaybookCode, 120, "Playbook Cond. Type ori"::Success, 4, 'lines[0].attemptCount', "Playbook Cond. Operator ori"::GreaterOrEqual, '4');
+        Condition(PlaybookCode, 120, "Playbook Cond. Type ori"::Success, 2, 'playbookStatus', "Playbook Cond. Operator ori"::Equals, 'Completed');
 
         Mapping(PlaybookCode, 10, 'paymentMethodCode', '@_initial.paymentMethodCode', "Transform Operation ori"::Default, '(none)', '');
         Mapping(PlaybookCode, 10, 'expiringFrom', '@_initial.expiringFrom', "Transform Operation ori"::Default, '0001-01', '');
@@ -296,7 +303,7 @@ codeunit 96438 "Playbook Example Library ori"
         Mapping(PlaybookCode, 110, 'statusReason', 'statusReason', "Transform Operation ori"::Copy, '', '');
         Mapping(PlaybookCode, 110, 'attemptCount', 'attemptCount', "Transform Operation ori"::Copy, '', '');
         Mapping(PlaybookCode, 110, 'countedCode', 'refusalCode', "Transform Operation ori"::"Regex Is Match", '^(05|51)', '');
-        Mapping(PlaybookCode, 110, 'now', '@100.asOf', "Transform Operation ori"::"Regex Replace", TimePatternTok, TimeDigitsTok);
+        Mapping(PlaybookCode, 110, 'now', '@90.asOf', "Transform Operation ori"::"Regex Replace", TimePatternTok, TimeDigitsTok);
         Mapping(PlaybookCode, 110, 'retryDigits', 'retryAfter', "Transform Operation ori"::"Regex Replace", TimePatternTok, TimeDigitsTok);
         Mapping(PlaybookCode, 110, 'retryAt', '@_row.retryDigits', "Transform Operation ori"::Default, '99999999999999', '');
         Mapping(PlaybookCode, 110, 'pastDue', '@_row.now', "Transform Operation ori"::Subtract, '@_row.retryAt', '');
@@ -353,16 +360,50 @@ codeunit 96438 "Playbook Example Library ori"
         PlaybookStep.Modify(true);
     end;
 
-    // The first member of a release group: read the line again. A line that needs no release any more is not a failure of the run.
-    local procedure ReadAgainInGroup(PlaybookCode: Code[20]; StepNo: Integer)
+    /// <summary>Builds CARD-CHARGE-RELEASE, which CARD-CHARGE-DAILY calls once per invoice line, under its delivered code.</summary>
+    procedure BuildCardChargeRelease()
+    var
+        PlaybookCode: Code[20];
+    begin
+        PlaybookCode := CardReleaseTok;
+        CardFolder := 'CARD-CHARGE-RELEASE';
+        Lib.CreatePlaybook(PlaybookCode);
+        CardStep(PlaybookCode, 10, "Message Type ori"::"Test.CardCharge.List", 0, '', 'total,lines');
+        CardStep(PlaybookCode, 20, "Message Type ori"::"Test.CardCharge.Cancel", 0, '', '');
+        CardEdges(PlaybookCode, 10, 20, 0);
+        CardEdges(PlaybookCode, 20, 0, 0);
+        // Group 1: a Failed line. Group 2: a line with no tries left. A line that is no longer listed is skipped.
+        GroupCondition(PlaybookCode, 1, 1, '10.total', "Playbook Cond. Operator ori"::Equals, '1');
+        GroupCondition(PlaybookCode, 1, 2, '_initial.lineStatus', "Playbook Cond. Operator ori"::Equals, 'Failed');
+        GroupCondition(PlaybookCode, 2, 3, '10.total', "Playbook Cond. Operator ori"::Equals, '1');
+        GroupCondition(PlaybookCode, 2, 4, '10.lines[0].statusReason', "Playbook Cond. Operator ori"::Equals, 'CARD_RETRY_DENIED');
+        GroupCondition(PlaybookCode, 2, 5, '10.lines[0].attemptCount', "Playbook Cond. Operator ori"::GreaterOrEqual, '4');
+    end;
+
+    local procedure GroupCondition(PlaybookCode: Code[20]; GroupNo: Integer; Position: Integer; Path: Text[250]; Operator: Enum "Playbook Cond. Operator ori"; ConditionValue: Text[250])
+    var
+        PlaybookCondition: Record "Playbook Condition ori";
+    begin
+        PlaybookCondition.Init();
+        PlaybookCondition."Playbook Code" := PlaybookCode;
+        PlaybookCondition."Step No." := 20;
+        PlaybookCondition."Condition Type" := PlaybookCondition."Condition Type"::Start;
+        PlaybookCondition."Group No." := GroupNo;
+        PlaybookCondition."Line No." := Position * 10000;
+        PlaybookCondition.Path := Path;
+        PlaybookCondition.Operator := Operator;
+        PlaybookCondition."Value" := ConditionValue;
+        PlaybookCondition.Insert(true);
+    end;
+
+    local procedure Page(PlaybookCode: Code[20]; StepNo: Integer; ThroughStepNo: Integer)
     var
         PlaybookStep: Record "Playbook Step ori";
     begin
         PlaybookStep.Get(PlaybookCode, StepNo);
-        PlaybookStep."Next Step No. (Success)" := 0;
-        PlaybookStep."Next Step No. (Failure)" := 0;
-        PlaybookStep."Commit After Step" := false;
-        PlaybookStep."Exclude From Run Status" := true;
+        PlaybookStep.Validate(Paged, true);
+        PlaybookStep.Validate("Page Size", 100);
+        PlaybookStep.Validate("Page Through Step No.", ThroughStepNo);
         PlaybookStep.Modify(true);
     end;
 
@@ -406,6 +447,7 @@ codeunit 96438 "Playbook Example Library ori"
     var
         CardFolder: Text;
         StepFileTok: Label 'step%1.json', Locked = true;
+        CardReleaseTok: Label 'CARD-CHARGE-RELEASE', Locked = true;
         CardStopTok: Label 'paymentMethodCode is missing in the playbook parameters. No card was charged and no invoice was released.', Locked = true;
         TimePatternTok: Label '^(\d{4})-(\d\d)-(\d\d)T(\d\d):(\d\d):(\d\d).*$', Locked = true;
         TimeDigitsTok: Label '$1$2$3$4$5$6', Locked = true;

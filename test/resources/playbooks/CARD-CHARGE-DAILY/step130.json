@@ -1,6 +1,0 @@
-{
-  "batchId": "@_current.batchId",
-  "lineNo": "@_current.lineNo",
-  "paymentMethodCode": "@10.paymentMethodCode",
-  "dueDate": "@10.newDueDate"
-}
