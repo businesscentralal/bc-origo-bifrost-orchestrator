@@ -18,10 +18,14 @@ codeunit 10035624 "Internal Copy Table ori" implements "Copy Table Data Transfer
         if not Armed then
             CopyMsgCommon.RaiseCode('NotFound', '');
         Armed := false;
-        if WorkMode = 'open' then
-            OpenRun()
-        else
-            ExecuteWork();
+        case WorkMode of
+            'open':
+                OpenRun();
+            'time':
+                StampCopyTime();
+            else
+                ExecuteWork();
+        end;
     end;
 
     var
@@ -209,27 +213,40 @@ codeunit 10035624 "Internal Copy Table ori" implements "Copy Table Data Transfer
     local procedure OpenRun()
     var
         CopyRun: Record "Copy Table Run ori";
+        RunningRun: Record "Copy Table Run ori";
         Checkpoint: Record "Copy Key Map ori";
+        RunningIds: List of [Guid];
+        RunningId: Guid;
         EmptyId: Guid;
         Code: Enum "Copy Issue Code ori";
     begin
         // This codeunit is single instance: a new run must not start at the checkpoint of an earlier resume.
         Clear(WorkCheckpoint);
         PurgeStaleKeyMapRows(WorkMapping);
-        CopyRun.LockTable();
-        CopyRun.SetRange("Mapping ID", WorkMapping.ID);
-        CopyRun.SetRange(Status, CopyRun.Status::Running);
-        if CopyRun.FindSet(true) then
+        // #519: no table lock. An open group of another mapping has an uncommitted row here. Find the Running runs of this
+        // mapping without waiting, then lock each one by its key and check it again.
+        RunningRun.ReadIsolation := IsolationLevel::ReadUncommitted;
+        RunningRun.SetCurrentKey("Mapping ID", Status);
+        RunningRun.SetRange("Mapping ID", WorkMapping.ID);
+        RunningRun.SetRange(Status, RunningRun.Status::Running);
+        RunningRun.SetLoadFields(ID);
+        if RunningRun.FindSet() then
             repeat
-                // Check ownership before recovery updates SystemModifiedBy.
-                if (CopyRun.ID = WorkRunId) and (CopyRun.SystemModifiedBy <> MappingCheck.GetCallerUserSecurityId()) then
-                    RaiseCode(Code::NotFound);
-                if IsRunSessionActive(CopyRun) then
-                    RaiseCode(Code::Blocked);
-                // A closed session cannot return to this run. Keep its committed checkpoint.
-                CopyRun.Status := CopyRun.Status::Stopped;
-                CopyRun.Modify();
-            until CopyRun.Next() = 0;
+                RunningIds.Add(RunningRun.ID);
+            until RunningRun.Next() = 0;
+        CopyRun.ReadIsolation := IsolationLevel::UpdLock;
+        foreach RunningId in RunningIds do
+            if CopyRun.Get(RunningId) then
+                if (CopyRun."Mapping ID" = WorkMapping.ID) and (CopyRun.Status = CopyRun.Status::Running) then begin
+                    // Check ownership before recovery updates SystemModifiedBy.
+                    if (CopyRun.ID = WorkRunId) and (CopyRun.SystemModifiedBy <> MappingCheck.GetCallerUserSecurityId()) then
+                        RaiseCode(Code::NotFound);
+                    if IsRunSessionActive(CopyRun) then
+                        RaiseCode(Code::Blocked);
+                    // A closed session cannot return to this run. Keep its committed checkpoint.
+                    CopyRun.Status := CopyRun.Status::Stopped;
+                    CopyRun.Modify();
+                end;
         CopyRun.Reset();
         if IsNullGuid(WorkRunId) then begin
             CopyRun.Init();
@@ -579,6 +596,7 @@ codeunit 10035624 "Internal Copy Table ori" implements "Copy Table Data Transfer
     var
         Target: Record "Copy Table Mapping ori";
     begin
+        Target.ReadIsolation := IsolationLevel::ReadCommitted;
         Target := WorkMapping;
         if not IsNullGuid(TargetMappingId) then
             if Target.Get(TargetMappingId) then;
@@ -652,6 +670,7 @@ codeunit 10035624 "Internal Copy Table ori" implements "Copy Table Data Transfer
     var
         Target: Record "Copy Table Mapping ori";
     begin
+        Target.ReadIsolation := IsolationLevel::ReadCommitted;
         Target.SetLoadFields(Code);
         if not IsNullGuid(TargetMappingId) then
             if Target.Get(TargetMappingId) then
@@ -808,8 +827,52 @@ codeunit 10035624 "Internal Copy Table ori" implements "Copy Table Data Transfer
         CopyRun.Status := CopyRun.Status::Completed;
         CopyRun."Finished At" := CurrentDateTime();
         CopyRun.Modify();
-        WorkMapping."Last Copy Time" := CurrentDateTime();
-        SaveWorkMapping();
+        // #519: a group member does not write its mapping row before the group commits. Without that write the group holds
+        // only an update lock on the row, and the committed read of another run does not wait for an update lock.
+        if InGroupWrite and Deletes.IsActive() then
+            Deletes.RegisterCopyTime(WorkMapping.ID, CopyRun."Finished At")
+        else begin
+            WorkMapping."Last Copy Time" := CurrentDateTime();
+            SaveWorkMapping();
+        end;
+    end;
+
+    /// <summary>#519: writes the copy times of a committed group, each in its own short scope. The caller has committed.</summary>
+    internal procedure WriteGroupCopyTimes()
+    var
+        Mapping: Record "Copy Table Mapping ori";
+        Runner: Codeunit "Internal Copy Table ori";
+        CopyTimes: Dictionary of [Guid, DateTime];
+        NoRows: List of [Guid];
+        MappingId: Guid;
+        NoRunId: Guid;
+    begin
+        Deletes.GetCopyTimes(CopyTimes);
+        foreach MappingId in CopyTimes.Keys() do begin
+            Clear(Mapping);
+            Mapping.ID := MappingId;
+            Mapping."Last Copy Time" := CopyTimes.Get(MappingId);
+            Runner.Prepare(Mapping, NoRunId, 0, NoRows, 'time');
+            // The copied data is committed and the run row holds the finish time, so a failed stamp does not fail the item.
+            if not Runner.Run() then
+                ClearLastError();
+        end;
+    end;
+
+    local procedure StampCopyTime()
+    var
+        Stored: Record "Copy Table Mapping ori";
+    begin
+        Stored.ReadIsolation := IsolationLevel::UpdLock;
+        if not Stored.Get(WorkMapping.ID) then
+            exit;
+        // SystemModifiedBy is the owner: a write by anyone else would take the mapping over.
+        if Stored.SystemModifiedBy <> MappingCheck.GetCallerUserSecurityId() then
+            exit;
+        if Stored."Last Copy Time" >= WorkMapping."Last Copy Time" then
+            exit;
+        Stored."Last Copy Time" := WorkMapping."Last Copy Time";
+        Stored.Modify(false);
     end;
 
     local procedure SaveWorkMapping()
@@ -1219,7 +1282,7 @@ codeunit 10035624 "Internal Copy Table ori" implements "Copy Table Data Transfer
         // Keep the complete chain in Codeunit.Run, outside every TryFunction.
         OnValidateStart(Mapping.ID);
         FailureCode := FailureCode::Policy;
-        MappingCheck.ValidateHeader(Mapping);
+        MappingCheck.ValidateExecutionHeader(Mapping);
         Rule.SetRange("Mapping ID", Mapping.ID);
         // #410: a router only routes; its targets carry the field rules.
         if RouteMgt.HasRoutes(Mapping.ID) then
@@ -1329,9 +1392,10 @@ codeunit 10035624 "Internal Copy Table ori" implements "Copy Table Data Transfer
         SourceId: Guid;
     begin
         FailureCode := FailureCode::NotFound;
-        MappingCheck.CheckOwner(WorkMapping.ID);
-        WorkMapping.LockTable();
+        WorkMapping.ReadIsolation := IsolationLevel::UpdLock;
         WorkMapping.Get(WorkMapping.ID);
+        if WorkMapping.SystemModifiedBy <> MappingCheck.GetCallerUserSecurityId() then
+            RaiseCode(FailureCode);
         // #285: per-run overrides are never saved on the mapping, so they are applied again after every re-read.
         if HasOnErrorOverride then
             WorkMapping."On Error" := OnErrorOverride;
@@ -1558,6 +1622,7 @@ codeunit 10035624 "Internal Copy Table ori" implements "Copy Table Data Transfer
             CopyMsgCommon.RaiseCode(IssueName(FailureCode), StrSubstNo(RouteRowTxt, DataExchEntryNo, FailureLine, RouteList));
         end;
         RouteMgt.TargetsOf(Router.ID, Matched.Get(1), Targets);
+        Target.ReadIsolation := IsolationLevel::ReadCommitted;
         foreach TargetId in Targets do begin
             FailureMapping := TargetId;
             FailureCode := FailureCode::Policy;
@@ -1610,6 +1675,7 @@ codeunit 10035624 "Internal Copy Table ori" implements "Copy Table Data Transfer
         RouteMgt.LookupTables(Router.ID, LookupTables);
         foreach LookupTableNo in LookupTables do
             MappingCheck.CheckTable(LookupTableNo, false);
+        Target.ReadIsolation := IsolationLevel::ReadCommitted;
         Route.SetRange("Router Mapping ID", Router.ID);
         if Route.FindSet() then
             repeat
@@ -1624,7 +1690,7 @@ codeunit 10035624 "Internal Copy Table ori" implements "Copy Table Data Transfer
                     MappingCheck.CheckExecutionOwner(TargetId);
                     Target.Get(TargetId);
                     MappingCheck.CheckCopyContext(Target, IsBackgroundSession());
-                    MappingCheck.ValidateHeader(Target);
+                    MappingCheck.ValidateExecutionHeader(Target);
                     Rule.SetRange("Mapping ID", TargetId);
                     if Rule.IsEmpty() then begin
                         FailureCode := FailureCode::NoFieldRules;
@@ -2047,6 +2113,8 @@ codeunit 10035624 "Internal Copy Table ori" implements "Copy Table Data Transfer
         SourceId: Guid;
     begin
         FailureCode := FailureCode::MissingKeyMap;
+        Parent.ReadIsolation := IsolationLevel::ReadCommitted;
+        Parent.SetCurrentKey(Code);
         Parent.SetRange(Code, Rule."Argument 1");
         Parent.SetRange(SystemModifiedBy, MappingCheck.GetCallerUserSecurityId());
         if not Parent.FindFirst() then
