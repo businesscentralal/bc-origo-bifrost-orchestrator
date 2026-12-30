@@ -25,6 +25,8 @@ codeunit 10035116 "Playbook Confirmation ori"
         AnsweredErr: Label 'The run has already been answered. Refresh the page to see its status.', Comment = 'is-IS=Keyrslunni hefur þegar verið svarað. Endurnýjaðu síðuna til að sjá stöðu hennar.';
         NoRightErr: Label 'You may not answer a run that another user started. The permission set Bifrost Confirm Prepared Runs is needed to confirm it.', Comment = 'is-IS=Þú mátt ekki svara keyrslu sem annar notandi ræsti. Heimildasafnið Bifröst staðfesta tilbúnar keyrslur þarf til að staðfesta hana.';
         OtherStarterQst: Label '%1 started this run. If you confirm, the rest of the run uses your permissions, not the permissions of the user who started it. Do you want to confirm?', Comment = '%1 = name of the user who started the run, is-IS=%1 ræsti þessa keyrslu. Ef þú staðfestir notar afgangur keyrslunnar þínar heimildir en ekki heimildir þess sem ræsti hana. Viltu staðfesta?';
+        SessionRunTxt: Label 'Copying data cannot run in a background job while setup mode is on. The confirmed run will continue in this session.', Comment = 'is-IS=Ekki er hægt að afrita gögn í bakgrunnsverki meðan kveikt er á uppsetningarham. Staðfesta keyrslan heldur áfram í þessari setu.';
+        SessionOnlyErr: Label 'Copying data cannot run in a background job while setup mode is on. The run is still waiting.', Comment = 'is-IS=Ekki er hægt að afrita gögn í bakgrunnsverki meðan kveikt er á uppsetningarham. Keyrslan bíður enn.';
         ConfirmedNoteTxt: Label 'Confirmed by %1 at %2. The run was started by %3.', Comment = '%1 = confirming user, %2 = time, %3 = starting user, is-IS=Staðfest af %1 %2. Keyrslan var ræst af %3.';
 
     var
@@ -32,6 +34,7 @@ codeunit 10035116 "Playbook Confirmation ori"
         SaveInstanceId: Guid;
         SaveState: JsonObject;
         ShownPreparedAt: DateTime;
+        SessionRefused: Boolean;
 
     trigger OnRun()
     begin
@@ -156,8 +159,10 @@ codeunit 10035116 "Playbook Confirmation ori"
         Runner: Codeunit "Playbook Runner ori";
         HeaderStamp: Codeunit "Playbook Header Stamp ori";
         State: JsonObject;
+        NeedsSession: Boolean;
     begin
         Refusal := '';
+        SessionRefused := false;
         if not (Decision in ['confirm', 'reject']) then begin
             Refusal := DecisionErr;
             exit(false);
@@ -166,6 +171,9 @@ codeunit 10035116 "Playbook Confirmation ori"
             Refusal := ContextErr;
             exit(false);
         end;
+        // Asked before the wait is locked: the question is a message dispatch, which may commit.
+        if Background and (Decision = 'confirm') then
+            NeedsSession := MustContinueInSession(InstanceId, FromPage);
         Wait.ReadIsolation := IsolationLevel::UpdLock;
         if not Wait.Get(InstanceId) then begin
             // The other answer has ended the run and removed its wait.
@@ -206,6 +214,11 @@ codeunit 10035116 "Playbook Confirmation ori"
             end;
             if Background and not WaitMgt.CanBookJob() then begin
                 Refusal := NoJobErr;
+                exit(false);
+            end;
+            if Background and NeedsSession then begin
+                SessionRefused := true;
+                Refusal := SessionOnlyErr;
                 exit(false);
             end;
         end;
@@ -299,9 +312,131 @@ codeunit 10035116 "Playbook Confirmation ori"
         Background := (Decision = 'confirm') and WaitMgt.CanBookJob();
         if (Decision = 'confirm') and not Background then
             Message(InlineTxt);
+        if Background then
+            if MustContinueInSession(InstanceId, true) then begin
+                Background := false;
+                Message(SessionRunTxt);
+            end;
         if not Answer(InstanceId, Decision, '', Background, true, Refusal) then
             Error(Refusal);
     end;
+
+    /// <summary>True when the last refusal of Answer was that the run cannot continue in a background job.</summary>
+    internal procedure IsSessionRefusal(): Boolean
+    begin
+        exit(SessionRefused);
+    end;
+
+    /// <summary>
+    /// True when a confirmed run must not continue in a job: a copy mapping step can follow the confirmation and setup
+    /// mode is on, or cannot be read, for the playbook source and the user who confirms. The copy engine refuses such a
+    /// step in a background session. The page actions and Resume both ask here.
+    /// </summary>
+    local procedure MustContinueInSession(InstanceId: Guid; FromPage: Boolean): Boolean
+    var
+        Wait: Record "Playbook Wait ori";
+        Instance: Record "Playbook Instance ori";
+        WaitMgt: Codeunit "Playbook Wait Mgt ori";
+        State: JsonObject;
+        SeenPlaybooks: List of [Code[20]];
+    begin
+        if not WaitMgt.CanBookJob() then
+            exit(false);
+        if not Wait.Get(InstanceId) then
+            exit(false);
+        if Wait.Phase <> Wait.Phase::Confirmation then
+            exit(false);
+        if not Instance.Get(InstanceId) then
+            exit(false);
+        if not CanAnswer(Instance, 'confirm', FromPage) then
+            exit(false);
+        State := Wait.GetState();
+        if not CanReachCopyStep(Wait."Playbook Code", State.GetInteger('confirmationNextStep'), SeenPlaybooks) then
+            exit(false);
+        exit(SetupModeMayBeActive());
+    end;
+
+    /// <summary>
+    /// Walks every step that can follow StartStepNo, over both links, up to the next confirmation. Start conditions are
+    /// not evaluated. A called playbook whose code is only known when the run gets there counts as copying.
+    /// </summary>
+    local procedure CanReachCopyStep(PlaybookCode: Code[20]; StartStepNo: Integer; var SeenPlaybooks: List of [Code[20]]): Boolean
+    var
+        Step: Record "Playbook Step ori";
+        Pending: List of [Integer];
+        SeenSteps: List of [Integer];
+        StepNo: Integer;
+        Index: Integer;
+    begin
+        Index := 0;
+        Pending.Add(StartStepNo);
+        while Index < Pending.Count() do begin
+            Index += 1;
+            StepNo := Pending.Get(Index);
+            if (StepNo > 0) and not SeenSteps.Contains(StepNo) then begin
+                SeenSteps.Add(StepNo);
+                if Step.Get(PlaybookCode, StepNo) then
+                    if Step.Disabled then
+                        Pending.Add(Step."Next Step No. (Success)")
+                    else
+                        if Step."Step Kind" <> Step."Step Kind"::WaitForConfirmation then begin
+                            if Step."Step Kind" = Step."Step Kind"::Message then
+                                case Step."Message Type" of
+                                    "Message Type ori"::"Orchestrator.CopyMapping.Run",
+                                    "Message Type ori"::"Orchestrator.CopyMapping.Preview":
+                                        exit(true);
+                                    "Message Type ori"::"Orchestrator.Playbook.Run":
+                                        if CanChildReachCopyStep(Step, SeenPlaybooks) then
+                                            exit(true);
+                                end;
+                            Pending.Add(Step."Next Step No. (Success)");
+                            Pending.Add(Step."Next Step No. (Failure)");
+                            Pending.Add(Step."Page Through Step No.");
+                        end;
+            end;
+        end;
+        exit(false);
+    end;
+
+    local procedure CanChildReachCopyStep(Step: Record "Playbook Step ori"; var SeenPlaybooks: List of [Code[20]]): Boolean
+    var
+        ChildStep: Record "Playbook Step ori";
+        ReadCheck: Codeunit "Playbook Read Check ori";
+        ChildCode: Code[20];
+    begin
+        if not ReadCheck.GetChildCode(Step, ChildCode) then
+            exit(true);
+        if SeenPlaybooks.Contains(ChildCode) then
+            exit(false);
+        SeenPlaybooks.Add(ChildCode);
+        ChildStep.SetRange("Playbook Code", ChildCode);
+        if not ChildStep.FindFirst() then
+            exit(false);
+        exit(CanReachCopyStep(ChildCode, ChildStep."Step No.", SeenPlaybooks));
+    end;
+
+    /// <summary>
+    /// Setup mode is per user and message source, and a page has no running message, so the question is sent the way a
+    /// step is sent. An answer that cannot be read counts as on: continuing in the session is always possible.
+    /// </summary>
+    local procedure SetupModeMayBeActive(): Boolean
+    var
+        Executor: Codeunit "Playbook Step Executor ori";
+        Response: JsonObject;
+        Token: JsonToken;
+        ResponseText: Text;
+        ErrorText: Text;
+    begin
+        Commit();
+        if not Executor.Execute("Message Type ori"::"Help.WhoAmI.Get", '', '', ResponseText, ErrorText) then
+            exit(true);
+        if not Response.ReadFrom(ResponseText) then
+            exit(true);
+        if not Response.SelectToken('setupMode.active', Token) then
+            exit(true);
+        exit(Token.AsValue().AsBoolean());
+    end;
+
     local procedure IsWaiting(InstanceId: Guid): Boolean
     var
         Wait: Record "Playbook Wait ori";
