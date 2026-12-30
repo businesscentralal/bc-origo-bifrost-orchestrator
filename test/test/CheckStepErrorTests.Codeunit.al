@@ -311,9 +311,9 @@ codeunit 96430 "Check Step Error Tests"
         foreach LanguageId in Stop461Languages() do begin
             GlobalLanguage(LanguageId);
             if LanguageId = 1039 then
-                Headline := PadStr('First problem.', 2011, 'H')
+                Headline := PadStr('First problem.', 1998, 'H')
             else
-                Headline := PadStr('First problem.', 2020, 'H');
+                Headline := PadStr('First problem.', 2007, 'H');
             RunProblem534(false, false, 'First problem.', false, false, Headline);
             RunProblem534(false, true, 'First problem.', false, false, Headline);
             RunProblem534(false, false, 'First problem.', false, true, Headline);
@@ -433,17 +433,15 @@ codeunit 96430 "Check Step Error Tests"
             Answer.Add('code', 'InvalidLine');
             Answer.Add('error', 'Nothing created');
         end;
-        if Headline <> '' then begin
-            Answer.Remove('code');
+        if Headline <> '' then
             Answer.Replace('error', Headline);
-        end;
         Problems.Add(FirstProblem);
         Problems.Add(FirstProblem);
         Answer.Add('errors', Problems);
         Answer.WriteTo(AnswerText);
         ExpectedStep := Helper.DescribeStepFailure(AnswerText, 'X534', 150, "Playbook Cond. Type ori"::Success);
         if Headline <> '' then
-            Assert.AreEqual(Headline + More534(1), ExpectedStep, 'Reported long headline keeps the entire remaining-problem count');
+            Assert.AreEqual('InvalidLine: ' + Headline + More534(1), ExpectedStep, 'Reported long headline keeps the entire remaining-problem count');
         Answers.Add(AnswerText);
         Fixture.Script('X534', Answers);
         Request.Add('playbookCode', 'X534');
