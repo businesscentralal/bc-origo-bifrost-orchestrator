@@ -22,7 +22,7 @@ codeunit 10035119 "Playbook GetRun Msg ori" implements "Msg Interface ori", "Msg
     /// <summary>Returns the translated catalogue description.</summary>
     procedure GetDescription(): Text[250]
     var
-        DescriptionTxt: Label 'Read a playbook run and its confirmation files.', Comment = 'is-IS=Lesa keðjukeyrslu og staðfestingarskrár hennar.';
+        DescriptionTxt: Label 'Read a playbook run, its step log and its confirmation files.', Comment = 'is-IS=Lesa keðjukeyrslu, atburðaskrá hennar og staðfestingarskrár.';
     begin
         exit(DescriptionTxt);
     end;
@@ -30,7 +30,7 @@ codeunit 10035119 "Playbook GetRun Msg ori" implements "Msg Interface ori", "Msg
     /// <summary>Returns translated discovery keywords.</summary>
     procedure GetKeywords(): Text
     var
-        KeywordsTxt: Label 'playbook, confirmation, waiting run, files', Comment = 'is-IS=keðja, staðfesting, keyrsla í bið, skrár';
+        KeywordsTxt: Label 'playbook, confirmation, waiting run, files, step log', Comment = 'is-IS=keðja, staðfesting, keyrsla í bið, skrár, atburðaskrá';
     begin
         exit(KeywordsTxt);
     end;
@@ -38,7 +38,7 @@ codeunit 10035119 "Playbook GetRun Msg ori" implements "Msg Interface ori", "Msg
     /// <summary>Explains when to select this operation.</summary>
     procedure GetSelectionDescription(): Text
     var
-        SelectionTxt: Label 'Inspect the status, masked workspace and prepared file rows of your own run before confirming it. Read only. Use Resume to answer.', Comment = 'is-IS=Skoða stöðu, hulið vinnusvæði og tilbúnar skráarraðir eigin keyrslu áður en hún er staðfest. Aðeins lesaðgangur. Notaðu Resume til að svara.';
+        SelectionTxt: Label 'Inspect the status, masked workspace and prepared file rows of your own run before confirming it, or read the stored step log of your own run. Read only. Use Resume to answer.', Comment = 'is-IS=Skoða stöðu, hulið vinnusvæði og tilbúnar skráarraðir eigin keyrslu áður en hún er staðfest, eða lesa vistaða atburðaskrá eigin keyrslu. Aðeins lesaðgangur. Notaðu Resume til að svara.';
     begin
         exit(SelectionTxt);
     end;
@@ -81,6 +81,7 @@ codeunit 10035119 "Playbook GetRun Msg ori" implements "Msg Interface ori", "Msg
         Parts: Codeunit "Orch B1 Contract Parts ori";
     begin
         Parts.Example(Examples, 'Inspect a prepared run', '{"type":"Orchestrator.Playbook.GetRun","data":{"instanceId":"<guid>","include":["files"]}}', '{"status":"Success","playbookStatus":"Waiting for Confirmation","files":[]}');
+        Parts.Example(Examples, 'Read the stored log of one step of your own run', '{"type":"Orchestrator.Playbook.GetRun","data":{"instanceId":"<guid>","include":["stepLog"],"stepNo":10,"take":10}}', '{"status":"Success","playbookStatus":"Failed","stepLog":{"stepNo":10,"total":1,"returned":1,"entries":[]}}');
         exit(true);
     end;
 
@@ -113,10 +114,11 @@ codeunit 10035119 "Playbook GetRun Msg ori" implements "Msg Interface ori", "Msg
         Contract: Codeunit "Msg Contract Mgt ori";
     begin
         Parameters.Add(Contract.Parameter('instanceId', 'string', true, 'Run GUID.'));
-        Parameters.Add(Contract.Parameter('include', 'array', false, 'workspace and/or files. Default both. Files are metadata only unless stagingId is supplied.'));
-        Parameters.Add(Contract.Parameter('stagingId', 'string', false, 'Read rows of this file without consuming it.'));
-        Parameters.Add(Contract.Parameter('skip', 'integer', false, 'Rows to skip, from zero. Default 0.'));
-        Parameters.Add(Contract.Parameter('take', 'integer', false, 'Rows to return, from 0 to 1000. Default 100.'));
+        Parameters.Add(Contract.Parameter('include', 'array', false, 'workspace, files and/or stepLog. Default workspace and files. Files are metadata only unless stagingId is supplied. stepLog needs stepNo.'));
+        Parameters.Add(Contract.Parameter('stagingId', 'string', false, 'Read rows of this file without consuming it. Not with include stepLog.'));
+        Parameters.Add(Contract.Parameter('stepNo', 'integer', false, 'Step whose stored log to read. Required with include stepLog, refused without it.'));
+        Parameters.Add(Contract.Parameter('skip', 'integer', false, 'Rows (or step log entries) to skip, from zero. Default 0.'));
+        Parameters.Add(Contract.Parameter('take', 'integer', false, 'Rows (or step log entries) to return, from 0 to 1000. Default 100.'));
         exit(true);
     end;
 
@@ -134,6 +136,7 @@ codeunit 10035119 "Playbook GetRun Msg ori" implements "Msg Interface ori", "Msg
         Parts.AddResponseField(Fields, 'workspace', 'object', 'Secret-masked workspace during confirmation; omitted above 1 MB with workspaceSize and nextStep.');
         Parts.AddResponseField(Fields, 'files', 'array', 'Original stagingId, name, contentType, size and row count, in preparation order. Row count includes a JSON array or an object with a root rows array.');
         Parts.AddResponseField(Fields, 'rows', 'array', 'Unmasked rows as stored, only for the starter and requested stagingId. total, skip, take and returned accompany the page. A JSON array or a JSON object with a root rows array is a list of rows. Other files return metadata only.');
+        Parts.AddResponseField(Fields, 'stepLog', 'object', 'Only with include stepLog: stepNo, total, skip, take, returned, context (start request of the run) and entries with iterationNo, messageType, status, durationMs, requestSent, responseReceived, iteratorElement, workspaceSnapshot, errorText, outcomeNote and confirmationNote. Empty content is left out. The whole answer is limited to 1 MB.');
         Response := Parts.Response(Fields, 'text/json');
         exit(true);
     end;
@@ -180,6 +183,6 @@ codeunit 10035119 "Playbook GetRun Msg ori" implements "Msg Interface ori", "Msg
     end;
 
     var
-        OverviewTok: Label 'Read the status of a run you started. While it waits for confirmation, inspect its masked workspace, prepared file metadata and paged exact rows before deciding whether to continue. Reading never consumes or changes a file.', Locked = true;
-        NotesTok: Label 'Only the starter may confirm, including an AI agent signed in as that user. Job queue runs belong to the user of the entry. Resume is refused in playbook steps and background sessions; call directly. background true records the answer before booking the continuation as that starter. Run-log users may reject for others only with the separate Bifrost Reject Prepared Runs permission; they never see another starter''s workspace. Named staged files belong to the waiting run, then return with identical bytes and Source Orchestrator; their new IDs replace all GUID forms throughout saved state. MCP blob references are not kept alive. Default expiry is 24 hours; maximum 30 days. GetRun only reads and reports expiry without changing the run. Waiting files are unreadable after expiry until the next answer attempt or watchdog deletes them. Deleting a run also deletes its saved state and files; run-log retention excludes runs waiting for confirmation. No later step runs on rejection or expiry. A lost continuation session is failed and never replayed automatically.', Locked = true;
+        OverviewTok: Label 'Read the status of a run you started, and with include stepLog the stored requests and answers of one of its steps. While it waits for confirmation, inspect its masked workspace, prepared file metadata and paged exact rows before deciding whether to continue. Reading never consumes or changes a file.', Locked = true;
+        NotesTok: Label 'Through the message type only the starter may confirm, including an AI agent signed in as that user. In Business Central a user with the permission set Bifrost Confirm Prepared Runs may also confirm, and the run then continues with that user''s rights. Job queue runs belong to the user of the entry. Resume is refused in playbook steps and background sessions; call directly. background true records the answer before booking the continuation as the user who confirmed. On the run log, another user may reject with Bifrost Reject Prepared Runs or Bifrost Confirm Prepared Runs. The masked workspace is shown to the starter and to a user with Bifrost Confirm Prepared Runs. The stored content of a run (request, answer, iterated element and workspace snapshot of each step, and the run''s start request) is read by the user who started it, and for every run by holders of the permission set Bifrost Read All Run Content. This message type answers the starter only. Data.Records.Get leaves those fields out for everyone without that set, the starter included. Named staged files belong to the waiting run, then return with identical bytes and Source Orchestrator; their new IDs replace all GUID forms throughout saved state. MCP blob references are not kept alive. Default expiry is 24 hours; maximum 30 days. GetRun only reads and reports expiry without changing the run. Waiting files are unreadable after expiry until the next answer attempt or watchdog deletes them. Deleting a run also deletes its saved state and files; run-log retention excludes runs waiting for confirmation. No later step runs on rejection or expiry. A lost continuation session is failed and never replayed automatically.', Locked = true;
 }

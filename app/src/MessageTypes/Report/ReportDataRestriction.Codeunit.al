@@ -8,7 +8,8 @@ using System.Threading;
 /// Restricts Data.Records access to Report Request Preset ori and supplies dedicated
 /// message-type companion hints for Orchestrator-owned restricted tables (#19 / core#20).
 /// Job Queue Entry and Scheduled Task are write-restricted by Foundation; this app names
-/// the Orchestrator.* types to use instead. Report Request Preset ori is restricted here.
+/// the Orchestrator.* types to use instead. Preset writes open for approved setup-mode sources;
+/// preset reads, run state, logs and mapping system fields remain restricted.
 /// </summary>
 codeunit 10035590 "Report Data Restriction ori"
 {
@@ -22,6 +23,13 @@ codeunit 10035590 "Report Data Restriction ori"
         JobQueueEntryWriteHintTxt: Label 'Orchestrator.Entry.Register / Orchestrator.Entry.Schedule / Orchestrator.JobQueueEntry.Restart', Locked = true;
         ScheduledTaskWriteHintTxt: Label 'Orchestrator.Status.Restart', Locked = true;
         ReportPresetHintTxt: Label 'Orchestrator.Report.Get / Orchestrator.Report.Run / Orchestrator.Report.SaveAs', Locked = true;
+        SetupScopeTxt: Label 'Orchestrator: Report Request Preset writes open in setup mode; reads stay closed. Ordinary copy mapping fields stay writable. Mapping Version, Version Pending and system fields, playbook run state and logs stay closed. Business Central permissions and explicit Field Access restrictions still apply.', Comment = 'is-IS=Stjórnandi: Skýrsluforsendur opnast fyrir skrif í uppsetningarham en lestur er áfram lokaður. Venjulegir reitir afritunarvarpana eru áfram skrifanlegir. Útgáfa, útgáfa í bið og kerfisreitir varpana, keyrslustaða keðja og annálar eru áfram lokuð. Heimildir Business Central og skráðar takmarkanir á aðgangi að reitum gilda áfram.';
+
+    [EventSubscriber(ObjectType::Codeunit, Codeunit::"Bifrost Setup Mode ori", OnCollectSetupModeScope, '', false, false)]
+    local procedure CollectSetupModeScope(var ScopeText: TextBuilder)
+    begin
+        ScopeText.AppendLine(SetupScopeTxt);
+    end;
 
     [EventSubscriber(ObjectType::Table, Database::"Message Argument ori", OnAfterIsTableReadRestrictedForDataRecords, '', false, false)]
     local procedure RestrictPresetTableRead(TableNo: Integer; var IsRestricted: Boolean)
@@ -32,8 +40,37 @@ codeunit 10035590 "Report Data Restriction ori"
 
     [EventSubscriber(ObjectType::Table, Database::"Message Argument ori", OnAfterIsTableWriteRestrictedForDataRecords, '', false, false)]
     local procedure RestrictPresetTableWrite(TableNo: Integer; var IsRestricted: Boolean)
+    var
+        SetupMode: Codeunit "Bifrost Setup Mode ori";
     begin
+        // Only preset writes open; preserve any restriction an earlier subscriber added.
+        if (TableNo = Database::"Report Request Preset ori") and SetupMode.IsActive() then
+            exit;
         if (TableNo in [Database::"Report Request Preset ori", Database::"Playbook Wait ori", Database::"Playbook Confirm File ori"]) or MappingCheck.IsRunTable(TableNo) then
+            IsRestricted := true;
+    end;
+
+    [EventSubscriber(ObjectType::Table, Database::"Message Argument ori", OnAfterIsFieldReadRestrictedForDataRecords, '', false, false)]
+    local procedure RestrictRunContentFields(TableNo: Integer; FieldNo: Integer; var IsRestricted: Boolean)
+    var
+        StepLog: Record "Playbook Step Log ori";
+        Instance: Record "Playbook Instance ori";
+        LogAccess: Codeunit "Playbook Log Access ori";
+    begin
+        // #533: this check never sees the record, so the starter is refused here too and reads on the run card or with GetRun.
+        case TableNo of
+            Database::"Playbook Step Log ori":
+                if not (FieldNo in [StepLog.FieldNo("Request Sent"), StepLog.FieldNo("Response Received"),
+                    StepLog.FieldNo("Iterator Element"), StepLog.FieldNo("Workspace Snapshot")])
+                then
+                    exit;
+            Database::"Playbook Instance ori":
+                if FieldNo <> Instance.FieldNo(Context) then
+                    exit;
+            else
+                exit;
+        end;
+        if not LogAccess.CanReadAll() then
             IsRestricted := true;
     end;
 

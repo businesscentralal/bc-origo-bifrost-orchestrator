@@ -187,7 +187,7 @@ Supporting paths:
 - **Reports** — `Report Msg Handler ori` backs the four `Orchestrator.Report.*` types;
   `Report Run Exec ori` runs a processing-only report in its own transaction scope so a report error
   is returned instead of failing the message. Presets live in `Report Request Preset ori`, which
-  `Report Data Restriction ori` blocks from the generic `Data.Records.*` types.
+  `Report Data Restriction ori` keeps read-restricted. `Data.Records.Set` can write presets, including request page XML as Base64 and presets for other users, while the calling source is approved in the active setup window. Successful writes return keys only. Business Central permissions and explicit Field Access restrictions still apply.
 - **Secrets** — `Secrets ori` is the only place that composes secret codes and calls Foundation's
   `Secret Store ori`. It registers its codes from `App Install ori`, `App Upgrade ori` and the setup
   page's `OnOpenPage`; registration is idempotent.
@@ -208,7 +208,7 @@ Supporting paths:
 | 1 | Extension Management (page 2500) | Enable **Allow HttpClient Requests** for Bifrost Orchestrator. Needed by Telegram and by the OAuth restart client. **Bifröst Setup** shows an aggregated notification with a *Start setup wizard* action while it is off. |
 | 2 | **Bifröst Setup** → *Apps* → **Bifrost Orchestrator** | Open `Scheduler Setup ori` (page 10035536), where this module is configured. *Navigate* on the same page opens `Playbooks ori` and the playbook execution log; those actions also stay on the setup page. |
 | 3 | **Set up Bifrost Orchestrator** (assisted setup) | `Scheduler Setup Wizard ori` walks through HTTP client requests, the management job queue and the scheduling defaults. Also reachable from the *Start setup wizard* action on Bifröst Setup. |
-| 4 | *Restart Job Queue* action | Creates and enqueues the management Job Queue Entry — recurring, every 5 minutes, all seven days, running codeunit `Scheduler Handler ori`. The status field on the setup page reports whether it is running. |
+| 4 | *Restart Job Queue* action | Creates and enqueues the management Job Queue Entry — recurring, every 5 minutes, all seven days, running codeunit `Scheduler Handler ori`. A new entry has no starting or ending time and runs around the clock; a restart keeps the hours that are on the entry. The status field on the setup page reports whether it is running. |
 | 5 | *Client Credentials* action | One `Client Credentials ori` row per Entra app registration used to restart entries through the API. |
 | 6 | *App Secrets* action | The Bifröst secret list, filtered to this app. |
 
@@ -423,7 +423,7 @@ Finance wants the nightly *Aged Accounts Receivable* report generated every work
 | 10035587 | `Telegram Notif. ori` | Telegram `Notification ori` implementation. |
 | 10035588 | `Telegram Msg ori` | `Orchestrator.Telegram.Message` |
 | 10035589 | `Scheduler Wizard Reg. ori` | Registers the setup wizard as an assisted setup. |
-| 10035590 | `Report Data Restriction ori` | Blocks `Report Request Preset ori` from the generic `Data.Records.*` message types. |
+| 10035590 | `Report Data Restriction ori` | Keeps report preset reads restricted; opens preset writes for an approved source in setup mode. Run state, logs and mapping system fields remain closed. |
 | 10035592 | `Report Msg Handler ori` | Shared handler behind the `Orchestrator.Report.*` message types. |
 | 10035593 | `Report List Msg ori` | `Orchestrator.Report.List` |
 | 10035594 | `Report Get Msg ori` | `Orchestrator.Report.Get` |
@@ -448,8 +448,17 @@ Finance wants the nightly *Aged Accounts Receivable* report generated every work
 | 10035535 | `BIFROST Orchestr ori` | Full set: every table, page and codeunit the app owns. |
 | 10035536 | `BIFROST OrchSet ori` | Setup role: scheduler setup, client credentials, recurring templates and the setup wizard. |
 | 10035537 | `BIFROST OrchMgt ori` | Operations role: monitor, run and restart scheduled entries; read-only on setup and credentials. |
+| 10035109 | `BIFROST EmailSnd ori` | Send an e-mail draft that another user created; no other set includes it. |
 | 10035538 | `BIFROST PlaybAdm ori` | Playbook administration: every playbook page, full CRUD on playbook data, and execute on every codeunit that runs or dispatches a playbook. |
 | 10035539 | `BIFROST PlaybVw ori` | Playbook viewer: the same playbook pages except the run-only Schedule wizard, read-only on playbook data, no execute on any playbook codeunit. |
+| 10035541 | `BIFROST CopyAuth ori` | Author copy mappings, field rules, value maps and routes; no access to run history. |
+| 10035542 | `BIFROST CopyExec ori` | Run copy mappings and read private run history; source and target data rights are given separately. |
+| 10035499 | `BIFROST EventAdm ori` | Set up playbook events; read-only on playbooks, steps and runs. |
+| 10035500 | `BIFROST EventUse ori` | Optional rights Business Central needs to queue a background run; no Orchestrator object rights. |
+| 10035106 | `BIFROST PlaybRej ori` | View runs and reject another user's prepared run on the run pages; no right to confirm it. |
+| 10035107 | `BIFROST PlaybCnf ori` | View runs and confirm or reject another user's prepared run on the run pages; no rights to the data the steps use. |
+| 10035108 | `BIFROST PlaybLog ori` | View runs and read the stored requests and answers of every run. |
+| 10035540 | `BIFROST TblRead ori` | View table data and export JSON and Excel; no edit, delete or import. |
 
 ---
 
@@ -472,7 +481,7 @@ HTTP calls must be allowed for the Telegram and OAuth paths.
 
 ## Permissions
 
-Five assignable permission sets ship with the app. **Each one has to be combined with a Bifröst
+These permission sets ship with the app. **Each one has to be combined with a Bifröst
 Foundation permission set** (`BIFROST Full ori` or `BIFROST Read ori`): the message loop, the request
 log, `User Setup ori` and the secret store live in Foundation, and job queue scheduling additionally
 needs the base application's own Job Queue permissions.
@@ -482,11 +491,40 @@ needs the base application's own Job Queue permissions.
 | `BIFROST Orchestr ori` | Full | Every table, page and codeunit the app owns |
 | `BIFROST OrchSet ori` | Setup | Scheduler setup, client credentials, recurring templates and the setup wizard |
 | `BIFROST OrchMgt ori` | Operations | Monitor, run and restart scheduled entries; read-only on setup and credentials |
+| `BIFROST EmailSnd ori` | Send others' drafts | Send an e-mail draft that another user created (`Orchestrator.Email.Send`); no other set includes it |
 | `BIFROST PlaybAdm ori` | Playbook admin | All playbook pages (list, card, instances, subpages, FactBoxes, template editor, the Schedule wizard); full CRUD on playbook, step, condition, instance, step log and `JQ Parameter ori`/`Report Request Preset ori`; execute on `Playbook Runner ori`, `Playbook Step Executor ori`, `Msg Executor ori`, `Playbook JQ Dispatcher ori` and `Playbook Log Mgt ori` |
+| `BIFROST PlaybLog ori` | Read all run content | `BIFROST PlaybVw ori` plus the right to read the stored requests and answers of every run |
 | `BIFROST PlaybVw ori` | Playbook viewer | The same playbook pages as PlaybAdm **except** the Schedule wizard (a run-only entry point); read-only on the same tables; **no codeunit execute permission at all** — viewing works entirely through the table Read grants, so nothing that runs or writes a playbook is reachable through this role |
+| `BIFROST CopyAuth ori` | Copy mapping author | Create and change copy mappings, field rules, value maps and routes; no access to the run history. Included in `BIFROST PlaybAdm ori` and `BIFROST OrchMgt ori` |
+| `BIFROST CopyExec ori` | Copy mapping execution | Run copy mappings and read the private run history; rights to the source and target data are given separately |
+| `BIFROST EventAdm ori` | Event admin | Set up playbook events, including record and webhook events; read-only on playbooks, steps and runs |
+| `BIFROST EventUse ori` | Event causer (optional) | Optional: the Job Queue and error message table rights that Business Central needs to queue a background run; no right to Orchestrator objects. Not needed by a user who has these rights from another set. An event caused by a user without the rights starts no background run, and the user is not stopped |
+| `BIFROST PlaybRej ori` | Reject others' runs | `BIFROST PlaybVw ori` plus the right to reject another user's prepared run on the run pages; no right to confirm it |
+| `BIFROST PlaybCnf ori` | Confirm others' runs | `BIFROST PlaybVw ori` plus the right to confirm or reject another user's prepared run on the run pages; the rest of the run uses the rights of the user who confirms, and the set gives no rights to the data of the steps |
+| `BIFROST TblRead ori` | Table Data reader | Open **Table Data Management**, view table data and export it as JSON and Excel; no edit, delete or import |
 
 The permission-set object names have a hard 20-character ceiling because `Role ID` is `Code[20]` —
 that is why the setup role is `BIFROST OrchSet ori` and not `BIFROST OrchSetup ori`.
+
+### Who can send an e-mail draft
+
+`Orchestrator.Email.Send` sends an Email Outbox draft for the user who created it, for users who are assigned
+`BIFROST EmailSnd ori` and for SUPER. Everyone else is refused and the draft stays unchanged. The set itself
+must be assigned, to the user or to a security group of the user: a set of your own that includes it does not
+count. An assignment for one company counts in that company only. A person who confirms a playbook run that
+sends an e-mail needs `BIFROST EmailSnd ori` when another user created the draft.
+
+### Who can read the stored requests and answers
+
+The stored content of a run — the request, answer, iterated element and workspace snapshot of each step, and the
+run's start request — is read by the user who started the run (run card, downloads, and
+`Orchestrator.Playbook.GetRun` with include `stepLog`) and, for every run, by users with `BIFROST PlaybLog ori`.
+No other set includes it; SUPER has it. `Data.Records.Get` and the other record tools leave the fields out for
+everyone without it. Status, step number, message type, duration, error text, outcome and confirmation notes stay
+visible to viewers.
+
+The content stays in `Playbook Step Log ori` and `Playbook Instance ori`, which viewers can read in the database
+sense: code of **another installed app** that runs as a viewer can still read it.
 
 ### Playbook admin vs. viewer — design notes
 
@@ -825,10 +863,11 @@ direction. **Min**, **Max** and **Absolute** compare numbers and drop the sign. 
 counts calendar days. For a percentage, multiply by 100 first and divide last.
 
 **Trim**, **Upper Case**, **Lower Case** and **Substring** (Argument 1 = start from 1, Argument 2 = optional
-length) change and cut text, independent of the user's language. **Regex Replace**, **Regex Extract** and
-**Regex Is Match** use the .NET regular expression in Argument 1. The pattern is always a constant, never an
+length) change and cut text, independent of the user's language. **Regex Replace**, **Regex Extract**,
+**Regex Is Match** and **Regex Extract All** use the .NET regular expression in Argument 1. The pattern is always a constant, never an
 `@` reference, and one matching operation is stopped after 1,000 milliseconds. Regex Extract refuses a row
-without a match, unless a later **Default** reads its target. See
+without a match, unless a later **Default** reads its target. **Regex Extract All** gives every match, or the
+joined groups in Argument 2, as a list of objects with the property `value`; no match gives an empty list. See
 [docs/transform-465-text-patterns.md](docs/transform-465-text-patterns.md).
 
 **Format Number** and **Format Date** write a number or a date as text. Argument 1 is a .NET format
@@ -848,7 +887,7 @@ a released Foundation version containing public `Serializer ori` and are not inc
 
 ### Tools navigation
 
-On **Bifröst**, **Bifrost Orchestrator Setup** and **Bifrost Playbooks** are under **Setup**, after **Bifrost Setup**. **Playbook Execution Log** sits next to **Request Log** (and on the **Messages** button of the menu bar). **Table Data** and **Copy Tables Mapping** are in Foundation's **Tools** group, with Company Memory, User Memory, Translations and Integrations (#368). **Table Data Worksheet** is hidden on Bifröst because **Table Data** replaces it; it opens from **Bifrost Playbooks > Related > Tools**, which also has **Table Data**, **Copy Tables Mapping** and **Copy Plans**. **Bifrost Setup > Apps** retains the Orchestrator setup entry. Actions follow the target page permissions: **Table Data** opens **Table Data Management** (10035627), with Show Audit Fields, four date filters and the Permissions FactBox. **BIFROST TblRead ori** grants view and export within the user's table and field permissions; **BIFROST PlaybAdm ori** also grants edit and import. **Table Data Worksheet / Vinnublað töflugagna** keeps the original single-table worksheet (10035569) reachable with Playbook Admin access; Copy Plans is also readable by Playbook View. Both roles include Execute on the Copy Plan table for navigation, with their existing data access unchanged. `Help.Orchestrator.Get` includes this navigation guide in English and Icelandic.
+On **Bifröst**, **Bifrost Orchestrator Setup** is under **Setup**, after **Bifrost Setup**, and **Bifrost Playbooks** stands directly after **Dashboards**. **Playbook Execution Log** sits next to **Request Log** (and on the **Messages** button of the menu bar). **Table Data** and **Copy Tables Mapping** are in Foundation's **Tools** group, with Company Memory, User Memory, Translations and Integrations (#368). **Table Data Worksheet** is hidden on Bifröst because **Table Data** replaces it; it opens from **Bifrost Playbooks > Related > Tools**, which also has **Table Data**, **Copy Tables Mapping** and **Copy Plans**. **Bifrost Setup > Apps** retains the Orchestrator setup entry. Actions follow the target page permissions: **Table Data** opens **Table Data Management** (10035627), with Show Audit Fields, four date filters and the Permissions FactBox. **BIFROST TblRead ori** grants view and export within the user's table and field permissions; **BIFROST PlaybAdm ori** also grants edit and import. **Table Data Worksheet / Vinnublað töflugagna** keeps the original single-table worksheet (10035569) reachable with Playbook Admin access; Copy Plans is also readable by Playbook View. Both roles include Execute on the Copy Plan table for navigation, with their existing data access unchanged. `Help.Orchestrator.Get` includes this navigation guide in English and Icelandic.
 
 ## AL source encoding check
 
@@ -864,3 +903,7 @@ commit. Run its regression tests with `node --test tools/check-al-encoding.test.
 An atomic Table mapping can copy and then delete its source rows. Set **Delete Source After Copy** and leave **Source Read Isolation** at Default (UpdLock for posting), or choose UpdLock explicitly. Run and Preview accept named scalar parameters through field rules whose Value Source is Parameter. Dates use ISO `yyyy-MM-dd`; missing, unused or wrongly typed parameters refuse before that mapping writes, naming the parameter without its value.
 
 For multiple tables, put parent mappings before child mappings in one Commit After Step group. Every copy finishes before source deletion runs in reverse member order and the group commits once. A failure rolls the group back. A Commit in another app subscriber is outside that guarantee: rows written before that commit remain if a later operation fails. Preview reports `wouldDelete` without deleting or holding update locks. Enqueue and Data Exchange sources cannot delete. Native delete permissions and the existing protected-table checks still apply.
+
+### Setup mode and generic writes (#530)
+
+`Data.Records.Set` can change **Notification Recipient** on Scheduled Entry while its calling source is approved in the active setup window. **Job Queue User ID** stays closed on both Scheduled Entry and Scheduler Setup, including with force. Ordinary fields of the seven copy mapping tables remain writable; Version, Version Pending and system fields stay closed. Playbook run state, confirmation files and copy run logs stay closed. Job Queue Entry and Scheduled Task follow Foundation. Without setup mode, after expiry or for an unapproved source, existing refusals and hints apply. Explicit Field Access restrictions and Business Central permissions still apply.

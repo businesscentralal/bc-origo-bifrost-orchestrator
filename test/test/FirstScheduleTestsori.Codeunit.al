@@ -278,6 +278,24 @@ codeunit 96443 "First Schedule Tests ori"
         RecurringTemplate.Delete();
     end;
 
+    /// <summary>A schedule for 07:30 that was saved earlier is due at 07:30, also when the management job comes by a few minutes later.</summary>
+    [Test]
+    procedure AC590_ScheduleAt0730IsDueAt0730()
+    var
+        Entry: Record "Scheduled Entry ori";
+        Calc: Codeunit "Schedule Calc ori";
+        DueSlot: DateTime;
+        SavedAt: DateTime;
+    begin
+        // #590 AC5 | Time: fixed clock, WorkDate ignored | Risk: None
+        InitializeEntry(Entry, 1440, 073000T, 0T);
+        SavedAt := CreateDateTime(20260105D, 060000T);
+        DueSlot := CreateDateTime(20260105D, 073000T);
+        Assert.AreEqual(DueSlot, Calc.CalcNextRunTimeForRecurringSchedule(Entry, 0DT, SavedAt, CreateDateTime(20260105D, 060500T)), 'Before 07:30');
+        Assert.AreEqual(DueSlot, Calc.CalcNextRunTimeForRecurringSchedule(Entry, 0DT, SavedAt, DueSlot), 'At 07:30');
+        Assert.AreEqual(DueSlot, Calc.CalcNextRunTimeForRecurringSchedule(Entry, 0DT, SavedAt, CreateDateTime(20260105D, 073400T)), 'A few minutes after 07:30');
+    end;
+
     local procedure AssertFirstSlot(Minutes: Integer; StartTime: Time; EndTime: Time; NowTime: Time; ExpectedDate: Date; ExpectedTime: Time)
     var
         Entry: Record "Scheduled Entry ori";

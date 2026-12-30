@@ -8,12 +8,12 @@ page 10035502 "Playbook Events ori"
     PageType = List;
     ApplicationArea = All;
     ContextSensitiveHelpPage = 'playbooks';
-    UsageCategory = Administration;
+    UsageCategory = None;
     SourceTable = "Playbook Event ori";
     Caption = 'Bifrost Playbook Events', Comment = 'is-IS=Keðjuatburðir Bifrastar';
     DelayedInsert = true;
     AboutTitle = 'About playbook events', Comment = 'is-IS=Um keðjuatburði';
-    AboutText = 'Each line starts a playbook when an event happens. A line that runs in the background never stops a posting; the only exception is a database error while the background job or its stored request is being written. A line that runs at once can stop the user: always when the playbook ends in a Stop with error step, and also when the playbook cannot give an answer, unless the line is set to continue. Turn All Events Off lets the user go on again. A user without the rights to start background jobs (permission set BIFROST EventUse) starts no background run. The first run is made as the user who caused the event; a restarted job runs as the user who restarts it, and the request keeps the name of the user who caused the event. The limit of 1000 events in an hour for a line is approximate and does not apply to a line that stops the user.', Comment = 'is-IS=Hver lína ræsir keðju þegar atburður verður. Lína sem keyrir í bakgrunni stöðvar aldrei bókun; eina undantekningin er gagnagrunnsvilla á meðan verkið eða vistaða beiðnin er skrifuð. Lína sem keyrir strax getur stöðvað notandann: alltaf þegar keðjan endar á skrefinu Stöðva með villu og einnig þegar keðjan getur ekki gefið svar, nema línan sé stillt á að halda áfram. Slökkva á öllum atburðum leyfir notandanum að halda aftur áfram. Notandi sem hefur ekki réttindi til að ræsa bakgrunnsverk (heimildasafnið BIFROST EventUse) ræsir enga bakgrunnskeyrslu. Fyrsta keyrslan er gerð sem notandinn sem olli atburðinum; endurræst verk keyrir sem notandinn sem endurræsir það og beiðnin geymir nafn notandans sem olli atburðinum. Hámarkið 1000 atburðir á klukkustund fyrir línu er nálgun og á ekki við línu sem stöðvar notandann.';
+    AboutText = 'Each line starts a playbook when an event happens. Set Up Event opens a guide that makes the lines for you. A line that runs in the background never stops a posting; the only exception is a database error while the background job or its stored request is being written. A line that runs at once can stop the user: always when the playbook ends in a Stop with error step, and also when the playbook cannot give an answer, unless the line is set to continue. Turn All Events Off lets the user go on again. A user without the rights to start background jobs (permission set BIFROST EventUse) starts no background run. The first run is made as the user who caused the event; a restarted job runs as the user who restarts it, and the request keeps the name of the user who caused the event. The limit of 1000 events in an hour for a line is approximate and does not apply to a line that stops the user.', Comment = 'is-IS=Hver lína ræsir keðju þegar atburður verður. Setja upp atburð opnar leiðbeiningar sem búa línurnar til fyrir þig. Lína sem keyrir í bakgrunni stöðvar aldrei bókun; eina undantekningin er gagnagrunnsvilla á meðan verkið eða vistaða beiðnin er skrifuð. Lína sem keyrir strax getur stöðvað notandann: alltaf þegar keðjan endar á skrefinu Stöðva með villu og einnig þegar keðjan getur ekki gefið svar, nema línan sé stillt á að halda áfram. Slökkva á öllum atburðum leyfir notandanum að halda aftur áfram. Notandi sem hefur ekki réttindi til að ræsa bakgrunnsverk (heimildasafnið BIFROST EventUse) ræsir enga bakgrunnskeyrslu. Fyrsta keyrslan er gerð sem notandinn sem olli atburðinum; endurræst verk keyrir sem notandinn sem endurræsir það og beiðnin geymir nafn notandans sem olli atburðinum. Hámarkið 1000 atburðir á klukkustund fyrir línu er nálgun og á ekki við línu sem stöðvar notandann.';
 
     layout
     {
@@ -86,12 +86,33 @@ page 10035502 "Playbook Events ori"
                 }
             }
         }
+        area(FactBoxes)
+        {
+            part(BifrostChat; "Bifrost Chat FactBox ori")
+            {
+                ApplicationArea = All;
+                Visible = ChatFactBoxVisible;
+            }
+        }
     }
 
     actions
     {
         area(Processing)
         {
+            action(SetUpEvent)
+            {
+                AccessByPermission = page "Playbook Event Guide ori" = X;
+                Caption = 'Set Up Event', Comment = 'is-IS=Setja upp atburð';
+                ToolTip = 'Opens a guide that sets up an event step by step, for example to start a playbook when a sales or purchase document is sent.', Comment = 'is-IS=Opnar leiðbeiningar sem setja upp atburð skref fyrir skref, til dæmis til að ræsa keðju þegar sölu- eða innkaupaskjal er sent.';
+                Image = Setup;
+
+                trigger OnAction()
+                begin
+                    Page.RunModal(Page::"Playbook Event Guide ori");
+                    CurrPage.Update(false);
+                end;
+            }
             action(Setup)
             {
                 Caption = 'Setup', Comment = 'is-IS=Uppsetning';
@@ -187,6 +208,7 @@ page 10035502 "Playbook Events ori"
         }
         area(Promoted)
         {
+            actionref(SetUpEvent_Promoted; SetUpEvent) { }
             actionref(Setup_Promoted; Setup) { }
             actionref(Parameters_Promoted; Parameters) { }
             actionref(Preview_Promoted; Preview) { }
@@ -204,11 +226,26 @@ page 10035502 "Playbook Events ori"
         HasSetup: Boolean;
         RunsAtOnce: Boolean;
         CanChangeRun: Boolean;
+        ChatFactBoxVisible: Boolean;
+        ChatContextTok: Label '%1 %2', Locked = true;
         AppMissingLbl: Label 'The app is missing', Comment = 'is-IS=Appið vantar';
         NoPlaybookLbl: Label 'The playbook does not exist', Comment = 'is-IS=Keðjan er ekki til';
         NoSampleErr: Label 'The event has no example to show yet.', Comment = 'is-IS=Atburðurinn hefur ekkert dæmi að sýna enn.';
         SelectTableMsg: Label 'Choose Setup and select a table before you set the filter.', Comment = 'is-IS=Veldu Uppsetning og veldu töflu áður en þú setur síuna.';
         TurnOffQst: Label 'Do you want to turn all events off?', Comment = 'is-IS=Viltu slökkva á öllum atburðum?';
+
+    trigger OnOpenPage()
+    var
+        BifrostChatMgt: Codeunit "Bifrost Chat Mgt ori";
+    begin
+        ChatFactBoxVisible := BifrostChatMgt.ShowBifrostChat();
+    end;
+
+    trigger OnNewRecord(BelowxRec: Boolean)
+    begin
+        FillPlaybookCodeFromFilter();
+        ApplyChatRecordContext();
+    end;
 
     trigger OnAfterGetRecord()
     begin
@@ -218,6 +255,69 @@ page 10035502 "Playbook Events ori"
     trigger OnAfterGetCurrRecord()
     begin
         UpdateComputed();
+        ApplyChatRecordContext();
+    end;
+
+    /// <summary>
+    /// Raised after the page passes the current line, or an empty context, to the chat FactBox.
+    /// Test code reads the arguments; the FactBox does not expose them.
+    /// </summary>
+    [IntegrationEvent(false, false)]
+    internal procedure OnChatRecordContextApplied(TableId: Integer; RecordSystemId: Guid; DataCaption: Text)
+    begin
+    end;
+
+    local procedure ApplyChatRecordContext()
+    var
+        TableId: Integer;
+        RecordSystemId: Guid;
+        CaptionText: Text;
+    begin
+        if not ChatFactBoxVisible then
+            exit;
+        // An empty list and a line that is not saved yet clear the context, so it never stays on the line before.
+        if not IsNullGuid(Rec.SystemId) then begin
+            TableId := Database::"Playbook Event ori";
+            RecordSystemId := Rec.SystemId;
+            if Rec.Description = '' then
+                CaptionText := Rec.Code
+            else
+                CaptionText := StrSubstNo(ChatContextTok, Rec.Code, Rec.Description);
+        end;
+        CurrPage.BifrostChat.Page.SetRecordContext(TableId, RecordSystemId, CaptionText);
+        OnChatRecordContextApplied(TableId, RecordSystemId, CaptionText);
+    end;
+
+    /// <summary>A new line gets its playbook when the page is filtered to exactly one playbook.</summary>
+    local procedure FillPlaybookCodeFromFilter()
+    var
+        PlaybookCode: Code[20];
+        PreviousGroup: Integer;
+        FilterGroupNo: Integer;
+    begin
+        PreviousGroup := Rec.FilterGroup();
+        // Groups 0 to 7 hold the filters of the user and of the page that opened this one.
+        for FilterGroupNo := 0 to 7 do begin
+            Rec.FilterGroup(FilterGroupNo);
+            if Rec.GetFilter("Playbook Code") <> '' then
+                if TryGetSinglePlaybook(PlaybookCode) then
+                    break;
+        end;
+        Rec.FilterGroup(PreviousGroup);
+        if PlaybookCode <> '' then
+            Rec.Validate("Playbook Code", PlaybookCode);
+    end;
+
+    [TryFunction]
+    local procedure TryGetSinglePlaybook(var PlaybookCode: Code[20])
+    var
+        Playbook: Record "Playbook ori";
+    begin
+        if Rec.GetRangeMin("Playbook Code") <> Rec.GetRangeMax("Playbook Code") then
+            Error('');
+        // A filter with wildcards also reads as one value, so the value must be a playbook.
+        Playbook.Get(Rec.GetRangeMin("Playbook Code"));
+        PlaybookCode := Playbook.Code;
     end;
 
     local procedure UpdateComputed()

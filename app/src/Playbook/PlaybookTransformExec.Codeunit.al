@@ -184,6 +184,7 @@ codeunit 10035627 "Playbook Transform Exec ori"
     var
         Workspace: Codeunit "Playbook Workspace ori";
         JsonHelper: Codeunit "Playbook JSON Helper ori";
+        Collected: JsonArray;
         WorkspacePath: Text;
         IterValue: Text;
     begin
@@ -191,6 +192,13 @@ codeunit 10035627 "Playbook Transform Exec ori"
             exit(JsonHelper.ResolveJsonPath(Output, CopyStr(Path, StrLen(RowPrefixTok) + 1), Token));
         if not Path.StartsWith('@') then
             exit(JsonHelper.ResolveJsonPath(Input, Path, Token));
+        // The same array as a request template gets: every iteration of step N, in iteration order.
+        if Path.StartsWith(CollectPrefixTok) then begin
+            if not Workspace.Collect(CopyStr(Path, StrLen(CollectPrefixTok) + 1), Collected) then
+                exit(false);
+            Token := Collected.AsToken();
+            exit(true);
+        end;
         WorkspacePath := CopyStr(Path, 2);
         // Expand embedded iteration references while preserving the direct @_iter workspace key.
         if WorkspacePath.Contains('@_iter') and Workspace.GetValue('_iter', IterValue) then
@@ -249,6 +257,8 @@ codeunit 10035627 "Playbook Transform Exec ori"
         TransformText: Codeunit "Transform Text ori";
         Regex: Codeunit Regex;
         Value: JsonValue;
+        Values: JsonArray;
+        TooMany: Boolean;
         Result: Text;
         Reason: Text;
         Found: Boolean;
@@ -280,11 +290,24 @@ codeunit 10035627 "Playbook Transform Exec ori"
                         Value.SetValueToNull();
                     end;
                 end;
+            Mapping.Operation::"Regex Extract All":
+                begin
+                    if Mapping."Argument 2" <> '' then
+                        if not TransformText.IsSecondArgumentValid(Mapping.Operation, Mapping."Argument 1", Mapping."Argument 2", Reason) then
+                            Fail(Step, Mapping, Mapping."Source Path", Reason);
+                    if not TransformText.IsThirdArgumentValid(Mapping.Operation, Mapping."Argument 3", Reason) then
+                        Fail(Step, Mapping, Mapping."Source Path", Reason);
+                    Finished := TransformText.TryExtractAll(Regex, SourceText, Mapping."Argument 2", Mapping."Argument 3" <> '', Values, TooMany);
+                    if Finished and TooMany then
+                        Fail(Step, Mapping, Mapping."Source Path", TransformText.TooManyValuesReason());
+                end;
         end;
         if not Finished then begin
             TimedOutLines.Add(Mapping."Line No.");
             Fail(Step, Mapping, Mapping."Source Path", TransformText.TimeLimitReason());
         end;
+        if Mapping.Operation = Mapping.Operation::"Regex Extract All" then
+            exit(Values.AsToken());
         exit(Value.AsToken());
     end;
 
@@ -708,7 +731,10 @@ codeunit 10035627 "Playbook Transform Exec ori"
     begin
         if not Path.StartsWith('@') or Path.Contains('@_iter') then
             exit(false);
-        Root := CopyStr(Path, 2).Split('.').Get(1);
+        if Path.StartsWith(CollectPrefixTok) then
+            Root := CopyStr(Path, StrLen(CollectPrefixTok) + 1)
+        else
+            Root := CopyStr(Path, 2).Split('.').Get(1);
         if Root = '_initial' then
             exit(true);
         exit((Root <> '') and (DelChr(Root, '=', '0123456789') = '') and (Root <> Format(Step."Step No.", 0, 9)));
@@ -750,6 +776,10 @@ codeunit 10035627 "Playbook Transform Exec ori"
         if Path.StartsWith(RowPrefixTok) then begin
             Root := CopyStr(Path, StrLen(RowPrefixTok) + 1).Split('.').Get(1);
             exit(Output.Contains(Root.Split('[').Get(1)));
+        end;
+        if Path.StartsWith(CollectPrefixTok) then begin
+            Root := CopyStr(Path, StrLen(CollectPrefixTok) + 1);
+            exit((Root <> '') and (DelChr(Root, '=', '0123456789') = ''));
         end;
         Root := CopyStr(Path, 2).Split('.').Get(1);
         if DelChr(Root, '=', '0123456789') = '' then
@@ -1355,6 +1385,7 @@ codeunit 10035627 "Playbook Transform Exec ori"
         ListErrorReasons: Dictionary of [Integer, Text];
         TimedOutLines: List of [Integer];
         KeepIndexes: Boolean;
+        CollectPrefixTok: Label '@collect:', Locked = true;
         RowPrefixTok: Label '@_row.', Locked = true;
         OpenTermTok: Label '''''&''(''|', Locked = true;
         CloseTermTok: Label '|''''&'')''', Locked = true;

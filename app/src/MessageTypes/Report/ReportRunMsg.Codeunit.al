@@ -89,8 +89,12 @@ codeunit 10035597 "Report Run Msg ori" implements "Msg Interface ori", "Msg Disc
         Parts: Codeunit "Orch B2 Contract Parts ori";
     begin
         Parts.AddReportErrors(Errors);
-        Parts.AddContractError(Errors, 'Unknown request page parameter <name> on report <reportId>.', 'The option name is not in the selected base XML.', 'Use a known control name or register a report template.');
-        Parts.AddContractError(Errors, 'No request page template is registered for report <reportId>. Provide requestPageXml.', 'Explicit parameters need a caller XML base or registered template.', 'Send requestPageXml containing the report options.');
+        Parts.AddContractError(Errors, "Bifrost Error Code ori"::InvalidParameter, 'Unknown request page parameter <name> on report <reportId>.', 'The option name is not in the selected base XML.', 'Use a known control name or register a report template.');
+        Parts.AddContractError(Errors, "Bifrost Error Code ori"::MissingParameter, 'No request page template is registered for report <reportId>. Provide requestPageXml.', 'Explicit parameters need a caller XML base or registered template.', 'Send requestPageXml containing the report options.');
+        Parts.AddContractError(Errors, "Bifrost Error Code ori"::InvalidParameterFormat, 'parameters must be an object.', 'data.parameters is not an object.', 'Send an object of option names and values, or leave parameters out.');
+        Parts.AddContractError(Errors, "Bifrost Error Code ori"::InvalidParameterFormat, 'requestPageXml must contain ReportParameters for report <reportId> with unique option names.', 'The base XML of data.parameters is not request page XML of this report.', 'Correct requestPageXml. parameter: requestPageXml.');
+        Parts.AddContractError(Errors, "Bifrost Error Code ori"::InvalidParameterFormat, 'Request page parameter <name> must be a non-null scalar value.', 'A value in data.parameters is null, an object or an array.', 'Send one value. parameter: parameters.<name>.');
+        Parts.AddContractError(Errors, "Bifrost Error Code ori"::InvalidParameter, 'Request page option <name> is specified more than once on report <reportId>.', 'Two names in data.parameters mean the same option.', 'Send the option once. parameter: parameters.<name>.');
         Parts.AddContractError(Errors, "Bifrost Error Code ori"::InvalidParameter, 'Report <reportId> produces output and cannot be run as a batch job. Use Orchestrator.Report.SaveAs instead.', 'The report is not processing-only.', 'Use Orchestrator.Report.SaveAs for reports that produce output.');
         Parts.AddRuntimeError(Errors, 'tableView is not a valid view for the report''s data item table.', 'Fix the view or leave it out.');
         exit(true);

@@ -17,6 +17,34 @@ codeunit 96409 "Report Layout Read Tests ori"
         DispatchHelper: Codeunit "Orch Dispatch Helper ori";
         Assert: Codeunit "Library Assert";
 
+    /// <summary>#579: Get and List refusals answer a code, the parameter and a next step in 1033 and 1039.</summary>
+    [Test]
+    procedure Scenario_579_GetAndListRefusalsCarryCodeAndNextStep()
+    var
+        Request: JsonObject;
+        EmptyGuid: Guid;
+        SessionLanguage: Integer;
+        Language: Integer;
+        Languages: List of [Integer];
+    begin
+        SessionLanguage := GlobalLanguage();
+        Languages.Add(1033);
+        Languages.Add(1039);
+        foreach Language in Languages do begin
+            GlobalLanguage(Language);
+            Request := GetLayoutRequest('NOPE', EmptyGuid);
+            Request.Remove('appId');
+            RefuseGet(Request, 'RecordNotFound', 'name', StrSubstNo(T('Layout NOPE not found on report %1.', 'Útlit NOPE fannst ekki fyrir skýrslu %1.'), Report::"Layout Sample Report ori"), 'Orchestrator.ReportLayout.List');
+            Request.Add('appId', 'zz');
+            RefuseGet(Request, 'InvalidParameterFormat', 'appId', T('appId must be a valid GUID.', 'appId verður að vera gilt GUID.'), 'Orchestrator.ReportLayout.List');
+            Request := GetLayoutRequest('NOPE', EmptyGuid);
+            Request.Replace('reportId', 999999);
+            RefuseGet(Request, 'RecordNotFound', 'reportId', T('Report 999999 not found.', 'Skýrsla 999999 fannst ekki.'), 'Orchestrator.Report.List');
+            RefuseList(Request, 'RecordNotFound', 'reportId', T('Report 999999 not found.', 'Skýrsla 999999 fannst ekki.'), 'Orchestrator.Report.List');
+        end;
+        GlobalLanguage(SessionLanguage);
+    end;
+
     /// <summary>List returns the sample report's installed layout, with export identity and default metadata.</summary>
     [Test]
     procedure ListIncludesExtensionLayout()
@@ -167,17 +195,19 @@ codeunit 96409 "Report Layout Read Tests ori"
     procedure Scenario_AC06_RejectsAmbiguousOwners()
     var
         TempLayout: Record "Report Layout List" temporary;
+        TempArgument: Record "Message Argument ori" temporary;
         Handler: Codeunit "Report Layout Read Handler ori";
         EmptyGuid: Guid;
     begin
         InsertLayoutIdentity(TempLayout, CreateGuid());
         InsertLayoutIdentity(TempLayout, CreateGuid());
 
-        asserterror Handler.ResolveLayout(TempLayout, Report::"Layout Sample Report ori", 'Shared.rdlc', false, EmptyGuid);
+        asserterror Handler.ResolveLayout(TempArgument, TempLayout, Report::"Layout Sample Report ori", 'Shared.rdlc', false, EmptyGuid);
         Assert.ExpectedError('Pass appId from Orchestrator.ReportLayout.List.');
+        DispatchHelper.AssertRefusal(TempArgument, 'InvalidParameter', 'name', GetLastErrorText(), 'appId');
 
         InsertLayoutIdentity(TempLayout, EmptyGuid);
-        Handler.ResolveLayout(TempLayout, Report::"Layout Sample Report ori", 'Shared.rdlc', false, EmptyGuid);
+        Handler.ResolveLayout(TempArgument, TempLayout, Report::"Layout Sample Report ori", 'Shared.rdlc', false, EmptyGuid);
         Assert.IsTrue(IsNullGuid(TempLayout."Application ID"), 'Zero GUID takes precedence even when extension owners also match');
     end;
 
@@ -278,6 +308,80 @@ codeunit 96409 "Report Layout Read Tests ori"
         Request.Add('reportId', 999999999);
         asserterror Execute("Message Type ori"::"Orchestrator.ReportLayout.List", Request);
         Assert.ExpectedError('999999999');
+    end;
+
+    /// <summary>#503: a missing, null or empty reportId is MissingParameter, anything that is no whole number InvalidParameterFormat.</summary>
+    [Test]
+    procedure Scenario_503_ReportIdIsRefusedWithCodeAndNextStep()
+    var
+        SessionLanguage: Integer;
+    begin
+        SessionLanguage := GlobalLanguage();
+        GlobalLanguage(1033);
+        AssertReportIdRefusals('Send the number', 'must');
+        GlobalLanguage(1039);
+        AssertReportIdRefusals('Sendu númer', 'verður');
+        GlobalLanguage(SessionLanguage);
+    end;
+
+    /// <summary>#503: a number sent as text is still accepted.</summary>
+    [Test]
+    procedure Scenario_503_ReportIdAsTextIsAccepted()
+    var
+        Request: JsonObject;
+    begin
+        Request.Add('reportId', Format(Report::"Layout Sample Report ori", 0, 9));
+        Assert.AreEqual('Success', Execute("Message Type ori"::"Orchestrator.ReportLayout.List", Request).GetText('status'), 'status');
+    end;
+
+    local procedure AssertReportIdRefusals(NextStepPart: Text; ErrorPart: Text)
+    var
+        MessageType: Enum "Message Type ori";
+        MessageTypes: List of [Integer];
+        Ordinal: Integer;
+        Body: Text;
+        MissingBodies: List of [Text];
+        FormatBodies: List of [Text];
+    begin
+        MessageTypes.Add("Message Type ori"::"Orchestrator.ReportLayout.Get".AsInteger());
+        MessageTypes.Add("Message Type ori"::"Orchestrator.ReportLayout.List".AsInteger());
+        MessageTypes.Add("Message Type ori"::"Orchestrator.ReportLayout.Set".AsInteger());
+        MissingBodies.Add('{}');
+        MissingBodies.Add('{"reportId":null}');
+        MissingBodies.Add('{"reportId":""}');
+        FormatBodies.Add('{"reportId":"abc"}');
+        FormatBodies.Add('{"reportId":{}}');
+        FormatBodies.Add('{"reportId":[1]}');
+        FormatBodies.Add('{"reportId":true}');
+        FormatBodies.Add('{"reportId":1306.5}');
+        foreach Ordinal in MessageTypes do begin
+            MessageType := Enum::"Message Type ori".FromInteger(Ordinal);
+            foreach Body in MissingBodies do
+                Assert.IsTrue(AssertReportIdRefusal(MessageType, Body, 'MissingParameter', NextStepPart).Contains(ErrorPart), Body);
+            foreach Body in FormatBodies do
+                Assert.IsTrue(AssertReportIdRefusal(MessageType, Body, 'InvalidParameterFormat', NextStepPart).Contains(ErrorPart), Body);
+        end;
+    end;
+
+    local procedure AssertReportIdRefusal(MessageType: Enum "Message Type ori"; Body: Text; ExpectedCode: Text; NextStepPart: Text): Text
+    var
+        TempArgument: Record "Message Argument ori" temporary;
+        Request: JsonObject;
+        Response: JsonObject;
+    begin
+        Request.ReadFrom(Body);
+        Commit();
+        TempArgument.DeleteAll();
+        TempArgument.Init();
+        TempArgument.Insert();
+        TempArgument.SetRequestJson(Request);
+        DispatchHelper.ExecuteInSessionLanguage(MessageType, TempArgument);
+        Response := TempArgument.GetResponseJson();
+        Assert.AreEqual('Error', Response.GetText('status'), Body);
+        Assert.AreEqual(ExpectedCode, Response.GetText('code'), Body);
+        Assert.AreEqual('reportId', Response.GetText('parameter'), Body);
+        Assert.IsTrue(Response.GetText('nextStep').Contains(NextStepPart), Response.GetText('nextStep'));
+        exit(Response.GetText('error'));
     end;
 
     /// <summary>Rejects a missing layout without falling back to the default.</summary>
@@ -406,6 +510,37 @@ codeunit 96409 "Report Layout Read Tests ori"
         TempArgument.Init();
         TempArgument.Insert();
         TempArgument.SetRequestJson(Request);
+    end;
+
+    local procedure RefuseGet(Request: JsonObject; Code: Text; Parameter: Text; ErrorText: Text; NextStep: Text)
+    var
+        TempArgument: Record "Message Argument ori" temporary;
+        Handler: Codeunit "Report Layout Read Handler ori";
+    begin
+        TempArgument.Init();
+        TempArgument.Insert();
+        TempArgument.SetRequestJson(Request);
+        asserterror Handler.ExecuteGet(TempArgument);
+        DispatchHelper.AssertRefusal(TempArgument, Code, Parameter, ErrorText, NextStep);
+    end;
+
+    local procedure RefuseList(Request: JsonObject; Code: Text; Parameter: Text; ErrorText: Text; NextStep: Text)
+    var
+        TempArgument: Record "Message Argument ori" temporary;
+        Handler: Codeunit "Report Layout Read Handler ori";
+    begin
+        TempArgument.Init();
+        TempArgument.Insert();
+        TempArgument.SetRequestJson(Request);
+        asserterror Handler.ExecuteList(TempArgument);
+        DispatchHelper.AssertRefusal(TempArgument, Code, Parameter, ErrorText, NextStep);
+    end;
+
+    local procedure T(English: Text; Icelandic: Text): Text
+    begin
+        if GlobalLanguage() = 1039 then
+            exit(Icelandic);
+        exit(English);
     end;
 
     local procedure FindSampleLayout(var Layout: Record "Report Layout List")

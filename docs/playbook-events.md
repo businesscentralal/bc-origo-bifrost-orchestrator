@@ -1,6 +1,24 @@
 # Playbook events
 
-A line on the page **Bifrost Playbook Events** starts a playbook when an event happens. Apps report events through Foundation (`Bifrost Events ori.Raise`) with a value in `Bifrost Event Type ori`.
+A line on the page **Bifrost Playbook Events** starts a playbook when an event happens. Open the page from **Bifrost Playbooks**, action **Playbook Events**; the playbook card has the same action for the lines of one playbook, and **Bifrost Orchestrator Setup** and **Bifröst** have it too. The page is not found with search. Apps report events through Foundation (`Bifrost Events ori.Raise`) with a value in `Bifrost Event Type ori`.
+
+## The guide Set Up Event
+The action **Set Up Event** on **Bifrost Playbook Events** makes the lines step by step. Everything it makes can also be made by hand as the next sections describe.
+
+1. **Event.** *When a sales or purchase document is sent* (the event *Document Sent*) is first; every other installed event follows.
+2. **Playbook.** An existing playbook. When there is none, the guide says so and links to **Bifrost Playbooks**.
+3. **Documents** (*Document Sent* only). One or more documents, or all of them. Each chosen document gets a line; all documents get one line together.
+4. **Sending profile** (*Document Sent* only). A profile that already has *Bifröst Playbook*, or a new one. A new profile gets that choice and No for printer, email and disk. It is never the default profile, also when the company has none.
+5. **Run.** Only the choices the event allows, with the default of the event. Choosing another event sets the default again.
+6. **Review.** What will be made, and the lines that already exist. *Turn On Now* is off at the start and is shown only for *Document Sent*.
+
+- **Finish** makes the profile, the lines and their settings, or nothing. A *Document Sent* line gets the same check as when it is turned on, also when *Turn On Now* is off. When the check fails, the reason is shown and the user can go back.
+- Only missing lines are made. For *Document Sent* a line is the same when event, playbook, document and profile are the same, whatever Run and the table filter say. A line for all documents covers every single one. When all documents are chosen and there are lines for single documents, **Finish** is not available: go back and choose the remaining documents. This applies to the guide only; the page still allows overlapping lines.
+- An event without settings gets no second line for the same playbook when there is one without a table filter. An event with settings (records, webhooks) can have several, so the existing ones are only named.
+- A line for another event than *Document Sent* is turned off, and the settings of the event open after **Finish** when it has any. Closing them leaves the line, turned off.
+- The code is the playbook code, shortened when needed, and the first free number, for example `READ-001`. Code and description can be changed on the page.
+- The last page says what is left: choose the profile on the customer or vendor, or in the dialog when sending. The guide changes no customer and no vendor.
+- `BIFROST EventAdm ori` gives the guide. It gives no right to document sending profiles: a user who can only read them can choose an existing one, and a user who cannot read them can only set up other events.
 
 ## Setting up
 - A line has an event, a playbook, an optional table filter, parameters, Run (in the background or at once; the events Before Release and Before Posting only at once) and a delay in seconds (0 by default).
@@ -22,10 +40,11 @@ An agent can do everything except turn a line on. The types are chargeable, one 
 | `Orchestrator.EventSetup.Set` | write | Creates, changes or turns off a line with the checks of the pages. `enabled: true` is refused. There is no delete. A refused call saves nothing. |
 | `Orchestrator.Event.Preview` | read | One matching record and its request, built by the code of a real run; the number of matching records; history; actual runs. Starts nothing. |
 
-`Get` and `Preview` need the read rights of the event setup, `Preview` also of the table of the event, and `Set` needs `BIFROST EventAdm ori`. History (default 7 days) counts records created in the period that match now: posted documents, inserted records and approval requests. For other events it answers not available with the reason, never 0. A preview of a Document Sent line without a document covers every document in the list: it counts all of them, takes one of the newest as the sample and needs the read rights of all their tables. A preview of Before Posting leaves out quotes and blanket orders, which are never posted. A webhook preview takes the webhook in `data.webhook`. An event of another app (group `other`) gives its own sample and values, or no sample; its history is never available, and its `settings` are the ones that app defines and checks. `Help.Orchestrator.Get` has one example for each group.
+Every user who may run the messages can read the event lines. `Get` needs read permission on `Playbook Event Doc ori` when the answer includes a line with the event *Document Sent* (the supplied permission set that grants it is `BIFROST EventAdm ori`; another set with the same right is enough). Without it the call is refused with `PermissionDenied`, and without `data.code` the whole list is refused. `Preview` needs read permission on the tables of the event, and `Set` needs `BIFROST EventAdm ori`. History (default 7 days) counts records created in the period that match now: posted documents, inserted records and approval requests. For other events it answers not available with the reason, never 0. A preview of a Document Sent line without a document covers every document in the list: it counts all of them, takes one of the newest as the sample and needs the read rights of all their tables. A preview of Before Posting leaves out quotes and blanket orders, which are never posted. A webhook preview takes the webhook in `data.webhook`. An event of another app (group `other`) gives its own sample and values, or no sample; its history is never available, and its `settings` are the ones that app defines and checks. `Help.Orchestrator.Get` has one example for each group.
 
 ## Document Sent
 - Set *Electronic Document* on a Document Sending Profile to **Bifröst Playbook**. BC's own electronic sending is off for that profile; its printer, e-mail and disk choices still work.
+- The guide **Set Up Event** does the following steps for you.
 - On a line with the event *Document Sent*, the **Setup** action chooses the sending profile and, optionally, the document (sales quote, order confirmation, posted sales invoice, credit memo or shipment, purchase order). An empty document means every document in that list through the profile; such a line cannot have a table filter. A line without a sending profile, or with a deleted one, cannot be turned on. A change turns the line off.
 - A profile with this choice and no line that could run is refused when used: before posting in Post and Send, before sending in Send, and by the send message types with `PreconditionFailed`. A profile edited in the sending dialog gets the code *Custom* and is refused.
 - A line for another document or sending profile is left out before its table filter is used, so it never stops the send.
@@ -114,7 +133,7 @@ Orchestrator's own event. It starts a playbook when Foundation receives an inbou
 - The preview shows a fixed, invented example, because a webhook has no record and earlier deliveries are not kept. Nothing is remembered about deliveries: a delivery id reaches the playbook as it is.
 
 ## Before Release and Before Posting
-On the page Bifrost Playbook Events, four events run a playbook before a sales or purchase document is released or posted: SalesDocumentBeforeRelease, SalesDocumentBeforePosting, PurchaseDocumentBeforeRelease and PurchaseDocumentBeforePosting. A Stop with error step stops the user with exactly your text, and the document stays as it was: not released, not posted, and no number is used.
+On the page Bifrost Playbook Events (from Bifrost Playbooks, action Playbook Events), four events run a playbook before a sales or purchase document is released or posted: SalesDocumentBeforeRelease, SalesDocumentBeforePosting, PurchaseDocumentBeforeRelease and PurchaseDocumentBeforePosting. A Stop with error step stops the user with exactly your text, and the document stays as it was: not released, not posted, and no number is used.
 
 - **All document types share one event.** Choose them with the table filter of the line, for example `WHERE(Document Type=CONST(Invoice))`.
 - **The check always runs at once**, never in the background. If the playbook cannot answer, If the Check Cannot Run decides: Stop or Continue.

@@ -151,6 +151,15 @@ codeunit 96491 "Condition Response Msg ori" implements "Msg Interface ori", "Msg
             if Request.Contains('step') then
                 StepKey := Request.GetText('step');
             CallsByStep.Set(StepKey, Calls(StepKey) + 1);
+            // #558: a request that carries its own answer gets it: an object, or RAISE, or EMPTY for no answer.
+            if Request.Get('answer', Token) then begin
+                if Token.IsObject() then
+                    Argument.SetResponseJson(Token.AsObject())
+                else
+                    if Token.AsValue().AsText() = RaiseTok then
+                        Error(ScriptedErrorErr);
+                exit;
+            end;
             if StepKey = ScriptedStep then begin
                 Answer := ScriptedAnswers.Get(1);
                 if ScriptedAnswers.Count() > 1 then

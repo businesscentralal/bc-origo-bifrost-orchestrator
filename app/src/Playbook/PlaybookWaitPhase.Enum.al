@@ -29,7 +29,7 @@ enum 10035510 "Playbook Wait Phase ori"
     {
         Caption = 'Confirmation', Comment = 'is-IS=Staðfesting';
     }
-    /// <summary>The starter has answered; its booked job has not yet claimed it.</summary>
+    /// <summary>The run is confirmed; its booked job has not yet claimed it.</summary>
     value(4; "Confirmation Queued")
     {
         Caption = 'Confirmation Queued', Comment = 'is-IS=Staðfesting í biðröð';

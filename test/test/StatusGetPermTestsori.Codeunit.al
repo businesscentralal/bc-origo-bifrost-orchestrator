@@ -17,6 +17,7 @@ codeunit 96451 "Status Get Perm Tests ori"
         FailedId: Guid;
         BaselineFailedCount: Integer;
         RefusalErrorText: Text;
+        PlaybookTok: Label 'AC590-PERM', Locked = true;
 
     [Test]
     procedure Scenario_AC20a()
@@ -77,6 +78,80 @@ codeunit 96451 "Status Get Perm Tests ori"
         Assert.IsFalse(Response.Contains('failedEntries'), 'AC21b failedEntries');
     end;
 
+    [Test]
+    procedure AC590_ScheduleWithoutJobQueueReadIsSaved()
+    var
+        Response: JsonObject;
+    begin
+        // [SCENARIO #590] AC4: a user without the right to read Job Queue Entry saves the schedule and gets no warning
+        Response := RunScheduleUnderRole(false);
+        Assert.AreEqual('Success', GetText(Response, 'status'), 'status');
+        Assert.IsFalse(Response.Contains('warnings'), 'No warnings key');
+    end;
+
+    [Test]
+    procedure AC590_ScheduleWithJobQueueReadWarns()
+    var
+        Response: JsonObject;
+    begin
+        // [SCENARIO #590] AC4: the same user with that right gets the warning
+        Response := RunScheduleUnderRole(true);
+        Assert.AreEqual('Success', GetText(Response, 'status'), 'status');
+        Assert.IsTrue(Response.Contains('warnings'), 'warnings key');
+    end;
+
+    local procedure RunScheduleUnderRole(WithJobQueueRead: Boolean) Result: JsonObject
+    var
+        JQEntry: Record "Job Queue Entry";
+        Playbook: Record "Playbook ori";
+        Entry: Record "Scheduled Entry ori";
+        RecurringTemplate: Record "Recurring Template ori";
+        TempArgument: Record "Message Argument ori" temporary;
+        LowerPermissions: Codeunit "Library - Lower Permissions";
+        Dispatch: Codeunit "Orch Dispatch Helper ori";
+        Mgt: Codeunit "Scheduler Mgt ori";
+        RequestJson: JsonObject;
+    begin
+        // [GIVEN] A management job from 08:00, a playbook and a template at 07:30
+        LowerPermissions.StartLoggingNAVPermissions();
+        LowerPermissions.SetOutsideO365Scope();
+        Seed();
+        JQEntry.Get(Mgt.GetManagementJobQueueId());
+        JQEntry."Starting Time" := 080000T;
+        JQEntry.Modify(false);
+        Playbook.Code := PlaybookTok;
+        Playbook.Insert(true);
+        RecurringTemplate.Code := PlaybookTok;
+        RecurringTemplate."Run on Mondays" := true;
+        RecurringTemplate."Starting Time" := 073000T;
+        RecurringTemplate."No. of Minutes between Runs" := 1440;
+        RecurringTemplate.Insert(true);
+        // [WHEN] The restricted user schedules it
+        LowerPermissions.SetExactPermissionSet('BIFROST Read ori');
+        LowerPermissions.AddPermissionSet('BIFROST Orchestr ori');
+        LowerPermissions.AddPermissionSet('Status Exec ori');
+        LowerPermissions.AddPermissionSet('BIFROST API ori');
+        if WithJobQueueRead then
+            LowerPermissions.AddPermissionSet('Status JQ Read ori');
+        LowerPermissions.AddPermissionSet('LOGIN');
+        RequestJson.Add('playbookCode', PlaybookTok);
+        RequestJson.Add('recurringTemplateCode', PlaybookTok);
+        TempArgument.Init();
+        TempArgument.Insert();
+        TempArgument.SetRequestJson(RequestJson);
+        Dispatch.Execute("Message Type ori"::"Orchestrator.Playbook.Schedule", TempArgument);
+        Result := TempArgument.GetResponseJson();
+        LowerPermissions.SetOutsideO365Scope();
+        // [THEN] The schedule exists
+        Playbook.Get(PlaybookTok);
+        Assert.IsTrue(Entry.Get(Playbook."Orchestrator Entry ID"), 'The schedule is saved');
+        Entry.Delete(true);
+        Playbook.Delete(true);
+        RecurringTemplate.Delete(true);
+        Cleanup();
+        LowerPermissions.StopLoggingNAVPermissions();
+    end;
+
     local procedure RunGetUnderRole(Role: Code[20]): JsonObject
     begin
         exit(RunGetUnderRole(Role, true));
@@ -91,8 +166,7 @@ codeunit 96451 "Status Get Perm Tests ori"
         Result: JsonObject;
     begin
         LowerPermissions.StartLoggingNAVPermissions();
-        LowerPermissions.SetExactPermissionSet('Status Seed ori');
-        LowerPermissions.AddPermissionSet('LOGIN');
+        LowerPermissions.SetOutsideO365Scope();
         Seed();
         LowerPermissions.SetExactPermissionSet(Role);
         LowerPermissions.AddPermissionSet('BIFROST Orchestr ori');
@@ -113,8 +187,7 @@ codeunit 96451 "Status Get Perm Tests ori"
         end;
         // The actual response the dispatch left on the argument, also after a refusal.
         Result := TempArgument.GetResponseJson();
-        LowerPermissions.SetExactPermissionSet('Status Seed ori');
-        LowerPermissions.AddPermissionSet('LOGIN');
+        LowerPermissions.SetOutsideO365Scope();
         Cleanup();
         LowerPermissions.StopLoggingNAVPermissions();
         exit(Result);

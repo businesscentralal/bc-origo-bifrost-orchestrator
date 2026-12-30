@@ -26,7 +26,8 @@ codeunit 10035611 "Report Layout Read Handler ori"
         ReportId: Integer;
     begin
         Request := Argument.GetRequestJson();
-        ReportId := GetReport(Request, ReportMeta);
+        if not GetReport(Argument, Request, ReportMeta, ReportId) then
+            exit;
         LayoutList.SetRange("Report ID", ReportId);
         if Request.Get('includeExtensionLayouts', Value) then
             if not Value.AsValue().AsBoolean() then
@@ -79,19 +80,20 @@ codeunit 10035611 "Report Layout Read Handler ori"
         Output: OutStream;
     begin
         Request := Argument.GetRequestJson();
-        ReportId := GetReport(Request, ReportMeta);
+        if not GetReport(Argument, Request, ReportMeta, ReportId) then
+            exit;
         if not Request.Get('name', Value) then begin
             Argument.RespondWithError("Bifrost Error Code ori"::MissingParameter, MissingNameErr, 'name', '', NameExpectedLbl, NameNextStepLbl);
             exit;
         end;
         LayoutName := Value.AsValue().AsText();
         if (LayoutName = '') or (StrLen(LayoutName) > MaxStrLen(LayoutList.Name)) then
-            Error(LayoutNotFoundErr, LayoutName, ReportId);
+            RaiseLayoutNotFound(Argument, LayoutName, ReportId);
         HasAppId := Request.Get('appId', Value);
         if HasAppId then
             if not Evaluate(AppId, Value.AsValue().AsText()) then
-                Error(InvalidAppIdErr);
-        ResolveLayout(LayoutList, ReportId, LayoutName, HasAppId, AppId);
+                Refuse(Argument, "Bifrost Error Code ori"::InvalidParameterFormat, InvalidAppIdErr, 'appId', Value.AsValue().AsText(), AppIdExpectedLbl, AppIdNextStepLbl);
+        ResolveLayout(Argument, LayoutList, ReportId, LayoutName, HasAppId, AppId);
         TempBlob.CreateOutStream(Output);
         LayoutList.Layout.ExportStream(Output);
         TempBlob.CreateInStream(Content);
@@ -106,7 +108,7 @@ codeunit 10035611 "Report Layout Read Handler ori"
     end;
 
     /// <summary>Resolves an exact owner, or prefers the legacy zero GUID before trying a unique name match.</summary>
-    procedure ResolveLayout(var LayoutList: Record "Report Layout List"; ReportId: Integer; LayoutName: Text; HasAppId: Boolean; AppId: Guid)
+    procedure ResolveLayout(var Argument: Record "Message Argument ori"; var LayoutList: Record "Report Layout List"; ReportId: Integer; LayoutName: Text; HasAppId: Boolean; AppId: Guid)
     var
         FirstMatch: Record "Report Layout List";
         EmptyGuid: Guid;
@@ -117,7 +119,7 @@ codeunit 10035611 "Report Layout Read Handler ori"
         if HasAppId then begin
             LayoutList.SetRange("Application ID", AppId);
             if not LayoutList.FindFirst() then
-                Error(LayoutNotFoundErr, LayoutName, ReportId);
+                RaiseLayoutNotFound(Argument, LayoutName, ReportId);
             exit;
         end;
 
@@ -127,23 +129,91 @@ codeunit 10035611 "Report Layout Read Handler ori"
 
         LayoutList.SetRange("Application ID");
         if not LayoutList.FindSet() then
-            Error(LayoutNotFoundErr, LayoutName, ReportId);
+            RaiseLayoutNotFound(Argument, LayoutName, ReportId);
         FirstMatch := LayoutList;
         if LayoutList.Next() <> 0 then
-            Error(AmbiguousLayoutErr, LayoutName, ReportId);
+            Refuse(Argument, "Bifrost Error Code ori"::InvalidParameter, StrSubstNo(AmbiguousLayoutErr, LayoutName, ReportId), 'name', LayoutName, UniqueNameExpectedLbl, AmbiguousNextStepLbl);
         LayoutList := FirstMatch;
     end;
 
-    local procedure GetReport(Request: JsonObject; var ReportMeta: Record "Report Metadata") ReportId: Integer
+    /// <summary>
+    /// Reads the required reportId of the three ReportLayout types (#503). A number sent as text is accepted.
+    /// Missing, null or empty text is MissingParameter; anything that is not a whole number is InvalidParameterFormat.
+    /// </summary>
+    /// <param name="Argument">Takes the coded refusal.</param>
+    /// <param name="Request">The request data.</param>
+    /// <param name="ReportId">The report object ID.</param>
+    /// <returns>False when the call is refused; the answer is then set.</returns>
+    procedure ReadReportId(var Argument: Record "Message Argument ori"; Request: JsonObject; var ReportId: Integer): Boolean
     var
         Value: JsonToken;
+        Text: Text;
+        Missing: Boolean;
     begin
-        if not Request.Get('reportId', Value) then
-            Error(MissingReportIdErr);
-        ReportId := Value.AsValue().AsInteger();
+        Missing := not Request.Get('reportId', Value);
+        if not Missing then
+            if Value.IsValue() then
+                if Value.AsValue().IsNull() then
+                    Missing := true
+                else begin
+                    Text := Value.AsValue().AsText();
+                    Missing := Text = '';
+                end;
+        if Missing then begin
+            Argument.RespondWithError("Bifrost Error Code ori"::MissingParameter, MissingReportIdErr, 'reportId', '', ReportIdExpectedLbl, ReportIdNextStepLbl);
+            exit(false);
+        end;
+        if not Evaluate(ReportId, Text, 9) then begin
+            Value.WriteTo(Text);
+            Argument.RespondWithError("Bifrost Error Code ori"::InvalidParameterFormat, ReportIdNotNumberErr, 'reportId', Text, ReportIdExpectedLbl, ReportIdNextStepLbl);
+            exit(false);
+        end;
+        exit(true);
+    end;
+
+    /// <summary>
+    /// Refuses the request with a code, the parameter at fault and a next step (#579). The error is raised,
+    /// so nothing the call has written is kept.
+    /// </summary>
+    /// <param name="Argument">Collects the coded error.</param>
+    /// <param name="ErrorCode">The code of the refusal.</param>
+    /// <param name="ErrorText">The error text.</param>
+    /// <param name="Parameter">The request parameter at fault.</param>
+    /// <param name="Received">The value that was sent.</param>
+    /// <param name="Expected">What the parameter should hold.</param>
+    /// <param name="NextStep">What the caller does next.</param>
+    procedure Refuse(var Argument: Record "Message Argument ori"; ErrorCode: Enum "Bifrost Error Code ori"; ErrorText: Text; Parameter: Text; Received: Text; Expected: Text; NextStep: Text)
+    begin
+        Argument.AddError(ErrorCode, ErrorText, Parameter, Received, Expected, NextStep);
+        Argument.RaiseCollectedErrors(ErrorCode, ErrorText);
+    end;
+
+    /// <summary>Refuses a reportId that no report has.</summary>
+    /// <param name="Argument">Collects the coded error.</param>
+    /// <param name="ErrorText">The error text.</param>
+    /// <param name="ReportId">The report object ID that was sent.</param>
+    procedure RaiseReportNotFound(var Argument: Record "Message Argument ori"; ErrorText: Text; ReportId: Integer)
+    begin
+        Refuse(Argument, "Bifrost Error Code ori"::RecordNotFound, ErrorText, 'reportId', Format(ReportId, 0, 9), ReportIdExpectedLbl, ReportIdNextStepLbl);
+    end;
+
+    /// <summary>Refuses a layout name (and appId) that the report does not have.</summary>
+    /// <param name="Argument">Collects the coded error.</param>
+    /// <param name="LayoutName">The layout name that was sent.</param>
+    /// <param name="ReportId">The report object ID.</param>
+    procedure RaiseLayoutNotFound(var Argument: Record "Message Argument ori"; LayoutName: Text; ReportId: Integer)
+    begin
+        Refuse(Argument, "Bifrost Error Code ori"::RecordNotFound, StrSubstNo(LayoutNotFoundErr, LayoutName, ReportId), 'name', LayoutName, LayoutExpectedLbl, LayoutNextStepLbl);
+    end;
+
+    local procedure GetReport(var Argument: Record "Message Argument ori"; Request: JsonObject; var ReportMeta: Record "Report Metadata"; var ReportId: Integer): Boolean
+    begin
+        if not ReadReportId(Argument, Request, ReportId) then
+            exit(false);
         ReportMeta.SetLoadFields("DefaultLayoutName", "App ID");
         if not ReportMeta.Get(ReportId) then
-            Error(ReportNotFoundErr, ReportId);
+            RaiseReportNotFound(Argument, StrSubstNo(ReportNotFoundErr, ReportId), ReportId);
+        exit(true);
     end;
 
     local procedure IsDefaultLayout(LayoutList: Record "Report Layout List"; ReportMeta: Record "Report Metadata"): Boolean
@@ -190,11 +260,20 @@ codeunit 10035611 "Report Layout Read Handler ori"
 
     var
         MissingReportIdErr: Label 'Request must include "reportId".', Comment = 'is-IS=Beiðni verður að innihalda "reportId".';
+        ReportIdNotNumberErr: Label '"reportId" must be a whole number.', Comment = 'is-IS="reportId" verður að vera heiltala.';
+        ReportIdExpectedLbl: Label 'A report object ID.', Comment = 'is-IS=Auðkenni skýrsluhlutar.';
+        ReportIdNextStepLbl: Label 'Send the number of the report in data.reportId. Orchestrator.Report.List finds it.', Comment = 'is-IS=Sendu númer skýrslunnar í data.reportId. Orchestrator.Report.List finnur það.';
         NameExpectedLbl: Label 'A report layout name.', Comment = 'is-IS=Heiti skýrsluútlits.';
         NameNextStepLbl: Label 'Send name from Orchestrator.ReportLayout.List.', Comment = 'is-IS=Sendu name úr Orchestrator.ReportLayout.List.';
         MissingNameErr: Label 'Request must include "name".', Comment = 'is-IS=Beiðni verður að innihalda "name".';
         ReportNotFoundErr: Label 'Report %1 not found.', Comment = 'is-IS=Skýrsla %1 fannst ekki.';
         LayoutNotFoundErr: Label 'Layout %1 not found on report %2.', Comment = 'is-IS=Útlit %1 fannst ekki fyrir skýrslu %2.';
         AmbiguousLayoutErr: Label 'Multiple owners match layout %1 on report %2. Pass appId from Orchestrator.ReportLayout.List.', Comment = '%1 = layout name, %2 = report ID, is-IS=Fleiri en einn eigandi samsvarar útliti %1 fyrir skýrslu %2. Sendu appId úr Orchestrator.ReportLayout.List.';
+        LayoutExpectedLbl: Label 'A layout of this report.', Comment = 'is-IS=Útlit þessarar skýrslu.';
+        LayoutNextStepLbl: Label 'Send name and appId from Orchestrator.ReportLayout.List.', Comment = 'is-IS=Sendu name og appId úr Orchestrator.ReportLayout.List.';
+        UniqueNameExpectedLbl: Label 'A layout name that one owner has, or a name and appId.', Comment = 'is-IS=Útlitsheiti sem einn eigandi á, eða heiti og appId.';
+        AmbiguousNextStepLbl: Label 'Send appId from Orchestrator.ReportLayout.List.', Comment = 'is-IS=Sendu appId úr Orchestrator.ReportLayout.List.';
+        AppIdExpectedLbl: Label 'The app ID of the layout as a GUID.', Comment = 'is-IS=GUID forrits útlitsins.';
+        AppIdNextStepLbl: Label 'Send the appId from Orchestrator.ReportLayout.List, or leave appId out.', Comment = 'is-IS=Sendu appId úr Orchestrator.ReportLayout.List, eða slepptu appId.';
         InvalidAppIdErr: Label 'appId must be a valid GUID.', Comment = 'is-IS=appId verður að vera gilt GUID.';
 }

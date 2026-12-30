@@ -517,6 +517,53 @@ codeunit 96416 "Report Msg Tests"
         Assert.ExpectedError(SessionText('"search" must be text.', '"search" verður að vera texti.'));
     end;
 
+    /// <summary>#507: a processingOnly that is no true or false is refused with a code and a translated text.</summary>
+    [Test]
+    procedure Scenario_507_ListProcessingOnlyNotBooleanIsRefused()
+    var
+        TempArgument: Record "Message Argument ori" temporary;
+        DispatchHelper: Codeunit "Orch Dispatch Helper ori";
+        Response: JsonObject;
+        Body: Text;
+        Bodies: List of [Text];
+    begin
+        Bodies.Add('{"processingOnly":"x"}');
+        Bodies.Add('{"processingOnly":{}}');
+        Bodies.Add('{"processingOnly":[true]}');
+        Bodies.Add('{"processingOnly":1}');
+        Bodies.Add('{"processingOnly":"true"}');
+        foreach Body in Bodies do begin
+            TempArgument.DeleteAll();
+            CreateArgument(TempArgument, Body);
+            Commit();
+            DispatchHelper.ExecuteInSessionLanguage("Message Type ori"::"Orchestrator.Report.List", TempArgument);
+            Response := TempArgument.GetResponseJson();
+            Assert.AreEqual('InvalidParameterFormat', Response.GetText('code'), Body);
+            Assert.AreEqual('processingOnly', Response.GetText('parameter'), Body);
+            Assert.AreEqual(SessionText('true or false', 'true eða false'), Response.GetText('expected'), Body);
+            Assert.AreEqual(SessionText('"processingOnly" must be true or false.', '"processingOnly" verður að vera true eða false.'), Response.GetText('error'), Body);
+            Assert.AreNotEqual('', Response.GetText('nextStep'), Body);
+        end;
+    end;
+
+    /// <summary>#507: null as processingOnly counts as left out.</summary>
+    [Test]
+    procedure Scenario_507_ListProcessingOnlyNullIsNoFilter()
+    var
+        TempArgument: Record "Message Argument ori" temporary;
+        Handler: Codeunit "Report Msg Handler ori";
+        Reports: JsonArray;
+        All: Integer;
+    begin
+        CreateArgument(TempArgument, '{}');
+        Handler.ExecuteList(TempArgument);
+        All := ReadReports(TempArgument, Reports);
+        TempArgument.DeleteAll();
+        CreateArgument(TempArgument, '{"processingOnly":null}');
+        Handler.ExecuteList(TempArgument);
+        Assert.AreEqual(All, ReadReports(TempArgument, Reports), 'null is no filter');
+    end;
+
     local procedure ReadReports(var TempArgument: Record "Message Argument ori" temporary; var Reports: JsonArray): Integer
     var
         ResponseJson: JsonObject;

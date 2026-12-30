@@ -108,6 +108,12 @@ page 10035553 "Playbook Steps Subpage ori"
                     Editable = not IsStopStep;
                     ToolTip = 'Action: a false success condition is a failure. Check: it is simply the answer, and does not fail the run.', Comment = 'is-IS=Aðgerð: ósatt árangursskilyrði telst villa. Athugun: það er einfaldlega svarið og fellir ekki keyrsluna.';
                 }
+                field("Result Log Paths"; Rec."Result Log Paths")
+                {
+                    ApplicationArea = All;
+                    Editable = not IsStopStep;
+                    ToolTip = 'Specifies the response values stored for later steps, as source>target pairs separated by commas. For example, result.no>customerNo on step 10 is read by a later step as @10.customerNo.', Comment = 'is-IS=Tilgreinir gildi úr svarinu sem eru geymd fyrir síðari skref, sem pör á forminu source>target aðskilin með kommum. Til dæmis les síðara skref gildið úr result.no>customerNo á skrefi 10 sem @10.customerNo.';
+                }
                 field("Summary Paths"; Rec."Summary Paths")
                 {
                     ApplicationArea = All;
@@ -142,6 +148,11 @@ page 10035553 "Playbook Steps Subpage ori"
                     ApplicationArea = All;
                     Editable = not IsStopStep;
                     ToolTip = 'Specifies whether to abort the playbook when a foreach item fails.', Comment = 'is-IS=Tilgreinir hvort stöðva eigi keðjuna þegar hlutur í ítrun bregst.';
+                }
+                field("Stop At First Success"; Rec."Stop At First Success")
+                {
+                    ApplicationArea = All;
+                    Editable = not IsStopStep;
                 }
                 field("Commit After Step"; Rec."Commit After Step")
                 {

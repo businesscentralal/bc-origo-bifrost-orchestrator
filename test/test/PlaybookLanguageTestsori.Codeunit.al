@@ -1,8 +1,9 @@
-namespace Origo.Bifrost.Orchestrator.Test;
+﻿namespace Origo.Bifrost.Orchestrator.Test;
 
 using Origo.Bifrost;
 using Origo.Bifrost.Orchestrator;
 using System.DataAdministration;
+using System.Security.AccessControl;
 using System.Threading;
 using System.Utilities;
 
@@ -300,6 +301,16 @@ codeunit 96407 "Playbook Language Tests ori"
     var
         Lib: Codeunit "Playbook Test Library ori";
         CodeTok: Label 'XCONFIRM-469', Locked = true;
+        ChildTok: Label 'XCONFIRM-548C', Locked = true;
+        PlaybookSourceTok: Label 'Bifrost Orchestrator Playbook', Locked = true;
+        SessionRunLbl: Label 'Copying data cannot run in a background job while setup mode is on. The confirmed run will continue in this session.', Locked = true;
+        SessionRunIsTok: Label 'Ekki er hægt að afrita gögn í bakgrunnsverki meðan kveikt er á uppsetningarham. Staðfesta keyrslan heldur áfram í þessari setu.', Locked = true;
+        SessionOnlyLbl: Label 'Copying data cannot run in a background job while setup mode is on. The run is still waiting.', Locked = true;
+        SessionOnlyIsTok: Label 'Ekki er hægt að afrita gögn í bakgrunnsverki meðan kveikt er á uppsetningarham. Keyrslan bíður enn.', Locked = true;
+        SessionNextLbl: Label 'Call Orchestrator.Playbook.Resume again with background false.', Locked = true;
+        SessionNextIsTok: Label 'Kallaðu aftur á Orchestrator.Playbook.Resume með background false.', Locked = true;
+        Messages548: List of [Text];
+        DrillDownRows: Integer;
 
     [Test]
     procedure Confirm469_AC01_WaitsWithoutContinuing()
@@ -809,6 +820,87 @@ codeunit 96407 "Playbook Language Tests ori"
     end;
 
     [Test]
+    procedure AC546_ExpiryTextInEnglish()
+    begin
+        VerifyExpiryText(1033, 'The confirmation expired at 2026-04-03 08:32 UTC. No later step was run.');
+    end;
+
+    [Test]
+    procedure AC546_ExpiryTextInIcelandic()
+    begin
+        VerifyExpiryText(1039, 'Staðfestingin rann út 2026-04-03 08:32 UTC. Ekkert síðara skref var keyrt.');
+    end;
+
+    [Test]
+    procedure AC546_WatchdogStoresSameExpiryText()
+    var
+        Instance: Record "Playbook Instance ori";
+        WaitMgt: Codeunit "Playbook Wait Mgt ori";
+        Id: Guid;
+        PreviousLanguageId: Integer;
+    begin
+        Build('', '', true, Id);
+        SetPastDeadline(Id);
+        PreviousLanguageId := GlobalLanguage();
+        GlobalLanguage(1033);
+        WaitMgt.CheckWaitingRuns();
+        GlobalLanguage(PreviousLanguageId);
+        Instance.Get(Id);
+        Assert.AreEqual('The confirmation expired at 2026-04-03 08:32 UTC. No later step was run.', Instance."Error Text", 'The watchdog stores the same sentence.');
+        Lib.Cleanup(CodeTok);
+    end;
+
+    local procedure VerifyExpiryText(LanguageId: Integer; ExpectedText: Text)
+    var
+        Instance: Record "Playbook Instance ori";
+        StepLog: Record "Playbook Step Log ori";
+        Id: Guid;
+        Request: JsonObject;
+        Response: JsonObject;
+    begin
+        Build('', '', true, Id);
+        SetPastDeadline(Id);
+        Request.Add('instanceId', Format(Id, 0, 4));
+        Response := CallInLanguage("Message Type ori"::"Orchestrator.Playbook.GetRun", Request, LanguageId);
+        Assert.AreEqual(ExpectedText, Response.GetText('error'), 'GetRun before the run is closed.');
+
+        Request.Add('decision', 'confirm');
+        Response := CallInLanguage("Message Type ori"::"Orchestrator.Playbook.Resume", Request, LanguageId);
+        Assert.AreEqual('Error', Response.GetText('status'), 'An expired confirmation is refused.');
+        Assert.AreEqual(ExpectedText, Response.GetText('error'), 'Resume answer.');
+
+        Instance.Get(Id);
+        Assert.AreEqual(Instance.Status::Cancelled, Instance.Status, 'Expired confirmation is Cancelled.');
+        Assert.AreEqual(ExpectedText, Instance."Error Text", 'Stored error.');
+        StepLog.SetRange("Instance ID", Id);
+        StepLog.SetRange("Step No.", 20);
+        Assert.IsTrue(StepLog.IsEmpty(), 'No later step is run.');
+        Lib.Cleanup(CodeTok);
+    end;
+
+    local procedure SetPastDeadline(Id: Guid)
+    var
+        Wait: Record "Playbook Wait ori";
+    begin
+        Wait.Get(Id);
+        // A day below 13, and seconds that would round up if they were not cut off.
+        Evaluate(Wait."Confirmation Expires At", '2026-04-03T08:32:59Z', 9);
+        Wait.Modify();
+        Commit();
+    end;
+
+    local procedure CallInLanguage(MessageType: Enum "Message Type ori"; Request: JsonObject; LanguageId: Integer): JsonObject
+    var
+        TempArgument: Record "Message Argument ori" temporary;
+    begin
+        TempArgument.Init();
+        TempArgument.Insert();
+        TempArgument.SetRequestJson(Request);
+        Dispatch.ExecuteInLanguage(MessageType, TempArgument, LanguageId);
+        exit(TempArgument.GetResponseJson());
+    end;
+
+    [Test]
     procedure Confirm469_AC10_GenericRestrictionEvenSuper()
     var
         TempArgument: Record "Message Argument ori" temporary;
@@ -1149,6 +1241,17 @@ codeunit 96407 "Playbook Language Tests ori"
 
     [Test]
     procedure Confirm469_AC07_TenThousandRowsFromForEach()
+    begin
+        ConfirmTenThousandRows('{"files":"@collect:20"}', 'files');
+    end;
+
+    [Test]
+    procedure Confirm549_AC07_DirectCollectSourcePath()
+    begin
+        ConfirmTenThousandRows('', '@collect:20');
+    end;
+
+    local procedure ConfirmTenThousandRows(FilesTemplate: Text; FilesSourcePath: Text[250])
     var
         Step: Record "Playbook Step ori";
         Mapping: Record "Playbook Transform ori";
@@ -1200,7 +1303,7 @@ codeunit 96407 "Playbook Language Tests ori"
         Step."Step Kind" := Step."Step Kind"::WaitForConfirmation;
         Step."Confirmation Files" := '20.stagingId';
         Step.Modify();
-        Lib.AddStep(CodeTok, 40, "Playbook Step Type ori"::Action, "Message Type ori"::"Test.Orchestrator.ConditionResponse", '{"files":"@collect:20"}', 0, '', 0);
+        Lib.AddStep(CodeTok, 40, "Playbook Step Type ori"::Action, "Message Type ori"::"Test.Orchestrator.ConditionResponse", FilesTemplate, 0, '', 0);
         Step.Get(CodeTok, 40);
         Step."Step Kind" := Step."Step Kind"::Transform;
         Step."Message Type" := Enum::"Message Type ori".FromInteger(0);
@@ -1209,7 +1312,7 @@ codeunit 96407 "Playbook Language Tests ori"
         Mapping."Playbook Code" := CodeTok;
         Mapping."Step No." := 40;
         Mapping."Line No." := 10;
-        Mapping."Source Path" := 'files';
+        Mapping."Source Path" := FilesSourcePath;
         Mapping."Target Path" := 'files';
         Mapping.Insert();
         Lib.AddStep(CodeTok, 50, "Playbook Step Type ori"::Action, "Message Type ori"::"Data.Content.Convert", '{"stagingId":"@_current.stagingId","output":"text"}', 40, 'files', 0);
@@ -1407,22 +1510,22 @@ codeunit 96407 "Playbook Language Tests ori"
         Lib.Cleanup(CodeTok);
     end;
     [Test]
-    procedure Confirm469_AC04_PrivateOwnerMustAlsoMatch()
+    procedure Confirm511_AC07_StarterIsRecognisedByInitiatedByAlone()
     var
         Wait: Record "Playbook Wait ori";
         Id: Guid;
         Request: JsonObject;
-        Response: JsonObject;
     begin
+        // [GIVEN] Another user confirmed an earlier step, so the saved wait carries that user.
         Build('', '', false, Id);
         Wait.Get(Id);
         Wait."User Security ID" := CreateGuid();
         Wait.Modify();
         Commit();
-        AssertDecision(Id, 'confirm', false);
+        // [THEN] The starter still reads and confirms the run.
         Request.Add('instanceId', Format(Id, 0, 4));
-        Response := CallGet(Request);
-        Assert.AreEqual('Error', Response.GetText('status'), 'Mutable log ownership cannot disclose private saved state.');
+        Assert.AreEqual('Success', CallGet(Request).GetText('status'), 'The starter reads the run.');
+        AssertDecision(Id, 'confirm', true);
         Lib.Cleanup(CodeTok);
     end;
 
@@ -1482,6 +1585,211 @@ codeunit 96407 "Playbook Language Tests ori"
         Assert.AreEqual('X469 test answer', Card."Answer Reason".Value(), 'Answer audit remains visible after the wait ends.');
         Card.Close();
         Lib.Cleanup(CodeTok);
+    end;
+
+    /// <summary>Issue 535 AC1, AC2: a waiting run shows its confirmation and no answer; the second wait also keeps the first answer.</summary>
+    [Test]
+    procedure AC535_WaitingRunShowsConfirmationAndOnlyGivenAnswers()
+    var
+        Id: Guid;
+    begin
+        Build('', '', true, Id);
+        AssertCardSections(Id, true, false, 'first wait');
+        AssertDecision(Id, 'confirm', true);
+        AssertCardSections(Id, true, true, 'second wait after one answer');
+        AssertDecision(Id, 'confirm', true);
+        AssertCardSections(Id, false, true, 'completed after two answers');
+        Lib.Cleanup(CodeTok);
+    end;
+
+    /// <summary>Issue 535 AC2: a rejected run shows its answer.</summary>
+    [Test]
+    procedure AC535_RejectedRunShowsAnswer()
+    var
+        Id: Guid;
+    begin
+        Build('', '', false, Id);
+        AssertDecision(Id, 'reject', true);
+        AssertCardSections(Id, false, true, 'rejected');
+        Lib.Cleanup(CodeTok);
+    end;
+
+    /// <summary>Issue 535 AC2: an expired confirmation was never answered, so no answer is shown.</summary>
+    [Test]
+    procedure AC535_ExpiredRunShowsNoAnswer()
+    var
+        Wait: Record "Playbook Wait ori";
+        Instance: Record "Playbook Instance ori";
+        Id: Guid;
+    begin
+        Build('', '', false, Id);
+        Wait.Get(Id);
+        Wait."Confirmation Expires At" := CurrentDateTime() - 1;
+        Wait.Modify();
+        Commit();
+        AssertDecision(Id, 'confirm', false);
+        Instance.Get(Id);
+        Assert.AreEqual(Instance.Status::Cancelled, Instance.Status, 'The expired run is cancelled.');
+        AssertCardSections(Id, false, false, 'expired');
+        Lib.Cleanup(CodeTok);
+    end;
+
+    /// <summary>Issue 535 AC2, AC3: a completed run without a confirmation step shows neither section.</summary>
+    [Test]
+    procedure AC535_CompletedRunWithoutConfirmationShowsNeither()
+    var
+        Playbook: Record "Playbook ori";
+        Instance: Record "Playbook Instance ori";
+    begin
+        CreatePlaybook(Playbook, false);
+        RunAndRead(Playbook, GlobalLanguage());
+        Instance.SetRange("Playbook Code", Playbook.Code);
+        Instance.FindFirst();
+        AssertCardSections(Instance.ID, false, false, 'completed without a confirmation');
+        Library.Cleanup(Playbook.Code);
+    end;
+
+    /// <summary>Issue 535: the sections follow the same rules for a starter with restricted rights.</summary>
+    [Test]
+    [TestPermissions(TestPermissions::Restrictive)]
+    procedure AC535_RestrictedStarterSeesConfirmation()
+    var
+        Lower: Codeunit "Library - Lower Permissions";
+        Id: Guid;
+    begin
+        Lower.SetOutsideO365Scope();
+        Build('', '', false, Id);
+        Lower.SetExactPermissionSet('BIFROST Full ori');
+        Lower.AddPermissionSet('BIFROST API ori');
+        Lower.AddPermissionSet('BIFROST Orchestr ori');
+        Lower.AddPermissionSet('BIFROST PlaybAdm ori');
+        AssertCardSections(Id, true, false, 'restricted starter, waiting');
+        AssertDecision(Id, 'reject', true);
+        AssertCardSections(Id, false, true, 'restricted starter, rejected');
+        Lower.SetOutsideO365Scope();
+        Lib.Cleanup(CodeTok);
+    end;
+
+    local procedure AssertCardSections(Id: Guid; ConfirmationShown: Boolean; AnswerShown: Boolean; Situation: Text)
+    var
+        Card: TestPage "Playbook Instance Card ori";
+    begin
+        Card.OpenView();
+        Card.GoToKey(Id);
+        Assert.AreEqual(ConfirmationShown, Card.ConfirmationTitle.Visible(), 'Confirmation title: ' + Situation);
+        Assert.AreEqual(ConfirmationShown, Card.ConfirmationText.Visible(), 'Confirmation text: ' + Situation);
+        Assert.AreEqual(ConfirmationShown, Card.ConfirmationExpiry.Visible(), 'Confirmation expiry: ' + Situation);
+        Assert.AreEqual(ConfirmationShown, Card.ConfirmRun.Enabled(), 'Confirm action: ' + Situation);
+        if ConfirmationShown then begin
+            Assert.AreEqual('Confirm prepared data', Card.ConfirmationTitle.Value(), 'Title of the open confirmation: ' + Situation);
+            Assert.AreEqual('Review files before continuing', Card.ConfirmationText.Value(), 'Text of the open confirmation: ' + Situation);
+            Assert.AreNotEqual('', Card.ConfirmationExpiry.Value(), 'Expiry of the open confirmation: ' + Situation);
+        end;
+        Assert.AreEqual(AnswerShown, Card."Answered By".Visible(), 'Answered by: ' + Situation);
+        Assert.AreEqual(AnswerShown, Card."Answered At".Visible(), 'Answered at: ' + Situation);
+        Assert.AreEqual(AnswerShown, Card."Answer Reason".Visible(), 'Answer reason: ' + Situation);
+        Assert.AreEqual(AnswerShown, Card."Answer Source".Visible(), 'Answer source: ' + Situation);
+        if AnswerShown then
+            Assert.AreEqual('X469 test answer', Card."Answer Reason".Value(), 'The given answer stays visible: ' + Situation);
+        Card.Close();
+    end;
+
+    /// <summary>Issue 545 AC1, AC2: Answered By is empty while the first confirmation waits and is the answerer's user name afterwards.</summary>
+    [Test]
+    procedure AC545_AnsweredByShowsUserNameOnlyAfterConfirm()
+    var
+        Id: Guid;
+    begin
+        Build('', '', true, Id);
+        AssertAnsweredBy(Id, '', 'first wait');
+        AssertDecision(Id, 'confirm', true);
+        AssertAnsweredBy(Id, CurrentUserName(), 'second wait keeps the first answer');
+        Lib.Cleanup(CodeTok);
+    end;
+
+    /// <summary>Issue 545 AC2: a rejected run shows the user name of the user who rejected it.</summary>
+    [Test]
+    procedure AC545_AnsweredByShowsUserNameAfterReject()
+    var
+        Id: Guid;
+    begin
+        Build('', '', false, Id);
+        AssertDecision(Id, 'reject', true);
+        AssertAnsweredBy(Id, CurrentUserName(), 'rejected');
+        Lib.Cleanup(CodeTok);
+    end;
+
+    /// <summary>Issue 545 AC3: an expired run was never answered, so no name is shown.</summary>
+    [Test]
+    procedure AC545_ExpiredRunHasNoAnsweredBy()
+    var
+        Wait: Record "Playbook Wait ori";
+        Id: Guid;
+    begin
+        Build('', '', false, Id);
+        Wait.Get(Id);
+        Wait."Confirmation Expires At" := CurrentDateTime() - 1;
+        Wait.Modify();
+        Commit();
+        AssertDecision(Id, 'confirm', false);
+        AssertAnsweredBy(Id, '', 'expired');
+        Lib.Cleanup(CodeTok);
+    end;
+
+    /// <summary>Issue 545: a deleted or unknown answerer is shown as empty, never as a security ID.</summary>
+    [Test]
+    procedure AC545_UnknownAnswererIsEmpty()
+    var
+        Instance: Record "Playbook Instance ori";
+        Id: Guid;
+    begin
+        Build('', '', false, Id);
+        AssertDecision(Id, 'reject', true);
+        Instance.Get(Id);
+        Instance."Answered By" := CreateGuid();
+        Instance.Modify();
+        AssertAnsweredBy(Id, '', 'unknown user');
+        Lib.Cleanup(CodeTok);
+    end;
+
+    /// <summary>Issue 545 AC4: a user with only playbook view rights opens an answered run.</summary>
+    [Test]
+    [TestPermissions(TestPermissions::Restrictive)]
+    procedure AC545_ViewerOpensAnsweredRun()
+    var
+        Lower: Codeunit "Library - Lower Permissions";
+        ExpectedName: Text;
+        Id: Guid;
+    begin
+        Lower.SetOutsideO365Scope();
+        Build('', '', false, Id);
+        AssertDecision(Id, 'reject', true);
+        ExpectedName := CurrentUserName();
+        Lower.SetExactPermissionSet('BIFROST Full ori');
+        Lower.AddPermissionSet('BIFROST API ori');
+        Lower.AddPermissionSet('BIFROST PlaybVw ori');
+        AssertAnsweredBy(Id, ExpectedName, 'viewer');
+        Lower.SetOutsideO365Scope();
+        Lib.Cleanup(CodeTok);
+    end;
+
+    local procedure CurrentUserName(): Text
+    var
+        User: Record User;
+    begin
+        User.Get(UserSecurityId());
+        Assert.AreNotEqual('', User."User Name", 'The test user has a user name.');
+        exit(User."User Name");
+    end;
+
+    local procedure AssertAnsweredBy(Id: Guid; ExpectedName: Text; Situation: Text)
+    var
+        Card: TestPage "Playbook Instance Card ori";
+    begin
+        Card.OpenView();
+        Card.GoToKey(Id);
+        Assert.AreEqual(ExpectedName, Card."Answered By".Value(), 'Answered By: ' + Situation);
+        Card.Close();
     end;
 
     /// <summary>AC9: the card actions book the starter's continuation and reject the next wait.</summary>
@@ -2192,5 +2500,820 @@ codeunit 96407 "Playbook Language Tests ori"
         Assert.IsTrue(HasFinding(Findings, 'ConfirmationInSubPlaybook'), 'Verify reports a child that needs confirmation.');
         Lib.Cleanup('X469-PARENT');
         Lib.Cleanup(CodeTok);
+    end;
+
+    [Test]
+    [HandlerFunctions('OtherStarterYes')]
+    procedure Confirm511_AC01_OtherUserConfirmsFromListThenStarterFromCard()
+    var
+        Instance: Record "Playbook Instance ori";
+        Wait: Record "Playbook Wait ori";
+        Log: Record "Playbook Step Log ori";
+        Runs: TestPage "Playbook Instances ori";
+        Card: TestPage "Playbook Instance Card ori";
+        Starter: Guid;
+        Id: Guid;
+    begin
+        // [GIVEN] Another user's run with two confirmation steps.
+        Build('', '', true, Id);
+        Starter := MakeForeign(Id);
+        // [WHEN] A user with the right confirms from the list and accepts the question.
+        Runs.OpenView();
+        Runs.GoToKey(Id);
+        Runs.ConfirmRun.Invoke();
+        Runs.Close();
+        // [THEN] The saved wait and its job belong to the confirmer, the starter stays, and the log names both.
+        Wait.Get(Id);
+        Assert.AreEqual(UserSecurityId(), Wait."User Security ID", 'The rest of the run belongs to the confirmer.');
+        Instance.Get(Id);
+        Assert.AreEqual(Starter, Instance."Initiated By", 'Initiated By never changes.');
+        Assert.AreEqual(UserSecurityId(), Instance."Answered By", 'The confirmer is recorded.');
+        Assert.AreNotEqual(0DT, Instance."Answered At", 'The time is recorded.');
+        Log.Get(Id, 10, 0);
+        Assert.IsTrue(Log."Confirmation Note".Contains(UserId()), 'The step log names the confirmer.');
+        // [WHEN] The job continues the run to the second confirmation step.
+        RunWaitJob(Id);
+        Wait.Get(Id);
+        Assert.AreEqual(20, Wait."Step No.", 'The job of the confirmer continued the run once.');
+        // [THEN] The starter answers the second one, without a question.
+        Instance.Get(Id);
+        Instance."Initiated By" := UserSecurityId();
+        Instance.Modify();
+        Commit();
+        Card.OpenView();
+        Card.GoToKey(Id);
+        Card.ConfirmRun.Invoke();
+        Card.Close();
+        RunWaitJob(Id);
+        Instance.Get(Id);
+        Assert.AreEqual(Instance.Status::Completed, Instance.Status, 'Both confirmations completed the run.');
+        Log.Get(Id, 20, 0);
+        Lib.Cleanup(CodeTok);
+    end;
+
+    [Test]
+    [HandlerFunctions('OtherStarterNo')]
+    procedure Confirm511_AC01_DeclinedQuestionRunsNothing()
+    var
+        Wait: Record "Playbook Wait ori";
+        Card: TestPage "Playbook Instance Card ori";
+        Id: Guid;
+    begin
+        Build('', '', false, Id);
+        MakeForeign(Id);
+        Card.OpenView();
+        Card.GoToKey(Id);
+        Card.ConfirmRun.Invoke();
+        Card.Close();
+        Wait.Get(Id);
+        Assert.AreEqual(Wait.Phase::Confirmation, Wait.Phase, 'No answer was recorded.');
+        Lib.Cleanup(CodeTok);
+    end;
+
+    [Test]
+    [TestPermissions(TestPermissions::Restrictive)]
+    procedure Confirm511_AC02_AC03_OnlyTheConfirmRightConfirmsAndSeesTheWorkspace()
+    var
+        Instance: Record "Playbook Instance ori";
+        Confirmation: Codeunit "Playbook Confirmation ori";
+        Lower: Codeunit "Library - Lower Permissions";
+        Title: Text;
+        Body: Text;
+        Workspace: Text;
+        Refusal: Text;
+        Expiry: DateTime;
+        PreparedAt: DateTime;
+        Id: Guid;
+    begin
+        Lower.SetOutsideO365Scope();
+        Build('{"apiKey":"X511-secret-value","note":"X511-visible"}', '', false, Id);
+        MakeForeign(Id);
+        Lower.SetExactPermissionSet('BIFROST Full ori');
+        Lower.AddPermissionSet('BIFROST API ori');
+        Lower.AddPermissionSet('BIFROST PlaybRej ori');
+        // [THEN] The reject right alone neither confirms nor shows the workspace.
+        Assert.IsFalse(Confirmation.Answer(Id, 'confirm', '', false, true, Refusal), 'The reject right does not confirm.');
+        Assert.IsTrue(Refusal.Contains('Bifrost Confirm Prepared Runs') or Refusal.Contains('Bifröst staðfesta tilbúnar keyrslur'), Refusal);
+        Confirmation.GetPageDetails(Id, Title, Body, Expiry, Workspace, PreparedAt);
+        Assert.AreEqual('', Workspace, 'No workspace without the confirm right.');
+        // [THEN] The confirm right shows the same text and the masked workspace.
+        Lower.AddPermissionSet('BIFROST PlaybCnf ori');
+        Confirmation.GetPageDetails(Id, Title, Body, Expiry, Workspace, PreparedAt);
+        Assert.AreEqual('Confirm prepared data', Title, 'Title is shown.');
+        Assert.IsTrue(Workspace.Contains('X511-visible'), 'The workspace is shown.');
+        Assert.IsFalse(Workspace.Contains('X511-secret-value'), 'Masked values stay masked.');
+        // [THEN] The message type still answers the starter only.
+        AssertDecision(Id, 'confirm', false);
+        Assert.IsTrue(Confirmation.Answer(Id, 'confirm', '', false, true, Refusal), Refusal);
+        Lower.SetOutsideO365Scope();
+        Instance.Get(Id);
+        Assert.AreEqual(Instance.Status::Completed, Instance.Status, 'The run continued with the confirmer''s rights.');
+        Lib.Cleanup(CodeTok);
+    end;
+
+    [Test]
+    [TestPermissions(TestPermissions::Restrictive)]
+    procedure Confirm511_AC04_StepWithoutTheConfirmersRightFailsAndIsLogged()
+    var
+        PaymentTerms: Record Microsoft.Foundation.PaymentTerms."Payment Terms";
+        Instance: Record "Playbook Instance ori";
+        Log: Record "Playbook Step Log ori";
+        Confirmation: Codeunit "Playbook Confirmation ori";
+        Lower: Codeunit "Library - Lower Permissions";
+        Refusal: Text;
+        Id: Guid;
+    begin
+        Lower.SetOutsideO365Scope();
+        BuildThenStep('{"tableName":"Payment Terms","data":[{"primaryKey":{"Code":"X511"},"fields":{"Description":"X511"}}]}', "Message Type ori"::"Data.Records.Set", 0, Id);
+        MakeForeign(Id);
+        Lower.SetExactPermissionSet('BIFROST Full ori');
+        Lower.AddPermissionSet('BIFROST API ori');
+        Lower.AddPermissionSet('BIFROST PlaybCnf ori');
+        Assert.IsTrue(Confirmation.Answer(Id, 'confirm', '', false, true, Refusal), Refusal);
+        Lower.SetOutsideO365Scope();
+        Instance.Get(Id);
+        Assert.AreEqual(Instance.Status::Failed, Instance.Status, 'The step needs a right the confirmer lacks.');
+        Log.Get(Id, 20, 0);
+        Assert.AreEqual(Log.Status::Failed, Log.Status, 'The log shows the failed step.');
+        Assert.AreNotEqual('', Log."Error Text", 'The log says why.');
+        Assert.IsFalse(PaymentTerms.Get('X511'), 'Nothing was written without the right.');
+        Lib.Cleanup(CodeTok);
+    end;
+
+    [Test]
+    [TestPermissions(TestPermissions::Restrictive)]
+    procedure Confirm511_AC01_ConfirmRightContinuesARunThatRepeatsSteps()
+    var
+        Log: Record "Playbook Step Log ori";
+        Wait: Record "Playbook Wait ori";
+        Confirmation: Codeunit "Playbook Confirmation ori";
+        Lower: Codeunit "Library - Lower Permissions";
+        FirstConfirmLogId: Guid;
+        FirstStepLogId: Guid;
+        Id: Guid;
+        Refusal: Text;
+    begin
+        // [GIVEN] Another user's run where step 20 returns to the confirmation in step 10, and a user with only the confirm right.
+        Lower.SetOutsideO365Scope();
+        BuildThenStep('', "Message Type ori"::"Test.Orchestrator.ConditionResponse", 10, Id);
+        MakeForeign(Id);
+        Lower.SetExactPermissionSet('BIFROST Full ori');
+        Lower.AddPermissionSet('BIFROST API ori');
+        Lower.AddPermissionSet('BIFROST PlaybCnf ori');
+        // [WHEN] The user confirms, and the run comes back to the same confirmation.
+        Assert.IsTrue(Confirmation.Answer(Id, 'confirm', '', false, true, Refusal), Refusal);
+        Wait.Get(Id);
+        Assert.AreEqual(Wait.Phase::Confirmation, Wait.Phase, 'The run waits again.');
+        Log.Get(Id, 10, 0);
+        FirstConfirmLogId := Log.SystemId;
+        Log.Get(Id, 20, 0);
+        FirstStepLogId := Log.SystemId;
+        // [THEN] The second round is confirmed too, and its log rows replace those of the first.
+        Assert.IsTrue(Confirmation.Answer(Id, 'confirm', '', false, true, Refusal), Refusal);
+        Wait.Get(Id);
+        Assert.AreEqual(Wait.Phase::Confirmation, Wait.Phase, 'The run waits for the third time.');
+        Log.Get(Id, 10, 0);
+        Assert.AreNotEqual(FirstConfirmLogId, Log.SystemId, 'The log row of the confirmation was replaced.');
+        Log.Get(Id, 20, 0);
+        Assert.AreNotEqual(FirstStepLogId, Log.SystemId, 'The log row of the repeated step was replaced.');
+        Lower.SetOutsideO365Scope();
+        Lib.Cleanup(CodeTok);
+    end;
+
+    [Test]
+    procedure Confirm511_AC06_SecondAnswerSaysAlreadyAnswered1033And1039()
+    var
+        Confirmation: Codeunit "Playbook Confirmation ori";
+        PreviousLanguage: Integer;
+        Refusal: Text;
+        Id: Guid;
+    begin
+        PreviousLanguage := GlobalLanguage();
+        // [GIVEN] The starter's run was confirmed once and has ended.
+        Build('', '', false, Id);
+        AssertDecision(Id, 'confirm', true);
+        GlobalLanguage(1033);
+        Assert.IsFalse(Confirmation.Answer(Id, 'reject', '', false, false, Refusal), 'The first answer wins.');
+        Assert.IsTrue(Refusal.Contains('already been answered'), Refusal);
+        GlobalLanguage(1039);
+        Assert.IsFalse(Confirmation.Answer(Id, 'confirm', '', false, true, Refusal), 'The first answer wins.');
+        Assert.IsTrue(Refusal.Contains('þegar verið svarað'), Refusal);
+        GlobalLanguage(PreviousLanguage);
+        Lib.Cleanup(CodeTok);
+    end;
+
+    [Test]
+    [HandlerFunctions('OtherStarterYes')]
+    procedure Confirm511_AC06_PageOfAnEarlierStepDoesNotAnswerTheNextOne()
+    var
+        Wait: Record "Playbook Wait ori";
+        Confirmation: Codeunit "Playbook Confirmation ori";
+        Title: Text;
+        Body: Text;
+        Workspace: Text;
+        Expiry: DateTime;
+        PreparedAt: DateTime;
+        Refusal: Text;
+        Id: Guid;
+    begin
+        // [GIVEN] A page showed step 10; the starter then answered it and step 20 now waits.
+        Build('', '', true, Id);
+        Confirmation.GetPageDetails(Id, Title, Body, Expiry, Workspace, PreparedAt);
+        Sleep(20);
+        Assert.IsTrue(Confirmation.Answer(Id, 'confirm', '', false, false, Refusal), Refusal);
+        MakeForeign(Id);
+        // [THEN] The stale page does not confirm the step nobody has seen on it.
+        asserterror Confirmation.AnswerFromPage(Id, 'confirm', PreparedAt);
+        Wait.Get(Id);
+        Assert.AreEqual(Wait.Phase::Confirmation, Wait.Phase, 'Step 20 still waits.');
+        Assert.AreEqual(20, Wait."Step No.", 'Step 20 was not answered.');
+        Lib.Cleanup(CodeTok);
+    end;
+
+    [Test]
+    [HandlerFunctions('RunsToConfirmHandler')]
+    procedure Confirm511_AC09_AC10_CueAndDrillDownAgree()
+    var
+        Wait: Record "Playbook Wait ori";
+        Overview: TestPage "Bifrost ori";
+        Before: Integer;
+        Id: Guid;
+    begin
+        Overview.OpenView();
+        Before := Overview.PlaybookCues.RunsToConfirm.AsInteger();
+        Overview.Close();
+        Build('', '', false, Id);
+        Overview.OpenView();
+        Assert.AreEqual(Before + 1, Overview.PlaybookCues.RunsToConfirm.AsInteger(), 'The starter''s waiting run is counted.');
+        DrillDownRows := 0;
+        Overview.PlaybookCues.RunsToConfirm.Drilldown();
+        Assert.AreEqual(Before + 1, DrillDownRows, 'The drill-down list has the same number of runs.');
+        Overview.Close();
+        // [THEN] A run that expired and is not closed yet is not counted.
+        Wait.Get(Id);
+        Wait."Confirmation Expires At" := CurrentDateTime() - 1000;
+        Wait.Modify();
+        Commit();
+        Overview.OpenView();
+        Assert.AreEqual(Before, Overview.PlaybookCues.RunsToConfirm.AsInteger(), 'An expired run is not counted.');
+        Overview.Close();
+        // [THEN] An answered run leaves the count.
+        Wait."Confirmation Expires At" := CurrentDateTime() + 3600000;
+        Wait.Modify();
+        Commit();
+        AssertDecision(Id, 'reject', true);
+        Overview.OpenView();
+        Assert.AreEqual(Before, Overview.PlaybookCues.RunsToConfirm.AsInteger(), 'An answered run is not counted.');
+        Overview.Close();
+        Lib.Cleanup(CodeTok);
+    end;
+
+    [Test]
+    [TestPermissions(TestPermissions::Restrictive)]
+    procedure Confirm511_AC09_AC11_CountByPermission()
+    var
+        Instance: Record "Playbook Instance ori";
+        Confirmation: Codeunit "Playbook Confirmation ori";
+        Lower: Codeunit "Library - Lower Permissions";
+        Overview: TestPage "Bifrost ori";
+        Before: Integer;
+        Id: Guid;
+    begin
+        Lower.SetOutsideO365Scope();
+        Build('', '', false, Id);
+        MakeForeign(Id);
+        Lower.SetExactPermissionSet('BIFROST Full ori');
+        Lower.AddPermissionSet('BIFROST API ori');
+        // The overview page reads notification preferences; this set grants that read and no access to playbook runs.
+        Lower.AddPermissionSet('Orch NoTools ori');
+        Assert.IsFalse(Instance.ReadPermission(), 'The role has no access to playbook runs.');
+        // [THEN] Without access to playbook runs the page opens and nothing is counted.
+        Overview.OpenView();
+        Overview.Close();
+        Assert.AreEqual(0, Confirmation.MarkRunsToConfirm(Instance), 'Nothing is read without access.');
+        Lower.AddPermissionSet('BIFROST PlaybVw ori');
+        Instance.Reset();
+        Instance.ClearMarks();
+        Before := Confirmation.MarkRunsToConfirm(Instance);
+        Lower.AddPermissionSet('BIFROST PlaybCnf ori');
+        Instance.ClearMarks();
+        Assert.AreEqual(Before + 1, Confirmation.MarkRunsToConfirm(Instance), 'Only the confirm right counts another user''s run.');
+        Lower.SetOutsideO365Scope();
+        Lib.Cleanup(CodeTok);
+    end;
+
+    [ConfirmHandler]
+    procedure OtherStarterYes(Question: Text[1024]; var Reply: Boolean)
+    begin
+        Assert.IsTrue(Question.Contains('your permissions') or Question.Contains('þínar heimildir'), Question);
+        Reply := true;
+    end;
+
+    [ConfirmHandler]
+    procedure OtherStarterNo(Question: Text[1024]; var Reply: Boolean)
+    begin
+        Reply := false;
+    end;
+
+    [PageHandler]
+    procedure RunsToConfirmHandler(var Runs: TestPage "Playbook Instances ori")
+    begin
+        if Runs.First() then
+            repeat
+                DrillDownRows += 1;
+            until not Runs.Next();
+    end;
+
+    local procedure MakeForeign(Id: Guid) Starter: Guid
+    var
+        Instance: Record "Playbook Instance ori";
+        Wait: Record "Playbook Wait ori";
+    begin
+        Starter := CreateGuid();
+        Instance.Get(Id);
+        Instance."Initiated By" := Starter;
+        Instance.Modify();
+        Wait.Get(Id);
+        Wait."User Security ID" := Starter;
+        Wait.Modify();
+        Commit();
+    end;
+
+    local procedure RunWaitJob(Id: Guid)
+    var
+        Wait: Record "Playbook Wait ori";
+        Entry: Record "Job Queue Entry";
+    begin
+        Wait.Get(Id);
+        Entry.Get(Wait."Job Queue Entry ID");
+        Entry.Status := Entry.Status::"On Hold";
+        Entry.Modify();
+        Commit();
+        Codeunit.Run(Codeunit::"Playbook Wait Job ori", Entry);
+        if Entry.Get(Entry.ID) then
+            Entry.Delete(true);
+        Commit();
+    end;
+
+    local procedure BuildThenStep(RequestText: Text; MessageType: Enum "Message Type ori"; ReturnToStepNo: Integer; var Id: Guid)
+    var
+        Step: Record "Playbook Step ori";
+    begin
+        Lib.CreatePlaybook(CodeTok);
+        Lib.AddStep(CodeTok, 10, "Playbook Step Type ori"::Action, "Message Type ori"::"Test.Orchestrator.ConditionResponse", '', 0, '', 0);
+        Step.Get(CodeTok, 10);
+        Step."Step Kind" := Step."Step Kind"::WaitForConfirmation;
+        Step."Next Step No. (Success)" := 20;
+        Step.Modify();
+        Lib.AddStep(CodeTok, 20, "Playbook Step Type ori"::Action, MessageType, RequestText, 0, '', 0);
+        Lib.AddSuccessCondition(CodeTok, 20, 'status', 'Success');
+        if ReturnToStepNo <> 0 then
+            Lib.SetNextSteps(CodeTok, 20, ReturnToStepNo, ReturnToStepNo);
+        Commit();
+        Lib.RunPlaybook(CodeTok, Id);
+    end;
+
+    /// <summary>#548 AC1, AC4: the card continues a copy run in the session while setup mode is on, in both languages.</summary>
+    [Test]
+    [HandlerFunctions('Issue548Message')]
+    procedure Issue548_AC1_CardContinuesInSession()
+    var
+        Instance: Record "Playbook Instance ori";
+        Target: Record "Copy Marker Target ori";
+        Bound: Codeunit "Data Copy Tests ori";
+        Card: TestPage "Playbook Instance Card ori";
+        Statuses: List of [Enum "Playbook Inst. Status ori"];
+        Rows: List of [Integer];
+        Jobs: List of [Integer];
+        LanguageId: Integer;
+        SavedLanguage: Integer;
+        JobsBefore: Integer;
+        Id: Guid;
+    begin
+        Clear(Messages548);
+        SavedLanguage := GlobalLanguage();
+        SetupModeOn548();
+        foreach LanguageId in Languages548() do begin
+            Build548('Run', Id);
+            JobsBefore := WaitJobs548();
+            // [GIVEN] In Icelandic the mapping is also restricted when setup mode is off.
+            if LanguageId = 1039 then begin
+                Bound.NativeSetPolicyCase(1);
+                BindSubscription(Bound);
+            end;
+            GlobalLanguage(LanguageId);
+            Card.OpenView();
+            Card.GoToKey(Id);
+            Card.ConfirmRun.Invoke();
+            Card.Close();
+            GlobalLanguage(SavedLanguage);
+            if LanguageId = 1039 then
+                UnbindSubscription(Bound);
+            Instance.Get(Id);
+            Statuses.Add(Instance.Status);
+            Rows.Add(Target.Count());
+            Jobs.Add(WaitJobs548() - JobsBefore);
+            Cleanup548();
+        end;
+        SetupModeOff548();
+        Assert.AreEqual(Instance.Status::Completed, Statuses.Get(1), 'en-US run completes from the card.');
+        Assert.AreEqual(Instance.Status::Completed, Statuses.Get(2), 'is-IS run with a restricted mapping completes from the card.');
+        Assert.AreEqual(2, Rows.Get(1), 'en-US rows are copied.');
+        Assert.AreEqual(2, Rows.Get(2), 'is-IS rows are copied.');
+        Assert.AreEqual(0, Jobs.Get(1) + Jobs.Get(2), 'A test session is not a job: no job may have been booked.');
+        Assert.AreEqual(2, Messages548.Count(), 'One message per answer.');
+        Assert.AreEqual(SessionRunLbl, Messages548.Get(1), 'en-US message.');
+        Assert.AreEqual(SessionRunIsTok, Messages548.Get(2), 'is-IS message.');
+    end;
+
+    /// <summary>#548 AC1, AC4: the list does the same, also when only a copy preview follows the confirmation.</summary>
+    [Test]
+    [HandlerFunctions('Issue548Message')]
+    procedure Issue548_AC1_ListContinuesInSessionForPreview()
+    var
+        Instance: Record "Playbook Instance ori";
+        Log: Record "Playbook Step Log ori";
+        Runs: TestPage "Playbook Instances ori";
+        Statuses: List of [Enum "Playbook Inst. Status ori"];
+        Previews: List of [Text];
+        LanguageId: Integer;
+        SavedLanguage: Integer;
+        JobsBefore: Integer;
+        Booked: Integer;
+        Id: Guid;
+    begin
+        Clear(Messages548);
+        SavedLanguage := GlobalLanguage();
+        SetupModeOn548();
+        foreach LanguageId in Languages548() do begin
+            Build548('Preview', Id);
+            JobsBefore := WaitJobs548();
+            GlobalLanguage(LanguageId);
+            Runs.OpenView();
+            Runs.GoToKey(Id);
+            Runs.ConfirmRun.Invoke();
+            Runs.Close();
+            GlobalLanguage(SavedLanguage);
+            Instance.Get(Id);
+            Statuses.Add(Instance.Status);
+            Booked += WaitJobs548() - JobsBefore;
+            Log.Get(Id, 20, 0);
+            Previews.Add(Log.GetResponseReceived());
+            Cleanup548();
+        end;
+        SetupModeOff548();
+        Assert.AreEqual(Instance.Status::Completed, Statuses.Get(1), 'en-US preview run completes from the list.');
+        Assert.AreEqual(Instance.Status::Completed, Statuses.Get(2), 'is-IS preview run completes from the list.');
+        Assert.IsFalse(Previews.Get(1).Contains('ForegroundOnly'), Previews.Get(1));
+        Assert.IsFalse(Previews.Get(2).Contains('ForegroundOnly'), Previews.Get(2));
+        Assert.AreEqual(0, Booked, 'No job was booked.');
+        Assert.AreEqual(SessionRunLbl, Messages548.Get(1), 'en-US message.');
+        Assert.AreEqual(SessionRunIsTok, Messages548.Get(2), 'is-IS message.');
+    end;
+
+    /// <summary>#548 AC2, AC4: Resume refuses background true without changing anything, and the same run then completes.</summary>
+    [Test]
+    procedure Issue548_AC2_ResumeRefusesBackground()
+    var
+        Wait: Record "Playbook Wait ori";
+        Instance: Record "Playbook Instance ori";
+        Target: Record "Copy Marker Target ori";
+        File: Record "Playbook Confirm File ori";
+        Refusals: List of [Text];
+        Untouched: List of [Boolean];
+        Completions: List of [Text];
+        Response: JsonObject;
+        Written: Text;
+        LanguageId: Integer;
+        SavedLanguage: Integer;
+        JobsBefore: Integer;
+        Id: Guid;
+    begin
+        SavedLanguage := GlobalLanguage();
+        SetupModeOn548();
+        foreach LanguageId in Languages548() do begin
+            Build548('Files', Id);
+            JobsBefore := WaitJobs548();
+            GlobalLanguage(LanguageId);
+            Response := Resume548(Id, true);
+            Response.WriteTo(Written);
+            Refusals.Add(Written);
+            Instance.Get(Id);
+            File.SetRange("Instance ID", Id);
+            Untouched.Add(
+              Wait.Get(Id) and (Wait.Phase = Wait.Phase::Confirmation) and (Instance."Answered At" = 0DT) and
+              IsNullGuid(Instance."Answered By") and (Instance."Answer Source" = '') and (Instance."Answer Reason" = '') and
+              (File.Count() = 1) and (WaitJobs548() = JobsBefore) and (Target.Count() = 0));
+            Response := Resume548(Id, false);
+            Response.WriteTo(Written);
+            Completions.Add(Written);
+            GlobalLanguage(SavedLanguage);
+            Untouched.Add(Target.Count() = 2);
+            Cleanup548();
+        end;
+        SetupModeOff548();
+        Assert.IsTrue(Refusals.Get(1).Contains(SessionOnlyLbl), Refusals.Get(1));
+        Assert.IsTrue(Refusals.Get(1).Contains(SessionNextLbl), Refusals.Get(1));
+        Assert.IsTrue(Refusals.Get(2).Contains(SessionOnlyIsTok), Refusals.Get(2));
+        Assert.IsTrue(Refusals.Get(2).Contains(SessionNextIsTok), Refusals.Get(2));
+        foreach Written in Refusals do begin
+            Response.ReadFrom(Written);
+            Assert.AreEqual('Error', Response.GetText('status'), Written);
+            Assert.IsTrue(Written.Contains('"background"') and Written.Contains('"false"'), Written);
+            Assert.IsTrue(Written.Contains('PreconditionFailed'), Written);
+        end;
+        foreach Written in Completions do begin
+            Response.ReadFrom(Written);
+            Assert.AreEqual('Completed', Response.GetText('playbookStatus'), Written);
+        end;
+        Assert.IsFalse(Untouched.Contains(false), 'The refusal changes nothing and the same run then copies both rows.');
+    end;
+
+    /// <summary>#548 AC3: with setup mode off the job is booked as before, also for a copy step, and it finishes the run.</summary>
+    [Test]
+    procedure Issue548_AC3_SetupOffBooksJob()
+    var
+        Wait: Record "Playbook Wait ori";
+        Entry: Record "Job Queue Entry";
+        Card: TestPage "Playbook Instance Card ori";
+        SavedLanguage: Integer;
+        LanguageId: Integer;
+        Id: Guid;
+    begin
+        SavedLanguage := GlobalLanguage();
+        // [GIVEN] The playbook source was approved in an earlier window, which is closed now.
+        SetupModeOn548();
+        SetupModeOff548();
+        foreach LanguageId in Languages548() do begin
+            // [WHEN] The card confirms. No message handler: a message would fail the test.
+            Build548('Run', Id);
+            GlobalLanguage(LanguageId);
+            Card.OpenView();
+            Card.GoToKey(Id);
+            Card.ConfirmRun.Invoke();
+            Card.Close();
+            GlobalLanguage(SavedLanguage);
+            Wait.Get(Id);
+            Assert.AreEqual(Wait.Phase::"Confirmation Queued", Wait.Phase, 'The job takes the run.');
+            Assert.IsTrue(Entry.Get(Wait."Job Queue Entry ID"), 'A job is booked.');
+            if Entry.Delete(true) then;
+            Cleanup548();
+        end;
+    end;
+
+    /// <summary>#548 AC2, AC3: only a copy step that can follow this confirmation keeps the run in the session.</summary>
+    [Test]
+    procedure Issue548_AC3_OnlyReachableCopySteps()
+    var
+        Wait: Record "Playbook Wait ori";
+        Entry: Record "Job Queue Entry";
+        Shapes: List of [Text];
+        Expected: List of [Boolean];
+        Refused: List of [Boolean];
+        Response: JsonObject;
+        Shape: Text;
+        Index: Integer;
+        Id: Guid;
+    begin
+        AddShape548(Shapes, Expected, 'Failure', true);
+        AddShape548(Shapes, Expected, 'Child', true);
+        AddShape548(Shapes, Expected, 'UnnamedChild', true);
+        AddShape548(Shapes, Expected, 'PastDisabled', true);
+        AddShape548(Shapes, Expected, 'None', false);
+        AddShape548(Shapes, Expected, 'Disabled', false);
+        AddShape548(Shapes, Expected, 'SecondConfirm', false);
+        AddShape548(Shapes, Expected, 'ChildCircle', false);
+        SetupModeOn548();
+        foreach Shape in Shapes do begin
+            Build548(Shape, Id);
+            Response := Resume548(Id, true);
+            Refused.Add(Response.GetText('status') = 'Error');
+            if Wait.Get(Id) then
+                if Entry.Get(Wait."Job Queue Entry ID") then
+                    Entry.Delete(true);
+            Cleanup548();
+        end;
+        SetupModeOff548();
+        for Index := 1 to Shapes.Count() do
+            Assert.AreEqual(Expected.Get(Index), Refused.Get(Index), 'Background refused for playbook shape ' + Shapes.Get(Index));
+    end;
+
+    /// <summary>#548: the setup mode question and the step walk work for a starter without SUPER.</summary>
+    [Test]
+    procedure Issue548_AC2_RestrictedStarterIsRefused()
+    var
+        Lower: Codeunit "Library - Lower Permissions";
+        Confirmation: Codeunit "Playbook Confirmation ori";
+        Refusal: Text;
+        Answered: Boolean;
+        Session: Boolean;
+        Id: Guid;
+    begin
+        Lower.SetOutsideO365Scope();
+        SetupModeOn548();
+        Build548('Run', Id);
+        Lower.SetExactPermissionSet('BIFROST Full ori');
+        Lower.AddPermissionSet('BIFROST API ori');
+        Lower.AddPermissionSet('BIFROST Orchestr ori');
+        Lower.AddPermissionSet('BIFROST PlaybAdm ori');
+        Lower.AddPermissionSet('D365 BASIC');
+        Answered := Confirmation.Answer(Id, 'confirm', '', true, false, Refusal);
+        Session := Confirmation.IsSessionRefusal();
+        Lower.SetOutsideO365Scope();
+        Cleanup548();
+        SetupModeOff548();
+        Assert.IsFalse(Answered, 'Refused.');
+        Assert.IsTrue(Session, Refusal);
+    end;
+
+    [MessageHandler]
+    procedure Issue548Message(MessageText: Text[1024])
+    begin
+        Messages548.Add(MessageText);
+    end;
+
+    local procedure Languages548() Languages: List of [Integer]
+    begin
+        Languages.Add(1033);
+        Languages.Add(1039);
+    end;
+
+    local procedure AddShape548(var Shapes: List of [Text]; var Expected: List of [Boolean]; Shape: Text; Refused: Boolean)
+    begin
+        Shapes.Add(Shape);
+        Expected.Add(Refused);
+    end;
+
+    local procedure SetupModeOn548()
+    var
+        CopyLib: Codeunit "Data Copy Tests ori";
+        Wizard: TestPage "Setup Mode Wizard ori";
+        Request: JsonObject;
+    begin
+        Wizard.OpenEdit();
+        Wizard.Next.Invoke();
+        Wizard.Finish.Invoke();
+        Commit();
+        Request.Add('action', 'Approve');
+        CopyLib.MsgAssertSuccess(CopyLib.MsgDispatchFrom("Message Type ori"::"Session.Source.Approve", Request, false, PlaybookSourceTok));
+    end;
+
+    local procedure SetupModeOff548()
+    var
+        Wizard: TestPage "Setup Mode Wizard ori";
+    begin
+        Wizard.OpenEdit();
+        Wizard.EndSetupMode.Invoke();
+        Commit();
+    end;
+
+    local procedure Cleanup548()
+    var
+        CopyLib: Codeunit "Data Copy Tests ori";
+    begin
+        Lib.Cleanup(ChildTok);
+        Lib.Cleanup(CodeTok);
+        CopyLib.MsgCleanup();
+    end;
+
+    local procedure WaitJobs548(): Integer
+    var
+        Entry: Record "Job Queue Entry";
+    begin
+        Entry.SetRange("Object ID to Run", Codeunit::"Playbook Wait Job ori");
+        exit(Entry.Count());
+    end;
+
+    local procedure Resume548(Id: Guid; Background: Boolean): JsonObject
+    var
+        TempArgument: Record "Message Argument ori" temporary;
+        Handler: Codeunit "Playbook Confirm Handler ori";
+        Request: JsonObject;
+    begin
+        TempArgument.Init();
+        TempArgument.Insert();
+        Request.Add('instanceId', Format(Id, 0, 4));
+        Request.Add('decision', 'confirm');
+        Request.Add('background', Background);
+        TempArgument.SetRequestJson(Request);
+        Handler.ExecuteResume(TempArgument);
+        exit(TempArgument.GetResponseJson());
+    end;
+
+    /// <summary>A marker copy mapping and a playbook that waits for confirmation at step 10, run up to that wait.</summary>
+    local procedure Build548(Shape: Text; var Id: Guid)
+    var
+        Mapping: Record "Copy Table Mapping ori";
+        TempArgument: Record "Message Argument ori" temporary;
+        CopyLib: Codeunit "Data Copy Tests ori";
+        Handler: Codeunit "Playbook Msg Handler ori";
+        Request: JsonObject;
+        Response: JsonObject;
+        CopyRequest: Text;
+        PreviewRequest: Text;
+        Written: Text;
+    begin
+        Cleanup548();
+        CopyLib.MsgSetup(Mapping, 2);
+        Mapping.Get(Mapping.ID);
+        CopyLib.MsgConfirm(Mapping, 2).WriteTo(CopyRequest);
+        CopyLib.MsgRequest(Mapping.Code, '').WriteTo(PreviewRequest);
+        Lib.CreatePlaybook(CodeTok);
+        if Shape = 'Files' then begin
+            Lib.AddStep(CodeTok, 5, "Playbook Step Type ori"::Action, "Message Type ori"::"Data.Content.Convert", '{"text":"x548","output":"staged","fileName":"x548.txt","contentType":"text/plain"}', 0, '', 0);
+            SetResultPath548(5, 'stagingId');
+        end;
+        AddConfirmation548(10);
+        case Shape of
+            'Run', 'Files':
+                AddMessage548(CodeTok, 20, "Message Type ori"::"Orchestrator.CopyMapping.Run", CopyRequest);
+            'Preview':
+                AddMessage548(CodeTok, 20, "Message Type ori"::"Orchestrator.CopyMapping.Preview", PreviewRequest);
+            'None':
+                AddMessage548(CodeTok, 20, "Message Type ori"::"Data.Content.Convert", '{"text":"x548"}');
+            'Disabled', 'PastDisabled':
+                begin
+                    AddMessage548(CodeTok, 20, "Message Type ori"::"Orchestrator.CopyMapping.Run", CopyRequest);
+                    DisableStep548(20);
+                    if Shape = 'PastDisabled' then
+                        AddMessage548(CodeTok, 30, "Message Type ori"::"Orchestrator.CopyMapping.Run", CopyRequest);
+                end;
+            'Failure':
+                begin
+                    AddMessage548(CodeTok, 20, "Message Type ori"::"Data.Content.Convert", '{"text":"x548"}');
+                    AddMessage548(CodeTok, 30, "Message Type ori"::"Orchestrator.CopyMapping.Run", CopyRequest);
+                    Lib.SetNextSteps(CodeTok, 20, 0, 30);
+                end;
+            'SecondConfirm':
+                begin
+                    AddConfirmation548(20);
+                    AddMessage548(CodeTok, 30, "Message Type ori"::"Orchestrator.CopyMapping.Run", CopyRequest);
+                end;
+            'Child', 'ChildCircle':
+                begin
+                    Lib.CreatePlaybook(ChildTok);
+                    if Shape = 'Child' then
+                        AddMessage548(ChildTok, 10, "Message Type ori"::"Orchestrator.CopyMapping.Run", CopyRequest)
+                    else
+                        AddMessage548(ChildTok, 10, "Message Type ori"::"Orchestrator.Playbook.Run", '{"playbookCode":"' + ChildTok + '"}');
+                    AddMessage548(CodeTok, 20, "Message Type ori"::"Orchestrator.Playbook.Run", '{"playbookCode":"' + ChildTok + '"}');
+                end;
+            'UnnamedChild':
+                AddMessage548(CodeTok, 20, "Message Type ori"::"Orchestrator.Playbook.Run", '{"playbookCode":"@_initial.data.code"}');
+        end;
+        Commit();
+        TempArgument.Init();
+        TempArgument.Insert();
+        Request.Add('playbookCode', CodeTok);
+        Request.Add('ignoreWarnings', true);
+        TempArgument.SetRequestJson(Request);
+        Handler.ExecuteRun(TempArgument);
+        Response := TempArgument.GetResponseJson();
+        Response.WriteTo(Written);
+        Assert.AreEqual('Success', Response.GetText('status'), Written);
+        Id := Response.GetText('instanceId');
+    end;
+
+    local procedure AddMessage548(PlaybookCode: Code[20]; StepNo: Integer; MessageType: Enum "Message Type ori"; Template: Text)
+    begin
+        Lib.AddStep(PlaybookCode, StepNo, "Playbook Step Type ori"::Action, MessageType, Template, 0, '', 0);
+    end;
+
+    local procedure AddConfirmation548(StepNo: Integer)
+    var
+        Step: Record "Playbook Step ori";
+    begin
+        Lib.AddStep(CodeTok, StepNo, "Playbook Step Type ori"::Action, "Message Type ori"::"Data.Content.Convert", '', 0, '', 0);
+        Step.Get(CodeTok, StepNo);
+        Step."Step Kind" := Step."Step Kind"::WaitForConfirmation;
+        Step."Confirmation Title" := 'Confirm the copy';
+        if HasStagedStep548() then
+            Step."Confirmation Files" := '5.stagingId';
+        Step.Modify();
+    end;
+
+    local procedure HasStagedStep548(): Boolean
+    var
+        Step: Record "Playbook Step ori";
+    begin
+        exit(Step.Get(CodeTok, 5));
+    end;
+
+    local procedure SetResultPath548(StepNo: Integer; Path: Text[250])
+    var
+        Step: Record "Playbook Step ori";
+    begin
+        Step.Get(CodeTok, StepNo);
+        Step."Result Log Paths" := Path;
+        Step.Modify();
+    end;
+
+    local procedure DisableStep548(StepNo: Integer)
+    var
+        Step: Record "Playbook Step ori";
+    begin
+        Step.Get(CodeTok, StepNo);
+        Step.Disabled := true;
+        Step.Modify();
     end;
 }

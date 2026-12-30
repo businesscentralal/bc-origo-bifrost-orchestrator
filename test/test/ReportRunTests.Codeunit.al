@@ -16,8 +16,39 @@ codeunit 96417 "Report Run Tests"
     Subtype = Test;
     TestPermissions = Disabled;
 
+    /// <summary>#579: Report.Run parameter refusals answer a code, the parameter and a next step in 1033 and 1039, and the report does not run.</summary>
+    [Test]
+    procedure Scenario_579_RunRefusalsCarryCodeAndDoNotRun()
+    var
+        Marker: Record "Test Run Marker";
+        Request: JsonObject;
+        Parameters: JsonObject;
+        Markers: Integer;
+        SessionLanguage: Integer;
+        Language: Integer;
+        Languages: List of [Integer];
+    begin
+        Parameters.Add('Nope', 'x');
+        Markers := Marker.Count();
+        SessionLanguage := GlobalLanguage();
+        Languages.Add(1033);
+        Languages.Add(1039);
+        foreach Language in Languages do begin
+            GlobalLanguage(Language);
+            Clear(Request);
+            Request.Add('reportId', Report::"Test Process Report");
+            Request.Add('parameters', Parameters);
+            RefuseRun(Request, 'MissingParameter', 'requestPageXml', T('No request page template is registered for report 96450. Provide requestPageXml.', 'Ekkert sniðmát beiðnisíðu er skráð fyrir skýrslu 96450. Gefðu upp requestPageXml.'), 'data.requestPageXml');
+            Request.Add('requestPageXml', '<ReportParameters name="Test Process Report" id="96450"><Options><Field name="SampleMarker">base</Field></Options><DataItems/></ReportParameters>');
+            RefuseRun(Request, 'InvalidParameter', 'parameters.Nope', T('Unknown request page parameter Nope on report 96450.', 'Óþekkt færibreyta beiðnisíðu Nope í skýrslu 96450.'), T('option names', 'heiti valkosta'));
+        end;
+        GlobalLanguage(SessionLanguage);
+        Assert.AreEqual(Markers, Marker.Count(), 'The report did not run');
+    end;
+
     var
         Assert: Codeunit Assert;
+        DispatchHelper: Codeunit "Orch Dispatch Helper ori";
 
     [Test]
     procedure RunExecutesProcessingOnlyReport()
@@ -164,6 +195,18 @@ codeunit 96417 "Report Run Tests"
         Assert.ExpectedError(SessionText('not found', 'finnst ekki'));
     end;
 
+    local procedure RefuseRun(Request: JsonObject; Code: Text; Parameter: Text; ErrorText: Text; NextStep: Text)
+    var
+        TempArgument: Record "Message Argument ori" temporary;
+        Handler: Codeunit "Report Msg Handler ori";
+    begin
+        TempArgument.Init();
+        TempArgument.Insert();
+        TempArgument.SetRequestJson(Request);
+        asserterror Handler.ExecuteRun(TempArgument);
+        DispatchHelper.AssertRefusal(TempArgument, Code, Parameter, ErrorText, NextStep);
+    end;
+
     local procedure CreateArgument(var TempArgument: Record "Message Argument ori" temporary; RequestJsonText: Text)
     var
         RequestJson: JsonObject;
@@ -172,6 +215,13 @@ codeunit 96417 "Report Run Tests"
         TempArgument.Insert();
         RequestJson.ReadFrom(RequestJsonText);
         TempArgument.SetRequestJson(RequestJson);
+    end;
+
+    local procedure T(English: Text; Icelandic: Text): Text
+    begin
+        if GlobalLanguage() = 1039 then
+            exit(Icelandic);
+        exit(English);
     end;
 
     local procedure FindAnyNonProcessingReport(): Integer

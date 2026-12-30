@@ -49,6 +49,7 @@ table 10035536 "Scheduler Setup ori"
         field(70; "Atomic Max Rows"; Integer)
         {
             Caption = 'Atomic Max Rows', Comment = 'is-IS=Hámarksfjöldi færslna í heildarkeyrslu';
+            AllowInCustomizations = AsReadOnly;
             ToolTip = 'Specifies the maximum filtered source rows in one atomic copy transaction.', Comment = 'is-IS=Tilgreinir hámarksfjölda síaðra upprunafærslna í einni heildarafritunarfærslu.';
             InitValue = 100000;
             MinValue = 1;
