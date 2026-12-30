@@ -23,6 +23,7 @@ codeunit 96472 "Doc Send Tests ori"
         Assert: Codeunit "Library Assert";
         DispatchHelper: Codeunit "Orch Dispatch Helper ori";
         Mock: Codeunit "Doc Send Mock ori";
+        NoChannelProfileTok: Label 'BIF580NONE', Locked = true;
 
     /// <summary>Each send type names its own PDF type. It does not name another document's PDF type.</summary>
     [Test]
@@ -106,6 +107,177 @@ codeunit 96472 "Doc Send Tests ori"
     procedure Scenario_AC04_OrderConfirmationHelp_TranslatesChapters()
     begin
         VerifyHelpTranslations("Message Type ori"::"Sales.OrderConfirmation.Send", 'Customer');
+    end;
+
+    [Test]
+    procedure PurchaseOrderSend_VendorProfileWithoutChannelIsRefused()
+    var
+        Vendor: Record Vendor;
+        PurchaseHeader: Record "Purchase Header";
+    begin
+        // [SCENARIO #580 AC1, AC2] The vendor's profile has every channel off: refused, nothing sent
+        CreateVendor(Vendor);
+        CreateNoChannelProfile();
+        Vendor."Document Sending Profile" := NoChannelProfileTok;
+        Vendor.Modify(true);
+        CreatePurchaseOrder(PurchaseHeader, Vendor."No.");
+
+        AssertNoChannelRefusal("Message Type ori"::"Purchase.Order.Send", '{"documentNo":"' + PurchaseHeader."No." + '"}');
+    end;
+
+    [Test]
+    procedure SalesQuoteSend_CustomerProfileWithoutChannelKeepsQuoteSent()
+    var
+        Customer: Record Customer;
+        SalesHeader: Record "Sales Header";
+        SentToCustomer: DateTime;
+    begin
+        // [SCENARIO #580 AC1, AC2] The customer's profile has every channel off: the quote keeps Quote Sent to Customer
+        CreateCustomer(Customer);
+        CreateNoChannelProfile();
+        Customer."Document Sending Profile" := NoChannelProfileTok;
+        Customer.Modify(true);
+        CreateSalesDocument(SalesHeader, SalesHeader."Document Type"::Quote, Customer."No.");
+        SentToCustomer := CreateDateTime(DMY2Date(2, 1, 2020), 120000T);
+        SalesHeader."Quote Sent to Customer" := SentToCustomer;
+        SalesHeader.Modify(false);
+
+        AssertNoChannelRefusal("Message Type ori"::"Sales.Quote.Send", '{"documentNo":"' + SalesHeader."No." + '"}');
+
+        SalesHeader.Get(SalesHeader."Document Type", SalesHeader."No.");
+        Assert.AreEqual(SentToCustomer, SalesHeader."Quote Sent to Customer", 'Quote Sent to Customer is unchanged');
+    end;
+
+    [Test]
+    procedure SalesOrderConfirmationSend_DefaultProfileWithoutChannelIsRefused()
+    var
+        Customer: Record Customer;
+        SalesHeader: Record "Sales Header";
+        Profile: Record "Document Sending Profile";
+        PreviousDefault: Record "Document Sending Profile";
+    begin
+        // [SCENARIO #580 AC1, AC2] The Default profile has every channel off: refused, no fallback
+        CreateCustomer(Customer);
+        CreateNoChannelProfile();
+        CreateSalesDocument(SalesHeader, SalesHeader."Document Type"::Order, Customer."No.");
+        PreviousDefault.SetRange(Default, true);
+        PreviousDefault.FindFirst();
+        Profile.Get(NoChannelProfileTok);
+        Profile.Validate(Default, true);
+        Profile.Modify(true);
+
+        AssertNoChannelRefusal("Message Type ori"::"Sales.OrderConfirmation.Send", '{"documentNo":"' + SalesHeader."No." + '"}');
+
+        PreviousDefault.Get(PreviousDefault.Code);
+        PreviousDefault.Validate(Default, true);
+        PreviousDefault.Modify(true);
+    end;
+
+    [Test]
+    procedure SalesQuoteSend_RequestProfileWithoutChannelIsRefused()
+    var
+        Customer: Record Customer;
+        SalesHeader: Record "Sales Header";
+    begin
+        // [SCENARIO #580 AC1, AC2] A profile from the request with every channel off is refused, not replaced by another
+        CreateCustomer(Customer);
+        CreateNoChannelProfile();
+        CreateSalesDocument(SalesHeader, SalesHeader."Document Type"::Quote, Customer."No.");
+
+        AssertNoChannelRefusal("Message Type ori"::"Sales.Quote.Send",
+            '{"documentNo":"' + SalesHeader."No." + '","documentSendingProfile":"' + NoChannelProfileTok + '"}');
+
+        SalesHeader.Get(SalesHeader."Document Type", SalesHeader."No.");
+        Assert.AreEqual(0DT, SalesHeader."Quote Sent to Customer", 'Quote Sent to Customer stays empty');
+    end;
+
+    /// <summary>The help of the three types lists the refusal, and Sales.Quote.Send says that it fills in Quote Sent to Customer.</summary>
+    [Test]
+    procedure SendHelp_NamesNoChannelRefusalAndQuoteSent()
+    var
+        MessageTypes: List of [Enum "Message Type ori"];
+        MessageType: Enum "Message Type ori";
+        ContractInterface: Interface "Msg Contract ori";
+        Errors: JsonArray;
+        ErrorsText: Text;
+        Notes: Text;
+    begin
+        // [SCENARIO #580 AC3]
+        MessageTypes.Add("Message Type ori"::"Purchase.Order.Send");
+        MessageTypes.Add("Message Type ori"::"Sales.Quote.Send");
+        MessageTypes.Add("Message Type ori"::"Sales.OrderConfirmation.Send");
+        foreach MessageType in MessageTypes do begin
+            ContractInterface := MessageType;
+            Clear(Errors);
+            ContractInterface.GetErrors(Errors);
+            Errors.WriteTo(ErrorsText);
+            Assert.IsTrue(ErrorsText.Contains('has no channel turned on, so nothing can be sent.'), 'errors list the refusal: ' + Format(MessageType));
+            ContractInterface.GetNotes(Notes);
+            Assert.IsTrue(Notes.Contains('A profile with no channel turned on'), 'notes name the refusal: ' + Format(MessageType));
+            Assert.AreEqual(MessageType = "Message Type ori"::"Sales.Quote.Send", Notes.Contains('sets Quote Sent to Customer'), 'Quote Sent to Customer note: ' + Format(MessageType));
+        end;
+    end;
+
+    local procedure CreateNoChannelProfile()
+    var
+        DocumentSendingProfile: Record "Document Sending Profile";
+    begin
+        // Another profile first: the first profile of a company becomes the default.
+        CreateProfile('BIF94MAIL', false);
+        if DocumentSendingProfile.Get(NoChannelProfileTok) then
+            exit;
+        DocumentSendingProfile.Init();
+        DocumentSendingProfile.Code := NoChannelProfileTok;
+        DocumentSendingProfile.Insert(true);
+    end;
+
+    local procedure AssertNoChannelRefusal(MessageType: Enum "Message Type ori"; DataJson: Text)
+    var
+        SentBefore: Integer;
+        OutboxBefore: Integer;
+    begin
+        Mock.Disarm();
+        SentBefore := SentEmailCount();
+        OutboxBefore := EmailOutboxCount();
+        AssertNoChannelAnswer(MessageType, DataJson, 1033,
+            'Document Sending Profile "BIF580NONE" has no channel turned on, so nothing can be sent.',
+            'Send documentSendingProfile with a profile that has a channel turned on: E-Mail, Printer or Electronic Document. Nothing was sent.');
+        AssertNoChannelAnswer(MessageType, DataJson, 1039,
+            'Engin sendingarleið er virk í forstillingu skjalasendingar "BIF580NONE" og því er ekkert hægt að senda.',
+            'Sendu documentSendingProfile með forstillingu sem hefur virka sendingarleið: tölvupóst, prentara eða rafrænt skjal. Ekkert var sent.');
+        Assert.IsFalse(Mock.WasCaptured(), 'Nothing was sent');
+        Assert.AreEqual(SentBefore, SentEmailCount(), 'No Sent Email row');
+        Assert.AreEqual(OutboxBefore, EmailOutboxCount(), 'No Email Outbox row');
+    end;
+
+    local procedure AssertNoChannelAnswer(MessageType: Enum "Message Type ori"; DataJson: Text; LanguageId: Integer; ExpectedError: Text; ExpectedNextStep: Text)
+    var
+        TempArgument: Record "Message Argument ori" temporary;
+        RequestJson: JsonObject;
+        ResponseJson: JsonObject;
+        Token: JsonToken;
+    begin
+        TempArgument.Insert();
+        RequestJson.ReadFrom(DataJson);
+        TempArgument.SetRequestJson(RequestJson);
+        DispatchHelper.ExecuteInLanguage(MessageType, TempArgument, LanguageId);
+        ResponseJson := TempArgument.GetResponseJson();
+        AssertErrorCode(ResponseJson, 'PreconditionFailed');
+        ResponseJson.Get('error', Token);
+        Assert.AreEqual(ExpectedError, Token.AsValue().AsText(), 'Error text');
+        ResponseJson.Get('nextStep', Token);
+        Assert.AreEqual(ExpectedNextStep, Token.AsValue().AsText(), 'nextStep');
+        Assert.IsTrue(ResponseJson.Get('parameter', Token), 'parameter');
+        Assert.AreEqual('documentSendingProfile', Token.AsValue().AsText(), 'parameter name');
+        Assert.IsTrue(ResponseJson.Get('received', Token), ResponseJsonText(ResponseJson));
+        Assert.AreEqual(NoChannelProfileTok, Token.AsValue().AsText(), 'received value');
+    end;
+
+    local procedure EmailOutboxCount(): Integer
+    var
+        EmailOutbox: Record "Email Outbox";
+    begin
+        exit(EmailOutbox.Count());
     end;
 
     [Test]

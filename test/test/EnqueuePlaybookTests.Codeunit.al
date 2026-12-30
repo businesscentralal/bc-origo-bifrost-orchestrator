@@ -4409,6 +4409,37 @@ codeunit 96414 "Enqueue Playbook Tests" implements "Bifrost Event ori", "Bifrost
     end;
 
     [Test]
+    procedure DocumentSent_PlaybookOnlyProfileIsAcceptedByPurchaseOrderSend()
+    var
+        PurchaseHeader: Record "Purchase Header";
+        Profile: Record "Document Sending Profile";
+        TempArgument: Record "Message Argument ori" temporary;
+        DispatchHelper: Codeunit "Orch Dispatch Helper ori";
+        Mock: Codeunit "Doc Send Mock ori";
+        RequestJson: JsonObject;
+        ResponseJson: JsonObject;
+        Status: JsonToken;
+    begin
+        // [SCENARIO #580 AC2] A profile whose only channel is Bifröst Playbook is not refused and starts the playbook
+        ResetDocuments();
+        Mock.Disarm();
+        NewProfile(Profile, 'EVTSP580', true);
+        NewDocumentLine('EVTDS580', 'EVTP1', 'PurchaseOrder', Profile.Code, false);
+        NewPurchaseDocument(PurchaseHeader, PurchaseHeader."Document Type"::Order);
+        TempArgument.Insert();
+        RequestJson.Add('documentNo', PurchaseHeader."No.");
+        RequestJson.Add('documentSendingProfile', Profile.Code);
+        TempArgument.SetRequestJson(RequestJson);
+
+        DispatchHelper.Execute("Message Type ori"::"Purchase.Order.Send", TempArgument);
+
+        ResponseJson := TempArgument.GetResponseJson();
+        ResponseJson.Get('status', Status);
+        Assert.AreEqual('Success', Status.AsValue().AsText(), 'status');
+        Assert.AreEqual(1, CountJobsOfLine('EVTDS580'), 'the playbook is queued');
+    end;
+
+    [Test]
     [HandlerFunctions('ErrorNotificationHandler')]
     procedure DocumentSent_CreditMemoShipmentAndPurchaseOrder_Sync()
     var

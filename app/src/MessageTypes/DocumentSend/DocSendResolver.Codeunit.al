@@ -8,7 +8,7 @@ using Origo.Bifrost;
 /// <summary>
 /// Resolves the Document Sending Profile for purchase orders, sales quotes and sales order confirmations.
 /// Resolution order matches Sales.SalesInvoice.Send: request override, then the vendor or customer profile, then Default.
-/// A profile that needs a client is refused before anything is sent.
+/// A profile that needs a client, or has no channel turned on, is refused before anything is sent.
 /// </summary>
 codeunit 10035564 "Doc Send Resolver ori"
 {
@@ -88,7 +88,7 @@ codeunit 10035564 "Doc Send Resolver ori"
     end;
 
     /// <summary>
-    /// Resolves a profile for a customer or a vendor and refuses one that cannot run without a client.
+    /// Resolves a profile for a customer or a vendor and refuses one that cannot send anything through the API.
     /// </summary>
     /// <param name="ForVendor">True for a purchase order (the buy-from vendor). False for a sales document (the sell-to customer).</param>
     /// <param name="PartyNo">Customer or vendor number the document is sent to.</param>
@@ -171,7 +171,18 @@ codeunit 10035564 "Doc Send Resolver ori"
         PromptEmailErr: Label 'Document Sending Profile "%1" prompts for e-mail settings, which needs a client; it cannot run through the API.', Comment = '%1 = profile code, is-IS=Forstilling skjalasendingar "%1" biður um tölvupóststillingar, sem krefst biðlara; það er ekki hægt að keyra hana í gegnum API.';
         PromptEmailNextStepLbl: Label 'Pass documentSendingProfile with E-Mail set to Yes (Use Default Settings), or change the resolved profile to use default e-mail settings. Nothing was sent.', Comment = 'is-IS=Sendu documentSendingProfile með tölvupóst stilltan á Já (nota sjálfgefnar stillingar), eða breyttu forstillingunni þannig að hún noti sjálfgefnar tölvupóststillingar. Ekkert var sent.';
         PromptEmailExpectedLbl: Label 'a Document Sending Profile without an e-mail settings prompt', Comment = 'is-IS=forstilling skjalasendingar sem biður ekki um tölvupóststillingar';
+        NoChannelErr: Label 'Document Sending Profile "%1" has no channel turned on, so nothing can be sent.', Comment = '%1 = profile code, is-IS=Engin sendingarleið er virk í forstillingu skjalasendingar "%1" og því er ekkert hægt að senda.';
+        NoChannelNextStepLbl: Label 'Send documentSendingProfile with a profile that has a channel turned on: E-Mail, Printer or Electronic Document. Nothing was sent.', Comment = 'is-IS=Sendu documentSendingProfile með forstillingu sem hefur virka sendingarleið: tölvupóst, prentara eða rafrænt skjal. Ekkert var sent.';
+        NoChannelExpectedLbl: Label 'a Document Sending Profile with at least one channel turned on', Comment = 'is-IS=forstilling skjalasendingar með að minnsta kosti eina virka sendingarleið';
     begin
+        if (DocumentSendingProfile.Printer = DocumentSendingProfile.Printer::No) and
+           (DocumentSendingProfile."E-Mail" = DocumentSendingProfile."E-Mail"::No) and
+           (DocumentSendingProfile.Disk = DocumentSendingProfile.Disk::No) and
+           (DocumentSendingProfile."Electronic Document" = DocumentSendingProfile."Electronic Document"::No)
+        then begin
+            Argument.RespondWithError("Bifrost Error Code ori"::PreconditionFailed, StrSubstNo(NoChannelErr, DocumentSendingProfile.Code), 'documentSendingProfile', DocumentSendingProfile.Code, NoChannelExpectedLbl, NoChannelNextStepLbl);
+            exit(false);
+        end;
         if DocumentSendingProfile.Disk <> DocumentSendingProfile.Disk::No then begin
             Argument.RespondWithError("Bifrost Error Code ori"::PreconditionFailed, StrSubstNo(DiskProfileErr, DocumentSendingProfile.Code), 'documentSendingProfile', DocumentSendingProfile.Code, DiskProfileExpectedTok, DiskProfileNextStepTok);
             exit(false);
