@@ -94,16 +94,20 @@ codeunit 96408 "Data Copy Job Tests ori"
     [Test]
     procedure AC519_TwoImportPlaybooksTwentyRounds()
     var
+        Failure: Text;
         Attempts: Integer;
         Rounds: Integer;
     begin
         SetupImports519();
         repeat
             Attempts += 1;
-            if RunRound519(Attempts) then
+            if RunRound519(Attempts, Failure) then
                 Rounds += 1;
-        until (Rounds = 20) or (Attempts = 30);
+        until (Rounds = 20) or (Attempts = 30) or (Failure <> '');
+        // The setup is committed: it is removed before the asserts, so also when a round failed.
         CleanupImports519();
+        Commit();
+        Assert.AreEqual('', Failure, 'Every run is Completed and wrote its records exactly once');
         Assert.AreEqual(20, Rounds, 'Rounds in which the two runs overlapped');
     end;
 
@@ -166,7 +170,7 @@ codeunit 96408 "Data Copy Job Tests ori"
     end;
 
     /// <summary>Runs both playbooks at once, checks both results and answers whether the two runs overlapped.</summary>
-    local procedure RunRound519(Attempt: Integer) Overlapped: Boolean
+    local procedure RunRound519(Attempt: Integer; var Failure: Text): Boolean
     var
         InstanceA: Record "Playbook Instance ori";
         InstanceB: Record "Playbook Instance ori";
@@ -189,17 +193,23 @@ codeunit 96408 "Data Copy Job Tests ori"
         SessionA := StartImport519('P519A', StartAt);
         SessionB := StartImport519('P519B', StartAt);
         while Session.IsSessionActive(SessionA) or Session.IsSessionActive(SessionB) do begin
-            if CurrentDateTime() - Started > 60000 then
-                Error('An import session did not end in round %1', Attempt);
+            if CurrentDateTime() - Started > 60000 then begin
+                StopImport519(SessionA);
+                StopImport519(SessionB);
+                Failure := StrSubstNo('An import session did not end in round %1', Attempt);
+                exit(false);
+            end;
             Sleep(100);
         end;
         SelectLatestVersion();
-        GetRun519('P519A', Attempt, Started, InstanceA);
-        GetRun519('P519B', Attempt, Started, InstanceB);
-        AssertRun519('T519A', Attempt);
-        AssertRun519('T519B', Attempt);
-        Assert.AreEqual(3, Target.Count(), StrSubstNo('Records of the first import in round %1', Attempt));
-        Assert.AreEqual(3, Parent.Count(), StrSubstNo('Records of the second import in round %1', Attempt));
+        GetRun519('P519A', Attempt, Started, InstanceA, Failure);
+        GetRun519('P519B', Attempt, Started, InstanceB, Failure);
+        CheckRun519('T519A', Attempt, Failure);
+        CheckRun519('T519B', Attempt, Failure);
+        CheckCount519(3, Target.Count(), StrSubstNo('Records of the first import in round %1', Attempt), Failure);
+        CheckCount519(3, Parent.Count(), StrSubstNo('Records of the second import in round %1', Attempt), Failure);
+        if Failure <> '' then
+            exit(false);
         exit((InstanceA."Started At" < InstanceB."Completed At") and (InstanceB."Started At" < InstanceA."Completed At"));
     end;
 
@@ -211,14 +221,27 @@ codeunit 96408 "Data Copy Job Tests ori"
         Assert.IsTrue(StartSession(SessionNo, Codeunit::"Ok Sample", CompanyName(), TempJob), 'The import session started');
     end;
 
+    local procedure StopImport519(SessionNo: Integer)
+    begin
+        if Session.IsSessionActive(SessionNo) then
+            if StopSession(SessionNo) then;
+    end;
+
+    /// <summary>Keeps the first difference; the test asserts it after its cleanup.</summary>
+    local procedure CheckCount519(Expected: Integer; Actual: Integer; What: Text; var Failure: Text)
+    begin
+        if (Failure = '') and (Expected <> Actual) then
+            Failure := StrSubstNo('%1: expected %2, actual %3', What, Expected, Actual);
+    end;
+
     /// <summary>Every attempt left one more run of the playbook, and all of them are Completed.</summary>
-    local procedure GetRun519(PlaybookCode: Code[20]; Attempt: Integer; Since: DateTime; var Instance: Record "Playbook Instance ori")
+    local procedure GetRun519(PlaybookCode: Code[20]; Attempt: Integer; Since: DateTime; var Instance: Record "Playbook Instance ori"; var Failure: Text)
     var
         StepLog: Record "Playbook Step Log ori";
         ErrorText: Text;
     begin
         Instance.SetRange("Playbook Code", PlaybookCode);
-        Assert.AreEqual(Attempt, Instance.Count(), StrSubstNo('Runs of %1 after round %2', PlaybookCode, Attempt));
+        CheckCount519(Attempt, Instance.Count(), StrSubstNo('Runs of %1 after round %2', PlaybookCode, Attempt), Failure);
         Instance.SetFilter(Status, '<>%1', Instance.Status::Completed);
         if Instance.FindFirst() then begin
             StepLog.SetRange("Instance ID", Instance.ID);
@@ -227,16 +250,18 @@ codeunit 96408 "Data Copy Job Tests ori"
                 repeat
                     ErrorText += StepLog."Error Text" + ' | ';
                 until StepLog.Next() = 0;
-            Error('%1 was not Completed in round %2. %3 %4', PlaybookCode, Attempt, Instance."Error Text", ErrorText);
+            if Failure = '' then
+                Failure := StrSubstNo('%1 was not Completed in round %2. %3 %4', PlaybookCode, Attempt, Instance."Error Text", ErrorText);
+            exit;
         end;
         // The run of this round.
         Instance.SetRange(Status);
         Instance.SetFilter("Started At", '>=%1', Since);
-        Assert.AreEqual(1, Instance.Count(), StrSubstNo('Runs of %1 in round %2', PlaybookCode, Attempt));
-        Instance.FindFirst();
+        CheckCount519(1, Instance.Count(), StrSubstNo('Runs of %1 in round %2', PlaybookCode, Attempt), Failure);
+        if Instance.FindFirst() then;
     end;
 
-    local procedure AssertRun519(MappingCode: Code[20]; Attempt: Integer)
+    local procedure CheckRun519(MappingCode: Code[20]; Attempt: Integer; var Failure: Text)
     var
         Mapping: Record "Copy Table Mapping ori";
         CopyRun: Record Origo.Bifrost.Orchestrator."Copy Table Run ori";
@@ -246,7 +271,7 @@ codeunit 96408 "Data Copy Job Tests ori"
         CopyRun.SetRange("Mapping ID", Mapping.ID);
         CopyRun.SetRange(Status, CopyRun.Status::Completed);
         CopyRun.SetRange(Inserted, 3);
-        Assert.AreEqual(Attempt, CopyRun.Count(), StrSubstNo('Completed runs of %1, three records each, after round %2', MappingCode, Attempt));
+        CheckCount519(Attempt, CopyRun.Count(), StrSubstNo('Completed runs of %1, three records each, after round %2', MappingCode, Attempt), Failure);
     end;
 
     local procedure CleanupImports519()
