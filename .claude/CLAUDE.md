@@ -20,6 +20,7 @@ Tests: 96400-96499 (moved 2026-09-05 from the originally proposed 96300-96399: t
   96300-96399 on bc28-is/bc28-w1. Legacy Orchestrator test range was 93000-93099.)
 
 ### Object IDs in use / free
+- #573: pages 10035487 `Playbook Event Guide ori` and 10035488 `Playbook Event Choices ori`, codeunit 10035125 `Playbook Event Guide ori`; test permission sets 96432 `Orch T SendPrf ori` and 96433 `Orch T Assert ori`. Tests `Guide573_*` in 96414 (no free test codeunit ID).
 - #512: no product objects; test permission set 96409 `Guard Caller ori`, tests `AC512_*` in 96428.
 - #536: permission set 10035109 `BIFROST EmailSnd ori`; test permission set 96431 `Orch Mock Email ori`. Tests extend 96436 and 96452.
 - #498: no new object IDs; `Copy Issue Code ori` value 28 `RecordLocked`. Tests `AC498_*` in 96408; the second session that holds the locks is `Ok Sample` (96410) with a `LOCK498|` parameter (no free test codeunit ID).
