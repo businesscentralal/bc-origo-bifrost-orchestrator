@@ -32,7 +32,8 @@ This playbook carries on with card batches that have been started. It charges th
 | 50 | Started batches / Ræstir bunkar | `IcelandTreasury.CardCharge.List` | [step50.json](step50.json) | 0 / blank | 60 / 0 |
 | 60 | Continue the batch / Halda áfram með bunka | `IcelandTreasury.CardCharge.Run` | [step60.json](step60.json) | 50 / `batches` | 70 / 0 |
 | 70 | Failed lines / Línur sem mistókust | `IcelandTreasury.CardCharge.List` | [step70.json](step70.json) | 0 / blank | 80 / 0 |
-| 80 | Release the invoice / Losa reikninginn | `Orchestrator.Playbook.Run` (CARD-CHARGE-RELEASE) | [step80.json](step80.json) | 70 / `lines` | 100 / 100 |
+| 80 | Release the invoice / Losa reikninginn | `Orchestrator.Playbook.Run` (CARD-CHARGE-RELEASE) | [step80.json](step80.json) | 70 / `lines` | 90 / 90 |
+| 90 | The time of this run / Tími keyrslunnar | `IcelandTreasury.CardCharge.List` | [step90.json](step90.json) | 0 / blank | 100 / 0 |
 | 100 | Lines waiting for a new try / Línur sem bíða nýrrar tilraunar | `IcelandTreasury.CardCharge.List` | [step100.json](step100.json) | 0 / blank | 110 / 0 |
 | 110 | Lines with no tries left / Línur án fleiri tilrauna | Transform, Step Type **Check** | – | 100 / `lines` | 120 / 0 |
 | 120 | Release the invoice / Losa reikninginn | `Orchestrator.Playbook.Run` (CARD-CHARGE-RELEASE) | [step120.json](step120.json) | 110 / `result` | 140 / 140 |
@@ -53,7 +54,7 @@ Other settings:
 | 40, 50, 70, 100, 140, 150, 160 | **Paged** on, **Page Size** `100` (Iceland Treasury refuses more; do not keep the default 500) |
 | 40, 140, 150, 160 | **Page Through Step No.** is the step itself |
 | 50 / 70 / 100 | **Page Through Step No.** `60` / `80` / `120` |
-| 100 | Result Log Paths `asOf` |
+| 90 | Result Log Paths `asOf`. Step 110 compares `retryAfter` with this time |
 | 110 | Success conditions `statusReason` **Equals** `CARD_RETRY_DENIED`; `countedCode` **Equals** `true`; `attemptCount` **GreaterOrEqual** `4`; `pastDue` **GreaterThan** `0` |
 
 All Success conditions of a step are in the same condition group, so all of them must hold.
@@ -69,7 +70,7 @@ Transform lines, in this order:
 | 10 | `newDueDate` | `@_row.dueDate` | Regex Replace | `^keep$` | blank |
 | 110 | `batchId`, `lineNo`, `customerLedgerEntryNo`, `statusReason`, `attemptCount` (one line each) | the same name | Copy | | |
 | 110 | `countedCode` | `refusalCode` | Regex Is Match | `^(05\|51)` (type a plain vertical bar, without the backslash) | |
-| 110 | `now` | `@100.0.asOf` | Regex Replace | `^(\d{4})-(\d\d)-(\d\d)T(\d\d):(\d\d):(\d\d).*$` | `$1$2$3$4$5$6` |
+| 110 | `now` | `@90.asOf` | Regex Replace | `^(\d{4})-(\d\d)-(\d\d)T(\d\d):(\d\d):(\d\d).*$` | `$1$2$3$4$5$6` |
 | 110 | `retryDigits` | `retryAfter` | Regex Replace | the same as `now` | `$1$2$3$4$5$6` |
 | 110 | `retryAt` | `@_row.retryDigits` | Default | `99999999999999` | |
 | 110 | `pastDue` | `@_row.now` | Subtract | `@_row.retryAt` | |

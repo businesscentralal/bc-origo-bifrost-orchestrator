@@ -245,7 +245,8 @@ codeunit 96438 "Playbook Example Library ori"
         StopOnItemError(PlaybookCode, 60);
         CardStep(PlaybookCode, 70, "Message Type ori"::"Test.CardCharge.List", 0, '', '');
         CardStep(PlaybookCode, 80, "Message Type ori"::"Orchestrator.Playbook.Run", 70, 'lines', '');
-        CardStep(PlaybookCode, 100, "Message Type ori"::"Test.CardCharge.List", 0, '', 'asOf');
+        CardStep(PlaybookCode, 90, "Message Type ori"::"Test.CardCharge.List", 0, '', 'asOf');
+        CardStep(PlaybookCode, 100, "Message Type ori"::"Test.CardCharge.List", 0, '', '');
         CardTransform(PlaybookCode, 110, "Playbook Step Type ori"::Check, 100, 'lines', '');
         CardStep(PlaybookCode, 120, "Message Type ori"::"Orchestrator.Playbook.Run", 110, 'result', '');
         CardStep(PlaybookCode, 140, "Message Type ori"::"Test.CardCharge.List", 0, '', '');
@@ -260,7 +261,8 @@ codeunit 96438 "Playbook Example Library ori"
         CardEdges(PlaybookCode, 60, 70, 0);
         CardEdges(PlaybookCode, 70, 80, 0);
         // A refused release must not end the paging: both ways lead out of the block.
-        CardEdges(PlaybookCode, 80, 100, 100);
+        CardEdges(PlaybookCode, 80, 90, 90);
+        CardEdges(PlaybookCode, 90, 100, 0);
         CardEdges(PlaybookCode, 100, 110, 0);
         CardEdges(PlaybookCode, 110, 120, 0);
         CardEdges(PlaybookCode, 120, 140, 140);
@@ -301,7 +303,7 @@ codeunit 96438 "Playbook Example Library ori"
         Mapping(PlaybookCode, 110, 'statusReason', 'statusReason', "Transform Operation ori"::Copy, '', '');
         Mapping(PlaybookCode, 110, 'attemptCount', 'attemptCount', "Transform Operation ori"::Copy, '', '');
         Mapping(PlaybookCode, 110, 'countedCode', 'refusalCode', "Transform Operation ori"::"Regex Is Match", '^(05|51)', '');
-        Mapping(PlaybookCode, 110, 'now', '@100.0.asOf', "Transform Operation ori"::"Regex Replace", TimePatternTok, TimeDigitsTok);
+        Mapping(PlaybookCode, 110, 'now', '@90.asOf', "Transform Operation ori"::"Regex Replace", TimePatternTok, TimeDigitsTok);
         Mapping(PlaybookCode, 110, 'retryDigits', 'retryAfter', "Transform Operation ori"::"Regex Replace", TimePatternTok, TimeDigitsTok);
         Mapping(PlaybookCode, 110, 'retryAt', '@_row.retryDigits', "Transform Operation ori"::Default, '99999999999999', '');
         Mapping(PlaybookCode, 110, 'pastDue', '@_row.now', "Transform Operation ori"::Subtract, '@_row.retryAt', '');
@@ -366,7 +368,7 @@ codeunit 96438 "Playbook Example Library ori"
         PlaybookCode := CardReleaseTok;
         CardFolder := 'CARD-CHARGE-RELEASE';
         Lib.CreatePlaybook(PlaybookCode);
-        CardStep(PlaybookCode, 10, "Message Type ori"::"Test.CardCharge.List", 0, '', '');
+        CardStep(PlaybookCode, 10, "Message Type ori"::"Test.CardCharge.List", 0, '', 'total,lines');
         CardStep(PlaybookCode, 20, "Message Type ori"::"Test.CardCharge.Cancel", 0, '', '');
         CardEdges(PlaybookCode, 10, 20, 0);
         CardEdges(PlaybookCode, 20, 0, 0);
