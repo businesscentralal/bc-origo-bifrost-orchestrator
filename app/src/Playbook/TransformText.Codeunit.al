@@ -9,7 +9,7 @@ codeunit 10035509 "Transform Text ori"
 
     /// <summary>True for the operations that change, cut or match text.</summary>
     /// <param name="Operation">Operation to classify.</param>
-    /// <returns>True for Trim through Regex Is Match.</returns>
+    /// <returns>True for Trim through Regex Is Match, and Regex Extract All.</returns>
     internal procedure IsTextOperation(Operation: Enum "Transform Operation ori"): Boolean
     begin
         exit((Operation in [Operation::Trim, Operation::"Upper Case", Operation::"Lower Case", Operation::Substring]) or IsPatternOperation(Operation));
@@ -17,10 +17,10 @@ codeunit 10035509 "Transform Text ori"
 
     /// <summary>True for the operations with a regular expression in Argument 1.</summary>
     /// <param name="Operation">Operation to classify.</param>
-    /// <returns>True for Regex Replace, Regex Extract and Regex Is Match.</returns>
+    /// <returns>True for Regex Replace, Regex Extract, Regex Is Match and Regex Extract All.</returns>
     internal procedure IsPatternOperation(Operation: Enum "Transform Operation ori"): Boolean
     begin
-        exit(Operation in [Operation::"Regex Replace", Operation::"Regex Extract", Operation::"Regex Is Match"]);
+        exit(Operation in [Operation::"Regex Replace", Operation::"Regex Extract", Operation::"Regex Is Match", Operation::"Regex Extract All"]);
     end;
 
     /// <summary>Tells why a required Argument 1 cannot be empty.</summary>
@@ -77,8 +77,43 @@ codeunit 10035509 "Transform Text ori"
                     if Pattern <> '' then
                         if CompilePattern(Pattern, Regex, PatternReason) then
                             HasGroup(Regex, Argument, Reason);
+            Operation::"Regex Extract All":
+                if Argument.StartsWith('@') then
+                    Reason := GroupFromDataTxt
+                else
+                    if Pattern <> '' then
+                        if CompilePattern(Pattern, Regex, PatternReason) then
+                            HasGroups(Regex, Argument, Reason);
         end;
         exit(Reason = '');
+    end;
+
+    /// <summary>Judges Argument 3 of Regex Extract All. Argument 3 of other operations is not judged here.</summary>
+    /// <param name="Operation">Operation of the mapping.</param>
+    /// <param name="Argument">Argument text, which may be empty.</param>
+    /// <param name="Reason">Why the argument is refused.</param>
+    /// <returns>True when the argument can be used.</returns>
+    internal procedure IsThirdArgumentValid(Operation: Enum "Transform Operation ori"; Argument: Text; var Reason: Text): Boolean
+    begin
+        Clear(Reason);
+        if Operation = Operation::"Regex Extract All" then
+            if not (Argument in ['', KeepDuplicatesTok]) then
+                Reason := DuplicatesOptionTxt;
+        exit(Reason = '');
+    end;
+
+    /// <summary>Largest number of values that Regex Extract All returns: the limit of a repeating step.</summary>
+    /// <returns>Number of values.</returns>
+    internal procedure MaxValues(): Integer
+    begin
+        exit(10000);
+    end;
+
+    /// <summary>Tells that a text gives more values than the limit. The text that was searched is never repeated.</summary>
+    /// <returns>The reason.</returns>
+    internal procedure TooManyValuesReason(): Text
+    begin
+        exit(StrSubstNo(TooManyValuesTxt, Format(MaxValues(), 0, 9)));
     end;
 
     /// <summary>Removes white space at the start and end, as Trim in Copy Table does: also tabs, line breaks and non-breaking spaces.</summary>
@@ -258,6 +293,50 @@ codeunit 10035509 "Transform Text ori"
             until TempGroups.Next() = 0;
     end;
 
+    /// <summary>Reads every match, or the joined groups of every match, in the order of the text. An empty match and an empty value are left out.</summary>
+    /// <param name="Regex">Compiled pattern.</param>
+    /// <param name="Value">Text to search.</param>
+    /// <param name="Groups">Groups of the pattern separated by commas, already judged; empty means the whole match.</param>
+    /// <param name="KeepDuplicates">False keeps each value once, where it came first. Values are compared as exact text.</param>
+    /// <param name="Result">One object with the property value for each value.</param>
+    /// <param name="TooMany">True when there are more values than MaxValues. Result then holds no usable list.</param>
+    /// <returns>False when the time limit was reached.</returns>
+    [TryFunction]
+    internal procedure TryExtractAll(var Regex: Codeunit Regex; Value: Text; Groups: Text; KeepDuplicates: Boolean; var Result: JsonArray; var TooMany: Boolean)
+    var
+        TempMatches: Record Matches;
+        TempGroups: Record Groups;
+        Seen: Dictionary of [Text, Boolean];
+        GroupNames: List of [Text];
+        Item: JsonObject;
+        Found: Text;
+    begin
+        Clear(Result);
+        Clear(TooMany);
+        if Groups <> '' then
+            GroupNames := ResolveGroups(Regex, Groups);
+        Regex.Match(Value, TempMatches);
+        if not TempMatches.FindSet() then
+            exit;
+        repeat
+            // A group of an empty match, as in a lookahead, can hold text: the match is still left out.
+            Found := TempMatches.ReadValue();
+            if (Found <> '') and (Groups <> '') then
+                Found := JoinGroups(Regex, TempMatches, TempGroups, GroupNames);
+            if (Found <> '') and (KeepDuplicates or not Seen.ContainsKey(Found)) then begin
+                if Result.Count() >= MaxValues() then begin
+                    TooMany := true;
+                    exit;
+                end;
+                if not KeepDuplicates then
+                    Seen.Add(Found, true);
+                Clear(Item);
+                Item.Add('value', Found);
+                Result.Add(Item);
+            end;
+        until TempMatches.Next() = 0;
+    end;
+
     /// <summary>Tells that the time limit was reached. The text that was searched is never repeated.</summary>
     /// <returns>The reason.</returns>
     internal procedure TimeLimitReason(): Text
@@ -270,6 +349,73 @@ codeunit 10035509 "Transform Text ori"
     internal procedure TimeLimit(): Integer
     begin
         exit(1000);
+    end;
+
+    local procedure SplitGroups(Groups: Text) GroupNames: List of [Text]
+    var
+        Part: Text;
+    begin
+        foreach Part in Groups.Split(',') do
+            GroupNames.Add(Part.Trim());
+    end;
+
+    // The number of a named group becomes its name, which is what a match reports. Other parts are kept as written.
+    local procedure ResolveGroups(var Regex: Codeunit Regex; Groups: Text) GroupNames: List of [Text]
+    var
+        KnownNames: List of [Text];
+        Part: Text;
+        Name: Text;
+        Number: Integer;
+    begin
+        Regex.GetGroupNames(KnownNames);
+        foreach Part in SplitGroups(Groups) do begin
+            Name := '';
+            if not KnownNames.Contains(Part) then
+                if Evaluate(Number, Part, 9) then
+                    if Format(Number, 0, 9) = Part then
+                        Name := Regex.GroupNameFromNumber(Number);
+            if Name = '' then
+                Name := Part;
+            GroupNames.Add(Name);
+        end;
+    end;
+
+    // Every part must name a group; a group may be named more than once.
+    local procedure HasGroups(var Regex: Codeunit Regex; Groups: Text; var Reason: Text): Boolean
+    var
+        GroupName: Text;
+    begin
+        Clear(Reason);
+        foreach GroupName in ResolveGroups(Regex, Groups) do begin
+            if GroupName = '' then begin
+                Reason := EmptyGroupTxt;
+                exit(false);
+            end;
+            if not HasGroup(Regex, GroupName, Reason) then
+                exit(false);
+        end;
+        exit(true);
+    end;
+
+    // A group that took no part in the match counts as empty text.
+    local procedure JoinGroups(var Regex: Codeunit Regex; var TempMatches: Record Matches; var TempGroups: Record Groups; GroupNames: List of [Text]): Text
+    var
+        Values: Dictionary of [Text, Text];
+        Builder: TextBuilder;
+        GroupName: Text;
+    begin
+        TempGroups.Reset();
+        TempGroups.DeleteAll();
+        Regex.Groups(TempMatches, TempGroups);
+        TempGroups.SetRange(Success, true);
+        if TempGroups.FindSet() then
+            repeat
+                Values.Set(TempGroups.Name, TempGroups.ReadValue());
+            until TempGroups.Next() = 0;
+        foreach GroupName in GroupNames do
+            if Values.ContainsKey(GroupName) then
+                Builder.Append(Values.Get(GroupName));
+        exit(Builder.ToText());
     end;
 
     [TryFunction]
@@ -301,5 +447,9 @@ codeunit 10035509 "Transform Text ori"
         InvalidPatternTxt: Label 'the pattern in Argument 1 is not a valid regular expression.', Comment = 'is-IS=mynstrið í viðfangi 1 er ekki gild regluleg segð.';
         GroupFromDataTxt: Label 'the group in Argument 2 cannot start with @, because a group cannot come from data. Write its number or name.', Comment = 'is-IS=hópurinn í viðfangi 2 má ekki byrja á @, því hópur getur ekki komið úr gögnum. Skrifaðu númer hans eða heiti.';
         GroupUnknownTxt: Label 'the pattern has no group %1.', Comment = '%1 = group number or name, is-IS=mynstrið hefur engan hóp %1.';
+        KeepDuplicatesTok: Label 'KeepDuplicates', Locked = true;
+        EmptyGroupTxt: Label 'Argument 2 has an empty group. Write the numbers or names of the groups with one comma between them.', Comment = 'is-IS=viðfang 2 hefur tóman hóp. Skrifaðu númer eða heiti hópanna með einni kommu á milli þeirra.';
+        DuplicatesOptionTxt: Label 'Argument 3 of Regex Extract All must be empty or KeepDuplicates.', Comment = 'is-IS=viðfang 3 við Sækja allt með reglulegri segð verður að vera autt eða KeepDuplicates.';
+        TooManyValuesTxt: Label 'the pattern gives more than %1 values, the limit of one list. Use a pattern that matches less.', Comment = '%1 = number of values, is-IS=mynstrið gefur fleiri en %1 gildi, sem er hámark eins lista. Notaðu mynstur sem passar við minna.';
         TimeLimitTxt: Label 'the matching was stopped at the time limit of %1 milliseconds. Use a simpler pattern.', Comment = '%1 = number of milliseconds, is-IS=samanburðurinn var stöðvaður við tímamörkin, %1 millisekúndur. Notaðu einfaldara mynstur.';
 }

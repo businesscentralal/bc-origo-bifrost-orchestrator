@@ -286,6 +286,7 @@ codeunit 10035489 "Copy Msg Handler ori"
         OnErrorText: Text;
         ResumeText: Text;
         ResultCode: Text;
+        NextStep: Text;
         OnError: Enum "Copy On Error ori";
         HasOnError: Boolean;
         BatchPresent: Boolean;
@@ -384,6 +385,11 @@ codeunit 10035489 "Copy Msg Handler ori"
             Common.RespondRunCode(Argument, Mapping, ResultCode);
             exit;
         end;
+        // #498: an atomic run that met a lock wrote nothing, so the same call can be sent again.
+        if CopyRun.Atomic and (CopyRun."Issue Code" = CopyRun."Issue Code"::RecordLocked) then begin
+            Common.RespondCode(Argument, 'RecordLocked');
+            exit;
+        end;
 
         ResponseJson.Add('status', 'Success');
         ResponseJson.Add('runId', Format(CopyRun.ID, 0, 4));
@@ -397,6 +403,9 @@ codeunit 10035489 "Copy Msg Handler ori"
         ResponseJson.Add('counts', CountsJson);
         Issues.SetRange("Run ID", CopyRun.ID);
         ResponseJson.Add('issues', Common.IssuesJson(Issues, Mapping));
+        NextStep := Common.LockNextStep(CopyRun);
+        if NextStep <> '' then
+            ResponseJson.Add('nextStep', NextStep);
         Argument.SetResponseJson(ResponseJson);
         Parameters.Reset();
     end;
@@ -747,6 +756,8 @@ codeunit 10035489 "Copy Msg Handler ori"
             Issues.Add(Issue);
         end;
         RunItem.Add('issues', Issues);
+        if IssueName = 'RecordLocked' then
+            RunItem.Add('nextStep', Common.LockedJobNextStep());
         exit(true);
     end;
 
@@ -903,6 +914,7 @@ codeunit 10035489 "Copy Msg Handler ori"
         Common: Codeunit "Copy Msg Common ori";
         EmptyId: Guid;
         EndTime: DateTime;
+        NextStep: Text;
     begin
         Result.Add('runId', Format(CopyRun.ID, 0, 4));
         Result.Add('runStatus', Common.StatusName(CopyRun.Status));
@@ -934,6 +946,9 @@ codeunit 10035489 "Copy Msg Handler ori"
         Result.Add('checkpoint', Checkpoint.Get(CopyRun."Mapping ID", EmptyId) and (Checkpoint."Run ID" = CopyRun.ID));
         Issues.SetRange("Run ID", CopyRun.ID);
         Result.Add('issues', Common.IssuesJson(Issues, Mapping));
+        NextStep := Common.LockNextStep(CopyRun);
+        if NextStep <> '' then
+            Result.Add('nextStep', NextStep);
     end;
 
     local procedure ReadConfirmation(var Argument: Record "Message Argument ori"; RequestJson: JsonObject; var Common: Codeunit "Copy Msg Common ori"; var ExpectedCount: Integer; var ConfirmedVersion: Integer; Optional: Boolean; var Given: Boolean): Boolean

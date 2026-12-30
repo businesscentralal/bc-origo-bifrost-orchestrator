@@ -23,12 +23,21 @@ codeunit 10035488 "Copy Msg Common ori"
     trigger OnRun()
     var
         Engine: Codeunit "Internal Copy Table ori";
+        Locked: Boolean;
     begin
         case WorkOp of
             1:
                 Engine.CheckSchema(WorkMappingId);
             2:
-                Engine.Preview(WorkMappingId, WorkTrial, WorkOmitCommit, WorkInserted, WorkModified, WorkSkipped, TempWorkIssues);
+                begin
+                    Engine.Preview(WorkMappingId, WorkTrial, WorkOmitCommit, WorkInserted, WorkModified, WorkSkipped, TempWorkIssues);
+                    TempWorkIssues.SetRange(Code, TempWorkIssues.Code::RecordLocked);
+                    Locked := not TempWorkIssues.IsEmpty();
+                    // This codeunit is single instance: the filter must not outlive the call, also when it is refused.
+                    TempWorkIssues.Reset();
+                    if Locked then
+                        RaiseCode('RecordLocked', '');
+                end;
             3:
                 Engine.Execute(WorkMappingId, WorkResumeId, WorkOmitCommit, WorkRun);
             4:
@@ -175,11 +184,12 @@ codeunit 10035488 "Copy Msg Common ori"
     /// <summary>Returns a stable value-free refusal for classifier failures before the native-write boundary.</summary>
     internal procedure CheckClassification(var Argument: Record "Message Argument ori"; Mapping: Record "Copy Table Mapping ori"): Boolean
     begin
+        WorkFailure := '';
         ClearLastError();
         if TryClassify(Mapping) then
             exit(true);
         ClearLastError();
-        RespondCode(Argument, 'ClassificationFailed');
+        RespondCode(Argument, ClassifierCode());
         exit(false);
     end;
 
@@ -191,16 +201,47 @@ codeunit 10035488 "Copy Msg Common ori"
         MappingCheck.IsRestrictedMapping(Mapping);
     end;
 
+    /// <summary>#498: the code of a protection check that did not answer: a lock, or a failed check.</summary>
+    local procedure ClassifierCode(): Text
+    begin
+        if WorkFailure = 'RecordLocked' then
+            exit(WorkFailure);
+        exit('ClassificationFailed');
+    end;
+
+    /// <summary>#498: true for the platform codes of a deadlock and a lock timeout, recorded with two sessions on BC 29. The code is not translated; the error text is never read.</summary>
+    internal procedure IsLockCode(ErrorCode: Text): Boolean
+    begin
+        exit(ErrorCode in ['NDBCS:Deadlock', 'NDBCS:LockTimeout']);
+    end;
+
+    /// <summary>#498: the next step of a run that a lock ended; empty for every other run.</summary>
+    internal procedure LockNextStep(CopyRun: Record "Copy Table Run ori"): Text
+    begin
+        if (CopyRun."Issue Code" <> CopyRun."Issue Code"::RecordLocked) or not (CopyRun.Status in [CopyRun.Status::Stopped, CopyRun.Status::Failed]) then
+            exit('');
+        if CopyRun.Atomic then
+            exit(LockedAtomicNextTok);
+        exit(StrSubstNo(LockedResumeNextTok, Format(CopyRun.ID, 0, 4)));
+    end;
+
+    /// <summary>#498: the next step of a job that a lock stopped before its run began.</summary>
+    internal procedure LockedJobNextStep(): Text
+    begin
+        exit(LockedJobNextTok);
+    end;
+
     /// <summary>Classifies the queue decision and answers every classifier failure with its stable code.</summary>
     internal procedure CheckQueueClassification(var Argument: Record "Message Argument ori"; Mapping: Record "Copy Table Mapping ori"): Boolean
     var
         SetupMode: Codeunit "Bifrost Setup Mode ori";
         Restricted: Boolean;
     begin
+        WorkFailure := '';
         ClearLastError();
         if not TryQueueClassification(Mapping, Restricted) then begin
             ClearLastError();
-            RespondCode(Argument, 'ClassificationFailed');
+            RespondCode(Argument, ClassifierCode());
             exit(false);
         end;
         if not Restricted then
@@ -379,6 +420,10 @@ codeunit 10035488 "Copy Msg Common ori"
             Argument.RespondWithError("Bifrost Error Code ori"::PreconditionFailed, ClassificationFailedResponseErr, 'code', IssueCodeName, '', NextStepFor(IssueCodeName));
             exit;
         end;
+        if IssueCodeName = 'RecordLocked' then begin
+            Argument.RespondWithError("Bifrost Error Code ori"::Retryable, RecordLockedErr, 'code', IssueCodeName, '', NextStepFor(IssueCodeName));
+            exit;
+        end;
         Argument.RespondWithError("Bifrost Error Code ori"::PreconditionFailed, StrSubstNo(RefusedErr, IssueCodeName), 'code', IssueCodeName, '', NextStepFor(IssueCodeName));
     end;
 
@@ -403,6 +448,8 @@ codeunit 10035488 "Copy Msg Common ori"
                 exit(NoRulesNextTok);
             'UseEnqueue':
                 exit(UseEnqueueNextTok);
+            'RecordLocked':
+                exit(RecordLockedNextTok);
             else
                 exit(GenericNextTok);
         end;
@@ -418,9 +465,10 @@ codeunit 10035488 "Copy Msg Common ori"
         // Keep classifier errors outside the aggregate native-write error boundary.
         MappingCheck.CheckExecutionOwner(WorkMappingId);
         Mapping.Get(WorkMappingId);
+        WorkFailure := '';
         if not TryClassify(Mapping) then begin
             ClearLastError();
-            exit('ClassificationFailed');
+            exit(ClassifierCode());
         end;
         WorkOp := Op;
         WorkFailure := '';
@@ -428,7 +476,10 @@ codeunit 10035488 "Copy Msg Common ori"
         if Codeunit.Run(Codeunit::"Copy Msg Common ori") then
             exit('');
         // Z2/G2: the failure text is never read. The raising code stored its coded name before Error(); nothing else is trusted.
+        // #498: a lock is known by the platform code, whatever phase it hit.
         Prefix := WorkFailure;
+        if IsLockCode(GetLastErrorCode()) then
+            Prefix := 'RecordLocked';
         WorkFailure := '';
         ClearLastError();
         if Prefix = '' then
@@ -737,6 +788,11 @@ SourceFilterTok: Label 'sourceFilter', Locked = true;
         MissingCodeErr: Label 'Parameter "code" is required.', Comment = 'is-IS=Færibreytan "code" er nauðsynleg.';
         MissingCodeNextTok: Label 'Send the code of the copy mapping in data.code.', Comment = 'is-IS=Sendu kóða afritunarvörpunarinnar í data.code.';
         RefusedErr: Label '%1: the request was refused and nothing was written.', Comment = '%1 = aggregate issue code, is-IS=%1: beiðninni var hafnað og engu var skrifað.';
+        RecordLockedErr: Label 'RecordLocked: another session holds a lock on the same records. Nothing was written.', Comment = 'is-IS=RecordLocked: önnur lota heldur lás á sömu færslum. Engu var skrifað.';
+        RecordLockedNextTok: Label 'Send the same call again after a moment.', Comment = 'is-IS=Sendu sama kall aftur eftir smástund.';
+        LockedAtomicNextTok: Label 'Another session held a lock on the same records. Nothing was written. Run the copy again after a moment.', Comment = 'is-IS=Önnur lota hélt lás á sömu færslum. Engu var skrifað. Keyrðu afritunina aftur eftir smástund.';
+        LockedResumeNextTok: Label 'Another session held a lock on the same records. The finished batches are kept. To copy the rest, send Orchestrator.CopyMapping.Run with the same code, expectedCount and version, atomic false and resume %1.', Comment = '%1 = run ID, is-IS=Önnur lota hélt lás á sömu færslum. Loknar lotur haldast. Til að afrita afganginn skaltu senda Orchestrator.CopyMapping.Run með sama code, expectedCount og version, atomic false og resume %1.';
+        LockedJobNextTok: Label 'Another session held a lock on the same records. Nothing was copied. Send the same Orchestrator.CopyMapping.Enqueue call again after a moment.', Comment = 'is-IS=Önnur lota hélt lás á sömu færslum. Ekkert var afritað. Sendu sama Orchestrator.CopyMapping.Enqueue kall aftur eftir smástund.';
         ClassificationFailedResponseErr: Label 'ClassificationFailed: the protection check failed. No further data was written; any earlier committed mappings or batches remain.', Comment = 'is-IS=ClassificationFailed: verndarskoðun mistókst. Engin frekari gögn voru skrifuð; varpanir eða runur sem þegar hafa verið staðfestar haldast.';
         ClassificationFailedNextTok: Label 'The protection check of the app that owns the table failed. Ask that app''s administrator.', Comment = 'is-IS=Verndarskoðun appsins sem á töfluna mistókst. Leitaðu til stjórnanda þess apps.';
         ForegroundOnlyNextTok: Label 'Setup mode is on. Turn it off to queue the copy, or run the copy in the foreground with Orchestrator.CopyMapping.Run.', Comment = 'is-IS=Kveikt er á uppsetningarham. Slökktu á honum til að setja afritun í biðröð eða keyrðu hana í forgrunni með Orchestrator.CopyMapping.Run.';

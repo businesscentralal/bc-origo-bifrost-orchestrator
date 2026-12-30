@@ -77,7 +77,7 @@ page 10035549 "Playbook Instance Card ori"
                 field(ConfirmationWorkspace; ConfirmationWorkspace)
                 {
                     ApplicationArea = All;
-                    ToolTip = 'Shows the masked workspace only to the user who started the run.', Comment = 'is-IS=Sýnir hulið vinnusvæði aðeins þeim notanda sem ræsti keyrsluna.';
+                    ToolTip = 'Shows the masked workspace to the user who started the run and to users who may confirm it.', Comment = 'is-IS=Sýnir hulið vinnusvæði þeim sem ræsti keyrsluna og notendum sem mega staðfesta hana.';
                     Caption = 'Workspace', Comment = 'is-IS=Vinnusvæði';
                     MultiLine = true;
                 }
@@ -109,9 +109,16 @@ page 10035549 "Playbook Instance Card ori"
                 Caption = 'Confirmation Answer', Comment = 'is-IS=Svar við staðfestingu';
                 Visible = IsAnswered;
 
-                field("Answered By"; Rec."Answered By")
+                field("Started By"; StartedByName)
                 {
                     ApplicationArea = All;
+                    Caption = 'Started By', Comment = 'is-IS=Ræst af';
+                    ToolTip = 'Specifies the user who started the run.', Comment = 'is-IS=Tilgreinir notandann sem ræsti keyrsluna.';
+                }
+                field("Answered By"; AnsweredByName)
+                {
+                    ApplicationArea = All;
+                    Caption = 'Answered By', Comment = 'is-IS=Svarað af';
                     ToolTip = 'Specifies the user who answered the confirmation.', Comment = 'is-IS=Tilgreinir notandann sem svaraði staðfestingunni.';
                 }
                 field("Answered At"; Rec."Answered At")
@@ -192,14 +199,14 @@ page 10035549 "Playbook Instance Card ori"
             {
                 ApplicationArea = All;
                 Caption = 'Confirm', Comment = 'is-IS=Staðfesta';
-                ToolTip = 'Confirm the prepared run. Only its starter may confirm.', Comment = 'is-IS=Staðfesta tilbúna keyrslu. Aðeins upphafsnotandi má staðfesta.';
+                ToolTip = 'Confirm the prepared run. Its starter may confirm it, and so may a user with Bifrost Confirm Prepared Runs. The rest of the run uses the permissions of the user who confirms.', Comment = 'is-IS=Staðfesta tilbúna keyrslu. Upphafsnotandi má staðfesta hana og einnig notandi með Bifröst staðfesta tilbúnar keyrslur. Afgangur keyrslunnar notar heimildir þess sem staðfestir.';
                 Image = Approve;
                 Enabled = Rec.Status = Rec.Status::"Waiting for Confirmation";
                 trigger OnAction()
                 var
                     Confirmation: Codeunit "Playbook Confirmation ori";
                 begin
-                    Confirmation.AnswerFromPage(Rec.ID, 'confirm');
+                    Confirmation.AnswerFromPage(Rec.ID, 'confirm', PreparedAt);
                     CurrPage.Update(false);
                 end;
             }
@@ -207,14 +214,14 @@ page 10035549 "Playbook Instance Card ori"
             {
                 ApplicationArea = All;
                 Caption = 'Reject', Comment = 'is-IS=Hafna';
-                ToolTip = 'Reject the prepared run. Its starter may reject it, and a user with Bifrost Reject Prepared Runs may reject it for the starter.', Comment = 'is-IS=Hafna tilbúinni keyrslu. Upphafsnotandi má hafna henni, og notandi með Bifröst hafna tilbúnum keyrslum má hafna henni fyrir upphafsnotandann.';
+                ToolTip = 'Reject the prepared run. Its starter may reject it, and so may a user with Bifrost Reject Prepared Runs or Bifrost Confirm Prepared Runs.', Comment = 'is-IS=Hafna tilbúinni keyrslu. Upphafsnotandi má hafna henni og einnig notandi með Bifröst hafna tilbúnum keyrslum eða Bifröst staðfesta tilbúnar keyrslur.';
                 Image = Reject;
                 Enabled = Rec.Status = Rec.Status::"Waiting for Confirmation";
                 trigger OnAction()
                 var
                     Confirmation: Codeunit "Playbook Confirmation ori";
                 begin
-                    Confirmation.AnswerFromPage(Rec.ID, 'reject');
+                    Confirmation.AnswerFromPage(Rec.ID, 'reject', PreparedAt);
                     CurrPage.Update(false);
                 end;
             }
@@ -258,13 +265,20 @@ page 10035549 "Playbook Instance Card ori"
         ConfirmationText: Text;
         ConfirmationWorkspace: Text;
         ConfirmationExpiry: DateTime;
+        PreparedAt: DateTime;
+        StartedByName: Text;
+        AnsweredByName: Text;
         CanStopRun: Boolean;
         IsAnswered: Boolean;
         StopQst: Label 'Stop this waiting run? No more steps are run, and the run cannot be continued.', Comment = 'is-IS=Stöðva þessa keyrslu sem bíður? Engin fleiri skref eru keyrð og ekki er hægt að halda henni áfram.';
 
     trigger OnAfterGetCurrRecord()
+    var
+        Confirmation: Codeunit "Playbook Confirmation ori";
     begin
         LoadConfirmation();
+        StartedByName := Confirmation.GetUserName(Rec."Initiated By");
+        AnsweredByName := Confirmation.GetUserName(Rec."Answered By");
         // The Web Client does not hide a group on a comparison with 0DT in the Visible property.
         IsAnswered := Rec."Answered At" <> 0DT;
         CanStopRun := (Rec."Attempt No." > 0) and (Rec.Status in [Rec.Status::Waiting, Rec.Status::Running]);
@@ -273,7 +287,7 @@ page 10035549 "Playbook Instance Card ori"
     var
         Confirmation: Codeunit "Playbook Confirmation ori";
     begin
-        Confirmation.GetPageDetails(Rec.ID, ConfirmationTitle, ConfirmationText, ConfirmationExpiry, ConfirmationWorkspace);
+        Confirmation.GetPageDetails(Rec.ID, ConfirmationTitle, ConfirmationText, ConfirmationExpiry, ConfirmationWorkspace, PreparedAt);
         CurrPage.ConfirmationFiles.Page.SetRun(Rec.ID);
     end;
 }

@@ -160,7 +160,7 @@ codeunit 10035592 "Report Msg Handler ori"
             RaiseParameterError(Argument, "Bifrost Error Code ori"::InvalidParameter, StrSubstNo(ProcessingOnlyErr, ReportId), 'reportId', Format(ReportId), OutputReportExpectedTok, ProcessingOnlyNextStepTok);
 
         if RequestJson.Contains('parameters') then
-            XmlParams := Parameters.Resolve(ReportId, RequestJson)
+            XmlParams := Parameters.Resolve(Argument, ReportId, RequestJson)
         else
             if RequestJson.Get('requestPageXml', XmlToken) then
                 XmlParams := XmlToken.AsValue().AsText()
@@ -427,7 +427,7 @@ codeunit 10035592 "Report Msg Handler ori"
             RaiseParameterError(Argument, "Bifrost Error Code ori"::InvalidParameter, StrSubstNo(NotProcessingOnlyErr, ReportId), 'reportId', Format(ReportId), ProcessingOnlyExpectedTok, NotProcessingOnlyNextStepTok);
 
         if RequestJson.Contains('parameters') then
-            XmlParams := Parameters.Resolve(ReportId, RequestJson)
+            XmlParams := Parameters.Resolve(Argument, ReportId, RequestJson)
         else
             if RequestJson.Get('requestPageXml', XmlToken) then
                 XmlParams := XmlToken.AsValue().AsText()

@@ -20,6 +20,69 @@ codeunit 96458 "Report Layout Stage Tests ori"
         BlobStaging: Codeunit "Blob Staging ori";
         Assert: Codeunit "Library Assert";
 
+    /// <summary>#579: each refused layout import answers a code, the parameter and a next step in 1033 and 1039, and changes nothing.</summary>
+    [Test]
+    procedure SetRefusalsCarryCodeParameterAndNextStep()
+    var
+        TenantLayout: Record "Tenant Report Layout";
+        TenantSelection: Record "Tenant Report Layout Selection";
+        Request: JsonObject;
+        LayoutName: Text[250];
+        Exported: Text;
+        StagingId: Guid;
+        Layouts: Integer;
+        Selections: Integer;
+        SessionLanguage: Integer;
+        Language: Integer;
+        Languages: List of [Integer];
+    begin
+        Exported := ExportSampleLayout();
+        StagingId := CreateStagingRow(Exported);
+        Commit();
+        LayoutName := CopyStr('XSTG-579-' + Format(CreateGuid(), 0, 4), 1, MaxStrLen(LayoutName));
+        TenantLayout.SetRange("Report ID", Report::"Layout Sample Report ori");
+        TenantSelection.SetRange("Report ID", Report::"Layout Sample Report ori");
+        Layouts := TenantLayout.Count();
+        Selections := TenantSelection.Count();
+        SessionLanguage := GlobalLanguage();
+        Languages.Add(1033);
+        Languages.Add(1039);
+        foreach Language in Languages do begin
+            GlobalLanguage(Language);
+            // Missing name, then a format the report does not take, then an unknown report
+            Request := SetRequest(LayoutName);
+            Request.Remove('name');
+            Request.Add('layoutBase64', 'QQ==');
+            RefuseSet(Request, 'MissingParameter', 'name', T('Request must include "name".', 'Beiðni verður að innihalda "name".'), T('Send data.name.', 'Sendu data.name.'));
+            Request := SetRequest(LayoutName);
+            Request.Replace('layoutFormat', 'HTML');
+            Request.Add('layoutBase64', 'QQ==');
+            RefuseSet(Request, 'InvalidParameter', 'layoutFormat', StrSubstNo(T('Layout format HTML is not valid for report %1.', 'Útlitssnið HTML er ógilt fyrir skýrslu %1.'), Report::"Layout Sample Report ori"), T('in data.layoutFormat', 'í data.layoutFormat'));
+            Request := SetRequest(LayoutName);
+            Request.Replace('reportId', 999999);
+            Request.Add('layoutBase64', 'QQ==');
+            RefuseSet(Request, 'RecordNotFound', 'reportId', T('Report 999999 not found.', 'Skýrsla 999999 finnst ekki.'), 'Orchestrator.Report.List');
+            // The layout source: empty, both, neither and a stagingId that is not a GUID
+            Request := SetRequest(LayoutName);
+            Request.Add('layoutBase64', '');
+            RefuseSet(Request, 'MissingParameter', 'layoutBase64', T('Request must include non-empty "layoutBase64".', 'Beiðni verður að innihalda "layoutBase64" sem er ekki autt.'), 'data.stagingId');
+            Request := SetRequest(LayoutName);
+            Request.Add('layoutBase64', Exported);
+            Request.Add('stagingId', Format(StagingId, 0, 4));
+            RefuseSet(Request, 'InvalidParameter', 'stagingId', T('Send either "layoutBase64" or "stagingId", not both.', 'Sendu annaðhvort "layoutBase64" eða "stagingId", ekki bæði.'), T('leave out the other', 'slepptu hinu'));
+            RefuseSet(SetRequest(LayoutName), 'MissingParameter', 'layoutBase64', T('Request must include "layoutBase64" or "stagingId".', 'Beiðni verður að innihalda "layoutBase64" eða "stagingId".'), 'data.stagingId');
+            Request := SetRequest(LayoutName);
+            Request.Add('stagingId', 'zz');
+            RefuseSet(Request, 'InvalidParameterFormat', 'stagingId', T('"stagingId" zz is not a valid GUID.', '"stagingId" zz er ekki gilt GUID.'), 'stagingId');
+        end;
+        GlobalLanguage(SessionLanguage);
+        Assert.AreEqual(Layouts, TenantLayout.Count(), 'Layouts unchanged');
+        Assert.AreEqual(Selections, TenantSelection.Count(), 'Selections unchanged');
+        Assert.IsFalse(LayoutExists(LayoutName), 'Nothing imported');
+        Assert.IsTrue(BlobStaging.Exists(StagingId), 'Nothing taken');
+        TakeAndDiscard(StagingId);
+    end;
+
     /// <summary>A staged layout is imported exactly like the same bytes sent as base64, and the row is consumed (AC01).</summary>
     [Test]
     procedure StagingIdImportsLikeBase64AndConsumesRow()
@@ -180,6 +243,25 @@ codeunit 96458 "Report Layout Stage Tests ori"
         NavApp.GetModuleInfo('7da3f512-5c19-47cd-bbe4-4c2bc713f1db', ModuleInfo);
         foreach Dependency in ModuleInfo.Dependencies() do
             Assert.IsFalse(Dependency.Name().ToLower().Contains('attachment'), 'No Attachments dependency: ' + Dependency.Name());
+    end;
+
+    local procedure RefuseSet(Request: JsonObject; Code: Text; Parameter: Text; ErrorText: Text; NextStep: Text)
+    var
+        TempArgument: Record "Message Argument ori" temporary;
+        Handler: Codeunit "Report Layout Handler ori";
+    begin
+        TempArgument.Init();
+        TempArgument.Insert();
+        TempArgument.SetRequestJson(Request);
+        asserterror Handler.ExecuteSet(TempArgument);
+        DispatchHelper.AssertRefusal(TempArgument, Code, Parameter, ErrorText, NextStep);
+    end;
+
+    local procedure T(English: Text; Icelandic: Text): Text
+    begin
+        if GlobalLanguage() = 1039 then
+            exit(Icelandic);
+        exit(English);
     end;
 
     local procedure SetRequest(LayoutName: Text) Request: JsonObject

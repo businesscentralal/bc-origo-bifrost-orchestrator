@@ -2010,6 +2010,144 @@ codeunit 96475 "Data Copy Atomic Tests ori"
         Commit();
     end;
 
+    /// <summary>#578 AC1/AC2/AC3: onError alone in batches is not saved, and a later run stops as the mapping says.</summary>
+    [Test]
+    procedure AC578_OnErrorNotSaved()
+    begin
+        BatchedOverride578('SkipRow', 0);
+    end;
+
+    /// <summary>#578 AC1/AC2/AC3: batchSize alone in batches is not saved, and a later run commits in the batches of the mapping.</summary>
+    [Test]
+    procedure AC578_BatchSizeNotSaved()
+    begin
+        BatchedOverride578('', 1);
+    end;
+
+    /// <summary>#578 AC1/AC2/AC3: onError and batchSize together in batches are not saved.</summary>
+    [Test]
+    procedure AC578_BothNotSaved()
+    begin
+        BatchedOverride578('SkipRow', 1);
+    end;
+
+    /// <summary>#578 AC1/AC3: an atomic run does not save onError and batchSize on the mapping.</summary>
+    [Test]
+    procedure AC578_AtomicNotSaved()
+    var
+        Mapping: Record "Copy Table Mapping ori";
+        Response: JsonObject;
+    begin
+        Setup578(Mapping, "Copy On Error ori"::SkipRow, true);
+        Response := Run578(Mapping, 'Stop', 3, '');
+        CopyLib.MsgAssertSuccess(Response);
+        Assert.AreEqual('Completed', CopyLib.MsgText(Response, 'runStatus'), 'The atomic run completes');
+        AssertMappingKept578(Mapping);
+        CopyLib.MsgCleanup();
+    end;
+
+    /// <summary>#578 AC1/AC3: a run that fails after a committed batch and is resumed with both parameters leaves the mapping alone.</summary>
+    [Test]
+    procedure AC578_ResumeNotSaved()
+    var
+        Mapping: Record "Copy Table Mapping ori";
+        CopyRun: Record Origo.Bifrost.Orchestrator."Copy Table Run ori";
+        Response: JsonObject;
+    begin
+        Setup578(Mapping, "Copy On Error ori"::Stop, false);
+        BreakRow578();
+        Response := Run578(Mapping, '', 0, '');
+        CopyLib.MsgAssertSuccess(Response);
+        Assert.AreEqual('Failed', CopyLib.MsgText(Response, 'runStatus'), 'The first run stops');
+        GetRun578(Response, CopyRun);
+        Assert.AreEqual(1, CopyRun.Batches, 'One batch committed before the failure');
+        AssertMappingKept578(Mapping);
+        Response := Run578(Mapping, 'SkipRow', 1, CopyLib.MsgText(Response, 'runId'));
+        CopyLib.MsgAssertSuccess(Response);
+        Assert.AreEqual('Completed', CopyLib.MsgText(Response, 'runStatus'), 'The resume uses its own onError');
+        AssertMappingKept578(Mapping);
+        CopyLib.MsgCleanup();
+    end;
+
+    local procedure BatchedOverride578(OnError: Text; BatchSize: Integer)
+    var
+        Mapping: Record "Copy Table Mapping ori";
+        CopyRun: Record Origo.Bifrost.Orchestrator."Copy Table Run ori";
+        Response: JsonObject;
+    begin
+        Setup578(Mapping, "Copy On Error ori"::Stop, false);
+        Response := Run578(Mapping, OnError, BatchSize, '');
+        CopyLib.MsgAssertSuccess(Response);
+        Assert.AreEqual('Completed', CopyLib.MsgText(Response, 'runStatus'), 'The run with parameters completes');
+        AssertMappingKept578(Mapping);
+        // The later run sends neither parameter: the stored Stop and Batch Size 2 apply to the bad fourth row.
+        BreakRow578();
+        Response := Run578(Mapping, '', 0, '');
+        CopyLib.MsgAssertSuccess(Response);
+        Assert.AreEqual('Failed', CopyLib.MsgText(Response, 'runStatus'), 'The later run stops');
+        GetRun578(Response, CopyRun);
+        Assert.AreEqual(1, CopyRun.Batches, 'The later run commits in the batches of the mapping');
+        AssertMappingKept578(Mapping);
+        CopyLib.MsgCleanup();
+    end;
+
+    local procedure Setup578(var Mapping: Record "Copy Table Mapping ori"; OnError: Enum "Copy On Error ori"; Atomic: Boolean)
+    begin
+        CopyLib.MsgSetup(Mapping, 5);
+        CopyLib.NativeOrderSource();
+        Mapping.Get(Mapping.ID);
+        Mapping."On Error" := OnError;
+        Mapping."Batch Size" := 2;
+        Mapping.Atomic := Atomic;
+        Mapping."Validate Fields" := true;
+        Mapping.Modify(true);
+        Commit();
+        Mapping.Get(Mapping.ID);
+    end;
+
+    local procedure BreakRow578()
+    var
+        Source: Record "Copy Marker Source ori";
+    begin
+        Source.Get(4);
+        Source.Value := 'ZX-LEAK-VALIDATE-4';
+        Source.Modify();
+        Commit();
+    end;
+
+    local procedure Run578(Mapping: Record "Copy Table Mapping ori"; OnError: Text; BatchSize: Integer; ResumeId: Text): JsonObject
+    var
+        Request: JsonObject;
+    begin
+        Request := CopyLib.MsgConfirm(Mapping, 5);
+        if OnError <> '' then
+            Request.Add('onError', OnError);
+        if BatchSize > 0 then
+            Request.Add('batchSize', BatchSize);
+        if ResumeId <> '' then
+            Request.Add('resume', ResumeId);
+        exit(CopyLib.MsgDispatch("Message Type ori"::"Orchestrator.CopyMapping.Run", Request));
+    end;
+
+    local procedure GetRun578(Response: JsonObject; var CopyRun: Record Origo.Bifrost.Orchestrator."Copy Table Run ori")
+    var
+        RunId: Guid;
+    begin
+        Evaluate(RunId, CopyLib.MsgText(Response, 'runId'));
+        CopyRun.Get(RunId);
+    end;
+
+    /// <summary>Reads the mapping from the database and compares it with the copy taken before the runs.</summary>
+    local procedure AssertMappingKept578(Before: Record "Copy Table Mapping ori")
+    var
+        Stored: Record "Copy Table Mapping ori";
+    begin
+        Stored.Get(Before.ID);
+        Assert.AreEqual(Before."On Error", Stored."On Error", 'On Error is not saved by a run');
+        Assert.AreEqual(Before."Batch Size", Stored."Batch Size", 'Batch Size is not saved by a run');
+        Assert.AreEqual(Before.Version, Stored.Version, 'Version does not change');
+    end;
+
     local procedure PostingPreview482(Mapping: Record "Copy Table Mapping ori") Request: JsonObject
     var
         Parameters: JsonObject;

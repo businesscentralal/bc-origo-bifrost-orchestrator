@@ -1,6 +1,6 @@
 # Playbook events
 
-A line on the page **Bifrost Playbook Events** starts a playbook when an event happens. Apps report events through Foundation (`Bifrost Events ori.Raise`) with a value in `Bifrost Event Type ori`.
+A line on the page **Bifrost Playbook Events** starts a playbook when an event happens. Open the page from **Bifrost Playbooks**, action **Playbook Events**; the playbook card has the same action for the lines of one playbook, and **Bifrost Orchestrator Setup** and **Bifröst** have it too. The page is not found with search. Apps report events through Foundation (`Bifrost Events ori.Raise`) with a value in `Bifrost Event Type ori`.
 
 ## Setting up
 - A line has an event, a playbook, an optional table filter, parameters, Run (in the background or at once; the events Before Release and Before Posting only at once) and a delay in seconds (0 by default).
@@ -114,7 +114,7 @@ Orchestrator's own event. It starts a playbook when Foundation receives an inbou
 - The preview shows a fixed, invented example, because a webhook has no record and earlier deliveries are not kept. Nothing is remembered about deliveries: a delivery id reaches the playbook as it is.
 
 ## Before Release and Before Posting
-On the page Bifrost Playbook Events, four events run a playbook before a sales or purchase document is released or posted: SalesDocumentBeforeRelease, SalesDocumentBeforePosting, PurchaseDocumentBeforeRelease and PurchaseDocumentBeforePosting. A Stop with error step stops the user with exactly your text, and the document stays as it was: not released, not posted, and no number is used.
+On the page Bifrost Playbook Events (from Bifrost Playbooks, action Playbook Events), four events run a playbook before a sales or purchase document is released or posted: SalesDocumentBeforeRelease, SalesDocumentBeforePosting, PurchaseDocumentBeforeRelease and PurchaseDocumentBeforePosting. A Stop with error step stops the user with exactly your text, and the document stays as it was: not released, not posted, and no number is used.
 
 - **All document types share one event.** Choose them with the table filter of the line, for example `WHERE(Document Type=CONST(Invoice))`.
 - **The check always runs at once**, never in the background. If the playbook cannot answer, If the Check Cannot Run decides: Stop or Continue.

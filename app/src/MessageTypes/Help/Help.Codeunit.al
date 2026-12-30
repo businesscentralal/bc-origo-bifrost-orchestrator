@@ -25,10 +25,11 @@ codeunit 10035576 "Help ori"
         O.AppendLine('');
         O.AppendLine('## Wait for Confirmation');
         O.AppendLine('Set Step Kind to Wait for Confirmation, title and text (workspace references are filled in), Confirmation Files to comma-separated workspace stagingId paths, and expiry to 1–720 hours (default 24). A forEach path names every iteration in order. A named file is moved into protected run storage; all files move or none do.');
-        O.AppendLine('Run answers Waiting for Confirmation with instanceId. The starter reads Orchestrator.Playbook.GetRun (workspace, files; stagingId plus skip/take for unmasked JSON rows) and calls Orchestrator.Playbook.Resume with decision confirm or reject. Only the starter confirms, including an AI agent signed in as that user. Resume must be called directly, outside playbook steps and background sessions.');
-        O.AppendLine('The run log shows metadata only, masked workspace only to the starter, and Confirm/Reject actions. BIFROST PlaybRej ori allows another user to reject there. Confirm prefers a background job booked by the starter; without job permission the page explains that it continues inline. Resume defaults background false and refuses background true without job permission before recording the answer.');
+        O.AppendLine('Run answers Waiting for Confirmation with instanceId. The starter reads Orchestrator.Playbook.GetRun (workspace, files; stagingId plus skip/take for unmasked JSON rows) and calls Orchestrator.Playbook.Resume with decision confirm or reject. Through the message type only the starter confirms, including an AI agent signed in as that user. Resume must be called directly, outside playbook steps and background sessions.');
+        O.AppendLine('The run log shows metadata only, the masked workspace only to the starter and to a user who may confirm, and Confirm/Reject actions. BIFROST PlaybRej ori allows another user to reject there. BIFROST PlaybCnf ori (Bifrost Confirm Prepared Runs) allows another user to confirm or reject there, after seeing the same title, text, masked workspace and file list. It grants no rights to the data the steps use, and no other set includes it, also not BIFROST PlaybAdm ori: the rest of the run uses the rights of the user who confirms, and the step log names who confirmed. The Bifröst page shows the number of runs you may confirm. Confirm prefers a background job booked as the user who confirms; without job permission the page explains that it continues inline. Resume defaults background false and refuses background true without job permission before recording the answer.');
         O.AppendLine('ConfirmationFileNotNamed warns about a later file reference not held by the wait. ConfirmationContextInvalid and ConfirmationInSubPlaybook refuse iteration, paging, commit groups, inline child playbooks and run-at-once events; ConfirmationExpiryInvalid refuses expiry outside 1–720 hours.');
         O.AppendLine('Confirm creates fresh staging IDs with unchanged bytes and Source Orchestrator, replacing all GUID forms in saved state. MCP blob references are not kept alive. Reject and expiry execute no later step. A lost continuation is Failed and never repeated automatically. Run-log retention excludes waiting confirmations; explicit run deletion removes its state and files. See assets/playbooks/CONFIRM-FILES for the harmless demo.');
+        O.AppendLine('A person who confirms a run that sends an e-mail needs the permission set BIFROST EmailSnd ori when another user created the draft.');
         exit(O.ToText());
     end;
 
@@ -130,7 +131,7 @@ codeunit 10035576 "Help ori"
         AppendRosterRow(O, EnabledTypes, 'Orchestrator.Entry.Restart', '| `Orchestrator.Entry.Restart` | `id` | Restart a failed/held entry |');
         AppendRosterRow(O, EnabledTypes, 'Orchestrator.Entry.Register', '| `Orchestrator.Entry.Register` | `jobQueueEntryId` | Register a Job Queue Entry as an orchestrator entry |');
         AppendRosterRow(O, EnabledTypes, 'Orchestrator.Entry.Schedule', '| `Orchestrator.Entry.Schedule` | `id` | Delete + immediately reschedule entry |');
-        AppendRosterRow(O, EnabledTypes, 'Orchestrator.Email.Send', '| `Orchestrator.Email.Send` | `outboxSystemId` | Send an email draft created by Email.Draft.Set |');
+        AppendRosterRow(O, EnabledTypes, 'Orchestrator.Email.Send', '| `Orchestrator.Email.Send` | `outboxSystemId` | Send an email draft created by Email.Draft.Set (its creator, BIFROST EmailSnd ori or SUPER) |');
         AppendRosterRow(O, EnabledTypes, 'Orchestrator.Status.Get', '| `Orchestrator.Status.Get` | none | Get orchestrator health + entry counts |');
         AppendRosterRow(O, EnabledTypes, 'Orchestrator.Status.Restart', '| `Orchestrator.Status.Restart` | none | Restart orchestrator unconditionally |');
         AppendRosterRow(O, EnabledTypes, 'Orchestrator.Status.RestartIfNeeded', '| `Orchestrator.Status.RestartIfNeeded` | none | Restart only if not running |');
@@ -346,7 +347,7 @@ codeunit 10035576 "Help ori"
     local procedure BuildToolsNavigationGuide(var O: TextBuilder)
     var
         HeadingTxt: Label '## Find the tools in the Web Client', Comment = 'is-IS=## Finna verkfærin í vefbiðlaranum';
-        SetupToolsTxt: Label 'On **Bifröst**, open **Setup > Bifrost Orchestrator Setup**, after **Bifrost Setup**, and **Setup > Bifrost Playbooks**. **Playbook Execution Log** sits next to **Request Log**, and on the **Messages** button of the menu bar. **Table Data** and **Copy Tables Mapping** are in **Tools**, with Company Memory, User Memory, Translations and Integrations; the menu bar shows them on the **Tools** button. **Table Data Worksheet** is hidden on Bifröst because **Table Data** replaces it. **Bifrost Setup > Apps** also opens **Bifrost Orchestrator Setup**.', Comment = 'is-IS=Á síðunni **Bifröst** skaltu opna **Uppsetning > Uppsetning Bifröst stjórnanda**, á eftir **Uppsetning Bifröst**, og **Uppsetning > Bifröst keðjur**. **Keyrsluskrá keðju** er við hlið beiðnaskrárinnar (**Request Log**) og á hnappnum fyrir skilaboð í valmyndastikunni. **Töflugögn** og **Töfluafritun - vörpun** eru í **Verkfæri**, með minni fyrirtækis, minni notanda, þýðingum og samþættingum; valmyndastikan sýnir þau á hnappnum **Verkfæri**. **Vinnublað töflugagna** er falið á síðunni Bifröst því **Töflugögn** koma í þess stað. **Uppsetning Bifröst > Forrit** opnar einnig **Uppsetning Bifröst stjórnanda**.';
+        SetupToolsTxt: Label 'On **Bifröst**, open **Setup > Bifrost Orchestrator Setup**, after **Bifrost Setup**. **Bifrost Playbooks** stands directly after **Dashboards**. **Playbook Execution Log** sits next to **Request Log**, and on the **Messages** button of the menu bar. **Table Data** and **Copy Tables Mapping** are in **Tools**, with Company Memory, User Memory, Translations and Integrations; the menu bar shows them on the **Tools** button. **Table Data Worksheet** is hidden on Bifröst because **Table Data** replaces it. **Bifrost Setup > Apps** also opens **Bifrost Orchestrator Setup**.', Comment = 'is-IS=Á síðunni **Bifröst** skaltu opna **Uppsetning > Uppsetning Bifröst stjórnanda**, á eftir **Uppsetning Bifröst**. **Bifröst keðjur** er beint á eftir **Mælaborð**. **Keyrsluskrá keðju** er við hlið beiðnaskrárinnar (**Request Log**) og á hnappnum fyrir skilaboð í valmyndastikunni. **Töflugögn** og **Töfluafritun - vörpun** eru í **Verkfæri**, með minni fyrirtækis, minni notanda, þýðingum og samþættingum; valmyndastikan sýnir þau á hnappnum **Verkfæri**. **Vinnublað töflugagna** er falið á síðunni Bifröst því **Töflugögn** koma í þess stað. **Uppsetning Bifröst > Forrit** opnar einnig **Uppsetning Bifröst stjórnanda**.';
         PlaybookToolsTxt: Label 'On the **Bifrost Playbooks** list, open **Related > Tools** for **Table Data**, **Table Data Worksheet**, **Copy Tables Mapping**. These tools are Web Client pages, not new message types.', Comment = 'is-IS=Á listanum **Bifröst keðjur** skaltu opna **Tengt > Verkfæri** til að finna **Töflugögn**, **Vinnublað töflugagna**, **Töfluafritun - vörpun**. Þessi verkfæri eru síður í vefbiðlara, ekki nýjar skilaboðategundir.';
         ToolPermissionsTxt: Label 'Tools follow your page permissions. **Table Data** opens **Table Data Management** (table list, audit fields, date filters and Permissions FactBox). **BIFROST TblRead ori** grants view and export; **Bifrost Playbook Admin** also grants edit and import. **Table Data Worksheet** opens the original single-table worksheet and requires **Bifrost Playbook Admin**. **Bifrost Playbook View** alone does not grant access to the Table Data pages. Ask your administrator for access if an action is unavailable. Table and field permissions still apply.', Comment = 'is-IS=Verkfæri fylgja síðuheimildum þínum. **Töflugögn** opna **Vinna með töflugögn** (töflulista, eftirlitsreiti, dagsetningarafmarkanir og upplýsingareitinn Heimildir). **BIFROST TblRead ori** veitir skoðunar- og útflutningsheimildir; **Bifröst keðjustjórnandi** veitir einnig breytinga- og innflutningsheimildir. **Vinnublað töflugagna** opnar upphaflega vinnublaðið fyrir eina töflu og krefst heimildasamstæðunnar **Bifröst keðjustjórnandi**. **Bifröst keðjuskoðun** ein og sér veitir ekki aðgang að síðum fyrir töflugögn. Leitaðu til kerfisstjóra ef aðgerð er ekki aðgengileg. Töflu- og reitaheimildir gilda áfram.';
     begin
@@ -362,7 +363,7 @@ codeunit 10035576 "Help ori"
     begin
         O.AppendLine('## View and edit Table Data');
         O.AppendLine('');
-        O.AppendLine('1. Open **Bifrost Playbooks** (**Setup > Bifrost Playbooks** on **Bifröst**), then choose **Related > Tools > Table Data Worksheet**. Choose **Table No.** with the table lookup; **Table Name** shows the selected table.');
+        O.AppendLine('1. Open **Bifrost Playbooks** (directly after **Dashboards** on **Bifröst**), then choose **Related > Tools > Table Data Worksheet**. Choose **Table No.** with the table lookup; **Table Name** shows the selected table.');
         O.AppendLine('2. Set **Table View** to a Business Central table view to filter the records. An empty view includes all readable rows. Invalid views are refused.');
         O.AppendLine('3. Set **Page Size** (default 50, maximum 500). Use **Next Page** and **Previous Page** to move through the filtered rows. Each row shows its primary key and a summary of its first eight eligible fields.');
         O.AppendLine('4. Select a row and choose **Open Record**. Change **Value** for an editable field. The record is read again before saving, and field validation and the table modify trigger run. An invalid value is refused.');
@@ -511,7 +512,7 @@ codeunit 10035576 "Help ori"
         O.AppendLine('## Playbook events: start a playbook when something happens');
         O.AppendLine('An event is something that happens in Business Central or comes in from outside: a shipment is posted, a document is released, a record changes, a webhook arrives. An event line says: when this event happens and the filter matches, run this playbook.');
         O.AppendLine('');
-        O.AppendLine('You can do everything except turn the line on. Steps: 1. Orchestrator.Event.List to choose the event. 2. Orchestrator.EventSetup.Set to create the line. 3. Orchestrator.Event.Preview to check the request and the number of matching records. 4. Ask the user to open Bifrost Playbook Events and turn on Enabled. Orchestrator.EventSetup.Get reads the lines and says in readyToEnable and problem what still stops a line. Set can turn a line off; it never enables and never deletes. A changed line is turned off.');
+        O.AppendLine('You can do everything except turn the line on. Steps: 1. Orchestrator.Event.List to choose the event. 2. Orchestrator.EventSetup.Set to create the line. 3. Orchestrator.Event.Preview to check the request and the number of matching records. 4. Ask the user to open Bifrost Playbook Events (from Bifrost Playbooks, action Playbook Events) and turn on Enabled. Orchestrator.EventSetup.Get reads the lines and says in readyToEnable and problem what still stops a line. Set can turn a line off; it never enables and never deletes. A changed line is turned off.');
         O.AppendLine('');
         O.AppendLine('**Choose an event** by the moment you mean. Sent to the customer by document sending profile: Document Sent. Posted: a posted document event. Released or reopened: the release events. Approval steps: the approval events. Any other change of a table: a record event. A call from another system: Webhook Received. A check that may stop the user before release or posting: the BeforeRelease and BeforePosting events.');
         O.AppendLine('');
@@ -556,7 +557,7 @@ codeunit 10035576 "Help ori"
     begin
         O.AppendLine('');
         O.AppendLine('## Check a document before release or posting');
-        O.AppendLine('On the page Bifrost Playbook Events, four events run a playbook before a sales or purchase document is released or posted: SalesDocumentBeforeRelease, SalesDocumentBeforePosting, PurchaseDocumentBeforeRelease and PurchaseDocumentBeforePosting. A Stop with error step stops the user with exactly your text, and the document stays as it was: not released, not posted, and no number is used.');
+        O.AppendLine('On the page Bifrost Playbook Events (from Bifrost Playbooks, action Playbook Events), four events run a playbook before a sales or purchase document is released or posted: SalesDocumentBeforeRelease, SalesDocumentBeforePosting, PurchaseDocumentBeforeRelease and PurchaseDocumentBeforePosting. A Stop with error step stops the user with exactly your text, and the document stays as it was: not released, not posted, and no number is used.');
         O.AppendLine('');
         O.AppendLine('- **All document types share one event.** Choose them with the table filter of the line, for example `WHERE(Document Type=CONST(Invoice))`.');
         O.AppendLine('- **The check always runs at once**, never in the background. If the playbook cannot answer, If the Check Cannot Run decides: Stop or Continue.');
@@ -592,6 +593,24 @@ codeunit 10035576 "Help ori"
         O.AppendLine('**Use fixed checks where a rule can answer**, as here. Use a language model only for judgement, for example whether a description makes sense, because the user waits for the answer.');
     end;
 
+    local procedure BuildExtractAllGuide(var O: TextBuilder)
+    begin
+        O.AppendLine('**Regex Extract All** gives every match, in the order of the text, as a list of objects such as `[{"value":"AB123"},{"value":"ABC12"}]`. Use Regex Extract when only the first match is wanted.');
+        O.AppendLine('');
+        O.AppendLine('- **Argument 2:** empty gives the whole match. Or one or more groups of the pattern, by number or name, separated by commas; spaces around each group are ignored, and group 0 is the whole match. The texts of the groups are joined without a separator, in the order written, so `1,2,3` turns `AB-123` into `AB123`. A group may be repeated. A group that took no part in the match counts as empty text. An empty group (`1,,2`), an unknown group, a value that starts with @ and, for names, a difference in upper and lower case are refused.');
+        O.AppendLine('- **Argument 3:** empty gives each value only once, where it came first. Exactly `KeepDuplicates` gives every match. Anything else is refused. Values are compared as exact text: upper and lower case, spaces and accents count, and nothing is trimmed.');
+        O.AppendLine('- **Empty matches and empty values** are left out, also an empty match whose group holds text, as with a lookahead. A text without a match, or an empty text, gives an empty list and the step goes on.');
+        O.AppendLine('- **At most 10,000 values**, the limit of a repeating step, counted after the empty values and, unless KeepDuplicates is set, the duplicates are left out. More stops the row. The same time limit applies as for the other Regex operations; after a stop the row has no partial list.');
+        O.AppendLine('- **Use the list** directly: a repeating step over it, Lookup with the property value, Filter Text with the property value, Count, or `@_row.<target>[0].value`. An empty list behaves as any other empty list: a repeating step runs no iteration and does not fail; Count gives 0; Lookup finds nothing, so the row fails unless a later Default reads its target; Filter Text is refused, because an empty filter would select all records. Put a condition on Count before a Filter Text.');
+        O.AppendLine('');
+        O.AppendLine('**Example, the licence plates in a text:** `Viðgerð á "AB123" og VW 201. Dekk undir ABC-12` gives `AB123`, `VW201` and `ABC12`.');
+        O.AppendLine('');
+        O.AppendLine('| Target Path | Source Path | Operation | Argument 1 | Argument 2 |');
+        O.AppendLine('|---|---|---|---|---|');
+        O.AppendLine('| plates | text | Regex Extract All | `\b([A-Z]{2})[ -]?([A-Z0-9])[ -]?([0-9]{2})\b` | 1,2,3 |');
+        O.AppendLine('');
+    end;
+
     local procedure BuildTextGuide(var O: TextBuilder)
     begin
         O.AppendLine('### Trim, cut and match text');
@@ -605,8 +624,9 @@ codeunit 10035576 "Help ori"
         O.AppendLine('| Regex Replace | pattern | replacement; empty removes the match | the text with every match replaced; unchanged without a match |');
         O.AppendLine('| Regex Extract | pattern | optional group, number or name; empty = the whole match | the first match, or that group of it |');
         O.AppendLine('| Regex Is Match | pattern | | true or false (a JSON Boolean) |');
+        O.AppendLine('| Regex Extract All | pattern | optional groups, numbers or names separated by commas; empty = the whole match | a list of objects with the property value, see below |');
         O.AppendLine('');
-        O.AppendLine('Source Path is text. A number or true/false is read as its invariant text (10.0 as 10). A missing or null value, an object, a list and a number with more than 15 significant digits fail the row. All arguments are constants, and only Source Path may be a reference. An error names the step, target path, row and source path, never the text that was searched. Every result is text, also when it looks like a number, except that of Regex Is Match.');
+        O.AppendLine('Source Path is text. A number or true/false is read as its invariant text (10.0 as 10). A missing or null value, an object, a list and a number with more than 15 significant digits fail the row. All arguments are constants, and only Source Path may be a reference. Argument 3 is used only by Regex Extract All. An error names the step, target path, row and source path, never the text that was searched. Every result is text, also when it looks like a number, except that of Regex Is Match and the list of Regex Extract All, whose values are text.');
         O.AppendLine('');
         O.AppendLine('**Trim** also removes tabs, line breaks and non-breaking spaces, which are common in text read from PDF files. Invisible characters that are not white space, such as the zero-width space, stay. **Upper Case and Lower Case** follow no language or region: `þæö` becomes `ÞÆÖ`, `i` and `I` always belong together, and `ß` stays.');
         O.AppendLine('');
@@ -614,10 +634,11 @@ codeunit 10035576 "Help ori"
         O.AppendLine('');
         O.AppendLine('**Patterns** are .NET regular expressions and case sensitive. Write options in the pattern: `(?i)` ignores case, `(?m)` lets ^ and $ match at each line, and `(?s)` lets a dot match a line break. The replacement can use `$1`, `${name}` and `$$` (a dollar sign). A pattern has at most 250 characters. It must come from the playbook: a pattern or a group that starts with @ is refused, so that outside text never decides what is matched. Write `[@]` for a pattern that starts with the character @. In any other place, and in the replacement, @ is an ordinary character. Regex Replace works as RegexReplace in a Copy Table mapping, with two differences: `(?i)` never depends on the language of the user, and an error names the step and target.');
         O.AppendLine('');
-        O.AppendLine('**Time limit:** one matching operation is stopped after 1,000 milliseconds, and the row fails with its own text. The limit is not a promise about the total time of a step. After the first stop, the later rows of the same step fail at once for that mapping. Avoid repeats inside repeats, such as `(a+)+$`.');
+        O.AppendLine('**Time limit:** one matching operation is stopped after 1,000 milliseconds, and the row fails with its own text. In Regex Extract All each search for the next match is one matching operation. The limit is not a promise about the total time of a step. After the first stop, the later rows of the same step fail at once for that mapping. Avoid repeats inside repeats, such as `(a+)+$`.');
         O.AppendLine('');
-        O.AppendLine('**No match:** Regex Is Match gives false and Regex Replace gives the text unchanged. Regex Extract fails the row, also when the group took no part in the match. To allow this, add a later Default mapping in the same step that reads exactly `@_row.<target of the Extract>` and writes another target; Regex Extract then gives null. For a source that may be missing, put a Default before the Regex Extract.');
+        O.AppendLine('**No match:** Regex Is Match gives false, Regex Replace gives the text unchanged and Regex Extract All gives an empty list. Regex Extract fails the row, also when the group took no part in the match. To allow this, add a later Default mapping in the same step that reads exactly `@_row.<target of the Extract>` and writes another target; Regex Extract then gives null. For a source that may be missing, put a Default before the Regex Extract.');
         O.AppendLine('');
+        BuildExtractAllGuide(O);
         O.AppendLine('**Example, a date inside a text:** `05/20/26` becomes `20.05.26`, also when the text has two dates. This only moves text; it does not check that the date exists.');
         O.AppendLine('');
         O.AppendLine('| Target Path | Source Path | Operation | Argument 1 | Argument 2 |');
@@ -784,7 +805,7 @@ codeunit 10035576 "Help ori"
         O.AppendLine('');
         O.AppendLine('### What a Transform cannot do with the current operations');
         O.AppendLine('');
-        O.AppendLine('The operations are Copy, Constant, Negate, Replace Text, Parse JSON, Add, Subtract, Multiply, Divide, Round, Min, Max, Absolute, Sum, Count, Default, Join Lists, Calculate Date, Days Between, Trim, Upper Case, Lower Case, Substring, Regex Replace, Regex Extract, Regex Is Match, Format Number, Format Date, Lookup, Filter Text, Parse XML and Write XML. They map values already in the input or workspace; they cannot read a record themselves, and they have no power, root, logarithm, trigonometry or formula in text. Use the operations as follows:');
+        O.AppendLine('The operations are Copy, Constant, Negate, Replace Text, Parse JSON, Add, Subtract, Multiply, Divide, Round, Min, Max, Absolute, Sum, Count, Default, Join Lists, Calculate Date, Days Between, Trim, Upper Case, Lower Case, Substring, Regex Replace, Regex Extract, Regex Is Match, Regex Extract All, Format Number, Format Date, Lookup, Filter Text, Parse XML and Write XML. They map values already in the input or workspace; they cannot read a record themselves, and they have no power, root, logarithm, trigonometry or formula in text. Use the operations as follows:');
         O.AppendLine('');
         O.AppendLine('- **Calculate**: use Add, Subtract, Multiply, Divide, Round, Min, Max or Absolute for a value, Sum for a property of a list, and Count for its length. Use one operation per mapping and `@_row.<path>` for an earlier result. Copy a value Business Central has already calculated (for example Line Amount), or use `Data.Totals.Get` for record aggregates.');
         O.AppendLine('- **Calculate with dates**: use Calculate Date to move a date and Days Between to count calendar days; see "Percentages and dates" above.');
@@ -908,6 +929,11 @@ codeunit 10035576 "Help ori"
         O.AppendLine('| `IterateSourceInvalid` | error | A forEach step iterates a step that does not exist or does not come before it |');
         O.AppendLine('| `InvalidSkipGate` | error | `Skip If Step Failed` names a step that does not exist, does not come first or does not iterate: every item would be skipped |');
         O.AppendLine('| `ScheduledWithErrors` | error | The playbook is scheduled and an enabled step has an error |');
+        O.AppendLine('| `StopAtFirstSuccessNotApplicable` | error | `Stop At First Success` on a step that is not a repeating `Check` sending a message, or that has Paged, Retry Until Done or is in a Commit After Step group |');
+        O.AppendLine('| `StopAtFirstSuccessFailureInBlock` | error | In a paged block, `Next Step No. (Failure)` of the search step points into the same block |');
+        O.AppendLine('| `StopAtFirstSuccessTwiceInBlock` | error | Two enabled steps with `Stop At First Success` in the same paged block |');
+        O.AppendLine('| `StopOnItemErrorIgnored` | warning | `Stop On Item Error` together with `Stop At First Success` has no effect; turn it off, or run with `ignoreWarnings` |');
+        O.AppendLine('| `FirstReferenceNotAvailable` | error | `@<step>.first` on a step without `Stop At First Success`, or another part of it than `first.item` and `first.response` |');
         O.AppendLine('| `UnsafeForEachWrite` | warning | An enabled forEach write step follows a forEach `Check` over the same array and does not have `Skip If Step Failed` set to it: it writes for every item |');
         O.AppendLine('| `ActionWithoutSuccessCondition` | warning | An `Action` has no Success condition, so it counts as successful whenever the type does not raise, also when it answers `status: "Error"` |');
         O.AppendLine('| `AskForEachUnbounded` | warning | An Ask forEach reads records from a source with no `take`; paging does not bound cost |');
@@ -1463,6 +1489,23 @@ codeunit 10035576 "Help ori"
         O.AppendLine('- Each iteration writes to workspace at `<StepNo>.<IterationNo>.<field>`');
         O.AppendLine('- The iterator element is also stored at `<StepNo>.<IterationNo>._item`');
         O.AppendLine('- Use `@collect:N` to gather all iterations into an array');
+        O.AppendLine('- `Stop At First Success` ends a Check step at the first item that succeeds, see below');
+        O.AppendLine('');
+        O.AppendLine('### Stop At First Success');
+        O.AppendLine('');
+        O.AppendLine('For a playbook that looks for the first item that exists. Set `StopAtFirstSuccess` on a `Check` step that sends a message and has `Iterate Array Path`. It is off by default.');
+        O.AppendLine('');
+        O.AppendLine('- The items run in order. The first item that meets the Success conditions ends the step, and the items after it are not called.');
+        O.AppendLine('- **Not found is an answer:** the error code `RecordNotFound`, or a Success condition that is not met, tries the next item. It does not fail the run.');
+        O.AppendLine('- **Any other error fails the step** and the run, and the next item is not tried: another error code, an error that is raised, a reference that cannot be filled in, an answer that is empty or not JSON, or a step without Success conditions. A source step with no stored answer, and a list of more than 10000 items with no hit in the first 10000, fail it too.');
+        O.AppendLine('- **No hit:** the step answers no (`checkResult` false) and takes `Next Step No. (Failure)`; 0 ends the playbook. The run is not failed. An empty list, and a path that is missing or not a list, are also no hit; the step log says which.');
+        O.AppendLine('- After an error the run takes the same `Next Step No. (Failure)`. A step on that path tells the two apart with a Start condition on `_steps.<step>.status` (`Failed` after an error, `Completed` after no hit), or `_tail.<step>.status` when the search step has Exclude From Run Status.');
+        O.AppendLine('- After a hit, `@<step>.first.item` is the item from the list and `@<step>.first.response` is the answer. Without a hit, `first` does not exist. A message type with a small answer keeps the workspace small.');
+        O.AppendLine('- The items that were not tried count in `items.skipped`, one step log line says how many, and a later step with `Skip If Step Failed` handles only the hit.');
+        O.AppendLine('- In a paged block a page without a hit reads the next page, and the steps after the search step are not run for that page. After a hit the block runs to its end for that page and no further page is read. After the last page without a hit, and after an error, the block ends and the run takes `Next Step No. (Failure)` of the search step.');
+        O.AppendLine('- Not for a step with Paged or Retry Until Done, nor for a member of a Commit After Step group. `Stop On Item Error` has no effect with it.');
+        O.AppendLine('');
+        O.AppendLine('Example: find the first possible licence plate that is a vehicle (`Iceland.Vehicle.Get`, in Bifrost Iceland). Step 10 answers with a list `plates`. Step 20 is a `Check` with Iterate Array Path `plates`, a Success condition `status` Equals `Success`, `StopAtFirstSuccess` true and the request template `{"subject":"@_current.value"}`. A later step reads `@20.first.item.value` and `@20.first.response`. An empty value answers `MissingParameter` and stops the step, so remove empty and impossible values from the list first.');
         O.AppendLine('');
         O.AppendLine('### Confirm from the preview (unattended posting steps)');
         O.AppendLine('');
@@ -1908,7 +1951,7 @@ codeunit 10035576 "Help ori"
         O.AppendLine('- **Workspace snapshot** — on step failure, the workspace JSON is saved to the step log for debugging. The user who started the run, and holders of BIFROST PlaybLog ori, download it via the Step Log subpage.');
         O.AppendLine('- **Start condition false = Cancelled, success path** — the step logs `Skipped: start conditions not met`, `stepsSkipped` increments, and the run is not failed. This is the mechanism the reporting tail is built on.');
         O.AppendLine('- **Check steps do not fail the run for answering no** — a `Check` whose Success condition is false is Cancelled (forEach) and routes down the failure edge, but `StepsFailed` is untouched; its log shows `Check answered no.` in the step log field Outcome Note, never in Error Text (the run summary carries it as `note`, not `error`, in `failures`). A technical failure fails the Check step and the run like an `Action`: the message type raising an error, or answering `status: "Error"` (also `Refused`, `Failed`). The step log carries the type''s `code` and `error`, and `_steps.<no>.items.errored` counts it apart from `checkFailed`. Every Failed step and instance has an Error Text, and `Response Received` in the step log is always JSON: a plain-text error answer is stored as `{"status":"Error","error":"..."}`.');
-        O.AppendLine('- **Next Step edges apply once per step, never per item** — a forEach step runs all its iterations and then follows one edge. A per-item gate is `Skip If Step Failed = <check step no>` on the downstream forEach step. See "Per-item decisions in a forEach".');
+        O.AppendLine('- **Next Step edges apply once per step, never per item** — a forEach step runs all its iterations (with `Stop At First Success`, until the first hit or error) and then follows one edge. A per-item gate is `Skip If Step Failed = <check step no>` on the downstream forEach step. See "Per-item decisions in a forEach".');
         O.AppendLine('- **Last-run fields on the header** — every run (`Orchestrator.Playbook.Run`, `Orchestrator.Playbook.Enqueue`, a scheduled run, Run Now) writes `LastRunInstanceID`, `LastRunStatus` and `LastRunAt` on `Playbook ori`: `Running` when the run starts, then `Completed` or `Failed` when it ends. A run abandoned mid-flight therefore stays `Running` and never reads `Completed`.');
         O.AppendLine('- **Excluded steps are recorded under `_tail`** — out of the totals, still referenceable. They appear in the step log like any other step.');
         O.AppendLine('');
@@ -2076,6 +2119,7 @@ codeunit 10035576 "Help ori"
         O.AppendLine('| Exclude From Run Status | ExcludeFromRunStatus | Boolean | Keep this step out of _run and _steps |');
         O.AppendLine('| Step Kind | StepKind | Enum | Message (default) sends a message. Transform sends none: with an Iterate Array Path it maps each element and returns all rows as one array in `result` |');
         O.AppendLine('| Stop On Item Error | StopOnItemError | Boolean | For foreach: abort on first failure |');
+        O.AppendLine('| Stop At First Success | StopAtFirstSuccess | Boolean | Repeating Check step: end at the first item that succeeds. See "Stop At First Success" |');
         O.AppendLine('| Commit After Step | CommitAfterStep | Boolean | Default true: the step commits after itself. False (Message steps only, never an `irreversible` type): commit this step''s writes together with the next enabled step, once per item; a failure rolls the item back. Leave both Next Step No. fields at 0 on a step with false. See "Commit After Step" |');
         O.AppendLine('| Max Count | MaxCount | Integer | The most a step may confirm on its own when its request sends `"expectedCount": "@preview"`. Blank otherwise |');
         O.AppendLine('| Skip If Step Failed | SkipIfStepFailed | Integer | The per-item gate: skip this iteration if the named step''s same iteration did not succeed, an answer of no included. Next Step edges are per step, not per item |');

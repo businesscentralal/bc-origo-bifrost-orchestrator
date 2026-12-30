@@ -3859,6 +3859,385 @@ codeunit 96468 "Transform Exec Tests ori"
         Lib.Cleanup(Step."Playbook Code");
     end;
 
+    [Test]
+    procedure Scenario_557_AC1_LicencePlateExample()
+    var
+        Step: Record "Playbook Step ori";
+    begin
+        CreateTransform(Step);
+        AddArgMapping(Step, 10000, 'plates', 'text', "Transform Operation ori"::"Regex Extract All", PlatePattern(), '1,2,3');
+        AssertOutput(Step, '{"text":"Viðgerð á \"AB123\" og VW 201. Dekk undir ABC-12"}', '{"plates":[{"value":"AB123"},{"value":"VW201"},{"value":"ABC12"}]}');
+        Lib.Cleanup(Step."Playbook Code");
+    end;
+
+    [Test]
+    procedure Scenario_557_AC1_EmptyListAndEmptyValues()
+    var
+        Step: Record "Playbook Step ori";
+    begin
+        CreateTransform(Step);
+        // Rule 1: no match, also in an empty text, is an empty list and not an error.
+        AssertExtractAll(Step, 'x', '', '', 'abc', '[]');
+        AssertExtractAll(Step, 'x', '', '', '', '[]');
+        // Rule 2: a match with an empty text is left out.
+        AssertExtractAll(Step, '^$', '', '', '', '[]');
+        AssertExtractAll(Step, 'a*', '', 'KeepDuplicates', 'baaac', '[{"value":"aaa"}]');
+        // A group that took no part counts as empty text.
+        AssertExtractAll(Step, '(a)|(b)', '1,2', '', 'abc', '[{"value":"a"},{"value":"b"}]');
+        AssertExtractAll(Step, '(a)|b', '1', '', 'ab', '[{"value":"a"}]');
+        // An empty match is left out also when one of its groups holds text.
+        AssertExtractAll(Step, '(?=(abc))', '1', '', 'abc', '[]');
+        AssertExtractAll(Step, '(?=(abc))', '1', 'KeepDuplicates', 'abc', '[]');
+        Lib.Cleanup(Step."Playbook Code");
+    end;
+
+    [Test]
+    procedure Scenario_557_AC1_GroupsAndDuplicates()
+    var
+        Step: Record "Playbook Step ori";
+    begin
+        CreateTransform(Step);
+        AssertExtractAll(Step, '([A-Z])-(\d)', '0', '', 'A-1', '[{"value":"A-1"}]');
+        AssertExtractAll(Step, '([A-Z])-(\d)', ' 2 , 1 ', '', 'A-1', '[{"value":"1A"}]');
+        AssertExtractAll(Step, '([A-Z])-(\d)', '1,1', '', 'A-1', '[{"value":"AA"}]');
+        // Each value once, where it came first; case, spaces and accents count, nothing is trimmed.
+        AssertExtractAll(Step, ' ?[aAá]', '', '', 'aAa á a', '[{"value":"a"},{"value":"A"},{"value":" á"},{"value":" a"}]');
+        AssertExtractAll(Step, '[aA]', '', 'KeepDuplicates', 'aAa', '[{"value":"a"},{"value":"A"},{"value":"a"}]');
+        // Equal after the groups are joined.
+        AssertExtractAll(Step, '(\w)-(\w)', '1,2', '', 'a-b a-b', '[{"value":"ab"}]');
+        // A named group also has a number; .NET numbers the groups without a name first.
+        AssertExtractAll(Step, '(?<part>abc)', '1', '', 'abc', '[{"value":"abc"}]');
+        AssertExtractAll(Step, '(?<a>x)(y)', '1,2', '', 'xy', '[{"value":"yx"}]');
+        AssertExtractAll(Step, '(?<a>x)(y)', '2,a', '', 'xy', '[{"value":"xx"}]');
+        Lib.Cleanup(Step."Playbook Code");
+    end;
+
+    [Test]
+    procedure Scenario_557_AC4_IcelandicLettersLineBreaksAndNamedGroups()
+    var
+        Step: Record "Playbook Step ori";
+        Input: JsonObject;
+        InputText: Text;
+    begin
+        CreateTransform(Step);
+        Input.Add('a', 'Þórður' + LineBreak() + 'æði' + LineBreak() + 'ÖL');
+        Input.WriteTo(InputText);
+        AddArgMapping(Step, 10000, 'r', 'a', "Transform Operation ori"::"Regex Extract All", '(?m)^(?<first>\p{L})(?<rest>\p{L}*)\r?$', 'first,rest');
+        AssertOutput(Step, InputText, '{"r":[{"value":"Þórður"},{"value":"æði"},{"value":"ÖL"}]}');
+        AssertExtractAll(Step, '(?<first>\p{Lu})\p{Ll}+', 'first', '', 'Ásta Örn', '[{"value":"Á"},{"value":"Ö"}]');
+        Lib.Cleanup(Step."Playbook Code");
+    end;
+
+    [Test]
+    procedure Scenario_557_AC1_Refusals()
+    var
+        Step: Record "Playbook Step ori";
+        Operation: Enum "Transform Operation ori";
+        Groups: List of [Text];
+        Invalid: Text;
+        ErrorText: Text;
+    begin
+        CreateTransform(Step);
+        Operation := "Transform Operation ori"::"Regex Extract All";
+        AssertPatternRefusals(Step, Operation);
+        Groups.AddRange('1,,2', '1,', ',1', '3', '1,x', '@1', '1,@2');
+        foreach Invalid in Groups do
+            AssertRefused(Step, Operation, '{"a":"SECRET"}', '(S)(E)', Invalid, 'a');
+        AssertRefused(Step, Operation, '{"a":"SECRET"}', '(?<no>S)', 'No', 'a');
+        foreach Invalid in InvalidOptions() do begin
+            SetExtractAll(Step, 'S', '', Invalid);
+            ErrorText := AssertExecuteRefused(Step, '{"a":"SECRET"}', 'a');
+            Assert.IsTrue(ErrorText.Contains('KeepDuplicates'), 'Argument 3: ' + ErrorText);
+            Assert.IsFalse(ErrorText.Contains('SECRET'), 'The searched text is not repeated: ' + ErrorText);
+        end;
+        // Source: a number or a boolean is read as text; the rest is refused with the other text operations.
+        AssertValue(Step, Operation, '{"a":10.0}', '\d+', '', '{"r":[{"value":"10"}]}');
+        AssertValue(Step, Operation, '{"a":true}', 'true', '', '{"r":[{"value":"true"}]}');
+        Lib.Cleanup(Step."Playbook Code");
+    end;
+
+    [Test]
+    procedure Scenario_557_AC1_AtMostTenThousandValues()
+    var
+        Step: Record "Playbook Step ori";
+        TransformText: Codeunit "Transform Text ori";
+        Builder: TextBuilder;
+        Input: JsonObject;
+        InputText: Text;
+        Index: Integer;
+    begin
+        CreateTransform(Step);
+        for Index := 1 to 10000 do
+            Builder.Append(Format(Index, 0, 9) + ' ');
+        SetExtractAll(Step, '\d+', '', '');
+        Assert.AreEqual(10000, ExtractCount(Step, Builder.ToText()), '10 000 values pass');
+        // Duplicates and empty values do not count.
+        Assert.AreEqual(10000, ExtractCount(Step, Builder.ToText() + Builder.ToText()), 'Duplicates do not count');
+        Builder.Append('10001');
+        Input.Add('a', Builder.ToText());
+        Input.WriteTo(InputText);
+        Assert.IsTrue(AssertExecuteRefused(Step, InputText, 'a').Contains(TransformText.TooManyValuesReason()), '10 001 values');
+        SetExtractAll(Step, '\d', '', 'KeepDuplicates');
+        Assert.IsTrue(AssertExecuteRefused(Step, SourceJson(RepeatText('1', 10001)), 'a').Contains('10000'), 'Every match counts with KeepDuplicates');
+        Assert.AreEqual(10000, ExtractCount(Step, RepeatText('1', 10000)), '10 000 matches pass');
+        SetExtractAll(Step, '\d', '', '');
+        Assert.AreEqual(1, ExtractCount(Step, RepeatText('1', 10001)), 'More matches than the limit, one value');
+        Lib.Cleanup(Step."Playbook Code");
+    end;
+
+    [Test]
+    procedure Scenario_557_AC3_UblInvoiceAndOneMillionCharacters()
+    var
+        Step: Record "Playbook Step ori";
+        Invoice: Text;
+        Long: Text;
+    begin
+        CreateTransform(Step);
+        SetExtractAll(Step, PlatePattern(), '1,2,3', '');
+        Invoice := NavApp.GetResourceAsText('FULL-380-BIS30.xml', TextEncoding::UTF8);
+        Assert.IsTrue(Invoice.Contains('</cbc:ID>'), 'The invoice text is read');
+        Invoice := Invoice.Replace('</Invoice>', '<cbc:Note>Viðgerð á "AB123" og VW 201. Dekk undir ABC-12, aftur AB-123</cbc:Note></Invoice>');
+        AssertOutput(Step, SourceJson(Invoice), '{"r":[{"value":"AB123"},{"value":"VW201"},{"value":"ABC12"}]}');
+        // 1 000 000 characters: 10 000 matches that give three values, and every match kept.
+        Long := RepeatText(PadStr('AB123 ', 100, '.'), 10000);
+        Assert.AreEqual(1000000, StrLen(Long), 'Length');
+        Assert.AreEqual(1, ExtractCount(Step, Long), 'Each value once');
+        SetExtractAll(Step, PlatePattern(), '1,2,3', 'KeepDuplicates');
+        Assert.AreEqual(10000, ExtractCount(Step, Long), 'Every match');
+        Lib.Cleanup(Step."Playbook Code");
+    end;
+
+    [Test]
+    procedure Scenario_557_AC2_CountLookupAndFilterText()
+    var
+        Step: Record "Playbook Step ori";
+        Input: JsonObject;
+        Output: JsonObject;
+        Response: Text;
+        ErrorText: Text;
+        Source: Text;
+    begin
+        CreateTransform(Step);
+        AddArgMapping(Step, 10000, 'plates', 'a', "Transform Operation ori"::"Regex Extract All", '[A-Z]{2}\d', '');
+        AddArgMapping(Step, 20000, 'n', '@_row.plates', "Transform Operation ori"::Count, '', '');
+        AddArgMapping(Step, 30000, 'found', 'key', "Transform Operation ori"::Lookup, '@_row.plates', 'value');
+        SetArgument3(Step, 30000, 'value');
+        AddArgMapping(Step, 40000, 'filter', '@_row.plates', "Transform Operation ori"::"Filter Text", 'value', '');
+        AddArgMapping(Step, 50000, 'first', '@_row.plates[0].value', "Transform Operation ori"::Copy, '', '');
+        // The same filter as from the same list given in the input.
+        AddArgMapping(Step, 60000, 'same', 'rows', "Transform Operation ori"::"Filter Text", 'value', '');
+        Input.ReadFrom('{"a":"AB1 CD2","key":"CD2","rows":[{"value":"AB1"},{"value":"CD2"}]}');
+        Assert.IsTrue(Executor.Execute(Step, Input, Response, ErrorText), ErrorText);
+        Output.ReadFrom(Response);
+        Assert.AreEqual(2, Member(Output.AsToken(), 'n').AsInteger(), 'Count');
+        Assert.AreEqual('CD2', Member(Output.AsToken(), 'found').AsText(), 'Lookup');
+        Assert.AreEqual('AB1', Member(Output.AsToken(), 'first').AsText(), 'Child of the list');
+        Assert.AreEqual(Member(Output.AsToken(), 'same').AsText(), Member(Output.AsToken(), 'filter').AsText(), 'Filter Text');
+        Assert.IsTrue(Member(Output.AsToken(), 'filter').AsText().Contains('CD2'), 'Filled filter');
+        // An empty list: Count is 0, Lookup finds nothing unless a Default reads its target, Filter Text is refused.
+        Source := '{"a":"none","key":"CD2"}';
+        SetEmptyConsumer(Step, "Transform Operation ori"::Count, '', '', '');
+        AssertOutput(Step, Source, '{"plates":[],"n":0}');
+        SetEmptyConsumer(Step, "Transform Operation ori"::Lookup, '@_row.plates', 'value', 'value');
+        AssertExecuteRefused(Step, Source, 'key');
+        AddArgMapping(Step, 30000, 'fallback', '@_row.r', "Transform Operation ori"::Default, 'none', '');
+        AssertOutput(Step, Source, '{"plates":[],"r":null,"fallback":"none"}');
+        SetEmptyConsumer(Step, "Transform Operation ori"::"Filter Text", 'value', '', '');
+        AssertExecuteRefused(Step, Source, '@_row.plates');
+        Lib.Cleanup(Step."Playbook Code");
+    end;
+
+    [Test]
+    procedure Scenario_557_AC2_RepeatingStepFilledAndEmpty()
+    begin
+        AssertRepeatRun('AB1 CD2', 2);
+        AssertRepeatRun('none', 0);
+    end;
+
+    [Test]
+    procedure Scenario_557_AC5_ExportImportKeepsArgumentsAndRuns()
+    var
+        First: Record "Playbook Step ori";
+        Rows: Record "Playbook Step ori";
+        Mapping: Record "Playbook Transform ori";
+        Export: Codeunit "Table JSON Export ori";
+        Import: Codeunit "Table JSON Import ori";
+        TransformVerify: Codeunit "Playbook Transform Verify ori";
+        Findings: JsonArray;
+        Envelope: JsonObject;
+    begin
+        CreatePlateRun(First, Rows, 'AB-123 AB123');
+        Mapping.Get(First."Playbook Code", 10, 10000);
+        Mapping."Argument 3" := 'KeepDuplicates';
+        Mapping.Modify(true);
+        Envelope := Export.ExportPlaybook(First."Playbook Code");
+        Lib.Cleanup(First."Playbook Code");
+        Import.ImportPlaybookFromUI(Envelope);
+        Mapping.Get(First."Playbook Code", 10, 10000);
+        Assert.IsTrue(Mapping.Operation = Mapping.Operation::"Regex Extract All", 'Operation');
+        Assert.AreEqual(PlatePattern(), Mapping."Argument 1", 'Argument 1');
+        Assert.AreEqual('1,2,3', Mapping."Argument 2", 'Argument 2');
+        Assert.AreEqual('KeepDuplicates', Mapping."Argument 3", 'Argument 3');
+        First.Get(First."Playbook Code", 10);
+        Rows.Get(First."Playbook Code", 20);
+        TransformVerify.CheckStep(First, Findings);
+        TransformVerify.CheckStep(Rows, Findings);
+        Assert.AreEqual(0, Findings.Count(), 'No findings after the import');
+        AssertPlateRun(First, 2);
+    end;
+
+    [Test]
+    procedure Scenario_557_RefusalsAreLocalized()
+    var
+        Step: Record "Playbook Step ori";
+        PreviousLanguage: Integer;
+    begin
+        PreviousLanguage := GlobalLanguage();
+        CreateTransform(Step);
+        GlobalLanguage(1033);
+        AssertReason(Step, '1,,2', '', 'Argument 2 has an empty group. Write the numbers or names of the groups with one comma between them.');
+        AssertReason(Step, '', 'x', 'Argument 3 of Regex Extract All must be empty or KeepDuplicates.');
+        SetExtractAll(Step, '\d', '', 'KeepDuplicates');
+        Assert.IsTrue(AssertExecuteRefused(Step, SourceJson(RepeatText('1', 10001)), 'a').Contains('the pattern gives more than 10000 values, the limit of one list.'), 'en-US limit');
+        GlobalLanguage(1039);
+        AssertReason(Step, '1,,2', '', 'viðfang 2 hefur tóman hóp. Skrifaðu númer eða heiti hópanna með einni kommu á milli þeirra.');
+        AssertReason(Step, '', 'x', 'viðfang 3 við Sækja allt með reglulegri segð verður að vera autt eða KeepDuplicates.');
+        SetExtractAll(Step, '\d', '', 'KeepDuplicates');
+        Assert.IsTrue(AssertExecuteRefused(Step, SourceJson(RepeatText('1', 10001)), 'a').Contains('mynstrið gefur fleiri en 10000 gildi, sem er hámark eins lista.'), 'is-IS limit');
+        GlobalLanguage(PreviousLanguage);
+        Lib.Cleanup(Step."Playbook Code");
+    end;
+
+    [Test]
+    procedure Scenario_557_ExecutesWithViewerPermissionSet()
+    var
+        Step: Record "Playbook Step ori";
+        LowerPermissions: Codeunit "Library - Lower Permissions";
+    begin
+        CreateTransform(Step);
+        SetExtractAll(Step, '\d', '', '');
+        LowerPermissions.SetExactPermissionSet('BIFROST PlaybVw ori');
+        AssertOutput(Step, '{"a":"1 2"}', '{"r":[{"value":"1"},{"value":"2"}]}');
+        LowerPermissions.SetOutsideO365Scope();
+        Lib.Cleanup(Step."Playbook Code");
+    end;
+
+    local procedure PlatePattern(): Text[250]
+    begin
+        exit('\b([A-Z]{2})[ -]?([A-Z0-9])[ -]?([0-9]{2})\b');
+    end;
+
+    local procedure InvalidOptions() Options: List of [Text]
+    begin
+        Options.AddRange('keepDuplicates', 'KeepDuplicates ', 'x', '@_row.a');
+    end;
+
+    local procedure SetArgument3(Step: Record "Playbook Step ori"; LineNo: Integer; Argument3: Text)
+    var
+        Mapping: Record "Playbook Transform ori";
+    begin
+        Mapping.Get(Step."Playbook Code", Step."Step No.", LineNo);
+        Mapping."Argument 3" := CopyStr(Argument3, 1, MaxStrLen(Mapping."Argument 3"));
+        Mapping.Modify(true);
+    end;
+
+    local procedure SetExtractAll(Step: Record "Playbook Step ori"; Pattern: Text; Groups: Text; Option: Text)
+    begin
+        SetSingleMapping(Step, "Transform Operation ori"::"Regex Extract All", Pattern, Groups);
+        SetArgument3(Step, 10000, Option);
+    end;
+
+    local procedure AssertExtractAll(Step: Record "Playbook Step ori"; Pattern: Text; Groups: Text; Option: Text; Value: Text; Expected: Text)
+    begin
+        SetExtractAll(Step, Pattern, Groups, Option);
+        AssertOutput(Step, SourceJson(Value), '{"r":' + Expected + '}');
+    end;
+
+    local procedure AssertReason(Step: Record "Playbook Step ori"; Groups: Text; Option: Text; Expected: Text)
+    var
+        ErrorText: Text;
+    begin
+        SetExtractAll(Step, '(S)', Groups, Option);
+        ErrorText := AssertExecuteRefused(Step, '{"a":"SECRET"}', 'a');
+        Assert.IsTrue(ErrorText.Contains(Expected), Expected + ' in ' + ErrorText);
+    end;
+
+    local procedure ExtractCount(Step: Record "Playbook Step ori"; Value: Text): Integer
+    var
+        Input: JsonObject;
+        Output: JsonObject;
+        Token: JsonToken;
+        Response: Text;
+        ErrorText: Text;
+    begin
+        Input.Add('a', Value);
+        Assert.IsTrue(Executor.Execute(Step, Input, Response, ErrorText), ErrorText);
+        Output.ReadFrom(Response);
+        Output.Get('r', Token);
+        exit(Token.AsArray().Count());
+    end;
+
+    local procedure SetEmptyConsumer(Step: Record "Playbook Step ori"; Operation: Enum "Transform Operation ori"; Argument1: Text[250]; Argument2: Text[250]; Argument3: Text)
+    var
+        Mapping: Record "Playbook Transform ori";
+        Target: Text[250];
+        Source: Text[250];
+    begin
+        Mapping.SetRange("Playbook Code", Step."Playbook Code");
+        Mapping.DeleteAll(true);
+        AddArgMapping(Step, 10000, 'plates', 'a', "Transform Operation ori"::"Regex Extract All", '[A-Z]{2}\d', '');
+        Target := 'r';
+        Source := '@_row.plates';
+        if Operation = Operation::Count then
+            Target := 'n';
+        if Operation = Operation::Lookup then
+            Source := 'key';
+        AddArgMapping(Step, 20000, Target, Source, Operation, Argument1, Argument2);
+        SetArgument3(Step, 20000, Argument3);
+    end;
+
+    local procedure CreatePlateRun(var First: Record "Playbook Step ori"; var Rows: Record "Playbook Step ori"; Value: Text)
+    begin
+        CreateTransform(First);
+        First.SetRequestTemplate(SourceJson(Value));
+        First."Next Step No. (Success)" := 20;
+        First.Modify(true);
+        AddArgMapping(First, 10000, 'plates', 'a', "Transform Operation ori"::"Regex Extract All", PlatePattern(), '1,2,3');
+        AddRowStep(Rows, First."Playbook Code", 10, 'plates', 0);
+        AddMapping(Rows, 10000, 'plate', 'value', "Transform Operation ori"::Copy);
+    end;
+
+    local procedure AssertPlateRun(First: Record "Playbook Step ori"; ExpectedRows: Integer)
+    var
+        Instance: Record "Playbook Instance ori";
+        Runner: Codeunit "Playbook Runner ori";
+        Workspace: Codeunit "Playbook Workspace ori";
+        InitialRequest: BigText;
+        Response: BigText;
+        InstanceId: Guid;
+        Token: JsonToken;
+        Count: Integer;
+    begin
+        Commit();
+        Runner.Run(First."Playbook Code", InitialRequest, Response, InstanceId);
+        Instance.Get(InstanceId);
+        Assert.IsTrue(Instance.Status = Instance.Status::Completed, 'The run completes');
+        if Workspace.GetToken('20.result', Token) then
+            Count := Token.AsArray().Count();
+        Assert.AreEqual(ExpectedRows, Count, 'One row for each value');
+        Lib.Cleanup(First."Playbook Code");
+        Commit();
+    end;
+
+    local procedure AssertRepeatRun(Value: Text; ExpectedRows: Integer)
+    var
+        First: Record "Playbook Step ori";
+        Rows: Record "Playbook Step ori";
+    begin
+        CreatePlateRun(First, Rows, Value.Replace('AB1', 'AB-101').Replace('CD2', 'CD-202'));
+        AssertPlateRun(First, ExpectedRows);
+    end;
+
     local procedure TextOperations() Operations: List of [Enum "Transform Operation ori"]
     begin
         Operations.Add("Transform Operation ori"::Trim);
@@ -3868,6 +4247,7 @@ codeunit 96468 "Transform Exec Tests ori"
         Operations.Add("Transform Operation ori"::"Regex Replace");
         Operations.Add("Transform Operation ori"::"Regex Extract");
         Operations.Add("Transform Operation ori"::"Regex Is Match");
+        Operations.Add("Transform Operation ori"::"Regex Extract All");
     end;
 
     // One valid mapping for the operation.

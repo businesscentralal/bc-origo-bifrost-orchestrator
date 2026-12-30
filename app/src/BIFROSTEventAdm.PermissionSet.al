@@ -16,6 +16,7 @@ permissionset 10035499 "BIFROST EventAdm ori"
         tabledata "Playbook ori" = R,
         tabledata "Playbook Instance ori" = R,
         tabledata "Playbook Step ori" = R,
+        table "Playbook Event ori" = X,
         page "Playbook Events ori" = X,
         page "Playbook Event Params ori" = X,
         page "Playbook Event Doc ori" = X,

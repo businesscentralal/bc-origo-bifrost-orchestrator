@@ -5424,6 +5424,81 @@ codeunit 96414 "Enqueue Playbook Tests" implements "Bifrost Event ori", "Bifrost
         Assert.AreEqual(ExpectedReceived, Refusal.GetText('received'), Values);
     end;
 
+    [Test]
+    procedure Scenario_581_SetRefusalsOfPlaybookPropertyAndCodeHaveANextStep()
+    var
+        SessionLanguage: Integer;
+    begin
+        // [SCENARIO #581] An unknown playbook, an unknown property and a code over 20 characters are refused with a next step, and nothing is saved.
+        Initialize438();
+        SessionLanguage := GlobalLanguage();
+
+        GlobalLanguage(1033);
+        Refused581('{"code":"E581","event":"SalesShipmentPosted","playbookCode":"NOSUCH"}', 'RecordNotFound', 'data.playbookCode', 'NOSUCH',
+            'The playbook NOSUCH does not exist.', '', 'Create the playbook first.');
+        UnknownProperty581();
+        RefusedDirect581('{"code":"E581","unknown":1}', 'InvalidParameter', 'unknown', '',
+            'Unknown property unknown.', 'code,description,event,playbookCode,', 'Send only the listed properties.');
+        Refused581('{"code":"E581CCCCCCCCCCCCCCCCC"}', 'InvalidParameter', 'data.code', 'E581CCCCCCCCCCCCCCCCC',
+            'The code of an event line has at most 20 characters.', 'a text of at most 20 characters', 'Correct data.code and send the call again. Nothing was saved.');
+
+        GlobalLanguage(1039);
+        Refused581('{"code":"E581","event":"SalesShipmentPosted","playbookCode":"NOSUCH"}', 'RecordNotFound', 'data.playbookCode', 'NOSUCH',
+            'Keðjan NOSUCH er ekki til.', '', 'Stofnaðu keðjuna fyrst.');
+        UnknownProperty581();
+        RefusedDirect581('{"code":"E581","unknown":1}', 'InvalidParameter', 'unknown', '',
+            'Óþekktur eiginleiki unknown.', 'code,description,event,playbookCode,', 'Sendu aðeins eiginleikana sem eru taldir upp.');
+        Refused581('{"code":"E581CCCCCCCCCCCCCCCCC"}', 'InvalidParameter', 'data.code', 'E581CCCCCCCCCCCCCCCCC',
+            'Kóði atburðalínu er mest 20 stafir.', 'texti, mest 20 stafir', 'Lagfærðu data.code og sendu kallið aftur. Ekkert var vistað.');
+        GlobalLanguage(SessionLanguage);
+    end;
+
+    /// <summary>Through the dispatcher an unknown property is refused before the type runs, also with a next step.</summary>
+    local procedure UnknownProperty581()
+    var
+        Line: Record "Playbook Event ori";
+        Response: JsonObject;
+    begin
+        Response := Send438("Message Type ori"::"Orchestrator.EventSetup.Set", '{"code":"E581","unknown":1}');
+        Assert.AreEqual('UnknownParameter', Response.GetText('code'), 'code');
+        Assert.AreEqual('unknown', Response.GetText('parameter'), 'parameter');
+        Assert.IsTrue(Response.GetText('nextStep') <> '', 'nextStep');
+        Assert.IsFalse(Line.Get('E581'), 'Nothing is saved');
+    end;
+
+    local procedure Refused581(Body: Text; ExpectedCode: Text; Parameter: Text; Received: Text; Message: Text; ExpectedStart: Text; NextStep: Text)
+    begin
+        Verify581(Send438("Message Type ori"::"Orchestrator.EventSetup.Set", Body), Body, ExpectedCode, Parameter, Received, Message, ExpectedStart, NextStep);
+    end;
+
+    /// <summary>The type's own refusal of an unknown property, which only a direct call of the handler reaches.</summary>
+    local procedure RefusedDirect581(Body: Text; ExpectedCode: Text; Parameter: Text; Received: Text; Message: Text; ExpectedStart: Text; NextStep: Text)
+    begin
+        Verify581(SetDirect438(Body), Body, ExpectedCode, Parameter, Received, Message, ExpectedStart, NextStep);
+    end;
+
+    local procedure Verify581(Response: JsonObject; Body: Text; ExpectedCode: Text; Parameter: Text; Received: Text; Message: Text; ExpectedStart: Text; NextStep: Text)
+    var
+        Line: Record "Playbook Event ori";
+        Token: JsonToken;
+        ReceivedText: Text;
+        ExpectedText: Text;
+    begin
+        if Response.Get('received', Token) then
+            ReceivedText := Token.AsValue().AsText();
+        if Response.Get('expected', Token) then
+            ExpectedText := Token.AsValue().AsText();
+        Assert.AreEqual('Error', Response.GetText('status'), 'status: ' + Body);
+        Assert.AreEqual(ExpectedCode, Response.GetText('code'), 'code: ' + Body);
+        Assert.AreEqual(Parameter, Response.GetText('parameter'), 'parameter: ' + Body);
+        Assert.AreEqual(Received, ReceivedText, 'received: ' + Body);
+        Assert.AreEqual(Message, Response.GetText('error'), 'error: ' + Body);
+        Assert.AreEqual(ExpectedStart, CopyStr(ExpectedText, 1, StrLen(ExpectedStart)), 'expected: ' + Body);
+        Assert.AreEqual(NextStep, Response.GetText('nextStep'), 'nextStep: ' + Body);
+        Line.SetFilter(Code, 'E581*');
+        Assert.IsTrue(Line.IsEmpty(), 'Nothing is saved: ' + Body);
+    end;
+
     local procedure ListOfLanguages507() Languages: List of [Integer]
     begin
         Languages.Add(1033);

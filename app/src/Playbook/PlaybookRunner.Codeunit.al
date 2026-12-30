@@ -45,7 +45,18 @@ codeunit 10035547 "Playbook Runner ori"
         DonePathMissingErr: Label 'No answer had the path %1 of the Done condition; check the spelling.', Comment = '%1 = one or more paths, is-IS=Ekkert svar innihélt slóðina %1 í skilyrðinu Lokið; athugaðu stafsetninguna.';
         StoppedInAttemptTok: Label 'The run was stopped during this attempt.', Comment = 'is-IS=Keyrslan var stöðvuð meðan á þessari tilraun stóð.';
         PagedWithoutTotalErr: Label 'Step %1 cannot read %2 in pages: the answer has no whole number in noOfRecords, so the playbook cannot know that it has read everything.', Comment = '%1 = step no, %2 = message type, is-IS=Skref %1 getur ekki lesið %2 í síðum: svarið er ekki með heila tölu í noOfRecords, svo keðjan getur ekki vitað hvort hún hefur lesið allt.';
+        SearchNoSourceErr: Label 'Step %1 cannot search: step %2 has no stored answer.', Comment = '%1 = step no, %2 = source step no, is-IS=Skref %1 getur ekki leitað: skref %2 er ekki með vistað svar.';
+        SearchNoAnswerErr: Label 'Step %1 cannot judge the item: the answer is empty or not JSON.', Comment = '%1 = step no, is-IS=Skref %1 getur ekki metið hlutinn: svarið er autt eða ekki JSON.';
+        SearchNoConditionErr: Label 'Step %1 cannot judge the item: the step has no Success conditions.', Comment = '%1 = step no, is-IS=Skref %1 getur ekki metið hlutinn: skrefið hefur engin skilyrði um árangur.';
+        SearchNoListTxt: Label 'Nothing to try: the path %1 is not found in the answer of step %2 or is not a list.', Comment = '%1 = array path, %2 = source step no, is-IS=Ekkert að reyna: slóðin %1 finnst ekki í svari skrefs %2 eða er ekki listi.';
+        SearchEmptyListTxt: Label 'Nothing to try: the list %1 from step %2 is empty.', Comment = '%1 = array path, %2 = source step no, is-IS=Ekkert að reyna: listinn %1 úr skrefi %2 er tómur.';
+        NotTriedTxt: Label 'The search stopped. Items not tried: %1.', Comment = '%1 = number of items, is-IS=Leitin var stöðvuð. Fjöldi hluta sem ekki var reyndur: %1.';
+        LaterPagesNotReadTxt: Label 'Later pages were not read.', Comment = 'is-IS=Síðari síður voru ekki lesnar.';
         PerItemResults: Dictionary of [Text, Boolean];
+        InPagedBlock: Boolean;
+        PagedRecordsRemain: Boolean;
+        SearchFailed: Boolean;
+        SearchEndStepNo: Integer;
         PageItemOffset: Integer;
         CurrentPageNo: Integer;
         RunStartTime: DateTime;
@@ -442,6 +453,15 @@ codeunit 10035547 "Playbook Runner ori"
                     end else
                     if PlaybookStep.Paged and (PlaybookStep."Step Kind" = PlaybookStep."Step Kind"::Message) then begin
                         ExecutePagedBlock(PlaybookStep, InstanceId, InitialRequestText, ResponseStore, StepSuccess, StepsExecuted, StepsFailed, ItemsProcessed, LastResponseText);
+                        InPagedBlock := false;
+                        PagedRecordsRemain := false;
+                        // The block can end inside a page. Steps after it number their items from 0 again.
+                        PageItemOffset := 0;
+                        CurrentPageNo := 0;
+                        Clear(PerItemResults);
+                        // #558: a search that failed or found nothing takes the failure path of the search step.
+                        if not StepSuccess and (SearchEndStepNo <> 0) then
+                            PlaybookStep.Get(PlaybookCode, SearchEndStepNo);
                         if StepSuccess then
                             if PlaybookStep."Page Through Step No." > 0 then
                                 if ChainEndStep.Get(PlaybookCode, PlaybookStep."Page Through Step No.") then
@@ -938,7 +958,11 @@ codeunit 10035547 "Playbook Runner ori"
         StartTime: DateTime;
         PreviewMode: Boolean;
         ConfirmationNote: Text;
+        SearchHit: Boolean;
     begin
+        InPagedBlock := true;
+        SearchEndStepNo := 0;
+        ForgetSearchHits(PagedStep);
         PageSize := PagedStep."Page Size";
         if PageSize <= 0 then
             PageSize := 500;
@@ -1030,6 +1054,7 @@ codeunit 10035547 "Playbook Runner ori"
             if PagedStep."Next Step No. (Success)" > 0 then begin
                 PageItemOffset := CurrentSkip;
                 CurrentPageNo := PageNo;
+                PagedRecordsRemain := CurrentSkip + PageSize < TotalRecords;
                 ChainStepNo := PagedStep."Next Step No. (Success)";
                 while (ChainStepNo > 0) and (ChainStepNo <= PagedStep."Page Through Step No.") do begin
                     if not ChainStep.Get(PagedStep."Playbook Code", ChainStepNo) then
@@ -1038,6 +1063,19 @@ codeunit 10035547 "Playbook Runner ori"
                     if RunStopped then begin
                         StepSuccess := false;
                         exit;
+                    end;
+                    // #558: no hit on a page only means that the next page is read; the rest of the block is
+                    // not run for that page. After the last page, or after an error, the block ends here.
+                    if ChainStep.StopsAtFirstSuccess() then begin
+                        SearchHit := SearchHit or ChainSuccess;
+                        if not ChainSuccess then begin
+                            if SearchFailed or not PagedRecordsRemain then begin
+                                SearchEndStepNo := ChainStep."Step No.";
+                                StepSuccess := false;
+                                exit;
+                            end;
+                            break;
+                        end;
                     end;
                     if ChainSuccess then
                         ChainStepNo := ChainStep."Next Step No. (Success)"
@@ -1058,7 +1096,7 @@ codeunit 10035547 "Playbook Runner ori"
 
             CurrentSkip += PageSize;
             PageNo += 1;
-        until CurrentSkip >= TotalRecords;
+        until SearchHit or (CurrentSkip >= TotalRecords);
     end;
 
     /// <summary>
@@ -1383,6 +1421,10 @@ codeunit 10035547 "Playbook Runner ori"
         ChildStopped: Boolean;
         FirstErrorIsChildStop: Boolean;
     begin
+        if PlaybookStep.StopsAtFirstSuccess() then begin
+            ExecuteSearchStep(PlaybookStep, InstanceId, ResponseStore, StepSuccess, StepsExecuted, StepsFailed, ItemsProcessed, LastResponseText);
+            exit;
+        end;
         StepSuccess := true;
         RequestTemplate := PlaybookStep.GetRequestTemplate();
         // One executor for all rows of this step execution, so that a Lookup list is indexed once.
@@ -1572,6 +1614,254 @@ codeunit 10035547 "Playbook Runner ori"
         ApplyErrorConditions(PlaybookStep);
 
         LastResponseText := ResponseText;
+    end;
+
+    /// <summary>
+    /// A repeating Check step with Stop At First Success (#558): the items run in order until one meets the Success
+    /// conditions. An answer of RecordNotFound, or a condition that is not met, is the answer "no" and the next item
+    /// is tried; any other error fails the step. StepSuccess is true only for a hit.
+    /// </summary>
+    local procedure ExecuteSearchStep(PlaybookStep: Record "Playbook Step ori"; InstanceId: Guid; var ResponseStore: Dictionary of [Integer, JsonObject]; var StepSuccess: Boolean; var StepsExecuted: Integer; var StepsFailed: Integer; var ItemsProcessed: Integer; var LastResponseText: Text)
+    var
+        ItemsArray: JsonArray;
+        SourceResponseJson: JsonObject;
+        RequestJson: JsonObject;
+        ResponseJson: JsonObject;
+        ElementToken: JsonToken;
+        RequestTemplate: Text;
+        RequestText: Text;
+        ResponseText: Text;
+        ElementText: Text;
+        ErrorText: Text;
+        LogErrorText: Text;
+        OutcomeNote: Text;
+        ItemOutcome: Text;
+        ConfirmationNote: Text;
+        StartTime: DateTime;
+        StepDuration: Duration;
+        StepStatus: Enum "Playbook Inst. Status ori";
+        i: Integer;
+        ItemsHere: Integer;
+        ItemsFailedHere: Integer;
+        PreviewMode: Boolean;
+        ItemSuccess: Boolean;
+        ChildStopped: Boolean;
+        Hit: Boolean;
+    begin
+        StepSuccess := false;
+        SearchFailed := false;
+        ItemsHere := 0;
+        ItemsFailedHere := 0;
+        // Inside a paged block the hit is forgotten once, when the block starts.
+        if not InPagedBlock then
+            Workspace.RemoveFirst(PlaybookStep."Step No.");
+
+        if not ResponseStore.ContainsKey(PlaybookStep."Iterate Source Step No.") then begin
+            StepsExecuted += 1;
+            StepsFailed += 1;
+            FailSearch(PlaybookStep, InstanceId, PageItemOffset, StrSubstNo(SearchNoSourceErr, PlaybookStep."Step No.", PlaybookStep."Iterate Source Step No."), '', 0, 0);
+            exit;
+        end;
+        SourceResponseJson := ResponseStore.Get(PlaybookStep."Iterate Source Step No.");
+        if not JsonHelper.ExtractArray(SourceResponseJson, PlaybookStep."Iterate Array Path", ItemsArray) then
+            OutcomeNote := StrSubstNo(SearchNoListTxt, PlaybookStep."Iterate Array Path", PlaybookStep."Iterate Source Step No.")
+        else
+            if ItemsArray.Count() = 0 then
+                OutcomeNote := StrSubstNo(SearchEmptyListTxt, PlaybookStep."Iterate Array Path", PlaybookStep."Iterate Source Step No.");
+        if OutcomeNote <> '' then
+            LogMgt.LogStep(InstanceId, PlaybookStep."Step No.", PageItemOffset, PlaybookStep."Message Type",
+                '', '', 0, "Playbook Inst. Status ori"::Cancelled, '', '', Workspace.ToText(), '', OutcomeNote);
+
+        RequestTemplate := PlaybookStep.GetRequestTemplate();
+        for i := 0 to ItemsArray.Count() - 1 do begin
+            if i >= 10000 then begin
+                // The rest of the list was not searched, so the answer is not "no".
+                // The Failed row carries the note: a second row on the same iteration would replace it.
+                StepsFailed += 1;
+                FailSearch(PlaybookStep, InstanceId, PageItemOffset + i, StrSubstNo(MaxIterationsErr, PlaybookStep."Step No.", 10000),
+                    CountUntried(PlaybookStep, i, ItemsArray.Count() - i), ItemsHere, ItemsFailedHere);
+                exit;
+            end;
+            ItemsArray.Get(i, ElementToken);
+            ElementToken.WriteTo(ElementText);
+            if (PlaybookStep."Skip If Step Failed" <> 0) and
+               not GetIterationSuccess(PlaybookStep."Skip If Step Failed", PageItemOffset + i)
+            then begin
+                LogMgt.LogStep(InstanceId, PlaybookStep."Step No.", PageItemOffset + i, PlaybookStep."Message Type",
+                    '', '', 0, "Playbook Inst. Status ori"::Cancelled, SkippedPriorFailedTok, ElementText, Workspace.ToText());
+                Workspace.RecordIteration(PlaybookStep."Step No.", PageItemOffset + i, 'Skipped', ElementToken, '',
+                    PlaybookStep."Exclude From Run Status");
+                SetIterationSuccess(PlaybookStep."Step No.", PageItemOffset + i, false);
+            end else begin
+                Workspace.SetToken('_current', ElementToken);
+                Workspace.SetValue('_iter', Format(PageItemOffset + i));
+                Clear(RequestJson);
+                if RequestTemplate <> '' then
+                    RequestJson.ReadFrom(RequestTemplate);
+                PreviewMode := PreviewCountMgt.TakeMarker(RequestJson);
+                Clear(ConfirmationNote);
+                Clear(ResponseText);
+                Clear(ResponseJson);
+                ErrorText := '';
+                ChildStopped := false;
+                ItemSuccess := JsonHelper.TryResolveWorkspaceRefs(RequestJson, ErrorText);
+                RequestJson.WriteTo(RequestText);
+                StartTime := CurrentDateTime();
+                if ItemSuccess then
+                    ExecuteStepKind(PlaybookStep, RequestJson, RequestText, PreviewMode, ResponseText, ItemSuccess, ErrorText, ConfirmationNote, ChildStopped);
+                StepDuration := CurrentDateTime() - StartTime;
+
+                StepsExecuted += 1;
+                ItemsProcessed += 1;
+                ItemsHere += 1;
+                Hit := false;
+                LogErrorText := '';
+                OutcomeNote := '';
+                StepStatus := "Playbook Inst. Status ori"::Cancelled;
+                ItemOutcome := 'CheckFailed';
+                if IsRecordNotFound(ResponseText) then
+                    OutcomeNote := CheckAnsweredNoTok
+                else begin
+                    if ItemSuccess then
+                        ItemSuccess := not JsonHelper.IsErrorResponse(ResponseText, ErrorText);
+                    if ItemSuccess then
+                        if (ResponseText = '') or not ResponseJson.ReadFrom(ResponseText) then begin
+                            ItemSuccess := false;
+                            ErrorText := StrSubstNo(SearchNoAnswerErr, PlaybookStep."Step No.");
+                        end else
+                            if not PlaybookStep.HasConditions("Playbook Cond. Type ori"::Success) then begin
+                                ItemSuccess := false;
+                                ErrorText := StrSubstNo(SearchNoConditionErr, PlaybookStep."Step No.");
+                            end else
+                                Hit := JsonHelper.EvaluateConditionSet(ResponseJson, PlaybookStep."Playbook Code",
+                                    PlaybookStep."Step No.", "Playbook Cond. Type ori"::Success);
+                    if Hit then begin
+                        StepStatus := "Playbook Inst. Status ori"::Completed;
+                        ItemOutcome := 'Completed';
+                    end else
+                        if ItemSuccess then
+                            OutcomeNote := CheckAnsweredNoTok
+                        else begin
+                            StepStatus := "Playbook Inst. Status ori"::Failed;
+                            ItemOutcome := 'Errored';
+                            StepsFailed += 1;
+                            ItemsFailedHere += 1;
+                            if ErrorText = '' then
+                                if not JsonHelper.IsErrorResponse(ResponseText, ErrorText) then
+                                    ErrorText := JsonHelper.DescribeStepFailure(ResponseText, PlaybookStep."Playbook Code",
+                                        PlaybookStep."Step No.", "Playbook Cond. Type ori"::Success);
+                            LogErrorText := ErrorText;
+                        end;
+                end;
+
+                LogMgt.LogStep(InstanceId, PlaybookStep."Step No.", PageItemOffset + i, PlaybookStep."Message Type",
+                    RequestText, ResponseText, StepDuration, StepStatus, LogErrorText, ElementText, Workspace.ToText(), ConfirmationNote, OutcomeNote);
+                SetIterationSuccess(PlaybookStep."Step No.", PageItemOffset + i, Hit);
+                Workspace.WriteFromResponse(PlaybookStep."Step No.", PageItemOffset + i, true, ResponseText, PlaybookStep."Result Log Paths");
+                Workspace.SetToken(Format(PlaybookStep."Step No.") + '.' + Format(PageItemOffset + i) + '._item', ElementToken);
+                Workspace.RecordIteration(PlaybookStep."Step No.", PageItemOffset + i, ItemOutcome, ElementToken,
+                    LogErrorText + OutcomeNote, PlaybookStep."Exclude From Run Status");
+                Workspace.RecordStepSummary(PlaybookStep."Step No.", ResponseText, PlaybookStep."Summary Paths",
+                    PlaybookStep."Exclude From Run Status");
+                LastResponseText := ResponseText;
+
+                if Hit then begin
+                    Workspace.SetFirst(PlaybookStep."Step No.", ElementToken, ResponseJson);
+                    StepSuccess := true;
+                end;
+                if Hit or (StepStatus = "Playbook Inst. Status ori"::Failed) then begin
+                    LogUntried(PlaybookStep, InstanceId, i + 1, ItemsArray.Count() - i - 1);
+                    SearchFailed := not Hit;
+                    RecordSearchOutcome(PlaybookStep, Hit, true, StepDuration, LogErrorText, ItemsHere, ItemsFailedHere);
+                    if ChildStopped and SearchFailed and not PlaybookStep."Exclude From Run Status" then
+                        if PlaybookStep."Next Step No. (Failure)" = 0 then
+                            ChildStopEndingText := LogErrorText;
+                    exit;
+                end;
+            end;
+        end;
+
+        // No hit. Inside a paged block the answer "no" is given only after the last page.
+        RecordSearchOutcome(PlaybookStep, false, not PagedRecordsRemain, 0, '', ItemsHere, ItemsFailedHere);
+    end;
+
+    local procedure RecordSearchOutcome(PlaybookStep: Record "Playbook Step ori"; Hit: Boolean; IsAnswered: Boolean; StepDuration: Duration; ErrorText: Text; ItemsHere: Integer; ItemsFailedHere: Integer)
+    var
+        StatusText: Text;
+    begin
+        if SearchFailed then
+            StatusText := 'Failed'
+        else
+            StatusText := 'Completed';
+        RecordStepOutcome(PlaybookStep, StatusText, IsAnswered and not SearchFailed, Hit, StepDuration, ErrorText, '', ItemsHere, ItemsFailedHere);
+        ApplyErrorConditions(PlaybookStep);
+    end;
+
+    /// <summary>Fails a search step that cannot say whether there is a hit, with the reason on a Failed log row.</summary>
+    local procedure FailSearch(PlaybookStep: Record "Playbook Step ori"; InstanceId: Guid; IterationNo: Integer; ReasonText: Text; OutcomeNote: Text; ItemsHere: Integer; ItemsFailedHere: Integer)
+    begin
+        SearchFailed := true;
+        LogMgt.LogStep(InstanceId, PlaybookStep."Step No.", IterationNo, PlaybookStep."Message Type",
+            '', '', 0, "Playbook Inst. Status ori"::Failed, ReasonText, '', Workspace.ToText(), '', OutcomeNote);
+        RecordSearchOutcome(PlaybookStep, false, false, 0, ReasonText, ItemsHere, ItemsFailedHere);
+    end;
+
+    /// <summary>One log row for what a search did not try, with the count added to the skipped items.</summary>
+    local procedure LogUntried(PlaybookStep: Record "Playbook Step ori"; InstanceId: Guid; FromIndex: Integer; UntriedCount: Integer)
+    var
+        NoteText: Text;
+    begin
+        NoteText := CountUntried(PlaybookStep, FromIndex, UntriedCount);
+        if NoteText <> '' then
+            LogMgt.LogStep(InstanceId, PlaybookStep."Step No.", PageItemOffset + FromIndex, PlaybookStep."Message Type",
+                '', '', 0, "Playbook Inst. Status ori"::Cancelled, '', '', Workspace.ToText(), '', NoteText);
+    end;
+
+    /// <summary>Counts what a search did not try as skipped items and returns the note that says so.</summary>
+    local procedure CountUntried(PlaybookStep: Record "Playbook Step ori"; FromIndex: Integer; UntriedCount: Integer) NoteText: Text
+    var
+        i: Integer;
+    begin
+        for i := FromIndex to FromIndex + UntriedCount - 1 do
+            SetIterationSuccess(PlaybookStep."Step No.", PageItemOffset + i, false);
+        if UntriedCount > 0 then begin
+            Workspace.AddSkippedItems(PlaybookStep."Step No.", UntriedCount, PlaybookStep."Exclude From Run Status");
+            NoteText := StrSubstNo(NotTriedTxt, UntriedCount);
+        end;
+        if PagedRecordsRemain then
+            NoteText := (NoteText + ' ' + LaterPagesNotReadTxt).TrimStart();
+    end;
+
+    local procedure IsRecordNotFound(ResponseText: Text): Boolean
+    var
+        ResponseJson: JsonObject;
+        CodeToken: JsonToken;
+        ErrorText: Text;
+    begin
+        if not JsonHelper.IsErrorResponse(ResponseText, ErrorText) then
+            exit(false);
+        ResponseJson.ReadFrom(ResponseText);
+        if not ResponseJson.Get('code', CodeToken) then
+            exit(false);
+        if not CodeToken.IsValue() then
+            exit(false);
+        exit(CodeToken.AsValue().AsText() = 'RecordNotFound');
+    end;
+
+    /// <summary>Removes the earlier hit of every search step of a paged block, before the block starts.</summary>
+    local procedure ForgetSearchHits(PagedStep: Record "Playbook Step ori")
+    var
+        ChainStep: Record "Playbook Step ori";
+    begin
+        ChainStep.SetRange("Playbook Code", PagedStep."Playbook Code");
+        ChainStep.SetRange("Step No.", PagedStep."Step No.", PagedStep."Page Through Step No.");
+        ChainStep.SetRange("Stop At First Success", true);
+        ChainStep.SetLoadFields("Step No.");
+        if PagedStep."Page Through Step No." >= PagedStep."Step No." then
+            if ChainStep.FindSet() then
+                repeat
+                    Workspace.RemoveFirst(ChainStep."Step No.");
+                until ChainStep.Next() = 0;
     end;
 
     local procedure StepTypeName(Step: Record "Playbook Step ori"): Text

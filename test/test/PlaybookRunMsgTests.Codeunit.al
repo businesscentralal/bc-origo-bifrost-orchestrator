@@ -12,6 +12,8 @@ codeunit 96421 "Playbook Run Msg Tests"
         Assert: Codeunit Assert;
         Lib: Codeunit "Playbook Test Library ori";
         IsInitialized: Boolean;
+        CurrentCodeTok: Label 'XCUR-575', Locked = true;
+        PlaybookRequestTok: Label '{"playbookCode":"%1"}', Locked = true;
         PagedCodeTok: Label 'XPAGE-442', Locked = true;
         PagedErrorEnTok: Label 'Step 10 cannot read %1 in pages: the answer has no whole number in noOfRecords, so the playbook cannot know that it has read everything.', Locked = true;
         PagedErrorIsTok: Label 'Skref 10 getur ekki lesið %1 í síðum: svarið er ekki með heila tölu í noOfRecords, svo keðjan getur ekki vitað hvort hún hefur lesið allt.', Locked = true;
@@ -108,6 +110,63 @@ codeunit 96421 "Playbook Run Msg Tests"
     // RunEmptyPlaybookReturnsCompleted and RunAcceptsPlaybookCodeInSubject
     // require a live MCP server (Runner → SeedWhoAmI → CallTool → session-starting log)
     // and cannot run in CI.  Kept as local-only manual tests below.
+
+    [Test]
+    procedure CurrentAlone_OverTexts_VerifiesAndRunsEachElement()
+    var
+        TempVerifyArgument: Record "Message Argument ori" temporary;
+        TempRunArgument: Record "Message Argument ori" temporary;
+        Instance: Record "Playbook Instance ori";
+        StepLog: Record "Playbook Step Log ori";
+        VerifyHandler: Codeunit "Playbook Verify ori";
+        Handler: Codeunit "Playbook Msg Handler ori";
+        Fixture: Codeunit "Condition Response Msg ori";
+        Answers: List of [Text];
+        ResponseJson: JsonObject;
+        Token: JsonToken;
+        Sent: Text;
+    begin
+        // [SCENARIO #575] A repeating step with @_current on its own verifies, and the run sends the current element
+        Lib.CreatePlaybook(CurrentCodeTok);
+        // A repeating step reads its list from an earlier step: the scripted step 10 answers the two texts
+        Answers.Add('{"status":"Success","result":["A","B"]}');
+        Fixture.ResetScript();
+        Fixture.Script('list', Answers);
+        Lib.AddStep(CurrentCodeTok, 10, "Playbook Step Type ori"::Action, "Message Type ori"::"Test.Orchestrator.ConditionResponse", '{"step":"list"}', 0, '', 0);
+        Lib.AddStatusSuccessCondition(CurrentCodeTok, 10);
+        Lib.AddStep(CurrentCodeTok, 20, "Playbook Step Type ori"::Action, "Message Type ori"::"Data.Content.Convert", '{"text":"@_current","output":"text"}', 10, 'result', 0);
+        Lib.SetResultLogPaths(CurrentCodeTok, 20, 'text');
+        Lib.AddStatusSuccessCondition(CurrentCodeTok, 20);
+        Commit();
+
+        CreateArgument(TempVerifyArgument, StrSubstNo(PlaybookRequestTok, CurrentCodeTok));
+        VerifyHandler.ExecuteVerify(TempVerifyArgument);
+        ResponseJson := TempVerifyArgument.GetResponseJson();
+        ResponseJson.Get('status', Token);
+        Assert.AreEqual('Success', Token.AsValue().AsText(), 'Verify answers');
+        ResponseJson.Get('errorCount', Token);
+        Assert.AreEqual(0, Token.AsValue().AsInteger(), 'No finding of severity error');
+
+        CreateArgument(TempRunArgument, StrSubstNo(PlaybookRequestTok, CurrentCodeTok));
+        Handler.ExecuteRun(TempRunArgument);
+        ResponseJson := TempRunArgument.GetResponseJson();
+        ResponseJson.Get('status', Token);
+        Assert.AreEqual('Success', Token.AsValue().AsText(), 'The run was started');
+
+        Instance.SetRange("Playbook Code", CurrentCodeTok);
+        Instance.FindFirst();
+        StepLog.SetRange("Instance ID", Instance.ID);
+        StepLog.SetRange("Step No.", 20);
+        Assert.AreEqual(2, StepLog.Count(), 'One iteration per element');
+        StepLog.FindSet();
+        Sent := StepLog.GetRequestSent();
+        Assert.IsTrue(Sent.Contains('"text":"A"'), 'The first iteration sends A');
+        StepLog.Next();
+        Sent := StepLog.GetRequestSent();
+        Assert.IsTrue(Sent.Contains('"text":"B"'), 'The second iteration sends B');
+        Fixture.ResetScript();
+        Lib.Cleanup(CurrentCodeTok);
+    end;
 
     /// <summary>Paging injects skip/take into the outgoing request and preserves the caller payload.</summary>
     [Test]

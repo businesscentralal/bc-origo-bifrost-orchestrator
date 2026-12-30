@@ -116,4 +116,8 @@ enum 10035545 "Copy Issue Code ori"
     {
         Caption = 'RouteAmbiguous', Comment = 'is-IS=Fleiri en ein leið passar';
     }
+    value(28; RecordLocked)
+    {
+        Caption = 'RecordLocked', Comment = 'is-IS=Færsla læst';
+    }
 }

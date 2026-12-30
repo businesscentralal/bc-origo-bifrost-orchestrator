@@ -157,7 +157,7 @@ codeunit 10035117 "Playbook Confirm Files ori"
         exit(true);
     end;
 
-    /// <summary>Restages exact bytes as the starter and removes all copies only in the successful answer transaction.</summary>
+    /// <summary>Restages exact bytes as the user who confirms and removes all copies only in the successful answer transaction.</summary>
     internal procedure ReturnFiles(InstanceId: Guid; var State: JsonObject)
     var
         File: Record "Playbook Confirm File ori";
