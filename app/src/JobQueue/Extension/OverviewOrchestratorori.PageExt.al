@@ -12,7 +12,7 @@ pageextension 10035538 "Overview Orchestrator ori" extends "Bifrost ori"
             part(PlaybookCues; "Playbook Cues ori")
             {
                 ApplicationArea = All;
-                AccessByPermission = tabledata "Playbook Instance ori" = R;
+                AccessByPermission = page "Playbook Cues ori" = X;
             }
         }
     }
