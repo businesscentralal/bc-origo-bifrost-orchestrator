@@ -105,10 +105,15 @@ page 10035584 "Schedule Playbook ori"
 
     trigger OnQueryClosePage(CloseAction: Action): Boolean
     var
+        RecurringTemplate: Record "Recurring Template ori";
+        SchedulerMgt: Codeunit "Scheduler Mgt ori";
         Verify: Codeunit "Playbook Verify ori";
         Blocking: JsonArray;
         OrchestratorEntryPkId: Guid;
+        HoursWarning: Text;
         Summary: Text;
+        EndingTime: Time;
+        StartingTime: Time;
         IgnoreWarnings: Boolean;
     begin
         if CloseAction <> Action::OK then
@@ -129,6 +134,13 @@ page 10035584 "Schedule Playbook ori"
         Playbook.CreateOrchestratorEntry(
             RecurringTemplateCode, NotificationType, NotificationRecipient,
             JobQueueCategoryCode, EmitTelemetry, RetryPolicy, IgnoreWarnings, OrchestratorEntryPkId);
+
+        // #590: the schedule is saved. Tell the user when the job that starts it does not run at that time.
+        RecurringTemplate.SetLoadFields("Starting Time");
+        RecurringTemplate.Get(RecurringTemplateCode);
+        HoursWarning := SchedulerMgt.GetHoursWarning(RecurringTemplate."Starting Time", StartingTime, EndingTime);
+        if HoursWarning <> '' then
+            Message(HoursWarning);
 
         exit(true);
     end;

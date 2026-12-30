@@ -11,6 +11,16 @@ codeunit 96415 "Schedule Playbook Tests"
 
     var
         Assert: Codeunit Assert;
+        DialogLanguage: Integer;
+        DialogMessage: Text;
+        BothTextIsTok: Label 'Verkið sem ræsir tímaáætlanir keyrir aðeins frá %1 til %2.', Locked = true;
+        BothTextTok: Label 'The job that starts schedules runs only from %1 to %2.', Locked = true;
+        EndTextIsTok: Label 'Verkið sem ræsir tímaáætlanir keyrir aðeins frá miðnætti til %1.', Locked = true;
+        EndTextTok: Label 'The job that starts schedules runs only from midnight to %1.', Locked = true;
+        RestTextIsTok: Label ' Fyrsta keyrsla þessarar tímaáætlunar, og endurræsing eftir villu, geta beðið þar til það verk keyrir. Til að breyta tímunum skaltu opna Staða vinnsluraðara á síðunni Uppsetning Bifröst stjórnanda.', Locked = true;
+        RestTextTok: Label ' The first run of this schedule, and a restart after an error, can wait until that job runs. To change the hours, open Job Queue Orchestrator Status on the page Bifrost Orchestrator Setup.', Locked = true;
+        StartTextIsTok: Label 'Verkið sem ræsir tímaáætlanir keyrir aðeins frá %1 til miðnættis.', Locked = true;
+        StartTextTok: Label 'The job that starts schedules runs only from %1 to midnight.', Locked = true;
 
     [Test]
     procedure CreateOrchestratorEntryCreatesEntry()
@@ -533,6 +543,221 @@ codeunit 96415 "Schedule Playbook Tests"
         Assert.AreEqual('recurringTemplateCode', Token.AsObject().GetText('parameter'), 'parameter');
 
         Cleanup('SCHED-527');
+    end;
+
+    [Test]
+    procedure AC590_ScheduleWarnsOutsideManagementHours1033()
+    begin
+        // [SCENARIO #590] AC4, AC5: a schedule at 07:30 with a management job from 08:00 is saved, and the answer warns (en-US)
+        VerifyScheduleWarns(1033, 080000T, 0T, StartTextTok + RestTextTok, '08:00:00', '');
+        VerifyScheduleWarns(1033, 080000T, 170000T, BothTextTok + RestTextTok, '08:00:00', '17:00:00');
+        VerifyScheduleWarns(1033, 0T, 070000T, EndTextTok + RestTextTok, '', '07:00:00');
+        // Equal bounds are only a start for the Job Queue
+        VerifyScheduleWarns(1033, 080000T, 080000T, StartTextTok + RestTextTok, '08:00:00', '');
+    end;
+
+    [Test]
+    procedure AC590_ScheduleWarnsOutsideManagementHours1039()
+    begin
+        // [SCENARIO #590] AC4, AC5: the same in Icelandic
+        VerifyScheduleWarns(1039, 080000T, 0T, StartTextIsTok + RestTextIsTok, '08:00:00', '');
+        VerifyScheduleWarns(1039, 080000T, 170000T, BothTextIsTok + RestTextIsTok, '08:00:00', '17:00:00');
+        VerifyScheduleWarns(1039, 0T, 070000T, EndTextIsTok + RestTextIsTok, '', '07:00:00');
+    end;
+
+    [Test]
+    procedure AC590_ScheduleDoesNotWarn()
+    begin
+        // [SCENARIO #590] AC5: no warnings key for a management job without hours, no management job, hours that hold 07:30, or a schedule without a starting time
+        VerifyScheduleDoesNotWarn(true, 0T, 0T, 073000T);
+        VerifyScheduleDoesNotWarn(false, 0T, 0T, 073000T);
+        VerifyScheduleDoesNotWarn(true, 073000T, 170000T, 073000T);
+        VerifyScheduleDoesNotWarn(true, 080000T, 170000T, 0T);
+    end;
+
+    [Test]
+    procedure AC590_HoursAreComparedAsTheJobQueueDoes()
+    var
+        Mgt: Codeunit "Scheduler Mgt ori";
+    begin
+        // [SCENARIO #590] AC4: inclusive bounds, an empty bound is open, equal bounds are only a start, a start after the end spans midnight
+        Assert.IsTrue(Mgt.IsWithinHours(073000T, 0T, 0T), 'No hours');
+        Assert.IsTrue(Mgt.IsWithinHours(080000T, 080000T, 170000T), 'At the start');
+        Assert.IsTrue(Mgt.IsWithinHours(170000T, 080000T, 170000T), 'At the end');
+        Assert.IsFalse(Mgt.IsWithinHours(075959T, 080000T, 170000T), 'Before the start');
+        Assert.IsFalse(Mgt.IsWithinHours(170001T, 080000T, 170000T), 'After the end');
+        Assert.IsTrue(Mgt.IsWithinHours(235959T, 080000T, 0T), 'Only a start, later');
+        Assert.IsFalse(Mgt.IsWithinHours(073000T, 080000T, 0T), 'Only a start, earlier');
+        Assert.IsTrue(Mgt.IsWithinHours(000000T, 0T, 170000T), 'Only an end, midnight');
+        Assert.IsFalse(Mgt.IsWithinHours(170001T, 0T, 170000T), 'Only an end, later');
+        Assert.IsTrue(Mgt.IsWithinHours(230000T, 220000T, 060000T), 'Over midnight, evening');
+        Assert.IsTrue(Mgt.IsWithinHours(060000T, 220000T, 060000T), 'Over midnight, at the end');
+        Assert.IsFalse(Mgt.IsWithinHours(073000T, 220000T, 060000T), 'Over midnight, outside');
+        Assert.IsTrue(Mgt.IsWithinHours(090000T, 080000T, 080000T), 'Equal bounds, later');
+        Assert.IsFalse(Mgt.IsWithinHours(073000T, 080000T, 080000T), 'Equal bounds, earlier');
+    end;
+
+    [Test]
+    [HandlerFunctions('HoursMessageHandler')]
+    procedure AC590_DialogShowsTheWarningAfterTheSave()
+    var
+        Playbook: Record "Playbook ori";
+        Entry: Record "Scheduled Entry ori";
+        PreviousLanguage: Integer;
+    begin
+        // [SCENARIO #590] AC4: the Schedule Playbook dialog saves the schedule and shows the same text
+        PreviousLanguage := GlobalLanguage();
+        foreach DialogLanguage in GetDialogLanguages() do begin
+            SeedHoursScenario(Playbook, true, 080000T, 0T, 073000T);
+            GlobalLanguage(DialogLanguage);
+            DialogMessage := '';
+            RunScheduleDialog(Playbook);
+            if DialogLanguage = 1039 then
+                Assert.AreEqual(StrSubstNo(StartTextIsTok + RestTextIsTok, 080000T), DialogMessage, 'The message, is-IS')
+            else
+                Assert.AreEqual(StrSubstNo(StartTextTok + RestTextTok, 080000T), DialogMessage, 'The message, en-US');
+            GlobalLanguage(PreviousLanguage);
+            Playbook.Get(Playbook.Code);
+            Assert.IsTrue(Entry.Get(Playbook."Orchestrator Entry ID"), 'The schedule is saved');
+            CleanupHoursScenario();
+        end;
+    end;
+
+    [Test]
+    procedure AC590_DialogShowsNoMessageWithoutHours()
+    var
+        Playbook: Record "Playbook ori";
+        Entry: Record "Scheduled Entry ori";
+    begin
+        // [SCENARIO #590] AC4: no message when the management job has no hours. An unhandled message fails the test.
+        SeedHoursScenario(Playbook, true, 0T, 0T, 073000T);
+        RunScheduleDialog(Playbook);
+        Playbook.Get(Playbook.Code);
+        Assert.IsTrue(Entry.Get(Playbook."Orchestrator Entry ID"), 'The schedule is saved');
+        CleanupHoursScenario();
+    end;
+
+    [MessageHandler]
+    procedure HoursMessageHandler(MessageText: Text[1024])
+    begin
+        DialogMessage := MessageText;
+    end;
+
+    local procedure RunScheduleDialog(var Playbook: Record "Playbook ori")
+    var
+        ScheduleDialog: Page "Schedule Playbook ori";
+        ScheduleTestPage: TestPage "Schedule Playbook ori";
+    begin
+        ScheduleDialog.SetPlaybook(Playbook);
+        ScheduleTestPage.Trap();
+        ScheduleDialog.Run();
+        ScheduleTestPage.RecurringTemplateCode.SetValue('SCHED-T590');
+        ScheduleTestPage.OK().Invoke();
+    end;
+
+    local procedure GetDialogLanguages() Languages: List of [Integer]
+    begin
+        Languages.Add(1033);
+        Languages.Add(1039);
+    end;
+
+    local procedure VerifyScheduleWarns(LanguageId: Integer; JobStart: Time; JobEnd: Time; ExpectedText: Text; ExpectedStart: Text; ExpectedEnd: Text)
+    var
+        Playbook: Record "Playbook ori";
+        Entry: Record "Scheduled Entry ori";
+        ResponseJson: JsonObject;
+        Warning: JsonObject;
+        Token: JsonToken;
+        PreviousLanguage: Integer;
+    begin
+        SeedHoursScenario(Playbook, true, JobStart, JobEnd, 073000T);
+        PreviousLanguage := GlobalLanguage();
+        GlobalLanguage(LanguageId);
+        if JobStart = 0T then
+            ExpectedText := StrSubstNo(ExpectedText, JobEnd)
+        else
+            ExpectedText := StrSubstNo(ExpectedText, JobStart, JobEnd);
+        ResponseJson := RunHoursSchedule();
+        GlobalLanguage(PreviousLanguage);
+
+        // [THEN] The schedule is saved with its own starting time
+        Assert.AreEqual('Success', ResponseJson.GetText('status'), 'status');
+        Playbook.Get(Playbook.Code);
+        Assert.IsTrue(Entry.Get(Playbook."Orchestrator Entry ID"), 'The schedule is saved');
+        Assert.AreEqual(073000T, Entry."Starting Time", 'Starting Time of the schedule');
+        // [THEN] One warning has the text and the hours of the job; an empty hour is left out
+        Assert.IsTrue(ResponseJson.Get('warnings', Token), 'warnings');
+        Assert.AreEqual(1, Token.AsArray().Count(), 'One warning');
+        Token.AsArray().Get(0, Token);
+        Warning := Token.AsObject();
+        Assert.AreEqual('OutsideManagementJobHours', Warning.GetText('code'), 'code');
+        Assert.AreEqual(ExpectedText, Warning.GetText('message'), 'message');
+        Assert.AreEqual(ExpectedStart <> '', Warning.Contains('startingTime'), 'startingTime present');
+        if ExpectedStart <> '' then
+            Assert.AreEqual(ExpectedStart, Warning.GetText('startingTime'), 'startingTime');
+        Assert.AreEqual(ExpectedEnd <> '', Warning.Contains('endingTime'), 'endingTime present');
+        if ExpectedEnd <> '' then
+            Assert.AreEqual(ExpectedEnd, Warning.GetText('endingTime'), 'endingTime');
+        CleanupHoursScenario();
+    end;
+
+    local procedure VerifyScheduleDoesNotWarn(WithJob: Boolean; JobStart: Time; JobEnd: Time; ScheduleStart: Time)
+    var
+        Playbook: Record "Playbook ori";
+        Entry: Record "Scheduled Entry ori";
+        ResponseJson: JsonObject;
+    begin
+        SeedHoursScenario(Playbook, WithJob, JobStart, JobEnd, ScheduleStart);
+        ResponseJson := RunHoursSchedule();
+        Assert.AreEqual('Success', ResponseJson.GetText('status'), 'status');
+        Assert.IsFalse(ResponseJson.Contains('warnings'), 'No warnings key');
+        Playbook.Get(Playbook.Code);
+        Assert.IsTrue(Entry.Get(Playbook."Orchestrator Entry ID"), 'The schedule is saved');
+        CleanupHoursScenario();
+    end;
+
+    local procedure RunHoursSchedule(): JsonObject
+    var
+        TempArgument: Record "Message Argument ori" temporary;
+        Handler: Codeunit "Playbook Msg Handler ori";
+    begin
+        CreateArgument(TempArgument, '{"playbookCode": "SCHED-590", "recurringTemplateCode": "SCHED-T590"}');
+        Handler.ExecuteSchedule(TempArgument);
+        exit(TempArgument.GetResponseJson());
+    end;
+
+    local procedure SeedHoursScenario(var Playbook: Record "Playbook ori"; WithJob: Boolean; JobStart: Time; JobEnd: Time; ScheduleStart: Time)
+    var
+        JobQueueEntry: Record "Job Queue Entry";
+        RecurringTemplate: Record "Recurring Template ori";
+        Mgt: Codeunit "Scheduler Mgt ori";
+    begin
+        CleanupHoursScenario();
+        CreatePlaybook(Playbook, 'SCHED-590');
+        CreateRecurringTemplate(RecurringTemplate, 'SCHED-T590');
+        RecurringTemplate."Starting Time" := ScheduleStart;
+        RecurringTemplate."No. of Minutes between Runs" := 1440;
+        RecurringTemplate.Modify(true);
+        if not WithJob then
+            exit;
+        // On Hold: the fixture never runs
+        JobQueueEntry.Init();
+        JobQueueEntry.ID := Mgt.GetManagementJobQueueId();
+        JobQueueEntry.Status := JobQueueEntry.Status::"On Hold";
+        JobQueueEntry."Recurring Job" := true;
+        JobQueueEntry."Starting Time" := JobStart;
+        JobQueueEntry."Ending Time" := JobEnd;
+        JobQueueEntry.Insert(false);
+    end;
+
+    local procedure CleanupHoursScenario()
+    var
+        JobQueueEntry: Record "Job Queue Entry";
+        Mgt: Codeunit "Scheduler Mgt ori";
+    begin
+        if JobQueueEntry.Get(Mgt.GetManagementJobQueueId()) then
+            JobQueueEntry.Delete(false);
+        Cleanup('SCHED-590');
     end;
 
     local procedure VerifyScheduleRefusesAlreadyScheduled(LanguageId: Integer; ExpectedMessage: Text; ExpectedExpected: Text; ExpectedNextStep: Text)

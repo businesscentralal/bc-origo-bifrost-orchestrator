@@ -25,6 +25,9 @@ codeunit 10035536 "Scheduler Mgt ori"
         JobQueueNotConfiguredErr: Label 'Job Queue has not been configured', Comment = 'is-IS=Vinnsluröð hefur ekki verið stillt';
         JobQueueNotScheduledQst: Label 'Job Queue has not been scheduled, schedule now?', Comment = 'is-IS=Vinnsluröð hefur ekki verið tímasett, tímasetja núna?';
         JobQueueRunningColorTok: Label 'Favorable', Locked = true;
+        HoursFromMsg: Label 'The job that starts schedules runs only from %1 to midnight. The first run of this schedule, and a restart after an error, can wait until that job runs. To change the hours, open Job Queue Orchestrator Status on the page Bifrost Orchestrator Setup.', Comment = '%1 = starting time, is-IS=Verkið sem ræsir tímaáætlanir keyrir aðeins frá %1 til miðnættis. Fyrsta keyrsla þessarar tímaáætlunar, og endurræsing eftir villu, geta beðið þar til það verk keyrir. Til að breyta tímunum skaltu opna Staða vinnsluraðara á síðunni Uppsetning Bifröst stjórnanda.';
+        HoursFromToMsg: Label 'The job that starts schedules runs only from %1 to %2. The first run of this schedule, and a restart after an error, can wait until that job runs. To change the hours, open Job Queue Orchestrator Status on the page Bifrost Orchestrator Setup.', Comment = '%1 = starting time, %2 = ending time, is-IS=Verkið sem ræsir tímaáætlanir keyrir aðeins frá %1 til %2. Fyrsta keyrsla þessarar tímaáætlunar, og endurræsing eftir villu, geta beðið þar til það verk keyrir. Til að breyta tímunum skaltu opna Staða vinnsluraðara á síðunni Uppsetning Bifröst stjórnanda.';
+        HoursToMsg: Label 'The job that starts schedules runs only from midnight to %1. The first run of this schedule, and a restart after an error, can wait until that job runs. To change the hours, open Job Queue Orchestrator Status on the page Bifrost Orchestrator Setup.', Comment = '%1 = ending time, is-IS=Verkið sem ræsir tímaáætlanir keyrir aðeins frá miðnætti til %1. Fyrsta keyrsla þessarar tímaáætlunar, og endurræsing eftir villu, geta beðið þar til það verk keyrir. Til að breyta tímunum skaltu opna Staða vinnsluraðara á síðunni Uppsetning Bifröst stjórnanda.';
         RearmFailedErr: Label 'The Orchestrator management job could not be re-armed after upgrade (%1). Run Orchestrator.Status.Restart.', Comment = '%1 = reason, is-IS=Ekki tókst að endurvekja stjórnunarverk Orchestrator eftir uppfærslu (%1). Keyrðu Orchestrator.Status.Restart.';
         RunOnceQst: Label 'This will create a temporary non-recurrent copy of this job and will run it once in the foreground.\Do you want to continue?', Comment = 'is-IS=Þetta mun stofna tímabundinn einskiptisafrit af þessu verki og keyra það einu sinni í forgrunni.\Viltu halda áfram?';
 
@@ -220,6 +223,7 @@ codeunit 10035536 "Scheduler Mgt ori"
 
     /// <summary>
     /// Creates and enqueues the management Job Queue Entry with the specified category and user.
+    /// An existing entry is cancelled first; the new one keeps its starting and ending time (#590).
     /// </summary>
     /// <param name="JobQueueCategoryCode">The category code for the entry.</param>
     /// <param name="JobQueueUserId">The user ID to run the entry as.</param>
@@ -230,10 +234,17 @@ codeunit 10035536 "Scheduler Mgt ori"
         ScheduledTask: Record "Scheduled Task";
         User: Record User;
         CustomDimensions: Dictionary of [Text, Text];
+        EndingTime: Time;
+        StartingTime: Time;
         JobQueueEntryCreatedTok: Label 'Job Queue Entry for Orchestrator Created', Locked = true;
     begin
+        // The administrator's own hours are read before the cancel. Without an entry there are none, and the job runs around the clock.
+        if JobQueueEntry.Get(GetManagementJobQueueId()) then begin
+            StartingTime := JobQueueEntry."Starting Time";
+            EndingTime := JobQueueEntry."Ending Time";
+        end;
         CancelJobQueueEntry();
-        InitManagementEntry(JobQueueEntry, JobQueueCategoryCode);
+        InitManagementEntry(JobQueueEntry, JobQueueCategoryCode, StartingTime, EndingTime);
         JobQueueEntry.Insert(true);
         Codeunit.Run(Codeunit::"Job Queue - Enqueue", JobQueueEntry);
 
@@ -254,7 +265,7 @@ codeunit 10035536 "Scheduler Mgt ori"
         Commit();
     end;
 
-    local procedure InitManagementEntry(var JobQueueEntry: Record "Job Queue Entry"; JobQueueCategoryCode: Code[10])
+    local procedure InitManagementEntry(var JobQueueEntry: Record "Job Queue Entry"; JobQueueCategoryCode: Code[10]; StartingTime: Time; EndingTime: Time)
     var
         JobQueueEntryDescTxt: Label 'Job Queue Orchestrator - Handler', MaxLength = 250, Comment = 'is-IS=Vinnsluraðari - Meðhöndlun';
     begin
@@ -272,10 +283,69 @@ codeunit 10035536 "Scheduler Mgt ori"
         JobQueueEntry."Earliest Start Date/Time" := CurrentDateTime();
         JobQueueEntry."Object Type to Run" := JobQueueEntry."Object Type to Run"::Codeunit;
         JobQueueEntry."Object ID to Run" := Codeunit::"Scheduler Handler ori";
-        JobQueueEntry.Validate("Starting Time", 080000T);
+        JobQueueEntry.Validate("Starting Time", StartingTime);
+        JobQueueEntry.Validate("Ending Time", EndingTime);
         JobQueueEntry."Maximum No. of Attempts to Run" := 3;
         JobQueueEntry."Job Queue Category Code" := JobQueueCategoryCode;
         JobQueueEntry.Description := JobQueueEntryDescTxt;
+    end;
+
+    /// <summary>
+    /// Tells whether a schedule starts outside the hours of the management job, and with which text to say so (#590).
+    /// No starting time on the schedule, no management job, or no right to read it gives no warning.
+    /// </summary>
+    /// <param name="ScheduleStartingTime">The starting time of the schedule.</param>
+    /// <param name="StartingTime">Receives the starting time of the management job, or 0T when it has none.</param>
+    /// <param name="EndingTime">Receives the ending time of the management job, or 0T when it has none.</param>
+    /// <returns>The translated warning, or an empty text.</returns>
+    internal procedure GetHoursWarning(ScheduleStartingTime: Time; var StartingTime: Time; var EndingTime: Time): Text
+    var
+        JobQueueEntry: Record "Job Queue Entry";
+    begin
+        Clear(StartingTime);
+        Clear(EndingTime);
+        if ScheduleStartingTime = 0T then
+            exit('');
+        if not JobQueueEntry.ReadPermission() then
+            exit('');
+        JobQueueEntry.SecurityFiltering(SecurityFilter::Filtered);
+        JobQueueEntry.SetLoadFields("Starting Time", "Ending Time");
+        if not JobQueueEntry.Get(GetManagementJobQueueId()) then
+            exit('');
+        if IsWithinHours(ScheduleStartingTime, JobQueueEntry."Starting Time", JobQueueEntry."Ending Time") then
+            exit('');
+
+        StartingTime := JobQueueEntry."Starting Time";
+        // The Job Queue reads an ending time equal to the starting time as no ending time.
+        if JobQueueEntry."Ending Time" <> StartingTime then
+            EndingTime := JobQueueEntry."Ending Time";
+        case true of
+            EndingTime = 0T:
+                exit(StrSubstNo(HoursFromMsg, StartingTime));
+            StartingTime = 0T:
+                exit(StrSubstNo(HoursToMsg, EndingTime));
+            else
+                exit(StrSubstNo(HoursFromToMsg, StartingTime, EndingTime));
+        end;
+    end;
+
+    /// <summary>
+    /// The rule of IsWithinStartEndTime in codeunit "Job Queue Dispatcher", for a given time: the bounds are inclusive, an
+    /// empty bound is open, equal bounds are only a start, and a start later than the end spans midnight.
+    /// </summary>
+    /// <param name="TimeToCheck">The time to compare.</param>
+    /// <param name="StartingTime">The first time of the hours, or 0T.</param>
+    /// <param name="EndingTime">The last time of the hours, or 0T.</param>
+    /// <returns>True when the time is within the hours.</returns>
+    internal procedure IsWithinHours(TimeToCheck: Time; StartingTime: Time; EndingTime: Time): Boolean
+    begin
+        if (EndingTime = 0T) or (EndingTime = StartingTime) then
+            exit((StartingTime = 0T) or (TimeToCheck >= StartingTime));
+        if StartingTime = 0T then
+            exit(TimeToCheck <= EndingTime);
+        if StartingTime > EndingTime then
+            exit((TimeToCheck >= StartingTime) or (TimeToCheck <= EndingTime));
+        exit((TimeToCheck >= StartingTime) and (TimeToCheck <= EndingTime));
     end;
 
     local procedure ApplyRunAsUser(var ScheduledTask: Record "Scheduled Task"; User: Record User)
@@ -292,7 +362,7 @@ codeunit 10035536 "Scheduler Mgt ori"
 
     /// <summary>
     /// Issue #302: after an upgrade, re-arms the management Job Queue Entry when it is in Error (for example after it
-    /// ran a codeunit ID that did not exist yet). Entries that are missing, Ready, In Process or On Hold are left alone.
+    /// ran a codeunit ID that did not exist yet). Its starting and ending time are kept (#590). Entries that are missing, Ready, In Process or On Hold are left alone.
     /// Every precheck runs before the first write; a refused precheck writes nothing and logs telemetry. There is no
     /// Commit here: the upgrade owns the transaction.
     /// </summary>
@@ -303,6 +373,8 @@ codeunit 10035536 "Scheduler Mgt ori"
         ScheduledTask: Record "Scheduled Task";
         User: Record User;
         CustomDimensions: Dictionary of [Text, Text];
+        EndingTime: Time;
+        StartingTime: Time;
         RearmedTok: Label 'Orchestrator management job re-armed after upgrade', Locked = true;
     begin
         if not JobQueueEntry.Get(GetManagementJobQueueId()) then
@@ -329,8 +401,10 @@ codeunit 10035536 "Scheduler Mgt ori"
             exit;
         end;
 
+        StartingTime := JobQueueEntry."Starting Time";
+        EndingTime := JobQueueEntry."Ending Time";
         CancelJobQueueEntry();
-        InitManagementEntry(JobQueueEntry, Setup.GetJobQueueCategoryCode());
+        InitManagementEntry(JobQueueEntry, Setup.GetJobQueueCategoryCode(), StartingTime, EndingTime);
         JobQueueEntry.Insert(true);
         Codeunit.Run(Codeunit::"Job Queue - Enqueue", JobQueueEntry);
         if not ScheduledTask.Get(JobQueueEntry."System Task ID") then begin
