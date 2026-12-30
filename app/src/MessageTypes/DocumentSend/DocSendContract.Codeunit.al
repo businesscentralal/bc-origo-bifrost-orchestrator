@@ -105,7 +105,7 @@ codeunit 10035631 "Doc Send Contract ori"
         ParameterList.Add(ContractMgt.Parameter('documentId', 'string', false, SystemidGuidOfTheDocumentLbl));
         ParameterList.Add(ContractMgt.Parameter(IdKey, 'string', false, SameAsDocumentidWhenBothAreSentLbl));
         ParameterList.Add(ContractMgt.Parameter('documentSendingProfile', 'string', false,
-            CodeOfTheDocumentSendingProfileForLbl));
+            CodeOfTheDocumentSendingProfileForLbl + ' ' + ProfileNeedsChannelLbl));
         ParameterList.Add(CountParts.IgnoredExpectedCountParameter());
     end;
 
@@ -161,6 +161,8 @@ codeunit 10035631 "Doc Send Contract ori"
             SendDocumentsendingprofileFixThePartyProfileOrLbl));
         ErrorList.Add(ContractMgt.ErrorEntry("Bifrost Error Code ori"::PreconditionFailed, DocumentSendingProfileCodeSavesTheDocumentLbl,
             TheResolvedProfileHasADiskChannelLbl, SendAProfileThatHasNoDiskLbl));
+        ErrorList.Add(ContractMgt.ErrorEntry("Bifrost Error Code ori"::PreconditionFailed, NoChannelConditionLbl,
+            NoChannelCauseLbl, NoChannelFixLbl));
         ErrorList.Add(ContractMgt.ErrorEntry("Bifrost Error Code ori"::PreconditionFailed, TheResolvedProfilePromptsForEMailLbl,
             EMailIsYesPromptForSettingsLbl, PassAProfileWithEMailSetLbl));
         ErrorList.Add(ContractMgt.ErrorEntry("Bifrost Error Code ori"::PreconditionFailed, TheCustomerOrVendorHasNoELbl,
@@ -225,10 +227,15 @@ codeunit 10035631 "Doc Send Contract ori"
 
     internal procedure Notes(PdfTypeName: Text): Text
     begin
-        exit(StrSubstNo(NotesLbl, PdfTypeName) + ' ' + HandedOverLbl);
+        exit(StrSubstNo(NotesLbl, PdfTypeName) + ' ' + NoChannelNoteLbl + ' ' + HandedOverLbl);
     end;
 
     var
+        NoChannelConditionLbl: Label 'Document Sending Profile "{code}" has no channel turned on, so nothing can be sent.', Locked = true;
+        NoChannelCauseLbl: Label 'Printer, E-Mail, Disk and Electronic Document are all No on the resolved profile. Nothing was sent or written.', Locked = true;
+        NoChannelFixLbl: Label 'Send documentSendingProfile with a profile that has a channel turned on: E-Mail, Printer or Electronic Document.', Locked = true;
+        ProfileNeedsChannelLbl: Label 'It must have at least one channel turned on.', Locked = true;
+        NoChannelNoteLbl: Label 'A profile with no channel turned on (Printer, E-Mail, Disk and Electronic Document all No) is refused with PreconditionFailed before anything is sent or written, whether it comes from the request, the customer or vendor, or is the Default profile.', Locked = true;
         HandedOverLbl: Label 'With a profile that has the choice Bifröst Playbook, success means that the document was handed to the profile, not that the playbook succeeded. If a playbook line that runs at once stops, the answer is an error, although the document may already have been sent by the other choices of the profile.', Locked = true;
         NotesLbl: Label 'Success means every profile channel ran without error, not confirmed receipt. A retry sends again. subject and data identifiers must agree; a GUID is the SystemId, otherwise the number. Conflicting keys return ConflictingIdentifiers. Profile codes are compared in upper case. Disk or prompted e-mail profiles are refused before sending. The matching PDF type %1 is a separate dependency for callers wanting a file; this send does not call it.', Comment = 'is-IS=Success merkir að allar rásir forstillingarinnar keyrðu án villu, ekki að móttaka sé staðfest. Endurtekið kall sendir aftur. Auðkenni í subject og data verða að vísa á sama skjal; GUID er SystemId, annað gildi skjalnúmer. Misvísandi lyklar skila ConflictingIdentifiers. Forstillingarkóðar eru bornir saman með hástöfum. Forstillingum sem vista á disk eða biðja um tölvupóststillingar er hafnað fyrir sendingu. Samsvarandi PDF-skilaboðategund %1 er sérstök skilaboðategund fyrir þá sem vilja skrá; þessi sending kallar ekki á hana.';
         OverviewLbl: Label 'Sends one document (%1) through a Document Sending Profile: the request profile, otherwise the party profile, otherwise the Default profile. Writes. Missing documents, profiles or required e-mail addresses are refused before sending. Worker tests must mock the send; Disk profiles need a client and are refused. The matching PDF type is %2.', Comment = 'is-IS=Sendir eitt skjal (%1) með forstillingu skjalasendingar: forstillingu úr beiðni, annars forstillingu aðila, annars sjálfgefinni forstillingu. Skrifar. Ef skjal, forstilling eða nauðsynlegt tölvupóstfang vantar er sendingu hafnað áður en hún hefst. Prófanir vinnuaðila (worker) verða að herma eftir sendingu; forstillingum sem vista á disk er hafnað því þær þurfa biðlara. Samsvarandi PDF-tegund er %2.';

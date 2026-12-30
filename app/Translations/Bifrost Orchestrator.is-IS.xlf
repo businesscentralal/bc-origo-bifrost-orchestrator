@@ -5661,6 +5661,24 @@
           <note from="Developer" annotates="general" priority="2">is-IS=forstilling skjalasendingar sem biður ekki um tölvupóststillingar</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit Doc Send Resolver ori - Method IsUsableWithoutClient - NamedType PromptEmailExpectedLbl</note>
         </trans-unit>
+        <trans-unit id="Codeunit 2346813898 - Method 1974426909 - NamedType 2102417417" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Document Sending Profile "%1" has no channel turned on, so nothing can be sent.</source>
+          <target>Engin sendingarleið er virk í forstillingu skjalasendingar "%1" og því er ekkert hægt að senda.</target>
+          <note from="Developer" annotates="general" priority="2">%1 = profile code, is-IS=Engin sendingarleið er virk í forstillingu skjalasendingar "%1" og því er ekkert hægt að senda.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Doc Send Resolver ori - Method IsUsableWithoutClient - NamedType NoChannelErr</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 2346813898 - Method 1974426909 - NamedType 2165222767" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Send documentSendingProfile with a profile that has a channel turned on: E-Mail, Printer or Electronic Document. Nothing was sent.</source>
+          <target>Sendu documentSendingProfile með forstillingu sem hefur virka sendingarleið: tölvupóst, prentara eða rafrænt skjal. Ekkert var sent.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Sendu documentSendingProfile með forstillingu sem hefur virka sendingarleið: tölvupóst, prentara eða rafrænt skjal. Ekkert var sent.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Doc Send Resolver ori - Method IsUsableWithoutClient - NamedType NoChannelNextStepLbl</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 2346813898 - Method 1974426909 - NamedType 351064866" size-unit="char" translate="yes" xml:space="preserve">
+          <source>a Document Sending Profile with at least one channel turned on</source>
+          <target>forstilling skjalasendingar með að minnsta kosti eina virka sendingarleið</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=forstilling skjalasendingar með að minnsta kosti eina virka sendingarleið</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Doc Send Resolver ori - Method IsUsableWithoutClient - NamedType NoChannelExpectedLbl</note>
+        </trans-unit>
         <trans-unit id="Codeunit 2346813898 - Method 1684709170 - NamedType 2488070088" size-unit="char" translate="yes" xml:space="preserve">
           <source>Parameter "%1" is not a JSON string.</source>
           <target>Færibreytan "%1" er ekki JSON-strengur.</target>
