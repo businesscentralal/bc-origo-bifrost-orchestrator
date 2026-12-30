@@ -353,6 +353,162 @@ codeunit 96419 "Status Msg Tests"
         CleanupManagementJQEntry();
     end;
 
+    [Test]
+    procedure AC590_NewManagementJobHasNoHours()
+    var
+        TempArgument: Record "Message Argument ori" temporary;
+        JQEntry: Record "Job Queue Entry";
+        Handler: Codeunit "Status Msg Handler ori";
+        LibraryOrchestrator: Codeunit "Library Orchestrator";
+        Mgt: Codeunit "Scheduler Mgt ori";
+    begin
+        // [SCENARIO #590] AC1: a new management job has no starting time and no ending time
+        // [GIVEN] No management job
+        CleanupManagementJQEntry();
+        CreateArgument(TempArgument, '{}');
+        // [WHEN] It is set up
+        BindSubscription(LibraryOrchestrator);
+        Handler.ExecuteRestart(TempArgument);
+        UnbindSubscription(LibraryOrchestrator);
+        // [THEN] It runs around the clock, every 5 minutes
+        JQEntry.Get(Mgt.GetManagementJobQueueId());
+        Assert.AreEqual(0T, JQEntry."Starting Time", 'Starting Time');
+        Assert.AreEqual(0T, JQEntry."Ending Time", 'Ending Time');
+        Assert.AreEqual(0DT, JQEntry."Reference Starting Time", 'Reference Starting Time');
+        Assert.AreEqual(5, JQEntry."No. of Minutes between Runs", 'Interval');
+        CleanupManagementJQEntry();
+    end;
+
+    [Test]
+    procedure AC590_RestartKeepsHours()
+    var
+        TempArgument: Record "Message Argument ori" temporary;
+        JQEntry: Record "Job Queue Entry";
+        Handler: Codeunit "Status Msg Handler ori";
+        LibraryOrchestrator: Codeunit "Library Orchestrator";
+        OldSystemId: Guid;
+    begin
+        // [SCENARIO #590] AC2: Orchestrator.Status.Restart keeps the starting and ending time on the job
+        CleanupManagementJQEntry();
+        SeedManagement(JQEntry.Status::Ready, '');
+        SetManagementHours(061500T, 213000T);
+        OldSystemId := GetManagementSystemId();
+        CreateArgument(TempArgument, '{}');
+
+        BindSubscription(LibraryOrchestrator);
+        Handler.ExecuteRestart(TempArgument);
+        UnbindSubscription(LibraryOrchestrator);
+
+        Assert.AreNotEqual(OldSystemId, GetManagementSystemId(), 'The job was set up again');
+        AssertManagementHours(061500T, 213000T);
+        CleanupManagementJQEntry();
+    end;
+
+    [Test]
+    procedure AC590_RestartIfNeededKeepsHours()
+    var
+        TempArgument: Record "Message Argument ori" temporary;
+        JQEntry: Record "Job Queue Entry";
+        Handler: Codeunit "Status Msg Handler ori";
+        LibraryOrchestrator: Codeunit "Library Orchestrator";
+        OldSystemId: Guid;
+    begin
+        // [SCENARIO #590] AC2: Orchestrator.Status.RestartIfNeeded keeps an ending time without a starting time
+        CleanupManagementJQEntry();
+        SeedManagement(JQEntry.Status::Error, 'AC590');
+        SetManagementHours(0T, 213000T);
+        OldSystemId := GetManagementSystemId();
+        CreateArgument(TempArgument, '{}');
+
+        BindSubscription(LibraryOrchestrator);
+        Handler.ExecuteRestartIfNeeded(TempArgument);
+        UnbindSubscription(LibraryOrchestrator);
+
+        Assert.AreNotEqual(OldSystemId, GetManagementSystemId(), 'The job was set up again');
+        AssertManagementHours(0T, 213000T);
+        CleanupManagementJQEntry();
+    end;
+
+    [Test]
+    procedure AC590_UpgradeKeepsHoursOfAJobInError()
+    var
+        JQEntry: Record "Job Queue Entry";
+        Mgt: Codeunit "Scheduler Mgt ori";
+        SavedUser: Code[50];
+        OldSystemId: Guid;
+    begin
+        // [SCENARIO #590] AC2: the upgrade sets a job in Error up again with its own hours
+        Initialize302(SavedUser);
+        SeedManagement(JQEntry.Status::Error, 'AC590');
+        SetManagementHours(080000T, 170000T);
+        OldSystemId := GetManagementSystemId();
+
+        Mgt.RearmManagementJobAfterUpgrade();
+
+        Assert.AreNotEqual(OldSystemId, GetManagementSystemId(), 'The job was set up again');
+        AssertManagementHours(080000T, 170000T);
+        Finish302(SavedUser);
+    end;
+
+    [Test]
+    procedure AC590_UpgradeLeavesOtherJobsAlone()
+    var
+        JQEntry: Record "Job Queue Entry";
+        Mgt: Codeunit "Scheduler Mgt ori";
+        SavedUser: Code[50];
+        OldSystemId: Guid;
+        SeedStatus: Integer;
+    begin
+        // [SCENARIO #590] AC3: the upgrade changes no job that is Ready, In Process or On Hold, and creates none
+        Initialize302(SavedUser);
+        Mgt.RearmManagementJobAfterUpgrade();
+        Assert.IsFalse(JQEntry.Get(Mgt.GetManagementJobQueueId()), 'No job is created');
+        foreach SeedStatus in GetUntouchedStatuses() do begin
+            SeedManagement(SeedStatus, '');
+            SetManagementHours(080000T, 0T);
+            OldSystemId := GetManagementSystemId();
+
+            Mgt.RearmManagementJobAfterUpgrade();
+
+            Assert.AreEqual(OldSystemId, GetManagementSystemId(), 'The same job');
+            AssertManagementStatus(SeedStatus);
+            AssertManagementHours(080000T, 0T);
+            CleanupManagementJQEntry();
+        end;
+        Finish302(SavedUser);
+    end;
+
+    local procedure GetUntouchedStatuses() Statuses: List of [Integer]
+    var
+        JQEntry: Record "Job Queue Entry";
+    begin
+        Statuses.Add(JQEntry.Status::Ready);
+        Statuses.Add(JQEntry.Status::"In Process");
+        Statuses.Add(JQEntry.Status::"On Hold");
+    end;
+
+    local procedure SetManagementHours(StartingTime: Time; EndingTime: Time)
+    var
+        JQEntry: Record "Job Queue Entry";
+        Mgt: Codeunit "Scheduler Mgt ori";
+    begin
+        JQEntry.Get(Mgt.GetManagementJobQueueId());
+        JQEntry."Recurring Job" := true;
+        JQEntry."Starting Time" := StartingTime;
+        JQEntry."Ending Time" := EndingTime;
+        JQEntry.Modify(false);
+    end;
+
+    local procedure AssertManagementHours(StartingTime: Time; EndingTime: Time)
+    var
+        JQEntry: Record "Job Queue Entry";
+        Mgt: Codeunit "Scheduler Mgt ori";
+    begin
+        JQEntry.Get(Mgt.GetManagementJobQueueId());
+        Assert.AreEqual(StartingTime, JQEntry."Starting Time", 'Starting Time');
+        Assert.AreEqual(EndingTime, JQEntry."Ending Time", 'Ending Time');
+    end;
+
     local procedure SetConfirmationRequired(Value: Boolean) Previous: Boolean
     var
         SetupRef: RecordRef;

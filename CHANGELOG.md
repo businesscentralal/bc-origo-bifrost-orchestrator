@@ -1,10 +1,26 @@
 # Changelog
 
+## Unreleased — #566 (complete the permission-set reference)
+- Both README permission-set tables now list every assignable set with its existing object ID and purpose. The Permissions table describes copy authoring and execution, event setup and optional background queueing rights, rejection and confirmation of others' runs, and read-only Table Data access.
+- Documentation only; no permission grants or objects change, and no new object IDs are allocated.
+
+## Unreleased — #590 (the management job runs around the clock)
+- A new management job has no starting time and no ending time. It was created with a starting time of 08:00, so the first run of a playbook scheduled for 07:30, and a restart after an error at night, could wait until 08:00.
+- **Restart Job Queue**, the setup wizard, `Orchestrator.Status.Restart`, `Orchestrator.Status.RestartIfNeeded` and the upgrade of a job in Error keep the starting and ending time that are on the job.
+- **After the update:** existing installations keep 08:00 until someone clears it. Open **Job Queue Orchestrator Status** on **Bifrost Orchestrator Setup** and clear **Starting Time** on the job.
+- `Orchestrator.Playbook.Schedule` answers with `warnings` (`OutsideManagementJobHours`), and the **Schedule Playbook** dialog shows a message, when the schedule starts outside the hours of the management job. The schedule is saved. English and Icelandic.
+- No new objects. Tests `AC590_*` in 96415, 96419, 96443 and 96451.
+
 ## Unreleased — #580 (a sending profile with no channel is refused)
 - `Sales.Quote.Send`, `Sales.OrderConfirmation.Send` and `Purchase.Order.Send` answered "Document sent successfully." for a document sending profile with Printer, E-Mail, Disk and Electronic Document all set to No. They now refuse it with `PreconditionFailed` and parameter `documentSendingProfile`, in English and Icelandic, before anything is sent or written. A quote keeps its **Quote Sent to Customer** value.
 - **After the update:** a caller or playbook step that uses such a profile now gets an error and follows its failure setting. An extension that sends on its own from the send events of such a profile is refused too. A profile whose only channel is Bifröst Playbook still works.
 - Quotes that got a time in **Quote Sent to Customer** from such a call keep it.
 - The help lists the refusal; the help of `Sales.Quote.Send` says that a successful call fills in Quote Sent to Customer. No new objects. Tests in 96472 and 96414.
+## Unreleased — #548 (confirming a copy run while setup mode is on)
+- **Confirm** on the run log (card and list) now continues the run in the session when setup mode is on for the playbook source and an `Orchestrator.CopyMapping.Run` or `Preview` step can follow the confirmation, and says so. Before, the job failed with `ForegroundOnly` and the run was lost.
+- `Orchestrator.Playbook.Resume` with `background` true is refused in that case (`PreconditionFailed`, parameter `background`, expected `false`); the run stays waiting. When setup mode cannot be read, both act the same way.
+- Without setup mode, or without such a step, the run continues in a background job as before.
+- No new objects. Tests `Issue548_*` in 96407.
 
 ## Unreleased — #579 (coded refusals for ReportLayout, Report.Run and Report.SaveAs)
 - `Orchestrator.ReportLayout.Set`, `Get` and `List` answer a wrong request with `MissingParameter`, `InvalidParameter`, `InvalidParameterFormat`, `RecordNotFound` or `PreconditionFailed` instead of `BusinessCentralError`, with `parameter`, `expected` and `nextStep`.

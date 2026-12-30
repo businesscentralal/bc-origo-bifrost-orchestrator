@@ -143,7 +143,7 @@ codeunit 10035560 "Status Restart Msg ori" implements "Msg Interface ori", "Msg 
 
     procedure GetNotes(var Notes: Text): Boolean
     begin
-        Notes := 'This operation is unconditional and can interrupt a currently running management job.';
+        Notes := 'This operation is unconditional and can interrupt a currently running management job. The new Job Queue Entry keeps the Starting Time and the Ending Time of the one it replaces. When there was none, it has no hours and runs around the clock.';
         exit(true);
     end;
 

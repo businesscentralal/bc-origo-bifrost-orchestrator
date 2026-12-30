@@ -142,7 +142,7 @@ codeunit 10035561 "Status RestartIf Msg ori" implements "Msg Interface ori", "Ms
 
     procedure GetNotes(var Notes: Text): Boolean
     begin
-        Notes := 'When the management Job Queue Entry exists and is Ready or In Process nothing changes and the answer is restarted false. In every other case (no entry, Error, On Hold, ...) it is cancelled and scheduled again as Orchestrator.Status.Restart does, and the answer is restarted true.';
+        Notes := 'When the management Job Queue Entry exists and is Ready or In Process nothing changes and the answer is restarted false. In every other case (no entry, Error, On Hold, ...) it is cancelled and scheduled again as Orchestrator.Status.Restart does, and the answer is restarted true. The new entry keeps the Starting Time and the Ending Time of the one it replaces; when there was none, it has no hours and runs around the clock.';
         exit(true);
     end;
 
