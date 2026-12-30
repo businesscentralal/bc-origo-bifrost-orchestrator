@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased — #574 (playbook run figures on the Bifröst page)
+- The **Playbook Runs** part on the Bifröst page gets **Runs (24 h)**, **Failed Runs (24 h)**, **Running Now** and **Waiting**. Each opens **Playbook Execution Log** with the runs it counted, newest first. **Runs to Confirm** is unchanged.
+- The part is now shown to a user who may open the page **Playbook Cues** (`AccessByPermission` on the page instead of the run table). **BIFROST Orchestr ori** gets that page. **BIFROST EventAdm ori** is unchanged, so a user with only that set does not see the part.
+- Two new non-unique keys on **Playbook Instance ori** (`"Started At", Status` and `Status`). No new fields, message types or parameters.
+- New codeunit 10035130 `Playbook Run Cues ori`. Tests `Cue574_*` in 96407.
 ## Unreleased — #589 (a playbook keeps its own workspace when it calls another playbook)
 - Fixed: after a step with `Orchestrator.Playbook.Run`, later steps, conditions and rounds of the calling playbook read the values of the called playbook, or nothing. The calling playbook now continues with its own workspace (`_run`, `_steps`, `_sys`, `_initial` and the step values) after every call, whatever the outcome: single, For Each and search steps, also in a paged block, and steps with a preview count.
 - **Changed:** values of the called playbook can no longer be read from the workspace after the call. Read the fields of the response with **Result Log Paths**, for example `playbookStatus>called`. The step results of the called playbook are in the step log of its `instanceId`.
