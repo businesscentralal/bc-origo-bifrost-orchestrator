@@ -451,6 +451,14 @@ Finance wants the nightly *Aged Accounts Receivable* report generated every work
 | 10035109 | `BIFROST EmailSnd ori` | Send an e-mail draft that another user created; no other set includes it. |
 | 10035538 | `BIFROST PlaybAdm ori` | Playbook administration: every playbook page, full CRUD on playbook data, and execute on every codeunit that runs or dispatches a playbook. |
 | 10035539 | `BIFROST PlaybVw ori` | Playbook viewer: the same playbook pages except the run-only Schedule wizard, read-only on playbook data, no execute on any playbook codeunit. |
+| 10035541 | `BIFROST CopyAuth ori` | Author copy mappings, field rules, value maps and routes; no access to run history. |
+| 10035542 | `BIFROST CopyExec ori` | Run copy mappings and read private run history; source and target data rights are given separately. |
+| 10035499 | `BIFROST EventAdm ori` | Set up playbook events; read-only on playbooks, steps and runs. |
+| 10035500 | `BIFROST EventUse ori` | Optional rights Business Central needs to queue a background run; no Orchestrator object rights. |
+| 10035106 | `BIFROST PlaybRej ori` | View runs and reject another user's prepared run on the run pages; no right to confirm it. |
+| 10035107 | `BIFROST PlaybCnf ori` | View runs and confirm or reject another user's prepared run on the run pages; no rights to the data the steps use. |
+| 10035108 | `BIFROST PlaybLog ori` | View runs and read the stored requests and answers of every run. |
+| 10035540 | `BIFROST TblRead ori` | View table data and export JSON and Excel; no edit, delete or import. |
 
 ---
 
@@ -487,6 +495,13 @@ needs the base application's own Job Queue permissions.
 | `BIFROST PlaybAdm ori` | Playbook admin | All playbook pages (list, card, instances, subpages, FactBoxes, template editor, the Schedule wizard); full CRUD on playbook, step, condition, instance, step log and `JQ Parameter ori`/`Report Request Preset ori`; execute on `Playbook Runner ori`, `Playbook Step Executor ori`, `Msg Executor ori`, `Playbook JQ Dispatcher ori` and `Playbook Log Mgt ori` |
 | `BIFROST PlaybLog ori` | Read all run content | `BIFROST PlaybVw ori` plus the right to read the stored requests and answers of every run |
 | `BIFROST PlaybVw ori` | Playbook viewer | The same playbook pages as PlaybAdm **except** the Schedule wizard (a run-only entry point); read-only on the same tables; **no codeunit execute permission at all** — viewing works entirely through the table Read grants, so nothing that runs or writes a playbook is reachable through this role |
+| `BIFROST CopyAuth ori` | Copy mapping author | Create and change copy mappings, field rules, value maps and routes; no access to the run history. Included in `BIFROST PlaybAdm ori` and `BIFROST OrchMgt ori` |
+| `BIFROST CopyExec ori` | Copy mapping execution | Run copy mappings and read the private run history; rights to the source and target data are given separately |
+| `BIFROST EventAdm ori` | Event admin | Set up playbook events, including record and webhook events; read-only on playbooks, steps and runs |
+| `BIFROST EventUse ori` | Event causer (optional) | Optional: the Job Queue and error message table rights that Business Central needs to queue a background run; no right to Orchestrator objects. Not needed by a user who has these rights from another set. An event caused by a user without the rights starts no background run, and the user is not stopped |
+| `BIFROST PlaybRej ori` | Reject others' runs | `BIFROST PlaybVw ori` plus the right to reject another user's prepared run on the run pages; no right to confirm it |
+| `BIFROST PlaybCnf ori` | Confirm others' runs | `BIFROST PlaybVw ori` plus the right to confirm or reject another user's prepared run on the run pages; the rest of the run uses the rights of the user who confirms, and the set gives no rights to the data of the steps |
+| `BIFROST TblRead ori` | Table Data reader | Open **Table Data Management**, view table data and export it as JSON and Excel; no edit, delete or import |
 
 The permission-set object names have a hard 20-character ceiling because `Role ID` is `Code[20]` —
 that is why the setup role is `BIFROST OrchSet ori` and not `BIFROST OrchSetup ori`.
@@ -562,7 +577,7 @@ the complete reasoning, including:
 | `app/src/Pages/` | Playbook, instance and template editor pages |
 | `app/src/MessageTypes/` | Message type enum extension, implementations and their contracts, shared handlers, contract parts and the overview codeunit `Help ori` |
 | `app/src/Install/` | `App Takeover ori` — data take-over from the published legacy app |
-| `app/assets/playbooks/` | Sample playbook step templates (`CONFIRM-FILES`, `CUST-KT-SYNC`, `FILE-IMPORT`, `FOLDER-IMPORT`, `LEGACY-TAKEOVER`, `ODBC-IMPORT`) |
+| `app/assets/playbooks/` | Sample playbook step templates (`CONFIRM-FILES`, `CUST-KT-SYNC`, `FILE-IMPORT`, `FOLDER-IMPORT`, `LEGACY-TAKEOVER`, `ODBC-IMPORT`, `PLATE-QUESTION`) |
 | `test/` | Test app (`Bifrost Orchestrator - Tests`, range 96400–96499) |
 | `test/reports/` | End-to-end message-type test reports (internal, not published) |
 | `.AL-Go/`, `.github/` | AL-Go for GitHub / COSMO Alpaca pipeline configuration |
@@ -871,6 +886,19 @@ parameter has been added.
 
 JSON file export/import and the Table Data editor are separate phases of issue #155; they require
 a released Foundation version containing public `Serializer ori` and are not included in this phase.
+
+### Playbook runs on the Bifröst page
+
+The **Playbook Runs** part on **Bifröst** shows **Runs to Confirm** and four figures about the playbook runs (#574). Each one opens **Playbook Execution Log** with the runs it counted, newest first.
+
+| Figure | Counts |
+| --- | --- |
+| **Runs (24 h)** | Runs started in the last 24 hours, every status except Draft. |
+| **Failed Runs (24 h)** | Runs started in the last 24 hours with the status Failed. Highlighted when above zero. Rejected and cancelled runs are not failed runs. |
+| **Running Now** | Runs with the status Running. |
+| **Waiting** | Runs that wait for their next attempt. Runs that wait for confirmation are not included. |
+
+The 24 hours are counted back from the moment the figures were read, on **Started At**: a run that started earlier and failed within the last 24 hours is not counted. The status of a run can change between the count and the click; the list shows the present status. The figures count the runs you may see in the log, including security filters on the run table. The part is shown to users who may open it (**BIFROST PlaybVw ori**, **BIFROST PlaybAdm ori** or **BIFROST Orchestr ori**).
 
 ### Tools navigation
 

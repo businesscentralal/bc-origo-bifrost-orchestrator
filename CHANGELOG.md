@@ -1,5 +1,29 @@
 # Changelog
 
+## Unreleased — #574 (playbook run figures on the Bifröst page)
+- The **Playbook Runs** part on the Bifröst page gets **Runs (24 h)**, **Failed Runs (24 h)**, **Running Now** and **Waiting**. Each opens **Playbook Execution Log** with the runs it counted, newest first. **Runs to Confirm** is unchanged.
+- The part is now shown to a user who may open the page **Playbook Cues** (`AccessByPermission` on the page instead of the run table). **BIFROST Orchestr ori** gets that page. **BIFROST EventAdm ori** is unchanged, so a user with only that set does not see the part.
+- Two new non-unique keys on **Playbook Instance ori** (`"Started At", Status` and `Status`). No new fields, message types or parameters.
+- New codeunit 10035130 `Playbook Run Cues ori`. Tests `Cue574_*` in 96407.
+
+## Unreleased — #559 (a confirmation step can ask the user to choose or type a value)
+- A **Wait for Confirmation** step has seven new settings, fields 174–180 on `Playbook Step ori`: **Answer Name**, **Answer Label**, **Choices From**, **Choice Property**, **Allow Another Value**, **Answer Required** and **Answer Pattern**. They are hidden columns on the playbook steps; show them with page customization. A step without an answer name works as before, also for a run that waited during the update.
+- **Confirm** on the run opens a dialog where the user picks one of the choices or types a value. Cancel leaves the run waiting. Reject asks for nothing.
+- `Orchestrator.Playbook.GetRun` returns `question` for a waiting run with a question. `Orchestrator.Playbook.Resume` takes `answer`, for example `{"plate":"AB123"}`. Both ways use the same check, and a refused answer changes nothing.
+- Later steps read `@<step>.answer.<name>`. The run log shows the answer, who gave it and when; a secret-like name is masked.
+- `Orchestrator.Playbook.Verify` has new findings `AnswerNameInvalid`, `AnswerChoicesPathInvalid`, `AnswerPatternInvalid`, `AnswerWithoutChoices`, `AnswerSettingsWithoutName` and `UnknownFieldReference`.
+- **Changed:** a reference in a request template is filled in once. Text that comes from a value, such as `@10.x` or `{{...}}` in an answer, is sent as it is and not read as a reference.
+- **Changed:** when a playbook step starts another playbook with `Orchestrator.Playbook.Run` or `.Enqueue`, the request counts as filled in. A step without a request template sends it unchanged. A request from outside is filled in as before.
+- Fixed: a run failed with "An invalid argument was passed to a 'List' data type method." when a start condition skipped a confirmation step.
+- New: codeunits 10035126 `Playbook Question ori` and 10035127 `Playbook Question Verify ori`, pages 10035106 `Playbook Answer ori` and 10035109 `Playbook Answer Choices ori`, field 36 on `JQ Parameter ori`. Sample playbook `PLATE-QUESTION`. Tests `Q559_*` in 96407.
+
+## Unreleased — #545 (Answered By on the run card)
+- Tests that **Answered By** on **Playbook Execution Detail** is empty while a run waits, shows the user name (never a security ID) after confirm or reject, and is empty for a deleted or unknown user, also for a user with only playbook view rights. The behaviour itself came with #511 and #535. No new objects. Tests `AC545_*` in 96407.
+
+## Unreleased — #566 (complete the permission-set reference)
+- Both README permission-set tables now list every assignable set with its existing object ID and purpose. The Permissions table describes copy authoring and execution, event setup and optional background queueing rights, rejection and confirmation of others' runs, and read-only Table Data access.
+- Documentation only; no permission grants or objects change, and no new object IDs are allocated.
+
 ## Unreleased — #590 (the management job runs around the clock)
 - A new management job has no starting time and no ending time. It was created with a starting time of 08:00, so the first run of a playbook scheduled for 07:30, and a restart after an error at night, could wait until 08:00.
 - **Restart Job Queue**, the setup wizard, `Orchestrator.Status.Restart`, `Orchestrator.Status.RestartIfNeeded` and the upgrade of a job in Error keep the starting and ending time that are on the job.
