@@ -561,6 +561,15 @@ codeunit 96409 "Report Layout Read Tests ori"
         TempLayout.Insert();
     end;
 
+    local procedure DeleteTenantLayout(ReportId: Integer; LayoutName: Text[250])
+    var
+        TenantReportLayout: Record "Tenant Report Layout";
+        EmptyGuid: Guid;
+    begin
+        if TenantReportLayout.Get(ReportId, LayoutName, EmptyGuid) then
+            TenantReportLayout.Delete(true);
+    end;
+
     local procedure GetLayoutRequest(LayoutName: Text; AppId: Guid) Request: JsonObject
     begin
         Request.Add('reportId', Report::"Layout Sample Report ori");
@@ -582,9 +591,26 @@ codeunit 96409 "Report Layout Read Tests ori"
     [Test]
     procedure M19_ReportLayoutSet_Refused()
     var
+        Layout: Record "Report Layout List";
         Refusal: Codeunit "Orch Dispatch Helper ori";
+        Request: JsonObject;
+        Response: JsonObject;
+        Value: JsonToken;
+        RequestText: Text;
+        EmptyGuid: Guid;
     begin
         // Issue #529: a caller without the right is refused; the same caller with only that right gets past it.
-        Refusal.AssertRefused("Message Type ori"::"Orchestrator.ReportLayout.Set", '{"reportId":101,"name":"ORCH529","layoutFormat":"Excel","layoutBase64":"UEsDBA=="}', Database::"Tenant Report Layout", false, 'Orch T Layout ori', '{"reportId":101,"name":"ORCH529","layoutFormat":"Excel"}', 'Request must include');
+        // Both calls send one complete request with bytes the platform accepts, so the control creates the layout.
+        FindSampleLayout(Layout);
+        Response := Execute("Message Type ori"::"Orchestrator.ReportLayout.Get", GetLayoutRequest(Layout.Name, Layout."Application ID"));
+        Response.Get('layoutBase64', Value);
+        Request := GetLayoutRequest('ORCH529', EmptyGuid);
+        Request.Remove('appId');
+        Request.Add('layoutFormat', 'RDLC');
+        Request.Add('layoutBase64', Value.AsValue().AsText());
+        Request.WriteTo(RequestText);
+        DeleteTenantLayout(Report::"Layout Sample Report ori", 'ORCH529');
+        Refusal.AssertRefused("Message Type ori"::"Orchestrator.ReportLayout.Set", RequestText, Database::"Tenant Report Layout", false, 'Orch T Layout ori', RequestText);
+        DeleteTenantLayout(Report::"Layout Sample Report ori", 'ORCH529');
     end;
 }
