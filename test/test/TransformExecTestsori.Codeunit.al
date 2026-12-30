@@ -5364,6 +5364,7 @@ codeunit 96468 "Transform Exec Tests ori"
     local procedure RemoveMemory(Description: Text)
     var
         AllObj: Record AllObjWithCaption;
+        FieldInfo: Record Field;
         RecRef: RecordRef;
         DescriptionField: FieldRef;
     begin
@@ -5371,7 +5372,10 @@ codeunit 96468 "Transform Exec Tests ori"
         AllObj.SetRange("Object Name", 'Memory ori');
         AllObj.FindFirst();
         RecRef.Open(AllObj."Object ID");
-        DescriptionField := RecRef.Field(2);
+        FieldInfo.SetRange(TableNo, AllObj."Object ID");
+        FieldInfo.SetRange(FieldName, 'Description');
+        FieldInfo.FindFirst();
+        DescriptionField := RecRef.Field(FieldInfo."No.");
         DescriptionField.SetRange(Description);
         RecRef.DeleteAll(false);
     end;
