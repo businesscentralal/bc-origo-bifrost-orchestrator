@@ -101,7 +101,7 @@ codeunit 10035612 "Report Layout List Msg ori" implements "Msg Interface ori", "
     var
         Parts: Codeunit "Orch B2 Contract Parts ori";
     begin
-        Parts.AddContractError(Errors, 'Report <reportId> not found.', 'The report does not exist.', 'Use Orchestrator.Report.List.');
+        Parts.AddContractError(Errors, "Bifrost Error Code ori"::RecordNotFound, 'Report <reportId> not found.', 'The report does not exist.', 'Use Orchestrator.Report.List.');
         Parts.AddContractError(Errors, "Bifrost Error Code ori"::MissingParameter, 'Request must include "reportId".', 'reportId is missing, null or an empty text.', 'Send the number of the report. Orchestrator.Report.List finds it.');
         Parts.AddContractError(Errors, "Bifrost Error Code ori"::InvalidParameterFormat, '"reportId" must be a whole number.', 'reportId is not a whole number.', 'Send the number of the report. Orchestrator.Report.List finds it.');
 
