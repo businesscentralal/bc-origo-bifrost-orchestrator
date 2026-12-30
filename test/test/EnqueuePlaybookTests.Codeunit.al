@@ -4530,6 +4530,7 @@ codeunit 96414 "Enqueue Playbook Tests" implements "Bifrost Event ori", "Bifrost
         Assert.IsTrue(StrPos(NotificationText, 'EVTINV1') > 0, 'the notification names the document');
     end;
 
+    /// <summary>#606 AC1: sending without queue rights succeeds and explains why no playbook started.</summary>
     [Test]
     [HandlerFunctions('ErrorNotificationHandler')]
     [TestPermissions(TestPermissions::Restrictive)]
@@ -4539,6 +4540,7 @@ codeunit 96414 "Enqueue Playbook Tests" implements "Bifrost Event ori", "Bifrost
         Profile: Record "Document Sending Profile";
         TempPermission: Record "Expanded Permission" temporary;
         LowerPermissions: Codeunit "Library - Lower Permissions";
+        Raiser: Codeunit "Enqueue Playbook Tests";
         UserPermissions: Codeunit "User Permissions";
     begin
         // Story #606, AC1 | Time: Today()/WorkDate ignored; count in the sending session | Risk: None
@@ -4549,6 +4551,7 @@ codeunit 96414 "Enqueue Playbook Tests" implements "Bifrost Event ori", "Bifrost
         NewDocumentLine('EVTDS1', 'EVTP1', 'SalesInvoice', Profile.Code, false);
         NewInvoice(Invoice, 'EVTINV1');
         Invoice.SetRecFilter();
+        BindSubscription(Raiser);
         LowerPermissions.SetExactPermissionSet('ORCH NOJQ POST ORI');
         TempPermission := UserPermissions.GetEffectivePermission(TempPermission."Object Type"::"Table Data", Database::"Job Queue Entry");
         Assert.AreEqual(TempPermission."Insert Permission"::" ", TempPermission."Insert Permission", 'The sending user cannot insert job queue entries');
@@ -4558,12 +4561,14 @@ codeunit 96414 "Enqueue Playbook Tests" implements "Bifrost Event ori", "Bifrost
         LowerPermissions.SetOutsideO365Scope();
         Assert.AreEqual(0, CountEntries('EVTDS1'), 'The send succeeds without queueing a background job');
         LowerPermissions.StopLoggingNAVPermissions();
+        UnbindSubscription(Raiser);
         Assert.IsTrue(NotificationText.Contains('EVTINV1'), 'The notification names the document that started no playbook');
-        Assert.AreEqual('the user may not start background jobs', Watcher.SkipReason(), 'Missing queue rights are the reason');
+        Assert.AreEqual('the user may not start background jobs', Raiser.SkipReason(), 'Missing queue rights are the reason');
         ResetDocuments();
         ResetEvents();
     end;
 
+    /// <summary>#606 AC2: adding EventUse to the same sending user queues exactly one background job.</summary>
     [Test]
     [HandlerFunctions('ErrorNotificationHandler')]
     [TestPermissions(TestPermissions::Restrictive)]
