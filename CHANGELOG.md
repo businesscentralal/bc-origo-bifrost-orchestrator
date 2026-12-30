@@ -1,5 +1,8 @@
 # Changelog
 
+## Unreleased — #545 (Answered By on the run card)
+- Tests that **Answered By** on **Playbook Execution Detail** is empty while a run waits, shows the user name (never a security ID) after confirm or reject, and is empty for a deleted or unknown user, also for a user with only playbook view rights. The behaviour itself came with #511 and #535. No new objects. Tests `AC545_*` in 96407.
+
 ## Unreleased — #580 (a sending profile with no channel is refused)
 - `Sales.Quote.Send`, `Sales.OrderConfirmation.Send` and `Purchase.Order.Send` answered "Document sent successfully." for a document sending profile with Printer, E-Mail, Disk and Electronic Document all set to No. They now refuse it with `PreconditionFailed` and parameter `documentSendingProfile`, in English and Icelandic, before anything is sent or written. A quote keeps its **Quote Sent to Customer** value.
 - **After the update:** a caller or playbook step that uses such a profile now gets an error and follows its failure setting. An extension that sends on its own from the send events of such a profile is refused too. A profile whose only channel is Bifröst Playbook still works.
