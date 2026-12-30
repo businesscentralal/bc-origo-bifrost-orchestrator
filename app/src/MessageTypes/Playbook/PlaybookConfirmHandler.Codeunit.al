@@ -17,6 +17,7 @@ codeunit 10035118 "Playbook Confirm Handler ori"
         IdErr: Label 'instanceId must be a non-empty GUID.', Comment = 'is-IS=instanceId verður að vera gilt GUID-auðkenni.';
         ParameterErr: Label 'Invalid %1. Allowed: %2.', Comment = '%1 = parameter, %2 = allowed range, is-IS=Ógilt %1. Leyfilegt: %2.';
         DirectNextTxt: Label 'Read your run with Orchestrator.Playbook.GetRun, then call Resume directly as its starter.', Comment = 'is-IS=Lestu keyrsluna þína með Orchestrator.Playbook.GetRun og kallaðu síðan beint á Resume sem upphafsnotandi.';
+        SessionNextTxt: Label 'Call Orchestrator.Playbook.Resume again with background false.', Comment = 'is-IS=Kallaðu aftur á Orchestrator.Playbook.Resume með background false.';
         SmallerNextTxt: Label 'Request fewer rows with take, or ask for files without workspace. The complete result was not returned.', Comment = 'is-IS=Biðja skal um færri raðir með take eða skrár án vinnusvæðis. Heildarniðurstöðunni var ekki skilað.';
         WorkspaceNextTxt: Label 'Workspace exceeds 1 MB; ask with include files. workspaceSize gives its complete size in bytes.', Comment = 'is-IS=Vinnusvæðið er stærra en 1 MB; biddu um include files. workspaceSize gefur alla stærð þess í bætum.';
         LargeStepLogTxt: Label 'The step log answer is larger than 1 MB. Request fewer entries with take. Download a single entry that is too large on the run card.', Comment = 'is-IS=Svar atburðaskrárinnar er stærra en 1 MB. Biddu um færri færslur með take. Sæktu staka færslu sem er of stór á keyrsluspjaldinu.';
@@ -215,7 +216,10 @@ codeunit 10035118 "Playbook Confirm Handler ori"
             Background := Serialized = 'true';
         end;
         if not Confirmation.Answer(Id, Decision, Reason, Background, false, Refusal) then begin
-            Refuse(Argument, Refusal, 'instanceId', 'waiting confirmation owned by caller');
+            if Confirmation.IsSessionRefusal() then
+                Argument.RespondWithError("Bifrost Error Code ori"::PreconditionFailed, Refusal, 'background', 'true', 'false', SessionNextTxt)
+            else
+                Refuse(Argument, Refusal, 'instanceId', 'waiting confirmation owned by caller');
             exit;
         end;
         Argument.SetResponseJson(GetSummary(Id));

@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased — #548 (confirming a copy run while setup mode is on)
+- **Confirm** on the run log (card and list) now continues the run in the session when setup mode is on for the playbook source and an `Orchestrator.CopyMapping.Run` or `Preview` step can follow the confirmation, and says so. Before, the job failed with `ForegroundOnly` and the run was lost.
+- `Orchestrator.Playbook.Resume` with `background` true is refused in that case (`PreconditionFailed`, parameter `background`, expected `false`); the run stays waiting. When setup mode cannot be read, both act the same way.
+- Without setup mode, or without such a step, the run continues in a background job as before.
+- No new objects. Tests `Issue548_*` in 96407.
+
 ## Unreleased — #581 (next step on three refusals of Orchestrator.EventSetup.Set)
 - An unknown playbook, an unknown property and a code over 20 characters now answer with a `nextStep`, in English and Icelandic. The long code also answers with `expected`; `Orchestrator.EventSetup.Get` and `Orchestrator.Event.Preview` do the same for a long code.
 - Codes, parameter names and error texts are unchanged. No new objects. Test `Scenario_581_*` in 96414.
