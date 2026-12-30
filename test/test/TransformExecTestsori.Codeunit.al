@@ -5008,7 +5008,7 @@ codeunit 96468 "Transform Exec Tests ori"
         Lib.AddStep(Step."Playbook Code", 10, "Playbook Step Type ori"::Action, "Message Type ori"::"Test.Orchestrator.ConditionResponse", '{"step":"X555"}', 0, '', 0);
         Lib.AddStep(Step."Playbook Code", 20, "Playbook Step Type ori"::Action, "Message Type ori"::"Data.Records.Get",
             '{"tableName":"Incoming Document Attachment","tableView":"WHERE(Incoming Document Entry No.=CONST(' + Format(IncomingDocument."Entry No.", 0, 9) + '),Line No.=CONST(10000))","fieldNumbers":[8]}', 0, '', 0);
-        Lib.AddStep(Step."Playbook Code", 30, "Playbook Step Type ori"::Action, "Message Type ori"::"Memory.Company.Set", '{"data":[{"description":"' + Memory + '","memory":"@_initial.sheet"}]}', 0, '', 0);
+        Lib.AddStep(Step."Playbook Code", 30, "Playbook Step Type ori"::Action, "Message Type ori"::"Memory.Company.Set", '{"data":[{"description":"' + Memory + '","memory":"@_initial.memorySheet"}]}', 0, '', 0);
         Lib.AddStep(Step."Playbook Code", 40, "Playbook Step Type ori"::Action, "Message Type ori"::"Memory.Company.Get", '{"tableView":"WHERE(Description=CONST(' + Memory + '))"}', 0, '', 0);
         Lib.AddStep(Step."Playbook Code", 50, "Playbook Step Type ori"::Action, "Message Type ori"::"Data.Content.Convert", '{"contentBase64":"@20.result[0].fields.Content","output":"staged"}', 0, '', 0);
         Lib.SetResultLogPaths(Step."Playbook Code", 10, 'stagingId,contentBase64');
@@ -5027,7 +5027,8 @@ codeunit 96468 "Transform Exec Tests ori"
         // The XML can come from staging as well.
         AddArgMapping(TableStep, 60000, 'r60000', '@_initial.stagedXml', "Transform Operation ori"::"Transform XML", '@10.stagingId', '');
         Initial.Add('xml', XsltOrder());
-        Initial.Add('sheet', OrderStylesheet());
+        // A request template takes no text with an @ of its own, so the text saved as memory selects attributes with the attribute axis.
+        Initial.Add('memorySheet', OrderStylesheet().Replace('@', 'attribute::'));
         Initial.Add('stagedXml', Format(StageText(XsltOrder()), 0, 4));
         Verify.GetFindings(Step."Playbook Code", Findings);
         Findings.WriteTo(FindingsText);

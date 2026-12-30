@@ -1261,8 +1261,11 @@ codeunit 96469 "Transform Verify Tests ori"
         Card.GoToRecord(Playbook);
         Card.Steps.GoToRecord(Step);
         Card.Transforms.GoToRecord(Mapping);
+        // Each refused value below rolls back to this point.
+        Commit();
         Assert.IsFalse(Card.Transforms.EditStylesheet.Enabled(), 'Only Transform XML has a stylesheet');
         Card.Transforms.Operation.SetValue("Transform Operation ori"::"Transform XML");
+        Commit();
         asserterror Card.Transforms."Argument 1".SetValue('literal');
         asserterror Card.Transforms."Argument 2".SetValue('x');
         asserterror Card.Transforms."Argument 3".SetValue('x');
