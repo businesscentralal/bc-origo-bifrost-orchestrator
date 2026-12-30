@@ -271,6 +271,15 @@ codeunit 10035616 "Playbook Verify ori"
     end;
 
     /// <summary>
+    /// The severity of a finding that only tells what Verify could not check. It never stops a run or a schedule.
+    /// </summary>
+    /// <returns>The text info.</returns>
+    internal procedure InfoSeverity(): Text
+    begin
+        exit(InfoTok);
+    end;
+
+    /// <summary>
     /// The severity of a finding that stops a run and a schedule unless the caller accepts it.
     /// </summary>
     /// <returns>The text warning.</returns>
@@ -462,9 +471,14 @@ codeunit 10035616 "Playbook Verify ori"
 
     local procedure SeverityRank(Severity: Text): Integer
     begin
-        if Severity = ErrorTok then
-            exit(0);
-        exit(1);
+        case Severity of
+            ErrorTok:
+                exit(0);
+            WarningTok:
+                exit(1);
+            else
+                exit(2);
+        end;
     end;
 
     local procedure CheckScheduleWithErrors(PlaybookCode: Code[20]; var Findings: JsonArray)
@@ -522,6 +536,7 @@ codeunit 10035616 "Playbook Verify ori"
         TestAskTypeName: Text;
         ErrorTok: Label 'error', Locked = true;
         WarningTok: Label 'warning', Locked = true;
+        InfoTok: Label 'info', Locked = true;
         UnknownNameTok: Label 'Unknown(%1)', Locked = true;
         MissingPlaybookCodeErr: Label 'Request must include "playbookCode" in the data payload or as the subject.', Comment = 'is-IS=Beiðni verður að innihalda "playbookCode" í gagnahleðslunni eða sem viðfang.';
         PlaybookExpectedTok: Label 'the code of a playbook', Comment = 'is-IS=kóði keðju';

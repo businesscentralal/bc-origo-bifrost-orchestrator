@@ -24,6 +24,10 @@ codeunit 96468 "Transform Exec Tests ori"
         IndexedLists: Integer;
         IndexedEntries: Integer;
         ExpectedFindingTok: Label 'Expected %1 for %2 %3 %4 %5', Locked = true;
+        ChainTemplateTok: Label '<xsl:template name="LIMIT%1"><xsl:call-template name="LIMIT%2"/></xsl:template>', Locked = true;
+        LastTemplateTok: Label '<xsl:template name="LIMIT%1"/>', Locked = true;
+        DownTemplateTok: Label '<xsl:template name="LIMIT%1"><xsl:for-each select="a"><xsl:call-template name="LIMIT%2"/></xsl:for-each></xsl:template><xsl:variable name="v%1" select="$v%2"/>', Locked = true;
+        LastDownTemplateTok: Label '<xsl:template name="LIMIT%1"><xsl:value-of select="$v1"/></xsl:template><xsl:variable name="v%1" select="1"/>', Locked = true;
         ThreeRowsTok: Label '{"n":"a","v":1},{"n":"b","v":2},{"n":"c","v":3}', Locked = true;
 
     /// <summary>CopyPreservesNestedJsonType.</summary>
@@ -5019,6 +5023,7 @@ codeunit 96468 "Transform Exec Tests ori"
         TableStep."Step No." := 60;
         TableStep."Step Kind" := TableStep."Step Kind"::Transform;
         TableStep.Insert(true);
+        Lib.SetResultLogPaths(Step."Playbook Code", 60, 'r10000,r20000,r30000,r40000,r50000,r60000');
         Lib.SetNextSteps(Step."Playbook Code", 50, 60, 0);
         foreach PathText in '@10.stagingId,@10.contentBase64,@20.result[0].fields.Content,@40.result[0].memory,@50.stagingId'.Split(',') do begin
             LineNo += 10000;
@@ -5142,6 +5147,60 @@ codeunit 96468 "Transform Exec Tests ori"
         Lib.Cleanup(Step."Playbook Code");
     end;
 
+    [Test]
+    procedure Scenario_555_AC4_LimitsInsideTheStylesheet()
+    var
+        XsltCheck: Codeunit "XSLT Check ori";
+        Index: Integer;
+        Chain: Text;
+        Calls: Text;
+        Extra: Integer;
+    begin
+        // [SCENARIO] #555 AC4: each limit passes with its largest value and refuses the next one
+        for Extra := 0 to 1 do begin
+            AssertSheetLimit(Extra, '<xsl:template match="LIMIT"><xsl:value-of select="''' + RepeatText('x', XsltCheck.MaxExpressionLength() - 2 + Extra) + '''"/></xsl:template>');
+            AssertSheetLimit(Extra, '<xsl:template match="LIMIT"><b c="{''' + RepeatText('x', XsltCheck.MaxExpressionLength() - 4 + Extra) + '''}"/></xsl:template>');
+            AssertSheetLimit(Extra, '<xsl:template match="LIMIT"><xsl:value-of select="a' + RepeatText('//a', XsltCheck.MaxDescendantSteps() + Extra) + '"/></xsl:template>');
+            AssertSheetLimit(Extra, '<xsl:template match="LIMIT"><xsl:choose>' + RepeatText('<xsl:when test="a">b</xsl:when>', XsltCheck.MaxWhens() + Extra) + '</xsl:choose></xsl:template>');
+            AssertSheetLimit(Extra, RepeatText('<xsl:template match="a"/>', XsltCheck.MaxTemplates() - 1 + Extra) + '<xsl:template match="LIMIT"/>');
+            AssertSheetLimit(Extra, RepeatText('<xsl:variable name="v" select="1"/>', XsltCheck.MaxTemplates() - 1 + Extra) + '<xsl:variable name="LIMIT" select="1"/>');
+            AssertSheetLimit(Extra, '<xsl:template match="LIMIT">' + RepeatText('<b>', XsltCheck.MaxNesting() - 2 + Extra) + RepeatText('</b>', XsltCheck.MaxNesting() - 2 + Extra) + '</xsl:template>');
+            AssertSheetLimit(Extra, '<LIMIT xmlns="urn:data">' + RepeatText('<b>', XsltCheck.MaxNesting() - 2 + Extra) + RepeatText('</b>', XsltCheck.MaxNesting() - 2 + Extra) + '</LIMIT>');
+            AssertSheetLimit(Extra, '<xsl:template match="LIMIT">' + RepeatText('<xsl:param name="p"/>', XsltCheck.MaxVariables() + Extra) + '</xsl:template>');
+
+            Chain := '';
+            for Index := 1 to XsltCheck.MaxChain() - 1 + Extra do
+                Chain += StrSubstNo(ChainTemplateTok, Index, Index + 1);
+            AssertSheetLimit(Extra, Chain + StrSubstNo(LastTemplateTok, XsltCheck.MaxChain() + Extra));
+
+            // Ten calls in each of three templates give 1 + 10 + 100 + 1000 calls; the first one makes that 10,000 or more.
+            Calls := '<xsl:template name="LIMIT">' + RepeatText('<xsl:call-template name="b"/>', 9 + Extra) + '</xsl:template>';
+            Calls += '<xsl:template name="b">' + RepeatText('<xsl:call-template name="c"/>', 10) + '</xsl:template><xsl:template name="c">' + RepeatText('<xsl:call-template name="d"/>', 10) + '</xsl:template>';
+            AssertSheetLimit(Extra, Calls + '<xsl:template name="d">' + RepeatText('<xsl:call-template name="e"/>', 9) + '</xsl:template><xsl:template name="e"/>');
+        end;
+        Assert.AreEqual(8, XsltCheck.MaxDescendantSteps(), 'Largest number of //');
+        Assert.IsTrue(XsltCheck.MaxChain() < 50, 'The chain stays below the 50 that overflowed');
+    end;
+
+    [Test]
+    procedure Scenario_555_AC4_LongestGraphsEndInARefusal()
+    var
+        XsltCheck: Codeunit "XSLT Check ori";
+        Body: Text;
+        Index: Integer;
+        Largest: Integer;
+    begin
+        // [SCENARIO] #555: the check itself copes with the longest chains that the number of templates allows
+        Largest := XsltCheck.MaxTemplates();
+        for Index := 1 to Largest - 1 do
+            Body += StrSubstNo(ChainTemplateTok, Index, Index + 1);
+        AssertSheetLimit(1, Body + StrSubstNo(LastTemplateTok, Largest));
+        Clear(Body);
+        for Index := 1 to Largest - 1 do
+            Body += StrSubstNo(DownTemplateTok, Index, Index + 1);
+        AssertSheetLimit(1, Body + StrSubstNo(LastDownTemplateTok, Largest));
+    end;
+
     local procedure EndlessStylesheets() Stylesheets: List of [Text]
     var
         Selection: Text;
@@ -5211,6 +5270,22 @@ codeunit 96468 "Transform Exec Tests ori"
     begin
         ErrorText := XsltError(Step, '<a/>', Stylesheet);
         Assert.IsTrue(ErrorText.Contains(Expected), Expected + ' in: ' + ErrorText);
+    end;
+
+    local procedure AssertSheetLimit(Extra: Integer; Body: Text)
+    var
+        PlaybookXslt: Codeunit "Playbook XSLT ori";
+        Accepted: Boolean;
+    begin
+        Accepted := PlaybookXslt.TryCheckStylesheet(Sheet(Body).Replace('LIMIT', 'L'));
+        if Extra = 0 then begin
+            Assert.IsTrue(Accepted, GetLastErrorText() + ' for ' + CopyStr(Body, 1, 300));
+            exit;
+        end;
+        Assert.IsFalse(Accepted, 'Over the limit: ' + CopyStr(Body, 1, 300));
+        Clear(PlaybookXslt);
+        Assert.IsFalse(PlaybookXslt.TryCheckStylesheet(Sheet(Body)), 'Over the limit');
+        Assert.IsTrue(GetLastErrorText().Contains('LIMIT'), 'The template or element is named: ' + GetLastErrorText());
     end;
 
     local procedure AssertLimit(Step: Record "Playbook Step ori"; AtLimit: Text; OverLimit: Text; Expected: Text)

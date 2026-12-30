@@ -27,7 +27,6 @@ permissionset 10035538 "BIFROST PlaybAdm ori"
         codeunit "Playbook Integrity Events ori" = X,
         tabledata "Playbook Transform ori" = RIMD,
         page "Playbook Transforms ori" = X,
-        page "Playbook Stylesheet ori" = X,
         codeunit "Playbook Transform Exec ori" = X,
         codeunit "Playbook Transform Verify ori" = X,
         // The RunObject navigation check also requires Execute on the source table.
@@ -76,6 +75,7 @@ permissionset 10035538 "BIFROST PlaybAdm ori"
         codeunit "Playbook XML ori" = X,
         codeunit "Playbook XSLT ori" = X,
         codeunit "XSLT Check ori" = X,
+        page "Playbook Stylesheet ori" = X,
         codeunit "Copy Table Task ori" = X,
         codeunit "Copy Table Job Queue ori" = X,
         codeunit "Copy Table Progress Dialog ori" = X,

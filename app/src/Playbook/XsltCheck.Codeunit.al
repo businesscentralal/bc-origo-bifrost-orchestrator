@@ -51,6 +51,13 @@ codeunit 10035129 "XSLT Check ori"
         exit(250);
     end;
 
+    /// <summary>Largest number of // in one expression. .NET needs most stack for these, already when it loads the stylesheet.</summary>
+    /// <returns>Number of //.</returns>
+    internal procedure MaxDescendantSteps(): Integer
+    begin
+        exit(8);
+    end;
+
     /// <summary>Largest number of xsl:when in one xsl:choose.</summary>
     /// <returns>Number of elements.</returns>
     internal procedure MaxWhens(): Integer
@@ -97,7 +104,7 @@ codeunit 10035129 "XSLT Check ori"
     /// <returns>Number of bytes.</returns>
     internal procedure MaxStack(): Integer
     begin
-        exit(98304);
+        exit(81920);
     end;
 
     local procedure CheckRoot(Root: XmlElement)
@@ -198,7 +205,8 @@ codeunit 10035129 "XSLT Check ori"
             Kind := Element.LocalName();
             if Element.NamespaceUri() = MicrosoftNamespaceTok then
                 Refuse(StrSubstNo(ElementTxt, Element.Name()));
-            // Elements in other namespaces at this level are data that XSLT never runs.
+            // Elements in other namespaces at this level are data that XSLT never runs, but .NET reads them.
+            CheckNesting(Element, 2, ElementLabel(Element));
             if Element.NamespaceUri() = XsltNamespaceTok then
                 if Kind in ['template', 'attribute-set', 'variable', 'param'] then
                     WalkNode(Element)
@@ -237,6 +245,16 @@ codeunit 10035129 "XSLT Check ori"
             Refuse(StrSubstNo(EncodingTxt, Encoding));
     end;
 
+    local procedure CheckNesting(Element: XmlElement; Level: Integer; OuterLabel: Text)
+    var
+        Child: XmlNode;
+    begin
+        if Level > MaxNesting() then
+            Refuse(StrSubstNo(NestingTxt, OuterLabel, MaxNesting()));
+        foreach Child in Element.GetChildElements() do
+            CheckNesting(Child.AsXmlElement(), Level + 1, OuterLabel);
+    end;
+
     // ---- One template ----
 
     local procedure WalkElement(Element: XmlElement; Level: Integer; Class: Integer)
@@ -245,8 +263,6 @@ codeunit 10035129 "XSLT Check ori"
         ChildClass: Integer;
         Whens: Integer;
     begin
-        if Level > MaxNesting() then
-            Refuse(StrSubstNo(NestingTxt, CurrentLabel, MaxNesting()));
         if Element.NamespaceUri() = MicrosoftNamespaceTok then
             Refuse(StrSubstNo(ElementInTxt, Element.Name(), CurrentLabel));
         CheckElementAttributes(Element);
@@ -391,7 +407,6 @@ codeunit 10035129 "XSLT Check ori"
         InXslt: Boolean;
         IsTemplateValue: Boolean;
         Value: Text;
-        Compares: Integer;
         ForbidVariables: Boolean;
     begin
         InXslt := Element.NamespaceUri() = XsltNamespaceTok;
@@ -410,12 +425,24 @@ codeunit 10035129 "XSLT Check ori"
                     IsTemplateValue := not (InXslt and (Attribute.LocalName() in ['select', 'test', 'match', 'use', 'count', 'from', 'value']));
                     ForbidVariables := InXslt and ((Attribute.LocalName() = 'match') or (Element.LocalName() = 'key'));
                     ScanExpression(Value, IsTemplateValue, ForbidVariables, IsXslt(Element, 'key'));
-                    Compares := CountOf(Value, '=<>');
-                    Cost += 8 * StrLen(Value) + 3 * Compares * Compares + 32 * CountOf(Value, '|,+[*');
+                    if Occurrences(Value, '//') > MaxDescendantSteps() then
+                        Refuse(StrSubstNo(DescendantTxt, Attribute.Name(), PlaceLabel(Element), MaxDescendantSteps()));
+                    Cost += ExpressionCost(Value);
                     if not InXslt then
                         Cost += 40;
                 end;
             end;
+    end;
+
+    // Estimated stack in bytes, fitted to measurements (docs/transform-555-xslt.md). Comparisons and steps along an axis cost more the more there are.
+    local procedure ExpressionCost(Value: Text): Integer
+    var
+        Compares: Integer;
+        AxisSteps: Integer;
+    begin
+        Compares := CountOf(Value, '=<>');
+        AxisSteps := Occurrences(Value, '::') + Occurrences(Value, '..') + Occurrences(Value, '//');
+        exit(8 * StrLen(Value) + 3 * Compares * Compares + 30 * AxisSteps * AxisSteps + 48 * CountOf(Value, '|,+[*/'));
     end;
 
     // Finds the variables and functions of an expression, outside texts in quotes. In an attribute value template only the parts in {} count.
@@ -636,11 +663,11 @@ codeunit 10035129 "XSLT Check ori"
             CallCounts.Add(0);
         end;
         for Node := 1 to NodeLabels.Count() do
-            MeasureChain(Node);
+            MeasureChain(Node, Node, 1);
     end;
 
     // -1 marks a node that is being measured: reaching it again is a circle that never goes down.
-    local procedure MeasureChain(Node: Integer)
+    local procedure MeasureChain(Node: Integer; First: Integer; Position: Integer)
     var
         Same: Dictionary of [Integer, Integer];
         Up: Dictionary of [Integer, Integer];
@@ -653,20 +680,23 @@ codeunit 10035129 "XSLT Check ori"
             exit;
         if ChainLengths.Get(Node) < 0 then
             Refuse(StrSubstNo(CircleTxt, NodeLabels.Get(Node)));
+        // Refused on the way down, so that a long chain cannot use up the stack of the check itself.
+        if Position > MaxChain() then
+            Refuse(StrSubstNo(ChainTxt, NodeLabels.Get(First), MaxChain()));
         ChainLengths.Set(Node, -1);
         Longest := 0;
         MostCalls := 0;
         Calls := 1;
         Same := SameEdges.Get(Node);
         foreach Target in Same.Keys() do begin
-            MeasureChain(Target);
+            MeasureChain(Target, First, Position + 1);
             if ChainLengths.Get(Target) > Longest then
                 Longest := ChainLengths.Get(Target);
             Calls += Same.Get(Target) * CallCounts.Get(Target);
         end;
         Up := UpEdges.Get(Node);
         foreach Target in Up.Keys() do begin
-            MeasureChain(Target);
+            MeasureChain(Target, First, Position + 1);
             if ChainLengths.Get(Target) > Longest then
                 Longest := ChainLengths.Get(Target);
             if CallCounts.Get(Target) > MostCalls then
@@ -788,7 +818,7 @@ codeunit 10035129 "XSLT Check ori"
             exit(StrSubstNo(NamedElementTok, Element.Name(), 'name', Shorten(Value)));
         Value := AttributeValue(Element, 'mode');
         if Value <> '' then
-            exit(StrSubstNo(NamedElementTok, StrSubstNo(NamedElementTok, Element.Name(), 'match', Shorten(AttributeValue(Element, 'match'))), 'mode', Shorten(Value)));
+            exit(StrSubstNo(ModeElementTok, Element.Name(), 'match', Shorten(AttributeValue(Element, 'match')), 'mode', Shorten(Value)));
         exit(StrSubstNo(NamedElementTok, Element.Name(), 'match', Shorten(AttributeValue(Element, 'match'))));
     end;
 
@@ -855,6 +885,11 @@ codeunit 10035129 "XSLT Check ori"
         exit(StrLen(Value) - StrLen(DelChr(Value, '=', Characters)));
     end;
 
+    local procedure Occurrences(Value: Text; Part: Text): Integer
+    begin
+        exit((StrLen(Value) - StrLen(Value.Replace(Part, ''))) div StrLen(Part));
+    end;
+
     local procedure IsSpace(Mark: Text): Boolean
     begin
         exit((Mark <> '') and (StrPos(SpaceCharacters(), Mark) > 0));
@@ -904,6 +939,7 @@ codeunit 10035129 "XSLT Check ori"
         MicrosoftNamespaceTok: Label 'urn:schemas-microsoft-com:xslt', Locked = true;
         EdgeTok: Label '%1|%2|%3', Locked = true;
         NamedElementTok: Label '%1 %2="%3"', Locked = true;
+        ModeElementTok: Label '%1 %2="%3" %4="%5"', Locked = true;
         DownPatternTok: Label '^(?:@|child::|attribute::)?(?:\*|[^\s\d.\-:*()$/|@=<>!+,"''][^\s:*()$/|@=<>!+,"'']*(?::(?:\*|[^\s\d.\-:*()$/|@=<>!+,"''][^\s:*()$/|@=<>!+,"'']*))?|(?:node|text|comment|processing-instruction)\(\))(?:[/|](?:@|child::|attribute::)?(?:\*|[^\s\d.\-:*()$/|@=<>!+,"''][^\s:*()$/|@=<>!+,"'']*(?::(?:\*|[^\s\d.\-:*()$/|@=<>!+,"''][^\s:*()$/|@=<>!+,"'']*))?|(?:node|text|comment|processing-instruction)\(\)))*$', Locked = true;
         RootTxt: Label 'the outer element of the stylesheet must be xsl:stylesheet or xsl:transform.', Comment = 'is-IS=ysta eining XSLT-skjalsins verður að vera xsl:stylesheet eða xsl:transform.';
         VersionTxt: Label 'the version of the stylesheet must be 1.0. Only XSLT 1.0 is supported.', Comment = 'is-IS=útgáfa XSLT-skjalsins verður að vera 1.0. Aðeins XSLT 1.0 er stutt.';
@@ -919,6 +955,7 @@ codeunit 10035129 "XSLT Check ori"
         CallsTxt: Label '%1 can start more than %2 templates for the same element.', Comment = '%1 = template, %2 = largest number, is-IS=%1 getur ræst fleiri en %2 sniðmát fyrir sömu eininguna.';
         StackTxt: Label 'the templates are too large to run for XML with %2 nested levels. The largest is %1: make it smaller, or split the work over more mappings.', Comment = '%1 = template, %2 = number of levels, is-IS=sniðmátin eru of stór fyrir keyrslu á XML með %2 hreiðruðum stigum. Það stærsta er %1: minnkaðu það eða skiptu verkinu á fleiri varpanir.';
         ExpressionTxt: Label 'the attribute %1 in %2 is longer than %3 characters.', Comment = '%1 = attribute name, %2 = template, %3 = largest number, is-IS=eigindið %1 í %2 er lengra en %3 stafir.';
+        DescendantTxt: Label 'the attribute %1 in %2 has // more than %3 times.', Comment = '%1 = attribute name, %2 = template, %3 = largest number, is-IS=eigindið %1 í %2 hefur // oftar en %3 sinnum.';
         WhensTxt: Label '%1 has an xsl:choose with more than %2 xsl:when.', Comment = '%1 = template, %2 = largest number, is-IS=%1 hefur xsl:choose með fleiri en %2 xsl:when.';
         TemplatesTxt: Label 'the stylesheet has more than %1 templates; every part of a match with | between counts. The first one over the limit is %2.', Comment = '%1 = largest number, %2 = template, is-IS=XSLT-skjalið hefur fleiri en %1 sniðmát; hver hluti af match með | á milli er talinn. Það fyrsta yfir mörkunum er %2.';
         GlobalsTxt: Label 'the stylesheet has more than %1 global variables, parameters and attribute sets. The first one over the limit is %2.', Comment = '%1 = largest number, %2 = element, is-IS=XSLT-skjalið hefur fleiri en %1 altækar breytur, færibreytur og eigindasöfn. Það fyrsta yfir mörkunum er %2.';

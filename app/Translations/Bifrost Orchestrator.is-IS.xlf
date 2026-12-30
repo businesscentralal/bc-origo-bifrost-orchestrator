@@ -6897,6 +6897,12 @@
           <note from="Developer" annotates="general" priority="2">%1 = parameter, %2 = allowed range, is-IS=Ógilt %1. Leyfilegt: %2.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit Playbook Confirm Handler ori - NamedType ParameterErr</note>
         </trans-unit>
+        <trans-unit id="Codeunit 2562596661 - NamedType 3351596299" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Call Orchestrator.Playbook.Resume again with background false.</source>
+          <target>Kallaðu aftur á Orchestrator.Playbook.Resume með background false.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Kallaðu aftur á Orchestrator.Playbook.Resume með background false.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Playbook Confirm Handler ori - NamedType SessionNextTxt</note>
+        </trans-unit>
         <trans-unit id="Codeunit 2562596661 - NamedType 1250654065" size-unit="char" translate="yes" xml:space="preserve">
           <source>Request fewer rows with take, or ask for files without workspace. The complete result was not returned.</source>
           <target>Biðja skal um færri raðir með take eða skrár án vinnusvæðis. Heildarniðurstöðunni var ekki skilað.</target>
@@ -7034,6 +7040,18 @@
           <target>Keyrslunni var hafnað. %1</target>
           <note from="Developer" annotates="general" priority="2">%1 = reason, is-IS=Keyrslunni var hafnað. %1</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit Playbook Confirmation ori - NamedType RejectedTxt</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 4254328002 - NamedType 2959006945" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Copying data cannot run in a background job while setup mode is on. The run is still waiting.</source>
+          <target>Ekki er hægt að afrita gögn í bakgrunnsverki meðan kveikt er á uppsetningarham. Keyrslan bíður enn.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Ekki er hægt að afrita gögn í bakgrunnsverki meðan kveikt er á uppsetningarham. Keyrslan bíður enn.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Playbook Confirmation ori - NamedType SessionOnlyErr</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 4254328002 - NamedType 3475700337" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Copying data cannot run in a background job while setup mode is on. The confirmed run will continue in this session.</source>
+          <target>Ekki er hægt að afrita gögn í bakgrunnsverki meðan kveikt er á uppsetningarham. Staðfesta keyrslan heldur áfram í þessari setu.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Ekki er hægt að afrita gögn í bakgrunnsverki meðan kveikt er á uppsetningarham. Staðfesta keyrslan heldur áfram í þessari setu.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Playbook Confirmation ori - NamedType SessionRunTxt</note>
         </trans-unit>
         <trans-unit id="Codeunit 4254328002 - NamedType 1668614503" size-unit="char" translate="yes" xml:space="preserve">
           <source>The run is unknown or is not waiting for confirmation.</source>
@@ -8648,6 +8666,18 @@
           <target>Umbreytingarskref getur ekki sótt síður. Láttu í staðinn endurtaka yfir fyrra lestrarskref.</target>
           <note from="Developer" annotates="general" priority="2">is-IS=Umbreytingarskref getur ekki sótt síður. Láttu í staðinn endurtaka yfir fyrra lestrarskref.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit Playbook Transform Verify ori - NamedType PagedErr</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 3549054438 - NamedType 2250937074" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Nothing needs to be changed. To have the stylesheet checked here, put it on the row with Import Stylesheet and leave Argument 1 empty.</source>
+          <target>Engu þarf að breyta. Til að fá XSLT-skjalið athugað hér skaltu setja það á línuna með Flytja inn XSLT-skjal og hafa viðfang 1 autt.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Engu þarf að breyta. Til að fá XSLT-skjalið athugað hér skaltu setja það á línuna með Flytja inn XSLT-skjal og hafa viðfang 1 autt.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Playbook Transform Verify ori - NamedType PathOnlyNextTxt</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 3549054438 - NamedType 2929305923" size-unit="char" translate="yes" xml:space="preserve">
+          <source>only the path to the stylesheet was checked. The stylesheet itself is checked in each run.</source>
+          <target>aðeins slóðin á XSLT-skjalið var athuguð. Skjalið sjálft er athugað í hverri keyrslu.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=aðeins slóðin á XSLT-skjalið var athuguð. Skjalið sjálft er athugað í hverri keyrslu.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Playbook Transform Verify ori - NamedType PathOnlyTxt</note>
         </trans-unit>
         <trans-unit id="Codeunit 3549054438 - NamedType 2984579925" size-unit="char" translate="yes" xml:space="preserve">
           <source>Transform target %1: Round needs a precision greater than zero in Argument 1, for example 0.01.</source>
@@ -12464,6 +12494,12 @@
           <target>XSLT-skjalið gæti keyrt endalaust: %1 getur ræst sjálft sig aftur án þess að fara niður í undireiningu.</target>
           <note from="Developer" annotates="general" priority="2">%1 = template, is-IS=XSLT-skjalið gæti keyrt endalaust: %1 getur ræst sjálft sig aftur án þess að fara niður í undireiningu.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit XSLT Check ori - NamedType CircleTxt</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 1687343907 - NamedType 381708559" size-unit="char" translate="yes" xml:space="preserve">
+          <source>the attribute %1 in %2 has // more than %3 times.</source>
+          <target>eigindið %1 í %2 hefur // oftar en %3 sinnum.</target>
+          <note from="Developer" annotates="general" priority="2">%1 = attribute name, %2 = template, %3 = largest number, is-IS=eigindið %1 í %2 hefur // oftar en %3 sinnum.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit XSLT Check ori - NamedType DescendantTxt</note>
         </trans-unit>
         <trans-unit id="Codeunit 1687343907 - NamedType 1914675491" size-unit="char" translate="yes" xml:space="preserve">
           <source>the element %1 in %2 is not allowed.</source>

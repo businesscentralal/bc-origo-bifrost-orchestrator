@@ -364,15 +364,16 @@ codeunit 10035128 "Playbook XSLT ori"
         Result[4] := 13;
     end;
 
-    // The part after Business Central's own introduction to an error from .NET.
+    // The part after Business Central's own introduction to an error from .NET. The introduction follows the language of the session, but always names the .NET type and ends with a colon.
     local procedure ErrorReason() Reason: Text
     var
         Start: Integer;
     begin
         Reason := GetLastErrorText();
-        Start := Reason.IndexOf(DotNetErrorTok);
+        Start := Reason.IndexOf(': ');
         if Start > 0 then
-            Reason := CopyStr(Reason, Start + StrLen(DotNetErrorTok)).Trim();
+            if CopyStr(Reason, 1, Start).Contains(DotNetTypeTok) then
+                Reason := CopyStr(Reason, Start + 2).Trim();
     end;
 
     // .NET quotes names and values. Everything from the first to the last quotation mark can be content of the XML and is left out.
@@ -396,7 +397,7 @@ codeunit 10035128 "Playbook XSLT ori"
     end;
 
     var
-        DotNetErrorTok: Label ' message: ', Locked = true;
+        DotNetTypeTok: Label 'System.Xml', Locked = true;
         DeclarationStartTok: Label '^<\?xml\s', Locked = true;
         EncodingTok: Label '\sencoding\s*=\s*["'']([^"'']*)["'']', Locked = true;
         NotTextTxt: Label 'the value is not a text.', Comment = 'is-IS=gildið er ekki texti.';

@@ -16,7 +16,6 @@ permissionset 10035537 "BIFROST OrchMgt ori"
         codeunit "Orchestrator App Status ori" = X,
         tabledata "Playbook Transform ori" = RIMD,
         page "Playbook Transforms ori" = X,
-        page "Playbook Stylesheet ori" = X,
         codeunit "Playbook Transform Exec ori" = X,
         codeunit "Playbook Transform Verify ori" = X,
         // #286: retain grants for the released Copy Plan tables and pages while Pending (AL0432; removal #332).
@@ -90,6 +89,7 @@ permissionset 10035537 "BIFROST OrchMgt ori"
         codeunit "Playbook XML ori" = X,
         codeunit "Playbook XSLT ori" = X,
         codeunit "XSLT Check ori" = X,
+        page "Playbook Stylesheet ori" = X,
         codeunit "Scheduler Handler ori" = X,
         codeunit "Scheduler Events ori" = X,
         codeunit "Scheduler Manual Evt ori" = X,

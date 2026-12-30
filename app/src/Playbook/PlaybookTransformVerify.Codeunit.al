@@ -295,6 +295,7 @@ codeunit 10035628 "Playbook Transform Verify ori"
     local procedure CheckStylesheet(Step: Record "Playbook Step ori"; Mapping: Record "Playbook Transform ori"; Targets: List of [Text]; Producers: List of [Enum "Transform Operation ori"]; var Findings: JsonArray)
     var
         PlaybookXslt: Codeunit "Playbook XSLT ori";
+        Verify: Codeunit "Playbook Verify ori";
         StylesheetText: Text;
         Reason: Text;
     begin
@@ -309,6 +310,7 @@ codeunit 10035628 "Playbook Transform Verify ori"
             if PlaybookXslt.IsArgumentValid(1, Mapping."Argument 1", Reason) then begin
                 CheckCalculationPath(Step, Mapping."Argument 1", Targets, Producers, Findings);
                 CheckStepReference(Step, Mapping."Argument 1", Findings);
+                Verify.AddFinding(Findings, Verify.InfoSeverity(), Step."Step No.", 'TransformStylesheetNotChecked', StrSubstNo(FormatLineErr, Mapping."Target Path", PathOnlyTxt), PathOnlyNextTxt, Step.Disabled);
             end else
                 AddError(Step, Findings, 'TransformArgumentInvalid', StrSubstNo(FormatLineErr, Mapping."Target Path", Reason));
             exit;
@@ -597,6 +599,8 @@ codeunit 10035628 "Playbook Transform Verify ori"
         ReturnPropertyErr: Label 'Transform target %1: Lookup needs the property to return in Argument 3.', Comment = '%1 = target path, is-IS=Markslóð umbreytingar %1: uppfletting þarf eigindið sem skila á í viðfangi 3.';
         FilterPropertyErr: Label 'Transform target %1: Filter Text needs the property that holds the values in Argument 1.', Comment = '%1 = target path, is-IS=Markslóð umbreytingar %1: afmörkunartexti þarf eigindið sem geymir gildin í viðfangi 1.';
         PropertyPathErr: Label 'Transform target %1: %2 is not a property path. Use property names with a dot between them, without @ or brackets.', Comment = '%1 = target path, %2 = property path, is-IS=Markslóð umbreytingar %1: %2 er ekki eigindaslóð. Notaðu heiti eiginda með punkti á milli, án @ og hornklofa.';
+        PathOnlyTxt: Label 'only the path to the stylesheet was checked. The stylesheet itself is checked in each run.', Comment = 'is-IS=aðeins slóðin á XSLT-skjalið var athuguð. Skjalið sjálft er athugað í hverri keyrslu.';
+        PathOnlyNextTxt: Label 'Nothing needs to be changed. To have the stylesheet checked here, put it on the row with Import Stylesheet and leave Argument 1 empty.', Comment = 'is-IS=Engu þarf að breyta. Til að fá XSLT-skjalið athugað hér skaltu setja það á línuna með Flytja inn XSLT-skjal og hafa viðfang 1 autt.';
         FormatLineErr: Label 'Transform target %1: %2', Comment = '%1 = target path, %2 = reason, is-IS=Markslóð umbreytingar %1: %2';
         ListPathErr: Label 'A list operation needs a path to a list.', Comment = 'is-IS=Listaaðgerð þarf slóð á lista.';
         NotListErr: Label 'Transform source %1 cannot be a list.', Comment = '%1 = source path, is-IS=Uppruni umbreytingar %1 getur ekki verið listi.';

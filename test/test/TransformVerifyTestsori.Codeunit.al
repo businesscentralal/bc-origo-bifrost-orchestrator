@@ -1083,7 +1083,8 @@ codeunit 96469 "Transform Verify Tests ori"
         if Expected = '' then
             Assert.AreEqual('[]', Text, 'No findings expected')
         else
-            Assert.IsTrue(Text.Contains('"' + Expected + '"'), Expected + ' in ' + Text);
+            // A code is a whole value; a sentence can be a part of the message.
+            Assert.IsTrue(Text.Contains('"' + Expected + '"') or (Expected.Contains(' ') and Text.Contains(Expected)), Expected + ' in ' + Text);
         Lib.Cleanup(Step."Playbook Code");
     end;
 
@@ -1235,7 +1236,8 @@ codeunit 96469 "Transform Verify Tests ori"
         AssertStylesheetFindings(SmallStylesheet(), '', 'x', '', 'TransformArgumentInvalid');
         AssertStylesheetFindings(SmallStylesheet(), '', '', 'x', 'TransformArgumentInvalid');
         AssertStylesheetFindings(SmallStylesheet(), '', '', '', '');
-        AssertStylesheetFindings('', '@_initial.s', '', '', '');
+        AssertStylesheetFindings('', '@_initial.s', '', '', 'TransformStylesheetNotChecked');
+        AssertStylesheetFindings(Sheet555('<xsl:template match="/" name="LOOP"><xsl:call-template name="LOOP"/></xsl:template>'), '', '', '', 'TransformStylesheetInvalid');
     end;
 
     [Test]
@@ -1265,12 +1267,18 @@ codeunit 96469 "Transform Verify Tests ori"
         Commit();
         Assert.IsFalse(Card.Transforms.EditStylesheet.Enabled(), 'Only Transform XML has a stylesheet');
         Card.Transforms.Operation.SetValue("Transform Operation ori"::"Transform XML");
-        Commit();
-        asserterror Card.Transforms."Argument 1".SetValue('literal');
-        asserterror Card.Transforms."Argument 2".SetValue('x');
-        asserterror Card.Transforms."Argument 3".SetValue('x');
-        Card.Transforms."Argument 1".SetValue('');
         Card.Transforms.EditStylesheet.Invoke();
+        Commit();
+        // A refused value stays in its field, so the arguments come after the stylesheet.
+        asserterror Card.Transforms."Argument 1".SetValue('literal');
+        Assert.ExpectedErrorCode('TestValidation');
+        Card.Transforms."Argument 1".SetValue('');
+        asserterror Card.Transforms."Argument 2".SetValue('x');
+        Assert.ExpectedErrorCode('TestValidation');
+        Card.Transforms."Argument 2".SetValue('');
+        asserterror Card.Transforms."Argument 3".SetValue('x');
+        Assert.ExpectedErrorCode('TestValidation');
+        Card.Transforms."Argument 3".SetValue('');
         Card.Close();
         BifrostSetup.Get();
         BifrostSetup."Chat Provider Type" := PreviousChatProvider;
@@ -1278,6 +1286,59 @@ codeunit 96469 "Transform Verify Tests ori"
         Mapping.Get(Step."Playbook Code", 10, 10000);
         Assert.AreEqual(SmallStylesheet(), Mapping.GetStylesheet(), 'The text is saved on the row');
         Lib.Cleanup(Step."Playbook Code");
+    end;
+
+    [Test]
+    procedure Scenario_555_AC6_PathOnlyIsInformation()
+    var
+        Step: Record "Playbook Step ori";
+        Verify: Codeunit "Playbook Verify ori";
+        Findings: JsonArray;
+        Summary: Text;
+        Answer: JsonObject;
+        Text: Text;
+    begin
+        // [SCENARIO] #555: Verify says that it checked the path only, and that stops neither a run nor a schedule
+        NewStep(Step);
+        AddOperands(Step, 10000, 'r', 'a', "Transform Operation ori"::"Transform XML", '@_initial.sheet', '');
+        Assert.IsFalse(Verify.GetBlockingFindings(Step."Playbook Code", false, Findings, Summary), 'Not blocking: ' + Summary);
+        Answer := RunVerify(Step."Playbook Code");
+        Answer.WriteTo(Text);
+        Assert.IsTrue(Text.Contains('"severity":"info"') and Text.Contains('TransformStylesheetNotChecked'), Text);
+        Assert.AreEqual('true', JsonText(Answer, 'valid').ToLower(), 'valid');
+        Lib.Cleanup(Step."Playbook Code");
+    end;
+
+    [Test]
+    procedure Scenario_555_FindingsAreLocalized()
+    begin
+        if GlobalLanguage() = 1039 then begin
+            AssertStylesheetFindings('', '', '', '', 'Markslóð umbreytingar r: XSLT-skjal vantar.');
+            AssertStylesheetFindings(SmallStylesheet(), '', 'x', '', 'Markslóð umbreytingar r: viðfang 2 við Umbreyta XML verður að vera autt.');
+            AssertStylesheetFindings('', '@_initial.sheet', '', '', 'aðeins slóðin á XSLT-skjalið var athuguð.');
+        end else begin
+            AssertStylesheetFindings('', '', '', '', 'Transform target r: there is no stylesheet.');
+            AssertStylesheetFindings(SmallStylesheet(), '', 'x', '', 'Transform target r: Argument 2 of Transform XML must be empty.');
+            AssertStylesheetFindings('', '@_initial.sheet', '', '', 'only the path to the stylesheet was checked.');
+        end;
+    end;
+
+    [Test]
+    procedure Scenario_555_AC7_HelpHoldsTheExampleAndTheLimits()
+    var
+        Help: Codeunit "Help ori";
+        Overview: Text;
+        Part: Text;
+    begin
+        Overview := Help.GetOverview();
+        foreach Part in '### Transform XML with an XSLT stylesheet~| @20.result[0].fields.Content |~the stylesheet has at most 250000 characters, the XML 1000000 characters and 60 nested levels, and the result 10000000 characters~`A-1;2` and `B-2;5`~with // at most 8 times~a chain of at most 9 templates~Nobody can prove that every stylesheet that stops the service is refused~much time and memory'.Split('~') do
+            Assert.IsTrue(Overview.Contains(Part), Part);
+        Assert.IsTrue(Overview.Contains('<xsl:for-each select="Line"><xsl:value-of select="concat(@item,'';'',@qty,''&#13;&#10;'')"/></xsl:for-each>'), 'Stylesheet of the example');
+    end;
+
+    local procedure Sheet555(Body: Text): Text
+    begin
+        exit('<xsl:stylesheet version="1.0" xmlns:xsl="http://www.w3.org/1999/XSL/Transform">' + Body + '</xsl:stylesheet>');
     end;
 
     [ModalPageHandler]
