@@ -1,5 +1,7 @@
 # Changelog
 
+## Unreleased — #597 (ODBC-IMPORT README describes paging)
+- The ODBC-IMPORT playbook README no longer says there is no paging. It describes `pageKey` of `ODBC.Query.Run` (Bifrost ODBC 28.0.1 or later), the limits per page and for the staged file, what to change in step 10, and what to do with 28.0.0. Markdown only; the templates are unchanged.
 ## Unreleased — #608 (the customer of a sent shipment in the preview)
 - The preview of a **Document Sent** line no longer presents one customer as certain for a posted shipment whose sell-to and bill-to customers differ. **Post and Send** on the sales order gives the sell-to customer, **Send** on the posted shipment the bill-to customer. `Orchestrator.Event.Preview` has a new optional response field `note`, and the **Preview** action shows the same text under the request. `customerNo` in the preview is still the bill-to customer.
 - The event itself is unchanged. With the same customer in both fields the preview is as before.
