@@ -1,6 +1,6 @@
 # Transform: trim, cut and match text (#465)
 
-Codeunit 10035509 `Transform Text ori` holds the seven text operations. All arguments are constants; only
+Codeunit 10035509 `Transform Text ori` holds the eight text operations. All arguments are constants; only
 Source Path may be a reference.
 
 | Operation | Argument 1 | Argument 2 | Result |
@@ -10,6 +10,10 @@ Source Path may be a reference.
 | Regex Replace | pattern | replacement | text |
 | Regex Extract | pattern | optional group, number or name | text, or null when a later Default allows no match |
 | Regex Is Match | pattern | | JSON Boolean |
+| Regex Extract All (#557) | pattern | optional groups separated by commas | list of `{"value":…}` |
+
+Regex Extract All takes Argument 3: empty (each value once) or `KeepDuplicates`. A group can be named or numbered, also the number of a named group. An empty match and an empty value are left out, no match
+gives an empty list, and more than 10,000 values stop the row. Values are compared as exact text.
 
 ## Decisions
 

@@ -163,4 +163,9 @@ enum 10035624 "Transform Operation ori"
     {
         Caption = 'Regex Is Match', Comment = 'is-IS=Samsvarar reglulegri segð';
     }
+    /// <summary>Returns every match of a regular expression, or of its groups, as a list of objects with the property value.</summary>
+    value(32; "Regex Extract All")
+    {
+        Caption = 'Regex Extract All', Comment = 'is-IS=Sækja allt með reglulegri segð';
+    }
 }

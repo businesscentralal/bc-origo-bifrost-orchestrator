@@ -82,6 +82,8 @@ page 10035626 "Playbook Transforms ori"
         if Rec."Argument 2" <> '' then
             if not TransformText.IsSecondArgumentValid(Rec.Operation, Rec."Argument 1", Rec."Argument 2", Reason) then
                 Error(ArgumentErr, Rec.FieldCaption("Argument 2"), Reason);
+        if not TransformText.IsThirdArgumentValid(Rec.Operation, Rec."Argument 3", Reason) then
+            Error(ArgumentErr, Rec.FieldCaption("Argument 3"), Reason);
     end;
 
     // Empty values are left to Verify, so that the fields can be filled in any order.
