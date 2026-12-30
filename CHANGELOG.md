@@ -5,6 +5,10 @@
 - In a Commit After Step group, `Last Copy Time` is written right after the group has committed, not inside its transaction. It holds the finish time of the run, is written only while the caller still owns the mapping, and is not written when the group rolls back.
 - No retry, no queue, no new objects, fields, message contracts or user-facing texts. Tests `AC519_*` in codeunit 96408 with the holder in 96410.
 
+## Unreleased — #566 (complete the permission-set reference)
+- Both README permission-set tables now list every assignable set with its existing object ID and purpose. The Permissions table describes copy authoring and execution, event setup and optional background queueing rights, rejection and confirmation of others' runs, and read-only Table Data access.
+- Documentation only; no permission grants or objects change, and no new object IDs are allocated.
+
 ## Unreleased — #590 (the management job runs around the clock)
 - A new management job has no starting time and no ending time. It was created with a starting time of 08:00, so the first run of a playbook scheduled for 07:30, and a restart after an error at night, could wait until 08:00.
 - **Restart Job Queue**, the setup wizard, `Orchestrator.Status.Restart`, `Orchestrator.Status.RestartIfNeeded` and the upgrade of a job in Error keep the starting and ending time that are on the job.
