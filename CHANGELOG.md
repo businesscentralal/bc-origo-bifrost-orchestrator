@@ -6,6 +6,9 @@
 - A stylesheet that could stop the service is refused before it runs: templates that can start themselves without going down in the XML, and stylesheets over the limits listed in the help. `Orchestrator.Playbook.Verify` makes the same checks for a stylesheet on the row, with the new findings `TransformStylesheetMissing` and `TransformStylesheetInvalid`. For a stylesheet from an earlier step it can only check the path, and says so with `TransformStylesheetNotChecked`, a finding with the new severity `info` that never stops a run or a schedule.
 - New objects: codeunits 10035128 `Playbook XSLT ori` and 10035129 `XSLT Check ori`, page 10035110 `Playbook Stylesheet ori`. Tests `Scenario_555_*` in 96468, 96469 and 96498.
 
+## Unreleased — #545 (Answered By on the run card)
+- Tests that **Answered By** on **Playbook Execution Detail** is empty while a run waits, shows the user name (never a security ID) after confirm or reject, and is empty for a deleted or unknown user, also for a user with only playbook view rights. The behaviour itself came with #511 and #535. No new objects. Tests `AC545_*` in 96407.
+
 ## Unreleased — #566 (complete the permission-set reference)
 - Both README permission-set tables now list every assignable set with its existing object ID and purpose. The Permissions table describes copy authoring and execution, event setup and optional background queueing rights, rejection and confirmation of others' runs, and read-only Table Data access.
 - Documentation only; no permission grants or objects change, and no new object IDs are allocated.
