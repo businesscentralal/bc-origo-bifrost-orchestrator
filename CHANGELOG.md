@@ -5,6 +5,10 @@
 - The failure example of `Orchestrator.Report.Run` uses report 99003805, which stops on its missing Starting Date. The success example shows `usedPreset` false. Both titles say that no preset is saved for the calling user.
 - Help text only; the message types work as before. No new objects. Test `IrreversibleTypes_EveryExampleRequestCarriesExpectedCount` in 96492.
 
+## Unreleased — #604 (a paged step also accepts `total`)
+- A paged playbook step reads the row count from `noOfRecords` as before. When the answer has no `noOfRecords`, `total` is used if the same answer also has `skip` and `take` as whole numbers. An invalid `noOfRecords` still fails the step.
+- The error of a refused page names both fields. No new object, field, parameter or message type. Tests `PagedStep_Total*`, `PagedStep_InvalidNoOfRecordsBesideTotal_Refused` and `PagedStep_ZeroInTotal_Completes` in `Playbook Run Msg Tests`.
+
 ## Unreleased — #574 (playbook run figures on the Bifröst page)
 - The **Playbook Runs** part on the Bifröst page gets **Runs (24 h)**, **Failed Runs (24 h)**, **Running Now** and **Waiting**. Each opens **Playbook Execution Log** with the runs it counted, newest first. **Runs to Confirm** is unchanged.
 - The part is now shown to a user who may open the page **Playbook Cues** (`AccessByPermission` on the page instead of the run table). **BIFROST Orchestr ori** gets that page. **BIFROST EventAdm ori** is unchanged, so a user with only that set does not see the part.
