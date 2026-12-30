@@ -1,9 +1,9 @@
 # Changelog
 
-## In progress — #519 (copy mapping lock investigation)
-- Candidate separates execution validation from the save path: execution takes an update lock on its own mapping row and uses committed reads through the existing mapping keys for other mappings. Saving retains the locked duplicate-code check. No retry or queue is added. The unrelated-mapping regressions still fail at the execution duplicate-code read; this is not a completed fix.
-- Add two-session regressions `AC519_*` in codeunit 96408 with the holder in 96410. They require the unrelated standalone or group copy to finish before the first transaction releases its `Last Copy Time` write.
-- No new object IDs, fields, message contracts or user-facing texts.
+## Unreleased — #519 (a copy run does not wait for a run of an unrelated mapping)
+- A run of one mapping no longer meets the locks of an uncommitted copy run of another mapping, standalone or in a Commit After Step group. Execution takes an update lock on its own mapping row and reads other mappings at ReadCommitted; opening a run locks only its own run rows, not the run table. Saving a mapping keeps the locked duplicate-code check.
+- In a Commit After Step group, `Last Copy Time` is written right after the group has committed, not inside its transaction. It holds the finish time of the run, is written only while the caller still owns the mapping, and is not written when the group rolls back.
+- No retry, no queue, no new objects, fields, message contracts or user-facing texts. Tests `AC519_*` in codeunit 96408 with the holder in 96410.
 
 ## Unreleased — #581 (next step on three refusals of Orchestrator.EventSetup.Set)
 - An unknown playbook, an unknown property and a code over 20 characters now answer with a `nextStep`, in English and Icelandic. The long code also answers with `expected`; `Orchestrator.EventSetup.Get` and `Orchestrator.Event.Preview` do the same for a long code.

@@ -1,5 +1,6 @@
 namespace Origo.Bifrost.Orchestrator.Test;
 
+using Origo.Bifrost;
 using Origo.Bifrost.Orchestrator;
 using System.Threading;
 /// <summary>
@@ -18,6 +19,8 @@ codeunit 96410 "Ok Sample"
             HoldLock(Rec);
         if Rec."Parameter String" = 'GROUP519' then
             RunGroup519(Rec);
+        if Rec."Parameter String" = 'RUN519' then
+            RunStandalone519(Rec);
     end;
 
     var
@@ -32,6 +35,8 @@ codeunit 96410 "Ok Sample"
         WaitedForRelease: Boolean;
         WaitForRelease: Boolean;
         TableChecks: Integer;
+        Response519: Text;
+        HoldsRun: Boolean;
         FailAtCheck: Integer;
         LockTok: Label 'LOCK498|', Locked = true;
         HeldTok: Label 'X498-HELD', Locked = true;
@@ -41,6 +46,7 @@ codeunit 96410 "Ok Sample"
         Mapping: Record "Copy Table Mapping ori";
         Target: Record "Copy Marker Target ori";
         Filler: Record "Copy Marker Line Target ori";
+        Deletes: Codeunit "Copy Delete Registry ori";
         Seconds: Integer;
         Index: Integer;
     begin
@@ -48,10 +54,8 @@ codeunit 96410 "Ok Sample"
         case Job."Parameter String".Split('|').Get(2) of
             'UNRELATED519':
                 begin
+                    Deletes.BeginGroup();
                     RunGroup519(Job);
-                    Mapping.Get(Job."Record ID to Process");
-                    Mapping.Description := HeldTok;
-                    Mapping.Modify(false);
                     Sleep(Seconds * 1000);
                     Error('');
                 end;
@@ -116,6 +120,21 @@ codeunit 96410 "Ok Sample"
         Engine.ExecuteInGroup(Mapping.ID, CopyRun);
     end;
 
+    local procedure RunStandalone519(Job: Record "Job Queue Entry")
+    var
+        Mapping: Record "Copy Table Mapping ori";
+        CopyLib: Codeunit "Data Copy Tests ori";
+    begin
+        Mapping.Get(Job."Record ID to Process");
+        Response519 := CopyLib.MsgDispatchText("Message Type ori"::"Orchestrator.CopyMapping.Run", CopyLib.MsgConfirm(Mapping, 2));
+    end;
+
+    /// <summary>The response of the last RUN519 on this instance.</summary>
+    internal procedure GetResponse519(): Text
+    begin
+        exit(Response519);
+    end;
+
     local procedure HoldTarget(var Target: Record "Copy Marker Target ori")
     begin
         Target.LockTable();
@@ -130,6 +149,7 @@ codeunit 96410 "Ok Sample"
     begin
         TempJob."Parameter String" := CopyStr(LockTok + NewAction + '|' + Format(Seconds, 0, 9), 1, MaxStrLen(TempJob."Parameter String"));
         TempJob."Record ID to Process" := Mapping.RecordId();
+        HoldsRun := NewAction = 'UNRELATED519';
         StartSession(HolderSession, Codeunit::"Ok Sample", CompanyName(), TempJob);
         Started := CurrentDateTime();
         while not IsHeld(Mapping.ID) do begin
@@ -155,12 +175,20 @@ codeunit 96410 "Ok Sample"
         end;
     end;
 
-    local procedure IsHeld(MappingId: Guid): Boolean
+    internal procedure IsHeld(MappingId: Guid): Boolean
     var
         Mapping: Record "Copy Table Mapping ori";
         Target: Record "Copy Marker Target ori";
+        CopyRun: Record Origo.Bifrost.Orchestrator."Copy Table Run ori";
     begin
         SelectLatestVersion();
+        // #519: this holder writes no mapping row; its uncommitted Completed run row shows that it holds its locks.
+        if HoldsRun then begin
+            CopyRun.ReadIsolation := IsolationLevel::ReadUncommitted;
+            CopyRun.SetRange("Mapping ID", MappingId);
+            CopyRun.SetRange(Status, CopyRun.Status::Completed);
+            exit(not CopyRun.IsEmpty());
+        end;
         Mapping.ReadIsolation := IsolationLevel::ReadUncommitted;
         Mapping.SetRange(ID, MappingId);
         Mapping.SetRange(Description, HeldTok);

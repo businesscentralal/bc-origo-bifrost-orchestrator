@@ -66,7 +66,6 @@ codeunit 10035565 "Copy Mapping Check ori"
     var
         Mapping: Record "Copy Table Mapping ori";
     begin
-        Mapping.ReadIsolation := IsolationLevel::ReadCommitted;
         if not Mapping.Get(MappingId) then
             CopyMsgCommon.RaiseCode('NotFound', '');
         if Mapping.SystemModifiedBy <> GetCallerUserSecurityId() then

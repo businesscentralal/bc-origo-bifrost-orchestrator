@@ -47,12 +47,12 @@ codeunit 96408 "Data Copy Job Tests ori"
     var
         MappingA: Record "Copy Table Mapping ori";
         MappingB: Record "Copy Table Mapping ori";
-        DirtyMapping: Record "Copy Table Mapping ori";
         TempJob: Record "Job Queue Entry" temporary;
         Holder: Codeunit "Ok Sample";
-        Response: JsonObject;
-        HeldTime: DateTime;
+        Runner: Codeunit "Ok Sample";
         Completed: Boolean;
+        HeldBefore: Boolean;
+        HeldAfter: Boolean;
         Failure: Text;
     begin
         CopyLib.MsgSetup(MappingB, 2);
@@ -66,27 +66,77 @@ codeunit 96408 "Data Copy Job Tests ori"
         CopyLib.SetPrefixFilter(MappingA, 'X519-');
         Commit();
         Holder.StartHolder(MappingA, 'UNRELATED519', 60);
-        if InGroup then begin
-            TempJob."Parameter String" := 'GROUP519';
-            TempJob."Record ID to Process" := MappingB.RecordId();
-            Completed := Codeunit.Run(Codeunit::"Ok Sample", TempJob);
-            if not Completed then
-                Failure := GetLastErrorText() + ' ' + GetLastErrorCallStack();
-        end else begin
-            Response := CopyLib.MsgDispatch("Message Type ori"::"Orchestrator.CopyMapping.Run", CopyLib.MsgConfirm(MappingB, 2));
-            Completed := CopyLib.MsgText(Response, 'status') = 'Success';
-            Response.WriteTo(Failure);
-        end;
-        // Dirty reads are confined to the synchronization probe, never validation.
-        DirtyMapping.ReadIsolation := IsolationLevel::ReadUncommitted;
-        DirtyMapping.Get(MappingA.ID);
-        HeldTime := DirtyMapping."Last Copy Time";
-        Completed := Completed and (DirtyMapping.Description = 'X498-HELD');
+        HeldBefore := Holder.IsHeld(MappingA.ID);
+        if InGroup then
+            TempJob."Parameter String" := 'GROUP519'
+        else
+            TempJob."Parameter String" := 'RUN519';
+        TempJob."Record ID to Process" := MappingB.RecordId();
+        // B runs in its own scope, so A is stopped also when B raises an error.
+        Completed := Runner.Run(TempJob);
+        if not Completed then
+            Failure := GetLastErrorText() + ' ' + GetLastErrorCallStack()
+        else
+            if not InGroup then begin
+                Failure := Runner.GetResponse519();
+                Completed := Failure.Contains('"status":"Success"');
+            end;
+        HeldAfter := Holder.IsHeld(MappingA.ID);
         Holder.StopHolder(MappingA.ID);
         CopyLib.DeleteMapping(MappingA);
         CopyLib.MsgCleanup();
-        Assert.AreNotEqual(0DT, HeldTime, 'A wrote Last Copy Time before B started');
-        Assert.IsTrue(Completed, 'B completed before A released its mapping lock. ' + Failure);
+        Assert.IsTrue(HeldBefore, 'A held its uncommitted copy run before B started');
+        Assert.IsTrue(HeldAfter, 'A still held its uncommitted copy run when B had ended');
+        Assert.IsTrue(Completed, 'B completed while A held its locks. ' + Failure);
+    end;
+
+    /// <summary>#519: a group member stamps Last Copy Time only after the group has committed.</summary>
+    [Test]
+    procedure AC519_GroupTimeIsWrittenAfterTheCommit()
+    begin
+        GroupTime519(false);
+    end;
+
+    /// <summary>#519: the stamp never takes over a mapping that another user has saved.</summary>
+    [Test]
+    procedure AC519_GroupTimeIsNotWrittenForAnotherOwner()
+    begin
+        GroupTime519(true);
+    end;
+
+    local procedure GroupTime519(OwnerChanged: Boolean)
+    var
+        Mapping: Record "Copy Table Mapping ori";
+        CopyRun: Record Origo.Bifrost.Orchestrator."Copy Table Run ori";
+        Engine: Codeunit "Internal Copy Table ori";
+        Deletes: Codeunit "Copy Delete Registry ori";
+        Caller: Codeunit "Data Copy Tests ori";
+        TimeBeforeCommit: DateTime;
+    begin
+        CopyLib.MsgSetup(Mapping, 2);
+        Mapping.Atomic := true;
+        Mapping.Modify(true);
+        Commit();
+        Deletes.BeginGroup();
+        Engine.ExecuteInGroup(Mapping.ID, CopyRun);
+        Mapping.Get(Mapping.ID);
+        TimeBeforeCommit := Mapping."Last Copy Time";
+        Commit();
+        if OwnerChanged then begin
+            Caller.NativeSetCaller(CreateGuid());
+            BindSubscription(Caller);
+        end;
+        Engine.WriteGroupCopyTimes();
+        if OwnerChanged then
+            UnbindSubscription(Caller);
+        Deletes.Reset();
+        Mapping.Get(Mapping.ID);
+        CopyLib.MsgCleanup();
+        Assert.AreEqual(0DT, TimeBeforeCommit, 'No mapping write before the commit');
+        if OwnerChanged then
+            Assert.AreEqual(0DT, Mapping."Last Copy Time", 'Not written when the owner differs')
+        else
+            Assert.AreEqual(CopyRun."Finished At", Mapping."Last Copy Time", 'The finish time of the run');
     end;
 
     /// <summary>AC06: the job queue copies the mapping in Record ID to Process, or every non-manual mapping.</summary>

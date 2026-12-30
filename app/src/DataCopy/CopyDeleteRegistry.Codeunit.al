@@ -1,6 +1,6 @@
 namespace Origo.Bifrost.Orchestrator;
 
-/// <summary>Owns pending posting deletions for one group item. Memory survives rollback, so the runner always clears it.</summary>
+/// <summary>Owns pending posting deletions and copy times for one group item. Memory survives rollback, so the runner always clears it.</summary>
 codeunit 10035495 "Copy Delete Registry ori"
 {
     Access = Internal;
@@ -8,6 +8,7 @@ codeunit 10035495 "Copy Delete Registry ori"
 
     var
         Pending: Dictionary of [Integer, JsonArray];
+        CopyTimes: Dictionary of [Guid, DateTime];
         Active: Boolean;
         MemberIndex: Integer;
         FailureText: Text;
@@ -25,6 +26,7 @@ codeunit 10035495 "Copy Delete Registry ori"
     internal procedure Reset()
     begin
         Clear(Pending);
+        Clear(CopyTimes);
         Active := false;
         MemberIndex := 0;
         FailureText := '';
@@ -40,6 +42,18 @@ codeunit 10035495 "Copy Delete Registry ori"
     internal procedure SetMember(Index: Integer)
     begin
         MemberIndex := Index;
+    end;
+
+    /// <summary>#519: keeps the finish time of a mapping until the group has committed.</summary>
+    internal procedure RegisterCopyTime(MappingId: Guid; FinishedAt: DateTime)
+    begin
+        CopyTimes.Set(MappingId, FinishedAt);
+    end;
+
+    /// <summary>The finish time per mapping of the current group item.</summary>
+    internal procedure GetCopyTimes(var Times: Dictionary of [Guid, DateTime])
+    begin
+        Times := CopyTimes;
     end;
 
     /// <summary>Registers only successfully copied rows, carrying the version captured before target triggers.</summary>
