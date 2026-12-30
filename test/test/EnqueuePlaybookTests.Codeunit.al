@@ -4531,6 +4531,73 @@ codeunit 96414 "Enqueue Playbook Tests" implements "Bifrost Event ori", "Bifrost
     end;
 
     [Test]
+    [HandlerFunctions('ErrorNotificationHandler')]
+    [TestPermissions(TestPermissions::Restrictive)]
+    procedure DocumentSent_AsyncWithoutJobRights_StartsNothingAndIsNotStopped()
+    var
+        Invoice: Record "Sales Invoice Header";
+        Profile: Record "Document Sending Profile";
+        TempPermission: Record "Expanded Permission" temporary;
+        LowerPermissions: Codeunit "Library - Lower Permissions";
+        UserPermissions: Codeunit "User Permissions";
+    begin
+        // Story #606, AC1 | Time: Today()/WorkDate ignored; count in the sending session | Risk: None
+        LowerPermissions.StartLoggingNAVPermissions();
+        LowerPermissions.SetOutsideO365Scope();
+        ResetDocuments();
+        NewProfile(Profile, 'EVTSP1', true);
+        NewDocumentLine('EVTDS1', 'EVTP1', 'SalesInvoice', Profile.Code, false);
+        NewInvoice(Invoice, 'EVTINV1');
+        Invoice.SetRecFilter();
+        LowerPermissions.SetExactPermissionSet('ORCH NOJQ POST ORI');
+        TempPermission := UserPermissions.GetEffectivePermission(TempPermission."Object Type"::"Table Data", Database::"Job Queue Entry");
+        Assert.AreEqual(TempPermission."Insert Permission"::" ", TempPermission."Insert Permission", 'The sending user cannot insert job queue entries');
+
+        Invoice.SendProfile(Profile);
+
+        LowerPermissions.SetOutsideO365Scope();
+        Assert.AreEqual(0, CountEntries('EVTDS1'), 'The send succeeds without queueing a background job');
+        LowerPermissions.StopLoggingNAVPermissions();
+        Assert.IsTrue(NotificationText.Contains('EVTINV1'), 'The notification names the document that started no playbook');
+        Assert.AreEqual('the user may not start background jobs', Watcher.SkipReason(), 'Missing queue rights are the reason');
+        ResetDocuments();
+        ResetEvents();
+    end;
+
+    [Test]
+    [HandlerFunctions('ErrorNotificationHandler')]
+    [TestPermissions(TestPermissions::Restrictive)]
+    procedure DocumentSent_AsyncWithEventUseRights_QueuesOneJob()
+    var
+        Invoice: Record "Sales Invoice Header";
+        Profile: Record "Document Sending Profile";
+        TempPermission: Record "Expanded Permission" temporary;
+        LowerPermissions: Codeunit "Library - Lower Permissions";
+        UserPermissions: Codeunit "User Permissions";
+    begin
+        // Story #606, AC2 | Time: Today()/WorkDate ignored; count in the sending session | Risk: None
+        LowerPermissions.StartLoggingNAVPermissions();
+        LowerPermissions.SetOutsideO365Scope();
+        ResetDocuments();
+        NewProfile(Profile, 'EVTSP1', true);
+        NewDocumentLine('EVTDS1', 'EVTP1', 'SalesInvoice', Profile.Code, false);
+        NewInvoice(Invoice, 'EVTINV1');
+        Invoice.SetRecFilter();
+        LowerPermissions.SetExactPermissionSet('ORCH NOJQ POST ORI');
+        LowerPermissions.AddPermissionSet('BIFROST EventUse ori');
+        TempPermission := UserPermissions.GetEffectivePermission(TempPermission."Object Type"::"Table Data", Database::"Job Queue Entry");
+        Assert.AreNotEqual(TempPermission."Insert Permission"::" ", TempPermission."Insert Permission", 'The same user can insert jobs with EventUse');
+
+        Invoice.SendProfile(Profile);
+
+        LowerPermissions.SetOutsideO365Scope();
+        Assert.AreEqual(1, CountEntries('EVTDS1'), 'The send queues exactly one background job for this line');
+        LowerPermissions.StopLoggingNAVPermissions();
+        ResetDocuments();
+        ResetEvents();
+    end;
+
+    [Test]
     procedure DocumentSent_NoRunnableLine_Refused()
     var
         Invoice: Record "Sales Invoice Header";
