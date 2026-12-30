@@ -13,7 +13,7 @@ page 10035502 "Playbook Events ori"
     Caption = 'Bifrost Playbook Events', Comment = 'is-IS=Keðjuatburðir Bifrastar';
     DelayedInsert = true;
     AboutTitle = 'About playbook events', Comment = 'is-IS=Um keðjuatburði';
-    AboutText = 'Each line starts a playbook when an event happens. A line that runs in the background never stops a posting; the only exception is a database error while the background job or its stored request is being written. A line that runs at once can stop the user: always when the playbook ends in a Stop with error step, and also when the playbook cannot give an answer, unless the line is set to continue. Turn All Events Off lets the user go on again. A user without the rights to start background jobs (permission set BIFROST EventUse) starts no background run. The first run is made as the user who caused the event; a restarted job runs as the user who restarts it, and the request keeps the name of the user who caused the event. The limit of 1000 events in an hour for a line is approximate and does not apply to a line that stops the user.', Comment = 'is-IS=Hver lína ræsir keðju þegar atburður verður. Lína sem keyrir í bakgrunni stöðvar aldrei bókun; eina undantekningin er gagnagrunnsvilla á meðan verkið eða vistaða beiðnin er skrifuð. Lína sem keyrir strax getur stöðvað notandann: alltaf þegar keðjan endar á skrefinu Stöðva með villu og einnig þegar keðjan getur ekki gefið svar, nema línan sé stillt á að halda áfram. Slökkva á öllum atburðum leyfir notandanum að halda aftur áfram. Notandi sem hefur ekki réttindi til að ræsa bakgrunnsverk (heimildasafnið BIFROST EventUse) ræsir enga bakgrunnskeyrslu. Fyrsta keyrslan er gerð sem notandinn sem olli atburðinum; endurræst verk keyrir sem notandinn sem endurræsir það og beiðnin geymir nafn notandans sem olli atburðinum. Hámarkið 1000 atburðir á klukkustund fyrir línu er nálgun og á ekki við línu sem stöðvar notandann.';
+    AboutText = 'Each line starts a playbook when an event happens. Set Up Event opens a guide that makes the lines for you. A line that runs in the background never stops a posting; the only exception is a database error while the background job or its stored request is being written. A line that runs at once can stop the user: always when the playbook ends in a Stop with error step, and also when the playbook cannot give an answer, unless the line is set to continue. Turn All Events Off lets the user go on again. A user without the rights to start background jobs (permission set BIFROST EventUse) starts no background run. The first run is made as the user who caused the event; a restarted job runs as the user who restarts it, and the request keeps the name of the user who caused the event. The limit of 1000 events in an hour for a line is approximate and does not apply to a line that stops the user.', Comment = 'is-IS=Hver lína ræsir keðju þegar atburður verður. Setja upp atburð opnar leiðbeiningar sem búa línurnar til fyrir þig. Lína sem keyrir í bakgrunni stöðvar aldrei bókun; eina undantekningin er gagnagrunnsvilla á meðan verkið eða vistaða beiðnin er skrifuð. Lína sem keyrir strax getur stöðvað notandann: alltaf þegar keðjan endar á skrefinu Stöðva með villu og einnig þegar keðjan getur ekki gefið svar, nema línan sé stillt á að halda áfram. Slökkva á öllum atburðum leyfir notandanum að halda aftur áfram. Notandi sem hefur ekki réttindi til að ræsa bakgrunnsverk (heimildasafnið BIFROST EventUse) ræsir enga bakgrunnskeyrslu. Fyrsta keyrslan er gerð sem notandinn sem olli atburðinum; endurræst verk keyrir sem notandinn sem endurræsir það og beiðnin geymir nafn notandans sem olli atburðinum. Hámarkið 1000 atburðir á klukkustund fyrir línu er nálgun og á ekki við línu sem stöðvar notandann.';
 
     layout
     {
@@ -100,6 +100,19 @@ page 10035502 "Playbook Events ori"
     {
         area(Processing)
         {
+            action(SetUpEvent)
+            {
+                AccessByPermission = page "Playbook Event Guide ori" = X;
+                Caption = 'Set Up Event', Comment = 'is-IS=Setja upp atburð';
+                ToolTip = 'Opens a guide that sets up an event step by step, for example to start a playbook when a sales or purchase document is sent.', Comment = 'is-IS=Opnar leiðbeiningar sem setja upp atburð skref fyrir skref, til dæmis til að ræsa keðju þegar sölu- eða innkaupaskjal er sent.';
+                Image = Setup;
+
+                trigger OnAction()
+                begin
+                    Page.RunModal(Page::"Playbook Event Guide ori");
+                    CurrPage.Update(false);
+                end;
+            }
             action(Setup)
             {
                 Caption = 'Setup', Comment = 'is-IS=Uppsetning';
@@ -195,6 +208,7 @@ page 10035502 "Playbook Events ori"
         }
         area(Promoted)
         {
+            actionref(SetUpEvent_Promoted; SetUpEvent) { }
             actionref(Setup_Promoted; Setup) { }
             actionref(Parameters_Promoted; Parameters) { }
             actionref(Preview_Promoted; Preview) { }
