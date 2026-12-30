@@ -40,6 +40,17 @@ codeunit 96478 "Playbook Chat Host Sub ori"
     [EventSubscriber(ObjectType::Page, Page::"Playbook Card ori", 'OnChatRecordContextApplied', '', false, false)]
     local procedure OnChatRecordContextApplied(TableId: Integer; RecordSystemId: Guid; DataCaption: Text)
     begin
+        Record(TableId, RecordSystemId, DataCaption);
+    end;
+
+    [EventSubscriber(ObjectType::Page, Page::"Playbook Events ori", 'OnChatRecordContextApplied', '', false, false)]
+    local procedure OnEventLineContextApplied(TableId: Integer; RecordSystemId: Guid; DataCaption: Text)
+    begin
+        Record(TableId, RecordSystemId, DataCaption);
+    end;
+
+    local procedure Record(TableId: Integer; RecordSystemId: Guid; DataCaption: Text)
+    begin
         AppliedCount += 1;
         LastTableId := TableId;
         LastSystemId := RecordSystemId;

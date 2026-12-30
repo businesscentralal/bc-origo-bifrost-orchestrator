@@ -13,7 +13,257 @@ codeunit 96410 "Ok Sample"
 
     trigger OnRun()
     begin
-        exit;
+        // #498: a second session that holds the locks of a copy; a plain sample job has no parameter.
+        if Rec."Parameter String".StartsWith(LockTok) then
+            HoldLock(Rec);
+    end;
+
+    var
+        BatchHook: Record "Copy Table Mapping ori";
+        HookAction: Text;
+        HookSeconds: Integer;
+        HolderSession: Integer;
+        CopiedEntries: Integer;
+        OwnerChecks: Integer;
+        DefaultTimeout: Boolean;
+        HolderStarted: DateTime;
+        WaitedForRelease: Boolean;
+        WaitForRelease: Boolean;
+        TableChecks: Integer;
+        FailAtCheck: Integer;
+        LockTok: Label 'LOCK498|', Locked = true;
+        HeldTok: Label 'X498-HELD', Locked = true;
+
+    local procedure HoldLock(Job: Record "Job Queue Entry")
+    var
+        Mapping: Record "Copy Table Mapping ori";
+        Target: Record "Copy Marker Target ori";
+        Filler: Record "Copy Marker Line Target ori";
+        Seconds: Integer;
+        Index: Integer;
+    begin
+        Evaluate(Seconds, Job."Parameter String".Split('|').Get(3));
+        case Job."Parameter String".Split('|').Get(2) of
+            'MAPPING', 'BADVIEW':
+                begin
+                    Mapping.LockTable();
+                    Mapping.Get(Job."Record ID to Process");
+                    Mapping.Description := HeldTok;
+                    // A view on a field that the test session may not read: the next check must answer Policy.
+                    if Job."Parameter String".Contains('BADVIEW') then
+                        Mapping."Source Table View" := 'WHERE(Value=CONST(ZX-LEAK-1))';
+                    Mapping.Modify(false);
+                    Sleep(Seconds * 1000);
+                    if Job."Parameter String".Contains('BADVIEW') then
+                        Commit()
+                    else
+                        Error('');
+                end;
+            'VERSION':
+                begin
+                    // The owner saves the mapping while the copy waits for its lock.
+                    Mapping.LockTable();
+                    Mapping.Get(Job."Record ID to Process");
+                    Mapping.Description := HeldTok;
+                    Mapping.Modify(false);
+                    Sleep(Seconds * 1000);
+                    Mapping.Description := '';
+                    Mapping.Modify(true);
+                    Commit();
+                end;
+            'TARGET':
+                begin
+                    HoldTarget(Target);
+                    Sleep(Seconds * 1000);
+                    Error('');
+                end;
+            'DEADLOCK':
+                begin
+                    // More log than the copy has, so the database picks the copy as the victim.
+                    for Index := 1 to 500 do begin
+                        Filler.Init();
+                        Filler."No." := 498000 + Index;
+                        Filler.Insert(false);
+                    end;
+                    HoldTarget(Target);
+                    Sleep(Seconds * 1000);
+                    Mapping.LockTable();
+                    Mapping.Get(Job."Record ID to Process");
+                    Mapping.Modify(false);
+                    Error('');
+                end;
+        end;
+    end;
+
+    local procedure HoldTarget(var Target: Record "Copy Marker Target ori")
+    begin
+        Target.LockTable();
+        Target.ModifyAll(Value, HeldTok, false);
+    end;
+
+    /// <summary>Starts the holder session and returns when it has the lock. Actions: MAPPING, BADVIEW, VERSION, TARGET, DEADLOCK.</summary>
+    internal procedure StartHolder(Mapping: Record "Copy Table Mapping ori"; NewAction: Text; Seconds: Integer)
+    var
+        TempJob: Record "Job Queue Entry" temporary;
+        Started: DateTime;
+    begin
+        TempJob."Parameter String" := CopyStr(LockTok + NewAction + '|' + Format(Seconds, 0, 9), 1, MaxStrLen(TempJob."Parameter String"));
+        TempJob."Record ID to Process" := Mapping.RecordId();
+        StartSession(HolderSession, Codeunit::"Ok Sample", CompanyName(), TempJob);
+        Started := CurrentDateTime();
+        while not IsHeld(Mapping.ID) do begin
+            if CurrentDateTime() - Started > 20000 then
+                Error('The holder session did not take the lock');
+            Sleep(100);
+        end;
+        HolderStarted := CurrentDateTime();
+    end;
+
+    /// <summary>Ends the holder session and waits until its lock is gone.</summary>
+    internal procedure StopHolder(MappingId: Guid)
+    var
+        Started: DateTime;
+    begin
+        if Session.IsSessionActive(HolderSession) then
+            StopSession(HolderSession);
+        Started := CurrentDateTime();
+        while IsHeld(MappingId) do begin
+            if CurrentDateTime() - Started > 30000 then
+                Error('The holder session kept the lock');
+            Sleep(100);
+        end;
+    end;
+
+    local procedure IsHeld(MappingId: Guid): Boolean
+    var
+        Mapping: Record "Copy Table Mapping ori";
+        Target: Record "Copy Marker Target ori";
+    begin
+        SelectLatestVersion();
+        Mapping.ReadIsolation := IsolationLevel::ReadUncommitted;
+        Mapping.SetRange(ID, MappingId);
+        Mapping.SetRange(Description, HeldTok);
+        Target.ReadIsolation := IsolationLevel::ReadUncommitted;
+        Target.SetRange(Value, HeldTok);
+        exit(not Mapping.IsEmpty() or not Target.IsEmpty());
+    end;
+
+    /// <summary>Starts the holder after the first committed batch of the mapping.</summary>
+    internal procedure HookFirstBatch(Mapping: Record "Copy Table Mapping ori"; NewAction: Text; Seconds: Integer)
+    begin
+        BatchHook := Mapping;
+        HookAction := NewAction;
+        HookSeconds := Seconds;
+    end;
+
+    /// <summary>Rows the engine began to copy, rolled back ones included.</summary>
+    internal procedure GetCopiedEntries(): Integer
+    begin
+        exit(CopiedEntries);
+    end;
+
+    [EventSubscriber(ObjectType::Codeunit, Codeunit::"Internal Copy Table ori", 'OnAfterCopyBatch', '', false, false)]
+    local procedure HoldAfterFirstBatch(MappingId: Guid; BatchNo: Integer)
+    begin
+        if (HookAction = '') or (MappingId <> BatchHook.ID) or (BatchNo <> 1) then
+            exit;
+        StartHolder(BatchHook, HookAction, HookSeconds);
+        HookAction := '';
+    end;
+
+    /// <summary>The lock timeout does not carry over into an engine scope, so the owner check inside it sets 1 second instead of 10. The header lock is taken before this check and still waits 10 seconds.</summary>
+    [EventSubscriber(ObjectType::Codeunit, Codeunit::"Copy Mapping Check ori", 'OnBeforeGetCallerUserSecurityId', '', false, false)]
+    local procedure ShortenLockTimeout()
+    begin
+        if not DefaultTimeout then
+            Database.LockTimeoutDuration(1);
+        OwnerChecks += 1;
+        // The first try checks the owner at once; a check after 5 seconds belongs to the next try.
+        if not WaitForRelease then
+            exit;
+        if CurrentDateTime() - HolderStarted > 5000 then begin
+            WaitForRelease := false;
+            WaitUntilReleased();
+            WaitedForRelease := true;
+        end;
+    end;
+
+    local procedure WaitUntilReleased()
+    begin
+        while IsHeld(BatchHook.ID) do begin
+            if CurrentDateTime() - HolderStarted > 60000 then
+                Error('The holder session kept the lock');
+            Sleep(100);
+        end;
+    end;
+
+    /// <summary>The second try of a start begins after the holder session has saved the mapping. The first try waits the 10 seconds of the platform.</summary>
+    internal procedure DelaySecondTry(Mapping: Record "Copy Table Mapping ori")
+    begin
+        BatchHook := Mapping;
+        DefaultTimeout := true;
+        WaitForRelease := true;
+    end;
+
+    /// <summary>True when the copy timed out on the lock and began a second try.</summary>
+    internal procedure HasDelayedSecondTry(): Boolean
+    begin
+        exit(WaitedForRelease);
+    end;
+
+    /// <summary>Keeps the 10 seconds of the platform, so a deadlock is found before the timeout.</summary>
+    internal procedure UseDefaultTimeout()
+    begin
+        DefaultTimeout := true;
+    end;
+
+    /// <summary>Target table checks since the last ResetTableChecks. The engine also makes them for each row, in a preview too.</summary>
+    internal procedure GetTableChecks(): Integer
+    begin
+        exit(TableChecks);
+    end;
+
+    internal procedure ResetTableChecks()
+    begin
+        TableChecks := 0;
+    end;
+
+    /// <summary>The given target table check fails with an ordinary error and the next one meets the lock on the target.</summary>
+    internal procedure FailThenLock(AtCheck: Integer)
+    begin
+        FailAtCheck := AtCheck;
+        TableChecks := 0;
+    end;
+
+    [EventSubscriber(ObjectType::Codeunit, Codeunit::"Copy Mapping Check ori", OnCollectDeniedCopyTargets, '', false, false)]
+    local procedure FailOrLockRow()
+    var
+        Target: Record "Copy Marker Target ori";
+    begin
+        TableChecks += 1;
+        if FailAtCheck = 0 then
+            exit;
+        if TableChecks = FailAtCheck then
+            Error('An ordinary row error');
+        if TableChecks <> FailAtCheck + 1 then
+            exit;
+        Database.LockTimeoutDuration(1);
+        // The same isolation as the row read of a preview, which opens no write transaction.
+        Target.ReadIsolation := IsolationLevel::ReadCommitted;
+        Target.FindFirst();
+        Target.TestField("No.");
+    end;
+
+    /// <summary>Engine scopes and entry checks so far; a scope that is tried again counts again.</summary>
+    internal procedure GetOwnerChecks(): Integer
+    begin
+        exit(OwnerChecks);
+    end;
+
+    [EventSubscriber(ObjectType::Codeunit, Codeunit::"Internal Copy Table ori", 'OnBeforeCopyEntry', '', false, false)]
+    local procedure CountCopiedEntry()
+    begin
+        CopiedEntries += 1;
     end;
 
     [EventSubscriber(ObjectType::Table, Database::"Scheduled Entry ori", 'OnRegisterJobQueueCodeunits', '', false, false)]

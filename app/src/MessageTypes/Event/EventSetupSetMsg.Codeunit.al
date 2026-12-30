@@ -93,7 +93,7 @@ codeunit 10035114 "Event Setup Set Msg ori" implements "Msg Interface ori", "Msg
         Parts: Codeunit "Orch B1 Contract Parts ori";
     begin
         Parts.AddContractError(Errors, "Bifrost Error Code ori"::PermissionDenied, 'You do not have permission to set up playbook events.', 'The caller cannot write event lines.', 'Ask for the permission set Bifrost Event Admin.');
-        Parts.AddContractError(Errors, "Bifrost Error Code ori"::PreconditionFailed, 'An event line cannot be turned on through a message. A person turns it on.', 'data.enabled is true.', 'Leave enabled out and ask the user to turn the line on in Bifrost Playbook Events.');
+        Parts.AddContractError(Errors, "Bifrost Error Code ori"::PreconditionFailed, 'An event line cannot be turned on through a message. A person turns it on.', 'data.enabled is true.', 'Leave enabled out and ask the user to turn the line on in Bifrost Playbook Events (from Bifrost Playbooks, action Playbook Events).');
         Parts.AddContractError(Errors, "Bifrost Error Code ori"::MissingParameter, 'Send the code of the event line in data.code.', 'data.code is missing.', 'Send a code.');
         Parts.AddContractError(Errors, "Bifrost Error Code ori"::InvalidParameter, 'Unknown property <name>.', 'data has a property the type does not know.', 'Send only the listed properties.');
         Parts.AddContractError(Errors, "Bifrost Error Code ori"::RecordNotFound, 'The playbook <code> does not exist.', 'data.playbookCode names no playbook.', 'Create the playbook first.');
@@ -148,7 +148,7 @@ codeunit 10035114 "Event Setup Set Msg ori" implements "Msg Interface ori", "Msg
 
     procedure GetOverview(var Overview: Text): Boolean
     begin
-        Overview := 'Creates or changes one event line with the same checks as the pages. A person turns the line on in the page Bifrost Playbook Events.';
+        Overview := 'Creates or changes one event line with the same checks as the pages. A person turns the line on in the page Bifrost Playbook Events (from Bifrost Playbooks, action Playbook Events).';
         exit(true);
     end;
 

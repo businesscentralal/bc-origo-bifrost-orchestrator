@@ -2,7 +2,7 @@ namespace Origo.Bifrost.Orchestrator;
 
 using Origo.Bifrost;
 
-/// <summary>Opens Orchestrator setup and playbooks (Setup), the execution log (next to Request Log) and the table tools (Tools) from the Bifröst page, in the menu bar and under Related.</summary>
+/// <summary>Opens playbooks (directly after Dashboards), Orchestrator setup and playbook events (Setup), the execution log (next to Request Log) and the table tools (Tools) from the Bifröst page, in the menu bar and under Related.</summary>
 pageextension 10035538 "Overview Orchestrator ori" extends "Bifrost ori"
 {
     layout
@@ -29,14 +29,14 @@ pageextension 10035538 "Overview Orchestrator ori" extends "Bifrost ori"
                 RunObject = page "Scheduler Setup ori";
                 ToolTip = 'Configure Bifrost Orchestrator: job queue scheduling, playbooks and secrets.', Comment = 'is-IS=Stilla Bifröst stjórnandann: tímasetningu vinnsluraða, keðjur og leyndarmál.';
             }
-            action(Playbooks)
+            action(PlaybookEvents)
             {
                 ApplicationArea = All;
-                Caption = 'Bifrost Playbooks', Comment = 'is-IS=Bifröst keðjur';
-                Image = Relationship;
-                RunObject = page "Playbooks ori";
-                AccessByPermission = page "Playbooks ori" = X;
-                ToolTip = 'View and configure Bifrost message playbooks.', Comment = 'is-IS=Skoða og stilla keðjur Bifröst skilaboða.';
+                Caption = 'Playbook Events', Comment = 'is-IS=Keðjuatburðir';
+                Image = Workflow;
+                RunObject = page "Playbook Events ori";
+                AccessByPermission = page "Playbook Events ori" = X;
+                ToolTip = 'View and set up the events that start a playbook.', Comment = 'is-IS=Skoða og setja upp atburðina sem ræsa keðju.';
             }
             group(Tools)
             {
@@ -107,6 +107,18 @@ pageextension 10035538 "Overview Orchestrator ori" extends "Bifrost ori"
                 }
             }
         }
+        addafter(BifrostDashboards)
+        {
+            action(Playbooks)
+            {
+                ApplicationArea = All;
+                Caption = 'Bifrost Playbooks', Comment = 'is-IS=Bifröst keðjur';
+                Image = Relationship;
+                RunObject = page "Playbooks ori";
+                AccessByPermission = page "Playbooks ori" = X;
+                ToolTip = 'View and configure Bifrost message playbooks.', Comment = 'is-IS=Skoða og stilla keðjur Bifröst skilaboða.';
+            }
+        }
         addafter(RequestLog)
         {
             action(PlaybookExecutionLog)
@@ -156,6 +168,12 @@ pageextension 10035538 "Overview Orchestrator ori" extends "Bifrost ori"
             actionref(OrchestratorSetup_Promoted; OrchestratorSetup)
             {
             }
+            actionref(PlaybookEvents_Promoted; PlaybookEvents)
+            {
+            }
+        }
+        addafter(BifrostDashboards_Promoted)
+        {
             actionref(Playbooks_Promoted; Playbooks)
             {
             }

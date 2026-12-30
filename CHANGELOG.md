@@ -1,16 +1,29 @@
 # Changelog
 
+## Unreleased — #578 (onError and batchSize of one run are not saved on the copy mapping)
+- `Orchestrator.CopyMapping.Run` no longer saves the `onError` and `batchSize` parameters on the copy mapping. They apply to that call only, as the help says, also for a resumed run.
+- **After the update:** check On Error and Batch Size on mappings that were run with these parameters. An earlier run may have changed them, and the previous values are not stored.
+- No new objects, fields or texts. Tests `AC578_*` in 96475.
+
 ## Unreleased — #570 (AllowInCustomizations on 11 table fields)
 - `Never`: `JQ Parameter ori`."Language ID", `Playbook Instance ori`."Answered By".
 - `AsReadOnly`: `Playbook Instance ori`."Answered At" and "Answer Reason", `Playbook Event Doc ori`.Document and "Sending Profile Code", `Scheduler Setup ori`."Atomic Max Rows".
 - `AsReadWrite`: `Playbook Step ori`."Confirmation Title", "Confirmation Text", "Confirmation Files" and "Confirmation Hours".
 - The property only controls whether page customization can add the field. Existing page controls are unchanged. No new object IDs.
+## Unreleased — #572 (open Playbook Events from the playbook pages)
+- **Bifrost Playbook Events** is no longer found with search. It opens with the new action **Playbook Events** on **Bifrost Orchestrator Setup**, **Bifröst**, **Bifrost Playbooks** and the playbook card. The card shows only the lines of that playbook, and a new line gets the playbook. A user without the right to the page does not see the action.
+- The page has the chat FactBox, with the current line as its context.
+- Texts that send a person to the page name the way to it. No message type, field or object changed.
+
 ## Unreleased — #558 (stop a repeating step at the first success)
 - New setting **Stop At First Success** (is-IS: **Hætta við fyrsta árangur**), field 71 on table `Playbook Step ori`, for a repeating `Check` step that sends a message. Off by default.
 - The items run in order until one meets the Success conditions. `RecordNotFound` and a condition that is not met try the next item; any other error fails the step. No hit takes **Next Step No. (Failure)** without failing the run.
 - Later steps read `@<step>.first.item` and `@<step>.first.response`. In a paged block no page is read after the hit.
 - `Orchestrator.Playbook.Verify` has new findings `StopAtFirstSuccessNotApplicable`, `StopAtFirstSuccessFailureInBlock`, `StopAtFirstSuccessTwiceInBlock`, `StopOnItemErrorIgnored` and `FirstReferenceNotAvailable`.
 - No new app objects. Tests are in `Playbook Gate Tests` (96437).
+## Unreleased — #575 (a repeating step that uses @_current on its own)
+- `Orchestrator.Playbook.Verify` and `Orchestrator.Playbook.Run` no longer fail with "An invalid argument was passed to a 'List' data type method." when a repeating step uses `@_current` on its own. The step verifies and each iteration sends the current element.
+- Verify no longer fails on a text that starts with digits and a dot before `@_iter` (for example `12.@_iter.x`). No new objects. Tests in 96421 and 96439.
 
 ## Unreleased — #546 (expiry time of a confirmation)
 - The text for an expired confirmation now shows the time as `YYYY-MM-DD HH:mm UTC`, for example `2026-04-03 08:32 UTC`, in English and Icelandic: in the answer of `Orchestrator.Playbook.Resume`, in the error stored on the run and in `error` of `Orchestrator.Playbook.GetRun`. It was written in the regional format of the service session, without a time zone. The field `expiresAt` is unchanged. No new objects.
@@ -107,6 +120,14 @@
 - The tests of 17 codeunits check the Icelandic text in an `is-IS` session and the English text otherwise. The template test in 96465 writes its default value in the number format of the session. Test code only; no new objects.
 ## Unreleased — #504 (expectedCount advice in Playbook Verify)
 - The next step of the `IrreversibleWithoutConfirmation` finding, in both languages, and its row in `Help.Orchestrator.Get` now advise `"expectedCount": "@preview"` with Max Count first. A fixed number is advised only when the call always affects the same number, and it is the number the type counts, not the number of messages. Severity, code and when the finding appears are unchanged. No new objects.
+## Unreleased — #498 (Copy Table: a lock is not a policy refusal)
+- A deadlock or lock timeout during a Copy Table run is reported as the new issue code `RecordLocked` (28), never as `Policy`. It is recognised by the platform codes `NDBCS:Deadlock` and `NDBCS:LockTimeout`, recorded with two sessions on Business Central 29.
+- `Orchestrator.CopyMapping.Run`, `.Enqueue` and `.Preview` answer `Retryable` with the next step to send the same call again when nothing was written.
+- A run in batches tries the same batch up to three more times, after about 1, 2 and 4 seconds, and checks version, Blocked and policy again each time. If the lock stays, the run is Stopped with `RecordLocked`, keeps its checkpoint, and `nextStep` in Run and `Orchestrator.CopyRun.Get` names `resume` with the run ID. Locked rows are not counted as failed, also with SkipRow. An atomic run is not repeated: it writes nothing and answers `Retryable`.
+- The start of a run keeps the mapping version of its first try. If the mapping changes while the start waits for a lock, the call is refused with `VersionChanged` and nothing is copied.
+- `Orchestrator.CopyMapping.Preview`: a preview that ended with a lock no longer leaves row issues behind for the next preview in the same session.
+- New objects: none; enum value 28 on `Copy Issue Code ori` (10035545).
+- is-IS: Færsla læst; svör og næsta skref þegar önnur lota heldur lás.
 
 ## Unreleased — #481 (orphan client credential removal)
 - Upgrade removes orphan `CREDENTIAL-*` registrations through Foundation's app-owned secret listing API, including for users without direct registry read and companies where the old credential cleanup tag is already set.

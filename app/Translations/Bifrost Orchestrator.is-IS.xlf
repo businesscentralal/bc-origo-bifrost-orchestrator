@@ -4155,6 +4155,24 @@
           <note from="Developer" annotates="general" priority="2">is-IS=Villur í gagnaskiptum sýna nákvæman fjölda lína sem brugðust og sampleLines: fyrstu 20 ólíku vistuðu línunúmerin í hækkandi röð. sourceColumn inniheldur columnNo og heiti dálks úr skilgreiningu þegar dálkurinn er þekktur. Aðeins fyrsta regla sem bregst í hverri línu er sýnd. Í flötum skrám er línunúmer jafnt skráarlínu að frádregnum hauslínum skilgreiningar; í fyrirspurnaniðurstöðum er það vistuð raðstaða frá einum. Engin reitagildi eru birt. Villur úr töfluuppruna eru áfram aðeins samantekt.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit Copy Msg Common ori - NamedType LineSamplesLbl</note>
         </trans-unit>
+        <trans-unit id="Codeunit 790225063 - NamedType 47758908" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Another session held a lock on the same records. Nothing was written. Run the copy again after a moment.</source>
+          <target>Önnur lota hélt lás á sömu færslum. Engu var skrifað. Keyrðu afritunina aftur eftir smástund.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Önnur lota hélt lás á sömu færslum. Engu var skrifað. Keyrðu afritunina aftur eftir smástund.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Copy Msg Common ori - NamedType LockedAtomicNextTok</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 790225063 - NamedType 1292350606" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Another session held a lock on the same records. Nothing was copied. Send the same Orchestrator.CopyMapping.Enqueue call again after a moment.</source>
+          <target>Önnur lota hélt lás á sömu færslum. Ekkert var afritað. Sendu sama Orchestrator.CopyMapping.Enqueue kall aftur eftir smástund.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Önnur lota hélt lás á sömu færslum. Ekkert var afritað. Sendu sama Orchestrator.CopyMapping.Enqueue kall aftur eftir smástund.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Copy Msg Common ori - NamedType LockedJobNextTok</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 790225063 - NamedType 2612071024" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Another session held a lock on the same records. The finished batches are kept. To copy the rest, send Orchestrator.CopyMapping.Run with the same code, expectedCount and version, atomic false and resume %1.</source>
+          <target>Önnur lota hélt lás á sömu færslum. Loknar lotur haldast. Til að afrita afganginn skaltu senda Orchestrator.CopyMapping.Run með sama code, expectedCount og version, atomic false og resume %1.</target>
+          <note from="Developer" annotates="general" priority="2">%1 = run ID, is-IS=Önnur lota hélt lás á sömu færslum. Loknar lotur haldast. Til að afrita afganginn skaltu senda Orchestrator.CopyMapping.Run með sama code, expectedCount og version, atomic false og resume %1.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Copy Msg Common ori - NamedType LockedResumeNextTok</note>
+        </trans-unit>
         <trans-unit id="Codeunit 790225063 - NamedType 3897527576" size-unit="char" translate="yes" xml:space="preserve">
           <source>Parameter "code" is required.</source>
           <target>Færibreytan "code" er nauðsynleg.</target>
@@ -4208,6 +4226,18 @@
           <target>Þessi beiðni þarf eigin færslu. Kallaðu á hana utan afturkallanlegrar keðju (Omit Commit slökkt).</target>
           <note from="Developer" annotates="general" priority="2">is-IS=Þessi beiðni þarf eigin færslu. Kallaðu á hana utan afturkallanlegrar keðju (Omit Commit slökkt).</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit Copy Msg Common ori - NamedType OpenTxNextTok</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 790225063 - NamedType 285620702" size-unit="char" translate="yes" xml:space="preserve">
+          <source>RecordLocked: another session holds a lock on the same records. Nothing was written.</source>
+          <target>RecordLocked: önnur lota heldur lás á sömu færslum. Engu var skrifað.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=RecordLocked: önnur lota heldur lás á sömu færslum. Engu var skrifað.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Copy Msg Common ori - NamedType RecordLockedErr</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 790225063 - NamedType 391331708" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Send the same call again after a moment.</source>
+          <target>Sendu sama kall aftur eftir smástund.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Sendu sama kall aftur eftir smástund.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Copy Msg Common ori - NamedType RecordLockedNextTok</note>
         </trans-unit>
         <trans-unit id="Codeunit 790225063 - NamedType 1603624325" size-unit="char" translate="yes" xml:space="preserve">
           <source>%1: the request was refused and nothing was written.</source>
@@ -5470,9 +5500,9 @@
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit Doc Send Process ori - Method CanStartPlaybook - NamedType NoLineExpectedLbl</note>
         </trans-unit>
         <trans-unit id="Codeunit 2620533973 - Method 1522159875 - NamedType 3689674164" size-unit="char" translate="yes" xml:space="preserve">
-          <source>Turn on a Document Sent line for the profile on the page Bifrost Playbook Events, or send documentSendingProfile with another profile.</source>
-          <target>Kveiktu á línu fyrir Skjal sent með þessari forstillingu á síðunni Keðjuatburðir Bifrastar, eða sendu documentSendingProfile með annarri forstillingu.</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=Kveiktu á línu fyrir Skjal sent með þessari forstillingu á síðunni Keðjuatburðir Bifrastar, eða sendu documentSendingProfile með annarri forstillingu.</note>
+          <source>Turn on a Document Sent line for the profile on the page Bifrost Playbook Events (from Bifrost Playbooks, action Playbook Events), or send documentSendingProfile with another profile.</source>
+          <target>Kveiktu á línu fyrir Skjal sent með þessari forstillingu á síðunni Keðjuatburðir Bifrastar (frá Bifröst keðjum, aðgerðin Keðjuatburðir), eða sendu documentSendingProfile með annarri forstillingu.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Kveiktu á línu fyrir Skjal sent með þessari forstillingu á síðunni Keðjuatburðir Bifrastar (frá Bifröst keðjum, aðgerðin Keðjuatburðir), eða sendu documentSendingProfile með annarri forstillingu.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit Doc Send Process ori - Method CanStartPlaybook - NamedType NoLineNextStepLbl</note>
         </trans-unit>
         <trans-unit id="Codeunit 2620533973 - Method 608428629 - NamedType 2509969895" size-unit="char" translate="yes" xml:space="preserve">
@@ -6010,9 +6040,9 @@
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit Event Msg Handler ori - NamedType CorrectNextLbl</note>
         </trans-unit>
         <trans-unit id="Codeunit 934347891 - NamedType 3272774952" size-unit="char" translate="yes" xml:space="preserve">
-          <source>Ask the user to open Bifrost Playbook Events, check line %1 and turn on Enabled.</source>
-          <target>Biddu notandann að opna Keðjuatburði Bifrastar, yfirfara línu %1 og haka við Virk.</target>
-          <note from="Developer" annotates="general" priority="2">%1 = code|is-IS=Biddu notandann að opna Keðjuatburði Bifrastar, yfirfara línu %1 og haka við Virk.</note>
+          <source>Ask the user to open Bifrost Playbook Events (from Bifrost Playbooks, action Playbook Events), check line %1 and turn on Enabled.</source>
+          <target>Biddu notandann að opna Keðjuatburði Bifrastar (frá Bifröst keðjum, aðgerðin Keðjuatburðir), yfirfara línu %1 og haka við Virk.</target>
+          <note from="Developer" annotates="general" priority="2">%1 = code|is-IS=Biddu notandann að opna Keðjuatburði Bifrastar (frá Bifröst keðjum, aðgerðin Keðjuatburðir), yfirfara línu %1 og haka við Virk.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit Event Msg Handler ori - NamedType EnableNextLbl</note>
         </trans-unit>
         <trans-unit id="Codeunit 934347891 - NamedType 425402350" size-unit="char" translate="yes" xml:space="preserve">
@@ -6022,9 +6052,9 @@
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit Event Msg Handler ori - NamedType EnableRefusedErr</note>
         </trans-unit>
         <trans-unit id="Codeunit 934347891 - NamedType 2607823958" size-unit="char" translate="yes" xml:space="preserve">
-          <source>Send the call again without enabled. Then ask the user to open Bifrost Playbook Events, check line %1 and turn on Enabled.</source>
-          <target>Sendu kallið aftur án enabled. Biddu svo notandann að opna Keðjuatburði Bifrastar, yfirfara línu %1 og haka við Virk.</target>
-          <note from="Developer" annotates="general" priority="2">%1 = code|is-IS=Sendu kallið aftur án enabled. Biddu svo notandann að opna Keðjuatburði Bifrastar, yfirfara línu %1 og haka við Virk.</note>
+          <source>Send the call again without enabled. Then ask the user to open Bifrost Playbook Events (from Bifrost Playbooks, action Playbook Events), check line %1 and turn on Enabled.</source>
+          <target>Sendu kallið aftur án enabled. Biddu svo notandann að opna Keðjuatburði Bifrastar (frá Bifröst keðjum, aðgerðin Keðjuatburðir), yfirfara línu %1 og haka við Virk.</target>
+          <note from="Developer" annotates="general" priority="2">%1 = code|is-IS=Sendu kallið aftur án enabled. Biddu svo notandann að opna Keðjuatburði Bifrastar (frá Bifröst keðjum, aðgerðin Keðjuatburðir), yfirfara línu %1 og haka við Virk.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit Event Msg Handler ori - NamedType EnableRefusedNextLbl</note>
         </trans-unit>
         <trans-unit id="Codeunit 934347891 - NamedType 2674626832" size-unit="char" translate="yes" xml:space="preserve">
@@ -6580,9 +6610,9 @@
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit Help ori - Method BuildToolsNavigationGuide - NamedType HeadingTxt</note>
         </trans-unit>
         <trans-unit id="Codeunit 293043543 - Method 1754934487 - NamedType 60656952" size-unit="char" translate="yes" xml:space="preserve">
-          <source>On **Bifröst**, open **Setup &gt; Bifrost Orchestrator Setup**, after **Bifrost Setup**, and **Setup &gt; Bifrost Playbooks**. **Playbook Execution Log** sits next to **Request Log**, and on the **Messages** button of the menu bar. **Table Data** and **Copy Tables Mapping** are in **Tools**, with Company Memory, User Memory, Translations and Integrations; the menu bar shows them on the **Tools** button. **Table Data Worksheet** is hidden on Bifröst because **Table Data** replaces it. **Bifrost Setup &gt; Apps** also opens **Bifrost Orchestrator Setup**.</source>
-          <target>Á síðunni **Bifröst** skaltu opna **Uppsetning &gt; Uppsetning Bifröst stjórnanda**, á eftir **Uppsetning Bifröst**, og **Uppsetning &gt; Bifröst keðjur**. **Keyrsluskrá keðju** er við hlið beiðnaskrárinnar (**Request Log**) og á hnappnum fyrir skilaboð í valmyndastikunni. **Töflugögn** og **Töfluafritun - vörpun** eru í **Verkfæri**, með minni fyrirtækis, minni notanda, þýðingum og samþættingum; valmyndastikan sýnir þau á hnappnum **Verkfæri**. **Vinnublað töflugagna** er falið á síðunni Bifröst því **Töflugögn** koma í þess stað. **Uppsetning Bifröst &gt; Forrit** opnar einnig **Uppsetning Bifröst stjórnanda**.</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=Á síðunni **Bifröst** skaltu opna **Uppsetning &gt; Uppsetning Bifröst stjórnanda**, á eftir **Uppsetning Bifröst**, og **Uppsetning &gt; Bifröst keðjur**. **Keyrsluskrá keðju** er við hlið beiðnaskrárinnar (**Request Log**) og á hnappnum fyrir skilaboð í valmyndastikunni. **Töflugögn** og **Töfluafritun - vörpun** eru í **Verkfæri**, með minni fyrirtækis, minni notanda, þýðingum og samþættingum; valmyndastikan sýnir þau á hnappnum **Verkfæri**. **Vinnublað töflugagna** er falið á síðunni Bifröst því **Töflugögn** koma í þess stað. **Uppsetning Bifröst &gt; Forrit** opnar einnig **Uppsetning Bifröst stjórnanda**.</note>
+          <source>On **Bifröst**, open **Setup &gt; Bifrost Orchestrator Setup**, after **Bifrost Setup**. **Bifrost Playbooks** stands directly after **Dashboards**. **Playbook Execution Log** sits next to **Request Log**, and on the **Messages** button of the menu bar. **Table Data** and **Copy Tables Mapping** are in **Tools**, with Company Memory, User Memory, Translations and Integrations; the menu bar shows them on the **Tools** button. **Table Data Worksheet** is hidden on Bifröst because **Table Data** replaces it. **Bifrost Setup &gt; Apps** also opens **Bifrost Orchestrator Setup**.</source>
+          <target>Á síðunni **Bifröst** skaltu opna **Uppsetning &gt; Uppsetning Bifröst stjórnanda**, á eftir **Uppsetning Bifröst**. **Bifröst keðjur** er beint á eftir **Mælaborð**. **Keyrsluskrá keðju** er við hlið beiðnaskrárinnar (**Request Log**) og á hnappnum fyrir skilaboð í valmyndastikunni. **Töflugögn** og **Töfluafritun - vörpun** eru í **Verkfæri**, með minni fyrirtækis, minni notanda, þýðingum og samþættingum; valmyndastikan sýnir þau á hnappnum **Verkfæri**. **Vinnublað töflugagna** er falið á síðunni Bifröst því **Töflugögn** koma í þess stað. **Uppsetning Bifröst &gt; Forrit** opnar einnig **Uppsetning Bifröst stjórnanda**.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Á síðunni **Bifröst** skaltu opna **Uppsetning &gt; Uppsetning Bifröst stjórnanda**, á eftir **Uppsetning Bifröst**. **Bifröst keðjur** er beint á eftir **Mælaborð**. **Keyrsluskrá keðju** er við hlið beiðnaskrárinnar (**Request Log**) og á hnappnum fyrir skilaboð í valmyndastikunni. **Töflugögn** og **Töfluafritun - vörpun** eru í **Verkfæri**, með minni fyrirtækis, minni notanda, þýðingum og samþættingum; valmyndastikan sýnir þau á hnappnum **Verkfæri**. **Vinnublað töflugagna** er falið á síðunni Bifröst því **Töflugögn** koma í þess stað. **Uppsetning Bifröst &gt; Forrit** opnar einnig **Uppsetning Bifröst stjórnanda**.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit Help ori - Method BuildToolsNavigationGuide - NamedType SetupToolsTxt</note>
         </trans-unit>
         <trans-unit id="Codeunit 293043543 - Method 1754934487 - NamedType 2977294634" size-unit="char" translate="yes" xml:space="preserve">
@@ -6970,9 +7000,9 @@
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit Playbook Confirmation ori - NamedType UnknownErr</note>
         </trans-unit>
         <trans-unit id="Codeunit 3226000223 - NamedType 1303806686" size-unit="char" translate="yes" xml:space="preserve">
-          <source>The sending profile %1 has no enabled playbook event line for Document Sent, so nothing was sent. Choose the profile unchanged, or turn on a line for it on the page Bifrost Playbook Events.</source>
-          <target>Forstillingin %1 er ekki með neina virka atburðalínu fyrir Skjal sent og því var ekkert sent. Veldu forstillinguna óbreytta eða kveiktu á línu fyrir hana á síðunni Keðjuatburðir Bifrastar.</target>
-          <note from="Developer" annotates="general" priority="2">%1 = profile code|is-IS=Forstillingin %1 er ekki með neina virka atburðalínu fyrir Skjal sent og því var ekkert sent. Veldu forstillinguna óbreytta eða kveiktu á línu fyrir hana á síðunni Keðjuatburðir Bifrastar.</note>
+          <source>The sending profile %1 has no enabled playbook event line for Document Sent, so nothing was sent. Choose the profile unchanged, or turn on a line for it on the page Bifrost Playbook Events (from Bifrost Playbooks, action Playbook Events).</source>
+          <target>Forstillingin %1 er ekki með neina virka atburðalínu fyrir Skjal sent og því var ekkert sent. Veldu forstillinguna óbreytta eða kveiktu á línu fyrir hana á síðunni Keðjuatburðir Bifrastar (frá Bifröst keðjum, aðgerðin Keðjuatburðir).</target>
+          <note from="Developer" annotates="general" priority="2">%1 = profile code|is-IS=Forstillingin %1 er ekki með neina virka atburðalínu fyrir Skjal sent og því var ekkert sent. Veldu forstillinguna óbreytta eða kveiktu á línu fyrir hana á síðunni Keðjuatburðir Bifrastar (frá Bifröst keðjum, aðgerðin Keðjuatburðir).</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit Playbook Doc Sending ori - NamedType NoLineErr</note>
         </trans-unit>
         <trans-unit id="Codeunit 3226000223 - NamedType 2998718584" size-unit="char" translate="yes" xml:space="preserve">
@@ -12849,6 +12879,18 @@
           <note from="Developer" annotates="general" priority="2">is-IS=Keyrsluskrá</note>
           <note from="Xliff Generator" annotates="general" priority="3">Page Playbook Card ori - Action Instances - Property Caption</note>
         </trans-unit>
+        <trans-unit id="Page 853968823 - Action 4203140534 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
+          <source>View and set up the events that start a playbook.</source>
+          <target>Skoða og setja upp atburðina sem ræsa keðju.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Skoða og setja upp atburðina sem ræsa keðju.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Page Playbook Card ori - Action PlaybookEvents - Property ToolTip</note>
+        </trans-unit>
+        <trans-unit id="Page 853968823 - Action 4203140534 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Playbook Events</source>
+          <target>Keðjuatburðir</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Keðjuatburðir</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Page Playbook Card ori - Action PlaybookEvents - Property Caption</note>
+        </trans-unit>
         <trans-unit id="Page 853968823 - Action 2927672074 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
           <source>Open the linked Orchestrator Entry to manage the schedule.</source>
           <target>Opna tengda vinnsluraðarstjórafærslu til að stjórna áætlun.</target>
@@ -14211,6 +14253,18 @@
           <note from="Developer" annotates="general" priority="2">is-IS=Keyrsluskrá</note>
           <note from="Xliff Generator" annotates="general" priority="3">Page Playbooks ori - Action Instances - Property Caption</note>
         </trans-unit>
+        <trans-unit id="Page 608463566 - Action 4203140534 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
+          <source>View and set up the events that start a playbook.</source>
+          <target>Skoða og setja upp atburðina sem ræsa keðju.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Skoða og setja upp atburðina sem ræsa keðju.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Page Playbooks ori - Action PlaybookEvents - Property ToolTip</note>
+        </trans-unit>
+        <trans-unit id="Page 608463566 - Action 4203140534 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Playbook Events</source>
+          <target>Keðjuatburðir</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Keðjuatburðir</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Page Playbooks ori - Action PlaybookEvents - Property Caption</note>
+        </trans-unit>
         <trans-unit id="Page 608463566 - Action 4244321887 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
           <source>Deletes steps, conditions and Transform mappings whose playbook no longer exists. Execution history is kept.</source>
           <target>Eyðir skrefum, skilyrðum og umbreytingarvörpunum sem tilheyra keðju sem er ekki lengur til. Keyrsluskrá er varðveitt.</target>
@@ -15446,6 +15500,18 @@
           <target>Vinnsluraðafærslur</target>
           <note from="Developer" annotates="general" priority="2">is-IS=Vinnsluraðafærslur</note>
           <note from="Xliff Generator" annotates="general" priority="3">Page Scheduler Setup ori - Action JobQueueEntries - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Page 778417224 - Action 4203140534 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
+          <source>View and set up the events that start a playbook.</source>
+          <target>Skoða og setja upp atburðina sem ræsa keðju.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Skoða og setja upp atburðina sem ræsa keðju.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Page Scheduler Setup ori - Action PlaybookEvents - Property ToolTip</note>
+        </trans-unit>
+        <trans-unit id="Page 778417224 - Action 4203140534 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Playbook Events</source>
+          <target>Keðjuatburðir</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Keðjuatburðir</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Page Scheduler Setup ori - Action PlaybookEvents - Property Caption</note>
         </trans-unit>
         <trans-unit id="Page 778417224 - Action 3732935745 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
           <source>View the execution log for playbook runs.</source>
@@ -18855,17 +18921,17 @@
           <note from="Developer" annotates="general" priority="2">is-IS=Uppsetning Bifröst stjórnanda</note>
           <note from="Xliff Generator" annotates="general" priority="3">PageExtension Overview Orchestrator ori - Action OrchestratorSetup - Property Caption</note>
         </trans-unit>
-        <trans-unit id="PageExtension 1348529347 - Action 1770106874 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve" al-object-target="Page 859178725">
-          <source>View and configure Bifrost message playbooks.</source>
-          <target>Skoða og stilla keðjur Bifröst skilaboða.</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=Skoða og stilla keðjur Bifröst skilaboða.</note>
-          <note from="Xliff Generator" annotates="general" priority="3">PageExtension Overview Orchestrator ori - Action Playbooks - Property ToolTip</note>
+        <trans-unit id="PageExtension 1348529347 - Action 4203140534 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve" al-object-target="Page 859178725">
+          <source>View and set up the events that start a playbook.</source>
+          <target>Skoða og setja upp atburðina sem ræsa keðju.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Skoða og setja upp atburðina sem ræsa keðju.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">PageExtension Overview Orchestrator ori - Action PlaybookEvents - Property ToolTip</note>
         </trans-unit>
-        <trans-unit id="PageExtension 1348529347 - Action 1770106874 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve" al-object-target="Page 859178725">
-          <source>Bifrost Playbooks</source>
-          <target>Bifröst keðjur</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=Bifröst keðjur</note>
-          <note from="Xliff Generator" annotates="general" priority="3">PageExtension Overview Orchestrator ori - Action Playbooks - Property Caption</note>
+        <trans-unit id="PageExtension 1348529347 - Action 4203140534 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve" al-object-target="Page 859178725">
+          <source>Playbook Events</source>
+          <target>Keðjuatburðir</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Keðjuatburðir</note>
+          <note from="Xliff Generator" annotates="general" priority="3">PageExtension Overview Orchestrator ori - Action PlaybookEvents - Property Caption</note>
         </trans-unit>
         <trans-unit id="PageExtension 1348529347 - Action 3587537701 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve" al-object-target="Page 859178725">
           <source>Open playbook and table data tools.</source>
@@ -18938,6 +19004,18 @@
           <target>Vinnublað töflugagna</target>
           <note from="Developer" annotates="general" priority="2">is-IS=Vinnublað töflugagna</note>
           <note from="Xliff Generator" annotates="general" priority="3">PageExtension Overview Orchestrator ori - Action TableDataWorksheet - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="PageExtension 1348529347 - Action 1770106874 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve" al-object-target="Page 859178725">
+          <source>View and configure Bifrost message playbooks.</source>
+          <target>Skoða og stilla keðjur Bifröst skilaboða.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Skoða og stilla keðjur Bifröst skilaboða.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">PageExtension Overview Orchestrator ori - Action Playbooks - Property ToolTip</note>
+        </trans-unit>
+        <trans-unit id="PageExtension 1348529347 - Action 1770106874 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve" al-object-target="Page 859178725">
+          <source>Bifrost Playbooks</source>
+          <target>Bifröst keðjur</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Bifröst keðjur</note>
+          <note from="Xliff Generator" annotates="general" priority="3">PageExtension Overview Orchestrator ori - Action Playbooks - Property Caption</note>
         </trans-unit>
         <trans-unit id="PageExtension 1348529347 - Action 2340489469 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve" al-object-target="Page 859178725">
           <source>View the execution log for playbook runs.</source>
@@ -19250,6 +19328,12 @@
           <target>Stefna</target>
           <note from="Developer" annotates="general" priority="2">is-IS=Stefna</note>
           <note from="Xliff Generator" annotates="general" priority="3">Enum Copy Issue Code ori - EnumValue Policy - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Enum 3282259055 - EnumValue 1839751361 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>RecordLocked</source>
+          <target>Færsla læst</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Færsla læst</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Enum Copy Issue Code ori - EnumValue RecordLocked - Property Caption</note>
         </trans-unit>
         <trans-unit id="Enum 3282259055 - EnumValue 3353843214 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
           <source>RelatedRecord</source>
