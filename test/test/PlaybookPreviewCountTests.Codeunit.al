@@ -20,8 +20,8 @@ codeunit 96489 "Playbook Preview Count Tests"
         Lib: Codeunit "Playbook Test Library ori";
         Fixture: Codeunit "Preview Count Fixture Msg ori";
         PlaybookCodeTok: Label 'XPRV-189', Locked = true;
-        PagedErrorEnTok: Label 'Step 10 cannot read %1 in pages: the answer has no whole number in noOfRecords, so the playbook cannot know that it has read everything.', Locked = true;
-        PagedErrorIsTok: Label 'Skref 10 getur ekki lesið %1 í síðum: svarið er ekki með heila tölu í noOfRecords, svo keðjan getur ekki vitað hvort hún hefur lesið allt.', Locked = true;
+        PagedErrorEnTok: Label 'Step 10 cannot read %1 in pages: the answer has no whole number in noOfRecords, or in total beside skip and take, so the playbook cannot know that it has read everything.', Locked = true;
+        PagedErrorIsTok: Label 'Skref 10 getur ekki lesið %1 í síðum: svarið er hvorki með heila tölu í noOfRecords né í total ásamt skip og take, svo keðjan getur ekki vitað hvort hún hefur lesið allt.', Locked = true;
         PreviewTemplateTok: Label '{"expectedCount":"@preview"}', Locked = true;
         FixedTemplateTok: Label '{"expectedCount":3}', Locked = true;
 

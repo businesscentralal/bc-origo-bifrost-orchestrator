@@ -63,8 +63,23 @@ codeunit 96445 "Ask Fixture Msg ori" implements "Msg Interface ori", "Msg Contra
             Parsed.Get('noOfRecords', Token);
             Response.Add('noOfRecords', Token);
         end;
+        if Request.Get('pageExtra', Token) then
+            AddProperties(Response, Token.AsValue().AsText());
         Response.WriteTo(ResponseText);
         exit(ResponseText);
+    end;
+
+    local procedure AddProperties(var Response: JsonObject; PropertiesText: Text)
+    var
+        Properties: JsonObject;
+        PropertyName: Text;
+        Token: JsonToken;
+    begin
+        Properties.ReadFrom(PropertiesText);
+        foreach PropertyName in Properties.Keys() do begin
+            Properties.Get(PropertyName, Token);
+            Response.Add(PropertyName, Token);
+        end;
     end;
 
     local procedure TakeOf(Request: JsonObject): Integer
@@ -101,6 +116,7 @@ codeunit 96445 "Ask Fixture Msg ori" implements "Msg Interface ori", "Msg Contra
         Parameters.Add(ContractMgt.Parameter('skip', 'integer', false, 'Fixture page offset.'));
         Parameters.Add(ContractMgt.Parameter('take', 'integer', false, 'Fixture page size.'));
         Parameters.Add(ContractMgt.Parameter('pageTotals', 'string', false, 'JSON value of noOfRecords per page, separated by |; - leaves it out. Without it noOfRecords is 2.'));
+        Parameters.Add(ContractMgt.Parameter('pageExtra', 'string', false, 'JSON object whose properties are added to every page answer; read only with pageTotals.'));
         exit(true);
     end;
 
