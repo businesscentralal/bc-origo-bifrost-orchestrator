@@ -11,6 +11,11 @@
 - Fixed: a run failed with "An invalid argument was passed to a 'List' data type method." when a start condition skipped a confirmation step.
 - New: codeunits 10035126 `Playbook Question ori` and 10035127 `Playbook Question Verify ori`, pages 10035106 `Playbook Answer ori` and 10035109 `Playbook Answer Choices ori`, field 36 on `JQ Parameter ori`. Sample playbook `PLATE-QUESTION`. Tests `Q559_*` in 96407.
 
+## Unreleased — #579 (coded refusals for ReportLayout, Report.Run and Report.SaveAs)
+- `Orchestrator.ReportLayout.Set`, `Get` and `List` answer a wrong request with `MissingParameter`, `InvalidParameter`, `InvalidParameterFormat`, `RecordNotFound` or `PreconditionFailed` instead of `BusinessCentralError`, with `parameter`, `expected` and `nextStep`.
+- The request page `parameters` refusals of `Orchestrator.Report.Run` and `SaveAs` do the same, with `parameter` `parameters`, `parameters.<name>` or `requestPageXml`.
+- Error texts, the order of the checks and what counts as sent are unchanged. Errors Business Central raises stay `BusinessCentralError`. The help error lists name the codes. No new objects. Tests `*579*` in 96409, 96417, 96431, 96458 and 96494.
+
 ## Unreleased — #581 (next step on three refusals of Orchestrator.EventSetup.Set)
 - An unknown playbook, an unknown property and a code over 20 characters now answer with a `nextStep`, in English and Icelandic. The long code also answers with `expected`; `Orchestrator.EventSetup.Get` and `Orchestrator.Event.Preview` do the same for a long code.
 - Codes, parameter names and error texts are unchanged. No new objects. Test `Scenario_581_*` in 96414.
@@ -51,6 +56,9 @@
 - **After the update:** setups and playbooks where one user drafts and another sends, including a person who confirms a playbook run that another user's draft belongs to, need the new set for the user who sends.
 - New object: permission set 10035109 `BIFROST EmailSnd ori`. No other set includes it.
 - Solves the known issue of 07.09.2026 that the ownership of the draft was not checked.
+## Unreleased — #557 (Regex Extract All)
+- New Transform operation **Regex Extract All** (enum value 32 of `Transform Operation ori`): every match of a pattern, or the joined groups in Argument 2, as a list of objects with the property `value`. Argument 3 `KeepDuplicates` keeps repeated values. At most 10,000 values. An empty match gives no value, and a named group can also be given by its number.
+- No new objects. Existing operations are unchanged. Tests `Scenario_557_*` in 96468 and 96469.
 
 ## Unreleased — #553 (Orchestrator.Email.Send says when the email was not sent)
 - `Orchestrator.Email.Send` answers with an error when Business Central could not send the email: code `BusinessCentralError`, the reason from the Email Outbox, and the next step. It answered `Success` before. The draft stays in the Email Outbox and the same `outboxSystemId` can be sent again.
