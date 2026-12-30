@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased — #581 (next step on three refusals of Orchestrator.EventSetup.Set)
+- An unknown playbook, an unknown property and a code over 20 characters now answer with a `nextStep`, in English and Icelandic. The long code also answers with `expected`; `Orchestrator.EventSetup.Get` and `Orchestrator.Event.Preview` do the same for a long code.
+- Codes, parameter names and error texts are unchanged. No new objects. Test `Scenario_581_*` in 96414.
+
 ## Unreleased — #578 (onError and batchSize of one run are not saved on the copy mapping)
 - `Orchestrator.CopyMapping.Run` no longer saves the `onError` and `batchSize` parameters on the copy mapping. They apply to that call only, as the help says, also for a resumed run.
 - **After the update:** check On Error and Batch Size on mappings that were run with these parameters. An earlier run may have changed them, and the previous values are not stored.
