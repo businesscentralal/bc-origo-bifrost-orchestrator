@@ -249,7 +249,7 @@ codeunit 96444 "Playbook Ref 118 Tests ori"
         RunCards(DailyTok, '', "Playbook Inst. Status ori"::Completed);
         AssertLine(BatchId, 1, 'Unknown', 1);
         Assert.AreEqual(1, AnswerOf(140).GetInteger('total'), 'The Unknown line is in the report');
-        Assert.AreEqual(0, CountSteps(90) + CountSteps(130), 'Nothing is released');
+        Assert.AreEqual(0, CountReleaseLogs(20, "Playbook Inst. Status ori"::Completed), 'Nothing is released');
         CleanupCards();
     end;
 
