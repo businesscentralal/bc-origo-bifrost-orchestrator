@@ -19,7 +19,7 @@ enum 10035623 "Playbook Step Kind ori"
     {
         Caption = 'Stop with error', Comment = 'is-IS=Stöðva með villu';
     }
-    /// <summary>Saves the run until its starter answers.</summary>
+    /// <summary>Saves the run until its starter, or another user with the right to answer, confirms or rejects.</summary>
     value(3; WaitForConfirmation)
     {
         Caption = 'Wait for Confirmation', Comment = 'is-IS=Bíða eftir staðfestingu';
