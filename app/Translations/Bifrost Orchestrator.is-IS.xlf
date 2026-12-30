@@ -1959,6 +1959,12 @@
           <note from="Developer" annotates="general" priority="2">is-IS=Auðkenni sviðsetningar</note>
           <note from="Xliff Generator" annotates="general" priority="3">Table Playbook Confirm File ori - Field Staging ID - Property Caption</note>
         </trans-unit>
+        <trans-unit id="Table 4085585029 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Confirm Run Right</source>
+          <target>Heimild til að staðfesta keyrslu</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Heimild til að staðfesta keyrslu</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table Playbook Confirm Right ori - Property Caption</note>
+        </trans-unit>
         <trans-unit id="Table 1962387335 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
           <source>Playbook Event Document</source>
           <target>Skjal atburðar</target>
@@ -6927,11 +6933,23 @@
           <note from="Developer" annotates="general" priority="2">%1 = later step, %2 = confirmation step, is-IS=Skref %1 notar stagingId sem staðfestingarskref %2 nefnir ekki. Sú skrá gæti runnið út meðan beðið er.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit Playbook Confirm Verify ori - NamedType UnnamedErr</note>
         </trans-unit>
+        <trans-unit id="Codeunit 4254328002 - NamedType 1338741772" size-unit="char" translate="yes" xml:space="preserve">
+          <source>The run has already been answered. Refresh the page to see its status.</source>
+          <target>Keyrslunni hefur þegar verið svarað. Endurnýjaðu síðuna til að sjá stöðu hennar.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Keyrslunni hefur þegar verið svarað. Endurnýjaðu síðuna til að sjá stöðu hennar.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Playbook Confirmation ori - NamedType AnsweredErr</note>
+        </trans-unit>
         <trans-unit id="Codeunit 4254328002 - NamedType 4087415185" size-unit="char" translate="yes" xml:space="preserve">
           <source>The playbook changed while waiting. Confirm is refused; reject the run or let it expire.</source>
           <target>Keðjan breyttist meðan beðið var. Staðfestingu er hafnað; hafnaðu keyrslunni eða láttu hana renna út.</target>
           <note from="Developer" annotates="general" priority="2">is-IS=Keðjan breyttist meðan beðið var. Staðfestingu er hafnað; hafnaðu keyrslunni eða láttu hana renna út.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit Playbook Confirmation ori - NamedType ChangedErr</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 4254328002 - NamedType 3768432221" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Confirmed by %1 at %2. The run was started by %3.</source>
+          <target>Staðfest af %1 %2. Keyrslan var ræst af %3.</target>
+          <note from="Developer" annotates="general" priority="2">%1 = confirming user, %2 = time, %3 = starting user, is-IS=Staðfest af %1 %2. Keyrslan var ræst af %3.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Playbook Confirmation ori - NamedType ConfirmedNoteTxt</note>
         </trans-unit>
         <trans-unit id="Codeunit 4254328002 - NamedType 421995310" size-unit="char" translate="yes" xml:space="preserve">
           <source>Call Orchestrator.Playbook.Resume directly, not through a playbook step, queue or background job.</source>
@@ -6968,6 +6986,18 @@
           <target>Þú getur ekki stofnað bakgrunnsverk. Keyrslan bíður enn; kallaðu aftur með background false.</target>
           <note from="Developer" annotates="general" priority="2">is-IS=Þú getur ekki stofnað bakgrunnsverk. Keyrslan bíður enn; kallaðu aftur með background false.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit Playbook Confirmation ori - NamedType NoJobErr</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 4254328002 - NamedType 1399848936" size-unit="char" translate="yes" xml:space="preserve">
+          <source>You may not answer a run that another user started. The permission set Bifrost Confirm Prepared Runs is needed to confirm it.</source>
+          <target>Þú mátt ekki svara keyrslu sem annar notandi ræsti. Heimildasafnið Bifröst staðfesta tilbúnar keyrslur þarf til að staðfesta hana.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Þú mátt ekki svara keyrslu sem annar notandi ræsti. Heimildasafnið Bifröst staðfesta tilbúnar keyrslur þarf til að staðfesta hana.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Playbook Confirmation ori - NamedType NoRightErr</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 4254328002 - NamedType 584874079" size-unit="char" translate="yes" xml:space="preserve">
+          <source>%1 started this run. If you confirm, the rest of the run uses your permissions, not the permissions of the user who started it. Do you want to confirm?</source>
+          <target>%1 ræsti þessa keyrslu. Ef þú staðfestir notar afgangur keyrslunnar þínar heimildir en ekki heimildir þess sem ræsti hana. Viltu staðfesta?</target>
+          <note from="Developer" annotates="general" priority="2">%1 = name of the user who started the run, is-IS=%1 ræsti þessa keyrslu. Ef þú staðfestir notar afgangur keyrslunnar þínar heimildir en ekki heimildir þess sem ræsti hana. Viltu staðfesta?</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Playbook Confirmation ori - NamedType OtherStarterQst</note>
         </trans-unit>
         <trans-unit id="Codeunit 4254328002 - NamedType 2188873306" size-unit="char" translate="yes" xml:space="preserve">
           <source>The run was rejected. %1</source>
@@ -13113,6 +13143,30 @@
           <note from="Developer" annotates="general" priority="2">is-IS=Atburður</note>
           <note from="Xliff Generator" annotates="general" priority="3">Page Playbook Event Choices ori - Control Description - Property Caption</note>
         </trans-unit>
+        <trans-unit id="Page 3520479651 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Playbook Runs</source>
+          <target>Keðjukeyrslur</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Keðjukeyrslur</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Page Playbook Cues ori - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Page 3520479651 - Control 1100388846 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Playbooks</source>
+          <target>Keðjur</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Keðjur</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Page Playbook Cues ori - Control Runs - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Page 3520479651 - Control 2774776261 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Shows the number of prepared playbook runs that wait for confirmation and that you may confirm.</source>
+          <target>Sýnir fjölda tilbúinna keðjukeyrslna sem bíða staðfestingar og sem þú mátt staðfesta.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Sýnir fjölda tilbúinna keðjukeyrslna sem bíða staðfestingar og sem þú mátt staðfesta.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Page Playbook Cues ori - Control RunsToConfirm - Property ToolTip</note>
+        </trans-unit>
+        <trans-unit id="Page 3520479651 - Control 2774776261 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Runs to Confirm</source>
+          <target>Keyrslur til staðfestingar</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Keyrslur til staðfestingar</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Page Playbook Cues ori - Control RunsToConfirm - Property Caption</note>
+        </trans-unit>
         <trans-unit id="Page 1962387335 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
           <source>Document Sent Setup</source>
           <target>Uppsetning fyrir send skjöl</target>
@@ -13965,6 +14019,24 @@
           <note from="Developer" annotates="general" priority="2">is-IS=Tilgreinir notandann sem svaraði staðfestingunni.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Page Playbook Instance Card ori - Control Answered By - Property ToolTip</note>
         </trans-unit>
+        <trans-unit id="Page 2641859328 - Control 4231725218 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Answered By</source>
+          <target>Svarað af</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Svarað af</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Page Playbook Instance Card ori - Control Answered By - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Page 2641859328 - Control 3604787870 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Specifies the user who started the run.</source>
+          <target>Tilgreinir notandann sem ræsti keyrsluna.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Tilgreinir notandann sem ræsti keyrsluna.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Page Playbook Instance Card ori - Control Started By - Property ToolTip</note>
+        </trans-unit>
+        <trans-unit id="Page 2641859328 - Control 3604787870 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Started By</source>
+          <target>Ræst af</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Ræst af</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Page Playbook Instance Card ori - Control Started By - Property Caption</note>
+        </trans-unit>
         <trans-unit id="Page 2641859328 - Control 2523898127 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
           <source>Confirmation</source>
           <target>Staðfesting</target>
@@ -14008,9 +14080,9 @@
           <note from="Xliff Generator" annotates="general" priority="3">Page Playbook Instance Card ori - Control ConfirmationTitle - Property Caption</note>
         </trans-unit>
         <trans-unit id="Page 2641859328 - Control 1889895462 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
-          <source>Shows the masked workspace only to the user who started the run.</source>
-          <target>Sýnir hulið vinnusvæði aðeins þeim notanda sem ræsti keyrsluna.</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=Sýnir hulið vinnusvæði aðeins þeim notanda sem ræsti keyrsluna.</note>
+          <source>Shows the masked workspace to the user who started the run and to users who may confirm it.</source>
+          <target>Sýnir hulið vinnusvæði þeim sem ræsti keyrsluna og notendum sem mega staðfesta hana.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Sýnir hulið vinnusvæði þeim sem ræsti keyrsluna og notendum sem mega staðfesta hana.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Page Playbook Instance Card ori - Control ConfirmationWorkspace - Property ToolTip</note>
         </trans-unit>
         <trans-unit id="Page 2641859328 - Control 1889895462 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
@@ -14110,9 +14182,9 @@
           <note from="Xliff Generator" annotates="general" priority="3">Page Playbook Instance Card ori - Control StepLogDetail - Property Caption</note>
         </trans-unit>
         <trans-unit id="Page 2641859328 - Action 2501279253 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
-          <source>Confirm the prepared run. Only its starter may confirm.</source>
-          <target>Staðfesta tilbúna keyrslu. Aðeins upphafsnotandi má staðfesta.</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=Staðfesta tilbúna keyrslu. Aðeins upphafsnotandi má staðfesta.</note>
+          <source>Confirm the prepared run. Its starter may confirm it, and so may a user with Bifrost Confirm Prepared Runs. The rest of the run uses the permissions of the user who confirms.</source>
+          <target>Staðfesta tilbúna keyrslu. Upphafsnotandi má staðfesta hana og einnig notandi með Bifröst staðfesta tilbúnar keyrslur. Afgangur keyrslunnar notar heimildir þess sem staðfestir.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Staðfesta tilbúna keyrslu. Upphafsnotandi má staðfesta hana og einnig notandi með Bifröst staðfesta tilbúnar keyrslur. Afgangur keyrslunnar notar heimildir þess sem staðfestir.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Page Playbook Instance Card ori - Action ConfirmRun - Property ToolTip</note>
         </trans-unit>
         <trans-unit id="Page 2641859328 - Action 2501279253 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
@@ -14122,9 +14194,9 @@
           <note from="Xliff Generator" annotates="general" priority="3">Page Playbook Instance Card ori - Action ConfirmRun - Property Caption</note>
         </trans-unit>
         <trans-unit id="Page 2641859328 - Action 153541682 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
-          <source>Reject the prepared run. Its starter may reject it, and a user with Bifrost Reject Prepared Runs may reject it for the starter.</source>
-          <target>Hafna tilbúinni keyrslu. Upphafsnotandi má hafna henni, og notandi með Bifröst hafna tilbúnum keyrslum má hafna henni fyrir upphafsnotandann.</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=Hafna tilbúinni keyrslu. Upphafsnotandi má hafna henni, og notandi með Bifröst hafna tilbúnum keyrslum má hafna henni fyrir upphafsnotandann.</note>
+          <source>Reject the prepared run. Its starter may reject it, and so may a user with Bifrost Reject Prepared Runs or Bifrost Confirm Prepared Runs.</source>
+          <target>Hafna tilbúinni keyrslu. Upphafsnotandi má hafna henni og einnig notandi með Bifröst hafna tilbúnum keyrslum eða Bifröst staðfesta tilbúnar keyrslur.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Hafna tilbúinni keyrslu. Upphafsnotandi má hafna henni og einnig notandi með Bifröst hafna tilbúnum keyrslum eða Bifröst staðfesta tilbúnar keyrslur.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Page Playbook Instance Card ori - Action RejectRun - Property ToolTip</note>
         </trans-unit>
         <trans-unit id="Page 2641859328 - Action 153541682 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
@@ -14266,9 +14338,9 @@
           <note from="Xliff Generator" annotates="general" priority="3">Page Playbook Instances ori - Control ConfirmationTitle - Property Caption</note>
         </trans-unit>
         <trans-unit id="Page 726155029 - Control 1889895462 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
-          <source>Shows the masked workspace only to the user who started the run.</source>
-          <target>Sýnir hulið vinnusvæði aðeins þeim notanda sem ræsti keyrsluna.</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=Sýnir hulið vinnusvæði aðeins þeim notanda sem ræsti keyrsluna.</note>
+          <source>Shows the masked workspace to the user who started the run and to users who may confirm it.</source>
+          <target>Sýnir hulið vinnusvæði þeim sem ræsti keyrsluna og notendum sem mega staðfesta hana.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Sýnir hulið vinnusvæði þeim sem ræsti keyrsluna og notendum sem mega staðfesta hana.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Page Playbook Instances ori - Control ConfirmationWorkspace - Property ToolTip</note>
         </trans-unit>
         <trans-unit id="Page 726155029 - Control 1889895462 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
@@ -14302,9 +14374,9 @@
           <note from="Xliff Generator" annotates="general" priority="3">Page Playbook Instances ori - Action CloseAbandoned - Property Caption</note>
         </trans-unit>
         <trans-unit id="Page 726155029 - Action 2501279253 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
-          <source>Confirm the prepared run. Only its starter may confirm.</source>
-          <target>Staðfesta tilbúna keyrslu. Aðeins upphafsnotandi má staðfesta.</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=Staðfesta tilbúna keyrslu. Aðeins upphafsnotandi má staðfesta.</note>
+          <source>Confirm the prepared run. Its starter may confirm it, and so may a user with Bifrost Confirm Prepared Runs. The rest of the run uses the permissions of the user who confirms.</source>
+          <target>Staðfesta tilbúna keyrslu. Upphafsnotandi má staðfesta hana og einnig notandi með Bifröst staðfesta tilbúnar keyrslur. Afgangur keyrslunnar notar heimildir þess sem staðfestir.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Staðfesta tilbúna keyrslu. Upphafsnotandi má staðfesta hana og einnig notandi með Bifröst staðfesta tilbúnar keyrslur. Afgangur keyrslunnar notar heimildir þess sem staðfestir.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Page Playbook Instances ori - Action ConfirmRun - Property ToolTip</note>
         </trans-unit>
         <trans-unit id="Page 726155029 - Action 2501279253 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
@@ -14314,9 +14386,9 @@
           <note from="Xliff Generator" annotates="general" priority="3">Page Playbook Instances ori - Action ConfirmRun - Property Caption</note>
         </trans-unit>
         <trans-unit id="Page 726155029 - Action 153541682 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
-          <source>Reject the prepared run. Its starter may reject it, and a user with Bifrost Reject Prepared Runs may reject it for the starter.</source>
-          <target>Hafna tilbúinni keyrslu. Upphafsnotandi má hafna henni, og notandi með Bifröst hafna tilbúnum keyrslum má hafna henni fyrir upphafsnotandann.</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=Hafna tilbúinni keyrslu. Upphafsnotandi má hafna henni, og notandi með Bifröst hafna tilbúnum keyrslum má hafna henni fyrir upphafsnotandann.</note>
+          <source>Reject the prepared run. Its starter may reject it, and so may a user with Bifrost Reject Prepared Runs or Bifrost Confirm Prepared Runs.</source>
+          <target>Hafna tilbúinni keyrslu. Upphafsnotandi má hafna henni og einnig notandi með Bifröst hafna tilbúnum keyrslum eða Bifröst staðfesta tilbúnar keyrslur.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Hafna tilbúinni keyrslu. Upphafsnotandi má hafna henni og einnig notandi með Bifröst hafna tilbúnum keyrslum eða Bifröst staðfesta tilbúnar keyrslur.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Page Playbook Instances ori - Action RejectRun - Property ToolTip</note>
         </trans-unit>
         <trans-unit id="Page 726155029 - Action 153541682 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
@@ -21122,6 +21194,12 @@
           <target>Bifröst keðjustjórnandi</target>
           <note from="Developer" annotates="general" priority="2">is-IS=Bifröst keðjustjórnandi</note>
           <note from="Xliff Generator" annotates="general" priority="3">PermissionSet BIFROST PlaybAdm ori - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="PermissionSet 3640309226 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Bifrost Confirm Prepared Runs</source>
+          <target>Bifröst staðfesta tilbúnar keyrslur</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Bifröst staðfesta tilbúnar keyrslur</note>
+          <note from="Xliff Generator" annotates="general" priority="3">PermissionSet BIFROST PlaybCnf ori - Property Caption</note>
         </trans-unit>
         <trans-unit id="PermissionSet 1647218819 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
           <source>Bifrost Read All Run Content</source>
