@@ -179,6 +179,9 @@ Supporting paths:
   addressed by dot-notation paths. `Playbook JSON Helper ori` resolves `@path` references inside a
   request template, evaluates conditions and extracts arrays. `_run`, `_steps` and `_tail` hold the
   run report; `_sys` and `_who` are seeded before step 1.
+  A step that runs another playbook gets the document of its own run back after the call, whatever the
+  outcome (#589); a called run that ends Failed fails the calling run, unless the step is excluded from
+  the run status.
 - **Conditions** — `Playbook Condition ori` lines are evaluated in disjunctive normal form: all lines
   in a group must hold, and any group holding is enough. `Playbook Cond. Type ori` says whether a
   condition gates the start of a step, decides its success, or only escalates the run to failed.
