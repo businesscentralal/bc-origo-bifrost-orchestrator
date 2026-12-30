@@ -25,6 +25,9 @@
 - Later steps read `@<step>.first.item` and `@<step>.first.response`. In a paged block no page is read after the hit.
 - `Orchestrator.Playbook.Verify` has new findings `StopAtFirstSuccessNotApplicable`, `StopAtFirstSuccessFailureInBlock`, `StopAtFirstSuccessTwiceInBlock`, `StopOnItemErrorIgnored` and `FirstReferenceNotAvailable`.
 - No new app objects. Tests are in `Playbook Gate Tests` (96437).
+## Unreleased — #575 (a repeating step that uses @_current on its own)
+- `Orchestrator.Playbook.Verify` and `Orchestrator.Playbook.Run` no longer fail with "An invalid argument was passed to a 'List' data type method." when a repeating step uses `@_current` on its own. The step verifies and each iteration sends the current element.
+- Verify no longer fails on a text that starts with digits and a dot before `@_iter` (for example `12.@_iter.x`). No new objects. Tests in 96421 and 96439.
 
 ## Unreleased — #546 (expiry time of a confirmation)
 - The text for an expired confirmation now shows the time as `YYYY-MM-DD HH:mm UTC`, for example `2026-04-03 08:32 UTC`, in English and Icelandic: in the answer of `Orchestrator.Playbook.Resume`, in the error stored on the run and in `error` of `Orchestrator.Playbook.GetRun`. It was written in the regional format of the service session, without a time zone. The field `expiresAt` is unchanged. No new objects.
