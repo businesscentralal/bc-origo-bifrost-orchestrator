@@ -4506,7 +4506,7 @@ codeunit 96407 "Playbook Language Tests ori"
         InsertCueRun(Instance.Status::Failed, WindowStart);
         Commit();
         // [THEN] Without access to the runs nothing is counted and the Bifröst page opens.
-        SetCueRole(Lower, 'Orch NoTools ori');
+        SetCueRole(Lower, '');
         Assert.IsFalse(Instance.ReadPermission(), 'The role has no access to playbook runs.');
         RunCues.CountRuns(WindowStart, Recent, Failed, Running, Waiting);
         Assert.AreEqual(0, Recent + Failed + Running + Waiting, 'Nothing is read without access.');
@@ -4616,7 +4616,10 @@ codeunit 96407 "Playbook Language Tests ori"
     begin
         Lower.SetExactPermissionSet('BIFROST Full ori');
         Lower.AddPermissionSet('BIFROST API ori');
-        Lower.AddPermissionSet(RoleId);
+        // The overview page reads notification preferences; this set grants that read and no access to playbook runs.
+        Lower.AddPermissionSet('Orch NoTools ori');
+        if RoleId <> '' then
+            Lower.AddPermissionSet(RoleId);
     end;
 
     local procedure OpenOverview574()
