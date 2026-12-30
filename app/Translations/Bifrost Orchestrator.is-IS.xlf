@@ -9819,11 +9819,41 @@
           <note from="Developer" annotates="general" priority="2">is-IS=Fleiri en eitt útlit heitir %1 í skýrslu %2. Sendu "appId".</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit Report Layout Handler ori - NamedType AmbiguousLayoutErr</note>
         </trans-unit>
+        <trans-unit id="Codeunit 3031661732 - NamedType 3127681293" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Send appId from Orchestrator.ReportLayout.List.</source>
+          <target>Sendu appId úr Orchestrator.ReportLayout.List.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Sendu appId úr Orchestrator.ReportLayout.List.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Report Layout Handler ori - NamedType AmbiguousNextStepLbl</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 3031661732 - NamedType 91236260" size-unit="char" translate="yes" xml:space="preserve">
+          <source>The app ID of the layout as a GUID.</source>
+          <target>GUID forrits útlitsins.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=GUID forrits útlitsins.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Report Layout Handler ori - NamedType AppIdExpectedLbl</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 3031661732 - NamedType 1052830453" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Send the appId from Orchestrator.ReportLayout.List, or leave appId out.</source>
+          <target>Sendu appId úr Orchestrator.ReportLayout.List, eða slepptu appId.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Sendu appId úr Orchestrator.ReportLayout.List, eða slepptu appId.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Report Layout Handler ori - NamedType AppIdNextStepLbl</note>
+        </trans-unit>
         <trans-unit id="Codeunit 3031661732 - NamedType 2883624667" size-unit="char" translate="yes" xml:space="preserve">
           <source>Send "appId" only with "setAsDefault" and no layout file.</source>
           <target>Sendu "appId" aðeins með "setAsDefault" og engri útlitsskrá.</target>
           <note from="Developer" annotates="general" priority="2">is-IS=Sendu "appId" aðeins með "setAsDefault" og engri útlitsskrá.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit Report Layout Handler ori - NamedType AppIdWithLayoutErr</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 3031661732 - NamedType 3030677188" size-unit="char" translate="yes" xml:space="preserve">
+          <source>true or false.</source>
+          <target>true eða false.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=true eða false.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Report Layout Handler ori - NamedType BooleanExpectedLbl</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 3031661732 - NamedType 707992661" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Send %1 as true or false, or leave it out.</source>
+          <target>Sendu %1 sem true eða false, eða slepptu því.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Sendu %1 sem true eða false, eða slepptu því.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Report Layout Handler ori - NamedType BooleanNextStepLbl</note>
         </trans-unit>
         <trans-unit id="Codeunit 3031661732 - NamedType 3730852756" size-unit="char" translate="yes" xml:space="preserve">
           <source>Send either "layoutBase64" or "stagingId", not both.</source>
@@ -9831,11 +9861,35 @@
           <note from="Developer" annotates="general" priority="2">is-IS=Sendu annaðhvort "layoutBase64" eða "stagingId", ekki bæði.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit Report Layout Handler ori - NamedType BothLayoutSourcesErr</note>
         </trans-unit>
+        <trans-unit id="Codeunit 3031661732 - NamedType 2339315672" size-unit="char" translate="yes" xml:space="preserve">
+          <source>clearDefault without a layout file.</source>
+          <target>clearDefault án útlitsskrár.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=clearDefault án útlitsskrár.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Report Layout Handler ori - NamedType ClearAloneExpectedLbl</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 3031661732 - NamedType 3183331481" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Clear the default in its own call, without layoutBase64 and stagingId.</source>
+          <target>Hreinsaðu sjálfgefna útlitið í sérstöku kalli, án layoutBase64 og stagingId.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Hreinsaðu sjálfgefna útlitið í sérstöku kalli, án layoutBase64 og stagingId.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Report Layout Handler ori - NamedType ClearAloneNextStepLbl</note>
+        </trans-unit>
         <trans-unit id="Codeunit 3031661732 - NamedType 2470017265" size-unit="char" translate="yes" xml:space="preserve">
           <source>Send "clearDefault" without "layoutBase64" or "stagingId".</source>
           <target>Sendu "clearDefault" án "layoutBase64" eða "stagingId".</target>
           <note from="Developer" annotates="general" priority="2">is-IS=Sendu "clearDefault" án "layoutBase64" eða "stagingId".</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit Report Layout Handler ori - NamedType ClearDefaultWithLayoutErr</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 3031661732 - NamedType 2619617738" size-unit="char" translate="yes" xml:space="preserve">
+          <source>A value for "%1".</source>
+          <target>Gildi fyrir "%1".</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Gildi fyrir "%1".</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Report Layout Handler ori - NamedType FieldExpectedLbl</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 3031661732 - NamedType 1417066183" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Send data.%1.</source>
+          <target>Sendu data.%1.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Sendu data.%1.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Report Layout Handler ori - NamedType FieldNextStepLbl</note>
         </trans-unit>
         <trans-unit id="Codeunit 3031661732 - NamedType 1435033756" size-unit="char" translate="yes" xml:space="preserve">
           <source>"appId" %1 is not a valid GUID.</source>
@@ -9855,23 +9909,41 @@
           <note from="Developer" annotates="general" priority="2">is-IS="stagingId" %1 er ekki gilt GUID.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit Report Layout Handler ori - NamedType InvalidStagingIdErr</note>
         </trans-unit>
+        <trans-unit id="Codeunit 3031661732 - NamedType 4133095751" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Word, Excel, RDLC or RDL.</source>
+          <target>Word, Excel, RDLC eða RDL.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Word, Excel, RDLC eða RDL.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Report Layout Handler ori - NamedType LayoutFormatExpectedLbl</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 3031661732 - NamedType 390783546" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Send one of those formats in data.layoutFormat.</source>
+          <target>Sendu eitt þessara sniða í data.layoutFormat.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Sendu eitt þessara sniða í data.layoutFormat.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Report Layout Handler ori - NamedType LayoutFormatNextStepLbl</note>
+        </trans-unit>
         <trans-unit id="Codeunit 3031661732 - NamedType 38745058" size-unit="char" translate="yes" xml:space="preserve">
           <source>Layout %1 on report %2 is limited to another company and cannot be replaced from company %3. Use another layout name.</source>
           <target>Útlit %1 í skýrslu %2 er takmarkað við annað fyrirtæki og er ekki hægt að skipta um það úr fyrirtækinu %3. Notaðu annað heiti á útlitið.</target>
           <note from="Developer" annotates="general" priority="2">is-IS=Útlit %1 í skýrslu %2 er takmarkað við annað fyrirtæki og er ekki hægt að skipta um það úr fyrirtækinu %3. Notaðu annað heiti á útlitið.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit Report Layout Handler ori - NamedType LayoutNameTakenOtherCompanyErr</note>
         </trans-unit>
-        <trans-unit id="Codeunit 3031661732 - NamedType 3121725712" size-unit="char" translate="yes" xml:space="preserve">
-          <source>Layout %1 not found on report %2.</source>
-          <target>Útlit %1 fannst ekki fyrir skýrslu %2.</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=Útlit %1 fannst ekki fyrir skýrslu %2.</note>
-          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Report Layout Handler ori - NamedType LayoutNotFoundErr</note>
-        </trans-unit>
         <trans-unit id="Codeunit 3031661732 - NamedType 959653816" size-unit="char" translate="yes" xml:space="preserve">
           <source>Layout %1 belongs to company %2 and cannot be the default in company %3.</source>
           <target>Útlit %1 tilheyrir fyrirtækinu %2 og getur ekki verið sjálfgefið í fyrirtækinu %3.</target>
           <note from="Developer" annotates="general" priority="2">is-IS=Útlit %1 tilheyrir fyrirtækinu %2 og getur ekki verið sjálfgefið í fyrirtækinu %3.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit Report Layout Handler ori - NamedType LayoutOtherCompanyErr</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 3031661732 - NamedType 2167789797" size-unit="char" translate="yes" xml:space="preserve">
+          <source>A base64 encoded layout file in layoutBase64, or the stagingId of a staged one.</source>
+          <target>Base64-kóðuð útlitsskrá í layoutBase64, eða stagingId skrár sem er í bið.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Base64-kóðuð útlitsskrá í layoutBase64, eða stagingId skrár sem er í bið.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Report Layout Handler ori - NamedType LayoutSourceExpectedLbl</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 3031661732 - NamedType 3880060612" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Send the file in data.layoutBase64, or stage it and send data.stagingId.</source>
+          <target>Sendu skrána í data.layoutBase64, eða settu hana í bið og sendu data.stagingId.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Sendu skrána í data.layoutBase64, eða settu hana í bið og sendu data.stagingId.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Report Layout Handler ori - NamedType LayoutSourceNextStepLbl</note>
         </trans-unit>
         <trans-unit id="Codeunit 3031661732 - NamedType 2128685181" size-unit="char" translate="yes" xml:space="preserve">
           <source>Request must include "%1".</source>
@@ -9897,6 +9969,18 @@
           <note from="Developer" annotates="general" priority="2">is-IS=Notaðu annað heiti á útlitið.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit Report Layout Handler ori - NamedType NameNextStepTok</note>
         </trans-unit>
+        <trans-unit id="Codeunit 3031661732 - NamedType 928548507" size-unit="char" translate="yes" xml:space="preserve">
+          <source>No appId when a layout file is imported.</source>
+          <target>Ekkert appId þegar útlitsskrá er flutt inn.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Ekkert appId þegar útlitsskrá er flutt inn.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Report Layout Handler ori - NamedType NoAppIdExpectedLbl</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 3031661732 - NamedType 902414734" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Leave out appId: an imported layout is always user-defined.</source>
+          <target>Slepptu appId: innflutt útlit er alltaf notandaskilgreint.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Slepptu appId: innflutt útlit er alltaf notandaskilgreint.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Report Layout Handler ori - NamedType NoAppIdNextStepLbl</note>
+        </trans-unit>
         <trans-unit id="Codeunit 3031661732 - NamedType 3965801693" size-unit="char" translate="yes" xml:space="preserve">
           <source>Request must include "layoutBase64" or "stagingId".</source>
           <target>Beiðni verður að innihalda "layoutBase64" eða "stagingId".</target>
@@ -9908,6 +9992,42 @@
           <target>"%1" verður að vera true eða false.</target>
           <note from="Developer" annotates="general" priority="2">is-IS="%1" verður að vera true eða false.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit Report Layout Handler ori - NamedType NotBooleanErr</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 3031661732 - NamedType 479778853" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Only one of setAsDefault and clearDefault set to true.</source>
+          <target>Aðeins annað af setAsDefault og clearDefault stillt á true.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Aðeins annað af setAsDefault og clearDefault stillt á true.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Report Layout Handler ori - NamedType OneDefaultExpectedLbl</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 3031661732 - NamedType 100388100" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Send setAsDefault or clearDefault, and leave out the other.</source>
+          <target>Sendu setAsDefault eða clearDefault og slepptu hinu.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Sendu setAsDefault eða clearDefault og slepptu hinu.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Report Layout Handler ori - NamedType OneDefaultNextStepLbl</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 3031661732 - NamedType 4142473359" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Only one of layoutBase64 and stagingId.</source>
+          <target>Aðeins annað af layoutBase64 og stagingId.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Aðeins annað af layoutBase64 og stagingId.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Report Layout Handler ori - NamedType OneSourceExpectedLbl</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 3031661732 - NamedType 1624932274" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Send layoutBase64 or stagingId, and leave out the other.</source>
+          <target>Sendu layoutBase64 eða stagingId og slepptu hinu.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Sendu layoutBase64 eða stagingId og slepptu hinu.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Report Layout Handler ori - NamedType OneSourceNextStepLbl</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 3031661732 - NamedType 1260276247" size-unit="char" translate="yes" xml:space="preserve">
+          <source>A layout that is not limited to another company.</source>
+          <target>Útlit sem er ekki takmarkað við annað fyrirtæki.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Útlit sem er ekki takmarkað við annað fyrirtæki.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Report Layout Handler ori - NamedType OwnCompanyExpectedLbl</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 3031661732 - NamedType 1611870538" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Make the layout the default in its own company, or import it for this company under another name.</source>
+          <target>Gerðu útlitið sjálfgefið í fyrirtæki þess, eða flyttu það inn fyrir þetta fyrirtæki undir öðru heiti.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Gerðu útlitið sjálfgefið í fyrirtæki þess, eða flyttu það inn fyrir þetta fyrirtæki undir öðru heiti.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Report Layout Handler ori - NamedType OwnCompanyNextStepLbl</note>
         </trans-unit>
         <trans-unit id="Codeunit 3031661732 - NamedType 572047844" size-unit="char" translate="yes" xml:space="preserve">
           <source>Report %1 not found.</source>
@@ -9933,11 +10053,29 @@
           <note from="Developer" annotates="general" priority="2">is-IS=Ónotuð biðfærsla í eigu þess sem kallar í þessu fyrirtæki.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit Report Layout Handler ori - NamedType StagingExpectedLbl</note>
         </trans-unit>
+        <trans-unit id="Codeunit 3031661732 - NamedType 3037928812" size-unit="char" translate="yes" xml:space="preserve">
+          <source>The ID of a staging row (GUID).</source>
+          <target>Auðkenni biðfærslu (GUID).</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Auðkenni biðfærslu (GUID).</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Report Layout Handler ori - NamedType StagingIdExpectedLbl</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 3031661732 - NamedType 446982317" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Send the stagingId of the staged file, with or without braces.</source>
+          <target>Sendu stagingId skrárinnar sem er í bið, með eða án slaufusviga.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Sendu stagingId skrárinnar sem er í bið, með eða án slaufusviga.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Report Layout Handler ori - NamedType StagingIdNextStepLbl</note>
+        </trans-unit>
         <trans-unit id="Codeunit 3031661732 - NamedType 1462950238" size-unit="char" translate="yes" xml:space="preserve">
           <source>Staging row %1 was not found or has already been taken.</source>
           <target>Milligeymslufærsla %1 fannst ekki eða hefur þegar verið tekin.</target>
           <note from="Developer" annotates="general" priority="2">is-IS=Milligeymslufærsla %1 fannst ekki eða hefur þegar verið tekin.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit Report Layout Handler ori - NamedType StagingIdNotFoundErr</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 3031661732 - NamedType 2917507372" size-unit="char" translate="yes" xml:space="preserve">
+          <source>A layout name that one owner has, or a name and appId.</source>
+          <target>Útlitsheiti sem einn eigandi á, eða heiti og appId.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Útlitsheiti sem einn eigandi á, eða heiti og appId.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Report Layout Handler ori - NamedType UniqueNameExpectedLbl</note>
         </trans-unit>
         <trans-unit id="Codeunit 2135295893 - NamedType 4105269192" size-unit="char" translate="yes" xml:space="preserve">
           <source>Company name for a company-limited user-defined layout; empty means all companies. Inspect this before selecting a default in another company.</source>
@@ -9975,11 +10113,41 @@
           <note from="Developer" annotates="general" priority="2">%1 = layout name, %2 = report ID, is-IS=Fleiri en einn eigandi samsvarar útliti %1 fyrir skýrslu %2. Sendu appId úr Orchestrator.ReportLayout.List.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit Report Layout Read Handler ori - NamedType AmbiguousLayoutErr</note>
         </trans-unit>
+        <trans-unit id="Codeunit 3544975446 - NamedType 3127681293" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Send appId from Orchestrator.ReportLayout.List.</source>
+          <target>Sendu appId úr Orchestrator.ReportLayout.List.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Sendu appId úr Orchestrator.ReportLayout.List.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Report Layout Read Handler ori - NamedType AmbiguousNextStepLbl</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 3544975446 - NamedType 91236260" size-unit="char" translate="yes" xml:space="preserve">
+          <source>The app ID of the layout as a GUID.</source>
+          <target>GUID forrits útlitsins.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=GUID forrits útlitsins.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Report Layout Read Handler ori - NamedType AppIdExpectedLbl</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 3544975446 - NamedType 1052830453" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Send the appId from Orchestrator.ReportLayout.List, or leave appId out.</source>
+          <target>Sendu appId úr Orchestrator.ReportLayout.List, eða slepptu appId.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Sendu appId úr Orchestrator.ReportLayout.List, eða slepptu appId.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Report Layout Read Handler ori - NamedType AppIdNextStepLbl</note>
+        </trans-unit>
         <trans-unit id="Codeunit 3544975446 - NamedType 1435033756" size-unit="char" translate="yes" xml:space="preserve">
           <source>appId must be a valid GUID.</source>
           <target>appId verður að vera gilt GUID.</target>
           <note from="Developer" annotates="general" priority="2">is-IS=appId verður að vera gilt GUID.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit Report Layout Read Handler ori - NamedType InvalidAppIdErr</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 3544975446 - NamedType 2064946386" size-unit="char" translate="yes" xml:space="preserve">
+          <source>A layout of this report.</source>
+          <target>Útlit þessarar skýrslu.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Útlit þessarar skýrslu.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Report Layout Read Handler ori - NamedType LayoutExpectedLbl</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 3544975446 - NamedType 407495519" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Send name and appId from Orchestrator.ReportLayout.List.</source>
+          <target>Sendu name og appId úr Orchestrator.ReportLayout.List.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Sendu name og appId úr Orchestrator.ReportLayout.List.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Report Layout Read Handler ori - NamedType LayoutNextStepLbl</note>
         </trans-unit>
         <trans-unit id="Codeunit 3544975446 - NamedType 3121725712" size-unit="char" translate="yes" xml:space="preserve">
           <source>Layout %1 not found on report %2.</source>
@@ -10034,6 +10202,12 @@
           <target>Skýrsla %1 fannst ekki.</target>
           <note from="Developer" annotates="general" priority="2">is-IS=Skýrsla %1 fannst ekki.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit Report Layout Read Handler ori - NamedType ReportNotFoundErr</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 3544975446 - NamedType 2917507372" size-unit="char" translate="yes" xml:space="preserve">
+          <source>A layout name that one owner has, or a name and appId.</source>
+          <target>Útlitsheiti sem einn eigandi á, eða heiti og appId.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Útlitsheiti sem einn eigandi á, eða heiti og appId.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Report Layout Read Handler ori - NamedType UniqueNameExpectedLbl</note>
         </trans-unit>
         <trans-unit id="Codeunit 1823936061 - NamedType 3169562593" size-unit="char" translate="yes" xml:space="preserve">
           <source>App ID from Orchestrator.ReportLayout.List. For a user-defined layout send 00000000-0000-0000-0000-000000000000. Only with setAsDefault and no layout file; required when the name is not unique.</source>
@@ -10323,11 +10497,29 @@
           <note from="Developer" annotates="general" priority="2">is-IS=Sendu search sem texta, til dæmis "Customer", eða slepptu search til að fá allar skýrslur.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit Report Msg Handler ori - Method GetSearchText - NamedType SearchNextStepTok</note>
         </trans-unit>
+        <trans-unit id="Codeunit 3954080676 - NamedType 1760464131" size-unit="char" translate="yes" xml:space="preserve">
+          <source>ReportParameters XML of this report with unique option names.</source>
+          <target>ReportParameters XML þessarar skýrslu með einkvæmum heitum valkosta.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=ReportParameters XML þessarar skýrslu með einkvæmum heitum valkosta.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Report Parameters ori - NamedType BaseExpectedLbl</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 3954080676 - NamedType 94596646" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Send data.requestPageXml with the options of the report.</source>
+          <target>Sendu data.requestPageXml með valkostum skýrslunnar.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Sendu data.requestPageXml með valkostum skýrslunnar.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Report Parameters ori - NamedType BaseNextStepLbl</note>
+        </trans-unit>
         <trans-unit id="Codeunit 3954080676 - NamedType 2566772706" size-unit="char" translate="yes" xml:space="preserve">
           <source>Request page parameter %1 must be one of: %2.</source>
           <target>Færibreyta beiðnisíðu %1 verður að vera eitt af: %2.</target>
           <note from="Developer" annotates="general" priority="2">is-IS=Færibreyta beiðnisíðu %1 verður að vera eitt af: %2.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit Report Parameters ori - NamedType ChoiceErr</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 3954080676 - NamedType 1490892440" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Send one of the expected values.</source>
+          <target>Sendu eitt af væntu gildunum.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Sendu eitt af væntu gildunum.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Report Parameters ori - NamedType ChoiceNextStepLbl</note>
         </trans-unit>
         <trans-unit id="Codeunit 3954080676 - NamedType 527110261" size-unit="char" translate="yes" xml:space="preserve">
           <source>Request page option %1 is specified more than once on report %2.</source>
@@ -10341,11 +10533,53 @@
           <note from="Developer" annotates="general" priority="2">is-IS=requestPageXml verður að innihalda ReportParameters fyrir skýrslu %1 með einkvæmum heitum valkosta.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit Report Parameters ori - NamedType InvalidBaseErr</note>
         </trans-unit>
+        <trans-unit id="Codeunit 3954080676 - NamedType 1254090813" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Correct the XML in data.requestPageXml, or send the request page XML of this report.</source>
+          <target>Leiðréttu XML-ið í data.requestPageXml eða sendu XML beiðnisíðu þessarar skýrslu.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Leiðréttu XML-ið í data.requestPageXml eða sendu XML beiðnisíðu þessarar skýrslu.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Report Parameters ori - NamedType InvalidBaseNextStepLbl</note>
+        </trans-unit>
         <trans-unit id="Codeunit 3954080676 - NamedType 1688898688" size-unit="char" translate="yes" xml:space="preserve">
           <source>No request page template is registered for report %1. Provide requestPageXml.</source>
           <target>Ekkert sniðmát beiðnisíðu er skráð fyrir skýrslu %1. Gefðu upp requestPageXml.</target>
           <note from="Developer" annotates="general" priority="2">is-IS=Ekkert sniðmát beiðnisíðu er skráð fyrir skýrslu %1. Gefðu upp requestPageXml.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit Report Parameters ori - NamedType MissingBaseErr</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 3954080676 - NamedType 4236395933" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Each request page option once.</source>
+          <target>Hver valkostur beiðnisíðu einu sinni.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Hver valkostur beiðnisíðu einu sinni.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Report Parameters ori - NamedType OnceExpectedLbl</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 3954080676 - NamedType 3068229900" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Send the option under one name only.</source>
+          <target>Sendu valkostinn aðeins undir einu heiti.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Sendu valkostinn aðeins undir einu heiti.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Report Parameters ori - NamedType OnceNextStepLbl</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 3954080676 - NamedType 904325785" size-unit="char" translate="yes" xml:space="preserve">
+          <source>An option name in the request page XML of the report.</source>
+          <target>Heiti valkosts í XML beiðnisíðu skýrslunnar.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Heiti valkosts í XML beiðnisíðu skýrslunnar.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Report Parameters ori - NamedType OptionExpectedLbl</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 3954080676 - NamedType 3023801160" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Send only option names that the request page XML of the report contains.</source>
+          <target>Sendu aðeins heiti valkosta sem XML beiðnisíðu skýrslunnar inniheldur.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Sendu aðeins heiti valkosta sem XML beiðnisíðu skýrslunnar inniheldur.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Report Parameters ori - NamedType OptionNextStepLbl</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 3954080676 - NamedType 2810764922" size-unit="char" translate="yes" xml:space="preserve">
+          <source>An object of request page option names and values.</source>
+          <target>Hlutur með heitum og gildum valkosta beiðnisíðu.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Hlutur með heitum og gildum valkosta beiðnisíðu.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Report Parameters ori - NamedType ParametersExpectedLbl</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 3954080676 - NamedType 1650648503" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Send data.parameters as an object, or leave it out.</source>
+          <target>Sendu data.parameters sem hlut eða slepptu því.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Sendu data.parameters sem hlut eða slepptu því.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Report Parameters ori - NamedType ParametersNextStepLbl</note>
         </trans-unit>
         <trans-unit id="Codeunit 3954080676 - NamedType 3284910742" size-unit="char" translate="yes" xml:space="preserve">
           <source>parameters must be an object.</source>
@@ -10358,6 +10592,18 @@
           <target>Færibreyta beiðnisíðu %1 verður að vera einfalt gildi sem er ekki null.</target>
           <note from="Developer" annotates="general" priority="2">is-IS=Færibreyta beiðnisíðu %1 verður að vera einfalt gildi sem er ekki null.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit Report Parameters ori - NamedType ScalarErr</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 3954080676 - NamedType 476584990" size-unit="char" translate="yes" xml:space="preserve">
+          <source>A text, number or true or false value.</source>
+          <target>Texti, tala eða gildið true eða false.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Texti, tala eða gildið true eða false.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Report Parameters ori - NamedType ScalarExpectedLbl</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 3954080676 - NamedType 2310323931" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Send one value for the option, or leave the option out.</source>
+          <target>Sendu eitt gildi fyrir valkostinn eða slepptu honum.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Sendu eitt gildi fyrir valkostinn eða slepptu honum.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Report Parameters ori - NamedType ScalarNextStepLbl</note>
         </trans-unit>
         <trans-unit id="Codeunit 3954080676 - NamedType 3788215960" size-unit="char" translate="yes" xml:space="preserve">
           <source>Unknown request page parameter %1 on report %2.</source>
