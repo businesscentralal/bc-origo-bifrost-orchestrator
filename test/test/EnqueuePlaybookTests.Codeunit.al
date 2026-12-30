@@ -69,6 +69,7 @@ codeunit 96414 "Enqueue Playbook Tests" implements "Bifrost Event ori", "Bifrost
         FailRelease: Boolean;
         RefuseModify: Boolean;
         LastSkipInstance: Text;
+        FailLine573: Code[20];
         CancelRuns: Boolean;
         CheckCustomerNo: Code[20];
         CheckVendorNo: Code[20];
@@ -4405,6 +4406,37 @@ codeunit 96414 "Enqueue Playbook Tests" implements "Bifrost Event ori", "Bifrost
         Assert.AreEqual(1, CountJobsOfLine('EVTDS2'), 'credit memo');
         Assert.AreEqual(1, CountJobsOfLine('EVTDS3'), 'shipment');
         Assert.AreEqual(1, CountJobsOfLine('EVTDS4'), 'purchase order');
+    end;
+
+    [Test]
+    procedure DocumentSent_PlaybookOnlyProfileIsAcceptedByPurchaseOrderSend()
+    var
+        PurchaseHeader: Record "Purchase Header";
+        Profile: Record "Document Sending Profile";
+        TempArgument: Record "Message Argument ori" temporary;
+        DispatchHelper: Codeunit "Orch Dispatch Helper ori";
+        Mock: Codeunit "Doc Send Mock ori";
+        RequestJson: JsonObject;
+        ResponseJson: JsonObject;
+        Status: JsonToken;
+    begin
+        // [SCENARIO #580 AC2] A profile whose only channel is Bifröst Playbook is not refused and starts the playbook
+        ResetDocuments();
+        Mock.Disarm();
+        NewProfile(Profile, 'EVTSP580', true);
+        NewDocumentLine('EVTDS580', 'EVTP1', 'PurchaseOrder', Profile.Code, false);
+        NewPurchaseDocument(PurchaseHeader, PurchaseHeader."Document Type"::Order);
+        TempArgument.Insert();
+        RequestJson.Add('documentNo', PurchaseHeader."No.");
+        RequestJson.Add('documentSendingProfile', Profile.Code);
+        TempArgument.SetRequestJson(RequestJson);
+
+        DispatchHelper.Execute("Message Type ori"::"Purchase.Order.Send", TempArgument);
+
+        ResponseJson := TempArgument.GetResponseJson();
+        ResponseJson.Get('status', Status);
+        Assert.AreEqual('Success', Status.AsValue().AsText(), 'status');
+        Assert.AreEqual(1, CountJobsOfLine('EVTDS580'), 'the playbook is queued');
     end;
 
     [Test]
@@ -9770,5 +9802,822 @@ codeunit 96414 "Enqueue Playbook Tests" implements "Bifrost Event ori", "Bifrost
         Send438("Message Type ori"::"Orchestrator.EventSetup.Set", ShipmentLine438('E529P', Customer."No."));
         Refusal.ProtectValue(Customer."No.");
         Refusal.AssertRefused("Message Type ori"::"Orchestrator.Event.Preview", '{"code":"E529P"}', Database::"Sales Shipment Header", true, 'Orch T Shipment ori', '{"code":"E529P"}');
+    end;
+
+    [Test]
+    procedure Guide573_AC1_NewProfileInvoiceAndOrderInTheBackground()
+    begin
+        // [SCENARIO #573 AC1] From an empty setup the guide makes all that is needed, and sending both documents starts the playbook
+        GuideAndSendBoth573(false);
+    end;
+
+    [Test]
+    procedure Guide573_AC1_NewProfileInvoiceAndOrderAtOnce()
+    begin
+        // [SCENARIO #573 AC1] The same with a run at once
+        GuideAndSendBoth573(true);
+    end;
+
+    local procedure GuideAndSendBoth573(AtOnce: Boolean)
+    var
+        Invoice: Record "Sales Invoice Header";
+        PurchaseHeader: Record "Purchase Header";
+        Profile: Record "Document Sending Profile";
+        Line: Record "Playbook Event ori";
+        Guide: TestPage "Playbook Event Guide ori";
+    begin
+        ResetDocuments();
+        OpenGuide573(Guide, Line."Event Type"::"Document Sent ori");
+        Guide.SalesInvoice.SetValue(true);
+        Guide.PurchaseOrder.SetValue(true);
+        Guide.ActionNext.Invoke();
+        NewProfileInGuide573(Guide, 'EVTSP573');
+        Guide.ActionNext.Invoke();
+        Assert.AreEqual(Format(Line."Run Mode"::Async), Guide.RunMode.Value(), 'The default of the event');
+        Assert.IsTrue(Guide.RunMode.Editable(), 'Both choices are allowed');
+        if AtOnce then
+            Guide.RunMode.SetValue(Line."Run Mode"::Sync);
+        Guide.ActionNext.Invoke();
+        Assert.IsFalse(Guide.TurnOnNow.AsBoolean(), 'Turn on now is off at the start');
+        Assert.IsTrue(Guide.NewLines.Value().Contains('EVTP1-001') and Guide.NewLines.Value().Contains('EVTP1-002'), 'Review shows both lines');
+        Guide.TurnOnNow.SetValue(true);
+        Guide.ActionFinish.Invoke();
+        Assert.IsTrue(Guide.OpenCustomers.Visible() and Guide.OpenVendors.Visible(), 'The last page: ' + Guide.Failed.Value());
+        Guide.ActionClose.Invoke();
+
+        Profile.Get('EVTSP573');
+        Assert.AreEqual(Profile."Electronic Document"::"Bifrost Playbook ori", Profile."Electronic Document", 'Electronic Document');
+        Assert.AreEqual('Guide 573', Profile.Description, 'Description');
+        Assert.AreEqual(Profile.Printer::No, Profile.Printer, 'Printer');
+        Assert.AreEqual(Profile."E-Mail"::No, Profile."E-Mail", 'E-Mail');
+        Assert.AreEqual(Profile.Disk::No, Profile.Disk, 'Disk');
+        AssertLine573('EVTP1-001', Enum::"Playbook Sent Document ori"::SalesInvoice, 'EVTSP573', true);
+        AssertLine573('EVTP1-002', Enum::"Playbook Sent Document ori"::PurchaseOrder, 'EVTSP573', true);
+
+        NewInvoice(Invoice, 'EVTINV573');
+        Invoice.SetRecFilter();
+        Invoice.SendProfile(Profile);
+        if not AtOnce then
+            RunQueued('EVTP1-001');
+        AssertRunCompleted('EVTP1-001');
+        Assert.AreEqual(0, CountRuns('EVTP1-002'), 'The invoice does not start the line of the order');
+        NewPurchaseDocument(PurchaseHeader, PurchaseHeader."Document Type"::Order);
+        PurchaseHeader.SetRecFilter();
+        PurchaseHeader.SendProfile(Profile);
+        if not AtOnce then
+            RunQueued('EVTP1-002');
+        AssertRunCompleted('EVTP1-002');
+        AssertRunCompleted('EVTP1-001');
+        ResetDocuments();
+    end;
+
+    [Test]
+    procedure Guide573_AC2_AllDocumentsIsOneLine()
+    var
+        Line: Record "Playbook Event ori";
+        Profile: Record "Document Sending Profile";
+        Documents: List of [Enum "Playbook Sent Document ori"];
+    begin
+        // [SCENARIO #573 AC2] All documents makes one line without a document
+        ResetDocuments();
+        NewProfile(Profile, 'EVTSP573', true);
+        AssertFinish573(Documents, 'EVTSP573', false);
+        Assert.AreEqual(1, Line.Count(), 'One line');
+        AssertLine573('EVTP1-001', Enum::"Playbook Sent Document ori"::None, 'EVTSP573', false);
+        ResetDocuments();
+    end;
+
+    [Test]
+    procedure Guide573_AC2_CodesAreUniqueAndFit()
+    var
+        Line: Record "Playbook Event ori";
+        Profile: Record "Document Sending Profile";
+        EventGuide: Codeunit "Playbook Event Guide ori";
+        Documents: List of [Enum "Playbook Sent Document ori"];
+    begin
+        // [SCENARIO #573 AC2] Two documents make two lines. A code that is taken is skipped, and a long playbook code is cut
+        ResetDocuments();
+        NewProfile(Profile, 'EVTSP573', true);
+        NewPlaybook('EVT45678901234567890', false);
+        Line.Code := 'EVT4567890123456-002';
+        Line.Insert(false);
+        Documents.Add(Enum::"Playbook Sent Document ori"::SalesQuote);
+        Documents.Add(Enum::"Playbook Sent Document ori"::SalesShipment);
+        Commit();
+        SetChoices573(EventGuide, 'EVT45678901234567890', Documents, 'EVTSP573', false);
+        Assert.IsTrue(EventGuide.Run(), GetLastErrorText());
+        Assert.AreEqual(3, Line.Count(), 'Two new lines');
+        AssertLine573('EVT4567890123456-001', Enum::"Playbook Sent Document ori"::SalesQuote, 'EVTSP573', false);
+        AssertLine573('EVT4567890123456-003', Enum::"Playbook Sent Document ori"::SalesShipment, 'EVTSP573', false);
+        ResetDocuments();
+    end;
+
+    [Test]
+    procedure Guide573_AC3_ExistingProfileIsUnchanged()
+    var
+        Before: Record "Document Sending Profile";
+        After: Record "Document Sending Profile";
+        Documents: List of [Enum "Playbook Sent Document ori"];
+    begin
+        // [SCENARIO #573 AC3] An existing profile keeps every value, also the ones a new profile would not have
+        ResetDocuments();
+        NewProfile(Before, 'EVTSP573', true);
+        Before.Description := 'Mine';
+        Before.Printer := Before.Printer::"Yes (Use Default Settings)";
+        Before.Modify(false);
+        Commit();
+        Before.Get('EVTSP573');
+        AssertFinish573(Documents, 'EVTSP573', true);
+        After.Get('EVTSP573');
+        Assert.AreEqual(Before.SystemModifiedAt, After.SystemModifiedAt, 'Not written');
+        Assert.AreEqual(Format(Before), Format(After), 'Same values');
+        ResetDocuments();
+    end;
+
+    [Test]
+    procedure Guide573_AC3_NewProfileIsNotTheDefault()
+    var
+        Profile: Record "Document Sending Profile";
+        DefaultProfile: Record "Document Sending Profile";
+        Customer: Record Customer;
+        Vendor: Record Vendor;
+        Documents: List of [Enum "Playbook Sent Document ori"];
+        DefaultCode: Code[20];
+    begin
+        // [SCENARIO #573 AC3] The new profile is not the default, with and without a default profile. No customer or vendor gets it
+        ResetDocuments();
+        DefaultProfile.SetRange(Default, true);
+        if DefaultProfile.FindFirst() then
+            DefaultCode := DefaultProfile.Code;
+        DefaultProfile.ModifyAll(Default, false, false);
+        Commit();
+        AssertFinishNew573(Documents, 'EVTSP573A');
+        Assert.IsTrue(DefaultProfile.IsEmpty(), 'Still no default profile');
+
+        NewProfile(Profile, 'EVTSPDEF', false);
+        Profile.Default := true;
+        Profile.Modify(false);
+        Commit();
+        AssertFinishNew573(Documents, 'EVTSP573B');
+        Assert.AreEqual(1, DefaultProfile.Count(), 'One default profile');
+        DefaultProfile.FindFirst();
+        Assert.AreEqual('EVTSPDEF', DefaultProfile.Code, 'The same default profile');
+        Customer.SetFilter("Document Sending Profile", 'EVTSP*');
+        Assert.IsTrue(Customer.IsEmpty(), 'No customer is changed');
+        Vendor.SetFilter("Document Sending Profile", 'EVTSP*');
+        Assert.IsTrue(Vendor.IsEmpty(), 'No vendor is changed');
+
+        ResetDocuments();
+        if Profile.Get(DefaultCode) then begin
+            Profile.Default := true;
+            Profile.Modify(false);
+        end;
+        Commit();
+    end;
+
+    [Test]
+    procedure Guide573_AC4_PlaybookWithoutActiveStepLeavesNothing()
+    var
+        PlaybookStep: Record "Playbook Step ori";
+        Line: Record "Playbook Event ori";
+        Guide: TestPage "Playbook Event Guide ori";
+    begin
+        // [SCENARIO #573 AC4] The check fails after everything is written: nothing is left, the reason is shown and Back works
+        ResetDocuments();
+        PlaybookStep.SetRange("Playbook Code", 'EVTP1');
+        PlaybookStep.DeleteAll(false);
+        Commit();
+        OpenGuide573(Guide, Line."Event Type"::"Document Sent ori");
+        Guide.AllDocuments.SetValue(true);
+        Guide.ActionNext.Invoke();
+        NewProfileInGuide573(Guide, 'EVTSP573');
+        Guide.ActionNext.Invoke();
+        Guide.RunMode.SetValue(Line."Run Mode"::Sync);
+        Guide.ActionNext.Invoke();
+        // Also without Turn on now: a line that could not be turned on is never left behind
+        Guide.ActionFinish.Invoke();
+        Assert.IsTrue(Guide.Failed.Value().Contains('EVTP1-001'), 'The reason names the line: ' + Guide.Failed.Value());
+        AssertNothing573('EVTSP573');
+        Guide.TurnOnNow.SetValue(true);
+        Guide.ActionFinish.Invoke();
+        Assert.IsTrue(Guide.Failed.Value().Contains('EVTP1-001'), 'The reason names the line when it is to be turned on');
+        AssertNothing573('EVTSP573');
+
+        // [THEN] The user goes back, chooses the background and finishes
+        Guide.ActionBack.Invoke();
+        Assert.IsTrue(Guide.RunMode.Visible(), 'Back shows the run step');
+        Guide.RunMode.SetValue(Line."Run Mode"::Async);
+        Guide.ActionNext.Invoke();
+        Assert.AreEqual('', Guide.Failed.Value(), 'The old reason is gone');
+        Guide.ActionFinish.Invoke();
+        AssertLine573('EVTP1-001', Enum::"Playbook Sent Document ori"::None, 'EVTSP573', true);
+        Guide.Close();
+        ResetDocuments();
+    end;
+
+    [Test]
+    procedure Guide573_AC4_FailureOnTheSecondLineLeavesNothing()
+    var
+        EventGuide: Codeunit "Playbook Event Guide ori";
+        Documents: List of [Enum "Playbook Sent Document ori"];
+        Finished: Boolean;
+    begin
+        // [SCENARIO #573 AC4] The first line is already turned on when the second one fails
+        ResetDocuments();
+        Documents.Add(Enum::"Playbook Sent Document ori"::SalesInvoice);
+        Documents.Add(Enum::"Playbook Sent Document ori"::PurchaseOrder);
+        SetChoices573(EventGuide, 'EVTP1', Documents, 'EVTSP573', true);
+        EventGuide.SetTurnOn(true);
+        Watcher.SetFailLine573('EVTP1-002');
+        Finished := EventGuide.Run();
+        Watcher.SetFailLine573('');
+        Assert.IsFalse(Finished, 'Finish fails');
+        Assert.AreEqual('Fail573', GetLastErrorText(), 'The reason');
+        AssertNothing573('EVTSP573');
+        // The same choices work when the fault is gone
+        Assert.IsTrue(EventGuide.Run(), GetLastErrorText());
+        AssertLine573('EVTP1-002', Enum::"Playbook Sent Document ori"::PurchaseOrder, 'EVTSP573', true);
+        ResetDocuments();
+    end;
+
+    procedure SetFailLine573(LineCode: Code[20])
+    begin
+        FailLine573 := LineCode;
+    end;
+
+    [EventSubscriber(ObjectType::Table, Database::"Playbook Event ori", OnAfterModifyEvent, '', false, false)]
+    local procedure FailOnLine573(var Rec: Record "Playbook Event ori")
+    begin
+        if (FailLine573 <> '') and (Rec.Code = FailLine573) then
+            Error('Fail573');
+    end;
+
+    [Test]
+    procedure Guide573_AC5_OnlyTheMissingLinesAreMade()
+    var
+        Line: Record "Playbook Event ori";
+        Profile: Record "Document Sending Profile";
+        EventGuide: Codeunit "Playbook Event Guide ori";
+        Documents: List of [Enum "Playbook Sent Document ori"];
+    begin
+        // [SCENARIO #573 AC5] One of two documents has a line, and it is off: it is named, not changed, and only the other is made
+        ResetDocuments();
+        NewProfile(Profile, 'EVTSP573', true);
+        NewDocumentLine('EVTOLD', 'EVTP1', 'SalesInvoice', 'EVTSP573', false);
+        Line.Get('EVTOLD');
+        Line.Validate(Enabled, false);
+        Line.Modify(true);
+        // Lines that differ in the profile or the playbook do not count
+        NewProfile(Profile, 'EVTSPOTHER', true);
+        NewDocumentLine('EVTOTHER', 'EVTP1', 'PurchaseOrder', 'EVTSPOTHER', false);
+        NewPlaybook('EVTP2', false);
+        NewDocumentLine('EVTOTHER2', 'EVTP2', 'PurchaseOrder', 'EVTSP573', false);
+        Documents.Add(Enum::"Playbook Sent Document ori"::SalesInvoice);
+        Documents.Add(Enum::"Playbook Sent Document ori"::PurchaseOrder);
+        SetChoices573(EventGuide, 'EVTP1', Documents, 'EVTSP573', false);
+        Assert.IsTrue(EventGuide.CanFinish(), 'One line is missing');
+        Assert.IsTrue(EventGuide.GetExistingLinesText().Contains('EVTOLD'), 'The existing line is named');
+        Assert.IsFalse(EventGuide.GetExistingLinesText().Contains('EVTOTHER'), 'Other lines are not named');
+        Assert.AreEqual('', EventGuide.GetBlockedText(), 'Nothing stops Finish');
+        EventGuide.SetTurnOn(true);
+        Assert.IsTrue(EventGuide.Run(), GetLastErrorText());
+        Assert.AreEqual(4, Line.Count(), 'One new line');
+        AssertLine573('EVTP1-001', Enum::"Playbook Sent Document ori"::PurchaseOrder, 'EVTSP573', true);
+        AssertLine573('EVTOLD', Enum::"Playbook Sent Document ori"::SalesInvoice, 'EVTSP573', false);
+
+        // [THEN] The same choices again make nothing, and the line that is off gives the hint about turning it on
+        SetChoices573(EventGuide, 'EVTP1', Documents, 'EVTSP573', false);
+        Assert.IsFalse(EventGuide.CanFinish(), 'Nothing is missing');
+        Assert.IsTrue(StrLen(EventGuide.GetBlockedText()) > StrLen(BlockedWithoutHint573('EVTOLD', Documents)), 'The hint is shown only when a line is off');
+        Assert.IsFalse(EventGuide.Run(), 'The codeunit refuses too');
+        Assert.AreEqual(4, Line.Count(), 'No new line');
+        ResetDocuments();
+    end;
+
+    local procedure BlockedWithoutHint573(LineCode: Code[20]; Documents: List of [Enum "Playbook Sent Document ori"]): Text
+    var
+        EventGuide: Codeunit "Playbook Event Guide ori";
+    begin
+        Enable(LineCode);
+        Commit();
+        SetChoices573(EventGuide, 'EVTP1', Documents, 'EVTSP573', false);
+        Assert.AreNotEqual('', EventGuide.GetBlockedText(), 'The reason is shown');
+        exit(EventGuide.GetBlockedText());
+    end;
+
+    [Test]
+    procedure Guide573_AC5_AllAndSingleOverlap()
+    var
+        Line: Record "Playbook Event ori";
+        Profile: Record "Document Sending Profile";
+        EventGuide: Codeunit "Playbook Event Guide ori";
+        AllDocuments: List of [Enum "Playbook Sent Document ori"];
+        OneDocument: List of [Enum "Playbook Sent Document ori"];
+        NothingMissing: Text;
+        Guide: TestPage "Playbook Event Guide ori";
+    begin
+        // [SCENARIO #573 AC5] A line for all documents covers a single one, also when it is turned off
+        ResetDocuments();
+        NewProfile(Profile, 'EVTSP573', true);
+        OneDocument.Add(Enum::"Playbook Sent Document ori"::SalesInvoice);
+        NewDocumentLine('EVTALL', 'EVTP1', 'None', 'EVTSP573', false);
+        SetChoices573(EventGuide, 'EVTP1', OneDocument, 'EVTSP573', false);
+        Assert.IsFalse(EventGuide.CanFinish(), 'Single after all');
+        Assert.IsTrue(EventGuide.GetExistingLinesText().Contains('EVTALL'), 'The line for all documents is named');
+        NothingMissing := EventGuide.GetBlockedText();
+        SetChoices573(EventGuide, 'EVTP1', AllDocuments, 'EVTSP573', false);
+        Assert.IsFalse(EventGuide.CanFinish(), 'All after all');
+        Assert.AreEqual(NothingMissing, EventGuide.GetBlockedText(), 'Nothing is missing');
+
+        // [SCENARIO #573 AC5] All documents after a single one: Finish is not available and the line is named
+        Line.Get('EVTALL');
+        Line.Delete(true);
+        NewDocumentLine('EVTONE', 'EVTP1', 'SalesInvoice', 'EVTSP573', false);
+        OpenGuide573(Guide, Line."Event Type"::"Document Sent ori");
+        Guide.AllDocuments.SetValue(true);
+        Guide.ActionNext.Invoke();
+        Guide.MakeProfile.SetValue(false);
+        Guide.ExistingProfileCode.SetValue('EVTSP573');
+        Guide.ActionNext.Invoke();
+        Guide.ActionNext.Invoke();
+        Assert.IsFalse(Guide.ActionFinish.Enabled(), 'All after single');
+        Assert.IsTrue(Guide.ExistingLines.Value().Contains('EVTONE'), 'The single line is named');
+        Assert.AreNotEqual(NothingMissing, Guide.Blocked.Value(), 'Another reason: the user chooses the remaining documents');
+        Assert.AreNotEqual('', Guide.Blocked.Value(), 'A reason is shown');
+        Guide.Close();
+        Assert.AreEqual(1, Line.Count(), 'No new line');
+        ResetDocuments();
+    end;
+
+    [Test]
+    procedure Guide573_AC5_LinesChangedWhileTheGuideIsOpen()
+    var
+        Line: Record "Playbook Event ori";
+        Profile: Record "Document Sending Profile";
+        EventGuide: Codeunit "Playbook Event Guide ori";
+        Documents: List of [Enum "Playbook Sent Document ori"];
+    begin
+        // [SCENARIO #573 AC5] Another user makes the same line after the review
+        ResetDocuments();
+        NewProfile(Profile, 'EVTSP573', true);
+        SetChoices573(EventGuide, 'EVTP1', Documents, 'EVTSP573', false);
+        NewDocumentLine('EVTALL', 'EVTP1', 'None', 'EVTSP573', false);
+        Assert.IsFalse(EventGuide.Run(), 'Finish is refused');
+        Assert.AreEqual(1, Line.Count(), 'No second line');
+        ResetDocuments();
+    end;
+
+    [Test]
+    procedure Guide573_AC6_PostedInvoiceGetsALineThatIsOff()
+    var
+        Line: Record "Playbook Event ori";
+        Guide: TestPage "Playbook Event Guide ori";
+    begin
+        // [SCENARIO #573 AC6] An event without settings: one line, turned off. The document and profile steps are left out
+        ResetDocuments();
+        OpenGuide573(Guide, Line."Event Type"::SalesInvoicePosted);
+        Assert.IsTrue(Guide.RunMode.Visible(), 'The run step follows the playbook');
+        Assert.IsFalse(Guide.RunMode.Editable(), 'One choice is read-only');
+        Assert.AreEqual(Format(Line."Run Mode"::Async), Guide.RunMode.Value(), 'In the background');
+        Guide.ActionNext.Invoke();
+        Assert.IsFalse(Guide.TurnOnNow.Visible(), 'Turn on now is only for Document Sent');
+        Guide.ActionFinish.Invoke();
+        Assert.IsFalse(Guide.OpenCustomers.Visible(), 'Nothing about sending');
+        Guide.Close();
+        Line.Get('EVTP1-001');
+        Assert.AreEqual(Line."Event Type"::SalesInvoicePosted, Line."Event Type", 'Event');
+        Assert.IsFalse(Line.Enabled, 'The line is off');
+
+        // [THEN] The same line is not made twice
+        OpenGuide573(Guide, Line."Event Type"::SalesInvoicePosted);
+        Guide.ActionNext.Invoke();
+        Assert.IsFalse(Guide.ActionFinish.Enabled(), 'The line exists');
+        Assert.IsTrue(Guide.ExistingLines.Value().Contains('EVTP1-001'), 'It is named');
+        Guide.Close();
+
+        // [THEN] A line with a filter is named, and a new one can be made
+        Line.Validate("Table View", 'WHERE(Sell-to Customer No.=CONST(EVTCUST))');
+        Line.Modify(true);
+        Commit();
+        OpenGuide573(Guide, Line."Event Type"::SalesInvoicePosted);
+        Guide.ActionNext.Invoke();
+        Assert.IsTrue(Guide.ExistingLines.Value().Contains('EVTP1-001'), 'The line with a filter is named');
+        Guide.ActionFinish.Invoke();
+        Guide.Close();
+        Assert.IsTrue(Line.Get('EVTP1-002'), 'A line without a filter is made');
+        ResetDocuments();
+    end;
+
+    [Test]
+    [HandlerFunctions('WebhookSetupHandler573')]
+    procedure Guide573_AC6_SettingsOpenWhenTheEventHasThem()
+    var
+        Line: Record "Playbook Event ori";
+        Guide: TestPage "Playbook Event Guide ori";
+        Round: Integer;
+    begin
+        // [SCENARIO #573 AC6] A webhook line: the settings open after Finish. A second one can be made for another source
+        ResetDocuments();
+        for Round := 1 to 2 do begin
+            NotificationText := '';
+            OpenGuide573(Guide, Line."Event Type"::"Webhook Received ori");
+            Guide.ActionNext.Invoke();
+            Assert.AreEqual(Round = 2, Guide.ExistingLines.Value().Contains('EVTP1-001'), 'Only an existing line is named');
+            Guide.ActionFinish.Invoke();
+            Assert.AreEqual('SETTINGS', NotificationText, 'The settings were opened');
+            Guide.Close();
+            // The settings page made its record; in the client the action ends and commits it
+            Commit();
+        end;
+        Assert.AreEqual(2, Line.Count(), 'Two lines');
+        Line.SetRange(Enabled, true);
+        Assert.IsTrue(Line.IsEmpty(), 'Both are off');
+        ResetDocuments();
+    end;
+
+    [ModalPageHandler]
+    procedure WebhookSetupHandler573(var WebhookSetup: TestPage "Webhook Event Setup ori")
+    begin
+        NotificationText := 'SETTINGS';
+    end;
+
+    [Test]
+    procedure Guide573_RunFollowsTheEvent()
+    var
+        Line: Record "Playbook Event ori";
+        Guide: TestPage "Playbook Event Guide ori";
+    begin
+        // [SCENARIO #573, clarification 4] Another event resets the choice of run; another playbook or document keeps it
+        ResetDocuments();
+        OpenGuide573(Guide, Line."Event Type"::"Document Sent ori");
+        Guide.SalesInvoice.SetValue(true);
+        Guide.ActionNext.Invoke();
+        NewProfileInGuide573(Guide, 'EVTSP573');
+        Guide.ActionNext.Invoke();
+        Guide.RunMode.SetValue(Line."Run Mode"::Sync);
+        Guide.ActionBack.Invoke();
+        Guide.ActionBack.Invoke();
+        Guide.PurchaseOrder.SetValue(true);
+        Guide.ActionNext.Invoke();
+        Guide.ActionNext.Invoke();
+        Assert.AreEqual(Format(Line."Run Mode"::Sync), Guide.RunMode.Value(), 'Another document keeps the choice');
+        Guide.ActionBack.Invoke();
+        Guide.ActionBack.Invoke();
+        Guide.ActionBack.Invoke();
+        Guide.ActionBack.Invoke();
+        SelectEvent573(Guide, Line."Event Type"::SalesDocumentBeforePosting);
+        Guide.ActionNext.Invoke();
+        Guide.ActionNext.Invoke();
+        Assert.AreEqual(Format(Line."Run Mode"::Sync), Guide.RunMode.Value(), 'A check runs at once');
+        Assert.IsFalse(Guide.RunMode.Editable(), 'One choice is read-only');
+        Guide.ActionBack.Invoke();
+        Guide.ActionBack.Invoke();
+        SelectEvent573(Guide, Line."Event Type"::"Document Sent ori");
+        Guide.ActionNext.Invoke();
+        Guide.ActionNext.Invoke();
+        Guide.ActionNext.Invoke();
+        Guide.ActionNext.Invoke();
+        Assert.AreEqual(Format(Line."Run Mode"::Async), Guide.RunMode.Value(), 'Back to the default of the event');
+        Guide.Close();
+        ResetDocuments();
+    end;
+
+    [Test]
+    procedure Guide573_CheckEventGetsASyncLine()
+    var
+        Line: Record "Playbook Event ori";
+        Guide: TestPage "Playbook Event Guide ori";
+    begin
+        // [SCENARIO #573, clarification 4] A line for an event that only runs at once stops when the check cannot run
+        ResetDocuments();
+        OpenGuide573(Guide, Line."Event Type"::SalesDocumentBeforePosting);
+        Guide.ActionNext.Invoke();
+        Guide.ActionFinish.Invoke();
+        Guide.Close();
+        Line.Get('EVTP1-001');
+        Assert.AreEqual(Line."Run Mode"::Sync, Line."Run Mode", 'Run');
+        Assert.AreEqual(Line."If Check Cannot Run"::Stop, Line."If Check Cannot Run", 'If the Check Cannot Run');
+        Assert.IsFalse(Line.Enabled, 'The line is off');
+        ResetDocuments();
+    end;
+
+    [Test]
+    procedure Guide573_StepsAskForWhatIsMissing()
+    var
+        Profile: Record "Document Sending Profile";
+        Line: Record "Playbook Event ori";
+        Guide: TestPage "Playbook Event Guide ori";
+    begin
+        // [SCENARIO #573] Next stays on the step until the choice is complete and valid
+        ResetDocuments();
+        NewProfile(Profile, 'EVTSPPLAIN', false);
+        Guide.OpenEdit();
+        SelectEvent573(Guide, Line."Event Type"::"Document Sent ori");
+        Guide.ActionNext.Invoke();
+        asserterror Guide.ActionNext.Invoke();
+        Assert.IsTrue(Guide.PlaybookCode.Visible(), 'No playbook');
+        asserterror Guide.PlaybookCode.SetValue('EVTNONE');
+        Guide.PlaybookCode.SetValue('EVTP1');
+        Guide.ActionNext.Invoke();
+        asserterror Guide.ActionNext.Invoke();
+        Assert.IsTrue(Guide.SalesInvoice.Visible(), 'No document');
+        Guide.SalesInvoice.SetValue(true);
+        Guide.ActionNext.Invoke();
+        asserterror Guide.ActionNext.Invoke();
+        Assert.IsTrue(Guide.MakeProfile.Visible(), 'No profile');
+        asserterror Guide.ExistingProfileCode.SetValue('EVTSPPLAIN');
+        Assert.IsTrue(GetLastErrorText().Contains('EVTSPPLAIN'), 'The profile does not start a playbook: ' + GetLastErrorText());
+        // A refused value blocks the actions until it is replaced
+        Guide.ExistingProfileCode.SetValue('');
+        Guide.MakeProfile.SetValue(true);
+        asserterror Guide.ActionNext.Invoke();
+        Assert.IsTrue(Guide.MakeProfile.Visible(), 'No code for the new profile');
+        asserterror Guide.NewProfileCode.SetValue('EVTSPPLAIN');
+        Assert.IsTrue(GetLastErrorText().Contains('EVTSPPLAIN'), 'The code is taken: ' + GetLastErrorText());
+        Guide.Close();
+        Assert.IsTrue(Line.IsEmpty(), 'No line');
+        ResetDocuments();
+    end;
+
+    [Test]
+    procedure Guide573_AProfileWithoutTheChoiceIsRefused()
+    var
+        Profile: Record "Document Sending Profile";
+        EventGuide: Codeunit "Playbook Event Guide ori";
+        Documents: List of [Enum "Playbook Sent Document ori"];
+    begin
+        // [SCENARIO #573] A profile that lost the choice Bifröst Playbook after it was chosen gives no line, and it is not changed
+        ResetDocuments();
+        NewProfile(Profile, 'EVTSP573', false);
+        SetChoices573(EventGuide, 'EVTP1', Documents, 'EVTSP573', false);
+        Assert.IsFalse(EventGuide.Run(), 'Finish is refused');
+        Assert.IsTrue(GetLastErrorText().Contains('EVTSP573'), 'The error names the profile');
+        Profile.Delete(false);
+        Commit();
+        AssertNothing573('EVTSP573');
+        ResetDocuments();
+    end;
+
+    [Test]
+    procedure Guide573_LastPageSaysThatSendingIsRefused()
+    var
+        Line: Record "Playbook Event ori";
+        Guide: TestPage "Playbook Event Guide ori";
+        LeftOff: Text;
+        Round: Integer;
+    begin
+        // [SCENARIO #573, clarification 5] A line that is left off: the last page names the profile that is refused
+        for Round := 1 to 2 do begin
+            ResetDocuments();
+            OpenGuide573(Guide, Line."Event Type"::"Document Sent ori");
+            Guide.AllDocuments.SetValue(true);
+            Guide.ActionNext.Invoke();
+            NewProfileInGuide573(Guide, 'EVTSP573');
+            Guide.ActionNext.Invoke();
+            Guide.ActionNext.Invoke();
+            Guide.TurnOnNow.SetValue(Round = 2);
+            Guide.ActionFinish.Invoke();
+            if Round = 1 then
+                LeftOff := Guide.LineState.Value()
+            else
+                Assert.AreNotEqual(LeftOff, Guide.LineState.Value(), 'Another text when the line is on');
+            Guide.Close();
+        end;
+        Assert.IsTrue(LeftOff.Contains('EVTSP573'), 'The text names the profile');
+        ResetDocuments();
+    end;
+
+    [Test]
+    procedure Guide573_WithoutAPlaybookTheGuideLinksToThePage()
+    var
+        Playbook: Record "Playbook ori";
+        Line: Record "Playbook Event ori";
+        Guide: TestPage "Playbook Event Guide ori";
+    begin
+        // [SCENARIO #573] No playbook in the company: the guide says so and links to Bifrost Playbooks
+        ResetDocuments();
+        Playbook.DeleteAll(false);
+        Guide.OpenEdit();
+        SelectEvent573(Guide, Line."Event Type"::"Document Sent ori");
+        Guide.ActionNext.Invoke();
+        Assert.IsFalse(Guide.PlaybookCode.Visible(), 'Nothing to choose');
+        Assert.IsTrue(Guide.OpenPlaybooks.Visible(), 'The link is shown');
+        Guide.Close();
+        // The playbooks that were there before come back
+        asserterror Error('');
+        ResetDocuments();
+    end;
+
+    [Test]
+    [HandlerFunctions('GuideHandler573')]
+    procedure Guide573_TheActionOpensTheGuideWithDocumentSentFirst()
+    var
+        EventsPage: TestPage "Playbook Events ori";
+    begin
+        // [SCENARIO #573] Set Up Event on Bifrost Playbook Events
+        ResetDocuments();
+        NotificationText := '';
+        EventsPage.OpenEdit();
+        EventsPage.SetUpEvent.Invoke();
+        EventsPage.Close();
+        Assert.AreEqual('GUIDE', NotificationText, 'The guide was opened');
+        ResetDocuments();
+    end;
+
+    [ModalPageHandler]
+    procedure GuideHandler573(var Guide: TestPage "Playbook Event Guide ori")
+    var
+        EventGuide: Codeunit "Playbook Event Guide ori";
+        EventType: Enum "Bifrost Event Type ori";
+        EventCount: Integer;
+    begin
+        Guide.Events.First();
+        Assert.AreEqual(EventGuide.EventText(EventType::"Document Sent ori"), Guide.Events.Description.Value(), 'Document Sent is first');
+        repeat
+            EventCount += 1;
+        until not Guide.Events.Next();
+        Assert.AreEqual(EventType.Ordinals().Count(), EventCount, 'Every available event once');
+        Assert.IsFalse(Guide.ActionBack.Enabled(), 'No step before the first');
+        Assert.IsFalse(Guide.ActionFinish.Enabled(), 'Finish comes after the review');
+        NotificationText := 'GUIDE';
+    end;
+
+    [Test]
+    [TestPermissions(TestPermissions::Restrictive)]
+    procedure Guide573_AC7_ReaderOfProfilesUsesAnExistingOne()
+    var
+        Profile: Record "Document Sending Profile";
+        Line: Record "Playbook Event ori";
+        LowerPermissions: Codeunit "Library - Lower Permissions";
+        Guide: TestPage "Playbook Event Guide ori";
+        MakeError: Text;
+        OtherError: Text;
+    begin
+        // [SCENARIO #573 AC7] BIFROST EventAdm and read on the profiles: an existing one works, a new one gives a clear message
+        LowerPermissions.StartLoggingNAVPermissions();
+        LowerPermissions.SetOutsideO365Scope();
+        ResetDocuments();
+        NewProfile(Profile, 'EVTSP573', true);
+        LowerPermissions.SetExactPermissionSet('BIFROST EventAdm ori');
+        LowerPermissions.AddPermissionSet('Orch T Assert ori');
+        // Opening a page needs the sign-in rights that every user has
+        LowerPermissions.AddPermissionSet('LOGIN');
+        LowerPermissions.AddPermissionSet('Orch T SendPrf ori');
+        Assert.IsTrue(Profile.ReadPermission() and not Profile.WritePermission(), 'The user only reads profiles');
+        OpenGuide573(Guide, Line."Event Type"::"Document Sent ori");
+        Guide.SalesInvoice.SetValue(true);
+        Guide.ActionNext.Invoke();
+        asserterror Guide.MakeProfile.SetValue(true);
+        MakeError := GetLastErrorText();
+        OtherError := RefusedNewProfile573();
+        Guide.MakeProfile.SetValue(false);
+        Guide.ExistingProfileCode.SetValue('EVTSP573');
+        Guide.ActionNext.Invoke();
+        Guide.ActionNext.Invoke();
+        Guide.TurnOnNow.SetValue(true);
+        Guide.ActionFinish.Invoke();
+        Guide.Close();
+        LowerPermissions.SetOutsideO365Scope();
+        LowerPermissions.StopLoggingNAVPermissions();
+        Assert.IsTrue(MakeError.Contains(OtherError), 'The page gives the same clear message: ' + MakeError);
+        Assert.IsFalse(Profile.Get('EVTSP573N'), 'No new profile');
+        Assert.AreEqual(1, Line.Count(), 'Only the line with the existing profile');
+        AssertLine573('EVTP1-001', Enum::"Playbook Sent Document ori"::SalesInvoice, 'EVTSP573', true);
+        ResetDocuments();
+    end;
+
+    local procedure RefusedNewProfile573(): Text
+    var
+        EventGuide: Codeunit "Playbook Event Guide ori";
+        Documents: List of [Enum "Playbook Sent Document ori"];
+    begin
+        SetChoices573(EventGuide, 'EVTP1', Documents, 'EVTSP573N', true);
+        Assert.IsFalse(EventGuide.Run(), 'A new profile is refused');
+        exit(GetLastErrorText());
+    end;
+
+    [Test]
+    [TestPermissions(TestPermissions::Restrictive)]
+    procedure Guide573_AC7_WithoutReadOnProfilesOnlyOtherEvents()
+    var
+        Profile: Record "Document Sending Profile";
+        Line: Record "Playbook Event ori";
+        EventGuide: Codeunit "Playbook Event Guide ori";
+        LowerPermissions: Codeunit "Library - Lower Permissions";
+        Guide: TestPage "Playbook Event Guide ori";
+        NextError: Text;
+        ShownText: Text;
+        IsShown: Boolean;
+    begin
+        // [SCENARIO #573 AC7] BIFROST EventAdm alone: the profile step gives a clear message, and another event can be set up
+        LowerPermissions.StartLoggingNAVPermissions();
+        LowerPermissions.SetOutsideO365Scope();
+        ResetDocuments();
+        LowerPermissions.SetExactPermissionSet('BIFROST EventAdm ori');
+        LowerPermissions.AddPermissionSet('Orch T Assert ori');
+        // Opening a page needs the sign-in rights that every user has
+        LowerPermissions.AddPermissionSet('LOGIN');
+        Assert.IsFalse(Profile.ReadPermission(), 'The user cannot read profiles');
+        OpenGuide573(Guide, Line."Event Type"::"Document Sent ori");
+        Guide.SalesInvoice.SetValue(true);
+        Guide.ActionNext.Invoke();
+        ShownText := Guide.NoReadPermission.Value();
+        IsShown := Guide.NoReadPermission.Visible() and not Guide.MakeProfile.Visible();
+        asserterror Guide.ActionNext.Invoke();
+        NextError := GetLastErrorText();
+        Guide.ActionBack.Invoke();
+        Guide.ActionBack.Invoke();
+        Guide.ActionBack.Invoke();
+        SelectEvent573(Guide, Line."Event Type"::SalesInvoicePosted);
+        Guide.ActionNext.Invoke();
+        Guide.ActionNext.Invoke();
+        Guide.ActionNext.Invoke();
+        Guide.ActionFinish.Invoke();
+        Guide.Close();
+        LowerPermissions.SetOutsideO365Scope();
+        LowerPermissions.StopLoggingNAVPermissions();
+        Assert.IsTrue(IsShown, 'The message replaces the choices');
+        Assert.AreEqual(EventGuide.NoReadText(), ShownText, 'The message');
+        Assert.IsTrue(NextError.Contains(EventGuide.NoReadText()), 'Next gives the same message: ' + NextError);
+        Line.Get('EVTP1-001');
+        Assert.AreEqual(Line."Event Type"::SalesInvoicePosted, Line."Event Type", 'The other event is set up');
+        ResetDocuments();
+    end;
+
+    /// <summary>Opens the guide, chooses the event and the playbook EVTP1, and stands on the step after the playbook.</summary>
+    local procedure OpenGuide573(var Guide: TestPage "Playbook Event Guide ori"; EventType: Enum "Bifrost Event Type ori")
+    begin
+        Guide.OpenEdit();
+        SelectEvent573(Guide, EventType);
+        Guide.ActionNext.Invoke();
+        Guide.PlaybookCode.SetValue('EVTP1');
+        Guide.ActionNext.Invoke();
+    end;
+
+    local procedure SelectEvent573(var Guide: TestPage "Playbook Event Guide ori"; EventType: Enum "Bifrost Event Type ori")
+    var
+        EventGuide: Codeunit "Playbook Event Guide ori";
+    begin
+        Assert.IsTrue(Guide.Events.FindFirstField(Description, EventGuide.EventText(EventType)), 'The event is in the list');
+    end;
+
+    local procedure NewProfileInGuide573(var Guide: TestPage "Playbook Event Guide ori"; ProfileCode: Code[20])
+    begin
+        Guide.MakeProfile.SetValue(true);
+        Guide.NewProfileCode.SetValue(ProfileCode);
+        Guide.NewProfileDescription.SetValue('Guide 573');
+    end;
+
+    local procedure SetChoices573(var EventGuide: Codeunit "Playbook Event Guide ori"; PlaybookCode: Code[20]; Documents: List of [Enum "Playbook Sent Document ori"]; ProfileCode: Code[20]; MakeProfile: Boolean)
+    var
+        Choice: Record "Playbook Event ori";
+    begin
+        Choice.Validate("Event Type", Choice."Event Type"::"Document Sent ori");
+        Choice."Playbook Code" := PlaybookCode;
+        EventGuide.SetChoices(Choice, Documents, ProfileCode, 'Guide 573', MakeProfile);
+    end;
+
+    local procedure AssertFinish573(Documents: List of [Enum "Playbook Sent Document ori"]; ProfileCode: Code[20]; TurnOn: Boolean)
+    var
+        EventGuide: Codeunit "Playbook Event Guide ori";
+    begin
+        SetChoices573(EventGuide, 'EVTP1', Documents, ProfileCode, false);
+        EventGuide.SetTurnOn(TurnOn);
+        Assert.IsTrue(EventGuide.Run(), GetLastErrorText());
+    end;
+
+    local procedure AssertFinishNew573(Documents: List of [Enum "Playbook Sent Document ori"]; ProfileCode: Code[20])
+    var
+        Profile: Record "Document Sending Profile";
+        EventGuide: Codeunit "Playbook Event Guide ori";
+    begin
+        SetChoices573(EventGuide, 'EVTP1', Documents, ProfileCode, true);
+        Assert.IsTrue(EventGuide.Run(), GetLastErrorText());
+        Profile.Get(ProfileCode);
+        Assert.IsFalse(Profile.Default, 'The new profile is not the default');
+    end;
+
+    local procedure AssertLine573(LineCode: Code[20]; Document: Enum "Playbook Sent Document ori"; ProfileCode: Code[20]; IsOn: Boolean)
+    var
+        Line: Record "Playbook Event ori";
+        Settings: Record "Playbook Event Doc ori";
+    begin
+        Line.Get(LineCode);
+        Assert.AreEqual(Line."Event Type"::"Document Sent ori", Line."Event Type", LineCode + ' event');
+        Assert.AreEqual(IsOn, Line.Enabled, LineCode + ' on');
+        Settings.Get(LineCode);
+        Assert.AreEqual(Document, Settings.Document, LineCode + ' document');
+        Assert.AreEqual(ProfileCode, Settings."Sending Profile Code", LineCode + ' profile');
+    end;
+
+    local procedure AssertNothing573(ProfileCode: Code[20])
+    var
+        Line: Record "Playbook Event ori";
+        Settings: Record "Playbook Event Doc ori";
+        Profile: Record "Document Sending Profile";
+    begin
+        Assert.IsTrue(Line.IsEmpty(), 'No line is left');
+        Assert.IsTrue(Settings.IsEmpty(), 'No settings are left');
+        Assert.IsFalse(Profile.Get(ProfileCode), 'No profile is left');
     end;
 }

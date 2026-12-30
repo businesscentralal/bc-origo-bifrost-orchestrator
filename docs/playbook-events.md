@@ -2,6 +2,24 @@
 
 A line on the page **Bifrost Playbook Events** starts a playbook when an event happens. Open the page from **Bifrost Playbooks**, action **Playbook Events**; the playbook card has the same action for the lines of one playbook, and **Bifrost Orchestrator Setup** and **Bifröst** have it too. The page is not found with search. Apps report events through Foundation (`Bifrost Events ori.Raise`) with a value in `Bifrost Event Type ori`.
 
+## The guide Set Up Event
+The action **Set Up Event** on **Bifrost Playbook Events** makes the lines step by step. Everything it makes can also be made by hand as the next sections describe.
+
+1. **Event.** *When a sales or purchase document is sent* (the event *Document Sent*) is first; every other installed event follows.
+2. **Playbook.** An existing playbook. When there is none, the guide says so and links to **Bifrost Playbooks**.
+3. **Documents** (*Document Sent* only). One or more documents, or all of them. Each chosen document gets a line; all documents get one line together.
+4. **Sending profile** (*Document Sent* only). A profile that already has *Bifröst Playbook*, or a new one. A new profile gets that choice and No for printer, email and disk. It is never the default profile, also when the company has none.
+5. **Run.** Only the choices the event allows, with the default of the event. Choosing another event sets the default again.
+6. **Review.** What will be made, and the lines that already exist. *Turn On Now* is off at the start and is shown only for *Document Sent*.
+
+- **Finish** makes the profile, the lines and their settings, or nothing. A *Document Sent* line gets the same check as when it is turned on, also when *Turn On Now* is off. When the check fails, the reason is shown and the user can go back.
+- Only missing lines are made. For *Document Sent* a line is the same when event, playbook, document and profile are the same, whatever Run and the table filter say. A line for all documents covers every single one. When all documents are chosen and there are lines for single documents, **Finish** is not available: go back and choose the remaining documents. This applies to the guide only; the page still allows overlapping lines.
+- An event without settings gets no second line for the same playbook when there is one without a table filter. An event with settings (records, webhooks) can have several, so the existing ones are only named.
+- A line for another event than *Document Sent* is turned off, and the settings of the event open after **Finish** when it has any. Closing them leaves the line, turned off.
+- The code is the playbook code, shortened when needed, and the first free number, for example `READ-001`. Code and description can be changed on the page.
+- The last page says what is left: choose the profile on the customer or vendor, or in the dialog when sending. The guide changes no customer and no vendor.
+- `BIFROST EventAdm ori` gives the guide. It gives no right to document sending profiles: a user who can only read them can choose an existing one, and a user who cannot read them can only set up other events.
+
 ## Setting up
 - A line has an event, a playbook, an optional table filter, parameters, Run (in the background or at once; the events Before Release and Before Posting only at once) and a delay in seconds (0 by default).
 - The line is checked when it is turned on: the app of the event is installed, the playbook exists, the filter and parameters are valid. A changed line is turned off, also when only the settings of another app's event change through `Orchestrator.EventSetup.Set`.
@@ -26,6 +44,7 @@ Every user who may run the messages can read the event lines. `Get` needs read p
 
 ## Document Sent
 - Set *Electronic Document* on a Document Sending Profile to **Bifröst Playbook**. BC's own electronic sending is off for that profile; its printer, e-mail and disk choices still work.
+- The guide **Set Up Event** does the following steps for you.
 - On a line with the event *Document Sent*, the **Setup** action chooses the sending profile and, optionally, the document (sales quote, order confirmation, posted sales invoice, credit memo or shipment, purchase order). An empty document means every document in that list through the profile; such a line cannot have a table filter. A line without a sending profile, or with a deleted one, cannot be turned on. A change turns the line off.
 - A profile with this choice and no line that could run is refused when used: before posting in Post and Send, before sending in Send, and by the send message types with `PreconditionFailed`. A profile edited in the sending dialog gets the code *Custom* and is refused.
 - A line for another document or sending profile is left out before its table filter is used, so it never stops the send.
