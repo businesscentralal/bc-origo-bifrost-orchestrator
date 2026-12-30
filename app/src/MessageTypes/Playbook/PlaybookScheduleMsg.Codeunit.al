@@ -91,7 +91,7 @@ codeunit 10035574 "Playbook Schedule Msg ori" implements "Msg Interface ori", "M
         Parameters.Add(ContractMgt.Parameter('jobQueueCategoryCode', 'string', false, 'Job Queue Category Code (Code[10]) of the entry.'));
         Parameters.Add(ContractMgt.Parameter('emitTelemetry', 'boolean', false, 'Whether the entry emits telemetry. Default false.'));
         Parameters.Add(Parts.WithChoices(ContractMgt.Parameter('retryPolicy', 'string', false, 'Whether a failed run is restarted: Never, ThreeTimes (until three errors since the last success) or Always. Case-insensitive; any other value means Always.'), RetryPolicies, 'Always'));
-        Parameters.Add(ContractMgt.Parameter('ignoreWarnings', 'boolean', false, 'True accepts the warnings of the verification on purpose. Never waives an error. Default false: warnings refuse the schedule like errors.'));
+        Parameters.Add(ContractMgt.Parameter('ignoreWarnings', 'boolean', false, 'True accepts the warnings of the verification on purpose. Never waives an error. Default false: warnings refuse the schedule like errors. It does not affect warnings[] in the answer.'));
         exit(true);
     end;
 
@@ -99,12 +99,18 @@ codeunit 10035574 "Playbook Schedule Msg ori" implements "Msg Interface ori", "M
     var
         Parts: Codeunit "Orch B1 Contract Parts ori";
         Fields: JsonArray;
+        WarningFields: JsonArray;
     begin
         Parts.AddResponseField(Fields, 'status', 'string', 'Success.');
         Parts.AddResponseField(Fields, 'playbookCode', 'string', 'Scheduled playbook code.');
         Parts.AddResponseField(Fields, 'scheduled', 'boolean', 'Always true.');
         Parts.AddResponseField(Fields, 'orchestratorEntryId', 'string', 'SystemId of the new orchestrator entry.');
         Parts.AddResponseField(Fields, 'orchestratorEntryPkId', 'string', 'ID (primary key) of the new orchestrator entry; its Job Queue Entry gets the same ID.');
+        Parts.AddResponseField(WarningFields, 'code', 'string', 'OutsideManagementJobHours.');
+        Parts.AddResponseField(WarningFields, 'message', 'string', 'What it means and where to change the hours, in the language of the caller.');
+        Parts.AddResponseField(WarningFields, 'startingTime', 'string', 'Starting Time of the management job, hh:mm:ss. Absent when it has none.');
+        Parts.AddResponseField(WarningFields, 'endingTime', 'string', 'Ending Time of the management job, hh:mm:ss. Absent when it has none or it equals the starting time.');
+        Parts.AddResponseField(Fields, 'warnings', 'array', 'Present only when the Starting Time of the template is outside the hours of the orchestrator management job. The schedule is saved.', WarningFields);
         Response := Parts.Response(Fields, 'text/json');
         exit(true);
     end;
@@ -164,6 +170,7 @@ codeunit 10035574 "Playbook Schedule Msg ori" implements "Msg Interface ori", "M
         Parts: Codeunit "Orch B1 Contract Parts ori";
     begin
         Parts.Example(Examples, 'Schedule a playbook', '{"type":"Orchestrator.Playbook.Schedule","data":{"playbookCode":"MYPLAYBOOK","recurringTemplateCode":"WORKDAYS","notificationType":"Telegram","retryPolicy":"Never"}}', '{"status":"Success","playbookCode":"MYPLAYBOOK","scheduled":true,"orchestratorEntryId":"<systemId>","orchestratorEntryPkId":"<guid>"}');
+        Parts.Example(Examples, 'Schedule a playbook at 07:30 while the management job runs from 08:00', '{"type":"Orchestrator.Playbook.Schedule","data":{"playbookCode":"MYPLAYBOOK","recurringTemplateCode":"DAILY0730"}}', '{"status":"Success","playbookCode":"MYPLAYBOOK","scheduled":true,"orchestratorEntryId":"<systemId>","orchestratorEntryPkId":"<guid>","warnings":[{"code":"OutsideManagementJobHours","message":"<text>","startingTime":"08:00:00"}]}');
         exit(true);
     end;
 
@@ -177,6 +184,7 @@ codeunit 10035574 "Playbook Schedule Msg ori" implements "Msg Interface ori", "M
     begin
         Notes := 'The playbook is verified first (Orchestrator.Playbook.Verify), exactly as Orchestrator.Playbook.Run does. An enabled step with an error always refuses the call, and so does a warning unless ignoreWarnings is true; the answer is PreconditionFailed with the blocking findings in findings[]. No orchestrator entry is created. A playbook that is already scheduled and then gets an error reports ScheduledWithErrors from Verify; its scheduled runs are not stopped by it.' +
             ' The call creates only the orchestrator entry: not blocked, earliest start now, running this playbook on the template''s schedule. The Job Queue Entry is created by the orchestrator management job on its next run, so the orchestrator must be running (Orchestrator.Status.Get, Orchestrator.Status.RestartIfNeeded).' +
+            ' The management job only creates a missing Job Queue Entry and restarts one that is in Error or On Hold; an entry that is Ready runs at its own time. When the management job has a Starting Time or an Ending Time and the Starting Time of the template is outside those hours, the first run, and a restart after an error, can wait until the management job runs. The schedule is saved and the answer has warnings[] with code OutsideManagementJobHours. This is not a finding of the verification: it never refuses the call, and ignoreWarnings does not affect it. A caller without the right to read Job Queue Entry gets no such warning.' +
             ' A playbook has at most one orchestrator entry; a second call is refused until the first entry is deleted. notificationRecipient is not checked: a notificationType other than None with no recipient is accepted.';
         Notes += LanguageNotesTok;
         exit(true);

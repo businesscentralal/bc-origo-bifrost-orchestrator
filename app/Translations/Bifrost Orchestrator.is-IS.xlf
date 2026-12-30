@@ -11529,6 +11529,24 @@
           <note from="Developer" annotates="general" priority="2">%1 is a status value, e.g. Success, is-IS=Verk lokið.\Staða: %1</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit Scheduler Mgt ori - NamedType ExecuteEndSuccessMsg</note>
         </trans-unit>
+        <trans-unit id="Codeunit 1397928927 - NamedType 6498968" size-unit="char" translate="yes" xml:space="preserve">
+          <source>The job that starts schedules runs only from %1 to midnight. The first run of this schedule, and a restart after an error, can wait until that job runs. To change the hours, open Job Queue Orchestrator Status on the page Bifrost Orchestrator Setup.</source>
+          <target>Verkið sem ræsir tímaáætlanir keyrir aðeins frá %1 til miðnættis. Fyrsta keyrsla þessarar tímaáætlunar, og endurræsing eftir villu, geta beðið þar til það verk keyrir. Til að breyta tímunum skaltu opna Staða vinnsluraðara á síðunni Uppsetning Bifröst stjórnanda.</target>
+          <note from="Developer" annotates="general" priority="2">%1 = starting time, is-IS=Verkið sem ræsir tímaáætlanir keyrir aðeins frá %1 til miðnættis. Fyrsta keyrsla þessarar tímaáætlunar, og endurræsing eftir villu, geta beðið þar til það verk keyrir. Til að breyta tímunum skaltu opna Staða vinnsluraðara á síðunni Uppsetning Bifröst stjórnanda.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Scheduler Mgt ori - NamedType HoursFromMsg</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 1397928927 - NamedType 4024409585" size-unit="char" translate="yes" xml:space="preserve">
+          <source>The job that starts schedules runs only from %1 to %2. The first run of this schedule, and a restart after an error, can wait until that job runs. To change the hours, open Job Queue Orchestrator Status on the page Bifrost Orchestrator Setup.</source>
+          <target>Verkið sem ræsir tímaáætlanir keyrir aðeins frá %1 til %2. Fyrsta keyrsla þessarar tímaáætlunar, og endurræsing eftir villu, geta beðið þar til það verk keyrir. Til að breyta tímunum skaltu opna Staða vinnsluraðara á síðunni Uppsetning Bifröst stjórnanda.</target>
+          <note from="Developer" annotates="general" priority="2">%1 = starting time, %2 = ending time, is-IS=Verkið sem ræsir tímaáætlanir keyrir aðeins frá %1 til %2. Fyrsta keyrsla þessarar tímaáætlunar, og endurræsing eftir villu, geta beðið þar til það verk keyrir. Til að breyta tímunum skaltu opna Staða vinnsluraðara á síðunni Uppsetning Bifröst stjórnanda.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Scheduler Mgt ori - NamedType HoursFromToMsg</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 1397928927 - NamedType 1982543083" size-unit="char" translate="yes" xml:space="preserve">
+          <source>The job that starts schedules runs only from midnight to %1. The first run of this schedule, and a restart after an error, can wait until that job runs. To change the hours, open Job Queue Orchestrator Status on the page Bifrost Orchestrator Setup.</source>
+          <target>Verkið sem ræsir tímaáætlanir keyrir aðeins frá miðnætti til %1. Fyrsta keyrsla þessarar tímaáætlunar, og endurræsing eftir villu, geta beðið þar til það verk keyrir. Til að breyta tímunum skaltu opna Staða vinnsluraðara á síðunni Uppsetning Bifröst stjórnanda.</target>
+          <note from="Developer" annotates="general" priority="2">%1 = ending time, is-IS=Verkið sem ræsir tímaáætlanir keyrir aðeins frá miðnætti til %1. Fyrsta keyrsla þessarar tímaáætlunar, og endurræsing eftir villu, geta beðið þar til það verk keyrir. Til að breyta tímunum skaltu opna Staða vinnsluraðara á síðunni Uppsetning Bifröst stjórnanda.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Scheduler Mgt ori - NamedType HoursToMsg</note>
+        </trans-unit>
         <trans-unit id="Codeunit 1397928927 - NamedType 3000746520" size-unit="char" translate="yes" xml:space="preserve">
           <source>Job Queue execution has expired, please restart</source>
           <target>Keyrsla vinnsluraðar er útrunnið, vinsamlegast endurræstu</target>

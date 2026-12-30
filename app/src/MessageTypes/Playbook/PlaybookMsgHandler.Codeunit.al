@@ -208,7 +208,34 @@ codeunit 10035552 "Playbook Msg Handler ori"
         ResponseJson.Add('scheduled', true);
         ResponseJson.Add('orchestratorEntryId', Format(EntrySystemId, 0, 4));
         ResponseJson.Add('orchestratorEntryPkId', Format(OrchestratorEntryPkId, 0, 4));
+        AddHoursWarning(ResponseJson, RecurringTemplate."Starting Time");
         Argument.SetResponseJson(ResponseJson);
+    end;
+
+    /// <summary>
+    /// #590: adds warnings[] when the schedule starts outside the hours of the management job. Nothing is added otherwise.
+    /// </summary>
+    local procedure AddHoursWarning(var ResponseJson: JsonObject; ScheduleStartingTime: Time)
+    var
+        SchedulerMgt: Codeunit "Scheduler Mgt ori";
+        Warnings: JsonArray;
+        Warning: JsonObject;
+        WarningText: Text;
+        EndingTime: Time;
+        StartingTime: Time;
+        OutsideHoursTok: Label 'OutsideManagementJobHours', Locked = true;
+    begin
+        WarningText := SchedulerMgt.GetHoursWarning(ScheduleStartingTime, StartingTime, EndingTime);
+        if WarningText = '' then
+            exit;
+        Warning.Add('code', OutsideHoursTok);
+        Warning.Add('message', WarningText);
+        if StartingTime <> 0T then
+            Warning.Add('startingTime', Format(StartingTime, 0, 9));
+        if EndingTime <> 0T then
+            Warning.Add('endingTime', Format(EndingTime, 0, 9));
+        Warnings.Add(Warning);
+        ResponseJson.Add('warnings', Warnings);
     end;
 
     /// <summary>
