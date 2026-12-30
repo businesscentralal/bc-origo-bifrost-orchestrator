@@ -807,9 +807,10 @@ codeunit 10035547 "Playbook Runner ori"
         // Single-instance invocation overrides must not survive a failed member's rollback.
         Engine.SetAtomicOverride(false, false);
         Engine.SetRunOverrides(false, "Copy On Error ori"::Stop, 0);
-        if Ok then
-            Commit() // the one commit for this item
-        else begin
+        if Ok then begin
+            Commit(); // the one commit for this item
+            Engine.WriteGroupCopyTimes();
+        end else begin
             ErrorText := GetLastErrorText();
             // A trigger or Validate error from the group write carries the copied value. Store the classified code and field numbers instead.
             LeakText := CopyDeletes.GetFailureText();

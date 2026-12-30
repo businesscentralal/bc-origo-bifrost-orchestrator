@@ -287,6 +287,8 @@ codeunit 96455 "Data Copy Playbook Tests ori"
         Assert.IsFalse(Deletes.IsActive(), 'Registry cleared after group commit');
         Instance.Get(InstanceId);
         Assert.AreEqual(Instance.Status::Completed, Instance.Status, 'Posting group completes');
+        Header.Get(Header.ID);
+        Assert.AreNotEqual(0DT, Header."Last Copy Time", '#519: written after the group commit');
         Target.Get(1);
         TargetLine.Get(1);
         Assert.AreEqual('POST384', Target.Value, 'Header parameter');
@@ -322,6 +324,8 @@ codeunit 96455 "Data Copy Playbook Tests ori"
         PlaybookLib.RunPlaybook('BIFT-384', InstanceId);
         Instance.Get(InstanceId);
         Assert.AreEqual(Instance.Status::Failed, Instance.Status, 'Second Validate fails group');
+        Header.Get(Header.ID);
+        Assert.AreEqual(0DT, Header."Last Copy Time", '#519: not written after a rolled-back group');
         Assert.IsTrue(Target.IsEmpty(), 'Header target rolled back');
         Assert.IsTrue(TargetLine.IsEmpty(), 'Line target rolled back');
         Assert.IsTrue(Source.Get(1), 'Source header remains');
