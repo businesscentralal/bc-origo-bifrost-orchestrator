@@ -11,6 +11,9 @@
 - Fixed: a run failed with "An invalid argument was passed to a 'List' data type method." when a start condition skipped a confirmation step.
 - New: codeunits 10035126 `Playbook Question ori` and 10035127 `Playbook Question Verify ori`, pages 10035106 `Playbook Answer ori` and 10035109 `Playbook Answer Choices ori`, field 36 on `JQ Parameter ori`. Sample playbook `PLATE-QUESTION`. Tests `Q559_*` in 96407.
 
+## Unreleased — #545 (Answered By on the run card)
+- Tests that **Answered By** on **Playbook Execution Detail** is empty while a run waits, shows the user name (never a security ID) after confirm or reject, and is empty for a deleted or unknown user, also for a user with only playbook view rights. The behaviour itself came with #511 and #535. No new objects. Tests `AC545_*` in 96407.
+
 ## Unreleased — #566 (complete the permission-set reference)
 - Both README permission-set tables now list every assignable set with its existing object ID and purpose. The Permissions table describes copy authoring and execution, event setup and optional background queueing rights, rejection and confirmation of others' runs, and read-only Table Data access.
 - Documentation only; no permission grants or objects change, and no new object IDs are allocated.
