@@ -2,6 +2,11 @@
 
 ## Unreleased — #545 (Answered By on the run card)
 - Tests that **Answered By** on **Playbook Execution Detail** is empty while a run waits, shows the user name (never a security ID) after confirm or reject, and is empty for a deleted or unknown user, also for a user with only playbook view rights. The behaviour itself came with #511 and #535. No new objects. Tests `AC545_*` in 96407.
+
+## Unreleased — #566 (complete the permission-set reference)
+- Both README permission-set tables now list every assignable set with its existing object ID and purpose. The Permissions table describes copy authoring and execution, event setup and optional background queueing rights, rejection and confirmation of others' runs, and read-only Table Data access.
+- Documentation only; no permission grants or objects change, and no new object IDs are allocated.
+
 ## Unreleased — #590 (the management job runs around the clock)
 - A new management job has no starting time and no ending time. It was created with a starting time of 08:00, so the first run of a playbook scheduled for 07:30, and a restart after an error at night, could wait until 08:00.
 - **Restart Job Queue**, the setup wizard, `Orchestrator.Status.Restart`, `Orchestrator.Status.RestartIfNeeded` and the upgrade of a job in Error keep the starting and ending time that are on the job.
