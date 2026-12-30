@@ -11,6 +11,11 @@
 - **After the update:** a caller or playbook step that uses such a profile now gets an error and follows its failure setting. An extension that sends on its own from the send events of such a profile is refused too. A profile whose only channel is Bifröst Playbook still works.
 - Quotes that got a time in **Quote Sent to Customer** from such a call keep it.
 - The help lists the refusal; the help of `Sales.Quote.Send` says that a successful call fills in Quote Sent to Customer. No new objects. Tests in 96472 and 96414.
+## Unreleased — #548 (confirming a copy run while setup mode is on)
+- **Confirm** on the run log (card and list) now continues the run in the session when setup mode is on for the playbook source and an `Orchestrator.CopyMapping.Run` or `Preview` step can follow the confirmation, and says so. Before, the job failed with `ForegroundOnly` and the run was lost.
+- `Orchestrator.Playbook.Resume` with `background` true is refused in that case (`PreconditionFailed`, parameter `background`, expected `false`); the run stays waiting. When setup mode cannot be read, both act the same way.
+- Without setup mode, or without such a step, the run continues in a background job as before.
+- No new objects. Tests `Issue548_*` in 96407.
 
 ## Unreleased — #579 (coded refusals for ReportLayout, Report.Run and Report.SaveAs)
 - `Orchestrator.ReportLayout.Set`, `Get` and `List` answer a wrong request with `MissingParameter`, `InvalidParameter`, `InvalidParameterFormat`, `RecordNotFound` or `PreconditionFailed` instead of `BusinessCentralError`, with `parameter`, `expected` and `nextStep`.

@@ -6897,6 +6897,12 @@
           <note from="Developer" annotates="general" priority="2">%1 = parameter, %2 = allowed range, is-IS=Ógilt %1. Leyfilegt: %2.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit Playbook Confirm Handler ori - NamedType ParameterErr</note>
         </trans-unit>
+        <trans-unit id="Codeunit 2562596661 - NamedType 3351596299" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Call Orchestrator.Playbook.Resume again with background false.</source>
+          <target>Kallaðu aftur á Orchestrator.Playbook.Resume með background false.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Kallaðu aftur á Orchestrator.Playbook.Resume með background false.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Playbook Confirm Handler ori - NamedType SessionNextTxt</note>
+        </trans-unit>
         <trans-unit id="Codeunit 2562596661 - NamedType 1250654065" size-unit="char" translate="yes" xml:space="preserve">
           <source>Request fewer rows with take, or ask for files without workspace. The complete result was not returned.</source>
           <target>Biðja skal um færri raðir með take eða skrár án vinnusvæðis. Heildarniðurstöðunni var ekki skilað.</target>
@@ -7034,6 +7040,18 @@
           <target>Keyrslunni var hafnað. %1</target>
           <note from="Developer" annotates="general" priority="2">%1 = reason, is-IS=Keyrslunni var hafnað. %1</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit Playbook Confirmation ori - NamedType RejectedTxt</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 4254328002 - NamedType 2959006945" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Copying data cannot run in a background job while setup mode is on. The run is still waiting.</source>
+          <target>Ekki er hægt að afrita gögn í bakgrunnsverki meðan kveikt er á uppsetningarham. Keyrslan bíður enn.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Ekki er hægt að afrita gögn í bakgrunnsverki meðan kveikt er á uppsetningarham. Keyrslan bíður enn.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Playbook Confirmation ori - NamedType SessionOnlyErr</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 4254328002 - NamedType 3475700337" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Copying data cannot run in a background job while setup mode is on. The confirmed run will continue in this session.</source>
+          <target>Ekki er hægt að afrita gögn í bakgrunnsverki meðan kveikt er á uppsetningarham. Staðfesta keyrslan heldur áfram í þessari setu.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Ekki er hægt að afrita gögn í bakgrunnsverki meðan kveikt er á uppsetningarham. Staðfesta keyrslan heldur áfram í þessari setu.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Playbook Confirmation ori - NamedType SessionRunTxt</note>
         </trans-unit>
         <trans-unit id="Codeunit 4254328002 - NamedType 1668614503" size-unit="char" translate="yes" xml:space="preserve">
           <source>The run is unknown or is not waiting for confirmation.</source>
