@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased — #606 (sent documents and background job rights)
+- Tests cover sending a posted sales invoice through an Async Document Sent line with `ORCH NOJQ POST ORI`: sending succeeds, no job is queued, the notification names the invoice and telemetry records the missing job rights. The same user with `BIFROST EventUse ori` queues exactly one job. Both tests first check the effective insert permission and clean their fixtures.
+- Compile cleanup: eight existing copy-job test diagnostics in codeunit 96408 use locked labels without changing their text or assertions.
+- Test-only change in codeunit 96414 `Enqueue Playbook Tests`; no new object IDs or product changes.
 ## Unreleased — #601 (help examples that can be copied and run)
 - The help examples of `Orchestrator.Report.Run` and `Orchestrator.Entry.Run` now send `expectedCount` 1. Without it, the copied request was answered with `ConfirmationRequired` when **Require Confirmation for Irreversible Messages** is on.
 - The failure example of `Orchestrator.Report.Run` uses report 99003805, which stops on its missing Starting Date. The success example shows `usedPreset` false. Both titles say that no preset is saved for the calling user.
