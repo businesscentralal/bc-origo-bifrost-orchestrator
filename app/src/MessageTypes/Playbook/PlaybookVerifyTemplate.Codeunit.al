@@ -198,6 +198,17 @@ codeunit 10035618 "Playbook Verify Template ori"
     /// (@collect:N, @10,20,30) or an @path inside the text, a path being letters, digits, dot, underscore and brackets.
     /// An @ that follows a letter or digit (an e-mail address) is not a reference.
     /// </summary>
+    /// <summary>Checks one reference that is not part of a request template, with the same findings.</summary>
+    /// <param name="Step">The step that uses the reference.</param>
+    /// <param name="Reference">The reference with its @.</param>
+    /// <param name="Findings">Receives the findings.</param>
+    internal procedure CheckReference(Step: Record "Playbook Step ori"; Reference: Text; var Findings: JsonArray)
+    var
+        Seen: List of [Text];
+    begin
+        ScanString(Step, Reference, Seen, Findings);
+    end;
+
     local procedure ScanString(Step: Record "Playbook Step ori"; Value: Text; var Seen: List of [Text]; var Findings: JsonArray)
     var
         Reference: Text;

@@ -1221,4 +1221,87 @@ codeunit 96469 "Transform Verify Tests ori"
         Mapping."Argument 3" := ReturnProperty;
         Mapping.Modify(true);
     end;
+
+    [Test]
+    procedure Scenario_555_AC6_StylesheetFindings()
+    begin
+        AssertStylesheetFindings('', '', '', '', 'TransformStylesheetMissing');
+        AssertStylesheetFindings(SmallStylesheet(), '@_initial.s', '', '', 'TransformStylesheetInvalid');
+        AssertStylesheetFindings('<xsl:stylesheet', '', '', '', 'TransformStylesheetInvalid');
+        AssertStylesheetFindings(SmallStylesheet().Replace('1.0', '2.0'), '', '', '', 'TransformStylesheetInvalid');
+        AssertStylesheetFindings('', 'list', '', '', 'TransformArgumentInvalid');
+        AssertStylesheetFindings('', '@_row.none', '', '', 'TransformSourceUnknown');
+        AssertStylesheetFindings('', '@99.s', '', '', 'StepReferenceNotFound');
+        AssertStylesheetFindings(SmallStylesheet(), '', 'x', '', 'TransformArgumentInvalid');
+        AssertStylesheetFindings(SmallStylesheet(), '', '', 'x', 'TransformArgumentInvalid');
+        AssertStylesheetFindings(SmallStylesheet(), '', '', '', '');
+        AssertStylesheetFindings('', '@_initial.s', '', '', '');
+    end;
+
+    [Test]
+    [HandlerFunctions('StylesheetHandler')]
+    procedure Scenario_555_AC6_PageEditsTheStylesheet()
+    var
+        Step: Record "Playbook Step ori";
+        Mapping: Record "Playbook Transform ori";
+        Playbook: Record "Playbook ori";
+        BifrostSetup: Record "Setup ori";
+        Card: TestPage "Playbook Card ori";
+        PreviousChatProvider: Enum "Chat Provider Type ori";
+    begin
+        BifrostSetup.Get();
+        PreviousChatProvider := BifrostSetup."Chat Provider Type";
+        BifrostSetup."Chat Provider Type" := "Chat Provider Type ori"::None;
+        BifrostSetup.Modify(true);
+        NewStep(Step);
+        AddOperands(Step, 10000, 'r', 'a', "Transform Operation ori"::Copy, '', '');
+        Mapping.Get(Step."Playbook Code", 10, 10000);
+        Playbook.Get(Step."Playbook Code");
+        Card.OpenEdit();
+        Card.GoToRecord(Playbook);
+        Card.Steps.GoToRecord(Step);
+        Card.Transforms.GoToRecord(Mapping);
+        Assert.IsFalse(Card.Transforms.EditStylesheet.Enabled(), 'Only Transform XML has a stylesheet');
+        Card.Transforms.Operation.SetValue("Transform Operation ori"::"Transform XML");
+        asserterror Card.Transforms."Argument 1".SetValue('literal');
+        asserterror Card.Transforms."Argument 2".SetValue('x');
+        asserterror Card.Transforms."Argument 3".SetValue('x');
+        Card.Transforms."Argument 1".SetValue('');
+        Card.Transforms.EditStylesheet.Invoke();
+        Card.Close();
+        BifrostSetup.Get();
+        BifrostSetup."Chat Provider Type" := PreviousChatProvider;
+        BifrostSetup.Modify(true);
+        Mapping.Get(Step."Playbook Code", 10, 10000);
+        Assert.AreEqual(SmallStylesheet(), Mapping.GetStylesheet(), 'The text is saved on the row');
+        Lib.Cleanup(Step."Playbook Code");
+    end;
+
+    [ModalPageHandler]
+    procedure StylesheetHandler(var Editor: TestPage "Playbook Stylesheet ori")
+    begin
+        Assert.AreEqual('', Editor.StylesheetText.Value(), 'Opens on the stored text');
+        Editor.StylesheetText.SetValue(SmallStylesheet());
+        Editor.OK().Invoke();
+    end;
+
+    local procedure AssertStylesheetFindings(Stylesheet: Text; Argument1: Text[250]; Argument2: Text[250]; Argument3: Text[250]; Expected: Text)
+    var
+        Step: Record "Playbook Step ori";
+        Mapping: Record "Playbook Transform ori";
+    begin
+        Clear(Step);
+        NewStep(Step);
+        AddOperands(Step, 10000, 'r', 'a', "Transform Operation ori"::"Transform XML", Argument1, Argument2);
+        Mapping.Get(Step."Playbook Code", 10, 10000);
+        Mapping."Argument 3" := Argument3;
+        Mapping.SetStylesheet(Stylesheet);
+        Mapping.Modify(true);
+        AssertStepFindings(Step, Expected);
+    end;
+
+    local procedure SmallStylesheet(): Text
+    begin
+        exit('<xsl:stylesheet version="1.0" xmlns:xsl="http://www.w3.org/1999/XSL/Transform"><xsl:template match="/"><b/></xsl:template></xsl:stylesheet>');
+    end;
 }

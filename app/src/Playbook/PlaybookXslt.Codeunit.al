@@ -396,7 +396,7 @@ codeunit 10035128 "Playbook XSLT ori"
     end;
 
     var
-        DotNetErrorTok: Label 'failed with this message: ', Locked = true;
+        DotNetErrorTok: Label ' message: ', Locked = true;
         DeclarationStartTok: Label '^<\?xml\s', Locked = true;
         EncodingTok: Label '\sencoding\s*=\s*["'']([^"'']*)["'']', Locked = true;
         NotTextTxt: Label 'the value is not a text.', Comment = 'is-IS=gildið er ekki texti.';

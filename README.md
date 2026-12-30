@@ -855,6 +855,11 @@ without a match, unless a later **Default** reads its target. **Regex Extract Al
 joined groups in Argument 2, as a list of objects with the property `value`; no match gives an empty list. See
 [docs/transform-465-text-patterns.md](docs/transform-465-text-patterns.md).
 
+**Transform XML** converts XML with an XSLT 1.0 stylesheet into XML, text or HTML. The stylesheet is on the
+row (**Edit Stylesheet**, **Import Stylesheet**, **Export Stylesheet**), or Argument 1 points to a staging id, XML
+text or base64 from an earlier step. A stylesheet that could run without end is refused before it runs, because it
+would stop the whole service. See [docs/transform-555-xslt.md](docs/transform-555-xslt.md).
+
 **Format Number** and **Format Date** write a number or a date as text. Argument 1 is a .NET format
 string, such as `0.00` or `dd.MM.yyyy`; it is not a Business Central format such as
 `<Day,2>.<Month,2>.<Year4>`. Argument 2 is a .NET culture name, such as `is-IS`, with a lookup, or an

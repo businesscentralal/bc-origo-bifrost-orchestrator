@@ -245,6 +245,7 @@ codeunit 10035628 "Playbook Transform Verify ori"
             Mapping.Operation::"Transform XML":
                 begin
                     CheckPath(Step, Mapping."Source Path", Targets, Producers, Findings);
+                    CheckStepReference(Step, Mapping."Source Path", Findings);
                     CheckStylesheet(Step, Mapping, Targets, Producers, Findings);
                 end;
             Mapping.Operation::Lookup:
@@ -305,9 +306,10 @@ codeunit 10035628 "Playbook Transform Verify ori"
         if Mapping."Argument 1" <> '' then begin
             if Mapping.Stylesheet.HasValue() then
                 AddError(Step, Findings, 'TransformStylesheetInvalid', StrSubstNo(FormatLineErr, Mapping."Target Path", PlaybookXslt.TwoStylesheetsReason()));
-            if PlaybookXslt.IsArgumentValid(1, Mapping."Argument 1", Reason) then
-                CheckCalculationPath(Step, Mapping."Argument 1", Targets, Producers, Findings)
-            else
+            if PlaybookXslt.IsArgumentValid(1, Mapping."Argument 1", Reason) then begin
+                CheckCalculationPath(Step, Mapping."Argument 1", Targets, Producers, Findings);
+                CheckStepReference(Step, Mapping."Argument 1", Findings);
+            end else
                 AddError(Step, Findings, 'TransformArgumentInvalid', StrSubstNo(FormatLineErr, Mapping."Target Path", Reason));
             exit;
         end;
@@ -319,6 +321,15 @@ codeunit 10035628 "Playbook Transform Verify ori"
             if PlaybookXslt.TryCheckStylesheet(StylesheetText) then
                 exit;
         AddError(Step, Findings, 'TransformStylesheetInvalid', StrSubstNo(FormatLineErr, Mapping."Target Path", GetLastErrorText()));
+    end;
+
+    // An earlier step must exist and store the value: a step stores only what its Result Log Paths name.
+    local procedure CheckStepReference(Step: Record "Playbook Step ori"; Path: Text; var Findings: JsonArray)
+    var
+        TemplateChecks: Codeunit "Playbook Verify Template ori";
+    begin
+        if Path.StartsWith('@') and not Path.StartsWith('@_') then
+            TemplateChecks.CheckReference(Step, Path, Findings);
     end;
 
     // Every argument is a constant, so Verify finds what the run would refuse.

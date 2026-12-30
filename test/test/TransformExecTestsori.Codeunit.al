@@ -1,10 +1,14 @@
 ﻿namespace Origo.Bifrost.Orchestrator.Test;
 
+using Microsoft.EServices.EDocument;
 using Microsoft.Foundation.AuditCodes;
 using Origo.Bifrost;
 using Origo.Bifrost.Orchestrator;
 using System.Globalization;
+using System.Reflection;
 using System.TestLibraries.Utilities;
+using System.Text;
+using System.Utilities;
 
 /// <summary>Transform operation, failure isolation and runner acceptance for issue 155.</summary>
 codeunit 96468 "Transform Exec Tests ori"
@@ -4692,5 +4696,665 @@ codeunit 96468 "Transform Exec Tests ori"
     local procedure Character(Code: Integer) Value: Text[1]
     begin
         Value[1] := Code;
+    end;
+
+    // ---- #555 Transform XML ----
+
+    [Test]
+    procedure Scenario_555_AC3_XmlTextAndHtml()
+    var
+        Step: Record "Playbook Step ori";
+        Result: Text;
+    begin
+        CreateTransform(Step);
+        // XML to XML, with namespaces in both documents, sorting and Icelandic letters.
+        Result := RunXslt(Step, '<p:Pöntun xmlns:p="urn:p"><p:Lína nr="2">Þóra</p:Lína><p:Lína nr="1">Ægir &amp; Ása</p:Lína></p:Pöntun>',
+            '<xsl:stylesheet version="1.0" xmlns:xsl="http://www.w3.org/1999/XSL/Transform" xmlns:x="urn:p" exclude-result-prefixes="x"><xsl:output omit-xml-declaration="yes"/>' +
+            '<xsl:template match="/"><Út xmlns="urn:out"><xsl:apply-templates select="x:Pöntun/x:Lína"><xsl:sort select="@nr"/></xsl:apply-templates></Út></xsl:template>' +
+            '<xsl:template match="x:Lína"><Röð nr="{@nr}" xmlns="urn:out"><xsl:value-of select="."/></Röð></xsl:template></xsl:stylesheet>');
+        Assert.AreEqual('<Út xmlns="urn:out"><Röð nr="1">Ægir &amp; Ása</Röð><Röð nr="2">Þóra</Röð></Út>', Result, 'XML');
+        // Text, without a byte order mark. The help says that line breaks are CR LF.
+        Result := RunXslt(Step, XsltOrder(), OrderStylesheet());
+        Assert.AreEqual('A-1;2' + CrLf() + 'B-2;5' + CrLf(), Result, 'Text');
+        Result := RunXslt(Step, '<a><b>1</b><b>2</b></a>', TextSheet('<xsl:template match="/"><xsl:for-each select="a/b"><xsl:value-of select="."/><xsl:text>&#10;</xsl:text></xsl:for-each></xsl:template>'));
+        Assert.AreEqual('1' + CrLf() + '2' + CrLf(), Result, 'A line feed is written as CR LF');
+        Result := RunXslt(Step, XsltOrder(), Sheet('<xsl:output method="html" indent="no"/><xsl:template match="/"><p><xsl:value-of select="Order/Customer"/><br/></p></xsl:template>'));
+        Assert.AreEqual('<p>Jón &amp; Ása<br></p>', Result, 'HTML');
+        Lib.Cleanup(Step."Playbook Code");
+    end;
+
+    [Test]
+    procedure Scenario_555_AC3_WhiteSpaceIsKept()
+    var
+        Step: Record "Playbook Step ori";
+    begin
+        CreateTransform(Step);
+        Assert.AreEqual('1 2', RunXslt(Step, '<a><b>1</b><b>2</b></a>', TextSheet('<xsl:template match="/"><xsl:value-of select="a/b[1]"/><xsl:text> </xsl:text><xsl:value-of select="a/b[2]"/></xsl:template>')), 'xsl:text with only a space');
+        Assert.AreEqual('[ ]', RunXslt(Step, '<a> </a>', TextSheet('<xsl:template match="/">[<xsl:value-of select="a"/>]</xsl:template>')), 'An element with only a space');
+        // The white space between the elements of an indented document is content too.
+        Assert.AreEqual('3|1', RunXslt(Step, '<a>' + LineBreak() + '  <b>1</b>' + LineBreak() + '</a>', TextSheet('<xsl:template match="/"><xsl:value-of select="count(a/node())"/>|<xsl:value-of select="a/b"/></xsl:template>')), 'Indented source');
+        Lib.Cleanup(Step."Playbook Code");
+    end;
+
+    [Test]
+    procedure Scenario_555_AC2_CirclesAreRefusedFromEverySource()
+    var
+        Step: Record "Playbook Step ori";
+        Stylesheet: Text;
+        Count: Integer;
+    begin
+        // Every one of these would stop the service. They only ever reach the check.
+        CreateTransform(Step);
+        foreach Stylesheet in EndlessStylesheets() do begin
+            Count += 1;
+            AssertRefusedEverywhere(Step, Stylesheet, 'xsl:', Format(Count));
+        end;
+        Assert.AreEqual(23, Count, 'All shapes were tried');
+        Lib.Cleanup(Step."Playbook Code");
+    end;
+
+    [Test]
+    procedure Scenario_555_AC2_RefusalNamesTheTemplate()
+    var
+        Step: Record "Playbook Step ori";
+        ErrorText: Text;
+        OriginalLanguage: Integer;
+    begin
+        CreateTransform(Step);
+        OriginalLanguage := GlobalLanguage();
+        GlobalLanguage(1033);
+        ErrorText := XsltError(Step, '<a/>', Sheet('<xsl:template match="/"><xsl:call-template name="loop"/></xsl:template><xsl:template name="loop"><xsl:call-template name="loop"/></xsl:template>'));
+        GlobalLanguage(1039);
+        Assert.AreEqual('Transform step 10, target r, row 0, source a: the stylesheet may run without end: xsl:template name="loop" can start itself again without going down to a child element.', ErrorText, 'en-US');
+        ErrorText := XsltError(Step, '<a/>', Sheet('<xsl:template match="a"><xsl:apply-templates select="."/></xsl:template>'));
+        GlobalLanguage(OriginalLanguage);
+        Assert.AreEqual('Umbreytingarskref 10, markslóð r, röð 0, uppruni a: XSLT-skjalið gæti keyrt endalaust: xsl:template match="a" getur ræst sjálft sig aftur án þess að fara niður í undireiningu.', ErrorText, 'is-IS');
+        Lib.Cleanup(Step."Playbook Code");
+    end;
+
+    [Test]
+    procedure Scenario_555_AC2_RecursionThatGoesDownRuns()
+    var
+        Step: Record "Playbook Step ori";
+        Tree: Text;
+    begin
+        CreateTransform(Step);
+        Tree := '<g n="1"><g n="2"><g n="3"/></g><g n="4"/></g>';
+        Assert.AreEqual('(1(2(3))(4))', RunXslt(Step, Tree, TextSheet('<xsl:template match="g">(<xsl:value-of select="@n"/><xsl:apply-templates select="g"/>)</xsl:template>')), 'Nested groups');
+        Assert.AreEqual(Tree.Replace('/>', ' />'), RunXslt(Step, Tree, IdentityStylesheet()), 'The identity template');
+        // A circle through a named template, a mode and a for-each, with one step down.
+        Assert.AreEqual('1234', RunXslt(Step, Tree, TextSheet('<xsl:template match="/"><xsl:apply-templates mode="m"/></xsl:template><xsl:template match="g" mode="m"><xsl:call-template name="t"/></xsl:template><xsl:template name="t"><xsl:value-of select="@n"/><xsl:for-each select="g"><xsl:call-template name="t"/></xsl:for-each></xsl:template>')), 'Down in for-each');
+        // The deepest document that is allowed.
+        Assert.AreEqual(NestedXml(60), RunXslt(Step, NestedXml(60), IdentityStylesheet()), '60 levels');
+        // A selection upwards outside a circle is fine, and so is a global variable that nothing circles through.
+        Assert.AreEqual('x1', RunXslt(Step, Tree, TextSheet('<xsl:variable name="v" select="''x''"/><xsl:template match="/"><xsl:apply-templates select="//g[@n=3]" mode="u"/></xsl:template><xsl:template match="g" mode="u"><xsl:value-of select="$v"/><xsl:value-of select="../../@n"/></xsl:template>')), 'Upwards without a circle');
+        Lib.Cleanup(Step."Playbook Code");
+    end;
+
+    [Test]
+    procedure Scenario_555_AC2_OnlyChildrenAndAttributesGoDown()
+    var
+        XsltCheck: Codeunit "XSLT Check ori";
+        Selection: Text;
+    begin
+        foreach Selection in 'a~*~@x~@*|node()~text()~a/b/@c~p:a/p:*~a[.. = 1]/b~child::a~attribute::x~ a / b ~a[@x="]"]|b~comment()~Order.Line~a-b~processing-instruction()'.Split('~') do
+            Assert.IsTrue(XsltCheck.IsDown(Selection), Selection);
+        foreach Selection in '.~..~/~/a~//a~a//b~./a~a/.~a/..~$v~$v/a~key("k",1)~id("x")~current()~ancestor::a~self::a~descendant::a~following-sibling::a~parent::*~a|.~a|~(a)~a[1~a]~a or b~1~"a"~self::node()~a/self::a~a+b~'.Split('~') do
+            Assert.IsFalse(XsltCheck.IsDown(Selection), Selection);
+    end;
+
+    [Test]
+    procedure Scenario_555_AC4_RefusedConstructs()
+    var
+        Step: Record "Playbook Step ori";
+    begin
+        CreateTransform(Step);
+        AssertXsltRefused(Step, Sheet('<xsl:include href="a.xslt"/>'), 'xsl:include');
+        AssertXsltRefused(Step, Sheet('<xsl:import href="a.xslt"/>'), 'xsl:import');
+        AssertXsltRefused(Step, Sheet('<xsl:strip-space elements="*"/>'), 'xsl:strip-space');
+        AssertXsltRefused(Step, Sheet('<xsl:function name="f"/>'), 'xsl:function');
+        AssertXsltRefused(Step, RootSheet('<xsl:apply-imports/>'), 'xsl:apply-imports');
+        AssertXsltRefused(Step, RootSheet('<xsl:for-each-group select="a"/>'), 'xsl:for-each-group');
+        AssertXsltRefused(Step, RootSheet('<xsl:value-of select="document(''x.xml'')"/>'), 'document');
+        AssertXsltRefused(Step, RootSheet('<b x="{''}''}{1-document(''x.xml'')}"/>'), 'document');
+        AssertXsltRefused(Step, RootSheet('<xsl:value-of select="m:node-set(a)" xmlns:m="urn:schemas-microsoft-com:xslt"/>'), 'm:node-set');
+        AssertXsltRefused(Step, Sheet('<m:script xmlns:m="urn:schemas-microsoft-com:xslt" implements-prefix="u">x</m:script>'), 'm:script');
+        AssertXsltRefused(Step, RootSheet('<b xsl:extension-element-prefixes="x" xmlns:x="urn:x"/>'), 'xsl:extension-element-prefixes');
+        AssertXsltRefused(Step, RootSheet('<xsl:message terminate="yes"><xsl:value-of select="."/></xsl:message>'), 'xsl:message');
+        AssertXsltRefused(Step, Sheet('<xsl:output encoding="utf-16"/>'), 'utf-16');
+        AssertXsltRefused(Step, Sheet('<xsl:template match="a[$v]"/>'), 'match="a[$v]"');
+        AssertXsltRefused(Step, Sheet('<xsl:key name="k" match="a" use="key(''k'',.)"/>'), 'key');
+        AssertXsltRefused(Step, Sheet('').Replace('version="1.0"', 'version="2.0"'), '1.0');
+        AssertXsltRefused(Step, Sheet('').Replace('version="1.0"', ''), '1.0');
+        // The short form, where the document itself is the template.
+        AssertXsltRefused(Step, '<html xsl:version="1.0" xmlns:xsl="http://www.w3.org/1999/XSL/Transform"/>', 'xsl:stylesheet');
+        AssertXsltRefused(Step, '<!DOCTYPE a><a/>', '(DTD');
+        // A message that does not stop the run, a quoted name and the word in a text are fine.
+        Assert.AreEqual('document(', RunXslt(Step, '<a/>', TextSheet('<xsl:template match="/"><xsl:message>x</xsl:message><xsl:value-of select="''document(''"/></xsl:template>')), 'Allowed');
+        // What the check does not know is refused by .NET, with its reason.
+        AssertXsltRefused(Step, RootSheet('<xsl:value-of select="matches(a,''b'')"/>'), 'matches');
+        Lib.Cleanup(Step."Playbook Code");
+    end;
+
+    [Test]
+    procedure Scenario_555_AC4_LimitsOfTheStylesheet()
+    var
+        Step: Record "Playbook Step ori";
+    begin
+        // Every value at the limit runs, and one more is refused.
+        CreateTransform(Step);
+        AssertLimit(Step, RootSheet('<xsl:value-of select="' + PadStr('', 250, '1') + '"/>'), RootSheet('<xsl:value-of select="' + PadStr('', 251, '1') + '"/>'), ' 250 ');
+        AssertLimit(Step, RootSheet('<xsl:choose>' + RepeatText('<xsl:when test="a">1</xsl:when>', 100) + '</xsl:choose>'), RootSheet('<xsl:choose>' + RepeatText('<xsl:when test="a">1</xsl:when>', 101) + '</xsl:choose>'), ' 100 ');
+        AssertLimit(Step, Sheet(RepeatText('<xsl:template match="x|y"/>', 100)), Sheet(RepeatText('<xsl:template match="x|y"/>', 100) + '<xsl:template match="z"/>'), 'match="z"');
+        AssertLimit(Step, Sheet(NumberedText('<xsl:variable name="v%1"/>', 200)), Sheet(NumberedText('<xsl:variable name="v%1"/>', 201)), 'name="v201"');
+        // xsl:stylesheet and xsl:template are two of the 50 levels.
+        AssertLimit(Step, Sheet('<xsl:template match="/">' + NestedXml(48) + '</xsl:template>'), Sheet('<xsl:template match="/">' + NestedXml(49) + '</xsl:template>'), ' 50 ');
+        AssertLimit(Step, Sheet('<xsl:template match="/">' + NumberedText('<xsl:variable name="v%1"/>', 50) + '</xsl:template>'), Sheet('<xsl:template match="/">' + NumberedText('<xsl:variable name="v%1"/>', 51) + '</xsl:template>'), ' 50 ');
+        AssertLimit(Step, ChainStylesheet(9, 1), ChainStylesheet(10, 1), ' 9 ');
+        // 1 + 9 + 81 + 729 + 6561 calls, and 1 + 10 + 100 + 1000 + 10000.
+        AssertLimit(Step, ChainStylesheet(5, 9), ChainStylesheet(5, 10), ' 10000 ');
+        Lib.Cleanup(Step."Playbook Code");
+    end;
+
+    [Test]
+    procedure Scenario_555_AC4_LargeTemplatesNeedShallowXml()
+    var
+        Step: Record "Playbook Step ori";
+        Stylesheet: Text;
+    begin
+        // The same template is on the stack once for each level, so its size and the depth of the XML count together.
+        CreateTransform(Step);
+        Stylesheet := TextSheet('<xsl:template match="a">' + RepeatText('<xsl:value-of select="@x"/>', 60) + '<xsl:apply-templates select="a"/></xsl:template>');
+        RunXslt(Step, NestedXml(10), Stylesheet);
+        Assert.IsTrue(XsltError(Step, NestedXml(60), Stylesheet).Contains(' 60 '), 'The number of levels is named');
+        // A template for the outer element only is on the stack once.
+        RunXslt(Step, NestedXml(60), Stylesheet.Replace('match="a"', 'match="/a"'));
+        Lib.Cleanup(Step."Playbook Code");
+    end;
+
+    [Test]
+    procedure Scenario_555_AC4_SizeLimits()
+    var
+        Step: Record "Playbook Step ori";
+        Copies: Text;
+        Large: Text;
+    begin
+        CreateTransform(Step);
+        // Stylesheet: 250,000 characters.
+        Large := Sheet('');
+        AssertLimit(Step, Large.Replace('</xsl', PadStr('', 250000 - StrLen(Large), ' ') + '</xsl'), Large.Replace('</xsl', PadStr('', 250001 - StrLen(Large), ' ') + '</xsl'), ' 250000 ');
+        // XML: 1,000,000 characters, and 60 levels.
+        Assert.AreEqual('999993', RunXslt(Step, '<a>' + PadStr('', 999993, 'x') + '</a>', TextSheet('<xsl:template match="/"><xsl:value-of select="string-length(a)"/></xsl:template>')), 'The largest XML');
+        Assert.IsTrue(XsltError(Step, '<a>' + PadStr('', 999994, 'x') + '</a>', IdentityStylesheet()).Contains(' 1000000 '), 'XML over the limit');
+        Assert.IsTrue(XsltError(Step, NestedXml(61), IdentityStylesheet()).Contains(' 60 '), 'Nested deeper than 60 levels');
+        // Result: 10,000,000 characters.
+        Copies := RepeatText('<xsl:value-of select="a"/>', 10);
+        Large := RunXslt(Step, '<a>' + PadStr('', 999993, 'x') + '</a>', TextSheet('<xsl:template match="/">' + Copies + PadStr('', 70, 'y') + '</xsl:template>'));
+        Assert.AreEqual(10000000, StrLen(Large), 'The largest result');
+        Assert.IsTrue(XsltError(Step, '<a>' + PadStr('', 999993, 'x') + '</a>', TextSheet('<xsl:template match="/">' + Copies + PadStr('', 71, 'y') + '</xsl:template>')).Contains(' 10000000 '), 'Result over the limit');
+        Lib.Cleanup(Step."Playbook Code");
+    end;
+
+    [Test]
+    procedure Scenario_555_AC5_BytesMustBeUtf8()
+    var
+        Step: Record "Playbook Step ori";
+        Base64Convert: Codeunit "Base64 Convert";
+        Declared: Text;
+        Declaration: Text;
+    begin
+        CreateTransform(Step);
+        // Bytes: UTF-8 with and without a mark and a declaration.
+        foreach Declaration in ',<?xml version="1.0"?>,<?xml version="1.0" encoding="utf-8" ?>'.Split(',') do begin
+            Declared := Declaration + '<a>Þóra</a>';
+            Assert.AreEqual('<a>Þóra</a>', RunXslt(Step, Base64Convert.ToBase64(Declared), IdentityStylesheet()), Declaration);
+            Assert.AreEqual('<a>Þóra</a>', RunXslt(Step, Base64Convert.ToBase64(Character(65279) + Declared), IdentityStylesheet()), 'Mark and ' + Declaration);
+        end;
+        Declared := '<?xml version="1.0" encoding="iso-8859-1"?><a>Þóra</a>';
+        Assert.IsTrue(XsltError(Step, Base64Convert.ToBase64(Declared), IdentityStylesheet()).Contains('iso-8859-1'), 'Another declared encoding');
+        // Text is decoded already: the declared encoding no longer applies.
+        Assert.AreEqual('<a>Þóra</a>', RunXslt(Step, Declared, IdentityStylesheet()), 'Text with a declaration');
+        // <a/> in UTF-16 with a byte order mark, and <a> with one byte of Latin-1.
+        GlobalLanguage(1033);
+        Assert.IsTrue(XsltError(Step, '//48AGEALwA+AA==', IdentityStylesheet()).EndsWith('the content is not UTF-8 text.'), 'UTF-16');
+        Assert.IsTrue(XsltError(Step, 'PGE+3jwvYT4=', IdentityStylesheet()).EndsWith('the content is not UTF-8 text.'), 'Not UTF-8');
+        Lib.Cleanup(Step."Playbook Code");
+    end;
+
+    [Test]
+    procedure Scenario_555_AC5_RefusedContent()
+    var
+        Step: Record "Playbook Step ori";
+        Value: Text;
+    begin
+        CreateTransform(Step);
+        SetSingleMapping(Step, "Transform Operation ori"::"Transform XML", '', '');
+        StoreStylesheet(Step, IdentityStylesheet());
+        foreach Value in 'null~{}~[]~""~"  "~5~true~"not xml"~"aGVsbG8="~"<a>"~"<a></b>"'.Split('~') do
+            AssertInputRefused(Step, '{"a":' + Value + '}');
+        // The same for the stylesheet, and for staged files that are unknown or empty.
+        AddArgMapping(Step, 5000, 's', 's', "Transform Operation ori"::Copy, '', '');
+        SetStylesheet(Step, '', '@_row.s');
+        foreach Value in 'null~{}~""~"not xml"~"aGVsbG8="~"<a/>"'.Split('~') do
+            AssertInputRefused(Step, '{"a":"<a/>","s":' + Value + '}');
+        // Foundation answers the same for an unknown staging id and for one of another user; its own tests prove that with two users.
+        AssertInputRefused(Step, '{"a":"<a/>","s":"' + Format(CreateGuid(), 0, 4) + '"}');
+        AssertInputRefused(Step, '{"a":"<a/>","s":"' + StageText('') + '"}');
+        // Nothing on the row, and filled-in arguments that are not used.
+        SetSingleMapping(Step, "Transform Operation ori"::"Transform XML", '', '');
+        AssertInputRefused(Step, '{"a":"<a/>"}');
+        SetSingleMapping(Step, "Transform Operation ori"::"Transform XML", '', 'x');
+        AssertInputRefused(Step, '{"a":"<a/>"}');
+        SetSingleMapping(Step, "Transform Operation ori"::"Transform XML", 'literal', '');
+        AssertInputRefused(Step, '{"a":"<a/>"}');
+        Lib.Cleanup(Step."Playbook Code");
+    end;
+
+    [Test]
+    procedure Scenario_555_AC4_ErrorsHoldNoXmlContent()
+    var
+        Step: Record "Playbook Step ori";
+    begin
+        // AssertInputRefused looks for SECRETTEXT in the error.
+        CreateTransform(Step);
+        SetSingleMapping(Step, "Transform Operation ori"::"Transform XML", '', '');
+        StoreStylesheet(Step, Sheet('<xsl:template match="/"><xsl:element name="{a}"/></xsl:template>'));
+        AssertInputRefused(Step, SourceJson('<a>1 SECRETTEXT</a>'));
+        AssertInputRefused(Step, SourceJson('<SECRETTEXT></b>'));
+        AssertInputRefused(Step, SourceJson('<a b=''SECRETTEXT" c="'' SECRETTEXT/>'));
+        Lib.Cleanup(Step."Playbook Code");
+    end;
+
+    [Test]
+    procedure Scenario_555_AC5_TheSameResultFromEveryPlace()
+    var
+        Step: Record "Playbook Step ori";
+        TableStep: Record "Playbook Step ori";
+        IncomingDocument: Record "Incoming Document";
+        Attachment: Record "Incoming Document Attachment";
+        Dispatch: Codeunit "Condition Response Msg ori";
+        Verify: Codeunit "Playbook Verify ori";
+        Workspace: Codeunit "Playbook Workspace ori";
+        Base64Convert: Codeunit "Base64 Convert";
+        BlobStaging: Codeunit "Blob Staging ori";
+        TempBlob: Codeunit "Temp Blob";
+        Answers: List of [Text];
+        OutStr: OutStream;
+        Initial: JsonObject;
+        Token: JsonToken;
+        Findings: JsonArray;
+        FindingsText: Text;
+        Memory: Text;
+        PathText: Text;
+        LineNo: Integer;
+        StagingId: Guid;
+    begin
+        CreateTransform(Step);
+        Step.Delete(true);
+        IncomingDocument.Description := 'X555';
+        IncomingDocument.Insert(true);
+        Attachment."Incoming Document Entry No." := IncomingDocument."Entry No.";
+        Attachment."Line No." := 10000;
+        Attachment.Content.CreateOutStream(OutStr, TextEncoding::UTF8);
+        OutStr.WriteText(OrderStylesheet());
+        Attachment.Insert();
+        Memory := 'X555 ' + Format(CreateGuid(), 0, 4);
+
+        // Storage.File.CopyToStaging and Storage.File.Get belong to Bifröst Attachments: a stand-in gives their answers.
+        StagingId := StageText(OrderStylesheet());
+        Answers.Add('{"status":"Success","stagingId":"' + Format(StagingId, 0, 4) + '","contentBase64":"' + Base64Convert.ToBase64(OrderStylesheet()) + '"}');
+        Dispatch.Script('X555', Answers);
+
+        Lib.AddStep(Step."Playbook Code", 10, "Playbook Step Type ori"::Action, "Message Type ori"::"Test.Orchestrator.ConditionResponse", '{"step":"X555"}', 0, '', 0);
+        Lib.AddStep(Step."Playbook Code", 20, "Playbook Step Type ori"::Action, "Message Type ori"::"Data.Records.Get",
+            '{"tableName":"Incoming Document Attachment","tableView":"WHERE(Incoming Document Entry No.=CONST(' + Format(IncomingDocument."Entry No.", 0, 9) + '),Line No.=CONST(10000))","fieldNumbers":[8]}', 0, '', 0);
+        Lib.AddStep(Step."Playbook Code", 30, "Playbook Step Type ori"::Action, "Message Type ori"::"Memory.Company.Set", '{"data":[{"description":"' + Memory + '","memory":"@_initial.sheet"}]}', 0, '', 0);
+        Lib.AddStep(Step."Playbook Code", 40, "Playbook Step Type ori"::Action, "Message Type ori"::"Memory.Company.Get", '{"tableView":"WHERE(Description=CONST(' + Memory + '))"}', 0, '', 0);
+        Lib.AddStep(Step."Playbook Code", 50, "Playbook Step Type ori"::Action, "Message Type ori"::"Data.Content.Convert", '{"contentBase64":"@20.result[0].fields.Content","output":"staged"}', 0, '', 0);
+        Lib.SetResultLogPaths(Step."Playbook Code", 10, 'stagingId,contentBase64');
+        Lib.SetResultLogPaths(Step."Playbook Code", 20, 'result');
+        Lib.SetResultLogPaths(Step."Playbook Code", 40, 'result');
+        Lib.SetResultLogPaths(Step."Playbook Code", 50, 'stagingId');
+        TableStep."Playbook Code" := Step."Playbook Code";
+        TableStep."Step No." := 60;
+        TableStep."Step Kind" := TableStep."Step Kind"::Transform;
+        TableStep.Insert(true);
+        Lib.SetNextSteps(Step."Playbook Code", 50, 60, 0);
+        foreach PathText in '@10.stagingId,@10.contentBase64,@20.result[0].fields.Content,@40.result[0].memory,@50.stagingId'.Split(',') do begin
+            LineNo += 10000;
+            AddArgMapping(TableStep, LineNo, CopyStr('r' + Format(LineNo, 0, 9), 1, 250), '@_initial.xml', "Transform Operation ori"::"Transform XML", CopyStr(PathText, 1, 250), '');
+        end;
+        // The XML can come from staging as well.
+        AddArgMapping(TableStep, 60000, 'r60000', '@_initial.stagedXml', "Transform Operation ori"::"Transform XML", '@10.stagingId', '');
+        Initial.Add('xml', XsltOrder());
+        Initial.Add('sheet', OrderStylesheet());
+        Initial.Add('stagedXml', Format(StageText(XsltOrder()), 0, 4));
+        Verify.GetFindings(Step."Playbook Code", Findings);
+        Findings.WriteTo(FindingsText);
+        Assert.IsFalse(FindingsText.Contains('"stepNo":60'), 'Verify accepts the paths: ' + FindingsText);
+        RunWith(Step."Playbook Code", Initial);
+        for LineNo := 1 to 6 do begin
+            Assert.IsTrue(Workspace.GetToken('60.r' + Format(LineNo * 10000, 0, 9), Token), 'Result ' + Format(LineNo));
+            Assert.AreEqual('A-1;2' + CrLf() + 'B-2;5' + CrLf(), Token.AsValue().AsText(), 'Result ' + Format(LineNo));
+        end;
+        Assert.IsTrue(BlobStaging.Read(StagingId, TempBlob), 'The staged file is still there');
+        BlobStaging.Take(StagingId, TempBlob);
+        Dispatch.ResetScript();
+        RemoveMemory(Memory);
+        Attachment.Delete();
+        IncomingDocument.Delete();
+        Lib.Cleanup(Step."Playbook Code");
+    end;
+
+    [Test]
+    procedure Scenario_555_AC5_RepeatingStepKeepsTheStagedFile()
+    var
+        Step: Record "Playbook Step ori";
+        Repeated: Record "Playbook Step ori";
+        BlobStaging: Codeunit "Blob Staging ori";
+        TempBlob: Codeunit "Temp Blob";
+        Workspace: Codeunit "Playbook Workspace ori";
+        Initial: JsonObject;
+        Orders: JsonArray;
+        Order: JsonObject;
+        Token: JsonToken;
+        StagingId: Guid;
+        Count: Integer;
+    begin
+        CreateTransform(Step);
+        Step.SetRequestTemplate('{"orders":"@_initial.orders"}');
+        Step."Next Step No. (Success)" := 20;
+        Step.Modify(true);
+        AddMapping(Step, 10000, 'orders', 'orders', "Transform Operation ori"::Copy);
+        Repeated."Playbook Code" := Step."Playbook Code";
+        Repeated."Step No." := 20;
+        Repeated."Step Kind" := Repeated."Step Kind"::Transform;
+        Repeated."Iterate Source Step No." := 10;
+        Repeated."Iterate Array Path" := 'orders';
+        Repeated."Stop On Item Error" := true;
+        Repeated.Insert(true);
+        AddArgMapping(Repeated, 10000, 'file', 'xml', "Transform Operation ori"::"Transform XML", '@_initial.sheet', '');
+        StagingId := StageText(OrderStylesheet());
+        for Count := 1 to 3 do begin
+            Clear(Order);
+            Order.Add('xml', '<Order><Line item="' + Format(Count) + '" qty="1"/></Order>');
+            Orders.Add(Order);
+        end;
+        Initial.Add('orders', Orders);
+        Initial.Add('sheet', Format(StagingId, 0, 4));
+        RunWith(Step."Playbook Code", Initial);
+        Assert.IsTrue(Workspace.GetToken('20.result', Token), 'The rows');
+        Assert.AreEqual('1;1' + CrLf(), TextAt(Token, '$[0].file'), 'First');
+        Assert.AreEqual('3;1' + CrLf(), TextAt(Token, '$[2].file'), 'Last');
+        Assert.IsTrue(BlobStaging.Take(StagingId, TempBlob), 'The staged file is still there');
+        Lib.Cleanup(Step."Playbook Code");
+    end;
+
+    [Test]
+    procedure Scenario_555_AC3_RunsWithViewerPermissionSet()
+    var
+        Step: Record "Playbook Step ori";
+        Playbook: Record "Playbook ori";
+        LowerPermissions: Codeunit "Library - Lower Permissions";
+        Input: JsonObject;
+        Response: Text;
+        ErrorText: Text;
+        Success: Boolean;
+    begin
+        CreateTransform(Step);
+        SetSingleMapping(Step, "Transform Operation ori"::"Transform XML", '', '');
+        StoreStylesheet(Step, OrderStylesheet());
+        Input.Add('a', XsltOrder());
+        LowerPermissions.SetExactPermissionSet('BIFROST PlaybVw ori');
+        Success := Executor.Execute(Step, Input, Response, ErrorText);
+        Playbook.Code := 'T555DENIED';
+        asserterror Playbook.Insert();
+        Assert.ExpectedErrorCode('DB:ClientInsertDenied');
+        LowerPermissions.SetOutsideO365Scope();
+        Assert.IsTrue(Success, ErrorText);
+        Lib.Cleanup(Step."Playbook Code");
+    end;
+
+    [Test]
+    procedure Scenario_555_AC5_PathFollowsItsStepAndStylesheetCountsAsChange()
+    var
+        Step: Record "Playbook Step ori";
+        NextStep: Record "Playbook Step ori";
+        Mapping: Record "Playbook Transform ori";
+        WaitMgt: Codeunit "Playbook Wait Mgt ori";
+        Before: Text;
+    begin
+        CreateTransform(Step);
+        NextStep := Step;
+        NextStep."Step No." := 20;
+        NextStep.Insert(true);
+        AddArgMapping(NextStep, 10000, 'r', '@10.x', "Transform Operation ori"::"Transform XML", '@10.s', '');
+        Step.Rename(Step."Playbook Code", 15);
+        Mapping.Get(NextStep."Playbook Code", 20, 10000);
+        Assert.AreEqual('@15.s', Mapping."Argument 1", 'The path follows its step');
+        // A run that waits is ended when the stylesheet changes; a row without one gives the same fingerprint as before the update.
+        Before := WaitMgt.GetFingerprint(Step."Playbook Code");
+        SetStylesheet(NextStep, 'x', '@15.s');
+        Assert.AreNotEqual(Before, WaitMgt.GetFingerprint(Step."Playbook Code"), 'A new stylesheet');
+        SetStylesheet(NextStep, '', '@15.s');
+        Assert.AreEqual(Before, WaitMgt.GetFingerprint(Step."Playbook Code"), 'Removed again');
+        Lib.Cleanup(Step."Playbook Code");
+    end;
+
+    local procedure EndlessStylesheets() Stylesheets: List of [Text]
+    var
+        Selection: Text;
+    begin
+        // A template that calls itself, two that call each other, and one through a longer chain.
+        Stylesheets.Add(Sheet('<xsl:template name="t"><xsl:call-template name="t"/></xsl:template>'));
+        Stylesheets.Add(Sheet('<xsl:template match="a"><xsl:call-template name="b"/></xsl:template><xsl:template name="b"><xsl:call-template name="c"/></xsl:template><xsl:template name="c"><xsl:call-template name="b"/></xsl:template>'));
+        // apply-templates for the same node or upwards, also inside for-each.
+        foreach Selection in '.~..~/~//a~$v~a/..~key("k",1)~ancestor::*'.Split('~') do begin
+            Stylesheets.Add(Sheet('<xsl:variable name="v" select="/"/><xsl:template match="*"><xsl:apply-templates select=''' + Selection + '''/></xsl:template>'));
+            if Selection in ['.', '..', '/'] then begin
+                Stylesheets.Add(Sheet('<xsl:template match="*"><xsl:for-each select="' + Selection + '"><xsl:apply-templates/></xsl:for-each></xsl:template>'));
+                Stylesheets.Add(Sheet('<xsl:template name="t"><xsl:for-each select="' + Selection + '"><xsl:call-template name="t"/></xsl:for-each></xsl:template>'));
+            end;
+        end;
+        // Down in for-each and up again.
+        Stylesheets.Add(Sheet('<xsl:template match="*"><xsl:for-each select="a"><xsl:apply-templates select=".."/></xsl:for-each></xsl:template>'));
+        // Through a mode, a variable in a template, a global variable, a global parameter and attribute sets.
+        Stylesheets.Add(Sheet('<xsl:template match="a" mode="m"><xsl:apply-templates select="b" mode="n"/></xsl:template><xsl:template match="b" mode="n"><xsl:apply-templates select=".." mode="m"/></xsl:template>'));
+        Stylesheets.Add(Sheet('<xsl:template match="a"><xsl:variable name="v"><xsl:apply-templates select="."/></xsl:variable></xsl:template>'));
+        Stylesheets.Add(Sheet('<xsl:variable name="g"><xsl:call-template name="t"/></xsl:variable><xsl:template name="t"><xsl:value-of select="concat(1, $g)"/></xsl:template>'));
+        Stylesheets.Add(Sheet('<xsl:param name="g"><xsl:call-template name="t"/></xsl:param><xsl:template name="t"><b x="don''t {$g}"/></xsl:template>'));
+        Stylesheets.Add(Sheet('<xsl:attribute-set name="s" use-attribute-sets="s"/>'));
+        // Two edges that share one target: the second circle must not be lost.
+        Stylesheets.Add(Sheet('<xsl:template match="a" name="t"><b/></xsl:template><xsl:template match="b"><xsl:for-each select="."><xsl:call-template name="t"/></xsl:for-each><xsl:apply-templates select="."/></xsl:template>'));
+    end;
+
+    local procedure AssertRefusedEverywhere(Step: Record "Playbook Step ori"; Stylesheet: Text; Expected: Text; Name: Text)
+    var
+        TransformVerify: Codeunit "Playbook Transform Verify ori";
+        Base64Convert: Codeunit "Base64 Convert";
+        Input: JsonObject;
+        Findings: JsonArray;
+        FindingsText: Text;
+        InputText: Text;
+        Reason: Text;
+        Source: Text;
+    begin
+        Reason := XsltError(Step, '<a/>', Stylesheet);
+        Assert.IsTrue(Reason.Contains(Expected), Name + ' on the row: ' + Reason);
+        Reason := CopyStr(Reason, Reason.IndexOf(' a: ') + 4);
+        Step.SetRequestTemplate('{"a":1,"s":1}');
+        TransformVerify.CheckStep(Step, Findings);
+        Findings.WriteTo(FindingsText);
+        Assert.IsTrue(FindingsText.Contains('TransformStylesheetInvalid'), Name + ' in Verify: ' + FindingsText);
+        SetSingleMapping(Step, "Transform Operation ori"::"Transform XML", '@_row.s', '');
+        AddArgMapping(Step, 5000, 's', 's', "Transform Operation ori"::Copy, '', '');
+        foreach Source in 'text,base64,staged'.Split(',') do begin
+            Clear(Input);
+            Input.Add('a', '<a/>');
+            case Source of
+                'text':
+                    Input.Add('s', Stylesheet);
+                'base64':
+                    Input.Add('s', Base64Convert.ToBase64(Stylesheet));
+                'staged':
+                    Input.Add('s', Format(StageText(Stylesheet), 0, 4));
+            end;
+            Input.WriteTo(InputText);
+            Assert.IsTrue(AssertInputRefused(Step, InputText).EndsWith(Reason), Name + ' from ' + Source);
+        end;
+    end;
+
+    local procedure AssertXsltRefused(Step: Record "Playbook Step ori"; Stylesheet: Text; Expected: Text)
+    var
+        ErrorText: Text;
+    begin
+        ErrorText := XsltError(Step, '<a/>', Stylesheet);
+        Assert.IsTrue(ErrorText.Contains(Expected), Expected + ' in: ' + ErrorText);
+    end;
+
+    local procedure AssertLimit(Step: Record "Playbook Step ori"; AtLimit: Text; OverLimit: Text; Expected: Text)
+    begin
+        RunXslt(Step, '<a/>', AtLimit);
+        AssertXsltRefused(Step, OverLimit, Expected);
+    end;
+
+    local procedure AssertInputRefused(Step: Record "Playbook Step ori"; InputText: Text) ErrorText: Text
+    var
+        Input: JsonObject;
+        Response: Text;
+    begin
+        Input.ReadFrom(InputText);
+        Assert.IsFalse(Executor.Execute(Step, Input, Response, ErrorText), 'Must refuse ' + CopyStr(InputText, 1, 200));
+        Assert.AreEqual('', Response, 'No partial output');
+        Assert.IsTrue(ErrorText.Contains(' 10, ') and ErrorText.Contains(' r, ') and ErrorText.Contains(' 0, '), 'Step, target and row: ' + ErrorText);
+        Assert.IsFalse(ErrorText.Contains('SECRETTEXT'), 'The content is not quoted: ' + ErrorText);
+    end;
+
+    local procedure XsltError(Step: Record "Playbook Step ori"; XmlText: Text; Stylesheet: Text): Text
+    begin
+        SetSingleMapping(Step, "Transform Operation ori"::"Transform XML", '', '');
+        StoreStylesheet(Step, Stylesheet);
+        exit(AssertInputRefused(Step, SourceJson(XmlText)));
+    end;
+
+    local procedure RunXslt(Step: Record "Playbook Step ori"; XmlText: Text; Stylesheet: Text): Text
+    var
+        Input: JsonObject;
+        Output: JsonObject;
+        Token: JsonToken;
+        Response: Text;
+        ErrorText: Text;
+    begin
+        SetSingleMapping(Step, "Transform Operation ori"::"Transform XML", '', '');
+        StoreStylesheet(Step, Stylesheet);
+        Input.Add('a', XmlText);
+        Assert.IsTrue(Executor.Execute(Step, Input, Response, ErrorText), ErrorText);
+        Output.ReadFrom(Response);
+        Output.Get('r', Token);
+        exit(Token.AsValue().AsText());
+    end;
+
+    local procedure StoreStylesheet(Step: Record "Playbook Step ori"; Stylesheet: Text)
+    begin
+        SetStylesheet(Step, Stylesheet, '');
+    end;
+
+    local procedure SetStylesheet(Step: Record "Playbook Step ori"; Stylesheet: Text; Path: Text[250])
+    var
+        Mapping: Record "Playbook Transform ori";
+    begin
+        Mapping.Get(Step."Playbook Code", Step."Step No.", 10000);
+        Mapping.SetStylesheet(Stylesheet);
+        Mapping."Argument 1" := Path;
+        Mapping.Modify(true);
+    end;
+
+    local procedure StageText(Content: Text): Guid
+    var
+        BlobStaging: Codeunit "Blob Staging ori";
+        TempBlob: Codeunit "Temp Blob";
+        InStr: InStream;
+        OutStr: OutStream;
+    begin
+        TempBlob.CreateOutStream(OutStr, TextEncoding::UTF8);
+        OutStr.WriteText(Content);
+        TempBlob.CreateInStream(InStr);
+        exit(BlobStaging.Create(InStr, 'x555.xslt', 'application/xml', 'X555'));
+    end;
+
+    local procedure RemoveMemory(Description: Text)
+    var
+        AllObj: Record AllObjWithCaption;
+        RecRef: RecordRef;
+        DescriptionField: FieldRef;
+    begin
+        AllObj.SetRange("Object Type", AllObj."Object Type"::Table);
+        AllObj.SetRange("Object Name", 'Company Memory ori');
+        AllObj.FindFirst();
+        RecRef.Open(AllObj."Object ID");
+        DescriptionField := RecRef.Field(2);
+        DescriptionField.SetRange(Description);
+        RecRef.DeleteAll(false);
+    end;
+
+    local procedure Sheet(Content: Text): Text
+    begin
+        exit('<xsl:stylesheet version="1.0" xmlns:xsl="http://www.w3.org/1999/XSL/Transform">' + Content + '</xsl:stylesheet>');
+    end;
+
+    local procedure TextSheet(Content: Text): Text
+    begin
+        exit(Sheet('<xsl:output method="text"/>' + Content));
+    end;
+
+    local procedure RootSheet(Content: Text): Text
+    begin
+        exit(Sheet('<xsl:template match="/">' + Content + '</xsl:template>'));
+    end;
+
+    local procedure IdentityStylesheet(): Text
+    begin
+        exit(Sheet('<xsl:output omit-xml-declaration="yes"/><xsl:template match="@*|node()"><xsl:copy><xsl:apply-templates select="@*|node()"/></xsl:copy></xsl:template>'));
+    end;
+
+    // The example of the story and of the help.
+    local procedure OrderStylesheet(): Text
+    begin
+        exit(TextSheet('<xsl:template match="/Order"><xsl:for-each select="Line"><xsl:value-of select="concat(@item,'';'',@qty,''&#13;&#10;'')"/></xsl:for-each></xsl:template>'));
+    end;
+
+    local procedure XsltOrder(): Text
+    begin
+        exit('<Order><Customer>Jón &amp; Ása</Customer><Line item="A-1" qty="2"/><Line item="B-2" qty="5"/></Order>');
+    end;
+
+    // Named templates that each call the next one a number of times.
+    local procedure ChainStylesheet(Length: Integer; Calls: Integer) Stylesheet: Text
+    var
+        Index: Integer;
+    begin
+        for Index := 1 to Length do begin
+            if Index = 1 then
+                Stylesheet += '<xsl:template match="/">'
+            else
+                Stylesheet += '<xsl:template name="t' + Format(Index) + '">';
+            if Index < Length then
+                Stylesheet += RepeatText('<xsl:call-template name="t' + Format(Index + 1) + '"/>', Calls);
+            Stylesheet += '</xsl:template>';
+        end;
+        exit(Sheet(Stylesheet));
+    end;
+
+    local procedure NumberedText(Part: Text; Times: Integer) Value: Text
+    var
+        Index: Integer;
+    begin
+        for Index := 1 to Times do
+            Value += StrSubstNo(Part, Index);
+    end;
+
+    local procedure CrLf(): Text
+    begin
+        exit(Character(13) + Character(10));
     end;
 }

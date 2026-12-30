@@ -788,7 +788,7 @@ codeunit 10035129 "XSLT Check ori"
             exit(StrSubstNo(NamedElementTok, Element.Name(), 'name', Shorten(Value)));
         Value := AttributeValue(Element, 'mode');
         if Value <> '' then
-            exit(StrSubstNo(ModeElementTok, Element.Name(), Shorten(AttributeValue(Element, 'match')), Shorten(Value)));
+            exit(StrSubstNo(NamedElementTok, StrSubstNo(NamedElementTok, Element.Name(), 'match', Shorten(AttributeValue(Element, 'match'))), 'mode', Shorten(Value)));
         exit(StrSubstNo(NamedElementTok, Element.Name(), 'match', Shorten(AttributeValue(Element, 'match'))));
     end;
 
@@ -904,7 +904,6 @@ codeunit 10035129 "XSLT Check ori"
         MicrosoftNamespaceTok: Label 'urn:schemas-microsoft-com:xslt', Locked = true;
         EdgeTok: Label '%1|%2|%3', Locked = true;
         NamedElementTok: Label '%1 %2="%3"', Locked = true;
-        ModeElementTok: Label '%1 match="%2" mode="%3"', Locked = true;
         DownPatternTok: Label '^(?:@|child::|attribute::)?(?:\*|[^\s\d.\-:*()$/|@=<>!+,"''][^\s:*()$/|@=<>!+,"'']*(?::(?:\*|[^\s\d.\-:*()$/|@=<>!+,"''][^\s:*()$/|@=<>!+,"'']*))?|(?:node|text|comment|processing-instruction)\(\))(?:[/|](?:@|child::|attribute::)?(?:\*|[^\s\d.\-:*()$/|@=<>!+,"''][^\s:*()$/|@=<>!+,"'']*(?::(?:\*|[^\s\d.\-:*()$/|@=<>!+,"''][^\s:*()$/|@=<>!+,"'']*))?|(?:node|text|comment|processing-instruction)\(\)))*$', Locked = true;
         RootTxt: Label 'the outer element of the stylesheet must be xsl:stylesheet or xsl:transform.', Comment = 'is-IS=ysta eining XSLT-skjalsins verður að vera xsl:stylesheet eða xsl:transform.';
         VersionTxt: Label 'the version of the stylesheet must be 1.0. Only XSLT 1.0 is supported.', Comment = 'is-IS=útgáfa XSLT-skjalsins verður að vera 1.0. Aðeins XSLT 1.0 er stutt.';
