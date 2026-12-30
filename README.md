@@ -577,7 +577,7 @@ the complete reasoning, including:
 | `app/src/Pages/` | Playbook, instance and template editor pages |
 | `app/src/MessageTypes/` | Message type enum extension, implementations and their contracts, shared handlers, contract parts and the overview codeunit `Help ori` |
 | `app/src/Install/` | `App Takeover ori` — data take-over from the published legacy app |
-| `app/assets/playbooks/` | Sample playbook step templates (`CONFIRM-FILES`, `CUST-KT-SYNC`, `FILE-IMPORT`, `FOLDER-IMPORT`, `LEGACY-TAKEOVER`, `ODBC-IMPORT`) |
+| `app/assets/playbooks/` | Sample playbook step templates (`CONFIRM-FILES`, `CUST-KT-SYNC`, `FILE-IMPORT`, `FOLDER-IMPORT`, `LEGACY-TAKEOVER`, `ODBC-IMPORT`, `PLATE-QUESTION`) |
 | `test/` | Test app (`Bifrost Orchestrator - Tests`, range 96400–96499) |
 | `test/reports/` | End-to-end message-type test reports (internal, not published) |
 | `.AL-Go/`, `.github/` | AL-Go for GitHub / COSMO Alpaca pipeline configuration |
@@ -884,6 +884,19 @@ parameter has been added.
 
 JSON file export/import and the Table Data editor are separate phases of issue #155; they require
 a released Foundation version containing public `Serializer ori` and are not included in this phase.
+
+### Playbook runs on the Bifröst page
+
+The **Playbook Runs** part on **Bifröst** shows **Runs to Confirm** and four figures about the playbook runs (#574). Each one opens **Playbook Execution Log** with the runs it counted, newest first.
+
+| Figure | Counts |
+| --- | --- |
+| **Runs (24 h)** | Runs started in the last 24 hours, every status except Draft. |
+| **Failed Runs (24 h)** | Runs started in the last 24 hours with the status Failed. Highlighted when above zero. Rejected and cancelled runs are not failed runs. |
+| **Running Now** | Runs with the status Running. |
+| **Waiting** | Runs that wait for their next attempt. Runs that wait for confirmation are not included. |
+
+The 24 hours are counted back from the moment the figures were read, on **Started At**: a run that started earlier and failed within the last 24 hours is not counted. The status of a run can change between the count and the click; the list shows the present status. The figures count the runs you may see in the log, including security filters on the run table. The part is shown to users who may open it (**BIFROST PlaybVw ori**, **BIFROST PlaybAdm ori** or **BIFROST Orchestr ori**).
 
 ### Tools navigation
 

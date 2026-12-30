@@ -22,8 +22,11 @@ codeunit 10035617 "Playbook Verify Step ori"
     var
         Verify: Codeunit "Playbook Verify ori";
         ConfirmVerify: Codeunit "Playbook Confirm Verify ori";
+        QuestionVerify: Codeunit "Playbook Question Verify ori";
+        Seen: List of [Text];
     begin
         ConfirmVerify.CheckStep(Step, Findings);
+        QuestionVerify.CheckStartConditions(Step, Seen, Findings);
         CheckFirstSuccess(Step, Findings);
         if Step."Step Kind" = Step."Step Kind"::WaitForConfirmation then begin
             CheckNextSteps(Step, Findings);

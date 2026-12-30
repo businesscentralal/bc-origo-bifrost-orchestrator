@@ -616,6 +616,12 @@ table 10035539 "Playbook ori"
     /// <param name="DelaySeconds">Seconds to wait before the earliest start. Values below 60 are raised to 60.</param>
     /// <returns>Guid. The id of the Job Queue Entry that will run the playbook.</returns>
     procedure EnqueuePlaybook(RequestData: Text; JobQueueCategoryCode: Code[10]; DelaySeconds: Integer): Guid
+    begin
+        exit(EnqueuePlaybook(RequestData, JobQueueCategoryCode, DelaySeconds, false));
+    end;
+
+    /// <summary>Queues this playbook and marks whether a step of another playbook has already filled in the request (#559).</summary>
+    internal procedure EnqueuePlaybook(RequestData: Text; JobQueueCategoryCode: Code[10]; DelaySeconds: Integer; RequestFilledIn: Boolean): Guid
     var
         JQEntry: Record "Job Queue Entry";
         JQParameter: Record "JQ Parameter ori";
@@ -639,8 +645,10 @@ table 10035539 "Playbook ori"
         JQParameter.ID := JQEntry.ID;
         JQParameter."Event Chain" := CopyStr(EventChain.CurrentAsText(), 1, MaxStrLen(JQParameter."Event Chain"));
         JQParameter."Language ID" := GlobalLanguage();
-        if RequestData <> '' then
+        if RequestData <> '' then begin
             JQParameter.SetRequestData(RequestData);
+            JQParameter."Request Filled In" := RequestFilledIn;
+        end;
         JQParameter.Insert(true);
 
         Codeunit.Run(Codeunit::"Job Queue - Enqueue", JQEntry);
