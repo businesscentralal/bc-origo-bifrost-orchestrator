@@ -68,6 +68,8 @@ codeunit 96410 "Ok Sample"
                     Mapping.Modify(false);
                     Sleep(Seconds * 1000);
                     Mapping.Description := '';
+                    // #496: Description does not change Version; save a real configuration change.
+                    Mapping."Batch Size" := Mapping."Batch Size" + 1;
                     Mapping.Modify(true);
                     Commit();
                 end;
