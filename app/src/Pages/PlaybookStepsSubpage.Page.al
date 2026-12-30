@@ -70,6 +70,41 @@ page 10035553 "Playbook Steps Subpage ori"
                     ApplicationArea = All;
                     ToolTip = 'Specifies the hours before confirmation expires, from 1 to 720. Default 24.', Comment = 'is-IS=Tilgreinir klukkustundir þar til staðfesting rennur út, frá 1 til 720. Sjálfgefið er 24.';
                 }
+                field("Answer Name"; Rec."Answer Name")
+                {
+                    ApplicationArea = All;
+                    Visible = false;
+                }
+                field("Answer Label"; Rec."Answer Label")
+                {
+                    ApplicationArea = All;
+                    Visible = false;
+                }
+                field("Choices From"; Rec."Choices From")
+                {
+                    ApplicationArea = All;
+                    Visible = false;
+                }
+                field("Choice Property"; Rec."Choice Property")
+                {
+                    ApplicationArea = All;
+                    Visible = false;
+                }
+                field("Allow Another Value"; Rec."Allow Another Value")
+                {
+                    ApplicationArea = All;
+                    Visible = false;
+                }
+                field("Answer Required"; Rec."Answer Required")
+                {
+                    ApplicationArea = All;
+                    Visible = false;
+                }
+                field("Answer Pattern"; Rec."Answer Pattern")
+                {
+                    ApplicationArea = All;
+                    Visible = false;
+                }
                 field("Step Kind"; Rec."Step Kind")
                 {
                     ApplicationArea = All;

@@ -1,0 +1,4 @@
+{
+  "tableName": "Dimension Value",
+  "tableView": "WHERE(Dimension Code=CONST(PLATE),Code=CONST(@70.plate))"
+}

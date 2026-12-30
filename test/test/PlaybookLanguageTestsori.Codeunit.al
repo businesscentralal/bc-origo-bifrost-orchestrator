@@ -3,6 +3,7 @@
 using Origo.Bifrost;
 using Origo.Bifrost.Orchestrator;
 using System.DataAdministration;
+using System.Security.AccessControl;
 using System.Threading;
 using System.Utilities;
 
@@ -1693,6 +1694,104 @@ codeunit 96407 "Playbook Language Tests ori"
         Card.Close();
     end;
 
+    /// <summary>Issue 545 AC1, AC2: Answered By is empty while the first confirmation waits and is the answerer's user name afterwards.</summary>
+    [Test]
+    procedure AC545_AnsweredByShowsUserNameOnlyAfterConfirm()
+    var
+        Id: Guid;
+    begin
+        Build('', '', true, Id);
+        AssertAnsweredBy(Id, '', 'first wait');
+        AssertDecision(Id, 'confirm', true);
+        AssertAnsweredBy(Id, CurrentUserName(), 'second wait keeps the first answer');
+        Lib.Cleanup(CodeTok);
+    end;
+
+    /// <summary>Issue 545 AC2: a rejected run shows the user name of the user who rejected it.</summary>
+    [Test]
+    procedure AC545_AnsweredByShowsUserNameAfterReject()
+    var
+        Id: Guid;
+    begin
+        Build('', '', false, Id);
+        AssertDecision(Id, 'reject', true);
+        AssertAnsweredBy(Id, CurrentUserName(), 'rejected');
+        Lib.Cleanup(CodeTok);
+    end;
+
+    /// <summary>Issue 545 AC3: an expired run was never answered, so no name is shown.</summary>
+    [Test]
+    procedure AC545_ExpiredRunHasNoAnsweredBy()
+    var
+        Wait: Record "Playbook Wait ori";
+        Id: Guid;
+    begin
+        Build('', '', false, Id);
+        Wait.Get(Id);
+        Wait."Confirmation Expires At" := CurrentDateTime() - 1;
+        Wait.Modify();
+        Commit();
+        AssertDecision(Id, 'confirm', false);
+        AssertAnsweredBy(Id, '', 'expired');
+        Lib.Cleanup(CodeTok);
+    end;
+
+    /// <summary>Issue 545: a deleted or unknown answerer is shown as empty, never as a security ID.</summary>
+    [Test]
+    procedure AC545_UnknownAnswererIsEmpty()
+    var
+        Instance: Record "Playbook Instance ori";
+        Id: Guid;
+    begin
+        Build('', '', false, Id);
+        AssertDecision(Id, 'reject', true);
+        Instance.Get(Id);
+        Instance."Answered By" := CreateGuid();
+        Instance.Modify();
+        AssertAnsweredBy(Id, '', 'unknown user');
+        Lib.Cleanup(CodeTok);
+    end;
+
+    /// <summary>Issue 545 AC4: a user with only playbook view rights opens an answered run.</summary>
+    [Test]
+    [TestPermissions(TestPermissions::Restrictive)]
+    procedure AC545_ViewerOpensAnsweredRun()
+    var
+        Lower: Codeunit "Library - Lower Permissions";
+        ExpectedName: Text;
+        Id: Guid;
+    begin
+        Lower.SetOutsideO365Scope();
+        Build('', '', false, Id);
+        AssertDecision(Id, 'reject', true);
+        ExpectedName := CurrentUserName();
+        Lower.SetExactPermissionSet('BIFROST Full ori');
+        Lower.AddPermissionSet('BIFROST API ori');
+        Lower.AddPermissionSet('BIFROST PlaybVw ori');
+        AssertAnsweredBy(Id, ExpectedName, 'viewer');
+        Lower.SetOutsideO365Scope();
+        Lib.Cleanup(CodeTok);
+    end;
+
+    local procedure CurrentUserName(): Text
+    var
+        User: Record User;
+    begin
+        User.Get(UserSecurityId());
+        Assert.AreNotEqual('', User."User Name", 'The test user has a user name.');
+        exit(User."User Name");
+    end;
+
+    local procedure AssertAnsweredBy(Id: Guid; ExpectedName: Text; Situation: Text)
+    var
+        Card: TestPage "Playbook Instance Card ori";
+    begin
+        Card.OpenView();
+        Card.GoToKey(Id);
+        Assert.AreEqual(ExpectedName, Card."Answered By".Value(), 'Answered By: ' + Situation);
+        Card.Close();
+    end;
+
     /// <summary>AC9: the card actions book the starter's continuation and reject the next wait.</summary>
     [Test]
     procedure Confirm469_AC09_CardAnswersContinueSameRun()
@@ -2774,6 +2873,1031 @@ codeunit 96407 "Playbook Language Tests ori"
         Lib.RunPlaybook(CodeTok, Id);
     end;
 
+    // ---- Issue 559: the question of a confirmation step ----
+
+    var
+        QCodeTok: Label 'XQ559', Locked = true;
+        QChildTok: Label 'XQ559-CHILD', Locked = true;
+        QDimensionTok: Label 'XQ559PLATE', Locked = true;
+        DialogValue: Text;
+        DialogPick: Boolean;
+        DialogCancel: Boolean;
+        DialogOpened: Integer;
+        DialogTitle: Text;
+        DialogQuestion: Text;
+        DialogChoices: Integer;
+
+    /// <summary>AC1: a choice and another value through Resume reach the next step, and the log row shows the answer and who gave it.</summary>
+    [Test]
+    procedure Q559_AC1_ResumeWithChoiceAndWithAnotherValue()
+    begin
+        VerifyResumeAnswer('{"plate":"BB222"}', 'BB222');
+        VerifyResumeAnswer('{"plate":"  ZZ999 "}', 'ZZ999');
+    end;
+
+    /// <summary>AC1: the dialog on the card and on the list gives the same result as Resume.</summary>
+    [Test]
+    [HandlerFunctions('AnswerDialog,ChoicesDialog')]
+    procedure Q559_AC1_DialogWithChoiceAndWithAnotherValue()
+    begin
+        VerifyDialogAnswer(false, true, 'CC333');
+        VerifyDialogAnswer(true, false, 'ZZ999');
+    end;
+
+    /// <summary>AC2: every refusal of Resume leaves the run waiting and unchanged, in both languages, and the run can be answered afterwards.</summary>
+    [Test]
+    procedure Q559_AC2_ResumeRefusalsChangeNothing()
+    var
+        PreviousLanguage: Integer;
+        LanguageId: Integer;
+        Id: Guid;
+    begin
+        PreviousLanguage := GlobalLanguage();
+        foreach LanguageId in GetLanguages() do begin
+            GlobalLanguage(LanguageId);
+            BuildQuestion(ThreePlates(), true, true, '[A-Z]{2}[0-9]{3}', Id);
+            AssertRefused(Id, 'confirm', '', Pick(LanguageId, 'A value is needed for License plate', 'Gildi vantar fyrir License plate'));
+            AssertRefused(Id, 'confirm', '{}', Pick(LanguageId, 'A value is needed', 'Gildi vantar'));
+            AssertRefused(Id, 'confirm', 'null', Pick(LanguageId, 'A value is needed', 'Gildi vantar'));
+            AssertRefused(Id, 'confirm', '{"plate":null}', Pick(LanguageId, 'A value is needed', 'Gildi vantar'));
+            AssertRefused(Id, 'confirm', '{"plate":"   "}', Pick(LanguageId, 'A value is needed', 'Gildi vantar'));
+            AssertRefused(Id, 'confirm', '{"Plate":"AA111"}', Pick(LanguageId, 'unknown name Plate', 'óþekkta heitið Plate'));
+            AssertRefused(Id, 'confirm', '{"plate":"AA111","other":"x"}', Pick(LanguageId, 'unknown name other', 'óþekkta heitið other'));
+            AssertRefused(Id, 'confirm', '{"plate":12}', Pick(LanguageId, 'must be text', 'verður að vera texti'));
+            AssertRefused(Id, 'confirm', '{"plate":true}', Pick(LanguageId, 'must be text', 'verður að vera texti'));
+            AssertRefused(Id, 'confirm', '{"plate":["AA111"]}', Pick(LanguageId, 'must be text', 'verður að vera texti'));
+            AssertRefused(Id, 'confirm', '"AA111"', Pick(LanguageId, 'must be an object', 'verður að vera hlutur'));
+            AssertRefused(Id, 'confirm', '{"plate":"xAA999"}', Pick(LanguageId, 'does not match the pattern', 'passar ekki við mynstrið'));
+            AssertRefused(Id, 'confirm', '{"plate":"AA999x"}', Pick(LanguageId, 'does not match the pattern', 'passar ekki við mynstrið'));
+            AssertRefused(Id, 'confirm', '{"plate":"AA999\nAA999"}', Pick(LanguageId, 'does not match the pattern', 'passar ekki við mynstrið'));
+            AssertRefused(Id, 'confirm', '{"plate":"' + PadStr('', 251, 'A') + '"}', Pick(LanguageId, 'more than 250', 'lengra en 250'));
+            AssertRefused(Id, 'reject', '{"plate":"AA111"}', Pick(LanguageId, 'together with reject', 'með reject'));
+            AssertRefused(Id, 'reject', '{}', Pick(LanguageId, 'together with reject', 'með reject'));
+            AssertAccepted(Id, 'confirm', '{"plate":"AA999"}');
+            AssertStepGot(Id, 'AA999');
+
+            BuildQuestion(ThreePlates(), false, false, '', Id);
+            AssertRefused(Id, 'confirm', '{"plate":"ZZ999"}', Pick(LanguageId, 'is not in the list', 'er ekki í listanum'));
+            AssertAccepted(Id, 'reject', 'null');
+        end;
+        GlobalLanguage(PreviousLanguage);
+        CleanQuestion();
+    end;
+
+    /// <summary>AC2: the dialog uses the same check. Each refusal leaves the run waiting; Cancel asks and changes nothing.</summary>
+    [Test]
+    [HandlerFunctions('AnswerDialog')]
+    procedure Q559_AC2_DialogRefusalsAndCancelChangeNothing()
+    var
+        Id: Guid;
+    begin
+        BuildQuestion(ThreePlates(), true, true, '[A-Z]{2}[0-9]{3}', Id);
+        AssertDialogRefused(Id, '');
+        AssertDialogRefused(Id, 'nonsense');
+        AssertDialogRefused(Id, PadStr('', 251, 'A'));
+        DialogCancel := true;
+        DialogOpened := 0;
+        ConfirmOnCard(Id);
+        DialogCancel := false;
+        Assert.AreEqual(1, DialogOpened, 'The question was shown.');
+        Assert.AreEqual('Which plate?', DialogTitle, 'The dialog shows the title of the confirmation.');
+        Assert.AreEqual('License plate', DialogQuestion, 'The dialog shows the label.');
+        Assert.AreEqual(3, DialogChoices, 'The dialog tells how many choices there are.');
+        AssertStillWaiting(Id);
+        BuildQuestion(ThreePlates(), false, true, '', Id);
+        AssertDialogRefused(Id, 'ZZ999');
+        AssertAccepted(Id, 'confirm', '{"plate":"AA111"}');
+        AssertStepGot(Id, 'AA111');
+        CleanQuestion();
+    end;
+
+    /// <summary>Rule 3: Reject asks no question, and the page of an earlier step does not ask the question of a later one.</summary>
+    [Test]
+    procedure Q559_RejectAndStalePageAskNothing()
+    var
+        Instance: Record "Playbook Instance ori";
+        Confirmation: Codeunit "Playbook Confirmation ori";
+        Id: Guid;
+    begin
+        BuildQuestion(ThreePlates(), true, true, '', Id);
+        asserterror Confirmation.AnswerFromPage(Id, 'confirm', CurrentDateTime() - 60000);
+        AssertStillWaiting(Id);
+        Confirmation.AnswerFromPage(Id, 'reject', 0DT);
+        Instance.Get(Id);
+        Assert.AreEqual(Instance.Status::Rejected, Instance.Status, 'Rejected without a question.');
+        CleanQuestion();
+    end;
+
+    /// <summary>AC3: an empty list with another value allowed, with a required answer, and with an optional answer.</summary>
+    [Test]
+    procedure Q559_AC3_EmptyList()
+    var
+        Id: Guid;
+    begin
+        BuildQuestion('[]', true, true, '', Id);
+        AssertAccepted(Id, 'confirm', '{"plate":"ZZ999"}');
+        AssertStepGot(Id, 'ZZ999');
+
+        BuildQuestion('[]', false, true, '', Id);
+        AssertFailedBeforeWait(Id, 'nothing to choose from', 'ekkert til að velja');
+
+        BuildQuestion('[]', false, false, '', Id);
+        AssertAccepted(Id, 'confirm', '');
+        AssertStepGot(Id, '');
+        CleanQuestion();
+    end;
+
+    /// <summary>Rule 1: order, trimmed texts, duplicates, the limit of 1,000 and every bad list. The failed run never waits.</summary>
+    [Test]
+    procedure Q559_Rule1_ChoiceList()
+    var
+        Response: JsonObject;
+        Question: JsonObject;
+        Choices: JsonArray;
+        Serialized: Text;
+        Id: Guid;
+    begin
+        BuildQuestion('[{"v":{"code":" B "}},{"v":{"code":"A"}},{"v":{"code":"B"}},{"v":{"code":"a"}}]', 'v.code', false, true, '', Id);
+        Response := GetRun(Id);
+        Question := Response.GetObject('question');
+        Question.WriteTo(Serialized);
+        Assert.AreEqual('{"name":"plate","label":"License plate","choices":["B","A","a"],"allowOther":false,"required":true,"pattern":""}', Serialized, 'GetRun returns the saved question.');
+        AssertAccepted(Id, 'confirm', '{"plate":"B"}');
+        Assert.IsFalse(GetRun(Id).Contains('question'), 'No question after the answer.');
+
+        BuildQuestion('["A","B"]', '', false, true, '', Id);
+        AssertAccepted(Id, 'confirm', '{"plate":"B"}');
+
+        BuildQuestion(ManyPlates(1000, true), '', false, true, '', Id);
+        Choices := GetRun(Id).GetObject('question').GetArray('choices');
+        Assert.AreEqual(1000, Choices.Count(), '1,000 different choices, with a duplicate, are accepted.');
+        AssertAccepted(Id, 'reject', '');
+        BuildQuestion(ManyPlates(1001, false), '', false, true, '', Id);
+        AssertFailedBeforeWait(Id, 'more than 1', 'fleiri en 1');
+
+        BuildQuestion('"AA111"', '', true, true, '', Id);
+        AssertFailedBeforeWait(Id, 'is not a list', 'er ekki listi');
+        BuildQuestion('["AA111",12]', '', true, true, '', Id);
+        AssertFailedBeforeWait(Id, 'entry 2', 'færsla 2');
+        BuildQuestion('["AA111","  "]', '', true, true, '', Id);
+        AssertFailedBeforeWait(Id, 'entry 2', 'færsla 2');
+        BuildQuestion('["' + PadStr('', 251, 'A') + '"]', '', true, true, '', Id);
+        AssertFailedBeforeWait(Id, 'entry 1', 'færsla 1');
+        BuildQuestion('[{"value":"AA111"},{"other":"BB222"}]', 'value', true, true, '', Id);
+        AssertFailedBeforeWait(Id, 'entry 2', 'færsla 2');
+        BuildQuestion('["AA111"]', 'value', true, true, '', Id);
+        AssertFailedBeforeWait(Id, 'entry 1', 'færsla 1');
+        BuildQuestion('', '', true, true, '', Id);
+        AssertFailedBeforeWait(Id, 'is not in the workspace', 'er ekki í vinnusvæðinu');
+        CleanQuestion();
+    end;
+
+    /// <summary>AC4: the three texts arrive unchanged as a whole value, inside a longer text and through a Transform copy.</summary>
+    [Test]
+    procedure Q559_AC4_AnswerIsNeverAReference()
+    var
+        Log: Record "Playbook Step Log ori";
+        Typed: Text;
+        Id: Guid;
+    begin
+        foreach Typed in ReferenceTexts() do begin
+            BuildQuestion(ThreePlates(), true, true, '', Id);
+            AssertAccepted(Id, 'confirm', AnswerJson(Typed));
+            AssertStepGot(Id, Typed);
+            Log.Get(Id, 30, 0);
+            Assert.AreEqual(Typed, ReadText(Log.GetResponseReceived(), 'copied'), 'A Transform copy keeps the text.');
+            Log.Get(Id, 40, 0);
+            Assert.AreEqual('Copy ' + Typed + '.', ReadText(Log.GetRequestSent(), 'step'), 'The copy is not expanded either.');
+        end;
+        CleanQuestion();
+    end;
+
+    /// <summary>AC4: a called playbook, with and without a request template on its step, gets the text unchanged.</summary>
+    [Test]
+    procedure Q559_AC4_CalledPlaybookGetsTheText()
+    var
+        Log: Record "Playbook Step Log ori";
+        Child: Record "Playbook Instance ori";
+        Typed: Text;
+        WithTemplate: Boolean;
+        Round: Integer;
+        Id: Guid;
+    begin
+        for Round := 1 to 2 do begin
+            WithTemplate := Round = 1;
+            foreach Typed in ReferenceTexts() do begin
+                BuildChild(WithTemplate, false);
+                BuildCaller("Message Type ori"::"Orchestrator.Playbook.Run", Id);
+                AssertAccepted(Id, 'confirm', AnswerJson(Typed));
+                Child.SetRange("Playbook Code", QChildTok);
+                Assert.IsTrue(Child.FindLast(), 'The called playbook ran.');
+                Assert.AreEqual(Child.Status::Completed, Child.Status, Child."Error Text");
+                Log.Get(Child.ID, 10, 0);
+                Assert.AreEqual(Typed, ReadText(Log.GetRequestSent(), 'step'), 'The called step sends the text.');
+            end;
+        end;
+        CleanQuestion();
+    end;
+
+    /// <summary>AC4: an enqueued playbook keeps the text unchanged, also at the attempt after a saved wait.</summary>
+    [Test]
+    procedure Q559_AC4_EnqueuedPlaybookKeepsTheTextAfterASavedWait()
+    var
+        Log: Record "Playbook Step Log ori";
+        Child: Record "Playbook Instance ori";
+        Entry: Record "Job Queue Entry";
+        Script: Codeunit "Condition Response Msg ori";
+        Answers: List of [Text];
+        Typed: Text;
+        Id: Guid;
+        JobId: Guid;
+    begin
+        foreach Typed in ReferenceTexts() do begin
+            Clear(Answers);
+            Answers.Add('{"status":"Success","done":"no"}');
+            Answers.Add('{"status":"Success","done":"yes"}');
+            Script.ResetScript();
+            Script.Script(Typed, Answers);
+            Script.ScriptEffect('{"effect":"read"}');
+            BuildChild(false, true);
+            BuildCaller("Message Type ori"::"Orchestrator.Playbook.Enqueue", Id);
+            AssertAccepted(Id, 'confirm', AnswerJson(Typed));
+            Log.Get(Id, 20, 0);
+            Evaluate(JobId, ReadText(Log.GetResponseReceived(), 'jobQueueEntryId'));
+            Entry.Get(JobId);
+            Entry.Status := Entry.Status::"On Hold";
+            Entry.Modify();
+            Commit();
+            Codeunit.Run(Codeunit::"Playbook JQ Dispatcher ori", Entry);
+            Child.SetRange("Playbook Code", QChildTok);
+            Assert.IsTrue(Child.FindLast(), 'The enqueued playbook ran.');
+            Assert.AreEqual(Child.Status::Waiting, Child.Status, 'Attempt 1 was not done. ' + Child."Error Text");
+            RunWaitJob(Child.ID);
+            Child.Get(Child.ID);
+            Assert.AreEqual(Child.Status::Completed, Child.Status, Child."Error Text");
+            Log.Get(Child.ID, 10, 1);
+            Assert.AreEqual(Typed, ReadText(Log.GetRequestSent(), 'step'), 'Attempt 1 sends the text.');
+            Log.Get(Child.ID, 10, 2);
+            Assert.AreEqual(Typed, ReadText(Log.GetRequestSent(), 'step'), 'Attempt 2, after the saved wait, sends the text.');
+            if Entry.Get(JobId) then
+                Entry.Delete(true);
+            Script.ResetScript();
+        end;
+        CleanQuestion();
+    end;
+
+    /// <summary>A request from outside and the Initial Request JSON of the playbook are filled in as before.</summary>
+    [Test]
+    procedure Q559_OutsideRequestIsStillFilledIn()
+    var
+        Playbook: Record "Playbook ori";
+        Log: Record "Playbook Step Log ori";
+        Request: JsonObject;
+        Id: Guid;
+    begin
+        BuildChild(false, false);
+        Request.ReadFrom('{"step":"@_sys.today"}');
+        Id := StartPlaybook(QChildTok, Request);
+        Log.Get(Id, 10, 0);
+        Assert.IsFalse(ReadText(Log.GetRequestSent(), 'step').Contains('@'), 'A request from outside is filled in.');
+        Playbook.Get(QChildTok);
+        Playbook.Description := 'Initial Request JSON';
+        Playbook.SetInitialRequestTemplate('{"step":"@_sys.today"}');
+        Playbook.Modify();
+        Commit();
+        Clear(Request);
+        Id := StartPlaybook(QChildTok, Request);
+        Log.Get(Id, 10, 0);
+        Assert.IsFalse(ReadText(Log.GetRequestSent(), 'step').Contains('@'), 'The Initial Request JSON is filled in.');
+        CleanQuestion();
+    end;
+
+    /// <summary>AC5: the second answer is refused, and the run keeps the first one. The page says the same.</summary>
+    [Test]
+    procedure Q559_AC5_FirstAnswerWins()
+    var
+        Confirmation: Codeunit "Playbook Confirmation ori";
+        Response: JsonObject;
+        Id: Guid;
+    begin
+        BuildQuestion(ThreePlates(), false, true, '', Id);
+        AssertAccepted(Id, 'confirm', '{"plate":"AA111"}');
+        Response := Resume(Id, 'confirm', '{"plate":"BB222"}');
+        Assert.AreEqual('Error', Response.GetText('status'), 'The second answer is refused.');
+        AssertHasText(Response.GetText('error'), 'already been answered', 'þegar verið svarað');
+        asserterror Confirmation.AnswerFromPage(Id, 'confirm', 0DT);
+        AssertHasText(GetLastErrorText(), 'already been answered', 'þegar verið svarað');
+        AssertStepGot(Id, 'AA111');
+        CleanQuestion();
+    end;
+
+    /// <summary>AC6: a step without a question answers as before, also when answer is sent empty. A value is refused.</summary>
+    [Test]
+    procedure Q559_AC6_StepWithoutQuestion()
+    var
+        Log: Record "Playbook Step Log ori";
+        Id: Guid;
+    begin
+        Build('', '', false, Id);
+        Assert.IsFalse(GetRun(Id).Contains('question'), 'GetRun has no question.');
+        AssertRefused(Id, 'confirm', '{"plate":"AA111"}', Pick(GlobalLanguage(), 'asks no question', 'spyr einskis'));
+        AssertRefused(Id, 'confirm', '5', Pick(GlobalLanguage(), 'must be an object', 'verður að vera hlutur'));
+        AssertAccepted(Id, 'confirm', '{}');
+        Log.Get(Id, 10, 0);
+        Assert.AreEqual('', Log.GetResponseReceived(), 'The log row holds no answer.');
+        Lib.Cleanup(CodeTok);
+    end;
+
+    /// <summary>AC6: empty question fields do not change the fingerprint of a waiting run; a changed question does.</summary>
+    [Test]
+    procedure Q559_AC6_ChangedQuestionRefusesConfirm()
+    var
+        Step: Record "Playbook Step ori";
+        Id: Guid;
+    begin
+        BuildQuestion(ThreePlates(), false, true, '', Id);
+        Step.Get(QCodeTok, 10);
+        Step."Allow Another Value" := true;
+        Step.Modify();
+        Commit();
+        AssertRefused(Id, 'confirm', '{"plate":"AA111"}', Pick(GlobalLanguage(), 'playbook changed', 'Keðjan breyttist'));
+        AssertAccepted(Id, 'reject', '');
+        CleanQuestion();
+    end;
+
+    /// <summary>AC7: export and import keep all seven settings.</summary>
+    [Test]
+    procedure Q559_AC7_ExportImportKeepTheSettings()
+    var
+        Step: Record "Playbook Step ori";
+        Exporter: Codeunit "Table JSON Export ori";
+        Importer: Codeunit "Table JSON Import ori";
+        Envelope: JsonObject;
+        Id: Guid;
+    begin
+        BuildQuestion(ThreePlates(), true, true, '[A-Z]{2}[0-9]{3}', Id);
+        AssertAccepted(Id, 'reject', '');
+        Envelope := Exporter.ExportPlaybook(QCodeTok);
+        Lib.Cleanup(QCodeTok);
+        Assert.IsFalse(Step.Get(QCodeTok, 10), 'The playbook is gone.');
+        Importer.ImportPlaybookFromUI(Envelope);
+        Step.Get(QCodeTok, 10);
+        Assert.AreEqual('plate', Step."Answer Name", 'Answer Name');
+        Assert.AreEqual('@_initial.label', Step."Answer Label", 'Answer Label');
+        Assert.AreEqual('@_initial.plates', Step."Choices From", 'Choices From');
+        Assert.AreEqual('value', Step."Choice Property", 'Choice Property');
+        Assert.IsTrue(Step."Allow Another Value", 'Allow Another Value');
+        Assert.IsTrue(Step."Answer Required", 'Answer Required');
+        Assert.AreEqual('[A-Z]{2}[0-9]{3}', Step."Answer Pattern", 'Answer Pattern');
+        CleanQuestion();
+    end;
+
+    /// <summary>AC7: Verify reports each wrong setting, and nothing on a correct question.</summary>
+    [Test]
+    procedure Q559_AC7_VerifyFindings()
+    var
+        Id: Guid;
+    begin
+        BuildQuestion(ThreePlates(), true, true, '[A-Z]{2}[0-9]{3}', Id);
+        AssertAccepted(Id, 'reject', '');
+        AssertNoAnswerFinding();
+        AssertSetting('1plate', '@_initial.plates', true, true, '', 'AnswerNameInvalid', 'error');
+        AssertSetting('númer', '@_initial.plates', true, true, '', 'AnswerNameInvalid', 'error');
+        AssertSetting('my plate', '@_initial.plates', true, true, '', 'AnswerNameInvalid', 'error');
+        AssertSetting('plate', '_initial.plates', true, true, '', 'AnswerChoicesPathInvalid', 'error');
+        AssertSetting('plate', '@collect:5', true, true, '', 'AnswerChoicesPathInvalid', 'error');
+        AssertSetting('plate', '@_initial.plates', true, true, '[A-Z', 'AnswerPatternInvalid', 'error');
+        AssertSetting('plate', '@_initial.plates', true, true, 'A)(B', 'AnswerPatternInvalid', 'error');
+        AssertSetting('plate', '', false, true, '', 'AnswerWithoutChoices', 'error');
+        AssertSetting('plate', '', false, false, '', 'AnswerWithoutChoices', 'warning');
+        AssertSetting('', '@_initial.plates', false, false, '', 'AnswerSettingsWithoutName', 'warning');
+        // Step 20 still reads @10.answer.plate.
+        AssertSetting('other', '@_initial.plates', true, true, '', 'UnknownFieldReference', 'error');
+        AssertSetting('Plate', '@_initial.plates', true, true, '', 'UnknownFieldReference', 'error');
+        AssertSetting('', '', false, false, '', 'UnknownFieldReference', 'error');
+        AssertSetting('plate', '@20.list', true, true, '', 'StepReferenceNotEarlier', 'error');
+        CleanQuestion();
+    end;
+
+    /// <summary>AC7: a start condition on an answer that the confirmation step does not give is reported.</summary>
+    [Test]
+    procedure Q559_AC7_VerifyStartCondition()
+    var
+        Verify: Codeunit "Playbook Verify ori";
+        Findings: JsonArray;
+        Id: Guid;
+    begin
+        BuildQuestion(ThreePlates(), true, true, '', Id);
+        AssertAccepted(Id, 'reject', '');
+        Lib.AddCondition(QCodeTok, 20, "Playbook Cond. Type ori"::Start, 90000, '10.answer.plate', "Playbook Cond. Operator ori"::Exists, '');
+        AssertNoAnswerFinding();
+        Lib.AddCondition(QCodeTok, 30, "Playbook Cond. Type ori"::Start, 90000, '10.answer.wrong', "Playbook Cond. Operator ori"::Exists, '');
+        Verify.GetFindings(QCodeTok, Findings);
+        Assert.IsTrue(HasFindingWith(Findings, 'UnknownFieldReference', 'error', 30), 'The start condition of step 30 is reported.');
+        CleanQuestion();
+    end;
+
+    /// <summary>AC8: one plate found, three found, none found, and a typed plate that does not exist.</summary>
+    [Test]
+    procedure Q559_AC8_PlateExample()
+    var
+        Id: Guid;
+    begin
+        BuildPlateExample();
+        // One plate: no confirmation.
+        Id := StartPlates('[{"value":"AB123"}]');
+        AssertPlateResult(Id, 'AB123', true);
+        // Three: the user picks.
+        Id := StartPlates('[{"value":"AB123"},{"value":"CD456"},{"value":"EF789"}]');
+        AssertStillWaiting(Id);
+        AssertAccepted(Id, 'confirm', '{"plate":"CD456"}');
+        AssertPlateResult(Id, 'CD456', true);
+        // None: the user types.
+        Id := StartPlates('[]');
+        AssertStillWaiting(Id);
+        AssertAccepted(Id, 'confirm', '{"plate":"EF789"}');
+        AssertPlateResult(Id, 'EF789', true);
+        // A typed plate that does not exist: the failure path.
+        Id := StartPlates('[]');
+        AssertAccepted(Id, 'confirm', '{"plate":"XX999"}');
+        AssertPlateResult(Id, 'XX999', false);
+        CleanQuestion();
+    end;
+
+    /// <summary>Rule 8: a secret-like answer name is masked in the log; the next step still gets the value.</summary>
+    [Test]
+    procedure Q559_Rule8_SecretAnswerIsMaskedInTheLog()
+    var
+        Step: Record "Playbook Step ori";
+        Log: Record "Playbook Step Log ori";
+        Request: JsonObject;
+        Id: Guid;
+    begin
+        BuildQuestion(ThreePlates(), true, true, '', Id);
+        AssertAccepted(Id, 'reject', '');
+        Step.Get(QCodeTok, 10);
+        Step."Answer Name" := 'password';
+        Step.Modify();
+        Step.Get(QCodeTok, 20);
+        Step.SetRequestTemplate('{"step":"@10.answer.password"}');
+        Step.Modify();
+        Step.Get(QCodeTok, 30);
+        Step.SetRequestTemplate('{"text":"@10.answer.password"}');
+        Step.Modify();
+        Commit();
+        Request.ReadFrom('{"label":"License plate","plates":[]}');
+        Id := StartPlaybook(QCodeTok, Request);
+        AssertAccepted(Id, 'confirm', '{"password":"Q559-hidden"}');
+        Log.Get(Id, 10, 0);
+        Assert.IsTrue(Log.GetResponseReceived().Contains('"password"'), 'The log row names the answer.');
+        Assert.IsFalse(Log.GetResponseReceived().Contains('Q559-hidden'), 'The value is masked.');
+        Log.Get(Id, 20, 0);
+        Assert.AreEqual('Q559-hidden', ReadText(Log.GetRequestSent(), 'step'), 'The next step gets the value.');
+        CleanQuestion();
+    end;
+
+    /// <summary>The starter answers in the dialog and through Resume with restricted rights.</summary>
+    [Test]
+    [HandlerFunctions('AnswerDialog,ChoicesDialog,InlineRunMessage')]
+    [TestPermissions(TestPermissions::Restrictive)]
+    procedure Q559_RestrictedStarterAnswers()
+    var
+        Lower: Codeunit "Library - Lower Permissions";
+        Id: Guid;
+        SecondId: Guid;
+        Request: JsonObject;
+    begin
+        Lower.SetOutsideO365Scope();
+        BuildQuestion(ThreePlates(), true, true, '[A-Z]{2}[0-9]{3}', Id);
+        Request.ReadFrom('{"label":"License plate","plates":' + ThreePlates() + '}');
+        SecondId := StartPlaybook(QCodeTok, Request);
+        Lower.SetExactPermissionSet('BIFROST Full ori');
+        Lower.AddPermissionSet('BIFROST API ori');
+        Lower.AddPermissionSet('BIFROST Orchestr ori');
+        Lower.AddPermissionSet('BIFROST PlaybAdm ori');
+        Assert.IsTrue(GetRun(Id).Contains('question'), 'The question can be read.');
+        AssertDialogRefused(Id, 'nonsense');
+        AssertAccepted(Id, 'confirm', '{"plate":"AA999"}');
+        DialogPick := true;
+        DialogValue := 'BB222';
+        DialogCancel := true;
+        ConfirmOnCard(SecondId);
+        DialogCancel := false;
+        DialogPick := false;
+        AssertStillWaiting(SecondId);
+        Lower.SetOutsideO365Scope();
+        AssertStepGot(Id, 'AA999');
+        CleanQuestion();
+    end;
+
+    [ModalPageHandler]
+    procedure AnswerDialog(var AnswerPage: TestPage "Playbook Answer ori")
+    begin
+        DialogOpened += 1;
+        DialogTitle := AnswerPage.Title.Value();
+        DialogQuestion := AnswerPage.Question.Value();
+        DialogChoices := AnswerPage.NumberOfChoices.AsInteger();
+        if DialogPick then
+            AnswerPage.Answer.Lookup()
+        else
+            AnswerPage.Answer.SetValue(DialogValue);
+        if DialogCancel then
+            AnswerPage.Cancel().Invoke()
+        else
+            AnswerPage.OK().Invoke();
+    end;
+
+    [MessageHandler]
+    procedure InlineRunMessage(MessageText: Text[1024])
+    begin
+        Assert.IsTrue(MessageText <> '', 'The user is told that the run continues in this session.');
+    end;
+
+    [ModalPageHandler]
+    procedure ChoicesDialog(var ChoicesPage: TestPage "Playbook Answer Choices ori")
+    begin
+        ChoicesPage.First();
+        while ChoicesPage.Choice.Value() <> DialogValue do
+            Assert.IsTrue(ChoicesPage.Next(), 'The choice is in the list.');
+        ChoicesPage.OK().Invoke();
+    end;
+
+    local procedure VerifyResumeAnswer(AnswerText: Text; Expected: Text)
+    var
+        Instance: Record "Playbook Instance ori";
+        Log: Record "Playbook Step Log ori";
+        Id: Guid;
+    begin
+        BuildQuestion(ThreePlates(), true, true, '', Id);
+        AssertAccepted(Id, 'confirm', AnswerText);
+        Instance.Get(Id);
+        Assert.AreEqual(Instance.Status::Completed, Instance.Status, Instance."Error Text");
+        AssertStepGot(Id, Expected);
+        Log.Get(Id, 10, 0);
+        Assert.AreEqual('{"answer":{"plate":"' + Expected + '"}}', Log.GetResponseReceived(), 'The log row shows the answer.');
+        Assert.IsTrue(Log."Confirmation Note".Contains(UserId()), 'The log row names who answered.');
+        CleanQuestion();
+    end;
+
+    local procedure VerifyDialogAnswer(UseList: Boolean; PickFromList: Boolean; Value: Text)
+    var
+        Runs: TestPage "Playbook Instances ori";
+        Id: Guid;
+    begin
+        BuildQuestion(ThreePlates(), true, true, '', Id);
+        DialogPick := PickFromList;
+        DialogValue := Value;
+        if UseList then begin
+            Runs.OpenView();
+            Runs.GoToKey(Id);
+            Runs.ConfirmRun.Invoke();
+            Runs.Close();
+        end else
+            ConfirmOnCard(Id);
+        DialogPick := false;
+        RunWaitJob(Id);
+        AssertStepGot(Id, Value);
+        CleanQuestion();
+    end;
+
+    local procedure ConfirmOnCard(Id: Guid)
+    var
+        Card: TestPage "Playbook Instance Card ori";
+    begin
+        Card.OpenView();
+        Card.GoToKey(Id);
+        Card.ConfirmRun.Invoke();
+        Card.Close();
+    end;
+
+    local procedure AssertDialogRefused(Id: Guid; Value: Text)
+    var
+        Confirmation: Codeunit "Playbook Confirmation ori";
+    begin
+        DialogPick := false;
+        DialogValue := Value;
+        asserterror Confirmation.AnswerFromPage(Id, 'confirm', 0DT);
+        AssertHasText(GetLastErrorText(), 'still waiting', 'bíður enn');
+        AssertStillWaiting(Id);
+    end;
+
+    /// <summary>Step 10 asks, step 20 sends the answer whole and inside a text, step 30 copies it and step 40 sends the copy.</summary>
+    local procedure BuildQuestion(PlatesJson: Text; AllowOther: Boolean; Required: Boolean; Pattern: Text[250]; var Id: Guid)
+    begin
+        BuildQuestion(PlatesJson, 'value', AllowOther, Required, Pattern, Id);
+    end;
+
+    local procedure BuildQuestion(PlatesJson: Text; ChoiceProperty: Text[250]; AllowOther: Boolean; Required: Boolean; Pattern: Text[250]; var Id: Guid)
+    var
+        Step: Record "Playbook Step ori";
+        Request: JsonObject;
+    begin
+        CleanQuestion();
+        Lib.CreatePlaybook(QCodeTok);
+        AddQuestionStep(QCodeTok, 10, '@_initial.plates', ChoiceProperty, AllowOther, Required, Pattern);
+        Step.Get(QCodeTok, 10);
+        Step."Answer Label" := '@_initial.label';
+        Step.Modify();
+        Lib.AddStep(QCodeTok, 20, "Playbook Step Type ori"::Action, "Message Type ori"::"Test.Orchestrator.ConditionResponse", '{"step":"@10.answer.plate","text":"Plate @10.answer.plate."}', 0, '', 0);
+        Lib.AddStatusSuccessCondition(QCodeTok, 20);
+        AddTransformStep(QCodeTok, 30, '{"text":"@10.answer.plate"}', 'copied');
+        AddMapping(QCodeTok, 30, 10, '@10.answer.plate', 'copied', "Transform Operation ori"::Copy, '');
+        Lib.AddStep(QCodeTok, 40, "Playbook Step Type ori"::Action, "Message Type ori"::"Test.Orchestrator.ConditionResponse", '{"step":"Copy @30.copied."}', 0, '', 0);
+        Lib.AddStatusSuccessCondition(QCodeTok, 40);
+        Commit();
+        Request.ReadFrom('{"label":"License plate"' + PlatesProperty(PlatesJson) + '}');
+        Id := StartPlaybook(QCodeTok, Request);
+    end;
+
+    local procedure PlatesProperty(PlatesJson: Text): Text
+    begin
+        if PlatesJson = '' then
+            exit('');
+        exit(',"plates":' + PlatesJson);
+    end;
+
+    local procedure AddQuestionStep(PlaybookCode: Code[20]; StepNo: Integer; ChoicesFrom: Text[250]; ChoiceProperty: Text[250]; AllowOther: Boolean; Required: Boolean; Pattern: Text[250])
+    var
+        Step: Record "Playbook Step ori";
+    begin
+        Lib.AddStep(PlaybookCode, StepNo, "Playbook Step Type ori"::Action, "Message Type ori"::"Test.Orchestrator.ConditionResponse", '', 0, '', 0);
+        Step.Get(PlaybookCode, StepNo);
+        Step.Validate("Step Kind", Step."Step Kind"::WaitForConfirmation);
+        Step."Confirmation Title" := 'Which plate?';
+        Step."Answer Name" := 'plate';
+        Step."Answer Label" := 'License plate';
+        Step."Choices From" := ChoicesFrom;
+        Step."Choice Property" := ChoiceProperty;
+        Step."Allow Another Value" := AllowOther;
+        Step."Answer Required" := Required;
+        Step."Answer Pattern" := Pattern;
+        Step.Modify();
+    end;
+
+    local procedure AddTransformStep(PlaybookCode: Code[20]; StepNo: Integer; RequestText: Text; ResultLogPaths: Text[2048])
+    var
+        Step: Record "Playbook Step ori";
+    begin
+        Lib.AddStep(PlaybookCode, StepNo, "Playbook Step Type ori"::Action, "Message Type ori"::"Test.Orchestrator.ConditionResponse", RequestText, 0, '', 0);
+        Step.Get(PlaybookCode, StepNo);
+        Step.Validate("Step Kind", Step."Step Kind"::Transform);
+        Step."Result Log Paths" := ResultLogPaths;
+        Step.Modify();
+    end;
+
+    local procedure AddMapping(PlaybookCode: Code[20]; StepNo: Integer; LineNo: Integer; SourcePath: Text[2048]; TargetPath: Text[250]; Operation: Enum "Transform Operation ori"; Argument: Text[250])
+    var
+        Mapping: Record "Playbook Transform ori";
+    begin
+        Mapping.Init();
+        Mapping."Playbook Code" := PlaybookCode;
+        Mapping."Step No." := StepNo;
+        Mapping."Line No." := LineNo;
+        Mapping."Source Path" := CopyStr(SourcePath, 1, MaxStrLen(Mapping."Source Path"));
+        Mapping."Target Path" := TargetPath;
+        Mapping.Operation := Operation;
+        Mapping."Argument 1" := Argument;
+        Mapping.Insert();
+    end;
+
+    local procedure BuildChild(WithTemplate: Boolean; Retry: Boolean)
+    var
+        Step: Record "Playbook Step ori";
+        Template: Text;
+    begin
+        DeleteRuns(QChildTok);
+        Lib.Cleanup(QChildTok);
+        Lib.CreatePlaybook(QChildTok);
+        if WithTemplate then
+            Template := '{"step":"@_initial.step"}';
+        Lib.AddStep(QChildTok, 10, "Playbook Step Type ori"::Action, "Message Type ori"::"Test.Orchestrator.ConditionResponse", Template, 0, '', 0);
+        Lib.AddStatusSuccessCondition(QChildTok, 10);
+        if Retry then begin
+            Step.Get(QChildTok, 10);
+            Step."Retry Until Done" := true;
+            Step."Retry Every (Minutes)" := 1;
+            Step."Max Attempts" := 3;
+            Step.Modify();
+            Lib.AddCondition(QChildTok, 10, "Playbook Cond. Type ori"::Done, 90000, 'done', "Playbook Cond. Operator ori"::Equals, 'yes');
+        end;
+        Commit();
+    end;
+
+    local procedure BuildCaller(MessageType: Enum "Message Type ori"; var Id: Guid)
+    var
+        Request: JsonObject;
+    begin
+        DeleteRuns(QCodeTok);
+        Lib.Cleanup(QCodeTok);
+        Lib.CreatePlaybook(QCodeTok);
+        AddQuestionStep(QCodeTok, 10, '', '', true, true, '');
+        Lib.AddStep(QCodeTok, 20, "Playbook Step Type ori"::Action, MessageType,
+            '{"playbookCode":"' + QChildTok + '","initialRequest":{"step":"@10.answer.plate"}}', 0, '', 0);
+        Lib.AddStatusSuccessCondition(QCodeTok, 20);
+        Commit();
+        Id := StartPlaybook(QCodeTok, Request);
+    end;
+
+    /// <summary>The PLATE-QUESTION example of assets/playbooks on an own dimension.</summary>
+    local procedure BuildPlateExample()
+    var
+        Dimension: Record Microsoft.Finance.Dimension.Dimension;
+        DimensionValue: Record Microsoft.Finance.Dimension."Dimension Value";
+        PlateCode: Text;
+    begin
+        CleanQuestion();
+        Dimension.Init();
+        Dimension.Code := QDimensionTok;
+        Dimension.Insert();
+        foreach PlateCode in 'AB123,CD456,EF789'.Split(',') do begin
+            DimensionValue.Init();
+            DimensionValue."Dimension Code" := QDimensionTok;
+            DimensionValue.Code := CopyStr(PlateCode, 1, MaxStrLen(DimensionValue.Code));
+            DimensionValue.Insert(true);
+        end;
+        Lib.CreatePlaybook(QCodeTok);
+        AddTransformStep(QCodeTok, 50, '{"plates":"@_initial.plates"}', 'result,count');
+        AddMapping(QCodeTok, 50, 10, 'plates', 'result', "Transform Operation ori"::Copy, '');
+        AddMapping(QCodeTok, 50, 20, 'plates', 'count', "Transform Operation ori"::Count, '');
+        AddQuestionStep(QCodeTok, 60, '@50.result', 'value', true, true, '[A-Z]{2}[A-Z0-9][0-9]{2}');
+        Lib.AddCondition(QCodeTok, 60, "Playbook Cond. Type ori"::Start, 90000, '50.count', "Playbook Cond. Operator ori"::NotEquals, '1');
+        AddTransformStep(QCodeTok, 70, '{"found":"@50.result"}', 'plate');
+        AddMapping(QCodeTok, 70, 10, '@60.answer.plate', 'plate', "Transform Operation ori"::Default, '@50.result[0].value');
+        Lib.AddStep(QCodeTok, 80, "Playbook Step Type ori"::Check, "Message Type ori"::"Data.Records.Get",
+            '{"tableName":"Dimension Value","tableView":"WHERE(Dimension Code=CONST(' + QDimensionTok + '),Code=CONST(@70.plate))"}', 0, '', 0);
+        Lib.AddStatusSuccessCondition(QCodeTok, 80);
+        Lib.AddCondition(QCodeTok, 80, "Playbook Cond. Type ori"::Success, 90000, 'noOfRecords', "Playbook Cond. Operator ori"::Equals, '1');
+        AddTransformStep(QCodeTok, 90, '{"plate":"@70.plate"}', 'known');
+        AddMapping(QCodeTok, 90, 10, 'plate', 'known', "Transform Operation ori"::Copy, '');
+        AddTransformStep(QCodeTok, 100, '{"plate":"@70.plate"}', 'unknown');
+        AddMapping(QCodeTok, 100, 10, 'plate', 'unknown', "Transform Operation ori"::Copy, '');
+        Lib.SetNextSteps(QCodeTok, 80, 90, 100);
+        Lib.SetNextSteps(QCodeTok, 90, 0, 0);
+        Commit();
+    end;
+
+    local procedure StartPlates(PlatesJson: Text): Guid
+    var
+        Request: JsonObject;
+    begin
+        DeleteRuns(QCodeTok);
+        Request.ReadFrom('{"plates":' + PlatesJson + '}');
+        exit(StartPlaybook(QCodeTok, Request));
+    end;
+
+    local procedure AssertPlateResult(Id: Guid; Plate: Text; Known: Boolean)
+    var
+        Instance: Record "Playbook Instance ori";
+        Log: Record "Playbook Step Log ori";
+    begin
+        Instance.Get(Id);
+        Assert.AreEqual(Instance.Status::Completed, Instance.Status, Instance."Error Text");
+        Assert.AreEqual(Known, Log.Get(Id, 90, 0), 'The step for a known plate: ' + Plate);
+        Assert.AreEqual(not Known, Log.Get(Id, 100, 0), 'The failure path: ' + Plate);
+        if Known then
+            Log.Get(Id, 90, 0);
+        Assert.AreEqual(Plate, ReadText(Log.GetRequestSent(), 'plate'), 'The plate reaches the last step.');
+    end;
+
+    local procedure StartPlaybook(PlaybookCode: Code[20]; InitialRequest: JsonObject) Id: Guid
+    var
+        TempArgument: Record "Message Argument ori" temporary;
+        Handler: Codeunit "Playbook Msg Handler ori";
+        Request: JsonObject;
+        Response: JsonObject;
+        Serialized: Text;
+    begin
+        TempArgument.Init();
+        TempArgument.Insert();
+        Request.Add('playbookCode', PlaybookCode);
+        Request.Add('ignoreWarnings', true);
+        if InitialRequest.Keys().Count() > 0 then
+            Request.Add('initialRequest', InitialRequest);
+        TempArgument.SetRequestJson(Request);
+        Handler.ExecuteRun(TempArgument);
+        Response := TempArgument.GetResponseJson();
+        Response.WriteTo(Serialized);
+        Assert.AreEqual('Success', Response.GetText('status'), Serialized);
+        Evaluate(Id, Response.GetText('instanceId'));
+    end;
+
+    local procedure Resume(Id: Guid; Decision: Text; AnswerText: Text): JsonObject
+    var
+        TempArgument: Record "Message Argument ori" temporary;
+        Request: JsonObject;
+        AnswerToken: JsonToken;
+    begin
+        TempArgument.Init();
+        TempArgument.Insert();
+        Request.Add('instanceId', Format(Id, 0, 4));
+        Request.Add('decision', Decision);
+        if AnswerText <> '' then begin
+            AnswerToken.ReadFrom(AnswerText);
+            Request.Add('answer', AnswerToken);
+        end;
+        TempArgument.SetRequestJson(Request);
+        Dispatch.ExecuteInLanguage("Message Type ori"::"Orchestrator.Playbook.Resume", TempArgument, GlobalLanguage());
+        exit(TempArgument.GetResponseJson());
+    end;
+
+    local procedure GetRun(Id: Guid): JsonObject
+    var
+        Request: JsonObject;
+    begin
+        Request.Add('instanceId', Format(Id, 0, 4));
+        exit(CallGet(Request));
+    end;
+
+    local procedure AssertAccepted(Id: Guid; Decision: Text; AnswerText: Text)
+    var
+        Response: JsonObject;
+        Serialized: Text;
+    begin
+        Response := Resume(Id, Decision, AnswerText);
+        Response.WriteTo(Serialized);
+        Assert.AreEqual('Success', Response.GetText('status'), Serialized);
+    end;
+
+    local procedure AssertRefused(Id: Guid; Decision: Text; AnswerText: Text; Expected: Text)
+    var
+        Wait: Record "Playbook Wait ori";
+        Response: JsonObject;
+        Before: Text;
+        After: Text;
+    begin
+        Wait.Get(Id);
+        Wait.GetState().WriteTo(Before);
+        Response := Resume(Id, Decision, AnswerText);
+        Assert.AreEqual('Error', Response.GetText('status'), 'Refused: ' + AnswerText);
+        Assert.IsTrue(Response.GetText('error').Contains(Expected), AnswerText + ' -> ' + Response.GetText('error'));
+        Assert.AreNotEqual('', Response.GetText('nextStep'), 'A refusal says what to do next.');
+        Wait.Get(Id);
+        Wait.GetState().WriteTo(After);
+        Assert.AreEqual(Before, After, 'The saved state is unchanged: ' + AnswerText);
+        AssertStillWaiting(Id);
+    end;
+
+    local procedure AssertStillWaiting(Id: Guid)
+    var
+        Instance: Record "Playbook Instance ori";
+        Wait: Record "Playbook Wait ori";
+    begin
+        Instance.Get(Id);
+        Assert.AreEqual(Instance.Status::"Waiting for Confirmation", Instance.Status, 'The run still waits. ' + Instance."Error Text");
+        Assert.AreEqual(0DT, Instance."Answered At", 'No answer was recorded.');
+        Wait.Get(Id);
+        Assert.AreEqual(Wait.Phase::Confirmation, Wait.Phase, 'The wait is open.');
+    end;
+
+    local procedure AssertFailedBeforeWait(Id: Guid; English: Text; Icelandic: Text)
+    var
+        Instance: Record "Playbook Instance ori";
+        Wait: Record "Playbook Wait ori";
+    begin
+        Instance.Get(Id);
+        Assert.AreEqual(Instance.Status::Failed, Instance.Status, 'The run failed: ' + English);
+        AssertHasText(Instance."Error Text", English, Icelandic);
+        Assert.IsFalse(Instance."Error Text".Contains('AA111'), 'The reason never repeats a value.');
+        Assert.IsFalse(Wait.Get(Id), 'The run does not wait.');
+    end;
+
+    local procedure AssertStepGot(Id: Guid; Expected: Text)
+    var
+        Log: Record "Playbook Step Log ori";
+    begin
+        Log.Get(Id, 20, 0);
+        Assert.AreEqual(Expected, ReadText(Log.GetRequestSent(), 'step'), 'The whole value.');
+        Assert.AreEqual('Plate ' + Expected + '.', ReadText(Log.GetRequestSent(), 'text'), 'Inside a longer text.');
+    end;
+
+    local procedure AssertSetting(AnswerName: Text[50]; ChoicesFrom: Text[250]; AllowOther: Boolean; Required: Boolean; Pattern: Text[250]; Code: Text; Severity: Text)
+    var
+        Step: Record "Playbook Step ori";
+        Verify: Codeunit "Playbook Verify ori";
+        Findings: JsonArray;
+        Serialized: Text;
+        StepNo: Integer;
+    begin
+        Step.Get(QCodeTok, 10);
+        Step."Answer Name" := AnswerName;
+        Step."Answer Label" := '';
+        Step."Choice Property" := '';
+        Step."Choices From" := ChoicesFrom;
+        Step."Allow Another Value" := AllowOther;
+        Step."Answer Required" := Required;
+        Step."Answer Pattern" := Pattern;
+        Step.Modify();
+        Verify.GetFindings(QCodeTok, Findings);
+        Findings.WriteTo(Serialized);
+        StepNo := 10;
+        if Code = 'UnknownFieldReference' then
+            StepNo := 20;
+        Assert.IsTrue(HasFindingWith(Findings, Code, Severity, StepNo), Code + ' for ' + AnswerName + ' ' + ChoicesFrom + ': ' + Serialized);
+    end;
+
+    local procedure AssertNoAnswerFinding()
+    var
+        Verify: Codeunit "Playbook Verify ori";
+        Findings: JsonArray;
+        Serialized: Text;
+    begin
+        Verify.GetFindings(QCodeTok, Findings);
+        Findings.WriteTo(Serialized);
+        Assert.IsFalse(Serialized.Contains('"Answer') or Serialized.Contains('UnknownFieldReference'), Serialized);
+    end;
+
+    local procedure HasFindingWith(Findings: JsonArray; Code: Text; Severity: Text; StepNo: Integer): Boolean
+    var
+        Finding: JsonToken;
+    begin
+        foreach Finding in Findings do
+            if (Finding.AsObject().GetText('code') = Code) and (Finding.AsObject().GetText('severity') = Severity) and (Finding.AsObject().GetInteger('stepNo') = StepNo) then
+                exit(true);
+        exit(false);
+    end;
+
+    local procedure AssertHasText(Actual: Text; English: Text; Icelandic: Text)
+    begin
+        Assert.IsTrue(Actual.Contains(English) or Actual.Contains(Icelandic), Actual);
+    end;
+
+    local procedure ThreePlates(): Text
+    begin
+        exit('[{"value":"AA111"},{"value":"BB222"},{"value":"CC333"}]');
+    end;
+
+    local procedure ManyPlates(NumberOf: Integer; WithDuplicate: Boolean) Result: Text
+    var
+        Plates: JsonArray;
+        Index: Integer;
+    begin
+        for Index := 1 to NumberOf do
+            Plates.Add('P' + Format(Index, 0, 9));
+        if WithDuplicate then
+            Plates.Add('P1');
+        Plates.WriteTo(Result);
+    end;
+
+    local procedure ReferenceTexts() Texts: List of [Text]
+    begin
+        Texts.Add('@10.x');
+        Texts.Add('@_who');
+        Texts.Add('{{plate}}');
+    end;
+
+    local procedure AnswerJson(Value: Text) Result: Text
+    var
+        AnswerObject: JsonObject;
+    begin
+        AnswerObject.Add('plate', Value);
+        AnswerObject.WriteTo(Result);
+    end;
+
+    local procedure ReadText(JsonText: Text; PropertyName: Text): Text
+    var
+        Content: JsonObject;
+    begin
+        Content.ReadFrom(JsonText);
+        exit(Content.GetText(PropertyName));
+    end;
+
+    local procedure GetLanguages() Languages: List of [Integer]
+    begin
+        Languages.Add(1033);
+        Languages.Add(1039);
+    end;
+
+    local procedure Pick(LanguageId: Integer; English: Text; Icelandic: Text): Text
+    begin
+        if LanguageId = 1039 then
+            exit(Icelandic);
+        exit(English);
+    end;
+
+    local procedure DeleteRuns(PlaybookCode: Code[20])
+    var
+        Instance: Record "Playbook Instance ori";
+    begin
+        Instance.SetRange("Playbook Code", PlaybookCode);
+        Instance.DeleteAll(true);
+    end;
+
+    local procedure CleanQuestion()
+    var
+        Dimension: Record Microsoft.Finance.Dimension.Dimension;
+        DimensionValue: Record Microsoft.Finance.Dimension."Dimension Value";
+    begin
+        DeleteRuns(QCodeTok);
+        DeleteRuns(QChildTok);
+        Lib.Cleanup(QCodeTok);
+        Lib.Cleanup(QChildTok);
+        DimensionValue.SetRange("Dimension Code", QDimensionTok);
+        DimensionValue.DeleteAll();
+        if Dimension.Get(QDimensionTok) then
+            Dimension.Delete();
+        Commit();
+    end;
+
     /// <summary>#548 AC1, AC4: the card continues a copy run in the session while setup mode is on, in both languages.</summary>
     [Test]
     [HandlerFunctions('Issue548Message')]
@@ -3027,6 +4151,73 @@ codeunit 96407 "Playbook Language Tests ori"
         Assert.IsTrue(Session, Refusal);
     end;
 
+    /// <summary>#559 with #548: a question before a copy step in setup mode. Resume refuses background true without storing the answer; the dialog asks first, and the run then continues in the session with the answer.</summary>
+    [Test]
+    [HandlerFunctions('AnswerDialog,Issue548Message')]
+    procedure Q559_QuestionBeforeCopyStepInSetupMode()
+    var
+        Instance: Record "Playbook Instance ori";
+        Wait: Record "Playbook Wait ori";
+        Target: Record "Copy Marker Target ori";
+        Log: Record "Playbook Step Log ori";
+        Card: TestPage "Playbook Instance Card ori";
+        Refusals: List of [Text];
+        Untouched: List of [Boolean];
+        Statuses: List of [Enum "Playbook Inst. Status ori"];
+        Answers: List of [Text];
+        Rows: List of [Integer];
+        Written: Text;
+        LanguageId: Integer;
+        SavedLanguage: Integer;
+        JobsBefore: Integer;
+        Booked: Integer;
+        Id: Guid;
+    begin
+        Clear(Messages548);
+        DialogOpened := 0;
+        DialogPick := false;
+        DialogCancel := false;
+        DialogValue := 'ZZ999';
+        SavedLanguage := GlobalLanguage();
+        SetupModeOn548();
+        foreach LanguageId in Languages548() do begin
+            Build548('Question', Id);
+            JobsBefore := WaitJobs548();
+            GlobalLanguage(LanguageId);
+            Resume548(Id, true, 'AA111').WriteTo(Written);
+            Refusals.Add(Written);
+            Instance.Get(Id);
+            Untouched.Add(Wait.Get(Id) and (Wait.Phase = Wait.Phase::Confirmation) and (Instance."Answered At" = 0DT) and not Log.Get(Id, 10, 0));
+            Card.OpenView();
+            Card.GoToKey(Id);
+            Card.ConfirmRun.Invoke();
+            Card.Close();
+            GlobalLanguage(SavedLanguage);
+            Instance.Get(Id);
+            Statuses.Add(Instance.Status);
+            Log.Get(Id, 10, 0);
+            Answers.Add(Log.GetResponseReceived());
+            Rows.Add(Target.Count());
+            Booked += WaitJobs548() - JobsBefore;
+            Cleanup548();
+        end;
+        SetupModeOff548();
+        Assert.IsTrue(Refusals.Get(1).Contains(SessionOnlyLbl) and Refusals.Get(1).Contains(SessionNextLbl), Refusals.Get(1));
+        Assert.IsTrue(Refusals.Get(2).Contains(SessionOnlyIsTok) and Refusals.Get(2).Contains(SessionNextIsTok), Refusals.Get(2));
+        Assert.IsFalse(Untouched.Contains(false), 'The refusal stores no answer.');
+        Assert.AreEqual(2, DialogOpened, 'The dialog asked once per run.');
+        Assert.AreEqual(2, Messages548.Count(), 'One message per run.');
+        Assert.AreEqual(SessionRunLbl, Messages548.Get(1), 'en-US message.');
+        Assert.AreEqual(SessionRunIsTok, Messages548.Get(2), 'is-IS message.');
+        Assert.AreEqual(Instance.Status::Completed, Statuses.Get(1), 'en-US run completes.');
+        Assert.AreEqual(Instance.Status::Completed, Statuses.Get(2), 'is-IS run completes.');
+        Assert.AreEqual('{"answer":{"plate":"ZZ999"}}', Answers.Get(1), 'en-US answer.');
+        Assert.AreEqual('{"answer":{"plate":"ZZ999"}}', Answers.Get(2), 'is-IS answer.');
+        Assert.AreEqual(2, Rows.Get(1), 'en-US run copies both rows.');
+        Assert.AreEqual(2, Rows.Get(2), 'is-IS run copies both rows.');
+        Assert.AreEqual(0, Booked, 'No job was booked.');
+    end;
+
     [MessageHandler]
     procedure Issue548Message(MessageText: Text[1024])
     begin
@@ -3086,15 +4277,25 @@ codeunit 96407 "Playbook Language Tests ori"
     end;
 
     local procedure Resume548(Id: Guid; Background: Boolean): JsonObject
+    begin
+        exit(Resume548(Id, Background, ''));
+    end;
+
+    local procedure Resume548(Id: Guid; Background: Boolean; Plate: Text): JsonObject
     var
         TempArgument: Record "Message Argument ori" temporary;
         Handler: Codeunit "Playbook Confirm Handler ori";
         Request: JsonObject;
+        AnswerObject: JsonObject;
     begin
         TempArgument.Init();
         TempArgument.Insert();
         Request.Add('instanceId', Format(Id, 0, 4));
         Request.Add('decision', 'confirm');
+        if Plate <> '' then begin
+            AnswerObject.Add('plate', Plate);
+            Request.Add('answer', AnswerObject);
+        end;
         Request.Add('background', Background);
         TempArgument.SetRequestJson(Request);
         Handler.ExecuteResume(TempArgument);
@@ -3125,8 +4326,10 @@ codeunit 96407 "Playbook Language Tests ori"
             SetResultPath548(5, 'stagingId');
         end;
         AddConfirmation548(10);
+        if Shape = 'Question' then
+            AskPlate548(10);
         case Shape of
-            'Run', 'Files':
+            'Run', 'Files', 'Question':
                 AddMessage548(CodeTok, 20, "Message Type ori"::"Orchestrator.CopyMapping.Run", CopyRequest);
             'Preview':
                 AddMessage548(CodeTok, 20, "Message Type ori"::"Orchestrator.CopyMapping.Preview", PreviewRequest);
@@ -3206,6 +4409,18 @@ codeunit 96407 "Playbook Language Tests ori"
     begin
         Step.Get(CodeTok, StepNo);
         Step."Result Log Paths" := Path;
+        Step.Modify();
+    end;
+
+    local procedure AskPlate548(StepNo: Integer)
+    var
+        Step: Record "Playbook Step ori";
+    begin
+        Step.Get(CodeTok, StepNo);
+        Step."Answer Name" := 'plate';
+        Step."Answer Label" := 'License plate';
+        Step."Allow Another Value" := true;
+        Step."Answer Required" := true;
         Step.Modify();
     end;
 
