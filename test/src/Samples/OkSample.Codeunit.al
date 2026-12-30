@@ -1,4 +1,4 @@
-namespace Origo.Bifrost.Orchestrator.Test;
+﻿namespace Origo.Bifrost.Orchestrator.Test;
 
 using Origo.Bifrost;
 using Origo.Bifrost.Orchestrator;
@@ -21,6 +21,8 @@ codeunit 96410 "Ok Sample"
             RunGroup519(Rec);
         if Rec."Parameter String" = 'RUN519' then
             RunStandalone519(Rec);
+        if Rec."Parameter String".StartsWith(PlaybookTok) then
+            RunPlaybook519(Rec);
     end;
 
     var
@@ -38,6 +40,8 @@ codeunit 96410 "Ok Sample"
         Response519: Text;
         HoldsRun: Boolean;
         FailAtCheck: Integer;
+        BatchSleep: Integer;
+        PlaybookTok: Label 'PLAYBOOK519|', Locked = true;
         LockTok: Label 'LOCK498|', Locked = true;
         HeldTok: Label 'X498-HELD', Locked = true;
 
@@ -129,6 +133,29 @@ codeunit 96410 "Ok Sample"
         Response519 := CopyLib.MsgDispatchText("Message Type ori"::"Orchestrator.CopyMapping.Run", CopyLib.MsgConfirm(Mapping, 2));
     end;
 
+    /// <summary>#519 AC2: a second session that starts one import playbook at the given time and holds its uncommitted rows for a moment.</summary>
+    local procedure RunPlaybook519(Job: Record "Job Queue Entry")
+    var
+        GroupFixture: Codeunit "Effect Contract Fixture ori";
+        CopyLib: Codeunit "Data Copy Tests ori";
+        Request: JsonObject;
+        StartAt: DateTime;
+    begin
+        // The fixture and the subscribers are per session.
+        GroupFixture.SetCommitGroupWrite(false);
+        DefaultTimeout := true;
+        BatchSleep := 750;
+        BindSubscription(this);
+        Evaluate(StartAt, Job."Parameter String".Split('|').Get(3), 9);
+        if StartAt > CurrentDateTime() then
+            Sleep(StartAt - CurrentDateTime());
+        Request.Add('playbookCode', Job."Parameter String".Split('|').Get(2));
+        // The stand-in steps carry no Success condition.
+        Request.Add('ignoreWarnings', true);
+        CopyLib.MsgDispatchText("Message Type ori"::"Orchestrator.Playbook.Run", Request);
+        UnbindSubscription(this);
+    end;
+
     /// <summary>The response of the last RUN519 on this instance.</summary>
     internal procedure GetResponse519(): Text
     begin
@@ -214,6 +241,8 @@ codeunit 96410 "Ok Sample"
     [EventSubscriber(ObjectType::Codeunit, Codeunit::"Internal Copy Table ori", 'OnAfterCopyBatch', '', false, false)]
     local procedure HoldAfterFirstBatch(MappingId: Guid; BatchNo: Integer)
     begin
+        if BatchSleep > 0 then
+            Sleep(BatchSleep);
         if (HookAction = '') or (MappingId <> BatchHook.ID) or (BatchNo <> 1) then
             exit;
         StartHolder(BatchHook, HookAction, HookSeconds);
