@@ -46,6 +46,7 @@ codeunit 10035121 "Playbook Confirm Verify ori"
         Retry: Codeunit "Playbook Retry Verify ori";
         Verify: Codeunit "Playbook Verify ori";
         ReadCheck: Codeunit "Playbook Read Check ori";
+        QuestionVerify: Codeunit "Playbook Question Verify ori";
         Child: Code[20];
     begin
         if ReadCheck.GetChildCode(Step, Child) then
@@ -62,6 +63,7 @@ codeunit 10035121 "Playbook Confirm Verify ori"
         EventSetup.SetRange("Run Mode", EventSetup."Run Mode"::Sync);
         if not EventSetup.IsEmpty() then
             Verify.AddFinding(Findings, Verify.ErrorSeverity(), Step."Step No.", 'ConfirmationInSyncEvent', NestedErr, MoveNextTxt, Step.Disabled);
+        QuestionVerify.CheckStep(Step, Findings);
         CheckLaterFiles(Step, Findings);
     end;
 

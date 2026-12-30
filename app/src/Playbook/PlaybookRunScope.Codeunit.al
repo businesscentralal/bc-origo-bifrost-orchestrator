@@ -39,6 +39,12 @@ codeunit 10035498 "Playbook Run Scope ori"
         CloseMode := false;
     end;
 
+    /// <summary>The initial request comes from a step of another playbook, so its references are already filled in (#559).</summary>
+    procedure SetRequestFilledIn()
+    begin
+        Runner.SetRequestFilledIn();
+    end;
+
     /// <summary>The instance of the run; after a failed run only when its row was saved, otherwise a null Guid.</summary>
     procedure GetInstanceId(): Guid
     var
