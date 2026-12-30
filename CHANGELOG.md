@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased — #604 (a paged step also accepts `total`)
+- A paged playbook step reads the row count from `noOfRecords` as before. When the answer has no `noOfRecords`, `total` is used if the same answer also has `skip` and `take` as whole numbers. An invalid `noOfRecords` still fails the step.
+- The error of a refused page names both fields. No new object, field, parameter or message type. Tests `PagedStep_Total*`, `PagedStep_InvalidNoOfRecordsBesideTotal_Refused` and `PagedStep_ZeroInTotal_Completes` in `Playbook Run Msg Tests`.
+
 ## Unreleased — #559 (a confirmation step can ask the user to choose or type a value)
 - A **Wait for Confirmation** step has seven new settings, fields 174–180 on `Playbook Step ori`: **Answer Name**, **Answer Label**, **Choices From**, **Choice Property**, **Allow Another Value**, **Answer Required** and **Answer Pattern**. They are hidden columns on the playbook steps; show them with page customization. A step without an answer name works as before, also for a run that waited during the update.
 - **Confirm** on the run opens a dialog where the user picks one of the choices or types a value. Cancel leaves the run waiting. Reject asks for nothing.
