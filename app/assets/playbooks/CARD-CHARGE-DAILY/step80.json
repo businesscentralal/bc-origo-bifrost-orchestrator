@@ -1,0 +1,7 @@
+{
+  "view": "lines",
+  "batchId": "@_current.batchId",
+  "customerLedgerEntryNo": "@_current.customerLedgerEntryNo",
+  "lineStatus": "Failed",
+  "take": 1
+}

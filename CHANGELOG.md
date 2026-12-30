@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased — #401 (two sample playbooks for monthly card charges)
+- New sample playbook `CARD-CHARGE-MONTH`: selects the open invoices with a table view, once, and starts the charge. With nothing to charge the run ends Completed.
+- New sample playbook `CARD-CHARGE-DAILY`: continues the batches that have been started, releases invoices the card cannot pay to another payment method, and lists cards that expire, charges with an unknown outcome, batches nobody has started and lines that still wait. It never makes a new selection and never charges an Unknown line again.
+- Without `BIFROST TCharge ori` or `BIFROST TToken ori` the run ends as Failed with the reason in the step log, and there is no new try in the same run.
+- Both use message types of Bifrost Iceland Treasury. The guides are in English and Icelandic and name the permissions, the schedule and who reads the report. Keep the fallback payment method out of the table view, as the sample does.
+- No product objects. Tests `AC401_*` in 96444 with scripted `Test.CardCharge.*` and `Test.CardToken.List` types; new test objects: table 96407 `Card Charge Fixture ori`, enumextension 96449 `Card Charge Test Types ori` (values 96492-96496).
+
 ## Unreleased — #566 (complete the permission-set reference)
 - Both README permission-set tables now list every assignable set with its existing object ID and purpose. The Permissions table describes copy authoring and execution, event setup and optional background queueing rights, rejection and confirmation of others' runs, and read-only Table Data access.
 - Documentation only; no permission grants or objects change, and no new object IDs are allocated.

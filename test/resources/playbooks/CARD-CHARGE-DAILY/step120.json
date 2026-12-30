@@ -1,0 +1,7 @@
+{
+  "view": "lines",
+  "batchId": "@_current.batchId",
+  "customerLedgerEntryNo": "@_current.customerLedgerEntryNo",
+  "lineStatus": "RetryAllowed",
+  "take": 1
+}
