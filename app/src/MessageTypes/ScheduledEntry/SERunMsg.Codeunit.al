@@ -140,8 +140,8 @@ codeunit 10035555 "SE Run Msg ori" implements "Msg Interface ori", "Msg Discover
     var
         Parts: Codeunit "Orch B1 Contract Parts ori";
     begin
-        Parts.Example(Examples, 'Run an entry', '{"type":"Orchestrator.Entry.Run","data":{"id":"<systemId>"}}', '{"status":"Success","id":"<systemId>","blocked":false,"message":"Job queue entry executed."}');
-        Parts.Example(Examples, 'A run that fails', '{"type":"Orchestrator.Entry.Run","subject":"<systemId>"}', '{"status":"Error","id":"<systemId>","blocked":false,"message":"<error text>"}');
+        Parts.Example(Examples, 'Run an entry', '{"type":"Orchestrator.Entry.Run","data":{"id":"<systemId>","expectedCount":1}}', '{"status":"Success","id":"<systemId>","blocked":false,"message":"Job queue entry executed."}');
+        Parts.Example(Examples, 'A run that fails', '{"type":"Orchestrator.Entry.Run","subject":"<systemId>","data":{"expectedCount":1}}', '{"status":"Error","id":"<systemId>","blocked":false,"message":"<error text>"}');
         exit(true);
     end;
 
