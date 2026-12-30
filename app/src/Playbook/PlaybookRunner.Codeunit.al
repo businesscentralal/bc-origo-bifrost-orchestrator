@@ -1174,7 +1174,8 @@ codeunit 10035547 "Playbook Runner ori"
         if not ResponseJson.ReadFrom(ResponseText) then
             exit(false);
         if not ResponseJson.Get('noOfRecords', TotalToken) then
-            exit(false);
+            if not ResponseJson.Get('total', TotalToken) then
+                exit(false);
         if not TotalToken.IsValue() then
             exit(false);
         if TotalToken.AsValue().IsNull() then

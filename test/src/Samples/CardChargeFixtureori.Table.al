@@ -345,7 +345,7 @@ table 96407 "Card Charge Fixture ori"
         if Line.FindSet() then
             repeat
                 Total += 1;
-                if Total <= Take then begin
+                if (Total > SkipOf(Request)) and (Total <= SkipOf(Request) + Take) then begin
                     Clear(Item);
                     Item.Add('batchId', IdText(Line."Batch ID"));
                     Item.Add('lineNo', Line."Line No.");
@@ -382,10 +382,12 @@ table 96407 "Card Charge Fixture ori"
             repeat
                 if not Seen.Contains(Line."Batch ID") then begin
                     Seen.Add(Line."Batch ID");
-                    Clear(Batch);
-                    Batch.Add('batchId', IdText(Line."Batch ID"));
-                    Batch.Add('status', Line."Batch Status");
-                    Batches.Add(Batch);
+                    if (Seen.Count() > SkipOf(Request)) and (Seen.Count() <= SkipOf(Request) + TakeOf(Request)) then begin
+                        Clear(Batch);
+                        Batch.Add('batchId', IdText(Line."Batch ID"));
+                        Batch.Add('status', Line."Batch Status");
+                        Batches.Add(Batch);
+                    end;
                 end;
             until Line.Next() = 0;
         Response.Add('status', 'Success');
@@ -434,6 +436,12 @@ table 96407 "Card Charge Fixture ori"
     begin
         if not Evaluate(Take, TextOf(Request, 'take'), 9) then
             Take := 25;
+    end;
+
+    local procedure SkipOf(Request: JsonObject) Skip: Integer
+    begin
+        if not Evaluate(Skip, TextOf(Request, 'skip'), 9) then
+            Skip := 0;
     end;
 
     local procedure TextOf(Source: JsonObject; Name: Text): Text

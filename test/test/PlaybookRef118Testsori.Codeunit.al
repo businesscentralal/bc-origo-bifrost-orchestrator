@@ -347,7 +347,6 @@ codeunit 96444 "Playbook Ref 118 Tests ori"
     procedure AC401_GroupedLinesAreReleasedOnce()
     var
         Card: Record "Card Charge Fixture ori";
-        StepLog: Record "Playbook Step Log ori";
         BatchId: Guid;
         LineNo: Integer;
     begin
@@ -363,12 +362,8 @@ codeunit 96444 "Playbook Ref 118 Tests ori"
             Card.Get(BatchId, LineNo);
             Assert.AreEqual('Cancelled', Card."Line Status", StrSubstNo(LineTok, LineNo));
         end;
-        foreach LineNo in ReleaseSteps() do begin
-            StepLog.Get(LastInstanceId, LineNo, 0);
-            Assert.AreEqual(StepLog.Status::Completed, StepLog.Status, 'The first line releases the charge');
-            StepLog.Get(LastInstanceId, LineNo, 1);
-            Assert.AreEqual(StepLog.Status::Cancelled, StepLog.Status, 'The second line is skipped');
-        end;
+        Assert.AreEqual(2, CountReleaseLogs(20, "Playbook Inst. Status ori"::Completed), 'One release for each customer');
+        Assert.AreEqual(2, CountReleaseLogs(20, "Playbook Inst. Status ori"::Cancelled), 'The second line of each customer is skipped');
         CleanupCards();
     end;
 
@@ -384,8 +379,83 @@ codeunit 96444 "Playbook Ref 118 Tests ori"
         Card.Refuse('Test.CardCharge.Cancel');
         RunCards(DailyTok, '', "Playbook Inst. Status ori"::Failed);
         AssertLine(BatchId, 1, 'Failed', 0);
-        AssertRunError(90, 'CARD_CHARGE_ACCESS_DENIED');
+        AssertRunError(80, 'playbookStatus');
+        Assert.AreEqual(1, CountReleaseLogs(20, "Playbook Inst. Status ori"::Failed), 'The refused release is in the log of the release run');
         CleanupCards();
+    end;
+
+    /// <summary>A list answers at most 100 rows. The reports reach the rows after the first 100 in the same run.</summary>
+    [Test]
+    procedure AC401_ReportsReachRowsAfterTheFirstPage()
+    var
+        Card: Record "Card Charge Fixture ori";
+        BatchId: Guid;
+        DraftBatchId: Guid;
+        LineNo: Integer;
+    begin
+        BatchId := InitializeCards();
+        for LineNo := 1 to 101 do begin
+            Card.AddLine(BatchId, LineNo, 'Running', CopyStr('C' + Format(LineNo), 1, 20), 'Unknown', '');
+            DraftBatchId := CreateGuid();
+            Card.AddLine(DraftBatchId, 1000 + LineNo, 'Draft', CopyStr('D' + Format(LineNo), 1, 20), 'Draft', 'PAID');
+        end;
+        RunCards(DailyTok, '', "Playbook Inst. Status ori"::Completed);
+        Assert.AreEqual(1, PageRows(140, 'lines'), 'The 101st unknown charge');
+        Assert.AreEqual(1, PageRows(150, 'batches'), 'The 101st batch nobody started');
+        CleanupCards();
+    end;
+
+    /// <summary>A line with no tries left is released when 100 lines that may not be released are listed before it.</summary>
+    [Test]
+    procedure AC401_ReleaseReachesLinesAfterTheFirstPage()
+    var
+        Card: Record "Card Charge Fixture ori";
+        BatchId: Guid;
+        LineNo: Integer;
+    begin
+        BatchId := InitializeCards();
+        for LineNo := 1 to 101 do begin
+            Card.AddLine(BatchId, LineNo, 'Running', CopyStr('C' + Format(LineNo), 1, 20), 'RetryAllowed', 'PAID');
+            Card.SetHistory(1, '51', '51', CurrentDateTime() + 86400000);
+        end;
+        Card.Get(BatchId, 101);
+        Card.SetHistory(4, 'CARD_RETRY_DENIED', '51', CurrentDateTime() - 60000);
+        RunCards(DailyTok, '', "Playbook Inst. Status ori"::Completed);
+        AssertLine(BatchId, 101, 'Cancelled', 4);
+        AssertLine(BatchId, 100, 'RetryAllowed', 1);
+        CleanupCards();
+    end;
+
+    /// <summary>A release shortens the list it came from. The lines a run passes over are released by the next run.</summary>
+    [Test]
+    procedure AC401_NextRunReleasesWhatARunPassedOver()
+    var
+        Card: Record "Card Charge Fixture ori";
+        BatchId: Guid;
+        LineNo: Integer;
+    begin
+        BatchId := InitializeCards();
+        for LineNo := 1 to 102 do
+            Card.AddLine(BatchId, LineNo, 'Completed', CopyStr('C' + Format(LineNo), 1, 20), 'Failed', '');
+        RunCards(DailyTok, '', "Playbook Inst. Status ori"::Completed);
+        Card.SetRange("Line Status", 'Failed');
+        Assert.AreEqual(2, Card.Count(), 'The first run releases the first page');
+        StartCards(DailyTok, '', "Playbook Inst. Status ori"::Completed);
+        Assert.AreEqual(0, Card.Count(), 'The second run releases the rest');
+        CleanupCards();
+    end;
+
+    // The rows the second page of a paged step answered.
+    local procedure PageRows(StepNo: Integer; Name: Text): Integer
+    var
+        StepLog: Record "Playbook Step Log ori";
+        Answer: JsonObject;
+        Token: JsonToken;
+    begin
+        StepLog.Get(LastInstanceId, StepNo, 1);
+        Answer.ReadFrom(StepLog.GetResponseReceived());
+        Answer.Get(Name, Token);
+        exit(Token.AsArray().Count());
     end;
 
     /// <summary>AC2: without BIFROST TToken ori the run ends before a card is charged.</summary>
@@ -623,6 +693,7 @@ codeunit 96444 "Playbook Ref 118 Tests ori"
         Card.ResetAll();
         Lib.Cleanup(MonthTok);
         Lib.Cleanup(DailyTok);
+        Lib.Cleanup('CARD-CHARGE-RELEASE');
     end;
 
     // Builds the playbook and runs it. Blank parameters are the delivered parameters.json.
@@ -651,10 +722,22 @@ codeunit 96444 "Playbook Ref 118 Tests ori"
         Assert.AreEqual(ExpectedStatus, Instance.Status, Instance."Error Text");
     end;
 
-    local procedure ReleaseSteps() StepNos: List of [Integer]
+    // Counts the step logs of CARD-CHARGE-RELEASE under all the runs it had since the test started.
+    local procedure CountReleaseLogs(StepNo: Integer; Status: Enum "Playbook Inst. Status ori"): Integer
+    var
+        Instance: Record "Playbook Instance ori";
+        StepLog: Record "Playbook Step Log ori";
+        Total: Integer;
     begin
-        StepNos.Add(90);
-        StepNos.Add(130);
+        Instance.SetRange("Playbook Code", 'CARD-CHARGE-RELEASE');
+        if Instance.FindSet() then
+            repeat
+                StepLog.SetRange("Instance ID", Instance.ID);
+                StepLog.SetRange("Step No.", StepNo);
+                StepLog.SetRange(Status, Status);
+                Total += StepLog.Count();
+            until Instance.Next() = 0;
+        exit(Total);
     end;
 
     local procedure AssertLine(BatchId: Guid; LineNo: Integer; ExpectedStatus: Text; ExpectedAttempts: Integer)
