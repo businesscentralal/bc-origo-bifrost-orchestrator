@@ -6,6 +6,17 @@
 - A stylesheet that could stop the service is refused before it runs: templates that can start themselves without going down in the XML, and stylesheets over the limits listed in the help. `Orchestrator.Playbook.Verify` makes the same checks for a stylesheet on the row, with the new findings `TransformStylesheetMissing` and `TransformStylesheetInvalid`. For a stylesheet from an earlier step it can only check the path, and says so with `TransformStylesheetNotChecked`, a finding with the new severity `info` that never stops a run or a schedule.
 - New objects: codeunits 10035128 `Playbook XSLT ori` and 10035129 `XSLT Check ori`, page 10035110 `Playbook Stylesheet ori`. Tests `Scenario_555_*` in 96468, 96469 and 96498.
 
+## Unreleased — #559 (a confirmation step can ask the user to choose or type a value)
+- A **Wait for Confirmation** step has seven new settings, fields 174–180 on `Playbook Step ori`: **Answer Name**, **Answer Label**, **Choices From**, **Choice Property**, **Allow Another Value**, **Answer Required** and **Answer Pattern**. They are hidden columns on the playbook steps; show them with page customization. A step without an answer name works as before, also for a run that waited during the update.
+- **Confirm** on the run opens a dialog where the user picks one of the choices or types a value. Cancel leaves the run waiting. Reject asks for nothing.
+- `Orchestrator.Playbook.GetRun` returns `question` for a waiting run with a question. `Orchestrator.Playbook.Resume` takes `answer`, for example `{"plate":"AB123"}`. Both ways use the same check, and a refused answer changes nothing.
+- Later steps read `@<step>.answer.<name>`. The run log shows the answer, who gave it and when; a secret-like name is masked.
+- `Orchestrator.Playbook.Verify` has new findings `AnswerNameInvalid`, `AnswerChoicesPathInvalid`, `AnswerPatternInvalid`, `AnswerWithoutChoices`, `AnswerSettingsWithoutName` and `UnknownFieldReference`.
+- **Changed:** a reference in a request template is filled in once. Text that comes from a value, such as `@10.x` or `{{...}}` in an answer, is sent as it is and not read as a reference.
+- **Changed:** when a playbook step starts another playbook with `Orchestrator.Playbook.Run` or `.Enqueue`, the request counts as filled in. A step without a request template sends it unchanged. A request from outside is filled in as before.
+- Fixed: a run failed with "An invalid argument was passed to a 'List' data type method." when a start condition skipped a confirmation step.
+- New: codeunits 10035126 `Playbook Question ori` and 10035127 `Playbook Question Verify ori`, pages 10035106 `Playbook Answer ori` and 10035109 `Playbook Answer Choices ori`, field 36 on `JQ Parameter ori`. Sample playbook `PLATE-QUESTION`. Tests `Q559_*` in 96407.
+
 ## Unreleased — #545 (Answered By on the run card)
 - Tests that **Answered By** on **Playbook Execution Detail** is empty while a run waits, shows the user name (never a security ID) after confirm or reject, and is empty for a deleted or unknown user, also for a user with only playbook view rights. The behaviour itself came with #511 and #535. No new objects. Tests `AC545_*` in 96407.
 

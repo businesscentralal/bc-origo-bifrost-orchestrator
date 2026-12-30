@@ -90,6 +90,7 @@ codeunit 10035547 "Playbook Runner ori"
         EventAtOnce: Boolean;
         QueuedPlaybookCode: Code[20];
         QueuedInitialRequest: Text;
+        RequestFilledIn: Boolean;
 
     /// <summary>
     /// Runs the members of one Commit After Step group for one item (issue #288). RunGroupItem calls this trigger on a
@@ -114,6 +115,7 @@ codeunit 10035547 "Playbook Runner ori"
         StartTime: DateTime;
         Index: Integer;
         InstanceId: Guid;
+        UsesRunRequest: Boolean;
     begin
         if not IsNullGuid(ResumedInstanceId) then begin
             ResumeRun(ResumedInstanceId);
@@ -131,13 +133,15 @@ codeunit 10035547 "Playbook Runner ori"
 
             Clear(RequestJson);
             RequestText := Step.GetRequestTemplate();
-            if (RequestText = '') and not GroupIsIterated then
+            UsesRunRequest := (RequestText = '') and not GroupIsIterated;
+            if UsesRunRequest then
                 RequestText := GroupInitialRequestText;
             if RequestText <> '' then
                 RequestJson.ReadFrom(RequestText);
             ErrorText := '';
-            if not JsonHelper.TryResolveWorkspaceRefs(RequestJson, ErrorText) then
-                Error(ErrorText);
+            if not (RequestFilledIn and UsesRunRequest) then
+                if not JsonHelper.TryResolveWorkspaceRefs(RequestJson, ErrorText) then
+                    Error(ErrorText);
             // #361: process true is refused on the resolved request, before the import handler runs.
             EffectGuard.CheckResolvedImportRequest(Step."Step No.", Step."Message Type", RequestJson);
             RequestJson.WriteTo(RequestText);
@@ -146,7 +150,10 @@ codeunit 10035547 "Playbook Runner ori"
             StartTime := CurrentDateTime();
             MsgExecutor.SetParameters(Step."Message Type", '', RequestText);
             MsgExecutor.SetOmitCommit(true, Step."Playbook Code", Step."Step No.");
+            // RunGroupItem puts the depth back when a member fails.
+            Workspace.EnterStep();
             MsgExecutor.Run();
+            Workspace.LeaveStep();
             ResponseText := MsgExecutor.GetResponseText();
             ResponseScrub.Scrub(Workspace.MessageTypeToText(Step."Message Type"), ResponseText);
             GroupResponseTexts.Set(Index, ResponseText);
@@ -204,6 +211,15 @@ codeunit 10035547 "Playbook Runner ori"
     begin
         ResumedInstanceId := InstanceId;
         RetrySkipCall := SkipCall;
+    end;
+
+    /// <summary>
+    /// Marks that a step of another playbook sent the initial request (#559); call before Run. That step has already
+    /// filled in its references, so a step without a request template sends the request unchanged.
+    /// </summary>
+    internal procedure SetRequestFilledIn()
+    begin
+        RequestFilledIn := true;
     end;
 
     /// <summary>Prepares the scope for one item; call before Run.</summary>
@@ -308,8 +324,10 @@ codeunit 10035547 "Playbook Runner ori"
         ReadScope.CheckStart(PlaybookCode);
 
         InitialRequestText := BigTextToText(InitialRequest);
-        if InitialRequestText = '' then
+        if InitialRequestText = '' then begin
             InitialRequestText := Playbook.GetInitialRequestTemplate();
+            RequestFilledIn := false;
+        end;
 
         Workspace.Reset();
         StoreInitialRequest(InitialRequestText);
@@ -390,6 +408,8 @@ codeunit 10035547 "Playbook Runner ori"
                 GroupCauseStepNos.Set(StepNo, Saved.GetInteger(KeyName));
             end;
         end;
+        // A run saved before #559 has no mark: its request is filled in as before.
+        RequestFilledIn := State.Contains('requestFilledIn');
         StepsExecuted := State.GetInteger('stepsExecuted');
         StepsFailed := State.GetInteger('stepsFailed');
         ItemsProcessed := State.GetInteger('itemsProcessed');
@@ -616,6 +636,8 @@ codeunit 10035547 "Playbook Runner ori"
         foreach StepNo in GroupCauseStepNos.Keys() do
             GroupCauses.Add(Format(StepNo, 0, 9), GroupCauseStepNos.Get(StepNo));
         State.Add('initialRequest', InitialRequestText);
+        if RequestFilledIn then
+            State.Add('requestFilledIn', true);
         State.Add('workspace', Workspace.GetData());
         State.Add('responses', Responses);
         State.Add('itemResults', ItemResults);
@@ -769,14 +791,19 @@ codeunit 10035547 "Playbook Runner ori"
         FailedStepNo: Integer;
         FailedIndex: Integer;
         Index: Integer;
+        StepDepth: Integer;
         Ok: Boolean;
     begin
         // The runner's own state is committed before the scope; no Commit runs inside it.
         Commit();
         GroupExec.SetupGroupItem(PlaybookCode, Members, IterationNo, IsIterated, InitialRequestText);
+        if RequestFilledIn then
+            GroupExec.SetRequestFilledIn();
         CopyDeletes.BeginGroup();
         AnyStepDispatched := true;
+        StepDepth := Workspace.GetStepDepth();
         Ok := GroupExec.Run();
+        Workspace.SetStepDepth(StepDepth);
         // Single-instance invocation overrides must not survive a failed member's rollback.
         Engine.SetAtomicOverride(false, false);
         Engine.SetRunOverrides(false, "Copy On Error ori"::Stop, 0);
@@ -959,6 +986,7 @@ codeunit 10035547 "Playbook Runner ori"
         PreviewMode: Boolean;
         ConfirmationNote: Text;
         SearchHit: Boolean;
+        SendUnchanged: Boolean;
     begin
         InPagedBlock := true;
         SearchEndStepNo := 0;
@@ -972,6 +1000,7 @@ codeunit 10035547 "Playbook Runner ori"
 
         // Resolve the step's request template as the base for paging
         BaseRequestText := PagedStep.GetRequestTemplate();
+        SendUnchanged := RequestFilledIn and (BaseRequestText = '');
         if BaseRequestText = '' then
             BaseRequestText := InitialRequestText;
 
@@ -982,8 +1011,12 @@ codeunit 10035547 "Playbook Runner ori"
                 PageRequestJson.ReadFrom(BaseRequestText);
             Clear(PageResponseText);
             Clear(ConfirmationNote);
-            PreviewMode := PreviewCountMgt.TakeMarker(PageRequestJson);
-            PageSuccess := JsonHelper.TryResolveWorkspaceRefs(PageRequestJson, PageErrorText);
+            PreviewMode := false;
+            PageSuccess := true;
+            if not SendUnchanged then begin
+                PreviewMode := PreviewCountMgt.TakeMarker(PageRequestJson);
+                PageSuccess := JsonHelper.TryResolveWorkspaceRefs(PageRequestJson, PageErrorText);
+            end;
             if PageRequestJson.Contains('skip') then PageRequestJson.Remove('skip');
             if PageRequestJson.Contains('take') then PageRequestJson.Remove('take');
             PageRequestJson.Add('skip', CurrentSkip);
@@ -1292,17 +1325,21 @@ codeunit 10035547 "Playbook Runner ori"
         ConfirmationNote: Text;
         LogIterationNo: Integer;
         ChildStopped: Boolean;
+        SendUnchanged: Boolean;
     begin
         LogIterationNo := CurrentPageNo;
         // Build request from template or initial request
         RequestText := PlaybookStep.GetRequestTemplate();
+        SendUnchanged := RequestFilledIn and (RequestText = '');
         if RequestText = '' then
             RequestText := InitialRequestText;
         if RequestText <> '' then
             RequestJson.ReadFrom(RequestText);
-        PreviewMode := PreviewCountMgt.TakeMarker(RequestJson) and (PlaybookStep."Step Kind" = PlaybookStep."Step Kind"::Message);
-
-        StepSuccess := JsonHelper.TryResolveWorkspaceRefs(RequestJson, ErrorText);
+        StepSuccess := true;
+        if not SendUnchanged then begin
+            PreviewMode := PreviewCountMgt.TakeMarker(RequestJson) and (PlaybookStep."Step Kind" = PlaybookStep."Step Kind"::Message);
+            StepSuccess := JsonHelper.TryResolveWorkspaceRefs(RequestJson, ErrorText);
+        end;
         RequestJson.WriteTo(RequestText);
 
         if PlaybookStep."Retry Until Done" then begin
@@ -1871,6 +1908,8 @@ codeunit 10035547 "Playbook Runner ori"
                 exit('Transform');
             Step."Step Kind"::StopWithError:
                 exit('StopWithError');
+            Step."Step Kind"::WaitForConfirmation:
+                exit('WaitForConfirmation');
         end;
         exit(Workspace.MessageTypeToText(Step."Message Type"));
     end;

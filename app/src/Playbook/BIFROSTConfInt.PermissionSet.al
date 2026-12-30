@@ -15,7 +15,11 @@ permissionset 10035105 "BIFROST ConfInt ori"
                   codeunit "Playbook Confirm Files ori" = X,
                   codeunit "Playbook Confirm Handler ori" = X,
                   codeunit "Playbook Confirm Verify ori" = X,
+                  codeunit "Playbook Question ori" = X,
+                  codeunit "Playbook Question Verify ori" = X,
                   codeunit "Playbook GetRun Msg ori" = X,
                   codeunit "Playbook Resume Msg ori" = X,
+                  page "Playbook Answer ori" = X,
+                  page "Playbook Answer Choices ori" = X,
                   page "Playbook Confirm Files ori" = X;
 }

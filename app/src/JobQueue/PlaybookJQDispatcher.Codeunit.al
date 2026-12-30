@@ -38,6 +38,8 @@ codeunit 10035548 "Playbook JQ Dispatcher ori"
             InitialRequestText := JQParameter.GetRequestData();
             if JQParameter."Language ID" <> 0 then
                 GlobalLanguage(JQParameter."Language ID");
+            if JQParameter."Request Filled In" then
+                Runner.SetRequestFilledIn();
             EventChain.AddChain(JQParameter."Event Chain");
         end;
         BindSubscription(EventChain);
