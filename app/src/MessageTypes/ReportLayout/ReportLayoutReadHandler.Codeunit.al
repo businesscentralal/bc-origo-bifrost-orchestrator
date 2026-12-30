@@ -273,7 +273,7 @@ codeunit 10035611 "Report Layout Read Handler ori"
         LayoutNextStepLbl: Label 'Send name and appId from Orchestrator.ReportLayout.List.', Comment = 'is-IS=Sendu name og appId úr Orchestrator.ReportLayout.List.';
         UniqueNameExpectedLbl: Label 'A layout name that one owner has, or a name and appId.', Comment = 'is-IS=Útlitsheiti sem einn eigandi á, eða heiti og appId.';
         AmbiguousNextStepLbl: Label 'Send appId from Orchestrator.ReportLayout.List.', Comment = 'is-IS=Sendu appId úr Orchestrator.ReportLayout.List.';
-        AppIdExpectedLbl: Label 'The app ID of the layout as a GUID.', Comment = 'is-IS=Auðkenni apps útlitsins sem GUID.';
+        AppIdExpectedLbl: Label 'The app ID of the layout as a GUID.', Comment = 'is-IS=GUID forrits útlitsins.';
         AppIdNextStepLbl: Label 'Send the appId from Orchestrator.ReportLayout.List, or leave appId out.', Comment = 'is-IS=Sendu appId úr Orchestrator.ReportLayout.List, eða slepptu appId.';
         InvalidAppIdErr: Label 'appId must be a valid GUID.', Comment = 'is-IS=appId verður að vera gilt GUID.';
 }

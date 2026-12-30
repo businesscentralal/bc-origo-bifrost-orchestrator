@@ -9797,8 +9797,8 @@
         </trans-unit>
         <trans-unit id="Codeunit 3031661732 - NamedType 91236260" size-unit="char" translate="yes" xml:space="preserve">
           <source>The app ID of the layout as a GUID.</source>
-          <target>Auðkenni apps útlitsins sem GUID.</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=Auðkenni apps útlitsins sem GUID.</note>
+          <target>GUID forrits útlitsins.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=GUID forrits útlitsins.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit Report Layout Handler ori - NamedType AppIdExpectedLbl</note>
         </trans-unit>
         <trans-unit id="Codeunit 3031661732 - NamedType 1052830453" size-unit="char" translate="yes" xml:space="preserve">
@@ -10091,8 +10091,8 @@
         </trans-unit>
         <trans-unit id="Codeunit 3544975446 - NamedType 91236260" size-unit="char" translate="yes" xml:space="preserve">
           <source>The app ID of the layout as a GUID.</source>
-          <target>Auðkenni apps útlitsins sem GUID.</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=Auðkenni apps útlitsins sem GUID.</note>
+          <target>GUID forrits útlitsins.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=GUID forrits útlitsins.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit Report Layout Read Handler ori - NamedType AppIdExpectedLbl</note>
         </trans-unit>
         <trans-unit id="Codeunit 3544975446 - NamedType 1052830453" size-unit="char" translate="yes" xml:space="preserve">

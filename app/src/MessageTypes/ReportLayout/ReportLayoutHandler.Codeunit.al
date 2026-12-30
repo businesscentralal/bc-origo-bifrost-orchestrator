@@ -503,7 +503,7 @@ codeunit 10035600 "Report Layout Handler ori"
         OwnCompanyNextStepLbl: Label 'Make the layout the default in its own company, or import it for this company under another name.', Comment = 'is-IS=Gerðu útlitið sjálfgefið í fyrirtæki þess, eða flyttu það inn fyrir þetta fyrirtæki undir öðru heiti.';
         UniqueNameExpectedLbl: Label 'A layout name that one owner has, or a name and appId.', Comment = 'is-IS=Útlitsheiti sem einn eigandi á, eða heiti og appId.';
         AmbiguousNextStepLbl: Label 'Send appId from Orchestrator.ReportLayout.List.', Comment = 'is-IS=Sendu appId úr Orchestrator.ReportLayout.List.';
-        AppIdExpectedLbl: Label 'The app ID of the layout as a GUID.', Comment = 'is-IS=Auðkenni apps útlitsins sem GUID.';
+        AppIdExpectedLbl: Label 'The app ID of the layout as a GUID.', Comment = 'is-IS=GUID forrits útlitsins.';
         AppIdNextStepLbl: Label 'Send the appId from Orchestrator.ReportLayout.List, or leave appId out.', Comment = 'is-IS=Sendu appId úr Orchestrator.ReportLayout.List, eða slepptu appId.';
         BooleanExpectedLbl: Label 'true or false.', Comment = 'is-IS=true eða false.';
         BooleanNextStepLbl: Label 'Send %1 as true or false, or leave it out.', Comment = 'is-IS=Sendu %1 sem true eða false, eða slepptu því.';
