@@ -613,9 +613,9 @@ codeunit 96415 "Schedule Playbook Tests"
             DialogMessage := '';
             RunScheduleDialog(Playbook);
             if DialogLanguage = 1039 then
-                Assert.AreEqual(StrSubstNo(StartTextIsTok + RestTextIsTok, 080000T), DialogMessage, 'The message, is-IS')
+                Assert.AreEqual(StrSubstNo(StartTextIsTok + RestTextIsTok, FormatHour(080000T)), DialogMessage, 'The message, is-IS')
             else
-                Assert.AreEqual(StrSubstNo(StartTextTok + RestTextTok, 080000T), DialogMessage, 'The message, en-US');
+                Assert.AreEqual(StrSubstNo(StartTextTok + RestTextTok, FormatHour(080000T)), DialogMessage, 'The message, en-US');
             GlobalLanguage(PreviousLanguage);
             Playbook.Get(Playbook.Code);
             Assert.IsTrue(Entry.Get(Playbook."Orchestrator Entry ID"), 'The schedule is saved');
@@ -641,6 +641,11 @@ codeunit 96415 "Schedule Playbook Tests"
     procedure HoursMessageHandler(MessageText: Text[1024])
     begin
         DialogMessage := MessageText;
+    end;
+
+    local procedure FormatHour(Hour: Time): Text
+    begin
+        exit(DelChr(Format(Hour), '<', ' '));
     end;
 
     local procedure RunScheduleDialog(var Playbook: Record "Playbook ori")
@@ -674,9 +679,9 @@ codeunit 96415 "Schedule Playbook Tests"
         PreviousLanguage := GlobalLanguage();
         GlobalLanguage(LanguageId);
         if JobStart = 0T then
-            ExpectedText := StrSubstNo(ExpectedText, JobEnd)
+            ExpectedText := StrSubstNo(ExpectedText, FormatHour(JobEnd))
         else
-            ExpectedText := StrSubstNo(ExpectedText, JobStart, JobEnd);
+            ExpectedText := StrSubstNo(ExpectedText, FormatHour(JobStart), FormatHour(JobEnd));
         ResponseJson := RunHoursSchedule();
         GlobalLanguage(PreviousLanguage);
 
@@ -692,6 +697,7 @@ codeunit 96415 "Schedule Playbook Tests"
         Warning := Token.AsObject();
         Assert.AreEqual('OutsideManagementJobHours', Warning.GetText('code'), 'code');
         Assert.AreEqual(ExpectedText, Warning.GetText('message'), 'message');
+        Assert.IsFalse(Warning.GetText('message').Contains('  '), 'No double space');
         Assert.AreEqual(ExpectedStart <> '', Warning.Contains('startingTime'), 'startingTime present');
         if ExpectedStart <> '' then
             Assert.AreEqual(ExpectedStart, Warning.GetText('startingTime'), 'startingTime');

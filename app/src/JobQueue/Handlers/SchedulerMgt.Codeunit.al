@@ -321,12 +321,18 @@ codeunit 10035536 "Scheduler Mgt ori"
             EndingTime := JobQueueEntry."Ending Time";
         case true of
             EndingTime = 0T:
-                exit(StrSubstNo(HoursFromMsg, StartingTime));
+                exit(StrSubstNo(HoursFromMsg, FormatHour(StartingTime)));
             StartingTime = 0T:
-                exit(StrSubstNo(HoursToMsg, EndingTime));
+                exit(StrSubstNo(HoursToMsg, FormatHour(EndingTime)));
             else
-                exit(StrSubstNo(HoursFromToMsg, StartingTime, EndingTime));
+                exit(StrSubstNo(HoursFromToMsg, FormatHour(StartingTime), FormatHour(EndingTime)));
         end;
+    end;
+
+    local procedure FormatHour(Hour: Time): Text
+    begin
+        // The standard format can start with a space, which would show as two spaces in the text.
+        exit(DelChr(Format(Hour), '<', ' '));
     end;
 
     /// <summary>
