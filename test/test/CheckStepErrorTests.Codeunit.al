@@ -41,6 +41,7 @@ codeunit 96430 "Check Step Error Tests"
         CallTok: Label '{"playbookCode":"%1","ignoreWarnings":true,"initialRequest":{"item":"%2","own":"%3","index":"%4"}}', Locked = true;
         ReadTok: Label '{"tableName":"Playbook ori","tableView":"WHERE(Code=%1)"}', Locked = true;
         CodePathTok: Label 'result[0].primaryKey.Code', Locked = true;
+        AfterCallTok: Label '{"step":"30","own":"@10.value","run":"@_run","steps":"@_steps","last":"@_sys.lastRun.instanceId","lastSuccessful":"@_sys.lastSuccessfulRun.instanceId","called":"@20.called","calledRun":"@20.run"}', Locked = true;
         RemoveStepIn: Code[20];
         RemoveStepNo: Integer;
 
@@ -846,10 +847,12 @@ codeunit 96430 "Check Step Error Tests"
     [Test]
     procedure Call589_CallerKeepsItsOwnWorkspace()
     var
+        Step: Record "Playbook Step ori";
+        StepLog: Record "Playbook Step Log ori";
         CallerId: Guid;
         FailedRunId: Guid;
         SuccessfulRunId: Guid;
-        Snapshot: JsonObject;
+        Sent: JsonObject;
     begin
         // [GIVEN] A and B store their own code under the path 10.value. Both have earlier runs
         BuildCalled('');
@@ -857,23 +860,29 @@ codeunit 96430 "Check Step Error Tests"
         SuccessfulRunId := SeedRun(CallerTok, "Playbook Inst. Status ori"::Completed, 3);
         FailedRunId := SeedRun(CallerTok, "Playbook Inst. Status ori"::Failed, 2);
         SeedRun(CalledTok, "Playbook Inst. Status ori"::Completed, 1);
+        // Step 30 sends what the workspace holds right after the call.
+        Step.Get(CallerTok, 30);
+        Step."Message Type" := "Message Type ori"::"Test.Orchestrator.ConditionResponse";
+        Step.SetRequestTemplate(AfterCallTok);
+        Step.Modify(true);
 
         // [WHEN] A calls B in step 20 and reads the value in step 30
         Lib.RunPlaybook(CallerTok, CallerId);
 
         // [THEN] Step 30 has A's value, and everything the workspace says about the run is about A
         AssertRun(CallerId, "Playbook Inst. Status ori"::Completed);
-        AssertStepReads(CallerId, 30, 0, CallerTok);
-        Snapshot := SnapshotOf(CallerId, 30, 0);
-        Assert.AreEqual(LowerCase(Format(CallerId, 0, 4)), LowerCase(PathText(Snapshot, '_run.instanceId')), 'run id');
-        Assert.AreEqual(CallerTok, PathText(Snapshot, '_run.playbookCode'), 'playbook code');
-        Assert.AreEqual('2', PathText(Snapshot, '_run.stepsExecuted'), 'the steps of A before step 30');
-        Assert.AreEqual('Completed', PathText(Snapshot, '_steps.20.status'), 'step results');
-        Assert.AreEqual(2, PathToken(Snapshot, '_steps').AsObject().Keys().Count(), 'only the steps of A');
-        Assert.AreEqual(LowerCase(Format(FailedRunId, 0, 4)), LowerCase(PathText(Snapshot, '_sys.lastRun.instanceId')), 'last run');
-        Assert.AreEqual(LowerCase(Format(SuccessfulRunId, 0, 4)), LowerCase(PathText(Snapshot, '_sys.lastSuccessfulRun.instanceId')), 'last successful run');
-        Assert.AreEqual('Completed', PathText(Snapshot, '20.called'), 'the answer of B through the path mapping');
-        Assert.AreEqual(LowerCase(Format(LastRunId(CalledTok), 0, 4)), LowerCase(PathText(Snapshot, '20.run')), 'the run of B');
+        StepLog.Get(CallerId, 30, 0);
+        Sent.ReadFrom(StepLog.GetRequestSent());
+        Assert.AreEqual(CallerTok, PathText(Sent, 'own'), 'the value A stored in step 10');
+        Assert.AreEqual(LowerCase(Format(CallerId, 0, 4)), LowerCase(PathText(Sent, 'run.instanceId')), 'run id');
+        Assert.AreEqual(CallerTok, PathText(Sent, 'run.playbookCode'), 'playbook code');
+        Assert.AreEqual('2', PathText(Sent, 'run.stepsExecuted'), 'the steps of A before step 30');
+        Assert.AreEqual('Completed', PathText(Sent, 'steps.20.status'), 'step results');
+        Assert.AreEqual(2, PathToken(Sent, 'steps').AsObject().Keys().Count(), 'only the steps of A');
+        Assert.AreEqual(LowerCase(Format(FailedRunId, 0, 4)), LowerCase(PathText(Sent, 'last')), 'last run');
+        Assert.AreEqual(LowerCase(Format(SuccessfulRunId, 0, 4)), LowerCase(PathText(Sent, 'lastSuccessful')), 'last successful run');
+        Assert.AreEqual('Completed', PathText(Sent, 'called'), 'the answer of B through the path mapping');
+        Assert.AreEqual(LowerCase(Format(LastRunId(CalledTok), 0, 4)), LowerCase(PathText(Sent, 'calledRun')), 'the run of B');
 
         // [THEN] Each run log has its own steps only
         Assert.AreEqual('10,20,30', LoggedSteps(CallerId), 'log of A');
@@ -993,39 +1002,34 @@ codeunit 96430 "Check Step Error Tests"
         CleanupCall();
     end;
 
-    /// <summary>AC2: a stop by B's author, on a single and on a paged step. With a failure path A goes on with its values, without one A stops with B's text.</summary>
+    /// <summary>AC2: a stop by B's author. With a failure path A goes on with its values, without one A stops with B's text.</summary>
     [Test]
     procedure Call589_StopInTheCalledPlaybook()
     var
         Instance: Record "Playbook Instance ori";
         StepLog: Record "Playbook Step Log ori";
         CallerId: Guid;
-        PagedCall: Integer;
     begin
-        for PagedCall := 0 to 1 do begin
-            BuildCalled('');
-            AddStop(CalledTok, 30, 'Stopped for @_initial.item.');
-            BuildCaller("Playbook Step Type ori"::Action);
-            if PagedCall = 1 then
-                SetPaged(CallerTok, 20, 0, 0);
-            Lib.RunPlaybook(CallerTok, CallerId);
-            StepLog.Get(CallerId, 20, 0);
-            Assert.AreEqual('Stopped for CALL589-A.', StepLog."Error Text", 'the text of B');
-            AssertStepReads(CallerId, 40, 0, CallerTok);
-            AssertRun(CallerId, "Playbook Inst. Status ori"::Failed);
+        BuildCalled('');
+        AddStop(CalledTok, 30, 'Stopped for @_initial.item.');
+        BuildCaller("Playbook Step Type ori"::Action);
+        Lib.RunPlaybook(CallerTok, CallerId);
+        StepLog.Get(CallerId, 20, 0);
+        Assert.AreEqual('Stopped for CALL589-A.', StepLog."Error Text", 'the text of B');
+        AssertStepReads(CallerId, 40, 0, CallerTok);
+        AssertRun(CallerId, "Playbook Inst. Status ori"::Failed);
 
-            Lib.SetNextSteps(CallerTok, 20, 30, 0);
-            Lib.RunPlaybook(CallerTok, CallerId);
-            Instance.Get(CallerId);
-            Assert.AreEqual('Stopped for CALL589-A.', Instance."Error Text", 'exactly the text of B');
-            Assert.IsTrue(Instance."Authored Stop", 'A was stopped');
+        Lib.SetNextSteps(CallerTok, 20, 30, 0);
+        Lib.RunPlaybook(CallerTok, CallerId);
+        Instance.Get(CallerId);
+        Assert.AreEqual('Stopped for CALL589-A.', Instance."Error Text", 'exactly the text of B');
+        Assert.IsTrue(Instance."Authored Stop", 'A was stopped');
 
-            // Kept out of the run status, the stop of B does not stop A.
-            Lib.SetExcludeFromRunStatus(CallerTok, 20);
-            Lib.RunPlaybook(CallerTok, CallerId);
-            Instance.Get(CallerId);
-            Assert.IsFalse(Instance."Authored Stop", 'excluded');
-        end;
+        // Kept out of the run status, the stop of B does not stop A.
+        Lib.SetExcludeFromRunStatus(CallerTok, 20);
+        Lib.RunPlaybook(CallerTok, CallerId);
+        Instance.Get(CallerId);
+        Assert.IsFalse(Instance."Authored Stop", 'excluded');
         CleanupCall();
     end;
 
@@ -1059,6 +1063,7 @@ codeunit 96430 "Check Step Error Tests"
     [Test]
     procedure Call589_EveryRoundReadsTheCallersValues()
     var
+        Workspace: Codeunit "Playbook Workspace ori";
         CallerId: Guid;
         OwnPath: Text;
         Snapshot: JsonObject;
@@ -1082,7 +1087,7 @@ codeunit 96430 "Check Step Error Tests"
                 AssertRoundAfterTheCall(CallerId, Round);
             end;
             AssertRun(CallerId, "Playbook Inst. Status ori"::Completed);
-            Snapshot := SnapshotOf(CallerId, 40, 0);
+            Snapshot := Workspace.GetData();
             Assert.AreEqual('3', PathText(Snapshot, '_steps.20.items.total'), 'all rounds are counted');
             Assert.AreEqual('3', PathText(Snapshot, '_steps.20.items.succeeded'), 'all rounds succeeded');
         end;
@@ -1094,6 +1099,7 @@ codeunit 96430 "Check Step Error Tests"
     procedure Call589_OneFailedRoundOfThree()
     var
         StepLog: Record "Playbook Step Log ori";
+        Workspace: Codeunit "Playbook Workspace ori";
         CallerId: Guid;
         Snapshot: JsonObject;
         Excluded: Integer;
@@ -1117,7 +1123,7 @@ codeunit 96430 "Check Step Error Tests"
             else begin
                 AssertRun(CallerId, "Playbook Inst. Status ori"::Failed);
                 AssertNamesTheCall(CallerId, 20);
-                Snapshot := SnapshotOf(CallerId, 40, 0);
+                Snapshot := Workspace.GetData();
                 Assert.AreEqual(1, PathToken(Snapshot, '_run.failedStepNos').AsArray().Count(), 'marked once');
                 Assert.AreEqual('20', PathText(Snapshot, '_run.firstFailedStepNo'), 'at the calling step');
             end;
@@ -1157,6 +1163,7 @@ codeunit 96430 "Check Step Error Tests"
     var
         Step: Record "Playbook Step ori";
         StepLog: Record "Playbook Step Log ori";
+        Workspace: Codeunit "Playbook Workspace ori";
         CallerId: Guid;
         Snapshot: JsonObject;
     begin
@@ -1177,7 +1184,7 @@ codeunit 96430 "Check Step Error Tests"
         AssertCallRequest(CallerId, 20, 1, CalledTok);
         StepLog.Get(CallerId, 20, 1);
         Assert.AreEqual(StepLog.Status::Completed, StepLog.Status, 'hit');
-        Snapshot := SnapshotOf(CallerId, 40, 0);
+        Snapshot := Workspace.GetData();
         Assert.AreEqual(CalledTok, PathText(Snapshot, '20.first.item.primaryKey.Code'), 'the item that was hit');
 
         // [THEN] A is Failed once, with the error of the first call
@@ -1187,7 +1194,7 @@ codeunit 96430 "Check Step Error Tests"
         CleanupCall();
     end;
 
-    /// <summary>Answer 5: a paged call still fails for the missing total, and its failure path reads A's value. A call with a preview count is put back too.</summary>
+    /// <summary>Answer 5: a paged call fails (Foundation refuses skip and take for this type) and its failure path reads A's value. A call with a preview count is put back too.</summary>
     [Test]
     procedure Call589_PagedAndPreviewCalls()
     var
@@ -1200,8 +1207,8 @@ codeunit 96430 "Check Step Error Tests"
         SetPaged(CallerTok, 20, 0, 0);
         Lib.RunPlaybook(CallerTok, CallerId);
         StepLog.Get(CallerId, 20, 0);
-        Assert.IsTrue(StepLog."Error Text".Contains('noOfRecords'), 'no total: ' + StepLog."Error Text");
-        AssertRun(LastRunId(CalledTok), "Playbook Inst. Status ori"::Completed);
+        Assert.AreEqual(StepLog.Status::Failed, StepLog.Status, 'a paged call has no pages');
+        AssertRun(CallerId, "Playbook Inst. Status ori"::Failed);
         AssertStepReads(CallerId, 40, 0, CallerTok);
 
         BuildCalled('');
@@ -1222,6 +1229,10 @@ codeunit 96430 "Check Step Error Tests"
     [Test]
     procedure Call589_TwoLevels()
     var
+        Step: Record "Playbook Step ori";
+        StepLog: Record "Playbook Step Log ori";
+        Workspace: Codeunit "Playbook Workspace ori";
+        Sent: JsonObject;
         CallerId: Guid;
         CalledId: Guid;
         FailFor: Text;
@@ -1231,6 +1242,12 @@ codeunit 96430 "Check Step Error Tests"
             FailFor := FailFor.Trim();
             BuildReader(InnerTok, FailFor);
             BuildCallerOf(CalledTok, InnerTok, "Playbook Step Type ori"::Action);
+            // Step 40 of B sends the run of C that B stored.
+            Lib.SetNextSteps(CalledTok, 30, 40, 0);
+            Step.Get(CalledTok, 40);
+            Step."Message Type" := "Message Type ori"::"Test.Orchestrator.ConditionResponse";
+            Step.SetRequestTemplate('{"step":"40","calledRun":"@20.run"}');
+            Step.Modify(true);
             BuildCallerOf(CallerTok, CalledTok, "Playbook Step Type ori"::Action);
             ExpectedStatus := ExpectedStatus::Completed;
             if FailFor <> '' then
@@ -1244,8 +1261,11 @@ codeunit 96430 "Check Step Error Tests"
             AssertRun(CallerId, ExpectedStatus);
             AssertStepReads(CalledId, 30, 0, CalledTok);
             AssertStepReads(CallerId, 30, 0, CallerTok);
-            Assert.AreEqual(Format(ExpectedStatus, 0, 9), Format(StatusOf(PathText(SnapshotOf(CallerId, 30, 0), '20.called')), 0, 9), 'A has the answer of B');
-            Assert.AreEqual(LowerCase(Format(LastRunId(InnerTok), 0, 4)), LowerCase(PathText(SnapshotOf(CalledId, 30, 0), '20.run')), 'B has the answer of C');
+            Assert.AreEqual(Format(ExpectedStatus, 0, 9), Format(StatusOf(PathText(Workspace.GetData(), '20.called')), 0, 9), 'A has the answer of B');
+            Assert.AreEqual(LowerCase(Format(CalledId, 0, 4)), LowerCase(PathText(Workspace.GetData(), '20.run')), 'and its run');
+            StepLog.Get(CalledId, 40, 0);
+            Sent.ReadFrom(StepLog.GetRequestSent());
+            Assert.AreEqual(LowerCase(Format(LastRunId(InnerTok), 0, 4)), LowerCase(PathText(Sent, 'calledRun')), 'B has the answer of C');
             if FailFor <> '' then
                 AssertNamesTheCall(CallerId, 20);
         end;
@@ -1476,14 +1496,6 @@ codeunit 96430 "Check Step Error Tests"
         end;
         Assert.AreEqual(StepLog.Status::Completed, StepLog.Status, StepLog."Error Text");
         Assert.IsTrue(StepLog.GetRequestSent().Contains(PathText(Answer, 'instanceId')), 'the run of this round: ' + StepLog.GetRequestSent());
-    end;
-
-    local procedure SnapshotOf(InstanceId: Guid; StepNo: Integer; IterationNo: Integer) Snapshot: JsonObject
-    var
-        StepLog: Record "Playbook Step Log ori";
-    begin
-        StepLog.Get(InstanceId, StepNo, IterationNo);
-        Snapshot.ReadFrom(StepLog.GetWorkspaceSnapshot());
     end;
 
     local procedure PathToken(Source: JsonObject; Path: Text) Token: JsonToken
