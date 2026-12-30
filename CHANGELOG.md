@@ -5,6 +5,10 @@
 - Add two-session regressions `AC519_*` in codeunit 96408 with the holder in 96410. They require the unrelated standalone or group copy to finish before the first transaction releases its `Last Copy Time` write.
 - No new object IDs, fields, message contracts or user-facing texts.
 
+## Unreleased — #581 (next step on three refusals of Orchestrator.EventSetup.Set)
+- An unknown playbook, an unknown property and a code over 20 characters now answer with a `nextStep`, in English and Icelandic. The long code also answers with `expected`; `Orchestrator.EventSetup.Get` and `Orchestrator.Event.Preview` do the same for a long code.
+- Codes, parameter names and error texts are unchanged. No new objects. Test `Scenario_581_*` in 96414.
+
 ## Unreleased — #578 (onError and batchSize of one run are not saved on the copy mapping)
 - `Orchestrator.CopyMapping.Run` no longer saves the `onError` and `batchSize` parameters on the copy mapping. They apply to that call only, as the help says, also for a resumed run.
 - **After the update:** check On Error and Batch Size on mappings that were run with these parameters. An earlier run may have changed them, and the previous values are not stored.
@@ -26,6 +30,9 @@
 - Later steps read `@<step>.first.item` and `@<step>.first.response`. In a paged block no page is read after the hit.
 - `Orchestrator.Playbook.Verify` has new findings `StopAtFirstSuccessNotApplicable`, `StopAtFirstSuccessFailureInBlock`, `StopAtFirstSuccessTwiceInBlock`, `StopOnItemErrorIgnored` and `FirstReferenceNotAvailable`.
 - No new app objects. Tests are in `Playbook Gate Tests` (96437).
+## Unreleased — #575 (a repeating step that uses @_current on its own)
+- `Orchestrator.Playbook.Verify` and `Orchestrator.Playbook.Run` no longer fail with "An invalid argument was passed to a 'List' data type method." when a repeating step uses `@_current` on its own. The step verifies and each iteration sends the current element.
+- Verify no longer fails on a text that starts with digits and a dot before `@_iter` (for example `12.@_iter.x`). No new objects. Tests in 96421 and 96439.
 
 ## Unreleased — #546 (expiry time of a confirmation)
 - The text for an expired confirmation now shows the time as `YYYY-MM-DD HH:mm UTC`, for example `2026-04-03 08:32 UTC`, in English and Icelandic: in the answer of `Orchestrator.Playbook.Resume`, in the error stored on the run and in `error` of `Orchestrator.Playbook.GetRun`. It was written in the regional format of the service session, without a time zone. The field `expiresAt` is unchanged. No new objects.

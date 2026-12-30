@@ -43,6 +43,7 @@ codeunit 10035111 "Event Msg Handler ori"
         CreatedMethodTok: Label 'createdRecords', Locked = true;
         SetKeysTok: Label 'code,description,event,playbookCode,runMode,tableView,sendParametersOnly,delaySeconds,ifCheckCannotRun,enabled,parameters,settings,expectedCount', Locked = true;
         NoPlaybookErr: Label 'The playbook %1 does not exist.', Comment = '%1 = playbook code|is-IS=Keðjan %1 er ekki til.';
+        CreatePlaybookNextLbl: Label 'Create the playbook first.', Comment = 'is-IS=Stofnaðu keðjuna fyrst.';
         MissingCodeErr: Label 'Send the code of the event line in data.code.', Comment = 'is-IS=Sendu kóða atburðalínunnar í data.code.';
         CodeTooLongErr: Label 'The code of an event line has at most 20 characters.', Comment = 'is-IS=Kóði atburðalínu er mest 20 stafir.';
         NoLineErr: Label 'There is no event line with the code %1.', Comment = '%1 = code|is-IS=Engin atburðalína hefur kóðann %1.';
@@ -55,6 +56,7 @@ codeunit 10035111 "Event Msg Handler ori"
         NoReadErr: Label 'You do not have permission to read the setup of playbook events.', Comment = 'is-IS=Þú hefur ekki heimild til að lesa uppsetningu keðjuatburða.';
         AdminNextLbl: Label 'Ask an administrator for the permission set Bifrost Event Admin.', Comment = 'is-IS=Biddu kerfisstjóra um heimildasafnið Bifröst atburðastjórnandi.';
         UnknownKeyErr: Label 'Unknown property %1.', Comment = '%1 = name|is-IS=Óþekktur eiginleiki %1.';
+        ListedPropertiesNextLbl: Label 'Send only the listed properties.', Comment = 'is-IS=Sendu aðeins eiginleikana sem eru taldir upp.';
         NotTextErr: Label 'The property %1 must be a text of at most %2 characters.', Comment = '%1 = name, %2 = length|is-IS=Eiginleikinn %1 þarf að vera texti, mest %2 stafir.';
         NotBooleanErr: Label 'The property %1 must be true or false.', Comment = '%1 = name|is-IS=Eiginleikinn %1 þarf að vera true eða false.';
         NotNumberErr: Label 'The property %1 must be a whole number from %2 to %3.', Comment = '%1 = name, %2 = minimum, %3 = maximum|is-IS=Eiginleikinn %1 þarf að vera heil tala frá %2 til %3.';
@@ -152,7 +154,7 @@ codeunit 10035111 "Event Msg Handler ori"
             exit;
         foreach Name in Request.Keys() do
             if not SetKeysTok.Split(',').Contains(Name) then begin
-                Argument.RespondWithError("Bifrost Error Code ori"::InvalidParameter, StrSubstNo(UnknownKeyErr, Name), Name, '', SetKeysTok, '');
+                Argument.RespondWithError("Bifrost Error Code ori"::InvalidParameter, StrSubstNo(UnknownKeyErr, Name), Name, '', SetKeysTok, ListedPropertiesNextLbl);
                 exit;
             end;
         if Request.Get('enabled', Token) then
@@ -168,7 +170,7 @@ codeunit 10035111 "Event Msg Handler ori"
             PlaybookCode := ReadText(Argument, Request, DataTok, 'playbookCode', MaxStrLen(Line."Playbook Code"));
             if PlaybookCode <> '' then
                 if not Playbook.Get(CopyStr(PlaybookCode, 1, MaxStrLen(Playbook.Code))) then begin
-                    Argument.RespondWithError("Bifrost Error Code ori"::RecordNotFound, StrSubstNo(NoPlaybookErr, PlaybookCode), 'data.playbookCode', PlaybookCode, '', '');
+                    Argument.RespondWithError("Bifrost Error Code ori"::RecordNotFound, StrSubstNo(NoPlaybookErr, PlaybookCode), 'data.playbookCode', PlaybookCode, '', CreatePlaybookNextLbl);
                     exit;
                 end;
         end;
@@ -523,7 +525,7 @@ codeunit 10035111 "Event Msg Handler ori"
             exit(false);
         end;
         if StrLen(LineCode) > MaxStrLen(Line.Code) then begin
-            Argument.RespondWithError("Bifrost Error Code ori"::InvalidParameter, CodeTooLongErr, 'data.code', LineCode, '', '');
+            Argument.RespondWithError("Bifrost Error Code ori"::InvalidParameter, CodeTooLongErr, 'data.code', LineCode, StrSubstNo(TextExpectedLbl, MaxStrLen(Line.Code)), StrSubstNo(CorrectNextLbl, 'data.code'));
             exit(false);
         end;
         exit(true);
