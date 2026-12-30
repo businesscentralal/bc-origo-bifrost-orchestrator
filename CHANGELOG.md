@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased — #574 (playbook run figures on the Bifröst page)
+- The **Playbook Runs** part on the Bifröst page gets **Runs (24 h)**, **Failed Runs (24 h)**, **Running Now** and **Waiting**. Each opens **Playbook Execution Log** with the runs it counted, newest first. **Runs to Confirm** is unchanged.
+- The part is now shown to a user who may open the page **Playbook Cues** (`AccessByPermission` on the page instead of the run table). **BIFROST Orchestr ori** gets that page. **BIFROST EventAdm ori** is unchanged, so a user with only that set does not see the part.
+- Two new non-unique keys on **Playbook Instance ori** (`"Started At", Status` and `Status`). No new fields, message types or parameters.
+- New codeunit 10035130 `Playbook Run Cues ori`. Tests `Cue574_*` in 96407.
+
 ## Unreleased — #566 (complete the permission-set reference)
 - Both README permission-set tables now list every assignable set with its existing object ID and purpose. The Permissions table describes copy authoring and execution, event setup and optional background queueing rights, rejection and confirmation of others' runs, and read-only Table Data access.
 - Documentation only; no permission grants or objects change, and no new object IDs are allocated.

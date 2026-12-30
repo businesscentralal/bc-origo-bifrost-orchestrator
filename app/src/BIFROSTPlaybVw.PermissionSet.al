@@ -66,6 +66,7 @@ permissionset 10035539 "BIFROST PlaybVw ori"
         page "Playbook Instance Card ori" = X,
         page "Playbook Instances ori" = X,
         page "Playbook Cues ori" = X,
+        codeunit "Playbook Run Cues ori" = X,
         page "Playbook Last Run FB ori" = X,
         page "Playbooks ori" = X,
         page "Playbook Step Log Dtl. FB ori" = X,

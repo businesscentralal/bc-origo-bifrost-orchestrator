@@ -885,6 +885,19 @@ parameter has been added.
 JSON file export/import and the Table Data editor are separate phases of issue #155; they require
 a released Foundation version containing public `Serializer ori` and are not included in this phase.
 
+### Playbook runs on the Bifröst page
+
+The **Playbook Runs** part on **Bifröst** shows **Runs to Confirm** and four figures about the playbook runs (#574). Each one opens **Playbook Execution Log** with the runs it counted, newest first.
+
+| Figure | Counts |
+| --- | --- |
+| **Runs (24 h)** | Runs started in the last 24 hours, every status except Draft. |
+| **Failed Runs (24 h)** | Runs started in the last 24 hours with the status Failed. Highlighted when above zero. Rejected and cancelled runs are not failed runs. |
+| **Running Now** | Runs with the status Running. |
+| **Waiting** | Runs that wait for their next attempt. Runs that wait for confirmation are not included. |
+
+The 24 hours are counted back from the moment the figures were read, on **Started At**: a run that started earlier and failed within the last 24 hours is not counted. The status of a run can change between the count and the click; the list shows the present status. The figures count the runs you may see in the log, including security filters on the run table. The part is shown to users who may open it (**BIFROST PlaybVw ori**, **BIFROST PlaybAdm ori** or **BIFROST Orchestr ori**).
+
 ### Tools navigation
 
 On **Bifröst**, **Bifrost Orchestrator Setup** is under **Setup**, after **Bifrost Setup**, and **Bifrost Playbooks** stands directly after **Dashboards**. **Playbook Execution Log** sits next to **Request Log** (and on the **Messages** button of the menu bar). **Table Data** and **Copy Tables Mapping** are in Foundation's **Tools** group, with Company Memory, User Memory, Translations and Integrations (#368). **Table Data Worksheet** is hidden on Bifröst because **Table Data** replaces it; it opens from **Bifrost Playbooks > Related > Tools**, which also has **Table Data**, **Copy Tables Mapping** and **Copy Plans**. **Bifrost Setup > Apps** retains the Orchestrator setup entry. Actions follow the target page permissions: **Table Data** opens **Table Data Management** (10035627), with Show Audit Fields, four date filters and the Permissions FactBox. **BIFROST TblRead ori** grants view and export within the user's table and field permissions; **BIFROST PlaybAdm ori** also grants edit and import. **Table Data Worksheet / Vinnublað töflugagna** keeps the original single-table worksheet (10035569) reachable with Playbook Admin access; Copy Plans is also readable by Playbook View. Both roles include Execute on the Copy Plan table for navigation, with their existing data access unchanged. `Help.Orchestrator.Get` includes this navigation guide in English and Icelandic.

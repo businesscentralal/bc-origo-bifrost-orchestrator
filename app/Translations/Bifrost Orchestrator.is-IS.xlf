@@ -13449,6 +13449,66 @@
           <note from="Developer" annotates="general" priority="2">is-IS=Keðjukeyrslur</note>
           <note from="Xliff Generator" annotates="general" priority="3">Page Playbook Cues ori - Property Caption</note>
         </trans-unit>
+        <trans-unit id="Page 3520479651 - Control 4088778233 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Last 24 hours</source>
+          <target>Síðasti sólarhringur</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Síðasti sólarhringur</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Page Playbook Cues ori - Control Last24Hours - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Page 3520479651 - Control 1290174723 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Shows the number of failed playbook runs that started in the last 24 hours. The start time decides, not the time the run failed.</source>
+          <target>Sýnir fjölda misheppnaðra keðjukeyrslna sem byrjuðu á síðasta sólarhring. Upphafstíminn ræður, ekki hvenær keyrslan mistókst.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Sýnir fjölda misheppnaðra keðjukeyrslna sem byrjuðu á síðasta sólarhring. Upphafstíminn ræður, ekki hvenær keyrslan mistókst.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Page Playbook Cues ori - Control FailedRuns - Property ToolTip</note>
+        </trans-unit>
+        <trans-unit id="Page 3520479651 - Control 1290174723 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Failed Runs (24 h)</source>
+          <target>Misheppnaðar keyrslur (24 klst.)</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Misheppnaðar keyrslur (24 klst.)</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Page Playbook Cues ori - Control FailedRuns - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Page 3520479651 - Control 3691306259 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Shows the number of playbook runs that started in the last 24 hours. Drafts are not counted.</source>
+          <target>Sýnir fjölda keðjukeyrslna sem byrjuðu á síðasta sólarhring. Drög eru ekki talin.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Sýnir fjölda keðjukeyrslna sem byrjuðu á síðasta sólarhring. Drög eru ekki talin.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Page Playbook Cues ori - Control RecentRuns - Property ToolTip</note>
+        </trans-unit>
+        <trans-unit id="Page 3520479651 - Control 3691306259 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Runs (24 h)</source>
+          <target>Keyrslur (24 klst.)</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Keyrslur (24 klst.)</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Page Playbook Cues ori - Control RecentRuns - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Page 3520479651 - Control 804853298 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Now</source>
+          <target>Núna</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Núna</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Page Playbook Cues ori - Control Now - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Page 3520479651 - Control 2507141423 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Shows the number of playbook runs that are running now.</source>
+          <target>Sýnir fjölda keðjukeyrslna sem eru í keyrslu núna.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Sýnir fjölda keðjukeyrslna sem eru í keyrslu núna.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Page Playbook Cues ori - Control RunningRuns - Property ToolTip</note>
+        </trans-unit>
+        <trans-unit id="Page 3520479651 - Control 2507141423 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Running Now</source>
+          <target>Í keyrslu núna</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Í keyrslu núna</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Page Playbook Cues ori - Control RunningRuns - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Page 3520479651 - Control 2053651691 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Shows the number of playbook runs that wait for their next attempt. Runs that wait for confirmation are not included.</source>
+          <target>Sýnir fjölda keðjukeyrslna sem bíða næstu tilraunar. Keyrslur sem bíða staðfestingar eru ekki taldar með.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Sýnir fjölda keðjukeyrslna sem bíða næstu tilraunar. Keyrslur sem bíða staðfestingar eru ekki taldar með.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Page Playbook Cues ori - Control WaitingRuns - Property ToolTip</note>
+        </trans-unit>
+        <trans-unit id="Page 3520479651 - Control 2053651691 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Waiting</source>
+          <target>Bíða næstu tilraunar</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Bíða næstu tilraunar</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Page Playbook Cues ori - Control WaitingRuns - Property Caption</note>
+        </trans-unit>
         <trans-unit id="Page 3520479651 - Control 1100388846 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
           <source>Playbooks</source>
           <target>Keðjur</target>

@@ -310,6 +310,8 @@ codeunit 96407 "Playbook Language Tests ori"
         SessionNextIsTok: Label 'Kallaðu aftur á Orchestrator.Playbook.Resume með background false.', Locked = true;
         Messages548: List of [Text];
         DrillDownRows: Integer;
+        CueCodeTok: Label 'XCUES-574', Locked = true;
+        RowsReadTok: Label 'Rows read: %1 with 100 old runs, %2 with 5000', Locked = true;
 
     [Test]
     procedure Confirm469_AC01_WaitsWithoutContinuing()
@@ -3216,5 +3218,234 @@ codeunit 96407 "Playbook Language Tests ori"
         Step.Get(CodeTok, StepNo);
         Step.Disabled := true;
         Step.Modify();
+    end;
+
+    [Test]
+    procedure Cue574_AC01_WindowLimitAndStatuses()
+    var
+        RunCues: Codeunit "Playbook Run Cues ori";
+        WindowStart: DateTime;
+        CountedAt: DateTime;
+        Recent: Integer;
+        Failed: Integer;
+        Running: Integer;
+        Waiting: Integer;
+        RunningBefore: Integer;
+        WaitingBefore: Integer;
+        Status: Integer;
+    begin
+        DeleteCueRuns();
+        CountedAt := RoundDateTime(CurrentDateTime(), 1000);
+        Assert.AreEqual(CountedAt - 86400000, RunCues.WindowStartAt(CountedAt), 'The window is exactly 24 hours.');
+        // [GIVEN] A window start that no other run on the tenant has reached.
+        WindowStart := CountedAt + 30 * 86400000L;
+        RunCues.CountRuns(WindowStart, Recent, Failed, RunningBefore, WaitingBefore);
+        Assert.AreEqual(0, Recent, 'No runs in the window');
+        Assert.AreEqual(0, Failed, 'No failed runs in the window');
+        // [WHEN] Every status has a run before, at and after the limit.
+        for Status := 0 to 7 do begin
+            InsertCueRun("Playbook Inst. Status ori".FromInteger(Status), WindowStart - 1000);
+            InsertCueRun("Playbook Inst. Status ori".FromInteger(Status), WindowStart);
+            InsertCueRun("Playbook Inst. Status ori".FromInteger(Status), WindowStart + 3600000);
+        end;
+        RunCues.CountRuns(WindowStart, Recent, Failed, Running, Waiting);
+        // [THEN] The limit is included, drafts and earlier runs are not; rejected and cancelled are not failed.
+        Assert.AreEqual(14, Recent, 'Seven statuses, at and after the limit');
+        Assert.AreEqual(2, Failed, 'Failed runs, at and after the limit');
+        Assert.AreEqual(RunningBefore + 3, Running, 'Running has no time limit');
+        Assert.AreEqual(WaitingBefore + 3, Waiting, 'Waiting has no time limit and no confirmations');
+        DeleteCueRuns();
+    end;
+
+    [Test]
+    [HandlerFunctions('CueRunsHandler')]
+    procedure Cue574_AC01_AC04_CuesAndListsAgree()
+    var
+        PreviousLanguage: Integer;
+    begin
+        PreviousLanguage := GlobalLanguage();
+        GlobalLanguage(1033);
+        VerifyCues574('Runs (24 h)', 'Failed Runs (24 h)', 'Running Now', 'Waiting');
+        GlobalLanguage(1039);
+        VerifyCues574('Keyrslur (24 klst.)', 'Misheppnaðar keyrslur (24 klst.)', 'Í keyrslu núna', 'Bíða næstu tilraunar');
+        GlobalLanguage(PreviousLanguage);
+    end;
+
+    [Test]
+    [TestPermissions(TestPermissions::Restrictive)]
+    procedure Cue574_AC02_CountByPermission()
+    var
+        Instance: Record "Playbook Instance ori";
+        Lower: Codeunit "Library - Lower Permissions";
+        RunCues: Codeunit "Playbook Run Cues ori";
+        WindowStart: DateTime;
+        Set: Text;
+        Recent: Integer;
+        Failed: Integer;
+        Running: Integer;
+        Waiting: Integer;
+    begin
+        Lower.SetOutsideO365Scope();
+        DeleteCueRuns();
+        WindowStart := RoundDateTime(CurrentDateTime(), 1000) + 30 * 86400000L;
+        InsertCueRun(Instance.Status::Failed, WindowStart);
+        Commit();
+        // [THEN] Without access to the runs nothing is counted and the Bifröst page opens.
+        SetCueRole(Lower, 'Orch NoTools ori');
+        Assert.IsFalse(Instance.ReadPermission(), 'The role has no access to playbook runs.');
+        RunCues.CountRuns(WindowStart, Recent, Failed, Running, Waiting);
+        Assert.AreEqual(0, Recent + Failed + Running + Waiting, 'Nothing is read without access.');
+        OpenOverview574();
+        // [THEN] An event administrator reads the runs but has no access to the part page; the Bifröst page opens.
+        // TestPage does not apply AccessByPermission for a mocked permission set, so only the opening is asserted.
+        SetCueRole(Lower, 'BIFROST EventAdm ori');
+        OpenOverview574();
+        // [THEN] A viewer and an administrator count the runs, also those they did not start.
+        foreach Set in 'BIFROST PlaybVw ori,BIFROST Orchestr ori'.Split(',') do begin
+            SetCueRole(Lower, CopyStr(Set, 1, 20));
+            RunCues.CountRuns(WindowStart, Recent, Failed, Running, Waiting);
+            Assert.AreEqual(1, Recent, Set);
+            Assert.AreEqual(1, Failed, Set);
+            OpenOverview574();
+        end;
+        Lower.SetOutsideO365Scope();
+        DeleteCueRuns();
+    end;
+
+    [Test]
+    procedure Cue574_AC03_RowsReadDoNotGrowWithOldRuns()
+    var
+        Instance: Record "Playbook Instance ori";
+        RowsAt100: BigInteger;
+        RowsAt5000: BigInteger;
+        OldStart: DateTime;
+        No: Integer;
+    begin
+        DeleteCueRuns();
+        InsertCueRun(Instance.Status::Completed, CurrentDateTime());
+        InsertCueRun(Instance.Status::Failed, CurrentDateTime());
+        InsertCueRun(Instance.Status::Running, CurrentDateTime());
+        InsertCueRun(Instance.Status::Waiting, CurrentDateTime());
+        OldStart := CurrentDateTime() - 2 * 86400000L;
+        for No := 1 to 100 do
+            InsertCueRun(Instance.Status::Completed, OldStart - No * 1000);
+        Commit();
+        RowsAt100 := CueRowsRead();
+        for No := 101 to 5000 do
+            InsertCueRun(Instance.Status::Completed, OldStart - No * 1000);
+        Commit();
+        RowsAt5000 := CueRowsRead();
+        Assert.IsTrue(RowsAt5000 - RowsAt100 <= 10, StrSubstNo(RowsReadTok, RowsAt100, RowsAt5000));
+        DeleteCueRuns();
+    end;
+
+    local procedure VerifyCues574(RecentCaption: Text; FailedCaption: Text; RunningCaption: Text; WaitingCaption: Text)
+    var
+        Overview: TestPage "Bifrost ori";
+        Before: array[4] of Integer;
+        Status: Integer;
+    begin
+        DeleteCueRuns();
+        Overview.OpenView();
+        Assert.AreEqual(RecentCaption, Overview.PlaybookCues.RecentRuns.Caption, 'Runs caption');
+        Assert.AreEqual(FailedCaption, Overview.PlaybookCues.FailedRuns.Caption, 'Failed caption');
+        Assert.AreEqual(RunningCaption, Overview.PlaybookCues.RunningRuns.Caption, 'Running caption');
+        Assert.AreEqual(WaitingCaption, Overview.PlaybookCues.WaitingRuns.Caption, 'Waiting caption');
+        Before[1] := Overview.PlaybookCues.RecentRuns.AsInteger();
+        Before[2] := Overview.PlaybookCues.FailedRuns.AsInteger();
+        Before[3] := Overview.PlaybookCues.RunningRuns.AsInteger();
+        Before[4] := Overview.PlaybookCues.WaitingRuns.AsInteger();
+        Overview.Close();
+        for Status := 0 to 7 do begin
+            InsertCueRun("Playbook Inst. Status ori".FromInteger(Status), CurrentDateTime() - 3600000 - Status * 1000);
+            InsertCueRun("Playbook Inst. Status ori".FromInteger(Status), CurrentDateTime() - 25 * 3600000L);
+        end;
+        Commit();
+        Overview.OpenView();
+        Assert.AreEqual(Before[1] + 7, Overview.PlaybookCues.RecentRuns.AsInteger(), 'Runs of the last 24 hours');
+        Assert.AreEqual(Before[2] + 1, Overview.PlaybookCues.FailedRuns.AsInteger(), 'Failed runs of the last 24 hours');
+        Assert.AreEqual(Before[3] + 2, Overview.PlaybookCues.RunningRuns.AsInteger(), 'Running now');
+        Assert.AreEqual(Before[4] + 2, Overview.PlaybookCues.WaitingRuns.AsInteger(), 'Waiting');
+        DrillDownRows := 0;
+        Overview.PlaybookCues.RecentRuns.Drilldown();
+        Assert.AreEqual(Before[1] + 7, DrillDownRows, 'Runs list');
+        DrillDownRows := 0;
+        Overview.PlaybookCues.FailedRuns.Drilldown();
+        Assert.AreEqual(Before[2] + 1, DrillDownRows, 'Failed list');
+        DrillDownRows := 0;
+        Overview.PlaybookCues.RunningRuns.Drilldown();
+        Assert.AreEqual(Before[3] + 2, DrillDownRows, 'Running list');
+        DrillDownRows := 0;
+        Overview.PlaybookCues.WaitingRuns.Drilldown();
+        Assert.AreEqual(Before[4] + 2, DrillDownRows, 'Waiting list');
+        Overview.Close();
+        DeleteCueRuns();
+    end;
+
+    [PageHandler]
+    procedure CueRunsHandler(var Runs: TestPage "Playbook Instances ori")
+    var
+        Previous: DateTime;
+    begin
+        Previous := 0DT;
+        if Runs.First() then
+            repeat
+                if DrillDownRows > 0 then
+                    Assert.IsTrue(Runs."Started At".AsDateTime() <= Previous, 'Newest run first');
+                Previous := Runs."Started At".AsDateTime();
+                DrillDownRows += 1;
+            until not Runs.Next();
+    end;
+
+    local procedure SetCueRole(var Lower: Codeunit "Library - Lower Permissions"; RoleId: Code[20])
+    begin
+        Lower.SetExactPermissionSet('BIFROST Full ori');
+        Lower.AddPermissionSet('BIFROST API ori');
+        Lower.AddPermissionSet(RoleId);
+    end;
+
+    local procedure OpenOverview574()
+    var
+        Overview: TestPage "Bifrost ori";
+    begin
+        Overview.OpenView();
+        Overview.Close();
+    end;
+
+    local procedure InsertCueRun(Status: Enum "Playbook Inst. Status ori"; StartedAt: DateTime)
+    var
+        Instance: Record "Playbook Instance ori";
+    begin
+        Instance.Init();
+        Instance.ID := CreateGuid();
+        Instance."Playbook Code" := CueCodeTok;
+        Instance.Status := Status;
+        Instance."Started At" := StartedAt;
+        Instance."Initiated By" := CreateGuid();
+        Instance.Insert(false);
+    end;
+
+    local procedure DeleteCueRuns()
+    var
+        Instance: Record "Playbook Instance ori";
+    begin
+        Instance.SetRange("Playbook Code", CueCodeTok);
+        Instance.DeleteAll(false);
+        Commit();
+    end;
+
+    local procedure CueRowsRead(): BigInteger
+    var
+        RunCues: Codeunit "Playbook Run Cues ori";
+        StartRows: BigInteger;
+        Recent: Integer;
+        Failed: Integer;
+        Running: Integer;
+        Waiting: Integer;
+    begin
+        SelectLatestVersion();
+        StartRows := SessionInformation.SqlRowsRead();
+        RunCues.CountRuns(RunCues.WindowStartAt(CurrentDateTime()), Recent, Failed, Running, Waiting);
+        exit(SessionInformation.SqlRowsRead() - StartRows);
     end;
 }
