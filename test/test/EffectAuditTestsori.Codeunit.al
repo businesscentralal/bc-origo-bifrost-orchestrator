@@ -51,6 +51,25 @@ codeunit 96492 "Effect Audit Tests ori"
     end;
 
     [Test]
+    procedure IrreversibleTypes_EveryExampleRequestCarriesExpectedCount()
+    var
+        MessageType: Enum "Message Type ori";
+        Ordinal: Integer;
+        Checked: Integer;
+    begin
+        // [SCENARIO] #601 AC1/AC3: an example request of an irreversible type can be copied and run, also when the confirmation is required.
+        // [WHEN] the examples of every irreversible type of this app are read
+        foreach Ordinal in MessageType.Ordinals() do
+            if (Ordinal >= 10035535) and (Ordinal <= 10035634) then begin
+                MessageType := "Message Type ori".FromInteger(Ordinal);
+                if DeclaredEffect(MessageType) = 'irreversible' then
+                    Checked += AssertExamplesCarryExpectedCount(MessageType);
+            end;
+        // [THEN] each one has the number 1 in data.expectedCount: two examples of Entry.Run and two of Report.Run
+        Assert.AreEqual(4, Checked, 'example requests of irreversible types');
+    end;
+
+    [Test]
     procedure PostingCapableTypes_SelectionHelpNamesTheUnitInBothLanguages()
     begin
         // [SCENARIO] #191 AC02: the unit sentence is a translated label.
@@ -122,6 +141,32 @@ codeunit 96492 "Effect Audit Tests ori"
         if Token.AsValue().IsNull() then
             exit('');
         exit(Token.AsValue().AsText());
+    end;
+
+    local procedure AssertExamplesCarryExpectedCount(MessageType: Enum "Message Type ori") Checked: Integer
+    var
+        ContractMgt: Codeunit "Msg Contract Mgt ori";
+        Contract: JsonObject;
+        Examples: JsonToken;
+        Example: JsonToken;
+        Request: JsonToken;
+        Data: JsonToken;
+        ExpectedCount: JsonToken;
+        RawValue: Text;
+        Name: Text;
+    begin
+        Name := MessageType.Names().Get(MessageType.Ordinals().IndexOf(MessageType.AsInteger()));
+        Assert.IsTrue(ContractMgt.GetContract(MessageType, Contract), Name + ' contract');
+        Assert.IsTrue(Contract.Get('examples', Examples), Name + ' examples');
+        foreach Example in Examples.AsArray() do begin
+            Checked += 1;
+            Assert.IsTrue(Example.AsObject().Get('request', Request), Name + ' example request');
+            Assert.IsTrue(Request.AsObject().Get('data', Data), Name + ' example ' + Format(Checked) + ' has data');
+            Assert.IsTrue(Data.AsObject().Get('expectedCount', ExpectedCount), Name + ' example ' + Format(Checked) + ' has expectedCount');
+            // The written JSON tells the number 1 from the text "1".
+            ExpectedCount.WriteTo(RawValue);
+            Assert.AreEqual('1', RawValue, Name + ' example ' + Format(Checked) + ' expectedCount is the number 1');
+        end;
     end;
 
     local procedure SortedPair(Names: Text): Text
