@@ -13125,24 +13125,6 @@
           <note from="Developer" annotates="general" priority="2">is-IS=Tilgreinir stærð skrár í bætum.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Page Playbook Confirm Files ori - Control Size - Property ToolTip</note>
         </trans-unit>
-        <trans-unit id="Page 3748348079 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
-          <source>Events</source>
-          <target>Atburðir</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=Atburðir</note>
-          <note from="Xliff Generator" annotates="general" priority="3">Page Playbook Event Choices ori - Property Caption</note>
-        </trans-unit>
-        <trans-unit id="Page 3748348079 - Control 3461834954 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
-          <source>Specifies what starts the playbook. Select the line.</source>
-          <target>Tilgreinir hvað ræsir keðjuna. Veldu línuna.</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=Tilgreinir hvað ræsir keðjuna. Veldu línuna.</note>
-          <note from="Xliff Generator" annotates="general" priority="3">Page Playbook Event Choices ori - Control Description - Property ToolTip</note>
-        </trans-unit>
-        <trans-unit id="Page 3748348079 - Control 3461834954 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
-          <source>Event</source>
-          <target>Atburður</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=Atburður</note>
-          <note from="Xliff Generator" annotates="general" priority="3">Page Playbook Event Choices ori - Control Description - Property Caption</note>
-        </trans-unit>
         <trans-unit id="Page 3520479651 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
           <source>Playbook Runs</source>
           <target>Keðjukeyrslur</target>
@@ -13166,6 +13148,24 @@
           <target>Keyrslur til staðfestingar</target>
           <note from="Developer" annotates="general" priority="2">is-IS=Keyrslur til staðfestingar</note>
           <note from="Xliff Generator" annotates="general" priority="3">Page Playbook Cues ori - Control RunsToConfirm - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Page 3748348079 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Events</source>
+          <target>Atburðir</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Atburðir</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Page Playbook Event Choices ori - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Page 3748348079 - Control 3461834954 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Specifies what starts the playbook. Select the line.</source>
+          <target>Tilgreinir hvað ræsir keðjuna. Veldu línuna.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Tilgreinir hvað ræsir keðjuna. Veldu línuna.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Page Playbook Event Choices ori - Control Description - Property ToolTip</note>
+        </trans-unit>
+        <trans-unit id="Page 3748348079 - Control 3461834954 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Event</source>
+          <target>Atburður</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Atburður</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Page Playbook Event Choices ori - Control Description - Property Caption</note>
         </trans-unit>
         <trans-unit id="Page 1962387335 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
           <source>Document Sent Setup</source>
