@@ -4570,7 +4570,6 @@ codeunit 96414 "Enqueue Playbook Tests" implements "Bifrost Event ori", "Bifrost
 
     /// <summary>#606 AC2: adding EventUse to the same sending user queues exactly one background job.</summary>
     [Test]
-    [HandlerFunctions('ErrorNotificationHandler')]
     [TestPermissions(TestPermissions::Restrictive)]
     procedure DocumentSent_AsyncWithEventUseRights_QueuesOneJob()
     var
