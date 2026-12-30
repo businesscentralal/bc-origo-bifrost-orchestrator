@@ -71,8 +71,6 @@ permissionset 10035535 "BIFROST Orchestr ori"
         page "Playbook Cond. Subpage ori" = X,
         page "Playbook Instance Card ori" = X,
         page "Playbook Instances ori" = X,
-        page "Playbook Cues ori" = X,
-        codeunit "Playbook Run Cues ori" = X,
         page "Playbook Last Run FB ori" = X,
         page "Playbook Step Log Dtl. FB ori" = X,
         page "Playbook Step Logs Sub. ori" = X,
@@ -96,6 +94,8 @@ permissionset 10035535 "BIFROST Orchestr ori"
 #pragma warning disable AL0432
         page "Scheduler Status ori" = X,
 #pragma warning restore AL0432
+        page "Playbook Cues ori" = X,
+        codeunit "Playbook Run Cues ori" = X,
         codeunit "App Install ori" = X,
         codeunit "App Upgrade ori" = X,
         codeunit "Email Notification ori" = X,

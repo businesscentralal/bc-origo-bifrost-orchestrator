@@ -3,6 +3,7 @@
 using Origo.Bifrost;
 using Origo.Bifrost.Orchestrator;
 using System.DataAdministration;
+using System.Security.AccessControl;
 using System.Threading;
 using System.Utilities;
 
@@ -1692,6 +1693,104 @@ codeunit 96407 "Playbook Language Tests ori"
         Assert.AreEqual(AnswerShown, Card."Answer Source".Visible(), 'Answer source: ' + Situation);
         if AnswerShown then
             Assert.AreEqual('X469 test answer', Card."Answer Reason".Value(), 'The given answer stays visible: ' + Situation);
+        Card.Close();
+    end;
+
+    /// <summary>Issue 545 AC1, AC2: Answered By is empty while the first confirmation waits and is the answerer's user name afterwards.</summary>
+    [Test]
+    procedure AC545_AnsweredByShowsUserNameOnlyAfterConfirm()
+    var
+        Id: Guid;
+    begin
+        Build('', '', true, Id);
+        AssertAnsweredBy(Id, '', 'first wait');
+        AssertDecision(Id, 'confirm', true);
+        AssertAnsweredBy(Id, CurrentUserName(), 'second wait keeps the first answer');
+        Lib.Cleanup(CodeTok);
+    end;
+
+    /// <summary>Issue 545 AC2: a rejected run shows the user name of the user who rejected it.</summary>
+    [Test]
+    procedure AC545_AnsweredByShowsUserNameAfterReject()
+    var
+        Id: Guid;
+    begin
+        Build('', '', false, Id);
+        AssertDecision(Id, 'reject', true);
+        AssertAnsweredBy(Id, CurrentUserName(), 'rejected');
+        Lib.Cleanup(CodeTok);
+    end;
+
+    /// <summary>Issue 545 AC3: an expired run was never answered, so no name is shown.</summary>
+    [Test]
+    procedure AC545_ExpiredRunHasNoAnsweredBy()
+    var
+        Wait: Record "Playbook Wait ori";
+        Id: Guid;
+    begin
+        Build('', '', false, Id);
+        Wait.Get(Id);
+        Wait."Confirmation Expires At" := CurrentDateTime() - 1;
+        Wait.Modify();
+        Commit();
+        AssertDecision(Id, 'confirm', false);
+        AssertAnsweredBy(Id, '', 'expired');
+        Lib.Cleanup(CodeTok);
+    end;
+
+    /// <summary>Issue 545: a deleted or unknown answerer is shown as empty, never as a security ID.</summary>
+    [Test]
+    procedure AC545_UnknownAnswererIsEmpty()
+    var
+        Instance: Record "Playbook Instance ori";
+        Id: Guid;
+    begin
+        Build('', '', false, Id);
+        AssertDecision(Id, 'reject', true);
+        Instance.Get(Id);
+        Instance."Answered By" := CreateGuid();
+        Instance.Modify();
+        AssertAnsweredBy(Id, '', 'unknown user');
+        Lib.Cleanup(CodeTok);
+    end;
+
+    /// <summary>Issue 545 AC4: a user with only playbook view rights opens an answered run.</summary>
+    [Test]
+    [TestPermissions(TestPermissions::Restrictive)]
+    procedure AC545_ViewerOpensAnsweredRun()
+    var
+        Lower: Codeunit "Library - Lower Permissions";
+        ExpectedName: Text;
+        Id: Guid;
+    begin
+        Lower.SetOutsideO365Scope();
+        Build('', '', false, Id);
+        AssertDecision(Id, 'reject', true);
+        ExpectedName := CurrentUserName();
+        Lower.SetExactPermissionSet('BIFROST Full ori');
+        Lower.AddPermissionSet('BIFROST API ori');
+        Lower.AddPermissionSet('BIFROST PlaybVw ori');
+        AssertAnsweredBy(Id, ExpectedName, 'viewer');
+        Lower.SetOutsideO365Scope();
+        Lib.Cleanup(CodeTok);
+    end;
+
+    local procedure CurrentUserName(): Text
+    var
+        User: Record User;
+    begin
+        User.Get(UserSecurityId());
+        Assert.AreNotEqual('', User."User Name", 'The test user has a user name.');
+        exit(User."User Name");
+    end;
+
+    local procedure AssertAnsweredBy(Id: Guid; ExpectedName: Text; Situation: Text)
+    var
+        Card: TestPage "Playbook Instance Card ori";
+    begin
+        Card.OpenView();
+        Card.GoToKey(Id);
+        Assert.AreEqual(ExpectedName, Card."Answered By".Value(), 'Answered By: ' + Situation);
         Card.Close();
     end;
 
