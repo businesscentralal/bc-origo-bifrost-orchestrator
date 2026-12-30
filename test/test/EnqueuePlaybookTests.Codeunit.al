@@ -10319,6 +10319,8 @@ codeunit 96414 "Enqueue Playbook Tests" implements "Bifrost Event ori", "Bifrost
         ResetDocuments();
         NewProfile(Profile, 'EVTSP573', true);
         LowerPermissions.SetExactPermissionSet('BIFROST EventAdm ori');
+        // Opening a page needs the sign-in rights that every user has
+        LowerPermissions.AddPermissionSet('LOGIN');
         LowerPermissions.AddPermissionSet('Orch T SendPrf ori');
         Assert.IsTrue(Profile.ReadPermission() and not Profile.WritePermission(), 'The user only reads profiles');
         OpenGuide573(Guide, Line."Event Type"::"Document Sent ori");
@@ -10335,6 +10337,7 @@ codeunit 96414 "Enqueue Playbook Tests" implements "Bifrost Event ori", "Bifrost
         Guide.ActionFinish.Invoke();
         Guide.Close();
         LowerPermissions.SetOutsideO365Scope();
+        LowerPermissions.StopLoggingNAVPermissions();
         Assert.IsTrue(MakeError.Contains(OtherError), 'The page gives the same clear message: ' + MakeError);
         Assert.IsFalse(Profile.Get('EVTSP573N'), 'No new profile');
         Assert.AreEqual(1, Line.Count(), 'Only the line with the existing profile');
@@ -10370,6 +10373,8 @@ codeunit 96414 "Enqueue Playbook Tests" implements "Bifrost Event ori", "Bifrost
         LowerPermissions.SetOutsideO365Scope();
         ResetDocuments();
         LowerPermissions.SetExactPermissionSet('BIFROST EventAdm ori');
+        // Opening a page needs the sign-in rights that every user has
+        LowerPermissions.AddPermissionSet('LOGIN');
         Assert.IsFalse(Profile.ReadPermission(), 'The user cannot read profiles');
         OpenGuide573(Guide, Line."Event Type"::"Document Sent ori");
         Guide.SalesInvoice.SetValue(true);
@@ -10388,6 +10393,7 @@ codeunit 96414 "Enqueue Playbook Tests" implements "Bifrost Event ori", "Bifrost
         Guide.ActionFinish.Invoke();
         Guide.Close();
         LowerPermissions.SetOutsideO365Scope();
+        LowerPermissions.StopLoggingNAVPermissions();
         Assert.IsTrue(IsShown, 'The message replaces the choices');
         Assert.AreEqual(EventGuide.NoReadText(), ShownText, 'The message');
         Assert.IsTrue(NextError.Contains(EventGuide.NoReadText()), 'Next gives the same message: ' + NextError);
