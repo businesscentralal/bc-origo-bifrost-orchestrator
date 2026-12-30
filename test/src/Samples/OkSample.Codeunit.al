@@ -16,6 +16,8 @@ codeunit 96410 "Ok Sample"
         // #498: a second session that holds the locks of a copy; a plain sample job has no parameter.
         if Rec."Parameter String".StartsWith(LockTok) then
             HoldLock(Rec);
+        if Rec."Parameter String" = 'GROUP519' then
+            RunGroup519(Rec);
     end;
 
     var
@@ -44,6 +46,15 @@ codeunit 96410 "Ok Sample"
     begin
         Evaluate(Seconds, Job."Parameter String".Split('|').Get(3));
         case Job."Parameter String".Split('|').Get(2) of
+            'UNRELATED519':
+                begin
+                    RunGroup519(Job);
+                    Mapping.Get(Job."Record ID to Process");
+                    Mapping.Description := HeldTok;
+                    Mapping.Modify(false);
+                    Sleep(Seconds * 1000);
+                    Error('');
+                end;
             'MAPPING', 'BADVIEW':
                 begin
                     Mapping.LockTable();
@@ -93,6 +104,16 @@ codeunit 96410 "Ok Sample"
                     Error('');
                 end;
         end;
+    end;
+
+    local procedure RunGroup519(Job: Record "Job Queue Entry")
+    var
+        Mapping: Record "Copy Table Mapping ori";
+        CopyRun: Record Origo.Bifrost.Orchestrator."Copy Table Run ori";
+        Engine: Codeunit "Internal Copy Table ori";
+    begin
+        Mapping.Get(Job."Record ID to Process");
+        Engine.ExecuteInGroup(Mapping.ID, CopyRun);
     end;
 
     local procedure HoldTarget(var Target: Record "Copy Marker Target ori")

@@ -54,6 +54,8 @@ codeunit 10035488 "Copy Msg Common ori"
         MappingGuid: Guid;
         Found: Boolean;
     begin
+        Mapping.ReadIsolation := IsolationLevel::ReadCommitted;
+        Mapping.SetCurrentKey(Code);
         if RequestJson.Get('code', Token) and Token.IsValue() then
             MappingCode := Token.AsValue().AsText();
         if MappingCode = '' then

@@ -1,5 +1,10 @@
 # Changelog
 
+## In progress — #519 (copy mapping lock investigation)
+- Candidate separates execution validation from the save path: execution takes an update lock on its own mapping row and uses committed reads through the existing mapping keys for other mappings. Saving retains the locked duplicate-code check. No retry or queue is added. The unrelated-mapping regressions still fail at the execution duplicate-code read; this is not a completed fix.
+- Add two-session regressions `AC519_*` in codeunit 96408 with the holder in 96410. They require the unrelated standalone or group copy to finish before the first transaction releases its `Last Copy Time` write.
+- No new object IDs, fields, message contracts or user-facing texts.
+
 ## Unreleased — #578 (onError and batchSize of one run are not saved on the copy mapping)
 - `Orchestrator.CopyMapping.Run` no longer saves the `onError` and `batchSize` parameters on the copy mapping. They apply to that call only, as the help says, also for a resumed run.
 - **After the update:** check On Error and Batch Size on mappings that were run with these parameters. An earlier run may have changed them, and the previous values are not stored.

@@ -217,6 +217,7 @@ codeunit 10035624 "Internal Copy Table ori" implements "Copy Table Data Transfer
         Clear(WorkCheckpoint);
         PurgeStaleKeyMapRows(WorkMapping);
         CopyRun.LockTable();
+        CopyRun.SetCurrentKey("Mapping ID", Status);
         CopyRun.SetRange("Mapping ID", WorkMapping.ID);
         CopyRun.SetRange(Status, CopyRun.Status::Running);
         if CopyRun.FindSet(true) then
@@ -468,6 +469,7 @@ codeunit 10035624 "Internal Copy Table ori" implements "Copy Table Data Transfer
         InGroupWrite := false;
         PostingRead := true;
         MappingCheck.CheckExecutionOwner(MappingId);
+        Mapping.ReadIsolation := IsolationLevel::ReadCommitted;
         Mapping.Get(MappingId);
         MappingCheck.CheckCopyContext(Mapping, IsBackgroundSession());
         if HasOnErrorOverride then
@@ -579,6 +581,7 @@ codeunit 10035624 "Internal Copy Table ori" implements "Copy Table Data Transfer
     var
         Target: Record "Copy Table Mapping ori";
     begin
+        Target.ReadIsolation := IsolationLevel::ReadCommitted;
         Target := WorkMapping;
         if not IsNullGuid(TargetMappingId) then
             if Target.Get(TargetMappingId) then;
@@ -652,6 +655,7 @@ codeunit 10035624 "Internal Copy Table ori" implements "Copy Table Data Transfer
     var
         Target: Record "Copy Table Mapping ori";
     begin
+        Target.ReadIsolation := IsolationLevel::ReadCommitted;
         Target.SetLoadFields(Code);
         if not IsNullGuid(TargetMappingId) then
             if Target.Get(TargetMappingId) then
@@ -1109,6 +1113,7 @@ codeunit 10035624 "Internal Copy Table ori" implements "Copy Table Data Transfer
         Mapping: Record "Copy Table Mapping ori";
     begin
         MappingCheck.CheckExecutionOwner(MappingId);
+        Mapping.ReadIsolation := IsolationLevel::ReadCommitted;
         Mapping.Get(MappingId);
         MappingCheck.CheckCopyContext(Mapping, true);
         CheckStart(MappingId, Mapping);
@@ -1123,6 +1128,7 @@ codeunit 10035624 "Internal Copy Table ori" implements "Copy Table Data Transfer
     begin
         PreviewAllowsBlocked := false;
         MappingCheck.CheckExecutionOwner(MappingId);
+        Mapping.ReadIsolation := IsolationLevel::ReadCommitted;
         Mapping.Get(MappingId);
         MappingCheck.CheckCopyContext(Mapping, true);
         CheckStart(MappingId, Mapping);
@@ -1193,6 +1199,7 @@ codeunit 10035624 "Internal Copy Table ori" implements "Copy Table Data Transfer
         RuntimeCode: Text;
     begin
         MappingCheck.CheckExecutionOwner(MappingId);
+        Mapping.ReadIsolation := IsolationLevel::ReadCommitted;
         Mapping.Get(MappingId);
         if ExpectedVersion < 0 then
             ExpectedVersion := Mapping.Version;
@@ -1219,7 +1226,7 @@ codeunit 10035624 "Internal Copy Table ori" implements "Copy Table Data Transfer
         // Keep the complete chain in Codeunit.Run, outside every TryFunction.
         OnValidateStart(Mapping.ID);
         FailureCode := FailureCode::Policy;
-        MappingCheck.ValidateHeader(Mapping);
+        MappingCheck.ValidateExecutionHeader(Mapping);
         Rule.SetRange("Mapping ID", Mapping.ID);
         // #410: a router only routes; its targets carry the field rules.
         if RouteMgt.HasRoutes(Mapping.ID) then
@@ -1329,9 +1336,10 @@ codeunit 10035624 "Internal Copy Table ori" implements "Copy Table Data Transfer
         SourceId: Guid;
     begin
         FailureCode := FailureCode::NotFound;
-        MappingCheck.CheckOwner(WorkMapping.ID);
-        WorkMapping.LockTable();
+        WorkMapping.ReadIsolation := IsolationLevel::UpdLock;
         WorkMapping.Get(WorkMapping.ID);
+        if WorkMapping.SystemModifiedBy <> MappingCheck.GetCallerUserSecurityId() then
+            RaiseCode(FailureCode);
         // #285: per-run overrides are never saved on the mapping, so they are applied again after every re-read.
         if HasOnErrorOverride then
             WorkMapping."On Error" := OnErrorOverride;
@@ -1558,6 +1566,7 @@ codeunit 10035624 "Internal Copy Table ori" implements "Copy Table Data Transfer
             CopyMsgCommon.RaiseCode(IssueName(FailureCode), StrSubstNo(RouteRowTxt, DataExchEntryNo, FailureLine, RouteList));
         end;
         RouteMgt.TargetsOf(Router.ID, Matched.Get(1), Targets);
+        Target.ReadIsolation := IsolationLevel::ReadCommitted;
         foreach TargetId in Targets do begin
             FailureMapping := TargetId;
             FailureCode := FailureCode::Policy;
@@ -1610,6 +1619,7 @@ codeunit 10035624 "Internal Copy Table ori" implements "Copy Table Data Transfer
         RouteMgt.LookupTables(Router.ID, LookupTables);
         foreach LookupTableNo in LookupTables do
             MappingCheck.CheckTable(LookupTableNo, false);
+        Target.ReadIsolation := IsolationLevel::ReadCommitted;
         Route.SetRange("Router Mapping ID", Router.ID);
         if Route.FindSet() then
             repeat
@@ -1624,7 +1634,7 @@ codeunit 10035624 "Internal Copy Table ori" implements "Copy Table Data Transfer
                     MappingCheck.CheckExecutionOwner(TargetId);
                     Target.Get(TargetId);
                     MappingCheck.CheckCopyContext(Target, IsBackgroundSession());
-                    MappingCheck.ValidateHeader(Target);
+                    MappingCheck.ValidateExecutionHeader(Target);
                     Rule.SetRange("Mapping ID", TargetId);
                     if Rule.IsEmpty() then begin
                         FailureCode := FailureCode::NoFieldRules;
@@ -2047,6 +2057,8 @@ codeunit 10035624 "Internal Copy Table ori" implements "Copy Table Data Transfer
         SourceId: Guid;
     begin
         FailureCode := FailureCode::MissingKeyMap;
+        Parent.ReadIsolation := IsolationLevel::ReadCommitted;
+        Parent.SetCurrentKey(Code);
         Parent.SetRange(Code, Rule."Argument 1");
         Parent.SetRange(SystemModifiedBy, MappingCheck.GetCallerUserSecurityId());
         if not Parent.FindFirst() then

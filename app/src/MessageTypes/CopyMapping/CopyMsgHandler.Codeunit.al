@@ -226,6 +226,8 @@ codeunit 10035489 "Copy Msg Handler ori"
             Current := Queue.Get(Index);
             Index += 1;
             Child.Reset();
+            Child.ReadIsolation := IsolationLevel::ReadCommitted;
+            Child.SetCurrentKey("Parent Source Table ID", "Source Table ID");
             Child.SetRange("Parent Source Table ID", Current);
             Child.SetRange(SystemModifiedBy, MappingCheck.GetCallerUserSecurityId());
             Child.SetFilter(ID, '<>%1', Root.ID);

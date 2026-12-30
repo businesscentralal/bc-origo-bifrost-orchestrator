@@ -29,6 +29,66 @@ codeunit 96408 "Data Copy Job Tests ori"
         CopyLib: Codeunit "Data Copy Tests ori";
         Assert: Codeunit "Library Assert";
 
+    /// <summary>#519 AC1: an unrelated standalone copy completes before A releases its written mapping row.</summary>
+    [Test]
+    procedure AC519_UnrelatedStandaloneDoesNotWait()
+    begin
+        Unrelated519(false);
+    end;
+
+    /// <summary>#519 AC1: an unrelated Commit After Step copy completes while A remains uncommitted.</summary>
+    [Test]
+    procedure AC519_UnrelatedGroupDoesNotWait()
+    begin
+        Unrelated519(true);
+    end;
+
+    local procedure Unrelated519(InGroup: Boolean)
+    var
+        MappingA: Record "Copy Table Mapping ori";
+        MappingB: Record "Copy Table Mapping ori";
+        DirtyMapping: Record "Copy Table Mapping ori";
+        TempJob: Record "Job Queue Entry" temporary;
+        Holder: Codeunit "Ok Sample";
+        Response: JsonObject;
+        HeldTime: DateTime;
+        Completed: Boolean;
+        Failure: Text;
+    begin
+        CopyLib.MsgSetup(MappingB, 2);
+        MappingB.Code := 'X519-B';
+        MappingB.Atomic := true;
+        MappingB.Modify(true);
+        CopyLib.CreateMapping(MappingA, Database::"Test Copy Parent ori", Database::"Test Copy Child ori", 0, true);
+        MappingA.Code := 'X519-A';
+        MappingA.Atomic := true;
+        MappingA.Modify(true);
+        CopyLib.SetPrefixFilter(MappingA, 'X519-');
+        Commit();
+        Holder.StartHolder(MappingA, 'UNRELATED519', 60);
+        if InGroup then begin
+            TempJob."Parameter String" := 'GROUP519';
+            TempJob."Record ID to Process" := MappingB.RecordId();
+            Completed := Codeunit.Run(Codeunit::"Ok Sample", TempJob);
+            if not Completed then
+                Failure := GetLastErrorText() + ' ' + GetLastErrorCallStack();
+        end else begin
+            Response := CopyLib.MsgDispatch("Message Type ori"::"Orchestrator.CopyMapping.Run", CopyLib.MsgConfirm(MappingB, 2));
+            Completed := CopyLib.MsgText(Response, 'status') = 'Success';
+            Response.WriteTo(Failure);
+        end;
+        // Dirty reads are confined to the synchronization probe, never validation.
+        DirtyMapping.ReadIsolation := IsolationLevel::ReadUncommitted;
+        DirtyMapping.Get(MappingA.ID);
+        HeldTime := DirtyMapping."Last Copy Time";
+        Completed := Completed and (DirtyMapping.Description = 'X498-HELD');
+        Holder.StopHolder(MappingA.ID);
+        CopyLib.DeleteMapping(MappingA);
+        CopyLib.MsgCleanup();
+        Assert.AreNotEqual(0DT, HeldTime, 'A wrote Last Copy Time before B started');
+        Assert.IsTrue(Completed, 'B completed before A released its mapping lock. ' + Failure);
+    end;
+
     /// <summary>AC06: the job queue copies the mapping in Record ID to Process, or every non-manual mapping.</summary>
     [Test]
     procedure AC06_JobQueueCopiesOneOrAllNonManual()
