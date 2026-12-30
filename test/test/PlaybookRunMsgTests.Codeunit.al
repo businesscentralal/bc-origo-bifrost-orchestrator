@@ -15,8 +15,8 @@ codeunit 96421 "Playbook Run Msg Tests"
         CurrentCodeTok: Label 'XCUR-575', Locked = true;
         PlaybookRequestTok: Label '{"playbookCode":"%1"}', Locked = true;
         PagedCodeTok: Label 'XPAGE-442', Locked = true;
-        PagedErrorEnTok: Label 'Step 10 cannot read %1 in pages: the answer has no whole number in noOfRecords, so the playbook cannot know that it has read everything.', Locked = true;
-        PagedErrorIsTok: Label 'Skref 10 getur ekki lesið %1 í síðum: svarið er ekki með heila tölu í noOfRecords, svo keðjan getur ekki vitað hvort hún hefur lesið allt.', Locked = true;
+        PagedErrorEnTok: Label 'Step 10 cannot read %1 in pages: the answer has no whole number in noOfRecords, or in total beside skip and take, so the playbook cannot know that it has read everything.', Locked = true;
+        PagedErrorIsTok: Label 'Skref 10 getur ekki lesið %1 í síðum: svarið er hvorki með heila tölu í noOfRecords né í total ásamt skip og take, svo keðjan getur ekki vitað hvort hún hefur lesið allt.', Locked = true;
 
     local procedure Initialize()
     begin
@@ -335,8 +335,85 @@ codeunit 96421 "Playbook Run Msg Tests"
         OverviewText: Text;
     begin
         OverviewText := Help.GetOverview();
-        Assert.IsTrue(OverviewText.Contains('return in `noOfRecords` the total of all matching records as a whole number, not the count of the page'), 'Execution semantics');
+        Assert.IsTrue(OverviewText.Contains('return the total of all matching records as a whole number, not the count of the page: in `noOfRecords`, or in `total` beside `skip` and `take`'), 'Execution semantics');
         Assert.IsTrue(OverviewText.Contains('| Paged | Paged | Boolean | Enable auto-paging (skip/take). The message type must return the total'), 'Field table');
+    end;
+
+    /// <summary>#604 AC2, AC5: without noOfRecords, total beside skip and take is the row count.</summary>
+    [Test]
+    procedure PagedStep_TotalBesideSkipAndTake_ReadsBothPages()
+    var
+        Instance: Record "Playbook Instance ori";
+        InstanceId: Guid;
+    begin
+        BuildPagedExtra('-|-', '{"total":101,"skip":0,"take":100}', 100);
+        Lib.RunPlaybook(PagedCodeTok, InstanceId);
+        Instance.Get(InstanceId);
+        Assert.AreEqual(Instance.Status::Completed, Instance.Status, 'The run completes: ' + Instance."Error Text");
+        Assert.AreEqual(2, LogCount(InstanceId, 10), '101 rows are two pages of 100');
+        Assert.AreEqual(2, LogCount(InstanceId, 20), 'Downstream ran for both pages');
+        Lib.Cleanup(PagedCodeTok);
+    end;
+
+    /// <summary>#604 AC2: total without whole numbers in skip and take is not a row count.</summary>
+    [Test]
+    procedure PagedStep_TotalWithoutSkipAndTake_Refused()
+    var
+        InstanceId: Guid;
+        Extras: List of [Text];
+        Extra: Text;
+    begin
+        Extras.AddRange('{"total":101}', '{"total":101,"skip":0}', '{"total":101,"take":100}', '{"total":101,"skip":"x","take":100}', '{"total":101,"skip":0,"take":2.5}', '{"total":1.5,"skip":0,"take":100}', '{"skip":0,"take":100}');
+        foreach Extra in Extras do begin
+            BuildPagedExtra('-', Extra, 100);
+            Lib.RunPlaybook(PagedCodeTok, InstanceId);
+            AssertPageRefused(InstanceId, 0, 'Test.Orchestrator.Ask');
+            Assert.AreEqual(0, LogCount(InstanceId, 20), 'No downstream step for ' + Extra);
+        end;
+        Lib.Cleanup(PagedCodeTok);
+    end;
+
+    /// <summary>#604 AC1: an invalid noOfRecords fails the page, also beside a valid total.</summary>
+    [Test]
+    procedure PagedStep_InvalidNoOfRecordsBesideTotal_Refused()
+    var
+        InstanceId: Guid;
+    begin
+        BuildPagedExtra('"abc"', '{"total":101,"skip":0,"take":100}', 100);
+        Lib.RunPlaybook(PagedCodeTok, InstanceId);
+        AssertPageRefused(InstanceId, 0, 'Test.Orchestrator.Ask');
+        Assert.AreEqual(0, LogCount(InstanceId, 20), 'No downstream step');
+        Lib.Cleanup(PagedCodeTok);
+    end;
+
+    /// <summary>#604 AC5: a total of 0 beside skip and take completes.</summary>
+    [Test]
+    procedure PagedStep_ZeroInTotal_Completes()
+    var
+        Instance: Record "Playbook Instance ori";
+        InstanceId: Guid;
+    begin
+        BuildPagedExtra('-', '{"total":0,"skip":0,"take":100}', 100);
+        Lib.RunPlaybook(PagedCodeTok, InstanceId);
+        Instance.Get(InstanceId);
+        Assert.AreEqual(Instance.Status::Completed, Instance.Status, 'The run completes: ' + Instance."Error Text");
+        Assert.AreEqual(1, LogCount(InstanceId, 10), 'One page');
+        Lib.Cleanup(PagedCodeTok);
+    end;
+
+    local procedure BuildPagedExtra(PageTotals: Text; PageExtra: Text; PageSize: Integer)
+    var
+        Step: Record "Playbook Step ori";
+        Request: JsonObject;
+        RequestText: Text;
+    begin
+        Request.Add('pageTotals', PageTotals);
+        Request.Add('pageExtra', PageExtra);
+        Request.WriteTo(RequestText);
+        BuildPaged("Message Type ori"::"Test.Orchestrator.Ask", RequestText);
+        Step.Get(PagedCodeTok, 10);
+        Step."Page Size" := PageSize;
+        Step.Modify(true);
     end;
 
     local procedure BuildPagedAsk(PageTotals: Text)

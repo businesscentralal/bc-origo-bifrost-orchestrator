@@ -29,6 +29,315 @@ codeunit 96408 "Data Copy Job Tests ori"
         CopyLib: Codeunit "Data Copy Tests ori";
         Assert: Codeunit "Library Assert";
 
+    /// <summary>#519 AC1: an unrelated standalone copy completes before A releases its written mapping row.</summary>
+    [Test]
+    procedure AC519_UnrelatedStandaloneDoesNotWait()
+    begin
+        Unrelated519(false);
+    end;
+
+    /// <summary>#519 AC1: an unrelated Commit After Step copy completes while A remains uncommitted.</summary>
+    [Test]
+    procedure AC519_UnrelatedGroupDoesNotWait()
+    begin
+        Unrelated519(true);
+    end;
+
+    local procedure Unrelated519(InGroup: Boolean)
+    var
+        MappingA: Record "Copy Table Mapping ori";
+        MappingB: Record "Copy Table Mapping ori";
+        TempJob: Record "Job Queue Entry" temporary;
+        Holder: Codeunit "Ok Sample";
+        Runner: Codeunit "Ok Sample";
+        Completed: Boolean;
+        HeldBefore: Boolean;
+        HeldAfter: Boolean;
+        Failure: Text;
+    begin
+        CopyLib.MsgSetup(MappingB, 2);
+        MappingB.Code := 'X519-B';
+        MappingB.Atomic := true;
+        MappingB.Modify(true);
+        CopyLib.CreateMapping(MappingA, Database::"Test Copy Parent ori", Database::"Test Copy Child ori", 0, true);
+        MappingA.Code := 'X519-A';
+        MappingA.Atomic := true;
+        MappingA.Modify(true);
+        CopyLib.SetPrefixFilter(MappingA, 'X519-');
+        Commit();
+        Holder.StartHolder(MappingA, 'UNRELATED519', 60);
+        HeldBefore := Holder.IsHeld(MappingA.ID);
+        if InGroup then
+            TempJob."Parameter String" := 'GROUP519'
+        else
+            TempJob."Parameter String" := 'RUN519';
+        TempJob."Record ID to Process" := MappingB.RecordId();
+        // B runs in its own scope, so A is stopped also when B raises an error.
+        Completed := Runner.Run(TempJob);
+        if not Completed then
+            Failure := GetLastErrorText() + ' ' + GetLastErrorCallStack()
+        else
+            if not InGroup then begin
+                Failure := Runner.GetResponse519();
+                Completed := Failure.Contains('"status":"Success"');
+            end;
+        HeldAfter := Holder.IsHeld(MappingA.ID);
+        Holder.StopHolder(MappingA.ID);
+        CopyLib.DeleteMapping(MappingA);
+        CopyLib.MsgCleanup();
+        Assert.IsTrue(HeldBefore, 'A held its uncommitted copy run before B started');
+        Assert.IsTrue(HeldAfter, 'A still held its uncommitted copy run when B had ended');
+        Assert.IsTrue(Completed, 'B completed while A held its locks. ' + Failure);
+    end;
+
+    /// <summary>#519 AC2: two different import playbooks started together from two sessions, 20 overlapping rounds, all runs Completed with each import written exactly once.</summary>
+    [Test]
+    procedure AC519_TwoImportPlaybooksTwentyRounds()
+    var
+        Failure: Text;
+        Attempts: Integer;
+        Rounds: Integer;
+    begin
+        SetupImports519();
+        repeat
+            Attempts += 1;
+            if RunRound519(Attempts, Failure) then
+                Rounds += 1;
+        until (Rounds = 20) or (Attempts = 30) or (Failure <> '');
+        // The setup is committed: it is removed before the asserts, so also when a round failed.
+        CleanupImports519();
+        Commit();
+        Assert.AreEqual('', Failure, 'Every run is Completed and wrote its records exactly once');
+        Assert.AreEqual(20, Rounds, 'Rounds in which the two runs overlapped');
+    end;
+
+    local procedure SetupImports519()
+    var
+        MappingA: Record "Copy Table Mapping ori";
+        MappingB: Record "Copy Table Mapping ori";
+        Parent: Record "Test Copy Parent ori";
+    begin
+        CleanupImports519();
+        CopyLib.ExchCreateDef('T353A519', false, 'LINE', 2);
+        CopyLib.ExchMapping(MappingA, 'T519A', 'T353A519', 'LINE');
+        CopyLib.ExchRule(MappingA, 1, 1, 0, '', '');
+        CopyLib.ExchRule(MappingA, 2, 3, 0, '', '');
+        CopyLib.ExchCreateDef('T353B519', false, 'LINE', 2);
+        CopyLib.ExchMapping(MappingB, 'T519B', 'T353B519', 'LINE');
+        MappingB.Validate("Destination Table ID", Database::"Test Copy Parent ori");
+        MappingB.Modify(true);
+        CopyLib.ExchRule(MappingB, 1, Parent.FieldNo(Code), 0, '', '');
+        CopyLib.ExchRule(MappingB, 2, Parent.FieldNo(Description), 0, '', '');
+        // Insert only: a second write of the same record would fail the run.
+        SetAtomicInsertOnly519(MappingA);
+        SetAtomicInsertOnly519(MappingB);
+        BuildImport519('P519A', 'T353A519', 'T519A');
+        BuildImport519('P519B', 'T353B519', 'T519B');
+        Commit();
+    end;
+
+    local procedure SetAtomicInsertOnly519(var Mapping: Record "Copy Table Mapping ori")
+    begin
+        Mapping.Get(Mapping.ID);
+        Mapping."Conflict Mode" := Mapping."Conflict Mode"::InsertOnly;
+        Mapping.Atomic := true;
+        Mapping.Modify(true);
+    end;
+
+    local procedure BuildImport519(PlaybookCode: Code[20]; DefCode: Code[20]; MappingCode: Code[20])
+    var
+        Step: Record "Playbook Step ori";
+        Lib: Codeunit "Playbook Test Library ori";
+        ImportTok: Label '{"mode":"write","source":"%1","item":"0","exchDef":"%2"}', Locked = true;
+        CopyTok: Label '{"code":"%1","sourceFilter":{"dataExchEntryNo":"@30.entryNo"}}', Locked = true;
+        DeleteTok: Label '{"mode":"write","source":"%1D","item":"0","entryNo":"@30.entryNo"}', Locked = true;
+        StepNo: Integer;
+    begin
+        Lib.CreatePlaybook(PlaybookCode);
+        Lib.AddStep(PlaybookCode, 30, "Playbook Step Type ori"::Action, "Message Type ori"::"DataExchange.Import.Test", StrSubstNo(ImportTok, PlaybookCode, DefCode), 0, '', 0);
+        Lib.AddStep(PlaybookCode, 40, "Playbook Step Type ori"::Action, "Message Type ori"::"Orchestrator.CopyMapping.Run", StrSubstNo(CopyTok, MappingCode), 0, '', 0);
+        // The last member deletes the entry and commits the group (Commit After Step stays on).
+        Lib.AddStep(PlaybookCode, 45, "Playbook Step Type ori"::Action, "Message Type ori"::"DataExchange.Entry.Delete.Test", StrSubstNo(DeleteTok, PlaybookCode), 0, '', 0);
+        for StepNo := 30 to 40 do
+            if Step.Get(PlaybookCode, StepNo) then begin
+                Step."Commit After Step" := false;
+                Step."Next Step No. (Success)" := 0;
+                Step."Next Step No. (Failure)" := 0;
+                if StepNo = 30 then
+                    Step."Result Log Paths" := 'entryNo';
+                Step.Modify();
+            end;
+    end;
+
+    /// <summary>Runs both playbooks at once, checks both results and answers whether the two runs overlapped.</summary>
+    local procedure RunRound519(Attempt: Integer; var Failure: Text): Boolean
+    var
+        InstanceA: Record "Playbook Instance ori";
+        InstanceB: Record "Playbook Instance ori";
+        Target: Record "Copy Exch Target ori";
+        Parent: Record "Test Copy Parent ori";
+        Marker: Record "Test Run Marker";
+        SessionA: Integer;
+        SessionB: Integer;
+        Started: DateTime;
+        StartAt: DateTime;
+    begin
+        Marker.SetFilter(Source, 'P519*');
+        Marker.DeleteAll();
+        Target.DeleteAll();
+        Parent.SetFilter(Code, 'X361-*');
+        Parent.DeleteAll();
+        Commit();
+        Started := CurrentDateTime();
+        StartAt := Started + 2000;
+        SessionA := StartImport519('P519A', StartAt);
+        SessionB := StartImport519('P519B', StartAt);
+        while Session.IsSessionActive(SessionA) or Session.IsSessionActive(SessionB) do begin
+            if CurrentDateTime() - Started > 60000 then begin
+                StopImport519(SessionA);
+                StopImport519(SessionB);
+                Failure := StrSubstNo('An import session did not end in round %1', Attempt);
+                exit(false);
+            end;
+            Sleep(100);
+        end;
+        SelectLatestVersion();
+        GetRun519('P519A', Attempt, Started, InstanceA, Failure);
+        GetRun519('P519B', Attempt, Started, InstanceB, Failure);
+        CheckRun519('T519A', Attempt, Failure);
+        CheckRun519('T519B', Attempt, Failure);
+        CheckCount519(3, Target.Count(), StrSubstNo('Records of the first import in round %1', Attempt), Failure);
+        CheckCount519(3, Parent.Count(), StrSubstNo('Records of the second import in round %1', Attempt), Failure);
+        if Failure <> '' then
+            exit(false);
+        exit((InstanceA."Started At" < InstanceB."Completed At") and (InstanceB."Started At" < InstanceA."Completed At"));
+    end;
+
+    local procedure StartImport519(PlaybookCode: Code[20]; StartAt: DateTime) SessionNo: Integer
+    var
+        TempJob: Record "Job Queue Entry" temporary;
+    begin
+        TempJob."Parameter String" := CopyStr('PLAYBOOK519|' + PlaybookCode + '|' + Format(StartAt, 0, 9), 1, MaxStrLen(TempJob."Parameter String"));
+        Assert.IsTrue(StartSession(SessionNo, Codeunit::"Ok Sample", CompanyName(), TempJob), 'The import session started');
+    end;
+
+    local procedure StopImport519(SessionNo: Integer)
+    begin
+        if Session.IsSessionActive(SessionNo) then
+            if StopSession(SessionNo) then;
+    end;
+
+    /// <summary>Keeps the first difference; the test asserts it after its cleanup.</summary>
+    local procedure CheckCount519(Expected: Integer; Actual: Integer; What: Text; var Failure: Text)
+    begin
+        if (Failure = '') and (Expected <> Actual) then
+            Failure := StrSubstNo('%1: expected %2, actual %3', What, Expected, Actual);
+    end;
+
+    /// <summary>Every attempt left one more run of the playbook, and all of them are Completed.</summary>
+    local procedure GetRun519(PlaybookCode: Code[20]; Attempt: Integer; Since: DateTime; var Instance: Record "Playbook Instance ori"; var Failure: Text)
+    var
+        StepLog: Record "Playbook Step Log ori";
+        ErrorText: Text;
+    begin
+        Instance.SetRange("Playbook Code", PlaybookCode);
+        CheckCount519(Attempt, Instance.Count(), StrSubstNo('Runs of %1 after round %2', PlaybookCode, Attempt), Failure);
+        Instance.SetFilter(Status, '<>%1', Instance.Status::Completed);
+        if Instance.FindFirst() then begin
+            StepLog.SetRange("Instance ID", Instance.ID);
+            StepLog.SetFilter("Error Text", '<>%1', '');
+            if StepLog.FindSet() then
+                repeat
+                    ErrorText += StepLog."Error Text" + ' | ';
+                until StepLog.Next() = 0;
+            if Failure = '' then
+                Failure := StrSubstNo('%1 was not Completed in round %2. %3 %4', PlaybookCode, Attempt, Instance."Error Text", ErrorText);
+            exit;
+        end;
+        // The run of this round.
+        Instance.SetRange(Status);
+        Instance.SetFilter("Started At", '>=%1', Since);
+        CheckCount519(1, Instance.Count(), StrSubstNo('Runs of %1 in round %2', PlaybookCode, Attempt), Failure);
+        if Instance.FindFirst() then;
+    end;
+
+    local procedure CheckRun519(MappingCode: Code[20]; Attempt: Integer; var Failure: Text)
+    var
+        Mapping: Record "Copy Table Mapping ori";
+        CopyRun: Record Origo.Bifrost.Orchestrator."Copy Table Run ori";
+    begin
+        Mapping.SetRange(Code, MappingCode);
+        Mapping.FindFirst();
+        CopyRun.SetRange("Mapping ID", Mapping.ID);
+        CopyRun.SetRange(Status, CopyRun.Status::Completed);
+        CopyRun.SetRange(Inserted, 3);
+        CheckCount519(Attempt, CopyRun.Count(), StrSubstNo('Completed runs of %1, three records each, after round %2', MappingCode, Attempt), Failure);
+    end;
+
+    local procedure CleanupImports519()
+    var
+        Parent: Record "Test Copy Parent ori";
+        Marker: Record "Test Run Marker";
+        Lib: Codeunit "Playbook Test Library ori";
+    begin
+        Lib.Cleanup('P519A');
+        Lib.Cleanup('P519B');
+        Marker.SetFilter(Source, 'P519*');
+        Marker.DeleteAll();
+        Parent.SetFilter(Code, 'X361-*');
+        Parent.DeleteAll();
+        CopyLib.ExchCleanup();
+    end;
+
+    /// <summary>#519: a group member stamps Last Copy Time only after the group has committed.</summary>
+    [Test]
+    procedure AC519_GroupTimeIsWrittenAfterTheCommit()
+    begin
+        GroupTime519(false);
+    end;
+
+    /// <summary>#519: the stamp never takes over a mapping that another user has saved.</summary>
+    [Test]
+    procedure AC519_GroupTimeIsNotWrittenForAnotherOwner()
+    begin
+        GroupTime519(true);
+    end;
+
+    local procedure GroupTime519(OwnerChanged: Boolean)
+    var
+        Mapping: Record "Copy Table Mapping ori";
+        CopyRun: Record Origo.Bifrost.Orchestrator."Copy Table Run ori";
+        Engine: Codeunit "Internal Copy Table ori";
+        Deletes: Codeunit "Copy Delete Registry ori";
+        Caller: Codeunit "Data Copy Tests ori";
+        TimeBeforeCommit: DateTime;
+    begin
+        CopyLib.MsgSetup(Mapping, 2);
+        Mapping.Atomic := true;
+        Mapping.Modify(true);
+        Commit();
+        Deletes.BeginGroup();
+        Engine.ExecuteInGroup(Mapping.ID, CopyRun);
+        Mapping.Get(Mapping.ID);
+        TimeBeforeCommit := Mapping."Last Copy Time";
+        Commit();
+        if OwnerChanged then begin
+            Caller.NativeSetCaller(CreateGuid());
+            BindSubscription(Caller);
+        end;
+        Engine.WriteGroupCopyTimes();
+        if OwnerChanged then
+            UnbindSubscription(Caller);
+        Deletes.Reset();
+        Mapping.Get(Mapping.ID);
+        CopyLib.MsgCleanup();
+        Assert.AreEqual(0DT, TimeBeforeCommit, 'No mapping write before the commit');
+        if OwnerChanged then
+            Assert.AreEqual(0DT, Mapping."Last Copy Time", 'Not written when the owner differs')
+        else
+            Assert.AreEqual(CopyRun."Finished At", Mapping."Last Copy Time", 'The finish time of the run');
+    end;
+
     /// <summary>AC06: the job queue copies the mapping in Record ID to Process, or every non-manual mapping.</summary>
     [Test]
     procedure AC06_JobQueueCopiesOneOrAllNonManual()
