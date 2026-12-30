@@ -384,6 +384,31 @@ codeunit 96439 "Playbook Verify Template Tests"
     end;
 
     [Test]
+    procedure CurrentField_TwoSegments_NotJudged()
+    var
+        Findings: JsonArray;
+    begin
+        // [SCENARIO #575] @_current.name is not a fields reference, so no field is looked up
+        BuildForEachOverCustomers('{"tableView":"@_current.name"}');
+        GetFindings(Findings);
+        Assert.AreEqual(0, CountFindings(Findings, 'UnknownFieldReference', -1), 'Two segments are not judged');
+        Lib.Cleanup(PlaybookCodeTok);
+    end;
+
+    [Test]
+    procedure IterReference_AfterLeadingDigits_DoesNotFail()
+    var
+        Findings: JsonArray;
+    begin
+        // [SCENARIO #575] A text that starts with digits and a dot before @_iter is read without going past its first character
+        BuildForEachWithStoredField();
+        AddForEachStep(40, '{"v":"12.@_iter.x"}');
+        GetFindings(Findings);
+        Assert.AreEqual(0, CountFindings(Findings, 'UnknownFieldReference', -1), '12. names no step, so nothing is judged');
+        Lib.Cleanup(PlaybookCodeTok);
+    end;
+
+    [Test]
     procedure CurrentField_SourceTableUndeterminable_NoWarning()
     var
         Findings: JsonArray;
