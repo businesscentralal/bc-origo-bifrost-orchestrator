@@ -7,6 +7,7 @@ page 10035488 "Playbook Event Choices ori"
 {
     ApplicationArea = All;
     Caption = 'Events', Comment = 'is-IS=Atburðir';
+    ContextSensitiveHelpPage = 'playbooks';
     DeleteAllowed = false;
     Editable = false;
     InsertAllowed = false;
