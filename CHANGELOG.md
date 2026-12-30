@@ -1,5 +1,8 @@
 # Changelog
 
+## Unreleased — #604 (a paged step also accepts `total`)
+- A paged playbook step reads the row count from `noOfRecords` as before. When the answer has no `noOfRecords`, `total` is used if the same answer also has `skip` and `take` as whole numbers. An invalid `noOfRecords` still fails the step.
+- The error of a refused page names both fields. No new object, field, parameter or message type. Tests `PagedStep_Total*`, `PagedStep_InvalidNoOfRecordsBesideTotal_Refused` and `PagedStep_ZeroInTotal_Completes` in `Playbook Run Msg Tests`.
 ## Unreleased — #555 (Transform XML with an XSLT stylesheet)
 - New Transform operation **Transform XML** (is-IS: **Umbreyta XML**, enum value 33 of `Transform Operation ori`): converts XML with an XSLT 1.0 stylesheet into XML, text or HTML. The stylesheet comes from the row, from a staging id, or from a value of an earlier step (XML text or base64). The result is text.
 - New field 70 `Stylesheet` on `Playbook Transform ori`, with **Edit Stylesheet**, **Import Stylesheet** and **Export Stylesheet** on **Transform Fields**. It goes with the playbook in export and import. A changed stylesheet ends a run that waits, as other changes of the playbook do.
@@ -25,6 +28,10 @@
 
 ## Unreleased — #545 (Answered By on the run card)
 - Tests that **Answered By** on **Playbook Execution Detail** is empty while a run waits, shows the user name (never a security ID) after confirm or reject, and is empty for a deleted or unknown user, also for a user with only playbook view rights. The behaviour itself came with #511 and #535. No new objects. Tests `AC545_*` in 96407.
+## Unreleased — #519 (a copy run does not wait for a run of an unrelated mapping)
+- A run of one mapping no longer meets the locks of an uncommitted copy run of another mapping, standalone or in a Commit After Step group. Execution takes an update lock on its own mapping row and reads other mappings at ReadCommitted; opening a run locks only its own run rows, not the run table. Saving a mapping keeps the locked duplicate-code check.
+- In a Commit After Step group, `Last Copy Time` is written right after the group has committed, not inside its transaction. It holds the finish time of the run, is written only while the caller still owns the mapping, and is not written when the group rolls back.
+- No retry, no queue, no new objects, fields, message contracts or user-facing texts. Tests `AC519_*` in codeunit 96408 with the holder in 96410.
 
 ## Unreleased — #566 (complete the permission-set reference)
 - Both README permission-set tables now list every assignable set with its existing object ID and purpose. The Permissions table describes copy authoring and execution, event setup and optional background queueing rights, rejection and confirmation of others' runs, and read-only Table Data access.
