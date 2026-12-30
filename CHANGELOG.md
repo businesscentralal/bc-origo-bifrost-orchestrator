@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased — #580 (a sending profile with no channel is refused)
+- `Sales.Quote.Send`, `Sales.OrderConfirmation.Send` and `Purchase.Order.Send` answered "Document sent successfully." for a document sending profile with Printer, E-Mail, Disk and Electronic Document all set to No. They now refuse it with `PreconditionFailed` and parameter `documentSendingProfile`, in English and Icelandic, before anything is sent or written. A quote keeps its **Quote Sent to Customer** value.
+- **After the update:** a caller or playbook step that uses such a profile now gets an error and follows its failure setting. An extension that sends on its own from the send events of such a profile is refused too. A profile whose only channel is Bifröst Playbook still works.
+- Quotes that got a time in **Quote Sent to Customer** from such a call keep it.
+- The help lists the refusal; the help of `Sales.Quote.Send` says that a successful call fills in Quote Sent to Customer. No new objects. Tests in 96472 and 96414.
+
 ## Unreleased — #579 (coded refusals for ReportLayout, Report.Run and Report.SaveAs)
 - `Orchestrator.ReportLayout.Set`, `Get` and `List` answer a wrong request with `MissingParameter`, `InvalidParameter`, `InvalidParameterFormat`, `RecordNotFound` or `PreconditionFailed` instead of `BusinessCentralError`, with `parameter`, `expected` and `nextStep`.
 - The request page `parameters` refusals of `Orchestrator.Report.Run` and `SaveAs` do the same, with `parameter` `parameters`, `parameters.<name>` or `requestPageXml`.
