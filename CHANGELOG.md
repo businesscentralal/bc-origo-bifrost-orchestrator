@@ -1,5 +1,7 @@
 # Changelog
 
+## Unreleased — #545 (Answered By on the run card)
+- Tests that **Answered By** on **Playbook Execution Detail** is empty while a run waits, shows the user name (never a security ID) after confirm or reject, and is empty for a deleted or unknown user, also for a user with only playbook view rights. The behaviour itself came with #511 and #535. No new objects. Tests `AC545_*` in 96407.
 ## Unreleased — #519 (a copy run does not wait for a run of an unrelated mapping)
 - A run of one mapping no longer meets the locks of an uncommitted copy run of another mapping, standalone or in a Commit After Step group. Execution takes an update lock on its own mapping row and reads other mappings at ReadCommitted; opening a run locks only its own run rows, not the run table. Saving a mapping keeps the locked duplicate-code check.
 - In a Commit After Step group, `Last Copy Time` is written right after the group has committed, not inside its transaction. It holds the finish time of the run, is written only while the caller still owns the mapping, and is not written when the group rolls back.
