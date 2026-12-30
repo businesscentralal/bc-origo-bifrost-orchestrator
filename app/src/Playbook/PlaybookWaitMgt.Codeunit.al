@@ -569,6 +569,10 @@ codeunit 10035510 "Playbook Wait Mgt ori"
             repeat
                 RecRef.GetTable(Transform);
                 AppendRecord(RecRef, Content);
+                // Left out when empty, so runs that wait while the app is updated are not ended.
+                Transform.CalcFields(Stylesheet);
+                if Transform.Stylesheet.HasValue() then
+                    Content.AppendLine(Transform.GetStylesheet());
             until Transform.Next() = 0;
         exit(CopyStr(Cryptography.GenerateHash(Content.ToText(), HashAlgorithm::SHA256), 1, 128));
     end;
