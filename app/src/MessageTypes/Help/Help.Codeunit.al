@@ -594,6 +594,24 @@ codeunit 10035576 "Help ori"
         O.AppendLine('**Use fixed checks where a rule can answer**, as here. Use a language model only for judgement, for example whether a description makes sense, because the user waits for the answer.');
     end;
 
+    local procedure BuildExtractAllGuide(var O: TextBuilder)
+    begin
+        O.AppendLine('**Regex Extract All** gives every match, in the order of the text, as a list of objects such as `[{"value":"AB123"},{"value":"ABC12"}]`. Use Regex Extract when only the first match is wanted.');
+        O.AppendLine('');
+        O.AppendLine('- **Argument 2:** empty gives the whole match. Or one or more groups of the pattern, by number or name, separated by commas; spaces around each group are ignored, and group 0 is the whole match. The texts of the groups are joined without a separator, in the order written, so `1,2,3` turns `AB-123` into `AB123`. A group may be repeated. A group that took no part in the match counts as empty text. An empty group (`1,,2`), an unknown group, a value that starts with @ and, for names, a difference in upper and lower case are refused.');
+        O.AppendLine('- **Argument 3:** empty gives each value only once, where it came first. Exactly `KeepDuplicates` gives every match. Anything else is refused. Values are compared as exact text: upper and lower case, spaces and accents count, and nothing is trimmed.');
+        O.AppendLine('- **Empty matches and empty values** are left out, also an empty match whose group holds text, as with a lookahead. A text without a match, or an empty text, gives an empty list and the step goes on.');
+        O.AppendLine('- **At most 10,000 values**, the limit of a repeating step, counted after the empty values and, unless KeepDuplicates is set, the duplicates are left out. More stops the row. The same time limit applies as for the other Regex operations; after a stop the row has no partial list.');
+        O.AppendLine('- **Use the list** directly: a repeating step over it, Lookup with the property value, Filter Text with the property value, Count, or `@_row.<target>[0].value`. An empty list behaves as any other empty list: a repeating step runs no iteration and does not fail; Count gives 0; Lookup finds nothing, so the row fails unless a later Default reads its target; Filter Text is refused, because an empty filter would select all records. Put a condition on Count before a Filter Text.');
+        O.AppendLine('');
+        O.AppendLine('**Example, the licence plates in a text:** `Viðgerð á "AB123" og VW 201. Dekk undir ABC-12` gives `AB123`, `VW201` and `ABC12`.');
+        O.AppendLine('');
+        O.AppendLine('| Target Path | Source Path | Operation | Argument 1 | Argument 2 |');
+        O.AppendLine('|---|---|---|---|---|');
+        O.AppendLine('| plates | text | Regex Extract All | `\b([A-Z]{2})[ -]?([A-Z0-9])[ -]?([0-9]{2})\b` | 1,2,3 |');
+        O.AppendLine('');
+    end;
+
     local procedure BuildTextGuide(var O: TextBuilder)
     begin
         O.AppendLine('### Trim, cut and match text');
@@ -607,8 +625,9 @@ codeunit 10035576 "Help ori"
         O.AppendLine('| Regex Replace | pattern | replacement; empty removes the match | the text with every match replaced; unchanged without a match |');
         O.AppendLine('| Regex Extract | pattern | optional group, number or name; empty = the whole match | the first match, or that group of it |');
         O.AppendLine('| Regex Is Match | pattern | | true or false (a JSON Boolean) |');
+        O.AppendLine('| Regex Extract All | pattern | optional groups, numbers or names separated by commas; empty = the whole match | a list of objects with the property value, see below |');
         O.AppendLine('');
-        O.AppendLine('Source Path is text. A number or true/false is read as its invariant text (10.0 as 10). A missing or null value, an object, a list and a number with more than 15 significant digits fail the row. All arguments are constants, and only Source Path may be a reference. An error names the step, target path, row and source path, never the text that was searched. Every result is text, also when it looks like a number, except that of Regex Is Match.');
+        O.AppendLine('Source Path is text. A number or true/false is read as its invariant text (10.0 as 10). A missing or null value, an object, a list and a number with more than 15 significant digits fail the row. All arguments are constants, and only Source Path may be a reference. Argument 3 is used only by Regex Extract All. An error names the step, target path, row and source path, never the text that was searched. Every result is text, also when it looks like a number, except that of Regex Is Match and the list of Regex Extract All, whose values are text.');
         O.AppendLine('');
         O.AppendLine('**Trim** also removes tabs, line breaks and non-breaking spaces, which are common in text read from PDF files. Invisible characters that are not white space, such as the zero-width space, stay. **Upper Case and Lower Case** follow no language or region: `þæö` becomes `ÞÆÖ`, `i` and `I` always belong together, and `ß` stays.');
         O.AppendLine('');
@@ -616,10 +635,11 @@ codeunit 10035576 "Help ori"
         O.AppendLine('');
         O.AppendLine('**Patterns** are .NET regular expressions and case sensitive. Write options in the pattern: `(?i)` ignores case, `(?m)` lets ^ and $ match at each line, and `(?s)` lets a dot match a line break. The replacement can use `$1`, `${name}` and `$$` (a dollar sign). A pattern has at most 250 characters. It must come from the playbook: a pattern or a group that starts with @ is refused, so that outside text never decides what is matched. Write `[@]` for a pattern that starts with the character @. In any other place, and in the replacement, @ is an ordinary character. Regex Replace works as RegexReplace in a Copy Table mapping, with two differences: `(?i)` never depends on the language of the user, and an error names the step and target.');
         O.AppendLine('');
-        O.AppendLine('**Time limit:** one matching operation is stopped after 1,000 milliseconds, and the row fails with its own text. The limit is not a promise about the total time of a step. After the first stop, the later rows of the same step fail at once for that mapping. Avoid repeats inside repeats, such as `(a+)+$`.');
+        O.AppendLine('**Time limit:** one matching operation is stopped after 1,000 milliseconds, and the row fails with its own text. In Regex Extract All each search for the next match is one matching operation. The limit is not a promise about the total time of a step. After the first stop, the later rows of the same step fail at once for that mapping. Avoid repeats inside repeats, such as `(a+)+$`.');
         O.AppendLine('');
-        O.AppendLine('**No match:** Regex Is Match gives false and Regex Replace gives the text unchanged. Regex Extract fails the row, also when the group took no part in the match. To allow this, add a later Default mapping in the same step that reads exactly `@_row.<target of the Extract>` and writes another target; Regex Extract then gives null. For a source that may be missing, put a Default before the Regex Extract.');
+        O.AppendLine('**No match:** Regex Is Match gives false, Regex Replace gives the text unchanged and Regex Extract All gives an empty list. Regex Extract fails the row, also when the group took no part in the match. To allow this, add a later Default mapping in the same step that reads exactly `@_row.<target of the Extract>` and writes another target; Regex Extract then gives null. For a source that may be missing, put a Default before the Regex Extract.');
         O.AppendLine('');
+        BuildExtractAllGuide(O);
         O.AppendLine('**Example, a date inside a text:** `05/20/26` becomes `20.05.26`, also when the text has two dates. This only moves text; it does not check that the date exists.');
         O.AppendLine('');
         O.AppendLine('| Target Path | Source Path | Operation | Argument 1 | Argument 2 |');
@@ -786,7 +806,7 @@ codeunit 10035576 "Help ori"
         O.AppendLine('');
         O.AppendLine('### What a Transform cannot do with the current operations');
         O.AppendLine('');
-        O.AppendLine('The operations are Copy, Constant, Negate, Replace Text, Parse JSON, Add, Subtract, Multiply, Divide, Round, Min, Max, Absolute, Sum, Count, Default, Join Lists, Calculate Date, Days Between, Trim, Upper Case, Lower Case, Substring, Regex Replace, Regex Extract, Regex Is Match, Format Number, Format Date, Lookup, Filter Text, Parse XML and Write XML. They map values already in the input or workspace; they cannot read a record themselves, and they have no power, root, logarithm, trigonometry or formula in text. Use the operations as follows:');
+        O.AppendLine('The operations are Copy, Constant, Negate, Replace Text, Parse JSON, Add, Subtract, Multiply, Divide, Round, Min, Max, Absolute, Sum, Count, Default, Join Lists, Calculate Date, Days Between, Trim, Upper Case, Lower Case, Substring, Regex Replace, Regex Extract, Regex Is Match, Regex Extract All, Format Number, Format Date, Lookup, Filter Text, Parse XML and Write XML. They map values already in the input or workspace; they cannot read a record themselves, and they have no power, root, logarithm, trigonometry or formula in text. Use the operations as follows:');
         O.AppendLine('');
         O.AppendLine('- **Calculate**: use Add, Subtract, Multiply, Divide, Round, Min, Max or Absolute for a value, Sum for a property of a list, and Count for its length. Use one operation per mapping and `@_row.<path>` for an earlier result. Copy a value Business Central has already calculated (for example Line Amount), or use `Data.Totals.Get` for record aggregates.');
         O.AppendLine('- **Calculate with dates**: use Calculate Date to move a date and Days Between to count calendar days; see "Percentages and dates" above.');

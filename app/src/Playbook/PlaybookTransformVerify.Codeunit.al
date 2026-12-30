@@ -192,7 +192,7 @@ codeunit 10035628 "Playbook Transform Verify ori"
                     CheckPath(Step, Mapping."Source Path", Targets, Producers, Findings);
                     CheckSecondDate(Step, Mapping, Targets, Producers, Findings);
                 end;
-            Mapping.Operation::Substring, Mapping.Operation::"Regex Replace", Mapping.Operation::"Regex Extract", Mapping.Operation::"Regex Is Match":
+            Mapping.Operation::Substring, Mapping.Operation::"Regex Replace", Mapping.Operation::"Regex Extract", Mapping.Operation::"Regex Is Match", Mapping.Operation::"Regex Extract All":
                 begin
                     CheckPath(Step, Mapping."Source Path", Targets, Producers, Findings);
                     CheckTextArguments(Step, Mapping, Findings);
@@ -303,6 +303,8 @@ codeunit 10035628 "Playbook Transform Verify ori"
         if Mapping."Argument 2" <> '' then
             if not TransformText.IsSecondArgumentValid(Mapping.Operation, Mapping."Argument 1", Mapping."Argument 2", Reason) then
                 AddError(Step, Findings, 'TransformArgumentInvalid', StrSubstNo(FormatLineErr, Mapping."Target Path", Reason));
+        if not TransformText.IsThirdArgumentValid(Mapping.Operation, Mapping."Argument 3", Reason) then
+            AddError(Step, Findings, 'TransformArgumentInvalid', StrSubstNo(FormatLineErr, Mapping."Target Path", Reason));
     end;
 
     // A formula behind a reference is known only in the run; Verify checks the reference itself.
@@ -428,7 +430,7 @@ codeunit 10035628 "Playbook Transform Verify ori"
 
     local procedure MayHoldChildren(Operation: Enum "Transform Operation ori"): Boolean
     begin
-        exit(Operation in [Operation::Copy, Operation::"Parse JSON", Operation::Default, Operation::"Join Lists", Operation::"Parse XML", Operation::Lookup]);
+        exit(Operation in [Operation::Copy, Operation::"Parse JSON", Operation::Default, Operation::"Join Lists", Operation::"Parse XML", Operation::Lookup, Operation::"Regex Extract All"]);
     end;
 
     local procedure CheckList(Step: Record "Playbook Step ori"; Path: Text; Targets: List of [Text]; Producers: List of [Enum "Transform Operation ori"]; var Findings: JsonArray)
