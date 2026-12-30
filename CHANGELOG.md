@@ -6,6 +6,13 @@
 - A stylesheet that could stop the service is refused before it runs: templates that can start themselves without going down in the XML, and stylesheets over the limits listed in the help. `Orchestrator.Playbook.Verify` makes the same checks for a stylesheet on the row, with the new findings `TransformStylesheetMissing` and `TransformStylesheetInvalid`. For a stylesheet from an earlier step it can only check the path, and says so with `TransformStylesheetNotChecked`, a finding with the new severity `info` that never stops a run or a schedule.
 - New objects: codeunits 10035128 `Playbook XSLT ori` and 10035129 `XSLT Check ori`, page 10035110 `Playbook Stylesheet ori`. Tests `Scenario_555_*` in 96468, 96469 and 96498.
 
+## Unreleased — #590 (the management job runs around the clock)
+- A new management job has no starting time and no ending time. It was created with a starting time of 08:00, so the first run of a playbook scheduled for 07:30, and a restart after an error at night, could wait until 08:00.
+- **Restart Job Queue**, the setup wizard, `Orchestrator.Status.Restart`, `Orchestrator.Status.RestartIfNeeded` and the upgrade of a job in Error keep the starting and ending time that are on the job.
+- **After the update:** existing installations keep 08:00 until someone clears it. Open **Job Queue Orchestrator Status** on **Bifrost Orchestrator Setup** and clear **Starting Time** on the job.
+- `Orchestrator.Playbook.Schedule` answers with `warnings` (`OutsideManagementJobHours`), and the **Schedule Playbook** dialog shows a message, when the schedule starts outside the hours of the management job. The schedule is saved. English and Icelandic.
+- No new objects. Tests `AC590_*` in 96415, 96419, 96443 and 96451.
+
 ## Unreleased — #580 (a sending profile with no channel is refused)
 - `Sales.Quote.Send`, `Sales.OrderConfirmation.Send` and `Purchase.Order.Send` answered "Document sent successfully." for a document sending profile with Printer, E-Mail, Disk and Electronic Document all set to No. They now refuse it with `PreconditionFailed` and parameter `documentSendingProfile`, in English and Icelandic, before anything is sent or written. A quote keeps its **Quote Sent to Customer** value.
 - **After the update:** a caller or playbook step that uses such a profile now gets an error and follows its failure setting. An extension that sends on its own from the send events of such a profile is refused too. A profile whose only channel is Bifröst Playbook still works.
