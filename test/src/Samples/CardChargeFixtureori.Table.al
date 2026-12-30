@@ -362,6 +362,8 @@ table 96407 "Card Charge Fixture ori"
             until Line.Next() = 0;
         Response.Add('status', 'Success');
         Response.Add('total', Total);
+        Response.Add('skip', SkipOf(Request));
+        Response.Add('take', Take);
         Response.Add('lines', Lines);
         Response.Add('asOf', TimeText(CurrentDateTime()));
         Argument.SetResponseJson(Response);
@@ -392,15 +394,20 @@ table 96407 "Card Charge Fixture ori"
             until Line.Next() = 0;
         Response.Add('status', 'Success');
         Response.Add('total', Seen.Count());
+        Response.Add('skip', SkipOf(Request));
+        Response.Add('take', TakeOf(Request));
         Response.Add('batches', Batches);
         Argument.SetResponseJson(Response);
     end;
 
     local procedure ListCards(var Argument: Record "Message Argument ori"; Request: JsonObject)
     var
+        Line: Record "Card Charge Fixture ori";
+        Card: JsonObject;
         Cards: JsonArray;
         Response: JsonObject;
         Name: Text;
+        Total: Integer;
     begin
         foreach Name in 'expiringFrom,expiringTo'.Split(',') do
             if Request.Contains(Name) then
@@ -408,8 +415,21 @@ table 96407 "Card Charge Fixture ori"
                     Argument.RespondWithError(StrSubstNo(InputErr, Name));
                     exit;
                 end;
+        // A fixture row with the line status Card stands for one card in the list.
+        Line.SetRange("Line Status", 'Card');
+        if Line.FindSet() then
+            repeat
+                Total += 1;
+                if (Total > SkipOf(Request)) and (Total <= SkipOf(Request) + TakeOf(Request)) then begin
+                    Clear(Card);
+                    Card.Add('tokenReference', IdText(Line."Token Reference"));
+                    Cards.Add(Card);
+                end;
+            until Line.Next() = 0;
         Response.Add('status', 'Success');
-        Response.Add('total', 0);
+        Response.Add('total', Total);
+        Response.Add('skip', SkipOf(Request));
+        Response.Add('take', TakeOf(Request));
         Response.Add('cards', Cards);
         Argument.SetResponseJson(Response);
     end;

@@ -18,9 +18,10 @@ This playbook carries on with card batches that have been started. It charges th
 
 ## Steps
 
-1. Create a playbook with the steps below. Paste each JSON file into that step's Request Template, **on one line**.
-2. Set the Initial Request Template to [parameters.json](parameters.json) with your own values.
-3. Every message step has the Success condition `status` **Equals** `Success`.
+1. Create [CARD-CHARGE-RELEASE](../CARD-CHARGE-RELEASE/README.md) first; steps 80 and 120 call it.
+2. Create a playbook with the steps below. Paste each JSON file into that step's Request Template, **on one line**.
+3. Set the Initial Request Template to [parameters.json](parameters.json) with your own values.
+4. Every message step has the Success condition `status` **Equals** `Success`.
 
 | Step | Description (en-US / is-IS) | Message type / kind | Template | Iterate source / array | Next success / failure |
 |---|---|---|---|---|---|
@@ -31,12 +32,10 @@ This playbook carries on with card batches that have been started. It charges th
 | 50 | Started batches / Ræstir bunkar | `IcelandTreasury.CardCharge.List` | [step50.json](step50.json) | 0 / blank | 60 / 0 |
 | 60 | Continue the batch / Halda áfram með bunka | `IcelandTreasury.CardCharge.Run` | [step60.json](step60.json) | 50 / `batches` | 70 / 0 |
 | 70 | Failed lines / Línur sem mistókust | `IcelandTreasury.CardCharge.List` | [step70.json](step70.json) | 0 / blank | 80 / 0 |
-| 80 | Read the line again / Lesa línuna aftur | `IcelandTreasury.CardCharge.List` | [step80.json](step80.json) | 70 / `lines` | 0 / 0 |
-| 90 | Release the invoice / Losa reikninginn | `IcelandTreasury.CardCharge.Cancel` | [step90.json](step90.json) | 70 / `lines` | 100 / 0 |
+| 80 | Release the invoice / Losa reikninginn | `Orchestrator.Playbook.Run` (CARD-CHARGE-RELEASE) | [step80.json](step80.json) | 70 / `lines` | 100 / 100 |
 | 100 | Lines waiting for a new try / Línur sem bíða nýrrar tilraunar | `IcelandTreasury.CardCharge.List` | [step100.json](step100.json) | 0 / blank | 110 / 0 |
 | 110 | Lines with no tries left / Línur án fleiri tilrauna | Transform, Step Type **Check** | – | 100 / `lines` | 120 / 0 |
-| 120 | Read the line again / Lesa línuna aftur | `IcelandTreasury.CardCharge.List` | [step120.json](step120.json) | 110 / `result` | 0 / 0 |
-| 130 | Release the invoice / Losa reikninginn | `IcelandTreasury.CardCharge.Cancel` | [step130.json](step130.json) | 110 / `result` | 140 / 0 |
+| 120 | Release the invoice / Losa reikninginn | `Orchestrator.Playbook.Run` (CARD-CHARGE-RELEASE) | [step120.json](step120.json) | 110 / `result` | 140 / 140 |
 | 140 | Unknown outcome / Óþekkt niðurstaða | `IcelandTreasury.CardCharge.List` | [step140.json](step140.json) | 0 / blank | 150 / 0 |
 | 150 | Batches nobody has started / Bunkar sem enginn hefur ræst | `IcelandTreasury.CardCharge.List` | [step150.json](step150.json) | 0 / blank | 160 / 0 |
 | 160 | Lines still open / Línur sem eru enn opnar | `IcelandTreasury.CardCharge.List` | [step160.json](step160.json) | 0 / blank | 0 / 0 |
@@ -50,10 +49,12 @@ Other settings:
 | 30, 60 | Start condition `10.paymentMethodCode` **NotEquals** `(none)`. Keep it: a user without the permission set of the step then gets a Failed run with the reason in the log. Without it the run is refused before it starts, and there is no log to read |
 | 40 | Start condition `10.expiringTo` **NotEquals** `(none)` |
 | 60 | **Stop On Item Error** on |
-| 80, 120 | **Commit After Step** off, **Exclude From Run Status** on, Success condition `total` **Equals** `1` |
+| 80, 120 | Success condition `playbookStatus` **Equals** `Completed` beside `status`. Leave **Exclude From Run Status** off, so a refused release makes the run Failed |
+| 40, 50, 70, 100, 140, 150, 160 | **Paged** on, **Page Size** `100` (Iceland Treasury refuses more; do not keep the default 500) |
+| 40, 140, 150, 160 | **Page Through Step No.** is the step itself |
+| 50 / 70 / 100 | **Page Through Step No.** `60` / `80` / `120` |
 | 100 | Result Log Paths `asOf` |
 | 110 | Success conditions `statusReason` **Equals** `CARD_RETRY_DENIED`; `countedCode` **Equals** `true`; `attemptCount` **GreaterOrEqual** `4`; `pastDue` **GreaterThan** `0` |
-| 120 | Success conditions `lines[0].statusReason` **Equals** `CARD_RETRY_DENIED`; `lines[0].attemptCount` **GreaterOrEqual** `4` |
 
 All Success conditions of a step are in the same condition group, so all of them must hold.
 
@@ -68,7 +69,7 @@ Transform lines, in this order:
 | 10 | `newDueDate` | `@_row.dueDate` | Regex Replace | `^keep$` | blank |
 | 110 | `batchId`, `lineNo`, `customerLedgerEntryNo`, `statusReason`, `attemptCount` (one line each) | the same name | Copy | | |
 | 110 | `countedCode` | `refusalCode` | Regex Is Match | `^(05\|51)` (type a plain vertical bar, without the backslash) | |
-| 110 | `now` | `@100.asOf` | Regex Replace | `^(\d{4})-(\d\d)-(\d\d)T(\d\d):(\d\d):(\d\d).*$` | `$1$2$3$4$5$6` |
+| 110 | `now` | `@100.0.asOf` | Regex Replace | `^(\d{4})-(\d\d)-(\d\d)T(\d\d):(\d\d):(\d\d).*$` | `$1$2$3$4$5$6` |
 | 110 | `retryDigits` | `retryAfter` | Regex Replace | the same as `now` | `$1$2$3$4$5$6` |
 | 110 | `retryAt` | `@_row.retryDigits` | Default | `99999999999999` | |
 | 110 | `pastDue` | `@_row.now` | Subtract | `@_row.retryAt` | |
@@ -88,15 +89,15 @@ Conditions compare numbers and text, not dates. That is why step 110 turns the t
 | **Unknown** outcome | **Never charged again** and never released. Reported in step 140. Find out from the card provider whether the money was taken |
 | Batch nobody has started | Reported in step 150, never started |
 
-A release does not collect any money. The invoice stays open with the new payment method, and it leaves the batch. Release is done line by line: the playbook reads the line again right before, and one failed release does not undo the others.
+A release does not collect any money. The invoice stays open with the new payment method, and it leaves the batch. Release is done line by line: CARD-CHARGE-RELEASE reads the line again right before, and one failed release does not undo the others.
 
-**A customer with several invoices in a batch** is charged once for all of them, and releasing one line releases all of them. The next line of that customer then finds nothing to release: step 80 or 120 shows that item as failed and step 90 or 130 is not run for it. This is expected and does not make the run Failed.
+**A customer with several invoices in a batch** is charged once for all of them, and releasing one line releases all of them. The next line of that customer then finds nothing to release: CARD-CHARGE-RELEASE skips its release step and ends Completed.
 
 ## When something is wrong
 
 - **The user may not read cards or may not charge:** the run ends at once as **Failed**, with the reason in the step log. There is no new try in the same run. The next scheduled run starts as usual. The card list is read first, so a missing `BIFROST TToken ori` stops the run before anything is charged.
 - **A release is refused:** the line stays as it was, the other lines are still released, and the run ends Failed.
-- **More than 100 rows:** each list reads at most 100 batches or lines in a run, and Run charges at most 100 customers for each batch. `total` in the log shows the full number. The next run continues.
+- **More than 100 rows:** the lists are read page by page to the end. Run still charges at most 100 customers for each batch in one run. A release shortens the list it came from, so a run can pass over as many rows as it released; the next run takes them.
 
 ## Schedule
 
@@ -109,7 +110,7 @@ Schedule it once a day with `Orchestrator.Playbook.Schedule` and `retryPolicy` *
 | Step | Question |
 |---|---|
 | 40 | Which cards expire soon? |
-| 90, 130 | Which invoices were moved to the other payment method? |
+| 80, 120 | Which invoices were moved to the other payment method? Open the CARD-CHARGE-RELEASE runs |
 | 140 | Which charges have an unknown outcome? |
 | 150 | Which batches has nobody started? |
 | 160 | Which lines are still waiting, and why? |
@@ -134,7 +135,7 @@ Keðjan heldur áfram með kortabunka sem hafa verið ræstir. Hún skuldfærir 
 - `dueDate`: nýr gjalddagi (`YYYY-MM-DD`) losaðra reikninga. Autt gildi heldur gjalddaga reikningsins.
 - `expiringFrom` og `expiringTo`: mánuðir á sniðinu `YYYY-MM`, báðir meðtaldir, fyrir lista yfir kort sem renna út. **Þú þarft að breyta þeim**, til dæmis mánaðarlega; keðjan reiknar þá ekki. Án `expiringTo` er listanum sleppt og það sést í annál skrefs 40. Án `expiringFrom` byrjar listinn á elsta mánuði. Iceland Treasury hafnar röngu gildi; höfnunin er í annál skrefs 40, skuldfærslur halda áfram og keyrslan endar sem Failed.
 
-**Uppsetning.** Búðu til skrefin í töflunum að ofan, límdu JSON-skrárnar í sniðmátin **í einni línu** og settu parameters.json í upphafsbeiðnina. Skilyrði, umbreytingarlínur og aðrar stillingar eru í töflunum. Öll árangursskilyrði skrefs eru í sama skilyrðahópi. Skref 80–90 og 120–130 mynda eina færslu fyrir hverja línu.
+**Uppsetning.** Búðu fyrst til [CARD-CHARGE-RELEASE](../CARD-CHARGE-RELEASE/README.md); skref 80 og 120 kalla á hana. Búðu til skrefin í töflunum að ofan, límdu JSON-skrárnar í sniðmátin **í einni línu** og settu parameters.json í upphafsbeiðnina. Skilyrði, umbreytingarlínur, síðuskipting og aðrar stillingar eru í töflunum. Öll árangursskilyrði skrefs eru í sama skilyrðahópi.
 
 **Hvað er skuldfært, losað eða aðeins tilkynnt**
 
@@ -143,16 +144,16 @@ Keðjan heldur áfram með kortabunka sem hafa verið ræstir. Hún skuldfærir 
 - **Óþekkt niðurstaða (Unknown):** **aldrei skuldfært aftur** og aldrei losað. Tilkynnt í skrefi 140. Fáðu staðfest hjá kortaþjónustunni hvort greiðslan var tekin.
 - **Bunki sem enginn hefur ræst:** tilkynntur í skrefi 150, aldrei ræstur.
 
-Losun innheimtir ekkert. Reikningurinn er áfram opinn með nýja greiðsluhættinum og fer úr bunkanum. Viðskiptamaður með nokkra reikninga í bunka er skuldfærður einu sinni fyrir þá alla og losun einnar línu losar þá alla. Næsta lína hans sýnir þá mistök í skrefi 80 eða 120 og er sleppt í skrefi 90 eða 130. Þetta er eðlilegt og gerir keyrsluna ekki að Failed.
+Losun innheimtir ekkert. Reikningurinn er áfram opinn með nýja greiðsluhættinum og fer úr bunkanum. Viðskiptamaður með nokkra reikninga í bunka er skuldfærður einu sinni fyrir þá alla og losun einnar línu losar þá alla. Næsta lína hans finnur þá ekkert til að losa: CARD-CHARGE-RELEASE sleppir losunarskrefinu og endar sem Completed.
 
 **Þegar eitthvað er að**
 
 - **Notandinn má ekki lesa kort eða skuldfæra:** keyrslan endar strax sem **Failed** og ástæðan er í skrefaannálnum. Ekki er reynt aftur í sömu keyrslu. Næsta tímasetta keyrsla fer af stað eins og venjulega. Kortalistinn er lesinn fyrst, svo vanti `BIFROST TToken ori` stöðvast keyrslan áður en nokkuð er skuldfært.
 - **Losun er hafnað:** línan helst óbreytt, aðrar línur eru samt losaðar og keyrslan endar sem Failed.
-- **Fleiri en 100 atriði:** hver listi les mest 100 bunka eða línur í keyrslu og Run skuldfærir mest 100 viðskiptamenn í hverjum bunka. `total` í annálnum sýnir heildarfjöldann. Næsta keyrsla heldur áfram.
+- **Fleiri en 100 atriði:** listarnir eru lesnir síðu fyrir síðu til enda. Run skuldfærir áfram mest 100 viðskiptamenn í hverjum bunka í einni keyrslu. Losun styttir listann sem línan kom úr, svo keyrsla getur hlaupið yfir jafnmargar línur og hún losaði; næsta keyrsla tekur þær.
 
 **Tímasetning.** Einu sinni á dag með `Orchestrator.Playbook.Schedule` og `retryPolicy` **Never**. Keyrsla næsta dags er endurtekningin. Láttu daglegri keyrslu ljúka áður en CARD-CHARGE-MONTH byrjar.
 
-**Hver les skýrsluna.** **Sá sem ber ábyrgð á viðskiptakröfum**, alla daga sem keðjan keyrir. Skýrslan er keyrslan sjálf: opnaðu hana í keyrsluannál keðja og farðu yfir skref 40 (kort sem renna út), 90 og 130 (losaðir reikningar), 140 (óþekkt niðurstaða), 150 (bunkar sem enginn hefur ræst) og 160 (línur sem bíða). Kort sjást aðeins sem `tokenReference`, auðkenni kortafærslunnar í Business Central. Í annálnum er hvorki kortanúmer né kortatóki. Keðjan sendir hvorki tölvupóst né skilaboð til viðskiptamanna.
+**Hver les skýrsluna.** **Sá sem ber ábyrgð á viðskiptakröfum**, alla daga sem keðjan keyrir. Skýrslan er keyrslan sjálf: opnaðu hana í keyrsluannál keðja og farðu yfir skref 40 (kort sem renna út), 80 og 120 (losaðir reikningar, sjá keyrslur CARD-CHARGE-RELEASE), 140 (óþekkt niðurstaða), 150 (bunkar sem enginn hefur ræst) og 160 (línur sem bíða). Kort sjást aðeins sem `tokenReference`, auðkenni kortafærslunnar í Business Central. Í annálnum er hvorki kortanúmer né kortatóki. Keðjan sendir hvorki tölvupóst né skilaboð til viðskiptamanna.
 
 Skuldfærsla er aðeins prófuð á móti hermi af kortaþjónustunni.

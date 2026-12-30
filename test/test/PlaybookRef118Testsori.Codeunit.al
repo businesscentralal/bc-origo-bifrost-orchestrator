@@ -405,6 +405,40 @@ codeunit 96444 "Playbook Ref 118 Tests ori"
         CleanupCards();
     end;
 
+    /// <summary>The 101st card that expires is on the second page of the report.</summary>
+    [Test]
+    procedure AC401_ExpiringCardsReachTheSecondPage()
+    var
+        Card: Record "Card Charge Fixture ori";
+        BatchId: Guid;
+        LineNo: Integer;
+    begin
+        BatchId := InitializeCards();
+        for LineNo := 1 to 101 do
+            Card.AddLine(BatchId, LineNo, 'Card', CopyStr('C' + Format(LineNo), 1, 20), 'Card', '');
+        RunCards(DailyTok, '{"paymentMethodCode":"FALLBACK","expiringTo":"2027-01"}', "Playbook Inst. Status ori"::Completed);
+        Assert.AreEqual(1, PageRows(40, 'cards'), 'The 101st card');
+        CleanupCards();
+    end;
+
+    /// <summary>The 101st started batch is read and continued in the same run.</summary>
+    [Test]
+    procedure AC401_StartedBatchesReachTheSecondPage()
+    var
+        Card: Record "Card Charge Fixture ori";
+        LineNo: Integer;
+    begin
+        InitializeCards();
+        // The waiting time is not over, so every batch stays Running and the list does not get shorter.
+        for LineNo := 1 to 101 do begin
+            Card.AddLine(CreateGuid(), LineNo, 'Running', CopyStr('C' + Format(LineNo), 1, 20), 'RetryAllowed', 'PAID');
+            Card.SetHistory(1, '51', '51', CurrentDateTime() + 86400000);
+        end;
+        RunCards(DailyTok, '', "Playbook Inst. Status ori"::Completed);
+        Assert.AreEqual(1, PageRows(50, 'batches'), 'The 101st batch');
+        CleanupCards();
+    end;
+
     /// <summary>A line with no tries left is released when 100 lines that may not be released are listed before it.</summary>
     [Test]
     procedure AC401_ReleaseReachesLinesAfterTheFirstPage()

@@ -301,7 +301,7 @@ codeunit 96438 "Playbook Example Library ori"
         Mapping(PlaybookCode, 110, 'statusReason', 'statusReason', "Transform Operation ori"::Copy, '', '');
         Mapping(PlaybookCode, 110, 'attemptCount', 'attemptCount', "Transform Operation ori"::Copy, '', '');
         Mapping(PlaybookCode, 110, 'countedCode', 'refusalCode', "Transform Operation ori"::"Regex Is Match", '^(05|51)', '');
-        Mapping(PlaybookCode, 110, 'now', '@100.asOf', "Transform Operation ori"::"Regex Replace", TimePatternTok, TimeDigitsTok);
+        Mapping(PlaybookCode, 110, 'now', '@100.0.asOf', "Transform Operation ori"::"Regex Replace", TimePatternTok, TimeDigitsTok);
         Mapping(PlaybookCode, 110, 'retryDigits', 'retryAfter', "Transform Operation ori"::"Regex Replace", TimePatternTok, TimeDigitsTok);
         Mapping(PlaybookCode, 110, 'retryAt', '@_row.retryDigits', "Transform Operation ori"::Default, '99999999999999', '');
         Mapping(PlaybookCode, 110, 'pastDue', '@_row.now', "Transform Operation ori"::Subtract, '@_row.retryAt', '');
