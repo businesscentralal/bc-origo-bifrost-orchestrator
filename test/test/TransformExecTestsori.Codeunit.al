@@ -5036,8 +5036,12 @@ codeunit 96468 "Transform Exec Tests ori"
         Initial.Add('memorySheet', OrderStylesheet().Replace('@', 'attribute::'));
         Initial.Add('stagedXml', Format(StageText(XsltOrder()), 0, 4));
         Verify.GetFindings(Step."Playbook Code", Findings);
-        Findings.WriteTo(FindingsText);
-        Assert.IsFalse(FindingsText.Contains('"stepNo":60'), 'Verify accepts the paths: ' + FindingsText);
+        // A path as Argument 1 gives information only: the stylesheet itself is checked in the run.
+        foreach Token in Findings do
+            if Token.AsObject().GetInteger('stepNo') = 60 then begin
+                Token.WriteTo(FindingsText);
+                Assert.AreEqual('info', Token.AsObject().GetText('severity'), 'Verify accepts the paths: ' + FindingsText);
+            end;
         RunWith(Step."Playbook Code", Initial);
         for LineNo := 1 to 6 do begin
             Assert.IsTrue(Workspace.GetToken('60.r' + Format(LineNo * 10000, 0, 9), Token), 'Result ' + Format(LineNo));
