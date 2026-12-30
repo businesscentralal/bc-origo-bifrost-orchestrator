@@ -29,6 +29,7 @@ codeunit 10035116 "Playbook Confirmation ori"
 
     var
         SaveStep: Record "Playbook Step ori";
+        Question: Codeunit "Playbook Question ori";
         SaveInstanceId: Guid;
         SaveState: JsonObject;
         ShownPreparedAt: DateTime;
@@ -78,6 +79,7 @@ codeunit 10035116 "Playbook Confirmation ori"
         Wait."Confirmation Title" := CopyStr(FillText(Step, Step."Confirmation Title"), 1, MaxStrLen(Wait."Confirmation Title"));
         Wait."Confirmation Text" := CopyStr(FillText(Step, Step."Confirmation Text"), 1, MaxStrLen(Wait."Confirmation Text"));
         Wait.Fingerprint := WaitMgt.GetFingerprint(Step."Playbook Code");
+        Question.AddQuestion(Step, CopyStr(FillText(Step, Step."Answer Label"), 1, 2048), State);
         Wait.SetState(State);
         Wait.Insert();
         WaitMgt.UpdateInstance(Wait, State, "Playbook Inst. Status ori"::"Waiting for Confirmation", 0DT);
@@ -145,6 +147,18 @@ codeunit 10035116 "Playbook Confirmation ori"
         exit('');
     end;
 
+    /// <summary>The answer to the question of the step, as sent; call before Answer.</summary>
+    internal procedure SetAnswer(NewAnswer: JsonToken)
+    begin
+        Question.SetAnswer(NewAnswer);
+    end;
+
+    /// <summary>True when the last refusal was about the answer to the question; then what was expected and what to do next.</summary>
+    internal procedure GetAnswerRefusal(var Expected: Text; var NextStep: Text): Boolean
+    begin
+        exit(Question.GetRefusalDetails(Expected, NextStep));
+    end;
+
     /// <summary>Locks the saved state and decides exactly once. Refusals do not alter the wait except expiry.</summary>
     internal procedure Answer(InstanceId: Guid; Decision: Text; Reason: Text; Background: Boolean; FromPage: Boolean; var Refusal: Text): Boolean
     var
@@ -209,6 +223,10 @@ codeunit 10035116 "Playbook Confirmation ori"
                 exit(false);
             end;
         end;
+        // #559: the last check before the first write, so a refused answer leaves the run as it was.
+        State := Wait.GetState();
+        if not Question.CheckAnswer(State, Decision = 'reject', Refusal) then
+            exit(false);
         Instance."Answered By" := UserSecurityId();
         Instance."Answered At" := CurrentDateTime();
         Instance."Answer Reason" := CopyStr(Reason, 1, MaxStrLen(Instance."Answer Reason"));
@@ -222,7 +240,7 @@ codeunit 10035116 "Playbook Confirmation ori"
             HeaderStamp.StampAndCommit(Wait."Playbook Code");
             exit(true);
         end;
-        State := Wait.GetState();
+        Question.StoreAnswer(Wait."Step No.", State);
         Files.ReturnFiles(InstanceId, State);
         Wait.SetState(State);
         // The rest of the run, in this session or in its job, belongs to the user who confirmed.
@@ -252,7 +270,7 @@ codeunit 10035116 "Playbook Confirmation ori"
         Note: Text;
     begin
         Note := StrSubstNo(ConfirmedNoteTxt, GetUserName(Instance."Answered By"), Instance."Answered At", GetUserName(Instance."Initiated By"));
-        LogMgt.LogStep(Instance.ID, StepNo, 0, Enum::"Message Type ori".FromInteger(0), '', '', 0, "Playbook Inst. Status ori"::Completed, '', '', '', Note);
+        LogMgt.LogStep(Instance.ID, StepNo, 0, Enum::"Message Type ori".FromInteger(0), '', Question.GetLogText(), 0, "Playbook Inst. Status ori"::Completed, '', '', '', Note);
     end;
 
     /// <summary>Closes an expired confirmation while holding the same row lock used for an answer.</summary>
@@ -296,12 +314,41 @@ codeunit 10035116 "Playbook Confirmation ori"
                     if not Confirm(OtherStarterQst, false, GetUserName(Instance."Initiated By")) then
                         exit;
         ShownPreparedAt := PreparedAt;
+        if Decision = 'confirm' then
+            if not AskQuestion(InstanceId) then
+                exit;
         Background := (Decision = 'confirm') and WaitMgt.CanBookJob();
         if (Decision = 'confirm') and not Background then
             Message(InlineTxt);
         if not Answer(InstanceId, Decision, '', Background, true, Refusal) then
             Error(Refusal);
     end;
+
+    /// <summary>
+    /// Shows the question of the step the page showed. False when the user cancels. A run that cannot be confirmed now is not
+    /// asked about: Answer then gives the reason.
+    /// </summary>
+    local procedure AskQuestion(InstanceId: Guid): Boolean
+    var
+        Wait: Record "Playbook Wait ori";
+        Instance: Record "Playbook Instance ori";
+        SavedQuestion: JsonObject;
+    begin
+        if not Wait.Get(InstanceId) or not Instance.Get(InstanceId) then
+            exit(true);
+        if (Wait.Phase <> Wait.Phase::Confirmation) or (CurrentDateTime() >= Wait."Confirmation Expires At") then
+            exit(true);
+        if (ShownPreparedAt <> 0DT) and (ShownPreparedAt <> Wait."First Attempt At") then
+            exit(true);
+        if not CanAnswer(Instance, 'confirm', true) then
+            exit(true);
+        if not Question.GetQuestion(Wait.GetState(), SavedQuestion) then
+            exit(true);
+        // The answer belongs to this question, also when the page did not say which step it showed.
+        ShownPreparedAt := Wait."First Attempt At";
+        exit(Question.Ask(SavedQuestion, Wait."Confirmation Title"));
+    end;
+
     local procedure IsWaiting(InstanceId: Guid): Boolean
     var
         Wait: Record "Playbook Wait ori";

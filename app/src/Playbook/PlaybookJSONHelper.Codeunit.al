@@ -71,8 +71,9 @@ codeunit 10035546 "Playbook JSON Helper ori"
     end;
 
     /// <summary>
-    /// Walks the serialized request JSON and replaces "@path" string values with
-    /// workspace data. "@collect:N" gathers forEach iteration objects into an array.
+    /// Fills in the "@path" references of a step template with workspace data. "@collect:N" gathers forEach iteration
+    /// objects into an array. The template is read once from start to end: an inserted value is data and is never
+    /// searched for references again (#559).
     /// </summary>
     procedure ResolveWorkspaceRefs(var RequestJson: JsonObject)
     var
@@ -83,13 +84,10 @@ codeunit 10035546 "Playbook JSON Helper ori"
         RequestJson.WriteTo(RequestText);
         if not RequestText.Contains('@') then
             exit;
-        // Pass 0: expand @_iter so paths like @30.@_iter.street become @30.0.street
+        // @_iter is part of the path in the template: @30.@_iter.street becomes @30.0.street
         if Workspace.GetValue('_iter', IterValue) then
             RequestText := RequestText.Replace('@_iter', IterValue);
-        // Pass 1: standalone "@path" → token replacement
-        RequestText := ResolveStandaloneRefs(RequestText, Workspace);
-        // Pass 2: embedded @path within strings → text interpolation
-        RequestText := ResolveEmbeddedRefs(RequestText, Workspace);
+        RequestText := FillReferences(RequestText, Workspace);
         Clear(RequestJson);
         RequestJson.ReadFrom(RequestText);
     end;
@@ -200,101 +198,101 @@ codeunit 10035546 "Playbook JSON Helper ori"
         exit(((Ch >= 'a') and (Ch <= 'z')) or ((Ch >= 'A') and (Ch <= 'Z')) or ((Ch >= '0') and (Ch <= '9')));
     end;
 
-    local procedure ResolveStandaloneRefs(JsonText: Text; var Workspace: Codeunit "Playbook Workspace ori"): Text
+    /// <summary>One pass over the serialized template: a string that is only a reference takes the JSON value, a reference inside a longer string takes its text.</summary>
+    local procedure FillReferences(TemplateText: Text; var Workspace: Codeunit "Playbook Workspace ori"): Text
+    var
+        Result: TextBuilder;
+        Inserted: Text;
+        Position: Integer;
+        AtPos: Integer;
+        NextPos: Integer;
+    begin
+        Position := 1;
+        AtPos := TemplateText.IndexOf('@');
+        while AtPos > 0 do begin
+            if ResolveStandaloneRef(TemplateText, AtPos, Workspace, Inserted, NextPos) then
+                // The quotes around the reference are replaced too.
+                Result.Append(CopyStr(TemplateText, Position, AtPos - Position - 1))
+            else begin
+                Result.Append(CopyStr(TemplateText, Position, AtPos - Position));
+                ResolveEmbeddedRef(TemplateText, AtPos, Workspace, Inserted, NextPos);
+            end;
+            Result.Append(Inserted);
+            Position := NextPos;
+            if Position > StrLen(TemplateText) then
+                exit(Result.ToText());
+            AtPos := TemplateText.IndexOf('@', Position);
+        end;
+        Result.Append(CopyStr(TemplateText, Position));
+        exit(Result.ToText());
+    end;
+
+    /// <summary>A whole string "@path", "@collect:N" or "@N,M". False when the string holds other text or nothing is found.</summary>
+    local procedure ResolveStandaloneRef(TemplateText: Text; AtPos: Integer; var Workspace: Codeunit "Playbook Workspace ori"; var Inserted: Text; var NextPos: Integer): Boolean
     var
         ResolvedToken: JsonToken;
         CollectedArray: JsonArray;
         EscapedValue: JsonValue;
-        SearchPos: Integer;
         QuoteEnd: Integer;
         RefText: Text;
-        WsPath: Text;
-        ResolvedText: Text;
     begin
-        SearchPos := JsonText.IndexOf('"@');
-        while SearchPos > 0 do begin
-            QuoteEnd := JsonText.IndexOf('"', SearchPos + 2);
-            if QuoteEnd = 0 then
-                exit(JsonText);
-
-            RefText := CopyStr(JsonText, SearchPos + 2, QuoteEnd - SearchPos - 2);
-            // Only standalone: no other text before/after the @ref
-            if RefText.Contains(' ') or RefText.Contains('(') then begin
-                SearchPos := QuoteEnd + 1;
-                SearchPos := JsonText.IndexOf('"@', SearchPos);
-            end else begin
-                Clear(ResolvedText);
-                if RefText.StartsWith('collect:') then begin
-                    WsPath := CopyStr(RefText, 9);
-                    if Workspace.Collect(WsPath, CollectedArray) then
-                        CollectedArray.WriteTo(ResolvedText);
-                end else
-                    if RefText.Contains(',') then begin
-                        EscapedValue.SetValue(Workspace.ToFilteredText(RefText));
-                        EscapedValue.WriteTo(ResolvedText);
-                    end else begin
-                        WsPath := RefText;
-                        if Workspace.GetToken(WsPath, ResolvedToken) then
-                            ResolvedText := TokenToJsonLiteral(ResolvedToken);
-                    end;
-
-                if ResolvedText <> '' then begin
-                    JsonText := CopyStr(JsonText, 1, SearchPos - 1) + ResolvedText + CopyStr(JsonText, QuoteEnd + 1);
-                    SearchPos := SearchPos + StrLen(ResolvedText);
-                end else
-                    SearchPos := QuoteEnd + 1;
-
-                SearchPos := JsonText.IndexOf('"@', SearchPos);
-            end;
+        Clear(Inserted);
+        // The template is a JSON object, so at least a brace and a quote come before the reference.
+        if AtPos < 3 then
+            exit(false);
+        // An escaped quote is text inside a longer string, not the start or the end of one.
+        if (TemplateText[AtPos - 1] <> '"') or (TemplateText[AtPos - 2] = '\') then
+            exit(false);
+        QuoteEnd := TemplateText.IndexOf('"', AtPos);
+        if QuoteEnd = 0 then
+            exit(false);
+        if TemplateText[QuoteEnd - 1] = '\' then
+            exit(false);
+        RefText := CopyStr(TemplateText, AtPos + 1, QuoteEnd - AtPos - 1);
+        if RefText.Contains(' ') or RefText.Contains('(') then
+            exit(false);
+        case true of
+            RefText.StartsWith('collect:'):
+                if Workspace.Collect(CopyStr(RefText, 9), CollectedArray) then
+                    CollectedArray.WriteTo(Inserted);
+            RefText.Contains(','):
+                begin
+                    EscapedValue.SetValue(Workspace.ToFilteredText(RefText));
+                    EscapedValue.WriteTo(Inserted);
+                end;
+            else
+                if Workspace.GetToken(RefText, ResolvedToken) then
+                    Inserted := TokenToJsonLiteral(ResolvedToken);
         end;
-        exit(JsonText);
+        NextPos := QuoteEnd + 1;
+        exit(Inserted <> '');
     end;
 
-    local procedure ResolveEmbeddedRefs(JsonText: Text; var Workspace: Codeunit "Playbook Workspace ori"): Text
+    /// <summary>A reference inside a longer string. A reference that is not found stays as written.</summary>
+    local procedure ResolveEmbeddedRef(TemplateText: Text; AtPos: Integer; var Workspace: Codeunit "Playbook Workspace ori"; var Inserted: Text; var NextPos: Integer)
     var
         ResolvedToken: JsonToken;
-        SearchPos: Integer;
-        RefEnd: Integer;
-        RefText: Text;
-        ResolvedValue: Text;
-        Ch: Char;
     begin
-        SearchPos := JsonText.IndexOf('@');
-        while SearchPos > 0 do begin
-            // Find end of path: valid chars are letters, digits, dot, underscore, brackets
-            RefEnd := SearchPos + 1;
-            while RefEnd <= StrLen(JsonText) do begin
-                Ch := JsonText[RefEnd];
-                if not (((Ch >= 'a') and (Ch <= 'z')) or ((Ch >= 'A') and (Ch <= 'Z')) or
-                        ((Ch >= '0') and (Ch <= '9')) or (Ch = '.') or (Ch = '_') or
-                        (Ch = '[') or (Ch = ']'))
-                then
-                    break;
-                RefEnd += 1;
-            end;
-            // A path never ends with a dot: trailing dots are sentence punctuation and stay in the text (#101)
-            while (RefEnd > SearchPos + 1) and (JsonText[RefEnd - 1] = '.') do
-                RefEnd -= 1;
-
-            if RefEnd > SearchPos + 1 then begin
-                RefText := CopyStr(JsonText, SearchPos + 1, RefEnd - SearchPos - 1);
-                if Workspace.GetToken(RefText, ResolvedToken) then begin
-                    if ResolvedToken.IsValue() then
-                        ResolvedValue := ResolvedToken.AsValue().AsText()
-                    else
-                        ResolvedToken.WriteTo(ResolvedValue);
-                    // An embedded reference sits inside a JSON string: escape quotes, backslashes and line breaks (#101)
-                    ResolvedValue := EscapeForJsonString(ResolvedValue);
-                    JsonText := CopyStr(JsonText, 1, SearchPos - 1) + ResolvedValue + CopyStr(JsonText, RefEnd);
-                    SearchPos := SearchPos + StrLen(ResolvedValue);
-                end else
-                    SearchPos := RefEnd;
-            end else
-                SearchPos += 1;
-
-            SearchPos := JsonText.IndexOf('@', SearchPos);
+        NextPos := AtPos + 1;
+        while NextPos <= StrLen(TemplateText) do begin
+            if not IsReferencePathChar(TemplateText[NextPos]) then
+                break;
+            NextPos += 1;
         end;
-        exit(JsonText);
+        // A path never ends with a dot: trailing dots are sentence punctuation and stay in the text (#101)
+        while (NextPos > AtPos + 1) and (TemplateText[NextPos - 1] = '.') do
+            NextPos -= 1;
+        Inserted := CopyStr(TemplateText, AtPos, NextPos - AtPos);
+        if NextPos = AtPos + 1 then
+            exit;
+        if not Workspace.GetToken(CopyStr(Inserted, 2), ResolvedToken) then
+            exit;
+        if ResolvedToken.IsValue() then
+            Inserted := ResolvedToken.AsValue().AsText()
+        else
+            ResolvedToken.WriteTo(Inserted);
+        // An embedded reference sits inside a JSON string: escape quotes, backslashes and line breaks (#101)
+        Inserted := EscapeForJsonString(Inserted);
     end;
 
     local procedure EscapeForJsonString(Value: Text): Text
@@ -452,6 +450,8 @@ codeunit 10035546 "Playbook JSON Helper ori"
                 if not Evaluate(ArrayIndex, IndexText, 9) then
                     exit(false);
 
+                if not CurrentToken.IsObject() then
+                    exit(false);
                 if not CurrentToken.AsObject().Get(FieldName, CurrentToken) then
                     exit(false);
                 if not CurrentToken.IsArray() then

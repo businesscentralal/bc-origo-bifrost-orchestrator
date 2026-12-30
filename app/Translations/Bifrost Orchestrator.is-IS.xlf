@@ -1839,6 +1839,12 @@
           <note from="Developer" annotates="general" priority="2">is-IS=Beiðnigögn</note>
           <note from="Xliff Generator" annotates="general" priority="3">Table JQ Parameter ori - Field Request Data - Property Caption</note>
         </trans-unit>
+        <trans-unit id="Table 3364439874 - Field 2865518108 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Request Filled In</source>
+          <target>Beiðni útfyllt</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Beiðni útfyllt</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table JQ Parameter ori - Field Request Filled In - Property Caption</note>
+        </trans-unit>
         <trans-unit id="Table 1861188574 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
           <source>Bifrost Playbook Condition</source>
           <target>Skilyrði keðjuskrefs</target>
@@ -2600,6 +2606,90 @@
           <target>Skref %1 stöðvar keyrsluna með villu, svo %2 á ekki við það.</target>
           <note from="Developer" annotates="general" priority="2">%1 = step no, %2 = field caption, is-IS=Skref %1 stöðvar keyrsluna með villu, svo %2 á ekki við það.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Table Playbook Step ori - NamedType StopSettingErr</note>
+        </trans-unit>
+        <trans-unit id="Table 2378468741 - Field 655605067 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Specifies whether the user may type a value that is not in the list.</source>
+          <target>Tilgreinir hvort notandinn má slá inn gildi sem er ekki í listanum.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Tilgreinir hvort notandinn má slá inn gildi sem er ekki í listanum.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table Playbook Step ori - Field Allow Another Value - Property ToolTip</note>
+        </trans-unit>
+        <trans-unit id="Table 2378468741 - Field 655605067 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Allow Another Value</source>
+          <target>Leyfa annað gildi</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Leyfa annað gildi</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table Playbook Step ori - Field Allow Another Value - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Table 2378468741 - Field 2372385206 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Specifies what the user sees next to the answer. References such as @10.name are filled in from the run.</source>
+          <target>Tilgreinir það sem notandinn sér við svarið. Tilvísanir á borð við @10.name eru fylltar út úr keyrslunni.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Tilgreinir það sem notandinn sér við svarið. Tilvísanir á borð við @10.name eru fylltar út úr keyrslunni.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table Playbook Step ori - Field Answer Label - Property ToolTip</note>
+        </trans-unit>
+        <trans-unit id="Table 2378468741 - Field 2372385206 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Answer Label</source>
+          <target>Skýring svars</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Skýring svars</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table Playbook Step ori - Field Answer Label - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Table 2378468741 - Field 130261453 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Specifies the name that later steps use to read the answer, for example plate for @60.answer.plate. A letter first, then letters and digits (A-Z, a-z, 0-9). Leave blank when the step asks no question.</source>
+          <target>Tilgreinir heitið sem síðari skref nota til að lesa svarið, til dæmis plate fyrir @60.answer.plate. Fyrst bókstafur, síðan bókstafir og tölustafir (A-Z, a-z, 0-9). Skildu eftir autt þegar skrefið spyr einskis.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Tilgreinir heitið sem síðari skref nota til að lesa svarið, til dæmis plate fyrir @60.answer.plate. Fyrst bókstafur, síðan bókstafir og tölustafir (A-Z, a-z, 0-9). Skildu eftir autt þegar skrefið spyr einskis.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table Playbook Step ori - Field Answer Name - Property ToolTip</note>
+        </trans-unit>
+        <trans-unit id="Table 2378468741 - Field 130261453 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Answer Name</source>
+          <target>Heiti svars</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Heiti svars</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table Playbook Step ori - Field Answer Name - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Table 2378468741 - Field 3759393600 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Specifies a regular expression that a typed value must match in full, for example [A-Z]{2}[A-Z0-9][0-9]{2}. A value from the list is not checked. Leave blank for no check.</source>
+          <target>Tilgreinir reglulega segð sem innslegið gildi verður að passa við að fullu, til dæmis [A-Z]{2}[A-Z0-9][0-9]{2}. Gildi úr listanum er ekki athugað. Skildu eftir autt til að sleppa athugun.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Tilgreinir reglulega segð sem innslegið gildi verður að passa við að fullu, til dæmis [A-Z]{2}[A-Z0-9][0-9]{2}. Gildi úr listanum er ekki athugað. Skildu eftir autt til að sleppa athugun.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table Playbook Step ori - Field Answer Pattern - Property ToolTip</note>
+        </trans-unit>
+        <trans-unit id="Table 2378468741 - Field 3759393600 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Answer Pattern</source>
+          <target>Mynstur svars</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Mynstur svars</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table Playbook Step ori - Field Answer Pattern - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Table 2378468741 - Field 1808279631 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Specifies whether the run can only be confirmed with a value.</source>
+          <target>Tilgreinir hvort aðeins er hægt að staðfesta keyrsluna með gildi.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Tilgreinir hvort aðeins er hægt að staðfesta keyrsluna með gildi.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table Playbook Step ori - Field Answer Required - Property ToolTip</note>
+        </trans-unit>
+        <trans-unit id="Table 2378468741 - Field 1808279631 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Answer Required</source>
+          <target>Svar nauðsynlegt</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Svar nauðsynlegt</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table Playbook Step ori - Field Answer Required - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Table 2378468741 - Field 485200240 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Specifies the property of each entry in the list that is the choice, for example primaryKey.Code. It must be text. Leave blank when the entries are texts.</source>
+          <target>Tilgreinir þá eigind hverrar færslu í listanum sem er valkosturinn, til dæmis primaryKey.Code. Hún verður að vera texti. Skildu eftir autt þegar færslurnar eru textar.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Tilgreinir þá eigind hverrar færslu í listanum sem er valkosturinn, til dæmis primaryKey.Code. Hún verður að vera texti. Skildu eftir autt þegar færslurnar eru textar.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table Playbook Step ori - Field Choice Property - Property ToolTip</note>
+        </trans-unit>
+        <trans-unit id="Table 2378468741 - Field 485200240 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Choice Property</source>
+          <target>Eigind valkosts</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Eigind valkosts</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table Playbook Step ori - Field Choice Property - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Table 2378468741 - Field 3865767074 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Specifies the workspace list that holds the choices, for example @50.result. At most 1,000 different choices. Leave blank when the user types the value.</source>
+          <target>Tilgreinir lista í vinnusvæðinu sem geymir valkostina, til dæmis @50.result. Í mesta lagi 1.000 mismunandi valkostir. Skildu eftir autt þegar notandinn slær gildið inn.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Tilgreinir lista í vinnusvæðinu sem geymir valkostina, til dæmis @50.result. Í mesta lagi 1.000 mismunandi valkostir. Skildu eftir autt þegar notandinn slær gildið inn.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table Playbook Step ori - Field Choices From - Property ToolTip</note>
+        </trans-unit>
+        <trans-unit id="Table 2378468741 - Field 3865767074 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Choices From</source>
+          <target>Valkostir úr</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Valkostir úr</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table Playbook Step ori - Field Choices From - Property Caption</note>
         </trans-unit>
         <trans-unit id="Table 2378468741 - Field 4269277497 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
           <source>Specifies whether the writes of this step are committed right after the step (the default). Turn it off to commit them together with the next enabled step, once per item: if any step of the group fails for an item, that item is rolled back as a whole. Only Message steps can be turned off, and never a step whose message type has an irreversible effect. The next steps are taken by step number, so leave Next Step No. (Success) and (Failure) at 0 on a step that is turned off.</source>
@@ -7881,6 +7971,192 @@
           <note from="Developer" annotates="general" priority="2">%1 = the reason, is-IS=Hafnað: %1</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit Playbook Preview Count ori - NamedType RefusedTxt</note>
         </trans-unit>
+        <trans-unit id="Codeunit 3174298785 - NamedType 3603426133" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Read question with Orchestrator.Playbook.GetRun, then call Resume again with an answer that fits it.</source>
+          <target>Lestu question með Orchestrator.Playbook.GetRun og kallaðu síðan aftur á Resume með svari sem passar við hana.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Lestu question með Orchestrator.Playbook.GetRun og kallaðu síðan aftur á Resume með svari sem passar við hana.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Playbook Question ori - NamedType AnswerNextTxt</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 3174298785 - NamedType 2354194539" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Step %1 cannot ask its question: entry %2 of %3 has no text of 1 to 250 characters in the Choice Property.</source>
+          <target>Skref %1 getur ekki spurt spurningar sinnar: færsla %2 í %3 hefur engan texta með 1 til 250 stöfum í eigind valkosts.</target>
+          <note from="Developer" annotates="general" priority="2">%1 = step number, %2 = position in the list, %3 = path, is-IS=Skref %1 getur ekki spurt spurningar sinnar: færsla %2 í %3 hefur engan texta með 1 til 250 stöfum í eigind valkosts.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Playbook Question ori - NamedType EntryErr</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 3174298785 - NamedType 2183916288" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Step %1 cannot ask its question: entry %2 of %3 is not a text of 1 to 250 characters. Set the Choice Property when the entries are objects.</source>
+          <target>Skref %1 getur ekki spurt spurningar sinnar: færsla %2 í %3 er ekki texti með 1 til 250 stöfum. Settu eigind valkosts þegar færslurnar eru hlutir.</target>
+          <note from="Developer" annotates="general" priority="2">%1 = step number, %2 = position in the list, %3 = path, is-IS=Skref %1 getur ekki spurt spurningar sinnar: færsla %2 í %3 er ekki texti með 1 til 250 stöfum. Settu eigind valkosts þegar færslurnar eru hlutir.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Playbook Question ori - NamedType EntryTextErr</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 3174298785 - NamedType 2188723093" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Step %1 cannot ask its question: %2 is not in the workspace.</source>
+          <target>Skref %1 getur ekki spurt spurningar sinnar: %2 er ekki í vinnusvæðinu.</target>
+          <note from="Developer" annotates="general" priority="2">%1 = step number, %2 = path, is-IS=Skref %1 getur ekki spurt spurningar sinnar: %2 er ekki í vinnusvæðinu.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Playbook Question ori - NamedType ListMissingErr</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 3174298785 - NamedType 3617419437" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Step %1 has the Answer Name %2. Use a letter first, then letters and digits (A-Z, a-z, 0-9).</source>
+          <target>Skref %1 er með heiti svars %2. Notaðu fyrst bókstaf, síðan bókstafi og tölustafi (A-Z, a-z, 0-9).</target>
+          <note from="Developer" annotates="general" priority="2">%1 = step number, %2 = answer name, is-IS=Skref %1 er með heiti svars %2. Notaðu fyrst bókstaf, síðan bókstafi og tölustafi (A-Z, a-z, 0-9).</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Playbook Question ori - NamedType NameInvalidErr</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 3174298785 - NamedType 2802321989" size-unit="char" translate="yes" xml:space="preserve">
+          <source>no answer</source>
+          <target>ekkert svar</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=ekkert svar</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Playbook Question ori - NamedType NoAnswerExpectedTxt</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 3174298785 - NamedType 835206790" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Call Resume again without answer.</source>
+          <target>Kallaðu aftur á Resume án answer.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Kallaðu aftur á Resume án answer.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Playbook Question ori - NamedType NoAnswerNextTxt</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 3174298785 - NamedType 3485939560" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Step %1 needs an answer, but there is nothing to choose from and another value is not allowed.</source>
+          <target>Skref %1 þarf svar en það er ekkert til að velja úr og annað gildi er ekki leyft.</target>
+          <note from="Developer" annotates="general" priority="2">%1 = step number, is-IS=Skref %1 þarf svar en það er ekkert til að velja úr og annað gildi er ekki leyft.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Playbook Question ori - NamedType NoChoicesErr</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 3174298785 - NamedType 1119504753" size-unit="char" translate="yes" xml:space="preserve">
+          <source>The value for %1 does not match the pattern %2. The run is still waiting.</source>
+          <target>Gildið fyrir %1 passar ekki við mynstrið %2. Keyrslan bíður enn.</target>
+          <note from="Developer" annotates="general" priority="2">%1 = label of the question, %2 = regular expression, is-IS=Gildið fyrir %1 passar ekki við mynstrið %2. Keyrslan bíður enn.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Playbook Question ori - NamedType NoMatchErr</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 3174298785 - NamedType 2382771030" size-unit="char" translate="yes" xml:space="preserve">
+          <source>This confirmation step asks no question, so it takes no answer.</source>
+          <target>Þetta staðfestingarskref spyr einskis og tekur því ekki við svari.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Þetta staðfestingarskref spyr einskis og tekur því ekki við svari.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Playbook Question ori - NamedType NoQuestionErr</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 3174298785 - NamedType 3337594661" size-unit="char" translate="yes" xml:space="preserve">
+          <source>The value for %1 is not in the list, and another value is not allowed. The run is still waiting.</source>
+          <target>Gildið fyrir %1 er ekki í listanum og annað gildi er ekki leyft. Keyrslan bíður enn.</target>
+          <note from="Developer" annotates="general" priority="2">%1 = label of the question, is-IS=Gildið fyrir %1 er ekki í listanum og annað gildi er ekki leyft. Keyrslan bíður enn.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Playbook Question ori - NamedType NotChoiceErr</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 3174298785 - NamedType 3373200382" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Step %1 cannot ask its question: %2 is not a list.</source>
+          <target>Skref %1 getur ekki spurt spurningar sinnar: %2 er ekki listi.</target>
+          <note from="Developer" annotates="general" priority="2">%1 = step number, %2 = path, is-IS=Skref %1 getur ekki spurt spurningar sinnar: %2 er ekki listi.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Playbook Question ori - NamedType NotListErr</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 3174298785 - NamedType 2541541399" size-unit="char" translate="yes" xml:space="preserve">
+          <source>The value of %1 in answer must be text.</source>
+          <target>Gildi %1 í answer verður að vera texti.</target>
+          <note from="Developer" annotates="general" priority="2">%1 = name of the question, is-IS=Gildi %1 í answer verður að vera texti.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Playbook Question ori - NamedType NotTextErr</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 3174298785 - NamedType 1815143435" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Choices From of step %1 is %2. Use one workspace path that starts with @, for example @50.result.</source>
+          <target>Valkostir úr í skrefi %1 er %2. Notaðu eina vinnusvæðisslóð sem byrjar á @, til dæmis @50.result.</target>
+          <note from="Developer" annotates="general" priority="2">%1 = step number, %2 = path, is-IS=Valkostir úr í skrefi %1 er %2. Notaðu eina vinnusvæðisslóð sem byrjar á @, til dæmis @50.result.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Playbook Question ori - NamedType PathInvalidErr</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 3174298785 - NamedType 977162576" size-unit="char" translate="yes" xml:space="preserve">
+          <source>The Answer Pattern of step %1 is not a valid regular expression, or it starts with @.</source>
+          <target>Mynstur svars í skrefi %1 er ekki gild regluleg segð eða byrjar á @.</target>
+          <note from="Developer" annotates="general" priority="2">%1 = step number, is-IS=Mynstur svars í skrefi %1 er ekki gild regluleg segð eða byrjar á @.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Playbook Question ori - NamedType PatternInvalidErr</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 3174298785 - NamedType 3592808448" size-unit="char" translate="yes" xml:space="preserve">
+          <source>A value is needed for %1 before the run can be confirmed. The run is still waiting.</source>
+          <target>Gildi vantar fyrir %1 áður en hægt er að staðfesta keyrsluna. Keyrslan bíður enn.</target>
+          <note from="Developer" annotates="general" priority="2">%1 = label of the question, is-IS=Gildi vantar fyrir %1 áður en hægt er að staðfesta keyrsluna. Keyrslan bíður enn.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Playbook Question ori - NamedType RequiredErr</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 3174298785 - NamedType 3366028518" size-unit="char" translate="yes" xml:space="preserve">
+          <source>answer must be an object.</source>
+          <target>answer verður að vera hlutur.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=answer verður að vera hlutur.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Playbook Question ori - NamedType ShapeErr</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 3174298785 - NamedType 319483351" size-unit="char" translate="yes" xml:space="preserve">
+          <source>The value for %1 could not be compared with the pattern within the time limit. The run is still waiting.</source>
+          <target>Ekki tókst að bera gildið fyrir %1 saman við mynstrið innan tímamarka. Keyrslan bíður enn.</target>
+          <note from="Developer" annotates="general" priority="2">%1 = label of the question, is-IS=Ekki tókst að bera gildið fyrir %1 saman við mynstrið innan tímamarka. Keyrslan bíður enn.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Playbook Question ori - NamedType TimeLimitErr</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 3174298785 - NamedType 3255873965" size-unit="char" translate="yes" xml:space="preserve">
+          <source>The value for %1 has more than 250 characters. The run is still waiting.</source>
+          <target>Gildið fyrir %1 er lengra en 250 stafir. Keyrslan bíður enn.</target>
+          <note from="Developer" annotates="general" priority="2">%1 = label of the question, is-IS=Gildið fyrir %1 er lengra en 250 stafir. Keyrslan bíður enn.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Playbook Question ori - NamedType TooLongErr</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 3174298785 - NamedType 3968869190" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Step %1 cannot ask its question: %2 has more than %3 different choices.</source>
+          <target>Skref %1 getur ekki spurt spurningar sinnar: %2 hefur fleiri en %3 mismunandi valkosti.</target>
+          <note from="Developer" annotates="general" priority="2">%1 = step number, %2 = path, %3 = largest number of choices, is-IS=Skref %1 getur ekki spurt spurningar sinnar: %2 hefur fleiri en %3 mismunandi valkosti.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Playbook Question ori - NamedType TooManyErr</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 3174298785 - NamedType 443880950" size-unit="char" translate="yes" xml:space="preserve">
+          <source>answer has the unknown name %1. This question has the name %2.</source>
+          <target>answer er með óþekkta heitið %1. Þessi spurning hefur heitið %2.</target>
+          <note from="Developer" annotates="general" priority="2">%1 = name in the request, %2 = name of the question, is-IS=answer er með óþekkta heitið %1. Þessi spurning hefur heitið %2.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Playbook Question ori - NamedType UnknownNameErr</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 3174298785 - NamedType 3643486620" size-unit="char" translate="yes" xml:space="preserve">
+          <source>answer cannot be used together with reject.</source>
+          <target>Ekki er hægt að nota answer með reject.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Ekki er hægt að nota answer með reject.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Playbook Question ori - NamedType WithRejectErr</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 2313771196 - NamedType 2179420988" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Change Answer Name on the step, for example to plate.</source>
+          <target>Breyttu Heiti svars í skrefinu, til dæmis í plate.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Breyttu Heiti svars í skrefinu, til dæmis í plate.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Playbook Question Verify ori - NamedType NameNextTxt</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 2313771196 - NamedType 428490634" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Fill in Choices From, or turn on Allow Another Value.</source>
+          <target>Fylltu út Valkostir úr eða kveiktu á Leyfa annað gildi.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Fylltu út Valkostir úr eða kveiktu á Leyfa annað gildi.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Playbook Question Verify ori - NamedType NoChoicesNextTxt</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 2313771196 - NamedType 1943757564" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Step %1 asks a question that can only be left empty: there is nothing to choose from and another value is not allowed.</source>
+          <target>Skref %1 spyr spurningar sem aðeins er hægt að skilja eftir auða: það er ekkert til að velja úr og annað gildi er ekki leyft.</target>
+          <note from="Developer" annotates="general" priority="2">%1 = step number, is-IS=Skref %1 spyr spurningar sem aðeins er hægt að skilja eftir auða: það er ekkert til að velja úr og annað gildi er ekki leyft.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Playbook Question Verify ori - NamedType OnlyEmptyMsg</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 2313771196 - NamedType 1077381774" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Change Choices From on the step. A Transform step can make the list first.</source>
+          <target>Breyttu Valkostir úr í skrefinu. Umbreytingarskref getur búið listann til á undan.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Breyttu Valkostir úr í skrefinu. Umbreytingarskref getur búið listann til á undan.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Playbook Question Verify ori - NamedType PathNextTxt</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 2313771196 - NamedType 943470665" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Change Answer Pattern on the step, or clear it. Write [@] for a pattern that starts with the character @.</source>
+          <target>Breyttu Mynstur svars í skrefinu eða hreinsaðu það. Skrifaðu [@] fyrir mynstur sem byrjar á stafnum @.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Breyttu Mynstur svars í skrefinu eða hreinsaðu það. Skrifaðu [@] fyrir mynstur sem byrjar á stafnum @.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Playbook Question Verify ori - NamedType PatternNextTxt</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 2313771196 - NamedType 3480400359" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Step %1 reads %2, but step %3 gives no such answer.</source>
+          <target>Skref %1 les %2 en skref %3 gefur ekkert slíkt svar.</target>
+          <note from="Developer" annotates="general" priority="2">%1 = step number, %2 = reference, %3 = referenced step number, is-IS=Skref %1 les %2 en skref %3 gefur ekkert slíkt svar.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Playbook Question Verify ori - NamedType UnknownAnswerMsg</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 2313771196 - NamedType 1331489997" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Read an answer of an earlier Wait for Confirmation step as @&lt;step&gt;.answer.&lt;Answer Name&gt;. The name is compared with upper and lower case.</source>
+          <target>Lestu svar fyrra skrefs af gerðinni Bíða eftir staðfestingu sem @&lt;skref&gt;.answer.&lt;Heiti svars&gt;. Gerður er greinarmunur á há- og lágstöfum í heitinu.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Lestu svar fyrra skrefs af gerðinni Bíða eftir staðfestingu sem @&lt;skref&gt;.answer.&lt;Heiti svars&gt;. Gerður er greinarmunur á há- og lágstöfum í heitinu.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Playbook Question Verify ori - NamedType UnknownAnswerNextTxt</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 2313771196 - NamedType 2615370958" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Step %1 has settings for a question but no Answer Name, so it asks nothing.</source>
+          <target>Skref %1 er með stillingar fyrir spurningu en ekkert Heiti svars og spyr því einskis.</target>
+          <note from="Developer" annotates="general" priority="2">%1 = step number, is-IS=Skref %1 er með stillingar fyrir spurningu en ekkert Heiti svars og spyr því einskis.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Playbook Question Verify ori - NamedType WithoutNameMsg</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 2313771196 - NamedType 85827928" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Fill in Answer Name, or clear the other settings of the question.</source>
+          <target>Fylltu út Heiti svars eða hreinsaðu aðrar stillingar spurningarinnar.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Fylltu út Heiti svars eða hreinsaðu aðrar stillingar spurningarinnar.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Playbook Question Verify ori - NamedType WithoutNameNextTxt</note>
+        </trans-unit>
         <trans-unit id="Codeunit 1507637871 - NamedType 1913014239" size-unit="char" translate="yes" xml:space="preserve">
           <source>Step %1 of the playbook %2 starts the playbook %3, which is already running at that point.</source>
           <target>Skref %1 í keðjunni %2 ræsir keðjuna %3 sem er þegar í keyrslu á þeim stað.</target>
@@ -12758,6 +13034,78 @@
           <target>Notendaauðkenni</target>
           <note from="Developer" annotates="general" priority="2">is-IS=Notendaauðkenni</note>
           <note from="Xliff Generator" annotates="general" priority="3">Page Log Entry ori - Control userID - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Page 2446583287 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Choices</source>
+          <target>Valkostir</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Valkostir</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Page Playbook Answer Choices ori - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Page 2446583287 - Control 1298179981 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Specifies a value you can choose.</source>
+          <target>Tilgreinir gildi sem þú getur valið.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Tilgreinir gildi sem þú getur valið.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Page Playbook Answer Choices ori - Control Choice - Property ToolTip</note>
+        </trans-unit>
+        <trans-unit id="Page 2446583287 - Control 1298179981 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Choice</source>
+          <target>Valkostur</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Valkostur</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Page Playbook Answer Choices ori - Control Choice - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Page 4277040591 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Confirm the Run</source>
+          <target>Staðfesta keyrsluna</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Staðfesta keyrsluna</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Page Playbook Answer ori - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Page 4277040591 - Control 2183871104 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Specifies the value the run continues with. Look up a value in the list of choices, or type it.</source>
+          <target>Tilgreinir gildið sem keyrslan heldur áfram með. Flettu upp gildi í lista yfir valkosti eða sláðu það inn.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Tilgreinir gildið sem keyrslan heldur áfram með. Flettu upp gildi í lista yfir valkosti eða sláðu það inn.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Page Playbook Answer ori - Control Answer - Property ToolTip</note>
+        </trans-unit>
+        <trans-unit id="Page 4277040591 - Control 2183871104 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Answer</source>
+          <target>Svar</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Svar</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Page Playbook Answer ori - Control Answer - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Page 4277040591 - Control 2436063670 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Specifies how many values you can choose from. Choose the number to see them.</source>
+          <target>Tilgreinir úr hve mörgum gildum þú getur valið. Veldu töluna til að sjá þau.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Tilgreinir úr hve mörgum gildum þú getur valið. Veldu töluna til að sjá þau.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Page Playbook Answer ori - Control NumberOfChoices - Property ToolTip</note>
+        </trans-unit>
+        <trans-unit id="Page 4277040591 - Control 2436063670 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Number of Choices</source>
+          <target>Fjöldi valkosta</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Fjöldi valkosta</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Page Playbook Answer ori - Control NumberOfChoices - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Page 4277040591 - Control 1761921010 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Specifies what the run needs from you before it continues.</source>
+          <target>Tilgreinir hvað keyrslan þarf frá þér áður en hún heldur áfram.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Tilgreinir hvað keyrslan þarf frá þér áður en hún heldur áfram.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Page Playbook Answer ori - Control Question - Property ToolTip</note>
+        </trans-unit>
+        <trans-unit id="Page 4277040591 - Control 1761921010 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Question</source>
+          <target>Spurning</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Spurning</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Page Playbook Answer ori - Control Question - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Page 4277040591 - Control 329424276 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Specifies the title of the confirmation.</source>
+          <target>Tilgreinir titil staðfestingarinnar.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Tilgreinir titil staðfestingarinnar.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Page Playbook Answer ori - Control Title - Property ToolTip</note>
+        </trans-unit>
+        <trans-unit id="Page 4277040591 - Control 329424276 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Title</source>
+          <target>Titill</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Titill</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Page Playbook Answer ori - Control Title - Property Caption</note>
         </trans-unit>
         <trans-unit id="Page 853968823 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
           <source>Bifrost Playbook</source>

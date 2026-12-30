@@ -31,6 +31,8 @@ codeunit 10035118 "Playbook Confirm Handler ori"
         File: Record "Playbook Confirm File ori";
         Confirmation: Codeunit "Playbook Confirmation ori";
         LogMgt: Codeunit "Playbook Log Mgt ori";
+        Question: Codeunit "Playbook Question ori";
+        SavedQuestion: JsonObject;
         Request: JsonObject;
         Response: JsonObject;
         State: JsonObject;
@@ -141,8 +143,10 @@ codeunit 10035118 "Playbook Confirm Handler ori"
             Argument.SetResponseJson(Response);
             exit;
         end;
+        State := Wait.GetState();
+        if Question.GetQuestion(State, SavedQuestion) then
+            Response.Add('question', SavedQuestion);
         if IncludeWorkspace then begin
-            State := Wait.GetState();
             State.GetObject('workspace').WriteTo(Value);
             Value := LogMgt.MaskSecrets(Value);
             Response.Add('workspaceSize', Utf8Size(Value));
@@ -190,6 +194,8 @@ codeunit 10035118 "Playbook Confirm Handler ori"
         Decision: Text;
         Reason: Text;
         Refusal: Text;
+        Expected: Text;
+        NextStep: Text;
         Background: Boolean;
         Serialized: Text;
     begin
@@ -214,7 +220,13 @@ codeunit 10035118 "Playbook Confirm Handler ori"
             end;
             Background := Serialized = 'true';
         end;
+        if Request.Get('answer', Token) then
+            Confirmation.SetAnswer(Token);
         if not Confirmation.Answer(Id, Decision, Reason, Background, false, Refusal) then begin
+            if Confirmation.GetAnswerRefusal(Expected, NextStep) then begin
+                Argument.RespondWithError("Bifrost Error Code ori"::PreconditionFailed, Refusal, 'answer', '', Expected, NextStep);
+                exit;
+            end;
             Refuse(Argument, Refusal, 'instanceId', 'waiting confirmation owned by caller');
             exit;
         end;

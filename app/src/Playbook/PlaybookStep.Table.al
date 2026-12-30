@@ -243,6 +243,49 @@ table 10035540 "Playbook Step ori"
             MinValue = 1;
             MaxValue = 720;
         }
+        // The question of a confirmation step (#559). No InitValue: a value on an existing step would change the fingerprint of waiting runs.
+        field(174; "Answer Name"; Text[50])
+        {
+            Caption = 'Answer Name', Comment = 'is-IS=Heiti svars';
+            AllowInCustomizations = AsReadWrite;
+            ToolTip = 'Specifies the name that later steps use to read the answer, for example plate for @60.answer.plate. A letter first, then letters and digits (A-Z, a-z, 0-9). Leave blank when the step asks no question.', Comment = 'is-IS=Tilgreinir heitið sem síðari skref nota til að lesa svarið, til dæmis plate fyrir @60.answer.plate. Fyrst bókstafur, síðan bókstafir og tölustafir (A-Z, a-z, 0-9). Skildu eftir autt þegar skrefið spyr einskis.';
+        }
+        field(175; "Answer Label"; Text[250])
+        {
+            Caption = 'Answer Label', Comment = 'is-IS=Skýring svars';
+            AllowInCustomizations = AsReadWrite;
+            ToolTip = 'Specifies what the user sees next to the answer. References such as @10.name are filled in from the run.', Comment = 'is-IS=Tilgreinir það sem notandinn sér við svarið. Tilvísanir á borð við @10.name eru fylltar út úr keyrslunni.';
+        }
+        field(176; "Choices From"; Text[250])
+        {
+            Caption = 'Choices From', Comment = 'is-IS=Valkostir úr';
+            AllowInCustomizations = AsReadWrite;
+            ToolTip = 'Specifies the workspace list that holds the choices, for example @50.result. At most 1,000 different choices. Leave blank when the user types the value.', Comment = 'is-IS=Tilgreinir lista í vinnusvæðinu sem geymir valkostina, til dæmis @50.result. Í mesta lagi 1.000 mismunandi valkostir. Skildu eftir autt þegar notandinn slær gildið inn.';
+        }
+        field(177; "Choice Property"; Text[250])
+        {
+            Caption = 'Choice Property', Comment = 'is-IS=Eigind valkosts';
+            AllowInCustomizations = AsReadWrite;
+            ToolTip = 'Specifies the property of each entry in the list that is the choice, for example primaryKey.Code. It must be text. Leave blank when the entries are texts.', Comment = 'is-IS=Tilgreinir þá eigind hverrar færslu í listanum sem er valkosturinn, til dæmis primaryKey.Code. Hún verður að vera texti. Skildu eftir autt þegar færslurnar eru textar.';
+        }
+        field(178; "Allow Another Value"; Boolean)
+        {
+            Caption = 'Allow Another Value', Comment = 'is-IS=Leyfa annað gildi';
+            AllowInCustomizations = AsReadWrite;
+            ToolTip = 'Specifies whether the user may type a value that is not in the list.', Comment = 'is-IS=Tilgreinir hvort notandinn má slá inn gildi sem er ekki í listanum.';
+        }
+        field(179; "Answer Required"; Boolean)
+        {
+            Caption = 'Answer Required', Comment = 'is-IS=Svar nauðsynlegt';
+            AllowInCustomizations = AsReadWrite;
+            ToolTip = 'Specifies whether the run can only be confirmed with a value.', Comment = 'is-IS=Tilgreinir hvort aðeins er hægt að staðfesta keyrsluna með gildi.';
+        }
+        field(180; "Answer Pattern"; Text[250])
+        {
+            Caption = 'Answer Pattern', Comment = 'is-IS=Mynstur svars';
+            AllowInCustomizations = AsReadWrite;
+            ToolTip = 'Specifies a regular expression that a typed value must match in full, for example [A-Z]{2}[A-Z0-9][0-9]{2}. A value from the list is not checked. Leave blank for no check.', Comment = 'is-IS=Tilgreinir reglulega segð sem innslegið gildi verður að passa við að fullu, til dæmis [A-Z]{2}[A-Z0-9][0-9]{2}. Gildi úr listanum er ekki athugað. Skildu eftir autt til að sleppa athugun.';
+        }
     }
 
     keys

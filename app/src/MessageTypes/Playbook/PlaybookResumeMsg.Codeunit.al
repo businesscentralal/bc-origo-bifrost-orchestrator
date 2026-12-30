@@ -81,6 +81,7 @@ codeunit 10035120 "Playbook Resume Msg ori" implements "Msg Interface ori", "Msg
         Parts: Codeunit "Orch B1 Contract Parts ori";
     begin
         Parts.Example(Examples, 'Confirm directly', '{"type":"Orchestrator.Playbook.Resume","data":{"instanceId":"<guid>","decision":"confirm","background":false}}', '{"status":"Success","playbookStatus":"Completed"}');
+        Parts.Example(Examples, 'Confirm with an answer to the question of the step', '{"type":"Orchestrator.Playbook.Resume","data":{"instanceId":"<guid>","decision":"confirm","answer":{"plate":"AB123"}}}', '{"status":"Success","playbookStatus":"Completed"}');
         exit(true);
     end;
 
@@ -115,6 +116,7 @@ codeunit 10035120 "Playbook Resume Msg ori" implements "Msg Interface ori", "Msg
         Parameters.Add(Contract.Parameter('instanceId', 'string', true, 'Run GUID.'));
         Parameters.Add(Contract.Parameter('decision', 'string', true, 'confirm or reject; no default.'));
         Parameters.Add(Contract.Parameter('reason', 'string', false, 'Audit reason, at most 2048 characters.'));
+        Parameters.Add(Contract.Parameter('answer', 'object', false, 'The answer to the question of the step, for example {"plate":"AB123"}. The one name is name in question of Orchestrator.Playbook.GetRun, compared with upper and lower case; the value is text of at most 250 characters. Left out, null, {} and an empty text mean no answer. Only with confirm, and only when the step asks a question.'));
         Parameters.Add(Contract.Parameter('background', 'boolean', false, 'Continue as the starter in a booked job; default false. Without job permission true is refused before recording an answer.'));
         exit(true);
     end;
@@ -139,6 +141,7 @@ codeunit 10035120 "Playbook Resume Msg ori" implements "Msg Interface ori", "Msg
     var
         Contract: Codeunit "Msg Contract Mgt ori";
     begin
+        Errors.Add(Contract.ErrorEntry("Bifrost Error Code ori"::PreconditionFailed, 'The answer is refused (parameter answer).', 'A required value is missing, the value is not one of the choices and another value is not allowed, it does not match the pattern or has more than 250 characters, the name is unknown, the value is not text, the step asks no question, or answer is sent with reject.', 'The run still waits. Read question with Orchestrator.Playbook.GetRun and call Resume again.'));
         Errors.Add(Contract.ErrorEntry("Bifrost Error Code ori"::PreconditionFailed, 'Request refused.', 'Unknown or foreign run, invalid parameters, expired wait, already answered, changed steps or forbidden invocation context.', 'Read GetRun as the starter and call Resume directly, outside a playbook step or background session.'));
         exit(true);
     end;
@@ -177,5 +180,5 @@ codeunit 10035120 "Playbook Resume Msg ori" implements "Msg Interface ori", "Msg
 
     var
         OverviewTok: Label 'Confirm or reject a run you started after inspecting its prepared workspace and files with Orchestrator.Playbook.GetRun. Confirmation continues the same run and may send or post in later steps; rejection runs no later step.', Locked = true;
-        NotesTok: Label 'Through the message type only the starter may confirm, including an AI agent signed in as that user. In Business Central a user with the permission set Bifrost Confirm Prepared Runs may also confirm, and the run then continues with that user''s rights. Job queue runs belong to the user of the entry. Resume is refused in playbook steps and background sessions; call directly. background true records the answer before booking the continuation as the user who confirmed. On the run log, another user may reject with Bifrost Reject Prepared Runs or Bifrost Confirm Prepared Runs. The masked workspace is shown to the starter and to a user with Bifrost Confirm Prepared Runs. Named staged files belong to the waiting run, then return with identical bytes and Source Orchestrator; their new IDs replace all GUID forms throughout saved state. MCP blob references are not kept alive. Default expiry is 24 hours; maximum 30 days. GetRun only reads and reports expiry without changing the run. Waiting files are unreadable after expiry until the next answer attempt or watchdog deletes them. Deleting a run also deletes its saved state and files; run-log retention excludes runs waiting for confirmation. No later step runs on rejection or expiry. A lost continuation session is failed and never replayed automatically.', Locked = true;
+        NotesTok: Label 'Through the message type only the starter may confirm, including an AI agent signed in as that user. In Business Central a user with the permission set Bifrost Confirm Prepared Runs may also confirm, and the run then continues with that user''s rights. Job queue runs belong to the user of the entry. Resume is refused in playbook steps and background sessions; call directly. background true records the answer before booking the continuation as the user who confirmed. On the run log, another user may reject with Bifrost Reject Prepared Runs or Bifrost Confirm Prepared Runs. The masked workspace is shown to the starter and to a user with Bifrost Confirm Prepared Runs. Named staged files belong to the waiting run, then return with identical bytes and Source Orchestrator; their new IDs replace all GUID forms throughout saved state. MCP blob references are not kept alive. Default expiry is 24 hours; maximum 30 days. GetRun only reads and reports expiry without changing the run. Waiting files are unreadable after expiry until the next answer attempt or watchdog deletes them. Deleting a run also deletes its saved state and files; run-log retention excludes runs waiting for confirmation. No later step runs on rejection or expiry. A lost continuation session is failed and never replayed automatically. When the step asks a question, send answer with confirm; a refused answer changes nothing and the run still waits. The first of two answers wins. Later steps read the value at @<step>.answer.<name>; it is used as text and never as a reference.', Locked = true;
 }
