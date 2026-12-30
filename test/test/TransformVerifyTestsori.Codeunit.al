@@ -1334,6 +1334,9 @@ codeunit 96469 "Transform Verify Tests ori"
         foreach Part in '### Transform XML with an XSLT stylesheet~| @20.result[0].fields.Content |~the stylesheet has at most 250000 characters, the XML 1000000 characters and 60 nested levels, and the result 10000000 characters~`A-1;2` and `B-2;5`~with // at most 8 times~a chain of at most 9 templates~Nobody can prove that every stylesheet that stops the service is refused~much time and memory'.Split('~') do
             Assert.IsTrue(Overview.Contains(Part), Part);
         Assert.IsTrue(Overview.Contains('<xsl:for-each select="Line"><xsl:value-of select="concat(@item,'';'',@qty,''&#13;&#10;'')"/></xsl:for-each>'), 'Stylesheet of the example');
+        // A stylesheet from an earlier step always gives an info finding, so the help must not ask for an empty list.
+        Assert.IsFalse(Overview.Contains('Repeat until `findings` is empty'), 'An info finding stays');
+        Assert.IsTrue(Overview.Contains('An `info` finding only tells what could not be checked'), 'The help explains info');
     end;
 
     local procedure Sheet555(Body: Text): Text

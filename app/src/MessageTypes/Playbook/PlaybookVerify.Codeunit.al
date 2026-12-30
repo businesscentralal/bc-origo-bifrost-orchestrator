@@ -1,6 +1,6 @@
 /// <summary>
 /// Reads a playbook and reports the configuration mistakes the engine accepts silently, as findings
-/// with a severity (error or warning), the step, a code, a message and the next step to take.
+/// with a severity (error, warning or info), the step, a code, a message and the next step to take.
 /// The messages are returned in the language of the calling session. The same verification gates
 /// <c>Orchestrator.Playbook.Run</c> and the enabling of a schedule: they refuse a playbook with error
 /// findings, and with warnings unless the caller accepts them on purpose.
