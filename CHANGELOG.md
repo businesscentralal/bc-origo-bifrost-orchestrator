@@ -1,5 +1,8 @@
 # Changelog
 
+## Unreleased — #581 (next step on three refusals of Orchestrator.EventSetup.Set)
+- An unknown playbook, an unknown property and a code over 20 characters now answer with a `nextStep`, in English and Icelandic. The long code also answers with `expected`; `Orchestrator.EventSetup.Get` and `Orchestrator.Event.Preview` do the same for a long code.
+- Codes, parameter names and error texts are unchanged. No new objects. Test `Scenario_581_*` in 96414.
 ## Unreleased — #573 (a guide that sets up an event)
 - New action **Set Up Event** (is-IS: **Setja upp atburð**) on **Bifrost Playbook Events**. The guide asks for the event, the playbook and how it runs, and shows what it will make before **Finish**. *Document Sent* is offered first; for it the guide also asks for the documents and the document sending profile, and can make a new profile.
 - **Finish** makes everything or nothing. Lines that already exist are named, not changed and not made again. A new profile is never made the default, and no existing profile, customer or vendor is changed.

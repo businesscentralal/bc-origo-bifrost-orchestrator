@@ -6033,6 +6033,12 @@
           <note from="Developer" annotates="general" priority="2">%1 = parameter|is-IS=Lagfærðu %1 og sendu kallið aftur. Ekkert var vistað.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit Event Msg Handler ori - NamedType CorrectNextLbl</note>
         </trans-unit>
+        <trans-unit id="Codeunit 934347891 - NamedType 1858900032" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Create the playbook first.</source>
+          <target>Stofnaðu keðjuna fyrst.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Stofnaðu keðjuna fyrst.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Event Msg Handler ori - NamedType CreatePlaybookNextLbl</note>
+        </trans-unit>
         <trans-unit id="Codeunit 934347891 - NamedType 3272774952" size-unit="char" translate="yes" xml:space="preserve">
           <source>Ask the user to open Bifrost Playbook Events (from Bifrost Playbooks, action Playbook Events), check line %1 and turn on Enabled.</source>
           <target>Biddu notandann að opna Keðjuatburði Bifrastar (frá Bifröst keðjum, aðgerðin Keðjuatburðir), yfirfara línu %1 og haka við Virk.</target>
@@ -6056,6 +6062,12 @@
           <target>JSON-listi af svæðanúmerum</target>
           <note from="Developer" annotates="general" priority="2">is-IS=JSON-listi af svæðanúmerum</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit Event Msg Handler ori - NamedType FieldListExpectedLbl</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 934347891 - NamedType 722486769" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Send only the listed properties.</source>
+          <target>Sendu aðeins eiginleikana sem eru taldir upp.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Sendu aðeins eiginleikana sem eru taldir upp.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Event Msg Handler ori - NamedType ListedPropertiesNextLbl</note>
         </trans-unit>
         <trans-unit id="Codeunit 934347891 - NamedType 3319458594" size-unit="char" translate="yes" xml:space="preserve">
           <source>a JSON list of objects</source>
