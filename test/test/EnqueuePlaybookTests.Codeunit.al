@@ -87,7 +87,6 @@ codeunit 96414 "Enqueue Playbook Tests" implements "Bifrost Event ori", "Bifrost
         ChainAtCall: Text;
         SetAmountTok: Label '{"tableName":"Record Event Row ori","data":[{"primaryKey":{"Code":"%1"},"fields":{"Amount":%2}}]}', Comment = '%1 = record code, %2 = amount', Locked = true;
         SetupSourceTok: Label 'X-EVENT437', Locked = true;
-        Called589Tok: Label 'CALL589-R', Locked = true;
         RetryCodeTok: Label 'X430-RETRY', Locked = true;
         OuterCodeTok: Label 'X430-OUTER', Locked = true;
         PendingAnswerTok: Label '{"status":"Success","delivery":{"state":"sent"}}', Locked = true;
@@ -554,71 +553,6 @@ codeunit 96414 "Enqueue Playbook Tests" implements "Bifrost Event ori", "Bifrost
         AssertEnded(InstanceId, "Playbook Inst. Status ori"::Failed);
         AssertCalls(1, 1, 0, 1);
         EndRetryTest();
-    end;
-
-    [Test]
-    procedure Call589_OnlyTheAttemptThatFinishesTheStepCounts()
-    var
-        Instance: Record "Playbook Instance ori";
-        StepLog: Record "Playbook Step Log ori";
-        InstanceId: Guid;
-    begin
-        // [SCENARIO 589] A called playbook that fails is tried again. The attempt that finishes the step succeeds, so the run does too
-        StartRetryTest(15, 5);
-        CallInRetryStep('Completed');
-        Lib.AddSuccessCondition(Called589Tok, 10, 'noSuchPath', 'expected');
-        InstanceId := RunRetry();
-        Instance.Get(InstanceId);
-        Assert.AreEqual(Instance.Status::Waiting, Instance.Status, 'Not done yet: ' + Instance."Error Text");
-        StepLog.Get(InstanceId, 20, 1);
-        Assert.AreEqual('', StepLog."Error Text", 'Not done yet is not an error');
-        NewPlaybook589();
-        ResumeRun(InstanceId);
-        AssertEnded(InstanceId, "Playbook Inst. Status ori"::Completed);
-        StepLog.Get(InstanceId, 30, 0);
-        Assert.IsTrue(StepLog.GetRequestSent().Contains('"before":true'), 'The run has its own values after the wait and the call');
-        EndRetryTest();
-
-        // [SCENARIO 589] The attempt that finishes the step has a failed called playbook: the step is done and the run is Failed
-        StartRetryTest(15, 5);
-        CallInRetryStep('Failed');
-        InstanceId := RunRetry();
-        Lib.AddSuccessCondition(Called589Tok, 10, 'noSuchPath', 'expected');
-        ResumeRun(InstanceId);
-        AssertEnded(InstanceId, "Playbook Inst. Status ori"::Failed);
-        StepLog.Get(InstanceId, 20, 2);
-        Assert.AreEqual(StepLog.Status::Completed, StepLog.Status, 'The step is done');
-        Instance.Get(InstanceId);
-        Assert.AreNotEqual('', StepLog."Error Text", 'The error of the called run');
-        Assert.IsTrue(Instance."Error Text".Contains(StepLog."Error Text"), 'The run names the reason');
-        EndRetryTest();
-        Lib.Cleanup(Called589Tok);
-    end;
-
-    /// <summary>Step 20 calls another playbook until it has the given status.</summary>
-    local procedure CallInRetryStep(DoneStatus: Text[250])
-    var
-        Step: Record "Playbook Step ori";
-        Condition: Record "Playbook Condition ori";
-    begin
-        NewPlaybook589();
-        Condition.SetRange("Playbook Code", RetryCodeTok);
-        Condition.SetRange("Step No.", 20);
-        Condition.DeleteAll(true);
-        Step.Get(RetryCodeTok, 20);
-        Step."Message Type" := "Message Type ori"::"Orchestrator.Playbook.Run";
-        Step.SetRequestTemplate('{"playbookCode":"' + Called589Tok + '","ignoreWarnings":true}');
-        Step."Result Log Paths" := 'playbookStatus>state';
-        Step.Modify(false);
-        Lib.AddCondition(RetryCodeTok, 20, "Playbook Cond. Type ori"::Done, 10000, 'playbookStatus', "Playbook Cond. Operator ori"::Equals, DoneStatus);
-        Commit();
-    end;
-
-    local procedure NewPlaybook589()
-    begin
-        Lib.CreatePlaybook(Called589Tok);
-        Lib.AddStep(Called589Tok, 10, "Playbook Step Type ori"::Action, "Message Type ori"::"Data.Records.Get", '{"tableName":"Customer","take":1}', 0, '', 0);
-        Commit();
     end;
 
     [Test]

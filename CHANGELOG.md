@@ -4,7 +4,7 @@
 - Fixed: after a step with `Orchestrator.Playbook.Run`, later steps, conditions and rounds of the calling playbook read the values of the called playbook, or nothing. The calling playbook now continues with its own workspace (`_run`, `_steps`, `_sys`, `_initial` and the step values) after every call, whatever the outcome: single, For Each and search steps, also in a paged block, and steps with a preview count.
 - **Changed:** values of the called playbook can no longer be read from the workspace after the call. Read the fields of the response with **Result Log Paths**, for example `playbookStatus>called`. The step results of the called playbook are in the step log of its `instanceId`.
 - **Changed:** a playbook whose own earlier step failed now ends Failed, also when a playbook it calls later succeeds.
-- **Changed:** a called playbook that ends Failed makes the calling run Failed, also from a Check step whose condition holds, unless the calling step has **Exclude From Run Status**. The calling step keeps its status and path; its log row holds the error of the called run, and the run error names the calling step with that error. A step with Retry Until Done is judged on the attempt that finishes it.
+- **Changed:** a called playbook that ends Failed makes the calling run Failed, also from a Check step whose condition holds, unless the calling step has **Exclude From Run Status**. The calling step keeps its status and path; its log row holds the error of the called run, and the run error names the calling step with that error.
 - The help of `Orchestrator.Playbook.Run` and the playbook guide describe this. No new objects. Tests `Call589_*` in 96430 and 96414.
 
 ## Unreleased — #559 (a confirmation step can ask the user to choose or type a value)
