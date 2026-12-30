@@ -1,4 +1,4 @@
-﻿namespace Origo.Bifrost.Orchestrator.Test;
+namespace Origo.Bifrost.Orchestrator.Test;
 
 using Origo.Bifrost;
 using Origo.Bifrost.Orchestrator;
