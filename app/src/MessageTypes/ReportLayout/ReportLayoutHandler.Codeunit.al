@@ -32,6 +32,9 @@ codeunit 10035600 "Report Layout Handler ori"
         tabledata "Report Layout List" = R,
         tabledata "Report Metadata" = R;
 
+    var
+        ReadHandler: Codeunit "Report Layout Read Handler ori";
+
     procedure ExecuteSet(var Argument: Record "Message Argument ori")
     var
         TenantReportLayout: Record "Tenant Report Layout";
@@ -39,7 +42,6 @@ codeunit 10035600 "Report Layout Handler ori"
         TempBlob: Codeunit "Temp Blob";
         Base64Convert: Codeunit "Base64 Convert";
         BlobStaging: Codeunit "Blob Staging ori";
-        ReadHandler: Codeunit "Report Layout Read Handler ori";
         RequestJson: JsonObject;
         ResponseJson: JsonObject;
         ReportId: Integer;
@@ -67,37 +69,37 @@ codeunit 10035600 "Report Layout Handler ori"
         RequestJson := Argument.GetRequestJson();
         if not ReadHandler.ReadReportId(Argument, RequestJson, ReportId) then
             exit;
-        SetAsDefault := GetOptionalBoolean(RequestJson, 'setAsDefault');
-        ClearDefault := GetOptionalBoolean(RequestJson, 'clearDefault');
+        SetAsDefault := GetOptionalBoolean(Argument, RequestJson, 'setAsDefault');
+        ClearDefault := GetOptionalBoolean(Argument, RequestJson, 'clearDefault');
         HasBase64 := RequestJson.Contains('layoutBase64');
         HasStagingId := RequestJson.Contains('stagingId');
         if SetAsDefault and ClearDefault then
-            Error(SetAndClearDefaultErr);
+            ReadHandler.Refuse(Argument, "Bifrost Error Code ori"::InvalidParameter, SetAndClearDefaultErr, 'clearDefault', 'true', OneDefaultExpectedLbl, OneDefaultNextStepLbl);
         if ClearDefault then begin
             if HasBase64 or HasStagingId then
-                Error(ClearDefaultWithLayoutErr);
+                ReadHandler.Refuse(Argument, "Bifrost Error Code ori"::InvalidParameter, ClearDefaultWithLayoutErr, 'clearDefault', 'true', ClearAloneExpectedLbl, ClearAloneNextStepLbl);
             ExecuteClearDefault(Argument, ReportId);
             exit;
         end;
-        LayoutName := CopyStr(GetRequiredText(RequestJson, 'name'), 1, MaxStrLen(LayoutName));
+        LayoutName := CopyStr(GetRequiredText(Argument, RequestJson, 'name'), 1, MaxStrLen(LayoutName));
         if HasBase64 and HasStagingId then
-            Error(BothLayoutSourcesErr);
+            ReadHandler.Refuse(Argument, "Bifrost Error Code ori"::InvalidParameter, BothLayoutSourcesErr, 'stagingId', GetSentText(RequestJson, 'stagingId'), OneSourceExpectedLbl, OneSourceNextStepLbl);
         if RequestJson.Contains('appId') and (HasBase64 or HasStagingId) then
-            Error(AppIdWithLayoutErr);
+            ReadHandler.Refuse(Argument, "Bifrost Error Code ori"::InvalidParameter, AppIdWithLayoutErr, 'appId', GetSentText(RequestJson, 'appId'), NoAppIdExpectedLbl, NoAppIdNextStepLbl);
         if SetAsDefault and not (HasBase64 or HasStagingId) then begin
             ExecuteSelectDefault(Argument, RequestJson, ReportId, LayoutName);
             exit;
         end;
-        LayoutFormatText := GetRequiredText(RequestJson, 'layoutFormat');
+        LayoutFormatText := GetRequiredText(Argument, RequestJson, 'layoutFormat');
         if not (HasBase64 or HasStagingId) then
-            Error(NoLayoutSourceErr);
+            ReadHandler.Refuse(Argument, "Bifrost Error Code ori"::MissingParameter, NoLayoutSourceErr, 'layoutBase64', '', LayoutSourceExpectedLbl, LayoutSourceNextStepLbl);
         if HasStagingId then begin
-            StagingIdText := GetRequiredText(RequestJson, 'stagingId');
+            StagingIdText := GetRequiredText(Argument, RequestJson, 'stagingId');
             if not Evaluate(StagingId, StagingIdText) or IsNullGuid(StagingId) then
-                Error(InvalidStagingIdErr, StagingIdText);
+                ReadHandler.Refuse(Argument, "Bifrost Error Code ori"::InvalidParameterFormat, StrSubstNo(InvalidStagingIdErr, StagingIdText), 'stagingId', StagingIdText, StagingIdExpectedLbl, StagingIdNextStepLbl);
         end else
-            LayoutBase64 := GetRequiredText(RequestJson, 'layoutBase64');
-        LayoutFormat := ParseLayoutFormat(LayoutFormatText, ReportId);
+            LayoutBase64 := GetRequiredText(Argument, RequestJson, 'layoutBase64');
+        LayoutFormat := ParseLayoutFormat(Argument, LayoutFormatText, ReportId);
 
         if RequestJson.Get('description', Token) then
             Description := CopyStr(Token.AsValue().AsText(), 1, MaxStrLen(Description))
@@ -109,9 +111,9 @@ codeunit 10035600 "Report Layout Handler ori"
 
         ReportMeta.SetLoadFields(ID, "DefaultLayoutName", "App ID");
         if not ReportMeta.Get(ReportId) then
-            Error(ReportNotFoundErr, ReportId);
+            ReadHandler.RaiseReportNotFound(Argument, StrSubstNo(ReportNotFoundErr, ReportId), ReportId);
         if SetAsDefault and (CompanyNameValue <> '') and (CompanyNameValue <> CompanyName()) then
-            Error(LayoutOtherCompanyErr, LayoutName, CompanyNameValue, CompanyName());
+            ReadHandler.Refuse(Argument, "Bifrost Error Code ori"::PreconditionFailed, StrSubstNo(LayoutOtherCompanyErr, LayoutName, CompanyNameValue, CompanyName()), 'name', LayoutName, OwnCompanyExpectedLbl, OwnCompanyNextStepLbl);
 
         if HasStagingId then begin
             // Take reads and deletes the row in this transaction. A later import error rolls the delete back,
@@ -122,7 +124,7 @@ codeunit 10035600 "Report Layout Handler ori"
             end;
         end else begin
             if LayoutBase64 = '' then
-                Error(MissingLayoutBase64Err);
+                ReadHandler.Refuse(Argument, "Bifrost Error Code ori"::MissingParameter, MissingLayoutBase64Err, 'layoutBase64', '', LayoutSourceExpectedLbl, LayoutSourceNextStepLbl);
             TempBlob.CreateOutStream(OutStr);
             Base64Convert.FromBase64(LayoutBase64, OutStr);
         end;
@@ -181,13 +183,13 @@ codeunit 10035600 "Report Layout Handler ori"
     begin
         HasAppId := RequestJson.Contains('appId');
         if HasAppId then begin
-            AppIdText := GetRequiredText(RequestJson, 'appId');
+            AppIdText := GetRequiredText(Argument, RequestJson, 'appId');
             if not Evaluate(AppId, AppIdText) then
-                Error(InvalidAppIdErr, AppIdText);
+                ReadHandler.Refuse(Argument, "Bifrost Error Code ori"::InvalidParameterFormat, StrSubstNo(InvalidAppIdErr, AppIdText), 'appId', AppIdText, AppIdExpectedLbl, AppIdNextStepLbl);
         end;
         ReportMeta.SetLoadFields(ID, "DefaultLayoutName", "App ID");
         if not ReportMeta.Get(ReportId) then
-            Error(ReportNotFoundErr, ReportId);
+            ReadHandler.RaiseReportNotFound(Argument, StrSubstNo(ReportNotFoundErr, ReportId), ReportId);
 
         LayoutList.SetRange("Report ID", ReportId);
         LayoutList.SetRange(Name, LayoutName);
@@ -195,14 +197,14 @@ codeunit 10035600 "Report Layout Handler ori"
             LayoutList.SetRange("Application ID", AppId);
         LayoutList.SetLoadFields("Report ID", Name, "Application ID", "Layout Format");
         if not LayoutList.FindFirst() then
-            Error(LayoutNotFoundErr, LayoutName, ReportId);
+            ReadHandler.RaiseLayoutNotFound(Argument, LayoutName, ReportId);
         if LayoutList.Count() > 1 then
-            Error(AmbiguousLayoutErr, LayoutName, ReportId);
+            ReadHandler.Refuse(Argument, "Bifrost Error Code ori"::InvalidParameter, StrSubstNo(AmbiguousLayoutErr, LayoutName, ReportId), 'name', LayoutName, UniqueNameExpectedLbl, AmbiguousNextStepLbl);
         if IsNullGuid(LayoutList."Application ID") then begin
             TenantReportLayout.SetLoadFields("Company Name");
             if TenantReportLayout.Get(ReportId, LayoutList.Name, LayoutList."Application ID") then
                 if (TenantReportLayout."Company Name" <> '') and (TenantReportLayout."Company Name" <> CompanyName()) then
-                    Error(LayoutOtherCompanyErr, LayoutName, TenantReportLayout."Company Name", CompanyName());
+                    ReadHandler.Refuse(Argument, "Bifrost Error Code ori"::PreconditionFailed, StrSubstNo(LayoutOtherCompanyErr, LayoutName, TenantReportLayout."Company Name", CompanyName()), 'name', LayoutName, OwnCompanyExpectedLbl, OwnCompanyNextStepLbl);
         end;
 
         ResponseJson.Add('status', 'Success');
@@ -232,7 +234,7 @@ codeunit 10035600 "Report Layout Handler ori"
     begin
         ReportMeta.SetLoadFields(ID, "DefaultLayoutName", "App ID");
         if not ReportMeta.Get(ReportId) then
-            Error(ReportNotFoundErr, ReportId);
+            ReadHandler.RaiseReportNotFound(Argument, StrSubstNo(ReportNotFoundErr, ReportId), ReportId);
 
         AddPreviousDefault(ResponseJson, ReportMeta);
         HadSelection := TenantSelection.Get(ReportId, CompanyName(), EmptyGuid);
@@ -369,29 +371,41 @@ codeunit 10035600 "Report Layout Handler ori"
         AppId := TenantSelection."App ID";
     end;
 
-    local procedure GetOptionalBoolean(RequestJson: JsonObject; FieldName: Text): Boolean
+    local procedure GetOptionalBoolean(var Argument: Record "Message Argument ori"; RequestJson: JsonObject; FieldName: Text): Boolean
     var
         Token: JsonToken;
     begin
         if not RequestJson.Get(FieldName, Token) then
             exit(false);
         if not Token.IsValue() then
-            Error(NotBooleanErr, FieldName);
+            ReadHandler.Refuse(Argument, "Bifrost Error Code ori"::InvalidParameterFormat, StrSubstNo(NotBooleanErr, FieldName), FieldName, GetSentText(RequestJson, FieldName), BooleanExpectedLbl, StrSubstNo(BooleanNextStepLbl, FieldName));
         if Token.AsValue().IsNull() then
             exit(false);
         exit(Token.AsValue().AsBoolean());
     end;
 
-    local procedure GetRequiredText(RequestJson: JsonObject; FieldName: Text): Text
+    local procedure GetRequiredText(var Argument: Record "Message Argument ori"; RequestJson: JsonObject; FieldName: Text): Text
     var
         Token: JsonToken;
     begin
         if not RequestJson.Get(FieldName, Token) then
-            Error(MissingFieldErr, FieldName);
+            ReadHandler.Refuse(Argument, "Bifrost Error Code ori"::MissingParameter, StrSubstNo(MissingFieldErr, FieldName), FieldName, '', StrSubstNo(FieldExpectedLbl, FieldName), StrSubstNo(FieldNextStepLbl, FieldName));
         exit(Token.AsValue().AsText());
     end;
 
-    local procedure ParseLayoutFormat(FormatText: Text; ReportId: Integer): Option
+    local procedure GetSentText(RequestJson: JsonObject; FieldName: Text) SentText: Text
+    var
+        Token: JsonToken;
+    begin
+        if not RequestJson.Get(FieldName, Token) then
+            exit('');
+        if Token.IsValue() then
+            if not Token.AsValue().IsNull() then
+                exit(Token.AsValue().AsText());
+        Token.WriteTo(SentText);
+    end;
+
+    local procedure ParseLayoutFormat(var Argument: Record "Message Argument ori"; FormatText: Text; ReportId: Integer): Option
     var
         TenantReportLayout: Record "Tenant Report Layout";
         Upper: Text;
@@ -405,7 +419,7 @@ codeunit 10035600 "Report Layout Handler ori"
             'EXCEL':
                 exit(TenantReportLayout."Layout Format"::Excel);
             else
-                Error(InvalidLayoutFormatErr, FormatText, ReportId);
+                ReadHandler.Refuse(Argument, "Bifrost Error Code ori"::InvalidParameter, StrSubstNo(InvalidLayoutFormatErr, FormatText, ReportId), 'layoutFormat', FormatText, LayoutFormatExpectedLbl, LayoutFormatNextStepLbl);
         end;
     end;
 
@@ -466,11 +480,34 @@ codeunit 10035600 "Report Layout Handler ori"
         ClearDefaultWithLayoutErr: Label 'Send "clearDefault" without "layoutBase64" or "stagingId".', Comment = 'is-IS=Sendu "clearDefault" án "layoutBase64" eða "stagingId".';
         AppIdWithLayoutErr: Label 'Send "appId" only with "setAsDefault" and no layout file.', Comment = 'is-IS=Sendu "appId" aðeins með "setAsDefault" og engri útlitsskrá.';
         InvalidAppIdErr: Label '"appId" %1 is not a valid GUID.', Comment = 'is-IS="appId" %1 er ekki gilt GUID.';
-        LayoutNotFoundErr: Label 'Layout %1 not found on report %2.', Comment = 'is-IS=Útlit %1 fannst ekki fyrir skýrslu %2.';
         AmbiguousLayoutErr: Label 'More than one layout named %1 exists on report %2. Send "appId".', Comment = 'is-IS=Fleiri en eitt útlit heitir %1 í skýrslu %2. Sendu "appId".';
         LayoutOtherCompanyErr: Label 'Layout %1 belongs to company %2 and cannot be the default in company %3.', Comment = 'is-IS=Útlit %1 tilheyrir fyrirtækinu %2 og getur ekki verið sjálfgefið í fyrirtækinu %3.';
         LayoutNameTakenOtherCompanyErr: Label 'Layout %1 on report %2 is limited to another company and cannot be replaced from company %3. Use another layout name.', Comment = 'is-IS=Útlit %1 í skýrslu %2 er takmarkað við annað fyrirtæki og er ekki hægt að skipta um það úr fyrirtækinu %3. Notaðu annað heiti á útlitið.';
         NameExpectedTok: Label 'a layout name that is not used by a layout limited to another company', Comment = 'is-IS=útlitsheiti sem er ekki notað af útliti sem takmarkað er við annað fyrirtæki';
         NameNextStepTok: Label 'Use another layout name.', Comment = 'is-IS=Notaðu annað heiti á útlitið.';
+        OneDefaultExpectedLbl: Label 'Only one of setAsDefault and clearDefault set to true.', Comment = 'is-IS=Aðeins annað af setAsDefault og clearDefault stillt á true.';
+        OneDefaultNextStepLbl: Label 'Send setAsDefault or clearDefault, and leave out the other.', Comment = 'is-IS=Sendu setAsDefault eða clearDefault og slepptu hinu.';
+        ClearAloneExpectedLbl: Label 'clearDefault without a layout file.', Comment = 'is-IS=clearDefault án útlitsskrár.';
+        ClearAloneNextStepLbl: Label 'Clear the default in its own call, without layoutBase64 and stagingId.', Comment = 'is-IS=Hreinsaðu sjálfgefna útlitið í sérstöku kalli, án layoutBase64 og stagingId.';
+        OneSourceExpectedLbl: Label 'Only one of layoutBase64 and stagingId.', Comment = 'is-IS=Aðeins annað af layoutBase64 og stagingId.';
+        OneSourceNextStepLbl: Label 'Send layoutBase64 or stagingId, and leave out the other.', Comment = 'is-IS=Sendu layoutBase64 eða stagingId og slepptu hinu.';
+        NoAppIdExpectedLbl: Label 'No appId when a layout file is imported.', Comment = 'is-IS=Ekkert appId þegar útlitsskrá er flutt inn.';
+        NoAppIdNextStepLbl: Label 'Leave out appId: an imported layout is always user-defined.', Comment = 'is-IS=Slepptu appId: innflutt útlit er alltaf notandaskilgreint.';
+        LayoutSourceExpectedLbl: Label 'A base64 encoded layout file in layoutBase64, or the stagingId of a staged one.', Comment = 'is-IS=Base64-kóðuð útlitsskrá í layoutBase64, eða stagingId skrár sem er í bið.';
+        LayoutSourceNextStepLbl: Label 'Send the file in data.layoutBase64, or stage it and send data.stagingId.', Comment = 'is-IS=Sendu skrána í data.layoutBase64, eða settu hana í bið og sendu data.stagingId.';
+        StagingIdExpectedLbl: Label 'The ID of a staging row (GUID).', Comment = 'is-IS=Auðkenni biðfærslu (GUID).';
+        StagingIdNextStepLbl: Label 'Send the stagingId of the staged file, with or without braces.', Comment = 'is-IS=Sendu stagingId skrárinnar sem er í bið, með eða án slaufusviga.';
+        LayoutFormatExpectedLbl: Label 'Word, Excel, RDLC or RDL.', Comment = 'is-IS=Word, Excel, RDLC eða RDL.';
+        LayoutFormatNextStepLbl: Label 'Send one of those formats in data.layoutFormat.', Comment = 'is-IS=Sendu eitt þessara sniða í data.layoutFormat.';
+        OwnCompanyExpectedLbl: Label 'A layout that is not limited to another company.', Comment = 'is-IS=Útlit sem er ekki takmarkað við annað fyrirtæki.';
+        OwnCompanyNextStepLbl: Label 'Make the layout the default in its own company, or import it for this company under another name.', Comment = 'is-IS=Gerðu útlitið sjálfgefið í fyrirtæki þess, eða flyttu það inn fyrir þetta fyrirtæki undir öðru heiti.';
+        UniqueNameExpectedLbl: Label 'A layout name that one owner has, or a name and appId.', Comment = 'is-IS=Útlitsheiti sem einn eigandi á, eða heiti og appId.';
+        AmbiguousNextStepLbl: Label 'Send appId from Orchestrator.ReportLayout.List.', Comment = 'is-IS=Sendu appId úr Orchestrator.ReportLayout.List.';
+        AppIdExpectedLbl: Label 'The app ID of the layout as a GUID.', Comment = 'is-IS=GUID forrits útlitsins.';
+        AppIdNextStepLbl: Label 'Send the appId from Orchestrator.ReportLayout.List, or leave appId out.', Comment = 'is-IS=Sendu appId úr Orchestrator.ReportLayout.List, eða slepptu appId.';
+        BooleanExpectedLbl: Label 'true or false.', Comment = 'is-IS=true eða false.';
+        BooleanNextStepLbl: Label 'Send %1 as true or false, or leave it out.', Comment = 'is-IS=Sendu %1 sem true eða false, eða slepptu því.';
+        FieldExpectedLbl: Label 'A value for "%1".', Comment = 'is-IS=Gildi fyrir "%1".';
+        FieldNextStepLbl: Label 'Send data.%1.', Comment = 'is-IS=Sendu data.%1.';
         NotBooleanErr: Label '"%1" must be true or false.', Comment = 'is-IS="%1" verður að vera true eða false.';
 }

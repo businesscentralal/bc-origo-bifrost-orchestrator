@@ -1,5 +1,38 @@
 # Changelog
 
+## Unreleased — #590 (the management job runs around the clock)
+- A new management job has no starting time and no ending time. It was created with a starting time of 08:00, so the first run of a playbook scheduled for 07:30, and a restart after an error at night, could wait until 08:00.
+- **Restart Job Queue**, the setup wizard, `Orchestrator.Status.Restart`, `Orchestrator.Status.RestartIfNeeded` and the upgrade of a job in Error keep the starting and ending time that are on the job.
+- **After the update:** existing installations keep 08:00 until someone clears it. Open **Job Queue Orchestrator Status** on **Bifrost Orchestrator Setup** and clear **Starting Time** on the job.
+- `Orchestrator.Playbook.Schedule` answers with `warnings` (`OutsideManagementJobHours`), and the **Schedule Playbook** dialog shows a message, when the schedule starts outside the hours of the management job. The schedule is saved. English and Icelandic.
+- No new objects. Tests `AC590_*` in 96415, 96419, 96443 and 96451.
+
+## Unreleased — #580 (a sending profile with no channel is refused)
+- `Sales.Quote.Send`, `Sales.OrderConfirmation.Send` and `Purchase.Order.Send` answered "Document sent successfully." for a document sending profile with Printer, E-Mail, Disk and Electronic Document all set to No. They now refuse it with `PreconditionFailed` and parameter `documentSendingProfile`, in English and Icelandic, before anything is sent or written. A quote keeps its **Quote Sent to Customer** value.
+- **After the update:** a caller or playbook step that uses such a profile now gets an error and follows its failure setting. An extension that sends on its own from the send events of such a profile is refused too. A profile whose only channel is Bifröst Playbook still works.
+- Quotes that got a time in **Quote Sent to Customer** from such a call keep it.
+- The help lists the refusal; the help of `Sales.Quote.Send` says that a successful call fills in Quote Sent to Customer. No new objects. Tests in 96472 and 96414.
+## Unreleased — #548 (confirming a copy run while setup mode is on)
+- **Confirm** on the run log (card and list) now continues the run in the session when setup mode is on for the playbook source and an `Orchestrator.CopyMapping.Run` or `Preview` step can follow the confirmation, and says so. Before, the job failed with `ForegroundOnly` and the run was lost.
+- `Orchestrator.Playbook.Resume` with `background` true is refused in that case (`PreconditionFailed`, parameter `background`, expected `false`); the run stays waiting. When setup mode cannot be read, both act the same way.
+- Without setup mode, or without such a step, the run continues in a background job as before.
+- No new objects. Tests `Issue548_*` in 96407.
+
+## Unreleased — #579 (coded refusals for ReportLayout, Report.Run and Report.SaveAs)
+- `Orchestrator.ReportLayout.Set`, `Get` and `List` answer a wrong request with `MissingParameter`, `InvalidParameter`, `InvalidParameterFormat`, `RecordNotFound` or `PreconditionFailed` instead of `BusinessCentralError`, with `parameter`, `expected` and `nextStep`.
+- The request page `parameters` refusals of `Orchestrator.Report.Run` and `SaveAs` do the same, with `parameter` `parameters`, `parameters.<name>` or `requestPageXml`.
+- Error texts, the order of the checks and what counts as sent are unchanged. Errors Business Central raises stay `BusinessCentralError`. The help error lists name the codes. No new objects. Tests `*579*` in 96409, 96417, 96431, 96458 and 96494.
+
+## Unreleased — #581 (next step on three refusals of Orchestrator.EventSetup.Set)
+- An unknown playbook, an unknown property and a code over 20 characters now answer with a `nextStep`, in English and Icelandic. The long code also answers with `expected`; `Orchestrator.EventSetup.Get` and `Orchestrator.Event.Preview` do the same for a long code.
+- Codes, parameter names and error texts are unchanged. No new objects. Test `Scenario_581_*` in 96414.
+## Unreleased — #573 (a guide that sets up an event)
+- New action **Set Up Event** (is-IS: **Setja upp atburð**) on **Bifrost Playbook Events**. The guide asks for the event, the playbook and how it runs, and shows what it will make before **Finish**. *Document Sent* is offered first; for it the guide also asks for the documents and the document sending profile, and can make a new profile.
+- **Finish** makes everything or nothing. Lines that already exist are named, not changed and not made again. A new profile is never made the default, and no existing profile, customer or vendor is changed.
+- A line for another event is made turned off, and the settings of the event open when it has any.
+- `BIFROST EventAdm ori` gives the guide. Making a new sending profile also needs the right to Business Central's document sending profiles; without read permission on them only other events can be set up.
+- New objects: page 10035487 `Playbook Event Guide ori`, page 10035488 `Playbook Event Choices ori`, codeunit 10035125 `Playbook Event Guide ori`. Tests `Guide573_*` in 96414, test permission sets 96432 and 96433.
+
 ## Unreleased — #578 (onError and batchSize of one run are not saved on the copy mapping)
 - `Orchestrator.CopyMapping.Run` no longer saves the `onError` and `batchSize` parameters on the copy mapping. They apply to that call only, as the help says, also for a resumed run.
 - **After the update:** check On Error and Batch Size on mappings that were run with these parameters. An earlier run may have changed them, and the previous values are not stored.
@@ -10,12 +43,20 @@
 - `AsReadOnly`: `Playbook Instance ori`."Answered At" and "Answer Reason", `Playbook Event Doc ori`.Document and "Sending Profile Code", `Scheduler Setup ori`."Atomic Max Rows".
 - `AsReadWrite`: `Playbook Step ori`."Confirmation Title", "Confirmation Text", "Confirmation Files" and "Confirmation Hours".
 - The property only controls whether page customization can add the field. Existing page controls are unchanged. No new object IDs.
+## Unreleased — #572 (open Playbook Events from the playbook pages)
+- **Bifrost Playbook Events** is no longer found with search. It opens with the new action **Playbook Events** on **Bifrost Orchestrator Setup**, **Bifröst**, **Bifrost Playbooks** and the playbook card. The card shows only the lines of that playbook, and a new line gets the playbook. A user without the right to the page does not see the action.
+- The page has the chat FactBox, with the current line as its context.
+- Texts that send a person to the page name the way to it. No message type, field or object changed.
+
 ## Unreleased — #558 (stop a repeating step at the first success)
 - New setting **Stop At First Success** (is-IS: **Hætta við fyrsta árangur**), field 71 on table `Playbook Step ori`, for a repeating `Check` step that sends a message. Off by default.
 - The items run in order until one meets the Success conditions. `RecordNotFound` and a condition that is not met try the next item; any other error fails the step. No hit takes **Next Step No. (Failure)** without failing the run.
 - Later steps read `@<step>.first.item` and `@<step>.first.response`. In a paged block no page is read after the hit.
 - `Orchestrator.Playbook.Verify` has new findings `StopAtFirstSuccessNotApplicable`, `StopAtFirstSuccessFailureInBlock`, `StopAtFirstSuccessTwiceInBlock`, `StopOnItemErrorIgnored` and `FirstReferenceNotAvailable`.
 - No new app objects. Tests are in `Playbook Gate Tests` (96437).
+## Unreleased — #575 (a repeating step that uses @_current on its own)
+- `Orchestrator.Playbook.Verify` and `Orchestrator.Playbook.Run` no longer fail with "An invalid argument was passed to a 'List' data type method." when a repeating step uses `@_current` on its own. The step verifies and each iteration sends the current element.
+- Verify no longer fails on a text that starts with digits and a dot before `@_iter` (for example `12.@_iter.x`). No new objects. Tests in 96421 and 96439.
 
 ## Unreleased — #546 (expiry time of a confirmation)
 - The text for an expired confirmation now shows the time as `YYYY-MM-DD HH:mm UTC`, for example `2026-04-03 08:32 UTC`, in English and Icelandic: in the answer of `Orchestrator.Playbook.Resume`, in the error stored on the run and in `error` of `Orchestrator.Playbook.GetRun`. It was written in the regional format of the service session, without a time zone. The field `expiresAt` is unchanged. No new objects.
@@ -37,6 +78,9 @@
 - **After the update:** setups and playbooks where one user drafts and another sends, including a person who confirms a playbook run that another user's draft belongs to, need the new set for the user who sends.
 - New object: permission set 10035109 `BIFROST EmailSnd ori`. No other set includes it.
 - Solves the known issue of 07.09.2026 that the ownership of the draft was not checked.
+## Unreleased — #557 (Regex Extract All)
+- New Transform operation **Regex Extract All** (enum value 32 of `Transform Operation ori`): every match of a pattern, or the joined groups in Argument 2, as a list of objects with the property `value`. Argument 3 `KeepDuplicates` keeps repeated values. At most 10,000 values. An empty match gives no value, and a named group can also be given by its number.
+- No new objects. Existing operations are unchanged. Tests `Scenario_557_*` in 96468 and 96469.
 
 ## Unreleased — #553 (Orchestrator.Email.Send says when the email was not sent)
 - `Orchestrator.Email.Send` answers with an error when Business Central could not send the email: code `BusinessCentralError`, the reason from the Email Outbox, and the next step. It answered `Success` before. The draft stays in the Email Outbox and the same `outboxSystemId` can be sent again.
@@ -135,6 +179,7 @@
 - A separate completion tag is set only after removal. If listing fails, one generic telemetry event records the pending step for retry on the next upgrade; deletion failures still roll back the upgrade.
 - Other apps' registrations and non-credential secrets remain untouched. No new objects or message types.
 ## Unreleased — #469 (confirmation boundary)
+- Another user with the new permission set `BIFROST PlaybCnf ori` (table and permission set 10035107) can confirm a prepared run on the run list and run card; the rest of the run uses that user's rights, and the step log names who confirmed. This also works when the run repeats a step that is already in the log. The Bifröst page has a new cue, Runs to Confirm (page 10035107).
 - Wait for Confirmation saves the current run and holds its named staged files together until its starter confirms, rejects or the answer expires. Later steps receive identical bytes with fresh IDs; no continuation is automatically replayed after losing its session.
 - `Orchestrator.Playbook.GetRun` reads starter-owned summaries, masked workspace and paged JSON file rows. `Orchestrator.Playbook.Resume` shares authorization and locking with the run-list/card Confirm and Reject actions. Other users may reject only on the run log with `BIFROST PlaybRej ori`.
 - Generic record tools cannot read/write confirmation files or saved workspace, including as SUPER. Pages show metadata only. Deleting a run cleans its state/files; retention leaves waiting confirmations alone.

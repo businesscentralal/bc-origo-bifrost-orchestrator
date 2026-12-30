@@ -1959,6 +1959,12 @@
           <note from="Developer" annotates="general" priority="2">is-IS=Auðkenni sviðsetningar</note>
           <note from="Xliff Generator" annotates="general" priority="3">Table Playbook Confirm File ori - Field Staging ID - Property Caption</note>
         </trans-unit>
+        <trans-unit id="Table 4085585029 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Confirm Run Right</source>
+          <target>Heimild til að staðfesta keyrslu</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Heimild til að staðfesta keyrslu</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table Playbook Confirm Right ori - Property Caption</note>
+        </trans-unit>
         <trans-unit id="Table 1962387335 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
           <source>Playbook Event Document</source>
           <target>Skjal atburðar</target>
@@ -2836,9 +2842,9 @@
           <note from="Xliff Generator" annotates="general" priority="3">Table Playbook Transform ori - Property Caption</note>
         </trans-unit>
         <trans-unit id="Table 580399095 - Field 3716523614 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
-          <source>Specifies the constant, the text to replace, the second value, the precision, the property to add up or filter on, the fallback, the second list, the list to look in, the format, the paths that are always lists (Parse XML, separated by commas), the outer element (Write XML), the date formula (Calculate Date, such as -7D or CM+10D), the second date (Days Between), the start position (Substring) or the regular expression (Regex operations, never an @ reference), depending on the operation. The format is a .NET format string, such as 0.00 or dd.MM.yyyy. It is not a Business Central format such as &lt;Day,2&gt;.&lt;Month,2&gt;.&lt;Year4&gt;.</source>
-          <target>Tilgreinir fastann, textann sem skipta á út, seinna gildið, nákvæmnina, eigindið sem leggja á saman eða afmarka á, varagildið, seinni listann, listann sem fletta á upp í, sniðið, slóðirnar sem eru alltaf listar (Þátta XML, aðskildar með kommum), ystu eininguna (Rita XML), dagsetningarregluna (Reikna dagsetningu, til dæmis -7D eða CM+10D), seinni dagsetninguna (Dagar á milli), upphafsstöðuna (Hlutstrengur) eða reglulegu segðina (aðgerðir með reglulegri segð, aldrei @-tilvísun), eftir aðgerð. Sniðið er .NET-sniðstrengur, til dæmis 0.00 eða dd.MM.yyyy. Það er ekki Business Central-snið á borð við &lt;Day,2&gt;.&lt;Month,2&gt;.&lt;Year4&gt;.</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=Tilgreinir fastann, textann sem skipta á út, seinna gildið, nákvæmnina, eigindið sem leggja á saman eða afmarka á, varagildið, seinni listann, listann sem fletta á upp í, sniðið, slóðirnar sem eru alltaf listar (Þátta XML, aðskildar með kommum), ystu eininguna (Rita XML), dagsetningarregluna (Reikna dagsetningu, til dæmis -7D eða CM+10D), seinni dagsetninguna (Dagar á milli), upphafsstöðuna (Hlutstrengur) eða reglulegu segðina (aðgerðir með reglulegri segð, aldrei @-tilvísun), eftir aðgerð. Sniðið er .NET-sniðstrengur, til dæmis 0.00 eða dd.MM.yyyy. Það er ekki Business Central-snið á borð við &lt;Day,2&gt;.&lt;Month,2&gt;.&lt;Year4&gt;.</note>
+          <source>Specifies the constant, the text to replace, the second value, the precision, the property to add up or filter on, the fallback, the second list, the list to look in, the format, the paths that are always lists (Parse XML, separated by commas), the outer element (Write XML), the date formula (Calculate Date, such as -7D or CM+10D), the second date (Days Between), the start position (Substring) or the regular expression (Regex operations, Regex Extract All included, never an @ reference), depending on the operation. The format is a .NET format string, such as 0.00 or dd.MM.yyyy. It is not a Business Central format such as &lt;Day,2&gt;.&lt;Month,2&gt;.&lt;Year4&gt;.</source>
+          <target>Tilgreinir fastann, textann sem skipta á út, seinna gildið, nákvæmnina, eigindið sem leggja á saman eða afmarka á, varagildið, seinni listann, listann sem fletta á upp í, sniðið, slóðirnar sem eru alltaf listar (Þátta XML, aðskildar með kommum), ystu eininguna (Rita XML), dagsetningarregluna (Reikna dagsetningu, til dæmis -7D eða CM+10D), seinni dagsetninguna (Dagar á milli), upphafsstöðuna (Hlutstrengur) eða reglulegu segðina (aðgerðir með reglulegri segð, þar með talin Sækja allt með reglulegri segð, aldrei @-tilvísun), eftir aðgerð. Sniðið er .NET-sniðstrengur, til dæmis 0.00 eða dd.MM.yyyy. Það er ekki Business Central-snið á borð við &lt;Day,2&gt;.&lt;Month,2&gt;.&lt;Year4&gt;.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Tilgreinir fastann, textann sem skipta á út, seinna gildið, nákvæmnina, eigindið sem leggja á saman eða afmarka á, varagildið, seinni listann, listann sem fletta á upp í, sniðið, slóðirnar sem eru alltaf listar (Þátta XML, aðskildar með kommum), ystu eininguna (Rita XML), dagsetningarregluna (Reikna dagsetningu, til dæmis -7D eða CM+10D), seinni dagsetninguna (Dagar á milli), upphafsstöðuna (Hlutstrengur) eða reglulegu segðina (aðgerðir með reglulegri segð, þar með talin Sækja allt með reglulegri segð, aldrei @-tilvísun), eftir aðgerð. Sniðið er .NET-sniðstrengur, til dæmis 0.00 eða dd.MM.yyyy. Það er ekki Business Central-snið á borð við &lt;Day,2&gt;.&lt;Month,2&gt;.&lt;Year4&gt;.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Table Playbook Transform ori - Field Argument 1 - Property ToolTip</note>
         </trans-unit>
         <trans-unit id="Table 580399095 - Field 3716523614 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
@@ -2848,9 +2854,9 @@
           <note from="Xliff Generator" annotates="general" priority="3">Table Playbook Transform ori - Field Argument 1 - Property Caption</note>
         </trans-unit>
         <trans-unit id="Table 580399095 - Field 1803433763 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
-          <source>Specifies the replacement text, the rounding direction of Round (=, &gt; or &lt;), the precision of Divide (such as 0.00001), a third list, the property that Lookup matches, the culture, RemovePrefixes (Parse XML), the length (Substring, empty means the rest of the text) or the number or name of the group (Regex Extract, empty means the whole match), depending on the operation. The culture is a .NET culture name, such as is-IS, or an @ reference to a culture name or a language code. Empty means neutral text.</source>
-          <target>Tilgreinir nýja textann, stefnu námundunar í Námunda (=, &gt; eða &lt;), nákvæmni deilingar (til dæmis 0.00001), þriðja listann, eigindið sem uppfletting ber saman, menningarheitið, RemovePrefixes (Þátta XML), lengdina (Hlutstrengur, autt merkir það sem eftir er af textanum) eða númer eða heiti hópsins (Sækja með reglulegri segð, autt merkir alla samsvörunina), eftir aðgerð. Menningarheitið er .NET-menningarheiti, til dæmis is-IS, eða @-tilvísun í menningarheiti eða tungumálakóða. Autt gefur hlutlausan texta.</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=Tilgreinir nýja textann, stefnu námundunar í Námunda (=, &gt; eða &lt;), nákvæmni deilingar (til dæmis 0.00001), þriðja listann, eigindið sem uppfletting ber saman, menningarheitið, RemovePrefixes (Þátta XML), lengdina (Hlutstrengur, autt merkir það sem eftir er af textanum) eða númer eða heiti hópsins (Sækja með reglulegri segð, autt merkir alla samsvörunina), eftir aðgerð. Menningarheitið er .NET-menningarheiti, til dæmis is-IS, eða @-tilvísun í menningarheiti eða tungumálakóða. Autt gefur hlutlausan texta.</note>
+          <source>Specifies the replacement text, the rounding direction of Round (=, &gt; or &lt;), the precision of Divide (such as 0.00001), a third list, the property that Lookup matches, the culture, RemovePrefixes (Parse XML), the length (Substring, empty means the rest of the text), the number or name of the group (Regex Extract, empty means the whole match) or the groups whose texts are joined, separated by commas (Regex Extract All, empty means the whole match), depending on the operation. The culture is a .NET culture name, such as is-IS, or an @ reference to a culture name or a language code. Empty means neutral text.</source>
+          <target>Tilgreinir nýja textann, stefnu námundunar í Námunda (=, &gt; eða &lt;), nákvæmni deilingar (til dæmis 0.00001), þriðja listann, eigindið sem uppfletting ber saman, menningarheitið, RemovePrefixes (Þátta XML), lengdina (Hlutstrengur, autt merkir það sem eftir er af textanum), númer eða heiti hópsins (Sækja með reglulegri segð, autt merkir alla samsvörunina) eða hópana sem textarnir eru skeyttir saman úr, aðskilda með kommum (Sækja allt með reglulegri segð, autt merkir alla samsvörunina), eftir aðgerð. Menningarheitið er .NET-menningarheiti, til dæmis is-IS, eða @-tilvísun í menningarheiti eða tungumálakóða. Autt gefur hlutlausan texta.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Tilgreinir nýja textann, stefnu námundunar í Námunda (=, &gt; eða &lt;), nákvæmni deilingar (til dæmis 0.00001), þriðja listann, eigindið sem uppfletting ber saman, menningarheitið, RemovePrefixes (Þátta XML), lengdina (Hlutstrengur, autt merkir það sem eftir er af textanum), númer eða heiti hópsins (Sækja með reglulegri segð, autt merkir alla samsvörunina) eða hópana sem textarnir eru skeyttir saman úr, aðskilda með kommum (Sækja allt með reglulegri segð, autt merkir alla samsvörunina), eftir aðgerð. Menningarheitið er .NET-menningarheiti, til dæmis is-IS, eða @-tilvísun í menningarheiti eða tungumálakóða. Autt gefur hlutlausan texta.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Table Playbook Transform ori - Field Argument 2 - Property ToolTip</note>
         </trans-unit>
         <trans-unit id="Table 580399095 - Field 1803433763 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
@@ -2860,9 +2866,9 @@
           <note from="Xliff Generator" annotates="general" priority="3">Table Playbook Transform ori - Field Argument 2 - Property Caption</note>
         </trans-unit>
         <trans-unit id="Table 580399095 - Field 2441130380 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
-          <source>Specifies the property that Lookup returns from the matching list entry, or the rounding direction of Divide (=, &gt; or &lt;). Other operations ignore it.</source>
-          <target>Tilgreinir eigindið sem uppfletting skilar úr samsvarandi staki listans, eða stefnu námundunar við deilingu (=, &gt; eða &lt;). Aðrar aðgerðir nota það ekki.</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=Tilgreinir eigindið sem uppfletting skilar úr samsvarandi staki listans, eða stefnu námundunar við deilingu (=, &gt; eða &lt;). Aðrar aðgerðir nota það ekki.</note>
+          <source>Specifies the property that Lookup returns from the matching list entry, the rounding direction of Divide (=, &gt; or &lt;), or KeepDuplicates for Regex Extract All, which keeps every match instead of each value once. Other operations ignore it.</source>
+          <target>Tilgreinir eigindið sem uppfletting skilar úr samsvarandi staki listans, stefnu námundunar við deilingu (=, &gt; eða &lt;) eða KeepDuplicates við Sækja allt með reglulegri segð, sem heldur öllum samsvörunum í stað þess að halda hverju gildi einu sinni. Aðrar aðgerðir nota það ekki.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Tilgreinir eigindið sem uppfletting skilar úr samsvarandi staki listans, stefnu námundunar við deilingu (=, &gt; eða &lt;) eða KeepDuplicates við Sækja allt með reglulegri segð, sem heldur öllum samsvörunum í stað þess að halda hverju gildi einu sinni. Aðrar aðgerðir nota það ekki.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Table Playbook Transform ori - Field Argument 3 - Property ToolTip</note>
         </trans-unit>
         <trans-unit id="Table 580399095 - Field 2441130380 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
@@ -5512,9 +5518,9 @@
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit Doc Send Process ori - Method CanStartPlaybook - NamedType NoLineExpectedLbl</note>
         </trans-unit>
         <trans-unit id="Codeunit 2620533973 - Method 1522159875 - NamedType 3689674164" size-unit="char" translate="yes" xml:space="preserve">
-          <source>Turn on a Document Sent line for the profile on the page Bifrost Playbook Events, or send documentSendingProfile with another profile.</source>
-          <target>Kveiktu á línu fyrir Skjal sent með þessari forstillingu á síðunni Keðjuatburðir Bifrastar, eða sendu documentSendingProfile með annarri forstillingu.</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=Kveiktu á línu fyrir Skjal sent með þessari forstillingu á síðunni Keðjuatburðir Bifrastar, eða sendu documentSendingProfile með annarri forstillingu.</note>
+          <source>Turn on a Document Sent line for the profile on the page Bifrost Playbook Events (from Bifrost Playbooks, action Playbook Events), or send documentSendingProfile with another profile.</source>
+          <target>Kveiktu á línu fyrir Skjal sent með þessari forstillingu á síðunni Keðjuatburðir Bifrastar (frá Bifröst keðjum, aðgerðin Keðjuatburðir), eða sendu documentSendingProfile með annarri forstillingu.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Kveiktu á línu fyrir Skjal sent með þessari forstillingu á síðunni Keðjuatburðir Bifrastar (frá Bifröst keðjum, aðgerðin Keðjuatburðir), eða sendu documentSendingProfile með annarri forstillingu.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit Doc Send Process ori - Method CanStartPlaybook - NamedType NoLineNextStepLbl</note>
         </trans-unit>
         <trans-unit id="Codeunit 2620533973 - Method 608428629 - NamedType 2509969895" size-unit="char" translate="yes" xml:space="preserve">
@@ -5672,6 +5678,24 @@
           <target>forstilling skjalasendingar sem biður ekki um tölvupóststillingar</target>
           <note from="Developer" annotates="general" priority="2">is-IS=forstilling skjalasendingar sem biður ekki um tölvupóststillingar</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit Doc Send Resolver ori - Method IsUsableWithoutClient - NamedType PromptEmailExpectedLbl</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 2346813898 - Method 1974426909 - NamedType 2102417417" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Document Sending Profile "%1" has no channel turned on, so nothing can be sent.</source>
+          <target>Engin sendingarleið er virk í forstillingu skjalasendingar "%1" og því er ekkert hægt að senda.</target>
+          <note from="Developer" annotates="general" priority="2">%1 = profile code, is-IS=Engin sendingarleið er virk í forstillingu skjalasendingar "%1" og því er ekkert hægt að senda.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Doc Send Resolver ori - Method IsUsableWithoutClient - NamedType NoChannelErr</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 2346813898 - Method 1974426909 - NamedType 2165222767" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Send documentSendingProfile with a profile that has a channel turned on: E-Mail, Printer or Electronic Document. Nothing was sent.</source>
+          <target>Sendu documentSendingProfile með forstillingu sem hefur virka sendingarleið: tölvupóst, prentara eða rafrænt skjal. Ekkert var sent.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Sendu documentSendingProfile með forstillingu sem hefur virka sendingarleið: tölvupóst, prentara eða rafrænt skjal. Ekkert var sent.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Doc Send Resolver ori - Method IsUsableWithoutClient - NamedType NoChannelNextStepLbl</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 2346813898 - Method 1974426909 - NamedType 351064866" size-unit="char" translate="yes" xml:space="preserve">
+          <source>a Document Sending Profile with at least one channel turned on</source>
+          <target>forstilling skjalasendingar með að minnsta kosti eina virka sendingarleið</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=forstilling skjalasendingar með að minnsta kosti eina virka sendingarleið</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Doc Send Resolver ori - Method IsUsableWithoutClient - NamedType NoChannelExpectedLbl</note>
         </trans-unit>
         <trans-unit id="Codeunit 2346813898 - Method 1684709170 - NamedType 2488070088" size-unit="char" translate="yes" xml:space="preserve">
           <source>Parameter "%1" is not a JSON string.</source>
@@ -6051,10 +6075,16 @@
           <note from="Developer" annotates="general" priority="2">%1 = parameter|is-IS=Lagfærðu %1 og sendu kallið aftur. Ekkert var vistað.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit Event Msg Handler ori - NamedType CorrectNextLbl</note>
         </trans-unit>
+        <trans-unit id="Codeunit 934347891 - NamedType 1858900032" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Create the playbook first.</source>
+          <target>Stofnaðu keðjuna fyrst.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Stofnaðu keðjuna fyrst.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Event Msg Handler ori - NamedType CreatePlaybookNextLbl</note>
+        </trans-unit>
         <trans-unit id="Codeunit 934347891 - NamedType 3272774952" size-unit="char" translate="yes" xml:space="preserve">
-          <source>Ask the user to open Bifrost Playbook Events, check line %1 and turn on Enabled.</source>
-          <target>Biddu notandann að opna Keðjuatburði Bifrastar, yfirfara línu %1 og haka við Virk.</target>
-          <note from="Developer" annotates="general" priority="2">%1 = code|is-IS=Biddu notandann að opna Keðjuatburði Bifrastar, yfirfara línu %1 og haka við Virk.</note>
+          <source>Ask the user to open Bifrost Playbook Events (from Bifrost Playbooks, action Playbook Events), check line %1 and turn on Enabled.</source>
+          <target>Biddu notandann að opna Keðjuatburði Bifrastar (frá Bifröst keðjum, aðgerðin Keðjuatburðir), yfirfara línu %1 og haka við Virk.</target>
+          <note from="Developer" annotates="general" priority="2">%1 = code|is-IS=Biddu notandann að opna Keðjuatburði Bifrastar (frá Bifröst keðjum, aðgerðin Keðjuatburðir), yfirfara línu %1 og haka við Virk.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit Event Msg Handler ori - NamedType EnableNextLbl</note>
         </trans-unit>
         <trans-unit id="Codeunit 934347891 - NamedType 425402350" size-unit="char" translate="yes" xml:space="preserve">
@@ -6064,9 +6094,9 @@
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit Event Msg Handler ori - NamedType EnableRefusedErr</note>
         </trans-unit>
         <trans-unit id="Codeunit 934347891 - NamedType 2607823958" size-unit="char" translate="yes" xml:space="preserve">
-          <source>Send the call again without enabled. Then ask the user to open Bifrost Playbook Events, check line %1 and turn on Enabled.</source>
-          <target>Sendu kallið aftur án enabled. Biddu svo notandann að opna Keðjuatburði Bifrastar, yfirfara línu %1 og haka við Virk.</target>
-          <note from="Developer" annotates="general" priority="2">%1 = code|is-IS=Sendu kallið aftur án enabled. Biddu svo notandann að opna Keðjuatburði Bifrastar, yfirfara línu %1 og haka við Virk.</note>
+          <source>Send the call again without enabled. Then ask the user to open Bifrost Playbook Events (from Bifrost Playbooks, action Playbook Events), check line %1 and turn on Enabled.</source>
+          <target>Sendu kallið aftur án enabled. Biddu svo notandann að opna Keðjuatburði Bifrastar (frá Bifröst keðjum, aðgerðin Keðjuatburðir), yfirfara línu %1 og haka við Virk.</target>
+          <note from="Developer" annotates="general" priority="2">%1 = code|is-IS=Sendu kallið aftur án enabled. Biddu svo notandann að opna Keðjuatburði Bifrastar (frá Bifröst keðjum, aðgerðin Keðjuatburðir), yfirfara línu %1 og haka við Virk.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit Event Msg Handler ori - NamedType EnableRefusedNextLbl</note>
         </trans-unit>
         <trans-unit id="Codeunit 934347891 - NamedType 2674626832" size-unit="char" translate="yes" xml:space="preserve">
@@ -6074,6 +6104,12 @@
           <target>JSON-listi af svæðanúmerum</target>
           <note from="Developer" annotates="general" priority="2">is-IS=JSON-listi af svæðanúmerum</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit Event Msg Handler ori - NamedType FieldListExpectedLbl</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 934347891 - NamedType 722486769" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Send only the listed properties.</source>
+          <target>Sendu aðeins eiginleikana sem eru taldir upp.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Sendu aðeins eiginleikana sem eru taldir upp.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Event Msg Handler ori - NamedType ListedPropertiesNextLbl</note>
         </trans-unit>
         <trans-unit id="Codeunit 934347891 - NamedType 3319458594" size-unit="char" translate="yes" xml:space="preserve">
           <source>a JSON list of objects</source>
@@ -6622,9 +6658,9 @@
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit Help ori - Method BuildToolsNavigationGuide - NamedType HeadingTxt</note>
         </trans-unit>
         <trans-unit id="Codeunit 293043543 - Method 1754934487 - NamedType 60656952" size-unit="char" translate="yes" xml:space="preserve">
-          <source>On **Bifröst**, open **Setup &gt; Bifrost Orchestrator Setup**, after **Bifrost Setup**, and **Setup &gt; Bifrost Playbooks**. **Playbook Execution Log** sits next to **Request Log**, and on the **Messages** button of the menu bar. **Table Data** and **Copy Tables Mapping** are in **Tools**, with Company Memory, User Memory, Translations and Integrations; the menu bar shows them on the **Tools** button. **Table Data Worksheet** is hidden on Bifröst because **Table Data** replaces it. **Bifrost Setup &gt; Apps** also opens **Bifrost Orchestrator Setup**.</source>
-          <target>Á síðunni **Bifröst** skaltu opna **Uppsetning &gt; Uppsetning Bifröst stjórnanda**, á eftir **Uppsetning Bifröst**, og **Uppsetning &gt; Bifröst keðjur**. **Keyrsluskrá keðju** er við hlið beiðnaskrárinnar (**Request Log**) og á hnappnum fyrir skilaboð í valmyndastikunni. **Töflugögn** og **Töfluafritun - vörpun** eru í **Verkfæri**, með minni fyrirtækis, minni notanda, þýðingum og samþættingum; valmyndastikan sýnir þau á hnappnum **Verkfæri**. **Vinnublað töflugagna** er falið á síðunni Bifröst því **Töflugögn** koma í þess stað. **Uppsetning Bifröst &gt; Forrit** opnar einnig **Uppsetning Bifröst stjórnanda**.</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=Á síðunni **Bifröst** skaltu opna **Uppsetning &gt; Uppsetning Bifröst stjórnanda**, á eftir **Uppsetning Bifröst**, og **Uppsetning &gt; Bifröst keðjur**. **Keyrsluskrá keðju** er við hlið beiðnaskrárinnar (**Request Log**) og á hnappnum fyrir skilaboð í valmyndastikunni. **Töflugögn** og **Töfluafritun - vörpun** eru í **Verkfæri**, með minni fyrirtækis, minni notanda, þýðingum og samþættingum; valmyndastikan sýnir þau á hnappnum **Verkfæri**. **Vinnublað töflugagna** er falið á síðunni Bifröst því **Töflugögn** koma í þess stað. **Uppsetning Bifröst &gt; Forrit** opnar einnig **Uppsetning Bifröst stjórnanda**.</note>
+          <source>On **Bifröst**, open **Setup &gt; Bifrost Orchestrator Setup**, after **Bifrost Setup**. **Bifrost Playbooks** stands directly after **Dashboards**. **Playbook Execution Log** sits next to **Request Log**, and on the **Messages** button of the menu bar. **Table Data** and **Copy Tables Mapping** are in **Tools**, with Company Memory, User Memory, Translations and Integrations; the menu bar shows them on the **Tools** button. **Table Data Worksheet** is hidden on Bifröst because **Table Data** replaces it. **Bifrost Setup &gt; Apps** also opens **Bifrost Orchestrator Setup**.</source>
+          <target>Á síðunni **Bifröst** skaltu opna **Uppsetning &gt; Uppsetning Bifröst stjórnanda**, á eftir **Uppsetning Bifröst**. **Bifröst keðjur** er beint á eftir **Mælaborð**. **Keyrsluskrá keðju** er við hlið beiðnaskrárinnar (**Request Log**) og á hnappnum fyrir skilaboð í valmyndastikunni. **Töflugögn** og **Töfluafritun - vörpun** eru í **Verkfæri**, með minni fyrirtækis, minni notanda, þýðingum og samþættingum; valmyndastikan sýnir þau á hnappnum **Verkfæri**. **Vinnublað töflugagna** er falið á síðunni Bifröst því **Töflugögn** koma í þess stað. **Uppsetning Bifröst &gt; Forrit** opnar einnig **Uppsetning Bifröst stjórnanda**.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Á síðunni **Bifröst** skaltu opna **Uppsetning &gt; Uppsetning Bifröst stjórnanda**, á eftir **Uppsetning Bifröst**. **Bifröst keðjur** er beint á eftir **Mælaborð**. **Keyrsluskrá keðju** er við hlið beiðnaskrárinnar (**Request Log**) og á hnappnum fyrir skilaboð í valmyndastikunni. **Töflugögn** og **Töfluafritun - vörpun** eru í **Verkfæri**, með minni fyrirtækis, minni notanda, þýðingum og samþættingum; valmyndastikan sýnir þau á hnappnum **Verkfæri**. **Vinnublað töflugagna** er falið á síðunni Bifröst því **Töflugögn** koma í þess stað. **Uppsetning Bifröst &gt; Forrit** opnar einnig **Uppsetning Bifröst stjórnanda**.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit Help ori - Method BuildToolsNavigationGuide - NamedType SetupToolsTxt</note>
         </trans-unit>
         <trans-unit id="Codeunit 293043543 - Method 1754934487 - NamedType 2977294634" size-unit="char" translate="yes" xml:space="preserve">
@@ -6867,6 +6903,12 @@
           <note from="Developer" annotates="general" priority="2">%1 = parameter, %2 = allowed range, is-IS=Ógilt %1. Leyfilegt: %2.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit Playbook Confirm Handler ori - NamedType ParameterErr</note>
         </trans-unit>
+        <trans-unit id="Codeunit 2562596661 - NamedType 3351596299" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Call Orchestrator.Playbook.Resume again with background false.</source>
+          <target>Kallaðu aftur á Orchestrator.Playbook.Resume með background false.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Kallaðu aftur á Orchestrator.Playbook.Resume með background false.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Playbook Confirm Handler ori - NamedType SessionNextTxt</note>
+        </trans-unit>
         <trans-unit id="Codeunit 2562596661 - NamedType 1250654065" size-unit="char" translate="yes" xml:space="preserve">
           <source>Request fewer rows with take, or ask for files without workspace. The complete result was not returned.</source>
           <target>Biðja skal um færri raðir með take eða skrár án vinnusvæðis. Heildarniðurstöðunni var ekki skilað.</target>
@@ -6933,11 +6975,23 @@
           <note from="Developer" annotates="general" priority="2">%1 = later step, %2 = confirmation step, is-IS=Skref %1 notar stagingId sem staðfestingarskref %2 nefnir ekki. Sú skrá gæti runnið út meðan beðið er.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit Playbook Confirm Verify ori - NamedType UnnamedErr</note>
         </trans-unit>
+        <trans-unit id="Codeunit 4254328002 - NamedType 1338741772" size-unit="char" translate="yes" xml:space="preserve">
+          <source>The run has already been answered. Refresh the page to see its status.</source>
+          <target>Keyrslunni hefur þegar verið svarað. Endurnýjaðu síðuna til að sjá stöðu hennar.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Keyrslunni hefur þegar verið svarað. Endurnýjaðu síðuna til að sjá stöðu hennar.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Playbook Confirmation ori - NamedType AnsweredErr</note>
+        </trans-unit>
         <trans-unit id="Codeunit 4254328002 - NamedType 4087415185" size-unit="char" translate="yes" xml:space="preserve">
           <source>The playbook changed while waiting. Confirm is refused; reject the run or let it expire.</source>
           <target>Keðjan breyttist meðan beðið var. Staðfestingu er hafnað; hafnaðu keyrslunni eða láttu hana renna út.</target>
           <note from="Developer" annotates="general" priority="2">is-IS=Keðjan breyttist meðan beðið var. Staðfestingu er hafnað; hafnaðu keyrslunni eða láttu hana renna út.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit Playbook Confirmation ori - NamedType ChangedErr</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 4254328002 - NamedType 3768432221" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Confirmed by %1 at %2. The run was started by %3.</source>
+          <target>Staðfest af %1 %2. Keyrslan var ræst af %3.</target>
+          <note from="Developer" annotates="general" priority="2">%1 = confirming user, %2 = time, %3 = starting user, is-IS=Staðfest af %1 %2. Keyrslan var ræst af %3.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Playbook Confirmation ori - NamedType ConfirmedNoteTxt</note>
         </trans-unit>
         <trans-unit id="Codeunit 4254328002 - NamedType 421995310" size-unit="char" translate="yes" xml:space="preserve">
           <source>Call Orchestrator.Playbook.Resume directly, not through a playbook step, queue or background job.</source>
@@ -6975,11 +7029,35 @@
           <note from="Developer" annotates="general" priority="2">is-IS=Þú getur ekki stofnað bakgrunnsverk. Keyrslan bíður enn; kallaðu aftur með background false.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit Playbook Confirmation ori - NamedType NoJobErr</note>
         </trans-unit>
+        <trans-unit id="Codeunit 4254328002 - NamedType 1399848936" size-unit="char" translate="yes" xml:space="preserve">
+          <source>You may not answer a run that another user started. The permission set Bifrost Confirm Prepared Runs is needed to confirm it.</source>
+          <target>Þú mátt ekki svara keyrslu sem annar notandi ræsti. Heimildasafnið Bifröst staðfesta tilbúnar keyrslur þarf til að staðfesta hana.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Þú mátt ekki svara keyrslu sem annar notandi ræsti. Heimildasafnið Bifröst staðfesta tilbúnar keyrslur þarf til að staðfesta hana.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Playbook Confirmation ori - NamedType NoRightErr</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 4254328002 - NamedType 584874079" size-unit="char" translate="yes" xml:space="preserve">
+          <source>%1 started this run. If you confirm, the rest of the run uses your permissions, not the permissions of the user who started it. Do you want to confirm?</source>
+          <target>%1 ræsti þessa keyrslu. Ef þú staðfestir notar afgangur keyrslunnar þínar heimildir en ekki heimildir þess sem ræsti hana. Viltu staðfesta?</target>
+          <note from="Developer" annotates="general" priority="2">%1 = name of the user who started the run, is-IS=%1 ræsti þessa keyrslu. Ef þú staðfestir notar afgangur keyrslunnar þínar heimildir en ekki heimildir þess sem ræsti hana. Viltu staðfesta?</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Playbook Confirmation ori - NamedType OtherStarterQst</note>
+        </trans-unit>
         <trans-unit id="Codeunit 4254328002 - NamedType 2188873306" size-unit="char" translate="yes" xml:space="preserve">
           <source>The run was rejected. %1</source>
           <target>Keyrslunni var hafnað. %1</target>
           <note from="Developer" annotates="general" priority="2">%1 = reason, is-IS=Keyrslunni var hafnað. %1</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit Playbook Confirmation ori - NamedType RejectedTxt</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 4254328002 - NamedType 2959006945" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Copying data cannot run in a background job while setup mode is on. The run is still waiting.</source>
+          <target>Ekki er hægt að afrita gögn í bakgrunnsverki meðan kveikt er á uppsetningarham. Keyrslan bíður enn.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Ekki er hægt að afrita gögn í bakgrunnsverki meðan kveikt er á uppsetningarham. Keyrslan bíður enn.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Playbook Confirmation ori - NamedType SessionOnlyErr</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 4254328002 - NamedType 3475700337" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Copying data cannot run in a background job while setup mode is on. The confirmed run will continue in this session.</source>
+          <target>Ekki er hægt að afrita gögn í bakgrunnsverki meðan kveikt er á uppsetningarham. Staðfesta keyrslan heldur áfram í þessari setu.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Ekki er hægt að afrita gögn í bakgrunnsverki meðan kveikt er á uppsetningarham. Staðfesta keyrslan heldur áfram í þessari setu.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Playbook Confirmation ori - NamedType SessionRunTxt</note>
         </trans-unit>
         <trans-unit id="Codeunit 4254328002 - NamedType 1668614503" size-unit="char" translate="yes" xml:space="preserve">
           <source>The run is unknown or is not waiting for confirmation.</source>
@@ -6988,9 +7066,9 @@
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit Playbook Confirmation ori - NamedType UnknownErr</note>
         </trans-unit>
         <trans-unit id="Codeunit 3226000223 - NamedType 1303806686" size-unit="char" translate="yes" xml:space="preserve">
-          <source>The sending profile %1 has no enabled playbook event line for Document Sent, so nothing was sent. Choose the profile unchanged, or turn on a line for it on the page Bifrost Playbook Events.</source>
-          <target>Forstillingin %1 er ekki með neina virka atburðalínu fyrir Skjal sent og því var ekkert sent. Veldu forstillinguna óbreytta eða kveiktu á línu fyrir hana á síðunni Keðjuatburðir Bifrastar.</target>
-          <note from="Developer" annotates="general" priority="2">%1 = profile code|is-IS=Forstillingin %1 er ekki með neina virka atburðalínu fyrir Skjal sent og því var ekkert sent. Veldu forstillinguna óbreytta eða kveiktu á línu fyrir hana á síðunni Keðjuatburðir Bifrastar.</note>
+          <source>The sending profile %1 has no enabled playbook event line for Document Sent, so nothing was sent. Choose the profile unchanged, or turn on a line for it on the page Bifrost Playbook Events (from Bifrost Playbooks, action Playbook Events).</source>
+          <target>Forstillingin %1 er ekki með neina virka atburðalínu fyrir Skjal sent og því var ekkert sent. Veldu forstillinguna óbreytta eða kveiktu á línu fyrir hana á síðunni Keðjuatburðir Bifrastar (frá Bifröst keðjum, aðgerðin Keðjuatburðir).</target>
+          <note from="Developer" annotates="general" priority="2">%1 = profile code|is-IS=Forstillingin %1 er ekki með neina virka atburðalínu fyrir Skjal sent og því var ekkert sent. Veldu forstillinguna óbreytta eða kveiktu á línu fyrir hana á síðunni Keðjuatburðir Bifrastar (frá Bifröst keðjum, aðgerðin Keðjuatburðir).</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit Playbook Doc Sending ori - NamedType NoLineErr</note>
         </trans-unit>
         <trans-unit id="Codeunit 3226000223 - NamedType 2998718584" size-unit="char" translate="yes" xml:space="preserve">
@@ -7346,6 +7424,78 @@
           <target>Keðjan %1 er notuð af virku atburðarlínunni %2. Slökktu fyrst á línunni.</target>
           <note from="Developer" annotates="general" priority="2">%1 = playbook code, %2 = line code|is-IS=Keðjan %1 er notuð af virku atburðarlínunni %2. Slökktu fyrst á línunni.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit Playbook Event Guard ori - NamedType InUseErr</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 1906666457 - NamedType 3165767393" size-unit="char" translate="yes" xml:space="preserve">
+          <source>All documents</source>
+          <target>Öll skjöl</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Öll skjöl</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Playbook Event Guide ori - NamedType AllDocumentsLbl</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 1906666457 - NamedType 4087415185" size-unit="char" translate="yes" xml:space="preserve">
+          <source>The playbook event lines were changed while the guide was open. Go back one step and review the lines again.</source>
+          <target>Keðjuatburðalínunum var breytt á meðan leiðbeiningarnar voru opnar. Farðu til baka um eitt skref og yfirfarðu línurnar aftur.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Keðjuatburðalínunum var breytt á meðan leiðbeiningarnar voru opnar. Farðu til baka um eitt skref og yfirfarðu línurnar aftur.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Playbook Event Guide ori - NamedType ChangedErr</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 1906666457 - NamedType 971278275" size-unit="char" translate="yes" xml:space="preserve">
+          <source>When a sales or purchase document is sent</source>
+          <target>Þegar sölu- eða innkaupaskjal er sent</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Þegar sölu- eða innkaupaskjal er sent</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Playbook Event Guide ori - NamedType DocumentSentLbl</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 1906666457 - NamedType 2196170181" size-unit="char" translate="yes" xml:space="preserve">
+          <source>%1: %2 (turned off)</source>
+          <target>%1: %2 (slökkt)</target>
+          <note from="Developer" annotates="general" priority="2">%1 = line code, %2 = line description|is-IS=%1: %2 (slökkt)</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Playbook Event Guide ori - NamedType LineOffLbl</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 1906666457 - NamedType 732065751" size-unit="char" translate="yes" xml:space="preserve">
+          <source>%1: %2 (turned on)</source>
+          <target>%1: %2 (kveikt)</target>
+          <note from="Developer" annotates="general" priority="2">%1 = line code, %2 = line description|is-IS=%1: %2 (kveikt)</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Playbook Event Guide ori - NamedType LineOnLbl</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 1906666457 - NamedType 2397410650" size-unit="char" translate="yes" xml:space="preserve">
+          <source>You do not have permission to read document sending profiles, so you cannot set up an event for sent documents. Ask your administrator for the permission, or go back and choose another event.</source>
+          <target>Þú hefur ekki heimild til að lesa forstillingar skjalasendinga og getur því ekki sett upp atburð fyrir send skjöl. Biddu kerfisstjóra um heimildina eða farðu til baka og veldu annan atburð.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Þú hefur ekki heimild til að lesa forstillingar skjalasendinga og getur því ekki sett upp atburð fyrir send skjöl. Biddu kerfisstjóra um heimildina eða farðu til baka og veldu annan atburð.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Playbook Event Guide ori - NamedType NoReadErr</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 1906666457 - NamedType 2793189669" size-unit="char" translate="yes" xml:space="preserve">
+          <source>The lines you chose already exist, so there is nothing to make.</source>
+          <target>Línurnar sem þú valdir eru þegar til og því er ekkert að búa til.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Línurnar sem þú valdir eru þegar til og því er ekkert að búa til.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Playbook Event Guide ori - NamedType NothingMissingLbl</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 1906666457 - NamedType 1911998874" size-unit="char" translate="yes" xml:space="preserve">
+          <source>The document sending profile %1 does not have the choice Bifröst Playbook in the field Electronic Document. Choose another one, or make a new one.</source>
+          <target>Forstilling skjalasendingar %1 er ekki með valkostinn Bifröst keðja í reitnum Rafrænt skjal. Veldu aðra eða búðu til nýja.</target>
+          <note from="Developer" annotates="general" priority="2">%1 = profile code|is-IS=Forstilling skjalasendingar %1 er ekki með valkostinn Bifröst keðja í reitnum Rafrænt skjal. Veldu aðra eða búðu til nýja.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Playbook Event Guide ori - NamedType NotPlaybookProfileErr</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 1906666457 - NamedType 2918687691" size-unit="char" translate="yes" xml:space="preserve">
+          <source>You do not have permission to make a document sending profile. Choose an existing one, or ask your administrator to make it.</source>
+          <target>Þú hefur ekki heimild til að búa til forstillingu skjalasendingar. Veldu forstillingu sem er til eða biddu kerfisstjóra um að búa hana til.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Þú hefur ekki heimild til að búa til forstillingu skjalasendingar. Veldu forstillingu sem er til eða biddu kerfisstjóra um að búa hana til.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Playbook Event Guide ori - NamedType NoWriteErr</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 1906666457 - NamedType 1092998610" size-unit="char" translate="yes" xml:space="preserve">
+          <source>The document sending profile %1 already exists. Enter another code.</source>
+          <target>Forstilling skjalasendingar %1 er þegar til. Sláðu inn annan kóða.</target>
+          <note from="Developer" annotates="general" priority="2">%1 = profile code|is-IS=Forstilling skjalasendingar %1 er þegar til. Sláðu inn annan kóða.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Playbook Event Guide ori - NamedType ProfileExistsErr</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 1906666457 - NamedType 1078197207" size-unit="char" translate="yes" xml:space="preserve">
+          <source>There are already lines for single documents. A line for all documents would start the playbook twice for them. Go back and choose the remaining documents instead.</source>
+          <target>Línur fyrir einstök skjöl eru þegar til. Lína fyrir öll skjöl myndi ræsa keðjuna tvisvar fyrir þau. Farðu til baka og veldu í staðinn skjölin sem eftir eru.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Línur fyrir einstök skjöl eru þegar til. Lína fyrir öll skjöl myndi ræsa keðjuna tvisvar fyrir þau. Farðu til baka og veldu í staðinn skjölin sem eftir eru.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Playbook Event Guide ori - NamedType SingleLinesLbl</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 1906666457 - NamedType 3276214167" size-unit="char" translate="yes" xml:space="preserve">
+          <source>You can turn on a line that is turned off on the page Bifrost Playbook Events.</source>
+          <target>Þú getur kveikt á línu sem slökkt er á á síðunni Keðjuatburðir Bifrastar.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Þú getur kveikt á línu sem slökkt er á á síðunni Keðjuatburðir Bifrastar.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Playbook Event Guide ori - NamedType TurnOnExistingLbl</note>
         </trans-unit>
         <trans-unit id="Codeunit 4244328878 - NamedType 2282681868" size-unit="char" translate="yes" xml:space="preserve">
           <source>This event run was queued in another company or environment, so nothing was run.</source>
@@ -9795,11 +9945,41 @@
           <note from="Developer" annotates="general" priority="2">is-IS=Fleiri en eitt útlit heitir %1 í skýrslu %2. Sendu "appId".</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit Report Layout Handler ori - NamedType AmbiguousLayoutErr</note>
         </trans-unit>
+        <trans-unit id="Codeunit 3031661732 - NamedType 3127681293" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Send appId from Orchestrator.ReportLayout.List.</source>
+          <target>Sendu appId úr Orchestrator.ReportLayout.List.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Sendu appId úr Orchestrator.ReportLayout.List.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Report Layout Handler ori - NamedType AmbiguousNextStepLbl</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 3031661732 - NamedType 91236260" size-unit="char" translate="yes" xml:space="preserve">
+          <source>The app ID of the layout as a GUID.</source>
+          <target>GUID forrits útlitsins.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=GUID forrits útlitsins.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Report Layout Handler ori - NamedType AppIdExpectedLbl</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 3031661732 - NamedType 1052830453" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Send the appId from Orchestrator.ReportLayout.List, or leave appId out.</source>
+          <target>Sendu appId úr Orchestrator.ReportLayout.List, eða slepptu appId.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Sendu appId úr Orchestrator.ReportLayout.List, eða slepptu appId.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Report Layout Handler ori - NamedType AppIdNextStepLbl</note>
+        </trans-unit>
         <trans-unit id="Codeunit 3031661732 - NamedType 2883624667" size-unit="char" translate="yes" xml:space="preserve">
           <source>Send "appId" only with "setAsDefault" and no layout file.</source>
           <target>Sendu "appId" aðeins með "setAsDefault" og engri útlitsskrá.</target>
           <note from="Developer" annotates="general" priority="2">is-IS=Sendu "appId" aðeins með "setAsDefault" og engri útlitsskrá.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit Report Layout Handler ori - NamedType AppIdWithLayoutErr</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 3031661732 - NamedType 3030677188" size-unit="char" translate="yes" xml:space="preserve">
+          <source>true or false.</source>
+          <target>true eða false.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=true eða false.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Report Layout Handler ori - NamedType BooleanExpectedLbl</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 3031661732 - NamedType 707992661" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Send %1 as true or false, or leave it out.</source>
+          <target>Sendu %1 sem true eða false, eða slepptu því.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Sendu %1 sem true eða false, eða slepptu því.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Report Layout Handler ori - NamedType BooleanNextStepLbl</note>
         </trans-unit>
         <trans-unit id="Codeunit 3031661732 - NamedType 3730852756" size-unit="char" translate="yes" xml:space="preserve">
           <source>Send either "layoutBase64" or "stagingId", not both.</source>
@@ -9807,11 +9987,35 @@
           <note from="Developer" annotates="general" priority="2">is-IS=Sendu annaðhvort "layoutBase64" eða "stagingId", ekki bæði.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit Report Layout Handler ori - NamedType BothLayoutSourcesErr</note>
         </trans-unit>
+        <trans-unit id="Codeunit 3031661732 - NamedType 2339315672" size-unit="char" translate="yes" xml:space="preserve">
+          <source>clearDefault without a layout file.</source>
+          <target>clearDefault án útlitsskrár.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=clearDefault án útlitsskrár.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Report Layout Handler ori - NamedType ClearAloneExpectedLbl</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 3031661732 - NamedType 3183331481" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Clear the default in its own call, without layoutBase64 and stagingId.</source>
+          <target>Hreinsaðu sjálfgefna útlitið í sérstöku kalli, án layoutBase64 og stagingId.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Hreinsaðu sjálfgefna útlitið í sérstöku kalli, án layoutBase64 og stagingId.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Report Layout Handler ori - NamedType ClearAloneNextStepLbl</note>
+        </trans-unit>
         <trans-unit id="Codeunit 3031661732 - NamedType 2470017265" size-unit="char" translate="yes" xml:space="preserve">
           <source>Send "clearDefault" without "layoutBase64" or "stagingId".</source>
           <target>Sendu "clearDefault" án "layoutBase64" eða "stagingId".</target>
           <note from="Developer" annotates="general" priority="2">is-IS=Sendu "clearDefault" án "layoutBase64" eða "stagingId".</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit Report Layout Handler ori - NamedType ClearDefaultWithLayoutErr</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 3031661732 - NamedType 2619617738" size-unit="char" translate="yes" xml:space="preserve">
+          <source>A value for "%1".</source>
+          <target>Gildi fyrir "%1".</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Gildi fyrir "%1".</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Report Layout Handler ori - NamedType FieldExpectedLbl</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 3031661732 - NamedType 1417066183" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Send data.%1.</source>
+          <target>Sendu data.%1.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Sendu data.%1.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Report Layout Handler ori - NamedType FieldNextStepLbl</note>
         </trans-unit>
         <trans-unit id="Codeunit 3031661732 - NamedType 1435033756" size-unit="char" translate="yes" xml:space="preserve">
           <source>"appId" %1 is not a valid GUID.</source>
@@ -9831,23 +10035,41 @@
           <note from="Developer" annotates="general" priority="2">is-IS="stagingId" %1 er ekki gilt GUID.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit Report Layout Handler ori - NamedType InvalidStagingIdErr</note>
         </trans-unit>
+        <trans-unit id="Codeunit 3031661732 - NamedType 4133095751" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Word, Excel, RDLC or RDL.</source>
+          <target>Word, Excel, RDLC eða RDL.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Word, Excel, RDLC eða RDL.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Report Layout Handler ori - NamedType LayoutFormatExpectedLbl</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 3031661732 - NamedType 390783546" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Send one of those formats in data.layoutFormat.</source>
+          <target>Sendu eitt þessara sniða í data.layoutFormat.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Sendu eitt þessara sniða í data.layoutFormat.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Report Layout Handler ori - NamedType LayoutFormatNextStepLbl</note>
+        </trans-unit>
         <trans-unit id="Codeunit 3031661732 - NamedType 38745058" size-unit="char" translate="yes" xml:space="preserve">
           <source>Layout %1 on report %2 is limited to another company and cannot be replaced from company %3. Use another layout name.</source>
           <target>Útlit %1 í skýrslu %2 er takmarkað við annað fyrirtæki og er ekki hægt að skipta um það úr fyrirtækinu %3. Notaðu annað heiti á útlitið.</target>
           <note from="Developer" annotates="general" priority="2">is-IS=Útlit %1 í skýrslu %2 er takmarkað við annað fyrirtæki og er ekki hægt að skipta um það úr fyrirtækinu %3. Notaðu annað heiti á útlitið.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit Report Layout Handler ori - NamedType LayoutNameTakenOtherCompanyErr</note>
         </trans-unit>
-        <trans-unit id="Codeunit 3031661732 - NamedType 3121725712" size-unit="char" translate="yes" xml:space="preserve">
-          <source>Layout %1 not found on report %2.</source>
-          <target>Útlit %1 fannst ekki fyrir skýrslu %2.</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=Útlit %1 fannst ekki fyrir skýrslu %2.</note>
-          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Report Layout Handler ori - NamedType LayoutNotFoundErr</note>
-        </trans-unit>
         <trans-unit id="Codeunit 3031661732 - NamedType 959653816" size-unit="char" translate="yes" xml:space="preserve">
           <source>Layout %1 belongs to company %2 and cannot be the default in company %3.</source>
           <target>Útlit %1 tilheyrir fyrirtækinu %2 og getur ekki verið sjálfgefið í fyrirtækinu %3.</target>
           <note from="Developer" annotates="general" priority="2">is-IS=Útlit %1 tilheyrir fyrirtækinu %2 og getur ekki verið sjálfgefið í fyrirtækinu %3.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit Report Layout Handler ori - NamedType LayoutOtherCompanyErr</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 3031661732 - NamedType 2167789797" size-unit="char" translate="yes" xml:space="preserve">
+          <source>A base64 encoded layout file in layoutBase64, or the stagingId of a staged one.</source>
+          <target>Base64-kóðuð útlitsskrá í layoutBase64, eða stagingId skrár sem er í bið.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Base64-kóðuð útlitsskrá í layoutBase64, eða stagingId skrár sem er í bið.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Report Layout Handler ori - NamedType LayoutSourceExpectedLbl</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 3031661732 - NamedType 3880060612" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Send the file in data.layoutBase64, or stage it and send data.stagingId.</source>
+          <target>Sendu skrána í data.layoutBase64, eða settu hana í bið og sendu data.stagingId.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Sendu skrána í data.layoutBase64, eða settu hana í bið og sendu data.stagingId.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Report Layout Handler ori - NamedType LayoutSourceNextStepLbl</note>
         </trans-unit>
         <trans-unit id="Codeunit 3031661732 - NamedType 2128685181" size-unit="char" translate="yes" xml:space="preserve">
           <source>Request must include "%1".</source>
@@ -9873,6 +10095,18 @@
           <note from="Developer" annotates="general" priority="2">is-IS=Notaðu annað heiti á útlitið.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit Report Layout Handler ori - NamedType NameNextStepTok</note>
         </trans-unit>
+        <trans-unit id="Codeunit 3031661732 - NamedType 928548507" size-unit="char" translate="yes" xml:space="preserve">
+          <source>No appId when a layout file is imported.</source>
+          <target>Ekkert appId þegar útlitsskrá er flutt inn.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Ekkert appId þegar útlitsskrá er flutt inn.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Report Layout Handler ori - NamedType NoAppIdExpectedLbl</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 3031661732 - NamedType 902414734" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Leave out appId: an imported layout is always user-defined.</source>
+          <target>Slepptu appId: innflutt útlit er alltaf notandaskilgreint.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Slepptu appId: innflutt útlit er alltaf notandaskilgreint.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Report Layout Handler ori - NamedType NoAppIdNextStepLbl</note>
+        </trans-unit>
         <trans-unit id="Codeunit 3031661732 - NamedType 3965801693" size-unit="char" translate="yes" xml:space="preserve">
           <source>Request must include "layoutBase64" or "stagingId".</source>
           <target>Beiðni verður að innihalda "layoutBase64" eða "stagingId".</target>
@@ -9884,6 +10118,42 @@
           <target>"%1" verður að vera true eða false.</target>
           <note from="Developer" annotates="general" priority="2">is-IS="%1" verður að vera true eða false.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit Report Layout Handler ori - NamedType NotBooleanErr</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 3031661732 - NamedType 479778853" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Only one of setAsDefault and clearDefault set to true.</source>
+          <target>Aðeins annað af setAsDefault og clearDefault stillt á true.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Aðeins annað af setAsDefault og clearDefault stillt á true.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Report Layout Handler ori - NamedType OneDefaultExpectedLbl</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 3031661732 - NamedType 100388100" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Send setAsDefault or clearDefault, and leave out the other.</source>
+          <target>Sendu setAsDefault eða clearDefault og slepptu hinu.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Sendu setAsDefault eða clearDefault og slepptu hinu.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Report Layout Handler ori - NamedType OneDefaultNextStepLbl</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 3031661732 - NamedType 4142473359" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Only one of layoutBase64 and stagingId.</source>
+          <target>Aðeins annað af layoutBase64 og stagingId.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Aðeins annað af layoutBase64 og stagingId.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Report Layout Handler ori - NamedType OneSourceExpectedLbl</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 3031661732 - NamedType 1624932274" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Send layoutBase64 or stagingId, and leave out the other.</source>
+          <target>Sendu layoutBase64 eða stagingId og slepptu hinu.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Sendu layoutBase64 eða stagingId og slepptu hinu.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Report Layout Handler ori - NamedType OneSourceNextStepLbl</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 3031661732 - NamedType 1260276247" size-unit="char" translate="yes" xml:space="preserve">
+          <source>A layout that is not limited to another company.</source>
+          <target>Útlit sem er ekki takmarkað við annað fyrirtæki.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Útlit sem er ekki takmarkað við annað fyrirtæki.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Report Layout Handler ori - NamedType OwnCompanyExpectedLbl</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 3031661732 - NamedType 1611870538" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Make the layout the default in its own company, or import it for this company under another name.</source>
+          <target>Gerðu útlitið sjálfgefið í fyrirtæki þess, eða flyttu það inn fyrir þetta fyrirtæki undir öðru heiti.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Gerðu útlitið sjálfgefið í fyrirtæki þess, eða flyttu það inn fyrir þetta fyrirtæki undir öðru heiti.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Report Layout Handler ori - NamedType OwnCompanyNextStepLbl</note>
         </trans-unit>
         <trans-unit id="Codeunit 3031661732 - NamedType 572047844" size-unit="char" translate="yes" xml:space="preserve">
           <source>Report %1 not found.</source>
@@ -9909,11 +10179,29 @@
           <note from="Developer" annotates="general" priority="2">is-IS=Ónotuð biðfærsla í eigu þess sem kallar í þessu fyrirtæki.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit Report Layout Handler ori - NamedType StagingExpectedLbl</note>
         </trans-unit>
+        <trans-unit id="Codeunit 3031661732 - NamedType 3037928812" size-unit="char" translate="yes" xml:space="preserve">
+          <source>The ID of a staging row (GUID).</source>
+          <target>Auðkenni biðfærslu (GUID).</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Auðkenni biðfærslu (GUID).</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Report Layout Handler ori - NamedType StagingIdExpectedLbl</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 3031661732 - NamedType 446982317" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Send the stagingId of the staged file, with or without braces.</source>
+          <target>Sendu stagingId skrárinnar sem er í bið, með eða án slaufusviga.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Sendu stagingId skrárinnar sem er í bið, með eða án slaufusviga.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Report Layout Handler ori - NamedType StagingIdNextStepLbl</note>
+        </trans-unit>
         <trans-unit id="Codeunit 3031661732 - NamedType 1462950238" size-unit="char" translate="yes" xml:space="preserve">
           <source>Staging row %1 was not found or has already been taken.</source>
           <target>Milligeymslufærsla %1 fannst ekki eða hefur þegar verið tekin.</target>
           <note from="Developer" annotates="general" priority="2">is-IS=Milligeymslufærsla %1 fannst ekki eða hefur þegar verið tekin.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit Report Layout Handler ori - NamedType StagingIdNotFoundErr</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 3031661732 - NamedType 2917507372" size-unit="char" translate="yes" xml:space="preserve">
+          <source>A layout name that one owner has, or a name and appId.</source>
+          <target>Útlitsheiti sem einn eigandi á, eða heiti og appId.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Útlitsheiti sem einn eigandi á, eða heiti og appId.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Report Layout Handler ori - NamedType UniqueNameExpectedLbl</note>
         </trans-unit>
         <trans-unit id="Codeunit 2135295893 - NamedType 4105269192" size-unit="char" translate="yes" xml:space="preserve">
           <source>Company name for a company-limited user-defined layout; empty means all companies. Inspect this before selecting a default in another company.</source>
@@ -9951,11 +10239,41 @@
           <note from="Developer" annotates="general" priority="2">%1 = layout name, %2 = report ID, is-IS=Fleiri en einn eigandi samsvarar útliti %1 fyrir skýrslu %2. Sendu appId úr Orchestrator.ReportLayout.List.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit Report Layout Read Handler ori - NamedType AmbiguousLayoutErr</note>
         </trans-unit>
+        <trans-unit id="Codeunit 3544975446 - NamedType 3127681293" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Send appId from Orchestrator.ReportLayout.List.</source>
+          <target>Sendu appId úr Orchestrator.ReportLayout.List.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Sendu appId úr Orchestrator.ReportLayout.List.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Report Layout Read Handler ori - NamedType AmbiguousNextStepLbl</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 3544975446 - NamedType 91236260" size-unit="char" translate="yes" xml:space="preserve">
+          <source>The app ID of the layout as a GUID.</source>
+          <target>GUID forrits útlitsins.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=GUID forrits útlitsins.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Report Layout Read Handler ori - NamedType AppIdExpectedLbl</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 3544975446 - NamedType 1052830453" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Send the appId from Orchestrator.ReportLayout.List, or leave appId out.</source>
+          <target>Sendu appId úr Orchestrator.ReportLayout.List, eða slepptu appId.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Sendu appId úr Orchestrator.ReportLayout.List, eða slepptu appId.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Report Layout Read Handler ori - NamedType AppIdNextStepLbl</note>
+        </trans-unit>
         <trans-unit id="Codeunit 3544975446 - NamedType 1435033756" size-unit="char" translate="yes" xml:space="preserve">
           <source>appId must be a valid GUID.</source>
           <target>appId verður að vera gilt GUID.</target>
           <note from="Developer" annotates="general" priority="2">is-IS=appId verður að vera gilt GUID.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit Report Layout Read Handler ori - NamedType InvalidAppIdErr</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 3544975446 - NamedType 2064946386" size-unit="char" translate="yes" xml:space="preserve">
+          <source>A layout of this report.</source>
+          <target>Útlit þessarar skýrslu.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Útlit þessarar skýrslu.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Report Layout Read Handler ori - NamedType LayoutExpectedLbl</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 3544975446 - NamedType 407495519" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Send name and appId from Orchestrator.ReportLayout.List.</source>
+          <target>Sendu name og appId úr Orchestrator.ReportLayout.List.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Sendu name og appId úr Orchestrator.ReportLayout.List.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Report Layout Read Handler ori - NamedType LayoutNextStepLbl</note>
         </trans-unit>
         <trans-unit id="Codeunit 3544975446 - NamedType 3121725712" size-unit="char" translate="yes" xml:space="preserve">
           <source>Layout %1 not found on report %2.</source>
@@ -10010,6 +10328,12 @@
           <target>Skýrsla %1 fannst ekki.</target>
           <note from="Developer" annotates="general" priority="2">is-IS=Skýrsla %1 fannst ekki.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit Report Layout Read Handler ori - NamedType ReportNotFoundErr</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 3544975446 - NamedType 2917507372" size-unit="char" translate="yes" xml:space="preserve">
+          <source>A layout name that one owner has, or a name and appId.</source>
+          <target>Útlitsheiti sem einn eigandi á, eða heiti og appId.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Útlitsheiti sem einn eigandi á, eða heiti og appId.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Report Layout Read Handler ori - NamedType UniqueNameExpectedLbl</note>
         </trans-unit>
         <trans-unit id="Codeunit 1823936061 - NamedType 3169562593" size-unit="char" translate="yes" xml:space="preserve">
           <source>App ID from Orchestrator.ReportLayout.List. For a user-defined layout send 00000000-0000-0000-0000-000000000000. Only with setAsDefault and no layout file; required when the name is not unique.</source>
@@ -10299,11 +10623,29 @@
           <note from="Developer" annotates="general" priority="2">is-IS=Sendu search sem texta, til dæmis "Customer", eða slepptu search til að fá allar skýrslur.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit Report Msg Handler ori - Method GetSearchText - NamedType SearchNextStepTok</note>
         </trans-unit>
+        <trans-unit id="Codeunit 3954080676 - NamedType 1760464131" size-unit="char" translate="yes" xml:space="preserve">
+          <source>ReportParameters XML of this report with unique option names.</source>
+          <target>ReportParameters XML þessarar skýrslu með einkvæmum heitum valkosta.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=ReportParameters XML þessarar skýrslu með einkvæmum heitum valkosta.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Report Parameters ori - NamedType BaseExpectedLbl</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 3954080676 - NamedType 94596646" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Send data.requestPageXml with the options of the report.</source>
+          <target>Sendu data.requestPageXml með valkostum skýrslunnar.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Sendu data.requestPageXml með valkostum skýrslunnar.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Report Parameters ori - NamedType BaseNextStepLbl</note>
+        </trans-unit>
         <trans-unit id="Codeunit 3954080676 - NamedType 2566772706" size-unit="char" translate="yes" xml:space="preserve">
           <source>Request page parameter %1 must be one of: %2.</source>
           <target>Færibreyta beiðnisíðu %1 verður að vera eitt af: %2.</target>
           <note from="Developer" annotates="general" priority="2">is-IS=Færibreyta beiðnisíðu %1 verður að vera eitt af: %2.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit Report Parameters ori - NamedType ChoiceErr</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 3954080676 - NamedType 1490892440" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Send one of the expected values.</source>
+          <target>Sendu eitt af væntu gildunum.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Sendu eitt af væntu gildunum.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Report Parameters ori - NamedType ChoiceNextStepLbl</note>
         </trans-unit>
         <trans-unit id="Codeunit 3954080676 - NamedType 527110261" size-unit="char" translate="yes" xml:space="preserve">
           <source>Request page option %1 is specified more than once on report %2.</source>
@@ -10317,11 +10659,53 @@
           <note from="Developer" annotates="general" priority="2">is-IS=requestPageXml verður að innihalda ReportParameters fyrir skýrslu %1 með einkvæmum heitum valkosta.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit Report Parameters ori - NamedType InvalidBaseErr</note>
         </trans-unit>
+        <trans-unit id="Codeunit 3954080676 - NamedType 1254090813" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Correct the XML in data.requestPageXml, or send the request page XML of this report.</source>
+          <target>Leiðréttu XML-ið í data.requestPageXml eða sendu XML beiðnisíðu þessarar skýrslu.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Leiðréttu XML-ið í data.requestPageXml eða sendu XML beiðnisíðu þessarar skýrslu.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Report Parameters ori - NamedType InvalidBaseNextStepLbl</note>
+        </trans-unit>
         <trans-unit id="Codeunit 3954080676 - NamedType 1688898688" size-unit="char" translate="yes" xml:space="preserve">
           <source>No request page template is registered for report %1. Provide requestPageXml.</source>
           <target>Ekkert sniðmát beiðnisíðu er skráð fyrir skýrslu %1. Gefðu upp requestPageXml.</target>
           <note from="Developer" annotates="general" priority="2">is-IS=Ekkert sniðmát beiðnisíðu er skráð fyrir skýrslu %1. Gefðu upp requestPageXml.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit Report Parameters ori - NamedType MissingBaseErr</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 3954080676 - NamedType 4236395933" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Each request page option once.</source>
+          <target>Hver valkostur beiðnisíðu einu sinni.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Hver valkostur beiðnisíðu einu sinni.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Report Parameters ori - NamedType OnceExpectedLbl</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 3954080676 - NamedType 3068229900" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Send the option under one name only.</source>
+          <target>Sendu valkostinn aðeins undir einu heiti.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Sendu valkostinn aðeins undir einu heiti.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Report Parameters ori - NamedType OnceNextStepLbl</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 3954080676 - NamedType 904325785" size-unit="char" translate="yes" xml:space="preserve">
+          <source>An option name in the request page XML of the report.</source>
+          <target>Heiti valkosts í XML beiðnisíðu skýrslunnar.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Heiti valkosts í XML beiðnisíðu skýrslunnar.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Report Parameters ori - NamedType OptionExpectedLbl</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 3954080676 - NamedType 3023801160" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Send only option names that the request page XML of the report contains.</source>
+          <target>Sendu aðeins heiti valkosta sem XML beiðnisíðu skýrslunnar inniheldur.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Sendu aðeins heiti valkosta sem XML beiðnisíðu skýrslunnar inniheldur.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Report Parameters ori - NamedType OptionNextStepLbl</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 3954080676 - NamedType 2810764922" size-unit="char" translate="yes" xml:space="preserve">
+          <source>An object of request page option names and values.</source>
+          <target>Hlutur með heitum og gildum valkosta beiðnisíðu.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Hlutur með heitum og gildum valkosta beiðnisíðu.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Report Parameters ori - NamedType ParametersExpectedLbl</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 3954080676 - NamedType 1650648503" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Send data.parameters as an object, or leave it out.</source>
+          <target>Sendu data.parameters sem hlut eða slepptu því.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Sendu data.parameters sem hlut eða slepptu því.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Report Parameters ori - NamedType ParametersNextStepLbl</note>
         </trans-unit>
         <trans-unit id="Codeunit 3954080676 - NamedType 3284910742" size-unit="char" translate="yes" xml:space="preserve">
           <source>parameters must be an object.</source>
@@ -10334,6 +10718,18 @@
           <target>Færibreyta beiðnisíðu %1 verður að vera einfalt gildi sem er ekki null.</target>
           <note from="Developer" annotates="general" priority="2">is-IS=Færibreyta beiðnisíðu %1 verður að vera einfalt gildi sem er ekki null.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit Report Parameters ori - NamedType ScalarErr</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 3954080676 - NamedType 476584990" size-unit="char" translate="yes" xml:space="preserve">
+          <source>A text, number or true or false value.</source>
+          <target>Texti, tala eða gildið true eða false.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Texti, tala eða gildið true eða false.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Report Parameters ori - NamedType ScalarExpectedLbl</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 3954080676 - NamedType 2310323931" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Send one value for the option, or leave the option out.</source>
+          <target>Sendu eitt gildi fyrir valkostinn eða slepptu honum.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Sendu eitt gildi fyrir valkostinn eða slepptu honum.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Report Parameters ori - NamedType ScalarNextStepLbl</note>
         </trans-unit>
         <trans-unit id="Codeunit 3954080676 - NamedType 3788215960" size-unit="char" translate="yes" xml:space="preserve">
           <source>Unknown request page parameter %1 on report %2.</source>
@@ -10874,6 +11270,24 @@
           <target>Verk lokið.\Staða: %1</target>
           <note from="Developer" annotates="general" priority="2">%1 is a status value, e.g. Success, is-IS=Verk lokið.\Staða: %1</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit Scheduler Mgt ori - NamedType ExecuteEndSuccessMsg</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 1397928927 - NamedType 6498968" size-unit="char" translate="yes" xml:space="preserve">
+          <source>The job that starts schedules runs only from %1 to midnight. The first run of this schedule, and a restart after an error, can wait until that job runs. To change the hours, open Job Queue Orchestrator Status on the page Bifrost Orchestrator Setup.</source>
+          <target>Verkið sem ræsir tímaáætlanir keyrir aðeins frá %1 til miðnættis. Fyrsta keyrsla þessarar tímaáætlunar, og endurræsing eftir villu, geta beðið þar til það verk keyrir. Til að breyta tímunum skaltu opna Staða vinnsluraðara á síðunni Uppsetning Bifröst stjórnanda.</target>
+          <note from="Developer" annotates="general" priority="2">%1 = starting time, is-IS=Verkið sem ræsir tímaáætlanir keyrir aðeins frá %1 til miðnættis. Fyrsta keyrsla þessarar tímaáætlunar, og endurræsing eftir villu, geta beðið þar til það verk keyrir. Til að breyta tímunum skaltu opna Staða vinnsluraðara á síðunni Uppsetning Bifröst stjórnanda.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Scheduler Mgt ori - NamedType HoursFromMsg</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 1397928927 - NamedType 4024409585" size-unit="char" translate="yes" xml:space="preserve">
+          <source>The job that starts schedules runs only from %1 to %2. The first run of this schedule, and a restart after an error, can wait until that job runs. To change the hours, open Job Queue Orchestrator Status on the page Bifrost Orchestrator Setup.</source>
+          <target>Verkið sem ræsir tímaáætlanir keyrir aðeins frá %1 til %2. Fyrsta keyrsla þessarar tímaáætlunar, og endurræsing eftir villu, geta beðið þar til það verk keyrir. Til að breyta tímunum skaltu opna Staða vinnsluraðara á síðunni Uppsetning Bifröst stjórnanda.</target>
+          <note from="Developer" annotates="general" priority="2">%1 = starting time, %2 = ending time, is-IS=Verkið sem ræsir tímaáætlanir keyrir aðeins frá %1 til %2. Fyrsta keyrsla þessarar tímaáætlunar, og endurræsing eftir villu, geta beðið þar til það verk keyrir. Til að breyta tímunum skaltu opna Staða vinnsluraðara á síðunni Uppsetning Bifröst stjórnanda.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Scheduler Mgt ori - NamedType HoursFromToMsg</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 1397928927 - NamedType 1982543083" size-unit="char" translate="yes" xml:space="preserve">
+          <source>The job that starts schedules runs only from midnight to %1. The first run of this schedule, and a restart after an error, can wait until that job runs. To change the hours, open Job Queue Orchestrator Status on the page Bifrost Orchestrator Setup.</source>
+          <target>Verkið sem ræsir tímaáætlanir keyrir aðeins frá miðnætti til %1. Fyrsta keyrsla þessarar tímaáætlunar, og endurræsing eftir villu, geta beðið þar til það verk keyrir. Til að breyta tímunum skaltu opna Staða vinnsluraðara á síðunni Uppsetning Bifröst stjórnanda.</target>
+          <note from="Developer" annotates="general" priority="2">%1 = ending time, is-IS=Verkið sem ræsir tímaáætlanir keyrir aðeins frá miðnætti til %1. Fyrsta keyrsla þessarar tímaáætlunar, og endurræsing eftir villu, geta beðið þar til það verk keyrir. Til að breyta tímunum skaltu opna Staða vinnsluraðara á síðunni Uppsetning Bifröst stjórnanda.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Scheduler Mgt ori - NamedType HoursToMsg</note>
         </trans-unit>
         <trans-unit id="Codeunit 1397928927 - NamedType 3000746520" size-unit="char" translate="yes" xml:space="preserve">
           <source>Job Queue execution has expired, please restart</source>
@@ -11721,6 +12135,18 @@
           <note from="Developer" annotates="general" priority="2">is-IS=sniðið skrifar tíma, en gildið er dagsetning án tíma.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit Transform Format ori - NamedType TimeWithoutSourceTxt</note>
         </trans-unit>
+        <trans-unit id="Codeunit 1883334791 - NamedType 666626089" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Argument 3 of Regex Extract All must be empty or KeepDuplicates.</source>
+          <target>viðfang 3 við Sækja allt með reglulegri segð verður að vera autt eða KeepDuplicates.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=viðfang 3 við Sækja allt með reglulegri segð verður að vera autt eða KeepDuplicates.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Transform Text ori - NamedType DuplicatesOptionTxt</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 1883334791 - NamedType 563908278" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Argument 2 has an empty group. Write the numbers or names of the groups with one comma between them.</source>
+          <target>viðfang 2 hefur tóman hóp. Skrifaðu númer eða heiti hópanna með einni kommu á milli þeirra.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=viðfang 2 hefur tóman hóp. Skrifaðu númer eða heiti hópanna með einni kommu á milli þeirra.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Transform Text ori - NamedType EmptyGroupTxt</note>
+        </trans-unit>
         <trans-unit id="Codeunit 1883334791 - NamedType 546036547" size-unit="char" translate="yes" xml:space="preserve">
           <source>the group in Argument 2 cannot start with @, because a group cannot come from data. Write its number or name.</source>
           <target>hópurinn í viðfangi 2 má ekki byrja á @, því hópur getur ekki komið úr gögnum. Skrifaðu númer hans eða heiti.</target>
@@ -11768,6 +12194,12 @@
           <target>samanburðurinn var stöðvaður við tímamörkin, %1 millisekúndur. Notaðu einfaldara mynstur.</target>
           <note from="Developer" annotates="general" priority="2">%1 = number of milliseconds, is-IS=samanburðurinn var stöðvaður við tímamörkin, %1 millisekúndur. Notaðu einfaldara mynstur.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit Transform Text ori - NamedType TimeLimitTxt</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 1883334791 - NamedType 772100737" size-unit="char" translate="yes" xml:space="preserve">
+          <source>the pattern gives more than %1 values, the limit of one list. Use a pattern that matches less.</source>
+          <target>mynstrið gefur fleiri en %1 gildi, sem er hámark eins lista. Notaðu mynstur sem passar við minna.</target>
+          <note from="Developer" annotates="general" priority="2">%1 = number of values, is-IS=mynstrið gefur fleiri en %1 gildi, sem er hámark eins lista. Notaðu mynstur sem passar við minna.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Transform Text ori - NamedType TooManyValuesTxt</note>
         </trans-unit>
         <trans-unit id="Codeunit 4007397437 - NamedType 2356613893" size-unit="char" translate="yes" xml:space="preserve">
           <source>All webhooks</source>
@@ -12867,6 +13299,18 @@
           <note from="Developer" annotates="general" priority="2">is-IS=Keyrsluskrá</note>
           <note from="Xliff Generator" annotates="general" priority="3">Page Playbook Card ori - Action Instances - Property Caption</note>
         </trans-unit>
+        <trans-unit id="Page 853968823 - Action 4203140534 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
+          <source>View and set up the events that start a playbook.</source>
+          <target>Skoða og setja upp atburðina sem ræsa keðju.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Skoða og setja upp atburðina sem ræsa keðju.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Page Playbook Card ori - Action PlaybookEvents - Property ToolTip</note>
+        </trans-unit>
+        <trans-unit id="Page 853968823 - Action 4203140534 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Playbook Events</source>
+          <target>Keðjuatburðir</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Keðjuatburðir</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Page Playbook Card ori - Action PlaybookEvents - Property Caption</note>
+        </trans-unit>
         <trans-unit id="Page 853968823 - Action 2927672074 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
           <source>Open the linked Orchestrator Entry to manage the schedule.</source>
           <target>Opna tengda vinnsluraðarstjórafærslu til að stjórna áætlun.</target>
@@ -13017,6 +13461,48 @@
           <note from="Developer" annotates="general" priority="2">is-IS=Tilgreinir stærð skrár í bætum.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Page Playbook Confirm Files ori - Control Size - Property ToolTip</note>
         </trans-unit>
+        <trans-unit id="Page 3520479651 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Playbook Runs</source>
+          <target>Keðjukeyrslur</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Keðjukeyrslur</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Page Playbook Cues ori - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Page 3520479651 - Control 1100388846 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Playbooks</source>
+          <target>Keðjur</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Keðjur</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Page Playbook Cues ori - Control Runs - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Page 3520479651 - Control 2774776261 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Shows the number of prepared playbook runs that wait for confirmation and that you may confirm.</source>
+          <target>Sýnir fjölda tilbúinna keðjukeyrslna sem bíða staðfestingar og sem þú mátt staðfesta.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Sýnir fjölda tilbúinna keðjukeyrslna sem bíða staðfestingar og sem þú mátt staðfesta.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Page Playbook Cues ori - Control RunsToConfirm - Property ToolTip</note>
+        </trans-unit>
+        <trans-unit id="Page 3520479651 - Control 2774776261 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Runs to Confirm</source>
+          <target>Keyrslur til staðfestingar</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Keyrslur til staðfestingar</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Page Playbook Cues ori - Control RunsToConfirm - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Page 3748348079 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Events</source>
+          <target>Atburðir</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Atburðir</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Page Playbook Event Choices ori - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Page 3748348079 - Control 3461834954 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Specifies what starts the playbook. Select the line.</source>
+          <target>Tilgreinir hvað ræsir keðjuna. Veldu línuna.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Tilgreinir hvað ræsir keðjuna. Veldu línuna.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Page Playbook Event Choices ori - Control Description - Property ToolTip</note>
+        </trans-unit>
+        <trans-unit id="Page 3748348079 - Control 3461834954 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Event</source>
+          <target>Atburður</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Atburður</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Page Playbook Event Choices ori - Control Description - Property Caption</note>
+        </trans-unit>
         <trans-unit id="Page 1962387335 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
           <source>Document Sent Setup</source>
           <target>Uppsetning fyrir send skjöl</target>
@@ -13028,6 +13514,618 @@
           <target>Almennt</target>
           <note from="Developer" annotates="general" priority="2">is-IS=Almennt</note>
           <note from="Xliff Generator" annotates="general" priority="3">Page Playbook Event Doc ori - Control General - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Page 1906666457 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Set Up Event</source>
+          <target>Setja upp atburð</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Setja upp atburð</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Page Playbook Event Guide ori - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Page 1906666457 - NamedType 4218708489" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Choose at least one document, or all documents.</source>
+          <target>Veldu að minnsta kosti eitt skjal eða öll skjöl.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Veldu að minnsta kosti eitt skjal eða öll skjöl.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Page Playbook Event Guide ori - NamedType ChooseDocumentErr</note>
+        </trans-unit>
+        <trans-unit id="Page 1906666457 - NamedType 3831012391" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Choose a playbook.</source>
+          <target>Veldu keðju.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Veldu keðju.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Page Playbook Event Guide ori - NamedType ChoosePlaybookErr</note>
+        </trans-unit>
+        <trans-unit id="Page 1906666457 - NamedType 1564404685" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Choose a document sending profile, or make a new one.</source>
+          <target>Veldu forstillingu skjalasendingar eða búðu til nýja.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Veldu forstillingu skjalasendingar eða búðu til nýja.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Page Playbook Event Guide ori - NamedType ChooseProfileErr</note>
+        </trans-unit>
+        <trans-unit id="Page 1906666457 - NamedType 324426910" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Turned off. Turn it on from Bifrost Playbook Events. Another line for the document sending profile %1 is turned on.</source>
+          <target>Slökkt. Kveiktu á línunni á síðunni Keðjuatburðir Bifrastar. Kveikt er á annarri línu fyrir forstillinguna %1.</target>
+          <note from="Developer" annotates="general" priority="2">%1 = profile code|is-IS=Slökkt. Kveiktu á línunni á síðunni Keðjuatburðir Bifrastar. Kveikt er á annarri línu fyrir forstillinguna %1.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Page Playbook Event Guide ori - NamedType DocumentOffLbl</note>
+        </trans-unit>
+        <trans-unit id="Page 1906666457 - NamedType 595127866" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Enter a code for the new document sending profile.</source>
+          <target>Sláðu inn kóða fyrir nýju forstillinguna.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Sláðu inn kóða fyrir nýju forstillinguna.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Page Playbook Event Guide ori - NamedType EnterProfileErr</note>
+        </trans-unit>
+        <trans-unit id="Page 1906666457 - NamedType 273704687" size-unit="char" translate="yes" xml:space="preserve">
+          <source>%1 (new)</source>
+          <target>%1 (ný)</target>
+          <note from="Developer" annotates="general" priority="2">%1 = profile code|is-IS=%1 (ný)</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Page Playbook Event Guide ori - NamedType NewProfileLbl</note>
+        </trans-unit>
+        <trans-unit id="Page 1906666457 - NamedType 2041048499" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Open the list of customers</source>
+          <target>Opna lista yfir viðskiptamenn</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Opna lista yfir viðskiptamenn</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Page Playbook Event Guide ori - NamedType OpenCustomersLbl</note>
+        </trans-unit>
+        <trans-unit id="Page 1906666457 - NamedType 1169334148" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Open Bifrost Playbooks</source>
+          <target>Opna Bifröst keðjur</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Opna Bifröst keðjur</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Page Playbook Event Guide ori - NamedType OpenPlaybooksLbl</note>
+        </trans-unit>
+        <trans-unit id="Page 1906666457 - NamedType 662614683" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Open the list of vendors</source>
+          <target>Opna lista yfir lánardrottna</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Opna lista yfir lánardrottna</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Page Playbook Event Guide ori - NamedType OpenVendorsLbl</note>
+        </trans-unit>
+        <trans-unit id="Page 1906666457 - NamedType 3265291979" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Turned off. Turn it on from Bifrost Playbook Events when it is ready.</source>
+          <target>Slökkt. Kveiktu á línunni á síðunni Keðjuatburðir Bifrastar þegar hún er tilbúin.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Slökkt. Kveiktu á línunni á síðunni Keðjuatburðir Bifrastar þegar hún er tilbúin.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Page Playbook Event Guide ori - NamedType OtherOffLbl</note>
+        </trans-unit>
+        <trans-unit id="Page 1906666457 - NamedType 953218120" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Turned off. Sending with the document sending profile %1 is refused until the line is turned on from Bifrost Playbook Events.</source>
+          <target>Slökkt. Sendingu með forstillingunni %1 er hafnað þar til kveikt er á línunni á síðunni Keðjuatburðir Bifrastar.</target>
+          <note from="Developer" annotates="general" priority="2">%1 = profile code|is-IS=Slökkt. Sendingu með forstillingunni %1 er hafnað þar til kveikt er á línunni á síðunni Keðjuatburðir Bifrastar.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Page Playbook Event Guide ori - NamedType RefusedLbl</note>
+        </trans-unit>
+        <trans-unit id="Page 1906666457 - NamedType 2099961857" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Turned on. The next document that is sent with the profile starts the playbook.</source>
+          <target>Kveikt. Næsta skjal sem er sent með forstillingunni ræsir keðjuna.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Kveikt. Næsta skjal sem er sent með forstillingunni ræsir keðjuna.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Page Playbook Event Guide ori - NamedType TurnedOnLbl</note>
+        </trans-unit>
+        <trans-unit id="Page 1906666457 - Control 2969572607 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Specifies that every document in the list starts the playbook.</source>
+          <target>Tilgreinir að öll skjöl í listanum ræsi keðjuna.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Tilgreinir að öll skjöl í listanum ræsi keðjuna.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Page Playbook Event Guide ori - Control AllDocuments - Property ToolTip</note>
+        </trans-unit>
+        <trans-unit id="Page 1906666457 - Control 2969572607 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>All Documents</source>
+          <target>Öll skjöl</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Öll skjöl</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Page Playbook Event Guide ori - Control AllDocuments - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Page 1906666457 - Control 563888500 - Property 1968111052" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Choose one or more documents, or all of them. Each document gets its own line, and all documents get one line together.</source>
+          <target>Veldu eitt eða fleiri skjöl, eða öll. Hvert skjal fær sína línu en öll skjölin fá eina línu saman.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Veldu eitt eða fleiri skjöl, eða öll. Hvert skjal fær sína línu en öll skjölin fá eina línu saman.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Page Playbook Event Guide ori - Control DocumentHeader - Property InstructionalText</note>
+        </trans-unit>
+        <trans-unit id="Page 1906666457 - Control 563888500 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Which documents start the playbook?</source>
+          <target>Hvaða skjöl ræsa keðjuna?</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Hvaða skjöl ræsa keðjuna?</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Page Playbook Event Guide ori - Control DocumentHeader - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Page 1906666457 - Control 1640572759 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Specifies that a purchase order starts the playbook when it is sent.</source>
+          <target>Tilgreinir að innkaupapöntun ræsi keðjuna þegar hún er send.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Tilgreinir að innkaupapöntun ræsi keðjuna þegar hún er send.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Page Playbook Event Guide ori - Control PurchaseOrder - Property ToolTip</note>
+        </trans-unit>
+        <trans-unit id="Page 1906666457 - Control 1640572759 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Purchase Order</source>
+          <target>Innkaupapöntun</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Innkaupapöntun</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Page Playbook Event Guide ori - Control PurchaseOrder - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Page 1906666457 - Control 4275230785 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Specifies that a posted sales credit memo starts the playbook when it is sent.</source>
+          <target>Tilgreinir að bókaður sölukreditreikningur ræsi keðjuna þegar hann er sendur.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Tilgreinir að bókaður sölukreditreikningur ræsi keðjuna þegar hann er sendur.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Page Playbook Event Guide ori - Control SalesCreditMemo - Property ToolTip</note>
+        </trans-unit>
+        <trans-unit id="Page 1906666457 - Control 4275230785 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Posted Sales Credit Memo</source>
+          <target>Bókaður sölukreditreikningur</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Bókaður sölukreditreikningur</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Page Playbook Event Guide ori - Control SalesCreditMemo - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Page 1906666457 - Control 927944371 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Specifies that a posted sales invoice starts the playbook when it is sent.</source>
+          <target>Tilgreinir að bókaður sölureikningur ræsi keðjuna þegar hann er sendur.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Tilgreinir að bókaður sölureikningur ræsi keðjuna þegar hann er sendur.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Page Playbook Event Guide ori - Control SalesInvoice - Property ToolTip</note>
+        </trans-unit>
+        <trans-unit id="Page 1906666457 - Control 927944371 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Posted Sales Invoice</source>
+          <target>Bókaður sölureikningur</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Bókaður sölureikningur</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Page Playbook Event Guide ori - Control SalesInvoice - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Page 1906666457 - Control 3617415722 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Specifies that an order confirmation starts the playbook when it is sent.</source>
+          <target>Tilgreinir að pöntunarstaðfesting ræsi keðjuna þegar hún er send.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Tilgreinir að pöntunarstaðfesting ræsi keðjuna þegar hún er send.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Page Playbook Event Guide ori - Control SalesOrder - Property ToolTip</note>
+        </trans-unit>
+        <trans-unit id="Page 1906666457 - Control 3617415722 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Order Confirmation</source>
+          <target>Pöntunarstaðfesting</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Pöntunarstaðfesting</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Page Playbook Event Guide ori - Control SalesOrder - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Page 1906666457 - Control 647151006 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Specifies that a sales quote starts the playbook when it is sent.</source>
+          <target>Tilgreinir að sölutilboð ræsi keðjuna þegar það er sent.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Tilgreinir að sölutilboð ræsi keðjuna þegar það er sent.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Page Playbook Event Guide ori - Control SalesQuote - Property ToolTip</note>
+        </trans-unit>
+        <trans-unit id="Page 1906666457 - Control 647151006 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Sales Quote</source>
+          <target>Sölutilboð</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Sölutilboð</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Page Playbook Event Guide ori - Control SalesQuote - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Page 1906666457 - Control 3005226812 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Specifies that a posted sales shipment starts the playbook when it is sent.</source>
+          <target>Tilgreinir að bókuð söluafhending ræsi keðjuna þegar hún er send.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Tilgreinir að bókuð söluafhending ræsi keðjuna þegar hún er send.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Page Playbook Event Guide ori - Control SalesShipment - Property ToolTip</note>
+        </trans-unit>
+        <trans-unit id="Page 1906666457 - Control 3005226812 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Posted Sales Shipment</source>
+          <target>Bókuð söluafhending</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Bókuð söluafhending</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Page Playbook Event Guide ori - Control SalesShipment - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Page 1906666457 - Control 1211709829 - Property 1968111052" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Choose the document sending profile on the customer or vendor, or in the dialog when you send a document. The guide has not changed any customer or vendor.</source>
+          <target>Veldu forstillingu skjalasendingar á viðskiptamanninum eða lánardrottninum, eða í glugganum þegar þú sendir skjal. Leiðbeiningarnar hafa ekki breytt neinum viðskiptamanni eða lánardrottni.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Veldu forstillingu skjalasendingar á viðskiptamanninum eða lánardrottninum, eða í glugganum þegar þú sendir skjal. Leiðbeiningarnar hafa ekki breytt neinum viðskiptamanni eða lánardrottni.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Page Playbook Event Guide ori - Control DocumentSentDone - Property InstructionalText</note>
+        </trans-unit>
+        <trans-unit id="Page 1906666457 - Control 1211709829 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>What is left</source>
+          <target>Það sem er eftir</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Það sem er eftir</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Page Playbook Event Guide ori - Control DocumentSentDone - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Page 1906666457 - Control 868123597 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Specifies the document sending profile that starts the playbook.</source>
+          <target>Tilgreinir forstillingu skjalasendingar sem ræsir keðjuna.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Tilgreinir forstillingu skjalasendingar sem ræsir keðjuna.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Page Playbook Event Guide ori - Control DoneProfile - Property ToolTip</note>
+        </trans-unit>
+        <trans-unit id="Page 1906666457 - Control 868123597 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Sending Profile</source>
+          <target>Forstilling skjalasendingar</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Forstilling skjalasendingar</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Page Playbook Event Guide ori - Control DoneProfile - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Page 1906666457 - Control 988821765 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Opens the list of customers.</source>
+          <target>Opnar lista yfir viðskiptamenn.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Opnar lista yfir viðskiptamenn.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Page Playbook Event Guide ori - Control OpenCustomers - Property ToolTip</note>
+        </trans-unit>
+        <trans-unit id="Page 1906666457 - Control 988821765 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Open Customers</source>
+          <target>Opna viðskiptamenn</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Opna viðskiptamenn</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Page Playbook Event Guide ori - Control OpenCustomers - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Page 1906666457 - Control 2723863981 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Opens the list of vendors.</source>
+          <target>Opnar lista yfir lánardrottna.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Opnar lista yfir lánardrottna.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Page Playbook Event Guide ori - Control OpenVendors - Property ToolTip</note>
+        </trans-unit>
+        <trans-unit id="Page 1906666457 - Control 2723863981 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Open Vendors</source>
+          <target>Opna lánardrottna</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Opna lánardrottna</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Page Playbook Event Guide ori - Control OpenVendors - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Page 1906666457 - Control 2087268742 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>The event is set up</source>
+          <target>Atburðurinn er uppsettur</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Atburðurinn er uppsettur</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Page Playbook Event Guide ori - Control MadeGroup - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Page 1906666457 - Control 1758851771 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Specifies whether the lines are turned on, and what that means.</source>
+          <target>Tilgreinir hvort kveikt er á línunum og hvað það þýðir.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Tilgreinir hvort kveikt er á línunum og hvað það þýðir.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Page Playbook Event Guide ori - Control LineState - Property ToolTip</note>
+        </trans-unit>
+        <trans-unit id="Page 1906666457 - Control 1758851771 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Status</source>
+          <target>Staða</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Staða</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Page Playbook Event Guide ori - Control LineState - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Page 1906666457 - Control 1330646828 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Specifies the lines that were made.</source>
+          <target>Tilgreinir línurnar sem voru búnar til.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Tilgreinir línurnar sem voru búnar til.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Page Playbook Event Guide ori - Control MadeLines - Property ToolTip</note>
+        </trans-unit>
+        <trans-unit id="Page 1906666457 - Control 1330646828 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Lines</source>
+          <target>Línur</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Línur</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Page Playbook Event Guide ori - Control MadeLines - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Page 1906666457 - Control 1589631797 - Property 1968111052" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Select the event and choose Next.</source>
+          <target>Veldu atburðinn og síðan Áfram.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Veldu atburðinn og síðan Áfram.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Page Playbook Event Guide ori - Control EventHeader - Property InstructionalText</note>
+        </trans-unit>
+        <trans-unit id="Page 1906666457 - Control 1589631797 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>What starts the playbook?</source>
+          <target>Hvað ræsir keðjuna?</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Hvað ræsir keðjuna?</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Page Playbook Event Guide ori - Control EventHeader - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Page 1906666457 - Control 3835052924 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Which playbook runs?</source>
+          <target>Hvaða keðja keyrir?</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Hvaða keðja keyrir?</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Page Playbook Event Guide ori - Control ChoosePlaybook - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Page 1906666457 - Control 379522668 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Specifies the playbook that the event starts.</source>
+          <target>Tilgreinir keðjuna sem atburðurinn ræsir.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Tilgreinir keðjuna sem atburðurinn ræsir.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Page Playbook Event Guide ori - Control PlaybookCode - Property ToolTip</note>
+        </trans-unit>
+        <trans-unit id="Page 1906666457 - Control 379522668 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Playbook</source>
+          <target>Keðja</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Keðja</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Page Playbook Event Guide ori - Control PlaybookCode - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Page 1906666457 - Control 3305841336 - Property 1968111052" size-unit="char" translate="yes" xml:space="preserve">
+          <source>There is no playbook yet. Open Bifrost Playbooks to make or import one, and then come back here.</source>
+          <target>Engin keðja er til enn. Opnaðu Bifröst keðjur til að búa til eða flytja inn keðju og komdu svo aftur hingað.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Engin keðja er til enn. Opnaðu Bifröst keðjur til að búa til eða flytja inn keðju og komdu svo aftur hingað.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Page Playbook Event Guide ori - Control NoPlaybook - Property InstructionalText</note>
+        </trans-unit>
+        <trans-unit id="Page 1906666457 - Control 3305841336 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Make a playbook first</source>
+          <target>Búðu fyrst til keðju</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Búðu fyrst til keðju</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Page Playbook Event Guide ori - Control NoPlaybook - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Page 1906666457 - Control 568560862 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Opens the page where you make and import playbooks.</source>
+          <target>Opnar síðuna þar sem þú býrð til og flytur inn keðjur.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Opnar síðuna þar sem þú býrð til og flytur inn keðjur.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Page Playbook Event Guide ori - Control OpenPlaybooks - Property ToolTip</note>
+        </trans-unit>
+        <trans-unit id="Page 1906666457 - Control 568560862 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Open Bifrost Playbooks</source>
+          <target>Opna Bifröst keðjur</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Opna Bifröst keðjur</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Page Playbook Event Guide ori - Control OpenPlaybooks - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Page 1906666457 - Control 448716486 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>You cannot choose a sending profile</source>
+          <target>Þú getur ekki valið forstillingu skjalasendingar</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Þú getur ekki valið forstillingu skjalasendingar</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Page Playbook Event Guide ori - Control MayNotReadProfiles - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Page 1906666457 - Control 1624026412 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Specifies the permission that is missing.</source>
+          <target>Tilgreinir heimildina sem vantar.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Tilgreinir heimildina sem vantar.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Page Playbook Event Guide ori - Control NoReadPermission - Property ToolTip</note>
+        </trans-unit>
+        <trans-unit id="Page 1906666457 - Control 1624026412 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Permission</source>
+          <target>Heimild</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Heimild</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Page Playbook Event Guide ori - Control NoReadPermission - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Page 1906666457 - Control 3957222209 - Property 1968111052" size-unit="char" translate="yes" xml:space="preserve">
+          <source>A document starts the playbook when it is sent with this document sending profile. A new profile has Bifröst Playbook as its electronic document, and No for printer, email and disk. A profile that already exists is not changed.</source>
+          <target>Skjal ræsir keðjuna þegar það er sent með þessari forstillingu skjalasendingar. Ný forstilling er með Bifröst keðju sem rafrænt skjal og Nei fyrir prentara, tölvupóst og disk. Forstillingu sem er þegar til er ekki breytt.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Skjal ræsir keðjuna þegar það er sent með þessari forstillingu skjalasendingar. Ný forstilling er með Bifröst keðju sem rafrænt skjal og Nei fyrir prentara, tölvupóst og disk. Forstillingu sem er þegar til er ekki breytt.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Page Playbook Event Guide ori - Control MayReadProfiles - Property InstructionalText</note>
+        </trans-unit>
+        <trans-unit id="Page 1906666457 - Control 3957222209 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Which sending profile starts the playbook?</source>
+          <target>Hvaða forstilling skjalasendingar ræsir keðjuna?</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Hvaða forstilling skjalasendingar ræsir keðjuna?</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Page Playbook Event Guide ori - Control MayReadProfiles - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Page 1906666457 - Control 1307885471 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Specifies a document sending profile that already has the choice Bifröst Playbook.</source>
+          <target>Tilgreinir forstillingu skjalasendingar sem er þegar með valkostinn Bifröst keðja.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Tilgreinir forstillingu skjalasendingar sem er þegar með valkostinn Bifröst keðja.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Page Playbook Event Guide ori - Control ExistingProfileCode - Property ToolTip</note>
+        </trans-unit>
+        <trans-unit id="Page 1906666457 - Control 1307885471 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Sending Profile</source>
+          <target>Forstilling skjalasendingar</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Forstilling skjalasendingar</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Page Playbook Event Guide ori - Control ExistingProfileCode - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Page 1906666457 - Control 3311359675 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Specifies that the guide makes a new document sending profile. Turn it off to choose one that already has the choice Bifröst Playbook.</source>
+          <target>Tilgreinir að leiðbeiningarnar búi til nýja forstillingu skjalasendingar. Slökktu á þessu til að velja forstillingu sem er þegar með valkostinn Bifröst keðja.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Tilgreinir að leiðbeiningarnar búi til nýja forstillingu skjalasendingar. Slökktu á þessu til að velja forstillingu sem er þegar með valkostinn Bifröst keðja.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Page Playbook Event Guide ori - Control MakeProfile - Property ToolTip</note>
+        </trans-unit>
+        <trans-unit id="Page 1906666457 - Control 3311359675 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Make a New Profile</source>
+          <target>Búa til nýja forstillingu</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Búa til nýja forstillingu</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Page Playbook Event Guide ori - Control MakeProfile - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Page 1906666457 - Control 1255769022 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Specifies the code of the new document sending profile.</source>
+          <target>Tilgreinir kóða nýju forstillingarinnar.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Tilgreinir kóða nýju forstillingarinnar.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Page Playbook Event Guide ori - Control NewProfileCode - Property ToolTip</note>
+        </trans-unit>
+        <trans-unit id="Page 1906666457 - Control 1255769022 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Code</source>
+          <target>Kóði</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Kóði</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Page Playbook Event Guide ori - Control NewProfileCode - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Page 1906666457 - Control 3149950979 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Specifies the description of the new document sending profile.</source>
+          <target>Tilgreinir lýsingu nýju forstillingarinnar.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Tilgreinir lýsingu nýju forstillingarinnar.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Page Playbook Event Guide ori - Control NewProfileDescription - Property ToolTip</note>
+        </trans-unit>
+        <trans-unit id="Page 1906666457 - Control 3149950979 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Description</source>
+          <target>Lýsing</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Lýsing</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Page Playbook Event Guide ori - Control NewProfileDescription - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Page 1906666457 - Control 3543129988 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Specifies why the guide cannot make a line.</source>
+          <target>Tilgreinir hvers vegna leiðbeiningarnar geta ekki búið til línu.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Tilgreinir hvers vegna leiðbeiningarnar geta ekki búið til línu.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Page Playbook Event Guide ori - Control Blocked - Property ToolTip</note>
+        </trans-unit>
+        <trans-unit id="Page 1906666457 - Control 3543129988 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Finish is not possible</source>
+          <target>Ekki er hægt að ljúka</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Ekki er hægt að ljúka</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Page Playbook Event Guide ori - Control Blocked - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Page 1906666457 - Control 2863495364 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Review</source>
+          <target>Yfirferð</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Yfirferð</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Page Playbook Event Guide ori - Control Choices - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Page 1906666457 - Control 964861202 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Specifies the event that starts the playbook.</source>
+          <target>Tilgreinir atburðinn sem ræsir keðjuna.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Tilgreinir atburðinn sem ræsir keðjuna.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Page Playbook Event Guide ori - Control ReviewEvent - Property ToolTip</note>
+        </trans-unit>
+        <trans-unit id="Page 1906666457 - Control 964861202 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Event</source>
+          <target>Atburður</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Atburður</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Page Playbook Event Guide ori - Control ReviewEvent - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Page 1906666457 - Control 3004485153 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Specifies the playbook that the event starts.</source>
+          <target>Tilgreinir keðjuna sem atburðurinn ræsir.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Tilgreinir keðjuna sem atburðurinn ræsir.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Page Playbook Event Guide ori - Control ReviewPlaybook - Property ToolTip</note>
+        </trans-unit>
+        <trans-unit id="Page 1906666457 - Control 3004485153 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Playbook</source>
+          <target>Keðja</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Keðja</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Page Playbook Event Guide ori - Control ReviewPlaybook - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Page 1906666457 - Control 2138928907 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Specifies the document sending profile, and whether the guide makes it.</source>
+          <target>Tilgreinir forstillingu skjalasendingar og hvort leiðbeiningarnar búa hana til.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Tilgreinir forstillingu skjalasendingar og hvort leiðbeiningarnar búa hana til.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Page Playbook Event Guide ori - Control ReviewProfile - Property ToolTip</note>
+        </trans-unit>
+        <trans-unit id="Page 1906666457 - Control 2138928907 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Sending Profile</source>
+          <target>Forstilling skjalasendingar</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Forstilling skjalasendingar</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Page Playbook Event Guide ori - Control ReviewProfile - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Page 1906666457 - Control 3985929492 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Specifies whether the playbook runs in the background or at once.</source>
+          <target>Tilgreinir hvort keðjan keyrir í bakgrunni eða strax.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Tilgreinir hvort keðjan keyrir í bakgrunni eða strax.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Page Playbook Event Guide ori - Control ReviewRunMode - Property ToolTip</note>
+        </trans-unit>
+        <trans-unit id="Page 1906666457 - Control 3985929492 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Run</source>
+          <target>Keyrsla</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Keyrsla</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Page Playbook Event Guide ori - Control ReviewRunMode - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Page 1906666457 - Control 81333051 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Lines that already exist and are not changed</source>
+          <target>Línur sem eru þegar til og er ekki breytt</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Línur sem eru þegar til og er ekki breytt</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Page Playbook Event Guide ori - Control ExistingLinesGroup - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Page 1906666457 - Control 1485501274 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Specifies the lines that already have this event and playbook, and whether they are turned on.</source>
+          <target>Tilgreinir línurnar sem eru þegar með þennan atburð og þessa keðju og hvort kveikt er á þeim.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Tilgreinir línurnar sem eru þegar með þennan atburð og þessa keðju og hvort kveikt er á þeim.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Page Playbook Event Guide ori - Control ExistingLines - Property ToolTip</note>
+        </trans-unit>
+        <trans-unit id="Page 1906666457 - Control 1485501274 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Existing Lines</source>
+          <target>Línur sem eru til</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Línur sem eru til</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Page Playbook Event Guide ori - Control ExistingLines - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Page 1906666457 - Control 991931168 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Nothing was made</source>
+          <target>Ekkert var búið til</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Ekkert var búið til</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Page Playbook Event Guide ori - Control FailedGroup - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Page 1906666457 - Control 3826689261 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Specifies why nothing was made. Go back to change your choices.</source>
+          <target>Tilgreinir hvers vegna ekkert var búið til. Farðu til baka til að breyta því sem þú valdir.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Tilgreinir hvers vegna ekkert var búið til. Farðu til baka til að breyta því sem þú valdir.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Page Playbook Event Guide ori - Control Failed - Property ToolTip</note>
+        </trans-unit>
+        <trans-unit id="Page 1906666457 - Control 3826689261 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Reason</source>
+          <target>Ástæða</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Ástæða</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Page Playbook Event Guide ori - Control Failed - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Page 1906666457 - Control 875537114 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>New lines</source>
+          <target>Nýjar línur</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Nýjar línur</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Page Playbook Event Guide ori - Control NewLinesGroup - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Page 1906666457 - Control 2734496931 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Specifies the code and description of each line that Finish makes.</source>
+          <target>Tilgreinir kóða og lýsingu hverrar línu sem verður til þegar þú velur Ljúka.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Tilgreinir kóða og lýsingu hverrar línu sem verður til þegar þú velur Ljúka.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Page Playbook Event Guide ori - Control NewLines - Property ToolTip</note>
+        </trans-unit>
+        <trans-unit id="Page 1906666457 - Control 2734496931 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>New Lines</source>
+          <target>Nýjar línur</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Nýjar línur</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Page Playbook Event Guide ori - Control NewLines - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Page 1906666457 - Control 3644923525 - Property 1968111052" size-unit="char" translate="yes" xml:space="preserve">
+          <source>The line is made turned off. Turn it on from Bifrost Playbook Events when it is ready.</source>
+          <target>Slökkt er á línunni þegar hún er búin til. Kveiktu á henni á síðunni Keðjuatburðir Bifrastar þegar hún er tilbúin.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Slökkt er á línunni þegar hún er búin til. Kveiktu á henni á síðunni Keðjuatburðir Bifrastar þegar hún er tilbúin.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Page Playbook Event Guide ori - Control StaysOff - Property InstructionalText</note>
+        </trans-unit>
+        <trans-unit id="Page 1906666457 - Control 2538226502 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Specifies that the new lines are turned on, so that the next document that is sent with the profile starts the playbook.</source>
+          <target>Tilgreinir að kveikt sé á nýju línunum svo að næsta skjal sem er sent með forstillingunni ræsi keðjuna.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Tilgreinir að kveikt sé á nýju línunum svo að næsta skjal sem er sent með forstillingunni ræsi keðjuna.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Page Playbook Event Guide ori - Control TurnOnNow - Property ToolTip</note>
+        </trans-unit>
+        <trans-unit id="Page 1906666457 - Control 2538226502 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Turn On Now</source>
+          <target>Kveikja núna</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Kveikja núna</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Page Playbook Event Guide ori - Control TurnOnNow - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Page 1906666457 - Control 485387637 - Property 1968111052" size-unit="char" translate="yes" xml:space="preserve">
+          <source>The playbook runs in the background, so the user goes on without waiting and is not stopped if the playbook fails.</source>
+          <target>Keðjan keyrir í bakgrunni og því heldur notandinn áfram án þess að bíða og stöðvast ekki þótt keðjan mistakist.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Keðjan keyrir í bakgrunni og því heldur notandinn áfram án þess að bíða og stöðvast ekki þótt keðjan mistakist.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Page Playbook Event Guide ori - Control AsyncText - Property InstructionalText</note>
+        </trans-unit>
+        <trans-unit id="Page 1906666457 - Control 485387637 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Async</source>
+          <target>Í bakgrunni</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Í bakgrunni</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Page Playbook Event Guide ori - Control AsyncText - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Page 1906666457 - Control 1914904258 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>When does the playbook run?</source>
+          <target>Hvenær keyrir keðjan?</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Hvenær keyrir keðjan?</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Page Playbook Event Guide ori - Control RunHeader - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Page 1906666457 - Control 4270146582 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Specifies whether the playbook runs in the background or at once.</source>
+          <target>Tilgreinir hvort keðjan keyrir í bakgrunni eða strax.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Tilgreinir hvort keðjan keyrir í bakgrunni eða strax.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Page Playbook Event Guide ori - Control RunMode - Property ToolTip</note>
+        </trans-unit>
+        <trans-unit id="Page 1906666457 - Control 4270146582 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Run</source>
+          <target>Keyrsla</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Keyrsla</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Page Playbook Event Guide ori - Control RunMode - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Page 1906666457 - Control 3630502262 - Property 1968111052" size-unit="char" translate="yes" xml:space="preserve">
+          <source>The playbook runs at once, so the user waits for it and gets an error if the playbook stops or cannot give an answer.</source>
+          <target>Keðjan keyrir strax og því bíður notandinn eftir henni og fær villu ef keðjan stöðvar eða getur ekki gefið svar.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Keðjan keyrir strax og því bíður notandinn eftir henni og fær villu ef keðjan stöðvar eða getur ekki gefið svar.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Page Playbook Event Guide ori - Control SyncText - Property InstructionalText</note>
+        </trans-unit>
+        <trans-unit id="Page 1906666457 - Control 3630502262 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Sync</source>
+          <target>Strax</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Strax</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Page Playbook Event Guide ori - Control SyncText - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Page 1906666457 - Action 2438272767 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Goes to the step before.</source>
+          <target>Fer í skrefið á undan.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Fer í skrefið á undan.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Page Playbook Event Guide ori - Action ActionBack - Property ToolTip</note>
+        </trans-unit>
+        <trans-unit id="Page 1906666457 - Action 2438272767 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Back</source>
+          <target>Til baka</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Til baka</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Page Playbook Event Guide ori - Action ActionBack - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Page 1906666457 - Action 389231548 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Closes the guide.</source>
+          <target>Lokar leiðbeiningunum.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Lokar leiðbeiningunum.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Page Playbook Event Guide ori - Action ActionClose - Property ToolTip</note>
+        </trans-unit>
+        <trans-unit id="Page 1906666457 - Action 389231548 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Close</source>
+          <target>Loka</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Loka</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Page Playbook Event Guide ori - Action ActionClose - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Page 1906666457 - Action 3259912055 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Makes everything that the review shows, or nothing if something fails.</source>
+          <target>Býr til allt sem yfirferðin sýnir, eða ekkert ef eitthvað mistekst.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Býr til allt sem yfirferðin sýnir, eða ekkert ef eitthvað mistekst.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Page Playbook Event Guide ori - Action ActionFinish - Property ToolTip</note>
+        </trans-unit>
+        <trans-unit id="Page 1906666457 - Action 3259912055 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Finish</source>
+          <target>Ljúka</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Ljúka</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Page Playbook Event Guide ori - Action ActionFinish - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Page 1906666457 - Action 914282563 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Goes to the next step.</source>
+          <target>Fer í næsta skref.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Fer í næsta skref.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Page Playbook Event Guide ori - Action ActionNext - Property ToolTip</note>
+        </trans-unit>
+        <trans-unit id="Page 1906666457 - Action 914282563 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Next</source>
+          <target>Áfram</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Áfram</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Page Playbook Event Guide ori - Action ActionNext - Property Caption</note>
         </trans-unit>
         <trans-unit id="Page 1155870859 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
           <source>Playbook Event Parameters</source>
@@ -13042,9 +14140,9 @@
           <note from="Xliff Generator" annotates="general" priority="3">Page Playbook Events ori - Property AboutTitle</note>
         </trans-unit>
         <trans-unit id="Page 3928551106 - Property 247559172" size-unit="char" translate="yes" xml:space="preserve">
-          <source>Each line starts a playbook when an event happens. A line that runs in the background never stops a posting; the only exception is a database error while the background job or its stored request is being written. A line that runs at once can stop the user: always when the playbook ends in a Stop with error step, and also when the playbook cannot give an answer, unless the line is set to continue. Turn All Events Off lets the user go on again. A user without the rights to start background jobs (permission set BIFROST EventUse) starts no background run. The first run is made as the user who caused the event; a restarted job runs as the user who restarts it, and the request keeps the name of the user who caused the event. The limit of 1000 events in an hour for a line is approximate and does not apply to a line that stops the user.</source>
-          <target>Hver lína ræsir keðju þegar atburður verður. Lína sem keyrir í bakgrunni stöðvar aldrei bókun; eina undantekningin er gagnagrunnsvilla á meðan verkið eða vistaða beiðnin er skrifuð. Lína sem keyrir strax getur stöðvað notandann: alltaf þegar keðjan endar á skrefinu Stöðva með villu og einnig þegar keðjan getur ekki gefið svar, nema línan sé stillt á að halda áfram. Slökkva á öllum atburðum leyfir notandanum að halda aftur áfram. Notandi sem hefur ekki réttindi til að ræsa bakgrunnsverk (heimildasafnið BIFROST EventUse) ræsir enga bakgrunnskeyrslu. Fyrsta keyrslan er gerð sem notandinn sem olli atburðinum; endurræst verk keyrir sem notandinn sem endurræsir það og beiðnin geymir nafn notandans sem olli atburðinum. Hámarkið 1000 atburðir á klukkustund fyrir línu er nálgun og á ekki við línu sem stöðvar notandann.</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=Hver lína ræsir keðju þegar atburður verður. Lína sem keyrir í bakgrunni stöðvar aldrei bókun; eina undantekningin er gagnagrunnsvilla á meðan verkið eða vistaða beiðnin er skrifuð. Lína sem keyrir strax getur stöðvað notandann: alltaf þegar keðjan endar á skrefinu Stöðva með villu og einnig þegar keðjan getur ekki gefið svar, nema línan sé stillt á að halda áfram. Slökkva á öllum atburðum leyfir notandanum að halda aftur áfram. Notandi sem hefur ekki réttindi til að ræsa bakgrunnsverk (heimildasafnið BIFROST EventUse) ræsir enga bakgrunnskeyrslu. Fyrsta keyrslan er gerð sem notandinn sem olli atburðinum; endurræst verk keyrir sem notandinn sem endurræsir það og beiðnin geymir nafn notandans sem olli atburðinum. Hámarkið 1000 atburðir á klukkustund fyrir línu er nálgun og á ekki við línu sem stöðvar notandann.</note>
+          <source>Each line starts a playbook when an event happens. Set Up Event opens a guide that makes the lines for you. A line that runs in the background never stops a posting; the only exception is a database error while the background job or its stored request is being written. A line that runs at once can stop the user: always when the playbook ends in a Stop with error step, and also when the playbook cannot give an answer, unless the line is set to continue. Turn All Events Off lets the user go on again. A user without the rights to start background jobs (permission set BIFROST EventUse) starts no background run. The first run is made as the user who caused the event; a restarted job runs as the user who restarts it, and the request keeps the name of the user who caused the event. The limit of 1000 events in an hour for a line is approximate and does not apply to a line that stops the user.</source>
+          <target>Hver lína ræsir keðju þegar atburður verður. Setja upp atburð opnar leiðbeiningar sem búa línurnar til fyrir þig. Lína sem keyrir í bakgrunni stöðvar aldrei bókun; eina undantekningin er gagnagrunnsvilla á meðan verkið eða vistaða beiðnin er skrifuð. Lína sem keyrir strax getur stöðvað notandann: alltaf þegar keðjan endar á skrefinu Stöðva með villu og einnig þegar keðjan getur ekki gefið svar, nema línan sé stillt á að halda áfram. Slökkva á öllum atburðum leyfir notandanum að halda aftur áfram. Notandi sem hefur ekki réttindi til að ræsa bakgrunnsverk (heimildasafnið BIFROST EventUse) ræsir enga bakgrunnskeyrslu. Fyrsta keyrslan er gerð sem notandinn sem olli atburðinum; endurræst verk keyrir sem notandinn sem endurræsir það og beiðnin geymir nafn notandans sem olli atburðinum. Hámarkið 1000 atburðir á klukkustund fyrir línu er nálgun og á ekki við línu sem stöðvar notandann.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Hver lína ræsir keðju þegar atburður verður. Setja upp atburð opnar leiðbeiningar sem búa línurnar til fyrir þig. Lína sem keyrir í bakgrunni stöðvar aldrei bókun; eina undantekningin er gagnagrunnsvilla á meðan verkið eða vistaða beiðnin er skrifuð. Lína sem keyrir strax getur stöðvað notandann: alltaf þegar keðjan endar á skrefinu Stöðva með villu og einnig þegar keðjan getur ekki gefið svar, nema línan sé stillt á að halda áfram. Slökkva á öllum atburðum leyfir notandanum að halda aftur áfram. Notandi sem hefur ekki réttindi til að ræsa bakgrunnsverk (heimildasafnið BIFROST EventUse) ræsir enga bakgrunnskeyrslu. Fyrsta keyrslan er gerð sem notandinn sem olli atburðinum; endurræst verk keyrir sem notandinn sem endurræsir það og beiðnin geymir nafn notandans sem olli atburðinum. Hámarkið 1000 atburðir á klukkustund fyrir línu er nálgun og á ekki við línu sem stöðvar notandann.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Page Playbook Events ori - Property AboutText</note>
         </trans-unit>
         <trans-unit id="Page 3928551106 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
@@ -13191,6 +14289,18 @@
           <note from="Developer" annotates="general" priority="2">is-IS=Uppsetning</note>
           <note from="Xliff Generator" annotates="general" priority="3">Page Playbook Events ori - Action Setup - Property Caption</note>
         </trans-unit>
+        <trans-unit id="Page 3928551106 - Action 4287770573 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Opens a guide that sets up an event step by step, for example to start a playbook when a sales or purchase document is sent.</source>
+          <target>Opnar leiðbeiningar sem setja upp atburð skref fyrir skref, til dæmis til að ræsa keðju þegar sölu- eða innkaupaskjal er sent.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Opnar leiðbeiningar sem setja upp atburð skref fyrir skref, til dæmis til að ræsa keðju þegar sölu- eða innkaupaskjal er sent.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Page Playbook Events ori - Action SetUpEvent - Property ToolTip</note>
+        </trans-unit>
+        <trans-unit id="Page 3928551106 - Action 4287770573 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Set Up Event</source>
+          <target>Setja upp atburð</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Setja upp atburð</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Page Playbook Events ori - Action SetUpEvent - Property Caption</note>
+        </trans-unit>
         <trans-unit id="Page 3928551106 - Action 3398305477 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
           <source>Turns every line off and puts waiting event runs on hold.</source>
           <target>Slekkur á öllum línum og setur atburðarkeyrslur sem bíða í bið.</target>
@@ -13245,6 +14355,24 @@
           <note from="Developer" annotates="general" priority="2">is-IS=Tilgreinir notandann sem svaraði staðfestingunni.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Page Playbook Instance Card ori - Control Answered By - Property ToolTip</note>
         </trans-unit>
+        <trans-unit id="Page 2641859328 - Control 4231725218 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Answered By</source>
+          <target>Svarað af</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Svarað af</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Page Playbook Instance Card ori - Control Answered By - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Page 2641859328 - Control 3604787870 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Specifies the user who started the run.</source>
+          <target>Tilgreinir notandann sem ræsti keyrsluna.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Tilgreinir notandann sem ræsti keyrsluna.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Page Playbook Instance Card ori - Control Started By - Property ToolTip</note>
+        </trans-unit>
+        <trans-unit id="Page 2641859328 - Control 3604787870 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Started By</source>
+          <target>Ræst af</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Ræst af</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Page Playbook Instance Card ori - Control Started By - Property Caption</note>
+        </trans-unit>
         <trans-unit id="Page 2641859328 - Control 2523898127 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
           <source>Confirmation</source>
           <target>Staðfesting</target>
@@ -13288,9 +14416,9 @@
           <note from="Xliff Generator" annotates="general" priority="3">Page Playbook Instance Card ori - Control ConfirmationTitle - Property Caption</note>
         </trans-unit>
         <trans-unit id="Page 2641859328 - Control 1889895462 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
-          <source>Shows the masked workspace only to the user who started the run.</source>
-          <target>Sýnir hulið vinnusvæði aðeins þeim notanda sem ræsti keyrsluna.</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=Sýnir hulið vinnusvæði aðeins þeim notanda sem ræsti keyrsluna.</note>
+          <source>Shows the masked workspace to the user who started the run and to users who may confirm it.</source>
+          <target>Sýnir hulið vinnusvæði þeim sem ræsti keyrsluna og notendum sem mega staðfesta hana.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Sýnir hulið vinnusvæði þeim sem ræsti keyrsluna og notendum sem mega staðfesta hana.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Page Playbook Instance Card ori - Control ConfirmationWorkspace - Property ToolTip</note>
         </trans-unit>
         <trans-unit id="Page 2641859328 - Control 1889895462 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
@@ -13390,9 +14518,9 @@
           <note from="Xliff Generator" annotates="general" priority="3">Page Playbook Instance Card ori - Control StepLogDetail - Property Caption</note>
         </trans-unit>
         <trans-unit id="Page 2641859328 - Action 2501279253 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
-          <source>Confirm the prepared run. Only its starter may confirm.</source>
-          <target>Staðfesta tilbúna keyrslu. Aðeins upphafsnotandi má staðfesta.</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=Staðfesta tilbúna keyrslu. Aðeins upphafsnotandi má staðfesta.</note>
+          <source>Confirm the prepared run. Its starter may confirm it, and so may a user with Bifrost Confirm Prepared Runs. The rest of the run uses the permissions of the user who confirms.</source>
+          <target>Staðfesta tilbúna keyrslu. Upphafsnotandi má staðfesta hana og einnig notandi með Bifröst staðfesta tilbúnar keyrslur. Afgangur keyrslunnar notar heimildir þess sem staðfestir.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Staðfesta tilbúna keyrslu. Upphafsnotandi má staðfesta hana og einnig notandi með Bifröst staðfesta tilbúnar keyrslur. Afgangur keyrslunnar notar heimildir þess sem staðfestir.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Page Playbook Instance Card ori - Action ConfirmRun - Property ToolTip</note>
         </trans-unit>
         <trans-unit id="Page 2641859328 - Action 2501279253 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
@@ -13402,9 +14530,9 @@
           <note from="Xliff Generator" annotates="general" priority="3">Page Playbook Instance Card ori - Action ConfirmRun - Property Caption</note>
         </trans-unit>
         <trans-unit id="Page 2641859328 - Action 153541682 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
-          <source>Reject the prepared run. Its starter may reject it, and a user with Bifrost Reject Prepared Runs may reject it for the starter.</source>
-          <target>Hafna tilbúinni keyrslu. Upphafsnotandi má hafna henni, og notandi með Bifröst hafna tilbúnum keyrslum má hafna henni fyrir upphafsnotandann.</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=Hafna tilbúinni keyrslu. Upphafsnotandi má hafna henni, og notandi með Bifröst hafna tilbúnum keyrslum má hafna henni fyrir upphafsnotandann.</note>
+          <source>Reject the prepared run. Its starter may reject it, and so may a user with Bifrost Reject Prepared Runs or Bifrost Confirm Prepared Runs.</source>
+          <target>Hafna tilbúinni keyrslu. Upphafsnotandi má hafna henni og einnig notandi með Bifröst hafna tilbúnum keyrslum eða Bifröst staðfesta tilbúnar keyrslur.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Hafna tilbúinni keyrslu. Upphafsnotandi má hafna henni og einnig notandi með Bifröst hafna tilbúnum keyrslum eða Bifröst staðfesta tilbúnar keyrslur.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Page Playbook Instance Card ori - Action RejectRun - Property ToolTip</note>
         </trans-unit>
         <trans-unit id="Page 2641859328 - Action 153541682 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
@@ -13546,9 +14674,9 @@
           <note from="Xliff Generator" annotates="general" priority="3">Page Playbook Instances ori - Control ConfirmationTitle - Property Caption</note>
         </trans-unit>
         <trans-unit id="Page 726155029 - Control 1889895462 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
-          <source>Shows the masked workspace only to the user who started the run.</source>
-          <target>Sýnir hulið vinnusvæði aðeins þeim notanda sem ræsti keyrsluna.</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=Sýnir hulið vinnusvæði aðeins þeim notanda sem ræsti keyrsluna.</note>
+          <source>Shows the masked workspace to the user who started the run and to users who may confirm it.</source>
+          <target>Sýnir hulið vinnusvæði þeim sem ræsti keyrsluna og notendum sem mega staðfesta hana.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Sýnir hulið vinnusvæði þeim sem ræsti keyrsluna og notendum sem mega staðfesta hana.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Page Playbook Instances ori - Control ConfirmationWorkspace - Property ToolTip</note>
         </trans-unit>
         <trans-unit id="Page 726155029 - Control 1889895462 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
@@ -13582,9 +14710,9 @@
           <note from="Xliff Generator" annotates="general" priority="3">Page Playbook Instances ori - Action CloseAbandoned - Property Caption</note>
         </trans-unit>
         <trans-unit id="Page 726155029 - Action 2501279253 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
-          <source>Confirm the prepared run. Only its starter may confirm.</source>
-          <target>Staðfesta tilbúna keyrslu. Aðeins upphafsnotandi má staðfesta.</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=Staðfesta tilbúna keyrslu. Aðeins upphafsnotandi má staðfesta.</note>
+          <source>Confirm the prepared run. Its starter may confirm it, and so may a user with Bifrost Confirm Prepared Runs. The rest of the run uses the permissions of the user who confirms.</source>
+          <target>Staðfesta tilbúna keyrslu. Upphafsnotandi má staðfesta hana og einnig notandi með Bifröst staðfesta tilbúnar keyrslur. Afgangur keyrslunnar notar heimildir þess sem staðfestir.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Staðfesta tilbúna keyrslu. Upphafsnotandi má staðfesta hana og einnig notandi með Bifröst staðfesta tilbúnar keyrslur. Afgangur keyrslunnar notar heimildir þess sem staðfestir.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Page Playbook Instances ori - Action ConfirmRun - Property ToolTip</note>
         </trans-unit>
         <trans-unit id="Page 726155029 - Action 2501279253 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
@@ -13594,9 +14722,9 @@
           <note from="Xliff Generator" annotates="general" priority="3">Page Playbook Instances ori - Action ConfirmRun - Property Caption</note>
         </trans-unit>
         <trans-unit id="Page 726155029 - Action 153541682 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
-          <source>Reject the prepared run. Its starter may reject it, and a user with Bifrost Reject Prepared Runs may reject it for the starter.</source>
-          <target>Hafna tilbúinni keyrslu. Upphafsnotandi má hafna henni, og notandi með Bifröst hafna tilbúnum keyrslum má hafna henni fyrir upphafsnotandann.</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=Hafna tilbúinni keyrslu. Upphafsnotandi má hafna henni, og notandi með Bifröst hafna tilbúnum keyrslum má hafna henni fyrir upphafsnotandann.</note>
+          <source>Reject the prepared run. Its starter may reject it, and so may a user with Bifrost Reject Prepared Runs or Bifrost Confirm Prepared Runs.</source>
+          <target>Hafna tilbúinni keyrslu. Upphafsnotandi má hafna henni og einnig notandi með Bifröst hafna tilbúnum keyrslum eða Bifröst staðfesta tilbúnar keyrslur.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Hafna tilbúinni keyrslu. Upphafsnotandi má hafna henni og einnig notandi með Bifröst hafna tilbúnum keyrslum eða Bifröst staðfesta tilbúnar keyrslur.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Page Playbook Instances ori - Action RejectRun - Property ToolTip</note>
         </trans-unit>
         <trans-unit id="Page 726155029 - Action 153541682 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
@@ -14186,6 +15314,18 @@
           <target>Keyrsluskrá</target>
           <note from="Developer" annotates="general" priority="2">is-IS=Keyrsluskrá</note>
           <note from="Xliff Generator" annotates="general" priority="3">Page Playbooks ori - Action Instances - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Page 608463566 - Action 4203140534 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
+          <source>View and set up the events that start a playbook.</source>
+          <target>Skoða og setja upp atburðina sem ræsa keðju.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Skoða og setja upp atburðina sem ræsa keðju.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Page Playbooks ori - Action PlaybookEvents - Property ToolTip</note>
+        </trans-unit>
+        <trans-unit id="Page 608463566 - Action 4203140534 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Playbook Events</source>
+          <target>Keðjuatburðir</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Keðjuatburðir</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Page Playbooks ori - Action PlaybookEvents - Property Caption</note>
         </trans-unit>
         <trans-unit id="Page 608463566 - Action 4244321887 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
           <source>Deletes steps, conditions and Transform mappings whose playbook no longer exists. Execution history is kept.</source>
@@ -15422,6 +16562,18 @@
           <target>Vinnsluraðafærslur</target>
           <note from="Developer" annotates="general" priority="2">is-IS=Vinnsluraðafærslur</note>
           <note from="Xliff Generator" annotates="general" priority="3">Page Scheduler Setup ori - Action JobQueueEntries - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Page 778417224 - Action 4203140534 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
+          <source>View and set up the events that start a playbook.</source>
+          <target>Skoða og setja upp atburðina sem ræsa keðju.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Skoða og setja upp atburðina sem ræsa keðju.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Page Scheduler Setup ori - Action PlaybookEvents - Property ToolTip</note>
+        </trans-unit>
+        <trans-unit id="Page 778417224 - Action 4203140534 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Playbook Events</source>
+          <target>Keðjuatburðir</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Keðjuatburðir</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Page Scheduler Setup ori - Action PlaybookEvents - Property Caption</note>
         </trans-unit>
         <trans-unit id="Page 778417224 - Action 3732935745 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
           <source>View the execution log for playbook runs.</source>
@@ -18831,17 +19983,17 @@
           <note from="Developer" annotates="general" priority="2">is-IS=Uppsetning Bifröst stjórnanda</note>
           <note from="Xliff Generator" annotates="general" priority="3">PageExtension Overview Orchestrator ori - Action OrchestratorSetup - Property Caption</note>
         </trans-unit>
-        <trans-unit id="PageExtension 1348529347 - Action 1770106874 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve" al-object-target="Page 859178725">
-          <source>View and configure Bifrost message playbooks.</source>
-          <target>Skoða og stilla keðjur Bifröst skilaboða.</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=Skoða og stilla keðjur Bifröst skilaboða.</note>
-          <note from="Xliff Generator" annotates="general" priority="3">PageExtension Overview Orchestrator ori - Action Playbooks - Property ToolTip</note>
+        <trans-unit id="PageExtension 1348529347 - Action 4203140534 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve" al-object-target="Page 859178725">
+          <source>View and set up the events that start a playbook.</source>
+          <target>Skoða og setja upp atburðina sem ræsa keðju.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Skoða og setja upp atburðina sem ræsa keðju.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">PageExtension Overview Orchestrator ori - Action PlaybookEvents - Property ToolTip</note>
         </trans-unit>
-        <trans-unit id="PageExtension 1348529347 - Action 1770106874 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve" al-object-target="Page 859178725">
-          <source>Bifrost Playbooks</source>
-          <target>Bifröst keðjur</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=Bifröst keðjur</note>
-          <note from="Xliff Generator" annotates="general" priority="3">PageExtension Overview Orchestrator ori - Action Playbooks - Property Caption</note>
+        <trans-unit id="PageExtension 1348529347 - Action 4203140534 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve" al-object-target="Page 859178725">
+          <source>Playbook Events</source>
+          <target>Keðjuatburðir</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Keðjuatburðir</note>
+          <note from="Xliff Generator" annotates="general" priority="3">PageExtension Overview Orchestrator ori - Action PlaybookEvents - Property Caption</note>
         </trans-unit>
         <trans-unit id="PageExtension 1348529347 - Action 3587537701 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve" al-object-target="Page 859178725">
           <source>Open playbook and table data tools.</source>
@@ -18914,6 +20066,18 @@
           <target>Vinnublað töflugagna</target>
           <note from="Developer" annotates="general" priority="2">is-IS=Vinnublað töflugagna</note>
           <note from="Xliff Generator" annotates="general" priority="3">PageExtension Overview Orchestrator ori - Action TableDataWorksheet - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="PageExtension 1348529347 - Action 1770106874 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve" al-object-target="Page 859178725">
+          <source>View and configure Bifrost message playbooks.</source>
+          <target>Skoða og stilla keðjur Bifröst skilaboða.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Skoða og stilla keðjur Bifröst skilaboða.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">PageExtension Overview Orchestrator ori - Action Playbooks - Property ToolTip</note>
+        </trans-unit>
+        <trans-unit id="PageExtension 1348529347 - Action 1770106874 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve" al-object-target="Page 859178725">
+          <source>Bifrost Playbooks</source>
+          <target>Bifröst keðjur</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Bifröst keðjur</note>
+          <note from="Xliff Generator" annotates="general" priority="3">PageExtension Overview Orchestrator ori - Action Playbooks - Property Caption</note>
         </trans-unit>
         <trans-unit id="PageExtension 1348529347 - Action 2340489469 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve" al-object-target="Page 859178725">
           <source>View the execution log for playbook runs.</source>
@@ -20067,6 +21231,12 @@
           <note from="Developer" annotates="general" priority="2">is-IS=Sækja með reglulegri segð</note>
           <note from="Xliff Generator" annotates="general" priority="3">Enum Transform Operation ori - EnumValue Regex Extract - Property Caption</note>
         </trans-unit>
+        <trans-unit id="Enum 2268432847 - EnumValue 1014595227 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Regex Extract All</source>
+          <target>Sækja allt með reglulegri segð</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Sækja allt með reglulegri segð</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Enum Transform Operation ori - EnumValue Regex Extract All - Property Caption</note>
+        </trans-unit>
         <trans-unit id="Enum 2268432847 - EnumValue 1950753632 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
           <source>Regex Is Match</source>
           <target>Samsvarar reglulegri segð</target>
@@ -20366,6 +21536,12 @@
           <target>Bifröst keðjustjórnandi</target>
           <note from="Developer" annotates="general" priority="2">is-IS=Bifröst keðjustjórnandi</note>
           <note from="Xliff Generator" annotates="general" priority="3">PermissionSet BIFROST PlaybAdm ori - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="PermissionSet 3640309226 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Bifrost Confirm Prepared Runs</source>
+          <target>Bifröst staðfesta tilbúnar keyrslur</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Bifröst staðfesta tilbúnar keyrslur</note>
+          <note from="Xliff Generator" annotates="general" priority="3">PermissionSet BIFROST PlaybCnf ori - Property Caption</note>
         </trans-unit>
         <trans-unit id="PermissionSet 1647218819 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
           <source>Bifrost Read All Run Content</source>

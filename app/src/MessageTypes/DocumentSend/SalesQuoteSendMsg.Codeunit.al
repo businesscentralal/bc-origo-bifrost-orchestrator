@@ -133,7 +133,7 @@ codeunit 10035633 "Sales Quote Send Msg ori" implements "Msg Interface ori", "Ms
     var
         Contract: Codeunit "Doc Send Contract ori";
     begin
-        Notes := Contract.Notes('Sales.Quote.Pdf');
+        Notes := Contract.Notes('Sales.Quote.Pdf') + ' ' + QuoteSentNoteLbl;
         exit(true);
     end;
 
@@ -150,6 +150,7 @@ codeunit 10035633 "Sales Quote Send Msg ori" implements "Msg Interface ori", "Ms
     end;
 
     var
+        QuoteSentNoteLbl: Label 'A successful call sets Quote Sent to Customer on the quote to the time of the call. It does not prove that the customer received the quote. A refused call leaves the field unchanged.', Locked = true;
         SalesQuoteNumberOrItsSystemidLbl: Label 'Sales quote number, or its SystemId.', Comment = 'is-IS=Númer sölutilboðs eða SystemId þess.';
         SalesQuoteLbl: Label 'sales quote', Comment = 'is-IS=sölutilboð';
         CustomerLbl: Label 'Customer', Comment = 'is-IS=Viðskiptamaður';

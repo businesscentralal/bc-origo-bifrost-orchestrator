@@ -257,6 +257,8 @@ codeunit 10035627 "Playbook Transform Exec ori"
         TransformText: Codeunit "Transform Text ori";
         Regex: Codeunit Regex;
         Value: JsonValue;
+        Values: JsonArray;
+        TooMany: Boolean;
         Result: Text;
         Reason: Text;
         Found: Boolean;
@@ -288,11 +290,24 @@ codeunit 10035627 "Playbook Transform Exec ori"
                         Value.SetValueToNull();
                     end;
                 end;
+            Mapping.Operation::"Regex Extract All":
+                begin
+                    if Mapping."Argument 2" <> '' then
+                        if not TransformText.IsSecondArgumentValid(Mapping.Operation, Mapping."Argument 1", Mapping."Argument 2", Reason) then
+                            Fail(Step, Mapping, Mapping."Source Path", Reason);
+                    if not TransformText.IsThirdArgumentValid(Mapping.Operation, Mapping."Argument 3", Reason) then
+                        Fail(Step, Mapping, Mapping."Source Path", Reason);
+                    Finished := TransformText.TryExtractAll(Regex, SourceText, Mapping."Argument 2", Mapping."Argument 3" <> '', Values, TooMany);
+                    if Finished and TooMany then
+                        Fail(Step, Mapping, Mapping."Source Path", TransformText.TooManyValuesReason());
+                end;
         end;
         if not Finished then begin
             TimedOutLines.Add(Mapping."Line No.");
             Fail(Step, Mapping, Mapping."Source Path", TransformText.TimeLimitReason());
         end;
+        if Mapping.Operation = Mapping.Operation::"Regex Extract All" then
+            exit(Values.AsToken());
         exit(Value.AsToken());
     end;
 

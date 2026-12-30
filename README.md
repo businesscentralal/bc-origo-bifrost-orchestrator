@@ -208,7 +208,7 @@ Supporting paths:
 | 1 | Extension Management (page 2500) | Enable **Allow HttpClient Requests** for Bifrost Orchestrator. Needed by Telegram and by the OAuth restart client. **Bifröst Setup** shows an aggregated notification with a *Start setup wizard* action while it is off. |
 | 2 | **Bifröst Setup** → *Apps* → **Bifrost Orchestrator** | Open `Scheduler Setup ori` (page 10035536), where this module is configured. *Navigate* on the same page opens `Playbooks ori` and the playbook execution log; those actions also stay on the setup page. |
 | 3 | **Set up Bifrost Orchestrator** (assisted setup) | `Scheduler Setup Wizard ori` walks through HTTP client requests, the management job queue and the scheduling defaults. Also reachable from the *Start setup wizard* action on Bifröst Setup. |
-| 4 | *Restart Job Queue* action | Creates and enqueues the management Job Queue Entry — recurring, every 5 minutes, all seven days, running codeunit `Scheduler Handler ori`. The status field on the setup page reports whether it is running. |
+| 4 | *Restart Job Queue* action | Creates and enqueues the management Job Queue Entry — recurring, every 5 minutes, all seven days, running codeunit `Scheduler Handler ori`. A new entry has no starting or ending time and runs around the clock; a restart keeps the hours that are on the entry. The status field on the setup page reports whether it is running. |
 | 5 | *Client Credentials* action | One `Client Credentials ori` row per Entra app registration used to restart entries through the API. |
 | 6 | *App Secrets* action | The Bifröst secret list, filtered to this app. |
 
@@ -850,10 +850,11 @@ direction. **Min**, **Max** and **Absolute** compare numbers and drop the sign. 
 counts calendar days. For a percentage, multiply by 100 first and divide last.
 
 **Trim**, **Upper Case**, **Lower Case** and **Substring** (Argument 1 = start from 1, Argument 2 = optional
-length) change and cut text, independent of the user's language. **Regex Replace**, **Regex Extract** and
-**Regex Is Match** use the .NET regular expression in Argument 1. The pattern is always a constant, never an
+length) change and cut text, independent of the user's language. **Regex Replace**, **Regex Extract**,
+**Regex Is Match** and **Regex Extract All** use the .NET regular expression in Argument 1. The pattern is always a constant, never an
 `@` reference, and one matching operation is stopped after 1,000 milliseconds. Regex Extract refuses a row
-without a match, unless a later **Default** reads its target. See
+without a match, unless a later **Default** reads its target. **Regex Extract All** gives every match, or the
+joined groups in Argument 2, as a list of objects with the property `value`; no match gives an empty list. See
 [docs/transform-465-text-patterns.md](docs/transform-465-text-patterns.md).
 
 **Format Number** and **Format Date** write a number or a date as text. Argument 1 is a .NET format
@@ -873,7 +874,7 @@ a released Foundation version containing public `Serializer ori` and are not inc
 
 ### Tools navigation
 
-On **Bifröst**, **Bifrost Orchestrator Setup** and **Bifrost Playbooks** are under **Setup**, after **Bifrost Setup**. **Playbook Execution Log** sits next to **Request Log** (and on the **Messages** button of the menu bar). **Table Data** and **Copy Tables Mapping** are in Foundation's **Tools** group, with Company Memory, User Memory, Translations and Integrations (#368). **Table Data Worksheet** is hidden on Bifröst because **Table Data** replaces it; it opens from **Bifrost Playbooks > Related > Tools**, which also has **Table Data**, **Copy Tables Mapping** and **Copy Plans**. **Bifrost Setup > Apps** retains the Orchestrator setup entry. Actions follow the target page permissions: **Table Data** opens **Table Data Management** (10035627), with Show Audit Fields, four date filters and the Permissions FactBox. **BIFROST TblRead ori** grants view and export within the user's table and field permissions; **BIFROST PlaybAdm ori** also grants edit and import. **Table Data Worksheet / Vinnublað töflugagna** keeps the original single-table worksheet (10035569) reachable with Playbook Admin access; Copy Plans is also readable by Playbook View. Both roles include Execute on the Copy Plan table for navigation, with their existing data access unchanged. `Help.Orchestrator.Get` includes this navigation guide in English and Icelandic.
+On **Bifröst**, **Bifrost Orchestrator Setup** is under **Setup**, after **Bifrost Setup**, and **Bifrost Playbooks** stands directly after **Dashboards**. **Playbook Execution Log** sits next to **Request Log** (and on the **Messages** button of the menu bar). **Table Data** and **Copy Tables Mapping** are in Foundation's **Tools** group, with Company Memory, User Memory, Translations and Integrations (#368). **Table Data Worksheet** is hidden on Bifröst because **Table Data** replaces it; it opens from **Bifrost Playbooks > Related > Tools**, which also has **Table Data**, **Copy Tables Mapping** and **Copy Plans**. **Bifrost Setup > Apps** retains the Orchestrator setup entry. Actions follow the target page permissions: **Table Data** opens **Table Data Management** (10035627), with Show Audit Fields, four date filters and the Permissions FactBox. **BIFROST TblRead ori** grants view and export within the user's table and field permissions; **BIFROST PlaybAdm ori** also grants edit and import. **Table Data Worksheet / Vinnublað töflugagna** keeps the original single-table worksheet (10035569) reachable with Playbook Admin access; Copy Plans is also readable by Playbook View. Both roles include Execute on the Copy Plan table for navigation, with their existing data access unchanged. `Help.Orchestrator.Get` includes this navigation guide in English and Icelandic.
 
 ## AL source encoding check
 

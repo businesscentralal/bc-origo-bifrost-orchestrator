@@ -20,6 +20,54 @@ codeunit 96431 "Report Parameter Tests ori"
         Assert: Codeunit "Library Assert";
         Resolver: Codeunit "Report Parameters ori";
 
+    /// <summary>#579: request page parameter refusals answer a code, the parameter and a next step in 1033 and 1039.</summary>
+    [Test]
+    procedure Scenario_579_ParameterRefusalsCarryCodeAndNextStep()
+    var
+        Request: JsonObject;
+        Parameters: JsonObject;
+        NullValue: JsonValue;
+        SessionLanguage: Integer;
+        Language: Integer;
+        Languages: List of [Integer];
+    begin
+        NullValue.SetValueToNull();
+        SessionLanguage := GlobalLanguage();
+        Languages.Add(1033);
+        Languages.Add(1039);
+        foreach Language in Languages do begin
+            GlobalLanguage(Language);
+            // Report.SaveAs: an unknown option name and a report without a template
+            RefuseSaveAs(1316, 'InvalidParameter', 'parameters.Nope', T('Unknown request page parameter Nope on report 1316.', 'Óþekkt færibreyta beiðnisíðu Nope í skýrslu 1316.'), T('option names', 'heiti valkosta'));
+            RefuseSaveAs(6, 'MissingParameter', 'requestPageXml', T('No request page template is registered for report 6. Provide requestPageXml.', 'Ekkert sniðmát beiðnisíðu er skráð fyrir skýrslu 6. Gefðu upp requestPageXml.'), 'data.requestPageXml');
+            // The resolver refusals both report types share
+            Clear(Request);
+            Request.Add('parameters', 'x');
+            RefuseResolve(96455, Request, 'InvalidParameterFormat', 'parameters', T('parameters must be an object.', 'parameters verður að vera hlutur.'), 'data.parameters');
+            Clear(Request);
+            Clear(Parameters);
+            Request.Add('parameters', Parameters);
+            Request.Add('requestPageXml', '<not-closed');
+            RefuseResolve(96455, Request, 'InvalidParameterFormat', 'requestPageXml', T('requestPageXml must contain ReportParameters for report 96455 with unique option names.', 'requestPageXml verður að innihalda ReportParameters fyrir skýrslu 96455 með einkvæmum heitum valkosta.'), 'data.requestPageXml');
+            Clear(Parameters);
+            Parameters.Add('x', NullValue);
+            Request := OneOptionRequest(Parameters);
+            RefuseResolve(96455, Request, 'InvalidParameterFormat', 'parameters.x', T('Request page parameter x must be a non-null scalar value.', 'Færibreyta beiðnisíðu x verður að vera einfalt gildi sem er ekki null.'), T('one value', 'eitt gildi'));
+            Clear(Parameters);
+            Parameters.Add('PrintAging', true);
+            Parameters.Add('IncludeAgingBand', true);
+            Clear(Request);
+            Request.Add('parameters', Parameters);
+            RefuseResolve(1316, Request, 'InvalidParameter', 'parameters.IncludeAgingBand', T('Request page option IncludeAgingBand is specified more than once on report 1316.', 'Valkostur beiðnisíðu IncludeAgingBand er tilgreindur oftar en einu sinni í skýrslu 1316.'), T('one name', 'einu heiti'));
+            Clear(Parameters);
+            Parameters.Add('DateChoice', 'Never');
+            Clear(Request);
+            Request.Add('parameters', Parameters);
+            RefuseResolve(1316, Request, 'InvalidParameter', 'parameters.DateChoice', T('Request page parameter DateChoice must be one of: Due Date, Posting Date.', 'Færibreyta beiðnisíðu DateChoice verður að vera eitt af: Due Date, Posting Date.'), T('expected values', 'væntu gildunum'));
+        end;
+        GlobalLanguage(SessionLanguage);
+    end;
+
     /// <summary>Updates only named options and preserves the caller's other options and data view.</summary>
     [Test]
     procedure OverlayPreservesOtherValues()
@@ -31,7 +79,7 @@ codeunit 96431 "Report Parameter Tests ori"
     begin
         Parameters.Add('SampleText', 'new <text> & "quotes"');
         Request := RequestWithBase(Parameters);
-        XmlDocument.ReadFrom(Resolver.Resolve(96455, Request), Result);
+        XmlDocument.ReadFrom(ResolveParameters(96455, Request), Result);
         Assert.AreEqual('new <text> & "quotes"', OptionText(Result, 'SampleText'), 'Text is XML escaped, not markup');
         Assert.AreEqual('false', OptionText(Result, 'SampleFlag'), 'Untouched option');
         Result.SelectSingleNode('/ReportParameters/DataItems/DataItem', Node);
@@ -47,7 +95,7 @@ codeunit 96431 "Report Parameter Tests ori"
     begin
         Parameters.Add('SampleText" or @name="SampleFlag', 'malicious');
         Request := RequestWithBase(Parameters);
-        asserterror Resolver.Resolve(96455, Request);
+        asserterror ResolveParameters(96455, Request);
         Assert.ExpectedError(SessionText('Unknown request page parameter SampleText" or @name="SampleFlag on report 96455.', 'Óþekkt færibreyta beiðnisíðu SampleText" or @name="SampleFlag í skýrslu 96455.'));
     end;
 
@@ -60,7 +108,7 @@ codeunit 96431 "Report Parameter Tests ori"
     begin
         Parameters.Add('SampleText', 'test');
         Request.Add('parameters', Parameters);
-        asserterror Resolver.Resolve(96455, Request);
+        asserterror ResolveParameters(96455, Request);
         Assert.ExpectedError(SessionText('Provide requestPageXml.', 'Gefðu upp requestPageXml.'));
     end;
 
@@ -72,7 +120,7 @@ codeunit 96431 "Report Parameter Tests ori"
         Parameters: JsonObject;
     begin
         Request := RequestWithBase(Parameters);
-        asserterror Resolver.Resolve(1316, Request);
+        asserterror ResolveParameters(1316, Request);
         Assert.ExpectedError(SessionText('ReportParameters for report 1316', 'ReportParameters fyrir skýrslu 1316'));
     end;
 
@@ -85,7 +133,7 @@ codeunit 96431 "Report Parameter Tests ori"
     begin
         Request.Add('parameters', Parameters);
         Request.Add('requestPageXml', '<not-closed');
-        asserterror Resolver.Resolve(96455, Request);
+        asserterror ResolveParameters(96455, Request);
         Assert.ExpectedError(SessionText('ReportParameters for report 96455', 'ReportParameters fyrir skýrslu 96455'));
     end;
 
@@ -99,7 +147,7 @@ codeunit 96431 "Report Parameter Tests ori"
         Parameters.Add('x', 'new');
         Request.Add('parameters', Parameters);
         Request.Add('requestPageXml', '<ReportParameters id="96455"><Options><Field name="x">1</Field><Field name="x">2</Field></Options></ReportParameters>');
-        asserterror Resolver.Resolve(96455, Request);
+        asserterror ResolveParameters(96455, Request);
         Assert.ExpectedError(SessionText('unique option names', 'einkvæmum heitum valkosta'));
     end;
 
@@ -111,7 +159,7 @@ codeunit 96431 "Report Parameter Tests ori"
         Values: JsonArray;
     begin
         Request.Add('parameters', Values);
-        asserterror Resolver.Resolve(96455, Request);
+        asserterror ResolveParameters(96455, Request);
         Assert.ExpectedError(SessionText('parameters must be an object.', 'parameters verður að vera hlutur.'));
     end;
 
@@ -126,7 +174,7 @@ codeunit 96431 "Report Parameter Tests ori"
         NullValue.SetValueToNull();
         Parameters.Add('SampleText', NullValue);
         Request := RequestWithBase(Parameters);
-        asserterror Resolver.Resolve(96455, Request);
+        asserterror ResolveParameters(96455, Request);
         Assert.ExpectedError(SessionText('non-null scalar', 'einfalt gildi sem er ekki null'));
     end;
 
@@ -140,7 +188,7 @@ codeunit 96431 "Report Parameter Tests ori"
     begin
         Parameters.Add('SampleText', Nested);
         Request := RequestWithBase(Parameters);
-        asserterror Resolver.Resolve(96455, Request);
+        asserterror ResolveParameters(96455, Request);
         Assert.ExpectedError(SessionText('non-null scalar', 'einfalt gildi sem er ekki null'));
     end;
 
@@ -160,7 +208,7 @@ codeunit 96431 "Report Parameter Tests ori"
         Parameters.Add('PrintAllHavingBalance', false);
         Parameters.Add('StatementStyle', 'Open Item');
         Request.Add('parameters', Parameters);
-        XmlDocument.ReadFrom(Resolver.Resolve(1316, Request), Result);
+        XmlDocument.ReadFrom(ResolveParameters(1316, Request), Result);
         Assert.AreEqual('2026-01-01', OptionText(Result, 'StartDate'), 'Start date');
         Assert.AreEqual('2026-12-31', OptionText(Result, 'EndDate'), 'End date');
         Assert.AreEqual('1', OptionText(Result, 'DateChoice'), 'Date option ordinal');
@@ -180,7 +228,7 @@ codeunit 96431 "Report Parameter Tests ori"
         Parameters.Add('PrintAging', true);
         Parameters.Add('IncludeAgingBand', false);
         Request.Add('parameters', Parameters);
-        asserterror Resolver.Resolve(1316, Request);
+        asserterror ResolveParameters(1316, Request);
         Assert.ExpectedError(SessionText('specified more than once', 'tilgreindur oftar en einu sinni'));
     end;
 
@@ -214,7 +262,7 @@ codeunit 96431 "Report Parameter Tests ori"
     begin
         Parameters.Add('PrintEntriesNotDue', true);
         Request.Add('parameters', Parameters);
-        asserterror Resolver.Resolve(1316, Request);
+        asserterror ResolveParameters(1316, Request);
         Assert.ExpectedError(SessionText('Unknown request page parameter PrintEntriesNotDue on report 1316.', 'Óþekkt færibreyta beiðnisíðu PrintEntriesNotDue í skýrslu 1316.'));
     end;
 
@@ -227,7 +275,7 @@ codeunit 96431 "Report Parameter Tests ori"
     begin
         Parameters.Add('DateChoice', 'not-a-date-choice');
         Request.Add('parameters', Parameters);
-        asserterror Resolver.Resolve(1316, Request);
+        asserterror ResolveParameters(1316, Request);
         Assert.ExpectedError(SessionText('DateChoice must be one of: Due Date, Posting Date.', 'DateChoice verður að vera eitt af: Due Date, Posting Date.'));
     end;
 
@@ -241,7 +289,7 @@ codeunit 96431 "Report Parameter Tests ori"
         Parameters.Add('PrintAging', true);
         Request.Add('parameters', Parameters);
         Request.Add('requestPageXml', '<ReportParameters id="1316"><Options><Field name="StartDate">2026-01-01</Field></Options></ReportParameters>');
-        asserterror Resolver.Resolve(1316, Request);
+        asserterror ResolveParameters(1316, Request);
         Assert.ExpectedError(SessionText('Unknown request page parameter PrintAging on report 1316.', 'Óþekkt færibreyta beiðnisíðu PrintAging í skýrslu 1316.'));
     end;
 
@@ -376,6 +424,58 @@ codeunit 96431 "Report Parameter Tests ori"
         Assert.IsFalse(Detail.Get(DetailNo), 'Own detailed entry cleaned');
         Assert.IsFalse(Entry.Get(EntryNo), 'Own entry cleaned');
         Assert.IsFalse(Customer.Get(Customer."No."), 'Own customer cleaned');
+    end;
+
+    local procedure ResolveParameters(ReportId: Integer; Request: JsonObject): Text
+    var
+        TempArgument: Record "Message Argument ori" temporary;
+    begin
+        TempArgument.Init();
+        TempArgument.Insert();
+        exit(Resolver.Resolve(TempArgument, ReportId, Request));
+    end;
+
+    local procedure OneOptionRequest(Parameters: JsonObject) Request: JsonObject
+    begin
+        Request.Add('parameters', Parameters);
+        Request.Add('requestPageXml', '<ReportParameters id="96455"><Options><Field name="x">1</Field></Options></ReportParameters>');
+    end;
+
+    local procedure RefuseResolve(ReportId: Integer; Request: JsonObject; Code: Text; Parameter: Text; ErrorText: Text; NextStep: Text)
+    var
+        TempArgument: Record "Message Argument ori" temporary;
+    begin
+        TempArgument.Init();
+        TempArgument.Insert();
+        asserterror Resolver.Resolve(TempArgument, ReportId, Request);
+        DispatchHelper.AssertRefusal(TempArgument, Code, Parameter, ErrorText, NextStep);
+    end;
+
+    local procedure RefuseSaveAs(ReportId: Integer; Code: Text; Parameter: Text; ErrorText: Text; NextStep: Text)
+    var
+        TempArgument: Record "Message Argument ori" temporary;
+        Handler: Codeunit "Report Msg Handler ori";
+        Request: JsonObject;
+        Parameters: JsonObject;
+    begin
+        Parameters.Add('Nope', 'x');
+        Request.Add('reportId', ReportId);
+        Request.Add('parameters', Parameters);
+        Request.Add('output', 'staged');
+        TempArgument.Init();
+        TempArgument.Insert();
+        TempArgument.SetRequestJson(Request);
+        asserterror Handler.ExecuteSaveAs(TempArgument);
+        DispatchHelper.AssertRefusal(TempArgument, Code, Parameter, ErrorText, NextStep);
+        TempArgument.CalcFields("Response Content");
+        Assert.IsFalse(TempArgument."Response Content".HasValue(), 'No document and no staging answer');
+    end;
+
+    local procedure T(English: Text; Icelandic: Text): Text
+    begin
+        if GlobalLanguage() = 1039 then
+            exit(Icelandic);
+        exit(English);
     end;
 
     local procedure RequestWithBase(Parameters: JsonObject) Request: JsonObject
