@@ -44,7 +44,7 @@ codeunit 10035547 "Playbook Runner ori"
         TimeUsedUpErr: Label 'Attempts used up: step %1 was not done within 7 days (attempt %2).', Comment = '%1 = step no, %2 = attempt no, is-IS=Tilraunir uppurnar: skrefi %1 var ekki lokið innan 7 daga (tilraun %2).';
         DonePathMissingErr: Label 'No answer had the path %1 of the Done condition; check the spelling.', Comment = '%1 = one or more paths, is-IS=Ekkert svar innihélt slóðina %1 í skilyrðinu Lokið; athugaðu stafsetninguna.';
         StoppedInAttemptTok: Label 'The run was stopped during this attempt.', Comment = 'is-IS=Keyrslan var stöðvuð meðan á þessari tilraun stóð.';
-        PagedWithoutTotalErr: Label 'Step %1 cannot read %2 in pages: the answer has no whole number in noOfRecords, so the playbook cannot know that it has read everything.', Comment = '%1 = step no, %2 = message type, is-IS=Skref %1 getur ekki lesið %2 í síðum: svarið er ekki með heila tölu í noOfRecords, svo keðjan getur ekki vitað hvort hún hefur lesið allt.';
+        PagedWithoutTotalErr: Label 'Step %1 cannot read %2 in pages: the answer has no whole number in noOfRecords, or in total beside skip and take, so the playbook cannot know that it has read everything.', Comment = '%1 = step no, %2 = message type, is-IS=Skref %1 getur ekki lesið %2 í síðum: svarið er hvorki með heila tölu í noOfRecords né í total ásamt skip og take, svo keðjan getur ekki vitað hvort hún hefur lesið allt.';
         SearchNoSourceErr: Label 'Step %1 cannot search: step %2 has no stored answer.', Comment = '%1 = step no, %2 = source step no, is-IS=Skref %1 getur ekki leitað: skref %2 er ekki með vistað svar.';
         SearchNoAnswerErr: Label 'Step %1 cannot judge the item: the answer is empty or not JSON.', Comment = '%1 = step no, is-IS=Skref %1 getur ekki metið hlutinn: svarið er autt eða ekki JSON.';
         SearchNoConditionErr: Label 'Step %1 cannot judge the item: the step has no Success conditions.', Comment = '%1 = step no, is-IS=Skref %1 getur ekki metið hlutinn: skrefið hefur engin skilyrði um árangur.';
@@ -807,9 +807,10 @@ codeunit 10035547 "Playbook Runner ori"
         // Single-instance invocation overrides must not survive a failed member's rollback.
         Engine.SetAtomicOverride(false, false);
         Engine.SetRunOverrides(false, "Copy On Error ori"::Stop, 0);
-        if Ok then
-            Commit() // the one commit for this item
-        else begin
+        if Ok then begin
+            Commit(); // the one commit for this item
+            Engine.WriteGroupCopyTimes();
+        end else begin
             ErrorText := GetLastErrorText();
             // A trigger or Validate error from the group write carries the copied value. Store the classified code and field numbers instead.
             LeakText := CopyDeletes.GetFailureText();
@@ -1162,36 +1163,54 @@ codeunit 10035547 "Playbook Runner ori"
     end;
 
     /// <summary>
-    /// Reads the total a paged answer returns in noOfRecords. Without it the run cannot know that it has read everything.
+    /// Reads the total of a paged answer: noOfRecords, or total beside skip and take when the answer has no noOfRecords.
+    /// Without a total the run cannot know that it has read everything.
     /// </summary>
     /// <param name="ResponseText">The answer for the current page.</param>
     /// <param name="TotalRecords">Receives the total, or 0 when the answer has none.</param>
-    /// <returns>True when noOfRecords is a whole number, as a number or as text, from 0 to the largest Integer.</returns>
+    /// <returns>True when the total is a whole number, as a number or as text, from 0 to the largest Integer.</returns>
     local procedure TryGetRecordTotal(ResponseText: Text; var TotalRecords: Integer): Boolean
     var
         ResponseJson: JsonObject;
-        TotalToken: JsonToken;
-        TotalText: Text;
-        TotalValue: Decimal;
+        Skip: Integer;
+        Take: Integer;
     begin
         TotalRecords := 0;
         if not ResponseJson.ReadFrom(ResponseText) then
             exit(false);
-        if not ResponseJson.Get('noOfRecords', TotalToken) then
+        // An invalid noOfRecords fails the page; it never falls back to total.
+        if ResponseJson.Contains('noOfRecords') then
+            exit(TryGetWholeNumber(ResponseJson, 'noOfRecords', TotalRecords));
+        // total alone can be an amount; skip and take beside it say that it counts rows.
+        if not TryGetWholeNumber(ResponseJson, 'skip', Skip) then
             exit(false);
-        if not TotalToken.IsValue() then
+        if not TryGetWholeNumber(ResponseJson, 'take', Take) then
             exit(false);
-        if TotalToken.AsValue().IsNull() then
+        exit(TryGetWholeNumber(ResponseJson, 'total', TotalRecords));
+    end;
+
+    local procedure TryGetWholeNumber(ResponseJson: JsonObject; PropertyName: Text; var Number: Integer): Boolean
+    var
+        NumberToken: JsonToken;
+        NumberText: Text;
+        NumberValue: Decimal;
+    begin
+        Number := 0;
+        if not ResponseJson.Get(PropertyName, NumberToken) then
             exit(false);
-        TotalText := TotalToken.AsValue().AsText().Trim();
-        if TotalText = '' then
+        if not NumberToken.IsValue() then
+            exit(false);
+        if NumberToken.AsValue().IsNull() then
+            exit(false);
+        NumberText := NumberToken.AsValue().AsText().Trim();
+        if NumberText = '' then
             exit(false);
         // Business Central can write a whole number as 20.0, so the value decides and not the notation.
-        if not Evaluate(TotalValue, TotalText, 9) then
+        if not Evaluate(NumberValue, NumberText, 9) then
             exit(false);
-        if (TotalValue < 0) or (TotalValue > 2147483647) or (TotalValue <> Round(TotalValue, 1)) then
+        if (NumberValue < 0) or (NumberValue > 2147483647) or (NumberValue <> Round(NumberValue, 1)) then
             exit(false);
-        TotalRecords := TotalValue;
+        Number := NumberValue;
         exit(true);
     end;
 
