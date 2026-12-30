@@ -12,7 +12,7 @@ Source Path may be a reference.
 | Regex Is Match | pattern | | JSON Boolean |
 | Regex Extract All (#557) | pattern | optional groups separated by commas | list of `{"value":…}` |
 
-Regex Extract All takes Argument 3: empty (each value once) or `KeepDuplicates`. Empty values are left out, no match
+Regex Extract All takes Argument 3: empty (each value once) or `KeepDuplicates`. A group can be named or numbered, also the number of a named group. An empty match and an empty value are left out, no match
 gives an empty list, and more than 10,000 values stop the row. Values are compared as exact text.
 
 ## Decisions
