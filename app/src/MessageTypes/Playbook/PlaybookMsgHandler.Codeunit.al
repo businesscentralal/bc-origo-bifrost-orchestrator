@@ -56,6 +56,11 @@ codeunit 10035552 "Playbook Msg Handler ori"
 
         if RequestJson.Get('initialRequest', InitialRequestToken) then
             InitialRequest.AddText(Format(InitialRequestToken));
+        // #559: the calling step has filled in its template. The request it sends is data from here on.
+        if Workspace.IsInsideStep() then begin
+            Runner.SetRequestFilledIn();
+            RunScope.SetRequestFilledIn();
+        end;
 
         // A lock error that stops the run outside a step is answered with the instance, not raised (#425).
         Commit();
@@ -242,6 +247,7 @@ codeunit 10035552 "Playbook Msg Handler ori"
     procedure ExecuteEnqueue(var Argument: Record "Message Argument ori")
     var
         Playbook: Record "Playbook ori";
+        Workspace: Codeunit "Playbook Workspace ori";
         RequestJson: JsonObject;
         ResponseJson: JsonObject;
         InitialRequestToken: JsonToken;
@@ -267,7 +273,8 @@ codeunit 10035552 "Playbook Msg Handler ori"
         if DelaySeconds < 60 then
             DelaySeconds := 60;
 
-        JQEntryId := Playbook.EnqueuePlaybook(RequestDataText, CategoryCode, DelaySeconds);
+        // #559: a request from a step of another playbook is already filled in.
+        JQEntryId := Playbook.EnqueuePlaybook(RequestDataText, CategoryCode, DelaySeconds, Workspace.IsInsideStep());
 
         ResponseJson.Add('status', 'Success');
         ResponseJson.Add('playbookCode', Playbook.Code);

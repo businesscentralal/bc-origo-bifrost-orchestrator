@@ -52,6 +52,11 @@ table 10035544 "JQ Parameter ori"
             // The complete request of a waiting run that sends only its parameters, so that a later change can be merged.
             DataClassification = CustomerContent;
         }
+        field(36; "Request Filled In"; Boolean)
+        {
+            AllowInCustomizations = Never;
+            Caption = 'Request Filled In', Comment = 'is-IS=Beiðni útfyllt';
+        }
         field(10; "Request Data"; Blob)
         {
             Caption = 'Request Data', Comment = 'is-IS=Beiðnigögn';
