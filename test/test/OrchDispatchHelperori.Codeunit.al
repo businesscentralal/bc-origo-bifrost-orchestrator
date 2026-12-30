@@ -2,6 +2,7 @@ namespace Origo.Bifrost.Orchestrator.Test;
 
 using Origo.Bifrost;
 using System.Text;
+using System.TestLibraries.Utilities;
 using System.Utilities;
 
 /// <summary>
@@ -53,6 +54,26 @@ codeunit 96457 "Orch Dispatch Helper ori"
         if not ResponseJson.Get('expected', Token) then
             exit(false);
         exit(Evaluate(ExpectedCount, Token.AsValue().AsText()));
+    end;
+
+    /// <summary>
+    /// Checks the one coded refusal a handler raised: code, parameter, the raised error text and the next step (#579).
+    /// </summary>
+    procedure AssertRefusal(var TempArgument: Record "Message Argument ori" temporary; ExpectedCode: Text; ExpectedParameter: Text; ExpectedError: Text; NextStepPart: Text)
+    var
+        Assert: Codeunit "Library Assert";
+        Errors: JsonArray;
+        Entry: JsonToken;
+    begin
+        // The raised text is the error text, followed by the same text once per parameter.
+        Assert.IsTrue(GetLastErrorText().StartsWith(ExpectedError), GetLastErrorText());
+        Errors := TempArgument.GetCollectedErrorsJson();
+        Assert.AreEqual(1, Errors.Count(), 'One collected error');
+        Errors.Get(0, Entry);
+        Assert.AreEqual(ExpectedCode, Entry.AsObject().GetText('code'), ExpectedError);
+        Assert.AreEqual(ExpectedParameter, Entry.AsObject().GetText('parameter'), ExpectedError);
+        Assert.IsTrue(Entry.AsObject().GetText('nextStep').Contains(NextStepPart), Entry.AsObject().GetText('nextStep'));
+        Assert.AreNotEqual('', Entry.AsObject().GetText('expected'), ExpectedError);
     end;
 
     local procedure Dispatch(MessageType: Enum "Message Type ori"; RequestJson: JsonObject; var TempArgument: Record "Message Argument ori" temporary; LanguageId: Integer)

@@ -20,6 +20,52 @@ codeunit 96494 "Report Layout Dflt Tests ori"
         DispatchHelper: Codeunit "Orch Dispatch Helper ori";
         Assert: Codeunit "Library Assert";
 
+    /// <summary>#579: the default-selection refusals answer a code, the parameter and a next step in 1033 and 1039, and change nothing.</summary>
+    [Test]
+    procedure DefaultRefusalsCarryCodeParameterAndNextStep()
+    var
+        TenantSelection: Record "Tenant Report Layout Selection";
+        Request: JsonObject;
+        NestedValue: JsonObject;
+        LayoutName: Text[250];
+        EmptyGuid: Guid;
+        SessionLanguage: Integer;
+        Language: Integer;
+        Languages: List of [Integer];
+    begin
+        ResetDefault();
+        LayoutName := NewName('XDEF-579-');
+        SessionLanguage := GlobalLanguage();
+        Languages.Add(1033);
+        Languages.Add(1039);
+        foreach Language in Languages do begin
+            GlobalLanguage(Language);
+            Request := SelectRequest(LayoutName);
+            Request.Add('clearDefault', true);
+            RefuseSet(Request, 'InvalidParameter', 'clearDefault', T('Send either "setAsDefault" or "clearDefault", not both.', 'Sendu annaðhvort "setAsDefault" eða "clearDefault", ekki bæði.'), T('leave out the other', 'slepptu hinu'));
+            Request := ImportRequest(LayoutName);
+            Request.Add('clearDefault', true);
+            RefuseSet(Request, 'InvalidParameter', 'clearDefault', T('Send "clearDefault" without "layoutBase64" or "stagingId".', 'Sendu "clearDefault" án "layoutBase64" eða "stagingId".'), 'layoutBase64');
+            Request := ImportRequest(LayoutName);
+            Request.Add('appId', Format(EmptyGuid, 0, 4));
+            RefuseSet(Request, 'InvalidParameter', 'appId', T('Send "appId" only with "setAsDefault" and no layout file.', 'Sendu "appId" aðeins með "setAsDefault" og engri útlitsskrá.'), 'appId');
+            RefuseSet(SelectRequest(LayoutName), 'RecordNotFound', 'name', StrSubstNo(T('Layout %1 not found on report %2.', 'Útlit %1 fannst ekki fyrir skýrslu %2.'), LayoutName, Report::"Layout Sample Report ori"), 'Orchestrator.ReportLayout.List');
+            Request := SelectRequest(LayoutName);
+            Request.Add('appId', 'zz');
+            RefuseSet(Request, 'InvalidParameterFormat', 'appId', T('"appId" zz is not a valid GUID.', '"appId" zz er ekki gilt GUID.'), 'Orchestrator.ReportLayout.List');
+            Request := SelectRequest(LayoutName);
+            Request.Replace('setAsDefault', NestedValue);
+            RefuseSet(Request, 'InvalidParameterFormat', 'setAsDefault', T('"setAsDefault" must be true or false.', '"setAsDefault" verður að vera true eða false.'), 'setAsDefault');
+            Request := ImportRequest(LayoutName);
+            Request.Add('companyName', 'XDEF OTHER COMPANY');
+            Request.Add('setAsDefault', true);
+            RefuseSet(Request, 'PreconditionFailed', 'name', StrSubstNo(T('Layout %1 belongs to company %2 and cannot be the default in company %3.', 'Útlit %1 tilheyrir fyrirtækinu %2 og getur ekki verið sjálfgefið í fyrirtækinu %3.'), LayoutName, 'XDEF OTHER COMPANY', CompanyName()), T('another name', 'öðru heiti'));
+        end;
+        GlobalLanguage(SessionLanguage);
+        Assert.IsFalse(TenantSelection.Get(Report::"Layout Sample Report ori", CompanyName(), EmptyGuid), 'No selection written');
+        Assert.IsFalse(LayoutExists(LayoutName), 'Nothing imported');
+    end;
+
     /// <summary>An imported layout sent with setAsDefault becomes the company default (AC01).</summary>
     [Test]
     procedure ImportWithSetAsDefaultMakesLayoutDefault()
@@ -404,6 +450,25 @@ codeunit 96494 "Report Layout Dflt Tests ori"
         Contract.Get('changes', Token);
         Assert.IsTrue(Token.AsValue().AsText().Contains('Með setAsDefault verður útlitið sjálfgefið'), 'Icelandic effect text');
         GlobalLanguage(OriginalLanguage);
+    end;
+
+    local procedure RefuseSet(Request: JsonObject; Code: Text; Parameter: Text; ErrorText: Text; NextStep: Text)
+    var
+        TempArgument: Record "Message Argument ori" temporary;
+        Handler: Codeunit "Report Layout Handler ori";
+    begin
+        TempArgument.Init();
+        TempArgument.Insert();
+        TempArgument.SetRequestJson(Request);
+        asserterror Handler.ExecuteSet(TempArgument);
+        DispatchHelper.AssertRefusal(TempArgument, Code, Parameter, ErrorText, NextStep);
+    end;
+
+    local procedure T(English: Text; Icelandic: Text): Text
+    begin
+        if GlobalLanguage() = 1039 then
+            exit(Icelandic);
+        exit(English);
     end;
 
     local procedure ImportRequest(LayoutName: Text) Request: JsonObject

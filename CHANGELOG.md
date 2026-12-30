@@ -6,6 +6,11 @@
 - Quotes that got a time in **Quote Sent to Customer** from such a call keep it.
 - The help lists the refusal; the help of `Sales.Quote.Send` says that a successful call fills in Quote Sent to Customer. No new objects. Tests in 96472 and 96414.
 
+## Unreleased — #579 (coded refusals for ReportLayout, Report.Run and Report.SaveAs)
+- `Orchestrator.ReportLayout.Set`, `Get` and `List` answer a wrong request with `MissingParameter`, `InvalidParameter`, `InvalidParameterFormat`, `RecordNotFound` or `PreconditionFailed` instead of `BusinessCentralError`, with `parameter`, `expected` and `nextStep`.
+- The request page `parameters` refusals of `Orchestrator.Report.Run` and `SaveAs` do the same, with `parameter` `parameters`, `parameters.<name>` or `requestPageXml`.
+- Error texts, the order of the checks and what counts as sent are unchanged. Errors Business Central raises stay `BusinessCentralError`. The help error lists name the codes. No new objects. Tests `*579*` in 96409, 96417, 96431, 96458 and 96494.
+
 ## Unreleased — #581 (next step on three refusals of Orchestrator.EventSetup.Set)
 - An unknown playbook, an unknown property and a code over 20 characters now answer with a `nextStep`, in English and Icelandic. The long code also answers with `expected`; `Orchestrator.EventSetup.Get` and `Orchestrator.Event.Preview` do the same for a long code.
 - Codes, parameter names and error texts are unchanged. No new objects. Test `Scenario_581_*` in 96414.
