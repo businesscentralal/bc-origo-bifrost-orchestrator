@@ -128,7 +128,6 @@ codeunit 10035551 "Status Msg Handler ori"
         StyleExpr: Text;
     begin
         Setup.GetRecordOnce();
-        Mgt.CancelJobQueueEntry();
         Mgt.ScheduleJobQueueEntry(Setup."Job Queue Category Code", Setup."Job Queue User ID");
         Mgt.GetJobQueueStatus(StatusText, StyleExpr);
         ResponseJson.Add('status', 'Success');
@@ -167,7 +166,6 @@ codeunit 10035551 "Status Msg Handler ori"
             exit;
         end;
 
-        Mgt.CancelJobQueueEntry();
         Mgt.ScheduleJobQueueEntry(Setup."Job Queue Category Code", Setup."Job Queue User ID");
         ResponseJson.Add('status', 'Success');
         ResponseJson.Add('message', RestartedMsg);
