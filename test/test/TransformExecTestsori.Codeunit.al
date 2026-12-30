@@ -1,6 +1,5 @@
 ﻿namespace Origo.Bifrost.Orchestrator.Test;
 
-using Microsoft.EServices.EDocument;
 using Microsoft.Foundation.AuditCodes;
 using Origo.Bifrost;
 using Origo.Bifrost.Orchestrator;
@@ -26,8 +25,8 @@ codeunit 96468 "Transform Exec Tests ori"
         ExpectedFindingTok: Label 'Expected %1 for %2 %3 %4 %5', Locked = true;
         ChainTemplateTok: Label '<xsl:template name="LIMIT%1"><xsl:call-template name="LIMIT%2"/></xsl:template>', Locked = true;
         LastTemplateTok: Label '<xsl:template name="LIMIT%1"/>', Locked = true;
-        DownTemplateTok: Label '<xsl:template name="LIMIT%1"><xsl:for-each select="a"><xsl:call-template name="LIMIT%2"/></xsl:for-each></xsl:template><xsl:variable name="v%1" select="$v%2"/>', Locked = true;
-        LastDownTemplateTok: Label '<xsl:template name="LIMIT%1"><xsl:value-of select="$v1"/></xsl:template><xsl:variable name="v%1" select="1"/>', Locked = true;
+        DownTemplateTok: Label '<xsl:template name="LIMIT%1"><xsl:for-each select="a"><xsl:call-template name="LIMIT%2"/></xsl:for-each></xsl:template><xsl:variable name="LIMITv%1" select="$LIMITv%2"/>', Locked = true;
+        LastDownTemplateTok: Label '<xsl:template name="LIMIT%1"><xsl:value-of select="$LIMITv1"/></xsl:template><xsl:variable name="LIMITv%1" select="1"/>', Locked = true;
         ThreeRowsTok: Label '{"n":"a","v":1},{"n":"b","v":2},{"n":"c","v":3}', Locked = true;
 
     /// <summary>CopyPreservesNestedJsonType.</summary>
@@ -4974,8 +4973,8 @@ codeunit 96468 "Transform Exec Tests ori"
     var
         Step: Record "Playbook Step ori";
         TableStep: Record "Playbook Step ori";
-        IncomingDocument: Record "Incoming Document";
-        Attachment: Record "Incoming Document Attachment";
+        StoreStep: Record "Playbook Step ori";
+        Store: Record "Playbook Transform ori";
         Dispatch: Codeunit "Condition Response Msg ori";
         Verify: Codeunit "Playbook Verify ori";
         Workspace: Codeunit "Playbook Workspace ori";
@@ -4995,13 +4994,14 @@ codeunit 96468 "Transform Exec Tests ori"
     begin
         CreateTransform(Step);
         Step.Delete(true);
-        IncomingDocument.Description := 'X555';
-        IncomingDocument.Insert(true);
-        Attachment."Incoming Document Entry No." := IncomingDocument."Entry No.";
-        Attachment."Line No." := 10000;
-        Attachment.Content.CreateOutStream(OutStr, TextEncoding::UTF8);
+        // The blob field that Data.Records.Get reads: the Stylesheet field of a row in another playbook.
+        CreateTransform(StoreStep);
+        Store."Playbook Code" := StoreStep."Playbook Code";
+        Store."Step No." := StoreStep."Step No.";
+        Store."Line No." := 10000;
+        Store.Stylesheet.CreateOutStream(OutStr, TextEncoding::UTF8);
         OutStr.WriteText(OrderStylesheet());
-        Attachment.Insert();
+        Store.Insert(false);
         Memory := 'X555 ' + Format(CreateGuid(), 0, 4);
 
         // Storage.File.CopyToStaging and Storage.File.Get belong to Bifröst Attachments: a stand-in gives their answers.
@@ -5011,10 +5011,10 @@ codeunit 96468 "Transform Exec Tests ori"
 
         Lib.AddStep(Step."Playbook Code", 10, "Playbook Step Type ori"::Action, "Message Type ori"::"Test.Orchestrator.ConditionResponse", '{"step":"X555"}', 0, '', 0);
         Lib.AddStep(Step."Playbook Code", 20, "Playbook Step Type ori"::Action, "Message Type ori"::"Data.Records.Get",
-            '{"tableName":"Incoming Document Attachment","tableView":"WHERE(Incoming Document Entry No.=CONST(' + Format(IncomingDocument."Entry No.", 0, 9) + '),Line No.=CONST(10000))","fieldNumbers":[8]}', 0, '', 0);
+            '{"tableName":"Playbook Transform ori","tableView":"WHERE(Playbook Code=CONST(' + StoreStep."Playbook Code" + '),Line No.=CONST(10000))","fieldNumbers":[' + Format(Store.FieldNo(Stylesheet), 0, 9) + ']}', 0, '', 0);
         Lib.AddStep(Step."Playbook Code", 30, "Playbook Step Type ori"::Action, "Message Type ori"::"Memory.Company.Set", '{"data":[{"description":"' + Memory + '","memory":"@_initial.memorySheet"}]}', 0, '', 0);
         Lib.AddStep(Step."Playbook Code", 40, "Playbook Step Type ori"::Action, "Message Type ori"::"Memory.Company.Get", '{"tableView":"WHERE(Description=CONST(' + Memory + '))"}', 0, '', 0);
-        Lib.AddStep(Step."Playbook Code", 50, "Playbook Step Type ori"::Action, "Message Type ori"::"Data.Content.Convert", '{"contentBase64":"@20.result[0].fields.Content","output":"staged"}', 0, '', 0);
+        Lib.AddStep(Step."Playbook Code", 50, "Playbook Step Type ori"::Action, "Message Type ori"::"Data.Content.Convert", '{"contentBase64":"@20.result[0].fields.Stylesheet","output":"staged"}', 0, '', 0);
         Lib.SetResultLogPaths(Step."Playbook Code", 10, 'stagingId,contentBase64');
         Lib.SetResultLogPaths(Step."Playbook Code", 20, 'result');
         Lib.SetResultLogPaths(Step."Playbook Code", 40, 'result');
@@ -5025,7 +5025,7 @@ codeunit 96468 "Transform Exec Tests ori"
         TableStep.Insert(true);
         Lib.SetResultLogPaths(Step."Playbook Code", 60, 'r10000,r20000,r30000,r40000,r50000,r60000');
         Lib.SetNextSteps(Step."Playbook Code", 50, 60, 0);
-        foreach PathText in '@10.stagingId,@10.contentBase64,@20.result[0].fields.Content,@40.result[0].memory,@50.stagingId'.Split(',') do begin
+        foreach PathText in '@10.stagingId,@10.contentBase64,@20.result[0].fields.Stylesheet,@40.result[0].memory,@50.stagingId'.Split(',') do begin
             LineNo += 10000;
             AddArgMapping(TableStep, LineNo, CopyStr('r' + Format(LineNo, 0, 9), 1, 250), '@_initial.xml', "Transform Operation ori"::"Transform XML", CopyStr(PathText, 1, 250), '');
         end;
@@ -5047,8 +5047,7 @@ codeunit 96468 "Transform Exec Tests ori"
         BlobStaging.Take(StagingId, TempBlob);
         Dispatch.ResetScript();
         RemoveMemory(Memory);
-        Attachment.Delete();
-        IncomingDocument.Delete();
+        Lib.Cleanup(StoreStep."Playbook Code");
         Lib.Cleanup(Step."Playbook Code");
     end;
 
@@ -5163,10 +5162,10 @@ codeunit 96468 "Transform Exec Tests ori"
             AssertSheetLimit(Extra, '<xsl:template match="LIMIT"><xsl:value-of select="a' + RepeatText('//a', XsltCheck.MaxDescendantSteps() + Extra) + '"/></xsl:template>');
             AssertSheetLimit(Extra, '<xsl:template match="LIMIT"><xsl:choose>' + RepeatText('<xsl:when test="a">b</xsl:when>', XsltCheck.MaxWhens() + Extra) + '</xsl:choose></xsl:template>');
             AssertSheetLimit(Extra, RepeatText('<xsl:template match="a"/>', XsltCheck.MaxTemplates() - 1 + Extra) + '<xsl:template match="LIMIT"/>');
-            AssertSheetLimit(Extra, RepeatText('<xsl:variable name="v" select="1"/>', XsltCheck.MaxTemplates() - 1 + Extra) + '<xsl:variable name="LIMIT" select="1"/>');
+            AssertSheetLimit(Extra, NumberedText('<xsl:variable name="v%1" select="1"/>', XsltCheck.MaxTemplates() - 1 + Extra) + '<xsl:variable name="LIMIT" select="1"/>');
             AssertSheetLimit(Extra, '<xsl:template match="LIMIT">' + RepeatText('<b>', XsltCheck.MaxNesting() - 2 + Extra) + RepeatText('</b>', XsltCheck.MaxNesting() - 2 + Extra) + '</xsl:template>');
             AssertSheetLimit(Extra, '<LIMIT xmlns="urn:data">' + RepeatText('<b>', XsltCheck.MaxNesting() - 2 + Extra) + RepeatText('</b>', XsltCheck.MaxNesting() - 2 + Extra) + '</LIMIT>');
-            AssertSheetLimit(Extra, '<xsl:template match="LIMIT">' + RepeatText('<xsl:param name="p"/>', XsltCheck.MaxVariables() + Extra) + '</xsl:template>');
+            AssertSheetLimit(Extra, '<xsl:template match="LIMIT">' + NumberedText('<xsl:param name="p%1"/>', XsltCheck.MaxVariables() + Extra) + '</xsl:template>');
 
             Chain := '';
             for Index := 1 to XsltCheck.MaxChain() - 1 + Extra do
@@ -5365,7 +5364,7 @@ codeunit 96468 "Transform Exec Tests ori"
         DescriptionField: FieldRef;
     begin
         AllObj.SetRange("Object Type", AllObj."Object Type"::Table);
-        AllObj.SetRange("Object Name", 'Company Memory ori');
+        AllObj.SetRange("Object Name", 'Memory ori');
         AllObj.FindFirst();
         RecRef.Open(AllObj."Object ID");
         DescriptionField := RecRef.Field(2);

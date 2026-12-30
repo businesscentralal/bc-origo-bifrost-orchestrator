@@ -43,7 +43,7 @@ variables used 5 MB over 60 levels, with none of the other limits exceeded. The 
 each template from its expressions, elements and variables, and multiplies the most expensive chain in a circle by the
 levels of the XML that is converted. A template whose match fits one level only, such as `/Order`, counts once.
 
-Together: about 2,900 random stylesheets that the check accepts, many of them close to the estimate, ran on **half** the
+Together: about 2,300 random stylesheets that the check accepts, many of them close to the estimate, ran on **half** the
 stack (128 KB) without an overflow. Their expressions were random XPath or one of the 16 kinds. The same test with an
 earlier estimate, which did not weigh steps along an axis and had no limit on `//`, gave 3 overflows in about 400.
 
