@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased — #580 (a sending profile with no channel is refused)
+- `Sales.Quote.Send`, `Sales.OrderConfirmation.Send` and `Purchase.Order.Send` answered "Document sent successfully." for a document sending profile with Printer, E-Mail, Disk and Electronic Document all set to No. They now refuse it with `PreconditionFailed` and parameter `documentSendingProfile`, in English and Icelandic, before anything is sent or written. A quote keeps its **Quote Sent to Customer** value.
+- **After the update:** a caller or playbook step that uses such a profile now gets an error and follows its failure setting. An extension that sends on its own from the send events of such a profile is refused too. A profile whose only channel is Bifröst Playbook still works.
+- Quotes that got a time in **Quote Sent to Customer** from such a call keep it.
+- The help lists the refusal; the help of `Sales.Quote.Send` says that a successful call fills in Quote Sent to Customer. No new objects. Tests in 96472 and 96414.
 ## Unreleased — #548 (confirming a copy run while setup mode is on)
 - **Confirm** on the run log (card and list) now continues the run in the session when setup mode is on for the playbook source and an `Orchestrator.CopyMapping.Run` or `Preview` step can follow the confirmation, and says so. Before, the job failed with `ForegroundOnly` and the run was lost.
 - `Orchestrator.Playbook.Resume` with `background` true is refused in that case (`PreconditionFailed`, parameter `background`, expected `false`); the run stays waiting. When setup mode cannot be read, both act the same way.
@@ -14,6 +19,12 @@
 ## Unreleased — #581 (next step on three refusals of Orchestrator.EventSetup.Set)
 - An unknown playbook, an unknown property and a code over 20 characters now answer with a `nextStep`, in English and Icelandic. The long code also answers with `expected`; `Orchestrator.EventSetup.Get` and `Orchestrator.Event.Preview` do the same for a long code.
 - Codes, parameter names and error texts are unchanged. No new objects. Test `Scenario_581_*` in 96414.
+## Unreleased — #573 (a guide that sets up an event)
+- New action **Set Up Event** (is-IS: **Setja upp atburð**) on **Bifrost Playbook Events**. The guide asks for the event, the playbook and how it runs, and shows what it will make before **Finish**. *Document Sent* is offered first; for it the guide also asks for the documents and the document sending profile, and can make a new profile.
+- **Finish** makes everything or nothing. Lines that already exist are named, not changed and not made again. A new profile is never made the default, and no existing profile, customer or vendor is changed.
+- A line for another event is made turned off, and the settings of the event open when it has any.
+- `BIFROST EventAdm ori` gives the guide. Making a new sending profile also needs the right to Business Central's document sending profiles; without read permission on them only other events can be set up.
+- New objects: page 10035487 `Playbook Event Guide ori`, page 10035488 `Playbook Event Choices ori`, codeunit 10035125 `Playbook Event Guide ori`. Tests `Guide573_*` in 96414, test permission sets 96432 and 96433.
 
 ## Unreleased — #578 (onError and batchSize of one run are not saved on the copy mapping)
 - `Orchestrator.CopyMapping.Run` no longer saves the `onError` and `batchSize` parameters on the copy mapping. They apply to that call only, as the help says, also for a resumed run.
