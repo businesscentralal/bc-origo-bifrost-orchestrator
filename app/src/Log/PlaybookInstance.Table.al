@@ -132,6 +132,8 @@ table 10035542 "Playbook Instance ori"
         {
         }
         key(EventSetup; "Event Setup Code", "Started At") { }
+        key(StartedStatus; "Started At", Status) { }
+        key(ByStatus; Status) { }
     }
     trigger OnDelete()
     var
