@@ -21,6 +21,16 @@ codeunit 10035546 "Playbook JSON Helper ori"
     /// <param name="ErrorText">Receives "code: error" (or just the error) when the response is an error, otherwise empty.</param>
     /// <returns>True when the response is a technical error answer.</returns>
     procedure IsErrorResponse(ResponseText: Text; var ErrorText: Text): Boolean
+    begin
+        exit(IsErrorResponse(ResponseText, ErrorText, -2147483647 - 1));
+    end;
+
+    /// <summary>Classifies an error answer, reserving room for the actual failed step prefix in the run text.</summary>
+    /// <param name="ResponseText">The message type response.</param>
+    /// <param name="ErrorText">Receives the headline, first problem and complete remaining-problem count.</param>
+    /// <param name="StepNo">The failed step number used by the run error prefix.</param>
+    /// <returns>True for an error answer; false with empty error text for a successful answer.</returns>
+    procedure IsErrorResponse(ResponseText: Text; var ErrorText: Text; StepNo: Integer): Boolean
     var
         ResponseJson: JsonObject;
         StatusText: Text;
@@ -54,11 +64,11 @@ codeunit 10035546 "Playbook JSON Helper ori"
             ErrorText := CodeText + ': ' + MessageText
         else
             ErrorText := MessageText;
-        ErrorText := AppendFirstProblem(ResponseJson, ErrorText);
+        ErrorText := AppendFirstProblem(ResponseJson, ErrorText, StepNo);
         exit(true);
     end;
 
-    local procedure AppendFirstProblem(ResponseJson: JsonObject; Headline: Text): Text
+    local procedure AppendFirstProblem(ResponseJson: JsonObject; Headline: Text; StepNo: Integer): Text
     var
         StepLog: Record "Playbook Step Log ori";
         ErrorsToken: JsonToken;
@@ -94,13 +104,15 @@ codeunit 10035546 "Playbook JSON Helper ori"
 
         if Problems.Count() > 1 then
             Suffix := ' ' + StrSubstNo(MoreProblemsTxt, Problems.Count() - 1);
-        // The helper also serves calls without a step number. Reserve the longest Integer prefix
-        // in the run's language so the step and run keep the same tail when the problem is long.
-        AvailableLength := MaxStrLen(StepLog."Error Text") - StrLen(StrSubstNo(RunFailurePrefixTxt, -2147483647 - 1, ''));
+        // Both stored texts keep the same tail. Calls without a step number use the longest Integer prefix.
+        AvailableLength := MaxStrLen(StepLog."Error Text") - StrLen(StrSubstNo(RunFailurePrefixTxt, StepNo, ''));
         if StrLen(Headline) >= AvailableLength then
             exit(Headline);
-        if StrPos(Headline, FirstProblem) > 0 then
-            exit(CopyStr(Headline + Suffix, 1, AvailableLength));
+        if StrPos(Headline, FirstProblem) > 0 then begin
+            if StrLen(Headline) + StrLen(Suffix) <= AvailableLength then
+                exit(Headline + Suffix);
+            exit(Headline);
+        end;
         Separator := ' ';
         if Headline <> '' then
             if not (CopyStr(Headline, StrLen(Headline), 1) in ['.', '!', '?', ':', ';', '…']) then
@@ -607,7 +619,7 @@ codeunit 10035546 "Playbook JSON Helper ori"
         HasJson: Boolean;
         ResolvedToken: JsonToken;
     begin
-        if IsErrorResponse(ResponseText, ErrorText) then
+        if IsErrorResponse(ResponseText, ErrorText, StepNo) then
             exit(ErrorText);
 
         HasJson := (ResponseText <> '') and ResponseJson.ReadFrom(ResponseText);
@@ -639,7 +651,7 @@ codeunit 10035546 "Playbook JSON Helper ori"
             end;
         end;
         if Result <> '' then
-            exit(AppendFirstProblem(ResponseJson, Result));
+            exit(AppendFirstProblem(ResponseJson, Result, StepNo));
         if not HasJson then
             exit(StrSubstNo(NoJsonResponseErr, StepNo));
         exit(StrSubstNo(NoReasonErr, StepNo));

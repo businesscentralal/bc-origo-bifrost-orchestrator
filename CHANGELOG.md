@@ -1,5 +1,8 @@
 # Changelog
 
+## Unreleased — #534 amendment (long headline with an already named problem)
+- A failed step reserves space for its actual step number, so a near-full headline that already names the first problem keeps the whole remaining-problem count in the step, run, Run/Resume/GetRun answers and run card. A count that cannot fit is omitted whole. English and Icelandic boundary regressions extend codeunit 96430. No new object IDs.
+
 ## Unreleased — #604 (a paged step also accepts `total`)
 - A paged playbook step reads the row count from `noOfRecords` as before. When the answer has no `noOfRecords`, `total` is used if the same answer also has `skip` and `take` as whole numbers. An invalid `noOfRecords` still fails the step.
 - The error of a refused page names both fields. No new object, field, parameter or message type. Tests `PagedStep_Total*`, `PagedStep_InvalidNoOfRecordsBesideTotal_Refused` and `PagedStep_ZeroInTotal_Completes` in `Playbook Run Msg Tests`.

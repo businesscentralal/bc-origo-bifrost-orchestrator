@@ -31,6 +31,8 @@ codeunit 96430 "Check Step Error Tests"
         StopInitialTok: Label '{"data":{"primaryKey":{"No_":"101001"}},"text":"abc","number":12.5,"date":"2026-12-24","flag":true,"nothing":null,"mail":"a@b","at":"see @_initial.text"}', Locked = true;
         DueDateTok: Label 'Due Date @_initial.date on document @_initial.data.primaryKey.No_ is not a working day.', Locked = true;
         DueDateFilledTok: Label 'Due Date 2026-12-24 on document 101001 is not a working day.', Locked = true;
+        RunPrefix534EnTok: Label 'Step %1 failed: ', Locked = true;
+        RunPrefix534IsTok: Label 'Skref %1 mistókst: ', Locked = true;
         More534EnTok: Label ' (%1 more)', Locked = true;
         More534IsTok: Label ' (%1 til viðbótar)', Locked = true;
 
@@ -238,6 +240,87 @@ codeunit 96430 "Check Step Error Tests"
         GlobalLanguage(PreviousLanguage);
     end;
 
+    /// <summary>Issue #534 amendment: a contained first problem keeps its complete count at the actual run-prefix boundary.</summary>
+    [Test]
+    procedure Problems534_ContainedProblemBoundary()
+    var
+        Helper: Codeunit "Playbook JSON Helper ori";
+        Response: JsonObject;
+        Problems: JsonArray;
+        ResponseText: Text;
+        ErrorText: Text;
+        Headline: Text;
+        Prefix: Text;
+        StepNo: Integer;
+        StepNumbers: List of [Integer];
+        Boundary: Integer;
+        HeadlineLength: Integer;
+        LanguageId: Integer;
+        PreviousLanguage: Integer;
+    begin
+        PreviousLanguage := GlobalLanguage();
+        StepNumbers.Add(150);
+        StepNumbers.Add(-2147483647 - 1);
+        foreach LanguageId in Stop461Languages() do begin
+            GlobalLanguage(LanguageId);
+            foreach StepNo in StepNumbers do begin
+                if LanguageId = 1039 then
+                    Prefix := StrSubstNo(RunPrefix534IsTok, StepNo)
+                else
+                    Prefix := StrSubstNo(RunPrefix534EnTok, StepNo);
+                Boundary := 2048 - StrLen(Prefix) - StrLen(More534(1));
+                for HeadlineLength := Boundary - 1 to Boundary + 1 do begin
+                    Headline := PadStr('First problem.', HeadlineLength, 'H');
+                    Clear(Response);
+                    Clear(Problems);
+                    Response.Add('status', 'Error');
+                    Response.Add('error', Headline);
+                    Problems.Add('First problem.');
+                    Problems.Add('Other problem.');
+                    Response.Add('errors', Problems);
+                    Response.WriteTo(ResponseText);
+                    Assert.IsTrue(Helper.IsErrorResponse(ResponseText, ErrorText, StepNo), 'Contained problem classified');
+                    if HeadlineLength <= Boundary then begin
+                        Assert.AreEqual(Headline + More534(1), ErrorText, 'The whole headline and whole count fit with the actual prefix');
+                        Assert.IsTrue(StrLen(Prefix + ErrorText) <= 2048, 'The complete run text fits');
+                    end else
+                        Assert.AreEqual(Headline, ErrorText, 'Insufficient space keeps the headline without a partial count');
+                    Assert.AreEqual(ErrorText, Helper.DescribeStepFailure(ResponseText, 'X534', StepNo, "Playbook Cond. Type ori"::Success), 'Both error entry points use the same budget');
+                    if StepNo = -2147483647 - 1 then begin
+                        Assert.IsTrue(Helper.IsErrorResponse(ResponseText, ErrorText), 'The original helper signature remains supported');
+                        if HeadlineLength <= Boundary then
+                            Assert.AreEqual(Headline + More534(1), ErrorText, 'Unknown step keeps a whole suffix with the conservative budget')
+                        else
+                            Assert.AreEqual(Headline, ErrorText, 'Unknown step never cuts the count mid-token');
+                    end;
+                end;
+            end;
+        end;
+        GlobalLanguage(PreviousLanguage);
+    end;
+
+    /// <summary>Issue #534 amendment: the reported long-headline cases survive Run, Resume, GetRun and the run card.</summary>
+    [Test]
+    procedure Problems534_ContainedProblemSurfaces()
+    var
+        Headline: Text;
+        LanguageId: Integer;
+        PreviousLanguage: Integer;
+    begin
+        PreviousLanguage := GlobalLanguage();
+        foreach LanguageId in Stop461Languages() do begin
+            GlobalLanguage(LanguageId);
+            if LanguageId = 1039 then
+                Headline := PadStr('First problem.', 2011, 'H')
+            else
+                Headline := PadStr('First problem.', 2020, 'H');
+            RunProblem534(false, false, 'First problem.', false, false, Headline);
+            RunProblem534(false, true, 'First problem.', false, false, Headline);
+            RunProblem534(false, false, 'First problem.', false, true, Headline);
+        end;
+        GlobalLanguage(PreviousLanguage);
+    end;
+
     local procedure Minimum534(First: Integer; Second: Integer): Integer
     begin
         if First < Second then
@@ -302,6 +385,11 @@ codeunit 96430 "Check Step Error Tests"
     end;
 
     local procedure RunProblem534(ConditionFailure: Boolean; CheckStep: Boolean; FirstProblem: Text; Restricted: Boolean; WaitFirst: Boolean)
+    begin
+        RunProblem534(ConditionFailure, CheckStep, FirstProblem, Restricted, WaitFirst, '');
+    end;
+
+    local procedure RunProblem534(ConditionFailure: Boolean; CheckStep: Boolean; FirstProblem: Text; Restricted: Boolean; WaitFirst: Boolean; Headline: Text)
     var
         TempArgument: Record "Message Argument ori" temporary;
         Instance: Record "Playbook Instance ori";
@@ -345,11 +433,17 @@ codeunit 96430 "Check Step Error Tests"
             Answer.Add('code', 'InvalidLine');
             Answer.Add('error', 'Nothing created');
         end;
+        if Headline <> '' then begin
+            Answer.Remove('code');
+            Answer.Replace('error', Headline);
+        end;
         Problems.Add(FirstProblem);
         Problems.Add(FirstProblem);
         Answer.Add('errors', Problems);
         Answer.WriteTo(AnswerText);
         ExpectedStep := Helper.DescribeStepFailure(AnswerText, 'X534', 150, "Playbook Cond. Type ori"::Success);
+        if Headline <> '' then
+            Assert.AreEqual(Headline + More534(1), ExpectedStep, 'Reported long headline keeps the entire remaining-problem count');
         Answers.Add(AnswerText);
         Fixture.Script('X534', Answers);
         Request.Add('playbookCode', 'X534');
