@@ -10394,6 +10394,7 @@ codeunit 96414 "Enqueue Playbook Tests" implements "Bifrost Event ori", "Bifrost
         ResetDocuments();
         NewProfile(Profile, 'EVTSP573', true);
         LowerPermissions.SetExactPermissionSet('BIFROST EventAdm ori');
+        LowerPermissions.AddPermissionSet('Orch T Assert ori');
         // Opening a page needs the sign-in rights that every user has
         LowerPermissions.AddPermissionSet('LOGIN');
         LowerPermissions.AddPermissionSet('Orch T SendPrf ori');
@@ -10448,6 +10449,7 @@ codeunit 96414 "Enqueue Playbook Tests" implements "Bifrost Event ori", "Bifrost
         LowerPermissions.SetOutsideO365Scope();
         ResetDocuments();
         LowerPermissions.SetExactPermissionSet('BIFROST EventAdm ori');
+        LowerPermissions.AddPermissionSet('Orch T Assert ori');
         // Opening a page needs the sign-in rights that every user has
         LowerPermissions.AddPermissionSet('LOGIN');
         Assert.IsFalse(Profile.ReadPermission(), 'The user cannot read profiles');
