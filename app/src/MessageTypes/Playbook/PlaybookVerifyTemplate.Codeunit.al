@@ -30,6 +30,10 @@ codeunit 10035618 "Playbook Verify Template ori"
         if Step."Step Kind" = Step."Step Kind"::WaitForConfirmation then begin
             ScanString(Step, Step."Confirmation Title", Seen, Findings);
             ScanString(Step, Step."Confirmation Text", Seen, Findings);
+            if Step."Answer Name" <> '' then begin
+                ScanString(Step, Step."Answer Label", Seen, Findings);
+                ScanString(Step, Step."Choices From", Seen, Findings);
+            end;
             exit;
         end;
         // A stop step has no request; the references of its Error Text are checked like those of a template.
@@ -839,6 +843,7 @@ codeunit 10035618 "Playbook Verify Template ori"
     local procedure CheckStepField(Step: Record "Playbook Step ori"; ReferencedStepNo: Integer; Segments: List of [Text]; var Seen: List of [Text]; var Findings: JsonArray)
     var
         ReferencedStep: Record "Playbook Step ori";
+        QuestionVerify: Codeunit "Playbook Question Verify ori";
         FieldName: Text;
         IterationNo: Integer;
     begin
@@ -846,6 +851,10 @@ codeunit 10035618 "Playbook Verify Template ori"
             exit;
         if not GetStoringStep(Step, ReferencedStepNo, ReferencedStep) then
             exit;
+        if ReferencedStep."Step Kind" = ReferencedStep."Step Kind"::WaitForConfirmation then begin
+            QuestionVerify.CheckReference(Step, ReferencedStepNo, Segments, Seen, Findings);
+            exit;
+        end;
 
         if StripIndex(Segments.Get(2)).ToLower() = 'first' then
             if CheckFirstReference(Step, ReferencedStep, Segments, Seen, Findings) then
