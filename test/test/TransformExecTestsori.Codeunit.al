@@ -4969,6 +4969,105 @@ codeunit 96468 "Transform Exec Tests ori"
     end;
 
     [Test]
+    procedure Scenario_555_AC5_LeadingWhitespaceFromEverySource()
+    var
+        Step: Record "Playbook Step ori";
+        Base64Convert: Codeunit "Base64 Convert";
+        BlobStaging: Codeunit "Blob Staging ori";
+        TempBlob: Codeunit "Temp Blob";
+        Input: JsonObject;
+        Output: JsonObject;
+        StagingIds: List of [Guid];
+        StagingId: Guid;
+        PrefixLength: Integer;
+        SourceKind: Text;
+        XmlText: Text;
+        StylesheetText: Text;
+        Response: Text;
+        ErrorText: Text;
+    begin
+        CreateTransform(Step);
+        for PrefixLength := 999 to 1000 do begin
+            XmlText := RepeatText(' ', PrefixLength) + '<a>ok</a>';
+            StylesheetText := RepeatText(' ', PrefixLength) + TextSheet('<xsl:template match="/"><xsl:value-of select="a"/></xsl:template>');
+            Assert.AreEqual('ok', RunXslt(Step, XmlText, StylesheetText), 'Stylesheet on the row');
+            foreach SourceKind in 'text,base64,staged'.Split(',') do begin
+                SetSingleMapping(Step, "Transform Operation ori"::"Transform XML", '@_row.s', '');
+                AddArgMapping(Step, 5000, 's', 's', "Transform Operation ori"::Copy, '', '');
+                Clear(Input);
+                case SourceKind of
+                    'text':
+                        begin
+                            Input.Add('a', XmlText);
+                            Input.Add('s', StylesheetText);
+                        end;
+                    'base64':
+                        begin
+                            Input.Add('a', Base64Convert.ToBase64(XmlText));
+                            Input.Add('s', Base64Convert.ToBase64(StylesheetText));
+                        end;
+                    'staged':
+                        begin
+                            StagingId := StageText(XmlText);
+                            StagingIds.Add(StagingId);
+                            Input.Add('a', Format(StagingId, 0, 4));
+                            StagingId := StageText(StylesheetText);
+                            StagingIds.Add(StagingId);
+                            Input.Add('s', Format(StagingId, 0, 4));
+                        end;
+                end;
+                Assert.IsTrue(Executor.Execute(Step, Input, Response, ErrorText), SourceKind + ': ' + ErrorText);
+                Output.ReadFrom(Response);
+                Assert.AreEqual('ok', Output.GetText('r'), SourceKind + ' with ' + Format(PrefixLength) + ' leading spaces');
+            end;
+        end;
+        foreach StagingId in StagingIds do
+            BlobStaging.Take(StagingId, TempBlob);
+        Lib.Cleanup(Step."Playbook Code");
+    end;
+
+    [Test]
+    procedure Scenario_555_AC4_RuntimeKeepsArgumentReason()
+    var
+        Step: Record "Playbook Step ori";
+        Mapping: Record "Playbook Transform ori";
+        PlaybookXslt: Codeunit "Playbook XSLT ori";
+        ArgumentNo: Integer;
+        ExpectedReason: Text;
+        ErrorText: Text;
+    begin
+        CreateTransform(Step);
+        for ArgumentNo := 1 to 3 do begin
+            SetSingleMapping(Step, "Transform Operation ori"::"Transform XML", '', '');
+            StoreStylesheet(Step, TextSheet('<xsl:template match="/">ok</xsl:template>'));
+            Mapping.Get(Step."Playbook Code", Step."Step No.", 10000);
+            case ArgumentNo of
+                1:
+                    Mapping."Argument 1" := 'x';
+                2:
+                    Mapping."Argument 2" := 'x';
+                3:
+                    Mapping."Argument 3" := 'x';
+            end;
+            // All invalid: the first reason must survive later invalid arguments as well.
+            Mapping."Argument 3" := 'x';
+            Mapping.Modify(true);
+            Assert.IsFalse(PlaybookXslt.IsArgumentValid(ArgumentNo, 'x', ExpectedReason), 'Invalid argument');
+            Assert.IsTrue(ExpectedReason <> '', 'Localized refusal is nonempty');
+            ErrorText := AssertInputRefused(Step, SourceJson('<a/>'));
+            Assert.IsTrue(ErrorText.EndsWith(ExpectedReason), 'First invalid argument reason: ' + ErrorText);
+            // Empty later arguments must not erase that reason either.
+            if ArgumentNo < 3 then begin
+                Mapping."Argument 3" := '';
+                Mapping.Modify(true);
+                ErrorText := AssertInputRefused(Step, SourceJson('<a/>'));
+                Assert.IsTrue(ErrorText.EndsWith(ExpectedReason), 'Reason before empty Argument 3: ' + ErrorText);
+            end;
+        end;
+        Lib.Cleanup(Step."Playbook Code");
+    end;
+
+    [Test]
     procedure Scenario_555_AC5_TheSameResultFromEveryPlace()
     var
         Step: Record "Playbook Step ori";

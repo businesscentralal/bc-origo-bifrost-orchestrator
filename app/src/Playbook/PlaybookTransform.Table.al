@@ -56,7 +56,7 @@ table 10035625 "Playbook Transform ori"
         field(60; "Argument 3"; Text[250])
         {
             Caption = 'Argument 3', Comment = 'is-IS=Viðfang 3';
-            ToolTip = 'Specifies the property that Lookup returns from the matching list entry, the rounding direction of Divide (=, > or <), or KeepDuplicates for Regex Extract All, which keeps every match instead of each value once. Other operations ignore it.', Comment = 'is-IS=Tilgreinir eigindið sem uppfletting skilar úr samsvarandi staki listans, stefnu námundunar við deilingu (=, > eða <) eða KeepDuplicates við Sækja allt með reglulegri segð, sem heldur öllum samsvörunum í stað þess að halda hverju gildi einu sinni. Aðrar aðgerðir nota það ekki.';
+            ToolTip = 'Specifies the property that Lookup returns from the matching list entry, the rounding direction of Divide (=, > or <), or KeepDuplicates for Regex Extract All, which keeps every match instead of each value once. For Transform XML, this field must be empty. Other operations ignore it.', Comment = 'is-IS=Tilgreinir eigindið sem uppfletting skilar úr samsvarandi staki listans, stefnu námundunar við deilingu (=, > eða <) eða KeepDuplicates við Sækja allt með reglulegri segð, sem heldur öllum samsvörunum í stað þess að halda hverju gildi einu sinni. Við aðgerðina Umbreyta XML verður þessi reitur að vera auður. Aðrar aðgerðir nota hann ekki.';
         }
         field(70; Stylesheet; Blob)
         {

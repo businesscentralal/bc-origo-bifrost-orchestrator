@@ -327,7 +327,7 @@ codeunit 10035128 "Playbook XSLT ori"
 
     local procedure StartsAsXml(Value: Text): Boolean
     begin
-        exit(DelChr(RemoveByteOrderMark(CopyStr(Value, 1, 1000)), '<', SpaceCharacters()).StartsWith('<'));
+        exit(DelChr(RemoveByteOrderMark(Value), '<', SpaceCharacters()).StartsWith('<'));
     end;
 
     local procedure CheckLength(Value: Text; MaxLength: Integer)

@@ -237,7 +237,11 @@ codeunit 10035627 "Playbook Transform Exec ori"
     begin
         if not ResolveReference(Input, Output, Mapping."Source Path", Source) then
             Fail(Step, Mapping, Mapping."Source Path", MissingTxt);
-        if not (PlaybookXslt.IsArgumentValid(1, Mapping."Argument 1", Reason) and PlaybookXslt.IsArgumentValid(2, Mapping."Argument 2", Reason) and PlaybookXslt.IsArgumentValid(3, Mapping."Argument 3", Reason)) then
+        if not PlaybookXslt.IsArgumentValid(1, Mapping."Argument 1", Reason) then
+            Fail(Step, Mapping, Mapping."Source Path", Reason);
+        if not PlaybookXslt.IsArgumentValid(2, Mapping."Argument 2", Reason) then
+            Fail(Step, Mapping, Mapping."Source Path", Reason);
+        if not PlaybookXslt.IsArgumentValid(3, Mapping."Argument 3", Reason) then
             Fail(Step, Mapping, Mapping."Source Path", Reason);
         if Mapping."Argument 1" = '' then begin
             if not PlaybookXslt.TryReadRow(Mapping, StylesheetText) then
