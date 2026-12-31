@@ -4,6 +4,11 @@
 
 # Changelog
 
+## Unreleased — #616 (deleting a Data Exchange entry does not wait for another import)
+- Two files imported at the same time with different mappings no longer stop each other. When one import deleted its Data Exchange entry, it could wait for the other import and fail with a lock timeout, and the whole playbook run was rolled back. The delete now touches only the rows of its own entry.
+- As before, the internal key map rows of an entry are deleted together with the entry, and both come back if the run is rolled back.
+- No new objects, fields, message types or parameters. Tests `AC616_*` in 96408.
+
 ## Unreleased — #614 (check before sending a document again)
 - The notes in the help of `Purchase.Order.Send`, `Sales.OrderConfirmation.Send` and `Sales.Quote.Send` now say what to check when a call gives no answer: `No. Printed` on the document compared with the value from before the call, on a quote also `Quote Sent to Customer`, and with an e-mail profile also Sent Emails, the Email Outbox and Job Queue Entries. `No. Printed` is a sign, not proof.
 - Help text only: a retry still sends again, `idempotent` is still false, and requests and answers are unchanged. No new objects. Test `SendHelp_TellsToCheckBeforeSendingAgain` in 96472.
