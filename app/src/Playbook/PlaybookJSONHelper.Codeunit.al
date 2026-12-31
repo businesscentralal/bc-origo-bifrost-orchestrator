@@ -21,6 +21,16 @@ codeunit 10035546 "Playbook JSON Helper ori"
     /// <param name="ErrorText">Receives "code: error" (or just the error) when the response is an error, otherwise empty.</param>
     /// <returns>True when the response is a technical error answer.</returns>
     procedure IsErrorResponse(ResponseText: Text; var ErrorText: Text): Boolean
+    begin
+        exit(IsErrorResponse(ResponseText, ErrorText, -2147483647 - 1));
+    end;
+
+    /// <summary>Classifies an error answer, reserving room for the actual failed step prefix in the run text.</summary>
+    /// <param name="ResponseText">The message type response.</param>
+    /// <param name="ErrorText">Receives the headline, first problem and complete remaining-problem count.</param>
+    /// <param name="StepNo">The failed step number used by the run error prefix.</param>
+    /// <returns>True for an error answer; false with empty error text for a successful answer.</returns>
+    procedure IsErrorResponse(ResponseText: Text; var ErrorText: Text; StepNo: Integer): Boolean
     var
         ResponseJson: JsonObject;
         StatusText: Text;
@@ -54,7 +64,75 @@ codeunit 10035546 "Playbook JSON Helper ori"
             ErrorText := CodeText + ': ' + MessageText
         else
             ErrorText := MessageText;
+        ErrorText := AppendFirstProblem(ResponseJson, ErrorText, StepNo);
         exit(true);
+    end;
+
+    local procedure AppendFirstProblem(ResponseJson: JsonObject; Headline: Text; StepNo: Integer): Text
+    var
+        StepLog: Record "Playbook Step Log ori";
+        ErrorsToken: JsonToken;
+        ProblemToken: JsonToken;
+        Problem: JsonObject;
+        Problems: JsonArray;
+        FirstProblem: Text;
+        Suffix: Text;
+        Separator: Text;
+        AvailableLength: Integer;
+    begin
+        if not ResponseJson.Get('errors', ErrorsToken) then
+            exit(Headline);
+        if not ErrorsToken.IsArray() then
+            exit(Headline);
+        Problems := ErrorsToken.AsArray();
+        foreach ProblemToken in Problems do begin
+            Clear(FirstProblem);
+            if ProblemToken.IsObject() then begin
+                Problem := ProblemToken.AsObject();
+                if Problem.Get('error', ProblemToken) then
+                    FirstProblem := GetProblemText(ProblemToken)
+                else
+                    if Problem.Get('message', ProblemToken) then
+                        FirstProblem := GetProblemText(ProblemToken);
+            end else
+                FirstProblem := GetProblemText(ProblemToken);
+            if FirstProblem.Trim() <> '' then
+                break;
+        end;
+        if FirstProblem.Trim() = '' then
+            exit(Headline);
+
+        if Problems.Count() > 1 then
+            Suffix := ' ' + StrSubstNo(MoreProblemsTxt, Problems.Count() - 1);
+        // Both stored texts keep the same tail. Calls without a step number use the longest Integer prefix.
+        AvailableLength := MaxStrLen(StepLog."Error Text") - StrLen(StrSubstNo(RunFailurePrefixTxt, StepNo, ''));
+        if StrLen(Headline) >= AvailableLength then
+            exit(Headline);
+        if StrPos(Headline, FirstProblem) > 0 then begin
+            if StrLen(Headline) + StrLen(Suffix) <= AvailableLength then
+                exit(Headline + Suffix);
+            exit(Headline);
+        end;
+        Separator := ' ';
+        if Headline <> '' then
+            if not (CopyStr(Headline, StrLen(Headline), 1) in ['.', '!', '?', ':', ';', '…']) then
+                Separator := '. ';
+        AvailableLength -= StrLen(Headline) + StrLen(Separator) + StrLen(Suffix);
+        if AvailableLength <= 0 then
+            exit(Headline);
+        exit(Headline + Separator + CopyStr(FirstProblem, 1, AvailableLength) + Suffix);
+    end;
+
+    local procedure GetProblemText(Token: JsonToken): Text
+    var
+        Serialized: Text;
+    begin
+        if not Token.IsValue() then
+            exit('');
+        Token.WriteTo(Serialized);
+        if CopyStr(Serialized, 1, 1) <> '"' then
+            exit('');
+        exit(Token.AsValue().AsText());
     end;
 
     /// <summary>
@@ -560,7 +638,7 @@ codeunit 10035546 "Playbook JSON Helper ori"
         HasJson: Boolean;
         ResolvedToken: JsonToken;
     begin
-        if IsErrorResponse(ResponseText, ErrorText) then
+        if IsErrorResponse(ResponseText, ErrorText, StepNo) then
             exit(ErrorText);
 
         HasJson := (ResponseText <> '') and ResponseJson.ReadFrom(ResponseText);
@@ -592,7 +670,7 @@ codeunit 10035546 "Playbook JSON Helper ori"
             end;
         end;
         if Result <> '' then
-            exit(Result);
+            exit(AppendFirstProblem(ResponseJson, Result, StepNo));
         if not HasJson then
             exit(StrSubstNo(NoJsonResponseErr, StepNo));
         exit(StrSubstNo(NoReasonErr, StepNo));
@@ -639,6 +717,8 @@ codeunit 10035546 "Playbook JSON Helper ori"
     end;
 
     var
+        MoreProblemsTxt: Label '(%1 more)', Comment = '%1 = number of other entries in the errors array, is-IS=(%1 til viðbótar)';
+        RunFailurePrefixTxt: Label 'Step %1 failed: %2', Comment = '%1 = step number, %2 = empty text; reserve space for the run error prefix, is-IS=Skref %1 mistókst: %2';
         MissingTok: Label '(missing)', Locked = true;
         ConditionFailedErr: Label '%1 condition not met: path "%2" %3 "%4", actual %5.', Comment = '%1 = condition type, %2 = path, %3 = operator, %4 = expected value, %5 = actual value, is-IS=%1 skilyrði ekki uppfyllt: slóð "%2" %3 "%4", raunverulegt gildi %5.';
         NoJsonResponseErr: Label 'Step %1 failed and its response was empty or not a JSON object, so no condition could be evaluated.', Comment = '%1 = step number, is-IS=Skref %1 mistókst og svar þess var autt eða ekki JSON-hlutur, svo ekki var hægt að meta skilyrði.';
