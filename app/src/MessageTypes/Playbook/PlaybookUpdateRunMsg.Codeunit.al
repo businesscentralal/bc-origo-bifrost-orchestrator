@@ -38,7 +38,7 @@ codeunit 10035133 "Playbook UpdateRun Msg ori" implements "Msg Interface ori", "
     /// <summary>Explains when to select this operation.</summary>
     procedure GetSelectionDescription(): Text
     var
-        SelectionTxt: Label 'Correct the lines your own run has prepared, such as the accounts of a mapped invoice, before it is confirmed. Only the properties the playbook allows can change. The run keeps waiting; use Resume to answer.', Comment = 'is-IS=Leiðrétta línur sem eigin keyrsla hefur undirbúið, til dæmis reikninga á varpaðum reikningi, áður en hún er staðfest. Aðeins er hægt að breyta þeim eigindum sem keðjan leyfir. Keyrslan bíður áfram; notaðu Resume til að svara.';
+        SelectionTxt: Label 'Correct the lines your own run has prepared, such as the accounts of a mapped invoice, before it is confirmed. Only the properties the playbook allows can change. The run keeps waiting; use Resume to answer.', Comment = 'is-IS=Leiðrétta línur sem eigin keyrsla hefur undirbúið, til dæmis fjárhagslykla á vörpuðum reikningi, áður en hún er staðfest. Aðeins er hægt að breyta þeim eigindum sem keðjan leyfir. Keyrslan bíður áfram; notaðu Resume til að svara.';
     begin
         exit(SelectionTxt);
     end;

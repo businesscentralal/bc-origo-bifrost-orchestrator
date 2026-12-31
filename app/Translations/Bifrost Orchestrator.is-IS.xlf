@@ -7487,8 +7487,8 @@
         </trans-unit>
         <trans-unit id="Codeunit 3454968374 - NamedType 60972900" size-unit="char" translate="yes" xml:space="preserve">
           <source>Change Line Key on the step, for example to lineNo.</source>
-          <target>Breyttu Lykill línu í skrefinu, til dæmis í lineNo.</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=Breyttu Lykill línu í skrefinu, til dæmis í lineNo.</note>
+          <target>Breyttu reitnum Lykill línu í skrefinu, til dæmis í lineNo.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Breyttu reitnum Lykill línu í skrefinu, til dæmis í lineNo.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit Playbook Edit Verify ori - NamedType KeyNextTxt</note>
         </trans-unit>
         <trans-unit id="Codeunit 3454968374 - NamedType 3970746100" size-unit="char" translate="yes" xml:space="preserve">
@@ -7499,20 +7499,20 @@
         </trans-unit>
         <trans-unit id="Codeunit 3454968374 - NamedType 300518402" size-unit="char" translate="yes" xml:space="preserve">
           <source>Fill in Editable List on step %1, or read the list from the step that makes it.</source>
-          <target>Fylltu út Breytanlegur listi í skrefi %1 eða lestu listann úr skrefinu sem býr hann til.</target>
-          <note from="Developer" annotates="general" priority="2">%1 = referenced step number, is-IS=Fylltu út Breytanlegur listi í skrefi %1 eða lestu listann úr skrefinu sem býr hann til.</note>
+          <target>Fylltu út reitinn Breytanlegur listi í skrefi %1 eða lestu listann úr skrefinu sem býr hann til.</target>
+          <note from="Developer" annotates="general" priority="2">%1 = referenced step number, is-IS=Fylltu út reitinn Breytanlegur listi í skrefi %1 eða lestu listann úr skrefinu sem býr hann til.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit Playbook Edit Verify ori - NamedType NoDataNextTxt</note>
         </trans-unit>
         <trans-unit id="Codeunit 3454968374 - NamedType 1077381774" size-unit="char" translate="yes" xml:space="preserve">
           <source>Change Editable List on the step. A Transform step can make the list first.</source>
-          <target>Breyttu Breytanlegur listi í skrefinu. Umbreytingarskref getur búið listann til á undan.</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=Breyttu Breytanlegur listi í skrefinu. Umbreytingarskref getur búið listann til á undan.</note>
+          <target>Breyttu reitnum Breytanlegur listi í skrefinu. Umbreytingarskref getur búið listann til á undan.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Breyttu reitnum Breytanlegur listi í skrefinu. Umbreytingarskref getur búið listann til á undan.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit Playbook Edit Verify ori - NamedType PathNextTxt</note>
         </trans-unit>
         <trans-unit id="Codeunit 3454968374 - NamedType 1933787130" size-unit="char" translate="yes" xml:space="preserve">
           <source>Change Editable Properties on the step, for example to accountNo,description.</source>
-          <target>Breyttu Breytanlegar eigindir í skrefinu, til dæmis í accountNo,description.</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=Breyttu Breytanlegar eigindir í skrefinu, til dæmis í accountNo,description.</note>
+          <target>Breyttu reitnum Breytanlegar eigindir í skrefinu, til dæmis í accountNo,description.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Breyttu reitnum Breytanlegar eigindir í skrefinu, til dæmis í accountNo,description.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit Playbook Edit Verify ori - NamedType PropertiesNextTxt</note>
         </trans-unit>
         <trans-unit id="Codeunit 3454968374 - NamedType 3726491120" size-unit="char" translate="yes" xml:space="preserve">
@@ -7535,8 +7535,8 @@
         </trans-unit>
         <trans-unit id="Codeunit 3454968374 - NamedType 841218395" size-unit="char" translate="yes" xml:space="preserve">
           <source>Fill in Editable List, or clear Line Key and Editable Properties.</source>
-          <target>Fylltu út Breytanlegur listi eða hreinsaðu Lykill línu og Breytanlegar eigindir.</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=Fylltu út Breytanlegur listi eða hreinsaðu Lykill línu og Breytanlegar eigindir.</note>
+          <target>Fylltu út reitinn Breytanlegur listi eða hreinsaðu reitina Lykill línu og Breytanlegar eigindir.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Fylltu út reitinn Breytanlegur listi eða hreinsaðu reitina Lykill línu og Breytanlegar eigindir.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit Playbook Edit Verify ori - NamedType WithoutListNextTxt</note>
         </trans-unit>
         <trans-unit id="Codeunit 1127509453 - NamedType 3712973358" size-unit="char" translate="yes" xml:space="preserve">
@@ -9395,8 +9395,8 @@
         </trans-unit>
         <trans-unit id="Codeunit 3236582380 - Method 79446908 - NamedType 445603364" size-unit="char" translate="yes" xml:space="preserve">
           <source>Correct the lines your own run has prepared, such as the accounts of a mapped invoice, before it is confirmed. Only the properties the playbook allows can change. The run keeps waiting; use Resume to answer.</source>
-          <target>Leiðrétta línur sem eigin keyrsla hefur undirbúið, til dæmis reikninga á varpaðum reikningi, áður en hún er staðfest. Aðeins er hægt að breyta þeim eigindum sem keðjan leyfir. Keyrslan bíður áfram; notaðu Resume til að svara.</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=Leiðrétta línur sem eigin keyrsla hefur undirbúið, til dæmis reikninga á varpaðum reikningi, áður en hún er staðfest. Aðeins er hægt að breyta þeim eigindum sem keðjan leyfir. Keyrslan bíður áfram; notaðu Resume til að svara.</note>
+          <target>Leiðrétta línur sem eigin keyrsla hefur undirbúið, til dæmis fjárhagslykla á vörpuðum reikningi, áður en hún er staðfest. Aðeins er hægt að breyta þeim eigindum sem keðjan leyfir. Keyrslan bíður áfram; notaðu Resume til að svara.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Leiðrétta línur sem eigin keyrsla hefur undirbúið, til dæmis fjárhagslykla á vörpuðum reikningi, áður en hún er staðfest. Aðeins er hægt að breyta þeim eigindum sem keðjan leyfir. Keyrslan bíður áfram; notaðu Resume til að svara.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit Playbook UpdateRun Msg ori - Method GetSelectionDescription - NamedType SelectionTxt</note>
         </trans-unit>
         <trans-unit id="Codeunit 42595137 - Method 4077369804 - NamedType 3569966352" size-unit="char" translate="yes" xml:space="preserve">

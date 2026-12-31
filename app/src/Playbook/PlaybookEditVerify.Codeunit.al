@@ -7,15 +7,15 @@ codeunit 10035132 "Playbook Edit Verify ori"
     Permissions = tabledata "Playbook Step ori" = R;
 
     var
-        PathNextTxt: Label 'Change Editable List on the step. A Transform step can make the list first.', Comment = 'is-IS=Breyttu Breytanlegur listi í skrefinu. Umbreytingarskref getur búið listann til á undan.';
-        KeyNextTxt: Label 'Change Line Key on the step, for example to lineNo.', Comment = 'is-IS=Breyttu Lykill línu í skrefinu, til dæmis í lineNo.';
-        PropertiesNextTxt: Label 'Change Editable Properties on the step, for example to accountNo,description.', Comment = 'is-IS=Breyttu Breytanlegar eigindir í skrefinu, til dæmis í accountNo,description.';
+        PathNextTxt: Label 'Change Editable List on the step. A Transform step can make the list first.', Comment = 'is-IS=Breyttu reitnum Breytanlegur listi í skrefinu. Umbreytingarskref getur búið listann til á undan.';
+        KeyNextTxt: Label 'Change Line Key on the step, for example to lineNo.', Comment = 'is-IS=Breyttu reitnum Lykill línu í skrefinu, til dæmis í lineNo.';
+        PropertiesNextTxt: Label 'Change Editable Properties on the step, for example to accountNo,description.', Comment = 'is-IS=Breyttu reitnum Breytanlegar eigindir í skrefinu, til dæmis í accountNo,description.';
         SourceDisabledMsg: Label 'Step %1 takes its editable list from step %2, which is disabled.', Comment = '%1 = step number, %2 = referenced step number, is-IS=Skref %1 sækir breytanlega listann í skref %2 sem er óvirkt.';
         SourceDisabledNextTxt: Label 'Enable that step, or take the list from an enabled step before this one.', Comment = 'is-IS=Virkjaðu það skref eða sæktu listann í virkt skref á undan þessu.';
         WithoutListMsg: Label 'Step %1 has a Line Key or Editable Properties but no Editable List, so nothing can be changed.', Comment = '%1 = step number, is-IS=Skref %1 er með Lykil línu eða Breytanlegar eigindir en engan Breytanlegan lista og því er engu hægt að breyta.';
-        WithoutListNextTxt: Label 'Fill in Editable List, or clear Line Key and Editable Properties.', Comment = 'is-IS=Fylltu út Breytanlegur listi eða hreinsaðu Lykill línu og Breytanlegar eigindir.';
+        WithoutListNextTxt: Label 'Fill in Editable List, or clear Line Key and Editable Properties.', Comment = 'is-IS=Fylltu út reitinn Breytanlegur listi eða hreinsaðu reitina Lykill línu og Breytanlegar eigindir.';
         NoDataMsg: Label 'Step %1 reads @%2.data, but step %2 has no Editable List.', Comment = '%1 = step number, %2 = referenced step number, is-IS=Skref %1 les @%2.data en skref %2 er ekki með Breytanlegan lista.';
-        NoDataNextTxt: Label 'Fill in Editable List on step %1, or read the list from the step that makes it.', Comment = '%1 = referenced step number, is-IS=Fylltu út Breytanlegur listi í skrefi %1 eða lestu listann úr skrefinu sem býr hann til.';
+        NoDataNextTxt: Label 'Fill in Editable List on step %1, or read the list from the step that makes it.', Comment = '%1 = referenced step number, is-IS=Fylltu út reitinn Breytanlegur listi í skrefi %1 eða lestu listann úr skrefinu sem býr hann til.';
         SeenDataTok: Label 'data:%1', Locked = true, Comment = '%1 = step number.';
         DataTok: Label 'data', Locked = true;
 
