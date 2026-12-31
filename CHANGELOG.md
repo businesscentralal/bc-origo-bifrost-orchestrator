@@ -9,6 +9,10 @@
 
 ## Unreleased — #597 (ODBC-IMPORT README describes paging)
 - The ODBC-IMPORT playbook README no longer says there is no paging. It describes `pageKey` of `ODBC.Query.Run` (Bifrost ODBC 28.0.1 or later), the limits per page and for the staged file, what to change in step 10, and what to do with 28.0.0. Markdown only; the templates are unchanged.
+## Unreleased — #608 (the customer of a sent shipment in the preview)
+- The preview of a **Document Sent** line no longer presents one customer as certain for a posted shipment whose sell-to and bill-to customers differ. **Post and Send** on the sales order gives the sell-to customer, **Send** on the posted shipment the bill-to customer. `Orchestrator.Event.Preview` has a new optional response field `note`, and the **Preview** action shows the same text under the request. `customerNo` in the preview is still the bill-to customer.
+- The event itself is unchanged. With the same customer in both fields the preview is as before.
+- The table is in the help of `Orchestrator.Event.Preview`, `Help.Orchestrator.Get` and `docs/playbook-events.md`; `Orchestrator.Event.List` describes `customerNo` in the same way. No new object IDs. Tests `Sent608_*` in 96414.
 
 ## Unreleased — #606 (sent documents and background job rights)
 - Tests cover sending a posted sales invoice through an Async Document Sent line with `ORCH NOJQ POST ORI`: sending succeeds, no job is queued, the notification names the invoice and telemetry records the missing job rights. The same user with `BIFROST EventUse ori` queues exactly one job. Both tests first check the effective insert permission and clean their fixtures.
@@ -237,7 +241,7 @@
 ## Unreleased — #438 (events through messages, preview and help)
 - New message types `Orchestrator.Event.List`, `Orchestrator.EventSetup.Get`, `Orchestrator.EventSetup.Set` and `Orchestrator.Event.Preview`, chargeable, one unit per call. Set creates, changes and turns off an event line with the checks of the pages; it never enables and never deletes. Preview starts nothing and builds the request with the code of a real run.
 - `Help.Orchestrator.Get` explains playbook events with one example for each of the seven groups.
-- The **Preview** action of a Document Sent line now takes a sample that the table filter of the line accepts, and also works for a line without a document (every document in the list). `customerNo` in the preview is the bill-to customer, as in a real send.
+- The **Preview** action of a Document Sent line now takes a sample that the table filter of the line accepts, and also works for a line without a document (every document in the list). `customerNo` in the preview is the bill-to customer. A real send of a posted shipment can carry the sell-to customer instead (#608).
 - An event of another app is asked for its own sample and values in `Orchestrator.Event.Preview`, its history is never available, and `Orchestrator.EventSetup.Get` and `Orchestrator.EventSetup.Set` read and write the settings that app defines. New settings turn the line off, so a person turns it on again.
 - New objects: codeunits 10035111 `Event Msg Handler ori`, 10035112 `Event List Msg ori`, 10035113 `Event Setup Get Msg ori`, 10035114 `Event Setup Set Msg ori`, 10035115 `Event Preview Msg ori`; message type values 10035112-10035115.
 - is-IS: skeytin, lýsingar, synjanir og næsta skref.
