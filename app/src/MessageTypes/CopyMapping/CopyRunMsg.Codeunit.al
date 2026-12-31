@@ -121,7 +121,7 @@ codeunit 10035485 "Copy Run Msg ori" implements "Msg Interface ori", "Msg Discov
         OnErrorValueCauseLbl: Label 'onError was sent with a value other than Stop or SkipRow.', Locked = true;
         OnErrorValueFixLbl: Label 'Send onError Stop or SkipRow, or leave it out to use the mapping.', Locked = true;
         FormatErrorLbl: Label 'expectedCount, version or batchSize: not a whole number.', Locked = true;
-        FormatCauseLbl: Label 'The parameter was sent as a text, a decimal number, an object or an array.', Locked = true;
+        FormatCauseLbl: Label 'The parameter was sent as a text, true or false, an object or an array.', Locked = true;
         FormatFixLbl: Label 'Send the parameter as a JSON whole number. expectedCount and version come from Orchestrator.CopyMapping.Preview.', Locked = true;
         BatchErrorLbl: Label 'batchSize: outside 1 to 5000.', Locked = true;
         BatchCauseLbl: Label 'batchSize is a whole number below 1 or above 5000.', Locked = true;

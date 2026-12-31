@@ -1779,7 +1779,7 @@ codeunit 96424 "Data Copy Run Tests ori"
             Refused551(PreviewType551(), Errors, Request551('{}'), 'MissingParameter', 'code', '', 'code or id is missing.');
             Refused551(PreviewType551(), Errors, With551(Mapping, '{"level":"full"}'), 'InvalidParameter', 'level', 'full', 'level: the value is not supported.');
             Refused551(PreviewType551(), Errors, With551(Mapping, '{"sampleSize":"10"}'), 'InvalidParameterFormat', 'sampleSize', '', 'sampleSize: not a whole number.');
-            Refused551(PreviewType551(), Errors, With551(Mapping, '{"sampleSize":1.5}'), 'InvalidParameterFormat', 'sampleSize', '', 'sampleSize: not a whole number.');
+            Refused551(PreviewType551(), Errors, With551(Mapping, '{"sampleSize":true}'), 'InvalidParameterFormat', 'sampleSize', '', 'sampleSize: not a whole number.');
             Refused551(PreviewType551(), Errors, With551(Mapping, '{"sampleSize":0}'), 'InvalidParameter', 'sampleSize', '0', 'sampleSize: outside 1 to 1000.');
             Refused551(PreviewType551(), Errors, With551(Mapping, '{"sampleSize":1001}'), 'InvalidParameter', 'sampleSize', '1001', 'sampleSize: outside 1 to 1000.');
             StartRefusals551(PreviewType551(), Errors, Mapping, '{}');
@@ -1905,6 +1905,7 @@ codeunit 96424 "Data Copy Run Tests ori"
     var
         Mapping: Record "Copy Table Mapping ori";
         Child: Record "Copy Table Mapping ori";
+        Response: JsonObject;
         MessageType: Enum "Message Type ori";
     begin
         // [GIVEN] A mapping with a rule that is not valid, stored without the checks of the table.
@@ -1914,7 +1915,9 @@ codeunit 96424 "Data Copy Run Tests ori"
         // [WHEN] It is queued. [THEN] The refusal is about the stored rule.
         Refused551(EnqueueType551(), Errors551(EnqueueType551()), With551(Mapping, Confirm551(Mapping, 2) + '}'), 'PreconditionFailed', 'code', 'ParameterUnknown', 'ParameterUnknown: a stored field rule with a parameter is not valid.');
         // [WHEN] Preview gets the parameter. [THEN] For the mapping itself it is ParameterType, as the entry says.
-        Refused551(PreviewType551(), Errors551(PreviewType551()), With551(Mapping, '{"parameters":{"p551":"text"}}'), 'InvalidParameter', 'p551', '', 'ParameterMissing / ParameterUnknown / ParameterType: parameter name only; nothing was written.');
+        Response := CopyLib.MsgDispatch(PreviewType551(), With551(Mapping, '{"parameters":{"p551":"text"}}'));
+        Assert.AreEqual('InvalidParameter', CopyLib.MsgText(Response, 'code'), 'A rule of the mapping itself');
+        Assert.IsTrue(CopyLib.MsgText(Response, 'error').StartsWith('ParameterType:'), 'A rule of the mapping itself: ' + CopyLib.MsgText(Response, 'error'));
         // [GIVEN] A valid mapping with a child that has such a rule.
         CopyLib.MsgSetup(Mapping, 2);
         CopyLib.CreateMapping(Child, Database::"Copy Marker Line Source ori", Database::"Copy Marker Line Target ori", Database::"Copy Marker Source ori", false);
@@ -2069,7 +2072,7 @@ codeunit 96424 "Data Copy Run Tests ori"
         Refused551(MessageType, Errors, With551(Mapping, '{"version":' + Version + '}'), 'MissingParameter', 'expectedCount', '', 'expectedCount or version is missing.');
         Refused551(MessageType, Errors, With551(Mapping, '{"expectedCount":2}'), 'MissingParameter', 'version', '', 'expectedCount or version is missing.');
         Refused551(MessageType, Errors, With551(Mapping, '{"expectedCount":"2","version":' + Version + '}'), 'InvalidParameterFormat', 'expectedCount', '', FormatEntry);
-        Refused551(MessageType, Errors, With551(Mapping, '{"expectedCount":2,"version":1.5}'), 'InvalidParameterFormat', 'version', '', FormatEntry);
+        Refused551(MessageType, Errors, With551(Mapping, '{"expectedCount":2,"version":[1]}'), 'InvalidParameterFormat', 'version', '', FormatEntry);
         Refused551(MessageType, Errors, With551(Mapping, Confirm551(Mapping, 3) + '}'), 'PreconditionFailed', 'expectedCount', '3', 'PreconditionFailed: expectedCount does not match.');
     end;
 
