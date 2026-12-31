@@ -461,10 +461,21 @@ codeunit 10035565 "Copy Mapping Check ori"
     end;
     /// <summary>Validates the header, including filter fields and ownership of its tree.</summary>
     procedure ValidateHeader(var Mapping: Record "Copy Table Mapping ori")
+    begin
+        ValidateHeaderCore(Mapping, false);
+    end;
+
+    /// <summary>Rechecks the same configuration at execution without raising isolation for every mapping read in the transaction.</summary>
+    internal procedure ValidateExecutionHeader(var Mapping: Record "Copy Table Mapping ori")
+    begin
+        ValidateHeaderCore(Mapping, true);
+    end;
+
+    local procedure ValidateHeaderCore(var Mapping: Record "Copy Table Mapping ori"; Executing: Boolean)
     var
         Rule: Record "Copy Field Rule ori";
     begin
-        ValidateHeaderConfiguration(Mapping);
+        ValidateHeaderConfiguration(Mapping, Executing);
         Rule.SetRange("Mapping ID", Mapping.ID);
         if Rule.FindSet() then
             repeat
@@ -474,13 +485,18 @@ codeunit 10035565 "Copy Mapping Check ori"
 
     local procedure ValidateHeaderConfiguration(var Mapping: Record "Copy Table Mapping ori")
     begin
+        ValidateHeaderConfiguration(Mapping, false);
+    end;
+
+    local procedure ValidateHeaderConfiguration(var Mapping: Record "Copy Table Mapping ori"; Executing: Boolean)
+    begin
         CheckPostingConfiguration(Mapping);
         ValidateDataExchHeader(Mapping);
         CheckTable(Mapping."Source Table ID", false);
         CheckTable(Mapping."Destination Table ID", true);
         if (Mapping."Batch Size" < 1) or (Mapping."Batch Size" > 5000) then
             Error(PolicyErr, Database::"Copy Table Mapping ori", Mapping.FieldNo("Batch Size"), 'BatchSize');
-        CheckCode(Mapping);
+        CheckCode(Mapping, Executing);
         ValidateMatchFields(Mapping);
         ValidateTree(Mapping);
         ValidateView(Mapping);
@@ -679,16 +695,36 @@ codeunit 10035565 "Copy Mapping Check ori"
 
     /// <summary>Preserves released blank codes and refuses duplicate nonblank codes.</summary>
     procedure CheckCode(Mapping: Record "Copy Table Mapping ori")
+    begin
+        CheckCode(Mapping, false);
+    end;
+
+    local procedure CheckCode(Mapping: Record "Copy Table Mapping ori"; Executing: Boolean)
     var
         Other: Record "Copy Table Mapping ori";
     begin
         // Released page mappings have blank codes. Preserve them; serialize uniqueness checks for named mappings.
         if Mapping.Code <> '' then begin
-            Other.LockTable();
+            if Executing then
+                Other.ReadIsolation := IsolationLevel::ReadCommitted
+            else
+                Other.LockTable();
+            Other.SetCurrentKey(Code);
             Other.SetRange(Code, Mapping.Code);
-            Other.SetFilter(ID, '<>%1', Mapping.ID);
-            if not Other.IsEmpty() then
-                Error(DuplicateCodeErr);
+            if Executing then begin
+                // Read only the matching code range. An empty query with an ID exclusion can scan
+                // the clustered index and meet an unrelated mapping's uncommitted write.
+                Other.SetLoadFields(ID);
+                if Other.FindSet() then
+                    repeat
+                        if Other.ID <> Mapping.ID then
+                            Error(DuplicateCodeErr);
+                    until Other.Next() = 0;
+            end else begin
+                Other.SetFilter(ID, '<>%1', Mapping.ID);
+                if not Other.IsEmpty() then
+                    Error(DuplicateCodeErr);
+            end;
         end;
     end;
 
@@ -738,6 +774,8 @@ codeunit 10035565 "Copy Mapping Check ori"
         ParentTable: Integer;
     begin
         Parent.SetLoadFields("Source Table ID", "Parent Source Table ID", SystemModifiedBy);
+        Parent.ReadIsolation := IsolationLevel::ReadCommitted;
+        Parent.SetCurrentKey("Source Table ID");
         ParentTable := Mapping."Parent Source Table ID";
         Seen.Add(Mapping."Source Table ID");
         while ParentTable <> 0 do begin
@@ -752,11 +790,15 @@ codeunit 10035565 "Copy Mapping Check ori"
                 Error(CycleErr);
             ParentTable := Parent."Parent Source Table ID";
         end;
+        Child.ReadIsolation := IsolationLevel::ReadCommitted;
+        Child.SetCurrentKey("Parent Source Table ID", "Source Table ID");
+        Child.SetLoadFields(ID, SystemModifiedBy);
         Child.SetRange("Parent Source Table ID", Mapping."Source Table ID");
-        Child.SetFilter(ID, '<>%1', Mapping.ID);
-        Child.SetFilter(SystemModifiedBy, '<>%1', GetCallerUserSecurityId());
-        if not Child.IsEmpty() then
-            Error(NotFoundErr);
+        if Child.FindSet() then
+            repeat
+                if (Child.ID <> Mapping.ID) and (Child.SystemModifiedBy <> GetCallerUserSecurityId()) then
+                    Error(NotFoundErr);
+            until Child.Next() = 0;
     end;
 
     local procedure ValidateView(var Mapping: Record "Copy Table Mapping ori")
@@ -796,11 +838,10 @@ codeunit 10035565 "Copy Mapping Check ori"
         Source.Close();
     end;
 
-    /// <summary>Compares configuration only; system stamps, Version and tree maintenance do not invalidate previews.</summary>
+    /// <summary>Compares configuration only; system stamps, Version and tree maintenance do not invalidate previews. #496: neither do Blocked, which the engine reads itself before each batch, and Description.</summary>
     procedure ConfigurationChanged(Mapping: Record "Copy Table Mapping ori"; Previous: Record "Copy Table Mapping ori"): Boolean
     begin
-        exit((Mapping.Code <> Previous.Code) or (Mapping.Description <> Previous.Description) or
-            (Mapping.Blocked <> Previous.Blocked) or (Mapping."Source Table ID" <> Previous."Source Table ID") or
+        exit((Mapping.Code <> Previous.Code) or (Mapping."Source Table ID" <> Previous."Source Table ID") or
             (Mapping."Destination Table ID" <> Previous."Destination Table ID") or
             (Mapping."Source Table View" <> Previous."Source Table View") or
             (Mapping."Source Kind" <> Previous."Source Kind") or (Mapping."Data Exch. Def Code" <> Previous."Data Exch. Def Code") or
@@ -820,16 +861,24 @@ codeunit 10035565 "Copy Mapping Check ori"
     end;
 
     local procedure FilterText(Mapping: Record "Copy Table Mapping ori") Result: Text
+    begin
+        // A pending in-memory replacement is compared as is. #496: a stored blob that is not loaded can answer HasValue with true and
+        // still read as empty, so an empty text is always read again from the table.
+        Result := ReadFilter(Mapping);
+        if Result <> '' then
+            exit;
+        Mapping.CalcFields("Source Table Filter");
+        Result := ReadFilter(Mapping);
+    end;
+
+    local procedure ReadFilter(var Mapping: Record "Copy Table Mapping ori") Result: Text
     var
         FilterStream: InStream;
     begin
-        // A pending in-memory replacement is compared as is; only an unloaded blob is read from the table.
         if not Mapping."Source Table Filter".HasValue() then
-            Mapping.CalcFields("Source Table Filter");
-        if Mapping."Source Table Filter".HasValue() then begin
-            Mapping."Source Table Filter".CreateInStream(FilterStream);
-            FilterStream.ReadText(Result);
-        end;
+            exit;
+        Mapping."Source Table Filter".CreateInStream(FilterStream);
+        FilterStream.ReadText(Result);
     end;
 
     /// <summary>Validates a rule read-only against its owned header; child triggers acquire the owner lock before writing.</summary>
@@ -1094,6 +1143,9 @@ codeunit 10035565 "Copy Mapping Check ori"
     begin
         if (Rule."Argument 1" = '') or (Rule."Argument 2" = '') then
             Error(PolicyErr, Database::"Copy Field Rule ori", Rule."Destination Field ID", 'ParentKey');
+        Parent.ReadIsolation := IsolationLevel::ReadCommitted;
+        Parent.SetCurrentKey(Code);
+        Child.ReadIsolation := IsolationLevel::ReadCommitted;
         Parent.SetRange(Code, Rule."Argument 1");
         Parent.SetRange(SystemModifiedBy, GetCallerUserSecurityId());
         if not Parent.FindFirst() then

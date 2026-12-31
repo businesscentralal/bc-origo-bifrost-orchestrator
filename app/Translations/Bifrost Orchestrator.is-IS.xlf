@@ -2932,9 +2932,9 @@
           <note from="Xliff Generator" annotates="general" priority="3">Table Playbook Transform ori - Property Caption</note>
         </trans-unit>
         <trans-unit id="Table 580399095 - Field 3716523614 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
-          <source>Specifies the constant, the text to replace, the second value, the precision, the property to add up or filter on, the fallback, the second list, the list to look in, the format, the paths that are always lists (Parse XML, separated by commas), the outer element (Write XML), the date formula (Calculate Date, such as -7D or CM+10D), the second date (Days Between), the start position (Substring) or the regular expression (Regex operations, Regex Extract All included, never an @ reference), depending on the operation. The format is a .NET format string, such as 0.00 or dd.MM.yyyy. It is not a Business Central format such as &lt;Day,2&gt;.&lt;Month,2&gt;.&lt;Year4&gt;.</source>
-          <target>Tilgreinir fastann, textann sem skipta á út, seinna gildið, nákvæmnina, eigindið sem leggja á saman eða afmarka á, varagildið, seinni listann, listann sem fletta á upp í, sniðið, slóðirnar sem eru alltaf listar (Þátta XML, aðskildar með kommum), ystu eininguna (Rita XML), dagsetningarregluna (Reikna dagsetningu, til dæmis -7D eða CM+10D), seinni dagsetninguna (Dagar á milli), upphafsstöðuna (Hlutstrengur) eða reglulegu segðina (aðgerðir með reglulegri segð, þar með talin Sækja allt með reglulegri segð, aldrei @-tilvísun), eftir aðgerð. Sniðið er .NET-sniðstrengur, til dæmis 0.00 eða dd.MM.yyyy. Það er ekki Business Central-snið á borð við &lt;Day,2&gt;.&lt;Month,2&gt;.&lt;Year4&gt;.</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=Tilgreinir fastann, textann sem skipta á út, seinna gildið, nákvæmnina, eigindið sem leggja á saman eða afmarka á, varagildið, seinni listann, listann sem fletta á upp í, sniðið, slóðirnar sem eru alltaf listar (Þátta XML, aðskildar með kommum), ystu eininguna (Rita XML), dagsetningarregluna (Reikna dagsetningu, til dæmis -7D eða CM+10D), seinni dagsetninguna (Dagar á milli), upphafsstöðuna (Hlutstrengur) eða reglulegu segðina (aðgerðir með reglulegri segð, þar með talin Sækja allt með reglulegri segð, aldrei @-tilvísun), eftir aðgerð. Sniðið er .NET-sniðstrengur, til dæmis 0.00 eða dd.MM.yyyy. Það er ekki Business Central-snið á borð við &lt;Day,2&gt;.&lt;Month,2&gt;.&lt;Year4&gt;.</note>
+          <source>Specifies the constant, the text to replace, the second value, the precision, the property to add up or filter on, the fallback, the second list, the list to look in, the format, the paths that are always lists (Parse XML, separated by commas), the outer element (Write XML), the date formula (Calculate Date, such as -7D or CM+10D), the second date (Days Between), the start position (Substring) or the regular expression (Regex operations, Regex Extract All included, never an @ reference) or the @ path to the stylesheet (Transform XML, empty means the stylesheet of this row), depending on the operation. The format is a .NET format string, such as 0.00 or dd.MM.yyyy. It is not a Business Central format such as &lt;Day,2&gt;.&lt;Month,2&gt;.&lt;Year4&gt;.</source>
+          <target>Tilgreinir fastann, textann sem skipta á út, seinna gildið, nákvæmnina, eigindið sem leggja á saman eða afmarka á, varagildið, seinni listann, listann sem fletta á upp í, sniðið, slóðirnar sem eru alltaf listar (Þátta XML, aðskildar með kommum), ystu eininguna (Rita XML), dagsetningarregluna (Reikna dagsetningu, til dæmis -7D eða CM+10D), seinni dagsetninguna (Dagar á milli), upphafsstöðuna (Hlutstrengur) eða reglulegu segðina (aðgerðir með reglulegri segð, þar með talin Sækja allt með reglulegri segð, aldrei @-tilvísun) eða @-slóðina á XSLT-skjalið (Umbreyta XML, autt merkir XSLT-skjal þessarar línu), eftir aðgerð. Sniðið er .NET-sniðstrengur, til dæmis 0.00 eða dd.MM.yyyy. Það er ekki Business Central-snið á borð við &lt;Day,2&gt;.&lt;Month,2&gt;.&lt;Year4&gt;.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Tilgreinir fastann, textann sem skipta á út, seinna gildið, nákvæmnina, eigindið sem leggja á saman eða afmarka á, varagildið, seinni listann, listann sem fletta á upp í, sniðið, slóðirnar sem eru alltaf listar (Þátta XML, aðskildar með kommum), ystu eininguna (Rita XML), dagsetningarregluna (Reikna dagsetningu, til dæmis -7D eða CM+10D), seinni dagsetninguna (Dagar á milli), upphafsstöðuna (Hlutstrengur) eða reglulegu segðina (aðgerðir með reglulegri segð, þar með talin Sækja allt með reglulegri segð, aldrei @-tilvísun) eða @-slóðina á XSLT-skjalið (Umbreyta XML, autt merkir XSLT-skjal þessarar línu), eftir aðgerð. Sniðið er .NET-sniðstrengur, til dæmis 0.00 eða dd.MM.yyyy. Það er ekki Business Central-snið á borð við &lt;Day,2&gt;.&lt;Month,2&gt;.&lt;Year4&gt;.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Table Playbook Transform ori - Field Argument 1 - Property ToolTip</note>
         </trans-unit>
         <trans-unit id="Table 580399095 - Field 3716523614 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
@@ -2956,9 +2956,9 @@
           <note from="Xliff Generator" annotates="general" priority="3">Table Playbook Transform ori - Field Argument 2 - Property Caption</note>
         </trans-unit>
         <trans-unit id="Table 580399095 - Field 2441130380 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
-          <source>Specifies the property that Lookup returns from the matching list entry, the rounding direction of Divide (=, &gt; or &lt;), or KeepDuplicates for Regex Extract All, which keeps every match instead of each value once. Other operations ignore it.</source>
-          <target>Tilgreinir eigindið sem uppfletting skilar úr samsvarandi staki listans, stefnu námundunar við deilingu (=, &gt; eða &lt;) eða KeepDuplicates við Sækja allt með reglulegri segð, sem heldur öllum samsvörunum í stað þess að halda hverju gildi einu sinni. Aðrar aðgerðir nota það ekki.</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=Tilgreinir eigindið sem uppfletting skilar úr samsvarandi staki listans, stefnu námundunar við deilingu (=, &gt; eða &lt;) eða KeepDuplicates við Sækja allt með reglulegri segð, sem heldur öllum samsvörunum í stað þess að halda hverju gildi einu sinni. Aðrar aðgerðir nota það ekki.</note>
+          <source>Specifies the property that Lookup returns from the matching list entry, the rounding direction of Divide (=, &gt; or &lt;), or KeepDuplicates for Regex Extract All, which keeps every match instead of each value once. For Transform XML, this field must be empty. Other operations ignore it.</source>
+          <target>Tilgreinir eigindið sem uppfletting skilar úr samsvarandi staki listans, stefnu námundunar við deilingu (=, &gt; eða &lt;) eða KeepDuplicates við Sækja allt með reglulegri segð, sem heldur öllum samsvörunum í stað þess að halda hverju gildi einu sinni. Við aðgerðina Umbreyta XML verður þessi reitur að vera auður. Aðrar aðgerðir nota hann ekki.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Tilgreinir eigindið sem uppfletting skilar úr samsvarandi staki listans, stefnu námundunar við deilingu (=, &gt; eða &lt;) eða KeepDuplicates við Sækja allt með reglulegri segð, sem heldur öllum samsvörunum í stað þess að halda hverju gildi einu sinni. Við aðgerðina Umbreyta XML verður þessi reitur að vera auður. Aðrar aðgerðir nota hann ekki.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Table Playbook Transform ori - Field Argument 3 - Property ToolTip</note>
         </trans-unit>
         <trans-unit id="Table 580399095 - Field 2441130380 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
@@ -2980,9 +2980,9 @@
           <note from="Xliff Generator" annotates="general" priority="3">Table Playbook Transform ori - Field Line No. - Property Caption</note>
         </trans-unit>
         <trans-unit id="Table 580399095 - Field 3108107879 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
-          <source>Specifies the operation applied to the source value. Format Number and Format Date write text with a .NET format string in Argument 1 and a .NET culture name in Argument 2.</source>
-          <target>Tilgreinir aðgerðina sem beitt er á upprunagildið. Sníða tölu og Sníða dagsetningu skrifa texta með .NET-sniðstreng í viðfangi 1 og .NET-menningarheiti í viðfangi 2.</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=Tilgreinir aðgerðina sem beitt er á upprunagildið. Sníða tölu og Sníða dagsetningu skrifa texta með .NET-sniðstreng í viðfangi 1 og .NET-menningarheiti í viðfangi 2.</note>
+          <source>Specifies the operation applied to the source value. Format Number and Format Date write text with a .NET format string in Argument 1 and a .NET culture name in Argument 2. Transform XML uses an XSLT 1.0 stylesheet.</source>
+          <target>Tilgreinir aðgerðina sem beitt er á upprunagildið. Sníða tölu og Sníða dagsetningu skrifa texta með .NET-sniðstreng í viðfangi 1 og .NET-menningarheiti í viðfangi 2. Umbreyta XML notar XSLT 1.0 skjal.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Tilgreinir aðgerðina sem beitt er á upprunagildið. Sníða tölu og Sníða dagsetningu skrifa texta með .NET-sniðstreng í viðfangi 1 og .NET-menningarheiti í viðfangi 2. Umbreyta XML notar XSLT 1.0 skjal.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Table Playbook Transform ori - Field Operation - Property ToolTip</note>
         </trans-unit>
         <trans-unit id="Table 580399095 - Field 3108107879 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
@@ -3032,6 +3032,18 @@
           <target>Skrefnúmer</target>
           <note from="Developer" annotates="general" priority="2">is-IS=Skrefnúmer</note>
           <note from="Xliff Generator" annotates="general" priority="3">Table Playbook Transform ori - Field Step No. - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Table 580399095 - Field 1914244668 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Specifies the XSLT 1.0 stylesheet that belongs to this row only. Transform XML uses it when Argument 1 is empty.</source>
+          <target>Tilgreinir XSLT 1.0 skjalið sem tilheyrir aðeins þessari línu. Umbreyta XML notar það þegar viðfang 1 er autt.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Tilgreinir XSLT 1.0 skjalið sem tilheyrir aðeins þessari línu. Umbreyta XML notar það þegar viðfang 1 er autt.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table Playbook Transform ori - Field Stylesheet - Property ToolTip</note>
+        </trans-unit>
+        <trans-unit id="Table 580399095 - Field 1914244668 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Stylesheet</source>
+          <target>XSLT-skjal</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=XSLT-skjal</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table Playbook Transform ori - Field Stylesheet - Property Caption</note>
         </trans-unit>
         <trans-unit id="Table 580399095 - Field 4011441648 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
           <source>Specifies the dot-separated path in the output row.</source>
@@ -4227,6 +4239,18 @@
           <note from="Developer" annotates="general" priority="2">is-IS=Gagnaskiptalínuvarpanir (#353): uppruninn er ein innflutt gagnaskiptafærsla sem er lesin línu fyrir línu. Source Field ID reglu er dálkanúmer (Column No.) í línuskilgreiningunni, aldrei reitarnúmer í töflu. Dálkagildi berast til reglnanna um innri dálkabiðminni vélarinnar (Text allt að 2048 stafir auk Blob fyrir lengri gildi), ekki um SourceRecRef.Field(n). Dálkur sem vantar er lesinn sem tómur texti; gildi lengra en 2048 stafir fyrir áfangareit sem er ekki Blob er Conversion villa og er aldrei stytt. Afritunaratburðir halda undirskriftum sínum: fyrir þessar varpanir er SourceRecRef fyrsta Data Exch. Field lína línunnar (tafla 1221) og SystemId hennar er auðkenni línunnar. Preview, Run og Enqueue þurfa sourceFilter {"dataExchEntryNo": n} (#354): ein af þínum eigin færslum fyrir skilgreiningu vörpunarinnar, og aðeins línur þeirrar færslu eru lesnar. Færsla sem vantar, er í eigu annars, hefur verið eytt eða tilheyrir annarri skilgreiningu svarar RecordNotFound. Fyrir þessar varpanir nær version einnig yfir færsluna, svo sendu hana óbreytta úr Preview með sömu sourceFilter.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit Copy Msg Common ori - NamedType DataExchangeHelpTok</note>
         </trans-unit>
+        <trans-unit id="Codeunit 790225063 - NamedType 2513840792" size-unit="char" translate="yes" xml:space="preserve">
+          <source>The session of this run has ended and nothing was saved. Run Orchestrator.CopyMapping.Preview and start a new run.</source>
+          <target>Lotu þessarar keyrslu er lokið og ekkert var vistað. Keyrðu Orchestrator.CopyMapping.Preview og hefðu nýja keyrslu.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Lotu þessarar keyrslu er lokið og ekkert var vistað. Keyrðu Orchestrator.CopyMapping.Preview og hefðu nýja keyrslu.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Copy Msg Common ori - NamedType EndedAtomicNextTok</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 790225063 - NamedType 3681033812" size-unit="char" translate="yes" xml:space="preserve">
+          <source>The session of this run has ended. The finished batches are kept. To copy the remaining rows, run Orchestrator.CopyMapping.Preview, then send Orchestrator.CopyMapping.Run with its version and expectedCount, atomic false and resume %1.</source>
+          <target>Lotu þessarar keyrslu er lokið. Afritaðar runur haldast. Til að afrita færslurnar sem eftir eru skaltu keyra Orchestrator.CopyMapping.Preview og senda síðan Orchestrator.CopyMapping.Run með version og expectedCount þaðan, atomic false og resume %1.</target>
+          <note from="Developer" annotates="general" priority="2">%1 = run ID, is-IS=Lotu þessarar keyrslu er lokið. Afritaðar runur haldast. Til að afrita færslurnar sem eftir eru skaltu keyra Orchestrator.CopyMapping.Preview og senda síðan Orchestrator.CopyMapping.Run með version og expectedCount þaðan, atomic false og resume %1.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Copy Msg Common ori - NamedType EndedResumeNextTok</note>
+        </trans-unit>
         <trans-unit id="Codeunit 790225063 - NamedType 1139371108" size-unit="char" translate="yes" xml:space="preserve">
           <source>Setup mode is on. Turn it off to queue the copy, or run the copy in the foreground with Orchestrator.CopyMapping.Run.</source>
           <target>Kveikt er á uppsetningarham. Slökktu á honum til að setja afritun í biðröð eða keyrðu hana í forgrunni með Orchestrator.CopyMapping.Run.</target>
@@ -4238,6 +4262,24 @@
           <target>Keyrðu Orchestrator.CopyMapping.Preview með level schema til að sjá samantektarvillur.</target>
           <note from="Developer" annotates="general" priority="2">is-IS=Keyrðu Orchestrator.CopyMapping.Preview með level schema til að sjá samantektarvillur.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit Copy Msg Common ori - NamedType GenericNextTok</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 790225063 - NamedType 1175270037" size-unit="char" translate="yes" xml:space="preserve">
+          <source>a GUID</source>
+          <target>GUID</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=GUID</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Copy Msg Common ori - NamedType IdExpectedTok</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 790225063 - NamedType 105438614" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Send the ID of your copy mapping as a GUID in data.id, or its code in data.code.</source>
+          <target>Sendu auðkenni afritunarvörpunarinnar sem GUID í data.id eða kóða hennar í data.code.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Sendu auðkenni afritunarvörpunarinnar sem GUID í data.id eða kóða hennar í data.code.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Copy Msg Common ori - NamedType IdNextTok</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 790225063 - NamedType 3966484566" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Parameter "id" is not a GUID.</source>
+          <target>Færibreytan "id" er ekki GUID.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Færibreytan "id" er ekki GUID.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Copy Msg Common ori - NamedType IdNotGuidErr</note>
         </trans-unit>
         <trans-unit id="Codeunit 790225063 - NamedType 624336955" size-unit="char" translate="yes" xml:space="preserve">
           <source>Data Exchange issues report the exact count of failing lines and sampleLines: the first 20 distinct stored Line No. values in ascending order. sourceColumn contains columnNo and the definition name when the column is known. Only the first failing rule of a line is reported. For flat files, Line No. = file line minus the definition's header lines; for query results it is the stored 1-based row position. No cell values are returned. Table-source issues remain aggregate only.</source>
@@ -4264,22 +4306,34 @@
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit Copy Msg Common ori - NamedType LockedResumeNextTok</note>
         </trans-unit>
         <trans-unit id="Codeunit 790225063 - NamedType 3897527576" size-unit="char" translate="yes" xml:space="preserve">
-          <source>Parameter "code" is required.</source>
-          <target>Færibreytan "code" er nauðsynleg.</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=Færibreytan "code" er nauðsynleg.</note>
+          <source>Parameter "code" or "id" is required.</source>
+          <target>Færibreytan "code" eða "id" er nauðsynleg.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Færibreytan "code" eða "id" er nauðsynleg.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit Copy Msg Common ori - NamedType MissingCodeErr</note>
         </trans-unit>
         <trans-unit id="Codeunit 790225063 - NamedType 2012489466" size-unit="char" translate="yes" xml:space="preserve">
-          <source>Send the code of the copy mapping in data.code.</source>
-          <target>Sendu kóða afritunarvörpunarinnar í data.code.</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=Sendu kóða afritunarvörpunarinnar í data.code.</note>
+          <source>Send the code of the copy mapping in data.code, or its ID in data.id.</source>
+          <target>Sendu kóða afritunarvörpunarinnar í data.code eða auðkenni hennar í data.id.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Sendu kóða afritunarvörpunarinnar í data.code eða auðkenni hennar í data.id.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit Copy Msg Common ori - NamedType MissingCodeNextTok</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 790225063 - NamedType 3553336759" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Send data.code or data.id of the copy mapping, or data.runId or data.jobQueueEntryId of a run.</source>
+          <target>Sendu data.code eða data.id afritunarvörpunarinnar, eða data.runId eða data.jobQueueEntryId keyrslu.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Sendu data.code eða data.id afritunarvörpunarinnar, eða data.runId eða data.jobQueueEntryId keyrslu.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Copy Msg Common ori - NamedType MissingRunKeyNextTok</note>
         </trans-unit>
         <trans-unit id="Codeunit 790225063 - NamedType 344062660" size-unit="char" translate="yes" xml:space="preserve">
           <source>Narrow the source filter.</source>
           <target>Þrengdu upprunasíuna.</target>
           <note from="Developer" annotates="general" priority="2">is-IS=Þrengdu upprunasíuna.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit Copy Msg Common ori - NamedType NarrowFilterNextTok</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 790225063 - NamedType 2674566857" size-unit="char" translate="yes" xml:space="preserve">
+          <source>This run cannot be resumed, because the mapping changed after the run began. To copy the remaining rows, start a new run: if Conflict Mode is InsertOnly, first set it to SkipExisting, so that the rows already copied are left alone. Then run Orchestrator.CopyMapping.Preview and send Orchestrator.CopyMapping.Run without resume.</source>
+          <target>Ekki er hægt að halda þessari keyrslu áfram því vörpunin breyttist eftir að keyrslan hófst. Til að afrita færslurnar sem eftir eru skaltu hefja nýja keyrslu: ef árekstrarhamur er Aðeins stofna (InsertOnly) skaltu fyrst breyta honum í Sleppa fyrirliggjandi (SkipExisting), svo að færslur sem þegar hafa verið afritaðar haldist óbreyttar. Keyrðu síðan Orchestrator.CopyMapping.Preview og sendu Orchestrator.CopyMapping.Run án resume.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Ekki er hægt að halda þessari keyrslu áfram því vörpunin breyttist eftir að keyrslan hófst. Til að afrita færslurnar sem eftir eru skaltu hefja nýja keyrslu: ef árekstrarhamur er Aðeins stofna (InsertOnly) skaltu fyrst breyta honum í Sleppa fyrirliggjandi (SkipExisting), svo að færslur sem þegar hafa verið afritaðar haldist óbreyttar. Keyrðu síðan Orchestrator.CopyMapping.Preview og sendu Orchestrator.CopyMapping.Run án resume.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Copy Msg Common ori - NamedType NoResumeNextTok</note>
         </trans-unit>
         <trans-unit id="Codeunit 790225063 - NamedType 275062877" size-unit="char" translate="yes" xml:space="preserve">
           <source>Add at least one field rule with Data.Records.Set (table Copy Field Rule) or the Copy Fields Mapping page.</source>
@@ -4316,6 +4370,12 @@
           <target>Þessi beiðni þarf eigin færslu. Kallaðu á hana utan afturkallanlegrar keðju (Omit Commit slökkt).</target>
           <note from="Developer" annotates="general" priority="2">is-IS=Þessi beiðni þarf eigin færslu. Kallaðu á hana utan afturkallanlegrar keðju (Omit Commit slökkt).</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit Copy Msg Common ori - NamedType OpenTxNextTok</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 790225063 - NamedType 2021731983" size-unit="char" translate="yes" xml:space="preserve">
+          <source>the ID of one of your own copy mappings</source>
+          <target>auðkenni einnar af þínum eigin afritunarvörpunum</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=auðkenni einnar af þínum eigin afritunarvörpunum</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Copy Msg Common ori - NamedType OwnIdExpectedTok</note>
         </trans-unit>
         <trans-unit id="Codeunit 790225063 - NamedType 285620702" size-unit="char" translate="yes" xml:space="preserve">
           <source>RecordLocked: another session holds a lock on the same records. Nothing was written.</source>
@@ -6652,9 +6712,9 @@
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit Help ori - Method BuildCopyAuthoring - NamedType Step3Lbl</note>
         </trans-unit>
         <trans-unit id="Codeunit 293043543 - Method 2427444210 - NamedType 1924846736" size-unit="char" translate="yes" xml:space="preserve">
-          <source>4. Read the four configuration tables back with Data.Records.Get. Version increases once per configuration edit, including rules, maps, entries and Blocked. Do not supply Version or system fields. Open the header in Copy Table Mapping Card. Copy Fields Mapping edits the same Copy Field Rule ori rows, including source-less Constant rules. Enter the destination field first.</source>
-          <target>4. Lestu stillingartöflurnar fjórar með Data.Records.Get. Version hækkar einu sinni við hverja stillingabreytingu, þar með taldar reglur, gildavarpanir, færslur og Blocked. Sendu ekki Version eða kerfisreiti. Opnaðu hausinn í Töfluvörpunarspjaldi. Copy Fields Mapping breytir sömu Copy Field Rule ori færslunum, þar á meðal Constant reglum án upprunareits. Veldu viðtökureit fyrst.</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=4. Lestu stillingartöflurnar fjórar með Data.Records.Get. Version hækkar einu sinni við hverja stillingabreytingu, þar með taldar reglur, gildavarpanir, færslur og Blocked. Sendu ekki Version eða kerfisreiti. Opnaðu hausinn í Töfluvörpunarspjaldi. Copy Fields Mapping breytir sömu Copy Field Rule ori færslunum, þar á meðal Constant reglum án upprunareits. Veldu viðtökureit fyrst.</note>
+          <source>4. Read the four configuration tables back with Data.Records.Get. Version increases once per configuration edit, including rules, maps and entries, but not for Blocked or Description. Do not supply Version or system fields. Open the header in Copy Table Mapping Card. Copy Fields Mapping edits the same Copy Field Rule ori rows, including source-less Constant rules. Enter the destination field first.</source>
+          <target>4. Lestu stillingartöflurnar fjórar með Data.Records.Get. Version hækkar einu sinni við hverja stillingabreytingu, þar með taldar reglur, gildavarpanir og færslur, en ekki við breytingu á Blocked eða Description. Sendu ekki Version eða kerfisreiti. Opnaðu hausinn í Töfluvörpunarspjaldi. Copy Fields Mapping breytir sömu Copy Field Rule ori færslunum, þar á meðal Constant reglum án upprunareits. Veldu viðtökureit fyrst.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=4. Lestu stillingartöflurnar fjórar með Data.Records.Get. Version hækkar einu sinni við hverja stillingabreytingu, þar með taldar reglur, gildavarpanir og færslur, en ekki við breytingu á Blocked eða Description. Sendu ekki Version eða kerfisreiti. Opnaðu hausinn í Töfluvörpunarspjaldi. Copy Fields Mapping breytir sömu Copy Field Rule ori færslunum, þar á meðal Constant reglum án upprunareits. Veldu viðtökureit fyrst.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit Help ori - Method BuildCopyAuthoring - NamedType Step4Lbl</note>
         </trans-unit>
         <trans-unit id="Codeunit 293043543 - Method 2427444210 - NamedType 2056343151" size-unit="char" translate="yes" xml:space="preserve">
@@ -7138,9 +7198,9 @@
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit Playbook Confirmation ori - NamedType UnknownErr</note>
         </trans-unit>
         <trans-unit id="Codeunit 3226000223 - NamedType 1303806686" size-unit="char" translate="yes" xml:space="preserve">
-          <source>The sending profile %1 has no enabled playbook event line for Document Sent, so nothing was sent. Choose the profile unchanged, or turn on a line for it on the page Bifrost Playbook Events (from Bifrost Playbooks, action Playbook Events).</source>
-          <target>Forstillingin %1 er ekki með neina virka atburðalínu fyrir Skjal sent og því var ekkert sent. Veldu forstillinguna óbreytta eða kveiktu á línu fyrir hana á síðunni Keðjuatburðir Bifrastar (frá Bifröst keðjum, aðgerðin Keðjuatburðir).</target>
-          <note from="Developer" annotates="general" priority="2">%1 = profile code|is-IS=Forstillingin %1 er ekki með neina virka atburðalínu fyrir Skjal sent og því var ekkert sent. Veldu forstillinguna óbreytta eða kveiktu á línu fyrir hana á síðunni Keðjuatburðir Bifrastar (frá Bifröst keðjum, aðgerðin Keðjuatburðir).</note>
+          <source>The sending profile %1 has no enabled playbook event line for Document Sent, so nothing was sent. Send with the profile unchanged, or turn on a line for it on the page Bifrost Playbook Events (from Bifrost Playbooks, action Playbook Events).</source>
+          <target>Forstillingin %1 er ekki með neina virka atburðalínu fyrir Skjal sent og því var ekkert sent. Sendu með forstillingunni óbreyttri eða kveiktu á línu fyrir hana á síðunni Keðjuatburðir Bifrastar (frá Bifröst keðjum, aðgerðin Keðjuatburðir).</target>
+          <note from="Developer" annotates="general" priority="2">%1 = profile code|is-IS=Forstillingin %1 er ekki með neina virka atburðalínu fyrir Skjal sent og því var ekkert sent. Sendu með forstillingunni óbreyttri eða kveiktu á línu fyrir hana á síðunni Keðjuatburðir Bifrastar (frá Bifröst keðjum, aðgerðin Keðjuatburðir).</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit Playbook Doc Sending ori - NamedType NoLineErr</note>
         </trans-unit>
         <trans-unit id="Codeunit 3226000223 - NamedType 2998718584" size-unit="char" translate="yes" xml:space="preserve">
@@ -7166,6 +7226,12 @@
           <target>Forstillingin %1 á línu %2 er ekki til. Veldu aðra á uppsetningarsíðunni.</target>
           <note from="Developer" annotates="general" priority="2">%1 = profile code, %2 = line code|is-IS=Forstillingin %1 á línu %2 er ekki til. Veldu aðra á uppsetningarsíðunni.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit Playbook Doc Sent ori - NamedType NoProfileErr</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 2373056607 - NamedType 2082522264" size-unit="char" translate="yes" xml:space="preserve">
+          <source>customerNo depends on how the shipment is sent. Post and Send on the sales order gives the sell-to customer, %1. Send on the posted shipment gives the bill-to customer, %2. This preview shows %2.</source>
+          <target>customerNo fer eftir því hvernig afhendingin er send. Bóka og senda á sölupöntuninni gefur viðskiptamanninn sem selt er til, %1. Senda á bókuðu afhendingunni gefur viðskiptamanninn sem reikningsfært er á, %2. Þessi forskoðun sýnir %2.</target>
+          <note from="Developer" annotates="general" priority="2">%1 = sell-to customer number, %2 = bill-to customer number|is-IS=customerNo fer eftir því hvernig afhendingin er send. Bóka og senda á sölupöntuninni gefur viðskiptamanninn sem selt er til, %1. Senda á bókuðu afhendingunni gefur viðskiptamanninn sem reikningsfært er á, %2. Þessi forskoðun sýnir %2.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Playbook Doc Sent ori - NamedType ShipmentPartyLbl</note>
         </trans-unit>
         <trans-unit id="Codeunit 2373056607 - NamedType 734802198" size-unit="char" translate="yes" xml:space="preserve">
           <source>The value %1 is not a document. Use SalesQuote, SalesOrder, SalesInvoice, SalesCreditMemo, SalesShipment or PurchaseOrder.</source>
@@ -7923,6 +7989,12 @@
           <note from="Developer" annotates="general" priority="2">%1 = condition type, %2 = path, %3 = operator, %4 = expected value, %5 = actual value, is-IS=%1 skilyrði ekki uppfyllt: slóð "%2" %3 "%4", raunverulegt gildi %5.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit Playbook JSON Helper ori - NamedType ConditionFailedErr</note>
         </trans-unit>
+        <trans-unit id="Codeunit 2939314393 - NamedType 3373352271" size-unit="char" translate="yes" xml:space="preserve">
+          <source>(%1 more)</source>
+          <target>(%1 til viðbótar)</target>
+          <note from="Developer" annotates="general" priority="2">%1 = number of other entries in the errors array, is-IS=(%1 til viðbótar)</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Playbook JSON Helper ori - NamedType MoreProblemsTxt</note>
+        </trans-unit>
         <trans-unit id="Codeunit 2939314393 - NamedType 3539155225" size-unit="char" translate="yes" xml:space="preserve">
           <source>Step %1 failed and its response was empty or not a JSON object, so no condition could be evaluated.</source>
           <target>Skref %1 mistókst og svar þess var autt eða ekki JSON-hlutur, svo ekki var hægt að meta skilyrði.</target>
@@ -7934,6 +8006,12 @@
           <target>Skref %1 mistókst. Svarið inniheldur enga villu og öll skilyrði eru uppfyllt; skoðaðu beiðnina og svarið.</target>
           <note from="Developer" annotates="general" priority="2">%1 = step number, is-IS=Skref %1 mistókst. Svarið inniheldur enga villu og öll skilyrði eru uppfyllt; skoðaðu beiðnina og svarið.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit Playbook JSON Helper ori - NamedType NoReasonErr</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 2939314393 - NamedType 3261083187" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Step %1 failed: %2</source>
+          <target>Skref %1 mistókst: %2</target>
+          <note from="Developer" annotates="general" priority="2">%1 = step number, %2 = empty text; reserve space for the run error prefix, is-IS=Skref %1 mistókst: %2</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Playbook JSON Helper ori - NamedType RunFailurePrefixTxt</note>
         </trans-unit>
         <trans-unit id="Codeunit 2939314393 - NamedType 665073879" size-unit="char" translate="yes" xml:space="preserve">
           <source>Unresolved workspace reference %1. Inspect the source response and correct the path before running the step. No message was sent.</source>
@@ -8488,9 +8566,9 @@
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit Playbook Runner ori - NamedType NotTriedTxt</note>
         </trans-unit>
         <trans-unit id="Codeunit 3386553435 - NamedType 2883104944" size-unit="char" translate="yes" xml:space="preserve">
-          <source>Step %1 cannot read %2 in pages: the answer has no whole number in noOfRecords, so the playbook cannot know that it has read everything.</source>
-          <target>Skref %1 getur ekki lesið %2 í síðum: svarið er ekki með heila tölu í noOfRecords, svo keðjan getur ekki vitað hvort hún hefur lesið allt.</target>
-          <note from="Developer" annotates="general" priority="2">%1 = step no, %2 = message type, is-IS=Skref %1 getur ekki lesið %2 í síðum: svarið er ekki með heila tölu í noOfRecords, svo keðjan getur ekki vitað hvort hún hefur lesið allt.</note>
+          <source>Step %1 cannot read %2 in pages: the answer has no whole number in noOfRecords, or in total beside skip and take, so the playbook cannot know that it has read everything.</source>
+          <target>Skref %1 getur ekki lesið %2 í síðum: svarið er hvorki með heila tölu í noOfRecords né í total ásamt skip og take, svo keðjan getur ekki vitað hvort hún hefur lesið allt.</target>
+          <note from="Developer" annotates="general" priority="2">%1 = step no, %2 = message type, is-IS=Skref %1 getur ekki lesið %2 í síðum: svarið er hvorki með heila tölu í noOfRecords né í total ásamt skip og take, svo keðjan getur ekki vitað hvort hún hefur lesið allt.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit Playbook Runner ori - NamedType PagedWithoutTotalErr</note>
         </trans-unit>
         <trans-unit id="Codeunit 3386553435 - NamedType 631086101" size-unit="char" translate="yes" xml:space="preserve">
@@ -8930,6 +9008,18 @@
           <target>Umbreytingarskref getur ekki sótt síður. Láttu í staðinn endurtaka yfir fyrra lestrarskref.</target>
           <note from="Developer" annotates="general" priority="2">is-IS=Umbreytingarskref getur ekki sótt síður. Láttu í staðinn endurtaka yfir fyrra lestrarskref.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit Playbook Transform Verify ori - NamedType PagedErr</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 3549054438 - NamedType 2250937074" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Nothing needs to be changed. To have the stylesheet checked here, put it on the row with Import Stylesheet and leave Argument 1 empty.</source>
+          <target>Engu þarf að breyta. Til að fá XSLT-skjalið athugað hér skaltu setja það á línuna með Flytja inn XSLT-skjal og hafa viðfang 1 autt.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Engu þarf að breyta. Til að fá XSLT-skjalið athugað hér skaltu setja það á línuna með Flytja inn XSLT-skjal og hafa viðfang 1 autt.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Playbook Transform Verify ori - NamedType PathOnlyNextTxt</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 3549054438 - NamedType 2929305923" size-unit="char" translate="yes" xml:space="preserve">
+          <source>only the path to the stylesheet was checked. The stylesheet itself is checked in each run.</source>
+          <target>aðeins slóðin á XSLT-skjalið var athuguð. Skjalið sjálft er athugað í hverri keyrslu.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=aðeins slóðin á XSLT-skjalið var athuguð. Skjalið sjálft er athugað í hverri keyrslu.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Playbook Transform Verify ori - NamedType PathOnlyTxt</note>
         </trans-unit>
         <trans-unit id="Codeunit 3549054438 - NamedType 2984579925" size-unit="char" translate="yes" xml:space="preserve">
           <source>Transform target %1: Round needs a precision greater than zero in Argument 1, for example 0.01.</source>
@@ -9794,6 +9884,120 @@
           <target>XML textinn er lengri en %1 stafir.</target>
           <note from="Developer" annotates="general" priority="2">%1 = largest number of characters, is-IS=XML textinn er lengri en %1 stafir.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit Playbook XML ori - NamedType TooLongTxt</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 938504430 - NamedType 1089335857" size-unit="char" translate="yes" xml:space="preserve">
+          <source>the XML declaration names the encoding %1. Only UTF-8 is supported.</source>
+          <target>XML-yfirlýsingin tilgreinir stafakóðunina %1. Aðeins UTF-8 er studd.</target>
+          <note from="Developer" annotates="general" priority="2">%1 = encoding, is-IS=XML-yfirlýsingin tilgreinir stafakóðunina %1. Aðeins UTF-8 er studd.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Playbook XSLT ori - NamedType DeclaredEncodingTxt</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 938504430 - NamedType 4071128895" size-unit="char" translate="yes" xml:space="preserve">
+          <source>the content is empty.</source>
+          <target>innihaldið er autt.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=innihaldið er autt.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Playbook XSLT ori - NamedType EmptyTxt</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 938504430 - NamedType 3245222266" size-unit="char" translate="yes" xml:space="preserve">
+          <source>the stylesheet cannot be used. %1</source>
+          <target>ekki er hægt að nota XSLT-skjalið. %1</target>
+          <note from="Developer" annotates="general" priority="2">%1 = reason from .NET, is-IS=ekki er hægt að nota XSLT-skjalið. %1</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Playbook XSLT ori - NamedType LoadTxt</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 938504430 - NamedType 3707958027" size-unit="char" translate="yes" xml:space="preserve">
+          <source>there is no stylesheet. Add one to the row with Edit Stylesheet or Import Stylesheet, or give its path in Argument 1.</source>
+          <target>XSLT-skjal vantar. Settu það á línuna með Breyta XSLT-skjali eða Flytja inn XSLT-skjal, eða gefðu upp slóð þess í viðfangi 1.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=XSLT-skjal vantar. Settu það á línuna með Breyta XSLT-skjali eða Flytja inn XSLT-skjal, eða gefðu upp slóð þess í viðfangi 1.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Playbook XSLT ori - NamedType NoStylesheetTxt</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 938504430 - NamedType 2645298748" size-unit="char" translate="yes" xml:space="preserve">
+          <source>the value is not a text.</source>
+          <target>gildið er ekki texti.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=gildið er ekki texti.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Playbook XSLT ori - NamedType NotTextTxt</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 938504430 - NamedType 3827397046" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Argument %1 of Transform XML must be empty.</source>
+          <target>viðfang %1 við Umbreyta XML verður að vera autt.</target>
+          <note from="Developer" annotates="general" priority="2">%1 = argument number, is-IS=viðfang %1 við Umbreyta XML verður að vera autt.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Playbook XSLT ori - NamedType NotUsedTxt</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 938504430 - NamedType 2636482438" size-unit="char" translate="yes" xml:space="preserve">
+          <source>the content is not UTF-8 text.</source>
+          <target>innihaldið er ekki UTF-8-texti.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=innihaldið er ekki UTF-8-texti.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Playbook XSLT ori - NamedType NotUtf8Txt</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 938504430 - NamedType 2231316554" size-unit="char" translate="yes" xml:space="preserve">
+          <source>the value is not a staging id, XML text or base64.</source>
+          <target>gildið er ekki auðkenni skrár í bið, XML-texti eða base64.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=gildið er ekki auðkenni skrár í bið, XML-texti eða base64.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Playbook XSLT ori - NamedType NotXmlNotBase64Txt</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 938504430 - NamedType 1578106272" size-unit="char" translate="yes" xml:space="preserve">
+          <source>the content is not XML.</source>
+          <target>innihaldið er ekki XML.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=innihaldið er ekki XML.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Playbook XSLT ori - NamedType NotXmlTxt</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 938504430 - NamedType 4257755693" size-unit="char" translate="yes" xml:space="preserve">
+          <source>the value is null.</source>
+          <target>gildið er null.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=gildið er null.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Playbook XSLT ori - NamedType NullTxt</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 938504430 - NamedType 1659161205" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Argument 1 of Transform XML must be empty or an @ path to the stylesheet, for example @20.stagingId.</source>
+          <target>viðfang 1 við Umbreyta XML verður að vera autt eða @-slóð á XSLT-skjalið, til dæmis @20.stagingId.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=viðfang 1 við Umbreyta XML verður að vera autt eða @-slóð á XSLT-skjalið, til dæmis @20.stagingId.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Playbook XSLT ori - NamedType ReferenceTxt</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 938504430 - NamedType 1522712177" size-unit="char" translate="yes" xml:space="preserve">
+          <source>the result is longer than %1 characters.</source>
+          <target>niðurstaðan er lengri en %1 stafir.</target>
+          <note from="Developer" annotates="general" priority="2">%1 = largest number of characters, is-IS=niðurstaðan er lengri en %1 stafir.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Playbook XSLT ori - NamedType ResultTooLongTxt</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 938504430 - NamedType 4053836379" size-unit="char" translate="yes" xml:space="preserve">
+          <source>the stylesheet stopped with an error. %1</source>
+          <target>XSLT-skjalið stöðvaðist með villu. %1</target>
+          <note from="Developer" annotates="general" priority="2">%1 = reason from .NET, is-IS=XSLT-skjalið stöðvaðist með villu. %1</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Playbook XSLT ori - NamedType RunTxt</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 938504430 - NamedType 3961033232" size-unit="char" translate="yes" xml:space="preserve">
+          <source>the text is not valid XML. %1</source>
+          <target>textinn er ekki gilt XML. %1</target>
+          <note from="Developer" annotates="general" priority="2">%1 = reason from .NET, is-IS=textinn er ekki gilt XML. %1</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Playbook XSLT ori - NamedType SourceXmlTxt</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 938504430 - NamedType 290797550" size-unit="char" translate="yes" xml:space="preserve">
+          <source>the staged file was not found. It may have been deleted, or another user created it.</source>
+          <target>skráin í bið fannst ekki. Henni gæti hafa verið eytt eða annar notandi stofnað hana.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=skráin í bið fannst ekki. Henni gæti hafa verið eytt eða annar notandi stofnað hana.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Playbook XSLT ori - NamedType StagingNotFoundTxt</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 938504430 - NamedType 2348328435" size-unit="char" translate="yes" xml:space="preserve">
+          <source>the stylesheet is not valid XML. %1</source>
+          <target>XSLT-skjalið er ekki gilt XML. %1</target>
+          <note from="Developer" annotates="general" priority="2">%1 = reason from .NET, is-IS=XSLT-skjalið er ekki gilt XML. %1</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Playbook XSLT ori - NamedType StylesheetXmlTxt</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 938504430 - NamedType 4293320268" size-unit="char" translate="yes" xml:space="preserve">
+          <source>the XML has more than %1 nested levels.</source>
+          <target>XML-textinn er hreiðraður dýpra en %1 stig.</target>
+          <note from="Developer" annotates="general" priority="2">%1 = largest number of levels, is-IS=XML-textinn er hreiðraður dýpra en %1 stig.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Playbook XSLT ori - NamedType TooDeepTxt</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 938504430 - NamedType 3224669418" size-unit="char" translate="yes" xml:space="preserve">
+          <source>the content is longer than %1 characters.</source>
+          <target>innihaldið er lengra en %1 stafir.</target>
+          <note from="Developer" annotates="general" priority="2">%1 = largest number of characters, is-IS=innihaldið er lengra en %1 stafir.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Playbook XSLT ori - NamedType TooLongTxt</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 938504430 - NamedType 953965641" size-unit="char" translate="yes" xml:space="preserve">
+          <source>the row has a stylesheet, and Argument 1 points to another one. Remove one of them.</source>
+          <target>línan hefur XSLT-skjal og viðfang 1 vísar á annað. Fjarlægðu annað þeirra.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=línan hefur XSLT-skjal og viðfang 1 vísar á annað. Fjarlægðu annað þeirra.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Playbook XSLT ori - NamedType TwoStylesheetsTxt</note>
         </trans-unit>
         <trans-unit id="Codeunit 3878585223 - NamedType 1342218725" size-unit="char" translate="yes" xml:space="preserve">
           <source>%1 %2 and %3 %4 name different purchase orders.</source>
@@ -12627,6 +12831,126 @@
           <note from="Developer" annotates="general" priority="2">is-IS=Forskoðaðu upphafsstillt vinnusvæði keðju án þess að keyra skref. Skrifar. Upphafsstilling _who sendir Help.WhoAmI.Get, sem staðfestir eigin biðraðarfærslu. Notaðu Orchestrator.Playbook.Run til að keyra keðju.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit Workspace Preview Msg ori - Method GetSelectionDescription - NamedType SelectionLbl</note>
         </trans-unit>
+        <trans-unit id="Codeunit 1687343907 - NamedType 2207611344" size-unit="char" translate="yes" xml:space="preserve">
+          <source>the attribute %1 on %2 is not allowed.</source>
+          <target>eigindið %1 á %2 er ekki leyft.</target>
+          <note from="Developer" annotates="general" priority="2">%1 = attribute name, %2 = element, is-IS=eigindið %1 á %2 er ekki leyft.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit XSLT Check ori - NamedType AttributeTxt</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 1687343907 - NamedType 3943615043" size-unit="char" translate="yes" xml:space="preserve">
+          <source>%1 can start more than %2 templates for the same element.</source>
+          <target>%1 getur ræst fleiri en %2 sniðmát fyrir sömu eininguna.</target>
+          <note from="Developer" annotates="general" priority="2">%1 = template, %2 = largest number, is-IS=%1 getur ræst fleiri en %2 sniðmát fyrir sömu eininguna.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit XSLT Check ori - NamedType CallsTxt</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 1687343907 - NamedType 2989259367" size-unit="char" translate="yes" xml:space="preserve">
+          <source>%1 starts a chain of more than %2 templates for the same element.</source>
+          <target>%1 ræsir keðju með fleiri en %2 sniðmátum fyrir sömu eininguna.</target>
+          <note from="Developer" annotates="general" priority="2">%1 = template, %2 = largest number, is-IS=%1 ræsir keðju með fleiri en %2 sniðmátum fyrir sömu eininguna.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit XSLT Check ori - NamedType ChainTxt</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 1687343907 - NamedType 3544482238" size-unit="char" translate="yes" xml:space="preserve">
+          <source>the stylesheet may run without end: %1 can start itself again without going down to a child element.</source>
+          <target>XSLT-skjalið gæti keyrt endalaust: %1 getur ræst sjálft sig aftur án þess að fara niður í undireiningu.</target>
+          <note from="Developer" annotates="general" priority="2">%1 = template, is-IS=XSLT-skjalið gæti keyrt endalaust: %1 getur ræst sjálft sig aftur án þess að fara niður í undireiningu.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit XSLT Check ori - NamedType CircleTxt</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 1687343907 - NamedType 381708559" size-unit="char" translate="yes" xml:space="preserve">
+          <source>the attribute %1 in %2 has // more than %3 times.</source>
+          <target>eigindið %1 í %2 hefur // oftar en %3 sinnum.</target>
+          <note from="Developer" annotates="general" priority="2">%1 = attribute name, %2 = template, %3 = largest number, is-IS=eigindið %1 í %2 hefur // oftar en %3 sinnum.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit XSLT Check ori - NamedType DescendantTxt</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 1687343907 - NamedType 1914675491" size-unit="char" translate="yes" xml:space="preserve">
+          <source>the element %1 in %2 is not allowed.</source>
+          <target>einingin %1 í %2 er ekki leyfð.</target>
+          <note from="Developer" annotates="general" priority="2">%1 = element name, %2 = template, is-IS=einingin %1 í %2 er ekki leyfð.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit XSLT Check ori - NamedType ElementInTxt</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 1687343907 - NamedType 411305418" size-unit="char" translate="yes" xml:space="preserve">
+          <source>the stylesheet has the element %1, which is not allowed.</source>
+          <target>XSLT-skjalið hefur eininguna %1, sem er ekki leyfð.</target>
+          <note from="Developer" annotates="general" priority="2">%1 = element name, is-IS=XSLT-skjalið hefur eininguna %1, sem er ekki leyfð.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit XSLT Check ori - NamedType ElementTxt</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 1687343907 - NamedType 3233313029" size-unit="char" translate="yes" xml:space="preserve">
+          <source>xsl:output has the encoding %1. Only UTF-8 is supported.</source>
+          <target>xsl:output hefur stafakóðunina %1. Aðeins UTF-8 er studd.</target>
+          <note from="Developer" annotates="general" priority="2">%1 = encoding, is-IS=xsl:output hefur stafakóðunina %1. Aðeins UTF-8 er studd.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit XSLT Check ori - NamedType EncodingTxt</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 1687343907 - NamedType 4034883110" size-unit="char" translate="yes" xml:space="preserve">
+          <source>the attribute %1 in %2 is longer than %3 characters.</source>
+          <target>eigindið %1 í %2 er lengra en %3 stafir.</target>
+          <note from="Developer" annotates="general" priority="2">%1 = attribute name, %2 = template, %3 = largest number, is-IS=eigindið %1 í %2 er lengra en %3 stafir.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit XSLT Check ori - NamedType ExpressionTxt</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 1687343907 - NamedType 1355770430" size-unit="char" translate="yes" xml:space="preserve">
+          <source>the function %1 in %2 is not allowed.</source>
+          <target>fallið %1 í %2 er ekki leyft.</target>
+          <note from="Developer" annotates="general" priority="2">%1 = function name, %2 = template, is-IS=fallið %1 í %2 er ekki leyft.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit XSLT Check ori - NamedType FunctionTxt</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 1687343907 - NamedType 3737645924" size-unit="char" translate="yes" xml:space="preserve">
+          <source>the stylesheet has more than %1 global variables, parameters and attribute sets. The first one over the limit is %2.</source>
+          <target>XSLT-skjalið hefur fleiri en %1 altækar breytur, færibreytur og eigindasöfn. Það fyrsta yfir mörkunum er %2.</target>
+          <note from="Developer" annotates="general" priority="2">%1 = largest number, %2 = element, is-IS=XSLT-skjalið hefur fleiri en %1 altækar breytur, færibreytur og eigindasöfn. Það fyrsta yfir mörkunum er %2.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit XSLT Check ori - NamedType GlobalsTxt</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 1687343907 - NamedType 1916287837" size-unit="char" translate="yes" xml:space="preserve">
+          <source>xsl:message in %1 stops the run (terminate), which is not allowed.</source>
+          <target>xsl:message í %1 stöðvar keyrsluna (terminate), sem er ekki leyft.</target>
+          <note from="Developer" annotates="general" priority="2">%1 = template, is-IS=xsl:message í %1 stöðvar keyrsluna (terminate), sem er ekki leyft.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit XSLT Check ori - NamedType MessageTxt</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 1687343907 - NamedType 3005055176" size-unit="char" translate="yes" xml:space="preserve">
+          <source>the elements in %1 are nested deeper than %2 levels.</source>
+          <target>einingarnar í %1 eru hreiðraðar dýpra en %2 stig.</target>
+          <note from="Developer" annotates="general" priority="2">%1 = template, %2 = largest number, is-IS=einingarnar í %1 eru hreiðraðar dýpra en %2 stig.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit XSLT Check ori - NamedType NestingTxt</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 1687343907 - NamedType 1124048810" size-unit="char" translate="yes" xml:space="preserve">
+          <source>the outer element of the stylesheet must be xsl:stylesheet or xsl:transform.</source>
+          <target>ysta eining XSLT-skjalsins verður að vera xsl:stylesheet eða xsl:transform.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=ysta eining XSLT-skjalsins verður að vera xsl:stylesheet eða xsl:transform.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit XSLT Check ori - NamedType RootTxt</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 1687343907 - NamedType 3118192458" size-unit="char" translate="yes" xml:space="preserve">
+          <source>the templates are too large to run for XML with %2 nested levels. The largest is %1: make it smaller, or split the work over more mappings.</source>
+          <target>sniðmátin eru of stór fyrir keyrslu á XML með %2 hreiðruðum stigum. Það stærsta er %1: minnkaðu það eða skiptu verkinu á fleiri varpanir.</target>
+          <note from="Developer" annotates="general" priority="2">%1 = template, %2 = number of levels, is-IS=sniðmátin eru of stór fyrir keyrslu á XML með %2 hreiðruðum stigum. Það stærsta er %1: minnkaðu það eða skiptu verkinu á fleiri varpanir.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit XSLT Check ori - NamedType StackTxt</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 1687343907 - NamedType 1441052437" size-unit="char" translate="yes" xml:space="preserve">
+          <source>the stylesheet has more than %1 templates; every part of a match with | between counts. The first one over the limit is %2.</source>
+          <target>XSLT-skjalið hefur fleiri en %1 sniðmát; hver hluti af match með | á milli er talinn. Það fyrsta yfir mörkunum er %2.</target>
+          <note from="Developer" annotates="general" priority="2">%1 = largest number, %2 = template, is-IS=XSLT-skjalið hefur fleiri en %1 sniðmát; hver hluti af match með | á milli er talinn. Það fyrsta yfir mörkunum er %2.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit XSLT Check ori - NamedType TemplatesTxt</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 1687343907 - NamedType 2943450662" size-unit="char" translate="yes" xml:space="preserve">
+          <source>a variable is used in the match of %1, which XSLT 1.0 does not allow.</source>
+          <target>breyta er notuð í match á %1, sem XSLT 1.0 leyfir ekki.</target>
+          <note from="Developer" annotates="general" priority="2">%1 = template or element, is-IS=breyta er notuð í match á %1, sem XSLT 1.0 leyfir ekki.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit XSLT Check ori - NamedType VariableInMatchTxt</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 1687343907 - NamedType 1979324175" size-unit="char" translate="yes" xml:space="preserve">
+          <source>%1 has more than %2 variables and parameters.</source>
+          <target>%1 hefur fleiri en %2 breytur og færibreytur.</target>
+          <note from="Developer" annotates="general" priority="2">%1 = template, %2 = largest number, is-IS=%1 hefur fleiri en %2 breytur og færibreytur.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit XSLT Check ori - NamedType VariablesTxt</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 1687343907 - NamedType 470250014" size-unit="char" translate="yes" xml:space="preserve">
+          <source>the version of the stylesheet must be 1.0. Only XSLT 1.0 is supported.</source>
+          <target>útgáfa XSLT-skjalsins verður að vera 1.0. Aðeins XSLT 1.0 er stutt.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=útgáfa XSLT-skjalsins verður að vera 1.0. Aðeins XSLT 1.0 er stutt.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit XSLT Check ori - NamedType VersionTxt</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 1687343907 - NamedType 2501527369" size-unit="char" translate="yes" xml:space="preserve">
+          <source>%1 has an xsl:choose with more than %2 xsl:when.</source>
+          <target>%1 hefur xsl:choose með fleiri en %2 xsl:when.</target>
+          <note from="Developer" annotates="general" priority="2">%1 = template, %2 = largest number, is-IS=%1 hefur xsl:choose með fleiri en %2 xsl:when.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit XSLT Check ori - NamedType WhensTxt</note>
+        </trans-unit>
         <trans-unit id="Page 3387562382 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
           <source>Job Queue Categories</source>
           <target>Flokkar vinnsluraða</target>
@@ -13797,6 +14121,66 @@
           <note from="Developer" annotates="general" priority="2">is-IS=Keðjukeyrslur</note>
           <note from="Xliff Generator" annotates="general" priority="3">Page Playbook Cues ori - Property Caption</note>
         </trans-unit>
+        <trans-unit id="Page 3520479651 - Control 4088778233 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Last 24 hours</source>
+          <target>Síðasti sólarhringur</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Síðasti sólarhringur</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Page Playbook Cues ori - Control Last24Hours - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Page 3520479651 - Control 1290174723 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Shows the number of failed playbook runs that started in the last 24 hours. The start time decides, not the time the run failed.</source>
+          <target>Sýnir fjölda misheppnaðra keðjukeyrslna sem byrjuðu á síðasta sólarhring. Upphafstíminn ræður, ekki hvenær keyrslan mistókst.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Sýnir fjölda misheppnaðra keðjukeyrslna sem byrjuðu á síðasta sólarhring. Upphafstíminn ræður, ekki hvenær keyrslan mistókst.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Page Playbook Cues ori - Control FailedRuns - Property ToolTip</note>
+        </trans-unit>
+        <trans-unit id="Page 3520479651 - Control 1290174723 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Failed Runs (24 h)</source>
+          <target>Misheppnaðar keyrslur (24 klst.)</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Misheppnaðar keyrslur (24 klst.)</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Page Playbook Cues ori - Control FailedRuns - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Page 3520479651 - Control 3691306259 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Shows the number of playbook runs that started in the last 24 hours. Drafts are not counted.</source>
+          <target>Sýnir fjölda keðjukeyrslna sem byrjuðu á síðasta sólarhring. Drög eru ekki talin.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Sýnir fjölda keðjukeyrslna sem byrjuðu á síðasta sólarhring. Drög eru ekki talin.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Page Playbook Cues ori - Control RecentRuns - Property ToolTip</note>
+        </trans-unit>
+        <trans-unit id="Page 3520479651 - Control 3691306259 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Runs (24 h)</source>
+          <target>Keyrslur (24 klst.)</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Keyrslur (24 klst.)</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Page Playbook Cues ori - Control RecentRuns - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Page 3520479651 - Control 804853298 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Now</source>
+          <target>Núna</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Núna</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Page Playbook Cues ori - Control Now - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Page 3520479651 - Control 2507141423 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Shows the number of playbook runs that are running now.</source>
+          <target>Sýnir fjölda keðjukeyrslna sem eru í keyrslu núna.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Sýnir fjölda keðjukeyrslna sem eru í keyrslu núna.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Page Playbook Cues ori - Control RunningRuns - Property ToolTip</note>
+        </trans-unit>
+        <trans-unit id="Page 3520479651 - Control 2507141423 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Running Now</source>
+          <target>Í keyrslu núna</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Í keyrslu núna</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Page Playbook Cues ori - Control RunningRuns - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Page 3520479651 - Control 2053651691 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Shows the number of playbook runs that wait for their next attempt. Runs that wait for confirmation are not included.</source>
+          <target>Sýnir fjölda keðjukeyrslna sem bíða næstu tilraunar. Keyrslur sem bíða staðfestingar eru ekki taldar með.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Sýnir fjölda keðjukeyrslna sem bíða næstu tilraunar. Keyrslur sem bíða staðfestingar eru ekki taldar með.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Page Playbook Cues ori - Control WaitingRuns - Property ToolTip</note>
+        </trans-unit>
+        <trans-unit id="Page 3520479651 - Control 2053651691 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Waiting</source>
+          <target>Bíða næstu tilraunar</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Bíða næstu tilraunar</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Page Playbook Cues ori - Control WaitingRuns - Property Caption</note>
+        </trans-unit>
         <trans-unit id="Page 3520479651 - Control 1100388846 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
           <source>Playbooks</source>
           <target>Keðjur</target>
@@ -14020,9 +14404,9 @@
           <note from="Xliff Generator" annotates="general" priority="3">Page Playbook Event Guide ori - Control SalesShipment - Property Caption</note>
         </trans-unit>
         <trans-unit id="Page 1906666457 - Control 1211709829 - Property 1968111052" size-unit="char" translate="yes" xml:space="preserve">
-          <source>Choose the document sending profile on the customer or vendor, or in the dialog when you send a document. The guide has not changed any customer or vendor.</source>
-          <target>Veldu forstillingu skjalasendingar á viðskiptamanninum eða lánardrottninum, eða í glugganum þegar þú sendir skjal. Leiðbeiningarnar hafa ekki breytt neinum viðskiptamanni eða lánardrottni.</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=Veldu forstillingu skjalasendingar á viðskiptamanninum eða lánardrottninum, eða í glugganum þegar þú sendir skjal. Leiðbeiningarnar hafa ekki breytt neinum viðskiptamanni eða lánardrottni.</note>
+          <source>Choose the document sending profile on the customer or vendor. When you send a document, leave the options in the send dialog as they are. The guide has not changed any customer or vendor.</source>
+          <target>Veldu forstillingu skjalasendingar á viðskiptamanninum eða lánardrottninum. Þegar þú sendir skjal skaltu ekki breyta valkostunum í sendingarglugganum. Leiðbeiningarnar hafa ekki breytt neinum viðskiptamanni eða lánardrottni.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Veldu forstillingu skjalasendingar á viðskiptamanninum eða lánardrottninum. Þegar þú sendir skjal skaltu ekki breyta valkostunum í sendingarglugganum. Leiðbeiningarnar hafa ekki breytt neinum viðskiptamanni eða lánardrottni.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Page Playbook Event Guide ori - Control DocumentSentDone - Property InstructionalText</note>
         </trans-unit>
         <trans-unit id="Page 1906666457 - Control 1211709829 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
@@ -15495,6 +15879,24 @@
           <note from="Developer" annotates="general" priority="2">is-IS=Eyða óvirkum skrefum</note>
           <note from="Xliff Generator" annotates="general" priority="3">Page Playbook Steps Subpage ori - Action DeleteDisabledSteps - Property Caption</note>
         </trans-unit>
+        <trans-unit id="Page 649073083 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Edit Stylesheet</source>
+          <target>Breyta XSLT-skjali</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Breyta XSLT-skjali</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Page Playbook Stylesheet ori - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Page 649073083 - Control 3365918071 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Specifies the XSLT 1.0 stylesheet that belongs to this row only. Clear the field to remove it.</source>
+          <target>Tilgreinir XSLT 1.0 skjalið sem tilheyrir aðeins þessari línu. Hreinsaðu reitinn til að fjarlægja það.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Tilgreinir XSLT 1.0 skjalið sem tilheyrir aðeins þessari línu. Hreinsaðu reitinn til að fjarlægja það.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Page Playbook Stylesheet ori - Control StylesheetText - Property ToolTip</note>
+        </trans-unit>
+        <trans-unit id="Page 649073083 - Control 3365918071 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Stylesheet</source>
+          <target>XSLT-skjal</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=XSLT-skjal</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Page Playbook Stylesheet ori - Control StylesheetText - Property Caption</note>
+        </trans-unit>
         <trans-unit id="Page 560157820 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
           <source>Playbook Template Editor</source>
           <target>Ritill keðjusniðmáts</target>
@@ -15531,11 +15933,65 @@
           <note from="Developer" annotates="general" priority="2">is-IS=Stefna námundunar í viðfangi 2 verður að vera auð, =, &gt; eða &lt;.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Page Playbook Transforms ori - NamedType DirectionErr</note>
         </trans-unit>
+        <trans-unit id="Page 2155707330 - NamedType 716451368" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Export Stylesheet</source>
+          <target>Flytja út XSLT-skjal</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Flytja út XSLT-skjal</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Page Playbook Transforms ori - NamedType ExportTitleTxt</note>
+        </trans-unit>
+        <trans-unit id="Page 2155707330 - NamedType 3971321991" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Import Stylesheet</source>
+          <target>Flytja inn XSLT-skjal</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Flytja inn XSLT-skjal</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Page Playbook Transforms ori - NamedType ImportTitleTxt</note>
+        </trans-unit>
+        <trans-unit id="Page 2155707330 - NamedType 538303288" size-unit="char" translate="yes" xml:space="preserve">
+          <source>This row has no stylesheet.</source>
+          <target>Þessi lína hefur ekkert XSLT-skjal.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Þessi lína hefur ekkert XSLT-skjal.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Page Playbook Transforms ori - NamedType NoStylesheetErr</note>
+        </trans-unit>
         <trans-unit id="Page 2155707330 - NamedType 2984579925" size-unit="char" translate="yes" xml:space="preserve">
           <source>Round needs a precision greater than zero in Argument 1, for example 0.01.</source>
           <target>Námundun þarf nákvæmni stærri en núll í viðfangi 1, til dæmis 0.01.</target>
           <note from="Developer" annotates="general" priority="2">is-IS=Námundun þarf nákvæmni stærri en núll í viðfangi 1, til dæmis 0.01.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Page Playbook Transforms ori - NamedType PrecisionErr</note>
+        </trans-unit>
+        <trans-unit id="Page 2155707330 - Action 3847584496 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Shows the XSLT 1.0 stylesheet of this row, so that you can change it. It is used when Argument 1 is empty.</source>
+          <target>Sýnir XSLT 1.0 skjal þessarar línu svo hægt sé að breyta því. Það er notað þegar viðfang 1 er autt.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Sýnir XSLT 1.0 skjal þessarar línu svo hægt sé að breyta því. Það er notað þegar viðfang 1 er autt.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Page Playbook Transforms ori - Action EditStylesheet - Property ToolTip</note>
+        </trans-unit>
+        <trans-unit id="Page 2155707330 - Action 3847584496 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Edit Stylesheet</source>
+          <target>Breyta XSLT-skjali</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Breyta XSLT-skjali</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Page Playbook Transforms ori - Action EditStylesheet - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Page 2155707330 - Action 3739157200 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Saves the XSLT 1.0 stylesheet of this row as a file.</source>
+          <target>Vistar XSLT 1.0 skjal þessarar línu sem skrá.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Vistar XSLT 1.0 skjal þessarar línu sem skrá.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Page Playbook Transforms ori - Action ExportStylesheet - Property ToolTip</note>
+        </trans-unit>
+        <trans-unit id="Page 2155707330 - Action 3739157200 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Export Stylesheet</source>
+          <target>Flytja út XSLT-skjal</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Flytja út XSLT-skjal</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Page Playbook Transforms ori - Action ExportStylesheet - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Page 2155707330 - Action 1638113279 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Reads an XSLT 1.0 stylesheet from a file in UTF-8 into this row. A stylesheet that is already there is replaced.</source>
+          <target>Les XSLT 1.0 skjal úr skrá í UTF-8 inn í þessa línu. XSLT-skjali sem er þar fyrir er skipt út.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Les XSLT 1.0 skjal úr skrá í UTF-8 inn í þessa línu. XSLT-skjali sem er þar fyrir er skipt út.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Page Playbook Transforms ori - Action ImportStylesheet - Property ToolTip</note>
+        </trans-unit>
+        <trans-unit id="Page 2155707330 - Action 1638113279 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Import Stylesheet</source>
+          <target>Flytja inn XSLT-skjal</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Flytja inn XSLT-skjal</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Page Playbook Transforms ori - Action ImportStylesheet - Property Caption</note>
         </trans-unit>
         <trans-unit id="Page 608463566 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
           <source>Bifrost Playbooks</source>
@@ -21608,6 +22064,12 @@
           <target>Summa</target>
           <note from="Developer" annotates="general" priority="2">is-IS=Summa</note>
           <note from="Xliff Generator" annotates="general" priority="3">Enum Transform Operation ori - EnumValue Sum - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Enum 2268432847 - EnumValue 3367277991 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Transform XML</source>
+          <target>Umbreyta XML</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Umbreyta XML</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Enum Transform Operation ori - EnumValue Transform XML - Property Caption</note>
         </trans-unit>
         <trans-unit id="Enum 2268432847 - EnumValue 1174510318 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
           <source>Trim</source>

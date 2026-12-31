@@ -21,7 +21,9 @@ Tests: 96400-96499 (moved 2026-09-05 from the originally proposed 96300-96399: t
 
 ### Object IDs in use / free
 - #529: no product objects; test permission sets 96410-96422 and 96424-96427, tests `M19_*` in the existing codeunits, shared caller in 96457.
+- #401: no product objects; test table 96407 `Card Charge Fixture ori`, enumextension 96449 `Card Charge Test Types ori`, message type values 96492-96496. Tests `AC401_*` in 96444 (no free test codeunit ID).
 - #573: pages 10035487 `Playbook Event Guide ori` and 10035488 `Playbook Event Choices ori`, codeunit 10035125 `Playbook Event Guide ori`; test permission sets 96432 `Orch T SendPrf ori` and 96433 `Orch T Assert ori`. Tests `Guide573_*` in 96414 (no free test codeunit ID).
+- #555: codeunits 10035128 `Playbook XSLT ori` and 10035129 `XSLT Check ori`, page 10035110 `Playbook Stylesheet ori`, field 70 `Stylesheet` on `Playbook Transform ori`, `Transform Operation ori` value 33. Tests `Scenario_555_*` extend 96468, 96469 and 96498 (no free test codeunit ID).
 - #512: no product objects; test permission set 96409 `Guard Caller ori`, tests `AC512_*` in 96428.
 - #559: codeunits 10035126 `Playbook Question ori` and 10035127 `Playbook Question Verify ori`, pages 10035106 `Playbook Answer ori` and 10035109 `Playbook Answer Choices ori`, fields 174–180 on `Playbook Step ori`, field 36 on `JQ Parameter ori` (10035125 is used by PR #585). Tests `Q559_*` extend 96407.
 - #536: permission set 10035109 `BIFROST EmailSnd ori`; test permission set 96431 `Orch Mock Email ori`. Tests extend 96436 and 96452.

@@ -10,11 +10,14 @@ using System.Threading;
 /// status Error) is a failure of the step and of the run, never the answer "no". An answer of no and
 /// an answer of yes keep their meaning. Every scenario runs in en-US (1033) and is-IS (1039).
 /// Issue #461: the Stop with error step (scenarios Stop461_*).
+/// Issue #589: a playbook that calls another one keeps its own workspace (scenarios Call589_*).
 /// </summary>
 codeunit 96430 "Check Step Error Tests"
 {
     Subtype = Test;
     TestPermissions = Disabled;
+    // Bound only by a #589 test, to remove a step of the called playbook while it runs.
+    EventSubscriberInstance = Manual;
 
     var
         Assert: Codeunit "Library Assert";
@@ -31,6 +34,487 @@ codeunit 96430 "Check Step Error Tests"
         StopInitialTok: Label '{"data":{"primaryKey":{"No_":"101001"}},"text":"abc","number":12.5,"date":"2026-12-24","flag":true,"nothing":null,"mail":"a@b","at":"see @_initial.text"}', Locked = true;
         DueDateTok: Label 'Due Date @_initial.date on document @_initial.data.primaryKey.No_ is not a working day.', Locked = true;
         DueDateFilledTok: Label 'Due Date 2026-12-24 on document 101001 is not a working day.', Locked = true;
+        RunPrefix534EnTok: Label 'Step %1 failed: ', Locked = true;
+        RunPrefix534IsTok: Label 'Skref %1 mistókst: ', Locked = true;
+        More534EnTok: Label ' (%1 more)', Locked = true;
+        More534IsTok: Label ' (%1 til viðbótar)', Locked = true;
+
+        CallerTok: Label 'CALL589-A', Locked = true;
+        CalledTok: Label 'CALL589-B', Locked = true;
+        InnerTok: Label 'CALL589-C', Locked = true;
+        CallTok: Label '{"playbookCode":"%1","ignoreWarnings":true,"initialRequest":{"item":"%2","own":"%3","index":"%4"}}', Locked = true;
+        ReadTok: Label '{"tableName":"Playbook ori","tableView":"WHERE(Code=%1)"}', Locked = true;
+        CodePathTok: Label 'result[0].primaryKey.Code', Locked = true;
+        AfterCallTok: Label '{"step":"30","own":"@10.value","run":"@_run","steps":"@_steps","last":"@_sys.lastRun.instanceId","lastSuccessful":"@_sys.lastSuccessfulRun.instanceId","called":"@20.called","calledRun":"@20.run"}', Locked = true;
+        RemoveStepIn: Code[20];
+        RemoveStepNo: Integer;
+
+    // #534 extends this codeunit because the test codeunit range is full.
+    /// <summary>Issue #534: OneSeveralAndDuplicate.</summary>
+    [Test]
+    procedure Problems534_OneSeveralAndDuplicate()
+    var
+        LanguageId: Integer;
+        PreviousLanguage: Integer;
+    begin
+        PreviousLanguage := GlobalLanguage();
+        foreach LanguageId in Stop461Languages() do begin
+            GlobalLanguage(LanguageId);
+            AssertProblem534('[{"error":"Vendor is blocked.","parameter":"SECRET-PARAM","nextStep":"SECRET-NEXT","value":"SECRET-VALUE"}]', 'InvalidLine: Nothing created. Vendor is blocked.');
+            AssertProblem534('[{"error":"Vendor is blocked."},{"error":"Vendor is blocked."}]', 'InvalidLine: Nothing created. Vendor is blocked.' + More534(1));
+            AssertProblem534('[{},null,{"error":" "},{"message":"Readable problem."},{}]', 'InvalidLine: Nothing created. Readable problem.' + More534(4));
+            AssertProblem534('["Plain problem.",{}]', 'InvalidLine: Nothing created. Plain problem.' + More534(1));
+            AssertProblem534('[{"error":"","message":"Do not use fallback."},{"error":"Readable problem."}]', 'InvalidLine: Nothing created. Readable problem.' + More534(1));
+            AssertProblem534('[{"error":{},"message":"Do not use fallback."},{"error":[1]},{"error":"Readable problem."}]', 'InvalidLine: Nothing created. Readable problem.' + More534(2));
+        end;
+        GlobalLanguage(PreviousLanguage);
+    end;
+
+    /// <summary>Issue #534: MissingEmptyAndMalformed.</summary>
+    [Test]
+    procedure Problems534_MissingEmptyAndMalformed()
+    var
+        Shape: Text;
+        Shapes: List of [Text];
+    begin
+        Shapes.Add('[]');
+        Shapes.Add('null');
+        Shapes.Add('{}');
+        Shapes.Add('"not an array"');
+        Shapes.Add('5');
+        Shapes.Add('true');
+        Shapes.Add('[null,{},[],true,5,{"error":null},{"error":5},{"error":" "}]');
+        foreach Shape in Shapes do
+            AssertProblem534(Shape, 'InvalidLine: Nothing created');
+        AssertProblem534('', 'InvalidLine: Nothing created');
+    end;
+
+    /// <summary>Issue #534: PunctuationAndExistingText.</summary>
+    [Test]
+    procedure Problems534_PunctuationAndExistingText()
+    var
+        Helper: Codeunit "Playbook JSON Helper ori";
+        Headline: Text;
+        Punctuation: Text;
+        Marks: Text;
+        ErrorText: Text;
+        Suffix: Text;
+    begin
+        Marks := '.,!,?,:,;,…';
+        foreach Punctuation in Marks.Split(',') do begin
+            Headline := 'Headline' + Punctuation;
+            Assert.IsTrue(Helper.IsErrorResponse('{"status":"Error","error":"' + Headline + '","errors":["First problem."]}', ErrorText), 'Error classified');
+            Assert.AreEqual(Headline + ' First problem.', ErrorText, 'Existing punctuation kept');
+        end;
+        Suffix := More534(1);
+        Assert.IsTrue(Helper.IsErrorResponse('{"status":"Error","error":"First problem. Already named.","errors":["First problem.",{}]}', ErrorText), 'Error classified');
+        Assert.AreEqual('First problem. Already named.' + Suffix, ErrorText, 'No duplicate problem; count still present');
+    end;
+
+    /// <summary>Issue #534: SuccessAndCondition.</summary>
+    [Test]
+    procedure Problems534_SuccessAndCondition()
+    var
+        Helper: Codeunit "Playbook JSON Helper ori";
+        ErrorText: Text;
+        Headline: Text;
+        Response: Text;
+        LanguageId: Integer;
+        PreviousLanguage: Integer;
+    begin
+        PreviousLanguage := GlobalLanguage();
+        foreach LanguageId in Stop461Languages() do begin
+            GlobalLanguage(LanguageId);
+            Lib.CreatePlaybook('X534');
+            Lib.AddStep('X534', 150, "Playbook Step Type ori"::Action, "Message Type ori"::"Test.Orchestrator.ConditionResponse", '{"step":"X534"}', 0, '', 0);
+            Lib.AddSuccessCondition('X534', 150, 'validationResult', 'Ready');
+            Response := '{"status":"Success","validationResult":"NotReady"';
+            Headline := Helper.DescribeStepFailure(Response + '}', 'X534', 150, "Playbook Cond. Type ori"::Success);
+            Response += ',"errors":["Vendor is blocked.",{}]}';
+            Assert.IsFalse(Helper.IsErrorResponse(Response, ErrorText), 'Success remains a success answer');
+            Assert.AreEqual('', ErrorText, 'Success classifier leaves error empty');
+            Assert.AreEqual(Headline + ' Vendor is blocked.' + More534(1), Helper.DescribeStepFailure(Response, 'X534', 150, "Playbook Cond. Type ori"::Success), 'The failed condition also names the problem');
+            Lib.Cleanup('X534');
+        end;
+        GlobalLanguage(PreviousLanguage);
+    end;
+
+    /// <summary>Issue #534: LongProblemKeepsHeadlineAndCount.</summary>
+    [Test]
+    procedure Problems534_LongProblemKeepsHeadlineAndCount()
+    var
+        LanguageId: Integer;
+        PreviousLanguage: Integer;
+    begin
+        PreviousLanguage := GlobalLanguage();
+        foreach LanguageId in Stop461Languages() do begin
+            GlobalLanguage(LanguageId);
+            RunProblem534(false, false, PadStr('', 3000, 'x'));
+        end;
+        GlobalLanguage(PreviousLanguage);
+    end;
+
+    /// <summary>Issue #534: RunAndConditionSurfaces.</summary>
+    [Test]
+    procedure Problems534_RunAndConditionSurfaces()
+    var
+        LanguageId: Integer;
+        PreviousLanguage: Integer;
+    begin
+        PreviousLanguage := GlobalLanguage();
+        foreach LanguageId in Stop461Languages() do begin
+            GlobalLanguage(LanguageId);
+            RunProblem534(false, false, 'Vendor is blocked.');
+            RunProblem534(true, false, 'Vendor is blocked.');
+            RunProblem534(false, true, 'Vendor is blocked.');
+        end;
+        GlobalLanguage(PreviousLanguage);
+    end;
+
+    /// <summary>Issue #534: RestrictedCaller.</summary>
+    [Test]
+    procedure Problems534_RestrictedCaller()
+    begin
+        RunProblem534(false, false, 'Vendor is blocked.', true);
+    end;
+
+    /// <summary>Issue #534: ResumeSurfaces.</summary>
+    [Test]
+    procedure Problems534_ResumeSurfaces()
+    var
+        LanguageId: Integer;
+        PreviousLanguage: Integer;
+    begin
+        PreviousLanguage := GlobalLanguage();
+        foreach LanguageId in Stop461Languages() do begin
+            GlobalLanguage(LanguageId);
+            RunProblem534(false, false, 'Vendor is blocked.', false, true);
+        end;
+        GlobalLanguage(PreviousLanguage);
+    end;
+
+    local procedure AssertProblem534(ErrorsJson: Text; Expected: Text)
+    var
+        Helper: Codeunit "Playbook JSON Helper ori";
+        Response: Text;
+        ErrorText: Text;
+    begin
+        Response := '{"status":"Error","code":"InvalidLine","error":"Nothing created"';
+        if ErrorsJson <> '' then
+            Response += ',"errors":' + ErrorsJson;
+        Response += '}';
+        Assert.IsTrue(Helper.IsErrorResponse(Response, ErrorText), 'Refusal remains a failure');
+        Assert.AreEqual(Expected, ErrorText, 'First readable problem only; no parameter, value or nextStep');
+    end;
+
+    /// <summary>Issue #534: exact problem budget and overflowing headline remain safe.</summary>
+    [Test]
+    procedure Problems534_LengthBoundaries()
+    var
+        Helper: Codeunit "Playbook JSON Helper ori";
+        Response: JsonObject;
+        Problems: JsonArray;
+        ResponseText: Text;
+        ErrorText: Text;
+        Headline: Text;
+        LanguageId: Integer;
+        PreviousLanguage: Integer;
+        ProblemLength: Integer;
+        Boundary: Integer;
+    begin
+        PreviousLanguage := GlobalLanguage();
+        foreach LanguageId in Stop461Languages() do begin
+            GlobalLanguage(LanguageId);
+            Clear(Response);
+            Clear(Problems);
+            Response.Add('status', 'Error');
+            Response.Add('error', 'Headline');
+            Problems.Add(PadStr('', 3000, 'x'));
+            Problems.Add('Other');
+            Response.Add('errors', Problems);
+            Response.WriteTo(ResponseText);
+            Assert.IsTrue(Helper.IsErrorResponse(ResponseText, ErrorText), 'Long problem classified');
+            Boundary := StrLen(ErrorText) - StrLen('Headline. ') - StrLen(More534(1));
+            for ProblemLength := Boundary - 1 to Boundary + 1 do begin
+                Clear(Problems);
+                Problems.Add(PadStr('', ProblemLength, 'x'));
+                Problems.Add('Other');
+                Response.Replace('errors', Problems);
+                Response.WriteTo(ResponseText);
+                Assert.IsTrue(Helper.IsErrorResponse(ResponseText, ErrorText), 'Boundary problem classified');
+                Assert.AreEqual('Headline. ' + PadStr('', Minimum534(ProblemLength, Boundary), 'x') + More534(1), ErrorText, 'Only the problem is shortened at the exact budget');
+            end;
+            Headline := PadStr('', 2050, 'H');
+            Response.Replace('error', Headline);
+            Response.WriteTo(ResponseText);
+            Assert.IsTrue(Helper.IsErrorResponse(ResponseText, ErrorText), 'Oversized headline classified');
+            Assert.AreEqual(Headline, ErrorText, 'An oversized headline keeps the existing downstream truncation behavior');
+        end;
+        GlobalLanguage(PreviousLanguage);
+    end;
+
+    /// <summary>Issue #534 amendment: a contained first problem keeps its complete count at the actual run-prefix boundary.</summary>
+    [Test]
+    procedure Problems534_ContainedProblemBoundary()
+    var
+        Helper: Codeunit "Playbook JSON Helper ori";
+        Response: JsonObject;
+        Problems: JsonArray;
+        ResponseText: Text;
+        ErrorText: Text;
+        Headline: Text;
+        Prefix: Text;
+        StepNo: Integer;
+        StepNumbers: List of [Integer];
+        Boundary: Integer;
+        HeadlineLength: Integer;
+        LanguageId: Integer;
+        PreviousLanguage: Integer;
+    begin
+        PreviousLanguage := GlobalLanguage();
+        StepNumbers.Add(150);
+        StepNumbers.Add(-2147483647 - 1);
+        foreach LanguageId in Stop461Languages() do begin
+            GlobalLanguage(LanguageId);
+            foreach StepNo in StepNumbers do begin
+                if LanguageId = 1039 then
+                    Prefix := StrSubstNo(RunPrefix534IsTok, StepNo)
+                else
+                    Prefix := StrSubstNo(RunPrefix534EnTok, StepNo);
+                Boundary := 2048 - StrLen(Prefix) - StrLen(More534(1));
+                for HeadlineLength := Boundary - 1 to Boundary + 1 do begin
+                    Headline := PadStr('First problem.', HeadlineLength, 'H');
+                    Clear(Response);
+                    Clear(Problems);
+                    Response.Add('status', 'Error');
+                    Response.Add('error', Headline);
+                    Problems.Add('First problem.');
+                    Problems.Add('Other problem.');
+                    Response.Add('errors', Problems);
+                    Response.WriteTo(ResponseText);
+                    Assert.IsTrue(Helper.IsErrorResponse(ResponseText, ErrorText, StepNo), 'Contained problem classified');
+                    if HeadlineLength <= Boundary then begin
+                        Assert.AreEqual(Headline + More534(1), ErrorText, 'The whole headline and whole count fit with the actual prefix');
+                        Assert.IsTrue(StrLen(Prefix + ErrorText) <= 2048, 'The complete run text fits');
+                    end else
+                        Assert.AreEqual(Headline, ErrorText, 'Insufficient space keeps the headline without a partial count');
+                    Assert.AreEqual(ErrorText, Helper.DescribeStepFailure(ResponseText, 'X534', StepNo, "Playbook Cond. Type ori"::Success), 'Both error entry points use the same budget');
+                    if StepNo = -2147483647 - 1 then begin
+                        Assert.IsTrue(Helper.IsErrorResponse(ResponseText, ErrorText), 'The original helper signature remains supported');
+                        if HeadlineLength <= Boundary then
+                            Assert.AreEqual(Headline + More534(1), ErrorText, 'Unknown step keeps a whole suffix with the conservative budget')
+                        else
+                            Assert.AreEqual(Headline, ErrorText, 'Unknown step never cuts the count mid-token');
+                    end;
+                end;
+            end;
+        end;
+        GlobalLanguage(PreviousLanguage);
+    end;
+
+    /// <summary>Issue #534 amendment: the reported long-headline cases survive Run, Resume, GetRun and the run card.</summary>
+    [Test]
+    procedure Problems534_ContainedProblemSurfaces()
+    var
+        Headline: Text;
+        LanguageId: Integer;
+        PreviousLanguage: Integer;
+    begin
+        PreviousLanguage := GlobalLanguage();
+        foreach LanguageId in Stop461Languages() do begin
+            GlobalLanguage(LanguageId);
+            if LanguageId = 1039 then
+                Headline := PadStr('First problem.', 1998, 'H')
+            else
+                Headline := PadStr('First problem.', 2007, 'H');
+            RunProblem534(false, false, 'First problem.', false, false, Headline);
+            RunProblem534(false, true, 'First problem.', false, false, Headline);
+            RunProblem534(false, false, 'First problem.', false, true, Headline);
+        end;
+        GlobalLanguage(PreviousLanguage);
+    end;
+
+    local procedure Minimum534(First: Integer; Second: Integer): Integer
+    begin
+        if First < Second then
+            exit(First);
+        exit(Second);
+    end;
+
+    /// <summary>Issue #534: errors in a successful answer do not fail a step, including a Check answering no.</summary>
+    [Test]
+    procedure Problems534_SuccessAndAnsweredNo()
+    var
+        Instance: Record "Playbook Instance ori";
+        StepLog: Record "Playbook Step Log ori";
+        Fixture: Codeunit "Condition Response Msg ori";
+        Answers: List of [Text];
+        InstanceId: Guid;
+        StepType: Enum "Playbook Step Type ori";
+        Ordinal: Integer;
+        LanguageId: Integer;
+        PreviousLanguage: Integer;
+    begin
+        PreviousLanguage := GlobalLanguage();
+        Answers.Add('{"status":"Success","errors":["A problem.","Another."]}');
+        foreach LanguageId in Stop461Languages() do begin
+            GlobalLanguage(LanguageId);
+            foreach Ordinal in StepType.Ordinals() do begin
+                StepType := "Playbook Step Type ori".FromInteger(Ordinal);
+                Lib.CreatePlaybook('X534');
+                Lib.AddStep('X534', 150, StepType, "Message Type ori"::"Test.Orchestrator.ConditionResponse", '{"step":"X534"}', 0, '', 0);
+                if StepType = StepType::Check then
+                    Lib.AddSuccessCondition('X534', 150, 'status', 'No');
+                Fixture.Script('X534', Answers);
+                Lib.RunPlaybook('X534', InstanceId);
+                Instance.Get(InstanceId);
+                Assert.AreEqual(Instance.Status::Completed, Instance.Status, 'Successful step or answered-no Check completes run');
+                Assert.AreEqual('', Instance."Error Text", 'No run error');
+                StepLog.SetRange("Instance ID", InstanceId);
+                StepLog.FindFirst();
+                Assert.AreEqual('', StepLog."Error Text", 'No step error');
+                Fixture.ResetScript();
+                Lib.Cleanup('X534');
+            end;
+        end;
+        GlobalLanguage(PreviousLanguage);
+    end;
+
+    local procedure More534(Count: Integer): Text
+    begin
+        if GlobalLanguage() = 1039 then
+            exit(StrSubstNo(More534IsTok, Count));
+        exit(StrSubstNo(More534EnTok, Count));
+    end;
+
+    local procedure RunProblem534(ConditionFailure: Boolean; CheckStep: Boolean; FirstProblem: Text)
+    begin
+        RunProblem534(ConditionFailure, CheckStep, FirstProblem, false);
+    end;
+
+    local procedure RunProblem534(ConditionFailure: Boolean; CheckStep: Boolean; FirstProblem: Text; Restricted: Boolean)
+    begin
+        RunProblem534(ConditionFailure, CheckStep, FirstProblem, Restricted, false);
+    end;
+
+    local procedure RunProblem534(ConditionFailure: Boolean; CheckStep: Boolean; FirstProblem: Text; Restricted: Boolean; WaitFirst: Boolean)
+    begin
+        RunProblem534(ConditionFailure, CheckStep, FirstProblem, Restricted, WaitFirst, '');
+    end;
+
+    local procedure RunProblem534(ConditionFailure: Boolean; CheckStep: Boolean; FirstProblem: Text; Restricted: Boolean; WaitFirst: Boolean; Headline: Text)
+    var
+        TempArgument: Record "Message Argument ori" temporary;
+        Instance: Record "Playbook Instance ori";
+        StepLog: Record "Playbook Step Log ori";
+        Step: Record "Playbook Step ori";
+        Fixture: Codeunit "Condition Response Msg ori";
+        Handler: Codeunit "Playbook Msg Handler ori";
+        ConfirmHandler: Codeunit "Playbook Confirm Handler ori";
+        Helper: Codeunit "Playbook JSON Helper ori";
+        Lower: Codeunit "Library - Lower Permissions";
+        Card: TestPage "Playbook Instance Card ori";
+        Request: JsonObject;
+        Response: JsonObject;
+        Problems: JsonArray;
+        Answer: JsonObject;
+        Answers: List of [Text];
+        InstanceId: Guid;
+        AnswerText: Text;
+        ExpectedStep: Text;
+        ExpectedRun: Text;
+    begin
+        Lib.CreatePlaybook('X534');
+        if WaitFirst then begin
+            Lib.AddStep('X534', 100, "Playbook Step Type ori"::Action, "Message Type ori"::"Test.Orchestrator.ConditionResponse", '{}', 0, '', 0);
+            Step.Get('X534', 100);
+            Step."Step Kind" := Step."Step Kind"::WaitForConfirmation;
+            Step."Confirmation Title" := 'X534 confirm';
+            Step.Modify();
+        end;
+        if CheckStep then
+            Lib.AddStep('X534', 150, "Playbook Step Type ori"::Check, "Message Type ori"::"Test.Orchestrator.ConditionResponse", '{"step":"X534"}', 0, '', 0)
+        else
+            Lib.AddStep('X534', 150, "Playbook Step Type ori"::Action, "Message Type ori"::"Test.Orchestrator.ConditionResponse", '{"step":"X534"}', 0, '', 0);
+        if ConditionFailure then begin
+            Answer.Add('status', 'Success');
+            Answer.Add('validationResult', 'NotReady');
+            Lib.AddSuccessCondition('X534', 150, 'validationResult', 'Ready');
+        end else begin
+            Lib.AddStatusSuccessCondition('X534', 150);
+            Answer.Add('status', 'Error');
+            Answer.Add('code', 'InvalidLine');
+            Answer.Add('error', 'Nothing created');
+        end;
+        if Headline <> '' then
+            Answer.Replace('error', Headline);
+        Problems.Add(FirstProblem);
+        Problems.Add(FirstProblem);
+        Answer.Add('errors', Problems);
+        Answer.WriteTo(AnswerText);
+        ExpectedStep := Helper.DescribeStepFailure(AnswerText, 'X534', 150, "Playbook Cond. Type ori"::Success);
+        if Headline <> '' then
+            Assert.AreEqual('InvalidLine: ' + Headline + More534(1), ExpectedStep, 'Reported long headline keeps the entire remaining-problem count');
+        Answers.Add(AnswerText);
+        Fixture.Script('X534', Answers);
+        Request.Add('playbookCode', 'X534');
+        Request.Add('ignoreWarnings', true);
+        TempArgument.Init();
+        // Reusing this argument for Resume/GetRun requires a persisted temporary row:
+        // Foundation's ModifyIfExists deliberately does nothing when ID is empty.
+        TempArgument.ID := CreateGuid();
+        TempArgument.Insert();
+        TempArgument.SetRequestJson(Request);
+        Commit();
+        if Restricted then begin
+            Lower.SetExactPermissionSet('BIFROST Full ori');
+            Lower.AddPermissionSet('BIFROST API ori');
+            Lower.AddPermissionSet('BIFROST Orchestr ori');
+        end;
+        Handler.ExecuteRun(TempArgument);
+        Response := TempArgument.GetResponseJson();
+        Evaluate(InstanceId, Response.GetText('instanceId'));
+        Instance.Get(InstanceId);
+        if Restricted then
+            Lower.SetOutsideO365Scope();
+        if WaitFirst then begin
+            Assert.AreEqual(Instance.Status::"Waiting for Confirmation", Instance.Status, 'Run waits before failing step');
+            Clear(Request);
+            Request.Add('instanceId', Format(InstanceId, 0, 4));
+            Request.Add('decision', 'confirm');
+            TempArgument.SetRequestJson(Request);
+            ConfirmHandler.ExecuteResume(TempArgument);
+            Response := TempArgument.GetResponseJson();
+            Instance.Get(InstanceId);
+        end;
+        Assert.AreEqual(Instance.Status::Failed, Instance.Status, 'Run failed: ' + Format(Response));
+        StepLog.SetRange("Instance ID", InstanceId);
+        StepLog.SetRange("Step No.", 150);
+        StepLog.FindFirst();
+        Assert.AreEqual(ExpectedStep, StepLog."Error Text", 'Step text stored without losing the tail');
+        Assert.AreEqual(More534(1), CopyStr(StepLog."Error Text", StrLen(StepLog."Error Text") - StrLen(More534(1)) + 1), 'Count kept');
+        if GlobalLanguage() = 1039 then
+            ExpectedRun := 'Skref 150 mistókst: ' + ExpectedStep
+        else
+            ExpectedRun := 'Step 150 failed: ' + ExpectedStep;
+        Assert.AreEqual(ExpectedRun, Instance."Error Text", 'Run keeps the same headline and problem/count tail');
+        Assert.IsTrue(StrLen(ExpectedRun) <= 2048, 'Run fits its field');
+        Assert.AreEqual(ExpectedRun, Response.GetText('error'), 'Run or Resume response');
+        if not WaitFirst then
+            Assert.AreEqual(150, Response.GetInteger('failedStepNo'), 'Run names the failed step');
+        Clear(Request);
+        Request.Add('instanceId', Format(InstanceId, 0, 4));
+        TempArgument.SetRequestJson(Request);
+        ConfirmHandler.ExecuteGetRun(TempArgument);
+        Response := TempArgument.GetResponseJson();
+        Assert.AreEqual(ExpectedRun, Response.GetText('error'), 'GetRun response');
+        Card.OpenView();
+        Card.GoToRecord(Instance);
+        Card."Error Text".AssertEquals(ExpectedRun);
+        Card.Close();
+        Fixture.ResetScript();
+        Lib.Cleanup('X534');
+    end;
 
     // ---- the error classifier --------------------------------------------------------------
 
@@ -826,6 +1310,824 @@ codeunit 96430 "Check Step Error Tests"
         Lower.SetOutsideO365Scope();
         Assert.AreEqual('Restricted stop.', Instance."Error Text", 'text');
         CleanupStop();
+    end;
+
+    // ---- #589: a called playbook has its own workspace ----------------------------------------
+
+    /// <summary>AC1, AC4, AC5: after a normal call the caller reads its own values, _run, _steps and _sys, and B's answer from its step.</summary>
+    [Test]
+    procedure Call589_CallerKeepsItsOwnWorkspace()
+    var
+        Step: Record "Playbook Step ori";
+        StepLog: Record "Playbook Step Log ori";
+        CallerId: Guid;
+        FailedRunId: Guid;
+        SuccessfulRunId: Guid;
+        Sent: JsonObject;
+    begin
+        // [GIVEN] A and B store their own code under the path 10.value. Both have earlier runs
+        BuildCalled('');
+        BuildCaller("Playbook Step Type ori"::Action);
+        SuccessfulRunId := SeedRun(CallerTok, "Playbook Inst. Status ori"::Completed, 3);
+        FailedRunId := SeedRun(CallerTok, "Playbook Inst. Status ori"::Failed, 2);
+        SeedRun(CalledTok, "Playbook Inst. Status ori"::Completed, 1);
+        // Step 30 sends what the workspace holds right after the call.
+        Step.Get(CallerTok, 30);
+        Step."Message Type" := "Message Type ori"::"Test.Orchestrator.ConditionResponse";
+        Step.SetRequestTemplate(AfterCallTok);
+        Step.Modify(true);
+
+        // [WHEN] A calls B in step 20 and reads the value in step 30
+        Lib.RunPlaybook(CallerTok, CallerId);
+
+        // [THEN] Step 30 has A's value, and everything the workspace says about the run is about A
+        AssertRun(CallerId, "Playbook Inst. Status ori"::Completed);
+        StepLog.Get(CallerId, 30, 0);
+        Sent.ReadFrom(StepLog.GetRequestSent());
+        Assert.AreEqual(CallerTok, PathText(Sent, 'own'), 'the value A stored in step 10');
+        Assert.AreEqual(LowerCase(Format(CallerId, 0, 4)), LowerCase(PathText(Sent, 'run.instanceId')), 'run id');
+        Assert.AreEqual(CallerTok, PathText(Sent, 'run.playbookCode'), 'playbook code');
+        Assert.AreEqual('2', PathText(Sent, 'run.stepsExecuted'), 'the steps of A before step 30');
+        Assert.AreEqual('Completed', PathText(Sent, 'steps.20.status'), 'step results');
+        Assert.AreEqual(2, PathToken(Sent, 'steps').AsObject().Keys().Count(), 'only the steps of A');
+        Assert.AreEqual(LowerCase(Format(FailedRunId, 0, 4)), LowerCase(PathText(Sent, 'last')), 'last run');
+        Assert.AreEqual(LowerCase(Format(SuccessfulRunId, 0, 4)), LowerCase(PathText(Sent, 'lastSuccessful')), 'last successful run');
+        Assert.AreEqual('Completed', PathText(Sent, 'called'), 'the answer of B through the path mapping');
+        Assert.AreEqual(LowerCase(Format(LastRunId(CalledTok), 0, 4)), LowerCase(PathText(Sent, 'calledRun')), 'the run of B');
+
+        // [THEN] Each run log has its own steps only
+        Assert.AreEqual('10,20,30', LoggedSteps(CallerId), 'log of A');
+        Assert.AreEqual('10,20', LoggedSteps(LastRunId(CalledTok)), 'log of B');
+        CleanupCall();
+    end;
+
+    /// <summary>AC2, ruling 1: B fails without a stop. The step keeps its status and path, and A ends Failed with B's text at the calling step.</summary>
+    [Test]
+    procedure Call589_FailedCalledRunFailsTheCaller()
+    var
+        Instance: Record "Playbook Instance ori";
+        StepLog: Record "Playbook Step Log ori";
+        CallerId: Guid;
+        StepType: Enum "Playbook Step Type ori";
+        Ordinal: Integer;
+        PreviousLanguage: Integer;
+        LanguageId: Integer;
+    begin
+        PreviousLanguage := GlobalLanguage();
+        foreach LanguageId in Stop461Languages() do begin
+            GlobalLanguage(LanguageId);
+            foreach Ordinal in StepType.Ordinals() do begin
+                // [GIVEN] An Action or a Check step with the usual condition, status Equals Success
+                BuildCalled(CallerTok);
+                BuildCaller("Playbook Step Type ori".FromInteger(Ordinal));
+                Lib.AddStatusSuccessCondition(CallerTok, 20);
+
+                Lib.RunPlaybook(CallerTok, CallerId);
+
+                // [THEN] The step is Completed on its success path with B's error, and reads after it are A's
+                StepLog.Get(CallerId, 20, 0);
+                Assert.AreEqual(StepLog.Status::Completed, StepLog.Status, 'step status');
+                Assert.AreNotEqual('', StepLog."Error Text", 'the error of B on the row');
+                AssertStepReads(CallerId, 30, 0, CallerTok);
+                Assert.IsFalse(StepLog.Get(CallerId, 40, 0), 'not the failure path');
+
+                // [THEN] A is Failed at step 20 with B's own error
+                AssertRun(CallerId, "Playbook Inst. Status ori"::Failed);
+                AssertNamesTheCall(CallerId, 20);
+                Instance.Get(CallerId);
+                Assert.IsFalse(Instance."Authored Stop", 'not an authored stop');
+                Assert.AreEqual(0, Instance."Steps Failed", 'no step of A failed');
+            end;
+        end;
+        GlobalLanguage(PreviousLanguage);
+        CleanupCall();
+    end;
+
+    /// <summary>Ruling 1: a Check that answers no because B failed follows the failure path, and A is Failed too.</summary>
+    [Test]
+    procedure Call589_CheckThatAnswersNoStillFailsTheCaller()
+    var
+        StepLog: Record "Playbook Step Log ori";
+        CallerId: Guid;
+    begin
+        BuildCalled(CallerTok);
+        BuildCaller("Playbook Step Type ori"::Check);
+        Lib.AddSuccessCondition(CallerTok, 20, 'playbookStatus', 'Completed');
+
+        Lib.RunPlaybook(CallerTok, CallerId);
+
+        StepLog.Get(CallerId, 20, 0);
+        Assert.AreEqual(StepLog.Status::Completed, StepLog.Status, 'an answer, not a failure');
+        Assert.AreNotEqual('', StepLog."Outcome Note", 'answered no');
+        AssertStepReads(CallerId, 40, 0, CallerTok);
+        Assert.IsFalse(StepLog.Get(CallerId, 30, 0), 'not the success path');
+        AssertRun(CallerId, "Playbook Inst. Status ori"::Failed);
+        AssertNamesTheCall(CallerId, 20);
+        CleanupCall();
+    end;
+
+    /// <summary>Ruling 1: Exclude From Run Status is the only setting that keeps a failed called run out of the result.</summary>
+    [Test]
+    procedure Call589_ExcludedStepDoesNotFailTheCaller()
+    var
+        Instance: Record "Playbook Instance ori";
+        CallerId: Guid;
+    begin
+        BuildCalled(CallerTok);
+        BuildCaller("Playbook Step Type ori"::Action);
+        Lib.SetExcludeFromRunStatus(CallerTok, 20);
+
+        Lib.RunPlaybook(CallerTok, CallerId);
+
+        AssertStepReads(CallerId, 30, 0, CallerTok);
+        AssertRun(CallerId, "Playbook Inst. Status ori"::Completed);
+        Instance.Get(CallerId);
+        Assert.AreEqual('', Instance."Error Text", 'no run error');
+        AssertRun(LastRunId(CalledTok), "Playbook Inst. Status ori"::Failed);
+        CleanupCall();
+    end;
+
+    /// <summary>Ruling 1 and 8: an earlier failed step of A fails the run also when B succeeds, and it is named also when B fails.</summary>
+    [Test]
+    procedure Call589_AnEarlierFailedStepIsStillNamed()
+    var
+        Instance: Record "Playbook Instance ori";
+        StepLog: Record "Playbook Step Log ori";
+        CallerId: Guid;
+        FailFor: Text;
+    begin
+        foreach FailFor in ' ,CALL589-A'.Split(',') do begin
+            BuildCalled(FailFor.Trim());
+            BuildCaller("Playbook Step Type ori"::Action);
+            Lib.AddSuccessCondition(CallerTok, 10, CodePathTok, 'NEVER');
+
+            Lib.RunPlaybook(CallerTok, CallerId);
+
+            AssertRun(CallerId, "Playbook Inst. Status ori"::Failed);
+            Instance.Get(CallerId);
+            StepLog.Get(CallerId, 10, 0);
+            Assert.AreNotEqual('', StepLog."Error Text", 'step 10 failed');
+            Assert.IsTrue(Instance."Error Text".Contains('10') and Instance."Error Text".Contains(StepLog."Error Text"), 'names step 10: ' + Instance."Error Text");
+            AssertStepReads(CallerId, 30, 0, CallerTok);
+        end;
+        CleanupCall();
+    end;
+
+    /// <summary>AC2: a stop by B's author. With a failure path A goes on with its values, without one A stops with B's text.</summary>
+    [Test]
+    procedure Call589_StopInTheCalledPlaybook()
+    var
+        Instance: Record "Playbook Instance ori";
+        StepLog: Record "Playbook Step Log ori";
+        CallerId: Guid;
+    begin
+        BuildCalled('');
+        AddStop(CalledTok, 30, 'Stopped for @_initial.item.');
+        BuildCaller("Playbook Step Type ori"::Action);
+        Lib.RunPlaybook(CallerTok, CallerId);
+        StepLog.Get(CallerId, 20, 0);
+        Assert.AreEqual('Stopped for CALL589-A.', StepLog."Error Text", 'the text of B');
+        AssertStepReads(CallerId, 40, 0, CallerTok);
+        AssertRun(CallerId, "Playbook Inst. Status ori"::Failed);
+
+        Lib.SetNextSteps(CallerTok, 20, 30, 0);
+        Lib.RunPlaybook(CallerTok, CallerId);
+        Instance.Get(CallerId);
+        Assert.AreEqual('Stopped for CALL589-A.', Instance."Error Text", 'exactly the text of B');
+        Assert.IsTrue(Instance."Authored Stop", 'A was stopped');
+
+        // Kept out of the run status, the stop of B does not stop A.
+        Lib.SetExcludeFromRunStatus(CallerTok, 20);
+        Lib.RunPlaybook(CallerTok, CallerId);
+        Instance.Get(CallerId);
+        Assert.IsFalse(Instance."Authored Stop", 'excluded');
+        CleanupCall();
+    end;
+
+    /// <summary>AC2, answer 3: B raises an error after it has cleared the workspace, so its answer is not JSON.</summary>
+    [Test]
+    procedure Call589_AnswerThatIsNotJson()
+    var
+        StepLog: Record "Playbook Step Log ori";
+        Hook: Codeunit "Check Step Error Tests";
+        CallerId: Guid;
+    begin
+        // [GIVEN] The step B continues with is removed after B has started
+        BuildCalled('');
+        BuildCaller("Playbook Step Type ori"::Action);
+        Hook.RemoveStepDuring(CalledTok, 20);
+        BindSubscription(Hook);
+        Lib.RunPlaybook(CallerTok, CallerId);
+        UnbindSubscription(Hook);
+
+        // [THEN] B has a run with step 10, the answer was plain text, and the failure path of A reads A's value
+        Assert.AreEqual('10', LoggedSteps(LastRunId(CalledTok)), 'B had started');
+        StepLog.Get(CallerId, 20, 0);
+        Assert.AreEqual(StepLog.Status::Failed, StepLog.Status, 'the step failed');
+        Assert.IsFalse(StepLog.GetResponseReceived().Contains('playbookStatus'), 'no answer of the message type: ' + StepLog.GetResponseReceived());
+        AssertStepReads(CallerId, 40, 0, CallerTok);
+        AssertRun(CallerId, "Playbook Inst. Status ori"::Failed);
+        CleanupCall();
+    end;
+
+    /// <summary>AC3: a step that calls B once per item reads its own item, index and earlier results in every round, also over two pages.</summary>
+    [Test]
+    procedure Call589_EveryRoundReadsTheCallersValues()
+    var
+        Workspace: Codeunit "Playbook Workspace ori";
+        CallerId: Guid;
+        OwnPath: Text;
+        Snapshot: JsonObject;
+        PagedBlock: Integer;
+        Round: Integer;
+    begin
+        for PagedBlock := 0 to 1 do begin
+            // [GIVEN] A reads three playbooks, answers no for the second in step 15, and calls B for each of them in step 20
+            BuildCalled('');
+            OwnPath := '@10.value';
+            if PagedBlock = 1 then
+                OwnPath := '@10.0.value';
+            BuildRepeatingCaller(OwnPath, PagedBlock = 1);
+
+            Lib.RunPlaybook(CallerTok, CallerId);
+
+            // [THEN] Every request has the item and the index of its round and the value of A
+            for Round := 0 to 2 do begin
+                AssertCallRequest(CallerId, 20, Round, ItemCode(Round));
+                // [THEN] Step 30 skips the item that A's step 15 answered no for, and reads what A stored in this round
+                AssertRoundAfterTheCall(CallerId, Round);
+            end;
+            AssertRun(CallerId, "Playbook Inst. Status ori"::Completed);
+            Snapshot := Workspace.GetData();
+            Assert.AreEqual('3', PathText(Snapshot, '_steps.20.items.total'), 'all rounds are counted');
+            Assert.AreEqual('3', PathText(Snapshot, '_steps.20.items.succeeded'), 'all rounds succeeded');
+        end;
+        CleanupCall();
+    end;
+
+    /// <summary>Ruling 1: one failed round of three marks A once, when the step ends.</summary>
+    [Test]
+    procedure Call589_OneFailedRoundOfThree()
+    var
+        StepLog: Record "Playbook Step Log ori";
+        Workspace: Codeunit "Playbook Workspace ori";
+        CallerId: Guid;
+        Snapshot: JsonObject;
+        Excluded: Integer;
+    begin
+        for Excluded := 0 to 1 do begin
+            BuildCalled(CalledTok);
+            BuildRepeatingCaller('@10.value', false);
+            if Excluded = 1 then
+                Lib.SetExcludeFromRunStatus(CallerTok, 20);
+
+            Lib.RunPlaybook(CallerTok, CallerId);
+
+            StepLog.Get(CallerId, 20, 0);
+            Assert.AreEqual('', StepLog."Error Text", 'round 1');
+            StepLog.Get(CallerId, 20, 1);
+            Assert.AreEqual(StepLog.Status::Completed, StepLog.Status, 'round 2 keeps its status');
+            Assert.AreNotEqual('', StepLog."Error Text", 'round 2 has the error of B');
+            AssertCallRequest(CallerId, 20, 2, InnerTok);
+            if Excluded = 1 then
+                AssertRun(CallerId, "Playbook Inst. Status ori"::Completed)
+            else begin
+                AssertRun(CallerId, "Playbook Inst. Status ori"::Failed);
+                AssertNamesTheCall(CallerId, 20);
+                Snapshot := Workspace.GetData();
+                Assert.AreEqual(1, PathToken(Snapshot, '_run.failedStepNos').AsArray().Count(), 'marked once');
+                Assert.AreEqual('20', PathText(Snapshot, '_run.firstFailedStepNo'), 'at the calling step');
+            end;
+        end;
+        CleanupCall();
+    end;
+
+    /// <summary>Ruling 1: a repeating Check that stops at the first item with the answer no keeps B's error and fails A.</summary>
+    [Test]
+    procedure Call589_StopOnItemErrorWithAFailedCall()
+    var
+        Step: Record "Playbook Step ori";
+        StepLog: Record "Playbook Step Log ori";
+        CallerId: Guid;
+    begin
+        BuildCalled(CalledTok);
+        BuildRepeatingCaller('@10.value', false);
+        Step.Get(CallerTok, 20);
+        Step."Step Type" := Step."Step Type"::Check;
+        Step."Stop On Item Error" := true;
+        Step.Modify(true);
+        Lib.AddSuccessCondition(CallerTok, 20, 'playbookStatus', 'Completed');
+        // Step 30 reads the run of every round, and here some rounds have none.
+        Lib.SetStepDisabled(CallerTok, 30, true);
+
+        Lib.RunPlaybook(CallerTok, CallerId);
+
+        Assert.IsFalse(StepLog.Get(CallerId, 20, 2), 'stopped at round 2');
+        AssertRun(CallerId, "Playbook Inst. Status ori"::Failed);
+        AssertNamesTheCall(CallerId, 20);
+        CleanupCall();
+    end;
+
+    /// <summary>AC3: a search step goes on with its own items after a failed call, and the hit does not hide that failure.</summary>
+    [Test]
+    procedure Call589_SearchStep()
+    var
+        Step: Record "Playbook Step ori";
+        StepLog: Record "Playbook Step Log ori";
+        Workspace: Codeunit "Playbook Workspace ori";
+        CallerId: Guid;
+        Snapshot: JsonObject;
+    begin
+        // [GIVEN] B fails for the first item
+        BuildCalled(CallerTok);
+        BuildRepeatingCaller('@10.value', false);
+        Step.Get(CallerTok, 20);
+        Step."Step Type" := Step."Step Type"::Check;
+        Step."Stop At First Success" := true;
+        Step.Modify(true);
+        Lib.AddSuccessCondition(CallerTok, 20, 'playbookStatus', 'Completed');
+        // Step 30 reads the run of every round, and here some rounds have none.
+        Lib.SetStepDisabled(CallerTok, 30, true);
+
+        Lib.RunPlaybook(CallerTok, CallerId);
+
+        // [THEN] The second round has A's values and is the hit
+        AssertCallRequest(CallerId, 20, 1, CalledTok);
+        StepLog.Get(CallerId, 20, 1);
+        Assert.AreEqual(StepLog.Status::Completed, StepLog.Status, 'hit');
+        Snapshot := Workspace.GetData();
+        Assert.AreEqual(CalledTok, PathText(Snapshot, '20.first.item.primaryKey.Code'), 'the item that was hit');
+
+        // [THEN] A is Failed once, with the error of the first call
+        Assert.AreEqual(1, PathToken(Snapshot, '_run.failedStepNos').AsArray().Count(), 'marked once');
+        AssertRun(CallerId, "Playbook Inst. Status ori"::Failed);
+        AssertNamesTheCall(CallerId, 20);
+        CleanupCall();
+    end;
+
+    /// <summary>Ruling 1: a step in a paged block that calls B on every page marks A once, when the step has its final answer.</summary>
+    [Test]
+    procedure Call589_PagedCallMarksTheRunOnce()
+    var
+        FailsOnEveryPage: Boolean;
+    begin
+        foreach FailsOnEveryPage in GetBooleans() do begin
+            // For Each: the run is marked on the last of the three pages, not before
+            RunPagedCaller(FailsOnEveryPage, false);
+            AssertMarkedOnce(FailsOnEveryPage);
+            AssertStepReads(LastRunId(CallerTok), 30, 0, '0');
+            AssertStepReads(LastRunId(CallerTok), 30, 1, '0');
+            AssertStepReads(LastRunId(CallerTok), 30, 2, '20');
+
+            // Search: a hit on the second page is the final answer. Without a hit step 30 is the failure path after the last page.
+            RunPagedCaller(FailsOnEveryPage, true);
+            AssertMarkedOnce(FailsOnEveryPage);
+            if FailsOnEveryPage then
+                AssertStepReads(LastRunId(CallerTok), 30, 0, '20')
+            else
+                AssertStepReads(LastRunId(CallerTok), 30, 1, '20');
+        end;
+        CleanupCall();
+    end;
+
+    /// <summary>Ruling 1: a single step in a paged block marks A once too, and a step kept out of the run status never does.</summary>
+    [Test]
+    procedure Call589_PagedSingleAndExcludedCalls()
+    var
+        Step: Record "Playbook Step ori";
+        Workspace: Codeunit "Playbook Workspace ori";
+        CallerId: Guid;
+    begin
+        BuildPagedCaller(true);
+        Step.Get(CallerTok, 20);
+        Step."Iterate Source Step No." := 0;
+        Step."Iterate Array Path" := '';
+        Step.SetRequestTemplate(StrSubstNo(CallTok, CalledTok, CallerTok, CallerTok, '0'));
+        Step.Modify(true);
+        Lib.RunPlaybook(CallerTok, CallerId);
+        AssertMarkedOnce(true);
+
+        BuildPagedCaller(true);
+        Lib.SetExcludeFromRunStatus(CallerTok, 20);
+        Lib.RunPlaybook(CallerTok, CallerId);
+        AssertRun(CallerId, "Playbook Inst. Status ori"::Completed);
+        Assert.AreEqual(0, PathToken(Workspace.GetData(), '_run.failedStepNos').AsArray().Count(), 'excluded');
+        CleanupCall();
+    end;
+
+    /// <summary>Ruling 1: a later step of the block that fails before the last page does not take the place of the failed call.</summary>
+    [Test]
+    procedure Call589_PagedCallIsNamedBeforeALaterFailure()
+    var
+        Workspace: Codeunit "Playbook Workspace ori";
+        CallerId: Guid;
+    begin
+        // [GIVEN] B fails on the first page, and so does step 30 after it
+        BuildPagedCaller(false);
+        Lib.AddSuccessCondition(CallerTok, 30, 'noOfRecords', '99');
+
+        Lib.RunPlaybook(CallerTok, CallerId);
+
+        // [THEN] Both steps are marked in the order they failed, and the run error names the call
+        Assert.AreEqual('[20,30]', Format(PathToken(Workspace.GetData(), '_run.failedStepNos')), 'in order');
+        Assert.AreEqual('20', PathText(Workspace.GetData(), '_run.firstFailedStepNo'), 'the call failed first');
+        AssertRun(CallerId, "Playbook Inst. Status ori"::Failed);
+        AssertNamesTheCall(CallerId, 20);
+        CleanupCall();
+    end;
+
+    /// <summary>Answer 5: a paged call fails (Foundation refuses skip and take for this type) and its failure path reads A's value. A call with a preview count is put back too.</summary>
+    [Test]
+    procedure Call589_PagedAndPreviewCalls()
+    var
+        Step: Record "Playbook Step ori";
+        StepLog: Record "Playbook Step Log ori";
+        CallerId: Guid;
+    begin
+        BuildCalled('');
+        BuildCaller("Playbook Step Type ori"::Action);
+        SetPaged(CallerTok, 20, 0, 0);
+        Lib.RunPlaybook(CallerTok, CallerId);
+        StepLog.Get(CallerId, 20, 0);
+        Assert.AreEqual(StepLog.Status::Failed, StepLog.Status, 'a paged call has no pages');
+        AssertRun(CallerId, "Playbook Inst. Status ori"::Failed);
+        AssertStepReads(CallerId, 40, 0, CallerTok);
+
+        BuildCalled('');
+        BuildCaller("Playbook Step Type ori"::Action);
+        Step.Get(CallerTok, 20);
+        Step."Max Count" := 5;
+        Step.SetRequestTemplate(Step.GetRequestTemplate().Replace('{"playbookCode"', '{"expectedCount":"@preview","playbookCode"'));
+        Step.Modify(true);
+        Lib.RunPlaybook(CallerTok, CallerId);
+        StepLog.Get(CallerId, 20, 0);
+        Assert.AreEqual(StepLog.Status::Completed, StepLog.Status, 'preview: ' + StepLog."Error Text");
+        AssertRun(LastRunId(CalledTok), "Playbook Inst. Status ori"::Completed);
+        AssertStepReads(CallerId, 30, 0, CallerTok);
+        CleanupCall();
+    end;
+
+    /// <summary>AC5: A calls B and B calls C. Each keeps its own values, and a failure in C reaches A through B.</summary>
+    [Test]
+    procedure Call589_TwoLevels()
+    var
+        Step: Record "Playbook Step ori";
+        StepLog: Record "Playbook Step Log ori";
+        Workspace: Codeunit "Playbook Workspace ori";
+        Sent: JsonObject;
+        CallerId: Guid;
+        CalledId: Guid;
+        FailFor: Text;
+        ExpectedStatus: Enum "Playbook Inst. Status ori";
+    begin
+        foreach FailFor in ' ,CALL589-B'.Split(',') do begin
+            FailFor := FailFor.Trim();
+            BuildReader(InnerTok, FailFor);
+            BuildCallerOf(CalledTok, InnerTok, "Playbook Step Type ori"::Action);
+            // Step 40 of B sends the run of C that B stored.
+            Lib.SetNextSteps(CalledTok, 30, 40, 0);
+            Step.Get(CalledTok, 40);
+            Step."Message Type" := "Message Type ori"::"Test.Orchestrator.ConditionResponse";
+            Step.SetRequestTemplate('{"step":"40","calledRun":"@20.run"}');
+            Step.Modify(true);
+            BuildCallerOf(CallerTok, CalledTok, "Playbook Step Type ori"::Action);
+            ExpectedStatus := ExpectedStatus::Completed;
+            if FailFor <> '' then
+                ExpectedStatus := ExpectedStatus::Failed;
+
+            Lib.RunPlaybook(CallerTok, CallerId);
+
+            CalledId := LastRunId(CalledTok);
+            AssertRun(LastRunId(InnerTok), ExpectedStatus);
+            AssertRun(CalledId, ExpectedStatus);
+            AssertRun(CallerId, ExpectedStatus);
+            AssertStepReads(CalledId, 30, 0, CalledTok);
+            AssertStepReads(CallerId, 30, 0, CallerTok);
+            Assert.AreEqual(Format(ExpectedStatus, 0, 9), Format(StatusOf(PathText(Workspace.GetData(), '20.called')), 0, 9), 'A has the answer of B');
+            Assert.AreEqual(LowerCase(Format(CalledId, 0, 4)), LowerCase(PathText(Workspace.GetData(), '20.run')), 'and its run');
+            StepLog.Get(CalledId, 40, 0);
+            Sent.ReadFrom(StepLog.GetRequestSent());
+            Assert.AreEqual(LowerCase(Format(LastRunId(InnerTok), 0, 4)), LowerCase(PathText(Sent, 'calledRun')), 'B has the answer of C');
+            if FailFor <> '' then
+                AssertNamesTheCall(CallerId, 20);
+        end;
+        CleanupCall();
+    end;
+
+    /// <summary>The call works the same with the app's own permission sets only.</summary>
+    [Test]
+    procedure Call589_WithRestrictedPermissions()
+    var
+        Lower: Codeunit "Library - Lower Permissions";
+        CallerId: Guid;
+    begin
+        BuildCalled(CallerTok);
+        BuildCaller("Playbook Step Type ori"::Action);
+        Commit();
+        Lower.SetExactPermissionSet('BIFROST Full ori');
+        Lower.AddPermissionSet('BIFROST API ori');
+        Lower.AddPermissionSet('BIFROST Orchestr ori');
+        Lib.RunPlaybook(CallerTok, CallerId);
+        Lower.SetOutsideO365Scope();
+        AssertStepReads(CallerId, 30, 0, CallerTok);
+        AssertRun(CallerId, "Playbook Inst. Status ori"::Failed);
+        AssertNamesTheCall(CallerId, 20);
+        CleanupCall();
+    end;
+
+    /// <summary>AC6: the help says that the called playbook has its own workspace, where its result is read and what a failed one does.</summary>
+    [Test]
+    procedure Call589_HelpDescribesTheCall()
+    var
+        RunMsg: Codeunit "Playbook Run Msg ori";
+        Notes: Text;
+    begin
+        Assert.IsTrue(RunMsg.GetNotes(Notes), 'notes');
+        Assert.IsTrue(Notes.Contains('The called playbook has its own workspace'), 'own workspace');
+        Assert.IsTrue(Notes.Contains('reads the result of the called playbook from the response of its step'), 'the response');
+        Assert.IsTrue(Notes.Contains('Exclude From Run Status'), 'the exception');
+        Assert.IsTrue(Notes.Contains('the Success conditions of the calling step determine its status and path'), 'status and path');
+        Assert.IsFalse(Notes.Contains('stays Completed'), 'a failed Success condition gives a Failed step');
+    end;
+
+    /// <summary>Removes a step of a playbook when a run of it has started. Only the bound instance acts.</summary>
+    procedure RemoveStepDuring(PlaybookCode: Code[20]; StepNo: Integer)
+    begin
+        RemoveStepIn := PlaybookCode;
+        RemoveStepNo := StepNo;
+    end;
+
+    [EventSubscriber(ObjectType::Codeunit, Codeunit::"Playbook Runner ori", OnAfterInstanceSaved, '', false, false)]
+    local procedure RemoveStep(PlaybookCode: Code[20])
+    var
+        Step: Record "Playbook Step ori";
+    begin
+        if (RemoveStepIn = '') or (PlaybookCode <> RemoveStepIn) then
+            exit;
+        Step.Get(PlaybookCode, RemoveStepNo);
+        Step.Delete(false);
+        Commit();
+    end;
+
+    /// <summary>Step 10 stores the playbook's own code in 10.value. With FailFor the step fails when _initial.item is that code.</summary>
+    local procedure BuildReader(PlaybookCode: Code[20]; FailFor: Text)
+    begin
+        NewStopPlaybook(PlaybookCode);
+        Lib.AddStep(PlaybookCode, 10, "Playbook Step Type ori"::Action, "Message Type ori"::"Data.Records.Get", StrSubstNo(ReadTok, 'CONST(' + PlaybookCode + ')'), 0, '', 0);
+        Lib.SetResultLogPaths(PlaybookCode, 10, CodePathTok + '>value');
+        Lib.AddStep(PlaybookCode, 20, "Playbook Step Type ori"::Action, "Message Type ori"::"Data.Records.Get", StrSubstNo(ReadTok, 'CONST(@_current.primaryKey.Code)'), 10, 'result', 0);
+        if FailFor = '' then
+            exit;
+        Lib.AddStep(PlaybookCode, 30, "Playbook Step Type ori"::Action, "Message Type ori"::"Data.Records.Get", StrSubstNo(ReadTok, 'CONST(@_initial.item)'), 0, '', 0);
+        Lib.AddCondition(PlaybookCode, 30, "Playbook Cond. Type ori"::Success, 10000, CodePathTok, "Playbook Cond. Operator ori"::NotEquals, CopyStr(FailFor, 1, 250));
+    end;
+
+    /// <summary>B: a repeating step of its own also overwrites _current and _iter. All three playbooks exist.</summary>
+    local procedure BuildCalled(FailFor: Text)
+    begin
+        Lib.CreatePlaybook(InnerTok);
+        BuildReader(CalledTok, FailFor);
+    end;
+
+    local procedure BuildCaller(StepType: Enum "Playbook Step Type ori")
+    begin
+        BuildCallerOf(CallerTok, CalledTok, StepType);
+    end;
+
+    /// <summary>10 stores the own code, 20 calls, 30 is the success path and 40 the failure path; both read 10.value.</summary>
+    local procedure BuildCallerOf(PlaybookCode: Code[20]; CalledCode: Code[20]; StepType: Enum "Playbook Step Type ori")
+    var
+        ReadOwn: Text;
+    begin
+        NewStopPlaybook(PlaybookCode);
+        ReadOwn := StrSubstNo(ReadTok, 'CONST(@10.value)');
+        Lib.AddStep(PlaybookCode, 10, "Playbook Step Type ori"::Action, "Message Type ori"::"Data.Records.Get", StrSubstNo(ReadTok, 'CONST(' + PlaybookCode + ')'), 0, '', 0);
+        Lib.SetResultLogPaths(PlaybookCode, 10, CodePathTok + '>value');
+        Lib.AddStep(PlaybookCode, 20, StepType, "Message Type ori"::"Orchestrator.Playbook.Run", StrSubstNo(CallTok, CalledCode, PlaybookCode, '@10.value', '0'), 0, '', 0);
+        Lib.SetResultLogPaths(PlaybookCode, 20, 'playbookStatus>called,instanceId>run');
+        Lib.AddStep(PlaybookCode, 30, "Playbook Step Type ori"::Action, "Message Type ori"::"Data.Records.Get", ReadOwn, 0, '', 0);
+        Lib.AddStep(PlaybookCode, 40, "Playbook Step Type ori"::Action, "Message Type ori"::"Data.Records.Get", ReadOwn, 0, '', 0);
+        Lib.SetNextSteps(PlaybookCode, 20, 30, 40);
+        Lib.SetNextSteps(PlaybookCode, 30, 0, 0);
+    end;
+
+    /// <summary>
+    /// 10 reads the three playbooks, 15 checks each of them (no for the second), 20 calls B for each, 30 reads the run of
+    /// that round for the items step 15 answered yes for, and only when 10.value is A's. 40 is last.
+    /// </summary>
+    local procedure BuildRepeatingCaller(OwnPath: Text; PagedBlock: Boolean)
+    begin
+        NewStopPlaybook(CallerTok);
+        Lib.AddStep(CallerTok, 10, "Playbook Step Type ori"::Action, "Message Type ori"::"Data.Records.Get", StrSubstNo(ReadTok, 'FILTER(CALL589-*)'), 0, '', 0);
+        Lib.SetResultLogPaths(CallerTok, 10, CodePathTok + '>value');
+        Lib.AddStep(CallerTok, 15, "Playbook Step Type ori"::Check, "Message Type ori"::"Data.Records.Get", StrSubstNo(ReadTok, 'CONST(@_current.primaryKey.Code)'), 10, 'result', 0);
+        Lib.AddCondition(CallerTok, 15, "Playbook Cond. Type ori"::Success, 10000, CodePathTok, "Playbook Cond. Operator ori"::NotEquals, CalledTok);
+        Lib.AddStep(CallerTok, 20, "Playbook Step Type ori"::Action, "Message Type ori"::"Orchestrator.Playbook.Run", StrSubstNo(CallTok, CalledTok, '@_current.primaryKey.Code', OwnPath, '@_iter'), 10, 'result', 0);
+        Lib.SetResultLogPaths(CallerTok, 20, 'instanceId>run');
+        Lib.AddStep(CallerTok, 30, "Playbook Step Type ori"::Action, "Message Type ori"::"Data.Records.Get", '{"tableName":"Playbook Instance ori","tableView":"WHERE(ID=CONST(@20.@_iter.run))"}', 10, 'result', 15);
+        Lib.AddCondition(CallerTok, 30, "Playbook Cond. Type ori"::Start, 10000, CopyStr(OwnPath.TrimStart('@'), 1, 250), "Playbook Cond. Operator ori"::Equals, CallerTok);
+        Lib.AddStep(CallerTok, 40, "Playbook Step Type ori"::Action, "Message Type ori"::"Data.Records.Get", StrSubstNo(ReadTok, 'CONST(' + OwnPath + ')'), 0, '', 0);
+        // The first page has two of the three items.
+        if PagedBlock then
+            SetPaged(CallerTok, 10, 30, 2);
+    end;
+
+    /// <summary>
+    /// 10 reads the three playbooks one per page, 20 calls B for the item of the page and 30 sends the number of the
+    /// step that first failed the run, 0 for none. B fails for the first item, or for all of them.
+    /// </summary>
+    local procedure BuildPagedCaller(FailsOnEveryPage: Boolean)
+    begin
+        BuildCalled(CallerTok);
+        if FailsOnEveryPage then begin
+            Lib.AddCondition(CalledTok, 30, "Playbook Cond. Type ori"::Success, 20000, CodePathTok, "Playbook Cond. Operator ori"::NotEquals, CalledTok);
+            Lib.AddCondition(CalledTok, 30, "Playbook Cond. Type ori"::Success, 30000, CodePathTok, "Playbook Cond. Operator ori"::NotEquals, InnerTok);
+        end;
+        NewStopPlaybook(CallerTok);
+        Lib.AddStep(CallerTok, 10, "Playbook Step Type ori"::Action, "Message Type ori"::"Data.Records.Get", StrSubstNo(ReadTok, 'FILTER(CALL589-*)'), 0, '', 0);
+        Lib.AddStep(CallerTok, 20, "Playbook Step Type ori"::Action, "Message Type ori"::"Orchestrator.Playbook.Run", StrSubstNo(CallTok, CalledTok, '@_current.primaryKey.Code', CallerTok, '@_iter'), 10, 'result', 0);
+        Lib.AddStep(CallerTok, 30, "Playbook Step Type ori"::Action, "Message Type ori"::"Data.Records.Get", StrSubstNo(ReadTok, 'CONST(@_run.firstFailedStepNo)'), 0, '', 0);
+        Lib.SetNextSteps(CallerTok, 10, 20, 0);
+        Lib.SetNextSteps(CallerTok, 20, 30, 30);
+        Lib.SetNextSteps(CallerTok, 30, 0, 0);
+        SetPaged(CallerTok, 10, 30, 1);
+    end;
+
+    local procedure RunPagedCaller(FailsOnEveryPage: Boolean; IsSearch: Boolean)
+    var
+        Step: Record "Playbook Step ori";
+        CallerId: Guid;
+    begin
+        BuildPagedCaller(FailsOnEveryPage);
+        if IsSearch then begin
+            Step.Get(CallerTok, 20);
+            Step."Step Type" := Step."Step Type"::Check;
+            Step."Stop At First Success" := true;
+            Step.Modify(true);
+            Lib.AddSuccessCondition(CallerTok, 20, 'playbookStatus', 'Completed');
+        end;
+        Lib.RunPlaybook(CallerTok, CallerId);
+    end;
+
+    /// <summary>The last run of A is Failed at step 20 only, and no step counts as failed.</summary>
+    local procedure AssertMarkedOnce(FailsOnEveryPage: Boolean)
+    var
+        Workspace: Codeunit "Playbook Workspace ori";
+        Snapshot: JsonObject;
+    begin
+        Snapshot := Workspace.GetData();
+        Assert.AreEqual('[20]', Format(PathToken(Snapshot, '_run.failedStepNos')), 'marked once');
+        Assert.AreEqual('20', PathText(Snapshot, '_run.firstFailedStepNo'), 'at the calling step');
+        Assert.AreEqual('0', PathText(Snapshot, '_run.stepsFailed'), 'the step itself did not fail');
+        AssertRun(LastRunId(CallerTok), "Playbook Inst. Status ori"::Failed);
+        if not FailsOnEveryPage then
+            AssertNamesTheCall(LastRunId(CallerTok), 20);
+    end;
+
+    local procedure GetBooleans() Values: List of [Boolean]
+    begin
+        Values.Add(false);
+        Values.Add(true);
+    end;
+
+    local procedure SetPaged(PlaybookCode: Code[20]; StepNo: Integer; ThroughStepNo: Integer; PageSize: Integer)
+    var
+        Step: Record "Playbook Step ori";
+    begin
+        Step.Get(PlaybookCode, StepNo);
+        Step.Paged := true;
+        Step."Page Through Step No." := ThroughStepNo;
+        Step."Page Size" := PageSize;
+        Step.Modify(true);
+    end;
+
+    local procedure SeedRun(PlaybookCode: Code[20]; RunStatus: Enum "Playbook Inst. Status ori"; HoursAgo: Integer): Guid
+    var
+        Instance: Record "Playbook Instance ori";
+    begin
+        Instance.ID := CreateGuid();
+        Instance."Playbook Code" := PlaybookCode;
+        Instance.Status := RunStatus;
+        Instance."Started At" := CurrentDateTime() - HoursAgo * 3600000;
+        Instance."Completed At" := Instance."Started At" + 1000;
+        Instance.Insert(false);
+        exit(Instance.ID);
+    end;
+
+    local procedure ItemCode(Round: Integer): Text
+    begin
+        exit(SelectStr(Round + 1, CallerTok + ',' + CalledTok + ',' + InnerTok));
+    end;
+
+    local procedure LastRunId(PlaybookCode: Code[20]): Guid
+    var
+        Instance: Record "Playbook Instance ori";
+    begin
+        Instance.SetCurrentKey("Playbook Code", "Started At");
+        Instance.SetRange("Playbook Code", PlaybookCode);
+        Instance.FindLast();
+        exit(Instance.ID);
+    end;
+
+    local procedure LoggedSteps(InstanceId: Guid) Steps: Text
+    var
+        StepLog: Record "Playbook Step Log ori";
+    begin
+        StepLog.SetRange("Instance ID", InstanceId);
+        if StepLog.FindSet() then
+            repeat
+                Steps += ',' + Format(StepLog."Step No.");
+            until StepLog.Next() = 0;
+        exit(Steps.TrimStart(','));
+    end;
+
+    local procedure AssertRun(InstanceId: Guid; ExpectedStatus: Enum "Playbook Inst. Status ori")
+    var
+        Instance: Record "Playbook Instance ori";
+    begin
+        Instance.Get(InstanceId);
+        Assert.AreEqual(ExpectedStatus, Instance.Status, Instance."Playbook Code" + ': ' + Instance."Error Text");
+    end;
+
+    local procedure AssertStepReads(InstanceId: Guid; StepNo: Integer; IterationNo: Integer; ExpectedCode: Text)
+    var
+        StepLog: Record "Playbook Step Log ori";
+    begin
+        Assert.IsTrue(StepLog.Get(InstanceId, StepNo, IterationNo), Format(StepNo) + ' has run');
+        Assert.IsTrue(StepLog.GetRequestSent().Contains('CONST(' + ExpectedCode + ')'), Format(StepNo) + ' reads ' + ExpectedCode + ': ' + StepLog.GetRequestSent() + ' ' + StepLog."Error Text");
+    end;
+
+    /// <summary>The run error has the number of the calling step and, after it, the whole error of the last failed called run.</summary>
+    local procedure AssertNamesTheCall(CallerId: Guid; StepNo: Integer)
+    var
+        Instance: Record "Playbook Instance ori";
+        CalledInstance: Record "Playbook Instance ori";
+    begin
+        Instance.Get(CallerId);
+        CalledInstance.SetRange("Playbook Code", CalledTok);
+        CalledInstance.SetRange(Status, CalledInstance.Status::Failed);
+        CalledInstance.FindLast();
+        Assert.AreNotEqual('', CalledInstance."Error Text", 'B has an error');
+        Assert.IsTrue(Instance."Error Text".EndsWith(CalledInstance."Error Text"), 'holds the text of B: ' + Instance."Error Text");
+        Assert.IsTrue(CopyStr(Instance."Error Text", 1, StrLen(Instance."Error Text") - StrLen(CalledInstance."Error Text")).Contains(Format(StepNo)), 'names the calling step: ' + Instance."Error Text");
+    end;
+
+    local procedure AssertCallRequest(CallerId: Guid; StepNo: Integer; Round: Integer; ExpectedItem: Text)
+    var
+        StepLog: Record "Playbook Step Log ori";
+        Request: JsonObject;
+    begin
+        StepLog.Get(CallerId, StepNo, Round);
+        Request.ReadFrom(StepLog.GetRequestSent());
+        Assert.AreEqual(ExpectedItem, PathText(Request, 'initialRequest.item'), 'item, round index ' + Format(Round));
+        Assert.AreEqual(CallerTok, PathText(Request, 'initialRequest.own'), 'value of A, round index ' + Format(Round));
+        Assert.AreEqual(Format(Round), PathText(Request, 'initialRequest.index'), 'index, round index ' + Format(Round));
+    end;
+
+    local procedure AssertRoundAfterTheCall(CallerId: Guid; Round: Integer)
+    var
+        StepLog: Record "Playbook Step Log ori";
+        Answer: JsonObject;
+    begin
+        StepLog.Get(CallerId, 20, Round);
+        Answer.ReadFrom(StepLog.GetResponseReceived());
+        StepLog.Get(CallerId, 30, Round);
+        if Round = 1 then begin
+            Assert.AreEqual(StepLog.Status::Cancelled, StepLog.Status, 'skipped for the second item');
+            exit;
+        end;
+        Assert.AreEqual(StepLog.Status::Completed, StepLog.Status, StepLog."Error Text");
+        Assert.IsTrue(StepLog.GetRequestSent().Contains(PathText(Answer, 'instanceId')), 'the run of this round: ' + StepLog.GetRequestSent());
+    end;
+
+    local procedure PathToken(Source: JsonObject; Path: Text) Token: JsonToken
+    var
+        JsonHelper: Codeunit "Playbook JSON Helper ori";
+    begin
+        Assert.IsTrue(JsonHelper.ResolveJsonPath(Source, Path, Token), Path + ' is in the document: ' + CopyStr(Format(Source), 1, 600));
+    end;
+
+    local procedure PathText(Source: JsonObject; Path: Text): Text
+    begin
+        exit(PathToken(Source, Path).AsValue().AsText());
+    end;
+
+    local procedure StatusOf(StatusText: Text) Result: Enum "Playbook Inst. Status ori"
+    begin
+        Result := Result::Cancelled;
+        case StatusText of
+            'Completed':
+                Result := Result::Completed;
+            'Failed':
+                Result := Result::Failed;
+        end;
+    end;
+
+    local procedure CleanupCall()
+    begin
+        Lib.Cleanup(CallerTok);
+        Lib.Cleanup(CalledTok);
+        Lib.Cleanup(InnerTok);
     end;
 
     local procedure Stop461Languages() Languages: List of [Integer]

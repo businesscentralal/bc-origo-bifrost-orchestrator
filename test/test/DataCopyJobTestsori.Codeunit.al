@@ -28,6 +28,570 @@ codeunit 96408 "Data Copy Job Tests ori"
     var
         CopyLib: Codeunit "Data Copy Tests ori";
         Assert: Codeunit "Library Assert";
+        ImportSessionTimeoutErr: Label 'An import session did not end in round %1', Locked = true;
+        FirstImportCountMsg: Label 'Records of the first import in round %1', Locked = true;
+        SecondImportCountMsg: Label 'Records of the second import in round %1', Locked = true;
+        CountMismatchErr: Label '%1: expected %2, actual %3', Locked = true;
+        RunsAfterRoundMsg: Label 'Runs of %1 after round %2', Locked = true;
+        RunIncompleteErr: Label '%1 was not Completed in round %2. %3 %4', Locked = true;
+        RunsInRoundMsg: Label 'Runs of %1 in round %2', Locked = true;
+        CompletedRunsMsg: Label 'Completed runs of %1, three records each, after round %2', Locked = true;
+
+    /// <summary>#519 AC1: an unrelated standalone copy completes before A releases its written mapping row.</summary>
+    [Test]
+    procedure AC519_UnrelatedStandaloneDoesNotWait()
+    begin
+        Unrelated519(false);
+    end;
+
+    /// <summary>#519 AC1: an unrelated Commit After Step copy completes while A remains uncommitted.</summary>
+    [Test]
+    procedure AC519_UnrelatedGroupDoesNotWait()
+    begin
+        Unrelated519(true);
+    end;
+
+    local procedure Unrelated519(InGroup: Boolean)
+    var
+        MappingA: Record "Copy Table Mapping ori";
+        MappingB: Record "Copy Table Mapping ori";
+        TempJob: Record "Job Queue Entry" temporary;
+        Holder: Codeunit "Ok Sample";
+        Runner: Codeunit "Ok Sample";
+        Completed: Boolean;
+        HeldBefore: Boolean;
+        HeldAfter: Boolean;
+        Failure: Text;
+    begin
+        CopyLib.MsgSetup(MappingB, 2);
+        MappingB.Code := 'X519-B';
+        MappingB.Atomic := true;
+        MappingB.Modify(true);
+        CopyLib.CreateMapping(MappingA, Database::"Test Copy Parent ori", Database::"Test Copy Child ori", 0, true);
+        MappingA.Code := 'X519-A';
+        MappingA.Atomic := true;
+        MappingA.Modify(true);
+        CopyLib.SetPrefixFilter(MappingA, 'X519-');
+        Commit();
+        Holder.StartHolder(MappingA, 'UNRELATED519', 60);
+        HeldBefore := Holder.IsHeld(MappingA.ID);
+        if InGroup then
+            TempJob."Parameter String" := 'GROUP519'
+        else
+            TempJob."Parameter String" := 'RUN519';
+        TempJob."Record ID to Process" := MappingB.RecordId();
+        // B runs in its own scope, so A is stopped also when B raises an error.
+        Completed := Runner.Run(TempJob);
+        if not Completed then
+            Failure := GetLastErrorText() + ' ' + GetLastErrorCallStack()
+        else
+            if not InGroup then begin
+                Failure := Runner.GetResponse519();
+                Completed := Failure.Contains('"status":"Success"');
+            end;
+        HeldAfter := Holder.IsHeld(MappingA.ID);
+        Holder.StopHolder(MappingA.ID);
+        CopyLib.DeleteMapping(MappingA);
+        CopyLib.MsgCleanup();
+        Assert.IsTrue(HeldBefore, 'A held its uncommitted copy run before B started');
+        Assert.IsTrue(HeldAfter, 'A still held its uncommitted copy run when B had ended');
+        Assert.IsTrue(Completed, 'B completed while A held its locks. ' + Failure);
+    end;
+
+    /// <summary>#519 AC2: two different import playbooks started together from two sessions, 20 overlapping rounds, all runs Completed with each import written exactly once.</summary>
+    [Test]
+    procedure AC519_TwoImportPlaybooksTwentyRounds()
+    var
+        Failure: Text;
+        Attempts: Integer;
+        Rounds: Integer;
+    begin
+        SetupImports519();
+        repeat
+            Attempts += 1;
+            if RunRound519(Attempts, Failure) then
+                Rounds += 1;
+        until (Rounds = 20) or (Attempts = 30) or (Failure <> '');
+        // The setup is committed: it is removed before the asserts, so also when a round failed.
+        CleanupImports519();
+        Commit();
+        Assert.AreEqual('', Failure, 'Every run is Completed and wrote its records exactly once');
+        Assert.AreEqual(20, Rounds, 'Rounds in which the two runs overlapped');
+    end;
+
+    local procedure SetupImports519()
+    var
+        MappingA: Record "Copy Table Mapping ori";
+        MappingB: Record "Copy Table Mapping ori";
+        Parent: Record "Test Copy Parent ori";
+    begin
+        CleanupImports519();
+        CopyLib.ExchCreateDef('T353A519', false, 'LINE', 2);
+        CopyLib.ExchMapping(MappingA, 'T519A', 'T353A519', 'LINE');
+        CopyLib.ExchRule(MappingA, 1, 1, 0, '', '');
+        CopyLib.ExchRule(MappingA, 2, 3, 0, '', '');
+        CopyLib.ExchCreateDef('T353B519', false, 'LINE', 2);
+        CopyLib.ExchMapping(MappingB, 'T519B', 'T353B519', 'LINE');
+        MappingB.Validate("Destination Table ID", Database::"Test Copy Parent ori");
+        MappingB.Modify(true);
+        CopyLib.ExchRule(MappingB, 1, Parent.FieldNo(Code), 0, '', '');
+        CopyLib.ExchRule(MappingB, 2, Parent.FieldNo(Description), 0, '', '');
+        // Insert only: a second write of the same record would fail the run.
+        SetAtomicInsertOnly519(MappingA);
+        SetAtomicInsertOnly519(MappingB);
+        BuildImport519('P519A', 'T353A519', 'T519A');
+        BuildImport519('P519B', 'T353B519', 'T519B');
+        Commit();
+    end;
+
+    local procedure SetAtomicInsertOnly519(var Mapping: Record "Copy Table Mapping ori")
+    begin
+        Mapping.Get(Mapping.ID);
+        Mapping."Conflict Mode" := Mapping."Conflict Mode"::InsertOnly;
+        Mapping.Atomic := true;
+        Mapping.Modify(true);
+    end;
+
+    local procedure BuildImport519(PlaybookCode: Code[20]; DefCode: Code[20]; MappingCode: Code[20])
+    var
+        Step: Record "Playbook Step ori";
+        Lib: Codeunit "Playbook Test Library ori";
+        ImportTok: Label '{"mode":"write","source":"%1","item":"0","exchDef":"%2"}', Locked = true;
+        CopyTok: Label '{"code":"%1","sourceFilter":{"dataExchEntryNo":"@30.entryNo"}}', Locked = true;
+        DeleteTok: Label '{"mode":"write","source":"%1D","item":"0","entryNo":"@30.entryNo"}', Locked = true;
+        StepNo: Integer;
+    begin
+        Lib.CreatePlaybook(PlaybookCode);
+        Lib.AddStep(PlaybookCode, 30, "Playbook Step Type ori"::Action, "Message Type ori"::"DataExchange.Import.Test", StrSubstNo(ImportTok, PlaybookCode, DefCode), 0, '', 0);
+        Lib.AddStep(PlaybookCode, 40, "Playbook Step Type ori"::Action, "Message Type ori"::"Orchestrator.CopyMapping.Run", StrSubstNo(CopyTok, MappingCode), 0, '', 0);
+        // The last member deletes the entry and commits the group (Commit After Step stays on).
+        Lib.AddStep(PlaybookCode, 45, "Playbook Step Type ori"::Action, "Message Type ori"::"DataExchange.Entry.Delete.Test", StrSubstNo(DeleteTok, PlaybookCode), 0, '', 0);
+        for StepNo := 30 to 40 do
+            if Step.Get(PlaybookCode, StepNo) then begin
+                Step."Commit After Step" := false;
+                Step."Next Step No. (Success)" := 0;
+                Step."Next Step No. (Failure)" := 0;
+                if StepNo = 30 then
+                    Step."Result Log Paths" := 'entryNo';
+                Step.Modify();
+            end;
+    end;
+
+    /// <summary>Runs both playbooks at once, checks both results and answers whether the two runs overlapped.</summary>
+    local procedure RunRound519(Attempt: Integer; var Failure: Text): Boolean
+    var
+        InstanceA: Record "Playbook Instance ori";
+        InstanceB: Record "Playbook Instance ori";
+        Target: Record "Copy Exch Target ori";
+        Parent: Record "Test Copy Parent ori";
+        Marker: Record "Test Run Marker";
+        SessionA: Integer;
+        SessionB: Integer;
+        Started: DateTime;
+        StartAt: DateTime;
+    begin
+        Marker.SetFilter(Source, 'P519*');
+        Marker.DeleteAll();
+        Target.DeleteAll();
+        Parent.SetFilter(Code, 'X361-*');
+        Parent.DeleteAll();
+        Commit();
+        Started := CurrentDateTime();
+        StartAt := Started + 2000;
+        SessionA := StartImport519('P519A', StartAt);
+        SessionB := StartImport519('P519B', StartAt);
+        while Session.IsSessionActive(SessionA) or Session.IsSessionActive(SessionB) do begin
+            if CurrentDateTime() - Started > 60000 then begin
+                StopImport519(SessionA);
+                StopImport519(SessionB);
+                Failure := StrSubstNo(ImportSessionTimeoutErr, Attempt);
+                exit(false);
+            end;
+            Sleep(100);
+        end;
+        SelectLatestVersion();
+        GetRun519('P519A', Attempt, Started, InstanceA, Failure);
+        GetRun519('P519B', Attempt, Started, InstanceB, Failure);
+        CheckRun519('T519A', Attempt, Failure);
+        CheckRun519('T519B', Attempt, Failure);
+        CheckCount519(3, Target.Count(), StrSubstNo(FirstImportCountMsg, Attempt), Failure);
+        CheckCount519(3, Parent.Count(), StrSubstNo(SecondImportCountMsg, Attempt), Failure);
+        if Failure <> '' then
+            exit(false);
+        exit((InstanceA."Started At" < InstanceB."Completed At") and (InstanceB."Started At" < InstanceA."Completed At"));
+    end;
+
+    local procedure StartImport519(PlaybookCode: Code[20]; StartAt: DateTime) SessionNo: Integer
+    var
+        TempJob: Record "Job Queue Entry" temporary;
+    begin
+        TempJob."Parameter String" := CopyStr('PLAYBOOK519|' + PlaybookCode + '|' + Format(StartAt, 0, 9), 1, MaxStrLen(TempJob."Parameter String"));
+        Assert.IsTrue(StartSession(SessionNo, Codeunit::"Ok Sample", CompanyName(), TempJob), 'The import session started');
+    end;
+
+    local procedure StopImport519(SessionNo: Integer)
+    begin
+        if Session.IsSessionActive(SessionNo) then
+            if StopSession(SessionNo) then;
+    end;
+
+    /// <summary>Keeps the first difference; the test asserts it after its cleanup.</summary>
+    local procedure CheckCount519(Expected: Integer; Actual: Integer; What: Text; var Failure: Text)
+    begin
+        if (Failure = '') and (Expected <> Actual) then
+            Failure := StrSubstNo(CountMismatchErr, What, Expected, Actual);
+    end;
+
+    /// <summary>Every attempt left one more run of the playbook, and all of them are Completed.</summary>
+    local procedure GetRun519(PlaybookCode: Code[20]; Attempt: Integer; Since: DateTime; var Instance: Record "Playbook Instance ori"; var Failure: Text)
+    var
+        StepLog: Record "Playbook Step Log ori";
+        ErrorText: Text;
+    begin
+        Instance.SetRange("Playbook Code", PlaybookCode);
+        CheckCount519(Attempt, Instance.Count(), StrSubstNo(RunsAfterRoundMsg, PlaybookCode, Attempt), Failure);
+        Instance.SetFilter(Status, '<>%1', Instance.Status::Completed);
+        if Instance.FindFirst() then begin
+            StepLog.SetRange("Instance ID", Instance.ID);
+            StepLog.SetFilter("Error Text", '<>%1', '');
+            if StepLog.FindSet() then
+                repeat
+                    ErrorText += StepLog."Error Text" + ' | ';
+                until StepLog.Next() = 0;
+            if Failure = '' then
+                Failure := StrSubstNo(RunIncompleteErr, PlaybookCode, Attempt, Instance."Error Text", ErrorText);
+            exit;
+        end;
+        // The run of this round.
+        Instance.SetRange(Status);
+        Instance.SetFilter("Started At", '>=%1', Since);
+        CheckCount519(1, Instance.Count(), StrSubstNo(RunsInRoundMsg, PlaybookCode, Attempt), Failure);
+        if Instance.FindFirst() then;
+    end;
+
+    local procedure CheckRun519(MappingCode: Code[20]; Attempt: Integer; var Failure: Text)
+    var
+        Mapping: Record "Copy Table Mapping ori";
+        CopyRun: Record Origo.Bifrost.Orchestrator."Copy Table Run ori";
+    begin
+        Mapping.SetRange(Code, MappingCode);
+        Mapping.FindFirst();
+        CopyRun.SetRange("Mapping ID", Mapping.ID);
+        CopyRun.SetRange(Status, CopyRun.Status::Completed);
+        CopyRun.SetRange(Inserted, 3);
+        CheckCount519(Attempt, CopyRun.Count(), StrSubstNo(CompletedRunsMsg, MappingCode, Attempt), Failure);
+    end;
+
+    local procedure CleanupImports519()
+    var
+        Parent: Record "Test Copy Parent ori";
+        Marker: Record "Test Run Marker";
+        Lib: Codeunit "Playbook Test Library ori";
+    begin
+        Lib.Cleanup('P519A');
+        Lib.Cleanup('P519B');
+        Marker.SetFilter(Source, 'P519*');
+        Marker.DeleteAll();
+        Parent.SetFilter(Code, 'X361-*');
+        Parent.DeleteAll();
+        CopyLib.ExchCleanup();
+    end;
+
+    /// <summary>#616 AC1: an import deletes its own entry while another import holds uncommitted key map rows of another mapping and entry.</summary>
+    [Test]
+    procedure AC616_DeleteDoesNotWaitForAnotherImport()
+    var
+        MappingA: Record "Copy Table Mapping ori";
+        MappingB: Record "Copy Table Mapping ori";
+        Holder: Codeunit "Ok Sample";
+        EntryA: Integer;
+        EntryB: Integer;
+        RowsAfter: Integer;
+        Deleted: Boolean;
+        EntryLeft: Boolean;
+        HeldBefore: Boolean;
+        HeldAfter: Boolean;
+        ActiveAfter: Boolean;
+        Failure: Text;
+    begin
+        // [GIVEN] Session A with uncommitted key map rows, and the committed entry and rows of B
+        Setup616(MappingA, MappingB, EntryA, EntryB);
+        Holder.InsertKeyMapRows616(MappingB.ID, EntryB, 3);
+        Commit();
+        Holder.StartKeyMapHolder(MappingA, EntryA, 60);
+        HeldBefore := Holder.IsHeld(MappingA.ID);
+        // [WHEN] B deletes its entry and commits, before A is stopped
+        Deleted := Delete616('NORMAL', EntryB, Failure);
+        // [THEN] B has finished and A still holds the same rows
+        HeldAfter := Holder.IsHeld(MappingA.ID);
+        ActiveAfter := Holder.IsHolderActive();
+        EntryLeft := EntryExists616(EntryB);
+        RowsAfter := CountRows616(MappingB.ID, EntryB);
+        // StopHolder returns when the rows of A are gone: they were never committed.
+        Holder.StopHolder(MappingA.ID);
+        Cleanup616(MappingA, MappingB, EntryA, EntryB);
+        Assert.IsTrue(HeldBefore, 'A held its uncommitted key map rows before B started');
+        Assert.IsTrue(Deleted, 'B deleted its entry while A held its rows. ' + Failure);
+        Assert.IsTrue(HeldAfter and ActiveAfter, 'A still held its uncommitted key map rows when B had ended');
+        Assert.IsFalse(EntryLeft, 'The entry of B is deleted');
+        Assert.AreEqual(0, RowsAfter, 'Key map rows of B');
+    end;
+
+    /// <summary>#616: uncommitted rows of the same entry are still waited for, so the delete never passes them by.</summary>
+    [Test]
+    procedure AC616_DeleteWaitsForRowsOfItsOwnEntry()
+    var
+        MappingA: Record "Copy Table Mapping ori";
+        MappingB: Record "Copy Table Mapping ori";
+        Common: Codeunit "Copy Msg Common ori";
+        Holder: Codeunit "Ok Sample";
+        EntryA: Integer;
+        EntryB: Integer;
+        Deleted: Boolean;
+        EntryLeft: Boolean;
+        IsLock: Boolean;
+        Failure: Text;
+    begin
+        Setup616(MappingA, MappingB, EntryA, EntryB);
+        Holder.StartKeyMapHolder(MappingA, EntryA, 60);
+        Deleted := Delete616('SHORT', EntryA, Failure);
+        IsLock := Common.IsLockCode(GetLastErrorCode());
+        EntryLeft := EntryExists616(EntryA);
+        Holder.StopHolder(MappingA.ID);
+        Cleanup616(MappingA, MappingB, EntryA, EntryB);
+        Assert.IsFalse(Deleted, 'The delete waits for the uncommitted rows of the same entry');
+        Assert.IsTrue(IsLock, 'The delete ends with a lock error. ' + Failure);
+        Assert.IsTrue(EntryLeft, 'The entry stays when its rows cannot be deleted');
+    end;
+
+    /// <summary>#616 AC2: only the rows of the deleted entry leave, in every mapping, with and without the delete trigger.</summary>
+    [Test]
+    procedure AC616_OnlyRowsOfTheDeletedEntryLeave()
+    var
+        MappingA: Record "Copy Table Mapping ori";
+        MappingB: Record "Copy Table Mapping ori";
+        DataExch: Record "Data Exch.";
+        TempDataExch: Record "Data Exch." temporary;
+        Holder: Codeunit "Ok Sample";
+        EntryA: Integer;
+        EntryB: Integer;
+        Rows: List of [Integer];
+        KeptBefore: Text;
+        KeptAfter: Text;
+    begin
+        // [GIVEN] Rows of both entries in both mappings, and rows of no entry
+        Setup616(MappingA, MappingB, EntryA, EntryB);
+        Holder.InsertKeyMapRows616(MappingA.ID, EntryA, 2);
+        Holder.InsertKeyMapRows616(MappingB.ID, EntryA, 3);
+        Holder.InsertKeyMapRows616(MappingA.ID, EntryB, 4);
+        Holder.InsertKeyMapRows616(MappingB.ID, EntryB, 5);
+        Holder.InsertKeyMapRows616(MappingA.ID, 0, 1);
+        KeptBefore := RowsText616(MappingA.ID, EntryA) + RowsText616(MappingB.ID, EntryA) + RowsText616(MappingA.ID, 0);
+        // [WHEN] A temporary copy of the entry is deleted [THEN] every row stays
+        TempDataExch."Entry No." := EntryB;
+        TempDataExch.Insert(false);
+        TempDataExch.Delete(false);
+        Rows.Add(CountRows616(MappingA.ID, EntryB) + CountRows616(MappingB.ID, EntryB));
+        // [WHEN] The entry is deleted [THEN] its rows leave both mappings and the other rows are the same
+        DataExch.Get(EntryB);
+        DataExch.Delete(true);
+        Rows.Add(CountRows616(MappingA.ID, EntryB) + CountRows616(MappingB.ID, EntryB));
+        KeptAfter := RowsText616(MappingA.ID, EntryA) + RowsText616(MappingB.ID, EntryA) + RowsText616(MappingA.ID, 0);
+        // [WHEN] The other entry is deleted without its trigger [THEN] its rows leave too, and the rows of no entry stay
+        DataExch.Get(EntryA);
+        DataExch.Delete(false);
+        Rows.Add(CountRows616(MappingA.ID, EntryA) + CountRows616(MappingB.ID, EntryA));
+        Rows.Add(CountRows616(MappingA.ID, 0));
+        Cleanup616(MappingA, MappingB, EntryA, EntryB);
+        Assert.AreEqual(9, Rows.Get(1), 'A temporary record deletes no key map rows');
+        Assert.AreEqual(0, Rows.Get(2), 'Rows of the deleted entry');
+        Assert.AreEqual(KeptBefore, KeptAfter, 'Rows of the other entry and of no entry are untouched');
+        Assert.AreEqual(0, Rows.Get(3), 'Rows of the entry that was deleted without its trigger');
+        Assert.AreEqual(1, Rows.Get(4), 'Rows of no entry');
+    end;
+
+    /// <summary>#616 AC3: a rollback after the delete brings back the entry and its key map rows.</summary>
+    [Test]
+    procedure AC616_RollbackRestoresEntryAndRows()
+    var
+        MappingA: Record "Copy Table Mapping ori";
+        MappingB: Record "Copy Table Mapping ori";
+        Holder: Codeunit "Ok Sample";
+        EntryA: Integer;
+        EntryB: Integer;
+        Deleted: Boolean;
+        EntryLeft: Boolean;
+        Failure: Text;
+        RowsBefore: Text;
+        RowsAfter: Text;
+    begin
+        Setup616(MappingA, MappingB, EntryA, EntryB);
+        Holder.InsertKeyMapRows616(MappingB.ID, EntryB, 3);
+        Commit();
+        RowsBefore := RowsText616(MappingB.ID, EntryB);
+        Deleted := Delete616('ROLLBACK', EntryB, Failure);
+        EntryLeft := EntryExists616(EntryB);
+        RowsAfter := RowsText616(MappingB.ID, EntryB);
+        Cleanup616(MappingA, MappingB, EntryA, EntryB);
+        Assert.IsFalse(Deleted, 'The transaction is rolled back');
+        Assert.IsTrue(Failure.StartsWith(Holder.GetRolledBackText616()), 'Entry and rows were gone before the rollback. ' + Failure);
+        Assert.IsTrue(EntryLeft, 'The entry is back');
+        Assert.AreNotEqual('', RowsBefore, 'The entry had key map rows');
+        Assert.AreEqual(RowsBefore, RowsAfter, 'The same key map rows are back');
+    end;
+
+    /// <summary>#616: a user with the copy execution set deletes an entry without key map rows, and the rows of another entry stay.</summary>
+    [Test]
+    procedure AC616_RestrictedUserDeletesEntryWithoutRows()
+    var
+        MappingA: Record "Copy Table Mapping ori";
+        MappingB: Record "Copy Table Mapping ori";
+        Holder: Codeunit "Ok Sample";
+        LowerPermissions: Codeunit "Library - Lower Permissions";
+        EntryA: Integer;
+        EntryB: Integer;
+        RowsAfter: Integer;
+        Deleted: Boolean;
+        EntryLeft: Boolean;
+        Lowered: Boolean;
+        Failure: Text;
+    begin
+        Setup616(MappingA, MappingB, EntryA, EntryB);
+        Holder.InsertKeyMapRows616(MappingA.ID, EntryA, 3);
+        Commit();
+        LowerPermissions.StartLoggingNAVPermissions();
+        LowerPermissions.SetExactPermissionSet('D365 BASIC');
+        // The right to delete a Data Exchange entry.
+        LowerPermissions.AddPermissionSet('D365 BASIC ISV');
+        LowerPermissions.AddPermissionSet('BIFROST CopyExec ori');
+        LowerPermissions.AddPermissionSet('Orch T Execute ori');
+        Lowered := LowerPermissions.HasChangedPermissions();
+        Deleted := Delete616('NORMAL', EntryB, Failure);
+        LowerPermissions.SetOutsideO365Scope();
+        LowerPermissions.StopLoggingNAVPermissions();
+        RowsAfter := CountRows616(MappingA.ID, EntryA);
+        EntryLeft := EntryExists616(EntryB);
+        Cleanup616(MappingA, MappingB, EntryA, EntryB);
+        Assert.IsTrue(Lowered, 'Permissions must be lowered');
+        Assert.IsTrue(Deleted, 'The restricted user deletes the entry. ' + Failure);
+        Assert.IsFalse(EntryLeft, 'The entry is deleted');
+        Assert.AreEqual(3, RowsAfter, 'Key map rows of the other entry');
+    end;
+
+    local procedure Setup616(var MappingA: Record "Copy Table Mapping ori"; var MappingB: Record "Copy Table Mapping ori"; var EntryA: Integer; var EntryB: Integer)
+    begin
+        CopyLib.CreateMapping(MappingA, Database::"Test Copy Parent ori", Database::"Test Copy Child ori", 0, true);
+        CopyLib.CreateMapping(MappingB, Database::"Test Copy Parent ori", Database::"Test Copy Child ori", 0, true);
+        EntryA := CopyLib.ExchNewEntry('', false);
+        EntryB := CopyLib.ExchNewEntry('', false);
+        Commit();
+    end;
+
+    /// <summary>Deletes the entry in its own scope, so the test can stop the holder and clean up also after an error.</summary>
+    local procedure Delete616(HowToDelete: Text; EntryNo: Integer; var Failure: Text): Boolean
+    var
+        TempJob: Record "Job Queue Entry" temporary;
+        Runner: Codeunit "Ok Sample";
+    begin
+        TempJob."Parameter String" := CopyStr('DELETE616|' + HowToDelete + '|' + Format(EntryNo, 0, 9), 1, MaxStrLen(TempJob."Parameter String"));
+        if Runner.Run(TempJob) then
+            exit(true);
+        Failure := GetLastErrorText() + ' ' + GetLastErrorCallStack();
+    end;
+
+    local procedure EntryExists616(EntryNo: Integer): Boolean
+    var
+        DataExch: Record "Data Exch.";
+    begin
+        DataExch.SetRange("Entry No.", EntryNo);
+        exit(not DataExch.IsEmpty());
+    end;
+
+    local procedure CountRows616(MappingId: Guid; EntryNo: Integer): Integer
+    var
+        KeyMap: Record Origo.Bifrost.Orchestrator."Copy Key Map ori";
+    begin
+        KeyMap.ReadIsolation := IsolationLevel::ReadUncommitted;
+        KeyMap.SetRange("Mapping ID", MappingId);
+        KeyMap.SetRange("Data Exch. Entry No.", EntryNo);
+        exit(KeyMap.Count());
+    end;
+
+    /// <summary>The key map rows with their system IDs, so a row that was deleted and added again is another row.</summary>
+    local procedure RowsText616(MappingId: Guid; EntryNo: Integer) Result: Text
+    var
+        KeyMap: Record Origo.Bifrost.Orchestrator."Copy Key Map ori";
+    begin
+        KeyMap.SetRange("Mapping ID", MappingId);
+        KeyMap.SetRange("Data Exch. Entry No.", EntryNo);
+        if KeyMap.FindSet() then
+            repeat
+                Result += Format(KeyMap.SystemId, 0, 4) + Format(KeyMap."Source SystemId", 0, 4) + Format(KeyMap."Target SystemId", 0, 4);
+            until KeyMap.Next() = 0;
+    end;
+
+    local procedure Cleanup616(var MappingA: Record "Copy Table Mapping ori"; var MappingB: Record "Copy Table Mapping ori"; EntryA: Integer; EntryB: Integer)
+    var
+        KeyMap: Record Origo.Bifrost.Orchestrator."Copy Key Map ori";
+        DataExch: Record "Data Exch.";
+    begin
+        KeyMap.SetFilter("Mapping ID", '%1|%2', MappingA.ID, MappingB.ID);
+        KeyMap.DeleteAll();
+        DataExch.SetFilter("Entry No.", '%1|%2', EntryA, EntryB);
+        DataExch.DeleteAll(true);
+        CopyLib.DeleteMapping(MappingA);
+        CopyLib.DeleteMapping(MappingB);
+        Commit();
+    end;
+
+    /// <summary>#519: a group member stamps Last Copy Time only after the group has committed.</summary>
+    [Test]
+    procedure AC519_GroupTimeIsWrittenAfterTheCommit()
+    begin
+        GroupTime519(false);
+    end;
+
+    /// <summary>#519: the stamp never takes over a mapping that another user has saved.</summary>
+    [Test]
+    procedure AC519_GroupTimeIsNotWrittenForAnotherOwner()
+    begin
+        GroupTime519(true);
+    end;
+
+    local procedure GroupTime519(OwnerChanged: Boolean)
+    var
+        Mapping: Record "Copy Table Mapping ori";
+        CopyRun: Record Origo.Bifrost.Orchestrator."Copy Table Run ori";
+        Engine: Codeunit "Internal Copy Table ori";
+        Deletes: Codeunit "Copy Delete Registry ori";
+        Caller: Codeunit "Data Copy Tests ori";
+        TimeBeforeCommit: DateTime;
+    begin
+        CopyLib.MsgSetup(Mapping, 2);
+        Mapping.Atomic := true;
+        Mapping.Modify(true);
+        Commit();
+        Deletes.BeginGroup();
+        Engine.ExecuteInGroup(Mapping.ID, CopyRun);
+        Mapping.Get(Mapping.ID);
+        TimeBeforeCommit := Mapping."Last Copy Time";
+        Commit();
+        if OwnerChanged then begin
+            Caller.NativeSetCaller(CreateGuid());
+            BindSubscription(Caller);
+        end;
+        Engine.WriteGroupCopyTimes();
+        if OwnerChanged then
+            UnbindSubscription(Caller);
+        Deletes.Reset();
+        Mapping.Get(Mapping.ID);
+        CopyLib.MsgCleanup();
+        Assert.AreEqual(0DT, TimeBeforeCommit, 'No mapping write before the commit');
+        if OwnerChanged then
+            Assert.AreEqual(0DT, Mapping."Last Copy Time", 'Not written when the owner differs')
+        else
+            Assert.AreEqual(CopyRun."Finished At", Mapping."Last Copy Time", 'The finish time of the run');
+    end;
 
     /// <summary>AC06: the job queue copies the mapping in Record ID to Process, or every non-manual mapping.</summary>
     [Test]

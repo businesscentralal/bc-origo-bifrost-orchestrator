@@ -1,4 +1,79 @@
+## Unreleased — #594 (refusal of a data.code with the wrong JSON type)
+- `Orchestrator.EventSetup.Get`, `Orchestrator.EventSetup.Set` and `Orchestrator.Event.Preview` now answer `InvalidParameterFormat` when `data.code` is an object or a list. Before, they answered `MissingParameter` although a code was sent. A code that is null or empty, or left out in Set and Preview, still answers `MissingParameter`.
+- The help of the three types lists every refusal of `data.code`. No new objects, labels or translations. Tests `Scenario594_*` in 96414.
+
+## Unreleased — #506 (copy mapping lookup by `code` or `id`)
+- `Orchestrator.CopyMapping.Preview`, `.Run`, `.Enqueue` and `Orchestrator.CopyRun.Get`: an `id` that is not a GUID is now refused with `InvalidParameter` and parameter `id`, not as a missing `code`. The `MissingParameter` text says that `code` or `id` can be sent. A GUID that matches no mapping of yours is `RecordNotFound` with parameter `id`.
+- The help of the four types lists `MissingParameter` and the `id` refusal. No new objects or parameters. Tests `AC506_*` in 96424.
+
+## Unreleased — #603 (document sending profile guidance)
+- The last Document Sent guide step now says to choose the sending profile on the customer or vendor and leave the send dialog options as they are, in English and Icelandic.
+- The refusal for a profile without an enabled event line says to send with the profile unchanged. Updated the event guide documentation and Icelandic translations. No behaviour changes or new object IDs.
+
 # Changelog
+
+## Unreleased — #616 (deleting a Data Exchange entry does not wait for another import)
+- Two files imported at the same time with different mappings no longer stop each other. When one import deleted its Data Exchange entry, it could wait for the other import and fail with a lock timeout, and the whole playbook run was rolled back. The delete now touches only the rows of its own entry.
+- As before, the internal key map rows of an entry are deleted together with the entry, and both come back if the run is rolled back.
+- No new objects, fields, message types or parameters. Tests `AC616_*` in 96408.
+
+## Unreleased — #614 (check before sending a document again)
+- The notes in the help of `Purchase.Order.Send`, `Sales.OrderConfirmation.Send` and `Sales.Quote.Send` now say what to check when a call gives no answer: `No. Printed` on the document compared with the value from before the call, on a quote also `Quote Sent to Customer`, and with an e-mail profile also Sent Emails, the Email Outbox and Job Queue Entries. `No. Printed` is a sign, not proof.
+- Help text only: a retry still sends again, `idempotent` is still false, and requests and answers are unchanged. No new objects. Test `SendHelp_TellsToCheckBeforeSendingAgain` in 96472.
+
+## Unreleased — #607 (help lists `status` of a staged answer)
+- The help of `Orchestrator.Report.SaveAs`, `Sales.OrderConfirmation.Pdf`, `Sales.Quote.Pdf` and `Purchase.Order.Pdf` now lists `status` and says that it is present only when the file is saved for later use (staged). The staged examples show `"status":"Success"`.
+- `Orchestrator.Report.SaveAs` also lists `warnings`, which a staged answer has when the request holds an unknown data key or a subject.
+- Help text only; the answers are unchanged. No new objects. Tests `Scenario607_*` in 96464 and the three PDF test codeunits.
+
+## Unreleased — #597 (ODBC-IMPORT README describes paging)
+- The ODBC-IMPORT playbook README no longer says there is no paging. It describes `pageKey` of `ODBC.Query.Run` (Bifrost ODBC 28.0.1 or later), the limits per page and for the staged file, what to change in step 10, and what to do with 28.0.0. Markdown only; the templates are unchanged.
+
+## Unreleased — #534 amendment (long headline with an already named problem)
+- A failed step reserves space for its actual step number, so a near-full headline that already names the first problem keeps the whole remaining-problem count in the step, run, Run/Resume/GetRun answers and run card. A count that cannot fit is omitted whole. English and Icelandic boundary regressions extend codeunit 96430. No new object IDs.
+
+## Unreleased — #608 (the customer of a sent shipment in the preview)
+- The preview of a **Document Sent** line no longer presents one customer as certain for a posted shipment whose sell-to and bill-to customers differ. **Post and Send** on the sales order gives the sell-to customer, **Send** on the posted shipment the bill-to customer. `Orchestrator.Event.Preview` has a new optional response field `note`, and the **Preview** action shows the same text under the request. `customerNo` in the preview is still the bill-to customer.
+- The event itself is unchanged. With the same customer in both fields the preview is as before.
+- The table is in the help of `Orchestrator.Event.Preview`, `Help.Orchestrator.Get` and `docs/playbook-events.md`; `Orchestrator.Event.List` describes `customerNo` in the same way. No new object IDs. Tests `Sent608_*` in 96414.
+
+## Unreleased — #606 (sent documents and background job rights)
+- Tests cover sending a posted sales invoice through an Async Document Sent line with `ORCH NOJQ POST ORI`: sending succeeds, no job is queued, the notification names the invoice and telemetry records the missing job rights. The same user with `BIFROST EventUse ori` queues exactly one job. Both tests first check the effective insert permission and clean their fixtures.
+- Compile cleanup: eight existing copy-job test diagnostics in codeunit 96408 use locked labels without changing their text or assertions.
+- Test-only change in codeunit 96414 `Enqueue Playbook Tests`; no new object IDs or product changes.
+## Unreleased — #601 (help examples that can be copied and run)
+- The help examples of `Orchestrator.Report.Run` and `Orchestrator.Entry.Run` now send `expectedCount` 1. Without it, the copied request was answered with `ConfirmationRequired` when **Require Confirmation for Irreversible Messages** is on.
+- The failure example of `Orchestrator.Report.Run` uses report 99003805, which stops on its missing Starting Date. The success example shows `usedPreset` false. Both titles say that no preset is saved for the calling user.
+- Help text only; the message types work as before. No new objects. Test `IrreversibleTypes_EveryExampleRequestCarriesExpectedCount` in 96492.
+## Unreleased — #401 (three sample playbooks for monthly card charges)
+- New sample playbook `CARD-CHARGE-MONTH`: selects the open invoices with a table view, once, and starts the charge. With nothing to charge the run ends Completed.
+- New sample playbook `CARD-CHARGE-DAILY`: continues the batches that have been started, releases invoices the card cannot pay to another payment method, and lists cards that expire, charges with an unknown outcome, batches nobody has started and lines that still wait. It never makes a new selection and never charges an Unknown line again. Its lists are read page by page (needs #589 and #604).
+- New sample playbook `CARD-CHARGE-RELEASE`: CARD-CHARGE-DAILY calls it once per invoice line; it finds the line, then rereads and releases it in one commit group (steps 20–30). Start conditions on the first group member skip lines already released; Success conditions on the reread reject a line that has changed. Both language guides specify the commit settings and step-number ordering.
+- Without `BIFROST TCharge ori` or `BIFROST TToken ori` the run ends as Failed with the reason in the step log, and there is no new try in the same run.
+- They use message types of Bifrost Iceland Treasury. The guides are in English and Icelandic and name the permissions, the schedule and who reads the report. Keep the fallback payment method out of the table view, as the sample does.
+- No product objects. Tests `AC401_*` in 96444 with scripted `Test.CardCharge.*` and `Test.CardToken.List` types; new test objects: table 96407 `Card Charge Fixture ori`, enumextension 96449 `Card Charge Test Types ori` (values 96492-96496).
+
+## Unreleased — #604 (a paged step also accepts `total`)
+- A paged playbook step reads the row count from `noOfRecords` as before. When the answer has no `noOfRecords`, `total` is used if the same answer also has `skip` and `take` as whole numbers. An invalid `noOfRecords` still fails the step.
+- The error of a refused page names both fields. No new object, field, parameter or message type. Tests `PagedStep_Total*`, `PagedStep_InvalidNoOfRecordsBesideTotal_Refused` and `PagedStep_ZeroInTotal_Completes` in `Playbook Run Msg Tests`.
+## Unreleased — #555 (Transform XML with an XSLT stylesheet)
+- Fixed: XML and referenced stylesheets with long leading whitespace are recognized within the existing size limits. Runtime argument refusals retain the first explanation. Argument 3 help now states that Transform XML requires it to be empty. Regression tests extend codeunit 96468; no new object IDs.
+- New Transform operation **Transform XML** (is-IS: **Umbreyta XML**, enum value 33 of `Transform Operation ori`): converts XML with an XSLT 1.0 stylesheet into XML, text or HTML. The stylesheet comes from the row, from a staging id, or from a value of an earlier step (XML text or base64). The result is text.
+- New field 70 `Stylesheet` on `Playbook Transform ori`, with **Edit Stylesheet**, **Import Stylesheet** and **Export Stylesheet** on **Transform Fields**. It goes with the playbook in export and import. A changed stylesheet ends a run that waits, as other changes of the playbook do.
+- A stylesheet that could stop the service is refused before it runs: templates that can start themselves without going down in the XML, and stylesheets over the limits listed in the help. `Orchestrator.Playbook.Verify` makes the same checks for a stylesheet on the row, with the new findings `TransformStylesheetMissing` and `TransformStylesheetInvalid`. For a stylesheet from an earlier step it can only check the path, and says so with `TransformStylesheetNotChecked`, a finding with the new severity `info` that never stops a run or a schedule.
+- New objects: codeunits 10035128 `Playbook XSLT ori` and 10035129 `XSLT Check ori`, page 10035110 `Playbook Stylesheet ori`. Tests `Scenario_555_*` in 96468, 96469 and 96498.
+
+## Unreleased — #574 (playbook run figures on the Bifröst page)
+- The **Playbook Runs** part on the Bifröst page gets **Runs (24 h)**, **Failed Runs (24 h)**, **Running Now** and **Waiting**. Each opens **Playbook Execution Log** with the runs it counted, newest first. **Runs to Confirm** is unchanged.
+- The part is now shown to a user who may open the page **Playbook Cues** (`AccessByPermission` on the page instead of the run table). **BIFROST Orchestr ori** gets that page. **BIFROST EventAdm ori** is unchanged, so a user with only that set does not see the part.
+- Two new non-unique keys on **Playbook Instance ori** (`"Started At", Status` and `Status`). No new fields, message types or parameters.
+- New codeunit 10035130 `Playbook Run Cues ori`. Tests `Cue574_*` in 96407.
+## Unreleased — #589 (a playbook keeps its own workspace when it calls another playbook)
+- Fixed: after a step with `Orchestrator.Playbook.Run`, later steps, conditions and rounds of the calling playbook read the values of the called playbook, or nothing. The calling playbook now continues with its own workspace (`_run`, `_steps`, `_sys`, `_initial` and the step values) after every call, whatever the outcome: single, For Each and search steps, also in a paged block, and steps with a preview count.
+- **Changed:** values of the called playbook can no longer be read from the workspace after the call. Read the fields of the response with **Result Log Paths**, for example `playbookStatus>called`. The step results of the called playbook are in the step log of its `instanceId`.
+- **Changed:** a playbook whose own earlier step failed now ends Failed, also when a playbook it calls later succeeds.
+- **Changed:** a called playbook that ends Failed makes the calling run Failed, also from a Check step whose condition holds, unless the calling step has **Exclude From Run Status**. The calling step keeps its status and path; its log row holds the error of the called run, and the run error names the calling step with that error. A step in a paged block that calls a playbook on every page marks the run once, when the step has its final answer.
+- The help of `Orchestrator.Playbook.Run` and the playbook guide describe this. No new objects. Tests `Call589_*` in 96430 and 96414.
 
 ## Unreleased — #559 (a confirmation step can ask the user to choose or type a value)
 - A **Wait for Confirmation** step has seven new settings, fields 174–180 on `Playbook Step ori`: **Answer Name**, **Answer Label**, **Choices From**, **Choice Property**, **Allow Another Value**, **Answer Required** and **Answer Pattern**. They are hidden columns on the playbook steps; show them with page customization. A step without an answer name works as before, also for a run that waited during the update.
@@ -13,6 +88,10 @@
 
 ## Unreleased — #545 (Answered By on the run card)
 - Tests that **Answered By** on **Playbook Execution Detail** is empty while a run waits, shows the user name (never a security ID) after confirm or reject, and is empty for a deleted or unknown user, also for a user with only playbook view rights. The behaviour itself came with #511 and #535. No new objects. Tests `AC545_*` in 96407.
+## Unreleased — #519 (a copy run does not wait for a run of an unrelated mapping)
+- A run of one mapping no longer meets the locks of an uncommitted copy run of another mapping, standalone or in a Commit After Step group. Execution takes an update lock on its own mapping row and reads other mappings at ReadCommitted; opening a run locks only its own run rows, not the run table. Saving a mapping keeps the locked duplicate-code check.
+- In a Commit After Step group, `Last Copy Time` is written right after the group has committed, not inside its transaction. It holds the finish time of the run, is written only while the caller still owns the mapping, and is not written when the group rolls back.
+- No retry, no queue, no new objects, fields, message contracts or user-facing texts. Tests `AC519_*` in codeunit 96408 with the holder in 96410.
 
 ## Unreleased — #566 (complete the permission-set reference)
 - Both README permission-set tables now list every assignable set with its existing object ID and purpose. The Permissions table describes copy authoring and execution, event setup and optional background queueing rights, rejection and confirmation of others' runs, and read-only Table Data access.
@@ -78,6 +157,15 @@
 
 ## Unreleased — #546 (expiry time of a confirmation)
 - The text for an expired confirmation now shows the time as `YYYY-MM-DD HH:mm UTC`, for example `2026-04-03 08:32 UTC`, in English and Icelandic: in the answer of `Orchestrator.Playbook.Resume`, in the error stored on the run and in `error` of `Orchestrator.Playbook.GetRun`. It was written in the regional format of the service session, without a time zone. The field `expiresAt` is unchanged. No new objects.
+
+## Unreleased — #496, #499, #494 (copy mapping: resume, ended session, trial counts)
+- #496: `Blocked` and `Description` no longer raise the Version of a copy mapping. A copy that `Blocked` stops ends with issue code `Blocked` (it was `VersionChanged`) and can be resumed when the mapping is open again. When `resume` is refused because the mapping changed, the next step says that the run cannot be resumed and how to copy the remaining rows. Runs that were stopped by blocking before this version stay refused.
+- #499: `Orchestrator.CopyRun.Get` answers a run whose session has ended as `Stopped`, with `stopPolling` true and a `nextStep`: by run, by job and in the list. The stored run is not changed.
+- #494: level `trial` of `Orchestrator.CopyMapping.Preview` counts an existing row without a changed value as `wouldSkip`, as the run does. The help says that `simulate` does not compare values.
+- #496: the Version also stays the same for a mapping with a source view. Every save of such a mapping raised it before.
+- No new objects. Tests `AC496_*`, `AC499_*` and `AC494_*` in 96424, and `AC496_FilteredMappingKeepsVersion` in 96474.
+- is-IS: ný næstu skref þegar ekki er hægt að halda keyrslu áfram og þegar lotu keyrslu er lokið.
+
 ## Unreleased — #527 (coded refusals of Playbook.Schedule and Event.Preview)
 - `Orchestrator.Playbook.Schedule` refuses a playbook that is already scheduled with `PreconditionFailed`, the parameter `playbookCode` and a next step that says how to open and remove the orchestrator entry. It answered `BusinessCentralError` before. The error text is unchanged.
 - `Orchestrator.Event.Preview` refuses a bad `days`, `webhook`, `webhook.source` or `webhook.type` with `InvalidParameter` (outside the range or too long) or `InvalidParameterFormat` (wrong type), and names the parameter as `data.<name>`. It answered `BusinessCentralError` before. Values that were accepted are still accepted.
@@ -150,6 +238,10 @@
 - When a commit group fails, the run error (instance and `Playbook.Run`) names the member that failed, not an earlier member that was rolled back. This also holds when an earlier failed group is excluded from the run status, and when the run is continued after a wait or a confirmation. `_run.firstFailedStepNo` is unchanged.
 - is-IS: villutexti skrefsins.
 
+## Unreleased — #534 (first problem in failed playbook steps)
+- Step and run errors include the first readable problem from an `errors` array and a localized count of the other entries. This also covers a Success answer whose Success condition fails an Action; successful steps and Checks that answer no keep their behavior.
+- Long problem text leaves room for the headline, count and run prefix. Missing, empty and malformed lists keep the previous text. No new object IDs; tests extend codeunit 96430 `Check Step Error Tests`.
+
 ## Unreleased — #502 (test: event preview and locks on Job Queue Entry)
 - Codeunit 96414 `Enqueue Playbook Tests` reads its own job queue entries without waiting for locks that other sessions hold. Test code only: no change to the product, no new objects.
 ## Unreleased — #508 (document names in order refusals)
@@ -203,7 +295,7 @@
 ## Unreleased — #438 (events through messages, preview and help)
 - New message types `Orchestrator.Event.List`, `Orchestrator.EventSetup.Get`, `Orchestrator.EventSetup.Set` and `Orchestrator.Event.Preview`, chargeable, one unit per call. Set creates, changes and turns off an event line with the checks of the pages; it never enables and never deletes. Preview starts nothing and builds the request with the code of a real run.
 - `Help.Orchestrator.Get` explains playbook events with one example for each of the seven groups.
-- The **Preview** action of a Document Sent line now takes a sample that the table filter of the line accepts, and also works for a line without a document (every document in the list). `customerNo` in the preview is the bill-to customer, as in a real send.
+- The **Preview** action of a Document Sent line now takes a sample that the table filter of the line accepts, and also works for a line without a document (every document in the list). `customerNo` in the preview is the bill-to customer. A real send of a posted shipment can carry the sell-to customer instead (#608).
 - An event of another app is asked for its own sample and values in `Orchestrator.Event.Preview`, its history is never available, and `Orchestrator.EventSetup.Get` and `Orchestrator.EventSetup.Set` read and write the settings that app defines. New settings turn the line off, so a person turns it on again.
 - New objects: codeunits 10035111 `Event Msg Handler ori`, 10035112 `Event List Msg ori`, 10035113 `Event Setup Get Msg ori`, 10035114 `Event Setup Set Msg ori`, 10035115 `Event Preview Msg ori`; message type values 10035112-10035115.
 - is-IS: skeytin, lýsingar, synjanir og næsta skref.

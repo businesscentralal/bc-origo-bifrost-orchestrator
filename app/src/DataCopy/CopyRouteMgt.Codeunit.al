@@ -76,6 +76,7 @@ codeunit 10035496 "Copy Route Mgt ori"
     var
         Target: Record "Copy Table Mapping ori";
     begin
+        Target.ReadIsolation := IsolationLevel::ReadCommitted;
         if not Target.Get(TargetId) then
             exit(TargetMissingTxt);
         if (Target."Source Kind" <> Target."Source Kind"::"Data Exchange Line") or (Target."Data Exch. Def Code" <> Router."Data Exch. Def Code") or
@@ -244,6 +245,7 @@ codeunit 10035496 "Copy Route Mgt ori"
             Item.Add('outcome', 'matched');
             Item.Add('route', Matched.Get(1));
             TargetsOf(RouterId, Matched.Get(1), Targets);
+            Target.ReadIsolation := IsolationLevel::ReadCommitted;
             foreach TargetId in Targets do
                 if Target.Get(TargetId) then
                     TargetCodes.Add(Target.Code);

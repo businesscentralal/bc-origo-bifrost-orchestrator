@@ -94,6 +94,8 @@ permissionset 10035535 "BIFROST Orchestr ori"
 #pragma warning disable AL0432
         page "Scheduler Status ori" = X,
 #pragma warning restore AL0432
+        page "Playbook Cues ori" = X,
+        codeunit "Playbook Run Cues ori" = X,
         codeunit "App Install ori" = X,
         codeunit "App Upgrade ori" = X,
         codeunit "Email Notification ori" = X,
@@ -134,6 +136,9 @@ permissionset 10035535 "BIFROST Orchestr ori"
         codeunit "Playbook Response Scrub ori" = X,
         codeunit "Playbook Workspace ori" = X,
         codeunit "Playbook XML ori" = X,
+        codeunit "Playbook XSLT ori" = X,
+        codeunit "XSLT Check ori" = X,
+        page "Playbook Stylesheet ori" = X,
         codeunit "Report Data Restriction ori" = X,
         codeunit "Purch Order Pdf Msg ori" = X,
         codeunit "Report Get Msg ori" = X,

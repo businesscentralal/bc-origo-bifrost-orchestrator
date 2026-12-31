@@ -1,0 +1,6 @@
+{
+  "status": "Active",
+  "expiringFrom": "@10.expiringFrom",
+  "expiringTo": "@10.expiringTo",
+  "take": 100
+}

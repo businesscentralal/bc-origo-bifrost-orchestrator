@@ -76,6 +76,7 @@ codeunit 10035115 "Event Preview Msg ori" implements "Msg Interface ori", "Msg D
         Parts.AddResponseField(Fields, 'event', 'string', 'Event name.');
         Parts.AddResponseField(Fields, 'matches', 'boolean', 'True when a sample record matches the line.');
         Parts.AddResponseField(Fields, 'request', 'object', 'The request the playbook would get, built as in a real run. eventId and occurredAt differ in every run.');
+        Parts.AddResponseField(Fields, 'note', 'string', 'Only for a sent posted shipment whose sell-to and bill-to customers differ: names both customers and the send action that gives each of them (translated).');
         Parts.AddResponseField(Fields, 'sampleSystemId', 'string', 'SystemId of the sample record.');
         Parts.AddResponseField(Fields, 'reason', 'string', 'Why there is no request (translated).');
         Parts.AddResponseField(Fields, 'matchingRecords', 'integer', 'Records that match the filter of the line now.');
@@ -91,6 +92,9 @@ codeunit 10035115 "Event Preview Msg ori" implements "Msg Interface ori", "Msg D
     begin
         Parts.AddContractError(Errors, "Bifrost Error Code ori"::PermissionDenied, 'You do not have permission to read the table <table>.', 'The caller cannot read a table of the event. A Document Sent line without a document needs the tables of every kind of document.', 'Ask for read permission on the table.');
         Parts.AddContractError(Errors, "Bifrost Error Code ori"::MissingParameter, 'A preview of a webhook needs the webhook in data.webhook, with source, type, headers and body.', 'A webhook line without data.webhook.', 'Send an example webhook.');
+        Parts.AddContractError(Errors, "Bifrost Error Code ori"::MissingParameter, 'Send the code of the event line in data.code.', 'data.code is left out, null, empty or blank.', 'Call Orchestrator.EventSetup.Get without data to list the lines.');
+        Parts.AddContractError(Errors, "Bifrost Error Code ori"::InvalidParameterFormat, 'The property code must be a text of at most 20 characters.', 'data.code is an object or a list.', 'Call Orchestrator.EventSetup.Get without data to list the lines.');
+        Parts.AddContractError(Errors, "Bifrost Error Code ori"::InvalidParameter, 'The code of an event line has at most 20 characters.', 'data.code is longer than 20 characters.', 'Correct data.code and send the call again.');
         Parts.AddContractError(Errors, "Bifrost Error Code ori"::RecordNotFound, 'There is no event line with the code <code>.', 'data.code names no line.', 'Create the line with Orchestrator.EventSetup.Set.');
         Parts.AddContractError(Errors, "Bifrost Error Code ori"::PreconditionFailed, 'Line <code> has no event, or the app that owns it is not installed.', 'The event of the line is empty or not installed.', 'Choose an event from Orchestrator.Event.List.');
         Parts.AddContractError(Errors, "Bifrost Error Code ori"::PreconditionFailed, 'Line <code> has no playbook, so there is no request to show.', 'The line was saved without playbookCode.', 'Send data.playbookCode with Orchestrator.EventSetup.Set.');
@@ -150,8 +154,20 @@ codeunit 10035115 "Event Preview Msg ori" implements "Msg Interface ori", "Msg D
     end;
 
     procedure GetNotes(var Notes: Text): Boolean
+    var
+        NotesText: TextBuilder;
     begin
-        Notes := 'No values from before a change are invented: a preview of a modified, deleted or renamed record shows the record as it is now. A Document Sent line without a document runs for every document in the list: matchingRecords counts all of them and the sample is one of the newest, named in data.documentType. Business Central sends a posted shipment to the bill-to customer from the Send action, but to the sell-to customer through the sending profile; the preview shows the bill-to customer. An event of another app (group other) gives its own sample, or none, and its history is never available.';
+        NotesText.AppendLine('No values from before a change are invented: a preview of a modified, deleted or renamed record shows the record as it is now. A Document Sent line without a document runs for every document in the list: matchingRecords counts all of them and the sample is one of the newest, named in data.documentType. An event of another app (group other) gives its own sample, or none, and its history is never available.');
+        NotesText.AppendLine('');
+        NotesText.AppendLine('The customer in data.customerNo of a sent posted shipment (Document Sent) depends on how it is sent:');
+        NotesText.AppendLine('');
+        NotesText.AppendLine('| How it is sent | Customer in the event |');
+        NotesText.AppendLine('|---|---|');
+        NotesText.AppendLine('| Post and Send on the sales order | Sell-to |');
+        NotesText.AppendLine('| Send on the posted shipment | Bill-to |');
+        NotesText.AppendLine('');
+        NotesText.Append('The preview shows the bill-to customer. When the two customers differ, the answer has note, which names both.');
+        Notes := NotesText.ToText();
         exit(true);
     end;
 

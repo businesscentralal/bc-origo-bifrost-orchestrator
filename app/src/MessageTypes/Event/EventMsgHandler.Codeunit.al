@@ -241,6 +241,7 @@ codeunit 10035111 "Event Msg Handler ori"
         Response: JsonObject;
         RequestText: Text;
         Envelope: Text;
+        Note: Text;
         Reason: Text;
         Tables: List of [Integer];
         SampleTableNo: Integer;
@@ -306,6 +307,9 @@ codeunit 10035111 "Event Msg Handler ori"
                 Response.Add('request', SampleRequest)
             else
                 Response.Add('request', RequestText);
+            Note := EventMgt.SampleNote(Line, MainRecord);
+            if Note <> '' then
+                Response.Add('note', Note);
             if MainRecord.Number() <> 0 then
                 Response.Add('sampleSystemId', Format(MainRecord.Field(MainRecord.SystemIdNo()).Value(), 0, 4).ToLower());
         end else begin
@@ -516,10 +520,15 @@ codeunit 10035111 "Event Msg Handler ori"
         Line: Record "Playbook Event ori";
         Token: JsonToken;
     begin
-        if Request.Get('code', Token) then
-            if Token.IsValue() then
-                if not Token.AsValue().IsNull() then
-                    LineCode := UpperCase(Token.AsValue().AsText().Trim());
+        if Request.Get('code', Token) then begin
+            if not Token.IsValue() then begin
+                // The caller did send a code, so the refusal names its shape and does not call it missing.
+                Argument.RespondWithError("Bifrost Error Code ori"::InvalidParameterFormat, StrSubstNo(NotTextErr, 'code', MaxStrLen(Line.Code)), 'data.code', Format(Token), StrSubstNo(TextExpectedLbl, MaxStrLen(Line.Code)), ListNextLbl);
+                exit(false);
+            end;
+            if not Token.AsValue().IsNull() then
+                LineCode := UpperCase(Token.AsValue().AsText().Trim());
+        end;
         if LineCode = '' then begin
             Argument.RespondWithError("Bifrost Error Code ori"::MissingParameter, MissingCodeErr, 'data.code', '', '', ListNextLbl);
             exit(false);

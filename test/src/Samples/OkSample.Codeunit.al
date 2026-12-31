@@ -1,6 +1,8 @@
 namespace Origo.Bifrost.Orchestrator.Test;
 
+using Origo.Bifrost;
 using Origo.Bifrost.Orchestrator;
+using System.IO;
 using System.Threading;
 /// <summary>
 /// Sample codeunit used in tests to register and run a basic job queue scheduler entry.
@@ -16,6 +18,14 @@ codeunit 96410 "Ok Sample"
         // #498: a second session that holds the locks of a copy; a plain sample job has no parameter.
         if Rec."Parameter String".StartsWith(LockTok) then
             HoldLock(Rec);
+        if Rec."Parameter String" = 'GROUP519' then
+            RunGroup519(Rec);
+        if Rec."Parameter String" = 'RUN519' then
+            RunStandalone519(Rec);
+        if Rec."Parameter String".StartsWith(PlaybookTok) then
+            RunPlaybook519(Rec);
+        if Rec."Parameter String".StartsWith(DeleteTok) then
+            DeleteEntry616(Rec);
     end;
 
     var
@@ -30,8 +40,15 @@ codeunit 96410 "Ok Sample"
         WaitedForRelease: Boolean;
         WaitForRelease: Boolean;
         TableChecks: Integer;
+        Response519: Text;
+        HoldsRun: Boolean;
+        HeldEntryNo: Integer;
         FailAtCheck: Integer;
+        BatchSleep: Integer;
+        PlaybookTok: Label 'PLAYBOOK519|', Locked = true;
         LockTok: Label 'LOCK498|', Locked = true;
+        DeleteTok: Label 'DELETE616|', Locked = true;
+        RolledBackErr: Label 'X616 rolled back', Locked = true;
         HeldTok: Label 'X498-HELD', Locked = true;
 
     local procedure HoldLock(Job: Record "Job Queue Entry")
@@ -39,11 +56,29 @@ codeunit 96410 "Ok Sample"
         Mapping: Record "Copy Table Mapping ori";
         Target: Record "Copy Marker Target ori";
         Filler: Record "Copy Marker Line Target ori";
+        Deletes: Codeunit "Copy Delete Registry ori";
         Seconds: Integer;
         Index: Integer;
+        EntryNo: Integer;
     begin
         Evaluate(Seconds, Job."Parameter String".Split('|').Get(3));
         case Job."Parameter String".Split('|').Get(2) of
+            'UNRELATED519':
+                begin
+                    Deletes.BeginGroup();
+                    RunGroup519(Job);
+                    Sleep(Seconds * 1000);
+                    Error('');
+                end;
+            'KEYMAP616':
+                begin
+                    // Key map rows only: no other lock can make the deleting session wait.
+                    Mapping.Get(Job."Record ID to Process");
+                    Evaluate(EntryNo, Job."Parameter String".Split('|').Get(4), 9);
+                    InsertKeyMapRows616(Mapping.ID, EntryNo, HeldRows616());
+                    Sleep(Seconds * 1000);
+                    Error('');
+                end;
             'MAPPING', 'BADVIEW':
                 begin
                     Mapping.LockTable();
@@ -68,6 +103,8 @@ codeunit 96410 "Ok Sample"
                     Mapping.Modify(false);
                     Sleep(Seconds * 1000);
                     Mapping.Description := '';
+                    // #496: Description does not change Version; save a real configuration change.
+                    Mapping."Batch Size" := Mapping."Batch Size" + 1;
                     Mapping.Modify(true);
                     Commit();
                 end;
@@ -95,6 +132,116 @@ codeunit 96410 "Ok Sample"
         end;
     end;
 
+    /// <summary>#616: deletes the given Data Exchange entry. ROLLBACK raises an error after the delete; SHORT waits 1 second for a lock instead of 10.</summary>
+    local procedure DeleteEntry616(Job: Record "Job Queue Entry")
+    var
+        DataExch: Record "Data Exch.";
+        KeyMap: Record Origo.Bifrost.Orchestrator."Copy Key Map ori";
+        EntryNo: Integer;
+    begin
+        Evaluate(EntryNo, Job."Parameter String".Split('|').Get(3), 9);
+        if Job."Parameter String".Split('|').Get(2) = 'SHORT' then
+            Database.LockTimeoutDuration(1);
+        DataExch.Get(EntryNo);
+        DataExch.Delete(true);
+        if Job."Parameter String".Split('|').Get(2) <> 'ROLLBACK' then
+            exit;
+        KeyMap.SetRange("Data Exch. Entry No.", EntryNo);
+        // Another text than the expected one when the rows were not deleted before the rollback.
+        if DataExch.Get(EntryNo) or not KeyMap.IsEmpty() then
+            Error('The entry or its key map rows were not deleted');
+        Error(RolledBackErr);
+    end;
+
+    /// <summary>The error that DELETE616|ROLLBACK raises after the entry and its rows were deleted.</summary>
+    internal procedure GetRolledBackText616(): Text
+    begin
+        exit(RolledBackErr);
+    end;
+
+    /// <summary>#616: adds key map rows of one mapping and one Data Exchange entry.</summary>
+    internal procedure InsertKeyMapRows616(MappingId: Guid; EntryNo: Integer; Rows: Integer)
+    var
+        KeyMap: Record Origo.Bifrost.Orchestrator."Copy Key Map ori";
+        Index: Integer;
+    begin
+        for Index := 1 to Rows do begin
+            KeyMap.Init();
+            KeyMap."Mapping ID" := MappingId;
+            KeyMap."Source SystemId" := CreateGuid();
+            KeyMap."Target SystemId" := CreateGuid();
+            KeyMap."Data Exch. Entry No." := EntryNo;
+            KeyMap.Insert();
+        end;
+    end;
+
+    /// <summary>The number of key map rows that the KEYMAP616 holder keeps uncommitted.</summary>
+    internal procedure HeldRows616(): Integer
+    begin
+        exit(5);
+    end;
+
+    /// <summary>#616: starts a holder session with uncommitted key map rows of this mapping and entry, and nothing else.</summary>
+    internal procedure StartKeyMapHolder(Mapping: Record "Copy Table Mapping ori"; EntryNo: Integer; Seconds: Integer)
+    begin
+        HeldEntryNo := EntryNo;
+        StartHolder(Mapping, 'KEYMAP616', Seconds);
+    end;
+
+    /// <summary>True while the holder session runs.</summary>
+    internal procedure IsHolderActive(): Boolean
+    begin
+        exit(Session.IsSessionActive(HolderSession));
+    end;
+
+    local procedure RunGroup519(Job: Record "Job Queue Entry")
+    var
+        Mapping: Record "Copy Table Mapping ori";
+        CopyRun: Record Origo.Bifrost.Orchestrator."Copy Table Run ori";
+        Engine: Codeunit "Internal Copy Table ori";
+    begin
+        Mapping.Get(Job."Record ID to Process");
+        Engine.ExecuteInGroup(Mapping.ID, CopyRun);
+    end;
+
+    local procedure RunStandalone519(Job: Record "Job Queue Entry")
+    var
+        Mapping: Record "Copy Table Mapping ori";
+        CopyLib: Codeunit "Data Copy Tests ori";
+    begin
+        Mapping.Get(Job."Record ID to Process");
+        Response519 := CopyLib.MsgDispatchText("Message Type ori"::"Orchestrator.CopyMapping.Run", CopyLib.MsgConfirm(Mapping, 2));
+    end;
+
+    /// <summary>#519 AC2: a second session that starts one import playbook at the given time and holds its uncommitted rows for a moment.</summary>
+    local procedure RunPlaybook519(Job: Record "Job Queue Entry")
+    var
+        GroupFixture: Codeunit "Effect Contract Fixture ori";
+        CopyLib: Codeunit "Data Copy Tests ori";
+        Request: JsonObject;
+        StartAt: DateTime;
+    begin
+        // The fixture and the subscribers are per session.
+        GroupFixture.SetCommitGroupWrite(false);
+        DefaultTimeout := true;
+        BatchSleep := 750;
+        BindSubscription(this);
+        Evaluate(StartAt, Job."Parameter String".Split('|').Get(3), 9);
+        if StartAt > CurrentDateTime() then
+            Sleep(StartAt - CurrentDateTime());
+        Request.Add('playbookCode', Job."Parameter String".Split('|').Get(2));
+        // The stand-in steps carry no Success condition.
+        Request.Add('ignoreWarnings', true);
+        CopyLib.MsgDispatchText("Message Type ori"::"Orchestrator.Playbook.Run", Request);
+        UnbindSubscription(this);
+    end;
+
+    /// <summary>The response of the last RUN519 on this instance.</summary>
+    internal procedure GetResponse519(): Text
+    begin
+        exit(Response519);
+    end;
+
     local procedure HoldTarget(var Target: Record "Copy Marker Target ori")
     begin
         Target.LockTable();
@@ -107,8 +254,9 @@ codeunit 96410 "Ok Sample"
         TempJob: Record "Job Queue Entry" temporary;
         Started: DateTime;
     begin
-        TempJob."Parameter String" := CopyStr(LockTok + NewAction + '|' + Format(Seconds, 0, 9), 1, MaxStrLen(TempJob."Parameter String"));
+        TempJob."Parameter String" := CopyStr(LockTok + NewAction + '|' + Format(Seconds, 0, 9) + '|' + Format(HeldEntryNo, 0, 9), 1, MaxStrLen(TempJob."Parameter String"));
         TempJob."Record ID to Process" := Mapping.RecordId();
+        HoldsRun := NewAction = 'UNRELATED519';
         StartSession(HolderSession, Codeunit::"Ok Sample", CompanyName(), TempJob);
         Started := CurrentDateTime();
         while not IsHeld(Mapping.ID) do begin
@@ -134,12 +282,28 @@ codeunit 96410 "Ok Sample"
         end;
     end;
 
-    local procedure IsHeld(MappingId: Guid): Boolean
+    internal procedure IsHeld(MappingId: Guid): Boolean
     var
         Mapping: Record "Copy Table Mapping ori";
         Target: Record "Copy Marker Target ori";
+        CopyRun: Record Origo.Bifrost.Orchestrator."Copy Table Run ori";
+        KeyMap: Record Origo.Bifrost.Orchestrator."Copy Key Map ori";
     begin
         SelectLatestVersion();
+        // #616: this holder writes only key map rows.
+        if HeldEntryNo <> 0 then begin
+            KeyMap.ReadIsolation := IsolationLevel::ReadUncommitted;
+            KeyMap.SetRange("Mapping ID", MappingId);
+            KeyMap.SetRange("Data Exch. Entry No.", HeldEntryNo);
+            exit(KeyMap.Count() = HeldRows616());
+        end;
+        // #519: this holder writes no mapping row; its uncommitted Completed run row shows that it holds its locks.
+        if HoldsRun then begin
+            CopyRun.ReadIsolation := IsolationLevel::ReadUncommitted;
+            CopyRun.SetRange("Mapping ID", MappingId);
+            CopyRun.SetRange(Status, CopyRun.Status::Completed);
+            exit(not CopyRun.IsEmpty());
+        end;
         Mapping.ReadIsolation := IsolationLevel::ReadUncommitted;
         Mapping.SetRange(ID, MappingId);
         Mapping.SetRange(Description, HeldTok);
@@ -165,6 +329,8 @@ codeunit 96410 "Ok Sample"
     [EventSubscriber(ObjectType::Codeunit, Codeunit::"Internal Copy Table ori", 'OnAfterCopyBatch', '', false, false)]
     local procedure HoldAfterFirstBatch(MappingId: Guid; BatchNo: Integer)
     begin
+        if BatchSleep > 0 then
+            Sleep(BatchSleep);
         if (HookAction = '') or (MappingId <> BatchHook.ID) or (BatchNo <> 1) then
             exit;
         StartHolder(BatchHook, HookAction, HookSeconds);

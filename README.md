@@ -179,6 +179,9 @@ Supporting paths:
   addressed by dot-notation paths. `Playbook JSON Helper ori` resolves `@path` references inside a
   request template, evaluates conditions and extracts arrays. `_run`, `_steps` and `_tail` hold the
   run report; `_sys` and `_who` are seeded before step 1.
+  A step that runs another playbook gets the document of its own run back after the call, whatever the
+  outcome (#589); a called run that ends Failed fails the calling run, unless the step is excluded from
+  the run status.
 - **Conditions** — `Playbook Condition ori` lines are evaluated in disjunctive normal form: all lines
   in a group must hold, and any group holding is enough. `Playbook Cond. Type ori` says whether a
   condition gates the start of a step, decides its success, or only escalates the run to failed.
@@ -436,7 +439,7 @@ Finance wants the nightly *Aged Accounts Receivable* report generated every work
 | 10035606 | `Secrets ori` | Single access point for every secret this app keeps in the Foundation secret store. |
 | 10035607 | `Orchestrator Registration ori` | Registers the app in Foundation's `App Registry ori` so Bifröst Setup can name it in the aggregated setup notifications. |
 | 10035615 | `Playbook Verify Msg ori` | `Orchestrator.Playbook.Verify` |
-| 10035616 | `Playbook Verify ori` | Reads a playbook and returns localized findings (errors and warnings), for example a per-item forEach write that no `Skip If Step Failed` gates. `Orchestrator.Playbook.Run` and the schedule refuse a playbook that does not verify. |
+| 10035616 | `Playbook Verify ori` | Reads a playbook and returns localized findings (errors, warnings and information that never blocks), for example a per-item forEach write that no `Skip If Step Failed` gates. `Orchestrator.Playbook.Run` and the schedule refuse a playbook that does not verify. |
 | 10035617 | `Playbook Verify Step ori` | The step-level checks of Verify: message type, Success condition, Next Step edges, forEach source, per-item gate. |
 | 10035618 | `Playbook Verify Template ori` | The template-level checks of Verify: JSON, `@` references, language model `roleCode`, field references. |
 | 10035619 | `Playbook Verify Lookup ori` | The lookups behind Verify: whether a record exists (through Data.Records.Get) and the field names of a table. |
@@ -577,7 +580,7 @@ the complete reasoning, including:
 | `app/src/Pages/` | Playbook, instance and template editor pages |
 | `app/src/MessageTypes/` | Message type enum extension, implementations and their contracts, shared handlers, contract parts and the overview codeunit `Help ori` |
 | `app/src/Install/` | `App Takeover ori` — data take-over from the published legacy app |
-| `app/assets/playbooks/` | Sample playbook step templates (`CONFIRM-FILES`, `CUST-KT-SYNC`, `FILE-IMPORT`, `FOLDER-IMPORT`, `LEGACY-TAKEOVER`, `ODBC-IMPORT`, `PLATE-QUESTION`) |
+| `app/assets/playbooks/` | Sample playbook step templates (`CARD-CHARGE-DAILY`, `CARD-CHARGE-MONTH`, `CARD-CHARGE-RELEASE`, `CONFIRM-FILES`, `CUST-KT-SYNC`, `FILE-IMPORT`, `FOLDER-IMPORT`, `LEGACY-TAKEOVER`, `ODBC-IMPORT`, `PLATE-QUESTION`) |
 | `test/` | Test app (`Bifrost Orchestrator - Tests`, range 96400–96499) |
 | `test/reports/` | End-to-end message-type test reports (internal, not published) |
 | `.AL-Go/`, `.github/` | AL-Go for GitHub / COSMO Alpaca pipeline configuration |
@@ -762,7 +765,8 @@ presentation order (**Recalculate** rebuilds the tree).
   run only when their header options are enabled. These choices also work outside Setup Mode.
 - Execution checks the mapping's last-saving user, Business Central data permissions and Foundation table/field policy
   before copying and at every batch boundary. **Blocked** and configuration Version changes stop a running copy after
-  its last committed batch. **Last Copy Time** does not change Version. The execution role **BIFROST CopyExec ori**
+  its last committed batch. **Blocked**, **Description** and **Last Copy Time** do not change Version, so a run in batches
+  that **Blocked** stopped can be resumed when the mapping is open again. After any other change it cannot be resumed. The execution role **BIFROST CopyExec ori**
   grants private history access and execution; users must obtain source/target data permissions separately.
 - New mappings are **Atomic** by default: a full trial checks every row, then one transaction writes every batch and
   completion. A failed trial writes nothing; a trigger or Validate failure in the write pass rolls back every target row.
@@ -774,7 +778,8 @@ presentation order (**Recalculate** rebuilds the tree).
   Existing table mappings retain that behaviour after upgrade. Batches use source SystemId ordering internally.
   Public history contains only aggregate counts, stable issue codes and field numbers; row values and source/target
   SystemIds are never public results.
-- Simulation counts candidate outcomes. Trial also assigns converted values into temporary records. Both modes avoid
+- Simulation counts candidate outcomes and does not compare values. Trial also assigns converted values into temporary
+  records and counts an existing row without a changed value as skipped. Both modes avoid
   durable writes, validation and insert/modify triggers. KeyMap supports generated keys and ParentKey child rules.
 - **Copy Method** remains an extensible enum and interface (`Copy Table Data Transfer ori`); **Internal** is the native
   engine. Existing integration events remain available.
@@ -870,6 +875,11 @@ without a match, unless a later **Default** reads its target. **Regex Extract Al
 joined groups in Argument 2, as a list of objects with the property `value`; no match gives an empty list. See
 [docs/transform-465-text-patterns.md](docs/transform-465-text-patterns.md).
 
+**Transform XML** converts XML with an XSLT 1.0 stylesheet into XML, text or HTML. The stylesheet is on the
+row (**Edit Stylesheet**, **Import Stylesheet**, **Export Stylesheet**), or Argument 1 points to a staging id, XML
+text or base64 from an earlier step. A stylesheet that could run without end is refused before it runs, because it
+would stop the whole service. See [docs/transform-555-xslt.md](docs/transform-555-xslt.md).
+
 **Format Number** and **Format Date** write a number or a date as text. Argument 1 is a .NET format
 string, such as `0.00` or `dd.MM.yyyy`; it is not a Business Central format such as
 `<Day,2>.<Month,2>.<Year4>`. Argument 2 is a .NET culture name, such as `is-IS`, with a lookup, or an
@@ -884,6 +894,19 @@ parameter has been added.
 
 JSON file export/import and the Table Data editor are separate phases of issue #155; they require
 a released Foundation version containing public `Serializer ori` and are not included in this phase.
+
+### Playbook runs on the Bifröst page
+
+The **Playbook Runs** part on **Bifröst** shows **Runs to Confirm** and four figures about the playbook runs (#574). Each one opens **Playbook Execution Log** with the runs it counted, newest first.
+
+| Figure | Counts |
+| --- | --- |
+| **Runs (24 h)** | Runs started in the last 24 hours, every status except Draft. |
+| **Failed Runs (24 h)** | Runs started in the last 24 hours with the status Failed. Highlighted when above zero. Rejected and cancelled runs are not failed runs. |
+| **Running Now** | Runs with the status Running. |
+| **Waiting** | Runs that wait for their next attempt. Runs that wait for confirmation are not included. |
+
+The 24 hours are counted back from the moment the figures were read, on **Started At**: a run that started earlier and failed within the last 24 hours is not counted. The status of a run can change between the count and the click; the list shows the present status. The figures count the runs you may see in the log, including security filters on the run table. The part is shown to users who may open it (**BIFROST PlaybVw ori**, **BIFROST PlaybAdm ori** or **BIFROST Orchestr ori**).
 
 ### Tools navigation
 
