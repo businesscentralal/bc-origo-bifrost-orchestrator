@@ -1681,6 +1681,85 @@ codeunit 96455 "Data Copy Playbook Tests ori"
         Assert.IsTrue(Notes.Contains('other Help types such as Help.Apps.Get'), 'Help.Apps.Get is named as outside');
     end;
 
+    /// <summary>AC1, AC2: a returned lock is seen with "expectedCount": "@preview" when the type asks for no confirmation.</summary>
+    [Test]
+    procedure Lock612_PreviewReturnedLock_CanStartAgain()
+    begin
+        Init612();
+        AddPreviewStep612("Message Type ori"::"Data.Records.Set", Update612(1));
+        AssertLocked612(10, Restart612EnTxt, 1033);
+        AssertLocked612(10, Restart612IsTxt, 1039);
+        Cleanup612();
+    end;
+
+    /// <summary>AC1, AC3: a lock that a writing step raises with "@preview" proves no rollback.</summary>
+    [Test]
+    procedure Lock612_PreviewRaisedLock_Careful()
+    var
+        Fixture: Codeunit "Effect Contract Fixture ori";
+    begin
+        Init612();
+        Fixture.SetCommitGroupWrite(false);
+        AddPreviewStep612("Message Type ori"::"Test.Orchestrator.CommitGroupWrite", RawLock612Tok);
+        AssertLocked612(10, StrSubstNo(Check612EnTxt, 10), 1033);
+        AssertLocked612(10, StrSubstNo(Check612IsTxt, 10), 1039);
+        Cleanup612();
+    end;
+
+    /// <summary>AC1: the lock is seen when the confirmed call answers it; the preview call before it asked for confirmation.</summary>
+    [Test]
+    procedure Lock612_PreviewConfirmedCallLocked_Careful()
+    var
+        PreviewFixture: Codeunit "Preview Count Fixture Msg ori";
+    begin
+        Init612();
+        PreviewFixture.Configure('3', false);
+        PreviewFixture.AnswerLocked();
+        AddPreviewStep612("Message Type ori"::"Test.Orchestrator.PreviewCount", '{}');
+        AssertLocked612(10, StrSubstNo(Check612EnTxt, 10), 1033);
+        AssertLocked612(10, StrSubstNo(Check612IsTxt, 10), 1039);
+        Assert.AreEqual(2, PreviewFixture.Previews(), 'One preview per run');
+        Assert.AreEqual(0, PreviewFixture.Executed(), 'The locked call executed nothing');
+        PreviewFixture.Configure('', false);
+        Cleanup612();
+    end;
+
+    /// <summary>AC5: a count above Max Count is no lock, so the answer has no new fields.</summary>
+    [Test]
+    procedure Lock612_PreviewOverCap_NoNewFields()
+    var
+        PreviewFixture: Codeunit "Preview Count Fixture Msg ori";
+        Response: JsonObject;
+        LanguageId: Integer;
+    begin
+        Init612();
+        PreviewFixture.Configure('6', false);
+        AddPreviewStep612("Message Type ori"::"Test.Orchestrator.PreviewCount", '{}');
+        foreach LanguageId in Languages612() do begin
+            Response := Run612(LanguageId);
+            Assert.AreEqual('Failed', TextOf501(Response, 'playbookStatus'), 'playbookStatus');
+            Assert.IsFalse(Response.Contains('errorCode'), 'errorCode');
+            Assert.IsFalse(Response.Contains('nextStep'), 'nextStep');
+        end;
+        PreviewFixture.Configure('', false);
+        Cleanup612();
+    end;
+
+    /// <summary>Adds step 10 with "expectedCount": "@preview" and Max Count 5.</summary>
+    local procedure AddPreviewStep612(MessageType: Enum "Message Type ori"; Template: Text)
+    var
+        Step: Record "Playbook Step ori";
+        Request: JsonObject;
+    begin
+        Request.ReadFrom(Template);
+        Request.Add('expectedCount', '@preview');
+        Request.WriteTo(Template);
+        AddStep612(Lock612Tok, 10, MessageType, Template, true);
+        Step.Get(Lock612Tok, 10);
+        Step."Max Count" := 5;
+        Step.Modify(false);
+    end;
+
     local procedure Init612()
     var
         Target: Record "Copy Marker Target ori";

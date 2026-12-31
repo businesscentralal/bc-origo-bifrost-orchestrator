@@ -2178,10 +2178,9 @@ codeunit 10035547 "Playbook Runner ori"
             CallerData := Workspace.GetData().Clone().AsObject();
         CallMade := true;
         if PreviewMode then begin
-            ClearLastError();
             PreviewCountMgt.Run(Step, RequestText, ResponseText, StepSuccess, ErrorText, ConfirmationNote);
-            CallRaised := not StepSuccess and CopyCommon.IsLockCode(GetLastErrorCode());
-            CallLocked := CallRaised;
+            CallRaised := PreviewCountMgt.DidRaise();
+            CallLocked := JsonHelper.IsLockAnswer(Step."Message Type", ResponseText, PreviewCountMgt.GetPlatformErrorCode(), CallRaised);
         end else
             ExecuteMessageType(Step."Message Type", RequestText, ResponseText, StepSuccess, ErrorText);
         if not IsPlaybookCall then
