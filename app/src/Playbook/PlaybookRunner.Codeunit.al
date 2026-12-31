@@ -1599,8 +1599,7 @@ codeunit 10035547 "Playbook Runner ori"
             StepsFailed += 1;
             // A Failed step always says why: the message type's own error, else the condition that did not hold.
             if LogErrorText = '' then begin
-                ErrorText := JsonHelper.DescribeStepFailure(ResponseText, PlaybookStep."Playbook Code",
-                    PlaybookStep."Step No.", "Playbook Cond. Type ori"::Success);
+                ErrorText := DescribeFailedStep(PlaybookStep, ResponseText);
                 LogErrorText := ErrorText;
             end;
         end;
@@ -1798,8 +1797,7 @@ codeunit 10035547 "Playbook Runner ori"
                     OutcomeNote := CheckAnsweredNoTok;
                 end else
                     if (StepStatus = "Playbook Inst. Status ori"::Failed) and (LogErrorText = '') then
-                        LogErrorText := JsonHelper.DescribeStepFailure(ResponseText, PlaybookStep."Playbook Code",
-                            PlaybookStep."Step No.", "Playbook Cond. Type ori"::Success);
+                        LogErrorText := DescribeFailedStep(PlaybookStep, ResponseText);
                 if (StepStatus = "Playbook Inst. Status ori"::Failed) and (FirstItemErrorText = '') then begin
                     FirstItemErrorText := LogErrorText;
                     FirstErrorIsChildStop := ChildStopped;
@@ -2207,6 +2205,21 @@ codeunit 10035547 "Playbook Runner ori"
         if Step."Message Type" <> "Message Type ori"::"Orchestrator.Playbook.Run" then
             exit(false);
         exit(JsonHelper.IsFailedPlaybookAnswer(ResponseText, ErrorText));
+    end;
+
+    /// <summary>
+    /// The Error Text of a Failed step that has no error of its own: the condition that did not hold and, when the
+    /// step called a playbook that failed, the error of that run (#639).
+    /// </summary>
+    local procedure DescribeFailedStep(Step: Record "Playbook Step ori"; ResponseText: Text): Text
+    var
+        ConditionText: Text;
+        CalledErrorText: Text;
+    begin
+        ConditionText := JsonHelper.DescribeStepFailure(ResponseText, Step."Playbook Code", Step."Step No.", "Playbook Cond. Type ori"::Success);
+        if not IsCalledRunFailed(Step, ResponseText, CalledErrorText) then
+            exit(ConditionText);
+        exit(JsonHelper.AddCalledRunError(ConditionText, CalledErrorText, Step."Step No."));
     end;
 
     /// <summary>Keeps, over the rounds of a step, that a called playbook failed and the error of the first one that did.</summary>

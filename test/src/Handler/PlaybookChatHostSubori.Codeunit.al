@@ -9,6 +9,7 @@ codeunit 96478 "Playbook Chat Host Sub ori"
     SingleInstance = true;
 
     var
+        LogRowError: Text;
         AppliedCount: Integer;
         LastTableId: Integer;
         LastSystemId: Guid;
@@ -21,6 +22,20 @@ codeunit 96478 "Playbook Chat Host Sub ori"
         LastTableId := 0;
         Clear(LastSystemId);
         LastCaption := '';
+        LogRowError := '';
+    end;
+
+    /// <summary>Every new step log row fails with this text while the codeunit is bound (#560); empty turns it off.</summary>
+    procedure FailLogRows(ErrorText: Text)
+    begin
+        LogRowError := ErrorText;
+    end;
+
+    [EventSubscriber(ObjectType::Table, Database::"Playbook Step Log ori", OnBeforeInsertEvent, '', false, false)]
+    local procedure FailLogRow(var Rec: Record "Playbook Step Log ori")
+    begin
+        if (LogRowError <> '') and not Rec.IsTemporary() then
+            Error(LogRowError);
     end;
 
     /// <summary>How many times the card applied a context during this bind.</summary>
