@@ -1,3 +1,6 @@
+## Unreleased — #594 (refusal of a data.code with the wrong JSON type)
+- `Orchestrator.EventSetup.Get`, `Orchestrator.EventSetup.Set` and `Orchestrator.Event.Preview` now answer `InvalidParameterFormat` when `data.code` is an object or a list. Before, they answered `MissingParameter` although a code was sent. A code that is null or empty, or left out in Set and Preview, still answers `MissingParameter`.
+- The help of the three types lists every refusal of `data.code`. No new objects, labels or translations. Tests `Scenario594_*` in 96414.
 ## Unreleased — #560 (change prepared lines before a run is confirmed)
 - A **Wait for Confirmation** step has three new settings, fields 181–183 on `Playbook Step ori`: **Editable List**, **Line Key** and **Editable Properties**. They are hidden columns on the playbook steps. The list is copied when the run stops, and only the named properties can change. A step without an editable list works as before, also for a run that waited during the update.
 - New message type `Orchestrator.Playbook.UpdateRun` (write): changes lines of your own waiting run, all or nothing, and answers with the new version.
