@@ -28,6 +28,14 @@ codeunit 96408 "Data Copy Job Tests ori"
     var
         CopyLib: Codeunit "Data Copy Tests ori";
         Assert: Codeunit "Library Assert";
+        ImportSessionTimeoutErr: Label 'An import session did not end in round %1', Locked = true;
+        FirstImportCountMsg: Label 'Records of the first import in round %1', Locked = true;
+        SecondImportCountMsg: Label 'Records of the second import in round %1', Locked = true;
+        CountMismatchErr: Label '%1: expected %2, actual %3', Locked = true;
+        RunsAfterRoundMsg: Label 'Runs of %1 after round %2', Locked = true;
+        RunIncompleteErr: Label '%1 was not Completed in round %2. %3 %4', Locked = true;
+        RunsInRoundMsg: Label 'Runs of %1 in round %2', Locked = true;
+        CompletedRunsMsg: Label 'Completed runs of %1, three records each, after round %2', Locked = true;
 
     /// <summary>#519 AC1: an unrelated standalone copy completes before A releases its written mapping row.</summary>
     [Test]
@@ -196,7 +204,7 @@ codeunit 96408 "Data Copy Job Tests ori"
             if CurrentDateTime() - Started > 60000 then begin
                 StopImport519(SessionA);
                 StopImport519(SessionB);
-                Failure := StrSubstNo('An import session did not end in round %1', Attempt);
+                Failure := StrSubstNo(ImportSessionTimeoutErr, Attempt);
                 exit(false);
             end;
             Sleep(100);
@@ -206,8 +214,8 @@ codeunit 96408 "Data Copy Job Tests ori"
         GetRun519('P519B', Attempt, Started, InstanceB, Failure);
         CheckRun519('T519A', Attempt, Failure);
         CheckRun519('T519B', Attempt, Failure);
-        CheckCount519(3, Target.Count(), StrSubstNo('Records of the first import in round %1', Attempt), Failure);
-        CheckCount519(3, Parent.Count(), StrSubstNo('Records of the second import in round %1', Attempt), Failure);
+        CheckCount519(3, Target.Count(), StrSubstNo(FirstImportCountMsg, Attempt), Failure);
+        CheckCount519(3, Parent.Count(), StrSubstNo(SecondImportCountMsg, Attempt), Failure);
         if Failure <> '' then
             exit(false);
         exit((InstanceA."Started At" < InstanceB."Completed At") and (InstanceB."Started At" < InstanceA."Completed At"));
@@ -231,7 +239,7 @@ codeunit 96408 "Data Copy Job Tests ori"
     local procedure CheckCount519(Expected: Integer; Actual: Integer; What: Text; var Failure: Text)
     begin
         if (Failure = '') and (Expected <> Actual) then
-            Failure := StrSubstNo('%1: expected %2, actual %3', What, Expected, Actual);
+            Failure := StrSubstNo(CountMismatchErr, What, Expected, Actual);
     end;
 
     /// <summary>Every attempt left one more run of the playbook, and all of them are Completed.</summary>
@@ -241,7 +249,7 @@ codeunit 96408 "Data Copy Job Tests ori"
         ErrorText: Text;
     begin
         Instance.SetRange("Playbook Code", PlaybookCode);
-        CheckCount519(Attempt, Instance.Count(), StrSubstNo('Runs of %1 after round %2', PlaybookCode, Attempt), Failure);
+        CheckCount519(Attempt, Instance.Count(), StrSubstNo(RunsAfterRoundMsg, PlaybookCode, Attempt), Failure);
         Instance.SetFilter(Status, '<>%1', Instance.Status::Completed);
         if Instance.FindFirst() then begin
             StepLog.SetRange("Instance ID", Instance.ID);
@@ -251,13 +259,13 @@ codeunit 96408 "Data Copy Job Tests ori"
                     ErrorText += StepLog."Error Text" + ' | ';
                 until StepLog.Next() = 0;
             if Failure = '' then
-                Failure := StrSubstNo('%1 was not Completed in round %2. %3 %4', PlaybookCode, Attempt, Instance."Error Text", ErrorText);
+                Failure := StrSubstNo(RunIncompleteErr, PlaybookCode, Attempt, Instance."Error Text", ErrorText);
             exit;
         end;
         // The run of this round.
         Instance.SetRange(Status);
         Instance.SetFilter("Started At", '>=%1', Since);
-        CheckCount519(1, Instance.Count(), StrSubstNo('Runs of %1 in round %2', PlaybookCode, Attempt), Failure);
+        CheckCount519(1, Instance.Count(), StrSubstNo(RunsInRoundMsg, PlaybookCode, Attempt), Failure);
         if Instance.FindFirst() then;
     end;
 
@@ -271,7 +279,7 @@ codeunit 96408 "Data Copy Job Tests ori"
         CopyRun.SetRange("Mapping ID", Mapping.ID);
         CopyRun.SetRange(Status, CopyRun.Status::Completed);
         CopyRun.SetRange(Inserted, 3);
-        CheckCount519(Attempt, CopyRun.Count(), StrSubstNo('Completed runs of %1, three records each, after round %2', MappingCode, Attempt), Failure);
+        CheckCount519(Attempt, CopyRun.Count(), StrSubstNo(CompletedRunsMsg, MappingCode, Attempt), Failure);
     end;
 
     local procedure CleanupImports519()

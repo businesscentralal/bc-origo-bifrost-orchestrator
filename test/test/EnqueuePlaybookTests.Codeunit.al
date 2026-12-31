@@ -4530,6 +4530,77 @@ codeunit 96414 "Enqueue Playbook Tests" implements "Bifrost Event ori", "Bifrost
         Assert.IsTrue(StrPos(NotificationText, 'EVTINV1') > 0, 'the notification names the document');
     end;
 
+    /// <summary>#606 AC1: sending without queue rights succeeds and explains why no playbook started.</summary>
+    [Test]
+    [HandlerFunctions('ErrorNotificationHandler')]
+    [TestPermissions(TestPermissions::Restrictive)]
+    procedure DocumentSent_AsyncWithoutJobRights_StartsNothingAndIsNotStopped()
+    var
+        Invoice: Record "Sales Invoice Header";
+        Profile: Record "Document Sending Profile";
+        TempPermission: Record "Expanded Permission" temporary;
+        LowerPermissions: Codeunit "Library - Lower Permissions";
+        Raiser: Codeunit "Enqueue Playbook Tests";
+        UserPermissions: Codeunit "User Permissions";
+    begin
+        // Story #606, AC1 | Time: Today()/WorkDate ignored; count in the sending session | Risk: None
+        LowerPermissions.StartLoggingNAVPermissions();
+        LowerPermissions.SetOutsideO365Scope();
+        ResetDocuments();
+        NewProfile(Profile, 'EVTSP1', true);
+        NewDocumentLine('EVTDS1', 'EVTP1', 'SalesInvoice', Profile.Code, false);
+        NewInvoice(Invoice, 'EVTINV1');
+        Invoice.SetRecFilter();
+        BindSubscription(Raiser);
+        LowerPermissions.SetExactPermissionSet('ORCH NOJQ POST ORI');
+        TempPermission := UserPermissions.GetEffectivePermission(TempPermission."Object Type"::"Table Data", Database::"Job Queue Entry");
+        Assert.AreEqual(TempPermission."Insert Permission"::" ", TempPermission."Insert Permission", 'The sending user cannot insert job queue entries');
+
+        Invoice.SendProfile(Profile);
+
+        LowerPermissions.SetOutsideO365Scope();
+        Assert.AreEqual(0, CountEntries('EVTDS1'), 'The send succeeds without queueing a background job');
+        LowerPermissions.StopLoggingNAVPermissions();
+        UnbindSubscription(Raiser);
+        Assert.IsTrue(NotificationText.Contains('EVTINV1'), 'The notification names the document that started no playbook');
+        Assert.AreEqual('the user may not start background jobs', Raiser.SkipReason(), 'Missing queue rights are the reason');
+        ResetDocuments();
+        ResetEvents();
+    end;
+
+    /// <summary>#606 AC2: adding EventUse to the same sending user queues exactly one background job.</summary>
+    [Test]
+    [TestPermissions(TestPermissions::Restrictive)]
+    procedure DocumentSent_AsyncWithEventUseRights_QueuesOneJob()
+    var
+        Invoice: Record "Sales Invoice Header";
+        Profile: Record "Document Sending Profile";
+        TempPermission: Record "Expanded Permission" temporary;
+        LowerPermissions: Codeunit "Library - Lower Permissions";
+        UserPermissions: Codeunit "User Permissions";
+    begin
+        // Story #606, AC2 | Time: Today()/WorkDate ignored; count in the sending session | Risk: None
+        LowerPermissions.StartLoggingNAVPermissions();
+        LowerPermissions.SetOutsideO365Scope();
+        ResetDocuments();
+        NewProfile(Profile, 'EVTSP1', true);
+        NewDocumentLine('EVTDS1', 'EVTP1', 'SalesInvoice', Profile.Code, false);
+        NewInvoice(Invoice, 'EVTINV1');
+        Invoice.SetRecFilter();
+        LowerPermissions.SetExactPermissionSet('ORCH NOJQ POST ORI');
+        LowerPermissions.AddPermissionSet('BIFROST EventUse ori');
+        TempPermission := UserPermissions.GetEffectivePermission(TempPermission."Object Type"::"Table Data", Database::"Job Queue Entry");
+        Assert.AreNotEqual(TempPermission."Insert Permission"::" ", TempPermission."Insert Permission", 'The same user can insert jobs with EventUse');
+
+        Invoice.SendProfile(Profile);
+
+        LowerPermissions.SetOutsideO365Scope();
+        Assert.AreEqual(1, CountEntries('EVTDS1'), 'The send queues exactly one background job for this line');
+        LowerPermissions.StopLoggingNAVPermissions();
+        ResetDocuments();
+        ResetEvents();
+    end;
+
     [Test]
     procedure DocumentSent_NoRunnableLine_Refused()
     var
@@ -7475,6 +7546,38 @@ codeunit 96414 "Enqueue Playbook Tests" implements "Bifrost Event ori", "Bifrost
             Watcher.ChangeChildDuring('');
         end;
         EffectFixture.Configure('', false);
+        ResetEvents();
+    end;
+
+    [Test]
+    procedure Call589_ADocumentCheckWhoseCalledPlaybookFailsReleasesNothing()
+    var
+        SalesHeader: Record "Sales Header";
+    begin
+        // [SCENARIO 589] The usual condition status Equals Success holds for a called playbook that failed. That is no yes
+        ResetEvents();
+        NewPlaybook('EVTKID', true);
+        CreateEnabledPlaybook(Playbook430, 'EVTPAR');
+        Lib.AddStep('EVTPAR', 10, "Playbook Step Type ori"::Check, "Message Type ori"::"Orchestrator.Playbook.Run", '{"playbookCode":"EVTKID","ignoreWarnings":true}', 0, '', 0);
+        Lib.AddStatusSuccessCondition('EVTPAR', 10);
+        NewCheck('SREL', "Bifrost Event Type ori"::SalesDocumentBeforeRelease, 'EVTPAR');
+        NewSales(SalesHeader, "Sales Document Type"::Order, '');
+        Commit();
+
+        Assert.IsFalse(Codeunit.Run(Codeunit::"Sales Manual Release", SalesHeader), 'Not released');
+        Assert.AreEqual(1, CountPlaybookRuns('EVTKID'), 'The called playbook has run');
+        SalesHeader.Find();
+        Assert.AreEqual(SalesHeader.Status::Open, SalesHeader.Status, 'Still open');
+
+        // [THEN] The same document is released when the called playbook succeeds
+        ResetEvents();
+        NewPlaybook('EVTKID', false);
+        CreateEnabledPlaybook(Playbook430, 'EVTPAR');
+        Lib.AddStep('EVTPAR', 10, "Playbook Step Type ori"::Check, "Message Type ori"::"Orchestrator.Playbook.Run", '{"playbookCode":"EVTKID","ignoreWarnings":true}', 0, '', 0);
+        Lib.AddStatusSuccessCondition('EVTPAR', 10);
+        NewCheck('SREL', "Bifrost Event Type ori"::SalesDocumentBeforeRelease, 'EVTPAR');
+        Commit();
+        Assert.IsTrue(Codeunit.Run(Codeunit::"Sales Manual Release", SalesHeader), GetLastErrorText());
         ResetEvents();
     end;
 

@@ -1,4 +1,20 @@
+## Unreleased — #603 (document sending profile guidance)
+- The last Document Sent guide step now says to choose the sending profile on the customer or vendor and leave the send dialog options as they are, in English and Icelandic.
+- The refusal for a profile without an enabled event line says to send with the profile unchanged. Updated the event guide documentation and Icelandic translations. No behaviour changes or new object IDs.
+
 # Changelog
+
+## Unreleased — #597 (ODBC-IMPORT README describes paging)
+- The ODBC-IMPORT playbook README no longer says there is no paging. It describes `pageKey` of `ODBC.Query.Run` (Bifrost ODBC 28.0.1 or later), the limits per page and for the staged file, what to change in step 10, and what to do with 28.0.0. Markdown only; the templates are unchanged.
+
+## Unreleased — #606 (sent documents and background job rights)
+- Tests cover sending a posted sales invoice through an Async Document Sent line with `ORCH NOJQ POST ORI`: sending succeeds, no job is queued, the notification names the invoice and telemetry records the missing job rights. The same user with `BIFROST EventUse ori` queues exactly one job. Both tests first check the effective insert permission and clean their fixtures.
+- Compile cleanup: eight existing copy-job test diagnostics in codeunit 96408 use locked labels without changing their text or assertions.
+- Test-only change in codeunit 96414 `Enqueue Playbook Tests`; no new object IDs or product changes.
+## Unreleased — #601 (help examples that can be copied and run)
+- The help examples of `Orchestrator.Report.Run` and `Orchestrator.Entry.Run` now send `expectedCount` 1. Without it, the copied request was answered with `ConfirmationRequired` when **Require Confirmation for Irreversible Messages** is on.
+- The failure example of `Orchestrator.Report.Run` uses report 99003805, which stops on its missing Starting Date. The success example shows `usedPreset` false. Both titles say that no preset is saved for the calling user.
+- Help text only; the message types work as before. No new objects. Test `IrreversibleTypes_EveryExampleRequestCarriesExpectedCount` in 96492.
 
 ## Unreleased — #604 (a paged step also accepts `total`)
 - A paged playbook step reads the row count from `noOfRecords` as before. When the answer has no `noOfRecords`, `total` is used if the same answer also has `skip` and `take` as whole numbers. An invalid `noOfRecords` still fails the step.
@@ -15,6 +31,12 @@
 - The part is now shown to a user who may open the page **Playbook Cues** (`AccessByPermission` on the page instead of the run table). **BIFROST Orchestr ori** gets that page. **BIFROST EventAdm ori** is unchanged, so a user with only that set does not see the part.
 - Two new non-unique keys on **Playbook Instance ori** (`"Started At", Status` and `Status`). No new fields, message types or parameters.
 - New codeunit 10035130 `Playbook Run Cues ori`. Tests `Cue574_*` in 96407.
+## Unreleased — #589 (a playbook keeps its own workspace when it calls another playbook)
+- Fixed: after a step with `Orchestrator.Playbook.Run`, later steps, conditions and rounds of the calling playbook read the values of the called playbook, or nothing. The calling playbook now continues with its own workspace (`_run`, `_steps`, `_sys`, `_initial` and the step values) after every call, whatever the outcome: single, For Each and search steps, also in a paged block, and steps with a preview count.
+- **Changed:** values of the called playbook can no longer be read from the workspace after the call. Read the fields of the response with **Result Log Paths**, for example `playbookStatus>called`. The step results of the called playbook are in the step log of its `instanceId`.
+- **Changed:** a playbook whose own earlier step failed now ends Failed, also when a playbook it calls later succeeds.
+- **Changed:** a called playbook that ends Failed makes the calling run Failed, also from a Check step whose condition holds, unless the calling step has **Exclude From Run Status**. The calling step keeps its status and path; its log row holds the error of the called run, and the run error names the calling step with that error. A step in a paged block that calls a playbook on every page marks the run once, when the step has its final answer.
+- The help of `Orchestrator.Playbook.Run` and the playbook guide describe this. No new objects. Tests `Call589_*` in 96430 and 96414.
 
 ## Unreleased — #559 (a confirmation step can ask the user to choose or type a value)
 - A **Wait for Confirmation** step has seven new settings, fields 174–180 on `Playbook Step ori`: **Answer Name**, **Answer Label**, **Choices From**, **Choice Property**, **Allow Another Value**, **Answer Required** and **Answer Pattern**. They are hidden columns on the playbook steps; show them with page customization. A step without an answer name works as before, also for a run that waited during the update.
